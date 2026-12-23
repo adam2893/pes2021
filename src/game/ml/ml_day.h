@@ -726,7 +726,7 @@ struct DayReport {
   // A7 I2b: offers the generator queued, and offers to the user club the shared flush posted (run_day's flush, plus the T7 day's flush
   // for the summer window days season_run runs after this step). Queued == posted + refused-at-post shows nothing posted twice or lost.
   size_t offers_queued = 0, offers_posted = 0;
-  int boost_raises = -2;                 // -2 not run, -1 trait-10 squad (not modelled), else N
+  int boost_raises = -2;                 // -2 not run, else N
   bool boost_derby = false;
   bool advanced = false;                 // a next date with matches was found
 };

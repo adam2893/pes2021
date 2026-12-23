@@ -20,7 +20,6 @@ std::pair<uint32_t, float> bound_offset(int cls, int b) {
 }  // namespace
 
 int apply_condition_boost(std::span<BoostPlayer> squad, bool derby, competition::Xorshift128& rng) {
-  for (const auto& p : squad) if (p.trait10) return -1;
   const size_t n = squad.size();
   std::vector<bool> cand(n, false);
   size_t ncand = 0;
@@ -36,6 +35,16 @@ int apply_condition_boost(std::span<BoostPlayer> squad, bool derby, competition:
   const uint32_t r = rng.below(0x7FFFFFFFu);
   int total = 0;
   if (ncand) total = std::min(16, int((cap - 2.0f) * float(r) * 4.656612873077393e-10f + 2.0f));
+
+  std::vector<size_t> leaders;
+  for (size_t k = 0; k < n; ++k) if (squad[k].trait10) leaders.push_back(k);
+  if (!leaders.empty()) switch (squad[leaders[rng.below(uint32_t(leaders.size()))]].level) {
+      case 1: total = 2; break;
+      case 2: break;
+      case 3: total = int((float(total) + cap) * 0.5f); break;
+      case 4: total = int(cap); break;
+      default: total = 0;
+    }
 
   std::vector<uint32_t> xi, all;
   for (size_t k = 0; k < n; ++k) {
@@ -54,12 +63,21 @@ int apply_condition_boost(std::span<BoostPlayer> squad, bool derby, competition:
       if (ps.cands_only ? !cand[k] : done[k]) continue;
       if (squad[k].level >= 4) continue;
       ++squad[k].level;
-      if (first) --first; else if (rest) --rest;  // the game spends first before rest in every pass
+      // The second pass spends what the first left before its own count; the others spend their own.
+      if (ps.is_first || (ps.cands_only && first)) --first; else --rest;
       done[k] = true;
       if (ps.cands_only) cand[k] = false;
     }
   }
   for (auto& p : squad) if (p.trait14 && p.level != 4) ++p.level;
+  // Trait 6 after a poor match: the squad members rated below the player are shuffled and the first is marked (record +0x144 bit 23, not held
+  // here); no level changes, but the shuffle draws.
+  for (const auto& p : squad) {
+    if (!p.poor_last_match) continue;
+    std::vector<uint32_t> below;
+    for (size_t k = 0; k < n; ++k) if (squad[k].rating < p.rating) below.push_back(uint32_t(k));
+    competition::shuffle_msvc(below, rng);
+  }
   return total;
 }
 

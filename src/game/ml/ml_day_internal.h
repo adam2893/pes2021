@@ -21,6 +21,15 @@ int user_match_pass_ids(const World& w, const Match& m);
 // The player's rating from his abilities (team/rating.h player_rating over the world's dev fields).
 int rating_of(const World& w, uint32_t idx, const MlTables& t);
 
+// Team_IsRival (0x14151D700): either team's id is among the first three handles at the other's record +0x630 (TeamSearchFields::link_b).
+bool is_rival(const World& w, uint32_t a, uint32_t b);
+
+bool boost_regulation_allowed(const World& w, int reg);  // the boost's own test of the match's regulation
+// ML_UserClub_ConditionBoost for the user club `club` before its match on `date` (team/condition_boost.h): the raises granted and whether
+// the match is a derby. A match without ratings (Match::has_result unset) never counts as a poor last match.
+std::pair<int, bool> boost_user_club(World& w, const MlTables& t, uint32_t club, const Match& match, uint32_t date,
+                                     pes::competition::Xorshift128& rng);
+
 // Morale lives in PlayerRecord +0x13C bits 18..24; Player::morale is its decoded copy. Every write goes through here so the two agree.
 inline void set_morale(Player& p, int m) { p.morale = m; p.w13c = (p.w13c & ~(0x7Fu << 18)) | uint32_t(m) << 18; }
 

@@ -130,18 +130,6 @@ namespace {
 
 using pes::competition::Xorshift128;
 
-// ML_UserClub_ConditionBoost's entry gate (0x14153E4FA..0x14153E543, read 2026-12-04): the user club's next match (ML_UserClub_NextMatch)
-// is valid and the regulation row of FUN_141512D00(match reg) (the row's parent +0x76 when set, else the reg itself) has +0x230 == 0.
-// Probe 40: reg 108 (the WORLD SELECTION friendly) has +0x230 = 4 (no boost, day 177), reg 103 has 0 (boost, day 179). The post-match
-// morale pass needs no such rule: it skips non-club sides (the exhibition side is one).
-bool boost_regulation_allowed(const World& w, int reg) {
-  int r = reg;
-  if (const auto it = w.reg_words.find(reg); it != w.reg_words.end() && it->second.w76 >= 0 && it->second.w76 != 0xFFFF)
-    r = it->second.w76;
-  const auto it = w.reg_words.find(r);
-  return it == w.reg_words.end() || it->second.w230 == 0;
-}
-
 // The calendar (365-day years) is in world_calendar.cpp; run_day reads it through the public date_from_day_number.
 uint32_t date_from_day_number_impl(int64_t z) { return date_from_day_number(z); }
 
@@ -294,6 +282,65 @@ std::vector<pes::team::RollTeam> roll_teams(const World& w) {
 }
 
 }  // namespace
+
+// 0x141510000: the club's latest match before `date` in the same year, by the day table; null without one.
+static const Match* last_match_this_year(const World& w, uint32_t club, uint32_t date) {
+  for (int day = std::min(day_of_year(date), int(w.day_matches.size())) - 1; day >= 0; --day)
+    for (int record : w.day_matches[size_t(day)])
+      for (const Match& m : w.matches)
+        if (int(m.record) == record && (m.home == club || m.away == club)) return &m;
+  return nullptr;
+}
+
+// ML_UserClub_ConditionBoost's entry gate (0x14153E4FA..0x14153E543, read 2026-12-04): the user club's next match (ML_UserClub_NextMatch)
+// is valid and the regulation row of FUN_141512D00(match reg) (the row's parent +0x76 when set, else the reg itself) has +0x230 == 0.
+// Probe 40: reg 108 (the WORLD SELECTION friendly) has +0x230 = 4 (no boost, day 177), reg 103 has 0 (boost, day 179). The post-match
+// morale pass needs no such rule: it skips non-club sides (the exhibition side is one).
+bool detail::is_rival(const World& w, uint32_t a, uint32_t b) {
+  if (a == pes::competition::kInvalidTeamHandle || b == pes::competition::kInvalidTeamHandle) return false;
+  const Team* ta = w.team_of(a);
+  const Team* tb = w.team_of(b);
+  if (!ta || !tb) return false;
+  for (size_t k = 0; k < 3; ++k)
+    if (ta->search.link_b[k] >> 14 == b >> 14 || tb->search.link_b[k] >> 14 == a >> 14) return true;
+  return false;
+}
+
+bool detail::boost_regulation_allowed(const World& w, int reg) {
+  const auto it = w.reg_words.find(regulation_parent_or_self(w, reg));
+  return it == w.reg_words.end() || it->second.w230 == 0;
+}
+
+std::pair<int, bool> detail::boost_user_club(World& w, const MlTables& t, uint32_t club, const Match& match, uint32_t date, Xorshift128& rng) {
+  Team& u = *w.team_of(club);
+  const bool derby = pes::competition::get_relation(t.derbies, match.home, match.away).has_value() || is_rival(w, match.home, match.away);
+  const Match* last = last_match_this_year(w, club, date);
+  std::vector<pes::team::BoostPlayer> squad;
+  for (size_t k = 0; k < u.roster.size(); ++k) {
+    const uint32_t idx = u.roster[k];
+    const Player& p = w.players[idx];
+    const auto& d = w.dev[idx];
+    const bool known = d.phase > 0 && d.phase < 23;
+    pes::team::BoostPlayer b;
+    b.phase_class = known ? t.boost.cls[size_t(d.phase)] : 0;
+    b.devcat6 = d.phase >= 0 && d.phase < 23 && t.dev.phase_category[size_t(d.phase)] == 6;
+    bool trait6 = false;
+    if (known)
+      for (int tr : t.boost.traits[size_t(d.phase)]) { b.trait10 |= tr == 10; b.trait14 |= tr == 14; trait6 |= tr == 6; }
+    if (trait6 && last && p.last_played == last->date)
+      for (const auto& side : last->result)
+        for (const auto& e : side)
+          b.poor_last_match |= e.ref == (uint64_t(p.id30) << 32 | idx) && e.played && e.rating > 0 && e.rating < 60;
+    b.bucket = d.bucket;
+    b.in_xi = slot_of(u, k) < 11;
+    b.rating = rating_of(w, idx, t) & 0xFF;
+    b.level = p.cond;
+    squad.push_back(b);
+  }
+  const int raises = pes::team::apply_condition_boost(squad, derby, rng);
+  for (size_t k = 0; k < squad.size(); ++k) w.players[u.roster[k]].cond = squad[k].level;
+  return {raises, derby};
+}
 
 namespace {
 // NationalTeam_DutyStamina (0x14132E7D0) for the daily update on `date` (day of year `day`), with its window helper
@@ -831,26 +878,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
 
     // 8. Condition boost for the user club on its match day.
-    if (!august_step && user_match && boost_regulation_allowed(w, int(user_match->reg)) && present(Block::Boost, true)) {
-      Team* u = w.team_of(ut->handle);
-      const uint32_t opp = user_match->home == u->handle ? user_match->away : user_match->home;
-      R.boost_derby = pes::competition::rival_eligible(t.rivals, u->handle, opp);
-      std::vector<pes::team::BoostPlayer> squad;
-      for (size_t k = 0; k < u->roster.size(); ++k) {
-        const auto& d = w.dev[u->roster[k]];
-        const bool known = d.phase > 0 && d.phase < 23;
-        pes::team::BoostPlayer b;
-        b.phase_class = known ? t.boost.cls[size_t(d.phase)] : 0;
-        b.devcat6 = d.phase >= 0 && d.phase < 23 && t.dev.phase_category[size_t(d.phase)] == 6;
-        if (known)
-          for (int tr : t.boost.traits[size_t(d.phase)]) { b.trait10 |= tr == 10; b.trait14 |= tr == 14; }
-        b.bucket = d.bucket;
-        b.in_xi = slot_of(*u, k) < 11;
-        b.level = w.players[u->roster[k]].cond;
-        squad.push_back(b);
-      }
-      block(Block::Boost, 0, [&] { R.boost_raises = pes::team::apply_condition_boost(squad, R.boost_derby, rng); });
-      for (size_t k = 0; k < squad.size(); ++k) w.players[u->roster[k]].cond = squad[k].level;
+    if (!august_step && user_match && detail::boost_regulation_allowed(w, int(user_match->reg)) && present(Block::Boost, true)) {
+      block(Block::Boost, 0, [&] { std::tie(R.boost_raises, R.boost_derby) = detail::boost_user_club(w, t, ut->handle, *user_match, next_date, rng); });
     }
     // 0x14154F670 (from 0x1415251E0): one unconditional Below(100) when the pass date holds the user club's match,
     // any competition (probe 38 days 74, 76, 83; probe 40 days 176, 178). shortcut: draw only, the rest not read.

@@ -274,19 +274,8 @@ uint32_t derby_relation(const ObjectiveContext& c) {
   return r ? r->kind : 4;
 }
 
-// Team_IsRival (0x14151D700): either team's id is among the first three handles at the other's record +0x630 (TeamSearchFields::link_b).
-bool is_rival(const World& w, uint32_t a, uint32_t b) {
-  if (a == pes::competition::kInvalidTeamHandle || b == pes::competition::kInvalidTeamHandle) return false;
-  const Team* ta = w.team_of(a);
-  const Team* tb = w.team_of(b);
-  if (!ta || !tb) return false;
-  for (size_t k = 0; k < 3; ++k)
-    if (ta->search.link_b[k] >> 14 == b >> 14 || tb->search.link_b[k] >> 14 == a >> 14) return true;
-  return false;
-}
-
 // OwnerObjective_Cond_IsDerbyOrRival (0x140ED70E0): derby relation 1, or Team_IsRival(club, opponent).
-bool derby_or_rival(const ObjectiveContext& c, const MatchContext& x) { return derby_relation(c) == 1 || is_rival(c.w, x.team, x.opp); }
+bool derby_or_rival(const ObjectiveContext& c, const MatchContext& x) { return derby_relation(c) == 1 || detail::is_rival(c.w, x.team, x.opp); }
 
 // The block's regulation itself (u16 +0xA, not its kind) is a league type (Competition_Regulation_IsLeagueTypeAt).
 bool block_reg_is_league(const ObjectiveContext& c) {

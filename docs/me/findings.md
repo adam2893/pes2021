@@ -1181,8 +1181,23 @@ it gives 89.738 km/h, the recording has 89.737, and the spin agrees. So type 54 
 - `up` = part(target height, 0.11 m, 2.22 m), that is from the ball on the ground to just under the crossbar.
 - Speed: 65 + 10 up + 30 part(p, 0.2, 1) + 10 part(kicking power, 40, 99) part(p, 0.75, 1) km/h, so 65 to 115. Forward spin: -1 - p/2 - up.
 - Chip (byte +330 of the kick is 2): always 50 km/h, 20 to 35 degrees steep, 20 + 15 (1 - cos(90 degrees x target height / 2.44)), forward spin -4.
-- The only ability in it is kicking power. **The error of a penalty sits in its target:** in the recorded one the target jumped by 0.69 m in the frame of the kick, from height 1.22 m and side 2.66 m to 0.98 m and 3.31 m (**confirmed** for this kick).
-  What moves it, and by which ability, is not read.
+- The only ability in it is kicking power. The rest is in the target.
+
+### The error of a penalty: its target moves (0x1406E3210, 0x1406B4000)
+
+In the frame of the kick the target gets a random shift to the side and another in height, each evenly spread between -size and +size (generator of the player; the height never goes below the ground). In the recorded penalty it moved from
+height 1.22 m and side 2.66 m to 0.98 m and 3.31 m (**confirmed** for this kick). `x_pen_error.py` compares the size with the original: **4,000 of 4,000 calls equal** (**confirmed**):
+
+- a = part(0.6 place kicking + 0.4 ability +26, 40, 99); the name of +26 is not checked. Half goal width 3.66 m, crossbar 2.44 m.
+- size in metres = 0.5 - 0.2 a + part(p, 0.2, 1) (0.8 - 0.3 a) + part(side, 1.22, 3.29) (0.15 - 0.1 a) + part(height, 0.61, 2.20) (0.3 - 0.2 a).
+- Skill bit 0x20000000 takes 0.1 off (Penalty Specialist: **probable**, by its effect). A chip adds 0.4, or 0.2 with skill bit 0x80000000 (Chip Shot Control: **probable**).
+- So a full-power penalty into the top corner can miss its aim by up to 1.75 m with the worst taker and 0.95 m with the best; a soft one along the ground by 0.5 m and 0.3 m. The power costs most.
+- Even spread is read, not counted. There is no pressure or fatigue in this function.
+
+0x1406E3210 does two more things (**read, not checked**):
+
+- **From stick to numbers:** the direction of the stick at the kick becomes a lift of 1, 0.5, 0, -0.5 or -1 and a curl of 0.1, 0.5, 0.75 or 1. The recorded values fit (corner: 0.5 and -0.5; goal kick: 0 and 0.1).
+- Free kicks and corners **without a chosen power** get a shift of the target too: up to (3 - 1.5 b) (0.45 + 0.5 part(distance, 18, 38)) + 1.5 - 0.75 b metres, b = part(place kicking, 40, 99) squared.
 
 ### Limits
 

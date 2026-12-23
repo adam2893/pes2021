@@ -36,7 +36,6 @@ Updated 2026-12-24. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 ## Next
 
 1. Free kick shot and penalty against a real match: the lab run `sp3` (numbers 6 to 13, `-DumpKind 25:-1,104:0`, started 2026-12-24) takes the images; then compare as for the corner. Launch functions of types 25 and 56 to 61: not read.
-   With the penalty image: which function moves the target in the frame of the kick (the penalty's error).
 2. Why one run of four chose ten instead of eleven players for the reaction to a goal (`findings.md`, "ten matches in one night"): not explained.
 3. A later session with the user: match C and practice; needs a controller.
 4. Left for M3, reading only: which clip a sharp turn takes (0x1406D6780), when a runner goes into side steps (0x1406D2F60), the conditions of the other movement states, contacts, one goalkeeper.

@@ -27,6 +27,7 @@ MXCSR_AT = 0x34  # in the x64 thread context
 class MatchImage(pesemu.Emu):
     def __init__(self, exe: str, dump: str, library: str | None = None) -> None:
         self._pristine: dict[int, bytes] = {}
+        self._heap: tuple[bytes, dict[int, int], dict[int, list[int]]] = b'', {}, {}
         super().__init__(exe, footprint=False)
         self.attach_minidump(Minidump(dump))
         for va, n, name in SECTIONS: self.load_from_minidump(va, n, name)
@@ -46,19 +47,27 @@ class MatchImage(pesemu.Emu):
         return True
 
     def rewind(self) -> int:
-        """Puts back every captured byte that changed since the capture and empties the emulator's own heap and stack. Returns the
-        number of blocks (pages or sections) that had changed."""
+        """Puts back every byte that changed since the capture, or since the last checkpoint, and the emulator's own heap; empties the
+        stack. Returns the number of blocks (pages or sections) that had changed."""
         changed = 0
         for va, data in self._pristine.items():
             if self.mu.mem_read(va, len(data)) != data:
                 self.mu.mem_write(va, data)
                 changed += 1
-        self.mu.mem_write(pesemu.HEAP, bytes(self.heap_top - pesemu.HEAP))
+        used, sizes, free = self._heap
+        self.mu.mem_write(pesemu.HEAP, used.ljust(self.heap_top - pesemu.HEAP, b'\0'))
         self.mu.mem_write(pesemu.STACK, bytes(pesemu.STACK_SIZE))
-        self.heap_top, self._sizes, self._free = pesemu.HEAP, {}, {}
+        self.heap_top, self._sizes, self._free = pesemu.HEAP + len(used), dict(sizes), {n: list(at) for n, at in free.items()}
         self.unknown.items = sorted(self._unknown)
         self.unknown.lo = [u[0] for u in self.unknown.items]
         return changed
+
+    def checkpoint(self) -> None:
+        """Makes the present state the one that rewind() goes back to. Call it between two runs, not inside one."""
+        for va, data in self._pristine.items(): self._pristine[va] = bytes(self.mu.mem_read(va, len(data)))
+        used = bytes(self.mu.mem_read(pesemu.HEAP, self.heap_top - pesemu.HEAP))
+        self._heap = used, dict(self._sizes), {n: list(at) for n, at in self._free.items()}
+        self._unknown = list(self.unknown.items)
 
     def pointer(self, va: int) -> int: return struct.unpack('<Q', self.read(va, 8))[0]
 

@@ -269,7 +269,8 @@ Per frame, for each player (**confirmed** by reading as a chain; what the inner 
 - **Movement comes from animation.** Position is the root motion of the playing animation, and velocity is the difference between two
   positions. Player movement therefore cannot be reproduced without the game's animation data and its selection rules. This is the
   largest single dependency found so far.
-- Fields: velocity +1596, position +1572 (x) and +1580 (z), own generator +41832, animation player embedded at +28824 (pointer at +2008).
+- Fields: velocity +1596, position +1572 (x) and +1580 (z), own generator +41832, pointer to the action and animation object at +2008. (An
+  earlier version of this note placed that object inside the player at +28824. That was **wrong**, see "the action object" below.)
 - Tables of live objects: 0x1436F3FC0 holds the 22 player pointers, 11 per team; the officials follow at 0x1436F4070, 0x1436F4078 and 0x1436F4080.
 - Sizes: `Player` 108,000 bytes, of which `AnimePlayer` 15,296; `MatchControl` 13,912; ball 3,432; `Sub` 2,488.
 
@@ -291,7 +292,8 @@ four channels and draws nothing.
 | team AI +27672 (first written here as +27664) | fixed numbers | yes |
 | **`Sub` +24** (0x140504100) | the clock, modulo 10,000 | **no** |
 | **team AI +3040** (first written here as +3032), two teams (0x14051E400) | the clock, modulo 10,000 and 1,000 | **no** |
-| each player +41832 (0x1406EB670) | read as: the clock plus the player's index. **Not seen in three matches:** all 22 start from the same built-in numbers | yes in these matches |
+| **action object of each player +13008, channel 2** (0x1406EB670); an earlier version named player +41832 | the clock plus the player's index, modulo 10,000 | **no** |
+| each player +41832 | built-in numbers, the same for all 22 (three matches) | yes |
 | **control-side object +0x5708** (0x140441FC0) | the clock | **no** |
 | four process-wide generators (0x1436F36A8, 0x1436F3778, 0x1436F3800, one behind 0x1401C03F0) | never seeded again while the game runs | no; **guess**: used for presentation only |
 
@@ -479,7 +481,7 @@ and nothing else. Files: `private-reference/me/session1/out/`, hashes in `me_has
 - `Sub` +24 starts from one number below 10,000 and the next two (7921, 4785, 9892). The team AI generators start from the same clock value or a
   value a few steps later. Both as read.
 - **The 22 player generators at +41832 do not use the clock in these matches.** All start from the built-in 193488 to 193491 and step through the same
-  numbers. They were first drawn from at frame 276. The static reading of 0x1406EB670 stays, so another condition must decide; not read.
+  numbers. They were first drawn from at frame 276. The clock seeding read in 0x1406EB670 belongs to another generator, the one in the action object (below).
 
 ### The registry is open only during a frame
 
@@ -547,7 +549,8 @@ Found by running the same frames twice with different leftovers on the stack and
 
 - **Match information +4484 to +4502 belongs to one protected value.** It is stored in changing places, with a hash salted from the system clock
   (0x7FFE0008, `KUSER_SHARED_DATA`). 0x140A3CBC0 writes it. The value itself is not affected.
-- Padding bytes in five player structures keep whatever the stack held before. They differ from match to match and mean nothing.
+- Padding bytes in five recorded player areas (`action`, `root`, `clips`, `motion`, `move`) keep whatever the stack held before. They differ from match to match
+  and mean nothing. These areas are not the animation data their names say, see "the action object" below.
 - **Correction to the list of clock readers:** the executable reads 0x7FFE0008 directly at 29 places. The earlier list looked for calls and missed them.
   The one in the match frame is the salt above. The others are not read; those near 0x140A57BB6 to 0x140A595CB have the same shape (**guess**).
 
@@ -606,10 +609,91 @@ Same state each time: player 5 stands with the ball, one message in frame 6361, 
 - The ball always leaves in animation frame 18 of the kick, which is the contact frame stored in the action state (GetActionState, 0x140A48910: kind +1, frame
   +26, contact frame +28).
 - The shot and the cross go toward the goal of the opponents (its centre lies at 8 degrees from the ball), not in the direction of the message.
-- Player 5's own generator is first used in the frame after the contact. For these standing kicks it adds no error to the ball. Other generators: not checked yet.
+- Player 5's own generator (+41832) is first used in the frame after the contact. It adds no error to these kicks. The error comes from the action object's
+  generator (below).
 - With the message that is sent while the button is held (0x09) and nothing after it, the player touches the ball at the next contact frame of his dribble (17 km/h).
 
 ### New substitutions
 
 `_finite`, `memchr` and other functions without side effects run as the real library code from the image. The shared lock functions do nothing.
 
+## 2026-12-23: the action object and how good a kick is
+
+### The action object (confirmed; corrects an earlier note)
+
+Every player has a separate object for the present action and its animation: pointer at player +2008, again at +44328, vtable 0x1425E34D8. It is **not**
+inside the player at +28824. Checked in the image for all 22 players: the root place at object +8 equals the player's position, and +15128 equals the body
+height divided by 180. All offsets in `animation.md` count from the start of this object.
+
+- **Consequence:** the areas `action`, `kick`, `root`, `clips`, `clip`, `motion` and `move` in the recordings of session 1 come from a wrong address. They were
+  reproduced offline like all others, but they say nothing about animation. The recorder is corrected.
+- The object has its own generator at +13008 (`Random_LcgSet_Draw`, channel 2, through 0x1406E6BF0 for a number and 0x1406EBF30 for a chance in percent).
+- **That generator starts from the clock** (0x1406EB670: milliseconds plus the player's index, modulo 10,000). Checked by stepping the 22 captured generators
+  backwards: each reaches one start below 10,000 after 711 to 4,634 steps, and the starts rise with the player's index from 4,637 to 5,086, about 19 per player.
+  That is the time the set-up of one player takes. **Confirmed.** To repeat a match, these 22 numbers must be fixed too. An image is enough to recover them.
+- 25 more objects draw one random number each in every frame (0x1408C0B94). What they are is not read. 22 players and 3 referees would fit (**guess**).
+
+### Which random numbers move a shot (class V3, experiment)
+
+Shot at 50 % power, same state, one generator changed per run:
+
+| Changed | Effect on the ball at the contact |
+|---|---|
+| player's own generator (+41832) | none |
+| match generator | none |
+| **action object's generator (+13008)** | direction, height, spin, a little speed |
+
+The draws happen in the first two frames after the button (11 and 12 draws), 17 frames before the contact: in the kick planner 0x140721800 and in 0x14071ECF0.
+
+### The effective ability (confirmed: read, and equal to the original in the oracle)
+
+0x14071D770 turns ability, skills, foot and situation into one number between 0 and 1:
+
+1. **Ability by kind of kick:** shot = finishing (+26); short and through pass = low pass (+27), but lofted pass (+28) for the high variants; header = heading (+29).
+   The numbers are positions in the live ability bytes (GetActionState_B +112, one byte per ability).
+2. **Plus 5 for each skill that fits** the situation. Seen: skill numbers 6, 7, 8, 10, 14, 31, 39 and 40.
+3. **Minus the weak foot,** when the kick uses the other foot than ability byte +52 says: `3 + 12 x (3 - w) / 3`, with 22 in the place of 12 for one kind of shot, where w is
+   byte +38, from 0 to 3. So **+38 is the weak foot accuracy.** The community notes call it "Conditioning".
+4. **Curve:**
+
+| Ability x | Result |
+|---|---|
+| below 60 | (x - 40) x 0.1 / 20, not below 0 |
+| 60 to 95 | 0.1 + (x - 60) x 0.85 / 35 |
+| from 95 | 0.95 + (x - 95) x 0.05 / 4 |
+
+**So the ability counts little below 60 and above 95, and nearly all of the difference lies between.** Checked against the original function with the ability
+changed in the image, all equal in every bit: finishing with all 60 values from 40 to 99, lofted pass with 11 values, and the weak foot with 56 cases (shot and
+pass, accuracy 0 to 3, seven abilities). Skills, headers and a bonus of up to 10 points
+(by direction and by +10088, only when +10084 is below 360) are read only.
+
+- **What the weak foot costs a shot:** a finishing of 99 counts as 1.00 with the good foot, and as 0.96, 0.80, 0.63 or 0.44 with the weak foot (accuracy 3, 2, 1, 0).
+  A finishing of 75 falls from 0.46 to 0.05 at accuracy 0.
+- **A shot settles its foot one frame late.** With the preferred foot swapped, the first frame of the shot is planned with the preferred foot (byte +6586 of the
+  part at +2744) and has no penalty; from the second frame on it is the foot of the animation, with the penalty. A short pass in the same position used the
+  foot of the animation from the first frame. One position tried; the rule behind it is not read.
+- In the first frames of a short pass the planner asks for the lofted pass; the low pass follows from the start of the kick animation.
+- **How to change an ability in the image:** the live bytes exist twice, 0x15C0 bytes apart (current and next). Both must be written, or the change is gone after one frame.
+
+### Direction of a shot against finishing
+
+48 shots with `kick_experiment.py`: the same position and message as above (power 50 %), four values of finishing, and the same 12 seeds of the kick generator for
+each. Input and output: `session1/experiments/shot_spread.txt`, `shot_spread_1.tsv`, `shot_spread_2.tsv`.
+
+| Finishing (effective, foot of the animation = preferred) | Direction: mean, spread | Height angle: mean, spread | Speed: mean, spread |
+|---|---|---|---|
+| 40 (0.00) | 10.1, 2.0 degrees | 7.7, 1.3 degrees | 88.1, 0.5 km/h |
+| 65 (0.22) | 10.4, 2.2 | 7.7, 1.1 | 88.1, 0.7 |
+| 80 (0.59) | 10.1, 1.6 | 7.3, 0.7 | 88.3, 0.6 |
+| 99 (1.00) | 10.1, 1.0 | 7.1, 0.4 | 88.3, 0.6 |
+
+Spread is the standard deviation.
+
+- **A better finisher shoots closer to one line, not faster.** From 65 to 99 the spread of the direction falls to about half, that of the height to
+  about a third. The mean direction and the speed do not depend on finishing here.
+- With 12 seeds the ratio of two spreads is loose: resampled, 65 against 99 gives 1.4 to 3.3 in direction and 2.2 to 3.5 in height (95 %). **40 and 65 cannot be told apart**, which
+  agrees with the flat start of the curve.
+- For one seed, the shots of all four abilities mostly lie on one side of the mean and come closer to it as finishing rises. Three seeds are exceptions (6, 7 and 8:
+  40 is closer than 65, or 99 farther than 80). So the error is not one draw times one factor. The code agrees: some terms are drawn with a chance in percent (0x140721800).
+- **Limits.** One position, about 72 m from the goal: flown on with the ported ball, none of the 25 shots tried reaches the goal line. So these numbers describe the launch,
+  not goals. A position near the goal needs another image, or players moved in this one. The other players were the same in all runs.

@@ -1,5 +1,5 @@
 """The reusable game image (src/tools/oracle/match_image.py): a function of the original runs on captured state, changes it, and after
-rewind() the same call gives the same result from the same bytes. Uses the match generator's draw on a global generator object.
+rewind() the same call gives the same result from the same bytes, also from a checkpoint. Uses the match generator's draw on a global generator object.
 Needs the owner's executable and any memory image of the game; skips (77) without them."""
 import glob
 import os
@@ -43,6 +43,14 @@ assert draws(5) == first, 'the same call gave another result after rewind'
 e.rewind()
 e.write(GENERATOR + 12, struct.pack('<I', 12345))  # an experiment: the state of channel 1 changed
 assert draws(5) != first, 'changing the input changed nothing'
+e.rewind()
+draws(2)
+e.write(p := e.alloc(64), b'\xdd' * 64)
+e.checkpoint()                                    # from here on rewind() comes back to this state
+later, q = draws(3), e.alloc(64)
+e.write(p, bytes(64))
+e.rewind()
+assert e.read(p, 64) == b'\xdd' * 64 and e.alloc(64) == q and draws(3) == later != first[:3], 'the checkpoint is not the state it was made in'
 modes = e.float_modes()
 assert modes.most_common(1)[0][0] == 0x1f80 and sum(modes.values()) == len(e.minidump.threads), modes
 print('ok: %d blocks held, float modes %s' % (len(e._pristine), {hex(k): v for k, v in modes.items()}))

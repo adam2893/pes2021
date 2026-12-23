@@ -8,8 +8,10 @@ Data: `dt13_all.cpk`, `common/anime/`, unpacked for research in `private-referen
 
 - **The formats that carry player movement can be read, including root motion. Confirmed** by comparing two independent sources of the game's own data.
 - What decides which animation plays is **read for one kind of movement** (going one way while facing another), from the decision's request to the clip
-  number. For the other kinds the table rows are known, not the conditions. The moment of change, blending and inverse kinematics are open. Kicks, tackles and goalkeepers use the same tables; their code
+  number. For the other kinds the table rows are known, not the conditions. The moment of change and inverse kinematics are open. Kicks, tackles and goalkeepers use the same tables; their code
   is not read.
+- **From the running clips to the position the rule is known** (2026-12-23, "From clips to the pitch" below): 2,673 steps of 21 players, computed from the clip files alone, agree with
+  the original engine within 0.08 mm, except one step with 0.9 mm.
 - Nothing of this is ported. No file reader has been added to `src/`.
 
 ## Prior work that was reused
@@ -128,8 +130,8 @@ read, the conditions that choose between the rows are not:
 | standing | 0x1406B93A0 | 1436-1458, 1595-1638 | column 9 only: `stand_a`, `mid_jocky_standby`, `kickoff_loop_jump`, `gkmovemid_pk...` |
 
 - The two digits in a name go from one pace to the next (`run_2_4`: pace 2 to pace 4). **Probable**, from the names.
-- **Standing clips are drawn at random** (0x1406E6BF0: channel 2 of the player's own generator, player +41832), one of 2, 4 or 12. So animation uses random
-  numbers. **Confirmed** by reading. *2026-12-23: in three recorded matches this generator started from fixed numbers for every player, not from the clock.* Whether the choice of a standing clip can change a player's position is not known.
+- **Standing clips are drawn at random** (0x1406E6BF0: channel 2 of the generator in the action object, +13008), one of 2, 4 or 12. So animation uses random
+  numbers. **Confirmed** by reading. *2026-12-23: this generator starts from the clock, a little later for each player.* Whether the choice of a standing clip can change a player's position is not known.
 
 What each style means in play
 (for example "delay" or "jockey") follows from the clip names only and is a **guess** until a recording shows it.
@@ -140,47 +142,84 @@ transitionType`. The movement branch starts its clip through the player's animat
 
 **Time.** Frames in the tables count at 30 per second. The game converts them with `2 x frame / playback speed x rate / 60 + 0.5`, cut to a whole number, with
 the rate from 0x14351AE54 (0x1406AF620, 0x1406AF8E0). A replay must use the same rate, or contact frames move. **Confirmed.** The value of the rate in
-a match is **54.0** (VM session 1, every frame of three matches). The recorder stores it, and the running clips of all players, in every frame.
+a match is **54.0** (VM session 1, every frame of three matches). The recorder stores it in every frame. The running clips
+are **not** in the recordings of session 1: the recorder read them at a wrong address (corrected). Whole frames computed offline contain them.
 
-**Running clips.** `match::AnimePlayer` (vtable 0x1425E3508, embedded in the player at +28824) is updated once per frame by 0x141EB4650, called from the
+**Running clips.** `match::AnimePlayer` (vtable 0x1425E3508) lies in the player's action object (vtable 0x1425E34D8, pointer at player +2008; offsets here count from
+the start of that object). It is updated once per frame by 0x141EB4650, called from the
 player's update 0x1409F1BB0. The function advances the animation object (+2568), then writes the list of running clips anew. There are up to ten entries of
 20 bytes from +852, their count is at +1056:
 
 | Offset in the entry | Content |
 |---|---|
 | +0 | clip number (**confirmed**) |
-| +4 | a flag, one byte (**guess:** mirrored) |
+| +4 | one byte, 1 = mirrored (**confirmed** by the positions below) |
 | +8 | time in seconds (**confirmed**) |
 | +12 | time since the frame before (**confirmed**); a clip that was not in the list before gets the frame time +1052 |
-| +16 | **probable:** weight for blending (last value asked from the animation object) |
+| +16 | playback speed (**confirmed:** time step = frame time x this value; an earlier note called it a weight) |
 
 The values come from the animation object of the engine below the game (Fox Engine). It counts time in units of 1/300 second (0x141AF3100) and
-keeps 48 bytes for each running clip with the weight at +20 (0x141AF3330); its root offset is a separate vector (0x141AF3CA0, 0x141AF7880). The
-mixing itself (0x141AEF890 and below) is not read.
+keeps 48 bytes for each running clip with the playback speed at +20 (0x141AF3330); its root offset is a separate vector (0x141AF3CA0, 0x141AF7880). The
+mixing itself (0x141AEF890 and below) is not read; its result is known, see below.
 
-The clip asked for is at +2784. The elapsed frame is `rate x time + 0.5`, cut to a whole number (0x1406E68C0). **Confirmed.** At the end the update moves the
+The clip asked for is at +2784 (16 bits), the frames since its start at +2786 (16 bits, **probable**). The elapsed frame is `rate x time + 0.5`, cut to a whole number (0x1406E68C0). **Confirmed.** At the end the update moves the
 second value of the root offset towards zero, by at most 10 km/h for one frame (10000 / (rate x 3600) metres), unless a movement of its own is active.
 **Confirmed** as arithmetic; that this value is the sideways offset is **probable**.
 
 **Stature.** Offsets from the motion tables are multiplied by 0.01 (centimetres to metres) and by a factor for each player, kept between 0.9166 and
 1.0833 (0x1406E72A0, 0x1406E7830). The factor is the first value of the player's parameter block divided by 180 (0x1406EB210). **Confirmed.** That
 this value is the body height is **confirmed** by the match image: 22 whole numbers from 175 to 196. The limits then are 165 and 195 cm. A tall player would cover up to 8 % more ground with the same clip.
-Whether the running position uses the same factor is not read.
+The running position uses another factor, see below.
 
 **Position.** The player's late update (0x1409F1640) reads the root position of the running animation through 0x141EB5170 and 0x141AF3CA0 (animation object at
-player +2568) and writes a corrected position back through 0x141EB5B30. **Confirmed** by reading, not seen running.
+player +2568) and writes a corrected position back through 0x141EB5B30. **Confirmed** by reading.
+
+### From clips to the pitch (2026-12-23)
+
+Method: 130 frames computed offline by the original code (6360 to 6489 of match A). For every player and frame the running clips, their times and weights
+were written down. Then the step was computed again from the clip files only and compared with the player's real step. Rules, all **confirmed** by that comparison (class V3):
+
+1. **Step of one clip** = root position at its present time minus the root position at its time one frame before, in the clip's own axes. The sideways part is negated when
+   mirrored. Clip frame = 30 x time, counted from 0; between two keys the root moves in a straight line. At the end of a loop the rest and the beginning are added.
+2. **Direction:** the step is turned by the player's facing before the frame minus the clip's own turn (yaw of its root rotation) at that time.
+3. **Size:** the step is multiplied by the player's body factor at player +1684, kept between 0.9167 and 1.0833 (copies at action object +2560 and +13564). It is near height / 180
+   but not equal: three players of 178 cm have 0.9885, 0.9961 and 0.9986. How it is made is not read (**guess:** leg length).
+4. **Running mixes two paces.** A run is a set of six clips (probably from slow to fast); two neighbours have a weight above 0, for example 22 % `run_3_3` and 78 % `run_4_4`. The
+   steps are added with these weights. The clips run at different rates so that their strides stay together, so their time step is not frame time x speed.
+5. **A change of clip is a straight crossfade.** Share of the new clip in frame k = k / (length x 54), k = 1 in the first frame. Lengths seen: 4, 5, 6 and 9 thirtieths of
+   a second (20, 38, 34 and 2 times). In its first frame the new clip itself adds no step.
+6. **A change inside a change:** only the two newest clips go on playing. An older clip stays as its last own step, which turns with the player, and all fades go on.
+7. **Upper-body clips** (`layer_...`) run beside the others and never move the player.
+
+| Situation | Steps | Median error | 99 % below | Largest |
+|---|---|---|---|---|
+| no change going on | 695 and 1,248 | below 0.001 mm | 0.07 mm | 0.93 mm once, otherwise 0.08 mm |
+| change | 422 | 0.001 mm | 0.04 mm | 0.07 mm |
+| change inside a change | 308 | 0.001 mm | 0.03 mm | 0.05 mm |
+
+- 59 different clips, 112 m of walking and running, 465 steps faster than 15 km/h. The one large error is the frame in which a mixed run starts its loop again.
+- **Fitted, not read:** the length of each change was chosen from eleven values as the one that fits best. Most changes have 7 to 10 frames to decide it.
+  The blending time in the movement request (+184) is where it probably comes from.
+- **Not covered:** 57 steps that began before the first frame or with an unknown clip, and **one goalkeeper** (player 11), whose steps differ by several millimetres,
+  probably through the "movement of its own" named above. No kick at a run, no tackle, no fall and no contact between players was in these frames.
+- **The facing itself is not explained.** It follows the clip's turn plus a turn chosen by the decision code: median 0.05, at most 5.6 degrees per frame.
+- The errors are not zero, so this is not the bit-exact rule. Order of operations and key decoding would have to be read for that.
+
+**What it means:** given the clips, their start, their speed and the facing, the way over the pitch follows from data files. What remains for player movement is choice:
+which clip, when, how fast and how much turning.
 
 **Open:**
 
 - the moment of change: 0x1406BA900 branches on the present movement state (one case read in part);
-- blending: how the animation object (functions around 0x141AF3000 to 0x141AF8000) computes the weights and mixes the roots of the running clips, and how the inverse kinematics moves the root;
+- which pace weights and which playback speed the game chooses for a run, and the turn per frame;
+- how contact with the ball and other players, and inverse kinematics, move the root;
 - who reads `Freemove`, `Freemoveoption` and the three 151-row tables. No reader was found next to a call of the table accessor 0x1406ABBA0. `Slidedribble` has
   six readers through 0x1406ABDA0.
 
 ## What this changes in the plan
 
-The formats are no longer the risk, and the way from a request to a clip is regular. The remaining risk is the decision code before it and
-the blending after it. Both can be read now, without the VM, and a match image (F2) lets the oracle run them. The roadmap therefore gets a step A1 before M3.
+The formats are no longer the risk, the way from a request to a clip is regular, and the way from clips to positions is known. The remaining risk is the decision code
+before it. It can be read now, without the VM, and a match image (F2) lets the oracle run them. The roadmap therefore gets a step A1 before M3.
 
 ### Cross-platform coverage
 
@@ -191,5 +230,6 @@ Windows only. No difference between the platforms was searched for.
 ### Tools (private, `private-reference/me/tools/`)
 
 `animtables.py` (field places), `rootbin.py` (clip numbers and root motion), `hitroot.py` (hit record against motion), `rootmotion.py` (first version,
-against the JSON file), `rowsites.py` and `tableuse.py` (who uses the selection tables and how). Names of all clips and of every row of `Animetable`:
+against the JSON file), `rowsites.py` and `tableuse.py` (who uses the selection tables and how). In `session1/experiments/`: `x_weights.py` (writes down the running clips of offline frames), `x_nested.py`
+(computes the steps from the clip files and compares). Names of all clips and of every row of `Animetable`:
 `private-reference/me/anime/clipnames_exe.json` and `animetable_names.tsv`.

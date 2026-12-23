@@ -116,6 +116,7 @@ def selftest(directory: str) -> None:
     got = list(frames(directory + '/me_t_m1'))
     assert [f.number for f in got] == list(range(1, 2002)), len(got)
     assert all(f.stable and struct.unpack_from('<q', f['player0.body'], POSITION)[0] == 7 * min(f.number, 2000) for f in got)
+    assert [struct.unpack('<i', got[0]['player%d.clip' % i])[0] for i in range(22)] == list(range(1000, 1022))
     assert [(f.number, f.stable) for f in frames(directory + '/me_t_m2')] == [(2002, False)]
     assert [f.number for f in frames(directory + '/me_t_m3')] == [5]
     print('recording selftest ok: %d frames' % len(got))

@@ -40,7 +40,6 @@
 0x1404341d0	SituationLoader_Load	probable	no	match::situation::Loader
 0x1404343c0	SituationLoader_ReadPositions	confirmed	no	22 entries of used flag, player number, x, z
 0x14041a710	Match_LoadSetPiecePositions	probable	no	chooses positionCK or positionPK by match information +5460
-0x1404294c0	CommandListener_Update	probable	no	offline command update
 0x142160e30	OnlineCommandListener_Update	probable	no	command exchange and one checksum per second
 0x142161b90	OnlineSync_CollectState	probable	no	positions, generator checksums, officials, ball, score
 0x142172d80	OnlineSync_Digest16	probable	no	16-bit digest of the collected state
@@ -89,3 +88,14 @@
 0x140a66ff0	ControllerMessages_Get	confirmed	no	index below 24: base + 180 * index, otherwise null
 0x140a65a00	ControllerMessage_DecodeKick	confirmed	no	direction +4, power +7 in 127ths, flags +8, kicking player +13
 0x140927600	Player_GetControllerMessage	confirmed	no	the message of the player's controller; an empty one when its byte +13 names another player; seen by experiment
+0x14071d770	AnimePlayer_GetKickAbility	confirmed	no	ability by kick kind, skills, weak foot, curve to 0..1; equal to the original for finishing, lofted pass and weak foot (oracle)
+0x1406e6660	AnimePlayer_GetAbility	confirmed	no	live ability byte of this player by number; every number used was changed in the image and came back
+0x1406ead40	AnimePlayer_HasSkill	probable	no	asked with skill numbers by the kick ability; each adds 5
+0x1406ec700	AnimePlayer_GetKickFoot	probable	no	byte +6586 of the part at +2744; compared with ability 52, 0 = preferred foot of the captured player
+0x1406eb670	AnimePlayer_SeedRandom	confirmed	no	seeds the generator at +13008 from the clock and the player number; 22 captured generators step back to such seeds
+0x1406ebf30	AnimePlayer_RandomChance	probable	no	true with the given percentage, drawn from the generator at +13008
+0x140721800	AnimePlayer_PlanKick	probable	no	the draws of the kick error in the first two frames after the button
+0x141af34b0	AnimeObject_CountClips	probable	no	counts clips with a weight in the present and the previous half of both layers
+0x141af2c20	AnimeObject_FindClip	probable	no	index to layer, half and slot
+0x141af3330	AnimeObject_GetClipSpeed	confirmed	no	48-byte record +20; time step of the clip = frame time x this value
+0x141af3100	AnimeObject_GetClipTime	confirmed	no	slot time in 1/300 s, times 0.00333

@@ -3,7 +3,7 @@
 # Writes one recording per match, <Out>\me_<tag>_<time>_m<match>_<nnn>.bin.gz (decoder: src/tools/me/recording.py), <Out>\me_<tag>.dmp and <Out>\me_<tag>.log.
 #
 # usage: powershell -ExecutionPolicy Bypass -File me_record.ps1 [-Tag t] [-Out dir] [-DumpAfter seconds] [-Minutes m] [-SelfTest]
-#   -DumpAfter s   one snapshot per run, in open play, s seconds after recording starts; 0 = none
+#   -DumpAfter s   one snapshot per run, in open play with the ball faster than 10 m/s, at least s seconds after recording starts; 0 = none
 #   -SelfTest      runs the recorder on a made-up memory image (no game needed) and prints "selftest ok"
 # Stops after -Minutes, or when <Out>\me_record.stop exists.
 param([string]$Tag = 'me1', [string]$Out = 'C:\games\PES2021\probe6', [int]$DumpAfter = 0, [int]$Minutes = 90, [switch]$SelfTest)
@@ -62,6 +62,11 @@ public class MatchRecorder {
   class Window { public string Name; public long Address; public int Size, At; }
   readonly IMemory m; readonly string prefix; readonly Action<string> say; readonly byte[] eight = new byte[8];
   List<Window> windows; byte[] now, before, again; Dictionary<string, long> objects; long registry, first, info, env, ball, seen; GZipStream file; int parts, inPart, match;
+  // Metres per second of the ball in the last frame. A snapshot of a ball at rest is of little use: it holds no kick.
+  public double BallSpeed() {
+    foreach (var w in windows) if (w.Name == "ball.object") { double s = 0; for (int i = 0; i < 3; i++) { double v = BitConverter.ToSingle(now, w.At + 112 + 4 * i); s += v * v; } return Math.Sqrt(s); }
+    return 0;
+  }
   public int Frames, Unstable; public uint Frame, Phase; public bool Published; public double LostAfter = 5;
 
   // The registry holds the match information, the environment and the ball only during a part of every frame and is zero in the rest.
@@ -110,13 +115,14 @@ public class MatchRecorder {
     Add(l, "info.state", info + 4440, 144); Add(l, "info.restart", info + 5440, 112); Add(l, "info.play", info + 5940, 72);
     Add(l, "env", env, 128); Add(l, "rate", Rate, 4); Add(l, "ball.path", ball, 216); Add(l, "ball.now", ball + 10096, 480);
     for (int i = 0; i < 22; i++) {
-      long p = Pointer(Players + 8 * i);
+      long p = Pointer(Players + 8 * i), a = Pointer(p + 2008);  // a: the action and animation object of the player
       Add(l, "player" + i + ".body", p + 1560, 860); Add(l, "player" + i + ".random", p + 41832, 24);
-      Add(l, "player" + i + ".action", p + 28824 + 9300, 44); Add(l, "player" + i + ".kick", p + 28824 + 11200, 80);
+      Add(l, "player" + i + ".kickrandom", a + 13008, 24);
+      Add(l, "player" + i + ".action", a + 9300, 44); Add(l, "player" + i + ".kick", a + 11200, 80);
       // Animation: place of the root, list of running clips with their times, clip asked for, stature factor and last SetMotion arguments,
       // movement request kept from the frame before.
-      Add(l, "player" + i + ".root", p + 28824 + 8, 56); Add(l, "player" + i + ".clips", p + 28824 + 840, 224);
-      Add(l, "player" + i + ".clip", p + 28824 + 2784, 4); Add(l, "player" + i + ".motion", p + 28824 + 15128, 120); Add(l, "player" + i + ".move", p + 28824 + 10096, 104);
+      Add(l, "player" + i + ".root", a + 8, 56); Add(l, "player" + i + ".clips", a + 840, 224);
+      Add(l, "player" + i + ".clip", a + 2784, 4); Add(l, "player" + i + ".motion", a + 15128, 120); Add(l, "player" + i + ".move", a + 10096, 104);
     }
     for (int i = 0; i < 3; i++) { long q = Pointer(Players + 176 + 8 * i); if (q != 0) Add(l, "official" + i, q + 1560, 60); }
     if (objects.TryGetValue("random", out o)) { Add(l, "random", o, 136); long d = Referenced(o + 56); Add(l, "randominfo", d, 64); }
@@ -216,7 +222,8 @@ if ($SelfTest) {
   [void]$m.Block(0x1436F3DC8, 0x400); [void]$m.Block(0x14351AE54, 4); [void]$m.Block(0x20000000, 0x4000); [void]$m.Block(0x21000000, 0x4000); [void]$m.Block(0x22000000, 0x100); [void]$m.Block(0x23000000, 0x4000)
   [void]$m.Block(0x30000000, 0x10000); [void]$m.Block(0x31000000, 0x4000)
   $m.Put(0x1436F3DC8, 0x20000000); $m.Put(0x20000000 + 624, 0x21000000); $m.Put(0x20000000 + 704, 0x22000000); $m.Put(0x20000000 + 64, 0x23000000)
-  0..21 | ForEach-Object { [void]$m.Block(0x40000000 + 0x100000 * $_, 108000); $m.Put(0x1436F3FC0 + 8 * $_, 0x40000000 + 0x100000 * $_) }
+  0..21 | ForEach-Object { [void]$m.Block(0x40000000 + 0x100000 * $_, 108000); $m.Put(0x1436F3FC0 + 8 * $_, 0x40000000 + 0x100000 * $_)
+    [void]$m.Block(0x50000000 + 0x100000 * $_, 16000); $m.Put(0x40000000 + 0x100000 * $_ + 2008, 0x50000000 + 0x100000 * $_); $m.Put(0x50000000 + 0x100000 * $_ + 2784, 1000 + $_) }
   $m.Put(0x30000100, 0x14259BC00); $m.Put(0x30000100 + 72, 0x30008000); $m.Put(0x30008010, 0x31000000)
   $dir = Join-Path ([IO.Path]::GetTempPath()) ("me_selftest_" + [Guid]::NewGuid().ToString('N')); [void](New-Item -ItemType Directory $dir)
   $r = New-Object MatchRecorder($m, "$dir/me_t", [Action[string]] { param($s) Write-Host "  $s" })
@@ -259,7 +266,7 @@ try {
     $t0 = Get-Date                                             # one second of polling between layout checks
     while (((Get-Date) - $t0).TotalSeconds -lt 1) {
       if ($rec.Poll()) { if ($rec.Phase -eq 1) { $playing++ } } else { [Threading.Thread]::Sleep(1) }
-      if (-not $dumped -and $playing -ge 60 * $DumpAfter -and $rec.Phase -eq 1) {
+      if (-not $dumped -and $playing -ge 60 * $DumpAfter -and $rec.Phase -eq 1 -and $rec.BallSpeed() -gt 10) {
         [Threading.Thread]::Sleep(3)                           # still the same frame 3 ms later: the simulation is between two updates
         if ($rec.Unchanged() -and ($rec.Published -or $playing -ge 60 * $DumpAfter + 600)) {   # with the registry entries set if that comes up in time
           $mem.Suspend()

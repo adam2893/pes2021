@@ -23,7 +23,8 @@ import recording  # noqa: E402
 INTERRUPT_TIME = 0x7FFE0008  # the system clock that Windows maps into every process
 # Bytes that are no state of the match. info.state: one protected value, stored with a hash salted from INTERRUPT_TIME (0x140A3CBC0).
 # The others are padding that keeps whatever the stack held: found by `leftovers`, except motion +59 (0x140A859D9 writes the two bytes
-# before +58, 0x140A859E0 the one at +58, nothing the fourth).
+# before +58, 0x140A859E0 the one at +58, nothing the fourth). The player rows belong to the recordings of 2026-12-23 (me_s5), whose action,
+# root, clips, motion and move windows lie at a wrong address; the recorder is corrected, so a newer recording needs `leftovers` again.
 NOT_STATE = {'info.state': (44, 45, 46, 47, 49, 50, 53, 54, 57, 58, 61, 62), 'player.action': (9, 10, 11), 'player.root': (9, 10, 11, 45, 46, 47),
              'player.clips': (13, 14, 15, 29, 30, 31, 45, 46, 47, 86, 87, 122, 123), 'player.motion': (17, 18, 19, 59, 66, 67, 69, 70, 71),
              'player.move': (18, 19, 30, 31)}

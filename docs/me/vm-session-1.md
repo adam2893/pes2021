@@ -18,7 +18,10 @@ executable, to data files or to saves. The plan below is kept as written; result
 ## Changes for the next session
 
 - Take the memory image while the ball moves and the computer has it. The recorder takes it after 60 seconds, whatever happens. The image of match A shows a ball that
-  lay still for 100 seconds, so the comparison with the game covers no kick. Trigger: ball speed (ball object +112) above 10 m/s after the 60 seconds.
+  lay still for 100 seconds, so the comparison with the game covers no kick. Done in the recorder: after the 60 seconds it waits until the
+  ball is faster than 10 m/s.
+- The windows `action`, `kick`, `root`, `clips`, `clip`, `motion` and `move` of session 1 were read at a wrong address (inside the player instead of behind its
+  pointer +2008) and hold no animation data. Corrected in the recorder, with the generator of the kick error added. Everything else in the recordings is right.
 - The computer cannot play both teams with one controller: the menu puts it Home or Away, not in the middle. Hands off the controller works, with
   one press of pass at each kick-off.
 - The image takes 4 to 5 minutes and 5.25 GB, not two minutes and 4 GB. The game survives the pause.
@@ -57,7 +60,7 @@ If the game does not come back 5 minutes after the freeze, or if it crashes, say
 | Part | Question | Result that settles it |
 |---|---|---|
 | A, B | Is the seed of an offline match always the same? | the match-wide values equal in A and B, and equal to the prediction for seed 0 (2683, 6, 1, 0.4118) or not |
-| A, B | Are the clock seeds where the static reading puts them? | the untouched channels hold values below 10,000 that differ between A and B |
+| A, B | Are the clock seeds where the static reading puts them? (The 22 of the kick error were looked for in the wrong place; found later in the image.) | the untouched channels hold values below 10,000 that differ between A and B |
 | A, B | Which object differs first between two matches? | `recording.py compare`: first frame and first area that differ |
 | A | Is the simulation step constant, and does one frame give one consistent picture? | step value the same in every frame; share of stable frames |
 | A | Does the ported ball equal the real one? | the 250 predicted samples of every flight compared with `simulate_ball` (class V4 for the ball) |

@@ -300,6 +300,7 @@ CommandReport run_exercise(World& w, const MlTables& t, const UserCommand& cmd, 
   }
   if (r) r->station_messages.push_back({kMsgDealList1, deal.empty() ? kNoContract : deal.front()});
   // ContractStation_PostDeal_A keeps the status-4 contracts (all of `deal`); TransferManager_ExecuteDealList mode 1.
+  const std::vector<uint16_t> superseded = superseded_contracts(d, d.lists[0].back().negotiations);
   bool due = false;
   for (uint16_t id : deal)
     if (const Contract* c = find_contract(d.station, id); c && !date_before(today, c->status_date)) due = true;
@@ -309,6 +310,7 @@ CommandReport run_exercise(World& w, const MlTables& t, const UserCommand& cmd, 
   } else if (!deal.empty()) {
     d.queued_b.push_back(deal);
   }
+  for (uint16_t id : superseded) release_contract(d, id, r);
   return rep;
 }
 
@@ -348,9 +350,14 @@ static bool agent_process_deal(World& w, const MlTables& t, uint16_t contract, u
     c->status_date = date;
   }
   if (r) r->station_messages.push_back({kMsgDealList0, parts->empty() ? kNoContract : parts->front()});
+  std::vector<Negotiation> posted;  // the message: the group's negotiations with all their rounds
+  for (const UserDeals::Posted& p : d.agent_posted)
+    if (!p.negotiation.rounds.empty() && contains(*parts, p.negotiation.rounds.back().contract)) posted.push_back(p.negotiation);
+  const std::vector<uint16_t> superseded = superseded_contracts(d, posted);
   // ExecuteDealList, mode 0: Mode0 now when dated today or earlier, else the mode-0 queue (probe 104: accepted 29/8, executed 30/8).
   if (!date_before(today, date)) execute_deal(w, t, *parts, r, issues, rng);
   else if (!parts->empty()) d.queued.push_back(*parts);
+  for (uint16_t id : superseded) release_contract(d, id, r);
   // ProcessDeal: each posted negotiation purged from the agent's lists.
   for (uint16_t id : *parts) agent_purge(d, id);
   return true;
@@ -612,6 +619,8 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
   // PostDeal_B, list 0: the slot subject's offer-table entry is cleared (0x140EF9520; session 107).
   clear_offer_entry(d, player);
   // 4. ContractStation_PostDeal_C keeps the status-4 contracts (all of `deal`). 5. TransferManager_ExecuteDealList, mode 0 (or mode 1).
+  // 6. The earlier rounds' contracts are unregistered.
+  const std::vector<uint16_t> superseded = superseded_contracts(d, slot.negotiations);
   bool due = false;
   for (uint16_t id : deal)
     if (const Contract* c = find_contract(d.station, id); c && !date_before(today, c->status_date)) due = true;
@@ -622,6 +631,7 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
   } else if (!deal.empty()) {
     (mode1 ? d.queued_b : d.queued).push_back(deal);
   }
+  for (uint16_t id : superseded) release_contract(d, id, r);
   return rep;
 }
 

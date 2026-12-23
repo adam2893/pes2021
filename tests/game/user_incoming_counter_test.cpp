@@ -589,7 +589,10 @@ int main() {
     CHECK(c.result == CommandResult::Done && c.activation == jul8 && !w.deals.first_unsupported.set());
     CHECK(w.finance.transfer == 1000000 + fee && w.finance.ledger.size() == 1);
     CHECK(w.deals.queued.size() == 1 && (w.deals.queued[0] == std::vector<uint16_t>{last, in.player}) && w.deals.agent_posted.empty());
-    CHECK(C(w, last)->status == 4 && C(w, in.player)->status == 4 && C(w, in.team)->status == 1);
+    // The station unregisters the earlier rounds' contracts with the deal (ContractStation_PostDeal_C 0x140F54DF0): the offer, and the user's
+    // own counter when the club answered it with another one.
+    CHECK(C(w, last)->status == 4 && C(w, in.player)->status == 4 && !C(w, in.team) && (hit || !C(w, r.rep.contracts.at(0))));
+    CHECK(w.deals.station.contracts.size() == 3);  // those two and the player's running contract (add_entry)
     World u = load_world(save_career(w)).world;
     for (World* x : {&w, &u}) {
       x->date = jul8;

@@ -347,6 +347,10 @@ bool accept_renewal_contract(World& w, uint16_t id, uint32_t today, DealsReport*
   c->status = 4;
   c->status_date = today;
   w.deals.entry_state.erase(player);
+  std::vector<uint16_t> superseded;  // the negotiation's earlier rounds (offers before a counter): unregistered after the deal
+  for (const TrackerSlot& slot : w.deals.lists[2])
+    for (const Negotiation& n : slot.negotiations)
+      if (!n.rounds.empty() && n.rounds.back().contract == id) superseded = superseded_contracts(w.deals, {n});
   // TransferManager_ExecuteDeal, the same day (probe 97): record end, wage, and +0x144 bit 30 = (offer value > 0), then message
   // 0x10C0016: the renewal PlayerContract becomes the player's entry, the old one status 7 (A7 I2a-0). Entries unknown (a World loaded
   // from a dump): the creator could not take the entry's value, so the bit keeps its value (session 108) and no entry is replaced.
@@ -359,6 +363,7 @@ bool accept_renewal_contract(World& w, uint16_t id, uint32_t today, DealsReport*
     issues->push_back("renewal end date is not a month's last day: the World keeps year and month only");
   if (r) r->renewals_accepted.push_back({player, c->end, c->wage});
   if (w.deals.entries_known) on_deal_executed(w.deals, id);
+  for (uint16_t old : superseded) release_contract(w.deals, old, r);
   return true;
 }
 

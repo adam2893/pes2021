@@ -127,3 +127,4 @@
 0x140b9eb60	UI_OfferEditor_OnCommit	probable	no	the only caller of UI_OfferEditor_CommitOptions 0x140B9DA20
 0x140ba0990	UI_OfferEditor_ReadFee	probable	no	the fee item's value, written to TeamContract +0xC and +0x10 by UI_OfferEditor_CommitOptions
 0x1414dc330	Manager_Messages_PostRecord	probable	no	(manager, record): copies a prebuilt 0x38 record into the first free slot of the 200 at +0x80A98; same caps for ids 0x36 and 0x37 and the same default date as Manager_Messages_Post; decompile 2026-12-24
+0x140f77b30	Negotiations_CollectContractIds	probable	no	(vector of 56-byte negotiations, out u16 vector): Negotiation_CollectContractIds 0x140F779B0 per negotiation, so every live round contract once; the station's deal handlers 0x140F52E30, 0x140F54600 and 0x140F54DF0 unregister those ids that are not a last round at status 4 (IDA decompile 2026-12-24; the PS4 twin is the same)

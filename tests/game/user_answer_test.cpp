@@ -564,7 +564,8 @@ int main() {
       for (const auto& s : cr.issues) std::printf("  accept-counter issue: %s\n", s.c_str());
       CHECK(cr.result == CommandResult::Done && cr.executed && cr.activation == d31);
       CHECK(C(w, kid) && C(w, kid)->status == 4 && C(w, o.pc)->status == 4);
-      CHECK(C(w, o.tc)->status == 1 && C(w, o.tc)->fee == ofee);  // the original offer is neither answered nor charged
+      // The original offer is not charged (below) and its contract is unregistered with the deal (ContractStation_PostDeal_C 0x140F54DF0).
+      CHECK(!C(w, o.tc) && kfee != ofee);
       CHECK(w.finance.transfer == transfer0 - kfee && w.finance.last_fee == -kfee && w.finance.ledger.back().amount == -kfee);
       CHECK(w.players[kDavies].team0 == w.manager_club);
       std::printf("accept counter: offer %d, counter %d charged\n", ofee, kfee);
@@ -641,6 +642,7 @@ int main() {
           // The user accepts the second counter (path E on the last rounds): its fee is charged, the deal executes.
           const int64_t transfer0 = w.finance.transfer;
           const int32_t k2fee = k2 ? k2->fee : 0;
+          const uint16_t k2id = k2 ? k2->id : kNoContract;
           UserCommand acc;
           acc.id = kCmdAcceptPurchase;
           acc.contract_a = o.tc;
@@ -649,7 +651,9 @@ int main() {
           Xorshift128 erng = rng_giving(0);
           const CommandReport cr = run_user_command(w, t, acc, nullptr, &erng);
           CHECK(cr.result == CommandResult::Done && cr.executed && w.finance.transfer == transfer0 - k2fee);
-          CHECK(C(w, k1.id)->status == 1 && C(w, t2)->status == 1 && C(w, p2)->status == 4);
+          // Both negotiations keep only their last round's contract (ContractStation_PostDeal_C 0x140F54DF0).
+          CHECK(!C(w, o.tc) && !C(w, k1.id) && !C(w, t2) && C(w, k2id) && C(w, k2id)->status == 4);
+          CHECK(!C(w, o.pc) && C(w, p2) && C(w, p2)->status == 4);
           CHECK(w.players[kDavies].team0 == w.manager_club);
         }
       }

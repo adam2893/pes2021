@@ -82,7 +82,7 @@ Not part of S1c: wages of award winners (S1d / S1e), news and messages (S1d), cl
 | 2. The table covers every `shortcut:` comment, each kept one with its reason | Done: `docs/s1c-assumptions.tsv`, no row without a verdict |
 | 3. Ranking and European knockouts equal the captures | Done in package B (FINDINGS "Session 146") |
 | 4. Football Life 2027: five seasons, or each failure shown to be the database's own | Done: every remaining failure is a competition format for which the original program has no dates or draw; reported, not built (obligation FL27-1) |
-| 5. Both combined runs green, new references approved | First run done; second run: see `docs/verification-log.tsv`, tag s146f |
+| 5. Both combined runs green, new references approved | First run done; second run: see `docs/verification-log.tsv`, tag s147a |
 
 Kept items that need the acceptance. Each stops with a report and changes nothing; none has a capture:
 

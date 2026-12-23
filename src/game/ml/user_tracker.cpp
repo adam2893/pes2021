@@ -183,6 +183,17 @@ bool release_contract(UserDeals& d, uint16_t id, DealsReport* r) {
   return unregister_contract(d.station, id, r);
 }
 
+std::vector<uint16_t> superseded_contracts(const UserDeals& d, const std::vector<Negotiation>& negotiations) {
+  std::vector<uint16_t> seen;  // the kept contracts first, then the superseded ones
+  for (const Negotiation& n : negotiations)
+    if (const Contract* c = last_live(d.station, n); c && c->status == 4) seen.push_back(c->id);
+  const std::ptrdiff_t kept = std::ptrdiff_t(seen.size());
+  for (const Negotiation& n : negotiations)
+    for (const Round& rd : n.rounds)
+      if (live(d.station, rd) && std::find(seen.begin(), seen.end(), rd.contract) == seen.end()) seen.push_back(rd.contract);
+  return {seen.begin() + kept, seen.end()};
+}
+
 void agent_post(UserDeals& d, Negotiation n, ContractRef group, uint32_t user_club) {
   d.agent_posted.push_back({std::move(n), group, user_club});
 }

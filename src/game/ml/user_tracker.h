@@ -229,6 +229,10 @@ void on_slot_closed(UserDeals& d, const Negotiation& n, uint32_t date, uint32_t 
 // TeamContract whose seller is the posting user club (ComAgent_RoundUsesWindowEnd 0x140F93DA0, kind 1) or its status is 4 or 5, else
 // closed today (0x10C000E -> on_slot_closed: its contracts released now).
 bool release_contract(UserDeals& d, uint16_t id, DealsReport* r = nullptr);
+// The station's deal messages (0x10C0007 ContractStation_PostDeal_C 0x140F54DF0, 0x10C0008 _PostDeal_B 0x140F54600, 0x10C0009 _PostDeal_A
+// 0x140F52E30): the message holds whole negotiations. Their last rounds at status 4 are kept; once the deal is posted on, every other live
+// round contract is unregistered. Returns those (negotiation and round order, unique); the caller releases them after executing or queueing.
+std::vector<uint16_t> superseded_contracts(const UserDeals& d, const std::vector<Negotiation>& negotiations);
 // ComAgent_PostDealMessage's list-4 push (A7 I3): `n` posted by the agent whose user club is `user_club`, in group `group`.
 void agent_post(UserDeals& d, Negotiation n, ContractRef group, uint32_t user_club);
 

@@ -32,7 +32,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 146):** milestone **S1c** (compatibility and clean-up), plan `docs/s1c-plan.md`. First get the user's answer to its two decisions (section 4), then package A (scan of all `shortcut:` assumptions, no game code), then package B.
+- **NEXT (session 146):** milestone **S1c** (compatibility and clean-up), plan `docs/s1c-plan.md`. **Approved with both decisions (2026-12-23): start at once, no further question needed.** Working rules: section 6 of the plan. First package A (scan of all `shortcut:` assumptions, no game code), then package B.
   Package B starts from held captures: ranking rebuild on 26 June 2021 (probe 40), 29 December 2021 (probe 45), 26 June 2022 (probe 47), 30 December 2023 (probe 114); European knockout list filled on 11 July 2021 (probe 42). Tools: `private-reference/s1c/`.
 - **T7 closed (2026-12-23; approved, merged, full chain after the merge green):** the computer clubs' original transfer search is the default of a career (`ml::career_options`). Accepted limits and what stays unverified: `docs/t7-checklist.md` sections 2 and 6.
   Ten random courses lie as close to the captured games as our own courses lie to each other (15 % against 12 % of the varying measures outside; the old default model 83 %). FINDINGS "T7 items W3, W1, J2 and A3" and "T7 items W2, W4 to W7".
@@ -71,8 +71,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- **S1c plan, two decisions** (`docs/s1c-plan.md` section 6): (1) after package B renew the references only for the transfer search on and keep the search-off references as history (recommended; about half of the long runs disappear), or renew both sets;
-  (2) a rule no capture shows counts as closed when the original function and the port agree in the emulator on edited captures, labelled as such (recommended), or stays open until a capture shows it.
+- None open. Next planned question: the new references and the merge after package B.
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
@@ -89,7 +88,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
-- Session 145 (2026-12-23, last): **T7 approved in full**: search as default, three accepted limits, references fd2 / ag1 / ia2ag1, merge and push, closure only after the verification after the merge; club ranking and Football Life 2027
+- Session 145 (2026-12-23, last): **S1c plan approved**: search-on references only after package B (old model: unit tests and the smoke test `audit_idle_one_season`); emulator agreement closes rules no capture shows, with branches reported;
+  overdue loan and old model without long work; no workarounds for Football Life 2027; long runs in the background, no parallel agents; approval stops: references and merge in one question per combined run, then the acceptance.
+- Session 145 (2026-12-23): **T7 approved in full**: search as default, three accepted limits, references fd2 / ag1 / ia2ag1, merge and push, closure only after the verification after the merge; club ranking and Football Life 2027
   competition faults to S1c; then one consolidated S1c plan. S1c starts in a new session (user, 2026-12-23).
 - Session 145 (2026-12-23): T7 steps approved: cycle in the save, second daily check, January with ten courses, the five-pass offset without fitting, no loss in summer, frequency or squads; offline evidence first.
 - Session 145 (2026-12-23): S1b accepted; T7 next, bounded checklist before implementation; emulation, held captures and automated runs before manual probes; VM shared with the match engine.

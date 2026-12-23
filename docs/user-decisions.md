@@ -2,6 +2,11 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 145, **S1c plan approved with both decisions** (2026-12-23, user; a pasted text plus Claude's four notes, which the user asked to record):
+  - Renew only the search-on references after package B; keep all search-off references and records as history; the old model keeps unit tests and a light smoke test, no long runs.
+  - A rule no capture shows is complete when the original function and the port agree in the emulator on meaningful inputs and branches with their memory accounted for; evidence types stay apart (runtime, emulator, static, provisional).
+  - Overdue loan: close as old-model-only if the evidence supports it, without long work. Football Life 2027: actual causes, no workarounds without evidence. VM stays with the match engine unless a concrete blocker needs it. No scope from later milestones.
+  - Proceed autonomously; ask at the reference promotions and merges (one question each), at the formal acceptance, or for a material blocker. Full wording of the rules: `docs/s1c-plan.md` section 6.
 - Session 145, **T7 approved in full** (2026-12-23, user; a pasted text answering Claude's approval question):
   - The original transfer search is the default for careers. The three documented differences are accepted as current limitations: summer 2023 releases 66 against 68 to 76, January 2024 loan returns 251 against 210 to 247,
     new loans in three windows about 8 % above the port's median.

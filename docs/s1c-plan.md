@@ -1,6 +1,6 @@
 # S1c plan: compatibility and clean-up (2026-12-23)
 
-Prepared after the user's decision of 2026-12-23 (T7 approved; "one consolidated execution plan"). Status: **proposed**; section 6 lists the two decisions it needs.
+Prepared after the user's decision of 2026-12-23 (T7 approved; "one consolidated execution plan"). Status: **approved by the user on 2026-12-23, not started**; section 6 holds the two decisions and the working rules.
 **Scope rule:** the list in section 2 is finite. A new discovery joins only if it breaks an item of that list; everything else goes to the milestone of its subject.
 
 Gameplay goal: careers stay right over many seasons. National finals are played to the end, clubs rise and fall in the ranking, the rare transfer commands of the user work, and a large community database runs without broken competitions.
@@ -59,8 +59,17 @@ No session is planned. Two rare cases stay open to a capture if one ever occurs 
 
 Not part of S1c: wages of award winners (S1d / S1e), news and messages (S1d), club and national jobs (S1e), save files and career creation in the program (S2), rules that need match results (ME).
 
-## 6. Decisions needed
+## 6. Decisions and working rules (user, 2026-12-23)
 
-1. **Which references remain active after package B.** The ranking changes the runs with the search on and with it off. Recommended: record new references only for the search on (the career default) and keep the search-off references as history. The old transfer model then
-   keeps its unit tests but no long runs. This removes about half of the long runs from every later chain. The alternative is to renew both sets.
-2. **Evidence for rules no capture shows (package D).** Recommended: such a rule counts as closed when the original function and the port agree in the emulator on edited captures, and it is labelled so (not "seen in the game"). The alternative is to keep each open until a capture shows it.
+1. **References after package B: search on only.** New references are recorded only for the runs with the transfer search on (the career default). All search-off references and their verification records stay as history.
+   - The old transfer model keeps its unit tests and one short smoke test. The existing test `audit_idle_one_season` is that smoke test (it runs the old model for one season); nothing new is needed.
+   - The scouting-off long runs end too, because they use the old model. The default comparison of `gates.sh` and the test `audit_five_seasons` move to the search on.
+2. **Rules no capture shows: closed by emulator agreement**, when the original function and the port agree on meaningful inputs and branches and the memory the function reads is accounted for. For each rule, report which branches were covered.
+   Agreement shows that the port equals the original for those inputs; it does not show that the game reaches that case.
+3. **Evidence type is stated next to the confidence:** runtime-confirmed, emulator-confirmed, static-derived or provisional. It adds to `confirmed / probable / guess` and does not replace it.
+4. **Overdue loan (S145-3):** a short look at the cause in the code. Close it as "old model only" if the code supports that; otherwise as "not seen with the search on" (0 at 62 checkpoints is absence, not proof). No long investigation of the old model.
+5. **Football Life 2027:** find the actual causes; no workaround for that database without evidence.
+6. **Work at the same time** means long runs in the background while the next package goes on, within the limit of two heavy jobs. No parallel agents.
+7. **Reuse first:** held captures, the emulator setup and the external reference catalogue. The test machine stays with the match-engine session unless a concrete S1c blocker needs it.
+8. **Approval stops:** one question for each combined run, covering the new references and the merge together, then the formal acceptance of S1c. In between only for a material blocker. Discoveries of later milestones do not join S1c.
+9. Dashboard, handoff, roadmap, verification log and Hindsight are kept current.

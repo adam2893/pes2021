@@ -427,11 +427,11 @@ struct World {
   // A7 stage 1: the user club's contract station and negotiation tracker (ml/user_tracker.h). Empty until a producer fills it; hashed
   // only when non-empty (world_state.h), saved always.
   UserDeals deals;
-  // A7 stage 2b inputs (EditData fields loaded from a dump, else 0; meaning of the two gates unread, docs/a7-renewals-criteria 1.8): the
-  // automatic acceptance of renewals runs only while the dword (+0x1795DBC) and the byte (+0x181ED29) are 0; the byte +0x1789486 is a
-  // career setting (2 in every dump) scoring -20 per unit in the renewal score. Saved; hashed with the tracker.
-  uint32_t renewal_gate_word = 0;
-  uint8_t renewal_gate_byte = 0;
+  // The transfer deadline day (ml/deadline_day.h): the user's hours left (EditData +0x1795DBC) and the byte set once the day has started
+  // (+0x181ED29); both 0 on every other day. The automatic acceptance of renewals waits for both to be 0. The byte +0x1789486 is a career
+  // setting (2 in every dump) scoring -20 per unit in the renewal score. Saved; hashed with the tracker.
+  uint32_t deadline_hours = 0;
+  uint8_t deadline_started = 0;
   uint8_t renewal_setting = 0;
   // EditData dword +0x1789480, ML General Settings "Stops during transfer window" (settings audit, session 131): 0 "Only when there is
   // progress" (the reset's default, every dump), 31 "Never", 1 "Every day", 5 "Every 5 days" (the menu values; the readers are generic in the value). Read by

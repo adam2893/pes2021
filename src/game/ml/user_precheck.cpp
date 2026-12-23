@@ -4,6 +4,7 @@
 
 #include "ml/calendar.h"
 #include "ml/date.h"
+#include "ml/deadline_day.h"
 #include "ml/squad.h"
 #include "ml/user_commands.h"
 #include "ml/user_offer.h"
@@ -22,6 +23,15 @@ PrecheckResult result(int code) { return {code == 1 ? PrecheckResult::Kind::Allo
 
 // The game's int arithmetic on budgets: a 32-bit wrap, then the sign test.
 bool negative(int32_t a, int32_t b) { return int32_t(uint32_t(a) - uint32_t(b)) < 0; }
+
+// Contract_TeamPaysFeeCap (0x140EE8A50): a TeamContract without a loan date whose fee reaches UserOffer_FeeCap(player, seller) > 0. nullopt:
+// the cap is not decidable.
+std::optional<bool> pays_fee_cap(const World& w, const MlTables& t, const Contract* tc) {
+  if (!tc || !is_invalid_date(tc->loan_date)) return false;
+  const std::optional<int32_t> cap = offer_fee_cap(w, t, uint32_t(tc->player), uint32_t(tc->subject));
+  if (!cap) return std::nullopt;
+  return *cap > 0 && tc->fee >= *cap;
+}
 
 }  // namespace
 
@@ -54,7 +64,6 @@ bool tracker_holds_player(const World& w, uint32_t player, size_t back) {
 }
 
 PrecheckResult offer_precheck(const World& w, const MlTables& t, int command, uint32_t player, const TrackerSlot& slot) {
-  if (w.renewal_gate_word != 0) return unsupported("EditData +0x1795DBC != 0: the command-limit table (codes 19 / 21) is not read");
   if (player >= w.players.size()) return result(0);
   const Player& p = w.players[player];
   const Team* own = w.user_team();
@@ -66,6 +75,23 @@ PrecheckResult offer_precheck(const World& w, const MlTables& t, int command, ui
   const ContractStation& st = w.deals.station;
 
   int code = 1;
+  // The transfer deadline day (ml/deadline_day.h). 19: too few hours left. 21: a command that costs hours while list 1 holds an open offer at
+  // the release fee, unless the command's own slot is one.
+  if (w.deadline_hours != 0) {
+    const uint32_t hours = deadline_command_hours(w.deadline_hours, command);
+    if (w.deadline_hours < hours) code = 19;
+    if (hours != 0) {
+      const std::optional<bool> own_slot = pays_fee_cap(w, t, slot_round_contract(st, slot, kContractTeam, 0));
+      if (!own_slot) return unsupported("deadline day: the fee cap is not decidable (tracker entries unknown)");
+      for (const TrackerSlot& s : w.deals.lists[1]) {
+        if (*own_slot) break;
+        const Contract* offer = slot_round_contract(st, s, kContractTeam, 0);
+        const std::optional<bool> open = offer && offer->status != 2 ? pays_fee_cap(w, t, offer) : false;
+        if (!open) return unsupported("deadline day: the fee cap is not decidable (tracker entries unknown)");
+        if (*open) { code = 21; break; }
+      }
+    }
+  }
   switch (command) {
     case kCmdOfferTransfer:
     case kCmdOfferTransferB:
@@ -119,15 +145,10 @@ PrecheckResult offer_precheck(const World& w, const MlTables& t, int command, ui
         }
         return result(code);
       }
-      // Contract_TeamPaysFeeCap (0x140EE8A50): a TeamContract without a loan date whose fee reaches UserOffer_FeeCap(player, seller) > 0.
-      bool pays_cap = false;
-      if (tc && is_invalid_date(tc->loan_date)) {
-        const std::optional<int32_t> cap = offer_fee_cap(w, t, player, uint32_t(tc->subject));
-        if (!cap) return unsupported("accept offer: the fee cap is not decidable (tracker entries unknown)");
-        pays_cap = *cap > 0 && tc->fee >= *cap;
-      }
+      const std::optional<bool> pays_cap = pays_fee_cap(w, t, tc);
+      if (!pays_cap) return unsupported("accept offer: the fee cap is not decidable (tracker entries unknown)");
       // LABEL_230 / 217: the user club's squad would drop below 12.
-      if (!pays_cap && (own->roster.size() - 1 < 11 || squad_count_with_loans(w, *own, true, false) - 1 < 11)) code = 2;
+      if (!*pays_cap && (own->roster.size() - 1 < 11 || squad_count_with_loans(w, *own, true, false) - 1 < 11)) code = 2;
       return result(code);
     }
     case kCmdExerciseBuyOut: {

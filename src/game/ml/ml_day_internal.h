@@ -3,6 +3,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -135,6 +136,12 @@ struct DayCtx {
     });
   }
 };
+
+// PlayerEvent_DailyStep_ML's roll dated `date`; `deadline_hours`: the hours left on the transfer deadline day (ml/deadline_day.h), else 0.
+void day_player_events(DayCtx& ctx, uint32_t date, int deadline_hours);
+
+// Calendar_NextContractWindowEnd for the station's apply step (ml/user_tracker.h WindowEndFn); `w` is a World.
+std::optional<uint32_t> station_window_end(const void* w, uint32_t date);
 
 // The day's competition passes (day_competitions.cpp), called by run_day in its order.
 // Season-end playoffs: England and Spain promotion, Chile, Italy, the European play-offs.

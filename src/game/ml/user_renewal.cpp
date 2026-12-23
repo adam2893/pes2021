@@ -363,7 +363,7 @@ bool accept_renewal_contract(World& w, uint16_t id, uint32_t today, DealsReport*
 }
 
 void renewal_accept_day(World& w, uint32_t today, DealsReport* r, std::vector<std::string>* issues) {
-  if (w.renewal_gate_word != 0 || w.renewal_gate_byte != 0) return;
+  if (w.deadline_hours != 0 || w.deadline_started != 0) return;
   if (!day_has_event(w, today, kEventSummerWindowEnd) && !day_has_event(w, today, kEventWinterWindowEnd)) return;
   std::vector<TrackerSlot>& slots = w.deals.lists[2];
   for (size_t i = slots.size(); i-- > 0;) {  // last slot to first

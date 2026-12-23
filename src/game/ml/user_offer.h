@@ -41,6 +41,8 @@ constexpr int kCmdOfferTransfer = 0xB;
 constexpr int kCmdOfferTransferB = 0x13;  // the dispatcher builds the same draft for 0xB and 0x13
 constexpr int kCmdOfferLoan = 0xC;        // builder loan kind 2
 constexpr int kCmdOfferShortLoan = 0xD;   // builder loan kind 1
+constexpr int kCmdReOffer = 0xF;           // the ids the menu uses for run_user_reoffer (hours on the deadline day, ml/deadline_day.h): lists 0 and 1
+constexpr int kCmdRenewalReOffer = 0x10;   // and list 2
 constexpr uint32_t kMsgOfferRound = 0x10C0005;      // posted per submitted contract (list 0 / 1)
 constexpr uint32_t kMsgOfferRoundList2 = 0x10C0006;
 

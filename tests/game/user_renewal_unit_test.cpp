@@ -347,7 +347,7 @@ int main() {
   // U6. Gate fields nonzero: no acceptance; the request lapses on 1 February.
   for (int which : {0, 1}) {
     World w = lifecycle_world();
-    if (which == 0) w.renewal_gate_word = 1; else w.renewal_gate_byte = 1;
+    if (which == 0) w.deadline_hours = 1; else w.deadline_started = 1;
     Xorshift128 rng = base;
     Day first{w, kTables, rng, {}, {}, {}};
     first.run(kJan1);

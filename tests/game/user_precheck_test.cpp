@@ -326,8 +326,8 @@ int main() {
     tc.kind = kContractTeam; tc.subject = kUser; tc.player = 3; tc.buyer = kSeller; tc.members = {kTarget};
     const uint16_t id = register_contract(w.deals.station, tc, 1);
     CHECK(offer_precheck(w, t, kCmdAcceptOffer, 3, slot_of({id})).kind == K::Unsupported);
-    w.renewal_gate_word = 1;
-    CHECK(offer_precheck(w, t, kCmdOfferTransfer, kTarget, {}).kind == K::Unsupported);
+    w.deadline_hours = 1;  // too few hours (session 146: the hours are ported; before, this input was refused)
+    CHECK(offer_precheck(w, t, kCmdOfferTransfer, kTarget, {}).code == 19);
   }
   std::printf(fails ? "user_precheck: %d failures\n" : "user_precheck: ok\n", fails);
   return fails ? 1 : 0;

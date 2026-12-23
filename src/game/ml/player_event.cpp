@@ -168,8 +168,8 @@ std::vector<PlayerEventPost> roll_player_events(const std::vector<PlayerEventCan
   auto mature = [&](PendingEvent& e) {
     int days = day_count(day.today) - day_count(e.date);
     if (day.today_has_event_5_or_8) {
-      if (day.event_month < 3) return;
-      days += 12 - day.event_month;
+      if (day.deadline_hours < 3) return;
+      days += 12 - day.deadline_hours;
     }
     if (hooks.in_lineup && hooks.in_lineup(e.player)) { erase(e.player); return; }
     if (days < e.param) return;

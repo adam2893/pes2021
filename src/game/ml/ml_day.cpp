@@ -35,6 +35,7 @@
 #include "competition/continental_draw.h"
 #include "competition/group_draw.h"
 #include "ml/continental_next.h"
+#include "ml/deadline_day.h"
 #include "ml/dev_pass.h"
 #include "ml/regulation_queries.h"
 #include "ml/renewal.h"
@@ -121,10 +122,7 @@ using detail::drop_regs;
 using detail::rating_of;
 using detail::set_morale;
 using detail::tie_winner;
-namespace {
-// Calendar_NextContractWindowEnd for the station's apply step (ml/user_tracker.h WindowEndFn).
-std::optional<uint32_t> station_window_end(const void* w, uint32_t date) { return next_contract_window_end(*static_cast<const World*>(w), date); }
-}  // namespace
+std::optional<uint32_t> detail::station_window_end(const void* w, uint32_t date) { return next_contract_window_end(*static_cast<const World*>(w), date); }
 
 namespace {
 
@@ -451,12 +449,95 @@ void career_loaded(World& w, const MlTables& t, const MlOptions& opt) {
   pes::scout::Searcher(w, t, unused).build_index();
 }
 
+void detail::day_player_events(DayCtx& ctx, uint32_t date, int deadline_hours) {
+  World& w = ctx.w;
+  const MlTables& t = ctx.t;
+  Xorshift128& rng = ctx.rng;
+  const MlOptions& opt = ctx.opt;
+  DayReport& R = ctx.R;
+  const Team* ut = w.user_team();
+  if ((!opt.player_events && !opt.player_event_step) || !ut) return;
+  if (!first_window_open(w, date).value_or(true)) return;  // behind ComAgent_DailyWorkGate
+  PlayerEventDay pd;
+  pd.today = date;
+  pd.deadline_hours = deadline_hours;
+  pd.event_date = calendar_event_dates(w);
+  pd.today_has_event_5_or_8 = calendar_has_event(w, 5, date) || calendar_has_event(w, 8, date);  // Date_HasCalendarEvent (dated)
+  // FUN_140f2d6f0's yesterday test, dated: the day before the roll date (the row before; row 0's predecessor is outside the table).
+  if (calendar_row(date) > 0) {
+    const uint32_t y = date_from_day_number_impl(day_number(date) - 1);
+    pd.yesterday_has_event_5_or_8 = calendar_has_event(w, 5, y) || calendar_has_event(w, 8, y);
+  }
+  const PlayerEventHooks* hooks = opt.player_events;
+  PlayerEventHooks own;
+  ManagerLists lists;
+  PickManagerLists pick_lists;  // the manager's per-step club lists (ResetStep at the step start)
+  std::vector<std::string> pick_issues;
+  std::optional<pes::scout::DayCalendar> pick_cal;
+  if (!hooks) {  // MlOptions::player_event_step: the World's pending vector and the port's own rules
+    lists = build_manager_lists(manager_input(w, t.rating));
+    own.state = &w.player_events;
+    own.manager = [&](int type, uint32_t p) { return lists.member(type, p); };
+    // MLMode_PendingEvents_Cleanup keeps a record while the player is a user-club player or in state 3 (the candidate walk's rule).
+    own.in_scope = [&](uint32_t p) { return p < w.players.size() && p < w.dev.size() && (w.players[p].team0 == ut->handle || w.dev[p].state == 3); };
+    // Roll's hit order (A7 I2a): the record value (UserOffer_FeeCap with the manager club), PlayerEvent_PickClubs, the picked clubs
+    // appended to the manager's excluded list (both lists per step: ResetStep 0x140F622A0), the drop when club0 is invalid or the
+    // validity test fails. A cap or a candidate list that is not decidable (a dump-loaded World's entries) keeps the hit without a
+    // pick, reported (the behaviour before I2a).
+    pick_cal.emplace(w, false, pick_issues);
+    own.pick = [&](PendingEvent& e) {
+      const std::optional<int32_t> cap = offer_fee_cap(w, t, e.player, w.manager_club);
+      if (!cap) { R.unsupported.push_back("player events: fee cap not decidable (tracker entries unknown); hit kept without the club pick"); return true; }
+      PickRecord r;
+      r.player = e.player;
+      r.type = e.type;
+      r.value = *cap;
+      std::vector<std::array<uint32_t, kPickRecordClubs>> pending;
+      for (const PendingEvent& p : w.player_events.pending) pending.push_back(p.clubs);
+      PickContext ctx{w, t, *pick_cal, rng, pick_lists, pending, pick_issues, nullptr, date};
+      if (!pick_clubs(ctx, r)) { R.unsupported.push_back("player events: club pick not decidable; hit kept without it"); return true; }
+      e.clubs = r.clubs;
+      e.value = r.value;
+      append_excluded(pick_lists, r);
+      if (r.club0() == kNoTeamSlot) return false;
+      const std::optional<bool> valid = event_valid(ctx, r);
+      return valid.value_or(true);
+    };
+    // A7 I2b (MlOptions::player_event_offers): the maturity hit's offer, queued on the agent's deal queue (ml/agent_queue.h). Not decidable
+    // (a dump-loaded World's entries): the hit is flagged as before, reported.
+    if (opt.player_event_offers)
+      own.on_matured = [&](PendingEvent& e) {
+        PickRecord r;
+        r.player = e.player;
+        r.type = e.type;
+        r.clubs = e.clubs;
+        r.value = e.value;
+        std::vector<std::array<uint32_t, kPickRecordClubs>> pending;
+        for (const PendingEvent& p : w.player_events.pending) pending.push_back(p.clubs);
+        PickContext ctx{w, t, *pick_cal, rng, pick_lists, pending, pick_issues, nullptr, date};
+        const std::optional<std::optional<PassDeal>> offer = build_event_offer(ctx, r);
+        if (!offer) { R.unsupported.push_back("player events: the offer is not decidable; the hit is flagged without an offer"); return true; }
+        if (!*offer) return false;
+        queue_deal(w, **offer);
+        ++R.offers_queued;
+        return true;
+      };
+    hooks = &own;
+    R.unsupported.push_back("player events: manager lists of types 1, 2, 4, 5, 6, 10, 11, 12, 14, 17, 20 (false), the matured-record map (false), "
+                            "the lineup cancel 0x140EE9BB0 (false), the tracker gate 0x140F2F5A8 (0), the owner table entry 71 and the "
+                            "tracker slot byte +12 (not set) not ported; manager lists 8 / 9 / 13 read only the dump's recorded user matches");
+  }
+  R.player_events = roll_player_events(player_event_candidates(w), t.pe, pd, *hooks, [&](uint32_t n) { return rng.below(n); });
+  for (const std::string& s : pick_issues) R.unsupported.push_back("player events: " + s);
+}
+
 void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, const MlOptions& opt) {
   DayReport local;
   DayReport& R = report ? *report : local;
   R = {};
   R.day_before = w.day;
   R.date_before = w.date;
+  end_deadline_day(w);  // a day step moves the date: the user chose "proceed" (ml/deadline_day.h)
   career_loaded(w, t, opt);  // the fallback for a driver that steps a loaded World without calling it at load (no-op once built)
   // Calendar correction: ML_DayStep_Outer refills the day table at its start on a day with calendar event 1 (Calendar_DayHasEvent, dated).
   // The second site (after the daily components: !august_start and EditData +0x1795D24, "the manager changed club") cannot fire: the port
@@ -947,82 +1028,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // 9. The daily player-event roll (PlayerEvent_DailyStep_ML). Roll date = the step's end date. Without hooks the
   // block draws nothing (the pending-event list and manager lists it needs are not in EditData).
-  if (present(Block::Transfer, true))
-    block(Block::Transfer, 0, [&] {
-      const Team* ut = w.user_team();
-      if ((!opt.player_events && !opt.player_event_step) || !ut) return;
-      if (!first_window_open(w, next_date).value_or(true)) return;  // behind ComAgent_DailyWorkGate
-      PlayerEventDay pd;
-      pd.today = next_date;
-      pd.event_date = calendar_event_dates(w);
-      pd.today_has_event_5_or_8 = calendar_has_event(w, 5, next_date) || calendar_has_event(w, 8, next_date);  // Date_HasCalendarEvent (dated)
-      // FUN_140f2d6f0's yesterday test, dated: the day before the roll date (the row before; row 0's predecessor is outside the table).
-      if (calendar_row(next_date) > 0) {
-        const uint32_t y = date_from_day_number_impl(day_number(next_date) - 1);
-        pd.yesterday_has_event_5_or_8 = calendar_has_event(w, 5, y) || calendar_has_event(w, 8, y);
-      }
-      const PlayerEventHooks* hooks = opt.player_events;
-      PlayerEventHooks own;
-      ManagerLists lists;
-      PickManagerLists pick_lists;  // the manager's per-step club lists (ResetStep at the step start)
-      std::vector<std::string> pick_issues;
-      std::optional<pes::scout::DayCalendar> pick_cal;
-      if (!hooks) {  // MlOptions::player_event_step: the World's pending vector and the port's own rules
-        lists = build_manager_lists(manager_input(w, t.rating));
-        own.state = &w.player_events;
-        own.manager = [&](int type, uint32_t p) { return lists.member(type, p); };
-        // MLMode_PendingEvents_Cleanup keeps a record while the player is a user-club player or in state 3 (the candidate walk's rule).
-        own.in_scope = [&](uint32_t p) { return p < w.players.size() && p < w.dev.size() && (w.players[p].team0 == ut->handle || w.dev[p].state == 3); };
-        // Roll's hit order (A7 I2a): the record value (UserOffer_FeeCap with the manager club), PlayerEvent_PickClubs, the picked clubs
-        // appended to the manager's excluded list (both lists per step: ResetStep 0x140F622A0), the drop when club0 is invalid or the
-        // validity test fails. A cap or a candidate list that is not decidable (a dump-loaded World's entries) keeps the hit without a
-        // pick, reported (the behaviour before I2a).
-        pick_cal.emplace(w, false, pick_issues);
-        own.pick = [&](PendingEvent& e) {
-          const std::optional<int32_t> cap = offer_fee_cap(w, t, e.player, w.manager_club);
-          if (!cap) { R.unsupported.push_back("player events: fee cap not decidable (tracker entries unknown); hit kept without the club pick"); return true; }
-          PickRecord r;
-          r.player = e.player;
-          r.type = e.type;
-          r.value = *cap;
-          std::vector<std::array<uint32_t, kPickRecordClubs>> pending;
-          for (const PendingEvent& p : w.player_events.pending) pending.push_back(p.clubs);
-          PickContext ctx{w, t, *pick_cal, rng, pick_lists, pending, pick_issues, nullptr, next_date};
-          if (!pick_clubs(ctx, r)) { R.unsupported.push_back("player events: club pick not decidable; hit kept without it"); return true; }
-          e.clubs = r.clubs;
-          e.value = r.value;
-          append_excluded(pick_lists, r);
-          if (r.club0() == kNoTeamSlot) return false;
-          const std::optional<bool> valid = event_valid(ctx, r);
-          return valid.value_or(true);
-        };
-        // A7 I2b (MlOptions::player_event_offers): the maturity hit's offer, queued on the agent's deal queue (ml/agent_queue.h). Not decidable
-        // (a dump-loaded World's entries): the hit is flagged as before, reported.
-        if (opt.player_event_offers)
-          own.on_matured = [&](PendingEvent& e) {
-            PickRecord r;
-            r.player = e.player;
-            r.type = e.type;
-            r.clubs = e.clubs;
-            r.value = e.value;
-            std::vector<std::array<uint32_t, kPickRecordClubs>> pending;
-            for (const PendingEvent& p : w.player_events.pending) pending.push_back(p.clubs);
-            PickContext ctx{w, t, *pick_cal, rng, pick_lists, pending, pick_issues, nullptr, next_date};
-            const std::optional<std::optional<PassDeal>> offer = build_event_offer(ctx, r);
-            if (!offer) { R.unsupported.push_back("player events: the offer is not decidable; the hit is flagged without an offer"); return true; }
-            if (!*offer) return false;
-            queue_deal(w, **offer);
-            ++R.offers_queued;
-            return true;
-          };
-        hooks = &own;
-        R.unsupported.push_back("player events: manager lists of types 1, 2, 4, 5, 6, 10, 11, 12, 14, 17, 20 (false), the matured-record map (false), "
-                                "the lineup cancel 0x140EE9BB0 (false), the tracker gate 0x140F2F5A8 (0), the owner table entry 71 and the "
-                                "tracker slot byte +12 (not set) not ported; manager lists 8 / 9 / 13 read only the dump's recorded user matches");
-      }
-      R.player_events = roll_player_events(player_event_candidates(w), t.pe, pd, *hooks, [&](uint32_t n) { return rng.below(n); });
-      for (const std::string& s : pick_issues) R.unsupported.push_back("player events: " + s);
-    });
+  if (present(Block::Transfer, true)) block(Block::Transfer, 0, [&] { detail::day_player_events(ctx, next_date, 0); });
 
   // A7 I2b, the independent scheduler (provisional; docs/a7-path-i-criteria-2026-12-12.md 8.1 item 5): ComAgent_DailyClubPass's flush at
   // the end of the agents' block, right after the player-event step. On a T7 agents day the T7 day (scout::run_agents_day, run after this
@@ -1038,7 +1044,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // The station block is ContractStation_DailyPass, reached through PlayerSearch_SaleObject_DailyRefresh in ML_DayStep_Outer's tail: it runs
   // on the stop (the day a day-begin / day-end scene runs; the tail returns early on the days a multi-day advance passes; V5-1, session
   // 136; probe 103 run A: a TeamContract deferred to 2/9 released on 9/9). The tail is not inside the August-start test.
-  if (!w.deals.empty()) station_daily_step(w.deals, w.date, station_window_end, &w, &R.deals);
+  if (!w.deals.empty()) station_daily_step(w.deals, w.date, detail::station_window_end, &w, &R.deals);
   // The dates the step passes without a stop (today + 1 .. next - 1) get their own daily component pass, one date at a time; the end
   // date's pass belongs to the next step (B7a's day-driver convention). shortcut: only the user-club block, the due negotiations and the
   // due deals run per date here (the station block runs on stops only, see above); scouting and the agents still run once per stop, so

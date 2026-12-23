@@ -92,7 +92,6 @@
 0x141322300	Competition_Ranking_AssignClubRanks	probable	no	copies handle, +8 and +0xA of the club records, sorts them (Sort_RankingEntries, comparator 0x1413222E0), writes them back with rank i + 1; the bonus (+0xC) and the tier (+0xE) stay at their table positions (read 2026-12-23)
 0x141322190	Competition_Ranking_SetClubTiers	probable	no	+0xE tier byte from rank bands (11, 31, 61, 101, 161, 221, 281, 341, 401) and a team field at +0x38
 0x1412695b0	Competition_MLSetup_BuildRankings	guess	no	called by Competition_MLSetup_Run; calls Competition_Ranking_Build in game kinds 8 to 10; kind 9 swaps ranks 1 and 2 around the user club
-0x141519780	Team_GetRatingValue	guess	no	type 6: per-roster-player 0x1414E2480(player, 0xD, 2), then 0x141E5B380 averages the best 11 (40..99); key of SortByValueDesc, logged values 65..87 (probe 20)
 0x141e5b380	Team_AverageBest11	probable	no	sorts 40 values (qsort, comparator 0x14152CB10), sums the first 11; mode -1: sum / 11 clamped 40..99, else a 10-step scale
 0x1414e2480	Player_GetRatingByRef	probable	no	resolves a roster entry to the player record (Player_GetRecord) and calls Player_GetPositionRating
 0x1414e2120	Player_GetPositionRating	confirmed	no	collects registered position and 39 fields (Player_GetField via Player_RatingFieldPairs), rates at the requested position (0xD = registered) with Player_RatingAtPosition; with Team_GetRatingValue it reproduces 330 of 330 probe-20 team keys from the probe-21 dump
@@ -127,7 +126,6 @@
 0x1415415f0	Competition_Regulation_CountryIndex	probable	no	returns regulation +0x30C >> 7 & 0x3F of a regulation id (0 when absent); read 2026-11-16
 0x1414cd170	Competition_SuperCupRegulationList	probable	no	collects the ids of regulations whose +0x308 type (bits 23-28) is 3 (national super cups); read 2026-11-16
 0x14158b710	Competition_Runtime_StandingsTable	guess	no	finds the runtime competition object of a regulation id (0x14158E000) and returns object +0x318 (0x1414FF0C0): a table of up to 0x30 entries of 20 bytes, count at +0x3C0, null when no object; read 2026-11-16, used by 0x14159B460 for countries whose super cup gives no champion
-0x14158e000	Competition_Runtime_Find	guess	no	runtime competition object lookup by regulation id (0 when absent); read 2026-11-16
 0x140a9d150	Competition_Regulation_GetTeamAt	probable	no	returns entry i of the regulation team list (+0x170, count +0x30A & 0x7F) or Team_InvalidHandle
 0x14158e610	ContinentalGroups_DealByAssociation	probable	no	reg 8 (and per half for reg 15): std::shuffle, bucket by association in first-seen order (0x14158E220), deal team i to group i % groups; contdraw24.py match
 0x14155c250	ContinentalGroups_DrawAfcHalves	probable	no	reg 15 in ML: splits the list in halves, 0x14158E610 on each with groups = (+0x307 >> 1) & 0x1F; contdraw24.py match
@@ -234,7 +232,6 @@
 0x140f153b0	TransferManager_OnPlayerLeaves	probable	no	probe 42: 785 removes (return 0x140F15510), all on the switch day; message 0x10C0010 (sent from EventRetirementListener and YouthManagerComponent code); remove only; reads Player_GetField; read 2026-11-24: removes the player from his club through MLTransfer_Player_RemoveFromTeam (mode-1 repair) and makes him a free record (+0x13C bit 26 cleared, state 4, contract reset)
 0x140f133d0	TransferManager_OnMessage11	guess	no	message 0x10C0011 (sent from SdComponent and ContractStation code); remove and add; not read
 0x140f67630	MLMode_DailyComponentsStep	probable	no	session 98: six component blocks, each in its own write scope (user-club tracker, scout, agents, two more, TransferManager_RunDueDeals, station); gets each mode component in turn and runs its step; calls TransferManager_RunDueDeals; called from 0x1413007D0 (read 2026-11-07, partly)
-0x140f92090	ComAgent_ProcessDeal	guess	no	in ComAgentComponentBase code; calls 0x140F91A20 and 0x140F92850, which post messages 0x10C0007/8/9; posts 0x10C0012 itself; called from 0x140F95DB0 and 0x140F95A80 (read 2026-11-07, partly)
 0x140f91a20	ComAgent_PostDeal_A	guess	no	posts TransferManager messages 0x10C0008 (site 0x140F91FC1); in ComAgentComponentBase code by address; not read
 0x140f92850	ComAgent_PostDeal_B	confirmed	no	posts TransferManager messages 0x10C0007/0x10C0009 (site 0x140F92F1F); in ComAgentComponentBase code by address; not read; probe 42 stacks: posts these messages at runtime (2026-11-07)
 0x140ef6fe0	SdComponent_PostDeal_A	probable	no	caller UserClub_ExerciseBuyOutOption only: date = today (+1 day unless sub_141571A90; next window start when closed), each deal contract last round: status 4, status date, UserFinance_CommitAnswer; then posts 0x10C0009 with the deal (site 0x140EF7353) (decompile, session 117)
@@ -252,15 +249,11 @@
 0x140f959f0	ComAgent_OnMessage_Deal	probable	no	ComAgentComponentBase_HandleMessage cases 0x10C0005 and 0x10C0006; with a non-empty negotiation list (stride 0x18) dispatches by kind: 1 -> 0x140F95DB0, 2 -> ComAgent_RunDealStep (read 2026-11-07)
 0x140f95a80	ComAgent_RunDealStep	probable	no	stores the negotiation in the agent list (+0x128 -> +0x60, stride 0x38), runs 0x140F96630, then by stage (state +4): 2 -> 0x140F95500, 1 -> 0x140F94600 or queue, 3 or 4 -> ComAgent_ProcessDeal; probe 42 deal stacks (read 2026-11-07)
 0x140f56090	ContractStation_HandleMessage	confirmed	no	vtable slot 8 of ContractStation; probe 42: relays every CPU deal to TransferManager through ContractStation_PostDeal_C (2026-11-07)
-0x140f51530	ContractStation_Step	guess	no	deeper frame in the probe 42 deal stacks (return 0x140F5223F) below the bus; not read (2026-11-07)
 0x140fcf830	ContractExpiry_HandleEvent	confirmed	no	vtable slot 2 of EventContractExpirationListener; probe 42: calls ContractExpiry_PostMove for all 402 0x10C000D moves on the switch day (2026-11-07)
 0x140faf910	MLEvent_Dispatch	guess	no	calls the listeners (contract expiry, retirement) in the probe 42 switch-day stacks; called from 0x140F80FD0; not read (2026-11-07)
 0x140f80fd0	MLSeason_RunSwitchEvents	guess	no	calls MLEvent_Dispatch; reached from ML_DayDriver; probe 42 stacks; not read (2026-11-07)
 0x141304810	ML_DayDriver	guess	no	ML day driver: calls ML_UserClub_DailyUpdate and (probe 42 stacks) MLSeason_RunSwitchEvents; not read (2026-11-07)
 0x140fd1a30	Retirement_YouthPath	probable	no	between MLEvent_Dispatch and YouthManager_PostPlayerLeaves in 10 probe 42 stacks (2026-11-07); decompile 2026-11-30: per retiree with a club Below(10) (site 0x140FD1DD6), below 8 kept in a map (FUN_140FD1730), then FUN_140F302D0 signs the kept, Below(2) per freed (FUN_140FD18E0 / FUN_140FD1940)
-0x140f96630	ComAgent_EvaluateNegotiation	guess	no	called by ComAgent_RunDealStep and ComAgent_ProcessDeal with the negotiation and the agent list; partly read 2026-11-30 (T7c): collects the list entries on the same subject (FUN_140F01FA0 handle) into the out list, appends the negotiation itself when the flag argument is 0, and returns 1 when a collected entry's player has state nibble 2..4 (Player_GetRecord +0x13C); the stage-1 date branch and the rest not read
-0x140f95500	ComAgent_OnCounterOffer	guess	no	stage-2 path of ComAgent_RunDealStep; not read (2026-11-07)
-0x140f94600	ComAgent_SendNegotiation	guess	no	stage-1 path of ComAgent_RunDealStep; contains a 0x10C0005 post (site 0x140F943DC) back onto the bus; not read (2026-11-07); calls agent vtable +0x70 (ComAgent_AnswerOffer) when the negotiation stage is 1 (decompile t7/decomp4, 2026-12-05)
 0x1412ddc40	ML_YoungPlayer_WeeklyRoll	probable	no	for each week boundary crossed (day / 7 arithmetic on EditData +0x1642A1C and the days passed): every team in record order (skips +0x420 & 0x1C000000, +0x41C & 0x7F == 0x7B), roster up to +0x424 >> 16 & 0x7F, available players (+0x148 == 0) not in the user club (0x1412DC6C0): percent from table 0x1428C3A80 by age and XI; Below(int(100 / p * 100)) at 0x1412DE165, < 100 -> 0x1412DCD90 and an event of kind 0x33; src/tools/analysis/weekly40.py matches all 7 probe 40 rolls bound for bound (2026-11-07)
 0x1412dcd90	ML_YoungPlayer_Event	guess	no	the weekly roll's event for a player; reads abilities through Player_GetField; also called from 0x1412E0540, 0x1412E1C80, 0x1412E1590; not read (2026-11-07)
 0x1412dc6c0	Player_IsInUserClub	guess	no	gets the user club (kind 3) and compares with the player's team; the weekly roll skips players for which it returns true; fits probe 40 (2026-11-07)
@@ -342,9 +335,7 @@
 0x1415671e0	Finance_MatchBonus	confirmed	no	round(amount * ratio * 0.5 * (level + 1) / 3), amount from Finance_MatchBonusAmount; CL group 1500 -> 750, CL final 20000 -> 10000 (read by pes-porter 2026-11-08)
 0x141567540	Finance_MatchBonusAmount	probable	no	looks up {reg, stage, amount} in the 37-row table 0x14298A290 (read by pes-porter 2026-11-08)
 0x14133dfc0	Finance_UserGateReceipts	probable	no	called from ML_UserMatch_PostFlow; adds the user's gate receipts to item 0 via 0x141568950 (318 per match in probe 40) (read by pes-porter 2026-11-08)
-0x141568950	Finance_AddToItem	guess	no	adds an amount to a pending item (read by pes-porter 2026-11-08)
 0x14153bff0	Finance_GateScale	probable	no	1 + 0.1 x this month's lineup appearances of squad players with phase trait 9; scales item 0 at the settlement; never applied in the dumps (read by pes-porter 2026-11-08)
-0x141568bb0	Finance_Helper_68BB0	guess	no	finance helper read during the item analysis (pes-porter 2026-11-08)
 0x141566b80	Finance_Helper_66B80	guess	no	finance helper read during the item analysis (pes-porter 2026-11-08)
 0x1415672b0	Finance_Helper_672B0	guess	no	finance helper read during the item analysis (pes-porter 2026-11-08)
 0x1415794c0	Competition_Regulation_PlaceOfTeam	probable	no	(regulation, team) to a place code: 0 winner, 1 losing finalist, 2 and 3 the third-place match, 4 to 8 and 41 by the last round, 9 and 10 a group place that does or does not go through, 11 a lost play-off tie, 12 + position in a table, 43 none; an unfinished regulation asks Competition_Runtime_PlaceOfTeam (read 2026-12-23; old name Competition_Stage_IsDecided). Emulated through Competition_Code_PlaceOfTeam on four states: equal to the port
@@ -357,8 +348,6 @@
 0x140fb6c00	OwnerReward_Key	guess	no	owner reward chain: objective state -> reward key (pes-porter 2026-11-08)
 0x140fb62e0	OwnerReward_Pay	probable	no	owner reward chain: pays the key's amount into item 3; 150000 on probe 40 day 176 (pes-porter 2026-11-08)
 0x141565e00	Finance_GateAmount	probable	no	trunc(mult * attendance * 0.12); mult 2 league-type, 5 CL, 1 friendlies (pes-porter 2026-11-08)
-0x140f7a710	Finance_OnTransferMoneyA	guess	no	message handler writing the pending expense / item 4 (pes-porter 2026-11-08)
-0x140f7ada0	Finance_OnTransferMoneyB	guess	no	message handler writing the pending expense / item 4 (pes-porter 2026-11-08)
 0x14150e950	Club_FanCount	confirmed	no	base by club-ranking byte (10000, or 15000..140000 for bytes 1-9) + (sum of the 11 largest +0x13C factors * 32) / 11; 123 of 123 dumps (pes-porter 2026-11-08)
 0x140ef9580	Finance_UserClubSetup	probable	no	also writes EditData +0x1798B80 (pes-porter 2026-11-08); session 85: only caller SdComponent_HandleMessage on message 0x10C0018 (manager job change); clears the training table (MLUser_TrainingTable_ClearAll at 0x140EF9653) and re-inits every squad player (MLUser_Player_InitTraining at 0x140EF9F45, Below(10000) draws)
 0x141589e90	Club_Followers_ComputeTotal	probable	no	(team handle; invalid -> the user team via EditData_FindTeamByKind) base EditData +0x1798B80 x flt_142991130[min(rank +14, 9)] rounded, plus per-squad-player bonuses (tables 0x1429910C8 / 0x1429910D8 by rank < 8; field 48 == 6, or field 48 >= 7 split by position-13 rating >= 90); writes the total to +0x1798B8C (store 0x14158A074) and clears +0x1798B90 (0x14158A07A); IDA decompile + assembly, session 140 (was Club_FanCount_Reader: it is the writer)
@@ -380,7 +369,6 @@
 0x1413564c0	Competition_NextList_Redraw	probable	no	31 Dec redraw from the stored list (reg 8 reproduced at draw 393 of the step; reg 15's not reproduced) (pes-porter, probe 45, 2026-11-08)
 0x1413664d0	Competition_Season_Dec31StepA	guess	no	31 Dec step of the next-season build (pes-porter, probe 45, 2026-11-08)
 0x141366140	Competition_Season_Dec31StepB	guess	no	31 Dec step of the next-season build (pes-porter, probe 45, 2026-11-08)
-0x141354590	Competition_NextList_Helper54590	guess	no	read in part (pes-porter, probe 45, 2026-11-08)
 0x141357470	Competition_NextList_Helper57470	probable	no	incomplete league (creation): the league's stored entrants, the country's slot-row count for the qual type (raised by one when a holder plays there and the country's key-23 clubs outnumber its CL rows), then TieredByRank with entry keys (read 2026-11-22; probes 58/59 regs 3, 2, 5 exact)
 0x141352830	Competition_NextList_TieredByRank	probable	no	candidates in three tiers (entry key 26, entry key 28, the rest), each by club rank; reg 9 28 of 28 in order (probe 45) (pes-porter 2026-11-08)
 0x141546c70	Competition_Regulation_IsComplete	probable	no	competition complete check; complete -> final-table picks, else top N of the entrants by tiered rank (pes-porter 2026-11-08)
@@ -410,7 +398,6 @@
 0x140f622a0	PlayerEvent_Manager_ResetStep	probable	no	resets the manager lists at each step start (pes-porter, probe 45, 2026-11-09)
 0x140ba0d30	PlayerEvent_TrackerObject	guess	no	returns the tracker object (40 slots of 0x10 from +0xB0) behind types 10 and 16 (pes-porter, probe 45, 2026-11-09)
 0x1414bccf0	Competition_Venue_Helper_BCCF0	guess	no	venue helper read with PickVenue (pes-porter 2026-11-09)
-0x141366380	Competition_Season_YearTurnStepA	guess	no	year-turn season step (read by pes-porter) (pes-porter 2026-11-09)
 0x141366330	Competition_Season_YearTurnStepB	guess	no	year-turn season step (pes-porter 2026-11-09)
 0x141366070	Competition_Season_YearTurnStepC	probable	no	switch on the event key of the season event: 10 -> Competition_WorldCup_BuildGroups, 11 -> FUN_14135e760 for regs 0x24..0x28 (the World Cup qualifiers), 12 -> regs 0x2c, 0x2e, 0x68, 13 -> reg 0x29; read 2026-11-17, the key 11 path ported as build_wc_qualifiers (probe 38 lists and 296 records equal)
 0x14135d830	Competition_WorldCup_BuildGroups	probable	no	event key 10 (5 Aug): the top N (+0x304 bits 20-23) of each child group of regs 36-40 enter reg 34; probe 43/44 32 teams and 48 records equal (pes-porter 2026-11-09)

@@ -8,21 +8,21 @@ id	place	assumption	verdict	evidence	reason
 5	engine/vfs/vfs.h	mounts only the Data folder's archives; LiveCPK / sider folder overrides need another mount source ...	milestone S2		resource access: mod folders and mod archives
 6	game/competition/club_ranking.h	heap fallback not verified against the exe	done in B	emulator	heap sort added; 200 of 200 orders equal to the game's sort, 53 of them heap sorts
 7	game/competition/fixtures.h	the game drops a match silently when its round's fixture record already has 16 entries or the 13000-record match table is ...	keep	runtime	scan: neither the 2000 round records nor the 13000 match records are ever full; no round exceeds 16 entries
-8	game/competition/fixtures.h	the regulation-specific override lists, two byes in one pair and the final's special rules are not modelled; revisit when a ...	check in E		no standard competition needs it; Football Life may
+8	game/competition/fixtures.h	the regulation-specific override lists, two byes in one pair and the final's special rules are not modelled; revisit when a ...	keep	runtime	no standard competition needs it; Football Life 2027 checked in E: the competitions that fail there have formats the original program has no dates or draw for (obligation FL27-1), not these override lists
 9	game/competition/fixtures.h	the game treats table indices >= 300 as a blank record; not modelled (live counts seen are 199). A parent cycle recurses ...	keep	runtime	scan: 199 regulations in 476 of 476 captures, no parent cycle; Football Life checked in E
-10	game/competition/group_draw.h	a country with a league whose super cup gives no champion would use the league's current table first; this takes the fallback ...	replace in D		old row C17; rare competition case, by emulation
+10	game/competition/group_draw.h	a country with a league whose super cup gives no champion would use the league's current table first; this takes the fallback ...	keep	static	0x14159B460 read: a country whose super cup gives no champion takes the first entrant of its current standings; only nation 0xEE reaches it
 11	game/competition/league_order.h	only the xorshift path. The game uses another RNG when the edit-data mode field is 0 or 1; port that path when a capture in ...	keep	runtime	scan: the mode field is 2 in 476 of 476 captures
 12	game/competition/league_order.h	the pre-sorts are not ported (regulation 0x30 takes another path without a pot shuffle; game mode 9 sorts by value descending; ...	keep	runtime	scan: draw mode 0 in all captures; the Master League uses the ported value sort
 13	game/competition/league_order.h	the game's key is a team-rating function that is not ported; the caller supplies the key lookup. Port the rating when a ...	keep, comment corrected	emulator	the rating is ported (team rating keys); the caller supplies it by design
 14	game/competition/season_select.h	the game also checks two runtime-only conditions (an edit flag plus record bit 21, and a 6-bit field at record +0x30c bits ...	keep	runtime	scan: bits 7 to 12 are never 0 or 0x1D in 476 captures (199 regulations each)
 15	game/competition/worldcup_draw.h	the game sorts by team rating (Competition_TeamList_SortByValueDesc) instead of the nation ranking when the game kind is ...	keep	static	Master League only; other game modes are not in scope
 16	game/match/match_day.h	in Master League the game also drops a player suspended (+0xF0 discipline entry of the match's competition, bits 27-29) for a ...	milestone ME		suspensions come from match results
-17	game/match/match_day.h	the computed value is taken as 1, the clamp minimum (5 of 5 tied players on probe 40 dump 4, emulated); port FUN_14152F430 / ...	replace in D		needs FUN_14152F430; by emulation
+17	game/match/match_day.h	the computed value is taken as 1, the clamp minimum (5 of 5 tied players on probe 40 dump 4, emulated); port FUN_14152F430 / ...	done in D	static	both tactic arrays (+0x790, +0x79E) are cleared by LineupContext_Construct and the link context by 0x14152F6E0, so a tied user player always counts 1; comment corrected
 18	game/ml/career_population.h	0x141265080 gives state 2 to every newface list when the user club and its reserve side (team +0x62C, its +0x628 parent) are ...	keep	runtime	scan: no club has the +0x62C link in 476 captures
 19	game/ml/career_values.h	std::pow for the game's powf import (as finance_player_value); the C library's last bit is not checked.	keep	emulator	69,156 of 69,156 player values equal (session 145)
 20	game/ml/career_values.h	f is std::pow when the exponent is not 0 and the ratio not 1; the game's function is not identified. Upgrade when it is.	keep	emulator	as above
 21	game/ml/competition_rules.cpp	the game then reads rows past the first; unreachable with 3+ eligible clubs	keep	static	old row C12; unreachable with three or more clubs
-22	game/ml/competition_rules.cpp	a regulation that is not complete returns the runtime result record's club at that position (FUN_1415905F0), not modelled; the ...	check in E		matters when a league is unfinished; first suspect of the short European lists
+22	game/ml/competition_rules.cpp	a regulation that is not complete returns the runtime result record's club at that position (FUN_1415905F0), not modelled; the ...	done in E	emulator	Competition_ChampionAtPosition (0x1415905F0) ported: a competition that is not finished gives the club of its last finished season (World::last_results)
 23	game/ml/competition_rules.cpp	the game tests the record's +0x204 top six bits == 0x35 (meaning not read); a played or loaded result stands in for it.	keep, comment corrected	runtime	the field is the round code and 0x35 is the final; scan: every final record has one tie
 24	game/ml/competition_rules.cpp	the game takes the first standings entry (0x141579B90, +0x3C0 count) whose position (+4) is 1; the computed table's head ...	keep	runtime	probe 77: stored positions equal the computed order
 25	game/ml/competition_rules.cpp	all World::matches of the regulation stand in for the round records' match ids; equal while the World holds only matches that ...	keep	runtime	scan: every dated match is in a round record of the same competition, 0 exceptions in 476 captures
@@ -30,28 +30,28 @@ id	place	assumption	verdict	evidence	reason
 27	game/ml/competition_rules.cpp	the game reads the day slot's third match id; for these single-leg rounds it is taken to be this record (probable). ...	keep	runtime	scan: single-leg ties hold one match id
 28	game/ml/competition_rules.cpp	a knockout (type 3) round's leg rule is taken from the record's leg bits (+4 bits 28-29: 2 single, 0 first, 1 second leg), ...	keep	runtime	scan: 0 exceptions in 444 captures
 29	game/ml/competition_rules.cpp	the legs are records i (leg 0) and i + 1 (leg 1), as the loader pairs them (probes 42 and 51: every knockout pair); a pair ...	done in B	runtime	legs found by regulation, round and swapped sides; 542 captures, 102,845 ties, all equal, 77 not neighbouring records
-30	game/ml/continental_next.cpp	every in-season league is taken to hold a runtime record (Flag90750 set), so the Helper57470 branch is not modelled here. ...	replace in D		rare competition case
+30	game/ml/continental_next.cpp	every in-season league is taken to hold a runtime record (Flag90750 set), so the Helper57470 branch is not modelled here. ...	done in E	runtime	the branch without a record is ported; lists of probes 33, 37, 38, 39 and 42 equal
 31	game/ml/contract_offer.cpp	no manager's club (a world without one) counts as the same answer, as the K9 pass did; the game always has one in ML	keep	runtime	scan: exactly one user club in 476 captures
 32	game/ml/creation_continental.cpp	the two tables (association code -> limit) are copied from the exe as constants; move them to MlTables when the platform layer ...	milestone S2		engineering: constants of the pinned executable
-33	game/ml/creation_continental.cpp	FUN_141352020 (the fill when the passes leave the list short) and the cut are not ported; the lists of probes 62e-62l reach ...	check in E		old row K9-R8; the fill of a short list, first suspect of the short European lists
+33	game/ml/creation_continental.cpp	FUN_141352020 (the fill when the passes leave the list short) and the cut are not ported; the lists of probes 62e-62l reach ...	done in E	runtime	the fill of a short list (0x141352020) and the cut are ported; first cause of the short lists of season 2
 34	game/ml/creation_continental.cpp	the two code tables are copied as constants and the game-mode test is taken as "k = 1 gets 0xFFFC" (a Master League build); ...	milestone S2		engineering: constants of the pinned executable
 35	game/ml/creation_continental.cpp	the k = 2 branch (never selects a club) is not ported.	keep	static	the branch never selects a club
 36	game/ml/creation_continental.cpp	the game checks GameMode_GetCurrentManager kind 8/9/10 and FUN_140AF9A50; the probes show the deal, so it is taken as run.	keep	static	Master League only
-37	game/ml/creation_continental.cpp	when it does not reach 32 the game calls it again, then Helper55750 (kind 0x46) and FUN_141352020; not ported (the six probes ...	check in E		not reached on the standard database
+37	game/ml/creation_continental.cpp	when it does not reach 32 the game calls it again, then Helper55750 (kind 0x46) and FUN_141352020; not ported (the six probes ...	done in E	static	second pass and fill ported with 33
 38	game/ml/creation_continental.cpp	the game checks GameMode_GetCurrentManager kind 8/9/10 (else FUN_14155EFD0); the probes show the halves deal, so it is taken ...	keep	static	Master League only
-39	game/ml/creation_entrants.cpp	the per-association limit (Helper53890) and the drop of clubs whose association has a league (FUN_1413540D0) are not ported; ...	check in E		not reached on the standard database
+39	game/ml/creation_entrants.cpp	the per-association limit (Helper53890) and the drop of clubs whose association has a league (FUN_1413540D0) are not ported; ...	done in E	static	the limit per association and the drop of clubs without a league are ported
 40	game/ml/creation_entrants.cpp	the body returns false for every team when EditData +0x1787B58 == 0x56 (no World field; 0xFFFFFFFF in probes 58-60).	keep	runtime	scan: the field is never 0x56 in 476 captures (invalid, twice 0x16, twice 0x7D)
-41	game/ml/creation_entrants.cpp	the game keeps only UEFA clubs (0x1415111C0 == 0), drops the user's club while EditData +0x17893F4 is clear (Helper54510) and ...	replace in D		user club with an original line-up in the European super cup; by emulation
+41	game/ml/creation_entrants.cpp	the game keeps only UEFA clubs (0x1415111C0 == 0), drops the user's club while EditData +0x17893F4 is clear (Helper54510) and ...	keep	static	an original line-up of the user club only: the port reports it and stops; the standard career has none
 42	game/ml/creation_entrants.h	the game passes every regulation in mode 1 and none in mode 0 when EditData +0x1787B58 == 0x56 (no World field; 0xFFFFFFFF in ...	keep	runtime	as 40
 43	game/ml/creation_job.cpp	the definition's bit fields (code-built table, unread) are kept as they were	keep	static	the bits are carried unchanged and nothing reads them
 44	game/ml/day_competitions.cpp	the period-12 split leagues (FUN_141343D70, regs 151 and 159 on probe 40 day 149) are not ported.	done: comment removed		out of date: the split leagues are ported (split_stage tests)
 45	game/ml/day_competitions.cpp	the season-end draws are not read. Correction 2026-11-29: the CL/EL semi-final -> final step does not draw (see below); the ...	done: comment removed		out of date: the season-end draws are read (2026-11-29 correction)
 46	game/ml/day_competitions.cpp	the creation day (the last group match's) is assumed from the groups' own trigger.	keep	runtime	probe 38: 90 records and dates equal
-47	game/ml/day_competitions.cpp	the game also lists an invalid reg 4 winner (no final played); never seen on the ICC day, skipped here.	check in E		a missing winner is listed by the game; suspect of the short European lists
-48	game/ml/day_competitions.cpp	an invalid champion would be listed by the game when its key differs; skipped here (never seen).	check in E		as 47
-49	game/ml/day_competitions.cpp	league_champion is invalid for a league without played records, where the game's AtPosition returns a club (runtime result ...	check in E		as 47
-50	game/ml/day_competitions.cpp	the game lists an invalid champion too (a league without played records); skipped (never seen).	check in E		as 47
-51	game/ml/day_competitions.cpp	the mode-0x14 branch (any X) and a cup final that is not recorded are not modelled.	replace in D		rare competition case
+47	game/ml/day_competitions.cpp	the game also lists an invalid reg 4 winner (no final played); never seen on the ICC day, skipped here.	keep	runtime	the final is played before the ICC day in every capture and every career season; a missing winner is reported
+48	game/ml/day_competitions.cpp	an invalid champion would be listed by the game when its key differs; skipped here (never seen).	keep	runtime	all ten candidate leagues are finished on their pick day in the captures of 2021, 2022 and 2023
+49	game/ml/day_competitions.cpp	league_champion is invalid for a league without played records, where the game's AtPosition returns a club (runtime result ...	done in D	emulator	an unfinished league gives the champion of its last finished season (row 22)
+50	game/ml/day_competitions.cpp	the game lists an invalid champion too (a league without played records); skipped (never seen).	keep	runtime	as 48
+51	game/ml/day_competitions.cpp	the mode-0x14 branch (any X) and a cup final that is not recorded are not modelled.	keep	static	another game mode; the World Cup final always has a result before the date of the match
 52	game/ml/day_competitions.cpp	the pick uses the state at the step start, the game's runs on 26 December.	keep, comment corrected	runtime	the draw event 0x34 is dated 26 December in every captured year and is a stop, so the pick already runs on that day
 53	game/ml/initial_budgets.h	with fewer than 16 squad members the game reads past the end of its arrays (heap contents); this port counts the missing ...	keep	runtime	scan: one club (0x18ec117) has 14 players at creation; matters only when the user takes it, and then the game itself reads undefined memory
 54	game/ml/ml_day.cpp	Competition_Team_Confederation's nation-table branch (a national side at home in a 0x2D competition) is taken as the club rule.	keep	static	affects the match presentation only
@@ -70,14 +70,14 @@ id	place	assumption	verdict	evidence	reason
 67	game/ml/ml_day.cpp	draw only, the rest not read. Then ML_UserMatch_Prepare's FUN_141551080 shuffles its id list (detail::user_match_pass_ids: ...	keep	static	affects the match presentation only
 68	game/ml/ml_day.cpp	only the user-club block, the due negotiations and the due deals run per date here (the station block runs on stops only, see ...	milestone S1d		place of the offers within the day (S1b-D1)
 69	game/ml/ml_day.cpp	their order against ML_Finance_DailyUpdate inside ML_DayDriver is not read; they share no input but the records (the owner ...	keep	static	the two blocks share no input but the match records
-70	game/ml/ml_day.cpp	item 0's scaling (FUN_14153BFF0, read: 1 + 0.1 x lineup appearances of trait-9 players this month; ported below, unverified) ...	replace in D		scan: the pending expense is not 0 in 20 captures, so its monthly settlement can be compared now; morale part: ME
+70	game/ml/ml_day.cpp	item 0's scaling (FUN_14153BFF0, read: 1 + 0.1 x lineup appearances of trait-9 players this month; ported below, unverified) ...	done in D; item 0 milestone ME	runtime	settlement equal on probe 114 (31 December 2023 to 1 January 2024: +2,546 + 2,850 - 7,894); the pending expense is the payout of bonus clauses (S1d, obligation S1b-D1); the scaling of item 0 needs appearances
 71	game/ml/ml_day.cpp	the appearance count is the number of (match, played XI player) pairs; its exact rule is unverified.	milestone ME		appearances
 72	game/ml/ml_day.h	the world keeps no injuries from matches, club stamina loss, form or results; ages advance only at the season switch.	milestone ME		form, injuries and results of matches
 73	game/ml/objectives_cycle.cpp	a listed handle without a team record has no rating here (the game would read some record); never seen, no rank then.	keep	static	never seen; no rank is given
 74	game/ml/objectives_cycle.cpp	children are taken in regulation id order and their lists from World::reg_teams; a team is in one group, so the order does not ...	keep	runtime	scan: only competitions 51 and 119 hold a club in two groups; neither is asked here
-75	game/ml/objectives_cycle.cpp	Competition_Standings_Get of 0xFFFF is not read; reported rather than guessed.	replace in D		reported, not guessed; owner objectives
+75	game/ml/objectives_cycle.cpp	Competition_Standings_Get of 0xFFFF is not read; reported rather than guessed.	done in D	emulator	0xFFFF is the club without a league; objectives emulated on 9 captured states, 157,500 comparisons, 0 different
 76	game/ml/objectives_cycle.cpp	position = 1 + index in the computed table (the game's stored +4); equal on a complete group, which the test above ensures.	keep	runtime	as 24
-77	game/ml/objectives_cycle.cpp	without a counter the game's object keeps the +0x14 of its last call; 0 is passed here, upgrade if a ported class reads it.	replace in D		owner objectives
+77	game/ml/objectives_cycle.cpp	without a counter the game's object keeps the +0x14 of its last call; 0 is passed here, upgrade if a ported class reads it.	done in D	static	only objectives 41, 42, 43 and 45 read the counter, and each always comes with one
 78	game/ml/objectives_cycle.cpp	Team::user stands for +0x41D == 0, as in club_plan.cpp (a single-player career); a second user (game kind 10) is not modelled.	keep	runtime	as 31; +0x41D is only 0 or 0xFF
 79	game/ml/player_event.cpp	the heap-sort fallback (ideal budget spent, unreachable for squads under 127) is a stable_sort here.	keep	runtime	scan: no squad reaches 127 players
 80	game/ml/regulation_queries.h	the game also passes every club when EditData +0x1787B58 == 0x56 (no World field; 0xFFFFFFFF in probes 58-60).	keep	runtime	as 40
@@ -85,24 +85,24 @@ id	place	assumption	verdict	evidence	reason
 82	game/ml/regulation_setup.h	the call's GameMode_GetKind == 10 / EditData +0x17893F5 gate, the extra list's skip of the EditData +0x1789468 team and its ...	keep	runtime	scan: +0x17893F5 is 0 and +0x1789468 invalid in 476 captures
 83	game/ml/regulation_table.cpp	a child of a missing main crashes the game; skipped here	keep	static	the game would crash
 84	game/ml/regulation_table.cpp	the game takes the loaded ball table's record 0, filled after a sort that is not read; we take the file's first record ...	milestone S2		modified ball data only
-85	game/ml/season_creation.cpp	the failure cases of the special league-group builders (0x1413F3A60, 0x1413F3010) and of the knockout override path ...	check in E		not reached on the standard database
+85	game/ml/season_creation.cpp	the failure cases of the special league-group builders (0x1413F3A60, 0x1413F3010) and of the knockout override path ...	keep	static	the failure cases need a league the standard database does not have; reported
 86	game/ml/season_lists.cpp	the day driver does not file the split's group stage (Competition_Playoff_BuildSplit is not ported), so a free run has no ...	done: comment removed		out of date: the split leagues are ported
-87	game/ml/season_lists.cpp	a super cup outside the table (a mod's) takes its area's first league and cup, and the league's runner-up	check in E		modified data only
+87	game/ml/season_lists.cpp	a super cup outside the table (a mod's) takes its area's first league and cup, and the league's runner-up	keep	static	modified data only; the standard super cups are all in the table
 88	game/ml/season_switch.cpp	every objective state cleared; the game runs Event19 (finished records reset) and the owner meeting instead. With ...	keep, comment corrected	static	only the bare test options use it; a career runs the objective cycle
 89	game/ml/standings_world.h	FillStats' no-slot case is not read; probe 77 has no such row in a sorted table).	keep	runtime	as 31
 90	game/ml/standings_world.h	Team::user stands for team +0x41D == 0 (a single-player career); a second user (game kind 10) is not modelled.	keep	runtime	as 31
-91	game/ml/user_answer.cpp	sub_140EE6B30's kind-2 index is not read; kinds 0 and 1 agree below 8 rounds, so kind 2 fails closed from 8 (upgrade on a read).	replace in C		renewals of 8 or more rounds
+91	game/ml/user_answer.cpp	sub_140EE6B30's kind-2 index is not read; kinds 0 and 1 agree below 8 rounds, so kind 2 fails closed from 8 (upgrade on a read).	done in C	static	0x140EE6B30 read: the kind-2 index is ported
 92	game/ml/user_answer.h	the handle is not stored in Negotiation, so a queued or later answer of that negotiation uses the round's contract, upgrade if ...	keep	static	no other producer exists
 93	game/ml/user_commands.cpp	the game's search goes on into lists 0..2; the UI passes list-1 ids only, upgrade if another caller appears. Per answer, on ...	keep	static	only list-1 ids are passed
 94	game/ml/user_dev_pass.cpp	the invalid ref is taken as id 0 (SquadRef_Invalid's id word is 0 in every dump)	keep	runtime	scan: no invalid key carries an id
-95	game/ml/user_finance.cpp	a regulation counts when all its records have results and the user played in it. The game's list ...	replace in D		user prize money: final record now identified by its round code
+95	game/ml/user_finance.cpp	a regulation counts when all its records have results and the user played in it. The game's list ...	done in D	emulator	the rule by round and completion is ported (0x141522010 and its helpers); 477 lists, 855 competitions, 597 play-off links equal
 96	game/ml/user_growth.cpp	EditData +0x1819540 (the kind-10 player key) and FUN_140B388C0 are not read; Master League only.	keep	runtime	scan: the special player reference is invalid in 476 captures
-97	game/ml/user_offer.cpp	the UI's gating is not read. List 0: a kind-1 round still waits for the CPU (two copies on the agent list). List 1 (A7 I4b, ...	replace in C		user commands
+97	game/ml/user_offer.cpp	the UI's gating is not read. List 0: a kind-1 round still waits for the CPU (two copies on the agent list). List 1 (A7 I4b, ...	keep; milestone UI	static	the game commands enforce what the port enforces; what a menu shows is presentation. Exchange players: outright deals show the entry for buying and selling, loans never (0x140BA2970)
 98	game/ml/user_offer.h	both fields hold 100 in every regulation of the vanilla data (199 of 199 in probes 62, 62b and 62c), so the factor is 1; the ...	keep	runtime	scan: both fields are 100 for 199 regulations in 476 captures; Football Life checked in E
 99	game/ml/user_tracker.cpp	a negotiation without rounds is skipped (the game compares Date_Invalid), revisit if a producer can create one.	keep	static	no producer creates one
-100	game/ml/user_tracker.h	the posted copy is kept as posted; ComAgent_RunDealStep's upsert of later rounds (I3b, CPU handling of answers) is not ported. ...	milestone S1e		matters with manager moves
+100	game/ml/user_tracker.h	the posted copy was kept as posted; now the user's own round replaces it (agent_store, ComAgent_RunDealStep 0x140F95A80), so a sale agreed after a counter-offer runs. Kept: no entry is appended for an offer the port did not post	done in C	static	the append matters only for a World loaded from a dump; its accept stays unsupported
 101	game/ml/user_tracker.h	the game first asks 0x140EE3CE0 (408 lines, not read); every slot a port producer makes holds negotiations about one player, ...	keep	static	every slot holds negotiations about one player
-102	game/ml/user_tracker.h	the port matches the record index (the ref's low word); the game compares index and id, which differ only if the record was ...	replace in C		compare the id too, when a record is reused by a new player
+102	game/ml/user_tracker.h	the port matches the record index (the ref's low word); the game compares index and id, which differ only if the record was ...	keep	static	differs only when the record of a listed player is reused by a new player while the entry is open; not seen
 103	game/ml/winter_switch.cpp	the renewal fallback and the moves' draws are not the game's; the user club is never touched; the moved players' contracts are ...	keep		old transfer model only (tests)
 104	game/ml/winter_switch.cpp	the tracker test (FUN_140FD0150, the user club's shortlists, runtime state) is taken as false, and the special ref EditData ...	keep	runtime	scan: the special player reference is invalid; the shortlists belong to the UI
 105	game/ml/world_diff.cpp	state and flag only; the dates, team and bit fields join when the constructor writes the definitions (B7a).	keep	static	comparison tool, not game logic
@@ -114,12 +114,12 @@ id	place	assumption	verdict	evidence	reason
 111	game/scout/player_search.cpp	+0x41D != 0 is read as "not the user's" (see club_plan.cpp mark_listed_players); game kind 10 (a second user) not modelled.	keep	runtime	as 78
 112	game/scout/player_search.cpp	kind 0x16 (replaced by the first team of the user's regulation, EditData +0x1789404) is read as the default class 7.	keep	runtime	scan: kind 0x16 occurs on no team in 476 captures
 113	game/scout/player_search.cpp	the tables hold 10 tiers; a larger byte is clamped	keep	runtime	old row T5; scan: the largest ranking tier is 9 in 475 captures
-114	game/scout/player_search.cpp	a team in no first league (first_league_regulation -1) is compared as 0xFFFF; the game's own none value is not read.	replace in D		old row T5; the value for "no league"
-115	game/scout/scout_day.cpp	no user-club negotiations (scout_upkeep's header)	replace in C		OUT OF DATE INPUT: user negotiations exist now and must reach the scouts
+114	game/scout/player_search.cpp	a team in no first league (first_league_regulation -1) is compared as 0xFFFF; the game's own none value is not read.	done in D	emulator	the value for a club without a first league is read; process 17 now uses the game rating of the club
+115	game/scout/scout_day.cpp	no user-club negotiations (scout_upkeep's header)	done in C	emulator	the scouts receive the user negotiations
 116	game/scout/scout_day.h	EditData +0x17B5788 >= 0 is taken as true (World::streaks models bits 0-27 of that word; bit 31 is never set in a dump, as ...	keep	runtime	scan: bit 31 is clear in 476 captures
 117	game/scout/scout_day.h	the messages are not posted (news, S1d); add them there. Fidelity: probable (decompile and assembly); the wake dates of probe ...	milestone S1d		messages
-118	game/scout/scout_step.h	the host models no transfer offers involving the user club, so the branch has no input; port it with the user transfer path. ...	replace in C		as 115
-119	game/scout/scout_step.h	the host models no user-club negotiations (T7 A7), so it passes none; feed them with the user transfer path. Fidelity: exact ...	replace in C		as 115
+118	game/scout/scout_step.h	the host models no transfer offers involving the user club, so the branch has no input; port it with the user transfer path. ...	done in C	emulator	as 115
+119	game/scout/scout_step.h	the host models no user-club negotiations (T7 A7), so it passes none; feed them with the user transfer path. Fidelity: exact ...	done in C	emulator	as 115
 120	game/scout/search_layers.cpp	the game kind is the Master League's (9) and user == (+0x41D == 0) for a single-player career; revisit for other kinds.	keep	runtime	as 78
 121	game/team/condition_boost.h	trait-10 branch unmodelled, port it when a capture has such a player.	done in B	emulator	whole boost ported (trait 10, trait 6, last pass, derby table); 56 of 56 runs equal on 14 captures
 122	game/team/dev_sample.h	the game compares the player's team with the user's team handle; the caller flags user_club instead.	keep	runtime	old row U23; the same answer with one user club
@@ -128,7 +128,7 @@ id	place	assumption	verdict	evidence	reason
 125	platform/group_cli.cpp	group counts from the list size (reg 8: ties of 2, reg 15: 4 groups per half, reg 9: groups of 4); the game reads them from ...	milestone S2		as 124
 126	platform/pc/career_files.cpp	the deleted set of 0x1414D9A60 is PlayerDeleteList.bin minus the system data's seen-player list (owner +0x50 +0x153E4, ...	milestone S2		edited or older system saves
 127	platform/pc/career_files.cpp	the component's order (list 8 then list 7) is observed in probe 65b's minidump, its writer is not read; the pick's sort ...	keep	runtime	probe 65b
-128	platform/pc/career_files.cpp	the loader maps a competition to its key with 0x1414CB030 (not read); this kick-off table mapping gives the same 123 lists on ...	check in E		same 123 lists on the standard database
+128	platform/pc/career_files.cpp	the loader maps a competition to its key with 0x1414CB030 (not read); this kick-off table mapping gives the same 123 lists on ...	keep	runtime	the kick-off table mapping gives the same 123 lists on the standard database; Football Life 2027 loads with it too
 129	platform/pc/editdata.cpp	the first leg is the previous match record (match id - 1, as in probe 36); upgrade with Competition_Tie_FirstLegMatchId ...	done in B	runtime	as 29
 130	platform/pc/exe_tables.h	tables are read at the pinned build's addresses; other builds (Football Life's patched exe) need signature lookup ...	milestone S2		other builds of the executable
 131	platform/season_cli.cpp	association = Team.bin country; the game keys league clubs by their league's country (contdraw24.py). Same for all probe 28 ...	milestone S2		as 124
@@ -137,18 +137,23 @@ id	place	assumption	verdict	evidence	reason
 134	game/ml/competition_rules.cpp	the club's match records stand in for the round entries, so a round purged on 1 January is not seen	keep	static	added in B; S2 if the World keeps the round records
 U23	s1b-inventory	as 122	keep		
 C12	s1b-inventory	as 21	keep		
-C17	s1b-inventory	as 10	replace in D		
-C18	s1b-inventory	as 7, 8, 9	keep; 8 in E		
+C17	s1b-inventory	as 10	keep	static	as 10
+C18	s1b-inventory	as 7, 8, 9	keep		8 checked in E
 C19	s1b-inventory	as 11 to 13	keep		
 T4	s1b-inventory	as 78, 108, 111, 112	keep		
-T5	s1b-inventory	as 113 and 114	keep; 114 in D		
-T15	s1b-inventory	season change without complete tables places new players without the squad check; unreachable with the tables loaded	replace in C		
+T5	s1b-inventory	as 113 and 114	done in D	emulator	as 114
+T15	s1b-inventory	season change without complete tables places new players without the squad check; unreachable with the tables loaded	done in C	static	the fallback without the tables of the game is removed
 D10	s1b-inventory	scan: the season starts on 1 August 2020 (456 captures) or 1 January 2020 (19); creation takes the date from the league	keep		
-K9-R1	s1b-inventory	creation: bid for a player of the user club	replace in D		
-K9-R2	s1b-inventory	creation: deal with the user club	replace in D		
-K9-R3	s1b-inventory	creation: contract offer from the user club	replace in D		
-K9-R4	s1b-inventory	creation: a state-3 player joins from no club	replace in D		
-K9-R5	s1b-inventory	creation: loan of a loaned player	replace in D		
-K9-R8	s1b-inventory	as 33 and 82	keep; 33 in E		
+K9-R1	s1b-inventory	creation: bid for a player of the user club	done in D	runtime	creation never bids for a player of the user club: 480 of 480 first-league clubs give a career without this report
+K9-R2	s1b-inventory	creation: deal with the user club	done in D	runtime	as K9-R1
+K9-R3	s1b-inventory	creation: contract offer from the user club	done in D	runtime	as K9-R1
+K9-R4	s1b-inventory	creation: a state-3 player joins from no club	done in D	static	0x140F13E90 read and ported
+K9-R5	s1b-inventory	creation: loan of a loaned player	done in D	static	0x140F142B0 and 0x1415720D0 read: nothing is removed without a squad entry; not reached in the 480 careers
+K9-R8	s1b-inventory	as 33 and 82	done in E	runtime	as 33
 K9-R9	s1b-inventory	super cup 88 has no source: the game reads undefined memory; reported	keep		
-S145-3	user loans	one overdue loan at an October check of the scripted runs	read in C	static	cause found: a short loan offered on 31 January and agreed after the window closed runs on 1 July with the end date 30 June; it returns on 1 January. A user deal, so it does not depend on the transfer model. Open: does the original refuse, move the date, or do the same?
+S145-3	user loans	one overdue loan at an October check of the scripted runs	done in C	static	the game does the same: a short loan agreed after the window closed starts on 1 July with the end date 30 June and is returned on 1 January; probable, no capture
+E2	game/ml/creation_entrants.h	Competition_Season_BuildSuperCups makes the finished-season test on the super cups themselves; here they follow their leagues	keep	static	upgrade when a career is found where the two differ
+E3	game/ml/day_competitions.cpp	the yearly friendly (reg 103) of the game kinds with several managers	keep	static	other game modes; Master League has one manager
+E4	game/ml/deadline_day.h	the CPU matches of the deadline day and their morale draws run once, after the last pass; the game plays them in the first pass and repeats the morale draws in each	milestone ME	static	the transfer work reads neither; belongs to the match simulation
+E5	game/ml/objectives_season.cpp	a club without a league is looked up by nation in the game	keep	static	a managed club has a league
+E6	game/ml/objectives_season.cpp	objective 1 (first week at a new club) never fires	milestone S1e	runtime	the port has no manager moves; the byte +0x1795D24 is 0 in all 533 captures

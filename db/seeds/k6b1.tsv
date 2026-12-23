@@ -4,7 +4,6 @@
 0x14135e0c0	Competition_Season_CollectResultsCup	guess	no	result collector for kind 3 (decompiled, not read in detail, 2026-11-22)
 0x14158e080	Competition_Runtime_ResultRecord	probable	no	(regulation id) Competition_Runtime_Find + 4, 0 when the regulation has no runtime object (read 2026-11-22)
 0x14158df30	Competition_Runtime_FindInGroup	probable	no	(regulation id, index row) the runtime competition object (owner +0x78 block, 600 objects of 0x187C at +18000) listed in the row whose first u16 is the id (read 2026-11-22)
-0x14159ecd0	Competition_Runtime_IndexRow	guess	no	(competition +0x80 kind) the owner +0x78 index row (100 rows of 0xB4) for a competition (read in part 2026-11-22)
 0x1415451a0	Competition_Regulation_CompetitionKind	probable	no	(regulation id) the regulation's +0x80 competition kind, invalid when absent (read 2026-11-22)
 0x141353dd0	Competition_Runtime_CountTeams	probable	no	(result record) number of valid handles among its 48 rows of 0x10 (read 2026-11-22)
 0x141353e50	Competition_Season_ResultWinner	probable	no	(step, out, regulation id, from_results) the club at position 0 of the regulation's result list (or its first row for some kinds); invalid at creation (no runtime objects) (read 2026-11-22)

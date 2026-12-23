@@ -1,7 +1,7 @@
 # pc_addr	port_status	fidelity	src	evidence
-0x141534290	reimplemented	exact	src/game/ml/user_training.cpp training_amount	disassembly read; unit test user_training_rules 3; capture use via TrainingApply (kinds 0x16/0x17..0x1D unexercised: all captured weights 0)
-0x14153fa50	reimplemented	exact	src/game/ml/user_training.cpp training_apply	disassembly read; diag_pairs 3,728 one-day user-club player-days (probes 38/40/42/43/44/45), 0 mismatches with the day's abilities; not yet wired into the day loop (B10 step 5)
-0x14153f950	reimplemented	exact	src/game/ml/user_training.cpp training_cap_pairs	as TrainingApply (same check); not yet wired
+0x141534290	reimplemented	exact	src/game/ml/user_training.cpp training_amount	disassembly read; unit test user_training_rules 3; capture use via TrainingApply (kinds 0x16/0x17..0x1D unexercised: all captured weights 0); every training kind under emulation: spec_training.py, 4,620 cases, 0 different (session 146)
+0x14153fa50	reimplemented	exact	src/game/ml/user_training.cpp training_apply	disassembly read; diag_pairs 3,728 one-day user-club player-days (probes 38/40/42/43/44/45), 0 mismatches with the day's abilities; not yet wired into the day loop (B10 step 5); every training kind under emulation: spec_training.py, 4,620 cases, 0 different (session 146)
+0x14153f950	reimplemented	exact	src/game/ml/user_training.cpp training_cap_pairs	as TrainingApply (same check); not yet wired; every training kind under emulation: spec_training.py, 4,620 cases, 0 different (session 146)
 0x141537290	reimplemented	exact	src/game/ml/dev_phase.cpp raise_category_capped	disassembly read; user_training_rules 2; diag_pairs
 0x1414db900	reimplemented	exact	src/game/ml/dev_phase.cpp set_category_score	disassembly read; user_training_rules 1
 0x1414db870	reimplemented	exact	src/game/ml/dev_phase.cpp raise_category_capped (partner lookup)	disassembly read; user_training_rules 2

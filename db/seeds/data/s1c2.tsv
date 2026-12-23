@@ -1,0 +1,9 @@
+# addr	kind	name	confidence	reviewed	evidence (2026-12-24, S1c packages C, D and E)
+0x142979ed8	table	Competition_Regulation_Period23List	probable	no	the regulations Competition_Regulation_IsPeriod23 tests; the slot rows of these are left out of the held European places
+0x14298e740	table	Competition_UserFriendly_DateRow_Autumn	probable	no	{179, 0, 2}: day 179 (29 June), round 0, leg 2; chosen by Competition_UserFriendly_DateRow for a club of the August-to-May zone
+0x14298e750	table	Competition_UserFriendly_DateRow_Spring	probable	no	{356, 0, 2}: day 356 (23 December) for the other clubs
+0x1427f7a80	table	vtbl_ContractOption_Bonus_A	probable	no	bonus clause of 0x140F784B0; slot +0x60 = ContractOption_PayBonusClause
+0x1427f7e38	table	vtbl_ContractOption_Bonus_B	probable	no	bonus clause of 0x140F793E0; slot +0x60 = ContractOption_PayBonusClause
+0x1427f7fc8	table	vtbl_ContractOption_Bonus_C	probable	no	bonus clause of 0x140F79A30; slot +0x60 = ContractOption_PayBonusClause
+0x1427f8160	table	vtbl_ContractOption_Bonus_D	probable	no	bonus clause of 0x140F7A120; slot +0x60 = ContractOption_PayBonusClause
+0x1427f82e8	table	vtbl_ContractOption_Resale	probable	no	slot +0x60 = ContractOption_PayResaleShare

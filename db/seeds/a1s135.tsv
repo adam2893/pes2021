@@ -2,4 +2,3 @@
 0x140ee9f10	Transfer_PlayerHasQueuedDeal	probable	no	(ref) sub_140F16E30 on the TransferManager component: true when sub_140F16C50 finds a queued deal holding the player; gates Retirement_PostPlayerLeaves's state-3 age-20 post and YouthManager_PostPlayerLeaves
 0x140f16e30	TransferManager_HasDealOfPlayer	probable	no	(component, ref) sub_140F16C50's returned contract list is non-empty
 0x140f16c50	TransferManager_FindDealOfPlayer	probable	no	(component, out, ref) scans the deal list (data object +0x100, else +0x108, else +0xA0; 24-byte entries) with sub_140F114A0, copies the matching entry's contract list (sub_140EE0FC0), else empty
-0x140f17080	TransferManager_PostYouthLeft	guess	no	called by TransferManager_OnPlayerLeaves for a state-3 player: posts message 0x10C0015 with the player (not read further)

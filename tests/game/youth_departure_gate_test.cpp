@@ -31,6 +31,7 @@
 namespace pes::ml {
 // The 1 January step's switch (winter_switch.cpp; declared for ml_day.cpp only).
 size_t run_winter_switch(World& w, const MlTables& t, pes::competition::Xorshift128& rng, int new_year, std::vector<std::string>* agent_issues);
+size_t winter_youth_path(World& w, const MlTables& t, pes::competition::Xorshift128& rng, std::vector<std::string>* unsupported);
 }  // namespace pes::ml
 
 namespace ml = pes::ml;
@@ -168,6 +169,23 @@ int main() {
     const bool waits = w.players[idx].w13c >> 26 & 1;  // the leave operation clears the flag; a player who waits for 30 June keeps it
     std::printf("winter, manager's club eligible %d: flagged player waits %d\n", int(club == icc), int(waits));
     CHECK(waits == (club == icc));
+  }
+
+  // The 1 January youth path (search on): a state-4 record's count (+0x13C bits 29-30) goes down by one, then every record at 0 is reset, those that just
+  // reached it included. Game: all 26 state-4 records of 31 December 2023 with count 1 are youths on 1 February 2024 (probe 114); 17 of 17 on probe 51.
+  {
+    ml::World w = a;
+    std::vector<uint32_t> free;
+    for (uint32_t i = 0; i < w.players.size() && free.size() < 3; ++i) if (w.dev[i].present && (w.players[i].w13c & 0xF) == 2 && w.players[i].age >= 30) free.push_back(i);
+    CHECK(free.size() == 3);
+    if (fails) return 1;
+    for (uint32_t k = 0; k < 3; ++k) w.players[free[k]].w13c = (w.players[free[k]].w13c & ~0x6000000Fu) | 4u | k << 29;
+    pes::competition::Xorshift128 rng;
+    rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
+    (void)ml::winter_youth_path(w, t, rng, nullptr);
+    std::printf("winter countdown: ages after counts 0, 1, 2: %d %d %d\n", w.players[free[0]].age, w.players[free[1]].age, w.players[free[2]].age);
+    CHECK(w.players[free[0]].age == 16 && w.players[free[1]].age == 16);
+    CHECK(w.players[free[2]].age >= 30 && (w.players[free[2]].w13c & 0xF) == 4 && (w.players[free[2]].w13c >> 29 & 3) == 1);
   }
 
   std::printf("%s\n", fails ? "FAILED" : "ok");

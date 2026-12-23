@@ -141,7 +141,7 @@ size_t winter_youth_path(World& w, const MlTables& t, Xorshift128& rng, std::vec
   for (uint32_t idx = 0; idx < n; ++idx) {
     Player& p = w.players[idx];
     if (!w.dev[idx].present || (p.w13c & 0xF) != 4) continue;
-    if (p.w13c & 0x60000000u) { p.w13c -= 0x20000000u; continue; }
+    if (p.w13c & 0x60000000u && (p.w13c -= 0x20000000u) & 0x60000000u) continue;
     retirees.push_back(idx);
     if (const Team* c = w.team_of(p.club164); c && c != mt && is_club_team(*c)) club_of[idx] = int32_t(c - w.teams.data());
   }

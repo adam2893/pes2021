@@ -28,7 +28,7 @@ static_assert(sizeof(PassDeal) == 44, "PassDeal changed: save the new field and 
 static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 11088, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 11120, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance) == 224, "Finance changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance::Entry) == 24, "Finance::Entry changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(OwnerObjective) == 48, "OwnerObjective changed: save the new field and raise kWorldSaveVersion");
@@ -222,7 +222,7 @@ template <class A, class T> void f(A& a, std::optional<T>& o) {
 // Every World field in declaration order, except the process-lifetime state (world_save.h), which follows in a session snapshot only.
 template <class A> void f(A& a, World& w) {
   fields(a, w.teams, w.players, w.club_team_lineup, w.cpu_club_budgets, w.manager_club, w.club_job, w.dev, w.matches, w.user_history, w.calendar, w.own_fake_slots,
-         w.day_matches, w.reg2_teams, w.regs, w.reg_words, w.venue, w.nation_ranking, w.club_ranking, w.club_rank_points, w.squad_meter, w.reg_teams,
+         w.day_matches, w.reg2_teams, w.regs, w.reg_words, w.venue, w.nation_ranking, w.club_ranking, w.club_rank_points, w.last_results, w.squad_meter, w.reg_teams,
          w.league_keys, w.finance, w.training, w.training_hold_key, w.messages, w.objectives, w.scene_active, w.streaks, w.entry_keys, w.next_entrants, w.club_rank_byte, w.date, w.duty_from,
          w.august_start, w.season_month, w.year, w.day, w.agents.difficulty, w.scout, w.contract_gate, w.season_start, w.user_wake_date, w.deals, w.deadline_hours, w.deadline_started, w.renewal_setting, w.transfer_stops, w.player_events, w.agents.deal_queue,
          w.agents.layers, w.agents.layers_built);

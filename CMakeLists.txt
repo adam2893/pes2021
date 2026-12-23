@@ -826,3 +826,10 @@ set_tests_properties(deadline_day PROPERTIES SKIP_RETURN_CODE 77 LABELS game)
 add_executable(wake_date_test tests/game/wake_date_test.cpp)
 target_link_libraries(wake_date_test PRIVATE pes_game pes_engine)
 add_test(NAME wake_date COMMAND wake_date_test)
+
+# S1c E: the calendar-year leagues, cups and continental lists of a career's first January against the game's first-season captures.
+add_executable(first_season_test tests/game/first_season_test.cpp src/platform/pc/construct_world.cpp src/platform/pc/career_files.cpp src/platform/pc/career_budgets.cpp src/platform/pc/editdata.cpp src/platform/pc/exe_tables.cpp src/platform/pc/team_keys.cpp)
+target_include_directories(first_season_test PRIVATE src/platform)
+target_link_libraries(first_season_test PRIVATE pes_game pes_engine)
+add_test(NAME first_season COMMAND first_season_test)
+set_tests_properties(first_season PROPERTIES SKIP_RETURN_CODE 77 LABELS game)

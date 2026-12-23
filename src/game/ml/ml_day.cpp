@@ -831,6 +831,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     });
   }
 
+  detail::day_results(ctx);
+
   // In-season knockout draws: CL, EL, Libertadores and AFC rounds drawn from today's tie winners (day_competitions.cpp).
   day_knockout_draws(ctx);
 
@@ -1011,7 +1013,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       drop_regs(w, continental, new_year);
       block(Block::Filing, 0, [&] {
         const auto keys = season_team_keys(w, t);
-        run_year_build(w, t, new_year, rng, &keys);
+        if (const SeasonBuildReport b = run_year_build(w, t, new_year, rng, &keys); b.undated)
+          R.unsupported.push_back("1 January build: " + std::to_string(b.undated) + " matches in rounds the game's calendar does not have");
       });
     }
     // MLSeason_DevelopAll runs after the season events in ML_DayStep_Outer: the builds above read the ratings before it.
@@ -1065,6 +1068,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // Reg 106's next edition on season event 7 (27 December) (day_competitions.cpp).
   day_reg106(ctx, found, next_date, today);
+
+  // Reg 103, the user club's yearly friendly, on the day of calendar event 0x13 (day_competitions.cpp).
+  day_reg103(ctx, found, next_date, today);
 
   // Reg 108, the exhibition match, on the day of calendar event 0x36 (day_competitions.cpp).
   day_reg108(ctx, found, next_date, today);

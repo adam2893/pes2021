@@ -1,16 +1,18 @@
 #include "ml/continental_next.h"
 
 #include <algorithm>
+#include <array>
 #include <map>
 #include <set>
 
+#include "ml/creation_continental.h"
 #include "ml/regulation_queries.h"
 
 namespace pes::ml {
 namespace {
 
 constexpr uint32_t kInv = pes::competition::kInvalidTeamHandle;
-constexpr int kLibPoolKey = 73, kLibTierKey1 = 26, kLibTierKey2 = 28, kAfcPoolKey = 30, kLibertadoresReg = 10;
+constexpr int kLibertadoresReg = 10;
 
 // The regulation's field, -1 when it has no words.
 int area_of(const World& w, int reg) { const auto* r = reg_of(w, reg); return r ? pes::ml::area_of(*r) : -1; }
@@ -25,16 +27,25 @@ int conf_of(const World& w, int reg) { const auto* r = reg_of(w, reg); return r 
 //  * not complete: the live team list in stored order (probe 45, 12 December 2021: Argentina's reg 30, 60 of 276 played, gives
 //    138 1239 139 5046 1241 to reg 9 and 1929 to reg 8, the first six of its live list; neither its current table nor Helper57470's
 //    tiered rank order gives them).
-// shortcut: every in-season league is taken to hold a runtime record (Flag90750 set), so the Helper57470 branch is not modelled here.
-// Upgrade when a capture shows an unfinished league without one (a league whose season has not started at a December build).
-std::vector<uint32_t> league_order(const World& w, int reg) {
+// The result record is that of the league's last finished season (World::last_results), whose order the live list still has at its top. A league
+// that has never finished in the career has none: league_unranked, and picks_for gives it the rule of Helper57470.
+std::vector<int> league_parts(const World& w, int reg) {  // the regulation and, for a period-6 aggregate, its parts
   std::vector<int> regs{reg};
   if (period_of(w, reg) == 6)
     for (const auto& [id, rv] : w.reg_words)
       if (id != reg && (period_of(w, id) == 7 || period_of(w, id) == 8) && area_of(w, id) == area_of(w, reg)) regs.push_back(id);
-  size_t total = 0;
-  for (const Match& m : w.matches) total += std::find(regs.begin(), regs.end(), m.reg) != regs.end();
-  if (total == 0) return {};
+  return regs;
+}
+bool has_records(const World& w, int reg) {
+  const std::vector<int> regs = league_parts(w, reg);
+  return std::any_of(w.matches.begin(), w.matches.end(), [&](const Match& m) { return std::find(regs.begin(), regs.end(), m.reg) != regs.end(); });
+}
+// A World from a capture does not know its finished seasons: there a league with records counts as having one.
+bool league_unranked(const World& w, int reg) {
+  if (regulation_complete(w, reg)) return false;
+  return w.last_results ? !w.last_results->count(reg) : !has_records(w, reg);
+}
+std::vector<uint32_t> league_order(const World& w, int reg) {
   if (!regulation_complete(w, reg)) {
     const auto it = w.reg_teams.find(reg);
     return it == w.reg_teams.end() ? std::vector<uint32_t>{} : it->second;
@@ -92,16 +103,23 @@ std::vector<Pick> picks_for(const World& w, const MlTables& t, int target, std::
     taken.insert(club);
     out.push_back({club, src});
   };
+  std::set<int> unranked;  // Helper57470 serves all rows of their country at once
   for (const auto& q : t.qual_slots) {
     if (q.target != target) continue;
-    if (area_league(w, q.reg, true) < 0) { note(q.reg, q.pos, kInv, "not a slot row: no league in the source's area (holder rule)"); continue; }
+    const int home = area_league(w, q.reg, true);
+    if (home < 0) { note(q.reg, q.pos, kInv, "not a slot row: no league in the source's area (holder rule)"); continue; }
+    if (!(orders && orders->count(home)) && league_unranked(w, home)) { unranked.insert(home); continue; }
     if (q.pos == 0) {
-      if (!all_played(w, q.reg)) { note(q.reg, 0, kInv, "cup unfinished or without records: served by the league's next place"); deferred.push_back(q.reg); continue; }
-      const uint32_t club = cup_winner(w, q.reg);
+      const bool finished = all_played(w, q.reg);
+      if (!finished && !w.last_results) { note(q.reg, 0, kInv, "cup unfinished or without records: served by the league's next place"); deferred.push_back(q.reg); continue; }
+      std::array<uint32_t, 2> clubs{kInv, kInv};  // an unfinished cup's places come from its last finished season
+      if (finished) clubs = {cup_winner(w, q.reg), cup_runner_up(w, q.reg)};
+      else if (const auto last = w.last_results->find(q.reg); last != w.last_results->end()) clubs = last->second;
+      const uint32_t club = clubs[0];
       if (club == kInv) { note(q.reg, 0, kInv, "empty: the cup has no winner"); continue; }
       if (!taken.count(club)) { note(q.reg, 0, club, "cup winner"); add(club, q.reg); continue; }
       const int per = period_of(w, q.reg);
-      const uint32_t second = per == 2 || per == 16 || per == 17 ? cup_runner_up(w, q.reg) : kInv;
+      const uint32_t second = per == 2 || per == 16 || per == 17 ? clubs[1] : kInv;
       if (second != kInv && !taken.count(second)) { note(q.reg, 0, second, "cup winner already placed: the runner-up"); add(second, q.reg); continue; }
       note(q.reg, 0, club, "cup winner already placed: served by the league's next free place");
       deferred.push_back(q.reg);
@@ -116,6 +134,12 @@ std::vector<Pick> picks_for(const World& w, const MlTables& t, int target, std::
       note(q.reg, q.pos, kInv, "empty: slot position not modelled (neither cup winner 0 nor league place 13 and up)");
     }
   }
+  static const std::map<int, int> kType = {{3, 0}, {2, 1}, {5, 2}, {9, 3}, {8, 4}, {15, 7}};
+  for (int league : unranked)
+    for (uint32_t club : unplayed_league_picks(w, t, league, kType.at(target), {}, {taken.begin(), taken.end()})) {
+      note(league, 13, club, "league without a table: entry list by tier and club rank");
+      add(club, league);
+    }
   // The country fill. Served after all rows; the caller's stable sort by source cluster puts each at the end of its country.
   for (int src : deferred) {
     const int league = area_league(w, src, orders);
@@ -137,40 +161,9 @@ int cluster_of(const World& w, int reg) {
   return best;
 }
 
-struct Lookup {
-  const World& w;
-  std::map<uint32_t, uint32_t> handle_of_id;
-  std::map<uint32_t, size_t> rank;
-  explicit Lookup(const World& world) : w(world) {
-    for (const Team& tm : w.teams) handle_of_id[tm.handle >> 14] = tm.handle;
-    for (size_t i = 0; i < w.club_ranking.size(); ++i) rank.emplace(w.club_ranking[i], i + 1);
-  }
-  size_t rank_of(uint32_t h) const { const auto it = rank.find(h); return it == rank.end() ? SIZE_MAX : it->second; }
-  // Key list as handles. The game (FUN_141352830, read) splits the candidates into three tiers, the members of entry key
-  // `first` (26 for the Libertadores), then of `second` (28), then the rest, and sorts each tier by club rank.
-  std::vector<uint32_t> pool(int key, int first = -1, int second = -1) const {
-    std::vector<uint32_t> out;
-    const auto it = w.entry_keys.find(key);
-    if (it == w.entry_keys.end()) return out;
-    for (uint32_t id : it->second) {
-      const auto h = handle_of_id.find(id);
-      if (h != handle_of_id.end()) out.push_back(h->second);
-    }
-    auto in_key = [&](int k, uint32_t h) {
-      const auto e = w.entry_keys.find(k);
-      return e != w.entry_keys.end() && std::find(e->second.begin(), e->second.end(), h >> 14) != e->second.end();
-    };
-    auto tier = [&](uint32_t h) { return in_key(first, h) ? 0 : in_key(second, h) ? 1 : 2; };
-    std::stable_sort(out.begin(), out.end(), [&](uint32_t a, uint32_t b) { return rank_of(a) < rank_of(b); });
-    std::stable_sort(out.begin(), out.end(), [&](uint32_t a, uint32_t b) { return tier(a) < tier(b); });
-    return out;
-  }
-};
-
 }  // namespace
 
 LibertadoresNext next_libertadores(const World& w, const MlTables& t) {
-  const Lookup lk(w);
   LibertadoresNext out;
   std::set<uint32_t> taken;
   std::vector<uint32_t> groups;
@@ -183,18 +176,13 @@ LibertadoresNext next_libertadores(const World& w, const MlTables& t) {
     return r;
   };
   for (uint32_t h : ordered(picks_for(w, t, 9, taken))) groups.push_back(h);
-  for (uint32_t h : ordered(picks_for(w, t, 8, taken))) out.playoff.push_back(h);
-  // The pool fills reg 9 to 28: best club rank first, at most two clubs per association key, counting the clubs already in.
-  std::map<int32_t, int> per_assoc;
-  for (uint32_t h : groups) ++per_assoc[association_key(w, h)];
-  for (uint32_t h : lk.pool(kLibPoolKey, kLibTierKey1, kLibTierKey2)) {
-    if (groups.size() >= 28) break;
-    if (taken.count(h) || std::find(out.playoff.begin(), out.playoff.end(), h) != out.playoff.end()) continue;
-    const int32_t a = association_key(w, h);
-    if (per_assoc[a] >= 2) continue;
-    ++per_assoc[a];
-    groups.push_back(h);
-  }
+  // Reg 9 is complete and stored before reg 8 is picked (BuildByKind types 3 and 4).
+  std::map<int, std::vector<uint32_t>> step;
+  complete_continental_list(w, t, 3, true, step, groups);
+  step[9] = groups;
+  taken.insert(groups.begin(), groups.end());
+  out.playoff = ordered(picks_for(w, t, 8, taken));
+  complete_continental_list(w, t, 4, true, step, out.playoff);
   out.groups = std::move(groups);
   return out;
 }
@@ -208,26 +196,11 @@ std::vector<uint32_t> slot_qualifiers(const World& w, const MlTables& t, int tar
   return r;
 }
 
-std::vector<uint32_t> entry_pool(const World& w, int key) {
-  return Lookup(w).pool(key);
-}
-
 std::vector<uint32_t> next_afc(const World& w, const MlTables& t) {
-  const Lookup lk(w);
   std::set<uint32_t> taken;
-  std::vector<uint32_t> half[2];  // 0 = west, 1 = east
-  for (const Pick& p : picks_for(w, t, 15, taken)) half[area_of(w, p.src) == 24 ? 0 : 1].push_back(p.club);
-  for (auto& h : half) std::stable_sort(h.begin(), h.end(), [&](uint32_t a, uint32_t b) { return lk.rank_of(a) < lk.rank_of(b); });
-  static const std::set<int> kWest = {0xB, 0xC, 0x1E, 0x1F, 0x25, 0xF0};  // Iran, Iraq, Qatar, Saudi Arabia, UAE, Uzbekistan
-  for (uint32_t h : lk.pool(kAfcPoolKey)) {
-    if (taken.count(h)) continue;
-    const Team* tm = w.team_of(h);
-    const int side = tm && kWest.count(tm->country) ? 0 : 1;
-    if (half[side].size() < 16) half[side].push_back(h);
-  }
-  std::vector<uint32_t> out = half[0];
-  out.insert(out.end(), half[1].begin(), half[1].end());
-  return out;
+  std::vector<uint32_t> list = slot_qualifiers(w, t, 15, nullptr, taken);
+  complete_afc_list(w, t, true, {}, list);
+  return list;
 }
 
 }  // namespace pes::ml

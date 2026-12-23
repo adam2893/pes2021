@@ -95,7 +95,7 @@ bool half_season_round(const ObjectiveContext& c) {
     if (!p || p->type != 5) return false;
   }
   if (reg_period_in(c.w, c.match.reg, 0x10280)) return false;
-  const uint32_t half = reg_period_in(c.w, c.match.reg, 0x20500) ? 0 : ((r->w300 >> 19 & 0x3F) + 1) >> 1;
+  const uint32_t half = reg_period_in(c.w, c.match.reg, 0x20500) ? 0 : (uint32_t(filed_rounds(c.w, c.match.reg)) + 1) >> 1;
   return half == c.match.round;
 }
 
@@ -132,7 +132,7 @@ void request_next_lg_win(const ObjectiveContext& c, RequestResult& res, uint32_t
 uint32_t rounds_remaining(const ObjectiveContext& c, int reg) {
   if (reg == 0xFFFF) return 0;
   const World::RegWords* r = reg_of(c.w, reg);
-  const uint32_t left = ((r ? r->w300 : 0u) >> 19 & 0x3F) - c.match.round;
+  const uint32_t left = (r ? uint32_t(filed_rounds(c.w, reg)) : 0u) - c.match.round;
   return r && period_of(*r) == 12 && left < 2 ? 2 : left;
 }
 

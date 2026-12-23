@@ -40,6 +40,7 @@
 
 #include "competition/standings.h"
 #include "ml/ml_day.h"
+#include "ml/regulation_queries.h"
 #include "ml/squad.h"
 #include "ml/world_state.h"
 #include "audit_core.h"
@@ -636,7 +637,8 @@ static size_t emit_families(const std::string& pfx, int season_end_year, bool ca
   static const char* const all[] = {"cwc", "cl_qual", "cl_groups", "cl_ko", "el_groups", "el_ko", "super_cup_eu", "libertadores", "afc", "world_cup", "world_cup_qual",
                                     "user_exhibition", "icc", "league", "cal_league", "cup", "cal_cup", "super_cup_natl", "playoff", "cal_playoff", "other"};
   const auto st = family_stats(w, t, from, to, treat_today);
-  if (expected_ever.empty()) for (const auto& [k, v] : st) if (v.records) expected_ever.insert(k);  // first window of this kind
+  // The first window with records of this kind: a career that begins in July has no calendar-year competition in its first calendar year.
+  if (expected_ever.empty()) for (const auto& [k, v] : st) if (v.records && straddles(k) == calendar) expected_ever.insert(k);
   size_t fail = 0;
   for (const char* name : all) {
     const auto it = st.find(name);
@@ -647,7 +649,11 @@ static size_t emit_families(const std::string& pfx, int season_end_year, bool ca
     if (n == "world_cup" && !calendar) expected = season_end_year % 4 == 3 && season_end_year >= 2023;  // the tournament is in Nov-Dec 2022 / 2026 / 2030 ...
     // The qualifiers (include key 11, built on 5 August 2020 / 2024 / 2028 ...) play from September of the build year to July of the next: the seasons ending 2021, 2025, 2029 ...
     if (n == "world_cup_qual" && !calendar) expected = season_end_year % 4 == 1 && season_end_year >= 2021;
-    if (n == "user_exhibition") expected = false;  // only with a user club and only if the club won the Club World Cup
+    // The user club's friendly of 29 June (reg 103); reg 108 only if the club won the Club World Cup. A club outside the August-to-May zone plays in December.
+    if (n == "user_exhibition") {
+      const auto u = std::find_if(w.teams.begin(), w.teams.end(), [](const Team& x) { return x.user; });
+      expected = u != w.teams.end() && icc_eligible(w, t, u->handle);
+    }
     const char* status = !expected ? "n/a" : !f.records ? "not_created" : f.played < f.records ? "unplayed" : f.finals_missing ? "no_winner" : "ok";
     if (expected && std::string(status) != "ok") ++fail;
     const std::string k = pfx + ".fam." + n;

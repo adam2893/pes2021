@@ -361,12 +361,11 @@ bool regulation_complete(const World& w, int reg) {
   // shortcut: all World::matches of the regulation stand in for the round records' match ids; equal while the World holds only
   // matches that are in a round record.
   bool seen = false;
-  if ((r->w300 >> 19 & 0x3F) != 0)
-    for (const Match& m : w.matches)
-      if (m.reg == reg) {
-        if (!(m.played || m.recorded)) return false;
-        seen = true;
-      }
+  for (const Match& m : w.matches)
+    if (m.reg == reg) {
+      if (!(m.played || m.recorded)) return false;
+      seen = true;
+    }
   if (seen) return true;
   return (r->w304 >> 8 & 1) && (r->w308 & 0x7F0000u) == 0x10000u;  // no match: a regulation that needs none
 }

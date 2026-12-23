@@ -9,14 +9,12 @@
 //    source regulation; position 13 + n = place n + 1 of its league. A club already taken (earlier row, or a higher
 //    target) is replaced by the next place of the same league. A league that has played less than half of its matches
 //    contributes its live team list in stored order instead of a table (Argentina in December).
-//  * Regulation 9 (Libertadores groups, 28 clubs): the Libertadores holder first, then the slot picks (target 9), then
-//    the pool (entry key 73) with at most two clubs per association key, in three tiers (members of entry key 26, then 28, then the rest, each by club rank; FUN_141352830). Regulation 8 (playoff, 8
-//    clubs): the slot picks of target 8 after target 9 took its clubs. Picks are ordered by their source league's
-//    cluster (lowest regulation id of the same area), which reproduces reg 8's captured order.
-//  * Regulation 15 (AFC groups, 32 clubs): slot picks (target 15), split into a west half (the fictional Asian league,
-//    area 24) and an east half; each half is the picks by club rank, then the pool (entry key 30) of its side by club
-//    rank up to 16 clubs. West = Iran, Iraq, Qatar, Saudi Arabia, UAE, Uzbekistan (guess for the side of unseen
-//    countries).
+//  * Regulation 9 (Libertadores groups, 28 clubs): the Libertadores holder first, then the slot picks (target 9). Regulation 8 (playoff, 8 clubs): the
+//    slot picks of target 8 after regulation 9 is complete. Picks are ordered by their source league's cluster (lowest regulation id of the same
+//    area), which reproduces reg 8's captured order.
+//  * Regulation 15 (AFC groups, 32 clubs): the slot picks (target 15), then two halves of 16 by the game's association tables.
+//  * Every list ends in ml/creation_continental.h's shared part: the passes over the pool of clubs without a league, the fill from the
+//    confederation's leagues by club rank, the cut.
 #pragma once
 #include <cstdint>
 #include <map>
@@ -47,7 +45,5 @@ struct SlotTrace {
 };
 std::vector<uint32_t> slot_qualifiers(const World& w, const MlTables& t, int target, const std::map<int, std::vector<uint32_t>>* orders,
                                       std::set<uint32_t>& taken, std::vector<SlotTrace>* trace = nullptr);
-// An entry-key list as handles, best club rank first (key 69 holds the small associations' clubs the CL takes after the slots).
-std::vector<uint32_t> entry_pool(const World& w, int key);
 
 }  // namespace pes::ml

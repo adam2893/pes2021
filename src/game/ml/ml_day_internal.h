@@ -144,6 +144,8 @@ void day_player_events(DayCtx& ctx, uint32_t date, int deadline_hours);
 std::optional<uint32_t> station_window_end(const void* w, uint32_t date);
 
 // The day's competition passes (day_competitions.cpp), called by run_day in its order.
+// World::last_results: the competitions finished by today's matches.
+void day_results(DayCtx& c);
 // Season-end playoffs: England and Spain promotion, Chile, Italy, the European play-offs.
 void day_playoffs(DayCtx& c);
 // In-season knockout draws (CL, EL, Libertadores, AFC): the next round from the winners of a two-legged round finished today.
@@ -171,6 +173,8 @@ bool day_icc_entrants(DayCtx& c);
 void day_season_end_draw(DayCtx& c);
 // World Cup qualifiers and group stage; found, next_date and today are the step's next stop (as in run_day).
 void day_world_cup(DayCtx& c, bool found, uint32_t next_date, int64_t today);
+// Reg 103 (the user club's yearly friendly): entrants and record on the day of calendar event 0x13.
+void day_reg103(DayCtx& c, bool found, uint32_t next_date, int64_t today);
 // Reg 108 (the exhibition match): entrants and record on the day of calendar event 0x36.
 void day_reg108(DayCtx& c, bool found, uint32_t next_date, int64_t today);
 // Reg 106 (4 clubs, round robin): the next edition's list and fixtures on season event 7.

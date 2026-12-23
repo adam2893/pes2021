@@ -267,6 +267,10 @@ struct World {
   std::vector<uint32_t> club_ranking;              // club-ranking table handles, best first (table order)
   struct ClubRankPoints { int16_t base = 0, current = 0, bonus = 0; };  // record +8 the club's strength at creation, +0xA the value it is ranked by, +0xC the points of its results (stays at the table position)
   std::vector<ClubRankPoints> club_rank_points;    // parallel to club_ranking
+  // The last finished season of each competition in this career: regulation -> its first and second club (the game's runtime result records, owner +0x78: of a
+  // competition's two season entries Competition_Runtime_IndexRow 0x14159ECD0 takes the newest one whose objects are all finished). Empty at creation. Not part
+  // of EditData: nullopt for a World loaded from a capture, which cannot tell.
+  std::optional<std::map<int, std::array<uint32_t, 2>>> last_results;
   std::map<uint32_t, int> squad_meter;             // EditData +0x1674D98 (40 x 0x18): player index -> byte +8, a 0..100 meter MatchSim_PostMatchDraw moves per match (type 15 reads it, 100 = full; meaning guess)
   std::map<int, std::vector<uint32_t>> reg_teams;  // team lists the day driver files (reg 105 / 107: the ICC groups)
   struct LeagueKey { int key = 0; std::vector<uint32_t> teams; };  // a league-type regulation's draw key and live team list
@@ -572,6 +576,9 @@ struct MlTables {
   std::vector<pes::competition::RoundDate> icc_dates;      // date case 34 (regs 105 and 107, the International Champions Cup): 3 rounds
   std::vector<pes::competition::RoundDate> wc_dates;       // World Cup group rounds (children of reg 34, 0x14298E288): 3 entries, 2022 dates
   std::vector<pes::competition::RoundDate> reg108_dates;   // reg 108's one match (season event 8, 0x14298E7B0): {day 177, round 53, flags 2}
+  // Reg 103's one match (the user's yearly friendly, 0x141584290): the row of a club in the August-to-May zone (0x14298E740: day 179) and of the
+  // others (0x14298E750: day 356).
+  std::vector<pes::competition::RoundDate> reg103_dates;
   std::vector<pes::competition::RoundDate> xmas_dates;     // reg 106's rounds (season event 7, 27 December, 0x14298E788): 3 entries
   std::vector<int> switch_regs;                            // regulations of the season events due on day 181 (1 July; include table keys 0 and 3), table order: the 1 July build re-runs them
   // Fixture-date lists of the date-switch cases (Competition_Calendar_GetRoundDates) and the byte per regulation id (id - 1) that picks the case.

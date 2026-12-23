@@ -1,6 +1,7 @@
 #include "ml/regulation_queries.h"
 
 #include <algorithm>
+#include <bit>
 
 namespace pes::ml {
 
@@ -12,6 +13,12 @@ const World::RegWords* reg_of(const World& w, int reg) {
 int period_of(const World::RegWords& r) { return int(r.w308 >> 23 & 0x3F); }
 int area_of(const World::RegWords& r) { return int(r.w30c >> 7 & 0x3F); }
 int conf_of(const World::RegWords& r) { return int(r.w300 >> 25 & 0xF); }
+
+int filed_rounds(const World& w, int reg) {
+  uint64_t seen = 0;
+  for (const Match& m : w.matches) if (m.reg == reg) seen |= uint64_t{1} << (m.round & 0x3F);
+  return std::popcount(seen);
+}
 
 bool is_league_type(int period) { return period >= 0 && period < 16 && (0xF9C2u >> period & 1); }
 bool is_first_league_period(int period) { return period >= 0 && period < 50 && (0x2000000000842ull >> period & 1); }

@@ -48,6 +48,17 @@ struct CreationEntrants {
 CreationEntrants creation_entrants(const World& w, const MlTables& t, pes::competition::Xorshift128& rng, int year,
                                    const std::map<uint32_t, int>* keys = nullptr, const std::vector<int>& event_keys = {0, 3});
 
+// Competition_SeasonEnd_FilterLeaguesByConfederation (0x141365C50): true when every league (periods 1, 6 and 11) of the event key's confederation and
+// zone has a finished season (Competition_Regulation_Flag90750). One league without lets the whole key take its lists as at creation: the live league
+// lists, cups from them, super cups from their entry keys. A World from a capture does not know (World::last_results): true.
+// shortcut: Competition_Season_BuildSuperCups (0x14135C200) makes the same test on the super cups themselves; here they follow their leagues.
+// Upgrade when a career is found where the two differ.
+bool key_leagues_finished(const World& w, const MlTables& t, int key);
+// The leagues, national cups and super cups of those `event_keys` whose leagues have no finished season: final lists, drawn, in store order. The
+// first 1 January of a career that began in July (keys 1, 2, 4): probe 33 holds the same league and super cup fixtures, record for record.
+CreationEntrants first_season_entrants(const World& w, const MlTables& t, pes::competition::Xorshift128& rng, const std::map<uint32_t, int>& keys,
+                                       const std::vector<int>& event_keys);
+
 // FUN_1413624C0 on the World (pes::competition::fill_short_list): the candidates are the live lists (World::reg_teams) of the league-type
 // regulations (Competition_LeagueRegulationList: period in 0xF9C2) in table order whose country index (+0x30C bits 7-12) is not 0 or 0x1D
 // and whose zone (regulation_zone, regulation 99 counts as zone 0) is 0 or 3 for mode 1 (FUN_141577380: the ICC pool, YearRoutine) or 1
@@ -63,14 +74,16 @@ bool fill_short_list(const World& w, const MlTables& t, std::vector<uint32_t>& o
 std::vector<int> original_lineup_unported(const World& w, const MlTables& t);
 
 namespace creation_detail {
-// The pre-draw list of one UEFA qualification type (0 -> reg 3, 1 -> reg 2, 2 -> reg 5). `placed`: the lists of the types built before;
-// `holders`: reg 7's pair (CL holder, EL holder). Exposed for the unit test.
-std::vector<uint32_t> uefa_list(const World& w, const MlTables& t, int type, const std::vector<uint32_t>& placed,
-                                const std::vector<uint32_t>& holders);
+// The pre-draw list of one UEFA qualification type (0 -> reg 3, 1 -> reg 2, 2 -> reg 5). `step`: the lists stored so far, by regulation (the types
+// built before, reg 7's pair of holders). Exposed for the unit test.
+std::vector<uint32_t> uefa_list(const World& w, const MlTables& t, int type, const std::map<int, std::vector<uint32_t>>& step);
 // The extra lists of keys 2 (the Libertadores, reg 106 in 2020) and 4 (the AFC), stored into `out` in the game's order.
 void key2_continental(const World& w, const MlTables& t, int year, const Team* user, pes::competition::Xorshift128& rng, CreationEntrants& out);
 void key4_continental(const World& w, const MlTables& t, pes::competition::Xorshift128& rng, CreationEntrants& out);
 bool reg106_eligible(const World& w, const MlTables& t, uint32_t team);
+// The winter tournament's (reg 106) clubs while it has never been held: drawn from its entry key (a shuffle), the user club first when it is in the key;
+// empty when too few clubs qualify.
+std::vector<uint32_t> reg106_first_list(const World& w, const MlTables& t, const Team* user, pes::competition::Xorshift128& rng);
 }  // namespace creation_detail
 
 }  // namespace pes::ml

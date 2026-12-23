@@ -15,17 +15,18 @@ Updated 2026-12-23. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 - **VM session 1:** matches A and B recorded, with a memory image. Results and lessons: `vm-session-1.md`. Match C (own play), practice and the input replayer's
   test were not run.
 - **A1, animation:** formats, one chain from decision to clip, and the whole way from running clips to the position on the pitch (`animation.md`, "From clips to the pitch"):
-  2,673 player steps computed from the clip files agree with the original within 0.08 mm, one with 0.9 mm. Open: choice of clip, moment of change, running
-  speed, turning, contacts, one goalkeeper. Nothing is ported.
+  2,673 player steps computed from the clip files agree with the original within 0.08 mm, one with 0.9 mm. Highest speed, change of speed and steering of a player are
+  recomputed bit for bit ("How fast and how sharply a player runs"). The criterion of A1 is met for running without the ball. Open: conditions of the other movement states,
+  energy, contacts, one goalkeeper. Nothing is ported.
 - Kick chain, player update chain, randomness, state blocks, set-piece data: read, not ported.
 - No change to `src/engine/`, `db/seeds/`, FINDINGS.md or master.
 
 ## Next
 
-1. **A1:** who chooses the playback speed, the weights of the two paces and the turn per frame of a running player; then the moment of change (0x1406BA900). Trace
-   it with `match_frames.py` (`session1/experiments/x_readers.py` shows who reads or writes a value). The action object is the separate one at player +2008.
+1. **A1, rest (reading only):** which clip a sharp turn takes (0x1406D6780), when a runner goes into side steps (0x1406D2F60), what lowers and refills the two kinds of energy
+   (0x140A58550, 0x140A581C0). Scripts: `session1/experiments/x_pacerule.py`, `x_economy.py`, `x_steer.py`, `x_target.py`, `x_states.py`.
 2. **F3 report:** first frame, object and field that differ, between port, oracle and recording.
-3. **F5:** running speed against ability; how the kick ability becomes the size of the error (planner 0x140721800).
+3. **F5:** how the kick ability becomes the size of the error (planner 0x140721800).
 4. The field comparison of matches A and B, from the existing recordings. Their clip areas hold no animation data (wrong address, recorder corrected).
 5. A later VM session: match C, practice, input replayer (R4). Needs a controller and a smoother game.
 6. Before integration: `gates.sh` on the final unchanged branch, then ask the user. Not requested yet.

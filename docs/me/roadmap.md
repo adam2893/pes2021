@@ -17,7 +17,7 @@ What could still change the verdict:
 
 | Risk | Why it matters | What settles it |
 |---|---|---|
-| **Movement comes from animation data** | player positions are the root motion of animations. The formats are read and root motion is checked on all clips (`docs/me/animation.md`); **open is the code that selects and blends clips** | A1, then M3 |
+| **Movement comes from animation data** | player positions are the root motion of animations. The formats are read and root motion is checked on all clips (`docs/me/animation.md`); **open is part of the code that selects clips** | A1, then M3 |
 | Size | the player update alone reaches 1,960 functions and 167,690 instructions; the ported ball code is under 1 % of that | the pace of M1 and M2 |
 | Oracle on live objects | 1,102 calls through pointers in the player update | **closed on 2026-12-23**: whole frames run from the match image |
 | Last-bit mathematics | small differences grow over a match | **closed by F1** for the library version on the VM |
@@ -87,9 +87,9 @@ principle (2026-12-22): its own folder and its own save folder, never the origin
 ### A1 Animation selection (early, next to the foundation)
 
 Moved forward from M3 because it is the largest risk. The formats are done, and so is the chain from the player's decision to the clip
-for one kind of movement (`docs/me/animation.md`). How running clips are blended and become positions is known since 2026-12-23. Next: the other kinds, the moment of change, speed and turning, how contact points correct the root. All of it can be tried on offline frames, without more play.
+for one kind of movement (`docs/me/animation.md`). How running clips are blended and become positions, and how fast and how sharply a player runs, is known since 2026-12-23. Next: the conditions of the other movement states, energy, how contact points correct the root. All of it can be tried on offline frames, without more play.
 **Done when:** for one kind of movement (running without the ball) the chain from request to clip number to root position is read, and the
-original functions run in the oracle on a match image give the recorded positions (they do, 2026-12-23); or the reason why not is written down.
+original functions run in the oracle on a match image give the recorded positions (they do, 2026-12-23); or the reason why not is written down. **Met on 2026-12-23** for running without the ball.
 **Stop rule:** reading only until the image exists. No port before M3.
 **Needs the user:** no, apart from VM session 1.
 

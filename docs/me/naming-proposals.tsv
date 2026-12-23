@@ -66,9 +66,9 @@
 0x141eb4650	AnimePlayer_UpdateFrame	probable	no	advances the animation object, rebuilds the list of running clips
 0x141fb03d0	MatchListener_Ctor	confirmed	no	RTTI vtable of game_mode::MatchListener; saves _get_FMA3_enable and calls _set_FMA3_enable(0)
 0x141fb0fd0	MatchListener_Dtor	confirmed	no	puts the saved FMA3 switch back
-0x1406ba900	AnimePlayer_StepMovement	probable	no	advances the movement timers, then branches on the present movement state; calls AnimePlayer_ChooseMovement
-0x1406b7560	AnimePlayer_BuildMovementRequest	probable	no	copies style, pace, destination and look-at point from the action request into the movement request
-0x1406b8340	AnimePlayer_StepMotion	probable	no	builds the movement request, runs the movement step, starts the chosen clip
+0x1406ba900	AnimePlayer_StepMovement	confirmed	no	advances the movement timers, then branches on the present movement state; calls AnimePlayer_ChooseMovement; 24 states, one handler each (read, and followed in the oracle)
+0x1406b7560	AnimePlayer_BuildMovementRequest	confirmed	no	copies style, pace, destination and look-at point from the action request into the movement request; fields followed in the oracle
+0x1406b8340	AnimePlayer_StepMotion	confirmed	no	builds the movement request, runs the movement step, starts the chosen clip; also sets pace and facing (oracle)
 0x1406ce820	AnimePlayer_ChooseStart	probable	no	rows of idle_0_3_run clips
 0x1406d6780	AnimePlayer_ChooseRunTurn	probable	no	rows of run_x_y_angle clips
 0x1406d2f60	AnimePlayer_ChooseRunToSideBack	probable	no	rows of run_x_y_side and run_x_y_back clips
@@ -99,3 +99,26 @@
 0x141af2c20	AnimeObject_FindClip	probable	no	index to layer, half and slot
 0x141af3330	AnimeObject_GetClipSpeed	confirmed	no	48-byte record +20; time step of the clip = frame time x this value
 0x141af3100	AnimeObject_GetClipTime	confirmed	no	slot time in 1/300 s, times 0.00333
+0x1406b68d0	MovementRequest_Init	confirmed	no	writes the start values of the request (blend 0.2, playback 1.0)
+0x1406cbf70	AnimePlayer_UpdatePace	confirmed	no	wanted pace, loss by turning, holding back away from the ball, change per frame (oracle)
+0x1406e66d0	AnimePlayer_StepPace	confirmed	no	one step of the pace towards the wanted one (oracle, bit-equal)
+0x1406eab00	AnimeAbility_GetPaceTime	confirmed	no	time for the change of pace from Acceleration and short-term energy (oracle, bit-equal)
+0x1406eadf0	AnimeAbility_GetMaxPace	confirmed	no	returns action object +14204
+0x1406f99f0	AnimePlayer_UpdateMaxPace	confirmed	no	highest pace from body factor, Speed and short-term energy, once per frame (oracle, bit-equal)
+0x1406eae00	AnimePlayer_GetBodyPaceLimit	confirmed	no	1 - 0.085 x body factor as 0 to 1
+0x1406b9e80	AnimePlayer_SpeedToPace	confirmed	no	km/h to pace through the table 0x1425DE010 (7,084 direct calls, bit-equal)
+0x1406b9aa0	AnimeAbility_PaceToSpeed	probable	no	the way back, m/s from pace; read only
+0x1406ba180	AnimePlayer_GetSteering	confirmed	no	turn per 1/60 s of a running player, limit falls with pace (oracle, bit-equal)
+0x1406ba070	AnimePlayer_GetStartPlaybackSpeed	confirmed	no	0.95 + 0.15 x body factor as 1 to 0 (oracle, bit-equal)
+0x1406e9f90	AnimeAbility_GetStepQuickness	confirmed	no	Acceleration (or ability +21 for one marked player) as 0 to 1 (oracle)
+0x1406e9f10	AnimeAbility_GetStepPlaybackSpeed	confirmed	no	0.95 + 0.1 a^2 + 0.05 x body factor as 1 to 0 (oracle, bit-equal)
+0x1406d8620	MovementRequest_SetClip	confirmed	no	writes clip, mirror, blend time, playback speed and lengths into the request
+0x1406f14e0	AnimePlayer_StartRun	probable	no	starts a set of six run clips; the sibling of SetMotion 0x1406F0F70
+0x141af5100	AnimeObject_SetPace	confirmed	no	pace to the weights of the run clips; keeps it at +436
+0x141aee840	AnimeObject_CalcPaceWeights	confirmed	no	straight line between the two neighbouring clips of the pace table (+416, +424)
+0x141af3180	AnimeObject_GetBodyFactor	confirmed	no	the body factor kept between 0.9167 and 1.0833
+0x141eb56d0	AnimeBase_SetFacing	confirmed	no	writes the facing (+32); called with the steering of a run and with the turn of the request
+0x140a76070	TierToFloat	confirmed	no	wanted speed of class 1 to 4: 5, 11, 16, 28 km/h (name from the community list)
+0x140a58550	MatchPlayer_GetEnergy	probable	no	total energy in percent, from two protected values of the player state
+0x140a581c0	MatchPlayer_GetShortEnergy	probable	no	second, short-term energy in percent of what the total allows (1920 at 100 %, never below 20 %)
+0x1406cbc10	AnimePlayer_UpdateLean	probable	no	body lean in curves from pace and steering, limits from parameter table 46; read only

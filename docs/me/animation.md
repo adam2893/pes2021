@@ -8,8 +8,10 @@ Data: `dt13_all.cpk`, `common/anime/`, unpacked for research in `private-referen
 
 - **The formats that carry player movement can be read, including root motion. Confirmed** by comparing two independent sources of the game's own data.
 - What decides which animation plays is **read for one kind of movement** (going one way while facing another), from the decision's request to the clip
-  number. For the other kinds the table rows are known, not the conditions. The moment of change and inverse kinematics are open. Kicks, tackles and goalkeepers use the same tables; their code
+  number. For the other kinds the table rows are known, the conditions only in part. Inverse kinematics is open. Kicks, tackles and goalkeepers use the same tables; their code
   is not read.
+- **How fast and how sharply a player runs is known** (2026-12-23, "How fast and how sharply a player runs" below): highest speed, change of speed and steering follow from Speed,
+  Acceleration, body size, energy and the angle to the target. Every value of 130 offline frames is equal to the original, bit for bit.
 - **From the running clips to the position the rule is known** (2026-12-23, "From clips to the pitch" below): 2,673 steps of 21 players, computed from the clip files alone, agree with
   the original engine within 0.08 mm, except one step with 0.9 mm.
 - Nothing of this is ported. No file reader has been added to `src/`.
@@ -198,21 +200,90 @@ were written down. Then the step was computed again from the clip files only and
 | change inside a change | 308 | 0.001 mm | 0.03 mm | 0.05 mm |
 
 - 59 different clips, 112 m of walking and running, 465 steps faster than 15 km/h. The one large error is the frame in which a mixed run starts its loop again.
-- **Fitted, not read:** the length of each change was chosen from eleven values as the one that fits best. Most changes have 7 to 10 frames to decide it.
-  The blending time in the movement request (+184) is where it probably comes from.
+- The length of each change was first fitted (eleven values, best fit) and then read from the game: the same length in all 94 changes, the same errors.
 - **Not covered:** 57 steps that began before the first frame or with an unknown clip, and **one goalkeeper** (player 11), whose steps differ by several millimetres,
   probably through the "movement of its own" named above. No kick at a run, no tackle, no fall and no contact between players was in these frames.
-- **The facing itself is not explained.** It follows the clip's turn plus a turn chosen by the decision code: median 0.05, at most 5.6 degrees per frame.
+- The facing follows the clip's own turn plus the steering described in the next section: median 0.05, at most 5.6 degrees per frame.
 - The errors are not zero, so this is not the bit-exact rule. Order of operations and key decoding would have to be read for that.
 
-**What it means:** given the clips, their start, their speed and the facing, the way over the pitch follows from data files. What remains for player movement is choice:
-which clip, when, how fast and how much turning.
+### How fast and how sharply a player runs (2026-12-23)
+
+The decision hands over a target point, a point to look at and a wanted speed. The classes of that speed are 5, 11, 16 and 28 km/h (0x140A76070). Everything after
+it follows fixed rules, recomputed in single precision and compared **bit for bit** with the original over 130 offline frames. **Pace** is a number from 0 to 1 (movement request +296, read back from the
+animation object, +436). It chooses the two of the six running clips that are mixed: they stand at pace 0, 0.15, 0.3, 0.5, 0.9 and 1.0 with a straight line between them
+(0x141AF5100, 0x141AEE840).
+
+| Step | Rule | Where | Compared, equal |
+|---|---|---|---|
+| highest pace | 1 - 0.085 x (body factor from 0.9166 to 1.0833, as 0 to 1) - 0.1 x (1 - e^2), e = (Speed - tired - 20) / 79 between 0 and 1. Tired: short-term energy from 20 % down to 0 takes away up to 20 points | 0x1406F99F0, 0x1406EAE00; kept at +14204 | 2,860 of 2,860 |
+| wanted pace | wanted speed / body factor, then a table of ten straight pieces: 1.15 m/s is 0.15, 3.06 is 0.295, 5.0 is 0.66, 6.5 is 0.82, 8.3 is 0.96, 9.16 is 1.0 | 0x1406B9E80, table 0x1425DE010 | 7,084 of 7,084 direct calls |
+| turning costs pace | above 0.5: the part over 0.5 x (1 - angle to the target / 90 degrees); below 11.25 degrees nothing is lost | 0x1406CBF70 | read |
+| away from the ball | highest pace x 0.93, less when tired (total energy from 80 % down to 20 %): down to 0.90 when the flag at team +597 is set, else down to 0.88. Without the flag a player with Defensive Awareness below 65 also goes down to 0.88. Near the ball x 1.0 down to 0.96 | 0x1406CBF70 | 263 of 263 |
+| speeding up | below pace 0.6: 1 / (1.4 - 0.15 a^2) per second; from 0.6 on: (highest - 0.6) / (1.9 - 0.15 a^2) per second; a = (Acceleration - 40) / 59 between 0 and 1 | 0x1406EAB00, 0x1406E66D0 | 263 of 263 (all changes) |
+| slowing down | 1 / (1.25 - 0.2 a^2) per second; one third per second at low pace in one state | the same | included above |
+| steering | at most 180 degrees per second up to pace 0.5, falling in a straight line to 15 at highest pace; nothing below 0.3 degrees; in one starting state 33 falling to 3 | 0x1406BA180, applied at 0x1406E6406 | 262 of 262; new facing 68 of 68 |
+| playback speed of starts, stops and turns | 0.95 + 0.15 x (body factor as 1 to 0): small players step faster | 0x1406BA070 | 40 of 40 |
+| playback speed of the other steps | 0.95 + 0.1 x a^2 + 0.05 x (body factor as 1 to 0). One marked player uses his Defensive Awareness instead of Acceleration (not seen) | 0x1406E9F90, 0x1406E9F10 | 265 of 265 |
+
+All fresh players were in the image, so the tired branches were tried with forced energy values (five and seven settings, 12 frames each): equal in every case. The mixed run itself plays at speed 1.0.
+
+**Check against the pitch:** pace 0.8613 and body factor 0.9711 give 24.42 km/h, the real player 9 ran 24.4 km/h in 16 frames. Pace 0.9227 and 0.9986 give 28.00, player 14 ran 27.7 to 28.3 within a stride.
+
+What the abilities are worth, from these rules (body factor 1.0, fresh):
+
+| Ability | 40 | 60 | 80 | 90 | 99 |
+|---|---|---|---|---|---|
+| Speed: top speed in km/h | 25.3 | 26.1 | 27.7 | 28.7 | 29.8 |
+| Acceleration: seconds from a walk to top speed (Speed 80) | 2.48 | 2.48 | 2.41 | | 2.28 |
+
+So Speed is worth little below 60 and much above 80, Acceleration works mostly through quicker steps outside the straight run (up to 10 %), and body size hardly changes the top speed.
+
+**Not known:** what the team flag +597 means (**guess:** possession; 0x1404FE9C0 sets it). It was set for one team and not for the other in the frames.
+
+**Two kinds of energy.** 0x140A58550 gives the total energy in percent. 0x140A581C0 gives a second, short-term value relative to it. Both are **probable** from their use. Who lowers and refills them is not read.
+
+**Ability numbers** +39 Speed, +43 Acceleration and +21 Defensive Awareness: **probable**, from the community list (Aoba, +39, +43, +20 named there) and from the values of defenders and forwards. That the rules read these bytes is **confirmed**.
+
+**Turns in the other states.** A walking or jogging player (state 4 below) turns towards the target with at most 180 degrees per second. In a change of direction (state 5) the player turns by a constant amount per frame:
+(remaining angle that the clip does not turn itself, request +92) / (54 x length of the clip, +184). After 70 % of the clip (20 % when it goes on in the same direction) 60 or 90 degrees per second towards the target are added.
+**Confirmed** by reading 0x1406C4C10 and 0x1406C6480; the values were seen, not recomputed.
+
+**When a player changes.** 0x1406BA900 branches on the movement state; each of the 24 states has one function that decides whether to go on or which clip comes next. Followed over 130 frames
+(2,470 of 2,860 player frames; in the others another part of the engine moved the player: goalkeepers and ball actions), with the clips that ran:
+
+| State | Function | What it is (from its clips) | Seen going to |
+|---|---|---|---|
+| 1 | 0x1406BF0C0 | standing | 4, 7 |
+| 3 | 0x1406C0170 | running straight (`run_2_2`, `run_3_3`, `run_4_4`) | 10, 16 |
+| 4 | 0x1406C4C10 | walking or jogging in any direction, looking elsewhere (`walkbackslant_1_1`, `backslant_3_3`) | 1, 5, 15 |
+| 5 | 0x1406C6480 | change of direction inside state 4 | 1, 4, 8 |
+| 7 | 0x1406BDF10 | from standing into a run (`idle_0_3_run`) | 9, 16 |
+| 8 | 0x1406C9E20 | stop (`mid_delayside_2_0`) | 1, 4, 19 |
+| 9 | 0x1406BB570 | speeding up in a run (`run_2_4`) | 3 |
+| 10 | 0x1406BCD20 | slowing down in a run (`run_4_2`) | 3 |
+| 12 | 0x1406C14C0 | sharp turn in a run (`run_2_4_135`) | 3, 16 |
+| 15 | 0x1406C7400 | from side or back steps, or standing, into a run | 3, 4, 9 |
+| 16 | 0x1406C3470 | from a run into side or back steps (`run_3_3_side`) | 1, 4, 15, 19 |
+| 19 | 0x1406C8D80 | side steps to the other side (`side_2_2_side`) | 4, 8 |
+
+The other states did not occur; state 6 is set when a runner stops (0x1406D2590), 12 and 18 for sharp turns (0x1406D6780). "Seen" is **confirmed**, the names are **probable**. The conditions differ for each state. For a straight run (state 3) they are read:
+
+- **Stop:** at once when no speed is wanted. Otherwise, when a sharp turn would be due (next point) but the target is nearer than a braking distance: 4.0 m in speed class 3 (28 km/h), 2.5 m in class 2
+  (16 km/h; 1.0 m when less than that is wanted), else 0.5 m; down to half of it when the target lies more than 90 degrees to the side. **Confirmed** by reading 0x1406C0170, not tried.
+- **Sharp turn instead of steering** (0x1406B70D0): always from about 135 degrees on; around 45 and 90 degrees only when the target is near (at 45 also only when the request asks for it, +84). The limit grows with the class: about 45 degrees 0.3,
+  0.5, 1.25, 1.5 m plus up to 1 m; about 90 degrees 0.7, 1.25, 2.0, 3.0 m and more. So a runner far from the target curves, a runner near it turns with a clip. **Confirmed** by reading, not tried.
+- **Side or back steps** (state 16) are chosen by 0x1406D2F60 when the player shall look elsewhere. Its conditions are not read.
+
+**Length of a change of clip.** The game gives it when it starts the clip (0x1406F0F70). With these values, no longer fitted, the comparison of "From clips to the pitch" gives the same result for all 94 changes.
+
+**What it means:** for a player moving without the ball the way from the decision to the pitch is known: target point, look point and wanted speed give pace, steering and state; the state
+gives the clip; clips and pace give the position. Pace, steering and position are checked against the original, the choice of the clip is read for part of the states.
 
 **Open:**
 
-- the moment of change: 0x1406BA900 branches on the present movement state (one case read in part);
-- which pace weights and which playback speed the game chooses for a run, and the turn per frame;
-- how contact with the ball and other players, and inverse kinematics, move the root;
+- the conditions of the other states, and which row each of them takes (sharp turns: which clip for which angle);
+- who lowers and refills the two kinds of energy;
+- how contact with the ball and other players, and inverse kinematics, move the root; one goalkeeper's own movement;
 - who reads `Freemove`, `Freemoveoption` and the three 151-row tables. No reader was found next to a call of the table accessor 0x1406ABBA0. `Slidedribble` has
   six readers through 0x1406ABDA0.
 

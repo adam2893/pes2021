@@ -8,11 +8,15 @@
 //   oracle_prod kinds    <exe>                          the team kinds whose lineups the setup rebuilds (exe_tables read_lineup_rebuild_kinds)
 //   oracle_prod strength <edit.bin> <exe> <handle>...   per team handle: the production club strength (club_ranking.h club_strength over
 //                                                       team/rating.h player_rating + min(field 0x30, 7) of each roster player)
+//   oracle_prod ranking  <edit.bin> [user handle]       the club ranking's rebuild and its inputs: C reg complete; T reg handle:position...;
+//                                                       P reg handle:place... (complete regulations, live list); Q code handle place (user);
+//                                                       U user points; R handle base current bonus tier (the rebuilt table)
 #include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -20,6 +24,7 @@
 
 #include <map>
 #include <memory>
+#include <set>
 #include <sstream>
 
 #include "competition/club_ranking.h"
@@ -27,7 +32,12 @@
 #include "formats/pesdb/pesdb.h"
 #include "match/match_day.h"
 #include "ml/ml_day.h"
+#include "ml/ml_day_internal.h"
+#include "ml/national_knockouts.h"
+#include "ml/season_detail.h"
 #include "ml/calendar.h"
+#include "ml/club_rank_day.h"
+#include "ml/standings_world.h"
 #include "ml/career_values.h"
 #include "ml/date.h"
 #include "ml/regulation_queries.h"
@@ -63,6 +73,58 @@ int fields(const char* edit) {
     for (int k = 0; k <= 0x30; ++k) std::printf(" %d", players[i].f[size_t(k)]);
     std::printf("\n");
   }
+  return 0;
+}
+
+int ranking(const char* edit, const char* user) {
+  using namespace pes::ml;
+  auto w = pes::platform::load_ml_world(read_file(edit));
+  if (user) {
+    const uint32_t h = uint32_t(std::strtoul(user, nullptr, 0));
+    for (Team& t : w.teams) t.user = t.handle == h;
+  }
+  for (const auto& [reg, n] : w.regs) {
+    if (reg == -1) continue;
+    const bool done = regulation_complete(w, reg);
+    std::printf("C %d %d\nT %d", reg, int(done), reg);
+    for (const auto& r : standings_table(w, reg)) std::printf(" %u:%d", r.team, r.position);
+    std::printf("\n");
+    if (const auto l = w.reg_teams.find(reg); done && l != w.reg_teams.end()) {
+      std::printf("P %d", reg);
+      for (uint32_t h : l->second) std::printf(" %u:%d", h, competition_place(w, reg, h));
+      std::printf("\n");
+    }
+  }
+  if (const Team* u = w.user_team()) {
+    std::set<int> codes;
+    for (const auto& [reg, r] : w.reg_words) codes.insert(r.kind);
+    for (int c : codes) std::printf("Q %d %u %d\n", c, u->handle, competition_place_by_code(w, c, u->handle));
+    std::printf("U %u\n", user_club_points(w));
+  }
+  rebuild_club_ranking(w);
+  for (size_t i = 0; i < w.club_ranking.size(); ++i) {
+    const auto& p = w.club_rank_points[i];
+    std::printf("R %u %d %d %d %d\n", w.club_ranking[i], p.base, p.current, p.bonus, w.club_rank_byte.at(w.club_ranking[i]));
+  }
+  return 0;
+}
+
+// oracle_prod boost <exe> <edit.bin> <match record> <generator words, four>: ml::detail::boost_user_club on the World loaded from the dump, dated the
+// dump's date -> the generator words after it, then "roster index, condition level" per squad player.
+int boost(char** a) {
+  using namespace pes::ml;
+  auto t = pes::platform::read_ml_tables(a[0]);
+  t.derbies = pes::platform::read_derbies((std::filesystem::path(a[0]).parent_path() / "Data").string());
+  auto w = pes::platform::load_ml_world(read_file(a[1]));
+  const Team* u = w.user_team();
+  const auto m = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& x) { return int(x.record) == std::atoi(a[2]); });
+  if (!u || m == w.matches.end()) { std::fprintf(stderr, "no user club or match\n"); return 2; }
+  pes::competition::Xorshift128 rng;
+  for (int k = 0; k < 4; ++k) rng.s[size_t(k)] = uint32_t(std::strtoul(a[3 + k], nullptr, 0));
+  std::pair<int, bool> r{-2, false};
+  if (detail::boost_regulation_allowed(w, m->reg)) r = detail::boost_user_club(w, t, u->handle, *m, w.date, rng);
+  std::printf("N %d %d\nG %u %u %u %u\n", r.first, int(r.second), rng.s[0], rng.s[1], rng.s[2], rng.s[3]);
+  for (uint32_t idx : u->roster) std::printf("L %u %d\n", idx, w.players[idx].cond);
   return 0;
 }
 
@@ -614,7 +676,61 @@ int devpass(const char* exe, const char* edit) {
   return 0;
 }
 
+// oracle_prod nations <exe> <edit.bin> <groups regulation> <cases.txt>: per line the group tables one after the other, then the table over all
+// groups (team handles in hex, best first) -> the knockout's entrants in bracket order (production ml::national_knockout_entrants). The points of
+// the teams' competition slots give the tables. The first line holds the knockout's match days as day:round:flags.
+int nations(const char* exe, const char* edit, int groups, const char* cases) {
+  auto w = pes::platform::load_ml_world(read_file(edit));
+  const auto t = pes::platform::read_ml_tables(exe);
+  const auto dates = pes::ml::season_detail::date_list(w, t, w.reg_words.at(groups).next).value();
+  for (const auto& d : dates) std::printf("%d:%x:%d ", int(d.day), unsigned(d.round), int(d.flags));
+  std::printf("\n");
+  std::vector<int> children;
+  for (const auto& [id, r] : w.reg_words) if (r.w76 == groups) children.push_back(id);
+  std::ifstream in(cases);
+  for (std::string line; std::getline(in, line);) {
+    std::istringstream words(line);
+    std::vector<uint32_t> h;
+    for (std::string x; words >> x;) h.push_back(uint32_t(std::stoul(x, nullptr, 16)));
+    const size_t n = h.size() / 2;
+    children.push_back(groups);
+    pes::ml::clear_competition_slots(w, children);
+    children.pop_back();
+    for (size_t i = 0; i < 2 * n; ++i) {
+      auto& slots = w.teams.at(h[i] & 0x3FFF).competitions;
+      auto& slot = i < n ? slots[0] : slots[1];
+      slot = {};
+      slot.reg = uint16_t(i < n ? children.at(i * children.size() / n) : groups);
+      slot.points = uint8_t(2 * n - i);
+    }
+    for (uint32_t team : pes::ml::national_knockout_entrants(w, groups)) std::printf("%x ", team);
+    std::printf("\n");
+  }
+  return 0;
+}
+
+// oracle_prod sort <cases.txt>: per line the recursion budget and the values -> the order of the entries' indices after competition::msvc_sort's
+// introsort, highest value first. A budget of 0 is the heap sort from the start.
+int sort_order(const char* cases) {
+  std::ifstream in(cases);
+  for (std::string line; std::getline(in, line);) {
+    std::istringstream words(line);
+    std::ptrdiff_t budget = 0;
+    words >> budget;
+    std::vector<std::pair<int, int>> v;
+    for (int x; words >> x;) v.push_back({x, int(v.size())});
+    const auto higher = [](const auto& a, const auto& b) { return a.first > b.first; };
+    pes::competition::detail::MsvcSort<std::pair<int, int>, decltype(higher)> s{v, higher};
+    s.sort(0, std::ptrdiff_t(v.size()), budget);
+    for (const auto& [value, index] : v) std::printf("%d ", index);
+    std::printf("\n");
+  }
+  return 0;
+}
+
 int main(int argc, char** argv) {
+  if (argc >= 3 && std::string(argv[1]) == "sort") return sort_order(argv[2]);
+  if (argc >= 6 && std::string(argv[1]) == "nations") return nations(argv[2], argv[3], std::stoi(argv[4]), argv[5]);
   if (argc >= 4 && std::string(argv[1]) == "devpass") return devpass(argv[2], argv[3]);
   if (argc >= 3 && std::string(argv[1]) == "progress") return progress(argv[2]);
   if (argc >= 4 && std::string(argv[1]) == "devphase") return devphase(argv[2], argv[3]);
@@ -639,6 +755,8 @@ int main(int argc, char** argv) {
     for (int k : pes::platform::read_lineup_rebuild_kinds(argv[2])) std::printf("%d\n", k);
     return 0;
   }
+  if (argc >= 9 && std::string(argv[1]) == "boost") return boost(argv + 2);
+  if (argc >= 3 && std::string(argv[1]) == "ranking") return ranking(argv[2], argc >= 4 ? argv[3] : nullptr);
   if (argc >= 3 && std::string(argv[1]) == "fields") return fields(argv[2]);
   if (argc >= 5 && std::string(argv[1]) == "strength") return strength(argv[2], argv[3], argc - 4, argv + 4);
   std::fprintf(stderr, "usage: oracle_prod fields <edit> | strength <edit> <exe> <handle>...\n");

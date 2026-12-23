@@ -26,6 +26,7 @@ from __future__ import annotations
 import bisect
 import hashlib
 import os
+import math
 import struct
 import time
 from dataclasses import dataclass, field
@@ -181,7 +182,7 @@ class Emu:
         self._free: dict[int, list[int]] = {}
         self._synth_top = SYNTH
         self.import_handlers: dict[str, callable] = {'memset': _memset, 'memcpy': _memcpy, 'memmove': _memcpy, 'memcmp': _memcmp,
-                                                      'powf': _powf_standard_cases}
+                                                      'powf': _powf_standard_cases, 'ceilf': _ceilf}
         self.replaced: dict[int, callable] = {}
         self.refused: list[tuple] = []  # import calls a handler refused (argument values outside what it models)
         self._wire_imports()
@@ -592,6 +593,12 @@ def _powf_standard_cases(e: Emu) -> bool | None:
         return False
     e.mu.reg_write(UC_X86_REG_XMM0, 0x3F800000)  # 1.0f in the low lane; the upper lanes are not part of the float return
     return None
+
+
+def _ceilf(e: Emu) -> None:  # C17 F.10.6.1: exact for every argument, whatever the implementation
+    x = struct.unpack('<f', struct.pack('<I', e.mu.reg_read(UC_X86_REG_XMM0) & 0xFFFFFFFF))[0]
+    if math.isfinite(x): x = math.copysign(float(math.ceil(x)), x)
+    e.mu.reg_write(UC_X86_REG_XMM0, struct.unpack('<I', struct.pack('<f', x))[0])
 
 
 def load_snapshot(e: Emu, directory: str) -> dict[str, tuple[int, int]]:

@@ -569,7 +569,6 @@ struct MlTables {
   std::vector<pes::competition::RoundDate> italy_dates;    // date case 30 (reg 85, unfiltered): 7 entries at 0x14298FDE0
   std::map<uint32_t, std::vector<int32_t>> bye_tables;     // Competition_Knockout_HasByeAfter's tables for 2 to 6 teams (bye after team i)
   std::vector<pes::competition::RoundDate> icc_dates;      // date case 34 (regs 105 and 107, the International Champions Cup): 3 rounds
-  std::vector<pes::competition::RoundDate> wc_ko_dates;    // World Cup knockout (reg 35, 0x14298E2B0): 10 rows {day, round, flags}
   std::vector<pes::competition::RoundDate> wc_dates;       // World Cup group rounds (children of reg 34, 0x14298E288): 3 entries, 2022 dates
   std::vector<pes::competition::RoundDate> reg108_dates;   // reg 108's one match (season event 8, 0x14298E7B0): {day 177, round 53, flags 2}
   std::vector<pes::competition::RoundDate> xmas_dates;     // reg 106's rounds (season event 7, 27 December, 0x14298E788): 3 entries

@@ -500,11 +500,12 @@ int32_t association_key(const World& w, uint32_t h) {
 }
 
 int knockout_target(const World& w, int group_reg) {
-  // Competition_Season_ProgressionSwitch (0x141345CC0) cases 3, 9, 0xF and 0x22: after Competition_Groups_TopTwo the knockout regulation is
+  // Competition_Season_ProgressionSwitch (0x141345CC0) cases 3, 9, 0xF, 0x22, 0x29, 0x2C and 0x68: after Competition_Groups_TopTwo the knockout regulation is
   // the group regulation's +0x78 word (0x141345DE7, passed to DrawByRegulation at 0x141345E01; T7-A8-1). The EL's 5 -> 6 is not among
   // the cases read there: kept fixed until its caller is read.
   if (group_reg == 5) return 6;
-  if (group_reg != 3 && group_reg != 9 && group_reg != 15 && group_reg != 34) return -1;
+  constexpr int kGroups[] = {3, 9, 15, 34, 41, 44, 104};
+  if (std::find(std::begin(kGroups), std::end(kGroups), group_reg) == std::end(kGroups)) return -1;
   const auto rw = w.reg_words.find(group_reg);
   return rw != w.reg_words.end() ? rw->second.next : -1;
 }

@@ -23,6 +23,7 @@
 #include "ml/renewal.h"
 #include "ml/season_build.h"
 #include "ml/creation_entrants.h"
+#include "ml/national_knockouts.h"
 #include "ml/regulation_queries.h"
 #include "competition/knockout_draw.h"
 #include "competition/reg106_pick.h"
@@ -518,60 +519,28 @@ void day_knockouts(DayCtx& c) {
     }
   }
 
-  // World Cup knockout (reg 35, probe 47 dump 20 -> 21, 9 -> 10 July 2022): on the day the last group match of the eight children of
-  // reg 34 is played, the 16 qualifiers (top 2 of each group) go to DrawByRegulation(35) and are stored as reg 35's entrants in the
-  // order 1A 2B 1C 2D 1E 2F 1G 2H 1B 2A 1D 2C 1F 2E 1H 2G (all 16 slots equal the stored SE list on probe 47). The records are the single-leg
-  // bracket: 8 ties of round 0x2E (12 July), 4 of 0x33 (15 July), 2 of 0x34 (19 July), the final 0x35 and the third place 0x36 (23 July),
-  // dates from the rows at 0x14298E2B0 (the flag 1 row of each round). probable (one capture; the draw reads the slot table of the group
-  // places, no randomness seen: SE list = fixed permutation of the DR input).
-  // ProgressionSwitch case 34: the knockout regulation is reg 34's +0x78 (T7-A8-1); the drawer below is DrawByRegulation's for 35.
-  if (const int wc_ko = knockout_target(w, 34); t.wc_ko_dates.size() == 10 && w.reg_words.count(wc_ko)) {
+  // The knockouts of the national teams' final tournaments, on the day the last group match is played. World Cup: probe 47 dump 20 -> 21 (9 -> 10 July
+  // 2022). European championship: probe 42 (10 -> 11 July 2021). The other two are empty in every capture.
+  for (const auto& [groups, drawn] : {std::pair{34, 35}, {41, 42}, {44, 45}, {104, 43}}) {
+    const int ko = knockout_target(w, groups);
+    if (!w.reg_words.count(ko)) continue;
     bool any = false, done = true, today_last = false, exists = false;
     for (const Match& m : w.matches) {
-      if (m.reg == wc_ko) exists = true;
-      if (m.reg >= 1024 && (m.reg & 0x3FF) == 34) {
+      if (m.reg == ko) exists = true;
+      if (m.reg >= 1024 && (m.reg & 0x3FF) == groups) {
         any = true;
         done = done && (m.played || m.recorded);
         today_last = today_last || (m.played && m.date == w.date);
       }
     }
-    if (any && done && today_last && !exists && wc_ko != 35)
-      R.unsupported.push_back("knockout draw: group regulation 34 -> " + std::to_string(wc_ko) + " has no ported drawer");
-    else if (any && done && today_last && !exists) {
-      static constexpr int kSlot[16][2] = {{1, 1}, {2, 2}, {3, 1}, {4, 2}, {5, 1}, {6, 2}, {7, 1}, {8, 2}, {2, 1}, {1, 2}, {4, 1}, {3, 2}, {6, 1}, {5, 2}, {8, 1}, {7, 2}};
-      std::vector<uint32_t> pairs;
-      bool ok = true;
-      for (const auto& sl : kSlot) {
-        bool gdone = false;
-        const auto tab = group_order(w, (sl[0] << 10) | 34, gdone);
-        if (!gdone || tab.size() < 2) { ok = false; break; }
-        pairs.push_back(tab[size_t(sl[1] - 1)]);
-      }
-      if (ok) {
-        const auto dates = pes::competition::apply_date_mode(t.wc_ko_dates, 0);
-        auto km = pes::competition::knockout_matches(pairs, {}, [](uint32_t) { return true; });
-        if (std::none_of(km.begin(), km.end(), [](const auto& x) { return x.round == 0x36; })) {
-          pes::competition::KnockoutMatch third;
-          third.round = 0x36; third.kind = 2; third.slot14 = third.slot18 = pes::competition::kBye;
-          km.push_back(third);
-        }
-        std::vector<uint32_t> recs;
-        for (const auto& lm : km) {
-          Match m;
-          m.reg = wc_ko;
-          m.round = int(lm.round);
-          for (const auto& d : dates)
-            if (uint32_t(d.round) == lm.round && uint32_t(d.flags) == lm.kind) { m.date = table_date(w, d.day); break; }
-          m.home = lm.slot14 == pes::competition::kBye ? pes::competition::kInvalidTeamHandle : lm.slot14;
-          m.away = lm.slot18 == pes::competition::kBye ? pes::competition::kInvalidTeamHandle : lm.slot18;
-          m.rules.leg = 2;
-          recs.push_back(add_record(w, m));
-        }
-        w.reg_teams[wc_ko] = pairs;
-        file_records(wc_ko, recs);
-        ++R.knockouts_created;
-      }
+    if (!any || !done || !today_last || exists) continue;
+    const auto entrants = ko == drawn ? national_knockout_entrants(w, groups) : std::vector<uint32_t>{};
+    if (entrants.empty()) {
+      R.unsupported.push_back("knockout draw: group regulation " + std::to_string(groups) + " -> " + std::to_string(ko) + " has no ported drawer");
+      continue;
     }
+    file_records(ko, refile_regulation(w, t, ko, entrants, c.rng, false, nullptr, date_year(w.date)));
+    ++R.knockouts_created;
   }
 }
 
@@ -1076,7 +1045,7 @@ void day_reg108(DayCtx& c, bool found, uint32_t next_date, int64_t today) {
         m.date = date_from_day_number(day_number(make_date(ny, 1, 1)) + t.reg108_dates[0].day);
         m.home = x;
         m.away = other;
-        m.rules.leg = 2;
+        detail::set_rules(w, m, 2);
         const uint32_t rec = add_record(w, m);
         file_records(108, {rec});
       }

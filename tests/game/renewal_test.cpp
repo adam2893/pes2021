@@ -83,7 +83,7 @@ std::vector<uint8_t> align(const std::vector<Cand>& c, const std::vector<int>& d
 }
 
 struct Stats {
-  size_t renewed = 0, no_tier = 0, fixed = 0, fixed_eq = 0, wage_n = 0, wage_eq = 0, six = 0, six_range = 0, plan_eq = 0, plan_n = 0;
+  size_t renewed = 0, no_tier = 0, fixed = 0, fixed_eq = 0, wage_n = 0, wage_eq = 0, six = 0, six_range = 0, plan_eq = 0, plan_n = 0, kept_eq = 0, kept_total = 0;
   size_t own_total = 0, rng_draws = 0, free_n = 0, free_eq = 0, loan_bumped = 0, draws = 0, draw_eq = 0, set_n = 0, set_eq = 0;
   size_t ret_n = 0, ret_eq = 0;  // renewed returnees, and those whose wage equals the game's
 };
@@ -186,6 +186,19 @@ Stats check_pair(const char* name, const World& Araw, const World& B, const MlTa
     const auto own = renew_contracts(C, tab, today, summer, {}, r2, nullptr, age_step);
     std::set<uint32_t> mine(own.order.begin(), own.order.end());
     st.own_total = own.renewed;
+    // The agent's plan (search on): built from this squad, so only plans older than the capture can differ.
+    World K = A0;
+    K.agents.index.built = true;
+    pes::competition::Xorshift128 r3 = rng;
+    const auto kept = renew_contracts(K, tab, today, summer, {}, r3, nullptr, age_step);
+    const std::set<uint32_t> agent(kept.order.begin(), kept.order.end());
+    st.kept_total = kept.renewed;
+    for (uint32_t i : rep.order) {
+      if (B.players[i].team0 != A0.players[i].team0) continue;
+      const bool six = cls_of(A0.players[i]) == 1;
+      const int base = base_of(A0.players[i]), ea = K.players[i].contract_year - base, eb = B.players[i].contract_year - base;
+      st.kept_eq += agent.count(i) && (six && ea >= 3 && ea <= 5 ? eb >= 3 && eb <= 5 : ea == eb);
+    }
     for (uint32_t i : rep.order) {
       if (B.players[i].team0 != A0.players[i].team0) continue;
       ++st.set_n;
@@ -203,7 +216,7 @@ Stats check_pair(const char* name, const World& Araw, const World& B, const MlTa
   if (st.draws) std::printf(", draw years equal %zu of %zu", st.draw_eq, st.draws);
   std::printf("; wages equal %zu of %zu; returnees renewed %zu, wage equal %zu", st.wage_eq, st.wage_n, st.ret_n, st.ret_eq);
   if (summer) std::printf("; free players equal %zu of %zu", st.free_eq, st.free_n);
-  std::printf("; with the plan's own tiers: renews %zu (game %zu), of the game's renewals %zu of %zu, same outcome %zu of %zu\n", st.own_total, st.renewed, st.set_eq, st.set_n, st.plan_eq, st.plan_n);
+  std::printf("; with the plan's own tiers: renews %zu (game %zu), of the game's renewals %zu of %zu, same outcome %zu of %zu; with the agent's plan: renews %zu, same outcome %zu\n", st.own_total, st.renewed, st.set_eq, st.set_n, st.plan_eq, st.plan_n, st.kept_total, st.kept_eq);
   return st;
 }
 }  // namespace
@@ -266,6 +279,7 @@ int main() {
     CHECK(s.free_eq * 100 >= s.free_n * 99);
     CHECK(s.draws >= 1500 && s.draw_eq == s.draws);  // 1,607 of 1,607 with the returns first (1,564 of 1,600 without)
     CHECK(s.ret_n >= 100 && s.ret_eq == s.ret_n);
+    CHECK(s.kept_eq * 100 >= s.plan_n * 95);
   }
   // Probes 42 and 47 (summer 2021 and 2022) and the winter step of probe 45: no draws logged, so the six-year rows are range-checked.
   struct Pair { const char* name; const char* a; const char* b; uint32_t today; bool summer; };
@@ -284,6 +298,7 @@ int main() {
     CHECK(s.six_range * 100 >= s.six * 99);
     CHECK(s.wage_eq * 100 >= s.wage_n * 99);
     CHECK(s.ret_n >= 100 && s.ret_eq + 1 >= s.ret_n);  // probe 42: 104 of 105
+    CHECK(s.kept_eq * 100 >= s.plan_n * 95);  // the search-off tiers: 82 to 88 %
   }
   // A club that loses one player and signs another before the renewal (state-duplication fix 3, 2026-11-18): the renewal must walk the squad
   // as it now stands. Before the fix it read the loaded squad refs whenever their count equalled the roster's, so it renewed the player who had

@@ -5,10 +5,9 @@
 // Acceptance:
 //  A. Given the game's lists, the records of every refiled regulation equal the game's (round, date, sides; slots reported).
 //  B. From the finished tables alone, the rule lists equal the game's for the promotion pair 29 / 163, the leagues without movement 52 and 67,
-//     the two aggregates 51 and 119 with their parts, and the super cups 97 and 165; the national cups hold the game's clubs (the draw order
-//     is random); the regulations the game frees without a list (10, 16, 160, 161) and reg 131 (no rule) end without a list or records.
-//     Known inexact (reported, not required): leagues 120 and 162 (two clubs swapped by a tie the table does not break as the game does),
-//     super cup 132 (the opponent of a champion that also won the cup).
+//     the two aggregates 51 and 119 with their parts, and the super cups 97, 131, 132 and 165; the national cups hold the game's clubs (the draw order
+//     is random); the regulations the game frees without a list (10, 16, 160, 161) end without a list or records.
+//     Known inexact (reported, not required): leagues 120 and 162 (two clubs swapped by a tie the table does not break as the game does).
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -147,6 +146,27 @@ int main() {
     CHECK(regs_ok == regs_n);
     CHECK(slots_ok >= 20);  // reg 52: 14 records take other slots than the game's (the interleaving with the continental filing, see season_build.h)
     CHECK(br.undated == 0);
+    // The day rows hold the filed regulations in the game's order (the filing order; the records of one regulation ascend).
+    size_t rows = 0, rows_ok = 0;
+    for (size_t d = 0; d < 365; ++d) {
+      auto regs_in = [&](const World& x) {
+        std::vector<int> v;
+        for (int r : x.day_matches[d])
+          for (const Match& m : x.matches) if (int(m.record) == r && given.count(m.reg)) v.push_back(m.reg);
+        return v;
+      };
+      const auto a = regs_in(w), b = regs_in(G);
+      if (a.empty() && b.empty()) continue;
+      ++rows;
+      rows_ok += a == b;
+      if (a != b && rows - rows_ok <= 6) {
+        std::printf("  A: day %zu: model", d); for (int r : a) std::printf(" %d", r);
+        std::printf(" | game"); for (int r : b) std::printf(" %d", r);
+        std::printf("\n");
+      }
+    }
+    std::printf("A: day rows with the filed regulations in the game's order: %zu of %zu\n", rows_ok, rows);
+    CHECK(rows_ok == rows);
     for (int id : {10, 16, 160, 161}) CHECK(recs_of(w, id).empty() && !w.reg_teams.count(id));
   }
 
@@ -155,7 +175,7 @@ int main() {
     pes::competition::Xorshift128 rng;
     rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
     (void)run_year_build(w, tab, 2022, rng);
-    for (int id : {29, 163, 52, 67, 51, 166, 167, 119, 168, 169, 97, 165}) {
+    for (int id : {29, 163, 52, 67, 51, 166, 167, 119, 168, 169, 97, 165, 131, 132}) {
       const auto it = w.reg_teams.find(id);
       const bool eq = it != w.reg_teams.end() && it->second == se.at(id);
       std::printf("B: reg %d list equals the game's: %d\n", id, int(eq));
@@ -168,11 +188,10 @@ int main() {
       std::printf("B: cup %d holds the game's clubs: %d\n", id, int(eq));
       CHECK(eq);
     }
-    for (int id : {120, 162, 132}) {
+    for (int id : {120, 162}) {
       const auto it = w.reg_teams.find(id);
       std::printf("B: reg %d (known inexact) equals the game's: %d\n", id, int(it != w.reg_teams.end() && it->second == se.at(id)));
     }
-    CHECK(!w.reg_teams.count(131) && recs_of(w, 131).empty());
     for (int id : {10, 16, 160, 161}) CHECK(recs_of(w, id).empty() && !w.reg_teams.count(id));
   }
   // C. The Chilean league playoffs (regs 160 / 161, filed when the part 168 / 169 ends): strip the playoff from the game's own dump, file it again from the part's final

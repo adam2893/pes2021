@@ -53,7 +53,7 @@ void reset_manager_lists(PickManagerLists& l);
 void append_excluded(PickManagerLists& l, const PickRecord& r);
 
 // ComAgent_ClubPlan for one club as the pick reads it: the plan's tier byte (+4) and the flags of `player` in it (sub_140F5D270 / the
-// squad entry, plan_flags_of). The agent caches the plans (sub_140EE1920); the default builds the plan from the current squad.
+// squad entry, plan_flags_of). The default takes the agent's plan (scout::club_plan).
 struct PlanFacts { int tier = 0; uint32_t flags = 0; };
 
 struct PickContext {
@@ -64,7 +64,7 @@ struct PickContext {
   PickManagerLists& lists;
   const std::vector<std::array<uint32_t, kPickRecordClubs>>& pending;  // every pending record's clubs, record order (the excluded list)
   std::vector<std::string>& issues;
-  std::function<PlanFacts(uint32_t team, uint32_t player)> plan_facts;  // null: build_club_plan + plan_flags_of
+  std::function<PlanFacts(uint32_t team, uint32_t player)> plan_facts;  // null: club_plan + plan_flags_of
   uint32_t today = 0;                     // Date_Today: the roll's date (PlayerEventDay::today)
 };
 

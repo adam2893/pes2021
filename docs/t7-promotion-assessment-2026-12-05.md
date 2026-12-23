@@ -1,5 +1,7 @@
 # T7 promotion assessment (rewritten 2026-12-07, session 94; first version 2026-12-05, session 88)
 
+**Outcome (2026-12-23): approved by the user; the search is the default of a career.** Final status per criterion, numbers and accepted limits: `docs/t7-checklist.md`. The text below is the history of the question.
+
 Question: can `MlOptions::agent_transfers` (the ported CPU agents: ComAgent club and layer passes, offer checks, deal execution)
 become the default in place of the behaviour model? Policy: guide 18.5, dimension D (background CPU transfers may end at validated
 behavioural equivalence), amendments 1-4. Promotion changes the baseline: the current development baseline is **C26b** (agents off; C25, then C26a and C26do,
@@ -12,6 +14,24 @@ ML), A8 (FL27 fixture). Promotion needs the final agents-on gate comparison, a r
 The previous version (session-88 proposal, evidence table, residual classification, sections 6-7 of 2026-12-07) is in git history:
 `git show d80a918:docs/t7-promotion-assessment-2026-12-05.md`.
 
+## 0. Follow-up milestone (user decision 2026-12-23)
+
+T7 leaves S1b and is its own milestone, next after S1b. Code, tests, captures, findings and the criteria A1 to A8 below stay as they are; the option stays off until the user approves the promotion.
+**While it is off, the game's "transfer frequency" setting has no effect: the default transfer model does not read it. No substitute rule is added.**
+
+Entry state (session 145): the club pass of a career's first day is exact on three careers; the second club search of a day is exact on probe 48; August 2020 and summer 2023 volumes and the lowest and highest
+transfer frequency are close to the game (FINDINGS, probe 115); the first window Disabled is respected; five seasons with the agents on end without a failure.
+
+**Current plan and completion criteria: `docs/t7-checklist.md` (it replaces the order below).**
+
+Open, in the proposed order:
+1. A3, January: permanent moves 151 / 176 against 213, loans 148 / 123 against 217 (January 2024), mostly 17-year-olds. Excluded so far: order of 1 January, join-date rule, number of passes, loan length. It needs a
+   capture of January passes with the agents' layer state (closure checklist run V-C, probe 116's plan), so a new hypothesis or that capture comes first.
+2. ComAgent_DailyClubPass's second call of the day from the tracker step (not ported; acts only on clubs still short).
+3. A6: the club lists after a load. A8: five seasons on the FL27 database, offline.
+4. A1: process 23 partial; A1-V2, A1-V3, A1-V4. A2: probe 73 stays behavioural.
+5. A4 rerun, the agents-on gate comparison with new references, the recommendation and the user's approval.
+
 ## 1. Approved behavioural acceptance (user decision 2026-12-07)
 
 - **A1 Mechanism.** Every implemented rule derives from executable evidence. Unsupported paths are reported, classified and tracked. No
@@ -20,6 +40,15 @@ The previous version (session-88 proposal, evidence table, residual classificati
   available: identical decisions (player, club, process, deal type, execution order). Otherwise behavioural agreement, reported apart;
   similar aggregate counts never support an exact claim. Probe 69 stays exact; probe 73 stays behavioural (its generator state at pass
   entry was not captured: a capture dependency, no further offline attempts).
+- **A3 evidence, session 145 (probe 114, a second independent game season; port chained from the same March 2023 dump, fixed 1 January order, three
+  seeds).** Summer 2023 permanent / new loans / free signings: game 888 / 332 / 85, port 854-885 / 279-308 / 74-86. January 2024 permanent / new loans: game
+  213 / 217, port 147-170 / 124-131. With January 2023 this makes two game Januaries above the port's maximum: the January shortfall is
+  systematic. It is concentrated in 17-year-olds. A3 stays open for January.
+  Session 145, closure package E: measured again after the 1 January order correction, 164-173 / 117-143; join-date rule, number of passes and loan length excluded as causes. T7 leaves S1b (D3).
+- **Session 145, probe 115 and the second club search.** The agents' day now searches the clubs again after its deals on days of window status 2 (exact on probe 48). The summer 2023 figures above started
+  from a dump taken inside the game's 1 July step; from the 28 June dump to 15 September the port gives (two seeds) club to club 1,072 / 1,088 against 1,056, free adults 52 / 61 against 54, free youths
+  124 / 108 against 99, loans 290 / 322 against 346. August 2020 (probe 115), players changing clubs per interval: game 30 / 204 / 199 / 222, T7 about 36 / 204 / 287 / 211, default model about 290 / 512 / 139 / 51.
+  January 2024 stays low: 151 / 176 permanent and 148 / 123 loans against 213 and 217.
 - **A3 Window volumes.** Like-for-like windows and definitions: daily and cumulative volumes; free signings, loans, permanent deals; age
   and rating distributions; club-less pools; process-level activity; squad composition and replenishment. Day-to-day variation inside
   one game run is not run-to-run variation. Reconstruction: 10 seeds from the same start (individual results, min, max, mean, median,

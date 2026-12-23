@@ -204,7 +204,7 @@ class Search {
 
   const ClubPlan& plan_of(size_t team) {
     auto& slot = plans_[team];
-    if (!slot) slot = build_club_plan(w_, t_, team);
+    if (!slot) slot = mw_ ? agent_club_plan(*mw_, t_, team) : club_plan(w_, t_, team);
     return *slot;
   }
 

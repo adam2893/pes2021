@@ -279,6 +279,12 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
   b.cmp("ranking.club", "table", ref.club_ranking, got.club_ranking);
   cmp_map(b, "ranking.club_rank_byte", ref.club_rank_byte, got.club_rank_byte);
   {
+    std::vector<int> pa, pg;
+    for (const auto& p : ref.club_rank_points) pa.insert(pa.end(), {p.base, p.current, p.bonus});
+    for (const auto& p : got.club_rank_points) pg.insert(pg.end(), {p.base, p.current, p.bonus});
+    b.cmp("ranking.club_rank_points", "table", pa, pg);
+  }
+  {
     std::vector<uint32_t> na, ng;
     for (const auto& [h, r] : ref.nation_ranking) { na.push_back(h); na.push_back(r); }
     for (const auto& [h, r] : got.nation_ranking) { ng.push_back(h); ng.push_back(r); }

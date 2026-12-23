@@ -14,15 +14,15 @@ namespace {
 World::TrainingEntry* entry_of(World& w, uint32_t idx) { return const_cast<World::TrainingEntry*>(find_training_entry(w, idx)); }
 
 // FUN_14150D990's result in 1..2 on `date`: a user-club match on the day (FUN_14151CC70; with flag 1 any match dated that day, with flag
-// 0 one not yet played) or the day's events (ml::event_day_status; the August-start flag only turns 2 into 1, so it does not matter here).
-bool window_status(const World& w, uint32_t date, bool flag, std::vector<std::string>* issues) {
+// 0 one not yet played) or the day's events (ml::event_day_status; the August-start flag only turns 2 into 1, so it does not matter here) or
+// a season-event day.
+bool window_status(const World& w, const MlTables& t, uint32_t date, bool flag) {
   for (const Match& m : w.matches) {
     if (m.date != date || (!flag && m.played)) continue;
     const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
     if (h && a && (h->user || a->user)) return true;
   }
-  const int s = event_day_status(w, day_of_year(date), date, w.duty_from, w.august_start, issues);
-  return s == 1 || s == 2;
+  return event_day_status(w, date, w.duty_from, w.august_start) != 0 || season_event_day(t, date);
 }
 
 bool is_in_phase_elsewhere(const World& w, uint32_t idx, int phase) {
@@ -33,14 +33,29 @@ bool is_in_phase_elsewhere(const World& w, uint32_t idx, int phase) {
   return false;
 }
 
+// What the World holds is enough to say that PlayerDev_SpecialPhaseGate (0x14153D290 and its callees, read session 145) is false for `ph`.
+bool special_phase_excluded(const World& w, const pes::team::DevTables& t, uint32_t idx, int ph) {
+  const World::TrainingEntry* e = find_training_entry(w, idx);
+  const int apps = e ? e->appearances : 0, age = w.players[idx].age, mark = w.dev[idx].phase_mark;
+  switch (ph) {
+    case 1: return apps == 0;                                   // wants +0x10C != 0 (and +0x13C == 3)
+    case 2: return apps < 10;                                   // +0x138 == 10: the user matches in which he had the top rating
+    case 18: case 19:                                           // the phase-change stamp wants a category-6 phase, no stamp the mark and age 30
+      return phase_category(t, w.dev[idx].phase) != 6 && (mark != ph || age < 30);
+    case 20: return apps < 50 || age > 21;
+    case 21: return !e || age > 23;                             // the top three of +0x16C, at least 10
+    default: return false;
+  }
+}
+
 }  // namespace
 
-bool window_month_turn(const World& w, std::vector<std::string>* issues) {
-  if (!window_status(w, w.date, true, issues)) return false;
+bool window_month_turn(const World& w, const MlTables& t) {
+  if (!window_status(w, t, w.date, true)) return false;
   uint32_t d = w.date;
   for (int k = 0; k < 0x16D; ++k) {
     d = date_from_day_number(day_number(d) + 1);
-    if (window_status(w, d, false, issues)) break;
+    if (window_status(w, t, d, false)) break;
   }
   return date_month(d) != date_month(w.date);
 }
@@ -74,7 +89,7 @@ UserDevPassReport user_dev_pass(World& w, const MlTables& t) {
   r.ran = true;
   const std::vector<uint32_t> roster = user->roster;  // the loop reads the squad as it stands; nothing here changes it
   r.hold = w.training_hold_key >> 32 == 0;  // shortcut: the invalid ref is taken as id 0 (SquadRef_Invalid's id word is 0 in every dump)
-  if (r.hold && (r.gate_a = window_month_turn(w, &r.issues))) {
+  if (r.hold && (r.gate_a = window_month_turn(w, t))) {
     struct Item { uint32_t idx; uint32_t v; };
     std::vector<Item> fame, rating;
     for (uint32_t idx : roster) {
@@ -104,6 +119,7 @@ UserDevPassReport user_dev_pass(World& w, const MlTables& t) {
     const DevBytes b{d.phase, d.pairs, uint8_t(d.progress)};
     const int n = next_phase(b, t.dev, [&](int ph) {
       if (ph >= 14 && ph <= 17) return !is_in_phase_elsewhere(w, idx, ph);
+      if (special_phase_excluded(w, t.dev, idx, ph)) return false;
       ++r.unsupported_gate[size_t(ph)];
       r.issues.push_back("user_dev_pass: special-phase gate " + std::to_string(ph) + " not ported (player " + std::to_string(idx) +
                          "); taken as false");

@@ -1,6 +1,7 @@
 // See scout_day.h.
 #include "scout/scout_day.h"
 
+#include "ml/calendar.h"
 #include "ml/date.h"
 #include "ml/user_renewal.h"
 #include "scout/club_plan.h"
@@ -13,6 +14,25 @@ uint32_t scout_list_next_day(uint32_t today) {
   if (d > ml::month_length(m)) { d = 1; ++m; }  // 0x140F1B8A0's table is month_length's (no leap day)
   if (m > 12) { m = 1; ++y; }
   return ml::make_date(y, m, d);
+}
+
+ScoutBlock scout_creation_block(uint32_t career_start) {
+  ScoutBlock b;
+  for (size_t i = 0; i < b.records.size(); ++i) {
+    ScoutRecord& r = b.records[i];
+    r.flags = 0x100;
+    r.mode = 5;
+    r.kind = i == 0 ? 0 : 1;
+    r.w1c = i == 0 ? 1 : 0;
+    r.last_day = career_start;
+  }
+  return b;
+}
+
+void scout_post_day(ml::World& w, uint32_t today, std::vector<std::string>& issues) {
+  if (!w.scout || !w.scene_active || !ml::first_window_open(w, today).value_or(false)) return;  // scout_day reports a missing input
+  if (w.transfer_stops == 31 && ml::calendar_has_event(w, 0x31, today)) issues.push_back("scout day: event 0x31 with stops 31 (Never): the extra step is not ported");
+  w.scout->found.clear();
 }
 
 ScoutDayReport scout_day(ml::World& w, const ml::MlTables& t, bool stop_status_2, pes::competition::Xorshift128& rng) {
@@ -29,10 +49,6 @@ ScoutDayReport scout_day(ml::World& w, const ml::MlTables& t, bool stop_status_2
     return rep;
   }
   if (!*open) return rep;
-  // ScoutComponent_CallerA (0x140F1DB90) runs ScoutComponent_Step on event-0x31 days at least 300 days after the season's first day only
-  // when +0x1789480 is 31 ("Never"); CallerA is not ported (settings audit S131-2 residual).
-  if (w.transfer_stops == 31)
-    rep.issues.push_back("scout day: stops setting 31 (Never): ScoutComponent_CallerA's event-0x31 step is not ported");
   rep.gated = true;
   ScoutBlock& b = *w.scout;
   if (stop_status_2)
@@ -57,7 +73,7 @@ ScoutDayReport scout_day(ml::World& w, const ml::MlTables& t, bool stop_status_2
       rep.issues.push_back("scout day: a step is due but the World has no user club; skipped");
       continue;
     }
-    const ClubPlan plan = build_club_plan(w, t, size_t(user - w.teams.data()));  // FUN_140EE1920's copy, rebuilt per step
+    const ClubPlan plan = agent_club_plan(w, t, size_t(user - w.teams.data()));  // FUN_140EE1920's copy
     ScoutStepInput in;
     in.tables = &t;
     in.scout = &t.scout;

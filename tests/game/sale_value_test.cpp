@@ -10,6 +10,8 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "ml/career_values.h"
 #include "ml/ml_day.h"
@@ -68,9 +70,26 @@ int main() {
   // C26b (session 96): 302 -> 303 equal, 228 / 184 -> 233 / 185 unmoved. Attribution: the switch's draw sequence changed (the fitted
   // Below(1000) leave draws removed, club-less flagged records now leave), so our development draws, which this comparison cannot match
   // to the game's anyway, fall on other players. No value-rule change.
+  // T7 W2 (session 145): 303 -> 310 and 185 -> 188 equal. Attribution: loaned players take their parent club's terms, as the game's function does
+  // (second part of this test). With the function itself equal on every record, the misses left come from the state, not from the value rule.
   CHECK(lines == 413);
-  CHECK(equal_all == 303);
-  CHECK(unchanged == 233 && equal_unchanged == 185);
+  CHECK(equal_all == 310);
+  CHECK(unchanged == 233 && equal_unchanged == 188);
+
+  // T7 W2 (session 145): the game's Finance_Player_Value itself, run on four captured states by src/tools/oracle/spec_player_value.py: every player equal.
+  // Loaned players without a stored value count with their parent club (record +0x160).
+  const std::pair<const char*, const char*> states[] = {{"probe51/edit51_1.bin", "edit51_1"}, {"probe69/out/edit69_lay.bin", "edit69_lay"},
+      {"probe114/out/edit114_20230915.bin", "edit114_20230915"}, {"probe114/out/edit114_20240201.bin", "edit114_20240201"}};
+  for (const auto& [dump, name] : states) {
+    std::ifstream d(std::string(priv) + "/" + dump, std::ios::binary), g(std::string(priv) + "/t7/w2/game_" + name + ".txt");
+    const std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(d)), {});
+    if (bytes.empty() || !g) { std::printf("%s or its emulated values missing: skipped\n", dump); return 77; }
+    const pes::ml::World s = pes::platform::load_ml_world(bytes);
+    size_t players = 0, equal = 0;
+    for (int64_t v; g >> v; ++players) equal += players < s.players.size() && pes::ml::record_value(s, t.rating, uint32_t(players)) == v;
+    std::printf("%s: %zu of %zu values equal the game's function\n", name, equal, players);
+    CHECK(players == s.players.size() && equal == players);
+  }
   if (fails) { std::printf("FAILED\n"); return 1; }
   std::printf("ok\n");
   return 0;

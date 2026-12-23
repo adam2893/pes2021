@@ -506,7 +506,7 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   // Competition_Knockout_HasByeAfter's tables for 2 to 6 teams (reg 85's bracket): {team count, address, entries}.
   // The same function's tables for the larger cups (the 1 July build files them): 10 to 44 teams.
   for (auto [n, va, cnt] : {std::tuple<uint32_t, uint64_t, size_t>{2, 0x142988DB0, 2}, {3, 0x142988DB8, 4}, {4, 0x142988DC8, 4}, {5, 0x142988DD8, 6}, {6, 0x142988DF0, 6},
-                            {10, 0x142988E70, 10}, {12, 0x142988EC8, 12}, {16, 0x142988FB0, 16}, {18, 0x142988FF0, 18}, {20, 0x142989040, 20}, {24, 0x142989090, 24},
+                            {10, 0x142988E70, 10}, {12, 0x142988EC8, 12}, {14, 0x142988F30, 14}, {16, 0x142988FB0, 16}, {18, 0x142988FF0, 18}, {20, 0x142989040, 20}, {24, 0x142989090, 24},
                             {40, 0x142989300, 40}, {42, 0x142989450, 42}, {44, 0x1429895B0, 44}}) {
     const std::string r = pe_read(exe, va, cnt * 4);
     if (r.size() == cnt * 4) for (size_t i = 0; i < cnt; ++i) t.bye_tables[n].push_back(int32_t(pe_u32(r, i * 4)));
@@ -539,10 +539,6 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       t.wc_dates.push_back({int32_t(pe_u32(wc, i * 12)), int32_t(pe_u32(wc, i * 12 + 4)), int32_t(pe_u32(wc, i * 12 + 8))});
   if (const std::string r108 = pe_read(exe, 0x14298E7B0, 12); r108.size() == 12)
     t.reg108_dates.push_back({int32_t(pe_u32(r108, 0)), int32_t(pe_u32(r108, 4)), int32_t(pe_u32(r108, 8))});
-  const std::string wk = pe_read(exe, 0x14298E2B0, 10 * 12);
-  if (wk.size() == 10 * 12)
-    for (size_t i = 0; i < 10; ++i)
-      t.wc_ko_dates.push_back({int32_t(pe_u32(wk, i * 12)), int32_t(pe_u32(wk, i * 12 + 4)), int32_t(pe_u32(wk, i * 12 + 8))});
   const std::string xm = pe_read(exe, 0x14298E788, 3 * 12);
   if (xm.size() == 3 * 12)
     for (size_t i = 0; i < 3; ++i)
@@ -624,6 +620,10 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       // Cases 10 (FUN_141583C50: ids 0x22, 0x2C, 0x68 and children) and 16 (FUN_141582350: id 0x29 and children), read 2026-11-29: the
       // 6-row list for +0x308 >> 29 == 2, the 3-row list for 1.
       {10, {{0x14298E240, 6}, {0x14298E288, 3}}, {}}, {16, {{0x14298E330, 6}, {0x14298E378, 3}}, {}},
+      // Case 19 (FUN_141583DB0: id 0x2E, the 14-team knockout of include key 12): 10 rows, then the mode filter.
+      {19, {{0x14298E1C0, 10}}, {}},
+      // The other national knockouts, the same with their own rows: 11 = id 35 (0x141583290), 17 = id 42 (0x1415824B0), 18 = ids 43 and 45 (0x1415822B0).
+      {11, {{0x14298E2B0, 10}}, {}}, {17, {{0x14298E3A0, 10}}, {}}, {18, {{0x14298E420, 8}}, {}},
       // Case 56 (reg 160, the Chilean first-part playoff, case 0xA0 of 0x14157F810: 8 rows like reg 161's case 57, then the mode filter); the 14 records of reg 160 in probes 45 and 47 equal.
       {56, {{0x142990B80, 8}}, {}},
       // The Libertadores (case 3: playoff legs, group rounds, knockout), the AFC Champions League (case 4: groups, knockout) and reg 106

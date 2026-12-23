@@ -21,6 +21,7 @@
 #include "competition/continental_draw.h"
 #include "competition/group_draw.h"
 #include "ml/continental_next.h"
+#include "ml/career_values.h"
 #include "ml/contract_offer.h"
 #include "ml/user_training.h"
 #include "ml/regulation_queries.h"
@@ -66,20 +67,20 @@ constexpr uint16_t kRenewExt[2][3][2][5] = {
 }  // namespace
 
 namespace detail {
-// The wage rule (finance.h player_value) for record `idx` at club `team` (-1 = none) with the rating given.
-int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team) {
+int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team, int age_step) {
+  const Player& p = w.players[idx];
   WageInput in;
   in.rating = rating;
-  in.f13c = w.players[idx].f13c;
+  in.f13c = p.f13c;
   in.f30 = w.dev[idx].f[0x30];
-  in.f149 = w.players[idx].f149;
+  in.f149 = p.f149;
   if (team >= 0) {
     in.team_valid = true;
     const auto it = w.club_rank_byte.find(w.teams[size_t(team)].handle);
     in.rank_byte = it != w.club_rank_byte.end() ? it->second : 0;
     in.tier = w.teams[size_t(team)].tier;
   }
-  return player_value(in);
+  return finance_player_wage({int32_t(p.stored_wage), p.age + age_step, p.stored_age, p.stored_rating}, in);
 }
 
 }  // namespace detail
@@ -132,7 +133,7 @@ void switch_finance(World& w, const MlTables& t, const std::array<int, 2>* draws
   // dumps keep theirs). The clearing code is not identified (the immediate sites are the appender, two UI readers and the block's
   // constructor and creation clear), so the timing inside the step is a behavioural placement.
   f.ledger.clear();
-  // shortcut: every objective state cleared; the game runs Event19 (finished records reset) and the owner meeting instead. With
+  // shortcut: every objective state cleared (bare test options only, a career sets objective_cycle); the game runs Event19 (finished records reset) and the owner meeting instead. With
   // MlOptions::objective_cycle (keep_objectives) the cycle's Event19 does it and the records are kept here (B7a step 6, moves C7).
   if (!keep_objectives)
     for (auto& r : w.objectives) r.state = OwnerObjective::Idle;
@@ -173,6 +174,10 @@ SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng
     if (is_club_team(w.teams[k])) for (uint32_t idx : w.teams[k].roster) if (club_of[idx] < 0) club_of[idx] = int32_t(k);
   rep.on_loan_before.assign(n, 0);  // +0x14A bit 0 before the returns: no morale step for a player who was on loan
   for (size_t i = 0; i < n; ++i) rep.on_loan_before[i] = w.players[i].f14a & 1;
+  // 0a. MLDay_Players_ClearStatusBits45 (0x14156BE90) on an event 3 day, before the day's work: +0x13C bits 4 and 5 ("moved") go, and the players who
+  // move on this day get them again and keep them (three captured switches: 142 of 142 movers, none of 48,130 others, none of 1,205 returned
+  // loans). The search index drops every record that has them. With the agents' search off they are cleared after the build, as its references have it.
+  if (agent_transfers) for (size_t i = 0; i < n; ++i) if (i < w.dev.size() && w.dev[i].present) w.players[i].w13c &= ~0x30u;
   // 1. Loan returns (return_loans_with: the 30 June loans come back on 1 July). They come before the renewals (correction C1,
   // 2026-11-19): the renewal prices a returnee at his owner's club. Probe 48 replay: 124 of 124 renewed returnees get the game's wage and
   // the 1,607 logged Below(3) draws all fall on the right players; with the renewals first, 0 of 8 and 1,564 of 1,600. confirmed.
@@ -466,7 +471,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
     ++rep.developed;
     Player& p = w.players[idx];
     if (!on_loan[idx] && club_of[idx] >= 0 && !w.teams[size_t(club_of[idx])].user) set_morale(p, std::min(100, p.morale + 1));
-    p.w13c &= ~0x30u;
+    if (!w.agents.index.built) p.w13c &= ~0x30u;  // search off; otherwise cleared before the day's work (run_season_switch_pre)
   }
   for (uint32_t idx : left) {
     Player& p = w.players[idx];

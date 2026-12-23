@@ -4,7 +4,7 @@
 //
 // One run_day call = one ML "day step": the CPU matches dated today, then the advance to the next date that has
 // matches (days_passed >= 1). Order inside the step (fidelity per system):
-//   1 CPU matches, match-record order      exact (match_day.h); the user club's matches are skipped unless
+//   1 CPU matches, day-table order         exact (match_day.h); the user club's matches are skipped unless
 //                                           MlOptions::sim_user_matches (the probe logs show the game simulating them)
 //   2 weekly young-player roll             exact bounds (weekly_roll.h); firing rule probable, see weekly_due
 //   3 unmodelled draw (game 0x1412E0063)   hook only
@@ -33,6 +33,7 @@
 #include "ml/finance.h"
 #include "ml/objectives.h"
 #include "ml/player_event.h"
+#include "scout/club_plan_types.h"
 #include "scout/scout_block.h"
 #include "competition/league_order.h"
 #include "competition/match_sim.h"
@@ -70,8 +71,7 @@ struct SearchLayer {
   int layer = 0;
   std::vector<uint32_t> clubs;  // team handles, shuffled
   uint32_t cursor = 0;          // layer object +0x20
-  int set = 2;                  // layer object +0x24: the process set the next batch runs (2..4)
-  // shortcut: the initial set is read as 2 (the wrap target of NextClubBatch); its constructor is unread, only the probe's mid-cycle values are known.
+  int set = 2;                  // layer object +0x24: the process set the next batch runs (2..4); the constructor 0x140F9A2B0 starts it at 2
 };
 
 // The CPU player search's index (agent +0x268 + 0x198; scout/player_search.cpp): 70 buckets by the 0xD rating (40..109) at the last
@@ -220,6 +220,12 @@ struct Match {
   bool fin_done = false;    // the user club's per-match income was already booked (loaded results count as booked)
 };
 
+// Whether two records are the legs of one tie. The game goes through the round's tie entry (Competition_Tie_FirstLegMatchId 0x141510B30); the same
+// regulation and round with the sides swapped picks the same record on every tie of 542 captures (102,845; FINDINGS "S1c package B: two-leg ties").
+inline bool legs_of_one_tie(const Match& a, const Match& b) {
+  return a.reg == b.reg && a.round == b.round && a.rules.leg + b.rules.leg == 1 && a.home == b.away && a.away == b.home;
+}
+
 // One event slot of a day-table row (u16 type, u16 param, u32 date); type 0x3F or 0 = free (ml/calendar.h).
 struct CalendarSlot {
   uint16_t type = 0x3F;
@@ -259,6 +265,8 @@ struct World {
   pes::competition::VenueData venue;               // stadium ids (EditData +0x18378A0, 200 bytes each, id at +4) and the stadium / regulation-kind / weight table (+0x183B0F8)
   std::vector<std::pair<uint32_t, uint32_t>> nation_ranking;  // national ranking (edit+0x167348C): team handle, rank (1 = best)
   std::vector<uint32_t> club_ranking;              // club-ranking table handles, best first (table order)
+  struct ClubRankPoints { int16_t base = 0, current = 0, bonus = 0; };  // record +8 the club's strength at creation, +0xA the value it is ranked by, +0xC the points of its results (stays at the table position)
+  std::vector<ClubRankPoints> club_rank_points;    // parallel to club_ranking
   std::map<uint32_t, int> squad_meter;             // EditData +0x1674D98 (40 x 0x18): player index -> byte +8, a 0..100 meter MatchSim_PostMatchDraw moves per match (type 15 reads it, 100 = full; meaning guess)
   std::map<int, std::vector<uint32_t>> reg_teams;  // team lists the day driver files (reg 105 / 107: the ICC groups)
   struct LeagueKey { int key = 0; std::vector<uint32_t> teams; };  // a league-type regulation's draw key and live team list
@@ -387,11 +395,12 @@ struct World {
   int season_month = 0;                            // EditData +0x1789470: the month the ML year starts in (1: January start, 7: August start); 0 = unknown
   int year = 2021;
   int day = 0;                                     // day of year, 0-based (EditData day word, low 16 bits)
-  // Runtime state of the CPU agents (heap in the game, not EditData), built at the setup.
+  // State of the CPU agents (heap in the game, not EditData), built at the setup. The game's save carries the layers, not the index.
   struct AgentState {
     std::array<SearchLayer, 4> layers{};
     bool layers_built = false;
-    SearchIndex index;       // process-lifetime, like the layers (session snapshot only)
+    SearchIndex index;       // process-lifetime (session snapshot only): built again at every load
+    std::map<uint32_t, pes::scout::ClubPlan> plans;  // by club handle (map at agent +0xAD8), process-lifetime: scout::agent_club_plan
     uint8_t difficulty = 0;  // EditData +0x1789485
     // A7 I2b (ml/agent_queue.h): the agent's deal queue (+0x250), filled by the player-event generator and the agents' passes, drained by
     // ComAgent_FlushDeals at the end of the agents' block. Empty between days in every run the port makes (the flush drains it the same
@@ -560,7 +569,6 @@ struct MlTables {
   std::vector<pes::competition::RoundDate> italy_dates;    // date case 30 (reg 85, unfiltered): 7 entries at 0x14298FDE0
   std::map<uint32_t, std::vector<int32_t>> bye_tables;     // Competition_Knockout_HasByeAfter's tables for 2 to 6 teams (bye after team i)
   std::vector<pes::competition::RoundDate> icc_dates;      // date case 34 (regs 105 and 107, the International Champions Cup): 3 rounds
-  std::vector<pes::competition::RoundDate> wc_ko_dates;    // World Cup knockout (reg 35, 0x14298E2B0): 10 rows {day, round, flags}
   std::vector<pes::competition::RoundDate> wc_dates;       // World Cup group rounds (children of reg 34, 0x14298E288): 3 entries, 2022 dates
   std::vector<pes::competition::RoundDate> reg108_dates;   // reg 108's one match (season event 8, 0x14298E7B0): {day 177, round 53, flags 2}
   std::vector<pes::competition::RoundDate> xmas_dates;     // reg 106's rounds (season event 7, 27 December, 0x14298E788): 3 entries
@@ -603,10 +611,10 @@ struct MlTables {
 // the bracket's records (new record indices in `recs`; the caller files them). Returns false when there is no playoff.
 bool create_italy_playoff(World& w, const MlTables& t, std::vector<uint32_t>& recs);
 
-// UserMatchMorale, WinterSwitch, WinterDevelopment and WinterWindow (engineering audit 2026-11-18, section 3.2) only report draws that ran
+// UserMatchMorale, WinterSwitch, WinterDevelopment, WinterWindow and Agents (engineering audit 2026-11-18, section 3.2) only report draws that ran
 // outside any block before; their order and counts are unchanged.
 enum class Block { Match, Weekly, UserPoints, DevSample, MonthPass, Injury, Condition, Boost, Transfer, Scout, UserMatchRoll, KnockoutDraw, Filing,
-                   UserMatchMorale, WinterSwitch, WinterDevelopment, WinterWindow };
+                   UserMatchMorale, WinterSwitch, WinterDevelopment, WinterWindow, Agents };
 const char* block_name(Block b);
 
 // The day the game stops at after `today` (day number): the next day with matches or with a calendar event, except
@@ -641,13 +649,13 @@ struct MlOptions {
   // for the state EditData does not hold (see player_event.h).
   const PlayerEventHooks* player_events = nullptr;
   // Without `player_events`: the roll on World::player_events with the port's own rules (in-scope test, manager lists 8 / 9 / 13 from
-  // the World); every hook without a port keeps its default and the block reports them (DayReport::unsupported). Off in the gates.
+  // the World); every hook without a port keeps its default and the block reports them (DayReport::unsupported). On in career_options, off in the gates.
   bool player_event_step = false;
   // A7 I2b (docs/a7-path-i-criteria-2026-12-12.md 8.1; with player_event_step): a maturity hit becomes a CPU offer for the user's player
-  // (the generator), queued on World::agents.deal_queue and flushed at DailyClubPass's place (ml/agent_queue.h). Off by default.
+  // (the generator), queued on World::agents.deal_queue and flushed at DailyClubPass's place (ml/agent_queue.h). On in career_options.
   bool player_event_offers = false;
   // T7d: the CPU agents' transfer chain (scout::run_agents_day: club pass, layer passes, flush) on every transfer-window day in the place
-  // of the behaviour model's deals (run_switch_day, run_winter_day, the window days). Off: the model (baseline C6).
+  // of the behaviour model's deals (run_switch_day, run_winter_day, the window days). Off: the model (baseline C6). On in career_options.
   bool agent_transfers = false;
   // B7a step 6: the owner-objective cycle (objectives_cycle.h) in the day step, and the switch keeps the records (Event19 on 30 June
   // resets the finished ones) instead of clearing every state. On since baseline C8 (user approval 2026-12-01); off: the C7 behaviour
@@ -657,13 +665,19 @@ struct MlOptions {
   // Null: the game's missing object (Random_GlobalAlt_Below gives 0).
   pes::competition::XorshiftAlt* alt_random = nullptr;
   // B3: the user club's daily scout check (scout::scout_day, ScoutComponent_CallerB) in the place of the one-draw placeholder
-  // (Block::Scout). Needs World::scout (else it reports an issue and draws nothing). Off: the placeholder (approved baseline).
+  // (Block::Scout). Needs World::scout (else it reports an issue and draws nothing). Off: the placeholder. On in career_options.
   bool scout_day = false;
   // A7 stage 2b (ml/user_renewal.h): the user club's renewal requests on 1 January and their automatic acceptance on 31 August / 31 January.
   // Changes the generator stream and the squad's contracts. On since baseline C27 (user approval 2026-12-08, session 101, promoted
   // session 102); off: the C26b behaviour.
   bool user_renewals = true;
 };
+
+// The options a running career uses (user decision 2026-12-23): the CPU clubs' original transfer search (agent_transfers, T7); with a user club,
+// the daily player events, the CPU clubs' offers for its players and the scouts, the scouts only when the World holds their block (a new career
+// or a save; a memory dump has none and keeps the placeholder draw). MlOptions{} stays the bare set that the replay tests and the reference
+// audits choose from.
+MlOptions career_options(const World& w);
 
 struct BlockReport {
   Block kind = Block::Match;
@@ -717,7 +731,7 @@ struct DayReport {
   // A7 I2b: offers the generator queued, and offers to the user club the shared flush posted (run_day's flush, plus the T7 day's flush
   // for the summer window days season_run runs after this step). Queued == posted + refused-at-post shows nothing posted twice or lost.
   size_t offers_queued = 0, offers_posted = 0;
-  int boost_raises = -2;                 // -2 not run, -1 trait-10 squad (not modelled), else N
+  int boost_raises = -2;                 // -2 not run, else N
   bool boost_derby = false;
   bool advanced = false;                 // a next date with matches was found
 };
@@ -736,9 +750,9 @@ ManagerInput manager_input(const World& w, const pes::team::RatingTables& rating
 
 // Standings of one regulation from World data: the clubs holding a competition slot of it, with their slot statistics (a split league's
 // second phase includes the carried points), sorted by the game's comparator (sort_regulation_standings; FINDINGS "B5 standings
-// comparator"), starting from team id order. Aggregates (type 6) are unsupported: empty.
+// comparator"), starting from team id order; a split league's (type 6) from its phases (standings_table, ml/standings_world.h).
 std::vector<pes::competition::StandingRow> reg_table(const World& w, int reg);
-// Competition_Team_AtPosition(reg, 0xD): the standings head of a complete league (type 1 or 5); kInvalidTeamHandle for a complete
+// Competition_Team_AtPosition(reg, 0xD): the standings head of a complete league (type 1, 5 or 6); kInvalidTeamHandle for a complete
 // regulation of another type, a missing regulation or an empty table. Not complete: the standings head (shortcut, see the definition).
 uint32_t league_champion(const World& w, int reg);
 // Reg 3 pot 1 champions, one per entry of kChampionCountryOrder (ContinentalGroups_Setup, read 2026-11-16, probable): the
@@ -755,9 +769,18 @@ uint32_t knockout_winner(const World& w, int reg);
 // Competition_Regulation_GetLeaderOrWinnerTeam (0x14151B3E0): knockout_winner for type 3, else the table's position-1 team;
 // kInvalidTeamHandle when the regulation is not in the table.
 uint32_t leader_or_winner(const World& w, int reg);
-// Competition_Regulation_IsComplete (0x141546C70); nullopt when the game's answer is not modelled (a type-6 regulation, whose list
-// 0x1414CDA80 is unread).
-std::optional<bool> regulation_complete(const World& w, int reg);
+// The losing side of the `entry`-th tie of a knockout round (0x141545DD0 / 0x141516A40 over 0x1415107C0); kInvalidTeamHandle when there is none.
+uint32_t knockout_loser(const World& w, int reg, int round, int entry = 0);
+// Competition_Regulation_PlaceOfTeam (0x1415794C0): how far `team` got in a complete regulation. 0 winner, 1 losing finalist, 2 / 3 third place match
+// won / lost, 4 semi-final, 5 quarter-final, 6, 8 and 41 earlier rounds, 9 / 10 a group place that goes through / does not, 11 a lost
+// play-off tie, 12 + position in a league, 42 no known round; kNoPlace otherwise. A group place that goes through answers for the next stage.
+// shortcut: a regulation that is not complete reads the runtime record (0x141590680) in the game; kNoPlace here.
+inline constexpr int kNoPlace = 43;
+int competition_place(const World& w, int reg, uint32_t team);
+// 0x141579380: the same for a competition code (row +0x80), over the stage of it that lists the team last; 42 while it is not complete.
+int competition_place_by_code(const World& w, int code, uint32_t team);
+// Competition_Regulation_IsComplete (0x141546C70).
+bool regulation_complete(const World& w, int reg);
 // Competition_Match_TeamOutcome (0x141510F00, through Competition_Match_TieOutcome 0x141514CD0 with its flag set): match record
 // `record` from `team`'s side: 0 won, 1 lost, 2 drawn, 3 not played (or not in a round record), 4 its regulation not in the table.
 // Only the single-leg path (regulation types 1 and 4) is modelled; nullopt otherwise (two-leg aggregate, regulations 0x41, 0x54,
@@ -833,11 +856,11 @@ bool owner_reward_row_pays(int key, const MlTables::OwnerReward& row, bool leagu
 // the user's matches (gate receipts into item 0, the per-match bonus into item 2; Finance_UserGateReceipts
 // 0x14133DFC0), then ML_Finance_DailyUpdate (0x14133DA00): the owner reward on a calendar event 0x20 day
 // (`event_day` = the day word the step starts from), the prize of every competition the user is in that is decided
-// (stage via Competition_Stage_IsDecided 0x1415794C0, prize via Finance_PrizeForStage), and the same-day payment.
+// (stage via Competition_Regulation_PlaceOfTeam 0x1415794C0, prize via Finance_PrizeForStage), and the same-day payment.
 // rating < 0: rate the user squad as it stands.
 void settle_user_finance(World& w, const MlTables& t, int event_day, int rating = -1);
 
-// Stage code of the user's club in a competition (the stage Competition_Stage_IsDecided returns): 0 winner, 1 final
+// Stage code of the user's club in a competition (the place Competition_Regulation_PlaceOfTeam returns): 0 winner, 1 final
 // loser, 2 / 3 third place playoff winner / loser, 12 + table position for a finished league; -1 = undecided.
 int user_stage(const World& w, const MlTables& t, int reg);
 // Finance_PrizeForStage / MatchBonusAmount inputs are in MlTables (kickoff prize lists, bonus_table).
@@ -848,8 +871,9 @@ int user_stage(const World& w, const MlTables& t, int reg);
 void post_transfer_money(World& w, int32_t amount);
 
 // The career-load boundary: ComAgentComponent_Ctor (0x140F267D0) builds the agents' search index at every career load, from the World as
-// loaded (probe 89), before the user can act in the menus. With opt.agent_transfers on and no index yet (a dump or a career save; a
-// session snapshot carries it), builds it; draws nothing. A host calls this as soon as a loaded World becomes the active career, before
+// loaded (probe 89), before the user can act in the menus, and the save's search layers are sorted into today's ranking bands
+// (scout::reload_search_layers). With opt.agent_transfers on and no index yet (a dump or a career save; a session snapshot carries it), does
+// both; draws nothing. A host calls this as soon as a loaded World becomes the active career, before
 // any menu action (transfers, squad edits, renewals) can change the index's inputs. run_day calls it too, as the fallback for drivers
 // that step a loaded World at once (no menu gap: then the two are the same).
 void career_loaded(World& w, const MlTables& t, const MlOptions& opt);
@@ -857,14 +881,14 @@ void career_loaded(World& w, const MlTables& t, const MlOptions& opt);
 void run_day(World& w, const MlTables& t, pes::competition::Xorshift128& rng, DayReport* report = nullptr,
              const MlOptions& opt = {});
 
-// FUN_14150D990's event loop in game kind 9 (EditData +0x17B5788 >= 0): the status (0, 1, 2) the calendar events of
-// w.events[day] give on `date`; the first event giving 2 ends the loop. `stored` is EditData +0x1789474. The user's
-// national-team job (EditData +0x1798AB0 +4) is taken as invalid, as in every captured career. Events whose rule needs
-// state the World does not hold (0x28, 0x36, 0x37) add to `issues` and give nothing. Events 2 and 9 read the user wake
-// date (World::user_wake_date) when `date` is today (w.date).
-// Then the August-start flag turns 2 into 1. Without the match part (FUN_14151CC70: a user-club match today gives 2).
-int event_day_status(const World& w, int day, uint32_t date, uint32_t stored, bool august_start,
-                     std::vector<std::string>* issues = nullptr);
+// Calendar_TransferWindowStatus (0x14150D990) in game kind 9 (EditData +0x17B5788 >= 0), without its match part (0x14151CC70: a
+// user-club match on the day gives 2) and season-event part (season_event_day): the status (0, 1, 2) the events in the calendar row of
+// `date` give; the first event giving 2 ends the loop; then the August-start flag turns 2 into 1. `stored` is EditData +0x1789474.
+// The user's national-team job (EditData +0x1798AB0 +4) is taken as invalid, as in every captured career. Compared with the game's
+// function under emulation (src/tools/oracle/spec_ml_settings.py).
+int event_day_status(const World& w, uint32_t date, uint32_t stored, bool august_start);
+// Its last part: one of Competition_SeasonEvents_Load's 15 rows names this day of the year, in any year: a status 0 becomes 1.
+bool season_event_day(const MlTables& t, uint32_t date);
 
 // Season switch (probe 42 day 180 -> 181; call after run_day has reached 1 July). Exact from the data: loan returns, the
 // retirement set (+0x13C bit 26 flags), small state changes (morale, bits 4/5). Behaviour models: development (each

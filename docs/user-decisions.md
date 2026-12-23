@@ -2,6 +2,63 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 146, **standing approvals for the night** (2026-12-23, user; a pasted text; valid for that absence of about eight hours only):
+  - Promote the search-on references of package B if the divergences fit the documented corrections and every gate passes; merge `s1c-calendar`, push, verify after the merge. Done the same evening: ag2, fd3, ia2ag2.
+  - Complete packages C, D and E without further questions; emulator-confirmed evidence counts under the agreed standards; second combined integration with justified references, merge and push if everything required passes.
+  - Close S1c formally if every criterion of `docs/s1c-plan.md` section 5 holds; otherwise leave it open with a list of blockers.
+  - No VM while the match-engine session has it, no scope growth, no weakened tests, historical references kept, nothing destructive; a material decision is deferred and other work goes on.
+  - If S1c closes early: S1d plan, review of the evidence for news, messages, narrative events and cutscene triggers, offline research; no S1d gameplay merge without approval.
+- Session 145, **disk space** (2026-12-23, user): the parked `pesrecomp` attempt is deleted from the Mac without a full archive; only the parts still
+  used are kept in `private-reference/pesrecomp`. Its source and history stay in the private GitHub repo `adam2893/pesrecomp`.
+- Session 145, **S1c plan approved with both decisions** (2026-12-23, user; a pasted text plus Claude's four notes, which the user asked to record):
+  - Renew only the search-on references after package B; keep all search-off references and records as history; the old model keeps unit tests and a light smoke test, no long runs.
+  - A rule no capture shows is complete when the original function and the port agree in the emulator on meaningful inputs and branches with their memory accounted for; evidence types stay apart (runtime, emulator, static, provisional).
+  - Overdue loan: close as old-model-only if the evidence supports it, without long work. Football Life 2027: actual causes, no workarounds without evidence. VM stays with the match engine unless a concrete blocker needs it. No scope from later milestones.
+  - Proceed autonomously; ask at the reference promotions and merges (one question each), at the formal acceptance, or for a material blocker. Full wording of the rules: `docs/s1c-plan.md` section 6.
+- Session 145, **T7 approved in full** (2026-12-23, user; a pasted text answering Claude's approval question):
+  - The original transfer search is the default for careers. The three documented differences are accepted as current limitations: summer 2023 releases 66 against 68 to 76, January 2024 loan returns 251 against 210 to 247,
+    new loans in three windows about 8 % above the port's median.
+  - fd2, ag1 and ia2ag1 are the new references for the search on; all previous references and their verification history stay.
+  - Merge `t7-january` into master and push. T7 is formally closed only after the full verification after the merge.
+  - The club ranking rebuild and the Football Life 2027 competition faults go to S1c.
+  - To be documented: save version 32 does not read older saves; the explanation of the five extra days of January 2023 is provisional; no full career played by a person was tested.
+  - After the closure: review the S1c obligations and prepare one consolidated execution plan that combines related tasks, reuses held captures, uses offline emulation and keeps repeated verification runs and manual VM work low.
+- Session 145, **T7 steps** (2026-12-23, user): keep the search cycle in the career state, verify uninterrupted against resumed runs, version the save and state the compatibility; port the second daily check from the original code;
+  repeat January over ten random courses; explain the five-day offset of January 2023 without fitting to the observed totals; show that summer, transfer frequency, squads and earlier results do not get worse; then the rest of the
+  bounded checklist and one consolidated verification. Offline evidence first; no wider scope.
+- Session 145, **S1b formally accepted** (2026-12-23, user), within its documented scope and limits:
+  - Closed in the guide, handoff, dashboard and Hindsight; report, verification history and references kept. Remaining limits and defects registered with their milestones (overdue loan, national knockouts, star wages,
+    career creation in the program). S1b is reopened only for a concrete finding that blocks acceptance.
+  - Backup and emulator-evidence checks completed first; only material results reported.
+  - **T7 is the next milestone.** A concise, bounded checklist comes before any implementation (`docs/t7-checklist.md`).
+  - Emulation of original functions, captures already held, automated experiments and combined verification go before manual VM probes wherever technically justified. VM use is agreed with the match-engine session;
+    the two projects continue independently.
+- Session 145, references and merge (2026-12-23, user; GPT's text endorsed with Claude's four notes):
+  - Promote c27k / c27koff, fc1j, ia2s145f (with `loan_buy`) and fd1 (career defaults); keep all earlier references and their history. Merge `s1b-close`, push, post-merge gates.
+  - The S1b acceptance report states: every original requirement (the three moved ones as moved, not met), functionality with evidence level, an exact / behavioural / unverified split, all limits and deferred
+    obligations with T7, the default configuration, reference and verification history (summary plus the log), the recommended next milestone. Dashboard and Hindsight updated.
+  - No further investigation or scope unless the post-merge gates show a regression; any difference there is reported to the user, not only one judged blocking. Then ask for the formal S1b acceptance.
+- Session 145, D3 and D6 (2026-12-23, user; a pasted text approving both):
+  - **D3:** the computer clubs' original transfer search (T7) stays off in S1b; its remaining work is a dedicated follow-up milestone. Keep all code, captures, findings and acceptance criteria.
+    Say plainly that the transfer frequency setting has no effect under the default model; add no artificial workaround.
+  - **D6:** scouting, the daily player events and the computer clubs' offers for the user's players are on by default. This replaces the decision of 2026-12-06 to leave scouting off in the host.
+  - The final verification covers the three together: five seasons, idle user, save / resume, regression checks. Earlier configurations and references stay for comparison. Combine gate runs where that is safe.
+  - After the gates: present the new references for approval, then the merge and the consolidated acceptance report. No reopening of finished work and no wider scope unless a discrepancy blocks acceptance.
+  - The VM went to the match-engine work once the original saves were restored and verified (done 2026-12-23: 7 of 7 files equal by MD5). S1b plans no further VM run.
+- Session 145, S1b closure plan (2026-12-22, user; a pasted text without words of the user's own): it calls the S1b closure checklist approved, asks for a brief consolidation
+  of the remaining work and says to proceed without waiting for further routine approval.
+  - D1 to D5 are taken as recommended in `docs/s1b-closure-checklist.md` section 3 (Claude said so to the user before starting; no objection so far).
+  - Conditions: check real dependencies before combining; do not weaken evidence requirements, skip mandatory verification or obscure the cause of
+    baseline changes; keep separate commits and evidence records where traceability needs them.
+  - New references still go to the user for approval.
+- Session 145 (2026-12-22, user; GPT's text endorsed with Claude's corrections): promote the `winter-order` results as c27j / c27joff, fc1i and ia2s145 (previous
+  references kept), merge `winter-order` into master, push, and rerun all post-merge gates.
+  - Record the expected first divergence (5 August 2023) and the evidence. Keep these apart in FINDINGS and on the dashboard: the 5 August 2023 filing is
+    runtime-confirmed; 2027 is static only; the knockout rounds after the groups are outstanding; the T7 order is corrected except the development / builds
+    order (S145-1); the January transfer shortfall is unresolved; later downstream differences are not individually traced.
+  - No scope expansion of the branch before the merge. After the gates: the mandatory S1b runtime captures, and an S1b closure checklist (captures
+    with VM time, outstanding code, the wage-value decision, deferrable items, acceptance and reporting requirements). The aim is a finite path to closure.
+  - Still open for the user: the wage-value gaps, and whether T7 stays in S1b or becomes its own milestone.
 - Session 144 (2026-12-22, user): session 143 closure approved. Investigate the Van Dijk reference wage from the executable's
   calculation, with no fitted constants or player-specific adjustments; clarify the refusal lockout against the unsupported re-offer
   paths and complete re-offer after a counter if small (manual renewals are M); no probe solely for the failed high-chance roll if the

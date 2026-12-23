@@ -62,14 +62,11 @@
 0x14155d040	DrawByRegulation case 10/0x4E drawer; not read
 0x14155c250	DrawByRegulation case 0xF drawer (game kinds 8-10); not read
 0x14155efd0	DrawByRegulation case 0xF drawer (other kinds); not read
-0x1413222e0	comparator passed by Competition_Ranking_AssignClubRanks; not read
-0x140f1deb0	MLSetup_TransferSteps_Run pass 3 callee, not read
 0x14159e630	knockout writer, not named yet
 0x14155ce20	group drawer join point (probe 27 breakpoint), instruction site
 0x14155cf18	knockout drawer join point (probe 27 breakpoint), instruction site
 0x140f179e7	second or [reg+0x148],0x10000 site (in 0x140F178D0), not read
 0x1415988b0	other-half permission check used by 0x141599430, not named
-0x1413222e0	ranking sort comparator (descending u16 at +10), not a catalogued function start
 0x14158e220	association bucketing helper of 0x14158E610, not named
 0x1414cdbe0	regulation country index to country code table (25 pairs), not named
 0x14475d910	inlined std::shuffle copy (outside the main text), not named
@@ -108,8 +105,6 @@
 0x141550480	role-byte clear site (+0x248.. to 0xFF) found by the 2026-11-26 operand scan; function not read
 0x141573090	role-byte clear site (+0x248.. to 0xFF) found by the 2026-11-26 operand scan; function not read
 0x141386982	instruction in an unnamed slot-remap function copying role and captain bytes (2026-11-26 operand scan); not read
-0x14153d0a0	reads the +0x140 phase mark (!= 0x12 test) under FUN_14153D290 (PlayerDev_NextPhase third argument 0); not read further (2026-11-26)
-0x14153d440	reads the +0x140 phase mark (== 0x13 test) under FUN_14153D290; not read further (2026-11-26)
 0x1412e5eb0	caller of PlayerRecord_Unpack (sets +0x140 bits 27-29 from the team kind); not read further (2026-11-26)
 0x1413e3f50	caller of PlayerDev_RecomputeNoTeam (0x141328070); not read (2026-11-26)
 0x1447e3190	called at the end of Finance_ClearClubBlock; in the relocated region, not read (2026-11-27)
@@ -128,8 +123,6 @@
 0x14151e340	ComAgent_DailyWork gate callee FUN_14151E340(today); unread (2026-11-28)
 0x140edf8c4	return site in the message-bus dispatch frames (FINDINGS line on senders; probe 62d stacks); unread
 0x1414a0418	return site in the message-bus dispatch frames (FINDINGS line on senders; probe 62d stacks); unread
-0x141516930	FUN_14150D990's day-event list builder (2026-11-28); unread
-0x14151cc70	FUN_14150D990's early window test, called twice (2026-11-28); unread
 0x1415905f0	Competition_Team_AtPosition's incomplete-cup branch (needs the runtime result record, absent at creation); read in part by the porter (2026-11-28)
 0x144adc450	relocated ordinary body (not a catalogued start); named at its stub 0x14151C240 (MatchTie_ExtraTimeAwayGoals), read and emulated 2026-11-29
 0x144af18e0	relocated ordinary body (not a catalogued start); named at its thunk 0x141559DE0 (Competition_ClubWorldCup_AppendEntrant), read 2026-11-29
@@ -138,7 +131,6 @@
 0x14158a9b0	called by TransferManager_OnContractExpired and _OnPlayerLeaves with the move's clubs; probably a history record; not read
 0x141571c60	called by TransferManager_OnContractExpired and _OnPlayerLeaves; scans 80 entries of 0x15FC bytes at +0x1719B94; role not read
 0x140e98c40	singleton whose +0x84 player ref is reset when it names the released player (UI selection, guess); not read further
-0x1414cda80	type-6 regulation list builder called by Competition_Regulation_IsComplete; body unread (B7a ICCWin, 2026-12-01)
 0x141579b90	jmp thunk to 0x14158b6f0, the standings table of a regulation (count +0x3C0, stride 0x14) as used by GetLeaderOrWinnerTeam; target body unread
 0x140421f40	shared 'return 0' body used as PlayerContract's kind getter (main vtable slot 10); too generic to name
 0x140a4c0f0	shared 'return 1' body (IDA FLIRT-like name charNode::raw_length_5) used as TeamContract's kind getter (main vtable slot 10); too generic to name

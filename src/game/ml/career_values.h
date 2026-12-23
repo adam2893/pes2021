@@ -30,6 +30,14 @@ constexpr int kFameMax = 3000;
 // fidelity: exact (17,289 of 17,289 creation players from files, tests/game/career_values_test.cpp).
 int32_t creation_wage(uint32_t stored_wage, const WageInput& in);
 
+// Finance_Player_WageValue (0x1415681C0), the wage of a player at any later date: the wage rule when nothing is stored, the stored wage as is
+// while a stored byte is 0, else trunc(powf(rating / stored rating, |age - stored age|) x stored wage) clamped to 0..99,999,900. At creation
+// the bytes hold the current age and rating, so this equals creation_wage.
+// confirmed: 15 of 16 wage changes of the 29 stored-wage players on probe 114; all stored-wage renewals of probes 42, 47 and 48.
+// shortcut: std::pow for the game's powf import (as finance_player_value); the C library's last bit is not checked.
+struct StoredWage { int32_t wage = 0; int age = 0; int stored_age = 0; int stored_rating = 0; };  // +0x170, field 0x2D, +0x178, +0x179
+int32_t finance_player_wage(const StoredWage& s, const WageInput& in);
+
 // Finance_Player_Value (0x141569090), the value Finance_InitBudgets sorts. Inputs are the record's fields:
 struct ValueInput {
   int rating = 0;              // rating at the registered position (byte)
@@ -57,7 +65,7 @@ struct ValueInput {
 int32_t finance_player_value(const ValueInput& in);
 
 struct World;
-// Finance_Player_Value(ref, 0) of World record `idx`: rating = code 0xD at condition 2, the club's tier and rank byte, the stored value with
+// Finance_Player_Value(ref, 0) of World record `idx`: rating = code 0xD at condition 2, the club's (on loan: the parent club's) tier and rank byte, the stored value with
 // its stored age / rating bytes (+0x174, +0x178, +0x179). Shared by the agents' offers, the scout step and process 23's sale map.
 int32_t record_value(const World& w, const pes::team::RatingTables& rt, uint32_t idx);
 

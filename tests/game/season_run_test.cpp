@@ -19,7 +19,7 @@
 //  8. Scouting on (B3): the splits of 6 and the career restart of 7 with MlOptions::scout_day and probe 92's scout block (idle policy).
 //  7. Career save (restart path): at 15 May 2021 the world goes through save_career / load_world; the host seeds a fresh generator (fixed
 //     seed) and the second generator from the audit's seed, as at a boot. The reference is the in-memory world with the same process-lifetime
-//     state reset (objective_latch 0, renewal table unset, agents' layers unbuilt) and the same generators. Both run to 1 October 2021 and end
+//     state reset (objective_latch 0, renewal table unset) and the same generators. Both run to 1 October 2021 and end
 //     byte-identical (session snapshots compared): the career kind carries every persistent field.
 // Skips (77) without PES_DATA / PES_PRIVATE or without the start dump.
 #include <algorithm>
@@ -247,8 +247,6 @@ int main() {
     ref.objective_latch = {};
     ref.renew_thr = {};
     ref.renew_thr_set = false;
-    ref.agents.layers = {};
-    ref.agents.layers_built = false;
     Xorshift128 boot;
     boot.s = {0x0BADC0DEu, 362436069u, 521288629u, 88675123u};
     Xorshift128 r_ref = boot, r_ld = boot;
@@ -306,8 +304,6 @@ int main() {
       ref.objective_latch = {};
       ref.renew_thr = {};
       ref.renew_thr_set = false;
-      ref.agents.layers = {};
-      ref.agents.layers_built = false;
       if (ref.scout) ref.scout->ratings = {};
       const bool zeroed = ld.world.scout.has_value() && std::all_of(ld.world.scout->ratings.begin(), ld.world.scout->ratings.end(), [](uint32_t x) { return x == 0; });
       CHECK(zeroed, "scouting: the career save carried the ratings");

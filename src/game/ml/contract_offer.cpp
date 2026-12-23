@@ -5,8 +5,7 @@
 #include <array>
 
 #include "ml/date.h"
-#include "ml/finance.h"
-#include "ml/career_values.h"
+#include "ml/ml_day_internal.h"
 #include "team/rating.h"
 #include "ml/regulation_queries.h"
 
@@ -20,21 +19,11 @@ std::optional<uint32_t> season_event_date(const World& w, int event, uint32_t to
 }
 
 int32_t setup_player_wage(const World& w, const MlTables& t, uint32_t player, uint32_t buyer) {
-  const Player& pl = w.players[player];
-  WageInput in;
   std::array<int32_t, pes::team::kGetters> g;
   std::copy_n(w.dev[player].f.begin(), g.size(), g.begin());
-  in.rating = pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF;  // code 0xD, condition 2
-  in.f13c = pl.f13c;
-  in.f30 = w.dev[player].f[0x30];
-  in.f149 = pl.f149;
-  if (const Team* tm = w.team_of(buyer)) {
-    in.team_valid = true;
-    const auto rb = w.club_rank_byte.find(tm->handle);
-    in.rank_byte = rb == w.club_rank_byte.end() ? 0 : rb->second;
-    in.tier = tm->tier;
-  }
-  return creation_wage(pl.stored_wage, in);
+  const Team* tm = w.team_of(buyer);
+  return detail::wage_rule(w, player, pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF,  // code 0xD, condition 2
+                           tm ? int32_t(tm - w.teams.data()) : -1);
 }
 
 std::optional<uint32_t> contract_offer_end(const World& w, const MlTables& t, uint32_t player, uint32_t buyer, uint32_t today,

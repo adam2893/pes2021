@@ -309,6 +309,38 @@ int main() {
                 draws[kPass + same].bound, (unsigned long long)draws[kPass + same].site);
   CHECK(rep.issues.empty());
   CHECK(same == trace.size() && trace.size() == layers - kPass);
+
+  // ComAgent_DailyClubPass 0x140F2EAF0 later the same day: the queued deals execute, then the clubs still short search once more (window
+  // status 2, calendar event 3). The log holds that search as draws 147,952 to 148,662, the last agent draws of the step. The layer passes
+  // between are not replayed here (probe 48 has no layer state), so the players they planned are still in the third club's pools: those bounds
+  // may exceed the logged ones by at most the layers' 40 plans. Every other draw is equal, and three of the four signings are in the next
+  // day's dump (the third club's player depends on the pools).
+  if (!alt) {
+    constexpr size_t kSecond = 147952, kEnd = 148663, kThirdClub = 206, kThirdClubEnd = 606;
+    CHECK(ml::event_day_status(w, w.date, w.duty_from, w.august_start) == 2);
+    CHECK(scout::flush_deals(w, t, rep.deals).deals.size() == rep.deals.size());
+    rng.trace = nullptr;
+    for (size_t k = layers; k < kSecond; ++k) rng.next();
+    trace.clear();
+    rng.trace = &trace;
+    const auto second = scout::run_daily_club_pass(w, t, rng);
+    size_t equal = 0, close = 0;
+    for (size_t k = 0; k < trace.size() && kSecond + k < kEnd; ++k) {
+      const uint32_t ours = trace[k], logged = draws[kSecond + k].bound;
+      if (ours == logged) ++equal;
+      else if (k >= kThirdClub && k < kThirdClubEnd && ours > logged && ours - logged <= 40) ++close;
+    }
+    std::printf("second search: %zu draws (logged %zu), %zu equal, %zu pool bounds up to 40 larger; %zu clubs, %zu planned\n", trace.size(),
+                kEnd - kSecond, equal, close, second.searches.size(), second.planned);
+    CHECK(trace.size() == kEnd - kSecond && equal + close == trace.size() && equal >= trace.size() - (kThirdClubEnd - kThirdClub));
+    CHECK(second.planned == 4 && second.searches.size() == 4);
+    const ml::World next = platform::load_ml_world(d6);
+    for (size_t c : {size_t(0), size_t(1), size_t(3)}) {
+      const auto& cs = second.searches[c];
+      const ml::Team* club = next.team_of(w.teams[cs.team].handle);
+      CHECK(cs.results.size() == 1 && club && std::find(club->roster.begin(), club->roster.end(), cs.results[0].player) != club->roster.end());
+    }
+  }
   std::printf(fails ? "FAILED\n" : "ok\n");
   return fails ? 1 : 0;
 }

@@ -43,7 +43,7 @@ Track: B (setup, milestone 1).
 
 ### pesrecomp reuse (guide section 13)
 
-pesrecomp lives at `/Users/Adam/Documents/deepseek-harness/default-workspace/pesrecomp`. Its `.venv` works (capstone 5.0.7, unicorn). Tools to reuse: `verify_strings.py`, `verify_impdata_addr.py`, `verify_aoba.py`, `verify_census.py`, `aoba_xref.py`, `aoba_symbols.py`, `extra_funcs.py`, `close_catalog.py`, `call_gap.py`, `version_join.py`, `engine_match.py`, `ghidra_query.py`, `hw_*.py`, `recon_ab.py`, `recon_golden.py`.
+pesrecomp lives at `private-reference/pesrecomp` (moved 2026-12-23; see its `PROVENANCE.md`. The old folder `deepseek-harness/default-workspace/pesrecomp` with its generated code, runners and dumps was deleted, so paths in older notes that point at those files are dead). Its `.venv` works (capstone 5.0.7, unicorn). Tools to reuse: `verify_strings.py`, `verify_impdata_addr.py`, `verify_aoba.py`, `verify_census.py`, `aoba_xref.py`, `aoba_symbols.py`, `extra_funcs.py`, `close_catalog.py`, `call_gap.py`, `version_join.py`, `engine_match.py`, `ghidra_query.py`, `hw_*.py`, `recon_ab.py`, `recon_golden.py`.
 
 Caveats:
 
@@ -1351,7 +1351,7 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
   2. cap = min(16, candidates + the largest draw + offset). Draw r = `Below(0x7FFFFFFF)` at `0x14153EE75`. N = 0 with no candidates; otherwise N = min(16, trunc((cap − 2) · r · 2^−31 + 2)).
   3. Shuffle the XI (formation slot map +0x220, slots 0 to 10) and the squad with `Std_ShuffleU64` (`0x140F19F60`): one Next per step at `0x140F19FD5`, 10 + 38 = 48 on day 132. The derby or rivalry flag is inferred from the 39 draws, not read from data.
   4. Raise the level by one, if it is below 4, in this order: up to min(N, 5) XI candidates, then N − 5 squad candidates, then any XI players, then any squad players. Players with trait 14 (`ConditionBoost_PhaseTraits` `0x142984F70`) get +1 unless they are at 4.
-  **probable** (read). Not modelled, because no logged case reaches them: the trait-10 pick (a `Below(count)` that rescales N by the picked player's level) and the trait-6 list (which only sets +0x144 bit 23).
+  **probable** (read). Not modelled, because no logged case reaches them: the trait-10 pick (a `Below(count)` that rescales N by the picked player's level) and the trait-6 list (which only sets +0x144 bit 23). (Corrected 2026-12-23, S1c package B: both are modelled now; trait 6 also draws, and the players the boost raises get bit 23 too.)
 - With this and the date fix, every condition pass and boost in probes 38 to 40 is exact. Two exceptions remain:
   - Probe 39 day 128. The pass is May 13's (1378 players, 48 teams). If the value stream is shifted by one draw before the pass, its levels are 1377 of 1377. But the log's site column then disagrees from the first player on, and 2 lines are left over, so the log is inconsistent in that span. The tool does not apply the shift. **probable** for the date and the shift; the log fault is not explained.
   - The last 3 draws of probe 38 day 76's pass, which the tool still does not model.
@@ -1507,7 +1507,7 @@ The user chose an approximate model over an exact one: the exact path runs throu
 ### 2026-11-07: the ML day driver runs in the host and replays probes 38 and 40 (Track C, with Track B rules)
 
 - `src/game/ml/ml_day.{h,cpp}` holds the `pes::ml::World` and `run_day`. `run_day` runs one ML day in the game's order:
-  1. CPU matches dated today (match-record order);
+  1. CPU matches dated today (match-record order; corrected 2026-12-23: the order of the day's row in the day table);
   2. the weekly roll;
   3. one unmodelled draw (`0x1412E0063`);
   4. the development sample;
@@ -1850,13 +1850,13 @@ What changed: the daily income accrual is ported into `run_day`, and the prize-p
 - **Match bonus (confirmed on 2):** `Finance_MatchBonus` (0x1415671E0) pays round(amount × ratio × 0.5 × (level + 1) / 3). The amount comes from the 37-row table {reg, stage, amount} at 0x14298A290 (`Finance_MatchBonusAmount` 0x141567540): CL group stage 1,500 → 750, and the CL final 20,000. Season 1's CL title therefore paid 72,000 (prize) + 10,000 (bonus) = 82,000, exactly.
 - **Item 0 is the user's gate receipts** (`Finance_UserGateReceipts` 0x14133DFC0, from `ML_UserMatch_PostFlow`; 318 per match in probe 40). Its monthly scaling `Finance_GateScale` (0x14153BFF0) is 1 + 0.1 × this month's lineup appearances of squad players with phase trait 9; it never applied in the dumps. **probable**, not ported.
 - **Still unresolved:** the league title (reg 17's 150,000 on 27 June is paid in full, 3 days after its entry exists, outside the payout formula); the pending expense (+0x16EF2B4 is 0 in all 117 dumps; written at 0x14133C414, 0x14133C43E and 0x14133C665); the 1 July excess (probably user match income); the fan counter's drift (+6 a day, +290 on some user matches).
-- **Test `ml_finance`:** item 1 matches on 86 of 86 steps. Eight spans, with the user's results preset from the dumps, give the next dump's wage budget, transfer budget and item 1 (the 1 June transfer budget is 2 short, the known +0x13C change). `credit_user_result` is not yet called by `run_day`: deciding when a stage is decided (`Competition_Stage_IsDecided` 0x1415794C0, read in part) is still to be wired. 39 of 39 ctest.
+- **Test `ml_finance`:** item 1 matches on 86 of 86 steps. Eight spans, with the user's results preset from the dumps, give the next dump's wage budget, transfer budget and item 1 (the 1 June transfer budget is 2 short, the known +0x13C change). `credit_user_result` is not yet called by `run_day`: deciding when a stage is decided (`Competition_Regulation_PlaceOfTeam` 0x1415794C0, read in part) is still to be wired. 39 of 39 ctest.
 
 ### 2026-11-08: finances, third layer: payouts wired in, owner reward, gate receipts, fan counter (Tracks B and C, pes-porter)
 
 What changed: `run_day` now settles the user club's money every step: prize payouts, match bonuses, gate receipts, the owner reward and the fan counter. `ml_finance` replays 15 spans and 123 dumps.
 
-- **Prize payouts in the day (confirmed, 12 spans):** `ML_Finance_DailyUpdate` walks the user's competitions (`Competition_UserClub_ListCompetitions` 0x141522010). Each has a 0x18-byte entry at +0x16ECC30: +4 stage, +8 prize, +0xC bonus sum, +0x10 gate sum, +0x14 done flag. For each one `Competition_Stage_IsDecided` decides whether the stage is settled. The stage codes are: knockout winner 0, final loser 1, third place 2 or 3, otherwise by the first-round code (`Competition_Knockout_FirstRoundCode` 0x141543B90, guess); league = standings position + 12; undecided 0x2B. The prize from `Finance_PrizeForStage` then goes through the payout formula into item 2. Ported as `settle_user_finance`, `user_stage` and `prize_for_stage`, which run before the date moves. Replayed spans give the next dump's wage budget exactly: ICC 18,000; Super Cup 31,142 and 9,000; English super cup 4,449; CL group 750; 1 September; 1 August; and the CL final plus 1 June. The test copies the CPU results of the user's regulations and the squad's abilities from the next dump, because otherwise the host rates the team 87 where the game rated 88.
+- **Prize payouts in the day (confirmed, 12 spans):** `ML_Finance_DailyUpdate` walks the user's competitions (`Competition_UserClub_ListCompetitions` 0x141522010). Each has a 0x18-byte entry at +0x16ECC30: +4 stage, +8 prize, +0xC bonus sum, +0x10 gate sum, +0x14 done flag. For each one `Competition_Regulation_PlaceOfTeam` (0x1415794C0) decides whether the stage is settled. The stage codes are: knockout winner 0, final loser 1, third place 2 or 3, otherwise by the club's last round (`Competition_Knockout_LastRoundOfTeam` 0x141543B90; the text said "first-round code" until 2026-12-23, which was a wrong guess); league = standings position + 12; undecided 0x2B. The prize from `Finance_PrizeForStage` then goes through the payout formula into item 2. Ported as `settle_user_finance`, `user_stage` and `prize_for_stage`, which run before the date moves. Replayed spans give the next dump's wage budget exactly: ICC 18,000; Super Cup 31,142 and 9,000; English super cup 4,449; CL group 750; 1 September; 1 August; and the CL final plus 1 June. The test copies the CPU results of the user's regulations and the squad's abilities from the next dump, because otherwise the host rates the team 87 where the game rated 88.
 - **The 150,000 of 27 June is the owner reward, not the league prize (confirmed, probe 40 dumps 15 to 16):** on calendar event 0x20 days (day 176 and day 362), `ML_Finance_DailyGameMode9` pays it into item 3. The chain is `OwnerReward_Step` (0x140FB6B40) to `OwnerReward_Pay` (0x140FB62E0). The objective records sit at +0x1818404, 0x2C bytes each. Objectives 55 and 87 in state 2 give key 1, which is 150,000 in `OwnerReward_TableB` (0x1427FD890; `OwnerReward_TableA` 0x1427FD7C0 has 17 rows).
 - **Gate receipts (confirmed, 7 spans):** `Finance_GateAmount` (0x141565E00) = trunc(mult × attendance × 0.12) (0x1425CB294), with mult 2 for league-type matches, 5 for the CL and 1 for friendlies. `Finance_AddToItem` keeps a share by outcome and ranking bytes (0.05, 0.1 or 0.2; ×1.5 for a derby), and neutral venues pay nothing. Item 0 values 1,273, 1,591, 3,182, 318 and 636 match. Attendance is a live-match value not in the dump: a user-club figure of 53,041 fits every case (**probable**). `Finance_GateScale` is ported, but no squad in the dumps has a trait-9 player (**guess**).
 - **Pending expense:** written only by the message handlers `Finance_OnTransferMoneyA`/`B` (0x140F7A710, 0x140F7ADA0). Positive amounts go to item 4, which the settlement pays monthly; `Finance_MonthRollover` clears it. Ported, unit-tested only, since the dumps never show it non-zero.
@@ -5525,8 +5525,8 @@ No draw was added or removed.
   - Leg A's A3 also passes with the same plan and probe 86's tracked refs (stated substitution; leg A did not capture the table).
 - **Residual: the plan cache.** Built from the 18 March dump itself, one entry differs: player 313's rating at his covered
   position fell from 77 to 76 on 18 March. The game still used the plan cached before that day (`ComAgent_ClubPlan_Invalidate`
-  0x140F5DA70 rebuilds only when the squad count or the sum of squad ids changes). The cache is runtime state and is not modelled.
-  In the host, plans are rebuilt at each use. Tracked as a residual of B3 and of the agents' TierOf (FINDINGS 2026-11-17).
+  0x140F5DA70 rebuilds only when the squad count or the sum of squad ids changes). The cache is runtime state and was not modelled.
+  **Updated 2026-12-23 (session 145, T7 item J2):** with the original transfer search on, the port keeps the plans as the game does. With the search off, plans are still rebuilt at each use, so this residual stays for the default model.
 
 ## 2026-12-04 (session 86): toolchain moved to Ghidra 12.2 (user decision 2026-12-04)
 
@@ -8760,3 +8760,528 @@ whose club has no room, how long an answered transfer offer blocks a player, and
   corrected with the next code batch.
 - **Cross-platform coverage.** PS4 not queried: the event-driver question was unambiguous in one Windows decompile plus dumps, and rows
   31 and 32 are Windows captures.
+
+### Session 145, continued (2026-12-22): group C captured (probe 114): rows 23 and 11, the 1 January order, the August tournaments, T7 volumes (Tracks B and C; branch `winter-order`)
+
+Gameplay: the January turnover now makes its new youngsters 16 years old as in the game, when the CPU clubs' own transfer system is on.
+The national-team tournaments are drawn in the right summer: the European finals of July 2024 were a year late, and the 14-team African
+tournament was never drawn. Milestone S1b (row 11, row 23) and T7 (A3).
+
+Capture: `private-reference/probe114/` (snap114.ps1, read-only, no debugger). The 7/3/2023 save was simulated to 1/2/2024; 23 EditData
+dumps, MD5-checked, with the generator words. One game run; day-to-day values are not a spread.
+
+- **1 January order (observed; order in code probable, IDA decompile).** The dump taken as the date became 1 January 2024 holds the 302
+  loan returns, the 555 leavers (state 4, contracts cleared) and age + 1 on all 17,289 players, but no renewal, no ability change, no deal
+  and no reset. On 3 January the 502 reset players are 16. ML_DayStep_Outer 0x1413007D0 runs MLMode_DailyComponentsStep (renewals, CPU
+  agents), the season events, MLSeason_DevelopAll 0x1412E2770, and last MLSeason_RunSwitchEvents, which reaches Retirement_YouthPath through
+  0x140FD19A0 (events 3 and 6).
+- **Port defect, agents on only (fixed, dff43ce).** `winter_youth_path` ran before the ageing and the development, so every winter reset was
+  17 on 1 January and had been developed once. Now: returns, leavers, renewals, ageing, agents, development, builds, youth path.
+  The renewals already used age + 1. Test: agents_snapshot check 9 (every reset is 16). The port still develops before the
+  builds, the reverse of the game's order, with agents on or off: not changed (it moves the default baseline); obligation S145-1.
+- **Row 23 answered (observed; port behaviour equal within its seeds).** The game's club-less under-21 stock keeps growing after February
+  2023: ages 16 / 17 / 18 / 19 are 38 / 117 / 78 / 5 on 7/3/2023, 177 / 108 / 72 / 3 on 15/9/2023 and 114 / 170 / 103 / 72 on 1/2/2024. The port with
+  agents on, from the same March dump, three seeds, fixed code: February 117 / 152 / 107 / 75, 108 / 132 / 103 / 73 and 98 / 136 / 105 / 73. Clubs with a
+  young player above 0x40: game 530, port 528 to 532. With agents off: 76 / 92 / 33 / 19 (the default model does not
+  accumulate them). So the accumulation of session 103 is the game's behaviour, not a port fault.
+- **T7 A3, summer 2023 (one game run, three port seeds):** permanent 888 (port 854 to 885), new loans 332 (279 to 308), free signings 85 (74 to 86).
+- **T7 A3, January 2024: a systematic shortfall (second independent game January above every port seed).** 31 December to 1 February, port
+  chained from March on fixed code: permanent 213 (port 147 to 170), new loans 217 (124 to 131). By age most of it is
+  17-year-olds, the previous summer's resets: loans 80 (25 to 38), permanent 48 (25 to 38); permanent 25-29: 49 (32 to 38); the players reset that
+  day: 95 (71 to 83). Starting the port from the game's own 31 December or 3 January dump gives less still (loans 77 to 115), but such a start lacks the
+  agents' search layers (session "T7d-5"). Cause not found; lead: which clubs offer 17-year-olds on loan in January. Nothing fitted.
+- **Row 11: key 12 and key 13 on 5 August 2023 (confirmed for 2023: dumps of 4 and 7 August, and the code).** Competition_SeasonEvents_Load
+  0x14157E850 adds 1 to key 13's year only while today is in 2020 or 2021, and Competition_Season_EventDriver loads the table on every
+  step. So key 13 (reg 41, the 24-team European finals, and its knockout reg 42) fires in 2020, 2023 and, by the rule, 2027. The port had
+  2020, 2024, 2028. In the dumps reg 41 has the same 24 teams in new groups with 36 records in July 2024, and reg 42's 2021 list and
+  records are gone. Key 12: reg 44 (16 teams), reg 104 (12) and reg 46 (14) are filed; regs 43 and 45 are empty before and after. So
+  the August step does not fill 42, 43 or 45. Reg 42 still held 16 teams and 15 records of July 2021, so it is filled after the groups.
+- **Reg 46 (0x2E), read and ported.** Entrants: every team of entry key 1 (14). The picker 0x141556200 shuffles them, because reg 0x2E is not in its
+  ranking list. Competition_Season_DrawPots 0x14155D5C0 sorts by team rating and deals pots of 4. The game's list put back
+  through the slot table gives pots rated 79-80, 76-78, 72-75 and 70-72; the tie at 72 (teams 34 and 37) falls either way. Byes: 0x142988F30 (after teams 1
+  and 8). Dates: case 19, Competition_Calendar_DatesReg46 0x141583DB0, table 0x14298E1C0. The third-place match follows +0x304 bit 9
+  (set on regs 1, 35, 43, 45 and 46).
+- **Filing order (observed).** The regulations of both keys are reset before any is filed (the new records start in key 13's old slots), then the
+  masters are filed in call order (44, 46, 104, then 41), not in include-table order (104 first).
+- **Port (f96c5dd).** `include_key_event_year` takes the date's year; reg 46 as above; one reset pass; master order. ml_wc_qual part F: with the
+  game's lists 92 of 92 records equal in slot, round, date and sides; through the day step from 4 August 92 of 92 in slot, round and
+  date, the four entrant sets equal. The order inside a pot is random and not compared.
+- **Effect on the default audit, attributed (observed, port against port).** f96c5dd against dff43ce, five seasons, CPU agents off: 490 steps identical, first
+  difference step 491 = 5 August 2023. With the generator put back after the August filing in both versions, only the
+  tournament state differs from that step until step 528 (29 September), with the same generator state at every step. There the condition pass, which
+  walks the next date's teams in match-record order, makes the same 10,639 draws with the same bounds, but gives them to other
+  players: 30 September has the same 67 matches in another record order, because the new tournament records occupy other slots.
+  From step 530 (3 October) the generator differs as well. So the rest of the world changes through two channels only, the August draws and the record order,
+  up to the step where the runs part for good; later steps were not attributed one by one.
+- **What is and is not established (2026-12-22).** Confirmed by the capture: the 5 August 2023 filing (which tournaments, their entrants, record slots, rounds and
+  dates; the sides given the game's lists, since the port's own draw is random and pairs other teams). Probable, static only: the
+  2027 recurrence of keys 12 and 13; no capture spans it. Outstanding: the knockout rounds after the groups (S145-2). T7: the order of returns, leavers, ageing,
+  agents and youth path is corrected; the port still develops before the season builds, the reverse of the game (S145-1), and the January
+  transfer shortfall is unresolved. The later downstream differences of the new baselines were not individually traced.
+- **Baselines (user approval 2026-12-22):** c27j / c27joff, fc1i and ia2s145 replace c27i / c27ioff, fc1h and ia2s141, which are kept. Expected and observed first
+  difference: 5 August 2023 (STEP 491, fresh STEP 635).
+- **Not ported, optional (S145-2):** filling regs 42, 43 and 45 after their groups (date functions 0x1415824B0 and 0x1415822B0, tables 0x14298E3A0 and
+  0x14298E420). No capture spans July 2024.
+- **Cross-platform coverage.** Windows chosen: dumps and short, unambiguous decompiles. The PS4 reference was queried for 0x14157E850,
+  0x141583DB0, 0x141556200, 0x140FD19A0 and 0x1412E2770: no candidate for any, so no PS4 corroboration.
+
+### Session 145, follow-up (2026-12-22): even-year calendar stops and the stored-wage rule checked on existing captures (Tracks B and C)
+
+What changed for the game: nothing in the port. Two S1b questions are answered from captures already on disk, so one mandatory VM run is no longer needed and the
+stored-wage gap has game evidence. Milestone S1b.
+
+- **Even-year stops (register row 28; confirmed for 2022).** Session 124 wrote that no capture of May or June of an even year exists. That was wrong: probe 47 logged
+  every day step (MatchSim_RunDay 0x141333AD0) from 14 March to 25 July 2022. Its May and June 2022 steps include 25 May, 22 June and 23 June, the
+  three stops the calendar correction (C27f) added, and otherwise equal the port's 2022 list, except that the game also stops on 27 and
+  29 June. Cause of those two not looked for: the capture has a user club, the compared port run (c27j) has none. The same rule for
+  2023 and 2024 stays static.
+- **Stored wage scaling (Finance_Player_WageValue 0x1415681C0; confirmed on probe 114).** 29 players hold a stored wage, age and rating. The rule read in session 144, stored wage x
+  (rating / stored rating) ^ |age - stored age|, truncated, was applied to six dumps from 7 March 2023 to 1 February 2024. These players' contract wage changed 16
+  times between dumps; 15 new wages equal the scaled value at one end of the interval to the unit, none equals the unscaled stored wage. The
+  port pays the unscaled wage. By 1 February 2024, 25 of the 29 differ by more than 10 %. Two records had been reset to 17-year-olds by March 2023: the game pays 6,904 and
+  3,853, the unscaled values are 35,000 and 23,000. Ported in closure package A (below). Tool `private-reference/probe114/wage29.cpp`.
+- **T7 A8** (FL27) is an offline run by its approved criteria (`docs/fl27-acceptance-criteria-2026-12-07.md`, start state from a season switch); the runtime reconciliation listed it as a VM
+  run by mistake.
+- Cross-platform coverage: Windows captures only; no static reading was needed.
+
+### Session 145, closure package A (2026-12-22): stored wages in the season (Track C, branch `s1b-close`)
+
+Gameplay: 29 players have a wage set by hand in the game's data. Their pay now follows their rating and age when they renew, move or get an
+offer, as in the game. Before, renewals and transfers ignored the hand-set wage and offers used it unchanged.
+
+- **I1, stored wage (Finance_Player_WageValue 0x1415681C0; confirmed on four captures).** The port had three copies of the wage rule: the
+  offers' copy returned the stored wage unscaled, the copies of the renewals and of the season switch / permanent moves never read it. They are
+  one function now (`detail::wage_rule` over `finance_player_wage`, `career_values.h`). The branch was read again in the assembly
+  (0x141568278..0x14156830E); nothing is fitted. The 1 January renewals pass the age after the day's ageing, as their other rules do.
+- Runtime comparison, renewed contracts whose wage equals the game's (`tests/game/renewal_test.cpp`), before -> after: probe 48 (1 July 2022)
+  5,133 -> 5,151 of 5,153; probe 42 (1 July 2021) 3,161 -> 3,174 of 3,176; probe 47 (1 July 2022) 5,141 -> 5,159 of 5,161. On probe 42 the renewed
+  loan returnees go from 104 to 105 of 105. The two reset retirees with a stored wage, the 2 misses of the 805 of probe 48, hold the rule's
+  value too (records 1969 and 1977: 6,196 and 3,507 at age 16). The unit test holds two contract wages of probe 114 (6,904 and 15,072).
+- **What is left are star players.** The 6 remaining misses are records 1289 and 962 (both 2022 captures), 6871 and 811: class 5 to 7, no stored
+  wage, the game pays 6 to 19 % more. This fits the unported star term (Finance_Player_StarTerms 0x141568D00, decision D2); the term itself was
+  not evaluated for them (probable). Size of that limit: 2 of about 5,150 renewals a summer.
+- **Difference trace, five seasons against c27j:** the generator state is identical at all 945 steps. The saved states differ in the players'
+  component only, first at the 2021 season build; the audit log differs only in the wage and club wage bill lines. Same with the idle user.
+- Cross-platform coverage: Windows only; ps4ref has no pair for 0x1415681C0 (session 144), and four Windows captures decide it.
+- **S145-1, 1 January order (now observed; it was read from the code only).** `edit45_se8` was taken inside the 1 January 2022 step, at the 8th
+  SetEntrants call of the season builds. Against the day before (dump 20): age changed on 17,289 of 17,289 players, all 4,762 match records of the
+  calendar-year regulations are gone, abilities changed on 11 players only. The development had not run, so the builds come first. Probe 114's
+  dump of 1 January 2024 is earlier in its step (all ages changed, abilities on 7 players, match records untouched); by 3 January abilities changed on 17,150. The port now
+  develops after the builds and before the youth path, as ML_DayStep_Outer 0x1413007D0 does. Tool `private-reference/s1bclose/order45.cpp`.
+- **Difference trace of the order change, against the commit before it:** identical up to the step into 2 January 2022 (step 159), the first new
+  year. There the development and the builds swap their places in the draw sequence, so everything later is a different random course. Checks that
+  do not depend on the course: no new failure or invariant line in either five-season audit. 24 of 24 focused tests pass (none skipped).
+
+### Session 145, closure package B (2026-12-22): scouting at career start and after a find (Track C, branch `s1b-close`)
+
+Gameplay: a new career now starts with the user's scouts in the state the game gives them, so scouting runs from the first day of a career built
+from the installed files. When scouts find a player, the find is reported once and the list is emptied. Before, the port kept the list and
+set a new wake-up date for the user on every following day.
+
+- **I2, posting the finds (S131-2r; static, probable).** ScoutComponent_CallerA 0x140F1DB90 runs inside MLMode_DailyComponentsStep 0x140F67630 on the arrival day, after
+  ML_DayDriver. ScoutComponent_PostFound 0x140F1B5C0 sends message 0x24 for each found entry of category 6, 7 or 8, otherwise 0x2F with the count, and
+  empties the found list (+0xA68). It draws nothing. Runtime side: in probe 114's dumps the user's wake date stays in the past between finds, which a list
+  that is never emptied would not allow. The message texts and the screen they open are not ported (reported).
+- **The search for event 0x31 (stops set to "Never") cannot run.** The type is not in the static table 0x14298A9E0 (200 rows) and in none of 172
+  dumps over 26 months, so nothing was ported for it.
+- **I3, the block at career creation (probable; equals one capture).** ScoutComponent_InitBlock 0x140F1C8F0, then the third setup pass ScoutComponent_SetupRecords 0x140F1DEB0:
+  three records with the career's first day, record 0 active, records 1 and 2 inactive, 32 empty entries. The result equals the block captured by probe 92
+  field by field (`scout_day_test`). The scouts' country list comes from the user's own Country.bin; it equals the table in the dump.
+- The career's first day (+0x178946C) is 2020-08-01 in every dump up to February 2024: it is never rewritten, so there is no season-start writer to port.
+  The gate's first-window branch was already ported in session 131.
+- **Difference trace against the commit before it.** Idle-user audit, five seasons: all 946 steps have the same generator state; only the `scout` component of the saved
+  state differs (19 checkpoints). Fresh career: first difference at step 32, 2 August 2020, where the user's scouts now draw (scout steps 0 -> 134);
+  everything later is a different random course. Failure and invariant lines 23 before and 23 after. 29 of 29 scouting, creation, save and career
+  tests pass, none skipped.
+- The audit's scripted scenarios no longer need their empty scout block (a fixture); they use the constructed one.
+- Cross-platform coverage: ps4ref has no confirmed pair for these functions (0x140F1B5C0 has one candidate, eboot RVA 0x126B330, score 0.76, not checked).
+  Windows only; probe 92 decides the start state.
+
+### Session 145, register row 29 (2026-12-22): the transfer settings, checked by running the game's own functions (Tracks B and C, branch `s1b-close`)
+
+Gameplay: the General Settings for transfer stops, transfer frequency, negotiation difficulty and first window behave as in the game at every
+setting value. One error was found and corrected: how the game classifies a day when the user has the stops set to "every 5 days" or "once a month".
+
+- **Method (evidence class: oracle equivalence, not a runtime capture of a changed setting).** `src/tools/oracle/spec_ml_settings.py` runs the original functions on six dumps
+  (2020-08-01, 2021-05-09, 2021-11-18, 2022-09-01, 2023-08-02, 2024-02-01) with each setting value written into the dump's settings block;
+  `settings_port.cpp` prints the port's answers for the same dumps. Two callees that read an object outside the dump (0x140F80920, 0x140F80A10) are declared
+  as answered 0; the tool states this in its output.
+- **Results.** Day status, 365 days x 4 stop settings x 6 dumps: 8,760 of 8,760 equal after the correction. Before it, 165 of 1,460 differed on one dump.
+  Transfer window gate: 5,280 of 5,280 equal. Negotiation difficulty: the renewal score term is 40, 20, 0, -20, -40 for all 191 players evaluated, the player's
+  base chance 20, 10, 0, -10, -20 (63 cases, 2 of them at a clamp), the selling club's base chance follows table 0x1427F8430 (70, 60, 50, 40, 30; 65 cases). The port
+  already used these values.
+- **Correction (`ml::event_day_status`).** The game counts the days since the last stop up to **today**, not up to the queried day, and tests year and month of today. It reads every
+  slot of the day's calendar row (Calendar_DayRowEventTypes 0x141516930), whatever year the slot is dated. Days of the 15 season-event rows count as status 1.
+  Event 0x28 gives 2 when the user's club plays in round 51 of regulation 16; events 0x36 and 0x37 give 2 when the user's club won its knockout, else 1. These three
+  were reported as unread before.
+- **Changed test expectation.** Two expected values in `wake_date_test` (stops 5 and 31) came from the earlier reading, days counted to the queried day. They now
+  follow the emulated original. The evidence is the 8,760-day comparison above.
+- **Difference trace against package B:** idle user and fresh career: all metrics and generator states equal; only the user squad's development progress differs
+  (16 and 20 checkpoints), because the monthly development turn reads the same day status. The audit's "needs unread calls" lines (15) are gone.
+- Not covered: a career in which the player changes the settings on the screen (probe 115 is staged for that).
+- Cross-platform coverage: ps4ref has no pair for 0x14150D990 (its candidate is a different function); Windows only, decided by emulation.
+
+### Session 145, closure item I4 (2026-12-22): buying a player who is already on loan at the user's club (Track C, branch `s1b-close`)
+
+Gameplay: no change to the game code. A new five-season test career now covers a case no earlier one reached: the user borrows a player and then buys him from his owner.
+
+- **Scenario `loan_buy`** (IA2, `tests/game/audit_script.cpp`): 30 days after a loan starts the script sends the owner a transfer bid, once per loan. Run: exit 0, no unsupported
+  boundary, no invalid status change; two runs give the same metrics and states. 69 loan offers, 14 bids for borrowed players, 30 agreements accepted, 8 of them through the route for a player with a
+  registered loan (metric `accept_purchase.registered_loan`; 0 in every earlier scenario), 22 moves executed for the user. 130 further acceptances were refused by the
+  pre-check because the squad was full (code 3).
+- **One orphaned contract entry, explained (static, probable; no capture).** The user's purchase of player 325 was due on 1 July 2021; his loan ended on 30 June. The loan return sends him
+  back first, then the purchase only rewrites the contract, so the user has paid and does not have the player. The original code does the same:
+  ContractExpiry_PostMove 0x140FCFAF0 posts the return move for every loan whose end has come, whether or not the option was exercised or a purchase is
+  agreed (the option's state only decides whether the held contract is marked expired), and TransferManager_ExecuteDeal_B 0x140F14770 never looks at the club the player is
+  at. It moves exchange players only. The case needs an agreement made while the window is closed for a loan that ends the day before the window opens. The
+  existing `loans` scenario contains it too. Kept as it is; the audit now prints one line per orphaned entry.
+- Not captured: this case in the original game. It is recorded as a limit, not as confirmed behaviour.
+- Cross-platform coverage: the PS4 executable was not consulted; both Windows functions are short and unambiguous here.
+
+### Session 145, closure item I6 (2026-12-22): special development phases, and what an inactive user's career still reports (Tracks B and C, branch `s1b-close`)
+
+Gameplay: no result changes. The six special development phases of the user's players that the port does not compute (1, 2, 18 to 21) are now understood: four of them can only
+be reached after the user has played matches, which needs the match engine.
+
+- **Gates read (PlayerDev_SpecialPhaseGate 0x14153D290 and its callees 0x14153D0A0, 0x14153D440, 0x14153DD90, 0x14153CDD0; probable).** Phase 1 needs an appearance and the table entry's join state 3 (set
+  by MLUser_OnPlayerJoins 0x140EF3DC0); phase 2 needs ten matches with the top rating (counter written by MLUser_MatchPost_TrainingCounters 0x14132ADD0); phase 20 needs 50 appearances at age 21 or
+  less; phase 21 a place among the best three of a match counter (MatchSim_UserMatchRecordPlayer 0x141349EE0) at age 23 or less. Phases 18 and 19 use the date of the last phase change, the date the player joined
+  the club, and the age.
+- **Runtime side.** 508 dumps hold 36,963 entries of the user's table. The counters of phases 2 and 21 are 0 in all of them, and no entry
+  combines join state 3 with an appearance, so no capture shows phase 1, 2 or 21 being reached. 4,350 entries have 50 appearances or more (phase 20's first condition).
+- **Port.** `special_phase_excluded` answers "no" where the data the port holds already decides it. Only cases that remain open are reported as unsupported. In the five-season idle and
+  fresh careers none remains (before: 1,172 and 341 reports). Metrics, generator states and saved states of the fresh career are identical.
+- **Obligation.** The match counters come with the match engine; the join date and the date of the last phase change with their first user. Until then phases 1, 2, 20 and 21 cannot occur in the port.
+- **Inactive user, categories explained.** (a) Players whose "owner" field (+0x164) is not their club: the original never clears the field when a player moves. The game's own dumps show
+  the same growth: 1,750 in March 2021, 4,260 on 1 July 2023 and 4,912 on 3 October 2023, the port 1,750, 4,232 and 5,007. Not an error. (b) The user's squad falls below 18 (first on 3 October 2024 in
+  the five-season idle audit), because nobody signs players for an inactive user. Checked on probe 114, whose user was inactive from March 2023 to February 2024: the port started from its first
+  dump keeps the same squad as the game at all four compared dates (32, 32, 29 and 29 players; the same three leave in summer 2023, nobody joins). A squad below 18 itself was not
+  captured; the drop there is the same rule carried on for one more summer (probable).
+- Tool: `private-reference/s1bclose/idle_cats.py`. Cross-platform coverage: Windows only; the gates are short functions, and the counters are settled by dumps.
+
+### Session 145, closure item I5 (2026-12-22): which player record fields the constructor leaves out (Track B, branch `s1b-close`)
+
+Gameplay: nothing changes. The check answers whether a career built by the port starts with incomplete player records.
+
+- PlayerRecord_Init 0x140AA1700, PlayerRecord_Copy 0x140AF06D0 and PlayerRecord_Unpack 0x1412E4C60 were read in full. They draw no random numbers, so nothing is missing from the generator's course.
+- **Fields the port does not hold (values from four dumps, creation to February 2024):** the national squad references +0x130 and +0x134; the contract end's day +0x13B (31, or 0 without a contract);
+  +0x140 bits 7 to 29 (non-default for about 350 players at creation, 8 later); +0x158 (0 at creation, set for 2 to 8 players later); the club-join date +0x168 (1 January or 1 July 2020 at creation).
+- **Who reads the join date:** the gates of phases 18 and 19 (item I6), the contract tracker's squad entries (0x140F087B0) and awards and news code that is not ported. No ported rule reads any of these fields, so
+  nothing is ported now. The join date enters the World with its first user.
+- Confidence: probable (search for the field offsets in the code plus the dumps; indirect accesses would not be found).
+- Cross-platform coverage: Windows only, whole-record dumps decide the values.
+
+### Session 145, closure item I7 (2026-12-22): the emulated career setup runs to its end again (Track B, branch `s1b-close`)
+
+Gameplay: nothing changes. The strongest check of the career's first transfer search is valid again: the original setup function, run in the emulator, leaves the random
+number generator exactly where the real game left it.
+
+- **Result.** `src/tools/oracle/spec_transfersteps.py` on `ts65b.dmp`: MLSetup_TransferSteps_Run returned; 550 generator calls, all from MLSetup_TransferSteps_Scouting 0x140F31E50; generator at the end
+  9767aa4c 52074700 5a877f54 8c19ba6e, equal to probe 65b. The layer lists hold 29, 70, 180 and 275 entries, built after 0, 28, 97 and 276 calls.
+- **Cause of the stop recorded on 2026-11-29.** There was no endless loop at 0x1414BB790. The setup sends back about 880 loans, each about 8 million emulated
+  instructions, together over 7 billion; the script stopped at 3 billion. The old and the present emulator reach the same state at 300 million
+  instructions. The default limit is now 40 billion (about 30 minutes of run time).
+- The results that rest on this tool (session of 2026-11-26, K7 stage) are oracle equivalence again. The second part of the script (`--daystep`) was not run.
+- Cross-platform coverage: not applicable (a check of the Windows executable's own function).
+
+### Session 145, closure package E (2026-12-22): the one time-boxed attempt at T7's January shortfall (Track C, no code change)
+
+Gameplay: nothing changes; the computer clubs' original transfer search stays switched off. With it on, the clubs still make too few deals in January.
+
+- **Measured again after the 1 January order correction** (probe 114, 31 December 2023 to 1 February 2024, port chained from March with three seeds): permanent moves game 213, port 164 / 173 / 170 (before
+  147 to 170); new loans game 217, port 117 / 129 / 143 (before 124 to 131). The gap remains.
+- **Three leads tested, none explains it.** (1) A rule on the date a player joined his club: the two unported readers in the 0x140F code area (0x140F45A40, 0x140FAA670) are a news
+  template for the user's club and a listener without a direct caller, not the clubs' search. (2) Too few passes: the port already runs one agents' day per calendar date in January.
+  (3) A missing kind of loan: the game's January loans end on 30 June (134) and 31 December (88); the port has both, each about half (68 / 51 and 66 / 66).
+- So the rate of deals is too low across kinds, ages and loan lengths, while the supply of players is equal (session above). Nothing was fitted. By decision D3 the
+  question moves to T7's own milestone; the next useful evidence is a capture of the agents' passes in January (runtime register row 13).
+- Tools: `private-reference/probe114/jan_chain.cpp`, `row23b/`. Cross-platform coverage: Windows captures only.
+
+### Session 145, probe 115, first career (2026-12-22): the computer clubs' moves of 1 August, a second club search, and the 5 August draw (Tracks B and C, branch `s1b-close`)
+
+Gameplay: in a career that starts in August, the computer clubs now make their first transfers on 1 August, as in the original (25 moves in the captured career). The national-team
+qualifying groups of 5 August are drawn exactly as the original draws them, order and kick-off times included.
+
+- **Capture.** Career 1: club id 107, coach 136021, created 1 July 2020, played to 19 September without transfers of the user's, default settings, from 21 August stops "Never". Eleven EditData dumps with the generator state at each stop
+  (`private-reference/probe115/out/`, `snap115_partial.log`). No debugger. Careers 2 and 3 (other settings) are not played yet.
+- **Row 30, answered (confirmed, exact).** The setup sends 875 loans back. Beyond that, exactly 25 players change clubs before 1 August, and all 25 are one club pass of 1 August: ComAgent_DailyClubPass
+  0x140F2EAF0 calls ComAgent_SearchPassClubs 0x140F2B310 when Calendar_TransferWindowStatus 0x14150D990 gives 2, which holds on 1 August because today is the setup's stop date (+0x1789474) and the
+  August-start flag has just been cleared. From the game's 1 July generator state advanced 13,361 draws, `scout::run_creation_club_pass` makes the 25 deals, leaves all 555 club squads equal to the game's, and after 1,171
+  draws ends on the game's 1 August state (26984ad6 8d323a83 88c429bd 0f2b3b8f). The position was found by trying every one between the two dumps; the July days' own draws are not reproduced.
+  The 23 moves of probe 56 have the same origin (probable; that career was not replayed). Port: `ml::run_until`, on the step that clears the flag, with either transfer model. Test `season_start_club_pass`.
+  `august_start_gate` expected unchanged squads through 1 August; it now asserts them to 31 July and moves on the step to 1 August, by this capture.
+- **The second club search of a day (confirmed; T7 only).** On 1 July 2022 (probe 48) the log's draws 147,952 to 148,662 are a club search after the day's deals have executed, not a layer pass: position quotas and samples for four clubs.
+  With the first pass's deals executed, the port finds the same four clubs in the same order with the same 711 draws; three of the four signings are in the next day's dump, and the pool sizes of the third club are larger by the players the layers had
+  planned (probe 48 holds no layer state). This corrects "The layer passes are 3,486 to 148,662 ... 44 PlanTransfer" (2026-11-30, T7a): the layers end at 147,951 with 40 planned transfers, the second search plans 4.
+  `scout::run_agents_day` now flushes, searches again on a day of window status 2, and flushes again. Test `daily_club_pass`.
+  Not ported: the same function's second call of the day, from MLDay_TrackerComponentsStep 0x140F67E10 (it acts only while a club is still short after the search above).
+- **Row 5, answered (confirmed, exact).** Between the dumps of 1 and 7 August 2020 (25,570 draws apart) the lists of regulations 36 to 41 take draws 6,397 to 6,488, one after the other, and the port's picker gives all six in order.
+  So every list of the day is drawn before any fixture is filed. The port filed the first tournament's fixtures (568 kick-off draws) before drawing regulation 41's groups; `build_include_keys` now takes all events due on the day.
+  Regulations 36 to 41 and their groups: 332 of 332 records equal in slot, round, date, sides, kick-off time and venue. Test `ml_wc_qual` part G.
+- **Row 29, default settings and "Never" (partly answered).** The stop date +0x1789474 written at each stop equals the port's rule on 8 of 8 chained steps; the port's day-status rule gives the game's next stop on 6 of 8 intervals, all 5 with "Never".
+  The other two are the jump to the season start and a step in which the wake date was written while days passed. The user wake date is equal on 5 of 8; the three misses fit a scout's find dating it to the next day (probable; scout state is not in the dumps).
+- **T7 against the default model, new evidence for decision D3.** Players who change clubs per interval of August 2020 (to 7, 21, 27 and 31 August): game 30 / 204 / 199 / 222, T7 about 36 / 204 / 287 / 211, default model about 290 / 512 / 139 / 51.
+  Summer 2023, from the game's dump of 28 June to 15 September, two seeds with the second search: club to club game 1,056, port 1,072 / 1,088; free adults 54, port 52 / 61; free youths 99, port 124 / 108; loans 346, port 290 / 322.
+  The earlier summer figures (this session's probe 114 comparison) started from the game's dump of 1 July 2023, which lies inside that day's step before the youth resets, so its free signings are not comparable with the port's; the June start is.
+  January 2024 with the second search: permanent 151 / 176, loans 148 / 123, free 13 / 15 (game 213 / 217 / 17): the shortfall stays.
+- Tools: `private-reference/probe115/*.cpp`, `status_emu.py`. Cross-platform coverage: Windows captures and decompiles; the PS4 executable adds nothing to a draw-exact capture.
+
+### Session 145, probe 115, careers 2 and 3 (2026-12-23): the transfer settings in the game, and what "1st window transfers: Disabled" really stops (Tracks B and C, branch `s1b-close`)
+
+Gameplay: with "1st window transfers" disabled, the computer clubs now stay almost quiet in the first window, as in the original (2 moves in August 2020; the default model made about 780).
+Offers for the user's players stop as well. The setting for the computer clubs' transfer frequency still has no effect in the default transfer model.
+
+- **Capture.** Club 107, both created 1 July 2020, no debugger, no transfers of the user's. Career 2: frequency 0, negotiation 0, stops every day to 4 August, then 4 / 4 / every 5 days to 31 August
+  (14 dumps, `private-reference/probe115/out/c2`). Career 3: first window Disabled, the rest default, to 19 September (8 dumps, `out/c3`). Log `out/snap115_all.log`.
+- **The club pass of 1 August, two more careers (confirmed, exact).** From the game's 1 July generator state advanced 13,361 draws, the same number as in career 1, the port makes the game's 24 and 23 deals, leaves
+  0 of 555 club squads different and ends on the game's 1 August state. It runs with the first window Disabled too. Test `season_start_club_pass` part 1 (three careers).
+- **What the setting gates (confirmed for the club pass and the daily search; probable for the player events).** ComAgent_DailyWorkGate 0x141571900 guards ComAgent_DailyWork 0x140F2E190 (index rebuild, layer searches),
+  the scouts and PlayerEvent_DailyStep_ML 0x140F2F350. ComAgent_DailyClubPass 0x140F2EAF0 has no such test. In career 3 two players join club 1595 between 1 and 21 August and nobody else moves until 31 August.
+  - Port before: `run_agents_day` left the whole day out; the default model ignored the setting (780 moves from 1 to 21 August); the player events ignored it. This corrects "no daily work" of session 131.
+  - Port now: the gate closes the daily search, the default model's window days and the player events. The club pass runs on the days the game stops on. From the game's 1 August dump both models give 2 moves, both to club 1595, none
+    after (which players depends on the generator, not compared). Test part 3. No reference uses the setting.
+- **Stops (confirmed).** The port's day-status rule gives the game's next stop on 17 of 17 intervals (every day 3, every 5 days 8, default 6), with match days. The stored date +0x1789474 agrees on 16 of 17 chained steps.
+  The one miss is the day the user changed the setting: the game had decided that day's status when the stop's menu opened (flag +0x178950D set, +0x1789478 = today), the port decides it when the day is left.
+  The port has no command for changing settings yet; recorded for the UI's settings screen.
+- **Wake date.** Equal on 15 of 17 steps; the two misses (27 August in career 2, 16 September in career 3) are dates of a scout's find, as in career 1 (probable; the scout state is not in the dumps).
+- **Transfer frequency, evidence for decision D3.** Players who change clubs in career 2 up to 4 (lowest), 9, 14, 19, 22, 27 and 31 August (highest): game 2 / 36 / 61 / 137 / 115 / 385 / 275; the original search (T7), two seeds,
+  4 / 38 / 78 / 125 / 157 / 371 / 316 and 3 / 30 / 89 / 133 / 188 / 391 / 261; default model 176 / 189 / 214 / 175 / 68 / 110 / 51. The default model does not read the setting, so it is an explicit limit while T7 is off.
+  - Default model in January 2024 (from the game's dump, two seeds): permanent 250 / 249, loans 212 / 207, free 72 / 81 (game 213 / 217 / 17; T7 151 / 176, 148 / 123, 13 / 15). There the default model is nearer in permanent moves and loans.
+  - Summer 2023 from the game's dump of 1 July: permanent game 888, default 989 / 998, T7 875 / 904; loans 332, 600 / 566, 302 / 297.
+- Tools: `probe115/pass_c2.cpp`, `august_set.cpp`, `chain_all.sh`, `moves.cpp`; `s1bclose/callers.py`. Cross-platform coverage: Windows captures and Windows decompiles of the gate's callers; no PS4 pair exists for the gate, and the captures decide.
+
+### Session 145, career defaults (2026-12-23, user decision D6): scouting, player events and incoming offers on (Track C, branch `s1b-close`)
+
+Gameplay: a career with a user club now has its scouts working, daily events for its players, and offers from computer clubs for them, without switching anything on.
+
+- `ml::career_options` is the one place that decides what a running career uses; `src/platform/ml_cli.cpp` starts from it. `MlOptions{}` stays the bare set for replay tests and the reference audits, so no reference changes
+  because of this. `PES_AUDIT_DEFAULTS=1` makes the audit use the function; `PES_ML_BARE=1` gives the program the earlier set. Test: `construct_world`.
+- The scouts run only when the World holds their block (new career, save). A World loaded from a memory dump has none and keeps the placeholder draw.
+- The computer clubs' original transfer search stays off (D3): the transfer frequency setting has no effect under the default model. No cross-platform work: a choice of defaults, no new reading.
+- Verified (run s145fdef, 576d90f): five seasons, idle user, 16 save / resume round trips with the same end state, 152 offers queued and posted, 305 event posts, 132 scout steps, no new invariant break. Attribution: the
+  earlier configuration plus `PES_AUDIT_OFFERS=1` gives the same state and step trace byte for byte; without the offers the first difference is step 18 (2020-07-19). Regression evidence, not a comparison with the game.
+
+### Session 145, S1b acceptance: emulator evidence check (2026-12-23, Tracks B and C, no code change)
+
+Gameplay: nothing changes. The check asked whether results obtained by running original functions in the emulator could be wrong because the emulator started from other data than the game.
+
+- **Question.** pesemu maps the initial contents of `.data` from the program file. Startup code can change them before the game uses them. The match-engine session raised it as a risk; the user asked whether any
+  actual S1b acceptance evidence is affected.
+- **Size (measured).** File against the running game (probe 64 `data64_a.bin`, probe 65 full dump): 45,808 of 3,360,768 initialised `.data` bytes differ. `.data1` and `.xtext`: 0 differ.
+- **What the port reads from the file.** The slot table 0x1434EECC0 and the key table 0x143509750 are unchanged. The kick-off table 0x1434FDF00 differs and is known to: the port rebuilds it as the startup code does. All nine
+  initialised `.data` addresses named in `src/` are unchanged. Of 19 seeded data rows in that range two differ: a menu string table and SecurityCookie 0x14350B340.
+- **What the emulator checks read.** Every check the project cites was run again with a recorder on these reads (`private-reference/s1bclose/datacheck/wrap.py`): the 16 programs in `src/tools/oracle` that take data from
+  the file, and `cap_score`, `spec_link`, `spec_match_squads`, `spec_as_all`, `status_emu`, `spec_scout_step`. The only differing address read by any of them is SecurityCookie, loaded and combined with the stack pointer at
+  function entry and compared at exit; no result depends on it. `spec_transfersteps` takes `.data` from the capture and is not concerned.
+  Two older programs in `src/tools/oracles` were not rerun: `emu_autoselect.py` ran on captured ranges (`--snapshot`; the same function is covered by `spec_as_all`), `tab_setters.py` runs leaf setters without data.
+- **Results repeated on the way:** the results agree with the recorded ones. Whole-dump runs: line-ups of 658 of 658 computer teams, development pass 17,289 of 17,289 records in
+  each pair, development phase and step 17,289 of 17,289, extra-time rule 10,209 of 10,209, contract remap 2 of 2 states, day status 1,460 of 1,460 cases, squad importance 416 of 416. Smaller samples than originally, for time:
+  `spec_autoselect` (10 clubs), `spec_club_strength` (20 clubs, 2 changed states), `spec_contract_remap` (400 players). The contract chain gives its recorded 7,385 of 7,441 kept contracts, the 56 others explained in
+  `docs/oracle-poc-2026-11-24.md`.
+- **Limits.** `spec_scout_step` stops on the probe 66 captures at memory that is not in them (fail closed) and needs its hand-made inputs for a full run; it was not completed here. The scouting port rests on
+  `scout_step_test` (three captured game steps, every byte). The check covers `.data` as it is at the two captures, both in a Master League career; it does not say when a value changes.
+- **Verdict (confirmed for the checks listed):** no S1b acceptance evidence is affected; affected experiments: none.
+- Cross-platform coverage: Windows only; the question concerns the Windows program file.
+
+### Session 145, T7 item J1 (2026-12-23): January is quiet because the port starts the search's cycle at the wrong point (Track C, no code change)
+
+Gameplay: with the original transfer search on, computer clubs made too few deals in January. Most of that gap was not a missing rule. The clubs take turns through three sets of search rules, and the turn is part of the career's
+state. The game keeps it in the save. The port loses it at every load, and every comparison run started from a capture began at the first set.
+
+- **The cycle (confirmed by reading earlier, probe 69).** PlayerSearch_Layer_NextClubBatch 0x140F9ADD0 hands out 3, 6, 9 and 12 clubs a day in the four layers and moves a layer to the next set (2, 3, 4, 2) at the end of its list.
+- **One pass per window day, kept across seasons, saves and the yearly change of the lists (confirmed on three captures, all four layers exact, `t7/jan/phase.py`).** 17 March 2021 (probe 72): 64 passes from set 2, cursor 0, which is
+  31 days of August 2020, 31 of January 2021 and 2 more at the career's creation (cause of the 2 not read). 1 July 2022 (probes 69 to 71): 93 more, 62 summer days and 31 of January. 18 July 2022 (probe 73): 17 more.
+  The list sizes change in between (30 to 33, 274 to 271) without a cursor reset, although PlayerSearch_Layer_BuildClubList 0x140F9AB20 resets it; so another path updates the lists (not read).
+- **What each set does (measured in the port).** Set 4: many loans (2.8 to 4.9 a day in layers 1 to 3). Set 3: free signings of young players by the lowest layer (2.5 a day; nearly none elsewhere). Set 2: quiet.
+- **January 2023, week by week (probe 51 against the port chained from 19 December, four random courses, cycle at its start):** loans 45 / 10 to 16, 66 / 19 to 24, 44 / 22 to 28, 26 / 28 to 41. So the port was late, not uniformly slow.
+- **Test 1, January 2023, cycle computed from the July 2022 capture plus 62 days (nothing fitted; five courses each, 2 to 31 January):**
+
+| | game | cycle at its start | cycle computed |
+|---|---|---|---|
+| permanent | 244 | 143 to 168 | 202 to 238 |
+| loans | 205 | 100 to 132 | 186 to 219 |
+| free signings | 72 | 21 to 33 | 52 to 62 |
+
+- **Test 2, January 2024, another career (probe 114), cycle computed only from the date (250 passes), chained from 7 March 2023, 31 December to 1 February:** game 213 / 217 / 17; cycle at its start (two courses) 179, 182 / 135, 121 / 15, 14;
+  computed (two courses) 184, 220 / 193, 177 / 16, 28.
+- **The game was 5 passes further than computed in January 2023 (probable).** Its deals by layer and day show the lowest layer's free signings from 7 to 29 January, 23 days, one full set; layers 2 and 3 are 5 passes ahead, layers 0 and 1 are
+  compatible with it. With 5 passes added, the port's free signings start on 7 January as in the game, none fall on the 30th, and 1.6 on average come on the 31st (game 0); 59 to 73 in ten courses; loans and permanent moves stay about as in the table. **Cause found later the same day** (entry "T7 items W3, W1, J2 and A3"): the deadline day repeats its
+  day step; the log has 31 August 2022 six times. The guess written here first, a pass repeated by loading a save, is refuted by the save files.
+- **Left of the gap:** permanent moves of January 2023 stay below the game (at most 238 against 244). Whether that is more than chance is for the ten-course check (W5).
+- **Consequences.** (1) W3 is answered in kind: the clubs' lists, cursors and sets belong to the career save; the port keeps them only in a session snapshot (`world_save.h`), so a loaded career restarts the cycle. To be ported.
+  (2) Earlier January comparisons started from captures without the cycle and understate the port; the session 145 "January shortfall" figures are superseded. (3) No capture is needed for J3 at this point.
+- Tools: `private-reference/t7/jan/` (jan_day.cpp, jan_daily.cpp, setsig.cpp, layers_of.cpp, bylayer51.py, phase.py). Cross-platform coverage: Windows captures decide a question of state; the PS4 file was not used.
+
+### Session 145, T7 items W3, W1, J2 and A3 (2026-12-23): the January gap is closed; the search cycle, the second daily call and the kept club plans (Tracks B and C, branch `t7-january`)
+
+Gameplay: with the original transfer search on, computer clubs now make as many deals in January as in the game. Three things were missing: the turn-taking of the clubs was lost at every load, clubs got only one of their
+two daily looks for players, and the game's clubs plan with a slightly old picture of their own squad, which the port refreshed every day. All of it is behind the search switch, which is still off by default.
+
+- **W3, the cycle belongs to the career save (confirmed).** `MLNegotiations_WriteSaveBlock` 0x140F717B0 writes each search layer's cursor, set and club list; `MLNegotiations_LoadSaveBlock` 0x140F6DA40 reads them back through
+  `PlayerSearch_Layer_Construct` 0x140F9A2B0, `PlayerSearch_Layer_AddClubsInBand` 0x140F9BF00 (all 700 saved handles, filtered by the ranking of the day of the load, no shuffle) and `PlayerSearch_Layer_Store` 0x140F76340.
+  The block was found in all ten career saves held. Port: `scout::reload_search_layers`, called by `career_loaded`; the layers are in the career save.
+- **Save version 32.** Older saves (31 and before) are refused, as at every earlier version; there is no conversion. A load does what the game's does: it keeps cursors and sets, sorts the clubs into the layers by today's ranking,
+  builds the search index again and starts without club plans. So a resumed career continues the cycle, but its later deals differ from those of the uninterrupted run. New career, 14 months, four saves and loads: the cycle is identical at every date;
+  August 2021 gives 510 permanent moves, 232 loans and 190 free signings uninterrupted, 507, 239 and 156 resumed. A session snapshot, which keeps everything, continues exactly.
+- **One pass per window day, proved from the save files (confirmed).** Between consecutive saves of two careers the cycle moved by exactly 33, 60, 4, 3, 26, 19, 60 and 34 passes, the number of window days including the save's own day.
+- **The five extra passes of January 2023 (probable).** On the transfer deadline day the game shows a clock (EditData +0x1795DBC, 12 at its start); the user's actions count it down and the day step can run again on the same date.
+  Probe 51's log has 31 August 2022 six times and 31 January 2023 twice. 62 window days and five repeats give 67 passes, the position inferred earlier from the deals alone. Nothing was fitted. The game's lowest layer
+  confirms it: none of its 152 clubs bought on the two days when that position closes their processes. From creation to 30 May 2021 another career had 64 passes, 2 or 3 more than its window days; the same clock would explain it
+  (guess: no log of that career). The port has no deadline clock: a user who plays on that day gets one pass.
+- **W1, the second daily look (probable; exact on one captured day).** `MLDay_TrackerComponentsStep` 0x140F67E10 calls `ComAgent_DriverStepSearch` 0x140F2E230 and then the club pass, before the date advances. The first searches again
+  for clubs that are still short, on a stop day or a season-switch day; the second acts on days of window status 2. Port: `scout::run_agents_driver_step`. `season_start_club_pass` test: 25, 24 and 23 deals exact, 0 of 555 clubs different.
+  It runs only with the search on.
+- **J2, the kept club plans (probable).** The clubs' agent keeps one plan per club (map at agent +0xAD8). `ComAgent_ClubPlan_RebuildOnChange` 0x140F2B670 builds it again only when the number of players or the sum of their ids changes
+  (`ComAgent_ClubPlan_Invalidate` 0x140F5DA70). Apart from constructor and destructor nothing else uses the map (displacement scan), and the save has no part for it. A player who retires and returns as a youth keeps his id,
+  so on 1 January a club can still plan with its retired starter and look for a replacement much later, or not at all.
+  - How it was found: with W3 and W1 in, ten courses of January 2023 gave 469 to 499 deals against 521. The surplus sat in the lowest layer in one set; demand was equal, and the deals the port did not make were explained only by an older plan
+    (at least 28 of 42 by the squads of 19 December or 1 January). 149 clubs held the same players across 1 January while 539 records were reborn.
+  - Test on another career (probe 73, 7 and 8 July 2022): of 54 captured search results of clubs with an unchanged squad, 51 fit both plans, 3 fit only the plan of 1 July, none fits only a rebuilt one, none fits neither.
+  - Port: `scout::agent_club_plan`, `AgentState::plans`; used by the search, the club pass, the scouts, the player events, the acceptance chance and the user's renewals when the search index exists. A reader without write access gets the same plan
+    but does not store a rebuilt one (shortcut, documented in `club_plan.h`). With the search off nothing changes.
+- **Ten random courses against the game (minimum / median / maximum):**
+
+| | game | port |
+|---|---|---|
+| January 2023 permanent / loans / free signings | 244 / 205 / 72 | 204-230-252 / 189-194-228 / 61-75-78 |
+| January 2024 permanent / loans / free signings | 213 / 217 / 17 | 190-212-233 / 172-194-233 / 15-18-26 |
+| Summer 2023 permanent / free signings | 881 / 85 | 818 to 908 / 74 to 91 |
+| Summer 2023 new loans, two sets of ten | 328 | 261 to 314; 283 to 334 |
+| Summer 2023 releases / loan returns | 66 / 214 | 51 to 58 / 239 to 252 |
+| January 2024 releases / loan returns | 59 / 251 | 36 to 47 / 216 to 251 |
+
+  Releases lie outside in both windows, loan returns in the summer (January at the edge), as they did before J2; the default model misses these and nearly every other count (summer 2023: 990 to 1012 permanent moves, 566 to 577 loans, 143 to 155 free signings).
+  **Superseded the same day for releases, loan returns and squads:** three causes were found and fixed, final numbers in the entry "T7 items W2, W4 to W7".
+- **August 2020, three transfer frequencies (A3, confirmed): there is no lag.** First comparisons put the game one to three passes behind the port. The captures hold the answer: EditData +0x1789478 is the last day whose day step has
+  finished. It is written at the end of `ML_DayStep_Outer` (0x141301879) and otherwise only at creation. In all 22 captures taken on arrival at a stop in August it is the day before the stop; `MLDay_AdvanceJob_Run` 0x141307150 tests for the stop between the
+  date change and that day's step. The comparison had run one day too far in each interval. A save file, unlike a capture on arrival, includes its own day. Corrected, ten courses per career:
+  - Frequency normal: 30 (22 to 37), 183 (174 to 219), 21 (14 to 25), 199 (200 to 241), 114 (93 to 123), 108 (98 to 122), 55 (48 to 71).
+  - Frequency lowest for three days: 1 (1 to 4), 0 (1 to 4), 1 (0 to 3); then highest: 36 (21 to 36), 61 (59 to 81), 137 (122 to 152), 71 (57 to 80), 44 (28 to 45), 385 (339 to 392), 146 (132 to 164), 129 (128 to 166).
+  - 16 of 18 intervals lie inside, the other two miss by one deal. Per layer and kind the distance is 82 over 96 and 97 over 144 cells, what chance alone gives. No code was changed for this.
+- **Squads (ten courses, 30 June 2023 to 1 February 2024, `t7/w5/comp.cpp`):** no club under 18 players, without a goalkeeper or short in midfield or attack, as in the game; median squad per position equal in the summer and within one in January;
+  clubs under 23 players 15 (14 to 22) and 28 (21 to 31), over 34 players 42 (42 to 51) and 48 (41 to 55), on loan 458 (411 to 458) and 384 (343 to 397). The default model is further away (under 23: 2 to 5, over 34: 21 to 23, on loan 703 to 717).
+  Small differences at that point: 50 to 70 too many rostered players of 16,000; the pool held 28 to 37 free agents of state 4 in February where the game has 4 (both explained and fixed in the entry "T7 items W2, W4 to W7").
+- **Side finding, not T7:** the game rebuilds the club ranking twice a year (late June and about 29 December); the port never updates it. The game's own January ranking put into the port does not change the January totals (447 to 497 before J2 with it). It would change the
+  default model's references, so it is registered for the user's decision.
+- Tests: 40 of 40 focused tests pass on the final tree, among them `season_run`, `season_start_club_pass`, `daily_club_pass` (1,238 and 711 draws exact), `layer_pass` (29 of 29), `agents_snapshot` (checks 10 and 11 new), `world_save_unit`.
+- Not verified: the full gates; what happens to the plans of a career loaded inside a running game; the second look on a stop day of the game (reading only).
+- Tools: `private-reference/t7/w3/`, `w1/aug/` (aug_step.cpp), `jan/` (run10.sh, plan73.cpp), `w5/`. Cross-platform coverage: Windows only. The question is what the pinned Windows version keeps between days and in its save, and captures and save files of that version decide it;
+  the PS4 reference has no pair for 0x140EE1920.
+
+### Session 145, T7 items W2, W4 to W7 (2026-12-23): player values, renewals, moved players and leavers corrected; ten-course and five-season checks on the final code (Tracks B and C, branch `t7-january`)
+
+Gameplay: with the original transfer search on, computer clubs now also value loaned players, renew contracts, look at players back from loan and release leavers as the game does. Buying, lending, releasing and squad sizes of whole windows lie as
+close to the captured games as two runs of our own program lie to each other. The search is the default of a career on this branch (`ml::career_options`); master keeps it off until the user approves.
+
+- **W2, player values (confirmed on captures; 0x141569090 `Finance_Player_Value`).** The missing part of the earlier count (302 of 413) was the loaned player: his value takes the league and club terms of his parent club, not of the club he plays for. The game's own
+  function, emulated on six captured states, and the port agree on 69,156 of 69,156 values. The power function decides the last bit for 512 to 1,686 players per state; which library function the game calls there is still not established (reading only), with no effect on any value compared.
+- **A1-V3, leavers of an ineligible manager club (confirmed by emulation of 0x140FD0F20 on captured and edited states).** Flagged players of a manager's club that is not eligible for the national club competition also leave on 31 December. 674 of 674 leavers equal on the edited December state; the
+  captured states are unchanged.
+- **Renewals (confirmed on four captured switches).** `ComAgent_RenewContracts` 0x140F283B0 asks `ComAgent_ClubPlan_TierOf` 0x140EE1C40 for a player's tier; that goes through `ComAgent_PlanFlagsOfPlayer` 0x140EE1AC0 and `ComAgent_ClubPlan_Get` 0x140EE1920 to the plan the club's agent keeps (J2). The port used an older approximation that
+  compared reserves with the squad's average instead of the weakest starter at the position, so it decided differently for hundreds of reserves. Same outcome as the game: 5,029 of 5,153, 3,062 of 3,176, 5,013 of 5,161 and 4,061 of 4,229 players; before 4,517, 2,590, 4,528 and 3,484.
+- **The moved bits (confirmed on three captured 1 July steps and one 1 January step).** Bits 4 and 5 of the player record's +0x13C say that a player moved since the last clear; the search index leaves such players out. `MLDay_Players_ClearStatusBits45` 0x14156BE90 clears them before the day's work, and the movers of the day get them again:
+  142 of 142 movers hold them after 1 July, 30 of 30 after 1 January, 0 of 1,205 returned loan players, 0 of about 48,130 others. The port cleared them after its 1 July work. So every player back from loan was missing from the index until January
+  (294 of 406 found; now 406 of 406), and the day's movers were offered again.
+- **Winter countdown (confirmed on probe 114).** `Retirement_YouthPath` 0x140FD1A30 lowers the count of every released player, then turns every record at 0 into a new youth. The winter path skipped those that had just reached 0, so summer leavers stayed free agents for good. Game 26 of 26, port now 26 of 26.
+- All of this acts only with the search on. With it off, every approved reference stays byte-identical (see the gate rows of `docs/verification-log.tsv`).
+- **W5, ten random courses on the final code (minimum / median / maximum; probe 114, start 30 June 2023):**
+
+| | Summer 2023, game | port | January 2024, game | port |
+|---|---|---|---|---|
+| Permanent moves | 881 | 873 / 901 / 950 | 213 | 193 / 215 / 228 |
+| New loans | 328 | 287 / 305 / 329 | 217 | 178 / 203 / 220 |
+| Free signings | 85 | 71 / 78 / 88 | 17 | 12 / 21 / 28 |
+| Releases | 66 | 68 / 70 / 76 | 59 | 51 / 59 / 72 |
+| Loan returns | 214 | 198 / 209 / 215 | 251 | 210 / 231 / 247 |
+| Players in clubs after the window | 15,988 | 15,987 / 15,989 / 16,007 | | |
+| Released players reborn as youths, 1 January | | | 577 | 539 / 560 / 590 |
+
+  - January 2023 (probe 51): permanent 244 (227 / 237 / 256), loans 205 (177 / 188 / 216), free signings 72 (65 / 72 / 80). August 2020: unchanged against the previous entry.
+  - **How much of the rest is chance.** Of 390 measures that vary (squad sizes per position, ages, ratings, club levels, loan ends, deals), the game lies outside the ten courses in 59, 15 %. One of our own courses against the other nine lies outside in 12 %. Before these corrections it was 27 %, with the default model 83 %.
+  - Chained from 7 March 2023 instead (four months more to drift): 25 of 205 deal measures outside, 12 %.
+- **Named limits of W5 (cause unknown, small):** summer releases 66 against 68 to 76; January 2024 loan returns 251 against 210 to 247; new loans of three windows lie in the upper part of the port's range (328, 217, 205 against medians 305, 203, 188). August 2020 shows the opposite or nothing (213 against 234; 331 against 330), and the summer 2023
+  difference is spread over listed and unlisted players of every age, so there is no single missing rule in sight. `ComAgent_MarkResaleOnWindowOpen` 0x140F32960 (guess, not ported) lists players for sale, not for loan.
+- **W4, the search and the user's club:** `PlayerSearch_Index_Include` leaves the manager's players out of the index, so the search cannot bid for them; offers for the user's players come from the daily player events (S1b). In five seasons of a new career, an idle user, two scripted users and Football Life 2027 the agents
+  report no case with the user's club. Only the main audit does (two lines): it lets the computer play the manager's club, a state that exists in no career.
+- **W6, five seasons with the search on (final code):** main, idle user, new career, resumed career, scripted user (`mixed`, `loan_buy`): all finish, no failed competition, no wrong entrant list, resume state identical. One squad falls below 18 players in October 2024: the user's own, with a user who never signs anybody (idle) or a script that
+  sells. The references with the search off show the same (idle on the same date, scripted in February 2023 or October 2024).
+- **W7, Football Life 2027, five seasons with the search on:** finishes, resume state identical, 5 season switches. Its 374 undated fixtures, 18 competition failures and 5 wrong entrant lists are the same with the search off: they come from that database's competitions, not from T7, and are registered for S1c.
+- Tests: new `switch_moved_bits` (fails on the old order), new parts in `renewal`, `sale_value`, `youth_departure_gate` (each fails on the old code), new `audit_career_defaults_one_season` (a new career with the options a running career uses).
+- Tools: `src/tools/sigs.py` reuses signatures of unchanged names (a rebuild takes two minutes instead of fifteen). `replay_input_parse` measured its quiet time from the wrong moment and failed under load (reported by the match-engine session); fixed. Private: `t7/w2/`, `t7/w5/` (all.sh, tab.py), `t7/w7/`, `t7/off/offcheck.sh`.
+- Cross-platform coverage: Windows only. The PS4 reference has no pair for the seven functions above (queried with `ps4ref.py win`); captures and emulation of the pinned Windows version decide the questions here. A1-V2 (a PS4 cross-check of `Retirement_YouthPath` and `ComAgent_Offer_SquadBlocked`) stays optional.
+- Not verified: a loan or release rule behind the named limits; the library power function; the search on a career played by a real user (no capture of a played career with the port's search exists by definition; the captured careers were played in the game).
+
+### Session 145, T7 closed; captures for S1c (2026-12-23): the original transfer search is the career default; the club ranking and the European knockouts can be proven offline (Tracks B and C)
+
+Gameplay: computer clubs in every career look for players, bid, lend, renew and release by the original's rules, and the "transfer frequency" setting works.
+
+- **T7 closed.** User approval 2026-12-23 (`docs/user-decisions.md`): default on, three accepted limits, references fd2, ag1 and ia2ag1, merge. The full chain after the merge (s145tp, master 1707c34) repeats every reference with the search off and on; rows in `docs/verification-log.tsv`.
+  Where the two previous entries say that the search is off by default or waits for approval, this entry replaces them.
+- **Limits that stay:** the three named differences (cause unknown); saves of version 31 and older are refused; the five extra passes of January 2023 have a provisional explanation (probe 51's log shows the repeated dates, the deadline clock as their cause is read, not observed);
+  no full career played by a person was run with the port's search.
+- **S1c, club ranking (confirmed on captures: the days).** The ranking table (EditData +0x16705A8, 16-byte records) changes only on 26 June 2021 (probe 40), 26 June 2022 (probe 47), 29 December 2021 (probe 45) and 30 December 2023 (probe 114), each time with a capture of the day before and the day after.
+  Between these days it is constant in every capture series. The rule that writes it is not read yet.
+- **S1c, European finals (confirmed on captures: the day).** The knockout list (reg 42) is empty on 10 July 2021 and holds 16 teams on 11 July 2021 (probe 42, daily captures). Regs 43 and 45 are empty in every career capture held. This corrects "no capture" for reg 42 in the S145-2 notes; the statement holds for July 2024.
+- **S1c, the overdue loan (S145-3):** the audit counter is 0 at all 62 checkpoints of fd2, ag1 and ia2ag1. The one case per scripted run exists only with the old transfer model.
+- Method: 490 held captures read by `private-reference/s1c/scan_regs.py` and `scan_rank.py`. Cross-platform coverage: Windows only, because the question is what the captured Windows careers contain.
+- Plan of the next milestone: `docs/s1c-plan.md`.
+
+### Session 146, S1c package A (2026-12-23): every "shortcut" comment checked against the captures (Track C, branch `s1c-calendar`)
+
+Gameplay: nothing changes. The check shows which simplifications in the program are safe and which ones a career can notice; the noticeable ones in competitions became package B.
+
+- **Scan (confirmed on captures for every row marked runtime).** `private-reference/s1c/scan_assumptions.py` tests the assumptions that name a field on all 476 usable captures. Table with verdict, evidence type and reason: `docs/s1c-assumptions.tsv` (134 rows and the older obligations).
+  Two assumptions were broken in captures: the first leg of a tie as the neighbouring match record (76 captures), and no trait-10 player in the user's squad (232 captures; the port then skipped the whole condition boost).
+- **The overdue loan of the scripted runs (S145-3; cause found, static).** A short loan offered on 31 January 2021 is agreed after the window closed. It runs on 1 July 2021 with the end date 30 June 2021 and returns at the next loan date. It is a user deal, so it does not depend on the search. What the original does with such a deal is not read (package C).
+- Regression: the five-season audit with the search on is byte-identical to ag1 (metrics and state, 945 steps).
+
+### Session 146, S1c package B (2026-12-23): club ranking, national finals, super cups, order of the match day, condition boost (Tracks B and C, branch `s1c-calendar`)
+
+Gameplay: the world ranking of clubs now changes twice a year, so transfer behaviour, objectives and prize-related rules that read it follow the season's results. The European Championship, the Copa America, the Asian Cup and the World Cup are played to the end with the right teams, places and dates.
+Super cups get the right opponents, the matches of a day are played in the game's order, and the user's players get the full condition boost before a match.
+
+- **Club ranking (RANK-1; days and four tables confirmed on captures, rule confirmed by emulation on four states).** `Competition_Ranking_Update` 0x1413247E0 runs on event 0x20 (26 June and 29 December) after the day's competitions, from `ML_DayStep_Outer` 0x1413007D0.
+  - `Competition_Ranking_RebuildTable` 0x141322FB0 gives every club the best points of its places (`Competition_Ranking_PlacePoints` 0x141322820, table 0x1428E54C0; `Competition_Ranking_KeepBestPoints` 0x141322D70) and sorts (`Competition_Ranking_AssignClubRanks` 0x141322300). The sort moves the club, +8 and +0xA only; the bonus (+0xC) and the tier (+0xE) stay at their table places.
+  - The user's club gets a rank of its own (`Competition_Ranking_PlaceUserClub` 0x1413235A0): in a running league the old rank less a step by league position (0x1428E52E0), else a rank from its season points (`Competition_Ranking_UserSeasonPoints` 0x141519DE0, `Competition_Ranking_UserRankFromPoints` 0x14150F5E0; tables 0x142980200, 0x142980210, 0x14297FF30).
+    The old rank is stored at EditData +0x181C108.
+  - The places come from `Competition_Regulation_PlaceOfTeam` 0x1415794C0 and, per competition, `Competition_Code_PlaceOfTeam` 0x141579380 (`Competition_Code_ListRegulations` 0x14150B860, `Competition_Regulation_SortByPeriod` 0x1414CE390 with the constants 0x142979FB0 to 0x14297A0A0 and 0x1425C5680, `Competition_Code_LastRegulationOfTeam` 0x141543A30, `Competition_Code_IsComplete` 0x141546BA0).
+    Smaller parts read: 0x14151D340, 0x1415484B0, 0x141542D30, 0x1415456F0, 0x141511BE0, 0x141516A40, 0x141545DD0, 0x1415107C0, 0x141579BD0, 0x1414CDA80, 0x140FCB890, 0x140FC8D80, 0x141547350, 0x1414BB650, 0x1415A1888 (names in `db/seeds/s1c.tsv`).
+  - **Wrong name corrected:** 0x141543B90 was called the first round of the knockout. It returns the last round in which the club appears (`Competition_Knockout_LastRoundOfTeam`). The port used the first round, so a user club that left a cup late was paid the prize of an early exit. Fixed. Not checked against a captured prize payment.
+  - Evidence: the four captured rebuilds (probes 40, 47, 45, 114) 555 of 555 clubs each. Emulated on probe 77 states 1, 2, 5 and 6 (`spec_club_ranking.py`): 0 differences in complete flags, tables, places, user points and the whole table. States 3, 4, 7 and 8 were not run.
+    A chained run of the port from 13 to 28 June 2023 gives 436 of 555 ranks; competitions ending in between with simulated results explain that, which is an assumption.
+  - Quirks kept: a user club in a running league without a played match reads outside the step table (the port takes step 0 there); a club that is not listed writes record 0.
+- **National finals (S145-2).** `Competition_Season_ProgressionSwitch` 0x141345CC0 sends the top two of each group on (cases 34 and 44, `Competition_Groups_TopTwo` 0x141346180), and for cases 41 and 104 also the best third-placed teams (`Competition_Groups_TopTwoAndBestThirds` 0x141345320, ordered by `Competition_Standings_SortTeams` 0x141548B90).
+  `Competition_Season_SetEntrantsAndQueue` 0x141343AF0 stores the list after `Competition_Season_DrawByRegulation` 0x14155A600 has put it into bracket order: 0x14152D080 (regs 35 and 45), 0x14155A940 (reg 42), 0x141559F30 (reg 43). None of them draws random numbers.
+  Days: `Competition_Calendar_GetRoundDates` 0x14157F810 with 0x141583290, 0x1415824B0 and 0x1415822B0 (tables 0x14298E2B0, 0x14298E3A0, 0x14298E420).
+  - Evidence: European finals of July 2021 (probe 42) and World Cup (probe 47) confirmed on captures, all 365 day rows in order. By emulation (`spec_national_knockouts.py`, tables of `Competition_Standings_Get` 0x14158B6F0 replaced by random ones) 400 of 400 brackets equal, all 15 European and all 3 Asian sets of third-placed teams reached, all match days equal.
+    The Asian and American knockouts are in no capture.
+  - **Fixed on the way:** World Cup knockout matches were filed without extra time and penalties, so a drawn match sent the away team through.
+- **Order of the match day (confirmed on captures).** `MatchSim_RunDay` 0x141333AD0 plays the matches in the order of the day's row in the day table. `Competition_Calendar_FileMatchOnDay` 0x141350290 (called by `Competition_Season_ScheduleMatches` 0x141350B40; date write 0x1413504B0) puts a new match into the first free slot;
+  a third-place match takes the final's slot and the final goes to the end. 716 of 716 changed rows of 248 captures follow this, 2 of them with that swap; 299,363 dated matches of 33 captures all stand in their day's row; no row has a hole. The port played in match-record order. The older note "record order, 133 of 135 days" is explained by this.
+- **Two-leg ties (confirmed on captures).** The game finds the first leg through the tie entry of the round (`Competition_Tie_FirstLegMatchId` 0x141510B30, `Competition_Match_FindTie` 0x141510E30, `Competition_Tie_MatchIdOfLeg` 0x1414D6380; `Competition_Tie_FirstLegGoals` 0x141509250).
+  The port took the neighbouring record; it now pairs by competition, round and swapped sides. 542 captures: all 102,845 ties equal, 77 of them not neighbours.
+- **Super cups.** `Competition_SuperCup_SourceRegulations` 0x141544680 run under emulation for every super cup gives the full source table (first and second source, and who replaces a club that won both). `Competition_SuperCup_PickPair` 0x14135C730 and `Competition_SuperCup_Build` 0x14135C400 use it through 0x141353B40.
+  The missing one, reg 131, is refilled on 1 January: equal to the captures of January 2021 to 2024.
+- **European group lists at New Year (reg 9; confirmed on captures).** On 1 January the 28 direct clubs are listed, the group lists are empty, and no club has a slot in reg 9 until the February draw (probe 114, 3 January and 1 February 2024). The port kept the old groups.
+- **Reg 106.** The pick already runs on its day: the event 0x34 is dated 26 December in every captured year and is a stop. Comment corrected, no change.
+- **Sort (confirmed by emulation).** `Sort_RankingEntries` 0x140B103F0 with `Competition_Ranking_CompareEntries` 0x1413222E0: 200 of 200 orders equal, 53 of them through the heap sort that was missing.
+- **Condition boost of the user's club (confirmed by emulation on captured squads).** `ML_UserClub_ConditionBoost` 0x14153E490 is ported in full: trait 10, trait 6 (`Std_ShuffleU64_FromSecond` 0x140FAB800), the last pass, derbies from both sources (`Team_FindDerby` 0x1414BB110, `Derby_GetField` 0x1414FD700, `Team_IsRival` 0x14151D700 with 0x140AF17A0) and the last match by the day table (0x141510000; `Player_LastPlayedMatch` 0x14154E940).
+  56 of 56 runs on 14 captures equal in levels, bit 23 and generator; probe 39 still 39 of 39. Limit: matches simulated by the port carry no player ratings, so trait 6 acts only on loaded results.
+- **Save version 33** (club ranking and day rows).
+- **Tests.** All 166 tests of the branch pass (focused runs; the full chain is a separate row of `docs/verification-log.tsv`); two needed a correction of the test itself: `ml_continental_records` used a made-up result of the Libertadores final (now the captured one), `user_renewal_unit` pinned the save version. `ml_knockouts` expected new matches in record order inside a day row; the expectation now follows the captured rule. `standings_lifecycle_probe77` no longer excludes reg 131.
+- **First difference of each item** (consecutive commits, clean builds; first day whose random generator differs from the commit before). "Main" is the five-season audit with the search on, in which the computer plays the user's club; "career" is one season of a new career with the default options.
+
+| Item | Commit | Main | Career | Cause |
+|---|---|---|---|---|
+| Club ranking | 2fa28b8 | 1 July 2021 | 4 January 2021 | rebuilds of 26 June 2021 and 29 December 2020; the next transfer step reads the ranking |
+| Condition boost | 095df53 | none | 28 November 2020 | user's club only, so the main run cannot show it |
+| Two-leg ties | 8bf4cae | none | none | matters for loaded states whose legs are not neighbours |
+| Order of the match day | f157c09 | 6 August 2021 | none | rows differ from the record order once freed records are used again |
+| National finals | 1f4f1f5 | 11 July 2021 | 11 July 2021 | the European knockout list is filled |
+| Super cups | dd01dce | 1 January 2022 | none | the refill of reg 131 on 1 January |
+| Reg 9 lists at New Year | f14f190 | none | none | lists only, no draw and no audit metric |
+
+  - Method note: a first series of these builds was discarded. GNU Make 3.81 compares whole seconds, so a checkout in the second of the last compile left old objects in the binary; the career run of one commit crashed. The repeated main runs are byte-identical to the first series, the career runs were wrong there. Script: `private-reference/s1c/div/run2.sh`.
+- Cross-platform coverage: Windows only. `ps4ref.py win` was asked for 20 of the functions above and has no pair for any; captures and emulation of the pinned Windows version decide the questions.
+- The test `audit_five_seasons` and the default comparison of the gate script run with the original transfer search on; `audit_idle_one_season` stays as the smoke test of the old transfer model (plan `docs/s1c-plan.md`, 6.1).
+- Not verified: the reference chains with package B; prize payments after a late cup exit; the Asian and American knockouts and the third-placed teams of 2024 in a real career.

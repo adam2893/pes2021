@@ -35,7 +35,7 @@ std::vector<uint32_t> league_order(const World& w, int reg) {
   size_t total = 0;
   for (const Match& m : w.matches) total += std::find(regs.begin(), regs.end(), m.reg) != regs.end();
   if (total == 0) return {};
-  if (!regulation_complete(w, reg).value_or(false)) {
+  if (!regulation_complete(w, reg)) {
     const auto it = w.reg_teams.find(reg);
     return it == w.reg_teams.end() ? std::vector<uint32_t>{} : it->second;
   }

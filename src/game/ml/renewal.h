@@ -1,7 +1,9 @@
 // CPU clubs' contract renewals on the Master League season steps: ComAgent_RenewContracts (0x140F283B0, from
 // ComAgent_DailyWork 0x140F2E190 on the days that hold calendar event 3 (1 July) or 6 (1 January)).
-// fidelity: exact for the rule, the visiting order, the draws and the contract years given the club tier of each player; the tier itself
-// (club_plan_tiers) is probable only: the game reads it from a plan it caches between squad changes (tests/game/renewal_test.cpp).
+// fidelity: exact for the rule, the visiting order, the draws and the contract years given the club tier of each player. The tier comes from the
+// plan the club's agent keeps between squad changes. With the agents' search on it is that plan (scout/club_plan.h agent_club_plan): built from a
+// captured squad, 5,029 of 5,153, 3,062 of 3,176, 5,013 of 5,161 and 4,061 of 4,229 outcomes equal the game's (tests/game/renewal_test.cpp); the rest are
+// plans older than the capture. With the search off it is club_plan_tiers.
 // Needs MlTables::renew and MlTables::rating; without them the callers keep their fitted model.
 #pragma once
 #include <array>
@@ -18,9 +20,10 @@ namespace pes::ml {
 // today and a contract's end for which a club renews, by club tier * 3 + age class. Entries the game never writes are 0.
 std::array<int32_t, 24> renew_thresholds(uint32_t event3, uint32_t event5, uint32_t event6);
 
-// The tier the club's plan gives each squad slot (FUN_140EE1C40 over the plan of FUN_140F5DC00): 1 = starts and is 5 or more
-// above the squad's average, 2 = starts, 3 = bench within 5 of the average, 4 = within 10, 5/6 = under 20 and weaker
-// than that (6 up to a rating of 64), 7 = the rest; 0 for an empty slot.
+// The search-off model's tier of each squad slot, kept as it was for its references. It is not the game's rule: it compares a reserve with the
+// squad's average where the plan compares him with the weakest starter he could replace, and renews 3 to 9 % too many (same captures: 4,517, 2,590,
+// 4,528 and 3,484 equal). 1 = starts and is 5 or more above the squad's average, 2 = starts, 3 = bench within 5 of the average, 4 = within 10,
+// 5/6 = under 20 and weaker than that (6 up to a rating of 64), 7 = the rest; 0 for an empty slot.
 std::vector<uint8_t> club_plan_tiers(const World& w, const MlTables& t, size_t team, int* squad_average = nullptr, int age_step = 0);
 
 struct RenewReport {

@@ -47,7 +47,7 @@ int32_t wrap_mul(int32_t a, int32_t b) { return int32_t(uint32_t(a) * uint32_t(b
 std::optional<pes::scout::ClubPlan> plan_of(const World& w, const MlTables& t, uint32_t team) {
   const Team* tm = w.team_of(team);
   if (!tm) return std::nullopt;
-  return pes::scout::build_club_plan(w, t, size_t(tm - w.teams.data()));
+  return pes::scout::club_plan(w, t, size_t(tm - w.teams.data()));
 }
 // ComAgent_PlanFlagsOfPlayer (0x140EE1AC0) for a team handle; 0 for a team the World does not hold.
 uint32_t plan_flags(const World& w, const MlTables& t, uint32_t player, uint32_t team) {
@@ -186,7 +186,7 @@ std::optional<int> negotiation_renewal_score(const World& w, const MlTables& t, 
   const Team* club = w.team_of(pc.buyer);
   const uint32_t player = uint32_t(pc.subject);
   if (!club || player >= w.players.size() || player >= w.dev.size()) return std::nullopt;
-  const pes::scout::ClubPlan plan = pes::scout::build_club_plan(w, t, size_t(club - w.teams.data()));
+  const pes::scout::ClubPlan plan = pes::scout::club_plan(w, t, size_t(club - w.teams.data()));
   return renewal_score(w, t, plan, player, *club);
 }
 
@@ -401,7 +401,7 @@ std::optional<int> seller_fee_term(const ChanceContext& c, const Contract& tc) {
     ref = transfer_offer_fee(w, c.t, c.cal, tc.player, buyer, seller, loan, false, c.today, [&]() -> uint32_t {
       const Team* tm = w.team_of(seller);
       if (!tm) return 0;
-      return pes::scout::plan_flags_of(w, c.t, pes::scout::build_club_plan(w, c.t, size_t(tm - w.teams.data())), tc.player);
+      return pes::scout::plan_flags_of(w, c.t, pes::scout::club_plan(w, c.t, size_t(tm - w.teams.data())), tc.player);
     }, c.issues);
   }
   if (ref == 0) return 0;

@@ -11,7 +11,9 @@
 #include <string>
 #include <vector>
 
+#include "ml/date.h"
 #include "ml/world_save.h"
+#include "pc/career_files.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 #include "scout/scout_day.h"
@@ -100,6 +102,40 @@ int main() {
         CHECK(same, "W3: the scout block differs after a save/load round trip (kind %d)", int(kind));
       }
     }
+  }
+  // The new career's block against what probe 92's block still holds from its creation: record 0's settings, records 1 and 2 entirely.
+  {
+    const scout::ScoutBlock made = scout::scout_creation_block(ml::make_date(2020, 8, 1)), held = platform::load_scout_block(nat);
+    for (size_t i = 0; i < 3; ++i) {
+      const auto &m = made.records[i], &h = held.records[i];
+      CHECK(m.position == h.position && m.kind == h.kind && m.flags == h.flags && m.mode == h.mode && uint8_t(m.w1c) == uint8_t(h.w1c), "creation: record %zu settings", i);
+      if (i) CHECK(m.last_day == h.last_day && m.ref == h.ref && m.w8 == h.w8, "creation: record %zu date or ref", i);
+    }
+  }
+  // The day's posting step (ScoutComponent_CallerA) on the leg A world empties the list, unless the gate is closed.
+  {
+    const auto edit = slurp(dir + "edit81a_3.bin");
+    ml::World w = platform::load_ml_world(edit);
+    ml::MlTables t = base;
+    vfs::Vfs v;
+    v.mount_game(data);
+    platform::read_scout_countries(v, t.scout);
+    const auto st = platform::load_scout_edit_tables(edit);
+    CHECK(!st.country_region.empty() && t.scout.country_region == st.country_region && t.scout.first_country_region == st.first_country_region, "Country.bin regions differ from the dump");
+    std::vector<std::string> issues;
+    w.scout = block;
+    w.scout->found.assign(1, scout::ScoutEntry{});
+    w.scene_active = false;
+    scout::scout_post_day(w, w.date, issues);
+    CHECK(w.scout->found.size() == 1, "posting step: ran behind a closed gate");
+    w.scene_active = true;
+    scout::scout_post_day(w, w.date, issues);
+    CHECK(w.scout->found.empty() && issues.empty(), "posting step: %zu entries left, %zu issues", w.scout->found.size(), issues.size());
+    // The day's search with the stops setting 31 no longer reports anything unported.
+    w.transfer_stops = 31;
+    competition::Xorshift128 rng;
+    rng.s = entry[3];
+    CHECK(scout::scout_day(w, t, false, rng).issues.empty(), "stops 31: issues");
   }
   std::printf("%s\n", fails ? "scout_day_test: FAILED" : "scout_day_test: ok");
   return fails ? 1 : 0;

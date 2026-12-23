@@ -3,7 +3,7 @@
 Assessment only, bounded (about 2 hours, no database created, nothing mapped). Track B.
 Derived outputs: `private-reference/ps4-assess/` (matcher subset run, decompiles of three PS4 candidates).
 
-## 1. Inventory (all in pesrecomp, `/Users/Adam/Documents/deepseek-harness/default-workspace/pesrecomp`)
+## 1. Inventory (all in pesrecomp; since 2026-12-23 what was kept is in `private-reference/pesrecomp`)
 
 | Item | State |
 |---|---|

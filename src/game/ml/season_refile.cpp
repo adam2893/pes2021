@@ -1,4 +1,5 @@
 // Season builds, part 1 (split from season_build.cpp 2026-11-22, no behaviour change): the shared helpers and refile_regulation.
+#include "ml/ml_day_internal.h"
 #include "ml/season_build.h"
 #include "ml/season_detail.h"
 
@@ -116,7 +117,9 @@ std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, co
       const auto by = t.bye_tables.find(uint32_t(list.size()));
       const auto& bye = by != t.bye_tables.end() ? by->second : none;
       const uint32_t type = uint32_t(rw->type), mode = rw->w300 >> 29, entrants = rw->w308 >> 16 & 0x7F;
-      for (const auto& km : pes::competition::knockout_matches(list, bye, [&](uint32_t rc) { return pes::competition::knockout_single_leg(type, mode, entrants, rc); })) {
+      auto ties = pes::competition::knockout_matches(list, bye, [&](uint32_t rc) { return pes::competition::knockout_single_leg(type, mode, entrants, rc); });
+      if (rw->w304 >> 9 & 1) ties.push_back({0x36, 2, pes::competition::kBye, pes::competition::kBye, 0});  // the third-place match (reg 46: probe 114)
+      for (const auto& km : ties) {
         Match m;
         m.reg = reg;
         m.round = int(km.round);
@@ -144,12 +147,8 @@ std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, co
   }
   std::sort(recs.begin(), recs.end());
   for (const Match& m : fresh) {
-    const int doy = day_of_year(m.date);
-    if (has_date(m.date) && doy >= 0 && size_t(doy) < w.day_matches.size()) {
-      auto& day = w.day_matches[size_t(doy)];
-      day.insert(std::upper_bound(day.begin(), day.end(), int(m.record)), int(m.record));
-    }
     w.matches.insert(std::upper_bound(w.matches.begin(), w.matches.end(), m.record, [](uint32_t r, const Match& x) { return r < x.record; }), m);
+    detail::file_on_day(w, m);
   }
   if (file_draws)
     for (uint32_t r : recs)

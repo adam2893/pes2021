@@ -21,6 +21,15 @@ int user_match_pass_ids(const World& w, const Match& m);
 // The player's rating from his abilities (team/rating.h player_rating over the world's dev fields).
 int rating_of(const World& w, uint32_t idx, const MlTables& t);
 
+// Team_IsRival (0x14151D700): either team's id is among the first three handles at the other's record +0x630 (TeamSearchFields::link_b).
+bool is_rival(const World& w, uint32_t a, uint32_t b);
+
+bool boost_regulation_allowed(const World& w, int reg);  // the boost's own test of the match's regulation
+// ML_UserClub_ConditionBoost for the user club `club` before its match on `date` (team/condition_boost.h): the raises granted and whether
+// the match is a derby. A match without ratings (Match::has_result unset) never counts as a poor last match.
+std::pair<int, bool> boost_user_club(World& w, const MlTables& t, uint32_t club, const Match& match, uint32_t date,
+                                     pes::competition::Xorshift128& rng);
+
 // Morale lives in PlayerRecord +0x13C bits 18..24; Player::morale is its decoded copy. Every write goes through here so the two agree.
 inline void set_morale(Player& p, int m) { p.morale = m; p.w13c = (p.w13c & ~(0x7Fu << 18)) | uint32_t(m) << 18; }
 
@@ -54,8 +63,9 @@ inline const Team* club_job_team(const World& w) {
 size_t roll_retirement_flags(World& w, const MlTables& t, bool europe, pes::competition::Xorshift128& rng,
                              std::vector<std::pair<uint32_t, int>>* drawn = nullptr);
 
-// The wage rule (finance.h player_value) for record `idx` at club `team` (-1 = none) with the rating given (season_switch.cpp).
-int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team);
+// Finance_Player_WageValue (career_values.h finance_player_wage) for record `idx` at club `team` (index, -1 = none) with the rating given
+// (season_switch.cpp). `age_step` is added to the age where the world still holds the ages before the 1 January step.
+int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team, int age_step = 0);
 
 // Retirement_YouthPath (0x140FD1A30) for the records `retirees` with the exe's tables: the user's youth intake, the reset to age 16 and the
 // placement (club_of[idx]: the club whose Below(10) keeps the record, -1 for none), contracts, free states, f13c and wages (season_switch.cpp).
@@ -74,6 +84,11 @@ std::vector<uint32_t> group_order(const World& w, int id, bool& complete);
 void drop_regs(World& w, const std::vector<int>& regs, int before_year = 0);
 uint32_t table_date(const World& w, int day);
 uint32_t add_record(World& w, Match m);
+// Competition_Calendar_FileMatchOnDay's day-table part (0x141350290): `m`, already in w.matches, goes to the end of its day's row. A third-place
+// match (round 0x36) takes the place of the row's first final (0x35, of any competition), which moves to the end; without a final it is not entered.
+void file_on_day(World& w, const Match& m);
+// Today's matches in the order of the day's row, which is the order the game plays them in (MatchSim_RunDay 0x141333AD0).
+std::vector<Match*> todays_matches(World& w);
 void set_rules(const World& w, Match& m, int leg);
 
 // Captures the bounds a block draws while forwarding them to a trace the caller may have set.

@@ -12,7 +12,7 @@
 //  * a league without movement: its final table in order. A split league (period 12, groups of periods 13 and 14): the two
 //    group tables one after the other; its aggregate twin (type 6) copies it.
 //  * a national cup: its old list, shuffled (the game draws; the draw is not logged, the set is exact).
-//  * a super cup: league champion and cup winner (the runner-up of the league when the champion won the cup).
+//  * a super cup: league champion and cup winner; one club that won both meets the runner-up its row of the game's table names (season_lists.cpp).
 //  * regs 7 and 1: the CL winner with the EL winner / alone. CL qualifiers, groups and EL (regs 2, 3, 5): the slot table picks.
 //  * every other touched regulation (and the children of regs 3 and 5) gets no list and loses its records.
 // Records: a regulation with a list of two or more clubs files its fixtures again (league: league_round_table /
@@ -72,8 +72,7 @@ SeasonBuildReport run_season_build(World& w, const MlTables& t, pes::competition
 // from the finished tables (probe 45, the 1 January 2022 step, SE log against the dump of 30 December 2021): the promotion pair 29 / 163 (4 clubs move, as the
 // July pairs); a league without movement: its final table; the aggregate (type 5, regs 51 and 119): the two parts' points added, both parts take that order;
 // a national cup: the new lists of the leagues of its area, sorted by team rating and drawn in pots (as the July cups); a super cup: champion and cup
-// winner. A regulation without a rule is freed without a list: regs 10, 16, 160, 161 (the game frees them too) and reg 131 (a super cup whose list
-// is [the last super cup's winner, a club that also won reg 161]: one capture, no rule written).
+// winner. A regulation without a rule is freed without a list: regs 10, 16, 160, 161 (the game frees them too).
 // `given` here holds final lists (the game's order, a test that replays the step): they are not sorted or drawn again, unlike the July build's.
 SeasonBuildReport run_year_build(World& w, const MlTables& t, int year, pes::competition::Xorshift128& rng, const std::map<uint32_t, int>* keys = nullptr,
                                  const std::map<int, std::vector<uint32_t>>& given = {});
@@ -96,13 +95,16 @@ WcBuildReport build_wc_qualifiers(World& w, const MlTables& t, int year, pes::co
 // 0x29), read 2026-11-29. Entry keys (0x14150C930): 0x29 -> 0, 0x2C -> 4, 0x2E -> 1, 0x68 -> 2 then 3. DrawByRegulation (0x14155A600) sends
 // 0x29, 0x2C and 0x68 to the same pot draw (FUN_1415299B0) as 0x24..0x28. Key 13 (reg 41 and its six group children) is checked against the
 // 2020 step's result in probe 38 (ml_wc_qual). Key 11 is build_wc_qualifiers.
-// shortcut: reg 0x2E (key 12) gets no list: DrawByRegulation sends it to Competition_Season_DrawPots, whose inputs for it are not read;
-// upgrade when that path is read.
-WcBuildReport build_include_key(World& w, const MlTables& t, int key, int year, pes::competition::Xorshift128& rng,
-                                const std::map<int, std::vector<uint32_t>>& given = {});
-// The year of an include key's day-216 season event (Competition_Season_EventDriver compares its low 2 bits); key 13 with the loader's +1
-// (apply_loader_year_bump); -1 when absent. shortcut: assumes the table was loaded in 2020 or 2021 (one session from the career's start).
-int include_key_event_year(const MlTables& t, int key);
+// DrawByRegulation sends reg 0x2E (key 12, a 14-team knockout) to Competition_Season_DrawPots: every team of entry key 1, sorted by team rating
+// and dealt from pots of 4. Probe 114 (5 August 2023): the game's list, put back through the slot table, gives pots in rating order.
+// `keys`: the events due on the same day, in event-table order (11, 12, 13). All their regulations are reset first, then every list is drawn,
+// then the fixtures are filed, whose kick-off draws follow the lists' (exact on probe 115's 5 August 2020 step, ml_wc_qual part G).
+WcBuildReport build_include_keys(World& w, const MlTables& t, const std::vector<int>& keys, int year, pes::competition::Xorshift128& rng,
+                                 const std::map<int, std::vector<uint32_t>>& given = {});
+// The year of an include key's day-216 season event on a day of `date_year` (Competition_Season_EventDriver compares its low 2 bits); -1 when
+// absent. The driver loads the event table for every step, and the loader adds 1 to key 13's year only while the date is in 2020 or 2021
+// (apply_loader_year_bump), so key 13 fires in 2020, 2023, 2027 ... Probe 114: reg 41 is drawn again on 5 August 2023, dated July 2024.
+int include_key_event_year(const MlTables& t, int key, int date_year);
 // The entrants of one regulation FUN_14135E760 builds (36 to 41, 44, 104) in group order (see above); empty when an entry key or the
 // regulation is missing.
 std::vector<uint32_t> wc_qualifier_entrants(const World& w, int reg, pes::competition::Xorshift128& rng);

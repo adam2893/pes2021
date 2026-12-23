@@ -25,12 +25,17 @@ for VM captures. Chain-level questions (what state a function actually saw in th
 | `oracle_prod seed` | Recovers the generator's seed word at the contract remap from a dump taken after the setup (all 2^32 words against the drawn contract years); research only, production takes the seed as a parameter |
 | `oracle_prod fieldscan` | Player.bin bit fields equal to, or determining, a player-record field (used for +0x14C and +0x150) |
 | `spec_contract_chain.py` | K7 chain level: the port on the setup's own inputs vs the probe 61 BuildSeason-entry capture |
+| `spec_ml_settings.py` | The ML General Settings (stops, first window, negotiation 0..4) in `Calendar_TransferWindowStatus`, `ComAgent_DailyWorkGate`, `UserClub_RenewalScore` and the two accept bases vs `settings_port.cpp` on EditData dumps; about 25 s per dump; build line in the header of `settings_port.cpp` |
+| `spec_club_ranking.py` | The club ranking's rebuild and what it reads (complete flags, tables, place codes, user points) vs production (`oracle_prod ranking`) on EditData captures; probe 77 states 1, 2, 5, 6 |
+| `spec_condition_boost.py` | `ML_UserClub_ConditionBoost` vs production `boost_user_club` (`oracle_prod boost`): levels, bit 23 and generator state |
+| `spec_national_knockouts.py` | Who goes through to regs 35, 42, 43 and 45, their bracket order and match days vs production (`oracle_prod nations`) on random group tables |
+| `spec_msvc_sort.py` | `Sort_RankingEntries` vs production `std_sort` (`oracle_prod sort`), including inputs that reach the heap sort |
 
 ## Rules the runner enforces
 
 - Memory comes from the exe file, from captures, or from `define(..., evidence)`. Reading anything else stops the run. This covers
   uncaptured `.bss`, undefined bytes of a synthetic object, and unmapped memory. No default is invented.
-- Imports are stubs. `memset`, `memcpy`, `memmove` and `memcmp` are carried out. `powf` is carried out only where C17 F.10.4.4 fixes the
+- Imports are stubs. `memset`, `memcpy`, `memmove`, `memcmp` and `ceilf` are carried out. `powf` is carried out only where C17 F.10.4.4 fixes the
   result (an exponent of ±0, or a base of 1); other arguments are refused and counted. Any other import stops the run unless a spec
   supplies a justified handler (for example `qsort` with one comparator whose order is total).
 - Relocated `.impdata` code: the section is mapped without execute permission. Only the ordinary relocated bodies listed in

@@ -24,7 +24,7 @@ const Team* World::user_team() const {
 }
 
 const char* block_name(Block b) {
-  static const char* n[] = {"match", "weekly", "userpoints", "dev", "month", "injury", "condition", "boost", "transfer", "scout", "usermatch", "kodraw", "filing", "usermorale", "winterswitch", "winterdev", "winterwindow"};
+  static const char* n[] = {"match", "weekly", "userpoints", "dev", "month", "injury", "condition", "boost", "transfer", "scout", "usermatch", "kodraw", "filing", "usermorale", "winterswitch", "winterdev", "winterwindow", "agents"};
   return n[int(b)];
 }
 

@@ -20,7 +20,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-ELF = "/Users/Adam/Documents/deepseek-harness/default-workspace/pesrecomp/out/ps4/eboot.elf"
+ELF = "/Users/Adam/Documents/pes2021/private-reference/pesrecomp/out/ps4/eboot.elf"
 SHA = "d71d00c17b0dc63bae7df18f949c03052e4c5da847e3fc955eb5d1d4488dc0ed"
 
 

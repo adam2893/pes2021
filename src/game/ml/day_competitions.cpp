@@ -23,6 +23,7 @@
 #include "ml/renewal.h"
 #include "ml/season_build.h"
 #include "ml/creation_entrants.h"
+#include "ml/national_knockouts.h"
 #include "ml/regulation_queries.h"
 #include "competition/knockout_draw.h"
 #include "competition/reg106_pick.h"
@@ -96,8 +97,7 @@ void day_playoffs(DayCtx& c) {
   // stay empty. Each filed record goes through file_match (the slot draw, Below(2) as the kick-off lists of rounds
   // 0x2E and 0x35 are empty for these regulations, then the single-leg final's venue draw). probe 40 day 161: records
   // 10316-10326, dates, sides and the 12 draws.
-  // shortcut: the period-12 split leagues (FUN_141343D70, regs 151 and 159 on probe 40
-  // day 149) are not ported.
+  // The period-12 split leagues (FUN_141343D70, regs 151 and 159 on probe 40 day 149) have their own block (split_stage_lists).
   for (auto [league, po] : {std::pair<int, int>{79, 83}, std::pair<int, int>{80, 84}}) {
     const auto rw = w.reg_words.find(po);
     if (rw == w.reg_words.end() || t.playoff_dates.size() != 4) continue;
@@ -160,8 +160,7 @@ void day_playoffs(DayCtx& c) {
     block(Block::Filing, uint32_t(po), [&] { for (Match& m : made) file_match(w, t, m, rng); });
     for (Match& m : made) {
       w.matches.push_back(m);
-      const int doy = day_of_year(m.date);
-      if (doy >= 0 && size_t(doy) < w.day_matches.size()) w.day_matches[size_t(doy)].push_back(int(m.record));
+      file_on_day(w, m);
     }
     std::sort(w.matches.begin(), w.matches.end(), [](const Match& a, const Match& b) { return a.record < b.record; });
     ++R.playoffs_created;
@@ -276,11 +275,7 @@ void day_playoffs(DayCtx& c) {
         block(Block::Filing, uint32_t(reg), [&] { for (Match& m : made) file_match(w, t, m, rng); });
         for (const Match& m : made) {
           w.matches.push_back(m);
-          const int doy = day_of_year(m.date);
-          if (doy >= 0 && size_t(doy) < w.day_matches.size()) {
-            auto& day = w.day_matches[size_t(doy)];
-            day.insert(std::upper_bound(day.begin(), day.end(), int(m.record)), int(m.record));
-          }
+          file_on_day(w, m);
         }
         std::sort(w.matches.begin(), w.matches.end(), [](const Match& a, const Match& b) { return a.record < b.record; });
         ++R.euro_playoffs_created;
@@ -310,7 +305,7 @@ void day_knockout_draws(DayCtx& c) {
   // match records, the winners in match-record order go through Random_ShuffleTeams and fill the empty records in
   // pairs (first leg: earlier pick at home; return leg reversed). probe 38: 4 of 4 ties for both draws
   // (cupdraw38.py). The semi-final -> final draw (two winners, one single-leg record) uses the same shuffle: probable, no
-  // capture logs it (the final's home side is the earlier pick). shortcut: the season-end draws are not read.
+  // capture logs it (the final's home side is the earlier pick).
   // Correction 2026-11-29: the CL/EL semi-final -> final step does not draw (see below); the final is the fixed bracket.
   {
     std::map<int, std::vector<Match*>> by_reg;
@@ -481,8 +476,7 @@ void day_group_stages(DayCtx& c) {
             m.rules.extra_time = w304 >> 4 & 1;
             w.matches.push_back(m);
             group_recs.push_back(m.record);
-            const int doy = day_of_year(m.date);
-            if (m.date && doy >= 0 && size_t(doy) < w.day_matches.size()) w.day_matches[size_t(doy)].push_back(int(m.record));
+            file_on_day(w, m);
           }
         }
         file_records(base, group_recs);
@@ -525,60 +519,28 @@ void day_knockouts(DayCtx& c) {
     }
   }
 
-  // World Cup knockout (reg 35, probe 47 dump 20 -> 21, 9 -> 10 July 2022): on the day the last group match of the eight children of
-  // reg 34 is played, the 16 qualifiers (top 2 of each group) go to DrawByRegulation(35) and are stored as reg 35's entrants in the
-  // order 1A 2B 1C 2D 1E 2F 1G 2H 1B 2A 1D 2C 1F 2E 1H 2G (all 16 slots equal the stored SE list on probe 47). The records are the single-leg
-  // bracket: 8 ties of round 0x2E (12 July), 4 of 0x33 (15 July), 2 of 0x34 (19 July), the final 0x35 and the third place 0x36 (23 July),
-  // dates from the rows at 0x14298E2B0 (the flag 1 row of each round). probable (one capture; the draw reads the slot table of the group
-  // places, no randomness seen: SE list = fixed permutation of the DR input).
-  // ProgressionSwitch case 34: the knockout regulation is reg 34's +0x78 (T7-A8-1); the drawer below is DrawByRegulation's for 35.
-  if (const int wc_ko = knockout_target(w, 34); t.wc_ko_dates.size() == 10 && w.reg_words.count(wc_ko)) {
+  // The knockouts of the national teams' final tournaments, on the day the last group match is played. World Cup: probe 47 dump 20 -> 21 (9 -> 10 July
+  // 2022). European championship: probe 42 (10 -> 11 July 2021). The other two are empty in every capture.
+  for (const auto& [groups, drawn] : {std::pair{34, 35}, {41, 42}, {44, 45}, {104, 43}}) {
+    const int ko = knockout_target(w, groups);
+    if (!w.reg_words.count(ko)) continue;
     bool any = false, done = true, today_last = false, exists = false;
     for (const Match& m : w.matches) {
-      if (m.reg == wc_ko) exists = true;
-      if (m.reg >= 1024 && (m.reg & 0x3FF) == 34) {
+      if (m.reg == ko) exists = true;
+      if (m.reg >= 1024 && (m.reg & 0x3FF) == groups) {
         any = true;
         done = done && (m.played || m.recorded);
         today_last = today_last || (m.played && m.date == w.date);
       }
     }
-    if (any && done && today_last && !exists && wc_ko != 35)
-      R.unsupported.push_back("knockout draw: group regulation 34 -> " + std::to_string(wc_ko) + " has no ported drawer");
-    else if (any && done && today_last && !exists) {
-      static constexpr int kSlot[16][2] = {{1, 1}, {2, 2}, {3, 1}, {4, 2}, {5, 1}, {6, 2}, {7, 1}, {8, 2}, {2, 1}, {1, 2}, {4, 1}, {3, 2}, {6, 1}, {5, 2}, {8, 1}, {7, 2}};
-      std::vector<uint32_t> pairs;
-      bool ok = true;
-      for (const auto& sl : kSlot) {
-        bool gdone = false;
-        const auto tab = group_order(w, (sl[0] << 10) | 34, gdone);
-        if (!gdone || tab.size() < 2) { ok = false; break; }
-        pairs.push_back(tab[size_t(sl[1] - 1)]);
-      }
-      if (ok) {
-        const auto dates = pes::competition::apply_date_mode(t.wc_ko_dates, 0);
-        auto km = pes::competition::knockout_matches(pairs, {}, [](uint32_t) { return true; });
-        if (std::none_of(km.begin(), km.end(), [](const auto& x) { return x.round == 0x36; })) {
-          pes::competition::KnockoutMatch third;
-          third.round = 0x36; third.kind = 2; third.slot14 = third.slot18 = pes::competition::kBye;
-          km.push_back(third);
-        }
-        std::vector<uint32_t> recs;
-        for (const auto& lm : km) {
-          Match m;
-          m.reg = wc_ko;
-          m.round = int(lm.round);
-          for (const auto& d : dates)
-            if (uint32_t(d.round) == lm.round && uint32_t(d.flags) == lm.kind) { m.date = table_date(w, d.day); break; }
-          m.home = lm.slot14 == pes::competition::kBye ? pes::competition::kInvalidTeamHandle : lm.slot14;
-          m.away = lm.slot18 == pes::competition::kBye ? pes::competition::kInvalidTeamHandle : lm.slot18;
-          m.rules.leg = 2;
-          recs.push_back(add_record(w, m));
-        }
-        w.reg_teams[wc_ko] = pairs;
-        file_records(wc_ko, recs);
-        ++R.knockouts_created;
-      }
+    if (!any || !done || !today_last || exists) continue;
+    const auto entrants = ko == drawn ? national_knockout_entrants(w, groups) : std::vector<uint32_t>{};
+    if (entrants.empty()) {
+      R.unsupported.push_back("knockout draw: group regulation " + std::to_string(groups) + " -> " + std::to_string(ko) + " has no ported drawer");
+      continue;
     }
+    file_records(ko, refile_regulation(w, t, ko, entrants, c.rng, false, nullptr, date_year(w.date)));
+    ++R.knockouts_created;
   }
 }
 
@@ -643,12 +605,13 @@ void day_next_continental(DayCtx& c) {
         std::vector<int> reset{8, 9, 15};
         for (const auto& [id, c] : w.reg_words) if (c.w76 == 8 || c.w76 == 9 || c.w76 == 15) reset.push_back(id);
         clear_competition_slots(w, reset);
+        // The live lists go too: reg 9 holds the 28 direct clubs and its groups none until the February draw (edit45_se15, probe 114 of 3 January 2024).
+        for (int id : reset) w.reg_teams.erase(id);
         for (int reg : {8, 9, 15}) w.reg_teams[reg] = w.next_entrants[reg];
         file_records(8, make_playoff(w, w.next_entrants[8], t.lib_playoff_dates));
         file_records(15, make_group_stage(w, 15, w.next_entrants[15], t.afc_group_dates));
         // The stored lists are the next season's and have just become the live ones (FillEntrantLists copies them over, probe 45); the game stores
-        // new ones on 5 and 12 December. Keeping them made every later year reuse the 2021 lists (inferred: the clear is how this model renews the
-        // 5 / 12 December stores; whether the game empties its store on the copy is not read).
+        // new ones on 5 and 12 December. The copy empties the store (edit45_se15: regs 8 and 9 hold no stored list on 1 January).
         for (int reg : {8, 9, 15}) w.next_entrants.erase(reg);
         ++R.continental_builds;
       }
@@ -687,7 +650,7 @@ void day_next_continental(DayCtx& c) {
           if (order.size() == 32) {
             w.reg_teams[9] = order;
             // Reg 9 holds slots (the groups' aggregate). A playoff winner's reg 9 slot follows its tie slot and precedes its group slot (probe 46
-            // dump 1, clubs 1929, 2695, 1256): entered here. Whether the 28 direct clubs enter on 1 January instead is not observable in the dumps.
+            // dump 1, clubs 1929, 2695, 1256): entered here, as the 28 direct clubs are (probe 114: no reg 9 slot on 3 January and 1 February 2024).
             enter_competition(w, 9, order);
             file_records(9, make_group_stage(w, 9, order, t.lib_group_dates));
             ++R.continental_builds;
@@ -963,29 +926,20 @@ void day_world_cup(DayCtx& c, bool found, uint32_t next_date, int64_t today) {
   const MlOptions& opt = c.opt;
   auto block = [&](Block k, uint32_t item, auto&& body) { c.block(k, item, body); };
 
-  // World Cup qualifiers (regs 36 to 40, include key 11, event day 216 of 2020, 2024, 2028 ...): the entrants are picked by national ranking from the
-  // entry keys, drawn into groups and filed (build_wc_qualifiers, season_build.h). The step before 2021 is not in any capture; the build is checked
-  // against the 2021 lists and records of probe 38 (ml_wc_qual).
-  if (t.date_cases.count(12) && t.include_regs.count(11)) {
+  // The national tournaments of 5 August (event day 216, build_include_keys): the World Cup qualifiers (key 11, regs 36 to 40: 2020, 2024, 2028
+  // ...), key 12 (regs 0x2C, 0x2E, 0x68 and their groups: 2023, 2027 ...) and key 13 (reg 0x29, six groups: 2020, then 2023, 2027 ...,
+  // include_key_event_year), in event-table order. The entrants come from the entry keys by national ranking.
+  {
     const uint32_t nd = found ? next_date : date_from_day_number_impl(today + 1);
     const int ny = int(nd & 0xFFFF);
     const int64_t d5 = day_number(make_date(ny, 8, 5));
-    if ((ny & 3) == 0 && day_number(w.date) < d5 && day_number(nd) >= d5 && w.reg_words.count(36))
-      block(Block::Filing, 36, [&] { build_wc_qualifiers(w, t, ny, rng); });
-  }
-
-  // Include keys 12 (regs 0x2C, 0x68 and their groups; 0x2E left out, see season_build.h) and 13 (reg 0x29, six groups): the same
-  // step on day 216 = 5 August of the years whose low 2 bits equal their event's (key 12: 2019 -> 2023, 2027 ...; key 13 with the
-  // loader's bump: 2020 -> 2020, 2024 ...), in event-table order after key 11 (build_include_key; key 13 equals probe 38's 2020 result).
-  for (const int key : {12, 13}) {
-    const int ey = include_key_event_year(t, key);
-    const int master = key == 13 ? 41 : 44;
-    if (ey < 0 || !t.include_regs.count(key)) continue;
-    const uint32_t nd = found ? next_date : date_from_day_number_impl(today + 1);
-    const int ny = int(nd & 0xFFFF);
-    const int64_t d5 = day_number(make_date(ny, 8, 5));
-    if (((ny ^ ey) & 3) == 0 && day_number(w.date) < d5 && day_number(nd) >= d5 && w.reg_words.count(master))
-      block(Block::Filing, uint32_t(master), [&] { build_include_key(w, t, key, ny, rng); });
+    std::vector<int> due;
+    if (day_number(w.date) < d5 && day_number(nd) >= d5) {
+      if ((ny & 3) == 0 && t.date_cases.count(12) && t.include_regs.count(11) && w.reg_words.count(36)) due.push_back(11);
+      for (const int key : {12, 13})
+        if (const int ey = include_key_event_year(t, key, ny); ey >= 0 && ((ny ^ ey) & 3) == 0 && t.include_regs.count(key) && w.reg_words.count(key == 13 ? 41 : 44)) due.push_back(key);
+    }
+    if (!due.empty()) block(Block::Filing, due.front() == 11 ? 36u : due.front() == 12 ? 44u : 41u, [&] { build_include_keys(w, t, due, ny, rng); });
   }
 
   // World Cup group stage (reg 34, children (k << 10) | 34): season event 10 (day 216 = 5 August, year low bits 1: 2021, 2025 ...)
@@ -1092,7 +1046,7 @@ void day_reg108(DayCtx& c, bool found, uint32_t next_date, int64_t today) {
         m.date = date_from_day_number(day_number(make_date(ny, 1, 1)) + t.reg108_dates[0].day);
         m.home = x;
         m.away = other;
-        m.rules.leg = 2;
+        detail::set_rules(w, m, 2);
         const uint32_t rec = add_record(w, m);
         file_records(108, {rec});
       }
@@ -1111,7 +1065,7 @@ void day_reg106(DayCtx& c, bool found, uint32_t next_date, int64_t today) {
   // (played) and are now unplayed 2 / 5 / 8 January 2022 matches in the same slots, same regulation words, list rewritten.
   // The date rows are the three at 0x14298E788. probable (slots, dates, rounds). The new club list is picked by pick_reg106
   // (FUN_1413598c0 on the event type 0x34 day, 26 December; 0x141357AD0 only stores it): probe 45 gives the game's four clubs
-  // in order. shortcut: the pick uses the state at the step start, the game's runs on 26 December.
+  // in order. Event 0x34 makes 26 December a stop day in every year's table, so this step starts on it and the pick sees that day's state.
   if (t.xmas_dates.size() == 3 && w.reg_words.count(106) && w.reg_teams.count(106) && w.reg_teams[106].size() == 4) {
     const uint32_t nd = found ? next_date : date_from_day_number_impl(today + 1);
     const int64_t d27 = day_number(make_date(int(nd & 0xFFFF), 12, 27));
@@ -1217,11 +1171,7 @@ void day_icc_fixtures(DayCtx& c, bool icc_new) {
         m.rules.leg = 2;
         w.matches.push_back(m);
         recs.push_back(m.record);
-        const int doy = day_of_year(m.date);
-        if (has_date(m.date) && doy >= 0 && size_t(doy) < w.day_matches.size()) {
-          auto& day = w.day_matches[size_t(doy)];
-          day.insert(std::upper_bound(day.begin(), day.end(), int(m.record)), int(m.record));
-        }
+        file_on_day(w, m);
       }
     }
     std::sort(w.matches.begin(), w.matches.end(), [](const Match& a, const Match& b) { return a.record < b.record; });

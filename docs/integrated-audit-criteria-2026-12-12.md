@@ -58,8 +58,8 @@ Port / harness changes:
    `creation_constructed_test`) and runs `run_audit` from it with the integrated policy (idle user club, player-event step, renewals) and
    the constructor's own generator (`ConstructedWorld::rng`, after the creation BuildSeason) instead of the audit's fixed seed. Defaults:
    club 101, seed word 0x049DA7B3, coach 136021, budget level 2, own fake slots 1, Club Team Lineup = probe 58's creation settings (the
-   user's menu choices of that career, read once from its creation-boundary dump; settings, not outcomes). No scouting fixture (the
-   constructed World has no scout block). `construct_world` failing its own checks (`!ok()`) fails the run (exit 1).
+   user's menu choices of that career, read once from its creation-boundary dump; settings, not outcomes). No scouting fixture (since
+   session 145 the constructed World holds the setup's scout block and the run scouts; before, it had none). `construct_world` failing its own checks (`!ok()`) fails the run (exit 1).
 2. Station-health metrics at every state checkpoint, emitted only when `World::deals.entries_known` (so every dump-loaded run's metrics
    stay byte-identical): `<stage>.station.contracts` (and per kind, per status), `.free_ids`, `.deferred_ids`, `.max_id`, `.next_serial`;
    `<stage>.entries.{live,dead}`, `.loaned_in.{live,dead}`, `.loaned_out.{live,dead}`; integrity counts `.entries.orphan` (a live entry

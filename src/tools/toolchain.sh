@@ -2,7 +2,7 @@
 # Print the versions of every tool whose output this project depends on. Compare with TOOLCHAIN.md;
 # rerun and commit TOOLCHAIN.md after any upgrade (a new Ghidra can change decompiles and boundaries).
 # usage: src/tools/toolchain.sh > TOOLCHAIN.md
-PESRECOMP="${PESRECOMP:-/Users/Adam/Documents/deepseek-harness/default-workspace/pesrecomp}"
+PESRECOMP="${PESRECOMP:-/Users/Adam/Documents/pes2021/private-reference/pesrecomp}"
 GHIDRA="${GHIDRA_INSTALL_DIR:-/Applications/Ghidra}"
 PY="$PESRECOMP/.venv/bin/python"
 echo "# Toolchain"
@@ -27,5 +27,5 @@ GV=$(awk -F= '/application.version/{print $2}' "$GHIDRA/Ghidra/application.prope
 GJ=$(cat "$HOME/Library/ghidra/ghidra_${GV}_PUBLIC/java_home.save" 2>/dev/null)
 JAVA=java; [ -n "$GJ" ] && [ -x "$GJ/bin/java" ] && JAVA="$GJ/bin/java"
 echo "| Java (Ghidra) | $("$JAVA" -version 2>&1 | head -1 | sed 's/.*"\(.*\)".*/\1/') |"
-echo "| pesrecomp git | $(git -C "$PESRECOMP" rev-parse --short HEAD 2>/dev/null || echo 'not a git repo') |"
+echo "| pesrecomp git | $(sed -nE 's/^Source tree: commit ([0-9a-f]{7}).*/\1/p' "$PESRECOMP/PROVENANCE.md") |"
 echo "| iOS SDL (FetchContent tag) | release-3.4.18 (CMakeLists.txt) |"

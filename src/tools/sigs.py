@@ -71,6 +71,18 @@ def tokens_for(va, limit):
     return out
 
 
+def known_sigs(path):
+    """{(kind, address): (signature address, sig or None)} of an earlier run. The exe is pinned, so a signature found once stays valid; only new names are searched
+    (a full search takes a quarter of an hour). Delete db/sigs.tsv to search everything again."""
+    out = {}
+    if os.path.exists(path):
+        for line in open(path, encoding="utf-8"):
+            c = line.rstrip("\n").split("\t")
+            if c[0] == "#none": out[c[1], int(c[2], 16)] = (int(c[3], 16), None)
+            elif len(c) == 5 and not line.startswith("#"): out[c[0], int(c[2], 16)] = (int(c[3], 16), c[4])
+    return out
+
+
 def make_sig(va, limit):
     toks = []
     for ins in tokens_for(va, min(limit, MAX_LEN)):
@@ -89,13 +101,17 @@ if MODE == "make":
         if col not in [r[1] for r in db.execute("pragma table_info(%s)" % table)]:
             db.execute("alter table %s add column %s %s" % (table, col, "integer" if col == "sig_addr" else "text"))
     rows, missing = [], []
+    known = known_sigs(os.path.join(REPO, "db/sigs.tsv"))
+    def sig_for(kind, addr, at, limit):
+        k = known.get((kind, addr))
+        return k[1] if k and k[0] == at else make_sig(at, limit)
     for pc, impl, size, name in db.execute("select pc_addr, impl_addr, size, name from functions where name is not null order by pc_addr").fetchall():
         at, limit = (impl, MAX_LEN) if impl else (pc, size or MAX_LEN)
-        sig = make_sig(at, limit)
+        sig = sig_for("function", pc, at, limit)
         db.execute("update functions set sig=?, sig_addr=? where pc_addr=?", (sig, at if sig else None, pc))
         (rows if sig else missing).append(("function", name, pc, at, sig))
     for addr, name in db.execute("select addr, name from data where kind='site' order by addr").fetchall():
-        sig = make_sig(addr, MAX_LEN)
+        sig = sig_for("site", addr, addr, MAX_LEN)
         db.execute("update data set sig=? where addr=?", (sig, addr))
         (rows if sig else missing).append(("site", name, addr, addr, sig))
     db.commit()
@@ -103,6 +119,8 @@ if MODE == "make":
         f.write("# kind\tname\taddr\tsig_addr\tsig   (sigs.py make; PES2021.exe 58964c5a...; sig matches once at sig_addr)\n")
         for kind, name, a, at, sig in rows:
             f.write("%s\t%s\t0x%x\t0x%x\t%s\n" % (kind, name, a, at, sig))
+        for kind, name, a, at, _ in missing:
+            f.write("#none\t%s\t0x%x\t0x%x\t%s\n" % (kind, a, at, name))
     print("signatures: %d unique, %d without a unique prefix" % (len(rows), len(missing)))
     for kind, name, a, at, _ in missing:
         print("  no sig: %s %s 0x%x" % (kind, name, at))

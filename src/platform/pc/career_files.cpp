@@ -24,6 +24,7 @@ void set_ranks(std::map<uint32_t, pes::ml::CareerClub>& clubs, const std::vector
     auto& c = clubs[order[i] >> 14];
     c.rank = uint32_t(i + 1);
     c.rank_byte = pes::ml::club_rank_byte(c.rank);
+    c.strength = strength.count(order[i] >> 14) ? strength.at(order[i] >> 14) : 0;
   }
 }
 }  // namespace
@@ -190,6 +191,13 @@ pes::ml::CoachPool career_coach_pool(const pes::vfs::Vfs& vfs) {
   return pool;
 }
 
+void read_scout_countries(const pes::vfs::Vfs& vfs, pes::scout::ScoutTables& out) {
+  const auto cb = vfs.read("common/etc/pesdb/Country.bin");
+  out.country_region.clear();
+  for (const auto& c : pesdb::parse_countries(cb.data(), cb.size())) out.country_region.emplace(c.id, c.region);
+  if (!out.country_region.empty()) out.first_country_region = out.country_region.begin()->second;  // EditData's table is in id order
+}
+
 std::vector<pes::ml::Regulation> career_load_regulations(const pes::vfs::Vfs& vfs, const std::string& exe) {
   auto rd = [&](const char* n) { return vfs.read(std::string("common/etc/pesdb/") + n); };
   const auto rb = rd("CompetitionRegulation.bin"), cb = rd("Competition.bin"), kb = rd("CompetitionKind.bin"), eb = rd("CompetitionEntry.bin");
@@ -267,7 +275,7 @@ CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& e
     f.tier = int(t.tier);
     f.stadium = t.stadium;
     if (const auto k = keys.find(t.id); k != keys.end()) f.keys.assign(k->second.begin(), k->second.end());
-    if (const auto c = clubs.find(t.id); c != clubs.end()) { f.rank = c->second.rank; f.rank_byte = c->second.rank_byte; }
+    if (const auto c = clubs.find(t.id); c != clubs.end()) { f.rank = c->second.rank; f.rank_byte = c->second.rank_byte; f.strength = c->second.strength; }
     return f;
   };
   std::map<uint32_t, const pesdb::Team*> by_id;

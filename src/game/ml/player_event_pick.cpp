@@ -29,7 +29,7 @@ PlanFacts plan_facts_of(PickContext& c, uint32_t team, uint32_t player) {
   if (c.plan_facts) return c.plan_facts(team, player);
   const Team* tm = c.w.team_of(team);
   if (!tm) return {};
-  const scout::ClubPlan plan = scout::build_club_plan(c.w, c.t, size_t(tm - c.w.teams.data()));
+  const scout::ClubPlan plan = scout::club_plan(c.w, c.t, size_t(tm - c.w.teams.data()));
   return {plan.tier, scout::plan_flags_of(c.w, c.t, plan, player)};
 }
 

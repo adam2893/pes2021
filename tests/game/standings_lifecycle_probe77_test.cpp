@@ -137,8 +137,7 @@ int main(int argc, char** argv) {
     }
     // Year turn (plan 4d), probe 45 dump 20 (30 December 2021) forward. (a) To edit45_se15 (1 January, mid FillEntrantLists): the game has freed
     // every slot of regs 8, 9, 15 and their children; no such slot of ours may keep last season's statistics. (b) To probe 46 dump 1
-    // (21 February 2022, after the Libertadores placement): per regulation the number of used slots equals the game's. Reg 131 is left out:
-    // its 1 January list refill is not ported (FINDINGS "year-turn purge", remaining items), so its two clubs are missing.
+    // (21 February 2022, after the Libertadores placement): per regulation the number of used slots equals the game's.
     {
       const std::string p45 = std::string(priv) + "/probe45/edit45_", p46 = std::string(priv) + "/probe46/edit46_1.bin";
       int stale = 0, unbalanced = 0;
@@ -150,6 +149,9 @@ int main(int argc, char** argv) {
         rng.s = {0x2F3D2u, 1u, 2u, 3u};
         pes::ml::run_until(w, tab, rng, g.date);
         if (target != p46) {
+          // Reg 9's live lists between the reset and the February draw: the 28 direct clubs, and no group list.
+          for (const auto& [id, r] : g.reg_words)
+            if (id == 9 || r.w76 == 9) stale += (w.reg_teams.count(id) ? w.reg_teams.at(id).size() : 0) != (g.reg_teams.count(id) ? g.reg_teams.at(id).size() : 0);
           for (const auto& t : w.teams)
             for (const auto& s : t.competitions) {
               const int base = s.reg & 0x3FF;
@@ -164,7 +166,7 @@ int main(int argc, char** argv) {
             --balance[g.teams[i].competitions[k].reg];
           }
         for (const auto& [r, n] : balance)
-          if (n != 0 && r != pes::competition::kFreeCompetitionSlot && r != 131) { ++unbalanced; std::printf("  year turn: reg %d unbalanced by %d\n", r, n); }
+          if (n != 0 && r != pes::competition::kFreeCompetitionSlot) { ++unbalanced; std::printf("  year turn: reg %d unbalanced by %d\n", r, n); }
       }
       std::printf("year turn: %d stale 8/9/15-family slots on 1 January, %d regulations unbalanced on 21 February\n", stale, unbalanced);
       ok &= stale == 0 && unbalanced == 0;

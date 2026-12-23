@@ -267,7 +267,7 @@ void renewal_daily_first(World& w, const MlTables& t, uint32_t today, pes::compe
     // The game scores every candidate; the score is only read when the squad is above the small size, so a small squad skips the plan.
     std::optional<int> score;
     if (!small) {
-      if (!plan) plan = pes::scout::build_club_plan(w, t, size_t(user - w.teams.data()));
+      if (!plan) plan = pes::scout::club_plan(w, t, size_t(user - w.teams.data()));
       score = renewal_score(w, t, *plan, idx, *user);
       if (stats) stats->scores.push_back({idx, *score});
     }

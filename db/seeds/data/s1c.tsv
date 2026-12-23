@@ -1,0 +1,9 @@
+# addr	kind	name	confidence	reviewed	evidence (2026-12-23, S1c package B)
+0x1428e54c0	table	Competition_Ranking_PointsByPlace	probable	no	points per period and place code, read by Competition_Ranking_PlacePoints; the port's rows give the emulated ranking on four states
+0x1428e52e0	table	Competition_Ranking_LeagueSteps	probable	no	ranks the user club wins or loses by its position in the running league, u32 per position (0, 3, 2, 2, 2, 1, 1, 1, 0, ...), read by Competition_Ranking_PlaceUserClub
+0x142980200	table	Competition_Ranking_UserCupRegulations	probable	no	regulations of the continental and world competitions in Competition_Ranking_UserSeasonPoints
+0x142980210	table	Competition_Ranking_UserCupCodes	probable	no	their competition codes (+0x80), same function
+0x14297ff30	table	Competition_Ranking_UserCupPoints	probable	no	their points by place code, same function
+0x142979fb0	const	Competition_Regulation_PeriodOrder_First	probable	no	first 16 bytes of both 36-entry period lists that Competition_Regulation_SortByPeriod builds on its stack from the constants 0x142979FB0 to 0x14297A0A0
+0x14297a0a0	const	Competition_Regulation_PeriodOrder_LastB	probable	no	last 16 bytes of the second list, same function
+0x1425c5680	const	Competition_Regulation_PeriodOrder_ThirdA	probable	no	entries 8 to 11 of the first list, same function

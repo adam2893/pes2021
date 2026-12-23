@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27k; preserve c27k / c27koff, c27j / c27joff and c27i / c27ioff; fresh-career references fc1j and, for the career defaults, fd1; IA2 ia2s145f). S1b is accepted and closed; the active milestone is T7 (docs/t7-checklist.md). Then resume at section 1 "NEXT (session 146)" and the queue in section 2.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27k; preserve c27k / c27koff, c27j / c27joff and c27i / c27ioff; fresh-career references fc1j and, for the career defaults with the transfer search off, fd1; IA2 ia2s145f; with the search on, the career default: fd2, ag1, ia2ag1). S1b is accepted and closed; T7 is approved and merged (docs/t7-checklist.md). Then resume at section 1 "NEXT (session 146)" and the queue in section 2.
 
 Binding decisions: docs/user-decisions.md. Open obligations by milestone and limits: docs/s1b-obligations.md. Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
 
@@ -32,12 +32,10 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 146):** milestone **T7**: every item of `docs/t7-checklist.md` is done and the full gate chain has passed on branch `t7-january`. Waiting for the user's approval (section 4), then: fast-forward merge into master,
-  push by hand, gates after the merge (`gate125`), `rebuild_names.sh` from the main checkout, the T7 lines of the guide, dashboard and handoff closed, Hindsight refresh.
-- **Done on `t7-january`, not merged:** the search is the default of a career (`ml::career_options`); W1 to W7 and J2 done. W5 found and fixed three more differences: renewals with the agent's club plan, the moved bits on 1 July, the winter countdown.
-  Ten random courses lie as close to the captured games as our own courses lie to each other (15 % against 12 % of the varying measures outside; default model until now 83 %). FINDINGS "T7 items W3, W1, J2 and A3" and "T7 items W2, W4 to W7".
-- **Milestone:** T7, the computer clubs' original transfer search as the default (approved 2026-12-23). **S1b is formally accepted and closed** (2026-12-23, `docs/s1b-closure-report.md`
-  section 9); reopen it only for a concrete finding that blocks acceptance. Its open items, by milestone: first section of `docs/s1b-obligations.md`.
+- **NEXT (session 146):** close T7 when the chain after the merge is green (tag s145tp, `gate125`), then the consolidated S1c plan (user decision 2026-12-23), then S1c.
+- **T7 approved by the user and merged (2026-12-23):** the computer clubs' original transfer search is the default of a career (`ml::career_options`). Accepted limits and what stays unverified: `docs/t7-checklist.md` sections 2 and 6.
+  Ten random courses lie as close to the captured games as our own courses lie to each other (15 % against 12 % of the varying measures outside; the old default model 83 %). FINDINGS "T7 items W3, W1, J2 and A3" and "T7 items W2, W4 to W7".
+- **Milestone:** T7 closing, S1c next. **S1b is formally accepted and closed** (2026-12-23, `docs/s1b-closure-report.md` section 9); reopen it only for a concrete finding that blocks acceptance. Open items by milestone: first section of `docs/s1b-obligations.md`.
 - **Checks done at the acceptance:** private backup repaired and pushed; emulator evidence compared with the running game's data, no S1b evidence affected (FINDINGS "S1b acceptance: emulator evidence check").
 - **Session 145 on `s1b-close`, merged (each change its own commit; evidence in FINDINGS "Session 145" entries, status in the checklist):**
   - Default simulation: stored-wage scaling (6e5afe8), 1 January builds before the development (98f3336), scouting with stops "Never", season-start writer and state at
@@ -46,7 +44,6 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   - Probe 115, careers 2 and 3: transfer settings and stops follow the port's rules; first window Disabled corrected (7381834).
   - Defaults (user decision D6): `ml::career_options` switches on scouting, player events and incoming offers for a career with a user club; `MlOptions{}` stays the bare set for tests.
     `pes_host --ml-days` starts only from a memory dump, which has no scout state; new careers are created by library code and the audits.
-  - T7 only (off by default): the day's second club search after the first one's deals (033e332). The second daily call from the tracker step followed on `t7-january`.
   - IA2 scenario `loan_buy` added (09e5ce7). Row 29's difficulty settings answered by emulation (afd42f2).
   - `august_start_gate_test` now expects the moves on 1 August, by probe 115's evidence (told to the user at the approval).
 - **Session 145, `winter-order` merged into master (abb7edb):** European finals draw and reg 46 (f96c5dd), T7 1 January order (dff43ce); probes 113 and 114 analysed.
@@ -55,9 +52,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **T7 closure** after the user's approval: the steps of section 1 "NEXT".
+1. **T7 closure:** the chain after the merge, then the closing texts (guide, checklist, dashboard, this file) and Hindsight.
 2. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
-3. **After T7:** S1c, then the order of guide v5 section 18.
+3. **S1c:** review its obligations, one consolidated execution plan (combined tasks, held captures, offline emulation, few verification runs, little manual VM work), then the work; afterwards the order of guide v5 section 18.
 
 ## 3. Blockers and unsupported boundaries
 
@@ -68,32 +65,32 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - **I3b:** the incoming PlayerContract is agreed with no draw (session 141); only an Offer_Check refusal fails closed. AnswerFromChance kind 2
   (the user's renewal) is ported for the menu renewal (session 143) and its re-offer (session 144). I4 / I4b agreed re-offers keep the I3b boundary.
 - **Inbox close:** unported; never reintroduce the old broad same-player close. **Wake date:** menu writer unported, Flag4 taken as clear.
-- **T7 search:** on by default on `t7-january`; off on master until the merge, where the transfer frequency setting has no effect. `PES_ML_AGENTS=0` and `PES_AUDIT_AGENTS=0` give the behaviour model. Full list of explicit limits: `docs/s1b-obligations.md` C.
+- **Transfer search:** on by default. `PES_ML_AGENTS=0` and `PES_AUDIT_AGENTS=0` give the old behaviour model (no transfer frequency setting); the audits run it unless told otherwise, because the older references need it. Full list of explicit limits: `docs/s1b-obligations.md` C.
 - **S145-3 (S1c):** one overdue loan at an October checkpoint in the scripted-user runs, present in older references, not examined (`docs/s1b-obligations.md`).
 - Hindsight: refreshed 2026-12-23 (session 145).
 
 ## 4. Outstanding user decisions
 
-- **T7:** approve the search as default, the new search-on references (fd2, ag1, ia2ag1; section 5) and the merge of `t7-january` into master; accept the named limits (summer releases 66 against 68 to 76, January 2024 loan returns 251 against 210 to 247,
-  new loans about 8 % above the port's median in three windows).
-- **Club ranking:** the game rebuilds it twice a year (late June, about 29 December), the port never. Porting it changes all references; recommended for S1c, not T7. (`docs/s1b-obligations.md`, session 145)
+- None open. The S1c plan will name any decision it needs.
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
 
-- Save v32 on `t7-january` (`kWorldSaveVersion` 32: search layers in the career save; v31 and older refused, no conversion); master has v31. Version history: FINDINGS and `world_save.h`.
+- Save v32 (`kWorldSaveVersion` 32: search layers in the career save). **v31 and older are refused, not converted**; no user save exists yet. Version history: FINDINGS and `world_save.h`.
 - Baselines (2026-12-23, from s145f*): gates.sh default c27k; scouting-off c27koff (`c27k_refs.sha256`); fresh career fc1j (`fresh.sh <tag> <tree> build-opt fc1j`); career defaults fd1
-  (`PES_AUDIT_DEFAULTS=1 sh fresh.sh <tag> <tree> build-opt fd1`); IA2 ia2s145f with mixed, mixed_retry and loan_buy (`private-reference/ia2b/ia2s145f_refs.sha256`). All read-only.
+  (search off: `PES_AUDIT_AGENTS=0 PES_AUDIT_DEFAULTS=1 sh fresh.sh <tag> <tree> build-opt fd1`); IA2 ia2s145f with mixed, mixed_retry and loan_buy (`private-reference/ia2b/ia2s145f_refs.sha256`). All read-only.
   Previous c27j / c27joff / fc1i / ia2s145 and c27i / c27ioff / fc1h / ia2s141 kept.
   c27h / c27hoff / fc1g / c27g / c27goff / c27f / c27foff / fc1c / fc1d / fc1e / fc1f / ia2s131 / ia2s132 kept as previous references
   (provenance: `private-reference/remediation/REFERENCE_PROVENANCE.md`).
-- Proposed for approval (from chain s145t): fd2 = s145tdef (career defaults with the search on), ag1 = s145tag (main and idle audit, search on), ia2ag1 = s145tag_mixed / mixed_retry / loan_buy. The search-off references above stay as they are;
-  fd1 is reproduced with `PES_AUDIT_AGENTS=0 PES_AUDIT_DEFAULTS=1`.
+- With the search on (approved 2026-12-23, from chain s145t, read-only): fd2 (career defaults: `PES_AUDIT_DEFAULTS=1 sh fresh.sh <tag> <tree> build-opt fd2`), ag1 (main and idle audit with `PES_AUDIT_AGENTS=1`), ia2ag1 (mixed, mixed_retry, loan_buy).
+  The search-off references above stay as they are; fd1 is reproduced with `PES_AUDIT_AGENTS=0 PES_AUDIT_DEFAULTS=1`.
 - Persistence rules for new World fields: `docs/s1b-obligations.md` D.
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
-- Session 145 (2026-12-23, last): T7 steps approved: cycle in the save, second daily check, January with ten courses, the five-pass offset without fitting, no loss in summer, frequency or squads; offline evidence first.
+- Session 145 (2026-12-23, last): **T7 approved in full**: search as default, three accepted limits, references fd2 / ag1 / ia2ag1, merge and push, closure only after the verification after the merge; club ranking and Football Life 2027
+  competition faults to S1c; then one consolidated S1c plan.
+- Session 145 (2026-12-23): T7 steps approved: cycle in the save, second daily check, January with ten courses, the five-pass offset without fitting, no loss in summer, frequency or squads; offline evidence first.
 - Session 145 (2026-12-23): S1b accepted; T7 next, bounded checklist before implementation; emulation, held captures and automated runs before manual probes; VM shared with the match engine.
 - Session 145 (2026-12-23, later): references and merge approved; report contents fixed; any post-merge difference is reported; then the acceptance request.
 - Session 145 (2026-12-23): T7 off in S1b and its own milestone, no workaround for the frequency setting; scouting, player events and incoming offers on by default, verified together;
@@ -107,7 +104,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Session 145: branch `t7-january` (T7 work, from master dfd6196), checked out in the worktree `.claude/worktrees/winter-order`. `s1b-close` and `winter-order` are merged.
+- Session 145: branch `t7-january` is merged into master; it stays checked out in the worktree `.claude/worktrees/winter-order`. `s1b-close` and `winter-order` are merged.
   private-reference: probe112/row32, probe113, probe114, probe115 and s1bclose are new and on Gitea (e01dc02e).
 - Worktrees `reoffer`, `s140`, `s141` were removed. New worktrees need an `eFootball-PES-2021`
   symlink, `db/functions.sqlite` and a `build-opt` configure (`-DCMAKE_BUILD_TYPE=RelWithDebInfo

@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-23",
-  "focus": "The career simulation stage (S1b) was accepted on 23 December 2026. Now: the computer clubs' original transfer search (T7). Its rules are complete and its transfer windows match the recorded careers closely; the final combined check and the decision to make it the default remain",
+  "focus": "The computer clubs' original transfer search (T7) was approved on 23 December 2026 and is now the default in every career, so the 'transfer frequency' setting works. The full check after the merge closes the stage; next is compatibility and clean-up (S1c)",
   "areas": [
     {
       "name": "Standard career creation",
@@ -41,14 +41,14 @@
     {
       "name": "Daily and seasonal simulation (S1b)",
       "status": "mixed",
-      "text": "The day-by-day career simulation runs for many seasons with competitions, condition, contracts, development, scouting, offers and the season switch. Scouting, daily player events and computer clubs' offers for the manager's players are now on in every new career. The computer clubs' original transfer search is a separate next stage.",
-      "why": "The day driver, competition scheduling, condition updates and substantial contract and development rules are implemented. Regression runs establish consistency with the project baseline. The original search the computer clubs use for transfers is complete but not yet the approved default; a stable multi-season run does not prove every daily decision matches the game.",
+      "text": "The day-by-day career simulation runs for many seasons with competitions, condition, contracts, development, scouting, offers and the season switch. Scouting, daily player events and computer clubs' offers for the manager's players are now on in every new career. So is the computer clubs' original transfer search.",
+      "why": "The day driver, competition scheduling, condition updates and substantial contract and development rules are implemented. Regression runs establish consistency with the project baseline. The original search the computer clubs use for transfers is the default since 23 December 2026; a stable multi-season run does not prove every daily decision matches the game.",
       "implemented": "Day driver, competition scheduling, condition updates, contract and development rules, scouting, user negotiations and incoming offers (including completing an accepted sale), season-switch processing, native save and resume. Finished features are switched on by default.",
       "static": "Many daily rules, their order and their gating (including the August-start rules) are reconstructed from the Windows executable and cross-checked against the PS4 build.",
       "runtime": "Many individual rules match recorded game runs. In three recorded careers the computer clubs' moves of 1 August 2020 agree completely, and the days on which the simulation stops follow the game's rule. Every integration passes the full regression gate and a fresh-career audit with a save-and-resume round trip (regression consistency, not proof against the game).",
-      "uncertainties": "The computer clubs' original transfer search (built, not enabled), most owner objectives not seen in a recorded run, and rare cases listed as limits in the closure report.",
+      "uncertainties": "Small differences of the transfer search with no known cause, most owner objectives not seen in a recorded run, and rare cases listed as limits in the closure report.",
       "blocked": "",
-      "next": "Stage accepted within its documented limits. Its open points are assigned to later stages; the computer clubs' original transfer search (T7) comes first.",
+      "next": "Stage accepted within its documented limits. Its open points are assigned to later stages; compatibility and clean-up (S1c) comes first.",
       "verification": [
         "regression",
         "resume",
@@ -181,14 +181,14 @@
     {
       "name": "Computer-club transfers",
       "status": "approximate",
-      "text": "A reconstruction of the computer clubs' original transfer search is complete and close to the game in summer and in January, including the 'transfer frequency' setting. Until the final check is approved, the published default is still a behavioural transfer model, in which that setting has no effect. The setting that switches the first transfer window off is respected.",
-      "why": "The original search follows the recorded volumes in August 2020 (also at the lowest and highest transfer frequency), summer 2023 and January 2023 and 2024. Of 390 varying measures of squads and deals the game lies outside ten simulated courses in 15 percent; two of our own courses differ that much in 12 percent, the behavioural model in 83 percent. The search is not the approved default yet, and a few small differences have no known cause.",
-      "implemented": "A behavioural transfer model by default; a reconstruction of the original search and negotiation exists behind an option. The search exclusion of players in the user's open offers and agreed deals is reconstructed from the game in the original-rule search and applied the same way in the default model.",
-      "static": "The original search and negotiation, including the exclusion of players in the user's open offers and agreed deals, are reconstructed from the executable behind an option.",
+      "text": "The computer clubs' original transfer search is reconstructed and, since 23 December 2026, the default in every career. It is close to the game in summer and in January, and the 'transfer frequency' and first-window settings work. An older behavioural model remains as an option for comparison runs only.",
+      "why": "The original search follows the recorded volumes in August 2020 (also at the lowest and highest transfer frequency), summer 2023 and January 2023 and 2024. Of 390 varying measures of squads and deals the game lies outside ten simulated courses in 15 percent; two of our own courses differ that much in 12 percent, the behavioural model in 83 percent. A few small differences have no known cause and are accepted as current limits.",
+      "implemented": "The original search and negotiation, on by default, including the exclusion of players in the user's open offers and agreed deals. The search position is part of the saved career. The earlier behavioural model is kept behind an option.",
+      "static": "The original search and negotiation, including the exclusion of players in the user's open offers and agreed deals, are reconstructed from the executable.",
       "runtime": "Four recorded careers. The computer clubs' moves on 1 August 2020 (25, 24 and 23 deals) agree completely with the game. With the original search on, ten simulated courses give 227 to 256 permanent moves in January 2023 against the game's 244, 193 to 228 in January 2024 against 213, and 873 to 950 in summer 2023 against 881; the behavioural model gives about 1,000 in summer 2023 and about 250 in January 2024. With the first window disabled the game and both models make the same 2 moves.",
-      "uncertainties": "With the original search on, new loans are about 8 percent fewer than in three of the recorded windows, a few more players are released in summer and a few fewer loans end in January; the causes are not known. The behavioural model ignores the transfer frequency setting and spreads the moves differently from the game.",
+      "uncertainties": "With the original search on, new loans are about 8 percent fewer than in three of the recorded windows, a few more players are released in summer and a few fewer loans end in January; the causes are not known. The game repeats its work on a transfer deadline day while the user acts; the reconstruction runs that day once, and the reason for the repeats is a provisional reading. No full career played by a person has been run with the search.",
       "blocked": "",
-      "next": "Active stage (T7): the final combined regression check, then the decision to switch the search on by default.",
+      "next": "The deadline-day clock and the twice-yearly rebuild of the club ranking, in the clean-up stage (S1c).",
       "verification": [
         "behavioural",
         "longrun"
@@ -415,16 +415,16 @@
   ],
   "left": [
     {
-      "group": "Current work: the computer clubs' original transfer search (T7)",
+      "group": "Current work: closing the transfer search stage (T7)",
       "items": [
-        "The final combined regression check with the search on and off.",
-        "The decision to make the search the default, with the small known differences stated."
+        "The full check after the merge.",
+        "Then the plan for the compatibility and clean-up stage (S1c)."
       ]
     },
     {
       "group": "Playable mode and beyond",
       "items": [
-        "Compatibility clean-up (S1c), including the knockout rounds of the national tournaments; news (S1d) and management lifecycle (S1e).",
+        "Compatibility clean-up (S1c), including the knockout rounds of the national tournaments and the club ranking; news (S1d) and management lifecycle (S1e).",
         "Architecture audit and career creation in the program (S2), then the original menus and screens (UI).",
         "Match engine reconstruction (ME)."
       ]
@@ -779,6 +779,11 @@
       "date": "2026-12-23",
       "title": "The original transfer search is complete",
       "text": "The last rules of the computer clubs' transfer search are in: the value of loaned players, contract renewals decided with each club's own squad plan, players back from loan being available again at once, and released players leaving the game in January as they should. Whole transfer windows and squad sizes now differ from the recorded careers hardly more than two of our own simulations differ from each other. Five simulated seasons ran cleanly, also with a large community database. The search becomes the default after a final combined check and approval."
+    },
+    {
+      "date": "2026-12-23",
+      "title": "The original transfer search is now the default",
+      "text": "Computer clubs now look for players, bid and lend by the game's own rules in every career, and the 'transfer frequency' setting works. Three small differences are accepted as current limits: slightly more releases in summer 2023, fewer loan returns in January 2024, and about 8 percent fewer new loans in three windows. Saves of earlier development versions can no longer be read. Why one recorded January had five extra search days has a provisional explanation, and no full career played by a person has been tested yet."
     }
   ],
   "roadmap": [
@@ -802,7 +807,7 @@
       "id": "T7",
       "name": "Original transfer search",
       "status": "active",
-      "summary": "The computer clubs' own search and negotiation rules. Complete and close to the game in summer and January; the final combined check and the decision to make it the default remain.",
+      "summary": "The computer clubs' own search and negotiation rules, approved as the default on 23 December 2026 with three small accepted differences. The full check after the merge closes the stage.",
       "reviewed_at": "2026-12-23",
       "track": "reconstruction"
     },
@@ -810,7 +815,7 @@
       "id": "S1c",
       "name": "Compatibility and cleanup",
       "status": "pending",
-      "summary": "Remove remaining compatibility shortcuts and handle the rare cases left by the career simulation stage, including one late loan return and the national tournaments' knockout rounds.",
+      "summary": "Remove remaining compatibility shortcuts and handle the cases left by the career simulation stage: the national tournaments' knockout rounds, the twice-yearly club ranking, one late loan return, rare negotiation commands, and competition faults with a large community database.",
       "reviewed_at": "2026-12-23",
       "track": "reconstruction"
     },

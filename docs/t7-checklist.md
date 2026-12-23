@@ -11,7 +11,7 @@ Gameplay goal: computer clubs look for players, bid and loan by the original's r
 |---|---|---|---|---|
 | A1 | Rules come from the executable | processes 1 to 24 ported; first-day club pass exact in three careers; second club search exact (probe 48); fee and youth rules fixed; second daily call (W1); player values 69,156 of 69,156 and leavers of an ineligible manager club 674 of 674 (W2) | nothing | W2 done |
 | A2 | Decisions pass by pass | probe 69 exact, 29 of 29 deals; probe 73 behavioural | nothing; stated as it is (its random state was not captured) | - |
-| A3 | Volumes per window | August 2020, summer 2023, lowest and highest frequency close to the game | the named limits of section 2, for the user to accept | W5 done |
+| A3 | Volumes per window | August 2020, summer 2023, lowest and highest frequency close to the game | nothing; the named limits of section 2 are accepted | W5 done |
 | A4 | No broken squads or contracts | five-season runs clean: main, idle, new career, two scripted users, on the final code | nothing | W6 done |
 | A5 | Same result every time, save and resume | passing; resume with the search on identical (both databases) | nothing | W6 done |
 | A6 | State after loading a career | the game saves the clubs' lists with cursor and set; ported and tested (save version 32) | nothing | W3 done |
@@ -28,7 +28,8 @@ second daily call was missing (W1), and the clubs' plans were refreshed daily wh
 | January 2023 permanent / loans / free signings | 244 / 205 / 72 | 204-230-252 / 189-194-228 / 61-75-78 |
 | January 2024 permanent / loans / free signings | 213 / 217 / 17 | 190-212-233 / 172-194-233 / 15-18-26 |
 
-- The five extra passes of January 2023: the deadline day repeats its day step while its clock runs. The port has no such clock (listed in `docs/s1b-obligations.md`).
+- The five extra passes of January 2023, **provisional explanation (probable):** the deadline day can repeat its day step while its clock runs. Probe 51's log has 31 August 2022 six times and 31 January 2023 twice, which gives the five extra passes;
+  that the clock causes the repeats is read in the code, not observed. A second career shows 2 or 3 extra passes without a log (guess). The port has no such clock (T7-L2 in `docs/s1b-obligations.md`).
 - August 2020 at three transfer frequencies: 16 of 18 intervals inside ten courses, two miss by one deal.
 - J3 (a capture) is not needed. J4 is answered: no limit to accept for January's deals.
 - The January table above is from the code before W2. Final code (W5; FINDINGS "T7 items W2, W4 to W7"), start 30 June 2023:
@@ -40,7 +41,7 @@ second daily call was missing (W1), and the clubs' plans were refreshed daily wh
 
 - January 2023 on the final code: 244 / 205 / 72 against 227-237-256 / 177-188-216 / 65-72-80.
 - Of 390 measures that vary, the game lies outside in 15 %; one of our own courses against the other nine in 12 %; the default transfer model until now 83 %.
-- **Named limits, cause unknown, for the user to accept:** summer releases 66 against 68 to 76; January 2024 loan returns 251 against 210 to 247; new loans in the upper part of the port's range in three windows (about 8 % above the median; August 2020 does not show it).
+- **Named limits, cause unknown, accepted by the user on 2026-12-23:** summer releases 66 against 68 to 76; January 2024 loan returns 251 against 210 to 247; new loans in the upper part of the port's range in three windows (about 8 % above the median; August 2020 does not show it).
 
 ## 3. Other work
 
@@ -56,7 +57,7 @@ second daily call was missing (W1), and the clubs' plans were refreshed daily wh
 
 ## 4. Order
 
-J1, W1 to W7 and J2 are done. W5 also found three differences outside the original list, each breaking A3 or A4, and fixed them: renewals with the agent's club plan, the moved bits on 1 July, the winter countdown of released players. The gate chain s145t passed on the final tree (163 of 163 tests twice; every search-off reference identical; section 5, point 3 met). Left: the user's approval (section 5, points 1, 2 and 4), the merge and the gates after the merge.
+J1, W1 to W7 and J2 are done. W5 also found three differences outside the original list, each breaking A3 or A4, and fixed them: renewals with the agent's club plan, the moved bits on 1 July, the winter countdown of released players. The gate chain s145t passed on the final tree (163 of 163 tests twice; every search-off reference identical; section 5, point 3 met). The user approved the default, the limits and the new references fd2, ag1 and ia2ag1 on 2026-12-23. Left: the gates after the merge (section 5, point 5).
 
 **Test machine:** not needed. It is shared with the match-engine work; ask that session before use and tell it afterwards.
 
@@ -67,5 +68,13 @@ J1, W1 to W7 and J2 are done. W5 also found three differences outside the origin
 3. One full gate chain on an unchanged tree with the search on and off: the search-off references (c27k, c27koff, fc1j, fd1, ia2s145f) stay identical.
 4. New references for the search as default, with the cause of the change, approved by the user. Until then the search stays off.
 5. The transfer frequency limit is removed from the documents and the dashboard; report, merge, gates after the merge.
+
+## 6. Limits that stay after T7
+
+- The three named differences of section 2 (accepted).
+- **Save version 32:** saves of version 31 and older are refused, not converted (`docs/s1b-obligations.md` D).
+- **The five extra days of January 2023** have a provisional explanation only (section 2).
+- **No full career played by a person** has been run with the port's search. The evidence is captured games, scripted users and an idle user; the program has no menus to play a career yet.
+- The old behaviour model stays available for the references without the search (`PES_ML_AGENTS=0`, `PES_AUDIT_AGENTS=0`); in it the transfer frequency setting has no effect.
 
 Not part of T7: the open items handed to S1c, S1d, S1e, S2 and ME (`docs/s1b-obligations.md`, first section).

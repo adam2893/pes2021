@@ -2,6 +2,14 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 145, **T7 approved in full** (2026-12-23, user; a pasted text answering Claude's approval question):
+  - The original transfer search is the default for careers. The three documented differences are accepted as current limitations: summer 2023 releases 66 against 68 to 76, January 2024 loan returns 251 against 210 to 247,
+    new loans in three windows about 8 % above the port's median.
+  - fd2, ag1 and ia2ag1 are the new references for the search on; all previous references and their verification history stay.
+  - Merge `t7-january` into master and push. T7 is formally closed only after the full verification after the merge.
+  - The club ranking rebuild and the Football Life 2027 competition faults go to S1c.
+  - To be documented: save version 32 does not read older saves; the explanation of the five extra days of January 2023 is provisional; no full career played by a person was tested.
+  - After the closure: review the S1c obligations and prepare one consolidated execution plan that combines related tasks, reuses held captures, uses offline emulation and keeps repeated verification runs and manual VM work low.
 - Session 145, **T7 steps** (2026-12-23, user): keep the search cycle in the career state, verify uninterrupted against resumed runs, version the save and state the compatibility; port the second daily check from the original code;
   repeat January over ten random courses; explain the five-day offset of January 2023 without fitting to the observed totals; show that summer, transfer frequency, squads and earlier results do not get worse; then the rest of the
   bounded checklist and one consolidated verification. Offline evidence first; no wider scope.

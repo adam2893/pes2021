@@ -10,12 +10,17 @@ S1b is closed (`docs/s1b-closure-report.md`). Every open item has a milestone he
 
 | Id | Item | Milestone |
 |---|---|---|
-| T7 | Original transfer search, its January shortfall and all open criteria; the transfer frequency setting without effect | T7 (`docs/t7-checklist.md`) |
+| T7 | Original transfer search, its January shortfall and all open criteria; the transfer frequency setting without effect | Done in T7, default since 2026-12-23 (`docs/t7-checklist.md`) |
 | S145-2 | Knockout rounds of the European, Asian and American national finals (regs 42, 43, 45) are not filled | S1c |
 | S145-3 | Runs with a scripted user: one loan still open after its end date at one October check, gone at the next; cause not examined. First step: name the player and his loan end date | S1c |
 | S1b-C1 | User commands that stop with a report: exchange players in counters, a second negotiation with the same seller at a buy-out, re-offer of a loan with a buy-out, a counter or refusal by a sold player | S1c |
 | S1b-C2 | Rare competition cases without a capture (queue rows 14, 15; August-start leagues outside the captured region; reg 9's stale group lists until February; the refill of reg 131) | S1c |
 | S1b-C3 | Rules read but never seen in a capture (queue rows 20, 21, training kinds, overage youth, rare scouting grades); about 95 owner objective classes never active; wake date with a scout's find (5 of 8) | S1c, or when a capture shows one |
+| RANK-1 | The game rebuilds the club ranking twice a year (late June, about 29 December); the port never does. Changes every reference (user decision 2026-12-23) | S1c |
+| FL27-1 | Football Life 2027 over five seasons: 374 undated fixtures, 18 competitions that fail, 5 wrong European entrant lists; the same with the search on and off (user decision 2026-12-23) | S1c |
+| T7-L1 | Accepted limits of the transfer search, cause unknown: summer 2023 releases 66 against 68 to 76; January 2024 loan returns 251 against 210 to 247; new loans in three windows about 8 % above the port's median | Accepted; reopened only with a concrete lead |
+| T7-L2 | The five extra passes of January 2023: the log of probe 51 shows the deadline days repeated five times; that the deadline clock causes it is read, not observed (probable, provisional); the clock is not ported | S1c |
+| T7-L3 | No full career played by a person has been run with the port's transfer search; the evidence is captures of games, scripted users and an idle user | Accepted; the first played career in the host (UI) |
 | D2 | Star wage adjustment: the extra term of players in season award lists (star renewals and wages slightly low) | S1d / S1e, with the season awards |
 | S1b-D1 | Delivery place of the computer clubs' offers within the day, event checks that need manager lists, bonus payments, messages and listeners after a player joins | S1d |
 | S1b-E1 | Sackings, job offers, national teams, the calendar refill after a club change, owner meetings, awards | S1e (messages S1d) |
@@ -27,10 +32,10 @@ S1b is closed (`docs/s1b-closure-report.md`). Every open item has a milestone he
 
 - **M, done (dff43ce):** the 1 January step with the CPU agents: ageing before the agents' pass, the retirees' youth path last (row 23, probe 114).
 - **M, done (f96c5dd; references c27j / fc1i / ia2s145, user approval 2026-12-22):** key 13 (reg 41) fires in 2020, 2023, 2027; reg 46 drawn and filed; filing order of the 5 August step (row 11, probe 114).
-- **M, done on `t7-january` (T7 W2, W5):** player values with the parent club's terms, **A1-V3**, renewals with the agent's club plan, the moved bits on 1 July, the winter countdown (FINDINGS "T7 items W2, W4 to W7"). With the search off the old renewal approximation (`club_plan_tiers`) and the late 1 July clear stay, so that the approved references keep their meaning.
-- **O, S1c:** Football Life 2027: 374 undated fixtures, 18 competitions that fail and 5 wrong European entrant lists in five seasons, the same with the search on and off.
+- **M, done (T7 W2, W5; merged 2026-12-23):** player values with the parent club's terms, **A1-V3**, renewals with the agent's club plan, the moved bits on 1 July, the winter countdown (FINDINGS "T7 items W2, W4 to W7"). With the search off the old renewal approximation (`club_plan_tiers`) and the late 1 July clear stay, so that the approved references keep their meaning.
+- **O, S1c (FL27-1):** Football Life 2027: 374 undated fixtures, 18 competitions that fail and 5 wrong European entrant lists in five seasons, the same with the search on and off.
 - **O:** which power function the game's `Finance_Player_Value` calls (it decides the last bit for 512 to 1,686 players per state; no compared value differs).
-- **M, done on `t7-january` (T7 A3):** January volumes: search cycle in the save, second daily call, kept club plans; both captured Januaries now lie inside ten random courses (FINDINGS "T7 items W3, W1, J2 and A3").
+- **M, done (T7 A3; merged 2026-12-23):** January volumes: search cycle in the save, second daily call, kept club plans; both captured Januaries now lie inside ten random courses (FINDINGS "T7 items W3, W1, J2 and A3").
 - **O, done on branch `s1b-close` (S145-1):** the 1 January step develops the players after the builds, as the game does (order observed on probe 45, FINDINGS "closure package A"). Moves the default baseline from the step into 2 January 2022.
 - **O, open (S145-2):** regs 42, 43 and 45 (knockouts of the European, Asian and American finals) are not filled after their groups; date rules read, not ported; no capture of July 2024.
 
@@ -46,13 +51,13 @@ S1b is closed (`docs/s1b-closure-report.md`). Every open item has a milestone he
 - **O, open (session 133; user decision 2026-12-18):** original-game verification of the negotiation exclusion rule (an outstanding user offer and a queued agreed deal keep the player out of CPU searches during a window) belongs in the grouped VM capture plan where practical (`docs/vm-capture-queue.md`).
 - **M, done (session 133, merged 8bb5c60; references fc1g / ia2s133; the bounded audit closed):** the August-start audit: gates for ML_UserClub_DailyStep (growth, weekly roll, points roll), the morale pass, ML_UserClub_DailyUpdate, both objective halves, ML_Finance_DailyUpdate with the monthly settlement, and the summer-window model days (FINDINGS "Session 133"; b82111e).
 - **M, done on `s1b-close` (session 145; capture row 30):** the first-July CPU moves of an August-start career are the club pass of 1 August (ComAgent_DailyClubPass with window status 2); ported with either transfer model, exact on probe 115 (25 moves, 555 squads, generator).
-- **O, done on `t7-january` (session 145; T7 only):** the second daily search and club pass from MLDay_TrackerComponentsStep (`scout::run_agents_driver_step`).
-- **O, open (session 145):** the transfer deadline day's clock (EditData +0x1795DBC): the game can run the day step again on the same date while the user acts; the port runs it once. Matters only when the user plays on that day. S1c.
-- **O, open (session 145; needs the user's decision):** the game rebuilds the club ranking twice a year (late June, about 29 December); the port never updates it. Ported, it would change the default model's references.
+- **O, done (session 145; T7 only; merged 2026-12-23):** the second daily search and club pass from MLDay_TrackerComponentsStep (`scout::run_agents_driver_step`).
+- **O, open (session 145; T7-L2):** the transfer deadline day's clock (EditData +0x1795DBC): the game can run the day step again on the same date while the user acts; the port runs it once. Matters only when the user plays on that day. S1c.
+- **O, S1c (session 145; RANK-1, user decision 2026-12-23):** the game rebuilds the club ranking twice a year (late June, about 29 December); the port never updates it. Ported, it changes every reference.
 - **Limit (session 145):** the kept club plans exist only with the search on; the default model still builds a plan at each use. A reader without write access to the World does not store a rebuilt plan (`club_plan.h`).
 - **M, done on `s1b-close` (session 145; capture row 29):** "1st window transfers" Disabled now also stops the default model's window days and the player events, and no longer stops the club pass (probe 115, career 3).
-- **Limit while T7 is off (session 145; user decision 2026-12-23):** the transfer frequency setting has no effect in the default transfer model. No workaround. T7's open items moved to the T7 milestone
-  (`docs/t7-promotion-assessment-2026-12-05.md` section 0); the lines about T7 below stay as its evidence and are no longer S1b obligations.
+- **Removed limit (2026-12-23):** the transfer frequency setting works in a career, because the original search is the default. Only the old behaviour model (`MlOptions{}`, `PES_ML_AGENTS=0`, `PES_AUDIT_AGENTS=0`; kept for the references without the search) ignores it.
+  The lines about T7 below stay as its evidence and are no longer S1b obligations.
 - **S145-3 (O, found while proofreading the acceptance report, 2026-12-23):** in the IA2 runs with user loans the audit counter `loan_overdue_not_returned` is 1 at one October checkpoint and 0 at the next one
   (ia2s141, ia2s145, ia2s145f; also `loan_buy`). Present before this session, so not a regression. Not examined; next step: name the player and his loan end date at that checkpoint.
 - **M, done on `s1b-close` (session 145, D6):** scouting, player events and the computer clubs' offers for user players on by default (`ml::career_options`).
@@ -356,7 +361,8 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
 
 ## D. Persistent state (current requirements)
 
-- Current save version: v32 on `t7-january` (session 145: the search layers in the career save, the club plans in the session snapshot; v31 and older refused, no conversion). master has v31. Version history: FINDINGS and git.
+- Current save version: v32 (session 145: the search layers in the career save, the club plans in the session snapshot). **Compatibility limit:** a save written by version 31 or older is refused with a message, not converted, because it lacks the position of the
+  transfer search and guessing it would change the career. A career in progress must be started again; the program cannot create or store careers for a user yet, so no user save is affected (HOST-1, HOST-2). Version history: FINDINGS and git.
 - Session 128: EditData +0x1674D94 (user wake date) is held only through its scout writer as `World::scout_list_date` (save v11); its
   other writers are not ported (section 3), so the saved value is incomplete for the window-status reader (not used by the port).
   Session 130 (branch `wake-date`): renamed `World::user_wake_date`, same slot; the sweep and the scout no-result write keep it; the

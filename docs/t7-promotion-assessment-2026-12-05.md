@@ -1,5 +1,7 @@
 # T7 promotion assessment (rewritten 2026-12-07, session 94; first version 2026-12-05, session 88)
 
+**Outcome (2026-12-23): approved by the user; the search is the default of a career.** Final status per criterion, numbers and accepted limits: `docs/t7-checklist.md`. The text below is the history of the question.
+
 Question: can `MlOptions::agent_transfers` (the ported CPU agents: ComAgent club and layer passes, offer checks, deal execution)
 become the default in place of the behaviour model? Policy: guide 18.5, dimension D (background CPU transfers may end at validated
 behavioural equivalence), amendments 1-4. Promotion changes the baseline: the current development baseline is **C26b** (agents off; C25, then C26a and C26do,

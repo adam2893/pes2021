@@ -9210,3 +9210,18 @@ close to the captured games as two runs of our own program lie to each other. Th
 - Tools: `src/tools/sigs.py` reuses signatures of unchanged names (a rebuild takes two minutes instead of fifteen). `replay_input_parse` measured its quiet time from the wrong moment and failed under load (reported by the match-engine session); fixed. Private: `t7/w2/`, `t7/w5/` (all.sh, tab.py), `t7/w7/`, `t7/off/offcheck.sh`.
 - Cross-platform coverage: Windows only. The PS4 reference has no pair for the seven functions above (queried with `ps4ref.py win`); captures and emulation of the pinned Windows version decide the questions here. A1-V2 (a PS4 cross-check of `Retirement_YouthPath` and `ComAgent_Offer_SquadBlocked`) stays optional.
 - Not verified: a loan or release rule behind the named limits; the library power function; the search on a career played by a real user (no capture of a played career with the port's search exists by definition; the captured careers were played in the game).
+
+### Session 145, T7 closed; captures for S1c (2026-12-23): the original transfer search is the career default; the club ranking and the European knockouts can be proven offline (Tracks B and C)
+
+Gameplay: computer clubs in every career look for players, bid, lend, renew and release by the original's rules, and the "transfer frequency" setting works.
+
+- **T7 closed.** User approval 2026-12-23 (`docs/user-decisions.md`): default on, three accepted limits, references fd2, ag1 and ia2ag1, merge. The full chain after the merge (s145tp, master 1707c34) repeats every reference with the search off and on; rows in `docs/verification-log.tsv`.
+  Where the two previous entries say that the search is off by default or waits for approval, this entry replaces them.
+- **Limits that stay:** the three named differences (cause unknown); saves of version 31 and older are refused; the five extra passes of January 2023 have a provisional explanation (probe 51's log shows the repeated dates, the deadline clock as their cause is read, not observed);
+  no full career played by a person was run with the port's search.
+- **S1c, club ranking (confirmed on captures: the days).** The ranking table (EditData +0x16705A8, 16-byte records) changes only on 26 June 2021 (probe 40), 26 June 2022 (probe 47), 29 December 2021 (probe 45) and 30 December 2023 (probe 114), each time with a capture of the day before and the day after.
+  Between these days it is constant in every capture series. The rule that writes it is not read yet.
+- **S1c, European finals (confirmed on captures: the day).** The knockout list (reg 42) is empty on 10 July 2021 and holds 16 teams on 11 July 2021 (probe 42, daily captures). Regs 43 and 45 are empty in every career capture held. This corrects "no capture" for reg 42 in the S145-2 notes; the statement holds for July 2024.
+- **S1c, the overdue loan (S145-3):** the audit counter is 0 at all 62 checkpoints of fd2, ag1 and ia2ag1. The one case per scripted run exists only with the old transfer model.
+- Method: 490 held captures read by `private-reference/s1c/scan_regs.py` and `scan_rank.py`. Cross-platform coverage: Windows only, because the question is what the captured Windows careers contain.
+- Plan of the next milestone: `docs/s1c-plan.md`.

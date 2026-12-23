@@ -11,8 +11,8 @@ S1b is closed (`docs/s1b-closure-report.md`). Every open item has a milestone he
 | Id | Item | Milestone |
 |---|---|---|
 | T7 | Original transfer search, its January shortfall and all open criteria; the transfer frequency setting without effect | Done in T7, default since 2026-12-23 (`docs/t7-checklist.md`) |
-| S145-2 | Knockout rounds of the European, Asian and American national finals (regs 42, 43, 45) are not filled | S1c |
-| S145-3 | Runs with a scripted user: one loan still open after its end date at one October check, gone at the next; cause not examined. First step: name the player and his loan end date | S1c |
+| S145-2 | Knockout rounds of the European, Asian and American national finals (regs 42, 43, 45) are not filled. Probe 42 holds daily captures of the European fill (11 July 2021) | S1c |
+| S145-3 | Runs with a scripted user: one loan still open after its end date at one October check, gone at the next; cause not examined. Only with the old transfer model: 0 at all 62 checkpoints with the search on | S1c |
 | S1b-C1 | User commands that stop with a report: exchange players in counters, a second negotiation with the same seller at a buy-out, re-offer of a loan with a buy-out, a counter or refusal by a sold player | S1c |
 | S1b-C2 | Rare competition cases without a capture (queue rows 14, 15; August-start leagues outside the captured region; reg 9's stale group lists until February; the refill of reg 131) | S1c |
 | S1b-C3 | Rules read but never seen in a capture (queue rows 20, 21, training kinds, overage youth, rare scouting grades); about 95 owner objective classes never active; wake date with a scout's find (5 of 8) | S1c, or when a capture shows one |

@@ -1,5 +1,7 @@
 # T7 checklist: the computer clubs' original transfer search as the default (2026-12-23)
 
+**Closed on 2026-12-23:** every point of section 5 holds; the full chain after the merge (s145tp, master 1707c34) is green. Limits that stay: section 6.
+
 Approved as the next milestone on 2026-12-23. This list is finite: when section 5 holds, T7 is done. Criteria A1 to A8 and their approved text stay in
 `docs/t7-promotion-assessment-2026-12-05.md`; this file only says what is left. **Scope rule:** a new discovery joins the list only if it breaks one of the criteria; everything else goes to its own milestone.
 
@@ -57,7 +59,7 @@ second daily call was missing (W1), and the clubs' plans were refreshed daily wh
 
 ## 4. Order
 
-J1, W1 to W7 and J2 are done. W5 also found three differences outside the original list, each breaking A3 or A4, and fixed them: renewals with the agent's club plan, the moved bits on 1 July, the winter countdown of released players. The gate chain s145t passed on the final tree (163 of 163 tests twice; every search-off reference identical; section 5, point 3 met). The user approved the default, the limits and the new references fd2, ag1 and ia2ag1 on 2026-12-23. Left: the gates after the merge (section 5, point 5).
+J1, W1 to W7 and J2 are done. W5 also found three differences outside the original list, each breaking A3 or A4, and fixed them: renewals with the agent's club plan, the moved bits on 1 July, the winter countdown of released players. The gate chain s145t passed on the final tree (163 of 163 tests twice; every search-off reference identical; section 5, point 3 met). The user approved the default, the limits and the new references fd2, ag1 and ia2ag1 on 2026-12-23. The gates after the merge passed the same day (chain s145tp).
 
 **Test machine:** not needed. It is shared with the match-engine work; ask that session before use and tell it afterwards.
 

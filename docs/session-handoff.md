@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27k; preserve c27k / c27koff, c27j / c27joff and c27i / c27ioff; fresh-career references fc1j and, for the career defaults with the transfer search off, fd1; IA2 ia2s145f; with the search on, the career default: fd2, ag1, ia2ag1). S1b is accepted and closed; T7 is approved and merged (docs/t7-checklist.md). Then resume at section 1 "NEXT (session 146)" and the queue in section 2.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27k; preserve c27k / c27koff, c27j / c27joff and c27i / c27ioff; fresh-career references fc1j and, for the career defaults with the transfer search off, fd1; IA2 ia2s145f; with the search on, the career default: fd2, ag1, ia2ag1). S1b and T7 are closed; the next milestone is S1c, planned in docs/s1c-plan.md. Then resume at section 1 "NEXT (session 146)" and the queue in section 2.
 
 Binding decisions: docs/user-decisions.md. Open obligations by milestone and limits: docs/s1b-obligations.md. Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
 
@@ -32,10 +32,11 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 146):** close T7 when the chain after the merge is green (tag s145tp, `gate125`), then the consolidated S1c plan (user decision 2026-12-23), then S1c.
-- **T7 approved by the user and merged (2026-12-23):** the computer clubs' original transfer search is the default of a career (`ml::career_options`). Accepted limits and what stays unverified: `docs/t7-checklist.md` sections 2 and 6.
+- **NEXT (session 146):** milestone **S1c** (compatibility and clean-up), plan `docs/s1c-plan.md`. First get the user's answer to its two decisions (section 4), then package A (scan of all `shortcut:` assumptions, no game code), then package B.
+  Package B starts from held captures: ranking rebuild on 26 June 2021 (probe 40), 29 December 2021 (probe 45), 26 June 2022 (probe 47), 30 December 2023 (probe 114); European knockout list filled on 11 July 2021 (probe 42). Tools: `private-reference/s1c/`.
+- **T7 closed (2026-12-23; approved, merged, full chain after the merge green):** the computer clubs' original transfer search is the default of a career (`ml::career_options`). Accepted limits and what stays unverified: `docs/t7-checklist.md` sections 2 and 6.
   Ten random courses lie as close to the captured games as our own courses lie to each other (15 % against 12 % of the varying measures outside; the old default model 83 %). FINDINGS "T7 items W3, W1, J2 and A3" and "T7 items W2, W4 to W7".
-- **Milestone:** T7 closing, S1c next. **S1b is formally accepted and closed** (2026-12-23, `docs/s1b-closure-report.md` section 9); reopen it only for a concrete finding that blocks acceptance. Open items by milestone: first section of `docs/s1b-obligations.md`.
+- **Milestone:** S1c next, not started; T7 closed. **S1b is formally accepted and closed** (2026-12-23, `docs/s1b-closure-report.md` section 9); reopen it only for a concrete finding that blocks acceptance. Open items by milestone: first section of `docs/s1b-obligations.md`.
 - **Checks done at the acceptance:** private backup repaired and pushed; emulator evidence compared with the running game's data, no S1b evidence affected (FINDINGS "S1b acceptance: emulator evidence check").
 - **Session 145 on `s1b-close`, merged (each change its own commit; evidence in FINDINGS "Session 145" entries, status in the checklist):**
   - Default simulation: stored-wage scaling (6e5afe8), 1 January builds before the development (98f3336), scouting with stops "Never", season-start writer and state at
@@ -52,13 +53,12 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **T7 closure:** the chain after the merge, then the closing texts (guide, checklist, dashboard, this file) and Hindsight.
+1. **S1c:** the packages of `docs/s1c-plan.md` in the order A, B, then C, D, E; afterwards the order of guide v5 section 18.
 2. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
-3. **S1c:** review its obligations, one consolidated execution plan (combined tasks, held captures, offline emulation, few verification runs, little manual VM work), then the work; afterwards the order of guide v5 section 18.
 
 ## 3. Blockers and unsupported boundaries
 
-- **VM** 100.88.38.86: shared with the match-engine session, which reported it free on 2026-12-23 (its me_* files stay in `probe6`). Ask that session before use and tell it afterwards; T7 needs no VM.
+- **VM** 100.88.38.86: **in use by the match-engine session** since 2026-12-23 (restart, larger disk, second Windows account, copy of the game). Do not use it until that session writes that it is back; S1c plans no VM session.
   The saves from before probe 115 were restored and compared (7 of 7 files equal). About 11 GB free. Unguarded reads in a breakpoint script freeze the game: every handler sets EditData itself and wraps reads in .catch.
   A paused cdb can be driven remotely by WriteConsoleInput (`private-reference/probe112/rescue6/send112d.ps1` via an interactive task). Fetch logs with `vm.sh 'type <path>' > file`, binaries with certutil -encode + type + `base64 -D` (scp works again since probe 114). Run VM watch scripts with `powershell -ExecutionPolicy Bypass -File` (probe 108's watcher
   failed without it). Probe files go only through `push_probe.sh`. cdb consoles must start minimized when a tool needs the game in the foreground.
@@ -66,12 +66,13 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   (the user's renewal) is ported for the menu renewal (session 143) and its re-offer (session 144). I4 / I4b agreed re-offers keep the I3b boundary.
 - **Inbox close:** unported; never reintroduce the old broad same-player close. **Wake date:** menu writer unported, Flag4 taken as clear.
 - **Transfer search:** on by default. `PES_ML_AGENTS=0` and `PES_AUDIT_AGENTS=0` give the old behaviour model (no transfer frequency setting); the audits run it unless told otherwise, because the older references need it. Full list of explicit limits: `docs/s1b-obligations.md` C.
-- **S145-3 (S1c):** one overdue loan at an October checkpoint in the scripted-user runs, present in older references, not examined (`docs/s1b-obligations.md`).
+- **S145-3 (S1c):** one overdue loan at an October checkpoint of the scripted-user runs, only with the old transfer model (0 at all 62 checkpoints with the search on); cause not examined.
 - Hindsight: refreshed 2026-12-23 (session 145).
 
 ## 4. Outstanding user decisions
 
-- None open. The S1c plan will name any decision it needs.
+- **S1c plan, two decisions** (`docs/s1c-plan.md` section 6): (1) after package B renew the references only for the transfer search on and keep the search-off references as history (recommended; about half of the long runs disappear), or renew both sets;
+  (2) a rule no capture shows counts as closed when the original function and the port agree in the emulator on edited captures, labelled as such (recommended), or stays open until a capture shows it.
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
@@ -89,7 +90,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
 - Session 145 (2026-12-23, last): **T7 approved in full**: search as default, three accepted limits, references fd2 / ag1 / ia2ag1, merge and push, closure only after the verification after the merge; club ranking and Football Life 2027
-  competition faults to S1c; then one consolidated S1c plan.
+  competition faults to S1c; then one consolidated S1c plan. S1c starts in a new session (user, 2026-12-23).
 - Session 145 (2026-12-23): T7 steps approved: cycle in the save, second daily check, January with ten courses, the five-pass offset without fitting, no loss in summer, frequency or squads; offline evidence first.
 - Session 145 (2026-12-23): S1b accepted; T7 next, bounded checklist before implementation; emulation, held captures and automated runs before manual probes; VM shared with the match engine.
 - Session 145 (2026-12-23, later): references and merge approved; report contents fixed; any post-merge difference is reported; then the acceptance request.
@@ -120,8 +121,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - Backups: Gitea private-reference and local extras by the daily launchd job (CLAUDE.local.md). It had stopped after 22 December: three cloned repositories in `external/s138` were nested in the backup. They are now
   stored as `src-clone.tar.gz` (restore compared, no difference) and ignored; pushed 2026-12-23, remote = local. After cloning anything into private-reference run `privref_backup.sh check`. Mac disk: 26 GB free.
 
-## 8. Last clean verification (session 145, branch `t7-january` at d9bdb2a; later commits are records only)
+## 8. Last clean verification (session 145, master 1707c34, after the T7 merge; later commits are records only)
 
-- Branch d9bdb2a (2026-12-23, chain s145t in `winter-order`, INPUTS UNCHANGED 477838039229ac73): ctest 163/163 passed, 0 failed, 0 skipped, main and scouting-off. Search off, SAME: main vs c27k, scouting-off vs c27koff, fresh vs fc1j,
-  career defaults vs fd1 (both resume SAME), IA2 mixed / retry / loan_buy vs ia2s145f. Search on: career defaults (resume SAME), main, idle and scripted runs equal the W6 / W7 runs of the same code.
-- Master 54e3506 (2026-12-23, chain s145pf in gate125, INPUTS UNCHANGED 99655a4f5f3a2e40): ctest 161/161, all references SAME. Rows in `docs/verification-log.tsv`.
+- Chain s145tp in `gate125` (2026-12-23, INPUTS UNCHANGED 477838039229ac73): ctest 163/163 passed, 0 failed, 0 skipped, main and scouting-off. Search off, SAME: main and idle vs c27k, scouting-off vs c27koff, fresh vs fc1j, fd1 (both resume SAME),
+  IA2 mixed / retry / loan_buy vs ia2s145f. Search on, SAME: career defaults vs fd2 (resume SAME), main and idle vs ag1, IA2 mixed / retry / loan_buy vs ia2ag1. Rows in `docs/verification-log.tsv`.
+- Chain script for the next integration: `private-reference/remediation/run_s145tp.sh` (compile the gate tree first; copy `db/functions.sqlite` after `rebuild_names.sh`).

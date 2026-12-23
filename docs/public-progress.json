@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-23",
-  "focus": "The computer clubs' original transfer search (T7) was approved on 23 December 2026 and is now the default in every career, so the 'transfer frequency' setting works. The full check after the merge closes the stage; next is compatibility and clean-up (S1c)",
+  "focus": "The computer clubs' original transfer search (T7) is finished and is the default in every career since 23 December 2026. Next is compatibility and clean-up (S1c): the club ranking that changes twice a year, the knockout rounds of the national tournaments, rare transfer commands and a large community database",
   "areas": [
     {
       "name": "Standard career creation",
@@ -415,16 +415,18 @@
   ],
   "left": [
     {
-      "group": "Current work: closing the transfer search stage (T7)",
+      "group": "Current work: compatibility and clean-up (S1c)",
       "items": [
-        "The full check after the merge.",
-        "Then the plan for the compatibility and clean-up stage (S1c)."
+        "Club ranking rebuilt twice a year and the knockout rounds of the national tournaments; recorded careers for both are already held.",
+        "Rare transfer commands of the user, and rules that no recorded career shows.",
+        "Competition faults with a large community database (Football Life 2027).",
+        "A verdict for every documented shortcut in the code."
       ]
     },
     {
       "group": "Playable mode and beyond",
       "items": [
-        "Compatibility clean-up (S1c), including the knockout rounds of the national tournaments and the club ranking; news (S1d) and management lifecycle (S1e).",
+        "News (S1d) and management lifecycle (S1e).",
         "Architecture audit and career creation in the program (S2), then the original menus and screens (UI).",
         "Match engine reconstruction (ME)."
       ]
@@ -784,6 +786,11 @@
       "date": "2026-12-23",
       "title": "The original transfer search is now the default",
       "text": "Computer clubs now look for players, bid and lend by the game's own rules in every career, and the 'transfer frequency' setting works. Three small differences are accepted as current limits: slightly more releases in summer 2023, fewer loan returns in January 2024, and about 8 percent fewer new loans in three windows. Saves of earlier development versions can no longer be read. Why one recorded January had five extra search days has a provisional explanation, and no full career played by a person has been tested yet."
+    },
+    {
+      "date": "2026-12-23",
+      "title": "Transfer search stage closed",
+      "text": "After the merge, all 163 tests passed and every long comparison run, with the original transfer search on and off, was identical to the approved references. The stage is closed. A first look at the next stage showed that recorded careers already cover two of its main items day by day: the club ranking that changes in late June and late December, and the knockout rounds of the European finals."
     }
   ],
   "roadmap": [
@@ -806,15 +813,15 @@
     {
       "id": "T7",
       "name": "Original transfer search",
-      "status": "active",
-      "summary": "The computer clubs' own search and negotiation rules, approved as the default on 23 December 2026 with three small accepted differences. The full check after the merge closes the stage.",
+      "status": "complete",
+      "summary": "The computer clubs' own search and negotiation rules are the default since 23 December 2026, with three small accepted differences. All comparison runs repeated exactly after the merge.",
       "reviewed_at": "2026-12-23",
       "track": "reconstruction"
     },
     {
       "id": "S1c",
       "name": "Compatibility and cleanup",
-      "status": "pending",
+      "status": "active",
       "summary": "Remove remaining compatibility shortcuts and handle the cases left by the career simulation stage: the national tournaments' knockout rounds, the twice-yearly club ranking, one late loan return, rare negotiation commands, and competition faults with a large community database.",
       "reviewed_at": "2026-12-23",
       "track": "reconstruction"

@@ -148,6 +148,28 @@ int main() {
     CHECK(state(3) == (user_icc ? 3 : 4));
   }
 
+  // T7 A1-V3 (session 145): a flagged player of the manager's own club leaves on 31 December exactly when that club is not eligible, like any other
+  // club's. Emulated Retirement_PostPlayerLeaves on probe 114's 31 December 2023 with the manager moved to club 116: 674 records posted, 673 left in the
+  // port, the one missing being the manager's (private-reference/t7/w2/leaves.py).
+  for (const int club : {non, icc}) {
+    ml::World w = a;
+    for (ml::Team& tm : w.teams) tm.user = false;
+    ml::Team& mine = w.teams[size_t(club)];
+    mine.user = true;
+    w.manager_club = mine.handle;
+    const auto own = std::find_if(mine.roster.begin(), mine.roster.end(), [&](uint32_t i) { return !ml::on_loan(w.players[i]) && !(w.players[i].w13c >> 26 & 1); });
+    CHECK(own != mine.roster.end());
+    if (fails) return 1;
+    const uint32_t idx = *own;
+    w.players[idx].w13c |= 1u << 26;
+    pes::competition::Xorshift128 rng;
+    rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
+    (void)ml::run_winter_switch(w, t, rng, 2023, nullptr);
+    const bool waits = w.players[idx].w13c >> 26 & 1;  // the leave operation clears the flag; a player who waits for 30 June keeps it
+    std::printf("winter, manager's club eligible %d: flagged player waits %d\n", int(club == icc), int(waits));
+    CHECK(waits == (club == icc));
+  }
+
   std::printf("%s\n", fails ? "FAILED" : "ok");
   return fails ? 1 : 0;
 }

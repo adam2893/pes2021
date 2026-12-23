@@ -116,7 +116,7 @@ int32_t record_value(const World& w, const pes::team::RatingTables& rt, uint32_t
   v.fame = pl.f13c;
   v.cls = w.dev[idx].f[0x30];
   v.value_bonus = pl.f149;
-  if (const Team* tm = w.team_of(pl.team0)) {
+  if (const Team* tm = w.team_of(on_loan(pl) ? pl.loan_owner : pl.team0)) {
     v.team_valid = true;
     const auto rb = w.club_rank_byte.find(tm->handle);
     v.rank_byte = rb == w.club_rank_byte.end() ? 0 : rb->second;

@@ -65,7 +65,7 @@ struct ValueInput {
 int32_t finance_player_value(const ValueInput& in);
 
 struct World;
-// Finance_Player_Value(ref, 0) of World record `idx`: rating = code 0xD at condition 2, the club's tier and rank byte, the stored value with
+// Finance_Player_Value(ref, 0) of World record `idx`: rating = code 0xD at condition 2, the club's (on loan: the parent club's) tier and rank byte, the stored value with
 // its stored age / rating bytes (+0x174, +0x178, +0x179). Shared by the agents' offers, the scout step and process 23's sale map.
 int32_t record_value(const World& w, const pes::team::RatingTables& rt, uint32_t idx);
 

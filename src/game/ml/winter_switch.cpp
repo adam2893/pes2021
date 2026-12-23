@@ -158,7 +158,7 @@ size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_
     if (is_club(w.teams[k])) for (uint32_t idx : w.teams[k].roster) if (club_of[idx] < 0) club_of[idx] = int32_t(k);
   // 0. The loans that ended on 31 December go back (return_loans_with).
   return_loans_with(w, club_of, make_date(new_year, 1, 1), t.rating);  // the step may start before 31 December; the loans that end that day are due
-  // 1. Flagged club players leave (the user club keeps its players): Retirement_PostPlayerLeaves(0) on 31 December (event 0x11) takes only
+  // 1. Flagged club players leave, the manager's own like the others (emulated on probe 114, session 145): Retirement_PostPlayerLeaves(0) on 31 December (event 0x11) takes only
   // records whose Competition_Team_IccEligible equals its argument (read 2026-11-29, 0x140FD10D0), so the europe-zone clubs' players
   // just flagged by the 31 December roll stay until 30 June.
   // C26b (2026-12-07): every leaver goes through the leave operation (TransferManager_OnPlayerLeaves, player_leaves: state 4, the
@@ -177,7 +177,6 @@ size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_
       if (gate || queued_deal_of(w.deals, idx)) continue;
     } else {
       if (!(p.w13c >> 26 & 1)) continue;
-      if (club_of[idx] >= 0 && w.teams[size_t(club_of[idx])].user) continue;
       if (gate) continue;
     }
     std::string issue;

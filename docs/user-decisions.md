@@ -2,6 +2,12 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 146, **standing approvals for the night** (2026-12-23, user; a pasted text; valid for that absence of about eight hours only):
+  - Promote the search-on references of package B if the divergences fit the documented corrections and every gate passes; merge `s1c-calendar`, push, verify after the merge. Done the same evening: ag2, fd3, ia2ag2.
+  - Complete packages C, D and E without further questions; emulator-confirmed evidence counts under the agreed standards; second combined integration with justified references, merge and push if everything required passes.
+  - Close S1c formally if every criterion of `docs/s1c-plan.md` section 5 holds; otherwise leave it open with a list of blockers.
+  - No VM while the match-engine session has it, no scope growth, no weakened tests, historical references kept, nothing destructive; a material decision is deferred and other work goes on.
+  - If S1c closes early: S1d plan, review of the evidence for news, messages, narrative events and cutscene triggers, offline research; no S1d gameplay merge without approval.
 - Session 145, **disk space** (2026-12-23, user): the parked `pesrecomp` attempt is deleted from the Mac without a full archive; only the parts still
   used are kept in `private-reference/pesrecomp`. Its source and history stay in the private GitHub repo `adam2893/pesrecomp`.
 - Session 145, **S1c plan approved with both decisions** (2026-12-23, user; a pasted text plus Claude's four notes, which the user asked to record):

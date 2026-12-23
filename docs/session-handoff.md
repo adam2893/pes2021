@@ -1,6 +1,6 @@
 # Session handoff (rolling operational snapshot)
 
-Updated 2026-12-23, session 145. Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
+Updated 2026-12-23, session 146. Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
 long-form handoff (sessions up to 128, all NEXT blocks, gate histories) is `git show 8947b77:docs/session-handoff.md`; older ones are
 `git show 8f033a4:docs/session-handoff.md` and `git show f37a691:docs/session-handoff.md`. Hindsight bank `pes2021` holds them for recall.
 
@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27k; preserve c27k / c27koff, c27j / c27joff and c27i / c27ioff; fresh-career references fc1j and, for the career defaults with the transfer search off, fd1; IA2 ia2s145f; with the search on, the career default: fd2, ag1, ia2ag1). S1b and T7 are closed; the next milestone is S1c, planned in docs/s1c-plan.md. Then resume at section 1 "NEXT (session 146)" and the queue in section 2.
+Check the repo, branch, worktree state and the current baseline (section 5: ag2, fd3, ia2ag2 with the search on; every earlier reference is kept as history). S1b and T7 are closed; the next milestone is S1c, planned in docs/s1c-plan.md. Then resume at section 1 "NEXT (session 146)" and the queue in section 2.
 
 Binding decisions: docs/user-decisions.md. Open obligations by milestone and limits: docs/s1b-obligations.md. Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
 
@@ -32,11 +32,11 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 146):** milestone **S1c** (compatibility and clean-up), plan `docs/s1c-plan.md`. **Approved with both decisions (2026-12-23): start at once, no further question needed.** Working rules: section 6 of the plan. First package A (scan of all `shortcut:` assumptions, no game code), then package B.
-  Package B starts from held captures: ranking rebuild on 26 June 2021 (probe 40), 29 December 2021 (probe 45), 26 June 2022 (probe 47), 30 December 2023 (probe 114); European knockout list filled on 11 July 2021 (probe 42). Tools: `private-reference/s1c/`.
+- **NEXT (session 146):** milestone **S1c**, plan `docs/s1c-plan.md`. Packages **A and B done and merged into master** (club ranking, national finals, super cups, match day order, condition boost; references ag2, fd3, ia2ag2; save version 33).
+  Package **C** on branch `s1c-user` (worktree `winter-order`): scouting step, gate receipts, long renewal talks, exchange players, sold player's wage, deadline day; then **D** and **E**. FINDINGS "Session 146" entries. Standing approvals of that night: `docs/user-decisions.md`.
 - **T7 closed (2026-12-23; approved, merged, full chain after the merge green):** the computer clubs' original transfer search is the default of a career (`ml::career_options`). Accepted limits and what stays unverified: `docs/t7-checklist.md` sections 2 and 6.
   Ten random courses lie as close to the captured games as our own courses lie to each other (15 % against 12 % of the varying measures outside; the old default model 83 %). FINDINGS "T7 items W3, W1, J2 and A3" and "T7 items W2, W4 to W7".
-- **Milestone:** S1c next, not started; T7 closed. **S1b is formally accepted and closed** (2026-12-23, `docs/s1b-closure-report.md` section 9); reopen it only for a concrete finding that blocks acceptance. Open items by milestone: first section of `docs/s1b-obligations.md`.
+- **Milestone:** S1c active; T7 closed. **S1b is formally accepted and closed** (2026-12-23, `docs/s1b-closure-report.md` section 9); reopen it only for a concrete finding that blocks acceptance. Open items by milestone: first section of `docs/s1b-obligations.md`.
 - **Checks done at the acceptance:** private backup repaired and pushed; emulator evidence compared with the running game's data, no S1b evidence affected (FINDINGS "S1b acceptance: emulator evidence check").
 - **Session 145 on `s1b-close`, merged (each change its own commit; evidence in FINDINGS "Session 145" entries, status in the checklist):**
   - Default simulation: stored-wage scaling (6e5afe8), 1 January builds before the development (98f3336), scouting with stops "Never", season-start writer and state at
@@ -71,18 +71,19 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- None open. Next planned question: the new references and the merge after package B.
+- None open.
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
 
-- Save v32 (`kWorldSaveVersion` 32: search layers in the career save). **v31 and older are refused, not converted**; no user save exists yet. Version history: FINDINGS and `world_save.h`.
-- Baselines (2026-12-23, from s145f*): gates.sh default c27k; scouting-off c27koff (`c27k_refs.sha256`); fresh career fc1j (`fresh.sh <tag> <tree> build-opt fc1j`); career defaults fd1
+- Save v33 (`kWorldSaveVersion` 33: club ranking and day rows; 32: search layers). **v32 and older are refused, not converted**; no user save exists yet. Version history: FINDINGS and `world_save.h`.
+- **Current baselines (search on, the career default; session 146, chain s146b, read-only):** ag2 (gates.sh default: main and idle audit), fd3 (career defaults), ia2ag2 (mixed, mixed_retry, loan_buy). Chain: `run_s1c.sh <tag> ag2 fd3 ia2ag2` in `gate125`.
+- History, search off (2026-12-23, from s145f*): c27k (`PES_AUDIT_AGENTS=0`); scouting-off c27koff (`c27k_refs.sha256`); fresh career fc1j (`fresh.sh <tag> <tree> build-opt fc1j`); career defaults fd1
   (search off: `PES_AUDIT_AGENTS=0 PES_AUDIT_DEFAULTS=1 sh fresh.sh <tag> <tree> build-opt fd1`); IA2 ia2s145f with mixed, mixed_retry and loan_buy (`private-reference/ia2b/ia2s145f_refs.sha256`). All read-only.
   Previous c27j / c27joff / fc1i / ia2s145 and c27i / c27ioff / fc1h / ia2s141 kept.
   c27h / c27hoff / fc1g / c27g / c27goff / c27f / c27foff / fc1c / fc1d / fc1e / fc1f / ia2s131 / ia2s132 kept as previous references
   (provenance: `private-reference/remediation/REFERENCE_PROVENANCE.md`).
-- With the search on (approved 2026-12-23, from chain s145t, read-only): fd2 (career defaults: `PES_AUDIT_DEFAULTS=1 sh fresh.sh <tag> <tree> build-opt fd2`), ag1 (main and idle audit with `PES_AUDIT_AGENTS=1`), ia2ag1 (mixed, mixed_retry, loan_buy).
+- Before package B, search on (approved 2026-12-23, from chain s145t, read-only): fd2 (career defaults: `PES_AUDIT_DEFAULTS=1 sh fresh.sh <tag> <tree> build-opt fd2`), ag1 (main and idle audit with `PES_AUDIT_AGENTS=1`), ia2ag1 (mixed, mixed_retry, loan_buy).
   The search-off references above stay as they are; fd1 is reproduced with `PES_AUDIT_AGENTS=0 PES_AUDIT_DEFAULTS=1`.
 - Persistence rules for new World fields: `docs/s1b-obligations.md` D.
 

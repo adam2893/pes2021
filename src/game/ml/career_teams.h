@@ -37,12 +37,14 @@ struct TeamFile {  // one Team.bin record as the creation reads it
   std::vector<int> keys;   // entry-table keys listing the team, ascending (club_slot)
   uint32_t rank = 0;       // clubs: rank in the club ranking built from the files (1 = best), 0 = not ranked
   int rank_byte = 0;       // clubs: club_rank_byte of that rank
+  uint32_t strength = 0;   // clubs: the strength the ranking sorted by
 };
 
 struct BuiltTeams {
   std::vector<Team> teams;           // record order
   std::set<std::string> provisional; // compare_worlds field names holding placeholders (pass to compare_worlds)
   std::vector<uint32_t> club_ranking;          // World::club_ranking: ranked club handles, best first
+  std::vector<World::ClubRankPoints> club_rank_points;  // World::club_rank_points: base = current = the strength, no bonus (every record of the creation captures)
   std::map<uint32_t, int> club_rank_byte;      // World::club_rank_byte: handle -> rank byte
 };
 

@@ -1,4 +1,5 @@
 #include "ml/ml_day.h"
+#include "ml/club_rank_day.h"
 #include "ml/calendar.h"
 #include "ml/user_commands.h"
 #include "scout/day_calendar.h"
@@ -1173,6 +1174,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       }
     }
   }
+  // ML_DayStep_Outer on the new date, after the competitions' day and before the fan count: the club ranking follows the season's results
+  // on calendar event 0x20 (26 June, 29 December). A date with that event is always a stop, so only the step's end date can have it.
+  if (calendar_has_event(w, 0x20, w.date)) rebuild_club_ranking(w);
   step_end_finance(w);
   w.day = day_of_year(w.date);
   w.year = int(w.date & 0xFFFF);

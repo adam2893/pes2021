@@ -61,4 +61,8 @@ void enter_competition(World& w, int reg, const std::vector<uint32_t>& live);
 // Sorts `rows` (standings_rows) as the game sorts the regulation's table.
 pes::competition::SortReport sort_regulation_standings(const World& w, int reg, std::vector<pes::competition::StandingsRow>& rows);
 
+// The regulation's whole table, best first, with positions: the clubs holding a slot of it in team id order, then sorted; a split league's
+// (type 6) from the tables of its phases (Competition_Standings_UpdateAggregate).
+std::vector<pes::competition::StandingsRow> standings_table(const World& w, int reg);
+
 }  // namespace pes::ml

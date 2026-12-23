@@ -13,6 +13,7 @@
 #include <cmath>
 #include <map>
 #include <set>
+#include <span>
 #include <cstdint>
 #include <tuple>
 #include <utility>
@@ -55,18 +56,66 @@ uint32_t detail::tie_winner(const Match& m) {
   return home_wins ? m.home : m.away;
 }
 
-std::vector<pes::competition::StandingRow> reg_table(const World& w, int reg) {
-  // The aggregates (type 6: regs 115, 133, 141) are built from their country's tables by Competition_Standings_UpdateAggregate (0x140FCB890,
-  // not read in full); their slots differ from the game's rows (FINDINGS "B5 standings comparator"). Unsupported: no table (the only consumer,
-  // the ICC candidate pick, then has no champion for them, as before the port).
-  if (const World::RegWords* rw = reg_of(w, reg); rw && rw->type == 6) return {};
+// Competition_Standings_UpdateAggregate (0x140FCB890, read 2026-12-23): the table of a type-6 regulation (a split league: regs 115, 133 and
+// 141) from the tables of its country. While the second-phase groups (periods 13, and 14 or 15) have no table it is a copy of the first
+// phase's (period 12). Afterwards it is the period-13 group's table followed by the other group's with its positions counted on, each row's
+// played, wins, draws, losses and goals plus those of the first phase (the points are not added: the groups carry theirs), then the clubs of the
+// first phase that are in neither group, as they stood there. Not modelled: two or more groups of period 14 / 15 are sorted together; no
+// league of the game's table has them, so such a league has no table here.
+static std::vector<pes::competition::StandingsRow> aggregate_table(const World& w, int reg) {
+  const int country = area_of(w.reg_words.at(reg));
+  int phase = -1, top = -1;
+  std::vector<int> others;
+  for (const auto& [id, n] : w.regs) {
+    const World::RegWords* r = reg_of(w, id);
+    if (!r || area_of(*r) != country) continue;
+    const int period = period_of(*r);
+    if (period == 12 && phase == -1) phase = id;
+    else if (period == 13 && top == -1) top = id;
+    else if (period == 14 || period == 15) others.push_back(id);
+  }
+  const auto table = [&](int id) { return id == -1 ? std::vector<pes::competition::StandingsRow>{} : standings_table(w, id); };
+  const auto first = table(phase);
+  auto out = table(top);
+  if (others.size() > 1) return {};
+  const auto rest = others.empty() ? out : table(others.front());
+  if (out.empty() || rest.empty()) return first;
+  if (!others.empty()) {
+    const int offset = int(out.size());
+    for (auto r : rest) {
+      r.position += offset;
+      out.push_back(r);
+    }
+  }
+  if (regulation_complete(w, phase))
+    for (auto& r : out)
+      for (const auto& f : first)
+        if (f.team == r.team) {
+          r.stats.played += f.stats.played;
+          r.stats.wins += f.stats.wins;
+          r.stats.draws += f.stats.draws;
+          r.stats.losses += f.stats.losses;
+          r.stats.goals_for += f.stats.goals_for;
+          r.stats.goals_against += f.stats.goals_against;
+        }
+  for (const auto& f : first)
+    if (std::none_of(out.begin(), out.end(), [&](const auto& r) { return r.team == f.team; })) out.push_back(f);
+  return out;
+}
+
+std::vector<pes::competition::StandingsRow> standings_table(const World& w, int reg) {
+  if (const World::RegWords* rw = reg_of(w, reg); rw && rw->type == 6) return aggregate_table(w, reg);
   std::vector<uint32_t> members;
   for (const Team& t : w.teams) if (competition_slot(t, reg)) members.push_back(t.handle);
   std::sort(members.begin(), members.end(), [](uint32_t a, uint32_t b) { return (a >> 14) < (b >> 14); });
   auto rows = standings_rows(w, reg, members);
   sort_regulation_standings(w, reg, rows);
+  return rows;
+}
+
+std::vector<pes::competition::StandingRow> reg_table(const World& w, int reg) {
   std::vector<pes::competition::StandingRow> out;
-  for (const auto& r : rows)
+  for (const auto& r : standings_table(w, reg))
     out.push_back({r.team, r.stats.played, r.stats.points, int(r.stats.goals_for), int(r.stats.goals_against)});
   return out;
 }
@@ -103,13 +152,13 @@ std::vector<uint32_t> italy_playoff_entrants(const std::vector<PlayoffRow>& rows
 
 // Competition_Team_AtPosition (0x1415799E0) at position 0xD, as ICC_SelectEntrants and Competition_Reg106_PickRanked call it (disassembly
 // 0x141359D51: r8d = 0xD). Complete regulation: type 1 or 5 -> the standings head; type 3 -> invalid (a cup knows positions 0 to 3 only);
-// type 6 -> the aggregate standings (unsupported here, see reg_table: invalid); other types invalid. Read 2026-12-02.
+// type 6 -> the aggregate standings' head; other types invalid. Read 2026-12-02.
 // shortcut: a regulation that is not complete returns the runtime result record's club at that position (FUN_1415905F0), not modelled; the
 // standings head stands in for it, as before.
 uint32_t league_champion(const World& w, int reg) {
   const World::RegWords* r = reg_of(w, reg);
   if (!r) return pes::competition::kInvalidTeamHandle;
-  if (regulation_complete(w, reg).value_or(false) && r->type != 1 && r->type != 5) return pes::competition::kInvalidTeamHandle;
+  if (regulation_complete(w, reg) && r->type != 1 && r->type != 5 && r->type != 6) return pes::competition::kInvalidTeamHandle;
   const auto t = reg_table(w, reg);
   return t.empty() ? pes::competition::kInvalidTeamHandle : t.front().team;
 }
@@ -172,6 +221,13 @@ static uint32_t final_winner(const Match& m) {
   return (th != ta ? th > ta : g.pen_home > g.pen_away) ? m.home : m.away;
 }
 
+uint32_t knockout_loser(const World& w, int reg, int round, int entry) {
+  // Every decided tie of the round has one deciding record (the second leg, or the only match); entry: the tie's place in record order.
+  for (const Match& m : w.matches)
+    if (m.reg == reg && m.round == round && m.rules.leg != 0 && (m.played || m.recorded) && entry-- == 0) return final_winner(m) == m.home ? m.away : m.home;
+  return pes::competition::kInvalidTeamHandle;
+}
+
 uint32_t cup_winner(const World& w, int reg) {
   const Match* last = cup_final(w, reg);
   return last ? final_winner(*last) : pes::competition::kInvalidTeamHandle;
@@ -197,21 +253,111 @@ uint32_t leader_or_winner(const World& w, int reg) {
   return league_champion(w, reg);
 }
 
-std::optional<bool> regulation_complete(const World& w, int reg) {
+// Competition_Knockout_FirstRoundCode (0x141543B90; the name is wrong, read 2026-12-23): the code of the last round of the regulation whose
+// entries hold the club, 0x37 without one. shortcut: the club's match records stand in for the round entries, so a round whose records
+// the 1 January purge removed is not seen; upgrade when the World keeps the round records.
+static int last_round_of(const World& w, int reg, uint32_t team) {
+  int code = -1;
+  for (const Match& m : w.matches)
+    if (m.reg == reg && (m.home == team || m.away == team)) code = std::max(code, m.round);
+  return code == -1 ? 0x37 : code;
+}
+
+int competition_place(const World& w, int reg, uint32_t team) {
+  const World::RegWords* row = reg_of(w, reg);  // the regulation asked for: its limits also serve the group found below
+  if (!row || !regulation_complete(w, reg)) return kNoPlace;
+  int at = reg, type = row->type;
+  if (type == 2) {  // groups: the child whose list holds the club
+    for (const auto& [id, n] : w.regs) {
+      const World::RegWords* c = reg_of(w, id);
+      const auto list = w.reg_teams.find(id);
+      if (!c || id == reg || c->w76 != reg || list == w.reg_teams.end()) continue;
+      if (std::find(list->second.begin(), list->second.end(), team) != list->second.end()) { at = id; type = c->type; }
+    }
+    if (type == 2) return kNoPlace;
+  }
+  const int parent = regulation_parent_or_self(w, at), period = period_of(*reg_of(w, at));
+  const uint32_t through = row->w304 >> 20 & 0xF;  // places that go through
+  const auto position = [&] {                      // 0x1415456F0: the table's position, -1 without a row
+    for (const auto& r : standings_table(w, at)) if (r.team == team) return r.position;
+    return -1;
+  };
+  const auto next_stage = [&] {
+    const int next = reg_of(w, parent)->next;
+    return next == -1 || next == parent || next == at ? kNoPlace : competition_place(w, next, team);
+  };
+  const World::RegWords* pr = reg_of(w, parent);
+  if (parent != at && pr && pr->type == 2) {
+    if (period == 40 || period == 41) return uint32_t(position()) <= through ? 9 : 10;
+    if (type == 3) return leader_or_winner(w, at) == team ? next_stage() : 11;
+    if (type != 1) return kNoPlace;
+    const int p = position();
+    return p == -1 ? kNoPlace : uint32_t(p) <= through ? next_stage() : 10;
+  }
+  if (type != 3) {
+    if (type != 1 && type != 2 && type != 5 && type != 6) return kNoPlace;
+    const uint32_t p = uint32_t(position());
+    if (period == 40 || period == 41) return p <= through ? 9 : 10;
+    return p <= 0x1C ? int(p) + 12 : kNoPlace;
+  }
+  const uint32_t winner = knockout_winner(w, at);
+  if (winner == team) return 0;
+  if (period == 4 || period == 23) return 12;
+  if (knockout_loser(w, at, 0x35) == team) return 1;
+  if (row->w304 >> 9 & 1) {  // a third place match
+    if (knockout_loser(w, at, 0x36) == team) return 3;
+    for (const Match& m : w.matches)
+      if (m.reg == at && m.round == 0x36 && (m.played || m.recorded) && final_winner(m) == team) return 2;
+  }
+  switch (last_round_of(w, at, team)) {
+    case 0x2E: return 8;
+    case 0x2F: return (row->w308 & 0x7F0000u) <= 0x200000u ? 6 : 41;
+    case 0x30: return 6;
+    case 0x33: return 5;
+    case 0x34: case 0x36: return 4;
+    default: return 42;
+  }
+}
+
+int competition_place_by_code(const World& w, int code, uint32_t team) {
+  // 0x1414CE390: the regulations of a competition code (+0x80), ordered by their period's place in one of two lists (0x142979FB0..0x14297A0A0).
+  static constexpr int kStages[] = {1, 2, 3, 4, 5, 6, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 26, 28, 30, 31, 32, 33, 34, 35, 36, 37, 39, 40, 42, 44, 46, 48, 49, 50, 52, 23};
+  static constexpr int kParts[] = {1, 2, 3, 4, 5, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 19, 21, 22, 25, 27, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 41, 43, 45, 47, 48, 49, 51, 52, 23};
+  const auto ordered = [&](std::span<const int> periods) {
+    std::vector<int> out;
+    for (int p : periods)
+      for (const auto& [id, n] : w.regs)
+        if (const World::RegWords* r = reg_of(w, id); r && r->kind == code && period_of(*r) == p) out.push_back(id);
+    return out;
+  };
+  const std::vector<int> parts = ordered(kParts), stages = ordered(kStages);
+  if (parts.empty()) return kNoPlace;
+  if (stages.empty() || !regulation_complete(w, stages.back())) return 42;
+  int pick = -1;
+  for (int id : parts)
+    if (const int type = reg_of(w, id)->type; type == 5 || type == 6) { pick = id; break; }
+  if (pick == -1)
+    for (int id : parts)
+      if (const auto l = w.reg_teams.find(id); l != w.reg_teams.end() && std::find(l->second.begin(), l->second.end(), team) != l->second.end()) pick = id;
+  return pick == -1 ? kNoPlace : competition_place(w, pick, team);
+}
+
+bool regulation_complete(const World& w, int reg) {
   const World::RegWords* r = reg_of(w, reg);
   if (!r) return false;
-  // Competition_Regulation_HasChildren (0x141546860): every child (+0x76 == reg) complete. The game stops at the first incomplete one;
-  // with no side effects the answer is order-free, except that an undecidable child is only reported when no child is incomplete.
-  bool kids = false, unknown = false;
+  bool kids = false;  // Competition_Regulation_HasChildren (0x141546860): every child (+0x76 == reg) complete
   for (const auto& [id, c] : w.reg_words) {
     if (id == reg || c.w76 != reg) continue;
     kids = true;
-    const auto k = regulation_complete(w, id);
-    if (k && !*k) return false;
-    unknown |= !k;
+    if (!regulation_complete(w, id)) return false;
   }
-  if (kids) return unknown ? std::nullopt : std::optional<bool>(true);
-  if (r->type == 6) return std::nullopt;
+  if (kids) return true;
+  if (r->type == 6) {  // the split phases of its country (0x1414CDA80: the regulations of periods 12 to 15), every one complete
+    const int country = area_of(*r);
+    for (const auto& [id, c] : w.reg_words)
+      if (area_of(c) == country && period_of(c) >= 12 && period_of(c) <= 15 && !regulation_complete(w, id)) return false;
+    return true;
+  }
   // The rounds (+0x300 bits 19-24) and their day slots: every valid match seen must be recorded (record +4 bit 30).
   // shortcut: all World::matches of the regulation stand in for the round records' match ids; equal while the World holds only
   // matches that are in a round record.

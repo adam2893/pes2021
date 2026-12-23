@@ -24,6 +24,7 @@ void set_ranks(std::map<uint32_t, pes::ml::CareerClub>& clubs, const std::vector
     auto& c = clubs[order[i] >> 14];
     c.rank = uint32_t(i + 1);
     c.rank_byte = pes::ml::club_rank_byte(c.rank);
+    c.strength = strength.count(order[i] >> 14) ? strength.at(order[i] >> 14) : 0;
   }
 }
 }  // namespace
@@ -274,7 +275,7 @@ CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& e
     f.tier = int(t.tier);
     f.stadium = t.stadium;
     if (const auto k = keys.find(t.id); k != keys.end()) f.keys.assign(k->second.begin(), k->second.end());
-    if (const auto c = clubs.find(t.id); c != clubs.end()) { f.rank = c->second.rank; f.rank_byte = c->second.rank_byte; }
+    if (const auto c = clubs.find(t.id); c != clubs.end()) { f.rank = c->second.rank; f.rank_byte = c->second.rank_byte; f.strength = c->second.strength; }
     return f;
   };
   std::map<uint32_t, const pesdb::Team*> by_id;

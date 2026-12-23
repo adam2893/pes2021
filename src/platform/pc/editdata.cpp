@@ -451,7 +451,11 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
   // National ranking (EditData +0x167348C, 16-byte entries: handle, rank; count at +0x1674D8C).
   for (size_t k = 0, n = std::min<size_t>(u32(e, 0x1674D8C), 400); k < n; ++k) w.nation_ranking.push_back({u32(e, 0x167348C + 16 * k), u32(e, 0x167348C + 16 * k + 4)});
   // Club-ranking table (EditData +0x16705A8, 16-byte entries, handle at +0, count at +0x1673488).
-  for (size_t k = 0, n = std::min<size_t>(u32(e, 0x1673488), 4096); k < n; ++k) w.club_ranking.push_back(u32(e, 0x16705A8 + 16 * k));
+  for (size_t k = 0, n = std::min<size_t>(u32(e, 0x1673488), 4096); k < n; ++k) {
+    const size_t o = 0x16705A8 + 16 * k;
+    w.club_ranking.push_back(u32(e, o));
+    w.club_rank_points.push_back({int16_t(u16(e, o + 8)), int16_t(u16(e, o + 0xA)), int16_t(u16(e, o + 0xC))});
+  }
   // Squad meter table (EditData +0x1674D98, 40 entries of 0x18 bytes): player ref (index u16 at +0, id dword at +4; id 0 = free), meter byte at +8.
   for (size_t k = 0; k < 40; ++k) {
     const size_t o = 0x1674D98 + 0x18 * k;

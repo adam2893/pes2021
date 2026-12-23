@@ -112,10 +112,8 @@ Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, con
   const int k = renewal ? 2 : n.rounds.back().kind == 1 ? 0 : 1;
   // d. ComAgent_AnswerGuard.
   if (answer_guard(w, c, player, k, anchor, today)) { a.outcome = 3; return a; }
-  // e. sub_140EE6B30: the rounds index.
+  // e. sub_140EE6B30: the rounds index (kind 1 rounds / 2, every other kind (rounds - 1) / 2).
   const uint32_t rounds = uint32_t(n.rounds.size());
-  // shortcut: sub_140EE6B30's kind-2 index is not read; kinds 0 and 1 agree below 8 rounds, so kind 2 fails closed from 8 (upgrade on a read).
-  if (k == 2 && rounds >= 8) return unsupported("answer: a renewal negotiation of 8 or more rounds (sub_140EE6B30 kind 2 not read)");
   if ((k == 1 ? rounds >> 1 : (rounds - 1) >> 1) > 3) { a.outcome = 2; return a; }
   // The previous contract: the round one before the last, any kind (sub_140EE2A00 -> sub_140EE3B40). The game holds it by handle; the port
   // finds it in the station, so one no longer registered fails closed here, before the draw.

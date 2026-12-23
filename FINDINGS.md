@@ -9333,6 +9333,15 @@ A new career's first season now has all its competitions: the calendar-year leag
 - **Football Life 2027.** A career starts and runs; every remaining failure is a format the original program has no dates or draw for (regs 3 and 5 with one group of 36, reg 34 with 12 groups, regs 30, 115, 122, 166, 167 and 54). They are reported and not built. The community adds its league phase as native code, so this belongs to an extension layer (obligation FL27-1).
 - **Save version 34** (last finished results per competition, deadline clock).
 
+**First difference per commit** (generator after every day step; one-season career with the defaults and two-season run from the March 2021 capture; single-edit variants in `private-reference/s1c/div3`).
+
+| Commit | Career | Two-season run | Cause, proved by a variant |
+| --- | --- | --- | --- |
+| c1661f3 to 235da79 (package C) | none | none | no user acts in these runs |
+| 570c6fc (package E) | 1 December 2020 | 1 July 2021 | career: the December competitions of the first season, then the friendly from 6 March 2021. Two-season run: `regulation_complete` no longer needs a stored round count, which only career creation had set, so competitions filed during the run count as finished and give points in the club ranking of late June; with the old test put back the run equals 235da79 on every day. The European lists of July 2021 are the same before and after; those of July 2022 differ |
+| 97f22ff (package D) | 20 June 2021 | 21 June 2021 | European play-off places: 1208 against 1818 instead of 1832, and 5191 against 174 instead of 2010, where 1832 and 2010 already held a place |
+| 9382201, 1e90016 | none | none | |
+
 - Verdicts for every "shortcut" comment: `docs/s1c-assumptions.tsv`.
 - Cross-platform coverage: Windows only. The functions are menu, contract and competition code whose captures and emulation belong to the pinned Windows version; `ps4ref.py win` had no pair for the ten asked.
 - Not verified: an exchange deal, a renewal of eight or more rounds and a purchase of a short-loaned player in the original game (runtime questions in `docs/vm-capture-queue.md`); the calendar-year leagues of the Americas and Asia in a captured first season; bonus clause payments.

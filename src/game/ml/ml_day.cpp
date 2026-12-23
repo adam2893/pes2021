@@ -659,7 +659,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // ScoutComponent_CallerB after the development sample: one Below(1000) at 0x140F1DDD9 per active scout record (probe 38 5 of 5,
   // probe 40 19 of 19 stops: one active record). MlOptions::scout_day runs the check (scout/scout_day.h); off, the placeholder draws
-  // the one Below(1000) only. shortcut: placeholder, effect not modelled; promote scout_day once its gate diff is approved.
+  // the one Below(1000) only. shortcut: placeholder for the bare test options; a career sets scout_day.
   if (!driver_step) {
     // skipped with the driver's tracker step (August-start flag set)
   } else if (opt.scout_day) {

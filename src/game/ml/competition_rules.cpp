@@ -183,7 +183,7 @@ uint32_t knockout_winner(const World& w, int reg) {
   const Match* fin = nullptr;
   for (const Match& m : w.matches)
     if (m.reg == reg && m.round == 0x35 && (!fin || m.record > fin->record)) fin = &m;
-  // shortcut: the game tests the record's +0x204 top six bits == 0x35 (meaning not read); a played or loaded result stands in for it.
+  // The game finds the final by its round record's code (+0x204 top six bits == 0x35); shortcut: a played or loaded result stands in for it.
   if (!fin || !(fin->played || fin->recorded)) return pes::competition::kInvalidTeamHandle;
   return final_winner(*fin);
 }

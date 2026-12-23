@@ -96,8 +96,7 @@ void day_playoffs(DayCtx& c) {
   // stay empty. Each filed record goes through file_match (the slot draw, Below(2) as the kick-off lists of rounds
   // 0x2E and 0x35 are empty for these regulations, then the single-leg final's venue draw). probe 40 day 161: records
   // 10316-10326, dates, sides and the 12 draws.
-  // shortcut: the period-12 split leagues (FUN_141343D70, regs 151 and 159 on probe 40
-  // day 149) are not ported.
+  // The period-12 split leagues (FUN_141343D70, regs 151 and 159 on probe 40 day 149) have their own block (split_stage_lists).
   for (auto [league, po] : {std::pair<int, int>{79, 83}, std::pair<int, int>{80, 84}}) {
     const auto rw = w.reg_words.find(po);
     if (rw == w.reg_words.end() || t.playoff_dates.size() != 4) continue;
@@ -310,7 +309,7 @@ void day_knockout_draws(DayCtx& c) {
   // match records, the winners in match-record order go through Random_ShuffleTeams and fill the empty records in
   // pairs (first leg: earlier pick at home; return leg reversed). probe 38: 4 of 4 ties for both draws
   // (cupdraw38.py). The semi-final -> final draw (two winners, one single-leg record) uses the same shuffle: probable, no
-  // capture logs it (the final's home side is the earlier pick). shortcut: the season-end draws are not read.
+  // capture logs it (the final's home side is the earlier pick).
   // Correction 2026-11-29: the CL/EL semi-final -> final step does not draw (see below); the final is the fixed bracket.
   {
     std::map<int, std::vector<Match*>> by_reg;

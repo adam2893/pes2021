@@ -147,8 +147,7 @@ std::map<int, std::vector<uint32_t>> derive_lists(const World& w, const MlTables
             for (uint32_t h : table_of(w, id)) l.push_back(h);  // the group's slots hold the carried first-phase points
             break;
           }
-      // shortcut: the day driver does not file the split's group stage (Competition_Playoff_BuildSplit is not ported), so a free
-      // run has no group tables: the league's own table stands for the whole order.
+      // The clubs outside the group tables (all of them while the second phase is not filed) follow in the league's own order.
       for (uint32_t h : table_of(w, r)) if (!contains(l, h)) l.push_back(h);
       if (!l.empty()) out[r] = l;
     }

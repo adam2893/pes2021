@@ -1122,13 +1122,16 @@ void day_reg103(DayCtx& c, bool found, uint32_t next_date, int64_t today) {
   // 30 June hold this one record (round 0, leg 2), the two of 6 March before the day step hold none; the July build frees it.
   // shortcut: the game kinds with several managers (all their clubs of one division, or the shared list) are not modelled.
   if (t.reg103_dates.size() != 2 || !w.reg_words.count(103)) return;
-  const std::optional<uint32_t> event = calendar_event_date(w, 0x13);
+  // The event is asked for per day (Calendar_DayHasEvent): the day's row still holds last year's slot when the new one is filled in.
   const int64_t reached = found ? day_number(next_date) : today + 1;
-  if (!event || day_number(w.date) >= day_number(*event) || reached < day_number(*event)) return;
+  uint32_t event = kDateInvalid;
+  for (int64_t d = day_number(w.date) + 1; d <= reached; ++d)
+    if (const uint32_t date = date_from_day_number(d); calendar_has_event(w, 0x13, date)) event = date;
+  if (event == kDateInvalid) return;
   const auto user = std::find_if(w.teams.begin(), w.teams.end(), [](const Team& x) { return x.user; });
   const auto other = std::find_if(w.teams.begin(), w.teams.end(), [](const Team& x) { return (x.handle >> 14) == 4971; });
   if (user == w.teams.end() || other == w.teams.end()) return;
-  file_single_match(c, 103, user->handle, other->handle, t.reg103_dates[icc_eligible(w, t, user->handle) ? 0 : 1], int(*event & 0xFFFF));
+  file_single_match(c, 103, user->handle, other->handle, t.reg103_dates[icc_eligible(w, t, user->handle) ? 0 : 1], int(event & 0xFFFF));
 }
 
 void day_reg108(DayCtx& c, bool found, uint32_t next_date, int64_t today) {

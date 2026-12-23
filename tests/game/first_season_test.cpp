@@ -135,6 +135,12 @@ int main() {
   CHECK(next.size() == 20 && std::count_if(next.begin(), next.end(), [&](uint32_t c) { return !top.count(c); }) == 4);
   CHECK(w.reg_teams.at(9).size() == 28 && w.reg_teams.at(8).size() == 8 && w.reg_teams.at(15).size() == 32);
 
+  // Every year again: the row of 6 March now holds the slots of both years. 45 of 45 captures between 7 March and 30 June 2022 hold the match.
+  CHECK(friendly() == 0);
+  run_to(make_date(2022, 3, 7));
+  CHECK(friendly() == 1);
+  for (const Match& m : w.matches) if (m.reg == 103) CHECK(m.date == make_date(2022, 6, 29) && w.team_of(m.home)->user);
+
   std::printf(fails ? "FAILED\n" : "first_season: %d captures equal\n", compared);
   return fails != 0;
 }

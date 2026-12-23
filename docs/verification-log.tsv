@@ -162,3 +162,10 @@
 2026-12-23	s145pf_ia2	integrated	54e3506	IA2S145F	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	post-merge: IA2 mixed default, mixed retry and loan_buy identical to ia2s145f; agents-on fresh career metrics and state identical to s145fag
 2026-12-23	s145pffc	fresh	54e3506	FC1J	n/a	n/a	n/a	SAME	n/a	SAME	n/a	3	post-merge: fresh career with save / resume, SAME
 2026-12-23	s145pfdef	fresh	54e3506	FD1	n/a	n/a	n/a	SAME	n/a	SAME	n/a	3	post-merge: career defaults (scouting, player events, incoming offers; PES_AUDIT_DEFAULTS=1), idle user, save / resume, SAME
+2026-12-23	s145t	gate	d9bdb2a	C27K	163	0	0	SAME	SAME	n/a	unchanged	n/a	t7-january final tree (original transfer search the career default), search off as in the reference: SAME; ctest 163 of 163
+2026-12-23	s145toff	gate	d9bdb2a	C27KOFF	163	0	0	SAME	SAME	n/a	unchanged	n/a	scouting off, search off: SAME; ctest 163 of 163
+2026-12-23	s145tfc	fresh	d9bdb2a	FC1J	n/a	n/a	n/a	SAME	n/a	SAME	n/a	3	fresh career with save / resume, search off: SAME
+2026-12-23	s145tfd1	fresh	d9bdb2a	FD1	n/a	n/a	n/a	SAME	n/a	SAME	n/a	3	earlier career defaults with the search off (PES_AUDIT_AGENTS=0 PES_AUDIT_DEFAULTS=1), save / resume: SAME
+2026-12-23	s145tdef	fresh	d9bdb2a	none	n/a	n/a	n/a	n/a	n/a	SAME	n/a	3	FIRST REFERENCE RUN of the career defaults with the original transfer search on (proposed fd2): five seasons, idle user; resume identical; state identical to the earlier run of the same code (W7)
+2026-12-23	s145t_ia2	integrated	d9bdb2a	IA2S145F	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	search off: IA2 mixed default, mixed retry and loan_buy identical to ia2s145f
+2026-12-23	s145tag	integrated	d9bdb2a	none	n/a	n/a	n/a	n/a	n/a	n/a	n/a	n/a	FIRST REFERENCE RUNS with the search on (proposed ag1, ia2ag1): main, idle, IA2 mixed default, mixed retry and loan_buy; main, idle, mixed default and loan_buy identical to the earlier runs of the same code (W6)

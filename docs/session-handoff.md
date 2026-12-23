@@ -32,9 +32,10 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 146):** milestone **T7**, branch `t7-january`, `docs/t7-checklist.md` items **W2, W4, W7**, then W5 and W6 once on the final code, then one full gate chain and the user's approval of the new search-on references.
-- **Done on `t7-january`, not merged:** W3 (search cycle in the career save, save version 32), W1 (second daily search and club pass), J2 (kept club plans). Both captured Januaries now lie inside ten random courses, August 2020
-  in 16 of 18 intervals; 40 of 40 focused tests pass. Full gates not run yet; the search-off references must stay identical. FINDINGS "T7 items W3, W1, J2 and A3".
+- **NEXT (session 146):** milestone **T7**: every item of `docs/t7-checklist.md` is done and the full gate chain has passed on branch `t7-january`. Waiting for the user's approval (section 4), then: fast-forward merge into master,
+  push by hand, gates after the merge (`gate125`), `rebuild_names.sh` from the main checkout, the T7 lines of the guide, dashboard and handoff closed, Hindsight refresh.
+- **Done on `t7-january`, not merged:** the search is the default of a career (`ml::career_options`); W1 to W7 and J2 done. W5 found and fixed three more differences: renewals with the agent's club plan, the moved bits on 1 July, the winter countdown.
+  Ten random courses lie as close to the captured games as our own courses lie to each other (15 % against 12 % of the varying measures outside; default model until now 83 %). FINDINGS "T7 items W3, W1, J2 and A3" and "T7 items W2, W4 to W7".
 - **Milestone:** T7, the computer clubs' original transfer search as the default (approved 2026-12-23). **S1b is formally accepted and closed** (2026-12-23, `docs/s1b-closure-report.md`
   section 9); reopen it only for a concrete finding that blocks acceptance. Its open items, by milestone: first section of `docs/s1b-obligations.md`.
 - **Checks done at the acceptance:** private backup repaired and pushed; emulator evidence compared with the running game's data, no S1b evidence affected (FINDINGS "S1b acceptance: emulator evidence check").
@@ -54,8 +55,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **`docs/t7-checklist.md`**, in its section 4 order: W2, W4, W7; then W5 and W6 once on the final code. J3 (a capture) is not needed.
-   Scope rule there: a discovery joins only if it breaks one of the criteria A1 to A8.
+1. **T7 closure** after the user's approval: the steps of section 1 "NEXT".
 2. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
 3. **After T7:** S1c, then the order of guide v5 section 18.
 
@@ -68,14 +68,15 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - **I3b:** the incoming PlayerContract is agreed with no draw (session 141); only an Offer_Check refusal fails closed. AnswerFromChance kind 2
   (the user's renewal) is ported for the menu renewal (session 143) and its re-offer (session 144). I4 / I4b agreed re-offers keep the I3b boundary.
 - **Inbox close:** unported; never reintroduce the old broad same-player close. **Wake date:** menu writer unported, Flag4 taken as clear.
-- **T7 agents** off by default until the T7 milestone closes. While off, the transfer frequency setting has no effect. Full list of explicit limits: `docs/s1b-obligations.md` C.
-
+- **T7 search:** on by default on `t7-january`; off on master until the merge, where the transfer frequency setting has no effect. `PES_ML_AGENTS=0` and `PES_AUDIT_AGENTS=0` give the behaviour model. Full list of explicit limits: `docs/s1b-obligations.md` C.
 - **S145-3 (S1c):** one overdue loan at an October checkpoint in the scripted-user runs, present in older references, not examined (`docs/s1b-obligations.md`).
 - Hindsight: refreshed 2026-12-23 (session 145).
 
 ## 4. Outstanding user decisions
 
-- **Club ranking:** the game rebuilds it twice a year (late June, about 29 December), the port never. Porting it changes the default model's references: now, or in a later milestone? (`docs/s1b-obligations.md`, session 145)
+- **T7:** approve the search as default, the new search-on references (fd2, ag1, ia2ag1; section 5) and the merge of `t7-january` into master; accept the named limits (summer releases 66 against 68 to 76, January 2024 loan returns 251 against 210 to 247,
+  new loans about 8 % above the port's median in three windows).
+- **Club ranking:** the game rebuilds it twice a year (late June, about 29 December), the port never. Porting it changes all references; recommended for S1c, not T7. (`docs/s1b-obligations.md`, session 145)
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
@@ -86,6 +87,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   Previous c27j / c27joff / fc1i / ia2s145 and c27i / c27ioff / fc1h / ia2s141 kept.
   c27h / c27hoff / fc1g / c27g / c27goff / c27f / c27foff / fc1c / fc1d / fc1e / fc1f / ia2s131 / ia2s132 kept as previous references
   (provenance: `private-reference/remediation/REFERENCE_PROVENANCE.md`).
+- Proposed for approval (from chain s145t): fd2 = s145tdef (career defaults with the search on), ag1 = s145tag (main and idle audit, search on), ia2ag1 = s145tag_mixed / mixed_retry / loan_buy. The search-off references above stay as they are;
+  fd1 is reproduced with `PES_AUDIT_AGENTS=0 PES_AUDIT_DEFAULTS=1`.
 - Persistence rules for new World fields: `docs/s1b-obligations.md` D.
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
@@ -120,8 +123,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - Backups: Gitea private-reference and local extras by the daily launchd job (CLAUDE.local.md). It had stopped after 22 December: three cloned repositories in `external/s138` were nested in the backup. They are now
   stored as `src-clone.tar.gz` (restore compared, no difference) and ignored; pushed 2026-12-23, remote = local. After cloning anything into private-reference run `privref_backup.sh check`. Mac disk: 26 GB free.
 
-## 8. Last clean verification (session 145, master post-merge at 54e3506; later commits are records only)
+## 8. Last clean verification (session 145, branch `t7-january` at d9bdb2a; later commits are records only)
 
-- Master 54e3506 (2026-12-23, chain s145pf in gate125, INPUTS UNCHANGED 99655a4f5f3a2e40): ctest 161/161 passed, 0 failed, 0 skipped, main and scouting-off. SAME: main vs c27k, scouting-off vs c27koff, fresh vs fc1j,
-  career defaults vs fd1 (both resume SAME), IA2 mixed / retry / loan_buy vs ia2s145f, agents-on fresh vs s145fag.
-- Branch `s1b-close` at 576d90f (chain s145f): the runs the references come from. Rows in `docs/verification-log.tsv`.
+- Branch d9bdb2a (2026-12-23, chain s145t in `winter-order`, INPUTS UNCHANGED 477838039229ac73): ctest 163/163 passed, 0 failed, 0 skipped, main and scouting-off. Search off, SAME: main vs c27k, scouting-off vs c27koff, fresh vs fc1j,
+  career defaults vs fd1 (both resume SAME), IA2 mixed / retry / loan_buy vs ia2s145f. Search on: career defaults (resume SAME), main, idle and scripted runs equal the W6 / W7 runs of the same code.
+- Master 54e3506 (2026-12-23, chain s145pf in gate125, INPUTS UNCHANGED 99655a4f5f3a2e40): ctest 161/161, all references SAME. Rows in `docs/verification-log.tsv`.

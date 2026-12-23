@@ -56,7 +56,7 @@ second daily call was missing (W1), and the clubs' plans were refreshed daily wh
 
 ## 4. Order
 
-J1, W1 to W7 and J2 are done. W5 also found three differences outside the original list, each breaking A3 or A4, and fixed them: renewals with the agent's club plan, the moved bits on 1 July, the winter countdown of released players. Left: one full gate chain on the final tree, then the user's approval (section 5, points 1, 2 and 4), merge and the gates after the merge.
+J1, W1 to W7 and J2 are done. W5 also found three differences outside the original list, each breaking A3 or A4, and fixed them: renewals with the agent's club plan, the moved bits on 1 July, the winter countdown of released players. The gate chain s145t passed on the final tree (163 of 163 tests twice; every search-off reference identical; section 5, point 3 met). Left: the user's approval (section 5, points 1, 2 and 4), the merge and the gates after the merge.
 
 **Test machine:** not needed. It is shared with the match-engine work; ask that session before use and tell it afterwards.
 

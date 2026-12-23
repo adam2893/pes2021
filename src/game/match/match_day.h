@@ -26,9 +26,9 @@ struct SimPlayer {
   bool post_draw = true;  // +0x14A bit 0 clear: MatchSim_PostMatch draws for this player
   int captain_score = 40;  // Lineup_CaptainScore (captain_score below)
   // Lineup_LinkValue (0x14152EFE0), ML (kind 9) branch: a player of the user club's squad (UserClub_SquadHoldsPlayer, side 0) whose team
-  // slot 0 is the user club is "tied" (in a national team's lineup: a user player on call-up); his F is computed (FUN_14152F430), not 99.
-  // shortcut: the computed value is taken as 1, the clamp minimum (5 of 5 tied players on probe 40 dump 4, emulated); port FUN_14152F430 /
-  // FUN_14152E430 when a capture shows a value above 1. The second-user-team branch (FindTeamByKind index 1) is out of a one-user career.
+  // slot 0 is the user club is "tied" (in a national team's lineup: a user player on call-up); his F is computed (0x14152F430), not 99, and
+  // is always 1: (1 + tactic sum + tactic matches) * 0.5 to 1.0, with both tactic arrays cleared by LineupContext_Construct (0x140F1AAF0) and
+  // filled by no line-up caller; 5 of 5 tied players of probe 40 dump 4 under emulation. No second user team exists in a one-user career.
   bool user_tied = false;
   int flag(int raw_pos) const;  // playable flag for a raw position code (table 0x142978F90)
 };

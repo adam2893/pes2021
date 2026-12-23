@@ -36,6 +36,7 @@ TEAMS, TEAM_SIZE, TEAM_COUNT = 0xADF4BC, 0x690, 0xD0BCEC
 CLUB_NATIONS, CLUB_CLASSES, CLUB_LEAGUES, NOTHING_SET = 0x64C, 0x66C, 0x678, 0x14351AE28
 RECORD, TRACKED, BLOCK = 0x1E4, 0x5AC, 0x92C
 WAKE_DATE, UNTOUCHED = 0x1674D94, 0x0101012C
+RATINGS = 0xE8  # component: pointer to the user club's best rating per position (13), overall and mean (ScoutComponent_UpdateRatings 0x140F1D080)
 NO_REF = struct.pack('<HHI', 0xFFFF, 0, 0)
 FREE_ENTRY = NO_REF + struct.pack('<IIII', 0xD, 0, 0xFFFF, 0xFFFFFFFF) + bytes(4)
 
@@ -125,7 +126,8 @@ def main() -> None:
         players = u32(raw, PLAYER_COUNT)
         nations = collections.Counter(struct.unpack_from('<H', raw, i * PLAYER_SIZE + 0x144)[0] for i in range(players)).most_common(12)
         d.send('load ' + path); d.send('plan %s %s' % (plan.hex(), entries.hex()))
-        d.send('ratings ' + ' '.join(str(x) for x in struct.unpack_from('<15I', comp0, 0xE8)))
+        table_at = struct.unpack_from('<Q', comp0, RATINGS)[0]
+        e.define(table_at, bytes(60), 'the club\'s ratings', 'not captured: random values before every call')
 
         def put(at: int, data: bytes) -> None:
             e.write(base + at, data); d.send('patch %x %s' % (at, data.hex()))
@@ -161,6 +163,8 @@ def main() -> None:
                 kind = rnd.randrange(6)
                 struct.pack_into('<4I', block, at + 0xC, 13 if rnd.random() < 0.6 or kind == 1 else rnd.randrange(13), kind, u32(block, at + 0x14) & 0xFF | rnd.randrange(8) << 8, rnd.randrange(6))
             words = [rnd.randrange(1, 1 << 32) for _ in range(4)]
+            ratings = [rnd.randrange(55, 90) for _ in range(15)]
+            e.write(table_at, struct.pack('<15I', *ratings)); d.send('ratings ' + ' '.join(map(str, ratings)))
             d.send('block ' + bytes(block).hex())
             e.write(s['recs'], bytes(block)); e.write(s['comp'], comp0); e.write(gen, struct.pack('<4I', *words))
             e.write(arg, struct.pack('<4I', record, 0, mode, 0)); e.write(base + WAKE_DATE, struct.pack('<I', UNTOUCHED))

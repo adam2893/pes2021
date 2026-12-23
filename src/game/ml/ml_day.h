@@ -763,6 +763,8 @@ std::vector<pes::competition::StandingRow> reg_table(const World& w, int reg);
 // Competition_Team_AtPosition(reg, 0xD): the standings head of a complete league (type 1, 5 or 6); kInvalidTeamHandle for a complete
 // regulation of another type, a missing regulation or an empty table. Not complete: the standings head (shortcut, see the definition).
 uint32_t league_champion(const World& w, int reg);
+// First club of the competition's last finished season in this career (World::last_results); invalid when there is none or the World cannot tell.
+uint32_t last_season_champion(const World& w, int reg);
 // Reg 3 pot 1 champions, one per entry of kChampionCountryOrder (ContinentalGroups_Setup, read 2026-11-16, probable): the
 // entry of the country's national super cup list (type 3 regulation of that country index; entry 1 instead of 0 when
 // regulation +0x300 bits 29-31 are 010 and its first two entries are not both empty, Spain), kept only when the club is

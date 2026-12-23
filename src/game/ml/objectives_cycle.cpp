@@ -718,7 +718,7 @@ bool evaluate(const ObjectiveContext& c, const ObjectiveClasses& cl, int id, Req
     rep.unsupported.push_back(tag("request", q.name, id));
     return false;
   }
-  // shortcut: without a counter the game's object keeps the +0x14 of its last call; 0 is passed here, upgrade if a ported class reads it.
+  // Without a counter the game's object keeps the +0x14 of its last call; only ids 41, 42, 43 and 45 read it, and they always come with one.
   uint32_t cnt = counter ? *counter : 0;
   res = RequestResult{};
   q.request(c, res, cnt);

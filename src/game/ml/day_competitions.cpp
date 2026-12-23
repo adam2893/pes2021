@@ -611,7 +611,7 @@ static std::vector<uint32_t> club_world_cup_list(const World& w, const MlTables&
   };
   const auto cup_place = [&](int cup, std::initializer_list<int> kinds) {
     if (const uint32_t winner = cup_winner(w, cup); winner != pes::competition::kInvalidTeamHandle) return winner;
-    if (w.last_results) if (const auto last = w.last_results->find(cup); last != w.last_results->end()) return last->second[0];
+    if (const uint32_t last = last_season_champion(w, cup); last != pes::competition::kInvalidTeamHandle) return last;
     const std::vector<uint32_t> pool = of_kinds(kinds);
     std::vector<uint32_t> listed;
     if (const auto* row = t.kickoff.find(cup))
@@ -898,15 +898,16 @@ IccPicks icc_picks(const World& w, const MlTables& t) {
     const int lr = first_league_regulation(w, u->handle);  // Competition_Team_GetLeagueRegulation mode 0
     const auto* r = lr >= 0 ? reg_of(w, lr) : nullptr;
     const bool league_won = r && (r->w304 & 0xC0000000u) == 0x40000000u && league_champion(w, lr) == u->handle;
-    if (icc_eligible(w, t, u->handle) && (u->handle == cl_winner || u->handle == cup_winner(w, 10) || league_won))
+    const uint32_t libertadores = regulation_complete(w, 10) ? cup_winner(w, 10) : last_season_champion(w, 10);
+    if (icc_eligible(w, t, u->handle) && (u->handle == cl_winner || u->handle == libertadores || league_won))
       out.push_back(u->handle);
   }
-  // shortcut: the game also lists an invalid reg 4 winner (no final played); never seen on the ICC day, skipped here.
+  // shortcut: the game also lists an invalid reg 4 winner; reg 4's final is always played before this day, in June.
   if (cl_winner != kInv && !taken(cl_winner)) out.push_back(cl_winner);
   for (int r : kFixedLeagues) {
     if (out.size() >= target) break;
     const uint32_t h = league_champion(w, r);
-    // shortcut: an invalid champion would be listed by the game when its key differs; skipped here (never seen).
+    // shortcut: an invalid champion would be listed by the game when its key differs; these leagues are finished on this day in every season.
     if (h != kInv && !taken(h) && assoc(h) != cl_key) out.push_back(h);
   }
   for (uint32_t h : w.club_ranking) {
@@ -922,10 +923,7 @@ IccPicks icc_picks(const World& w, const MlTables& t) {
   for (int r : kCand) {
     if (!has_reg(r)) continue;
     const uint32_t h = league_champion(w, r);
-    // shortcut: league_champion is invalid for a league without played records, where the game's AtPosition returns a
-    // club (runtime result record, unread). Each such entry stays a distinct shuffle entry and passes the key test, as
-    // probe 40 day 175 requires (three of ten); the game's own de-duplication applies to valid handles here.
-    if (h == kInv || (std::find(cands.begin(), cands.end(), h) == cands.end() && assoc(h) != cl_key)) cands.push_back(h);
+    if (std::find(cands.begin(), cands.end(), h) == cands.end() && assoc(h) != cl_key) cands.push_back(h);
   }
   return {out, cands, target};
 }
@@ -940,7 +938,7 @@ bool day_icc_entrants(DayCtx& c) {
   // ICC_SelectEntrants 0x141358BD0 read 2026-11-07; checked end to end by icc40.py): fixed picks (reg 4 winner, the
   // user club (see below), champions of regs 0x11, 0x13, 0x14, 0x12 outside the reg 4
   // winner's association, the first kind-0x45 club of the ranking table), then the champions of regs 0x15, 0x16,
-  // 0x74, 0x76, 0x75, 0x73, 0x1E, 0x85, 0x8D, 0x32 (invalid when the league has no played record, still counted)
+  // 0x74, 0x76, 0x75, 0x73, 0x1E, 0x85, 0x8D, 0x32
   // go through Random_ShuffleTeams and fill, from the back, up to the reg 105 + reg 107 team count; the list is then
   // dealt (ContinentalGroups_DealByAssociation, 2 groups): reg 107 = group 0, reg 105 = group 1.
   // Order and keys as read 2026-12-03 (B5 C7, FINDINGS "B5 C7"): the user club first when Competition_Team_IccEligible
@@ -966,7 +964,7 @@ bool day_icc_entrants(DayCtx& c) {
       if (!cands.empty() && target > 0)
         block(Block::KnockoutDraw, 105, [&] {
           pes::competition::shuffle_teams(cands, rng);
-          // shortcut: the game lists an invalid champion too (a league without played records); skipped (never seen).
+          // shortcut: the game would list an invalid champion too; all ten leagues are finished on this day (captures of 2021, 2022 and 2023).
           for (size_t i = cands.size(); i-- > 0 && out.size() < target;)
             if (cands[i] != kInv && !taken(cands[i])) out.push_back(cands[i]);
           const auto dealt = pes::competition::deal_by_association(out, 2, assoc, rng);

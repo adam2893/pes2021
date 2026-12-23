@@ -476,7 +476,7 @@ OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, De
   for (size_t ni = 0; ni < slot.negotiations.size(); ++ni) {
     const Negotiation& n = slot.negotiations[ni];
     if (n.rounds.empty()) return refuse(R::Unsupported, "re-offer: a negotiation without rounds (the draft is aborted)");
-    // shortcut: the UI's gating is not read. List 0: a kind-1 round still waits for the CPU (two copies on the agent list). List 1 (A7 I4b,
+    // shortcut: the menus' own gating is not read (UI milestone); the rounds decide. List 0: a kind-1 round still waits for the CPU (two copies on the agent list). List 1 (A7 I4b,
     // criteria 1.5): kind 1 is the CPU's offer / counter / refusal (allowed); the user's own round is kind 2 and waits for the CPU. List 2
     // (the user's renewal, session 144): as list 0, the user's round is kind 1.
     if (n.rounds.back().kind == (L == 1 ? 2 : 1)) return refuse(R::Unsupported, "re-offer: a round still waits for the CPU's answer");

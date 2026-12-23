@@ -150,14 +150,20 @@ std::vector<uint32_t> italy_playoff_entrants(const std::vector<PlayoffRow>& rows
   return {};
 }
 
+uint32_t last_season_champion(const World& w, int reg) {
+  if (!w.last_results) return pes::competition::kInvalidTeamHandle;
+  const auto last = w.last_results->find(reg);
+  return last == w.last_results->end() ? pes::competition::kInvalidTeamHandle : last->second[0];
+}
+
 // Competition_Team_AtPosition (0x1415799E0) at position 0xD, as ICC_SelectEntrants and Competition_Reg106_PickRanked call it (disassembly
 // 0x141359D51: r8d = 0xD). Complete regulation: type 1 or 5 -> the standings head; type 3 -> invalid (a cup knows positions 0 to 3 only);
-// type 6 -> the aggregate standings' head; other types invalid. Read 2026-12-02.
-// shortcut: a regulation that is not complete returns the runtime result record's club at that position (FUN_1415905F0), not modelled; the
-// standings head stands in for it, as before.
+// type 6 -> the aggregate standings' head; other types invalid. Read 2026-12-02. Not complete: the champion of its last finished season
+// (0x1415905F0). shortcut: a World loaded from a capture does not hold that season and gives the running table's head.
 uint32_t league_champion(const World& w, int reg) {
   const World::RegWords* r = reg_of(w, reg);
   if (!r) return pes::competition::kInvalidTeamHandle;
+  if (w.last_results && !regulation_complete(w, reg)) return last_season_champion(w, reg);
   if (regulation_complete(w, reg) && r->type != 1 && r->type != 5 && r->type != 6) return pes::competition::kInvalidTeamHandle;
   const auto t = reg_table(w, reg);
   return t.empty() ? pes::competition::kInvalidTeamHandle : t.front().team;
@@ -250,7 +256,8 @@ uint32_t leader_or_winner(const World& w, int reg) {
   if (r->type == 3) return knockout_winner(w, reg);
   // shortcut: the game takes the first standings entry (0x141579B90, +0x3C0 count) whose position (+4) is 1; the computed table's head
   // stands in for it (equal once the regulation is complete, its only caller's case). Upgrade if called on an unfinished table.
-  return league_champion(w, reg);
+  const auto t = reg_table(w, reg);
+  return t.empty() ? pes::competition::kInvalidTeamHandle : t.front().team;
 }
 
 // Competition_Knockout_LastRoundOfTeam (0x141543B90): the code of the last round of the regulation whose entries hold the club, 0x37 without one. shortcut: the club's match records stand in for the round entries, so a round whose records

@@ -121,6 +121,14 @@ bool team_contract_includes(const Contract& tc, uint64_t player) {
   return std::find(tc.members.begin(), tc.members.end(), player) != tc.members.end();
 }
 
+const Negotiation* exchange_negotiation(const UserDeals& d, uint64_t player, uint32_t club) {
+  for (const UserDeals::Posted& p : d.agent_posted)
+    if (const Contract* c = p.negotiation.rounds.empty() ? nullptr : live(d.station, p.negotiation.rounds.back());
+        c && c->kind == kContractPlayer && c->subject == player && c->buyer == club)
+      return &p.negotiation;
+  return nullptr;
+}
+
 std::optional<std::vector<uint16_t>> agent_group_last_contracts(const UserDeals& d, uint16_t id) {
   std::optional<ContractRef> group;
   for (const UserDeals::Posted& p : d.agent_posted)
@@ -141,6 +149,9 @@ void agent_on_unregistered(UserDeals& d, const Contract& c, DealsReport* r) {
   std::optional<ContractRef> group;
   for (const UserDeals::Posted& p : d.agent_posted)
     if (holds_live(d.station, p.negotiation, c.id)) { group = p.group; break; }
+  // The user's own TeamContract is not on list 4; its group is named by the contract its exchange players' contracts were posted for.
+  for (const UserDeals::Posted& p : d.agent_posted)
+    if (!group && p.group == ContractRef{c.id, c.serial}) group = p.group;
   agent_purge(d, c.id);
   if (c.status == 6) return;
   if (!group) return;  // no list-4 negotiation shares a group with it: nothing to collect

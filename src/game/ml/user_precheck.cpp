@@ -91,13 +91,15 @@ PrecheckResult offer_precheck(const World& w, const MlTables& t, int command, ui
       const Contract* tc = slot_round_contract(st, slot, kContractTeam, 0);
       const Contract* pc = slot_round_contract(st, slot, kContractPlayer, 0);
       if (!tc && !pc) return unsupported("accept purchase: no live contract in the slot");
-      if (tc && !tc->members.empty()) return unsupported("accept purchase: exchange players (the squad and wage branches are not covered)");
+      const bool exchange = tc && !tc->members.empty();  // the squad sizes stay as they are: neither club's is tested
+      int32_t wage = pc ? pc->wage : 0;                  // sub_140EEC4F0: the exchange players' record wages come free
+      if (tc) for (uint64_t m : tc->members) wage -= w.players[size_t(m)].wage;
       const bool loan = tc && !is_invalid_date(tc->loan_date);
-      if (own && (own->roster.size() + 1 > 40 || squad_count_with_loans(w, *own, false, true) + 1 > 40)) code = 3;
+      if (own && !exchange && (own->roster.size() + 1 > 40 || squad_count_with_loans(w, *own, false, true) + 1 > 40)) code = 3;
       if (negative(w.finance.transfer, tc ? tc->fee : 0)) code = 4;              // sub_140EECA00 mode 0
-      if (!loan && negative(wage_headroom(w), pc ? pc->wage : 0)) code = 5;      // sub_140EEC4F0 mode 0, no exchange
+      if (!loan && negative(wage_headroom(w), wage)) code = 5;                   // sub_140EEC4F0 mode 0
       if (flag12) code = 12;
-      if (p.team0 != kNoTeam) {  // the seller side: the player's slot-0 team, whichever it is
+      if (p.team0 != kNoTeam && !exchange) {  // the seller side: the player's slot-0 team, whichever it is
         const Team* seller = w.team_of(p.team0);
         if (!seller) return unsupported("accept purchase: the player's slot-0 team is not in the World");
         if (seller->roster.size() - 1 < 11 || squad_count_with_loans(w, *seller, true, false) - 1 < 11) code = 2;
@@ -109,7 +111,7 @@ PrecheckResult offer_precheck(const World& w, const MlTables& t, int command, ui
       if (belongs && w.deals.lists[0].size() == 5) code = 18;  // command 2 with a player of the user club, outside the mask 0xA7820
       if (tracker_holds_player(w, player, 0) || tracker_holds_player(w, player, 1)) code = 9;
       const Contract* tc = slot_round_contract(st, slot, kContractTeam, 0);
-      if (tc && !tc->members.empty()) return unsupported("accept offer: exchange players (sub_140EE7030, not read)");
+      if (tc && !tc->members.empty()) return unsupported("accept offer: an incoming offer with exchange players is not covered");
       if (belongs) {  // LABEL_235
         if (tc && !is_invalid_date(tc->loan_date)) {  // v153
           if (negative(wage_headroom(w), offer_wage(w, t, player, own->handle))) code = 5;  // sub_140EEC4F0(0, empty, player)

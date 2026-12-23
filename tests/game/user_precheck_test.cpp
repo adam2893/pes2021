@@ -303,6 +303,19 @@ int main() {
     CHECK(v.kind == ValidatedCommand::Kind::Unsupported);
     CHECK(save_career(w) == before && rng.s == (std::array<uint32_t, 4>{1, 2, 3, 4}));
   }
+  // Command 3 with an exchange player (session 146): neither squad size is tested, and his record wage comes free.
+  {
+    World w = make_world(today);
+    const int32_t room = wage_headroom(w);
+    const auto ids = add_purchase(w, 0, room + 1000);
+    while (w.teams[0].roster.size() < 40) w.teams[0].roster.push_back(0);
+    while (w.teams[1].roster.size() > 11) w.teams[1].roster.pop_back();
+    CHECK(offer_precheck(w, t, kCmdAcceptPurchase, kTarget, slot_of(ids)).kind == K::Code);
+    for (Contract& c : w.deals.station.contracts) if (c.kind == kContractTeam) c.members = {12};
+    CHECK(offer_precheck(w, t, kCmdAcceptPurchase, kTarget, slot_of(ids)).kind == K::Allowed);
+    for (Contract& c : w.deals.station.contracts) if (c.kind == kContractPlayer) ++c.wage;
+    CHECK(offer_precheck(w, t, kCmdAcceptPurchase, kTarget, slot_of(ids)).code == 5);
+  }
   // Fail closed.
   {
     World w = make_world(today);
@@ -310,9 +323,9 @@ int main() {
     CHECK(offer_precheck(w, t, kCmdOfferTransfer, kTarget, slot_of({7})).kind == K::Unsupported);
     CHECK(offer_precheck(w, t, kCmdOfferTransfer, 999, {}).code == 0);
     Contract tc;
-    tc.kind = kContractTeam; tc.subject = kSeller; tc.player = kTarget; tc.buyer = kUser; tc.members = {12};
+    tc.kind = kContractTeam; tc.subject = kUser; tc.player = 3; tc.buyer = kSeller; tc.members = {kTarget};
     const uint16_t id = register_contract(w.deals.station, tc, 1);
-    CHECK(offer_precheck(w, t, kCmdAcceptPurchase, kTarget, slot_of({id})).kind == K::Unsupported);
+    CHECK(offer_precheck(w, t, kCmdAcceptOffer, 3, slot_of({id})).kind == K::Unsupported);
     w.renewal_gate_word = 1;
     CHECK(offer_precheck(w, t, kCmdOfferTransfer, kTarget, {}).kind == K::Unsupported);
   }

@@ -6,6 +6,7 @@
 #include <optional>
 
 #include "ml/accept_chance.h"
+#include "ml/contract_offer.h"
 #include "ml/user_offer.h"
 #include "ml/user_renewal.h"
 #include "scout/club_pass.h"
@@ -97,10 +98,14 @@ Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, con
     return unsupported("answer: only offers with the user club as buyer or seller are covered (T7 is not)");
   a.seller_user = seller_user;
   a.incoming_pc = incoming_pc;
-  if (!c.members.empty()) return unsupported("answer: exchange players (the reservation lists of ComAgent_SendNegotiation) are not covered");
+  if (seller_user && !c.members.empty()) return unsupported("answer: an incoming offer with exchange players is not covered");
   const Player& pl = w.players[player];
-  // a. ComAgent_Offer_Check (0x140F2C750), game kind 9 with the user club as buyer.
-  if (user_offer_check_refuses(pl, c.kind == kContractTeam && c.buyout.has_value())) { a.outcome = 2; return a; }
+  // a. ComAgent_Offer_Check (0x140F2C750), game kind 9 with the user club as buyer; an exchange player who cannot sign refuses it too.
+  if (user_offer_check_refuses(pl, c.kind == kContractTeam && c.buyout.has_value()) ||
+      std::any_of(c.members.begin(), c.members.end(), [&](uint64_t m) { return user_offer_check_refuses(w.players[size_t(m)], false); })) {
+    a.outcome = 2;
+    return a;
+  }
   // b. ComAgent_AnswerAgreesNibble3 (0x140F2C3B0): the user club buying -> yes when the player's nibble is 3; a CPU buyer -> yes for a
   // PlayerContract (contract vtable +0x50 is 0 for it: 0x140421F40 `xor eax, eax`) and for a TeamContract whose seller is not the user
   // club. No draw (probe 107: 8 incoming PlayerContracts of user players answered 3, 0 Below(100) in 9918 answers; session 141).
@@ -157,12 +162,12 @@ std::optional<Contract> build_counter(const World& w, const MlTables& t, const C
   n.id = kNoContract;
   if (team) {
     // sub_140F31BD0: the fee draw on the first fee, capped by UserOffer_FeeCap(player, seller) when the cap is positive; then the fee less
-    // the exchange players' values (none: U2a refuses exchange players before the draw).
+    // the exchange players' values (none: an offer with one is never countered, step_counter_or_decide).
     const std::optional<int32_t> cap = offer_fee_cap(w, t, c.player, uint32_t(c.subject));
     if (!cap) { why = "answer: the counter's fee cap needs a user-squad player's asking price (tracker entry +0x10, not held)"; return std::nullopt; }
     int32_t fee = counter_scale(c.fee_first, f->lo, f->hi, rng);
     if (*cap > 0 && fee > *cap) fee = *cap;
-    n.fee_first = n.fee = fee;  // +0xC gross, +0x10 net of exchange players: equal here (members fail closed above)
+    n.fee_first = n.fee = fee;  // +0xC gross, +0x10 net of exchange players: equal here
     // Previous-contract rule (PS4 0x1219700 prints the same): k 0, the offer below the previous counter and the previous counter below
     // this one -> the previous terms (first fee and fee); k 1, the previous first fee above this one -> the same copy. The cap is not
     // re-applied.
@@ -246,6 +251,42 @@ void refused_by_sold_player(World& w, uint16_t contract, DealsReport* r) {
   }
 }
 
+// ComAgent_SendNegotiation's exchange part (0x140F94600), before the round of an agreement or a counter is posted: the round's exchange players
+// against the previous round's. One no longer offered: his contract with the seller closes today. A new one: the seller's agent makes his
+// contract (0x140F32C70, ComAgent_BuildContractOffer: the end date may draw), in the TeamContract's group, on list 4. The agent answers it
+// yes at once (ComAgent_AnswerAgreesNibble3, no draw); it joins the user's slot when the user accepts (0x10C0012). Static, probable
+// (session 146). False: the end date's events are not held (nothing changed).
+bool settle_exchange(World& w, const MlTables& t, const Negotiation& n, const Contract& offer, uint32_t today, pes::competition::Xorshift128& rng,
+                     DealsReport* r) {
+  UserDeals& d = w.deals;
+  const Contract tc = offer;  // a copy: registering moves the station's storage
+  const uint32_t seller = uint32_t(tc.subject);
+  std::vector<uint64_t> before;
+  if (n.rounds.size() > 1)
+    if (const Contract* p = find_contract(d.station, n.rounds[n.rounds.size() - 2].contract); p && p->kind == kContractTeam) before = p->members;
+  for (uint64_t m : before)
+    if (!team_contract_includes(tc, m))
+      if (const Negotiation* old = exchange_negotiation(d, m, seller)) on_slot_closed(d, Negotiation(*old), today, today, r);
+  for (uint64_t m : tc.members) {
+    if (std::find(before.begin(), before.end(), m) != before.end()) continue;
+    const std::optional<uint32_t> end = contract_offer_end(w, t, uint32_t(m), seller, today, rng);
+    if (!end) return false;
+    Contract pc;
+    pc.kind = kContractPlayer;
+    pc.buyer = seller;
+    pc.subject = m;
+    pc.end = *end;
+    pc.wage = setup_player_wage(w, t, uint32_t(m), seller);
+    pc.offer_value = offer_value(w, t, uint32_t(m), seller);
+    const uint16_t id = register_contract(d.station, std::move(pc), 3);
+    const auto first = std::find_if(n.rounds.begin(), n.rounds.end(), [&](const Round& x) { return find_contract(d.station, x.contract); });
+    const Contract* anchor = find_contract(d.station, first->contract);
+    agent_post(d, Negotiation{{Round{id, 1, today, today}}}, {anchor->id, anchor->serial}, w.manager_club);
+    if (r) r->station_messages.push_back({kMsgOfferRound, id});
+  }
+  return true;
+}
+
 // ComAgent_SendNegotiation (0x140F94600). `stage` = the agent list the entry came from (0..3): the contract kind for a kind-1 round, the
 // contract kind + 2 for a kind-2 round to the CPU (A7 I4b reading 1.2); only the status 3 / 4 excluded test reads it.
 void send(World& w, const MlTables& t, const Negotiation& n, uint32_t today, pes::competition::Xorshift128& rng, DealsReport* r,
@@ -271,6 +312,15 @@ void send(World& w, const MlTables& t, const Negotiation& n, uint32_t today, pes
     if (r) r->answers.push_back({c->id, uint8_t(v), a.chance, a.drew});
   }
   const uint8_t round_kind = n.rounds.back().kind;
+  if (v != 2 && c->kind == kContractTeam && c->buyer == w.manager_club) {
+    const uint16_t id = c->id;
+    if (!settle_exchange(w, t, n, *c, today, rng, r)) {
+      if (issues) issues->push_back("answer: the exchange player's contract end needs events 5 and 8 (contract " + std::to_string(id) + "; nothing posted)");
+      mark_boundary(w, id, today);
+      return;
+    }
+    c = find_mut(w.deals.station, id);
+  }
   if (v == 2) {
     const uint16_t id = c->id;
     post(w, n, *c, 2, today, issues);

@@ -270,6 +270,24 @@ std::optional<Contract::BuyOut> default_buy_out(const World& w, const MlTables& 
   return b;
 }
 
+// The offer screen's commit on the TeamContract (0x140B9DA20, 0x140BA07B0): see ReOffer. False: the release fee is not held.
+bool set_team_fees(const World& w, const MlTables& t, Contract& tc, int32_t gross) {
+  const std::optional<int32_t> cap = is_invalid_date(tc.loan_date) ? offer_fee_cap(w, t, tc.player, uint32_t(tc.subject)) : 0;
+  if (!cap) return false;
+  tc.fee_first = gross;
+  tc.fee = *cap > 0 ? std::min(gross, *cap) : gross;
+  if (!tc.members.empty()) tc.fee = std::max(0, tc.fee - record_value(w, t.rating, uint32_t(tc.members.back())));
+  return true;
+}
+
+// The exchange player of an offer: nullptr when the port can take him, else why not. State 2..4: ComAgent_EvaluateNegotiation 0x140F96630
+// counts his contract alone as a complete deal, which is not covered.
+const char* exchange_refused(const World& w, uint32_t player) {
+  if (!squad_holds(w, player) || on_loan(w.players[player])) return "offer: the exchange player is not a player of the user club";
+  if (const uint32_t state = w.players[player].w13c & 0xF; state >= 2 && state <= 4) return "offer: an exchange player with a signed contract or about to leave (states 2 to 4) is not covered";
+  return nullptr;
+}
+
 // The option's PlayerContract, a contract of its own in the draft (registered and answered beside the TeamContract).
 void set_held_terms(Contract& pc, const Contract::BuyOut& b) {
   pc.end = b.end;
@@ -303,6 +321,10 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
     return refuse(R::Invalid, "offer: buy-out terms on a transfer command (only loan drafts hold a BuyOutOption)");
   if ((cmd.buyout_value && *cmd.buyout_value < 0) || (cmd.buyout_wage && *cmd.buyout_wage < 0))
     return refuse(R::Invalid, "offer: a negative buy-out value or wage");
+  if (cmd.exchange) {
+    if (loan_kind != 0) return refuse(R::Unsupported, "offer: an exchange player on a loan offer (the screen's gate is not read)");
+    if (const char* why = exchange_refused(w, *cmd.exchange)) return refuse(R::Invalid, why);
+  }
   if (w.manager_club == kNoTeam || cmd.buyer != w.manager_club)
     return refuse(R::Unsupported, "offer: the buyer is not the user club (the CPU-buyer draft and list 1 are not covered by U1)");
   if (!w.scout) return refuse(R::Unsupported, "offer: the scout records (World::scout) are not held: UserOffer_IsScoutedPlayer cannot run");
@@ -333,6 +355,10 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
     c.player = p;
     c.fee = c.fee_first = *fee;
     c.loan_date = loan_date;
+    if (cmd.exchange) {
+      c.members = {*cmd.exchange};
+      if (!set_team_fees(w, t, c, *fee)) return refuse(R::Unsupported, "offer: the fee cap is not decidable (tracker entries unknown)");
+    }
     tc = c;
   }
   if (tc && loan_kind != 0) {
@@ -409,7 +435,8 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
     }
     c.id = id;
     rep.contracts.push_back(id);
-    // Round kind 2 only for a PlayerContract whose player the draft's TeamContract lists among its exchange members (none in U1).
+    // Round kind 2 only for a PlayerContract whose player the draft's TeamContract lists among its exchange members: none here, the seller's
+    // agent makes the exchange player's contract (ml/user_answer.cpp).
     slot.negotiations.push_back(Negotiation{{Round{id, 1, today, *deadline}}});
     if (r) r->station_messages.push_back({kMsgOfferRound, id});
   }
@@ -435,6 +462,11 @@ OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, De
     return refuse(R::Invalid, "re-offer: no such list-" + std::to_string(L) + " slot");
   const uint32_t today = w.date;
   scout::DayCalendar cal(w, false, rep.issues);
+  if (cmd.exchange && *cmd.exchange != kNoExchange) {
+    if (L == 1) return refuse(R::Unsupported, "re-offer: asking the buyer for a player in exchange is not covered");
+    if (L == 2) return refuse(R::Invalid, "re-offer: a renewal takes no exchange player");
+    if (const char* why = exchange_refused(w, *cmd.exchange)) return refuse(R::Invalid, why);
+  }
 
   // ---- 1. The draft (0x140F006C0): a copy of each negotiation's last-round contract, the user's terms applied. Nothing changes yet. ----
   TrackerSlot& slot = w.deals.lists[L][cmd.slot];
@@ -462,7 +494,7 @@ OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, De
       if (last->status == 2) return refuse(R::Invalid, "re-offer: the player refused the renewal (talks broken off: no new offer, probe 110)");
       if (last->status != 1) return refuse(R::Unsupported, "re-offer: the renewal is agreed (accept it with command 4; a re-offer is not read)");
     }
-    if (!last->members.empty()) return refuse(R::Unsupported, "re-offer: exchange players (the draft's squad-ref branch is not read)");
+    if (L == 1 && !last->members.empty()) return refuse(R::Unsupported, "re-offer: exchange players in an incoming offer are not covered");
     Contract d = *last;
     d.id = kNoContract;
     if (d.kind == kContractTeam) {
@@ -506,7 +538,12 @@ OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, De
       } else if (!d.resell) {
         d.resell = Contract::Resell{};  // a new ResellOption with its defaults (sub_140F7A800); its +4 takes the contract's player
       }
-      if (cmd.fee) d.fee = d.fee_first = *cmd.fee;
+      if (cmd.exchange) {  // UserClubTracker 0x140F0C6C0: the ref vector replaced, an invalid ref skipped
+        d.members.clear();
+        if (*cmd.exchange != kNoExchange) d.members.push_back(*cmd.exchange);
+      }
+      if ((cmd.fee || cmd.exchange) && !set_team_fees(w, t, d, cmd.fee.value_or(d.fee_first)))
+        return refuse(R::Unsupported, "re-offer: the fee cap is not decidable (tracker entries unknown)");
     } else {
       if (cmd.wage) d.wage = *cmd.wage;
       if (cmd.end) d.end = *cmd.end;
@@ -533,7 +570,8 @@ OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, De
     rep.contracts.push_back(id);
     if (!x.negotiation) slot.negotiations.emplace_back();  // a contract of no earlier round: a new negotiation at the slot's end
     Negotiation& n = x.negotiation ? slot.negotiations[*x.negotiation] : slot.negotiations.back();
-    // List 0: kind 1, or 2 for a PlayerContract whose player the slot's TeamContract lists among its exchange members (none here).
+    // List 0: kind 1, or 2 for a PlayerContract whose player the slot's TeamContract lists among its exchange members (none here: the
+    // seller's agent makes the exchange player's contract).
     // List 1: kind 2, the seller's round (A7 I4b reading 1.1: SubmitReOffer v14 = 2, decompile line 191; PS4 0x1277620 v26 = 2). List 2: kind 1.
     n.rounds.push_back(Round{id, uint8_t(L == 1 ? 2 : 1), today, *deadline});
     posted.push_back(n);

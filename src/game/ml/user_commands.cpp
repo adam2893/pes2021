@@ -71,18 +71,25 @@ void reserve_wage(World& w, uint32_t player, int32_t wage) {
   add_wage_commitment(w, wage_headroom(w) - before);
 }
 
+// A player who leaves the user club by an agreed deal (sold, or in exchange): a pending entry with his wage by the tracker entry's contract,
+// else the record's, which takes his wage out of the headroom's squad sum until he has moved.
+void reserve_leaver(World& w, uint32_t player) {
+  const Contract* entry = find_entry(w.deals, player);
+  reserve_wage(w, player, entry ? entry->wage : w.players[player].wage);
+}
+
 }  // namespace
 
-// UserFinance_CommitAnswer (0x140EFD220) for the branches command 3 reaches: kind 0 with the user club buying, kind 1 with the user club
-// buying and no exchange players (the caller refuses the others first).
+// UserFinance_CommitAnswer (0x140EFD220).
 void commit_answer(World& w, const Contract& c) {
   if (w.manager_club == 0xFFFFFFFFu) return;  // no manager's club: no user finance
   if (c.buyer != w.manager_club) {
-    // A TeamContract another club offers (A7 path I, 0x140EFD220 lines 204-289): last fee = +fee, budget += fee, the ledger entry
-    // (ledger_append keeps the selling side). A PlayerContract with another buyer: nothing.
+    // A TeamContract another club offers (A7 path I, 0x140EFD220 lines 204-289): last fee = +fee, budget += fee, a sold player's wage
+    // reserved, the ledger entry (ledger_append keeps the selling side). A PlayerContract with another buyer: nothing.
     if (c.kind == kContractTeam) {
       set_last_fee(w, c.fee);
       add_transfer_budget(w, c.fee);
+      if (is_invalid_date(c.loan_date)) reserve_leaver(w, c.player);
       ledger_append(w, ref_of(w, c.player), uint32_t(c.subject), c.buyer, c.fee, is_invalid_date(c.loan_date) ? 1 : 2, !c.members.empty());
     }
     return;
@@ -95,6 +102,7 @@ void commit_answer(World& w, const Contract& c) {
   } else if (c.kind == kContractTeam) {
     set_last_fee(w, int32_t(0u - uint32_t(c.fee)));
     add_transfer_budget(w, int32_t(0u - uint32_t(c.fee)));
+    for (uint64_t m : c.members) reserve_leaver(w, uint32_t(m));
     ledger_append(w, ref_of(w, c.player), c.subject, c.buyer, c.fee, is_invalid_date(c.loan_date) ? 1 : 2, !c.members.empty());
   }
 }
@@ -102,35 +110,57 @@ void commit_answer(World& w, const Contract& c) {
 namespace {
 
 
-// TransferManager_ExecuteDeal_Mode0 (0x140F15770) on one deal's contracts: the move record from the PlayerContract (to = its buyer, wage,
-// end) and the TeamContract (from = its seller). Then the user club's 0x10C0015 handlers (deferred: after the moves).
+// The user club's 0x10C0015 handlers for one executed move.
+void after_user_move(World& w, const MlTables& t, const Move& m, uint16_t contract, DealsReport* r, std::vector<std::string>& issues,
+                     pes::competition::Xorshift128* rng);
+
+// TransferManager_ExecuteDeal_Mode0 (0x140F15770) on one deal's contracts: a move record per PlayerContract in deal order (to = its buyer,
+// wage, end; from = the TeamContract's seller, for an exchange player its buyer). Then the user club's 0x10C0015 handlers (deferred: after
+// the moves).
 void execute_deal(World& w, const MlTables& t, const std::vector<uint16_t>& ids, DealsReport* r, std::vector<std::string>& issues,
                   pes::competition::Xorshift128* rng) {
-  const Contract* pc = nullptr;
+  std::vector<const Contract*> pcs;
   const Contract* tc = nullptr;
   for (uint16_t id : ids)
-    if (const Contract* c = find_contract(w.deals.station, id)) (c->kind == kContractPlayer ? pc : tc) = c;
-  Move m;
-  if (pc) {
+    if (const Contract* c = find_contract(w.deals.station, id)) {
+      if (c->kind == kContractPlayer) pcs.push_back(c);
+      else tc = c;
+    }
+  std::vector<Move> moves;
+  std::vector<uint16_t> contracts;
+  for (const Contract* pc : pcs) {
+    Move m;
     m.player = uint32_t(pc->subject);
-    m.from = tc ? tc->subject : w.players[m.player].team0;
+    m.from = !tc ? w.players[m.player].team0 : team_contract_includes(*tc, pc->subject) ? tc->buyer : uint32_t(tc->subject);
     m.to = pc->buyer;
     m.contract_end = pc->end;
     m.wage = pc->wage;
     m.offer_value = pc->offer_value;
-  } else if (tc && !is_invalid_date(tc->loan_date) && tc->player < w.players.size()) {
+    moves.push_back(m);
+    contracts.push_back(pc->id);
+  }
+  if (pcs.empty() && tc && !is_invalid_date(tc->loan_date) && tc->player < w.players.size()) {
     // No PlayerContract and the TeamContract's loan date valid: one move record kind 1 (to = buyer, from = seller, the loan end); the
     // contract and the wage stay (probe 102: end and wage unchanged, +0x160 the seller, +0x16C the loan date).
+    Move m;
     m.player = tc->player;
-    m.from = tc->subject;
+    m.from = uint32_t(tc->subject);
     m.to = tc->buyer;
     m.loan = true;
     m.loan_end = tc->loan_date;
-  } else {
+    moves.push_back(m);
+    contracts.push_back(kNoContract);
+  }
+  if (moves.empty()) {
     issues.push_back("deal execution: no PlayerContract left in the deal and no loan; nothing moved");
     return;
   }
-  execute_moves(w, t.rating, {m}, issues);
+  execute_moves(w, t.rating, moves, issues);
+  for (size_t i = 0; i < moves.size(); ++i) after_user_move(w, t, moves[i], contracts[i], r, issues, rng);
+}
+
+void after_user_move(World& w, const MlTables& t, const Move& m, uint16_t contract, DealsReport* r, std::vector<std::string>& issues,
+                     pes::competition::Xorshift128* rng) {
   // The player's pending signing is gone once he has moved (E6, probe 99 saves: the entry the acceptance listed is absent on 7 July 2022,
   // Bernat in the squad; probe 42: the four 1 July 2021 movers' entries likewise). The removing code is not read (probably the 0x10C0015
   // handlers): every entry with his ref is freed here, after the move.
@@ -141,7 +171,7 @@ void execute_deal(World& w, const MlTables& t, const std::vector<uint16_t>& ids,
   // The SdComponent 0x10C0015 handler's held-contract part (A7 I2a-0): the move record carries the deal's PlayerContract (+0x20; a loan
   // record none); type 0 (Mode0 kind 0) or 1 (a loan).
   if (w.deals.entries_known && (m.from == w.manager_club || m.to == w.manager_club))
-    on_user_move(w.deals, w.manager_club, {uint8_t(m.loan ? 1 : 0), m.player, m.from, m.to, pc ? pc->id : kNoContract}, r);
+    on_user_move(w.deals, w.manager_club, {uint8_t(m.loan ? 1 : 0), m.player, m.from, m.to, contract}, r);
   if (m.to == w.manager_club) {
     // The SdComponent 0x10C0015 handler runs inside Mode0 (probe 99c: dispatched synchronously from ExecuteDeal_Mode0). Its FUN_140EF3DC0
     // calls MLUser_Player_InitTraining for the joiner: probe 99c, Bernat, 23 Below draws, all through 0x140EF3E3D -> 0x1415305F0 and
@@ -461,7 +491,7 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
   CommandReport rep;
   if (cmd.id == kCmdOfferTransfer || cmd.id == kCmdOfferTransferB || cmd.id == kCmdOfferLoan || cmd.id == kCmdOfferShortLoan) {
     const OfferReport o = run_user_offer(
-        w, t, OfferCommand{cmd.id, cmd.player, cmd.player_id, cmd.buyer, cmd.seller, cmd.buyout, cmd.buyout_value, cmd.buyout_wage}, r, rng);
+        w, t, OfferCommand{cmd.id, cmd.player, cmd.player_id, cmd.buyer, cmd.seller, cmd.buyout, cmd.buyout_value, cmd.buyout_wage, cmd.exchange}, r, rng);
     rep.result = o.result == OfferReport::Result::Done ? CommandResult::Done
                : o.result == OfferReport::Result::Unsupported ? CommandResult::Unsupported : CommandResult::Invalid;
     rep.issues = o.issues;
@@ -499,7 +529,9 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
     return rep;
   }
   auto unsupported = [&](const char* why) { rep.result = CommandResult::Unsupported; rep.issues.push_back(why); return rep; };
-  if (!tc.members.empty()) return unsupported("accept purchase: exchange players (their move order and wage source not read)");
+  for (uint64_t m : tc.members)
+    if (!exchange_negotiation(d, m, uint32_t(tc.subject)))
+      return unsupported("accept purchase: the exchange player's contract with the seller is not on the agent's list");
   if (tc.buyer != w.manager_club) return unsupported("accept purchase: the user club is not the buyer (the seller branch is path U / bids)");
   std::vector<uint16_t> last;  // the slot's last-round contracts (PostDeal_B's status loop)
   for (const Negotiation& n : d.lists[0][cmd.slot].negotiations)
@@ -521,6 +553,7 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
       if (c.id != tc.id && c.kind == kContractTeam && !is_invalid_date(c.loan_date) && c.player == tc.player && c.buyer == tc.buyer &&
           c.subject == tc.subject)
         mode1 = true;
+    if (mode1 && !tc.members.empty()) return unsupported("accept purchase: a borrowed player bought with an exchange player (ExecuteDeal_B's kind-0 records)");
   }
 
   // PostDeal_B's status loop (0x140EF73D0, the second walk of the slot): a last-round contract whose status is neither 3 nor 4 makes it
@@ -547,7 +580,14 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
     c->status_date = activation_date(w, today, cal, rep.issues);
     commit_answer(w, *c);
   }
-  // 3. SdComponent_PostDeal_B (list 0, the slot, date invalid).
+  // 3. SdComponent_PostDeal_B (list 0, the slot, date invalid). With exchange players it posts 0x10C0012 first: the agent adds their contracts'
+  // negotiations to the slot (ComAgent_OnMessage_10C0012 0x140F91210).
+  for (uint64_t m : tc.members) {
+    std::vector<Negotiation>& ns = d.lists[0][cmd.slot].negotiations;
+    const Negotiation& x = *exchange_negotiation(d, m, uint32_t(tc.subject));
+    if (std::none_of(ns.begin(), ns.end(), [&](const Negotiation& n) { return !n.rounds.empty() && n.rounds.back().contract == x.rounds.back().contract; }))
+      ns.push_back(x);
+  }
   const uint32_t D = activation_date(w, today, cal, rep.issues);
   rep.activation = D;
   // Every last-round contract of the slot: status 4 with D; a contract held by a loan's BuyOutOption gets Date_Invalid instead (v137),

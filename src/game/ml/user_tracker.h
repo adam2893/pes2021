@@ -236,6 +236,9 @@ void agent_post(UserDeals& d, Negotiation n, ContractRef group, uint32_t user_cl
 // whose seller is the user club; round kind 2 -> the contract's buyer is the user club; else false. The kind-9 component's vtable +0x58
 // answer is taken as "is the user club" (inferred from probes 96 / 97 / 100 / 101 / 104, its body not read).
 bool round_uses_window_end(uint32_t user_club, uint8_t round_kind, const Contract& c);
+// The agent's list-4 negotiation for an exchange player's contract with `club` (0x140F90880 / 0x140F90BE0: by player and club); nullptr: none.
+const Negotiation* exchange_negotiation(const UserDeals& d, uint64_t player, uint32_t club);
+
 // TeamContract_IncludesPlayer (0x140F41B40; PS4 0x12ABEE0, same reading): the TeamContract's ref vector (payload +0x18, `members`, the
 // exchange players) holds `player`; the TeamContract's own player (+4) is not compared (session 139 read; probable).
 bool team_contract_includes(const Contract& tc, uint64_t player);

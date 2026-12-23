@@ -223,6 +223,9 @@ int main() {
     CHECK(C(w, rep.player)->status == 4 && C(w, rep.player)->status_date == make_date(2023, 7, 11));
     CHECK(w.finance.transfer == 1000000 + kFee && w.finance.last_fee == kFee);
     CHECK(w.finance.ledger.size() == 1 && w.finance.ledger[0].amount == kFee && w.finance.ledger[0].kind == 5);
+    // The sold player's wage is free from the agreement on (probe 104 run 2, first dump: pending {296, 214,616}, his wage, and the wage
+    // commitment + 214,616 beside the last fee 751,212 and the ledger's kind 5).
+    CHECK(w.finance.pending.size() == 1 && uint32_t(w.finance.pending[0].ref) == kTarget && w.finance.pending[0].amount == 1000 && w.finance.wage_commit == 1000);
     const auto& rounds = w.deals.lists[1][0].negotiations[0].rounds;
     CHECK(rounds.size() == 2 && rounds[1].contract == rep.team && rounds[1].kind == 2 && rounds[1].date_a == jul10 &&
           rounds[1].date_b == make_date(2023, 7, 11));

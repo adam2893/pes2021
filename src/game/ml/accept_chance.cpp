@@ -1,5 +1,6 @@
 // See accept_chance.h. Provenance per function in the comments (Windows addresses; PS4 twins in db/seeds/ps4/functions.tsv).
 #include "ml/accept_chance.h"
+#include "ml/career_values.h"
 
 #include <algorithm>
 #include <array>
@@ -343,8 +344,8 @@ std::optional<int> fee_term(const ChanceContext& c, const Contract& tc) {
   const std::optional<int32_t> cap = offer_fee_cap(w, c.t, tc.player, uint32_t(tc.subject));
   if (!cap) { c.issues.push_back("fee term: the fee cap needs an asking price (not held)"); return std::nullopt; }
   if (*cap > 0 && *cap <= tc.fee) return 10000;
-  if (!tc.members.empty()) { c.issues.push_back("fee term: exchange players (PlayerSearch_SaleObject_Score) not covered"); return std::nullopt; }
-  const int32_t total = tc.fee;
+  // 0x140F7D640 passes one exchange ref on, the last of the vector; 0x140F7D8A0 adds his value to the cash fee (PlayerSearch_SaleObject_Score).
+  const int32_t total = tc.members.empty() ? tc.fee : tc.fee + record_value(w, c.t.rating, uint32_t(tc.members.back()));
   const std::optional<int32_t> ref = offer_transfer_fee(w, c.t, c.cal, tc.player, tc.buyer, uint32_t(tc.subject), loan, short_loan, c.today, c.issues);
   if (!ref) { c.issues.push_back("fee term: the reference fee needs an asking price (not held)"); return std::nullopt; }
   if (*ref == 0) return 0;

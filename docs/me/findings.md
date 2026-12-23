@@ -717,9 +717,8 @@ height angle and speed each get three numbers:
   counts most. Three of the factors describe the situation: position of the ball and body, speed, opponents close by.
 - **The ability enters W as `0.25 + 0.75 x e`,** with e the effective ability of the section above. In Q it only has small effects through the situation.
 - The error is `|N - 50| / 50 x limit`. N is a number from 0 to 99 from a bell curve around 50 (0x140A92590, Box-Muller with a table for the logarithm); numbers outside are drawn again.
-- A second roll can move the error towards its full limit: `error x (1 - s) + limit x s`. Seen in passes, not in the two shots.
-- A third outcome is a poor contact (kinds 0 to 2 of 0x14083CC30). Its chance falls with the effective ability. It occurred in 26 of 48 passes and in none of the 48 shots.
-  Its chances are read only in outline, its effect is not checked.
+- A second roll can move the error towards its full limit: `error x (1 - s) + limit x s`. It is the second chance of a poor contact that did not happen (next section). Seen in passes, not in the two shots.
+- A third outcome is a poor contact, see the next section. It occurred in 26 of 48 passes and in none of the 48 shots.
 - The result goes through the game's rough arctangent and sine table, then through 0x140720AE0, which adds the way the ball was already moving. In the test shot that step leaves about 81 % of the error in direction.
 
 **So a good finisher does not have a smaller worst case, but far fewer bad shots.** The test shot at 50 % power:
@@ -740,6 +739,38 @@ widths 576 of 576 in every bit; effect on the launch 210 of 210 within 0.0001 de
 **Limits.** One player and one position; whether other feet and body parts follow the same rule was not tried. How the situation factors are computed is read in outline only: they are long tables by body part,
 direction and speed. The predicted spreads come from a simulation of the rule with an exact logarithm, not from the original function. Headers, volleys and
 set pieces were not tried. Nothing is ported.
+
+### When a kick is mishit (confirmed: read, and equal to the original in the oracle; two of the three causes with a forced ball or run)
+
+0x14083CC30 also decides whether the foot meets the ball poorly. Each of three causes has a value p. The largest value wins.
+
+| Kind | Cause | p |
+|---|---|---|
+| 0 | The ball arrives too fast | `(K - k x e x e) x c`; K is 0.85, 0.90, 0.95, 0.68 and k 0.2, 0.2, 0.2, 0.08 for contact group 0 to 3 |
+| 1 | The player runs fast and kicks across the own run | grows from 16 km/h to 24 km/h (21 km/h at 90 degrees and more) and with the angle between run and kick; falls with e |
+| 2 | The kick goes backwards past the body (contact parts 0, 2, 15 and 17) | falls linearly with e. Group 1: `0.4 + 0.4 x c1 - 0.3 x e`, c1 grows with the planned speed of the ball: 0 at 50 km/h, 0.9 at 60 km/h |
+
+- **Kind 0:** c is 0 at a lower and 1 at an upper speed of the ball. For contact group 2 they are 22 and 44 km/h with e = 0, and 38 and 52 km/h with e = 1, times a factor for the direction (0x140840570: about 0.33
+  for a pass behind the body, 0.82 for the pass at 60 degrees, 0.99 for the shot). The speed that counts is the mean of the ball's speed and its speed relative to the player. A skill (number 11 for shots, 12 otherwise) takes off 20 %.
+- **Roll:** kind 0 needs none and takes over p as the share. Kinds 1 and 2 are rolled against `int(100 x p)`. If that fails, a second roll against the same number sets the share s = p of the normal error;
+  otherwise the kick has the normal error with s = 0.
+
+**What a poor contact does:**
+
+- **Kinds 1 and 2:** the direction misses by `max(limit, 8 degrees) x sin(90 + 45 x (1 - r / 1000))`, r from 0 to 999, so always by 71 to 100 % of the limit. The speed loses its full limit. The height
+  keeps its bell curve. The point of contact also moves away from the centre of the ball, which adds spin.
+- **Kind 0:** direction, height and speed stay as planned, but the foot meets the ball up to about 0.25 off its centre (unit not established). 0x140720AE0 turns that into the
+  miss: 0 to 18 degrees sideways and between 33 % slower and 6 % faster in the test kicks. If neither of its two rolls succeeds, the kick gets the normal error (read, not seen).
+
+**Meaning for play:** a first-time kick at a fast ball, a kick across the own run and a pass behind the body each have their own risk. A better ability lowers it, but even at 99 a hard pass
+behind the body still has a chance of 45 % (63 to 69 % at 40).
+
+**Check** (`session1/experiments/x_poor_rule.py`, outputs `pr_a.txt`, `pr_b.txt`, `pr_c.txt`): two short passes and a shot, abilities 40, 80 and 99, three states of the generator, twelve situations, 108 runs.
+Kind, chance and share equal in 108 of 108. Effect of kinds 1 and 2 before 0x140720AE0 equal in 40 of 40, within 0.01 degrees and 0.00003 of the speed.
+
+**Limits.** In the recorded scene the ball is at rest and the player slow, so for kinds 0 and 1 the speed of the ball or of the player was forced for the contact only (the original code with
+changed inputs, not a situation from a match). Contact groups 0 and 3 did not occur in these kicks: their numbers are read, not checked. The factor of 0x140840570 and the
+size of the offset of kind 0 are read in outline. Goalkeepers, headers, volleys and set pieces were not tried.
 
 ### How a shot is aimed (probable: read, partly followed)
 

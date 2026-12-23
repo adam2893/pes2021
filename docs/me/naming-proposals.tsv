@@ -136,7 +136,7 @@
 0x14086d570	Ball_Draw	probable	no	draw step of the ball: normalises the rotation at +224 and passes place and rotation to the scene object (+696)
 0x142160a60	OnlineSync_SumWholeNumbers	probable	no	whole-number part of the online checksum: ball, energy, statistics
 0x1408397a0	Kick_ApplyError	confirmed	no	spoils direction, height angle and speed of the launch at the contact; effect equal in 210 of 210 values (oracle)
-0x14083cc30	Kick_GetErrorSize	confirmed	no	limit, side chance and bell width for direction, height and speed, and the kind of contact; limits and widths equal in 576 of 576 values (oracle); contact kinds read in outline
+0x14083cc30	Kick_GetErrorSize	confirmed	no	limit, side chance and bell width for direction, height and speed, and the kind of contact; limits and widths equal in 576 of 576 values (oracle); contact kinds, chances and shares equal in 108 of 108 runs (groups 1 and 2); formerly read in outline
 0x1408413c0	Kick_MixFactors	confirmed	no	four factors sorted from the largest, r = (r x next + next) / 2; equal in 576 of 576 calls (oracle)
 0x1408414a0	Kick_AdjustErrorByAction	probable	no	changes limits and side chances by action number; read
 0x140720ae0	Kick_ContactBall	probable	no	launch after the contact with a moving ball; called by Kick_ApplyError; read in outline
@@ -145,3 +145,6 @@
 0x14080efc0	Shot_GetLaunchVelocity	probable	no	launch velocity of a shot, called by Shot_Solve
 0x14071cde0	AnimePlayer_GetKickHeightWindow	probable	no	limits of the height angle by distance and effective ability
 0x140723320	AnimePlayer_GetKickPressure	probable	no	0..1 from the three nearest opponents and the effective ability
+0x140840570	Kick_GetBallSpeedTolerance	probable	no	factor for the ball speed a kick can take before the contact fails, by contact part, group, angle and height; its value enters the checked rule for kind 0
+0x1407205a0	KickType_GetContactGroup	probable	no	byte 13 of the 16-byte row of the kick type table at 0x14344E380; 0 to 3; selects the numbers of the poor contact rule
+0x140840130	Kick_GetOffsetLimit	probable	no	largest distance between foot and centre of the ball, sideways and in height, by contact group, part, ball speed and height

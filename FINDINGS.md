@@ -9151,6 +9151,7 @@ two daily looks for players, and the game's clubs plan with a slightly old pictu
 | January 2024 releases / loan returns | 59 / 251 | 36 to 47 / 216 to 251 |
 
   Releases lie outside in both windows, loan returns in the summer (January at the edge), as they did before J2; the default model misses these and nearly every other count (summer 2023: 990 to 1012 permanent moves, 566 to 577 loans, 143 to 155 free signings).
+  **Superseded the same day for releases, loan returns and squads:** three causes were found and fixed, final numbers in the entry "T7 items W2, W4 to W7".
 - **August 2020, three transfer frequencies (A3, confirmed): there is no lag.** First comparisons put the game one to three passes behind the port. The captures hold the answer: EditData +0x1789478 is the last day whose day step has
   finished. It is written at the end of `ML_DayStep_Outer` (0x141301879) and otherwise only at creation. In all 22 captures taken on arrival at a stop in August it is the day before the stop; `MLDay_AdvanceJob_Run` 0x141307150 tests for the stop between the
   date change and that day's step. The comparison had run one day too far in each interval. A save file, unlike a capture on arrival, includes its own day. Corrected, ten courses per career:
@@ -9159,10 +9160,53 @@ two daily looks for players, and the game's clubs plan with a slightly old pictu
   - 16 of 18 intervals lie inside, the other two miss by one deal. Per layer and kind the distance is 82 over 96 and 97 over 144 cells, what chance alone gives. No code was changed for this.
 - **Squads (ten courses, 30 June 2023 to 1 February 2024, `t7/w5/comp.cpp`):** no club under 18 players, without a goalkeeper or short in midfield or attack, as in the game; median squad per position equal in the summer and within one in January;
   clubs under 23 players 15 (14 to 22) and 28 (21 to 31), over 34 players 42 (42 to 51) and 48 (41 to 55), on loan 458 (411 to 458) and 384 (343 to 397). The default model is further away (under 23: 2 to 5, over 34: 21 to 23, on loan 703 to 717).
-  Small known differences: 50 to 70 too many rostered players of 16,000; the pool holds 28 to 37 free agents of state 4 in February where the game has 4 (not followed up).
+  Small differences at that point: 50 to 70 too many rostered players of 16,000; the pool held 28 to 37 free agents of state 4 in February where the game has 4 (both explained and fixed in the entry "T7 items W2, W4 to W7").
 - **Side finding, not T7:** the game rebuilds the club ranking twice a year (late June and about 29 December); the port never updates it. The game's own January ranking put into the port does not change the January totals (447 to 497 before J2 with it). It would change the
   default model's references, so it is registered for the user's decision.
 - Tests: 40 of 40 focused tests pass on the final tree, among them `season_run`, `season_start_club_pass`, `daily_club_pass` (1,238 and 711 draws exact), `layer_pass` (29 of 29), `agents_snapshot` (checks 10 and 11 new), `world_save_unit`.
 - Not verified: the full gates; what happens to the plans of a career loaded inside a running game; the second look on a stop day of the game (reading only).
 - Tools: `private-reference/t7/w3/`, `w1/aug/` (aug_step.cpp), `jan/` (run10.sh, plan73.cpp), `w5/`. Cross-platform coverage: Windows only. The question is what the pinned Windows version keeps between days and in its save, and captures and save files of that version decide it;
   the PS4 reference has no pair for 0x140EE1920.
+
+### Session 145, T7 items W2, W4 to W7 (2026-12-23): player values, renewals, moved players and leavers corrected; ten-course and five-season checks on the final code (Tracks B and C, branch `t7-january`)
+
+Gameplay: with the original transfer search on, computer clubs now also value loaned players, renew contracts, look at players back from loan and release leavers as the game does. Buying, lending, releasing and squad sizes of whole windows lie as
+close to the captured games as two runs of our own program lie to each other. The search is the default of a career on this branch (`ml::career_options`); master keeps it off until the user approves.
+
+- **W2, player values (confirmed on captures; 0x141569090 `Finance_Player_Value`).** The missing part of the earlier count (302 of 413) was the loaned player: his value takes the league and club terms of his parent club, not of the club he plays for. The game's own
+  function, emulated on six captured states, and the port agree on 69,156 of 69,156 values. The power function decides the last bit for 512 to 1,686 players per state; which library function the game calls there is still not established (reading only), with no effect on any value compared.
+- **A1-V3, leavers of an ineligible manager club (confirmed by emulation of 0x140FD0F20 on captured and edited states).** Flagged players of a manager's club that is not eligible for the national club competition also leave on 31 December. 674 of 674 leavers equal on the edited December state; the
+  captured states are unchanged.
+- **Renewals (confirmed on four captured switches).** `ComAgent_RenewContracts` 0x140F283B0 asks `ComAgent_ClubPlan_TierOf` 0x140EE1C40 for a player's tier; that goes through `ComAgent_PlanFlagsOfPlayer` 0x140EE1AC0 and `ComAgent_ClubPlan_Get` 0x140EE1920 to the plan the club's agent keeps (J2). The port used an older approximation that
+  compared reserves with the squad's average instead of the weakest starter at the position, so it decided differently for hundreds of reserves. Same outcome as the game: 5,029 of 5,153, 3,062 of 3,176, 5,013 of 5,161 and 4,061 of 4,229 players; before 4,517, 2,590, 4,528 and 3,484.
+- **The moved bits (confirmed on three captured 1 July steps and one 1 January step).** Bits 4 and 5 of the player record's +0x13C say that a player moved since the last clear; the search index leaves such players out. `MLDay_Players_ClearStatusBits45` 0x14156BE90 clears them before the day's work, and the movers of the day get them again:
+  142 of 142 movers hold them after 1 July, 30 of 30 after 1 January, 0 of 1,205 returned loan players, 0 of about 48,130 others. The port cleared them after its 1 July work. So every player back from loan was missing from the index until January
+  (294 of 406 found; now 406 of 406), and the day's movers were offered again.
+- **Winter countdown (confirmed on probe 114).** `Retirement_YouthPath` 0x140FD1A30 lowers the count of every released player, then turns every record at 0 into a new youth. The winter path skipped those that had just reached 0, so summer leavers stayed free agents for good. Game 26 of 26, port now 26 of 26.
+- All of this acts only with the search on. With it off, every approved reference stays byte-identical (see the gate rows of `docs/verification-log.tsv`).
+- **W5, ten random courses on the final code (minimum / median / maximum; probe 114, start 30 June 2023):**
+
+| | Summer 2023, game | port | January 2024, game | port |
+|---|---|---|---|---|
+| Permanent moves | 881 | 873 / 901 / 950 | 213 | 193 / 215 / 228 |
+| New loans | 328 | 287 / 305 / 329 | 217 | 178 / 203 / 220 |
+| Free signings | 85 | 71 / 78 / 88 | 17 | 12 / 21 / 28 |
+| Releases | 66 | 68 / 70 / 76 | 59 | 51 / 59 / 72 |
+| Loan returns | 214 | 198 / 209 / 215 | 251 | 210 / 231 / 247 |
+| Players in clubs after the window | 15,988 | 15,987 / 15,989 / 16,007 | | |
+| Released players reborn as youths, 1 January | | | 577 | 539 / 560 / 590 |
+
+  - January 2023 (probe 51): permanent 244 (227 / 237 / 256), loans 205 (177 / 188 / 216), free signings 72 (65 / 72 / 80). August 2020: unchanged against the previous entry.
+  - **How much of the rest is chance.** Of 390 measures that vary (squad sizes per position, ages, ratings, club levels, loan ends, deals), the game lies outside the ten courses in 59, 15 %. One of our own courses against the other nine lies outside in 12 %. Before these corrections it was 27 %, with the default model 83 %.
+  - Chained from 7 March 2023 instead (four months more to drift): 25 of 205 deal measures outside, 12 %.
+- **Named limits of W5 (cause unknown, small):** summer releases 66 against 68 to 76; January 2024 loan returns 251 against 210 to 247; new loans of three windows lie in the upper part of the port's range (328, 217, 205 against medians 305, 203, 188). August 2020 shows the opposite or nothing (213 against 234; 331 against 330), and the summer 2023
+  difference is spread over listed and unlisted players of every age, so there is no single missing rule in sight. `ComAgent_MarkResaleOnWindowOpen` 0x140F32960 (guess, not ported) lists players for sale, not for loan.
+- **W4, the search and the user's club:** `PlayerSearch_Index_Include` leaves the manager's players out of the index, so the search cannot bid for them; offers for the user's players come from the daily player events (S1b). In five seasons of a new career, an idle user, two scripted users and Football Life 2027 the agents
+  report no case with the user's club. Only the main audit does (two lines): it lets the computer play the manager's club, a state that exists in no career.
+- **W6, five seasons with the search on (final code):** main, idle user, new career, resumed career, scripted user (`mixed`, `loan_buy`): all finish, no failed competition, no wrong entrant list, resume state identical. One squad falls below 18 players in October 2024: the user's own, with a user who never signs anybody (idle) or a script that
+  sells. The references with the search off show the same (idle on the same date, scripted in February 2023 or October 2024).
+- **W7, Football Life 2027, five seasons with the search on:** finishes, resume state identical, 5 season switches. Its 374 undated fixtures, 18 competition failures and 5 wrong entrant lists are the same with the search off: they come from that database's competitions, not from T7, and are registered for S1c.
+- Tests: new `switch_moved_bits` (fails on the old order), new parts in `renewal`, `sale_value`, `youth_departure_gate` (each fails on the old code), new `audit_career_defaults_one_season` (a new career with the options a running career uses).
+- Tools: `src/tools/sigs.py` reuses signatures of unchanged names (a rebuild takes two minutes instead of fifteen). `replay_input_parse` measured its quiet time from the wrong moment and failed under load (reported by the match-engine session); fixed. Private: `t7/w2/`, `t7/w5/` (all.sh, tab.py), `t7/w7/`, `t7/off/offcheck.sh`.
+- Cross-platform coverage: Windows only. The PS4 reference has no pair for the seven functions above (queried with `ps4ref.py win`); captures and emulation of the pinned Windows version decide the questions here. A1-V2 (a PS4 cross-check of `Retirement_YouthPath` and `ComAgent_Offer_SquadBlocked`) stays optional.
+- Not verified: a loan or release rule behind the named limits; the library power function; the search on a career played by a real user (no capture of a played career with the port's search exists by definition; the captured careers were played in the game).

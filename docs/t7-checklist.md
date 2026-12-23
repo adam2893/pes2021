@@ -9,16 +9,16 @@ Gameplay goal: computer clubs look for players, bid and loan by the original's r
 
 | # | Criterion | Held | Left | Item |
 |---|---|---|---|---|
-| A1 | Rules come from the executable | processes 1 to 24 ported; first-day club pass exact in three careers; second club search exact (probe 48); fee and youth rules fixed | process 23 (302 of 413 valuations); overage youth under a manager club without the national-club flag (A1-V3). Second daily call: done (W1) | W2 |
+| A1 | Rules come from the executable | processes 1 to 24 ported; first-day club pass exact in three careers; second club search exact (probe 48); fee and youth rules fixed; second daily call (W1); player values 69,156 of 69,156 and leavers of an ineligible manager club 674 of 674 (W2) | nothing | W2 done |
 | A2 | Decisions pass by pass | probe 69 exact, 29 of 29 deals; probe 73 behavioural | nothing; stated as it is (its random state was not captured) | - |
-| A3 | Volumes per window | August 2020, summer 2023, lowest and highest frequency close to the game | January and August 2020 done (section 2); releases and summer 2023 loan returns slightly outside; ten courses once more on the final code | W5 |
-| A4 | No broken squads or contracts | five-season runs clean (session 133; new career session 145) | main and idle runs on the final code | W6 |
-| A5 | Same result every time, save and resume | passing | resume run with the search on | W6 |
+| A3 | Volumes per window | August 2020, summer 2023, lowest and highest frequency close to the game | the named limits of section 2, for the user to accept | W5 done |
+| A4 | No broken squads or contracts | five-season runs clean: main, idle, new career, two scripted users, on the final code | nothing | W6 done |
+| A5 | Same result every time, save and resume | passing; resume with the search on identical (both databases) | nothing | W6 done |
 | A6 | State after loading a career | the game saves the clubs' lists with cursor and set; ported and tested (save version 32) | nothing | W3 done |
-| A7 | The user's club | purchases, loans, renewals, incoming offers and contract rules done in S1b | the search bidding for the user's players directly: show that the path is handled or never reached | W4 |
-| A8 | A modded database | Football Life 2027 inventory and literal audit | five seasons offline on the Mac (`docs/fl27-acceptance-criteria-2026-12-07.md`) | W7 |
+| A7 | The user's club | purchases, loans, renewals, incoming offers and contract rules done in S1b; the search index leaves the user's players out, so the search never bids for them; no case reported in five seasons | nothing | W4 done |
+| A8 | A modded database | Football Life 2027 inventory and literal audit; five seasons offline finish, resume identical, no fault that the search-off run does not have | nothing for T7; that database's competitions: S1c | W7 done |
 
-## 2. January, closed 2026-12-23
+## 2. Volumes, closed 2026-12-23
 
 Evidence: FINDINGS "T7 item J1" and "T7 items W3, W1, J2 and A3". Three causes, each read in the executable and shown on captures or save files; nothing fitted: the search cycle restarted at every load (W3), the
 second daily call was missing (W1), and the clubs' plans were refreshed daily while the game keeps them until the squad changes (J2).
@@ -31,23 +31,32 @@ second daily call was missing (W1), and the clubs' plans were refreshed daily wh
 - The five extra passes of January 2023: the deadline day repeats its day step while its clock runs. The port has no such clock (listed in `docs/s1b-obligations.md`).
 - August 2020 at three transfer frequencies: 16 of 18 intervals inside ten courses, two miss by one deal.
 - J3 (a capture) is not needed. J4 is answered: no limit to accept for January's deals.
-- **Outside the ten courses, small:** releases (66 against 49 to 58 in summer 2023, 59 against 32 to 51 in January 2024) and loan returns of summer 2023 (214 against 239 to 252). To be explained or accepted at W5.
+- The January table above is from the code before W2. Final code (W5; FINDINGS "T7 items W2, W4 to W7"), start 30 June 2023:
+
+| Ten random courses (minimum, median, maximum) | Summer 2023, game | Search on | January 2024, game | Search on |
+|---|---|---|---|---|
+| Permanent / loans / free signings | 881 / 328 / 85 | 873-901-950 / 287-305-329 / 71-78-88 | 213 / 217 / 17 | 193-215-228 / 178-203-220 / 12-21-28 |
+| Releases / loan returns | 66 / 214 | 68-70-76 / 198-209-215 | 59 / 251 | 51-59-72 / 210-231-247 |
+
+- January 2023 on the final code: 244 / 205 / 72 against 227-237-256 / 177-188-216 / 65-72-80.
+- Of 390 measures that vary, the game lies outside in 15 %; one of our own courses against the other nine in 12 %; the default transfer model until now 83 %.
+- **Named limits, cause unknown, for the user to accept:** summer releases 66 against 68 to 76; January 2024 loan returns 251 against 210 to 247; new loans in the upper part of the port's range in three windows (about 8 % above the median; August 2020 does not show it).
 
 ## 3. Other work
 
 | Item | Work | Proof |
 |---|---|---|
 | W1, done | Second daily call of the club pass (from MLDay_TrackerComponentsStep; acts only on clubs still short) | reading, emulation on a captured state, test |
-| W2 | Process 23: read the missing valuation part, or state its effect (it is closed in January); A1-V3 by an edited capture in the emulator | valuations equal, or a named limit with its size |
+| W2, done | Process 23: the missing valuation part (a loaned player's value uses his parent club); A1-V3 by an edited capture in the emulator | valuations and leavers equal |
 | W3, done | The game keeps the lists, cursors and sets in the save (probe 70); the port drops them. Read the save path, port it (save version 32), and read what updates the lists when ranks change and the 2 passes at creation | a loaded career continues the cycle; the three captured positions reproduced by the port's own new career |
-| W4 | Bids of the search for the user's players: count reached cases in the new-career run, handle or show unreachable | no silent skip |
-| W5 | Ten random courses for each window with a capture | minimum, median and maximum beside the game's value |
-| W6 | Five seasons, search on: main, idle user, new career, save and resume, scripted user | no new kind of broken state |
-| W7 | Football Life 2027: five seasons offline | criteria of its own document |
+| W4, done | Bids of the search for the user's players: count reached cases in the new-career run, handle or show unreachable | no silent skip |
+| W5, done | Ten random courses for each window with a capture | minimum, median and maximum beside the game's value |
+| W6, done | Five seasons, search on: main, idle user, new career, save and resume, scripted user | no new kind of broken state |
+| W7, done | Football Life 2027: five seasons offline | criteria of its own document |
 
 ## 4. Order
 
-J1, W3, W1 and J2 are done. Next W2, W4, W7; then W5 and W6 once, on the final code. One gate chain at the end, not one per item: focused tests and a trace per change, so that every change keeps its own cause.
+J1, W1 to W7 and J2 are done. W5 also found three differences outside the original list, each breaking A3 or A4, and fixed them: renewals with the agent's club plan, the moved bits on 1 July, the winter countdown of released players. Left: one full gate chain on the final tree, then the user's approval (section 5, points 1, 2 and 4), merge and the gates after the merge.
 
 **Test machine:** not needed. It is shared with the match-engine work; ask that session before use and tell it afterwards.
 

@@ -27,6 +27,9 @@ S1b is closed (`docs/s1b-closure-report.md`). Every open item has a milestone he
 
 - **M, done (dff43ce):** the 1 January step with the CPU agents: ageing before the agents' pass, the retirees' youth path last (row 23, probe 114).
 - **M, done (f96c5dd; references c27j / fc1i / ia2s145, user approval 2026-12-22):** key 13 (reg 41) fires in 2020, 2023, 2027; reg 46 drawn and filed; filing order of the 5 August step (row 11, probe 114).
+- **M, done on `t7-january` (T7 W2, W5):** player values with the parent club's terms, **A1-V3**, renewals with the agent's club plan, the moved bits on 1 July, the winter countdown (FINDINGS "T7 items W2, W4 to W7"). With the search off the old renewal approximation (`club_plan_tiers`) and the late 1 July clear stay, so that the approved references keep their meaning.
+- **O, S1c:** Football Life 2027: 374 undated fixtures, 18 competitions that fail and 5 wrong European entrant lists in five seasons, the same with the search on and off.
+- **O:** which power function the game's `Finance_Player_Value` calls (it decides the last bit for 512 to 1,686 players per state; no compared value differs).
 - **M, done on `t7-january` (T7 A3):** January volumes: search cycle in the save, second daily call, kept club plans; both captured Januaries now lie inside ten random courses (FINDINGS "T7 items W3, W1, J2 and A3").
 - **O, done on branch `s1b-close` (S145-1):** the 1 January step develops the players after the builds, as the game does (order observed on probe 45, FINDINGS "closure package A"). Moves the default baseline from the step into 2 January 2022.
 - **O, open (S145-2):** regs 42, 43 and 45 (knockouts of the European, Asian and American finals) are not filled after their groups; date rules read, not ported; no capture of July 2024.
@@ -181,8 +184,8 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
      unchanged). **A1-V1 done** (probe 113, session 145: forced refusal; append order, last Below(2) draws and states 1 / 2 as ported; each
      offer is checked twice, so squad.h's "shortcut" note on sign_kept_regen is to be corrected with the next code batch). Open
      verification obligations from A1 (M unless noted): **A1-V2** PS4 cross-check of Retirement_YouthPath and ComAgent_Offer_SquadBlocked (O: before any
-     promotion to confirmed); **A1-V3** overage youth at no club when the manager's club is not ICC-eligible (the probe 47 save has no such
-     case; untested); **A1-V4** agents-off winter path: a refused regen stays in state 0 (fitted model, marked approximate; not the game's
+     promotion to confirmed); **A1-V3** overage youth at no club when the manager's club is not ICC-eligible (done, session 145: 674 of 674 on an
+     edited capture); **A1-V4** agents-off winter path: a refused regen stays in state 0 (fitted model, marked approximate; not the game's
      YouthPath Below(2)). A2 probe 73 behavioural only (generator state not captured); A6 club lists after a load (shortcut);
      January permanent deals 219 vs 244 (bounded, only with a concrete lead); consolidate the T7 VM captures (independent game runs for
      A3, club lists, January passes) before asking for VM time; final agents-on gate comparison and promotion recommendation.

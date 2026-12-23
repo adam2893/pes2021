@@ -1,0 +1,10 @@
+$$ Lab copy only: fixed numbers in place of the clock at match start (docs/me/vm-lab.md)
+sxd -c2 ".echo AV2, r, kb 25, qd" av
+sxe -c ".echo SSE, gh" sse
+r $t0 = 0
+r $t1 = 0
+r $t2 = 0
+$$>< C:/games/me_lab/sd_arm.txt
+sxe -c "$$>< C:/games/me_lab/sd_ct.txt" ct
+bl
+g

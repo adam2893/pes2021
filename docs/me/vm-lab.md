@@ -1,0 +1,48 @@
+# The lab copy of the game on the VM
+
+Created 2026-12-22/23 (user approval 2026-12-22, "Create the separate game copy and Windows user account"). It is the only place for seed writes,
+edited practice data and unattended matches. The original installation and the live saves are never used for that.
+
+## What exists
+
+| Thing | Where |
+|---|---|
+| Game copy | `C:\games\PES2021_lab` (29.8 GB: 12 program files, `Data`, `download`) |
+| Windows account | `peslab`, normal user, hidden on the sign-in screen; own documents, settings and temporary files under `C:\Users\peslab` |
+| Lab folder | `C:\games\me_lab`: scripts, `rec\` (recordings), `clean_saves\` (settings every match starts from), logs. Only administrators can read it |
+| Tasks | `me_lab_start` (starts the copy as `peslab`), `me_lab_run`, `me_lab_keys`, `me_lab_shot`, `me_lab_record` |
+| Firewall | the copy cannot reach the network: "PES lab copy offline (Inbound)", "(Outbound)", and two inbound block rules named "eFootball PES 2021" |
+| Password of the account | `private-reference/me/vmconfig/peslab.pw`; the VM holds it encrypted in `cred.xml` |
+
+Tools in the repository: `src/tools/vm/lab/`: `lab_run.ps1` (the loop), `lab_menu.txt` and `lab_match.txt` (the keys), `sd_*.txt` (seeds, through the debugger), `lab_start.ps1`, `lab_keys.ps1`; with the shared
+`me_record.ps1` and `replay_input.ps1`. Copy them with `PES_VM_PROBE_DIR=C:/games/me_lab src/tools/vm/push_probe.sh <dir>`.
+
+## Isolation, checked
+
+- Free space before copying: enough after the disk of the VM was enlarged (100 to 200 GB); 79 GB free afterwards.
+- Seven program files have equal hashes in both folders; 31 data files are equal in name, size and date (not hashed).
+- The copy starts on its own under `peslab`. It showed the first-start setup, so it did not find the live settings. Its saves were created only below
+  `C:\Users\peslab\Documents\KONAMI`, its temporary files only below `C:\Users\peslab\AppData`. `peslab` has no access to the documents of the normal account.
+- After the first start the seven live saves and the original executable had the same hashes as before, and nothing in the original folder had changed.
+- **Limit:** Windows would let `peslab` write to `C:\games\PES2021`, as any user of this VM can. The rights of the original folder were not changed, because it was to stay
+  untouched. The check is the comparison with the stored lists (below).
+
+## Rules
+
+- Changes go only into the copy: edited data files, and seeds through the debugger. The executable stays as it is; nothing touches the protection.
+- Every recording from the copy is marked by its folder and name (`me_lab\rec\...`) and never used as a reference capture.
+- `lab_run.ps1` stops when the original game or a debugger it did not start is running. Coordinate with the Master League session first anyway.
+
+## Back to the clean state
+
+1. Stop the lab game (only the process from `C:\games\PES2021_lab`).
+2. Copy again from the original, which is only read:
+   `robocopy C:\games\PES2021\Data C:\games\PES2021_lab\Data /MIR`, the same for `download`, and
+   `robocopy C:\games\PES2021 C:\games\PES2021_lab <the 12 program files listed at the top of me_lab\copy.log>`.
+3. Delete `C:\Users\peslab\Documents\KONAMI` for a first start, or copy `me_lab\clean_saves` there (the loop does this before every match).
+
+## Removal
+
+Delete `C:\games\PES2021_lab`, `C:\games\me_lab`, the `me_lab_*` tasks, the account `peslab` with its profile, the value `peslab` under
+`HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SpecialAccounts\UserList`, and the four firewall rules. Before deleting `me_lab`, compare the original with
+`live_hashes_before.txt` and `original_data_before.txt`.

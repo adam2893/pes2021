@@ -1,0 +1,4 @@
+r $t2 = @$t2 + 1
+.printf "SEED action %u index %u was %u\n", @$t2, @rsi, @rax
+r rax = 0n7001
+gc

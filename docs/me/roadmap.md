@@ -83,8 +83,8 @@ An experiment is a small text file: situation, change, seeds, number of runs, wh
   VM and fetches the files. Fixed scenarios use edited position files and the forced kick, only in a separate copy of the game.
 
 **Done when:** ten matches run overnight without a person, every run is complete or marked failed, and the VM is restored after each.
-**Needs the user:** once, for the input replayer's game test (R4, planned as the last part of VM session 1). The separate game copy is approved in
-principle (2026-12-22): its own folder and its own save folder, never the original installation, and nothing in it while S1b uses the VM.
+**Needs the user:** no. The separate game copy was approved on 2026-12-22 and exists since 2026-12-23. In Coach Mode the computer plays both teams, so the keys of a match
+are only the menus; the input replayer sends them.
 
 ### A1 Animation selection (early, next to the foundation)
 
@@ -96,8 +96,8 @@ original functions run in the oracle on a match image give the recorded position
 **Stop rule:** reading only until the image exists. No port before M3.
 **Needs the user:** no, apart from VM session 1.
 
-Order: F1, F2 and F3 are done, and A1 for running without the ball. F5's oracle half is done too. F4's game half and F5's VM half need the
-separate game copy.
+Order: F1, F2 and F3 are done, and A1 for running without the ball. F5's oracle half is done too. F4's game half and F5's VM half run in the separate game copy
+(`vm-lab.md`).
 
 ## Subsystem milestones after the foundation
 
@@ -128,20 +128,8 @@ F5, when unattended matches and S1b probes would compete for the machine.
 
 The order was approved on 2026-12-22. Still open:
 
-1. The separate game copy for F4 and F5: the plan below, before it is created (approved in principle).
-2. Merging this branch: the ball port, tools and documents. A full `gates.sh` run comes first.
+1. Merging this branch: the ball port, tools and documents. A full `gates.sh` run comes first.
 
-## Plan of the separate game copy (for F4 and F5; nothing done yet)
+## The separate game copy (for F4 and F5)
 
-Purpose: seed writes and edited practice data without any risk to the original installation or to S1b.
-
-1. **When:** only in a VM window that S1b has released, and never while S1b runs a probe.
-2. **Check first, read only:** free disk space on the VM, size of the game folder, where the game keeps saves and settings.
-3. **Copy** the game folder to a new folder next to it. The original folder is only read. File hashes of both executables must be equal.
-4. **Own saves:** a second Windows user account on the VM has its own documents folder, so the live saves cannot be reached by mistake. Whether the
-   game starts under a second account is not known. If it does not, the live save folder is backed up (`vm_save_backup.ps1`), and the copy is
-   used only with a script that restores and checks the folder's hashes afterwards.
-5. **Changes** go only into the copy: edited position files through the game's normal data folders, seeds through a debugger at match start. The
-   executable stays as it is, and nothing touches the protection.
-6. **Marking:** every recording from the copy carries the change and the seed in its name and is never used as a reference capture.
-7. **Removal:** delete the copy and the account; the hashes of the original folder and of the live saves must equal those from before.
+Created and checked on 2026-12-23: `docs/me/vm-lab.md` (what exists, isolation, clean state, removal). The changes to the virtual machine itself: `docs/me/vm-config.md`.

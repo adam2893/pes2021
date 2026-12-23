@@ -4,9 +4,11 @@
 #
 # usage: powershell -ExecutionPolicy Bypass -File me_record.ps1 [-Tag t] [-Out dir] [-DumpAfter seconds] [-Minutes m] [-SelfTest]
 #   -DumpAfter s   one snapshot per run, in open play with the ball faster than 10 m/s, at least s seconds after recording starts; 0 = none
+#   -Folder dir    only the game started from this folder. For the lab copy (docs/me/vm-lab.md), which runs under another Windows account:
+#                  the recorder then needs an elevated window. Never use such a recording as a reference capture.
 #   -SelfTest      runs the recorder on a made-up memory image (no game needed) and prints "selftest ok"
 # Stops after -Minutes, or when <Out>\me_record.stop exists.
-param([string]$Tag = 'me1', [string]$Out = 'C:\games\PES2021\probe6', [int]$DumpAfter = 0, [int]$Minutes = 90, [switch]$SelfTest)
+param([string]$Tag = 'me1', [string]$Out = 'C:\games\PES2021\probe6', [int]$DumpAfter = 0, [int]$Minutes = 90, [string]$Folder = '', [switch]$SelfTest)
 $ErrorActionPreference = 'Stop'
 $code = @'
 using System; using System.Collections.Generic; using System.IO; using System.IO.Compression; using System.Runtime.InteropServices;
@@ -215,7 +217,7 @@ public class FakeMemory : IMemory {
 '@
 }
 Add-Type -TypeDefinition $code
-function Say($s) { $l = "$(Get-Date -Format 'HH:mm:ss.fff') $s"; $l; if (-not $SelfTest) { Add-Content "$Out\me_$Tag.log" $l } }
+function Say($s) { $l = "$(Get-Date -Format 'HH:mm:ss.fff') $s"; $l; if (-not $SelfTest) { [IO.File]::AppendAllText("$Out\me_$Tag.log", "$l`r`n") } }     # not Add-Content: it locks out the reader (replay_input.ps1)
 
 if ($SelfTest) {
   $m = New-Object FakeMemory
@@ -250,12 +252,13 @@ if ($SelfTest) {
 Add-Type -Namespace Me -Name Clock -MemberDefinition '[DllImport("winmm.dll")] public static extern uint timeBeginPeriod(uint ms);'
 [void][Me.Clock]::timeBeginPeriod(1)
 if ($DumpAfter -gt 0 -and (Test-Path "$Out\me_$Tag.dmp")) { Say "me_$Tag.dmp exists: choose another -Tag"; exit 1 }
+if ($Folder) { [Diagnostics.Process]::EnterDebugMode() }          # reading a program of another account needs the debug right
 (Get-Process -Id $PID).PriorityClass = 'High'                   # the task scheduler starts programs below normal: the game then starves the recorder
 Say "recorder start tag $Tag, snapshot after $DumpAfter s, limit $Minutes min, clock $([Diagnostics.Stopwatch]::Frequency) per second"
 $until = (Get-Date).AddMinutes($Minutes); $mem = $null; $gpid = 0; $rec = $null; $dumped = $DumpAfter -le 0; $playing = 0; $check = 0; $g = $null
 try {
   while ((Get-Date) -lt $until -and -not (Test-Path "$Out\me_record.stop")) {
-    if (-not $g -or $g.HasExited) { $g = Get-Process PES2021 -EA SilentlyContinue | Sort-Object WorkingSet64 -Descending | Select-Object -First 1 }   # slow: not in every round
+    if (-not $g -or $g.HasExited) { $g = Get-Process PES2021 -EA SilentlyContinue | Where-Object { -not $Folder -or $_.Path -eq "$Folder\PES2021.exe" } | Sort-Object WorkingSet64 -Descending | Select-Object -First 1 }   # slow: not in every round
     if (-not $g) { if ($rec) { $rec.ClosePart(); $rec = $null; $mem.Close(); $gpid = 0; Say 'game closed' }; Start-Sleep 2; continue }
     if ($g.Id -ne $gpid) {
       $mem = New-Object ProcessMemory($g.Id); $gpid = $g.Id
@@ -263,7 +266,7 @@ try {
       $rec = New-Object MatchRecorder($mem, "$Out\me_$($Tag)_$(Get-Date -Format 'HHmmss')", [Action[string]] { param($s) Say $s | Out-Null }); Say "process $gpid opened"
     }
     if (-not $rec.Attach()) { $playing = 0; Start-Sleep -Milliseconds 500; continue }
-    $t0 = Get-Date                                             # one second of polling between layout checks
+    $t0 = Get-Date; $had = $rec.Frames                         # one second of polling between layout checks
     while (((Get-Date) - $t0).TotalSeconds -lt 1) {
       if ($rec.Poll()) { if ($rec.Phase -eq 1) { $playing++ } } else { [Threading.Thread]::Sleep(1) }
       if (-not $dumped -and $playing -ge 60 * $DumpAfter -and $rec.Phase -eq 1 -and $rec.BallSpeed() -gt 10) {
@@ -274,6 +277,7 @@ try {
         }
       }
     }
+    if ($rec.Frames -gt $had) { Say 'playing' | Out-Null }     # the match loop (vm-lab.md) waits for these lines to stop: a menu is open
     if (++$check % 30 -eq 0) { Say "frames $($rec.Frames), unstable $($rec.Unstable), phase $($rec.Phase)" }
   }
 } finally { if ($rec) { $rec.ClosePart(); Say "recorder end, frames $($rec.Frames), unstable $($rec.Unstable)" } }

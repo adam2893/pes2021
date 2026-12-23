@@ -10,7 +10,8 @@ Updated 2026-12-23. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 - **F5, oracle half, done:** `src/tools/me/kick_experiment.py` reads a small text file (kick, player, direction, power, abilities, seeds of the kick error)
   and writes one line per kick, all from the original code. It covers kicks of the player on the ball only. Results so far: which generator makes the kick error,
   how ability and weak foot become one number, how that number becomes the size of the error of a shot or pass (96 runs of four kicks, no difference; the ability
-  narrows a bell curve, the limit stays), spread of shots (`findings.md`, "the action object and how good a kick is"). Not checked: poor contacts, headers, volleys, set pieces.
+  narrows a bell curve, the limit stays), spread of shots, when a kick is mishit and what that does (108 of 108 runs). `findings.md`, "the action object and how good a kick is".
+  Not checked: headers, volleys, set pieces, goalkeepers, and the outline of an off-centre contact.
 - **F3 done: one report.** Real game, original offline and port write runs in one format; `src/tools/me/match_report.py` names the first frame, object and field that differ. Ten of ten
   deliberate faults found. The ported ball equals the original offline in a shot that was never played (181 frames).
 - **F1 done: exact Windows mathematics** (`f1-math-criteria.md`), including the float mode of the match threads.

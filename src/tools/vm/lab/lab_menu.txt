@@ -1,0 +1,49 @@
+# From the start of the game to the match menu, "Kick Off" selected (lab_run.ps1, docs/me/vm-lab.md). Keys: ENTER = confirm, ESC = back, W = the Y button.
+# The steps count on me_lab\clean_saves: every setting at its default when the match menu opens.
+max_runtime 400
+max_events 600
+abort_on game closed
+# title, message "online service unavailable", main menu, Local Match
+90000 tap ENTER 120
+22000 tap ENTER 120
+9000 tap ENTER 120
+6000 tap ENTER 120
+# Coach Mode on, Live Update no
+9000 tap W 120
+3000 tap ENTER 120
+7000 tap ENTER 120
+# home: first league, first team (Anderlecht), away: first league, second team (Antwerp)
+6000 tap ENTER 120
+4000 tap ENTER 120
+4000 tap ENTER 120
+4000 tap DOWN 120
+2000 tap ENTER 120
+# nothing left to chance. Stadium: day, summer and fine
+8000 tap LEFT 120
+1000 tap ENTER 120
+5000 tap DOWN 120
+700 tap RIGHT 120
+700 tap DOWN 120
+700 tap RIGHT 120
+1000 tap ESC 120
+# General Settings: normal form for both teams
+3000 tap RIGHT 120
+1000 tap RIGHT 120
+1000 tap RIGHT 120
+1000 tap ENTER 120
+4000 tap DOWN 120
+700 tap DOWN 120
+700 tap DOWN 120
+700 tap DOWN 120
+700 tap DOWN 120
+700 tap RIGHT 120
+700 tap RIGHT 120
+700 tap RIGHT 120
+700 tap DOWN 120
+700 tap RIGHT 120
+700 tap RIGHT 120
+700 tap RIGHT 120
+1000 tap ESC 120
+# to Kick Off
+3000 tap LEFT 120
+1000 tap LEFT 120

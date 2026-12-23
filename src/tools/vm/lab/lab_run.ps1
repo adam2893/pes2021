@@ -1,0 +1,61 @@
+# Plays matches of the computer against itself in the lab copy of the game, without a person (docs/me/vm-lab.md). Lab copy only:
+# it stops at once when the original game or a debugger that it did not start is running, and never touches C:\games\PES2021.
+#
+# usage (elevated, on the signed-in desktop; task me_lab_run): lab_run.ps1 -Tag night1 [-Count 10] [-Seeds]
+#   Each match starts from a fresh start of the game and the same saved settings (me_lab\clean_saves), is recorded by me_record.ps1 into
+#   me_lab\rec\<tag>_<nn>\ and ends with one line in me_lab\runs_<tag>.log: "complete" or "FAILED" with the reason and a picture.
+#   -Seeds   a debugger puts fixed numbers in place of the clock at match start (sd_*.txt). Such recordings are never reference captures.
+#   Stop: create me_lab\lab_run.stop (ends after the match that is running).
+param([Parameter(Mandatory = $true)][string]$Tag, [int]$Count = 1, [switch]$Seeds)
+$d = 'C:\games\me_lab'; $lab = 'C:\games\PES2021_lab'; $saves = 'C:\Users\peslab\Documents\KONAMI'
+$cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -Namespace Lab -Name Win -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern void keybd_event(byte v, byte s, uint f, UIntPtr x);'
+function Note($s) { Add-Content "$d\runs_$Tag.log" "$(Get-Date -Format s) $s" }
+function Get-Game($folder) { Get-CimInstance Win32_Process -Filter "Name='PES2021.exe'" | Where-Object ExecutablePath -eq "$folder\PES2021.exe" }
+function Save-Picture($path) {
+  $b = [Windows.Forms.SystemInformation]::VirtualScreen; $m = New-Object Drawing.Bitmap $b.Width, $b.Height
+  try { [Drawing.Graphics]::FromImage($m).CopyFromScreen($b.X, $b.Y, 0, 0, $m.Size); $m.Save($path) } catch { Note "no picture: $_" } finally { $m.Dispose() }
+}
+function Invoke-Match($name) {                                    # returns '' when the match is complete, else the reason
+  $o = "$d\rec\$name"; [void](New-Item -ItemType Directory $o); $game = $null; $rec = $null; $dbg = $null
+  try {
+    robocopy "$d\clean_saves" $saves /MIR /R:1 /W:1 | Out-Null; if ($LASTEXITCODE -ge 8) { return 'saved settings not restored' }
+    Start-ScheduledTask me_lab_start
+    for ($k = 0; $k -lt 90 -and -not ($game -and $game.MainWindowHandle -ne 0); $k++) { Start-Sleep 1; $c = Get-Game $lab; if ($c) { $game = Get-Process -Id $c.ProcessId -EA SilentlyContinue } }
+    if (-not $game -or $game.MainWindowHandle -eq 0) { return 'the game did not open a window' }
+    $run = '-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File'
+    $rec = Start-Process powershell.exe -PassThru -WindowStyle Hidden -ArgumentList ($run + "$d\me_record.ps1", '-Tag', $name, '-Out', $o, '-Folder', $lab, '-Minutes', 60)
+    Start-Sleep 5; $game.Refresh()
+    if ([Lab.Win]::GetForegroundWindow() -ne $game.MainWindowHandle) {   # Windows allows the change only right after a key; a needless ALT would open the window menu
+      [Lab.Win]::keybd_event(0x12, 0x38, 0, [UIntPtr]::Zero); [void][Lab.Win]::SetForegroundWindow($game.MainWindowHandle); [Lab.Win]::keybd_event(0x12, 0x38, 2, [UIntPtr]::Zero)
+    }
+    foreach ($part in 'menu', 'match') {
+      if ($Seeds -and $part -eq 'match') {                          # only now: an attached debugger slows the start of the game
+        $dbg = Start-Process $cdb -PassThru -WindowStyle Hidden -ArgumentList '-pd', '-G', '-p', $game.Id, '-cf', "$d\sd_main.txt", '-logo', "$o\seeds.log"; Start-Sleep 10
+      }
+      $keys = Start-Process powershell.exe -PassThru -Wait -WindowStyle Hidden -ArgumentList ($run + "$d\replay_input.ps1", '-Script', "$d\lab_$part.txt", '-Watch', "$o\me_$name.log", '-OutDir', $o, '-Tag', "$($name)_$part")
+      if ($keys.ExitCode -ne 0) { break }
+    }
+    Save-Picture "$o\end.png"
+    if ($keys.ExitCode -ne 0) { return "keys stopped: $((Get-Content "$o\replay_$($name)_$part.log" -Tail 1 | ConvertFrom-Json).reason)" }
+    if (-not (Select-String -Quiet 'match ended' "$o\me_$name.log")) { return 'no end of the match in the recording' }
+    return ''
+  } finally {
+    Set-Content "$o\me_record.stop" ''; if ($rec) { [void]$rec.WaitForExit(30000) }
+    if ($game -and -not $game.HasExited) { Stop-Process -Id $game.Id -Force -EA SilentlyContinue; [void]$game.WaitForExit(30000) }
+    if ($dbg -and -not $dbg.WaitForExit(10000)) { Stop-Process -Id $dbg.Id -Force -EA SilentlyContinue }
+  }
+}
+for ($n = 1; $n -le $Count; $n++) {
+  $name = '{0}_{1:00}' -f $Tag, $n
+  if (Test-Path "$d\lab_run.stop") { Note 'stopped: lab_run.stop exists'; break }
+  if ((Get-Game 'C:\games\PES2021') -or (Get-Process cdb -EA SilentlyContinue)) { Note 'stopped: the original game or a debugger is running'; break }
+  if (Get-Game $lab) { Note 'stopped: the lab game is already running'; break }
+  if (Test-Path "$d\rec\$name") { Note "$name skipped: exists"; continue }
+  if ((Get-PSDrive C).Free -lt 20GB) { Note 'stopped: less than 20 GB free'; break }
+  Note "$name start"
+  $bad = try { Invoke-Match $name } catch { "error: $_" }
+  Note "$name $(if ($bad) { "FAILED: $bad" } else { 'complete' })"
+}
+Note 'end'

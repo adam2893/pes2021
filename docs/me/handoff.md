@@ -28,7 +28,7 @@ Updated 2026-12-23. Scope, decisions and criteria: `docs/me/README.md`. Evidence
   recomputed bit for bit ("How fast and how sharply a player runs"). The criterion of A1 is met for running without the ball. What costs and refills energy is read and checked (`findings.md`, "energy of the players"). Open: conditions of the
   other movement states, contacts, one goalkeeper. Nothing is ported.
 - Kick chain, player update chain, randomness, state blocks, set-piece data: read, not ported.
-- **Tests:** full ctest on b0a0087 (2026-12-23): 168 of 168 passed. Later commits so far change documents only. `gates.sh` has not run on this branch.
+- **Tests:** full ctest on d4e8e77 (2026-12-23): 168 of 168 passed, without the five-season audit and the tests marked as known failures. `gates.sh` has not run on this branch.
 - No change to `src/engine/`, `db/seeds/`, FINDINGS.md or master.
 
 ## Next

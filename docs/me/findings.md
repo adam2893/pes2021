@@ -1016,7 +1016,7 @@ frame 1153, heading 40, 65, 80 and 99 (`x_error_rule.py`, `x_poor_rule.py`, outp
 
 Player 4 meets a falling ball of 43 km/h at 0.45 m (kick type 43, contact group 1, a pass). Mixed factors 216 of 216, limits and widths 216 of 216, effects 27 of 27; mishit, chance and share 36 of 36.
 
-- **A first-time kick at a falling ball is a "too fast" contact as well,** and here the ability matters: the share is 0.52 with low pass 40, 0.30 with 80 and 0.04 with 99. With 99 all runs ended as a normal kick, with 80 a few.
+- **A first-time kick at a falling ball is a "too fast" contact as well,** and here the ability matters: the share is 0.52 with low pass 40, 0.30 with 80 and 0.04 with 99. With 99, 7 of 9 runs still ended as a normal kick, with 80 2 of 9, with 40 and 65 none.
 - **There is no rule of its own for volleys** in this chain: kick type, contact group and the speed of the ball decide. The volley keeps 98 to 102 % of the planned speed.
 - The error of the speed goes both ways here (4 slower, 5 faster of 9), unlike in the test shot and the header, where it was always slower.
 

@@ -12,6 +12,7 @@
 #include <climits>
 #include <cmath>
 #include <map>
+#include <optional>
 #include <set>
 #include <cstdint>
 #include <tuple>
@@ -81,6 +82,36 @@ static bool libertadores_needs_redraw(const World& w, const std::vector<uint32_t
 namespace detail {
 
 // The bodies keep run_day's names: w, t, rng and R are the context's, block and file_records forward to it.
+std::vector<uint32_t> european_playoff_clubs(const World& w, const MlTables& t, int reg, const std::set<uint32_t>& held) {
+  const auto listed = [](const std::vector<uint32_t>& l, uint32_t h) { return std::find(l.begin(), l.end(), h) != l.end(); };
+  std::vector<uint32_t> clubs;
+  size_t given_up = 0;
+  for (const auto& q : t.qual_slots) {
+    if (q.target != reg || q.pos < 13 || !regulation_complete(w, q.reg)) continue;
+    const auto table = reg_table(w, q.reg);
+    if (size_t(q.pos - 13) >= table.size()) continue;
+    const uint32_t h = table[size_t(q.pos - 13)].team;
+    if (listed(clubs, h)) continue;
+    if (held.count(h)) ++given_up;
+    clubs.push_back(held.count(h) ? kNoTeamSlot : h);
+  }
+  const int area = area_of(*reg_of(w, reg));
+  const std::vector<size_t> order = area == 12 ? std::vector<size_t>{1, 0} : area == 8 ? std::vector<size_t>{0, 1} : std::vector<size_t>{};
+  int league = -1;  // the country's split league (period 11)
+  for (const auto& [id, r] : w.reg_words) if (league < 0 && area_of(r) == area && period_of(r) == 11) league = id;
+  if (given_up != 0 && league >= 0)
+    for (const auto& row : reg_table(w, league)) {
+      if (given_up == 0) break;
+      if (listed(clubs, row.team) || held.count(row.team)) continue;
+      const auto free = std::find_if(order.begin(), order.end(), [&](size_t k) { return k < clubs.size() && clubs[k] == kNoTeamSlot; });
+      if (free != order.end()) clubs[*free] = row.team;
+      else clubs.push_back(row.team);
+      --given_up;
+    }
+  std::erase(clubs, kNoTeamSlot);
+  return clubs;
+}
+
 void day_playoffs(DayCtx& c) {
   World& w = c.w;
   const MlTables& t = c.t;
@@ -215,10 +246,7 @@ void day_playoffs(DayCtx& c) {
   // rows of finished leagues only) and files them when two or more. probe 40 day 149 (30 May 2021): 151 = records
   // 10313/10314 (17 and 24 June, two legs), 159 = record 10315 (21 June, single leg: the date case's mode filter),
   // home side = the first slot's club; each record is filed with file_match.
-  // unsupported (B5 C2, FINDINGS "B5 C2"): the game turns a slot club that already holds a European place
-  // (Competition_Qual_HasEuropeanPlace 0x141352FC0) into a placeholder and, for country indices 0xC and 8, refills it from the
-  // country's period-11 standings. Not ported: the held set at that moment is not reproduced (probe 40 shows no replacement,
-  // exact as modelled) and no capture has a replacement (VM queue item 15). Only a 2-club bracket.
+  // A slot club that already holds a European place gives its slot up (european_playoff_clubs). Only a 2-club bracket.
   {
     bool any = false, all = true, today_last = false;
     for (const Match& m : w.matches)
@@ -227,6 +255,7 @@ void day_playoffs(DayCtx& c) {
         all = all && (m.played || m.recorded);
         today_last = today_last || (m.played && m.date == w.date);
       }
+    std::optional<std::set<uint32_t>> held;
     if (any && all && today_last)
       for (const auto& [reg, row_n] : w.regs) {
         const auto rw = w.reg_words.find(reg);
@@ -237,18 +266,8 @@ void day_playoffs(DayCtx& c) {
         bool exists = false;
         for (const Match& m : w.matches) exists = exists || m.reg == reg;
         if (exists) continue;
-        std::vector<uint32_t> e;
-        for (const auto& q : t.qual_slots) {
-          if (q.target != reg || q.pos < 13) continue;
-          bool src_any = false, src_done = true;
-          for (const Match& m : w.matches)
-            if (m.reg == q.reg) { src_any = true; src_done = src_done && (m.played || m.recorded); }
-          if (!src_any || !src_done) continue;
-          const auto tab = reg_table(w, q.reg);
-          if (size_t(q.pos - 13) >= tab.size()) continue;
-          const uint32_t h = tab[size_t(q.pos - 13)].team;
-          if (std::find(e.begin(), e.end(), h) == e.end()) e.push_back(h);
-        }
+        if (!held) held = european_place_holders(w, t);
+        const std::vector<uint32_t> e = european_playoff_clubs(w, t, reg, *held);
         if (e.size() != 2) continue;
         enter_competition(w, reg, e);  // the build's live list (this builder keeps it out of w.reg_teams)
         const auto dates = pes::competition::apply_date_mode(dt->second, rw->second.w300 >> 29);

@@ -1,6 +1,7 @@
 // Private helpers shared by the Master League implementation files (src/game/ml/*.cpp). Not part of the public API (ml_day.h);
 // a helper used by one file only stays in that file.
 #pragma once
+#include <set>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -148,6 +149,9 @@ std::optional<uint32_t> station_window_end(const void* w, uint32_t date);
 void day_results(DayCtx& c);
 // Season-end playoffs: England and Spain promotion, Chile, Italy, the European play-offs.
 void day_playoffs(DayCtx& c);
+// Competition_Playoff_BuildEuropean (0x141346880): the clubs of the European play-off `reg`, from the slot table's places in finished leagues. A
+// club in `held` (it has a European place already) gives its slot to the best free club of the country's split league (period 11).
+std::vector<uint32_t> european_playoff_clubs(const World& w, const MlTables& t, int reg, const std::set<uint32_t>& held);
 // In-season knockout draws (CL, EL, Libertadores, AFC): the next round from the winners of a two-legged round finished today.
 // ML_CompetitionFinishCheck (0x141348470): true when the finished second-leg round `round` of `reg` draws the next round.
 bool knockout_round_drawn(int reg, int round);

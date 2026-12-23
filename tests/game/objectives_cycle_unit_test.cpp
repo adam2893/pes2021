@@ -1,10 +1,13 @@
 // B7a step 2: the owner-objective cycle (ml/objectives_cycle.h) on a synthetic World with stub condition classes: the reset record,
 // the tier list, the season-task gate (event 1, +0x178947C, AnyActive, listing), the counter, the 30-day reset, Event19, the
-// flagged evaluation's mask, the regulation-0x1E latch, the unsupported report of unported classes; B7a 41..45: the counter rewrite,
+// flagged evaluation's mask, the regulation-0x1E latch, the report of a condition without its input, the second-division play-off and the
+// continental places (the other conditions: src/tools/oracle/spec_objectives.py); B7a 41..45: the counter rewrite,
 // LgCpWin's stages and the two-leg tie outcome.
 #include <algorithm>
 #include <cstdio>
+#include <string>
 #include <tuple>
+#include <vector>
 
 #include "ml/calendar.h"
 #include "ml/date.h"
@@ -104,18 +107,74 @@ int main() {
     CHECK(l1e.size() == 9 && !has(l1e, 56) && !has(l1e, 59) && has(l1e, 60));
   }
 
-  // Unported classes are reported and leave the record as it was; DummyJudge (82, 86..88) is ported and never fires.
+  // Every condition is ported but the Request of id 1. A condition that needs data the World does not hold (id 40, the player of the year, on
+  // the day of event 27 only) is reported and leaves the record as it was.
   {
+    const auto& classes = ml::objective_classes();
+    for (size_t id = 0; id < 89; ++id) {
+      CHECK(!classes.judge[id].name || classes.judge[id].judge);
+      CHECK(!classes.request[id].name || classes.request[id].request || id == 1);
+    }
     ml::World w = make_world(0x40000000u, 20);
     ml::calendar_add(w, 1, w.date);
-    w.objectives[7].bits = 0x14;  // counter 5: an unported Judge must not clear it
+    w.objectives[40].bits = 0x14;  // counter 5
     ml::ObjectiveDayReport rep;
     ml::objectives_day_step(w, t, none, rep);
-    CHECK(has(rep.activated, 0) == false && rep.activated.empty());
-    CHECK(std::find(rep.unsupported.begin(), rep.unsupported.end(), "judge LgPo1stFixture id 7") != rep.unsupported.end());
-    CHECK(std::find(rep.unsupported.begin(), rep.unsupported.end(), "judge A_Div1Top id 55") != rep.unsupported.end());
-    CHECK(w.objectives[7].bits == 0x14 && w.objectives[7].state == 0);
-    for (const auto& u : rep.unsupported) CHECK(u.find("DummyJudge") == std::string::npos);
+    CHECK(rep.unsupported.empty() && (w.objectives[40].bits & 0x3FC) == 0);
+    w.objectives[40].bits = 0x14;
+    ml::calendar_add(w, 27, w.date);
+    ml::objectives_day_step(w, t, none, rep);
+    CHECK(rep.unsupported == std::vector<std::string>{"judge input OwnerAwardYears id 40"});
+    CHECK(w.objectives[40].bits == 0x14 && w.objectives[40].state == 0);
+  }
+
+  // A second division with a play-off (ids 46, 48): asked for at the first match of the phase before it, decided once its entrants are stored.
+  {
+    ml::World w = make_world(0x80000000u, 20, 6);
+    for (auto [id, period] : {std::pair{200, 7}, {201, 9}}) {
+      ml::World::RegWords r;
+      r.w308 = uint32_t(period) << 23;
+      r.w30c = 5u << 7;
+      r.type = period == 9 ? 3 : 1;
+      w.regs.push_back({id, 0});
+      w.reg_words[id] = r;
+    }
+    const auto& cl = ml::objective_classes();
+    const ml::ObjectiveMatch first{true, 200, 2, 0, 1}, second{true, 200, 2, 1, 1};
+    const auto judge = [&](size_t id, const ml::ObjectiveMatch& m) {
+      ml::JudgeResult r;
+      cl.judge[id].judge({w, t, m, w.date, 0x4000}, r);
+      return r;
+    };
+    const auto request = [&](size_t id) {
+      ml::RequestResult r;
+      uint32_t counter = 0;
+      cl.request[id].request({w, t, first, w.date, 0x4000}, r, counter);
+      return std::tuple(r.achieved, r.failed, r.reg);
+    };
+    CHECK(judge(46, first).fires && judge(46, first).reg == 201 && !judge(46, second).fires && !judge(47, first).fires);
+    CHECK(!judge(48, first).fires && request(46) == std::tuple(false, false, uint16_t(0xFFFF)));
+    w.reg_words[201].w304 = 1u << 8;
+    CHECK(request(46) == std::tuple(false, true, uint16_t(0xFFFF)));
+    w.reg_teams[201] = {0x4000, 0x8000};
+    CHECK(request(46) == std::tuple(true, false, uint16_t(201)) && judge(48, first).reg == 201);
+  }
+
+  // A continental place for next season (id 56): asked on the day of event 0x20, in December for a club outside the August-to-May zones.
+  {
+    ml::World w = make_world(0x40000000u, 20);
+    w.date = ml::make_date(2022, 12, 28);
+    const auto request = [&] {
+      ml::RequestResult r;
+      uint32_t counter = 0;
+      ml::objective_classes().request[56].request({w, t, none, w.date, 0x4000}, r, counter);
+      return std::tuple(r.achieved, r.failed, r.reg);
+    };
+    CHECK(request() == std::tuple(false, false, uint16_t(0xFFFF)));
+    ml::calendar_add(w, 0x20, w.date);
+    CHECK(request() == std::tuple(false, true, uint16_t(0xFFFF)));
+    w.next_entrants[9] = {0x8000, 0x4000};
+    CHECK(request() == std::tuple(true, false, uint16_t(9)));
   }
 
   // Season-task gate and activation with stub classes.

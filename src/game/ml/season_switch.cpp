@@ -217,9 +217,7 @@ SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng
       // countdown set), in both modes (C26b; before, option off removed the player only). The post-build decision takes the departures
       // from rep.departed and their month from departed_month.
       rep.departed_month.push_back(uint8_t(p.contract_month));
-      std::string issue;
-      player_leaves(w, idx, club_of[idx] >= 0 ? size_t(club_of[idx]) : SIZE_MAX, t.rating, &issue);
-      if (!issue.empty() && std::find(rep.agent_issues.begin(), rep.agent_issues.end(), issue) == rep.agent_issues.end()) rep.agent_issues.push_back(issue);
+      player_leaves(w, idx, club_of[idx] >= 0 ? size_t(club_of[idx]) : SIZE_MAX, t.rating);
       club_of[idx] = -1;
     }
   // 7. The CPU agents' 1 July work after the renewals and the departures, before the build (probe 48 day 180: agents' draws before the

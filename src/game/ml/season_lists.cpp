@@ -30,10 +30,10 @@ constexpr Pair kPairs[] = {{17, 79, 3, 83}, {18, 82, 3, 85}, {19, 80, 3, 84}, {2
 namespace season_detail {
 }  // namespace season_detail
 
-int team_rating_value(const World& w, const MlTables& t, const Team& tm) {
+static int best_eleven(const World& w, const MlTables& t, const Team& tm, bool with_leavers) {
   std::vector<uint8_t> r;
   for (uint32_t idx : tm.roster) {
-    if (w.players[idx].w13c >> 26 & 1) continue;  // a player flagged to retire does not count (probe 48: 13 of 13 cup sorts with this, 3 without)
+    if (!with_leavers && (w.players[idx].w13c >> 26 & 1)) continue;
     std::array<int32_t, pes::team::kGetters> g;
     std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
     r.push_back(uint8_t(pes::team::player_rating(g, t.rating)));
@@ -41,9 +41,11 @@ int team_rating_value(const World& w, const MlTables& t, const Team& tm) {
   return pes::team::team_rating(r);
 }
 
+int team_rating_value(const World& w, const MlTables& t, const Team& tm) { return best_eleven(w, t, tm, true); }
+
 std::map<uint32_t, int> season_team_keys(const World& w, const MlTables& t) {
   std::map<uint32_t, int> keys;
-  for (const Team& tm : w.teams) keys[tm.handle] = team_rating_value(w, t, tm);
+  for (const Team& tm : w.teams) keys[tm.handle] = best_eleven(w, t, tm, false);  // probe 48: 13 of 13 cup sorts with this, 3 with everyone
   return keys;
 }
 
@@ -96,7 +98,8 @@ std::vector<int> calendar_build_regs(const World& w, const MlTables& t) {
   return regs;
 }
 
-std::map<int, std::vector<uint32_t>> derive_lists(const World& w, const MlTables& t, const std::vector<int>& regs, std::vector<SlotTrace>* trace) {
+std::map<int, std::vector<uint32_t>> derive_lists(const World& w, const MlTables& t, const std::vector<int>& regs, std::vector<SlotTrace>* trace,
+                                                  bool before_playoffs) {
   std::map<int, std::vector<uint32_t>> out;
   auto in_set = [&](int r) { return std::find(regs.begin(), regs.end(), r) != regs.end(); };
 
@@ -220,22 +223,22 @@ std::map<int, std::vector<uint32_t>> derive_lists(const World& w, const MlTables
     // list, otherwise the EL winner when it is not; after reg 2's, the EL winner when no list holds it yet. Both come from reg 7's pair.
     const uint32_t cl = cup_winner(w, 4);
     const bool holders = cl != kInv && el != kInv;
-    std::vector<uint32_t> l3 = slot_qualifiers(w, t, 3, &twins, taken, trace);
+    std::vector<uint32_t> l3 = slot_qualifiers(w, t, 3, &twins, taken, trace, before_playoffs);
     if (holders) {
       const uint32_t h = !contains(l3, cl) ? cl : !contains(l3, el) ? el : kInv;
       if (h != kInv) { l3.push_back(h); taken.insert(h); }
     }
     const auto finish = [&](int reg, int type, std::vector<uint32_t> l) {
-      complete_continental_list(w, t, type, false, out, l);
+      if (!before_playoffs) complete_continental_list(w, t, type, false, out, l);
       taken.insert(l.begin(), l.end());
       out[reg] = std::move(l);
     };
     for (int reg : {3, 2, 5}) out.erase(reg);  // the lists count as placed once this build has stored them
     finish(3, 0, std::move(l3));
-    std::vector<uint32_t> l2 = slot_qualifiers(w, t, 2, &twins, taken, trace);
+    std::vector<uint32_t> l2 = slot_qualifiers(w, t, 2, &twins, taken, trace, before_playoffs);
     if (holders && !taken.count(el)) { l2.push_back(el); taken.insert(el); }
     finish(2, 1, std::move(l2));
-    finish(5, 2, slot_qualifiers(w, t, 5, &twins, taken, trace));
+    finish(5, 2, slot_qualifiers(w, t, 5, &twins, taken, trace, before_playoffs));
   }
   return out;
 }
@@ -251,13 +254,21 @@ std::map<int, std::vector<uint32_t>> lists_for(const World& w, const MlTables& t
 }
 }  // namespace season_detail
 
-std::map<int, std::vector<uint32_t>> european_next_lists(const World& w, const MlTables& t) {
+static std::map<int, std::vector<uint32_t>> european_lists(const World& w, const MlTables& t, bool before_playoffs) {
   std::vector<int> regs;
   for (int r : t.switch_regs) if (reg_of(w, r) && std::find(regs.begin(), regs.end(), r) == regs.end()) regs.push_back(r);
-  auto all = derive_lists(w, t, regs, nullptr);
+  auto all = derive_lists(w, t, regs, nullptr, before_playoffs);
   std::map<int, std::vector<uint32_t>> out;
   for (int r : {3, 2, 5}) if (const auto it = all.find(r); it != all.end()) out[r] = it->second;
   return out;
+}
+
+std::map<int, std::vector<uint32_t>> european_next_lists(const World& w, const MlTables& t) { return european_lists(w, t, false); }
+
+std::set<uint32_t> european_place_holders(const World& w, const MlTables& t) {
+  std::set<uint32_t> held;
+  for (const auto& [reg, list] : european_lists(w, t, true)) held.insert(list.begin(), list.end());
+  return held;
 }
 
 std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables& t, Xorshift128& rng, const std::map<uint32_t, int>* keys,

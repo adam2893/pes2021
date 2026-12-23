@@ -863,14 +863,18 @@ bool owner_reward_row_pays(int key, const MlTables::OwnerReward& row, bool leagu
 // The user club's finance work of one day step (called by run_day; public for tests). Order as in the game: results of
 // the user's matches (gate receipts into item 0, the per-match bonus into item 2; Finance_UserGateReceipts
 // 0x14133DFC0), then ML_Finance_DailyUpdate (0x14133DA00): the owner reward on a calendar event 0x20 day
-// (`event_day` = the day word the step starts from), the prize of every competition the user is in that is decided
+// (`event_day` = the day word the step starts from), the prize of every competition of the user that ended
 // (stage via Competition_Regulation_PlaceOfTeam 0x1415794C0, prize via Finance_PrizeForStage), and the same-day payment.
 // rating < 0: rate the user squad as it stands.
 void settle_user_finance(World& w, const MlTables& t, int event_day, int rating = -1);
 
-// Stage code of the user's club in a competition (the place Competition_Regulation_PlaceOfTeam returns): 0 winner, 1 final
-// loser, 2 / 3 third place playoff winner / loser, 12 + table position for a finished league; -1 = undecided.
-int user_stage(const World& w, const MlTables& t, int reg);
+// Competition_UserClub_ListCompetitions (0x141522010): the regulations the user's club is in (a competition slot or the live list; not a
+// period-6 league) whose last match is dated from the finance season's first day (+0x16F0724) to today: the final of a cup, the last
+// round of a league without a parent or of a split league's phase. In the order of the match records. Groups of a cup are not listed.
+std::vector<int> finished_user_competitions(const World& w);
+// 0x1414CA760 (period 9) and 0x1414CAA00 (period 10): the play-off a second division's phase leads to: the regulation itself or the first
+// of its kick-off row's linked regulations with that period; -1 when none.
+int linked_playoff(const World& w, const MlTables& t, int reg, int period);
 // Finance_PrizeForStage / MatchBonusAmount inputs are in MlTables (kickoff prize lists, bonus_table).
 
 // Pending transfer money (FUN_140f7ada0 / FUN_140f7a710, message handlers): a positive amount (a sale) goes to item 4
@@ -930,8 +934,9 @@ size_t return_due_loans(World& w, const pes::team::RatingTables& rating);
 // becomes a free one: state 4 with +0x13C bits 0, 1, 3, 25 and 26 cleared, bits 29 / 30 by Player_GetField 0x30 (below 5: both set when
 // +0x160 is the manager's club, else both cleared; else bit 30 only), bytes +0x148 and +0x149 0, the loan bit cleared, and the contract end
 // (+0x138) and the loan date (+0x16C) Date_Invalid. Leaving the manager's club drops his squad-meter entry (MLTransfer_PostUserMove).
-// Not ported: +0x158 (not in the World), the history and news records, and FUN_140F17080 (a state-3 player), reported through `issue`.
-void player_leaves(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating, std::string* issue = nullptr);
+// A state-3 player (the youth pool) loses his training entry too (YouthManager_OnMoveRecord 0x140FABDB0). Not ported: +0x158 (not in the
+// World), the history and news records.
+void player_leaves(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating);
 // TransferManager_OnContractExpired (0x140F13730, message 0x10C000F; read 2026-11-30): the player leaves club `team` through
 // MLTransfer_Player_RemoveFromTeam (out of range: nothing is removed), then his record becomes a free agent: state 2 (+0x13C & ~0xD | 2,
 // the other bits kept), byte +0x148 0, the loan bit cleared, the contract end (+0x138) and the loan date (+0x16C) Date_Invalid. Not

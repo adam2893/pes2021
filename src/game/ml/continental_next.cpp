@@ -91,7 +91,8 @@ int area_league(const World& w, int reg, bool split) {
 // live list order for the places; which club holds an unfinished cup's position 0 is not captured (probe 77 dumps the runtime block;
 // VM capture queue item 14 for a December build).
 std::vector<Pick> picks_for(const World& w, const MlTables& t, int target, std::set<uint32_t>& taken,
-                            const std::map<int, std::vector<uint32_t>>* orders = nullptr, std::vector<SlotTrace>* trace = nullptr) {
+                            const std::map<int, std::vector<uint32_t>>* orders = nullptr, std::vector<SlotTrace>* trace = nullptr,
+                            bool before_playoffs = false) {
   std::vector<Pick> out;
   std::vector<int> deferred;
   auto note = [&](int src, int pos, uint32_t club, const char* why) { if (trace) trace->push_back({target, src, pos, club, why}); };
@@ -106,6 +107,7 @@ std::vector<Pick> picks_for(const World& w, const MlTables& t, int target, std::
   std::set<int> unranked;  // Helper57470 serves all rows of their country at once
   for (const auto& q : t.qual_slots) {
     if (q.target != target) continue;
+    if (before_playoffs && period_of(w, q.reg) == 23) { note(q.reg, q.pos, kInv, "left out: the play-off is being set up"); continue; }
     const int home = area_league(w, q.reg, true);
     if (home < 0) { note(q.reg, q.pos, kInv, "not a slot row: no league in the source's area (holder rule)"); continue; }
     if (!(orders && orders->count(home)) && league_unranked(w, home)) { unranked.insert(home); continue; }
@@ -188,8 +190,8 @@ LibertadoresNext next_libertadores(const World& w, const MlTables& t) {
 }
 
 std::vector<uint32_t> slot_qualifiers(const World& w, const MlTables& t, int target, const std::map<int, std::vector<uint32_t>>* orders,
-                                      std::set<uint32_t>& taken, std::vector<SlotTrace>* trace) {
-  auto picks = picks_for(w, t, target, taken, orders, trace);
+                                      std::set<uint32_t>& taken, std::vector<SlotTrace>* trace, bool before_playoffs) {
+  auto picks = picks_for(w, t, target, taken, orders, trace, before_playoffs);
   std::stable_sort(picks.begin(), picks.end(), [&](const Pick& a, const Pick& b) { return cluster_of(w, a.src) < cluster_of(w, b.src); });
   std::vector<uint32_t> r;
   for (const Pick& k : picks) r.push_back(k.club);

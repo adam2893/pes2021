@@ -4,6 +4,7 @@ Every value placed here names its evidence (Emu.define). Paths are under private
 """
 from __future__ import annotations
 
+import os
 import struct
 from dataclasses import dataclass, field
 
@@ -63,6 +64,15 @@ def define_mode_manager(e: Emu, mode_id: int = 0x13) -> None:
     mgr = e.synthetic('mode manager', 0x100)
     e.define(mgr + 0xF0, struct.pack('<I', mode_id), 'mode id', 'manager +0xF0 = 0x13 read at run time (probe 8, FINDINGS 2026-11-04)')
     e.define(MODE_MANAGER_GLOBAL, struct.pack('<Q', mgr), 'mode manager global', 'GameMode_GetCurrentManager 0x14149A470 returns [0x143704E38]')
+
+
+def define_kickoff_table(e: Emu) -> None:
+    """Competition_KickoffConfig_Table: 165 rows of 0x108 bytes that a static initialiser fills at start-up, from the captured .data section of
+    probe 64. PES_PRIVATE names the private-reference folder when the current directory does not hold it."""
+    table, size = 0x1434FDF00, 165 * 0x108
+    with open(PROBE64_DATA[0].replace('private-reference', os.environ.get('PES_PRIVATE', 'private-reference'), 1), 'rb') as f:
+        f.seek(table - PROBE64_DATA[1])
+        e.define(table, f.read(size), 'kick-off table', 'filled by a static initialiser; the captured .data section of probe 64')
 
 
 def define_static_globals(e: Emu) -> None:

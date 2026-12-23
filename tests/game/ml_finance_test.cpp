@@ -216,7 +216,7 @@ int main() {
 
   // 3. The popularity counter from the squad's +0x13C factors equals the dump's in every dump of probes 38 to 44.
   {
-    int eq = 0, tot = 0;
+    int eq = 0, tot = 0, settled = 0, open_today = 0, replaced = 0;
     for (auto [pr, last] : {std::pair{38, 6}, {39, 7}, {40, 20}, {42, 40}, {43, 41}, {44, 16}}) {
       for (int k = 1; k <= last; ++k) {
         const auto A = load("probe" + std::to_string(pr) + "/edit" + std::to_string(pr) + "_" + std::to_string(k) + ".bin");
@@ -225,10 +225,34 @@ int main() {
         std::vector<uint32_t> fs;
         for (uint32_t i : w.user_team()->roster) fs.push_back(w.players[i].f13c);
         ++tot; eq += pes::ml::fan_counter(w.finance.has_rank, w.finance.rank_byte, fs) == w.finance.fans;
+
+        // 4. The competitions of the user that ended are the ones the game has marked as settled, with their stage and prize. Two exceptions: one
+        // that ended on the dump's own date is settled later that day, and the entries are cleared by the 1 July step.
+        if (pes::ml::date_month(w.date) == 7 && pes::ml::date_day(w.date) == 1) continue;
+        const std::vector<int> ended = pes::ml::finished_user_competitions(w);
+        const auto last_date = [&](int reg) {
+          int64_t d = 0;
+          for (const auto& m : w.matches) if (m.reg == reg) d = std::max(d, pes::ml::day_number(m.date));
+          return d;
+        };
+        const int64_t today = pes::ml::day_number(w.date);
+        for (int reg : ended) {
+          if (w.reg_words.at(reg).w230 != 0) continue;
+          const auto e = std::find_if(w.finance.entries.begin(), w.finance.entries.end(), [&](const auto& x) { return x.reg == reg && x.done; });
+          if (e == w.finance.entries.end()) { ++open_today; CHECK(last_date(reg) == today); continue; }
+          const auto& rw = w.reg_words.at(reg);
+          const int stage = pes::ml::competition_place(w, reg, w.user_team()->handle);
+          const auto* row = tab.kickoff.find(reg);
+          CHECK(row && stage == e->stage && pes::ml::prize_for_stage(row->prizes, rw.type, rw.w304, rw.w308, stage) == e->prize);
+          ++settled;
+        }
+        for (const auto& e : w.finance.entries)  // a settled one that is not listed has the next season's records by now
+          if (e.done && std::find(ended.begin(), ended.end(), e.reg) == ended.end()) { ++replaced; CHECK(last_date(e.reg) > today); }
       }
     }
-    std::printf("fan counter: %d of %d dumps equal\n", eq, tot);
-    CHECK(tot >= 100 && eq == tot);
+    std::printf("fan counter: %d of %d dumps equal; ended competitions: %d settled with the game's prize, %d ended today, %d with new records\n", eq, tot,
+                settled, open_today, replaced);
+    CHECK(tot >= 100 && eq == tot && settled >= 200);
   }
   return fails ? 1 : 0;
 }

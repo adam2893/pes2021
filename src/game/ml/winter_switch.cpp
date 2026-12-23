@@ -179,9 +179,7 @@ size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_
       if (!(p.w13c >> 26 & 1)) continue;
       if (gate) continue;
     }
-    std::string issue;
-    player_leaves(w, idx, club_of[idx] >= 0 ? size_t(club_of[idx]) : SIZE_MAX, t.rating, &issue);  // probe 45 dump se8 (half way through the 1 January step): 586 state-4 leavers
-    if (!issue.empty() && agent_issues && std::find(agent_issues->begin(), agent_issues->end(), issue) == agent_issues->end()) agent_issues->push_back(issue);
+    player_leaves(w, idx, club_of[idx] >= 0 ? size_t(club_of[idx]) : SIZE_MAX, t.rating);  // probe 45 dump se8 (half way through the 1 January step): 586 state-4 leavers
     club_of[idx] = -1;
   }
   // 2. The summer retirement flags are rolled on 31 December (event 0xE) by run_day before this switch (detail::roll_retirement_flags).

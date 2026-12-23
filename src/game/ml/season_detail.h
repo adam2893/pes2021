@@ -31,7 +31,9 @@ void draw_lists(const World& w, const MlTables& t, std::map<int, std::vector<uin
                 const std::map<int, std::vector<uint32_t>>* final_lists);
 std::vector<int> calendar_build_regs(const World& w, const MlTables& t);
 // The rules' new lists of `regs` before any draw (lists_for = derive_lists, then `given`, then `final_lists`, which are not drawn again, then draw_lists).
-std::map<int, std::vector<uint32_t>> derive_lists(const World& w, const MlTables& t, const std::vector<int>& regs, std::vector<SlotTrace>* trace = nullptr);
+// `before_playoffs`: regs 3, 2 and 5 hold only the slot rows' clubs and the holders, without the European play-offs' rows (european_place_holders).
+std::map<int, std::vector<uint32_t>> derive_lists(const World& w, const MlTables& t, const std::vector<int>& regs, std::vector<SlotTrace>* trace = nullptr,
+                                                  bool before_playoffs = false);
 // A July list the game stores with StoreEntrants' mode false (+0x304 bit 8 clear), so BuildFixturesAndEnter refuses it and nothing is
 // filed or entered until a later build: reg 1, the Club World Cup's head (probe 77 dumps 7 and 8: bit 8 clear, live list of one club; the
 // cup is built in November). probable (one capture of the July build with this field read).

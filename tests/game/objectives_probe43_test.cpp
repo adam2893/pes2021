@@ -189,7 +189,7 @@ int main() {
 
   // Lg3Lose* / Lg6Lose* (ids 21..25; no capture has them active, so this checks the read bands, not the game): dump 40 (26 Sep, a league
   // match day with rounds left) with the league defeat streak set to 3, then 6. The managed club's rating rank in its league, computed
-  // here from season_team_keys, picks exactly one Judge of each family: 3 -> Top 1-2, Upper 3-5, Mid 6-9 (none above 9); 6 -> Upper
+  // here from team_rating_value, picks exactly one Judge of each family: 3 -> Top 1-2, Upper 3-5, Mid 6-9 (none above 9); 6 -> Upper
   // 1-5, Lower 6+.
   {
     World w;
@@ -197,9 +197,9 @@ int main() {
     const ObjectiveMatch m = objective_match_today(w);
     const uint32_t club = w.club_job;
     const int league = first_league_regulation(w, club);
-    const auto keys = season_team_keys(w, t);
+    const auto rating = [&](uint32_t h) { return team_rating_value(w, t, *w.team_of(h)); };
     uint32_t rank = 1;
-    for (uint32_t h : w.reg_teams.at(league)) rank += keys.at(h) > keys.at(club);
+    for (uint32_t h : w.reg_teams.at(league)) rank += rating(h) > rating(club);
     for (int streak : {3, 6}) {
       w.streaks.league_losses = uint16_t(streak);
       const ObjectiveContext c{w, t, m, w.date, club};

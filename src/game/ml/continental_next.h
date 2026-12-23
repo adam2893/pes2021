@@ -37,6 +37,7 @@ std::vector<uint32_t> next_afc(const World& w, const MlTables& t);
 // that club is free, otherwise the row adds one to its country's count, which the next free places of the country's league
 // fill after the country's rows. Rows of a regulation whose area has no league (the CL and EL holders) are not slot rows.
 // `orders`: final orders of leagues that have no records of their own (the aggregate twins), by regulation id.
+// `before_playoffs`: the rows of the European play-offs (period 23) give nothing and use up no place, as while those play-offs are being set up.
 // `trace` (diagnostic, optional): one row per slot row of the target as the resolution met it, empty slots with the reason.
 struct SlotTrace {
   int target = 0, src = 0, pos = 0;  // slot row: target list, source regulation, position (0 cup winner, 13 + n league place n + 1)
@@ -44,6 +45,6 @@ struct SlotTrace {
   const char* why = "";
 };
 std::vector<uint32_t> slot_qualifiers(const World& w, const MlTables& t, int target, const std::map<int, std::vector<uint32_t>>* orders,
-                                      std::set<uint32_t>& taken, std::vector<SlotTrace>* trace = nullptr);
+                                      std::set<uint32_t>& taken, std::vector<SlotTrace>* trace = nullptr, bool before_playoffs = false);
 
 }  // namespace pes::ml

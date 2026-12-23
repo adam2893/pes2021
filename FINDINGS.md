@@ -43,7 +43,7 @@ Track: B (setup, milestone 1).
 
 ### pesrecomp reuse (guide section 13)
 
-pesrecomp lives at `/Users/Adam/Documents/deepseek-harness/default-workspace/pesrecomp`. Its `.venv` works (capstone 5.0.7, unicorn). Tools to reuse: `verify_strings.py`, `verify_impdata_addr.py`, `verify_aoba.py`, `verify_census.py`, `aoba_xref.py`, `aoba_symbols.py`, `extra_funcs.py`, `close_catalog.py`, `call_gap.py`, `version_join.py`, `engine_match.py`, `ghidra_query.py`, `hw_*.py`, `recon_ab.py`, `recon_golden.py`.
+pesrecomp lives at `private-reference/pesrecomp` (moved 2026-12-23; see its `PROVENANCE.md`. The old folder `deepseek-harness/default-workspace/pesrecomp` with its generated code, runners and dumps was deleted, so paths in older notes that point at those files are dead). Its `.venv` works (capstone 5.0.7, unicorn). Tools to reuse: `verify_strings.py`, `verify_impdata_addr.py`, `verify_aoba.py`, `verify_census.py`, `aoba_xref.py`, `aoba_symbols.py`, `extra_funcs.py`, `close_catalog.py`, `call_gap.py`, `version_join.py`, `engine_match.py`, `ghidra_query.py`, `hw_*.py`, `recon_ab.py`, `recon_golden.py`.
 
 Caveats:
 

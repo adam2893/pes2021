@@ -8,7 +8,7 @@ cd "$(dirname "$0")/../.."
 # db than the run started with (session 120, user decision 2026-12-12). Wait for the gate run to end; never delete the lock of a live run.
 LOCK=/Users/Adam/Documents/pes2021/private-reference/remediation/.gate_lock
 if [ -f "$LOCK" ]; then echo "rebuild_names: gate run in progress ($(cat "$LOCK")); refused"; exit 4; fi
-PESRECOMP="${PESRECOMP:-/Users/Adam/Documents/deepseek-harness/default-workspace/pesrecomp}"
+PESRECOMP="${PESRECOMP:-/Users/Adam/Documents/pes2021/private-reference/pesrecomp}"
 PES_EXE="${PES_EXE:-eFootball-PES-2021/eFootball PES 2021/PES2021.exe}"
 PY="$PESRECOMP/.venv/bin/python"
 mkdir -p logs

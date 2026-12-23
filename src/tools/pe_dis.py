@@ -9,7 +9,7 @@ import os, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 EXE = os.environ.get("PES_EXE", os.path.join(REPO, "eFootball-PES-2021/eFootball PES 2021/PES2021.exe"))
-PESRECOMP = os.environ.get("PESRECOMP", "/Users/Adam/Documents/deepseek-harness/default-workspace/pesrecomp")
+PESRECOMP = os.environ.get("PESRECOMP", "/Users/Adam/Documents/pes2021/private-reference/pesrecomp")
 sys.path.insert(0, os.path.join(PESRECOMP, "tools"))
 import x64recomp as XR  # noqa: E402
 from capstone import CS_ARCH_X86, CS_MODE_64, Cs  # noqa: E402

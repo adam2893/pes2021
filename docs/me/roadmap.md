@@ -9,8 +9,8 @@ Approved by the user on 2026-12-22 as the plan of the preliminary workstream (te
 
 - The code can be read: 39 of 15,303 match functions are blocked (0.25 %), and no major subsystem is blocked as a whole.
 - One piece is done end to end. Ball flight, bounce and roll are ported and equal the original in the oracle, bit for bit on 72,000 states.
-- The engine is built for two machines to compute the same online match from seeds and commands. Whether an offline match can be repeated
-  is a hypothesis until F4 tests it.
+- The engine is built for two machines to compute the same online match from seeds and commands. An offline match continues from a memory image
+  exactly as it did in the game (2026-12-23, `findings.md`, "a whole frame offline").
 - The original functions can be run and compared offline, so most checks need neither the VM nor a person.
 
 What could still change the verdict:
@@ -19,9 +19,9 @@ What could still change the verdict:
 |---|---|---|
 | **Movement comes from animation data** | player positions are the root motion of animations. The formats are read and root motion is checked on all clips (`docs/me/animation.md`); **open is the code that selects and blends clips** | A1, then M3 |
 | Size | the player update alone reaches 1,960 functions and 167,690 instructions; the ported ball code is under 1 % of that | the pace of M1 and M2 |
-| Oracle on live objects | 1,102 calls through pointers in the player update; no match image exists yet | VM session 1 |
+| Oracle on live objects | 1,102 calls through pointers in the player update | **closed on 2026-12-23**: whole frames run from the match image |
 | Last-bit mathematics | small differences grow over a match | **closed by F1** for the library version on the VM |
-| Hidden clock or thread effects | a match might not repeat even with equal seeds. That online play stays in step does not prove it for an offline match | F4, by experiment |
+| Hidden clock or thread effects | a match might not repeat even with equal seeds | **mostly closed**: the frames replayed so far repeat exactly. Open: controller input, set pieces, stoppages |
 | Blocked functions | up to 39 need PS4 pairing or stay unsupported | each when reached |
 
 No calendar estimate is given: one finished subsystem is too little to calculate from.
@@ -45,7 +45,7 @@ Own versions of the Windows library functions in use and of the game's own sine 
 `docs/me/f1-math-criteria.md`.
 **Done when:** F1-1 to F1-10 there pass. Functions of one number are compared on **every** possible input; functions of two numbers are sampled
 and reported as sampled.
-**State:** done except F1-5, which needs the threads of a running match (VM session 1).
+**State:** done (F1-5 closed by VM session 1).
 **Needs the user:** no.
 
 ### F2 Snapshot into the oracle
@@ -53,11 +53,12 @@ and reported as sampled.
 Load a memory image of a running match and run single update functions from it.
 **Done when:** for ball, one player and one referee, one computed frame equals the next recorded frame, or every difference is explained;
 and anything missing from the image stops the run with a clear message.
-**Needs the user:** VM session 1.
+**State:** done on 2026-12-23, for the whole match and not only three objects: `match_frames.py`, ctest `match_frames`.
+**Needs the user:** no more.
 
 ### F3 Recording and differential testing
 
-The recorder and its decoder exist (self-tested only). To add: comparison of port, oracle and recording in one report that names the
+The recorder and its decoder work (VM session 1), and `replay_frames.py` compares frames computed from an image with a recording. To add: comparison of port, oracle and recording in one report that names the
 first frame, object and field that differ; and a checksum over the same fields that the game's own online check uses.
 **Done when:** the report finds each of ten deliberate faults at the right frame and object, and two equal recordings give no difference.
 **Needs the user:** VM session 1 for real recordings.
@@ -74,7 +75,8 @@ seeds and no input stay equal for a full half, or the first difference is explai
 
 An experiment is a small text file: situation, change, seeds, number of runs, what to measure. It runs in one of two places:
 
-- **In the oracle** (from F2): thousands of runs of one function with one input changed. Example: shot error against shooting ability.
+- **In the oracle** (from F2): thousands of runs of one function with one input changed. Example: shot error against shooting ability. Whole frames work too, with
+  buttons pressed by a script (2026-12-23): about 30 seconds for one kick.
 - **In the game on the VM:** the input replayer drives the menus, the computer plays both teams, the recorder records, and a script restores the
   VM and fetches the files. Fixed scenarios use edited position files and the forced kick, only in a separate copy of the game.
 
@@ -91,7 +93,8 @@ original functions run in the oracle on a match image give the recorded position
 **Stop rule:** reading only until the image exists. No port before M3.
 **Needs the user:** no, apart from VM session 1.
 
-Order: F1 is done but for one check. A1's reading goes on without the VM. VM session 1 opens F2 and F3. F4 and F5 follow, with F5's oracle half directly after F2.
+Order: F1 and F2 are done. Next: F5's oracle half (experiments on whole frames), F3's report, and A1 with the recordings. F4's game half and F5's VM half need the
+separate game copy.
 
 ## Subsystem milestones after the foundation
 

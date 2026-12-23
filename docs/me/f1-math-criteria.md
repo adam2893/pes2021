@@ -67,7 +67,7 @@ Every NaN result is included, bit for bit, except for the game's own two functio
 | F1-2 | **pass**, sampled as stated. `powf` and `atan2f` have 2^64 inputs, so this is evidence and not proof |
 | F1-3 | **pass** |
 | F1-4 | **pass**: 20,000 inputs per function for 16 functions, 0 differ between the native run and the emulator (`src/tools/oracle/spec_crt_math.py`). One part is replaced: the error report (+0x33E60), which by reading returns its third argument |
-| F1-5 | **open**: the assumed mode holds for 66 of 67 threads of an image taken in the menus. Threads of a running match: VM session 1 |
+| F1-5 | **pass** (2026-12-23): all 63 threads of an image taken during a match have MXCSR 0x1F80, which is the assumed mode |
 | F1-6 | **pass**: list in `docs/me/findings.md`; none reached from the per-frame code by direct calls. Rules below |
 | F1-7 | **pass**; the two builds without optimisation are checked in part. Compared with the stored fingerprints of the original: Apple Silicon optimised and x86-64 optimised, every stored block (5,957 of 5,957), 0 differ; Apple Silicon not optimised, the 11 one-argument functions on every input (2,816 blocks), 0 differ, two-argument functions not run in this build; x86-64 not optimised, 223 of 5,957 blocks, 0 differ. These use Apple's compiler; the x86-64 builds ran under Rosetta. GCC 16.2 and LLVM 23.1 for Apple Silicon, optimised: every stored block (5,957 of 5,957) each, 0 differ. Microsoft's compiler was not tried |
 | F1-8 | **pass**: 16 of 16 deliberate faults detected by the quick part of the test, and the unchanged code passes (`src/tools/me/faults.py math`) |

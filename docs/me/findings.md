@@ -135,7 +135,8 @@ functions ran in the emulation oracle (`src/tools/oracle/spec_ball_motion.py`) a
   two places that restore the old mode afterwards (0x1422D2470, 0x14238F56E). A mode set by the protected start-up code or a system
   library would not be seen by this search.
 - Not covered: the four observers of the loop, the state bytes the integrator never touches (+36 and +140 to +267), and what sets the
-  launch. The unit factors 0x14349F740 and 0x14349F780 are taken as the 1.0 in the file; a run-time change is not excluded.
+  launch. **Corrected on 2026-12-23:** the factors 0x14349F740 and 0x14349F780 were taken as the 1.0 in the file. The running game sets them to
+  0.0020318 and 492.18 (moment of inertia and its inverse); see "VM session 1".
 - One harness error is worth remembering: the first variants wrote float bits into an integer field that ships as 0
   (`boundCheckRotationDecRate`), which made the ball reach 10^14 m/s. The port still matched, but those flights tested little. The
   recording was made again with integer fields kept integer.
@@ -153,9 +154,8 @@ functions ran in the emulation oracle (`src/tools/oracle/spec_ball_motion.py`) a
 - `RandomInfo` starts as zero (0x140A6CB80). The only writer of the seed found is step 5 of the match setup (0x141FE20A0). It takes the
   number from a message; step 4 sends this machine's own seed. No other writer was found, in ordinary code or in the 1,584 listed
   relocated bodies.
-- Does an offline match then always start from seed 0? **Guess**, with evidence on both sides. For: no other writer is visible. Against:
-  step 4 would be pointless if the seed it sends were always 0, so a writer may sit in unlisted protected code or work through a stored
-  pointer. Question 1 for the VM in the handoff settles it.
+- Does an offline match then always start from seed 0? **No (confirmed on 2026-12-23, three matches):** each match has its own 32-bit seed. See
+  "VM session 1". The writer is still not found.
 - Prediction for a runtime check, computed by the original functions in the oracle: with seed 0 the constructor leaves 0, 59, 1 at
   `RandomControl` +40, +44, +45, and the per-match values are 2683, 6, 1 and 0.4118. With seed 1 they are 4447, 15, 0 and 31387, 71, 1, 0.0068.
 - The setup passes the seed in a message, probably to the opponent of an online match, and there is an `OnlineCommandListener` beside
@@ -288,10 +288,10 @@ four channels and draws nothing.
 | match-wide (`RandomControl`) | the match seed in `RandomInfo` | yes, if the seed is fixed (question 1) |
 | `Player` +2112 and +2280 | 10,000 and 30,000 times the player's index | yes |
 | ball +1192 | match setting (env +20) | yes |
-| team AI +27664 | fixed numbers | yes |
+| team AI +27672 (first written here as +27664) | fixed numbers | yes |
 | **`Sub` +24** (0x140504100) | the clock, modulo 10,000 | **no** |
-| **team AI +3032**, two teams (0x14051E400) | the clock, modulo 10,000 and 1,000 | **no** |
-| **each player +41832** (0x1406EB670) | the clock plus the player's index, modulo 10,000 | **no** |
+| **team AI +3040** (first written here as +3032), two teams (0x14051E400) | the clock, modulo 10,000 and 1,000 | **no** |
+| each player +41832 (0x1406EB670) | read as: the clock plus the player's index. **Not seen in three matches:** all 22 start from the same built-in numbers | yes in these matches |
 | **control-side object +0x5708** (0x140441FC0) | the clock | **no** |
 | four process-wide generators (0x1436F36A8, 0x1436F3778, 0x1436F3800, one behind 0x1401C03F0) | never seeded again while the game runs | no; **guess**: used for presentation only |
 
@@ -465,3 +465,151 @@ difference between the platforms was searched for.
 - **Still possible, not excluded:** a time step taken from the real clock (session 1 records the step of every frame); memory that is read before it is
   written; order of threads; results that depend on addresses, such as sorting by pointer; the process-wide generators. None of these
   can be ruled out by reading alone. F4 decides by experiment.
+
+## 2026-12-23: VM session 1, what the recordings show
+
+Two exhibition matches, "Ashton" against Arsenal, recorded read-only: match A (12,334 frames, with a full memory image at frame 6359) and match B
+(11,968 frames). An earlier match (19,329 frames, with an image at its last frame) serves as a third. The user pressed pass once at every kick-off
+and nothing else. Files: `private-reference/me/session1/out/`, hashes in `me_hashes.sha256`.
+
+### Seeds: every match has its own (confirmed, three matches)
+
+- `RandomInfo` +24 holds 1,196,413,239 in A, 1,045,304,311 in B and 624,861,799 in the earlier match. The three channels of `RandomControl` start
+  at 1000, 2000 and 3000 times that number modulo 2^32, as read. **The guess "always seed 0" is refuted.**
+- `Sub` +24 starts from one number below 10,000 and the next two (7921, 4785, 9892). The team AI generators start from the same clock value or a
+  value a few steps later. Both as read.
+- **The 22 player generators at +41832 do not use the clock in these matches.** All start from the built-in 193488 to 193491 and step through the same
+  numbers. They were first drawn from at frame 276. The static reading of 0x1406EB670 stays, so another condition must decide; not read.
+
+### The registry is open only during a frame
+
+The registry (0x1436F3DC8) holds **246 references of 44 kinds**, 40 bytes each: match, ball and environment first, then cameras, referees and
+players. Read and write pointers are set during a frame and zero between frames. This is why the first recorder version lost the match every second.
+The match frame counter (match information +4504) goes up at the end of a frame. Between frames memory is at rest.
+
+### The ball stores angular momentum, not spin (confirmed)
+
+- 0x140875F20 fills 0x14349F740 with the moment of inertia of a hollow ball (0.0020318) and 0x14349F780 with its inverse (492.18). The file holds 1.0 in
+  both. It is called only when a ball is created for a match (0x14086CA60 from 0x140424CB0, and 0x140870020 from 0x14086FFF0). Evidence: the code, the
+  values in both images, the formula, and the 1.0 still in memory in two Master League captures without a match (S1b probes 64 and 65b).
+  An earlier version of this note said it runs before `main`; that was **wrong**.
+- The first version of the port used the 1.0 and was therefore wrong for every spinning ball, although it equalled the oracle bit for bit: the oracle had
+  the same file values. **Rule for all oracle work: the initialised data in the file is not the data of a running match. Take globals from an image of a
+  match, or run the code that sets them first.**
+- Corrected in port and oracle, all cases recorded again: 0 differences. **Against the real matches: 4,617 moving steps equal in every bit, rotation
+  included, and 114 whole flights equal in position, velocity and angular momentum.** 360 frames had the ball carried by a player. One frame is set by
+  other code (a goalkeeper lets the ball go). Test: ctest `ball_capture`. Class V4 for the ball between contacts.
+
+### Float mode
+
+All 63 threads of the match image have MXCSR 0x1F80 (criterion F1-5): rounding to nearest, denormals kept.
+
+## 2026-12-23: a whole frame offline
+
+**The original match engine runs outside the game, on the Mac, and gives the same match, bit for bit.** Tools: `src/tools/oracle/match_frames.py` (runs
+frames), `src/tools/me/replay_frames.py` (compares with the recording), ctest `match_frames`.
+
+### What runs
+
+One call of the game's dispatcher (0x141B4F730) after the commit of the registry (0x141B6EED0). It visits the 65 match listeners by phase. The phases are read
+from the job graph in the image, which **confirms** the order that was only read on PS4:
+
+| Order | Phase | Listeners |
+|---|---|---|
+| 1 | begin, command | 1 each |
+| 2 | exec | 22 players, chief referee with both linesmen, ball control, main, sub, match control |
+| 3 | collision: init, step, end | 1, 5, 1 |
+| 4 | post collision | 22 players, and one for referees and ball |
+| 5 | commit registry | 1 |
+| 6 | camera, draw | 1 each |
+| 7 | record, record replay, end | 1 each |
+
+### Substitutions, all stated in the tool
+
+- The thread pool is replaced by one job after another. Locks and `Sleep` do nothing.
+- Of the five collision jobs the last registered one does the step. It must run first when nothing runs in parallel.
+- The performance counter moves on by a fixed amount per reading. The allocator is the oracle's own.
+- 18 listeners outside the match are left out (interface, scripts, sound). None of them is needed for the values compared.
+
+### Result
+
+Match A from its image on (frame 6359), `replay_frames.py`:
+
+- **600 frames computed in one chain (6360 to 6959), 507 of them recorded: 0 bytes wrong.** 241 areas with 55,688 bytes were compared in each frame; 468,916
+  words changed in the game during these frames. 44 differences are the value read between two steps (below); padding and the clock hash are not compared.
+- **What happened in these frames:** the ball lay still at the feet of the user's player, who got no input. The other players ran, up to 44 m each. No kick,
+  no flight, no contact of players with the ball. The result covers movement, positioning, decisions without the ball and the bookkeeping of the match.
+- One frame was also computed with the objects in other orders, and 30 frames twice with different leftovers in unused memory: no other differences.
+
+### Bytes that are not match state
+
+Found by running the same frames twice with different leftovers on the stack and a different system clock, and comparing the two runs:
+
+- **Match information +4484 to +4502 belongs to one protected value.** It is stored in changing places, with a hash salted from the system clock
+  (0x7FFE0008, `KUSER_SHARED_DATA`). 0x140A3CBC0 writes it. The value itself is not affected.
+- Padding bytes in five player structures keep whatever the stack held before. They differ from match to match and mean nothing.
+- **Correction to the list of clock readers:** the executable reads 0x7FFE0008 directly at 29 places. The earlier list looked for calls and missed them.
+  The one in the match frame is the salt above. The others are not read; those near 0x140A57BB6 to 0x140A595CB have the same shape (**guess**).
+
+### What it means
+
+- **The simulation is repeatable (confirmed for the tested frames).** Same state in, same match out. The order of the objects did not matter in the
+  one frame tested for it: players in reverse, and referee, ball and controllers before the players, gave the same result.
+- One value, player +1728 (three floats, the look or hand target; meaning **guess**), is written twice per frame, by the player step and by the draw step.
+  The recorder sometimes reads between the two. Both values are reproduced.
+- Experiments on whole situations need no game, no VM and no person: change a byte in the image, run frames, compare.
+- **Limits:** one image, from open play, with the ball at rest. The comparison with the real game covers no kick, tackle, set piece, goal or stoppage.
+  Kicks do run offline (next section), but no recording exists to compare those runs with.
+  A new class of memory or a new import stops the run with its address.
+
+## 2026-12-23: kicks offline, from a controller message
+
+**A button press written into the offline match makes the user's player pass, cross or shoot, with the game's own code.** Tool: `match_frames.py`
+(`messages`, `kick`, `action`). Class V3: the runs start from a state equal to the game's, but no recording exists of these kicks.
+
+### The controller message (confirmed for kicks)
+
+Each frame the command step (0x14042A4B0) copies 24 messages of 180 bytes into the match, one per controller; 0x1404294C0 then reads them. A message is present
+for one frame only. Layout for kicks (0x140A65A00):
+
+| Byte | Content |
+|---|---|
+| +0 | message type |
+| +4, 2 bytes | direction in degrees |
+| +6, +7 | two values in 127ths; +7 is the power |
+| +8, 4 bytes | flags; for passes and long balls bit 8 or 16 selects a variant (0x140518960) |
+| +12 | recorded as 0xFF; probably the receiver, 0xFF = none (**guess**) |
+| +13 | number of the player who must kick |
+
+- **0x140927600 gives the message only to the player named in +13.** For everyone else it is replaced by an empty one. This cost several runs: the recorded
+  message names player 10, who took the kick-off, and player 5 had the ball.
+- The type leads through a table (0x1426468F0, 20 bytes each) to an action number, and the game itself has the names of the actions (0x1434A4D50): 0x50 LONG_PASS,
+  0x52 SHORT_PASS, 0x53 THROUGH_PASS, 0x55 SHOOT, 0x57 CENTERING, 0x58 CLEAR, 0x5B KICK_FEINT, 0x09 MOVE_KEEP (sent while the kick button is held), 0x3A FREE_RUN.
+- The power gauge in the command area is not needed for the kick. With and without it the ball leaves in the same way.
+
+### First experiments
+
+Same state each time: player 5 stands with the ball, one message in frame 6361, direction 245 degrees. One run each.
+
+| Message | Power | Kick action | Contact in frame | Ball speed | Ball direction |
+|---|---|---|---|---|---|
+| short pass | 10 % | 9 | 6380 | 46.3 km/h | -158 |
+| short pass | 31 % | 9 | 6380 | 48.4 km/h | -158 |
+| short pass | 60 % | 9 | 6380 | 59.6 km/h | -155 |
+| short pass | 100 % | 9 | 6384 | 69.5 km/h | -153 |
+| through pass | 50 % | 9 | 6377 | 69.9 km/h | -154 |
+| long pass | 50 % | 8 | 6378 | 62.0 km/h | -156 |
+| cross | 50 % | 8 | 6378 | 91.5 km/h | 22 |
+| shot | 50 % | 10 | 6378 | 87.6 km/h | 6 |
+
+- The recorded pass at the kick-off of the same match, 31 % power, left at 50 km/h.
+- The ball always leaves in animation frame 18 of the kick, which is the contact frame stored in the action state (GetActionState, 0x140A48910: kind +1, frame
+  +26, contact frame +28).
+- The shot and the cross go toward the goal of the opponents (its centre lies at 8 degrees from the ball), not in the direction of the message.
+- Player 5's own generator is first used in the frame after the contact. For these standing kicks it adds no error to the ball. Other generators: not checked yet.
+- With the message that is sent while the button is held (0x09) and nothing after it, the player touches the ball at the next contact frame of his dribble (17 km/h).
+
+### New substitutions
+
+`_finite`, `memchr` and other functions without side effects run as the real library code from the image. The shared lock functions do nothing.
+

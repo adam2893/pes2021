@@ -76,3 +76,16 @@
 0x1406d38d0	AnimePlayer_ChooseBackToRun	probable	no	rows of back_x_y_run clips
 0x1406b93a0	AnimePlayer_ChooseStanding	probable	no	random draw among standing rows
 0x1406e6bf0	AnimePlayer_RandomBelow	probable	no	draw of channel 2 of the generator at +13008, modulo the argument
+0x141b6eed0	Registry_CommitPending	confirmed	no	runs the queued commits of the frame before (write half to read half), called on the registry at frame start; reproduces the recorded random information
+0x141b4f730	Dispatcher_RunFrame	confirmed	no	cobra::game DispatcherImpl slot 3 target: applies queued commands, resets phase nodes, starts and waits for the job pool; whole recorded frames reproduced through it
+0x141b4f930	JobExecListener_Run	confirmed	no	builds the 40-byte frame information and passes messages or the default message 2 to one listener
+0x141b55830	Registry_Get	probable	no	returns the registry of the framework object 0x1437F0AC8 (+16)
+0x140435ac0	RandomInfoReference_Release	probable	no	queues the commit of the written half and clears the write pointer
+0x140435c50	RandomInfo_CommitWritten	confirmed	no	copies 28 bytes from +32 to +4
+0x140875f20	BallPhysics_InitInertia	confirmed	no	called when a match creates its ball (0x14086CA60, 0x140870020): moment of inertia of a hollow ball at 0x14349F740 and its inverse at 0x14349F780
+0x140a3cbc0	MatchInfo_SetProtectedValue	probable	no	stores a value mixed with a hash salted from the system clock 0x7FFE0008
+0x14042a4b0	Command_CopyControllerMessages	confirmed	no	copies 24 messages of 180 bytes from the input object (+64) into the match
+0x1404294c0	Command_ReadControllerMessages	probable	no	per controller: message type switch, power gauge, pause requests
+0x140a66ff0	ControllerMessages_Get	confirmed	no	index below 24: base + 180 * index, otherwise null
+0x140a65a00	ControllerMessage_DecodeKick	confirmed	no	direction +4, power +7 in 127ths, flags +8, kicking player +13
+0x140927600	Player_GetControllerMessage	confirmed	no	the message of the player's controller; an empty one when its byte +13 names another player; seen by experiment

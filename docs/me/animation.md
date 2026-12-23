@@ -129,8 +129,7 @@ read, the conditions that choose between the rows are not:
 
 - The two digits in a name go from one pace to the next (`run_2_4`: pace 2 to pace 4). **Probable**, from the names.
 - **Standing clips are drawn at random** (0x1406E6BF0: channel 2 of the player's own generator, player +41832), one of 2, 4 or 12. So animation uses random
-  numbers. This generator starts from the clock and is not synchronised online (`docs/me/findings.md`, table of generators), so its seed must be recorded for a
-  replay. **Confirmed** by reading. Whether the choice of a standing clip can change a player's position is not known.
+  numbers. **Confirmed** by reading. *2026-12-23: in three recorded matches this generator started from fixed numbers for every player, not from the clock.* Whether the choice of a standing clip can change a player's position is not known.
 
 What each style means in play
 (for example "delay" or "jockey") follows from the clip names only and is a **guess** until a recording shows it.
@@ -141,7 +140,7 @@ transitionType`. The movement branch starts its clip through the player's animat
 
 **Time.** Frames in the tables count at 30 per second. The game converts them with `2 x frame / playback speed x rate / 60 + 0.5`, cut to a whole number, with
 the rate from 0x14351AE54 (0x1406AF620, 0x1406AF8E0). A replay must use the same rate, or contact frames move. **Confirmed.** The value of the rate in
-a match is a question for VM session 1. The recorder stores it, and the running clips of all players, in every frame.
+a match is **54.0** (VM session 1, every frame of three matches). The recorder stores it, and the running clips of all players, in every frame.
 
 **Running clips.** `match::AnimePlayer` (vtable 0x1425E3508, embedded in the player at +28824) is updated once per frame by 0x141EB4650, called from the
 player's update 0x1409F1BB0. The function advances the animation object (+2568), then writes the list of running clips anew. There are up to ten entries of
@@ -165,7 +164,7 @@ second value of the root offset towards zero, by at most 10 km/h for one frame (
 
 **Stature.** Offsets from the motion tables are multiplied by 0.01 (centimetres to metres) and by a factor for each player, kept between 0.9166 and
 1.0833 (0x1406E72A0, 0x1406E7830). The factor is the first value of the player's parameter block divided by 180 (0x1406EB210). **Confirmed.** That
-this value is the body height is **probable**: the limits then are 165 and 195 cm. A tall player would cover up to 8 % more ground with the same clip.
+this value is the body height is **confirmed** by the match image: 22 whole numbers from 175 to 196. The limits then are 165 and 195 cm. A tall player would cover up to 8 % more ground with the same clip.
 Whether the running position uses the same factor is not read.
 
 **Position.** The player's late update (0x1409F1640) reads the root position of the running animation through 0x141EB5170 and 0x141AF3CA0 (animation object at

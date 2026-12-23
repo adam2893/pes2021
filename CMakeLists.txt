@@ -116,6 +116,8 @@ set_tests_properties(pesemu_relocated PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600
 # The game's memory image as a reusable laboratory (skips with 77 without the exe, an image, the library image or the venv).
 add_test(NAME match_image COMMAND sh -c "[ -x \"$0\" ] || exit 77; exec \"$0\" -I \"$1\"" ${PESRECOMP_PY} ${CMAKE_SOURCE_DIR}/tests/tools/match_image_test.py)
 set_tests_properties(match_image PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300 LABELS game)
+add_test(NAME match_frames COMMAND sh -c "[ -x \"$0\" ] || exit 77; exec \"$0\" -I \"$1\"" ${PESRECOMP_PY} ${CMAKE_SOURCE_DIR}/tests/tools/match_frames_test.py)
+set_tests_properties(match_frames PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600 LABELS game)
 # VM input replayer grammar and stop logic (R1; runs the tool's own parser through pwsh, skips with 77 without pwsh).
 add_test(NAME replay_input_parse COMMAND python3 -I ${CMAKE_SOURCE_DIR}/tests/tools/replay_input_parse_test.py)
 set_tests_properties(replay_input_parse PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)

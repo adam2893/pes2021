@@ -122,7 +122,7 @@ public class MatchRecorder {
     if (objects.TryGetValue("random", out o)) { Add(l, "random", o, 136); long d = Referenced(o + 56); Add(l, "randominfo", d, 64); }
     if (objects.TryGetValue("sub", out o)) {
       Add(l, "sub.random", o + 24, 24);
-      for (int t = 0; t < 2; t++) { long team = Pointer(o + 1104 + 8 * t); if (team != 0) { Add(l, "team" + t + ".random", team + 3032, 24); Add(l, "team" + t + ".random2", team + 27664, 24); } }
+      for (int t = 0; t < 2; t++) { long team = Pointer(o + 1104 + 8 * t); if (team != 0) { Add(l, "team" + t + ".random", team + 3040, 24); Add(l, "team" + t + ".random2", team + 27672, 24); } }
     }
     if (objects.TryGetValue("command", out o)) { Add(l, "pad", Referenced(o + 816), 4328); Add(l, "command", Referenced(o + 856), 2600); }
     if (objects.TryGetValue("ballcontrol", out o)) {

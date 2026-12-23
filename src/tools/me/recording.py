@@ -61,9 +61,23 @@ def frames(prefix: str) -> Iterator[Frame]:
             except EOFError: print('%s: ends inside a record (recorder stopped)' % path, file=sys.stderr)
 
 
+def addresses(prefix: str) -> dict[str, int]:
+    """Window name -> address in the game's memory, from the first header."""
+    with gzip.open(sorted(glob.glob(glob.escape(prefix) + '_[0-9][0-9][0-9].bin.gz'))[0]) as f:
+        if f.read(1) != b'H': sys.exit(prefix + ': no header')
+        text = f.read(struct.unpack('<I', f.read(4))[0]).decode('ascii')
+    return {name: int(at, 16) for name, _, at in (line.split() for line in text.splitlines())}
+
+
 def seeds(f: Frame) -> dict[str, tuple[int, ...]]:
-    """Generator channels that are seeded but not drawn from keep the seed: +8 channel 0, +12 channel 1, +16 channel 2."""
-    return {n: struct.unpack_from('<3I', f[n], 8) for n in f.layout if n.endswith(('random', 'random2')) and n.split('.')[0] != 'ball'}
+    """The three channels of each generator object: table +0, channels +8, +12, +16. A channel that is seeded but not drawn from keeps the
+    seed. In the recordings of VM session 1 the team windows start 8 bytes before the object and end before its last channel."""
+    out = {}
+    for n in f.layout:
+        if not n.endswith(('random', 'random2')): continue
+        at = 8 if 0x140000000 <= struct.unpack_from('<Q', f[n])[0] < 0x150000000 else 16
+        out[n] = struct.unpack_from('<%dI' % min(3, (len(f[n]) - at) // 4), f[n], at)
+    return out
 
 
 def summary(prefix: str) -> None:
@@ -78,7 +92,7 @@ def summary(prefix: str) -> None:
         before = f.number
         first = first or f
     print('frames %d (%d to %d), missed %d, unstable %d, phases %s' % (n, first.number, before, gaps, unstable, dict(phases)))
-    for name, s in seeds(first).items(): print('  %-16s %d %d %d' % (name, *s))
+    for name, s in seeds(first).items(): print('  %-16s %s' % (name, ' '.join(map(str, s))))
 
 
 def compare(a: str, b: str) -> None:

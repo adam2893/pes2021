@@ -1,7 +1,31 @@
 # VM session 1: read-only match captures
 
-Approved by the user on 2026-12-22, to run **once S1b releases the VM**. Not run yet. Everything here only reads the game: no debugger,
-no breakpoint, no change to the executable, to data files or to saves.
+**Run on 2026-12-23 with matches A and B.** Match C, practice and the replayer test were not run: the game was too slow to play by hand and no
+controller was at hand. They wait for a later session. Everything here only reads the game: no debugger, no breakpoint, no change to the
+executable, to data files or to saves. The plan below is kept as written; results and what a next session must do differently come first.
+
+## Results
+
+| Criterion | Result |
+|---|---|
+| V1-1 frames | **pass** with the third recorder version: A 0.71 % missed outside the pause, B 0.1 %. After the image, A missed about a third of the frames for a while |
+| V1-2 stable | **pass**: 4 of 24,111 frames unstable |
+| V1-3 image | **pass**: all 241 areas of frame 6359 equal the image; players, ball and match information found |
+| V1-4 questions | answered: seeds, step (54 per second), ball, float mode, whole frame in the oracle. Open: commands, kick records by kind, set-piece trigger (need C and practice); clips against positions and the field comparison of A and B (recorded, not evaluated); the stature factor (the recorded place holds 0, so the place is wrong. Body height itself is at player +1924: 175 to 196 in this match) |
+| V1-5 VM clean | **partly**: no recorder process and no task is left, and nothing outside `probe6\me_*` was changed. The recordings and packed images stay there on purpose until the private backup works again (`handoff.md`) |
+| V1-6 reusable | **pass**, and more: whole frames run (`findings.md`, "a whole frame offline") |
+
+## Changes for the next session
+
+- Take the memory image while the ball moves and the computer has it. The recorder takes it after 60 seconds, whatever happens. The image of match A shows a ball that
+  lay still for 100 seconds, so the comparison with the game covers no kick. Trigger: ball speed (ball object +112) above 10 m/s after the 60 seconds.
+- The computer cannot play both teams with one controller: the menu puts it Home or Away, not in the middle. Hands off the controller works, with
+  one press of pass at each kick-off.
+- The image takes 4 to 5 minutes and 5.25 GB, not two minutes and 4 GB. The game survives the pause.
+- The registry entries are zero between frames, so a match only ends after five seconds without them.
+- A task of the Windows scheduler starts below normal priority. The recorder raises its own priority; without that 21 to 25 % of the frames were lost.
+- The game ran at 47 to 52 frames per second in the simulation and felt slow. The processor of the VM is the limit (4 threads at 97 %), not the graphics
+  card.
 
 One tool does the whole session. `src/tools/vm/me_record.ps1` waits for the game, notices when a match starts, and stores about 240 small
 memory areas for every frame of the match. Once, after 60 seconds of open play, it pauses the game and writes a full memory image

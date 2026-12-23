@@ -3,7 +3,7 @@
 (0x141E73720) under emulation and records their results for tests/game/ball_motion_replay_test.cpp, which compares the port with them.
 Criteria: docs/me/poc-ball-criteria.md. Defined inputs, by reading the code that uses them: the registry pointer 0x1436F3DC8 -> +0x2C0
 match environment -> u16 +26 match mode. The state holds angular momentum; the ball's inertia and its inverse (0x14349F740, 0x14349F780)
-are 1.0 in the file and are set by the start-up initializer 0x140875F20, which runs here first. A running game holds the same values.
+are 1.0 in the file. 0x140875F20 sets them when a match creates its ball; it runs here first. A running match holds the same values.
 sqrtf, sinf and cosf run the bytes of the Windows library the game uses (winmaths.py).
 
 usage: spec_ball_motion.py <exe> <constant_match.raw> <ucrtbase.img> <out.bin> [--steps N] [--launches N] [--seed S]

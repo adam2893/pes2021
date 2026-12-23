@@ -16,15 +16,15 @@ Updated 2026-12-23. Scope, decisions and criteria: `docs/me/README.md`. Evidence
   test were not run.
 - **A1, animation:** formats, one chain from decision to clip, and the whole way from running clips to the position on the pitch (`animation.md`, "From clips to the pitch"):
   2,673 player steps computed from the clip files agree with the original within 0.08 mm, one with 0.9 mm. Highest speed, change of speed and steering of a player are
-  recomputed bit for bit ("How fast and how sharply a player runs"). The criterion of A1 is met for running without the ball. Open: conditions of the other movement states,
-  energy, contacts, one goalkeeper. Nothing is ported.
+  recomputed bit for bit ("How fast and how sharply a player runs"). The criterion of A1 is met for running without the ball. What costs and refills energy is read and checked (`findings.md`, "energy of the players"). Open: conditions of the
+  other movement states, contacts, one goalkeeper. Nothing is ported.
 - Kick chain, player update chain, randomness, state blocks, set-piece data: read, not ported.
 - No change to `src/engine/`, `db/seeds/`, FINDINGS.md or master.
 
 ## Next
 
-1. **A1, rest (reading only):** which clip a sharp turn takes (0x1406D6780), when a runner goes into side steps (0x1406D2F60), what lowers and refills the two kinds of energy
-   (0x140A58550, 0x140A581C0). Scripts: `session1/experiments/x_pacerule.py`, `x_economy.py`, `x_steer.py`, `x_target.py`, `x_states.py`.
+1. **A1, rest (reading only):** which clip a sharp turn takes (0x1406D6780), when a runner goes into side steps (0x1406D2F60), the conditions
+   of the other states. Scripts: `session1/experiments/x_pacerule.py`, `x_economy.py`, `x_steer.py`, `x_target.py`, `x_states.py`.
 2. **F3 report:** first frame, object and field that differ, between port, oracle and recording.
 3. **F5:** how the kick ability becomes the size of the error (planner 0x140721800).
 4. The field comparison of matches A and B, from the existing recordings. Their clip areas hold no animation data (wrong address, recorder corrected).
@@ -35,7 +35,7 @@ Updated 2026-12-23. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 
 - Who writes the match seed at the start of an offline match. Its value is known to differ from match to match.
 - Set pieces, goals and stoppages in the offline frames: not covered by the image. Kicks run, but no recording of them exists to compare with.
-- 28 more places read the system clock directly (0x7FFE0008): only the one in match control is read.
+- 28 more places read the system clock directly (0x7FFE0008): the one in match control and those in the energy values are read (they choose a storage place, no value).
 - Source of match information +5460; receiver and movement bytes of the controller messages.
 - Player slots 0x1409F1B50, 0x1409224D0, 0x1408BED50 and the inner decision functions: not read.
 - The no-spin table of the ball state: who fills it is not read.
@@ -71,6 +71,8 @@ From the worktree root, with `<exe>` the pinned PES2021.exe, `<lib>` = `private-
 
 ctest without `audit_five_seasons` (as in `gates.sh`), with 0 failed and 0 skipped up to 167: 160 before any change; 162 after the ball port (0a5a490);
 163 after the recorder (799a6cb); 165 after F1 and the animation work; 167 after whole frames and kicks offline (451 s). `gates.sh` has not been run on this branch.
-With the kick tool and the checkpoint (2026-12-23, 168 tests): **167 passed, 1 failed, 0 skipped.** The failure is `replay_input_parse` (S1b's input replayer, not changed
-here): its check "quiet waits until the marker stops" wants more than 2,500 ms and saw 2,411, because PowerShell started slowly while three other heavy jobs ran.
-Alone it passed three times out of three. A clean full run is still to be done: run ctest without other jobs.
+With the kick tool and the checkpoint (2026-12-23, 168 tests), two full runs: **each 167 passed, 1 failed, 0 skipped** (502 s and 636 s; the second on cd59cbd, started on a quiet machine,
+the other session began its own jobs after five minutes). Both failures are the same check of `replay_input_parse`, "quiet waits until the marker stops". It belongs to S1b's input replayer;
+test and tool are the same as on master. **Cause found:** the test feeds its lines before PowerShell has started but reads PowerShell's own clock, so it fails when the start takes more than
+about 0.40 s. Measured: 0.37 to 0.39 s in four runs, 0.58 s in one. The tool itself was right in all five (quiet reported 1.51 to 1.56 s after the last line). Reported to the other
+session, not changed here. Until it is fixed on master, a full run without a failure depends on luck.

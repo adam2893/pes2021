@@ -87,7 +87,7 @@ principle (2026-12-22): its own folder and its own save folder, never the origin
 ### A1 Animation selection (early, next to the foundation)
 
 Moved forward from M3 because it is the largest risk. The formats are done, and so is the chain from the player's decision to the clip
-for one kind of movement (`docs/me/animation.md`). How running clips are blended and become positions, and how fast and how sharply a player runs, is known since 2026-12-23. Next: the conditions of the other movement states, energy, how contact points correct the root. All of it can be tried on offline frames, without more play.
+for one kind of movement (`docs/me/animation.md`). How running clips are blended and become positions, and how fast and how sharply a player runs, is known since 2026-12-23. What costs and refills energy is known too. Next: the conditions of the other movement states, how contact points correct the root. All of it can be tried on offline frames, without more play.
 **Done when:** for one kind of movement (running without the ball) the chain from request to clip number to root position is read, and the
 original functions run in the oracle on a match image give the recorded positions (they do, 2026-12-23); or the reason why not is written down. **Met on 2026-12-23** for running without the ball.
 **Stop rule:** reading only until the image exists. No port before M3.

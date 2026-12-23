@@ -240,7 +240,7 @@ So Speed is worth little below 60 and much above 80, Acceleration works mostly t
 
 **Not known:** what the team flag +597 means (**guess:** possession; 0x1404FE9C0 sets it). It was set for one team and not for the other in the frames.
 
-**Two kinds of energy.** 0x140A58550 gives the total energy in percent. 0x140A581C0 gives a second, short-term value relative to it. Both are **probable** from their use. Who lowers and refills them is not read.
+**Two kinds of energy.** 0x140A58550 gives the total energy in percent. 0x140A581C0 gives a second, short-term value relative to it. What lowers and refills them is read and checked: `findings.md`, "energy of the players".
 
 **Ability numbers** +39 Speed, +43 Acceleration and +21 Defensive Awareness: **probable**, from the community list (Aoba, +39, +43, +20 named there) and from the values of defenders and forwards. That the rules read these bytes is **confirmed**.
 
@@ -282,7 +282,6 @@ gives the clip; clips and pace give the position. Pace, steering and position ar
 **Open:**
 
 - the conditions of the other states, and which row each of them takes (sharp turns: which clip for which angle);
-- who lowers and refills the two kinds of energy;
 - how contact with the ball and other players, and inverse kinematics, move the root; one goalkeeper's own movement;
 - who reads `Freemove`, `Freemoveoption` and the three 151-row tables. No reader was found next to a call of the table accessor 0x1406ABBA0. `Slidedribble` has
   six readers through 0x1406ABDA0.

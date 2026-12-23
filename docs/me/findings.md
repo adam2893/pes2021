@@ -697,3 +697,58 @@ Spread is the standard deviation.
   40 is closer than 65, or 99 farther than 80). So the error is not one draw times one factor. The code agrees: some terms are drawn with a chance in percent (0x140721800).
 - **Limits.** One position, about 72 m from the goal: flown on with the ported ball, none of the 25 shots tried reaches the goal line. So these numbers describe the launch,
   not goals. A position near the goal needs another image, or players moved in this one. The other players were the same in all runs.
+
+## 2026-12-23: energy of the players
+
+Every player has two kinds of energy: a large store for the whole match and a small one for sprints. The code was read, and followed over 60 offline
+frames of match A with all 22 players (`session1/experiments/x_energy.py`, output `energy_60.txt`). "Frame" is one of 54 per second.
+
+**Total energy.** Two protected whole numbers in the player state: the present value at +200 and the capacity at +232. 0x140A58550 gives the percentage.
+
+- **Capacity at the start of the match** (0x140922DD0) = 400 x S x k, with changes for form and position:
+  - S is byte +53 of the squad record (**probable:** Stamina), at least 5, raised by 10 % from 70 on, 20 % from 80, 30 % from 90 and 40 % from 95, cut to a whole number.
+  - Form of the day (squad record +88): 0 adds 6,000 k, 1 adds 2,000 k, 2 changes nothing, 3 takes 4,000 k away, 4 takes 8,000 k away.
+  - Position 0 (goalkeeper) adds 8,000 k. The result is never below 16,000 k.
+  - k is the number at +88 of the match environment object (`match::registry::MatchEnvRef`, registry +704). It is 10.0 in match A. **Probable:** length of the match in
+    minutes. The costs per frame do not depend on it, so a longer match needs a larger store.
+- **Start value** = capacity x fitness (squad record +93, at least 10 %).
+- **Change per frame** (0x14092FAD0) = 60 x n / 54, cut to a whole number. It runs only while the ball is in play (match information +4460 = 1; meaning **probable**).
+
+| speed | n | change per frame |
+|---|---|---|
+| standing (up to 0.05 km/h) | +9 | +10 |
+| up to 8 km/h | +7 | +7 |
+| up to 13.5 km/h | -1 | -1 |
+| up to 22 km/h | -15 | -16 |
+| faster | -19 | -21 |
+
+n is 5 lower when the short-term energy is not full, and 1 lower when the player's own team does not have the ball situation (**probable**). In some movement states it is 2, 3
+or 10 lower, and there are extra costs for other situations. Their conditions are read only in part.
+- **Half-time** (0x140923060) gives back 9,000 k, for positions 1 and 2 another 3,600 k, for positions 3 to 6 another 7,200 k. Before extra time it is 5,400 k, and 1,800 k or 3,600 k more.
+
+**Short-term energy.** One protected number at +264, at most 1,920 x total percentage, where the percentage counts as at least 20. 0x140A581C0 gives it in percent of that maximum.
+Change per frame (0x14092B950):
+
+| | without the ball | with the ball |
+|---|---|---|
+| up to 22 km/h | +5 | +3 |
+| faster | -3 | -4 |
+
+A full store of 1,920 lasts 11.9 s of sprinting, or 8.9 s with the ball, and fills again in 7.1 s. What little energy does to pace and acceleration is in `animation.md`,
+"How fast and how sharply a player runs".
+
+**Checked against the original:**
+
+| what | result |
+|---|---|
+| capacity | 22 of 22 players equal, with forms 0, 1, 2 and 4 and both goalkeepers |
+| short-term change | 1,320 of 1,320 equal: 1,192 times +5, 60 times +3, 68 times -3 |
+| total change | 1,320 changes, each one a value the rule allows. The small deductions were allowed for, not predicted one by one |
+
+**Read only, not seen in a run:** form 3, a sprint with the ball (-4), half-time and extra time, the larger deductions.
+
+**The protected numbers** are a scrambled copy with a check value, stored by the game's own ordinary code. Each write picks one of four places with the system clock (0x7FFE0008).
+This explains some of the clock readers that were open: there the clock decides where a number is stored, not its value. These bytes can differ between two equal
+runs, so a comparison of memory must leave them out.
+
+Cross-platform note: Windows only. The Windows functions are short and readable, and they could be run; PS4 was not consulted.

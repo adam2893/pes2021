@@ -119,6 +119,17 @@
 0x141af3180	AnimeObject_GetBodyFactor	confirmed	no	the body factor kept between 0.9167 and 1.0833
 0x141eb56d0	AnimeBase_SetFacing	confirmed	no	writes the facing (+32); called with the steering of a run and with the turn of the request
 0x140a76070	TierToFloat	confirmed	no	wanted speed of class 1 to 4: 5, 11, 16, 28 km/h (name from the community list)
-0x140a58550	MatchPlayer_GetEnergy	probable	no	total energy in percent, from two protected values of the player state
-0x140a581c0	MatchPlayer_GetShortEnergy	probable	no	second, short-term energy in percent of what the total allows (1920 at 100 %, never below 20 %)
+0x140a58550	MatchPlayer_GetEnergy	confirmed	no	total energy in percent: value (+200) / capacity (+232) of the player state; both writers read, 60 frames followed
+0x140a581c0	MatchPlayer_GetShortEnergy	confirmed	no	second, short-term energy in percent of what the total allows (1920 at 100 %, never below 20 %)
 0x1406cbc10	AnimePlayer_UpdateLean	probable	no	body lean in curves from pace and steering, limits from parameter table 46; read only
+0x140922dd0	MatchPlayer_InitEnergy	confirmed	no	capacity from squad record +53, form, position and match environment +88; 22 of 22 players equal
+0x14092b950	MatchPlayer_UpdateShortEnergy	confirmed	no	per frame +5, above 22 km/h -3, with the ball 2 or 1 less; 1,320 of 1,320 changes equal
+0x14092fad0	MatchPlayer_UpdateEnergy	confirmed	no	per frame change of the total energy by speed class; 1,320 changes within the rule
+0x140923060	MatchPlayer_RefillEnergy	probable	no	called between periods with the period; adds fixed amounts by position; read only
+0x140a58350	ActionStateB_GetEnergyValue	confirmed	no	reads the protected number at +200
+0x140a58450	ActionStateB_GetEnergyCapacity	confirmed	no	reads the protected number at +232; equals the capacity rule for 22 players
+0x140a580b0	ActionStateB_GetShortEnergyValue	confirmed	no	reads the protected number at +264
+0x140a592c0	ActionStateB_SetEnergyValue	confirmed	no	writes the protected number at +200
+0x140a595c0	ActionStateB_SetEnergyCapacity	probable	no	writes the protected number at +232; read only
+0x140a58f60	ActionStateB_SetShortEnergy	confirmed	no	writes the protected number at +264, limited to 1920 x max(total percent, 20) / 100
+0x140a75be0	PlayerData_GetSpeedClass	confirmed	no	0 to 4 by speed: 0.05, 8, 13.5 and 22 km/h

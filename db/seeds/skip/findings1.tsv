@@ -62,13 +62,11 @@
 0x14155d040	DrawByRegulation case 10/0x4E drawer; not read
 0x14155c250	DrawByRegulation case 0xF drawer (game kinds 8-10); not read
 0x14155efd0	DrawByRegulation case 0xF drawer (other kinds); not read
-0x1413222e0	comparator passed by Competition_Ranking_AssignClubRanks; not read
 0x14159e630	knockout writer, not named yet
 0x14155ce20	group drawer join point (probe 27 breakpoint), instruction site
 0x14155cf18	knockout drawer join point (probe 27 breakpoint), instruction site
 0x140f179e7	second or [reg+0x148],0x10000 site (in 0x140F178D0), not read
 0x1415988b0	other-half permission check used by 0x141599430, not named
-0x1413222e0	ranking sort comparator (descending u16 at +10), not a catalogued function start
 0x14158e220	association bucketing helper of 0x14158E610, not named
 0x1414cdbe0	regulation country index to country code table (25 pairs), not named
 0x14475d910	inlined std::shuffle copy (outside the main text), not named
@@ -133,7 +131,6 @@
 0x14158a9b0	called by TransferManager_OnContractExpired and _OnPlayerLeaves with the move's clubs; probably a history record; not read
 0x141571c60	called by TransferManager_OnContractExpired and _OnPlayerLeaves; scans 80 entries of 0x15FC bytes at +0x1719B94; role not read
 0x140e98c40	singleton whose +0x84 player ref is reset when it names the released player (UI selection, guess); not read further
-0x1414cda80	type-6 regulation list builder called by Competition_Regulation_IsComplete; body unread (B7a ICCWin, 2026-12-01)
 0x141579b90	jmp thunk to 0x14158b6f0, the standings table of a regulation (count +0x3C0, stride 0x14) as used by GetLeaderOrWinnerTeam; target body unread
 0x140421f40	shared 'return 0' body used as PlayerContract's kind getter (main vtable slot 10); too generic to name
 0x140a4c0f0	shared 'return 1' body (IDA FLIRT-like name charNode::raw_length_5) used as TeamContract's kind getter (main vtable slot 10); too generic to name

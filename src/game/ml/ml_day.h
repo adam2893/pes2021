@@ -771,7 +771,7 @@ uint32_t knockout_winner(const World& w, int reg);
 uint32_t leader_or_winner(const World& w, int reg);
 // The losing side of the `entry`-th tie of a knockout round (0x141545DD0 / 0x141516A40 over 0x1415107C0); kInvalidTeamHandle when there is none.
 uint32_t knockout_loser(const World& w, int reg, int round, int entry = 0);
-// Competition_Stage_IsDecided (0x1415794C0): how far `team` got in a complete regulation. 0 winner, 1 losing finalist, 2 / 3 third place match
+// Competition_Regulation_PlaceOfTeam (0x1415794C0): how far `team` got in a complete regulation. 0 winner, 1 losing finalist, 2 / 3 third place match
 // won / lost, 4 semi-final, 5 quarter-final, 6, 8 and 41 earlier rounds, 9 / 10 a group place that goes through / does not, 11 a lost
 // play-off tie, 12 + position in a league, 42 no known round; kNoPlace otherwise. A group place that goes through answers for the next stage.
 // shortcut: a regulation that is not complete reads the runtime record (0x141590680) in the game; kNoPlace here.
@@ -856,11 +856,11 @@ bool owner_reward_row_pays(int key, const MlTables::OwnerReward& row, bool leagu
 // the user's matches (gate receipts into item 0, the per-match bonus into item 2; Finance_UserGateReceipts
 // 0x14133DFC0), then ML_Finance_DailyUpdate (0x14133DA00): the owner reward on a calendar event 0x20 day
 // (`event_day` = the day word the step starts from), the prize of every competition the user is in that is decided
-// (stage via Competition_Stage_IsDecided 0x1415794C0, prize via Finance_PrizeForStage), and the same-day payment.
+// (stage via Competition_Regulation_PlaceOfTeam 0x1415794C0, prize via Finance_PrizeForStage), and the same-day payment.
 // rating < 0: rate the user squad as it stands.
 void settle_user_finance(World& w, const MlTables& t, int event_day, int rating = -1);
 
-// Stage code of the user's club in a competition (the stage Competition_Stage_IsDecided returns): 0 winner, 1 final
+// Stage code of the user's club in a competition (the place Competition_Regulation_PlaceOfTeam returns): 0 winner, 1 final
 // loser, 2 / 3 third place playoff winner / loser, 12 + table position for a finished league; -1 = undecided.
 int user_stage(const World& w, const MlTables& t, int reg);
 // Finance_PrizeForStage / MatchBonusAmount inputs are in MlTables (kickoff prize lists, bonus_table).

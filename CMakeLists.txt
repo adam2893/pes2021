@@ -608,13 +608,13 @@ add_executable(rating_drift src/tools/rating_drift.cpp src/platform/pc/exe_table
 target_include_directories(rating_drift PRIVATE src/platform)
 target_link_libraries(rating_drift PRIVATE pes_game pes_engine)
 
-# Five-season gap audit of the ML model (audit only; separate from the exact replay tests; skips without PES_DATA / PES_PRIVATE).
+# Five-season gap audit of the ML model with the original transfer search, the career default (audit only; separate from the exact replay tests; skips without PES_DATA / PES_PRIVATE).
 add_executable(ml_audit_test tests/game/ml_audit_test.cpp tests/game/audit_core.cpp tests/game/audit_script.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp src/platform/pc/construct_world.cpp src/platform/pc/career_files.cpp src/platform/pc/career_budgets.cpp src/platform/pc/team_keys.cpp)
 target_include_directories(ml_audit_test PRIVATE src/platform)
 target_link_libraries(ml_audit_test PRIVATE pes_game pes_engine)
 add_test(NAME audit_five_seasons COMMAND ml_audit_test)
-set_tests_properties(audit_five_seasons PROPERTIES SKIP_RETURN_CODE 77 LABELS audit TIMEOUT 3000)
-# The same audit with the dump's user club kept as the user club (nobody drives it), through the first season switch: an aborted or stalled run (exit 3) or a broken structural invariant (exit 4) fails it.
+set_tests_properties(audit_five_seasons PROPERTIES SKIP_RETURN_CODE 77 LABELS audit TIMEOUT 3000 ENVIRONMENT "PES_AUDIT_AGENTS=1")
+# The smoke test of the old transfer model: the dump's user club kept as the user club (nobody drives it), through the first season switch: an aborted or stalled run (exit 3) or a broken structural invariant (exit 4) fails it.
 add_test(NAME audit_idle_one_season COMMAND ml_audit_test)
 set_tests_properties(audit_idle_one_season PROPERTIES SKIP_RETURN_CODE 77 LABELS audit TIMEOUT 3000 ENVIRONMENT "PES_AUDIT_USER=idle;PES_AUDIT_SEASONS=1")
 # A new career with the options a running career uses (ml::career_options: the original transfer search, scouting, player events, incoming offers), through the first season switch.

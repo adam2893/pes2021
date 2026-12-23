@@ -2,7 +2,7 @@
 """Spec: the club ranking's rebuild (0x141322FB0, 0x1413235A0) and what it reads, against the production port (ml/club_rank_day.h,
 competition_rules.cpp) on captures that hold EditData and the runtime block (probe 77).
 
-Per state: Competition_Regulation_IsComplete of every regulation; every standings table (order and positions); Competition_Stage_IsDecided of
+Per state: Competition_Regulation_IsComplete of every regulation; every standings table (order and positions); Competition_Regulation_PlaceOfTeam of
 every listed club of every complete regulation; then per user club (the captured one and the first clubs of every league, set as the user
 club in the state): 0x141579380 for every competition code, the points 0x141519DE0 and the whole table after the rebuild.
 

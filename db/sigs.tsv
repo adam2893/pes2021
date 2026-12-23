@@ -118,6 +118,7 @@ function	Offer_Buyer	0x140adf6c0	0x140adf6c0	48 8B 81 A8 00 00 00 48 85 C0 75 ??
 function	Negotiation_LastRound	0x140adf6f0	0x140adf6f0	48 89 5C 24 10 57 48 83 EC 30 48 8B 41 28
 function	Team_GetReserveLink	0x140adf770	0x140adf770	8B 81 2C 06 00 00 89 02 48 8B C2 C3
 function	ML_UserClub_Set	0x140adfac0	0x140adfac0	40 53 48 83 EC 20 8B 01 89 44 24 30
+function	Team_LinkB_Get	0x140af17a0	0x140af17a0	41 8B 00 83 F8 03 72 ?? 8B 81 30 06 00 00
 function	Competition_FixtureRecord_Clear	0x140af1db0	0x140af1db0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 56 41 57 48 83 EC 20 33 D2 41 B8 08 02 00 00
 function	Competition_MatchRecord_Clear	0x140af1ed0	0x140af1ed0	40 53 48 83 EC 20 33 D2 41 B8 54 02 00 00
 function	MLMode_StartSession	0x140af22f0	0x140af22f0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 60 48 C7 45 E0 FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ??
@@ -746,6 +747,7 @@ function	Competition_Standings_SetMode	0x140fc8640	0x140fc8640	40 53 55 56 48 83
 function	Competition_Standings_H2hGoalDiff	0x140fc87b0	0x140fc87b0	48 89 5C 24 08 8B 44 24 28 4D 8B D0
 function	Competition_Standings_StatValue	0x140fc8940	0x140fc8940	48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 18 8B 99 04 0C 00 00
 function	Competition_Standings_HeadToHead	0x140fc8aa0	0x140fc8aa0	44 89 4C 24 20 66 44 89 44 24 18 55
+function	Competition_Standings_FillFromPhases	0x140fc8d80	0x140fc8d80	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 49 8B F8 0F B7 DA 48 8B F1
 function	Competition_Fixture_CollectMatchSlots	0x140fc8e20	0x140fc8e20	48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 70 48 C7 45 C0 FE FF FF FF 48 89 9C 24 B8 00 00 00 0F B7 F2
 function	Competition_Standings_FillStats	0x140fc9210	0x140fc9210	40 53 55 57 41 56 41 57 48 83 EC 30 0F B7 DA
 function	Competition_Standings_CriterionValues	0x140fc93e0	0x140fc93e0	48 8B C4 44 89 48 20 66 44 89 40 18
@@ -853,7 +855,12 @@ function	MLSetup_InitMorale	0x141321e30	0x141321e30	40 55 56 57 48 83 EC 20 E8 ?
 function	Competition_Ranking_SetClubTiers	0x141322190	0x141322190	40 53 55 56 48 83 EC 20 E8 ?? ?? ?? ?? 33 DB
 function	Competition_Ranking_AssignClubRanks	0x141322300	0x141322300	40 55 56 57 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 70 E8 ?? ?? ?? ?? 4C 8B 78 48 49 81 C7 A8 05 67 01
 function	Team_ComputeStrength	0x1413225d0	0x1413225d0	48 8B C4 55 57 41 55 41 56 41 57 48 8B EC 48 83 EC 50
+function	Competition_Ranking_PlacePoints	0x141322820	0x141322820	40 56 41 54 48 83 EC 28 B8 FF FF 00 00
 function	Competition_Ranking_AssignNationRanks	0x141322aa0	0x141322aa0	40 55 56 57 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 70 E8 ?? ?? ?? ?? 4C 8B 78 48 49 81 C7 8C 34 67 01
+function	Competition_Ranking_KeepBestPoints	0x141322d70	0x141322d70	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 56 41 57 48 83 EC 30 4C 8B 12
+function	Competition_Ranking_RebuildTable	0x141322fb0	0x141322fb0	48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC A8 00 00 00 48 C7 45 07 FE FF FF FF 48 8B F2
+function	Competition_Ranking_PlaceUserClub	0x1413235a0	0x1413235a0	48 89 54 24 10 48 89 4C 24 08 55 56 57 41 55
+function	Competition_Ranking_Update	0x1413247e0	0x1413247e0	48 89 4C 24 08 55 41 55 48 8D 6C 24 B1
 function	Competition_Ranking_Build	0x141324d00	0x141324d00	48 89 4C 24 08 48 83 EC 78 E8 ?? ?? ?? ??
 function	MLUser_DevPass_SortPartition	0x141327660	0x141327660	48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 18 41 56 48 83 EC 20 48 8B F2 49 8B C0 48 2B C2 49 8B F8 48 C1 F8 04 4C 8B F1 48 99 49 83 C0 F0 48 2B C2 48 8B CE 48 D1 F8 48 8B D8 48 C1 E3 04 48 03 DE 48 8B D3 E8 ?? ?? ?? ?? 4C 8D 4B 10 48 3B F3 73 ?? 8B 43 F8 8B 4B 08 3B C1 77 ??
 function	PlayerDev_AssignTeamPhase	0x141327ec0	0x141327ec0	44 89 44 24 18 56 57 48 83 EC 28 48 8B FA
@@ -916,6 +923,7 @@ function	Competition_FixtureRecord_FindEntryByIndex	0x1413438c0	0x1413438c0	45 3
 function	Competition_Season_SetEntrantsAndQueue	0x141343af0	0x141343af0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 0F B7 4C 24 58
 function	Competition_Playoff_BuildSplit	0x141343d70	0x141343d70	48 8B C4 4C 89 40 18 48 89 48 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC B0 00 00 00
 function	Competition_Season_BuildEntrantLists3And5	0x141344920	0x141344920	48 8B C4 55 41 56 41 57 48 8D 68 A1 48 81 EC A0 00 00 00 48 C7 45 3F FE FF FF FF
+function	Competition_Groups_TopTwoAndBestThirds	0x141345320	0x141345320	4C 89 4C 24 20 4C 89 44 24 18 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1
 function	Competition_Libertadores_BuildPlayoff	0x141345990	0x141345990	48 8B C4 57 41 54 41 55 41 56 41 57 48 83 EC 60 48 C7 40 B0 FE FF FF FF 48 89 58 08 48 89 68 10 48 89 70 18 4D 8B E0
 function	Competition_Season_ProgressionSwitch	0x141345cc0	0x141345cc0	48 8B C4 55 41 56 41 57 48 8B EC 48 83 EC 60 48 C7 45 C0 FE FF FF FF 48 89 58 08 48 89 70 18 48 89 78 20 4D 8B F8
 function	Competition_Groups_TopTwo	0x141346180	0x141346180	40 53 57 41 54 41 55 48 83 EC 38 49 8B F8
@@ -931,6 +939,7 @@ function	Competition_Team_CopySplitStageByte	0x14134a540	0x14134a540	48 8B C4 57
 function	Competition_Team_AddEnteredCompetition	0x14134a920	0x14134a920	40 53 55 41 56 41 57 48 83 EC 28 0F B7 DA
 function	MatchSim_UserMatchPost	0x14134aa50	0x14134aa50	48 89 4C 24 08 55 53 56 41 55 41 56 48 8D 6C 24 C0
 function	Competition_Calendar_FileMatchOnDay	0x141350290	0x141350290	48 89 4C 24 08 53 41 54 41 55 41 56 48 83 EC 38 45 0F B7 E0
+function	Competition_Match_SetDateFromDay	0x1413504b0	0x1413504b0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 41 0F B7 D8
 function	Competition_Season_ScheduleMatches	0x141350b40	0x141350b40	48 8B C4 57 41 54 41 55 41 56 41 57 48 81 EC 80 00 00 00 48 C7 40 A8 FE FF FF FF 48 89 58 08
 function	Competition_SuperCup_SwapPair	0x1413513e0	0x1413513e0	4C 8B C1 48 3B CA 74 ?? 0F 1F 84 00 00 00 00 00 48 83 EA 04
 function	Competition_SeasonStep_Init	0x1413514b0	0x1413514b0	40 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 40 48 8B F9 33 C0
@@ -942,6 +951,7 @@ function	Competition_QualType_ToRegulation	0x1413535e0	0x1413535e0	40 53 48 83 E
 function	Competition_NextList_IndexOfRegulation	0x141353660	0x141353660	48 89 5C 24 08 4C 8B 41 20 44 0F B7 DA
 function	Competition_Season_GetStoredEntrants	0x141353750	0x141353750	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 45 0F B7 D0
 function	Competition_Season_ResultRunnerUp	0x1413539b0	0x1413539b0	48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 20 66 44 89 44 24 18
+function	Competition_Season_TeamAtPosition	0x141353b40	0x141353b40	41 57 48 83 EC 50 48 C7 44 24 28 FE FF FF FF 48 89 5C 24 60
 function	Competition_Regulation_GetStoredEntrant	0x141353c90	0x141353c90	8B 81 0C 03 00 00 C1 E8 16 83 E0 7F 44 3B C0
 function	Competition_Season_GetEntrantTeams	0x141353cd0	0x141353cd0	48 8B C4 41 56 48 83 EC 50 48 C7 40 D0 FE FF FF FF
 function	Competition_Runtime_CountTeams	0x141353dd0	0x141353dd0	48 89 5C 24 08 48 89 6C 24 18 56 57 41 56 48 83 EC 20 8B 1D ?? ?? ?? ??
@@ -1140,13 +1150,16 @@ function	Competition_Regulation_Set310b7	0x1414ca0b0	0x1414ca0b0	81 A1 10 03 00 
 function	Competition_Regulation_EntryKey	0x1414cb2e0	0x1414cb2e0	48 81 EC 38 01 00 00 48 8D 54 24 20 E8 ?? ?? ?? ?? 84 C0 B9 7B 00 00 00
 function	Competition_Country_IndexFromCode	0x1414cc9c0	0x1414cc9c0	40 55 48 8D 6C 24 A9 48 81 EC E0 00 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 47 44 0F B7 C1
 function	Competition_LeagueRegulationList	0x1414ccd10	0x1414ccd10	48 89 5C 24 20 55 57 41 56 48 83 EC 20 48 8B D9
+function	Competition_Split_ListPhases	0x1414cda80	0x1414cda80	48 89 5C 24 18 41 56 48 83 EC 20 4C 8B F2 0F B7 D9 E8 ?? ?? ?? ?? E8 ?? ?? ?? ??
 function	Competition_EntryKey_AssociationCountry	0x1414cdda0	0x1414cdda0	40 55 48 8D 6C 24 A9 48 81 EC 00 01 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 47 8B D1
 function	Competition_Slot_ListRegulations	0x1414ce170	0x1414ce170	48 89 5C 24 10 48 89 6C 24 18 48 89 7C 24 20 41 56 48 81 EC 30 01 00 00
 function	Competition_RegulationTable_ListByCountry	0x1414ce270	0x1414ce270	48 89 5C 24 10 48 89 6C 24 20 57 41 56 41 57 48 83 EC 20 48 8B DA
+function	Competition_Regulation_SortByPeriod	0x1414ce390	0x1414ce390	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 38 FF FF FF 48 81 EC A0 01 00 00 48 C7 44 24 58 FE FF FF FF
 function	Competition_ChampionCountryOrder	0x1414cebc0	0x1414cebc0	48 89 5C 24 18 48 89 6C 24 20 57 48 83 EC 50 48 8B 05 ?? ?? ?? ??
 function	Competition_Regulation_ChildrenByPeriod	0x1414cee10	0x1414cee10	40 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 60 48 C7 44 24 40 FE FF FF FF
 function	EntryTable_Get	0x1414d6290	0x1414d6290	83 FA 7B 73 ?? 8B D2 0F B7 84 51 68 A1 05 00
 function	EntryTable_Count	0x1414d62c0	0x1414d62c0	33 C0 83 FA 7B 73 ?? 8B C2 0F B7 84 41 68 A1 05 00
+function	Competition_Tie_MatchIdOfLeg	0x1414d6380	0x1414d6380	48 89 5C 24 08 48 89 6C 24 10 56 57 41 56 48 83 EC 20 8B F2
 function	Competition_FixtureEntry_SetMatchId	0x1414d6420	0x1414d6420	85 D2 74 ?? 83 EA 01 74 ?? 83 FA 01 75 ?? B8 FF FF 00 00
 function	ModeSettings_Reset	0x1414d64d0	0x1414d64d0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 33 D2 41 B8 C8 E4 00 00
 function	SpecialPlayerList_Get	0x1414d6870	0x1414d6870	83 FA 0A 73 ?? 8B C2 44 3B 84 81 E8 D4 01 00
@@ -1229,20 +1242,26 @@ function	Lineup_CaptainScore	0x1415099a0	0x1415099a0	40 53 56 57 48 83 EC 30 48 
 function	Lineup_CaptainScoreByRef	0x141509af0	0x141509af0	48 89 7C 24 20 41 56 48 83 EC 20 48 8B F9 44 0F B6 F2
 function	Competition_Regulation_EntryKeyOr7	0x141509c00	0x144acace0	48 83 EC 28 0F B7 09 E8 ?? ?? ?? ??
 function	Competition_Regulation_GetLeagueValue	0x14150b7d0	0x14150b7d0	48 89 5C 24 08 57 48 83 EC 20 48 8B FA 48 8B D9 E8 ?? ?? ?? ?? 4C 8B 48 48 33 C0 45 8B 81 F4 BC D0 00
+function	Competition_Code_ListRegulations	0x14150b860	0x14150b860	89 4C 24 08 55 57 41 54 41 56 41 57 48 8B EC 48 83 EC 40 48 C7 45 E0 FE FF FF FF 48 89 5C 24 78 48 89 B4 24 80 00 00 00
 function	Competition_Regulation_GetEntryKeys	0x14150c930	0x14150c930	48 89 5C 24 20 66 89 4C 24 08 55 57
 function	Competition_Regulation_GetType	0x14150d2b0	0x14150d2b0	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 4C 8B 48 48 33 C0 45 8B 81 F4 BC D0 00 45 85 C0 74 ?? 44 0F B7 13 8B C8 48 69 D1 14 03 00 00 66 46 39 94 0A 9C 2E C1 00 74 ?? FF C0 41 3B C0 72 ?? B8 07 00 00 00
 function	Team_ClassOfKind	0x14150d4c0	0x14150d4c0	48 89 5C 24 08 57 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 8B 13
 function	Calendar_TransferWindowStatus	0x14150d990	0x14150d990	4C 89 44 24 18 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC B0 00 00 00 48 C7 45 1F FE FF FF FF
 function	Club_FanCount	0x14150e950	0x14150e950	89 4C 24 08 55 53 56 57 41 55 41 56 41 57 48 8B EC 48 83 EC 50
 function	Player_CreationFame	0x14150ec40	0x14150ec40	40 53 48 83 EC 40 48 8B D9 8B 0D ?? ?? ?? ??
+function	Competition_Ranking_UserRankFromPoints	0x14150f5e0	0x14150f5e0	48 83 EC 28 E8 ?? ?? ?? ?? 8B C8 3D E8 03 00 00
 function	Injury_PickType	0x14150f7d0	0x14150f7d0	40 55 57 41 56 48 8B EC 48 83 EC 40 48 C7 45 E0 FE FF FF FF 48 89 5C 24 68 48 89 74 24 70 45 33 F6
 function	Lineup_RoleScore	0x14150fd00	0x14150fd00	48 83 EC 28 48 63 02 83 F8 06 0F 87 ?? ?? ?? ??
+function	Team_LastMatchBeforeDate	0x141510000	0x141510000	48 89 4C 24 08 53 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 28 33 ED
 function	Competition_Team_FirstLeagueRegulation	0x141510160	0x141510160	48 89 5C 24 08 48 89 6C 24 18 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 EC 20 4C 8B E1 E8 ?? ?? ?? ??
 function	Competition_Team_GetLeagueRegulation	0x141510280	0x141510280	48 89 4C 24 08 41 54 41 55 41 56 48 83 EC 40
+function	Competition_Tie_LosingTeam	0x1415107c0	0x1415107c0	48 89 5C 24 08 57 48 83 EC 20 48 8B FA 48 8B D9 48 8B CF 48 8D 54 24 40 45 33 C0 E8 ?? ?? ?? ?? 41 B0 01 48 8B CF 8B 10 E8 ?? ?? ?? ?? 48 8B CF 83 F8 01
 function	Competition_Tie_FirstLegMatchId	0x141510b30	0x141510b30	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 8B F9 E8 ?? ?? ?? ?? 8B CF
+function	Competition_Match_FindTie	0x141510e30	0x141510e30	48 89 5C 24 08 48 89 6C 24 20 56 57 41 56 48 83 EC 20 44 8B F1 E8 ?? ?? ?? ?? 41 0F B7 D6
 function	Competition_Match_TeamOutcome	0x141510f00	0x141510f00	48 89 5C 24 08 48 89 6C 24 18 48 89 74 24 20 89 54 24 10 57 41 54 41 55 41 56 41 57 48 83 EC 20
 function	Competition_Regulation_ConfederationGroup	0x141511070	0x141511070	48 89 5C 24 08 57 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 48 8B 78 48 E8 ?? ?? ?? ?? 33 D2
 function	Competition_Team_Confederation	0x1415111c0	0x1415111c0	40 56 57 41 56 48 83 EC 20 48 8B F1
+function	Competition_Regulation_NextStage	0x141511be0	0x141511be0	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 4C 8B 48 48 33 C0 45 8B 81 F4 BC D0 00 45 85 C0 74 ?? 44 0F B7 13 8B C8 48 69 D1 14 03 00 00 66 46 39 94 0A 9C 2E C1 00 74 ?? FF C0 41 3B C0 72 ?? B8 FF FF 00 00
 function	Competition_Regulation_ParentOrSelf	0x141512d00	0x141512d00	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 4C 8B 48 48 33 C0 45 8B 81 F4 BC D0 00 45 85 C0 74 ?? 44 0F B7 13 8B D0
 function	NationalTeam_GetDutyDate	0x141512d70	0x141512d70	40 55 56 57 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 70 4C 8B F1 E8 ?? ?? ?? ?? 48 8B 78 48
 function	Player_AgeClass3	0x141512f90	0x141512f90	48 89 4C 24 08 48 83 EC 28 E8 ?? ?? ?? ?? 48 8B 54 24 30 48 8B 48 48 E8 ?? ?? ?? ?? 4C 8D 44 24 38 C7 44 24 38 14 00 00 00 BA 2D 00 00 00 48 8B C8 E8 ?? ?? ?? ?? 8B 44 24 38
@@ -1260,6 +1279,7 @@ function	Competition_EntryList_ForKey	0x141518610	0x141518610	48 89 5C 24 08 55 
 function	Competition_Entries_CollectHandles	0x141519300	0x141519300	40 55 57 41 54 41 55 41 57 48 83 EC 20
 function	Competition_Regulation_GetTeams	0x1415194d0	0x1415194d0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 20 57 48 83 EC 20 0F B7 FA
 function	Team_GetRatingValue	0x141519780	0x141519780	40 53 55 56 48 81 EC C0 01 00 00 48 8B 05 ?? ?? ?? ??
+function	Competition_Ranking_UserSeasonPoints	0x141519de0	0x141519de0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 F8 FE FF FF 48 81 EC E0 01 00 00 48 C7 44 24 78 FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 85 D0 00 00 00 48 8B D9
 function	Team_IsCpuControlled	0x14151ad90	0x14151ad90	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 8B 13 48 8B 48 48 E8 ?? ?? ?? ?? 0F B6 80 1D 04 00 00
 function	ML_UserClub_NextMatch	0x14151adc0	0x14151adc0	40 53 56 41 54 41 55 41 56 41 57 48 83 EC 38
 function	Competition_MatchRecord_KnockoutWinnerSide	0x14151b230	0x14151b230	48 89 5C 24 08 57 48 83 EC 20 48 8B FA 48 8B D9 48 8B CF 48 8D 54 24 40 45 33 C0 E8 ?? ?? ?? ?? 41 B0 01 48 8B CF 8B 10 E8 ?? ?? ?? ?? 48 8B CF 85 C0
@@ -1270,6 +1290,7 @@ function	OwnerObjective_NextMatch_IsHalfSeasonRound	0x14151cab0	0x14151cab0	48 8
 function	Calendar_DayMatches_Status	0x14151cc70	0x14151cc70	4C 89 4C 24 20 4C 89 44 24 18 48 89 54 24 10 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC
 function	Competition_RegulationTable_Exists	0x14151d190	0x14151d190	40 53 48 83 EC 20 0F B7 D9 E8 ?? ?? ?? ?? 33 D2 48 8B 40 48
 function	Competition_Regulation_IsSingleLegRound	0x14151d1e0	0x14151d1e0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 8B EA 0F B7 F1
+function	Competition_Regulation_ListsTeam	0x14151d340	0x14151d340	48 89 5C 24 18 48 89 6C 24 20 89 54 24 10 56 57 41 56 48 83 EC 20 B8 FF FF 00 00
 function	Competition_Team_IsInCategory	0x14151d440	0x14151d440	48 8B C4 89 50 10 56 57 41 56 48 83 EC 40
 function	Competition_Tie_HasPenalties	0x14151d580	0x14151d580	48 89 5C 24 08 57 48 83 EC 20 8B D9 E8 ?? ?? ?? ?? 0F B7 D3 48 8B 78 48 48 8B CF E8 ?? ?? ?? ?? 44 8B 97 F4 BC D0 00
 function	Lineup_PlayerAvailable	0x14151d610	0x14151d610	48 89 5C 24 18 57 48 83 EC 20 48 8B D9 48 8B FA 8B 0D ?? ?? ?? ??
@@ -1290,6 +1311,7 @@ function	Player_PostMatchStaminaLoss	0x1415282f0	0x1415282f0	48 89 5C 24 08 48 8
 function	Player_AddSeasonMatchStats	0x1415287a0	0x1415287a0	48 89 5C 24 18 55 56 41 55 41 56 41 57
 function	Competition_Entrants_PotDeal	0x1415299b0	0x1415299b0	48 8B C4 89 50 10 48 89 48 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC 90 00 00 00
 function	Random_ShuffleTeams	0x14152cb20	0x14152cb20	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC 90 00 00 00 48 C7 45 07 FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 2F 4C 8B F1
+function	Competition_Draw_CrossGroupPairs	0x14152d080	0x14152d080	4C 8B DC 49 89 53 10 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 50
 function	Competition_TeamList_SortByClubRank	0x14152d530	0x14152d530	48 89 4C 24 08 53 41 55 48 81 EC 98 00 00 00 48 8B D9 E8 ?? ?? ?? ?? 4C 8B 43 08 4C 2B 03 49 C1 F8 02 4C 8B 68 48 49 81 C5 A8 05 67 01
 function	Competition_Season_SortRelatedByValue	0x14152d840	0x144adf700	48 89 4C 24 08 53 41 55 48 81 EC 98 00 00 00 48 89 CB
 function	Competition_TeamList_SortByNationRank	0x14152db50	0x14152db50	48 89 4C 24 08 53 41 55 48 81 EC 98 00 00 00 48 8B D9 E8 ?? ?? ?? ?? 4C 8B 43 08 4C 2B 03 49 C1 F8 02 4C 8B 68 48 49 81 C5 8C 34 67 01
@@ -1352,23 +1374,29 @@ function	Competition_FindGroupRegulationOfTeam	0x1415412e0	0x1415412e0	48 8B C4 
 function	Competition_Regulation_GetChildIds	0x141541480	0x141541480	40 53 55 41 56 48 83 EC 20 48 8B DA
 function	Competition_RegulationTable_IdsWithCode	0x1415428a0	0x1415428a0	89 4C 24 08 53 55 57 48 83 EC 20 48 8B 02
 function	Competition_Regulation_GetW230	0x141542c40	0x141542c40	40 53 48 83 EC 20 0F B7 D9 E8 ?? ?? ?? ?? 33 D2 4C 8B 40 48 41 8B 88 F4 BC D0 00 85 C9 74 ?? 49 8D 80 9C 2E C1 00 66 39 18 74 ?? FF C2 48 05 14 03 00 00 3B D1 72 ?? B8 03 00 00 00
+function	Competition_NationalCup_OfLeague	0x141542d30	0x141542d30	40 57 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 60 48 89 6C 24 70 48 89 74 24 78 0F B7 D9
 function	Team_LeagueArea	0x141543350	0x141543350	48 8B C4 89 48 08 56 57 41 54 41 56
 function	Competition_Team_FirstLeagueReg	0x141543510	0x141543510	89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 9C 24 90 00 00 00 E8 ?? ?? ?? ??
 function	Competition_Regulation_FindPeerBy30Cb7	0x1415437a0	0x1415437a0	40 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 50 48 89 74 24 60 0F B7 D9 E8 ?? ?? ?? ?? 48 8B 48 48
-function	Competition_Knockout_FirstRoundCode	0x141543b90	0x141543b90	89 54 24 10 53 56 57 41 55 48 83 EC 58
+function	Competition_Code_LastRegulationOfTeam	0x141543a30	0x141543a30	48 8B C4 89 50 10 89 48 08 55 56 57
+function	Competition_Knockout_LastRoundOfTeam	0x141543b90	0x141543b90	89 54 24 10 53 56 57 41 55 48 83 EC 58
 function	Competition_SuperCup_SourceRegulations	0x141544680	0x141544680	40 55 48 8D AC 24 70 FD FF FF 48 81 EC 90 03 00 00
 function	Competition_Code_LeagueCodeOfArea	0x141544f50	0x141544f50	89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 60 48 C7 45 C0 FE FF FF FF 48 89 9C 24 A0 00 00 00 4C 8B E9
 function	Competition_Regulation_CompetitionKind	0x1415451a0	0x1415451a0	48 89 5C 24 08 57 48 83 EC 20 0F B7 DA 48 8B F9
 function	Random_Percent99	0x141545630	0x141545630	40 53 48 83 EC 60 48 C7 44 24 28 FE FF FF FF 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 44 24 50 E8 ?? ?? ?? ?? 48 8B 48 48
+function	Competition_Standings_PositionOfTeam	0x1415456f0	0x1415456f0	48 89 5C 24 08 89 54 24 10 55 56 57 41 56 41 57 48 83 EC 20 0F B7 D9
+function	Competition_Round_TeamOfTie	0x141545dd0	0x141545dd0	48 89 5C 24 20 44 89 44 24 18 66 89 54 24 10
 function	Competition_Season_SplitEntrantsToChildren	0x141545f00	0x141545f00	48 8B C4 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 70
 function	Competition_Regulation_HasChildren	0x141546860	0x141546860	40 53 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 0F B7 D9 E8 ?? ?? ?? ?? 84 C0
 function	Competition_Regulation_GetLeagueFixtureFlag	0x141546a40	0x141546a40	66 89 4C 24 08 53 48 83 EC 40 48 C7 44 24 20 FE FF FF FF
+function	Competition_Code_IsComplete	0x141546ba0	0x141546ba0	89 4C 24 08 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 60 E8 ?? ?? ?? ??
 function	Competition_Regulation_IsComplete	0x141546c70	0x141546c70	40 55 56 57 48 83 EC 60 48 C7 44 24 38 FE FF FF FF 48 89 9C 24 80 00 00 00
 function	Competition_Standings_IsTeamInRelegationZone	0x141546f40	0x141546f40	48 89 5C 24 18 89 54 24 10 55 56 57 41 56
 function	Competition_ML_IsExcludedRegulationId	0x141547070	0x141547070	40 53 48 83 EC 20 0F B7 D9 E8 ?? ?? ?? ?? 48 83 78 48 00
 function	Competition_Reg_IsPlainLeague	0x141547350	0x141547350	66 89 4C 24 08 48 83 EC 28 84 D2 74 ?? 48 8D 4C 24 30 E8 ?? ?? ?? ?? 0F B7 4C 24 30
 function	Competition_Regulation_StoredListHasTeam	0x141547550	0x141547550	89 4C 24 08 53 56 48 83 EC 38 0F B7 DA
 function	Competition_Standings_IsTeamPromoted	0x141547b60	0x141547b60	89 54 24 10 66 89 4C 24 08 55 53 56 57 41 54
+function	Competition_Standings_SortTeams	0x141548b90	0x141548b90	48 8B C4 57 41 54 41 55 41 56 41 57 48 83 EC 40 48 C7 40 B8 FE FF FF FF 48 89 58 08 48 89 68 10 48 89 70 20 48 8B F2 48 8B D9
 function	Competition_Match_FixedFinalVenue	0x14154e6c0	0x14154e6c0	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 0F B7 13 48 8B 48 48 E8 ?? ?? ?? ?? 48 8B D8
 function	Player_LastPlayedMatch	0x14154e940	0x14154e940	41 57 48 83 EC 50 8B 15 ?? ?? ?? ??
 function	Competition_Calendar_PickMatchSlot	0x14154eb40	0x14154eb40	40 55 57 41 56 48 8B EC 48 83 EC 40 48 C7 45 E0 FE FF FF FF 48 89 5C 24 68 48 89 74 24 70 49 8B F0
@@ -1385,7 +1413,9 @@ function	Competition_Team_AssociationKey	0x141558b00	0x141558b00	89 4C 24 08 55 
 function	Competition_Knockout_BuildBracket	0x1415592e0	0x1415592e0	48 89 5C 24 18 48 89 6C 24 20 56 41 56 41 57 48 83 EC 20 49 8B 68 08
 function	Competition_Knockout_HasByeAfter	0x1415595e0	0x1415595e0	40 57 48 83 EC 60 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 78 48 89 B4 24 80 00 00 00 41 0F B7 C0
 function	Competition_ClubWorldCup_AppendEntrant	0x141559de0	0x144af18e0	48 89 5C 24 18 56 57 41 56 48 83 EC 20 44 0F B7 F1
+function	Competition_Draw_AsianLast8	0x141559f30	0x141559f30	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 68 B8 48 81 EC 20 01 00 00 48 C7 45 B0 FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 10 4C 8B F1 48 89 4C 24 28
 function	Competition_Season_DrawByRegulation	0x14155a600	0x14155a600	40 56 57 41 56 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 50 48 89 6C 24 58 45 0F B6 F0
+function	Competition_Draw_EuropeanLast16	0x14155a940	0x14155a940	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 08 FF FF FF 48 81 EC D0 01 00 00 48 C7 45 B0 FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 85 C0 00 00 00 4C 8B E9
 function	Competition_WorldCup_Draw	0x14155b160	0x14155b160	48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 B8 FE FF FF 48 81 EC 48 02 00 00 48 C7 85 38 01 00 00 FE FF FF FF
 function	ContinentalGroups_DrawAfcHalves	0x14155c250	0x14155c250	40 55 56 57 41 56 41 57 48 8B EC 48 83 EC 60 48 C7 45 C0 FE FF FF FF 48 89 9C 24 90 00 00 00
 function	Competition_AfcKnockout_Order	0x14155c7f0	0x14155c7f0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC 00 01 00 00 48 C7 45 9F FE FF FF FF 48 89 58 10 48 89 70 18 48 89 78 20 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 27 4C 8B F1 48 89 4D 97 41 B8 0F 04 00 00
@@ -1483,8 +1513,10 @@ function	Competition_Team_IccEligible	0x1415773e0	0x1415773e0	40 53 48 83 EC 20 
 function	Competition_Regulation_Reg106ZoneEligible	0x141577450	0x144b20f40	40 53 48 83 EC 20 0F B7 D9 E8 ?? ?? ?? ?? 48 8B 50 48 83 BA 58 7B 78 01 56 75 ?? 30 C0
 function	Competition_Team_Reg106Eligible	0x1415774c0	0x1415774c0	48 83 EC 28 E8 ?? ?? ?? ?? 0F B7 C8 E8 ?? ?? ?? ??
 function	Calendar_IsWindowMonthTurn	0x141577530	0x141577530	40 57 48 83 EC 40 4C 8D 44 24 58 C6 44 24 58 00
-function	Competition_Stage_IsDecided	0x1415794c0	0x1415794c0	89 54 24 10 66 89 4C 24 08 55 53 56 57 48 8B EC
+function	Competition_Code_PlaceOfTeam	0x141579380	0x141579380	89 54 24 10 89 4C 24 08 55 48 8B EC
+function	Competition_Regulation_PlaceOfTeam	0x1415794c0	0x1415794c0	89 54 24 10 66 89 4C 24 08 55 53 56 57 48 8B EC
 function	Competition_Team_AtPosition	0x1415799e0	0x1415799e0	48 89 5C 24 18 48 89 74 24 20 66 89 54 24 10
+function	Competition_Regulation_FindRoundByCode	0x141579bd0	0x141579bd0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 48 8B EA 48 8B F1 E8 ?? ?? ?? ?? 33 FF
 function	Competition_FixtureRecord_Allocate	0x141579db0	0x141579db0	48 89 5C 24 18 56 41 56 41 57 48 83 EC 20 4C 8B FA
 function	Competition_FixtureRecord_FindForRound	0x141579ee0	0x141579ee0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 48 8B EA 48 8B F9 E8 ?? ?? ?? ?? 33 DB
 function	Competition_Calendar_DropRounds	0x14157e650	0x14157e650	48 89 54 24 10 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 40 48 89 74 24 50 48 8B F2 48 8B F9
@@ -1517,6 +1549,7 @@ function	Competition_Libertadores_Redraw	0x14158eb80	0x14158eb80	48 89 54 24 10 
 function	Competition_Runtime_InitStandings	0x14158fb40	0x14158fb40	48 8B C4 55 57 41 54 41 56 41 57 48 8B EC 48 83 EC 50 48 C7 45 D0 FE FF FF FF 48 89 58 18
 function	Competition_Season_IsRivalEligible	0x141590560	0x141590560	48 89 5C 24 08 57 48 83 EC 20 48 8B FA 48 8B D9 E8 ?? ?? ?? ?? 48 85 C0 74 ?? 48 8B CB
 function	Competition_Runtime_ClubAtResultPosition	0x1415905f0	0x1415905f0	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 48 8B F1 41 8B E8
+function	Competition_Runtime_PlaceOfTeam	0x141590680	0x141590680	48 89 5C 24 08 89 54 24 10 55 56 57 41 56 41 57 48 83 EC 20 E8 ?? ?? ?? ??
 function	ContinentalGroups_SortNonPlayoffFirst	0x1415969d0	0x1415969d0	48 8B C4 55 41 56 41 57 48 8B EC 48 83 EC 70 48 C7 45 B0 FE FF FF FF 48 89 58 08 48 89 70 10 48 89 78 20
 function	ContinentalGroups_SortByRankOrValue	0x141596f80	0x141596f80	48 89 5C 24 08 57 48 83 EC 20 48 8B FA E8 ?? ?? ?? ?? 48 8B D8 48 85 C0 74 ?? 48 8B C8 E8 ?? ?? ?? ?? 83 F8 08
 function	ContinentalGroups_PlaceByAssociation	0x141596ff0	0x141596ff0	44 89 44 24 18 48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 F8
@@ -1941,6 +1974,7 @@ site	SortRelatedByValue_JunkLoad	0x144adf8fb	0x144adf8fb	2A 15 ?? ?? ?? ?? 8B 08
 #none	function	0x140fa7690	0x140fa7690	UserPlayerAgentComponent_Ctor
 #none	function	0x140fa91a0	0x140fa91a0	MLCreation_SortCoachesByAge
 #none	function	0x140faa040	0x140faa040	ScenarioSeasonObjective1Ptn9_PostProcess
+#none	function	0x140fab800	0x140fab800	Std_ShuffleU64_FromSecond
 #none	function	0x140fada10	0x140fada10	CoachContract_Construct
 #none	function	0x140fadfe0	0x140fadfe0	CoachTeamContract_Construct
 #none	function	0x140fb59b0	0x140fb59b0	PlayerSearch_Process_PushSale
@@ -2015,6 +2049,7 @@ site	SortRelatedByValue_JunkLoad	0x144adf8fb	0x144adf8fb	2A 15 ?? ?? ?? ?? 8B 08
 #none	function	0x141512f70	0x141512f70	Player_AgeBand3
 #none	function	0x141513110	0x141513110	Player_GetPositionRatingByRef
 #none	function	0x141514c40	0x141514c40	Player_SigningFame
+#none	function	0x141516a40	0x141516a40	Competition_Final_LosingTeam
 #none	function	0x14151b2e0	0x14151b2e0	Competition_Regulation_GetKnockoutWinnerTeam
 #none	function	0x14151b3e0	0x14151b3e0	Competition_Regulation_GetLeaderOrWinnerTeam
 #none	function	0x14151bf40	0x14151bf40	Competition_Tie_AwayGoals
@@ -2028,6 +2063,7 @@ site	SortRelatedByValue_JunkLoad	0x144adf8fb	0x144adf8fb	2A 15 ?? ?? ?? ?? 8B 08
 #none	function	0x141547410	0x141547410	Competition_Regulation_IsSuperCup
 #none	function	0x141548120	0x141548120	Finance_BonusExclusionC
 #none	function	0x1415483e0	0x1415483e0	Competition_Regulation_RegistersPlayers
+#none	function	0x1415484b0	0x1415484b0	Competition_Regulation_HasTablePlaces
 #none	function	0x141548510	0x141548510	Competition_Regulation_ListsTeamCompetition
 #none	function	0x1415656b0	0x1415656b0	Sort_IntRange_Recursive
 #none	function	0x1415693b0	0x1415693b0	Finance_Clamp
@@ -2044,6 +2080,7 @@ site	SortRelatedByValue_JunkLoad	0x144adf8fb	0x144adf8fb	2A 15 ?? ?? ?? ?? 8B 08
 #none	function	0x141582350	0x141582350	Competition_Calendar_DatesReg41
 #none	function	0x1415824b0	0x1415824b0	Competition_Calendar_DatesReg42
 #none	function	0x141582550	0x141582550	Competition_Calendar_BigLeague
+#none	function	0x141583290	0x141583290	Competition_Calendar_FillDatesReg35
 #none	function	0x141583c50	0x141583c50	Competition_Calendar_DatesReg34
 #none	function	0x141583db0	0x141583db0	Competition_Calendar_DatesReg46
 #none	function	0x141586640	0x141586640	Competition_Calendar_PushRoundDate

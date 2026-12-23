@@ -253,8 +253,7 @@ uint32_t leader_or_winner(const World& w, int reg) {
   return league_champion(w, reg);
 }
 
-// Competition_Knockout_FirstRoundCode (0x141543B90; the name is wrong, read 2026-12-23): the code of the last round of the regulation whose
-// entries hold the club, 0x37 without one. shortcut: the club's match records stand in for the round entries, so a round whose records
+// Competition_Knockout_LastRoundOfTeam (0x141543B90): the code of the last round of the regulation whose entries hold the club, 0x37 without one. shortcut: the club's match records stand in for the round entries, so a round whose records
 // the 1 January purge removed is not seen; upgrade when the World keeps the round records.
 static int last_round_of(const World& w, int reg, uint32_t team) {
   int code = -1;

@@ -11,12 +11,12 @@ S1b is closed (`docs/s1b-closure-report.md`). Every open item has a milestone he
 | Id | Item | Milestone |
 |---|---|---|
 | T7 | Original transfer search, its January shortfall and all open criteria; the transfer frequency setting without effect | Done in T7, default since 2026-12-23 (`docs/t7-checklist.md`) |
-| S145-2 | Knockout rounds of the European, Asian and American national finals (regs 42, 43, 45) are not filled. Probe 42 holds daily captures of the European fill (11 July 2021) | S1c |
+| S145-2 | Knockout rounds of the European, Asian and American national finals (regs 42, 43, 45) | Done in S1c package B (branch `s1c-calendar`) |
 | S145-3 | Runs with a scripted user: one loan still open after its end date at one October check, gone at the next; cause not examined. Only with the old transfer model: 0 at all 62 checkpoints with the search on | S1c |
 | S1b-C1 | User commands that stop with a report: exchange players in counters, a second negotiation with the same seller at a buy-out, re-offer of a loan with a buy-out, a counter or refusal by a sold player | S1c |
-| S1b-C2 | Rare competition cases without a capture (queue rows 14, 15; August-start leagues outside the captured region; reg 9's stale group lists until February; the refill of reg 131) | S1c |
+| S1b-C2 | Rare competition cases without a capture (queue rows 14, 15; August-start leagues outside the captured region) | S1c package D; the lists of reg 9 and the refill of reg 131 done in package B |
 | S1b-C3 | Rules read but never seen in a capture (queue rows 20, 21, training kinds, overage youth, rare scouting grades); about 95 owner objective classes never active; wake date with a scout's find (5 of 8) | S1c, or when a capture shows one |
-| RANK-1 | The game rebuilds the club ranking twice a year (late June, about 29 December); the port never does. Changes every reference (user decision 2026-12-23) | S1c |
+| RANK-1 | The game rebuilds the club ranking twice a year (26 June, 29 December) | Done in S1c package B (branch `s1c-calendar`); changes every reference |
 | FL27-1 | Football Life 2027 over five seasons: 374 undated fixtures, 18 competitions that fail, 5 wrong European entrant lists; the same with the search on and off (user decision 2026-12-23) | S1c |
 | T7-L1 | Accepted limits of the transfer search, cause unknown: summer 2023 releases 66 against 68 to 76; January 2024 loan returns 251 against 210 to 247; new loans in three windows about 8 % above the port's median | Accepted; reopened only with a concrete lead |
 | T7-L2 | The five extra passes of January 2023: the log of probe 51 shows the deadline days repeated five times; that the deadline clock causes it is read, not observed (probable, provisional); the clock is not ported | S1c |
@@ -37,7 +37,7 @@ S1b is closed (`docs/s1b-closure-report.md`). Every open item has a milestone he
 - **O:** which power function the game's `Finance_Player_Value` calls (it decides the last bit for 512 to 1,686 players per state; no compared value differs).
 - **M, done (T7 A3; merged 2026-12-23):** January volumes: search cycle in the save, second daily call, kept club plans; both captured Januaries now lie inside ten random courses (FINDINGS "T7 items W3, W1, J2 and A3").
 - **O, done on branch `s1b-close` (S145-1):** the 1 January step develops the players after the builds, as the game does (order observed on probe 45, FINDINGS "closure package A"). Moves the default baseline from the step into 2 January 2022.
-- **O, open (S145-2):** regs 42, 43 and 45 (knockouts of the European, Asian and American finals) are not filled after their groups; date rules read, not ported; no capture of July 2024.
+- **O, done on `s1c-calendar` (S145-2):** regs 42, 43 and 45 (knockouts of the European, Asian and American finals) are filled and dated after their groups. Limit: only the European one is in a capture (July 2021); the other two are checked under emulation.
 
 ## Session 129 updates
 
@@ -53,13 +53,14 @@ S1b is closed (`docs/s1b-closure-report.md`). Every open item has a milestone he
 - **M, done on `s1b-close` (session 145; capture row 30):** the first-July CPU moves of an August-start career are the club pass of 1 August (ComAgent_DailyClubPass with window status 2); ported with either transfer model, exact on probe 115 (25 moves, 555 squads, generator).
 - **O, done (session 145; T7 only; merged 2026-12-23):** the second daily search and club pass from MLDay_TrackerComponentsStep (`scout::run_agents_driver_step`).
 - **O, open (session 145; T7-L2):** the transfer deadline day's clock (EditData +0x1795DBC): the game can run the day step again on the same date while the user acts; the port runs it once. Matters only when the user plays on that day. S1c.
-- **O, S1c (session 145; RANK-1, user decision 2026-12-23):** the game rebuilds the club ranking twice a year (late June, about 29 December); the port never updates it. Ported, it changes every reference.
+- **O, done on `s1c-calendar` (RANK-1):** the club ranking is rebuilt on 26 June and 29 December as in the game; it changes every reference.
 - **Limit (session 145):** the kept club plans exist only with the search on; the default model still builds a plan at each use. A reader without write access to the World does not store a rebuilt plan (`club_plan.h`).
 - **M, done on `s1b-close` (session 145; capture row 29):** "1st window transfers" Disabled now also stops the default model's window days and the player events, and no longer stops the club pass (probe 115, career 3).
 - **Removed limit (2026-12-23):** the transfer frequency setting works in a career, because the original search is the default. Only the old behaviour model (`MlOptions{}`, `PES_ML_AGENTS=0`, `PES_AUDIT_AGENTS=0`; kept for the references without the search) ignores it.
   The lines about T7 below stay as its evidence and are no longer S1b obligations.
 - **S145-3 (O, found while proofreading the acceptance report, 2026-12-23):** in the IA2 runs with user loans the audit counter `loan_overdue_not_returned` is 1 at one October checkpoint and 0 at the next one
-  (ia2s141, ia2s145, ia2s145f; also `loan_buy`). Present before this session, so not a regression. Not examined; next step: name the player and his loan end date at that checkpoint.
+  (ia2s141, ia2s145, ia2s145f; also `loan_buy`). Present before this session, so not a regression. Cause (S1c package A): a short loan offered on 31 January is agreed after the window closed and runs on 1 July with the end date 30 June.
+  Open for S1c package C: what the original does with such a deal.
 - **M, done on `s1b-close` (session 145, D6):** scouting, player events and the computer clubs' offers for user players on by default (`ml::career_options`).
 - **O, open (S131-5, UI):** the settings screen must leave the current day's stop status as it was decided before the change.
 - **O, open (session 133):** August-start leagues outside league region 1 (if any) were not sampled for July matches; the call ownership of the match-triggered competition passes (under ML_DailyCompetitionStep or not) is unread.
@@ -205,7 +206,7 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
    2026-12-07) residuals, see section 3.
 5. **S1d:** the event-0x19 keep purge (needs ML_DayDriver's r13d and cStack_7c7) and message 0x1B's own free are outstanding; do not
    infer them (`private-reference/s1d/notes.md`).
-6. **B5:** reg 131 refill (L); C2 (European play-off held clubs) deferred to VM queue row 15.
+6. **B5:** reg 131 refill done in S1c package B; C2 (European play-off held clubs) deferred to VM queue row 15.
 7. **VM captures:** rows not staged in `docs/vm-capture-queue.md` (3, 5, 7, 8, 10, 11, 14-18). The user is at the VM when needed;
    probes via `src/tools/vm.sh` (Unraid VM), restore saves after each probe.
 8. **External-reference follow-ups (session 139, from the FootballLife catalogue; leads, not evidence):** (a) Done in session 145 (FINDINGS

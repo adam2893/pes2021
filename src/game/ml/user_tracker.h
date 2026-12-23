@@ -239,6 +239,10 @@ bool round_uses_window_end(uint32_t user_club, uint8_t round_kind, const Contrac
 // TeamContract_IncludesPlayer (0x140F41B40; PS4 0x12ABEE0, same reading): the TeamContract's ref vector (payload +0x18, `members`, the
 // exchange players) holds `player`; the TeamContract's own player (+4) is not compared (session 139 read; probable).
 bool team_contract_includes(const Contract& tc, uint64_t player);
+// The players UserClub_Tracker_HasPlayerWithStatus (0x140F02790) finds in lists 0..2 with the statuses 1, 3 and 4, as ScoutComponent_UserNegotiates
+// (0x140F1CC60) asks: every negotiation's last round, when its contract is registered with such a status, gives the contract's player and a
+// TeamContract's exchange players. Player indices in list order; probable (decompile).
+std::vector<uint32_t> negotiated_players(const UserDeals& d);
 // ComAgent_EvaluateNegotiation over list 4 for the negotiation holding `id` (A7 I3b): the live last-round contracts of the list-4
 // negotiations in its group, in posting order. nullopt: no list-4 negotiation holds `id`.
 std::optional<std::vector<uint16_t>> agent_group_last_contracts(const UserDeals& d, uint16_t id);

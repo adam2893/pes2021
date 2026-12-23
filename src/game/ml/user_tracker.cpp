@@ -182,6 +182,19 @@ std::optional<uint32_t> slot_subject(const ContractStation& s, const TrackerSlot
   return std::nullopt;
 }
 
+std::vector<uint32_t> negotiated_players(const UserDeals& d) {
+  std::vector<uint32_t> out;
+  for (const auto& list : d.lists)
+    for (const TrackerSlot& slot : list)
+      for (const Negotiation& n : slot.negotiations) {
+        const Contract* c = n.rounds.empty() ? nullptr : live(d.station, n.rounds.back());
+        if (!c || !(c->status == 1 || c->status == 3 || c->status == 4)) continue;
+        out.push_back(contract_player(*c));
+        if (c->kind == kContractTeam) for (uint64_t m : c->members) out.push_back(uint32_t(m));
+      }
+  return out;
+}
+
 const Contract* slot_round_contract(const ContractStation& s, const TrackerSlot& slot, uint8_t kind, size_t back) {
   for (const Negotiation& n : slot.negotiations) {
     if (back >= n.rounds.size()) continue;

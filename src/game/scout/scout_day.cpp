@@ -54,7 +54,10 @@ ScoutDayReport scout_day(ml::World& w, const ml::MlTables& t, bool stop_status_2
   if (stop_status_2)
     for (auto& rec : b.records)
       for (auto& s : rec.slots) s.flag = 0;
-  scout_upkeep(w, b, {});  // shortcut: no user-club negotiations (scout_upkeep's header)
+  std::vector<uint64_t> negotiating;
+  for (const uint32_t p : ml::negotiated_players(w.deals))
+    if (p < w.players.size()) negotiating.push_back(native_ref(w, p));
+  scout_upkeep(w, b, negotiating);
   if (w.date == w.season_start) return rep;
   scout_update_ratings(w, t, b);
   size_t active = 0;

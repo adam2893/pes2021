@@ -149,6 +149,9 @@ int main(int argc, char** argv) {
         rng.s = {0x2F3D2u, 1u, 2u, 3u};
         pes::ml::run_until(w, tab, rng, g.date);
         if (target != p46) {
+          // Reg 9's live lists between the reset and the February draw: the 28 direct clubs, and no group list.
+          for (const auto& [id, r] : g.reg_words)
+            if (id == 9 || r.w76 == 9) stale += (w.reg_teams.count(id) ? w.reg_teams.at(id).size() : 0) != (g.reg_teams.count(id) ? g.reg_teams.at(id).size() : 0);
           for (const auto& t : w.teams)
             for (const auto& s : t.competitions) {
               const int base = s.reg & 0x3FF;

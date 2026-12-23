@@ -605,12 +605,13 @@ void day_next_continental(DayCtx& c) {
         std::vector<int> reset{8, 9, 15};
         for (const auto& [id, c] : w.reg_words) if (c.w76 == 8 || c.w76 == 9 || c.w76 == 15) reset.push_back(id);
         clear_competition_slots(w, reset);
+        // The live lists go too: reg 9 holds the 28 direct clubs and its groups none until the February draw (edit45_se15, probe 114 of 3 January 2024).
+        for (int id : reset) w.reg_teams.erase(id);
         for (int reg : {8, 9, 15}) w.reg_teams[reg] = w.next_entrants[reg];
         file_records(8, make_playoff(w, w.next_entrants[8], t.lib_playoff_dates));
         file_records(15, make_group_stage(w, 15, w.next_entrants[15], t.afc_group_dates));
         // The stored lists are the next season's and have just become the live ones (FillEntrantLists copies them over, probe 45); the game stores
-        // new ones on 5 and 12 December. Keeping them made every later year reuse the 2021 lists (inferred: the clear is how this model renews the
-        // 5 / 12 December stores; whether the game empties its store on the copy is not read).
+        // new ones on 5 and 12 December. The copy empties the store (edit45_se15: regs 8 and 9 hold no stored list on 1 January).
         for (int reg : {8, 9, 15}) w.next_entrants.erase(reg);
         ++R.continental_builds;
       }
@@ -649,7 +650,7 @@ void day_next_continental(DayCtx& c) {
           if (order.size() == 32) {
             w.reg_teams[9] = order;
             // Reg 9 holds slots (the groups' aggregate). A playoff winner's reg 9 slot follows its tie slot and precedes its group slot (probe 46
-            // dump 1, clubs 1929, 2695, 1256): entered here. Whether the 28 direct clubs enter on 1 January instead is not observable in the dumps.
+            // dump 1, clubs 1929, 2695, 1256): entered here, as the 28 direct clubs are (probe 114: no reg 9 slot on 3 January and 1 February 2024).
             enter_competition(w, 9, order);
             file_records(9, make_group_stage(w, 9, order, t.lib_group_dates));
             ++R.continental_builds;
@@ -1064,7 +1065,7 @@ void day_reg106(DayCtx& c, bool found, uint32_t next_date, int64_t today) {
   // (played) and are now unplayed 2 / 5 / 8 January 2022 matches in the same slots, same regulation words, list rewritten.
   // The date rows are the three at 0x14298E788. probable (slots, dates, rounds). The new club list is picked by pick_reg106
   // (FUN_1413598c0 on the event type 0x34 day, 26 December; 0x141357AD0 only stores it): probe 45 gives the game's four clubs
-  // in order. shortcut: the pick uses the state at the step start, the game's runs on 26 December.
+  // in order. Event 0x34 makes 26 December a stop day in every year's table, so this step starts on it and the pick sees that day's state.
   if (t.xmas_dates.size() == 3 && w.reg_words.count(106) && w.reg_teams.count(106) && w.reg_teams[106].size() == 4) {
     const uint32_t nd = found ? next_date : date_from_day_number_impl(today + 1);
     const int64_t d27 = day_number(make_date(int(nd & 0xFFFF), 12, 27));

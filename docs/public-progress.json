@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-23",
-  "focus": "The career simulation stage (S1b) was accepted on 23 December 2026. Now: the computer clubs' original transfer search (T7), starting with its one open difference, too few transfers in January",
+  "focus": "The career simulation stage (S1b) was accepted on 23 December 2026. Now: the computer clubs' original transfer search (T7). Its January volumes now match two recorded careers; the remaining rules, long runs and a check with a modded database come next",
   "areas": [
     {
       "name": "Standard career creation",
@@ -181,14 +181,14 @@
     {
       "name": "Computer-club transfers",
       "status": "approximate",
-      "text": "The default simulation uses a behavioural transfer model. A reconstruction of the original search exists and is close to the game in the summer windows, but its January windows are too quiet, so it stays off and becomes its own stage. Until then the game's 'transfer frequency' setting has no effect. The setting that switches the first transfer window off is respected.",
-      "why": "The default model aims to maintain plausible squads, free-agent pools, transfer volumes and loan activity over multiple seasons. It does not select the same players as the original or spread the moves over the window in the same way. The reconstruction of the original search follows the recorded volumes in August 2020 and summer 2023 closely, also at the lowest and highest transfer frequency; in January it makes too few moves and the cause is not found.",
+      "text": "The default simulation uses a behavioural transfer model. A reconstruction of the original search exists and is now close to the game in summer and in January; it stays off until its own stage is complete. Until then the game's 'transfer frequency' setting has no effect. The setting that switches the first transfer window off is respected.",
+      "why": "The default model aims to maintain plausible squads, free-agent pools, transfer volumes and loan activity over multiple seasons. It does not select the same players as the original or spread the moves over the window in the same way. The reconstruction of the original search follows the recorded volumes in August 2020 (also at the lowest and highest transfer frequency), summer 2023 and January 2023 and 2024 closely. It is not enabled yet.",
       "implemented": "A behavioural transfer model by default; a reconstruction of the original search and negotiation exists behind an option. The search exclusion of players in the user's open offers and agreed deals is reconstructed from the game in the original-rule search and applied the same way in the default model.",
       "static": "The original search and negotiation, including the exclusion of players in the user's open offers and agreed deals, are reconstructed from the executable behind an option.",
-      "runtime": "Four recorded careers. The computer clubs' moves on 1 August 2020 (25, 24 and 23 deals) agree completely with the game. With the original search switched on, summer 2023 gives 875 to 904 permanent moves against the game's 888, January 2024 151 to 176 against 213; the default model gives 989 to 998 and about 250. With the first window disabled the game and both models make the same 2 moves.",
-      "uncertainties": "The original search made too few January moves; most of that came from starting a cycle of the search at the wrong point, a small difference may remain; the default model ignores the transfer frequency setting and spreads the moves differently from the game.",
+      "runtime": "Four recorded careers. The computer clubs' moves on 1 August 2020 (25, 24 and 23 deals) agree completely with the game. With the original search switched on, ten simulated courses give 204 to 252 permanent moves in January 2023 against the game's 244, 190 to 233 in January 2024 against 213, and 818 to 908 in summer 2023 against 881; the default model gives about 1,000 in summer 2023 and about 250 in January 2024. With the first window disabled the game and both models make the same 2 moves.",
+      "uncertainties": "With the original search on, clubs release slightly fewer players than in the game and return slightly more loans in summer. The default model ignores the transfer frequency setting and spreads the moves differently from the game.",
       "blocked": "",
-      "next": "Active stage (T7): find why January has too few moves, first by comparing recorded game states and running original functions in the emulator; then the remaining rules, long runs and a check with a modded database.",
+      "next": "Active stage (T7): the remaining rules of the search, five-season runs and a check with a modded database; then the decision to switch the search on by default.",
       "verification": [
         "behavioural",
         "longrun"
@@ -417,8 +417,7 @@
     {
       "group": "Current work: the computer clubs' original transfer search (T7)",
       "items": [
-        "Find why January has too few transfers, from recorded game states and original functions run in the emulator.",
-        "Finish the remaining rules: the second daily club pass, player valuations, the clubs' lists after loading a career, and bids for the manager's players.",
+        "Finish the remaining rules: player valuations, and bids for the manager's players.",
         "Long runs, repeated random courses and a modded database; then the search becomes the default."
       ]
     },
@@ -770,6 +769,11 @@
       "date": "2026-12-23",
       "title": "Career simulation stage accepted",
       "text": "The Master League simulation stage (S1b) is formally accepted within its documented scope and limits. After the merge, all 161 tests passed and every long comparison run was identical to the approved references. A check of the emulator evidence compared the program file's initial data with the running game: no result the stage rests on is affected. Known gaps are assigned to later stages: one loan returned late in a scripted career, the knockout rounds of national tournaments, wage adjustments of star players, and creating a career in the program itself. The next stage is the computer clubs' original transfer search."
+    },
+    {
+      "date": "2026-12-23",
+      "title": "The quiet January is explained and fixed",
+      "text": "With the original transfer search switched on, computer clubs made too few deals in January. Three causes were found in the game's code and confirmed on recorded careers: the clubs' search follows a cycle that belongs to the saved career, every club gets a second look for players each day, and clubs keep planning with a slightly old picture of their own squad. January 2023 and 2024 now lie inside the spread of ten simulated courses. The search is still off by default until its stage is complete."
     }
   ],
   "roadmap": [
@@ -793,7 +797,7 @@
       "id": "T7",
       "name": "Original transfer search",
       "status": "active",
-      "summary": "The computer clubs' own search and negotiation rules. Close to the game in summer. The quiet January is largely explained: the clubs' search follows a cycle that the game keeps in the save, which the reconstruction must learn to do. A bounded checklist defines when the stage is done; the search stays off until then.",
+      "summary": "The computer clubs' own search and negotiation rules. Close to the game in summer and, since 23 December, in January. A bounded checklist defines when the stage is done; the search stays off until then.",
       "reviewed_at": "2026-12-23",
       "track": "reconstruction"
     },

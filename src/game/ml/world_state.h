@@ -37,7 +37,7 @@ static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new f
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
 // A7 path E: World::Finance last_fee, wage_commit and ledger form the "user_ledger" component (present only once set).
 // A7 path U2a: UserDeals::agent_lists and first_unsupported form "user_agent_lists" (present only once set).
-static_assert(sizeof(pes::ml::World) == 11040, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 11064, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 224, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
@@ -211,6 +211,11 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     for (const auto& b : W.agents.index.buckets) {
       w.i(int64_t(b.size()));
       for (const auto& e : b) { w.i(e.player); w.i(e.team); w.i(e.league_value); w.i(e.flags); w.i(e.mask); }
+    }
+    w.i(int64_t(W.agents.plans.size()));
+    for (const auto& [h, p] : W.agents.plans) {
+      w.i(h); w.i(p.tier); w.i(p.average); w.i(p.id_sum);
+      for (const auto& e : p.squad) { w.i(e.player); w.i(e.slot); w.i(e.rating); w.i(e.slot_pos); w.i(e.age); w.i(e.flags); }
     }
   }
   // B3 (session 90): the scout component with the gate and date fields the scout day reads or writes. Present only when the host seeded

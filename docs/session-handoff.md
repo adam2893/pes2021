@@ -32,8 +32,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 146):** milestone **T7**, branch `t7-january`, `docs/t7-checklist.md` item **W3**: keep the search's lists, cursors and sets in the career save, as the game does. J1 is done: most of the January shortfall was the port starting this cycle
-  at its first set (FINDINGS "T7 item J1"); with the right position both captured Januaries come close to the game or contain it. No code changed yet.
+- **NEXT (session 146):** milestone **T7**, branch `t7-january`, `docs/t7-checklist.md` items **W2, W4, W7**, then W5 and W6 once on the final code, then one full gate chain and the user's approval of the new search-on references.
+- **Done on `t7-january`, not merged:** W3 (search cycle in the career save, save version 32), W1 (second daily search and club pass), J2 (kept club plans). Both captured Januaries now lie inside ten random courses, August 2020
+  in 16 of 18 intervals; 40 of 40 focused tests pass. Full gates not run yet; the search-off references must stay identical. FINDINGS "T7 items W3, W1, J2 and A3".
 - **Milestone:** T7, the computer clubs' original transfer search as the default (approved 2026-12-23). **S1b is formally accepted and closed** (2026-12-23, `docs/s1b-closure-report.md`
   section 9); reopen it only for a concrete finding that blocks acceptance. Its open items, by milestone: first section of `docs/s1b-obligations.md`.
 - **Checks done at the acceptance:** private backup repaired and pushed; emulator evidence compared with the running game's data, no S1b evidence affected (FINDINGS "S1b acceptance: emulator evidence check").
@@ -44,7 +45,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   - Probe 115, careers 2 and 3: transfer settings and stops follow the port's rules; first window Disabled corrected (7381834).
   - Defaults (user decision D6): `ml::career_options` switches on scouting, player events and incoming offers for a career with a user club; `MlOptions{}` stays the bare set for tests.
     `pes_host --ml-days` starts only from a memory dump, which has no scout state; new careers are created by library code and the audits.
-  - T7 only (off by default): the day's second club search after the first one's deals (033e332). DailyClubPass's second daily call from the tracker step is open (O).
+  - T7 only (off by default): the day's second club search after the first one's deals (033e332). The second daily call from the tracker step followed on `t7-january`.
   - IA2 scenario `loan_buy` added (09e5ce7). Row 29's difficulty settings answered by emulation (afd42f2).
   - `august_start_gate_test` now expects the moves on 1 August, by probe 115's evidence (told to the user at the approval).
 - **Session 145, `winter-order` merged into master (abb7edb):** European finals draw and reg 46 (f96c5dd), T7 1 January order (dff43ce); probes 113 and 114 analysed.
@@ -53,14 +54,14 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **`docs/t7-checklist.md`**, in its section 4 order: W3, W1, January again with ten random courses (J2 only if the game lies outside them); then W2, W4, W7; W5 and W6 once on the final code; J3 (one capture) only if the cause stays open.
+1. **`docs/t7-checklist.md`**, in its section 4 order: W2, W4, W7; then W5 and W6 once on the final code. J3 (a capture) is not needed.
    Scope rule there: a discovery joins only if it breaks one of the criteria A1 to A8.
 2. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
 3. **After T7:** S1c, then the order of guide v5 section 18.
 
 ## 3. Blockers and unsupported boundaries
 
-- **VM** 100.88.38.86: shared with the match-engine session, which reported it free on 2026-12-23 (its me_* files stay in `probe6`). Ask that session before use and tell it afterwards; T7 needs no VM before J3.
+- **VM** 100.88.38.86: shared with the match-engine session, which reported it free on 2026-12-23 (its me_* files stay in `probe6`). Ask that session before use and tell it afterwards; T7 needs no VM.
   The saves from before probe 115 were restored and compared (7 of 7 files equal). About 11 GB free. Unguarded reads in a breakpoint script freeze the game: every handler sets EditData itself and wraps reads in .catch.
   A paused cdb can be driven remotely by WriteConsoleInput (`private-reference/probe112/rescue6/send112d.ps1` via an interactive task). Fetch logs with `vm.sh 'type <path>' > file`, binaries with certutil -encode + type + `base64 -D` (scp works again since probe 114). Run VM watch scripts with `powershell -ExecutionPolicy Bypass -File` (probe 108's watcher
   failed without it). Probe files go only through `push_probe.sh`. cdb consoles must start minimized when a tool needs the game in the foreground.
@@ -74,12 +75,12 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- None open.
+- **Club ranking:** the game rebuilds it twice a year (late June, about 29 December), the port never. Porting it changes the default model's references: now, or in a later milestone? (`docs/s1b-obligations.md`, session 145)
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
 
-- Save v31 on master (`kWorldSaveVersion` 31, RegWords::next; v30 and older refused). Version history: FINDINGS and `world_save.h`.
+- Save v32 on `t7-january` (`kWorldSaveVersion` 32: search layers in the career save; v31 and older refused, no conversion); master has v31. Version history: FINDINGS and `world_save.h`.
 - Baselines (2026-12-23, from s145f*): gates.sh default c27k; scouting-off c27koff (`c27k_refs.sha256`); fresh career fc1j (`fresh.sh <tag> <tree> build-opt fc1j`); career defaults fd1
   (`PES_AUDIT_DEFAULTS=1 sh fresh.sh <tag> <tree> build-opt fd1`); IA2 ia2s145f with mixed, mixed_retry and loan_buy (`private-reference/ia2b/ia2s145f_refs.sha256`). All read-only.
   Previous c27j / c27joff / fc1i / ia2s145 and c27i / c27ioff / fc1h / ia2s141 kept.
@@ -89,7 +90,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
-- Session 145 (2026-12-23, last): S1b accepted; T7 next, bounded checklist before implementation; emulation, held captures and automated runs before manual probes; VM shared with the match engine.
+- Session 145 (2026-12-23, last): T7 steps approved: cycle in the save, second daily check, January with ten courses, the five-pass offset without fitting, no loss in summer, frequency or squads; offline evidence first.
+- Session 145 (2026-12-23): S1b accepted; T7 next, bounded checklist before implementation; emulation, held captures and automated runs before manual probes; VM shared with the match engine.
 - Session 145 (2026-12-23, later): references and merge approved; report contents fixed; any post-merge difference is reported; then the acceptance request.
 - Session 145 (2026-12-23): T7 off in S1b and its own milestone, no workaround for the frequency setting; scouting, player events and incoming offers on by default, verified together;
   combine gate runs where safe; no wider scope unless a discrepancy blocks acceptance; VM released to the match engine.

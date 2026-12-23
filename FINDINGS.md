@@ -5525,8 +5525,8 @@ No draw was added or removed.
   - Leg A's A3 also passes with the same plan and probe 86's tracked refs (stated substitution; leg A did not capture the table).
 - **Residual: the plan cache.** Built from the 18 March dump itself, one entry differs: player 313's rating at his covered
   position fell from 77 to 76 on 18 March. The game still used the plan cached before that day (`ComAgent_ClubPlan_Invalidate`
-  0x140F5DA70 rebuilds only when the squad count or the sum of squad ids changes). The cache is runtime state and is not modelled.
-  In the host, plans are rebuilt at each use. Tracked as a residual of B3 and of the agents' TierOf (FINDINGS 2026-11-17).
+  0x140F5DA70 rebuilds only when the squad count or the sum of squad ids changes). The cache is runtime state and was not modelled.
+  **Updated 2026-12-23 (session 145, T7 item J2):** with the original transfer search on, the port keeps the plans as the game does. With the search off, plans are still rebuilt at each use, so this residual stays for the default model.
 
 ## 2026-12-04 (session 86): toolchain moved to Ghidra 12.2 (user decision 2026-12-04)
 
@@ -9105,9 +9105,64 @@ state. The game keeps it in the save. The port loses it at every load, and every
 - **Test 2, January 2024, another career (probe 114), cycle computed only from the date (250 passes), chained from 7 March 2023, 31 December to 1 February:** game 213 / 217 / 17; cycle at its start (two courses) 179, 182 / 135, 121 / 15, 14;
   computed (two courses) 184, 220 / 193, 177 / 16, 28.
 - **The game was 5 passes further than computed in January 2023 (probable).** Its deals by layer and day show the lowest layer's free signings from 7 to 29 January, 23 days, one full set; layers 2 and 3 are 5 passes ahead, layers 0 and 1 are
-  compatible with it. With 5 passes added, the port's free signings start on 7 January as in the game, none fall on the 30th, and 1.6 on average come on the 31st (game 0); 59 to 73 in ten courses; loans and permanent moves stay about as in the table. Cause not known; guess: a save loaded
-  on a window day runs that day's pass again (the probes of that career were loaded several times that summer).
+  compatible with it. With 5 passes added, the port's free signings start on 7 January as in the game, none fall on the 30th, and 1.6 on average come on the 31st (game 0); 59 to 73 in ten courses; loans and permanent moves stay about as in the table. **Cause found later the same day** (entry "T7 items W3, W1, J2 and A3"): the deadline day repeats its
+  day step; the log has 31 August 2022 six times. The guess written here first, a pass repeated by loading a save, is refuted by the save files.
 - **Left of the gap:** permanent moves of January 2023 stay below the game (at most 238 against 244). Whether that is more than chance is for the ten-course check (W5).
 - **Consequences.** (1) W3 is answered in kind: the clubs' lists, cursors and sets belong to the career save; the port keeps them only in a session snapshot (`world_save.h`), so a loaded career restarts the cycle. To be ported.
   (2) Earlier January comparisons started from captures without the cycle and understate the port; the session 145 "January shortfall" figures are superseded. (3) No capture is needed for J3 at this point.
 - Tools: `private-reference/t7/jan/` (jan_day.cpp, jan_daily.cpp, setsig.cpp, layers_of.cpp, bylayer51.py, phase.py). Cross-platform coverage: Windows captures decide a question of state; the PS4 file was not used.
+
+### Session 145, T7 items W3, W1, J2 and A3 (2026-12-23): the January gap is closed; the search cycle, the second daily call and the kept club plans (Tracks B and C, branch `t7-january`)
+
+Gameplay: with the original transfer search on, computer clubs now make as many deals in January as in the game. Three things were missing: the turn-taking of the clubs was lost at every load, clubs got only one of their
+two daily looks for players, and the game's clubs plan with a slightly old picture of their own squad, which the port refreshed every day. All of it is behind the search switch, which is still off by default.
+
+- **W3, the cycle belongs to the career save (confirmed).** `MLNegotiations_WriteSaveBlock` 0x140F717B0 writes each search layer's cursor, set and club list; `MLNegotiations_LoadSaveBlock` 0x140F6DA40 reads them back through
+  `PlayerSearch_Layer_Construct` 0x140F9A2B0, `PlayerSearch_Layer_AddClubsInBand` 0x140F9BF00 (all 700 saved handles, filtered by the ranking of the day of the load, no shuffle) and `PlayerSearch_Layer_Store` 0x140F76340.
+  The block was found in all ten career saves held. Port: `scout::reload_search_layers`, called by `career_loaded`; the layers are in the career save.
+- **Save version 32.** Older saves (31 and before) are refused, as at every earlier version; there is no conversion. A load does what the game's does: it keeps cursors and sets, sorts the clubs into the layers by today's ranking,
+  builds the search index again and starts without club plans. So a resumed career continues the cycle, but its later deals differ from those of the uninterrupted run. New career, 14 months, four saves and loads: the cycle is identical at every date;
+  August 2021 gives 510 permanent moves, 232 loans and 190 free signings uninterrupted, 507, 239 and 156 resumed. A session snapshot, which keeps everything, continues exactly.
+- **One pass per window day, proved from the save files (confirmed).** Between consecutive saves of two careers the cycle moved by exactly 33, 60, 4, 3, 26, 19, 60 and 34 passes, the number of window days including the save's own day.
+- **The five extra passes of January 2023 (probable).** On the transfer deadline day the game shows a clock (EditData +0x1795DBC, 12 at its start); the user's actions count it down and the day step can run again on the same date.
+  Probe 51's log has 31 August 2022 six times and 31 January 2023 twice. 62 window days and five repeats give 67 passes, the position inferred earlier from the deals alone. Nothing was fitted. The game's lowest layer
+  confirms it: none of its 152 clubs bought on the two days when that position closes their processes. From creation to 30 May 2021 another career had 64 passes, 2 or 3 more than its window days; the same clock would explain it
+  (guess: no log of that career). The port has no deadline clock: a user who plays on that day gets one pass.
+- **W1, the second daily look (probable; exact on one captured day).** `MLDay_TrackerComponentsStep` 0x140F67E10 calls `ComAgent_DriverStepSearch` 0x140F2E230 and then the club pass, before the date advances. The first searches again
+  for clubs that are still short, on a stop day or a season-switch day; the second acts on days of window status 2. Port: `scout::run_agents_driver_step`. `season_start_club_pass` test: 25, 24 and 23 deals exact, 0 of 555 clubs different.
+  It runs only with the search on.
+- **J2, the kept club plans (probable).** The clubs' agent keeps one plan per club (map at agent +0xAD8). `ComAgent_ClubPlan_RebuildOnChange` 0x140F2B670 builds it again only when the number of players or the sum of their ids changes
+  (`ComAgent_ClubPlan_Invalidate` 0x140F5DA70). Apart from constructor and destructor nothing else uses the map (displacement scan), and the save has no part for it. A player who retires and returns as a youth keeps his id,
+  so on 1 January a club can still plan with its retired starter and look for a replacement much later, or not at all.
+  - How it was found: with W3 and W1 in, ten courses of January 2023 gave 469 to 499 deals against 521. The surplus sat in the lowest layer in one set; demand was equal, and the deals the port did not make were explained only by an older plan
+    (at least 28 of 42 by the squads of 19 December or 1 January). 149 clubs held the same players across 1 January while 539 records were reborn.
+  - Test on another career (probe 73, 7 and 8 July 2022): of 54 captured search results of clubs with an unchanged squad, 51 fit both plans, 3 fit only the plan of 1 July, none fits only a rebuilt one, none fits neither.
+  - Port: `scout::agent_club_plan`, `AgentState::plans`; used by the search, the club pass, the scouts, the player events, the acceptance chance and the user's renewals when the search index exists. A reader without write access gets the same plan
+    but does not store a rebuilt one (shortcut, documented in `club_plan.h`). With the search off nothing changes.
+- **Ten random courses against the game (minimum / median / maximum):**
+
+| | game | port |
+|---|---|---|
+| January 2023 permanent / loans / free signings | 244 / 205 / 72 | 204-230-252 / 189-194-228 / 61-75-78 |
+| January 2024 permanent / loans / free signings | 213 / 217 / 17 | 190-212-233 / 172-194-233 / 15-18-26 |
+| Summer 2023 permanent / free signings | 881 / 85 | 818 to 908 / 74 to 91 |
+| Summer 2023 new loans, two sets of ten | 328 | 261 to 314; 283 to 334 |
+| Summer 2023 releases / loan returns | 66 / 214 | 51 to 58 / 239 to 252 |
+| January 2024 releases / loan returns | 59 / 251 | 36 to 47 / 216 to 251 |
+
+  Releases lie outside in both windows, loan returns in the summer (January at the edge), as they did before J2; the default model misses these and nearly every other count (summer 2023: 990 to 1012 permanent moves, 566 to 577 loans, 143 to 155 free signings).
+- **August 2020, three transfer frequencies (A3, confirmed): there is no lag.** First comparisons put the game one to three passes behind the port. The captures hold the answer: EditData +0x1789478 is the last day whose day step has
+  finished. It is written at the end of `ML_DayStep_Outer` (0x141301879) and otherwise only at creation. In all 22 captures taken on arrival at a stop in August it is the day before the stop; `MLDay_AdvanceJob_Run` 0x141307150 tests for the stop between the
+  date change and that day's step. The comparison had run one day too far in each interval. A save file, unlike a capture on arrival, includes its own day. Corrected, ten courses per career:
+  - Frequency normal: 30 (22 to 37), 183 (174 to 219), 21 (14 to 25), 199 (200 to 241), 114 (93 to 123), 108 (98 to 122), 55 (48 to 71).
+  - Frequency lowest for three days: 1 (1 to 4), 0 (1 to 4), 1 (0 to 3); then highest: 36 (21 to 36), 61 (59 to 81), 137 (122 to 152), 71 (57 to 80), 44 (28 to 45), 385 (339 to 392), 146 (132 to 164), 129 (128 to 166).
+  - 16 of 18 intervals lie inside, the other two miss by one deal. Per layer and kind the distance is 82 over 96 and 97 over 144 cells, what chance alone gives. No code was changed for this.
+- **Squads (ten courses, 30 June 2023 to 1 February 2024, `t7/w5/comp.cpp`):** no club under 18 players, without a goalkeeper or short in midfield or attack, as in the game; median squad per position equal in the summer and within one in January;
+  clubs under 23 players 15 (14 to 22) and 28 (21 to 31), over 34 players 42 (42 to 51) and 48 (41 to 55), on loan 458 (411 to 458) and 384 (343 to 397). The default model is further away (under 23: 2 to 5, over 34: 21 to 23, on loan 703 to 717).
+  Small known differences: 50 to 70 too many rostered players of 16,000; the pool holds 28 to 37 free agents of state 4 in February where the game has 4 (not followed up).
+- **Side finding, not T7:** the game rebuilds the club ranking twice a year (late June and about 29 December); the port never updates it. The game's own January ranking put into the port does not change the January totals (447 to 497 before J2 with it). It would change the
+  default model's references, so it is registered for the user's decision.
+- Tests: 40 of 40 focused tests pass on the final tree, among them `season_run`, `season_start_club_pass`, `daily_club_pass` (1,238 and 711 draws exact), `layer_pass` (29 of 29), `agents_snapshot` (checks 10 and 11 new), `world_save_unit`.
+- Not verified: the full gates; what happens to the plans of a career loaded inside a running game; the second look on a stop day of the game (reading only).
+- Tools: `private-reference/t7/w3/`, `w1/aug/` (aug_step.cpp), `jan/` (run10.sh, plan73.cpp), `w5/`. Cross-platform coverage: Windows only. The question is what the pinned Windows version keeps between days and in its save, and captures and save files of that version decide it;
+  the PS4 reference has no pair for 0x140EE1920.

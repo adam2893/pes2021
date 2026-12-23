@@ -79,7 +79,7 @@ struct AgentDayReport {
   bool ran = false;                // `date` is a transfer-window date
   bool club_pass = false;          // a day with calendar event 3 or 6 (FUN_141576950)
   size_t planned = 0;              // PlanTransfer calls (club passes and layers)
-  bool second_pass = false;        // the clubs searched again after the flush (window status 2)
+  bool second_pass = false;        // the clubs searched again after the flush (day status 2)
   size_t second_planned = 0;       // its PlanTransfer calls, counted in `planned` too
   std::vector<PassDeal> deals;     // executed, in queue order
   size_t refused = 0;              // planned deals the flush's re-check refused
@@ -93,7 +93,16 @@ struct AgentDayReport {
 // ml::first_window_open): the club pass on a day with event 3 or 6, the four layer passes (w.agents). Then ComAgent_DailyClubPass, which has no such gate: the flush and, on a day of
 // window status 2, one more club pass with its flush. The renewals that DailyWork runs
 // first on those days are the caller's (the season and winter switches). The World is dated `date` while the agents run.
+// Not reproduced: ComAgent_DailyClubPass on a day outside the windows. No capture shows a club short of players there, or joining one.
 AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng, uint32_t date);
+
+// The agents' part of MLDay_TrackerComponentsStep (0x140F67E10, in ML_DayDriver after the user club's scouts), for a step that starts on a day
+// the game stopped on for the user (day status 2; the game has stored today in +0x1789474 by then). First 0x140F2E230: the club search while
+// ComAgent_DailyWork's gate holds, and on a window's last day (calendar event 5 or 8, a stop day too). Then ComAgent_DailyClubPass a second
+// time that day. On any other day this part does nothing. A search does something only for a club still short of players, for example after a
+// refused offer in the day's first pass.
+// exact: probe 115's career 3, where club 1595 takes players 7511 and 7958 on 1 August 2020 (season_start_club_pass_test).
+AgentDayReport run_agents_driver_step(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng);
 
 // FUN_14150D990 at creation in game kind 9 (no match in the day table yet, +0x17B5788 = 0; +0x1789480 is World::transfer_stops): today's calendar events
 // in slot order through its switch until one gives 2, then 2 becomes 1 when the August-start flag is set.

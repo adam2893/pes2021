@@ -27,7 +27,7 @@ S1b is closed (`docs/s1b-closure-report.md`). Every open item has a milestone he
 
 - **M, done (dff43ce):** the 1 January step with the CPU agents: ageing before the agents' pass, the retirees' youth path last (row 23, probe 114).
 - **M, done (f96c5dd; references c27j / fc1i / ia2s145, user approval 2026-12-22):** key 13 (reg 41) fires in 2020, 2023, 2027; reg 46 drawn and filed; filing order of the 5 August step (row 11, probe 114).
-- **M, open (T7 A3):** January volumes: two independent game Januaries (2023 and 2024) lie above every port seed; most of the gap is 17-year-olds (loans 80 against 25 to 38). The supply is equal (clubs' 16-year-olds on 31 December: game 1146, port 1174 and 1175; squad sizes alike), so the lead is the agents' January decision rate. No fitting.
+- **M, done on `t7-january` (T7 A3):** January volumes: search cycle in the save, second daily call, kept club plans; both captured Januaries now lie inside ten random courses (FINDINGS "T7 items W3, W1, J2 and A3").
 - **O, done on branch `s1b-close` (S145-1):** the 1 January step develops the players after the builds, as the game does (order observed on probe 45, FINDINGS "closure package A"). Moves the default baseline from the step into 2 January 2022.
 - **O, open (S145-2):** regs 42, 43 and 45 (knockouts of the European, Asian and American finals) are not filled after their groups; date rules read, not ported; no capture of July 2024.
 
@@ -43,7 +43,10 @@ S1b is closed (`docs/s1b-closure-report.md`). Every open item has a milestone he
 - **O, open (session 133; user decision 2026-12-18):** original-game verification of the negotiation exclusion rule (an outstanding user offer and a queued agreed deal keep the player out of CPU searches during a window) belongs in the grouped VM capture plan where practical (`docs/vm-capture-queue.md`).
 - **M, done (session 133, merged 8bb5c60; references fc1g / ia2s133; the bounded audit closed):** the August-start audit: gates for ML_UserClub_DailyStep (growth, weekly roll, points roll), the morale pass, ML_UserClub_DailyUpdate, both objective halves, ML_Finance_DailyUpdate with the monthly settlement, and the summer-window model days (FINDINGS "Session 133"; b82111e).
 - **M, done on `s1b-close` (session 145; capture row 30):** the first-July CPU moves of an August-start career are the club pass of 1 August (ComAgent_DailyClubPass with window status 2); ported with either transfer model, exact on probe 115 (25 moves, 555 squads, generator).
-- **O, open (session 145; T7 only):** ComAgent_DailyClubPass runs a second time each day from MLDay_TrackerComponentsStep; on a day of window status 2 a club still short after `run_agents_day`'s second search would search once more. Not ported.
+- **O, done on `t7-january` (session 145; T7 only):** the second daily search and club pass from MLDay_TrackerComponentsStep (`scout::run_agents_driver_step`).
+- **O, open (session 145):** the transfer deadline day's clock (EditData +0x1795DBC): the game can run the day step again on the same date while the user acts; the port runs it once. Matters only when the user plays on that day. S1c.
+- **O, open (session 145; needs the user's decision):** the game rebuilds the club ranking twice a year (late June, about 29 December); the port never updates it. Ported, it would change the default model's references.
+- **Limit (session 145):** the kept club plans exist only with the search on; the default model still builds a plan at each use. A reader without write access to the World does not store a rebuilt plan (`club_plan.h`).
 - **M, done on `s1b-close` (session 145; capture row 29):** "1st window transfers" Disabled now also stops the default model's window days and the player events, and no longer stops the club pass (probe 115, career 3).
 - **Limit while T7 is off (session 145; user decision 2026-12-23):** the transfer frequency setting has no effect in the default transfer model. No workaround. T7's open items moved to the T7 milestone
   (`docs/t7-promotion-assessment-2026-12-05.md` section 0); the lines about T7 below stay as its evidence and are no longer S1b obligations.
@@ -340,8 +343,7 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
   (VM row 22). Stage 1 / 2a port (master 89dd632, user_tracker.{h,cpp}): no producers; shortcuts marked in code: scouting, agents and
   deal execution still once per stop (tracker / station per date), free-list order guessed, apply-on-activation and messages
   118 / 109 / 0x10C00xx reported only, 100-entry set removal reported only, list-0 subject table and list 2 not ported.
-- T7 January (session 98): our 10-seed spread (free 58-68, loan 169-195, perm 192-230) lies below the game's single run (72 / 205 /
-  244) on all three: suspected systematic, not established; no tuning; independent game January captures needed.
+- T7 January (session 98): closed in session 145, see above.
 - T7 late-July fix: agents on only; with agents off the same release changes C25 (see queue item 1 decision (a)). A3 acceptance is
   provisional: one game run against our seed spread.
 - B3: probe 92's scout block is an audit fixture for the probe38/edit38_1 start, not evidence of a career load's scout state. The +0xE8
@@ -351,7 +353,7 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
 
 ## D. Persistent state (current requirements)
 
-- Current save version: v31 (session 136, RegWords::next; v30 and older refused). Version history: FINDINGS and git.
+- Current save version: v32 on `t7-january` (session 145: the search layers in the career save, the club plans in the session snapshot; v31 and older refused, no conversion). master has v31. Version history: FINDINGS and git.
 - Session 128: EditData +0x1674D94 (user wake date) is held only through its scout writer as `World::scout_list_date` (save v11); its
   other writers are not ported (section 3), so the saved value is incomplete for the window-status reader (not used by the port).
   Session 130 (branch `wake-date`): renamed `World::user_wake_date`, same slot; the sweep and the scout no-result write keep it; the

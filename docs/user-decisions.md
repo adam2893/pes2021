@@ -2,6 +2,9 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 145, **T7 steps** (2026-12-23, user): keep the search cycle in the career state, verify uninterrupted against resumed runs, version the save and state the compatibility; port the second daily check from the original code;
+  repeat January over ten random courses; explain the five-day offset of January 2023 without fitting to the observed totals; show that summer, transfer frequency, squads and earlier results do not get worse; then the rest of the
+  bounded checklist and one consolidated verification. Offline evidence first; no wider scope.
 - Session 145, **S1b formally accepted** (2026-12-23, user), within its documented scope and limits:
   - Closed in the guide, handoff, dashboard and Hindsight; report, verification history and references kept. Remaining limits and defects registered with their milestones (overdue loan, national knockouts, star wages,
     career creation in the program). S1b is reopened only for a concrete finding that blocks acceptance.

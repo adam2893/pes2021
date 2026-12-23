@@ -73,7 +73,7 @@ ScoutDayReport scout_day(ml::World& w, const ml::MlTables& t, bool stop_status_2
       rep.issues.push_back("scout day: a step is due but the World has no user club; skipped");
       continue;
     }
-    const ClubPlan plan = build_club_plan(w, t, size_t(user - w.teams.data()));  // FUN_140EE1920's copy, rebuilt per step
+    const ClubPlan plan = agent_club_plan(w, t, size_t(user - w.teams.data()));  // FUN_140EE1920's copy
     ScoutStepInput in;
     in.tables = &t;
     in.scout = &t.scout;

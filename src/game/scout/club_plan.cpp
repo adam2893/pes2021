@@ -21,6 +21,19 @@ uint32_t under(int rating, int low) {
   return kCover;
 }
 
+uint32_t squad_id_sum(const ml::World& w, const ml::Team& tm) {
+  uint32_t sum = 0;
+  for (uint32_t idx : tm.roster) if (idx < w.players.size()) sum += w.players[idx].id30;
+  return sum;
+}
+
+// The kept plan while ComAgent_ClubPlan_Invalidate (0x140F5DA70) lets it stand, else null.
+const ClubPlan* kept_plan(const ml::World& w, const ml::Team& tm) {
+  const auto it = w.agents.plans.find(tm.handle);
+  if (it == w.agents.plans.end() || it->second.squad.size() != tm.roster.size() || it->second.id_sum != squad_id_sum(w, tm)) return nullptr;
+  return &it->second;
+}
+
 }  // namespace
 
 int plan_flag_weight(uint32_t flags) {
@@ -48,6 +61,7 @@ ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team)
   const ml::Team& tm = w.teams[team];
   ClubPlan p;
   p.team = tm.handle;
+  p.id_sum = squad_id_sum(w, tm);
   p.low.fill(0x6D);
   // ComAgent_ClubPlan_CollectStarters (0x140F5E120, test 0x140F5E195): in game kind 9 the user's club is planned from a copy of the team
   // whose lineup Team_AutoSelectLineup rebuilds in context mode 2 (0x140F5E3BA, match 0xFFFF, cap 0x17), not from the saved formation
@@ -126,6 +140,17 @@ ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team)
   return p;
 }
 
+ClubPlan club_plan(const ml::World& w, const ml::MlTables& t, size_t team) {
+  const ClubPlan* kept = w.agents.index.built ? kept_plan(w, w.teams[team]) : nullptr;
+  return kept ? *kept : build_club_plan(w, t, team);
+}
+
+ClubPlan agent_club_plan(ml::World& w, const ml::MlTables& t, size_t team) {
+  if (!w.agents.index.built) return build_club_plan(w, t, team);
+  if (const ClubPlan* kept = kept_plan(w, w.teams[team])) return *kept;
+  return w.agents.plans[w.teams[team].handle] = build_club_plan(w, t, team);
+}
+
 uint32_t plan_flags_of(const ml::World& w, const ml::MlTables& t, const ClubPlan& plan, uint32_t player) {
   if (plan.team == 0xFFFFFFFFu) return 0;
   for (const PlanEntry& e : plan.squad)
@@ -166,7 +191,8 @@ size_t mark_listed_players(ml::World& w, const ml::MlTables& t) {
     // shortcut: +0x41D != 0 is read as "not the user's" (the World keeps user = +0x41D != 0xFF; a single-player career's user club holds 0),
     // revisit for a multi-user career.
     if (!agent_club(tm) || tm.roster.empty() || tm.user) continue;
-    for (const PlanEntry& e : build_club_plan(w, t, k).squad) {
+    const ClubPlan& plan = w.agents.plans[tm.handle] = build_club_plan(w, t, k);
+    for (const PlanEntry& e : plan.squad) {
       ml::Player& pl = w.players[e.player];
       const uint32_t before = pl.f14a;
       pl.f14a |= listing_bits(e.flags) >> 16;  // +0x148 bits 17 / 18 are +0x14A bits 1 / 2, held in f14a (C26a)

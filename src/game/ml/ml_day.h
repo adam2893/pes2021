@@ -33,6 +33,7 @@
 #include "ml/finance.h"
 #include "ml/objectives.h"
 #include "ml/player_event.h"
+#include "scout/club_plan_types.h"
 #include "scout/scout_block.h"
 #include "competition/league_order.h"
 #include "competition/match_sim.h"
@@ -70,8 +71,7 @@ struct SearchLayer {
   int layer = 0;
   std::vector<uint32_t> clubs;  // team handles, shuffled
   uint32_t cursor = 0;          // layer object +0x20
-  int set = 2;                  // layer object +0x24: the process set the next batch runs (2..4)
-  // shortcut: the initial set is read as 2 (the wrap target of NextClubBatch); its constructor is unread, only the probe's mid-cycle values are known.
+  int set = 2;                  // layer object +0x24: the process set the next batch runs (2..4); the constructor 0x140F9A2B0 starts it at 2
 };
 
 // The CPU player search's index (agent +0x268 + 0x198; scout/player_search.cpp): 70 buckets by the 0xD rating (40..109) at the last
@@ -387,11 +387,12 @@ struct World {
   int season_month = 0;                            // EditData +0x1789470: the month the ML year starts in (1: January start, 7: August start); 0 = unknown
   int year = 2021;
   int day = 0;                                     // day of year, 0-based (EditData day word, low 16 bits)
-  // Runtime state of the CPU agents (heap in the game, not EditData), built at the setup.
+  // State of the CPU agents (heap in the game, not EditData), built at the setup. The game's save carries the layers, not the index.
   struct AgentState {
     std::array<SearchLayer, 4> layers{};
     bool layers_built = false;
-    SearchIndex index;       // process-lifetime, like the layers (session snapshot only)
+    SearchIndex index;       // process-lifetime (session snapshot only): built again at every load
+    std::map<uint32_t, pes::scout::ClubPlan> plans;  // by club handle (map at agent +0xAD8), process-lifetime: scout::agent_club_plan
     uint8_t difficulty = 0;  // EditData +0x1789485
     // A7 I2b (ml/agent_queue.h): the agent's deal queue (+0x250), filled by the player-event generator and the agents' passes, drained by
     // ComAgent_FlushDeals at the end of the agents' block. Empty between days in every run the port makes (the flush drains it the same
@@ -603,10 +604,10 @@ struct MlTables {
 // the bracket's records (new record indices in `recs`; the caller files them). Returns false when there is no playoff.
 bool create_italy_playoff(World& w, const MlTables& t, std::vector<uint32_t>& recs);
 
-// UserMatchMorale, WinterSwitch, WinterDevelopment and WinterWindow (engineering audit 2026-11-18, section 3.2) only report draws that ran
+// UserMatchMorale, WinterSwitch, WinterDevelopment, WinterWindow and Agents (engineering audit 2026-11-18, section 3.2) only report draws that ran
 // outside any block before; their order and counts are unchanged.
 enum class Block { Match, Weekly, UserPoints, DevSample, MonthPass, Injury, Condition, Boost, Transfer, Scout, UserMatchRoll, KnockoutDraw, Filing,
-                   UserMatchMorale, WinterSwitch, WinterDevelopment, WinterWindow };
+                   UserMatchMorale, WinterSwitch, WinterDevelopment, WinterWindow, Agents };
 const char* block_name(Block b);
 
 // The day the game stops at after `today` (day number): the next day with matches or with a calendar event, except
@@ -854,8 +855,9 @@ int user_stage(const World& w, const MlTables& t, int reg);
 void post_transfer_money(World& w, int32_t amount);
 
 // The career-load boundary: ComAgentComponent_Ctor (0x140F267D0) builds the agents' search index at every career load, from the World as
-// loaded (probe 89), before the user can act in the menus. With opt.agent_transfers on and no index yet (a dump or a career save; a
-// session snapshot carries it), builds it; draws nothing. A host calls this as soon as a loaded World becomes the active career, before
+// loaded (probe 89), before the user can act in the menus, and the save's search layers are sorted into today's ranking bands
+// (scout::reload_search_layers). With opt.agent_transfers on and no index yet (a dump or a career save; a session snapshot carries it), does
+// both; draws nothing. A host calls this as soon as a loaded World becomes the active career, before
 // any menu action (transfers, squad edits, renewals) can change the index's inputs. run_day calls it too, as the fallback for drivers
 // that step a loaded World at once (no menu gap: then the two are the same).
 void career_loaded(World& w, const MlTables& t, const MlOptions& opt);

@@ -28,6 +28,23 @@ std::array<SearchLayer, 4> build_search_layers(const ml::World& w, const ml::Sea
   return out;
 }
 
+std::array<SearchLayer, 4> reload_search_layers(const ml::World& w, const ml::SearchLayerTables& t, const std::array<SearchLayer, 4>& saved) {
+  std::array<SearchLayer, 4> out;
+  for (int l = 0; l < 4; ++l) {
+    SearchLayer& layer = out[size_t(l)];
+    const auto& row = t.rows[size_t(l)];
+    layer.layer = l;
+    layer.cursor = saved[size_t(l)].cursor;
+    layer.set = saved[size_t(l)].set;
+    for (const SearchLayer& from : saved)
+      for (uint32_t club : from.clubs) {
+        const int b = ranking_byte(w, club);
+        if (b >= row[0] && b <= row[1]) layer.clubs.push_back(club);
+      }
+  }
+  return out;
+}
+
 ClubBatch next_club_batch(SearchLayer& layer, const ml::SearchLayerTables& t, uint8_t difficulty, pes::competition::Xorshift128& rng) {
   ClubBatch out;
   out.set = layer.set;

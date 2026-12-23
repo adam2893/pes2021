@@ -21,7 +21,17 @@
 //     change. career_loaded is a no-op with agents off and on a World whose index is built (a session snapshot).
 //  9. The retirees reset by the event-day step (1 July, 1 January) are 16 on the day after: the 1 January youth path runs after the ageing
 //     (probe 114: 502 resets on 3 January 2024, all 16; fails before session 145, when they were aged to 17).
+//  10. T7 W3: a career saved and loaded inside a window goes on with the search cycle where it stood. From probe 69's dump edit69_181 to
+//     10 July 2022, then a career save / load with a fresh generator against the run continued in memory: the four layers (clubs, cursors,
+//     sets) equal after the load, the index built again, and on every day to 31 July the same cursors, sets and list lengths in both runs
+//     (the orders differ once a list has ended: its shuffle draws from another generator). Fails before save v32: the loaded career
+//     started again at set 2, cursor 0.
+//  11. T7 J2: the agent keeps a club's plan until the squad's size or id sum changes (0x140F2B670 / 0x140F5DA70). Probe 73 logged results of
+//     process 12 (no young talent) on 21 July 2022 and of process 10 (a starter 6 or more under the average) twice on 22 July for clubs whose
+//     squads had not changed since 1 July: the plan of 1 July asks for them, a plan built that day does not. A squad change or a load gives
+//     a new plan, a session snapshot keeps the old one, and with the search off (no index) every plan is of today's squad.
 // Skips (77) without PES_DATA / PES_PRIVATE or the dumps.
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -37,6 +47,7 @@
 #include "ml/world_state.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
+#include "scout/club_plan.h"
 #include "scout/club_pass.h"
 #include "scout/player_search.h"
 #include "team/rating.h"
@@ -215,6 +226,80 @@ static void window_case(const std::vector<uint8_t>& dump, const MlTables& t) {
   CHECK(!w3.agents.index.built, "agents off: the index was built");
 }
 
+// Check 10: the search cycle over a career save and load inside the window.
+static void resume_case(const World& start, const MlTables& t) {
+  MlOptions opt;
+  opt.agent_transfers = true;
+  pes::competition::XorshiftAlt alt = pes::competition::XorshiftAlt::from_seed(0x2F3D2), alt2 = alt;
+  Xorshift128 r, r2;
+  r.s = {123456789u, 362436069u, 521288629u, 88675123u};
+  r2.s = {0x0BADC0DEu, 362436069u, 521288629u, 88675123u};
+  World w = start;
+  opt.alt_random = &alt;
+  run_until(w, t, r, make_date(2022, 7, 10), opt);
+  WorldSave ld = load_world(save_career(w));
+  World& v = ld.world;
+  CHECK(!v.agents.index.built, "resume: a career save carried the index");
+  career_loaded(v, t, opt);
+  CHECK(v.agents.index.built, "resume: no index after the load");
+  size_t started = 0, turned = 0;
+  for (size_t l = 0; l < 4; ++l) {
+    const SearchLayer &a = w.agents.layers[l], &b = v.agents.layers[l];
+    CHECK(a.layer == b.layer && a.clubs == b.clubs && a.cursor == b.cursor && a.set == b.set, "resume: layer %zu differs after the load", l);
+    started += a.cursor != 0 || a.set != 2;
+  }
+  CHECK(started == 4, "resume: only %zu layers had left their starting point (the check would be weak)", started);
+  for (uint32_t d = 11; d <= 31; ++d) {
+    std::array<int, 4> sets{};
+    for (size_t l = 0; l < 4; ++l) sets[l] = w.agents.layers[l].set;
+    opt.alt_random = &alt;
+    run_until(w, t, r, make_date(2022, 7, d), opt);
+    opt.alt_random = &alt2;
+    run_until(v, t, r2, make_date(2022, 7, d), opt);
+    for (size_t l = 0; l < 4; ++l) {
+      const SearchLayer &a = w.agents.layers[l], &b = v.agents.layers[l];
+      CHECK(a.clubs.size() == b.clubs.size() && a.cursor == b.cursor && a.set == b.set, "resume: 2022-07-%02u layer %zu: %u/%d/%zu against %u/%d/%zu", d, l,
+            b.cursor, b.set, b.clubs.size(), a.cursor, a.set, a.clubs.size());
+      turned += a.set != sets[l];
+    }
+  }
+  CHECK(turned > 0, "resume: no layer reached its list's end (the check would be weak)");
+  std::printf("resume: career save on 10 July 2022, 21 days on: same cycle in both runs, %zu set changes\n", turned);
+}
+
+// Check 11: the kept club plans.
+static void kept_plan_case(const World& july, const std::string& probe73, const MlTables& t) {
+  MlOptions opt;
+  opt.agent_transfers = true;
+  const auto asks = [](const pes::scout::ClubPlan& p, int process) {
+    if (process == 12) return std::none_of(p.squad.begin(), p.squad.end(), [](const auto& e) { return (e.flags & pes::scout::kYoungAbove) != 0; });
+    return std::any_of(p.starters.begin(), p.starters.end(), [&](uint32_t i) { return int(p.squad[i].rating) <= int(p.average) - 6; });
+  };
+  struct Case { int day; size_t team; int process; };
+  for (const Case& c : {Case{202, 291, 12}, Case{203, 519, 10}, Case{203, 535, 10}}) {
+    const auto dump = slurp(probe73 + "/edit73_" + std::to_string(c.day) + ".bin");
+    if (dump.empty()) { std::printf("FAIL edit73_%d.bin missing\n", c.day); ++fails; continue; }
+    World first = july, w = pes::platform::load_ml_world(dump);
+    career_loaded(first, t, opt);
+    const pes::scout::ClubPlan old = pes::scout::agent_club_plan(first, t, c.team);
+    w.agents.plans = first.agents.plans;
+    CHECK(!asks(pes::scout::agent_club_plan(w, t, c.team), c.process), "plans: search off, process %d on day %d: not today's squad", c.process, c.day);
+    career_loaded(w, t, opt);
+    const pes::scout::ClubPlan kept = pes::scout::agent_club_plan(w, t, c.team);
+    CHECK(kept.average == old.average && kept.id_sum == old.id_sum && asks(kept, c.process), "plans: process %d on day %d: the 1 July plan is not used", c.process, c.day);
+    CHECK(!asks(pes::scout::build_club_plan(w, t, c.team), c.process), "plans: process %d on day %d fits a new plan too (the check would be weak)", c.process, c.day);
+    Xorshift128 r;
+    r.s = {1, 2, 3, 4};
+    CHECK(load_world(save_session(w, r, nullptr)).world.agents.plans.size() == 1, "plans: lost by the session snapshot");
+    CHECK(load_world(save_career(w)).world.agents.plans.empty(), "plans: carried by the career save");
+    World swapped = w;  // same size, another id sum
+    swapped.teams[c.team].roster.back() = w.teams[c.team == 0].roster.back();
+    CHECK(pes::scout::club_plan(swapped, t, c.team).id_sum != old.id_sum, "plans: kept over a change of player");
+    w.teams[c.team].roster.pop_back();
+    CHECK(pes::scout::agent_club_plan(w, t, c.team).squad.size() == w.teams[c.team].roster.size(), "plans: kept over a change of size");
+  }
+  std::printf("kept plans: 3 results of probe 73 asked for by the 1 July plans only\n");
+}
 int main() {
   const char* data = std::getenv("PES_DATA");
   const char* priv = std::getenv("PES_PRIVATE");
@@ -225,7 +310,9 @@ int main() {
   run_case("january", pes::platform::load_ml_world(jan), t, {make_date(2022, 12, 31), make_date(2023, 1, 2), make_date(2023, 1, 4)});
   run_case("july", pes::platform::load_ml_world(jul), t, {make_date(2022, 6, 30), make_date(2022, 7, 2), make_date(2022, 7, 4)});
   const auto win = slurp(std::string(priv) + "/probe69/out/edit69_181.bin");
-  if (win.empty()) { std::printf("FAIL edit69_181.bin missing\n"); ++fails; } else window_case(win, t);
+  if (win.empty()) { std::printf("FAIL edit69_181.bin missing\n"); ++fails; } else { window_case(win, t); resume_case(pes::platform::load_ml_world(win), t); }
+  const auto lay = slurp(std::string(priv) + "/probe69/out/edit69_lay.bin");
+  if (lay.empty()) { std::printf("FAIL edit69_lay.bin missing\n"); ++fails; } else kept_plan_case(pes::platform::load_ml_world(lay), std::string(priv) + "/probe73/out", t);
   std::printf(fails ? "FAILED\n" : "ok\n");
   return fails ? 1 : 0;
 }

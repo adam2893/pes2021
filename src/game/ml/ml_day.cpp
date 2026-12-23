@@ -17,7 +17,9 @@
 #include "ml/career_formations.h"
 #include "transfer/squad_need.h"
 #include "scout/scout_day.h"
+#include "scout/club_pass.h"
 #include "scout/player_search.h"
+#include "scout/search_layers.h"
 
 #include <algorithm>
 #include <array>
@@ -396,6 +398,7 @@ void winter_development(World& w, const MlTables& t, Xorshift128& rng);
 
 void career_loaded(World& w, const MlTables& t, const MlOptions& opt) {
   if (!opt.agent_transfers || w.agents.index.built) return;
+  if (w.agents.layers_built) w.agents.layers = pes::scout::reload_search_layers(w, t.search, w.agents.layers);
   Xorshift128 unused;  // BuildLayers draws nothing (FINDINGS session 89); the Searcher only needs a generator to exist
   pes::scout::Searcher(w, t, unused).build_index();
 }
@@ -642,7 +645,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // ML_DayDriver's MLDay_TrackerComponentsStep (0x140F67E10, called at 0x14130530B): UserClubTracker_SweepWakeDate (0x140F05840), then
   // UserClubTracker_AcceptRenewals (0x140F04540 via 0x140F04C60), then ScoutComponent_CallerB, then the agent parts (0x140F2E230,
-  // ComAgent_DailyClubPass, ComAgent_SendDueNegotiations; T7, not here). The driver skips the whole region 0x141304BC1-0x14130562A while
+  // ComAgent_DailyClubPass: run_agents_driver_step below, with the agents on; ComAgent_SendDueNegotiations is not here). The driver skips the whole region 0x141304BC1-0x14130562A while
   // the August-start flag it read at its start (+0x1795D25 at 0x1413048CC; test 0x141304BB6) is set (session 131, renewal order).
   // MLStepContext_Flag4, which also gates the sweep, is taken as clear, as for the step's other gated parts.
   const bool driver_step = !august_step;
@@ -667,6 +670,15 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     });
   } else {
     block(Block::Scout, 0, [&] { rng.below(1000); });
+  }
+  if (driver_step && opt.agent_transfers && stop_status_2) {
+    block(Block::Agents, 0, [&] {
+      const auto a = pes::scout::run_agents_driver_step(w, t, rng);
+      R.agent_deals += a.deals.size();
+      R.offers_posted += a.posted_incoming;
+      R.agent_plans.insert(R.agent_plans.end(), a.plans.begin(), a.plans.end());
+      for (const std::string& s : a.issues) if (std::find(R.agent_issues.begin(), R.agent_issues.end(), s) == R.agent_issues.end()) R.agent_issues.push_back(s);
+    });
   }
 
   // 5. Post-match morale pass (0x141321110, ML_PostMatch_MoralePass; formerly misnamed ML_UserTeam_MonthPass): today's matches in the day table's

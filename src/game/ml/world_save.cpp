@@ -28,15 +28,17 @@ static_assert(sizeof(PassDeal) == 44, "PassDeal changed: save the new field and 
 static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 11040, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 11064, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance) == 224, "Finance changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance::Entry) == 24, "Finance::Entry changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(OwnerObjective) == 48, "OwnerObjective changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::RegWords) == 44, "RegWords changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::LeagueKey) == 32, "LeagueKey changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::ManagerStreaks) == 8, "ManagerStreaks changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World::AgentState) == 1888, "AgentState changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World::AgentState) == 1912, "AgentState changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(SearchLayer) == 40, "SearchLayer changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(pes::scout::ClubPlan) == 424, "ClubPlan changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(pes::scout::PlanEntry) == 24, "PlanEntry changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(SearchIndexEntry) == 20, "SearchIndexEntry changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(pes::scout::ScoutEntry) == 32, "ScoutEntry changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(pes::scout::ScoutRecord) == 552, "ScoutRecord changed: save the new field and raise kWorldSaveVersion");
@@ -196,6 +198,8 @@ template <class A> void f(A& a, UserDeals& d) {
 }
 template <class A> void f(A& a, World::ManagerStreaks& s) { fields(a, s.league_wins, s.wins, s.league_losses, s.losses); }
 template <class A> void f(A& a, SearchLayer& l) { fields(a, l.layer, l.clubs, l.cursor, l.set); }
+template <class A> void f(A& a, pes::scout::PlanEntry& e) { fields(a, e.player, e.slot, e.rating, e.reg_pos, e.slot_pos, e.age, e.flags); }
+template <class A> void f(A& a, pes::scout::ClubPlan& p) { fields(a, p.team, p.tier, p.starters_at, p.low, p.average, p.squad, p.starters, p.by_rating, p.by_pos, p.id_sum); }
 template <class A> void f(A& a, SearchIndexEntry& e) { fields(a, e.player, e.team, e.league_value, e.flags, e.mask); }
 template <class A> void f(A& a, SearchIndex& x) { fields(a, x.buckets, x.built); }
 template <class A> void f(A& a, pes::scout::ScoutEntry& e) { fields(a, e.ref, e.code, e.grade, e.date, e.club, e.flag, e.pad); }
@@ -219,8 +223,9 @@ template <class A> void f(A& a, World& w) {
   fields(a, w.teams, w.players, w.club_team_lineup, w.cpu_club_budgets, w.manager_club, w.club_job, w.dev, w.matches, w.user_history, w.calendar, w.own_fake_slots,
          w.day_matches, w.reg2_teams, w.regs, w.reg_words, w.venue, w.nation_ranking, w.club_ranking, w.squad_meter, w.reg_teams,
          w.league_keys, w.finance, w.training, w.training_hold_key, w.messages, w.objectives, w.scene_active, w.streaks, w.entry_keys, w.next_entrants, w.club_rank_byte, w.date, w.duty_from,
-         w.august_start, w.season_month, w.year, w.day, w.agents.difficulty, w.scout, w.contract_gate, w.season_start, w.user_wake_date, w.deals, w.renewal_gate_word, w.renewal_gate_byte, w.renewal_setting, w.transfer_stops, w.player_events, w.agents.deal_queue);
-  if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.layers, w.agents.layers_built, w.agents.index);
+         w.august_start, w.season_month, w.year, w.day, w.agents.difficulty, w.scout, w.contract_gate, w.season_start, w.user_wake_date, w.deals, w.renewal_gate_word, w.renewal_gate_byte, w.renewal_setting, w.transfer_stops, w.player_events, w.agents.deal_queue,
+         w.agents.layers, w.agents.layers_built);
+  if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.index, w.agents.plans);
 }
 template <class A> void f(A& a, WorldSave& s) {
   f(a, s.world);

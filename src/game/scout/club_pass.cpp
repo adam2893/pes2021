@@ -218,7 +218,7 @@ class Pass {
   uint32_t plan_flags(uint32_t seller, uint32_t p) {
     const ml::Team* tm = w_.team_of(seller);
     if (!tm) return 0;
-    return plan_flags_of(w_, t_, build_club_plan(w_, t_, size_t(tm - w_.teams.data())), p) & 0xFF;
+    return plan_flags_of(w_, t_, agent_club_plan(w_, t_, size_t(tm - w_.teams.data())), p) & 0xFF;
   }
   int32_t fee(uint32_t p, uint32_t buyer, uint32_t seller, bool loan) {
     if (buyer == kNoTeam || seller == kNoTeam) return 0;
@@ -321,6 +321,63 @@ ClubPassReport run_layer_pass(ml::World& w, const ml::MlTables& t, pes::competit
   return rep;
 }
 
+namespace {
+
+// A user-club match dated `date` and not yet played (FUN_14151CC70, the first part of Calendar_TransferWindowStatus 0x14150D990): status 2.
+bool user_plays_on(const ml::World& w, uint32_t date) {
+  return std::any_of(w.matches.begin(), w.matches.end(), [&](const ml::Match& m) {
+    if (m.date != date || m.played) return false;
+    const ml::Team *h = w.team_of(m.home), *a = w.team_of(m.away);
+    return h && a && (h->user || a->user);
+  });
+}
+
+// One club search whose plans join `rep`; returns the accepted deals, still to be queued.
+std::vector<PassDeal> search_clubs(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng, AgentDayReport& rep) {
+  ClubPassReport c = run_daily_club_pass(w, t, rng);
+  rep.planned += c.planned;
+  rep.plans.insert(rep.plans.end(), c.plans.begin(), c.plans.end());
+  for (const std::string& s : c.issues) add_issue(rep.issues, s);
+  return std::move(c.deals);
+}
+
+// ComAgent_DailyClubPass 0x140F2EAF0 on `date`: `queued` joins the agent's queue after whatever the player-event generator queued earlier in
+// the agents' block (A7 I2b) and one shared flush drains it (ml/agent_queue.h). On a day of window status 2 the clubs still short of players
+// then search once more on the squads the flush left, and a second flush follows (exact on probe 48's 1 July 2022 log).
+void daily_club_pass_component(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng, uint32_t date, bool status_2,
+                               std::vector<PassDeal> queued, AgentDayReport& rep) {
+  const auto flush = [&] {
+    for (const PassDeal& d : queued) ml::queue_deal(w, d);
+    ml::FlushReport f = ml::flush_agent_deals(w, t, date, &rng, nullptr);
+    rep.refused += f.refused;
+    rep.posted_incoming += f.posted_incoming;
+    for (const PassDeal& d : f.executed) rep.plans.push_back({d.buyer, d.player, d.seller, date, 0, uint8_t(d.plan_kind), 2, uint8_t(w.players[d.player].age), 0xFF});
+    for (const std::string& s : f.issues) add_issue(rep.issues, s);
+    rep.deals.insert(rep.deals.end(), std::make_move_iterator(f.executed.begin()), std::make_move_iterator(f.executed.end()));
+  };
+  flush();
+  if (!status_2) return;
+  const size_t before = rep.planned;
+  queued = search_clubs(w, t, rng, rep);
+  rep.second_pass = true;
+  rep.second_planned = rep.planned - before;
+  flush();
+}
+
+}  // namespace
+
+AgentDayReport run_agents_driver_step(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng) {
+  AgentDayReport rep;
+  const uint32_t today = w.date;
+  const bool gate = transfer_window_date(today) && ml::first_window_open(w, today).value_or(false);
+  const bool window_end = ml::calendar_has_event(w, 5, today) || ml::calendar_has_event(w, 8, today);
+  std::vector<PassDeal> queued;
+  rep.ran = true;
+  if (gate || window_end) queued = search_clubs(w, t, rng, rep);
+  daily_club_pass_component(w, t, rng, today, ml::event_day_status(w, today, today, w.august_start) == 2, std::move(queued), rep);
+  return rep;
+}
+
 AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng, uint32_t date) {
   AgentDayReport rep;
   if (!transfer_window_date(date)) return rep;
@@ -337,7 +394,7 @@ AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competit
   w.date = date;
   w.day = ml::day_of_year(date);
   if (*open && !w.agents.layers_built) {
-    // shortcut: the game builds the layers at the setup (construct_world does); a World loaded from a dump has none, so they are built
+    // shortcut: the game builds the layers at the setup (construct_world does) and saves them; a World loaded from a dump has none, so they are built
     // here at first use from today's World. Upgrade when a capture of the agent's layer objects at the run's start exists.
     w.agents.layers = build_search_layers(w, t.search, rng);
     w.agents.layers_built = true;
@@ -361,32 +418,11 @@ AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competit
     rep.deals.insert(rep.deals.end(), l.deals.begin(), l.deals.end());
     for (const std::string& s : l.issues) add_issue(rep.issues, s);
   }
-  // ComAgent_DailyClubPass 0x140F2EAF0: the day's plans join the agent's queue after whatever the player-event generator queued earlier in the
-  // agents' block (A7 I2b), and one shared flush drains it (ml/agent_queue.h).
+  // Then ComAgent_DailyClubPass. Its status 2: 1 July and 1 January, the days the game stops for the user in the window, and a day the user's
+  // club plays.
   std::vector<PassDeal> queued = std::move(rep.deals);
   rep.deals.clear();
-  const auto flush = [&] {
-    for (const PassDeal& d : queued) ml::queue_deal(w, d);
-    ml::FlushReport f = ml::flush_agent_deals(w, t, date, &rng, nullptr);
-    rep.refused += f.refused;
-    rep.posted_incoming += f.posted_incoming;
-    for (const PassDeal& d : f.executed) rep.plans.push_back({d.buyer, d.player, d.seller, date, 0, uint8_t(d.plan_kind), 2, uint8_t(w.players[d.player].age), 0xFF});
-    for (const std::string& s : f.issues) add_issue(rep.issues, s);
-    rep.deals.insert(rep.deals.end(), std::make_move_iterator(f.executed.begin()), std::make_move_iterator(f.executed.end()));
-  };
-  flush();
-  // Then, on a day of window status 2 (1 July and 1 January, and the days the game stops for the user in the window), the clubs still short
-  // of players search once more on the squads the flush left, and a second flush follows (exact on probe 48's 1 July 2022 log).
-  if (ml::event_day_status(w, date, w.duty_from, w.august_start) == 2) {
-    ClubPassReport c = run_daily_club_pass(w, t, rng);
-    rep.second_pass = true;
-    rep.second_planned = c.planned;
-    rep.planned += c.planned;
-    rep.plans.insert(rep.plans.end(), c.plans.begin(), c.plans.end());
-    for (const std::string& s : c.issues) add_issue(rep.issues, s);
-    queued = std::move(c.deals);
-    flush();
-  }
+  daily_club_pass_component(w, t, rng, date, user_plays_on(w, date) || ml::event_day_status(w, date, w.duty_from, w.august_start) == 2, std::move(queued), rep);
   w.date = saved_date;
   w.day = saved_day;
   return rep;

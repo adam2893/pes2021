@@ -8,6 +8,10 @@
 //   2. ml::run_until runs the pass once, on the step that reaches 1 August, with either transfer model, and not on the next step.
 //   3. With "1st window transfers" Disabled (career 3) nobody else moves until 31 August but the players one short club takes on the first day the
 //      game stops on: the same club and as many players as in the game, with either transfer model.
+//      With the original search on, exact (T7 W1, scout::run_agents_driver_step): the short club is still short after the pass of 1 August, and
+//      the search in ML_DayDriver the same day finds the two players the game gave it, 7511 and 7958, from the game's 1 August generator
+//      with the pass's players marked in the index. Every squad then equals the game's on 21 August. Without the marks, or without the
+//      second search on that day, other players join.
 //   4. The same setting in a career that starts in January (no capture: the rule only): next to no deals in January, against many with the window open.
 // Needs PES_DATA and PES_PRIVATE (77 otherwise).
 #include <algorithm>
@@ -97,6 +101,9 @@ int main() {
     competition::Xorshift128 rng;
     rng.s = c.july;
     for (int k = 0; k < 13361; ++k) rng.next();
+    ml::MlOptions agents;
+    agents.agent_transfers = true;
+    if (!c.first_window) ml::career_loaded(w, t, agents);  // the persistent index of the exact check below, built before the pass
     size_t clubs = 0;
     const size_t before = clubs_different(w, game, clubs);
     const auto rep = scout::run_creation_club_pass(w, t, rng);
@@ -107,6 +114,22 @@ int main() {
     CHECK(rep.window_status == 2 && rep.deals.size() == c.deals && rep.issues.empty());
     CHECK(before > 0 && after == 0 && clubs > 500);
     CHECK(rng.s == c.august);
+    if (c.first_window) continue;
+    // 3, exact: the step from 1 August, then on to 21 August
+    scout::Searcher index(w, t, rng);  // as ml::run_until after the pass
+    for (const auto& cs : rep.searches) for (const auto& r : cs.results) index.mark_used(r.player);
+    const auto squad = [&](const ml::World& x) { auto r = x.team_of(1595u << 14 | 279u)->roster; std::sort(r.begin(), r.end()); return r; };
+    auto want = squad(w);
+    want.insert(want.end(), {7511u, 7958u});
+    std::sort(want.begin(), want.end());
+    ml::DayReport day;
+    ml::run_day(w, t, rng, &day, agents);
+    std::printf("first window disabled: %zu deals in the day driver of 1 August\n", day.agent_deals);
+    CHECK(day.agent_deals == 2 && squad(w) == want);
+    ml::run_until(w, t, rng, ml::make_date(2020, 8, 21), agents);
+    const size_t left = clubs_different(w, load(out + "c3/edit115_t2n2w0s0_20200821.bin"), clubs);
+    std::printf("first window disabled: clubs with another squad than the game's on 21 August: %zu of %zu\n", left, clubs);
+    CHECK(left == 0);
   }
 
   // ---- 2 ----

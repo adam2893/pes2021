@@ -5,7 +5,7 @@ Runs the tool's own parser (-ParseOnly) through pwsh, so the test and the VM use
 scripts that send no input (expect timeout, abort_on, until, stop file, max_runtime): the stop logic of R6 without a desktop.
 usage: python3 -I tests/tools/replay_input_parse_test.py   (exit 0 ok, 1 fail, 77 no pwsh)
 """
-import json, os, shutil, subprocess, sys, tempfile, threading, time
+import datetime, json, os, shutil, subprocess, sys, tempfile, threading, time
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TOOL = os.path.join(REPO, "src/tools/vm/replay_input.ps1")
@@ -17,6 +17,7 @@ if not PWSH:
 fails = []
 TMP = tempfile.mkdtemp(prefix="replay_input_test_")
 HEAD = "max_runtime 60\nmax_events 50\n"
+fed_at = {}  # tag -> when run()'s feeder began to write its last line
 
 
 def check(what, cond, detail=""):
@@ -54,6 +55,7 @@ def run(text, tag, feed=None, watch=True):
     def feeder():
         for d, line in feed or []:
             time.sleep(d)
+            fed_at[tag] = time.time()
             with open(log, "a") as f:
                 f.write(line + "\r\n")
 
@@ -147,7 +149,9 @@ check("repeat ends by count when until never matches", code == 0 and [r["by"] fo
 code, recs, _ = run(HEAD + "quiet ^DAY 1.5 within 20\n", "quiet",
                     feed=[(0.2, "DAY date=1"), (0.4, "DAY date=2"), (0.4, "other"), (0.4, "DAY date=3")])
 q = [r for r in recs if r["ev"] == "quiet"]
-check("quiet waits until the marker stops", code == 0 and len(q) == 1 and q[0]["lines"] == 3 and q[0]["ms"] > 2500, recs)
+# Measured from the last line, not from the tool's start: the feeder starts before PowerShell does, so "ms" depends on its start-up time.
+after = [datetime.datetime.strptime(r["t"] + "+0000", "%Y-%m-%dT%H:%M:%S.%fZ%z").timestamp() - fed_at["quiet"] for r in q]
+check("quiet waits until the marker stops", code == 0 and len(q) == 1 and q[0]["lines"] == 3 and after[0] >= 1.499, (after, recs))
 code, recs, _ = run(HEAD + "quiet ^DAY 1 within 2\n", "quietto", feed=[(0.3 * (i > 0) + 0.3, "DAY date=%d" % i) for i in range(10)])
 check("quiet timeout stops with a structured record", code == 2 and recs[-1]["reason"] == "quiet_timeout" and recs[-1]["events"] == 0, recs[-1])
 

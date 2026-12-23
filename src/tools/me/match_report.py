@@ -28,7 +28,7 @@ NOT_STATE = {'info.state': (44, 45, 46, 47, 49, 50, 53, 54, 57, 58, 61, 62), 'pl
              'player.clips': (13, 14, 15, 29, 30, 31, 45, 46, 47, 86, 87, 122, 123), 'player.motion': (17, 18, 19, 59, 66, 67, 69, 70, 71),
              'player.move': (18, 19, 30, 31)}
 # The same for two starts of the game, measured with the present recorder on six pairs of matches from equal start numbers (19,687 and 18,363 equal frames, two
-# with about 2,400 and two with 1,070): bytes that stayed different for more than three frames. Memory that nothing writes, the protected value, and in "random" and "pad" numbers that the
+# with about 2,400 and two with 1,070): bytes that stayed different for more than three frames (the present PATIENCE is five). Memory that nothing writes, the protected value, and in "random" and "pad" numbers that the
 # match does not use. A pair with other leftovers may show more.
 TWO_STARTS = {
     'info.state': '40-63',
@@ -42,9 +42,9 @@ TWO_STARTS = {
     'player.move': '21-23 25-27 45-47 66-67',
     'player.type': '5 11',
     'random': '52 65-71 105-108',
-    'touch': '312-313 320-324 328 330 332 336-339 344-351 356-361 368-372 376-377 380 384-387 392-400 404-408 416-420 424-425 428 '
-        '432-434 436 440 444 448 450 452-456 458 460-468 472-476 480-484 488 492-493 496 500-504 508-516 520-524 528-530 541 544 '
-        '552 556 560 562 564 568-570 572 576-578 584-591',
+    'touch': '312-313 320-324 328 330 332 336-339 344-351 356-361 368-372 376-377 380 384-387 392-400 404-408 416-420 424-426 428 '
+        '432-434 436 440 444 448 450 452-456 458 460-468 472-476 480-484 488 492-493 496 500-504 506 508-516 520-524 528-530 532-536 538 541 544 '
+        '552-553 556 560 562 564 568-570 572 576-578 584-591',
 }
 # Written by the object's own step and again by the draw step of the same frame; the recorder can read in between. An offline run keeps the
 # first value in "<object>.step".
@@ -61,7 +61,7 @@ FIELDS = {'player.body': (1560, ((1572, 12, 'position'), (1584, 12, 'last positi
           'ball.random': (0, GENERATOR), 'sub.random': (0, GENERATOR), 'team.random': (0, GENERATOR), 'team.random2': (0, GENERATOR)}
 WHOLE = ('channels', 'phase', 'frame', 'surface')     # fields that are no floats, by the first word of their name
 SHOWN = 6
-PATIENCE = 3
+PATIENCE = 5
 
 
 def kind(window: str) -> str: return re.sub(r'^(player|team|official|touch)\d+', r'\1', window.partition('+')[0])

@@ -975,7 +975,7 @@ For F4 this is good news: the numbers to write at the start of a match for a rep
 - **Not shown:** that a match with input by a person repeats, and that other teams, weather or stadiums repeat.
 
 **The report tool** compares two starts of the game now (`match_report.py <run> <run>`). It leaves out memory addresses and bytes that nothing writes (table `TWO_STARTS`, measured with this pair), and counts a
-difference only when it lasts longer than three frames. A match that went another way never became equal again.
+difference only when it lasts longer than five frames. A match that went another way never became equal again.
 
 **Other clock readers, no effect on the match so far:** 0x1420AF930 belongs to `match::PlaybackController` (replays). 0x141FB2980 fills eleven numbers of the setup object (+108076).
 
@@ -1034,13 +1034,14 @@ w are taken from the running original, not computed.
 | Restored | saved settings copied back before every match; afterwards the seven live saves and the original program had their old hashes, and no file in the original folder was newer |
 | Changed since | waits raised to 180 s for the window and 360 s for the title |
 
-**Three complete pairs with equal numbers, compared with `match_report.py`:**
+**Pairs with equal numbers, compared with `match_report.py`** (the last one from two different runs):
 
 | Pair | Number | Equal until | What happens there |
 |---|---|---|---|
 | 07, 08 | 4 | frame 18,597 | half time; no goal before |
 | 05, 06 | 3 | frame 2,521 | 56 and 67 frames after a goal, the goal scene starts |
 | 03, 04 | 2 | frame 2,466 | the first frame after a goal |
+| 10, `sp1_02` | 5 | frame 13,469 | the first frame after a goal. `sp1_02` was frozen for its images before that: taking an image does not change the match |
 
 - **Correction: a match repeats until its first goal or half time, not for a whole half in general.** The pair of 2026-12-23 had no goal in its first half.
 - **Why a goal ends it** (read; the last step is **probable**): byte +4535 of the match information stays 1 until the goal scene begins. The match control clears it (0x14044B5F0) when the status of the scene
@@ -1070,4 +1071,72 @@ Match information +5460 is the kind of restart. It keeps its value until the kic
 | 7 | end of a half | | 16 | |
 
 - The taker's action starts 75 to 96 frames before the kick, for a throw-in 20 frames. The recorder can take images there now (`-DumpKind 18:0,98:0,99:0`).
-- That kind 25 is a shot is a **guess** (one free kick, 107 km/h). The errors and the spin of set pieces are not checked yet.
+- That kind 25 is a shot is a **guess** (one free kick, 107 km/h). Speed, height, direction and spin are in the next section.
+
+## 2026-12-24: corner, goal kick and throw-in offline, and their launch rules (F2 and F5)
+
+**The original offline plays a corner, a goal kick and a throw-in as the real match did, and none of the three has a random error.** The rules below give the same launch as the original code in every call.
+
+### Three set pieces against the real match (confirmed)
+
+Images from the lab run `sp1` (match numbers 7001 and 5), replayed with `replay_frames.py` and compared with the recording by `match_report.py`, 285 areas per frame:
+
+| Restart | Image, player | Frames compared | Result |
+|---|---|---|---|
+| throw-in | `me_sp1_02_k99`, 3 | 71 | all equal |
+| goal kick | `me_sp1_02_k98`, 11 | 120 | equal; one frame was read by the recorder in the middle of a step |
+| corner | `me_sp1_01_k18`, 5 | 140 | equal apart from the frame of the image itself (2 areas), two frames read in the middle of a step, and three frames of the value that is written twice per frame |
+
+The kick or throw lies inside the compared stretch each time.
+
+### Set pieces do not use the error rules of open play (confirmed for these three)
+
+- The three functions that give an open-play kick its random error (0x14083CC30, 0x1408397A0, 0x1408413C0) are never called for them.
+- 0x1406E47A0 picks the launch function by the type of kick: types 32, 38 and 50 (corner) go to 0x140816D10 when the kick already has a power, type 63 (long goal kick) to 0x140810840, types 33 and 39 to the same launch as a
+  **direct shot**, types 27 and 28 (throw-in) to 0x14081C640. Without a power, types 32, 38 and 50 take the pass functions of open play. Type 25 goes to 0x1408145B0 and types 54, 56 to 61 to functions of their own: not read.
+- So a corner is as good as the choice of target, power and curl. Those come from the decision code (not read). Abilities change only top speed and spin.
+
+### The launch of corners, goal kicks and direct free kicks (0x140816DB0, 0x14080E9D0, 0x14081CBE0)
+
+`private-reference/me/session1/experiments/x_sp_rule.py` calls the original 2,001 times in each of the two images with made-up inputs and compares direction, height, speed, forward spin and side spin:
+**20,010 of 20,010 values equal** (within 0.0001 degrees, 0.00004 km/h and 0.000001 of spin), and no call to any of the eight generator functions watched. **Confirmed** as rules of the code. The direct shot was only called this way; no direct free kick was compared with a real match.
+
+Words: `c` = curl (-1 to 1), `lift` (-1 to 1), `p` = power (0 to 1), `part(x, a, b)` = how far x is from a to b, limited to 0 and 1. `far` = the larger of the distances of the ball from the penalty area line and from the middle axis.
+`shot` = distance from the place of the restart (match information +5468) to the middle of the goal. Abilities are the bytes +42 (kicking power), +32 (place kicking) and +33 (curl) of the live values; these three names are **probable**.
+
+- **Direction:** the aim angle, turned by -4 `c` degrees for a curl with the inside of the foot, by a fixed 2 degrees with the outside, and by 1 degree when `c` lies between -0.2 and 0.2. The foot is live byte +52.
+- **Height** (rise for 7.5 m of level way):
+  - goal kick 2.7 - 0.6 lift; low technique (byte +329 is 3) 3.5 - 0.4 lift + 0.4 |c|
+  - other 1.1 + 0.8 t + (1.3 + 0.6 t) (1 - lift)/2 + 1.1 |c|, with t = part(far, 30, 50)
+  - direct shot (2 + |c|) part(p, 0.15, 1) + 0.8 - 0.2 part(shot, 20, 35); with p up to 0.15 it is 0.3
+- **Speed in km/h:**
+  - p up to 0.4: 45 + 35 p/0.4 + 10 part(far, 10, 35) + 4 lift, 5 less with the low technique
+  - p above 0.4: 87 + (2p - 1)(top - 87) + 8 lift (2 - 2p, limited to 1), with top = 101.5 (goal kick 103) + 7 k - 7 (1 - part(far, 0, 35)) and k = part(kicking power, 40, 95) squared
+  - direct shot: 93 + 20 part(shot, 20, 40) + 7 lift, never above 100 + 20 k
+- **Side spin:** -c times a limit. With q = (0.6 part(curl, 40, 99) + 0.4 part(place kicking, 40, 99)) squared:
+  - goal kick 1; direct shot 5 + 2.5 q - 2.5 part(distance from the ball to the goal, 15, 35)
+  - other 4 + 2.5 q - 0.5 (1 at 10 m from the middle line, 0 at the penalty area line) - 0.9 part(p, 0.5, 1)
+  - a curl with the outside of the foot keeps a quarter of it. Skill bit 0x8000 keeps 0.3 to 0.5 (more from 23 to 30 m). That this bit is the skill Outside Curler is **probable** (by its effect).
+- **Forward spin** (negative is backspin):
+  - goal kick -4 (0.9 - 0.1 lift); other -(0.9 - 0.1 lift) times a tenth of the distance to the goal, limited to 2 to 4
+  - stick forward: 2.5 w times the stick (0.3 to 0.8) + 0.1, with w = 0.7 part(place kicking, 40, 95) + 0.3 part(curl, 40, 95); the outside of the foot reduces it as above
+  - direct shot with the stick at rest or back: 3 times the stick - 1.3 + w, or 0.4 when the side spin is above 1.5
+- **Goal kick without a chosen power** (type 63, 0x1408101D0): p = 0.05 + 0.95 part(distance to the target, 15, 60). The real goal kick agrees (59.86 m, 0.9970). The aim is turned against the curl by 0x1404BCAD0; the size of that turn is not checked.
+- **Read, not checked:** a kick without spin (record byte +56) takes its small spin from the decimals of the ball position and the frame number, not from a generator. Player number 1624 has limits of his own (110 and 140 km/h instead of 93 and 100 + 20 k).
+
+### The throw-in (0x14081C640)
+
+`x_throw_rule.py` calls the original 1,500 times with made-up targets, receivers and the skill bit: **1,500 of 1,500 equal** in flight time and forward spin, no random number. **Confirmed.**
+
+- The function sets a **flight time**, not a speed; the solver turns it into a launch. No ability is read, only skill bit 0x80000 (Long Throw: **probable**, by its effect).
+- With d = distance from the thrower to the target: slowest throw 35 km/h, fastest 50, both 10 more between 10 and 20 m (table 25 of the game's constants). Only the skill allows the fastest; without it the limit lies at 80 % of the range.
+- To nobody, or to a receiver within 2 m of the target: up to 12 m the slowest throw; from there to 20 m the flight time moves 80 % (with the skill 100 %) of the way to that of the fastest throw allowed.
+- To a receiver who must run: the ball arrives when they do. They run at 20.8 km/h, plus up to 0.3 s when the target is 30 to 50 degrees off the way the thrower faces; beyond 60 degrees 16 km/h and 0.5 s.
+  The slowest and the fastest throw stay the limits. The code uses the receiver's own speed when it is higher than 20.8 km/h: read, not met in the test.
+- Forward spin: -0.5 up to 5 m, falling to -4 at 35 m.
+
+### Limits
+
+- Penalties, direct free kicks and indirect free kicks have no image and no comparison with a real match.
+- Not read: how the computer chooses target, power, curl and lift, and what a person's controller puts there.
+- PS4: `ps4ref.py win` has no pair for the four functions. The Windows code was clear and is checked by calls, so no PS4 reading was done.

@@ -49,7 +49,7 @@ recorder, sends the keys and closes the copy. The result is one line in `me_lab\
   match: the ids of the five officials (9 16 21 20 34) and 7001 for the substitutions, both teams, the control object and the 25 action objects. `seeds.log` shows every
   replaced number; a run with fewer than 34 of them is `FAILED`. The kick-off follows after the debugger is attached.
 - `match_report.py <run> <run>` compares two such recordings. For runs from two starts of the game it leaves out memory addresses, and counts a difference only when it lasts
-  longer than three frames, because the recorder can read an object in the middle of its step.
+  longer than five frames, because the recorder can read an object in the middle of its step.
 - `-DumpKind 24:1.3,...` saves one memory image just before a player starts that kind of action with the ball higher than that many metres (headers and volleys).
 - `lab_match.txt` starts the match and then watches the recorder's log. The match clock stands still in menus, but also in replays (28 seconds at most in the first match). There
   ENTER would open the replay control. So it acts only after 45 seconds without a new frame: half time, highlights, "Rematch".

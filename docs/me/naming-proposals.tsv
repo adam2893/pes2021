@@ -156,3 +156,12 @@
 0x1420af930	PlaybackController_Construct	guess	no	table match::PlaybackController (RTTI); reads the clock; replay, not the match
 0x141551080	MatchSetup_PickOfficials	probable	no	CORRECTION PROPOSAL for the seed MLUserMatch_ShufflePassIds (s1b1.tsv): the 35 ids in seven groups of five are the match officials: the five chosen ids reach the match environment and change the steps of the chief referee (runs s11/s12/s14/s15)
 0x1414c1f00	MatchSettings_SetOfficialId	probable	no	CORRECTION PROPOSAL for the seed MatchSetup_SetPassId (s1b1.tsv): (settings, id, place 0-4) stores at +0x58 + 4 x place; read; read back by 0x1414C1080
+0x140816db0	SetPiece_GetLaunchVelocity	confirmed	no	direction, height and speed of a corner, goal kick or direct free kick; 2 x 2,001 calls equal the written rule; ends in SetPiece_GetLaunchSpin
+0x14081cbe0	SetPiece_GetLaunchSpin	confirmed	no	side and forward spin of the same kicks from place kicking, curl, stick and distance; same calls
+0x14080e9d0	SetPiece_GetDirectShotSpeed	confirmed	no	km/h of a direct free kick from distance, lift and kicking power; called by 0x140816DB0 with flag 1; same calls
+0x140816d10	SetPiece_Launch	probable	no	stub of the listed relocated body 0x144032A40; the corner reaches 0x140816DB0 through it (seen in the oracle)
+0x1408101d0	GoalKick_LaunchByDistance	probable	no	power from the distance to the target, then 0x140816DB0; the real goal kick agrees
+0x140810840	GoalKick_Launch	probable	no	type 63: 0x1408101D0 when no power is set, else 0x140816D10; read
+0x14081c640	ThrowIn_GetFlightTime	confirmed	no	flight time and forward spin of a throw-in; 1,500 calls equal the written rule
+0x14047c830	MatchControl_UpdateSceneStatus	probable	no	status machine of the scene before a restart (1 init, 2 and 3 wait, 4 screen effect, 10 play); read
+0x14044b5f0	MatchControl_ClearScenePending	probable	no	clears match information +4535 when the scene status is 10; read, seen in recordings

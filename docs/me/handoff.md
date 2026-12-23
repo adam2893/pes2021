@@ -5,7 +5,7 @@ Updated 2026-12-24. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 ## State
 
 - **F2 done: the original match engine runs offline.** From one memory image the game's own code computes the following frames on the Mac, equal to the recorded
-  match in every compared byte (507 frames with the ball at rest; 162 frames with a header and a volley). `src/tools/oracle/match_frames.py` runs frames, `src/tools/me/replay_frames.py` stores them as a run and compares them
+  match in every compared byte (507 frames with the ball at rest; 162 frames with a header and a volley; 331 frames with a corner, a goal kick and a throw-in). `src/tools/oracle/match_frames.py` runs frames, `src/tools/me/replay_frames.py` stores them as a run and compares them
   with a recording. Result, substitutions and limits: `findings.md`, "a whole frame offline".
 - **F5, game half, done:** the VM has a separate game copy (`docs/me/vm-lab.md`). There the computer plays both teams, keys and recorder run by script, and whole matches finish with nobody at the VM
   Ten matches in one night: eight complete, two marked `FAILED` because the game started too slowly (`findings.md`, "ten matches in one night").
@@ -16,7 +16,8 @@ Updated 2026-12-24. Scope, decisions and criteria: `docs/me/README.md`. Evidence
   how ability and weak foot become one number, how that number becomes the size of the error of a shot or pass (96 runs of four kicks, no difference; the ability
   narrows a bell curve, the limit stays), spread of shots, when a kick is mishit and what that does (108 of 108 runs). `findings.md`, "the action object and how good a kick is".
   How much spin a kick gets is read and checked too (834 of 834 calls). Kick types 1 to 27 are headers. The error and mishit rules hold for one header and one volley too (`findings.md`, "a header and a volley offline").
-  Not checked: set pieces, goalkeepers, and the outline of an off-centre contact.
+  Corners, goal kicks and throw-ins have launch rules of their own without random error; the rules equal the original in 20,010 and 3,000 values (`findings.md`, "corner, goal kick and throw-in offline").
+  Not checked: free kicks and penalties in a real match, goalkeepers, and the outline of an off-centre contact.
 - **F3 done: one report.** Real game, original offline and port write runs in one format; `src/tools/me/match_report.py` names the first frame, object and field that differ. Ten of ten
   deliberate faults found. The ported ball equals the original offline in a shot that was never played (181 frames).
 - **F1 done: exact Windows mathematics** (`f1-math-criteria.md`), including the float mode of the match threads.
@@ -33,7 +34,7 @@ Updated 2026-12-24. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 
 ## Next
 
-1. Set pieces: images from the lab run `sp1` (numbers 7001 and 5, `-DumpKind 18:0,98:0,99:0,19:0`), then the original offline against the recording, then the error rules, as for the header and the volley.
+1. Free kicks and penalties: read the launch functions of types 25, 54 and 56 to 61, take images in a lab run (`-DumpKind 25:0,104:0`), compare as for the corner.
 2. Why one run of four chose ten instead of eleven players for the reaction to a goal (`findings.md`, "ten matches in one night"): not explained.
 3. A later session with the user: match C and practice; needs a controller.
 4. Left for M3, reading only: which clip a sharp turn takes (0x1406D6780), when a runner goes into side steps (0x1406D2F60), the conditions of the other movement states, contacts, one goalkeeper.
@@ -41,7 +42,8 @@ Updated 2026-12-24. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 
 ## Open questions
 
-- Set pieces, goals and stoppages in the offline frames: not covered by the image. Kicks run, but no recording of them exists to compare with.
+- Penalties, free kicks, goals and stoppages in the offline frames: no image yet.
+- Who chooses target, power, curl and lift of a set piece: not read.
 - 28 more places read the system clock directly (0x7FFE0008): the one in match control and those in the energy values are read (they choose a storage place, no value).
 - Source of match information +5460; receiver and movement bytes of the controller messages.
 - Player slots 0x1409F1B50, 0x1409224D0, 0x1408BED50 and the inner decision functions: not read.

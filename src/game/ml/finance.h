@@ -50,7 +50,7 @@ int32_t match_bonus(int32_t amount, bool has_rank, int rank_byte, int rating, in
 // 0 for stage 0x2A / 0x2B (no stage) or a list that is too short. confirmed on the stages seen (0, 1, league 13 and 14).
 int32_t prize_for_stage(const std::vector<int>& list, int reg_type, uint32_t w304, uint32_t w308, int stage);
 
-// Finance_UserGateReceipts' gate (0x14133DFC0 -> Finance_Helper_68BB0 0x141568BB0 -> FUN_141565E00): trunc(mult x
+// Finance_UserGateReceipts' gate (0x14133DFC0 -> Finance_GateMultiplier 0x141568BB0 -> FUN_141565E00): trunc(mult x
 // attendance x 0.12); for a league-type regulation (Competition_Reg_IsPlainLeague 0x141547350) mult 2, or 1 for a second
 // division (+0x304 bits 30-31 at 2 or 3: regs 79 to 82 and 163), else by
 // kind (+0x80): 1, 6, 7, 0x5B -> 2; 2, 4, 8 -> 5; 3, 5, 0x30 -> 4; otherwise 1. probe 43: kind 9 league 2 x 6365; CL kind 2 5 x 6365.

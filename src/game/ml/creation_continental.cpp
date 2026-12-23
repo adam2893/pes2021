@@ -174,7 +174,7 @@ void pool_pass(const Ctx& c, int type, bool tiers, const PoolPass& p, List& list
   list.insert(list.end(), got.begin(), got.end());
 }
 
-// FUN_141352020 when the passes leave the list short: every club of the confederation's league regulations (Competition_LeagueRegulationList order; the live list,
+// Competition_NextList_FillFromLeagues (0x141352020) when the passes leave the list short: every club of the confederation's league regulations (Competition_LeagueRegulationList order; the live list,
 // then the list this build has stored), without national sides, the user's club and the clubs already placed, by club rank up to the type's size.
 void fill_from_leagues(const Ctx& c, int type, List& list) {
   const int group = group_of(type);
@@ -294,7 +294,7 @@ void spill(size_t half, size_t& nw, List& w, size_t& ne, List& e, List& src) {
   }
 }
 
-// Competition_NextList_Helper54590 (0x141354590), group 2 type 7, tier flag set: the picks `l` of the leagues and the kind-0x46 pool are
+// Competition_NextList_SplitWestEast (0x141354590), group 2 type 7, tier flag set: the picks `l` of the leagues and the kind-0x46 pool are
 // split into two halves of 16 by association (k = 0 table -> `w`, k = 1 table -> `e`), best club first; the list is e then w. Returns false (list
 // cleared) when it does not reach 32.
 // shortcut: the k = 2 branch (never selects a club) is not ported.

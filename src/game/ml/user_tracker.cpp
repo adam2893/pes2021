@@ -187,6 +187,13 @@ void agent_post(UserDeals& d, Negotiation n, ContractRef group, uint32_t user_cl
   d.agent_posted.push_back({std::move(n), group, user_club});
 }
 
+void agent_store(UserDeals& d, const Negotiation& n) {
+  const Contract* c = identity(d.station, n);
+  if (!c) return;
+  for (UserDeals::Posted& p : d.agent_posted)
+    if (const Contract* held = identity(d.station, p.negotiation); held && same_subject(*held, *c)) { p.negotiation = n; return; }
+}
+
 std::optional<uint32_t> slot_subject(const ContractStation& s, const TrackerSlot& slot) {
   for (const Negotiation& n : slot.negotiations)
     if (const Contract* c = negotiation_identity(s, n)) return contract_player(*c);

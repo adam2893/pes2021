@@ -392,6 +392,7 @@ static CommandReport run_accept_offer(World& w, const MlTables& t, const UserCom
     if (!sale_object_present(w)) continue;  // AnswerNegotiation's a4 branch needs the PlayerSearch sale object
     n->rounds.push_back(Round{last.contract, uint8_t(last.kind == 1 ? 2 : 1), today, date_from_day_number(day_number(today) + 1)});
     if (r) r->station_messages.push_back({kMsgOfferRound, last.contract});
+    agent_store(d, *n);  // the user's counter or the club's: its contract is the last one now
     // 0x10C0005 -> ComAgent_RunDealStep (round kind 2, status 3; no collected status-2 negotiation of another subject: every part of an
     // incoming offer is at status 1 or 3) -> ComAgent_ProcessDeal (A7 I3b).
     if (!agent_process_deal(w, t, last.contract, today, r, rep.issues, rng) && !d.first_unsupported.set())

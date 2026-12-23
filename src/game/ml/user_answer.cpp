@@ -37,7 +37,6 @@ struct Answer {
   bool hit = false;
   bool many = false;  // more than two rounds
   int score = 0;      // answer kind 2: ComAgent_NegotiationRenewalScore (0x140F7F0F0), read before the draw
-  bool seller_user = false;        // A7 I4: the user club is the seller (an incoming offer)
   bool incoming_pc = false;        // A7 I3b: the PlayerContract of an incoming offer (the player's answer to the CPU buyer)
   const Contract* prev = nullptr;  // the previous round's contract (sub_140EE2A00(neg, any kind, back 1)); nullptr: one round
 };
@@ -96,7 +95,6 @@ Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, con
                            (w.players[player].team0 == w.manager_club || (w.players[player].w13c & 0xF) == 3);
   if ((c.buyer != w.manager_club && !seller_user && !incoming_pc) || w.manager_club == 0xFFFFFFFFu)
     return unsupported("answer: only offers with the user club as buyer or seller are covered (T7 is not)");
-  a.seller_user = seller_user;
   a.incoming_pc = incoming_pc;
   if (seller_user && !c.members.empty()) return unsupported("answer: an incoming offer with exchange players is not covered");
   const Player& pl = w.players[player];
@@ -117,7 +115,7 @@ Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, con
   const int k = renewal ? 2 : n.rounds.back().kind == 1 ? 0 : 1;
   // d. ComAgent_AnswerGuard.
   if (answer_guard(w, c, player, k, anchor, today)) { a.outcome = 3; return a; }
-  // e. sub_140EE6B30: the rounds index (kind 1 rounds / 2, every other kind (rounds - 1) / 2).
+  // e. Negotiation_AnswerRoundIndex (0x140EE6B30): the rounds index (kind 1 rounds / 2, every other kind (rounds - 1) / 2).
   const uint32_t rounds = uint32_t(n.rounds.size());
   if ((k == 1 ? rounds >> 1 : (rounds - 1) >> 1) > 3) { a.outcome = 2; return a; }
   // The previous contract: the round one before the last, any kind (sub_140EE2A00 -> sub_140EE3B40). The game holds it by handle; the port
@@ -330,10 +328,8 @@ void send(World& w, const MlTables& t, const Negotiation& n, uint32_t today, pes
     if (!excluded) post(w, n, *c, 3, today, issues);
     // An incoming PlayerContract (I3b): the kind-2 round reaches the CPU's RunDealStep -> ProcessDeal, which finds the group's TeamContract
     // still at status 1 and does nothing; the user receiver's list 0 adds nothing (criteria reading 8). Nothing more to run here.
-    if (a.seller_user) {  // the CPU's RunDealStep -> ProcessDeal on the user's own player is I3b (probe 103 V6): never executed
-      if (issues) issues->push_back("agreed incoming counter: execution is I3b (probe 103 V6) (contract " + std::to_string(c->id) + "; posted, not executed)");
-      mark_boundary(w, c->id, today);
-    }
+    // The user's counter as the seller agreed: the kind-1 round reaches the user's list 1 only (ContractStation_Step routes it to the seller's
+    // side); the deal runs when the user accepts it (user_commands.cpp run_accept_offer).
   } else if (v == 1) {
     std::string why;
     const std::optional<Contract> counter = build_counter(w, t, *c, a, rng, why);
@@ -423,6 +419,7 @@ void deliver_negotiation(World& w, const MlTables& t, const Negotiation& n, uint
   // Kind 2: only status 1 is ported (status 2 -> OnCounterOffer and 3 / 4 -> ProcessDeal are not: nothing happens here).
   if (to_cpu ? c->status != 1 : !(c->status == 1 || c->status == 2 || c->status == 4)) return;
   const int stage = c->kind + (to_cpu ? 2 : 0);
+  if (to_cpu) agent_store(w.deals, n);
   if (n.rounds.back().date_b == today) {
     if (rng) { send(w, t, n, today, *rng, r, issues, stage, anchor); return; }
     if (issues) issues->push_back("answer: due today but no RNG was given; queued for the day's SendDueNegotiations instead");

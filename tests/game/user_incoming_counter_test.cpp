@@ -3,7 +3,7 @@
 //   I4-1 draft / submit on a list-1 slot        I4-2 gating (refusals leave the World byte for byte)
 //   I4-3 chance terms, hand-computed            I4-4 draws (counting generator)
 //   I4-5 refusal and lapse / release            I4-6 counter (A7 I4b: built, no longer a boundary)
-//   I4-7 agreement stops at the I3b boundary    I4-8 repeated rounds, the rounds limit
+//   I4-7 agreement, and the sale after a counter (S1c, session 146)    I4-8 repeated rounds, the rounds limit
 //   I4-9 save / resume
 //   I3b-1..6 (docs/a7-path-i3b-criteria-2026-12-20.md): round dates, the PlayerContract answered at the flush, its counter / refusal
 //   failing closed, the accept executed through ProcessDeal -> PostDeal_B, save / resume.
@@ -548,7 +548,7 @@ int main() {
     }
   }
 
-  {  // I4-7 agreement (chance 75, a hit): status 3, the kind-2 round, the I3b boundary, never executed
+  {  // I4-7 agreement (chance 75, a hit): status 3, the kind-1 round to the user; nothing moves before the user accepts it
     World w = make_world(jul4);
     const IncomingReport in = post_fixture(w, t, deal(675400), jul4, nullptr);
     const Run r = reoffer_and_answer(w, t, rng_giving(0), kFee75);
@@ -557,12 +557,49 @@ int main() {
     CHECK(C(w, copy)->status == 3);
     const auto& rounds = neg(w).rounds;
     CHECK(rounds.size() == 3 && rounds[2].contract == copy && rounds[2].kind == 1 && rounds[2].date_a == jul7 && rounds[2].date_b == aug31);  // I4b 1.3: kind 1
-    CHECK(w.deals.first_unsupported.set() && w.deals.first_unsupported.contract == copy && w.deals.first_unsupported.date == jul7);
-    CHECK(r.issues.size() == 1 && has_issue(r.issues, "I3b"));
+    CHECK(!w.deals.first_unsupported.set() && r.issues.empty());
     CHECK(w.players[kTarget].team0 == kUser && std::count(w.teams[0].roster.begin(), w.teams[0].roster.end(), kTarget) == 1);
     CHECK(std::count(w.teams[1].roster.begin(), w.teams[1].roster.end(), kTarget) == 0);
     CHECK(C(w, in.team) && C(w, in.player) && C(w, copy) && w.deals.agent_posted.size() == 2);  // contracts stay registered and owned
     CHECK(w.finance.transfer == 1000000 && w.finance.ledger.empty() && w.deals.queued.empty());
+    // ComAgent_RunDealStep stored the user's round on list 4 (agent_store): its last contract is the user's
+    CHECK(w.deals.agent_posted[0].negotiation.rounds.size() == 2 && w.deals.agent_posted[0].negotiation.rounds.back().contract == copy);
+  }
+
+  // The sale after a counter: the user accepts the club's agreement (hit) or the club's own counter (miss). The accept books the fee of the
+  // contract accepted, once, and the group (that contract and the player's) runs on the activation date.
+  for (bool hit : {true, false}) {
+    World w = make_world(jul4);
+    add_entry(w, 0);
+    Xorshift128 g = rng0;
+    const IncomingReport in = post_incoming_offer(w, t, deal(675400), jul4, &g, nullptr);
+    CHECK(in.posted && C(w, in.player)->status == 3);
+    const Run r = reoffer_and_answer(w, t, hit ? rng_giving(0) : rng_counter(5), kFee75);
+    const uint16_t last = neg(w).rounds.back().contract;
+    CHECK(hit ? last == r.rep.contracts.at(0) && C(w, last)->status == 3 : last != r.rep.contracts.at(0) && C(w, last)->status == 1);
+    const int32_t fee = C(w, last)->fee;
+    CHECK(hit ? fee == kFee75 : fee < kFee75);
+    const uint32_t jul8 = make_date(2023, 7, 8);
+    UserCommand cmd;
+    cmd.id = kCmdAcceptOffer;
+    cmd.contract_a = last;
+    cmd.contract_b = in.player;
+    Xorshift128 a = rng0;
+    const CommandReport c = run_user_command(w, t, cmd, nullptr, &a);
+    CHECK(c.result == CommandResult::Done && c.activation == jul8 && !w.deals.first_unsupported.set());
+    CHECK(w.finance.transfer == 1000000 + fee && w.finance.ledger.size() == 1);
+    CHECK(w.deals.queued.size() == 1 && (w.deals.queued[0] == std::vector<uint16_t>{last, in.player}) && w.deals.agent_posted.empty());
+    CHECK(C(w, last)->status == 4 && C(w, in.player)->status == 4 && C(w, in.team)->status == 1);
+    World u = load_world(save_career(w)).world;
+    for (World* x : {&w, &u}) {
+      x->date = jul8;
+      x->day = day_of_year(jul8);
+      std::vector<std::string> iss;
+      run_due_user_deals(*x, t, jul8, nullptr, &iss, nullptr);
+      CHECK(x->players[kTarget].team0 == kBuyer && x->deals.queued.empty() && x->finance.transfer == 1000000 + fee);
+      CHECK(std::count(x->teams[0].roster.begin(), x->teams[0].roster.end(), kTarget) == 0 && std::count(x->teams[1].roster.begin(), x->teams[1].roster.end(), kTarget) == 1);
+    }
+    CHECK(snap(u, rng0) == snap(w, rng0));
   }
 
   {  // I4-8 / I4b-6 repeated rounds: each refused answer reopens the slot; k = 1 (I4b 1.4): with 8 rounds (8 >> 1 = 4 > 3, the 4th answer) the answer is a refusal without a draw
@@ -583,7 +620,7 @@ int main() {
   }
 
   {  // I4-9 / I4b-7 save / resume at parked (list 3), countered, and re-offered; resume equals the uninterrupted run
-    for (int hit : {0, 99}) {  // an agreement (boundary set) and a counter (no boundary)
+    for (int hit : {0, 99}) {  // an agreement and a counter
       World w = make_world(jul4);
       add_entry(w, 0);
       post_fixture(w, t, deal(675400), jul4, nullptr);
@@ -599,7 +636,7 @@ int main() {
         x->day = day_of_year(jul7);
         send_due_negotiations(*x, t, jul7, *rng, nullptr, nullptr);
       }
-      CHECK(snap(v, ra) == snap(w, ra) && ra.s == rb.s && w.deals.first_unsupported.set() == (hit == 0));
+      CHECK(snap(v, ra) == snap(w, ra) && ra.s == rb.s && !w.deals.first_unsupported.set());
       World u = load_world(save_career(w)).world;  // after the answer (countered / agreed)
       CHECK(snap(u, ra) == snap(w, ra));
       CHECK(u.deals.first_unsupported.contract == w.deals.first_unsupported.contract && u.deals.first_unsupported.date == w.deals.first_unsupported.date);

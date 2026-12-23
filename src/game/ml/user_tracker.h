@@ -160,9 +160,8 @@ struct UserDeals {
   // A7 I3 (docs/a7-path-i3-criteria-2026-12-13.md): the CPU agent's list 4 (*(agent+0x128)+0x60): every negotiation ComAgent_PostDealMessage
   // (0x140F94340) posted, in posting order, with its contract group (Negotiation_GetGroup 0x140F01FA0: the shared group ContractGroups_FindOrAdd
   // gives a TeamContract and the PlayerContract that joins it; held here as the TeamContract's reference) and the agent's user club at posting
-  // (ComAgent_RoundUsesWindowEnd's kind-1 test; constant while the port has no manager moves, S1e). shortcut: the posted copy is kept as
-  // posted; ComAgent_RunDealStep's upsert of later rounds (I3b, CPU handling of answers) is not ported. The release path reads only the round
-  // contract ids, the group and the station, which that upsert does not change.
+  // (ComAgent_RoundUsesWindowEnd's kind-1 test; constant while the port has no manager moves, S1e). The user's own round on an incoming offer
+  // replaces the posted copy (agent_store).
   struct Posted {
     Negotiation negotiation;
     ContractRef group;
@@ -232,6 +231,11 @@ void on_slot_closed(UserDeals& d, const Negotiation& n, uint32_t date, uint32_t 
 bool release_contract(UserDeals& d, uint16_t id, DealsReport* r = nullptr);
 // ComAgent_PostDealMessage's list-4 push (A7 I3): `n` posted by the agent whose user club is `user_club`, in group `group`.
 void agent_post(UserDeals& d, Negotiation n, ContractRef group, uint32_t user_club);
+
+// ComAgent_RunDealStep's store (0x140F95A80, first loop): a round addressed to the CPU buyer replaces the negotiation about the same subject on
+// the agent's list 4; its group stays. shortcut: without such an entry the game appends one; the port has one for every incoming offer it posted
+// and does not know the group for the others (a World loaded from a dump), whose accept stays unsupported.
+void agent_store(UserDeals& d, const Negotiation& n);
 // ComAgent_RoundUsesWindowEnd (0x140F93DA0; PS4 0x1226570) in Master League (game kind 9; A7 I3b reading 2): round kind 1 -> a TeamContract
 // whose seller is the user club; round kind 2 -> the contract's buyer is the user club; else false. The kind-9 component's vtable +0x58
 // answer is taken as "is the user club" (inferred from probes 96 / 97 / 100 / 101 / 104, its body not read).

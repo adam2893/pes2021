@@ -322,7 +322,7 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
   if ((cmd.buyout_value && *cmd.buyout_value < 0) || (cmd.buyout_wage && *cmd.buyout_wage < 0))
     return refuse(R::Invalid, "offer: a negative buy-out value or wage");
   if (cmd.exchange) {
-    if (loan_kind != 0) return refuse(R::Unsupported, "offer: an exchange player on a loan offer (the screen's gate is not read)");
+    if (loan_kind != 0) return refuse(R::Invalid, "offer: an exchange player on a loan offer (the offer screen has no such item, UI_OfferEditor_BuildItems)");
     if (const char* why = exchange_refused(w, *cmd.exchange)) return refuse(R::Invalid, why);
   }
   if (w.manager_club == kNoTeam || cmd.buyer != w.manager_club)

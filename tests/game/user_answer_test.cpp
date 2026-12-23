@@ -986,13 +986,13 @@ int main() {
       close_slot(w.deals, 0, 0, true, d31);
       CHECK(!exchange_contract(w) && w.deals.station.contracts.empty() && w.deals.agent_posted.empty());
     }
-    {  // not a player of the user club; an exchange player on a loan offer
+    {  // not a player of the user club; an exchange player on a loan offer (the game's offer menu, UI_OfferEditor_BuildItems, has no such item)
       World w = start;
       UserCommand c;
       c.id = kCmdOfferTransfer; c.player = kDavies; c.player_id = kDaviesId; c.buyer = w.manager_club; c.seller = kBayern; c.exchange = kB6;
       CHECK(run_user_command(w, t, c).result == CommandResult::Invalid);
       c.id = kCmdOfferLoan; c.exchange = ex;
-      CHECK(run_user_command(w, t, c).result == CommandResult::Unsupported && w.deals.station.contracts.empty());
+      CHECK(run_user_command(w, t, c).result == CommandResult::Invalid && w.deals.station.contracts.empty());
     }
   }
 

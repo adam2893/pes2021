@@ -1114,9 +1114,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // Monthly settlement (ML_Finance_DailyUpdate -> 0x14133C7E0) when the step reaches a new month: item 5 gains the
   // user squad's Finance monthly income (0x14153A010), every pending item goes to its budget and is reset, the
   // transfer budget is snapshotted and the wage headroom stored. probe 40/42/43: transfer budget exact on 3 of 3
-  // replayed month starts. shortcut: item 0's scaling (FUN_14153BFF0, read: 1 + 0.1 x lineup appearances of trait-9 players
-  // this month; ported below, unverified) and the pending expense (+0x16EF2B4, always 0 in 117 dumps; ported, unverified); the headroom
-  // is wage_headroom (loans and pending signings, B6 F2); prize money is credit_user_result.
+  // replayed month starts, wage budget exact on probe 114 (31 December 2023 to 1 January 2024), where the pending expense +0x16EF2B4 is
+  // not 0: it is the payout of the players' bonus clauses, which the port does not produce yet (S1d). shortcut: item 0's scaling
+  // (FUN_14153BFF0, read: 1 + 0.1 x lineup appearances of trait-9 players this month; ported below, unverified: the World has no
+  // appearances). The headroom is wage_headroom (loans and pending signings, B6 F2); prize money is credit_user_result.
   // User squad morale at the month turn (probe 43 1 September, probe 45 1 December and 1 January; the code was not found, so a
   // fit of 100 player-steps): a player with no appearance in the user's matches of the month ends loses min(morale, 6 up to age
   // 25, 7 above) (all 55 zero-appearance cases but 4 at 8), one who played every match gains 3, and the rest by share of the

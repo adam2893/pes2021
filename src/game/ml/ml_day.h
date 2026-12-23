@@ -287,7 +287,7 @@ struct World {
     int level = 0;                    // byte 0x1789487 (difficulty-like setting; (level + 1) / 3 scales incomes)
     std::array<int32_t, 6> items{};   // +0x16EF29C pending items
     std::array<int32_t, 6> dest{};    // +0x16F072C: 0 = transfer budget, 1 = wage budget
-    int32_t expense = 0;              // +0x16EF2B4 pending expense (transfer fees paid out), settled monthly
+    int32_t expense = 0;              // +0x16EF2B4 pending expense (players' bonus clauses, resale shares paid), settled monthly
     int32_t expense_dest = 0;         // +0x16F0744: budget the expense comes from (0 transfer, 1 wage)
     // Per-competition records (EditData +0x16ECC30, 300 x 0x18 bytes): reg (-1 = free), stage code reached (+4), prize
     // posted (+8), match bonuses (+0xC), gate receipts (+0x10), processed flag (+0x14).
@@ -879,9 +879,10 @@ std::vector<int> finished_user_competitions(const World& w);
 int linked_playoff(const World& w, const MlTables& t, int reg, int period);
 // Finance_PrizeForStage / MatchBonusAmount inputs are in MlTables (kickoff prize lists, bonus_table).
 
-// Pending transfer money (FUN_140f7ada0 / FUN_140f7a710, message handlers): a positive amount (a sale) goes to item 4
-// (paid monthly to the transfer budget), zero or negative (a purchase) adds to the pending expense, which the monthly
-// settlement takes from the budget named by expense_dest.
+// Money of a contract's extra clauses (ContractOption_PayResaleShare 0x140F7ADA0, ContractOption_PayBonusClause 0x140F7A710): a positive amount
+// (a resale share received) goes to item 4 (paid monthly to the transfer budget), zero or negative (a share or a player's bonus paid) adds to
+// the pending expense, which the monthly settlement takes from the budget named by expense_dest. Transfer fees do not pass here. No caller yet:
+// the clauses' events are obligation D1 (S1d).
 void post_transfer_money(World& w, int32_t amount);
 
 // The career-load boundary: ComAgentComponent_Ctor (0x140F267D0) builds the agents' search index at every career load, from the World as

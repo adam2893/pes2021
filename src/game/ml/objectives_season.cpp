@@ -432,7 +432,7 @@ bool promoted(const ObjectiveContext& c, int league, int playoff) {
   }
   return false;
 }
-// StepUp 0x140EDEDC0: the league's promotion play-off (Competition_Regulation_FindPeerBy30Cb7 0x1415437A0: period 4, same country, for a
+// StepUp 0x140EDEDC0: the league's promotion play-off (Competition_Regulation_FindPromotionPlayoff 0x1415437A0: period 4, same country, for a
 // second division) is complete, or the league itself when it has none.
 void request_step_up(const ObjectiveContext& c, RequestResult& res, uint32_t&) {
   const int league = league_of(c);

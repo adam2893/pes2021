@@ -15,7 +15,7 @@
 0x1408722c0	Ball_SetState	probable	no	direct setter of the ball state
 0x140872240	Ball_SetMotion	probable	no	sets position, velocity and spin
 0x14086d6f0	Ball_ResolveContacts	guess	no	writes ball state on contact; body read in part
-0x140870e90	Ball_AdvancePath	probable	no	steps along the precomputed path by dt
+0x140870e90	Ball_AdvancePath	confirmed	no	takes the next point of the path: position, velocity as way times rate, rotation; 4,613 recorded frames equal
 0x140876020	BallPath_SimulateAll	probable	no	fills the 250 samples
 0x140876200	BallPath_AppendSample	probable	no	adds one simulated sample
 0x140a6cf70	BallPath_GetSample	confirmed	no	sample i: 40 bytes from +0x88, count 250
@@ -41,8 +41,8 @@
 0x1404343c0	SituationLoader_ReadPositions	confirmed	no	22 entries of used flag, player number, x, z
 0x14041a710	Match_LoadSetPiecePositions	probable	no	chooses positionCK or positionPK by match information +5460
 0x142160e30	OnlineCommandListener_Update	probable	no	command exchange and one checksum per second
-0x142161b90	OnlineSync_CollectState	probable	no	positions, generator checksums, officials, ball, score
-0x142172d80	OnlineSync_Digest16	probable	no	16-bit digest of the collected state
+0x142161b90	OnlineSync_CollectState	confirmed	no	places of players and officials, generator checksums, ball, energy of players 0 to 20, statistics, score
+0x142172d80	OnlineSync_SumState	confirmed	no	four sums over the collected floats, folded to 16 bits by the caller; equal to our own version in ctest match_frames
 0x140a92d40	Math_RoughAtan2	confirmed	no	rough arctangent; src/game/math/angle.cpp, 2,000 million pairs equal; 0x140A92DC0 is a second entry
 0x141e532d0	Match_FrameRate	confirmed	no	returns the float at 0x14351AE54; used as frames per second by the ball loop and all animation time conversions
 0x1406abe40	AnimeTable_Load	confirmed	no	loads Animetable, Kickinfo, Idletable, Movetable, Freemove, Freemoveoption, Slidedribble .bin
@@ -133,3 +133,6 @@
 0x140a595c0	ActionStateB_SetEnergyCapacity	probable	no	writes the protected number at +232; read only
 0x140a58f60	ActionStateB_SetShortEnergy	confirmed	no	writes the protected number at +264, limited to 1920 x max(total percent, 20) / 100
 0x140a75be0	PlayerData_GetSpeedClass	confirmed	no	0 to 4 by speed: 0.05, 8, 13.5 and 22 km/h
+0x140871b50	Quaternion_Normalise	confirmed	no	divides by the length; no rotation when all are 0; equals the port in the recorded ball frames
+0x14086d570	Ball_Draw	probable	no	draw step of the ball: normalises the rotation at +224 and passes place and rotation to the scene object (+696)
+0x142160a60	OnlineSync_SumWholeNumbers	probable	no	whole-number part of the online checksum: ball, energy, statistics

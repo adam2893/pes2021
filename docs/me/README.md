@@ -76,7 +76,7 @@ Every result names the class it has reached. A higher class is never implied by 
 | V1 bit-exact | the port equals the original function in the oracle, bit for bit, on the tested inputs | the Windows library's and the game's own mathematics (functions of one number: every input); ball constants and the whole ball state, rotation included, in flight, bounce and roll |
 | V2 tolerance | the port equals the original within a stated tolerance | nothing at present (ball rotation was here until F1) |
 | V3 emulator-observed | the original function ran in the oracle and did what the reading says; nothing is ported | kick launch and the forced-kick constants; kicks from a controller message in whole frames |
-| V4 live-game | compared with a recording of the unmodified running game | the ported ball between two contacts. For the original's own code in the oracle: 507 frames of a match with the ball at rest, all recorded values |
+| V4 live-game | compared with a recording of the unmodified running game | the ported ball between two contacts, as computed and as the match sees it (position, velocity, rotation). For the original's own code in the oracle: 507 frames of a match with the ball at rest, all recorded values |
 
 Static readings without a run belong to none of these classes. They carry `confirmed | probable | guess` only.
 

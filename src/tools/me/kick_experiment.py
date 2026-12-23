@@ -46,7 +46,8 @@ def parse(text: str) -> list[dict[str, str | float]]:
     return [dict(zip(values, combination)) for combination in itertools.product(*values.values())]
 
 
-def run(m, case: dict[str, str | float]) -> str:
+def prepare(m, case: dict[str, str | float]) -> None:
+    """Back to the captured frame, with the settings of this run in place; the button is released in the next frame."""
     import match_frames
     m.rewind()
     player = case['player']
@@ -58,6 +59,11 @@ def run(m, case: dict[str, str | float]) -> str:
         generator = m.pointer(m.pointer(match_frames.PLAYERS + 8 * player) + ACTION_OBJECT) + KICK_GENERATOR
         m.write(generator + 8, struct.pack('<3I', *(case['kick_seed'] + i for i in range(3))))
     m.messages[0] = match_frames.kick(getattr(match_frames, case['kick']), player, case['degrees'], case['power'])
+
+
+def run(m, case: dict[str, str | float]) -> str:
+    prepare(m, case)
+    player = case['player']
     ball = m.pointer(m.objects()['ballcontrol'] + BALL_CONTROL_BALL) + BALL_STATE
     for frame in range(1, LONGEST + 1):
         if (stop := m.frame()) != 'returned': return 'stopped in frame %d: %s' % (frame, stop)

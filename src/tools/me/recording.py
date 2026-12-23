@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Reads the recordings of src/tools/vm/me_record.ps1.
+"""Reads the recordings of src/tools/vm/me_record.ps1, and writes runs of our own in the same format (compared by match_report.py).
 
 usage: recording.py summary <prefix>             frames, gaps, unstable reads, match phases, generator seeds
-       recording.py compare <prefix A> <prefix B>  first difference per window between two runs, aligned on the match frame counter
        recording.py selftest <directory>         checks the files written by me_record.ps1 -SelfTest
 <prefix> is the file name up to the part number, for example me_s1_201530_m1 (m1 = first match). Offsets: docs/me/findings.md.
 """
@@ -13,7 +12,7 @@ import glob
 import gzip
 import struct
 import sys
-from typing import Iterator, NamedTuple
+from typing import Iterable, Iterator, NamedTuple
 
 BODY, STATE = 1560, 4440  # offsets of the "playerN.body" and "info.state" windows in their objects
 PHASE, POSITION = 4460 - STATE, 1572 - BODY
@@ -36,13 +35,19 @@ class Frame(NamedTuple):
         return self.data[w.at:w.at + w.size]
 
 
+def parts(prefix: str) -> list[str]:
+    paths = sorted(p for end in ('.bin.gz', '.bin') for p in glob.glob(glob.escape(prefix) + '_[0-9][0-9][0-9]' + end))
+    return paths or sys.exit('no recording ' + prefix)
+
+
+def opened(path: str): return gzip.open(path) if path.endswith('.gz') else open(path, 'rb')
+
+
 def frames(prefix: str) -> Iterator[Frame]:
-    paths = sorted(glob.glob(glob.escape(prefix) + '_[0-9][0-9][0-9].bin.gz'))
-    if not paths: sys.exit('no recording ' + prefix)
-    for path in paths:
+    for path in parts(prefix):
         layout: dict[str, Window] = {}
         size, last = 0, 0
-        with gzip.open(path) as f:
+        with opened(path) as f:
             try:
                 while kind := f.read(1):
                     if kind == b'H':
@@ -63,10 +68,23 @@ def frames(prefix: str) -> Iterator[Frame]:
 
 def addresses(prefix: str) -> dict[str, int]:
     """Window name -> address in the game's memory, from the first header."""
-    with gzip.open(sorted(glob.glob(glob.escape(prefix) + '_[0-9][0-9][0-9].bin.gz'))[0]) as f:
+    with opened(parts(prefix)[0]) as f:
         if f.read(1) != b'H': sys.exit(prefix + ': no header')
         text = f.read(struct.unpack('<I', f.read(4))[0]).decode('ascii')
     return {name: int(at, 16) for name, _, at in (line.split() for line in text.splitlines())}
+
+
+def write(prefix: str, areas: dict[str, tuple[int, int]], rows: Iterable[tuple[int, bytes]]) -> None:
+    """areas: name -> address and size. rows: frame number and the bytes of all areas in that order."""
+    header = ''.join('%s %d %x\n' % (n, size, at) for n, (at, size) in areas.items()).encode('ascii')
+    total, last = sum(size for _, size in areas.values()), 0
+    with gzip.open(prefix + '_000.bin.gz', 'wb', compresslevel=1) as f:
+        f.write(b'H' + struct.pack('<I', len(header)) + header)
+        for number, data in rows:
+            assert len(data) == total, (number, len(data), total)
+            now = int.from_bytes(data, 'little')
+            f.write(b'F' + struct.pack('<IBBq', number, 0, 1, 0) + (now ^ last).to_bytes(total, 'little'))
+            last = now
 
 
 def seeds(f: Frame) -> dict[str, tuple[int, ...]]:
@@ -95,23 +113,6 @@ def summary(prefix: str) -> None:
     for name, s in seeds(first).items(): print('  %-16s %s' % (name, ' '.join(map(str, s))))
 
 
-def compare(a: str, b: str) -> None:
-    left, right = (filter(lambda f: f.stable, frames(p)) for p in (a, b))
-    met = 0
-    first: dict[str, int] = {}
-    f, g = next(left, None), next(right, None)
-    while f and g:                                                    # the frame counter rises in both
-        if f.number < g.number: f = next(left, None)
-        elif g.number < f.number: g = next(right, None)
-        else:
-            met += 1
-            for name in f.layout.keys() & g.layout.keys():
-                if name not in first and f[name] != g[name]: first[name] = f.number
-            f, g = next(left, None), next(right, None)
-    print('frames in both: %d; windows that differ: %d' % (met, len(first)))
-    for name, number in sorted(first.items(), key=lambda x: (x[1], x[0]))[:20]: print('  %-20s first at frame %d' % (name, number))
-
-
 def selftest(directory: str) -> None:
     got = list(frames(directory + '/me_t_m1'))
     assert [f.number for f in got] == list(range(1, 2002)), len(got)
@@ -123,6 +124,6 @@ def selftest(directory: str) -> None:
 
 
 if __name__ == '__main__':
-    commands = {'summary': (summary, 1), 'compare': (compare, 2), 'selftest': (selftest, 1)}
+    commands = {'summary': (summary, 1), 'selftest': (selftest, 1)}
     if len(sys.argv) < 2 or sys.argv[1] not in commands or len(sys.argv) != 2 + commands[sys.argv[1]][1]: sys.exit(__doc__)
     commands[sys.argv[1]][0](*sys.argv[2:])

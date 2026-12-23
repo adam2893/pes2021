@@ -121,7 +121,7 @@ set_tests_properties(match_frames PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600 LAB
 # VM input replayer grammar and stop logic (R1; runs the tool's own parser through pwsh, skips with 77 without pwsh).
 add_test(NAME replay_input_parse COMMAND python3 -I ${CMAKE_SOURCE_DIR}/tests/tools/replay_input_parse_test.py)
 set_tests_properties(replay_input_parse PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
-add_test(NAME me_tools COMMAND sh -c "python3 -I \"$0/kick_experiment.py\" selftest && python3 -I \"$0/replay_frames.py\" selftest" ${CMAKE_SOURCE_DIR}/src/tools/me)
+add_test(NAME me_tools COMMAND sh -c "python3 -I \"$0/kick_experiment.py\" selftest && python3 -I \"$0/match_report.py\" selftest" ${CMAKE_SOURCE_DIR}/src/tools/me)
 add_test(NAME me_record COMMAND python3 -I ${CMAKE_SOURCE_DIR}/tests/tools/me_record_test.py)
 set_tests_properties(me_record PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
 # Mandatory cdb probe-script lint and push_probe.sh refusal (user decision "Session 139 closure").

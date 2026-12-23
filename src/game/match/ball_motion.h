@@ -1,10 +1,11 @@
 // The ball between two contacts with players: flight, bounce, roll and rest, one fixed step at a time.
 // Ports the integrator (0x140876360), its air forces (0x140874470) and the simulation loop (0x140873EE0). The game runs the loop once per
-// kick for 250 steps and plays the result back.
+// kick for 250 steps and plays the result back, one step per frame (0x140870E90, 0x14086D570).
 // fidelity: exact against the original functions run in the emulation oracle, on the recorded states (bit for bit, rotation included;
 // tests/game/ball_motion_replay_test.cpp), and against the steps between recorded frames of real matches
 // (src/tools/me/ball_capture_check.cpp; docs/me/findings.md has the numbers and the limits).
-// Not ported: what sets the launch speed and spin, contact with players, posts and net, and the loop's four observers.
+// Not ported: what sets the launch speed and spin, contact with players, posts and net, the loop's four observers, and playback between two
+// steps (0x140870E90 with a fraction; not seen in a recording).
 // Axes: y is up, x and z span the pitch; metres, seconds, radians per second.
 #pragma once
 #include <array>
@@ -51,5 +52,13 @@ void step_ball(BallState& ball, const BallConstants& constants, float dt, const 
 // The state after each of `steps` steps of 1 / steps_per_second. `launched` marks the first step as a launch step.
 std::vector<BallState> simulate_ball(BallState ball, const BallConstants& constants, float steps_per_second, bool launched, int steps,
                                      bool raised_pitch = false);
+
+// The ball as the rest of the match sees it in one frame of the playback.
+struct BallSeen {
+  Vec3 position, velocity;
+  Quaternion rotation;
+};
+// `before` is the position one step earlier. The velocity is the way covered, not the velocity of the simulation: the two differ at a bounce.
+BallSeen see_ball(const Vec3& before, const BallState& point, float steps_per_second);
 
 }  // namespace pes::match

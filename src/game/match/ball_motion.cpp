@@ -84,6 +84,13 @@ Vec3 air_acceleration(BallState& ball, Vec3 spin, const BallConstants& c, float 
   return a;
 }
 
+Quaternion normalised(const Quaternion& q) {
+  const float squared = ((q.x * q.x + q.y * q.y) + q.z * q.z) + q.w * q.w;
+  if (squared == 0.0f) return {};
+  const float norm = std::sqrt(squared);
+  return norm > 0.0f ? Quaternion{q.x / norm, q.y / norm, q.z / norm, q.w / norm} : q;
+}
+
 void rotate(Quaternion& q, const Vec3& spin, float spin_squared, float dt) {
   const float rate = std::sqrt(spin_squared);
   Vec3 axis = spin;
@@ -93,14 +100,7 @@ void rotate(Quaternion& q, const Vec3& spin, float spin_squared, float dt) {
   const Vec3 r{axis.x * s, axis.y * s, axis.z * s};
   const Quaternion n{((q.z * r.y - q.y * r.z) + q.x * c) + q.w * r.x, ((q.x * r.z - q.z * r.x) + q.y * c) + q.w * r.y,
                      ((q.y * r.x - q.x * r.y) + q.z * c) + q.w * r.z, ((q.w * c - q.x * r.x) - q.y * r.y) - q.z * r.z};
-  const float norm_squared = ((n.x * n.x + n.y * n.y) + n.z * n.z) + n.w * n.w;
-  if (norm_squared == 0.0f) {
-    q = {};
-    return;
-  }
-  q = n;
-  const float norm = std::sqrt(norm_squared);
-  if (norm > 0.0f) q = {n.x / norm, n.y / norm, n.z / norm, n.w / norm};
+  q = normalised(n);
 }
 
 float ground_height(const Vec3& p, bool raised_pitch) {
@@ -301,6 +301,11 @@ std::vector<BallState> simulate_ball(BallState ball, const BallConstants& consta
     states.push_back(ball);
   }
   return states;
+}
+
+BallSeen see_ball(const Vec3& before, const BallState& point, float steps_per_second) {
+  const Vec3 way{point.position.x - before.x, point.position.y - before.y, point.position.z - before.z};
+  return {point.position, {steps_per_second * way.x, steps_per_second * way.y, steps_per_second * way.z}, normalised(point.rotation)};
 }
 
 }  // namespace pes::match

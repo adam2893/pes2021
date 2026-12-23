@@ -61,7 +61,7 @@ If the game does not come back 5 minutes after the freeze, or if it crashes, say
 |---|---|---|
 | A, B | Is the seed of an offline match always the same? | the match-wide values equal in A and B, and equal to the prediction for seed 0 (2683, 6, 1, 0.4118) or not |
 | A, B | Are the clock seeds where the static reading puts them? (The 22 of the kick error were looked for in the wrong place; found later in the image.) | the untouched channels hold values below 10,000 that differ between A and B |
-| A, B | Which object differs first between two matches? | `recording.py compare`: first frame and first area that differ |
+| A, B | Which object differs first between two matches? | `match_report.py`: first frame and first area that differ |
 | A | Is the simulation step constant, and does one frame give one consistent picture? | step value the same in every frame; share of stable frames |
 | A | Does the ported ball equal the real one? | the 250 predicted samples of every flight compared with `simulate_ball` (class V4 for the ball) |
 | A | Can the oracle run the original update functions from a real match? | one frame computed from the image equals the next recorded frame |
@@ -139,7 +139,7 @@ Files: `private-reference/me/session1/` (`me_record.ps1`, `me_run1.cmd`, `me_sta
 6. During play, read `me_s1.log`: "match 1 found" (each match gets its own recording, `_m1`, `_m2` and so on), "layout", "snapshot ok", and one line of frame counts per 30 seconds.
 7. At "done": run `me_unstage1.ps1`, fetch `me_s1*` to `private-reference/me/session1/out/`, compare SHA-256 on both sides, then delete the
    files on the VM. The image compresses first (about 4 GB raw; the Mac had 23 GB free on 2026-12-22).
-8. `recording.py summary` on each recording, `recording.py compare` on A and B, then the table above.
+8. `recording.py summary` on each recording, `match_report.py` on A and B, then the table above.
 
 Known limits: the recorder has passed its self-test on this Mac, not on the VM. Its cost to the game's frame rate is unknown; if match A
 runs visibly slower, the user should say so. The pause for the image may trip a timeout in the game, which is why it comes in match A and

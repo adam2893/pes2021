@@ -5,13 +5,15 @@ Updated 2026-12-23. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 ## State
 
 - **F2 done: the original match engine runs offline.** From one memory image the game's own code computes the following frames on the Mac, equal to the recorded
-  match in every compared byte (507 frames, ball at rest). `src/tools/oracle/match_frames.py` runs frames, `src/tools/me/replay_frames.py` compares them with a
-  recording. Result, substitutions and limits: `findings.md`, "a whole frame offline".
+  match in every compared byte (507 frames, ball at rest). `src/tools/oracle/match_frames.py` runs frames, `src/tools/me/replay_frames.py` stores them as a run and compares them
+  with a recording. Result, substitutions and limits: `findings.md`, "a whole frame offline".
 - **F5, oracle half, has a tool:** `src/tools/me/kick_experiment.py` reads a small text file (kick, player, direction, power, abilities, seeds of the kick error)
   and writes one line per kick, all from the original code. It covers kicks of the player on the ball only. Results so far: which generator makes the kick error,
   how ability and weak foot become one number (checked against the original), spread of shots (`findings.md`, "the action object and how good a kick is").
+- **F3 done: one report.** Real game, original offline and port write runs in one format; `src/tools/me/match_report.py` names the first frame, object and field that differ. Ten of ten
+  deliberate faults found. The ported ball equals the original offline in a shot that was never played (181 frames).
 - **F1 done: exact Windows mathematics** (`f1-math-criteria.md`), including the float mode of the match threads.
-- **Ball between two contacts: ported and equal to real matches** (class V4). The first version was wrong for spinning balls; corrected on 2026-12-23. Not used by the host.
+- **Ball between two contacts: ported and equal to real matches** (class V4), also as the other parts of the match see it (`see_ball`: 4,613 frames). The first version was wrong for spinning balls; corrected on 2026-12-23. Not used by the host.
 - **VM session 1:** matches A and B recorded, with a memory image. Results and lessons: `vm-session-1.md`. Match C (own play), practice and the input replayer's
   test were not run.
 - **A1, animation:** formats, one chain from decision to clip, and the whole way from running clips to the position on the pitch (`animation.md`, "From clips to the pitch"):
@@ -23,12 +25,11 @@ Updated 2026-12-23. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 
 ## Next
 
-1. **A1, rest (reading only):** which clip a sharp turn takes (0x1406D6780), when a runner goes into side steps (0x1406D2F60), the conditions
-   of the other states. Scripts: `session1/experiments/x_pacerule.py`, `x_economy.py`, `x_steer.py`, `x_target.py`, `x_states.py`.
-2. **F3 report:** first frame, object and field that differ, between port, oracle and recording.
-3. **F5:** how the kick ability becomes the size of the error (planner 0x140721800).
-4. The field comparison of matches A and B, from the existing recordings. Their clip areas hold no animation data (wrong address, recorder corrected).
-5. A later VM session: match C, practice, input replayer (R4). Needs a controller and a smoother game.
+1. **F5, oracle half:** how the kick ability becomes the size of the error (planner 0x140721800, 0x14071ECF0). Reading, then a check with `kick_experiment.py`.
+2. A full ctest on the current branch, when the S1b session (T7) reports its gate chain as finished. Only then is the state after F3 verified as a whole.
+3. A later VM session: match C, practice, input replayer (R4). Needs a controller and a smoother game. The corrected recorder must be copied to the VM first.
+4. F4, game half, and F5, VM half: need the separate game copy (user decision). The clock-seeded generators to write at match start are known (`findings.md`, "Matches A and B from the first frame").
+5. Left for M3, reading only: which clip a sharp turn takes (0x1406D6780), when a runner goes into side steps (0x1406D2F60), the conditions of the other movement states, contacts, one goalkeeper.
 6. Before integration: `gates.sh` on the final unchanged branch, then ask the user. Not requested yet.
 
 ## Open questions
@@ -45,9 +46,12 @@ Updated 2026-12-23. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 From the worktree root, with `<exe>` the pinned PES2021.exe, `<lib>` = `private-reference/me/crt/ucrtbase.img`, `<s1>` = `private-reference/me/session1/out` and
 `<dump>` = `constant_match.raw`. Python is the pesrecomp environment (`PESRECOMP_PY` in CMakeLists.txt), always with `-I`:
 
-- `src/tools/me/replay_frames.py replay <exe> <s1>/me_s5.dmp <lib> <s1>/me_s5_142302_m3 6359 <frames>`: 35 s for the first frame, then 1 to 2 s each.
+- `src/tools/me/replay_frames.py <exe> <s1>/me_s5.dmp <lib> <s1>/me_s5_142302_m3 6359 <frames> <run to write> [<experiment.txt>]`: 35 s for the first frame, then 1 to 2 s each.
+  Runs so far: `private-reference/me/runs/` (`original_600`, `shot`).
+- `src/tools/me/match_report.py <run> <run>...`: first difference between runs; a run is named by its file name without `_000.bin.gz`.
+- Port against a run: `ball_states.py <out.bin> private-reference/me/ball/cases.bin <run>`, `build-opt/ball_capture_check <out.bin> <port run>`, then `match_report.py`.
 - `src/tools/me/kick_experiment.py <exe> <s1>/me_s5.dmp <lib> <experiment.txt>`: 35 s for the first frame, then 25 to 50 s for each kick.
-- `src/tools/me/recording.py summary|compare` on the recordings `me_s5_142302_m3` (match A) and `me_s5_142302_m4` (match B).
+- `src/tools/me/recording.py summary` on the recordings `me_s5_142302_m3` (match A) and `me_s5_142302_m4` (match B).
 - `src/tools/oracle/spec_ball_motion.py <exe> <dump> <lib> <cases.bin>` records the ball cases again (22 s);
   `probe_kick_launch.py <exe> <dump> <lib>` runs the kick launch (5 s).
 - `src/tools/me/ball_states.py` makes the input of ctest `ball_capture` from the recordings.

@@ -314,7 +314,8 @@ four channels and draws nothing.
 - **This does not establish that an offline match can be repeated.** Offline play seeds from the clock, may use code that online play does
   not, and the online check covers only the fields it compares, once per second. Offline repeatability is a **hypothesis** until F4
   shows it by experiment: the same seeds and commands twice, compared frame by frame.
-- The list of fields in that checksum is the developers' own definition of "the same match", so our comparison tool uses the same fields.
+- The list of fields in that checksum is the developers' own definition of "the same match". The full list and our version of it: "one report for the port, the
+  original offline and the real game" (2026-12-23).
 
 ### Threads
 
@@ -752,3 +753,48 @@ This explains some of the clock readers that were open: there the clock decides 
 runs, so a comparison of memory must leave them out.
 
 Cross-platform note: Windows only. The Windows functions are short and readable, and they could be run; PS4 was not consulted.
+
+## 2026-12-23: one report for the port, the original offline and the real game (F3)
+
+**A difference between two runs of a match is now named: first frame, object, field, both values.** A run is a set of files in the recorder's format. The real game writes
+them (`me_record.ps1`); the original running offline (`replay_frames.py`, also with a kick from an experiment file) and the ported ball (`ball_capture_check`) write them too. `match_report.py` compares any of them, bit for bit.
+
+### Results
+
+| Comparison | Result |
+|---|---|
+| original offline against the real game, match A | 600 frames run, 507 of them recorded, 241 areas: no difference; 44 values read between the two steps that write them |
+| ported ball against the real game, matches A and B | 4,613 frames in which a kicked ball flies, bounces or rolls: position and velocity equal in all, rotation equal in 4,520 and explained in 93 (below) |
+| ported ball against the original offline, a shot that was never played in the game | 181 frames of the flight: no difference, rotation included |
+| ten deliberate faults, put into the memory of the running original | all ten found in the right frame, object and field (ctest `match_frames`) |
+| the same run twice | no difference |
+
+### The ball as the match sees it
+
+The path of a kick is computed once. In each frame the game takes the next point of it and stores what the rest of the match works with, at +100 of the ball object. **Confirmed**
+by reading 0x140870E90 and by the 4,613 frames; ported as `see_ball`:
+
+- **Position:** the point of the path.
+- **Velocity:** the way since the last point times the frame rate. This is not the velocity of the simulation: at a bounce the ball the players see is slower or faster than the one that is computed.
+- **Rotation:** the one of the path, brought to length 1 once more by the draw step (0x14086D570). This changes the last digit at most.
+
+The last point has two effects on recordings. In 23 frames the recorder read the rotation between the two steps. In 70 frames it is off by the last digit, because the recorded launch rotation is
+the rounded one and the flight was computed with the one before: for two of the three flights whose end differs, a neighbour that rounds to the recorded value gives the exact end; for the third none was found
+within two digits (**probable** there). Two samples of match A hold the ball of the next frame, read while that frame was computed.
+Fractions of a step (slow motion, **guess**) did not occur and are not ported.
+
+### The checksum of the online match
+
+0x142161B90 adds up: x and z of the 22 players, the chief referee and the two linesmen together; the four words of each player's generator; launch and end state of the ball; the first point of its path; the
+total energy of players 0 to 20 (its loop ends one too early, so player 21 is left out); statistics, score data and values of the controllers. The report computes the recorded part of it and says when the
+online check would have noticed a difference. The way the numbers are combined is checked against the original function 0x142172D80 (ctest `match_frames`).
+This corrects the shorter list in "Evidence that the simulation repeats": **confirmed** by reading for places, generators, ball and energy, **probable** for the rest.
+
+### Matches A and B from the first frame
+
+Same teams, no input. **What differs at the start is the clock:** the generators of `Sub` and of the two teams, the match-wide numbers, and unused memory. All 22 players stand on the same places, with the same
+own generators, until frame 275. The first visible difference is in frame 61: three players move by 1 mm or less, each of them in only one of the two matches. **Probable:** idle movements chosen by the clock-seeded generator
+of the action object, which these recordings do not hold. The kick-off (frame 275) then spreads the difference to all.
+For F4 this is good news: the numbers to write at the start of a match for a repeat are few and known by address.
+
+**Name found on the way:** player and official +1584 hold the last position (three floats). Moving a player before a frame changes this field and the velocity, not the new place, which comes from the animation.

@@ -58,10 +58,11 @@ and anything missing from the image stops the run with a clear message.
 
 ### F3 Recording and differential testing
 
-The recorder and its decoder work (VM session 1), and `replay_frames.py` compares frames computed from an image with a recording. To add: comparison of port, oracle and recording in one report that names the
-first frame, object and field that differ; and a checksum over the same fields that the game's own online check uses.
+The recorder and its decoder work (VM session 1). The real game, the original offline and the port write runs in one format, and `match_report.py` names the first frame,
+object and field that differ between any two of them. It also computes the recorded part of the checksum that the game's own online check uses.
 **Done when:** the report finds each of ten deliberate faults at the right frame and object, and two equal recordings give no difference.
-**Needs the user:** VM session 1 for real recordings.
+**State:** done on 2026-12-23 (ctest `match_frames`; `findings.md`, "one report for the port, the original offline and the real game"). The port has only the ball so far.
+**Needs the user:** no more.
 
 ### F4 Replay from seeds and commands
 
@@ -87,13 +88,14 @@ principle (2026-12-22): its own folder and its own save folder, never the origin
 ### A1 Animation selection (early, next to the foundation)
 
 Moved forward from M3 because it is the largest risk. The formats are done, and so is the chain from the player's decision to the clip
-for one kind of movement (`docs/me/animation.md`). How running clips are blended and become positions, and how fast and how sharply a player runs, is known since 2026-12-23. What costs and refills energy is known too. Next: the conditions of the other movement states, how contact points correct the root. All of it can be tried on offline frames, without more play.
+for one kind of movement (`docs/me/animation.md`). How running clips are blended and become positions, and how fast and how sharply a player runs, is known since 2026-12-23. What costs and refills energy is known too. The conditions of the other movement
+states and how contact points correct the root belong to M3: one large function per state. All of it can be tried on offline frames, without more play.
 **Done when:** for one kind of movement (running without the ball) the chain from request to clip number to root position is read, and the
 original functions run in the oracle on a match image give the recorded positions (they do, 2026-12-23); or the reason why not is written down. **Met on 2026-12-23** for running without the ball.
 **Stop rule:** reading only until the image exists. No port before M3.
 **Needs the user:** no, apart from VM session 1.
 
-Order: F1 and F2 are done. Next: F5's oracle half (experiments on whole frames), F3's report, and A1 with the recordings. F4's game half and F5's VM half need the
+Order: F1, F2 and F3 are done, and A1 for running without the ball. Next: F5's oracle half (from the kick ability to the size of the error). F4's game half and F5's VM half need the
 separate game copy.
 
 ## Subsystem milestones after the foundation

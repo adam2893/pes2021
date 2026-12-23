@@ -2,6 +2,8 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 145, **disk space** (2026-12-23, user): the parked `pesrecomp` attempt is deleted from the Mac without a full archive; only the parts still
+  used are kept in `private-reference/pesrecomp`. Its source and history stay in the private GitHub repo `adam2893/pesrecomp`.
 - Session 145, **S1c plan approved with both decisions** (2026-12-23, user; a pasted text plus Claude's four notes, which the user asked to record):
   - Renew only the search-on references after package B; keep all search-off references and records as history; the old model keeps unit tests and a light smoke test, no long runs.
   - A rule no capture shows is complete when the original function and the port agree in the emulator on meaningful inputs and branches with their memory accounted for; evidence types stay apart (runtime, emulator, static, provisional).

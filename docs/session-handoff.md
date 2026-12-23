@@ -102,7 +102,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Branch `t7-january` (T7 work, from master dfd6196), checked out in the worktree `.claude/worktrees/winter-order`. `s1b-close` and `winter-order` are merged.
+- Session 145: branch `t7-january` (T7 work, from master dfd6196), checked out in the worktree `.claude/worktrees/winter-order`. `s1b-close` and `winter-order` are merged.
   private-reference: probe112/row32, probe113, probe114, probe115 and s1bclose are new and on Gitea (e01dc02e).
 - Worktrees `reoffer`, `s140`, `s141` were removed. New worktrees need an `eFootball-PES-2021`
   symlink, `db/functions.sqlite` and a `build-opt` configure (`-DCMAKE_BUILD_TYPE=RelWithDebInfo

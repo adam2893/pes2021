@@ -16,7 +16,7 @@ Updated 2026-12-24. Scope, decisions and criteria: `docs/me/README.md`. Evidence
   how ability and weak foot become one number, how that number becomes the size of the error of a shot or pass (96 runs of four kicks, no difference; the ability
   narrows a bell curve, the limit stays), spread of shots, when a kick is mishit and what that does (108 of 108 runs). `findings.md`, "the action object and how good a kick is".
   How much spin a kick gets is read and checked too (834 of 834 calls). Kick types 1 to 27 are headers. The error and mishit rules hold for one header and one volley too (`findings.md`, "a header and a volley offline").
-  Corners, goal kicks and throw-ins have launch rules of their own without random error; the rules equal the original in 20,010 and 3,000 values (`findings.md`, "corner, goal kick and throw-in offline").
+  Corners, goal kicks, throw-ins and penalties have launch rules of their own, and corners and direct shots a random error of their own; the rules equal the original in every call, the penalty also a real one (`findings.md`, "corner, goal kick and throw-in offline").
   Not checked: free kicks and penalties in a real match, goalkeepers, and the outline of an off-centre contact.
 - **F3 done: one report.** Real game, original offline and port write runs in one format; `src/tools/me/match_report.py` names the first frame, object and field that differ. Ten of ten
   deliberate faults found. The ported ball equals the original offline in a shot that was never played (181 frames).
@@ -29,12 +29,14 @@ Updated 2026-12-24. Scope, decisions and criteria: `docs/me/README.md`. Evidence
   recomputed bit for bit ("How fast and how sharply a player runs"). The criterion of A1 is met for running without the ball. What costs and refills energy is read and checked (`findings.md`, "energy of the players"). Open: conditions of the
   other movement states, contacts, one goalkeeper. Nothing is ported.
 - Kick chain, player update chain, randomness, state blocks, set-piece data: read, not ported.
-- **Tests:** full ctest on d4e8e77 (2026-12-23): 168 of 168 passed, without the five-season audit and the tests marked as known failures. `gates.sh` has not run on this branch.
+- **Tests:** full ctest on 6b11f8e with the penalty notes added (2026-12-24): 167 of 168 passed, without the five-season audit and the tests marked as known failures. `replay_input_parse` failed under load and passes alone:
+  its check measures from the start of PowerShell. Master has the correction already; it comes with the merge. `gates.sh` has not run on this branch.
 - No change to `src/engine/`, `db/seeds/`, FINDINGS.md or master.
 
 ## Next
 
-1. Free kicks and penalties: read the launch functions of types 25, 54 and 56 to 61, take images in a lab run (`-DumpKind 25:0,104:0`), compare as for the corner.
+1. Free kick shot and penalty against a real match: the lab run `sp3` (numbers 6 to 13, `-DumpKind 25:-1,104:0`, started 2026-12-24) takes the images; then compare as for the corner. Launch functions of types 25 and 56 to 61: not read.
+   With the penalty image: which function moves the target in the frame of the kick (the penalty's error).
 2. Why one run of four chose ten instead of eleven players for the reaction to a goal (`findings.md`, "ten matches in one night"): not explained.
 3. A later session with the user: match C and practice; needs a controller.
 4. Left for M3, reading only: which clip a sharp turn takes (0x1406D6780), when a runner goes into side steps (0x1406D2F60), the conditions of the other movement states, contacts, one goalkeeper.

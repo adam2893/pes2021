@@ -6,7 +6,8 @@
 #   -DumpAfter s   one snapshot per run, in open play with the ball faster than 10 m/s, at least s seconds after recording starts; 0 = none
 #   -DumpKind l    more snapshots, each taken once: list of kind:height, for example 24:1.3,18:0.4. Taken when a player starts an action of this
 #                  kind (action object +9305) while the ball is higher than that: headers and volleys, 15 to 30 frames before the contact.
-#                  Set pieces too, 20 to 100 frames before the kick, with height 0: 18 and 19 free kick or corner, 98 goal kick, 99 and 100 throw-in, 104 penalty
+#                  Set pieces too, 20 to 100 frames before the kick, with height 0: 18 and 19 free kick or corner, 98 goal kick, 99 and 100 throw-in, 104 penalty.
+#                  Height -1: only during a restart, for kinds that open play has too: 25:-1 is a free kick shot
 #   -Folder dir    only the game started from this folder. For the lab copy (docs/me/vm-lab.md), which runs under another Windows account:
 #                  the recorder then needs an elevated window. Never use such a recording as a reference capture.
 #   -SelfTest      runs the recorder on a made-up memory image (no game needed) and prints "selftest ok"
@@ -73,10 +74,10 @@ public class MatchRecorder {
     foreach (var w in windows) if (w.Name == "ball.object") { double s = 0; for (int i = 0; i < 3; i++) { double v = BitConverter.ToSingle(now, w.At + 112 + 4 * i); s += v * v; } return Math.Sqrt(s); }
     return 0;
   }
-  // The first kind of the list that a player is about to do with the ball above its height, or 0.
+  // The first kind of the list that a player is about to do with the ball above its height (below 0: only during a restart), or 0.
   public int Prepared(System.Collections.IDictionary heights) {
     double ball = 0; foreach (var w in windows) if (w.Name == "ball.object") ball = BitConverter.ToSingle(now, w.At + 104);
-    foreach (var w in windows) if (w.Name.EndsWith(".action")) { int k = now[w.At + 5]; if (heights.Contains(k) && ball > (double)heights[k]) return k; }
+    foreach (var w in windows) if (w.Name.EndsWith(".action")) { int k = now[w.At + 5]; if (!heights.Contains(k)) continue; double h = (double)heights[k]; if (h < 0 ? Phase == 3 : ball > h) return k; }
     return 0;
   }
   public int Frames, Unstable; public uint Frame, Phase; public bool Published; public double LostAfter = 5;
@@ -168,6 +169,7 @@ public class MatchRecorder {
   }
   public void ClosePart() { if (file != null) { file.Dispose(); file = null; } }
 
+  long blind;      // since when an area could not be read
   bool ReadAll(byte[] into) { foreach (var w in windows) if (!m.Read(w.Address, into, w.At, w.Size)) return false; return true; }
 
   // true when a match is live and its layout is known
@@ -178,6 +180,7 @@ public class MatchRecorder {
     else if (live && r == registry) Look();
     if (!live || (Stopwatch.GetTimestamp() - seen) / (double)Stopwatch.Frequency > LostAfter) { if (first != 0) { say("match ended, frames " + Frames); ClosePart(); } registry = 0; first = 0; windows = null; return false; }
     if (r != registry) { registry = 0; first = 0; ClosePart(); return false; }               // attached again at the next call
+    if (blind != 0 && (Stopwatch.GetTimestamp() - blind) / (double)Stopwatch.Frequency > LostAfter) { say("an area cannot be read any more: searching the objects again"); first = 0; blind = 0; }   // an object moved after the start of the match
     bool restarted = inPart > 0 && Word(info + 4504) < Frame;                                // the frame counter went back
     if (p != first || restarted) { first = p; ClosePart(); match++; parts = 0; inPart = 0; Frame = 0; objects = FindObjects(); say("match " + match + " found; objects: " + string.Join(" ", new List<string>(objects.Keys).ToArray())); windows = null; }
     var l = Layout();
@@ -193,7 +196,8 @@ public class MatchRecorder {
     Look();
     uint f = Word(info + 4504); if (f <= Frame && Frames > 0) return false;       // a lower number is a new match: Attach starts its recording
     bool ok = false; int tries = 0;
-    if (!ReadAll(now)) return false;
+    if (!ReadAll(now)) { if (blind == 0) blind = Stopwatch.GetTimestamp(); return false; }
+    blind = 0;
     while (!ok && tries++ < 6) { if (!ReadAll(again)) return false; ok = Equal(now, again); var t = now; now = again; again = t; }
     Frame = Word(info + 4504); Phase = Word(info + 4460);
     if (inPart >= 1800) OpenPart();
@@ -241,8 +245,11 @@ if ($SelfTest) {
   $dir = Join-Path ([IO.Path]::GetTempPath()) ("me_selftest_" + [Guid]::NewGuid().ToString('N')); [void](New-Item -ItemType Directory $dir)
   $r = New-Object MatchRecorder($m, "$dir/me_t", [Action[string]] { param($s) Write-Host "  $s" })
   if (-not $r.Attach()) { 'selftest FAILED: no match'; exit 1 }
+  $m.Put(0x50000000 + 9305, 25)
   foreach ($f in 1..2000) { $m.Put(0x21000000 + 4504, $f); $m.Put(0x40000000 + 1572, 7 * $f); if (-not $r.Poll()) { "selftest FAILED: frame $f"; exit 1 } }
   if ($r.Poll()) { 'selftest FAILED: same frame stored twice'; exit 1 }
+  $free = @{ 25 = -1.0 }; $r.Phase = 1; if ($r.Prepared($free) -ne 0) { 'selftest FAILED: image of a restart taken in open play'; exit 1 }
+  $r.Phase = 3; if ($r.Prepared($free) -ne 25) { 'selftest FAILED: restart not seen'; exit 1 }
   $slots = @{ 624 = 0x21000000; 704 = 0x22000000; 64 = 0x23000000 }
   foreach ($k in $slots.Keys) { $m.Put(0x20000000 + $k, 0) }
   $m.Put(0x21000000 + 4504, 2001); if (-not $r.Attach() -or -not $r.Poll()) { 'selftest FAILED: match lost when the registry entries were zero'; exit 1 }
@@ -256,6 +263,11 @@ if ($SelfTest) {
   if ($r.Unstable -ne 1) { 'selftest FAILED: moving memory called stable'; exit 1 }
   $m.Put(0x21000000 + 4504, 5); if ($r.Poll()) { 'selftest FAILED: second match stored in the first'; exit 1 }; [void]$r.Attach(); [void]$r.Poll(); $r.ClosePart()
   if (-not (Test-Path "$dir/me_t_m3_000.bin.gz")) { 'selftest FAILED: second match not kept apart'; exit 1 }
+  [void]$r.Attach(); $area = $m.Blocks[[long]0x31000000]; [void]$m.Blocks.Remove([long]0x31000000); $m.Put(0x21000000 + 4504, 6)
+  if ($r.Poll()) { 'selftest FAILED: frame with an unreadable area stored'; exit 1 }
+  $r.LostAfter = 0.2; Start-Sleep -Milliseconds 300; $m.Blocks[[long]0x31000000] = $area; [void]$r.Attach(); $r.LostAfter = 5; $m.Put(0x21000000 + 4504, 7)
+  if (-not $r.Poll()) { 'selftest FAILED: no frames after an area could not be read for a while'; exit 1 }; $r.ClosePart()
+  if (-not (Test-Path "$dir/me_t_m4_000.bin.gz")) { 'selftest FAILED: objects not searched again'; exit 1 }
   $m.Put(0x1436F3DC8, 0); if ($r.Attach()) { 'selftest FAILED: match end not seen'; exit 1 }
   "selftest ok $dir"; exit 0
 }

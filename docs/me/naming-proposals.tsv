@@ -35,7 +35,7 @@
 0x140a92880	Random_LcgSet_Step	probable	no	advances a channel
 0x140a928b0	Random_LcgSet_Checksum	confirmed	no	XOR of the four channel words
 0x140a92c80	Math_TableSine	confirmed	no	angle in degrees times amplitude; 512 entries per quarter turn, sine rounded to 6 decimals, linear interpolation; src/game/math/angle.cpp equal on 2,000 million pairs
-0x1407324b0	Shot_DrawError	probable	no	Gaussian draws from the player's generator, called from 0x140731D80
+0x1407324b0	SetPiece_DrawError	confirmed	no	random error of corners and direct free kicks from place kicking, lift and power (three bell curves of the player's generator); 12,000 calls equal the written rule; earlier proposal: Shot_DrawError
 0x1404341d0	SituationLoader_Load	probable	no	match::situation::Loader
 0x1404343c0	SituationLoader_ReadPositions	confirmed	no	22 entries of used flag, player number, x, z
 0x14041a710	Match_LoadSetPiecePositions	probable	no	chooses positionCK or positionPK by match information +5460
@@ -165,3 +165,7 @@
 0x14081c640	ThrowIn_GetFlightTime	confirmed	no	flight time and forward spin of a throw-in; 1,500 calls equal the written rule
 0x14047c830	MatchControl_UpdateSceneStatus	probable	no	status machine of the scene before a restart (1 init, 2 and 3 wait, 4 screen effect, 10 play); read
 0x14044b5f0	MatchControl_ClearScenePending	probable	no	clears match information +4535 when the scene status is 10; read, seen in recordings
+0x140815be0	Penalty_GetLaunchParameters	confirmed	no	km/h and forward spin of kick type 54 from target height, power and kicking power (table 54); 1,757 calls equal the written rule; a real penalty agrees (89.737 km/h)
+0x140815960	Penalty_GetChipLaunch	probable	no	50 km/h, 20 to 35 degrees, spin -4; 1,243 calls equal the written rule
+0x140731d80	SetPiece_ApplyError	probable	no	adds SetPiece_DrawError to a corner or direct free kick; a direct shot that would enter within a metre of a post can be drawn again; first part seen offline, second roll read
+0x1406e2ea0	Kick_SolveAndApplyError	probable	no	calls the solver, then the error function of the running action, writes the launch back into the kick record; seen offline for corner, goal kick, throw-in

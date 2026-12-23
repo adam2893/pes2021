@@ -1071,11 +1071,15 @@ Match information +5460 is the kind of restart. It keeps its value until the kic
 | 7 | end of a half | | 16 | |
 
 - The taker's action starts 75 to 96 frames before the kick, for a throw-in 20 frames. The recorder can take images there now (`-DumpKind 18:0,98:0,99:0`).
-- That kind 25 is a shot is a **guess** (one free kick, 107 km/h). Speed, height, direction and spin are in the next section.
+- Kind 25 is a shot (**confirmed**: 78 contacts of this kind in open play and one direct free kick at 107 km/h). Speed, height, direction and spin are in the next section.
 
 ## 2026-12-24: corner, goal kick and throw-in offline, and their launch rules (F2 and F5)
 
-**The original offline plays a corner, a goal kick and a throw-in as the real match did, and none of the three has a random error.** The rules below give the same launch as the original code in every call.
+**The original offline plays a corner, a goal kick and a throw-in as the real match did.** The rules below give the same launch and the same random error as the original code in every call. A corner has a random error of its own kind;
+the goal kick and the throw-in have none. The one recorded penalty fits its rule.
+
+**Correction:** commit 6b11f8e said that none of the three has a random error. That was wrong for the corner: its error is added after the launch function, in another place than for open play. The recording showed it (99.85 km/h, the launch
+rule alone gives 97.70).
 
 ### Three set pieces against the real match (confirmed)
 
@@ -1089,17 +1093,20 @@ Images from the lab run `sp1` (match numbers 7001 and 5), replayed with `replay_
 
 The kick or throw lies inside the compared stretch each time.
 
-### Set pieces do not use the error rules of open play (confirmed for these three)
+### Which functions a set piece uses
 
-- The three functions that give an open-play kick its random error (0x14083CC30, 0x1408397A0, 0x1408413C0) are never called for them.
+- The three functions that give an open-play kick its random error (0x14083CC30, 0x1408397A0, 0x1408413C0) are not called for these three (**confirmed**, seen offline).
 - 0x1406E47A0 picks the launch function by the type of kick: types 32, 38 and 50 (corner) go to 0x140816D10 when the kick already has a power, type 63 (long goal kick) to 0x140810840, types 33 and 39 to the same launch as a
-  **direct shot**, types 27 and 28 (throw-in) to 0x14081C640. Without a power, types 32, 38 and 50 take the pass functions of open play. Type 25 goes to 0x1408145B0 and types 54, 56 to 61 to functions of their own: not read.
-- So a corner is as good as the choice of target, power and curl. Those come from the decision code (not read). Abilities change only top speed and spin.
+  **direct shot**, types 27 and 28 (throw-in) to 0x14081C640. Without a power, types 32, 38 and 50 take the pass functions of open play. Type 54 (penalty) goes to 0x140815BE0. Type 25 goes to 0x1408145B0 and types 56 to 61 to
+  functions of their own: not checked.
+- Then 0x1406E2EA0 lets the solver make the launch and calls the error function of the action. For the corner that is 0x140731D80 with 0x1407324B0 (next but one heading). In the goal kick and the throw-in the ball gets exactly
+  what the launch function wrote, and no error function runs (**confirmed**, one kick each).
+- Target, power, curl and lift come from the decision code (not read). The recordings hold them: action object +11208 aim, +11212 lift, +11216 power, +11252 target.
 
 ### The launch of corners, goal kicks and direct free kicks (0x140816DB0, 0x14080E9D0, 0x14081CBE0)
 
 `private-reference/me/session1/experiments/x_sp_rule.py` calls the original 2,001 times in each of the two images with made-up inputs and compares direction, height, speed, forward spin and side spin:
-**20,010 of 20,010 values equal** (within 0.0001 degrees, 0.00004 km/h and 0.000001 of spin), and no call to any of the eight generator functions watched. **Confirmed** as rules of the code. The direct shot was only called this way; no direct free kick was compared with a real match.
+**20,010 of 20,010 values equal** (within 0.0001 degrees, 0.00004 km/h and 0.000001 of spin), and no call to any of the eight generator functions watched. **Confirmed** as rules of the code. The direct shot was only called this way; no direct free kick was compared with a real match. The random error of the next heading comes on top.
 
 Words: `c` = curl (-1 to 1), `lift` (-1 to 1), `p` = power (0 to 1), `part(x, a, b)` = how far x is from a to b, limited to 0 and 1. `far` = the larger of the distances of the ball from the penalty area line and from the middle axis.
 `shot` = distance from the place of the restart (match information +5468) to the middle of the goal. Abilities are the bytes +42 (kicking power), +32 (place kicking) and +33 (curl) of the live values; these three names are **probable**.
@@ -1124,6 +1131,36 @@ Words: `c` = curl (-1 to 1), `lift` (-1 to 1), `p` = power (0 to 1), `part(x, a,
 - **Goal kick without a chosen power** (type 63, 0x1408101D0): p = 0.05 + 0.95 part(distance to the target, 15, 60). The real goal kick agrees (59.86 m, 0.9970). The aim is turned against the curl by 0x1404BCAD0; the size of that turn is not checked.
 - **Read, not checked:** a kick without spin (record byte +56) takes its small spin from the decimals of the ball position and the frame number, not from a generator. Player number 1624 has limits of his own (110 and 140 km/h instead of 93 and 100 + 20 k).
 
+### The random error of corners and direct free kicks (0x1407324B0)
+
+`x_sp_error.py` calls the original 12,000 times with made-up ability, lift, power, foot, launch, spin and all six kick types. The original draws its own numbers, the rule gets the same numbers: **12,000 of 12,000 equal**, in the shape of
+the three bell curves, velocity and spin. **Confirmed.** Generator: the player's own (0x1406E6BF0).
+
+- **Ability:** place kicking (live byte +32), minus 5 for a curl with the outside of the foot, plus 3 when the lift is below -0.1, minus 1 when it lies between -0.1 and 0. With a = part(ability, 40, 99): s = 1 / (1 + exp(5.5 a - 3.0))
+  and size k = 0.4 + s / 4.2. So the best taker keeps about two thirds of the size of the worst, and the middle of the curves falls too.
+- **Lift** (the stick up or down) sets a factor f and a tilt b: above 0.9: 1.3 and 18; above 0.4: 1.2 and 10; above -0.1: 1.15 and 5; down to -0.9: 1.0 and -5; below: 1.3 and -15.
+- **Three bell curves** e1, e2, e3 from 0 to 0.99 with the middle 0.5 + 0.5 m, m = 2 s - 0.5 (f - 1) - 0.2, limited to -0.7 and 1. A coin decides whether e1 is wide (4.0) and e2 narrow (1.5) or the other way round; e3 has 2.5.
+- **Signs:** e1 is positive with a chance that falls with the power (between 0.35 and 0.65, drawn towards one half by f), and then counts 0.8, else 0.7. e2 is a coin. e3 is positive in about 60 + b per cent, or 30 + b when e1 and e2 are both above 0.1.
+- **Effect:**
+
+| Kick | Height, degrees | Direction, degrees | Speed | Spin |
+|---|---|---|---|---|
+| types 32, 38, 50 (50 is the corner; the others probably high free kicks) | -4.5 f k e1 | 4.0 f k e2 | +3.75 % x f k e3 | 30 % x f k: twice e3 less when faster, half of it more when slower |
+| types 33, 39 (direct shot) | -3.5 f k e1 | 2.5 f k e2 | +6 % x f k e3 | 15 %, the same way |
+| type 63 | none | 2.0 k e2 | +3 % x k e3 | none; not used by the goal kick of the recording |
+
+Mean size for lift 0 and power 0.75, computed from the rule with 40,000 kicks each:
+
+| Place kicking | Corner: height, direction, speed | Direct shot: height, direction, speed |
+|---|---|---|
+| 40 | 1.7 degrees, 2.1 degrees, 1.9 % | 1.3 degrees, 1.3 degrees, 3.1 % |
+| 70 | 1.4, 1.7, 1.6 % | 1.1, 1.1, 2.5 % |
+| 99 | 0.7, 0.9, 0.8 % | 0.6, 0.6, 1.3 % |
+
+- **Second roll for direct shots** (0x140731D80, read, not checked): when the ball with its error would enter the goal within a metre of a post, the error is drawn again with a chance of 100 s s per cent. A weak taker so loses most lucky
+  shots into the corner, a good one keeps them.
+- The game's own arctangent is up to 0.16 degrees off the exact one. A port needs that table to be equal bit for bit.
+
 ### The throw-in (0x14081C640)
 
 `x_throw_rule.py` calls the original 1,500 times with made-up targets, receivers and the skill bit: **1,500 of 1,500 equal** in flight time and forward spin, no random number. **Confirmed.**
@@ -1135,8 +1172,20 @@ Words: `c` = curl (-1 to 1), `lift` (-1 to 1), `p` = power (0 to 1), `part(x, a,
   The slowest and the fastest throw stay the limits. The code uses the receiver's own speed when it is higher than 20.8 km/h: read, not met in the test.
 - Forward spin: -0.5 up to 5 m, falling to -4 at 35 m.
 
+### The penalty (0x140815BE0, chip 0x140815960)
+
+`x_pen_rule.py` calls the original in the frame of the corner with made-up targets, power and kicking power: **3,000 of 3,000 calls equal** (1,757 normal, 1,243 chips), no random number. **Confirmed** as a rule of the code; the constants are
+table 54 of the game. **It holds in a real match too:** for the penalty in `night1_05` (frame 7,230: power 0.75, target height 0.978 m)
+it gives 89.738 km/h, the recording has 89.737, and the spin agrees. So type 54 is the penalty (**confirmed**).
+
+- `up` = part(target height, 0.11 m, 2.22 m), that is from the ball on the ground to just under the crossbar.
+- Speed: 65 + 10 up + 30 part(p, 0.2, 1) + 10 part(kicking power, 40, 99) part(p, 0.75, 1) km/h, so 65 to 115. Forward spin: -1 - p/2 - up.
+- Chip (byte +330 of the kick is 2): always 50 km/h, 20 to 35 degrees steep, 20 + 15 (1 - cos(90 degrees x target height / 2.44)), forward spin -4.
+- The only ability in it is kicking power. **The error of a penalty sits in its target:** in the recorded one the target jumped by 0.69 m in the frame of the kick, from height 1.22 m and side 2.66 m to 0.98 m and 3.31 m (**confirmed** for this kick).
+  What moves it, and by which ability, is not read.
+
 ### Limits
 
-- Penalties, direct free kicks and indirect free kicks have no image and no comparison with a real match.
+- Free kicks have no comparison with a real match yet, the penalty one, by its numbers only. A lab run for them started on 2026-12-24 (`sp3`).
 - Not read: how the computer chooses target, power, curl and lift, and what a person's controller puts there.
 - PS4: `ps4ref.py win` has no pair for the four functions. The Windows code was clear and is checked by calls, so no PS4 reading was done.

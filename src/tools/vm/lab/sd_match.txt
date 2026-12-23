@@ -1,6 +1,0 @@
-.printf "SEED match info %p was %u\n", @rcx, dwo(@rcx+0x18)
-k 6
-ed @rcx+0x18 0n1000003
-r $t0 = 1
-ba0 e1 0x1404422a7 "$$>< C:/games/me_lab/sd_ctl.txt"
-gc

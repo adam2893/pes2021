@@ -4,11 +4,13 @@
 #
 # usage: powershell -ExecutionPolicy Bypass -File me_record.ps1 [-Tag t] [-Out dir] [-DumpAfter seconds] [-Minutes m] [-SelfTest]
 #   -DumpAfter s   one snapshot per run, in open play with the ball faster than 10 m/s, at least s seconds after recording starts; 0 = none
+#   -DumpKind l    more snapshots, each taken once: list of kind:height, for example 24:1.3,18:0.4. Taken when a player starts an action of this
+#                  kind (action object +9305) while the ball is higher than that: headers and volleys, 15 to 30 frames before the contact
 #   -Folder dir    only the game started from this folder. For the lab copy (docs/me/vm-lab.md), which runs under another Windows account:
 #                  the recorder then needs an elevated window. Never use such a recording as a reference capture.
 #   -SelfTest      runs the recorder on a made-up memory image (no game needed) and prints "selftest ok"
 # Stops after -Minutes, or when <Out>\me_record.stop exists.
-param([string]$Tag = 'me1', [string]$Out = 'C:\games\PES2021\probe6', [int]$DumpAfter = 0, [int]$Minutes = 90, [string]$Folder = '', [switch]$SelfTest)
+param([string]$Tag = 'me1', [string]$Out = 'C:\games\PES2021\probe6', [int]$DumpAfter = 0, [string[]]$DumpKind = @(), [int]$Minutes = 90, [string]$Folder = '', [switch]$SelfTest)
 $ErrorActionPreference = 'Stop'
 $code = @'
 using System; using System.Collections.Generic; using System.IO; using System.IO.Compression; using System.Runtime.InteropServices;
@@ -69,6 +71,12 @@ public class MatchRecorder {
     foreach (var w in windows) if (w.Name == "ball.object") { double s = 0; for (int i = 0; i < 3; i++) { double v = BitConverter.ToSingle(now, w.At + 112 + 4 * i); s += v * v; } return Math.Sqrt(s); }
     return 0;
   }
+  // The first kind of the list that a player is about to do with the ball above its height, or 0.
+  public int Prepared(System.Collections.IDictionary heights) {
+    double ball = 0; foreach (var w in windows) if (w.Name == "ball.object") ball = BitConverter.ToSingle(now, w.At + 104);
+    foreach (var w in windows) if (w.Name.EndsWith(".action")) { int k = now[w.At + 5]; if (heights.Contains(k) && ball > (double)heights[k]) return k; }
+    return 0;
+  }
   public int Frames, Unstable; public uint Frame, Phase; public bool Published; public double LostAfter = 5;
 
   // The registry holds the match information, the environment and the ball only during a part of every frame and is zero in the rest.
@@ -120,7 +128,7 @@ public class MatchRecorder {
       long p = Pointer(Players + 8 * i), a = Pointer(p + 2008);  // a: the action and animation object of the player
       Add(l, "player" + i + ".body", p + 1560, 860); Add(l, "player" + i + ".random", p + 41832, 24);
       Add(l, "player" + i + ".kickrandom", a + 13008, 24);
-      Add(l, "player" + i + ".action", a + 9300, 44); Add(l, "player" + i + ".kick", a + 11200, 80);
+      Add(l, "player" + i + ".action", a + 9300, 44); Add(l, "player" + i + ".type", a + 10060, 36);   // type: kick type +10066, contact part, situation Add(l, "player" + i + ".kick", a + 11200, 80);
       // Animation: place of the root, list of running clips with their times, clip asked for, stature factor and last SetMotion arguments,
       // movement request kept from the frame before.
       Add(l, "player" + i + ".root", a + 8, 56); Add(l, "player" + i + ".clips", a + 840, 224);
@@ -255,6 +263,7 @@ if ($DumpAfter -gt 0 -and (Test-Path "$Out\me_$Tag.dmp")) { Say "me_$Tag.dmp exi
 if ($Folder) { [Diagnostics.Process]::EnterDebugMode() }          # reading a program of another account needs the debug right
 (Get-Process -Id $PID).PriorityClass = 'High'                   # the task scheduler starts programs below normal: the game then starves the recorder
 Say "recorder start tag $Tag, snapshot after $DumpAfter s, limit $Minutes min, clock $([Diagnostics.Stopwatch]::Frequency) per second"
+$kinds = @{}; foreach ($x in $DumpKind -split ',') { if ($x) { $k, $h = $x -split ':'; $kinds[[int]$k] = [double]$h } }
 $until = (Get-Date).AddMinutes($Minutes); $mem = $null; $gpid = 0; $rec = $null; $dumped = $DumpAfter -le 0; $playing = 0; $check = 0; $g = $null
 try {
   while ((Get-Date) -lt $until -and -not (Test-Path "$Out\me_record.stop")) {
@@ -269,12 +278,20 @@ try {
     $t0 = Get-Date; $had = $rec.Frames                         # one second of polling between layout checks
     while (((Get-Date) - $t0).TotalSeconds -lt 1) {
       if ($rec.Poll()) { if ($rec.Phase -eq 1) { $playing++ } } else { [Threading.Thread]::Sleep(1) }
-      if (-not $dumped -and $playing -ge 60 * $DumpAfter -and $rec.Phase -eq 1 -and $rec.BallSpeed() -gt 10) {
-        [Threading.Thread]::Sleep(3)                           # still the same frame 3 ms later: the simulation is between two updates
-        if ($rec.Unchanged() -and ($rec.Published -or $playing -ge 60 * $DumpAfter + 600)) {   # with the registry entries set if that comes up in time
-          $mem.Suspend()
-          try { if ($rec.Unchanged()) { Say "snapshot at frame $($rec.Frame), $($rec.Slots())"; Say "snapshot $($mem.Dump("$Out\me_$Tag.dmp"))"; $dumped = $true } } finally { $mem.Resume(); $rec.Resumed() }
-        }
+      if ($rec.Phase -ne 1) { continue }
+      $file = ''
+      if (-not $dumped -and $playing -ge 60 * $DumpAfter -and $rec.BallSpeed() -gt 10) { $file = "me_$Tag.dmp" }
+      elseif ($kinds.Count) { $k = $rec.Prepared($kinds); if ($k) { $file = "me_$($Tag)_k$k.dmp" } }
+      if (-not $file) { continue }
+      [Threading.Thread]::Sleep(3)                             # still the same frame 3 ms later: the simulation is between two updates
+      if ($rec.Unchanged() -and ($rec.Published -or $file -match '_k' -or $playing -ge 60 * $DumpAfter + 600)) {   # with the registry entries set if that comes up in time
+        $mem.Suspend()
+        try {
+          if ($rec.Unchanged()) {
+            Say "snapshot $file at frame $($rec.Frame), $($rec.Slots())"; Say "snapshot $($mem.Dump("$Out\$file"))"
+            if ($file -match '_k(\d+)') { $kinds.Remove([int]$Matches[1]) } else { $dumped = $true }
+          }
+        } finally { $mem.Resume(); $rec.Resumed() }
       }
     }
     if ($rec.Frames -gt $had) { Say 'playing' | Out-Null }     # the match loop (vm-lab.md) waits for these lines to stop: a menu is open

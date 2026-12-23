@@ -1,0 +1,3 @@
+.if (@rip == 0x140435e40) { .printf "SEED match was %u\n", dwo(@rcx+0x18); ed @rcx+0x18 0n1000003; r $t3 = 0x1404422a7 } .else { .printf "SEED control was %u\n", @rax; r rax = 0n7001; r $t3 = 0x140435e40 }
+ba0 e1 @$t3 "$$>< C:/games/me_lab/sd_first.txt"
+gc

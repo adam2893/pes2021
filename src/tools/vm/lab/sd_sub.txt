@@ -1,4 +1,3 @@
 .printf "SEED sub was %u\n", @rax
-k 6
 r rax = 0n7001
 gc

@@ -772,6 +772,28 @@ Kind, chance and share equal in 108 of 108. Effect of kinds 1 and 2 before 0x140
 changed inputs, not a situation from a match). Contact groups 0 and 3 did not occur in these kicks: their numbers are read, not checked. The factor of 0x140840570 and the
 size of the offset of kind 0 are read in outline. Goalkeepers, headers, volleys and set pieces were not tried.
 
+### Which part of the body, and headers in recordings (2026-12-23)
+
+- **Kick type** (confirmed: read): an int16 at action object +10066. The table 0x14344E380 has a row of 16 bytes per kick type; byte 13 is the contact group of the mishit rule.
+
+  | Group | Kick types |
+  |---|---|
+  | 0 | 57-64, 77-80, 82, 84-96, 107, 111-115, 118-120, 123, 130-136, 140-142, 146-148 |
+  | 1 | 33-38, 42-56, 75, 76, 81, 83, 98, 99, 102, 104, 106, 108, 109, 116, 117, 126-129, 138, 139, 143-145 |
+  | 2 | 28-32, 39-41, 65-74, 97, 100, 101, 103, 105, 110, 121, 122, 124, 125, 137 |
+  | 3 | 1-27, 149 |
+
+- **Group 3 is the head** (confirmed: read). Byte 12 of the same row is the kind of technique, and 0x14071D770 takes the heading ability exactly for the kinds 0 and 1. In the table these are the kick types
+  1 to 27 and 149: the same rows that have group 3, and no others. Kind 1 (types 11, 13, 20, 21) is a second sort of header; what sets it apart is not read.
+- Kinds 2 to 12 are played with the foot or body and use finishing, low pass or lofted pass. For kind 4 the weak foot costs up to 25 instead of 15 points. Row 0 (kind 13, group 4) stands for "none".
+- **A headed shot with skill 6 counts 5 points more** (confirmed: read): only when the game's kind of play is a shot. The weak foot, the other skills and the bonus of up to 10 points do not apply to headers.
+- **Kind of action** (byte at action object +9305) at the ball contacts of the first lab match, 272 contacts: 3 (126, dribbling and trapping), 22 (56, passes), 18 (15, hard kicks), 72 (11), 24 (12, clearances with foot
+  and head), 25 (7), 21 (3, headers). The meanings in brackets are **guesses** from ball height and speed.
+- **How the parameters are chosen** (confirmed: read): 0x1406E47A0 takes 0x14080FA80 for kinds 19 and 97, 0x140810010 for kind 21, else 0x140814640. For the kinds of clip 9, 31, 37, 41, 51 and 64 it takes
+  0x14081B950 (kind 24), 0x14081B7B0 (kind 28) or 0x140819200.
+- **Lead time** (measured): in that match the action of a header starts 15 to 27 steps before the ball is met, with the ball between 1.8 and 2.4 m high at contact. So an image taken at the start of the action still has the
+  whole header ahead of it, and the original code can play it offline.
+
 ### How a shot is aimed (probable: read, partly followed)
 
 0x1406E4874 picks the function by kind of action; a normal shot goes to 0x1408183C0. It takes the aim point (action object +11220), the spin from 0x140721800 and the speed from 0x14080EFC0,

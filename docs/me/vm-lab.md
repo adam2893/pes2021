@@ -14,7 +14,7 @@ edited practice data and unattended matches. The original installation and the l
 | Firewall | the copy cannot reach the network: "PES lab copy offline (Inbound)", "(Outbound)", and two inbound block rules named "eFootball PES 2021" |
 | Password of the account | `private-reference/me/vmconfig/peslab.pw`; the VM holds it encrypted in `cred.xml` |
 
-Tools in the repository: `src/tools/vm/lab/`: `lab_run.ps1` (the loop), `lab_menu.txt` and `lab_match.txt` (the keys), `sd_*.txt` (seeds, through the debugger), `lab_start.ps1`, `lab_keys.ps1`; with the shared
+Tools in the repository: `src/tools/vm/lab/`: `lab_run.ps1` (the loop), `lab_menu.txt` and `lab_match.txt` (the keys), `sd_*.txt` (seeds, through the debugger), `lab_start.ps1`, `lab_keys.ps1`, `lab_screen.ps1`; with the shared
 `me_record.ps1` and `replay_input.ps1`. Copy them with `PES_VM_PROBE_DIR=C:/games/me_lab src/tools/vm/push_probe.sh <dir>`.
 
 ## Isolation, checked
@@ -32,6 +32,25 @@ Tools in the repository: `src/tools/vm/lab/`: `lab_run.ps1` (the loop), `lab_men
 - Changes go only into the copy: edited data files, and seeds through the debugger. The executable stays as it is; nothing touches the protection.
 - Every recording from the copy is marked by its folder and name (`me_lab\rec\...`) and never used as a reference capture.
 - `lab_run.ps1` stops when the original game or a debugger it did not start is running. Coordinate with the Master League session first anyway.
+
+## A match without a person
+
+`lab_run.ps1 -Tag <name> [-Count n] [-Seeds] [-DumpKind list]`, started by the task `me_lab_run`. For each match it restores the saved settings, starts the copy, starts the
+recorder, sends the keys and closes the copy. The result is one line in `me_lab\runs_<name>.log`: `complete`, or `FAILED` with the reason; `end.png` shows the last screen.
+
+- **The computer plays both teams** in a Local Match with Coach Mode on. No key is needed from kick-off to half time.
+- `lab_menu.txt` leads from the start of the game to "Kick Off" (about 4 minutes): Coach Mode, Anderlecht against Antwerp, day, summer and fine weather, normal form for all. Without this
+  the game draws weather and form by chance.
+- **Menus are recognised, not timed.** `lab_screen.ps1` compares the colours of the screen with `lab_screens.txt` (72 averages per menu) and writes the name of each menu to
+  `screens.log`. The keys wait for the right name. Fixed waits failed: the title screen came after 60 to 86 seconds. `lab_screens.txt` is made from pictures by
+  `private-reference/me/vmconfig/make_screens.py`. `lab_screen.ps1 -Picture <file>` prints the distance of one picture to every menu. On an unknown screen the keys stop and the run is `FAILED`.
+- `-Seeds` attaches the debugger after the menus and gives every generator of the match a fixed start number (`sd_*.txt`): the match number, both squads' substitution and team generators,
+  the control object and the 22 action objects. The kick-off then follows. `seeds.log` shows every replaced number.
+- `-DumpKind 24:1.3,...` saves one memory image just before a player starts that kind of action with the ball higher than that many metres (headers and volleys).
+- `lab_match.txt` starts the match and then watches the recorder's log. The match clock stands still in menus, but also in replays (28 seconds at most in the first match). There
+  ENTER would open the replay control. So it acts only after 45 seconds without a new frame: half time, highlights, "Rematch".
+- A match takes about 14 minutes and 180 MB.
+- **Pictures:** `me_lab_shot` runs without a window of its own. A program that opens one takes the keyboard away from the game, and the keys stop after 30 seconds.
 
 ## Back to the clean state
 

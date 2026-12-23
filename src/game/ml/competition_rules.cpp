@@ -619,13 +619,7 @@ bool create_continental_knockout(World& w, const MlTables& t, int group_reg, std
     m.rules.away_goals = lm.kind == 1 && (w304 >> 5 & 1);
     w.matches.push_back(m);
     if (created) created->push_back(m.record);
-    const int doy = day_of_year(m.date);
-    // The day tables of probe 38 are in ascending record order (133 of 135 days; the two others are a swapped
-    // pair of reg 1 finals and the event rows), so the record goes in at its sorted place, not at the end (the group stages' days happen to be last).
-    if (has_date(m.date) && doy >= 0 && size_t(doy) < w.day_matches.size()) {
-      auto& day = w.day_matches[size_t(doy)];
-      day.insert(std::upper_bound(day.begin(), day.end(), int(m.record)), int(m.record));
-    }
+    detail::file_on_day(w, m);
   }
   std::sort(w.matches.begin(), w.matches.end(), [](const Match& x, const Match& y) { return x.record < y.record; });
   w.reg_teams[ko] = pairs;
@@ -659,13 +653,33 @@ uint32_t detail::add_record(World& w, Match m) {
   uint32_t rec = 0;
   while (used.count(rec)) ++rec;
   m.record = rec;
-  const int doy = day_of_year(m.date);
-  if (has_date(m.date) && doy >= 0 && size_t(doy) < w.day_matches.size()) {
-    auto& day = w.day_matches[size_t(doy)];
-    day.insert(std::upper_bound(day.begin(), day.end(), int(rec)), int(rec));
-  }
   w.matches.insert(std::upper_bound(w.matches.begin(), w.matches.end(), rec, [](uint32_t r, const Match& x) { return r < x.record; }), m);
+  file_on_day(w, m);
   return rec;
+}
+
+void detail::file_on_day(World& w, const Match& m) {
+  const int doy = day_of_year(m.date);
+  if (!has_date(m.date) || doy < 0 || size_t(doy) >= w.day_matches.size()) return;
+  auto& row = w.day_matches[size_t(doy)];
+  int entry = int(m.record);
+  if (m.round == 0x36) {
+    const auto final_match = std::find_if(row.begin(), row.end(), [&](int r) {
+      return std::any_of(w.matches.begin(), w.matches.end(), [&](const Match& x) { return int(x.record) == r && x.round == 0x35; });
+    });
+    if (final_match == row.end()) return;
+    std::swap(*final_match, entry);
+  }
+  row.push_back(entry);
+}
+
+std::vector<Match*> detail::todays_matches(World& w) {
+  std::vector<Match*> out;
+  if (size_t(w.day) >= w.day_matches.size()) return out;
+  for (int record : w.day_matches[size_t(w.day)])
+    for (Match& m : w.matches)
+      if (int(m.record) == record) { out.push_back(&m); break; }
+  return out;
 }
 
 void detail::set_rules(const World& w, Match& m, int leg) {

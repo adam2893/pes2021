@@ -500,7 +500,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // 1. CPU matches dated today.
   bool club_match = false;
-  for (Match& m : w.matches) {
+  for (Match* due : detail::todays_matches(w)) {
+    Match& m = *due;
     if (m.played || m.date != w.date) continue;
     const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
     if (!h || !a) continue;
@@ -735,18 +736,14 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // In the driver's region D1 (0x141305409), skipped while the August-start flag is set.
   if (!august_step) {
     std::vector<uint32_t> movers;
-    const size_t today_doy = size_t(w.day);
-    std::vector<const Match*> order;
-    if (today_doy < w.day_matches.size())
-      for (int rec : w.day_matches[today_doy])
-        for (const Match& m : w.matches)
-          if (int(m.record) == rec && m.played && m.date == w.date) order.push_back(&m);
-    for (const Match* m : order)
+    for (const Match* m : detail::todays_matches(w)) {
+      if (!m->played || m->date != w.date) continue;
       for (int side = 0; side < 2; ++side) {
         const Team* tm = w.team_of(side == 0 ? m->home : m->away);
         if (!tm || tm->user || tm->non_club) continue;
         for (uint32_t idx : m->lineup[side]) movers.push_back(idx);
       }
+    }
     if (present(Block::MonthPass, !movers.empty())) block(Block::MonthPass, 0, [&] {
       for (uint32_t idx : movers)
         if (rng.below(100) < 20) { Player& p = w.players[idx]; if (p.morale < 100) set_morale(p, p.morale + 1); ++R.morale_up; }

@@ -159,8 +159,7 @@ void day_playoffs(DayCtx& c) {
     block(Block::Filing, uint32_t(po), [&] { for (Match& m : made) file_match(w, t, m, rng); });
     for (Match& m : made) {
       w.matches.push_back(m);
-      const int doy = day_of_year(m.date);
-      if (doy >= 0 && size_t(doy) < w.day_matches.size()) w.day_matches[size_t(doy)].push_back(int(m.record));
+      file_on_day(w, m);
     }
     std::sort(w.matches.begin(), w.matches.end(), [](const Match& a, const Match& b) { return a.record < b.record; });
     ++R.playoffs_created;
@@ -275,11 +274,7 @@ void day_playoffs(DayCtx& c) {
         block(Block::Filing, uint32_t(reg), [&] { for (Match& m : made) file_match(w, t, m, rng); });
         for (const Match& m : made) {
           w.matches.push_back(m);
-          const int doy = day_of_year(m.date);
-          if (doy >= 0 && size_t(doy) < w.day_matches.size()) {
-            auto& day = w.day_matches[size_t(doy)];
-            day.insert(std::upper_bound(day.begin(), day.end(), int(m.record)), int(m.record));
-          }
+          file_on_day(w, m);
         }
         std::sort(w.matches.begin(), w.matches.end(), [](const Match& a, const Match& b) { return a.record < b.record; });
         ++R.euro_playoffs_created;
@@ -480,8 +475,7 @@ void day_group_stages(DayCtx& c) {
             m.rules.extra_time = w304 >> 4 & 1;
             w.matches.push_back(m);
             group_recs.push_back(m.record);
-            const int doy = day_of_year(m.date);
-            if (m.date && doy >= 0 && size_t(doy) < w.day_matches.size()) w.day_matches[size_t(doy)].push_back(int(m.record));
+            file_on_day(w, m);
           }
         }
         file_records(base, group_recs);
@@ -1207,11 +1201,7 @@ void day_icc_fixtures(DayCtx& c, bool icc_new) {
         m.rules.leg = 2;
         w.matches.push_back(m);
         recs.push_back(m.record);
-        const int doy = day_of_year(m.date);
-        if (has_date(m.date) && doy >= 0 && size_t(doy) < w.day_matches.size()) {
-          auto& day = w.day_matches[size_t(doy)];
-          day.insert(std::upper_bound(day.begin(), day.end(), int(m.record)), int(m.record));
-        }
+        file_on_day(w, m);
       }
     }
     std::sort(w.matches.begin(), w.matches.end(), [](const Match& a, const Match& b) { return a.record < b.record; });

@@ -84,6 +84,11 @@ std::vector<uint32_t> group_order(const World& w, int id, bool& complete);
 void drop_regs(World& w, const std::vector<int>& regs, int before_year = 0);
 uint32_t table_date(const World& w, int day);
 uint32_t add_record(World& w, Match m);
+// Competition_Calendar_FileMatchOnDay's day-table part (0x141350290): `m`, already in w.matches, goes to the end of its day's row. A third-place
+// match (round 0x36) takes the place of the row's first final (0x35, of any competition), which moves to the end; without a final it is not entered.
+void file_on_day(World& w, const Match& m);
+// Today's matches in the order of the day's row, which is the order the game plays them in (MatchSim_RunDay 0x141333AD0).
+std::vector<Match*> todays_matches(World& w);
 void set_rules(const World& w, Match& m, int leg);
 
 // Captures the bounds a block draws while forwarding them to a trace the caller may have set.

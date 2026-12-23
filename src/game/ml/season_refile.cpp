@@ -1,4 +1,5 @@
 // Season builds, part 1 (split from season_build.cpp 2026-11-22, no behaviour change): the shared helpers and refile_regulation.
+#include "ml/ml_day_internal.h"
 #include "ml/season_build.h"
 #include "ml/season_detail.h"
 
@@ -146,12 +147,8 @@ std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, co
   }
   std::sort(recs.begin(), recs.end());
   for (const Match& m : fresh) {
-    const int doy = day_of_year(m.date);
-    if (has_date(m.date) && doy >= 0 && size_t(doy) < w.day_matches.size()) {
-      auto& day = w.day_matches[size_t(doy)];
-      day.insert(std::upper_bound(day.begin(), day.end(), int(m.record)), int(m.record));
-    }
     w.matches.insert(std::upper_bound(w.matches.begin(), w.matches.end(), m.record, [](uint32_t r, const Match& x) { return r < x.record; }), m);
+    detail::file_on_day(w, m);
   }
   if (file_draws)
     for (uint32_t r : recs)

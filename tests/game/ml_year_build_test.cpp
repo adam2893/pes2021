@@ -147,6 +147,27 @@ int main() {
     CHECK(regs_ok == regs_n);
     CHECK(slots_ok >= 20);  // reg 52: 14 records take other slots than the game's (the interleaving with the continental filing, see season_build.h)
     CHECK(br.undated == 0);
+    // The day rows hold the filed regulations in the game's order (the filing order; the records of one regulation ascend).
+    size_t rows = 0, rows_ok = 0;
+    for (size_t d = 0; d < 365; ++d) {
+      auto regs_in = [&](const World& x) {
+        std::vector<int> v;
+        for (int r : x.day_matches[d])
+          for (const Match& m : x.matches) if (int(m.record) == r && given.count(m.reg)) v.push_back(m.reg);
+        return v;
+      };
+      const auto a = regs_in(w), b = regs_in(G);
+      if (a.empty() && b.empty()) continue;
+      ++rows;
+      rows_ok += a == b;
+      if (a != b && rows - rows_ok <= 6) {
+        std::printf("  A: day %zu: model", d); for (int r : a) std::printf(" %d", r);
+        std::printf(" | game"); for (int r : b) std::printf(" %d", r);
+        std::printf("\n");
+      }
+    }
+    std::printf("A: day rows with the filed regulations in the game's order: %zu of %zu\n", rows_ok, rows);
+    CHECK(rows_ok == rows);
     for (int id : {10, 16, 160, 161}) CHECK(recs_of(w, id).empty() && !w.reg_teams.count(id));
   }
 

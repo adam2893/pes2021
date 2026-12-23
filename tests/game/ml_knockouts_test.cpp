@@ -86,10 +86,14 @@ int main() {
     std::printf("reg %d: %zu records, layout mismatches %zu, side mismatches %zu\n", reg, got.size(), bad, side_bad);
     CHECK(bad == 0 && side_bad == 0);
   }
-  // Day-table filing equals the game's for the days of both stages.
+  // Day-table filing: the game appends (0x141350290; 716 of 716 changed rows between consecutive captures). This world already holds the matches
+  // filed after the two stages (the 31 December builds), so a row is the game's without the stages' records, then those records in the game's order.
+  std::set<int> stage;
+  for (const Match& m : G.matches) if (m.reg == 4 || m.reg == 6) stage.insert(int(m.record));
   size_t day_bad = 0;
   for (size_t d = 0; d < w.day_matches.size(); ++d) {
     auto a = w.day_matches[d], b = G.day_matches[d];
+    std::stable_partition(b.begin(), b.end(), [&](int r) { return !stage.count(r); });
     if (a != b) {
       ++day_bad;
       std::printf("  day %zu: ours", d);

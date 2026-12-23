@@ -4,7 +4,7 @@
 //
 // One run_day call = one ML "day step": the CPU matches dated today, then the advance to the next date that has
 // matches (days_passed >= 1). Order inside the step (fidelity per system):
-//   1 CPU matches, match-record order      exact (match_day.h); the user club's matches are skipped unless
+//   1 CPU matches, day-table order         exact (match_day.h); the user club's matches are skipped unless
 //                                           MlOptions::sim_user_matches (the probe logs show the game simulating them)
 //   2 weekly young-player roll             exact bounds (weekly_roll.h); firing rule probable, see weekly_due
 //   3 unmodelled draw (game 0x1412E0063)   hook only

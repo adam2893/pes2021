@@ -27,14 +27,24 @@ import recording  # noqa: E402
 NOT_STATE = {'info.state': (44, 45, 46, 47, 49, 50, 53, 54, 57, 58, 61, 62), 'player.action': (9, 10, 11), 'player.root': (9, 10, 11, 45, 46, 47),
              'player.clips': (13, 14, 15, 29, 30, 31, 45, 46, 47, 86, 87, 122, 123), 'player.motion': (17, 18, 19, 59, 66, 67, 69, 70, 71),
              'player.move': (18, 19, 30, 31)}
-# The same for two starts of the game, measured with the present recorder: two matches from equal start numbers were the same for the whole first half
-# (19,687 frames), and these bytes stayed different for more than three frames. Memory that nothing writes, the protected value, and in "random" +52 a number that is
-# not used by the match. A pair with other leftovers may show more.
-TWO_STARTS = {'info.state': '40-63', 'player.action': '31 38-39', 'player.clips': '220-223', 'player.motion': '12-19 46-47 65-67 76-79 97-99 109-111 116-119',
-              'player.move': '21-23 25-27 45-47 66-67', 'player.type': '5 11', 'random': '52',
-              'player.body': '189-191 209-211 235 274-275 293-295 319 358-359 439-443 472-475 505-507 548-551 577-579 586-587 745-747 800-803 808-811 817-819 838-839 844-847',
-              'touch': '336-338 360-361 368-372 376 380 384-387 392-399 404-408 416-420 424-425 433-434 440 444 448 452 456 464-468 472 476 480-482 484 488 492 496 500-504 '
-                       '508-516 520-524 528-530 541 544 552 560 562 564 568 570 572 584'}
+# The same for two starts of the game, measured with the present recorder on three matches from equal start numbers (one pair with 19,687 equal frames, two with
+# 1,070 each): bytes that stayed different for more than three frames. Memory that nothing writes, the protected value, and in "random" and "pad" numbers that the
+# match does not use. A pair with other leftovers may show more.
+TWO_STARTS = {
+    'info.state': '40-63',
+    'pad': '181-183 1261 1263 1621-1623 1981 1983 2341-2343 2701-2703 3601 3781 3783 4141-4143',
+    'player.action': '31 38-39',
+    'player.body': '189-191 209-211 235 274-275 293-295 319 358-359 429-431 439-443 472-475 480-483 505-507 548-551 577-579 586-587 745-747 '
+        '800-803 808-811 817-819 838-839 844-847',
+    'player.clips': '220-223',
+    'player.motion': '12-19 46-47 65-67 76-79 97-99 109-111 116-119',
+    'player.move': '21-23 25-27 45-47 66-67',
+    'player.type': '5 11',
+    'random': '52 65-67 105-107',
+    'touch': '312-313 320-324 328 332 336-339 360-361 368-372 376 380 384-387 392-400 404-408 416-420 424-425 428 432-434 436 440 444 '
+        '448 450 452 456 458 464-468 472 476 480-482 484 488 492 496 500-504 508-516 520-524 528-530 541 544 552 556 560 562 564 '
+        '568-570 572 576 584-591',
+}
 # Written by the object's own step and again by the draw step of the same frame; the recorder can read in between. An offline run keeps the
 # first value in "<object>.step".
 TWICE = {'player.body': slice(168, 180), 'ball.object': slice(224, 240)}
@@ -250,7 +260,7 @@ def selftest() -> None:
     assert differences('player7.motion', a, a[:58] + b'\xfc' + a[59:]) == [58]
     assert differences('ball.path', a, a[:59] + b'\xfc' + a[60:]) == [59]
     assert differences('ball.path', a, a[:59] + b'\xfc' + a[60:], frozenset(range(56, 64))) == []
-    assert list(spans('5 11-13')) == [5, 11, 12, 13] and TWO_STARTS.keys() <= {'info.state', 'random', 'touch'} | {'player.' + n for n in ('action', 'body', 'clips', 'motion', 'move', 'type')}
+    assert list(spans('5 11-13')) == [5, 11, 12, 13] and TWO_STARTS.keys() <= {'info.state', 'pad', 'random', 'touch'} | {'player.' + n for n in ('action', 'body', 'clips', 'motion', 'move', 'type')}
     assert field('player7.body', 20) == ('position z', 20, 4) and field('ball.object+100', 13) == ('velocity x', 12, 4)
     assert field('ball.object', 502) == ('end of path: rotation z', 500, 4) and field('player7.body', 41)[0] == 'velocity y'
     assert field('player7.random', 13) == ('channels 1', 12, 4) and field('touch3', 7) == ('unnamed', 4, 4)

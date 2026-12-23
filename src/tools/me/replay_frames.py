@@ -26,9 +26,9 @@ INTERRUPT_TIME = 0x7FFE0008  # the system clock that Windows maps into every pro
 class Watched:
     """The recorded areas of a match running offline, and what the first of two steps leaves in the values that are written twice."""
 
-    def __init__(self, m, prefix: str) -> None:
+    def __init__(self, m, prefix: str, first: int = 0) -> None:
         self.m, self.at = m, recording.addresses(prefix)
-        self.layout = next(recording.frames(prefix)).layout
+        self.layout = next(f for f in recording.frames(prefix) if f.number >= first).layout        # some areas appear only after the kick-off is set up
         self.steps = {n.partition('.')[0] + '.step': (self.at[n] + twice.start, twice.stop - twice.start)
                       for n in self.at if (twice := match_report.TWICE.get(match_report.kind(n)))}
         self.early: dict[str, bytes] = {n: m.read(*a) for n, a in self.steps.items()}
@@ -55,7 +55,7 @@ def main() -> None:
     change, first = sys.argv[8] if len(sys.argv) == 9 else '', int(captured)
     from match_frames import MatchFrames
     m = MatchFrames(exe, image, library)
-    watched = Watched(m, prefix)
+    watched = Watched(m, prefix, first)
     fill = int(change) if change.isdigit() else None
     if fill is not None:
         m.leftover = fill

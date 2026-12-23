@@ -761,7 +761,7 @@ set pieces were not tried. Nothing is ported.
 - **Kinds 1 and 2:** the direction misses by `max(limit, 8 degrees) x sin(90 + 45 x (1 - r / 1000))`, r from 0 to 999, so always by 71 to 100 % of the limit. The speed loses its full limit. The height
   keeps its bell curve. The point of contact also moves away from the centre of the ball, which adds spin.
 - **Kind 0:** direction, height and speed stay as planned, but the foot meets the ball up to about 0.25 off its centre (unit not established). 0x140720AE0 turns that into the
-  miss: 0 to 18 degrees sideways and between 33 % slower and 6 % faster in the test kicks. If neither of its two rolls succeeds, the kick gets the normal error (read, not seen).
+  miss: 0 to 18 degrees sideways and between 33 % slower and 6 % faster in the test kicks. If neither of its two rolls succeeds, the kick gets the plain normal error, without a share (seen on 2026-12-23 in a volley: 9 runs).
 
 **Meaning for play:** a first-time kick at a fast ball, a kick across the own run and a pass behind the body each have their own risk. A better ability lowers it, but even at 99 a hard pass
 behind the body still has a chance of 45 % (63 to 69 % at 40).
@@ -970,9 +970,55 @@ match and change one thing in it.
 - **Half time ends by the real clock.** While the second half is prepared all players stand still. `s15_01` left this pause one frame earlier than `s11_01`. Shifted by one frame both runs agree
   for another 184 frames. Then the players' own draws part during the kick-off. **Probable:** something there depends on the absolute number of the frame. For a repeat of a whole match the length of the
   pause would have to be fixed too. This is not needed now: every half is an experiment of its own.
-- **Not shown:** that a match with input by a person repeats, that other teams, weather or stadiums repeat, and that the original offline gives the same as these two runs.
+- **A third start** (`h1_01`, same numbers) was equal too, in all its 1,081 frames.
+- **The original offline gives the same match** (next section): so the offline runs, too, can be checked against recordings of moments that lie after the image.
+- **Not shown:** that a match with input by a person repeats, and that other teams, weather or stadiums repeat.
 
 **The report tool** compares two starts of the game now (`match_report.py <run> <run>`). It leaves out memory addresses and bytes that nothing writes (table `TWO_STARTS`, measured with this pair), and counts a
 difference only when it lasts longer than three frames. A match that went another way never became equal again.
 
 **Other clock readers, no effect on the match so far:** 0x1420AF930 belongs to `match::PlaybackController` (replays). 0x141FB2980 fills eleven numbers of the setup object (+108076).
+
+## 2026-12-23: a header and a volley offline (F2 and F5)
+
+The lab run `h1_01` saved memory images at the moment a player began to head or volley the ball. It has the same start numbers as `s11_01` and `s15_01`, so those two recordings show what the
+real game did next. **The original offline did the same, in every compared byte:**
+
+| Image | What follows | Against the real game |
+|---|---|---|
+| frame 1126 | header, player 13, kick type 8, ball at 2.57 m, contact in frame 1153 | 61 frames, 285 areas, equal to both recordings |
+| frame 383 | volley, player 4, kick type 43, ball at 0.45 m, contact in frame 452 | 101 frames, 285 areas, equal to both recordings |
+
+**This closes a limit of the offline frames:** until now they were checked only with the ball at rest and without a kick. Here the ball flies, two players play it, and the launch with its random error is that of the real match.
+
+### How a header goes wrong (confirmed: read, and equal to the original in the oracle; one header, partly with another ball)
+
+Headers follow the rules of the sections "How an ability becomes the size of the error" and "When a kick is mishit", with the numbers of contact group 3. Checked with the header of
+frame 1153, heading 40, 65, 80 and 99 (`x_error_rule.py`, `x_poor_rule.py`, outputs `head_*.txt`):
+
+| Check | Equal |
+|---|---|
+| effective ability, mixed factors, limits and widths | 24 of 24, 144 of 144, 144 of 144, in every bit |
+| effect on direction, height and speed, ball forced to stand still | 72 of 72, within 0.0001 degrees |
+| which mishit, its chance and its share, twelve situations | 108 of 108 |
+
+- **A header of a fast ball is a "too fast" contact.** The ball came in at 55 km/h (falling included). For the head the harmless speed is low: 57 - 23 w km/h with e = 0 and 65 - 23 w with e = 1, the share reaches its
+  limit 20 to 23 km/h above that, and all of it is multiplied by the factor for the direction (62, 70 and so on instead for the other value of a flag that is not understood). Here w was 1 and the factor 0.37 to 0.47. So a
+  ball of 13 to 20 km/h was already too fast, and from 21 to 30 km/h the share was at its limit. The recorded header was such a contact.
+- **Heading hardly helps there:** the share falls only from 0.68 (heading 40) to 0.60 (heading 99). The head then meets the ball beside its centre, by the same distance for every heading ability; in the recorded situation the
+  ball left 9 to 12 degrees off the planned direction (three states of the generator).
+- **The ball leaves the head with 40 to 52 % of the planned speed,** in normal contacts too. So this is how a head passes on speed (0x140720AE0), not a fault of the header. For the volley it is about 100 %.
+- **With a slow ball** the limit of the direction is 13.1 degrees with heading 40 and 11.2 with 99 (the test shot: 5.3 and 4.7), and the bell curve narrows from 4.0 to 1.8. So a good header is steadier, but the
+  worst case stays large. The height is always too high (24 of 24 runs) and the speed always too low (24 of 24).
+- This is the first "too fast" contact of an unchanged scene. The earlier ones had a forced ball.
+
+### The volley follows the same rules (confirmed in the same way; one volley with the weaker foot)
+
+Player 4 meets a falling ball of 43 km/h at 0.45 m (kick type 43, contact group 1, a pass). Mixed factors 216 of 216, limits and widths 216 of 216, effects 27 of 27; mishit, chance and share 36 of 36.
+
+- **A first-time kick at a falling ball is a "too fast" contact as well,** and here the ability matters: the share is 0.52 with low pass 40, 0.30 with 80 and 0.04 with 99. With 99 all runs ended as a normal kick, with 80 a few.
+- **There is no rule of its own for volleys** in this chain: kick type, contact group and the speed of the ball decide. The volley keeps 98 to 102 % of the planned speed.
+- The error of the speed goes both ways here (4 slower, 5 faster of 9), unlike in the test shot and the header, where it was always slower.
+
+**Limits of both.** One header and one volley. The causes "running across" and "past the body" did not occur with the head. The other sort of header (kick types 11, 13, 20, 21) was not tried. The factor of the direction and
+w are taken from the running original, not computed.

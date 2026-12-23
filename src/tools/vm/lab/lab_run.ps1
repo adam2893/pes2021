@@ -24,7 +24,7 @@ function Invoke-Match($name, $number) {                                    # ret
   try {
     robocopy "$d\clean_saves" $saves /MIR /R:1 /W:1 | Out-Null; if ($LASTEXITCODE -ge 8) { return 'saved settings not restored' }
     Start-ScheduledTask me_lab_start
-    for ($k = 0; $k -lt 90 -and -not ($game -and $game.MainWindowHandle -ne 0); $k++) { Start-Sleep 1; $c = Get-Game $lab; if ($c) { $game = Get-Process -Id $c.ProcessId -EA SilentlyContinue } }
+    for ($k = 0; $k -lt 180 -and -not ($game -and $game.MainWindowHandle -ne 0); $k++) { Start-Sleep 1; $c = Get-Game $lab; if ($c) { $game = Get-Process -Id $c.ProcessId -EA SilentlyContinue } }
     if (-not $game -or $game.MainWindowHandle -eq 0) { return 'the game did not open a window' }
     $run = '-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File'
     $rec = Start-Process powershell.exe -PassThru -WindowStyle Hidden -ArgumentList ($run + "$d\me_record.ps1", '-Tag', $name, '-Out', $o, '-Folder', $lab, '-Minutes', 60 + $(if ($DumpKind) { '-DumpKind', $DumpKind }))

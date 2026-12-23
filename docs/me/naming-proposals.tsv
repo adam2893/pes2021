@@ -169,5 +169,5 @@
 0x140815960	Penalty_GetChipLaunch	probable	no	50 km/h, 20 to 35 degrees, spin -4; 1,243 calls equal the written rule
 0x140731d80	SetPiece_ApplyError	probable	no	adds SetPiece_DrawError to a corner or direct free kick; a direct shot that would enter within a metre of a post can be drawn again; first part seen offline, second roll read
 0x1406e2ea0	Kick_SolveAndApplyError	probable	no	calls the solver, then the error function of the running action, writes the launch back into the kick record; seen offline for corner, goal kick, throw-in
-0x1406b4000	Penalty_GetTargetErrorSize	confirmed	no	size in metres of the random shift of a penalty's target from place kicking, ability +26, power, side, height and two skills; 4,000 calls equal the written rule; other kick types have a second branch, not checked
+0x1406b4000	Penalty_GetTargetErrorSize	confirmed	no	size in metres of the random shift of a penalty's target from place kicking, finishing, power, side, height and two skills; 4,000 calls equal the written rule; other kick types have a second branch, not checked
 0x1406e3210	SetPiece_PrepareKick	probable	no	CORRECTION PROPOSAL for the seed BallPlayer_RunTrajectoryCalc: moves the target of a penalty or a set piece without chosen power at random and turns the stick into lift and curl; read, the penalty case seen in a recording

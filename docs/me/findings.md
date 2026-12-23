@@ -1188,7 +1188,7 @@ it gives 89.738 km/h, the recording has 89.737, and the spin agrees. So type 54 
 In the frame of the kick the target gets a random shift to the side and another in height, each evenly spread between -size and +size (generator of the player; the height never goes below the ground). In the recorded penalty it moved from
 height 1.22 m and side 2.66 m to 0.98 m and 3.31 m (**confirmed** for this kick). `x_pen_error.py` compares the size with the original: **4,000 of 4,000 calls equal** (**confirmed**):
 
-- a = part(0.6 place kicking + 0.4 ability +26, 40, 99); the name of +26 is not checked. Half goal width 3.66 m, crossbar 2.44 m.
+- a = part(0.6 place kicking + 0.4 finishing, 40, 99); finishing is live byte +26. Half goal width 3.66 m, crossbar 2.44 m.
 - size in metres = 0.5 - 0.2 a + part(p, 0.2, 1) (0.8 - 0.3 a) + part(side, 1.22, 3.29) (0.15 - 0.1 a) + part(height, 0.61, 2.20) (0.3 - 0.2 a).
 - Skill bit 0x20000000 takes 0.1 off (Penalty Specialist: **probable**, by its effect). A chip adds 0.4, or 0.2 with skill bit 0x80000000 (Chip Shot Control: **probable**).
 - So a full-power penalty into the top corner can miss its aim by up to 1.75 m with the worst taker and 0.95 m with the best; a soft one along the ground by 0.5 m and 0.3 m. The power costs most.

@@ -122,7 +122,7 @@ def selftest(directory: str) -> None:
     assert all(f.stable and struct.unpack_from('<q', f['player0.body'], POSITION)[0] == 7 * min(f.number, 2000) for f in got)
     assert [struct.unpack('<i', got[0]['player%d.clip' % i])[0] for i in range(22)] == list(range(1000, 1022))
     assert [(f.number, f.stable) for f in frames(directory + '/me_t_m2')] == [(2002, False)]
-    assert [f.number for f in frames(directory + '/me_t_m3')] == [5]
+    assert [f.number for f in frames(directory + '/me_t_m3')] == [5, 6]  # 6 with an area whose second half cannot be read
     print('recording selftest ok: %d frames' % len(got))
 
 

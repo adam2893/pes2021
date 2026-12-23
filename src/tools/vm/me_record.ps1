@@ -169,8 +169,15 @@ public class MatchRecorder {
   }
   public void ClosePart() { if (file != null) { file.Dispose(); file = null; } }
 
-  long blind;      // since when an area could not be read
-  bool ReadAll(byte[] into) { foreach (var w in windows) if (!m.Read(w.Address, into, w.At, w.Size)) return false; return true; }
+  // The touch areas are wider than their records. When a record lies at the end of a memory block, the part behind the last page border cannot be read: it is stored as zero.
+  bool ReadAll(byte[] into) {
+    foreach (var w in windows) if (!m.Read(w.Address, into, w.At, w.Size)) {
+      long n = ((w.Address + w.Size) & ~4095L) - w.Address;
+      if (n <= 0 || n >= w.Size || !m.Read(w.Address, into, w.At, (int)n)) return false;
+      Array.Clear(into, w.At + (int)n, w.Size - (int)n);
+    }
+    return true;
+  }
 
   // true when a match is live and its layout is known
   public bool Attach() {
@@ -180,7 +187,6 @@ public class MatchRecorder {
     else if (live && r == registry) Look();
     if (!live || (Stopwatch.GetTimestamp() - seen) / (double)Stopwatch.Frequency > LostAfter) { if (first != 0) { say("match ended, frames " + Frames); ClosePart(); } registry = 0; first = 0; windows = null; return false; }
     if (r != registry) { registry = 0; first = 0; ClosePart(); return false; }               // attached again at the next call
-    if (blind != 0 && (Stopwatch.GetTimestamp() - blind) / (double)Stopwatch.Frequency > LostAfter) { say("an area cannot be read any more: searching the objects again"); first = 0; blind = 0; }   // an object moved after the start of the match
     bool restarted = inPart > 0 && Word(info + 4504) < Frame;                                // the frame counter went back
     if (p != first || restarted) { first = p; ClosePart(); match++; parts = 0; inPart = 0; Frame = 0; objects = FindObjects(); say("match " + match + " found; objects: " + string.Join(" ", new List<string>(objects.Keys).ToArray())); windows = null; }
     var l = Layout();
@@ -196,8 +202,7 @@ public class MatchRecorder {
     Look();
     uint f = Word(info + 4504); if (f <= Frame && Frames > 0) return false;       // a lower number is a new match: Attach starts its recording
     bool ok = false; int tries = 0;
-    if (!ReadAll(now)) { if (blind == 0) blind = Stopwatch.GetTimestamp(); return false; }
-    blind = 0;
+    if (!ReadAll(now)) return false;
     while (!ok && tries++ < 6) { if (!ReadAll(again)) return false; ok = Equal(now, again); var t = now; now = again; again = t; }
     Frame = Word(info + 4504); Phase = Word(info + 4460);
     if (inPart >= 1800) OpenPart();
@@ -265,9 +270,8 @@ if ($SelfTest) {
   if (-not (Test-Path "$dir/me_t_m3_000.bin.gz")) { 'selftest FAILED: second match not kept apart'; exit 1 }
   [void]$r.Attach(); $area = $m.Blocks[[long]0x31000000]; [void]$m.Blocks.Remove([long]0x31000000); $m.Put(0x21000000 + 4504, 6)
   if ($r.Poll()) { 'selftest FAILED: frame with an unreadable area stored'; exit 1 }
-  $r.LostAfter = 0.2; Start-Sleep -Milliseconds 300; $m.Blocks[[long]0x31000000] = $area; [void]$r.Attach(); $r.LostAfter = 5; $m.Put(0x21000000 + 4504, 7)
-  if (-not $r.Poll()) { 'selftest FAILED: no frames after an area could not be read for a while'; exit 1 }; $r.ClosePart()
-  if (-not (Test-Path "$dir/me_t_m4_000.bin.gz")) { 'selftest FAILED: objects not searched again'; exit 1 }
+  $m.Blocks[[long]0x31000000] = $area; [void]$m.Block(0x32000FE0, 0x20); $m.Put(0x30000100 + 72, 0x30008100); $m.Put(0x30008110, 0x32000FE0); [void]$r.Attach()
+  if (-not $r.Poll()) { 'selftest FAILED: an area that runs over the end of the memory stops the recording'; exit 1 }; $r.ClosePart()
   $m.Put(0x1436F3DC8, 0); if ($r.Attach()) { 'selftest FAILED: match end not seen'; exit 1 }
   "selftest ok $dir"; exit 0
 }

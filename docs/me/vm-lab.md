@@ -52,7 +52,9 @@ recorder, sends the keys and closes the copy. The result is one line in `me_lab\
   longer than five frames, because the recorder can read an object in the middle of its step.
 - `-DumpKind 24:1.3,...` saves one memory image just before a player starts that kind of action with the ball higher than that many metres (headers and volleys).
   Height -1 means only during a restart: `25:-1` is a free kick shot, `104:0` a penalty. The run `sp3` (2026-12-24, numbers 6 to 13) waits for these two.
-- Match 1 of `sp3` failed with 0 frames: an object of the game moved just after the recorder had found it, and every later read failed. The recorder now searches again when it cannot read for five seconds.
+- Match 1 of `sp3` and match 1 of `pen1` were recorded with 0 frames. **Corrected cause** (seen in the running game): the recorder reads 592 bytes per touch record, but the record is
+  shorter (416 bytes at most). When it lies at the end of a memory block, the rest cannot be read and the whole frame was dropped. The recorder now stores that rest as zero. The earlier
+  explanation, an object that moved, was wrong, and the new search it led to is removed again.
 - `lab_match.txt` starts the match and then watches the recorder's log. The match clock stands still in menus, but also in replays (28 seconds at most in the first match). There
   ENTER would open the replay control. So it acts only after 45 seconds without a new frame: half time, highlights, "Rematch".
 - A match takes about 20 minutes from start to end, 14 of them play, and 180 MB.

@@ -32,7 +32,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 146):** milestone **T7**, `docs/t7-checklist.md` item J1 (January: game against port per interval, from the captures of probes 45, 51 and 114; offline). Start a new branch from master.
+- **NEXT (session 146):** milestone **T7**, branch `t7-january`, `docs/t7-checklist.md` item **W3**: keep the search's lists, cursors and sets in the career save, as the game does. J1 is done: most of the January shortfall was the port starting this cycle
+  at its first set (FINDINGS "T7 item J1"); with the right position both captured Januaries come close to the game or contain it. No code changed yet.
 - **Milestone:** T7, the computer clubs' original transfer search as the default (approved 2026-12-23). **S1b is formally accepted and closed** (2026-12-23, `docs/s1b-closure-report.md`
   section 9); reopen it only for a concrete finding that blocks acceptance. Its open items, by milestone: first section of `docs/s1b-obligations.md`.
 - **Checks done at the acceptance:** private backup repaired and pushed; emulator evidence compared with the running game's data, no S1b evidence affected (FINDINGS "S1b acceptance: emulator evidence check").
@@ -52,7 +53,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **`docs/t7-checklist.md`**, in its section 4 order: J1, J2, with W1 and W3 in between; then W2, W4, W7; W5 and W6 once on the final code; J3 (one capture) only if J1 and J2 leave the cause open.
+1. **`docs/t7-checklist.md`**, in its section 4 order: W3, W1, January again with ten random courses (J2 only if the game lies outside them); then W2, W4, W7; W5 and W6 once on the final code; J3 (one capture) only if the cause stays open.
    Scope rule there: a discovery joins only if it breaks one of the criteria A1 to A8.
 2. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
 3. **After T7:** S1c, then the order of guide v5 section 18.
@@ -101,7 +102,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Session 145: branch `s1b-close`, checked out in the worktree `.claude/worktrees/winter-order`; it and `winter-order` are merged.
+- Branch `t7-january` (T7 work, from master dfd6196), checked out in the worktree `.claude/worktrees/winter-order`. `s1b-close` and `winter-order` are merged.
   private-reference: probe112/row32, probe113, probe114, probe115 and s1bclose are new and on Gitea (e01dc02e).
 - Worktrees `reoffer`, `s140`, `s141` were removed. New worktrees need an `eFootball-PES-2021`
   symlink, `db/functions.sqlite` and a `build-opt` configure (`-DCMAKE_BUILD_TYPE=RelWithDebInfo

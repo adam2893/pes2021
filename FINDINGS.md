@@ -9082,3 +9082,32 @@ Gameplay: nothing changes. The check asked whether results obtained by running o
   `scout_step_test` (three captured game steps, every byte). The check covers `.data` as it is at the two captures, both in a Master League career; it does not say when a value changes.
 - **Verdict (confirmed for the checks listed):** no S1b acceptance evidence is affected; affected experiments: none.
 - Cross-platform coverage: Windows only; the question concerns the Windows program file.
+
+### Session 145, T7 item J1 (2026-12-23): January is quiet because the port starts the search's cycle at the wrong point (Track C, no code change)
+
+Gameplay: with the original transfer search on, computer clubs made too few deals in January. Most of that gap was not a missing rule. The clubs take turns through three sets of search rules, and the turn is part of the career's
+state. The game keeps it in the save. The port loses it at every load, and every comparison run started from a capture began at the first set.
+
+- **The cycle (confirmed by reading earlier, probe 69).** PlayerSearch_Layer_NextClubBatch 0x140F9ADD0 hands out 3, 6, 9 and 12 clubs a day in the four layers and moves a layer to the next set (2, 3, 4, 2) at the end of its list.
+- **One pass per window day, kept across seasons, saves and the yearly change of the lists (confirmed on three captures, all four layers exact, `t7/jan/phase.py`).** 17 March 2021 (probe 72): 64 passes from set 2, cursor 0, which is
+  31 days of August 2020, 31 of January 2021 and 2 more at the career's creation (cause of the 2 not read). 1 July 2022 (probes 69 to 71): 93 more, 62 summer days and 31 of January. 18 July 2022 (probe 73): 17 more.
+  The list sizes change in between (30 to 33, 274 to 271) without a cursor reset, although PlayerSearch_Layer_BuildClubList 0x140F9AB20 resets it; so another path updates the lists (not read).
+- **What each set does (measured in the port).** Set 4: many loans (2.8 to 4.9 a day in layers 1 to 3). Set 3: free signings of young players by the lowest layer (2.5 a day; nearly none elsewhere). Set 2: quiet.
+- **January 2023, week by week (probe 51 against the port chained from 19 December, four random courses, cycle at its start):** loans 45 / 10 to 16, 66 / 19 to 24, 44 / 22 to 28, 26 / 28 to 41. So the port was late, not uniformly slow.
+- **Test 1, January 2023, cycle computed from the July 2022 capture plus 62 days (nothing fitted; five courses each, 2 to 31 January):**
+
+| | game | cycle at its start | cycle computed |
+|---|---|---|---|
+| permanent | 244 | 143 to 168 | 202 to 238 |
+| loans | 205 | 100 to 132 | 186 to 219 |
+| free signings | 72 | 21 to 33 | 52 to 62 |
+
+- **Test 2, January 2024, another career (probe 114), cycle computed only from the date (250 passes), chained from 7 March 2023, 31 December to 1 February:** game 213 / 217 / 17; cycle at its start (two courses) 179, 182 / 135, 121 / 15, 14;
+  computed (two courses) 184, 220 / 193, 177 / 16, 28.
+- **The game was 5 passes further than computed in January 2023 (probable).** Its deals by layer and day show the lowest layer's free signings from 7 to 29 January, 23 days, one full set; layers 2 and 3 are 5 passes ahead, layers 0 and 1 are
+  compatible with it. With 5 passes added, the port's free signings start on 7 January as in the game, none fall on the 30th, and 1.6 on average come on the 31st (game 0); 59 to 73 in ten courses; loans and permanent moves stay about as in the table. Cause not known; guess: a save loaded
+  on a window day runs that day's pass again (the probes of that career were loaded several times that summer).
+- **Left of the gap:** permanent moves of January 2023 stay below the game (at most 238 against 244). Whether that is more than chance is for the ten-course check (W5).
+- **Consequences.** (1) W3 is answered in kind: the clubs' lists, cursors and sets belong to the career save; the port keeps them only in a session snapshot (`world_save.h`), so a loaded career restarts the cycle. To be ported.
+  (2) Earlier January comparisons started from captures without the cycle and understate the port; the session 145 "January shortfall" figures are superseded. (3) No capture is needed for J3 at this point.
+- Tools: `private-reference/t7/jan/` (jan_day.cpp, jan_daily.cpp, setsig.cpp, layers_of.cpp, bylayer51.py, phase.py). Cross-platform coverage: Windows captures decide a question of state; the PS4 file was not used.

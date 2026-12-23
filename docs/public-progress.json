@@ -186,7 +186,7 @@
       "implemented": "A behavioural transfer model by default; a reconstruction of the original search and negotiation exists behind an option. The search exclusion of players in the user's open offers and agreed deals is reconstructed from the game in the original-rule search and applied the same way in the default model.",
       "static": "The original search and negotiation, including the exclusion of players in the user's open offers and agreed deals, are reconstructed from the executable behind an option.",
       "runtime": "Four recorded careers. The computer clubs' moves on 1 August 2020 (25, 24 and 23 deals) agree completely with the game. With the original search switched on, summer 2023 gives 875 to 904 permanent moves against the game's 888, January 2024 151 to 176 against 213; the default model gives 989 to 998 and about 250. With the first window disabled the game and both models make the same 2 moves.",
-      "uncertainties": "Too few January moves in the original search, cause not found; the default model ignores the transfer frequency setting and spreads the moves differently from the game.",
+      "uncertainties": "The original search made too few January moves; most of that came from starting a cycle of the search at the wrong point, a small difference may remain; the default model ignores the transfer frequency setting and spreads the moves differently from the game.",
       "blocked": "",
       "next": "Active stage (T7): find why January has too few moves, first by comparing recorded game states and running original functions in the emulator; then the remaining rules, long runs and a check with a modded database.",
       "verification": [
@@ -793,7 +793,7 @@
       "id": "T7",
       "name": "Original transfer search",
       "status": "active",
-      "summary": "The computer clubs' own search and negotiation rules. Close to the game in summer; January is still too quiet. A bounded checklist defines when the stage is done; the search stays off until then.",
+      "summary": "The computer clubs' own search and negotiation rules. Close to the game in summer. The quiet January is largely explained: the clubs' search follows a cycle that the game keeps in the save, which the reconstruction must learn to do. A bounded checklist defines when the stage is done; the search stays off until then.",
       "reviewed_at": "2026-12-23",
       "track": "reconstruction"
     },

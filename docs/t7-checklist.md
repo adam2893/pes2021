@@ -26,7 +26,10 @@ Gameplay goal: computer clubs look for players, bid and loan by the original's r
 | 2024 loans | 217 | 148 / 123 | 212 / 207 |
 | 2024 free signings | 17 | 13 / 15 | 72 / 81 |
 
-January 2023 shows the same: the game lies above every random course of the port. The gap covers all kinds, ages and loan lengths, most of it 17-year-olds, while the supply of players is equal.
+**J1 result (2026-12-23): most of the gap is the starting point of the search's cycle, not a rule.** With the cycle's position computed from captures or dates: 2024 permanent 184 / 220, loans 193 / 177, free 16 / 28;
+2023 (game 244 / 205 / 72) 202 to 238, 186 to 219, 52 to 62. The table above is the state before. Evidence: FINDINGS "T7 item J1".
+
+Before that, January 2023 showed the same: the game lies above every random course of the port. The gap covers all kinds, ages and loan lengths, most of it 17-year-olds, while the supply of players is equal.
 **Already excluded, not to be repeated:** order of the 1 January steps, a rule on the join date, too few passes, a missing kind of loan. Nothing may be fitted.
 
 | Step | Method | Result needed | Limit |
@@ -42,7 +45,7 @@ January 2023 shows the same: the game lies above every random course of the port
 |---|---|---|
 | W1 | Second daily call of the club pass (from MLDay_TrackerComponentsStep; acts only on clubs still short) | reading, emulation on a captured state, test |
 | W2 | Process 23: read the missing valuation part, or state its effect (it is closed in January); A1-V3 by an edited capture in the emulator | valuations equal, or a named limit with its size |
-| W3 | Clubs' lists after a load: read the career-load path in both versions; compare a run before and after a load | rule read and ported, or the shortcut shown equal |
+| W3 | **First, because of J1.** The game keeps the lists, cursors and sets in the save (probe 70); the port drops them. Read the save path, port it (save version 32), and read what updates the lists when ranks change and the 2 passes at creation | a loaded career continues the cycle; the three captured positions reproduced by the port's own new career |
 | W4 | Bids of the search for the user's players: count reached cases in the new-career run, handle or show unreachable | no silent skip |
 | W5 | Ten random courses for each window with a capture | minimum, median and maximum beside the game's value |
 | W6 | Five seasons, search on: main, idle user, new career, save and resume, scripted user | no new kind of broken state |
@@ -50,7 +53,7 @@ January 2023 shows the same: the game lies above every random course of the port
 
 ## 4. Order
 
-J1, then J2; W1 and W3 in between, because they can change January. Then W2, W4, W7. W5 and W6 once, on the final code. J3 only if needed. One gate chain at the end, not one per item: focused tests and a trace
+J1 is done. Now W3, then W1, then the January comparison again with ten random courses; J2 only if the game still lies outside them. Then W2, W4, W7. W5 and W6 once, on the final code. J3 only if needed. One gate chain at the end, not one per item: focused tests and a trace
 per change, so that every change keeps its own cause.
 
 **Test machine:** not needed before J3. It is shared with the match-engine work; ask that session before use and tell it afterwards.

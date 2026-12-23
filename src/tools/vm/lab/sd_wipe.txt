@@ -1,0 +1,9 @@
+$$ The match waits for a screen effect of the menus: before a scene (0x14047cbf3, control status 4) and after it (0x14047ceaa, status 11). eax = 2: still running. The menus run on a thread of their own, so the
+$$ wait differs by a frame or two and equal matches part when the players take their places again. With a scene wait the answer stays 2 for 60 frames ($t16 = first frame of the wait, $t18 = frames in which it was
+$$ really running: 60 or more means that this wait was not fixed). As in sd_ready.txt it goes on after 30 stops at one frame number ($t17, $t15). $t13 = site of breakpoint 3, which changes between the two.
+r $t4 = dwo(poi(poi(0x1436F3DC8)+0n624)+0n4504)
+.if (@$t14 == 0) { r $t14 = 1; r $t15 = 0; r $t16 = @$t4; r $t17 = 0; r $t18 = 0 }
+.if (@$t4 == @$t15) { r $t17 = @$t17 + 1 }
+r $t15 = @$t4
+.if (@eax == 2) { r $t18 = @$t18 + 1 } .elsif ((@$t8 != 0) & (@$t4 < @$t16 + 0n60) & (@$t17 < 0n30)) { r eax = 2 } .else { .printf "SCENE wipe %p from %u done after %u released %u\n", @$t13, @$t16, @$t18, @$t4; r $t14 = 0; .if (@$t13 == 0x14047cbf3) { r $t13 = 0x14047ceaa } .else { r $t13 = 0x14047cbf3 }; ba3 e1 @$t13 "$$>< C:/games/me_lab/sd_wipe.txt" }
+gc

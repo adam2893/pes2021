@@ -1,8 +1,22 @@
-$$ Lab copy only: fixed numbers in place of the clock at match start (docs/me/vm-lab.md). $t3 = site of breakpoint 0, first the match number, then the officials, then the control object. $t7 = number for this match (lab_run.ps1)
+$$ Lab copy only: fixed numbers in place of the clock at match start (docs/me/vm-lab.md). $t3 = site of breakpoint 0, first the match number, then the officials, then the control object. $t7 = number for this match, $t8 = frames that a scene loads (lab_run.ps1)
 sxd -c2 ".echo AV2, r, kb 25, qd" av
 sxe -c ".echo SSE, gh" sse
 r $t1 = 0
 r $t2 = 0
+r $t9 = 0
+r $t10 = 0
+r $t11 = 0
+r $t12 = 0
+r $t14 = 0
+.if (@$t8 != 0) { r $t10 = 0x41f00000 }
+$$ The manager of the scenes (0x1437F5D50) took its number from the clock when the game started. It chooses the goal scene, and with it the players who celebrate. State of both its generators
+$$ (0x1437F5D90, 0x1437F6340) and the numbers drawn from them as the game's own seeding (0x141F51FD0, 0x141F52060) leaves them for 7001.
+.if (poi(0x1437F5D50) != 0) { .printf "SEED scene was %u\n", dwo(0x1437F5D88) }
+ed 0x1437F5D58 0x7 0xa 0x7 0xa 0xb 0x1 0x9 0x6 0x3 0xd 0x5 0x1b59 0x1b59
+ed 0x1437F5D98 0x2f3d0 0x2f3d1 0x28330cc6 0x2f3d3
+ed 0x1437F5DB0 0x3c7
+ed 0x1437F6348 0x2f3d0 0x2f3d1 0x4a54e7e8 0x2f3d3
+ed 0x1437F6360 0x3c7
 r $t3 = 0x141fb24d5
 $$>< C:/games/me_lab/sd_arm.txt
 sxe -c "$$>< C:/games/me_lab/sd_ct.txt" ct

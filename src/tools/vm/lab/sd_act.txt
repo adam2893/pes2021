@@ -1,7 +1,9 @@
 $$ Action objects: three officials (index 22 to 24), then the 22 players. With the first one the ids of the officials in the match environment are printed as a check
-$$ (registry 0x1436F3DC8, reference +696, node +16, data +0x34).
+$$ (registry 0x1436F3DC8, reference +696, node +16, data +0x34). The last one ends the start numbers: breakpoints 0 to 3 then serve the scenes (goal, free kick, penalty,
+$$ half time), whose loading takes a different number of frames each time and so changed the match.
 r $t2 = @$t2 + 1
 .printf "SEED action %u index %u was %u\n", @$t2, @rsi, @rax
 r rax = 0n7001
 .if (@$t2 == 1) { r $t4 = poi(poi(poi(0x1436F3DC8)+0n696)+0x10)+0x34; .printf "OFFICIALS %u %u %u %u %u\n", dwo(@$t4), dwo(@$t4+4), dwo(@$t4+8), dwo(@$t4+c), dwo(@$t4+10) }
+.if (@$t2 == 0n25) { sxe -c "$$>< C:/games/me_lab/sd_ct2.txt" ct; ba0 e1 0x141f59177 "$$>< C:/games/me_lab/sd_open.txt"; ba1 e1 0x141f594ed "$$>< C:/games/me_lab/sd_ready.txt"; ba2 e1 0x141f598d6 "$$>< C:/games/me_lab/sd_cut.txt"; r $t13 = 0x14047cbf3; ba3 e1 0x14047cbf3 "$$>< C:/games/me_lab/sd_wipe.txt" }
 gc

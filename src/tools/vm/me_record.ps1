@@ -189,6 +189,9 @@ public class MatchRecorder {
     if (r != registry) { registry = 0; first = 0; ClosePart(); return false; }               // attached again at the next call
     bool restarted = inPart > 0 && Word(info + 4504) < Frame;                                // the frame counter went back
     if (p != first || restarted) { first = p; ClosePart(); match++; parts = 0; inPart = 0; Frame = 0; objects = FindObjects(); say("match " + match + " found; objects: " + string.Join(" ", new List<string>(objects.Keys).ToArray())); windows = null; }
+    else if (inPart == 0 && Word(info + 4504) == 0 && objects.Count < Tables.Count) {        // found while the game was still creating the match: search again until the clock runs
+      int had = objects.Count; objects = FindObjects(); if (objects.Count > had) say("more objects: " + string.Join(" ", new List<string>(objects.Keys).ToArray()));
+    }
     var l = Layout();
     if (!Same(windows, l)) {
       windows = l; int size = l[l.Count - 1].At + l[l.Count - 1].Size; now = new byte[size]; before = new byte[size]; again = new byte[size];
@@ -240,7 +243,7 @@ Add-Type -TypeDefinition $code
 function Say($s) { $l = "$(Get-Date -Format 'HH:mm:ss.fff') $s"; $l; if (-not $SelfTest) { [IO.File]::AppendAllText("$Out\me_$Tag.log", "$l`r`n") } }     # not Add-Content: it locks out the reader (replay_input.ps1)
 
 if ($SelfTest) {
-  $m = New-Object FakeMemory
+  $m = New-Object FakeMemory; $said = ''
   [void]$m.Block(0x1436F3DC8, 0x400); [void]$m.Block(0x14351AE54, 4); [void]$m.Block(0x20000000, 0x4000); [void]$m.Block(0x21000000, 0x4000); [void]$m.Block(0x22000000, 0x100); [void]$m.Block(0x23000000, 0x4000)
   [void]$m.Block(0x30000000, 0x10000); [void]$m.Block(0x31000000, 0x4000)
   $m.Put(0x1436F3DC8, 0x20000000); $m.Put(0x20000000 + 624, 0x21000000); $m.Put(0x20000000 + 704, 0x22000000); $m.Put(0x20000000 + 64, 0x23000000)
@@ -248,8 +251,10 @@ if ($SelfTest) {
     [void]$m.Block(0x50000000 + 0x100000 * $_, 16000); $m.Put(0x40000000 + 0x100000 * $_ + 2008, 0x50000000 + 0x100000 * $_); $m.Put(0x50000000 + 0x100000 * $_ + 2784, 1000 + $_) }
   $m.Put(0x30000100, 0x14259BC00); $m.Put(0x30000100 + 72, 0x30008000); $m.Put(0x30008010, 0x31000000)
   $dir = Join-Path ([IO.Path]::GetTempPath()) ("me_selftest_" + [Guid]::NewGuid().ToString('N')); [void](New-Item -ItemType Directory $dir)
-  $r = New-Object MatchRecorder($m, "$dir/me_t", [Action[string]] { param($s) Write-Host "  $s" })
+  $r = New-Object MatchRecorder($m, "$dir/me_t", [Action[string]] { param($s) $script:said += $s; Write-Host "  $s" })
   if (-not $r.Attach()) { 'selftest FAILED: no match'; exit 1 }
+  $m.Put(0x30000200, 0x142597580); [void]$m.Block(0x33000000, 0x8000); $m.Put(0x30000200 + 72, 0x30008200); $m.Put(0x30008210, 0x33000000); [void]$r.Attach()
+  if ($said -notmatch 'more objects: random sub') { 'selftest FAILED: an object that appears before the first frame is not found'; exit 1 }
   $m.Put(0x50000000 + 9305, 25)
   foreach ($f in 1..2000) { $m.Put(0x21000000 + 4504, $f); $m.Put(0x40000000 + 1572, 7 * $f); if (-not $r.Poll()) { "selftest FAILED: frame $f"; exit 1 } }
   if ($r.Poll()) { 'selftest FAILED: same frame stored twice'; exit 1 }

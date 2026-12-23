@@ -35,7 +35,7 @@ Tools in the repository: `src/tools/vm/lab/`: `lab_run.ps1` (the loop), `lab_men
 
 ## A match without a person
 
-`lab_run.ps1 -Tag <name> [-Count n] [-Seeds list] [-DumpKind list]`, started by the task `me_lab_run`. For each match it restores the saved settings, starts the copy, starts the
+`lab_run.ps1 -Tag <name> [-Count n] [-Seeds list] [-SceneWait frames] [-DumpKind list]`, started by the task `me_lab_run`. For each match it restores the saved settings, starts the copy, starts the
 recorder, sends the keys and closes the copy. The result is one line in `me_lab\runs_<name>.log`: `complete`, or `FAILED` with the reason; `end.png` shows the last screen.
 
 - **The computer plays both teams** in a Local Match with Coach Mode on. No key is needed from kick-off to half time.
@@ -47,14 +47,22 @@ recorder, sends the keys and closes the copy. The result is one line in `me_lab\
 - `-Seeds 1000003,1000003,1000004` attaches the debugger after the menus and gives everything that the game takes from the clock at match start a fixed value (`sd_*.txt`). The list
   holds the match number of each match, from the front again when it ends. **Equal numbers give equal matches** (`findings.md`, "Two starts of the game, one match"). Fixed for every
   match: the ids of the five officials (9 16 21 20 34) and 7001 for the substitutions, both teams, the control object and the 25 action objects. `seeds.log` shows every
-  replaced number; a run with fewer than 34 of them is `FAILED`. The kick-off follows after the debugger is attached.
+  replaced number; a run with fewer than 35 of them is `FAILED`. The kick-off follows after the debugger is attached. Number 35 (since 2026-12-24) is the generator of the scene manager, which the game
+  seeds when the program starts, not when the match starts: `sd_main.txt` writes its whole state for seed 7001 (`findings.md`, "Why equal matches part").
+- `-SceneWait 90` keeps the game from starting a scene (goal, free kick, penalty, half time) before 90 frames have passed since it asked for it. Without this the wait is as long as the files take to load, the players
+  walk on in that time, and two equal matches part. 0, the default, leaves the game as it is. It holds one status write in the scene object (`sd_ready.txt`, breakpoint 0x141F594ED); when the match clock stands still during
+  loading, as before a replay, it lets go after 30 stops, because otherwise the match hangs (seen once, `sw1_01`). `SCENE` lines in `seeds.log` name the frames. `sd_cut.txt` does
+  the same for the cuts inside a scene (30 frames) and `sd_wipe.txt` for the screen effect before and after it (60 frames). `sd_open.txt` notes the first frame and `sd_ct2.txt` keeps the breakpoints set in new threads. All four breakpoints
+  of the processor are in use during the match. The debugger puts the scene breakpoints in when the 25 action objects have their numbers.
 - `match_report.py <run> <run>` compares two such recordings. For runs from two starts of the game it leaves out memory addresses, and counts a difference only when it lasts
   longer than five frames, because the recorder can read an object in the middle of its step.
 - `-DumpKind 24:1.3,...` saves one memory image just before a player starts that kind of action with the ball higher than that many metres (headers and volleys).
-  Height -1 means only during a restart: `25:-1` is a free kick shot, `104:0` a penalty. The run `sp3` (2026-12-24, numbers 6 to 13) waits for these two.
+  Height -1 means only during a restart: `25:-1` is a free kick shot, `104:0` a penalty. The run `sp3` (2026-12-24, numbers 6 to 13) waited for these two and got none: neither happened in its
+  seven complete matches. A free kick shot was caught later, in `sw3_01` (frame 36,619).
 - Match 1 of `sp3` and match 1 of `pen1` were recorded with 0 frames. **Corrected cause** (seen in the running game): the recorder reads 592 bytes per touch record, but the record is
   shorter (416 bytes at most). When it lies at the end of a memory block, the rest cannot be read and the whole frame was dropped. The recorder now stores that rest as zero. The earlier
   explanation, an object that moved, was wrong, and the new search it led to is removed again.
+- In `sw2_01` the recorder looked for its five objects while the game was still creating them and found one. It now searches again as long as objects are missing and the match stands at frame 0 (over a minute).
 - `lab_match.txt` starts the match and then watches the recorder's log. The match clock stands still in menus, but also in replays (28 seconds at most in the first match). There
   ENTER would open the replay control. So it acts only after 45 seconds without a new frame: half time, highlights, "Rematch".
 - A match takes about 20 minutes from start to end, 14 of them play, and 180 MB.

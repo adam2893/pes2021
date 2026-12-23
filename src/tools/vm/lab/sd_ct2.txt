@@ -1,0 +1,6 @@
+$$ A new thread after the start numbers: it needs the four scene breakpoints too.
+ba0 e1 0x141f59177 "$$>< C:/games/me_lab/sd_open.txt"
+ba1 e1 0x141f594ed "$$>< C:/games/me_lab/sd_ready.txt"
+ba2 e1 0x141f598d6 "$$>< C:/games/me_lab/sd_cut.txt"
+ba3 e1 @$t13 "$$>< C:/games/me_lab/sd_wipe.txt"
+gc

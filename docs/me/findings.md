@@ -967,9 +967,9 @@ For F4 this is good news: the numbers to write at the start of a match for a rep
   0x141551080 fills them: 35 ids in seven groups of five, by competition, shuffled. Its seed row calls them "pass ids" (`MLUserMatch_ShufflePassIds`); **they are most likely the match officials.**
 - **Match environment** (probable: read and seen): reached without an open registry by `[[[0x1436F3DC8] + 696] + 16]`. The values in use start at +4, the values for the next frame at +0x94; 0x14041B530 copies the second
   set over the first. The officials are at +0x34 and +0xC4.
-- **Half time ends by the real clock.** While the second half is prepared all players stand still. `s15_01` left this pause one frame earlier than `s11_01`. Shifted by one frame both runs agree
+- **Half time ends at a different frame** (cause: "Why equal matches part" below). While the second half is prepared all players stand still. `s15_01` left this pause one frame earlier than `s11_01`. Shifted by one frame both runs agree
   for another 184 frames. Then the players' own draws part during the kick-off. **Probable:** something there depends on the absolute number of the frame. For a repeat of a whole match the length of the
-  pause would have to be fixed too. This is not needed now: every half is an experiment of its own.
+  pause has to be fixed too.
 - **A third start** (`h1_01`, same numbers) was equal too, in all its 1,081 frames.
 - **The original offline gives the same match** (next section): so the offline runs, too, can be checked against recordings of moments that lie after the image.
 - **Not shown:** that a match with input by a person repeats, and that other teams, weather or stadiums repeat.
@@ -1049,12 +1049,28 @@ w are taken from the running original, not computed.
   in status 3 looks like loading from disk: for the same goal it took 49 and 60 frames with number 2, 56 and 67 with number 3. In the equal stretch of the runs `s8_01`, `s11_01` and `s15_01` two free kicks
   had equal waits (213 and 193 frames). Other free kicks took 145 to 182 frames, so a scene before a free kick may vary too (**guess**; no equal pair shows it). The players walk during the wait, so its
   length changes the match.
-- **Half time ends with a key of our own script** (**probable**): both runs of the pair 07, 08 leave the pause next to the ENTER that the script sends, and the script cannot hit one exact frame.
-- **Not explained:** in run 04 player 3 was not in the group that reacts to the goal (touch record +532, ten players instead of eleven), so the `Sub` generator drew 39 numbers instead of 40. This
-  happened in the frame of the goal, before any scene. The other three runs with this goal had eleven. The reactions are chosen in 0x140504D20 and the functions below it.
-- **Use:** take experiments from the stretch before the first goal, or continue offline from an image. Fixing the scene status through the debugger would be possible; it is not needed now.
+- **Corrected on 2026-12-24:** an earlier version said that half time ends with a key of our own script. It does not: the players take their places nine frames before the pause menu opens, and the match clock stands still in that
+  menu, so the moment of the key has no influence. Half time is a scene like the one after a goal; its length differed (470 and 472 frames), not its loading.
+- In run 04 ten players instead of eleven reacted to the goal. The next section explains it.
+- **Use:** take experiments from the stretch before the first goal, or continue offline from an image. The next section fixes the waits through the debugger.
 - **A changed match number changes the match:** 5 and 1000003 (the runs of 2026-12-23) part from 1 at frame 801, 4 parts from 1 at frame 3,478. Numbers 2 and 3 played the same match up to the goal at frame 2,466.
 - `match_report.py` got more bytes that are no match state (`TWO_STARTS`); with them it names the frames in the table by itself.
+
+### Why equal matches part, and what fixes it (lab copy only)
+
+Three things that are not part of the match reach into it at every scene (goal, free kick, penalty, half time, replay). Read in the code and seen in the running game with breakpoints:
+
+| Cause | Where | Seen | Hold in the lab copy |
+|---|---|---|---|
+| **Loading:** the match waits until the files of the scene are loaded; the players walk on meanwhile | scene object 0x141F59380, state 3 to 4 at 0x141F594ED, asked by the control status machine 0x14047C830 in status 3 | 4 to 40 frames | always 90 frames |
+| **Loading of the next camera cut** inside a scene | 0x141F598D6; the scene counts the waited frames at +596 | 0 to 12 frames | always 30 frames |
+| **Screen effect of the menus** before and after a scene; the menus run on a thread of their own | 0x140A67AA0 asked in status 4 (0x14047CBF3) and 11 (0x14047CEAA) | one frame of difference after the goal scene | always 60 frames, from run `sw4` on |
+| **Generator of the scene manager** (object 0x1437F5D50, seeded from the clock when the program starts, 0x141F4C950) | 0x141F51FD0, 0x141F52060 | chooses the goal scene and with it how many team mates join the scorer (0x140A60590, `Sub` +141, 0x140504D20) | state for seed 7001 |
+
+- **Result so far:** with loading, cuts and generator fixed, `sw3_01` and `sw3_02` (number 3) are equal **past the goal at frame 2,466 and through the whole goal scene, up to frame 3,918**. Before, no pair passed 2,521. Then the players took
+  their places for the kick-off one frame earlier in one run: the screen effect after the scene, not held in that run.
+- That the scene manager's number caused the ten instead of eleven players of run 04 is **probable**: the choice of the scene decides that number, and with the number fixed both runs of `sw3` had the same players. It was not turned back to show the opposite.
+- These holds change the match compared with an untouched game (longer waits before scenes). Recordings made with them are experiments, never reference captures.
 
 ### Set pieces in these recordings (confirmed: 104 restarts, by place on the pitch)
 
@@ -1081,7 +1097,7 @@ the goal kick and the throw-in have none. The one recorded penalty fits its rule
 **Correction:** commit 6b11f8e said that none of the three has a random error. That was wrong for the corner: its error is added after the launch function, in another place than for open play. The recording showed it (99.85 km/h, the launch
 rule alone gives 97.70).
 
-### Three set pieces against the real match (confirmed)
+### Four set pieces against the real match (confirmed)
 
 Images from the lab run `sp1` (match numbers 7001 and 5), replayed with `replay_frames.py` and compared with the recording by `match_report.py`, 285 areas per frame:
 
@@ -1090,8 +1106,22 @@ Images from the lab run `sp1` (match numbers 7001 and 5), replayed with `replay_
 | throw-in | `me_sp1_02_k99`, 3 | 71 | all equal |
 | goal kick | `me_sp1_02_k98`, 11 | 120 | equal; one frame was read by the recorder in the middle of a step |
 | corner | `me_sp1_01_k18`, 5 | 140 | equal apart from the frame of the image itself (2 areas), two frames read in the middle of a step, and three frames of the value that is written twice per frame |
+| free kick shot | `me_sw3_01_k25` (match number 3, frame 36,619), 20 | 127, of them 33 after the kick | equal apart from three frames of the same value (where players 7, 8 and 9 look) |
+
+The free kick run ends at frame 36,746 because the original then calls 0x1409D6C20, whose body lies among the relocated functions and is not on the project's list. The only reason is its call of `sqrtf`, an import that the list of
+allowed library functions does not hold. The oracle refuses it, as it should; six more functions fail for the same reason. Adding `sqrtf` is the user's decision.
 
 The kick or throw lies inside the compared stretch each time.
+
+**The written rules give the same free kick shot** (`x_sp_rule.py` and `x_sp_error.py` with this image; **confirmed**). Player 20 (kicking power 73, place kicking 75, curl 77), type 33, 30 m from the goal, power 0.796, no lift, curl 0.1:
+
+| | Speed towards goal, up, sideways (m/s) |
+|---|---|
+| launch rule, without error | 23.708, 7.311, 14.693 (103.8 km/h) |
+| with the random error, from the draws of the player's generator | 24.413, 7.470, 14.589 |
+| real match, frame 36,713 | 24.41, 7.47, 14.59 |
+
+The same runs called the original 1,000 more times with made-up inputs inside this free kick: 5,005 of 5,005 launch values and 1,001 of 1,001 errors equal. The earlier 20,010 and 12,000 calls had been made inside a corner.
 
 ### Which functions a set piece uses
 
@@ -1106,7 +1136,7 @@ The kick or throw lies inside the compared stretch each time.
 ### The launch of corners, goal kicks and direct free kicks (0x140816DB0, 0x14080E9D0, 0x14081CBE0)
 
 `private-reference/me/session1/experiments/x_sp_rule.py` calls the original 2,001 times in each of the two images with made-up inputs and compares direction, height, speed, forward spin and side spin:
-**20,010 of 20,010 values equal** (within 0.0001 degrees, 0.00004 km/h and 0.000001 of spin), and no call to any of the eight generator functions watched. **Confirmed** as rules of the code. The direct shot was only called this way; no direct free kick was compared with a real match. The random error of the next heading comes on top.
+**20,010 of 20,010 values equal** (within 0.0001 degrees, 0.00004 km/h and 0.000001 of spin), and no call to any of the eight generator functions watched. **Confirmed** as rules of the code. The direct shot equals a real one too (table above). The random error of the next heading comes on top.
 
 Words: `c` = curl (-1 to 1), `lift` (-1 to 1), `p` = power (0 to 1), `part(x, a, b)` = how far x is from a to b, limited to 0 and 1. `far` = the larger of the distances of the ball from the penalty area line and from the middle axis.
 `shot` = distance from the place of the restart (match information +5468) to the middle of the goal. Abilities are the bytes +42 (kicking power), +32 (place kicking) and +33 (curl) of the live values; these three names are **probable**.
@@ -1157,8 +1187,10 @@ Mean size for lift 0 and power 0.75, computed from the rule with 40,000 kicks ea
 | 70 | 1.4, 1.7, 1.6 % | 1.1, 1.1, 2.5 % |
 | 99 | 0.7, 0.9, 0.8 % | 0.6, 0.6, 1.3 % |
 
-- **Second roll for direct shots** (0x140731D80, read, not checked): when the ball with its error would enter the goal within a metre of a post, the error is drawn again with a chance of 100 s s per cent. A weak taker so loses most lucky
-  shots into the corner, a good one keeps them.
+- **Second roll for direct shots** (0x140731D80, types 33 and 39): `x_sp_second.py` calls the original 1,500 times with made-up shots and lets it fly them: **1,500 of 1,500 decisions equal** (**confirmed** as a rule of the code). When
+  the ball with its error would cross the goal line under the bar (2.38 m) and within a metre inside a post (3.60 m), a random number below 100 is drawn; is it below 100 s s, the error is drawn again, from the launch without error.
+  s = 1 / (1 + exp(5.5 a - 3)), a = part(place kicking, 40, 99). So a weak taker loses most lucky shots into the corner and a good one keeps them: second roll in 160 of 178 such shots with place kicking 30 to 49, 127 of 210 with 50 to 69,
+  31 of 149 with 70 to 84, 8 of 144 with 85 to 99. Free kick types 32 and 50 never roll twice.
 - The game's own arctangent is up to 0.16 degrees off the exact one. A port needs that table to be equal bit for bit.
 
 ### The throw-in (0x14081C640)
@@ -1194,13 +1226,24 @@ height 1.22 m and side 2.66 m to 0.98 m and 3.31 m (**confirmed** for this kick)
 - So a full-power penalty into the top corner can miss its aim by up to 1.75 m with the worst taker and 0.95 m with the best; a soft one along the ground by 0.5 m and 0.3 m. The power costs most.
 - Even spread is read, not counted. There is no pressure or fatigue in this function.
 
-0x1406E3210 does two more things (**read, not checked**):
+### High free kicks of the computer: the target moves as well (0x1406E3210, confirmed in real matches)
 
-- **From stick to numbers:** the direction of the stick at the kick becomes a lift of 1, 0.5, 0, -0.5 or -1 and a curl of 0.1, 0.5, 0.75 or 1. The recorded values fit (corner: 0.5 and -0.5; goal kick: 0 and 0.1).
-- Free kicks and corners **without a chosen power** get a shift of the target too: up to (3 - 1.5 b) (0.45 + 0.5 part(distance, 18, 38)) + 1.5 - 0.75 b metres, b = part(place kicking, 40, 99) squared.
+The computer gives most of its restarts no power: 30 of 31 free kicks and 11 of 31 corners (the short ones) in 14 recordings. For a high free kick without power the target gets a random shift in the frame of the kick:
+
+- size in metres = (3 - 1.5 b) (0.45 + 0.5 part(d, 18, 38)) + 1.5 - 0.75 b, with b = part(place kicking, 40, 99) squared and d the distance from the ball to the target in space, height included. That is up to 4.35 m for the worst taker
+  and 2.17 m for the best from 38 m on, and 3.0 m and 1.5 m from about 20 m.
+- Side first, then length, each evenly spread between -size and +size in millimetres: number below 32,768 from channel 2 of the player's generator, sign from `number % 100` (50 and more is minus), then the next number modulo size.
+- **Checked against the real matches** (`x_fk_shift.py`): from the recorded generator state before the kick the rule gives both shifts of **32 of 32** free kicks to 0.1 mm (29 different ones; three are repeats of a match with the same number).
+  The only unknown in that check was place kicking. It came out as one value per player over all matches, and for all seven takers it is the value in the memory of the game (`x_place_kicking.py`, image `sp1_01`). **Confirmed.**
+- This is the first set-piece rule that is confirmed by predicting random results of real matches and not only by calling the original.
+- A second branch, for other kinds of kick without power, also moves the height and looks at one more rating of the player: **read, not checked**; no recorded free kick used it.
+
+The same function turns the stick into numbers (**read, not checked**): its direction at the kick becomes a lift of 1, 0.5, 0, -0.5 or -1 and a curl of 0.1, 0.5, 0.75 or 1. The recorded values fit (corner: 0.5 and -0.5; goal kick: 0 and 0.1).
 
 ### Limits
 
-- Free kicks have no comparison with a real match yet, the penalty one, by its numbers only. A lab run for them started on 2026-12-24 (`sp3`).
+- One direct free kick shot is compared with a real match, and one penalty by its numbers only: no image of a penalty yet. The run `sp3` (2026-12-24, eight matches, seven complete) waited for both and got neither; the free kick
+  shot came in `sw3_01`. The only recorded penalty is in `night1_05` at frame 7,230, after its first goal.
+- Low free kicks without power (action kinds 19 and 22) are not compared.
 - Not read: how the computer chooses target, power, curl and lift, and what a person's controller puts there.
 - PS4: `ps4ref.py win` has no pair for the four functions. The Windows code was clear and is checked by calls, so no PS4 reading was done.

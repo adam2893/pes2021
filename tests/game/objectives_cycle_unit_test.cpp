@@ -278,7 +278,7 @@ int main() {
     }
   }
 
-  // Competition_Match_TieOutcome, two legs (records 0 and 1; T1 = 0x4000, home in leg 1): aggregate, then away goals (rule on), then
+  // Competition_Match_TieOutcome, two legs (records 0 and 3, another tie's record between them; T1 = 0x4000, home in leg 1): aggregate, then away goals (rule on), then
   // the second leg's extra time, then its penalties; level penalties go to T1. Either leg unplayed: 3.
   {
     struct Case { int h1, a1, h2, a2, eh, ea, ph, pa; bool away; int t1; };
@@ -293,7 +293,7 @@ int main() {
       ko.type = 3;
       w.reg_words[60] = ko;
       ml::Match l1, l2;
-      l1.record = 0; l2.record = 1;
+      l1.record = 0; l2.record = 3;
       l1.reg = l2.reg = 60;
       l1.round = l2.round = 0x33;
       l1.home = l2.away = 0x4000;
@@ -304,14 +304,17 @@ int main() {
       l1.goals.home = c.h1; l1.goals.away = c.a1;
       l2.goals.home = c.h2; l2.goals.away = c.a2; l2.goals.et_home = c.eh; l2.goals.et_away = c.ea;
       l2.goals.pen_home = c.ph; l2.goals.pen_away = c.pa;
-      w.matches = {l1, l2};
+      ml::Match between = l2;
+      between.record = 1;
+      between.home = 0x4003;
+      w.matches = {l1, between, l2};
       const int t1 = c.t1;
-      for (uint32_t rec : {0u, 1u}) {
+      for (uint32_t rec : {0u, 3u}) {
         CHECK(ml::team_match_outcome(w, int(rec), 0x4000) == t1);
         CHECK(ml::team_match_outcome(w, int(rec), 0x4001) == 1 - t1);
         CHECK(ml::team_match_outcome(w, int(rec), 0x4002) == 3);
       }
-      w.matches[1].recorded = false;
+      w.matches[2].recorded = false;
       CHECK(ml::team_match_outcome(w, 0, 0x4000) == 3);
     }
   }

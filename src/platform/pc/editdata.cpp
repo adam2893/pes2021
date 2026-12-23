@@ -11,7 +11,7 @@ constexpr size_t kTeams = 0xADF4BC, kTeamSize = 0x690;        // team records
 constexpr size_t kPlayerSize = 0x17C;                         // player records from offset 0
 constexpr size_t kFormations = 0xC4CA0C, kFormationSize = 600;  // per-team formation/tactics records
 constexpr size_t kRegs = 0xC12E9C, kRegSize = 0x314, kRegCount = 0xD0BCF4;
-constexpr size_t kMatchSize = 0x254;
+constexpr size_t kMatches = 0xE9FF08, kMatchSize = 0x254, kMatchCount = 13000;
 
 uint32_t u32(const std::vector<uint8_t>& e, size_t o) {
   if (o + 4 > e.size()) throw std::runtime_error("EditData read out of range");
@@ -155,7 +155,6 @@ pes::ml::TeamSearchFields read_team_search_fields(const std::vector<uint8_t>& e,
 
 pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
   pes::ml::World w;
-  constexpr size_t kMatches = 0xE9FF08, kMatchCount = 13000;
   w.dev = load_dev_players(e);
   for (size_t i = 0; i < w.dev.size(); ++i) {
     const size_t p = i * kPlayerSize;
@@ -493,11 +492,14 @@ pes::competition::TieRules load_tie_rules(const std::vector<uint8_t>& e, size_t 
   r.extra_time = r.leg != 0 && ((flags >> 4 & 1) || (special && r.leg == 1));
   r.away_goals = (w >> 28 & 1) && !special && (flags >> 5 & 1);
   if (r.leg == 1) {
-    // shortcut: the first leg is the previous match record (match id - 1, as in probe 36); upgrade with
-    // Competition_Tie_FirstLegMatchId (0x141510B30) when a capture breaks it.
-    const size_t q = m - kMatchSize;
-    r.first_home = e[q + 0x1F] + e[q + 0x20];  // this match's home side played away in the first leg
-    r.first_away = e[q + 0x1C] + e[q + 0x1D];
+    // The first leg: leg 0 of the same regulation and round with the sides swapped (ml::legs_of_one_tie on the raw records).
+    for (size_t q = kMatches; q < kMatches + kMatchCount * kMatchSize; q += kMatchSize)
+      if (u16(e, q) != 0xFFFF && u32(e, q + 4) << 4 == w << 4 && (u32(e, q + 4) >> 28 & 3) == 0 && u32(e, q + 0x14) == u32(e, m + 0x18) &&
+          u32(e, q + 0x18) == u32(e, m + 0x14)) {
+        r.first_home = e[q + 0x1F] + e[q + 0x20];  // this match's home side played away in the first leg
+        r.first_away = e[q + 0x1C] + e[q + 0x1D];
+        break;
+      }
   }
   return r;
 }

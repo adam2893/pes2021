@@ -410,21 +410,10 @@ std::optional<int> team_match_outcome(const World& w, int record, uint32_t team)
   // shortcut: a knockout (type 3) round's leg rule is taken from the record's leg bits (+4 bits 28-29: 2 single, 0 first, 1 second leg),
   // which the filing writes from Competition_Regulation_IsSingleLegRound, instead of evaluating that function.
   if (r->type != 3 || m.rules.leg == 2) return match_record_outcome(m, team == m.home ? 0 : team == m.away ? 1 : 2);
-  // Two legs: the slot's ids 0 and 1. shortcut: the legs are records i (leg 0) and i + 1 (leg 1), as the loader pairs them (probes 42
-  // and 51: every knockout pair); a pair that does not check out is not decided.
-  const Match* l1 = &m;
-  const Match* l2 = &m;
-  const auto rec = [&](uint32_t id) -> const Match* {
-    const auto r2 = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& x) { return x.record == id; });
-    return r2 == w.matches.end() ? nullptr : &*r2;
-  };
-  if (m.rules.leg == 0) l2 = rec(m.record + 1);
-  else if (m.rules.leg == 1 && m.record > 0) l1 = rec(m.record - 1);
-  else return std::nullopt;
-  if (!l1 || !l2 || l1->reg != l2->reg || l1->round != l2->round || l1->rules.leg != 0 || l2->rules.leg != 1 || l1->home != l2->away ||
-      l1->away != l2->home)
-    return std::nullopt;
-  return two_leg_outcome(w, *l1, *l2, team);
+  // Two legs: the slot's ids 0 and 1. A tie without its other leg is not decided.
+  const auto other = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& x) { return legs_of_one_tie(m, x); });
+  if (other == w.matches.end()) return std::nullopt;
+  return m.rules.leg == 0 ? two_leg_outcome(w, m, *other, team) : two_leg_outcome(w, *other, m, team);
 }
 
 pes::competition::VenueReg venue_reg_of(const World& w, int reg) {

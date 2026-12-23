@@ -220,6 +220,12 @@ struct Match {
   bool fin_done = false;    // the user club's per-match income was already booked (loaded results count as booked)
 };
 
+// Whether two records are the legs of one tie. The game goes through the round's tie entry (Competition_Tie_FirstLegMatchId 0x141510B30); the same
+// regulation and round with the sides swapped picks the same record on every tie of 542 captures (102,845; FINDINGS "S1c package B: two-leg ties").
+inline bool legs_of_one_tie(const Match& a, const Match& b) {
+  return a.reg == b.reg && a.round == b.round && a.rules.leg + b.rules.leg == 1 && a.home == b.away && a.away == b.home;
+}
+
 // One event slot of a day-table row (u16 type, u16 param, u32 date); type 0x3F or 0 = free (ml/calendar.h).
 struct CalendarSlot {
   uint16_t type = 0x3F;

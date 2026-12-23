@@ -609,10 +609,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     m.played = true;
     ++R.matches_played;
     update_competition_slots(w, m, SlotUpdateSource::Record);  // Competition_TeamSlot_UpdateFromRecord (call site in the match post not read)
-    // A first leg feeds its return leg (the next match record) with the first-leg goals.
+    // A first leg feeds its return leg with the first-leg goals.
     if (m.rules.leg == 0)
       for (Match& n : w.matches)
-        if (n.record == m.record + 1 && n.rules.leg == 1 && n.home == m.away && n.away == m.home) {
+        if (legs_of_one_tie(m, n)) {
           n.rules.first_home = m.goals.away + m.goals.et_away;
           n.rules.first_away = m.goals.home + m.goals.et_home;
         }

@@ -60,10 +60,14 @@ BuiltTeams build_teams(const std::vector<TeamFile>& clubs, const std::vector<Tea
     if (f.rank) b.club_rank_byte[t.handle] = f.rank_byte;
     b.teams.push_back(std::move(t));
   }
-  std::vector<std::pair<uint32_t, uint32_t>> ranked;  // rank, handle
-  for (size_t i = 0; i < order.size(); ++i) if (order[i].f->rank) ranked.push_back({order[i].f->rank, b.teams[i].handle});
+  std::vector<std::pair<uint32_t, size_t>> ranked;  // rank, record
+  for (size_t i = 0; i < order.size(); ++i) if (order[i].f->rank) ranked.push_back({order[i].f->rank, i});
   std::sort(ranked.begin(), ranked.end());
-  for (const auto& [r, h] : ranked) b.club_ranking.push_back(h);
+  for (const auto& [r, i] : ranked) {
+    b.club_ranking.push_back(b.teams[i].handle);
+    const int16_t s = int16_t(order[i].f->strength);
+    b.club_rank_points.push_back({s, s, 0});
+  }
   return b;
 }
 

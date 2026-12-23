@@ -21,6 +21,15 @@ int user_match_pass_ids(const World& w, const Match& m);
 // The player's rating from his abilities (team/rating.h player_rating over the world's dev fields).
 int rating_of(const World& w, uint32_t idx, const MlTables& t);
 
+// Team_IsRival (0x14151D700): either team's id is among the first three handles at the other's record +0x630 (TeamSearchFields::link_b).
+bool is_rival(const World& w, uint32_t a, uint32_t b);
+
+bool boost_regulation_allowed(const World& w, int reg);  // the boost's own test of the match's regulation
+// ML_UserClub_ConditionBoost for the user club `club` before its match on `date` (team/condition_boost.h): the raises granted and whether
+// the match is a derby. A match without ratings (Match::has_result unset) never counts as a poor last match.
+std::pair<int, bool> boost_user_club(World& w, const MlTables& t, uint32_t club, const Match& match, uint32_t date,
+                                     pes::competition::Xorshift128& rng);
+
 // Morale lives in PlayerRecord +0x13C bits 18..24; Player::morale is its decoded copy. Every write goes through here so the two agree.
 inline void set_morale(Player& p, int m) { p.morale = m; p.w13c = (p.w13c & ~(0x7Fu << 18)) | uint32_t(m) << 18; }
 
@@ -75,6 +84,11 @@ std::vector<uint32_t> group_order(const World& w, int id, bool& complete);
 void drop_regs(World& w, const std::vector<int>& regs, int before_year = 0);
 uint32_t table_date(const World& w, int day);
 uint32_t add_record(World& w, Match m);
+// Competition_Calendar_FileMatchOnDay's day-table part (0x141350290): `m`, already in w.matches, goes to the end of its day's row. A third-place
+// match (round 0x36) takes the place of the row's first final (0x35, of any competition), which moves to the end; without a final it is not entered.
+void file_on_day(World& w, const Match& m);
+// Today's matches in the order of the day's row, which is the order the game plays them in (MatchSim_RunDay 0x141333AD0).
+std::vector<Match*> todays_matches(World& w);
 void set_rules(const World& w, Match& m, int leg);
 
 // Captures the bounds a block draws while forwarding them to a trace the caller may have set.

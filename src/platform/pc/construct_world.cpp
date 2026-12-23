@@ -121,10 +121,11 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   // squad), then the team records with it
   rank_career_clubs(clubs, vfs, exe, rosters, club);
   for (pes::ml::TeamFile& f : tf.clubs)
-    if (const auto it = clubs.find(f.id); it != clubs.end()) { f.rank = it->second.rank; f.rank_byte = it->second.rank_byte; }
+    if (const auto it = clubs.find(f.id); it != clubs.end()) { f.rank = it->second.rank; f.rank_byte = it->second.rank_byte; f.strength = it->second.strength; }
   const auto bt = pes::ml::build_teams(tf.clubs, tf.others, tf.league_keys, club, own_fake_slots, stadiums ? &*stadiums : nullptr);
   w.teams = bt.teams;
   w.club_ranking = bt.club_ranking;
+  w.club_rank_points = bt.club_rank_points;
   w.club_rank_byte = bt.club_rank_byte;
   const auto bp = pes::ml::build_players(files, clubs);
   w.players = bp.players;
@@ -365,7 +366,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     const std::string& f = s.field;
     Source src = Source::Dump;
     if (f.rfind("player.", 0) == 0 || f.rfind("dev.", 0) == 0 || f.rfind("team.", 0) == 0 || f.rfind("venue.", 0) == 0 ||
-        f == "ranking.club" || f == "ranking.club_rank_byte" || f == "competition.entry_keys" || f == "squad_meter" || f == "calendar.date" || f == "calendar.day" ||
+        f == "ranking.club" || f == "ranking.club_rank_byte" || f == "ranking.club_rank_points" || f == "competition.entry_keys" || f == "squad_meter" || f == "calendar.date" || f == "calendar.day" ||
         f == "calendar.year" || f == "calendar.slots" ||
         f == "competition.regs" || f == "competition.reg_words" || f == "competition.reg_teams" || f == "competition.reg2_teams" ||
         f == "competition.league_keys")

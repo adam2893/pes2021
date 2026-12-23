@@ -91,6 +91,7 @@ int main() {
   got.teams = b.teams;
   got.club_ranking = b.club_ranking;
   got.club_rank_byte = b.club_rank_byte;
+  got.club_rank_points = b.club_rank_points;
   std::printf("teams built %zu (reference %zu): %zu clubs, %zu others; league keys %zu; user team %u\n", got.teams.size(), ref.teams.size(),
               tf.clubs.size(), tf.others.size(), tf.league_keys.size(), user);
   CHECK(got.teams.size() == ref.teams.size());

@@ -4,7 +4,7 @@
 //
 // One run_day call = one ML "day step": the CPU matches dated today, then the advance to the next date that has
 // matches (days_passed >= 1). Order inside the step (fidelity per system):
-//   1 CPU matches, match-record order      exact (match_day.h); the user club's matches are skipped unless
+//   1 CPU matches, day-table order         exact (match_day.h); the user club's matches are skipped unless
 //                                           MlOptions::sim_user_matches (the probe logs show the game simulating them)
 //   2 weekly young-player roll             exact bounds (weekly_roll.h); firing rule probable, see weekly_due
 //   3 unmodelled draw (game 0x1412E0063)   hook only
@@ -220,6 +220,12 @@ struct Match {
   bool fin_done = false;    // the user club's per-match income was already booked (loaded results count as booked)
 };
 
+// Whether two records are the legs of one tie. The game goes through the round's tie entry (Competition_Tie_FirstLegMatchId 0x141510B30); the same
+// regulation and round with the sides swapped picks the same record on every tie of 542 captures (102,845; FINDINGS "S1c package B: two-leg ties").
+inline bool legs_of_one_tie(const Match& a, const Match& b) {
+  return a.reg == b.reg && a.round == b.round && a.rules.leg + b.rules.leg == 1 && a.home == b.away && a.away == b.home;
+}
+
 // One event slot of a day-table row (u16 type, u16 param, u32 date); type 0x3F or 0 = free (ml/calendar.h).
 struct CalendarSlot {
   uint16_t type = 0x3F;
@@ -259,6 +265,8 @@ struct World {
   pes::competition::VenueData venue;               // stadium ids (EditData +0x18378A0, 200 bytes each, id at +4) and the stadium / regulation-kind / weight table (+0x183B0F8)
   std::vector<std::pair<uint32_t, uint32_t>> nation_ranking;  // national ranking (edit+0x167348C): team handle, rank (1 = best)
   std::vector<uint32_t> club_ranking;              // club-ranking table handles, best first (table order)
+  struct ClubRankPoints { int16_t base = 0, current = 0, bonus = 0; };  // record +8 the club's strength at creation, +0xA the value it is ranked by, +0xC the points of its results (stays at the table position)
+  std::vector<ClubRankPoints> club_rank_points;    // parallel to club_ranking
   std::map<uint32_t, int> squad_meter;             // EditData +0x1674D98 (40 x 0x18): player index -> byte +8, a 0..100 meter MatchSim_PostMatchDraw moves per match (type 15 reads it, 100 = full; meaning guess)
   std::map<int, std::vector<uint32_t>> reg_teams;  // team lists the day driver files (reg 105 / 107: the ICC groups)
   struct LeagueKey { int key = 0; std::vector<uint32_t> teams; };  // a league-type regulation's draw key and live team list
@@ -561,7 +569,6 @@ struct MlTables {
   std::vector<pes::competition::RoundDate> italy_dates;    // date case 30 (reg 85, unfiltered): 7 entries at 0x14298FDE0
   std::map<uint32_t, std::vector<int32_t>> bye_tables;     // Competition_Knockout_HasByeAfter's tables for 2 to 6 teams (bye after team i)
   std::vector<pes::competition::RoundDate> icc_dates;      // date case 34 (regs 105 and 107, the International Champions Cup): 3 rounds
-  std::vector<pes::competition::RoundDate> wc_ko_dates;    // World Cup knockout (reg 35, 0x14298E2B0): 10 rows {day, round, flags}
   std::vector<pes::competition::RoundDate> wc_dates;       // World Cup group rounds (children of reg 34, 0x14298E288): 3 entries, 2022 dates
   std::vector<pes::competition::RoundDate> reg108_dates;   // reg 108's one match (season event 8, 0x14298E7B0): {day 177, round 53, flags 2}
   std::vector<pes::competition::RoundDate> xmas_dates;     // reg 106's rounds (season event 7, 27 December, 0x14298E788): 3 entries
@@ -724,7 +731,7 @@ struct DayReport {
   // A7 I2b: offers the generator queued, and offers to the user club the shared flush posted (run_day's flush, plus the T7 day's flush
   // for the summer window days season_run runs after this step). Queued == posted + refused-at-post shows nothing posted twice or lost.
   size_t offers_queued = 0, offers_posted = 0;
-  int boost_raises = -2;                 // -2 not run, -1 trait-10 squad (not modelled), else N
+  int boost_raises = -2;                 // -2 not run, else N
   bool boost_derby = false;
   bool advanced = false;                 // a next date with matches was found
 };
@@ -743,9 +750,9 @@ ManagerInput manager_input(const World& w, const pes::team::RatingTables& rating
 
 // Standings of one regulation from World data: the clubs holding a competition slot of it, with their slot statistics (a split league's
 // second phase includes the carried points), sorted by the game's comparator (sort_regulation_standings; FINDINGS "B5 standings
-// comparator"), starting from team id order. Aggregates (type 6) are unsupported: empty.
+// comparator"), starting from team id order; a split league's (type 6) from its phases (standings_table, ml/standings_world.h).
 std::vector<pes::competition::StandingRow> reg_table(const World& w, int reg);
-// Competition_Team_AtPosition(reg, 0xD): the standings head of a complete league (type 1 or 5); kInvalidTeamHandle for a complete
+// Competition_Team_AtPosition(reg, 0xD): the standings head of a complete league (type 1, 5 or 6); kInvalidTeamHandle for a complete
 // regulation of another type, a missing regulation or an empty table. Not complete: the standings head (shortcut, see the definition).
 uint32_t league_champion(const World& w, int reg);
 // Reg 3 pot 1 champions, one per entry of kChampionCountryOrder (ContinentalGroups_Setup, read 2026-11-16, probable): the
@@ -762,9 +769,18 @@ uint32_t knockout_winner(const World& w, int reg);
 // Competition_Regulation_GetLeaderOrWinnerTeam (0x14151B3E0): knockout_winner for type 3, else the table's position-1 team;
 // kInvalidTeamHandle when the regulation is not in the table.
 uint32_t leader_or_winner(const World& w, int reg);
-// Competition_Regulation_IsComplete (0x141546C70); nullopt when the game's answer is not modelled (a type-6 regulation, whose list
-// 0x1414CDA80 is unread).
-std::optional<bool> regulation_complete(const World& w, int reg);
+// The losing side of the `entry`-th tie of a knockout round (0x141545DD0 / 0x141516A40 over 0x1415107C0); kInvalidTeamHandle when there is none.
+uint32_t knockout_loser(const World& w, int reg, int round, int entry = 0);
+// Competition_Regulation_PlaceOfTeam (0x1415794C0): how far `team` got in a complete regulation. 0 winner, 1 losing finalist, 2 / 3 third place match
+// won / lost, 4 semi-final, 5 quarter-final, 6, 8 and 41 earlier rounds, 9 / 10 a group place that goes through / does not, 11 a lost
+// play-off tie, 12 + position in a league, 42 no known round; kNoPlace otherwise. A group place that goes through answers for the next stage.
+// shortcut: a regulation that is not complete reads the runtime record (0x141590680) in the game; kNoPlace here.
+inline constexpr int kNoPlace = 43;
+int competition_place(const World& w, int reg, uint32_t team);
+// 0x141579380: the same for a competition code (row +0x80), over the stage of it that lists the team last; 42 while it is not complete.
+int competition_place_by_code(const World& w, int code, uint32_t team);
+// Competition_Regulation_IsComplete (0x141546C70).
+bool regulation_complete(const World& w, int reg);
 // Competition_Match_TeamOutcome (0x141510F00, through Competition_Match_TieOutcome 0x141514CD0 with its flag set): match record
 // `record` from `team`'s side: 0 won, 1 lost, 2 drawn, 3 not played (or not in a round record), 4 its regulation not in the table.
 // Only the single-leg path (regulation types 1 and 4) is modelled; nullopt otherwise (two-leg aggregate, regulations 0x41, 0x54,
@@ -840,11 +856,11 @@ bool owner_reward_row_pays(int key, const MlTables::OwnerReward& row, bool leagu
 // the user's matches (gate receipts into item 0, the per-match bonus into item 2; Finance_UserGateReceipts
 // 0x14133DFC0), then ML_Finance_DailyUpdate (0x14133DA00): the owner reward on a calendar event 0x20 day
 // (`event_day` = the day word the step starts from), the prize of every competition the user is in that is decided
-// (stage via Competition_Stage_IsDecided 0x1415794C0, prize via Finance_PrizeForStage), and the same-day payment.
+// (stage via Competition_Regulation_PlaceOfTeam 0x1415794C0, prize via Finance_PrizeForStage), and the same-day payment.
 // rating < 0: rate the user squad as it stands.
 void settle_user_finance(World& w, const MlTables& t, int event_day, int rating = -1);
 
-// Stage code of the user's club in a competition (the stage Competition_Stage_IsDecided returns): 0 winner, 1 final
+// Stage code of the user's club in a competition (the place Competition_Regulation_PlaceOfTeam returns): 0 winner, 1 final
 // loser, 2 / 3 third place playoff winner / loser, 12 + table position for a finished league; -1 = undecided.
 int user_stage(const World& w, const MlTables& t, int reg);
 // Finance_PrizeForStage / MatchBonusAmount inputs are in MlTables (kickoff prize lists, bonus_table).

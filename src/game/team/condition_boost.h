@@ -1,5 +1,5 @@
-// ML_UserClub_ConditionBoost (game 0x14153E490, confidence probable). fidelity: exact for the draw and shuffle
-// path, replayed against tests/behaviour/competition/boost_run39_2026-11-07.txt (model: src/tools/analysis/boost39.py).
+// ML_UserClub_ConditionBoost (game 0x14153E490). fidelity: exact against the emulated function on captured squads, levels and generator
+// (src/tools/oracle/spec_condition_boost.py), and against the draws of tests/behaviour/competition/boost_run39_2026-11-07.txt.
 // The phase class / devcat / trait tables live in the exe; the caller supplies them per player.
 #pragma once
 #include <array>
@@ -12,10 +12,12 @@ namespace pes::team {
 struct BoostPlayer {
   int phase_class = 0;   // boost class of the player's development phase (2, 3, 4 make a candidate)
   bool devcat6 = false;  // phase category is 6
-  bool trait10 = false;
+  bool trait10 = false;  // one of these players, drawn, replaces the drawn number of raises by one his own level sets
   bool trait14 = false;  // +1 level unless already 4
   int bucket = 0;        // 0..3; 0 counts as 2
   bool in_xi = false;    // formation slot 0..10
+  bool poor_last_match = false;  // trait 6, and he played in the club's last match with a rating above 0 and below 6.0
+  int rating = 0;        // Player_GetPositionRatingByRef code 0xD; read only when a player has poor_last_match
   int level = 0;         // condition level 0..4, updated in place
 };
 
@@ -27,9 +29,7 @@ struct BoostPhaseTable {
   bool complete() const { return cls.size() == 23 && traits.size() == 23; }
 };
 
-// `squad` is in roster order. Returns N (raises granted), or -1 and no change when a trait-10 player exists
-// (the game's extra pick is not modelled; consumes no rng in that case).
-// shortcut: trait-10 branch unmodelled, port it when a capture has such a player.
+// `squad` is in roster order. Returns N, the raises to grant.
 int apply_condition_boost(std::span<BoostPlayer> squad, bool derby, competition::Xorshift128& rng);
 
 }  // namespace pes::team

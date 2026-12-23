@@ -1,6 +1,6 @@
 // Club ranking (Competition_Ranking_Build): per-club strength (Team_ComputeStrength) and the rank order
 // (Competition_Ranking_AssignClubRanks). Pure logic on plain data: no game structs, no addresses.
-// fidelity: exact on 555 clubs (rank27 capture); heap fallback unverified.
+// fidelity: exact on 555 clubs (rank27 capture) and, heap sort included, against the game's sort (src/tools/oracle/spec_msvc_sort.py).
 // The ranking sort is MSVC STL std::sort (introsort); tie order depends on it, so msvc_sort ports it and the host's
 // std::sort must not be used.
 #pragma once
@@ -127,7 +127,6 @@ struct MsvcSort {
     }
     push_heap(first, hole, top, std::move(v));
   }
-  // shortcut: heap fallback not verified against the exe
   void heap_sort(Idx first, Idx last) {
     Idx n = last - first;
     for (Idx hole = n >> 1; hole > 0;) { --hole; pop_heap_hole(first, hole, n, std::move(a[first + hole])); }

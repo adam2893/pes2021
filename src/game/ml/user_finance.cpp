@@ -87,15 +87,14 @@ int user_stage(const World& w, const MlTables& t, int reg) {
   const auto rw_it = w.reg_words.find(reg);
   if (!u || rw_it == w.reg_words.end()) return -1;
   const auto& rw = rw_it->second;
-  std::vector<const Match*> recs;
-  bool mine = false;
+  bool any = false, mine = false;
   for (const Match& m : w.matches) {
     if (m.reg != reg) continue;
     if (!(m.played || m.recorded)) return -1;  // not finished (FUN_141546C70)
-    recs.push_back(&m);
+    any = true;
     mine = mine || m.home == u->handle || m.away == u->handle;
   }
-  if (recs.empty() || !mine) return -1;
+  if (!any || !mine) return -1;
   if (rw.type == 1) {
     const auto table = reg_table(w, reg);
     for (size_t i = 0; i < table.size(); ++i)
@@ -103,34 +102,7 @@ int user_stage(const World& w, const MlTables& t, int reg) {
     return -1;
   }
   if (rw.type != 3) return -1;
-  // Knockout: the final is the record with round code 0x35 (the highest record otherwise); the third place match is 0x36.
-  const Match* fin = nullptr;
-  const Match* third = nullptr;
-  int first_round = 0x7FFF;
-  for (const Match* m : recs) {
-    if (m->round == 0x35 || (!fin && m == recs.back())) fin = m;
-    if (m->round == 0x36) third = m;
-    first_round = std::min(first_round, m->round);
-  }
-  auto winner_of = [](const Match* m) { const int c = result_code(*m); return c == 1 ? m->home : m->away; };
-  auto loser_of = [](const Match* m) { const int c = result_code(*m); return c == 1 ? m->away : m->home; };
-  const uint32_t period = rw.w308 >> 23 & 0x3F;
-  if (period == 4 || period == 0x17) return winner_of(fin) == u->handle ? 0 : 0xC;
-  if (winner_of(fin) == u->handle) return 0;
-  if (loser_of(fin) == u->handle) return 1;
-  if ((rw.w304 >> 9 & 1) && third) {
-    if (winner_of(third) == u->handle) return 2;
-    if (loser_of(third) == u->handle) return 3;
-  }
-  // FUN_141543B90 (read, taken as the regulation's first round code): the stage of a club that went out earlier.
-  switch (first_round) {
-    case 0x2E: return 8;
-    case 0x2F: return (rw.w308 & 0x7F0000) > 0x200000 ? 0x29 : 6;
-    case 0x30: return 6;
-    case 0x33: return 5;
-    case 0x34: case 0x36: return 4;
-    default: return 0x2A;
-  }
+  return competition_place(w, reg, u->handle);
 }
 
 void post_transfer_money(World& w, int32_t amount) {

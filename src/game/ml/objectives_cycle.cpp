@@ -67,9 +67,7 @@ void judge_icc_start(const ObjectiveContext& c, JudgeResult& out) {
 // (OwnerObjective_Cond_IsTeamCompetitionLeader 0x140ED7690, false for an invalid club), else failed. Not complete: nothing.
 void request_icc_win(const ObjectiveContext& c, RequestResult& res, uint32_t&) {
   if (!block_is_icc(c)) return;
-  const std::optional<bool> done = regulation_complete(c.w, c.match.reg);
-  if (!done) res.unsupported = true;
-  if (!done || !*done) return;
+  if (!regulation_complete(c.w, c.match.reg)) return;
   if (c.club != pes::competition::kInvalidTeamHandle && leader_or_winner(c.w, c.match.reg) == c.club) res.achieved = true;
   else res.failed = true;
 }
@@ -198,11 +196,9 @@ void decide_block_win(const ObjectiveContext& c, RequestResult& res) {
 }
 
 // Season Requests: a regulation complete (Competition_Regulation_IsComplete) decides; achieved when `winner` is the managed club (a raw
-// handle compare, no invalid-club test), else failed. An undecidable completion reports unsupported.
+// handle compare, no invalid-club test), else failed.
 void request_complete_winner(const ObjectiveContext& c, RequestResult& res, int reg, uint32_t (*winner)(const World&, int)) {
-  const std::optional<bool> done = regulation_complete(c.w, reg);
-  if (!done) res.unsupported = true;
-  if (!done || !*done) return;
+  if (!regulation_complete(c.w, reg)) return;
   if (winner(c.w, reg) == c.club) res.achieved = true;
   else res.failed = true;
 }
@@ -278,19 +274,8 @@ uint32_t derby_relation(const ObjectiveContext& c) {
   return r ? r->kind : 4;
 }
 
-// Team_IsRival (0x14151D700): either team's id is among the first three handles at the other's record +0x630 (TeamSearchFields::link_b).
-bool is_rival(const World& w, uint32_t a, uint32_t b) {
-  if (a == pes::competition::kInvalidTeamHandle || b == pes::competition::kInvalidTeamHandle) return false;
-  const Team* ta = w.team_of(a);
-  const Team* tb = w.team_of(b);
-  if (!ta || !tb) return false;
-  for (size_t k = 0; k < 3; ++k)
-    if (ta->search.link_b[k] >> 14 == b >> 14 || tb->search.link_b[k] >> 14 == a >> 14) return true;
-  return false;
-}
-
 // OwnerObjective_Cond_IsDerbyOrRival (0x140ED70E0): derby relation 1, or Team_IsRival(club, opponent).
-bool derby_or_rival(const ObjectiveContext& c, const MatchContext& x) { return derby_relation(c) == 1 || is_rival(c.w, x.team, x.opp); }
+bool derby_or_rival(const ObjectiveContext& c, const MatchContext& x) { return derby_relation(c) == 1 || detail::is_rival(c.w, x.team, x.opp); }
 
 // The block's regulation itself (u16 +0xA, not its kind) is a league type (Competition_Regulation_IsLeagueTypeAt).
 bool block_reg_is_league(const ObjectiveContext& c) {
@@ -390,9 +375,7 @@ Inner inner_knockout_winner(const ObjectiveContext& c, bool cup) {
   Inner r;
   const int kind = block_kind(c);
   if (!(cup ? is_cup(c.w, kind) : kind_in_set(c, kind))) return r;
-  const std::optional<bool> done = regulation_complete(c.w, kind);
-  if (!done) r.unsupported = true;
-  if (!done || !*done) return r;
+  if (!regulation_complete(c.w, kind)) return r;
   if (knockout_winner(c.w, kind) == c.club) r.done = true;
   else r.failed = true;
   return r;
@@ -417,9 +400,7 @@ Inner inner_group_next_stage(const ObjectiveContext& c) {
   Inner r;
   const int kind = block_kind(c);
   if (!kind_in_set(c, kind)) return r;
-  const std::optional<bool> done = regulation_complete(c.w, kind);
-  if (!done) r.unsupported = true;
-  if (!done || !*done) return r;
+  if (!regulation_complete(c.w, kind)) return r;
   const int group = group_of_team(c.w, kind, c.club);
   // shortcut: Competition_Standings_Get of 0xFFFF is not read; reported rather than guessed.
   if (group == 0xFFFF) {

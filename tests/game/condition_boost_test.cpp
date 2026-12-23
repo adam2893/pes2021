@@ -46,8 +46,33 @@ int main(int argc, char** argv) {
   CHECK(ok == 39, "levels equal %d of 39", ok);
   auto [n2, ok2] = run(in, true);
   CHECK(ok2 != 39, "mutated state still matches (test insensitive) N %d", n2);
-  auto bad = in; bad[0].trait10 = true;
-  CHECK(run(bad, false).first == -1, "trait10 not flagged");
+  // A trait-10 player's level sets the number of raises (the draws are the emulated game's: spec_condition_boost.py).
+  for (const auto& [level, raises] : {std::pair{0, 0}, {1, 2}, {2, 11}}) {
+    auto led = in;
+    led[0].trait10 = true;
+    led[0].level = level;
+    CHECK(run(led, false).first == raises, "trait 10 at level %d: %d raises", level, run(led, false).first);
+  }
+  // Raises the first eleven cannot take are lost: eleven candidates at the top level and a trait-10 player among them give 12 raises, 5 of them
+  // for the first eleven; the other eleven players get 7.
+  std::vector<BoostPlayer> full(22);
+  for (size_t k = 0; k < 11; ++k) full[k] = {.phase_class = 2, .devcat6 = true, .trait10 = k == 0, .bucket = 1, .in_xi = true, .level = 4};
+  auto r = seed;
+  CHECK(apply_condition_boost(full, false, r) == 12, "raises granted");
+  int raised = 0;
+  for (size_t k = 11; k < 22; ++k) raised += full[k].level;
+  CHECK(raised == 7, "raised %d", raised);
+  // A poor match of a trait-6 player costs one draw less than the players rated below him, and changes no level.
+  auto poor = in;
+  for (size_t k = 0; k < poor.size(); ++k) poor[k].rating = int(k);
+  poor[10].poor_last_match = true;
+  auto a = seed, b = seed;
+  auto plain = in;
+  apply_condition_boost(poor, derby, a);
+  apply_condition_boost(plain, derby, b);
+  for (int k = 0; k < 9; ++k) b.next();
+  CHECK(a.s == b.s, "trait 6 draws");
+  for (size_t k = 0; k < in.size(); ++k) CHECK(poor[k].level == plain[k].level, "trait 6 changed level %zu", k);
   std::printf("N %d, levels %d/39, mutated %d/39\n", n, ok, ok2);
   return fails ? 1 : 0;
 }

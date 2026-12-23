@@ -1,4 +1,5 @@
 #include "ml/ml_day.h"
+#include "ml/club_rank_day.h"
 #include "ml/calendar.h"
 #include "ml/user_commands.h"
 #include "scout/day_calendar.h"
@@ -128,18 +129,6 @@ std::optional<uint32_t> station_window_end(const void* w, uint32_t date) { retur
 namespace {
 
 using pes::competition::Xorshift128;
-
-// ML_UserClub_ConditionBoost's entry gate (0x14153E4FA..0x14153E543, read 2026-12-04): the user club's next match (ML_UserClub_NextMatch)
-// is valid and the regulation row of FUN_141512D00(match reg) (the row's parent +0x76 when set, else the reg itself) has +0x230 == 0.
-// Probe 40: reg 108 (the WORLD SELECTION friendly) has +0x230 = 4 (no boost, day 177), reg 103 has 0 (boost, day 179). The post-match
-// morale pass needs no such rule: it skips non-club sides (the exhibition side is one).
-bool boost_regulation_allowed(const World& w, int reg) {
-  int r = reg;
-  if (const auto it = w.reg_words.find(reg); it != w.reg_words.end() && it->second.w76 >= 0 && it->second.w76 != 0xFFFF)
-    r = it->second.w76;
-  const auto it = w.reg_words.find(r);
-  return it == w.reg_words.end() || it->second.w230 == 0;
-}
 
 // The calendar (365-day years) is in world_calendar.cpp; run_day reads it through the public date_from_day_number.
 uint32_t date_from_day_number_impl(int64_t z) { return date_from_day_number(z); }
@@ -293,6 +282,65 @@ std::vector<pes::team::RollTeam> roll_teams(const World& w) {
 }
 
 }  // namespace
+
+// 0x141510000: the club's latest match before `date` in the same year, by the day table; null without one.
+static const Match* last_match_this_year(const World& w, uint32_t club, uint32_t date) {
+  for (int day = std::min(day_of_year(date), int(w.day_matches.size())) - 1; day >= 0; --day)
+    for (int record : w.day_matches[size_t(day)])
+      for (const Match& m : w.matches)
+        if (int(m.record) == record && (m.home == club || m.away == club)) return &m;
+  return nullptr;
+}
+
+// ML_UserClub_ConditionBoost's entry gate (0x14153E4FA..0x14153E543, read 2026-12-04): the user club's next match (ML_UserClub_NextMatch)
+// is valid and the regulation row of FUN_141512D00(match reg) (the row's parent +0x76 when set, else the reg itself) has +0x230 == 0.
+// Probe 40: reg 108 (the WORLD SELECTION friendly) has +0x230 = 4 (no boost, day 177), reg 103 has 0 (boost, day 179). The post-match
+// morale pass needs no such rule: it skips non-club sides (the exhibition side is one).
+bool detail::is_rival(const World& w, uint32_t a, uint32_t b) {
+  if (a == pes::competition::kInvalidTeamHandle || b == pes::competition::kInvalidTeamHandle) return false;
+  const Team* ta = w.team_of(a);
+  const Team* tb = w.team_of(b);
+  if (!ta || !tb) return false;
+  for (size_t k = 0; k < 3; ++k)
+    if (ta->search.link_b[k] >> 14 == b >> 14 || tb->search.link_b[k] >> 14 == a >> 14) return true;
+  return false;
+}
+
+bool detail::boost_regulation_allowed(const World& w, int reg) {
+  const auto it = w.reg_words.find(regulation_parent_or_self(w, reg));
+  return it == w.reg_words.end() || it->second.w230 == 0;
+}
+
+std::pair<int, bool> detail::boost_user_club(World& w, const MlTables& t, uint32_t club, const Match& match, uint32_t date, Xorshift128& rng) {
+  Team& u = *w.team_of(club);
+  const bool derby = pes::competition::get_relation(t.derbies, match.home, match.away).has_value() || is_rival(w, match.home, match.away);
+  const Match* last = last_match_this_year(w, club, date);
+  std::vector<pes::team::BoostPlayer> squad;
+  for (size_t k = 0; k < u.roster.size(); ++k) {
+    const uint32_t idx = u.roster[k];
+    const Player& p = w.players[idx];
+    const auto& d = w.dev[idx];
+    const bool known = d.phase > 0 && d.phase < 23;
+    pes::team::BoostPlayer b;
+    b.phase_class = known ? t.boost.cls[size_t(d.phase)] : 0;
+    b.devcat6 = d.phase >= 0 && d.phase < 23 && t.dev.phase_category[size_t(d.phase)] == 6;
+    bool trait6 = false;
+    if (known)
+      for (int tr : t.boost.traits[size_t(d.phase)]) { b.trait10 |= tr == 10; b.trait14 |= tr == 14; trait6 |= tr == 6; }
+    if (trait6 && last && p.last_played == last->date)
+      for (const auto& side : last->result)
+        for (const auto& e : side)
+          b.poor_last_match |= e.ref == (uint64_t(p.id30) << 32 | idx) && e.played && e.rating > 0 && e.rating < 60;
+    b.bucket = d.bucket;
+    b.in_xi = slot_of(u, k) < 11;
+    b.rating = rating_of(w, idx, t) & 0xFF;
+    b.level = p.cond;
+    squad.push_back(b);
+  }
+  const int raises = pes::team::apply_condition_boost(squad, derby, rng);
+  for (size_t k = 0; k < squad.size(); ++k) w.players[u.roster[k]].cond = squad[k].level;
+  return {raises, derby};
+}
 
 namespace {
 // NationalTeam_DutyStamina (0x14132E7D0) for the daily update on `date` (day of year `day`), with its window helper
@@ -452,7 +500,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // 1. CPU matches dated today.
   bool club_match = false;
-  for (Match& m : w.matches) {
+  for (Match* due : detail::todays_matches(w)) {
+    Match& m = *due;
     if (m.played || m.date != w.date) continue;
     const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
     if (!h || !a) continue;
@@ -561,10 +610,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     m.played = true;
     ++R.matches_played;
     update_competition_slots(w, m, SlotUpdateSource::Record);  // Competition_TeamSlot_UpdateFromRecord (call site in the match post not read)
-    // A first leg feeds its return leg (the next match record) with the first-leg goals.
+    // A first leg feeds its return leg with the first-leg goals.
     if (m.rules.leg == 0)
       for (Match& n : w.matches)
-        if (n.record == m.record + 1 && n.rules.leg == 1 && n.home == m.away && n.away == m.home) {
+        if (legs_of_one_tie(m, n)) {
           n.rules.first_home = m.goals.away + m.goals.et_away;
           n.rules.first_away = m.goals.home + m.goals.et_home;
         }
@@ -659,7 +708,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // ScoutComponent_CallerB after the development sample: one Below(1000) at 0x140F1DDD9 per active scout record (probe 38 5 of 5,
   // probe 40 19 of 19 stops: one active record). MlOptions::scout_day runs the check (scout/scout_day.h); off, the placeholder draws
-  // the one Below(1000) only. shortcut: placeholder, effect not modelled; promote scout_day once its gate diff is approved.
+  // the one Below(1000) only. shortcut: placeholder for the bare test options; a career sets scout_day.
   if (!driver_step) {
     // skipped with the driver's tracker step (August-start flag set)
   } else if (opt.scout_day) {
@@ -687,18 +736,14 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // In the driver's region D1 (0x141305409), skipped while the August-start flag is set.
   if (!august_step) {
     std::vector<uint32_t> movers;
-    const size_t today_doy = size_t(w.day);
-    std::vector<const Match*> order;
-    if (today_doy < w.day_matches.size())
-      for (int rec : w.day_matches[today_doy])
-        for (const Match& m : w.matches)
-          if (int(m.record) == rec && m.played && m.date == w.date) order.push_back(&m);
-    for (const Match* m : order)
+    for (const Match* m : detail::todays_matches(w)) {
+      if (!m->played || m->date != w.date) continue;
       for (int side = 0; side < 2; ++side) {
         const Team* tm = w.team_of(side == 0 ? m->home : m->away);
         if (!tm || tm->user || tm->non_club) continue;
         for (uint32_t idx : m->lineup[side]) movers.push_back(idx);
       }
+    }
     if (present(Block::MonthPass, !movers.empty())) block(Block::MonthPass, 0, [&] {
       for (uint32_t idx : movers)
         if (rng.below(100) < 20) { Player& p = w.players[idx]; if (p.morale < 100) set_morale(p, p.morale + 1); ++R.morale_up; }
@@ -830,26 +875,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
 
     // 8. Condition boost for the user club on its match day.
-    if (!august_step && user_match && boost_regulation_allowed(w, int(user_match->reg)) && present(Block::Boost, true)) {
-      Team* u = w.team_of(ut->handle);
-      const uint32_t opp = user_match->home == u->handle ? user_match->away : user_match->home;
-      R.boost_derby = pes::competition::rival_eligible(t.rivals, u->handle, opp);
-      std::vector<pes::team::BoostPlayer> squad;
-      for (size_t k = 0; k < u->roster.size(); ++k) {
-        const auto& d = w.dev[u->roster[k]];
-        const bool known = d.phase > 0 && d.phase < 23;
-        pes::team::BoostPlayer b;
-        b.phase_class = known ? t.boost.cls[size_t(d.phase)] : 0;
-        b.devcat6 = d.phase >= 0 && d.phase < 23 && t.dev.phase_category[size_t(d.phase)] == 6;
-        if (known)
-          for (int tr : t.boost.traits[size_t(d.phase)]) { b.trait10 |= tr == 10; b.trait14 |= tr == 14; }
-        b.bucket = d.bucket;
-        b.in_xi = slot_of(*u, k) < 11;
-        b.level = w.players[u->roster[k]].cond;
-        squad.push_back(b);
-      }
-      block(Block::Boost, 0, [&] { R.boost_raises = pes::team::apply_condition_boost(squad, R.boost_derby, rng); });
-      for (size_t k = 0; k < squad.size(); ++k) w.players[u->roster[k]].cond = squad[k].level;
+    if (!august_step && user_match && detail::boost_regulation_allowed(w, int(user_match->reg)) && present(Block::Boost, true)) {
+      block(Block::Boost, 0, [&] { std::tie(R.boost_raises, R.boost_derby) = detail::boost_user_club(w, t, ut->handle, *user_match, next_date, rng); });
     }
     // 0x14154F670 (from 0x1415251E0): one unconditional Below(100) when the pass date holds the user club's match,
     // any competition (probe 38 days 74, 76, 83; probe 40 days 176, 178). shortcut: draw only, the rest not read.
@@ -1173,6 +1200,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       }
     }
   }
+  // ML_DayStep_Outer on the new date, after the competitions' day and before the fan count: the club ranking follows the season's results
+  // on calendar event 0x20 (26 June, 29 December). A date with that event is always a stop, so only the step's end date can have it.
+  if (calendar_has_event(w, 0x20, w.date)) rebuild_club_ranking(w);
   step_end_finance(w);
   w.day = day_of_year(w.date);
   w.year = int(w.date & 0xFFFF);

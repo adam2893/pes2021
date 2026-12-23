@@ -65,8 +65,7 @@ struct Team {  // Team.bin record, 1532 bytes
   // another field whose meaning is not known.
   uint32_t preset_transfer = 0;
   // Bit 671: set on exactly the 102 national teams, clear on the 557 other ML teams (probable: probe 52, 659 of 659 against
-  // team record +0x420 bits 26-28 == 1). Several other bits also separate them; this one sits among the team flags.
-  // shortcut: chosen among several bits that fit vanilla data; read where team +0x420 bits 26-28 are set (docs/ml-constructor-plan-2026-11-20.md section 12)
+  // team record +0x420 bits 26-28 == 1). Pesdb_LoadTeams reads this bit into team +0x420 bits 26-28 (value 1).
   bool national = false;
   // Bit 669: set on World Selection only (id 5129), the one team whose record +0x420 bits 26-28 hold 2 at the career setup entry (probable:
   // probe 54, 669 of 669 teams: class 1 when bit 671 is set, 2 when bit 669 is set, 0 otherwise; a single class-2 example).

@@ -1,0 +1,38 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-23, S1c package B: IDA decompile of the pinned Windows executable; FINDINGS "Session 146, S1c package B")
+0x1413247e0	Competition_Ranking_Update	probable	no	stores the user club's old rank at EditData +0x181C108, then Competition_Ranking_RebuildTable, Competition_Ranking_PlaceUserClub and message 70; on event 0x20 (26 June, 29 December) from ML_DayStep_Outer. Days confirmed on captures; rebuild equal to four captured tables (555 of 555 each)
+0x141322fb0	Competition_Ranking_RebuildTable	probable	no	points per club from the places of every regulation (Competition_Ranking_PlacePoints, best value per club kept), then the sort. Run under emulation on four probe 77 states: 0 differences with the port
+0x141322820	Competition_Ranking_PlacePoints	probable	no	(regulation, place code) to points by period and code over the table 0x1428E54C0; emulated as part of the rebuild
+0x141322d70	Competition_Ranking_KeepBestPoints	probable	no	(12-byte entry vector, points, regulation, team): raises the club's entry when the new points are higher, else appends one
+0x1413235a0	Competition_Ranking_PlaceUserClub	probable	no	takes the user club out and puts it back at a rank of its own: the old rank less the steps of the table 0x1428E52E0 by league position, or the rank its points give. A club without a played match in a running league reads outside the step table; a club that is not listed writes record 0. Emulated on four states: equal
+0x14150f5e0	Competition_Ranking_UserRankFromPoints	probable	no	points above 1000: 1 - (points - 1000) / 50, else 201 - points / 5
+0x141519de0	Competition_Ranking_UserSeasonPoints	probable	no	the user club's points: league position, national cup, continental and world competitions (tables 0x142980200, 0x142980210, 0x14297FF30). Emulated on four states: equal
+0x14151d340	Competition_Regulation_ListsTeam	probable	no	true when the live list of the regulation's parent, or its own without a parent, holds the team
+0x1415484b0	Competition_Regulation_HasTablePlaces	probable	no	types 1, 5 and 6 and the ids 9, 77, 41 and 104: the place codes of the regulation are 12 + table position
+0x141542d30	Competition_NationalCup_OfLeague	probable	no	the first cup of period 2 in the league's country
+0x14150b860	Competition_Code_ListRegulations	probable	no	the regulations whose +0x80 equals the competition code, ordered by Competition_Regulation_SortByPeriod
+0x1414ce390	Competition_Regulation_SortByPeriod	probable	no	orders a regulation id vector by the place of its period in one of two lists (0x142979FB0..0x14297A0A0, second argument selects)
+0x141546ba0	Competition_Code_IsComplete	probable	no	Competition_Regulation_IsComplete of the code's last regulation
+0x141543a30	Competition_Code_LastRegulationOfTeam	probable	no	the last regulation of the code whose live list (+0x170) holds the team; 0xFFFF without one
+0x141579380	Competition_Code_PlaceOfTeam	probable	no	Competition_Regulation_PlaceOfTeam over the code's last regulation with the team; 42 while the code is not complete. Emulated for every competition code of four states: equal to the port
+0x1415456f0	Competition_Standings_PositionOfTeam	probable	no	the +4 position of the team's row in the regulation's table; -1 without a table or row
+0x141511be0	Competition_Regulation_NextStage	probable	no	the regulation's +0x78 word (the stage that follows); 0xFFFF for an unknown id
+0x141516a40	Competition_Final_LosingTeam	probable	no	type 3 only: the losing side of the first tie of the round with code 0x35 (Competition_Tie_LosingTeam); the invalid team without one
+0x141545dd0	Competition_Round_TeamOfTie	probable	no	(regulation, round code, tie index, which): 0 the winner, 1 the loser of the tie; anything else the invalid team
+0x1415107c0	Competition_Tie_LosingTeam	probable	no	the side whose Competition_Match_TieOutcome is 1, side 0 first; the invalid team when neither is
+0x141579bd0	Competition_Regulation_FindRoundByCode	probable	no	the round record (EditData +0xD65F64, 0x208 each) of the regulation whose code (+0x204 bits 26-31) matches; the first record when there is none
+0x141590680	Competition_Runtime_PlaceOfTeam	probable	no	place code from the runtime result record, 43 without a row: read by Competition_Regulation_PlaceOfTeam for a regulation that is not complete. Not modelled in the port
+0x1414cda80	Competition_Split_ListPhases	probable	no	the regulations of the same country whose period is 12 to 15 (the phases of a split league)
+0x140fc8d80	Competition_Standings_FillFromPhases	probable	no	for a regulation with table places: collects the matches of the given phases and fills the table's statistics (Competition_Fixture_CollectMatchSlots, Competition_Standings_FillStats)
+0x141510000	Team_LastMatchBeforeDate	probable	no	walks the day table back from the date within the year: the club's latest match, none without one. Used by ML_UserClub_ConditionBoost; port equal on 14 captures
+0x140fab800	Std_ShuffleU64_FromSecond	probable	no	a second std::shuffle instance over 8-byte elements that draws through Random_Xorshift128_Next itself: for i = 1..n-1 swap a[i] with a[r % (i+1)]; used for the trait 6 players of the condition boost
+0x140af17a0	Team_LinkB_Get	probable	no	(team record, out, index): the handle at +0x630 + 4 * index, for an index of 3 or more the first; the list Team_IsRival reads
+0x141510e30	Competition_Match_FindTie	probable	no	match id to its tie entry: the round by the match's regulation (+4) and round code (+6), then the 0x20-byte entry that holds the id for one of the leg numbers 0 to 3
+0x1414d6380	Competition_Tie_MatchIdOfLeg	probable	no	the match id (+8 or +0xA of the tie entry) whose record carries the leg number in +4 bits 28-29; 0xFFFF without one
+0x141345320	Competition_Groups_TopTwoAndBestThirds	probable	no	ProgressionSwitch cases 41 and 104: the top two of each group, then the best third-placed teams in the order of the parent's table (Competition_Standings_SortTeams), up to the size of the next stage. Emulated: 200 of 200 brackets equal to the port
+0x141548b90	Competition_Standings_SortTeams	probable	no	orders a team vector by the position in the given regulation's table
+0x14152d080	Competition_Draw_CrossGroupPairs	probable	no	regs 35 and 45: 1A 2B 1C 2D and so on, then 1B 2A 1D 2C; no draws. Emulated: 200 of 200 brackets equal
+0x14155a940	Competition_Draw_EuropeanLast16	probable	no	reg 42: a table row per set of groups whose third-placed teams qualify gives their places against 1D, 1B, 1C and 1A. Emulated: 100 of 100 equal, all 15 sets reached
+0x141559f30	Competition_Draw_AsianLast8	probable	no	reg 43: the same for three groups (against 1A and 1C). Emulated: 100 of 100 equal, all 3 sets reached
+0x141583290	Competition_Calendar_FillDatesReg35	probable	no	date case 11 (id 0x23): the 10 rows at 0x14298E2B0, then the mode filter as Competition_Calendar_DatesReg46. Emulated: match days equal to the port
+0x141353b40	Competition_Season_TeamAtPosition	probable	no	(step, out, regulation, position, flag): positions 0 and 13 the winner, 1 and 14 the runner-up; anything else the invalid team
+0x1413504b0	Competition_Match_SetDateFromDay	probable	no	(day index, match id): writes the calendar date of the day row into the match record's +8, counted from today

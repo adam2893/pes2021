@@ -12,7 +12,7 @@
 //  * a league without movement: its final table in order. A split league (period 12, groups of periods 13 and 14): the two
 //    group tables one after the other; its aggregate twin (type 6) copies it.
 //  * a national cup: its old list, shuffled (the game draws; the draw is not logged, the set is exact).
-//  * a super cup: league champion and cup winner (the runner-up of the league when the champion won the cup).
+//  * a super cup: league champion and cup winner; one club that won both meets the runner-up its row of the game's table names (season_lists.cpp).
 //  * regs 7 and 1: the CL winner with the EL winner / alone. CL qualifiers, groups and EL (regs 2, 3, 5): the slot table picks.
 //  * every other touched regulation (and the children of regs 3 and 5) gets no list and loses its records.
 // Records: a regulation with a list of two or more clubs files its fixtures again (league: league_round_table /
@@ -72,8 +72,7 @@ SeasonBuildReport run_season_build(World& w, const MlTables& t, pes::competition
 // from the finished tables (probe 45, the 1 January 2022 step, SE log against the dump of 30 December 2021): the promotion pair 29 / 163 (4 clubs move, as the
 // July pairs); a league without movement: its final table; the aggregate (type 5, regs 51 and 119): the two parts' points added, both parts take that order;
 // a national cup: the new lists of the leagues of its area, sorted by team rating and drawn in pots (as the July cups); a super cup: champion and cup
-// winner. A regulation without a rule is freed without a list: regs 10, 16, 160, 161 (the game frees them too) and reg 131 (a super cup whose list
-// is [the last super cup's winner, a club that also won reg 161]: one capture, no rule written).
+// winner. A regulation without a rule is freed without a list: regs 10, 16, 160, 161 (the game frees them too).
 // `given` here holds final lists (the game's order, a test that replays the step): they are not sorted or drawn again, unlike the July build's.
 SeasonBuildReport run_year_build(World& w, const MlTables& t, int year, pes::competition::Xorshift128& rng, const std::map<uint32_t, int>* keys = nullptr,
                                  const std::map<int, std::vector<uint32_t>>& given = {});

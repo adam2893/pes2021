@@ -1,6 +1,6 @@
 # S1c plan: compatibility and clean-up (2026-12-23)
 
-Prepared after the user's decision of 2026-12-23 (T7 approved; "one consolidated execution plan"). Status: **approved by the user on 2026-12-23, not started**; section 6 holds the two decisions and the working rules.
+Prepared after the user's decision of 2026-12-23 (T7 approved; "one consolidated execution plan"). Status: **approved by the user on 2026-12-23; packages A and B done on branch `s1c-calendar` (B waits for its references and the merge), C, D and E open**; section 6 holds the two decisions and the working rules.
 **Scope rule:** the list in section 2 is finite. A new discovery joins only if it breaks an item of that list; everything else goes to the milestone of its subject.
 
 Gameplay goal: careers stay right over many seasons. National finals are played to the end, clubs rise and fall in the ranking, the rare transfer commands of the user work, and a large community database runs without broken competitions.

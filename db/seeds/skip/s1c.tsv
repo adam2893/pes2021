@@ -1,0 +1,3 @@
+# addr	reason (2026-12-23, S1c package B)
+0x1415a1888	jump to the imported ceilf (used by Competition_Ranking_PlaceUserClub); not a catalogued function start
+0x1413222e0	comparator of Sort_RankingEntries in the club ranking: true when the first entry has the greater dword +8 & 0xFFFF0000 (the current points at +0xA); emulated with the sort, 200 of 200 orders equal; not a catalogued function start

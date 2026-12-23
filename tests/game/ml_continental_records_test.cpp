@@ -2,6 +2,7 @@
 // Cup filing in run_day). Season 1's 2021 records of probe 38 (the groups of regs 9 and 15, the four playoff ties of
 // reg 8) are rebuilt from their own entrant lists and compared with the game's; the Club World Cup of 28 November 2021
 // is created by run_day from probe 45's dump 5 and compared with dump 6.
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -78,6 +79,12 @@ int main() {
   {
     auto w = pes::platform::load_ml_world(d5);
     const auto g = pes::platform::load_ml_world(d6);
+    // The Libertadores final is played in this step and gives an entrant: the game's result stands in for a simulated one.
+    for (auto& m : w.matches)
+      if (m.reg == 10 && m.round == 0x35) {
+        m = *std::find_if(g.matches.begin(), g.matches.end(), [&](const auto& x) { return x.record == m.record; });
+        m.played = true;
+      }
     pes::competition::Xorshift128 rng;
     rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
     pes::ml::DayReport r;
@@ -86,7 +93,11 @@ int main() {
     for (const auto& m : g.matches) if (m.reg == 1) want.push_back(m);
     for (const auto& m : w.matches) if (m.reg == 1) got.push_back(m);
     size_t eq = 0;
-    for (size_t i = 0; i < got.size() && i < want.size(); ++i) eq += same(got[i], want[i]);
+    for (size_t i = 0; i < got.size() && i < want.size(); ++i) {
+      eq += same(got[i], want[i]);
+      if (!same(got[i], want[i]))
+        std::printf("  [%zu] got rec %u round %d date %08x h %08x a %08x leg %d | want rec %u round %d date %08x h %08x a %08x leg %d\n", i, got[i].record, got[i].round, got[i].date, got[i].home, got[i].away, got[i].rules.leg, want[i].record, want[i].round, want[i].date, want[i].home, want[i].away, want[i].rules.leg);
+    }
     std::printf("Club World Cup: created %zu, %zu of %zu records equal dump 6 (cwc_created %zu)\n", r.cwc_created, eq, want.size(), size_t(r.cwc_created));
     CHECK(r.cwc_created == 1 && want.size() == 4 && got.size() == 4 && eq == 4);
   }

@@ -147,8 +147,7 @@ std::map<int, std::vector<uint32_t>> derive_lists(const World& w, const MlTables
             for (uint32_t h : table_of(w, id)) l.push_back(h);  // the group's slots hold the carried first-phase points
             break;
           }
-      // shortcut: the day driver does not file the split's group stage (Competition_Playoff_BuildSplit is not ported), so a free
-      // run has no group tables: the league's own table stands for the whole order.
+      // The clubs outside the group tables (all of them while the second phase is not filed) follow in the league's own order.
       for (uint32_t h : table_of(w, r)) if (!contains(l, h)) l.push_back(h);
       if (!l.empty()) out[r] = l;
     }
@@ -170,32 +169,37 @@ std::map<int, std::vector<uint32_t>> derive_lists(const World& w, const MlTables
     if (l.empty()) if (const auto old = w.reg_teams.find(r); old != w.reg_teams.end()) l = old->second;
     if (!l.empty()) out[r] = l;
   }
-  // Super cups: league champion and cup winner of the same area.
+  // Super cups (Competition_SuperCup_PickPair 0x14135C730): the winners of the two source regulations; when one club won both, the runner-up of the
+  // third takes the last place. An empty place gives no list. The rows are Competition_SuperCup_SourceRegulations' (0x141544680, run under the
+  // emulator for every super cup). Reg 131's sources are the two title playoffs of a league played in two parts (regs 160 and 161).
+  static constexpr struct { int cup, first, second, runner_up; } kSuperCups[] = {
+      {86, 17, 23, 17}, {87, 19, 25, 25}, {88, 20, 26, 20}, {89, 18, 24, 24}, {90, 21, 27, 21}, {91, 22, 28, 28}, {92, 30, 59, 59}, {95, 50, 53, 50},
+      {96, 51, 54, 54}, {97, 52, 55, 55}, {128, 115, 122, 122}, {129, 116, 123, 116}, {130, 118, 125, 125}, {131, 160, 161, 161}, {132, 120, 127, 127},
+      {165, 162, 164, 164}};
+  const auto place = [&](int reg, size_t i) {
+    const World::RegWords* c = reg_of(w, reg);
+    if (!c) return kInv;
+    if (c->type == 3) return i == 0 ? cup_winner(w, reg) : cup_runner_up(w, reg);
+    const auto split = out.find(reg);
+    const auto table = split != out.end() && (c->type == 6 || period_of(*c) == 12) ? split->second : table_of(w, reg);
+    return i < table.size() ? table[i] : kInv;
+  };
   for (int r : regs) {
     const World::RegWords& rw = *reg_of(w, r);
     if (rw.type != 3 || period_of(rw) != 3) continue;
-    int league = -1, cup = -1;
-    for (const auto& [id, c] : w.reg_words) {
-      if (area_of(c) != area_of(rw) || conf_of(c) != conf_of(rw)) continue;
-      if (c.type == 1 && (period_of(c) == 1 || period_of(c) == 12) && (league < 0 || id < league)) league = id;
-      if (c.type == 3 && period_of(c) == 2 && (cup < 0 || id < cup)) cup = id;
+    int first = -1, second = -1, runner_up = -1;
+    if (const auto* row = std::find_if(std::begin(kSuperCups), std::end(kSuperCups), [&](const auto& x) { return x.cup == r; }); row != std::end(kSuperCups)) {
+      first = row->first, second = row->second, runner_up = row->runner_up;
+    } else {  // shortcut: a super cup outside the table (a mod's) takes its area's first league and cup, and the league's runner-up
+      for (const auto& [id, c] : w.reg_words) {
+        if (area_of(c) != area_of(rw) || conf_of(c) != conf_of(rw)) continue;
+        if (c.type == 1 && (period_of(c) == 1 || period_of(c) == 12) && first < 0) first = runner_up = id;
+        if (c.type == 3 && period_of(c) == 2 && second < 0) second = id;
+      }
     }
-    if (league < 0 || cup < 0) continue;
-    const auto lt = out.count(league) && period_of(*reg_of(w, league)) == 12 ? out[league] : table_of(w, league);
-    const uint32_t winner = cup_winner(w, cup);
-    if (lt.size() < 2 || winner == kInv) continue;
-    // The places: league champion, cup winner (Competition_SuperCup_PickPair 0x14135C730). When they are the same club the game
-    // takes the replacement of Competition_SuperCup_SourceRegulations' table (0x141544680, read 2026-12-03, B5 C29): the league's
-    // position 2 for regs 86, 88, 90, 95, the cup runner-up for regs 87, 89, 91, 92, 96, 97, written into the last place. Reg 97's row
-    // was misread as "the cup winner into the first place" (its stores go through rax, which sc_table.py did not track); the emulation
-    // oracle of PickPair (src/tools/oracle/spec_supercup_pickpair.py, session 85) asks (cup, 1) and builds {champion, cup runner-up}.
-    // shortcut: a super cup outside the table (a mod's) takes the league runner-up.
-    std::vector<uint32_t> l{lt[0], winner};
-    if (winner == lt[0]) {
-      static constexpr int kCupRunnerUp[] = {87, 89, 91, 92, 96, 97};
-      l[1] = std::find(std::begin(kCupRunnerUp), std::end(kCupRunnerUp), r) != std::end(kCupRunnerUp) ? cup_runner_up(w, cup) : lt[1];
-      if (l[1] == kInv) continue;  // the game stores no list when a replacement place is invalid
-    }
+    std::vector<uint32_t> l{place(first, 0), place(second, 0)};
+    if (l[0] == l[1]) l[1] = place(runner_up, 1);
+    if (contains(l, kInv)) continue;
     // Competition_SuperCup_Build (0x14135C400): +0x300 & 0xE0000000 == 0x40000000 (reg 87, Spain) swaps the two places.
     if (rw.w300 >> 29 == 2) std::swap(l[0], l[1]);
     out[r] = l;

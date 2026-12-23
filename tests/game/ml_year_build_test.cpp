@@ -5,10 +5,9 @@
 // Acceptance:
 //  A. Given the game's lists, the records of every refiled regulation equal the game's (round, date, sides; slots reported).
 //  B. From the finished tables alone, the rule lists equal the game's for the promotion pair 29 / 163, the leagues without movement 52 and 67,
-//     the two aggregates 51 and 119 with their parts, and the super cups 97 and 165; the national cups hold the game's clubs (the draw order
-//     is random); the regulations the game frees without a list (10, 16, 160, 161) and reg 131 (no rule) end without a list or records.
-//     Known inexact (reported, not required): leagues 120 and 162 (two clubs swapped by a tie the table does not break as the game does),
-//     super cup 132 (the opponent of a champion that also won the cup).
+//     the two aggregates 51 and 119 with their parts, and the super cups 97, 131, 132 and 165; the national cups hold the game's clubs (the draw order
+//     is random); the regulations the game frees without a list (10, 16, 160, 161) end without a list or records.
+//     Known inexact (reported, not required): leagues 120 and 162 (two clubs swapped by a tie the table does not break as the game does).
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -176,7 +175,7 @@ int main() {
     pes::competition::Xorshift128 rng;
     rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
     (void)run_year_build(w, tab, 2022, rng);
-    for (int id : {29, 163, 52, 67, 51, 166, 167, 119, 168, 169, 97, 165}) {
+    for (int id : {29, 163, 52, 67, 51, 166, 167, 119, 168, 169, 97, 165, 131, 132}) {
       const auto it = w.reg_teams.find(id);
       const bool eq = it != w.reg_teams.end() && it->second == se.at(id);
       std::printf("B: reg %d list equals the game's: %d\n", id, int(eq));
@@ -189,11 +188,10 @@ int main() {
       std::printf("B: cup %d holds the game's clubs: %d\n", id, int(eq));
       CHECK(eq);
     }
-    for (int id : {120, 162, 132}) {
+    for (int id : {120, 162}) {
       const auto it = w.reg_teams.find(id);
       std::printf("B: reg %d (known inexact) equals the game's: %d\n", id, int(it != w.reg_teams.end() && it->second == se.at(id)));
     }
-    CHECK(!w.reg_teams.count(131) && recs_of(w, 131).empty());
     for (int id : {10, 16, 160, 161}) CHECK(recs_of(w, id).empty() && !w.reg_teams.count(id));
   }
   // C. The Chilean league playoffs (regs 160 / 161, filed when the part 168 / 169 ends): strip the playoff from the game's own dump, file it again from the part's final

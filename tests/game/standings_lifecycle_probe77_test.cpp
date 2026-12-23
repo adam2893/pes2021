@@ -137,8 +137,7 @@ int main(int argc, char** argv) {
     }
     // Year turn (plan 4d), probe 45 dump 20 (30 December 2021) forward. (a) To edit45_se15 (1 January, mid FillEntrantLists): the game has freed
     // every slot of regs 8, 9, 15 and their children; no such slot of ours may keep last season's statistics. (b) To probe 46 dump 1
-    // (21 February 2022, after the Libertadores placement): per regulation the number of used slots equals the game's. Reg 131 is left out:
-    // its 1 January list refill is not ported (FINDINGS "year-turn purge", remaining items), so its two clubs are missing.
+    // (21 February 2022, after the Libertadores placement): per regulation the number of used slots equals the game's.
     {
       const std::string p45 = std::string(priv) + "/probe45/edit45_", p46 = std::string(priv) + "/probe46/edit46_1.bin";
       int stale = 0, unbalanced = 0;
@@ -164,7 +163,7 @@ int main(int argc, char** argv) {
             --balance[g.teams[i].competitions[k].reg];
           }
         for (const auto& [r, n] : balance)
-          if (n != 0 && r != pes::competition::kFreeCompetitionSlot && r != 131) { ++unbalanced; std::printf("  year turn: reg %d unbalanced by %d\n", r, n); }
+          if (n != 0 && r != pes::competition::kFreeCompetitionSlot) { ++unbalanced; std::printf("  year turn: reg %d unbalanced by %d\n", r, n); }
       }
       std::printf("year turn: %d stale 8/9/15-family slots on 1 January, %d regulations unbalanced on 21 February\n", stale, unbalanced);
       ok &= stale == 0 && unbalanced == 0;

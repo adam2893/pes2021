@@ -933,3 +933,46 @@ of the action object, which these recordings do not hold. The kick-off (frame 27
 For F4 this is good news: the numbers to write at the start of a match for a repeat are few and known by address.
 
 **Name found on the way:** player and official +1584 hold the last position (three floats). Moving a player before a frame changes this field and the velocity, not the new place, which comes from the animation.
+
+## 2026-12-23: two starts of the game, one match (F4, game half)
+
+**Two separate starts of the original game played the same first half, 19,857 frames long, to the last bit.** Only the numbers that the game takes from the clock were replaced
+(lab copy, through a debugger). Players, officials, ball, kicks and all recorded generators agree. So a match is fixed by its start numbers, and an experiment can repeat a
+match and change one thing in it.
+
+| | Runs `s11_01` and `s15_01`, computer against computer, no input during play |
+|---|---|
+| Frames in both recordings, first half | 19,687 of 19,857 |
+| Areas compared | 285, together 57,008 bytes per frame |
+| Lasting differences in the first half | **none** |
+| Areas that differ for one to three frames | read by the recorder in the middle of a step; equal again afterwards |
+| Checksum of the game's own online check (recorded part) | equal in 19,664 frames; the other 23 are such reads |
+| First lasting difference | frame 19,858, at half time |
+
+- **What must be fixed (confirmed: read, and shown by the two runs):** 34 numbers.
+
+  | Number | Where | Value in the lab |
+  |---|---|---|
+  | match number | 0x141FB24D5, match setup | chosen per match (`-Seeds`) |
+  | ids of the five officials | 0x141FBA563, match setup | 9 16 21 20 34 |
+  | substitutions (`Sub`) | 0x140504311 | 7001 |
+  | both teams | 0x14051E501 | 7001 |
+  | control object | 0x1404422A7 | 7001 |
+  | action objects of three officials and 22 players | 0x1406EBAC9 | 7001 |
+
+- **The five officials were the last piece.** With other ids the chief referee moved differently from frame 115 on, about 1 % per step, and through the referee the whole match changed (first
+  a player at frame 339, a kick at 534, the ball at 570). That the numbers are ids of officials is **probable**: five numbers from 1 to 35, different in every match, and they change the steps of the
+  referee and nothing else at first. That the ids stand for bodies of different height is a **guess**.
+- **Where they come from** (read): the match settings, a block at +219488 of the edit data, hold them at +112. 0x141FB9FB0 copies them through 0x1414C1080 into the match environment. In Master League
+  0x141551080 fills them: 35 ids in seven groups of five, by competition, shuffled. Its seed row calls them "pass ids" (`MLUserMatch_ShufflePassIds`); **they are most likely the match officials.**
+- **Match environment** (probable: read and seen): reached without an open registry by `[[[0x1436F3DC8] + 696] + 16]`. The values in use start at +4, the values for the next frame at +0x94; 0x14041B530 copies the second
+  set over the first. The officials are at +0x34 and +0xC4.
+- **Half time ends by the real clock.** While the second half is prepared all players stand still. `s15_01` left this pause one frame earlier than `s11_01`. Shifted by one frame both runs agree
+  for another 184 frames. Then the players' own draws part during the kick-off. **Probable:** something there depends on the absolute number of the frame. For a repeat of a whole match the length of the
+  pause would have to be fixed too. This is not needed now: every half is an experiment of its own.
+- **Not shown:** that a match with input by a person repeats, that other teams, weather or stadiums repeat, and that the original offline gives the same as these two runs.
+
+**The report tool** compares two starts of the game now (`match_report.py <run> <run>`). It leaves out memory addresses and bytes that nothing writes (table `TWO_STARTS`, measured with this pair), and counts a
+difference only when it lasts longer than three frames. A match that went another way never became equal again.
+
+**Other clock readers, no effect on the match so far:** 0x1420AF930 belongs to `match::PlaybackController` (replays). 0x141FB2980 fills eleven numbers of the setup object (+108076).

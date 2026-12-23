@@ -67,11 +67,14 @@ def frames(prefix: str) -> Iterator[Frame]:
 
 
 def addresses(prefix: str) -> dict[str, int]:
-    """Window name -> address in the game's memory, from the first header."""
-    with opened(parts(prefix)[0]) as f:
-        if f.read(1) != b'H': sys.exit(prefix + ': no header')
-        text = f.read(struct.unpack('<I', f.read(4))[0]).decode('ascii')
-    return {name: int(at, 16) for name, _, at in (line.split() for line in text.splitlines())}
+    """Window name -> address in the game's memory. Every file starts with a header; a window that appears later is in a later one."""
+    found: dict[str, int] = {}
+    for path in parts(prefix):
+        with opened(path) as f:
+            if f.read(1) != b'H': sys.exit(path + ': no header')
+            text = f.read(struct.unpack('<I', f.read(4))[0]).decode('ascii')
+        for name, _, at in (line.split() for line in text.splitlines()): found.setdefault(name, int(at, 16))
+    return found
 
 
 def write(prefix: str, areas: dict[str, tuple[int, int]], rows: Iterable[tuple[int, bytes]]) -> None:

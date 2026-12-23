@@ -35,7 +35,7 @@ Tools in the repository: `src/tools/vm/lab/`: `lab_run.ps1` (the loop), `lab_men
 
 ## A match without a person
 
-`lab_run.ps1 -Tag <name> [-Count n] [-Seeds] [-DumpKind list]`, started by the task `me_lab_run`. For each match it restores the saved settings, starts the copy, starts the
+`lab_run.ps1 -Tag <name> [-Count n] [-Seeds list] [-DumpKind list]`, started by the task `me_lab_run`. For each match it restores the saved settings, starts the copy, starts the
 recorder, sends the keys and closes the copy. The result is one line in `me_lab\runs_<name>.log`: `complete`, or `FAILED` with the reason; `end.png` shows the last screen.
 
 - **The computer plays both teams** in a Local Match with Coach Mode on. No key is needed from kick-off to half time.
@@ -44,12 +44,16 @@ recorder, sends the keys and closes the copy. The result is one line in `me_lab\
 - **Menus are recognised, not timed.** `lab_screen.ps1` compares the colours of the screen with `lab_screens.txt` (72 averages per menu) and writes the name of each menu to
   `screens.log`. The keys wait for the right name. Fixed waits failed: the title screen came after 60 to 86 seconds. `lab_screens.txt` is made from pictures by
   `private-reference/me/vmconfig/make_screens.py`. `lab_screen.ps1 -Picture <file>` prints the distance of one picture to every menu. On an unknown screen the keys stop and the run is `FAILED`.
-- `-Seeds` attaches the debugger after the menus and gives every generator of the match a fixed start number (`sd_*.txt`): the match number, both squads' substitution and team generators,
-  the control object and the 22 action objects. The kick-off then follows. `seeds.log` shows every replaced number.
+- `-Seeds 1000003,1000003,1000004` attaches the debugger after the menus and gives everything that the game takes from the clock at match start a fixed value (`sd_*.txt`). The list
+  holds the match number of each match, from the front again when it ends. **Equal numbers give equal matches** (`findings.md`, "Two starts of the game, one match"). Fixed for every
+  match: the ids of the five officials (9 16 21 20 34) and 7001 for the substitutions, both teams, the control object and the 25 action objects. `seeds.log` shows every
+  replaced number; a run with fewer than 34 of them is `FAILED`. The kick-off follows after the debugger is attached.
+- `match_report.py <run> <run>` compares two such recordings. For runs from two starts of the game it leaves out memory addresses, and counts a difference only when it lasts
+  longer than three frames, because the recorder can read an object in the middle of its step.
 - `-DumpKind 24:1.3,...` saves one memory image just before a player starts that kind of action with the ball higher than that many metres (headers and volleys).
 - `lab_match.txt` starts the match and then watches the recorder's log. The match clock stands still in menus, but also in replays (28 seconds at most in the first match). There
   ENTER would open the replay control. So it acts only after 45 seconds without a new frame: half time, highlights, "Rematch".
-- A match takes about 14 minutes and 180 MB.
+- A match takes about 20 minutes from start to end, 14 of them play, and 180 MB.
 - **Pictures:** `me_lab_shot` runs without a window of its own. A program that opens one takes the keyboard away from the game, and the keys stop after 30 seconds.
 
 ## Back to the clean state

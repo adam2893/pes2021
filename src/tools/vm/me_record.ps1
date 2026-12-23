@@ -56,6 +56,7 @@ public class ProcessMemory : IMemory {
       return MiniDumpWriteDump(h, pid, f.SafeFileHandle.DangerousGetHandle(), 0x1802, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero)   // full memory + memory info + thread info
         ? "ok" : "failed " + Marshal.GetLastWin32Error();
   }
+  public System.Threading.Tasks.Task<string> DumpAside(string path) { return System.Threading.Tasks.Task.Run(() => Dump(path)); }
 }
 
 public class MatchRecorder {
@@ -289,7 +290,9 @@ try {
         $mem.Suspend()
         try {
           if ($rec.Unchanged()) {
-            Say "snapshot $file at frame $($rec.Frame), $($rec.Slots())"; Say "snapshot $($mem.Dump("$Out\$file"))"
+            Say "snapshot $file at frame $($rec.Frame), $($rec.Slots())"; $job = $mem.DumpAside("$Out\$file")
+            while (-not $job.Wait(1000)) { Say 'playing' | Out-Null }          # takes minutes: without these lines the match loop would think that a menu is open
+            Say "snapshot $($job.Result)"
             if ($file -match '_k(\d+)') { $kinds.Remove([int]$Matches[1]) } else { $dumped = $true }
           }
         } finally { $mem.Resume(); $rec.Resumed() }

@@ -1,13 +1,14 @@
 # Plays matches of the computer against itself in the lab copy of the game, without a person (docs/me/vm-lab.md). Lab copy only:
 # it stops at once when the original game or a debugger that it did not start is running, and never touches C:\games\PES2021.
 #
-# usage (elevated, on the signed-in desktop; task me_lab_run): lab_run.ps1 -Tag night1 [-Count 10] [-Seeds] [-DumpKind 24:1.3,18:0.4]
+# usage (elevated, on the signed-in desktop; task me_lab_run): lab_run.ps1 -Tag night1 [-Count 10] [-Seeds 1000003,1000003] [-DumpKind 24:1.3,18:0.4]
 #   Each match starts from a fresh start of the game and the same saved settings (me_lab\clean_saves), is recorded by me_record.ps1 into
 #   me_lab\rec\<tag>_<nn>\ and ends with one line in me_lab\runs_<tag>.log: "complete" or "FAILED" with the reason and a picture.
-#   -Seeds   a debugger puts fixed numbers in place of the clock at match start (sd_*.txt). Such recordings are never reference captures.
+#   -Seeds   a debugger puts fixed numbers in place of the clock at match start (sd_*.txt). The list holds the match number of each match, from the
+#            front again when it ends; equal numbers give equal matches. Such recordings are never reference captures.
 #   -DumpKind   memory images of headers and volleys, 5 GB each: see me_record.ps1.
 #   Stop: create me_lab\lab_run.stop (ends after the match that is running).
-param([Parameter(Mandatory = $true)][string]$Tag, [int]$Count = 1, [switch]$Seeds, [string]$DumpKind = '')
+param([Parameter(Mandatory = $true)][string]$Tag, [int]$Count = 1, [ValidatePattern('^(\d{1,9}(,\d{1,9})*)?$')][string]$Seeds = '', [string]$DumpKind = '')
 $d = 'C:\games\me_lab'; $lab = 'C:\games\PES2021_lab'; $saves = 'C:\Users\peslab\Documents\KONAMI'
 $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -18,7 +19,7 @@ function Save-Picture($path) {
   $b = [Windows.Forms.SystemInformation]::VirtualScreen; $m = New-Object Drawing.Bitmap $b.Width, $b.Height
   try { [Drawing.Graphics]::FromImage($m).CopyFromScreen($b.X, $b.Y, 0, 0, $m.Size); $m.Save($path) } catch { Note "no picture: $_" } finally { $m.Dispose() }
 }
-function Invoke-Match($name) {                                    # returns '' when the match is complete, else the reason
+function Invoke-Match($name, $number) {                                    # returns '' when the match is complete, else the reason
   $o = "$d\rec\$name"; [void](New-Item -ItemType Directory $o); $game = $null; $rec = $null; $dbg = $null; $eye = $null; $screens = "$o\screens.log"
   try {
     robocopy "$d\clean_saves" $saves /MIR /R:1 /W:1 | Out-Null; if ($LASTEXITCODE -ge 8) { return 'saved settings not restored' }
@@ -34,7 +35,7 @@ function Invoke-Match($name) {                                    # returns '' w
     }
     foreach ($part in 'menu', 'match') {
       if ($Seeds -and $part -eq 'match') {                          # only now: an attached debugger slows the start of the game
-        $dbg = Start-Process $cdb -PassThru -WindowStyle Hidden -ArgumentList '-pd', '-G', '-p', $game.Id, '-cf', "$d\sd_main.txt", '-logo', "$o\seeds.log"; Start-Sleep 10
+        $dbg = Start-Process $cdb -PassThru -WindowStyle Hidden -ArgumentList '-pd', '-G', '-p', $game.Id, '-c', ('"r $t7 = 0n{0}; $$>< C:/games/me_lab/sd_main.txt"' -f $number), '-logo', "$o\seeds.log"; Start-Sleep 10
       }
       $log = $(if ($part -eq 'menu') { $screens } else { "$o\me_$name.log" })
       $keys = Start-Process powershell.exe -PassThru -Wait -WindowStyle Hidden -ArgumentList ($run + "$d\replay_input.ps1", '-Script', "$d\lab_$part.txt", '-Watch', $log, '-OutDir', $o, '-Tag', "$($name)_$part")
@@ -45,8 +46,8 @@ function Invoke-Match($name) {                                    # returns '' w
     if ($keys.ExitCode -ne 0) { return "keys stopped: $((Get-Content "$o\replay_$($name)_$part.log" -Tail 1 | ConvertFrom-Json).reason)" }
     if (-not (Select-String -Quiet 'match ended' "$o\me_$name.log")) { return 'no end of the match in the recording' }
     if ($Seeds) {
-      $set = @(Select-String '^SEED (match|officials|sub|team 2|control|action \d+) ' "$o\seeds.log" | ForEach-Object { $_.Matches[0].Value } | Sort-Object -Unique).Count
-      if ($set -lt 30) { return "only $set of 30 start numbers were set" }          # match, officials, sub, team 2 (so also team 1), control, 25 actions (22 players, 3 officials)
+      $set = @(Select-String '^SEED (match|official \d|sub|team 2|control|action \d+) ' "$o\seeds.log" | ForEach-Object { $_.Matches[0].Value } | Sort-Object -Unique).Count
+      if ($set -lt 34) { return "only $set of 34 start numbers were set" }          # match, 5 officials, sub, team 2 (so also team 1), control, 25 actions (22 players, 3 officials)
     }
     return ''
   } finally {
@@ -64,8 +65,8 @@ for ($n = 1; $n -le $Count; $n++) {
   if (Get-Game $lab) { Note 'stopped: the lab game is already running'; break }
   if (Test-Path "$d\rec\$name") { Note "$name skipped: exists"; continue }
   if ((Get-PSDrive C).Free -lt 20GB) { Note 'stopped: less than 20 GB free'; break }
-  Note "$name start"
-  $bad = try { Invoke-Match $name } catch { "error: $_" }
+  Note "$name start$(if ($Seeds) { ", numbers $Seeds" })"
+  $bad = try { Invoke-Match $name $(if ($Seeds) { $all = $Seeds -split ','; $all[($n - 1) % $all.Count] }) } catch { "error: $_" }
   Note "$name $(if ($bad) { "FAILED: $bad" } else { 'complete' })"
 }
 Note 'end'

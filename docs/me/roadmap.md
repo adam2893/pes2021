@@ -70,7 +70,9 @@ Rules for the port: all match state in plain values, all random numbers from nam
 For the original: write recorded seeds at match start in an isolated test session, and check that the match repeats.
 **Done when:** the port gives the same checksum for every frame after a restore at any frame; and for the original, two runs with equal
 seeds and no input stay equal for a full half, or the first difference is explained.
-**Needs the user:** no, once F5 works.
+**State:** the half about the original is done on 2026-12-23: two starts of the game played the same first half, 19,857 frames, bit for bit (`findings.md`, "two starts of the game, one match"). The half about the
+port needs a port with match state, so it stays open until M1.
+**Needs the user:** no.
 
 ### F5 Automated experiments
 

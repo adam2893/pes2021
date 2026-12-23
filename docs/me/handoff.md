@@ -7,11 +7,16 @@ Updated 2026-12-23. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 - **F2 done: the original match engine runs offline.** From one memory image the game's own code computes the following frames on the Mac, equal to the recorded
   match in every compared byte (507 frames, ball at rest). `src/tools/oracle/match_frames.py` runs frames, `src/tools/me/replay_frames.py` stores them as a run and compares them
   with a recording. Result, substitutions and limits: `findings.md`, "a whole frame offline".
+- **F5, game half, works:** the VM has a separate game copy (`docs/me/vm-lab.md`). There the computer plays both teams, keys and recorder run by script, and whole matches finish with nobody at the VM
+  (`s8_01`, `s11_01`, `s15_01`). Still open: ten matches in one night. One start in about ten hung on the loading ring; the loop marks it `FAILED` and goes on.
+- **F4, game half, done: equal start numbers give an equal match.** Two starts of the game played the same first half bit for bit (19,857 frames); the second half begins one frame earlier or later, by the real
+  clock (`findings.md`, "two starts of the game, one match"). `lab_run.ps1 -Seeds <match number>`.
 - **F5, oracle half, done:** `src/tools/me/kick_experiment.py` reads a small text file (kick, player, direction, power, abilities, seeds of the kick error)
   and writes one line per kick, all from the original code. It covers kicks of the player on the ball only. Results so far: which generator makes the kick error,
   how ability and weak foot become one number, how that number becomes the size of the error of a shot or pass (96 runs of four kicks, no difference; the ability
   narrows a bell curve, the limit stays), spread of shots, when a kick is mishit and what that does (108 of 108 runs). `findings.md`, "the action object and how good a kick is".
-  Not checked: headers, volleys, set pieces, goalkeepers, and the outline of an off-centre contact.
+  How much spin a kick gets is read and checked too (834 of 834 calls). Kick types 1 to 27 are headers. Not checked: the error of headers and volleys (an image just before one is needed,
+  `me_record.ps1 -DumpKind`), set pieces, goalkeepers, and the outline of an off-centre contact.
 - **F3 done: one report.** Real game, original offline and port write runs in one format; `src/tools/me/match_report.py` names the first frame, object and field that differ. Ten of ten
   deliberate faults found. The ported ball equals the original offline in a shot that was never played (181 frames).
 - **F1 done: exact Windows mathematics** (`f1-math-criteria.md`), including the float mode of the match threads.
@@ -28,9 +33,9 @@ Updated 2026-12-23. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 
 ## Next
 
-1. Offline reading that helps M2 and M3 (item 4 below), or the poor contacts of a kick (kinds 0 to 2 of 0x14083CC30).
-2. A later VM session: match C, practice, input replayer (R4). Needs a controller and a smoother game. The corrected recorder must be copied to the VM first.
-3. F4, game half, and F5, VM half: need the separate game copy (user decision). The clock-seeded generators to write at match start are known (`findings.md`, "Matches A and B from the first frame").
+1. Headers and volleys: the lab run `h1_01` (`-DumpKind`) gives memory images just before them; run them offline with `kick_experiment.py` (`kick CAPTURED`) and check the error rule for contact group 3.
+2. F5: ten matches in a night, in pairs of equal numbers (`lab_run.ps1 -Tag night1 -Count 10 -Seeds 1,1,2,2,3,3,4,4,5,5`).
+3. A later session with the user: match C and practice; needs a controller.
 4. Left for M3, reading only: which clip a sharp turn takes (0x1406D6780), when a runner goes into side steps (0x1406D2F60), the conditions of the other movement states, contacts, one goalkeeper.
 5. Before integration: `gates.sh` on the final unchanged branch, then ask the user. Not requested yet.
 

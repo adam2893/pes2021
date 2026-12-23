@@ -148,3 +148,11 @@
 0x140840570	Kick_GetBallSpeedTolerance	probable	no	factor for the ball speed a kick can take before the contact fails, by contact part, group, angle and height; its value enters the checked rule for kind 0
 0x1407205a0	KickType_GetContactGroup	probable	no	byte 13 of the 16-byte row of the kick type table at 0x14344E380; 0 to 3; selects the numbers of the poor contact rule
 0x140840130	Kick_GetOffsetLimit	probable	no	largest distance between foot and centre of the ball, sideways and in height, by contact group, part, ball speed and height
+0x141fb1a50	MatchSetup_MakeMatchNumber	confirmed	no	step of the match setup: temporary generator seeded with 100 x clock ms, one draw on channel 1, stored by 0x1421B29B0 (0x141FB24D5); read, and seen in the lab copy 2026-12-23
+0x1421b29b0	RandomInfo_SetMatchNumber	confirmed	no	4-byte setter: +0x18 = edx; the match number; read
+0x141fb9fb0	MatchSetup_FillEnvironment	probable	no	copies match settings into the next values of the match environment (+0x90), among them the ids of the five officials (loop at 0x141FBA550 to 0x141FBA56E); read in part, seen with a write watch 2026-12-23
+0x1414c1080	MatchSettings_GetOfficialId	probable	no	(settings, place 0-4): byte at +0x58 + 4 x place of the block at settings; 1 for other places; read
+0x14041b530	MatchEnvironment_Commit	confirmed	no	copies the block at +0x94 (next values) over the one at +4 (values in use); read, and seen with a write watch 2026-12-23
+0x1420af930	PlaybackController_Construct	guess	no	table match::PlaybackController (RTTI); reads the clock; replay, not the match
+0x141551080	MatchSetup_PickOfficials	probable	no	CORRECTION PROPOSAL for the seed MLUserMatch_ShufflePassIds (s1b1.tsv): the 35 ids in seven groups of five are the match officials: the five chosen ids reach the match environment and change the steps of the chief referee (runs s11/s12/s14/s15)
+0x1414c1f00	MatchSettings_SetOfficialId	probable	no	CORRECTION PROPOSAL for the seed MatchSetup_SetPassId (s1b1.tsv): (settings, id, place 0-4) stores at +0x58 + 4 x place; read; read back by 0x1414C1080

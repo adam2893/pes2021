@@ -27,6 +27,14 @@ import recording  # noqa: E402
 NOT_STATE = {'info.state': (44, 45, 46, 47, 49, 50, 53, 54, 57, 58, 61, 62), 'player.action': (9, 10, 11), 'player.root': (9, 10, 11, 45, 46, 47),
              'player.clips': (13, 14, 15, 29, 30, 31, 45, 46, 47, 86, 87, 122, 123), 'player.motion': (17, 18, 19, 59, 66, 67, 69, 70, 71),
              'player.move': (18, 19, 30, 31)}
+# The same for two starts of the game, measured with the present recorder: two matches from equal start numbers were the same for the whole first half
+# (19,687 frames), and these bytes stayed different for more than three frames. Memory that nothing writes, the protected value, and in "random" +52 a number that is
+# not used by the match. A pair with other leftovers may show more.
+TWO_STARTS = {'info.state': '40-63', 'player.action': '31 38-39', 'player.clips': '220-223', 'player.motion': '12-19 46-47 65-67 76-79 97-99 109-111 116-119',
+              'player.move': '21-23 25-27 45-47 66-67', 'player.type': '5 11', 'random': '52',
+              'player.body': '189-191 209-211 235 274-275 293-295 319 358-359 439-443 472-475 505-507 548-551 577-579 586-587 745-747 800-803 808-811 817-819 838-839 844-847',
+              'touch': '336-338 360-361 368-372 376 380 384-387 392-399 404-408 416-420 424-425 433-434 440 444 448 452 456 464-468 472 476 480-482 484 488 492 496 500-504 '
+                       '508-516 520-524 528-530 541 544 552 560 562 564 568 570 572 584'}
 # Written by the object's own step and again by the draw step of the same frame; the recorder can read in between. An offline run keeps the
 # first value in "<object>.step".
 TWICE = {'player.body': slice(168, 180), 'ball.object': slice(224, 240)}
@@ -42,6 +50,7 @@ FIELDS = {'player.body': (1560, ((1572, 12, 'position'), (1584, 12, 'last positi
           'ball.random': (0, GENERATOR), 'sub.random': (0, GENERATOR), 'team.random': (0, GENERATOR), 'team.random2': (0, GENERATOR)}
 WHOLE = ('channels', 'phase', 'frame', 'surface')     # fields that are no floats, by the first word of their name
 SHOWN = 6
+PATIENCE = 3
 
 
 def kind(window: str) -> str: return re.sub(r'^(player|team|official|touch)\d+', r'\1', window.partition('+')[0])
@@ -50,10 +59,11 @@ def kind(window: str) -> str: return re.sub(r'^(player|team|official|touch)\d+',
 def shift(window: str) -> int: return int(window.partition('+')[2] or 0)
 
 
-def differences(window: str, got: bytes, want: bytes, pointers: frozenset[int] = frozenset()) -> list[int]:
+def differences(window: str, got: bytes, want: bytes, ignore: frozenset[int] | None = None) -> list[int]:
+    """`ignore`: bytes that say nothing about the match, as offsets in the area; without it the table for runs from one start of the game counts."""
     if got == want: return []
-    ignore = NOT_STATE.get(kind(window), ())
-    return [i for i, (a, b) in enumerate(zip(got, want, strict=True)) if a != b and i + shift(window) not in ignore and i not in pointers]
+    if ignore is None: ignore = frozenset(i - shift(window) for i in NOT_STATE.get(kind(window), ()))
+    return [i for i, (a, b) in enumerate(zip(got, want, strict=True)) if a != b and i not in ignore]
 
 
 def pointer_slots(run: str) -> dict[str, set[int]]:
@@ -62,20 +72,27 @@ def pointer_slots(run: str) -> dict[str, set[int]]:
     at, found = recording.addresses(run), {}
     for count, f in enumerate(recording.frames(run)):
         if count % 50: continue
-        if not found: found = {n: set(range(-at[n] % 8, w.size - 7, 8)) for n, w in f.layout.items()}
-        for n, slots in found.items():
+        for n, w in f.layout.items(): found.setdefault(n, set(range(-at[n] % 8, w.size - 7, 8)))
+        for n in f.layout:
+            slots = found[n]
             for i in list(slots):
                 value = struct.unpack_from('<Q', f[n], i)[0]
                 if value and (value % 8 or not 0x1000000 <= value < 2**32): slots.discard(i)
     return found
 
 
-def pointers_of(a: str, b: str) -> dict[str, frozenset[int]]:
-    """Empty for runs with the same addresses: the original offline and the recording it started from."""
+def spans(text: str) -> Iterator[int]:
+    for x in text.split():
+        first, _, last = x.partition('-')
+        yield from range(int(first), int(last or first) + 1)
+
+
+def ignored(a: str, b: str) -> dict[str, frozenset[int]] | None:
+    """Area -> bytes that two starts of the game cannot share. None for runs with the same addresses: the original offline and the recording it started from."""
     left, right = recording.addresses(a), recording.addresses(b)
-    if all(left[n] == right[n] for n in left.keys() & right.keys()): return {}
+    if all(left[n] == right[n] for n in left.keys() & right.keys()): return None
     left, right = pointer_slots(a), pointer_slots(b)
-    return {n: frozenset(i + k for i in left[n] & right[n] for k in range(8)) for n in left.keys() & right.keys()}
+    return {n: frozenset(i + k for i in left[n] & right[n] for k in range(8)) | {i - shift(n) for i in spans(TWO_STARTS.get(kind(n), ''))} for n in left.keys() & right.keys()}
 
 
 def field(window: str, offset: int) -> tuple[str, int, int]:
@@ -132,6 +149,7 @@ class Report(NamedTuple):
     windows: int
     moved: int                                      # words that changed from one frame to the next in the first run
     between: int                                    # values read between the two steps that write them
+    healed: int                                     # differences of an area that were gone within `patience` frames
     wrong: int                                      # frames with a difference
     first: tuple[int, dict[str, list[int]]] | None  # frame, area -> offsets
     first_of: dict[str, int]                        # area -> its first frame with a difference
@@ -157,12 +175,32 @@ def part(f: recording.Frame, window: str) -> bytes | None:
     return f[whole][shift(window):] if whole in f.layout else None
 
 
-def compare(a: Iterator[recording.Frame], b: Iterator[recording.Frame], pointers: dict[str, frozenset[int]] = {}) -> Report:
-    frames = moved = between = wrong = 0
+def compare(a: Iterator[recording.Frame], b: Iterator[recording.Frame], ignore: dict[str, frozenset[int]] | None = None, patience: int = 0) -> Report:
+    """`patience`: a difference counts only if the area also differs in this many frames after it. For two recordings of the real game: the recorder
+    can read an object in the middle of its step, and that heals with the next frame. A match that went another way never becomes equal again."""
+    frames = moved = between = wrong = healed = 0
     first, first_of, lines, names, noticed, before = None, {}, [], set(), None, {}
+    waiting: collections.deque[tuple[recording.Frame, recording.Frame, dict[str, list[int]]]] = collections.deque()
+
+    def judge() -> None:
+        nonlocal wrong, healed, noticed, first
+        want, got, found = waiting.popleft()
+        bad = {n: at for n, at in found.items() if all(n in later for _, _, later in waiting)}
+        healed += len(found) - len(bad)
+        if noticed is None and want.number % 54 == 0 and (sums := (checksum(want), checksum(got))) and None not in sums and sums[0] != sums[1]:
+            if len(bad) or not found: noticed = want.number
+        if not bad: return
+        wrong += 1
+        for n in bad: first_of.setdefault(n, want.number)
+        if first: return
+        first = want.number, bad
+        for n, offsets in bad.items():
+            fields = list(dict.fromkeys(describe(n, i, got[n], part(want, n)[:len(got[n])]) for i in offsets))
+            lines.append('%s: %s%s' % (owner(n), fields[0], ' and %d more' % (len(fields) - 1) if len(fields) > 1 else ''))
+
     for want, got in pairs(a, b):
         frames += 1
-        bad = {}
+        bad: dict[str, list[int]] = {}
         for n in got.layout:
             data = part(want, n)
             if data is None or n.endswith('.step'): continue
@@ -171,26 +209,21 @@ def compare(a: Iterator[recording.Frame], b: Iterator[recording.Frame], pointers
             names.add(n)
             if n in before and before[n] != data: moved += sum(before[n][i:i + 4] != data[i:i + 4] for i in range(0, len(data) - 3, 4))
             before[n] = data
-            found = differences(n, mine, data, pointers.get(n, frozenset()))
+            found = differences(n, mine, data, ignore and ignore.get(n, frozenset()))
             step = n.partition('.')[0] + '.step'
             if found and (twice := TWICE.get(n if n in TWICE else kind(n))) and step in got.layout and set(found) <= set(range(twice.start, twice.stop)) and got[step] == data[twice]:
                 between += 1
             elif found: bad[n] = found
-        if noticed is None and want.number % 54 == 0 and (sums := (checksum(want), checksum(got))) and None not in sums and sums[0] != sums[1]: noticed = want.number
-        if not bad: continue
-        wrong += 1
-        for n in bad: first_of.setdefault(n, want.number)
-        if first: continue
-        first = want.number, bad
-        for n, offsets in bad.items():
-            fields = list(dict.fromkeys(describe(n, i, got[n], part(want, n)[:len(got[n])]) for i in offsets))
-            lines += ['%s: %s%s' % (owner(n), fields[0], ' and %d more' % (len(fields) - 1) if len(fields) > 1 else '')]
-    return Report(frames, len(names), moved, between, wrong, first, first_of, lines, noticed)
+        waiting.append((want, got, bad))
+        if len(waiting) > patience: judge()
+    while waiting: judge()
+    return Report(frames, len(names), moved, between, healed, wrong, first, first_of, lines, noticed)
 
 
 def show(name: str, against: str, r: Report) -> bool:
     print('%s against %s: %d frames and %d areas in both; %d words moved' % (name, against, r.frames, r.windows, r.moved))
     if r.between: print('  %d values were read between the two steps that write them; both values are right' % r.between)
+    if r.healed: print('  %d areas differed for at most %d frames: read in the middle of a step' % (r.healed, PATIENCE))
     if not r.frames or not r.windows: print('  NOTHING TO COMPARE')
     elif not r.first: print('  no difference')
     else:
@@ -217,6 +250,7 @@ def selftest() -> None:
     assert differences('player7.motion', a, a[:58] + b'\xfc' + a[59:]) == [58]
     assert differences('ball.path', a, a[:59] + b'\xfc' + a[60:]) == [59]
     assert differences('ball.path', a, a[:59] + b'\xfc' + a[60:], frozenset(range(56, 64))) == []
+    assert list(spans('5 11-13')) == [5, 11, 12, 13] and TWO_STARTS.keys() <= {'info.state', 'random', 'touch'} | {'player.' + n for n in ('action', 'body', 'clips', 'motion', 'move', 'type')}
     assert field('player7.body', 20) == ('position z', 20, 4) and field('ball.object+100', 13) == ('velocity x', 12, 4)
     assert field('ball.object', 502) == ('end of path: rotation z', 500, 4) and field('player7.body', 41)[0] == 'velocity y'
     assert field('player7.random', 13) == ('channels 1', 12, 4) and field('touch3', 7) == ('unnamed', 4, 4)
@@ -230,6 +264,10 @@ def selftest() -> None:
     assert (r.between, r.first) == (1, None), 'the value of the first step is accepted'
     r = compare(iter(base), (make(n, {170: 1, 182: 1} if n == 2 else {}) for n in range(1, 6)))
     assert r.first and r.first[0] == 2, 'neither of the two values'
+    r = compare(iter(base), (make(n, {13: 1} if n == 2 else {}) for n in range(1, 6)), patience=2)
+    assert (r.healed, r.first) == (1, None), 'gone in the next frame'
+    r = compare(iter(base), (make(n, {13: 1} if n >= 2 else {}) for n in range(1, 6)), patience=2)
+    assert (r.healed, r.first[0], r.wrong) == (0, 2, 4), 'a lasting difference counts from its first frame'
     print('match_report selftest ok')
 
 
@@ -239,7 +277,10 @@ def main() -> None:
     if len(arguments) == 3 and arguments[0] == 'leftovers': return leftovers(*arguments[1:])
     if len(arguments) < 2: sys.exit(__doc__)
     first, *others = arguments
-    good = [show(os.path.basename(p), os.path.basename(first), compare(recording.frames(first), recording.frames(p), pointers_of(first, p))) for p in others]
+    good = []
+    for p in others:
+        ignore = ignored(first, p)
+        good.append(show(os.path.basename(p), os.path.basename(first), compare(recording.frames(first), recording.frames(p), ignore, PATIENCE if ignore else 0)))
     sys.exit(0 if all(good) else 1)
 
 

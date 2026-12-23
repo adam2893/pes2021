@@ -1,4 +1,4 @@
-$$ Lab copy only: fixed numbers in place of the clock at match start (docs/me/vm-lab.md). $t3 = site of breakpoint 0, first the match number, then the control object
+$$ Lab copy only: fixed numbers in place of the clock at match start (docs/me/vm-lab.md). $t3 = site of breakpoint 0, first the match number, then the officials, then the control object. $t7 = number for this match (lab_run.ps1)
 sxd -c2 ".echo AV2, r, kb 25, qd" av
 sxe -c ".echo SSE, gh" sse
 r $t1 = 0

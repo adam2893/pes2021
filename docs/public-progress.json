@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-23",
-  "focus": "Compatibility and clean-up (S1c): the club ranking now follows each season's results, the national tournaments are played to the end, and the original order of the match day is in place. The user's rare transfer commands, the transfer deadline day, rules no recorded career shows and a large community database are in work.",
+  "focus": "Compatibility and clean-up (S1c): all work packages are done, and the remaining limits are listed for acceptance. News, messages and story events (S1d) come next.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -66,7 +66,7 @@
       "why": "Initial growth and scouting state are reconstructed and daily scouting is part of every new career. Later lifecycle behaviour and broader reference verification remain incomplete. Initial-state agreement does not establish exact scouting outcomes throughout a career.",
       "implemented": "Initial growth, development phases and scouting setup; daily scouting, on by default, including the posting of finds when the simulation never stops.",
       "static": "Initial growth, development phases and scouting setup follow the game's code.",
-      "runtime": "Initial state matches reference careers; daily scouting is covered by the regression gate (consistency, not a game comparison).",
+      "runtime": "Initial state matches reference careers; the daily scouting step equals the game's own code in an emulator in every case tried, and is covered by the regression gate.",
       "uncertainties": "Recruitment through scouting, later lifecycle behaviour and exact scouting outcomes over a career.",
       "blocked": "",
       "next": "The message screen for finds comes with the news stage.",
@@ -74,7 +74,7 @@
         "runtime",
         "regression"
       ],
-      "reviewed_at": "2026-12-22"
+      "reviewed_at": "2026-12-23"
     },
     {
       "name": "National squads and captains",
@@ -145,14 +145,14 @@
     {
       "name": "Competition calendar",
       "status": "mixed",
-      "text": "Leagues, domestic cups, promotion playoffs (including Chile's), Champions League, Europa League, Libertadores, AFC Champions League, Club World Cup, the World Cup and its qualifiers are built and scheduled as the game does. The national-team tournaments set up on 5 August 2023 (among them the European finals and a 14-team cup that was missing before) match a recorded game run. The European Championship, Copa America, Asian Cup and World Cup are played to the end with the right teams, places and dates. Super cups get the right opponents, and the world ranking of clubs is rebuilt twice a year from the season's results. Draws for the next season's continental lists are exact. The game's calendar has no 29 February, and neither does the model. The yearly calendar of season events is now refilled every year as the game does; the extra late-May and June stop days match a recorded run of 2022; for 2023 and 2024 they follow the game's code only.",
+      "text": "Leagues, domestic cups, promotion playoffs (including Chile's), Champions League, Europa League, Libertadores, AFC Champions League, Club World Cup, the World Cup and its qualifiers are built and scheduled as the game does. The national-team tournaments set up on 5 August 2023 (among them the European finals and a 14-team cup that was missing before) match a recorded game run. The European Championship, Copa America, Asian Cup and World Cup are played to the end with the right teams, places and dates. Super cups get the right opponents, and the world ranking of clubs is rebuilt twice a year from the season's results. Draws for the next season's continental lists are exact. The game's calendar has no 29 February, and neither does the model. A new career's first season now has all its competitions, including the calendar-year leagues and cups of South America and Asia, the Club World Cup, the winter tournament and the manager's yearly friendly. The yearly calendar of season events is now refilled every year as the game does; the extra late-May and June stop days match a recorded run of 2022; for 2023 and 2024 they follow the game's code only.",
       "why": "Original competition formats, fixture generation, draws and calendar rules are reconstructed across domestic and international competitions. Recorded checks include 240 of 240 European group fixtures and 296 of 296 World Cup qualifier matches. The knockout rounds of the 2021 European finals and the World Cup agree with recorded runs; those of Asia and America agree with the game's own code run in an emulator. The four recorded ranking rebuilds agree for all 555 clubs. These comparisons support the tested scheduling rules; they do not cover every possible future competition or mod. All 92 tournament matches of 5 August 2023 agree with a recorded run in place, round and date; the draw itself is random. The same tournaments returning in 2027 follows from the game's code only. The yearly refill follows the game's code on both platforms; the extra May and June stop days are confirmed for 2022 by a recorded run and rest on the code for 2023 and 2024.",
-      "implemented": "Domestic and international competition formats, fixtures, draws, knockout rounds, super cups, the yearly event calendar and the club ranking that changes in late June and late December.",
+      "implemented": "Domestic and international competition formats, fixtures, draws, knockout rounds, super cups, every competition of a new career's first season, the yearly event calendar and the club ranking that changes in late June and late December.",
       "static": "Formats, fixtures, draws and the yearly event refill follow the game's code on both platforms, including the extra late-May and June stop days. The national tournaments returning in 2027 rests on the Windows code alone.",
       "runtime": "240 of 240 European group fixtures and 296 of 296 World Cup qualifier matches; 92 of 92 national-tournament matches of 5 August 2023 (place, round and date); all 332 match records set up on 5 August 2020, including the draw; the late-May and June stop days of 2022; next-season continental draws exact; the knockout rounds of the European finals of 2021 and of the World Cup; four ranking rebuilds with 555 of 555 clubs each; 716 of 716 changed match-day orders.",
-      "uncertainties": "The Asian and American knockout rounds, and the third-placed teams that go through at the European finals of 2024, are checked only against the game's code in an emulator, not in a recorded career. The return of the tournaments in 2027 has not been seen in a recorded run. In June 2022 the game stopped on two more days than the reconstruction, whose cause is not looked for yet; competitions or mods outside the tested ones.",
+      "uncertainties": "The Asian and American knockout rounds, and the third-placed teams that go through at the European finals of 2024, are checked only against the game's code in an emulator, not in a recorded career; so are the clubs of the European play-offs in Belgium and Denmark. With the community database Football Life 2027, competition formats the original program does not know are reported and not played. The return of the tournaments in 2027 has not been seen in a recorded run. In June 2022 the game stopped on two more days than the reconstruction, whose cause is not looked for yet; competitions or mods outside the tested ones.",
       "blocked": "",
-      "next": "Competition faults with a large community database (Football Life 2027), in the clean-up stage (S1c).",
+      "next": "Competition formats added by community databases need an extension layer (architecture stage, S2).",
       "verification": [
         "runtime",
         "static",
@@ -171,7 +171,7 @@
       "runtime": "16,646 of 16,668 players fit the January development rule; 775 of 775 retirements identified at a recorded season switch. With the original transfer search on, 17,165 of 17,719 contract renewal decisions at four recorded season switches equal the game's.",
       "uncertainties": "Which players choose to retire is still an approximation in general.",
       "blocked": "",
-      "next": "One loan seen open after its end date for a few weeks in a scripted test career, in the clean-up stage (S1c); wage adjustments of star players and the choice of retiring players in later stages.",
+      "next": "Wage adjustments of star players and the choice of retiring players, in later stages.",
       "verification": [
         "runtime",
         "regression"
@@ -198,19 +198,19 @@
     {
       "name": "Finances",
       "status": "mixed",
-      "text": "Initial finances, transfer accounting and wage commitments are implemented for tested paths. The wages of 29 players whose stored wage the game adjusts by rating now follow the game. Season awards and remaining lifecycle checks are outstanding.",
+      "text": "Initial finances, transfer accounting and wage commitments are implemented for tested paths. Prize money is paid for every competition the club took part in, and the owner's season objectives of all kinds of league are set and judged. Season awards and the players' bonus payments are outstanding.",
       "why": "Initial financial state and tested transfer-fee and wage-commitment accounting are reconstructed. Owner objectives, rewards and remaining financial lifecycle checks are outstanding. Correct accounting on an agreed transfer does not establish exact finances throughout every season.",
-      "implemented": "Initial finances, transfer accounting and wage commitments.",
-      "static": "Initial finances, transfer accounting and wage commitments follow the game's code for tested paths.",
+      "implemented": "Initial finances, transfer accounting, wage commitments, prize money, gate receipts and the owner's objectives.",
+      "static": "Initial finances, transfer accounting and wage commitments follow the game's code for tested paths. Owner objectives (157,500 comparisons) and prize money (477 competition lists) equal the game's own code run in an emulator.",
       "runtime": "Tested paths match recorded game state; 15 of 16 recorded wage changes of the adjusted players agree exactly.",
-      "uncertainties": "Most owner objectives have not been seen in a recorded run; star players' wages stay slightly low until season awards exist.",
+      "uncertainties": "Most owner objectives have not been seen in a recorded run; players' bonus payments are not made yet; star players' wages stay slightly low until season awards exist.",
       "blocked": "",
       "next": "Season awards, with the news and management stages.",
       "verification": [
         "runtime",
         "regression"
       ],
-      "reviewed_at": "2026-12-22"
+      "reviewed_at": "2026-12-23"
     },
     {
       "name": "Player events",
@@ -232,14 +232,14 @@
     {
       "name": "User transfer negotiations",
       "status": "mixed",
-      "text": "Offers, club and player responses, counteroffers, later rounds, permanent transfers and loans with a purchase clause work for tested paths. Incoming offers from computer clubs are generated, received, refused, accepted or countered by the user; an accepted sale now completes as the game does, through the player's agreement given when the offer is made.",
+      "text": "Offers, club and player responses, counteroffers, later rounds, permanent transfers and loans with a purchase clause work for tested paths. Incoming offers from computer clubs are generated, received, refused, accepted or countered by the user; an accepted sale completes as the game does, also after the manager asked for a higher fee. The manager can offer own players in exchange when buying, and the last day of a transfer window runs through its twelve hours.",
       "why": "Every user-side step is implemented for tested paths and regression-tested, and several match recorded game runs. The subsystem stays mixed because some rare combinations stop with a report, the user's editing screens are taken as input, and regression tests do not prove exact negotiation probabilities or random-draw sequences.",
-      "implemented": "Offer submission with optional terms, club and player responses, counteroffers and later rounds, loans with a purchase clause, the 'End negotiations' command, the eligibility check the menus run before each command; incoming offers: generation from player events (on by default), the computer agent's offer list and contract release, the user's refusal, acceptance and counter-offers, and completing an accepted sale.",
+      "implemented": "Offer submission with optional terms, club and player responses, counteroffers and later rounds, loans with a purchase clause, the 'End negotiations' command, the eligibility check the menus run before each command; incoming offers: generation from player events (on by default), the computer agent's offer list and contract release, the user's refusal, acceptance and counter-offers, completing an accepted sale (also after counter-offers), exchange players when buying, long renewal talks, and the transfer deadline day.",
       "static": "Each step is reconstructed from the Windows executable and cross-checked against the PS4 build where useful, including the player's answer given when an incoming offer is made.",
       "runtime": "Several steps match recorded game runs, including an accepted incoming offer completing on the next day; each step is regression-tested with save and resume, and a scripted multi-season audit drives the user commands.",
-      "uncertainties": "Some rare combinations are not handled and stop with a report (for example exchange players in counter-offers); the user's term-editing screens are taken as input; negotiation probabilities and random-draw sequences are not proven by regression tests.",
+      "uncertainties": "Some rare combinations are not handled and stop with a report (for example asking the buying club for a player in exchange); exchange deals and renewal talks of eight rounds have not been seen in a recorded game; the user's term-editing screens are taken as input; negotiation probabilities and random-draw sequences are not proven by regression tests.",
       "blocked": "",
-      "next": "The remaining rare combinations, in the clean-up stage (S1c).",
+      "next": "Recording an exchange deal in the original game, which would settle the remaining combinations.",
       "verification": [
         "runtime",
         "static",
@@ -417,9 +417,7 @@
     {
       "group": "Current work: compatibility and clean-up (S1c)",
       "items": [
-        "Rare transfer commands of the user, and rules that no recorded career shows.",
-        "Competition faults with a large community database (Football Life 2027).",
-        "A verdict for every documented shortcut in the code."
+        "Acceptance of the remaining limits: a few exchange deals that stop with a report, and competition formats that only community databases have."
       ]
     },
     {
@@ -795,6 +793,11 @@
       "date": "2026-12-23",
       "title": "Club ranking and national tournaments follow the season",
       "text": "The world ranking of clubs is rebuilt in late June and late December from the season's results, the big national-team tournaments are played to the end, super cups get the right opponents, the matches of a day run in the game's order, and the user's players get the full condition boost before a match. All 165 tests passed; the long comparison runs have new reference results because these rules change every career."
+    },
+    {
+      "date": "2026-12-23",
+      "title": "Rare transfer commands, the deadline day and a complete first season",
+      "text": "The manager can offer own players in exchange, haggle over a sale and complete it, and play the last day of a transfer window hour by hour. The owner's objectives and prize money follow the game for every kind of league. A new career's first season has all its competitions; before, the calendar-year leagues and cups stood empty from January. Many of these rules were checked against the game's own code in an emulator, some only by reading that code; a few exchange deals still stop with a report."
     }
   ],
   "roadmap": [
@@ -826,7 +829,7 @@
       "id": "S1c",
       "name": "Compatibility and cleanup",
       "status": "active",
-      "summary": "Remove remaining compatibility shortcuts and handle the cases left by the career simulation stage. Done: the check of every documented shortcut, the club ranking, the national tournaments, super cups and the order of the match day. In work: rare negotiation commands, the transfer deadline day, rules no recorded career shows, and competition faults with a large community database.",
+      "summary": "Remove remaining compatibility shortcuts and handle the cases left by the career simulation stage. All five work packages are done: the check of every documented shortcut, the club ranking and national tournaments, the manager's rare transfer commands with the deadline day, rules no recorded career shows, and a new career's first season. The stage closes when the few remaining limits are accepted.",
       "reviewed_at": "2026-12-23",
       "track": "reconstruction"
     },

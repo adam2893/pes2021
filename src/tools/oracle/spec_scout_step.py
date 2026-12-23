@@ -14,7 +14,10 @@ In mode byte 0 the grade word of a result is a stack leftover and is left out.
 Substitutions: the club plan is the captured one of the same step; the tracked table is rebuilt from the log's lookups (all found players;
 its order is not read); the component's list at +0xA68, past the captured part, starts empty.
 
-usage: spec_scout_step.py <exe> <oracle_prod> <probe66f out dir> [--cases N] [--seed S]
+--rare aims at what random edits seldom reach: grade 8 (mode byte 1, no development phases or skill bits, record mode 3: a player of four or more positions)
+and the empty search of mode byte 0 that writes +0x1674D94 (every player in development phase 1, empty record slots, the message not yet sent).
+
+usage: spec_scout_step.py <exe> <oracle_prod> <probe66f out dir> [--cases N] [--seed S] [--rare] [--step N]
 """
 from __future__ import annotations
 
@@ -31,7 +34,7 @@ from pesemu import Emu  # noqa: E402
 from state import Capture, define_mode_manager, define_static_globals, map_editdata  # noqa: E402
 
 STEP, RNG_GLOBAL, PLAN_GET, PLAN_COPY, VALUES_DESCENDING = 0x140F1E410, 0x1437066A8, 0x140EE1920, 0x140EE1040, 0x14152CB10
-PLAYER_SIZE, PLAYER_COUNT = 0x17C, 0xD0BCE8
+PLAYER_SIZE, PLAYER_COUNT, SKILLS = 0x17C, 0xD0BCE8, 0x24  # SKILLS: the two words of single skill bits
 TEAMS, TEAM_SIZE, TEAM_COUNT = 0xADF4BC, 0x690, 0xD0BCEC
 CLUB_NATIONS, CLUB_CLASSES, CLUB_LEAGUES, NOTHING_SET = 0x64C, 0x66C, 0x678, 0x14351AE28
 RECORD, TRACKED, BLOCK = 0x1E4, 0x5AC, 0x92C
@@ -93,6 +96,7 @@ def main() -> None:
     log = parse_log(os.path.join(folder, 'run66f.log'))
     seen, bad, total = collections.Counter(), 0, 0
     for n in sorted(log):
+        if n != opt('--step', n): continue
         rnd = random.Random('%d %d' % (opt('--seed', 1), n))
         s = log[n]
         f = lambda kind: open(os.path.join(folder, '%s66f_%d.bin' % (kind, n)), 'rb').read()
@@ -133,15 +137,17 @@ def main() -> None:
             e.write(base + at, data); d.send('patch %x %s' % (at, data.hex()))
 
         phases, taste = 'captured', 'captured'
-        for case in range(opt('--cases', 60)):
-            if case % 6 == 0:  # a new world: development phases and the club's preferences
-                want = rnd.choice(('captured', 'cleared', 'half'))
+        rare, cases = '--rare' in sys.argv, opt('--cases', 60)
+        for case in range(cases):
+            if case % 6 == 0 or rare and case == cases // 2:  # a new world: development phases and the club's preferences
+                want = ('cleared' if case < cases // 2 else 'nobody') if rare else rnd.choice(('captured', 'cleared', 'half'))
                 if want != phases or want == 'half':
                     phases = want
                     for i in range(players):
                         b = raw[i * PLAYER_SIZE + 0x150]
-                        v = b if want == 'captured' or want == 'half' and rnd.random() < 0.5 else 0
+                        v = 1 if want == 'nobody' else b if want == 'captured' or want == 'half' and rnd.random() < 0.5 else 0
                         if e.read(base + i * PLAYER_SIZE + 0x150, 1)[0] != v: put(i * PLAYER_SIZE + 0x150, bytes([v]))
+                        if rare and want == 'cleared': put(i * PLAYER_SIZE + SKILLS, bytes(8))
                 taste = rnd.choice(('captured', 'anyone', 'nations', 'classes'))
                 own = raw[club + CLUB_NATIONS:club + CLUB_LEAGUES + 12]
                 edited = bytearray(own)
@@ -162,6 +168,12 @@ def main() -> None:
             if rnd.random() < 0.6:  # position, kind, limits, record mode
                 kind = rnd.randrange(6)
                 struct.pack_into('<4I', block, at + 0xC, 13 if rnd.random() < 0.6 or kind == 1 else rnd.randrange(13), kind, u32(block, at + 0x14) & 0xFF | rnd.randrange(8) << 8, rnd.randrange(6))
+            if rare and phases == 'cleared':
+                mode = 1; block[at:at + 8] = NO_REF; struct.pack_into('<I', block, at + 0x18, 3)
+            elif rare:
+                mode = 0
+                for k in range(16): block[at + 0x20 + k * 0x1C:at + 0x20 + (k + 1) * 0x1C] = FREE_ENTRY
+                struct.pack_into('<I', block, at + 0x14, u32(block, at + 0x14) & ~0x400)
             words = [rnd.randrange(1, 1 << 32) for _ in range(4)]
             ratings = [rnd.randrange(55, 90) for _ in range(15)]
             e.write(table_at, struct.pack('<15I', *ratings)); d.send('ratings ' + ' '.join(map(str, ratings)))

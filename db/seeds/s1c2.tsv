@@ -126,3 +126,4 @@
 0x140ba2090	Offer_IsForFreePlayer	probable	no	true when the offer's seller is the invalid team and the player's state (record +0x13C & 0xF) is 1
 0x140b9eb60	UI_OfferEditor_OnCommit	probable	no	the only caller of UI_OfferEditor_CommitOptions 0x140B9DA20
 0x140ba0990	UI_OfferEditor_ReadFee	probable	no	the fee item's value, written to TeamContract +0xC and +0x10 by UI_OfferEditor_CommitOptions
+0x1414dc330	Manager_Messages_PostRecord	probable	no	(manager, record): copies a prebuilt 0x38 record into the first free slot of the 200 at +0x80A98; same caps for ids 0x36 and 0x37 and the same default date as Manager_Messages_Post; decompile 2026-12-24

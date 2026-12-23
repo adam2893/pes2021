@@ -95,3 +95,42 @@ resolved by the N0 scan (0x1B, 0x3F, 0x42, 0x2A, 0x1F, 0x2E, 0x23, 0x46, 0x41, 0
 table), remove-by-ids FUN_1414DC910 called once from ML_DayDriver (0x1413060C6: the daily purge), record clear FUN_140AC6EA0 (15 call
 sites: reply/read paths). Message 0x1B (competition finished) poster read in ML_DayStep_Outer.
 
+## N0 second scan (2026-12-24, session 146): the call sites of `Manager_Messages_PostRecord` 0x1414DC330
+
+The second poster takes a ready-made record of 0x38 bytes whose first word is the message id; it uses the same free-slot rule and the same caps as `Manager_Messages_Post` (decompile, probable).
+Tool `private-reference/s1d/scan_postrec.py` (result `postrec_sites.tsv`): 31 direct call sites, 30 resolved. Method: the last constant stored into the record before the call; static, not checked on captures yet.
+
+| Function | Message ids at the call sites |
+|---|---|
+| FUN_140b865f0 | 0x6F |
+| FUN_140cc19d0 | 0x6F (three sites) |
+| FUN_140ef91e4 | not resolved (the record comes from elsewhere) |
+| SdComponent_OnDealExecuted_StatusSeven 0x140EFAB50 | 0x40 |
+| SdComponent_OnUserMove_StatusSeven 0x140EFC120 | 0x1F, 0x23, 0x41, 0x1C |
+| UserClubTracker_AddNegotiation 0x140F093E0 | 0x2E, 0x52, 0x53 |
+| TransferManager_ExecuteDeal_Mode0 0x140F15770 | 0x42 |
+| FUN_140f62b3a | 0x3F |
+| FUN_1412eddb0 | 0x75 |
+| 0x141338290 and 14 functions from 0x142196370 to 0x1421A38C0 | 0x74 |
+
+With this scan the ids 0x1F, 0x23, 0x2E, 0x3F, 0x41 and 0x42, which captures show and the first scan could not place, have a poster. Of the ids seen in captures only 0x13, 0x1A and 0x2A are without one.
+
+## Story scenes (2026-12-24): the classes that decide when a scene is shown
+
+14 of the 15 posters of id 0x74 are virtual function 2 of classes in the namespace `mode::offline::ScenarioJudge`; the fifteenth is `process::InfoEventML` (function 1). The program's type information names 205 such judge classes in 17 groups
+(tool `private-reference/s1d/rtti_scenes.py`, list `scenario_judge_classes.txt`). Confirmed: the class names and which functions belong to them. Not read: what each class tests, and what a scene changes.
+
+| Group | Classes | Group | Classes |
+|---|---|---|---|
+| SeasonObjective | 27 | DerbysFootsteps | 10 |
+| LockerRoom | 28 | Turnover | 8 |
+| LateLeague | 24 | FirstConference | 7 |
+| Other | 23 | InjuredPerson | 7 |
+| DerbyAgain | 22 | PreSeason | 7 |
+| LeagueHasBegun | 17 | Dismiss | 6 |
+| AcquisitionNegotiation | 5 | DeadlineDay | 5 |
+| Robbery | 4 | ContractRenewal | 3 |
+| ReleaseNegotiation | 2 | | |
+
+Related classes for the reading: `mode::offline::ScenarioFuncJudge`, `ScenarioFuncObj`, `ScenarioPostProcess`, `ScenarioTaskInfo`, `OfferControlChapterDeadLineScenario`, and the mails `process::mail::ScenarioSeasonTaskFirst` and `ScenarioSeasonTaskBonus`.
+

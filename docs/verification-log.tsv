@@ -183,3 +183,5 @@
 2026-12-23	s146bpdef	fresh	c1661f3	FD3	n/a	n/a	n/a	SAME	n/a	SAME	n/a	3	post-merge of S1c package B: career defaults, five seasons, save / resume: identical to fd3
 2026-12-23	s146bp_ia2	integrated	c1661f3	IA2AG2	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	post-merge of S1c package B: scripted users mixed, mixed retry and loan_buy identical to ia2ag2
 2026-12-24	s146cde	gate	1e90016	AG2	167	0	0	DIFF METRICS,LOG,STATE	DIFF METRICS,LOG,STATE	n/a	unchanged	n/a	first run of S1c packages C, D and E, before the sale after a counter-offer was added: expected differences; ctest 167 of 167; not promoted
+2026-12-24	s146e	gate	92e6169	AG2	167	0	0	DIFF METRICS,LOG,STATE	DIFF METRICS,LOG,STATE	n/a	unchanged	n/a	S1c packages C, D and E with the sale after a counter-offer: ctest 167 of 167, but the career runs lacked the yearly friendly in every second season; corrected in dff3df9, not promoted
+2026-12-24	s146edef	fresh	92e6169	FD3	n/a	n/a	n/a	DIFF METRICS,LOG,STATE,STEPS	n/a	SAME	n/a	3	career defaults, five seasons: 2 missing competitions (the friendly of 2021/22 and 2023/24), corrected in dff3df9; save and resume identical; not promoted

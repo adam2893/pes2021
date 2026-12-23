@@ -73,7 +73,7 @@ T7-A8-1-V1; the objective classes without capture; exchange-player terms in comm
 
 ## 5. Acceptance request
 
-**Points 1 to 4 done on 2026-12-23 (session 145); the formal approval is requested.**
+**Done. The user formally accepted S1b on 2026-12-23.**
 
 1. Sections 1 and 2 done, or moved by a decision in section 3.
 2. Full gates on one unchanged tree: main and scouting-off, fresh career with save / resume, IA2 default and retry, agents-on audit; tests reported as

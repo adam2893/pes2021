@@ -20,6 +20,8 @@ T7 leaves S1b and is its own milestone, next after S1b. Code, tests, captures, f
 Entry state (session 145): the club pass of a career's first day is exact on three careers; the second club search of a day is exact on probe 48; August 2020 and summer 2023 volumes and the lowest and highest
 transfer frequency are close to the game (FINDINGS, probe 115); the first window Disabled is respected; five seasons with the agents on end without a failure.
 
+**Current plan and completion criteria: `docs/t7-checklist.md` (it replaces the order below).**
+
 Open, in the proposed order:
 1. A3, January: permanent moves 151 / 176 against 213, loans 148 / 123 against 217 (January 2024), mostly 17-year-olds. Excluded so far: order of 1 January, join-date rule, number of passes, loan length. It needs a
    capture of January passes with the agents' layer state (closure checklist run V-C, probe 116's plan), so a new hypothesis or that capture comes first.

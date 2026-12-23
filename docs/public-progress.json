@@ -1,7 +1,7 @@
 {
   "schema": 3,
-  "reviewed_at": "2026-12-22",
-  "focus": "Closing the career simulation stage (S1b): all planned recorded runs are done, finished features are on by default, and the final report is in preparation; next, the computer clubs' original transfer search",
+  "reviewed_at": "2026-12-23",
+  "focus": "The career simulation stage (S1b) was accepted on 23 December 2026. Now: the computer clubs' original transfer search (T7), starting with its one open difference, too few transfers in January",
   "areas": [
     {
       "name": "Standard career creation",
@@ -48,7 +48,7 @@
       "runtime": "Many individual rules match recorded game runs. In three recorded careers the computer clubs' moves of 1 August 2020 agree completely, and the days on which the simulation stops follow the game's rule. Every integration passes the full regression gate and a fresh-career audit with a save-and-resume round trip (regression consistency, not proof against the game).",
       "uncertainties": "The computer clubs' original transfer search (built, not enabled), most owner objectives not seen in a recorded run, and rare cases listed as limits in the closure report.",
       "blocked": "",
-      "next": "The consolidated S1b report and its acceptance.",
+      "next": "Stage accepted within its documented limits. Its open points are assigned to later stages; the computer clubs' original transfer search (T7) comes first.",
       "verification": [
         "regression",
         "resume",
@@ -57,7 +57,7 @@
         "runtime",
         "static"
       ],
-      "reviewed_at": "2026-12-22"
+      "reviewed_at": "2026-12-23"
     },
     {
       "name": "Initial development and scouting",
@@ -86,11 +86,11 @@
       "runtime": "Tested reference careers match.",
       "uncertainties": "National-team management over a career (S1e) and call-ups under every condition.",
       "blocked": "",
-      "next": "S1e, after S1b.",
+      "next": "National-team management over a career, in the management lifecycle stage (S1e).",
       "verification": [
         "runtime"
       ],
-      "reviewed_at": "2026-12-20"
+      "reviewed_at": "2026-12-23"
     },
     {
       "name": "Original menu runtime",
@@ -152,14 +152,14 @@
       "runtime": "240 of 240 European group fixtures and 296 of 296 World Cup qualifier matches; 92 of 92 national-tournament matches of 5 August 2023 (place, round and date); all 332 match records set up on 5 August 2020, including the draw; the late-May and June stop days of 2022; next-season continental draws exact.",
       "uncertainties": "The knockout rounds of the national tournaments after their groups are not built; their return in 2027 has not been seen in a recorded run. In June 2022 the game stopped on two more days than the reconstruction, whose cause is not looked for yet (the recorded career has a user club); competitions or mods outside the tested ones.",
       "blocked": "",
-      "next": "The knockout rounds of the national tournaments (optional before S1b closes).",
+      "next": "The knockout rounds of the national tournaments, in the clean-up stage (S1c).",
       "verification": [
         "runtime",
         "static",
         "crossplatform",
         "regression"
       ],
-      "reviewed_at": "2026-12-22"
+      "reviewed_at": "2026-12-23"
     },
     {
       "name": "Contracts, development and the season switch",
@@ -171,12 +171,12 @@
       "runtime": "16,646 of 16,668 players fit the January development rule; 775 of 775 retirements identified at a recorded season switch.",
       "uncertainties": "Which players choose to retire is still an approximation in general.",
       "blocked": "",
-      "next": "Part of the S1b closure audits.",
+      "next": "One loan seen open after its end date for a few weeks in a scripted test career, in the clean-up stage (S1c); wage adjustments of star players and the choice of retiring players in later stages.",
       "verification": [
         "runtime",
         "regression"
       ],
-      "reviewed_at": "2026-12-20"
+      "reviewed_at": "2026-12-23"
     },
     {
       "name": "Computer-club transfers",
@@ -188,12 +188,12 @@
       "runtime": "Four recorded careers. The computer clubs' moves on 1 August 2020 (25, 24 and 23 deals) agree completely with the game. With the original search switched on, summer 2023 gives 875 to 904 permanent moves against the game's 888, January 2024 151 to 176 against 213; the default model gives 989 to 998 and about 250. With the first window disabled the game and both models make the same 2 moves.",
       "uncertainties": "Too few January moves in the original search, cause not found; the default model ignores the transfer frequency setting and spreads the moves differently from the game.",
       "blocked": "",
-      "next": "A dedicated stage for the original search, directly after S1b.",
+      "next": "Active stage (T7): find why January has too few moves, first by comparing recorded game states and running original functions in the emulator; then the remaining rules, long runs and a check with a modded database.",
       "verification": [
         "behavioural",
         "longrun"
       ],
-      "reviewed_at": "2026-12-22"
+      "reviewed_at": "2026-12-23"
     },
     {
       "name": "Finances",
@@ -239,7 +239,7 @@
       "runtime": "Several steps match recorded game runs, including an accepted incoming offer completing on the next day; each step is regression-tested with save and resume, and a scripted multi-season audit drives the user commands.",
       "uncertainties": "Some rare combinations are not handled and stop with a report (for example exchange players in counter-offers); the user's term-editing screens are taken as input; negotiation probabilities and random-draw sequences are not proven by regression tests.",
       "blocked": "",
-      "next": "The remaining rare combinations, after S1b.",
+      "next": "The remaining rare combinations, in the clean-up stage (S1c).",
       "verification": [
         "runtime",
         "static",
@@ -247,7 +247,7 @@
         "regression",
         "resume"
       ],
-      "reviewed_at": "2026-12-22"
+      "reviewed_at": "2026-12-23"
     },
     {
       "name": "Career persistence",
@@ -415,17 +415,18 @@
   ],
   "left": [
     {
-      "group": "Current simulation work (S1b)",
+      "group": "Current work: the computer clubs' original transfer search (T7)",
       "items": [
-        "The consolidated S1b report and its acceptance.",
-        "Then the computer clubs' original transfer search as its own stage (January windows too quiet)."
+        "Find why January has too few transfers, from recorded game states and original functions run in the emulator.",
+        "Finish the remaining rules: the second daily club pass, player valuations, the clubs' lists after loading a career, and bids for the manager's players.",
+        "Long runs, repeated random courses and a modded database; then the search becomes the default."
       ]
     },
     {
       "group": "Playable mode and beyond",
       "items": [
-        "Compatibility clean-up (S1c), news (S1d) and management lifecycle (S1e).",
-        "Architecture audit (S2), then the original menus and screens (UI).",
+        "Compatibility clean-up (S1c), including the knockout rounds of the national tournaments; news (S1d) and management lifecycle (S1e).",
+        "Architecture audit and career creation in the program (S2), then the original menus and screens (UI).",
         "Match engine reconstruction (ME)."
       ]
     },
@@ -764,6 +765,11 @@
       "date": "2026-12-22",
       "title": "Career simulation: finished features on by default",
       "text": "New careers now have working scouts, daily events for the manager's players and offers from computer clubs for them, without switching anything on. Three recorded careers on the test machine checked the start of a season: the computer clubs' moves of 1 August 2020 and the 332 match records of 5 August agree completely with the game, and the simulation respects the setting that disables the first transfer window. The wages of 29 players now follow the game's adjustment by rating. The computer clubs' original transfer search stays off and becomes its own stage; until then the transfer frequency setting has no effect. The project's reference results were renewed with these changes."
+    },
+    {
+      "date": "2026-12-23",
+      "title": "Career simulation stage accepted",
+      "text": "The Master League simulation stage (S1b) is formally accepted within its documented scope and limits. After the merge, all 161 tests passed and every long comparison run was identical to the approved references. A check of the emulator evidence compared the program file's initial data with the running game: no result the stage rests on is affected. Known gaps are assigned to later stages: one loan returned late in a scripted career, the knockout rounds of national tournaments, wage adjustments of star players, and creating a career in the program itself. The next stage is the computer clubs' original transfer search."
     }
   ],
   "roadmap": [
@@ -778,25 +784,25 @@
     {
       "id": "S1b",
       "name": "Master League simulation",
-      "status": "active",
-      "summary": "Daily simulation, user negotiations, incoming offers and scouting are implemented and switched on; all planned recorded game runs are done. The final report and its acceptance remain.",
-      "reviewed_at": "2026-12-22",
+      "status": "complete",
+      "summary": "Accepted on 23 December 2026 within its documented scope and limits: daily simulation, competitions, contracts, user negotiations, incoming offers and scouting. Open points are assigned to later stages.",
+      "reviewed_at": "2026-12-23",
       "track": "reconstruction"
     },
     {
       "id": "T7",
       "name": "Original transfer search",
-      "status": "partial",
-      "summary": "The computer clubs' own search and negotiation rules, reconstructed and close to the game in summer; January windows are still too quiet. Next stage after S1b.",
-      "reviewed_at": "2026-12-22",
+      "status": "active",
+      "summary": "The computer clubs' own search and negotiation rules. Close to the game in summer; January is still too quiet. A bounded checklist defines when the stage is done; the search stays off until then.",
+      "reviewed_at": "2026-12-23",
       "track": "reconstruction"
     },
     {
       "id": "S1c",
       "name": "Compatibility and cleanup",
       "status": "pending",
-      "summary": "Remove remaining compatibility shortcuts after S1b.",
-      "reviewed_at": "2026-12-14",
+      "summary": "Remove remaining compatibility shortcuts and handle the rare cases left by the career simulation stage, including one late loan return and the national tournaments' knockout rounds.",
+      "reviewed_at": "2026-12-23",
       "track": "reconstruction"
     },
     {
@@ -819,8 +825,8 @@
       "id": "S2",
       "name": "Architecture and integration",
       "status": "pending",
-      "summary": "Architecture and quality audit before the UI stage.",
-      "reviewed_at": "2026-12-14",
+      "summary": "Architecture and quality audit before the UI stage, and host integration: creating a career in the program itself, saving it to disk and resuming after a restart.",
+      "reviewed_at": "2026-12-23",
       "track": "reconstruction"
     },
     {

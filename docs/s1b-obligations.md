@@ -4,6 +4,25 @@ The open work before S1b closure and playable Master League acceptance, and the 
 
 Classification: **M** = mandatory before S1b closure / playable ML acceptance; **O** = optional research or improvement (only with a concrete lead or after closure). Section A is mandatory as a whole; section B items are classified inline; section C (limits) records unsupported boundaries: each stays explicit until closed or accepted by the user.
 
+## Handed over at the S1b acceptance (2026-12-23)
+
+S1b is closed (`docs/s1b-closure-report.md`). Every open item has a milestone here; the sections below stay as evidence. An item left as M below and not named here belongs to the milestone of its subject.
+
+| Id | Item | Milestone |
+|---|---|---|
+| T7 | Original transfer search, its January shortfall and all open criteria; the transfer frequency setting without effect | T7 (`docs/t7-checklist.md`) |
+| S145-2 | Knockout rounds of the European, Asian and American national finals (regs 42, 43, 45) are not filled | S1c |
+| S145-3 | Runs with a scripted user: one loan still open after its end date at one October check, gone at the next; cause not examined. First step: name the player and his loan end date | S1c |
+| S1b-C1 | User commands that stop with a report: exchange players in counters, a second negotiation with the same seller at a buy-out, re-offer of a loan with a buy-out, a counter or refusal by a sold player | S1c |
+| S1b-C2 | Rare competition cases without a capture (queue rows 14, 15; August-start leagues outside the captured region; reg 9's stale group lists until February; the refill of reg 131) | S1c |
+| S1b-C3 | Rules read but never seen in a capture (queue rows 20, 21, training kinds, overage youth, rare scouting grades); about 95 owner objective classes never active; wake date with a scout's find (5 of 8) | S1c, or when a capture shows one |
+| D2 | Star wage adjustment: the extra term of players in season award lists (star renewals and wages slightly low) | S1d / S1e, with the season awards |
+| S1b-D1 | Delivery place of the computer clubs' offers within the day, event checks that need manager lists, bonus payments, messages and listeners after a player joins | S1d |
+| S1b-E1 | Sackings, job offers, national teams, the calendar refill after a club change, owner meetings, awards | S1e (messages S1d) |
+| HOST-1 | The program cannot create a career: `pes_host --ml-days` starts only from a memory capture; new careers come from library code used by the checks | S2, host integration (before the UI) |
+| HOST-2 | Physical save files, restart rules, migration of old saves, saving in the middle of a day (decision D4's "host stage") | S2, host integration (before the UI) |
+| S1b-M1 | Development phases 1, 2, 20, 21, the match's part of player growth, morale after matches, match level and time | ME |
+
 ## Session 145 updates
 
 - **M, done (dff43ce):** the 1 January step with the CPU agents: ageing before the agents' pass, the retirees' youth path last (row 23, probe 114).

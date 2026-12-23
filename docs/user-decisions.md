@@ -2,6 +2,13 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 145, **S1b formally accepted** (2026-12-23, user), within its documented scope and limits:
+  - Closed in the guide, handoff, dashboard and Hindsight; report, verification history and references kept. Remaining limits and defects registered with their milestones (overdue loan, national knockouts, star wages,
+    career creation in the program). S1b is reopened only for a concrete finding that blocks acceptance.
+  - Backup and emulator-evidence checks completed first; only material results reported.
+  - **T7 is the next milestone.** A concise, bounded checklist comes before any implementation (`docs/t7-checklist.md`).
+  - Emulation of original functions, captures already held, automated experiments and combined verification go before manual VM probes wherever technically justified. VM use is agreed with the match-engine session;
+    the two projects continue independently.
 - Session 145, references and merge (2026-12-23, user; GPT's text endorsed with Claude's four notes):
   - Promote c27k / c27koff, fc1j, ia2s145f (with `loan_buy`) and fd1 (career defaults); keep all earlier references and their history. Merge `s1b-close`, push, post-merge gates.
   - The S1b acceptance report states: every original requirement (the three moved ones as moved, not met), functionality with evidence level, an exact / behavioural / unverified split, all limits and deferred

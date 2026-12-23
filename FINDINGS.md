@@ -9060,3 +9060,25 @@ Gameplay: a career with a user club now has its scouts working, daily events for
 - The computer clubs' original transfer search stays off (D3): the transfer frequency setting has no effect under the default model. No cross-platform work: a choice of defaults, no new reading.
 - Verified (run s145fdef, 576d90f): five seasons, idle user, 16 save / resume round trips with the same end state, 152 offers queued and posted, 305 event posts, 132 scout steps, no new invariant break. Attribution: the
   earlier configuration plus `PES_AUDIT_OFFERS=1` gives the same state and step trace byte for byte; without the offers the first difference is step 18 (2020-07-19). Regression evidence, not a comparison with the game.
+
+### Session 145, S1b acceptance: emulator evidence check (2026-12-23, Tracks B and C, no code change)
+
+Gameplay: nothing changes. The check asked whether results obtained by running original functions in the emulator could be wrong because the emulator started from other data than the game.
+
+- **Question.** pesemu maps the initial contents of `.data` from the program file. Startup code can change them before the game uses them. The match-engine session raised it as a risk; the user asked whether any
+  actual S1b acceptance evidence is affected.
+- **Size (measured).** File against the running game (probe 64 `data64_a.bin`, probe 65 full dump): 45,808 of 3,360,768 initialised `.data` bytes differ. `.data1` and `.xtext`: 0 differ.
+- **What the port reads from the file.** The slot table 0x1434EECC0 and the key table 0x143509750 are unchanged. The kick-off table 0x1434FDF00 differs and is known to: the port rebuilds it as the startup code does. All nine
+  initialised `.data` addresses named in `src/` are unchanged. Of 19 seeded data rows in that range two differ: a menu string table and SecurityCookie 0x14350B340.
+- **What the emulator checks read.** Every check the project cites was run again with a recorder on these reads (`private-reference/s1bclose/datacheck/wrap.py`): the 16 programs in `src/tools/oracle` that take data from
+  the file, and `cap_score`, `spec_link`, `spec_match_squads`, `spec_as_all`, `status_emu`, `spec_scout_step`. The only differing address read by any of them is SecurityCookie, loaded and combined with the stack pointer at
+  function entry and compared at exit; no result depends on it. `spec_transfersteps` takes `.data` from the capture and is not concerned.
+  Two older programs in `src/tools/oracles` were not rerun: `emu_autoselect.py` ran on captured ranges (`--snapshot`; the same function is covered by `spec_as_all`), `tab_setters.py` runs leaf setters without data.
+- **Results repeated on the way:** the results agree with the recorded ones. Whole-dump runs: line-ups of 658 of 658 computer teams, development pass 17,289 of 17,289 records in
+  each pair, development phase and step 17,289 of 17,289, extra-time rule 10,209 of 10,209, contract remap 2 of 2 states, day status 1,460 of 1,460 cases, squad importance 416 of 416. Smaller samples than originally, for time:
+  `spec_autoselect` (10 clubs), `spec_club_strength` (20 clubs, 2 changed states), `spec_contract_remap` (400 players). The contract chain gives its recorded 7,385 of 7,441 kept contracts, the 56 others explained in
+  `docs/oracle-poc-2026-11-24.md`.
+- **Limits.** `spec_scout_step` stops on the probe 66 captures at memory that is not in them (fail closed) and needs its hand-made inputs for a full run; it was not completed here. The scouting port rests on
+  `scout_step_test` (three captured game steps, every byte). The check covers `.data` as it is at the two captures, both in a Master League career; it does not say when a value changes.
+- **Verdict (confirmed for the checks listed):** no S1b acceptance evidence is affected; affected experiments: none.
+- Cross-platform coverage: Windows only; the question concerns the Windows program file.

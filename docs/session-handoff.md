@@ -11,9 +11,9 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, c27k; preserve c27k / c27koff, c27j / c27joff and c27i / c27ioff; fresh-career references fc1j and, for the career defaults, fd1; IA2 ia2s145f). Then resume at section 1 "NEXT (session 146)" and the queue in section 2.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, c27k; preserve c27k / c27koff, c27j / c27joff and c27i / c27ioff; fresh-career references fc1j and, for the career defaults, fd1; IA2 ia2s145f). S1b is accepted and closed; the active milestone is T7 (docs/t7-checklist.md). Then resume at section 1 "NEXT (session 146)" and the queue in section 2.
 
-Binding decisions: docs/user-decisions.md. Open obligations and limits: docs/s1b-obligations.md. Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
+Binding decisions: docs/user-decisions.md. Open obligations by milestone and limits: docs/s1b-obligations.md. Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
 
 Static research uses both binaries (CLAUDE.md "Cross-platform static research", guide v5 18.13); report cross-platform coverage. Keep strict fidelity: behaviour from the executable, no fitted rules, persistent state, shared implementations. Report default and PES_IA2_RETRY=1 results separately.
 
@@ -32,14 +32,11 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 146):** branch `s1b-close` (worktree `.claude/worktrees/winter-order`) merged on 2026-12-23. All S1b captures are done and
-  D1 to D6 are decided. In order:
-  1. References c27k / c27koff, fc1j, ia2s145f, fd1 approved and promoted (2026-12-23); `s1b-close` merged into master.
-  2. Post-merge gates on master done, all SAME (section 8).
-  3. **Waiting for** the user's formal acceptance (`docs/s1b-closure-checklist.md` section 5).
-  4. Then the T7 milestone (`docs/t7-promotion-assessment-2026-12-05.md` section 0).
-- **Milestone:** S1b, Master League simulation completeness (guide v5 section 18; closure obligations `docs/s1b-obligations.md` A).
-- **Session 145 on `s1b-close` (each change its own commit; evidence in FINDINGS "Session 145" entries, status in the checklist):**
+- **NEXT (session 146):** milestone **T7**, `docs/t7-checklist.md` item J1 (January: game against port per interval, from the captures of probes 45, 51 and 114; offline). Start a new branch from master.
+- **Milestone:** T7, the computer clubs' original transfer search as the default (approved 2026-12-23). **S1b is formally accepted and closed** (2026-12-23, `docs/s1b-closure-report.md`
+  section 9); reopen it only for a concrete finding that blocks acceptance. Its open items, by milestone: first section of `docs/s1b-obligations.md`.
+- **Checks done at the acceptance:** private backup repaired and pushed; emulator evidence compared with the running game's data, no S1b evidence affected (FINDINGS "S1b acceptance: emulator evidence check").
+- **Session 145 on `s1b-close`, merged (each change its own commit; evidence in FINDINGS "Session 145" entries, status in the checklist):**
   - Default simulation: stored-wage scaling (6e5afe8), 1 January builds before the development (98f3336), scouting with stops "Never", season-start writer and state at
     load (292e6ec), the computer clubs' moves of 1 August in an August-start career (371484b, probe 115: 25 of 25 deals, exact), all lists of 5 August
     drawn before any fixture is filed (3c8ff5c, probe 115: 332 of 332 records).
@@ -55,29 +52,28 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **`docs/s1b-closure-checklist.md`** (runs, items and decisions are done; section 5 remains). Scope rule there: a discovery joins only if it breaks a matrix requirement.
-2. **Housekeeping:** delete
-   `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified) when the match-engine work has released it.
-3. **After S1b:** the T7 milestone. On request: checklist section 4 (deferrable items), replayer.
+1. **`docs/t7-checklist.md`**, in its section 4 order: J1, J2, with W1 and W3 in between; then W2, W4, W7; W5 and W6 once on the final code; J3 (one capture) only if J1 and J2 leave the cause open.
+   Scope rule there: a discovery joins only if it breaks one of the criteria A1 to A8.
+2. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
+3. **After T7:** S1c, then the order of guide v5 section 18.
 
 ## 3. Blockers and unsupported boundaries
 
-- **VM** 100.88.38.86: **released to the match-engine session on 2026-12-23** (its task pesme1, files me_* in `probe6`); start nothing there until it says the VM is free. The saves from before
-  probe 115 were restored and compared (7 of 7 files equal). About 13 GB free. Unguarded reads in a breakpoint script freeze the game: every handler sets EditData itself and wraps reads in .catch.
+- **VM** 100.88.38.86: shared with the match-engine session, which reported it free on 2026-12-23 (its me_* files stay in `probe6`). Ask that session before use and tell it afterwards; T7 needs no VM before J3.
+  The saves from before probe 115 were restored and compared (7 of 7 files equal). About 11 GB free. Unguarded reads in a breakpoint script freeze the game: every handler sets EditData itself and wraps reads in .catch.
   A paused cdb can be driven remotely by WriteConsoleInput (`private-reference/probe112/rescue6/send112d.ps1` via an interactive task). Fetch logs with `vm.sh 'type <path>' > file`, binaries with certutil -encode + type + `base64 -D` (scp works again since probe 114). Run VM watch scripts with `powershell -ExecutionPolicy Bypass -File` (probe 108's watcher
   failed without it). Probe files go only through `push_probe.sh`. cdb consoles must start minimized when a tool needs the game in the foreground.
 - **I3b:** the incoming PlayerContract is agreed with no draw (session 141); only an Offer_Check refusal fails closed. AnswerFromChance kind 2
   (the user's renewal) is ported for the menu renewal (session 143) and its re-offer (session 144). I4 / I4b agreed re-offers keep the I3b boundary.
 - **Inbox close:** unported; never reintroduce the old broad same-player close. **Wake date:** menu writer unported, Flag4 taken as clear.
-- **T7 agents** off by default; own milestone after S1b (D3). While off, the transfer frequency setting has no effect. Full list of explicit limits: `docs/s1b-obligations.md` C.
+- **T7 agents** off by default until the T7 milestone closes. While off, the transfer frequency setting has no effect. Full list of explicit limits: `docs/s1b-obligations.md` C.
 
-- **S145-3 (O):** one overdue loan at an October checkpoint in the scripted-user runs, present in older references, not examined (`docs/s1b-obligations.md`).
+- **S145-3 (S1c):** one overdue loan at an October checkpoint in the scripted-user runs, present in older references, not examined (`docs/s1b-obligations.md`).
 - Hindsight: refreshed 2026-12-23 (session 145).
 
 ## 4. Outstanding user decisions
 
-- D1 to D6 are decided (`docs/user-decisions.md`).
-- **Formal S1b acceptance** (`docs/s1b-closure-report.md`): requested on 2026-12-23.
+- None open.
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
@@ -92,6 +88,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
+- Session 145 (2026-12-23, last): S1b accepted; T7 next, bounded checklist before implementation; emulation, held captures and automated runs before manual probes; VM shared with the match engine.
 - Session 145 (2026-12-23, later): references and merge approved; report contents fixed; any post-merge difference is reported; then the acceptance request.
 - Session 145 (2026-12-23): T7 off in S1b and its own milestone, no workaround for the frequency setting; scouting, player events and incoming offers on by default, verified together;
   combine gate runs where safe; no wider scope unless a discrepancy blocks acceptance; VM released to the match engine.
@@ -105,7 +102,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 7. Repository, branch, worktrees
 
 - Session 145: branch `s1b-close`, checked out in the worktree `.claude/worktrees/winter-order`; it and `winter-order` are merged.
-  private-reference: probe112/row32, probe113, probe114, probe115 and s1bclose are new (Gitea by the daily job).
+  private-reference: probe112/row32, probe113, probe114, probe115 and s1bclose are new and on Gitea (e01dc02e).
 - Worktrees `reoffer`, `s140`, `s141` were removed. New worktrees need an `eFootball-PES-2021`
   symlink, `db/functions.sqlite` and a `build-opt` configure (`-DCMAKE_BUILD_TYPE=RelWithDebInfo
   -DCMAKE_CXX_FLAGS_RELWITHDEBINFO='-O2 -g'`) before gates.sh. Rebuild the main `build-opt` after switching branches in the main tree.
@@ -117,7 +114,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   046d392, 079a2d5, 9ba91f2); this repo's deploy workflow ships only the data files (summary, data, ps4-eboot, external-reference).
 - Procedures: a merge commit does not trigger the post-commit autopush (push by hand, check ls-remote); `gate_record.py` takes the gate
   stdout as `--out`, the verification log as `--log` and, in a worktree, `--dir` = the main tree's `private-reference/remediation`; IDA scans work on copies under `private-reference/ida-bench/db/`.
-- Backups: Gitea private-reference and local extras by the daily launchd job (CLAUDE.local.md).
+- Backups: Gitea private-reference and local extras by the daily launchd job (CLAUDE.local.md). It had stopped after 22 December: three cloned repositories in `external/s138` were nested in the backup. They are now
+  stored as `src-clone.tar.gz` (restore compared, no difference) and ignored; pushed 2026-12-23, remote = local. After cloning anything into private-reference run `privref_backup.sh check`. Mac disk: 26 GB free.
 
 ## 8. Last clean verification (session 145, master post-merge at 54e3506; later commits are records only)
 

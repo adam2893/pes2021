@@ -1,6 +1,6 @@
 # S1b acceptance report (2026-12-23, session 145)
 
-**Status: complete; submitted for the project owner's formal acceptance.** The project owner decides the acceptance. Evidence stays in FINDINGS and the documents named; this report collects it and claims nothing beyond the captures.
+**Status: formally accepted by the project owner on 2026-12-23, within the scope and limits stated here** (section 9). Evidence stays in FINDINGS and the documents named; this report collects it and claims nothing beyond the captures.
 
 **In one paragraph.** Of the 14 requirements of S1b, 11 are met for the tested scope and three were moved to later milestones by the owner's decisions (original transfer search, management
 lifecycle, save files and restart). They are not claimed as met. A career runs five seasons, with an idle or an acting user; the runs with an idle user end in the same state when they are saved and resumed on the way.
@@ -192,3 +192,13 @@ Purpose: the computer clubs find and buy players by the original's rules, and th
 3. Then the comparison with the search switched on, new references and the owner's approval of the switch.
 
 Out of its scope: rows of S1c, messages (S1d), management lifecycle (S1e), save files (host stage).
+
+## 9. Acceptance record
+
+- **Accepted on 2026-12-23** by the project owner, "within its documented scope and limitations". Accepted state: master 2897fe3 (code of 54e3506), references c27k / c27koff, fc1j, ia2s145f, fd1.
+  The text of sections 1 to 8 is the one submitted.
+- **Open items:** each has a milestone in the first section of `docs/s1b-obligations.md`. The program's missing career creation (section 6) is HOST-1, milestone S2.
+- **Integrity check of the emulator evidence, done at the acceptance:** **no S1b evidence is invalidated.** The emulator takes the initial contents of the game's data section from the program file; the question was
+  whether the running game has other values there. 45,808 of 3,360,768 bytes do differ (two captures). Every emulator check the project cites was run again with a recorder on those reads: the only differing value any of
+  them reads is the compiler's stack-protection value, which cannot change a result. The two data tables the port reads from that section are unchanged. One research check, of the scouting step, stops at memory that was not
+  captured, as it is designed to; the scouting evidence is the comparison with three captured game steps (`scout_step_test`). Details: FINDINGS "S1b acceptance: emulator evidence check".

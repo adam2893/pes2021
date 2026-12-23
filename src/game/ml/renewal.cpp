@@ -5,6 +5,7 @@
 
 #include "ml/finance.h"
 #include "ml/ml_day_internal.h"
+#include "scout/club_plan.h"
 #include "team/rating.h"
 
 namespace pes::ml {
@@ -101,7 +102,10 @@ RenewReport renew_contracts(World& w, const MlTables& t, uint32_t today, bool su
     if (tm.handle == 0xFFFFFFFFu || tm.non_club || tm.user || (tm.handle >> 14) == 0x136B || (tm.handle >> 14) == 0x1409) continue;
     const auto slots = squad_slots(w, tm);
     if (slots.empty()) continue;
-    const auto tiers = tier_of ? std::vector<uint8_t>() : club_plan_tiers(w, t, k, nullptr, age_step);
+    // The game's tier comes from the plan the club's agent keeps (0x140EE1C40 -> 0x140EE1AC0 -> 0x140EE1920 -> 0x140F2B670).
+    const bool kept = !tier_of && w.agents.index.built;
+    const auto plan = kept ? pes::scout::agent_club_plan(w, t, k, age_step) : pes::scout::ClubPlan{};
+    const auto tiers = tier_of || kept ? std::vector<uint8_t>() : club_plan_tiers(w, t, k, nullptr, age_step);
     for (size_t s = 0; s < slots.size(); ++s) {
       const uint32_t idx = slots[s];
       if (idx == kNoPlayer) continue;
@@ -117,7 +121,7 @@ RenewReport renew_contracts(World& w, const MlTables& t, uint32_t today, bool su
       }
       const int age = p.age + age_step;
       const int cls = age > 23 ? 1 + (age > 29) : 0;
-      const size_t row = size_t(cls) + 3 * size_t(tier_of ? tier_of(k, s, idx) : tiers[s]);
+      const size_t row = size_t(cls) + 3 * size_t(tier_of ? tier_of(k, s, idx) : kept ? pes::scout::tier_of(w, t, plan, idx) : tiers[s]);
       if (days > thr[row]) continue;
       int add = t.renew.years[row];
       if (add == 6) { add = 3 + int(rng.below(3)); ++rep.draws; }

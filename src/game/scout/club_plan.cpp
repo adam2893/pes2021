@@ -57,7 +57,7 @@ bool agent_club(const ml::Team& tm) {
   return tm.handle != 0xFFFFFFFFu && !tm.non_club && id != 0x136B && id != 0x1409;
 }
 
-ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team) {
+ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team, int age_step) {
   const ml::Team& tm = w.teams[team];
   ClubPlan p;
   p.team = tm.handle;
@@ -86,7 +86,7 @@ ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team)
     e.rating = uint8_t(pes::team::position_rating(g, t.rating, 0xD, 2));
     e.reg_pos = g[0];
     if (e.slot < 11) e.slot_pos = tm.pos[e.slot];
-    e.age = w.players[idx].age & 0xFF;
+    e.age = (w.players[idx].age + age_step) & 0xFF;
     p.squad.push_back(e);
   }
   if (p.squad.empty()) return p;
@@ -145,10 +145,10 @@ ClubPlan club_plan(const ml::World& w, const ml::MlTables& t, size_t team) {
   return kept ? *kept : build_club_plan(w, t, team);
 }
 
-ClubPlan agent_club_plan(ml::World& w, const ml::MlTables& t, size_t team) {
-  if (!w.agents.index.built) return build_club_plan(w, t, team);
+ClubPlan agent_club_plan(ml::World& w, const ml::MlTables& t, size_t team, int age_step) {
+  if (!w.agents.index.built) return build_club_plan(w, t, team, age_step);
   if (const ClubPlan* kept = kept_plan(w, w.teams[team])) return *kept;
-  return w.agents.plans[w.teams[team].handle] = build_club_plan(w, t, team);
+  return w.agents.plans[w.teams[team].handle] = build_club_plan(w, t, team, age_step);
 }
 
 uint32_t plan_flags_of(const ml::World& w, const ml::MlTables& t, const ClubPlan& plan, uint32_t player) {

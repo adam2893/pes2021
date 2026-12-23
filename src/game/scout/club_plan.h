@@ -15,15 +15,16 @@ namespace pes::scout {
 // The club's ranking byte as FUN_140DE2310 finds it: the byte of the entry holding the handle, else the table's first entry's.
 int ranking_byte(const ml::World& w, uint32_t handle);
 
-// ComAgent_ClubPlan_Build for team index `team`, from the current squad.
-ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team);
+// ComAgent_ClubPlan_Build for team index `team`, from the current squad. `age_step` is added to every age (the 1 January step ages the players
+// before the agents run, while the World still holds the old ages).
+ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team, int age_step = 0);
 
 // ComAgent_ClubPlan_RebuildOnChange (0x140F2B670): the plan the agent works with. It is kept (World::agents.plans) and built again only when
 // the club's squad count or the sum of its ids differs from the plan's (0x140F5DA70), so its ratings, ages, line-up and tier can be weeks
 // old: a player reset to a youth on 1 January keeps his id and stays the retired starter in the plan. With the agents' search off (index
 // not built) the plan is always built from today's squad, as the default transfer model has it.
 // probable: decompile; probe 73's results of 18 to 27 July 2022 (54 clubs with an unchanged squad: 3 fit only the 1 July plan, none only a new one).
-ClubPlan agent_club_plan(ml::World& w, const ml::MlTables& t, size_t team);
+ClubPlan agent_club_plan(ml::World& w, const ml::MlTables& t, size_t team, int age_step = 0);
 // The same plan for readers of a const World. shortcut: a plan built here is not kept, so a squad change first seen by such a reader dates
 // the kept plan from the next agent_club_plan call; matters only if a rating or age changes in between.
 ClubPlan club_plan(const ml::World& w, const ml::MlTables& t, size_t team);

@@ -50,10 +50,32 @@ def kind(window: str) -> str: return re.sub(r'^(player|team|official|touch)\d+',
 def shift(window: str) -> int: return int(window.partition('+')[2] or 0)
 
 
-def differences(window: str, got: bytes, want: bytes) -> list[int]:
+def differences(window: str, got: bytes, want: bytes, pointers: frozenset[int] = frozenset()) -> list[int]:
     if got == want: return []
     ignore = NOT_STATE.get(kind(window), ())
-    return [i for i, (a, b) in enumerate(zip(got, want, strict=True)) if a != b and i + shift(window) not in ignore]
+    return [i for i, (a, b) in enumerate(zip(got, want, strict=True)) if a != b and i + shift(window) not in ignore and i not in pointers]
+
+
+def pointer_slots(run: str) -> dict[str, set[int]]:
+    """Area -> bytes that hold an address in every 50th frame of the run (or zero). The game's heap lies below 4 GB and its objects start at multiples of 8.
+    Two starts of the game place them differently, so these bytes cannot be compared."""
+    at, found = recording.addresses(run), {}
+    for count, f in enumerate(recording.frames(run)):
+        if count % 50: continue
+        if not found: found = {n: set(range(-at[n] % 8, w.size - 7, 8)) for n, w in f.layout.items()}
+        for n, slots in found.items():
+            for i in list(slots):
+                value = struct.unpack_from('<Q', f[n], i)[0]
+                if value and (value % 8 or not 0x1000000 <= value < 2**32): slots.discard(i)
+    return found
+
+
+def pointers_of(a: str, b: str) -> dict[str, frozenset[int]]:
+    """Empty for runs with the same addresses: the original offline and the recording it started from."""
+    left, right = recording.addresses(a), recording.addresses(b)
+    if all(left[n] == right[n] for n in left.keys() & right.keys()): return {}
+    left, right = pointer_slots(a), pointer_slots(b)
+    return {n: frozenset(i + k for i in left[n] & right[n] for k in range(8)) for n in left.keys() & right.keys()}
 
 
 def field(window: str, offset: int) -> tuple[str, int, int]:
@@ -135,7 +157,7 @@ def part(f: recording.Frame, window: str) -> bytes | None:
     return f[whole][shift(window):] if whole in f.layout else None
 
 
-def compare(a: Iterator[recording.Frame], b: Iterator[recording.Frame]) -> Report:
+def compare(a: Iterator[recording.Frame], b: Iterator[recording.Frame], pointers: dict[str, frozenset[int]] = {}) -> Report:
     frames = moved = between = wrong = 0
     first, first_of, lines, names, noticed, before = None, {}, [], set(), None, {}
     for want, got in pairs(a, b):
@@ -149,7 +171,7 @@ def compare(a: Iterator[recording.Frame], b: Iterator[recording.Frame]) -> Repor
             names.add(n)
             if n in before and before[n] != data: moved += sum(before[n][i:i + 4] != data[i:i + 4] for i in range(0, len(data) - 3, 4))
             before[n] = data
-            found = differences(n, mine, data)
+            found = differences(n, mine, data, pointers.get(n, frozenset()))
             step = n.partition('.')[0] + '.step'
             if found and (twice := TWICE.get(n if n in TWICE else kind(n))) and step in got.layout and set(found) <= set(range(twice.start, twice.stop)) and got[step] == data[twice]:
                 between += 1
@@ -194,6 +216,7 @@ def selftest() -> None:
     assert differences('player7.motion', a, a[:59] + b'\xfc' + a[60:]) == []
     assert differences('player7.motion', a, a[:58] + b'\xfc' + a[59:]) == [58]
     assert differences('ball.path', a, a[:59] + b'\xfc' + a[60:]) == [59]
+    assert differences('ball.path', a, a[:59] + b'\xfc' + a[60:], frozenset(range(56, 64))) == []
     assert field('player7.body', 20) == ('position z', 20, 4) and field('ball.object+100', 13) == ('velocity x', 12, 4)
     assert field('ball.object', 502) == ('end of path: rotation z', 500, 4) and field('player7.body', 41)[0] == 'velocity y'
     assert field('player7.random', 13) == ('channels 1', 12, 4) and field('touch3', 7) == ('unnamed', 4, 4)
@@ -216,7 +239,7 @@ def main() -> None:
     if len(arguments) == 3 and arguments[0] == 'leftovers': return leftovers(*arguments[1:])
     if len(arguments) < 2: sys.exit(__doc__)
     first, *others = arguments
-    good = [show(os.path.basename(p), os.path.basename(first), compare(recording.frames(first), recording.frames(p))) for p in others]
+    good = [show(os.path.basename(p), os.path.basename(first), compare(recording.frames(first), recording.frames(p), pointers_of(first, p))) for p in others]
     sys.exit(0 if all(good) else 1)
 
 

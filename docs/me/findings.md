@@ -155,7 +155,8 @@ functions ran in the emulation oracle (`src/tools/oracle/spec_ball_motion.py`) a
   number from a message; step 4 sends this machine's own seed. No other writer was found, in ordinary code or in the 1,584 listed
   relocated bodies.
 - Does an offline match then always start from seed 0? **No (confirmed on 2026-12-23, three matches):** each match has its own 32-bit seed. See
-  "VM session 1". The writer is still not found.
+  "VM session 1". **The writer is found (2026-12-23, confirmed: read, and seen in the lab copy):** step 0x141FB1A50 of the match setup. It seeds a temporary generator with 100 times the clock in
+  milliseconds, draws once (channel 1, raw) and stores the result (0x141FB24D5, 0x1421B29B0). In an offline match this happens before any match object is built.
 - Prediction for a runtime check, computed by the original functions in the oracle: with seed 0 the constructor leaves 0, 59, 1 at
   `RandomControl` +40, +44, +45, and the per-match values are 2683, 6, 1 and 0.4118. With seed 1 they are 4447, 15, 0 and 31387, 71, 1, 0.0068.
 - The setup passes the seed in a message, probably to the opponent of an online match, and there is an `OnlineCommandListener` beside
@@ -789,10 +790,42 @@ size of the offset of kind 0 are read in outline. Goalkeepers, headers, volleys 
 - **A headed shot with skill 6 counts 5 points more** (confirmed: read): only when the game's kind of play is a shot. The weak foot, the other skills and the bonus of up to 10 points do not apply to headers.
 - **Kind of action** (byte at action object +9305) at the ball contacts of the first lab match, 272 contacts: 3 (126, dribbling and trapping), 22 (56, passes), 18 (15, hard kicks), 72 (11), 24 (12, clearances with foot
   and head), 25 (7), 21 (3, headers). The meanings in brackets are **guesses** from ball height and speed.
+- **Seen in a whole match** (lab copy, run `s8_01`, 39,768 recorded frames, 245 kicks with a kick type; `tools/kinds.py`). All 29 kicks of group 3 met the ball between 1.28 and 2.70 m. That agrees with the reading. Of the other
+  214 kicks two met it above 1.2 m. The fastest ball by group: 104 km/h (group 2), 81 (group 1), 67 (group 0), 62 (head). That groups 2, 1 and 0 are instep, inside and outside of the foot is a **guess**.
+- **Volleys are kick types of their own only in part:** the types 59, 60, 66 and 68 met the ball at 0.6 to 1.95 m, but type 59 also at 0.11 m. One shot at 0.77 m was type 66, one kick at 1.95 m type 68.
+- **Restarts:** the three kicks in phase 3 (free kick or kick-off) used type 42, as a normal pass does. No corner, penalty or direct free kick was identified, so set pieces stay open.
 - **How the parameters are chosen** (confirmed: read): 0x1406E47A0 takes 0x14080FA80 for kinds 19 and 97, 0x140810010 for kind 21, else 0x140814640. For the kinds of clip 9, 31, 37, 41, 51 and 64 it takes
   0x14081B950 (kind 24), 0x14081B7B0 (kind 28) or 0x140819200.
 - **Lead time** (measured): in that match the action of a header starts 15 to 27 steps before the ball is met, with the ball between 1.8 and 2.4 m high at contact. So an image taken at the start of the action still has the
   whole header ahead of it, and the original code can play it offline.
+
+### How much spin a kick gets (confirmed: read, and equal to the original in the oracle for the kinds in the table)
+
+0x140721800 gives the ball its spin. It depends on the kick type and on one angle (its fifth argument, probably how far the kick turns across the body; not followed). Only for a few kick types does an ability count.
+The two numbers are rotation about the axis across the flight (negative = backspin) and about the vertical axis (side spin, sign for one foot; the other foot mirrors it). S(a, b) rises from 0 at a to 1 at b.
+
+| Kick types or kind of technique | Backspin | Side spin |
+|---|---|---|
+| **Headers** (kinds 0 and 1), also kinds 5, 6, 8 and 10 | -1 | 0 |
+| Kind 2 (instep, types 28-30, 34, 36-38) | -2.9 to -3.1 | -1.5 - 2.3 x S(20, 120 degrees), up to 0.5 more by chance |
+| Kinds 3 and 12, group 0 / 1 / 2 | -0.25 / -1.5 / -2.5 | -3.8 x sin(90 degrees x S(20, 120)), at least 0 / 1 / 1.5 |
+| Kind 7, group 1 / 2 | -1.2 / -2.0 | 3 x S(10, 80) |
+| Kind 9 | +1.5 | 4 x S(3, 20) |
+| Kind 11 | -3.8 to -4.0 | -3.3 x S(20, 120) |
+| **Types 100 and 101** | -1.5 | -(5.5 + 2.5 x c x c), up to 1.5 less at high power |
+| **Type 102** | -1.5 | -(5 + 2 x c x c), up to 1 less |
+| **Types 103 and 104** | a quarter of the side spin | **+(5 + 2.5 x c x c)**, up to 1.25 less: bends the other way |
+| Type 31 | -8 | small |
+| Type 70 / 81 / 108 | -5 / 0 / 0 | 2 / 0.5 / -1 |
+
+- **c is curl:** ability number 33 as `(x - 40) / 59`, less up to 24 points for the weak foot (`3 + 21 x (3 - w) / 3`). The name "curl" is **probable**: this function is the only direct reader of number 33 found (`tools/ability_sites.py`).
+  So a player's curl does nothing in an ordinary pass, shot or header. It counts in the curled kick types 100 to 104, and in kind 2 close to the goal at an angle of more than 30 degrees (read only).
+- Kind 4 (types 65, 66, 69, 72-74, 105, 122, 123) rolls whether the ball bends in or out: -0.5 to -1.5 backspin and up to 3 side spin (read; the size of the first part seen, the chances not checked).
+- A ball that already moves adds its own part (0x14071ECF0 and 0x140875170), at most 6.5 and only when the relative speed is low; the total is at most 8.5. Read only: in the test the ball was at rest.
+- Unit: revolutions per second fits the angular momentum seen in the test kicks (**probable**).
+
+**Check** (`session1/experiments/x_spin.py`, `x_spin_rule.py`, `spin_table.txt`): the original function called inside one offline frame with each of the 149 kick types, two values of curl and five angles, 894 calls, chance numbers forced to 0.
+The rule agrees within the two decimals printed in 834 of 834 calls; the other 60 are kind 4, whose rolls were not predicted. Whole kicks agree with it: four shots with curl 40, 60, 80 and 99 are equal in every digit, and so are two long passes.
 
 ### How a shot is aimed (probable: read, partly followed)
 

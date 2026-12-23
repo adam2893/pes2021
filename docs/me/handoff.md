@@ -36,7 +36,6 @@ Updated 2026-12-23. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 
 ## Open questions
 
-- Who writes the match seed at the start of an offline match. Its value is known to differ from match to match.
 - Set pieces, goals and stoppages in the offline frames: not covered by the image. Kicks run, but no recording of them exists to compare with.
 - 28 more places read the system clock directly (0x7FFE0008): the one in match control and those in the energy values are read (they choose a storage place, no value).
 - Source of match information +5460; receiver and movement bytes of the controller messages.

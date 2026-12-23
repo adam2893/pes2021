@@ -10,7 +10,7 @@ The file, one setting per line, # starts a comment. Every combination of the lis
     player 5                the player with the ball; a controller must steer him
     degrees 245             direction of the stick
     power 0.5               0 to 1
-    finishing 40 65 99      live ability of the kicking player; also low_pass, lofted_pass, heading, weak_foot (0 to 3)
+    finishing 40 65 99      live ability of the kicking player; also low_pass, lofted_pass, heading, curl, weak_foot (0 to 3)
     kick_seed 7919 15838    seeds of the generator that makes the kick error; without this line the captured one is used
 The ball is measured in the frame of the contact. A run without a kick, or one that stops, is written down as such. Evidence: docs/me/findings.md.
 """
@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 CAPTURED = 'CAPTURED'
 KICKS = ('LONG_PASS', 'SHORT_PASS', 'THROUGH_PASS', 'SHOOT', 'CENTERING')
 SETTINGS = {'player': (0, 21), 'degrees': (0, 360), 'power': (0, 1), 'kick_seed': (0, 2**32 - 3)}
-ABILITIES = {'finishing': (26, 40, 99), 'low_pass': (27, 40, 99), 'lofted_pass': (28, 40, 99), 'heading': (29, 40, 99), 'weak_foot': (38, 0, 3)}
+ABILITIES = {'finishing': (26, 40, 99), 'low_pass': (27, 40, 99), 'lofted_pass': (28, 40, 99), 'heading': (29, 40, 99), 'curl': (33, 40, 99), 'weak_foot': (38, 0, 3)}
 LIVE, LIVE_NEXT = 9720 - 8, 0x15C0                  # reference to the players' state with the live abilities; its second copy
 ACTION_OBJECT, KICK_GENERATOR = 2008, 13008
 BALL_CONTROL_BALL, BALL_STATE = 32, 100             # ball control -> ball; position, velocity, angular momentum

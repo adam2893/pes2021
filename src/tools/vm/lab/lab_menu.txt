@@ -2,7 +2,7 @@
 # Each key waits for its menu by name (lab_screen.ps1). The steps count on me_lab\clean_saves: every setting at its default when the match menu opens.
 max_runtime 600
 max_events 200
-expect screen title$ within 240
+expect screen title$ within 180
 1500 tap ENTER 120
 expect screen message$ within 120
 1000 tap ENTER 120

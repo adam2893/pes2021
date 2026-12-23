@@ -128,7 +128,8 @@ public class MatchRecorder {
       long p = Pointer(Players + 8 * i), a = Pointer(p + 2008);  // a: the action and animation object of the player
       Add(l, "player" + i + ".body", p + 1560, 860); Add(l, "player" + i + ".random", p + 41832, 24);
       Add(l, "player" + i + ".kickrandom", a + 13008, 24);
-      Add(l, "player" + i + ".action", a + 9300, 44); Add(l, "player" + i + ".type", a + 10060, 36);   // type: kick type +10066, contact part, situation Add(l, "player" + i + ".kick", a + 11200, 80);
+      Add(l, "player" + i + ".action", a + 9300, 44); Add(l, "player" + i + ".type", a + 10060, 36);   // type: kick type +10066, contact part, situation
+      Add(l, "player" + i + ".kick", a + 11200, 80);
       // Animation: place of the root, list of running clips with their times, clip asked for, stature factor and last SetMotion arguments,
       // movement request kept from the frame before.
       Add(l, "player" + i + ".root", a + 8, 56); Add(l, "player" + i + ".clips", a + 840, 224);

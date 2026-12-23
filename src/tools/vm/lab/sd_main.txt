@@ -3,7 +3,7 @@ sxd -c2 ".echo AV2, r, kb 25, qd" av
 sxe -c ".echo SSE, gh" sse
 r $t1 = 0
 r $t2 = 0
-r $t3 = 0x140435e40
+r $t3 = 0x141fb24d5
 $$>< C:/games/me_lab/sd_arm.txt
 sxe -c "$$>< C:/games/me_lab/sd_ct.txt" ct
 bl

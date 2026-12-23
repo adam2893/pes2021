@@ -1,3 +1,5 @@
-.if (@rip == 0x140435e40) { .printf "SEED match was %u\n", dwo(@rcx+0x18); ed @rcx+0x18 0n1000003; r $t3 = 0x1404422a7 } .else { .printf "SEED control was %u\n", @rax; r rax = 0n7001; r $t3 = 0x140435e40 }
+$$ Breakpoint 0 serves two places in turn. First the match number: 0x141fb24d5 stores it in RandomInfo (edx), before anything reads it. At that moment the five
+$$ officials (1 to 35, both copies of MatchEnv +48, which lies 0x5bc before RandomInfo) are fixed too. Then the control object.
+.if (@rip == 0x141fb24d5) { .printf "SEED match was %u\n", @edx; r rdx = 0n1000003; .printf "SEED officials was %u %u %u %u %u\n", dwo(@rcx-0x5bc), dwo(@rcx-0x5b8), dwo(@rcx-0x5b4), dwo(@rcx-0x5b0), dwo(@rcx-0x5ac); ed @rcx-0x5bc 9 0n16 0n21 0n20 0n34; ed @rcx-0x52c 9 0n16 0n21 0n20 0n34; r $t3 = 0x1404422a7 } .else { .printf "SEED control was %u\n", @rax; r rax = 0n7001; r $t3 = 0x141fb24d5 }
 ba0 e1 @$t3 "$$>< C:/games/me_lab/sd_first.txt"
 gc

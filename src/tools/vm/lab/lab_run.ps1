@@ -44,6 +44,10 @@ function Invoke-Match($name) {                                    # returns '' w
     Save-Picture "$o\end.png"
     if ($keys.ExitCode -ne 0) { return "keys stopped: $((Get-Content "$o\replay_$($name)_$part.log" -Tail 1 | ConvertFrom-Json).reason)" }
     if (-not (Select-String -Quiet 'match ended' "$o\me_$name.log")) { return 'no end of the match in the recording' }
+    if ($Seeds) {
+      $set = @(Select-String '^SEED (match|officials|sub|team 2|control|action \d+) ' "$o\seeds.log" | ForEach-Object { $_.Matches[0].Value } | Sort-Object -Unique).Count
+      if ($set -lt 30) { return "only $set of 30 start numbers were set" }          # match, officials, sub, team 2 (so also team 1), control, 25 actions (22 players, 3 officials)
+    }
     return ''
   } finally {
     Set-Content "$o\me_record.stop" ''; if ($rec) { [void]$rec.WaitForExit(30000) }

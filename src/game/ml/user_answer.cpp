@@ -229,6 +229,23 @@ void post(World& w, Negotiation n, Contract& c, int status, uint32_t today, std:
   add_negotiation(w.deals, 0, std::move(n));  // the user tracker replaces its copy (same subject)
 }
 
+// A player the user club is selling refuses the buyer's PlayerContract (only an unsignable player does: ComAgent_AnswerAgreesNibble3 agrees
+// to every other, so a counter cannot occur). The answer's kind-2 round reaches the CPU buyer's ComAgent_RunDealStep and, at status 2,
+// ComAgent_OnCounterOffer (0x140F95500): every last contract of the group gets status 2; a contract whose round ends with the window (the
+// TeamContract) is purged from the agent's lists, another (the PlayerContract) is closed today. The user's own slot closes at the next
+// tracker step (status 2). Static, probable (session 146).
+void refused_by_sold_player(World& w, uint16_t contract, DealsReport* r) {
+  const std::optional<std::vector<uint16_t>> parts = agent_group_last_contracts(w.deals, contract);
+  if (!parts) return;
+  for (uint16_t id : *parts) find_mut(w.deals.station, id)->status = 2;
+  for (uint16_t id : *parts) {
+    const Contract* c = find_contract(w.deals.station, id);
+    if (!c) continue;
+    if (round_uses_window_end(w.manager_club, 1, *c)) agent_purge(w.deals, id);
+    else on_slot_closed(w.deals, Negotiation{{Round{id, 1, kDateInvalid, kDateInvalid}}}, kDateInvalid, kDateInvalid, r);
+  }
+}
+
 // ComAgent_SendNegotiation (0x140F94600). `stage` = the agent list the entry came from (0..3): the contract kind for a kind-1 round, the
 // contract kind + 2 for a kind-2 round to the CPU (A7 I4b reading 1.2); only the status 3 / 4 excluded test reads it.
 void send(World& w, const MlTables& t, const Negotiation& n, uint32_t today, pes::competition::Xorshift128& rng, DealsReport* r,
@@ -254,15 +271,10 @@ void send(World& w, const MlTables& t, const Negotiation& n, uint32_t today, pes
     if (r) r->answers.push_back({c->id, uint8_t(v), a.chance, a.drew});
   }
   const uint8_t round_kind = n.rounds.back().kind;
-  if (a.incoming_pc && (v == 1 || v == 2)) {
-    // A7 I3b: the player's refusal (OnCounterOffer on the CPU side) and counter to a CPU buyer are not read: fail closed after the draw.
-    if (issues) issues->push_back("incoming PlayerContract " + std::string(v == 1 ? "countered" : "refused") + ": the CPU buyer's handling is "
-                                  "not read (contract " + std::to_string(c->id) + "; nothing posted; RNG not the game's from here)");
-    mark_boundary(w, c->id, today);
-    return;
-  }
   if (v == 2) {
+    const uint16_t id = c->id;
     post(w, n, *c, 2, today, issues);
+    if (a.incoming_pc) refused_by_sold_player(w, id, r);
   } else if (v == 3 || v == 4) {
     const bool excluded = (stage >= 2 && stage <= 3 && round_kind == 1) || (stage <= 1 && round_kind == 2);
     if (!excluded) post(w, n, *c, 3, today, issues);

@@ -135,6 +135,11 @@ struct ReOffer {
   std::optional<uint32_t> end;
   std::optional<std::array<int32_t, 4>> options;  // the four bonus option values, by option kind
   std::optional<int32_t> offer_value;
+  // A loan's buy-out terms, as OfferCommand's (a loan takes `fee` and these; the contract terms above are Invalid there, and these on any
+  // other offer). Unset keeps the last round's option (session 146).
+  std::optional<bool> buyout;
+  std::optional<int32_t> buyout_value;
+  std::optional<int32_t> buyout_wage;
 };
 OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, DealsReport* r = nullptr,
                              pes::competition::Xorshift128* rng = nullptr);

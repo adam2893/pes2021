@@ -222,14 +222,14 @@ CommandReport run_exercise(World& w, const MlTables& t, const UserCommand& cmd, 
     return refuse(CommandResult::Unsupported, "exercise: the BuyOutOption's PlayerContract is not registered");
   if (lt->status != 5)
     return refuse(CommandResult::Unsupported, "exercise: the loan contract is not in force yet (the squad entry the game registers after the move is not ported)");
-  for (const auto& list : d.lists)
-    for (const TrackerSlot& slot : list)
-      for (const Negotiation& n : slot.negotiations) {
-        for (const Round& rd : n.rounds)
-          if (rd.contract == lt->id) return refuse(CommandResult::Unsupported, "exercise: the loan's tracker slot is still open (the next tracker step clears it)");
-        if (const Contract* c = negotiation_identity(d.station, n); c && c->kind == kContractTeam && c->subject == lt->subject)
-          return refuse(CommandResult::Unsupported, "exercise: another TeamContract negotiation with the same seller (AddNegotiation would take the answer there)");
-      }
+  // The new negotiation is a new contract, so the tracker files its answer in its own slot whatever other slots hold (Negotiation_SameSubject
+  // 0x140F77B80 compares the registered contract). Once the seller has agreed the game would run the whole command again; the UI's gate
+  // for that is not read.
+  if (lt->buyout->byte_10 != 0 && std::any_of(d.station.contracts.begin(), d.station.contracts.end(), [&](const Contract& c) {
+        return c.kind == kContractTeam && c.buyer == lt->buyer && c.subject == lt->subject && c.player == lt->player &&
+               is_invalid_date(c.loan_date) && c.status >= 3 && c.status <= 5;
+      }))
+    return refuse(CommandResult::Unsupported, "exercise: the buy-out is agreed already");
   if (!rng) return refuse(CommandResult::Unsupported, "exercise: the seller's synchronous answer needs the day's generator (none is drawn when the guard applies)");
   if (!answer_round_deadline(w, today)) return refuse(CommandResult::Unsupported, "exercise: the answer's round date needs events 5 and 8 (not held)");
 

@@ -239,6 +239,60 @@ int main() {
             y.deals.lists[0][0].negotiations[0].rounds.front().contract == ry.contracts[0] &&
             y.deals.lists[0][0].negotiations[1].rounds.front().contract == ry.contracts[1]);
     }
+    // The next offer after the club's answer (session 146; 0x140F006C0, 0x140F78EA0): the option of the last round is copied with its
+    // PlayerContract's terms into the draft's own copy; an option of an earlier round comes back switched off; none at all: a new one.
+    if (ry.contracts.size() == 2 && f0 && f1) {
+      auto answered = [](World& w) {  // each negotiation gets the club's kind-2 round on its last contract
+        for (Negotiation& g : w.deals.lists[0].back().negotiations)
+          if (g.rounds.back().kind == 1) g.rounds.push_back(Round{g.rounds.back().contract, 2, w.date, w.date});
+      };
+      auto again = [&](World& w, std::optional<bool> on, std::optional<int32_t> value, std::optional<int32_t> wage) {
+        answered(w);
+        ReOffer ro;
+        ro.slot = w.deals.lists[0].size() - 1;
+        ro.fee = *f1 + 1000;
+        ro.buyout = on; ro.buyout_value = value; ro.buyout_wage = wage;
+        return run_user_reoffer(w, t, ro);
+      };
+      auto con = [](const World& w, uint16_t id) { return find_contract(w.deals.station, id); };
+      const int32_t bv = int32_t(uint32_t(*f0) - uint32_t(*f1));
+      const World y0 = y;
+      World a1 = y0;
+      const auto r1 = again(a1, std::nullopt, std::nullopt, std::nullopt);
+      CHECK(r1.result == OfferReport::Result::Done && r1.contracts.size() == 2);
+      if (r1.contracts.size() == 2) {
+        const Contract *pc = con(a1, r1.contracts[0]), *tc = con(a1, r1.contracts[1]);
+        CHECK(pc && pc->kind == kContractPlayer && pc->wage == 55047 && pc->status == 1 && r1.contracts[0] != ry.contracts[0]);
+        CHECK(tc && tc->fee == *f1 + 1000 && tc->buyout && tc->buyout->held == r1.contracts[0] && tc->buyout->value == bv && tc->buyout->wage == 55047);
+        CHECK(con(a1, ry.contracts[1])->buyout->held == ry.contracts[0]);  // the first offer keeps its own
+        const auto& g = a1.deals.lists[0].back().negotiations;
+        CHECK(g.size() == 2 && g[0].rounds.size() == 3 && g[1].rounds.size() == 3 && g[0].rounds.back().contract == r1.contracts[0] &&
+              g[1].rounds.back().contract == r1.contracts[1] && g[1].rounds.back().kind == 1);
+      }
+      const auto r2 = again(a1, false, std::nullopt, std::nullopt);  // switched off: the loan alone
+      CHECK(r2.contracts.size() == 1 && con(a1, r2.contracts[0])->kind == kContractTeam && !con(a1, r2.contracts[0])->buyout);
+      CHECK(a1.deals.lists[0].back().negotiations[0].rounds.size() == 4 && a1.deals.lists[0].back().negotiations[1].rounds.size() == 5);
+      const World a2 = a1;
+      CHECK(again(a1, std::nullopt, std::nullopt, std::nullopt).contracts.size() == 1);  // an earlier round's option stays off
+      World a3 = a2;
+      const auto r3 = again(a3, true, bv + 5, 60000);
+      CHECK(r3.contracts.size() == 2 && con(a3, r3.contracts[0])->wage == 60000 && con(a3, r3.contracts[1])->buyout->value == bv + 5 &&
+            con(a3, r3.contracts[1])->buyout->held == r3.contracts[0] && con(a3, r3.contracts[1])->buyout->wage == 60000);
+      World x1 = x;  // a loan offered without the buy-out, then with it
+      const auto r4 = again(x1, true, std::nullopt, std::nullopt);
+      CHECK(r4.contracts.size() == 2 && con(x1, r4.contracts[0])->kind == kContractPlayer && con(x1, r4.contracts[1])->buyout &&
+            con(x1, r4.contracts[1])->buyout->value == bv && con(x1, r4.contracts[1])->buyout->held == r4.contracts[0] &&
+            con(x1, r4.contracts[0])->end == make_date(2024, 8, 31));
+      const auto& g4 = x1.deals.lists[0].back().negotiations;
+      CHECK(g4.size() == 2 && g4[0].rounds.back().contract == r4.contracts[1] && g4[1].rounds.size() == 1 && g4[1].rounds[0].contract == r4.contracts[0]);
+      World bad = y0;
+      answered(bad);
+      const auto s0 = snap(bad);
+      ReOffer ro;
+      ro.wage = 1;
+      ro.slot = bad.deals.lists[0].size() - 1;
+      CHECK(run_user_reoffer(bad, t, ro).result == OfferReport::Result::Invalid && snap(bad) == s0);
+    }
     // enabled with value 0: pruned as in A1
     World z = seeded({});
     const auto rz = loan_offer(z, cmdid, p, sel, true, 0, std::nullopt);

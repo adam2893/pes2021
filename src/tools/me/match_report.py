@@ -27,23 +27,24 @@ import recording  # noqa: E402
 NOT_STATE = {'info.state': (44, 45, 46, 47, 49, 50, 53, 54, 57, 58, 61, 62), 'player.action': (9, 10, 11), 'player.root': (9, 10, 11, 45, 46, 47),
              'player.clips': (13, 14, 15, 29, 30, 31, 45, 46, 47, 86, 87, 122, 123), 'player.motion': (17, 18, 19, 59, 66, 67, 69, 70, 71),
              'player.move': (18, 19, 30, 31)}
-# The same for two starts of the game, measured with the present recorder on three matches from equal start numbers (one pair with 19,687 equal frames, two with
-# 1,070 each): bytes that stayed different for more than three frames. Memory that nothing writes, the protected value, and in "random" and "pad" numbers that the
+# The same for two starts of the game, measured with the present recorder on six pairs of matches from equal start numbers (19,687 and 18,363 equal frames, two
+# with about 2,400 and two with 1,070): bytes that stayed different for more than three frames. Memory that nothing writes, the protected value, and in "random" and "pad" numbers that the
 # match does not use. A pair with other leftovers may show more.
 TWO_STARTS = {
     'info.state': '40-63',
-    'pad': '181-183 1261 1263 1621-1623 1981 1983 2341-2343 2701-2703 3601 3781 3783 4141-4143',
+    'pad': '181-183 541-543 901-903 1261-1263 1621-1623 1981-1983 2161 2341-2343 2521 2701-2703 3061-3063 3421-3423 3601 3781-3783 '
+        '4141-4143 4321-4323',
     'player.action': '31 38-39',
-    'player.body': '189-191 209-211 235 274-275 293-295 319 358-359 429-431 439-443 472-475 480-483 505-507 548-551 577-579 586-587 745-747 '
-        '800-803 808-811 817-819 838-839 844-847',
+    'player.body': '189-191 209-211 235 274-275 293-295 319 358-359 429-431 439-443 456-459 464-467 472-475 480-483 505-507 548-551 577-579 '
+        '586-587 745-747 800-803 808-811 817-819 838-839 844-847',
     'player.clips': '220-223',
     'player.motion': '12-19 46-47 65-67 76-79 97-99 109-111 116-119',
     'player.move': '21-23 25-27 45-47 66-67',
     'player.type': '5 11',
-    'random': '52 65-67 105-107',
-    'touch': '312-313 320-324 328 332 336-339 360-361 368-372 376 380 384-387 392-400 404-408 416-420 424-425 428 432-434 436 440 444 '
-        '448 450 452 456 458 464-468 472 476 480-482 484 488 492 496 500-504 508-516 520-524 528-530 541 544 552 556 560 562 564 '
-        '568-570 572 576 584-591',
+    'random': '52 65-71 105-108',
+    'touch': '312-313 320-324 328 330 332 336-339 344-351 356-361 368-372 376-377 380 384-387 392-400 404-408 416-420 424-425 428 '
+        '432-434 436 440 444 448 450 452-456 458 460-468 472-476 480-484 488 492-493 496 500-504 508-516 520-524 528-530 541 544 '
+        '552 556 560 562 564 568-570 572 576-578 584-591',
 }
 # Written by the object's own step and again by the draw step of the same frame; the recorder can read in between. An offline run keeps the
 # first value in "<object>.step".

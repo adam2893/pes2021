@@ -1,8 +1,8 @@
 # From the start of the game to the match menu, "Kick Off" selected (lab_run.ps1, docs/me/vm-lab.md). Keys: ENTER = confirm, ESC = back, W = the Y button.
 # Each key waits for its menu by name (lab_screen.ps1). The steps count on me_lab\clean_saves: every setting at its default when the match menu opens.
-max_runtime 600
+max_runtime 780
 max_events 200
-expect screen title$ within 180
+expect screen title$ within 360
 1500 tap ENTER 120
 expect screen message$ within 120
 1000 tap ENTER 120

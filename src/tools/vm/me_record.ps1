@@ -5,7 +5,8 @@
 # usage: powershell -ExecutionPolicy Bypass -File me_record.ps1 [-Tag t] [-Out dir] [-DumpAfter seconds] [-Minutes m] [-SelfTest]
 #   -DumpAfter s   one snapshot per run, in open play with the ball faster than 10 m/s, at least s seconds after recording starts; 0 = none
 #   -DumpKind l    more snapshots, each taken once: list of kind:height, for example 24:1.3,18:0.4. Taken when a player starts an action of this
-#                  kind (action object +9305) while the ball is higher than that: headers and volleys, 15 to 30 frames before the contact
+#                  kind (action object +9305) while the ball is higher than that: headers and volleys, 15 to 30 frames before the contact.
+#                  Set pieces too, 20 to 100 frames before the kick, with height 0: 18 and 19 free kick or corner, 98 goal kick, 99 and 100 throw-in, 104 penalty
 #   -Folder dir    only the game started from this folder. For the lab copy (docs/me/vm-lab.md), which runs under another Windows account:
 #                  the recorder then needs an elevated window. Never use such a recording as a reference capture.
 #   -SelfTest      runs the recorder on a made-up memory image (no game needed) and prints "selftest ok"
@@ -280,9 +281,9 @@ try {
     $t0 = Get-Date; $had = $rec.Frames                         # one second of polling between layout checks
     while (((Get-Date) - $t0).TotalSeconds -lt 1) {
       if ($rec.Poll()) { if ($rec.Phase -eq 1) { $playing++ } } else { [Threading.Thread]::Sleep(1) }
-      if ($rec.Phase -ne 1) { continue }
+      if ($rec.Phase -ne 1 -and -not ($rec.Phase -eq 3 -and $kinds.Count)) { continue }
       $file = ''
-      if (-not $dumped -and $playing -ge 60 * $DumpAfter -and $rec.BallSpeed() -gt 10) { $file = "me_$Tag.dmp" }
+      if (-not $dumped -and $rec.Phase -eq 1 -and $playing -ge 60 * $DumpAfter -and $rec.BallSpeed() -gt 10) { $file = "me_$Tag.dmp" }
       elseif ($kinds.Count) { $k = $rec.Prepared($kinds); if ($k) { $file = "me_$($Tag)_k$k.dmp" } }
       if (-not $file) { continue }
       [Threading.Thread]::Sleep(3)                             # still the same frame 3 ms later: the simulation is between two updates

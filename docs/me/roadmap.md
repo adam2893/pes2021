@@ -70,7 +70,7 @@ Rules for the port: all match state in plain values, all random numbers from nam
 For the original: write recorded seeds at match start in an isolated test session, and check that the match repeats.
 **Done when:** the port gives the same checksum for every frame after a restore at any frame; and for the original, two runs with equal
 seeds and no input stay equal for a full half, or the first difference is explained.
-**State:** the half about the original is done on 2026-12-23: two starts of the game played the same first half, 19,857 frames, bit for bit (`findings.md`, "two starts of the game, one match"). The half about the
+**State:** the half about the original is done on 2026-12-23: two starts of the game played the same first half, 19,857 frames, bit for bit (`findings.md`, "two starts of the game, one match"). Limit found on 2026-12-24: after a goal the matches part, because the game waits a varying time for the goal scene. The half about the
 port needs a port with match state, so it stays open until M1.
 **Needs the user:** no.
 
@@ -85,6 +85,7 @@ An experiment is a small text file: situation, change, seeds, number of runs, wh
   VM and fetches the files. Fixed scenarios use edited position files and the forced kick, only in a separate copy of the game.
 
 **Done when:** ten matches run overnight without a person, every run is complete or marked failed, and the VM is restored after each.
+**State:** met on 2026-12-24: eight complete, two marked failed because the game started too slowly (`findings.md`, "ten matches in one night").
 **Needs the user:** no. The separate game copy was approved on 2026-12-22 and exists since 2026-12-23. In Coach Mode the computer plays both teams, so the keys of a match
 are only the menus; the input replayer sends them.
 

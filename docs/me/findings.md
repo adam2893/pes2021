@@ -937,8 +937,8 @@ For F4 this is good news: the numbers to write at the start of a match for a rep
 ## 2026-12-23: two starts of the game, one match (F4, game half)
 
 **Two separate starts of the original game played the same first half, 19,857 frames long, to the last bit.** Only the numbers that the game takes from the clock were replaced
-(lab copy, through a debugger). Players, officials, ball, kicks and all recorded generators agree. So a match is fixed by its start numbers, and an experiment can repeat a
-match and change one thing in it.
+(lab copy, through a debugger). Players, officials, ball, kicks and all recorded generators agree. So a match is fixed by its start numbers **up to the first goal or half time**
+(corrected on 2026-12-24, see "ten matches in one night": this half had no goal), and an experiment can repeat that stretch and change one thing in it.
 
 | | Runs `s11_01` and `s15_01`, computer against computer, no input during play |
 |---|---|
@@ -1022,3 +1022,52 @@ Player 4 meets a falling ball of 43 km/h at 0.45 m (kick type 43, contact group 
 
 **Limits of both.** One header and one volley. The causes "running across" and "past the body" did not occur with the head. The other sort of header (kick types 11, 13, 20, 21) was not tried. The factor of the direction and
 w are taken from the running original, not computed.
+
+## 2026-12-24: ten matches in one night, and how far equal start numbers carry (F5, game half)
+
+**Ten matches ran with nobody at the machine: eight complete, two marked `FAILED` with a reason.** Run `night1`, 3 hours 6 minutes, match numbers 1 1 2 2 3 3 4 4 5 5.
+
+| | |
+|---|---|
+| Complete | 02 to 08 and 10, 19 to 26 minutes each |
+| Failed | 01: no window within 90 s. 09: still on the loading ring after 180 s (picture). Both are slow starts of the game; the loop went on by itself |
+| Restored | saved settings copied back before every match; afterwards the seven live saves and the original program had their old hashes, and no file in the original folder was newer |
+| Changed since | waits raised to 180 s for the window and 360 s for the title |
+
+**Three complete pairs with equal numbers, compared with `match_report.py`:**
+
+| Pair | Number | Equal until | What happens there |
+|---|---|---|---|
+| 07, 08 | 4 | frame 18,597 | half time; no goal before |
+| 05, 06 | 3 | frame 2,521 | 56 and 67 frames after a goal, the goal scene starts |
+| 03, 04 | 2 | frame 2,466 | the first frame after a goal |
+
+- **Correction: a match repeats until its first goal or half time, not for a whole half in general.** The pair of 2026-12-23 had no goal in its first half.
+- **Why a goal ends it** (read; the last step is **probable**): byte +4535 of the match information stays 1 until the goal scene begins. The match control clears it (0x14044B5F0) when the status of the scene
+  (`Control` +472) is 10. The status machine 0x14047C830 waits in status 3 until the scene object reports 4 at its own +472, then in status 4 for a screen effect, then takes one frame per status. The wait
+  in status 3 looks like loading from disk: for the same goal it took 49 and 60 frames with number 2, 56 and 67 with number 3. In the equal stretch of the runs `s8_01`, `s11_01` and `s15_01` two free kicks
+  had equal waits (213 and 193 frames). Other free kicks took 145 to 182 frames, so a scene before a free kick may vary too (**guess**; no equal pair shows it). The players walk during the wait, so its
+  length changes the match.
+- **Half time ends with a key of our own script** (**probable**): both runs of the pair 07, 08 leave the pause next to the ENTER that the script sends, and the script cannot hit one exact frame.
+- **Not explained:** in run 04 player 3 was not in the group that reacts to the goal (touch record +532, ten players instead of eleven), so the `Sub` generator drew 39 numbers instead of 40. This
+  happened in the frame of the goal, before any scene. The other three runs with this goal had eleven. The reactions are chosen in 0x140504D20 and the functions below it.
+- **Use:** take experiments from the stretch before the first goal, or continue offline from an image. Fixing the scene status through the debugger would be possible; it is not needed now.
+- **A changed match number changes the match:** 5 and 1000003 (the runs of 2026-12-23) part from 1 at frame 801, 4 parts from 1 at frame 3,478. Numbers 2 and 3 played the same match up to the goal at frame 2,466.
+- `match_report.py` got more bytes that are no match state (`TWO_STARTS`); with them it names the frames in the table by itself.
+
+### Set pieces in these recordings (confirmed: 104 restarts, by place on the pitch)
+
+Match information +5460 is the kind of restart. It keeps its value until the kick.
+
+| +5460 | Restart | Place of the ball | Seen | Action kinds of the taker (action object +9305) |
+|---|---|---|---|---|
+| 1 | kick-off | 0, 0 | 30 | 22 |
+| 2 | throw-in | side line, 34 m | 13 | 99 (35 to 42 km/h) and 100 (40 to 76 km/h) |
+| 3 | goal kick | 47.8, 2.6 | 26 | 22 low (84 to 89 km/h, 6 to 8 degrees), 98 high (103 to 106 km/h, 20 degrees) |
+| 4 | corner | 52.3, 33.2 | 16 | 18 high (91 to 99 km/h, 14 to 17 degrees), 22 low (42 to 77 km/h) |
+| 5 | free kick | anywhere | 18 | 18 (13 times), 19 (3), 22, 25 |
+| 6 | penalty | 41.6, 0 | 1 | 104 |
+| 7 | end of a half | | 16 | |
+
+- The taker's action starts 75 to 96 frames before the kick, for a throw-in 20 frames. The recorder can take images there now (`-DumpKind 18:0,98:0,99:0`).
+- That kind 25 is a shot is a **guess** (one free kick, 107 km/h). The errors and the spin of set pieces are not checked yet.

@@ -6,7 +6,7 @@
 #   me_lab\rec\<tag>_<nn>\ and ends with one line in me_lab\runs_<tag>.log: "complete" or "FAILED" with the reason and a picture.
 #   -Seeds   a debugger puts fixed numbers in place of the clock at match start (sd_*.txt). The list holds the match number of each match, from the
 #            front again when it ends; equal numbers give equal matches. Such recordings are never reference captures.
-#   -DumpKind   memory images of headers and volleys, 5 GB each: see me_record.ps1.
+#   -DumpKind   memory images of headers, volleys and set pieces, 5 GB each: see me_record.ps1.
 #   Stop: create me_lab\lab_run.stop (ends after the match that is running).
 param([Parameter(Mandatory = $true)][string]$Tag, [int]$Count = 1, [ValidatePattern('^(\d{1,9}(,\d{1,9})*)?$')][string]$Seeds = '', [string]$DumpKind = '')
 $d = 'C:\games\me_lab'; $lab = 'C:\games\PES2021_lab'; $saves = 'C:\Users\peslab\Documents\KONAMI'

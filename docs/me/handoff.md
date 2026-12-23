@@ -1,15 +1,15 @@
 # Match engine handoff
 
-Updated 2026-12-23. Scope, decisions and criteria: `docs/me/README.md`. Evidence: `docs/me/findings.md`, `docs/me/animation.md`.
+Updated 2026-12-24. Scope, decisions and criteria: `docs/me/README.md`. Evidence: `docs/me/findings.md`, `docs/me/animation.md`.
 
 ## State
 
 - **F2 done: the original match engine runs offline.** From one memory image the game's own code computes the following frames on the Mac, equal to the recorded
   match in every compared byte (507 frames with the ball at rest; 162 frames with a header and a volley). `src/tools/oracle/match_frames.py` runs frames, `src/tools/me/replay_frames.py` stores them as a run and compares them
   with a recording. Result, substitutions and limits: `findings.md`, "a whole frame offline".
-- **F5, game half, works:** the VM has a separate game copy (`docs/me/vm-lab.md`). There the computer plays both teams, keys and recorder run by script, and whole matches finish with nobody at the VM
-  (`s8_01`, `s11_01`, `s15_01`). Still open: ten matches in one night. One start in about ten hung on the loading ring; the loop marks it `FAILED` and goes on.
-- **F4, game half, done: equal start numbers give an equal match.** Two starts of the game played the same first half bit for bit (19,857 frames); the second half begins one frame earlier or later, by the real
+- **F5, game half, done:** the VM has a separate game copy (`docs/me/vm-lab.md`). There the computer plays both teams, keys and recorder run by script, and whole matches finish with nobody at the VM
+  Ten matches in one night: eight complete, two marked `FAILED` because the game started too slowly (`findings.md`, "ten matches in one night").
+- **F4, game half, done: equal start numbers give an equal match until the first goal or half time.** Two starts of the game played the same first half bit for bit (19,857 frames); the second half begins one frame earlier or later, by the real
   clock (`findings.md`, "two starts of the game, one match"). `lab_run.ps1 -Seeds <match number>`.
 - **F5, oracle half, done:** `src/tools/me/kick_experiment.py` reads a small text file (kick, player, direction, power, abilities, seeds of the kick error)
   and writes one line per kick, all from the original code. It covers kicks of the player on the ball only. Results so far: which generator makes the kick error,
@@ -33,8 +33,8 @@ Updated 2026-12-23. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 
 ## Next
 
-1. F5: the run `night1` (ten matches in pairs of equal numbers, started 2026-12-23 23:32 local time) must end with every match complete or marked `FAILED`; compare the pairs with `match_report.py`.
-2. Set pieces: find corners, free kicks and penalties in the night recordings (`tools/kinds.py`), then images of them (`-DumpKind`).
+1. Set pieces: images from the lab run `sp1` (numbers 7001 and 5, `-DumpKind 18:0,98:0,99:0,19:0`), then the original offline against the recording, then the error rules, as for the header and the volley.
+2. Why one run of four chose ten instead of eleven players for the reaction to a goal (`findings.md`, "ten matches in one night"): not explained.
 3. A later session with the user: match C and practice; needs a controller.
 4. Left for M3, reading only: which clip a sharp turn takes (0x1406D6780), when a runner goes into side steps (0x1406D2F60), the conditions of the other movement states, contacts, one goalkeeper.
 5. Before integration: `gates.sh` on the final unchanged branch, then ask the user. Not requested yet.

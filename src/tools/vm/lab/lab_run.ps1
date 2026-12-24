@@ -64,7 +64,7 @@ function Invoke-Match($name, $number) {                                    # ret
         $dbg = Start-Process $cdb -PassThru -WindowStyle Hidden -ArgumentList '-pd', '-G', '-p', $game.Id, '-c', ('"r $t7 = 0n{0}; r $t8 = 0n{1}; r $t0 = {2}; $$>< C:/games/me_lab/sd_main.txt"' -f $number, $SceneWait, [int]($Kicks -ne '')), '-logo', "$o\seeds.log"; Start-Sleep 10
       }
       $log = $(if ($part -eq 'menu') { $screens } else { "$o\me_$name.log" })
-      Get-Content "$d\lab_$part.txt" | ForEach-Object { if ($_ -notmatch '^\[(\w+)\] (.*)') { $_ } elseif ($Options -split ',' -contains $Matches[1]) { $Matches[2] } } | Set-Content "$o\keys_$part.txt"
+      Get-Content "$d\lab_$part.txt" | ForEach-Object { if ($_ -notmatch '^\[(-?)(\w+)\] (.*)') { $_ } elseif (($Options -split ',' -contains $Matches[2]) -ne ($Matches[1] -eq '-')) { $Matches[3] } } | Set-Content "$o\keys_$part.txt"
       $keys = Start-Process powershell.exe -PassThru -Wait -WindowStyle Hidden -ArgumentList ($run + "$d\replay_input.ps1", '-Script', "$o\keys_$part.txt", '-Watch', $log, '-OutDir', $o, '-Tag', "$($name)_$part")
       if (-not $eye.HasExited) { Stop-Process -Id $eye.Id -Force }
       if ($keys.ExitCode -ne 0) { break }

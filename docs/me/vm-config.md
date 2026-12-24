@@ -10,7 +10,7 @@ jellyfin"). Only the virtual machine "Windows 10" and its own disk were changed.
 | Hyper-V features and timers | basic; Windows used the slow ACPI timer (3.58 MHz) | runtime, stimer, reset, frequencies, tlbflush, ipi, hypervclock; 10 MHz | same |
 | Disk of the VM | 100 GB | 200 GB (sparse, on the array as before), C: extended | not practical; harmless |
 | Virtual display driver | graphics device "default" | the Arc B580 | `C:\VirtualDisplayDriver\vdd_settings.xml.me_before` |
-| Screens | the emulated VGA screen and the virtual one | only the virtual one (1440 x 900) | `DisplaySwitch /extend` |
+| Screens | the emulated VGA screen and the virtual one | only the virtual one (1440 x 900; after a restart Windows comes up with 1280 x 800, and `lab_run.ps1` sets 1440 x 900 until the next restart) | `DisplaySwitch /extend` |
 | Service `ESRV_SVC_QUEENCREEK` (Intel usage statistics) | starts by itself | manual | set to Automatic |
 
 To undo the definition: shut the VM down, `virsh define` the saved file (`private-reference/me/vmconfig/win10_before.xml`), start it.

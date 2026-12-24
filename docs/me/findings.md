@@ -1120,12 +1120,14 @@ Images from the lab run `sp1` (match numbers 7001 and 5), replayed with `replay_
 | throw-in | `me_sp1_02_k99`, 3 | 71 | all equal |
 | goal kick | `me_sp1_02_k98`, 11 | 120 | equal; one frame was read by the recorder in the middle of a step |
 | corner | `me_sp1_01_k18`, 5 | 140 | equal apart from the frame of the image itself (2 areas), two frames read in the middle of a step, and three frames of the value that is written twice per frame |
-| free kick shot | `me_sw3_01_k25` (match number 3, frame 36,619), 20 | 127, of them 33 after the kick | equal apart from three frames of the same value (where players 7, 8 and 9 look) |
+| free kick shot | `me_sw3_01_k25` (match number 3, frame 36,619), 20 | 165, of them 71 after the kick | equal apart from three frames of the same value (where players 7, 8 and 9 look) |
 
-The free kick run ends at frame 36,746 because the original then calls 0x1409D6C20, whose body lies among the relocated functions and is not on the project's list. The only reason is its call of `sqrtf`, an import that the list of
+The first free kick run ended at frame 36,746 because the original then calls 0x1409D6C20, whose body lies among the relocated functions and is not on the project's list. The only reason is its call of `sqrtf`, an import that the list of
 allowed library functions does not hold. The oracle refused it, as it should. **Since 2026-12-24 `sqrtf` is allowed** (user decision) and the oracle stops at a negative argument (`pesemu.py`; tests in `tests/tools/pesemu_relocated_test.py`). Zero, positive numbers, -0
 and NaN only return a value, read in the library's code (0x34CE0, version 10.0.19041.3636). Six bodies joined the list, 1,590 in all: 0x143FA8420, 0x1440ECF40, 0x14415B290, 0x1448EEC30, 0x15B6EE400 and 0x15B6EFA70. An earlier count here said seven; the
-seventh, 0x144046290, also calls `atan2f` and stays out. The free kick run has not been repeated yet.
+seventh, 0x144046290, also calls `atan2f` and stays out. Repeated with the new list, the run goes on to frame 36,784: 165 frames, the first
+127 equal to the earlier run, and against the recording only the three frames of the table differ. It then stops at the relocated body 0x143F56560 (stub 0x140511190), which is not on the list because it holds an indirect jump, a form that `classify_relocated.py` does
+not model. It was not read.
 
 The kick or throw lies inside the compared stretch each time.
 

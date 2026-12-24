@@ -5,7 +5,7 @@ Updated 2026-12-24. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 ## State
 
 - **F2 done: the original match engine runs offline.** From one memory image the game's own code computes the following frames on the Mac, equal to the recorded
-  match in every compared byte (507 frames with the ball at rest; 162 frames with a header and a volley; 331 frames with a corner, a goal kick and a throw-in; 127 frames with a free kick shot, apart from one value that the recorder read in the middle of a step). `src/tools/oracle/match_frames.py` runs frames, `src/tools/me/replay_frames.py` stores them as a run and compares them
+  match in every compared byte (507 frames with the ball at rest; 162 frames with a header and a volley; 331 frames with a corner, a goal kick and a throw-in; 165 frames with a free kick shot, apart from one value that the recorder read in the middle of a step). `src/tools/oracle/match_frames.py` runs frames, `src/tools/me/replay_frames.py` stores them as a run and compares them
   with a recording. Result, substitutions and limits: `findings.md`, "a whole frame offline".
 - **F5, game half, done:** the VM has a separate game copy (`docs/me/vm-lab.md`). There the computer plays both teams, keys and recorder run by script, and whole matches finish with nobody at the VM
   Ten matches in one night: eight complete, two marked `FAILED` because the game started too slowly (`findings.md`, "ten matches in one night").
@@ -38,8 +38,8 @@ Updated 2026-12-24. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 
 1. A penalty against a real match: needs an image. The lab run `pn1` ended early, after one match without a penalty (number 21), because the VM crashed (`vm-lab.md`, "Crash of 24 December"). New plan: `-Options pk` in every run, so that a draw
    ends in a shoot-out, with `-DumpKind 104:0` for the image. Running since 14:11 AEDT: `or1`, number 5 twice, Club Brugge against Genk in rain. Compress images before the daily backup (5 GB each). Launch functions of types 25 and 56 to 61: not read.
-2. Run the free kick shot offline again. It stopped after 127 frames at the relocated body 0x1440ECF40, which calls `sqrtf`. That function is allowed since 2026-12-24, and the oracle stops at a negative argument. Six bodies were added to the list. The seventh,
-   0x144046290, also calls `atan2f` and stays out.
+2. The offline free kick runs for 165 frames (127 before `sqrtf` was allowed) and then stops at the relocated body 0x143F56560, which holds an indirect jump. The classifier does not model such jumps, so the body stays unread. Whether to model them is a question for the user when a
+   longer run after a shot is needed. 0x144046290 also stays out (`atan2f`).
 3. A later session with the user: match C and practice; needs a controller.
 4. Left for M3, reading only: the conditions of the other movement states, contacts, one goalkeeper. Sharp turns (with slipping and falling) and side steps are read (`animation.md`, "Which clip a sharp turn takes").
 5. Lab, prepared but not yet run in the game (`vm-lab.md`): kicks at an exact frame (`-Kicks`), a shoot-out after a draw, other teams and rain (`-Options`).

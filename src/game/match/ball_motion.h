@@ -33,7 +33,7 @@ struct BallState {
   float no_spin_time = 0;
   std::array<Vec3, 6> no_spin_sequence{};
   bool no_spin = false;
-  uint8_t no_spin_kind = 0;  // which way the list was made at the kick (0, 1, 2)
+  uint8_t no_spin_kind = 3;  // how the list was made at the kick (0, 1, 2); 3 without one
   int16_t surface = 1;       // 0..5; any other value counts as 1, as in the game
   Quaternion rotation;
 };

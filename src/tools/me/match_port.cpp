@@ -7,7 +7,7 @@
 #include <string>
 #include <type_traits>
 
-#include "match/ball_path.h"
+#include "match/ball_launch.h"
 
 namespace {
 using namespace pes::match;
@@ -48,7 +48,7 @@ void ball_state(const Memory& m, BallState& s) {
 void ball_path(const Memory& m, BallPath& p) {
   m(0, p.peak), m(12, p.slow_place), m(24, p.peak_height), m(28, p.drops.position), m(64, p.drops.frames), m(76, p.drop_on_pitch);
   m(80, p.bounces.position), m(116, p.bounces.frames), m(128, p.bounced), m(130, p.slow_frames), m(132, p.frames), m(136, p.points);
-  m.as<uint8_t>(10140, p.holder);
+  m(10140, p.holder), m(10141, p.surface), m(10568, p.velocity);
 }
 
 void ball(const Memory& m, Ball& b) {
@@ -93,6 +93,33 @@ void run_advance(Blocks b) {  // ball object, path, arguments (step, controlled)
   ball({b[3], true}, o), ball_path({b[4], true}, p);
 }
 
+// The part of a kick record that tells how the body met the ball.
+void body_contact(const Memory& m, BodyContact& c) {
+  m(236, c.deflection), m(240, c.body_normal), m(252, c.body_velocity), m(264, c.spin_transfer), m(268, c.real_kick_only);
+}
+
+void run_launch(Blocks b) {  // new state, kick record (empty: none), path, place, velocity, spin, arguments (real)
+  const World w = world(b[0], b[1], b[2]);
+  BodyContact contact;
+  BallPath p;
+  Vec3 from, velocity, spin;
+  uint32_t real = 0;
+  const bool touched = b[4].size != 0;
+  if (touched) body_contact({b[4], false}, contact);
+  ball_path({b[5], false}, p);
+  Memory(b[6], false)(0, from), Memory(b[7], false)(0, velocity), Memory(b[8], false)(0, spin), Memory(b[9], false)(0, real);
+  BallState s = launch_ball(from, velocity, spin, touched ? &contact : nullptr, real != 0, p, w.constants, w.world);
+  ball_state({b[3], true}, s);
+}
+
+void run_no_spin(Blocks b) {  // state, arguments (match frame)
+  BallState s;
+  uint32_t frame = 0;
+  ball_state({b[0], false}, s), Memory(b[1], false)(0, frame);
+  prepare_no_spin(s, frame);
+  ball_state({b[0], true}, s);
+}
+
 struct Entry {
   size_t blocks;
   void (*run)(Blocks);
@@ -101,6 +128,8 @@ const std::map<std::string, Entry> kFunctions{
     {"predict_path", {5, [](Blocks b) { run_path(b, predict_path); }}},
     {"extend_path", {5, [](Blocks b) { run_path(b, extend_path); }}},
     {"advance_ball", {6, run_advance}},
+    {"launch_ball", {10, run_launch}},
+    {"prepare_no_spin", {2, run_no_spin}},
 };
 }  // namespace
 

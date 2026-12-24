@@ -136,7 +136,7 @@ void extend_path(BallState& end, BallPath& path, const BallConstants& constants,
 }
 
 void advance_ball(Ball& ball, BallPath& path, const BallConstants& constants, const BallWorld& world, float step, bool controlled,
-                  uint16_t holder) {
+                  uint8_t holder) {
   if (path.drops.position[0].y >= 0.0f) {
     if (controlled || (path.point(0).position.y < kDropHeight && ball.now.velocity.y < 0.0f)) {
       path.drops = {};

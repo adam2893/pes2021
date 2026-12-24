@@ -2,6 +2,7 @@
 // Source: PES2021.exe 1.01.00, 0x140A92C80 (sine) and 0x140A92D40 / 0x140A92DC0 (arctangent).
 // fidelity: exact, NaN results compared as NaN and not by their bits. Criteria and results: docs/me/f1-math-criteria.md (F1-3).
 #pragma once
+#include "math/vector.h"
 
 namespace pes::math {
 
@@ -11,5 +12,8 @@ float table_sine(float degrees, float amplitude);
 
 // The angle of (x, y) in radians, up to about 0.01 off. For x = 0 it is plus or minus a quarter turn, never 0.
 float rough_atan2(float y, float x);
+
+// The direction of v on the pitch in degrees, 0 to 360: 0 along z, 90 along x; 0 for a vector without horizontal part (0x14046F230).
+float direction_degrees(const Vec3& v);
 
 }  // namespace pes::math

@@ -32,7 +32,8 @@ from spec_ball_motion import random_state  # noqa: E402
 
 REGISTRY, ENVIRONMENT, MODE, FRAME_RATE = 0x1436F3DC8, 704, 26, 0x14351AE54
 CONSTANTS = os.path.join(os.environ.get('PES_PRIVATE', ''), 'me/ball/cases.bin')  # holds the shipped ball.o section
-BALL_PATH, BALL_STATE, BALL_OBJECT = 10608, 268, 704
+BALL_PATH, BALL_STATE, BALL_OBJECT, KICK_RECORD = 10608, 268, 704, 288
+BALL_USED = 140                                     # of a state; behind it the inertia, which is the same in all
 PATH_REFERENCE, PATH_CHANGED = 1248, 0x140445670    # the ball's reference to the shared path; "changed", which asks for the copy at the end of the frame
 
 
@@ -57,10 +58,21 @@ def advance_blocks(c: 'PortCheck') -> list[Block]:
     return c.ball_world() + [c.block(ball, BALL_OBJECT), c.block(data, BALL_PATH), Block(0, step + struct.pack('<I', c.m.reg('r8') & 0xff))]
 
 
+def launch_blocks(c: 'PortCheck') -> list[Block]:
+    record, more = c.m.reg('rdx'), c.arguments(3)
+    return c.ball_world() + [c.block(c.m.reg('rcx'), BALL_USED), c.block(record, KICK_RECORD if record else 0), c.block(c.m.reg('r8'), BALL_PATH), c.block(c.m.reg('r9'), 12),
+                             c.block(more[0], 12), c.block(more[1], 12), Block(0, struct.pack('<I', more[2] & 0xff))]
+
+
+def no_spin_blocks(c: 'PortCheck') -> list[Block]: return [c.block(c.m.reg('rcx'), BALL_USED), Block(0, struct.pack('<I', c.m.reg('rdx') & 0xffffffff))]
+
+
 ORIGINALS = {
     'predict_path': Original(0x140876020, path_blocks),
     'extend_path': Original(0x140876200, path_blocks),
     'advance_ball': Original(0x140870E90, advance_blocks, (PATH_CHANGED, PATH_REFERENCE)),
+    'launch_ball': Original(0x140874860, launch_blocks),
+    'prepare_no_spin': Original(0x14086C1A0, no_spin_blocks),
 }
 
 
@@ -69,7 +81,7 @@ class CBlock(ctypes.Structure): _fields_ = [('data', ctypes.c_char_p), ('size', 
 
 class PortCheck:
     def __init__(self, library: str, m: MatchFrames, functions: list[str], mode: str) -> None:
-        self.m, self.swap = m, mode in ('swap', 'fault')
+        self.m, self.swap, self.calls_of = m, mode in ('swap', 'fault'), functions
         self.port = ctypes.CDLL(os.path.abspath(library)).match_port_call
         self.port.restype = ctypes.c_char_p
         raw = open(CONSTANTS, 'rb').read()
@@ -90,7 +102,11 @@ class PortCheck:
                 for at in return_sites(m, o.address): m.mu.hook_add(UC_HOOK_CODE, self._leave, name, begin=at, end=at)
         if mode == 'outside': m.mu.hook_add(UC_HOOK_MEM_WRITE, self._write)
 
-    def block(self, address: int, size: int) -> Block: return Block(address, bytes(self.m.read(address, size)))
+    def block(self, address: int, size: int) -> Block: return Block(address, bytes(self.m.read(address, size)) if size else b'')
+
+    def arguments(self, count: int) -> list[int]:
+        """The fifth and later arguments, at the entry of a function."""
+        return list(struct.unpack('<%dQ' % count, self.m.read(self.m.reg('rsp') + 0x28, 8 * count)))
 
     def ball_world(self) -> list[Block]:
         mode = self.m.pointer(self.m.pointer(REGISTRY) + ENVIRONMENT) + MODE
@@ -149,6 +165,7 @@ class PortCheck:
                 uc.emu_stop()
         self.m.mu.hook_add(UC_HOOK_CODE, stop, begin=ORIGINALS[name].address, end=ORIGINALS[name].address)
         self.m.frame()
+        if not found: raise RuntimeError('the frame does not call ' + name)
         self.open.clear()
         self.calls.clear()
         return found[0]
@@ -185,6 +202,33 @@ def watch_frames(c: PortCheck, count: int) -> None:
 
 
 def set_step(c: PortCheck, step: float) -> None: c.m.mu.reg_write(UC_X86_REG_XMM1, struct.unpack('<I', struct.pack('<f', step))[0])
+
+
+def made_up_launches(c: PortCheck, ball: int, r: random.Random) -> None:
+    """Kicks of all speeds and directions against a ball that comes in, with and without a body in its way; then their no-spin lists."""
+    m, u = c.m, r.uniform
+    data = m.pointer(m.pointer(ball + PATH_REFERENCE + 16) + 16) + BALL_PATH
+    state, record, path, place, velocity, spin = (m.alloc(n) for n in (BALL_STATE, KICK_RECORD, BALL_PATH, 12, 12, 12))
+    floats = lambda *v: struct.pack('<%df' % len(v), *v)
+    vector = lambda size: tuple(r.gauss(0, size) for _ in range(3))
+    m.write(path, m.read(data, BALL_PATH))
+    m.write(record, bytes(KICK_RECORD))
+    for _ in range(60):
+        n = vector(1)
+        size = sum(v * v for v in n) ** 0.5
+        m.write(path + 136, floats(*vector(20)))
+        way = vector(r.choice((0.0, 0.05, 0.3)))
+        q = [r.gauss(0, 0.5) for _ in range(4)]
+        m.write(path + 176, floats(*(a + b for a, b in zip(struct.unpack('<3f', m.read(path + 136, 12)), way)), *q, *vector(0.05)))
+        m.write(path + 10141, struct.pack('<b', r.randrange(6)))
+        m.write(path + 10568, floats(*(60 * v + r.gauss(0, 0.5) for v in way)))
+        m.write(record + 236, floats(r.choice((0.0, u(0, 1), 1.0)), *(v / size for v in n), *vector(r.choice((0.0, 0.05, 0.2))), r.choice((0.0, u(0, 1), 1.0))) + struct.pack('<B', r.random() < 0.5))
+        m.write(place, floats(u(-52, 52), u(0.108, 2.5), u(-34, 34)))
+        m.write(velocity, floats(*r.choice((vector(12), vector(3), (0.0, u(0, 9), 0.0), (0.0, 0.0, 0.0), (0.0, u(0, 5), u(-30, 30)), (u(-30, 30), 0.0, 0.0)))))
+        m.write(spin, floats(*r.choice((vector(4), (0.0, 0.0, 0.0), (u(-8, 8), 0.0, 0.0)))))
+        c.call('launch_ball', state, r.choice((record, record, record, 0)), path, place, velocity, spin, r.random() < 0.7)
+        m.write(state + 116, struct.pack('<BB', r.random() < 0.9, r.randrange(4)))
+        c.call('prepare_no_spin', state, r.choice((0, 1, 10, 11, r.randrange(200), r.randrange(100000), r.randrange(2**32))))
 
 
 def made_up_flight(c: PortCheck, ball: int, r: random.Random) -> None:
@@ -234,7 +278,8 @@ def main() -> None:
             ball = c.at_first('advance_ball')
             count, _, seed = frames.partition(':')
             r = random.Random(int(seed or 1))
-            for _ in range(int(count)): made_up_flight(c, ball, r)
+            make = made_up_launches if 'launch_ball' in c.calls_of else made_up_flight
+            for _ in range(int(count)): make(c, ball, r)
         else: watch_frames(c, int(frames))
         good = c.report()
         if c.record_limit:

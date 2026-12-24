@@ -12,7 +12,7 @@
 
 namespace pes::match {
 
-inline constexpr uint16_t kNoPlayer = 0xFF;
+inline constexpr uint8_t kNoPlayer = 0xFF;
 
 struct BallPoint {
   Vec3 position;
@@ -42,13 +42,20 @@ struct BallPath {
   bool bounced = false;         // since the kick
   uint16_t slow_frames = 0;     // frames since the kick below 1 km/h
   uint16_t frames = 0;          // since the kick
-  uint16_t holder = kNoPlayer;  // the player who has the ball in the hands or otherwise fixed to the body
+  uint8_t holder = kNoPlayer;    // the player who has the ball in the hands or otherwise fixed to the body
+  int8_t surface = 1;           // of the pitch
   std::array<BallPoint, kPoints> points{};
+  Vec3 velocity;                // of the ball in this frame, metres per second
 
   // Point i, or the last one for a larger i.
   const BallPoint& point(int i) const { return points[static_cast<size_t>(i < kPoints ? i : kPoints - 1)]; }
+  // The way of the step that leads to point i, in metres; for i = 0 the one the ball has just made.
+  Vec3 step(int i, float steps_per_second) const {
+    if (i != 0) return point(i).position - point(i - 1).position;
+    return {velocity.x / steps_per_second, velocity.y / steps_per_second, velocity.z / steps_per_second};
+  }
 };
-static_assert(sizeof(BallPath) == 12 + 4 + 12 + 2 * 48 + 8 + BallPath::kPoints * 40);
+static_assert(sizeof(BallPath) == 12 + 4 + 12 + 2 * 48 + 8 + BallPath::kPoints * 40 + 12);
 
 // What the ball's motion takes from the match.
 struct BallWorld {
@@ -76,6 +83,6 @@ void extend_path(BallState& end, BallPath& path, const BallConstants& constants,
 // One frame: moves the ball `step` points along its path (1 at normal speed). `controlled`: a player has the ball, so its landings no longer
 // matter.
 void advance_ball(Ball& ball, BallPath& path, const BallConstants& constants, const BallWorld& world, float step, bool controlled,
-                  uint16_t holder);
+                  uint8_t holder);
 
 }  // namespace pes::match

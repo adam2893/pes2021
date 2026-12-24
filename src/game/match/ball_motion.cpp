@@ -90,10 +90,7 @@ void rotate(Quaternion& q, const Vec3& spin, float spin_squared, float dt) {
   if (rate != 0.0f) axis = {spin.x / rate, spin.y / rate, spin.z / rate};
   const float half_angle = rate * dt * 0.5f;
   const float s = math::crt_sin(half_angle), c = math::crt_cos(half_angle);
-  const Vec3 r{axis.x * s, axis.y * s, axis.z * s};
-  const Quaternion n{((q.z * r.y - q.y * r.z) + q.x * c) + q.w * r.x, ((q.x * r.z - q.z * r.x) + q.y * c) + q.w * r.y,
-                     ((q.y * r.x - q.x * r.y) + q.z * c) + q.w * r.z, ((q.w * c - q.x * r.x) - q.y * r.y) - q.z * r.z};
-  q = normalised(n);
+  q = normalised(math::multiply({axis.x * s, axis.y * s, axis.z * s, c}, q));
 }
 
 float ground_height(const Vec3& p, bool raised_pitch) {

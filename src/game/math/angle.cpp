@@ -59,4 +59,13 @@ float rough_atan2(float y, float x) {
   return angle;
 }
 
+float direction_degrees(const Vec3& v) {
+  if (v.z == 0.0F && v.x == 0.0F) return 0.0F;
+  float turns = rough_atan2(v.x, v.z);
+  if (turns < 0.0F) turns += 2 * kPi;
+  const float degrees = turns * 57.295776F;
+  if (degrees < 0.0F) return degrees + 360.0F;
+  return degrees >= 360.0F ? degrees - 360.0F : degrees;
+}
+
 }  // namespace pes::math

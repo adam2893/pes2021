@@ -91,6 +91,8 @@ uint32_t add_record(World& w, Match m);
 void file_on_day(World& w, const Match& m);
 // Today's matches in the order of the day's row, which is the order the game plays them in (MatchSim_RunDay 0x141333AD0).
 std::vector<Match*> todays_matches(World& w);
+// The calendar's latest international duty day (day of the year) between the last stop (World::duty_from) and the day before `date`.
+std::optional<int> international_duty_day(const World& w, const MlTables& t, uint32_t date);
 void set_rules(const World& w, Match& m, int leg);
 
 // Captures the bounds a block draws while forwarding them to a trace the caller may have set.

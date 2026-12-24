@@ -32,12 +32,14 @@
 #include "contract_remap.h"
 #include "formats/pesdb/pesdb.h"
 #include "match/match_day.h"
+#include "ml/awards.h"
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
 #include "ml/national_knockouts.h"
 #include "ml/messages.h"
 #include "ml/objectives_cycle.h"
 #include "ml/season_build.h"
+#include "ml/user_tracker.h"
 #include "ml/user_training.h"
 #include "scout/scout_step.h"
 #include "ml/season_detail.h"
@@ -788,6 +790,85 @@ int training(const char* exe, const char* edit, const char* cases) {
   return 0;
 }
 
+// oracle_prod dayrules <edit> <exe>: rules of the user club's day that no capture shows, for spec_day_rules.py. Commands on standard input, each on
+// a fresh copy of the state:
+//   train <entry> <field> <done> <days>   skill_training_step with that entry's target and progress; prints `T <progress> <target> <field value>
+//                                         <messages 0x34> <their player> <their field>`
+//   bonus <match record> <player>         pay_bonus_clauses on that match's day, the player's club taken as the user's and his clauses worth 1
+//                                         (appearance), 10 (win), 100 (goal) and 1000 (clean sheet); prints `P <paid> <issues>`
+//   outcome <match record> <other leg or -1> <level>  team_match_outcome for the home and the away club, with both matches set to 1-1 when `level`
+//                                         is 1; prints `O <home> <away>`, -1 for not modelled
+//   terms <player> <offer value>          deserves_better_terms with one signed contract of that offer value; prints `B <0 or 1>`
+int dayrules(const char* edit, const char* exe) {
+  using namespace pes;
+  const auto t = platform::read_ml_tables(exe);
+  ml::World world = platform::load_ml_world(read_file(edit));
+  // The awards of finished competitions are not in EditData; a career has made them by then (ml::awards_day), so make the league's here.
+  if (const int league = ml::first_league_regulation(world, world.manager_club); ml::regulation_complete(world, league))
+    world.awards[league] = ml::season_awards(world, t, league);
+  std::string cmd;
+  while (std::cin >> cmd) {
+    ml::World w = world;
+    if (cmd == "train") {
+      size_t entry = 0;
+      int field = 0, done = 0;
+      uint32_t days = 0;
+      std::cin >> entry >> field >> done >> days;
+      for (auto& e : w.training) e.skill = ml::kNoSkill;
+      auto& e = w.training.at(entry);
+      e.skill = field;
+      e.acc.at(size_t(field)) = int16_t(done);
+      for (auto& m : w.messages) ml::message_clear(m);
+      ml::skill_training_step(w, t, days);
+      int posted = 0;
+      uint64_t who = 0;
+      int what = 0;
+      for (const auto& m : w.messages) if (m.id == ml::msg::kSkillLearned) { ++posted; who = m.a; what = m.w28; }
+      std::printf("T %d %d %d %d %llu %d\n", int(e.acc[size_t(field)]), e.skill, int(w.dev.at(size_t(e.ref & 0xFFFF)).f[size_t(field)]), posted, static_cast<unsigned long long>(who), what);
+    } else if (cmd == "bonus") {
+      uint32_t record = 0, player = 0;
+      std::cin >> record >> player;
+      const auto m = std::find_if(w.matches.begin(), w.matches.end(), [&](const ml::Match& x) { return x.record == record; });
+      if (m == w.matches.end() || player >= w.players.size()) return 2;
+      for (auto& team : w.teams) team.user = team.handle == w.players[player].team0;
+      for (auto& x : w.matches) if (x.date == m->date && x.record != record) x.recorded = x.played = false;  // the day's match is this one
+      ml::Contract c;
+      c.status = 5;
+      c.subject = player;
+      c.options = {1, 10, 100, 1000};
+      w.deals.station.contracts = {c};
+      w.finance.expense = 0;
+      std::vector<std::string> issues;
+      ml::pay_bonus_clauses(w, m->date, &issues);
+      std::printf("P %d %zu\n", w.finance.expense, issues.size());
+    } else if (cmd == "outcome") {
+      int record = 0, other = 0, level = 0;
+      std::cin >> record >> other >> level;
+      uint32_t home = 0, away = 0;
+      for (auto& m : w.matches) {
+        if (level && (int(m.record) == record || int(m.record) == other)) m.goals = {1, 1, 0, 0, 0, 0};
+        if (int(m.record) == record) { home = m.home; away = m.away; }
+      }
+      std::printf("O %d %d\n", ml::team_match_outcome(w, record, home).value_or(-1), ml::team_match_outcome(w, record, away).value_or(-1));
+    } else if (cmd == "terms") {
+      uint32_t player = 0, value = 0;
+      std::cin >> player >> value;
+      ml::Contract c;
+      c.id = uint16_t(w.deals.station.contracts.size());
+      c.serial = c.id + 1;
+      c.status = 5;
+      c.subject = player;
+      c.offer_value = value;
+      w.deals.station.contracts.push_back(c);
+      w.deals.entries.push_back(ml::reference(c));
+      w.deals.entries_known = true;
+      std::printf("B %d\n", int(ml::deserves_better_terms(w, t, player, w.date)));
+    } else return 2;
+    std::fflush(stdout);
+  }
+  return 0;
+}
+
 // oracle_prod scoutstep <exe>: commands on standard input, for spec_scout_step.py:
 //   load <edit> | patch <offset> <hex> | plan <header hex> <entries hex> | block <0x92C bytes hex> | ratings <15 numbers> |
 //   step <record> <mode byte> <s0> <s1> <s2> <s3> | quit
@@ -1007,6 +1088,7 @@ int main(int argc, char** argv) {
   if (argc >= 4 && std::string(argv[1]) == "devphase") return devphase(argv[2], argv[3]);
   if (argc >= 5 && std::string(argv[1]) == "training") return training(argv[2], argv[3], argv[4]);
   if (argc >= 3 && std::string(argv[1]) == "scoutstep") return scoutstep(argv[2]);
+  if (argc >= 4 && std::string(argv[1]) == "dayrules") return dayrules(argv[2], argv[3]);
   if (argc >= 4 && std::string(argv[1]) == "devstep") return devstep(argv[2], argv[3]);
   if (argc >= 5 && std::string(argv[1]) == "importance") return importance(argv[2], argv[3], argv[4]);
   if (argc >= 4 && std::string(argv[1]) == "fieldscan") return fieldscan(argv[2], argv[3]);

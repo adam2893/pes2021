@@ -1,5 +1,6 @@
 // Whole CPU match sim against probe 36: from each logged match state, simulating the match must give the state
-// logged at the next match (same ML day, no other draws between). Needs PES_DATA (exe rating tables) and
+// logged at the next match (same ML day, no other draws between). The matches of day 75 are in the dump of day 76 with their lineup entries:
+// player, 90 minutes, goals, assists, rating and position group of all 22 must be equal. Needs PES_DATA (exe rating tables) and
 // PES_PRIVATE (the private-reference directory with probe36/run36.log, edit36.bin, edit36b.bin); skips otherwise.
 #include <cstdio>
 #include <cstdlib>
@@ -68,6 +69,7 @@ int main() {
       ms.push_back(m);
     }
   }
+  int entries = 0, entries_ok = 0, scored = 0;
   int ok = 0, tried = 0, user = 0, bound_ok = 0, bound_tried = 0;
   for (size_t i = 0; i + 1 < ms.size(); ++i) {
     const M& m = ms[i];
@@ -79,7 +81,27 @@ int main() {
     rng.s = m.s;
     std::vector<uint32_t> trace;
     rng.trace = &trace;
-    pes::match::sim_cpu_match(h, a, pes::platform::load_tie_rules(E, size_t(m.ptr - base)), tables, rng);
+    const auto out = pes::match::sim_cpu_match(h, a, pes::platform::load_tie_rules(E, size_t(m.ptr - base)), tables, rng);
+    if (m.day == 75) {
+      const auto& D = dumps[76];
+      const auto rd = [](const std::vector<uint8_t>& e, size_t o, size_t n) { uint64_t v = 0; for (size_t k = n; k--;) v = v << 8 | e[o + k]; return v; };
+      const size_t rec = size_t(m.ptr - base);
+      CHECK(rd(D, rec + 4, 4) >> 30 & 1);
+      for (int side = 0; side < 2; ++side) {
+        const auto& xi = side ? out.xi_away : out.xi_home;
+        const auto& st = side ? out.stats_away : out.stats_home;
+        CHECK(xi.size() == 11 && st.size() == 11);
+        for (size_t k = 0; k < xi.size(); ++k) {
+          const size_t l = rec + 0x24 + 16 * (17 * size_t(side) + k);
+          const uint64_t fl = rd(D, l + 0xC, 4);
+          const uint64_t ref = rd(E, 0xADF4BC + ((side ? m.away : m.home) & 0x3FFF) * 0x690 + 0x14C + 8 * size_t(xi[k]), 8);  // the team record's squad
+          const pes::match::EntryStats got{uint8_t(D[l + 8]), uint8_t(D[l + 9]), uint8_t(fl >> 7 & 0x7F), uint8_t(fl >> 14 & 0xF)};
+          ++entries;
+          entries_ok += rd(D, l, 8) == ref && got == st[k] && (fl & 0x7F) == 90 && (fl >> 22 & 1);
+          scored += st[k].goals + st[k].assists;
+        }
+      }
+    }
     ++tried;
     ok += rng.s == ms[i + 1].s;
     // Bounds: the log holds every draw until its 15000 cap; a match counts when its logged draws are complete.
@@ -91,6 +113,8 @@ int main() {
   std::printf("CPU matches (days 75, 76): state after the sim equals the next match's state: %d of %d (user matches %d)\n",
               ok, tried, user);
   std::printf("draw bounds equal to the log, draw by draw: %d of %d\n", bound_ok, bound_tried);
+  std::printf("lineup entries of day 75 equal to the dump of day 76: %d of %d (%d goals and assists)\n", entries_ok, entries, scored);
+  CHECK(entries == 132 && entries_ok == entries && scored == 27);  // six matches
   CHECK(tried >= 40 && ok >= tried - 3);  // the last match of a day is followed by other systems' draws
   CHECK(bound_tried >= 40 && bound_ok == bound_tried);
   // A side with no lineup (an idle user club that ran out of players) must not crash the scorer pick (found by the idle audit, October 2024).

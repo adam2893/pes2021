@@ -19,6 +19,9 @@ inline constexpr uint32_t kInjury = 0x04;              // a: player, team: his c
 inline constexpr uint32_t kInjuryUser = 0x08;          // as kInjury, the user club's players only
 inline constexpr uint32_t kInjuryHealed = 0x09;        // a: player
 inline constexpr uint32_t kScoutedNobody = 0x0B;       // no payload; a scout record that holds nobody, once until its next find
+inline constexpr uint32_t kBestPlayer = 0x0F;          // a: player, w28: day index, w30: regulation; the awards of a finished competition (ml/awards.h)
+inline constexpr uint32_t kTopScorer = 0x11;           // as kBestPlayer
+inline constexpr uint32_t kTopAssists = 0x13;          // as kBestPlayer
 inline constexpr uint32_t kYouthListed = 0x16;         // a: player, w28: class (field 0x30, at most 7)
 inline constexpr uint32_t kCupQuarterFinal = 0x18;     // w28: day index, w2c: today, w30: regulation; also 0x19 (semi-final) and 0x1A (final)
 inline constexpr uint32_t kCompetitionFinished = 0x1B; // w28: day index, w2c: today, w30: regulation
@@ -27,18 +30,25 @@ inline constexpr uint32_t kLoanEnded = 0x1D;           // a: player
 inline constexpr uint32_t kPlayerLeft = 0x1F;          // a: player, team: the new club, w28: move kind, w2a: 1 when the fee reaches the held offer value
 inline constexpr uint32_t kPlayerLeftFree = 0x23;      // a: player, team: the new club; kind 0 without a fee
 inline constexpr uint32_t kScoutedSpecial = 0x24;      // a: player, team: his club, w28: search class 6..8, w2a: the value asked for
+inline constexpr uint32_t kBackTired = 0x29;           // no payload; one of the user's internationals is back below 100 stamina
+inline constexpr uint32_t kBackTiredQualifier = 0x2A;  // as kBackTired, from qualifiers (regulations 37..40)
+inline constexpr uint32_t kBackTiredContinental = 0x2B; // as kBackTired, from a continental national cup (41..46, 104)
+inline constexpr uint32_t kBackTiredWorldCup = 0x2C;   // as kBackTired, from the World Cup (34, 35)
 inline constexpr uint32_t kIncomingOffer = 0x2E;       // a: player, team: the buyer
 inline constexpr uint32_t kScoutedPlayers = 0x2F;      // a: the player when there is one, w28: how many
 inline constexpr uint32_t kGrowthSpurt = 0x33;         // a: player
+inline constexpr uint32_t kSkillLearned = 0x34;        // a: player, w28: the skill's field id (60..107)
 inline constexpr uint32_t kPlayerJoinedNote = 0x36;    // a: player; with kPlayerJoined
 inline constexpr uint32_t kTransferListed = 0x37;      // a: player the manager has put on, or left on, the transfer list
 inline constexpr uint32_t kWindowLastDay = 0x38;       // no payload
+inline constexpr uint32_t kRoleChanged = 0x39;         // a: player, w28: his new role (development phase); from the user development pass
 inline constexpr uint32_t kInterestEnded = 0x3F;       // a: player, team: the club whose interest ended without an offer
 inline constexpr uint32_t kRenewalSigned = 0x40;       // a: player
 inline constexpr uint32_t kNewSigning = 0x41;          // a: player, team: the user club, w28: move kind
 inline constexpr uint32_t kBigTransfer = 0x42;         // a: player, team: the new club, w28: move kind; class 6 or more, no user club
 inline constexpr uint32_t kClubRanking = 0x46;         // team: the user club, w28: rank
 inline constexpr uint32_t kReviewDone = 0x47;          // no payload; calendar event 0x2F (its text is not read)
+inline constexpr uint32_t kBetterTerms = 0x4F;         // a: a player of the user club who asks for better terms, once
 inline constexpr uint32_t kLowOfferValue = 0x51;       // a, b, c: up to three players whose contract's offer value is below their value
 inline constexpr uint32_t kFeeCapOffer = 0x52;         // as kIncomingOffer, w28 | w2a << 16: the gross fee
 inline constexpr uint32_t kFreeAgreement = 0x53;       // as kIncomingOffer; no fee, and the club has passed the player's renewal over
@@ -48,6 +58,7 @@ inline constexpr uint32_t kObjectiveFailed = 0x57;     // as kObjectiveGiven
 inline constexpr uint32_t kInvited = 0x5C;             // w2c: today, w30: regulation 105..107
 inline constexpr uint32_t kTreble = 0x5D;              // w2c: today; league, national cup and continental cup won in one season
 inline constexpr uint32_t kTrebleBothHalves = 0x61;    // as kTreble, with both halves of a two-part league
+inline constexpr uint32_t kMonthlyEleven = 0x63;       // a, b, c: the user's players in his league's eleven of the month, w28: how many more, w2c: its date, w30: the league
 inline constexpr uint32_t kRenewalsDue = 0x65;         // w28: requests opened or answered, w2a: players passed over
 inline constexpr uint32_t kTalksClosedDeadline = 0x6D; // no payload
 // The manager's own actions on the negotiation screen (0x140CC19D0): `a` is the player. counter_rounds: ml/user_commands.cpp.
@@ -99,6 +110,11 @@ void messages_match_day(World& w);
 // shortcut: the user's national team is not asked for the cup notices (no national-team job in the World, S1e).
 void messages_driver_day(World& w);
 
+// ML_UserClub_DailyUpdate (0x141330140) on the date the step reaches, after the stamina of that date: one kBackTired* record when a player of the user club
+// with a national team is below 100 stamina. The competition is that of the last national match (+0x230 == 1), in day-table order, from the last stop (World::duty_from)
+// to two days before `today`; without one of the named competitions only when the calendar has an international duty day since the stop (`duty`).
+void internationals_back_message(World& w, uint32_t today, bool duty);
+
 // ML_DayStep_Outer (0x1413007D0) on the new date, after the objectives: on a status-2 stop, kCompetitionFinished for every complete regulation
 // in table order that no live record names. Not regulations 56, 57, 58 and 103, nor a regulation with a parent other than type 5; one with +0x230 == 1 needs a final
 // (round 0x35) of its family dated less than 30 days ago. Then sub_140FC7290 (event code 17): once a season kTreble or kTrebleBothHalves, when the
@@ -113,10 +129,15 @@ void user_club_move(World& w, const UserMoveRecord& m, DealsReport* r = nullptr)
 // kBigTransfer for a move between other clubs of a player of class 6 or more.
 void big_transfer_message(World& w, uint32_t player, uint32_t from, uint32_t to, bool loan);
 
+// Whether a player of the user club deserves better terms (0x140EE7A40). His held offer value is above 0 and 1.4 times it below Finance_Player_Value, and
+// one of: he is first or second in his league's assists or goals once the winter window has closed; or, with the league complete, he is in its eleven of the
+// season, his squad meter is full, or the club is in the relegation zone and only six players or fewer of the squad are as good or better.
+bool deserves_better_terms(const World& w, const MlTables& t, uint32_t player, uint32_t today);
+
 // The user tracker's day in MLMode_DailyComponentsStep: tracker_daily_step on `date`, whose closed slots post kTalksClosed (and once
-// kTalksClosedDeadline on an event-31 day), then sub_140F03F20's kLowOfferValue on a day with event 3 or 6: the first three held entries whose
-// offer value is above 0 and below Finance_Player_Value, without a retirement flag, an agreed sale or a requested renewal of state 3.
-// Not ported: that function's 0x4F (a player who asks for better terms; it reads the league's scorer tables, package D).
+// kTalksClosedDeadline on an event-31 day), then sub_140F03F20 over the held entries without a retirement flag, an agreed sale or a requested renewal of
+// state 3: kBetterTerms for each player who deserves better terms and has not asked yet, and on a day with event 3 or 6 one kLowOfferValue with the first three
+// whose offer value is above 0 and below Finance_Player_Value.
 void user_tracker_day(World& w, const MlTables& t, uint32_t date, DealsReport& r);
 
 // The end of a day step that began on `first` with the store `before` (after the stop purge). run_day evaluates some rules of the date it reaches before

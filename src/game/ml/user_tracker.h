@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -33,6 +34,8 @@ constexpr uint32_t kManagerMsgSlotClosed = 118;   // manager message, argument =
 constexpr uint32_t kManagerMsgSlotsClosedEvent = 109;  // after any 118 on a day with calendar event 31 (0x1F)
 constexpr uint32_t kManagerMsgIncomingOffer = 46;  // AddNegotiation's new list-1 slot (A7 path I); argument = the contract id
 constexpr uint16_t kCalendarEventSlotsClosed = 31;
+
+enum BonusOption { kOptionAppearance, kOptionWin, kOptionGoal, kOptionCleanSheet };  // Contract::options by the kind each option class returns (slot +0x70)
 
 struct Contract {
   uint16_t id = kNoContract;        // u16 id from the station (kNoContract: not registered yet)
@@ -147,6 +150,7 @@ struct UserDeals {
   // A7 stage 2b: the tracker's per-player entries (40 slots, state dword +8): 1 renewal requested, 2 team condition failed. An entry exists
   // for every player of the user squad; only the non-zero states are held, keyed by player index (ml/user_renewal.h).
   std::map<uint32_t, uint8_t> entry_state;
+  std::set<uint32_t> asked_better;  // the same slots' byte +14: the player has asked for better terms (message 0x4F), until he leaves
   // A7 path E: TransferManager's mode-0 queue (+0x108 list): each deal's contract ids, in queue order. TransferManager_RunDueDeals
   // executes a deal once any of its live contracts is dated on or before today (ml/user_commands.h).
   std::vector<std::vector<uint16_t>> queued;
@@ -180,7 +184,7 @@ struct UserDeals {
     return std::all_of(offers.begin(), offers.end(), [](const OfferEntry& e) { return e.empty() && e.cap == 0 && e.scouted == 0; });
   }
   bool empty() const {
-    return station.empty() && lists[0].empty() && lists[1].empty() && lists[2].empty() && entry_state.empty() && queued.empty() && queued_b.empty() &&
+    return station.empty() && lists[0].empty() && lists[1].empty() && lists[2].empty() && entry_state.empty() && asked_better.empty() && queued.empty() && queued_b.empty() &&
            offers_empty() && std::all_of(agent_lists.begin(), agent_lists.end(), [](const auto& l) { return l.empty(); }) && agent_posted.empty() &&
            !first_unsupported.set() && entries.empty() && loaned_in.empty() && loaned_out.empty() && !entries_known;
   }

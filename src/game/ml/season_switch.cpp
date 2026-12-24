@@ -485,6 +485,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
     p.w13c = (p.w13c & ~((1u << 26) | 0xFu)) | 4u;
     w.dev[idx].state = 4;
   }
+  drop_skill_targets(w);
   // 4. Winter retirement flags for the 1 February window, rolled on 30 June (probe 42: 562 of the 6,251 month-1 club
   // players, from 7 % at 27 to 38 % at 36, none under 26). Rolled here when the world does not hold them yet.
   if (!after_30_june) {

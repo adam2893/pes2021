@@ -275,7 +275,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       for (size_t s = 0; s < 34; ++s) {
         const size_t l = o + 0x24 + 16 * s;
         const uint32_t fl = u32(e, l + 0xC);
-        m.result[s / 17][s % 17] = {u64(e, l), int(fl & 0x7F), int(fl >> 7 & 0x7F), (fl >> 22 & 1) != 0};
+        m.result[s / 17][s % 17] = {u64(e, l), int(fl & 0x7F), int(fl >> 7 & 0x7F), (fl >> 22 & 1) != 0, e[l + 8], e[l + 9], uint8_t(fl >> 14 & 0xF)};
       }
     }
     for (size_t s = 0; s < 34; ++s) {
@@ -304,6 +304,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       t.style = int32_t(u32(e, o + 0x158));
       t.style_progress = int32_t(u32(e, o + 0x15C));
       t.style_progress0 = int32_t(u32(e, o + 0x160));
+      t.skill = int32_t(u32(e, o + 0x154));
       for (size_t k = 0; k < t.acc.size(); ++k) t.acc[k] = int16_t(e[o + 0x16 + 2 * k] | e[o + 0x17 + 2 * k] << 8);
       w.training.push_back(t);
     }
@@ -321,6 +322,13 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       m.w30 = u16(e, o + 0x30); m.pad32 = {e[o + 0x32], e[o + 0x33]}; m.date = u32(e, o + 0x34);
       w.messages.push_back(m);
     }
+  if (constexpr size_t kEleven = 0x1836370; e.size() >= kEleven + 0x748 && u16(e, kEleven) != 0xFFFF) {
+    w.monthly_eleven.reg = u16(e, kEleven);
+    w.monthly_eleven.date = u32(e, kEleven + 0x744);
+    for (size_t o = kEleven + 4; o < kEleven + 4 + 92 * 20; o += 20)
+      if (const uint32_t kind = u32(e, o); kind != 14)  // 14: a free entry
+        w.monthly_eleven.entries.push_back({int(kind), u32(e, o + 4), u32(e, o + 12), u16(e, o + 16), u16(e, o + 18)});
+  }
   if (e.size() >= 0x181ED24) w.treble_noted = (u32(e, 0x181ED20) >> 29 & 1) != 0;
   if (e.size() >= 0x16F0748) {  // user-club finance block
     auto& f = w.finance;

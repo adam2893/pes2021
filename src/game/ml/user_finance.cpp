@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <climits>
 #include <cstdint>
+#include <optional>
+#include <string>
 #include <vector>
 
 #include "ml/ml_day.h"
@@ -135,6 +137,41 @@ void post_transfer_money(World& w, int32_t amount) {
   auto& f = w.finance;
   if (amount > 0) f.items[4] = int32_t(std::clamp<int64_t>(int64_t(f.items[4]) + amount, INT32_MIN, INT32_MAX));
   else f.expense = int32_t(std::clamp<int64_t>(int64_t(f.expense) - amount, INT32_MIN, INT32_MAX));
+}
+
+void pay_bonus_clauses(World& w, uint32_t date, std::vector<std::string>* issues) {
+  const Team* user = w.user_team();
+  if (!user) return;
+  const auto match = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& m) {
+    return m.date == date && (m.played || m.recorded) && (m.home == user->handle || m.away == user->handle);
+  });
+  if (match == w.matches.end()) return;
+  const Match& m = *match;
+  for (const Contract& c : w.deals.station.contracts) {
+    if (c.kind != kContractPlayer || c.status != 5 || c.options == std::array<int32_t, 4>{}) continue;
+    const uint32_t player = uint32_t(c.subject);
+    if (player >= w.players.size()) continue;
+    const Player& p = w.players[player];
+    if (p.team0 != m.home && p.team0 != m.away) continue;
+    const Match::ResultEntry* entry = nullptr;
+    for (const auto& side : m.result)
+      for (const auto& e : side)
+        if (!entry && uint32_t(e.ref >> 32) == p.id30 && uint32_t(e.ref & 0xFFFF) == player) entry = &e;
+    if (!entry) continue;
+    const bool own = !on_loan(p);  // a player on loan earns the appearance bonus only
+    const pes::competition::MatchGoals& g = m.goals;
+    const int against = p.team0 == m.home ? g.away + g.et_away + g.pen_away : g.home + g.et_home + g.pen_home;
+    bool won = false;
+    if (own && c.options[kOptionWin] != 0 && entry->played && m.rules.leg != 0) {  // no win bonus for the first leg of a tie
+      const std::optional<int> outcome = team_match_outcome(w, int(m.record), p.team0);
+      if (!outcome && issues) issues->push_back("bonus clause: outcome of the user's match in regulation " + std::to_string(m.reg) + " not modelled; no win bonus");
+      won = outcome == 0;
+    }
+    if (entry->played) post_transfer_money(w, -c.options[kOptionAppearance]);
+    if (own && entry->goals > 0) post_transfer_money(w, -c.options[kOptionGoal]);
+    if (won) post_transfer_money(w, -c.options[kOptionWin]);
+    if (own && entry->played && against == 0) post_transfer_money(w, -c.options[kOptionCleanSheet]);
+  }
 }
 
 void settle_user_finance(World& w, const MlTables& t, int event_day, int rating) {

@@ -401,15 +401,11 @@ void request_league_xx(const ObjectiveContext& c, RequestResult& res, uint32_t&)
   const int league = league_of(c);
   if (r.state == OwnerObjective::Active && regulation_complete(c.w, league)) decide(res, position_of(c, league) <= (r.news >> 6 & 0x3F));
 }
-// DemotionTeam 0x140EDDF00: the league complete; failed in the relegation zone (Competition_Standings_IsTeamInRelegationZone 0x141546F40:
-// a league with a division below, the last N of the table, N the kick-off row's +0x34).
+// DemotionTeam 0x140EDDF00: the league complete; failed in the relegation zone.
 void request_demotion(const ObjectiveContext& c, RequestResult& res, uint32_t&) {
   const int league = league_of(c);
   if (!regulation_complete(c.w, league)) return;
-  const auto* row = c.t.kickoff.find(league);
-  const size_t clubs = reg_table(c.w, league).size(), position = position_of(c, league);
-  const bool zone = reg_of(c.w, league)->below != -1 && row && position != 0 && position + size_t(row->relegated) > clubs;
-  decide(res, !zone);
+  decide(res, !in_relegation_zone(c.w, c.t, league, c.club));
 }
 // Competition_Standings_IsTeamPromoted (0x141547B60) of the club in its second-division league: the play-off winner, then the table from
 // the top without reserve sides, up to the kick-off row's +0x30 clubs in all.

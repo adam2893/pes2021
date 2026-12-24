@@ -4,7 +4,7 @@
 // the MatchSim_PostMatch draw loop (addresses in db/seeds), as modelled by src/tools/analysis/matchday36.py.
 // fidelity: exact on 47 of 47 probe 36 CPU matches (generator state after each match; tests/game/match_day_test.cpp).
 // Not ported: matches with the user's club (other path), penalty shootouts' call sites (logic in match_sim.h),
-// the redraw rule for regulations with penalties beyond probe 36, everything the sim writes besides goals.
+// the redraw rule for regulations with penalties beyond probe 36.
 #pragma once
 #include <array>
 #include <cstdint>
@@ -85,6 +85,14 @@ bool variant_better(const VariantTotals& a, const VariantTotals& b, int mode);
 std::vector<int> candidate_order(const SimTeam& team, int pos, const pes::team::RatingTables& t, int mode);
 }  // namespace detail
 
+// What the sim writes for one lineup entry of the match record (+0x24, 16 bytes each) besides the player and the 90 minutes.
+struct EntryStats {
+  uint8_t goals = 0, assists = 0;  // +8, +9: MatchSim_PickGoalEventPlayer
+  uint8_t rating = 0;              // +0xC bits 7..13, x 10: MatchSim_SideEventsB
+  uint8_t role = 0;                // +0xC bits 14..17: the registered position's group (0x141331640)
+  bool operator==(const EntryStats&) const = default;
+};
+
 struct MatchGoalsOut {
   pes::competition::MatchOutcome outcome = pes::competition::kDraw;
   pes::competition::MatchGoals goals;
@@ -92,6 +100,7 @@ struct MatchGoalsOut {
                                                    // sides the auto-lineup, which the game writes to the formation
   std::vector<int> xi_home, xi_away;  // final XI (substitutes in their slots), roster indices in slot order: the
                                       // 11 lineup entries the game writes to the match record (+0x24, 16 bytes each)
+  std::vector<EntryStats> stats_home, stats_away;  // parallel to xi_home and xi_away
 };
 
 // One CPU match. rules.first_* hold the first-leg goals when rules.leg == 1.

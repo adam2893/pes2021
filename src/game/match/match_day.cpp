@@ -37,6 +37,13 @@ constexpr int kScoreWeights[5][12] = {{1, 5, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0}, {1, 
                                       {1, 5, 0, 0, 5, 5, 1, 1, 0, 0, 0, 0}};
 constexpr int kScorerWeights[5] = {20, 10, 5, 2, 1};   // 0x1428E61C8
 constexpr int kAssistWeights[5] = {20, 15, 10, 5, 50};  // 0x1428E61E0
+// MatchSim_SideEventsB's ratings (x 10) by the player's rank in the side: 0x1428E61F8 for the winner, 0x1428E6228 for the loser,
+// 0x1428E6258 for a draw.
+constexpr uint8_t kRatingWin[11] = {62, 62, 61, 61, 60, 60, 60, 58, 58, 55, 55};
+constexpr uint8_t kRatingLoss[11] = {60, 60, 58, 58, 55, 55, 55, 53, 53, 50, 50};
+constexpr uint8_t kRatingDraw[11] = {60, 60, 58, 58, 56, 56, 56, 54, 54, 52, 52};
+// 0x141331640: registered position (raw code 0..12) to the entry's group.
+constexpr uint8_t kEntryRole[13] = {0, 1, 2, 2, 3, 4, 5, 5, 6, 8, 8, 7, 9};
 
 int group(int raw) { return raw >= 1 && raw <= 3 ? 0 : raw >= 4 && raw <= 8 ? 1 : raw >= 9 && raw <= 12 ? 2 : 3; }
 
@@ -489,7 +496,7 @@ int team_rating(const SimTeam& team, const RatingTables& t) {
   return pes::team::team_rating(r);
 }
 
-void goal_events(const SimTeam& team, const std::vector<int>& xi, int goals, Xorshift128& rng) {
+void goal_events(const SimTeam& team, const std::vector<int>& xi, int goals, Xorshift128& rng, std::vector<EntryStats>& stats) {
   if (goals <= 0 || xi.empty()) return;  // a side without a lineup (a user club the model leaves idle until it has no players) scores without scorers; the game never has one
   struct E { int i; int key; };
   std::vector<E> sc, as;
@@ -523,7 +530,35 @@ void goal_events(const SimTeam& team, const std::vector<int>& xi, int goals, Xor
     cum = 0;
     for (int i = 0; i < 5; ++i)
       if (!(size_t(i) < as.size() && as[size_t(i)].i == scorer)) cum += kAssistWeights[i];
-    rng.below(uint32_t(cum));
+    const int ra = int(rng.below(uint32_t(cum)));
+    int assist = -1;  // the fifth band is "no assist"
+    cum = 0;
+    for (int i = 0; i < 4 && assist < 0; ++i) {
+      if (size_t(i) < as.size() && as[size_t(i)].i == scorer) continue;
+      cum += kAssistWeights[i];
+      if (ra < cum && size_t(i) < as.size()) assist = as[size_t(i)].i;
+    }
+    for (size_t k2 = 0; k2 < xi.size(); ++k2) {
+      if (xi[k2] == scorer && stats[k2].goals < 99) ++stats[k2].goals;
+      if (xi[k2] == assist && stats[k2].assists < 99) ++stats[k2].assists;
+    }
+  }
+}
+
+// MatchSim_SideEventsB (0x141333730): the side's players by their rating in the registered position get the rank's rating of the result, 3 more
+// with a goal, else 2 more with an assist.
+void side_ratings(const SimTeam& team, const std::vector<int>& xi, const uint8_t (&by_rank)[11], const RatingTables& t, std::vector<EntryStats>& stats) {
+  struct E { size_t k; int key; };
+  std::vector<E> order;
+  for (size_t k = 0; k < xi.size(); ++k) {
+    const SimPlayer& p = team.roster[size_t(xi[k])];
+    order.push_back({k, pes::team::position_rating(p.g, t, 0xD, 2) & 0xff});
+    if (const int pos = reg_pos(p); pos >= 0 && pos < 13) stats[k].role = kEntryRole[pos];
+  }
+  pes::competition::msvc_sort(order, [](const E& x, const E& y) { return x.key > y.key; });
+  for (size_t r = 0; r < order.size() && r < 11; ++r) {
+    EntryStats& s = stats[order[r].k];
+    s.rating = uint8_t(std::min(100, by_rank[r] + (s.goals ? 3 : s.assists ? 2 : 0)));
   }
 }
 }  // namespace
@@ -555,8 +590,12 @@ MatchGoalsOut sim_cpu_match(const SimTeam& home, const SimTeam& away, const pes:
     if (rules.extra_time && r.outcome == kDraw) r.outcome = extra_time(r.goals, rules, rng, et_away_goals);
     if (rules.penalties && r.outcome == kDraw) r.outcome = penalties(r.goals, rng);
   }
-  goal_events(home, xh, r.goals.home + r.goals.et_home, rng);
-  goal_events(away, xa, r.goals.away + r.goals.et_away, rng);
+  r.stats_home.resize(xh.size());
+  r.stats_away.resize(xa.size());
+  goal_events(home, xh, r.goals.home + r.goals.et_home, rng, r.stats_home);
+  goal_events(away, xa, r.goals.away + r.goals.et_away, rng, r.stats_away);
+  side_ratings(home, xh, r.outcome == kDraw ? kRatingDraw : r.outcome == kHomeWin ? kRatingWin : kRatingLoss, t, r.stats_home);
+  side_ratings(away, xa, r.outcome == kDraw ? kRatingDraw : r.outcome == kAwayWin ? kRatingWin : kRatingLoss, t, r.stats_away);
   for (const SimTeam* s : {&home, &away})  // MatchSim_PostMatch: one MatchSim_PostMatchDraw per roster player
     for (size_t k = 0; k < s->post_count && k < s->roster.size(); ++k)
       if (s->roster[k].post_draw) rng.below(99);

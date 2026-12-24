@@ -217,6 +217,9 @@ pes::team::TrainingTables read_training_tables(const std::string& exe) {
   for (size_t i = 0; i < 22; ++i) t.style_keys.push_back(int32_t(pe_u32(k, i * 4)));
   const uint32_t b = pe_u32(f, 0);
   std::memcpy(&t.apply_scale, &b, 4);
+  const std::string skills = pe_read(exe, 0x1428C2EB0, 48 * 8);
+  for (size_t i = 0; i < skills.size() / 8; ++i)
+    if (const uint32_t id = pe_u32(skills, i * 8); id >= 60 && id < 108) t.skill_sessions[id - 60] = int32_t(pe_u32(skills, i * 8 + 4));
   return t;
 }
 
@@ -305,6 +308,7 @@ pes::competition::KickoffTable read_kickoff_table(const std::string& exe) {
     row.id = int(uint8_t(tab[o]) | uint8_t(tab[o + 1]) << 8);
     row.share = pe_u32(tab, o + 0x100);
     row.key = int(pe_u32(tab, o + 4));
+    row.awards = tab[o + 0x29] != 0;
     row.promoted = int(pe_u32(tab, o + 0x30));
     row.relegated = int(pe_u32(tab, o + 0x34));
     for (int off : {0x70, 0x80, 0x90, 0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0}) row.lists[off] = ints(u64(o + off), pe_u32(tab, o + off + 8));

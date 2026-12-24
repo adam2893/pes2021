@@ -376,6 +376,22 @@ int main() {
       w.matches[2].recorded = false;
       CHECK(ml::team_match_outcome(w, 0, 0x4000) == 3);
     }
+    // The play-offs 0x41, 0x54 and 0x55: a level match is no draw. The league table decides (compared with the game in spec_day_rules.py); without one the
+    // home club goes through.
+    for (const int reg : {0x41, 0x54, 0x55, 60}) {
+      ml::World w = make_world(0x40000000u, 20);
+      w.reg_words[reg].type = 3;
+      ml::Match m;
+      m.reg = reg;
+      m.home = 0x4000; m.away = 0x4001;
+      m.rules.leg = 2;
+      m.recorded = true;
+      m.goals.home = m.goals.away = 1;
+      w.matches = {m};
+      CHECK(ml::team_match_outcome(w, 0, 0x4000) == (reg == 60 ? 2 : 0) && ml::team_match_outcome(w, 0, 0x4001) == (reg == 60 ? 2 : 1));
+      w.matches[0].goals.away = 2;
+      CHECK(ml::team_match_outcome(w, 0, 0x4000) == 1 && ml::team_match_outcome(w, 0, 0x4001) == 0);
+    }
   }
 
   // The second generator (competition/xorshift_alt.h): seeding (values from an independent single-precision computation) and one step

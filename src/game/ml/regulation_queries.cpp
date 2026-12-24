@@ -67,6 +67,15 @@ bool lists_team_competition(const World& w, int reg) {
   return !(rw->type == 4 && rw->w230 == 0);
 }
 
+bool in_relegation_zone(const World& w, const MlTables& t, int reg, uint32_t team) {
+  const World::RegWords* r = reg_of(w, reg);
+  const auto* row = t.kickoff.find(reg);
+  if (!r || r->below == -1 || !row) return false;
+  const auto table = reg_table(w, reg);
+  const auto at = std::find_if(table.begin(), table.end(), [&](const auto& place) { return place.team == team; });
+  return at != table.end() && table.end() - at <= row->relegated;
+}
+
 bool is_super_cup(const World& w, int reg) {
   const World::RegWords* r = reg_of(w, reg);
   return r && period_of(*r) == 3;

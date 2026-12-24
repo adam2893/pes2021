@@ -59,6 +59,10 @@ int calendar_type(const World& w, const MlTables& t, int reg);
 // +0x1787B58 == 0x56 (no World field; 0xFFFFFFFF in probes 58-60).
 bool icc_eligible(const World& w, const MlTables& t, uint32_t team);
 
+// Competition_Standings_IsTeamInRelegationZone (0x141546F40): the team is among the last N of the regulation's table, N the kick-off row's +0x34, in a
+// league with a division below (+0x7E).
+bool in_relegation_zone(const World& w, const MlTables& t, int reg, uint32_t team);
+
 // sub_1415718E0 on Competition_Team_GetLeagueRegulation(team, mode 0): the team's first league regulation is 19 or 80 (false without a team).
 bool league_regulation_19_or_80(const World& w, uint32_t team);
 // Player_YoungOrRegulatedLeague (sub_1415717F0): age <= 24, or the team slot's league regulation is 19 or 80, or (on loan) the loan club's.

@@ -32,7 +32,7 @@ S1b is closed (`docs/s1b-closure-report.md`). Every open item has a milestone he
 | S1D-2 | Match point factor (EditData +0x1798BA4): what the points of `Club_MatchPoints_ForResult` 0x1415895E0 are used for | S1d package F |
 | S1D-3 | The user's tracker pass of a date (`MLMode_DailyComponentsStep`: renewals due, talks closed, contracts below value) runs in the port at the start of the next step, after that date's matches; in the game before the stop on that date. Messages 0x51, 0x65, 0x6D and 0x76 therefore show one stop late | S1d integration 2 |
 | S1D-4 | `Player_InjuryCountdown` 0x14132F870 leaves players who are healed in the same call out of the fatigue roll; the port rolls them too. Changes the draws | S1d integration 2 |
-| S1D-5 | First July of an August-start career: one day step in the game, 31 in the port (finance item 1, development sample, player events, scouts, the messages of July). The check exists: the generator state of the three careers of probe 115 on 1 August | S1d, own commit after packages B and C |
+| S1D-5 | First July of an August-start career: one day step in the game, 31 in the port. **Done** 2026-12-24 (FINDINGS "S1D-5"), exact on the three careers of probe 115; new references wait for approval | S1d, own commit after packages B and C |
 | S1c-V1 | Runtime checks of static rules: an exchange deal, a renewal of eight or more rounds, a purchase of a short-loaned player before New Year (scripted run `loan_buy` leaves a training entry of a player whose loan ended: the game's code does the same, probable) | VM, does not block |
 
 ## Session 145 updates

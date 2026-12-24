@@ -370,8 +370,9 @@ struct World {
   // Definition +0x34 of each objective (0x1434C4630 + id x 0x38): FUN_140EC27A0's one-shot latch for season tasks in league regulation
   // 0x1E. Process state, not saved: 0 when the executable starts. Not in the state baseline (world_state.h).
   std::array<uint8_t, 89> objective_latch{};
-  // EditData +0x178947C, written only by MLScene_ProceedStatus (0x1412F4413): 0 on the creation day, 1 from the menu on (every season
-  // dump). The season objectives' activation gate reads it. Not in the state baseline (world_state.h).
+  // EditData +0x178947C, written only by MLScene_ProceedStatus (0x1412F4413): 0 in all 67 dumps of a creation day or of 1 August of a new
+  // career, 1 in the 423 later ones. The constructor clears it, run_day sets it when the user proceeds from the season's first day. The
+  // season objectives' activation gate reads it. Not in the state baseline (world_state.h).
   bool scene_active = true;
   // Manager 0's match streaks: the manager record at EditData +0x17B54D4, words +0x2B0 (+0x17B5784) and +0x2B4 (+0x17B5788). Written
   // after each user match by 0x14132E2A0 (manager_streaks_after_match) and cleared by ML_DayDriver on a calendar-event-0x19 day; the
@@ -629,6 +630,8 @@ const char* block_name(Block b);
 // The day the game stops at after `today` (day number): the next day with matches or with a calendar event, except
 // event types 0x24, 0x25 and 0x28 (seen not to stop). probe 38, 40, 42: 59 of 59 logged steps. probable: the ignore
 // set comes from three non-stopping days; the game's own rule is not read.
+// While the August-start flag is set the next stop is the season start: the game passes July of a new career in one step (probe 115, three
+// careers, 1 July to 1 August: one accrual in finance item 1, no draw before the club pass, no message). confirmed (captures); its code is not read.
 int64_t next_stop_day(const World& w, int64_t today);
 // True for systems whose draws this driver reproduces (the others draw nothing here).
 constexpr bool block_modelled(Block b) {

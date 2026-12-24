@@ -7958,7 +7958,8 @@ club routine and 949 transfers over that July). Now it pauses them too.
   call of ML_UserClub_DailyStep 0x1412E3500 at 0x1412FE49A). ML_YoungPlayer_WeeklyRoll 0x1412DDC40 and ML_UserClub_DailyPointsRoll
   0x1412DF260 have DailyStep as their only caller; ML_UserClub_DailyUpdate, ML_Finance_DailyUpdate and ML_DailyCompetitionStep have the
   driver as theirs (IDA xrefs). ML_PlayerDevelopment_DailySample 0x141328230 is reached through 0x141329B90, which the driver calls before
-  its flag test: not gated. **confirmed** (assembly, xrefs).
+  its flag test: not gated by the flag. **confirmed** (assembly, xrefs). Correction (2026-12-24, S1D-5): 0x141329B90 itself returns
+  while today is before the season start, so the sample does not run in that July either.
 - **Port before the change (measured, fresh run, block markers per step):** in steps 0-30 (1-31 July, flag set) the port drew in the weekly
   roll (30,828 draws), the points roll (31), the development sample and the transfer area; the morale pass, injury, condition and boost
   blocks had no work in that July (no matches), but their non-draw effects (countdown, recovery) ran.
@@ -9393,5 +9394,28 @@ A new career's first season now has all its competitions: the calendar-year leag
 - **Never captured and not run in the emulator:** 0x1D (own player back from a loan) and 0x52 (offer at the release fee). Their handlers read the tracker's runtime objects, which no capture holds; the posts are **probable** (decompile) and covered by unit tests only. This departs from the plan's rule that every uncaptured id is emulated.
 - **Not ported:** the clearing of a player's 0x16 records by 0x140ACADB0 acts only while its mode word is 10; the stop purge removes these records in any case.
 - **Save format 35** (the season mark of 0x5D / 0x61). Older saves are refused, as before.
-- **New differences found, not fixed here** (obligations S1D-3 to S1D-5): the user's tracker pass of a date runs one stop late; players healed on a day are still in the port's fatigue roll; and the first July of a career that starts on 1 August is one single day step in the game (finance item 1 is 43 on 1 August in the three new careers of probe 115, the port counts 31 steps and has 1,302; the generator moves 13,361 draws = 12,806 for the season build + 555 for one development sample), while the port runs 31 days with their draws. How the game reaches 31 July is not read.
+- **New differences found, not fixed here** (obligations S1D-3 to S1D-5): the user's tracker pass of a date runs one stop late; players healed on a day are still in the port's fatigue roll; and the first July of a career that starts on 1 August is one single day step in the game (finance item 1 is 43 on 1 August in the three new careers of probe 115, the port counts 31 steps and has 1,302), while the port runs 31 days with their draws. Solved in the next entry.
 - Verification: the full test suite and the gate are in `docs/verification-log.tsv`.
+
+## 2026-12-24 (session 147): S1D-5, the first July of a career that starts in August, exact (Tracks B and C, branch `s1d-catalogue`)
+
+Gameplay: in a new career whose league starts in August, the game goes from 1 July to 1 August in one step. The port stepped through 31 days: it
+let players develop, rolled transfer events for the user's players and booked 31 days of accounts before the season had begun. It now makes the one step, and the first
+playable day is the original's in every value compared.
+
+- **One step (confirmed, captures):** in the three careers of probe 115 the generator goes from the creation's end to the start of the club pass of 1 August without a draw, finance item 1 holds one accrual (43),
+  no player's progress changes, and no message is dated in July. Career 2 has "stops every day" and does not stop in July either. The code that moves the date is not read. Port: `ml::next_stop_day` gives the season start while
+  the August-start flag is set.
+- **The 13,361 draws between the dumps, explained:** the 1 July dump was written inside the setup, after the growth step. 550 draws are the setup's scouting pass and 6 lie before the season build (probe 65b), 12,805 are the
+  season build (probe 61). Nothing is left for July. Check: career 1's generator stepped back 44,540 draws gives the seeded state with word 0x11956816; the constructor started from that seed ends on the captured position. **confirmed**.
+- **Why nobody develops in July (confirmed, decompile and captures):** `ML_PlayerDevelopment_DailyStep` 0x141329B90 (new name), the caller of the user club's development pass and of `ML_PlayerDevelopment_DailySample` 0x141328230, returns while today
+  is before the season start (EditData +0x178946C, fixed for the career: 452 of 452 dumps of August-start careers). This corrects "not gated" of session 133, which had read the call and not the body, and the "555 draws for one development sample" of the entry above:
+  555 is the number of clubs, and the agreement was a coincidence. Port: `run_day` skips both passes before the season start.
+- **The scene flag +0x178947C** is 0 in all 67 dumps of a creation day or of 1 August of a new career and 1 in the 423 later ones. The constructor now starts it at 0 and `run_day` sets it when the user proceeds from the season's first day.
+  Until then the player events and the objectives' season activation do not run. **confirmed** (captures).
+- **Result:** test `season_start_club_pass`, part 1. Career 1 from its own seed: one step, 25 deals, the generator, the squads, contracts, development, fixtures, tables of entrants, finances and message 0x54 all equal the game's 1 August dump
+  (`ml::compare_worlds`: every field but `calendar.day_matches` and `finance.step`, which the loader does not take from a dump). Careers 2 and 3 were created later in the same process, so their seeds are not known: all fields the seed does not decide are equal, with the generator.
+- **Changed expectation:** `august_start_gate` required the development sample to run in July; it now requires that it does not, by the two pieces of evidence above.
+- **Still different on 1 August:** the game's store also holds 0x73 and 0x74, posted by story scenes (package F).
+- **References:** every career that starts in August changes from its first step on. The gate's fresh-career and scripted references need a new recording (user's approval).
+- Tools: `private-reference/s1d/tools/july_step.cpp`, `july_seed.cpp`. Cross-platform coverage: Windows captures and decompile only; the PS4 executable adds nothing to a draw-exact capture.

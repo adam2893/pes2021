@@ -456,7 +456,7 @@ void detail::day_player_events(DayCtx& ctx, uint32_t date, int deadline_hours) {
   const MlOptions& opt = ctx.opt;
   DayReport& R = ctx.R;
   const Team* ut = w.user_team();
-  if ((!opt.player_events && !opt.player_event_step) || !ut) return;
+  if ((!opt.player_events && !opt.player_event_step) || !ut || !w.scene_active) return;
   if (!first_window_open(w, date).value_or(true)) return;  // behind ComAgent_DailyWorkGate
   PlayerEventDay pd;
   pd.today = date;
@@ -564,8 +564,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // 0x1412FE479), which has the same value at that point of the day. While it is set the game runs none of: ML_UserClub_DailyStep (user
   // growth, ML_YoungPlayer_WeeklyRoll, ML_UserClub_DailyPointsRoll), MLObjectives_UserMatchPost, the driver's tracker step, the
   // post-match morale pass, MLObjectives_Event19, ML_Finance_DailyUpdate (D1, 0x141304BB6) and ML_UserClub_DailyUpdate (D5,
-  // 0x14130681C). Session 133 audit (FINDINGS "Session 133"); confirmed from the assembly, not yet from a first-July game capture.
+  // 0x14130681C). Session 133 audit (FINDINGS "Session 133"); confirmed from the assembly and by the July of probe 115
+  // (season_start_club_pass_test: no draw, every compared field equal on 1 August).
   const bool august_step = w.august_start;
+  if (!august_step) w.scene_active = true;  // MLScene_ProceedStatus: the user proceeds
   DayCtx ctx{w, t, rng, opt, R};
   // The step's helpers live on DayCtx (ml_day_internal.h) so the day_competitions.cpp passes share them; these forward to it.
   auto block = [&](Block k, uint32_t item, auto&& body) { ctx.block(k, item, body); };
@@ -745,7 +747,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
     user_tracker_day(w, t, date, R.deals);
   };
-  user_block(w.date);
+  if (!august_step) user_block(w.date);
 
   // 1b. The user club's training growth (ml/user_growth.h): ML_UserClub_DailyStep's per-player loop, which runs before its young-player
   // roll and its points draw. Gate (0x1412FE479-0x1412FE49A): the August-start flag clear, game kind 9 or 10, and FUN_1412E2640 (an
@@ -773,15 +775,17 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // 3b. The user-team development pass (FUN_141328ED0, ml/user_dev_pass.h): before the sample, after the day's ability writers, on the
   // day being finished (w.date before the advance below). No draws. diag_d2b (private-reference/b10): 3,728 user-club player-days of
-  // probes 38-45, pairs / phase / bucket exact.
-  {
+  // probes 38-45, pairs / phase / bucket exact. Their common caller (0x141329B90) returns before both while today is before the season
+  // start (EditData +0x178946C), so neither runs in the July of a new August-start career (probe 115: no player's progress changes).
+  const bool before_season = !is_invalid_date(w.season_start) && date_before(w.date, w.season_start);
+  if (!before_season) {
     const UserDevPassReport ud = user_dev_pass(w, t);
     for (const auto& s : ud.issues) R.unsupported.push_back(s);
     R.user_dev_phase_changes += ud.phase_changes;
   }
 
   // 4. Daily development sample.
-  block(Block::DevSample, 0, [&] {
+  if (!before_season) block(Block::DevSample, 0, [&] {
     apply_sample_marks(w, t.dev);  // the sample scan's mark branch (dev_pass.h); no draws
     for (const auto& s : pes::team::daily_dev_sample(w.dev, t.dev, t.rating, rng)) {
       w.dev[s.index].progress = s.progress;
@@ -1100,7 +1104,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // date's pass belongs to the next step (B7a's day-driver convention). shortcut: only the user-club block, the due negotiations and the
   // due deals run per date here (the station block runs on stops only, see above); scouting and the agents still run once per stop, so
   // their interleaving with the tracker on passed dates is not the game's (no effect while the tracker has no producer interacting with them).
-  if ((!w.deals.empty() || opt.user_renewals) && found)
+  // The July of a new August-start career has no ML_DayStep_Outer on its passed dates (next_stop_day).
+  if ((!w.deals.empty() || opt.user_renewals) && found && !august_step)
     for (int64_t d = today + 1; d < next; ++d) {
       const uint32_t dd = date_from_day_number_impl(d);
       dated(dd, [&] {
@@ -1276,10 +1281,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   w.year = int(w.date & 0xFFFF);
   // B7a: MLObjectives_DayStep (ML_DayStep_Outer) for every date the step reaches, and the day driver's Event19 / EvaluateFlagged for
   // every date it passes without a stop (the game steps one date at a time; probe 74 logs one DAY per date). The step's own end date
-  // gets its driver pass in the next step, after its matches.
+  // gets its driver pass in the next step, after its matches. An August-start step has only its end date (next_stop_day).
   if (opt.objective_cycle) {
     const uint32_t end_date = w.date;
-    for (int64_t d = day_number(old_date) + 1; d <= day_number(end_date); ++d) {
+    for (int64_t d = august_step ? day_number(end_date) : day_number(old_date) + 1; d <= day_number(end_date); ++d) {
       w.date = date_from_day_number(d);
       w.day = day_of_year(w.date);
       w.year = int(w.date & 0xFFFF);

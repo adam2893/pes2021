@@ -197,3 +197,4 @@
 2026-12-24	s147mdef	fresh	3f9f40d	FD4	n/a	n/a	n/a	SAME	n/a	SAME	n/a	3	post-merge of S1c packages C, D and E: career defaults, five seasons, save / resume: identical to fd4
 2026-12-24	s147m_ia2	integrated	3f9f40d	IA2AG3	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	post-merge of S1c packages C, D and E: scripted users mixed, mixed retry and loan_buy identical to ia2ag3; 0 missing competitions
 2026-12-24	s147b_promo	promotion	15df694	AG3	n/a	n/a	n/a	n/a	n/a	n/a	n/a	n/a	references ag3, fd4 and ia2ag3 made from chain s147b (user approval 2026-12-24); earlier references unchanged
+2026-12-24	me2	gate	dcbf28f	AG3	175	0	0	SAME	SAME	n/a	unchanged	n/a	match engine groundwork merged with master (S1c closed): before the merge into master

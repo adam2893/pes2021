@@ -31,8 +31,8 @@ Updated 2026-12-24. Scope, decisions and criteria: `docs/me/README.md`. Evidence
   recomputed bit for bit ("How fast and how sharply a player runs"). The criterion of A1 is met for running without the ball. What costs and refills energy is read and checked (`findings.md`, "energy of the players"). Open: conditions of the
   other movement states, contacts, one goalkeeper. Nothing is ported.
 - Kick chain, player update chain, randomness, state blocks, set-piece data: read, not ported.
-- **Tests:** `gates.sh` (tag me0, baseline ag2) passed on 27259ca on 2026-12-24: 173 of 173 tests, both five-season audits equal to the reference, no input changed. The run on the final commit is in `docs/verification-log.tsv`.
-- No change to `src/engine/`, `db/seeds/`, FINDINGS.md or master.
+- **Merged into master on 2026-12-24** (user decision 25 in `README.md`). `gates.sh` before the merge: tag me2, baseline ag3, 175 of 175 tests, both five-season audits equal to the reference, no input changed. The run on master after it (me2p) is in
+  `docs/verification-log.tsv`. The host does not use the ported ball yet. No change to `db/seeds/` or FINDINGS.md: moving names and findings there is a separate step that needs the user.
 
 ## Next
 
@@ -42,7 +42,8 @@ Updated 2026-12-24. Scope, decisions and criteria: `docs/me/README.md`. Evidence
    0x144046290, also calls `atan2f` and stays out.
 3. A later session with the user: match C and practice; needs a controller.
 4. Left for M3, reading only: the conditions of the other movement states, contacts, one goalkeeper. Sharp turns (with slipping and falling) and side steps are read (`animation.md`, "Which clip a sharp turn takes").
-5. Integration: gates done, the question is with the user. If master moves first, merge it and run the gates again.
+5. Lab, prepared but not yet run in the game (`vm-lab.md`): kicks at an exact frame (`-Kicks`), a shoot-out after a draw, other teams and rain (`-Options`).
+6. Ask the user: names and findings into the shared lists; when M1 starts (`roadmap.md`, "Decisions that will need the user").
 
 ## Open questions
 

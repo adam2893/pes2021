@@ -1,7 +1,7 @@
 {
   "schema": 3,
-  "reviewed_at": "2026-12-23",
-  "focus": "Compatibility and clean-up (S1c): all work packages are done, and the remaining limits are listed for acceptance. News, messages and story events (S1d) come next.",
+  "reviewed_at": "2026-12-24",
+  "focus": "News, messages and story events (S1d): the plan is written and waits for approval. The compatibility and clean-up stage (S1c) is closed.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -48,7 +48,7 @@
       "runtime": "Many individual rules match recorded game runs. In three recorded careers the computer clubs' moves of 1 August 2020 agree completely, and the days on which the simulation stops follow the game's rule. Every integration passes the full regression gate and a fresh-career audit with a save-and-resume round trip (regression consistency, not proof against the game).",
       "uncertainties": "Small differences of the transfer search with no known cause, most owner objectives not seen in a recorded run, and rare cases listed as limits in the closure report.",
       "blocked": "",
-      "next": "Stage accepted within its documented limits. Its open points are assigned to later stages; compatibility and clean-up (S1c) comes first.",
+      "next": "Stage accepted within its documented limits. Its open points are assigned to later stages; compatibility and clean-up (S1c) is closed, news and messages (S1d) come next.",
       "verification": [
         "regression",
         "resume",
@@ -57,7 +57,7 @@
         "runtime",
         "static"
       ],
-      "reviewed_at": "2026-12-23"
+      "reviewed_at": "2026-12-24"
     },
     {
       "name": "Initial development and scouting",
@@ -186,14 +186,14 @@
       "implemented": "The original search and negotiation, on by default, including the exclusion of players in the user's open offers and agreed deals. The search position is part of the saved career. The earlier behavioural model is kept behind an option.",
       "static": "The original search and negotiation, including the exclusion of players in the user's open offers and agreed deals, are reconstructed from the executable.",
       "runtime": "Four recorded careers. The computer clubs' moves on 1 August 2020 (25, 24 and 23 deals) agree completely with the game. With the original search on, ten simulated courses give 227 to 256 permanent moves in January 2023 against the game's 244, 193 to 228 in January 2024 against 213, and 873 to 950 in summer 2023 against 881; the behavioural model gives about 1,000 in summer 2023 and about 250 in January 2024. With the first window disabled the game and both models make the same 2 moves.",
-      "uncertainties": "With the original search on, new loans are about 8 percent fewer than in three of the recorded windows, a few more players are released in summer and a few fewer loans end in January; the causes are not known. The game repeats its work on a transfer deadline day while the user acts; the reconstruction runs that day once, and the reason for the repeats is a provisional reading. No full career played by a person has been run with the search.",
+      "uncertainties": "With the original search on, new loans are about 8 percent fewer than in three of the recorded windows, a few more players are released in summer and a few fewer loans end in January; the causes are not known. On a transfer deadline day the game repeats its transfer work while the user acts; the reconstruction now does this hour by hour, and its hours equal one recorded deadline day. No full career played by a person has been run with the search.",
       "blocked": "",
-      "next": "The transfer deadline day, in the clean-up stage (S1c).",
+      "next": "Messages about transfers, in the news stage (S1d).",
       "verification": [
         "behavioural",
         "longrun"
       ],
-      "reviewed_at": "2026-12-23"
+      "reviewed_at": "2026-12-24"
     },
     {
       "name": "Finances",
@@ -415,15 +415,15 @@
   ],
   "left": [
     {
-      "group": "Current work: compatibility and clean-up (S1c)",
+      "group": "Current work: news, messages and story events (S1d)",
       "items": [
-        "Acceptance of the remaining limits: a few exchange deals that stop with a report, and competition formats that only community databases have."
+        "Approval of the plan, then the messages of a career and the events that cause them."
       ]
     },
     {
       "group": "Playable mode and beyond",
       "items": [
-        "News (S1d) and management lifecycle (S1e).",
+        "Management lifecycle (S1e).",
         "Architecture audit and career creation in the program (S2), then the original menus and screens (UI).",
         "Match engine reconstruction (ME)."
       ]
@@ -798,6 +798,11 @@
       "date": "2026-12-23",
       "title": "Rare transfer commands, the deadline day and a complete first season",
       "text": "The manager can offer own players in exchange, haggle over a sale and complete it, and play the last day of a transfer window hour by hour. The owner's objectives and prize money follow the game for every kind of league. A new career's first season has all its competitions; before, the calendar-year leagues and cups stood empty from January. Many of these rules were checked against the game's own code in an emulator, some only by reading that code; a few exchange deals still stop with a report."
+    },
+    {
+      "date": "2026-12-24",
+      "title": "Compatibility and clean-up stage closed",
+      "text": "The last three work packages are in the main version: rare transfer commands of the manager, the transfer deadline day, the owner's objectives and prize money, and a complete first season. A fault found on the way is fixed: contracts of earlier offers no longer stay behind after an agreed deal. All 167 tests passed and every long comparison run was identical to the new reference results. Three rare exchange deals still stop with a report."
     }
   ],
   "roadmap": [
@@ -828,17 +833,17 @@
     {
       "id": "S1c",
       "name": "Compatibility and cleanup",
-      "status": "active",
-      "summary": "Remove remaining compatibility shortcuts and handle the cases left by the career simulation stage. All five work packages are done: the check of every documented shortcut, the club ranking and national tournaments, the manager's rare transfer commands with the deadline day, rules no recorded career shows, and a new career's first season. The stage closes when the few remaining limits are accepted.",
-      "reviewed_at": "2026-12-23",
+      "status": "complete",
+      "summary": "Accepted on 24 December 2026: every documented shortcut checked, the club ranking and national tournaments, the manager's rare transfer commands with the deadline day, rules no recorded career shows, and a new career's first season. Accepted limits: three rare exchange deals stop with a report, and competition formats that only community databases have are not built.",
+      "reviewed_at": "2026-12-24",
       "track": "reconstruction"
     },
     {
       "id": "S1d",
       "name": "News and narrative",
-      "status": "partial",
-      "summary": "Some news and message generation exists; the rest is scheduled after S1b.",
-      "reviewed_at": "2026-12-14",
+      "status": "active",
+      "summary": "Some news and message generation exists. The plan for the rest is written; the work starts after its approval.",
+      "reviewed_at": "2026-12-24",
       "track": "reconstruction"
     },
     {

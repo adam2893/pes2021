@@ -29,7 +29,7 @@
 0x140f6a830	CoachMarket_ExecuteMove	probable	no	writes the coach into the club record (+0x28C), chooses the line-up again, posts message 0x30; captures: 33 coach changes in 10 pairs, rings of three clubs at the start of a window (decompile, scan of dumps)
 0x140fc4130	MatchDayAwards_BestEleven	probable	no	best eleven of a completed match day; a player of the user's club gives message 0x11, or 0x13 when the third argument is set (decompile)
 0x140fc49c0	MatchDayAwards_BestPlayer	probable	no	best player of the match day; for the user's club message 0x0F and the player's rating value +3 up to 100 (PS4 pseudocode, Windows site)
-0x140fc7290	MLUser_CheckDoubleTreble	probable	no	league and cups won in one season: message 0x5D or 0x61, once per season (bit 29 of the manager's flag word) (decompile)
+0x140fc7290	MLUser_CheckDoubleTreble	confirmed	no	once a season (EditData +0x181ED20 bit 29): the user club has won its first division, its national cup and its confederation's cup (4, 10, 16), all complete: message 0x5D, or 0x61 when a two-part league was won in both halves or both championship play-offs (decompile; emulated against the port, src/tools/oracle/spec_treble.py)
 0x1413254c0	BALPlayer_CaptainCheck	probable	no	created player against eleven team mates: messages 0x59, 0x5A, 0x5B (decompile)
 0x141325d00	BALPlayer_ShirtNumberCheck	probable	no	created player's shirt number: messages 0x49, 0x4A, 0x4C (PS4 pseudocode, Windows sites)
 0x14131a330	BALPlayer_DevelopmentPass_Change	guess	no	message 0x3E for the created player, a growth log line of kind 13 for others (decompile, not read in full)

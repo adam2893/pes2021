@@ -26,7 +26,7 @@ constexpr uint8_t kContractPlayer = 0;
 constexpr uint8_t kContractTeam = 1;
 constexpr uint8_t kContractAnyKind = 4;  // Negotiation_RoundRecordBack (0x140EE3B40): kind 4 accepts a contract of any kind
 
-// Message ids the rules report (reported, never posted: the posters are S1d).
+// Message ids the rules report to other components (the listeners are not ported).
 constexpr uint32_t kMsgSlotClosed = 0x10C000E;    // at the station: a tracker slot closed
 constexpr uint32_t kMsgUnregistered = 0x10C0014;  // listener message of ContractStation_Unregister
 constexpr uint32_t kManagerMsgSlotClosed = 118;   // manager message, argument = tracker list number
@@ -186,11 +186,12 @@ struct UserDeals {
   }
 };
 
-// What the rules would hand to other systems (posting is S1d / S1e): listener and manager message ids with their argument, contracts
+// What the rules would hand to other systems: listener message ids and the manager messages of the closed slots (stored by ml::user_tracker_day), contracts
 // whose in-force switch needs the apply step (not ported), players dropped from the owner's 100-entry handle set (not modelled).
 struct DealsReport {
   std::vector<std::pair<uint32_t, uint64_t>> station_messages;  // {id, contract id} or {kMsgSlotClosed, first contract id of the negotiation}
   std::vector<std::pair<uint32_t, int>> manager_messages;       // {118, list} then maybe {109, 0}; {46, contract id} (path I)
+  std::vector<uint32_t> closed_players;                         // the player of each {118, list}, in the same order
   std::vector<uint16_t> apply_requests;                         // status 4 -> 5 this pass; the contract stays registered
   std::vector<uint64_t> handle_set_removals;                    // player keys
   // A7 stage 2b (ml/user_renewal.h): what the renewal steps would hand on. Nothing is posted.
@@ -332,12 +333,15 @@ struct UserMoveRecord {
   uint32_t player = 0xFFFFFFFFu;
   uint32_t from = 0xFFFFFFFFu, to = 0xFFFFFFFFu;  // team handles
   uint16_t pc = kNoContract;
+  int32_t fee = 0;    // +0x14
+  uint8_t state = 0;  // +0x28: the player's state (+0x13C bits 0-3) before the move; 3 = from the youth list
 };
 // SdComponent_OnDealExecuted (0x140EFAB50, message 0x10C0016 from TransferManager_ExecuteDeal with the user club buying): the first live
 // entry about the deal PlayerContract's player gets status 7 and is replaced in place by it; none -> it is appended.
 void on_deal_executed(UserDeals& d, uint16_t pc);
 // SdComponent_OnUserMove (0x140EFC120, message 0x10C0015), the held-contract part only (the handler's other steps are elsewhere).
-void on_user_move(UserDeals& d, uint32_t user_club, const UserMoveRecord& m, DealsReport* r = nullptr);
+// True when a player leaves on a PlayerContract and the fee reaches the offer value of the entry held about him.
+bool on_user_move(UserDeals& d, uint32_t user_club, const UserMoveRecord& m, DealsReport* r = nullptr);
 // SdComponent_OnMessage17 (0x140EFB430, message 0x10C0017: a buy-out move of the user club).
 void on_buyout_move(UserDeals& d, uint32_t user_club, const UserMoveRecord& m);
 

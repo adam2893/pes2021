@@ -1,0 +1,11 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-24, S1d packages B and C: the manager's messages; IDA decompiles and disassembly, private-reference/s1d/notes.md)
+0x1412ee1f0	Manager_Messages_ClearByRegulation	probable	no	(store, &id, &regulation): clears every record with the id and the regulation in +0x30; called with 0x1B for the matches of the day by MLScene_MatchDayPrep_StoreStatusDate
+0x140fc7250	MLUser_CheckDoubleTreble_OnEvent	probable	no	listener for event code 17, which ML_DayStep_Outer sends in its status-2 block after the 0x1B posts; calls MLUser_CheckDoubleTreble
+0x141542cc0	Competition_NationalCup_OfTopLeague	probable	no	Competition_NationalCup_OfLeague for a first division (+0x304 top bits 01), else 0xFFFF
+0x140cc19d0	UI_Negotiation_OnChoice	probable	no	negotiation screen, the manager's choice: accepting a purchase posts message 0x6E and calls UI_ConfirmUserPurchase, a sale 0x6F and UI_AnswerOffersForUserPlayer, a renewal 0x70 and UI_ConfirmNegotiationOfList(2); ending the talks calls UI_EndNegotiations and posts 0x71 with the list
+0x140cc4b80	UI_Negotiation_GrossFee	probable	no	payload +0xC (the first fee) of the held TeamContract, 0 without one
+0x140b865f0	UI_SquadList_AnswerSales	probable	no	answers every offer chosen on the squad screen (UserClub_AnswerNegotiation, list 1), then message 0x6F per accepted one with the fee in percent of the player's value
+0x140b6f170	UI_SquadList_StoreListBoxes	probable	no	the squad screen's list boxes on closing: record +0x148 bits 17 (transfer) and 18 (loan), both cleared by the first box; tracker slot bytes +12 and +13; message 0x37 while the transfer bit is set
+0x140f1c7f0	ScoutRecord_CountHeld	probable	no	valid player refs in a scout record's 16 entries
+0x140ee8770	UserClub_OfferIsFreeAgreement	probable	no	an offer without a fee and exchange players for a player whose tracker state is 2 or 3; UserClubTracker_AddNegotiation then posts message 0x53
+0x1415883d0	MatchBlock_OrderSquads	guess	no	orders the squad lists of the match in the presentation block (owner +0x50 +0x35960); nothing without one; called after a user player gets the retirement flag

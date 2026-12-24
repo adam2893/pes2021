@@ -6,5 +6,5 @@
 0x140eeca00	UserFinance_TransferBudgetAfter	probable	no	(mode, contracts, player): budget EditData +0x16ECBF4 -/+ the TeamContract fee (+0x10); no contracts: free agent (state 6) -> UserOffer_TransferFee (decompile)
 0x140eec4f0	UserFinance_WageHeadroomAfter	probable	no	(mode, contracts, player): Finance_WageHeadroom -/+ PlayerContract wage (+0xC), a loan TeamContract's option-6 held contract wage instead, +/- exchange players' wages (+0x15C); no contracts: state 6 -> +0x15C else MLSetup_PlayerWage (decompile)
 0x140eecbd0	UserFinance_BudgetAfterBuyOut	probable	no	(mode, player): budget -/+ the BuyOut value of the tracker's loaned-in TeamContract for the player (held-contract +0x80 list, option 6) (decompile)
-0x140ee6b70	UserClub_PreCheckCount23	guess	no	(flag, contracts): compared >= 3 by the pre-check for commands 15 / 16 (code 23); not read
+0x140ee6b70	UserClub_NegotiationCounterRounds	probable	no	(list, slot copy): of the negotiation with the most rounds, half its rounds, less one before the halving unless the list is 1; the pre-check for commands 15 / 16 compares it with 3 (code 23), the negotiation screen stores it in messages 0x6E to 0x70 (disassembly 2026-12-24; probe 101: 1 after one counter-offer)
 0x140ee1e50	UserClub_PreCheckDateA	guess	no	(out, player): a date the pre-check's command 0xA compares with today (code 14 at < 365 days); not read

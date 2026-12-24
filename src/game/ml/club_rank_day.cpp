@@ -6,6 +6,7 @@
 
 #include "competition/club_ranking.h"
 #include "ml/career_values.h"
+#include "ml/messages.h"
 #include "ml/regulation_queries.h"
 #include "ml/standings_world.h"
 
@@ -20,19 +21,6 @@ bool place_is_position(const World::RegWords& r, int reg) {
 }
 
 int division_of(const World::RegWords& r) { return int(r.w304 >> 30); }
-
-bool lists_team(const World& w, int reg, uint32_t team) {  // 0x14151D340: the live list of the regulation's parent, or its own
-  if (!reg_of(w, reg)) return false;
-  const auto l = w.reg_teams.find(regulation_parent_or_self(w, reg));
-  return l != w.reg_teams.end() && std::find(l->second.begin(), l->second.end(), team) != l->second.end();
-}
-
-int country_regulation(const World& w, int country, int period) {  // the last one in table order, as the user's points take it
-  int out = -1;
-  for (const auto& [id, n] : w.regs)
-    if (const World::RegWords* r = reg_of(w, id); r && area_of(*r) == country && period_of(*r) == period) out = id;
-  return out;
-}
 
 int position_in(const World& w, int reg, uint32_t team) {  // 0 without a row
   for (const auto& r : standings_table(w, reg)) if (r.team == team) return r.position;
@@ -131,7 +119,7 @@ std::map<uint32_t, int> season_ranking_points(const World& w) {
     }
     if (!is_league_type(period)) continue;
     // A half-season championship (periods 7 and 8) decided by a play-off of its country (periods 9 and 10) gives no points itself.
-    if ((period == 7 || period == 8) && country_regulation(w, area_of(*r), period + 2) != -1) continue;
+    if ((period == 7 || period == 8) && last_country_regulation(w, area_of(*r), period + 2) != -1) continue;
     for (const auto& row : standings_table(w, id))
       if (row.position <= 3) add(row.team, points(row.position));
   }
@@ -158,7 +146,7 @@ uint32_t user_club_points(const World& w) {
       parts[k] = -1;
       for (const auto& [id, n] : w.regs)  // Competition_Team_GetLeagueRegulation modes 1 and 2: the club's league of period 7 / 8
         if (const World::RegWords* r = reg_of(w, id); r && period_of(*r) == 7 + k && lists_team(w, id, user)) { parts[k] = id; break; }
-      finals[k] = country_regulation(w, country, 9 + k);
+      finals[k] = last_country_regulation(w, country, 9 + k);
     }
     if (finals[0] == -1 || finals[1] == -1) finals[0] = finals[1] = -1;
   }
@@ -175,11 +163,7 @@ uint32_t user_club_points(const World& w) {
     else v += uint32_t(division_of(*reg_of(w, parts[k])) == 2 ? kSecond[p] : top(int(p)));
   }
 
-  // The national cup (0x141542D30: the first cup of period 2 in the league's country).
-  int cup = -1;
-  if (is_league_type(period_of(lr)))
-    for (const auto& [id, n] : w.regs)
-      if (const World::RegWords* r = reg_of(w, id); r && period_of(*r) == 2 && area_of(*r) == area_of(lr)) { cup = id; break; }
+  const int cup = national_cup(w, league);
   if (cup == -1) return 0;
   if (lists_team(w, cup, user)) switch (competition_place_by_code(w, reg_of(w, cup)->kind, user)) {
       case 0: case 1: v += 90; break;
@@ -248,6 +232,10 @@ void rebuild_club_ranking(World& w) {
       w.finance.has_rank = true;
       w.finance.rank_byte = sorted[i].tier;
       w.finance.rank_pos = int32_t(i) + 1;
+      World::Message m = new_message(msg::kClubRanking);
+      m.team = u->handle;
+      m.w28 = uint16_t(i + 1);
+      post_message(w, m);
     }
   }
 }

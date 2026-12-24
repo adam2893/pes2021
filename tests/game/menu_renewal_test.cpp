@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+#include "ml/messages.h"
+#include "ml/career_values.h"
 #include "ml/accept_chance.h"
 #include "ml/date.h"
 #include "ml/user_answer.h"
@@ -203,8 +205,11 @@ int main() {
       UserCommand acc;
       acc.id = kCmdAcceptRenewal;
       acc.contract_a = dj;
+      w.messages.assign(4, new_message(0xFF));
       const CommandReport ar = run_user_command(w, t, acc, nullptr, &rng);
       CHECK(ar.result == CommandResult::Done);
+      CHECK(w.messages[0].id == msg::kRenewalAccepted && uint32_t(w.messages[0].a) == kVanDijk.player && w.messages[0].w28 == 0);
+      CHECK(w.messages[1].id == msg::kRenewalSigned && w.messages[2].id == 0xFF);
       CHECK(cd->status == 4 && w.players[kVanDijk.player].wage == kVanDijk.wage && w.players[kVanDijk.player].contract_year == 2027);
     } else {
       std::printf("Van Dijk not agreed (status %d): the accept step is not exercised\n", cd ? int(cd->status) : -1);

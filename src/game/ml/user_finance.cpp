@@ -9,6 +9,7 @@
 #include "ml/ml_day.h"
 #include "ml/calendar.h"
 #include "ml/date.h"
+#include "ml/messages.h"
 #include "ml/ml_day_internal.h"
 #include "ml/objectives_cycle.h"
 #include "ml/regulation_queries.h"
@@ -240,6 +241,7 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
         if (row.key != key) continue;
         if (!owner_reward_row_pays(key, row, bits01, target, teams)) continue;
         add_item(3, row.amount);
+        post_message(w, amount_message(msg::kOwnerReward, row.amount));
         break;
       }
     }

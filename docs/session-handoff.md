@@ -32,8 +32,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 148):** milestone **S1d** (news, messages, story scenes), plan `docs/s1d-plan.md` approved 2026-12-24. Package A (catalogue) is done on branch `s1d-catalogue`; go on with packages B and C (store the 41 messages whose rules exist, then lifetimes and user actions) on the same branch.
-  Key facts: 122 of 205 scenes work with today's career state, 67 can never be shown; 53 change the career (followers, a match point factor, morale, objectives) when the manager closes the scene. Tables: `docs/s1d-messages.tsv`, `docs/s1d-scenes.tsv`; evidence: FINDINGS "S1d package A".
+- **NEXT (session 148):** milestone **S1d** (news, messages, story scenes), plan `docs/s1d-plan.md` approved 2026-12-24. Packages A (catalogue), B and C (the career stores 44 of the 47 planned messages, with the original's removals) are on branch `s1d-catalogue`, not merged.
+  Go on with obligation S1D-5 (first July of an August-start career is one day step; changes the fresh-career references), then ask for the merge, then D, E, F. Evidence: FINDINGS "S1d package A" and "S1d packages B and C"; tables `docs/s1d-messages.tsv`, `docs/s1d-scenes.tsv`; obligations S1D-1 to S1D-5.
 - **S1c closed (2026-12-24; accepted, merged, full chain on master green):** rare transfer commands of the user, transfer deadline day by the hour, objectives and prize money, club ranking, national finals, complete first season. State per criterion and the four accepted limits: `docs/s1c-plan.md` section 7.
   Evidence: FINDINGS "Session 146" entries, with the first difference per commit and its proved cause; what stays unverified against the running game: queue row 34 of `docs/vm-capture-queue.md`.
 - **T7 closed (2026-12-23; approved, merged, full chain after the merge green):** the computer clubs' original transfer search is the default of a career (`ml::career_options`). Accepted limits and what stays unverified: `docs/t7-checklist.md` sections 2 and 6.
@@ -47,7 +47,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **S1d:** plan `docs/s1d-plan.md`, sections 2 to 4 (packages, two combined integrations, acceptance criteria): B with C, then D, E with F, G when ready. Offline work needs no question; every reference promotion and merge does. Inputs from S1c: the message for a youth player who leaves (0x140EF5DD0), the payments of players' bonus clauses (0x140F7A710), the year's award player (0x141328230).
+1. **S1d:** plan `docs/s1d-plan.md`, sections 2 to 4 (packages, two combined integrations, acceptance criteria): S1D-5, then D (with message 0x4F), E with F (with S1D-3 and S1D-4), G when ready. Offline work needs no question; every reference promotion and merge does. Inputs from S1c: the message for a youth player who leaves (0x140EF5DD0), the payments of players' bonus clauses (0x140F7A710), the year's award player (0x141328230).
 2. **VM queue row 34** when the machine is free: an exchange deal both ways, a renewal of eight or more rounds, the purchase of a short-loaned player.
 3. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
 
@@ -73,7 +73,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 5. Baseline and save format
 
-- Save v34 on master (`kWorldSaveVersion` 34: last finished results per competition, deadline clock). **Older versions are refused, not converted**; no user save exists yet. Version history: FINDINGS and `world_save.h`.
+- Save v35 on `s1d-catalogue` (`kWorldSaveVersion` 35: season mark of messages 0x5D / 0x61); master has v34 (last finished results per competition, deadline clock). **Older versions are refused, not converted**; no user save exists yet. Version history: FINDINGS and `world_save.h`.
 - **Current baselines (search on, the career default; approved 2026-12-24, chain s147b, read-only):** ag3 (gates.sh default: main and idle audit), fd4 (career defaults), ia2ag3 (mixed, mixed_retry, loan_buy). Chain: `run_s1c.sh <tag> ag3 fd4 ia2ag3` in `gate125`.
 - Before packages C to E, search on (chain s146b, read-only): ag2, fd3, ia2ag2.
 - History, search off (2026-12-23, from s145f*): c27k (`PES_AUDIT_AGENTS=0`); scouting-off c27koff (`c27k_refs.sha256`); fresh career fc1j (`fresh.sh <tag> <tree> build-opt fc1j`); career defaults fd1
@@ -96,7 +96,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- After session 147: branch `s1d-catalogue` in worktree `.claude/worktrees/winter-order`, from master ff5b9eb: package A (documents and names only), pushed, not merged; `rebuild_names.sh` and the PS4 dashboard export are due at the merge. `gate125` is the gate worktree (detached, clean, copy `db/functions.sqlite` into it first).
+- After session 147: branch `s1d-catalogue` in worktree `.claude/worktrees/winter-order`, from master ff5b9eb: packages A, B and C, pushed, not merged; `rebuild_names.sh` and the PS4 dashboard export are due at the merge. `gate125` is the gate worktree (detached, clean, copy `db/functions.sqlite` into it first).
   Commit 235da79 carries an unasked line "Claude-Session: ..." in its message; it is pushed and stays.
 - After session 147: branch `worktree-match-engine` (worktree `.claude/worktrees/match-engine`, the match-engine session's own) is merged into master on 2026-12-24 and goes on for the next steps of that work. Leave the worktree to that session.
 - Worktrees `reoffer`, `s140`, `s141` were removed. New worktrees need an `eFootball-PES-2021`

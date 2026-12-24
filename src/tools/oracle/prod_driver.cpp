@@ -35,6 +35,7 @@
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
 #include "ml/national_knockouts.h"
+#include "ml/messages.h"
 #include "ml/objectives_cycle.h"
 #include "ml/season_build.h"
 #include "ml/user_training.h"
@@ -134,7 +135,7 @@ int boost(char** a) {
 }
 
 // The owner objectives' conditions on edited states, driven by lines on stdin:
-//   load <edit> | patch <offset> <hex bytes> | clubs | prizes | matches <handle> | run <record> <regulation> <leg> <round> | quit
+//   load <edit> | patch <offset> <hex bytes> | clubs | prizes | treble | matches <handle> | run <record> <regulation> <leg> <round> | quit
 // `patch` changes the loaded capture (it lasts), `run` builds the World from it and evaluates every id's Judge once and its Request at the
 // counters 0 to 5. Output: J <id> <fires> <team> <squad ref> <reg> <news> <reset36> <counter>, Q <id> <counter in> <achieved> <failed> <reg>
 // <counter out> <unsupported>, `J <id> -` / `Q <id> -` for a class that is not ported, then `end`.
@@ -182,6 +183,12 @@ int objectives(const char* exe) {
         std::printf("P %d %d %d\n", reg, stage, row ? prize_for_stage(row->prizes, r.type, r.w304, r.w308, stage) : 0);
       }
       for (const auto& [id, n] : w.regs) std::printf("L %d %d %d\n", id, linked_playoff(w, t, id, 9), linked_playoff(w, t, id, 10));
+    } else if (cmd == "treble") {  // T <message id, 0: none> <noted>: the once-a-season message of a club that has won everything (ml::messages_outer_day)
+      World w = pes::platform::load_ml_world(edit);
+      messages_outer_day(w, t, true);
+      uint32_t id = 0;
+      for (const auto& m : w.messages) if (m.id == msg::kTreble || m.id == msg::kTrebleBothHalves) id = m.id;
+      std::printf("T %u %d\n", id, int(w.treble_noted));
     } else if (cmd == "run") {
       ObjectiveMatch b;
       in >> std::dec >> b.id >> b.reg >> b.state >> b.round;
@@ -705,6 +712,22 @@ int importance(const char* edit, const char* exe, const char* pairs) {
   return 0;
 }
 
+// oracle_prod retire <edit.bin> <exe> <europe 0|1> <four state words, hex>: "F <record>" per player the retirement roll flags, "M <record>" per
+// retirement message, "S <state words>" after it (production detail::roll_retirement_flags).
+int retire(const char* edit, const char* exe, bool europe, char** seed) {
+  auto w = pes::platform::load_ml_world(read_file(edit));
+  const auto t = pes::platform::read_ml_tables(exe);
+  pes::competition::Xorshift128 rng;
+  for (size_t k = 0; k < 4; ++k) rng.s[k] = uint32_t(std::stoul(seed[k], nullptr, 16));
+  std::vector<uint32_t> before;
+  for (const auto& p : w.players) before.push_back(p.w13c);
+  pes::ml::detail::roll_retirement_flags(w, t, europe, rng);
+  for (size_t i = 0; i < before.size(); ++i) if ((w.players[i].w13c ^ before[i]) >> 26 & 1) std::printf("F %zu\n", i);
+  for (const auto& m : w.messages) if (m.id == pes::ml::msg::kRetirement) std::printf("M %u\n", uint32_t(m.a) & 0xFFFF);
+  std::printf("S %08x %08x %08x %08x\n", rng.s[0], rng.s[1], rng.s[2], rng.s[3]);
+  return 0;
+}
+
 // oracle_prod devphase <exe> <cases.txt>: per line the six development bytes +0x150..+0x155 as hex -> "next_phase bucket" (production
 // ml::next_phase and ml::dev_bucket).
 int devphase(const char* exe, const char* cases) {
@@ -1007,6 +1030,7 @@ int main(int argc, char** argv) {
   }
   if (argc >= 9 && std::string(argv[1]) == "boost") return boost(argv + 2);
   if (argc >= 3 && std::string(argv[1]) == "objectives") return objectives(argv[2]);
+  if (argc >= 9 && std::string(argv[1]) == "retire") return retire(argv[2], argv[3], std::atoi(argv[4]) != 0, argv + 5);
   if (argc >= 3 && std::string(argv[1]) == "ranking") return ranking(argv[2], argc >= 4 ? argv[3] : nullptr);
   if (argc >= 3 && std::string(argv[1]) == "fields") return fields(argv[2]);
   if (argc >= 5 && std::string(argv[1]) == "strength") return strength(argv[2], argv[3], argc - 4, argv + 4);

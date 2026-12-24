@@ -349,8 +349,7 @@ struct World {
   // captured dump.
   uint64_t training_hold_key = 0xFFFF;
   // The manager's message store (manager record +0x80A98 = EditData +0x1819548; 200 records of 0x38 bytes, id 0xFF = free), written by
-  // Manager_Messages_Post (0x1414DC4E0; posters listed in docs/s1d-inventory.md N0). S1d N1: loaded, saved and hashed; the posters and the
-  // record lifecycle (read, expiry, replies) are not modelled yet, so a run keeps the loaded records unchanged.
+  // Manager_Messages_Post (0x1414DC4E0). The posting and clearing rules: ml/messages.h; which ids the port posts: docs/s1d-messages.tsv.
   struct Message {
     uint32_t id = 0xFF;                       // +0x00 message id (0xFF free)
     uint64_t a = 0, b = 0, c = 0;             // +0x04, +0x0C, +0x14 payloads (player keys or values, by id)
@@ -363,8 +362,10 @@ struct World {
     uint16_t w30 = 0;                         // +0x30
     std::array<uint8_t, 2> pad32{};           // +0x32 carried
     uint32_t date = 0;                        // +0x34 post date
+    bool operator==(const Message&) const = default;
   };
   std::vector<Message> messages;  // empty when the dump has no store
+  bool treble_noted = false;      // EditData +0x181ED20 bit 29: this season's treble message is posted; cleared on calendar event 1 (1 July)
   OwnerObjectives objectives{};  // EditData +0x1818404 (ml/objectives.h), loaded with the finance block
   // Definition +0x34 of each objective (0x1434C4630 + id x 0x38): FUN_140EC27A0's one-shot latch for season tasks in league regulation
   // 0x1E. Process state, not saved: 0 when the executable starts. Not in the state baseline (world_state.h).
@@ -958,6 +959,7 @@ struct Move {
   // The PlayerContract's offer value (payload +0x10): AddToTeam writes record +0x144 bit 30 = (value > 0) with the wage. No default: a
   // contract move without it leaves the bit and is reported.
   std::optional<int32_t> offer_value;
+  int32_t fee = 0;                      // move record +0x14: the TeamContract's fee (none: 0); only the messages read it
 };
 // TransferManager_ExecuteDeal_Mode0's moves: every removal (MLTransfer_Player_RemoveFromTeam), then every addition (AddToTeam), each
 // followed by MLTransfer_PhaseAfterMove and the loan terms. Mode 0 checks no squad size: Team_Squad_AddPlayer refuses a 41st player, but

@@ -20,8 +20,8 @@ std::map<uint32_t, int> season_ranking_points(const World& w);
 // The user club's points (0x141519DE0): league position, national cup and the continental and world competitions. 0 without a user club.
 uint32_t user_club_points(const World& w);
 
-// 0x1413247E0 without its message 70: rebuilds World::club_ranking, club_rank_points and club_rank_byte and refreshes Finance's copy of
-// the user club's entry. No draws.
+// 0x1413247E0: rebuilds World::club_ranking, club_rank_points and club_rank_byte and refreshes Finance's copy of
+// the user club's entry, then tells the user the club's rank (msg::kClubRanking). No draws.
 void rebuild_club_ranking(World& w);
 
 }  // namespace pes::ml

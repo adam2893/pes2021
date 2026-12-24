@@ -22,6 +22,7 @@
 #include "ml/user_training.h"
 #include "ml/dev_pass.h"
 #include "ml/finance.h"
+#include "ml/messages.h"
 #include "ml/regulation_setup.h"
 #include "ml/season_creation.h"
 #include "ml/squad_meter.h"
@@ -453,6 +454,9 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   // it and keep the base's values (zero in the probe 52, 58 and 60 dumps; no consumer reads them).
   pes::ml::reset_owner_objectives(w.objectives);
   c.provenance["objectives.state"] = c.provenance["objectives.flag"] = Source::Derived;
+  // The manager record's reset (Manager_Messages_Reset 0x140AFCE60) leaves 200 free records: all 40 creation dumps of probes 57, 58, 60, 62 to 62l
+  // and 115 hold no message.
+  w.messages.assign(200, pes::ml::new_message(0xFF));
   // outside the block: the fan count Competition_MLSetup_BuildRankings stored, and the user club's club-ranking entry
   w.finance.fans = fans;
   w.finance.has_rank = has_rank;

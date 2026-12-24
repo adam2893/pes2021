@@ -31,8 +31,14 @@ int regulation_parent_or_self(const World& w, int reg);
 // Competition_Regulation_ListsTeamCompetition (0x141548510): the regulation takes a team competition slot (team +0x2EC): type (+0x84) 1, 5
 // or 6, or id 9, 41, 77 or 104; else not when it has a child regulation (+0x76 parent), nor type 4 with +0x230 == 0. False without a row.
 bool lists_team_competition(const World& w, int reg);
+// Whether the team is in the regulation's competition (0x14151D340): the live list of its parent, or its own. False without a row.
+bool lists_team(const World& w, int reg, uint32_t team);
 // Competition_Regulation_IsSuperCup (0x141547410 over Competition_SuperCupRegulationList 0x1414CD170): a regulation of period 3.
 bool is_super_cup(const World& w, int reg);
+// The last regulation of a country (area) with this period in table order, as the game's scans of a country's list keep it; -1 when none.
+int last_country_regulation(const World& w, int country, int period);
+// The national cup of a league (0x141542D30): the first regulation of period 2 of a league-type regulation's country; -1 when none.
+int national_cup(const World& w, int league);
 // Cup periods (2, 16, 17), the filter of the cup regulation list 0x1414CCC00.
 bool is_cup_period(int period);
 // Competition_Regulation_IsCup (0x1415470F0): the regulation is in that list (a table row of a cup period).

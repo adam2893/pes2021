@@ -107,6 +107,8 @@ void renewal_daily_first(World& w, const MlTables& t, uint32_t today, pes::compe
 // 0x140EEDD80 (the creator's wage and ComAgent_RenewalWageTerm's reference): a state-6 record's stored wage, else MLSetup_PlayerWage(player,
 // club).
 int32_t renewal_reference_wage(const World& w, const MlTables& t, uint32_t player, uint32_t club);
+// A registered PlayerContract of a player with a tracker entry (entries not known: of a player of the user squad): what accept_renewal_contract takes.
+bool renewal_acceptable(const World& w, uint16_t id);
 // One accepted renewal contract: UserClub_AnswerNegotiation(id, list 2) and SdComponent_PostDeal_B(2) as the automatic acceptance runs
 // them (status 4, the entry reset, UserFinance_CommitAnswer, the record's end and wage the same day). False, nothing changed: not a
 // registered PlayerContract of a player with a tracker entry. Shared by renewal_accept_day and the menu accept (ml/user_commands.h).

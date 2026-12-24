@@ -321,6 +321,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       m.w30 = u16(e, o + 0x30); m.pad32 = {e[o + 0x32], e[o + 0x33]}; m.date = u32(e, o + 0x34);
       w.messages.push_back(m);
     }
+  if (e.size() >= 0x181ED24) w.treble_noted = (u32(e, 0x181ED20) >> 29 & 1) != 0;
   if (e.size() >= 0x16F0748) {  // user-club finance block
     auto& f = w.finance;
     f.loaded = true;

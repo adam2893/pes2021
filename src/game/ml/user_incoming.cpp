@@ -5,8 +5,30 @@
 #include "ml/date.h"
 #include "ml/user_answer.h"
 #include "ml/user_offer.h"
+#include "ml/messages.h"
+#include "ml/user_precheck.h"
 
 namespace pes::ml {
+namespace {
+
+// UserClub_TrackerAddNegotiation's list-1 branch (0x140F093E0): the offer, then what it means for the club.
+void post_incoming_offer(World& w, const MlTables& t, const Contract& tc, std::vector<std::string>& issues) {
+  const auto post = [&](World::Message m) {
+    m.a = player_message(w, 0, tc.player).a;
+    m.team = tc.buyer;
+    post_message(w, m);
+  };
+  post(new_message(msg::kIncomingOffer));
+  const std::optional<bool> cap = pays_fee_cap(w, t, &tc);
+  if (!cap) issues.push_back("incoming offer: the fee cap is not decidable; message 0x52 not posted");
+  else if (*cap) post(amount_message(msg::kFeeCapOffer, tc.fee_first));
+  // sub_140EE8770: no fee, no exchange player, and the player's tracker state 2 or 3.
+  const auto st = w.deals.entry_state.find(tc.player);
+  if (tc.fee_first <= 0 && tc.members.empty() && st != w.deals.entry_state.end() && (st->second == 2 || st->second == 3))
+    post(amount_message(msg::kFreeAgreement, tc.fee_first));
+}
+
+}  // namespace
 
 IncomingReport post_incoming_offer(World& w, const MlTables& t, const scout::PassDeal& deal, uint32_t today,
                                    pes::competition::Xorshift128* rng, DealsReport* r) {
@@ -64,7 +86,8 @@ IncomingReport post_incoming_offer(World& w, const MlTables& t, const scout::Pas
     const Negotiation n{{Round{id, 1, today, pc ? today : *due}}};
     agent_post(w.deals, n, group, user);
     if (r) r->station_messages.push_back({kMsgOfferRound, id});
-    add_negotiation(w.deals, 1, n, r);  // the PlayerContract: dropped (NoSlot)
+    if (add_negotiation(w.deals, 1, n, r) == AddResult::Appended)  // the PlayerContract: dropped (NoSlot)
+      post_incoming_offer(w, t, *team, rep.issues);
     // A7 I3b: the agent's ComAgent_OnRoundKind1. The TeamContract (due at the window end) is not queued: probe 101 found all 11 still
     // unanswered on 1/9 (the reason is not read). The PlayerContract, due today, is answered at once (SendNegotiation -> AnswerOffer).
     if (pc) deliver_negotiation(w, t, n, today, rng, r, &rep.issues);

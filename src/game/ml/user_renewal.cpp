@@ -10,6 +10,7 @@
 #include "competition/club_ranking.h"
 #include "ml/contract_offer.h"
 #include "ml/finance.h"
+#include "ml/messages.h"
 #include "ml/squad_meter.h"
 #include "team/rating.h"
 
@@ -323,20 +324,29 @@ void renewal_daily_first(World& w, const MlTables& t, uint32_t today, pes::compe
       if (stats) ++stats->marked;
     }
   }
-  if ((count_a != 0 || count_b != 0) && r) r->renewal_counts.push_back({count_a, count_b});
+  if (count_a == 0 && count_b == 0) return;
+  if (r) r->renewal_counts.push_back({count_a, count_b});
+  World::Message m = new_message(msg::kRenewalsDue);
+  m.w28 = uint16_t(count_a);
+  m.w2a = uint16_t(count_b);
+  m.date = today;
+  post_message(w, m);
+}
+
+bool renewal_acceptable(const World& w, uint16_t id) {
+  const Contract* c = find_contract(w.deals.station, id);
+  if (!c || c->kind != kContractPlayer || c->subject >= w.players.size()) return false;
+  const uint32_t player = uint32_t(c->subject);
+  if (w.deals.entries_known) return find_entry(w.deals, player) != nullptr;
+  const Team* user = w.user_team();
+  return user && std::find(user->roster.begin(), user->roster.end(), player) != user->roster.end();
 }
 
 bool accept_renewal_contract(World& w, uint16_t id, uint32_t today, DealsReport* r, std::vector<std::string>* issues) {
-  const Team* user = w.user_team();
+  if (!renewal_acceptable(w, id)) return false;
   Contract* c = nullptr;
   for (Contract& e : w.deals.station.contracts) if (e.id == id) c = &e;
-  if (!c || c->kind != kContractPlayer || c->subject >= w.players.size()) return false;
   const uint32_t player = uint32_t(c->subject);
-  // The player must have a tracker entry. Entries known (A7 I2a-0): the live entry; else a member of the user squad (guess: the entry
-  // set equals the squad).
-  if (w.deals.entries_known ? !find_entry(w.deals, player)
-                            : (!user || std::find(user->roster.begin(), user->roster.end(), player) == user->roster.end()))
-    return false;
   // UserClub_AnswerNegotiation(id, 2): status 3 unless 4. SdComponent_PostDeal_B(2, slot, invalid): status 4, entry state 0.
   // guess: the activation date is today (PostDeal_B moves it a day on when sub_141571A90(today) == 0 and to the next window start
   // when the window is closed; neither read; the automatic acceptance day is a window-end day, so the window is open). The menu accept
@@ -363,6 +373,8 @@ bool accept_renewal_contract(World& w, uint16_t id, uint32_t today, DealsReport*
     issues->push_back("renewal end date is not a month's last day: the World keeps year and month only");
   if (r) r->renewals_accepted.push_back({player, c->end, c->wage});
   if (w.deals.entries_known) on_deal_executed(w.deals, id);
+  if (const Contract* c = find_contract(w.deals.station, id); c && c->subject < w.players.size())
+    post_message(w, player_message(w, msg::kRenewalSigned, uint32_t(c->subject)));  // the end of the same handler (0x140EFAB50)
   for (uint16_t old : superseded) release_contract(w.deals, old, r);
   return true;
 }

@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <array>
 
+#include "ml/career_values.h"
 #include "ml/date.h"
+#include "ml/messages.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad_meter.h"
 #include "ml/user_answer.h"
@@ -44,6 +46,24 @@ const Round* round_of(const UserDeals& d, size_t list, uint16_t id) {
   for (size_t l = 0; l < d.lists.size(); ++l)
     if (const Round* r = scan(l)) return r;
   return nullptr;
+}
+
+// sub_140EE6B70: how often the talks of a slot went back and forth, from its negotiation with the most rounds (the first of equals): half its
+// rounds, without the one the talks began with unless the other club began them (list 1).
+uint16_t counter_rounds(const TrackerSlot& slot, size_t list) {
+  size_t rounds = 0;
+  for (const Negotiation& n : slot.negotiations) rounds = std::max(rounds, n.rounds.size());
+  if (rounds == 0) return 0;
+  return uint16_t((list == 1 ? rounds : rounds - 1) / 2);
+}
+
+// The negotiation screen's note of the manager's own action (0x140CC19D0), posted before the action itself.
+void post_action(World& w, uint32_t id, uint32_t player, uint16_t w28, uint16_t w2a = 0) {
+  if (player >= w.players.size()) return;
+  World::Message m = player_message(w, id, player);
+  m.w28 = w28;
+  m.w2a = w2a;
+  post_message(w, m);
 }
 
 // SdComponent_PostDeal_B / UserClub_AnswerNegotiation's date: today; + 1 day unless today has event 5 or 8 (sub_141571A90); the next
@@ -111,8 +131,8 @@ namespace {
 
 
 // The user club's 0x10C0015 handlers for one executed move.
-void after_user_move(World& w, const MlTables& t, const Move& m, uint16_t contract, DealsReport* r, std::vector<std::string>& issues,
-                     pes::competition::Xorshift128* rng);
+void after_user_move(World& w, const MlTables& t, const Move& m, uint16_t contract, uint8_t state_before, DealsReport* r,
+                     std::vector<std::string>& issues, pes::competition::Xorshift128* rng);
 
 // TransferManager_ExecuteDeal_Mode0 (0x140F15770) on one deal's contracts: a move record per PlayerContract in deal order (to = its buyer,
 // wage, end; from = the TeamContract's seller, for an exchange player its buyer). Then the user club's 0x10C0015 handlers (deferred: after
@@ -136,6 +156,7 @@ void execute_deal(World& w, const MlTables& t, const std::vector<uint16_t>& ids,
     m.contract_end = pc->end;
     m.wage = pc->wage;
     m.offer_value = pc->offer_value;
+    if (tc && !team_contract_includes(*tc, pc->subject)) m.fee = tc->fee;  // an exchange player's record keeps 0
     moves.push_back(m);
     contracts.push_back(pc->id);
   }
@@ -148,6 +169,7 @@ void execute_deal(World& w, const MlTables& t, const std::vector<uint16_t>& ids,
     m.to = tc->buyer;
     m.loan = true;
     m.loan_end = tc->loan_date;
+    m.fee = tc->fee;
     moves.push_back(m);
     contracts.push_back(kNoContract);
   }
@@ -155,12 +177,14 @@ void execute_deal(World& w, const MlTables& t, const std::vector<uint16_t>& ids,
     issues.push_back("deal execution: no PlayerContract left in the deal and no loan; nothing moved");
     return;
   }
+  std::vector<uint8_t> states;
+  for (const Move& m : moves) states.push_back(uint8_t(w.players[m.player].w13c & 0xF));
   execute_moves(w, t.rating, moves, issues);
-  for (size_t i = 0; i < moves.size(); ++i) after_user_move(w, t, moves[i], contracts[i], r, issues, rng);
+  for (size_t i = 0; i < moves.size(); ++i) after_user_move(w, t, moves[i], contracts[i], states[i], r, issues, rng);
 }
 
-void after_user_move(World& w, const MlTables& t, const Move& m, uint16_t contract, DealsReport* r, std::vector<std::string>& issues,
-                     pes::competition::Xorshift128* rng) {
+void after_user_move(World& w, const MlTables& t, const Move& m, uint16_t contract, uint8_t state_before, DealsReport* r,
+                     std::vector<std::string>& issues, pes::competition::Xorshift128* rng) {
   // The player's pending signing is gone once he has moved (E6, probe 99 saves: the entry the acceptance listed is absent on 7 July 2022,
   // Bernat in the squad; probe 42: the four 1 July 2021 movers' entries likewise). The removing code is not read (probably the 0x10C0015
   // handlers): every entry with his ref is freed here, after the move.
@@ -170,8 +194,7 @@ void after_user_move(World& w, const MlTables& t, const Move& m, uint16_t contra
   if (r) r->station_messages.push_back({kMsgUserMove, m.player});
   // The SdComponent 0x10C0015 handler's held-contract part (A7 I2a-0): the move record carries the deal's PlayerContract (+0x20; a loan
   // record none); type 0 (Mode0 kind 0) or 1 (a loan).
-  if (w.deals.entries_known && (m.from == w.manager_club || m.to == w.manager_club))
-    on_user_move(w.deals, w.manager_club, {uint8_t(m.loan ? 1 : 0), m.player, m.from, m.to, contract}, r);
+  user_club_move(w, {uint8_t(m.loan ? 1 : 0), m.player, m.from, m.to, contract, m.fee, state_before}, r);
   if (m.to == w.manager_club) {
     // The SdComponent 0x10C0015 handler runs inside Mode0 (probe 99c: dispatched synchronously from ExecuteDeal_Mode0). Its FUN_140EF3DC0
     // calls MLUser_Player_InitTraining for the joiner: probe 99c, Bernat, 23 Below draws, all through 0x140EF3E3D -> 0x1415305F0 and
@@ -194,7 +217,7 @@ void after_user_move(World& w, const MlTables& t, const Move& m, uint16_t contra
       r->manager_messages.push_back({kManagerMsgJoined, int(m.player)});
       r->handle_set_adds.push_back(m.player);
     }
-    issues.push_back("user join (0x10C0015): SdComponent held-contract map, manager message 54, the +0x1719B94 scan, sub_140EF5DD0, the "
+    issues.push_back("user join (0x10C0015): SdComponent held-contract map, the +0x1719B94 scan, sub_140EF5DD0, the "
                      "UserAgent handler and MLUser_OnPlayerJoins' other steps are not ported");
   }
 }
@@ -386,6 +409,17 @@ static CommandReport run_accept_offer(World& w, const MlTables& t, const UserCom
     if (Negotiation* n = in_list1(id)) ns.push_back(n);  // not found: AnswerNegotiation changes nothing for that id
   }
   if (ns.empty()) { rep.issues.push_back("accept offer: no contract id in a list-1 slot"); return rep; }
+  for (const TrackerSlot& s : d.lists[1]) {
+    if (std::none_of(s.negotiations.begin(), s.negotiations.end(), [&](const Negotiation& n) { return &n == ns.front(); })) continue;
+    for (const Negotiation& n : s.negotiations) {
+      const Contract* c = n.rounds.empty() ? nullptr : find_contract(d.station, n.rounds.back().contract);
+      if (!c || c->kind != kContractTeam || c->player >= w.players.size()) continue;
+      const int32_t value = record_value(w, t.rating, c->player);
+      post_action(w, msg::kSaleAccepted, c->player, counter_rounds(s, 1), uint16_t(value > 0 ? int(float(c->fee_first) / float(value) * 100.0f) : 0));
+      break;
+    }
+    break;
+  }
   scout::DayCalendar cal(w, false, rep.issues);
   rep.result = CommandResult::Done;
   for (Negotiation* n : ns) {
@@ -466,19 +500,21 @@ static CommandReport run_renewal_offer(World& w, const MlTables& t, const UserCo
 // (kind 2: the player's answer or counter) holds contract_a.
 static CommandReport run_accept_renewal(World& w, const UserCommand& cmd, DealsReport* r) {
   CommandReport rep;
-  bool found = false;
+  const TrackerSlot* found = nullptr;
   for (const TrackerSlot& slot : w.deals.lists[2])
     for (const Negotiation& n : slot.negotiations)
-      if (!n.rounds.empty() && n.rounds.back().contract == cmd.contract_a && n.rounds.back().kind == 2) found = true;
+      if (!n.rounds.empty() && n.rounds.back().contract == cmd.contract_a && n.rounds.back().kind == 2) found = &slot;
   const Contract* c = found ? find_contract(w.deals.station, cmd.contract_a) : nullptr;
   if (!c || c->status == 2 || c->status == 4 || c->status == 5) {
     rep.issues.push_back("accept renewal: contract_a is not the answered last round of a list-2 negotiation");
     return rep;
   }
-  if (!accept_renewal_contract(w, cmd.contract_a, w.date, r, &rep.issues)) {
+  if (!renewal_acceptable(w, cmd.contract_a)) {
     rep.issues.push_back("accept renewal: not a registered PlayerContract of a player with a tracker entry");
     return rep;
   }
+  post_action(w, msg::kRenewalAccepted, uint32_t(c->subject), counter_rounds(*found, 2));
+  accept_renewal_contract(w, cmd.contract_a, w.date, r, &rep.issues);
   rep.result = CommandResult::Done;
   rep.activation = w.date;
   rep.executed = true;
@@ -487,10 +523,25 @@ static CommandReport run_accept_renewal(World& w, const UserCommand& cmd, DealsR
 
 CommandReport end_negotiations(World& w, size_t list, size_t index, DealsReport* r) {
   CommandReport rep;
+  if (list < w.deals.lists.size() && index < w.deals.lists[list].size())
+    if (const std::optional<uint32_t> p = slot_subject(w.deals.station, w.deals.lists[list][index])) post_action(w, msg::kTalksEndedByUser, *p, uint16_t(list));
   if (!close_slot(w.deals, list, index, false, w.date, r)) {
     rep.issues.push_back("end negotiations: no such tracker slot");
     return rep;
   }
+  rep.result = CommandResult::Done;
+  return rep;
+}
+
+CommandReport set_player_listing(World& w, uint32_t player, const PlayerListing& boxes) {
+  CommandReport rep;
+  if (!w.user_team() || player >= w.players.size() || w.players[player].team0 != w.manager_club) {
+    rep.issues.push_back("player listing: not a player of the user club");
+    return rep;
+  }
+  uint32_t& f = w.players[player].f14a;
+  f = (f & ~6u) | (boxes.none ? 0u : uint32_t(boxes.transfer) << 1 | uint32_t(boxes.loan) << 2);
+  if (f & 2) post_message(w, player_message(w, msg::kTransferListed, player));
   rep.result = CommandResult::Done;
   return rep;
 }
@@ -577,6 +628,7 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
       return unsupported("accept purchase: a slot contract not agreed (PostDeal_B returns after the answers without its effects, not ported)");
   }
 
+  post_action(w, msg::kPurchaseAccepted, tc.player, counter_rounds(d.lists[0][cmd.slot], 0));
   scout::DayCalendar cal(w, false, rep.issues);
   rep.result = CommandResult::Done;
   // 1-2. UserClub_AnswerNegotiation for contract_a's negotiation, then contract_b's (list 0, no new round), each on its last round's contract.

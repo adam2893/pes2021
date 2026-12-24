@@ -1,6 +1,6 @@
 # pc_addr	port_status	fidelity	src	evidence
 0x14132dc10	reimplemented	exact	src/game/ml/objectives_cycle.cpp objectives_day_step	read 2026-12-01 (decompile checked against disassembly); synthetic unit test objectives_cycle_unit; classes other than DummyJudge report unsupported; not wired into run_day
-0x14132d180	reimplemented	exact	src/game/ml/objectives_cycle.cpp objectives_day_step	read 2026-12-01; unit test; news posts not modelled
+0x14132d180	reimplemented	exact	src/game/ml/objectives_cycle.cpp objectives_day_step	read 2026-12-01; unit test; the messages 0x54 / 0x56 / 0x57 are posted (S1d)
 0x14132dfb0	reimplemented	exact	src/game/ml/objectives_cycle.cpp objectives_event19	read 2026-12-01; unit test
 0x14132d4f0	reimplemented	exact	src/game/ml/objectives_cycle.cpp objectives_event19	read 2026-12-01; unit test; the block's match test is ObjectiveMatch::present
 0x140fb5c80	reimplemented	exact	src/game/ml/objectives_cycle.cpp reset_objective	disassembly 2026-12-01; unit test
@@ -25,7 +25,7 @@
 0x140ed8820	reimplemented	exact	src/game/ml/objectives_cycle.cpp request_lg_1st_fixture_win	disassembly 2026-12-01; objectives_probe74 (EV 6, dump 9)
 0x14151cab0	reimplemented	exact	src/game/ml/objectives_cycle.cpp half_season_round	read 2026-12-01
 0x141510f00	reimplemented	behavioural	src/game/ml/competition_rules.cpp team_match_outcome	read 2026-12-01; single-leg path only (types 1, 4), others unknown; World match list for the round-slot search
-0x14132d800	reimplemented	exact	src/game/ml/objectives_cycle.cpp objectives_match_tasks	disassembly 2026-12-01; objectives_probe43 (id 6 achieved 22 Aug); news posts not modelled
+0x14132d800	reimplemented	exact	src/game/ml/objectives_cycle.cpp objectives_match_tasks	disassembly 2026-12-01; objectives_probe43 (id 6 achieved 22 Aug); the messages 0x54 / 0x56 / 0x57 are posted (S1d)
 0x140ede7c0	reimplemented	exact	src/game/ml/objectives_cycle.cpp request_league_win	disassembly 2026-12-01; objectives_probe43 (probe 40 dumps 1-2, probe 43 dump 1); inputs behavioural (regulation_complete, leader_or_winner)
 0x140edec60	reimplemented	exact	src/game/ml/objectives_cycle.cpp request_ss_compe_champ	disassembly 2026-12-01; objectives_probe43 (probe 40 dumps 1-2, probe 43 dump 1); inputs behavioural (regulation_complete, knockout_winner)
 0x140ec2880	reimplemented	exact	src/game/ml/objectives_cycle.cpp counter_rewrite	read 2026-12-01; static, unit test objectives_cycle_unit (rows extracted by private-reference/b7/rewrite_tables.py)

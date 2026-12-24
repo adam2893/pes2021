@@ -196,3 +196,7 @@
 0x141f15fc0	ScreenFade_Start	probable	no	kind, seconds, layer; read
 0x140a67ba0	ScreenEffect_RequestSkip	probable	no	+21 = 1, only from the menu handler 0x140429E60; ends a scene early through control status 14; read, never seen
 0x14046f230	Vector_DirectionDegrees	confirmed	no	0 to 360 from x and z with the game's own arctangent, up to 0.16 degrees from the exact angle; 4,000 calls
+0x140a579b0	Ball_AddPlayedTime	confirmed	no	+10540 grows by 10 per frame while the match clock runs; read, and seen in every frame of two matches
+0x140a57750	Ball_GetPlayedShare	probable	no	+10540 as minutes and seconds, divided, limited to 0 to 1; only used by 0x140873BA0
+0x140873ba0	BallModel_UpdateWear	guess	no	writes the share to +96 of the object that draws the ball
+0x140a6bf50	MatchInfo_IsClockRunning	probable	no	from phase (+4460), restart (+4564) and one flag; read

@@ -1072,7 +1072,13 @@ Things that are not part of the match reach into it at every scene (goal, free k
 - **Result: a whole match repeats.** With all these holds two starts of the game with number 3 (`sw6_01`, `sw6_02`) played the same match from kick-off to the final whistle (frame 42,836) and its end scene, goal scene and half time included: in all 43,671
   frames that both recordings hold (last frame 43,843), the ball, the places of all 22 players, the phase of the match and the generators are equal, apart from single frames that the recorder read in the middle of a step
   (`x_whole_match.py`). All 31 scene events fall on the same frames. The real loading and drawing times below them differ from run to run, as before.
-- One word stays different from the second half on: a running time in the ball object (+10540, probably milliseconds) is 10 ahead in one run. Nothing else changed in the 20,000 frames after that. Its cause is not known.
+- **One value stays different from the second half on, and it is a real difference, not a reading error:** a running time in the ball object (+10540) is 10 ahead in one run. It grows by 10 in every frame while the clock of the match runs
+  (43,143 of 43,623 frames; 0x140A579B0) and is set to 0 when the ball is set up for a half (0x140A571F0). In frame 23,845 one run set it to 0 first and added 10 afterwards, the other the other way round (`x_ball_clock.py`). **Confirmed** by the
+  recorded values. That two jobs of the same frame ran in another order is **probable**: it is the only explanation found, the order was not watched.
+- What the value does: its only reader (0x140A57750) turns it into minutes and seconds and then into a share between 0 and 1 for the object that draws the ball (0x140873BA0, +96). **Probable:** how worn or dirty the ball looks. No reader in the
+  movement or decision code was found (all code outside `.impdata` searched), and nothing else in the recordings changed.
+- **Three kinds of difference between equal matches**, to be kept apart: (1) real and lasting: only this value so far; (2) read in the middle of a step: gone after at most five frames, other places each time; (3) memory that nothing writes, and
+  addresses (table `TWO_STARTS`).
 - **On the way there:** nothing held: apart at 2,521 at the latest. Loading, cuts and generator held (`sw3`): equal to 3,918. Screen effect held as well (`sw4`): cuts equal, end of the scene one frame apart. Both fades held as well (`sw6`): equal to the end.
 - **Limits:** shown for one match number, one pair of teams, fine weather, computer against computer. Another number has not been repeated yet.
 - **Clock of a scene (confirmed):** a cut moves by 60/54 sixtieths of a second per frame, so a cut with a length of 200 takes 180 frames. The rate 54 is a constant (0x141E532C0), not measured, and the lengths of the cuts were the

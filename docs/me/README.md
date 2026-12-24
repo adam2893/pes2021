@@ -67,6 +67,15 @@ The user approved a revised plan with these terms:
 23. The complete verification suite runs on the final unchanged branch before integration approval is requested.
 24. Overarching: the reconstruction needs as little manual play from the user as technically possible.
 
+### Fourth message (user, 2026-12-24, integration)
+
+25. The branch may be merged into master after the full gates on the latest master, with a short public progress entry; coordinated with S1c. The gates run once more on master.
+26. `sqrtf` may join `CRT_PURE` if it does no more than return a number. **It does more for negative input**, so it was not added; the choice is with the user (`roadmap.md`, "Decisions that will need the user").
+27. The repeat of a whole match is shown for more numbers, and for one match with other teams and rain. Real differences and recorder artefacts are told apart.
+28. Images of penalties and other set pieces go on without a person. Scripted input and practice scenes are tried before the user is asked to play. A virtual controller would need a driver on the VM: ask first.
+29. Memory images are compressed before the backup; free space is checked. The history on Gitea is not rewritten.
+30. Checks of the original engine and functions of the portable engine are always reported apart.
+
 ## Validation classes
 
 Every result names the class it has reached. A higher class is never implied by a lower one.

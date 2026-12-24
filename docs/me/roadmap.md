@@ -1,7 +1,7 @@
 # Match engine: feasibility and proposed roadmap
 
 Approved by the user on 2026-12-22 as the plan of the preliminary workstream (terms: `docs/me/README.md`, points 15 to 24). Evidence:
-`docs/me/findings.md`. The formal ME milestone has not started, and S1b stays the primary project.
+`docs/me/findings.md`. The formal ME milestone has not started. The career mode stays the primary project.
 
 ## Verdict
 
@@ -121,6 +121,71 @@ Each one follows the same path: criteria, reading, oracle cases, port, deliberat
 Fidelity follows guide 18.5: on-pitch play is exact where the executable gives the rule. A subsystem may use a behavioural standard only
 with a written acceptance test. Rendering, commentary and camera are separate work.
 
+## Plan for starting M1 to M9 (proposal of 2026-12-24, not started)
+
+Written on the user's request of 2026-12-24. Starting a milestone is a separate decision of the user (see "Decisions that will need the user").
+
+### What exists, kept apart
+
+| | The original game, run and measured | The portable engine |
+|---|---|---|
+| Mathematics | reference for every function in use | **ported and equal**, not used by the host |
+| Ball between two touches | runs offline, equal to real matches | **ported and equal**, not used by the host |
+| Kicks, headers, volleys, set pieces | rules read; error, mishit, spin and launch checked in the oracle; four set pieces equal to real matches | nothing |
+| Running without the ball | read, steps recomputed from the clip files | nothing |
+| Turns, slips, falls | read only | nothing |
+| Decisions, goalkeeper, team play, referee per frame, match flow | runs offline as a whole; hardly read | nothing (foul severity exists for the career mode) |
+
+Everything in the middle column proves things about the original. It is test equipment, not progress of the engine.
+
+### What the foundation still needs
+
+| Item | State | Needed for |
+|---|---|---|
+| A whole match repeats for more numbers, other teams and rain | one number shown | trust in every later comparison |
+| Exact input by script: a controller message at a chosen frame. Offline this works already; in the lab copy the same message can be written by the debugger, without a driver and without keyboard timing | not built | M4, practice scenes, everything the user would otherwise play |
+| Images of a penalty, a goalkeeper's save, a tackle and a throw-in catch | penalty search running | M2, M6, M8 |
+| State of the port in one plain structure: copy, restore, checksum per frame | open (port half of F4) | M1 on |
+| Swap test: a ported function takes the place of the original inside an offline frame, and the frame must stay equal | the oracle can replace functions; no port has been put in yet | the acceptance of M1 to M8 |
+| Seven ordinary functions that the oracle refuses because they call `sqrtf` | decision of the user | long offline runs after a shot |
+
+### The same gate for every milestone
+
+1. Criteria are written first: which functions, which inputs, what counts as equal.
+2. Every rule is read, and corroborated by a second reading or a run.
+3. The port equals the original function on made-up and recorded inputs (class V1; V2 only with a stated reason).
+4. The swap test passes on every image that reaches the code.
+5. Deliberate faults are found by the tests.
+6. The port continues recorded matches it was not developed on.
+7. The full gates pass. The public entry says what the engine can do, not what the original was seen to do.
+
+### Order, by what can be seen in the host
+
+| Slice | Content | Milestones | Visible result |
+|---|---|---|---|
+| A | state structure, ball with posts, net and ground, kick from numbers | F4 port half, M1, M2 | a shot or free kick with the original's flight, error and bounce, on an empty pitch |
+| B | one player: run, turn, dribble, kick by controller | M3 (part), M4 | the first thing a person can play |
+| C | a goalkeeper and one opponent | M3 (contacts), M6, M8 (fouls) | one against one; penalties |
+| D | decisions of 22 players and the teams | M5, M7 | a match without rules between two computer teams |
+| E | rules, set pieces, halves, substitutions, result to the career mode | M8, M9 | a complete match |
+
+M5 and M7 are about 60 percent of the instructions counted below. They come late on purpose: by then every part below them can be swapped in and checked frame by frame. Until then the original's decisions can be taken from recordings and fed to the port.
+
+### First tasks of the first milestones
+
+- **M1:** list the ball's touch records and what writes them; posts, crossbar and net; port, then swap test on the images with a shot and a corner. Material: ball port, the recorded matches.
+- **M2:** port what is already read and checked (ability, error, mishit, spin, launch rules of kinds 1 to 53 where read), then the four launch functions not read yet (kinds 25 and 56 to 61) and the solver for the aim. Swap test on every kick of
+  the recordings.
+- **M3:** states in the order in which matches use them: running, sharp turns and side steps, dribbling, trapping, tackles. One state at a time, each with its own criteria.
+- **M4:** controller message to action; the scripted input of the foundation gives its test cases.
+
+### Risks of the plan
+
+- Size: the ported part is under 1 % of the player update. The pace of M1 and M2 decides whether M5 and M7 are realistic as exact ports. If not, the user decides about a behavioural standard with a written acceptance test (guide 18.5).
+- Exactness holds for the library version and the floating-point settings of F1. Other processors must pass the same tests.
+- Mods that patch the executable cannot carry over; mods of data files and Lua scripts can (guide, three tiers).
+- No calendar estimate is given. One is possible after slice A.
+
 ## Second VM: closed
 
 Not pursued (user, 2026-12-22) unless resource contention really appears. A second VM would need its own graphics device, storage and activation of the game. The state of the host was not
@@ -129,9 +194,13 @@ F5, when unattended matches and S1b probes would compete for the machine.
 
 ## Decisions that will need the user
 
-The order was approved on 2026-12-22. Still open:
+The order of the foundation was approved on 2026-12-22 and the merge of this branch on 2026-12-24. Still open:
 
-1. Merging this branch: the ball port, tools and documents. A full `gates.sh` run comes first.
+1. **When M1 starts.** The agreed order has news and story events (S1d), the quality audit (S2) and the interface (UI) before the match engine. Either the engine waits, or slice A runs beside them, or the order changes. Both sessions share one Mac and one VM.
+2. **PS4 code as a source.** Today PS4-only logic may not enter `src/game/` without a Windows reading or a capture. The project rules leave the choice for the match engine to the start of the milestone. Proposal: keep the rule; it has not blocked
+   anything so far, and only up to 39 functions need PS4 evidence.
+3. **`sqrtf`.** Its results are proved for every input. For a negative number the library also sets its error number and touches the floating-point control word. Proposal: allow it, and let the oracle stop when the argument is negative.
+4. Moving the name proposals (`naming-proposals.tsv`) into `db/seeds` and the findings into `FINDINGS.md`: a separate step after the merge.
 
 ## The separate game copy (for F4 and F5)
 

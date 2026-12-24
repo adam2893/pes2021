@@ -4,3 +4,6 @@
 0x141589407	instruction range inside Club_Followers_Add, cited as evidence
 0x141275c80	builds the match report object of the day; read only around its call of Club_MatchPoints_ForResult
 0x140ef9314	call site of Manager_Messages_PostRecord in UserClub_EmergencySigning (message 0x1E)
+0x140fc7150	stub of a relocated body that is not on the list of ordinary functions, so it is not read; the PS4 twin of its caller shows "all three decided places hold a player" (2026-12-25)
+0x1445b10c0	body of EventSpecialTitleListener_Construct (thunk 0x140FC69F0), relocated region outside the catalogued starts
+0x144b264d0	body of SquadNews_AddRef (thunk 0x141587EA0), relocated region outside the catalogued starts

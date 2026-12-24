@@ -1008,6 +1008,21 @@ bool other_scene(const Context& c, int id, SceneOutcome& o) {
   return true;
 }
 
+// 196 UEFA, 197 CONMEBOL, 198 AFC, 199 World: the day the player of the year is shown.
+// Not kept: the two lists of players in the news that the test writes (0x144B264D0), which only screens read (S1D-9).
+bool player_of_year(const Context& c, int id, SceneOutcome& o) {
+  using Kind = World::PlayerOfYear::Kind;
+  struct Row { int event; Kind kind; };
+  constexpr std::array<Row, 4> kRows{{{28, Kind::Uefa}, {29, Kind::Conmebol}, {30, Kind::Afc}, {27, Kind::World}}};
+  const Row& row = kRows[size_t(id - 196)];
+  if (!event_today(c, row.event)) return false;
+  const uint32_t player = c.w.players_of_year[size_t(row.kind)].published[0].player;
+  if (player >= c.w.players.size()) return true;
+  o.record.player = o.record.players[0] = ref_of(c.w, player);
+  o.record.team = c.w.players[player].team0;
+  return true;
+}
+
 using SceneTest = bool (*)(const Context&, int id, SceneOutcome&);
 struct Group {
   int first, last;
@@ -1021,7 +1036,7 @@ constexpr Group kGroups[] = {
     {88, 89, derby_one_before}, {90, 94, derby_day},            {95, 99, derby_again},        {100, 108, derby_again_after},
     {109, 116, derby_again_day}, {117, 119, title_race},        {154, 154, locker_room},      {156, 156, locker_room},
     {162, 164, locker_room},    {167, 168, locker_room},        {175, 177, locker_room},      {183, 183, other_scene},
-    {189, 195, other_scene},        {203, 203, other_scene},
+    {189, 195, other_scene},        {196, 199, player_of_year},     {203, 203, other_scene},
 };
 
 }  // namespace

@@ -35,11 +35,20 @@ TEAMS, TEAM_SIZE, TEAM_COUNT = 0xADF4BC, 0x690, 0xD0BCEC
 REGS, REG_SIZE, REG_COUNT = 0xC12E9C, 0x314, 0xD0BCF4
 MATCHES, MATCH_SIZE = 0xE9FF08, 0x254
 OBJECTIVES, OBJECTIVE_SIZE = 0x1818404, 0x2C
+WORLDS_BEST = 0x1824480  # the first published place of the World's player of the year
 CALENDAR_TYPE, RATING = 0x1415762A0, 0x141519780  # Regulation_GetCalendarType, Team_GetRatingValue
-DATE, SETTING, CLUB_JOB, STREAKS = 0x1642A24, 0x1795D20, 0x1798AB0, 0x17B5784
+TODAY, SETTING, CLUB_JOB, STREAKS = 0x1642A1C, 0x1795D20, 0x1798AB0, 0x17B5784
 CALENDAR, ROW, SLOTS, NSLOTS = 0x16038A8, 0x2C4, 0x234, 18
 # Request 1 (WeekLater) asks how long the manager has been at the club; its Judge never fires without a club change, so it is not ported.
 NOT_PORTED = {('Q', 1)}
+
+
+def date_words(d: int) -> bytes:
+    """The two date fields of the career clock: {u16 day of the year from 0, u16 year, u32 days in the year, u16 year, u8 month, u8 day}."""
+    import datetime
+    year, month, day = d & 0xFFFF, d >> 16 & 0xFF, d >> 24
+    first = datetime.date(year, 1, 1)
+    return struct.pack('<HHIHBB', (datetime.date(year, month, day) - first).days, year, (datetime.date(year + 1, 1, 1) - first).days, year, month, day)
 
 
 def u16(b, o): return struct.unpack_from('<H', b, o)[0]
@@ -166,7 +175,10 @@ def main() -> None:
                 put(at, struct.pack('<I', rnd.choice((0, 1, 2, 3))))
                 put(at + 0xC, struct.pack('<H', rnd.choice({7: (83, 84, 85, 0xFFFF)}.get(i, (4, 6, 10, 16, 34, 0xFFFF)))))
             put(OBJECTIVES + OBJECTIVE_SIZE * 86 + 0x20, struct.pack('<I', rnd.randrange(1, 20) << 6))
-            if days and rnd.random() < 0.5: put(DATE, struct.pack('<I', rnd.choice(list(days.values()))))
+            if days and rnd.random() < 0.5: put(TODAY, date_words(rnd.choice(list(days.values()))))
+            if rnd.random() < 0.3:  # the World's player of the year is one of the club's (id 40)
+                squad = [struct.unpack_from('<Q', raw, team_at[club] + 332 + 8 * k)[0] for k in range(11)]
+                put(WORLDS_BEST, struct.pack('<Q', rnd.choice(squad)))
             mine = [list(map(int, r[1:])) for r in d.ask('matches %d' % club)]
             mine = [x for x in mine if all(h in team_at for h in struct.unpack_from('<2I', raw, MATCHES + MATCH_SIZE * x[0] + 0x14))]  # both sides known
             m = rnd.choice(mine) if mine and rnd.random() < 0.85 else None

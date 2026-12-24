@@ -10,7 +10,7 @@ Here the original builders run on that same EditData, so both sides see one stat
   awards   CompeResult_SeasonAwards 0x140FBFBE0 for every complete competition that gives awards, on the day of its last match: all entries in order.
   month    CompeResult_MonthlyEleven 0x140FC4DC0 on the date of the captured eleven: all entries in order.
   stars    Finance_Player_StarTerms 0x141568D00 for every player of class 5 or higher. It adds 0.10 for each league whose best player he is and 0.30 or
-           0.15 for a player of the year (EditData +0x1824478); the second part is not ported and is counted apart. Production gets the best players
+           0.15 for a player of the year (EditData +0x1824478). Production gets the best players
            of the captured award tables of the last finished seasons (0x14157C6A0): EditData does not hold those seasons' matches any more.
 
 The builders' own object is never defined: a read of it stops the run. The runtime block (owner +0x78) is rt77_N.bin of the same stop.
@@ -117,9 +117,8 @@ def main() -> None:
             game = round(struct.unpack('<f', struct.pack('<I', c.xmm0 & 0xFFFFFFFF))[0] * 100)
             state = u32(raw, i * PLAYER_SIZE + 0x13C) & 0xF
             ours = 0 if state in (1, 3) else port.get(i, 0)
-            years = 0 if state in (1, 3) else of_year[i]
-            seen['stars: players'] += 1; seen['stars: best of a league'] += ours > 0; seen['stars: player of the year, not ported'] += years > 0
-            if game != ours + years: bad += 1; print('DIFFERS', n, 'stars', i, 'game', game, 'port', ours, 'of the year', years)
+            seen['stars: players'] += 1; seen['stars: with a term'] += ours > 0; seen['stars: player of the year'] += state not in (1, 3) and of_year[i] > 0
+            if game != ours: bad += 1; print('DIFFERS', n, 'stars', i, 'game', game, 'port', ours, 'of the year', of_year[i])
 
         rebuilt = e.read(RUNTIME, len(runtime))
         for reg in regs:

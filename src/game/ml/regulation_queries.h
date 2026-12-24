@@ -54,8 +54,12 @@ int regulation_zone(const World& w, const MlTables& t, int reg);
 // Calendar type of a regulation (0x1415762A0): its zone for league-type regulations and regulation 99, else 5.
 int calendar_type(const World& w, const MlTables& t, int reg);
 
-// Competition_Team_IccEligible (0x1415773E0, read 2026-11-22): the club's first league regulation (first_league_regulation) has an area
-// other than 0 and 0x1D whose zone (MlTables::area_zone, 5 when absent) is 0 or 3. shortcut: the game also passes every club when EditData
+// Competition_Regulation_IccZone (0x141577380): the regulation has an area other than 0 and 0x1D whose zone (MlTables::area_zone, 5 when absent) is 0
+// or 3. shortcut: as icc_eligible's.
+bool icc_zone(const World& w, const MlTables& t, int reg);
+
+// Competition_Team_IccEligible (0x1415773E0, read 2026-11-22): the club's first league regulation (first_league_regulation) is of such
+// an area (icc_zone). shortcut: the game also passes every club when EditData
 // +0x1787B58 == 0x56 (no World field; 0xFFFFFFFF in probes 58-60).
 bool icc_eligible(const World& w, const MlTables& t, uint32_t team);
 

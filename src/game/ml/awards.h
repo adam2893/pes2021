@@ -21,6 +21,8 @@ inline constexpr int kTopAssists = 2;  // as kTopScorer
 inline constexpr int kFirstOfEleven = 3, kLastOfEleven = 13;  // goalkeeper, left back, two centre backs, right back, left, defensive, central or attacking, right midfield, two forwards
 }  // namespace award
 
+int player_class(const World& w, uint32_t idx);  // the player's class (0x141517BC0), 0 to 7
+
 struct ScorerRow {
   uint32_t player = 0, team = 0;
   int value = 0, rank = 0;  // players level on value share the rank (1, 1, 3)
@@ -49,7 +51,7 @@ void monthly_eleven_message(World& w);
 // finished season's best player he is.
 int best_player_terms(const World& w, uint32_t player);
 
-// Finance_Player_StarTerms (0x141568D00): nothing below class 5 or in state 1 or 3. shortcut: without the players of the year (S1c-D2).
+// Finance_Player_StarTerms (0x141568D00): nothing below class 5 or in state 1 or 3; else the terms of the leagues and of the players of the year.
 float star_terms(const World& w, uint32_t player);
 
 }  // namespace pes::ml

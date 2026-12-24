@@ -295,6 +295,26 @@ struct World {
     uint32_t date = kDateInvalid;
     std::vector<Award> entries;
   } monthly_eleven;
+  // EditData +0x1824478: the players of the year (ml/players_of_year.h), by Kind.
+  struct PlayerOfYear {
+    enum class Kind { World, Uefa, Conmebol, Afc };
+    struct Place {
+      uint32_t player = UINT32_MAX, team = pes::competition::kInvalidTeamHandle;
+      int votes = 0;
+      bool valid() const { return player != UINT32_MAX; }
+      bool operator==(const Place&) const = default;
+    };
+    struct Candidate {
+      uint32_t player = 0;
+      int points = 0;
+      int reg = 0xFFFF;
+      bool operator==(const Candidate&) const = default;
+    };
+    int year = 0;
+    std::array<Place, 3> published, decided;  // +8, +0x38: decided on one day, published on a later one
+    std::vector<Candidate> noted;             // +0x68: best players kept from leagues whose next season begins before the award; the World's candidates
+  };
+  std::array<PlayerOfYear, 4> players_of_year;
   std::map<uint32_t, int> squad_meter;             // EditData +0x1674D98 (40 x 0x18): player index -> byte +8, a 0..100 meter MatchSim_PostMatchDraw moves per match (type 15 reads it, 100 = full; meaning guess)
   std::map<int, std::vector<uint32_t>> reg_teams;  // team lists the day driver files (reg 105 / 107: the ICC groups)
   struct LeagueKey { int key = 0; std::vector<uint32_t> teams; };  // a league-type regulation's draw key and live team list

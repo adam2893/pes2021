@@ -1,6 +1,7 @@
 #include "ml/ml_day.h"
 #include "ml/club_rank_day.h"
 #include "ml/awards.h"
+#include "ml/players_of_year.h"
 #include "ml/calendar.h"
 #include "ml/user_commands.h"
 #include "scout/day_calendar.h"
@@ -797,6 +798,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // probes 38-45, pairs / phase / bucket exact. Their common caller (0x141329B90) returns before both while today is before the season
   // start (EditData +0x178946C), so neither runs in the July of a new August-start career (probe 115: no player's progress changes).
   awards_day(w, t);  // EventCompeResultListener on event 11, which ML_DayDriver sends just before that caller (0x141304B3B)
+  players_of_year_day(w, t, rng);
   const bool before_season = !is_invalid_date(w.season_start) && date_before(w.date, w.season_start);
   if (!before_season) {
     const UserDevPassReport ud = user_dev_pass(w, t);

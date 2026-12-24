@@ -25,7 +25,7 @@ import time
 sys.path.insert(0, os.path.dirname(__file__))
 from pesemu import Emu  # noqa: E402
 from spec_objectives import (  # noqa: E402
-    BLOCK, CALENDAR_TYPE, CLUB_JOB, MATCH_SIZE, MATCHES, OBJECTIVE_SIZE, OBJECTIVES, SETTING, SIDES, TEAM_COUNT, TEAM_SIZE, TEAMS, Driver, qsort_values, u32)
+    BLOCK, CALENDAR_TYPE, CLUB_JOB, MATCH_SIZE, MATCHES, OBJECTIVE_SIZE, OBJECTIVES, SETTING, SIDES, TEAM_COUNT, TEAM_SIZE, TEAMS, Driver, date_words, qsort_values, u32)
 from spec_scout_step import powf_square  # noqa: E402
 from state import Capture, define_kickoff_table, define_mode_manager, define_static_globals, map_editdata  # noqa: E402
 
@@ -46,7 +46,7 @@ OWN_CLUBS, DUTY, SCENE_ACTIVE, HISTORY, ENTRY, PLAYER_SIZE, IDS, OBJECTIVE_PAIRS
 EVENT_OF = {'opening': 1, 'new season': 1, 'mid-season': 6, 'season end': 0x20}
 DERBY = {'derby -2': (2,), 'derby -1': (1,), 'derby': (0,), 'derby again -2': (2, True), 'derby again -1': (1, True), 'derby again': (0, True)}
 KINDS = ['opening', 'new season', 'mid-season', 'season end', 'tournament', 'tournament end', 'league start', 'league started', 'three rounds', 'cup', *DERBY,
-         'title race', 'rivals', 'second leg', 'final', 'groups', 'friendly', 'any']
+         'title race', 'rivals', 'second leg', 'final', 'groups', 'friendly', 'player of the year', 'any']
 
 
 FRESH = bytes.fromhex(  # +0x10 on, the same in all 206 records at the career setup (probe 65)
@@ -61,14 +61,6 @@ def day(d: int) -> int:
 
 
 def day_index(d: int) -> int: return day(d) - day(0x01010000 | d & 0xFFFF)
-
-
-def date_words(d: int) -> bytes:
-    """The two date fields of the career clock: {u16 day of the year from 0, u16 year, u32 days in the year, u16 year, u8 month, u8 day}."""
-    import datetime
-    year, month, day = d & 0xFFFF, d >> 16 & 0xFF, d >> 24
-    first = datetime.date(year, 1, 1)
-    return struct.pack('<HHIHBB', (datetime.date(year, month, day) - first).days, year, (datetime.date(year + 1, 1, 1) - first).days, year, month, day)
 
 
 def set_three(e: Emu, at: int, size: int) -> None:
@@ -236,6 +228,7 @@ def main() -> None:
                 if kind == 'mid-season' and rnd.random() < 0.7:  # an objective that fits the club's kind of league
                     level, keys = rnd.choice(((1, (4, 5, 10)), (2, (6, 9)), (11, (8,))))
                     club = rnd.choice(sorted(h for h, r in league.items() if h in by_club and (period_of(r) == 11 if level == 11 else division_of(r) == level and (level == 2 or relegates(r)))) or [club])
+            elif kind == 'player of the year': today = rnd.choice(days.get(rnd.randrange(27, 31)) or [today])
             elif kind == 'tournament': play(pick(lambda c, k, x: 105 <= reg_of(x) <= 107 and x[3] == 0))
             elif kind == 'tournament end':
                 last = play(pick(lambda c, k, x: 105 <= reg_of(x) <= 107 and k + 1 < len(by_club[c]) and reg_of(by_club[c][k + 1]) != reg_of(x)))

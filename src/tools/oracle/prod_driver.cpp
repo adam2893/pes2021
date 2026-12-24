@@ -33,6 +33,7 @@
 #include "formats/pesdb/pesdb.h"
 #include "match/match_day.h"
 #include "ml/awards.h"
+#include "ml/players_of_year.h"
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
 #include "ml/national_knockouts.h"
@@ -905,8 +906,11 @@ int scenes(const char* exe) {
 //   scorers <competition> <0 goals, 1 assists>  scorer_table; prints `S`, then player, team, rank and value per row
 //   awards <competition>                  season_awards on the day of its last match; prints `A`, then kind, player, team, year and value per entry
 //   month <competition>                   month_eleven on the date of the captured eleven; prints `M` and entries as `awards`
-//   stars <n> (competition player)...     best_player_terms with these best players of finished seasons; prints `R`, then player and hundredths for
+//   stars <n> (competition player)...     best_player_terms and player_of_year_terms with these best players of finished seasons; prints `R`, then player and hundredths for
 //                                         each player who has any
+//   year <date> <s0> <s1> <s2> <s3> <n> (competition player value)...  players_of_year_day with these best players of finished seasons; prints `Y`, per
+//                                         kind the year, the published and decided places (player, team, votes) and the noted players (count, then
+//                                         player, points, competition), and the generator's state. The next `year` goes on from here
 //   terms <player> <offer value>          deserves_better_terms with one signed contract of that offer value; prints `B <0 or 1>`
 int dayrules(const char* edit, const char* exe) {
   using namespace pes;
@@ -988,8 +992,29 @@ int dayrules(const char* edit, const char* exe) {
       w.awards.clear();
       for (std::cin >> n; n > 0 && std::cin >> reg >> player; --n) w.awards[reg].push_back({ml::award::kBestPlayer, player});
       std::printf("R");
-      for (uint32_t p = 0; p < w.players.size(); ++p) if (const int v = ml::best_player_terms(w, p)) std::printf(" %u %d", p, v);
+      for (uint32_t p = 0; p < w.players.size(); ++p) if (const int v = ml::best_player_terms(w, p) + ml::player_of_year_terms(w, p)) std::printf(" %u %d", p, v);
       std::printf("\n");
+    } else if (cmd == "year") {
+      competition::Xorshift128 rng;
+      int n = 0, reg = 0, value = 0;
+      uint32_t player = 0;
+      std::cin >> w.date >> rng.s[0] >> rng.s[1] >> rng.s[2] >> rng.s[3];
+      w.awards.clear();
+      for (std::cin >> n; n > 0 && std::cin >> reg >> player >> value; --n) {
+        ml::World::Award a{ml::award::kBestPlayer, player};
+        a.value = decltype(a.value)(value);
+        w.awards[reg].push_back(a);
+      }
+      ml::players_of_year_day(w, t, rng);
+      world.players_of_year = w.players_of_year;  // the steps of a year follow each other
+      std::printf("Y");
+      for (const auto& y : w.players_of_year) {
+        std::printf(" %d", y.year);
+        for (const auto* l : {&y.published, &y.decided}) for (const auto& q : *l) std::printf(" %u %u %d", q.player, q.team, q.votes);
+        std::printf(" %zu", y.noted.size());
+        for (const auto& c : y.noted) std::printf(" %u %d %d", c.player, c.points, c.reg);
+      }
+      std::printf(" %u %u %u %u\n", rng.s[0], rng.s[1], rng.s[2], rng.s[3]);
     } else if (cmd == "terms") {
       uint32_t player = 0, value = 0;
       std::cin >> player >> value;

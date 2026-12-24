@@ -10,8 +10,10 @@
 #include "ml/messages.h"
 #include "ml/ml_day_internal.h"
 #include "ml/player_event.h"
+#include "ml/players_of_year.h"
 #include "ml/regulation_queries.h"
 #include "ml/standings_world.h"
+#include "ml/team_slots.h"
 #include "ml/user_dev_pass.h"
 
 namespace pes::ml {
@@ -73,21 +75,6 @@ const std::vector<uint32_t>& teams_of(const World& w, int reg) {
   return it == w.reg_teams.end() ? none : it->second;
 }
 
-// Player_GetTeamSlot: slot 0 the club, slot 1 the national team.
-struct TeamSlots {
-  explicit TeamSlots(const World& world) : w(world), national(world.players.size(), kInvalidTeamHandle) {
-    for (const Team& t : w.teams) if (t.national) for (uint32_t idx : t.roster) national[idx] = t.handle;
-  }
-  uint32_t get(uint32_t idx, uint32_t slot) const { return slot == 0 ? w.players[idx].team0 : slot == 1 ? national[idx] : kInvalidTeamHandle; }
-  // The slot the regulation's row names (+0x230: 1 = national teams), else the first valid one.
-  uint32_t of_regulation(uint32_t idx, const World::RegWords& r) const {
-    for (const uint32_t slot : {r.w230, 0u, 1u}) if (const uint32_t h = get(idx, slot); h != kInvalidTeamHandle) return h;
-    return kInvalidTeamHandle;
-  }
-  const World& w;
-  std::vector<uint32_t> national;
-};
-
 bool is_user_team(const World& w, uint32_t handle) { const Team* t = w.team_of(handle); return t && t->user; }
 
 // One player's match ratings in a competition.
@@ -147,8 +134,6 @@ std::vector<Rated> ratings(const World& w, const TeamSlots& slots, int reg, std:
   pes::competition::msvc_sort(out, better_average);
   return out;
 }
-
-int player_class(const World& w, uint32_t idx) { return std::min<int>(7, w.dev[idx].f[0x30]); }
 
 // An eleven being filled. `month`: the rules of the monthly one, which limits the user's players.
 class Eleven {
@@ -310,6 +295,8 @@ int month_over(World& w) {
 }
 
 }  // namespace
+
+int player_class(const World& w, uint32_t idx) { return std::min<int>(7, w.dev[idx].f[0x30]); }
 
 std::vector<ScorerRow> scorer_table(const World& w, int reg, bool assists) {
   const World::RegWords* r = reg_of(w, reg);
@@ -500,7 +487,7 @@ int best_player_terms(const World& w, uint32_t player) {
 float star_terms(const World& w, uint32_t player) {
   const int state = w.dev[player].state;
   if (w.dev[player].f[0x30] < 5 || state == 1 || state == 3) return 0.0f;
-  return float(best_player_terms(w, player)) / 100.0f;
+  return float(best_player_terms(w, player) + player_of_year_terms(w, player)) / 100.0f;
 }
 
 }  // namespace pes::ml

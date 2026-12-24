@@ -330,6 +330,16 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       if (const uint32_t kind = u32(e, o); kind != 14)  // 14: a free entry
         w.monthly_eleven.entries.push_back({int(kind), u32(e, o + 4), u32(e, o + 12), u16(e, o + 16), u16(e, o + 18)});
   }
+  if (constexpr size_t kYears = 0x1824478, kYear = 0x17D8; e.size() >= kYears + 6 * kYear)
+    for (size_t o = kYears; o < kYears + 6 * kYear; o += kYear) {
+      if (u32(e, o) >= w.players_of_year.size()) continue;  // 6: a free record
+      auto& y = w.players_of_year[u32(e, o)];
+      y.year = int(u32(e, o + 4));
+      for (size_t k = 0; k < 3; ++k)
+        for (const auto& [list, at] : {std::pair{&y.published, o + 8 + 16 * k}, std::pair{&y.decided, o + 0x38 + 16 * k}})
+          if (u32(e, at + 4) != 0) (*list)[k] = {u16(e, at), u32(e, at + 8), int(u32(e, at + 12))};
+      for (size_t c = o + 0x68; c < o + kYear && u32(e, c + 4) != 0; c += 20) y.noted.push_back({u16(e, c), int(u32(e, c + 12)), u16(e, c + 16)});
+    }
   if (e.size() >= 0x181ED24) w.treble_noted = (u32(e, 0x181ED20) >> 29 & 1) != 0;
   if (e.size() >= 0x1798BA8) {
     auto& f = w.followers;

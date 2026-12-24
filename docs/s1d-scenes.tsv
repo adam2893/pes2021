@@ -197,10 +197,10 @@ id	scene	test	stage	pass	series	next_series	start	posts	effect_fn	effect	effect_
 193	Other_12	0x142191660	career	0	38	end	open		0x140f47350	default	a0=10,a2=-10	LeagueOf ManagerFace setup.f16 setup.round setup.team	0	emulator
 194	Other_13	0x1421917e0	career	0	38	end	open		0x140f47350	default	a0=10,a2=-10	LeagueOf ManagerFace TeamByKind setup.f16 setup.round setup.team	1	emulator
 195	Other_14	0x1421919c0	career	0	38	end	open		0x140f47350	default	a0=10,a1=-10	LeagueOf ManagerFace PlayerRec TeamByKind TeamRec setup.f16 setup.reg setup.round setup.team	5	emulator
-196	Other_15	0x142191e80	career	0	38	end	open		0x140f47350	default		DayHasEvent PlayerRec PlayerTeamSlot	1	closed: needs the players of the year (S1c-D2); no career effect
-197	Other_16	0x142191fd0	career	0	38	end	open		0x140f47350	default		DayHasEvent PlayerRec PlayerTeamSlot	1	closed: needs the players of the year (S1c-D2); no career effect
-198	Other_17	0x142192120	career	0	38	end	open		0x140f47350	default		DayHasEvent PlayerRec PlayerTeamSlot	1	closed: needs the players of the year (S1c-D2); no career effect
-199	Other_18	0x142192270	career	0	38	end	open		0x140f47350	default		DayHasEvent PlayerRec PlayerTeamSlot	1	closed: needs the players of the year (S1c-D2); no career effect
+196	Other_15	0x142191e80	career	0	38	end	open		0x140f47350	default		DayHasEvent PlayerRec PlayerTeamSlot	1	emulator
+197	Other_16	0x142191fd0	career	0	38	end	open		0x140f47350	default		DayHasEvent PlayerRec PlayerTeamSlot	1	emulator
+198	Other_17	0x142192120	career	0	38	end	open		0x140f47350	default		DayHasEvent PlayerRec PlayerTeamSlot	1	emulator
+199	Other_18	0x142192270	career	0	38	end	open		0x140f47350	default		DayHasEvent PlayerRec PlayerTeamSlot	1	emulator
 200	Other_19	0x1421923c0	BAL	0	38	end	open		0x140f47350	default		ManagerFace TeamByKind	0	closed: Become a Legend
 201	Other_20	0x142192540	BAL	0	38	end	open		0x140f47350	default		ManagerFace TeamByKind	0	closed: Become a Legend
 202	Other_21	0x142192720	BAL	1	38	end	open		0x140f47350	default		ManagerFace setup.round	0	closed: Become a Legend

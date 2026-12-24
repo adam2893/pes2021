@@ -30,7 +30,7 @@ namespace world_state {
 // (EditData +0x178947C), saved management fields, form "management"; B7a streaks: World::streaks (manager record +0x2B0/+0x2B4) joins it.
 static_assert(sizeof(pes::ml::Player) == 124, "Player changed: serialise the new field in put(Player) and update this size");
 static_assert(sizeof(pes::ml::Team) == 512, "Team changed: serialise the new field in put(Team) and update this size");
-// S1d D: Match::result / has_result (the lineup entries' goals, assists and ratings) form "match_results"; World::awards and monthly_eleven form "awards".
+// S1d D: Match::result / has_result (the lineup entries' goals, assists and ratings) form "match_results"; World::awards, monthly_eleven and players_of_year form "awards".
 static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new field in put(Match) and update this size");
 // S1d E/F: World::scenes, followers and job form "scenes", Player::joined "player_joined".
 // T7 (session 88): World::agents (layers and the player-search index) forms the "agents" component, written only once the index is built
@@ -38,7 +38,7 @@ static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new f
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
 // A7 path E: World::Finance last_fee, wage_commit and ledger form the "user_ledger" component (present only once set).
 // A7 path U2a: UserDeals::agent_lists and first_unsupported form "user_agent_lists" (present only once set).
-static_assert(sizeof(pes::ml::World) == 11304, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 11720, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 224, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
@@ -201,6 +201,12 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     for (const auto& [reg, table] : W.awards) { w.i(reg); w.i(int64_t(table.size())); for (const auto& a : table) entry(a); }
     w.i(W.monthly_eleven.reg); w.i(W.monthly_eleven.date);
     for (const auto& a : W.monthly_eleven.entries) entry(a);
+    for (const auto& y : W.players_of_year) {
+      w.i(y.year);
+      for (const auto* l : {&y.published, &y.decided}) for (const auto& q : *l) { w.i(q.player); w.i(q.team); w.i(q.votes); }
+      w.i(int64_t(y.noted.size()));
+      for (const auto& c : y.noted) { w.i(c.player); w.i(c.points); w.i(c.reg); }
+    }
   }
   {
     Writer& w = comp("scenes");

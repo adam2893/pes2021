@@ -130,8 +130,12 @@ void judge_owner_watch_ss_final(const ObjectiveContext& c, JudgeResult& out) {
 }
 
 // OwnerEventListTaskJudge::OwnerAwardYears (0x140ED9B80, id 40): on the day of calendar event 27 the player of the year (EditData
-// +0x1824480) is in the club's squad. The season awards are not modelled (S1d / S1e, obligation D2): reported on that day only.
-void judge_owner_award_years(const ObjectiveContext& c, JudgeResult& out) { out.unsupported = calendar_has_event(c.w, 27, c.w.date); }
+// +0x1824480) is in the club's squad.
+void judge_owner_award_years(const ObjectiveContext& c, JudgeResult& out) {
+  const uint32_t best = c.w.players_of_year[size_t(World::PlayerOfYear::Kind::World)].published[0].player;
+  const Team* club = c.w.team_of(c.club);
+  out.fires = calendar_has_event(c.w, 27, c.w.date) && club && std::find(club->roster.begin(), club->roster.end(), best) != club->roster.end();
+}
 
 // ---- Second-division play-offs (leagues of periods 6..10) ----
 

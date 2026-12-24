@@ -107,8 +107,7 @@ int main() {
     CHECK(l1e.size() == 9 && !has(l1e, 56) && !has(l1e, 59) && has(l1e, 60));
   }
 
-  // Every condition is ported but the Request of id 1. A condition that needs data the World does not hold (id 40, the player of the year, on
-  // the day of event 27 only) is reported and leaves the record as it was.
+  // Every condition is ported but the Request of id 1. Id 40: on the day of event 27 the World's player of the year is in the club's squad.
   {
     const auto& classes = ml::objective_classes();
     for (size_t id = 0; id < 89; ++id) {
@@ -124,8 +123,16 @@ int main() {
     w.objectives[40].bits = 0x14;
     ml::calendar_add(w, 27, w.date);
     ml::objectives_day_step(w, t, none, rep);
-    CHECK(rep.unsupported == std::vector<std::string>{"judge input OwnerAwardYears id 40"});
-    CHECK(w.objectives[40].bits == 0x14 && w.objectives[40].state == 0);
+    CHECK(rep.unsupported.empty() && w.objectives[40].state == 0 && (w.objectives[40].bits & 0x3FC) == 0);
+    ml::ObjectiveMatch match;
+    const ml::ObjectiveContext c{w, t, match, w.date, 0x4000};
+    ml::JudgeResult out;
+    w.players_of_year[size_t(ml::World::PlayerOfYear::Kind::World)].published[0] = {7, 0x4000, 100};
+    classes.judge[40].judge(c, out);
+    CHECK(!out.fires);
+    w.teams[0].roster.push_back(7);
+    classes.judge[40].judge(c, out);
+    CHECK(out.fires && !out.unsupported);
   }
 
   // A second division with a play-off (ids 46, 48): asked for at the first match of the phase before it, decided once its entrants are stored.

@@ -143,11 +143,11 @@ Everything in the middle column proves things about the original. It is test equ
 | Item | State | Needed for |
 |---|---|---|
 | A whole match repeats for more numbers, other teams and rain | one number shown | trust in every later comparison |
-| Exact input by script: a controller message at a chosen frame. Offline this works already; in the lab copy the same message can be written by the debugger, without a driver and without keyboard timing | not built | M4, practice scenes, everything the user would otherwise play |
-| Images of a penalty, a goalkeeper's save, a tackle and a throw-in catch | penalty search running | M2, M6, M8 |
+| Exact input by script: a controller message at a chosen frame. Offline this works already; in the lab copy the debugger writes the same message, without a driver and without keyboard timing | written (`lab_run.ps1 -Kicks`), not yet run in the game | M4, practice scenes, everything the user would otherwise play |
+| Images of a penalty, a goalkeeper's save, a tackle and a throw-in catch | shoot-outs after a draw running (`-Options pk`) | M2, M6, M8 |
 | State of the port in one plain structure: copy, restore, checksum per frame | open (port half of F4) | M1 on |
 | Swap test: a ported function takes the place of the original inside an offline frame, and the frame must stay equal | the oracle can replace functions; no port has been put in yet | the acceptance of M1 to M8 |
-| One ordinary function that the oracle refuses because it calls `atan2f` (0x144046290) | stays out until a run needs it, then the user decides | possibly long offline runs |
+| Two relocated functions that the oracle refuses: 0x144046290 calls `atan2f`, 0x143F56560 holds an indirect jump (it ends the offline free kick after 165 frames) | stay out until a run needs them, then the user decides | longer offline runs after a shot |
 
 ### The same gate for every milestone
 

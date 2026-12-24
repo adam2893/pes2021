@@ -110,9 +110,6 @@ void user_club_move(World& w, const UserMoveRecord& m, DealsReport* r) {
       post(msg::kPlayerLeft, fee_reached);
       if (m.type == 0 && m.fee == 0) post(msg::kPlayerLeftFree, 0);
     }
-    const uint64_t ref = player_message(w, 0, m.player).a;
-    for (World::Message& n : w.messages)
-      if ((n.id == msg::kPlayerJoined || n.id == msg::kNewSigning) && n.a == ref) message_clear(n);
     return;
   }
   if (!w.scene_active) return;

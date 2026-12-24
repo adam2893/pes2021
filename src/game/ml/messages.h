@@ -107,8 +107,7 @@ void messages_driver_day(World& w);
 void messages_outer_day(World& w, const MlTables& t, bool stop_status_2);
 
 // SdComponent_OnUserMove (0x140EFC120) for a move from or to the user club: the held contracts (on_user_move), then its messages. A player who
-// leaves: kPlayerLeft, kPlayerLeftFree for a kind-0 move without a fee, then the player's kPlayerJoined and kNewSigning records are
-// cleared (SdComponent_ClearPlayerMessages1C41). One who joins: kNewSigning, kPlayerJoined and kPlayerJoinedNote, or kLoanEnded for kind 2.
+// leaves: kPlayerLeft, kPlayerLeftFree for a kind-0 move without a fee; his own joining records stay. One who joins: kNewSigning, kPlayerJoined and kPlayerJoinedNote, or kLoanEnded for kind 2.
 void user_club_move(World& w, const UserMoveRecord& m, DealsReport* r = nullptr);
 
 // kBigTransfer for a move between other clubs of a player of class 6 or more.

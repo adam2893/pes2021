@@ -9419,3 +9419,11 @@ playable day is the original's in every value compared.
 - **Still different on 1 August:** the game's store also holds 0x73 and 0x74, posted by story scenes (package F).
 - **References:** every career that starts in August changes from its first step on. The gate's fresh-career and scripted references need a new recording (user's approval).
 - Tools: `private-reference/s1d/tools/july_step.cpp`, `july_seed.cpp`. Cross-platform coverage: Windows captures and decompile only; the PS4 executable adds nothing to a draw-exact capture.
+
+## 2026-12-24 (session 147): correction to packages B and C, a leaving player keeps his joining messages (Tracks B and C, branch `s1d-catalogue`)
+
+- **Wrong until now:** the port removed the messages 0x1C and 0x41 of every player who left the user's club. The reading behind it (4 December, "clears the 0x1C and 0x41 records of a given ref") had not looked at whose ref it is.
+- **Read again (confirmed, disassembly):** the function, now `UserClub_EmergencySigning` 0x140EF8E30, returns at once when the club has 11 or more players who are not on loan, or 40 in all. Otherwise it signs the best free player of the position group
+  of the one who left, and clears the two records of the player it has *signed*, then posts 0x1E. The rule itself is part of package D; the wrong removal is taken out here.
+- Effect: only the message store, and only when a player joins and leaves again between two stops of the manager; the stop purge removes both records anyway. No capture shows such a pair, which is why the comparison of packages B and C did not find it.
+- Changed expectation: `messages_unit` had the removal as its expected value; it now requires that the records stay, by the disassembly above.

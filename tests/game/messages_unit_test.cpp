@@ -87,17 +87,17 @@ int main() {
     ml::UserMoveRecord out;
     out.player = 1; out.from = kUser; out.to = kOther; out.fee = 0;
     ml::user_club_move(u, out);
-    CHECK((ids() == std::vector<uint32_t>{0x36, 0x1F, 0x23}));
+    CHECK((ids() == std::vector<uint32_t>{0x41, 0x1C, 0x36, 0x1F, 0x23}));  // his joining records stay
     ml::UserMoveRecord back = in;
     back.player = 2; back.type = 2;
     ml::user_club_move(u, back);
-    CHECK((ids() == std::vector<uint32_t>{0x1D, 0x36, 0x1F, 0x23}));  // in the first free slot
+    CHECK((ids() == std::vector<uint32_t>{0x41, 0x1C, 0x36, 0x1F, 0x23, 0x1D}));
     ml::UserMoveRecord elsewhere;
     elsewhere.player = 0; elsewhere.from = kOther; elsewhere.to = 7u << 14;
     ml::user_club_move(u, elsewhere);
     u.scene_active = false;
     ml::user_club_move(u, in);
-    CHECK(ids().size() == 4);
+    CHECK(ids().size() == 6);
   }
   {  // A match day takes the finished notice of the match's competition, or of the one it is a part of, whatever its id's order.
     ml::World m;

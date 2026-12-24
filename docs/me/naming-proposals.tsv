@@ -170,9 +170,9 @@
 0x140731d80	SetPiece_ApplyError	confirmed	no	adds SetPiece_DrawError to a corner or direct free kick; a direct shot that would enter within a metre of a post can be drawn again; first part seen offline, second roll: 1,500 of 1,500 decisions equal the written rule
 0x1406e2ea0	Kick_SolveAndApplyError	probable	no	calls the solver, then the error function of the running action, writes the launch back into the kick record; seen offline for corner, goal kick, throw-in
 0x1406b4000	Penalty_GetTargetErrorSize	confirmed	no	size in metres of the random shift of a penalty's target from place kicking, finishing, power, side, height and two skills; 4,000 calls equal the written rule; other kick types have a second branch, not checked
-0x1406e3210	SetPiece_PrepareKick	probable	no	CORRECTION PROPOSAL for the seed BallPlayer_RunTrajectoryCalc: moves the target of a penalty or a set piece without chosen power at random and turns the stick into lift and curl; read, the penalty case seen in a recording
-0x141f59380	Scene_Update	confirmed	no	one step of a scene (goal, free kick, penalty, half time, replay): own state at +472, 3 to 4 when everything is loaded (0x141F594ED); at a cut asks 0x141F5B6E0 and counts the waited frames at +596; read, and each site stopped at in the running game
-0x141f5b6e0	Scene_IsNextCutLoaded	probable	no	answer decides at 0x141F598D6 whether the next cut starts or another frame is waited; 0 to 12 frames in the running game
+0x1406e3210	SetPiece_PrepareKick	confirmed	no	CORRECTION PROPOSAL for the seed BallPlayer_RunTrajectoryCalc: moves the target of a penalty or a set piece without chosen power at random and turns the stick into lift and curl; read; free kicks 3,000 of 3,000 and stick 4,000 of 4,000 calls equal to the original, high free kicks 32 of 32 in real matches
+0x141f59380	FixDemoManager_UpdateScene	confirmed	no	class name from RTTI (vtable 0x142BA6BC0 FixDemoMatch); one step of a scene (goal, free kick, penalty, half time, replay): own state at +472, 3 to 4 when everything is loaded (0x141F594ED); at a cut asks 0x141F5B6E0 and counts the waited frames at +596; read, and each site stopped at in the running game
+0x141f5b6e0	FixDemoManager_IsNextCutLoaded	probable	no	answer decides at 0x141F598D6 whether the next cut starts or another frame is waited; 0 to 12 frames in the running game
 0x141f4c950	SceneManager_Construct	probable	no	object at 0x1437F5D50; seeds its two generators from the clock (0x141F4CAE9, 0x141F4CB1E) when the program starts
 0x141f51fd0	SceneManager_SeedFirst	probable	no	state of the generator 0x1437F5D90 and the numbers drawn from it for one seed; in the oracle seed 2298 gives the state seen in the running game
 0x141f52060	SceneManager_SeedSecond	probable	no	the same for the generator 0x1437F6340
@@ -184,3 +184,15 @@
 0x1406eaa10	AnimePlayer_RandomSigned	confirmed	no	two draws of channel 2: number % 100 of 50 and more is minus, then number % n; predicts 32 of 32 real target shifts to 0.1 mm
 0x1406cba60	AnimePlayer_PlaySlipSound	probable	no	after a slip or fall in a turn: one of the events 879 to 882 by clip group and wet flag, through 0x1406E2C30
 0x1406ba7d0	AnimePlayer_IsReactingToTouch	probable	no	in play, less than 40 frames (of 60 per second) after another player's touch of certain kinds; chooses the hurry clips
+0x141f59050	FixDemoManager_Update	probable	no	slot +0x28 of all six FixDemo classes: outer state +468 (4 = finished), calls 0x141F59380; read
+0x141f5a0b0	FixDemoManager_UpdateFade	confirmed	no	slot +0x98: starts a fade and answers whether it is over; answers seen and held at 0x141F59667 and 0x141F57409 in the running game
+0x141f572f0	FixDemoManager_IsCutFinished	probable	no	cut state 6, or the end fade half a second before the end of the last cut; read
+0x141f5d480	FixDemoManager_IsNextCutLate	probable	no	true when the cut ends within the given seconds and the next one is not loaded; read
+0x141f5cc70	FixDemoManager_SetFrameRate	probable	no	+240, copied to the cut (+2736); read
+0x141f2f6b0	FixDemoCut_Update	probable	no	loads a cut in steps (+88, +92) and moves its time (+96) by 60 / rate x speed; time seen in the running game, 60/54 per frame
+0x141e532c0	FixDemo_GetFrameRate	confirmed	no	returns the constant 54; step 1.1111 per frame seen in the running game
+0x141f159f0	ScreenFade_Get	probable	no	object of the fades, two layers; read
+0x141f15a00	ScreenFade_GetState	probable	no	0 none, 1 to 3 running or covered; read
+0x141f15fc0	ScreenFade_Start	probable	no	kind, seconds, layer; read
+0x140a67ba0	ScreenEffect_RequestSkip	probable	no	+21 = 1, only from the menu handler 0x140429E60; ends a scene early through control status 14; read, never seen
+0x14046f230	Vector_DirectionDegrees	confirmed	no	0 to 360 from x and z with the game's own arctangent, up to 0.16 degrees from the exact angle; 4,000 calls

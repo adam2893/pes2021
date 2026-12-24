@@ -52,8 +52,9 @@ recorder, sends the keys and closes the copy. The result is one line in `me_lab\
 - `-SceneWait 90` keeps the game from starting a scene (goal, free kick, penalty, half time) before 90 frames have passed since it asked for it. Without this the wait is as long as the files take to load, the players
   walk on in that time, and two equal matches part. 0, the default, leaves the game as it is. It holds one status write in the scene object (`sd_ready.txt`, breakpoint 0x141F594ED); when the match clock stands still during
   loading, as before a replay, it lets go after 30 stops, because otherwise the match hangs (seen once, `sw1_01`). `SCENE` lines in `seeds.log` name the frames. `sd_cut.txt` does
-  the same for the cuts inside a scene (30 frames) and `sd_wipe.txt` for the screen effect before and after it (60 frames). `sd_open.txt` notes the first frame and `sd_ct2.txt` keeps the breakpoints set in new threads. All four breakpoints
-  of the processor are in use during the match. The debugger puts the scene breakpoints in when the 25 action objects have their numbers.
+  the same for the cuts inside a scene (30 frames), `sd_wipe.txt` for the screen effect before and after it (60 frames), `sd_fade.txt` for the fade before the first cut (20 frames), `sd_last.txt` for the fade at the end of the last
+  one (60 frames) and `sd_skip.txt` for a scene that is stopped early (60 frames, never seen). `sd_open.txt` notes the first frame and `sd_ct2.txt` keeps the breakpoints set in new threads. All four breakpoints of the processor are
+  in use during the match: 0 changes between the next scene and the end fade ($t13), 1 between loading, first fade and early stop ($t19), 2 stays at the cuts, 3 changes between the two screen effects. The debugger puts the scene breakpoints in when the 25 action objects have their numbers.
 - `match_report.py <run> <run>` compares two such recordings. For runs from two starts of the game it leaves out memory addresses, and counts a difference only when it lasts
   longer than five frames, because the recorder can read an object in the middle of its step.
 - `-DumpKind 24:1.3,...` saves one memory image just before a player starts that kind of action with the ball higher than that many metres (headers and volleys).

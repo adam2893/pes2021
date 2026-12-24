@@ -9,15 +9,16 @@ Updated 2026-12-24. Scope, decisions and criteria: `docs/me/README.md`. Evidence
   with a recording. Result, substitutions and limits: `findings.md`, "a whole frame offline".
 - **F5, game half, done:** the VM has a separate game copy (`docs/me/vm-lab.md`). There the computer plays both teams, keys and recorder run by script, and whole matches finish with nobody at the VM
   Ten matches in one night: eight complete, two marked `FAILED` because the game started too slowly (`findings.md`, "ten matches in one night").
-- **F4, game half, done: equal start numbers give an equal match until the first goal or half time.** Two starts of the game played the same first half bit for bit (19,857 frames); the second half begins one frame earlier or later, by the real
-  clock (`findings.md`, "two starts of the game, one match"). `lab_run.ps1 -Seeds <match number>`.
+- **F4, game half, done: equal start numbers give an equal match, from kick-off to the final whistle.** Two starts of the game with number 3 are equal in all 43,671 common frames, goal scene and half time included
+  (`findings.md`, "Why equal matches part, and what fixes it"). `lab_run.ps1 -Seeds <match number> -SceneWait 90`. Shown for one number so far.
 - **F5, oracle half, done:** `src/tools/me/kick_experiment.py` reads a small text file (kick, player, direction, power, abilities, seeds of the kick error)
   and writes one line per kick, all from the original code. It covers kicks of the player on the ball only. Results so far: which generator makes the kick error,
   how ability and weak foot become one number, how that number becomes the size of the error of a shot or pass (96 runs of four kicks, no difference; the ability
   narrows a bell curve, the limit stays), spread of shots, when a kick is mishit and what that does (108 of 108 runs). `findings.md`, "the action object and how good a kick is".
   How much spin a kick gets is read and checked too (834 of 834 calls). Kick types 1 to 27 are headers. The error and mishit rules hold for one header and one volley too (`findings.md`, "a header and a volley offline").
   Corners, goal kicks, throw-ins, free kick shots and penalties have launch rules of their own, and corners and direct shots a random error of their own; the rules equal the original in every call. For a real free kick shot they give the recorded
-  speed to 0.01 m/s, error included; for a real penalty the launch. The shift of the target of the computer's high free kicks is predicted in 32 of 32 real free kicks (`findings.md`, "corner, goal kick and throw-in offline").
+  speed to 0.01 m/s, error included; for a real penalty the launch. The shift of the target of the computer's high free kicks is predicted in 32 of 32 real free kicks; the shift of direct shots and the way from the stick to lift and curl equal the original in 3,000 and 4,000 calls
+  (`findings.md`, "corner, goal kick and throw-in offline").
   Not checked: a penalty with its image, goalkeepers, and the outline of an off-centre contact.
 - **F3 done: one report.** Real game, original offline and port write runs in one format; `src/tools/me/match_report.py` names the first frame, object and field that differ. Ten of ten
   deliberate faults found. The ported ball equals the original offline in a shot that was never played (181 frames).
@@ -30,22 +31,22 @@ Updated 2026-12-24. Scope, decisions and criteria: `docs/me/README.md`. Evidence
   recomputed bit for bit ("How fast and how sharply a player runs"). The criterion of A1 is met for running without the ball. What costs and refills energy is read and checked (`findings.md`, "energy of the players"). Open: conditions of the
   other movement states, contacts, one goalkeeper. Nothing is ported.
 - Kick chain, player update chain, randomness, state blocks, set-piece data: read, not ported.
-- **Tests:** full ctest on 6b11f8e with the penalty notes added (2026-12-24): 167 of 168 passed, without the five-season audit and the tests marked as known failures. `replay_input_parse` failed under load and passes alone:
-  its check measures from the start of PowerShell. Master has the correction already; it comes with the merge. `gates.sh` has not run on this branch.
+- **Tests:** `gates.sh` (tag me0, baseline ag2) passed on 27259ca on 2026-12-24: 173 of 173 tests, both five-season audits equal to the reference, no input changed. The run on the final commit is in `docs/verification-log.tsv`.
 - No change to `src/engine/`, `db/seeds/`, FINDINGS.md or master.
 
 ## Next
 
-1. A penalty against a real match: needs an image (`-DumpKind 104:0`). Once matches repeat, find a number whose match has a penalty in a recording without images, then run the same number again with the image. Launch functions of types 25 and 56 to 61: not read.
+1. A penalty against a real match: needs an image. The lab run `pn1` (numbers 21 to 28, `-SceneWait 90 -DumpKind 104:0`, started 2026-12-24 12:47 AEDT, about three hours) takes it when a penalty happens. Compress images before the daily backup
+   (5 GB each). Then repeat one of these numbers as the second proof that matches repeat. Launch functions of types 25 and 56 to 61: not read.
 2. **Needs the user:** the free kick shot runs offline for 127 frames and then stops, because the relocated body 0x1440ECF40 calls `sqrtf` and that function is not on the list of allowed library functions (`CRT_PURE` in `src/tools/classify_relocated.py`, decision of 2026-12-03). Seven ordinary bodies are left out for this reason only.
 3. A later session with the user: match C and practice; needs a controller.
 4. Left for M3, reading only: the conditions of the other movement states, contacts, one goalkeeper. Sharp turns (with slipping and falling) and side steps are read (`animation.md`, "Which clip a sharp turn takes").
-5. Before integration: `gates.sh` on the final unchanged branch, then ask the user. Not requested yet.
+5. Integration: gates done, the question is with the user. If master moves first, merge it and run the gates again.
 
 ## Open questions
 
 - Penalties, goals and stoppages in the offline frames: no image yet.
-- Who chooses target, power, curl and lift of a set piece: not read.
+- Who chooses target, power, curl and lift of a set piece for the computer: not read.
 - 28 more places read the system clock directly (0x7FFE0008): the one in match control and those in the energy values are read (they choose a storage place, no value).
 - Source of match information +5460; receiver and movement bytes of the controller messages.
 - Player slots 0x1409F1B50, 0x1409224D0, 0x1408BED50 and the inner decision functions: not read.

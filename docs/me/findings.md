@@ -967,7 +967,7 @@ For F4 this is good news: the numbers to write at the start of a match for a rep
   0x141551080 fills them: 35 ids in seven groups of five, by competition, shuffled. Its seed row calls them "pass ids" (`MLUserMatch_ShufflePassIds`); **they are most likely the match officials.**
 - **Match environment** (probable: read and seen): reached without an open registry by `[[[0x1436F3DC8] + 696] + 16]`. The values in use start at +4, the values for the next frame at +0x94; 0x14041B530 copies the second
   set over the first. The officials are at +0x34 and +0xC4.
-- **Half time ends at a different frame** (cause: "Why equal matches part" below). While the second half is prepared all players stand still. `s15_01` left this pause one frame earlier than `s11_01`. Shifted by one frame both runs agree
+- **Half time ends at a different frame** (cause and remedy: "Why equal matches part" below; solved in the lab copy on 2026-12-24). While the second half is prepared all players stand still. `s15_01` left this pause one frame earlier than `s11_01`. Shifted by one frame both runs agree
   for another 184 frames. Then the players' own draws part during the kick-off. **Probable:** something there depends on the absolute number of the frame. For a repeat of a whole match the length of the
   pause has to be fixed too.
 - **A third start** (`h1_01`, same numbers) was equal too, in all its 1,081 frames.
@@ -1058,17 +1058,25 @@ w are taken from the running original, not computed.
 
 ### Why equal matches part, and what fixes it (lab copy only)
 
-Three things that are not part of the match reach into it at every scene (goal, free kick, penalty, half time, replay). Read in the code and seen in the running game with breakpoints:
+Things that are not part of the match reach into it at every scene (goal, free kick, penalty, half time, replay): files that load, and a layer of the menus that runs on a thread of its own. Read in the code and seen in the running game with breakpoints:
 
 | Cause | Where | Seen | Hold in the lab copy |
 |---|---|---|---|
 | **Loading:** the match waits until the files of the scene are loaded; the players walk on meanwhile | scene object 0x141F59380, state 3 to 4 at 0x141F594ED, asked by the control status machine 0x14047C830 in status 3 | 4 to 40 frames | always 90 frames |
 | **Loading of the next camera cut** inside a scene | 0x141F598D6; the scene counts the waited frames at +596 | 0 to 12 frames | always 30 frames |
 | **Screen effect of the menus** before and after a scene; the menus run on a thread of their own | 0x140A67AA0 asked in status 4 (0x14047CBF3) and 11 (0x14047CEAA) | one frame of difference after the goal scene | always 60 frames, from run `sw4` on |
+| **Fade before the first cut and at the end of the last one**, drawn by the same layer | 0x141F5A0B0 (class FixDemoManager, slot +0x98) asks the fade object 0x141F159F0; answers used at 0x141F59667 and 0x141F57409 | running for 1 to 3 frames before, 4 or 5 at the end; the scene ended at 3,976, 3,978 or 3,979 | 20 and 60 questions, one per frame, from run `sw6` on |
+| **End of a scene asked for by the menus, or next cut not loaded in time** | control status 14, 0x14047D017 | never in the matches so far | 60 frames, prepared |
 | **Generator of the scene manager** (object 0x1437F5D50, seeded from the clock when the program starts, 0x141F4C950) | 0x141F51FD0, 0x141F52060 | chooses the goal scene and with it how many team mates join the scorer (0x140A60590, `Sub` +141, 0x140504D20) | state for seed 7001 |
 
-- **Result so far:** with loading, cuts and generator fixed, `sw3_01` and `sw3_02` (number 3) are equal **past the goal at frame 2,466 and through the whole goal scene, up to frame 3,918**. Before, no pair passed 2,521. Then the players took
-  their places for the kick-off one frame earlier in one run: the screen effect after the scene, not held in that run.
+- **Result: a whole match repeats.** With all these holds two starts of the game with number 3 (`sw6_01`, `sw6_02`) played the same match from kick-off to the final whistle (frame 42,836) and its end scene, goal scene and half time included: in all 43,671
+  frames that both recordings hold (last frame 43,843), the ball, the places of all 22 players, the phase of the match and the generators are equal, apart from single frames that the recorder read in the middle of a step
+  (`x_whole_match.py`). All 31 scene events fall on the same frames. The real loading and drawing times below them differ from run to run, as before.
+- One word stays different from the second half on: a running time in the ball object (+10540, probably milliseconds) is 10 ahead in one run. Nothing else changed in the 20,000 frames after that. Its cause is not known.
+- **On the way there:** nothing held: apart at 2,521 at the latest. Loading, cuts and generator held (`sw3`): equal to 3,918. Screen effect held as well (`sw4`): cuts equal, end of the scene one frame apart. Both fades held as well (`sw6`): equal to the end.
+- **Limits:** shown for one match number, one pair of teams, fine weather, computer against computer. Another number has not been repeated yet.
+- **Clock of a scene (confirmed):** a cut moves by 60/54 sixtieths of a second per frame, so a cut with a length of 200 takes 180 frames. The rate 54 is a constant (0x141E532C0), not measured, and the lengths of the cuts were the
+  same in all runs. The scene is an object of class `FixDemoMatch` (RTTI); its cuts come from `common/demo/fixdemo`.
 - That the scene manager's number caused the ten instead of eleven players of run 04 is **probable**: the choice of the scene decides that number, and with the number fixed both runs of `sw3` had the same players. It was not turned back to show the opposite.
 - These holds change the match compared with an untouched game (longer waits before scenes). Recordings made with them are experiments, never reference captures.
 
@@ -1236,14 +1244,30 @@ The computer gives most of its restarts no power: 30 of 31 free kicks and 11 of 
 - **Checked against the real matches** (`x_fk_shift.py`): from the recorded generator state before the kick the rule gives both shifts of **32 of 32** free kicks to 0.1 mm (29 different ones; three are repeats of a match with the same number).
   The only unknown in that check was place kicking. It came out as one value per player over all matches, and for all seven takers it is the value in the memory of the game (`x_place_kicking.py`, image `sp1_01`). **Confirmed.**
 - This is the first set-piece rule that is confirmed by predicting random results of real matches and not only by calling the original.
-- A second branch, for other kinds of kick without power, also moves the height and looks at one more rating of the player: **read, not checked**; no recorded free kick used it.
+- **Direct shots without power (kick types 33, 39, 43) move in side and height**, not in length: size in metres = (2.5 - 1.5 b) (0.45 + 0.3 part(d, 15, 30)) + 1.5 - b + (1 - b / 2) part(height of the target, 0, height of the bar)
+  + 0.5 (1 - level / 6), with b and d as above and a level of the team from 0 to 6. Side as above; then 75 in 100 go up and 25 down by a number below size, never under the ground. The computer gives its shots a power, so no recorded kick used
+  this. **Confirmed for the rule:** the original, called in the frame of the free kick of `sw3_01` with made-up targets, abilities, levels and generator states, gave **3,000 of 3,000** results equal in every bit, high free kicks included
+  (`x_shift_call.py`). Which team value the level is: not read.
 
-The same function turns the stick into numbers (**read, not checked**): its direction at the kick becomes a lift of 1, 0.5, 0, -0.5 or -1 and a curl of 0.1, 0.5, 0.75 or 1. The recorded values fit (corner: 0.5 and -0.5; goal kick: 0 and 0.1).
+**From the stick to lift and curl** (end of the same function, **confirmed** the same way: 4,000 of 4,000 calls with made-up sticks, both feet and seven kick types; `x_stick_call.py`). Angle = direction of the stick away from its position "back" (180 degrees):
+
+| Angle | Lift, only with the stick more than half way out | Curl, with any stick |
+|---|---|---|
+| below 22.5 | 1 | 0.1 |
+| 22.5 to 66.5 | 0.5 | 0.5 |
+| 66.5 to 112.5 | 0 | 0.75 |
+| 112.5 to 157.5 | -0.5 | 1 |
+| 157.5 and more | -1 | 0.1 |
+
+- Sign of the curl: against the side of the stick; for the 0.1 it is that of the foot (right-footed +, left-footed -; which value of the foot means which is **probable**).
+- A third number goes with it: -0.45 for crosses and high balls; for shots -0.3 without real curl, else 0.2, 0.6 or 1.0 for curl 0.5, 0.75 or 1.
+- The angle is the game's own arctangent, up to 0.16 degrees from the exact one. With the exact angle 9 of the 4,000 results differ, so a port must use the game's.
+- The recorded values fit (corner: 0.5 and -0.5; goal kick: 0 and 0.1).
 
 ### Limits
 
 - One direct free kick shot is compared with a real match, and one penalty by its numbers only: no image of a penalty yet. The run `sp3` (2026-12-24, eight matches, seven complete) waited for both and got neither; the free kick
   shot came in `sw3_01`. The only recorded penalty is in `night1_05` at frame 7,230, after its first goal.
 - Low free kicks without power (action kinds 19 and 22) are not compared.
-- Not read: how the computer chooses target, power, curl and lift, and what a person's controller puts there.
+- Not read: how the computer chooses target, power, curl and lift, and how a person's controller reaches the stick value and the target.
 - PS4: `ps4ref.py win` has no pair for the four functions. The Windows code was clear and is checked by calls, so no PS4 reading was done.

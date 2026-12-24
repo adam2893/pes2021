@@ -1,0 +1,92 @@
+// The match engine's ports (src/tools/me/match_port.cpp) against recorded calls of the original functions: the memory each call got and the
+// memory it left behind, compared byte for byte. Recorded in the emulation oracle by src/tools/me/port_check.py.
+// usage: match_port_test [calls.bin...]; default every *.bin in $PES_PRIVATE/me/port, skips (77) without one.
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <map>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include "../../src/tools/me/match_port.h"
+
+namespace {
+class Reader {
+ public:
+  explicit Reader(const std::string& path) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) throw std::runtime_error("cannot open " + path);
+    bytes_.assign(std::istreambuf_iterator<char>(in), {});
+    if (std::string(take(8), 8) != "MEPORT01") throw std::runtime_error("not a file of recorded calls: " + path);
+  }
+  char* take(size_t n) {
+    if (n > bytes_.size() - at_) throw std::runtime_error("file of recorded calls is truncated");
+    at_ += n;
+    return bytes_.data() + at_ - n;
+  }
+  uint32_t number() {
+    uint32_t v;
+    std::memcpy(&v, take(sizeof v), sizeof v);
+    return v;
+  }
+  bool done() const { return at_ == bytes_.size(); }
+
+ private:
+  std::vector<char> bytes_;
+  size_t at_ = 0;
+};
+
+struct Count {
+  int calls = 0, failed = 0;
+};
+
+void replay(const std::string& path, std::map<std::string, Count>& counts) {
+  Reader in(path);
+  while (!in.done()) {
+    const uint32_t length = in.number();
+    const std::string name(in.take(length), length);
+    std::vector<PortBlock> blocks(in.number());
+    std::vector<const char*> after;
+    for (PortBlock& b : blocks) {
+      b.size = in.number();
+      b.data = reinterpret_cast<uint8_t*>(in.take(b.size));
+      after.push_back(in.take(b.size));
+    }
+    Count& c = counts[name];
+    ++c.calls;
+    std::string wrong;
+    if (const char* error = match_port_call(name.c_str(), blocks.data(), blocks.size())) wrong = error;
+    for (size_t i = 0; i < blocks.size() && wrong.empty(); ++i)
+      for (size_t at = 0; at < blocks[i].size && wrong.empty(); ++at)
+        if (blocks[i].data[at] != static_cast<uint8_t>(after[i][at])) wrong = "block " + std::to_string(i) + " offset " + std::to_string(at);
+    if (!wrong.empty() && c.failed++ < 3) std::printf("%s call %d: %s\n", name.c_str(), c.calls - 1, wrong.c_str());
+  }
+}
+}  // namespace
+
+int main(int argc, char** argv) try {
+  std::vector<std::string> files(argv + 1, argv + argc);
+  if (files.empty())
+    if (const char* folder = std::getenv("PES_PRIVATE"); folder && std::filesystem::is_directory(std::string(folder) + "/me/port"))
+      for (const auto& f : std::filesystem::directory_iterator(std::string(folder) + "/me/port"))
+        if (f.path().extension() == ".bin") files.push_back(f.path().string());
+  if (files.empty()) {
+    std::puts("SKIP: no recorded calls ($PES_PRIVATE/me/port/*.bin)");
+    return 77;
+  }
+  std::map<std::string, Count> counts;
+  for (const std::string& f : files) replay(f, counts);
+  int failed = 0;
+  for (const auto& [name, c] : counts) {
+    std::printf("%-24s %6d calls, %d differ\n", name.c_str(), c.calls, c.failed);
+    failed += c.failed;
+  }
+  return failed != 0 || counts.empty();
+} catch (const std::exception& e) {
+  std::printf("%s\n", e.what());
+  return 1;
+}

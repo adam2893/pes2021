@@ -84,13 +84,6 @@ Vec3 air_acceleration(BallState& ball, Vec3 spin, const BallConstants& c, float 
   return a;
 }
 
-Quaternion normalised(const Quaternion& q) {
-  const float squared = ((q.x * q.x + q.y * q.y) + q.z * q.z) + q.w * q.w;
-  if (squared == 0.0f) return {};
-  const float norm = std::sqrt(squared);
-  return norm > 0.0f ? Quaternion{q.x / norm, q.y / norm, q.z / norm, q.w / norm} : q;
-}
-
 void rotate(Quaternion& q, const Vec3& spin, float spin_squared, float dt) {
   const float rate = std::sqrt(spin_squared);
   Vec3 axis = spin;
@@ -264,6 +257,13 @@ void touch_ground(BallState& ball, const BallState& start, const Vec3& spin, con
 }
 }  // namespace
 
+Quaternion normalised(const Quaternion& q) {
+  const float squared = ((q.x * q.x + q.y * q.y) + q.z * q.z) + q.w * q.w;
+  if (squared == 0.0f) return {};
+  const float norm = std::sqrt(squared);
+  return norm > 0.0f ? Quaternion{q.x / norm, q.y / norm, q.z / norm, q.w / norm} : q;
+}
+
 void step_ball(BallState& ball, const BallConstants& constants, float dt, const BallStepOptions& options) {
   const BallState start = ball;
   const Vec3& p = start.position;
@@ -280,7 +280,7 @@ void step_ball(BallState& ball, const BallConstants& constants, float dt, const 
 
   const float ground = ground_height(ball.position, options.raised_pitch);
   if (moving && ground > ball.position.y) {
-    const size_t surface = start.surface < kPitchSurfaces ? start.surface : 1;
+    const size_t surface = start.surface >= 0 && start.surface < kPitchSurfaces ? static_cast<size_t>(start.surface) : 1;
     touch_ground(ball, start, w, constants, surface, ground, dt, options.simplified);
   } else {
     ball.velocity = {(ball.position.x - p.x) / dt, (ball.position.y - p.y) / dt, (ball.position.z - p.z) / dt};

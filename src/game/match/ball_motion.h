@@ -4,38 +4,37 @@
 // fidelity: exact against the original functions run in the emulation oracle, on the recorded states (bit for bit, rotation included;
 // tests/game/ball_motion_replay_test.cpp), and against the steps between recorded frames of real matches
 // (src/tools/me/ball_capture_check.cpp; docs/me/findings.md has the numbers and the limits).
-// Not ported: what sets the launch speed and spin, contact with players, posts and net, the loop's four observers, and playback between two
-// steps (0x140870E90 with a fraction; not seen in a recording).
-// Axes: y is up, x and z span the pitch; metres, seconds, radians per second.
+// The path that is prepared at a kick and played back: ball_path.h. Not ported: what sets the launch speed and spin, contact with players,
+// posts and net.
 #pragma once
 #include <array>
 #include <cstdint>
 #include <vector>
 
 #include "match/ball_constants.h"
+#include "math/vector.h"
 
 namespace pes::match {
 
-struct Vec3 {
-  float x = 0, y = 0, z = 0;
-};
-struct Quaternion {
-  float x = 0, y = 0, z = 0, w = 1;
-};
+using math::Quaternion;
+using math::Vec3;
 
 inline constexpr float kBallRadius = 0.10868593f;
 // A solid ball of 0.43 kg. The game keeps angular momentum, not spin: momentum = inertia * spin (kg m^2 / s, rad/s).
 inline constexpr float kBallInertia = 0.4f * 0.43f * kBallRadius * kBallRadius;
 inline constexpr float kBallInverseInertia = 1.0f / kBallInertia;
 
+// Part of the match state (match_state.h): plain values, no padding.
 struct BallState {
   Vec3 position, velocity, angular_momentum;
+  float launch_direction = 0;  // degrees; set at a kick, not used by the flight
   // No-spin flight (the game's "nonSpin"): the sideways force follows a fixed list of spins (kept as angular momentum), one per 0.4 s,
   // instead of the real spin. The first bounce ends it.
-  bool no_spin = false;
   float no_spin_time = 0;
   std::array<Vec3, 6> no_spin_sequence{};
-  uint32_t surface = 1;  // 0..5; any other value counts as 1, as in the game
+  bool no_spin = false;
+  uint8_t no_spin_kind = 0;  // which way the list was made at the kick (0, 1, 2)
+  int16_t surface = 1;       // 0..5; any other value counts as 1, as in the game
   Quaternion rotation;
 };
 
@@ -58,6 +57,7 @@ struct BallSeen {
   Vec3 position, velocity;
   Quaternion rotation;
 };
+Quaternion normalised(const Quaternion& q);
 // `before` is the position one step earlier. The velocity is the way covered, not the velocity of the simulation: the two differ at a bounce.
 BallSeen see_ball(const Vec3& before, const BallState& point, float steps_per_second);
 

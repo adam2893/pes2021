@@ -34,6 +34,14 @@ int32_t MatchRandom::below(int32_t limit) {
   return std::min(v, 32767) % (limit != 0 ? limit : 1);
 }
 
+int32_t MatchRandom::either_way(int32_t limit) {
+  const bool negative = below(100) >= 50;
+  const int32_t v = below(limit);
+  return negative ? -v : v;
+}
+
+bool MatchRandom::chance(int32_t percent) { return below(100) < percent; }
+
 int32_t MatchRandom::bell(float width, float middle) {
   const float centre = middle + 1.0f;
   for (;;) {

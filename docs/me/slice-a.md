@@ -40,3 +40,33 @@ Out of scope: who decides to kick, how a player moves, goalkeepers, the referee,
 | integrated | the portable match step uses it |
 
 "Verified" is a statement about the original game. Only "ported" and "integrated" are progress of the engine. The list per function: `docs/me/slice-a-functions.tsv`; the counts are made from it (`src/tools/me/slice_counts.py`).
+
+## Results so far
+
+All comparisons run the original function and the port on the same input in the emulator and compare every output byte (class V1). The inputs are made up on top of the memory of a running match unless a line says otherwise, so equality covers the sampled inputs, not every input.
+The recorded calls are replayed by the test `match_port`; the last column says how many deliberate faults the replay notices.
+
+| Part | Port | Calls compared, 0 different | Faults noticed |
+|---|---|---|---|
+| Path of the ball, launch, rebound, no-spin list | `ball_path`, `ball_launch` | 1,076 recorded calls | 21 of 21, 18 of 18 |
+| Nine kick solvers | `kick_solver` | 515 recorded calls | 44 of 44 |
+| Touches of a frame, placing, new path | `ball_control` | 960 + 600, 298, 570 | 35 of 35 |
+| Contacts with goals, boards, flags, bodies | `ball_contacts` | 1,300 frames | 46 of 46 |
+| Set pieces: launch, spin, error | `set_piece`, `match_random` | 5,450 | 50 of 50 |
+| Rise limits of a movement | `kick_motion` | 3,800 recorded, 1,400 more | numbers: 136 of 155 |
+| Zone of a kick | `kick_motion` | 2,400 | with the line above |
+| Speed limits of a kick | `kick_speed` | 3,800 recorded, 5,900 more | numbers: 311 of 337 |
+| Spin of a kick | `kick_spin` | 3,800 recorded, 2,600 more | numbers: 285 of 328 |
+| Shot in open play | `shot` | 3,300 recorded, 6,000 more | numbers: 197 of 221 |
+
+"Numbers" is a stricter check: every number in the source is changed on its own (2 percent, or 1 for a whole number) and the replay must notice it. The changes that go unnoticed were read one by one. Most cannot matter: starting values that are
+always overwritten, limits at exactly 0, labels of kick types whose table rows are equal, integer rounding that hides the change. These real cases were not reached by any made-up call: the movement 2617 in zone 15, a lofted pass by a player who stands within 6 cm of the
+3 m limit of a cross, and a ball between 24.5 and 25 km/h in the speed class rule.
+
+### Limits and findings of the shot
+
+- The tuning values of the shot come from the section `shoot.o` of `constant_player.bin`: how far the power gauge reaches by distance to the goal (six steps of 5 m), for controlled and for normal shots. The field names are the game's own.
+- Kick type 150 is the end mark of the type table. The original reads past its limit tables for it. The port carries the two values that the original finds there.
+- The original has a defect for the movements 2474, 2477 and 2617 in zone 15: it takes the arc cosine of a number slightly above 1 and gets a spin that is not a number. The port keeps it. Whether later code of the original catches it was not checked.
+- Not part of the port: who decides to shoot, the target, the power and the asked bend. They are inputs.
+- The facts that the shot asks other systems for (nearest pressing opponent, position of the kicking limb, part of a movement) are inputs too. The comparison takes them from the original's own functions.

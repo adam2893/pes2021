@@ -12,6 +12,8 @@ struct MatchRandom {
   uint32_t state = 0;
 
   int32_t below(int32_t limit);  // 0 to limit - 1; takes one number also for a limit of 0 or 1
+  int32_t either_way(int32_t limit);  // below(limit) with either sign (0x1406EAA10); takes two numbers
+  bool chance(int32_t percent);       // 0x1406EBF30
   // A whole number from 0 to 99, most often near 50 x (1 + middle). Values outside are drawn again.
   int32_t bell(float width, float middle);
 

@@ -2,6 +2,8 @@
 // Source: PES2021.exe 1.01.00, 0x140A92C80 (sine) and 0x140A92D40 / 0x140A92DC0 (arctangent).
 // fidelity: exact, NaN results compared as NaN and not by their bits. Criteria and results: docs/me/f1-math-criteria.md (F1-3).
 #pragma once
+#include <cmath>
+
 #include "math/vector.h"
 
 namespace pes::math {
@@ -20,6 +22,13 @@ float direction_degrees(const Vec3& v);
 inline float wrapped_degrees(float degrees) {
   if (degrees < 0.0f) return degrees + 360.0f;
   return degrees >= 360.0f ? degrees - 360.0f : degrees;
+}
+
+// The short way from one direction to another, -180 to 180. Meant for two directions less than one turn and a half apart.
+inline float turn(float from, float to) {
+  const float d = to - from;
+  if (std::fabs(d) <= 180.0f) return d;
+  return d - (d >= 0.0f ? 1.0f : -1.0f) * 360.0f;
 }
 
 }  // namespace pes::math

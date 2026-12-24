@@ -6,10 +6,14 @@ expects a mismatch. Criteria P-5 of docs/me/poc-ball-criteria.md and F1-8 of doc
 usage (from the repository root): faults.py ball <cases.bin> <scratch directory>
                                   faults.py math tests/game/crt_math.txt <scratch directory>
                                   faults.py path|launch|kick|touch|contact|setpiece <calls.bin of port_check.py> <scratch directory>
+                                  faults.py numbers:<source file> <calls.bin of port_check.py> <scratch directory> [<earlier output>]
+numbers: changes every number in the source, one at a time, and lists the changes that no recorded call notices. With an earlier output of the
+same source only the changes that it lists are tried again, on other calls.
 """
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -18,6 +22,7 @@ MOTION, DECODER = 'src/game/match/ball_motion.cpp', 'src/game/match/ball_constan
 PATH, LAUNCH, KICK = 'src/game/match/ball_path.cpp', 'src/game/match/ball_launch.cpp', 'src/game/match/kick_solver.cpp'
 CONTROL, CONTACTS = 'src/game/match/ball_control.cpp', 'src/game/match/ball_contacts.cpp'
 SET_PIECE, RANDOM = 'src/game/match/set_piece.cpp', 'src/game/match/match_random.cpp'
+OPEN_KICK = tuple('src/game/match/%s.cpp' % name for name in ('kick_motion', 'kick_speed', 'kick_spin', 'shot'))
 CRT, ANGLE = 'src/game/math/crt_math.cpp', 'src/game/math/angle.cpp'
 BALL_FAULTS = [
     ('none (must pass)', MOTION, '', ''),
@@ -27,8 +32,9 @@ BALL_FAULTS = [
     ('position uses the old velocity', MOTION, 'dt * ball.velocity.x + p.x', 'dt * v.x + p.x'),
     ('rolling limit 8 -> 9 km/h', MOTION, 'kRollingSpeed = 2.2222223f', 'kRollingSpeed = 2.5f'),
     ('air force limit inclusive', MOTION, 'kAirForceSpeedSquared = 7.7160487f', 'kAirForceSpeedSquared = 7.8f'),
-    ('falling ramp as 1 - rising ramp', MOTION, 'return (x - to) / (from - to);', 'return 1.0f - (x - from) / (to - from);'),
-    ('unknown surface counts as 0', MOTION, 'start.surface : 1;', 'start.surface : 0;'),
+    ('falling ramp as 1 - rising ramp', MOTION, 'math::ramp_down(down_kmh, c.bound_bound_speed_min, c.bound_bound_speed_max)',
+     '(1.0f - math::ramp_up(down_kmh, c.bound_bound_speed_min, c.bound_bound_speed_max))'),
+    ('unknown surface counts as 0', MOTION, '(start.surface) : 1;', '(start.surface) : 0;'),
     ('no-spin timer not advanced', MOTION, 'ball.no_spin_time = dt + ball.no_spin_time;', ''),
     ('bounce keeps the no-spin mode', MOTION, 'ball.no_spin = false;', ''),
     ('negative step treated as positive', MOTION, 'if (dt > 0.0f) v.y = -least', 'if (true) v.y = -least'),
@@ -37,7 +43,7 @@ BALL_FAULTS = [
     ('raised pitch edge ignored on z', MOTION, ' || std::fabs(p.z) > kRaisedPitchHalfWidth', ''),
     ('launch step ignored', MOTION, 'options.launch_step && ', 'false && '),
     ('stop speed ignored', MOTION, 'if (stop * stop > v.z * v.z + v.x * v.x)', 'if (false)'),
-    ('rotation direction', MOTION, 'q.z * r.y - q.y * r.z', 'q.y * r.z - q.z * r.y'),
+    ('rotation direction', MOTION, 'math::multiply({axis.x * s, axis.y * s, axis.z * s, c}, q)', 'math::multiply(q, {axis.x * s, axis.y * s, axis.z * s, c})'),
     ('contact blends spin with momentum', MOTION, 'target_x * scale * kBallInertia', 'target_x * scale'),
     ('no-spin list taken as spin', MOTION, 'spin = spin_of(ball.no_spin_sequence[static_cast<size_t>(interval) % ball.no_spin_sequence.size()]);',
      'spin = ball.no_spin_sequence[static_cast<size_t>(interval) % ball.no_spin_sequence.size()];'),
@@ -302,7 +308,7 @@ MATH_FAULTS = [
     ('game arctangent: quarter turn is 0 for y = 0', ANGLE, 'return y > 0.0F ? kHalfPi : -kHalfPi;', 'return y > 0.0F ? kHalfPi : y < 0.0F ? -kHalfPi : 0.0F;'),
     ('game arctangent: third as 0.3333', ANGLE, 'third = 0x1.555556p-2F', 'third = 0.3333F'),
 ]
-PORT_TEST = ('tests/game/match_port_test.cpp', 'src/tools/me/match_port.cpp', PATH, LAUNCH, KICK, CONTROL, CONTACTS, SET_PIECE, RANDOM, MOTION, DECODER, CRT, ANGLE)
+PORT_TEST = ('tests/game/match_port_test.cpp', 'src/tools/me/match_port.cpp', PATH, LAUNCH, KICK, CONTROL, CONTACTS, SET_PIECE, RANDOM, *OPEN_KICK, MOTION, DECODER, CRT, ANGLE)
 # suite: sources of the test, faults, start of the test's command line
 SUITES = {'ball': ((MOTION, DECODER, 'tests/game/ball_motion_replay_test.cpp', CRT), BALL_FAULTS, []),
           'path': (PORT_TEST, PATH_FAULTS, []),
@@ -320,6 +326,20 @@ def compiled(source: str, to: str, include: str) -> str:
     return subprocess.run([*COMPILE, '-Isrc/game', '-I' + include, '-c', source, '-o', to], capture_output=True, text=True).stderr[:300]
 
 
+def number_faults(source: str) -> list[tuple[str, str, object, str]]:
+    """One fault for each number: 2 percent more for a fraction, 1 more for a whole number, another label for a case. Tables of bytes stay out."""
+    text = open(source, encoding='utf-8').read()
+    code = re.sub(r'//[^\n]*|#[^\n]*|constexpr KickType kTypes.*?;', lambda m: ' ' * len(m.group()), text, flags=re.S)
+    faults: list[tuple[str, str, object, str]] = [('none (must pass)', source, '', '')]
+    for m in re.finditer(r'(?<![\w.])(\d+\.\d+)f|(?<![\w.])(\d+)(?![\w.])', code):
+        if m[1]: new = '%.9gf' % (float(m[1]) * 1.02 + (0.01 if float(m[1]) == 0 else 0))
+        else: new = str(int(m[2]) + (100000 if re.search(r'case $', code[:m.start()]) else 1))
+        if m[1] and not re.search(r'[.e]', new): new = new[:-1] + '.0f'
+        line = text.count('\n', 0, m.start()) + 1
+        faults.append(('line %d: %s -> %s  in  %s' % (line, m.group(), new, text.splitlines()[line - 1].strip()[:110]), source, (m.start(), m.end()), new))
+    return faults
+
+
 def run(suite: str, i: int, cases: str, scratch: str) -> tuple[str, bool, str]:
     """The unchanged sources must be compiled already: <scratch>/<name>.o."""
     sources, faults, command = SUITES[suite]
@@ -329,9 +349,11 @@ def run(suite: str, i: int, cases: str, scratch: str) -> tuple[str, bool, str]:
     objects = [os.path.join(scratch, os.path.basename(p) + '.o') for p in sources]
     if old:
         text = open(path, encoding='utf-8').read()
-        if text.count(old) != 1: return name, False, 'the source no longer contains the text to change exactly once'
+        if isinstance(old, tuple): text = text[:old[0]] + new + text[old[1]:]
+        elif text.count(old) != 1: return name, False, 'the source no longer contains the text to change exactly once'
+        else: text = text.replace(old, new)
         changed = os.path.join(d, os.path.basename(path))
-        open(changed, 'w', encoding='utf-8').write(text.replace(old, new))
+        open(changed, 'w', encoding='utf-8').write(text)
         objects[sources.index(path)] = changed + '.o'
         if error := compiled(changed, changed + '.o', os.path.dirname(path)): return name, False, 'does not compile: ' + error
     exe = os.path.join(d, 'replay')
@@ -345,13 +367,17 @@ def run(suite: str, i: int, cases: str, scratch: str) -> tuple[str, bool, str]:
 
 def main() -> None:
     suite, cases, scratch = sys.argv[1:4]
+    if suite.startswith('numbers:'): SUITES[suite] = (PORT_TEST, number_faults(suite[8:]), [])
     sources, faults, _ = SUITES[suite]
+    if len(sys.argv) > 4:
+        again = {re.sub(r'\s+', '', l[4:])[:60] for l in open(sys.argv[4], encoding='utf-8') if l.startswith('BAD')}
+        faults[1:] = [f for f in faults[1:] if re.sub(r'\s+', '', f[0])[:60] in again]
     os.makedirs(scratch, exist_ok=True)
     with ThreadPoolExecutor(2) as pool:
         errors = list(pool.map(lambda p: compiled(p, os.path.join(scratch, os.path.basename(p) + '.o'), os.path.dirname(p)), sources))
         if any(errors): sys.exit('does not compile: ' + ''.join(errors))
         results = list(pool.map(lambda i: run(suite, i, cases, scratch), range(len(faults))))
-    for name, good, note in results: print('%-4s %-55s %s' % ('ok' if good else 'BAD', name, note))
+    for name, good, note in results if not suite.startswith('numbers:') else [r for r in results if not r[1]]: print('%-4s %-55s %s' % ('ok' if good else 'BAD', name, note))
     detected = sum(good for _, good, _ in results[1:])
     print('unchanged code passes: %s; faults detected: %d of %d' % (results[0][1], detected, len(faults) - 1))
     sys.exit(0 if all(good for _, good, _ in results) else 1)

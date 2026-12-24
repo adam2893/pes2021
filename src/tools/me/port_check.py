@@ -26,7 +26,7 @@ import sys
 from typing import Callable, NamedTuple
 
 from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_WRITE
-from unicorn.x86_const import UC_X86_REG_RCX, UC_X86_REG_RIP, UC_X86_REG_RSP, UC_X86_REG_XMM1
+from unicorn.x86_const import UC_X86_REG_RCX, UC_X86_REG_RIP, UC_X86_REG_RSP, UC_X86_REG_XMM0, UC_X86_REG_XMM1, UC_X86_REG_XMM2, UC_X86_REG_XMM3
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'oracle'))
@@ -37,6 +37,8 @@ from spec_ball_motion import random_state  # noqa: E402
 REGISTRY, ENVIRONMENT, MODE, FRAME_RATE = 0x1436F3DC8, 704, 26, 0x14351AE54
 CONTACT, SHAKES = 60, ((2408, 228), (2448, 288))    # of the ball object: references to the corner flags and the goals, and where their shakes are
 CONSTANTS = os.path.join(os.environ.get('PES_PRIVATE', ''), 'me/ball/cases.bin')  # holds the shipped ball.o section
+SHOT_SECTION = b''
+if os.path.exists(at := os.path.join(os.environ.get('PES_PRIVATE', ''), 'gameplay/constant/constant_player.raw')): SHOT_SECTION = open(at, 'rb').read()[80768:81088]  # shoot.o
 BALL_PATH, BALL_STATE, BALL_OBJECT, KICK_RECORD = 10608, 268, 704, 288
 BALL_USED = 140                                     # of a state; behind it the inertia, which is the same in all
 ACTION_B, LIVE = 8 * 5 * 0xF3, 0x70                   # GetActionState_B (0x140A489F0): registry offset of player 0, 40 apart; the live data in it
@@ -46,8 +48,11 @@ TUNING = 0x1437F4808                                # the constant files' sectio
 PATH_REFERENCE, PATH_CHANGED = 1248, 0x140445670    # the ball's reference to the shared path; "changed", which asks for the copy at the end of the frame
 
 
+RESULT, RESULT_INTEGER = -1, -2
+
+
 class Block(NamedTuple):
-    address: int                                    # 0: not in the game's memory, only an input of the port
+    address: int                                    # 0: not in the game's memory, only an input of the port; RESULT: the number the function returns, a float or an integer
     data: bytes
 
 
@@ -126,16 +131,20 @@ def contact_blocks(c: 'PortCheck') -> list[Block]:
 def no_spin_blocks(c: 'PortCheck') -> list[Block]: return [c.block(c.m.reg('rcx'), BALL_USED), Block(0, struct.pack('<I', c.m.reg('rdx') & 0xffffffff))]
 
 
-def set_piece_blocks(c: 'PortCheck') -> list[Block]:
-    m = c.m
-    registry, player = m.pointer(REGISTRY), struct.unpack('<i', m.read(m.reg('rdx'), 4))[0]
+def set_piece_facts(m: MatchFrames, player: int, direct: int, left: int) -> bytes:
+    registry = m.pointer(REGISTRY)
     team, info, tables = player // 11, m.pointer(registry + 624), m.pointer(m.pointer(TUNING))
     number = lambda at: struct.unpack('<i', m.read(at, 4))[0]
     table = lambda n: m.pointer(m.pointer(tables + 8 * n) + 8)
-    direct, left = (v & 0xff for v in c.arguments(2))
     side = struct.unpack('<b', m.read(m.pointer(registry + TEAM_DATA + 40 * team) + 596, 1))[0]
-    more = struct.pack('<iiI', side, number(info + 5460) == 3, number(info + 4504)) + m.read(info + 5468, 12) + struct.pack(
+    return struct.pack('<iiI', side, number(info + 5460) == 3, number(info + 4504)) + m.read(info + 5468, 12) + struct.pack(
         '<5i', number(table(21) + 56), struct.unpack('<f', m.read(table(18) + 12, 4))[0] > 0, direct, left, number(player_number(m, player)) == 1624)
+
+
+def set_piece_blocks(c: 'PortCheck') -> list[Block]:
+    m = c.m
+    registry, player = m.pointer(REGISTRY), struct.unpack('<i', m.read(m.reg('rdx'), 4))[0]
+    more = set_piece_facts(m, player, *(v & 0xff for v in c.arguments(2)))
     return c.ball_world() + [c.block(m.reg('r9'), KICK_RECORD), c.block(m.reg('r8'), 336), c.block(m.pointer(registry + 64), BALL_PATH), c.block(m.pointer(registry + 10920), 68),
                              c.block(m.pointer(registry + ACTION_B + 40 * player) + LIVE, 72), Block(0, more)]
 
@@ -159,6 +168,125 @@ def player_number(m: MatchFrames, player: int) -> int:
     return squad + 296 * struct.unpack('<i', m.read(squad + 4 + 4 * (player % 11), 4))[0] + 448
 
 
+KICK_FLAGS, SHOT_STYLE, SITUATION, PATH_END = 9312, 2840, 142924, 10136  # in the action object: flags of the movement, of the shot; in the situation: 200 bytes for each player's distances
+
+
+def slot(player: int, of: int) -> int: return 8 * (of + 11 * (player >= 11)) + 4
+
+
+def distance_squared(m: MatchFrames, situation: int, a: int, b: int) -> int:
+    """Where the match keeps the squared distance of two players, in the list of the first."""
+    row = situation + SITUATION + 200 * a
+    return row + slot(b, m.read(row + 178 + b, 1)[0])
+
+
+def by_goal(m: MatchFrames, situation: int, side: int) -> int: return situation + (142036 if side == 1 else 141548)  # players by their distance to one goal
+
+
+class KickFacts(NamedTuple):
+    """What the original asks other functions for while it works out a kick. Read before the call: the emulator cannot call within a call."""
+    player: int
+    clip_known: int
+    left: int
+    clip: int
+    strength: int
+    clip_part: int
+    bend: int
+    limb: bytes
+    keeper: int
+    may_move_aim: int
+
+
+def kick_facts(m: MatchFrames, player: int) -> KickFacts:
+    registry, action = m.pointer(REGISTRY), m.pointer(m.pointer(PLAYERS + 8 * player) + ACTION)
+    def ask(function: int, *arguments: int) -> int:
+        for register in (UC_X86_REG_XMM2, UC_X86_REG_XMM3): m.mu.reg_write(register, 0)
+        if not (r := m.call(function, *arguments, max_insns=20_000_000)).ok: raise RuntimeError('%#x: %s' % (function, r.stop))
+        return m.reg('rax')
+    word = lambda f, at, n: struct.unpack(f, m.read(at, n))[0]
+    left, clip, cross = m.read(action + 2744 + 6586, 1)[0], word('<H', action + 2744 + 40, 2), m.read(action + 9305, 1)[0] == 19
+    pressing, data = 255, m.pointer(registry + PLAYER_DATA + 40 * player)
+    if m.read(action + 10262, 1)[0] < word('<i', FRAME_RATE - 4, 4): pressing = ask(0x1406EA340, action, 1, 0, 0, struct.unpack('<I', struct.pack('<f', 360.0))[0]) & 0xffffffff
+    if pressing > 21:
+        pressing, other = 255, word('<I', data + 1552, 4)
+        if m.read(data + 1633, 1) != b'\0' and other < 22 and other // 11 != player // 11 and word('<I', m.pointer(registry + 6600 + 40 * other) + 8, 4) & 0x18000000: pressing = other
+    strength = m.read(m.pointer(registry + ACTION_B + 40 * pressing) + LIVE + 40, 1)[0] if pressing < 22 else -1
+    point, velocity = m.alloc(16), m.alloc(16)
+    ask(0x1406E6D10, action, point, velocity)
+    part = ask(0x1406B0250, ask(0x1406B0ED0), clip, 0) & 0xff
+    bend = ask(0x1406D9A90, action, action + 11252, m.read(action + 9308, 1)[0], cross, word('<i', action + 11228, 4), m.read(action + 11412, 1)[0] if cross else 0) & 0xff
+    state = m.pointer(action + 2744 + 0x3008)
+    scene = m.pointer(registry + 944)
+    return KickFacts(player, ask(0x140724740, action) & 0xff, left, clip, strength, part, bend, m.read(velocity, 12), ask(0x140A62690, state, player < 11) & 0xffffffff,
+                     not scene or m.read(scene + 156, 1) == b'\0' or word('<i', scene + 140, 4) == 23)
+
+
+def open_kick_blocks(c: 'PortCheck', action: int) -> list[Block]:
+    """The player, his command and what he knows, packed as OpenKick in match_port.cpp unpacks it."""
+    m, facts = c.m, c.facts[action]
+    registry, live = m.pointer(REGISTRY), m.pointer(m.pointer(REGISTRY) + ACTION_B + 40 * facts.player) + LIVE
+    read = lambda at, n: m.read(action + at, n)
+    side = struct.unpack('<b', m.read(m.pointer(registry + TEAM_DATA + 40 * (facts.player // 11)) + 596, 1))[0]
+    path = m.pointer(registry + 64)
+    ability = lambda n: m.read(live + n, 1)
+    goal = struct.unpack('<f', m.read(m.pointer(m.pointer(action + 2744 + 0x3008) + 24) + (141540 if side == 1 else 141532), 4))[0]
+    packed = (read(10066, 2) + read(10068, 1) + read(10069, 1) + read(10070, 1) + read(9308, 1) + struct.pack('<HiBBxx', facts.clip, read(KICK_KIND, 1)[0], facts.left, facts.clip_known) +
+              read(8, 12) + read(20, 12) + read(9344, 12) + read(9340, 4) + read(32, 4) + read(3044, 4) + read(10088, 4) + read(10076, 4) + read(10080, 4) +
+              ability(29) + ability(33) + ability(38) + ability(40) + ability(42) + ability(52) + ability(64) + bytes(1) +
+              read(COMMAND + 44, 12) + read(COMMAND + 8, 4) + struct.pack('<ii', m.read(path + 10532, 1) != b'\0', facts.strength) +
+              struct.pack('<if', side, math.sqrt(goal)) + read(COMMAND + 28, 4) + struct.pack('<BBBx', read(9305, 1)[0] == 19, facts.clip_part, facts.bend) + facts.limb)
+    near = Block(0, m.read(path, 256) + m.read(path + PATH_END, BALL_PATH - PATH_END))  # the three places ahead and what follows the places: no kick reads more
+    return c.ball_world() + [Block(0, packed), near, c.block(m.pointer(registry + 10920), 68), c.block(action + GENERATOR, 4), c.block(action + KICK_FLAGS, 4)]
+
+
+def limits_blocks(c: 'PortCheck') -> list[Block]: return open_kick_blocks(c, c.m.reg('rcx')) + [c.block(c.m.reg('rdx'), 4), c.block(c.m.reg('r8'), 4)]
+
+
+def spin_blocks(c: 'PortCheck') -> list[Block]: return open_kick_blocks(c, c.m.reg('rcx')) + [c.block(c.m.reg('rdx'), 12)]
+
+
+def shot_opponents(m: MatchFrames, action: int, facts: KickFacts) -> bytes:
+    registry, situation = m.pointer(REGISTRY), m.pointer(m.pointer(action + 2744 + 0x3008) + 24)
+    side, opponents = struct.unpack('<b', m.read(m.pointer(registry + TEAM_DATA + 40 * (facts.player // 11)) + 596, 1))[0], b''
+    for i in range(11):
+        other = struct.unpack('<i', m.read(by_goal(m, situation, side) + 8 * (i + (0 if facts.player >= 11 else 11)), 4))[0]
+        if not 0 <= other < 22: continue
+        data = m.pointer(registry + PLAYER_DATA + 40 * other)
+        opponents += m.read(data + 1372, 12) + m.read(data + 1396, 12) + m.read(distance_squared(m, situation, other, facts.player), 4) + struct.pack('<i', other == facts.keeper)
+    return opponents
+
+
+def blocked_blocks(c: 'PortCheck') -> list[Block]:
+    m, action = c.m, c.m.reg('rcx')
+    distance = struct.pack('<I', m.mu.reg_read(UC_X86_REG_XMM2) & 0xffffffff)
+    return [c.block(c.arguments(1)[0], 12), c.block(m.reg('rdx'), 12), Block(0, distance), Block(0, shot_opponents(m, action, c.facts[action])), c.block(FRAME_RATE, 4), Block(RESULT, bytes(4))]
+
+
+def zone_blocks(c: 'PortCheck') -> list[Block]:
+    number = lambda register: Block(0, (c.m.mu.reg_read(register) & 0xffffffff).to_bytes(4, 'little'))
+    return [number(UC_X86_REG_XMM0), Block(0, struct.pack('<I', c.m.reg('rdx') & 0xffffffff)), number(UC_X86_REG_XMM2), Block(RESULT_INTEGER, bytes(4))]
+
+
+def shot_constants_blocks(c: 'PortCheck') -> list[Block]:
+    m = c.m
+    return [c.block(m.reg('rdx'), len(SHOT_SECTION)), c.block(m.reg('rcx') + 32, 84), c.block(m.reg('rcx') + 132, 84)]
+
+
+def shoot_blocks(c: 'PortCheck') -> list[Block]:
+    m, action = c.m, c.m.reg('rcx')
+    facts, registry = c.facts[action], m.pointer(REGISTRY)
+    number, f32 = (lambda at: struct.unpack('<i', m.read(at, 4))[0]), (lambda at: struct.unpack('<f', m.read(at, 4))[0])
+    live, situation = m.pointer(registry + ACTION_B + 40 * facts.player) + LIVE, m.pointer(m.pointer(action + 2744 + 0x3008) + 24)
+    side = struct.unpack('<b', m.read(m.pointer(registry + TEAM_DATA + 40 * (facts.player // 11)) + 596, 1))[0]
+    rows = by_goal(m, situation, side)
+    keeper = math.sqrt(f32(distance_squared(m, situation, facts.player, facts.keeper))) if facts.keeper < 22 else -1.0
+    more = m.read(action + SHOT_STYLE, 4) + struct.pack('<iffii', m.read(action + 2820, 1)[0], keeper, math.sqrt(f32(rows + slot(facts.player, m.read(rows + 178 + facts.player, 1)[0]))),
+                                                        facts.may_move_aim, number(m.pointer(registry + 624) + 4460) == 3)
+    tuning = m.pointer(m.pointer(m.pointer(m.pointer(TUNING)) + 8 * 58) + 8)
+    return open_kick_blocks(c, action) + [c.block(m.reg('rdx'), KICK_RECORD), c.block(action + COMMAND, 336), c.block(tuning, 216), c.block(live, 72),
+                                          Block(0, set_piece_facts(m, facts.player, 1, m.read(live + 52, 1)[0] != 0)), Block(0, more), Block(0, shot_opponents(m, action, facts))]
+
+
 ORIGINALS = {
     'predict_path': Original(0x140876020, path_blocks),
     'extend_path': Original(0x140876200, path_blocks),
@@ -174,7 +302,21 @@ ORIGINALS = {
     'launch_set_piece': Original(0x140816DB0, set_piece_blocks),
     'set_piece_spin': Original(0x14081CBE0, set_piece_blocks),
     'add_set_piece_error': Original(0x140731D80, set_piece_error_blocks),
+    'rise_limits': Original(0x14071E050, limits_blocks),
+    'kick_speed': Original(0x14071ECF0, limits_blocks),
+    'kick_spin': Original(0x140721630, spin_blocks),
+    'shoot': Original(0x1408183C0, shoot_blocks),
+    'kick_zone': Original(0x140723DE0, zone_blocks),
+    'blocked_share': Original(0x1406DC250, blocked_blocks),
+    'decode_shot_constants': Original(0x141E61150, shot_constants_blocks),
 }
+
+
+def differing(got: bytes, want: bytes) -> list[int]:
+    """Bytes that differ. Two results that are not a number count as equal: their sign depends on the processor."""
+    if got == want: return []
+    nan = lambda data, at: struct.unpack_from('<I', data, at)[0] & 0x7fffffff > 0x7f800000
+    return [k for k in range(len(want)) if got[k] != want[k] and not ((at := k & ~3) + 4 <= len(want) and nan(got, at) and nan(want, at))]
 
 
 class CBlock(ctypes.Structure): _fields_ = [('data', ctypes.c_char_p), ('size', ctypes.c_size_t)]
@@ -198,6 +340,7 @@ class PortCheck:
         self.recorded: dict[str, list[bytes]] = collections.defaultdict(list)
         self.record_limit = 0
         self.methods: list[int] = []
+        self.facts: dict[int, KickFacts] = {}        # by action object
         for name in functions:
             o = ORIGINALS[name]
             m.mu.hook_add(UC_HOOK_CODE, self._enter, name, begin=o.address, end=o.address)
@@ -230,7 +373,8 @@ class PortCheck:
             self.open.append((name, sp, blocks, results))
             return
         for b, data in zip(blocks, results):
-            if b.address and data != b.data: self.m.write(b.address, data)
+            if b.address == RESULT: uc.reg_write(UC_X86_REG_XMM0, int.from_bytes(data, 'little'))
+            elif b.address > 0 and data != b.data: self.m.write(b.address, data)
         if finish := ORIGINALS[name].finish:        # it returns to the caller
             uc.reg_write(UC_X86_REG_RCX, uc.reg_read(UC_X86_REG_RCX) + finish[1])
             uc.reg_write(UC_X86_REG_RIP, finish[0])
@@ -243,10 +387,10 @@ class PortCheck:
         if self.open and self.open[-1][0] == name and self.open[-1][1] + 8 == uc.reg_read(UC_X86_REG_RSP): self.compare(*self.open.pop())
 
     def compare(self, name: str, sp: int, blocks: list[Block], results: list[bytes]) -> None:
-        after = [self.m.read(b.address, len(b.data)) if b.address else b.data for b in blocks]
+        returned = {RESULT: (self.m.mu.reg_read(UC_X86_REG_XMM0) & 0xffffffff).to_bytes(4, 'little'), RESULT_INTEGER: struct.pack('<Q', self.m.reg('rax'))[:4]}
+        after = [returned[b.address] if b.address < 0 else self.m.read(b.address, len(b.data)) if b.address else b.data for b in blocks]
         for i, (got, want) in enumerate(zip(results, after)):
-            if got != want:
-                at = [k for k in range(len(want)) if got[k] != want[k]]
+            if at := differing(got, want):
                 self.wrong[name].append('call %d, block %d: %d bytes differ, first at %d (port %s, original %s)' % (
                     self.calls[name], i, len(at), at[0], got[at[0] & ~3:][:4].hex(), want[at[0] & ~3:][:4].hex()))
         if len(self.recorded[name]) < self.record_limit:
@@ -617,6 +761,106 @@ def made_up_set_piece_errors(c: PortCheck, ball: int, r: random.Random) -> None:
         for at, data in kept: m.write(at, data)
 
 
+OPEN_KICKS = {'rise_limits', 'kick_speed', 'kick_spin', 'shoot', 'blocked_share', 'decode_shot_constants', 'kick_zone'}
+RULED_CLIPS = (2197, 2327, 2390, 2399, 2401, 2407, 2413, 2416, 2474, 2477, 2528, 2567, 2592, 2594, 2599, 2617)  # movements with rules of their own
+RISE_CLIPS = (2100, 2109, 2113, 2119, 2126, 2129, 2130, 2131, 2132, 2138, 2143, 2145, 2146, 2153, 2154, 2164, 2165, 2168, 2170, 2171, 2172, 2173, 2176, 2179, 2180, 2187, 2188, 2428, 2592, 2594, 2696, 2757)  # movements with a rise of their own
+HEADER_ZONE_TYPES = [7, 8, 9, 12, 13, 24, 27]
+KICK_TYPES, ANIMATION_KNOWN = 0x14344E380, 0x140724740
+RULED_TYPES = (10, 28, 31, 32, 42, 46, 60, 61, 65, 65, 66, 70, 73, 81, 84, 100, 101, 102, 103, 104, 105, 105, 106, 107, 108, 119, 121, 132, 133)
+
+
+def made_up_open_kicks(c: PortCheck, ball: int, r: random.Random) -> None:
+    """Kicks in open play, most of them shots: any movement, command and player, opponents in and out of the way."""
+    m, u = c.m, r.uniform
+    floats, near = (lambda *v: struct.pack('<%df' % len(v), *v)), (lambda place, size: [v + r.gauss(0, size) for v in place])
+    registry = m.pointer(REGISTRY)
+    info, path, record, first, second = m.pointer(registry + 624), m.pointer(registry + 64), m.alloc(KICK_RECORD + 32), m.alloc(16), m.alloc(16)
+    headers = [t for t in range(1, 151) if m.read(KICK_TYPES + 16 * t + 12, 1)[0] <= 1] + 3 * HEADER_ZONE_TYPES
+    shots, insteps = ([t for t in range(1, 151) if m.read(KICK_TYPES + 16 * t + 12, 1)[0] == technique] for technique in (4, 2))
+    if 'decode_shot_constants' in c.calls_of:
+        section, copy = m.alloc(len(SHOT_SECTION)), m.alloc(224)
+        numbers = SHOT_SECTION[48:] if r.random() < 0.3 else floats(*(u(0, 200) for _ in range((len(SHOT_SECTION) - 48) // 4)))
+        m.write(section, SHOT_SECTION[:48] + numbers)
+        c.call('decode_shot_constants', copy, section)
+    for _ in range(40 if 'kick_zone' in c.calls_of else 0):
+        for register, angle in ((UC_X86_REG_XMM0, r.choice((u(-180, 180), r.choice((-157.5, -112.5, -30.5, -22.5, 22.5, 30, 112.5, 157.5)) + u(-1, 1)))), (UC_X86_REG_XMM2, r.choice((u(-180, 180), 0.0)))):
+            m.mu.reg_write(register, int.from_bytes(floats(angle), 'little'))
+        c.call('kick_zone', 0, r.choice(headers + HEADER_ZONE_TYPES * 5 + list(range(1, 151))))
+    for _ in range(10):
+        p, side = r.randrange(22), r.choice((-1, 1))
+        action, live, data = m.pointer(m.pointer(PLAYERS + 8 * p) + ACTION), m.pointer(registry + ACTION_B + 40 * p) + LIVE, m.pointer(registry + PLAYER_DATA + 40 * p)
+        others, team, situation = [q for q in range(22) if q // 11 != p // 11], m.pointer(registry + TEAM_DATA + 40 * (p // 11)) + 596, m.pointer(m.pointer(action + 2744 + 0x3008) + 24)
+        kept = [(at, m.read(at, n)) for at, n in ((action, 14000), (live, 72), (data, 1700), (team, 1), (situation + 141000, 7000))]
+        put = lambda at, *v: m.write(action + at, floats(*v))
+        byte = lambda at, *v: m.write(action + at, bytes(x & 0xff for x in v))
+
+        place = made_up_place(c, r, path)
+        if r.random() < 0.7: place = (side * (52.5 - u(2, 35)), place[1], u(-20, 20))
+        way, turn = [r.gauss(0, r.choice((0.02, 0.1, 0.4))) for _ in range(3)], [r.gauss(0, 1) for _ in range(4)]
+        for i in range(3):
+            q = near(turn, r.choice((0.0, 0.1, 0.5)) * 0.3)
+            m.write(path + 136 + 40 * i, floats(*(v + i * w for v, w in zip(place, way)), *(v / math.hypot(*q) for v in q), *(r.gauss(0, 0.05) for _ in range(3))))
+        m.write(path + 10532, bytes([r.random() < 0.1]))
+
+        family = r.choice(('header', 'header', 'late shot', 'type 105', 'ruled', 'ruled', 'any', 'any', 'none', 'shot', 'instep', 'type 31'))
+        byte(KICK_KIND, r.choice((10, 10, 10, 8, 9)) if r.random() < 0.8 else r.choice((43, 43, 51, 63, 65, 5)))
+        byte(2744 + 6586, r.randrange(2))
+        for _ in range(r.choice((1, 30, 30))):              # mostly a movement that the game has an animation for
+            kick = {'header': r.choice(headers), 'late shot': 65, 'type 105': 105, 'ruled': r.choice(RULED_TYPES), 'any': r.randrange(1, 151), 'shot': r.choice(shots), 'instep': r.choice(insteps), 'type 31': 31, 'none': r.choice((-1, -1, -1, 200))}[family]
+            m.write(action + 10066, struct.pack('<h', kick))
+            byte(10068, r.choice((0, 0, 1, 2, 3, 4, 6)), r.choice((9, 11) if family == 'late shot' else (9, 9, 11, 6, 15, r.randrange(18))), family == 'late shot' or r.randrange(2))
+            m.call(ANIMATION_KNOWN, action)
+            if m.reg('rax') & 0xff: break
+        plain = family == 'late shot' or r.random() < 0.3
+        byte(9308, r.randrange(13)), byte(9305, r.choice((19, 5, 5)) if family != 'instep' else r.choice((19, 5))), byte(10262, r.choice((0, 200))), byte(2820, r.choice((4, 0, 0, 1)))
+        m.write(action + 2744 + 40, struct.pack('<H', r.choice((r.choice(RULED_CLIPS), r.choice(RISE_CLIPS), r.randrange(1, 4200)))))
+        m.write(action + KICK_FLAGS, struct.pack('<I', r.choice((0, 0, 0, 0x200000)) | 0x11))
+        here, facing, run = near((place[0], 0.0, place[2]), 0.5), u(0, 360), r.choice((0.0, u(0, 0.17)))
+        heading = (facing + r.choice((0, r.gauss(0, 40), u(-180, 180)))) % 360
+        put(8, *here), put(20, *near(here, r.choice((0.0, 0.05, 0.12)))), put(32, facing), put(3044, (facing + r.gauss(0, 30)) % 360)
+        put(9340, heading, run * math.sin(math.radians(heading)), 0.0, run * math.cos(math.radians(heading)))
+        put(10076, r.choice((0.0, u(-180, 180))), u(0, 1)), put(10088, r.choice((0.0, u(0, 0.4), 1.0)))
+
+        made_up_record(c, r, record, place, r.randrange(9))
+        wish = bytearray(m.read(record, KICK_RECORD + 16))
+        made_up_record(c, r, record, place, r.randrange(9))
+        if r.random() < 0.8: wish[32:44] = floats(side * 52.5, r.choice((u(0, 2.6), 0.4, u(0, 1))), r.choice((u(-3.66, 3.66), r.choice((-1, 1)) * u(1.8, 3.7), 0.0)))
+        else: wish[32:44] = floats(r.choice((-1, 1)) * u(52, 58), 1.0, u(-5, 5))
+        wish[16:20], wish[56:58] = struct.pack('<i', r.choice((0, 0, 0, 1, 2, 3))), bytes((r.random() < 0.2, r.randrange(5)))
+        stick = lambda: r.choice((0.0, u(-1, 1)))
+        put(COMMAND, u(0, 360), stick(), r.choice((u(0, 1), u(0, 1), u(0, 0.4), u(0.8, 1), 1.0, 0.1, 0.91)))
+        m.write(action + COMMAND + 12, bytes(wish)), put(COMMAND + 316, stick(), 0.0, stick()), byte(COMMAND + 328, 0, r.randrange(4), 0, 0, r.choice((0, 1)) if plain or family == 'header' else r.choice((0, 0, 0, 0x20, 0x20, 1, 0x21, 4)))
+        m.write(action + SHOT_STYLE, struct.pack('<I', sum(bit for bit in (0x800, 0x1000, 0x4000, 0x8000, 0x20000) if not plain and r.random() < 0.15) | 5))
+        m.write(action + GENERATOR, struct.pack('<I', r.getrandbits(31)))
+
+        for at in (29, 32, 33, 40, 42): m.write(live + at, bytes([r.choice((r.randrange(35, 100), r.randrange(85, 100)))]))
+        m.write(live + 38, bytes([r.randrange(4)])), m.write(live + 52, bytes([r.randrange(2)])), m.write(live + 14, bytes([r.choice((0, 3, 8))]))
+        m.write(live + 64, struct.pack('<Q', r.choice((0, 0x80)) | r.choice((0, 0x8000)) | r.choice((0, 0x100)) | r.choice((0, 0x200000000))))
+        m.write(team, struct.pack('<b', side))
+        m.write(data + 1552, struct.pack('<I', r.choice(others + [p, 255]))), m.write(data + 1633, bytes([r.randrange(2)]))
+        m.write(info + 4460, struct.pack('<i', r.choice((0, 1, 1, 1, 1, 1, 3)))), m.write(info + 4504, struct.pack('<i', r.randrange(50000)))
+        m.write(info + 5460, struct.pack('<ii3f', r.choice((0, 3, 5)), p // 11, *place))
+        rows = by_goal(m, situation, side)
+        m.write(rows + slot(p, m.read(rows + 178 + p, 1)[0]), floats(u(1, 40) ** 2)), m.write(situation + (141540 if side == 1 else 141532), floats(u(1, 50) ** 2))
+        far = sorted(u(0.5, 45) for _ in others) if r.random() < 0.7 else [u(0.5, 45) for _ in others]
+        for i, other in enumerate(r.sample(others, 11)):
+            m.write(rows + 8 * (i + (0 if p >= 11 else 11)), struct.pack('<i', other))
+            for a, b in ((p, other), (other, p)): m.write(distance_squared(m, situation, a, b), floats(far[i] ** 2))
+            share = u(0, 1.1)
+            stand = [v + share * (w - v) + r.gauss(0, 2) for v, w in zip(place, struct.unpack('<3f', wish[32:44]))]
+            m.write(m.pointer(registry + PLAYER_DATA + 40 * other) + 1372, floats(*stand)), m.write(m.pointer(registry + PLAYER_DATA + 40 * other) + 1396, floats(*(r.gauss(0, 0.05) for _ in range(3))))
+        scene = m.pointer(registry + 944)
+        if scene:
+            kept += [(at, m.read(at, 4)) for at in (scene + 140, scene + 156)]
+            m.write(scene + 156, bytes([r.random() < 0.3])), m.write(scene + 140, struct.pack('<i', r.choice((23, 5))))
+        c.facts = {action: kick_facts(m, p)}
+        for name in [n for n in c.calls_of if n not in ('blocked_share', 'decode_shot_constants', 'kick_zone')]:
+            most = r.choice((115.0, 105.0, 120.0, u(5, 25)))
+            m.write(first, floats(5.0)), m.write(second, floats(most))
+            c.call(name, action, *{'kick_spin': (first,), 'shoot': (record,)}.get(name, (first, second)))
+        for at, old in kept: m.write(at, old)
+
+
 def made_up_flight(c: PortCheck, ball: int, r: random.Random) -> None:
     """A launch and a few frames of it, then many single frames on paths that no launch would give."""
     m, u = c.m, r.uniform
@@ -667,7 +911,7 @@ def main() -> None:
             first = c.at_first('take_touches' if touches else 'resolve_contacts' if contacts else 'advance_ball')
             count, seed, methods = (frames.split(':') + ['1', ''])[:3] if ':' in frames else (frames, '1', '')
             c.methods, r = [int(n) for n in methods.split(',') if n], random.Random(int(seed))
-            make = made_up_touches if touches else made_up_set_pieces if set(c.calls_of) <= {'launch_set_piece', 'set_piece_spin'} else made_up_set_piece_errors if 'add_set_piece_error' in c.calls_of else made_up_contacts if contacts else made_up_kicks if 'solve_kick' in c.calls_of else made_up_launches if 'launch_ball' in c.calls_of else made_up_flight
+            make = made_up_touches if touches else made_up_open_kicks if set(c.calls_of) <= OPEN_KICKS else made_up_set_pieces if set(c.calls_of) <= {'launch_set_piece', 'set_piece_spin'} else made_up_set_piece_errors if 'add_set_piece_error' in c.calls_of else made_up_contacts if contacts else made_up_kicks if 'solve_kick' in c.calls_of else made_up_launches if 'launch_ball' in c.calls_of else made_up_flight
             for _ in range(int(count)): make(c, first, r)
         else: watch_frames(c, int(frames))
         good = c.report()

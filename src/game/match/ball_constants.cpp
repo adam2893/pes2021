@@ -1,46 +1,10 @@
 #include "match/ball_constants.h"
 
-#include <bit>
 #include <stdexcept>
 
+#include "match/section_reader.h"
+
 namespace pes::match {
-
-namespace {
-// The section is a run of 4-byte fields in declaration order. A scalar is stored in place; a per-surface array is stored as the offset,
-// from the start of the section, of its six values.
-class SectionReader {
- public:
-  explicit SectionReader(std::span<const uint8_t> section) : bytes_(section) {}
-
-  void read(float& out) { out = std::bit_cast<float>(next()); }
-  void read(int32_t& out) { out = static_cast<int32_t>(next()); }
-  template <typename T>
-  void read(std::array<T, kPitchSurfaces>& out) {
-    SectionReader values(bytes_);
-    values.at_ = next();
-    if (values.at_ == 0) throw std::runtime_error("ball constants: missing per-surface array");
-    for (T& v : out) values.read(v);
-  }
-  // The two flags share one 4-byte field.
-  void read_flags(bool& first, bool& second) {
-    const uint32_t word = next();
-    first = (word & 0xFF) != 0;
-    second = (word >> 8 & 0xFF) != 0;
-  }
-
- private:
-  uint32_t next() {
-    if (bytes_.size() < 4 || at_ > bytes_.size() - 4) throw std::runtime_error("ball constants: read outside the section");
-    const uint8_t* p = bytes_.data() + at_;
-    at_ += 4;
-    return static_cast<uint32_t>(p[0]) | static_cast<uint32_t>(p[1]) << 8 | static_cast<uint32_t>(p[2]) << 16 |
-           static_cast<uint32_t>(p[3]) << 24;
-  }
-
-  std::span<const uint8_t> bytes_;
-  size_t at_ = 0;
-};
-}  // namespace
 
 BallConstants decode_ball_constants(std::span<const uint8_t> section) {
   SectionReader in(section);

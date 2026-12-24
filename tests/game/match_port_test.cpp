@@ -40,6 +40,19 @@ class Reader {
   size_t at_ = 0;
 };
 
+// Two results that are not a number count as equal: their sign depends on the processor.
+bool same(const uint8_t* got, const char* want, size_t size, size_t at) {
+  if (got[at] == static_cast<uint8_t>(want[at])) return true;
+  at &= ~size_t{3};
+  if (at + 4 > size) return false;
+  const auto not_a_number = [&](const void* from) {
+    uint32_t word;
+    std::memcpy(&word, static_cast<const char*>(from) + at, sizeof word);
+    return (word & 0x7FFFFFFF) > 0x7F800000;
+  };
+  return not_a_number(got) && not_a_number(want);
+}
+
 struct Count {
   int calls = 0, failed = 0;
 };
@@ -62,7 +75,7 @@ void replay(const std::string& path, std::map<std::string, Count>& counts) {
     if (const char* error = match_port_call(name.c_str(), blocks.data(), blocks.size())) wrong = error;
     for (size_t i = 0; i < blocks.size() && wrong.empty(); ++i)
       for (size_t at = 0; at < blocks[i].size && wrong.empty(); ++at)
-        if (blocks[i].data[at] != static_cast<uint8_t>(after[i][at])) wrong = "block " + std::to_string(i) + " offset " + std::to_string(at);
+        if (!same(blocks[i].data, after[i], blocks[i].size, at)) wrong = "block " + std::to_string(i) + " offset " + std::to_string(at);
     if (!wrong.empty() && c.failed++ < 3) std::printf("%s call %d: %s\n", name.c_str(), c.calls - 1, wrong.c_str());
   }
 }

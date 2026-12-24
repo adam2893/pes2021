@@ -34,6 +34,9 @@ struct KickRecord {
   int32_t kind = 0;                 // of the action
   int32_t shot_kind = 0;
   int32_t receiver = kNoPlayer;
+  int32_t asked_bend = 0;           // of a shot: 0 free, 1 or 2 one side
+  bool flag_21 = false;             // of a shot: a flag of the command. Meaning not established
+  bool chip = false;                // of a shot
   uint8_t low_loft = 0;             // not 0: a lofted pass stays low (seen: 2)
   bool clears_opponent = false;     // a lofted pass that has to pass over somebody
   float flatness = 0;               // of a lofted pass, 0 to 1

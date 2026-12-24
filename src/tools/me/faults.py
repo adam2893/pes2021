@@ -5,7 +5,7 @@ expects a mismatch. Criteria P-5 of docs/me/poc-ball-criteria.md and F1-8 of doc
 <calls.bin>, <cases.bin>: several files with commas between them.
 usage (from the repository root): faults.py ball <cases.bin> <scratch directory>
                                   faults.py math tests/game/crt_math.txt <scratch directory>
-                                  faults.py path|launch|kick <calls.bin of port_check.py> <scratch directory>
+                                  faults.py path|launch|kick|touch <calls.bin of port_check.py> <scratch directory>
 """
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 MOTION, DECODER = 'src/game/match/ball_motion.cpp', 'src/game/match/ball_constants.cpp'
 PATH, LAUNCH, KICK = 'src/game/match/ball_path.cpp', 'src/game/match/ball_launch.cpp', 'src/game/match/kick_solver.cpp'
+CONTROL = 'src/game/match/ball_control.cpp'
 CRT, ANGLE = 'src/game/math/crt_math.cpp', 'src/game/math/angle.cpp'
 BALL_FAULTS = [
     ('none (must pass)', MOTION, '', ''),
@@ -134,6 +135,44 @@ KICK_FAULTS = [
     ('drop: one round', KICK, 'for (int pass = 0; pass < 2; ++pass) {\n    float low = -100000.0f', 'for (int pass = 0; pass < 1; ++pass) {\n    float low = -100000.0f'),
     ('drop: direction from single steps', KICK, 'flight_.step((1.0f / rate_) * 3.0f);\n  return', 'flight_.step();\n  return'),
 ]
+TOUCH_FAULTS = [
+    ('none (must pass)', CONTROL, '', ''),
+    ('first team always first', CONTROL, '(i + s.first_team * kPlayersPerTeam) % kPlayers', 'i'),
+    ('players who may not touch the ball do', CONTROL, 'if (p.may_touch) return true;', 'return true;'),
+    ('late touches from anywhere', CONTROL, 'z * z + x * x < 1.0f', 'true'),
+    ('late touches long before the contact', CONTROL, '>= 2) return false', '>= 200) return false'),
+    ('late touches of an action without contact', CONTROL, 'p.action_contact == 0 || ', ''),
+    ('strength of the clean kick kept', CONTROL, 'strongest = player;  // the strength', 'strength = own, strongest = player;  // the strength'),
+    ('contested kick beats a clean one', CONTROL, '((over_contested || !record.contested) && own > strength)', '(own > strength)'),
+    ('clean kick does not beat a contested one', CONTROL, 'if (over_contested && !record.contested) {', 'if (false) {'),
+    ('upward kicks not limited', CONTROL, 'if (record.kind == kUpward)', 'if (false)'),
+    ('contested kicks counted with clean ones', CONTROL, 'if (contested > 0 && contested < touches)', 'if (false)'),
+    ('sum, not mean', CONTROL, 'if (touches > 1) {', 'if (false) {'),
+    ('same contested kick again', CONTROL, 'contested == touches && ball.shared_kick', 'false && ball.shared_kick'),
+    ('repeated kick taken', CONTROL, 's.match_frame - s.last.frame < 3', 'false'),
+    ('repeated kick refused for four frames', CONTROL, 's.match_frame - s.last.frame < 3', 's.match_frame - s.last.frame < 4'),
+    ('repeated kick of another player refused', CONTROL, 's.last.squad_place == s.players[static_cast<size_t>(strongest)].squad_place', 'true'),
+    ('repeated kick of the other team refused', CONTROL, 's.last.team == strongest / kPlayersPerTeam', 'true'),
+    ('kind 8 launches', CONTROL, 'if (kind != kNoLaunch) apply_kick', 'apply_kick'),
+    ('goal contact ignored', CONTROL, '!record.contested && ball.goal_contact.y >= 0.0f', 'false'),
+    ('goal contact for contested kicks', CONTROL, '!record.contested && ball.goal_contact.y >= 0.0f', 'ball.goal_contact.y >= 0.0f'),
+    ('goal contact from 70 degrees', CONTROL, '> 80.0f', '> 70.0f'),
+    ('goal contact at any distance', CONTROL, 'twice + twice > square(ball.now.position - ball.goal_contact)', 'true'),
+    ('goal contact also ahead', CONTROL, '(back.y * velocity.y + back.x * velocity.x) + back.z * velocity.z > 0.0f', 'true'),
+    ('no-spin list left out', CONTROL, '    prepare_no_spin(ball.now, s.match_frame);\n', ''),
+    ('shared kick as a normal one', CONTROL, 'shared ? FlightCause::SharedKick : FlightCause::Kick', 'FlightCause::Kick'),
+    ('action 20 noted for a contested kick', CONTROL, 'record.contested && p.action != 20', 'record.contested'),
+    ('special action in every variant', CONTROL, '(p.action_variant == 22 || p.action_variant == 23)', 'true'),
+    ('note of the kick left out', CONTROL, '  ball.note = note;\n', ''),
+    ('ball put below the ground', CONTROL, 'position.y >= kBallRadius ? position.y : kBallRadius', 'position.y'),
+    ('ball put without its own rotation', CONTROL, 'math::multiply(rotation, ball.now.rotation)', 'rotation'),
+    ('resting ball runs ahead', CONTROL, 'if (ball.resting) path', 'if (false) path'),
+    ('landing outside the pitch counts', CONTROL, 'if (outside || restart)', 'if (restart)'),
+    ('landing in a restart counts', CONTROL, 'if (outside || restart)', 'if (outside)'),
+    ('restart: play 3 as the others', CONTROL, ' && pitch.play != 3', ''),
+    ('restart 9 ignores its step', CONTROL, 'pitch.phase == 9 ? pitch.restart_step > 1', 'pitch.phase == 9 ? true'),
+    ('flags of the frame kept', CONTROL, '  ball.new_path = ball.moved = ball.shared_kick = ball.kicked = false;\n', ''),
+]
 MATH_FAULTS = [
     ('none (must pass)', CRT, '', ''),
     ('two digits missing in a constant of the power function', CRT, '0x1.9999999bac6d4p-7', '0x1.99999bac6d4p-7'),
@@ -155,12 +194,13 @@ MATH_FAULTS = [
     ('game arctangent: quarter turn is 0 for y = 0', ANGLE, 'return y > 0.0F ? kHalfPi : -kHalfPi;', 'return y > 0.0F ? kHalfPi : y < 0.0F ? -kHalfPi : 0.0F;'),
     ('game arctangent: third as 0.3333', ANGLE, 'third = 0x1.555556p-2F', 'third = 0.3333F'),
 ]
-PORT_TEST = ('tests/game/match_port_test.cpp', 'src/tools/me/match_port.cpp', PATH, LAUNCH, KICK, MOTION, DECODER, CRT, ANGLE)
+PORT_TEST = ('tests/game/match_port_test.cpp', 'src/tools/me/match_port.cpp', PATH, LAUNCH, KICK, CONTROL, MOTION, DECODER, CRT, ANGLE)
 # suite: sources of the test, faults, start of the test's command line
 SUITES = {'ball': ((MOTION, DECODER, 'tests/game/ball_motion_replay_test.cpp', CRT), BALL_FAULTS, []),
           'path': (PORT_TEST, PATH_FAULTS, []),
           'launch': (PORT_TEST, LAUNCH_FAULTS, []),
           'kick': (PORT_TEST, KICK_FAULTS, []),
+          'touch': (PORT_TEST, TOUCH_FAULTS, []),
           'math': ((CRT, ANGLE, 'src/tools/me/crt_check.cpp'), MATH_FAULTS, ['verify'])}
 COMPILE = ['c++', '-std=c++20', '-O2', '-ffp-contract=off']
 

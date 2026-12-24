@@ -79,7 +79,7 @@ class Solver {
 
  private:
   float per_frame(float kmh) const { return (kmh * 1000.0f) / (rate_ * 3600.0f); }
-  float target_height() const { return r_.target.y <= kBallRadius ? kBallRadius : r_.target.y; }
+  float target_height() const { return r_.note.aim.y <= kBallRadius ? kBallRadius : r_.note.aim.y; }
   void launch(const Vec3& per_frame) { flight_.launch(from_, {rate_ * per_frame.x, rate_ * per_frame.y, rate_ * per_frame.z}); }
   float flown2() const { return distance2(from_, flight_.position()); }
   static Vec3 along(float heading) { return {table_sine(heading, 1.0f), 0.0f, table_sine(heading + 90.0f, 1.0f)}; }
@@ -116,8 +116,8 @@ class Solver {
 Vec3 Solver::reach_in_time() {
   const float rise = r_.rise <= 87.0f ? wrapped(std::fmax(-87.0f, r_.rise)) : 87.0f;
   const int frames = r_.frames == 0 ? 1 : r_.frames;
-  const float wanted2 = distance2(from_, r_.target), wanted = std::sqrt(wanted2);
-  const float heading = heading_to(from_, r_.target);
+  const float wanted2 = distance2(from_, r_.note.aim), wanted = std::sqrt(wanted2);
+  const float heading = heading_to(from_, r_.note.aim);
   float low = wanted / static_cast<float>(frames), high = low * 3.0f;
   if (((rate_ * 60.0f) * 60.0f) / 1000.0f * low < 5.0f) low = 0.0f;
   const float tangent = math::crt_tan(rise * kRadiansPerDegree);
@@ -138,7 +138,7 @@ Vec3 Solver::reach_in_time() {
 }
 
 Vec3 Solver::pass_along_ground() {
-  const float wanted = std::sqrt(distance2(from_, r_.target)), heading = heading_to(from_, r_.target);
+  const float wanted = std::sqrt(distance2(from_, r_.note.aim)), heading = heading_to(from_, r_.note.aim);
   const float slower = 2000.0f / (rate_ * 3600.0f), most = per_frame(r_.most_speed);
   const float most_height = r_.arrival_height == 0.0f ? 1.5f : std::fmax(0.6f, r_.arrival_height);
   const float ceiling = ramp(wanted, 15.0f, 45.0f) * 3.3f + 3.2f;
@@ -183,10 +183,10 @@ Vec3 Solver::pass_along_ground() {
 }
 
 Vec3 Solver::lofted_pass() {
-  const float heading = wrapped(heading_to(from_, r_.target));
+  const float heading = wrapped(heading_to(from_, r_.note.aim));
   const Vec3 way = along(heading);
   const float body = s_.receiver_height, chest = body * 0.85f, waist = body * 0.6f <= chest ? std::fmax(0.0f, body * 0.6f) : chest;
-  const float distance = std::sqrt(distance2(from_, r_.target)), distance_share = ramp(distance, 5.0f, 45.0f);
+  const float distance = std::sqrt(distance2(from_, r_.note.aim)), distance_share = ramp(distance, 5.0f, 45.0f);
   const int frames = r_.frames;
 
   // How high the pass goes, and how high it has to go at least.
@@ -384,7 +384,7 @@ Vec3 Solver::throw_velocity(const Vec3& target) const {
 }
 
 Vec3 Solver::bounce_free() {
-  const Vec3 target{r_.target.x, target_height(), r_.target.z};
+  const Vec3 target{r_.note.aim.x, target_height(), r_.note.aim.z};
   flight_.simplify(false);
   Vec3 v = throw_velocity(target);
   for (int tries = 0; tries < 10; ++tries) {
@@ -421,7 +421,7 @@ Vec3 Solver::bounce_in_time() {
   if (bounces < 0) throw std::invalid_argument("kick with a negative number of bounces");
   const int surface = s_.path.surface > 5 ? 1 : s_.path.surface;
   const float kept = s_.constants.bound_rate.at(static_cast<size_t>(surface));
-  const Vec3 target{r_.target.x, target_height(), r_.target.z};
+  const Vec3 target{r_.note.aim.x, target_height(), r_.note.aim.z};
   const float frames = static_cast<float>(r_.bounce_frames);
   const float start = std::fmax(from_.y - kBallRadius, kBallRadius), end = std::fmax(target.y - kBallRadius, kBallRadius);
   const float frame_gravity = (1.0f / rate_) * ((1.0f / rate_) * kGravity), n = static_cast<float>(bounces);
@@ -487,8 +487,8 @@ Vec3 Solver::bounce_in_time() {
 }
 
 Vec3 Solver::arrive_with_speed() {
-  const float height = target_height(), wanted2 = distance2(from_, r_.target), arrival = r_.arrival_speed * 0.2777778f;
-  const float heading = heading_to(from_, r_.target);
+  const float height = target_height(), wanted2 = distance2(from_, r_.note.aim), arrival = r_.arrival_speed * 0.2777778f;
+  const float heading = heading_to(from_, r_.note.aim);
   float speed_low = r_.least_start_speed, speed_high = r_.most_start_speed, rise_low = r_.least_rise, rise_high = r_.most_rise;
   float speed = (speed_high + speed_low) * 0.5f;
   Vec3 v;
@@ -533,7 +533,7 @@ Vec3 Solver::arrive_with_speed() {
 
 Vec3 Solver::fixed_speed() {
   constexpr float kNearGround = 0.21737187f;
-  const float height = target_height(), wanted2 = distance2(from_, r_.target), heading = heading_to(from_, r_.target);
+  const float height = target_height(), wanted2 = distance2(from_, r_.note.aim), heading = heading_to(from_, r_.note.aim);
   const bool ground = height <= kNearGround && from_.y <= kNearGround;
   float low = r_.fixed_least_rise, high = r_.fixed_most_rise;
   Vec3 v;
@@ -569,7 +569,7 @@ Vec3 Solver::fixed_speed() {
 
 Vec3 Solver::shot_at_height() {
   from_ = s_.path.point(0).position;
-  const float wanted2 = distance2(from_, r_.target), heading = heading_to(from_, r_.target);
+  const float wanted2 = distance2(from_, r_.note.aim), heading = heading_to(from_, r_.note.aim);
   const float arrival = r_.shot_arrival_speed, crossing = r_.shot_height;
   float high = r_.shot_most_speed, low = r_.shot_least_speed, speed = (low + high) * 0.5f, rise = wrapped(r_.shot_rise);
   const float least_rise = wrapped(r_.shot_least_rise), most_rise = wrapped(rise + 8.0f);
@@ -596,7 +596,7 @@ Vec3 Solver::shot_at_height() {
       continue;
     }
     if (there > arrival - 1.865f && arrival + 1.865f > there) {
-      if (r_.target.y - 0.36f > at.y) {
+      if (r_.note.aim.y - 0.36f > at.y) {
         speed = speed + (early ? 0.47f : 0.23f);
         continue;
       }
@@ -622,9 +622,9 @@ Vec3 Solver::shot_at_height() {
         speed = (speed + high) * 0.5f + 0.46f;
         if (speed > high) {
           speed = high;
-          if (r_.target.y - 0.6f > at.y) rise = wrapped(rise + 1.0f);
+          if (r_.note.aim.y - 0.6f > at.y) rise = wrapped(rise + 1.0f);
         }
-      } else if (r_.target.y - 0.6f <= at.y || speed < high) {
+      } else if (r_.note.aim.y - 0.6f <= at.y || speed < high) {
         speed = speed + 0.23f;
       } else if (rise < most_rise) {
         rise = wrapped(rise + 1.0f);
@@ -654,8 +654,8 @@ Vec3 Solver::shot_at_height() {
 }
 
 Vec3 Solver::lob() {
-  const float height = std::fmax(r_.target.y, 0.11955453f), wanted2 = distance2(from_, r_.target);
-  const float heading = heading_to(from_, r_.target), kmh = 1000.0f / (rate_ * 3600.0f);
+  const float height = std::fmax(r_.note.aim.y, 0.11955453f), wanted2 = distance2(from_, r_.note.aim);
+  const float heading = heading_to(from_, r_.note.aim), kmh = 1000.0f / (rate_ * 3600.0f);
   float up = std::sqrt(r_.lob_peak * 19.6f) * 3.6f, flat = (r_.lob_most_speed + r_.lob_least_speed) * 0.5f;
   const Vec3 d = along(heading);
   for (int pass = 0; pass < 2; ++pass) {  // the first one with coarse steps
@@ -719,7 +719,7 @@ Vec3 Solver::lob() {
 }
 
 Vec3 Solver::drop_at_time() {
-  const float heading = heading_to(from_, r_.target), wanted2 = distance2(from_, r_.target);
+  const float heading = heading_to(from_, r_.note.aim), wanted2 = distance2(from_, r_.note.aim);
   const Vec3 way = along(wrapped(heading));
   const int frames = r_.drop_frames;
   const float most = 100000.0f / (rate_ * 3600.0f);
@@ -737,8 +737,8 @@ Vec3 Solver::drop_at_time() {
       bool raise = false;
       if (frames > 0 && touches != 0) {
         raise = touches != 1 || flight_.velocity().y < 0.0f;
-        if (!raise && r_.target.y - flight_.position().y <= 0.01f) {
-          if (flight_.position().y - r_.target.y <= 0.01f) break;
+        if (!raise && r_.note.aim.y - flight_.position().y <= 0.01f) {
+          if (flight_.position().y - r_.note.aim.y <= 0.01f) break;
           raise = true;
         }
       }

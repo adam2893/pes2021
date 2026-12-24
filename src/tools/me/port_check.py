@@ -39,6 +39,7 @@ CONSTANTS = os.path.join(os.environ.get('PES_PRIVATE', ''), 'me/ball/cases.bin')
 BALL_PATH, BALL_STATE, BALL_OBJECT, KICK_RECORD = 10608, 268, 704, 288
 BALL_USED = 140                                     # of a state; behind it the inertia, which is the same in all
 ACTION_B, LIVE = 8 * 5 * 0xF3, 0x70                   # GetActionState_B (0x140A489F0): registry offset of player 0, 40 apart; the live data in it
+PLAYER_DATA, TEAM_DATA, LINEUP = 40 * 0xBF, 40 * 0xA1, 40 * 0xA3  # GetPlayerData (0x140A48A10), GetTeamData (0x140A48A30), 0x140A489D0
 PATH_REFERENCE, PATH_CHANGED = 1248, 0x140445670    # the ball's reference to the shared path; "changed", which asks for the copy at the end of the frame
 
 
@@ -78,6 +79,34 @@ def solve_blocks(c: 'PortCheck') -> list[Block]:
                              c.block(live(kicker) + 64, 4), c.block(c.m.reg('rdx'), 12), c.block(c.m.reg('r8'), 12)]
 
 
+def touch_blocks(c: 'PortCheck') -> list[Block]:
+    m, control = c.m, c.m.reg('rcx')
+    registry = m.pointer(REGISTRY)
+    info, ball, log, teams = m.pointer(registry + 624), m.pointer(control + 32), m.pointer(control + 272) + 1574552, m.pointer(registry + 10960)
+    records, players = b'', b''
+    for p in range(22):
+        records += m.read(m.pointer(control + 352 + 40 * p), KICK_RECORD)
+        action, live, data = m.pointer(registry + 6600 + 40 * p), m.pointer(registry + ACTION_B + 40 * p) + LIVE, m.pointer(registry + PLAYER_DATA + 40 * p)
+        players += (m.read(info + 5960 + p, 1) + m.read(live + 49, 1) + m.read(action + 1, 1) + m.read(action + 5, 1) + m.read(action + 52, 2) + m.read(action + 26, 4) + bytes(2) +
+                    m.read(live + 64, 4) + m.read(data + 1372, 4) + m.read(data + 1380, 4) + m.read(m.pointer(registry + LINEUP + 40 * (p // 11)) + 4 + 4 * (p % 11), 4) + bytes(4))
+    match = m.read(info + 4504, 4) + struct.pack('<ii', m.read(m.pointer(registry + TEAM_DATA) + 597, 1) == b'\0', m.read(teams, 1) == b'\7') + m.read(log, 12) + m.read(log + 16, 4)
+    return c.ball_world() + [c.block(ball, BALL_OBJECT), c.block(m.pointer(registry + 64), BALL_PATH), Block(0, records), Block(0, players), Block(0, match)]
+
+
+def rebuild_blocks(c: 'PortCheck') -> list[Block]:
+    m, ball = c.m, c.m.reg('rcx')
+    registry = m.pointer(REGISTRY)
+    data = m.pointer(m.pointer(ball + PATH_REFERENCE + 16) + 16) + BALL_PATH
+    return c.ball_world() + [c.block(ball, BALL_OBJECT), c.block(data, BALL_PATH), c.block(m.pointer(registry + 10920), 8), c.block(m.pointer(registry + 624) + 4456, 8),
+                             c.block(m.pointer(registry + 784) + 4, 4)]
+
+
+def place_blocks(c: 'PortCheck') -> list[Block]: return [c.block(c.m.reg('rcx'), BALL_OBJECT), c.block(c.m.reg('rdx'), 12), c.block(c.m.reg('r8'), 16)]
+
+
+def begin_blocks(c: 'PortCheck') -> list[Block]: return [c.block(c.m.reg('rcx'), BALL_OBJECT)]
+
+
 def no_spin_blocks(c: 'PortCheck') -> list[Block]: return [c.block(c.m.reg('rcx'), BALL_USED), Block(0, struct.pack('<I', c.m.reg('rdx') & 0xffffffff))]
 
 
@@ -88,6 +117,10 @@ ORIGINALS = {
     'launch_ball': Original(0x140874860, launch_blocks),
     'prepare_no_spin': Original(0x14086C1A0, no_spin_blocks),
     'solve_kick': Original(0x140865D70, solve_blocks),
+    'take_touches': Original(0x140425010, touch_blocks),
+    'rebuild_path': Original(0x140872570, rebuild_blocks),
+    'place_ball': Original(0x1408722C0, place_blocks),
+    'begin_ball_frame': Original(0x140871DA0, begin_blocks),
 }
 
 
@@ -258,65 +291,135 @@ def made_up_launches(c: PortCheck, ball: int, r: random.Random) -> None:
         c.call('prepare_no_spin', state, r.choice((0, 1, 10, 11, r.randrange(200), r.randrange(100000), r.randrange(2**32))))
 
 
-def made_up_kicks(c: PortCheck, ball: int, r: random.Random) -> None:
-    """Kicks for every method, with aims a player could have. Two numbers are not the game's: 5 many bounces, 9 a lofted pass."""
+def made_up_record(c: PortCheck, r: random.Random, record: int, place: tuple[float, float, float], method: int) -> None:
+    """A kick from `place` for one method, with an aim a player could have. Two numbers are not the game's: 5 many bounces, 9 a lofted pass."""
     m, u = c.m, r.uniform
+    floats = lambda *v: struct.pack('<%df' % len(v), *v)
+    put = lambda at, *v: m.write(record + at, floats(*v))
+    whole = lambda at, v: m.write(record + at, struct.pack('<i', v))
+    m.write(record, bytes(KICK_RECORD))
+    way, angle = r.choice((u(1, 4), u(2, 15), u(5, 40), u(20, 60))), u(0, 6.2831853)
+    aim = (place[0] + way * math.sin(angle), r.choice((0.0, 0.10868593, u(0, 2.4))), place[2] + way * math.cos(angle))
+    kind, frames = r.choice((1, 2, 2, 3, 4, 6, 7, 16)), r.choice((int(way * u(2, 6)) + 1, r.randrange(5, 200)))
+    whole(8, r.randrange(22))
+    put(32, *aim)
+    m.write(record + 22, struct.pack('<B', r.choice((0, 0, 2))))
+    m.write(record + 81, struct.pack('<B', r.random() < 0.2))
+    put(84, u(0, 1))
+    if method in (0, 9):
+        if method == 9: kind = 2
+        put(92, r.choice((0.0, u(0, 5), u(5, 40), u(20, 50), u(86, 95), u(-95, -86))), r.choice((60.0, 80.0, u(20, 150))))
+        whole(100, r.choice((frames, frames, frames, 0)) if kind != 2 else frames)
+        put(104, u(0.1, 2) if method == 9 else r.choice((0.0, 0.0, -u(0, 1))), r.choice((0.0, 0.0, u(-20, 380))), u(30, 130))
+    elif method in (1, 5):
+        whole(116, frames)
+        m.write(record + 120, struct.pack('<bB', r.choice((0, 0, 1, 2, 3, 4)) if method == 1 else r.randrange(5, 13), r.random() < 0.5))
+    elif method == 2:
+        slow, low, steep = u(10, 60), u(-5, 30), u(0, 40)
+        put(124, slow, slow + u(0, 80), low, low + steep, u(10, 90))
+    elif method == 3:
+        low = u(-40, 40)
+        put(144, u(20, 130), low, low + u(0, 60))
+    elif method == 4: put(156, *(r.gauss(0, 0.2) for _ in range(3)))
+    elif method == 6:
+        slow = u(12, 28)
+        put(168, slow + u(1, 15), slow, u(14, 38), u(0, 40), u(0, 15), u(0.11, 2.5))
+        put(32, r.choice((-52.5, 52.5)), u(0.11, 2.4), u(-3.6, 3.6))
+        whole(4, r.choice((0, 1, 2, 3, 4)))
+        if r.random() < 0.3: put(32, r.choice((-52.5, 52.5)), u(1.8, 2.4), u(-3.6, 3.6)), put(168, 30.0, 16.0, u(10, 18), u(8, 25), 0.0, u(1.5, 2.4))  # slow, from above
+    elif method == 7: put(196, u(0.5, 14), *sorted((u(10, 60), u(30, 110))))
+    elif method == 8: whole(208, r.choice((frames, 0)) if r.random() < 0.1 else frames)
+    whole(0, kind)
+    whole(88, {5: 1, 9: 0}.get(method, method))
+    if r.random() < 0.2: whole(216, 1)                      # no spin at all
+    else:
+        if r.random() < 0.5: whole(216, 1), put(220, r.choice((u(-10, 10), u(-10, -4))))
+        if r.random() < 0.5: whole(224, 1), put(228, u(-8, 8))
+        if r.random() < 0.3: put(232, u(-3, 3))
+    if r.random() < 0.2: put(240, 0.0, 0.0, 1.0, *(r.gauss(0, 0.1) for _ in range(3)), u(0, 1))
+
+
+def made_up_kicks(c: PortCheck, ball: int, r: random.Random) -> None:
+    """Kicks for every method."""
+    m = c.m
     data = m.pointer(m.pointer(ball + PATH_REFERENCE + 16) + 16) + BALL_PATH
     context, record, path, pitch, info, velocity, spin = (m.alloc(n) for n in (56, KICK_RECORD, BALL_PATH, 72, 5600, 12, 12))
-    floats = lambda *v: struct.pack('<%df' % len(v), *v)
     m.write(path, m.read(data, BALL_PATH))
-    m.write(pitch, floats(52.5, 34.0))
+    m.write(pitch, struct.pack('<2f', 52.5, 34.0))
     for method in c.methods or (0, 1, 2, 3, 6, 7, 8, 9):
-        place = (u(-50, 50), r.choice((0.10868593, 0.10868593, u(0.11, 2.5))), u(-32, 32))
-        m.write(path + 176, floats(*place))
-        m.write(path + 136, floats(*(v + (r.gauss(0, 0.1) if v != 0.10868593 else 0.0) for v in place)))  # the ball comes in
-        m.write(path + 10141, struct.pack('<b', r.randrange(6)))
-        m.write(record, bytes(KICK_RECORD))
-        way, angle = r.choice((u(1, 4), u(2, 15), u(5, 40), u(20, 60))), u(0, 6.2831853)
-        aim = (place[0] + way * math.sin(angle), r.choice((0.0, 0.10868593, u(0, 2.4))), place[2] + way * math.cos(angle))
-        kind, frames = r.choice((1, 2, 2, 3, 4, 6, 7, 16)), r.choice((int(way * u(2, 6)) + 1, r.randrange(5, 200)))
-        put = lambda at, *v: m.write(record + at, floats(*v))
-        whole = lambda at, v: m.write(record + at, struct.pack('<i', v))
-        whole(8, r.randrange(22))
-        put(32, *aim)
-        m.write(record + 22, struct.pack('<B', r.choice((0, 0, 2))))
-        m.write(record + 81, struct.pack('<B', r.random() < 0.2))
-        put(84, u(0, 1))
-        if method in (0, 9):
-            if method == 9: kind = 2
-            put(92, r.choice((0.0, u(0, 5), u(5, 40), u(20, 50), u(86, 95), u(-95, -86))), r.choice((60.0, 80.0, u(20, 150))))
-            whole(100, r.choice((frames, frames, frames, 0)) if kind != 2 else frames)
-            put(104, u(0.1, 2) if method == 9 else r.choice((0.0, 0.0, -u(0, 1))), r.choice((0.0, 0.0, u(-20, 380))), u(30, 130))
-        elif method in (1, 5):
-            whole(116, frames)
-            m.write(record + 120, struct.pack('<bB', r.choice((0, 0, 1, 2, 3, 4)) if method == 1 else r.randrange(5, 13), r.random() < 0.5))
-        elif method == 2:
-            slow, low, steep = u(10, 60), u(-5, 30), u(0, 40)
-            put(124, slow, slow + u(0, 80), low, low + steep, u(10, 90))
-        elif method == 3:
-            low = u(-40, 40)
-            put(144, u(20, 130), low, low + u(0, 60))
-        elif method == 6:
-            slow = u(12, 28)
-            put(168, slow + u(1, 15), slow, u(14, 38), u(0, 40), u(0, 15), u(0.11, 2.5))
-            put(32, r.choice((-52.5, 52.5)), u(0.11, 2.4), u(-3.6, 3.6))
-            whole(4, r.choice((0, 1, 2, 3, 4)))
-            if r.random() < 0.3: put(32, r.choice((-52.5, 52.5)), u(1.8, 2.4), u(-3.6, 3.6)), put(168, 30.0, 16.0, u(10, 18), u(8, 25), 0.0, u(1.5, 2.4))  # slow, from above
-        elif method == 7: put(196, u(0.5, 14), *sorted((u(10, 60), u(30, 110))))
-        elif method == 8: whole(208, r.choice((frames, 0)) if r.random() < 0.1 else frames)
-        whole(0, kind)
-        whole(88, {5: 1, 9: 0}.get(method, method))
-        if r.random() < 0.2: whole(216, 1)                  # no spin at all
-        else:
-            if r.random() < 0.5: whole(216, 1), put(220, r.choice((u(-10, 10), u(-10, -4))))
-            if r.random() < 0.5: whole(224, 1), put(228, u(-8, 8))
-            if r.random() < 0.3: put(232, u(-3, 3))
-        if r.random() < 0.2: put(240, 0.0, 0.0, 1.0, *(r.gauss(0, 0.1) for _ in range(3)), u(0, 1))
+        made_up_record(c, r, record, made_up_place(c, r, path), method)
         m.write(info + 4460, struct.pack('<i', r.choice((0, 1))))
         kicker = r.randrange(22)
         m.write(m.pointer(m.pointer(REGISTRY) + ACTION_B + 40 * kicker) + LIVE + 64, struct.pack('<I', r.choice((0, 0x2000, 0x20000, 0x22000))))
         m.write(context, struct.pack('<QQQQQQi', 0, record, path, pitch, info, 0, kicker))
         c.call('solve_kick', context, velocity, spin)
+
+
+def made_up_place(c: PortCheck, r: random.Random, path: int) -> tuple[float, float, float]:
+    """The path of a ball that comes in. Returns the place ahead, where kicks start."""
+    u = r.uniform
+    place = (u(-50, 50), r.choice((0.10868593, 0.10868593, u(0.11, 2.5))), u(-32, 32))
+    before = [v + (r.gauss(0, 0.1) if v != 0.10868593 else 0.0) for v in place]
+    c.m.write(path + 176, struct.pack('<3f', *place))
+    c.m.write(path + 136, struct.pack('<3f', *before))
+    c.m.write(path + 10141, struct.pack('<b', r.randrange(6)))
+    c.m.write(path + 10568, struct.pack('<3f', *(60 * (v - w) + r.gauss(0, 0.1) for v, w in zip(place, before))))
+    return place
+
+
+def made_up_touches(c: PortCheck, control: int, r: random.Random) -> None:
+    """Frames in which one or several players kick the ball, or it is put somewhere; then the new path."""
+    m, u = c.m, r.uniform
+    floats = lambda *v: struct.pack('<%df' % len(v), *v)
+    registry, ball, log = m.pointer(REGISTRY), m.pointer(control + 32), m.pointer(control + 272) + 1574552
+    info, path, frame = m.pointer(registry + 624), m.pointer(registry + 64), r.randrange(10, 60000)
+    records, actions = ([m.pointer(at + 40 * p) for p in range(22)] for at in (control + 352, registry + 6600))
+    for _ in range(12):
+        place = made_up_place(c, r, path)
+        for record in records: m.write(record, bytes(KICK_RECORD))
+        for p in r.sample(range(22), r.choice((0, 1, 1, 1, 2, 2, 3))):
+            made_up_record(c, r, records[p], place, r.choice(c.methods or (4,)))
+            if r.random() < 0.1: m.write(records[p], struct.pack('<i', 8))
+            m.write(records[p] + 44, bytes(r.randrange(1, 60) for _ in range(12)))
+            m.write(records[p] + 56, struct.pack('<BB', r.random() < 0.3, r.randrange(3)))
+            m.write(records[p] + 269, struct.pack('<B3x16s', r.choice((1, 1, 3)), r.randbytes(16)))
+            m.write(info + 5960 + p, struct.pack('<B', r.random() < 0.8))
+            m.write(actions[p] + 1, struct.pack('<B', r.choice((18, 3))))
+            m.write(actions[p] + 5, struct.pack('<B', r.choice((20, 5))))
+            m.write(actions[p] + 52, struct.pack('<h', r.choice((21, 22, 23, 24))))
+            m.write(actions[p] + 26, struct.pack('<Hh', *r.choice(((7, 0), (1, 0), (7, 8), (7, 9), (9, 8)))))
+            near = m.pointer(registry + PLAYER_DATA + 40 * p)
+            m.write(near + 1372, floats(struct.unpack('<f', m.read(path + 136, 4))[0] + u(-1, 1)))
+            m.write(near + 1380, floats(struct.unpack('<f', m.read(path + 144, 4))[0] + u(-1, 1)))
+            if r.random() < 0.5:                # given nearly the way the ball goes already: a repeated kick
+                m.write(records[p] + 88, struct.pack('<i', 4))
+                m.write(records[p] + 156, floats(*(v / struct.unpack('<f', m.read(FRAME_RATE, 4))[0] + r.gauss(0, 0.005) for v in struct.unpack('<3f', m.read(path + 10568, 12)))))
+            m.write(log, m.read(records[p], 4) + struct.pack('<i', p // 11) + m.read(m.pointer(registry + LINEUP + 40 * (p // 11)) + 4 + 4 * (p % 11), 4))
+            if r.random() < 0.3: m.write(log + r.choice((4, 8)), struct.pack('<i', r.choice((0, 1, 30))))
+            m.write(log + 16, struct.pack('<i', frame - r.randrange(5)))
+        m.write(m.pointer(registry + 10960), struct.pack('<B', r.choice((7, 0))))
+        m.write(m.pointer(registry + TEAM_DATA) + 597, struct.pack('<B', r.randrange(2)))
+        m.write(info + 4504, struct.pack('<i', frame))
+        now = [v + r.gauss(0, 0.2) for v in place]
+        m.write(ball + 100, floats(*now))
+        m.write(ball + 84, floats(*(v + r.gauss(0, 0.05) for v in now)) if r.random() < 0.5 else floats(0.0, -1.0, 0.0))
+        m.write(ball + 660, struct.pack('<ii', r.choice((0, 4)), r.randrange(4)))
+        m.write(ball + 652, struct.pack('<i', r.choice((255, r.randrange(22)))))
+        m.write(ball + 659, struct.pack('<B', r.random() < 0.3))
+        c.call('take_touches', control)
+        if r.random() < 0.3:
+            at, turn = m.alloc(12), m.alloc(16)
+            q = [r.gauss(0, 1) for _ in range(4)]
+            m.write(at, floats(u(-60, 60), u(0, 0.3), u(-40, 40)))
+            m.write(turn, floats(*(v / math.hypot(*q) for v in q)))
+            c.call('place_ball', ball, at, turn)
+        if r.random() < 0.6:
+            m.write(ball + 659, struct.pack('<B', r.random() < 0.8))
+            m.write(m.pointer(m.pointer(ball + PATH_REFERENCE + 16) + 16) + BALL_PATH + 76, b'\1')
+            m.write(info + 4456, struct.pack('<ii', r.randrange(12), r.randrange(4)))
+            m.write(m.pointer(registry + 784) + 4, struct.pack('<i', r.randrange(4)))
+            c.call('rebuild_path', ball)
+        c.call('begin_ball_frame', ball)
 
 
 def made_up_flight(c: PortCheck, ball: int, r: random.Random) -> None:
@@ -364,11 +467,12 @@ def main() -> None:
     if not c.swap:
         if len(sys.argv) > 8: c.record_limit = int(sys.argv[9]) if len(sys.argv) > 9 else 100
         if mode == 'made-up':
-            ball = c.at_first('advance_ball')
+            touches = 'take_touches' in c.calls_of
+            first = c.at_first('take_touches' if touches else 'advance_ball')
             count, seed, methods = (frames.split(':') + ['1', ''])[:3] if ':' in frames else (frames, '1', '')
             c.methods, r = [int(n) for n in methods.split(',') if n], random.Random(int(seed))
-            make = made_up_kicks if 'solve_kick' in c.calls_of else made_up_launches if 'launch_ball' in c.calls_of else made_up_flight
-            for _ in range(int(count)): make(c, ball, r)
+            make = made_up_touches if touches else made_up_kicks if 'solve_kick' in c.calls_of else made_up_launches if 'launch_ball' in c.calls_of else made_up_flight
+            for _ in range(int(count)): make(c, first, r)
         else: watch_frames(c, int(frames))
         good = c.report()
         if c.record_limit:

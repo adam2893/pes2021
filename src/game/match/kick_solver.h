@@ -28,10 +28,12 @@ struct KickRecord {
   static constexpr int32_t kPass = 2;       // the kind with methods of its own
   static constexpr int32_t kLowShot = 3;
 
+  bool touches = false;             // the player meets the ball in this frame
+  bool contested = false;           // against an opponent; counts only when nobody has a clean touch
+
   int32_t kind = 0;                 // of the action
   int32_t shot_kind = 0;
   int32_t receiver = kNoPlayer;
-  Vec3 target;
   uint8_t low_loft = 0;             // not 0: a lofted pass stays low (seen: 2)
   bool clears_opponent = false;     // a lofted pass that has to pass over somebody
   float flatness = 0;               // of a lofted pass, 0 to 1
@@ -65,7 +67,10 @@ struct KickRecord {
   bool has_roll = false, has_side_spin = false;
   float roll = 0, side_spin = 0, spin_about_flight = 0;
 
+  bool no_spin = false;
+  uint8_t no_spin_kind = 3;
   BodyContact contact;
+  KickNote note;                    // its aim is the target
 };
 
 // What the methods read besides the record.

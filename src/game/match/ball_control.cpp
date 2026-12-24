@@ -42,7 +42,8 @@ struct Sum {
 void begin_ball_frame(Ball& ball) {
   ball.last_position = ball.now.position;
   ball.last_velocity = ball.now.velocity;
-  ball.new_path = ball.moved = ball.shared_kick = ball.kicked = false;
+  ball.new_path = ball.moved = ball.collided = ball.hit_goal = ball.kicked = ball.touched_body = false;
+  ball.hit = Obstacle::None;
 }
 
 bool take_touches(Ball& ball, const TouchSetting& s) {
@@ -78,7 +79,7 @@ bool take_touches(Ball& ball, const TouchSetting& s) {
     else clean.add(kick);
   }
   if (touches == 0) return false;
-  if (contested == touches && ball.shared_kick && ball.cause == FlightCause::SharedKick && on_pitch(ball.contested_by) && strongest != ball.contested_by)
+  if (contested == touches && ball.collided && ball.cause == FlightCause::Contact && on_pitch(ball.body_player) && strongest != ball.body_player)
     return false;
 
   if (contested > 0 && contested < touches) {
@@ -109,7 +110,7 @@ bool take_touches(Ball& ball, const TouchSetting& s) {
 
 void apply_kick(Ball& ball, int player, const Vec3& velocity, const Vec3& spin, const KickRecord& record, bool shared, const TouchSetting& s) {
   if (on_pitch(player)) {
-    ball.touched = true;
+    ball.kick_shield = 1;
     ball.last_player = player;
   }
   // The ball has met the goal in this frame and is sent back the way it came: it starts where it met the goal, not behind it.
@@ -133,16 +134,16 @@ void apply_kick(Ball& ball, int player, const Vec3& velocity, const Vec3& spin, 
   ball.phase = 0.0f;
   ball.spin_rate = std::sqrt(square(kBallInverseInertia * ball.now.angular_momentum)) / 6.2831855f;
 
-  ball.shared_kick = ball.shared_kick || shared;
-  ball.cause = shared ? FlightCause::SharedKick : FlightCause::Kick;
+  ball.collided = ball.collided || shared;
+  ball.cause = shared ? FlightCause::Contact : FlightCause::Kick;
   ball.kicker = player;
   ball.resting = false;
   ball.special_action = false;
   if (on_pitch(player)) {
     const PlayerAtBall& p = s.players[static_cast<size_t>(player)];
     if (record.contested && p.action != 20) {
-      ball.contested_by = player;
-      ball.contested_action = p.action;
+      ball.body_player = player;
+      ball.body_detail = p.action;
     }
     ball.special_action = p.state == 18 && (p.action_variant == 22 || p.action_variant == 23);
   }

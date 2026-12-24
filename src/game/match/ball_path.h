@@ -71,7 +71,26 @@ struct BallWorld {
   bool raised_pitch = false;  // match mode 10, see BallStepOptions
 };
 
-enum class FlightCause : int32_t { None = 0, Kick = 1, SharedKick = 2, Placed = 3 };
+enum class FlightCause : int32_t {
+  None = 0,
+  Kick = 1,
+  Contact = 2,  // off a body or an obstacle, or several players' kicks at once
+  Placed = 3
+};
+
+// What the ball met, in the game's numbers. Net is set by the net itself, not by the contacts (ball_contacts.h).
+enum class Obstacle : uint8_t {
+  None = 0,
+  Post = 1,
+  Bar = 2,
+  CornerFlag = 3,
+  GoalRear = 4,     // the frame behind the goal line
+  Boards = 5,       // behind the goal, 57 m from the middle
+  NetSide = 9,
+  NetBack = 11,
+  Surroundings = 12,  // where the area around the pitch ends
+  Object13 = 13, Object14 = 14, Object15 = 15  // not seen in a match so far
+};
 
 // Part of the match state (match_state.h): plain values, no padding.
 struct Ball {
@@ -81,21 +100,24 @@ struct Ball {
   float phase = 0;     // progress between two points of the path, 0 to 1; stays 0 while the match runs at normal speed
   float spin_rate = 0;  // revolutions per second
 
-  Vec3 goal_contact = Landings::kNone;  // where the ball met a post, the bar or the net in this frame; a height below 0: nowhere
+  Vec3 goal_contact = Landings::kNone;  // where the ball met a post, the bar, the net or a gripping body in this frame; a height below 0: nowhere
   KickNote note;
   FlightCause cause = FlightCause::None;
-  int32_t last_player = kNoPlayer;       // who touched the ball last
-  int32_t kicker = kNoPlayer;            // who began the present flight
-  int32_t contested_by = kNoPlayer;      // whose contested touch began it, and with which action
-  uint8_t contested_action = 0;
-  bool resting = false;                  // the path stays where the ball is
-  bool special_action = false;           // action 18 in variant 22 or 23; meaning not established
-  bool touched = false;                  // by a player since the match began
+  int32_t last_player = kNoPlayer;   // who kicked the ball last
+  int32_t kicker = kNoPlayer;        // who began the present flight
+  int32_t body_player = kNoPlayer;   // whose body the ball met last, also in a contested kick; nobody after an obstacle
+  float recent_contact = 0;          // 1 at a contact, 0 after 0.2 s: contacts in quick succession take less speed
+  uint16_t kick_shield = 0;          // frames in which the ball still passes through the body of last_player
+  uint8_t body_detail = 0;           // the part of that body, or the player's action in a contested kick or while he holds the ball
+  bool resting = false;              // the path stays where the ball is
+  bool special_action = false;       // action 18 in variant 22 or 23; meaning not established
   // Of this frame.
-  bool new_path = false, moved = false, shared_kick = false, kicked = false;
+  Obstacle hit = Obstacle::None;
+  bool touched_body = false;
+  bool new_path = false, moved = false, collided = false, hit_goal = false, kicked = false;
 };
 static_assert(sizeof(BallState) == 3 * 12 + 2 * 4 + 6 * 12 + 4 + 16);
-static_assert(sizeof(Ball) == 2 * 12 + 2 * sizeof(BallState) + 2 * 4 + 12 + 40 + 4 * 4 + 8);
+static_assert(sizeof(Ball) == 2 * 12 + 2 * sizeof(BallState) + 2 * 4 + 12 + 40 + 5 * 4 + 12);
 
 // Runs `ball` ahead and fills the path. `ball` becomes the state at the last point.
 void predict_path(BallState& ball, BallPath& path, const BallConstants& constants, const BallWorld& world);

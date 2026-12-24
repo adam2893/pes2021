@@ -6,8 +6,9 @@
 #include <stdexcept>
 #include <string>
 #include <type_traits>
+#include <vector>
 
-#include "match/ball_control.h"
+#include "match/ball_contacts.h"
 
 namespace {
 using namespace pes::match;
@@ -64,9 +65,9 @@ void ball(const Memory& m, Ball& b) {
   m(4, b.last_position), m(16, b.last_velocity), m(28, b.phase), m(32, b.spin_rate);
   ball_state(m.at(100), b.now), ball_state(m.at(368), b.path_end);
   m(36, b.note.aim), m(48, b.note.second), m(676, b.note.attached), m(84, b.goal_contact);
-  m.as<int32_t>(64, b.touched), m(68, b.last_player), m(664, b.cause), m(648, b.kicker);
-  m(652, b.contested_by), m(656, b.contested_action), m(659, b.resting), m(672, b.special_action);
-  m.bit(660, 0, b.new_path), m.bit(660, 1, b.moved), m.bit(660, 2, b.shared_kick), m.bit(660, 4, b.kicked);
+  m.as<int32_t>(64, b.kick_shield), m(80, b.recent_contact), m(68, b.last_player), m(664, b.cause), m(648, b.kicker);
+  m(652, b.body_player), m(656, b.body_detail), m(657, b.hit), m(658, b.touched_body), m(659, b.resting), m(672, b.special_action);
+  m.bit(660, 0, b.new_path), m.bit(660, 1, b.moved), m.bit(660, 2, b.collided), m.bit(660, 3, b.hit_goal), m.bit(660, 4, b.kicked);
 }
 
 struct World {
@@ -216,6 +217,41 @@ void run_begin(Blocks b) {  // ball object
   ball({b[0], true}, o);
 }
 
+// The shakes as the original keeps them for the presentation: four heights, then four pushes.
+void store(const std::optional<Shake>& s, const PortBlock& block) {
+  if (!s) return;
+  Shake shake = *s;
+  Memory(block, true)(4u * shake.which, shake.height), Memory(block, true)(16 + 12u * shake.which, shake.push);
+}
+
+// Ball object, path, pitch measures, contacts (60 bytes each), limbs of 22 players (parts 7, 8, 3, 6), arguments (match runs, holder, his action),
+// shakes of the corner flags and of the goals.
+void run_contacts(Blocks b) {
+  const World w = world(b[0], b[1], b[2]);
+  Ball o;
+  BallPath p;
+  GoalFrame goal;
+  std::vector<Contact> contacts(b[6].size / 60);
+  std::array<Limbs, kPlayers> limbs;
+  int32_t runs = 0, holder = 0, action = 0;
+  ball({b[3], false}, o), ball_path({b[4], false}, p);
+  const Memory g(b[5], false), a(b[8], false);
+  g(0, goal.line), g(8, goal.half_width), g(12, goal.height), g(60, goal.bar_thickness), g(64, goal.post_thickness);
+  for (size_t i = 0; i < contacts.size(); ++i) {
+    const Memory m(b[6], false, 60 * i);
+    Contact& c = contacts[i];
+    m(2, c.player), m(4, c.kind), m(5, c.part), m(6, c.state), m(8, c.gap), m(12, c.place), m(24, c.normal), m(36, c.on_object), m(48, c.velocity);
+  }
+  for (size_t i = 0; i < limbs.size(); ++i) {
+    const Memory m(b[7], false, 64 * i);
+    m(0, limbs[i].part7), m(16, limbs[i].part8), m(32, limbs[i].part3), m(48, limbs[i].part6);
+  }
+  a(0, runs), a(4, holder), a(8, action);
+  const Shakes shakes = resolve_contacts(o, {p, w.world, goal, contacts, limbs, runs != 0, holder, static_cast<uint8_t>(action)});
+  ball({b[3], true}, o);
+  store(shakes.corner_flag, b[9]), store(shakes.goal, b[10]);
+}
+
 struct Entry {
   size_t blocks;
   void (*run)(Blocks);
@@ -231,6 +267,7 @@ const std::map<std::string, Entry> kFunctions{
     {"rebuild_path", {8, run_rebuild}},
     {"place_ball", {3, run_place}},
     {"begin_ball_frame", {1, run_begin}},
+    {"resolve_contacts", {11, run_contacts}},
 };
 }  // namespace
 

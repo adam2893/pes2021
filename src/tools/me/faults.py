@@ -5,7 +5,7 @@ expects a mismatch. Criteria P-5 of docs/me/poc-ball-criteria.md and F1-8 of doc
 <calls.bin>, <cases.bin>: several files with commas between them.
 usage (from the repository root): faults.py ball <cases.bin> <scratch directory>
                                   faults.py math tests/game/crt_math.txt <scratch directory>
-                                  faults.py path|launch|kick|touch <calls.bin of port_check.py> <scratch directory>
+                                  faults.py path|launch|kick|touch|contact <calls.bin of port_check.py> <scratch directory>
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 MOTION, DECODER = 'src/game/match/ball_motion.cpp', 'src/game/match/ball_constants.cpp'
 PATH, LAUNCH, KICK = 'src/game/match/ball_path.cpp', 'src/game/match/ball_launch.cpp', 'src/game/match/kick_solver.cpp'
-CONTROL = 'src/game/match/ball_control.cpp'
+CONTROL, CONTACTS = 'src/game/match/ball_control.cpp', 'src/game/match/ball_contacts.cpp'
 CRT, ANGLE = 'src/game/math/crt_math.cpp', 'src/game/math/angle.cpp'
 BALL_FAULTS = [
     ('none (must pass)', MOTION, '', ''),
@@ -148,7 +148,7 @@ TOUCH_FAULTS = [
     ('upward kicks not limited', CONTROL, 'if (record.kind == kUpward)', 'if (false)'),
     ('contested kicks counted with clean ones', CONTROL, 'if (contested > 0 && contested < touches)', 'if (false)'),
     ('sum, not mean', CONTROL, 'if (touches > 1) {', 'if (false) {'),
-    ('same contested kick again', CONTROL, 'contested == touches && ball.shared_kick', 'false && ball.shared_kick'),
+    ('same contested kick again', CONTROL, 'contested == touches && ball.collided', 'false && ball.collided'),
     ('repeated kick taken', CONTROL, 's.match_frame - s.last.frame < 3', 'false'),
     ('repeated kick refused for four frames', CONTROL, 's.match_frame - s.last.frame < 3', 's.match_frame - s.last.frame < 4'),
     ('repeated kick of another player refused', CONTROL, 's.last.squad_place == s.players[static_cast<size_t>(strongest)].squad_place', 'true'),
@@ -160,7 +160,7 @@ TOUCH_FAULTS = [
     ('goal contact at any distance', CONTROL, 'twice + twice > square(ball.now.position - ball.goal_contact)', 'true'),
     ('goal contact also ahead', CONTROL, '(back.y * velocity.y + back.x * velocity.x) + back.z * velocity.z > 0.0f', 'true'),
     ('no-spin list left out', CONTROL, '    prepare_no_spin(ball.now, s.match_frame);\n', ''),
-    ('shared kick as a normal one', CONTROL, 'shared ? FlightCause::SharedKick : FlightCause::Kick', 'FlightCause::Kick'),
+    ('shared kick as a normal one', CONTROL, 'shared ? FlightCause::Contact : FlightCause::Kick', 'FlightCause::Kick'),
     ('action 20 noted for a contested kick', CONTROL, 'record.contested && p.action != 20', 'record.contested'),
     ('special action in every variant', CONTROL, '(p.action_variant == 22 || p.action_variant == 23)', 'true'),
     ('note of the kick left out', CONTROL, '  ball.note = note;\n', ''),
@@ -171,7 +171,57 @@ TOUCH_FAULTS = [
     ('landing in a restart counts', CONTROL, 'if (outside || restart)', 'if (outside)'),
     ('restart: play 3 as the others', CONTROL, ' && pitch.play != 3', ''),
     ('restart 9 ignores its step', CONTROL, 'pitch.phase == 9 ? pitch.restart_step > 1', 'pitch.phase == 9 ? true'),
-    ('flags of the frame kept', CONTROL, '  ball.new_path = ball.moved = ball.shared_kick = ball.kicked = false;\n', ''),
+    ('flags of the frame kept', CONTROL, '  ball.new_path = ball.moved = ball.collided = ball.hit_goal = ball.kicked = ball.touched_body = false;\n', ''),
+]
+CONTACT_FAULTS = [
+    ('none (must pass)', CONTACTS, '', ''),
+    ('obstacles answer like bodies', CONTACTS, '(obstacle ? 0.1f : 1.0f)', '1.0f'),
+    ('limbs have no direction of their own', CONTACTS, 'if (c.part != 3 && (c.part < 6 || c.part > 8)) return nullptr;', 'return nullptr;'),
+    ('limb 6 turned like the others', CONTACTS, 'c.part == 6 ? kPart6 : kOthers', 'kOthers'),
+    ('limbs 7 and 8 swapped', CONTACTS, 'c.part == 7 ? all.part7 : all.part8', 'c.part == 7 ? all.part8 : all.part7'),
+    ('height counted in the way to the bar', CONTACTS, '(from.z - to.z) * (from.z - to.z) + (from.x - to.x) * (from.x - to.x)',
+     '(from.z - to.z) * (from.z - to.z) + (from.x - to.x) * (from.x - to.x) + (from.y - to.y) * (from.y - to.y)'),
+    ('goal frame not round', CONTACTS, 'if (is_goal) surface = round_goal(', 'if (false) surface = round_goal('),
+    ('post above the bar', CONTACTS, 'earlier(t) && half + goal.height >= t * (ball.y - from.y) + from.y', 'earlier(t)'),
+    ('bar wider than the goal', CONTACTS, 'earlier(t) && half + goal.half_width >= std::fabs(t * (ball.z - from.z) + from.z)', 'earlier(t)'),
+    ('later crossing taken', CONTACTS, '(when < 0.0f || when > t)', 'true'),
+    ('ball leaving the post bounces', CONTACTS, 'if ((out.y * relative.y + out.x * relative.x) + out.z * relative.z >= 0.0f) return found;', ''),
+    ('contact distance kept on the round post', CONTACTS, 'return {place, unit(out), 0.0f};', 'return {place, unit(out), found.gap};'),
+    ('rear frame counted as goal', CONTACTS, 'if (std::fabs(c.on_object.x) > goal.line + 1.0f) return Obstacle::GoalRear;', ''),
+    ('bar outside the posts', CONTACTS, 'return between && ', 'return '),
+    ('material: fast ball as a slow one', CONTACTS, ' - fast * 100.0f * 0.049999982f / 100.0f', ''),
+    ('material: all parts alike', CONTACTS, 'return {0.7f, 0.4f};', 'return {0.75f, 0.45f};'),
+    ('goal and others together', CONTACTS, 'if ((only_goal && !is_goal) || (no_goal && is_goal) || ', 'if ('),
+    ('state 3 bounces', CONTACTS, '(c.kind == ContactKind::OtherBody && c.state == 3)', 'false'),
+    ('gripping bodies bounce', CONTACTS, 'if (c.state == 1 || c.state == 2 || c.state == 6 || c.kind == ContactKind::Grip) {', 'if (false) {'),
+    ('state 6 does not grip', CONTACTS, ' || c.state == 6', ''),
+    ('kicker in the way of his own kick', CONTACTS, 'from_body ? ball.kick_shield != 0 && ball.last_player == c.player', 'from_body ? false'),
+    ('ground object 14 counts', CONTACTS, '(c.kind == ContactKind::Object14 && c.normal.y >= 0.99999f) || ', ''),
+    ('ball moving away bounces', CONTACTS, ' || w > 0.0f) continue;', ') continue;'),
+    ('last body, not the first', CONTACTS, 'if (!body_known && w < 0.0f) {', 'if (w < 0.0f) {'),
+    ('obstacle keeps the body', CONTACTS, 'if (!body_known) ball.body_player = kNoPlayer;', ''),
+    ('contacts in quick succession take as much', CONTACTS, 'slide = (1.0f - ball.recent_contact) * m.slide + ball.recent_contact', 'slide = m.slide'),
+    ('object 14 as others', CONTACTS, 'if (all.only_14) v =', 'if (false) v ='),
+    ('ball always put at the contact', CONTACTS, 'if (all.goal_front || change(before.z, v.z) + change(before.x, v.x) >= 100.0f)', 'if (true)'),
+    ('goal contact: ball not put there', CONTACTS, 'if (all.goal_front || change', 'if (change'),
+    ('no gravity in quick contacts', CONTACTS, '  v.y = v.y - 9.80665f / rate * ball.recent_contact;\n', ''),
+    ('through the ground', CONTACTS, 'if (ground > v.y / rate + ball.now.position.y) {', 'if (false) {'),
+    ('faster after quick contacts', CONTACTS, 'if (ball.recent_contact > 0.0f && now > speed_before && now > 69.44446f)', 'if (false)'),
+    ('no speed limit', CONTACTS, 'if (speed >= kMostSpeed) {', 'if (false) {'),
+    ('no limit for the rise', CONTACTS, 'rise >= kMostRise', 'false'),
+    ('spin: soft contacts as hard ones', CONTACTS, '(hard > 2.0f ? (hard < 6.0f ? (hard - 2.0f) * 0.25f : 1.0f) : 0.0f)', '1.0f'),
+    ('spin limit left out', CONTACTS, 'if (turns > kMostSpin)', 'if (false)'),
+    ('ball on the bar stays', CONTACTS, '  leave_bar(ball, s.goal);\n', ''),
+    ('ball rolls into the wrong side of the bar', CONTACTS, 'x < 52.5f ? -0.5555556f : 0.5555556f', '0.5555556f'),
+    ('goal contact of a gripping body left out', CONTACTS, 'if (all.weight != 0.0f) ball.goal_contact', 'if (false) ball.goal_contact'),
+    ('surroundings of the raised pitch at its height', CONTACTS, 'off_plateau ? kRaisedPitchSurroundings : kRestingHeight', 'kRestingHeight'),
+    ('contacts before the match runs', CONTACTS, 's.match_runs && ball.resting', 'ball.resting'),
+    ('holder left out', CONTACTS, 'if (s.holder != kNoPlayer) ball.body_player', 'if (false) ball.body_player'),
+    ('no shake of the corner flag', CONTACTS, 'if (all.corner_flag) shakes', 'if (false) shakes'),
+    ('no shake of the goal', CONTACTS, 'if (all.goal_rear) shakes', 'if (false) shakes'),
+    ('kick shield stays', CONTACTS, '  if (ball.kick_shield != 0) --ball.kick_shield;\n', ''),
+    ('recent contact fades in one frame', CONTACTS, 'ball.recent_contact - 5.0f / s', 'ball.recent_contact - 500.0f / s'),
+    ('path kept after a contact', CONTACTS, '      ball.new_path = true;\n', ''),
 ]
 MATH_FAULTS = [
     ('none (must pass)', CRT, '', ''),
@@ -194,13 +244,14 @@ MATH_FAULTS = [
     ('game arctangent: quarter turn is 0 for y = 0', ANGLE, 'return y > 0.0F ? kHalfPi : -kHalfPi;', 'return y > 0.0F ? kHalfPi : y < 0.0F ? -kHalfPi : 0.0F;'),
     ('game arctangent: third as 0.3333', ANGLE, 'third = 0x1.555556p-2F', 'third = 0.3333F'),
 ]
-PORT_TEST = ('tests/game/match_port_test.cpp', 'src/tools/me/match_port.cpp', PATH, LAUNCH, KICK, CONTROL, MOTION, DECODER, CRT, ANGLE)
+PORT_TEST = ('tests/game/match_port_test.cpp', 'src/tools/me/match_port.cpp', PATH, LAUNCH, KICK, CONTROL, CONTACTS, MOTION, DECODER, CRT, ANGLE)
 # suite: sources of the test, faults, start of the test's command line
 SUITES = {'ball': ((MOTION, DECODER, 'tests/game/ball_motion_replay_test.cpp', CRT), BALL_FAULTS, []),
           'path': (PORT_TEST, PATH_FAULTS, []),
           'launch': (PORT_TEST, LAUNCH_FAULTS, []),
           'kick': (PORT_TEST, KICK_FAULTS, []),
           'touch': (PORT_TEST, TOUCH_FAULTS, []),
+          'contact': (PORT_TEST, CONTACT_FAULTS, []),
           'math': ((CRT, ANGLE, 'src/tools/me/crt_check.cpp'), MATH_FAULTS, ['verify'])}
 COMPILE = ['c++', '-std=c++20', '-O2', '-ffp-contract=off']
 

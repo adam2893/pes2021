@@ -35,6 +35,7 @@ from pesemu import IMAGE_BASE, STACK, STACK_SIZE  # noqa: E402
 from spec_ball_motion import random_state  # noqa: E402
 
 REGISTRY, ENVIRONMENT, MODE, FRAME_RATE = 0x1436F3DC8, 704, 26, 0x14351AE54
+CONTACT, SHAKES = 60, ((2408, 228), (2448, 288))    # of the ball object: references to the corner flags and the goals, and where their shakes are
 CONSTANTS = os.path.join(os.environ.get('PES_PRIVATE', ''), 'me/ball/cases.bin')  # holds the shipped ball.o section
 BALL_PATH, BALL_STATE, BALL_OBJECT, KICK_RECORD = 10608, 268, 704, 288
 BALL_USED = 140                                     # of a state; behind it the inertia, which is the same in all
@@ -107,6 +108,19 @@ def place_blocks(c: 'PortCheck') -> list[Block]: return [c.block(c.m.reg('rcx'),
 def begin_blocks(c: 'PortCheck') -> list[Block]: return [c.block(c.m.reg('rcx'), BALL_OBJECT)]
 
 
+def contact_blocks(c: 'PortCheck') -> list[Block]:
+    m, ball = c.m, c.m.reg('rcx')
+    registry, body = m.pointer(REGISTRY), m.pointer(ball + 704)
+    info, actions = m.pointer(registry + 624), [m.pointer(registry + 6600 + 40 * p) for p in range(22)]
+    contacts, node = b'', m.pointer(body + 32) if body else 0
+    while node: contacts, node = contacts + m.read(m.pointer(node), CONTACT), m.pointer(node + 16)
+    holder = next((p for p, a in enumerate(actions) if m.read(a + 8, 1)[0] & 0x20), 255)
+    more = struct.pack('<3i', m.read(info + 4528, 1)[0] >= 20, holder, m.read(actions[holder] + 5, 1)[0] if holder < 22 else 0)
+    shakes = (c.block(m.pointer(m.pointer(ball + at + 16) + 16) + offset, 64) if m.read(ball + at + 8, 1) != b'\0' else Block(0, bytes(64)) for at, offset in SHAKES)
+    return c.ball_world() + [c.block(ball, BALL_OBJECT), c.block(m.pointer(m.pointer(ball + PATH_REFERENCE + 16) + 16) + BALL_PATH, BALL_PATH), c.block(m.pointer(registry + 10920), 68), Block(0, contacts),
+                             Block(0, b''.join(m.read(a + 220, 64) for a in actions)), Block(0, more), *shakes]
+
+
 def no_spin_blocks(c: 'PortCheck') -> list[Block]: return [c.block(c.m.reg('rcx'), BALL_USED), Block(0, struct.pack('<I', c.m.reg('rdx') & 0xffffffff))]
 
 
@@ -121,6 +135,7 @@ ORIGINALS = {
     'rebuild_path': Original(0x140872570, rebuild_blocks),
     'place_ball': Original(0x1408722C0, place_blocks),
     'begin_ball_frame': Original(0x140871DA0, begin_blocks),
+    'resolve_contacts': Original(0x14086D6F0, contact_blocks),
 }
 
 
@@ -422,6 +437,82 @@ def made_up_touches(c: PortCheck, control: int, r: random.Random) -> None:
         c.call('begin_ball_frame', ball)
 
 
+def made_up_contacts(c: PortCheck, ball: int, r: random.Random) -> None:
+    """Frames in which the ball meets goals, corner flags, boards and bodies, one or several at once."""
+    m, u = c.m, r.uniform
+    floats = lambda *v: struct.pack('<%df' % len(v), *v)
+    registry, body = m.pointer(REGISTRY), m.pointer(ball + 704)
+    info, path, goal, mode = m.pointer(registry + 624), m.pointer(m.pointer(ball + PATH_REFERENCE + 16) + 16) + BALL_PATH, m.pointer(registry + 10920), m.pointer(registry + ENVIRONMENT) + MODE
+    line, _, half_width, height, *_ = shape = struct.unpack('<17f', m.read(goal, 68))
+    actions, bar, post = [m.pointer(registry + 6600 + 40 * p) for p in range(22)], shape[15], shape[16]
+    nodes = [(m.alloc(24), m.alloc(CONTACT)) for _ in range(5)]
+    unit = lambda v: [x / (math.hypot(*v) or 1.0) for x in v]
+    around = lambda n: unit([r.gauss(0, 1) for _ in range(n)])
+
+    def write(contacts: list[bytes]) -> None:
+        for i, data in enumerate(contacts):
+            m.write(nodes[i][1], data)
+            m.write(nodes[i][0], struct.pack('<QQQ', nodes[i][1], 0, nodes[i + 1][0] if i + 1 < len(contacts) else 0))
+        m.write(body + 32, struct.pack('<Q', nodes[0][0] if contacts else 0))
+
+    def contact(kind: int, player: int, part: int, state: int, gap: float, place, normal, velocity) -> bytes:
+        return struct.pack('<hhBBBBf12f', 0, player, kind, part, state, 0, gap, *place, *normal, *(v + r.gauss(0, 0.3) for v in place), *velocity)
+
+    def settle(place, speed) -> None:
+        m.write(path + 136, floats(*(v + r.gauss(0, 0.05) for v in place)))
+        m.write(ball + 100, floats(*place, *speed, *(r.gauss(0, r.choice((0.0, 0.002, 0.05))) for _ in range(3))))
+        m.write(ball + 64, struct.pack('<ii', r.choice((0, 0, 1, 3)), r.randrange(22)))
+        m.write(ball + 76, bytes(4) + floats(r.choice((0.0, 0.0, 1.0, u(0, 1)))))
+        m.write(ball + 648, struct.pack('<iiBBBBiiii', 255, r.choice((255, r.randrange(22))), 0, 0, 0, r.random() < 0.05, r.choice((0, 2)), r.randrange(4), 0, 0))
+        m.write(info + 4528, struct.pack('<B', 5 if r.random() < 0.03 else r.choice((20, 40))))
+        m.write(info + 4460, bytes(4))              # not in play: a hit on the goal then makes no sound
+        m.write(mode, struct.pack('<H', 10 if r.random() < 0.05 else 0))
+
+    if m.read(ball + 2416, 1) == b'\0' or m.read(ball + 2456, 1) == b'\0':       # the original prepares the shakes at the first hit
+        settle((line + 3.0, 0.5, 0.0), (5.0, 0.0, 0.0))
+        m.write(ball + 659, b'\0'), m.write(info + 4528, b'\x20')
+        write([contact(kind, 255, 0, 0, 0.0, (line + 3.1, 0.5, 0.0), (-1.0, 0.0, 0.0), (0.0, 0.0, 0.0)) for kind in (10, )]), m.call(ORIGINALS['resolve_contacts'].address, ball, max_insns=20_000_000)
+        write([contact(11, 255, 0, 0, 0.0, (line + 3.1, 0.5, 0.0), (-1.0, 0.0, 0.0), (0.0, 0.0, 0.0))]), m.call(ORIGINALS['resolve_contacts'].address, ball, max_insns=20_000_000)
+        for noted in (c.open, c.wrong, c.recorded, c.calls): noted.clear()
+    for _ in range(25):
+        for a in actions:
+            m.write(a + 220, b''.join(floats(*around(4)) for _ in range(4)))
+            m.write(a + 5, struct.pack('<BBBB', r.randrange(30), 0, 0, 0x20 if r.random() < 0.05 else 0))
+        end, speed = r.choice((-1.0, 1.0)), u(0, 1) ** 2 * 35
+        scene, contacts = r.choice(('post', 'bar', 'rear', 'flag', 'boards', 'body', 'body', 'body', 'mixed', 'on the bar', 'other')), []
+        out, reach = around(3), post / 2 + 0.10868593
+        if scene in ('post', 'mixed'): out[1] = 0.0
+        if scene == 'bar': out[2] = 0.0
+        out = unit(out)
+        way = [speed * v for v in unit([-v + r.gauss(0, 0.6) for v in out])]
+        deep = u(0, 1.2) * speed / 54 + u(-0.02, 0.02)      # how far behind the first contact the ball is
+        if scene in ('post', 'mixed', 'bar'):
+            centre = (end * (line - post / 2), u(0.1, height), r.choice((-1.0, 1.0)) * (half_width + post / 2)) if scene != 'bar' else (end * (line - post / 2), height + bar / 2, u(-half_width, half_width))
+            first = [v + reach * w for v, w in zip(centre, out)]
+            place = [v + deep * w for v, w in zip(first, unit(way))]
+            contacts.append(contact(10, 255, 0, 0, r.choice((0.0, u(0, 0.02))), [v + post / 2 * w for v, w in zip(centre, out)], unit([v + r.gauss(0, 0.2) for v in out]), (0.0, 0.0, 0.0)))
+            if r.random() < 0.3: contacts.append(contact(10, 255, 0, 0, 0.0, [v + u(-0.2, 0.2) for v in centre], around(3), (0.0, 0.0, 0.0)))
+        elif scene == 'on the bar':
+            place, way = [end * (line - post / 2 + u(-0.12, 0.12)), height + bar + u(-0.02, 0.25), u(-4, 4)], [r.gauss(0, 0.08), r.gauss(0, 0.2), r.gauss(0, 0.05)]
+        else:
+            place = [end * u(line + 1, line + 8) if scene in ('rear', 'boards') else u(-61, 61), r.choice((0.10868593, u(0.1, 3))), u(-5, 5) if scene == 'rear' else u(-41, 41)]
+            kinds = {'rear': (10,), 'flag': (11,), 'boards': (6, 9), 'other': (13, 14, 14, 16, 1, 12)}.get(scene, ())
+            for kind in [r.choice(kinds) for _ in range(r.choice((1, 1, 2)))] if kinds else ():
+                normal = (0.0, 1.0, 0.0) if kind == 14 and r.random() < 0.2 else unit([v + r.gauss(0, 0.3) for v in out])
+                contacts.append(contact(kind, 255, 0, 0, r.choice((0.0, u(0, 0.05))), [v - 0.1 * w for v, w in zip(place, out)], normal, [r.gauss(0, 0.02) for _ in range(3)] if kind > 12 else (0.0, 0.0, 0.0)))
+        if scene in ('body', 'mixed'):
+            for _ in range(r.choice((1, 1, 2, 3))):
+                normal = unit([v + r.gauss(0, 0.3) for v in out])
+                contacts.append(contact(r.choice((2, 4, 4, 4, 4, 7, 7)), r.randrange(22), r.randrange(19), r.choice((0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6)), r.choice((0.0, u(0, 0.08))),
+                                        [v - 0.1 * w for v, w in zip(place, normal)], normal, [r.gauss(0, r.choice((0.0, 0.03, 0.15))) for _ in range(3)]))
+        r.shuffle(contacts)
+        settle(place, way)
+        if contacts and r.random() < 0.1: m.write(ball + 68, contacts[0][2:4] + bytes(2))        # the player who has just kicked it
+        write(contacts[:5])
+        c.call('resolve_contacts', ball)
+    write([])
+
+
 def made_up_flight(c: PortCheck, ball: int, r: random.Random) -> None:
     """A launch and a few frames of it, then many single frames on paths that no launch would give."""
     m, u = c.m, r.uniform
@@ -468,10 +559,11 @@ def main() -> None:
         if len(sys.argv) > 8: c.record_limit = int(sys.argv[9]) if len(sys.argv) > 9 else 100
         if mode == 'made-up':
             touches = 'take_touches' in c.calls_of
-            first = c.at_first('take_touches' if touches else 'advance_ball')
+            contacts = 'resolve_contacts' in c.calls_of
+            first = c.at_first('take_touches' if touches else 'resolve_contacts' if contacts else 'advance_ball')
             count, seed, methods = (frames.split(':') + ['1', ''])[:3] if ':' in frames else (frames, '1', '')
             c.methods, r = [int(n) for n in methods.split(',') if n], random.Random(int(seed))
-            make = made_up_touches if touches else made_up_kicks if 'solve_kick' in c.calls_of else made_up_launches if 'launch_ball' in c.calls_of else made_up_flight
+            make = made_up_touches if touches else made_up_contacts if contacts else made_up_kicks if 'solve_kick' in c.calls_of else made_up_launches if 'launch_ball' in c.calls_of else made_up_flight
             for _ in range(int(count)): make(c, first, r)
         else: watch_frames(c, int(frames))
         good = c.report()

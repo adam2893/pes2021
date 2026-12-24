@@ -121,9 +121,6 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 8. Last clean verification (session 147 and the match-engine session)
 
-- **`s1d-catalogue` at 0a1ed5d, chain s147p (2026-12-24; every result file identical to s147o at ceb53d6):** ctest 176/176, 0 skipped; 0 missing competitions in all seven runs; inputs unchanged. Main and idle SAME as ag3 except the new `messages` state. Career defaults and resume differ from fd4 in `messages` and `management` from the start, in everything from October 2020 on
-  (S1D-5 changes the random stream); scripted runs differ from ia2ag3 from the season's end on. 1,121 large metrics: median change 1.2 %, largest 18 %, no direction. These files are the proposed new references.
+- **Master 71b234f8 after S1d integration 1, chain s147q (2026-12-24):** ctest 176/176, 0 skipped; main and idle SAME as ag4, career defaults and resume SAME as fd5, scripted runs SAME as ia2ag4, 0 missing competitions, inputs unchanged. The references come from `s1d-catalogue` at 0a1ed5d, chain s147p (differences from ag3, fd4 and ia2ag3: `private-reference/remediation/REFERENCE_PROVENANCE.md`).
 - **Match-engine groundwork merged with master ad0ecbb after session 147, gate me2 on dcbf28f:** ctest 175/175, 0 skipped; main and idle audits SAME as ag3, inputs unchanged. Career defaults and scripted runs were not repeated: the branch changes no code that a career uses. The run on master after the merge (me2p on 4707fb3) gave the same result.
-- **Master 3f9f40d after the merge of packages C to E, chain s147m (2026-12-24):** ctest 167/167, 0 skipped; main and idle SAME as ag3, career defaults and resume SAME as fd4, scripted runs SAME as ia2ag3, 0 missing competitions, inputs unchanged. Later commits up to the closure change documents only.
-- `s1c-user` at 15df694, chain s147b (2026-12-24): source of the references ag3, fd4 and ia2ag3.
 - Chain script: `private-reference/remediation/run_s1c.sh <tag> <ag> <fd> <ia2ag>` (about 20 minutes; copy `db/functions.sqlite` into `gate125` first).

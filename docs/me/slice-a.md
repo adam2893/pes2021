@@ -58,6 +58,10 @@ The recorded calls are replayed by the test `match_port`; the last column says h
 | Speed limits of a kick | `kick_speed` | 3,800 recorded, 5,900 more | numbers: 311 of 337 |
 | Spin of a kick | `kick_spin` | 3,800 recorded, 2,600 more | numbers: 285 of 328 |
 | Shot in open play | `shot` | 3,300 recorded, 6,000 more | numbers: 197 of 221 |
+| Ability of a kick, pressure on it | `kick_ability` | 1,200 and 2,400 recorded; 10,400 and 7,800 compared in all | numbers, see below |
+| Size of the error | `kick_error_size` | 2,400 recorded; 6,500 in all | numbers, see below |
+| Error of a kick, limits after it, last touch of a movement | `kick_error` | 2,400 of each recorded; the limits 4,100 in all | numbers, see below |
+| Contact of foot and ball, limit of the offset | `foot_contact` | 1,200 and 2,400 recorded; 2,400 and 7,900 in all | numbers, see below |
 
 "Numbers" is a stricter check: every number in the source is changed on its own (2 percent, or 1 for a whole number) and the replay must notice it. The changes that go unnoticed were read one by one. Most cannot matter: starting values that are
 always overwritten, limits at exactly 0, labels of kick types whose table rows are equal, integer rounding that hides the change. These real cases were not reached by any made-up call: the movement 2617 in zone 15, a lofted pass by a player who stands within 6 cm of the
@@ -70,3 +74,11 @@ always overwritten, limits at exactly 0, labels of kick types whose table rows a
 - The original has a defect for the movements 2474, 2477 and 2617 in zone 15: it takes the arc cosine of a number slightly above 1 and gets a spin that is not a number. The port keeps it. Whether later code of the original catches it was not checked.
 - Not part of the port: who decides to shoot, the target, the power and the asked bend. They are inputs.
 - The facts that the shot asks other systems for (nearest pressing opponent, position of the kicking limb, part of a movement) are inputs too. The comparison takes them from the original's own functions.
+
+### Limits and findings of the kick error
+
+- The error falls on the last touch of a movement only. A movement can touch the ball up to five times (byte 1 of its description); the touches before go exactly as planned.
+- There are three ways to hit a ball badly (it was too fast, across the run, behind the body). Each of them also cancels a planned flight without spin (knuckle ball).
+- A bad contact can cost the player his balance: he then goes on with another movement. The animation side chooses it; for the port it is an input. The recorded calls hold 28 such cases.
+- Not ported because nothing in the kick depends on it: the rumble of the controller and the note of the intended path (0x1436F2720; who reads it is open).
+- Two defects of the original are kept: a movement without any touch counts on (an unsigned comparison), and for a header across the run the lowest share of the error is not scaled by ability.

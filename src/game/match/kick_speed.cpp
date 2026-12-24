@@ -24,9 +24,6 @@ constexpr SpeedLimits kLimits[][2] = {
 
 float square(float v) { return v * v; }
 float between(float at_0, float at_1, float percent) { return ((at_1 - at_0) * percent) / 100.0f + at_0; }
-bool in(int v, int first, int last) { return v >= first && v <= last; }
-// Headers under pressure or in the run: a group of its own in several rules.
-bool special_header(int type) { return in(type, 10, 13) || in(type, 121, 134); }
 
 // Which row of the limits: the type's own, but some types change with the height of the ball, the direction or the ball's speed past the player.
 int speed_class(const Kicker& k, const KickMotion& m, const KickSpeedSetting& s, int& own) {

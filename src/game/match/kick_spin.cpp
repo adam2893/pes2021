@@ -18,7 +18,6 @@ using math::table_sine;
 
 constexpr double kSmallestSine = 0.0001;
 
-bool in(int v, int first, int last) { return v >= first && v <= last; }
 Vec3 scaled(const Vec3& v, float s) { return {v.x * s, v.y * s, v.z * s}; }
 Vec3 at_most(const Vec3& v, float limit) {
   const float n = length(v);
@@ -73,7 +72,7 @@ Plan Planner::curled(float share) {
 }
 
 Plan Planner::instep() {
-  if (s.cross && s.clip_part == 1 && std::fabs(k.position.x) <= s.pitch.goal_line - 3.0f) {
+  if (s.cross && s.clip_touches == 1 && std::fabs(k.position.x) <= s.pitch.goal_line - 3.0f) {
     const Vec3 ball = s.speed.path.point(0).position, goal{static_cast<float>(s.attacks) * s.pitch.goal_line, 0.0f, ball.z};
     const float open = math::turn(math::direction_degrees(goal - ball), math::wrapped_degrees(k.facing_at_kick));
     const bool bends = open < 0.0f ? k.with_left && (s.asked_bend == 0 || s.asked_bend == 1) : !k.with_left && (s.asked_bend == 0 || s.asked_bend == 2);
@@ -83,7 +82,7 @@ Plan Planner::instep() {
   p.side = (ramp_up(turned, 20.0f, 120.0f) * -2.3f - 1.5f) - thousandths(random, 500);
   p.roll = -2.9f - thousandths(random, 200);
   if (in(k.clip_request, 9, 10) && s.speed.power < 0.4f) p = {1.5f, p.side * 0.5f};
-  if (s.clip_part >= 2 && p.roll * p.roll + 0.0f > 4.0f) {
+  if (s.clip_touches >= 2 && p.roll * p.roll + 0.0f > 4.0f) {
     const Vec3 v = math::unit({p.roll, p.side, 0.0f});
     p = {v.x * 2.0f, v.y * 2.0f, v.z * 2.0f};
   }
@@ -250,7 +249,7 @@ KickSpin kick_spin(const Kicker& k, const KickSpinSetting& s, MatchRandom& rando
   planner.far = k.action == kShot ? ramp_up(s.speed.power, 0.4f, 0.9f) : ramp_up(distance(k.position, s.speed.aim), 20.0f, 40.0f);
   const float turned = math::turn(math::wrapped_degrees(k.run_direction), k.facing_at_kick);
   planner.turned = k.with_left ? turned * -1.0f : turned;
-  planner.backspin = in(k.clip_request, 4, 6) || k.clip_request == 8 || k.clip_request == 11;
+  planner.backspin = with_backspin(k.clip_request);
   Plan p = planner.plan();
 
   if (k.action == kShot && k.clip_request == 10 && m.height_step == 0)

@@ -33,12 +33,36 @@ KickMotion or_default(const KickMotion& motion, int32_t action);
 
 // `angle`: from the body's direction to the kick's, -180 to 180. `ball_from`: the same for the ball's way.
 int8_t kick_zone(float angle, int type, float ball_from);
+constexpr bool behind(int zone) { return zone == 0 || zone == 2 || zone == 15 || zone == 17; }
+
+// Groups of kick types.
+constexpr bool in(int value, int least, int most) { return value >= least && value <= most; }
+constexpr bool special_header(int type) { return in(type, 10, 13) || in(type, 121, 134); }  // a group of its own in several rules; what its headers have in common is not established
+constexpr bool with_backspin(int clip_request) { return in(clip_request, 4, 6) || clip_request == 8 || clip_request == 11; }
+
+// Numbers of the player skills that kicks ask for. The names follow from the effect of each: probable.
+enum class Skill : uint8_t {
+  Heading = 6,
+  LongRangeCurler = 7,
+  ChipShotControl = 8,
+  Backheel = 9,             // kicks of technique 5 and 6
+  KnuckleShot = 10,         // technique 8
+  FirstTimeShot = 11,
+  OneTouchPass = 12,
+  PinpointCrossing = 14,
+  AcrobaticBackheel = 24,   // technique 5 and 6 with clip request 8. Meaning not established
+  LowDrivenShot = 31,       // clip request 11. Meaning not established
+  LongRangeShooting = 39,
+  WeightedPass = 40,        // clip request 3 or 4. Meaning not established
+};
 
 // What the kick rules read of the player.
 struct KickAbilities {
+  uint8_t finishing = 0, low_pass = 0, lofted_pass = 0;
   uint8_t heading = 0, curl = 0, weak_foot = 0, strength = 0, kicking_power = 0;  // weak_foot 0 to 3. strength: probable
   bool left_footed = false;
-  bool long_shot_skill = false;  // skill bit 7: harder controlled shots. Meaning probable
+  uint64_t skills = 0;  // one bit each
+  bool has(Skill skill) const { return (skills >> static_cast<int>(skill) & 1) != 0; }
 };
 struct Kicker {
   KickMotion motion;
@@ -55,6 +79,11 @@ struct Kicker {
   float approach = 0;           // from 0.2 on every kick has a full swing. Meaning not established
   float turned_from = 0;        // degrees
   float turned_share = 0;
+  float stance = 720;           // degrees; the zone of the kick is counted from here. From 360 on: not set. Meaning not established
+  float run_kmh = 0;            // of the movement
+  float run_effort = 0;         // 0 to 100: how much of a run above 11 km/h counts. Meaning not established
+  uint8_t state = 0;            // of the movement; up to 1 the player stands or walks (probable)
+  bool short_hop = false;       // the ball is met right after a bounce (probable)
   bool with_the_ball = false;   // from an earlier look at this kick's speed (kick_speed.h)
   KickAbilities abilities;
 };

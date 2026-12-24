@@ -47,7 +47,7 @@ PLAYERS, ACTION, STATE_OF_PLAYER = 0x1436F3FC0, 2008, 0x1406EAAF0  # the player 
 TUNING = 0x1437F4808                                # the constant files' sections, by number
 PATH_REFERENCE, PATH_CHANGED = 1248, 0x140445670    # the ball's reference to the shared path; "changed", which asks for the copy at the end of the frame
 
-
+TOUCH_NUMBER = 2744 + 6585                          # of the action object: which touch of the movement this is
 RESULT, RESULT_INTEGER = -1, -2
 
 
@@ -60,6 +60,7 @@ class Original(NamedTuple):
     address: int
     blocks: Callable[['PortCheck'], list[Block]]
     finish: tuple[int, int] | None = None           # function to run after a swap, and the offset from rcx of its argument
+    late: Callable[[MatchFrames, list[Block]], Block] | None = None  # an input that is known only after the call. Such a function can only be compared, not swapped
 
 
 def path_blocks(c: 'PortCheck') -> list[Block]: return c.ball_world() + [c.block(c.m.reg('rcx'), BALL_STATE), c.block(c.m.reg('rdx'), BALL_PATH)]
@@ -168,6 +169,7 @@ def player_number(m: MatchFrames, player: int) -> int:
     return squad + 296 * struct.unpack('<i', m.read(squad + 4 + 4 * (player % 11), 4))[0] + 448
 
 
+CURSORS, ACTION_STATE, BEARINGS = 384, 6600, 147324  # in the registry: users' cursors, actions; in the situation: direction from one player to another
 KICK_FLAGS, SHOT_STYLE, SITUATION, PATH_END = 9312, 2840, 142924, 10136  # in the action object: flags of the movement, of the shot; in the situation: 200 bytes for each player's distances
 
 
@@ -190,11 +192,19 @@ class KickFacts(NamedTuple):
     left: int
     clip: int
     strength: int
-    clip_part: int
+    touches: int                                    # of the movement
     bend: int
     limb: bytes
     keeper: int
     may_move_aim: int
+    challenger: int
+    pace: bytes
+    to_keeper: int
+
+
+def pace_of(m: MatchFrames, action: int) -> bytes:
+    if not m.call(0x1406EA110, action + 2752, 1).ok: raise RuntimeError('pace')
+    return (m.mu.reg_read(UC_X86_REG_XMM0) & 0xffffffff).to_bytes(4, 'little')
 
 
 def kick_facts(m: MatchFrames, player: int) -> KickFacts:
@@ -205,8 +215,9 @@ def kick_facts(m: MatchFrames, player: int) -> KickFacts:
         return m.reg('rax')
     word = lambda f, at, n: struct.unpack(f, m.read(at, n))[0]
     left, clip, cross = m.read(action + 2744 + 6586, 1)[0], word('<H', action + 2744 + 40, 2), m.read(action + 9305, 1)[0] == 19
+    full_turn = struct.unpack('<I', struct.pack('<f', 360.0))[0]
     pressing, data = 255, m.pointer(registry + PLAYER_DATA + 40 * player)
-    if m.read(action + 10262, 1)[0] < word('<i', FRAME_RATE - 4, 4): pressing = ask(0x1406EA340, action, 1, 0, 0, struct.unpack('<I', struct.pack('<f', 360.0))[0]) & 0xffffffff
+    if m.read(action + 10262, 1)[0] < word('<i', FRAME_RATE - 4, 4): pressing = ask(0x1406EA340, action, 1, 0, 0, full_turn) & 0xffffffff
     if pressing > 21:
         pressing, other = 255, word('<I', data + 1552, 4)
         if m.read(data + 1633, 1) != b'\0' and other < 22 and other // 11 != player // 11 and word('<I', m.pointer(registry + 6600 + 40 * other) + 8, 4) & 0x18000000: pressing = other
@@ -217,8 +228,11 @@ def kick_facts(m: MatchFrames, player: int) -> KickFacts:
     bend = ask(0x1406D9A90, action, action + 11252, m.read(action + 9308, 1)[0], cross, word('<i', action + 11228, 4), m.read(action + 11412, 1)[0] if cross else 0) & 0xff
     state = m.pointer(action + 2744 + 0x3008)
     scene = m.pointer(registry + 944)
+    challenger = ask(0x1406EA340, action, 0, 0, 0, full_turn) & 0xffffffff
+    pace = pace_of(m, action)
+    to_keeper = ask(0x140A638C0, state, word('<I', action + COMMAND + 20, 4)) & 0xff
     return KickFacts(player, ask(0x140724740, action) & 0xff, left, clip, strength, part, bend, m.read(velocity, 12), ask(0x140A62690, state, player < 11) & 0xffffffff,
-                     not scene or m.read(scene + 156, 1) == b'\0' or word('<i', scene + 140, 4) == 23)
+                     not scene or m.read(scene + 156, 1) == b'\0' or word('<i', scene + 140, 4) == 23, challenger, pace, to_keeper)
 
 
 def open_kick_blocks(c: 'PortCheck', action: int) -> list[Block]:
@@ -234,7 +248,7 @@ def open_kick_blocks(c: 'PortCheck', action: int) -> list[Block]:
               read(8, 12) + read(20, 12) + read(9344, 12) + read(9340, 4) + read(32, 4) + read(3044, 4) + read(10088, 4) + read(10076, 4) + read(10080, 4) +
               ability(29) + ability(33) + ability(38) + ability(40) + ability(42) + ability(52) + ability(64) + bytes(1) +
               read(COMMAND + 44, 12) + read(COMMAND + 8, 4) + struct.pack('<ii', m.read(path + 10532, 1) != b'\0', facts.strength) +
-              struct.pack('<if', side, math.sqrt(goal)) + read(COMMAND + 28, 4) + struct.pack('<BBBx', read(9305, 1)[0] == 19, facts.clip_part, facts.bend) + facts.limb)
+              struct.pack('<if', side, math.sqrt(goal)) + read(COMMAND + 28, 4) + struct.pack('<BBBx', read(9305, 1)[0] == 19, facts.touches, facts.bend) + facts.limb)
     near = Block(0, m.read(path, 256) + m.read(path + PATH_END, BALL_PATH - PATH_END))  # the three places ahead and what follows the places: no kick reads more
     return c.ball_world() + [Block(0, packed), near, c.block(m.pointer(registry + 10920), 68), c.block(action + GENERATOR, 4), c.block(action + KICK_FLAGS, 4)]
 
@@ -243,6 +257,87 @@ def limits_blocks(c: 'PortCheck') -> list[Block]: return open_kick_blocks(c, c.m
 
 
 def spin_blocks(c: 'PortCheck') -> list[Block]: return open_kick_blocks(c, c.m.reg('rcx')) + [c.block(c.m.reg('rdx'), 12)]
+
+
+def error_facts(m: MatchFrames, action: int, facts: KickFacts) -> Block:
+    """What the error of a kick asks beyond the kick itself, as ErrorFacts in match_port.cpp unpacks it."""
+    registry, p = m.pointer(REGISTRY), facts.player
+    word = lambda f, at: struct.unpack(f, m.read(at, struct.calcsize(f)))[0]
+    live = lambda q: m.pointer(registry + ACTION_B + 40 * q) + LIVE
+    data, doing = (lambda q: m.pointer(registry + PLAYER_DATA + 40 * q)), (lambda q: m.pointer(registry + ACTION_STATE + 40 * q))
+    situation = m.pointer(m.pointer(action + 2744 + 0x3008) + 24)
+    cursors = [m.read(m.pointer(registry + CURSORS) + 116 * i, 116) for i in range(24)]
+    cursor = next((x for x in cursors if struct.unpack_from('<i', x, 32)[0] == p), None)
+    by_user = cursor is not None and cursor[13] == 0
+    assisted = by_user and (cursor[109] == 2 if m.read(action + KICK_KIND, 1)[0] == 10 else cursor[107] == 0)
+    flags, duel, rival = word('<I', action + COMMAND + 332), -1, word('<I', data(p) + 1552)
+    if (word('<I', m.pointer(registry + 624) + 4504) - word('<I', data(p) + 1624)) & 0xffffffff < word('<H', action + 2788) and rival < 22 and word('<f', data(p) + 1596) > struct.unpack('<f', struct.pack('<f', 0.26))[0]:
+        duel = m.read(live(rival) + 40, 1)[0]
+    packed = (m.read(live(p) + 26, 3) + m.read(action + 2820, 1) + m.read(action + 10084, 4) + m.read(live(p) + 64, 8) + m.read(action + 2844, 4) + m.read(action + 10268, 4) +
+              struct.pack('<BBxx', word('<I', action + KICK_FLAGS) >> 29 & 1, facts.to_keeper) + m.read(action + COMMAND, 4) + facts.pace + bytes((flags & 1, flags >> 5 & 1, by_user, assisted)) + struct.pack('<i', duel))
+    q = facts.challenger
+    if q < 22: packed += struct.pack('<iBBBxf', 1, m.read(live(q) + 40, 1)[0], m.read(doing(q) + 1, 1)[0] == 72, m.read(doing(q) + 44, 1)[0], math.sqrt(word('<f', distance_squared(m, situation, p, q))))
+    else: packed += bytes(12)
+    for i in range(3):
+        q = word('<I', situation + SITUATION + 200 * p + 8 * (i + 11 * (p < 11)))
+        if q > 21:
+            packed += bytes(20)
+            continue
+        role = m.read(m.pointer(registry + TEAM_DATA + 40 * (q // 11)) + 19456 + 4 * (q % 11), 4)
+        packed += (struct.pack('<i', 1) + m.read(distance_squared(m, situation, p, q), 4) + m.read(situation + BEARINGS + 88 * p + 4 * q, 4) + m.read(data(q) + 1364, 4) +
+                   bytes((m.read(doing(q) + 1, 1)[0], m.read(doing(q) + 60, 1)[0], role == bytes(4), 0)))
+    return Block(0, packed)
+
+
+def ability_blocks(c: 'PortCheck') -> list[Block]:
+    action = c.m.reg('rcx')
+    return open_kick_blocks(c, action) + [error_facts(c.m, action, c.facts[action]), Block(RESULT, bytes(4))]
+
+
+def error_size_blocks(c: 'PortCheck') -> list[Block]:
+    m, action = c.m, c.m.reg('rcx')
+    mishit, velocity, share, touch = c.arguments(4)
+    return open_kick_blocks(c, action) + [error_facts(m, action, c.facts[action]), c.block(velocity, 12), c.block(m.reg('rdx'), 12), c.block(m.reg('r8'), 12), c.block(m.reg('r9'), 12),
+                                          c.block(mishit, 4), c.block(share, 4), c.block(touch, 4)]
+
+
+def error_blocks(c: 'PortCheck') -> list[Block]:
+    m, action = c.m, c.m.reg('rcx')
+    return open_kick_blocks(c, action) + [error_facts(m, action, c.facts[action]), c.block(m.reg('rdx'), KICK_RECORD), c.block(m.reg('r8'), 12), c.block(m.reg('r9'), 12), c.block(c.arguments(1)[0], 12)]
+
+
+def foot_blocks(c: 'PortCheck') -> list[Block]:
+    m, action, record = c.m, c.m.reg('rdx'), c.m.reg('r8')
+    return open_kick_blocks(c, action) + [error_facts(m, action, c.facts[action]), c.block(record, KICK_RECORD), c.block(m.reg('r9'), 12), c.block(c.arguments(1)[0], 12), c.block(record + 32, 12),
+                                          c.block(action + TOUCH_NUMBER, 1)]
+
+
+def strike_blocks(c: 'PortCheck') -> list[Block]:
+    m = c.m
+    number = lambda register: Block(0, (m.mu.reg_read(register) & 0xffffffff).to_bytes(4, 'little'))
+    power, offset, velocity, spin = c.arguments(4)
+    return [c.block(m.reg('rcx'), 12), c.block(m.reg('rdx'), 12), number(UC_X86_REG_XMM2), number(UC_X86_REG_XMM3), Block(0, struct.pack('<Q', power)[:4]), c.block(offset, 8), c.block(velocity, 12), c.block(spin, 12)]
+
+
+def offset_limit_blocks(c: 'PortCheck') -> list[Block]:
+    m = c.m
+    path, pace = c.block(m.reg('rdx'), BALL_PATH), Block(0, (m.mu.reg_read(UC_X86_REG_XMM3) & 0xffffffff).to_bytes(4, 'little'))
+    return c.ball_world() + [path, c.block(m.reg('r8'), 16), pace, c.block(m.reg('rcx'), 8)]
+
+
+def stumble_block(m: MatchFrames, blocks: list[Block]) -> Block:
+    """The movement a player goes on with when the bad contact costs him his balance. The animation side chooses it, so it is read after the call."""
+    action = blocks[7].address - KICK_FLAGS
+    if m.read(action + 9308, 1)[0] != 15: return Block(0, bytes(12))
+    clip = m.read(action + 2744 + 40, 2)
+    part = m.call(0x1406B0ED0) and m.call(0x1406B0250, m.reg('rax'), int.from_bytes(clip, 'little'), 0) and m.reg('rax') & 0xff
+    known = m.call(ANIMATION_KNOWN, action) and m.reg('rax') & 0xff
+    return Block(0, struct.pack('<iHBB', 1, int.from_bytes(clip, 'little'), known, part) + pace_of(m, action))
+
+
+def limit_error_blocks(c: 'PortCheck') -> list[Block]:
+    m, action = c.m, c.m.reg('rcx')
+    return open_kick_blocks(c, action) + [error_facts(m, action, c.facts[action]), c.block(m.reg('rdx'), 12)]
 
 
 def shot_opponents(m: MatchFrames, action: int, facts: KickFacts) -> bytes:
@@ -306,6 +401,14 @@ ORIGINALS = {
     'kick_speed': Original(0x14071ECF0, limits_blocks),
     'kick_spin': Original(0x140721630, spin_blocks),
     'shoot': Original(0x1408183C0, shoot_blocks),
+    'kick_ability': Original(0x14071D770, ability_blocks),
+    'kick_pressure': Original(0x140723320, ability_blocks),
+    'kick_error_size': Original(0x14083CC30, error_size_blocks),
+    'add_kick_error': Original(0x1408397A0, error_blocks, late=stumble_block),
+    'kick_with_foot': Original(0x140717C50, foot_blocks, late=stumble_block),
+    'strike': Original(0x140720AE0, strike_blocks),
+    'offset_limit': Original(0x140840130, offset_limit_blocks),
+    'limit_spoiled_kick': Original(0x14083C590, limit_error_blocks),
     'kick_zone': Original(0x140723DE0, zone_blocks),
     'blocked_share': Original(0x1406DC250, blocked_blocks),
     'decode_shot_constants': Original(0x141E61150, shot_constants_blocks),
@@ -365,13 +468,13 @@ class PortCheck:
         return [b.raw for b in buffers]
 
     def _enter(self, uc, address, size, name) -> None:
-        self.calls[name] += 1
         blocks = ORIGINALS[name].blocks(self)
-        results = self.run_port(name, blocks)
+        results = [] if ORIGINALS[name].late else self.run_port(name, blocks)
         sp = uc.reg_read(UC_X86_REG_RSP)
         if not self.swap:
             self.open.append((name, sp, blocks, results))
             return
+        self.calls[name] += 1
         for b, data in zip(blocks, results):
             if b.address == RESULT: uc.reg_write(UC_X86_REG_XMM0, int.from_bytes(data, 'little'))
             elif b.address > 0 and data != b.data: self.m.write(b.address, data)
@@ -384,9 +487,12 @@ class PortCheck:
             uc.reg_write(UC_X86_REG_RSP, sp + 8)
 
     def _leave(self, uc, address, size, name) -> None:
-        if self.open and self.open[-1][0] == name and self.open[-1][1] + 8 == uc.reg_read(UC_X86_REG_RSP): self.compare(*self.open.pop())
+        if self.open and self.open[-1][0] == name and self.open[-1][1] + 8 == uc.reg_read(UC_X86_REG_RSP):
+            call = self.open.pop()
+            if not ORIGINALS[name].late: self.compare(*call)  # within another call the late input cannot be read, so there is nothing to compare
 
     def compare(self, name: str, sp: int, blocks: list[Block], results: list[bytes]) -> None:
+        self.calls[name] += 1
         returned = {RESULT: (self.m.mu.reg_read(UC_X86_REG_XMM0) & 0xffffffff).to_bytes(4, 'little'), RESULT_INTEGER: struct.pack('<Q', self.m.reg('rax'))[:4]}
         after = [returned[b.address] if b.address < 0 else self.m.read(b.address, len(b.data)) if b.address else b.data for b in blocks]
         for i, (got, want) in enumerate(zip(results, after)):
@@ -402,7 +508,11 @@ class PortCheck:
         if self.other and not self._others_differ(name, arguments): return
         r = self.m.call(ORIGINALS[name].address, *arguments, max_insns=20_000_000)
         if not r.ok: raise RuntimeError('%s: %s' % (name, r.stop))
-        self.compare(*self.open.pop())
+        name, sp, blocks, results = self.open.pop()
+        if late := ORIGINALS[name].late:
+            blocks.append(late(self.m, blocks))
+            results = self.run_port(name, blocks)
+        self.compare(name, sp, blocks, results)
 
     def _others_differ(self, name: str, arguments: tuple[int, ...]) -> bool:
         for register, value in zip(('rcx', 'rdx', 'r8', 'r9'), arguments): self.m.reg(register, value)
@@ -440,14 +550,17 @@ class PortCheck:
 
 
 def return_sites(m: MatchFrames, function: int) -> list[int]:
-    """Behind every direct call of the function in the program's code."""
+    """Behind every direct call of the function in the program's code, also the calls that reach it through a stub of one jump."""
     s = next(s for s in m.secs if s[2] <= function - IMAGE_BASE < s[2] + s[3])
     code_at, code = IMAGE_BASE + s[2], m.X[s[4]:s[4] + s[3]]
-    out, at = [], code.find(b'\xe8')
-    while at >= 0:
-        if at + 5 <= len(code) and code_at + at + 5 + struct.unpack_from('<i', code, at + 1)[0] == function: out.append(code_at + at + 5)
-        at = code.find(b'\xe8', at + 1)
-    return out
+    def behind(opcode: bytes, targets: set[int]) -> list[int]:
+        out, at = [], code.find(opcode)
+        while at >= 0:
+            if at + 5 <= len(code) and code_at + at + 5 + struct.unpack_from('<i', code, at + 1)[0] in targets: out.append(code_at + at + 5)
+            at = code.find(opcode, at + 1)
+        return out
+    stubs = {at - 5 for at in behind(b'\xe9', {function}) if code[at - code_at] == 0xcc and code[at - code_at - 6] == 0xcc}
+    return behind(b'\xe8', {function} | stubs)
 
 
 def watch_frames(c: PortCheck, count: int) -> None:
@@ -761,12 +874,41 @@ def made_up_set_piece_errors(c: PortCheck, ball: int, r: random.Random) -> None:
         for at, data in kept: m.write(at, data)
 
 
-OPEN_KICKS = {'rise_limits', 'kick_speed', 'kick_spin', 'shoot', 'blocked_share', 'decode_shot_constants', 'kick_zone'}
+OPEN_KICKS = {'rise_limits', 'kick_speed', 'kick_spin', 'shoot', 'blocked_share', 'decode_shot_constants', 'kick_zone', 'kick_ability', 'kick_pressure', 'kick_error_size', 'add_kick_error', 'limit_spoiled_kick', 'kick_with_foot', 'strike', 'offset_limit'}
+ERROR_CLIPS = (2082, 2092, 2096, 2108, 2116, 2122, 2134, 2147, 2155, 2166, 2191, 4243, 2428, 2436, 2474, 2477, 2480, 2484, 2494, 2545, 2554, 2563, 2564, 2579, 2592, 2594, 2617, 2625, 2626, 2629, 2643, 2685)  # movements with an error of their own
 RULED_CLIPS = (2197, 2327, 2390, 2399, 2401, 2407, 2413, 2416, 2474, 2477, 2528, 2567, 2592, 2594, 2599, 2617)  # movements with rules of their own
 RISE_CLIPS = (2100, 2109, 2113, 2119, 2126, 2129, 2130, 2131, 2132, 2138, 2143, 2145, 2146, 2153, 2154, 2164, 2165, 2168, 2170, 2171, 2172, 2173, 2176, 2179, 2180, 2187, 2188, 2428, 2592, 2594, 2696, 2757)  # movements with a rise of their own
 HEADER_ZONE_TYPES = [7, 8, 9, 12, 13, 24, 27]
-KICK_TYPES, ANIMATION_KNOWN = 0x14344E380, 0x140724740
+KICK_TYPES, ANIMATION_KNOWN, DIRECTION = 0x14344E380, 0x140724740, 0x14046F230
 RULED_TYPES = (10, 28, 31, 32, 42, 46, 60, 61, 65, 65, 66, 70, 73, 81, 84, 100, 101, 102, 103, 104, 105, 105, 106, 107, 108, 119, 121, 132, 133)
+
+
+def made_up_error_facts(m: MatchFrames, r: random.Random, p: int, action: int, live: int, data: int, situation: int, others: list[int]) -> None:
+    u, registry = r.uniform, m.pointer(REGISTRY)
+    path, direction = m.pointer(registry + 64), m.alloc(16)
+    if not m.call(DIRECTION, path + 10568, direction).ok: raise RuntimeError('direction')
+    m.write(path + 10564, m.read(direction, 4))     # the game keeps it together with the velocity
+    f32 = lambda v: struct.pack('<f', v)
+    for at in (26, 27, 28): m.write(live + at, bytes([r.choice((r.randrange(35, 100), r.randrange(85, 100)))]))
+    skills = struct.unpack('<Q', m.read(live + 64, 8))[0]
+    m.write(live + 64, struct.pack('<Q', skills | sum(1 << bit for bit in (6, 8, 9, 10, 11, 12, 14, 24, 31, 39, 40) if r.random() < 0.4)))
+    m.write(action + 10084, f32(r.choice((720.0, u(0, 360), u(0, 360))))), m.write(action + 2844, f32(r.choice((0.0, u(0, 28))))), m.write(action + 10268, f32(r.choice((0.0, 100.0, u(0, 100)))))
+    m.write(action + 10066 + 2, bytes([r.choice((0, 0, 1, 2, 3, 4, 5, 6, 9)) if r.random() < 0.2 else m.read(action + 10068, 1)[0]]))
+    if r.random() < 0.3: m.write(action + 2744 + 40, struct.pack('<H', r.choice(ERROR_CLIPS)))
+    if r.random() < 0.15: m.write(action + KICK_FLAGS, struct.pack('<I', struct.unpack('<I', m.read(action + KICK_FLAGS, 4))[0] | 0x20000000))
+    m.write(action + 2788, struct.pack('<H', r.choice((1, 10, 30))))
+    frame = struct.unpack('<i', m.read(m.pointer(registry + 624) + 4504, 4))[0]
+    m.write(data + 1624, struct.pack('<i', frame - r.choice((0, 5, 20, 100)))), m.write(data + 1596, f32(r.choice((0.0, u(0, 0.6)))))
+    cursor = m.pointer(registry + CURSORS) + 116 * r.randrange(24)
+    if r.random() < 0.6:
+        m.write(cursor + 32, struct.pack('<i', p)), m.write(cursor + 13, bytes([r.random() < 0.2])), m.write(cursor + 107, bytes([r.random() < 0.7])), m.write(cursor + 109, bytes([r.randrange(3)]))
+    for i in range(3):
+        q = struct.unpack('<I', m.read(situation + SITUATION + 200 * p + 8 * (i + 11 * (p < 11)), 4))[0]
+        if q not in others: continue
+        state = m.pointer(registry + ACTION_STATE + 40 * q)
+        m.write(state + 1, bytes([r.choice((0, 8, 10, 11, 13, 14, 21, 72, 72))])), m.write(state + 44, bytes([r.randrange(70)])), m.write(state + 60, bytes([r.randrange(3)]))
+        m.write(m.pointer(registry + PLAYER_DATA + 40 * q) + 1364, f32(u(0, 360))), m.write(situation + BEARINGS + 88 * p + 4 * q, f32(u(-180, 540)))
+        if r.random() < 0.6: m.write(distance_squared(m, situation, p, q), f32(r.choice((u(0.3, 2.5), u(0.3, 6))) ** 2))
 
 
 def made_up_open_kicks(c: PortCheck, ball: int, r: random.Random) -> None:
@@ -786,17 +928,23 @@ def made_up_open_kicks(c: PortCheck, ball: int, r: random.Random) -> None:
         for register, angle in ((UC_X86_REG_XMM0, r.choice((u(-180, 180), r.choice((-157.5, -112.5, -30.5, -22.5, 22.5, 30, 112.5, 157.5)) + u(-1, 1)))), (UC_X86_REG_XMM2, r.choice((u(-180, 180), 0.0)))):
             m.mu.reg_write(register, int.from_bytes(floats(angle), 'little'))
         c.call('kick_zone', 0, r.choice(headers + HEADER_ZONE_TYPES * 5 + list(range(1, 151))))
+    for _ in range(40 if 'offset_limit' in c.calls_of else 0):
+        m.write(second, struct.pack('<4i', r.randrange(1, 151), r.randrange(8), r.randrange(2), r.randrange(18)))
+        m.mu.reg_write(UC_X86_REG_XMM3, int.from_bytes(floats(r.choice((u(0, 30), u(20, 24)))), 'little'))
+        c.call('offset_limit', first, path, second)
     for _ in range(10):
         p, side = r.randrange(22), r.choice((-1, 1))
+        calm = bool({'add_kick_error', 'kick_with_foot'} & set(c.calls_of)) and r.random() < 0.4    # a shot at the outer half of the goal, a slow ball, nobody near: the usual error
         action, live, data = m.pointer(m.pointer(PLAYERS + 8 * p) + ACTION), m.pointer(registry + ACTION_B + 40 * p) + LIVE, m.pointer(registry + PLAYER_DATA + 40 * p)
         others, team, situation = [q for q in range(22) if q // 11 != p // 11], m.pointer(registry + TEAM_DATA + 40 * (p // 11)) + 596, m.pointer(m.pointer(action + 2744 + 0x3008) + 24)
-        kept = [(at, m.read(at, n)) for at, n in ((action, 14000), (live, 72), (data, 1700), (team, 1), (situation + 141000, 7000))]
+        kept = [(at, m.read(at, n)) for at, n in ((action, 15296), (live, 72), (data, 1700), (team, 1), (situation + 141000, 8300), (m.pointer(registry + CURSORS), 24 * 116))]
+        kept += [(at, m.read(at, n)) for q in others for at, n in ((m.pointer(registry + ACTION_STATE + 40 * q), 64), (m.pointer(registry + PLAYER_DATA + 40 * q) + 1364, 4))]
         put = lambda at, *v: m.write(action + at, floats(*v))
         byte = lambda at, *v: m.write(action + at, bytes(x & 0xff for x in v))
 
         place = made_up_place(c, r, path)
         if r.random() < 0.7: place = (side * (52.5 - u(2, 35)), place[1], u(-20, 20))
-        way, turn = [r.gauss(0, r.choice((0.02, 0.1, 0.4))) for _ in range(3)], [r.gauss(0, 1) for _ in range(4)]
+        way, turn = [r.gauss(0, 0.02 if calm else r.choice((0.02, 0.1, 0.4))) for _ in range(3)], [r.gauss(0, 1) for _ in range(4)]
         for i in range(3):
             q = near(turn, r.choice((0.0, 0.1, 0.5)) * 0.3)
             m.write(path + 136 + 40 * i, floats(*(v + i * w for v, w in zip(place, way)), *(v / math.hypot(*q) for v in q), *(r.gauss(0, 0.05) for _ in range(3))))
@@ -827,6 +975,7 @@ def made_up_open_kicks(c: PortCheck, ball: int, r: random.Random) -> None:
         if r.random() < 0.8: wish[32:44] = floats(side * 52.5, r.choice((u(0, 2.6), 0.4, u(0, 1))), r.choice((u(-3.66, 3.66), r.choice((-1, 1)) * u(1.8, 3.7), 0.0)))
         else: wish[32:44] = floats(r.choice((-1, 1)) * u(52, 58), 1.0, u(-5, 5))
         wish[16:20], wish[56:58] = struct.pack('<i', r.choice((0, 0, 0, 1, 2, 3))), bytes((r.random() < 0.2, r.randrange(5)))
+        if calm: wish[32:44] = floats(side * 52.5, u(0, 2.4), r.choice((-1, 1)) * u(1.7, 3.6))
         stick = lambda: r.choice((0.0, u(-1, 1)))
         put(COMMAND, u(0, 360), stick(), r.choice((u(0, 1), u(0, 1), u(0, 0.4), u(0.8, 1), 1.0, 0.1, 0.91)))
         m.write(action + COMMAND + 12, bytes(wish)), put(COMMAND + 316, stick(), 0.0, stick()), byte(COMMAND + 328, 0, r.randrange(4), 0, 0, r.choice((0, 1)) if plain or family == 'header' else r.choice((0, 0, 0, 0x20, 0x20, 1, 0x21, 4)))
@@ -849,15 +998,39 @@ def made_up_open_kicks(c: PortCheck, ball: int, r: random.Random) -> None:
             share = u(0, 1.1)
             stand = [v + share * (w - v) + r.gauss(0, 2) for v, w in zip(place, struct.unpack('<3f', wish[32:44]))]
             m.write(m.pointer(registry + PLAYER_DATA + 40 * other) + 1372, floats(*stand)), m.write(m.pointer(registry + PLAYER_DATA + 40 * other) + 1396, floats(*(r.gauss(0, 0.05) for _ in range(3))))
+        made_up_error_facts(m, r, p, action, live, data, situation, others)
+        if calm:
+            byte(KICK_KIND, 10), byte(9308, r.choice((11, 11, 11, 0, 9, 12, 13, 14))), byte(10068, r.randrange(3)), byte(COMMAND + 332, 0)
+            speed = u(0, 0.15)
+            put(9344, speed * math.sin(math.radians(heading)), 0.0, speed * math.cos(math.radians(heading)))
+            for q in others: m.write(distance_squared(m, situation, p, q), floats(u(12, 40) ** 2))
         scene = m.pointer(registry + 944)
         if scene:
             kept += [(at, m.read(at, 4)) for at in (scene + 140, scene + 156)]
             m.write(scene + 156, bytes([r.random() < 0.3])), m.write(scene + 140, struct.pack('<i', r.choice((23, 5))))
-        c.facts = {action: kick_facts(m, p)}
-        for name in [n for n in c.calls_of if n not in ('blocked_share', 'decode_shot_constants', 'kick_zone')]:
+        c.facts, player_before = {action: kick_facts(m, p)}, m.read(action, 15296)
+        for name in [n for n in c.calls_of if n not in ('blocked_share', 'decode_shot_constants', 'kick_zone', 'strike', 'offset_limit')]:
+            m.write(action, player_before)          # a stumble leaves another movement behind
+            if name in ('kick_error_size', 'add_kick_error', 'limit_spoiled_kick', 'kick_with_foot'):
+                sizes, velocity, spin, target = m.alloc(64), m.alloc(16), m.alloc(16), m.alloc(16)
+                aim = struct.unpack('<3f', wish[32:44])
+                angle, rise = math.atan2(aim[0] - place[0], aim[2] - place[2]) + (0.0 if calm else 1.0) * r.choice((0.0, r.gauss(0, 0.5), u(-3.1, 3.1))), math.radians(r.choice((u(0, 12), u(0, 45), u(-20, 5))))
+                speed = r.choice((u(5, 60), u(40, 130))) / 216.0
+                m.write(velocity, floats(speed * math.cos(rise) * math.sin(angle), speed * math.sin(rise), speed * math.cos(rise) * math.cos(angle)))
+                m.write(sizes, bytes(36) + struct.pack('<iff', 3, 0.0, 1.0)), m.write(spin, floats(r.gauss(0, 3), r.gauss(0, 3), r.gauss(0, 1))), m.write(target, bytes(wish[32:44]))
+                m.write(record + 56, bytes(r.choice(((0, 3), (0, 3), (0, 3), (1, 0), (1, 1), (1, 2)))))
+                if name == 'kick_with_foot':
+                    m.write(record + 32, bytes(wish[32:44]))
+                    byte(TOUCH_NUMBER, r.choice((max(0, c.facts[action].touches - 1), max(0, c.facts[action].touches - 1), r.randrange(3))))
+                    if r.random() < 0.3: byte(KICK_FLAGS, 0x91)
+                    c.call(name, m.alloc(128), action, record, velocity, spin)  # of the first argument one number is passed on that nobody reads
+                    continue
+                c.call(name, action, *{'kick_error_size': (sizes, sizes + 12, sizes + 24, sizes + 36, velocity, sizes + 40, sizes + 44), 'add_kick_error': (record, velocity, spin, target),
+                                       'limit_spoiled_kick': (velocity,)}[name])
+                continue
             most = r.choice((115.0, 105.0, 120.0, u(5, 25)))
             m.write(first, floats(5.0)), m.write(second, floats(most))
-            c.call(name, action, *{'kick_spin': (first,), 'shoot': (record,)}.get(name, (first, second)))
+            c.call(name, action, *{'kick_spin': (first,), 'shoot': (record,), 'kick_ability': (1,)}.get(name, (first, second)))
         for at, old in kept: m.write(at, old)
 
 

@@ -68,4 +68,23 @@ float direction_degrees(const Vec3& v) {
   return degrees >= 360.0F ? degrees - 360.0F : degrees;
 }
 
+Quaternion rotation_between(const Vec3& from, const Vec3& to) {
+  const Vec3 a = unit(from), b = unit(to);
+  const float half = ((b.x * a.x + b.y * a.y) + b.z * a.z) + 1.0f, sum = half + half;
+  if (sum >= 0.00001f) {
+    const float n = std::sqrt(sum);
+    return {(b.z * a.y - b.y * a.z) / n, (b.x * a.z - b.z * a.x) / n, (b.y * a.x - b.x * a.y) / n, n * 0.5f};
+  }
+  // Opposite directions: half a turn about any axis across them, found from a quarter turn of `a` about x or, when that is nearly `a`, about y.
+  const float zero = table_sine(180.0f, 1.0f), one = table_sine(90.0f, 1.0f);
+  Vec3 c{a.x, zero * a.y - one * a.z, zero * a.z + one * a.y};
+  if (!(((c.y * c.y + c.x * c.x) + c.z * c.z) * 0.9f > std::fabs((c.x * a.x + c.y * a.y) + c.z * a.z)))
+    c = {a.z * one + a.x * zero, a.y, a.z * zero - a.x * one};
+  const float along = (c.x * a.x + c.y * a.y) + c.z * a.z;
+  const Vec3 d{c.x - a.x * along, c.y - along * a.y, c.z - a.z * along};
+  const float n = std::sqrt((d.y * d.y + d.x * d.x) + d.z * d.z);
+  const Vec3 axis = n != 0.0f ? Vec3{d.x / n, d.y / n, d.z / n} : d;
+  return {axis.x, axis.y, axis.z, -4.37113883e-08f};  // the game's sine and cosine of a right angle: 1 and this
+}
+
 }  // namespace pes::math

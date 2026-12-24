@@ -18,7 +18,7 @@ struct KickSpinSetting {
   float goal_distance = 0;       // metres, as the match keeps it for the player
   int32_t asked_bend = 0;        // of the wanted kick: 0 free, 1 or 2 one side
   bool cross = false;            // action code 19. Meaning not established
-  uint8_t clip_part = 0;         // byte 1 of the animation's description: with which part it meets the ball
+  uint8_t clip_touches = 0;      // how often the movement touches the ball (byte 1 of the animation description)
   Bend bend = Bend::None;        // chosen way round the opponents
   Vec3 limb;                     // metres per frame: the part that meets the ball
 };

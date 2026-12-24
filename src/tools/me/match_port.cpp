@@ -9,6 +9,8 @@
 #include <vector>
 
 #include "match/ball_contacts.h"
+#include "match/foot_contact.h"
+#include "match/kick_error.h"
 #include "match/set_piece.h"
 #include "match/shot.h"
 
@@ -319,10 +321,10 @@ struct OpenKick {
     k.as<uint8_t>(12, kicker.with_left), k.as<uint8_t>(13, kicker.clip_known), k(16, kicker.position), k(28, kicker.last_position), k(40, kicker.run), k(52, kicker.run_direction);
     k(56, kicker.facing), k(60, kicker.facing_at_kick), k(64, kicker.approach), k(68, kicker.turned_from), k(72, kicker.turned_share);
     k(76, a.heading), k(77, a.curl), k(78, a.weak_foot), k(79, a.strength), k(80, a.kicking_power), k.as<uint8_t>(81, a.left_footed), k(82, skills);
-    a.long_shot_skill = (skills & 0x80) != 0;
+    a.skills = skills;
     k(84, kick.speed.aim), k(96, kick.speed.power), k.as<int32_t>(100, kick.speed.special_action), k(104, strength);
     if (strength >= 0) kick.speed.opponent_strength = static_cast<uint8_t>(strength);
-    k(108, kick.attacks), k(112, kick.goal_distance), k(116, kick.asked_bend), k.as<uint8_t>(120, kick.cross), k(121, kick.clip_part), k(122, kick.bend), k(124, kick.limb);
+    k(108, kick.attacks), k(112, kick.goal_distance), k(116, kick.asked_bend), k.as<uint8_t>(120, kick.cross), k(121, kick.clip_touches), k(122, kick.bend), k(124, kick.limb);
     std::vector<uint8_t> whole(kPathSize);
     if (b[4].size != kPathStart + kPathSize - kPathEnd) throw std::runtime_error("the short path has another size");
     std::memcpy(whole.data(), b[4].data, kPathStart), std::memcpy(whole.data() + kPathEnd, b[4].data + kPathStart, kPathSize - kPathEnd);
@@ -348,6 +350,125 @@ struct OpenKick {
   MatchRandom random;
   uint32_t flags = 0;
 };
+
+// What the error of a kick asks beyond that, packed by port_check.py.
+struct ErrorKick : OpenKick {
+  ErrorKick(Blocks b, const PortBlock& facts) : OpenKick(b), error{kick} {
+    const Memory f(facts, false);
+    KickAbilities& a = kicker.abilities;
+    int32_t duel = -1, challenged = 0;
+    f(0, a.finishing), f(1, a.low_pass), f(2, a.lofted_pass), f(3, kicker.state), f(4, kicker.stance), f(8, a.skills), f(16, kicker.run_kmh), f(20, kicker.run_effort);
+    f.as<uint8_t>(24, kicker.short_hop), f.as<uint8_t>(25, error.to_goalkeeper), f(28, error.stick_direction), f(32, error.pace);
+    f.as<uint8_t>(36, error.exact_direction), f.as<uint8_t>(37, error.aimed_at_height), f.as<uint8_t>(38, error.by_user), f.as<uint8_t>(39, error.assisted);
+    f(40, duel), f(44, challenged);
+    if (duel >= 0) error.duel_strength = static_cast<uint8_t>(duel);
+    if (challenged) {
+      KickErrorSetting::Challenger& c = error.challenger.emplace();
+      f(48, c.strength), f.as<uint8_t>(49, c.tackling), f(50, c.frames_since), f(52, c.distance);
+    }
+    for (size_t i = 0; i < error.opponents.size(); ++i) {
+      const Memory o(facts, false, 56 + 20 * i);
+      int32_t present = 0;
+      o(0, present);
+      if (!present) continue;
+      NearbyOpponent& n = error.opponents[i].emplace();
+      o(4, n.distance_squared), o(8, n.direction), o(12, n.facing), o(16, n.doing), o(17, n.state), o.as<uint8_t>(18, n.goalkeeper);
+    }
+    error.goal_half_width = goal.half_width, error.goal_height = goal.height;
+  }
+  KickErrorSetting error;
+};
+
+void run_kick_ability(Blocks b) {  // open kick, error facts, result
+  ErrorKick o(b, b[8]);
+  float ability = kick_ability(o.kicker, o.kick);
+  Memory(b[9], true)(0, ability);
+}
+
+void run_kick_pressure(Blocks b) {  // open kick, error facts, result
+  ErrorKick o(b, b[8]);
+  float pressure = kick_pressure(o.kicker, o.kick, o.error.opponents);
+  Memory(b[9], true)(0, pressure);
+}
+
+void run_kick_error_size(Blocks b) {  // open kick, error facts, velocity; direction, height, speed, mishit, share, touch
+  ErrorKick o(b, b[8]);
+  Vec3 velocity;
+  Memory(b[9], false)(0, velocity);
+  ErrorSize size = kick_error_size(o.kicker, velocity, o.error, o.random);
+  o.finish(b, size.with_the_ball);
+  for (int i = 0; ErrorRange* range : {&size.direction, &size.height, &size.speed}) {
+    const Memory m(b[10 + i++], true);
+    m(0, range->limit), m(4, range->chance), m(8, range->width);
+  }
+  Memory(b[13], true)(0, size.mishit), Memory(b[14], true)(0, size.share), Memory(b[15], true)(0, size.touch);
+}
+
+void spoil(Blocks b, bool wrapped) {  // open kick, error facts, record, velocity, spin, aim, stumble
+  ErrorKick o(b, b[8]);
+  PlannedKick plan;
+  uint8_t no_spin_kind = 3;
+  Memory(b[9], false)(57, no_spin_kind), Memory(b[10], false)(0, plan.velocity), Memory(b[11], false)(0, plan.spin), Memory(b[12], false)(0, plan.aim);
+  plan.no_spin = no_spin_kind != 3;
+  std::optional<Stumble> stumble;
+  const Memory f(b[b.size() - 1], false);
+  int32_t stumbles = 0;
+  if (f(0, stumbles); stumbles) {
+    Stumble& s = stumble.emplace();
+    f(4, s.clip), f.as<uint8_t>(6, s.clip_known), f(7, s.clip_touches), f(8, s.pace);
+  }
+  FootKick foot;
+  foot.spoiled = true;
+  const Memory r(b[9], true);
+  if (wrapped) {
+    Touch touch;
+    uint8_t number = 0;
+    int32_t flags = 0;
+    Memory(b[13], false)(0, number), Memory(b[7], false)(0, flags);
+    touch = {number, (flags & 0x80) != 0};
+    foot = kick_with_foot(o.kicker, plan, o.error, touch, stumble, o.random);
+    number = static_cast<uint8_t>(foot.next_touch);
+    Memory(b[13], true)(0, number);
+    if (foot.pass) r(4, *foot.pass);
+  } else {
+    foot.kick = add_kick_error(o.kicker, plan, o.error, stumble, o.random);
+  }
+  SpoiledKick& kick = foot.kick;
+  o.finish(b, kick.with_the_ball);
+  if (!kick.no_spin) no_spin_kind = 3;
+  if (foot.spoiled) r(57, no_spin_kind), r(272, kick.turned), r(276, kick.raised), r(280, kick.faster), r(284, kick.off_centre);
+  Memory(b[10], true)(0, kick.velocity), Memory(b[11], true)(0, kick.spin);
+}
+void run_add_kick_error(Blocks b) { spoil(b, false); }
+void run_kick_with_foot(Blocks b) { spoil(b, true); }  // before the stumble: number of the touch
+
+void run_strike(Blocks b) {  // velocity, spin, turn, tilt, power, offset; ball's velocity and spin
+  FootStroke s;
+  Memory(b[0], false)(0, s.velocity), Memory(b[1], false)(0, s.spin), Memory(b[2], false)(0, s.turn), Memory(b[3], false)(0, s.tilt), Memory(b[4], false)(0, s.power);
+  Memory(b[5], false)(0, s.offset.side), Memory(b[5], false)(4, s.offset.up);
+  StruckBall ball = strike(s);
+  Memory(b[6], true)(0, ball.velocity), Memory(b[7], true)(0, ball.spin);
+}
+
+void run_offset_limit(Blocks b) {  // path, movement (type, height step, swing, zone), pace; limit
+  const World w = world(b[0], b[1], b[2]);
+  BallPath path;
+  ball_path({b[3], false}, path);
+  std::array<int32_t, 4> m{};
+  float pace = 0;
+  Memory(b[4], false)(0, m), Memory(b[5], false)(0, pace);
+  const KickMotion motion{static_cast<int16_t>(m[0]), static_cast<int8_t>(m[1]), static_cast<int8_t>(m[3]), static_cast<int8_t>(m[2])};
+  BallOffset limit = offset_limit(motion, path, w.world, pace);
+  Memory(b[6], true)(0, limit.side), Memory(b[6], true)(4, limit.up);
+}
+
+void run_limit_spoiled_kick(Blocks b) {  // open kick, error facts, velocity
+  ErrorKick o(b, b[8]);
+  Vec3 velocity;
+  Memory(b[9], false)(0, velocity);
+  LimitedKick kick = limit_spoiled_kick(o.kicker, velocity, o.error, o.random);
+  o.finish(b, kick.with_the_ball), Memory(b[9], true)(0, kick.velocity);
+}
 
 void run_rise_limits(Blocks b) {  // open kick, least, most
   OpenKick o(b);
@@ -451,6 +572,14 @@ const std::map<std::string, Entry> kFunctions{
     {"kick_speed", {10, run_kick_speed}},
     {"kick_spin", {9, run_kick_spin}},
     {"shoot", {15, run_shoot}},
+    {"kick_ability", {10, run_kick_ability}},
+    {"kick_pressure", {10, run_kick_pressure}},
+    {"kick_error_size", {16, run_kick_error_size}},
+    {"add_kick_error", {14, run_add_kick_error}},
+    {"kick_with_foot", {15, run_kick_with_foot}},
+    {"strike", {8, run_strike}},
+    {"offset_limit", {7, run_offset_limit}},
+    {"limit_spoiled_kick", {10, run_limit_spoiled_kick}},
     {"kick_zone", {4, run_kick_zone}},
     {"blocked_share", {6, run_blocked_share}},
     {"decode_shot_constants", {3, run_decode_shot_constants}},

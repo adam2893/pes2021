@@ -31,4 +31,7 @@ inline float turn(float from, float to) {
   return d - (d >= 0.0f ? 1.0f : -1.0f) * 360.0f;
 }
 
+// The shortest rotation from one direction to the other (0x140A933C0).
+Quaternion rotation_between(const Vec3& from, const Vec3& to);
+
 }  // namespace pes::math

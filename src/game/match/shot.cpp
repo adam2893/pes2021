@@ -74,7 +74,7 @@ float foot_rise(const Kicker& k, const ShotSetting& s, const Attempt& shot, uint
   float most = s.tuning.normal.rise_gauge_max;
   if (s.style.controlled) most = most + (ramp_up(distance, 15.0f, 25.0f) * 0.95f - 0.2f);
   float share = power_share;
-  if (s.style.controlled && k.abilities.long_shot_skill) share = share * 0.95f;
+  if (s.style.controlled && k.abilities.has(Skill::LongRangeCurler)) share = share * 0.95f;
   if (shot.weak_105 && k.motion.height_step == 0 && share <= 0.45f) share = 0.45f;
   const float rise = math::crt_pow(share, std::fmax(0.0f, table.rise_rate) + 1.0f) * (most - table.rise_gauge_min) + table.rise_gauge_min;
   const float risen = rise - (kick.path.point(1).position.y - 0.108685933f) / (rise / kGravity);
@@ -214,7 +214,7 @@ float blocked_share(const Vec3& ball, const Vec3& aim, float distance, std::span
 float shot_speed(const Kicker& k, const ShotSetting& s, float power, MatchRandom& random, bool& with_the_ball) {
   const float rate = s.kick.speed.world.steps_per_second;
   if (s.distance_rule) return per_frame(ramp_up(s.kick.goal_distance, 24.0f, 30.0f) * 30.0f + 70.0f, rate);
-  const float wanted = power_curve(s, power, k.abilities.long_shot_skill, k.abilities.kicking_power);
+  const float wanted = power_curve(s, power, k.abilities.has(Skill::LongRangeCurler), k.abilities.kicking_power);
   const KickSpeed most = kick_speed(k, {5.0f, k.action == kActionOf43 ? 105.0f : 115.0f}, s.kick.speed, random);
   with_the_ball |= most.with_the_ball;
   return per_frame(wanted <= most.limits.most ? std::fmax(most.limits.least, wanted) : most.limits.most, rate);

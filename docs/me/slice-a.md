@@ -159,11 +159,16 @@ is written and not run yet; the sixth match (ball in the hands of a player) was 
 `port_check.py swap` runs the frames of a running match in the emulator and lets the port take the place of the original functions: start of the ball's frame, its step, contacts, goal line, end of the frame, set-up of a restart and choice of the kick. The kick
 itself also needs values that the original works out on the way, so it is compared and not replaced. Afterwards the match is compared with the recording of the unchanged game.
 
-| Match | Frames | Calls with a difference | Against the recording of the game |
-|---|---|---|---|
-| throw-in | 24, with the kick | 0 of 123 | 22 frames, 285 areas of memory, no difference |
+| Match | Frames with the port | Calls with a difference | Against the original offline | Against the recording of the game |
+|---|---|---|---|---|
+| throw-in (k99) | 24 | 0 of 123 | 25 frames, no difference | 22 frames, no difference |
+| volley (k22) | 76 | 0 of 383 | 77 frames, no difference | 53 frames, no difference |
+| goal kick (k98) | 84 | 0 of 423 | 85 frames, no difference | 77 frames, no difference |
+| corner (k18) | 100 | 0 of 503 | 101 frames, no difference | 101 frames; 2 differ, the two that the unchanged original also gives: the frame of the image and frame 2200, which the recorder read in the middle of a step |
+| free kick (k25) | 100 | 0 of 503 | 101 frames, no difference | 101 frames, no difference |
 
-The volley, free kick, goal kick, corner and header are running or still to run.
+285 areas of memory are compared in each frame: ball, path, players, their movements and generators, match information. The kick lies inside each stretch. So the port can carry the ball of a running match, with players, animations and rules of the original around it,
+and nothing in the match notices. The header (k21) is still to run, and no match offers a shot in open play yet.
 
 ### Search for obstacles
 
@@ -184,7 +189,7 @@ Criterion, written before the comparison: the contacts of a movement are the sam
 |---|---|---|
 | 300 | 272 | 297 |
 
-The rules alone reproduce the recorded sort keys (1,685 of 1,685 calls at the post) and, from the same inputs, the answers of the inner search (4,122 of 4,130). Test: `ball_collision`, which fails when one of the two numbers in the table gets smaller.
+The rules alone reproduce the recorded sort keys (1,685 of 1,685 calls at the post) and, from the same inputs, the answers of the inner search (4,122 of 4,130). Test: `ball_collision`, which fails when one of the two numbers in the table gets smaller; it notices 18 of 18 deliberate faults (`faults.py search`).
 
 Limits: the ball that the physics engine moves turns, which changes the last bits of the inner search; now and then one halving goes the other way, and the contact is found some steps of 1/256 earlier or later (up to 8 cm along a post in a frame of 66 cm). After a
 contact the physics engine lets its own ball bounce until the match steers it back; the port starts the next search from the ball's own place. Which boards and stands belong to a stadium is not studied; the file names used here come from one running match. Contacts with

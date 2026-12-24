@@ -5,7 +5,8 @@ expects a mismatch. Criteria P-5 of docs/me/poc-ball-criteria.md and F1-8 of doc
 <calls.bin>, <cases.bin>: several files with commas between them.
 usage (from the repository root): faults.py ball <cases.bin> <scratch directory>
                                   faults.py math tests/game/crt_math.txt <scratch directory>
-                                  faults.py path|launch|kick|touch|contact|setpiece|choice|aim <calls.bin of port_check.py> <scratch directory>
+                                  faults.py path|launch|kick|touch|frame|contact|setpiece|choice|aim <calls.bin of port_check.py> <scratch directory>
+                                  faults.py search recorded <scratch directory>
                                   faults.py numbers:<source file> <calls.bin of port_check.py> <scratch directory> [<earlier output>]
 numbers: changes every number in the source, one at a time, and lists the changes that no recorded call notices. With an earlier output of the
 same source only the changes that it lists are tried again, on other calls.
@@ -400,6 +401,29 @@ FRAME_FAULTS = [
     ('path not renewed', FRAME, '  rebuild_path(ball, path, s.touch.constants, s.touch.world, s.situation);\n', ''),
     ('keeper of the ball', FRAME, 's.in_scene ? BallKeeper::Scene : s.in_hands', 's.in_hands'),
 ]
+SEARCH, MESH = 'src/game/match/ball_collision.cpp', 'src/engine/formats/geom/geom.cpp'
+# The test reads its recorded movements itself: give any word for the calls file. It counts movements, so only a fault that makes fewer of them equal is noticed.
+SEARCH_FAULTS = [
+    ('none (must pass)', SEARCH, '', ''),
+    ('ball of the inner search as large as the ball', SEARCH, 'kCore = 0.9f', 'kCore = 1.0f'),
+    ('first look with the ball itself', SEARCH, 'kReach = kBallRadius + 0.01f', 'kReach = kBallRadius'),
+    ('first look 2 cm larger', SEARCH, 'kReach = kBallRadius + 0.01f', 'kReach = kBallRadius + 0.02f'),
+    ('no limit of the faces', SEARCH, 'kMostFaces = 32', 'kMostFaces = 1000'),
+    ('groups of three', SEARCH, 'kGroup = 4', 'kGroup = 3'),
+    ('groups of five', SEARCH, 'kGroup = 4', 'kGroup = 5'),
+    ('one halving less', SEARCH, 'kHalvings = 8', 'kHalvings = 7'),
+    ('faces in the order of the file', SEARCH, '    std::ranges::stable_sort(candidates, {}, &Candidate::order);\n', ''),
+    ('face seen from behind counts', SEARCH, 'if (height < 0) return {};', ''),
+    ('touch at the start not first', SEARCH, 'return distance - radius;', 'return 0.0f;'),
+    ('touch at the start does not count', SEARCH, 'ball.at(earliest.value_or(0))', 'ball.at(earliest.value_or(kSteps))'),
+    ('face touched last in the group', SEARCH, '*time < *earliest', '*time > *earliest'),
+    ('place at the end of the frame', SEARCH, 'const Vec3 place = ball.at(earliest.value_or(0));', 'const Vec3 place = to;'),
+    ('time without the walk', SEARCH, 'const float step = half + half;', 'return low; const float step = half + half;'),
+    ('place on the face, not between ball and face', SEARCH, 'plus(touch.place, -depth / 2, contact.normal)', 'touch.place'),
+    ('edges of a face not looked at', SEARCH, 'if (!first) return {};', 'return {};'),
+    ('order by time, not by way', SEARCH, 'return time * time * size;', 'return time;'),
+    ('face with its other side', SEARCH, 'crossed(corners[1] - corners[0], corners[2] - corners[0])', 'crossed(corners[2] - corners[0], corners[1] - corners[0])'),
+]
 # suite: sources of the test, faults, start of the test's command line
 SUITES = {'ball': ((MOTION, DECODER, 'tests/game/ball_motion_replay_test.cpp', CRT), BALL_FAULTS, []),
           'path': (PORT_TEST, PATH_FAULTS, []),
@@ -408,11 +432,12 @@ SUITES = {'ball': ((MOTION, DECODER, 'tests/game/ball_motion_replay_test.cpp', C
           'touch': (PORT_TEST, TOUCH_FAULTS, []),
           'frame': (PORT_TEST, FRAME_FAULTS, []),
           'contact': (PORT_TEST, CONTACT_FAULTS, []),
+          'search': ((SEARCH, MESH, 'tests/game/ball_collision_test.cpp', MOTION, PATH, LAUNCH, DECODER, CRT, ANGLE), SEARCH_FAULTS, []),
           'setpiece': (PORT_TEST, SET_PIECE_FAULTS, []),
           'choice': (PORT_TEST, CHOICE_FAULTS, []),
           'aim': (PORT_TEST, AIM_FAULTS, []),
           'math': ((CRT, ANGLE, 'src/tools/me/crt_check.cpp'), MATH_FAULTS, ['verify'])}
-COMPILE = ['c++', '-std=c++20', '-O2', '-ffp-contract=off']
+COMPILE = ['c++', '-std=c++20', '-O2', '-ffp-contract=off', '-Isrc/engine']
 
 
 def compiled(source: str, to: str, include: str) -> str:

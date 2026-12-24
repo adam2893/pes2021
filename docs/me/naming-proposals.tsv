@@ -200,3 +200,95 @@
 0x140a57750	Ball_GetPlayedShare	probable	no	+10540 as minutes and seconds, divided, limited to 0 to 1; only used by 0x140873BA0
 0x140873ba0	BallModel_UpdateWear	guess	no	writes the share to +96 of the object that draws the ball
 0x140a6bf50	MatchInfo_IsClockRunning	probable	no	from phase (+4460), restart (+4564) and one flag; read
+0x140425a90	BallControl_FinishFrame	confirmed	no	holder, touches, scene or hands, new path, report; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140425e20	BallControl_FollowGoalLine	confirmed	no	side of the goal and the net after it; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140456290	GoalNet_TouchBall	confirmed	no	chooses the net by the side of the ball and keeps whether it was touched; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x1404aa610	GoalNet_Create	confirmed	no	creates the inner and the outer net of one goal; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x1404aa790	GoalNet_MoveBall	confirmed	no	one step of the ball against mesh, cords and ground rope; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x1404bece0	GoalNet_ScaleCorner	confirmed	no	corner of a face from percent of the goal to metres; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x14058f0f0	KickRecord_Clear	confirmed	no	the empty record that every player starts a frame with; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x1406d9540	Shot_PowerCurve	confirmed	no	part of the speed range from the power; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x1406d9a90	Kick_ChooseBend	confirmed	no	way round the opponents for a computer player; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x1406db080	Pass_FindOpponentNearWay	confirmed	no	opponent close to the way of the ball; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x1406db3e0	Pass_InterceptionRisk	confirmed	no	danger that an opponent gets to the pass; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x1406dbb30	Pass_SpeedAtReceiver	confirmed	no	wanted speed of a ground pass at its end; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x1406dc250	Shot_BlockedShare	confirmed	no	rating of the opponents between ball and goal; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x1406dd4a0	Pass_ChangesSides	confirmed	no	is it a pass to the other wing; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x1406dda60	Pass_CrossesFromWing	confirmed	no	is it a pass from the wing into the middle; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x1406ddf00	Pass_LobsOverOpponent	confirmed	no	low pass lifted over a near opponent; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140717c50	Kick_ApplyFootError	confirmed	no	the error of a kick with the foot, with the contact of foot and ball; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x1407198e0	Kick_FillOwnNextTouch	confirmed	no	kick record for the own second touch of a movement with several; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x14071e050	Kick_GetRiseLimits	confirmed	no	lowest and highest rise that a movement allows; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140720bd0	Kick_StrikeBall	confirmed	no	velocity and spin of the ball after the foot met it off the middle; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x1407212a0	Kick_GetFootVelocity	confirmed	no	the movement of a foot that would give the wanted velocity and spin; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140721630	Kick_GetSpin	confirmed	no	spin of a kick with the player taken from the record; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140723de0	Kick_GetZone	confirmed	no	zone of the kick from direction and height; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x14080eba0	LoftedPass_GetGaugePlace	confirmed	no	where a lofted pass with this power would land; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x14080ede0	Shot_Speed	confirmed	no	speed of a shot from power, ability and movement; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x14080fa80	Kick_FillCross	confirmed	no	kick record of a cross; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140810010	Kick_FillClearance	confirmed	no	kick record of a clearance; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140810510	Kick_FillFreeKickAtHeight	confirmed	no	kick record of a free kick at a chosen height; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x1408145b0	Kick_FillKickOff	confirmed	no	kick record of a kick-off; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140814640	Kick_FillLoftedPass	confirmed	no	kick record of a lofted pass; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140816c80	Kick_FillStill	confirmed	no	kick record of a ball at rest; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140817af0	Kick_FillChipShot	confirmed	no	kick record of a chip shot; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140818f40	Kick_FillShotAtTeamMate	probable	no	read; asks for a receiver that the caller has already excluded, so it never runs
+0x140819200	Kick_FillGroundPass	confirmed	no	kick record of a pass along the ground; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x14081b7b0	Kick_FillPush	confirmed	no	kick record of a short push of the ball; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x14081b950	Kick_FillThroughPass	confirmed	no	kick record of a through pass; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x14081d460	ThroughPass_GetBend	confirmed	no	bend of a through pass round the opponents; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x14083c590	Kick_LimitSpoiledKick	confirmed	no	limits of speed and rise after the error; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140865bd0	KickSolver_BounceTime	confirmed	no	frames that a number of bounces takes, used four times by method 1; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140865f20	KickSolver_BounceInTime	confirmed	no	method 1; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140866b60	KickSolver_LoftedPass	confirmed	no	method 0 for a pass with a height; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140868500	KickSolver_ReachInTime	confirmed	no	method 0 for anything but a pass; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140868ad0	KickSolver_PassAlongGround	confirmed	no	method 0 for a pass without a height; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140869500	KickSolver_DropAtTime	confirmed	no	method 8 (jump table at 0x140865EF8 read); read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140869d10	KickSolver_FixedSpeed	confirmed	no	method 3; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x14086a3f0	KickSolver_ArriveWithSpeed	confirmed	no	method 2; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x14086ab90	KickSolver_Lob	confirmed	no	method 7 (jump table at 0x140865EF8 read); read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x14086b520	KickSolver_ThrowVelocity	confirmed	no	first guess of method 1: velocity without air that reaches a place after so many frames; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x14086b690	KickSolver_ShotAtHeight	confirmed	no	method 6 (jump table at 0x140865EF8 read); read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x14086c100	KickSolver_DefaultSpin	confirmed	no	spin when the record asks for none; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x14086c1a0	Ball_PrepareNoSpin	confirmed	no	side forces of a ball without spin; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x14086f9b0	BallContacts_LimbNormal	confirmed	no	direction in which a limb sends the ball back; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x14086fc60	BallContacts_ObstacleNormal	confirmed	no	direction in which a hard obstacle or a body sends the ball back; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140871da0	Ball_BeginFrame	confirmed	no	keeps the last state, clears the events of the frame; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x1408723d0	Pitch_GetSurface	confirmed	no	surface of the pitch from the weather; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x1408724a0	Ball_MovePhysicsBody	confirmed	no	gives the new place to the body in the physics library; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140872570	Ball_RebuildPath	confirmed	no	works the path out anew from the state of the ball; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140872c10	Ball_WriteReport	confirmed	no	what the other systems read about the ball; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140875170	Ball_BounceOffBody	confirmed	no	rebound off a goal, board or body; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140875580	Ball_BounceSpin	confirmed	no	spin after a rebound; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140875a10	Ball_BounceVelocity	confirmed	no	velocity after a rebound; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140875550	BallPhysics_MomentumToSpin	confirmed	no	angular momentum times the inverse of the moment of inertia (0x14349F780); read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140875970	Ball_RelativeSpin	confirmed	no	spin seen along the flight; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140a510f0	Pass_GetTargetZone	confirmed	no	zone of the target seen from the defending team, 0 to 4; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140a513a0	Team_GetMidfieldLine	confirmed	no	middle of the team's midfield, at least 7.8 m in front of its last line; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140a6cfd0	BallPath_SeenSpin	confirmed	no	turn of the ball between two places of the path; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140a72e70	Pitch_GetArea	confirmed	no	inside, past the touchline or past the goal line; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140a907c0	Geometry_LineMeetsSphere	confirmed	no	both places where a line cuts a sphere; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x140a93a70	GoalNet_TestFace	confirmed	no	does the way of the ball cross one face; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x144038e80	BallContacts_PartOfGoal	confirmed	no	post, bar or frame behind the line; relocated ordinary function; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x141e61150	ShotConstants_Decode	confirmed	no	section shoot.o of constant_player.bin; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x141e61360	ShotConstants_NameFields	confirmed	no	names of the fields of section shoot.o; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x141e6a0a0	LoftedPassConstants_Decode	confirmed	no	section flypass.o of constant_player.bin; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x141e7e270	GroundPassConstants_Decode	confirmed	no	section grounderpass.o of constant_player.bin; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x141e7e440	GroundPassConstants_NameFields	confirmed	no	names of the fields of section grounderpass.o; read and ported; equal to the original in the oracle on recorded calls (slice-a.md)
+0x1418bee90	PhysSweep_FindTime	probable	no	time of contact of a moving ball and a face in 256 steps; behavioural port ball_collision, 272 of 300 movements
+0x1418c9e60	PhysGjk_BallMeetsFace	probable	no	inner search for one part of the way; the port gives 4,122 of 4,130 recorded answers
+0x1418c2c10	PhysTouch_BallFace	probable	no	contact of the full ball with one face at a given time; behavioural port ball_collision
+0x141644ba0	PhysSweep_SortKey	probable	no	squared way of a ball until it touches a polygon; 1,685 of 1,685 recorded calls equal
+0x141648fb0	PhysSweep_InsertSorted	probable	no	sorted list of at most 32 faces, equal keys keep their order; read, and counted in 300 recorded movements
+0x1406e6d10	Action_GetTouchPoint	probable	no	read; place and velocity of the touching limb, given to the kick error
+0x1406e8690	Action_GetTouchPlaceA	guess	no	read; one of two places of a numbered touch, scaled with the body height and mirrored; foot or ball not settled
+0x1406e8cc0	Action_GetTouchPlaceB	guess	no	read; the other place of a numbered touch, turned and scaled in the same way; foot or ball not settled
+0x1406ea110	Action_GetPace	probable	no	read; velocity of the player from the movement of one frame
+0x1406ea340	Action_FindPressingOpponent	probable	no	read; opponent close enough to disturb the kick, 255 for none
+0x140724740	Action_AnimationIsKnown	probable	no	read; kick stage 8 to 10 and the movement is in the table
+0x140a62690	Team_GetKeeper	probable	no	read; the player in goal of a team, 255 for none
+0x140a638c0	Player_IsKeeper	probable	no	read; compares with the result of 0x140A62610 for the team of the player
+0x140a62d90	Roster_GetPlayerId	probable	no	read; +232 of the entry in the squad list
+0x141afdf10	Motion_GetStep	probable	no	read; movement of the clip in one frame
+0x1406b03d0	Motion_GetTouchFrame	probable	no	read; frame of the numbered touch for a playing speed
+0x1408735e0	BallModel_WetPitchSpray	probable	no	read; only the drawn ball, random numbers of its own

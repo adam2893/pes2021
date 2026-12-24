@@ -7,116 +7,116 @@
 0x140424fc0	78	ball	understood	message 20	
 0x140425010	2186	ball	ported	ball_control	BallControl_SolveTouches
 0x1404258b0	191	ball	understood	picture and sound	
-0x140425a90	818	ball	ported	ball_frame	
-0x140425e20	1360	ball	ported	ball_frame	
+0x140425a90	818	ball	ported	ball_frame	BallControl_FinishFrame
+0x140425e20	1360	ball	ported	ball_frame	BallControl_FollowGoalLine
 0x140445670	105	helper	ported	see port_check.py	
-0x140456290	133	helper	ported	goal_net	
+0x140456290	133	helper	ported	goal_net	GoalNet_TouchBall
 0x14046f230	47	helper	ported	see port_check.py	Vector_DirectionDegrees
-0x1404aa610	377	helper	ported	goal_net	
-0x1404aa790	1902	helper	ported	goal_net	
-0x1404bece0	185	helper	ported	goal_net	
-0x14058f0f0	289	helper	ported	kick_solver	
-0x1406b03d0	358	helper	ported	see port_check.py	
+0x1404aa610	377	helper	ported	goal_net	GoalNet_Create
+0x1404aa790	1902	helper	ported	goal_net	GoalNet_MoveBall
+0x1404bece0	185	helper	ported	goal_net	GoalNet_ScaleCorner
+0x14058f0f0	289	helper	ported	kick_solver	KickRecord_Clear
+0x1406b03d0	358	helper	ported	see port_check.py	Motion_GetTouchFrame
 0x1406b0ed0	82	helper	ported	see port_check.py	MotionInfo_Get
 0x1406b4000	991	kick	ported	restart_aim	Penalty_GetTargetErrorSize
-0x1406d9540	1352	helper	ported	shot	
-0x1406d9a90	2527	helper	ported	kick_spin	
-0x1406db080	850	helper	ported	passing_lanes	
-0x1406db3e0	1865	helper	ported	passing_lanes	
-0x1406dbb30	1809	helper	ported	ground_pass	
-0x1406dc250	1299	helper	ported	shot	
-0x1406dd4a0	1460	helper	ported	passing_lanes	
-0x1406dda60	394	helper	ported	passing_lanes	
-0x1406ddf00	854	helper	ported	passing_lanes	
+0x1406d9540	1352	helper	ported	shot	Shot_PowerCurve
+0x1406d9a90	2527	helper	ported	kick_spin	Kick_ChooseBend
+0x1406db080	850	helper	ported	passing_lanes	Pass_FindOpponentNearWay
+0x1406db3e0	1865	helper	ported	passing_lanes	Pass_InterceptionRisk
+0x1406dbb30	1809	helper	ported	ground_pass	Pass_SpeedAtReceiver
+0x1406dc250	1299	helper	ported	shot	Shot_BlockedShare
+0x1406dd4a0	1460	helper	ported	passing_lanes	Pass_ChangesSides
+0x1406dda60	394	helper	ported	passing_lanes	Pass_CrossesFromWing
+0x1406ddf00	854	helper	ported	passing_lanes	Pass_LobsOverOpponent
 0x1406e2c30	146	kick	understood	record of the pass kick	
 0x1406e2ea0	872	kick	ported	kick_choice	Kick_SolveAndApplyError
 0x1406e3210	2712	kick	ported	restart_aim	SetPiece_PrepareKick
 0x1406e47a0	6060	kick	ported	kick_choice	AnimePlayer_FillKickRecord
 0x1406e6660	69	helper	ported	see port_check.py	AnimePlayer_GetAbility
 0x1406e6bf0	75	helper	ported	match_random	AnimePlayer_RandomBelow
-0x1406e6d10	1032	helper	ported	see port_check.py	
-0x1406e8690	242	helper	ported	see port_check.py	
-0x1406e8cc0	216	helper	ported	see port_check.py	
-0x1406ea110	135	helper	ported	see port_check.py	
-0x1406ea340	593	helper	ported	see port_check.py	
+0x1406e6d10	1032	helper	ported	see port_check.py	Action_GetTouchPoint
+0x1406e8690	242	helper	ported	see port_check.py	Action_GetTouchPlaceA
+0x1406e8cc0	216	helper	ported	see port_check.py	Action_GetTouchPlaceB
+0x1406ea110	135	helper	ported	see port_check.py	Action_GetPace
+0x1406ea340	593	helper	ported	see port_check.py	Action_FindPressingOpponent
 0x1406eaa10	216	helper	ported	match_random	AnimePlayer_RandomSigned
 0x1406ebf30	80	helper	ported	match_random	AnimePlayer_RandomChance
-0x140717c50	628	helper	ported	kick_error	
-0x1407198e0	705	helper	ported	kick_choice	
+0x140717c50	628	helper	ported	kick_error	Kick_ApplyFootError
+0x1407198e0	705	helper	ported	kick_choice	Kick_FillOwnNextTouch
 0x14071cde0	2419	helper	ported	ground_pass	AnimePlayer_GetKickHeightWindow
 0x14071d770	1548	helper	ported	kick_ability	AnimePlayer_GetKickAbility
-0x14071e050	1109	helper	ported	kick_motion	
+0x14071e050	1109	helper	ported	kick_motion	Kick_GetRiseLimits
 0x14071ecf0	6124	helper	ported	kick_speed	AnimePlayer_GetKickTopSpeed
 0x140720ae0	238	helper	ported	foot_contact	Kick_ContactBall
-0x140720bd0	1737	helper	ported	foot_contact	
-0x1407212a0	910	helper	ported	foot_contact	
-0x140721630	464	helper	ported	kick_spin	
+0x140720bd0	1737	helper	ported	foot_contact	Kick_StrikeBall
+0x1407212a0	910	helper	ported	foot_contact	Kick_GetFootVelocity
+0x140721630	464	helper	ported	kick_spin	Kick_GetSpin
 0x140721800	6942	helper	ported	kick_spin	AnimePlayer_PlanKickSpin
 0x140723320	1636	helper	ported	kick_ability	AnimePlayer_GetKickPressure
-0x140723de0	769	helper	ported	kick_motion	
-0x140724740	138	helper	ported	see port_check.py	
+0x140723de0	769	helper	ported	kick_motion	Kick_GetZone
+0x140724740	138	helper	ported	see port_check.py	Action_AnimationIsKnown
 0x140731bb0	0	kick	understood	copies a record	
 0x140731d80	1840	helper	ported	set_piece	SetPiece_ApplyError
 0x1407324b0	2192	helper	ported	set_piece	SetPiece_DrawError
 0x14080e9d0	455	helper	ported	set_piece	SetPiece_GetDirectShotSpeed
-0x14080eba0	314	helper	ported	lofted_pass	
-0x14080ede0	475	helper	ported	shot	
+0x14080eba0	314	helper	ported	lofted_pass	LoftedPass_GetGaugePlace
+0x14080ede0	475	helper	ported	shot	Shot_Speed
 0x14080efc0	2747	helper	ported	shot	Shot_GetLaunchVelocity
-0x14080fa80	1420	kick	ported	lofted_pass	
-0x140810010	447	kick	ported	through_pass	
+0x14080fa80	1420	kick	ported	lofted_pass	Kick_FillCross
+0x140810010	447	kick	ported	through_pass	Kick_FillClearance
 0x1408101d0	821	kick	ported	restart_kicks	GoalKick_LaunchByDistance
-0x140810510	311	kick	ported	restart_kicks	
+0x140810510	311	kick	ported	restart_kicks	Kick_FillFreeKickAtHeight
 0x140810650	484	kick	identified	later: goalkeeper	
 0x140810840	120	kick	ported	restart_kicks	GoalKick_Launch
 0x1408108c0	10056	kick	identified	later: goalkeeper	
 0x140813010	785	kick	identified	later: goalkeeper	
 0x140813330	2272	kick	identified	later: goalkeeper	
 0x140813c10	2464	kick	identified	later: goalkeeper	
-0x1408145b0	139	kick	ported	restart_kicks	
-0x140814640	4896	kick	ported	lofted_pass	
+0x1408145b0	139	kick	ported	restart_kicks	Kick_FillKickOff
+0x140814640	4896	kick	ported	lofted_pass	Kick_FillLoftedPass
 0x140815960	631	kick	ported	restart_kicks	Penalty_GetChipLaunch
 0x140815be0	541	kick	ported	restart_kicks	Penalty_GetLaunchParameters
 0x140815e00	1929	kick	identified	later: goalkeeper	
 0x140816590	1762	kick	identified	later: goalkeeper	
-0x140816c80	144	kick	ported	restart_kicks	
+0x140816c80	144	kick	ported	restart_kicks	Kick_FillStill
 0x140816d10	0	kick	understood	constant	SetPiece_Launch
 0x140816db0	3358	kick	ported	set_piece	SetPiece_GetLaunchVelocity
 0x140817ad0	0	kick	understood	constant	
-0x140817af0	2248	helper	ported	shot	
+0x140817af0	2248	helper	ported	shot	Kick_FillChipShot
 0x1408183c0	2929	helper	ported	shot	Shot_Solve
-0x140818f40	702	helper	ported	kick_choice	
-0x140819200	8542	kick	ported	ground_pass	
+0x140818f40	702	helper	ported	kick_choice	Kick_FillShotAtTeamMate
+0x140819200	8542	kick	ported	ground_pass	Kick_FillGroundPass
 0x14081b360	1094	kick	identified	later: tackle, slice D	
-0x14081b7b0	412	kick	ported	through_pass	
-0x14081b950	3300	kick	ported	through_pass	
+0x14081b7b0	412	kick	ported	through_pass	Kick_FillPush
+0x14081b950	3300	kick	ported	through_pass	Kick_FillThroughPass
 0x14081c640	1440	kick	ported	restart_kicks	ThrowIn_GetFlightTime
 0x14081cbe0	2166	kick	ported	set_piece	SetPiece_GetLaunchSpin
-0x14081d460	462	kick	ported	through_pass	
+0x14081d460	462	kick	ported	through_pass	ThroughPass_GetBend
 0x14081d8b0	0	kick	understood	access to shared data	
 0x14081d8c0	0	kick	understood	access to shared data	
 0x14081d8e0	0	kick	understood	access to shared data	
 0x1408397a0	11750	helper	ported	kick_error	Kick_ApplyError
-0x14083c590	1654	helper	ported	kick_error	
+0x14083c590	1654	helper	ported	kick_error	Kick_LimitSpoiledKick
 0x14083cc30	13558	helper	ported	kick_error	Kick_GetErrorSize
 0x140840130	1074	helper	ported	foot_contact	Kick_GetOffsetLimit
 0x140840570	3650	helper	ported	kick_error	Kick_GetBallSpeedTolerance
 0x1408413c0	213	helper	ported	kick_error	Kick_MixFactors
 0x1408414a0	1212	helper	ported	kick_error	Kick_AdjustErrorByAction
 0x140865b80	0	ball	ported	kick_solver	KickSolver_InitContext
-0x140865bd0	405	ball	ported	kick_solver	
+0x140865bd0	405	ball	ported	kick_solver	KickSolver_BounceTime
 0x140865d70	428	ball	ported	kick_solver	KickSolver_Solve
-0x140865f20	3125	ball	ported	kick_solver	
-0x140866b60	6550	ball	ported	kick_solver	
-0x140868500	1477	ball	ported	kick_solver	
-0x140868ad0	2597	ball	ported	kick_solver	
-0x140869500	2061	ball	ported	kick_solver	
-0x140869d10	1754	ball	ported	kick_solver	
-0x14086a3f0	1943	ball	ported	kick_solver	
-0x14086ab90	2435	ball	ported	kick_solver	
-0x14086b520	367	ball	ported	kick_solver	
-0x14086b690	2662	ball	ported	kick_solver	
-0x14086c100	156	ball	ported	kick_solver	
-0x14086c1a0	1456	ball	ported	ball_launch	
+0x140865f20	3125	ball	ported	kick_solver	KickSolver_BounceInTime
+0x140866b60	6550	ball	ported	kick_solver	KickSolver_LoftedPass
+0x140868500	1477	ball	ported	kick_solver	KickSolver_ReachInTime
+0x140868ad0	2597	ball	ported	kick_solver	KickSolver_PassAlongGround
+0x140869500	2061	ball	ported	kick_solver	KickSolver_DropAtTime
+0x140869d10	1754	ball	ported	kick_solver	KickSolver_FixedSpeed
+0x14086a3f0	1943	ball	ported	kick_solver	KickSolver_ArriveWithSpeed
+0x14086ab90	2435	ball	ported	kick_solver	KickSolver_Lob
+0x14086b520	367	ball	ported	kick_solver	KickSolver_ThrowVelocity
+0x14086b690	2662	ball	ported	kick_solver	KickSolver_ShotAtHeight
+0x14086c100	156	ball	ported	kick_solver	KickSolver_DefaultSpin
+0x14086c1a0	1456	ball	ported	ball_launch	Ball_PrepareNoSpin
 0x14086ca60	702	ball	understood	creates the ball of a match	
 0x14086cd20	0	ball	identified		
 0x14086cef0	114	ball	identified		
@@ -125,8 +125,8 @@
 0x14086d210	307	ball	identified		
 0x14086d570	381	helper	ported	match_frame	Ball_Draw
 0x14086d6f0	8784	helper	ported	ball_contacts	Ball_ResolveContacts
-0x14086f9b0	661	helper	ported	ball_contacts	
-0x14086fc60	715	helper	ported	ball_contacts	
+0x14086f9b0	661	helper	ported	ball_contacts	BallContacts_LimbNormal
+0x14086fc60	715	helper	ported	ball_contacts	BallContacts_ObstacleNormal
 0x14086fff0	35	ball	understood	creates the ball of a match	
 0x140870020	2439	ball	understood	creates the ball of a match	
 0x1408709b0	141	ball	understood	message 20	
@@ -137,54 +137,54 @@
 0x140871c50	103	ball	understood	access to shared data	
 0x140871cc0	103	ball	understood	access to shared data	
 0x140871d30	103	ball	understood	access to shared data	
-0x140871da0	0	ball	ported	ball_control	
+0x140871da0	0	ball	ported	ball_control	Ball_BeginFrame
 0x1408720b0	191	ball	understood	message 20	
 0x140872170	0	ball	understood	message to the drawn ball	
 0x140872200	0	ball	understood	sets who holds the ball	
 0x140872210	0	ball	understood	the ball is held	
 0x140872240	0	ball	understood	message 20 sets the motion	Ball_SetMotion
 0x1408722c0	199	ball	ported	ball_control	Ball_SetState
-0x1408723d0	208	ball	ported	see port_check.py	
-0x1408724a0	193	helper	ported	match_frame	
-0x140872570	1690	ball	ported	ball_control	
-0x140872c10	2507	ball	ported	ball_frame	
-0x1408735e0	1461	ball	understood	spray of a wet pitch where the ball lands, picture only	
+0x1408723d0	208	ball	ported	see port_check.py	Pitch_GetSurface
+0x1408724a0	193	helper	ported	match_frame	Ball_MovePhysicsBody
+0x140872570	1690	ball	ported	ball_control	Ball_RebuildPath
+0x140872c10	2507	ball	ported	ball_frame	Ball_WriteReport
+0x1408735e0	1461	ball	understood	spray of a wet pitch where the ball lands, picture only	BallModel_WetPitchSpray
 0x140873ba0	120	ball	ported	see port_check.py	BallModel_UpdateWear
 0x140873ee0	535	ball	ported	ball_motion	Ball_SimulateLoop
 0x140874470	895	ball	ported	ball_motion	Ball_AirForces
 0x1408747f0	0	ball	ported	ball_motion	
 0x140874820	53	ball	identified		
 0x140874860	2312	ball	ported	ball_launch	Ball_Launch
-0x140875170	978	ball	ported	ball_launch	
-0x140875550	0	ball	ported	ball_motion	
-0x140875580	399	ball	ported	ball_launch	
-0x140875970	128	helper	ported	kick_spin	
+0x140875170	978	ball	ported	ball_launch	Ball_BounceOffBody
+0x140875550	0	ball	ported	ball_motion	BallPhysics_MomentumToSpin
+0x140875580	399	ball	ported	ball_launch	Ball_BounceSpin
+0x140875970	128	helper	ported	kick_spin	Ball_RelativeSpin
 0x1408759f0	0	ball	identified		
 0x140875a00	0	ball	identified		
-0x140875a10	708	ball	ported	ball_launch	
+0x140875a10	708	ball	ported	ball_launch	Ball_BounceVelocity
 0x140875f20	0	ball	ported	ball_constants	BallPhysics_InitInertia
 0x140876020	467	ball	ported	ball_path	BallPath_SimulateAll
 0x140876200	343	ball	ported	ball_path	BallPath_AppendSample
 0x140876360	4400	ball	ported	ball_motion	Ball_IntegrateStep
-0x140a510f0	487	helper	ported	passing_lanes	
-0x140a513a0	338	helper	ported	passing_lanes	
-0x140a62690	85	helper	ported	see port_check.py	
-0x140a62d90	171	helper	ported	see port_check.py	
-0x140a638c0	113	helper	ported	see port_check.py	
-0x140a6cfd0	255	helper	ported	kick_spin	
-0x140a72e70	316	helper	ported	ball_frame	
-0x140a907c0	362	helper	ported	ball_contacts	
+0x140a510f0	487	helper	ported	passing_lanes	Pass_GetTargetZone
+0x140a513a0	338	helper	ported	passing_lanes	Team_GetMidfieldLine
+0x140a62690	85	helper	ported	see port_check.py	Team_GetKeeper
+0x140a62d90	171	helper	ported	see port_check.py	Roster_GetPlayerId
+0x140a638c0	113	helper	ported	see port_check.py	Player_IsKeeper
+0x140a6cfd0	255	helper	ported	kick_spin	BallPath_SeenSpin
+0x140a72e70	316	helper	ported	ball_frame	Pitch_GetArea
+0x140a907c0	362	helper	ported	ball_contacts	Geometry_LineMeetsSphere
 0x140a92590	541	helper	ported	match_random	Random_LcgSet_Gaussian
-0x140a93a70	951	helper	ported	goal_net	
+0x140a93a70	951	helper	ported	goal_net	GoalNet_TestFace
 0x1418be8d0	1462	helper	ported	ball_collision	
-0x1418bee90	3106	helper	ported	ball_collision	
-0x1418c2c10	1096	helper	ported	ball_collision	
-0x1418c9e60	1127	helper	ported	ball_collision	
-0x141afdf10	310	helper	ported	see port_check.py	
-0x141e61150	521	helper	ported	see port_check.py	
-0x141e61360	1287	helper	ported	shot	
-0x141e6a0a0	509	helper	ported	see port_check.py	
+0x1418bee90	3106	helper	ported	ball_collision	PhysSweep_FindTime
+0x1418c2c10	1096	helper	ported	ball_collision	PhysTouch_BallFace
+0x1418c9e60	1127	helper	ported	ball_collision	PhysGjk_BallMeetsFace
+0x141afdf10	310	helper	ported	see port_check.py	Motion_GetStep
+0x141e61150	521	helper	ported	see port_check.py	ShotConstants_Decode
+0x141e61360	1287	helper	ported	shot	ShotConstants_NameFields
+0x141e6a0a0	509	helper	ported	see port_check.py	LoftedPassConstants_Decode
 0x141e73720	1971	helper	ported	ball_constants	BallConstants_Load
-0x141e7e270	460	helper	ported	see port_check.py	
-0x141e7e440	1802	helper	ported	passing_lanes	
-0x144038e80	195	helper	ported	ball_contacts	
+0x141e7e270	460	helper	ported	see port_check.py	GroundPassConstants_Decode
+0x141e7e440	1802	helper	ported	passing_lanes	GroundPassConstants_NameFields
+0x144038e80	195	helper	ported	ball_contacts	BallContacts_PartOfGoal

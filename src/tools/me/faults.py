@@ -2,9 +2,10 @@
 """Can the tests of the match engine ports fail? Puts one deliberate fault at a time into a copy of the port, builds the test with it and
 expects a mismatch. Criteria P-5 of docs/me/poc-ball-criteria.md and F1-8 of docs/me/f1-math-criteria.md. The tree is never changed.
 
+<calls.bin>, <cases.bin>: several files with commas between them.
 usage (from the repository root): faults.py ball <cases.bin> <scratch directory>
                                   faults.py math tests/game/crt_math.txt <scratch directory>
-                                  faults.py path <calls.bin of port_check.py> <scratch directory>
+                                  faults.py path|launch|kick <calls.bin of port_check.py> <scratch directory>
 """
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 MOTION, DECODER = 'src/game/match/ball_motion.cpp', 'src/game/match/ball_constants.cpp'
-PATH = 'src/game/match/ball_path.cpp'
+PATH, LAUNCH, KICK = 'src/game/match/ball_path.cpp', 'src/game/match/ball_launch.cpp', 'src/game/match/kick_solver.cpp'
 CRT, ANGLE = 'src/game/math/crt_math.cpp', 'src/game/math/angle.cpp'
 BALL_FAULTS = [
     ('none (must pass)', MOTION, '', ''),
@@ -65,6 +66,74 @@ PATH_FAULTS = [
     ('part step: straight blend from 0.99', PATH, 'cosine < 0.999000013f', 'cosine < 0.99f'),
     ('spin rate summed in another order', PATH, '(spin.y * spin.y + spin.x * spin.x) + spin.z * spin.z', 'spin.y * spin.y + (spin.x * spin.x + spin.z * spin.z)'),
 ]
+LAUNCH_FAULTS = [
+    ('none (must pass)', LAUNCH, '', ''),
+    ('deflection also when only trying out', LAUNCH, 'contact && real && contact->deflection', 'contact && contact->deflection'),
+    ('axis of the deflection brought to length 1', LAUNCH, 'const float half_angle = math::crt_acos(cosine)', 'const float half_angle = 1.0001f * math::crt_acos(cosine)'),
+    ('speed of the wanted kick alone', LAUNCH, '(off_speed + wanted_speed) * 0.5f', 'wanted_speed'),
+    ('spin off the body limited at 7', LAUNCH, 'kMostSpinTransfer = 8.0f', 'kMostSpinTransfer = 7.0f'),
+    ('spin off the body always added', LAUNCH, '(real || !contact->real_kick_only)', 'true'),
+    ('turn uses this frame\'s way', LAUNCH, 'path.step(0, world.steps_per_second)', 'path.step(1, world.steps_per_second)'),
+    ('body speed taken over by a retreating body', LAUNCH, 'approach > 0.0f ? 1.0f : 0.0f', '1.0f'),
+    ('slide 0.8 -> 0.75', LAUNCH, 'in.body_velocity, 0.8f,', 'in.body_velocity, 0.75f,'),
+    ('side spin to the other side', LAUNCH, 'spin.y * -1.0f * kTurn', 'spin.y * kTurn'),
+    ('roll and spin about the flight summed in another order', LAUNCH, 'about * c - s * roll', '-(s * roll) + about * s'),
+    ('launch direction from the C runtime', LAUNCH, 'math::rough_atan2(v.x, v.z)', 'math::crt_atan2(v.x, v.z)'),
+    ('surface not taken from the path', LAUNCH, '  ball.surface = path.surface;\n', ''),
+    ('rotation of the present point', LAUNCH, 'path.point(1).rotation', 'path.point(0).rotation'),
+    ('no-spin clock at frame 0', LAUNCH, 'float clock = 1.0f;', 'float clock = 0.5f;'),
+    ('no-spin list: kind 1 as kind 2', LAUNCH, 'no_spin_kind == 1) across', 'no_spin_kind == 7) across'),
+    ('no-spin list: first entry drawn for kind 0', LAUNCH, 'if (i == 0 && ball.no_spin_kind != 1 && ball.no_spin_kind != 2)', 'if (false)'),
+    ('no-spin list: sign from half on', LAUNCH, 'draws[i].sign > 0.5f', 'draws[i].sign > 0.4f'),
+    ('old no-spin list kept', LAUNCH, '    ball.no_spin_sequence = {};\n', ''),
+]
+KICK_FAULTS = [
+    ('none (must pass)', KICK, '', ''),
+    ('default roll of kind 4', KICK, 'natural_roll * -0.4f', 'natural_roll * -0.5f'),
+    ('direction not corrected for the curve', KICK, 'return {s * v.z + c * v.x, v.y, c * v.z - s * v.x};', 'return v;'),
+    ('time: tolerance 1 cm -> 2 cm', KICK, '- wanted) < 0.01f', '- wanted) < 0.02f'),
+    ('time: rise limit', KICK, 'r_.rise <= 87.0f ? wrapped(std::fmax(-87.0f, r_.rise)) : 87.0f', 'wrapped(r_.rise)'),
+    ('time: slow balls start at half the speed', KICK, '* low < 5.0f) low', '* low < 4.0f) low'),
+    ('time: final rise ignored', KICK, 'if (r_.final_rise != 0.0f)', 'if (false)'),
+    ('time: spin effects left out without spin', KICK, '  flight_.simplify(false);\n  Vec3 v;\n', '  Vec3 v;\n'),
+    ('ground: 29 tries', KICK, 'tries < 30', 'tries < 29'),
+    ('ground: ceiling', KICK, '* 3.3f + 3.2f', '* 3.3f + 3.1f'),
+    ('ground: arrival speed not limited', KICK, 'slow_enough = speed - slower <= 0.0f', 'slow_enough = true'),
+    ('ground: corrections not damped', KICK, '      else factor = (factor + 1.0f) * 0.5f;\n      v = scaled', '      v = scaled'),
+    ('ground: no speed limit', KICK, 'if (speed_of(v) > most)', 'if (false)'),
+    ('ground: least rise 10', KICK, 'std::fmax(10.0f, rise', 'std::fmax(9.0f, rise'),
+    ('lofted: skill ignored', KICK, 's_.low_lofted_pass ? 3.5f : 4.2f', '4.2f'),
+    ('lofted: weighted pass ignored', KICK, '(s_.weighted_pass && spin_.x < -4.0f) || ', ''),
+    ('lofted: opponent not cleared', KICK, 'if (r_.clears_opponent) peak', 'if (false) peak'),
+    ('lofted: flatness of the middle range', KICK, 'r_.flatness * 0.5f', 'r_.flatness * 0.6f'),
+    ('lofted: first search 9 tries', KICK, 'std::fabs(top - peak) < kBallRadius', 'std::fabs(top - peak) < 0.1f'),
+    ('lofted: vertical speed not reduced', KICK, 'up = up + -1.0f', 'up = up + -0.0f'),
+    ('lofted: early stop', KICK, 'tries >= 6 ||', 'tries >= 5 ||'),
+    ('lofted: chest height', KICK, 'chest = body * 0.85f', 'chest = body * 0.84f'),
+    ('lofted: waist height', KICK, 'body * 0.6f <= chest ? std::fmax(0.0f, body * 0.6f)', 'body * 0.6f <= chest ? std::fmax(0.0f, body * 0.5f)'),
+    ('lofted: peak not lowered when late', KICK, 'peak = peak + -0.2f', 'peak = peak + -0.0f'),
+    ('lofted: late kicks not faster', KICK, 'late * 3.5f + 1.0f', 'late * 3.0f + 1.0f'),
+    ('lofted: small correction when late', KICK, '(late + late) + 1.0f', 'late + 1.0f'),
+    ('lofted: last speed correction', KICK, '        flat = flat + 0.5f > most_flat ? most_flat : std::fmax(0.0f, flat + 0.5f);', '        flat = flat;'),
+    ('lofted: dropping pass goes on', KICK, 'if (dropping && top > 4.0f', 'if (false && top > 4.0f'),
+    ('bounces: power of a vector of 4 taken as less exact', KICK, '(math::crt_pow(kept, static_cast<float>(i)) * 2.0f)', '(math::crt_pow(kept, static_cast<float>(i)) * 2.0000002f)'),
+    ('bounces: rising arrival ignored', KICK, 'r_.rising_arrival ? 0 : 1', '1'),
+    ('bounces: no limit of 10', KICK, 'kMostBounces = 10', 'kMostBounces = 12'),
+    ('bounces: spin effects at the bounces', KICK, 'flight_.simplify(true)', 'flight_.simplify(false)'),
+    ('no bounce: later corrections as strong as the first', KICK, 'n < 5.0f ? (n - 5.0f) / -5.0f : 0.0f', '1.0f'),
+    ('arrival: ranges not opened again', KICK, '    speed_high = r_.most_start_speed, speed_low = r_.least_start_speed;\n', ''),
+    ('arrival: rise limit of fast kicks', KICK, 'rise <= 30.0f ? Raise : Lower', 'rise <= 25.0f ? Raise : Lower'),
+    ('fixed: rolling balls searched like flying ones', KICK, 'const float rise = !ground ?', 'const float rise = true ?'),
+    ('fixed: early bounce allowed', KICK, 'wanted2 * 0.25f > static_cast<float>(first_touch)', 'false'),
+    ('shot: from the point ahead', KICK, '  from_ = s_.path.point(0).position;\n', ''),
+    ('shot: low shots as others', KICK, 'if (r_.shot_kind == KickRecord::kLowShot && peak > 1.7f)', 'if (false)'),
+    ('shot: most rise', KICK, 'wrapped(rise + 8.0f)', 'wrapped(rise + 7.0f)'),
+    ('shot: half degree', KICK, 'rise = wrapped(rise + -0.5f)', 'rise = wrapped(rise + -0.4f)'),
+    ('lob: coarse steps in both rounds', KICK, '(fine ? 2.0f : 4.0f)', '4.0f'),
+    ('lob: second round over the full range', KICK, 'if (fine) {', 'if (false) {'),
+    ('drop: one round', KICK, 'for (int pass = 0; pass < 2; ++pass) {\n    float low = -100000.0f', 'for (int pass = 0; pass < 1; ++pass) {\n    float low = -100000.0f'),
+    ('drop: direction from single steps', KICK, 'flight_.step((1.0f / rate_) * 3.0f);\n  return', 'flight_.step();\n  return'),
+]
 MATH_FAULTS = [
     ('none (must pass)', CRT, '', ''),
     ('two digits missing in a constant of the power function', CRT, '0x1.9999999bac6d4p-7', '0x1.99999bac6d4p-7'),
@@ -86,29 +155,39 @@ MATH_FAULTS = [
     ('game arctangent: quarter turn is 0 for y = 0', ANGLE, 'return y > 0.0F ? kHalfPi : -kHalfPi;', 'return y > 0.0F ? kHalfPi : y < 0.0F ? -kHalfPi : 0.0F;'),
     ('game arctangent: third as 0.3333', ANGLE, 'third = 0x1.555556p-2F', 'third = 0.3333F'),
 ]
-# suite: sources with faults, the test's own source and what it needs besides, faults, start of the test's command line
-SUITES = {'ball': ((MOTION, DECODER), ('tests/game/ball_motion_replay_test.cpp', CRT), BALL_FAULTS, []),
-          'path': ((PATH, MOTION), ('tests/game/match_port_test.cpp', 'src/tools/me/match_port.cpp', DECODER, CRT), PATH_FAULTS, []),
-          'math': ((CRT, ANGLE), ('src/tools/me/crt_check.cpp',), MATH_FAULTS, ['verify'])}
+PORT_TEST = ('tests/game/match_port_test.cpp', 'src/tools/me/match_port.cpp', PATH, LAUNCH, KICK, MOTION, DECODER, CRT, ANGLE)
+# suite: sources of the test, faults, start of the test's command line
+SUITES = {'ball': ((MOTION, DECODER, 'tests/game/ball_motion_replay_test.cpp', CRT), BALL_FAULTS, []),
+          'path': (PORT_TEST, PATH_FAULTS, []),
+          'launch': (PORT_TEST, LAUNCH_FAULTS, []),
+          'kick': (PORT_TEST, KICK_FAULTS, []),
+          'math': ((CRT, ANGLE, 'src/tools/me/crt_check.cpp'), MATH_FAULTS, ['verify'])}
+COMPILE = ['c++', '-std=c++20', '-O2', '-ffp-contract=off']
+
+
+def compiled(source: str, to: str, include: str) -> str:
+    """The error message, empty when it worked."""
+    return subprocess.run([*COMPILE, '-Isrc/game', '-I' + include, '-c', source, '-o', to], capture_output=True, text=True).stderr[:300]
 
 
 def run(suite: str, i: int, cases: str, scratch: str) -> tuple[str, bool, str]:
-    files, others, faults, command = SUITES[suite]
+    """The unchanged sources must be compiled already: <scratch>/<name>.o."""
+    sources, faults, command = SUITES[suite]
     name, path, old, new = faults[i]
     d = os.path.join(scratch, 'fault%02d' % i)
     os.makedirs(d, exist_ok=True)
-    sources = []
-    for p in files:
-        text = open(p, encoding='utf-8').read()
-        if p == path and old:
-            if text.count(old) != 1: return name, False, 'the source no longer contains the text to change exactly once'
-            text = text.replace(old, new)
-        sources.append(os.path.join(d, os.path.basename(p)))
-        open(sources[-1], 'w', encoding='utf-8').write(text)
+    objects = [os.path.join(scratch, os.path.basename(p) + '.o') for p in sources]
+    if old:
+        text = open(path, encoding='utf-8').read()
+        if text.count(old) != 1: return name, False, 'the source no longer contains the text to change exactly once'
+        changed = os.path.join(d, os.path.basename(path))
+        open(changed, 'w', encoding='utf-8').write(text.replace(old, new))
+        objects[sources.index(path)] = changed + '.o'
+        if error := compiled(changed, changed + '.o', os.path.dirname(path)): return name, False, 'does not compile: ' + error
     exe = os.path.join(d, 'replay')
-    b = subprocess.run(['c++', '-std=c++20', '-O2', '-ffp-contract=off', '-Isrc/game', *others, *sources, '-o', exe], capture_output=True, text=True)
-    if b.returncode: return name, False, 'does not compile: ' + b.stderr[:300]
-    r = subprocess.run([exe, *command, cases], capture_output=True, text=True, timeout=300)
+    b = subprocess.run(['c++', *objects, '-o', exe], capture_output=True, text=True)
+    if b.returncode: return name, False, 'does not link: ' + b.stderr[:300]
+    r = subprocess.run([exe, *command, *cases.split(',')], capture_output=True, text=True, timeout=300)
     differ = ' / '.join(l.split(',')[1].split('(')[0].strip()
                         for l in r.stdout.splitlines() if ' states, ' in l) or ' / '.join(' '.join(l.split()) for l in r.stdout.splitlines() if ' calls, ' in l and ', 0 differ' not in l) or ' / '.join(l.split(':')[0][:28] for l in r.stdout.splitlines() if 'blocks differ' in l)
     return name, (r.returncode == 0) == (i == 0) and r.returncode in (0, 1), differ
@@ -116,8 +195,12 @@ def run(suite: str, i: int, cases: str, scratch: str) -> tuple[str, bool, str]:
 
 def main() -> None:
     suite, cases, scratch = sys.argv[1:4]
-    faults = SUITES[suite][2]
-    with ThreadPoolExecutor(2) as pool: results = list(pool.map(lambda i: run(suite, i, cases, scratch), range(len(faults))))
+    sources, faults, _ = SUITES[suite]
+    os.makedirs(scratch, exist_ok=True)
+    with ThreadPoolExecutor(2) as pool:
+        errors = list(pool.map(lambda p: compiled(p, os.path.join(scratch, os.path.basename(p) + '.o'), os.path.dirname(p)), sources))
+        if any(errors): sys.exit('does not compile: ' + ''.join(errors))
+        results = list(pool.map(lambda i: run(suite, i, cases, scratch), range(len(faults))))
     for name, good, note in results: print('%-4s %-55s %s' % ('ok' if good else 'BAD', name, note))
     detected = sum(good for _, good, _ in results[1:])
     print('unchanged code passes: %s; faults detected: %d of %d' % (results[0][1], detected, len(faults) - 1))

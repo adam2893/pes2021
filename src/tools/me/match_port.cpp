@@ -7,7 +7,7 @@
 #include <string>
 #include <type_traits>
 
-#include "match/ball_launch.h"
+#include "match/kick_solver.h"
 
 namespace {
 using namespace pes::match;
@@ -120,6 +120,34 @@ void run_no_spin(Blocks b) {  // state, arguments (match frame)
   ball_state({b[0], true}, s);
 }
 
+void kick_record(const Memory& m, KickRecord& r) {
+  m(0, r.kind), m(4, r.shot_kind), m(8, r.receiver), m(22, r.low_loft), m(32, r.target), m.as<uint8_t>(81, r.clears_opponent), m(84, r.flatness);
+  m(88, r.method), m(92, r.rise), m(96, r.most_arrival_speed), m(100, r.frames), m(104, r.arrival_height), m(108, r.final_rise), m(112, r.most_speed);
+  m(116, r.bounce_frames), m(120, r.bounces), m.as<uint8_t>(121, r.rising_arrival);
+  m(124, r.least_start_speed), m(128, r.most_start_speed), m(132, r.least_rise), m(136, r.most_rise), m(140, r.arrival_speed);
+  m(144, r.fixed_speed), m(148, r.fixed_least_rise), m(152, r.fixed_most_rise), m(156, r.given_velocity);
+  m(168, r.shot_most_speed), m(172, r.shot_least_speed), m(176, r.shot_arrival_speed), m(180, r.shot_rise), m(184, r.shot_least_rise), m(188, r.shot_height);
+  m(196, r.lob_peak), m(200, r.lob_least_speed), m(204, r.lob_most_speed), m(208, r.drop_frames);
+  m.as<int32_t>(216, r.has_roll), m(220, r.roll), m.as<int32_t>(224, r.has_side_spin), m(228, r.side_spin), m(232, r.spin_about_flight);
+  body_contact(m, r.contact);
+}
+
+void run_solve(Blocks b) {  // record, path, receiver's height (cm), kicker's properties, velocity, spin
+  const World w = world(b[0], b[1], b[2]);
+  KickRecord record;
+  BallPath p;
+  uint8_t height = 0;
+  uint32_t properties = 0;
+  kick_record({b[3], false}, record), ball_path({b[4], false}, p);
+  KickSetting setting{p, w.constants, w.world};
+  Memory(b[5], false)(0, height), Memory(b[6], false)(0, properties);
+  setting.receiver_height = static_cast<float>(height) / 100.0f;
+  setting.low_lofted_pass = (properties & 0x20000) != 0;
+  setting.weighted_pass = (properties & 0x2000) != 0;
+  Kick kick = solve_kick(record, setting);
+  Memory(b[7], true)(0, kick.velocity), Memory(b[8], true)(0, kick.spin);
+}
+
 struct Entry {
   size_t blocks;
   void (*run)(Blocks);
@@ -130,6 +158,7 @@ const std::map<std::string, Entry> kFunctions{
     {"advance_ball", {6, run_advance}},
     {"launch_ball", {10, run_launch}},
     {"prepare_no_spin", {2, run_no_spin}},
+    {"solve_kick", {9, run_solve}},
 };
 }  // namespace
 

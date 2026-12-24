@@ -7,6 +7,7 @@
 
 #include "math/angle.h"
 #include "math/crt_math.h"
+#include "math/ramp.h"
 
 // The original has no fused multiply-add. Operation order follows it throughout: regrouping a sum changes the last bit.
 #pragma STDC FP_CONTRACT OFF
@@ -24,13 +25,6 @@ float distance2(const Vec3& a, const Vec3& b) { return square(a.z - b.z) + squar
 // The original's length of a vector, the vertical part first.
 float speed_of(const Vec3& v) { return std::sqrt((v.y * v.y + v.x * v.x) + v.z * v.z); }
 Vec3 scaled(const Vec3& v, float s) { return {v.x * s, v.y * s, v.z * s}; }
-float wrapped(float degrees) {
-  if (degrees < 0.0f) return degrees + 360.0f;
-  return degrees >= 360.0f ? degrees - 360.0f : degrees;
-}
-// 0 up to `from`, 1 from `to` on.
-float ramp(float v, float from, float to) { return !(v > from) ? 0.0f : v < to ? (v - from) / (to - from) : 1.0f; }
-
 float heading_to(const Vec3& from, const Vec3& to) { return math::direction_degrees(to - from); }
 
 // The state of a try, stepped ahead.
@@ -97,7 +91,7 @@ class Solver {
   Vec3 turned_back(const Vec3& v, float heading) const {
     float miss = heading - heading_to(from_, flight_.position());
     if (std::fabs(miss) > 180.0f) miss = miss - (miss >= 0.0f ? 1.0f : -1.0f) * 360.0f;
-    miss = wrapped(miss);
+    miss = math::wrapped_degrees(miss);
     const float c = table_sine(miss + 90.0f, 1.0f), s = table_sine(miss, 1.0f);
     return {s * v.z + c * v.x, v.y, c * v.z - s * v.x};
   }
@@ -114,7 +108,7 @@ class Solver {
 };
 
 Vec3 Solver::reach_in_time() {
-  const float rise = r_.rise <= 87.0f ? wrapped(std::fmax(-87.0f, r_.rise)) : 87.0f;
+  const float rise = r_.rise <= 87.0f ? math::wrapped_degrees(std::fmax(-87.0f, r_.rise)) : 87.0f;
   const int frames = r_.frames == 0 ? 1 : r_.frames;
   const float wanted2 = distance2(from_, r_.note.aim), wanted = std::sqrt(wanted2);
   const float heading = heading_to(from_, r_.note.aim);
@@ -133,7 +127,7 @@ Vec3 Solver::reach_in_time() {
     if (std::fabs(std::sqrt(flown) - wanted) < 0.01f || std::fmin(high / 10.0f, 1000.0f / (rate_ * 3600.0f)) >= high - low) break;
     (flown <= wanted2 ? low : high) = speed;
   }
-  if (r_.final_rise != 0.0f) v.y = (math::crt_tan(wrapped(r_.final_rise) * kRadiansPerDegree) * 3.5f) / 30.0f;
+  if (r_.final_rise != 0.0f) v.y = (math::crt_tan(math::wrapped_degrees(r_.final_rise) * kRadiansPerDegree) * 3.5f) / 30.0f;
   return turned_back(v, heading);
 }
 
@@ -141,7 +135,7 @@ Vec3 Solver::pass_along_ground() {
   const float wanted = std::sqrt(distance2(from_, r_.note.aim)), heading = heading_to(from_, r_.note.aim);
   const float slower = 2000.0f / (rate_ * 3600.0f), most = per_frame(r_.most_speed);
   const float most_height = r_.arrival_height == 0.0f ? 1.5f : std::fmax(0.6f, r_.arrival_height);
-  const float ceiling = ramp(wanted, 15.0f, 45.0f) * 3.3f + 3.2f;
+  const float ceiling = math::ramp_up(wanted, 15.0f, 45.0f) * 3.3f + 3.2f;
   float rise = r_.rise, speed = wanted / static_cast<float>(static_cast<uint32_t>(r_.frames));
   float least_factor = 2.0f, most_factor = 0.0f;  // the corrections used so far, above and below 1
   Vec3 v = aimed(heading, rise, speed);
@@ -167,10 +161,10 @@ Vec3 Solver::pass_along_ground() {
       speed = speed - slower;
       v = aimed(heading, rise, speed);
     } else if (too_high) {
-      rise = std::fmax(10.0f, rise - (ramp(peak, 5.0f, 8.0f) * 8.0f + 0.5f));
+      rise = std::fmax(10.0f, rise - (math::ramp_up(peak, 5.0f, 8.0f) * 8.0f + 0.5f));
       v = aimed(heading, rise, speed);
     } else if (above > 2.0f || (above > 0.1f && std::fabs(factor - 1.0f) < 0.2f)) {
-      rise = rise - (ramp(above, 0.5f, 2.0f) * 6.5f + 0.5f);
+      rise = rise - (math::ramp_up(above, 0.5f, 2.0f) * 6.5f + 0.5f);
       v = aimed(heading, rise, speed);
     } else {
       if (factor <= 1.0f ? factor > most_factor : least_factor > factor) (factor <= 1.0f ? most_factor : least_factor) = factor;
@@ -183,24 +177,24 @@ Vec3 Solver::pass_along_ground() {
 }
 
 Vec3 Solver::lofted_pass() {
-  const float heading = wrapped(heading_to(from_, r_.note.aim));
+  const float heading = math::wrapped_degrees(heading_to(from_, r_.note.aim));
   const Vec3 way = along(heading);
   const float body = s_.receiver_height, chest = body * 0.85f, waist = body * 0.6f <= chest ? std::fmax(0.0f, body * 0.6f) : chest;
-  const float distance = std::sqrt(distance2(from_, r_.note.aim)), distance_share = ramp(distance, 5.0f, 45.0f);
+  const float distance = std::sqrt(distance2(from_, r_.note.aim)), distance_share = math::ramp_up(distance, 5.0f, 45.0f);
   const int frames = r_.frames;
 
   // How high the pass goes, and how high it has to go at least.
   float peak;
-  if (r_.low_loft != 0) peak = ((ramp(distance, 14.0f, 30.0f) * 100.0f) * 0.39999998f) / 100.0f + 1.2f;
-  else if (distance >= 30.0f) peak = (((ramp(distance, 30.0f, 50.0f) * 100.0f) * 1.8000002f) / 100.0f + 5.2f) - r_.flatness * 0.7f;
-  else if (distance >= 15.0f) peak = (((ramp(distance, 15.0f, 30.0f) * 100.0f) * 2.2999997f) / 100.0f + 2.9f) - r_.flatness * 0.5f;
-  else peak = ((ramp(distance, 5.0f, 15.0f) * 100.0f) * 1.7f) / 100.0f + 1.2f;
-  if (r_.clears_opponent) peak = std::fmax(peak, ramp(distance, 14.0f, 25.0f) * 1.3f + 3.7f);
+  if (r_.low_loft != 0) peak = ((math::ramp_up(distance, 14.0f, 30.0f) * 100.0f) * 0.39999998f) / 100.0f + 1.2f;
+  else if (distance >= 30.0f) peak = (((math::ramp_up(distance, 30.0f, 50.0f) * 100.0f) * 1.8000002f) / 100.0f + 5.2f) - r_.flatness * 0.7f;
+  else if (distance >= 15.0f) peak = (((math::ramp_up(distance, 15.0f, 30.0f) * 100.0f) * 2.2999997f) / 100.0f + 2.9f) - r_.flatness * 0.5f;
+  else peak = ((math::ramp_up(distance, 5.0f, 15.0f) * 100.0f) * 1.7f) / 100.0f + 1.2f;
+  if (r_.clears_opponent) peak = std::fmax(peak, math::ramp_up(distance, 14.0f, 25.0f) * 1.3f + 3.7f);
   float least_peak = 0.0f;
   if (r_.low_loft == 0) least_peak = (((distance_share * 100.0f) * (s_.low_lofted_pass ? 3.5f : 4.2f)) / 100.0f + 1.5f) - distance_share * r_.flatness;
   if (r_.clears_opponent) least_peak = std::fmax(least_peak, peak - 0.5f);
 
-  const float reach2 = square((ramp(distance, 18.0f, 40.0f) * 0.4f + 0.3f) + distance);
+  const float reach2 = square((math::ramp_up(distance, 18.0f, 40.0f) * 0.4f + 0.3f) + distance);
   const float most_flat = table_sine(100.0f, 1.0f) * r_.most_speed;
   const bool dropping = (s_.weighted_pass && spin_.x < -4.0f) || s_.low_lofted_pass;
   const auto frames_of = [this](float seconds) { return static_cast<int>(static_cast<int64_t>(rate_ * seconds + 0.5f)); };
@@ -306,7 +300,7 @@ Vec3 Solver::lofted_pass() {
       continue;
     }
 
-    const float late = ramp(static_cast<float>(std::abs(there_at - frames)), static_cast<float>(frames_of(0.02f)), static_cast<float>(frames_of(0.4f)));
+    const float late = math::ramp_up(static_cast<float>(std::abs(there_at - frames)), static_cast<float>(frames_of(0.02f)), static_cast<float>(frames_of(0.4f)));
     // Too slow for its height after all: the last correction of most branches.
     const auto faster_when_late = [&] {
       if (there_at > frames && (body > height || bounces != 0) && static_cast<float>(there_at) * 0.6f > static_cast<float>(top_at))
@@ -528,7 +522,7 @@ Vec3 Solver::arrive_with_speed() {
     limit = rise * 0.75f + limit * 0.25f;
     speed_high = r_.most_start_speed, speed_low = r_.least_start_speed;
   }
-  return turned_back(v, wrapped(heading));
+  return turned_back(v, math::wrapped_degrees(heading));
 }
 
 Vec3 Solver::fixed_speed() {
@@ -564,15 +558,15 @@ Vec3 Solver::fixed_speed() {
     high = rise * 0.75f + high * 0.25f;
     if (ground && rise - low < 0.01f) break;
   }
-  return turned_back(v, wrapped(heading));
+  return turned_back(v, math::wrapped_degrees(heading));
 }
 
 Vec3 Solver::shot_at_height() {
   from_ = s_.path.point(0).position;
   const float wanted2 = distance2(from_, r_.note.aim), heading = heading_to(from_, r_.note.aim);
   const float arrival = r_.shot_arrival_speed, crossing = r_.shot_height;
-  float high = r_.shot_most_speed, low = r_.shot_least_speed, speed = (low + high) * 0.5f, rise = wrapped(r_.shot_rise);
-  const float least_rise = wrapped(r_.shot_least_rise), most_rise = wrapped(rise + 8.0f);
+  float high = r_.shot_most_speed, low = r_.shot_least_speed, speed = (low + high) * 0.5f, rise = math::wrapped_degrees(r_.shot_rise);
+  const float least_rise = math::wrapped_degrees(r_.shot_least_rise), most_rise = math::wrapped_degrees(rise + 8.0f);
   Vec3 v;
   for (int tries = 0; tries < 64; ++tries) {
     const bool early = tries <= 3;
@@ -592,7 +586,7 @@ Vec3 Solver::shot_at_height() {
     const float there = speed_of(flight_.velocity());
 
     if (r_.shot_kind == KickRecord::kLowShot && peak > 1.7f) {
-      rise = wrapped(rise + -1.0f);
+      rise = math::wrapped_degrees(rise + -1.0f);
       continue;
     }
     if (there > arrival - 1.865f && arrival + 1.865f > there) {
@@ -622,12 +616,12 @@ Vec3 Solver::shot_at_height() {
         speed = (speed + high) * 0.5f + 0.46f;
         if (speed > high) {
           speed = high;
-          if (r_.note.aim.y - 0.6f > at.y) rise = wrapped(rise + 1.0f);
+          if (r_.note.aim.y - 0.6f > at.y) rise = math::wrapped_degrees(rise + 1.0f);
         }
       } else if (r_.note.aim.y - 0.6f <= at.y || speed < high) {
         speed = speed + 0.23f;
       } else if (rise < most_rise) {
-        rise = wrapped(rise + 1.0f);
+        rise = math::wrapped_degrees(rise + 1.0f);
       } else {
         break;
       }
@@ -636,17 +630,17 @@ Vec3 Solver::shot_at_height() {
     if (bounces != 0) {
       speed = speed + 0.47f;
     } else if (arrival > there + 7.46f && std::fabs(at.y - crossing) < 1.2f) {
-      rise = wrapped(rise + -1.0f);
+      rise = math::wrapped_degrees(rise + -1.0f);
       speed = speed + 0.47f;
     } else if (there + 3.73f > arrival && rise > least_rise) {
-      rise = wrapped(rise + -2.0f);
+      rise = math::wrapped_degrees(rise + -2.0f);
     } else if (early) {
       high = speed;
       speed = (speed + low) * 0.5f;
     } else if (low <= speed - 0.23f || rise <= 5.0f || at.y <= crossing + 0.3f) {
       speed = speed - 0.23f;
     } else {
-      rise = wrapped(rise + -0.5f);
+      rise = math::wrapped_degrees(rise + -0.5f);
     }
   }
   v = turned_back(v, heading);
@@ -665,7 +659,7 @@ Vec3 Solver::lob() {
     up = up * 1.5f;
     float low = middle * 0.5f, high = up;
     const float f = per_frame(flat);
-    const float x = table_sine(wrapped(heading), f), z = table_sine(wrapped(heading) + 90.0f, f);
+    const float x = table_sine(math::wrapped_degrees(heading), f), z = table_sine(math::wrapped_degrees(heading) + 90.0f, f);
     int top_at = 0;
     for (int tries = 0; tries < 15; ++tries) {
       up = (high + low) * 0.5f;
@@ -715,12 +709,12 @@ Vec3 Solver::lob() {
     flight_.step((1.0f / rate_) * 3.0f);
     if (flown2() > wanted2) break;
   }
-  return turned_back(v, wrapped(heading));
+  return turned_back(v, math::wrapped_degrees(heading));
 }
 
 Vec3 Solver::drop_at_time() {
   const float heading = heading_to(from_, r_.note.aim), wanted2 = distance2(from_, r_.note.aim);
-  const Vec3 way = along(wrapped(heading));
+  const Vec3 way = along(math::wrapped_degrees(heading));
   const int frames = r_.drop_frames;
   const float most = 100000.0f / (rate_ * 3600.0f);
   float flat = 0.0f, up = 0.0f;
@@ -756,7 +750,7 @@ Vec3 Solver::drop_at_time() {
   const Vec3 v{flat * way.x, up, flat * way.z};
   launch(v);
   for (int i = 0; i < frames; ++i) flight_.step((1.0f / rate_) * 3.0f);
-  return turned_back(v, wrapped(heading));
+  return turned_back(v, math::wrapped_degrees(heading));
 }
 
 Vec3 wanted_spin(const KickRecord& record, float natural_roll) {

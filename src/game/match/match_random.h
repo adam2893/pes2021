@@ -1,0 +1,22 @@
+// The random numbers of kicks. Every player has a generator of his own, part of the match state.
+// Ports channel 2 of the game's four-channel generator: Random_LcgSet_Draw (0x140A92470), the player's draw below a limit (0x1406E6BF0) and the
+// bell curve (0x140A92590). The start value comes from the match setup.
+// fidelity: exact against the original functions run in the emulation oracle (docs/me/slice-a.md).
+#pragma once
+
+#include <cstdint>
+
+namespace pes::match {
+
+struct MatchRandom {
+  uint32_t state = 0;
+
+  int32_t below(int32_t limit);  // 0 to limit - 1; takes one number also for a limit of 0 or 1
+  // A whole number from 0 to 99, most often near 50 x (1 + middle). Values outside are drawn again.
+  int32_t bell(float width, float middle);
+
+ private:
+  uint32_t next();
+};
+
+}  // namespace pes::match

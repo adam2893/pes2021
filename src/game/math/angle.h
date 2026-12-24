@@ -16,4 +16,10 @@ float rough_atan2(float y, float x);
 // The direction of v on the pitch in degrees, 0 to 360: 0 along z, 90 along x; 0 for a vector without horizontal part (0x14046F230).
 float direction_degrees(const Vec3& v);
 
+// Back into 0 to 360, for an angle at most one turn outside.
+inline float wrapped_degrees(float degrees) {
+  if (degrees < 0.0f) return degrees + 360.0f;
+  return degrees >= 360.0f ? degrees - 360.0f : degrees;
+}
+
 }  // namespace pes::math

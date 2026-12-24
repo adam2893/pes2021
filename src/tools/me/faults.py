@@ -5,7 +5,7 @@ expects a mismatch. Criteria P-5 of docs/me/poc-ball-criteria.md and F1-8 of doc
 <calls.bin>, <cases.bin>: several files with commas between them.
 usage (from the repository root): faults.py ball <cases.bin> <scratch directory>
                                   faults.py math tests/game/crt_math.txt <scratch directory>
-                                  faults.py path|launch|kick|touch|contact <calls.bin of port_check.py> <scratch directory>
+                                  faults.py path|launch|kick|touch|contact|setpiece <calls.bin of port_check.py> <scratch directory>
 """
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 MOTION, DECODER = 'src/game/match/ball_motion.cpp', 'src/game/match/ball_constants.cpp'
 PATH, LAUNCH, KICK = 'src/game/match/ball_path.cpp', 'src/game/match/ball_launch.cpp', 'src/game/match/kick_solver.cpp'
 CONTROL, CONTACTS = 'src/game/match/ball_control.cpp', 'src/game/match/ball_contacts.cpp'
+SET_PIECE, RANDOM = 'src/game/match/set_piece.cpp', 'src/game/match/match_random.cpp'
 CRT, ANGLE = 'src/game/math/crt_math.cpp', 'src/game/math/angle.cpp'
 BALL_FAULTS = [
     ('none (must pass)', MOTION, '', ''),
@@ -93,7 +94,7 @@ KICK_FAULTS = [
     ('default roll of kind 4', KICK, 'natural_roll * -0.4f', 'natural_roll * -0.5f'),
     ('direction not corrected for the curve', KICK, 'return {s * v.z + c * v.x, v.y, c * v.z - s * v.x};', 'return v;'),
     ('time: tolerance 1 cm -> 2 cm', KICK, '- wanted) < 0.01f', '- wanted) < 0.02f'),
-    ('time: rise limit', KICK, 'r_.rise <= 87.0f ? wrapped(std::fmax(-87.0f, r_.rise)) : 87.0f', 'wrapped(r_.rise)'),
+    ('time: rise limit', KICK, 'r_.rise <= 87.0f ? math::wrapped_degrees(std::fmax(-87.0f, r_.rise)) : 87.0f', 'math::wrapped_degrees(r_.rise)'),
     ('time: slow balls start at half the speed', KICK, '* low < 5.0f) low', '* low < 4.0f) low'),
     ('time: final rise ignored', KICK, 'if (r_.final_rise != 0.0f)', 'if (false)'),
     ('time: spin effects left out without spin', KICK, '  flight_.simplify(false);\n  Vec3 v;\n', '  Vec3 v;\n'),
@@ -128,8 +129,8 @@ KICK_FAULTS = [
     ('fixed: early bounce allowed', KICK, 'wanted2 * 0.25f > static_cast<float>(first_touch)', 'false'),
     ('shot: from the point ahead', KICK, '  from_ = s_.path.point(0).position;\n', ''),
     ('shot: low shots as others', KICK, 'if (r_.shot_kind == KickRecord::kLowShot && peak > 1.7f)', 'if (false)'),
-    ('shot: most rise', KICK, 'wrapped(rise + 8.0f)', 'wrapped(rise + 7.0f)'),
-    ('shot: half degree', KICK, 'rise = wrapped(rise + -0.5f)', 'rise = wrapped(rise + -0.4f)'),
+    ('shot: most rise', KICK, 'math::wrapped_degrees(rise + 8.0f)', 'math::wrapped_degrees(rise + 7.0f)'),
+    ('shot: half degree', KICK, 'rise = math::wrapped_degrees(rise + -0.5f)', 'rise = math::wrapped_degrees(rise + -0.4f)'),
     ('lob: coarse steps in both rounds', KICK, '(fine ? 2.0f : 4.0f)', '4.0f'),
     ('lob: second round over the full range', KICK, 'if (fine) {', 'if (false) {'),
     ('drop: one round', KICK, 'for (int pass = 0; pass < 2; ++pass) {\n    float low = -100000.0f', 'for (int pass = 0; pass < 1; ++pass) {\n    float low = -100000.0f'),
@@ -223,6 +224,63 @@ CONTACT_FAULTS = [
     ('recent contact fades in one frame', CONTACTS, 'ball.recent_contact - 5.0f / s', 'ball.recent_contact - 500.0f / s'),
     ('path kept after a contact', CONTACTS, '      ball.new_path = true;\n', ''),
 ]
+SET_PIECE_FAULTS = [
+    ('none (must pass)', SET_PIECE, '', ''),
+    # the launch
+    ('curl limit of the turn 0.2 -> 0.25', SET_PIECE, 'c.curl > 0.2f) return', 'c.curl > 0.25f) return'),
+    ('left foot turns like the right', SET_PIECE, 'if (left_footed) return c.curl <= 0.2f ? 1.0f : 358.0f;', ''),
+    ('distance to the other goal', SET_PIECE, 's.attacks == 1 ? s.pitch.goal_line : -s.pitch.goal_line', 's.attacks != 1 ? s.pitch.goal_line : -s.pitch.goal_line'),
+    ('way without the side', SET_PIECE, 'return std::fmax(std::fabs(static_cast<float>(s.attacks) * s.pitch.area_line - ball.x), std::fabs(ball.z));',
+     'return std::fabs(static_cast<float>(s.attacks) * s.pitch.area_line - ball.x);'),
+    ('low technique ignored for the height', SET_PIECE, 'if (c.low) return curl * 0.4f + (3.5f - c.lift * 0.4f);', ''),
+    ('goal kick as high as a free kick', SET_PIECE, 'if (s.goal_kick) return 2.7f - c.lift * 0.6f;', ''),
+    ('weak direct shot rises like others', SET_PIECE, 'if (c.power <= 0.15f) return 0.3f;', ''),
+    ('player 1624 shoots like others', SET_PIECE, 's.taker.number_1624 ? 110.0f : 93.0f', '93.0f'),
+    ('low technique not slower', SET_PIECE, 'return c.low ? v + -5.0f : v;', 'return v;'),
+    ('goal kick not faster', SET_PIECE, 's.goal_kick ? 103.0f : 101.5f', '101.5f'),
+    ('speed set once', SET_PIECE, '  v = scaled(math::unit(v), measured * 1000.0f / (rate * 3600.0f));\n', ''),
+    ('aim: half a second always 30 frames', SET_PIECE, 'static_cast<uint32_t>(s.world.steps_per_second) >> 1', '30'),
+    ('forced power ignored', SET_PIECE, 's.set_kicking_power >= 0 ?', 'false ?'),
+    ('no spin also at full power', SET_PIECE, 'if (c.no_spin && c.power < 1.0f)', 'if (c.no_spin)'),
+    ('free kick style counts everywhere', SET_PIECE, 'if (static_cast<float>(s.attacks) * s.spot.x < 8.0f) style = 0;', ''),
+    ('free kick style counts on the wing', SET_PIECE, 'if (std::fabs(s.spot.z) > s.pitch.area_half_width + 4.0f) style = 0;', ''),
+    ('dipping needs the other skill', SET_PIECE, '(!s.taker.no_spin_skill || style == 8)', 'style == 8'),
+    ('small spin: frame 0 as 0', SET_PIECE, 's.match_frame == 0 ? 1.0f : static_cast', 'static_cast'),
+    ('outside of the foot as strong', SET_PIECE, 'if (outside && !s.taker.number_1624) most = most * outside_share;', ''),
+    ('skill for the outside of the foot ignored', SET_PIECE, 's.taker.outside_curler && !s.taker.number_1624', 'false'),
+    ('player 1624: curl not raised', SET_PIECE, 'if (special && size > 0.3f) size = size * 0.28f + 0.55f;', ''),
+    ('goal kick always with backspin', SET_PIECE, 'if (s.goal_kick && s.goal_kick_backspin)', 'if (s.goal_kick)'),
+    ('forward stick limit 0.8 -> 1', SET_PIECE, 'c.forward <= 0.8f ? std::fmax(0.3f, c.forward) : 0.8f', 'std::fmax(0.3f, c.forward)'),
+    ('direct shot: strong curl keeps the roll', SET_PIECE, 'std::fabs(record.side_spin) <= 1.5f ?', 'true ?'),
+    ('backspin limit -4 left out', SET_PIECE, 'std::fmax(-4.0f, distance * -0.1f)', 'distance * -0.1f'),
+    # the error
+    ('error: lift of exactly -0.1 as below it', SET_PIECE, 'if (lift < -0.1f) return {-5', 'if (lift <= -0.1f) return {-5'),
+    ('error: curl outwards costs nothing', SET_PIECE, '(outside * spin.y <= 0.0f ? 0.0f : 5.0f)', '0.0f'),
+    ('error: unused draw left out', SET_PIECE, '  random.below(2);  // drawn and not used\n', ''),
+    ('error: middle not limited', SET_PIECE, 'wanted_middle <= 1.0f ? std::fmax(-0.7f, wanted_middle) : 1.0f', 'wanted_middle'),
+    ('error: chance by power not limited', SET_PIECE, 'c.power > 0.65f ? 0.65f : std::fmax(0.35f, c.power)', 'c.power'),
+    ('error: roll equal to the chance counts as above', SET_PIECE, 'up_roll > low_chance * 100.0f', 'up_roll >= low_chance * 100.0f'),
+    ('error: same width twice', SET_PIECE, 'narrow_up ? 4.0f : 1.5f', 'narrow_up ? 1.5f : 4.0f'),
+    ('error: side not mirrored for the left foot', SET_PIECE, 'random.bell(narrow_up ? 4.0f : 1.5f, middle)) * outside', 'random.bell(narrow_up ? 4.0f : 1.5f, middle))'),
+    ('error: speed chance the same for all', SET_PIECE, 'up <= 0.1f || side <= 0.1f ? 40 : 70', '40'),
+    ('error: spin less and more swapped', SET_PIECE, '0.0f > against ? against + against : against * 0.5f', '0.0f < against ? against + against : against * 0.5f'),
+    ('error: tilt the other way', SET_PIECE, 'rise = tilt_cos * velocity.y - tilt_sin * level', 'rise = tilt_cos * velocity.y + tilt_sin * level'),
+    ('error: a goal kick goes up and down too', SET_PIECE, 'return {0.0f, 2.0f, 0.02f, 0.0f};', 'return {1.0f, 2.0f, 0.02f, 0.0f};'),
+    ('second draw never', SET_PIECE, 's.size != SetPieceError::Shot || !enters', 'true || !enters'),
+    ('second draw also for the first place behind the line', SET_PIECE, 'if (was_behind && from_middle(p)', 'if (from_middle(p)'),
+    ('second draw: same distance for both goals', SET_PIECE, 'return std::fabs(p.x - kBallRadius);', 'return std::fabs(p.x) - kBallRadius;'),
+    ('second draw anywhere in the goal', SET_PIECE, ' && std::fabs(p.z) > inside - 1.0f', ''),
+    ('second draw above the bar', SET_PIECE, ' && under > p.y', ''),
+    ('second draw starts from the first error', SET_PIECE, '    velocity = meant;\n', ''),
+    ('second draw as likely for all', SET_PIECE, '(poor * poor) * 100.0f', '50.0f'),
+    # the generator
+    ('generator: one constant', RANDOM, '0x4513u', '0x4515u'),
+    ('generator: limit by scaling, not remainder', RANDOM, 'std::min(v, 32767) % (limit != 0 ? limit : 1)', 'std::min(v, 32767) * limit / 32768'),
+    ('bell curve: exact logarithm', RANDOM, 'std::round(4096.0 * std::log((i == 0 ? 0.1 : i) / kLogSteps))', '4096.0 * std::log((i == 0 ? 0.1 : i) / kLogSteps)'),
+    ('bell curve: first value 0', RANDOM, 'i == 0 ? 0.1 : i', 'i == 0 ? 0.5 : i'),
+    ('bell curve: value outside not drawn again', RANDOM, 'if (whole >= 0 && whole <= 99) return whole;', 'return whole < 0 ? 0 : whole > 99 ? 99 : whole;'),
+    ('bell curve: second value from new numbers', RANDOM, '{angle + 90.0f, angle}', '{angle + 90.0f}'),
+]
 MATH_FAULTS = [
     ('none (must pass)', CRT, '', ''),
     ('two digits missing in a constant of the power function', CRT, '0x1.9999999bac6d4p-7', '0x1.99999bac6d4p-7'),
@@ -244,7 +302,7 @@ MATH_FAULTS = [
     ('game arctangent: quarter turn is 0 for y = 0', ANGLE, 'return y > 0.0F ? kHalfPi : -kHalfPi;', 'return y > 0.0F ? kHalfPi : y < 0.0F ? -kHalfPi : 0.0F;'),
     ('game arctangent: third as 0.3333', ANGLE, 'third = 0x1.555556p-2F', 'third = 0.3333F'),
 ]
-PORT_TEST = ('tests/game/match_port_test.cpp', 'src/tools/me/match_port.cpp', PATH, LAUNCH, KICK, CONTROL, CONTACTS, MOTION, DECODER, CRT, ANGLE)
+PORT_TEST = ('tests/game/match_port_test.cpp', 'src/tools/me/match_port.cpp', PATH, LAUNCH, KICK, CONTROL, CONTACTS, SET_PIECE, RANDOM, MOTION, DECODER, CRT, ANGLE)
 # suite: sources of the test, faults, start of the test's command line
 SUITES = {'ball': ((MOTION, DECODER, 'tests/game/ball_motion_replay_test.cpp', CRT), BALL_FAULTS, []),
           'path': (PORT_TEST, PATH_FAULTS, []),
@@ -252,6 +310,7 @@ SUITES = {'ball': ((MOTION, DECODER, 'tests/game/ball_motion_replay_test.cpp', C
           'kick': (PORT_TEST, KICK_FAULTS, []),
           'touch': (PORT_TEST, TOUCH_FAULTS, []),
           'contact': (PORT_TEST, CONTACT_FAULTS, []),
+          'setpiece': (PORT_TEST, SET_PIECE_FAULTS, []),
           'math': ((CRT, ANGLE, 'src/tools/me/crt_check.cpp'), MATH_FAULTS, ['verify'])}
 COMPILE = ['c++', '-std=c++20', '-O2', '-ffp-contract=off']
 

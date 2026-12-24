@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "match/ball_contacts.h"
+#include "match/set_piece.h"
 
 namespace {
 using namespace pes::match;
@@ -252,6 +253,51 @@ void run_contacts(Blocks b) {
   store(shakes.corner_flag, b[9]), store(shakes.goal, b[10]);
 }
 
+// Kick record, command (336 bytes), path, pitch measures, taker's live data (72 bytes), arguments (half attacked, goal kick, frame, spot, set kicking
+// power, backspin of goal kicks, direct, left-footed, player 1624).
+void run_set_piece(Blocks b, bool spin_only) {
+  const World w = world(b[0], b[1], b[2]);
+  KickRecord record;
+  SetPieceCommand command;
+  BallPath p;
+  Pitch pitch;
+  kick_record({b[3], false}, record), ball_path({b[5], false}, p);
+  const Memory c(b[4], false), g(b[6], false), live(b[7], false), a(b[8], false);
+  uint8_t technique = 0, flags = 0;
+  uint64_t skills = 0;
+  int32_t direct = 0;
+  c(0, command.direction), c(4, command.lift), c(8, command.power), kick_record(c.at(12), command.wish), c(316, command.curl), c(324, command.forward), c(329, technique), c(332, flags);
+  command.low = technique == 3, command.no_spin = (flags & 4) != 0;
+  g(0, pitch.goal_line), g(4, pitch.half_width), g(24, pitch.area_line), g(28, pitch.area_half_width);
+  SetPieceSetting s{p, w.world, pitch, {}, {}};
+  live(42, s.taker.kicking_power), live(32, s.taker.place_kicking), live(33, s.taker.curl), live(14, s.taker.free_kick_style), live(64, skills);
+  s.taker.outside_curler = (skills & 0x8000) != 0, s.taker.no_spin_skill = (skills & 0x100) != 0, s.taker.dipping_skill = (skills & 0x200000000) != 0;
+  a(0, s.attacks), a.as<int32_t>(4, s.goal_kick), a(8, s.match_frame), a(12, s.spot), a(24, s.set_kicking_power), a.as<int32_t>(28, s.goal_kick_backspin);
+  a(32, direct), a.as<int32_t>(36, s.taker.left_footed), a.as<int32_t>(40, s.taker.number_1624);
+  if (spin_only) set_piece_spin(record, command, direct != 0, s);
+  else record = launch_set_piece(command, direct != 0, s);
+  kick_record({b[3], true}, record);
+}
+
+// Velocity, spin, command (336 bytes), path, pitch measures, generator word, arguments (group of kick types, place kicking, left-footed).
+void run_set_piece_error(Blocks b) {
+  const World w = world(b[0], b[1], b[2]);
+  Vec3 velocity, spin;
+  SetPieceCommand command;
+  BallPath p;
+  GoalFrame goal;
+  MatchRandom random;
+  ball_path({b[6], false}, p);
+  Memory(b[3], false)(0, velocity), Memory(b[4], false)(0, spin), Memory(b[8], false)(0, random.state);
+  const Memory c(b[5], false), g(b[7], false), a(b[9], false);
+  c(4, command.lift), c(8, command.power);
+  g(0, goal.line), g(8, goal.half_width), g(12, goal.height), g(60, goal.bar_thickness), g(64, goal.post_thickness);
+  SetPieceErrorSetting s{.path = p, .constants = w.constants, .world = w.world, .goal = goal};
+  a.as<int32_t>(0, s.size), a(4, s.place_kicking), a.as<int32_t>(8, s.left_footed);
+  add_set_piece_error(velocity, spin, command, s, random);
+  Memory(b[3], true)(0, velocity), Memory(b[4], true)(0, spin), Memory(b[8], true)(0, random.state);
+}
+
 struct Entry {
   size_t blocks;
   void (*run)(Blocks);
@@ -268,6 +314,9 @@ const std::map<std::string, Entry> kFunctions{
     {"place_ball", {3, run_place}},
     {"begin_ball_frame", {1, run_begin}},
     {"resolve_contacts", {11, run_contacts}},
+    {"launch_set_piece", {9, [](Blocks b) { run_set_piece(b, false); }}},
+    {"set_piece_spin", {9, [](Blocks b) { run_set_piece(b, true); }}},
+    {"add_set_piece_error", {10, run_set_piece_error}},
 };
 }  // namespace
 

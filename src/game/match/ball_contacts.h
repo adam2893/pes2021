@@ -1,7 +1,7 @@
 // What bodies, goals and obstacles do to the ball: all contacts of a frame become one bounce.
 // Ports 0x14086D6F0 with its helpers (0x14086F9B0, 0x14086FC60, 0x140A907C0, 0x144038E80).
 // fidelity: exact against the original function run in the emulation oracle (docs/me/slice-a.md has the numbers and the limits).
-// Not ported: finding the contacts, which the original leaves to its physics engine; the net, which sets the ball by itself; the sound of the
+// Not ported: finding the contacts, which the original leaves to its physics engine; the sound of the
 // goal frame and the place the camera looks at.
 #pragma once
 
@@ -11,6 +11,7 @@
 #include <span>
 
 #include "match/ball_control.h"
+#include "match/pitch_measures.h"
 
 namespace pes::match {
 
@@ -36,13 +37,6 @@ struct Contact {
   Vec3 normal;         // of the surface, towards the ball
   Vec3 on_object;      // a second place, for the goal only its x is used
   Vec3 velocity;       // of the surface, metres per frame
-};
-
-struct GoalFrame {
-  float line = 0;        // from the middle of the pitch
-  float half_width = 0;  // between the posts
-  float height = 0;
-  float bar_thickness = 0, post_thickness = 0;
 };
 
 struct Limbs {

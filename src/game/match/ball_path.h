@@ -94,11 +94,22 @@ enum class Obstacle : uint8_t {
   CornerFlag = 3,
   GoalRear = 4,     // the frame behind the goal line
   Boards = 5,       // behind the goal, 57 m from the middle
-  NetSide = 9,
-  NetBack = 11,
+  NetSideOutside = 6, NetTopOutside = 7, NetBackOutside = 8,
+  NetSide = 9, NetTop = 10, NetBack = 11,
   Surroundings = 12,  // where the area around the pitch ends
   Object13 = 13, Object14 = 14, Object15 = 15  // not seen in a match so far
 };
+
+// Who decided where the ball is in this frame. The numbers are the game's.
+enum class BallKeeper : int32_t {
+  Nobody = 0,   // no frame yet
+  Flight = 1,   // the ball moves by itself
+  Scene = 2,    // a scene or the preparation of a restart
+  Player = 4,   // in the hands of a player or fixed to them
+};
+
+// Where a ball is that has passed the line at an end of the pitch.
+enum class GoalSide : int32_t { Pitch = 0, InGoal = 1, Beside = 2 };
 
 // Part of the match state (match_state.h): plain values, no padding.
 struct Ball {
@@ -113,6 +124,10 @@ struct Ball {
   FlightCause cause = FlightCause::None;
   int32_t last_player = kNoPlayer;   // who kicked the ball last
   int32_t kicker = kNoPlayer;        // who began the present flight
+  int32_t holder = kNoPlayer;        // who has the ball in the hands or otherwise fixed to the body
+  BallKeeper keeper = BallKeeper::Nobody;
+  GoalSide goal_side = GoalSide::Pitch;
+  Vec3 line_place;                   // where it last passed a line of the pitch
   int32_t body_player = kNoPlayer;   // whose body the ball met last, also in a contested kick; nobody after an obstacle
   float recent_contact = 0;          // 1 at a contact, 0 after 0.2 s: contacts in quick succession take less speed
   uint16_t kick_shield = 0;          // frames in which the ball still passes through the body of last_player
@@ -125,7 +140,7 @@ struct Ball {
   bool new_path = false, moved = false, collided = false, hit_goal = false, kicked = false;
 };
 static_assert(sizeof(BallState) == 3 * 12 + 2 * 4 + 6 * 12 + 4 + 16);
-static_assert(sizeof(Ball) == 2 * 12 + 2 * sizeof(BallState) + 2 * 4 + 12 + 40 + 5 * 4 + 12);
+static_assert(sizeof(Ball) == 2 * 12 + 2 * sizeof(BallState) + 2 * 4 + 12 + 40 + 3 * 4 + 12 + 5 * 4 + 12);
 
 // Runs `ball` ahead and fills the path. `ball` becomes the state at the last point.
 void predict_path(BallState& ball, BallPath& path, const BallConstants& constants, const BallWorld& world);
@@ -135,7 +150,6 @@ void extend_path(BallState& end, BallPath& path, const BallConstants& constants,
 
 // One frame: moves the ball `step` points along its path (1 at normal speed). `controlled`: a player has the ball, so its landings no longer
 // matter.
-void advance_ball(Ball& ball, BallPath& path, const BallConstants& constants, const BallWorld& world, float step, bool controlled,
-                  uint8_t holder);
+void advance_ball(Ball& ball, BallPath& path, const BallConstants& constants, const BallWorld& world, float step, bool controlled);
 
 }  // namespace pes::match

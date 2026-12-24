@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "match/ball_contacts.h"
+#include "match/ball_frame.h"
 #include "match/foot_contact.h"
 #include "match/ground_pass.h"
 #include "match/lofted_pass.h"
@@ -77,7 +78,7 @@ void ball(const Memory& m, Ball& b) {
   m(4, b.last_position), m(16, b.last_velocity), m(28, b.phase), m(32, b.spin_rate);
   ball_state(m.at(100), b.now), ball_state(m.at(368), b.path_end);
   m(36, b.note.aim), m(48, b.note.second), deviation(m.at(676), b.note.deviation), m(84, b.goal_contact);
-  m.as<int32_t>(64, b.kick_shield), m(80, b.recent_contact), m(68, b.last_player), m(664, b.cause), m(648, b.kicker);
+  m.as<int32_t>(64, b.kick_shield), m(80, b.recent_contact), m(68, b.last_player), m(72, b.holder), m(60, b.goal_side), m(636, b.line_place), m(668, b.keeper), m(664, b.cause), m(648, b.kicker);
   m(652, b.body_player), m(656, b.body_detail), m(657, b.hit), m(658, b.touched_body), m(659, b.resting), m(672, b.special_action);
   m.bit(660, 0, b.new_path), m.bit(660, 1, b.moved), m.bit(660, 2, b.collided), m.bit(660, 3, b.hit_goal), m.bit(660, 4, b.kicked);
 }
@@ -112,10 +113,9 @@ void run_advance(Blocks b) {  // ball object, path, arguments (step, controlled)
   BallPath p;
   float step = 0;
   uint32_t controlled = 0;
-  uint8_t holder = 0;
   ball({b[3], false}, o), ball_path({b[4], false}, p);
-  Memory(b[3], false)(72, holder), Memory(b[5], false)(0, step), Memory(b[5], false)(4, controlled);
-  advance_ball(o, p, w.constants, w.world, step, controlled != 0, holder);
+  Memory(b[5], false)(0, step), Memory(b[5], false)(4, controlled);
+  advance_ball(o, p, w.constants, w.world, step, controlled != 0);
   ball({b[3], true}, o), ball_path({b[4], true}, p);
 }
 
@@ -147,7 +147,7 @@ void run_no_spin(Blocks b) {  // state, arguments (match frame)
 }
 
 void kick_record(const Memory& m, KickRecord& r) {
-  m(0, r.kind), m(4, r.shot_kind), m(8, r.receiver), m(28, r.asked_speed), m(16, r.asked_bend), m.as<uint8_t>(21, r.flag_21), m.as<uint8_t>(23, r.chip), m(22, r.low_loft), m(32, r.note.aim), m(44, r.note.second), deviation(m.at(272), r.note.deviation), m.as<uint8_t>(80, r.with_backspin), m.as<uint8_t>(81, r.clears_opponent), m(84, r.flatness);
+  m(0, r.kind), m(4, r.shot_kind), m(8, r.receiver), m(28, r.asked_speed), m(16, r.asked_bend), m.as<uint8_t>(20, r.holds), m.as<uint8_t>(21, r.flag_21), m.as<uint8_t>(23, r.chip), m(22, r.low_loft), m(32, r.note.aim), m(44, r.note.second), deviation(m.at(272), r.note.deviation), m.as<uint8_t>(80, r.with_backspin), m.as<uint8_t>(81, r.clears_opponent), m(84, r.flatness);
   m(88, r.method), m(92, r.rise), m(96, r.most_arrival_speed), m(100, r.frames), m(104, r.arrival_height), m(108, r.final_rise), m(112, r.most_speed);
   m(116, r.bounce_frames), m(120, r.bounces), m.as<uint8_t>(121, r.rising_arrival);
   m(124, r.least_start_speed), m(128, r.most_start_speed), m(132, r.least_rise), m(136, r.most_rise), m(140, r.arrival_speed);
@@ -175,42 +175,115 @@ void run_solve(Blocks b) {  // record, path, receiver's height (cm), kicker's pr
   Memory(b[7], true)(0, kick.velocity), Memory(b[8], true)(0, kick.spin);
 }
 
-void run_touches(Blocks b) {  // ball object, path, 22 records, 22 players, match (frame, first team, late touches, last touch)
+// 22 records, 22 players, match (frame, first team, late touches, last touch).
+struct Touches {
+  explicit Touches(Blocks b) {
+    for (size_t i = 0; i < kicks.size(); ++i) {
+      kick_record(Memory(b[0], false).at(288 * i), kicks[i]);
+      const Memory m = Memory(b[1], false).at(32 * i);
+      PlayerAtBall& player = players[i];
+      uint8_t height = 0;
+      uint32_t properties = 0;
+      m.as<uint8_t>(0, player.may_touch), m(1, height), m(2, player.state), m(3, player.action), m(4, player.action_variant);
+      m(6, player.action_frame), m(8, player.action_contact), m(12, properties), m(16, player.x), m(20, player.z), m(24, player.squad_place);
+      player.height = static_cast<float>(height) / 100.0f;
+      player.low_lofted_pass = (properties & 0x20000) != 0, player.weighted_pass = (properties & 0x2000) != 0;
+    }
+    const Memory m(b[2], false);
+    m(0, frame), m.as<int32_t>(4, first_team), m.as<int32_t>(8, late), m(12, last.kind), m(16, last.team), m(20, last.squad_place), m(24, last.frame);
+  }
+  TouchSetting setting(const BallPath& path, const World& w) const { return {path, w.constants, w.world, kicks, players, last, frame, first_team, late}; }
+
+  std::array<KickRecord, kPlayers> kicks;
+  std::array<PlayerAtBall, kPlayers> players;
+  LastTouch last;
+  uint32_t frame = 0;
+  int first_team = 0;
+  bool late = false;
+};
+
+void run_touches(Blocks b) {  // ball object, path, touches
   const World w = world(b[0], b[1], b[2]);
   Ball o;
   BallPath p;
-  std::array<KickRecord, kPlayers> kicks;
-  std::array<PlayerAtBall, kPlayers> players;
   ball({b[3], false}, o), ball_path({b[4], false}, p);
-  for (size_t i = 0; i < kicks.size(); ++i) {
-    kick_record(Memory(b[5], false).at(288 * i), kicks[i]);
-    const Memory m = Memory(b[6], false).at(32 * i);
-    PlayerAtBall& player = players[i];
-    uint8_t height = 0;
-    uint32_t properties = 0;
-    m.as<uint8_t>(0, player.may_touch), m(1, height), m(2, player.state), m(3, player.action), m(4, player.action_variant);
-    m(6, player.action_frame), m(8, player.action_contact), m(12, properties), m(16, player.x), m(20, player.z), m(24, player.squad_place);
-    player.height = static_cast<float>(height) / 100.0f;
-    player.low_lofted_pass = (properties & 0x20000) != 0, player.weighted_pass = (properties & 0x2000) != 0;
-  }
-  TouchSetting setting{p, w.constants, w.world, kicks, players, {}};
-  const Memory m(b[7], false);
-  m(0, setting.match_frame), m.as<int32_t>(4, setting.first_team), m.as<int32_t>(8, setting.late_touches);
-  m(12, setting.last.kind), m(16, setting.last.team), m(20, setting.last.squad_place), m(24, setting.last.frame);
-  take_touches(o, setting);
+  const Touches touches(b.subspan(5));
+  take_touches(o, touches.setting(p, w));
   ball({b[3], true}, o);
 }
 
-void run_rebuild(Blocks b) {  // ball object, path, pitch dimensions, situation (phase, play), restart step
+PitchSituation pitch_situation(Blocks b) {  // pitch measures, situation (phase, play), restart step
+  PitchSituation pitch;
+  Memory(b[0], false)(0, pitch.half_length), Memory(b[0], false)(4, pitch.half_width);
+  Memory(b[1], false)(0, pitch.phase), Memory(b[1], false)(4, pitch.play), Memory(b[2], false)(0, pitch.restart_step);
+  return pitch;
+}
+
+void run_rebuild(Blocks b) {  // ball object, path, pitch measures, situation, restart step
   const World w = world(b[0], b[1], b[2]);
   Ball o;
   BallPath p;
-  PitchSituation pitch;
   ball({b[3], false}, o), ball_path({b[4], false}, p);
-  Memory(b[5], false)(0, pitch.half_length), Memory(b[5], false)(4, pitch.half_width);
-  Memory(b[6], false)(0, pitch.phase), Memory(b[6], false)(4, pitch.play), Memory(b[7], false)(0, pitch.restart_step);
-  rebuild_path(o, p, w.constants, w.world, pitch);
+  rebuild_path(o, p, w.constants, w.world, pitch_situation(b.subspan(5)));
   ball({b[3], true}, o), ball_path({b[4], true}, p);
+}
+
+PitchMeasures pitch_measures(const PortBlock& b) {
+  PitchMeasures p;
+  const Memory m(b, false);
+  m(0, p.goal.line), m(4, p.half_width), m(8, p.goal.half_width), m(12, p.goal.height), m(16, p.goal_area_x), m(20, p.goal_area_half_width);
+  m(24, p.penalty_area_x), m(28, p.penalty_area_half_width), m(36, p.net_height), m(52, p.net_back_at_top), m(56, p.net_back_at_ground);
+  m(60, p.goal.bar_thickness), m(64, p.goal.post_thickness), m(68, p.middle);
+  return p;
+}
+
+// The report lies in the same block as the path. Of its flags the first one, a new path, is always gone by then.
+void ball_report(const Memory& m, BallReport& r) {
+  m(10136, r.area), m(10168, r.out_at), m(10180, r.out_from), m(10192, r.out_on_line), kick_record(m.at(10204), r.kick), m(10508, r.kicker), m(10512, r.body_player);
+  m(10516, r.body_detail), m(10517, r.hit), m(10518, r.touched_body), m(10519, r.resting), m(10524, r.cause), m(10528, r.keeper), m.as<uint32_t>(10532, r.special_action);
+  m.bit(10520, 1, r.moved), m.bit(10520, 2, r.collided), m.bit(10520, 3, r.hit_goal), m.bit(10520, 4, r.kicked);
+  m(10564, r.heading), m(10580, r.last_position), m(10592, r.last_velocity);
+}
+
+void run_net(Blocks b) {  // rate, pitch measures, motion, side, whether the net was met
+  float rate = 0;
+  GoalNet::Motion motion;
+  GoalSide side{};
+  Memory(b[0], false)(0, rate), Memory(b[2], false)(0, motion), Memory(b[3], false)(0, side);
+  bool met = GoalNet(pitch_measures(b[1])).touch(motion, side, rate);
+  Memory(b[2], true)(0, motion), Memory(b[4], true)(0, met);
+}
+
+void run_goal_line(Blocks b) {  // ball object, path, pitch measures
+  const World w = world(b[0], b[1], b[2]);
+  Ball o;
+  BallPath p;
+  BallReport report;
+  ball({b[3], false}, o), ball_path({b[4], false}, p), ball_report({b[4], false}, report);
+  const PitchMeasures pitch = pitch_measures(b[5]);
+  follow_goal_line(o, p, report, pitch, GoalNet(pitch), w.world.steps_per_second);
+  ball({b[3], true}, o);
+}
+
+// Ball object, path as published, touches, path for the next frame, pitch measures, situation, restart step, surface, place in the hands
+// (whether, place, rotation), place in a scene (whether, place).
+void run_ball_frame(Blocks b, void (*run)(Ball&, BallPath&, BallReport&, const BallFrameSetting&)) {
+  const World w = world(b[0], b[1], b[2]);
+  Ball o;
+  BallPath published, next;
+  BallReport report;
+  ball({b[3], false}, o), ball_path({b[4], false}, published), ball_path({b[8], false}, next), ball_report({b[8], false}, report);
+  const Touches touches(b.subspan(5, 3));
+  const TouchSetting touch = touches.setting(published, w);
+  const PitchMeasures pitch = pitch_measures(b[9]);
+  const PitchSituation situation = pitch_situation(b.subspan(9, 3));
+  BallFrameSetting setting{touch, pitch, situation};
+  uint32_t in_hands = 0, in_scene = 0;
+  Memory(b[12], false)(0, setting.surface), Memory(b[13], false)(0, in_hands), Memory(b[14], false)(0, in_scene);
+  if (in_hands) Memory(b[13], false)(4, setting.in_hands.emplace());
+  if (in_scene) Memory(b[14], false)(4, setting.in_scene.emplace());
+  run(o, next, report, setting);
+  ball({b[3], true}, o), ball_path({b[8], true}, next), ball_report({b[8], true}, report);
 }
 
 void run_place(Blocks b) {  // ball object, place, rotation
@@ -878,6 +951,10 @@ const std::map<std::string, Entry> kFunctions{
     {"solve_kick", {9, run_solve}},
     {"take_touches", {8, run_touches}},
     {"rebuild_path", {8, run_rebuild}},
+    {"goal_net", {5, run_net}},
+    {"follow_goal_line", {6, run_goal_line}},
+    {"control_ball", {15, [](Blocks b) { run_ball_frame(b, control_ball); }}},
+    {"report_ball", {15, [](Blocks b) { run_ball_frame(b, report_ball); }}},
     {"place_ball", {3, run_place}},
     {"begin_ball_frame", {1, run_begin}},
     {"resolve_contacts", {11, run_contacts}},

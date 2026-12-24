@@ -69,7 +69,10 @@ The recorded calls are replayed by the test `match_port`; the last column says h
 | Chip shot | `shot` | 3,300 recorded | with the shot: 219 of 245 |
 | Penalty, throw-in, kick-off, goal kick, ball at rest, free kick at a height | `restart_kicks` | 3,300 of each recorded | numbers: 86 of 95 |
 | Set-up of a restart: error of the target, stick to lift and curl | `restart_aim` | 5,000 recorded | 17 of 17 faults noticed; numbers: 83 of 85 |
-| **The whole step at the ball**: choice, own next touch, solver, error | `kick_choice` | 1,800 choices and 1,800 kicks recorded, all 24 actions that kick; 1 kick of a running match | 26 of 28 faults noticed; numbers in the choice: 10 of 19 |
+| **The whole step at the ball**: choice, own next touch, solver, error | `kick_choice` | 1,800 choices and 1,800 kicks recorded, all 24 actions that kick; 2 kicks of running matches (a clearance and a throw-in) | 27 of 28 faults noticed; numbers in the choice: 10 of 19 |
+| The net | `goal_net` | 6,200 | 13 of 13 faults noticed; numbers: 787 of 1,259 (the face tables; rarely hit faces go unnoticed) |
+| Goal line: pitch, in the goal or beside it, and the net after it | `ball_frame` | 3,800 | with the line below |
+| **End of the ball's frame**: who holds the ball, touches, scenes, new path, report | `ball_frame` | 960 whole ends of a frame, 1,900 reports | 21 of 21 faults noticed; numbers: 23 of 51, the rest are starting values and limits at 0 |
 
 "Numbers" is a stricter check: every number in the source is changed on its own (2 percent, or 1 for a whole number) and the replay must notice it. The changes that go unnoticed were read one by one. Most cannot matter: starting values that are
 always overwritten, limits at exactly 0, labels of kick types whose table rows are equal, integer rounding that hides the change. These real cases were not reached by any made-up call: the movement 2617 in zone 15, a lofted pass by a player who stands within 6 cm of the
@@ -133,6 +136,21 @@ Which state spoils its kicks how (read from the 94 state objects of a running ma
 
 Earlier labels were wrong and are corrected: record kind 2 is the through pass (not a clearance), kind 4 the clearance (not a header). Headers have no kind of their own: every kind can be played with the head, the kick type decides.
 The third value of the loft (byte +329 of the command) is the high kick in passes, crosses and set pieces alike; the set piece port called it low.
+
+### Order of a frame for the ball
+
+Watched in a running match (confirmed): publish the path of the last frame (0x1404335B0); empty the kick records (0x14058F0F0); advance the ball one step along the path (0x140424BC0 with 0x140870E90); hand its place to the physics engine and let that find contacts (0x1408724A0,
+0x141B985A0); the players' kicks, which still read the published path (0x1406EDCE0); contacts (0x14086D6F0); messages (0x140424D70); goal line and net (0x140425E20); touches, holder, scenes, new path and report (0x140425A90); picture and sound (0x1404258A0).
+
+### Limits and findings of goal line, net and the end of the frame
+
+- The ball feels a net of its own, not the cloth on the screen: 48 faces inside and 32 outside, given in percent of the goal's size (`match::GoalnetFilm`, tables 0x1434465F0 and 0x1434472D0). Mesh, cords and the rope on the ground answer differently. Two faces of the original push to the wrong side; the port keeps them.
+- Whether the ball is in the goal is judged once, at the place where its way crosses the line, and stays until the ball is back on the pitch.
+- The ball is out only when the whole ball has crossed the line.
+- For a ball that hits the net from outside, the original compares the ball's place with its speed to name the part of the net. The name is often wrong; it changes nothing but the label.
+- The first player whose kick record says so holds the ball. A player attaches the ball to his hands for a throw-in; the ball then follows the place given by the player.
+- Not ported: which scene or restart places the ball, and the messages that depend on the phase of the match (0x140424D70). They belong to the match state and the scenes of later slices and are inputs here.
+- Not studied: an outside force on the ball (`BallExternalForceRef`), who sets the ball's motion by message 20.
 
 ### Limits and findings of the passes
 

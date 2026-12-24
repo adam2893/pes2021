@@ -24,13 +24,6 @@ Vec3 after(const PitchPlayer& p, int32_t steps) {
   return {n * p.velocity.x + p.position.x, n * p.velocity.y + p.position.y, n * p.velocity.z + p.position.z};
 }
 
-// The two ways a-b and c-d cross, seen from above. Touching does not count.
-bool cross(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& d) {
-  if (!(((d.z - a.z) * (a.x - b.x) + (a.x - d.x) * (a.z - b.z)) * ((c.z - a.z) * (a.x - b.x) + (a.x - c.x) * (a.z - b.z)) < 0.0f)) return false;
-  if (!(((c.x - b.x) * (c.z - d.z) + (b.z - c.z) * (c.x - d.x)) * ((c.x - a.x) * (c.z - d.z) + (a.z - c.z) * (c.x - d.x)) < 0.0f)) return false;
-  return std::fabs((b.x - a.x) * (d.z - c.z) - (d.x - c.x) * (b.z - a.z)) >= 0.00000011920929f;
-}
-
 // Where a pass ends, seen from the team that defends there.
 enum class PitchZone { FarAway = 0, BeforeMidfield = 1, Wing = 2, BetweenLines = 3, BehindDefence = 4 };
 

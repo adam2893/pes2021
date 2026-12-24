@@ -135,8 +135,7 @@ void extend_path(BallState& end, BallPath& path, const BallConstants& constants,
   path.points.back() = point_of(end);
 }
 
-void advance_ball(Ball& ball, BallPath& path, const BallConstants& constants, const BallWorld& world, float step, bool controlled,
-                  uint8_t holder) {
+void advance_ball(Ball& ball, BallPath& path, const BallConstants& constants, const BallWorld& world, float step, bool controlled) {
   if (path.drops.position[0].y >= 0.0f) {
     if (controlled || (path.point(0).position.y < kDropHeight && ball.now.velocity.y < 0.0f)) {
       path.drops = {};
@@ -176,7 +175,7 @@ void advance_ball(Ball& ball, BallPath& path, const BallConstants& constants, co
     path.bounced = (fall < 0.0f && ball.now.velocity.y > 0.0f) || ball.now.position.y == kBallRadius;
     if (path.bounced && path.peak.y >= kNextPeakHeight) find_next_peak(path);
   }
-  path.holder = holder;
+  path.holder = static_cast<uint8_t>(ball.holder);
   if (std::sqrt(ball.now.velocity.z * ball.now.velocity.z + ball.now.velocity.x * ball.now.velocity.x) * 3.6f < 1.0f) ++path.slow_frames;
   ++path.frames;
 }

@@ -2,8 +2,7 @@
 // Ports the touches of a frame (0x140425010), the kick itself (0x140870A40), putting the ball somewhere (0x1408722C0), the new path
 // (0x140872570) and the start of a frame (0x140871DA0).
 // fidelity: exact against the original functions run in the emulation oracle (docs/me/slice-a.md has the numbers and the limits).
-// Not ported: who holds the ball, and which place it is put at before a restart (0x140425A90); the record of where it left the pitch and
-// the foul zones (0x140872C10); the ball's body in the physics engine.
+// What comes before and after them in a frame: ball_frame.h. Not ported: the ball's body in the physics engine.
 #pragma once
 
 #include <array>

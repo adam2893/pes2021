@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cmath>
+#include <optional>
 
 #include "math/angle.h"
 #include "math/vector.h"
@@ -23,6 +24,19 @@ inline float angle(float a, float b) { return std::fabs(math::turn(math::wrapped
 inline void go(Vec3& place, float heading, float metres) {
   place.x = math::table_sine(heading, metres) + place.x;
   place.z = math::table_sine(heading + 90.0f, metres) + place.z;
+}
+
+// Where the lines a-b and c-d meet, seen from above, as a share of the way from a to b. Nothing when they run side by side.
+inline std::optional<float> meeting(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& d) {
+  const float across = (b.x - a.x) * (d.z - c.z) - (d.x - c.x) * (b.z - a.z);
+  if (!(std::fabs(across) >= 0.00000011920929f)) return {};
+  return ((d.z - c.z) * (c.x - a.x) - (d.x - c.x) * (c.z - a.z)) / across;
+}
+// The two ways a-b and c-d cross, seen from above. Touching does not count.
+inline bool cross(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& d) {
+  if (!(((d.z - a.z) * (a.x - b.x) + (a.x - d.x) * (a.z - b.z)) * ((c.z - a.z) * (a.x - b.x) + (a.x - c.x) * (a.z - b.z)) < 0.0f)) return false;
+  if (!(((c.x - b.x) * (c.z - d.z) + (b.z - c.z) * (c.x - d.x)) * ((c.x - a.x) * (c.z - d.z) + (a.z - c.z) * (c.x - d.x)) < 0.0f)) return false;
+  return meeting(a, b, c, d).has_value();
 }
 
 inline float between(float at_0, float at_1, float percent) { return ((at_1 - at_0) * percent) / 100.0f + at_0; }

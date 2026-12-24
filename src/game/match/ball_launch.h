@@ -3,6 +3,8 @@
 // (0x14086C1A0) and Ball_ApplyKick (0x140870A40).
 // fidelity: exact against the original functions run in the emulation oracle (docs/me/slice-a.md).
 #pragma once
+#include <array>
+
 #include "match/ball_path.h"
 
 namespace pes::match {
@@ -14,6 +16,7 @@ struct BodyContact {
   Vec3 body_velocity;           // metres per frame
   float spin_transfer = 0;      // share of the spin a bounce off the body gives, added to the wanted spin
   bool real_kick_only = false;  // the spin is not added when the match only tries out a kick
+  std::array<uint8_t, 3> unused{};  // no padding: the record is part of the match state
 };
 
 // Speed and spin (radians per second) of a ball that bounces off a moving body. `contact_normal` splits the relative speed: the part along the

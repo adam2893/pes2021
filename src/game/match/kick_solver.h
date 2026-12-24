@@ -33,6 +33,8 @@ struct KickRecord {
 
   bool touches = false;             // the player meets the ball in this frame
   bool contested = false;           // against an opponent; counts only when nobody has a clean touch
+  bool holds = false;               // has the ball in the hands or otherwise fixed to the body
+  bool no_spin = false;
 
   int32_t kind = 0;                 // of the kick: pass along the ground, shot...
   int32_t aim_kind = 0, action = 0; // of the player who made it (kick_choice.h, kick_motion.h)
@@ -46,9 +48,11 @@ struct KickRecord {
   bool chip = false;                // of a shot
   uint8_t low_loft = 2;             // 0: a lofted pass goes high. 1: a low one was chosen; 2: nobody decided
   bool with_backspin = false;       // of a through pass along the ground: it leaves the ground a little and stops soon
-  bool clears_opponent = false;     // a lofted pass that has to pass over somebody
   float flatness = 0;               // of a lofted pass, 0 to 1
+  bool clears_opponent = false;     // a lofted pass that has to pass over somebody
   bool low_cross = false;           // a cross with strong forward roll. What asks for it is not established
+  int8_t bounces = 1;               // for BounceInTime
+  bool rising_arrival = false;      // for BounceInTime: at the target after the last bounce on the way up, not down
   KickMethod method = KickMethod::None;
 
   // ReachInTime
@@ -60,8 +64,6 @@ struct KickRecord {
   float most_speed = 0;
   // BounceInTime
   int32_t bounce_frames = 0;
-  int8_t bounces = 1;
-  bool rising_arrival = false;      // at the target after the last bounce on the way up, not down
   // ArriveWithSpeed
   float least_start_speed = 0, most_start_speed = 0, least_rise = 0, most_rise = 0, arrival_speed = 0;
   // FixedSpeed
@@ -77,13 +79,14 @@ struct KickRecord {
 
   // Spin in revolutions per second, relative to the flight; without a value of its own the kind decides.
   bool has_roll = false, has_side_spin = false;
+  uint8_t no_spin_kind = kUsualSpin;
+  uint8_t unused = 0;               // no padding: the record is part of the match state
   float roll = 0, side_spin = 0, spin_about_flight = 0;
 
-  bool no_spin = false;
-  uint8_t no_spin_kind = kUsualSpin;
   BodyContact contact;
   KickNote note{.aim = {0.0f, -1.0f, 0.0f}, .second = {0.0f, -1.0f, 0.0f}};  // its aim is the target
 };
+static_assert(sizeof(BodyContact) == 36 && sizeof(KickRecord) == 4 * 4 + 43 * 4 + sizeof(BodyContact) + sizeof(KickNote));  // groups of flags, numbers
 
 // What the methods read besides the record.
 struct KickSetting {

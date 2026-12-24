@@ -52,7 +52,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 3. Blockers and unsupported boundaries
 
-- **VM** 100.88.38.86: **in use by the match-engine session** since 2026-12-23 (restart, larger disk, second Windows account, copy of the game). Do not use it until that session writes that it is back (it expects about 12:15 AEDT on 24 December); S1c plans no VM session.
+- **VM** 100.88.38.86: **in use by the match-engine session** since 2026-12-23 (restart, larger disk, second Windows account, copy of the game). Do not use it until that session writes that it is back (unattended lab matches until about 16:00 AEDT on 24 December; the file `C:\games\me_lab\lab_run.stop` ends them after the running match, then tell that session); S1c plans no VM session.
   The saves from before probe 115 were restored and compared (7 of 7 files equal). About 11 GB free. Unguarded reads in a breakpoint script freeze the game: every handler sets EditData itself and wraps reads in .catch.
   A paused cdb can be driven remotely by WriteConsoleInput (`private-reference/probe112/rescue6/send112d.ps1` via an interactive task). Fetch logs with `vm.sh 'type <path>' > file`, binaries with certutil -encode + type + `base64 -D` (scp works again since probe 114). Run VM watch scripts with `powershell -ExecutionPolicy Bypass -File` (probe 108's watcher
   failed without it). Probe files go only through `push_probe.sh`. cdb consoles must start minimized when a tool needs the game in the foreground.
@@ -66,6 +66,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 4. Outstanding user decisions
 
 - **Open, one question:** (a) promote the references of chain s147b as ag3, fd4 and ia2ag3, merge `s1c-user` into master and push; (b) accept the kept items of `docs/s1c-plan.md` section 7 and close S1c after the green chain on master. The night approvals of 23 December covered about eight hours and have ended.
+- **Merge order agreed with the match-engine session:** S1c first; it then merges master into `match-engine` and repeats its gates before its own merge, which needs its own approval.
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format

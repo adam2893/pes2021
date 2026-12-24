@@ -1,5 +1,6 @@
 # From the start of the game to the match menu, "Kick Off" selected (lab_run.ps1, docs/me/vm-lab.md). Keys: ENTER = confirm, ESC = back, W = the Y button.
 # Each key waits for its menu by name (lab_screen.ps1). The steps count on me_lab\clean_saves: every setting at its default when the match menu opens.
+# Lines with [name] count only with lab_run.ps1 -Options name: pk (penalty shoot-out after a draw), teams (Club Brugge against Genk), rain.
 max_runtime 780
 max_events 200
 expect screen title$ within 360
@@ -21,11 +22,17 @@ expect screen update$ within 60
 expect screen leagues$ within 60
 1000 tap ENTER 120
 expect screen hometeam$ within 60
+[teams] 1000 tap DOWN 120
+[teams] 1000 tap DOWN 120
+[teams] 1000 tap DOWN 120
 1000 tap ENTER 120
 expect screen awayleague$ within 60
 1000 tap ENTER 120
 3000 tap DOWN 120
 expect screen awayteam$ within 60
+[teams] 1000 tap DOWN 120
+[teams] 1000 tap DOWN 120
+[teams] 1000 tap DOWN 120
 1000 tap ENTER 120
 # nothing left to chance. Stadium: day, summer and fine
 expect screen match$ within 60
@@ -36,6 +43,7 @@ expect screen stadium$ within 60
 700 tap RIGHT 120
 700 tap DOWN 120
 700 tap RIGHT 120
+[rain] 700 tap RIGHT 120
 700 tap DOWN 120
 700 tap DOWN 120
 expect screen stadiumset$ within 60
@@ -49,6 +57,7 @@ expect screen general$ within 60
 1000 tap DOWN 120
 700 tap DOWN 120
 700 tap DOWN 120
+[pk] 700 tap RIGHT 120
 700 tap DOWN 120
 700 tap DOWN 120
 700 tap RIGHT 120

@@ -6,22 +6,66 @@
 
 #include "ml/date.h"
 #include "ml/ml_day_internal.h"
+#include "ml/objectives_internal.h"
 #include "ml/regulation_queries.h"
 #include "ml/season_build.h"
 #include "competition/derby.h"
 
 namespace pes::ml {
 
+namespace detail {
+
+// OwnerObjective_NextMatch_GetRegulationKind (0x140ED6CE0): the parent-or-self regulation (Competition_Regulation_ParentOrSelf) of the block's regulation; 0xFFFF
+// when the block holds no match (u16 +8).
+int block_kind(const ObjectiveContext& c) { return c.match.present ? regulation_parent_or_self(c.w, c.match.reg) : 0xFFFF; }
+
+// Regulation period tests by id (live table, +0x308 bits 23-28; false for an id not in it).
+bool reg_period_in(const World& w, int reg, uint32_t mask) {
+  const World::RegWords* r = reg == 0xFFFF ? nullptr : reg_of(w, reg);
+  const int p = r ? period_of(*r) : -1;
+  return p >= 0 && p < 32 && (mask >> p & 1);
+}
+
+// OwnerObjective_Cond_GetOwnerRatingRank (0x140ED6960) of regulation `reg`: the regulation's live teams (Competition_Regulation_GetTeamAt,
+// invalid handles skipped) with Team_GetRatingValue type 6, sorted by rating descending (0x140ED63D0); the managed club's competition
+// rank (equal ratings share the first position of their run). 0 when the club is not in the list.
+uint32_t owner_rating_rank(const ObjectiveContext& c, int reg) {
+  const auto it = c.w.reg_teams.find(reg);
+  if (it == c.w.reg_teams.end()) return 0;
+  std::vector<int> ratings;
+  int own = -1;
+  for (uint32_t h : it->second) {
+    if (h == pes::competition::kInvalidTeamHandle) continue;
+    const Team* tm = c.w.team_of(h);
+    // shortcut: a listed handle without a team record has no rating here (the game would read some record); never seen, no rank then.
+    if (!tm) return 0;
+    ratings.push_back(team_rating_value(c.w, c.t, *tm));
+    if (h == c.club) own = ratings.back();
+  }
+  if (own < 0) return 0;
+  return 1 + uint32_t(std::count_if(ratings.begin(), ratings.end(), [&](int r) { return r > own; }));
+}
+
+// OwnerObjective_NextMatch_IsKindInSet (0x140ED77C0): the block holds a match (u16 +8) and `kind` is 3, 4, 5, 6, 9, 10, 15 or 16 (mask
+// 0x18678 below 0x11): the continental club competitions.
+bool kind_in_set(const ObjectiveContext& c, int kind) {
+  return c.match.id != 0xFFFF && unsigned(kind) < 0x11 && (0x18678u >> kind & 1);
+}
+
+}  // namespace detail
+
 namespace {
+
+using detail::block_kind;
+using detail::kind_in_set;
+using detail::owner_rating_rank;
+using detail::reg_period_in;
 
 constexpr int kIds = 89;  // the cycle's loops stop at id 0x58
 
 // menuutility::OwnerSeasonTaskJudge::DummyJudge, slot 2 0x141863350: xor al, al; ret.
 void judge_dummy(const ObjectiveContext&, JudgeResult& out) { out.fires = false; }
 
-// OwnerObjective_NextMatch_GetRegulationKind (0x140ED6CE0): the parent-or-self regulation (Competition_Regulation_ParentOrSelf) of the block's regulation; 0xFFFF
-// when the block holds no match (u16 +8).
-int block_kind(const ObjectiveContext& c) { return c.match.present ? regulation_parent_or_self(c.w, c.match.reg) : 0xFFFF; }
 
 // The super-cup Judges (OwnerEventListTaskJudge): ScDomestic (0x140EDA920) fires for a national super cup (the block's kind is a
 // period-3 regulation), ScUefa (0x140EDA990) for kind 7; both need block +0xC != 1 and take the block's regulation.
@@ -72,12 +116,6 @@ void request_icc_win(const ObjectiveContext& c, RequestResult& res, uint32_t&) {
   else res.failed = true;
 }
 
-// Regulation period tests by id (live table, +0x308 bits 23-28; false for an id not in it).
-bool reg_period_in(const World& w, int reg, uint32_t mask) {
-  const World::RegWords* r = reg == 0xFFFF ? nullptr : reg_of(w, reg);
-  const int p = r ? period_of(*r) : -1;
-  return p >= 0 && p < 32 && (mask >> p & 1);
-}
 bool block_kind_is_league(const ObjectiveContext& c) {  // Competition_Regulation_IsLeagueTypeAt (0x140ED70C0) of the block's kind
   const int kind = block_kind(c);
   return kind != 0xFFFF && reg_of(c.w, kind) && is_league_type(period_of(*reg_of(c.w, kind)));
@@ -95,7 +133,7 @@ bool half_season_round(const ObjectiveContext& c) {
     if (!p || p->type != 5) return false;
   }
   if (reg_period_in(c.w, c.match.reg, 0x10280)) return false;
-  const uint32_t half = reg_period_in(c.w, c.match.reg, 0x20500) ? 0 : ((r->w300 >> 19 & 0x3F) + 1) >> 1;
+  const uint32_t half = reg_period_in(c.w, c.match.reg, 0x20500) ? 0 : (uint32_t(filed_rounds(c.w, c.match.reg)) + 1) >> 1;
   return half == c.match.round;
 }
 
@@ -132,7 +170,7 @@ void request_next_lg_win(const ObjectiveContext& c, RequestResult& res, uint32_t
 uint32_t rounds_remaining(const ObjectiveContext& c, int reg) {
   if (reg == 0xFFFF) return 0;
   const World::RegWords* r = reg_of(c.w, reg);
-  const uint32_t left = ((r ? r->w300 : 0u) >> 19 & 0x3F) - c.match.round;
+  const uint32_t left = (r ? uint32_t(filed_rounds(c.w, reg)) : 0u) - c.match.round;
   return r && period_of(*r) == 12 && left < 2 ? 2 : left;
 }
 
@@ -146,27 +184,6 @@ void judge_lg_wins(const ObjectiveContext& c, JudgeResult& out) {
   out.fires = true;
   out.news_param = N + 1;
   out.reg = uint16_t(league < 0 ? 0xFFFF : league);
-}
-
-// OwnerObjective_Cond_GetOwnerRatingRank (0x140ED6960) of regulation `reg`: the regulation's live teams (Competition_Regulation_GetTeamAt,
-// invalid handles skipped) with Team_GetRatingValue type 6, sorted by rating descending (0x140ED63D0); the managed club's competition
-// rank (equal ratings share the first position of their run). 0 when the club is not in the list.
-uint32_t owner_rating_rank(const ObjectiveContext& c, int reg) {
-  const auto it = c.w.reg_teams.find(reg);
-  if (it == c.w.reg_teams.end()) return 0;
-  const std::map<uint32_t, int> keys = season_team_keys(c.w, c.t);
-  std::vector<int> ratings;
-  int own = -1;
-  for (uint32_t h : it->second) {
-    if (h == pes::competition::kInvalidTeamHandle) continue;
-    const auto k = keys.find(h);
-    // shortcut: a listed handle without a team record has no rating here (the game would read some record); never seen, no rank then.
-    if (k == keys.end()) return 0;
-    ratings.push_back(k->second);
-    if (h == c.club) own = k->second;
-  }
-  if (own < 0) return 0;
-  return 1 + uint32_t(std::count_if(ratings.begin(), ratings.end(), [&](int r) { return r > own; }));
 }
 
 // OwnerEventListTaskJudge::Lg3LoseTop / Upper / Mid (0x140ED8CB0 / 0x140ED8D70 / 0x140ED8BE0; ids 21..23) and Lg6LoseUpper / Lower
@@ -333,12 +350,6 @@ void request_derby_rival(const ObjectiveContext& c, RequestResult& res, uint32_t
 
 // ---- Middle tasks 41..45 (OwnerMiddleTaskJudge / OwnerMiddleTaskRequest; static read 2026-12-01, private-reference/b7/notes.md) ----
 
-// OwnerObjective_NextMatch_IsKindInSet (0x140ED77C0): the block holds a match (u16 +8) and `kind` is 3, 4, 5, 6, 9, 10, 15 or 16 (mask
-// 0x18678 below 0x11): the continental club competitions.
-bool kind_in_set(const ObjectiveContext& c, int kind) {
-  return c.match.id != 0xFFFF && unsigned(kind) < 0x11 && (0x18678u >> kind & 1);
-}
-
 // FUN_140ED6F00: for a cup regulation with a table row, row +0x30A & 0x7F (+0x308 bits 16-22, the team count, guess); else 0.
 uint32_t cup_team_count(const World& w, int reg) {
   if (reg == 0xFFFF || !is_cup(w, reg)) return 0;
@@ -402,11 +413,7 @@ Inner inner_group_next_stage(const ObjectiveContext& c) {
   if (!kind_in_set(c, kind)) return r;
   if (!regulation_complete(c.w, kind)) return r;
   const int group = group_of_team(c.w, kind, c.club);
-  // shortcut: Competition_Standings_Get of 0xFFFF is not read; reported rather than guessed.
-  if (group == 0xFFFF) {
-    r.unsupported = true;
-    return r;
-  }
+  if (group == 0xFFFF) return r;  // Competition_Standings_Get finds no table for 0xFFFF (emulated)
   // shortcut: position = 1 + index in the computed table (the game's stored +4); equal on a complete group, which the test above ensures.
   const std::vector<pes::competition::StandingRow> table = reg_table(c.w, group);
   for (size_t i = 0; i < table.size(); ++i)
@@ -525,6 +532,7 @@ void judge_lg_cp_final(const ObjectiveContext& c, JudgeResult& out) {
 // (SsSemiFinalToFinal), 3 final won (SsFinalWin). A passed stage advances the counter; the last stage (`stages` - 1) passed is achieved.
 template <uint32_t stages>
 void request_ss(const ObjectiveContext& c, RequestResult& res, uint32_t& counter) {
+  if (counter >= stages) return;
   const bool last = counter + 1 == stages;
   switch (counter) {
     case 0: stage(res, counter, inner_group_next_stage(c)); break;
@@ -661,6 +669,7 @@ ObjectiveClasses build_classes() {
   c.request[10].request = c.request[38].request = request_ss_final_win;     // SsFinalWin
   c.request[11].request = request_cp_semi_to_final;       // LgCpSemiFinalToFinal
   c.request[12].request = c.request[39].request = request_cp_final_win;     // LgCpFinalWin
+  detail::add_season_classes(c);
   return c;
 }
 
@@ -709,7 +718,7 @@ bool evaluate(const ObjectiveContext& c, const ObjectiveClasses& cl, int id, Req
     rep.unsupported.push_back(tag("request", q.name, id));
     return false;
   }
-  // shortcut: without a counter the game's object keeps the +0x14 of its last call; 0 is passed here, upgrade if a ported class reads it.
+  // Without a counter the game's object keeps the +0x14 of its last call; only ids 41, 42, 43 and 45 read it, and they always come with one.
   uint32_t cnt = counter ? *counter : 0;
   res = RequestResult{};
   q.request(c, res, cnt);
@@ -795,6 +804,10 @@ bool can_activate(const ObjectiveContext& c, World& w, const ObjectiveClasses& c
     w.objective_latch[size_t(id)] = 1;
   }
   j.judge(c, out);
+  if (out.unsupported) {
+    rep.unsupported.push_back(tag("judge input", j.name, id));
+    return false;
+  }
   return true;
 }
 

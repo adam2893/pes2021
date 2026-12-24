@@ -50,10 +50,14 @@ std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables
 // Competition_Season_BuildEuropeanNext (0x141364240) -> Competition_NextList_BuildByKind types 0, 1, 2: next season's regs 3, 2 and 5
 // by the slot rules above, as they stand today, undrawn (the caller draws reg 2 and stores the lists; day_season_end_draw).
 std::map<int, std::vector<uint32_t>> european_next_lists(const World& w, const MlTables& t);
+// Competition_Qual_HasEuropeanPlace (0x141352FC0): the clubs that hold a place in regs 3, 2 or 5 before the European play-offs (151, 159) are set
+// up: the slot rows' clubs and the holders alone, without the lists' later fill (0x1413560E0 runs the picks only).
+std::set<uint32_t> european_place_holders(const World& w, const MlTables& t);
 
-// Team_GetRatingValue type 6 of one team: the best-11 average of its player ratings (40..99), players flagged to retire left out.
+// Team_GetRatingValue type 6 of one team (0x141519780): the best-11 average of its player ratings (40..99), over the whole roster.
 int team_rating_value(const World& w, const MlTables& t, const Team& tm);
-// Team handle -> team rating (best-11 average of the player ratings, 40..99) of every team in the world.
+// Team handle -> the same average as the season's builds see it: the players flagged to retire (+0x13C bit 26) have left by then, so
+// they are left out here for a world whose switch has not moved them yet. Elsewhere use team_rating_value.
 std::map<uint32_t, int> season_team_keys(const World& w, const MlTables& t);
 
 // Files the fixtures of `reg` for `list` (type 1: league, type 3: knockout) at the lowest free record indices; the caller has freed the

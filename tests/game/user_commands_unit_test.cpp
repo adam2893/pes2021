@@ -254,6 +254,32 @@ int main() {
     CHECK(run_user_command(w, t, accept(d), nullptr).executed);
     CHECK(w.finance.wage_commit == 0 && w.finance.pending.size() == 34 && w.finance.pending[0].ref == pend[0].ref);
   }
+  {  // The earlier rounds' contracts are unregistered with the deal (ContractStation_PostDeal_A / _B / _C); other slots keep theirs. A loan offer
+     // left registered would send a later purchase of the same player down the borrowed-player route (E3 (g)): paid for, never moved.
+    World w = make_world(make_date(2023, 1, 31));
+    const Deal d = add_deal(w);
+    std::vector<uint16_t> old;
+    for (size_t n : {0, 1}) {
+      Contract c = *find_contract(w.deals.station, n == 0 ? d.pc : d.tc);
+      c.id = kNoContract;
+      old.push_back(register_contract(w.deals.station, c, 1));
+      auto& rounds = w.deals.lists[0][0].negotiations[n].rounds;
+      rounds.insert(rounds.begin(), {old.back(), 1, kDateInvalid, kDateInvalid});
+    }
+    CHECK(superseded_contracts(w.deals, w.deals.lists[0][0].negotiations).size() == 4);  // nothing agreed yet: no contract is kept
+    CHECK(run_user_command(w, t, accept(d), nullptr).executed && in_roster(w, 0, kTarget));
+    CHECK(!find_contract(w.deals.station, old[0]) && !find_contract(w.deals.station, old[1]));
+    CHECK(status_of(w, d.pc) == 4 && status_of(w, d.tc) == 4 && status_of(w, d.rival) == 1 && w.deals.station.contracts.size() == 3);
+  }
+  {  // The same for a renewal agreed after a counter (0x10C0008)
+    World w = make_world(make_date(2023, 1, 31));
+    Contract c;
+    c.kind = kContractPlayer; c.subject = w.teams[0].roster[0]; c.buyer = kUser; c.wage = kWage; c.end = kEnd;
+    const uint16_t first = register_contract(w.deals.station, c, 1), agreed = register_contract(w.deals.station, c, 3);
+    w.deals.lists[2].push_back({{Negotiation{{{first, 1, kDateInvalid, kDateInvalid}, {agreed, 2, kDateInvalid, kDateInvalid}}}}});
+    CHECK(accept_renewal_contract(w, agreed, w.date, nullptr, nullptr));
+    CHECK(!find_contract(w.deals.station, first) && status_of(w, agreed) == 4);
+  }
   {  // E3 (e): user squad of 40: not appended, slot 0 still the user club (Team_Squad_AddPlayer refuses the 41st)
     World w = make_world(make_date(2023, 1, 31), 40);
     CHECK(w.teams[0].roster.size() == 40);

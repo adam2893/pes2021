@@ -178,9 +178,11 @@ int main() {
       std::map<int, int> open_by_reg;
       for (const auto& m : v.matches)
         if (m.reg >= 1024 && ((m.reg & 0x3FF) == 3 || (m.reg & 0x3FF) == 5)) { ++group_records; group_played += m.played; }
+      size_t friendly_open = 0;  // the user club's yearly friendly (reg 103): filed on 6 March, played on 29 June (captures: still open in 37 of March to June 2022, played in 15 of June and July)
       size_t icc_open = 0;  // the next International Champions Cup (regs 105 / 107, filed on day 175, dated August) is still ahead
       for (const auto& m : v.matches) {
         if (!m.played && !m.recorded && (m.reg == 105 || m.reg == 107) && pes::ml::day_number(m.date) > stop2) { ++icc_open; continue; }
+        if (!m.played && !m.recorded && m.reg == 103 && m.date == pes::ml::make_date(v.year, 6, 29)) { ++friendly_open; continue; }
         // The 2022 Libertadores and AFC knockouts (regs 10, 16) are created once the 2021 records are freed on 1 January; their later rounds are dated after 28 June.
         if (!m.played && !m.recorded && (m.reg == 10 || m.reg == 16) && pes::ml::day_number(m.date) > stop2) continue;
         // The calendar-year cups and super cups filed on 1 January 2022 (ml_year_build) run to the end of the year: their last rounds are dated after 28 June.
@@ -211,7 +213,7 @@ int main() {
       CHECK(lists2 == 2 && builds2 == 2 && cwc2 == 1);
       CHECK(c1 == 4 && c8 == 8 && c9 == 96 && c15 == 96 && played_new == 204);
       CHECK(v.reg_teams[8].size() == 8 && v.reg_teams[9].size() == 32 && v.reg_teams[15].size() == 32);
-      CHECK(open == 0 && po2 == 4 && fills > 20 && icc_open == 12);  // two promotion playoffs, Chile's reg 161 (November) and reg 160 (May)
+      CHECK(open == 0 && po2 == 4 && fills > 20 && icc_open == 12 && friendly_open == 1);  // two promotion playoffs, Chile's reg 161 (November) and reg 160 (May)
       CHECK(groups2 == 2 && group_records == 240 && group_played == 240);
       CHECK(kos2 == 4 && ko_records == 29 + 61 && ko_played == ko_records);  // CL, EL and the new Libertadores and AFC knockouts
       CHECK(pes::ml::cup_winner(v, 4) != pes::competition::kInvalidTeamHandle && pes::ml::cup_winner(v, 6) != pes::competition::kInvalidTeamHandle);

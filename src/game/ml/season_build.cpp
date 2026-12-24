@@ -15,6 +15,8 @@
 #include "competition/fixtures.h"
 #include "competition/league_order.h"
 #include "ml/continental_next.h"
+#include "ml/creation_entrants.h"
+#include "ml/season_creation.h"
 #include "team/rating.h"
 
 namespace pes::ml {
@@ -24,8 +26,16 @@ namespace {
 SeasonBuildReport build_regs(World& w, const MlTables& t, std::vector<int> regs, bool calendar, int calendar_year, Xorshift128& rng,
                              const std::map<uint32_t, int>* keys, const std::map<int, std::vector<uint32_t>>& given) {
   SeasonBuildReport R;
-  auto lists = lists_for(w, t, regs, calendar, rng, keys, given, calendar);
+  std::map<uint32_t, int> own;
+  if (!keys) { own = season_team_keys(w, t); keys = &own; }
+  // The event keys whose leagues have not finished a season take their lists as at creation, drawn, and are filed in store order.
+  const CreationEntrants first = first_season_entrants(w, t, rng, *keys, calendar ? creation_event_keys(t, 0, calendar_year) : kCreationEventKeys);
+  auto final_lists = first.lists;
+  for (const auto& [id, l] : given) if (calendar) final_lists[id] = l; else final_lists.erase(id);
+  auto lists = lists_for(w, t, regs, calendar, rng, keys, given, final_lists);
   regs = fill_order(w, regs, calendar);
+  const auto place = [&](int r) { return std::find(first.order.begin(), first.order.end(), r) - first.order.begin(); };
+  std::stable_sort(regs.begin(), regs.end(), [&](int a, int b) { return place(a) < place(b); });
   std::map<int, std::vector<int>> kids;
   // ResetRegulation on every touched regulation (and its children) first, then the fills.
   for (int r : regs) {

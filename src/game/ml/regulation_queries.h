@@ -13,6 +13,9 @@ const World::RegWords* reg_of(const World& w, int reg);  // nullptr when the reg
 int period_of(const World::RegWords& r);  // +0x308 bits 23-28
 int area_of(const World::RegWords& r);    // +0x30C bits 7-12
 int conf_of(const World::RegWords& r);    // +0x300 bits 25-28
+// Rounds with a filed match. The regulation's own count (+0x300 bits 19-24) equals it for every regulation of 133 career captures (probes 33, 39, 42, 45,
+// 47, 48, 101 and 114), so the field is not kept up to date: read this instead.
+int filed_rounds(const World& w, int reg);
 
 // League-type periods (Competition_Regulation_IsLeagueType 0x1414CF750: period below 16 in mask 0xF9C2).
 bool is_league_type(int period);

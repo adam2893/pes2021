@@ -158,8 +158,6 @@ FlagMode flag_mode(const World& w, const std::vector<int32_t>& club_of, const st
   return m;
 }
 
-double gauss12(Xorshift128& rng) { double s = 0; for (int i = 0; i < 12; ++i) s += rng.below(10000) / 10000.0; return s - 6.0; }
-
 }  // namespace
 
 // The part of the switch before the build (correction C2, 2026-11-19): the probe 48 draw log has the renewals at draw 636, the CPU agents'
@@ -219,9 +217,7 @@ SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng
       // countdown set), in both modes (C26b; before, option off removed the player only). The post-build decision takes the departures
       // from rep.departed and their month from departed_month.
       rep.departed_month.push_back(uint8_t(p.contract_month));
-      std::string issue;
-      player_leaves(w, idx, club_of[idx] >= 0 ? size_t(club_of[idx]) : SIZE_MAX, t.rating, &issue);
-      if (!issue.empty() && std::find(rep.agent_issues.begin(), rep.agent_issues.end(), issue) == rep.agent_issues.end()) rep.agent_issues.push_back(issue);
+      player_leaves(w, idx, club_of[idx] >= 0 ? size_t(club_of[idx]) : SIZE_MAX, t.rating);
       club_of[idx] = -1;
     }
   // 7. The CPU agents' 1 July work after the renewals and the departures, before the build (probe 48 day 180: agents' draws before the
@@ -522,7 +518,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   // Below(100); then one Below(3) contract draw per player kept at a club (record order), then one Below(2) per free player (state 2 on 0,
   // else 1). The record keeps the retiree's name and is reset to age 16 (regen_reset). Not modelled: the star pick of the intake (a class
   // 6 or 7 retiree), the few kept players the game turns into free ones.
-  // Wage and f13c: the game's rule (finance.h player_value, signing_f13c). Without tables: the fitted regen model of probe 42.
+  // Wage and f13c: the game's rule (finance.h player_value, signing_f13c). Without the tables nobody is replaced and the report says so.
   const bool exact_regen = t.regen.complete() && t.season_dev.complete() && t.rating.complete();
   if (exact_regen) {
     // Retirement_YouthPath keeps a record at its +0x164 club, not the club it left (probe 42: 38 of 404 kept regens and probe 48: 54 of
@@ -539,43 +535,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
     rep.youth_picks += yp.picks;
     rep.unsupported.insert(rep.unsupported.end(), yp.unsupported.begin(), yp.unsupported.end());
   } else {
-  std::vector<uint32_t> placed_clubs;
-  for (size_t k = 0; k < w.teams.size(); ++k) if (is_club(w.teams[k]) && !w.teams[k].user) placed_clubs.push_back(uint32_t(k));
-  for (uint32_t idx : retirees) {
-    const int32_t from = club_of[idx];
-    erase_everywhere(idx);
-    from_dev(w, idx, pes::team::make_regen(rng));
-    Player& p = w.players[idx];
-    p.age = 16;
-    p.cond = 2; p.stamina = 100; p.days_out = 0; p.f13c = 0; p.f14a = 0; p.loan_end = 0; p.loan_owner = 0xFFFFFFFFu;
-    p.w13c &= ~((1u << 26) | 0x30u | 0xFFFu << 6 | 0xFu);
-    set_morale(p, 40);
-    w.dev[idx].phase = 0;  // Player_ResetToYouth: as above
-    w.dev[idx].progress = 0;
-    w.dev[idx].bucket = 0;
-    w.dev[idx].pairs = {};
-    p.wage = int32_t(std::lround(std::exp(0.1135 * rating_of(w, idx, t) - 1.355 + 0.625 * gauss12(rng))));
-    p.contract_year = 0; p.contract_month = 0;
-    int32_t to = -1;
-    if (from >= 0) {
-      const uint32_t r = rng.below(607);  // 607 replaced club retirees on probe 42 (a further 20 left as free records); probe 47: 492 placed of 649, the same share
-      if (r < 423) to = from;
-      else if (r < 462 && !placed_clubs.empty()) to = int32_t(placed_clubs[rng.below(uint32_t(placed_clubs.size()))]);
-    }
-    if (to >= 0) {
-      roster_add(w, w.teams[size_t(to)], idx, t.rating);
-      p.club164 = w.teams[size_t(to)].handle;
-      const uint32_t x = rng.below(467);
-      p.contract_year = w.year + (x < 139 ? 1 : x < 292 ? 2 : 3);
-      p.contract_month = 8;
-      ++rep.regens_placed;
-    } else {  // state of a regen without club: 1 / 2 / 3 in 147 / 114 / 20 of 281 (a placed one has state 0)
-      const uint32_t x = rng.below(281);
-      p.w13c |= x < 147 ? 1u : x < 261 ? 2u : 3u;
-    }
-    w.dev[idx].state = int(p.w13c & 0xF);
-    ++rep.retired;
-  }
+    rep.unsupported.push_back("season switch: the exe's regen tables are not loaded; the retired players are not replaced");
   }
   rep.retired_ids = std::move(retirees);
   rep.left_ids = std::move(left);

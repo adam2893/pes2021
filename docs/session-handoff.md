@@ -1,6 +1,6 @@
 # Session handoff (rolling operational snapshot)
 
-Updated 2026-12-23, session 146. Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
+Updated 2026-12-24, session 146. Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
 long-form handoff (sessions up to 128, all NEXT blocks, gate histories) is `git show 8947b77:docs/session-handoff.md`; older ones are
 `git show 8f033a4:docs/session-handoff.md` and `git show f37a691:docs/session-handoff.md`. Hindsight bank `pes2021` holds them for recall.
 
@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (section 5: ag2, fd3, ia2ag2 with the search on; every earlier reference is kept as history). S1b and T7 are closed; the next milestone is S1c, planned in docs/s1c-plan.md. Then resume at section 1 "NEXT (session 146)" and the queue in section 2.
+Check the repo, branch, worktree state and the current baseline (gates.sh default ag2, with fd3 and ia2ag2, or the names section 5 gives; every earlier reference is kept as history). S1b and T7 are closed; S1c waits for the user's answer (section 4). Then resume at section 1 "NEXT (session 147)" and the queue in section 2.
 
 Binding decisions: docs/user-decisions.md. Open obligations by milestone and limits: docs/s1b-obligations.md. Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
 
@@ -32,51 +32,46 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 146):** milestone **S1c**, plan `docs/s1c-plan.md`. Packages **A and B done and merged into master** (club ranking, national finals, super cups, match day order, condition boost; references ag2, fd3, ia2ag2; save version 33).
-  Package **C** on branch `s1c-user` (worktree `winter-order`): scouting step, gate receipts, long renewal talks, exchange players, sold player's wage, deadline day; then **D** and **E**. FINDINGS "Session 146" entries. Standing approvals of that night: `docs/user-decisions.md`.
+- **NEXT (session 147):** milestone **S1c**, plan `docs/s1c-plan.md`, state against its closing criteria in section 7 there. All five packages are done. A and B are merged into master.
+  C (user commands, deadline day), D (objectives, prize money, European play-off places, youth leavers) and E (the first season's competitions, Football Life 2027) are on branch `s1c-user` (worktree `winter-order`), which contains master.
+  To do after the user's answer (section 4): `promote_s1c.sh s147b ag3 fd4 ia2ag3`, set the gates.sh default to ag3, merge `s1c-user` into master and push by hand, `rebuild_names.sh`, chain `run_s1c.sh <tag> ag3 fd4 ia2ag3` on master in `gate125`, rows in the verification log.
+  After the merge also run `src/tools/enrich/refresh.sh` from the main checkout and commit `docs/ps4-eboot.json` (two new PS4 names, a review flag of the dashboard check).
+  Evidence: FINDINGS "Session 146, S1c packages C, D and E", with the first difference per commit and its proved cause.
 - **T7 closed (2026-12-23; approved, merged, full chain after the merge green):** the computer clubs' original transfer search is the default of a career (`ml::career_options`). Accepted limits and what stays unverified: `docs/t7-checklist.md` sections 2 and 6.
   Ten random courses lie as close to the captured games as our own courses lie to each other (15 % against 12 % of the varying measures outside; the old default model 83 %). FINDINGS "T7 items W3, W1, J2 and A3" and "T7 items W2, W4 to W7".
-- **Milestone:** S1c active; T7 closed. **S1b is formally accepted and closed** (2026-12-23, `docs/s1b-closure-report.md` section 9); reopen it only for a concrete finding that blocks acceptance. Open items by milestone: first section of `docs/s1b-obligations.md`.
+- **Milestone:** S1c active, waiting for the acceptance; T7 closed. **S1b is formally accepted and closed** (2026-12-23, `docs/s1b-closure-report.md` section 9); reopen it only for a concrete finding that blocks acceptance. Open items by milestone: first section of `docs/s1b-obligations.md`.
 - **Checks done at the acceptance:** private backup repaired and pushed; emulator evidence compared with the running game's data, no S1b evidence affected (FINDINGS "S1b acceptance: emulator evidence check").
-- **Session 145 on `s1b-close`, merged (each change its own commit; evidence in FINDINGS "Session 145" entries, status in the checklist):**
-  - Default simulation: stored-wage scaling (6e5afe8), 1 January builds before the development (98f3336), scouting with stops "Never", season-start writer and state at
-    load (292e6ec), the computer clubs' moves of 1 August in an August-start career (371484b, probe 115: 25 of 25 deals, exact), all lists of 5 August
-    drawn before any fixture is filed (3c8ff5c, probe 115: 332 of 332 records).
-  - Probe 115, careers 2 and 3: transfer settings and stops follow the port's rules; first window Disabled corrected (7381834).
-  - Defaults (user decision D6): `ml::career_options` switches on scouting, player events and incoming offers for a career with a user club; `MlOptions{}` stays the bare set for tests.
-    `pes_host --ml-days` starts only from a memory dump, which has no scout state; new careers are created by library code and the audits.
-  - IA2 scenario `loan_buy` added (09e5ce7). Row 29's difficulty settings answered by emulation (afd42f2).
-  - `august_start_gate_test` now expects the moves on 1 August, by probe 115's evidence (told to the user at the approval).
-- **Session 145, `winter-order` merged into master (abb7edb):** European finals draw and reg 46 (f96c5dd), T7 1 January order (dff43ce); probes 113 and 114 analysed.
-- Session 144: `reoffer` merged (3436bb9), the renewal re-offer after the player's counter. FINDINGS "Session 144".
-- Session 143: menu renewal ported, `renewal` merged (07b881c). Session 142: probes 108-111 analysed. Earlier: FINDINGS and `git log`.
+- **Session 145 (merged):** S1b close and T7; evidence in FINDINGS "Session 145" entries. `pes_host --ml-days` starts only from a memory dump, which has no scout state; new careers are created by library code and the audits (HOST-1, S2).
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **S1c:** the packages of `docs/s1c-plan.md` in the order A, B, then C, D, E; afterwards the order of guide v5 section 18.
-2. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
+1. **S1c:** integration and closure after the user's answer (section 4).
+2. **S1d:** execution plan first, then offline research on news, messages, narrative events and cutscene triggers; no merge of S1d gameplay changes without the user's approval. Inputs from S1c: the message for a youth player who leaves (0x140EF5DD0), the payments of players' bonus clauses (0x140F7A710), the year's award player (0x141328230).
+3. **VM queue row 34** when the machine is free: an exchange deal both ways, a renewal of eight or more rounds, the purchase of a short-loaned player.
+4. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
 
 ## 3. Blockers and unsupported boundaries
 
-- **VM** 100.88.38.86: **in use by the match-engine session** since 2026-12-23 (restart, larger disk, second Windows account, copy of the game). Do not use it until that session writes that it is back; S1c plans no VM session.
+- **VM** 100.88.38.86: **in use by the match-engine session** since 2026-12-23 (restart, larger disk, second Windows account, copy of the game). Do not use it until that session writes that it is back (unattended lab matches until about 16:00 AEDT on 24 December; the file `C:\games\me_lab\lab_run.stop` ends them after the running match, then tell that session); S1c plans no VM session.
   The saves from before probe 115 were restored and compared (7 of 7 files equal). About 11 GB free. Unguarded reads in a breakpoint script freeze the game: every handler sets EditData itself and wraps reads in .catch.
   A paused cdb can be driven remotely by WriteConsoleInput (`private-reference/probe112/rescue6/send112d.ps1` via an interactive task). Fetch logs with `vm.sh 'type <path>' > file`, binaries with certutil -encode + type + `base64 -D` (scp works again since probe 114). Run VM watch scripts with `powershell -ExecutionPolicy Bypass -File` (probe 108's watcher
   failed without it). Probe files go only through `push_probe.sh`. cdb consoles must start minimized when a tool needs the game in the foreground.
 - **I3b:** the incoming PlayerContract is agreed with no draw (session 141); only an Offer_Check refusal fails closed. AnswerFromChance kind 2
-  (the user's renewal) is ported for the menu renewal (session 143) and its re-offer (session 144). I4 / I4b agreed re-offers keep the I3b boundary.
+  (the user's renewal) is ported for the menu renewal (session 143) and its re-offer (session 144). Since session 146 a sale agreed after a counter-offer runs at the accept.
 - **Inbox close:** unported; never reintroduce the old broad same-player close. **Wake date:** menu writer unported, Flag4 taken as clear.
 - **Transfer search:** on by default. `PES_ML_AGENTS=0` and `PES_AUDIT_AGENTS=0` give the old behaviour model (no transfer frequency setting); the audits run it unless told otherwise, because the older references need it. Full list of explicit limits: `docs/s1b-obligations.md` C.
-- **S145-3 (S1c):** one overdue loan at an October checkpoint of the scripted-user runs, only with the old transfer model (0 at all 62 checkpoints with the search on); cause not examined.
+- **Exchange players:** three deals stay refused with a report (plan section 7, items 1 to 3). **Formats of community databases** without dates or draw in the original program are reported and not built (FL27-1, extension layer in S2).
 - Hindsight: refreshed 2026-12-23 (session 145).
 
 ## 4. Outstanding user decisions
 
-- None open.
+- **Open, one question:** (a) promote the references of chain s147b as ag3, fd4 and ia2ag3, merge `s1c-user` into master and push; (b) accept the kept items of `docs/s1c-plan.md` section 7 and close S1c after the green chain on master. The night approvals of 23 December covered about eight hours and have ended.
+- **Merge order agreed with the match-engine session:** S1c first; it then merges master into `match-engine` and repeats its gates before its own merge, which needs its own approval.
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
 
-- Save v33 (`kWorldSaveVersion` 33: club ranking and day rows; 32: search layers). **v32 and older are refused, not converted**; no user save exists yet. Version history: FINDINGS and `world_save.h`.
+- Save v34 on `s1c-user` (`kWorldSaveVersion` 34: last finished results per competition, deadline clock); master has v33. **Older versions are refused, not converted**; no user save exists yet. Version history: FINDINGS and `world_save.h`.
 - **Current baselines (search on, the career default; session 146, chain s146b, read-only):** ag2 (gates.sh default: main and idle audit), fd3 (career defaults), ia2ag2 (mixed, mixed_retry, loan_buy). Chain: `run_s1c.sh <tag> ag2 fd3 ia2ag2` in `gate125`.
 - History, search off (2026-12-23, from s145f*): c27k (`PES_AUDIT_AGENTS=0`); scouting-off c27koff (`c27k_refs.sha256`); fresh career fc1j (`fresh.sh <tag> <tree> build-opt fc1j`); career defaults fd1
   (search off: `PES_AUDIT_AGENTS=0 PES_AUDIT_DEFAULTS=1 sh fresh.sh <tag> <tree> build-opt fd1`); IA2 ia2s145f with mixed, mixed_retry and loan_buy (`private-reference/ia2b/ia2s145f_refs.sha256`). All read-only.
@@ -89,26 +84,15 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
-- Session 145 (2026-12-23, last): **S1c plan approved**: search-on references only after package B (old model: unit tests and the smoke test `audit_idle_one_season`); emulator agreement closes rules no capture shows, with branches reported;
-  overdue loan and old model without long work; no workarounds for Football Life 2027; long runs in the background, no parallel agents; approval stops: references and merge in one question per combined run, then the acceptance.
-- Session 145 (2026-12-23): **T7 approved in full**: search as default, three accepted limits, references fd2 / ag1 / ia2ag1, merge and push, closure only after the verification after the merge; club ranking and Football Life 2027
-  competition faults to S1c; then one consolidated S1c plan. S1c starts in a new session (user, 2026-12-23).
-- Session 145 (2026-12-23): T7 steps approved: cycle in the save, second daily check, January with ten courses, the five-pass offset without fitting, no loss in summer, frequency or squads; offline evidence first.
-- Session 145 (2026-12-23): S1b accepted; T7 next, bounded checklist before implementation; emulation, held captures and automated runs before manual probes; VM shared with the match engine.
-- Session 145 (2026-12-23, later): references and merge approved; report contents fixed; any post-merge difference is reported; then the acceptance request.
-- Session 145 (2026-12-23): T7 off in S1b and its own milestone, no workaround for the frequency setting; scouting, player events and incoming offers on by default, verified together;
-  combine gate runs where safe; no wider scope unless a discrepancy blocks acceptance; VM released to the match engine.
-- Session 145 (2026-12-22): new references and the merge of `winter-order` approved; claims kept apart (2023 confirmed, 2027 static only, knockouts
-  outstanding, T7 order corrected except S145-1, January shortfall open); then the VM captures and a finite S1b closure checklist.
-- Session 144 (2026-12-22): session 143 closure approved; investigate Van Dijk without fitting; assembly may settle the high-chance
-  miss without a probe; continue row 31, V5-1-V1 and the mandatory VM groups, row 27 deferred unless incidental; focus on closing S1b.
-- Session 143 (2026-12-21): no new decisions (the M classification of session 142 was carried out).
+- Session 146 (2026-12-23, night): **standing approvals for that night**: packages C to E, both combined integrations and a formal close if every criterion holds; no VM, no scope growth, nothing destructive, no S1d gameplay merge. The first integration was done under it; the period has ended.
+- Session 145 (2026-12-23): **S1c plan approved** with its working rules (plan section 6): search-on references only, emulator agreement closes rules no capture shows, no workarounds for Football Life 2027, no parallel agents, one question per combined run.
+- Session 145 (2026-12-23): S1b accepted; T7 approved in full with three accepted limits; VM shared with the match engine; offline evidence before manual probes.
 - Older decisions: `docs/user-decisions.md`.
 
 ## 7. Repository, branch, worktrees
 
-- Session 145: branch `t7-january` is merged into master; it stays checked out in the worktree `.claude/worktrees/winter-order`. `s1b-close` and `winter-order` are merged.
-  private-reference: probe112/row32, probe113, probe114, probe115 and s1bclose are new and on Gitea (e01dc02e).
+- Session 146: branch `s1c-user` is checked out in the worktree `.claude/worktrees/winter-order`, contains master c1661f3 and is pushed; `s1c-calendar` is merged. `gate125` is the gate worktree (detached, clean, copy `db/functions.sqlite` into it first).
+  Commit 235da79 carries an unasked line "Claude-Session: ..." in its message; it is pushed and stays.
 - Worktrees `reoffer`, `s140`, `s141` were removed. New worktrees need an `eFootball-PES-2021`
   symlink, `db/functions.sqlite` and a `build-opt` configure (`-DCMAKE_BUILD_TYPE=RelWithDebInfo
   -DCMAKE_CXX_FLAGS_RELWITHDEBINFO='-O2 -g'`) before gates.sh. The main tree and `ia2` have no build folder since 2026-12-23 (disk cleanup): configure one before use.
@@ -126,8 +110,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   for `rebuild_names.sh` and `pesemu`), and the old path is a symlink to it. `git lfs dedup` in private-reference makes working files share space with the LFS store;
   rerun it after large additions (needs a clean tree: run `privref_backup.sh` first). ctest after the move: 164/164 passed, 0 skipped.
 
-## 8. Last clean verification (session 145, master 1707c34, after the T7 merge; later commits are records only)
+## 8. Last clean verification (session 146)
 
-- Chain s145tp in `gate125` (2026-12-23, INPUTS UNCHANGED 477838039229ac73): ctest 163/163 passed, 0 failed, 0 skipped, main and scouting-off. Search off, SAME: main and idle vs c27k, scouting-off vs c27koff, fresh vs fc1j, fd1 (both resume SAME),
-  IA2 mixed / retry / loan_buy vs ia2s145f. Search on, SAME: career defaults vs fd2 (resume SAME), main and idle vs ag1, IA2 mixed / retry / loan_buy vs ia2ag1. Rows in `docs/verification-log.tsv`.
-- Chain script for the next integration: `private-reference/remediation/run_s145tp.sh` (compile the gate tree first; copy `db/functions.sqlite` after `rebuild_names.sh`).
+- `s1c-user` at 15df694, chain s147b (2026-12-24): ctest 167/167, 0 skipped; main, idle, career and scripted runs complete with 0 missing competitions, resume SAME, inputs unchanged. They differ from ag2 / fd3 / ia2ag2 as packages C to E require (FINDINGS "First difference per commit"). Not promoted.
+- Master c1661f3 after the merge of package B, chain s146bp (2026-12-23): ctest 165/165, main and idle SAME as ag2, career defaults and resume SAME as fd3, scripted runs SAME as ia2ag2, inputs unchanged.
+- Chain script: `private-reference/remediation/run_s1c.sh <tag> <ag> <fd> <ia2ag>` (about 20 minutes; copy `db/functions.sqlite` into `gate125` first).

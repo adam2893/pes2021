@@ -183,7 +183,7 @@ class Search {
   ml::World* mw_ = nullptr;
   std::vector<std::string> issues_;
   std::optional<DayCalendar> cal_;
-  std::optional<std::map<uint32_t, int>> team_keys_;
+  std::map<uint32_t, int> team_ratings_;
   // Process 23's map (the sale object's sub-object +0x148, map +0x78): Finance_Player_Value(ref, 0) of every record, filled by
   // PlayerSearch_SaleObject_FillValues (0x140F59360) at the ML setup and at the end of every day step after the switch events
   // (0x140F68760 from ML_DayStep_Outer). The pass executes its deals at its end, so the values at its first use equal that refill
@@ -494,7 +494,7 @@ class Search {
         if (pl.team0 != kNoTeam) {
           const uint32_t th = pl.team0 >> 14;
           for (uint32_t h : cf.league_slot) if (th == h >> 14) ++c.score;
-          // shortcut: a team in no first league (first_league_regulation -1) is compared as 0xFFFF; the game's own none value is not read.
+          // A team in no first league gives 0xFFFF, as Competition_Team_FirstLeagueRegulation (0x141510160) returns.
           const uint16_t lr = uint16_t(ml::first_league_regulation(w_, pl.team0));
           for (uint16_t reg : cf.region3) if (lr == reg) ++c.score;
           for (uint32_t h : cf.link_a) if (th == h >> 14) ++c.score;
@@ -759,9 +759,11 @@ class Search {
 
   // Team_GetRatingValue type 6 of every team (cached: the squads do not change during the pass).
   int team_value(uint32_t handle) {
-    if (!team_keys_) team_keys_ = ml::season_team_keys(w_, t_);
-    const auto it = team_keys_->find(handle);
-    if (it == team_keys_->end()) { issue("a team rating of a team without a record"); return 0; }
+    const auto [it, fresh] = team_ratings_.try_emplace(handle, 0);
+    if (fresh) {
+      if (const ml::Team* team = w_.team_of(handle)) it->second = ml::team_rating_value(w_, t_, *team);
+      else issue("a team rating of a team without a record");
+    }
     return it->second;
   }
 

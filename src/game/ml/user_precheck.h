@@ -19,7 +19,7 @@ namespace pes::ml {
 
 struct PrecheckResult {
   enum class Kind { Allowed, Code, Unsupported } kind = Kind::Unsupported;
-  int code = 0;        // the game's return: 1 allowed, 0 no player record, else the message code (2, 3, 4, 5, 9, 10, 12, 14, 15, 18)
+  int code = 0;        // the game's return: 1 allowed, 0 no player record, else the message code (2, 3, 4, 5, 9, 10, 12, 14, 15, 18, 19, 21)
   std::string reason;  // Unsupported: the unread or uncovered input
 };
 

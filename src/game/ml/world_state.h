@@ -37,7 +37,7 @@ static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new f
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
 // A7 path E: World::Finance last_fee, wage_commit and ledger form the "user_ledger" component (present only once set).
 // A7 path U2a: UserDeals::agent_lists and first_unsupported form "user_agent_lists" (present only once set).
-static_assert(sizeof(pes::ml::World) == 11088, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 11120, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 224, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
@@ -198,6 +198,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     w.i(int64_t(W.nation_ranking.size())); for (const auto& [a, b] : W.nation_ranking) { w.i(a); w.i(b); }
     w.vec_i(W.club_ranking);
     for (const auto& p : W.club_rank_points) { w.i(p.base); w.i(p.current); w.i(p.bonus); }
+    if (W.last_results) for (const auto& [reg, clubs] : *W.last_results) { w.i(reg); w.i(clubs[0]); w.i(clubs[1]); }
     w.i(int64_t(W.squad_meter.size())); for (const auto& [a, b] : W.squad_meter) { w.i(a); w.i(b); }
     w.i(int64_t(W.club_rank_byte.size())); for (const auto& [a, b] : W.club_rank_byte) { w.i(a); w.i(b); }
     w.arr_i(W.renew_thr); w.i(W.renew_thr_set);
@@ -269,7 +270,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
       }
       w.i(int64_t(W.deals.entry_state.size()));
       for (const auto& [p, st] : W.deals.entry_state) { w.i(p); w.i(st); }
-      w.i(W.renewal_gate_word); w.i(W.renewal_gate_byte); w.i(W.renewal_setting);
+      w.i(W.deadline_hours); w.i(W.deadline_started); w.i(W.renewal_setting);
     }
     // A7 path U1: the offer terms of the station's contracts and the five-entry offer table. Each present only once non-default, so runs
     // without a user offer keep their component lists.

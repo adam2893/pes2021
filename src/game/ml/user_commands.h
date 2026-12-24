@@ -74,6 +74,7 @@ struct UserCommand {
     std::array<int32_t, 4> options{};  // by option kind; 0 = none
   };
   std::optional<RenewalTerms> renewal;
+  std::optional<uint32_t> exchange;  // transfer offers 0xB / 0x13: OfferCommand's exchange player (session 146)
 };
 
 enum class CommandResult {

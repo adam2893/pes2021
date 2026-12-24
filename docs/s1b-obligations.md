@@ -12,28 +12,30 @@ S1b is closed (`docs/s1b-closure-report.md`). Every open item has a milestone he
 |---|---|---|
 | T7 | Original transfer search, its January shortfall and all open criteria; the transfer frequency setting without effect | Done in T7, default since 2026-12-23 (`docs/t7-checklist.md`) |
 | S145-2 | Knockout rounds of the European, Asian and American national finals (regs 42, 43, 45) | Done in S1c package B (branch `s1c-calendar`) |
-| S145-3 | Runs with a scripted user: one loan still open after its end date at one October check, gone at the next; cause not examined. Only with the old transfer model: 0 at all 62 checkpoints with the search on | S1c |
-| S1b-C1 | User commands that stop with a report: exchange players in counters, a second negotiation with the same seller at a buy-out, re-offer of a loan with a buy-out, a counter or refusal by a sold player | S1c |
-| S1b-C2 | Rare competition cases without a capture (queue rows 14, 15; August-start leagues outside the captured region) | S1c package D; the lists of reg 9 and the refill of reg 131 done in package B |
-| S1b-C3 | Rules read but never seen in a capture (queue rows 20, 21, training kinds, overage youth, rare scouting grades); about 95 owner objective classes never active; wake date with a scout's find (5 of 8) | S1c, or when a capture shows one |
+| S145-3 | One loan of a scripted run stayed open after its end date. **Answered (session 146, static, probable):** a short loan agreed after the window closed starts on 1 July with the end date 30 June and is returned on 1 January; the game does the same | closed |
+| S1b-C1 | User commands that stop with a report. **Done in S1c package C (session 146):** exchange players when buying, a second negotiation at a buy-out, re-offer of a loan with a buy-out, refusal by a sold player, renewals of eight or more rounds. **Open:** the manager as seller asking the buyer for a player in exchange (the game's menu has it: 0x140BA2970, 0x140F0C6C0); a borrowed player bought with an exchange player; an exchange player whose contract state is 2 to 4 | S1c |
+| S1b-C2 | Rare competition cases without a capture. **Done in S1c (session 146):** European play-off places (row 15) and champions of unfinished competitions (row 14) by emulation, August-start leagues by careers of the port, reg 9 lists and reg 131 on captures | closed |
+| S1b-C3 | Rules never seen in a capture. **Done in S1c (session 146) by emulation:** owner objectives (157,500 comparisons), training kinds, scouting grades 6 to 8 and the wake date of the scouts (`spec_scout_step.py`, also with `--rare`); by reading: overage youth, queue rows 20 and 21 (probable) | closed |
 | RANK-1 | The game rebuilds the club ranking twice a year (26 June, 29 December) | Done in S1c package B (branch `s1c-calendar`); changes every reference |
-| FL27-1 | Football Life 2027 over five seasons: 374 undated fixtures, 18 competitions that fail, 5 wrong European entrant lists; the same with the search on and off (user decision 2026-12-23) | S1c |
+| FL27-1 | Football Life 2027: every remaining failure (session 146) is a format the original program has no dates or draw for (regs 3 and 5 with one 36-club group, reg 34 with 12 groups, regs 30, 54, 115, 122, 166, 167); reported in `DayReport::unsupported`, not built. The community adds its league phase as native code; needs an extension layer for competition formats | S2 (extension layer) |
 | T7-L1 | Accepted limits of the transfer search, cause unknown: summer 2023 releases 66 against 68 to 76; January 2024 loan returns 251 against 210 to 247; new loans in three windows about 8 % above the port's median | Accepted; reopened only with a concrete lead |
-| T7-L2 | The five extra passes of January 2023: the log of probe 51 shows the deadline days repeated five times; that the deadline clock causes it is read, not observed (probable, provisional); the clock is not ported | S1c |
+| T7-L2 | The transfer deadline day with its twelve hours. **Done in S1c package C (session 146):** hours equal the captures of 31 August 2022; costs by the game's table | closed |
 | T7-L3 | No full career played by a person has been run with the port's transfer search; the evidence is captures of games, scripted users and an idle user | Accepted; the first played career in the host (UI) |
 | D2 | Star wage adjustment: the extra term of players in season award lists (star renewals and wages slightly low) | S1d / S1e, with the season awards |
-| S1b-D1 | Delivery place of the computer clubs' offers within the day, event checks that need manager lists, bonus payments, messages and listeners after a player joins | S1d |
+| S1b-D1 | Delivery place of the computer clubs' offers within the day, event checks that need manager lists, payments of players' bonus clauses (the source of the pending expense +0x16EF2B4, session 146: 0x140F7A710; per match, seen amounts 1,015 and 564), messages and listeners after a player joins | S1d |
 | S1b-E1 | Sackings, job offers, national teams, the calendar refill after a club change, owner meetings, awards | S1e (messages S1d) |
 | HOST-1 | The program cannot create a career: `pes_host --ml-days` starts only from a memory capture; new careers come from library code used by the checks | S2, host integration (before the UI) |
 | HOST-2 | Physical save files, restart rules, migration of old saves, saving in the middle of a day (decision D4's "host stage") | S2, host integration (before the UI) |
 | S1b-M1 | Development phases 1, 2, 20, 21, the match's part of player growth, morale after matches, match level and time | ME |
+| S1c-D2 | The year's award player (EditData +0x1824480 and +0x1825C58, events 27 and 42) that two objectives and wages read; found in S1c (0x141328230) | S1d / S1e |
+| S1c-V1 | Runtime checks of static rules: an exchange deal, a renewal of eight or more rounds, a purchase of a short-loaned player before New Year (scripted run `loan_buy` leaves a training entry of a player whose loan ended: the game's code does the same, probable) | VM, does not block |
 
 ## Session 145 updates
 
 - **M, done (dff43ce):** the 1 January step with the CPU agents: ageing before the agents' pass, the retirees' youth path last (row 23, probe 114).
 - **M, done (f96c5dd; references c27j / fc1i / ia2s145, user approval 2026-12-22):** key 13 (reg 41) fires in 2020, 2023, 2027; reg 46 drawn and filed; filing order of the 5 August step (row 11, probe 114).
 - **M, done (T7 W2, W5; merged 2026-12-23):** player values with the parent club's terms, **A1-V3**, renewals with the agent's club plan, the moved bits on 1 July, the winter countdown (FINDINGS "T7 items W2, W4 to W7"). With the search off the old renewal approximation (`club_plan_tiers`) and the late 1 July clear stay, so that the approved references keep their meaning.
-- **O, S1c (FL27-1):** Football Life 2027: 374 undated fixtures, 18 competitions that fail and 5 wrong European entrant lists in five seasons, the same with the search on and off.
+- **Done session 146 (FL27-1; S1c package E):** the failures of Football Life 2027 are formats the original program cannot date or draw; the wrong European lists were the port's first-season gap and are fixed (0 wrong lists).
 - **O:** which power function the game's `Finance_Player_Value` calls (it decides the last bit for 512 to 1,686 players per state; no compared value differs).
 - **M, done (T7 A3; merged 2026-12-23):** January volumes: search cycle in the save, second daily call, kept club plans; both captured Januaries now lie inside ten random courses (FINDINGS "T7 items W3, W1, J2 and A3").
 - **O, done on branch `s1b-close` (S145-1):** the 1 January step develops the players after the builds, as the game does (order observed on probe 45, FINDINGS "closure package A"). Moves the default baseline from the step into 2 January 2022.
@@ -52,7 +54,7 @@ S1b is closed (`docs/s1b-closure-report.md`). Every open item has a milestone he
 - **M, done (session 133, merged 8bb5c60; references fc1g / ia2s133; the bounded audit closed):** the August-start audit: gates for ML_UserClub_DailyStep (growth, weekly roll, points roll), the morale pass, ML_UserClub_DailyUpdate, both objective halves, ML_Finance_DailyUpdate with the monthly settlement, and the summer-window model days (FINDINGS "Session 133"; b82111e).
 - **M, done on `s1b-close` (session 145; capture row 30):** the first-July CPU moves of an August-start career are the club pass of 1 August (ComAgent_DailyClubPass with window status 2); ported with either transfer model, exact on probe 115 (25 moves, 555 squads, generator).
 - **O, done (session 145; T7 only; merged 2026-12-23):** the second daily search and club pass from MLDay_TrackerComponentsStep (`scout::run_agents_driver_step`).
-- **O, open (session 145; T7-L2):** the transfer deadline day's clock (EditData +0x1795DBC): the game can run the day step again on the same date while the user acts; the port runs it once. Matters only when the user plays on that day. S1c.
+- **Done session 146 (T7-L2; S1c package C):** the transfer deadline day's clock (EditData +0x1795DBC) is ported; the user's commands spend its hours and the transfer steps run again on the same date.
 - **O, done on `s1c-calendar` (RANK-1):** the club ranking is rebuilt on 26 June and 29 December as in the game; it changes every reference.
 - **Limit (session 145):** the kept club plans exist only with the search on; the default model still builds a plan at each use. A reader without write access to the World does not store a rebuilt plan (`club_plan.h`).
 - **M, done on `s1b-close` (session 145; capture row 29):** "1st window transfers" Disabled now also stops the default model's window days and the player events, and no longer stops the club pass (probe 115, career 3).
@@ -63,7 +65,7 @@ S1b is closed (`docs/s1b-closure-report.md`). Every open item has a milestone he
   Open for S1c package C: what the original does with such a deal.
 - **M, done on `s1b-close` (session 145, D6):** scouting, player events and the computer clubs' offers for user players on by default (`ml::career_options`).
 - **O, open (S131-5, UI):** the settings screen must leave the current day's stop status as it was decided before the change.
-- **O, open (session 133):** August-start leagues outside league region 1 (if any) were not sampled for July matches; the call ownership of the match-triggered competition passes (under ML_DailyCompetitionStep or not) is unread.
+- **Done session 146:** 17 of 26 first leagues start in August and have no match before 1 August 2020 (careers of the port). **O, open (session 133):** the call ownership of the match-triggered competition passes (under ML_DailyCompetitionStep or not) is unread.
 - **O, open (session 133):** inside ML_UserClub_DailyUpdate, Player_InjuryCountdown also needs byte +0x1787A4D and today other than +0x178946C (taken as met); the port's monthly settlement trigger ("the step reaches a new month") is not Calendar_IsWindowMonthTurn 0x141577530; the user month-turn morale (code not found) is ungated.
 - **O, open (session 133; S1d / later):** unimplemented routines in the driver's August-gated regions: ML_FameAwards_OnEvent, the D1 transfer-deal scan (kind 9, events 0x18 / 0x19), the D3 / D4 message blocks (S1d messages).
 - **M, done on `s1b-close` (session 145; S131-2r, B3 scouting residual):** ScoutComponent_CallerA 0x140F1DB90 empties the found list (`scout_post_day`); its search with stops 31 cannot run (event 0x31 is not in the game's event table). The messages it posts wait for S1d.
@@ -220,8 +222,8 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
 - **Session 138 limits (branch `i3b`, merge pending the IA2 approval).** I3b: the incoming PlayerContract's counter or refusal fails
   closed after its draw (the CPU buyer's handling, OnCounterOffer and the player's counter, is not read); IA2 `mixed` reaches that
   boundary on 2020-07-20 (probe 104: 11 of 11 agreed on one save; the port's chance for these offers is not runtime-checked). The
-  kind-9 component's vtable +0x58 ("is the user club") is inferred, not read. I4 / I4b's agreed incoming re-offer keeps its I3b boundary
-  (the list-4 copy is not upserted with later rounds). The CPU's own incoming TeamContract is still not queued until the window end (probe
+  kind-9 component's vtable +0x58 ("is the user club") is inferred, not read. I4 / I4b's agreed incoming re-offer runs since session 146
+  (the user's round replaces the list-4 copy, `agent_store`). The CPU's own incoming TeamContract is still not queued until the window end (probe
   101; the reason is not read). Done session 139 (branch s139): `agent_on_unregistered`'s LABEL_32 now asks `team_contract_includes`, the TeamContract's ref vector
   (+0x18, exchange players), as TeamContract_IncludesPlayer (0x140F41B40 / PS4 0x12ABEE0) reads; tests I3-4 (corrected), I3-4b, I3-4c.
   Row 27: answered statically (no inbox close on a user purchase; the Agent entity is not the tracker entity); optional runtime check: a
@@ -242,12 +244,12 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
   Pre-check 2 / 0x12: reads started only (notes "Session 128 reads").
 - **Session 127 limits.** UP1: static, probable, no capture; covers new offers and command 3 only (2, 0x12 and the rest Unsupported); the
   UI's contract argument for command 3 is a guess (the slot's contracts); a loan offer for a player without a contract fails closed;
-  codes 19 / 21 need EditData +0x1795DBC (meaning unread); the Become a Legend term of the squad count is omitted. IA2b: almost all
+  codes 19 / 21 (the deadline day clock +0x1795DBC) are answered since session 146; the Become a Legend term of the squad count is omitted. IA2b: almost all
   `mixed` counts are post-boundary (accept offer reaches I3b on 2020-07-30); failed actions are not retried (PES_IA2_RETRY=1 restores it);
   the exercise refusal "another TeamContract negotiation with the same seller" and the loan re-offer with an enabled buy-out stay
   Unsupported; one 5 -> 2 renewal close under daily retries is unexplained (section 1 item 3b).
-- **Session 126 limits.** I4 / I4b: an agreement on an incoming offer stops at the I3b boundary (no execution); RunDealStep's status 2
-  (OnCounterOffer) / 3-4 (ProcessDeal) branches for kind-2 rounds and the list-4 upsert of later rounds are not ported; the counter's
+- **Session 126 limits.** I4 / I4b: (done in session 146: the list-4 store of later rounds, and the sale after a counter runs at the accept) RunDealStep's status 2
+  (OnCounterOffer) branch for kind-2 rounds is not ported; the counter's
   fee cap needs tracker entries (dump-loaded Worlds fail closed). IA2a: the UI pre-check is not ported (a purchase can execute into a
   full squad; the script avoids it); the constructed career holds the setup's scout block since session 145 (the empty-block fixture is gone);
   `incoming_counter` reaches the I3b boundary on 2020-07-17, so most of its counts are post-boundary (internal stability only); 42
@@ -260,7 +262,7 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
   captured. H1 (agent lists 0..3 not saved) unverified. I4 draft builder for list-1 slots unread.
 - **Session 124 limits.** (Updated in session 145: the 2022 stops of 25 May, 22 and 23 June are confirmed by probe 47; 2023 and 2024 static.) Calendar: the nine even-year 0x15 / 0x16 stops are probable (no runtime capture; VM evidence plan: a stop on
   25 May 2022 from a save dated before it, probe 103 cannot reach it from the 29/8/2022 save); the manager-changed-club refill
-  (ML_DayStep_Outer, EditData +0x1795D24) is an S1e requirement. I3: list 4 keeps the posted copy (RunDealStep's upsert unported, I3b),
+  (ML_DayStep_Outer, EditData +0x1795D24) is an S1e requirement. I3: list 4 takes the user's later rounds since session 146,
   the user club is recorded at posting (S1e manager moves), synchronous 0x10C0014 dispatch is probable (probe 103 V5), the sale-object
   test is taken as live; an accepted incoming offer stays registered (owned by list 4) until I3b executes it.
 - **Session 123 limits.** I2b: (1) the generator runs only with `MlOptions::player_event_offers` (off by default; audits
@@ -297,7 +299,7 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
   insertion are not reported; command 2 searches list 1 only (`shortcut:`); the tracker step's handle-set removal stays
   PlayerContract-only (TeamContract handle unread); AddNegotiation's list-0 "buyer is the user club -> nothing" branch not added.
 
-- C26b (promoted 2026-12-07, session 97; residuals, each tracked): the state-3 overage youth leave (FUN_140F17080) is not ported (those
+- C26b (promoted 2026-12-07, session 97; residuals, each tracked): the state-3 overage youth leave (FUN_140F17080) is ported since session 146 except its message (S1d) (before: those
   records retire by the age rule; session 99: it also posts the user-move message 0x10C0015 -> status 7, examine with A1 for youth
   departures and free-pool counts); dword +0x158 and +0x140 bits 30-31 are not modelled; the winter club-less release gate (user club
   IccEligible == 0) is the summer reading applied to argument 0, without a winter per-record game check. Decisions exact on the probe
@@ -338,7 +340,7 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
   of the eligible-player list, the Below(n) selection draw and the style change; 8 of probe 81 leg B's 30 DailyStep spans (weekly
   young-roll days) not attributed draw by draw; the august_start scheduling shortcut (`ml_day.cpp` step 3, `shortcut:` comment).
 - B10b kind (C25): DefaultKind's 30 (record missing) not modelled (unreachable behind KindGate);
-  user-selected kinds >= 0x16 have no capture coverage (the game resets the kind wherever InitTraining runs; the port does the same,
+  user-selected kinds >= 0x16 are checked by emulation since session 146 (4,620 cases equal), no capture has one (the game resets the kind wherever InitTraining runs; the port does the same,
   only there); PS4 eboot patch identity unresolved (game-version string 1.00.00; user: v1.08 or v1.03); no Windows static reading of
   DefaultKind / DefaultKindHelper (relocated bodies, not allowlisted).
 - A7 stage 2b renewals (session 101, merged as C27 in session 102, master a2ddbf5): game-exact for the creator draws (8 vectors), selection, end dates,

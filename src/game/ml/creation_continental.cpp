@@ -20,10 +20,10 @@ bool has(const List& v, uint32_t h) { return std::find(v.begin(), v.end(), h) !=
 struct Ctx {
   const World& w;
   const MlTables& t;
-  const Step* stored;
   std::map<uint32_t, uint32_t> handle_of_id;
   std::map<uint32_t, size_t> rank;  // club-ranking position, 1 = best
-  Ctx(const World& world, const MlTables& tab, const Step* st) : w(world), t(tab), stored(st) {
+  const Step& step;  // the lists this build has stored, by regulation
+  Ctx(const World& world, const MlTables& tab, const Step& st) : w(world), t(tab), step(st) {
     for (const Team& tm : w.teams) handle_of_id[tm.handle >> 14] = tm.handle;
     for (size_t i = 0; i < w.club_ranking.size(); ++i) rank.emplace(w.club_ranking[i], i + 1);
   }
@@ -44,6 +44,12 @@ struct Ctx {
       for (uint32_t id : it->second) if (const auto h = handle_of_id.find(id); h != handle_of_id.end()) v.push_back(h->second);
     return v;
   }
+  // Competition_Season_GetEntrantTeams, as Helper57470 reads a league: the step's list, else the live one.
+  List entrants(int reg) const {
+    if (const auto it = step.find(reg); it != step.end() && !it->second.empty()) return it->second;
+    const auto it = w.reg_teams.find(reg);
+    return it == w.reg_teams.end() ? List{} : it->second;
+  }
   // Competition_Team_AssociationKey (0x141558B00)
   int32_t assoc(uint32_t h) const { return association_key(w, h); }
 
@@ -55,56 +61,75 @@ struct Ctx {
   }
 };
 
-// Competition_NextList_Helper53890 (0x141553890), group-1 and group-2 limit tables (exe 0x142988D80 type 3, 0x142988D90 type 7): the number of clubs
-// of one association the list may hold. Type 4 (reg 8) allows one.
-// shortcut: the two tables (association code -> limit) are copied from the exe as constants; move them to MlTables when the
-// platform layer exposes them.
-int assoc_limit(int type, int32_t a) {
+// The three confederations of Competition_NextList_BuildByKind (0x141355C90) by qual type (Competition_QualType_ToRegulation 0x1413535E0): types 0, 1, 2
+// (regs 3, 2, 5) are group 0, types 3, 4 (regs 9, 8) group 1, type 7 (reg 15) group 2.
+int group_of(int type) { return type <= 2 ? 0 : type <= 4 ? 1 : 2; }
+int target_reg(int type) { static constexpr int kReg[] = {3, 2, 5, 9, 8, -1, -1, 15}; return kReg[type]; }
+size_t target_size(int type) { static constexpr size_t kSize[] = {24, 16, 40, 28, 8, 0, 0, 32}; return kSize[type]; }
+int pool_kind(int group) { return group == 0 ? 0x45 : group == 1 ? 0x49 : 0x46; }
+int confederation(int group) { return group == 0 ? 1 : group == 1 ? 5 : 2; }
+// TieredByRank's tier entry keys (first, second; -1 none).
+std::pair<int, int> tier_keys(int type) {
+  if (group_of(type) == 0) return type == 2 ? std::pair{24, 23} : std::pair{23, 24};
+  return group_of(type) == 1 ? std::pair{26, 28} : std::pair{30, -1};
+}
+
+// Competition_NextList_Helper53890 (0x141553890): true when a list holding `n` clubs of association `a` may take no further one. The tables (association
+// code, limit) are exe data: type 0 0x142988D00 (less one outside game kind 7), type 2 0x142988D30, type 3 0x142988D80, type 7 0x142988D90.
+// Type 1 counts from the clubs present, so only its cap of four remains. The "+1 association" list of the slot picks is empty for group 0.
+// shortcut: the tables are copied from the exe as constants; move them to MlTables when the platform layer exposes them.
+bool assoc_limit_reached(int type, int32_t a, int n) {
   struct Row { int32_t assoc, limit; };
   auto find = [&](std::initializer_list<Row> rows, int def) {
-    for (const Row& r : rows) if (r.assoc == a) return r.limit;
+    for (const Row& r : rows) if (r.assoc == (a & 0xFFFF)) return r.limit;
     return def;
   };
   switch (type) {
-    case 3: return find({{0x92, 4}, {0x90, 4}}, 2);
-    case 4: return 1;
-    case 7: return find({{0xF0, 3}, {0xA2, 2}, {0x24, 2}}, 4);
-    default: return 4;
+    case 0: return n >= find({{0xCC, 4}, {0xEC, 4}, {0xD2, 4}, {0xFFFE, 4}, {0xD7, 3}, {0xE4, 3}}, 2) - 1;
+    case 2:
+      return n >= find({{0xCC, 4}, {0xEC, 4}, {0xD2, 4}, {0xFFFE, 5}, {0xD7, 4}, {0xE4, 5}, {0xD0, 5}, {0xE0, 5}, {0xE6, 4}, {0xEF, 4}}, 3);
+    case 3: return n >= find({{0x92, 4}, {0x90, 4}}, 2);
+    case 4: return n >= 1;
+    case 7: return n >= find({{0xF0, 3}, {0xA2, 2}, {0x24, 2}}, 4);
+    default: return n >= 4;
   }
 }
 
-// Competition_NextList_TieredByRank (0x141352830), group g, tier flag set (param_10), placed check set (param_11): the candidates by club rank,
-// in three tiers (members of entry key `first`, of `second`, the rest); up to `count` clubs not in `list` or in the step's stored
-// lists of the group, optionally under the association limit (param_9; V0, the +1 association list, is empty at creation: only
-// FinalTablePicks fills it). `pairs` counts the clubs of the list and of the group's stored regulation.
-List tiered(const Ctx& c, int group, int type, List cands, size_t count, int first, int second, const List& list, bool limit,
-            const List& group_reg, const Step& step) {
+// Competition_NextList_IsAlreadyPlaced (0x1413541F0): the lists this build has stored for the group's regulations.
+bool already_placed(const Ctx& c, int group, uint32_t h) {
+  for (int reg : group == 0 ? std::initializer_list<int>{3, 2, 5} : group == 1 ? std::initializer_list<int>{9, 8} : std::initializer_list<int>{15}) {
+    const auto it = c.step.find(reg);
+    if (it != c.step.end() && has(it->second, h)) return true;
+  }
+  return false;
+}
+
+// Competition_NextList_TieredByRank (0x141352830) with the placed check (param_11): the candidates by club rank, with `tiers` (param_10) in three tiers
+// (members of the type's two entry keys, the rest) and without a user club of an original line-up; up to `count` clubs not in `list` or in the step's
+// stored lists of the group, with `limit` (param_9) under the association limit over the list and the step's stored lists of the type.
+List tiered(const Ctx& c, int type, List cands, size_t count, const List& list, bool limit, bool tiers) {
+  const int group = group_of(type);
+  const auto [first, second] = tier_keys(type);
   c.sort_rank(cands);
-  List tiers[3];
-  for (uint32_t h : cands) tiers[c.in_key(first, h) ? 0 : second >= 0 && c.in_key(second, h) ? 1 : 2].push_back(h);
-  for (auto& tl : tiers) c.sort_rank(tl);
-  List ordered = tiers[0];
-  ordered.insert(ordered.end(), tiers[1].begin(), tiers[1].end());
-  ordered.insert(ordered.end(), tiers[2].begin(), tiers[2].end());
-  List counted = list;
-  counted.insert(counted.end(), group_reg.begin(), group_reg.end());
-  // Competition_NextList_IsAlreadyPlaced (0x1413541F0): group 1 types 3 and 4 look at the stored regs 9 and 8, group 2 type 7 at reg 15.
-  auto placed = [&](uint32_t h) {
-    for (int reg : group == 1 ? std::initializer_list<int>{9, 8} : std::initializer_list<int>{15}) {
-      const auto it = step.find(reg);
-      if (it != step.end() && has(it->second, h)) return true;
+  if (tiers) {
+    List part[3];
+    for (uint32_t h : cands) part[c.in_key(first, h) ? 0 : second >= 0 && c.in_key(second, h) ? 1 : 2].push_back(h);
+    cands.clear();
+    for (List& p : part) {
+      c.sort_rank(p);
+      cands.insert(cands.end(), p.begin(), p.end());
     }
-    return false;
-  };
+  }
+  List counted = list;
+  for (int reg : type <= 1 ? std::initializer_list<int>{3, 2} : std::initializer_list<int>{target_reg(type)})
+    if (const auto it = c.step.find(reg); it != c.step.end()) counted.insert(counted.end(), it->second.begin(), it->second.end());
   List out;
-  for (uint32_t h : ordered) {
+  for (uint32_t h : cands) {
     if (out.size() >= count) break;
-    if (c.user_skipped(h) || placed(h)) continue;
+    if ((tiers && c.user_skipped(h)) || already_placed(c, group, h)) continue;
     if (limit) {
       const int32_t a = c.assoc(h);
-      int n = 0;
-      for (uint32_t p : counted) n += c.assoc(p) == a;
-      if (n >= assoc_limit(type, a)) continue;
+      if (assoc_limit_reached(type, a, int(std::count_if(counted.begin(), counted.end(), [&](uint32_t p) { return c.assoc(p) == a; })))) continue;
     }
     if (has(list, h) || has(out, h)) continue;
     out.push_back(h);
@@ -134,21 +159,66 @@ int rows_for(const Ctx& c, int league, int target) {
   return n;
 }
 
-int target_size(int type) { return type == 3 ? 0x1C : type == 4 ? 8 : type == 7 ? 0x20 : 0; }
-int target_reg(int type) { return type == 3 ? 9 : type == 4 ? 8 : 15; }  // Competition_QualType_ToRegulation 0x1413535E0
+// Competition_NextList_Helper55750 (0x141355750): the clubs of the group's pool kind by club rank, with `first_only` national sides and those with team
+// +0x420 bit 25 only, without the clubs whose association has a league unless `keep_league`; then TieredByRank up to the type's size.
+struct PoolPass { bool limit, first_only, keep_league; };
+void pool_pass(const Ctx& c, int type, bool tiers, const PoolPass& p, List& list) {
+  if (list.size() >= target_size(type)) return;
+  List pool;
+  for (const Team& tm : c.w.teams)
+    if (tm.kind == pool_kind(group_of(type)) && (!p.first_only || tm.national || tm.pool_first)) pool.push_back(tm.handle);
+  c.sort_rank(pool);
+  if (!p.keep_league)
+    std::erase_if(pool, [&](uint32_t h) { return association_has_league(c, c.w.team_of(h)->country); });
+  const List got = tiered(c, type, pool, target_size(type) - list.size(), list, p.limit, tiers);
+  list.insert(list.end(), got.begin(), got.end());
+}
+
+// Competition_NextList_FillFromLeagues (0x141352020) when the passes leave the list short: every club of the confederation's league regulations (Competition_LeagueRegulationList order; the live list,
+// then the list this build has stored), without national sides, the user's club and the clubs already placed, by club rank up to the type's size.
+void fill_from_leagues(const Ctx& c, int type, List& list) {
+  const int group = group_of(type);
+  List cand;
+  auto offer = [&](const List& l) {
+    for (uint32_t h : l) {
+      const Team* tm = c.w.team_of(h);
+      if (tm && !tm->non_club && !tm->user && !has(list, h) && !has(cand, h) && !already_placed(c, group, h)) cand.push_back(h);
+    }
+  };
+  for (const auto& [id, n] : c.w.regs) {
+    const auto* r = reg_of(c.w, id);
+    if (!r || !is_league_type(period_of(*r)) || conf_of(*r) != confederation(group)) continue;
+    if (const auto it = c.w.reg_teams.find(id); it != c.w.reg_teams.end()) offer(it->second);
+    if (const auto it = c.step.find(id); it != c.step.end()) offer(it->second);
+  }
+  c.sort_rank(cand);
+  for (uint32_t h : cand) {
+    if (list.size() >= target_size(type)) break;
+    list.push_back(h);
+  }
+}
 
 }  // namespace
 
+void complete_continental_list(const World& w, const MlTables& t, int type, bool tiers, const std::map<int, std::vector<uint32_t>>& step,
+                               std::vector<uint32_t>& list) {
+  const Ctx c(w, t, step);
+  for (const PoolPass& p : {PoolPass{true, true, false}, PoolPass{true, false, false}, PoolPass{false, true, false}, PoolPass{false, false, false},
+                            PoolPass{false, false, true}})
+    pool_pass(c, type, tiers, p, list);
+  if (list.size() < target_size(type)) fill_from_leagues(c, type, list);
+  if (list.size() > target_size(type)) list.resize(target_size(type));
+}
+
+std::vector<uint32_t> unplayed_league_picks(const World& w, const MlTables& t, int league, int type, const std::map<int, std::vector<uint32_t>>& step,
+                                            const std::vector<uint32_t>& list) {
+  const Ctx c(w, t, step);
+  return tiered(c, type, c.entrants(league), size_t(rows_for(c, league, target_reg(type))), list, false, true);
+}
+
 namespace creation_continental_detail {
 
-std::vector<uint32_t> libertadores_list(const World& w, const MlTables& t, int type, const Step& step, const Step* stored) {
-  const Ctx c(w, t, stored);
-  constexpr int first = 26, second = 28;  // TieredByRank group 1: entry keys 0x1A, 0x1C
-  const int target = target_reg(type);
-  const size_t size = size_t(target_size(type));
-  // reg 9's / reg 8's stored list of the group (TieredByRank's placed lists: type 3 reg 9, type 4 reg 8)
-  const auto self = step.find(target);
-  const List group_reg = self == step.end() ? List{} : self->second;
+std::vector<uint32_t> libertadores_list(const World& w, const MlTables& t, int type, const Step& step) {
   List list;
   // SlotPicks (0x1413561F0), group 1: LibertadoresHolder (0x14135DC40: the holder is ResultWinner(reg 10), invalid at creation: none), then
   // every league of confederation 5 (+0x304 top bits 01, periods 1, 6, 11, table order). None is complete at creation (Flag90750 false
@@ -156,33 +226,11 @@ std::vector<uint32_t> libertadores_list(const World& w, const MlTables& t, int t
   for (const auto& [id, n] : w.regs) {
     const auto* r = reg_of(w, id);
     if (!r || !is_league_type(period_of(*r)) || (r->w304 & 0xC0000000u) != 0x40000000u || conf_of(*r) != 5 || !is_league(*r)) continue;
-    List ent;
-    if (stored) if (const auto s = stored->find(id); s != stored->end()) ent = s->second;
-    if (ent.empty()) if (const auto lt = w.reg_teams.find(id); lt != w.reg_teams.end()) ent = lt->second;
-    const int rows = rows_for(c, id, target);
-    const List got = tiered(c, 1, type, ent, size_t(rows), first, second, list, false, group_reg, step);
+    const List got = unplayed_league_picks(w, t, id, type, step, list);
     list.insert(list.end(), got.begin(), got.end());
   }
-  // Helper571C0 returns at once for group 1. BuildByKind: Helper55750 (0x141355750), kind 0x49, five passes while the list is short
-  // (limit / nations-or-bit-25 / association-has-league drop): (1,1,drop) (1,0,drop) (0,1,drop) (0,0,drop) (0,0,keep).
-  struct Pass { bool limit, first_only, keep_league; };
-  for (const Pass p : {Pass{true, true, false}, Pass{true, false, false}, Pass{false, true, false}, Pass{false, false, false}, Pass{false, false, true}}) {
-    if (list.size() >= size) break;
-    List pool;
-    for (const Team& tm : w.teams)
-      if (tm.kind == 0x49 && (!p.first_only || tm.national || tm.pool_first)) pool.push_back(tm.handle);
-    c.sort_rank(pool);
-    List kept;
-    for (uint32_t h : pool) {
-      const bool league = !p.keep_league && association_has_league(c, w.team_of(h) ? w.team_of(h)->country : -1);
-      if (!league) kept.push_back(h);
-    }
-    const List got = tiered(c, 1, type, kept, size - list.size(), first, second, list, p.limit, group_reg, step);
-    list.insert(list.end(), got.begin(), got.end());
-  }
-  // shortcut: FUN_141352020 (the fill when the passes leave the list short) and the cut are not ported; the lists of probes 62e-62l
-  // reach the size without them (checked by the test).
-  if (list.size() > size) list.resize(size);
+  // Helper571C0 returns at once for group 1.
+  complete_continental_list(w, t, type, true, step, list);
   return list;
 }
 
@@ -246,11 +294,11 @@ void spill(size_t half, size_t& nw, List& w, size_t& ne, List& e, List& src) {
   }
 }
 
-// Competition_NextList_Helper54590 (0x141354590), group 2 type 7, tier flag set: the picks `l` of the leagues and the kind-0x46 pool are
+// Competition_NextList_SplitWestEast (0x141354590), group 2 type 7, tier flag set: the picks `l` of the leagues and the kind-0x46 pool are
 // split into two halves of 16 by association (k = 0 table -> `w`, k = 1 table -> `e`), best club first; the list is e then w. Returns false (list
 // cleared) when it does not reach 32.
 // shortcut: the k = 2 branch (never selects a club) is not ported.
-bool afc_halves(const Ctx& c, List& l, const Step& step) {
+bool afc_halves(const Ctx& c, List& l, bool tiers) {
   constexpr size_t half = 16;
   List a = assoc_filter(c, l, 0), b = assoc_filter(c, l, 1);
   sort_related(c, a);
@@ -272,7 +320,7 @@ bool afc_halves(const Ctx& c, List& l, const Step& step) {
   erase_members(pool, pa);
   erase_members(pool, pb);
   auto reversed_tiers = [&](const List& part) {
-    List o = tiered(c, 2, 7, part, part.size(), 30, -1, {}, false, {}, step);
+    List o = tiered(c, 7, part, part.size(), {}, false, tiers);
     std::reverse(o.begin(), o.end());
     return o;
   };
@@ -292,13 +340,21 @@ bool afc_halves(const Ctx& c, List& l, const Step& step) {
 
 }  // namespace
 
+void complete_afc_list(const World& w, const MlTables& t, bool tiers, const std::map<int, std::vector<uint32_t>>& step, std::vector<uint32_t>& list) {
+  const Ctx c(w, t, step);
+  if (!afc_halves(c, list, tiers) && !afc_halves(c, list, tiers))
+    for (const PoolPass& p : {PoolPass{false, true, false}, PoolPass{false, false, false}, PoolPass{false, false, true}}) pool_pass(c, 7, tiers, p, list);
+  if (list.size() < target_size(7)) fill_from_leagues(c, 7, list);
+  if (list.size() > target_size(7)) list.resize(target_size(7));
+}
+
 std::vector<ContinentalList> creation_libertadores(const World& w, const MlTables& t, pc::Xorshift128& rng, const Step* stored) {
   std::vector<ContinentalList> out;
-  Step step;
+  Step step = stored ? *stored : Step{};
   for (const int type : {3, 4}) {
     ContinentalList cl;
     cl.reg = target_reg(type);
-    cl.list = creation_continental_detail::libertadores_list(w, t, type, step, stored);
+    cl.list = creation_continental_detail::libertadores_list(w, t, type, step);
     if (type == 4) {  // DrawByRegulation: case 8 = ContinentalGroups_DealByAssociation, groups = +0x307 & 0x3F
       // shortcut: the game checks GameMode_GetCurrentManager kind 8/9/10 and FUN_140AF9A50; the probes show the deal, so it is taken as run.
       const auto* r = reg_of(w, 8);
@@ -312,28 +368,20 @@ std::vector<ContinentalList> creation_libertadores(const World& w, const MlTable
   return out;
 }
 
-
 ContinentalList creation_afc(const World& w, const MlTables& t, pc::Xorshift128& rng, const Step* stored) {
-  const Ctx c(w, t, stored);
-  const Step step;  // reg 15 is not stored before this build
+  const Step step = stored ? *stored : Step{};
   List list;
   // FUN_1413636C0: the leagues of confederation 2 (FUN_141361C30: +0x304 top bits 01), periods 1, 6, 11; Helper57470 per league (none complete)
   for (const auto& [id, n] : w.regs) {
     const auto* r = reg_of(w, id);
     if (!r || !is_league_type(period_of(*r)) || (r->w304 & 0xC0000000u) != 0x40000000u || conf_of(*r) != 2 || !is_league(*r)) continue;
-    List ent;
-    if (stored) if (const auto s = stored->find(id); s != stored->end()) ent = s->second;
-    if (ent.empty()) if (const auto lt = w.reg_teams.find(id); lt != w.reg_teams.end()) ent = lt->second;
     // Helper57470: the league's slot-row count for qual type 7 (cup rows included), then TieredByRank with tier key 30. The cup rows
     // need no rule of their own at creation: the cup clubs are in key 30's tier (read 0x141357470, 0x141352830).
-    const size_t rows = size_t(rows_for(c, id, 15));
-    List got = tiered(c, 2, 7, ent, rows, 30, -1, list, false, {}, step);
+    const List got = unplayed_league_picks(w, t, id, 7, step, list);
     list.insert(list.end(), got.begin(), got.end());
   }
-  // Helper571C0 returns for group 2. Helper54590 builds the halves.
-  // shortcut: when it does not reach 32 the game calls it again, then Helper55750 (kind 0x46) and FUN_141352020; not ported (the six probes
-  // reach 32 at the first call, which the test asserts through the list length).
-  afc_halves(c, list, step);
+  // Helper571C0 returns for group 2.
+  complete_afc_list(w, t, true, step, list);
   ContinentalList cl;
   cl.reg = 15;
   // DrawByRegulation(15): ContinentalGroups_DrawAfcHalves (0x14155C250), groups = +0x307 >> 1 & 0x1F, on each half

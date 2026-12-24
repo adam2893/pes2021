@@ -240,6 +240,71 @@ std::optional<int32_t> offer_transfer_fee(const World& w, const MlTables& t, con
   return v;
 }
 
+namespace {
+
+// The builders' offer value: three conditions, then Finance_Player_OfferValue(player, buyer), else 0.
+int32_t gated_offer_value(const World& w, const MlTables& t, uint32_t p, uint32_t buyer) {
+  const Player& pl = w.players[p];
+  if (has_offer_value_flag(pl) || (pl.age & 0xFF) <= 24 || league_regulation_19_or_80(w, buyer)) return offer_value(w, t, p, buyer);
+  return 0;
+}
+
+// The BuyOutOption a loan draft starts with, in both builders (0x140EFEDB0 and 0x140F006C0): value = fee(no loan) - fee(loan) as u32
+// (UserOffer_BuyOutValue 0x140EEDD30); its PlayerContract: event 5's month and day, today's year + 2 (+ 3 once today is past them), the
+// wage and the offer value. nullopt + `why`: an input the World does not hold.
+std::optional<Contract::BuyOut> default_buy_out(const World& w, const MlTables& t, const scout::DayCalendar& cal, uint32_t p, uint32_t buyer,
+                                                uint32_t seller, bool short_loan, uint32_t today, std::vector<std::string>& issues,
+                                                const char*& why) {
+  const auto f0 = offer_transfer_fee(w, t, cal, p, buyer, seller, false, false, today, issues);
+  const auto f1 = offer_transfer_fee(w, t, cal, p, buyer, seller, true, short_loan, today, issues);
+  if (!f0 || !f1) { why = "offer: the buy-out value needs an asking price (not held)"; return std::nullopt; }
+  const std::optional<uint32_t> e5 = calendar_event_date(w, kEventSummerWindowEnd);
+  if (!e5) { why = "offer: event 5 missing (the buy-out contract's end)"; return std::nullopt; }
+  const int em = date_month(*e5), ed = date_day(*e5), tm = date_month(today), td = date_day(today);
+  const bool on_or_before = tm < em || (tm == em && td <= ed);
+  Contract::BuyOut b;
+  b.value = int32_t(uint32_t(*f0) - uint32_t(*f1));
+  b.end = make_date(date_year(today) + (on_or_before ? 2 : 3), em, ed);
+  b.wage = offer_wage(w, t, p, buyer);
+  b.offer_value = gated_offer_value(w, t, p, buyer);
+  return b;
+}
+
+// The offer screen's commit on the TeamContract (0x140B9DA20, 0x140BA07B0): see ReOffer. False: the release fee is not held.
+bool set_team_fees(const World& w, const MlTables& t, Contract& tc, int32_t gross) {
+  const std::optional<int32_t> cap = is_invalid_date(tc.loan_date) ? offer_fee_cap(w, t, tc.player, uint32_t(tc.subject)) : 0;
+  if (!cap) return false;
+  tc.fee_first = gross;
+  tc.fee = *cap > 0 ? std::min(gross, *cap) : gross;
+  if (!tc.members.empty()) tc.fee = std::max(0, tc.fee - record_value(w, t.rating, uint32_t(tc.members.back())));
+  return true;
+}
+
+// The exchange player of an offer: nullptr when the port can take him, else why not. State 2..4: ComAgent_EvaluateNegotiation 0x140F96630
+// counts his contract alone as a complete deal, which is not covered.
+const char* exchange_refused(const World& w, uint32_t player) {
+  if (!squad_holds(w, player) || on_loan(w.players[player])) return "offer: the exchange player is not a player of the user club";
+  if (const uint32_t state = w.players[player].w13c & 0xF; state >= 2 && state <= 4) return "offer: an exchange player with a signed contract or about to leave (states 2 to 4) is not covered";
+  return nullptr;
+}
+
+// The option's PlayerContract, a contract of its own in the draft (registered and answered beside the TeamContract).
+void set_held_terms(Contract& pc, const Contract::BuyOut& b) {
+  pc.end = b.end;
+  pc.wage = b.wage;
+  pc.offer_value = b.offer_value;
+}
+Contract held_contract(uint32_t buyer, uint32_t p, const Contract::BuyOut& b) {
+  Contract pc;
+  pc.kind = kContractPlayer;
+  pc.buyer = buyer;
+  pc.subject = p;
+  set_held_terms(pc, b);
+  return pc;
+}
+
+}  // namespace
+
 OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd, DealsReport* r, pes::competition::Xorshift128* rng) {
   OfferReport rep;
   using R = OfferReport::Result;
@@ -256,6 +321,10 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
     return refuse(R::Invalid, "offer: buy-out terms on a transfer command (only loan drafts hold a BuyOutOption)");
   if ((cmd.buyout_value && *cmd.buyout_value < 0) || (cmd.buyout_wage && *cmd.buyout_wage < 0))
     return refuse(R::Invalid, "offer: a negative buy-out value or wage");
+  if (cmd.exchange) {
+    if (loan_kind != 0) return refuse(R::Invalid, "offer: an exchange player on a loan offer (the offer screen has no such item, UI_OfferEditor_BuildItems)");
+    if (const char* why = exchange_refused(w, *cmd.exchange)) return refuse(R::Invalid, why);
+  }
   if (w.manager_club == kNoTeam || cmd.buyer != w.manager_club)
     return refuse(R::Unsupported, "offer: the buyer is not the user club (the CPU-buyer draft and list 1 are not covered by U1)");
   if (!w.scout) return refuse(R::Unsupported, "offer: the scout records (World::scout) are not held: UserOffer_IsScoutedPlayer cannot run");
@@ -286,41 +355,25 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
     c.player = p;
     c.fee = c.fee_first = *fee;
     c.loan_date = loan_date;
+    if (cmd.exchange) {
+      c.members = {*cmd.exchange};
+      if (!set_team_fees(w, t, c, *fee)) return refuse(R::Unsupported, "offer: the fee cap is not decidable (tracker entries unknown)");
+    }
     tc = c;
   }
-  auto offer_value_if = [&](uint32_t buyer) -> int32_t {  // the builder's three conditions, then Finance_Player_OfferValue(player, buyer)
-    if (has_offer_value_flag(pl) || (pl.age & 0xFF) <= 24 || league_regulation_19_or_80(w, buyer)) return offer_value(w, t, p, buyer);
-    return 0;
-  };
   if (tc && loan_kind != 0) {
-    // BuyOutOption: value = fee(no loan) - fee(loan) as u32; its PlayerContract: event 5's month and day, today's year + 2 (+ 3 once today is
-    // past event 5's month and day), the wage and the offer value. The builder appends that PlayerContract to the draft vector too
+    // The BuyOutOption and its PlayerContract (default_buy_out). The builder appends that PlayerContract to the draft vector too
     // (sub_140F0F040, decompile line 426), ahead of the TeamContract (probe 102: PC 0x20, TC 0x21, negotiations in that order). The UI
     // commit (sub_140B9DA20) writes the enable byte +2, the value and the held wage: here the command's terms. The submit's prune then
     // removes an option not enabled or of value 0 and erases its PlayerContract from the draft (probe 100: one id per loan).
-    const auto f0 = offer_transfer_fee(w, t, cal, p, cmd.buyer, cmd.seller, false, false, today, rep.issues);
-    const auto f1 = offer_transfer_fee(w, t, cal, p, cmd.buyer, cmd.seller, true, loan_kind == 1, today, rep.issues);
-    if (!f0 || !f1) return refuse(R::Unsupported, "offer: the buy-out value needs an asking price (not held)");
-    const std::optional<uint32_t> e5 = calendar_event_date(w, kEventSummerWindowEnd);
-    if (!e5) return refuse(R::Unsupported, "offer: event 5 missing (the buy-out contract's end)");
-    const int em = date_month(*e5), ed = date_day(*e5), tm = date_month(today), td = date_day(today);
-    const bool on_or_before = tm < em || (tm == em && td <= ed);
-    Contract::BuyOut b;
-    b.value = int32_t(uint32_t(*f0) - uint32_t(*f1));
-    b.end = make_date(date_year(today) + (on_or_before ? 2 : 3), em, ed);
-    b.wage = offer_wage(w, t, p, cmd.buyer);
-    b.offer_value = offer_value_if(cmd.buyer);
+    const char* why = "";
+    std::optional<Contract::BuyOut> built = default_buy_out(w, t, cal, p, cmd.buyer, cmd.seller, loan_kind == 1, today, rep.issues, why);
+    if (!built) return refuse(R::Unsupported, why);
+    Contract::BuyOut& b = *built;
     if (cmd.buyout_value) b.value = *cmd.buyout_value;
     if (cmd.buyout_wage) b.wage = *cmd.buyout_wage;
     if (cmd.buyout && b.value != 0) {  // kept by the prune: the held PlayerContract stays in the draft, ahead of the TeamContract
-      Contract held;
-      held.kind = kContractPlayer;
-      held.buyer = cmd.buyer;
-      held.subject = p;
-      held.end = b.end;
-      held.wage = b.wage;
-      held.offer_value = b.offer_value;
-      draft.push_back(held);
+      draft.push_back(held_contract(cmd.buyer, p, b));
       tc->buyout = b;
     }
     draft.push_back(*tc);
@@ -337,7 +390,7 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
     pc.subject = p;
     pc.end = *end;
     pc.wage = offer_wage(w, t, p, cmd.buyer);
-    pc.offer_value = offer_value_if(cmd.buyer);
+    pc.offer_value = gated_offer_value(w, t, p, cmd.buyer);
     pc.options = {0, 0, 0, 0};  // the four bonus options (kinds 0..3), value 0: all removed by the submit's prune (U2e)
     draft.push_back(pc);
   }
@@ -382,7 +435,8 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
     }
     c.id = id;
     rep.contracts.push_back(id);
-    // Round kind 2 only for a PlayerContract whose player the draft's TeamContract lists among its exchange members (none in U1).
+    // Round kind 2 only for a PlayerContract whose player the draft's TeamContract lists among its exchange members: none here, the seller's
+    // agent makes the exchange player's contract (ml/user_answer.cpp).
     slot.negotiations.push_back(Negotiation{{Round{id, 1, today, *deadline}}});
     if (r) r->station_messages.push_back({kMsgOfferRound, id});
   }
@@ -408,13 +462,21 @@ OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, De
     return refuse(R::Invalid, "re-offer: no such list-" + std::to_string(L) + " slot");
   const uint32_t today = w.date;
   scout::DayCalendar cal(w, false, rep.issues);
+  if (cmd.exchange && *cmd.exchange != kNoExchange) {
+    if (L == 1) return refuse(R::Unsupported, "re-offer: asking the buyer for a player in exchange is not covered");
+    if (L == 2) return refuse(R::Invalid, "re-offer: a renewal takes no exchange player");
+    if (const char* why = exchange_refused(w, *cmd.exchange)) return refuse(R::Invalid, why);
+  }
 
   // ---- 1. The draft (0x140F006C0): a copy of each negotiation's last-round contract, the user's terms applied. Nothing changes yet. ----
   TrackerSlot& slot = w.deals.lists[L][cmd.slot];
-  std::vector<Contract> draft;
-  for (const Negotiation& n : slot.negotiations) {
+  struct Draft { Contract c; std::optional<size_t> negotiation; };  // no negotiation: a contract new in this round
+  std::vector<Draft> draft;
+  bool loan = false;
+  for (size_t ni = 0; ni < slot.negotiations.size(); ++ni) {
+    const Negotiation& n = slot.negotiations[ni];
     if (n.rounds.empty()) return refuse(R::Unsupported, "re-offer: a negotiation without rounds (the draft is aborted)");
-    // shortcut: the UI's gating is not read. List 0: a kind-1 round still waits for the CPU (two copies on the agent list). List 1 (A7 I4b,
+    // shortcut: the menus' own gating is not read (UI milestone); the rounds decide. List 0: a kind-1 round still waits for the CPU (two copies on the agent list). List 1 (A7 I4b,
     // criteria 1.5): kind 1 is the CPU's offer / counter / refusal (allowed); the user's own round is kind 2 and waits for the CPU. List 2
     // (the user's renewal, session 144): as list 0, the user's round is kind 1.
     if (n.rounds.back().kind == (L == 1 ? 2 : 1)) return refuse(R::Unsupported, "re-offer: a round still waits for the CPU's answer");
@@ -432,44 +494,84 @@ OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, De
       if (last->status == 2) return refuse(R::Invalid, "re-offer: the player refused the renewal (talks broken off: no new offer, probe 110)");
       if (last->status != 1) return refuse(R::Unsupported, "re-offer: the renewal is agreed (accept it with command 4; a re-offer is not read)");
     }
-    if (!last->members.empty()) return refuse(R::Unsupported, "re-offer: exchange players (the draft's squad-ref branch is not read)");
+    if (L == 1 && !last->members.empty()) return refuse(R::Unsupported, "re-offer: exchange players in an incoming offer are not covered");
     Contract d = *last;
     d.id = kNoContract;
     if (d.kind == kContractTeam) {
       if (!is_invalid_date(d.loan_date)) {
-        // The BuyOutOption of the latest round that has one (0x140F006C0 walks the rounds from the last), else a new one, whose enable byte
-        // +2 is 0 by construction: the submit's prune removes it again (guess: the re-offer UI's buy-out editing is not read, and this
-        // command carries no buy-out term). An enabled option holds a registered PlayerContract, which the copy would share or clone (not
-        // read): refused.
+        // The BuyOutOption (0x140F006C0): of the latest round that has one, switched on only when that is the last round (byte +2 is cleared
+        // otherwise, 0x140F006C0's `i == 0` flag); its copy (BuyOutOption_CopyFrom 0x140F78EA0) writes the held PlayerContract's terms into
+        // the draft's PlayerContract of the same player. None in any round: a new option as in a first offer, switched off, its
+        // PlayerContract ahead of the TeamContract. The command's buy-out terms are the UI's edits; an option left off or of value 0 is
+        // pruned with its PlayerContract (UserClubTracker_PruneDraftOptions). Static, probable (session 146); no capture.
+        loan = true;
+        std::optional<Contract::BuyOut> b;
+        bool on = false;
+        for (auto it = n.rounds.rbegin(); it != n.rounds.rend() && !b; ++it)
+          if (const Contract* c = find_contract(w.deals.station, it->contract); c && c->buyout) { b = c->buyout; on = it == n.rounds.rbegin(); }
+        auto held = draft.end();
+        if (b) {
+          held = std::find_if(draft.begin(), draft.end(), [&](const Draft& x) { return x.c.kind == kContractPlayer && uint32_t(x.c.subject) == d.player; });
+          if (held == draft.end()) return refuse(R::Unsupported, "re-offer: the slot does not hold the buy-out's PlayerContract ahead of the loan");
+        } else if (cmd.buyout.value_or(false)) {
+          const std::optional<uint32_t> end = next_contract_window_end(w, add_days(today, -1));
+          const std::optional<uint32_t> short_end = end ? loan_end_date(w, 1, *end) : std::nullopt;
+          if (!short_end) return refuse(R::Unsupported, "re-offer: the short loan's end date is not computable (the buy-out value)");
+          const char* why = "";
+          b = default_buy_out(w, t, cal, d.player, d.buyer, uint32_t(d.subject), d.loan_date == *short_end, today, rep.issues, why);
+          if (!b) return refuse(R::Unsupported, why);
+          draft.push_back({held_contract(d.buyer, d.player, *b), std::nullopt});
+          held = draft.end() - 1;
+        }
         d.buyout.reset();
-        for (auto it = n.rounds.rbegin(); it != n.rounds.rend() && !d.buyout; ++it)
-          if (const Contract* c = find_contract(w.deals.station, it->contract); c && c->buyout) d.buyout = c->buyout;
-        if (d.buyout) return refuse(R::Unsupported, "re-offer: a loan with an enabled buy-out (the held PlayerContract's copy is not read)");
+        if (b) {
+          if (cmd.buyout) on = *cmd.buyout;
+          if (cmd.buyout_value) b->value = *cmd.buyout_value;
+          if (cmd.buyout_wage) b->wage = *cmd.buyout_wage;
+          if (on && b->value != 0) {
+            set_held_terms(held->c, *b);
+            d.buyout = b;
+          } else {
+            draft.erase(held);
+          }
+        }
       } else if (!d.resell) {
         d.resell = Contract::Resell{};  // a new ResellOption with its defaults (sub_140F7A800); its +4 takes the contract's player
       }
-      if (cmd.fee) d.fee = d.fee_first = *cmd.fee;
+      if (cmd.exchange) {  // UserClubTracker 0x140F0C6C0: the ref vector replaced, an invalid ref skipped
+        d.members.clear();
+        if (*cmd.exchange != kNoExchange) d.members.push_back(*cmd.exchange);
+      }
+      if ((cmd.fee || cmd.exchange) && !set_team_fees(w, t, d, cmd.fee.value_or(d.fee_first)))
+        return refuse(R::Unsupported, "re-offer: the fee cap is not decidable (tracker entries unknown)");
     } else {
       if (cmd.wage) d.wage = *cmd.wage;
       if (cmd.end) d.end = *cmd.end;
       if (cmd.options) d.options = *cmd.options;
       if (cmd.offer_value) d.offer_value = *cmd.offer_value;
     }
-    draft.push_back(d);
+    draft.push_back({d, ni});
   }
+  if (loan ? cmd.wage || cmd.end || cmd.options || cmd.offer_value : cmd.buyout || cmd.buyout_value || cmd.buyout_wage)
+    return refuse(R::Invalid, "re-offer: a loan takes a fee and buy-out terms, every other offer the contract terms");
   const std::optional<uint32_t> deadline = offer_round_deadline(w, cal, today, rep.issues);
   if (!deadline) return refuse(R::Unsupported, "re-offer: the round deadline is not computable");
 
   // ---- 2. Submit (0x140F0B960): the option prune (0x140F07DB0), then register, append the round in place, post in draft order. ----
-  for (Contract& c : draft) prune_draft_options(c);
+  for (Draft& x : draft) prune_draft_options(x.c);
   rep.list = cmd.list;
   std::vector<Negotiation> posted;
-  for (size_t i = 0; i < draft.size(); ++i) {
-    const uint16_t id = register_contract(w.deals.station, draft[i], 1);
+  uint16_t held_id = kNoContract;  // a loan's PlayerContract, registered just before its TeamContract
+  for (Draft& x : draft) {
+    if (x.c.buyout) x.c.buyout->held = held_id;
+    const uint16_t id = register_contract(w.deals.station, x.c, 1);
     if (id == kNoContract) { rep.issues.push_back("re-offer: the station's u16 ids are exhausted"); break; }
+    if (loan && x.c.kind == kContractPlayer) held_id = id;
     rep.contracts.push_back(id);
-    Negotiation& n = slot.negotiations[i];
-    // List 0: kind 1, or 2 for a PlayerContract whose player the slot's TeamContract lists among its exchange members (none here).
+    if (!x.negotiation) slot.negotiations.emplace_back();  // a contract of no earlier round: a new negotiation at the slot's end
+    Negotiation& n = x.negotiation ? slot.negotiations[*x.negotiation] : slot.negotiations.back();
+    // List 0: kind 1, or 2 for a PlayerContract whose player the slot's TeamContract lists among its exchange members (none here: the
+    // seller's agent makes the exchange player's contract).
     // List 1: kind 2, the seller's round (A7 I4b reading 1.1: SubmitReOffer v14 = 2, decompile line 191; PS4 0x1277620 v26 = 2). List 2: kind 1.
     n.rounds.push_back(Round{id, uint8_t(L == 1 ? 2 : 1), today, *deadline});
     posted.push_back(n);

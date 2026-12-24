@@ -1,8 +1,10 @@
 // Private helpers shared by the Master League implementation files (src/game/ml/*.cpp). Not part of the public API (ml_day.h);
 // a helper used by one file only stays in that file.
 #pragma once
+#include <set>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -136,9 +138,20 @@ struct DayCtx {
   }
 };
 
+// PlayerEvent_DailyStep_ML's roll dated `date`; `deadline_hours`: the hours left on the transfer deadline day (ml/deadline_day.h), else 0.
+void day_player_events(DayCtx& ctx, uint32_t date, int deadline_hours);
+
+// Calendar_NextContractWindowEnd for the station's apply step (ml/user_tracker.h WindowEndFn); `w` is a World.
+std::optional<uint32_t> station_window_end(const void* w, uint32_t date);
+
 // The day's competition passes (day_competitions.cpp), called by run_day in its order.
+// World::last_results: the competitions finished by today's matches.
+void day_results(DayCtx& c);
 // Season-end playoffs: England and Spain promotion, Chile, Italy, the European play-offs.
 void day_playoffs(DayCtx& c);
+// Competition_Playoff_BuildEuropean (0x141346880): the clubs of the European play-off `reg`, from the slot table's places in finished leagues. A
+// club in `held` (it has a European place already) gives its slot to the best free club of the country's split league (period 11).
+std::vector<uint32_t> european_playoff_clubs(const World& w, const MlTables& t, int reg, const std::set<uint32_t>& held);
 // In-season knockout draws (CL, EL, Libertadores, AFC): the next round from the winners of a two-legged round finished today.
 // ML_CompetitionFinishCheck (0x141348470): true when the finished second-leg round `round` of `reg` draws the next round.
 bool knockout_round_drawn(int reg, int round);
@@ -164,6 +177,8 @@ bool day_icc_entrants(DayCtx& c);
 void day_season_end_draw(DayCtx& c);
 // World Cup qualifiers and group stage; found, next_date and today are the step's next stop (as in run_day).
 void day_world_cup(DayCtx& c, bool found, uint32_t next_date, int64_t today);
+// Reg 103 (the user club's yearly friendly): entrants and record on the day of calendar event 0x13.
+void day_reg103(DayCtx& c, bool found, uint32_t next_date, int64_t today);
 // Reg 108 (the exhibition match): entrants and record on the day of calendar event 0x36.
 void day_reg108(DayCtx& c, bool found, uint32_t next_date, int64_t today);
 // Reg 106 (4 clubs, round robin): the next edition's list and fixtures on season event 7.

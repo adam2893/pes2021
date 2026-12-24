@@ -561,6 +561,28 @@ int main() {
     CHECK(!slot_round_contract(d.station, slot, kContractTeam, 0));  // the last round is dead: no fallback to the first
   }
 
+  // negotiated_players (UserClub_Tracker_HasPlayerWithStatus with 1, 3, 4): every list, the last round only, exchange players too.
+  {
+    UserDeals d;
+    const auto last = [&](size_t list, std::vector<uint16_t> ids) { d.lists[list].push_back({{neg(std::move(ids))}}); };
+    last(0, {reg(d, 10, 1)});
+    last(1, {reg(d, 11, 3)});
+    last(2, {reg(d, 12, 4)});
+    last(0, {reg(d, 13, 2)});                 // refused
+    last(0, {reg(d, 14, 5)});                 // applied
+    last(0, {reg(d, 15, 1), reg(d, 16, 2)});  // only the last round counts
+    const uint16_t team = reg(d, 0x100, 1, kContractTeam, kDateInvalid, {18, 19});
+    for (Contract& c : d.station.contracts) if (c.id == team) c.player = 17;
+    last(0, {team});
+    const uint16_t gone = reg(d, 20, 1);
+    last(0, {gone});
+    CHECK(unregister_contract(d.station, gone));
+    d.lists[0].push_back({{Negotiation{}}});
+    std::vector<uint32_t> got = negotiated_players(d);
+    std::sort(got.begin(), got.end());
+    CHECK((got == std::vector<uint32_t>{10, 11, 12, 17, 18, 19}));
+  }
+
   std::printf("%s\n", fails ? "FAILED" : "user_tracker ok");
   return fails ? 1 : 0;
 }

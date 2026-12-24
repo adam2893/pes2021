@@ -202,9 +202,7 @@ int main() {
       std::vector<uint32_t> out;
       for (uint32_t i : tm.roster) if (w.players[i].w13c >> 26 & 1) out.push_back(i);
       for (uint32_t i : out) {
-        std::string why;
-        ml::player_leaves(w, i, size_t(&tm - w.teams.data()), t.rating, &why);
-        if (!why.empty()) std::printf("leave issue: %s\n", why.c_str());
+        ml::player_leaves(w, i, size_t(&tm - w.teams.data()), t.rating);
         ++departed;
       }
     }

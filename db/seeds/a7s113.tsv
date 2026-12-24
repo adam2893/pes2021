@@ -8,5 +8,4 @@
 0x140ef8a40	ContractStatus_CopyFrom	probable	no	status member: +4 status, +8 buyer dword, +0xC status date copied; option list (+16) only when the flag is set
 0x140f21930	Contract_OptionHandleWrite	probable	no	(contract, out, kind): find_if over the write copy (+0xB0) option list; Contract_OptionHandle reads the reader path
 0x140b50050	Contract_GetTermD	probable	no	active status/payload object (+0xD8, else +0xE0, else +0xD0) dword +16 (TeamContract: the fee)
-0x140ef89d0	Option_CopyFrom	guess	no	(dst, src): option payload copy (vtable +0x50) (decompile outline)
 0x140eef1c0	ContractStationQueue_Push	guess	no	PostNegotiationToStation(1) hands the counter to the global queue qword_1436FCC88 through it (body not read)

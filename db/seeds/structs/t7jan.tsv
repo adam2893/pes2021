@@ -1,6 +1,6 @@
 # struct	offset	size	name	type	confidence	evidence
 EditData	0x1789478	0x4	ml_stepped_date	Date	confirmed	last day whose ML_DayStep_Outer ran to its end (its two writers: that function's end, skipped when MLStepContext_Flag4 is set, and the creation setup; probe 115: 22 of 22 August arrivals D - 1)
 EditData	0x1789474	0x4	ml_stop_date	Date	probable	today, stamped by MLScene_MatchDayPrep_StoreStatusDate after the day step of a stop day (+0x178950D set)
-EditData	0x1795dbc	0x4	deadline_day_clock	u32	probable	hours left of the transfer deadline day (12 at its start); user commands count it down and the day step can run again on the same date: probe 51's log has 31 August 2022 six times and 31 January 2023 twice
-EditData	0x181ed29	0x1	deadline_day_active	u8	guess	read and written with +0x1795DBC (0x140B3CC33, 0x140F0458D, 0x141301C10)
+EditData	0x1795dbc	0x4	deadline_day_clock	u32	confirmed	hours left of the transfer deadline day, 12 at its start; commands spend hours by the table 0x14298A7B0 (writers 0x141301960, 0x140B3CB10, 0x140B86420). Captures of 31 August 2022: 12, 9, 7 (probe 101), 9 (probe 102), 10 (probe 105)
+EditData	0x181ed29	0x1	deadline_day_active	u8	probable	set when the deadline day starts (0x141301C26), cleared at its end; read with +0x1795DBC by the day driver's gates
 ComAgent	0xad8	0x10	club_plans	map<handle, ClubPlan>	probable	the club plans the agent keeps between days (ComAgent_ClubPlan_RebuildOnChange); used only there and by constructor and destructor; not in the save

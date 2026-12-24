@@ -126,8 +126,7 @@ int32_t record_value(const World& w, const pes::team::RatingTables& rt, uint32_t
   v.stored_value = int32_t(pl.stored_value);
   v.stored_age = pl.stored_age;
   v.stored_rating = pl.stored_rating;
-  // Finance_Player_StarTerms (0x141568D00). shortcut: without the players of the year (EditData +0x1824478).
-  if (const int state = w.dev[idx].state; v.cls >= 5 && state != 1 && state != 3) v.star_terms = float(best_player_terms(w, idx)) / 100.0f;
+  v.star_terms = star_terms(w, idx);
   return finance_player_value(v);
 }
 

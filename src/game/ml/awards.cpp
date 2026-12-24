@@ -497,4 +497,10 @@ int best_player_terms(const World& w, uint32_t player) {
   return terms;
 }
 
+float star_terms(const World& w, uint32_t player) {
+  const int state = w.dev[player].state;
+  if (w.dev[player].f[0x30] < 5 || state == 1 || state == 3) return 0.0f;
+  return float(best_player_terms(w, player)) / 100.0f;
+}
+
 }  // namespace pes::ml

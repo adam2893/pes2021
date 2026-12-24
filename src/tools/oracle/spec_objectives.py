@@ -56,8 +56,8 @@ def qsort_values(e: Emu):
 
 
 class Driver:
-    def __init__(self, path: str, exe: str) -> None:
-        self.p = subprocess.Popen([path, 'objectives', exe], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    def __init__(self, path: str, exe: str, mode: str = 'objectives') -> None:
+        self.p = subprocess.Popen([path, mode, exe], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 
     def send(self, line: str) -> None: self.p.stdin.write(line + '\n')
 

@@ -798,6 +798,11 @@ int training(const char* exe, const char* edit, const char* cases) {
 //                                         (appearance), 10 (win), 100 (goal) and 1000 (clean sheet); prints `P <paid> <issues>`
 //   outcome <match record> <other leg or -1> <level>  team_match_outcome for the home and the away club, with both matches set to 1-1 when `level`
 //                                         is 1; prints `O <home> <away>`, -1 for not modelled
+//   scorers <competition> <0 goals, 1 assists>  scorer_table; prints `S`, then player, team, rank and value per row
+//   awards <competition>                  season_awards on the day of its last match; prints `A`, then kind, player, team, year and value per entry
+//   month <competition>                   month_eleven on the date of the captured eleven; prints `M` and entries as `awards`
+//   stars <n> (competition player)...     best_player_terms with these best players of finished seasons; prints `R`, then player and hundredths for
+//                                         each player who has any
 //   terms <player> <offer value>          deserves_better_terms with one signed contract of that offer value; prints `B <0 or 1>`
 int dayrules(const char* edit, const char* exe) {
   using namespace pes;
@@ -850,6 +855,37 @@ int dayrules(const char* edit, const char* exe) {
         if (int(m.record) == record) { home = m.home; away = m.away; }
       }
       std::printf("O %d %d\n", ml::team_match_outcome(w, record, home).value_or(-1), ml::team_match_outcome(w, record, away).value_or(-1));
+    } else if (cmd == "scorers") {
+      int reg = 0, assists = 0;
+      std::cin >> reg >> assists;
+      std::printf("S");
+      for (const auto& r : ml::scorer_table(w, reg, assists != 0)) std::printf(" %u %u %d %d", r.player, r.team, r.rank, r.value);
+      std::printf("\n");
+    } else if (cmd == "awards" || cmd == "month") {
+      int reg = 0;
+      std::cin >> reg;
+      std::vector<ml::World::Award> rows;
+      if (cmd == "month") {
+        w.date = w.monthly_eleven.date;
+        rows = ml::month_eleven(w, t, reg);
+      } else if (ml::gives_awards(t, reg)) {
+        bool any = false;
+        const uint32_t today = w.date;
+        for (const auto& m : w.matches) if (m.reg == reg && (!any || ml::date_before(w.date, m.date))) { w.date = m.date; any = true; }
+        if (!any) w.date = today;
+        rows = ml::season_awards(w, t, reg);
+      }
+      std::printf("%c", cmd == "month" ? 'M' : 'A');
+      for (const auto& r : rows) std::printf(" %d %u %u %d %d", r.kind, r.player, r.team, int(r.year), int(r.value));
+      std::printf("\n");
+    } else if (cmd == "stars") {
+      int n = 0, reg = 0;
+      uint32_t player = 0;
+      w.awards.clear();
+      for (std::cin >> n; n > 0 && std::cin >> reg >> player; --n) w.awards[reg].push_back({ml::award::kBestPlayer, player});
+      std::printf("R");
+      for (uint32_t p = 0; p < w.players.size(); ++p) if (const int v = ml::best_player_terms(w, p)) std::printf(" %u %d", p, v);
+      std::printf("\n");
     } else if (cmd == "terms") {
       uint32_t player = 0, value = 0;
       std::cin >> player >> value;

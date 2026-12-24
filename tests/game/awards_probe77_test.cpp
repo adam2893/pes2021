@@ -117,7 +117,8 @@ int main(int argc, char**) {
   // competition's clubs is missing and the rows below him move up; the four tables whose shared players stand in another order have other
   // standings since (reg 115's aggregate table in dump 4, reg 29 after the July build). In nine award tables two players with the same average
   // stand the other way round, because the sort had other players in its input. The eleven of the month in dumps 7 and 8 is of May, whose
-  // matches the July build removed; in dump 1 again two pairs of equal averages.
+  // matches the July build removed; in dump 1 again two pairs of equal averages. On the state of these same dumps the original builders give the
+  // port's tables in all cases (src/tools/oracle/spec_awards.py: 0 different).
   const bool ok = exact == 1035 && tables == 1197 && rows_ok == 29293 && rows == 32934 && shared == 32347 && ordered == 1193 && gate_ok == gates && gates == 773 &&
                   awards_ok == 84 && same_sets == awards && awards == 93 && entries_ok == 1411 && entries == 1441 && months_ok == 5 && months == 8 && gone == 48;
   std::printf("%s\n", ok ? "awards_probe77 ok" : "FAIL: other counts than expected");

@@ -169,7 +169,7 @@ int32_t player_value(const WageInput& in) {
   const float t1 = (float(in.f13c & 0xFFF) - 1000.0f) / 10000.0f;
   const float t4 = (float(std::min(in.f30, 7)) - 4.0f) / 20.0f;
   float s = t1;
-  s += 1.0f; s += t2; s += t3; s += t4; s += 0.0f; s += float(in.f149 & 0xFF) / 500.0f;
+  s += 1.0f; s += t2; s += t3; s += t4; s += in.star_terms; s += float(in.f149 & 0xFF) / 500.0f;
   const float factor = s > 100.0f ? 100.0f : std::max(0.1f, s);
   const int32_t v = int32_t(factor * float(base));
   return v > 0x5F5E09C ? 0x5F5E09C : v < 0 ? 0 : v;

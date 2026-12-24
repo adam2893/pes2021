@@ -49,4 +49,7 @@ void monthly_eleven_message(World& w);
 // finished season's best player he is.
 int best_player_terms(const World& w, uint32_t player);
 
+// Finance_Player_StarTerms (0x141568D00): nothing below class 5 or in state 1 or 3. shortcut: without the players of the year (S1c-D2).
+float star_terms(const World& w, uint32_t player);
+
 }  // namespace pes::ml

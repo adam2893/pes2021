@@ -12,9 +12,12 @@
 #include <vector>
 
 #include "ml/accept_chance.h"
+#include "ml/career_values.h"
+#include "ml/contract_offer.h"
 #include "ml/user_answer.h"
 #include "ml/user_commands.h"
 #include "ml/user_offer.h"
+#include "ml/user_precheck.h"
 #include "ml/user_renewal.h"
 #include "ml/world_save.h"
 #include "pc/editdata.h"
@@ -55,13 +58,15 @@ constexpr uint32_t kB6 = 0xB6, kB6Club = 0x2C4006;
 
 struct Offer { uint16_t tc = kNoContract, pc = kNoContract; };
 
-static Offer submit(World& w, const MlTables& t, uint32_t player, uint32_t seller, Xorshift128* rng, DealsReport* r = nullptr) {
+static Offer submit(World& w, const MlTables& t, uint32_t player, uint32_t seller, Xorshift128* rng, DealsReport* r = nullptr,
+                    std::optional<uint32_t> exchange = std::nullopt) {
   UserCommand cmd;
   cmd.id = kCmdOfferTransfer;
   cmd.player = player;
   cmd.player_id = w.players[player].id30;
   cmd.buyer = w.manager_club;
   cmd.seller = seller;
+  cmd.exchange = exchange;
   const CommandReport rep = run_user_command(w, t, cmd, r, rng);
   if (rep.result != CommandResult::Done || rep.contracts.size() != 2) {
     for (const auto& s : rep.issues) std::printf("  submit issue: %s\n", s.c_str());
@@ -465,9 +470,10 @@ int main() {
     w.deals.agent_lists[0].clear();  // the TeamContract alone
     const auto pt = chance(w, t, o.tc, d31);
     CHECK(pt && *pt > 0 && *pt < 100);
-    // Unevaluable: exchange players (the reservation lists of ComAgent_SendNegotiation are not read). U2d: a second round is no longer
-    // unevaluable, so this input replaces it (intended change of the fixture, not of the expectations).
-    if (!counter) M(w, o.tc)->members = {kB6};
+    // Unevaluable: a previous round whose contract is no longer registered (session 146: exchange players, the input before, are answered
+    // now; an intended change of the fixture, not of the expectations).
+    auto lose_previous = [&](Negotiation& n) { n.rounds.insert(n.rounds.begin(), Round{9999, 1, d29, d31}); };
+    if (!counter) lose_previous(w.deals.agent_lists[1].front());
     Xorshift128 c = (pt && *pt >= 70) ? rng_giving(uint32_t(*pt)) : rng_giving(0);  // a counter (p >= 70 and a miss, or 50..69)
     const Xorshift128 r0 = c;
     std::vector<std::string> issues;
@@ -509,10 +515,10 @@ int main() {
     later.subject = kB6Club;
     later.player = kB6;
     later.status = 1;
-    later.members = {kDavies};  // exchange players: unevaluable
     const uint16_t lid = register_contract(v.deals.station, later, 1);
     const uint32_t s2 = add_days(d31, 2);
     v.deals.agent_lists[1].push_back(Negotiation{{Round{lid, 1, s2, s2}}});
+    lose_previous(v.deals.agent_lists[1].back());
     std::vector<std::string> later_issues;
     CHECK(day(v, t, s2, c, &later_issues).answers.empty() && draws(r1, c) == 0 && !later_issues.empty());
     CHECK(v.deals.first_unsupported.contract == o.tc && v.deals.first_unsupported.date == d31);
@@ -558,7 +564,8 @@ int main() {
       for (const auto& s : cr.issues) std::printf("  accept-counter issue: %s\n", s.c_str());
       CHECK(cr.result == CommandResult::Done && cr.executed && cr.activation == d31);
       CHECK(C(w, kid) && C(w, kid)->status == 4 && C(w, o.pc)->status == 4);
-      CHECK(C(w, o.tc)->status == 1 && C(w, o.tc)->fee == ofee);  // the original offer is neither answered nor charged
+      // The original offer is not charged (below) and its contract is unregistered with the deal (ContractStation_PostDeal_C 0x140F54DF0).
+      CHECK(!C(w, o.tc) && kfee != ofee);
       CHECK(w.finance.transfer == transfer0 - kfee && w.finance.last_fee == -kfee && w.finance.ledger.back().amount == -kfee);
       CHECK(w.players[kDavies].team0 == w.manager_club);
       std::printf("accept counter: offer %d, counter %d charged\n", ofee, kfee);
@@ -635,6 +642,7 @@ int main() {
           // The user accepts the second counter (path E on the last rounds): its fee is charged, the deal executes.
           const int64_t transfer0 = w.finance.transfer;
           const int32_t k2fee = k2 ? k2->fee : 0;
+          const uint16_t k2id = k2 ? k2->id : kNoContract;
           UserCommand acc;
           acc.id = kCmdAcceptPurchase;
           acc.contract_a = o.tc;
@@ -643,7 +651,9 @@ int main() {
           Xorshift128 erng = rng_giving(0);
           const CommandReport cr = run_user_command(w, t, acc, nullptr, &erng);
           CHECK(cr.result == CommandResult::Done && cr.executed && w.finance.transfer == transfer0 - k2fee);
-          CHECK(C(w, k1.id)->status == 1 && C(w, t2)->status == 1 && C(w, p2)->status == 4);
+          // Both negotiations keep only their last round's contract (ContractStation_PostDeal_C 0x140F54DF0).
+          CHECK(!C(w, o.tc) && !C(w, k1.id) && !C(w, t2) && C(w, k2id) && C(w, k2id)->status == 4);
+          CHECK(!C(w, o.pc) && C(w, p2) && C(w, p2)->status == 4);
           CHECK(w.players[kDavies].team0 == w.manager_club);
         }
       }
@@ -863,6 +873,130 @@ int main() {
         run(w, rng_giving(0), drop, out3, ch3);
         CHECK(out3 == 2 && ch3 == 0);
       }
+    }
+  }
+
+  // ---- 11. An exchange player (session 146): the fee, the answer, the seller's contract for him, the user's yes, withdrawal, the end of the talks.
+  {
+    const World start = world98();
+    const Team& own = *start.user_team();
+    uint32_t ex = 0;
+    int32_t ex_value = -1;
+    uint32_t cheap = 0;  // the squad's least valued player: the offer is worth the same as one in cash
+    int32_t cheap_value = INT32_MAX;
+    for (uint32_t p : own.roster) {
+      if (on_loan(start.players[p]) || (start.players[p].w13c & 0xF) >= 2) continue;
+      const int32_t v = record_value(start, t.rating, p);
+      if (v > ex_value) { ex = p; ex_value = v; }
+      if (v < cheap_value) { cheap = p; cheap_value = v; }
+    }
+    CHECK(ex_value > 0 && cheap_value < 338470);
+    const int32_t ex_wage = start.players[ex].wage;
+    auto exchange_contract = [&](const World& w) -> const Contract* {
+      const Negotiation* n = exchange_negotiation(w.deals, ex, kBayern);
+      return n ? C(w, n->rounds.back().contract) : nullptr;
+    };
+    auto agreed = [&](World& w, Xorshift128& rng) {  // offered on 29 August, answered yes on 31 August
+      const Offer o = submit(w, t, kDavies, kBayern, &rng, nullptr, ex);
+      day(w, t, d31, rng);
+      w.date = d31;
+      return o;
+    };
+    {
+      World w = start;
+      Xorshift128 rng = rng_giving(0);
+      const Offer o = submit(w, t, kDavies, kBayern, &rng, nullptr, ex);
+      const Contract* tc = C(w, o.tc);
+      CHECK(tc && tc->members == std::vector<uint64_t>{ex} && tc->fee_first == 338470 && tc->fee == std::max(0, 338470 - ex_value));
+      const auto with = chance(w, t, o.tc, d31);
+      M(w, o.tc)->members.clear();
+      const auto without = chance(w, t, o.tc, d31);
+      M(w, o.tc)->members = {ex};
+      std::printf("exchange player %u: value %d, wage %d; club chance %d, at the same cash fee without him %d\n", ex, ex_value, ex_wage, with.value_or(-1), without.value_or(-1));
+      CHECK(with && without && *with > *without);
+      const Xorshift128 r0 = rng;
+      const DealsReport r = day(w, t, d31, rng);
+      CHECK(r.answers.size() == 2 && r.answers[0].outcome == 3 && r.answers[1].outcome == 3);
+      CHECK(draws(r0, rng) == 3);  // two answers and the length of his contract
+      const Contract* xc = exchange_contract(w);
+      CHECK(xc && xc->status == 3 && xc->buyer == kBayern && xc->end != kDateInvalid && xc->wage == setup_player_wage(w, t, ex, kBayern));
+      CHECK(w.deals.lists[0].size() == 1 && w.deals.lists[0][0].negotiations.size() == 2);  // not in the user's slot yet
+
+      // The user's yes on 31 August (a window end: executed at once): both players move, his wage by the contract, the ledger's kind 8.
+      w.date = d31;
+      const int32_t budget = w.finance.transfer, end_year = xc ? date_year(xc->end) : 0, wage = xc ? xc->wage : 0;
+      UserCommand yes;
+      yes.id = kCmdAcceptPurchase;
+      yes.contract_a = o.pc;
+      yes.contract_b = o.tc;
+      const ValidatedCommand v = run_validated_command(w, t, yes, nullptr, &rng);
+      for (const auto& s : v.report.issues) std::printf("  accept: %s\n", s.c_str());
+      CHECK(v.kind == ValidatedCommand::Kind::Validated && v.report.result == CommandResult::Done && v.report.executed);
+      CHECK(w.players[kDavies].team0 == w.manager_club && w.players[ex].team0 == kBayern);
+      CHECK(w.players[ex].contract_year == end_year && w.players[ex].wage == wage);
+      CHECK(w.finance.transfer == budget - std::max(0, 338470 - ex_value) && !w.finance.ledger.empty() && w.finance.ledger.back().kind == 8);
+      CHECK(std::none_of(w.finance.pending.begin(), w.finance.pending.end(), [&](const auto& e) { return uint32_t(e.ref) == ex && e.ref >> 32; }));
+      const auto& roster = w.user_team()->roster;
+      CHECK(roster.size() == own.roster.size() && std::find(roster.begin(), roster.end(), ex) == roster.end());
+    }
+    {  // a club that is not convinced refuses: no counter to an offer with an exchange player
+      World w = start;
+      Xorshift128 rng = rng_giving(99);
+      const Offer o = submit(w, t, kDavies, kBayern, &rng, nullptr, cheap), cash = submit(w, t, kDavies, kBayern, &rng);
+      CHECK(C(w, o.tc)->fee == 338470 - cheap_value && chance(w, t, o.tc, d31) == chance(w, t, cash.tc, d31));
+      w.deals.agent_lists[0].clear();  // the two TeamContracts, both a miss at 50 or more
+      const DealsReport r = day(w, t, d31, rng);
+      CHECK(r.answers.size() == 2 && r.answers[0].chance >= 50 && r.answers[0].chance < 100);
+      CHECK(r.answers.size() == 2 && r.answers[0].outcome == 2 && r.answers[1].outcome == 1);
+      CHECK(!exchange_negotiation(w.deals, cheap, kBayern));
+    }
+    {  // taken out of the next offer: his contract with the seller ends; kept: it stays
+      for (const bool keep : {true, false}) {
+        World w = start;
+        Xorshift128 rng = rng_giving(0);
+        agreed(w, rng);
+        CHECK(exchange_contract(w));
+        ReOffer again;
+        if (!keep) again.exchange = kNoExchange;
+        again.fee = 338470;
+        rng = rng_giving(0);
+        const OfferReport rep = run_user_reoffer(w, t, again, nullptr, &rng);
+        CHECK(rep.result == OfferReport::Result::Done && rep.contracts.size() == 2);
+        const Contract* tc = rep.contracts.empty() ? nullptr : C(w, rep.contracts[0]);
+        CHECK(tc && tc->fee == (keep ? std::max(0, 338470 - ex_value) : 338470) && tc->members.size() == (keep ? 1u : 0u));
+        CHECK(tc && tc->status == (keep ? 3 : 1));  // yes; without him the club counters
+        const auto& cs = w.deals.station.contracts;
+        const bool registered = std::any_of(cs.begin(), cs.end(), [&](const Contract& c) { return c.kind == kContractPlayer && c.subject == ex; });
+        CHECK(registered == keep && (exchange_contract(w) != nullptr) == keep);
+      }
+    }
+    {  // a fee above the release fee (657,599): the first fee as typed, the fee to pay is the release fee (0x140BA07B0)
+      World w = start;
+      Xorshift128 rng = rng_giving(0);
+      submit(w, t, kDavies, kBayern, &rng);
+      day(w, t, d31, rng);
+      w.date = d31;
+      ReOffer more;
+      more.fee = 900000;
+      const OfferReport rep = run_user_reoffer(w, t, more, nullptr, &rng);
+      const Contract* tc = rep.contracts.empty() ? nullptr : C(w, rep.contracts[0]);
+      CHECK(tc && tc->fee_first == 900000 && tc->fee == 657599);
+    }
+    {  // the talks end: his contract goes with the TeamContract
+      World w = start;
+      Xorshift128 rng = rng_giving(0);
+      agreed(w, rng);
+      CHECK(exchange_contract(w));
+      close_slot(w.deals, 0, 0, true, d31);
+      CHECK(!exchange_contract(w) && w.deals.station.contracts.empty() && w.deals.agent_posted.empty());
+    }
+    {  // not a player of the user club; an exchange player on a loan offer (the game's offer menu, UI_OfferEditor_BuildItems, has no such item)
+      World w = start;
+      UserCommand c;
+      c.id = kCmdOfferTransfer; c.player = kDavies; c.player_id = kDaviesId; c.buyer = w.manager_club; c.seller = kBayern; c.exchange = kB6;
+      CHECK(run_user_command(w, t, c).result == CommandResult::Invalid);
+      c.id = kCmdOfferLoan; c.exchange = ex;
+      CHECK(run_user_command(w, t, c).result == CommandResult::Invalid && w.deals.station.contracts.empty());
     }
   }
 

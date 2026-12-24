@@ -184,7 +184,21 @@ int main() {
     run_user_command(w, t, accept_loan(l));
     unchanged(exercise(l.tc), CommandResult::Unsupported);  // accepted, not yet in force
     station_daily_step(w.deals, w.date);
-    unchanged(exercise(l.tc), CommandResult::Unsupported);  // in force, the slot still open
+    {  // in force, its slot still open, and a second negotiation with the same seller: the answer goes to the buy-out's own slot, since the
+       // tracker compares the registered contract (Negotiation_SameSubject 0x140F77B80; session 146)
+      World o = w;
+      Contract other;
+      other.kind = kContractTeam; other.subject = kSeller; other.player = kTarget + 1; other.buyer = kUser; other.fee = other.fee_first = 5;
+      const uint16_t oid = register_contract(o.deals.station, other, 1);
+      o.deals.lists[0].insert(o.deals.lists[0].begin(), TrackerSlot{{Negotiation{{{oid, 1, o.date, make_date(2023, 9, 3)}}}}});
+      const size_t slots = o.deals.lists[0].size();
+      Xorshift128 g = rng0;
+      const CommandReport rep = run_user_command(o, t, exercise(l.tc), nullptr, &g);
+      CHECK(rep.result == CommandResult::Done && rep.contracts.size() == 1 && same_rng(g, rng0) && o.deals.lists[0].size() == slots + 1);
+      const auto& first = o.deals.lists[0].front().negotiations;
+      CHECK(first.size() == 1 && first[0].rounds.size() == 1 && first[0].rounds[0].contract == oid && C(o, oid)->status == 1);
+      if (rep.contracts.size() == 1) CHECK(o.deals.lists[0].back().negotiations[0].rounds.back().contract == rep.contracts[0]);
+    }
     tracker_daily_step(w.deals, make_date(2023, 9, 1), false);
     w.date = make_date(2023, 9, 1);
     {
@@ -240,8 +254,8 @@ int main() {
     bool m9 = false, m17 = false;
     for (auto [m, a] : r.station_messages) { m9 = m9 || m == kMsgDealList1; m17 = m17 || m == kMsgUserBuyout; }
     CHECK(m9 && m17);
-    // a second exercise of the same loan: the player is no longer on loan, but the checks pass (the game has no guard either); here the
-    // new contract's tracker slot is still open, so the port refuses it
+    // a second exercise of the same loan: the player is no longer on loan, but the checks pass (the game has no guard either; the
+    // UI's gate is not read), so the port refuses it once the seller has agreed
     const auto s1 = snap(w, rng0);
     CHECK(run_user_command(w, t, exercise(l.tc), nullptr, &rng).result == CommandResult::Unsupported && snap(w, rng0) == s1);
   }

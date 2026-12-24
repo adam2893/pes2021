@@ -18,6 +18,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -34,6 +35,10 @@
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
 #include "ml/national_knockouts.h"
+#include "ml/objectives_cycle.h"
+#include "ml/season_build.h"
+#include "ml/user_training.h"
+#include "scout/scout_step.h"
 #include "ml/season_detail.h"
 #include "ml/calendar.h"
 #include "ml/club_rank_day.h"
@@ -125,6 +130,88 @@ int boost(char** a) {
   if (detail::boost_regulation_allowed(w, m->reg)) r = detail::boost_user_club(w, t, u->handle, *m, w.date, rng);
   std::printf("N %d %d\nG %u %u %u %u\n", r.first, int(r.second), rng.s[0], rng.s[1], rng.s[2], rng.s[3]);
   for (uint32_t idx : u->roster) std::printf("L %u %d\n", idx, w.players[idx].cond);
+  return 0;
+}
+
+// The owner objectives' conditions on edited states, driven by lines on stdin:
+//   load <edit> | patch <offset> <hex bytes> | clubs | prizes | matches <handle> | run <record> <regulation> <leg> <round> | quit
+// `patch` changes the loaded capture (it lasts), `run` builds the World from it and evaluates every id's Judge once and its Request at the
+// counters 0 to 5. Output: J <id> <fires> <team> <squad ref> <reg> <news> <reset36> <counter>, Q <id> <counter in> <achieved> <failed> <reg>
+// <counter out> <unsupported>, `J <id> -` / `Q <id> -` for a class that is not ported, then `end`.
+int objectives(const char* exe) {
+  using namespace pes::ml;
+  auto t = pes::platform::read_ml_tables(exe);
+  t.derbies = pes::platform::read_derbies((std::filesystem::path(exe).parent_path() / "Data").string());
+  std::vector<uint8_t> edit;
+  std::string line;
+  while (std::getline(std::cin, line)) {
+    std::istringstream in(line);
+    std::string cmd;
+    in >> cmd;
+    if (cmd == "quit") break;
+    if (cmd == "load") {
+      std::string path;
+      in >> path;
+      edit = read_file(path.c_str());
+    } else if (cmd == "patch") {
+      size_t at = 0;
+      std::string hex;
+      in >> std::hex >> at >> hex;
+      for (size_t i = 0; i + 1 < hex.size(); i += 2) edit.at(at + i / 2) = uint8_t(std::stoul(hex.substr(i, 2), nullptr, 16));
+      continue;
+    } else if (cmd == "clubs") {
+      const World w = pes::platform::load_ml_world(edit);
+      for (const auto& [id, r] : w.reg_words)
+        if (is_first_league_period(period_of(r)))
+          for (uint32_t h : w.reg_teams.at(id)) {
+            const Team* tm = w.team_of(h);
+            std::printf("C %u %d %d %u %d %d\n", h, id, period_of(r), r.w304 >> 30, area_of(r), tm ? team_rating_value(w, t, *tm) : -1);
+          }
+    } else if (cmd == "matches") {
+      uint32_t h = 0;
+      in >> h;
+      const World w = pes::platform::load_ml_world(edit);
+      for (const Match& m : w.matches)
+        if (m.home == h || m.away == h) std::printf("M %u %d %d %d %u %d\n", m.record, m.reg, m.round, m.rules.leg, m.date, int(m.played || m.recorded));
+    } else if (cmd == "prizes") {  // P <reg> <stage> <prize> per ended competition of the user club, then L <reg> <play-off 9> <play-off 10> per regulation
+      const World w = pes::platform::load_ml_world(edit);
+      for (int reg : finished_user_competitions(w)) {
+        const auto& r = w.reg_words.at(reg);
+        const auto* row = t.kickoff.find(reg);
+        const int stage = competition_place(w, reg, w.user_team()->handle);
+        std::printf("P %d %d %d\n", reg, stage, row ? prize_for_stage(row->prizes, r.type, r.w304, r.w308, stage) : 0);
+      }
+      for (const auto& [id, n] : w.regs) std::printf("L %d %d %d\n", id, linked_playoff(w, t, id, 9), linked_playoff(w, t, id, 10));
+    } else if (cmd == "run") {
+      ObjectiveMatch b;
+      in >> std::dec >> b.id >> b.reg >> b.state >> b.round;
+      b.present = b.id != 0xFFFF && b.reg != 0xFFFF;
+      const World w = pes::platform::load_ml_world(edit);
+      const Team* u = detail::club_job_team(w);
+      const ObjectiveContext c{w, t, b, w.date, u ? u->handle : 0xFFFFFFFFu};
+      const ObjectiveClasses& cl = objective_classes();
+      for (size_t id = 0; id < cl.judge.size(); ++id) {
+        if (cl.judge[id].name) {
+          JudgeResult r;
+          if (!cl.judge[id].judge) std::printf("J %zu -\n", id);
+          else {
+            cl.judge[id].judge(c, r);
+            std::printf("J %zu %d %u %llu %u %u %d %u %d\n", id, int(r.fires), r.team, static_cast<unsigned long long>(r.squad_ref), r.reg, r.news_param, int(r.reset36), r.counter, int(r.unsupported));
+          }
+        }
+        if (!cl.request[id].name) continue;
+        if (!cl.request[id].request) { std::printf("Q %zu -\n", id); continue; }
+        for (uint32_t k = 0; k < 6; ++k) {
+          RequestResult r;
+          uint32_t n = k;
+          cl.request[id].request(c, r, n);
+          std::printf("Q %zu %u %d %d %u %u %d\n", id, k, int(r.achieved), int(r.failed), r.reg, n, int(r.unsupported));
+        }
+      }
+    }
+    std::printf("end\n");
+    std::fflush(stdout);
+  }
   return 0;
 }
 
@@ -652,6 +739,131 @@ int devstep(const char* exe, const char* cases) {
   return 0;
 }
 
+// oracle_prod training <exe> <edit.bin> <cases.txt>: per line "record kind w0 .. w6": the player's entry of the user training table with that kind
+// and those weights -> "amount" for every ability id 0..63 (kind 0x1E, the entry's), then the four pair scores after training_cap_pairs and
+// after training_apply on the loaded record.
+int training(const char* exe, const char* edit, const char* cases) {
+  const auto t = pes::platform::read_ml_tables(exe);
+  const auto w = pes::platform::load_ml_world(read_file(edit));
+  std::ifstream in(cases);
+  uint32_t idx;
+  int kind;
+  while (in >> idx >> kind) {
+    const auto* held = pes::ml::find_training_entry(w, idx);
+    pes::ml::World::TrainingEntry e = held ? *held : pes::ml::World::TrainingEntry{};
+    e.kind = kind;
+    for (auto& x : e.weights) { int v; in >> v; x = int8_t(v); }
+    for (int a = 0; a < 64; ++a) std::printf("%d ", pes::ml::training_amount(&e, a, 0x1E, false, t.training));
+    auto d = w.dev[idx];
+    pes::ml::training_cap_pairs(d, t.dev, t.training);
+    for (int8_t v : d.pairs) std::printf("%d ", v);
+    d = w.dev[idx];
+    pes::ml::training_apply(d, held ? &e : nullptr, t.dev, t.training);
+    for (int8_t v : d.pairs) std::printf("%d ", v);
+    std::printf("\n");
+  }
+  return 0;
+}
+
+// oracle_prod scoutstep <exe>: commands on standard input, for spec_scout_step.py:
+//   load <edit> | patch <offset> <hex> | plan <header hex> <entries hex> | block <0x92C bytes hex> | ratings <15 numbers> |
+//   step <record> <mode byte> <s0> <s1> <s2> <s3> | quit
+// `step` runs production scout::scout_step once on a copy of the block. Output: G generator words; B the three records; T the tracked refs;
+// F per found entry ref code grade date club flag; S candidates, preference calls, tier-1 candidates, results before the choice, and the
+// results of grade 6, 7 and 8; W the wake date to store (0xFFFFFFFF: none); I per issue; then `end`.
+int scoutstep(const char* exe) {
+  using namespace pes;
+  const auto t = platform::read_ml_tables(exe);
+  std::vector<uint8_t> edit;
+  std::unique_ptr<ml::World> w;
+  scout::ScoutTables st;
+  scout::ClubPlan plan;
+  scout::ScoutBlock block;
+  const auto bytes = [](const std::string& h) {
+    std::vector<uint8_t> b(h.size() / 2);
+    for (size_t i = 0; i < b.size(); ++i) b[i] = uint8_t(std::stoul(h.substr(2 * i, 2), nullptr, 16));
+    return b;
+  };
+  const auto word = [](const std::vector<uint8_t>& b, size_t at) { uint32_t v; std::memcpy(&v, &b.at(at + 3) - 3, 4); return v; };
+  for (std::string line; std::getline(std::cin, line);) {
+    std::istringstream in(line);
+    std::string cmd, a, b;
+    in >> cmd;
+    if (cmd == "quit") break;
+    if (cmd == "load") { in >> a; edit = read_file(a.c_str()); w.reset(); }
+    else if (cmd == "patch") {
+      size_t at = 0;
+      in >> std::hex >> at >> a;
+      const auto v = bytes(a);
+      std::copy(v.begin(), v.end(), edit.begin() + std::ptrdiff_t(at));
+      w.reset();
+    } else if (cmd == "ratings") { for (auto& r : block.ratings) in >> r; }
+    else if (cmd == "plan") {
+      in >> a >> b;
+      const auto h = bytes(a), e = bytes(b);
+      plan = {};
+      plan.team = word(h, 0);
+      for (size_t i = 0; i < 13; ++i) { plan.starters_at[i] = h[0x188 + i]; plan.low[i] = h[0x195 + i]; }
+      plan.average = h[0x1A2];
+      for (size_t o = 0; o + 0x20 <= e.size(); o += 0x20) {
+        scout::PlanEntry p;
+        p.player = word(e, o) & 0xFFFF;
+        p.slot = uint8_t(word(e, o + 8));
+        p.rating = uint8_t(word(e, o + 0xC));
+        p.reg_pos = int(word(e, o + 0x10));
+        p.slot_pos = int(word(e, o + 0x14));
+        p.age = int(word(e, o + 0x18));
+        p.flags = word(e, o + 0x1C);
+        plan.squad.push_back(p);
+      }
+    } else if (cmd == "block") {
+      in >> a;
+      const auto v = bytes(a);
+      for (size_t r = 0; r < 3; ++r) block.records[r] = platform::load_scout_record(&v[r * 0x1E4]);
+      for (size_t k = 0; k < 32; ++k) {
+        const size_t o = 0x5AC + k * 0x1C;
+        block.tracked[k] = {word(v, o) | uint64_t(word(v, o + 4)) << 32, word(v, o + 8), word(v, o + 0xC), word(v, o + 0x10), word(v, o + 0x14), v[o + 0x18], {}};
+      }
+    } else if (cmd == "step") {
+      size_t record = 0;
+      int mode = 0;
+      competition::Xorshift128 rng;
+      in >> record >> mode >> rng.s[0] >> rng.s[1] >> rng.s[2] >> rng.s[3];
+      if (!w) {
+        w = std::make_unique<ml::World>(platform::load_ml_world(edit));
+        st = platform::load_scout_edit_tables(edit);
+        platform::read_scout_filter_rows(exe, st);
+      }
+      auto run = block;
+      scout::ScoutStepInput input;
+      input.tables = &t;
+      input.scout = &st;
+      input.plan = &plan;
+      input.mode = uint8_t(mode);
+      const auto r = scout::scout_step(*w, run, record, input, rng);
+      std::printf("G %u %u %u %u\nB ", rng.s[0], rng.s[1], rng.s[2], rng.s[3]);
+      std::vector<uint8_t> out(3 * 0x1E4);
+      for (size_t k = 0; k < 3; ++k) platform::store_scout_record(run.records[k], &out[k * 0x1E4]);
+      for (uint8_t v : out) std::printf("%02x", v);
+      std::printf("\nT");
+      for (const auto& e : run.tracked) std::printf(" %llu", static_cast<unsigned long long>(e.ref));
+      std::printf("\n");
+      for (const auto& e : run.found) std::printf("F %llu %u %u %u %u %u\n", static_cast<unsigned long long>(e.ref), e.code, e.grade, e.date, e.club, e.flag);
+      std::set<uint32_t> first_tier;
+      for (const auto& [player, tier] : r.tiers) if (tier == 1) first_tier.insert(player);
+      size_t tier1 = 0;
+      std::array<size_t, 3> grades{};
+      for (uint32_t c : r.candidates) tier1 += first_tier.count(c);
+      for (const auto& e : r.results) if (e.grade >= 6 && e.grade <= 8) ++grades[e.grade - 6];
+      std::printf("S %zu %zu %zu %zu %zu %zu %zu\n", r.candidates.size(), r.preference_calls, tier1, r.results.size(), grades[0], grades[1], grades[2]);
+      std::printf("W %u\n", r.wake_date == ml::kDateInvalid ? 0xFFFFFFFFu : r.wake_date);
+      for (const auto& s : r.issues) std::printf("I %s\n", s.c_str());
+    }
+    if (cmd == "step") { std::printf("end\n"); std::fflush(stdout); }
+  }
+  return 0;
+}
+
 // oracle_prod progress <cases.txt>: per line "fame all_max all_min team_max team_min f30 skill age" (decimal) -> the progress byte of
 // production ml::compute_progress.
 int progress(const char* cases) {
@@ -709,6 +921,41 @@ int nations(const char* exe, const char* edit, int groups, const char* cases) {
   return 0;
 }
 
+// oracle_prod euplayoff <exe> <edit.bin> <reg> <cases.txt>: first line "id:period" of the country's split league (period 11, whose table is made of
+// the others'), its first phase (12) and its two groups (13, 14), the play-off's sources. Then per line "<held club>... | <league> <club>... | <league> <club>..." (hex handles, best first)
+// -> the clubs of production ml::detail::european_playoff_clubs with those tables.
+int euplayoff(const char* exe, const char* edit, int reg, const char* cases) {
+  using namespace pes::ml;
+  auto w = pes::platform::load_ml_world(read_file(edit));
+  const auto t = pes::platform::read_ml_tables(exe);
+  std::set<int> leagues;
+  for (const auto& [id, r] : w.reg_words)
+    if (period_of(r) >= 11 && period_of(r) <= 14 && area_of(r) == area_of(w.reg_words.at(reg))) leagues.insert(id);
+  for (int id : leagues) std::printf("%d:%d ", id, period_of(w.reg_words.at(id)));
+  std::printf("\n");
+  std::ifstream in(cases);
+  for (std::string line; std::getline(in, line);) {
+    clear_competition_slots(w, {leagues.begin(), leagues.end()});
+    std::istringstream words(line);
+    std::set<uint32_t> held;
+    std::map<uint32_t, size_t> used;
+    int league = -1;
+    uint8_t points = 0;
+    for (std::string x; words >> x;) {
+      if (x == "|") { words >> league; points = 200; continue; }
+      const uint32_t h = uint32_t(std::stoul(x, nullptr, 16));
+      if (league < 0) { held.insert(h); continue; }
+      auto& slot = w.teams.at(h & 0x3FFF).competitions.at(used[h]++);
+      slot = {};
+      slot.reg = uint16_t(league);
+      slot.points = points--;
+    }
+    for (uint32_t h : detail::european_playoff_clubs(w, t, reg, held)) std::printf("%x ", h);
+    std::printf("\n");
+  }
+  return 0;
+}
+
 // oracle_prod sort <cases.txt>: per line the recursion budget and the values -> the order of the entries' indices after competition::msvc_sort's
 // introsort, highest value first. A budget of 0 is the heap sort from the start.
 int sort_order(const char* cases) {
@@ -730,10 +977,13 @@ int sort_order(const char* cases) {
 
 int main(int argc, char** argv) {
   if (argc >= 3 && std::string(argv[1]) == "sort") return sort_order(argv[2]);
+  if (argc >= 6 && std::string(argv[1]) == "euplayoff") return euplayoff(argv[2], argv[3], std::stoi(argv[4]), argv[5]);
   if (argc >= 6 && std::string(argv[1]) == "nations") return nations(argv[2], argv[3], std::stoi(argv[4]), argv[5]);
   if (argc >= 4 && std::string(argv[1]) == "devpass") return devpass(argv[2], argv[3]);
   if (argc >= 3 && std::string(argv[1]) == "progress") return progress(argv[2]);
   if (argc >= 4 && std::string(argv[1]) == "devphase") return devphase(argv[2], argv[3]);
+  if (argc >= 5 && std::string(argv[1]) == "training") return training(argv[2], argv[3], argv[4]);
+  if (argc >= 3 && std::string(argv[1]) == "scoutstep") return scoutstep(argv[2]);
   if (argc >= 4 && std::string(argv[1]) == "devstep") return devstep(argv[2], argv[3]);
   if (argc >= 5 && std::string(argv[1]) == "importance") return importance(argv[2], argv[3], argv[4]);
   if (argc >= 4 && std::string(argv[1]) == "fieldscan") return fieldscan(argv[2], argv[3]);
@@ -756,6 +1006,7 @@ int main(int argc, char** argv) {
     return 0;
   }
   if (argc >= 9 && std::string(argv[1]) == "boost") return boost(argv + 2);
+  if (argc >= 3 && std::string(argv[1]) == "objectives") return objectives(argv[2]);
   if (argc >= 3 && std::string(argv[1]) == "ranking") return ranking(argv[2], argc >= 4 ? argv[3] : nullptr);
   if (argc >= 3 && std::string(argv[1]) == "fields") return fields(argv[2]);
   if (argc >= 5 && std::string(argv[1]) == "strength") return strength(argv[2], argv[3], argc - 4, argv + 4);

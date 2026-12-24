@@ -32,10 +32,24 @@ std::vector<ContinentalList> creation_libertadores(const World& w, const MlTable
 ContinentalList creation_afc(const World& w, const MlTables& t, pes::competition::Xorshift128& rng,
                              const std::map<int, std::vector<uint32_t>>* stored = nullptr);
 
+// The end of a next-season entrant list, after its places from leagues, cups and holders. `step`: the lists this build has stored so far, by regulation;
+// `tiers`: the target regulation has no runtime record (creation; the December builds), so the pool goes by entry-key tiers before club rank.
+// Competition_NextList_BuildByKind (0x141355C90), qual types 0, 1, 2 (regs 3, 2, 5) and 3, 4 (regs 9, 8): five passes over the pool of clubs without
+// a league of the game (Helper55750), the fill from the confederation's leagues by club rank (0x141352020), the cut to 24, 16, 40, 28 or 8.
+void complete_continental_list(const World& w, const MlTables& t, int type, bool tiers, const std::map<int, std::vector<uint32_t>>& step,
+                               std::vector<uint32_t>& list);
+// Reg 15 (0x141363280, 0x1413636C0): the halves of 16 (Helper54590) tried twice, three passes over the pool, the same fill, 32 clubs.
+void complete_afc_list(const World& w, const MlTables& t, bool tiers, const std::map<int, std::vector<uint32_t>>& step, std::vector<uint32_t>& list);
+
+// Competition_NextList_Helper57470 (0x141357470) without its holder rule (UEFA at creation, creation_entrants.cpp): the clubs a league without a table
+// (not finished, no runtime record) sends to the list of `type`: as many as its country has slot rows, from its entrants by entry-key tier and club rank,
+// without the clubs in `list` and those this build has placed.
+std::vector<uint32_t> unplayed_league_picks(const World& w, const MlTables& t, int league, int type, const std::map<int, std::vector<uint32_t>>& step,
+                                            const std::vector<uint32_t>& list);
+
 namespace creation_continental_detail {
 // The pre-draw list of a group-1 qual type (3 -> reg 9, 4 -> reg 8); `step` holds the lists stored so far (reg 9 for type 4).
-std::vector<uint32_t> libertadores_list(const World& w, const MlTables& t, int type, const std::map<int, std::vector<uint32_t>>& step,
-                                        const std::map<int, std::vector<uint32_t>>* stored);
+std::vector<uint32_t> libertadores_list(const World& w, const MlTables& t, int type, const std::map<int, std::vector<uint32_t>>& step);
 }  // namespace creation_continental_detail
 
 }  // namespace pes::ml

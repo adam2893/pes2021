@@ -16,6 +16,7 @@
 #include "pc/career_files.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
+#include "ml/user_tracker.h"
 #include "scout/scout_day.h"
 #include "scout/scout_step.h"
 
@@ -111,6 +112,48 @@ int main() {
       CHECK(m.position == h.position && m.kind == h.kind && m.flags == h.flags && m.mode == h.mode && uint8_t(m.w1c) == uint8_t(h.w1c), "creation: record %zu settings", i);
       if (i) CHECK(m.last_day == h.last_day && m.ref == h.ref && m.w8 == h.w8, "creation: record %zu date or ref", i);
     }
+  }
+  // S1c C (rows 115, 118, 119): the user club's own dealings reach the scouts. A find whose player the user negotiates for is wiped; a
+  // signed player whose deal waits for its date raises the ratings the finds are measured by. No draw changes.
+  {
+    ml::World w = platform::load_ml_world(slurp(dir + "edit81a_1.bin"));
+    const ml::Team* u = w.user_team();
+    std::vector<uint32_t> foreigners;  // two players of other clubs
+    for (const ml::Team& t : w.teams)
+      if (ml::is_club_team(t) && t.handle != u->handle && !t.roster.empty() && !(w.players[t.roster[0]].w13c >> 26 & 1)) foreigners.push_back(t.roster[0]);
+    if (foreigners.size() < 2) { std::printf("no players of other clubs\n"); return 1; }
+    const uint32_t star = foreigners[0], other = foreigners[1];
+    const auto run = [&](const ml::UserDeals& deals) {
+      ml::World v = w;
+      v.scout = block;
+      v.scout->ratings.fill(0);
+      v.scout->records[1].slots[0] = scout::ScoutEntry{};
+      v.scout->records[1].slots[0].ref = scout::native_ref(v, other);
+      v.scout->records[1].slots[0].club = v.players[other].team0;
+      v.scout->records[1].slots[0].date = v.date;
+      v.deals = deals;
+      competition::Xorshift128 rng;
+      rng.s = entry[1];
+      CHECK(scout::scout_day(v, base, false, rng).issues.empty(), "user dealings: issues");
+      return std::pair{*v.scout, rng.s};
+    };
+    const auto plain = run({});
+    ml::UserDeals talks, signed_deal, foreign;
+    ml::Contract c;
+    c.subject = other;
+    c.buyer = u->handle;
+    talks.lists[0].push_back({{ml::Negotiation{{{ml::register_contract(talks.station, c, 1), 1}}}}});
+    c.subject = star;
+    signed_deal.queued.push_back({ml::register_contract(signed_deal.station, c, 4)});
+    c.buyer = w.players[other].team0;
+    foreign.queued.push_back({ml::register_contract(foreign.station, c, 4)});
+    const auto wiped = run(talks), raised = run(signed_deal), same = run(foreign);
+    CHECK(plain.first.records[1].slots[0].ref == scout::native_ref(w, other), "the find vanished without a negotiation");
+    CHECK(!scout::ref_valid(wiped.first.records[1].slots[0].ref), "the find under negotiation stays");
+    CHECK(plain.first.ratings[6] == 0 && raised.first.ratings[6] != 0, "the signed player does not raise a position outside the XI");
+    for (size_t p = 0; p < 14; ++p) CHECK(raised.first.ratings[p] >= plain.first.ratings[p], "position %zu fell", p);
+    CHECK(same.first.ratings == plain.first.ratings, "another club's deal changed the ratings");
+    CHECK(plain.second == wiped.second && plain.second == raised.second, "the generator differs");
   }
   // The day's posting step (ScoutComponent_CallerA) on the leg A world empties the list, unless the gate is closed.
   {

@@ -50,17 +50,19 @@ int32_t match_bonus(int32_t amount, bool has_rank, int rank_byte, int rating, in
 // 0 for stage 0x2A / 0x2B (no stage) or a list that is too short. confirmed on the stages seen (0, 1, league 13 and 14).
 int32_t prize_for_stage(const std::vector<int>& list, int reg_type, uint32_t w304, uint32_t w308, int stage);
 
-// Finance_UserGateReceipts' gate (0x14133DFC0 -> Finance_Helper_68BB0 0x141568BB0 -> FUN_141565E00): trunc(mult x
-// attendance x 0.12); mult 2 for a league-type regulation (guess: FUN_141547350 -> FUN_1414CF750 taken as type 1) or by
+// Finance_UserGateReceipts' gate (0x14133DFC0 -> Finance_GateMultiplier 0x141568BB0 -> FUN_141565E00): trunc(mult x
+// attendance x 0.12); for a league-type regulation (Competition_Reg_IsPlainLeague 0x141547350) mult 2, or 1 for a second
+// division (+0x304 bits 30-31 at 2 or 3: regs 79 to 82 and 163), else by
 // kind (+0x80): 1, 6, 7, 0x5B -> 2; 2, 4, 8 -> 5; 3, 5, 0x30 -> 4; otherwise 1. probe 43: kind 9 league 2 x 6365; CL kind 2 5 x 6365.
-int32_t gate_base(int attendance_sum, bool league_type, int kind);
+int32_t gate_base(int attendance_sum, bool league_type, uint32_t w304, int kind);
 
 // Finance_AddToItem (0x141568950): the share of the gate booked in item 0. outcome: 0 the user won, 1 lost, 2 drew,
 // 3 no result (FUN_1414E19B0 on the match's goal bytes). Share 0.05; a win with both clubs in the ranking table gives
 // 0.2 when the opponent's rank byte is above the user's and 0.1 otherwise; a draw gives 0.1 when the user's rank byte is
-// below the opponent's; x1.5 for a derby. rounded half away from zero. probe 43 (wins, 1273), probe 38 / 42 (CL draw
-// 1591, win 3182), probe 40 (unranked ICC clubs, 318). confirmed on those four; the derby factor is read only.
-int32_t gate_receipt(int32_t gate, int outcome, bool both_ranked, int user_rank, int opp_rank, bool derby);
+// below the opponent's; x1.5 when `raised`: the two clubs have no derby record, or one of kind 0 or 1 (0x141568950: the kind starts at 0 and
+// Team_GetRelation 0x1414BB220 writes it only for a record). rounded half away from zero. probe 43 (wins, 1273), probe 38 / 42 (CL draw
+// 1591, win 3182), probe 40 (unranked ICC clubs, 318): the shares are confirmed on those four, the raise is static.
+int32_t gate_receipt(int32_t gate, int outcome, bool both_ranked, int user_rank, int opp_rank, bool raised);
 
 // The popularity counter (EditData +0x1798B80, ML_DayStep_Outer 0x141300D72 via FUN_14150E950): a base by the club's
 // ranking byte (10000; 15000, 20000, 25000, 35000, 50000, 65000, 80000, 110000, 140000 for 1..9) plus the sum of the

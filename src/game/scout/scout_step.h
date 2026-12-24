@@ -55,9 +55,9 @@ struct ScoutStepReport {
 // FUN_140F1D080 (ScoutComponent_CallerB, on every gated day but the season start): the user club's XI as Team_AutoSelectLineup picks it in
 // context mode 2 (the same lineup as the user's plan), each starter rated at his slot's position (condition 2). A position first met in
 // this call takes the starter's rating, a repeated one keeps the higher; ratings[13] keeps the highest ever; ratings[14] becomes the mean
-// of the non-zero positions 0..12. Positions outside the XI keep their old values. The branch over the club's matched transfer offers
-// (they raise positions by max, FUN_140B195C0's container) is not ported. shortcut: the host models no transfer offers involving the
-// user club, so the branch has no input; port it with the user transfer path. Fidelity: exact on probe 81 leg A (three days, no offers).
+// of the non-zero positions 0..12. Positions outside the XI keep their old values. Players of the PlayerContracts in TransferManager's mode-0
+// queue (0x140B195C0: agreed deals that wait for their date, UserDeals::queued) whose buyer is the user club raise every position and [13] by
+// max. Fidelity: exact on probe 81 leg A (three days, empty queue); the queue part is static (decompile, read 2026-12-23).
 void scout_update_ratings(const ml::World& w, const ml::MlTables& t, ScoutBlock& block);
 
 // Runs the step for record `index` (0..2) on `block`, drawing from `rng`. The World is read only.
@@ -68,7 +68,7 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
 // (+0x13C bit 26), has changed club (slot-0 team != the slot's), or is in an open user-club negotiation (FUN_140F1CC60: status 1, 3 or
 // 4 in the tracker's three lists); then, when more than 7 slots are filled, wipes the slots of the three oldest finds (stable by date).
 // A wiped slot that is the record's chosen player clears that too. Draws nothing. `negotiating`: the refs of the user club's open
-// negotiations. shortcut: the host models no user-club negotiations (T7 A7), so it passes none; feed them with the user transfer path.
+// negotiations (ml::negotiated_players).
 // Fidelity: exact on probe 81 leg A (no change) and probe 90 (manipulated inputs: 9 cases byte for byte, every wipe path but the
 // negotiation one, which stays read-only: probable).
 void scout_upkeep(const ml::World& w, ScoutBlock& block, const std::vector<uint64_t>& negotiating);

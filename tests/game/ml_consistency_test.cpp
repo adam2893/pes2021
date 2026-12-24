@@ -901,7 +901,7 @@ static bool replay(const MlTables& tab, const std::string& dir, const Pair& p) {
   for (auto& m : w.matches)
     if (!m.recorded && (m.home == w.user_team()->handle || m.away == w.user_team()->handle))
       if (auto it = fm.find(m.record); it != fm.end() && it->second->recorded) { m.recorded = true; m.fin_done = false; m.goals = it->second->goals; m.lineup[0] = it->second->lineup[0]; m.lineup[1] = it->second->lineup[1]; }
-  w.finance.attendance = 53041;
+  w.finance.attendance = 35361;
   pes::competition::Xorshift128 rng;
   rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
   bool forced = false;

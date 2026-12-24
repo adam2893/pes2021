@@ -69,7 +69,7 @@ struct PlayerEventDay {
   bool today_has_event_5_or_8 = false;    // FUN_141577aa0
   bool yesterday_has_event_5_or_8 = false;  // FUN_140f2d6f0: clears the whole pending list
   bool user_league_complete = false;      // Competition_Regulation_IsComplete(FUN_140f65af0): type 15 (and 14, 17) need it; which regulation that is stays a hook (see player_event.cpp)
-  int event_month = 0;                    // EditData +0x1795DBC; read only when today has event 5 or 8 (0x140F62A00), unverified
+  int deadline_hours = 0;                 // World::deadline_hours; read only when today has event 5 or 8 (PlayerEvent_RollHelper 0x140F62A00)
 };
 
 // One record of the pending-event vector (0x2C bytes in the game: ref +0, 5 team handles +8, type +0x1C, days +0x1D,

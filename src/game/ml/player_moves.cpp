@@ -219,7 +219,7 @@ size_t return_due_loans(World& w, const pes::team::RatingTables& rating) {
   return return_loans_with(w, club_of, w.date, rating);
 }
 
-void player_leaves(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating, std::string* issue) {
+void player_leaves(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating) {
   Player& p = w.players[player];
   const uint32_t from = team < w.teams.size() ? w.teams[team].handle : kNoTeamSlot;
   // MLTransfer_PostUserMove (0x140F16FA0): a player leaving the manager's club posts message 0x10C0015 with the move record (type 5); its
@@ -229,7 +229,9 @@ void player_leaves(World& w, uint32_t player, size_t team, const pes::team::Rati
     w.squad_meter.erase(player);
     training_remove(w, player);  // the same handler's MLUser_TrainingTable_Remove (user_training.h)
   }
-  if (issue && (p.w13c & 0xF) == 3) *issue = "player_leaves: a state-3 player (FUN_140F17080) not ported";
+  // A state-3 player (the youth pool) also posts 0x10C0015 to the youth manager (0x140F17080), whose handler YouthManager_OnMoveRecord
+  // (0x140FABDB0) drops his training entry for this move type (5, no destination); the message it posts on is news text.
+  if ((p.w13c & 0xF) == 3) training_remove(w, player);
   if (team < w.teams.size()) roster_remove(w, w.teams[team], player, rating);  // MLTransfer_Player_RemoveFromTeam
   p.loan_owner = from;
   p.f14a &= ~6u;
@@ -297,7 +299,8 @@ void execute_moves(World& w, const pes::team::RatingTables& rating, const std::v
   // MLTransfer_Player_AddToTeam
   for (const Move& m : moves) {
     Player& pl = w.players[m.player];
-    if (m.from == kNoTeamSlot && (pl.w13c & 0xF) == 3) add_issue(issues, "a state-3 player joins from no club: AddToTeam's user-club rule not ported");
+    // From no club, record +0x160 is invalid (written above), except for a state-3 player who joins the manager's club: his own new club.
+    if (m.from == kNoTeamSlot && (pl.w13c & 0xF) == 3 && m.to == w.manager_club) pl.loan_owner = m.to;
     if (Team* b = w.team_of(m.to)) {
       add_and_rebuild(w, *b, m.player, rating);  // Team_Squad_AddPlayer: appended, then the lineup
       pl.w13c &= ~0xFu;

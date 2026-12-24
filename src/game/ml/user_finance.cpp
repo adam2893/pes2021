@@ -1,17 +1,18 @@
 // The user club's money in the Master League day (moved from ml_day.cpp, 2026-11-19, engineering audit step 8; no change): prizes and
-// match bonuses (credit_user_result), the user's stage in a regulation (user_stage), transfer money (post_transfer_money) and the daily
+// match bonuses (credit_user_result), the user's finished competitions (finished_user_competitions), transfer money (post_transfer_money) and the daily
 // settlement (settle_user_finance). Public API in ml_day.h.
 #include <algorithm>
 #include <climits>
 #include <cstdint>
-#include <set>
 #include <vector>
 
 #include "ml/ml_day.h"
 #include "ml/calendar.h"
+#include "ml/date.h"
 #include "ml/ml_day_internal.h"
 #include "ml/objectives_cycle.h"
 #include "ml/regulation_queries.h"
+#include "ml/standings_world.h"
 
 namespace pes::ml {
 using detail::rating_of;
@@ -81,29 +82,53 @@ int result_code(const Match& m) {
 
 }  // namespace
 
-int user_stage(const World& w, const MlTables& t, int reg) {
-  (void)t;
+std::vector<int> finished_user_competitions(const World& w) {
+  std::vector<int> out;
   const Team* u = w.user_team();
-  const auto rw_it = w.reg_words.find(reg);
-  if (!u || rw_it == w.reg_words.end()) return -1;
-  const auto& rw = rw_it->second;
-  bool any = false, mine = false;
+  if (!u) return out;
+  const auto entered = [&](int reg) {
+    if (competition_slot(*u, reg)) return true;
+    const auto it = w.reg_teams.find(reg);
+    return it != w.reg_teams.end() && std::find(it->second.begin(), it->second.end(), u->handle) != it->second.end();
+  };
+  const auto is_final = [&](const Match& m) {
+    const World::RegWords* r = reg_of(w, m.reg);
+    if (!r) return false;
+    if (r->type == 3 && r->w76 == -1 && m.round == 0x35 && m.rules.leg != 0) return true;
+    if (r->type != 1 || r->w76 != -1) {
+      const World::RegWords* parent = reg_of(w, regulation_parent_or_self(w, m.reg));
+      if (!parent || parent->type != 5) return false;
+    }
+    return m.round == filed_rounds(w, m.reg) - 1;
+  };
   for (const Match& m : w.matches) {
-    if (m.reg != reg) continue;
-    if (!(m.played || m.recorded)) return -1;  // not finished (FUN_141546C70)
-    any = true;
-    mine = mine || m.home == u->handle || m.away == u->handle;
+    if (!has_date(m.date) || date_before(m.date, w.finance.season_date) || date_before(w.date, m.date)) continue;
+    if (std::find(out.begin(), out.end(), m.reg) != out.end() || !entered(m.reg)) continue;
+    if (period_of(*reg_of(w, m.reg)) != 6 && is_final(m)) out.push_back(m.reg);
   }
-  if (!any || !mine) return -1;
-  if (rw.type == 1) {
-    const auto table = reg_table(w, reg);
-    for (size_t i = 0; i < table.size(); ++i)
-      if (table[i].team == u->handle) return i + 1 < 0x1D ? int(i) + 1 + 12 : 0x2B;
-    return -1;
-  }
-  if (rw.type != 3) return -1;
-  return competition_place(w, reg, u->handle);
+  return out;
 }
+
+int linked_playoff(const World& w, const MlTables& t, int reg, int period) {
+  const auto* row = t.kickoff.find(reg);
+  if (!row || !reg_of(w, reg)) return -1;
+  if (period_of(*reg_of(w, reg)) == period) return reg;
+  for (int id : row->links)
+    if (const auto* linked = t.kickoff.find(id))
+      if (const World::RegWords* r = reg_of(w, linked->id); r && period_of(*r) == period) return linked->id;
+  return -1;
+}
+
+namespace {
+
+bool goes_to_playoff(const World& w, const MlTables& t, int reg, uint32_t team) {
+  int playoff = linked_playoff(w, t, reg, 9);
+  if (playoff == -1) playoff = linked_playoff(w, t, reg, 10);
+  const auto it = w.reg_teams.find(playoff);
+  return it != w.reg_teams.end() && std::find(it->second.begin(), it->second.end(), team) != it->second.end();
+}
+
+}  // namespace
 
 void post_transfer_money(World& w, int32_t amount) {
   auto& f = w.finance;
@@ -134,22 +159,24 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
     if (rw_it == w.reg_words.end()) continue;
     const auto& rw = rw_it->second;
     entry_for(f, m.reg);  // the record the game opens for the match's regulation
-    // FUN_141547350(reg, 1): a child regulation is never league-type; otherwise FUN_1414CF750 (taken as regulation type 1).
-    const bool league = rw.w76 == -1 && rw.type == 1;
+    // Competition_Reg_IsPlainLeague (0x141547350) with its flag set: a league-type regulation (by its period) that is no child of another.
+    const bool league = rw.w76 == -1 && is_league_type(int(rw.w308 >> 23 & 0x3F));
     const bool home = m.home == u->handle;
     const uint32_t opp = home ? m.away : m.home;
     pes::competition::VenueReg vr;  // Competition_Match_VenueNeeded: a neutral-venue match earns no gate
     vr.found = true; vr.type = rw.type; vr.kind = rw.kind; vr.parent = rw.w76;
     if (home && f.attendance > 0 && !pes::competition::venue_needed(vr, m.round, m.rules.leg)) {
-      const int32_t gate = gate_base(f.attendance, league, rw.kind);
+      const int32_t gate = gate_base(f.attendance, league, rw.w304, rw.kind);
       const int outcome = [&] {
         const int c = result_code(m);
         return c == 3 ? 2 : (c == 1) == home ? 0 : 1;
       }();
       const auto ur = w.club_rank_byte.find(u->handle), orr = w.club_rank_byte.find(opp);
       const bool both = ur != w.club_rank_byte.end() && orr != w.club_rank_byte.end();
-      const bool derby = pes::competition::rival_eligible(t.rivals, u->handle, opp);
-      const int32_t share = gate_receipt(gate, outcome, both, both ? ur->second : 0, both ? orr->second : 0, derby);
+      // Team_GetRelation leaves the kind at 0 without a Derby.bin record, so only a record of kind 2 or more takes the raise away.
+      const auto relation = pes::competition::get_relation(t.derbies, m.home, m.away);
+      const bool raised = !relation || relation->kind <= 1;
+      const int32_t share = gate_receipt(gate, outcome, both, both ? ur->second : 0, both ? orr->second : 0, raised);
       if (share > 0) add_item(0, share);
     }
     // Finance_MatchBonusAmount (0x141567540): no bonus in league-type regulations; the table row {resolved reg, stage} gives
@@ -218,25 +245,20 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
     }
   }
 
-  // 3. The prize of every decided competition the user is in (ML_Finance_DailyUpdate's loop over FUN_141522010's list).
-  // ML_Finance_DailyUpdate (0x14133DA00) skips a regulation whose row +0x230 is not 0 (B6 F6, read). shortcut: a regulation counts
-  // when all its records have results and the user played in it. The game's list (Competition_UserClub_ListCompetitions 0x141522010,
-  // read 2026-12-03): the user's regulations (team slots or the regulation's list) with a final record dated from the season date
-  // (+0x16F0724) to today: a played round-0x35 record of a root cup (type 3), the last round ((+0x300 >> 19 & 0x3F) - 1) of a root
-  // league (type 1) or of a type-5 child. Not ported: the round-code mapping to Match::round is not checked against a capture.
-  std::set<int> regs;
-  for (const Match& m : w.matches)
-    if (m.home == u->handle || m.away == u->handle) regs.insert(m.reg);
-  for (int reg : regs) {
-    if (const auto* rw = reg_of(w, reg); rw && rw->w230 != 0) continue;
+  // 3. The prize of every competition of the user that ended (ML_Finance_DailyUpdate 0x14133DA00's loop): each once, not when its row +0x230 is
+  // set. The entry keeps the prize only when the club does not go on to a play-off; the payout is made either way.
+  for (int reg : finished_user_competitions(w)) {
+    const World::RegWords& rw = *reg_of(w, reg);
+    if (rw.w230 != 0) continue;
     auto& en = entry_for(f, reg);
     if (en.done) continue;
-    const int stage = user_stage(w, t, reg);
-    if (stage < 0) continue;
-    const auto& rw = w.reg_words.at(reg);
+    // A league's last round and a final are played on one day (all 37 root leagues of the captures), so the regulation is complete here.
+    // The game would take the place of an unfinished one from its runtime record.
+    if (!regulation_complete(w, reg)) continue;
+    const int stage = competition_place(w, reg, u->handle);
     const auto* kr = t.kickoff.find(reg);
     const int32_t prize = kr ? prize_for_stage(kr->prizes, rw.type, rw.w304, rw.w308, stage) : 0;
-    if (prize != 0) { en.prize += prize; en.stage = stage; }
+    if (prize != 0 && !goes_to_playoff(w, t, reg, u->handle)) { en.prize += prize; en.stage = stage; }
     en.done = true;
     if (prize > 0) {
       const int32_t pay = prize_payout(prize, f.has_rank, f.rank_byte, rate(), f.level);

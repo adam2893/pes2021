@@ -63,9 +63,9 @@ int main() {
   print_date("probe 95 dump date", w95.date);
   CHECK(w95.user_team() && w51.user_team());
   std::printf("probe 95: roster %zu, gates %u/%u, setting %u; probe 51: roster %zu, gates %u/%u, setting %u\n", w95.user_team()->roster.size(),
-              w95.renewal_gate_word, w95.renewal_gate_byte, w95.renewal_setting, w51.user_team()->roster.size(), w51.renewal_gate_word,
-              w51.renewal_gate_byte, w51.renewal_setting);
-  CHECK(w95.renewal_gate_word == 0 && w95.renewal_gate_byte == 0 && w95.renewal_setting == 2);
+              w95.deadline_hours, w95.deadline_started, w95.renewal_setting, w51.user_team()->roster.size(), w51.deadline_hours,
+              w51.deadline_started, w51.renewal_setting);
+  CHECK(w95.deadline_hours == 0 && w95.deadline_started == 0 && w95.renewal_setting == 2);
   {  // settings audit: every negotiation level reaches the renewal score (UserClub_RenewalScore 0x140F7F230: imul -0x14 by the byte)
     World s = w95;
     const Team& u = *s.user_team();

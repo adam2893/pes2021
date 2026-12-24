@@ -1,0 +1,24 @@
+# pc_addr	port_status	fidelity	src	evidence (2026-12-24, S1c packages C, D and E)
+0x140ec35a0	reimplemented	exact	src/game/ml/objectives_cycle.cpp, objectives_season.cpp	spec_objectives.py: 157,500 comparisons on 9 captured states, 0 different; objective 1 never fires (no manager moves)
+0x140ec34b0	reimplemented	exact	src/game/ml/objectives_cycle.cpp, objectives_season.cpp	as OwnerObjective_CanActivate
+0x141519780	reimplemented	exact	src/game/ml/season_build.h team_rating_value	players flagged to retire count (47 of 480 clubs were one point low before, probe 77 state 5); the ranks of spec_objectives.py equal
+0x141522010	reimplemented	exact	src/game/ml/ml_day.h finished_user_competitions	spec_user_prizes.py: 477 lists, 855 competitions, 0 different
+0x1414ca760	reimplemented	exact	src/game/ml/ml_day.h linked_playoff	spec_user_prizes.py: 597 links, 0 different
+0x1414caa00	reimplemented	exact	src/game/ml/ml_day.h linked_playoff	as 0x1414CA760
+0x141352fc0	reimplemented	behavioural	src/game/ml/season_lists.cpp european_place_holders	reading; probe 40's captured play-off records equal
+0x1415799e0	reimplemented	behavioural	src/game/ml/day_competitions.cpp league_champion	unfinished competition: the last finished season (World::last_results); reading
+0x140f0c6c0	reimplemented	behavioural	src/game/ml/user_offer.cpp	the manager as buyer; the manager as seller is refused (obligation S1b-C1); reading
+0x140f32c70	reimplemented	behavioural	src/game/ml/user_answer.cpp settle_exchange	reading and unit tests; no capture has an exchange
+0x140f91210	reimplemented	behavioural	src/game/ml/user_commands.cpp	the exchange contracts join the manager's slot; reading and unit tests
+0x140ee6b30	reimplemented	exact	src/game/ml/user_answer.cpp	kinds 0 to 2; assembly
+0x141301960	reimplemented	behavioural	src/game/ml/deadline_day.h begin_deadline_day	hours equal the captures of 31 August 2022 (probes 101, 102, 105)
+0x140b3cb10	reimplemented	behavioural	src/game/ml/deadline_day.h spend_deadline_hours	the clock only, not the report screen; table bytes and assembly
+0x140b86420	reimplemented	behavioural	src/game/ml/deadline_day.h end_deadline_day	the clock only; reading
+0x140f17080	reimplemented	behavioural	src/game/ml/player_moves.cpp	the training entry is removed; the message to the manager is S1d
+0x140fabdb0	reimplemented	behavioural	src/game/ml/player_moves.cpp	squad meter and training entry; reading
+0x141352020	reimplemented	behavioural	src/game/ml/creation_continental.cpp	lists of probes 33, 37, 38, 39 and 42 equal (Europe)
+0x141354590	reimplemented	behavioural	src/game/ml/creation_continental.cpp afc_halves	reading; not in a captured first season
+0x141553890	reimplemented	behavioural	src/game/ml/creation_continental.cpp	limit per association, all kinds; reading
+0x1413598c0	reimplemented	behavioural	src/game/ml/creation_entrants.cpp reg106_first_list	first season without a runtime object; reading
+0x141366200	reimplemented	behavioural	src/game/ml/day_competitions.cpp club_world_cup_list	reading; the European order equals the captures
+0x141584290	reimplemented	exact	src/game/ml/day_competitions.cpp	149 captures hold the record exactly between 7 March and 30 June

@@ -160,9 +160,8 @@ struct UserDeals {
   // A7 I3 (docs/a7-path-i3-criteria-2026-12-13.md): the CPU agent's list 4 (*(agent+0x128)+0x60): every negotiation ComAgent_PostDealMessage
   // (0x140F94340) posted, in posting order, with its contract group (Negotiation_GetGroup 0x140F01FA0: the shared group ContractGroups_FindOrAdd
   // gives a TeamContract and the PlayerContract that joins it; held here as the TeamContract's reference) and the agent's user club at posting
-  // (ComAgent_RoundUsesWindowEnd's kind-1 test; constant while the port has no manager moves, S1e). shortcut: the posted copy is kept as
-  // posted; ComAgent_RunDealStep's upsert of later rounds (I3b, CPU handling of answers) is not ported. The release path reads only the round
-  // contract ids, the group and the station, which that upsert does not change.
+  // (ComAgent_RoundUsesWindowEnd's kind-1 test; constant while the port has no manager moves, S1e). The user's own round on an incoming offer
+  // replaces the posted copy (agent_store).
   struct Posted {
     Negotiation negotiation;
     ContractRef group;
@@ -230,15 +229,31 @@ void on_slot_closed(UserDeals& d, const Negotiation& n, uint32_t date, uint32_t 
 // TeamContract whose seller is the posting user club (ComAgent_RoundUsesWindowEnd 0x140F93DA0, kind 1) or its status is 4 or 5, else
 // closed today (0x10C000E -> on_slot_closed: its contracts released now).
 bool release_contract(UserDeals& d, uint16_t id, DealsReport* r = nullptr);
+// The station's deal messages (0x10C0007 ContractStation_PostDeal_C 0x140F54DF0, 0x10C0008 _PostDeal_B 0x140F54600, 0x10C0009 _PostDeal_A
+// 0x140F52E30): the message holds whole negotiations. Their last rounds at status 4 are kept; once the deal is posted on, every other live
+// round contract is unregistered. Returns those (negotiation and round order, unique); the caller releases them after executing or queueing.
+std::vector<uint16_t> superseded_contracts(const UserDeals& d, const std::vector<Negotiation>& negotiations);
 // ComAgent_PostDealMessage's list-4 push (A7 I3): `n` posted by the agent whose user club is `user_club`, in group `group`.
 void agent_post(UserDeals& d, Negotiation n, ContractRef group, uint32_t user_club);
+
+// ComAgent_RunDealStep's store (0x140F95A80, first loop): a round addressed to the CPU buyer replaces the negotiation about the same subject on
+// the agent's list 4; its group stays. shortcut: without such an entry the game appends one; the port has one for every incoming offer it posted
+// and does not know the group for the others (a World loaded from a dump), whose accept stays unsupported.
+void agent_store(UserDeals& d, const Negotiation& n);
 // ComAgent_RoundUsesWindowEnd (0x140F93DA0; PS4 0x1226570) in Master League (game kind 9; A7 I3b reading 2): round kind 1 -> a TeamContract
 // whose seller is the user club; round kind 2 -> the contract's buyer is the user club; else false. The kind-9 component's vtable +0x58
 // answer is taken as "is the user club" (inferred from probes 96 / 97 / 100 / 101 / 104, its body not read).
 bool round_uses_window_end(uint32_t user_club, uint8_t round_kind, const Contract& c);
+// The agent's list-4 negotiation for an exchange player's contract with `club` (0x140F90880 / 0x140F90BE0: by player and club); nullptr: none.
+const Negotiation* exchange_negotiation(const UserDeals& d, uint64_t player, uint32_t club);
+
 // TeamContract_IncludesPlayer (0x140F41B40; PS4 0x12ABEE0, same reading): the TeamContract's ref vector (payload +0x18, `members`, the
 // exchange players) holds `player`; the TeamContract's own player (+4) is not compared (session 139 read; probable).
 bool team_contract_includes(const Contract& tc, uint64_t player);
+// The players UserClub_Tracker_HasPlayerWithStatus (0x140F02790) finds in lists 0..2 with the statuses 1, 3 and 4, as ScoutComponent_UserNegotiates
+// (0x140F1CC60) asks: every negotiation's last round, when its contract is registered with such a status, gives the contract's player and a
+// TeamContract's exchange players. Player indices in list order; probable (decompile).
+std::vector<uint32_t> negotiated_players(const UserDeals& d);
 // ComAgent_EvaluateNegotiation over list 4 for the negotiation holding `id` (A7 I3b): the live last-round contracts of the list-4
 // negotiations in its group, in posting order. nullopt: no list-4 negotiation holds `id`.
 std::optional<std::vector<uint16_t>> agent_group_last_contracts(const UserDeals& d, uint16_t id);

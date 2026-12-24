@@ -305,6 +305,8 @@ pes::competition::KickoffTable read_kickoff_table(const std::string& exe) {
     row.id = int(uint8_t(tab[o]) | uint8_t(tab[o + 1]) << 8);
     row.share = pe_u32(tab, o + 0x100);
     row.key = int(pe_u32(tab, o + 4));
+    row.promoted = int(pe_u32(tab, o + 0x30));
+    row.relegated = int(pe_u32(tab, o + 0x34));
     for (int off : {0x70, 0x80, 0x90, 0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0}) row.lists[off] = ints(u64(o + off), pe_u32(tab, o + off + 8));
     row.prizes = ints(u64(o + 0x18), pe_u32(tab, o + 0x20));
     if (const uint32_t n = pe_u32(tab, o + 0x10); n && n < 400) {
@@ -539,6 +541,9 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       t.wc_dates.push_back({int32_t(pe_u32(wc, i * 12)), int32_t(pe_u32(wc, i * 12 + 4)), int32_t(pe_u32(wc, i * 12 + 8))});
   if (const std::string r108 = pe_read(exe, 0x14298E7B0, 12); r108.size() == 12)
     t.reg108_dates.push_back({int32_t(pe_u32(r108, 0)), int32_t(pe_u32(r108, 4)), int32_t(pe_u32(r108, 8))});
+  for (const uint64_t row : {0x14298E740ull, 0x14298E750ull})
+    if (const std::string r103 = pe_read(exe, row, 12); r103.size() == 12)
+      t.reg103_dates.push_back({int32_t(pe_u32(r103, 0)), int32_t(pe_u32(r103, 4)), int32_t(pe_u32(r103, 8))});
   const std::string xm = pe_read(exe, 0x14298E788, 3 * 12);
   if (xm.size() == 3 * 12)
     for (size_t i = 0; i < 3; ++i)

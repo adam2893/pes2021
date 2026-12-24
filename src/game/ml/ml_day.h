@@ -267,6 +267,10 @@ struct World {
   std::vector<uint32_t> club_ranking;              // club-ranking table handles, best first (table order)
   struct ClubRankPoints { int16_t base = 0, current = 0, bonus = 0; };  // record +8 the club's strength at creation, +0xA the value it is ranked by, +0xC the points of its results (stays at the table position)
   std::vector<ClubRankPoints> club_rank_points;    // parallel to club_ranking
+  // The last finished season of each competition in this career: regulation -> its first and second club (the game's runtime result records, owner +0x78: of a
+  // competition's two season entries Competition_Runtime_IndexRow 0x14159ECD0 takes the newest one whose objects are all finished). Empty at creation. Not part
+  // of EditData: nullopt for a World loaded from a capture, which cannot tell.
+  std::optional<std::map<int, std::array<uint32_t, 2>>> last_results;
   std::map<uint32_t, int> squad_meter;             // EditData +0x1674D98 (40 x 0x18): player index -> byte +8, a 0..100 meter MatchSim_PostMatchDraw moves per match (type 15 reads it, 100 = full; meaning guess)
   std::map<int, std::vector<uint32_t>> reg_teams;  // team lists the day driver files (reg 105 / 107: the ICC groups)
   struct LeagueKey { int key = 0; std::vector<uint32_t> teams; };  // a league-type regulation's draw key and live team list
@@ -283,14 +287,15 @@ struct World {
     int level = 0;                    // byte 0x1789487 (difficulty-like setting; (level + 1) / 3 scales incomes)
     std::array<int32_t, 6> items{};   // +0x16EF29C pending items
     std::array<int32_t, 6> dest{};    // +0x16F072C: 0 = transfer budget, 1 = wage budget
-    int32_t expense = 0;              // +0x16EF2B4 pending expense (transfer fees paid out), settled monthly
+    int32_t expense = 0;              // +0x16EF2B4 pending expense (players' bonus clauses, resale shares paid), settled monthly
     int32_t expense_dest = 0;         // +0x16F0744: budget the expense comes from (0 transfer, 1 wage)
     // Per-competition records (EditData +0x16ECC30, 300 x 0x18 bytes): reg (-1 = free), stage code reached (+4), prize
     // posted (+8), match bonuses (+0xC), gate receipts (+0x10), processed flag (+0x14).
     struct Entry { int reg = -1; int32_t stage = 0, prize = 0, bonus = 0, gate = 0; bool done = false; };
     std::vector<Entry> entries;
     // Sum of the two sides' attendances of the user's home matches (the live match object, not in the dump); 0 = gate
-    // receipts not modelled. probe 40 / 43 / 38: 53042 gives 318, 1273, 1591 and 3182 exactly (Liverpool).
+    // receipts not modelled. probe 40 / 43 / 38: 35361 gives 318, 1273, 1591 and 3182 exactly (Liverpool; 35350 to
+    // 35361 fit).
     int32_t attendance = 0;
     // Season figures (+0x16ECC20 and +0x16ECC24, reset on the 1 July step by an inline block of Finance_AccrueStepIncome 0x14133D5A0), the
     // user club's position in the club-ranking table (entry +4; -1 = no entry) and the date word at +0x16F0724.
@@ -426,11 +431,11 @@ struct World {
   // A7 stage 1: the user club's contract station and negotiation tracker (ml/user_tracker.h). Empty until a producer fills it; hashed
   // only when non-empty (world_state.h), saved always.
   UserDeals deals;
-  // A7 stage 2b inputs (EditData fields loaded from a dump, else 0; meaning of the two gates unread, docs/a7-renewals-criteria 1.8): the
-  // automatic acceptance of renewals runs only while the dword (+0x1795DBC) and the byte (+0x181ED29) are 0; the byte +0x1789486 is a
-  // career setting (2 in every dump) scoring -20 per unit in the renewal score. Saved; hashed with the tracker.
-  uint32_t renewal_gate_word = 0;
-  uint8_t renewal_gate_byte = 0;
+  // The transfer deadline day (ml/deadline_day.h): the user's hours left (EditData +0x1795DBC) and the byte set once the day has started
+  // (+0x181ED29); both 0 on every other day. The automatic acceptance of renewals waits for both to be 0. The byte +0x1789486 is a career
+  // setting (2 in every dump) scoring -20 per unit in the renewal score. Saved; hashed with the tracker.
+  uint32_t deadline_hours = 0;
+  uint8_t deadline_started = 0;
   uint8_t renewal_setting = 0;
   // EditData dword +0x1789480, ML General Settings "Stops during transfer window" (settings audit, session 131): 0 "Only when there is
   // progress" (the reset's default, every dump), 31 "Never", 1 "Every day", 5 "Every 5 days" (the menu values; the readers are generic in the value). Read by
@@ -571,6 +576,9 @@ struct MlTables {
   std::vector<pes::competition::RoundDate> icc_dates;      // date case 34 (regs 105 and 107, the International Champions Cup): 3 rounds
   std::vector<pes::competition::RoundDate> wc_dates;       // World Cup group rounds (children of reg 34, 0x14298E288): 3 entries, 2022 dates
   std::vector<pes::competition::RoundDate> reg108_dates;   // reg 108's one match (season event 8, 0x14298E7B0): {day 177, round 53, flags 2}
+  // Reg 103's one match (the user's yearly friendly, 0x141584290): the row of a club in the August-to-May zone (0x14298E740: day 179) and of the
+  // others (0x14298E750: day 356).
+  std::vector<pes::competition::RoundDate> reg103_dates;
   std::vector<pes::competition::RoundDate> xmas_dates;     // reg 106's rounds (season event 7, 27 December, 0x14298E788): 3 entries
   std::vector<int> switch_regs;                            // regulations of the season events due on day 181 (1 July; include table keys 0 and 3), table order: the 1 July build re-runs them
   // Fixture-date lists of the date-switch cases (Competition_Calendar_GetRoundDates) and the byte per regulation id (id - 1) that picks the case.
@@ -755,6 +763,8 @@ std::vector<pes::competition::StandingRow> reg_table(const World& w, int reg);
 // Competition_Team_AtPosition(reg, 0xD): the standings head of a complete league (type 1, 5 or 6); kInvalidTeamHandle for a complete
 // regulation of another type, a missing regulation or an empty table. Not complete: the standings head (shortcut, see the definition).
 uint32_t league_champion(const World& w, int reg);
+// First club of the competition's last finished season in this career (World::last_results); invalid when there is none or the World cannot tell.
+uint32_t last_season_champion(const World& w, int reg);
 // Reg 3 pot 1 champions, one per entry of kChampionCountryOrder (ContinentalGroups_Setup, read 2026-11-16, probable): the
 // entry of the country's national super cup list (type 3 regulation of that country index; entry 1 instead of 0 when
 // regulation +0x300 bits 29-31 are 010 and its first two entries are not both empty, Spain), kept only when the club is
@@ -855,19 +865,24 @@ bool owner_reward_row_pays(int key, const MlTables::OwnerReward& row, bool leagu
 // The user club's finance work of one day step (called by run_day; public for tests). Order as in the game: results of
 // the user's matches (gate receipts into item 0, the per-match bonus into item 2; Finance_UserGateReceipts
 // 0x14133DFC0), then ML_Finance_DailyUpdate (0x14133DA00): the owner reward on a calendar event 0x20 day
-// (`event_day` = the day word the step starts from), the prize of every competition the user is in that is decided
+// (`event_day` = the day word the step starts from), the prize of every competition of the user that ended
 // (stage via Competition_Regulation_PlaceOfTeam 0x1415794C0, prize via Finance_PrizeForStage), and the same-day payment.
 // rating < 0: rate the user squad as it stands.
 void settle_user_finance(World& w, const MlTables& t, int event_day, int rating = -1);
 
-// Stage code of the user's club in a competition (the place Competition_Regulation_PlaceOfTeam returns): 0 winner, 1 final
-// loser, 2 / 3 third place playoff winner / loser, 12 + table position for a finished league; -1 = undecided.
-int user_stage(const World& w, const MlTables& t, int reg);
+// Competition_UserClub_ListCompetitions (0x141522010): the regulations the user's club is in (a competition slot or the live list; not a
+// period-6 league) whose last match is dated from the finance season's first day (+0x16F0724) to today: the final of a cup, the last
+// round of a league without a parent or of a split league's phase. In the order of the match records. Groups of a cup are not listed.
+std::vector<int> finished_user_competitions(const World& w);
+// 0x1414CA760 (period 9) and 0x1414CAA00 (period 10): the play-off a second division's phase leads to: the regulation itself or the first
+// of its kick-off row's linked regulations with that period; -1 when none.
+int linked_playoff(const World& w, const MlTables& t, int reg, int period);
 // Finance_PrizeForStage / MatchBonusAmount inputs are in MlTables (kickoff prize lists, bonus_table).
 
-// Pending transfer money (FUN_140f7ada0 / FUN_140f7a710, message handlers): a positive amount (a sale) goes to item 4
-// (paid monthly to the transfer budget), zero or negative (a purchase) adds to the pending expense, which the monthly
-// settlement takes from the budget named by expense_dest.
+// Money of a contract's extra clauses (ContractOption_PayResaleShare 0x140F7ADA0, ContractOption_PayBonusClause 0x140F7A710): a positive amount
+// (a resale share received) goes to item 4 (paid monthly to the transfer budget), zero or negative (a share or a player's bonus paid) adds to
+// the pending expense, which the monthly settlement takes from the budget named by expense_dest. Transfer fees do not pass here. No caller yet:
+// the clauses' events are obligation D1 (S1d).
 void post_transfer_money(World& w, int32_t amount);
 
 // The career-load boundary: ComAgentComponent_Ctor (0x140F267D0) builds the agents' search index at every career load, from the World as
@@ -922,8 +937,9 @@ size_t return_due_loans(World& w, const pes::team::RatingTables& rating);
 // becomes a free one: state 4 with +0x13C bits 0, 1, 3, 25 and 26 cleared, bits 29 / 30 by Player_GetField 0x30 (below 5: both set when
 // +0x160 is the manager's club, else both cleared; else bit 30 only), bytes +0x148 and +0x149 0, the loan bit cleared, and the contract end
 // (+0x138) and the loan date (+0x16C) Date_Invalid. Leaving the manager's club drops his squad-meter entry (MLTransfer_PostUserMove).
-// Not ported: +0x158 (not in the World), the history and news records, and FUN_140F17080 (a state-3 player), reported through `issue`.
-void player_leaves(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating, std::string* issue = nullptr);
+// A state-3 player (the youth pool) loses his training entry too (YouthManager_OnMoveRecord 0x140FABDB0). Not ported: +0x158 (not in the
+// World), the history and news records.
+void player_leaves(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating);
 // TransferManager_OnContractExpired (0x140F13730, message 0x10C000F; read 2026-11-30): the player leaves club `team` through
 // MLTransfer_Player_RemoveFromTeam (out of range: nothing is removed), then his record becomes a free agent: state 2 (+0x13C & ~0xD | 2,
 // the other bits kept), byte +0x148 0, the loan bit cleared, the contract end (+0x138) and the loan date (+0x16C) Date_Invalid. Not

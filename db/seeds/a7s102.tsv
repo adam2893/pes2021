@@ -5,6 +5,5 @@
 0x140edf560	ModeHandle_Assign	probable	no	(dst, src): releases *dst, then copies src with +1 (decompile)
 0x140edf7c0	ModeHandle_IsAlive	probable	no	(handle): count block flag byte +16 == 0 and object pointer +8 != 0 (decompile)
 0x140edf9c0	ModeHandle_Get	probable	no	(handle): the object pointer at +8 of the count block, or null; IDA's library name for it (Concurrency List::First) is a FLIRT mismatch (decompile)
-0x140f91210	ComAgent_OnMessage_10C0012	guess	no	(agent, payload list): ComAgentComponentBase_HandleMessage's 0x10C0012 case when the payload is non-null; opens read scopes only, appends 56-byte entries to the posted list (sub_140F77CE0); no direct or indirect path to ModeObject_CommitWriteAll (decompile + call-graph closure, session 102)
 0x140ef51b0	SdComponent_OnMessage_10C0012	guess	no	(component, payload list): SdComponent_HandleMessage's 0x10C0012 case when the payload is non-null; read scopes only, appends entries to the posted list; no path to ModeObject_CommitWriteAll (decompile + call-graph closure, session 102)
 0x140f21630	Contract_OptionHandle	guess	no	(contract, out handle, option index): reads the status member through the reader path (read copy, else write copy, else committed: +0xA8 / +0xB0 / +0xA0) and returns the option object's handle (decompile; callers pass 0..3 and 6)

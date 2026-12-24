@@ -59,6 +59,7 @@ struct JudgeResult {
   uint32_t news_param = 0;
   bool reset36 = false;
   uint32_t counter = 0;
+  bool unsupported = false;  // the class is ported but an input it reads is not modelled: not decided, reported
 };
 
 // The Request object's result bytes after its prep (slot 3, 0x140EBF490: 0xFFFF0000) and condition: [0] achieved, [1] failed,

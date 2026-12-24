@@ -6,6 +6,7 @@
 #include <optional>
 
 #include "ml/accept_chance.h"
+#include "ml/contract_offer.h"
 #include "ml/user_offer.h"
 #include "ml/user_renewal.h"
 #include "scout/club_pass.h"
@@ -36,7 +37,6 @@ struct Answer {
   bool hit = false;
   bool many = false;  // more than two rounds
   int score = 0;      // answer kind 2: ComAgent_NegotiationRenewalScore (0x140F7F0F0), read before the draw
-  bool seller_user = false;        // A7 I4: the user club is the seller (an incoming offer)
   bool incoming_pc = false;        // A7 I3b: the PlayerContract of an incoming offer (the player's answer to the CPU buyer)
   const Contract* prev = nullptr;  // the previous round's contract (sub_140EE2A00(neg, any kind, back 1)); nullptr: one round
 };
@@ -95,12 +95,15 @@ Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, con
                            (w.players[player].team0 == w.manager_club || (w.players[player].w13c & 0xF) == 3);
   if ((c.buyer != w.manager_club && !seller_user && !incoming_pc) || w.manager_club == 0xFFFFFFFFu)
     return unsupported("answer: only offers with the user club as buyer or seller are covered (T7 is not)");
-  a.seller_user = seller_user;
   a.incoming_pc = incoming_pc;
-  if (!c.members.empty()) return unsupported("answer: exchange players (the reservation lists of ComAgent_SendNegotiation) are not covered");
+  if (seller_user && !c.members.empty()) return unsupported("answer: an incoming offer with exchange players is not covered");
   const Player& pl = w.players[player];
-  // a. ComAgent_Offer_Check (0x140F2C750), game kind 9 with the user club as buyer.
-  if (user_offer_check_refuses(pl, c.kind == kContractTeam && c.buyout.has_value())) { a.outcome = 2; return a; }
+  // a. ComAgent_Offer_Check (0x140F2C750), game kind 9 with the user club as buyer; an exchange player who cannot sign refuses it too.
+  if (user_offer_check_refuses(pl, c.kind == kContractTeam && c.buyout.has_value()) ||
+      std::any_of(c.members.begin(), c.members.end(), [&](uint64_t m) { return user_offer_check_refuses(w.players[size_t(m)], false); })) {
+    a.outcome = 2;
+    return a;
+  }
   // b. ComAgent_AnswerAgreesNibble3 (0x140F2C3B0): the user club buying -> yes when the player's nibble is 3; a CPU buyer -> yes for a
   // PlayerContract (contract vtable +0x50 is 0 for it: 0x140421F40 `xor eax, eax`) and for a TeamContract whose seller is not the user
   // club. No draw (probe 107: 8 incoming PlayerContracts of user players answered 3, 0 Below(100) in 9918 answers; session 141).
@@ -112,10 +115,8 @@ Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, con
   const int k = renewal ? 2 : n.rounds.back().kind == 1 ? 0 : 1;
   // d. ComAgent_AnswerGuard.
   if (answer_guard(w, c, player, k, anchor, today)) { a.outcome = 3; return a; }
-  // e. sub_140EE6B30: the rounds index.
+  // e. Negotiation_AnswerRoundIndex (0x140EE6B30): the rounds index (kind 1 rounds / 2, every other kind (rounds - 1) / 2).
   const uint32_t rounds = uint32_t(n.rounds.size());
-  // shortcut: sub_140EE6B30's kind-2 index is not read; kinds 0 and 1 agree below 8 rounds, so kind 2 fails closed from 8 (upgrade on a read).
-  if (k == 2 && rounds >= 8) return unsupported("answer: a renewal negotiation of 8 or more rounds (sub_140EE6B30 kind 2 not read)");
   if ((k == 1 ? rounds >> 1 : (rounds - 1) >> 1) > 3) { a.outcome = 2; return a; }
   // The previous contract: the round one before the last, any kind (sub_140EE2A00 -> sub_140EE3B40). The game holds it by handle; the port
   // finds it in the station, so one no longer registered fails closed here, before the draw.
@@ -159,12 +160,12 @@ std::optional<Contract> build_counter(const World& w, const MlTables& t, const C
   n.id = kNoContract;
   if (team) {
     // sub_140F31BD0: the fee draw on the first fee, capped by UserOffer_FeeCap(player, seller) when the cap is positive; then the fee less
-    // the exchange players' values (none: U2a refuses exchange players before the draw).
+    // the exchange players' values (none: an offer with one is never countered, step_counter_or_decide).
     const std::optional<int32_t> cap = offer_fee_cap(w, t, c.player, uint32_t(c.subject));
     if (!cap) { why = "answer: the counter's fee cap needs a user-squad player's asking price (tracker entry +0x10, not held)"; return std::nullopt; }
     int32_t fee = counter_scale(c.fee_first, f->lo, f->hi, rng);
     if (*cap > 0 && fee > *cap) fee = *cap;
-    n.fee_first = n.fee = fee;  // +0xC gross, +0x10 net of exchange players: equal here (members fail closed above)
+    n.fee_first = n.fee = fee;  // +0xC gross, +0x10 net of exchange players: equal here
     // Previous-contract rule (PS4 0x1219700 prints the same): k 0, the offer below the previous counter and the previous counter below
     // this one -> the previous terms (first fee and fee); k 1, the previous first fee above this one -> the same copy. The cap is not
     // re-applied.
@@ -231,6 +232,59 @@ void post(World& w, Negotiation n, Contract& c, int status, uint32_t today, std:
   add_negotiation(w.deals, 0, std::move(n));  // the user tracker replaces its copy (same subject)
 }
 
+// A player the user club is selling refuses the buyer's PlayerContract (only an unsignable player does: ComAgent_AnswerAgreesNibble3 agrees
+// to every other, so a counter cannot occur). The answer's kind-2 round reaches the CPU buyer's ComAgent_RunDealStep and, at status 2,
+// ComAgent_OnCounterOffer (0x140F95500): every last contract of the group gets status 2; a contract whose round ends with the window (the
+// TeamContract) is purged from the agent's lists, another (the PlayerContract) is closed today. The user's own slot closes at the next
+// tracker step (status 2). Static, probable (session 146).
+void refused_by_sold_player(World& w, uint16_t contract, DealsReport* r) {
+  const std::optional<std::vector<uint16_t>> parts = agent_group_last_contracts(w.deals, contract);
+  if (!parts) return;
+  for (uint16_t id : *parts) find_mut(w.deals.station, id)->status = 2;
+  for (uint16_t id : *parts) {
+    const Contract* c = find_contract(w.deals.station, id);
+    if (!c) continue;
+    if (round_uses_window_end(w.manager_club, 1, *c)) agent_purge(w.deals, id);
+    else on_slot_closed(w.deals, Negotiation{{Round{id, 1, kDateInvalid, kDateInvalid}}}, kDateInvalid, kDateInvalid, r);
+  }
+}
+
+// ComAgent_SendNegotiation's exchange part (0x140F94600), before the round of an agreement or a counter is posted: the round's exchange players
+// against the previous round's. One no longer offered: his contract with the seller closes today. A new one: the seller's agent makes his
+// contract (0x140F32C70, ComAgent_BuildContractOffer: the end date may draw), in the TeamContract's group, on list 4. The agent answers it
+// yes at once (ComAgent_AnswerAgreesNibble3, no draw); it joins the user's slot when the user accepts (0x10C0012). Static, probable
+// (session 146). False: the end date's events are not held (nothing changed).
+bool settle_exchange(World& w, const MlTables& t, const Negotiation& n, const Contract& offer, uint32_t today, pes::competition::Xorshift128& rng,
+                     DealsReport* r) {
+  UserDeals& d = w.deals;
+  const Contract tc = offer;  // a copy: registering moves the station's storage
+  const uint32_t seller = uint32_t(tc.subject);
+  std::vector<uint64_t> before;
+  if (n.rounds.size() > 1)
+    if (const Contract* p = find_contract(d.station, n.rounds[n.rounds.size() - 2].contract); p && p->kind == kContractTeam) before = p->members;
+  for (uint64_t m : before)
+    if (!team_contract_includes(tc, m))
+      if (const Negotiation* old = exchange_negotiation(d, m, seller)) on_slot_closed(d, Negotiation(*old), today, today, r);
+  for (uint64_t m : tc.members) {
+    if (std::find(before.begin(), before.end(), m) != before.end()) continue;
+    const std::optional<uint32_t> end = contract_offer_end(w, t, uint32_t(m), seller, today, rng);
+    if (!end) return false;
+    Contract pc;
+    pc.kind = kContractPlayer;
+    pc.buyer = seller;
+    pc.subject = m;
+    pc.end = *end;
+    pc.wage = setup_player_wage(w, t, uint32_t(m), seller);
+    pc.offer_value = offer_value(w, t, uint32_t(m), seller);
+    const uint16_t id = register_contract(d.station, std::move(pc), 3);
+    const auto first = std::find_if(n.rounds.begin(), n.rounds.end(), [&](const Round& x) { return find_contract(d.station, x.contract); });
+    const Contract* anchor = find_contract(d.station, first->contract);
+    agent_post(d, Negotiation{{Round{id, 1, today, today}}}, {anchor->id, anchor->serial}, w.manager_club);
+    if (r) r->station_messages.push_back({kMsgOfferRound, id});
+  }
+  return true;
+}
+
 // ComAgent_SendNegotiation (0x140F94600). `stage` = the agent list the entry came from (0..3): the contract kind for a kind-1 round, the
 // contract kind + 2 for a kind-2 round to the CPU (A7 I4b reading 1.2); only the status 3 / 4 excluded test reads it.
 void send(World& w, const MlTables& t, const Negotiation& n, uint32_t today, pes::competition::Xorshift128& rng, DealsReport* r,
@@ -256,24 +310,26 @@ void send(World& w, const MlTables& t, const Negotiation& n, uint32_t today, pes
     if (r) r->answers.push_back({c->id, uint8_t(v), a.chance, a.drew});
   }
   const uint8_t round_kind = n.rounds.back().kind;
-  if (a.incoming_pc && (v == 1 || v == 2)) {
-    // A7 I3b: the player's refusal (OnCounterOffer on the CPU side) and counter to a CPU buyer are not read: fail closed after the draw.
-    if (issues) issues->push_back("incoming PlayerContract " + std::string(v == 1 ? "countered" : "refused") + ": the CPU buyer's handling is "
-                                  "not read (contract " + std::to_string(c->id) + "; nothing posted; RNG not the game's from here)");
-    mark_boundary(w, c->id, today);
-    return;
+  if (v != 2 && c->kind == kContractTeam && c->buyer == w.manager_club) {
+    const uint16_t id = c->id;
+    if (!settle_exchange(w, t, n, *c, today, rng, r)) {
+      if (issues) issues->push_back("answer: the exchange player's contract end needs events 5 and 8 (contract " + std::to_string(id) + "; nothing posted)");
+      mark_boundary(w, id, today);
+      return;
+    }
+    c = find_mut(w.deals.station, id);
   }
   if (v == 2) {
+    const uint16_t id = c->id;
     post(w, n, *c, 2, today, issues);
+    if (a.incoming_pc) refused_by_sold_player(w, id, r);
   } else if (v == 3 || v == 4) {
     const bool excluded = (stage >= 2 && stage <= 3 && round_kind == 1) || (stage <= 1 && round_kind == 2);
     if (!excluded) post(w, n, *c, 3, today, issues);
     // An incoming PlayerContract (I3b): the kind-2 round reaches the CPU's RunDealStep -> ProcessDeal, which finds the group's TeamContract
     // still at status 1 and does nothing; the user receiver's list 0 adds nothing (criteria reading 8). Nothing more to run here.
-    if (a.seller_user) {  // the CPU's RunDealStep -> ProcessDeal on the user's own player is I3b (probe 103 V6): never executed
-      if (issues) issues->push_back("agreed incoming counter: execution is I3b (probe 103 V6) (contract " + std::to_string(c->id) + "; posted, not executed)");
-      mark_boundary(w, c->id, today);
-    }
+    // The user's counter as the seller agreed: the kind-1 round reaches the user's list 1 only (ContractStation_Step routes it to the seller's
+    // side); the deal runs when the user accepts it (user_commands.cpp run_accept_offer).
   } else if (v == 1) {
     std::string why;
     const std::optional<Contract> counter = build_counter(w, t, *c, a, rng, why);
@@ -363,6 +419,7 @@ void deliver_negotiation(World& w, const MlTables& t, const Negotiation& n, uint
   // Kind 2: only status 1 is ported (status 2 -> OnCounterOffer and 3 / 4 -> ProcessDeal are not: nothing happens here).
   if (to_cpu ? c->status != 1 : !(c->status == 1 || c->status == 2 || c->status == 4)) return;
   const int stage = c->kind + (to_cpu ? 2 : 0);
+  if (to_cpu) agent_store(w.deals, n);
   if (n.rounds.back().date_b == today) {
     if (rng) { send(w, t, n, today, *rng, r, issues, stage, anchor); return; }
     if (issues) issues->push_back("answer: due today but no RNG was given; queued for the day's SendDueNegotiations instead");

@@ -4,7 +4,6 @@
 0x1413b7910	Competition_SlotPick_CountryLeagueStandings	probable	no	the last period 1/6/11 regulation of the country with +0x304 top bits 01; complete: final table (thunk 0x14158E080), else live standings
 0x1413b7760	Competition_SlotPick_RowsForCountry	probable	no	collects the 0x70 rows of table 0x1434F1FA0 (12 bytes: u16 reg, u32 pos at +4, u32 qual type at +8) whose qual type matches and whose reg's CountryIndex equals the country
 0x1414cf180	Competition_Regulation_IsCupPeriod	probable	no	regulation period (+0x308 >> 23 & 0x3F) is 2, 16 or 17
-0x1414cfc60	Competition_Regulation_PeriodIsGlobal979ED8	guess	no	regulation period equals the global DAT_142979ED8; skips rows when the pick flag is set
 0x141351bc0	Competition_NextList_PlacedTeams	probable	no	kind 3/4 or conference 1: entrants of regs 9 and 8; conference 0: regs 3, 2 and 5; conference 2: reg 15 (the already-placed list of the slot picks)
 0x141863350	ReturnFalse_141863350	probable	no	returns 0; vtable 0x1428EF1F8 +0x20 (no-op stage of the slot pick)
 0x141353660	Competition_NextList_IndexOfRegulation	probable	no	index of the 0x30-byte entry whose u16 equals the regulation id in the list at object +0x18 (0xFFFFFFFF if none)

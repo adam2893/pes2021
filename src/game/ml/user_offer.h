@@ -41,6 +41,8 @@ constexpr int kCmdOfferTransfer = 0xB;
 constexpr int kCmdOfferTransferB = 0x13;  // the dispatcher builds the same draft for 0xB and 0x13
 constexpr int kCmdOfferLoan = 0xC;        // builder loan kind 2
 constexpr int kCmdOfferShortLoan = 0xD;   // builder loan kind 1
+constexpr int kCmdReOffer = 0xF;           // the ids the menu uses for run_user_reoffer (hours on the deadline day, ml/deadline_day.h): lists 0 and 1
+constexpr int kCmdRenewalReOffer = 0x10;   // and list 2
 constexpr uint32_t kMsgOfferRound = 0x10C0005;      // posted per submitted contract (list 0 / 1)
 constexpr uint32_t kMsgOfferRoundList2 = 0x10C0006;
 
@@ -103,6 +105,10 @@ struct OfferCommand {
   bool buyout = false;
   std::optional<int32_t> buyout_value;
   std::optional<int32_t> buyout_wage;
+  // A transfer's exchange player (session 146): the record index of a player of the user club, who goes to the seller; the screen holds one
+  // (UI object +256). His value (record_value) comes off the cash fee. Which players the screen lists is not read: one of the squad, not on
+  // loan. A loan offer with one is Unsupported (the screen's gate for it is not read).
+  std::optional<uint32_t> exchange;
 };
 
 struct OfferReport {
@@ -124,17 +130,25 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
 // edits the terms (not read: the edits are this command's input), and the submit 0x140F0B960 (PS4 0x1277620) prunes the options as
 // SubmitDraft does (an option value 0 removes that option; a kept option keeps its fixed flag) and registers each copy with
 // status 1, appends {copy, kind 1 (list 1: kind 2, A7 I4b), today, UserOffer_RoundDeadline(today)} to its negotiation in place and posts it (0x10C0005, draft order).
-// No draw; the CPU's answer comes through deliver_negotiation (U2a). An unset term keeps the copied value. The fee edit writes the first
-// fee and the fee (guess: the UI is not read; the two producers read so far write both).
+// No draw; the CPU's answer comes through deliver_negotiation (U2a). An unset term keeps the copied value. A fee or an exchange player
+// writes both fees as the screen's commit does (0x140B9DA20, 0x140BA07B0; session 146): the first fee is the gross fee; the fee is the gross
+// fee, for a transfer at most the release fee (UserOffer_FeeCap), less the exchange player's value and not below 0.
+constexpr uint32_t kNoExchange = 0xFFFFFFFFu;
 struct ReOffer {
   int list = 0;                                   // 0, or 1 (A7 I4 / I4b: a counter-offer on an incoming offer; the user club is the seller; the round is kind 2),
                                                   // or 2 (session 144: the user's renewal after the player's counter; round kind 1; Invalid after his refusal)
   size_t slot = 0;                                // the slot of that list (the tracker's selected slot)
-  std::optional<int32_t> fee;                     // TeamContract
+  std::optional<int32_t> fee;                     // TeamContract: the gross fee
+  std::optional<uint32_t> exchange;               // list 0, a transfer: the exchange player as OfferCommand's; kNoExchange takes him out
   std::optional<int32_t> wage;                    // PlayerContract
   std::optional<uint32_t> end;
   std::optional<std::array<int32_t, 4>> options;  // the four bonus option values, by option kind
   std::optional<int32_t> offer_value;
+  // A loan's buy-out terms, as OfferCommand's (a loan takes `fee` and these; the contract terms above are Invalid there, and these on any
+  // other offer). Unset keeps the last round's option (session 146).
+  std::optional<bool> buyout;
+  std::optional<int32_t> buyout_value;
+  std::optional<int32_t> buyout_wage;
 };
 OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, DealsReport* r = nullptr,
                              pes::competition::Xorshift128* rng = nullptr);

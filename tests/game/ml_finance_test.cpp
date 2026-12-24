@@ -59,10 +59,14 @@ static void unit() {
   CHECK(prize_for_stage(lg, 1, 0, 0, 13) == 150000 && prize_for_stage(lg, 1, 0, 0, 14) == 130000 && prize_for_stage(lg, 1, 0, 0, 16) == 90000);
   CHECK(prize_for_stage(cup, 3, 0, 0, 0) == 80000 && prize_for_stage(cup, 3, 0, 0, 1) == 40000 && prize_for_stage(cup, 3, 0, 0, 0x2A) == 0);
   CHECK(prize_for_stage(cup, 3, 1u << 9, 0, 2) == 30000 && prize_for_stage(cup, 3, 1u << 9, 0, 3) == 20000);
-  // gate: 53041 x 0.12 = 6365 per unit; league (x2) win vs a ranked weaker side 0.1 -> 1273; CL (kind 2, x5) draw 0.05 -> 1591, win 0.1 -> 3182.
-  CHECK(gate_base(53041, true, 9) == 12729 && gate_receipt(12729, 0, true, 9, 8, false) == 1273);
-  CHECK(gate_receipt(gate_base(53041, false, 2), 2, true, 9, 8, false) == 1591 && gate_receipt(gate_base(53041, false, 2), 0, true, 9, 8, false) == 3182);
-  CHECK(gate_receipt(gate_base(53041, false, 97), 1, false, 0, 0, false) == 318 && gate_receipt(12729, 0, true, 5, 9, false) == 2546);
+  // gate: 35361 x 0.12 = 4243 per unit; league (x2) win vs a ranked weaker side 0.1 -> 1273; CL (kind 2, x5) draw 0.05 -> 1591, win 0.1 -> 3182;
+  // all x1.5 but against a club with a derby record of kind 2 or more. The attendance is not in the captures: with the factor 1.0 everywhere,
+  // as assumed until 2026-12-23, 53041 gave the same amounts.
+  constexpr uint32_t kTop = 1u << 30, kSecond = 2u << 30;
+  CHECK(gate_base(35361, true, kTop, 9) == 8486 && gate_receipt(8486, 0, true, 9, 8, true) == 1273 && gate_receipt(8486, 0, true, 9, 8, false) == 849);
+  CHECK(gate_base(35361, true, kSecond, 9) == 4243);  // a second division is not doubled
+  CHECK(gate_receipt(gate_base(35361, false, kTop, 2), 2, true, 9, 8, true) == 1591 && gate_receipt(gate_base(35361, false, kTop, 2), 0, true, 9, 8, true) == 3182);
+  CHECK(gate_receipt(gate_base(35361, false, kTop, 97), 1, false, 0, 0, true) == 318 && gate_receipt(8486, 0, true, 5, 9, true) == 2546);
   CHECK(fan_counter(true, 9, {2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 50}) == 140000 + 22000 * 32 / 11);
   // pending transfer money: a sale goes to item 4, a purchase to the expense.
   { pes::ml::World w; w.finance.loaded = true; pes::ml::post_transfer_money(w, 5000); pes::ml::post_transfer_money(w, -3000); pes::ml::post_transfer_money(w, 0);
@@ -80,7 +84,9 @@ int main() {
     std::printf("PES_DATA / PES_PRIVATE not set: dump checks skipped\n");
     return fails ? 1 : 77;
   }
-  const auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
+  auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
+  tab.derbies = pes::platform::read_derbies(data);
+  CHECK(!tab.derbies.empty());
   if (!tab.complete()) { std::printf("tables incomplete\n"); return 1; }
   auto load = [&](const std::string& rel) { return slurp(std::string(priv) + "/" + rel); };
   auto rating_of_world = [&](const pes::ml::World& w) {
@@ -164,7 +170,7 @@ int main() {
           const auto rw = w.reg_words.count(m.reg) ? w.reg_words.at(m.reg) : pes::ml::World::RegWords{};
           std::printf("  user match rec %u reg %d round %d type %d kind %d parent %d leg %d\n", m.record, m.reg, m.round, rw.type, rw.kind, rw.w76, m.rules.leg);
         }
-    w.finance.attendance = 53041;
+    w.finance.attendance = 35361;
     pes::competition::Xorshift128 rng;
     rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
     pes::ml::MlOptions opt;
@@ -179,6 +185,16 @@ int main() {
         std::copy_n(F.dev[i].f.begin(), g1.size(), g1.begin());
         const int r0 = pes::team::player_rating(g0, tab.rating), r1 = pes::team::player_rating(g1, tab.rating);
         if (r0 != r1) { std::printf("  player %u rating %d -> %d; getters differ:", i, r0, r1); for (size_t k = 0; k < g0.size(); ++k) if (g0[k] != g1[k]) std::printf(" [%zu] %d->%d", k, g0[k], g1[k]); std::printf("\n"); }
+      }
+    }
+    if (c.want_item0 == 1273) {  // the same span with every club a derby of kind 2, then of kind 1
+      for (const auto& [kind, want] : {std::pair{2u, 849}, {1u, 1273}}) {
+        auto v = w;
+        auto rel = tab;
+        for (const auto& team : v.teams) rel.derbies.push_back({.team_a = v.user_team()->handle >> 14, .team_b = team.handle >> 14, .kind = kind});
+        auto g = rng;
+        while (pes::ml::day_number(v.date) < pes::ml::day_number(F.date)) pes::ml::run_day(v, rel, g, nullptr, opt);
+        CHECK(v.finance.items[0] - (F.finance.items[0] - 1273) == want);
       }
     }
     for (int k = 0; k < 20 && pes::ml::day_number(w.date) < pes::ml::day_number(F.date); ++k) {
@@ -200,7 +216,7 @@ int main() {
 
   // 3. The popularity counter from the squad's +0x13C factors equals the dump's in every dump of probes 38 to 44.
   {
-    int eq = 0, tot = 0;
+    int eq = 0, tot = 0, settled = 0, open_today = 0, replaced = 0;
     for (auto [pr, last] : {std::pair{38, 6}, {39, 7}, {40, 20}, {42, 40}, {43, 41}, {44, 16}}) {
       for (int k = 1; k <= last; ++k) {
         const auto A = load("probe" + std::to_string(pr) + "/edit" + std::to_string(pr) + "_" + std::to_string(k) + ".bin");
@@ -209,10 +225,34 @@ int main() {
         std::vector<uint32_t> fs;
         for (uint32_t i : w.user_team()->roster) fs.push_back(w.players[i].f13c);
         ++tot; eq += pes::ml::fan_counter(w.finance.has_rank, w.finance.rank_byte, fs) == w.finance.fans;
+
+        // 4. The competitions of the user that ended are the ones the game has marked as settled, with their stage and prize. Two exceptions: one
+        // that ended on the dump's own date is settled later that day, and the entries are cleared by the 1 July step.
+        if (pes::ml::date_month(w.date) == 7 && pes::ml::date_day(w.date) == 1) continue;
+        const std::vector<int> ended = pes::ml::finished_user_competitions(w);
+        const auto last_date = [&](int reg) {
+          int64_t d = 0;
+          for (const auto& m : w.matches) if (m.reg == reg) d = std::max(d, pes::ml::day_number(m.date));
+          return d;
+        };
+        const int64_t today = pes::ml::day_number(w.date);
+        for (int reg : ended) {
+          if (w.reg_words.at(reg).w230 != 0) continue;
+          const auto e = std::find_if(w.finance.entries.begin(), w.finance.entries.end(), [&](const auto& x) { return x.reg == reg && x.done; });
+          if (e == w.finance.entries.end()) { ++open_today; CHECK(last_date(reg) == today); continue; }
+          const auto& rw = w.reg_words.at(reg);
+          const int stage = pes::ml::competition_place(w, reg, w.user_team()->handle);
+          const auto* row = tab.kickoff.find(reg);
+          CHECK(row && stage == e->stage && pes::ml::prize_for_stage(row->prizes, rw.type, rw.w304, rw.w308, stage) == e->prize);
+          ++settled;
+        }
+        for (const auto& e : w.finance.entries)  // a settled one that is not listed has the next season's records by now
+          if (e.done && std::find(ended.begin(), ended.end(), e.reg) == ended.end()) { ++replaced; CHECK(last_date(e.reg) > today); }
       }
     }
-    std::printf("fan counter: %d of %d dumps equal\n", eq, tot);
-    CHECK(tot >= 100 && eq == tot);
+    std::printf("fan counter: %d of %d dumps equal; ended competitions: %d settled with the game's prize, %d ended today, %d with new records\n", eq, tot,
+                settled, open_today, replaced);
+    CHECK(tot >= 100 && eq == tot && settled >= 200);
   }
   return fails ? 1 : 0;
 }

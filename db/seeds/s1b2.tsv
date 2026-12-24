@@ -41,27 +41,21 @@
 0x140ed7a50	Competition_Country_FindRegulationByPeriod13	probable	no	same, period 13
 0x140ed7bb0	OwnerObjective_Cond_NextMatchOutcome	probable	no	Competition_Match_TeamOutcome(block u16 +8, *team): 0 won, 1 lost, 2 drawn, 3 not played (decompile 2026-12-01; was NextMatchBonusExclusion, guess)
 0x140ed7ca0	OwnerObjective_Cond_OwnerInCategory2_3_5_8	guess	no	FUN_14151d440 categories 2, 3, 5, 8 on ctx owner
-0x140edb130	OwnerObjective_Cond_OwnerLeaguePeriod13Entry	guess	no	owner league, period-13 sibling, 304b8 flag + team check
 0x140edb320	OwnerObjective_Cond_OwnerIsKnockoutWinner	probable	no	kind in set, complete, knockout winner == owner
 0x140edb6c0	OwnerObjective_Cond_OwnerInTopTwoOfGroup	probable	no	group regulation of owner, standings position < 3
 0x140edb930	OwnerObjective_Cond_QuarterFinalFlagged	probable	no	next-match round == 0x33 (quarter-final, round codes of competition/fixtures.h), u32@0xc non-zero, not bonus-excluded
 0x140edbc60	OwnerObjective_Cond_SemiFinalFlagged	probable	no	next-match round == 0x34 (semi-final), u32@0xc non-zero, not bonus-excluded
-0x140eddb40	OwnerObjective_Cond_TeamTag2Or3InWindow	guess	no	season-end gate, 4 shorts at team +0x428 value 2 or 3
-0x140ede010	OwnerObjective_Cond_TeamTag2_3Or5InWindow	guess	no	twin of eddb40 also accepting 5
 0x1414c0b40	Object_GetU16At10	probable	no	MOVZX [RCX+10]; RET; 166 callers; next-match regulation id
 0x1414c1180	Match_GetTeamHandleAt	probable	no	handle at match+0x138+idx*0x690; slot 0 home; 86 callers
 0x14151b2e0	Competition_Regulation_GetKnockoutWinnerTeam	probable	yes	competition by id (table +0xc12e9c, stride 0x314); +0x84 == 3, record 0x35 via 0x141579bd0 with (+0x204 & 0xfc000000) == 0xd4000000, then 0x14151b230; else invalid ("knockout" for +0x84 == 3 inferred) (pes-skeptic)
 0x14151b3e0	Competition_Regulation_GetLeaderOrWinnerTeam	probable	yes	+0x84 == 3: as 0x14151b2e0; else the first standings entry (stride 0x14) whose position +4 is 1 (pes-skeptic)
 0x14151cab0	OwnerObjective_NextMatch_IsHalfSeasonRound	probable	no	block +8, +0xA set; type 1 without parent or under type 5; not IsLinkTypeA; (rounds+1)/2 (0 for IsLinkTypeB) == block +0x10 (read 2026-12-01)
-0x14151d440	Competition_Team_IsInCategory	guess	no	FUN_14150b860(cat) list, FUN_14151d340(reg, team) per regulation
 0x14151d840	EditData_ClubRecord_ContainsU16At234	guess	no	record idx*0x2c4 + edit+0x16038a8, 18 entries at +0x234
 0x14151ebb0	Competition_Round_IsTeamInFixtures	probable	no	(reg, round, team) scan of round fixtures
-0x1415437a0	Competition_Regulation_FindPeerBy30Cb7	guess	no	FUN_1414cd070 list, +0x30c bits 7-12 match
 0x141546f40	Competition_Standings_IsTeamInRelegationZone	probable	yes	(competition id, team): +0x7e != 0xffff (a division below), 0x141546c70 true, team among the last N standings entries; N = FUN_1414ccbd0 = kick-off config row +0x34, 3 for regs 17-19, 2 for 20, 4 for 29, 0 for 30 (Argentina 2020/21, no relegation), 120, 162 (kotable rebuild 2026-11-28): the relegation count
 0x1415470f0	Competition_Regulation_IsCup	probable	no	membership in Competition_CupRegulationList
 0x141547390	Competition_Regulation_IsInList1414cd070	guess	no	membership in FUN_1414cd070 list
 0x141547410	Competition_Regulation_IsSuperCup	probable	no	membership in Competition_SuperCupRegulationList
-0x141547b60	Competition_Standings_IsTeamPromoted	guess	no	standings minus peer winner, non-reserve teams up to FUN_1414ce140(reg)
 0x141f8ce70	Object_GetU32AtC	probable	no	MOV EAX,[RCX+0xc]; RET; 71 callers
 0x140fd0550	Retirement_RollFlags	probable	no	read from disassembly 2026-11-29 (private-scratch/fd0550.asm): record-order walk, sets +0x13C bit 26; candidates state 0..2, age >= 26, Competition_Team_IccEligible(slot 0 or the manager club via EditData_FindTeamByKind) == arg; one Below(101) at 0x140FD0D4F per weighted candidate; draw-exact on probe 40 30 June (3,000 draws, retire_flag test)
 0x140fd0150	Retirement_IsOnUserTrackerList	guess	no	called at 0x140FD08AB by Retirement_RollFlags to skip candidates; read as a test of the user club shortlists, body not read in detail; taken as false in the port

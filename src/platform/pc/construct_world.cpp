@@ -127,6 +127,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   w.club_ranking = bt.club_ranking;
   w.club_rank_points = bt.club_rank_points;
   w.club_rank_byte = bt.club_rank_byte;
+  w.last_results.emplace();  // no season of any competition is finished yet
   const auto bp = pes::ml::build_players(files, clubs);
   w.players = bp.players;
   w.dev = bp.dev;

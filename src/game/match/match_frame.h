@@ -31,7 +31,9 @@ struct AroundBall {
   LastTouch last_touch;
   int first_team = 0;                 // see TouchSetting
   bool late_touches = false;
-  bool match_runs = true;             // see ContactSetting
+  uint8_t play_step = kLastPlay;      // see PlayStep; contacts only from kPlay on
+  bool scene_moves_ball = false;      // a running scene gives `in_scene`
+  bool stopped = false;               // the match stands still
   bool controlled = false;            // a player has the ball: its landings do not matter
   float pace = 1;                     // points of the path per frame, less in slow motion
   std::optional<BallPlace> in_hands;  // see BallFrameSetting

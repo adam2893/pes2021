@@ -336,6 +336,7 @@ Shakes resolve_contacts(Ball& ball, const ContactSetting& s) {
   }
 
   ball.moved = false;
+  ball.keeper = BallKeeper::Nobody;  // until the end of the frame says who
   if (ball.kick_shield != 0) --ball.kick_shield;
   ball.recent_contact = speed_before <= speed_after ? std::max(ball.recent_contact - 5.0f / s.world.steps_per_second, 0.0f) : 1.0f;
   leave_bar(ball, s.goal);

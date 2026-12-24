@@ -139,6 +139,14 @@ void follow_goal_line(Ball& ball, const BallPath& path, const BallReport& report
   ball.hit = part_of_net(before, ball.goal_side, pitch);
 }
 
+bool rest_of_frame_runs(BallPath& path, uint8_t step, bool scene, bool stopped) {
+  if (scene || step == kBallAtNewPlace || (step >= kPlay && step <= kLastPlay)) return true;
+  if (step != kSceneRunsOut) return false;
+  path.drops = path.bounces = {};
+  path.drop_on_pitch = false;
+  return stopped;
+}
+
 void control_ball(Ball& ball, BallPath& path, BallReport& report, const BallFrameSetting& s) {
   ball.holder = kNoPlayer;
   for (int i = kPlayers - 1; i >= 0; --i)

@@ -1,6 +1,6 @@
 // The end of a frame for the ball: the line at the ends of the pitch and the net, who holds the ball, the touches, the new path, and what the
 // rest of the match is told.
-// Ports 0x140425E20, 0x140425A90, 0x140872C10 and the areas of the pitch (0x140A72E70).
+// Ports 0x140424D70, 0x140425E20, 0x140425A90, 0x140872C10 and the areas of the pitch (0x140A72E70).
 // fidelity: exact against the original functions run in the emulation oracle (docs/me/slice-a.md has the numbers and the limits).
 // Not ported: which scene or restart places the ball, and the states of a match in which nobody asks for the ball (0x140424D70).
 #pragma once
@@ -61,6 +61,13 @@ struct BallFrameSetting {
 
 // Which side of the goal line the ball is on, judged by the last two frames, and what the net does to it. `path` and `report` as published.
 void follow_goal_line(Ball& ball, const BallPath& path, const BallReport& report, const PitchMeasures& pitch, const GoalNet& net, float steps_per_second);
+
+// How the match changes from one part of play to the next, counted by the game (match information +4528). Steps without a name were not needed here.
+enum PlayStep : uint8_t { kSceneRunsOut = 1, kBallAtNewPlace = 3, kPlay = 20, kLastPlay = 22 };
+
+// Whether the rest of the frame runs. In most steps between two parts of play it does not: the ball rolls on, and nobody touches it. `scene`: a running
+// scene moves the ball; `stopped`: the match stands still. The first step also forgets where the ball would land.
+bool rest_of_frame_runs(BallPath& path, uint8_t step, bool scene, bool stopped);
 
 // The rest of the frame. `path` and `report` are the copies that the next frame will read.
 void control_ball(Ball& ball, BallPath& path, BallReport& report, const BallFrameSetting& setting);

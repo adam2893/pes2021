@@ -44,6 +44,7 @@ THROW_SECTION = open(at, 'rb').read()[22288:22432] if os.path.exists(at := os.pa
 PASS_SECTION = LOFT_SECTION = CROSS_SECTION = THROUGH_SECTION = b''
 if os.path.exists(at := os.path.join(os.environ.get('PES_PRIVATE', ''), 'gameplay/constant/constant_player.raw')):
     SHOT_SECTION, PASS_SECTION, LOFT_SECTION, CROSS_SECTION, THROUGH_SECTION, PENALTY_SECTION = (open(at, 'rb').read()[a:b] for a, b in ((80768, 81088), (77824, 78080), (77312, 77568), (76944, 77104), (81296, 81776), (78432, 78512)))  # shoot.o, grounderpass.o, flypass.o, centering.o, throughpass.o
+REST_OF_FRAME = 0x140424D70   # goal line, then the end of the frame unless the match changes from one part of play to the next
 BALL_PATH, BALL_STATE, BALL_OBJECT, KICK_RECORD = 10608, 268, 704, 288
 PUBLISHED_PATH = 10604  # the path as everybody reads it; the 4 bytes of BALL_PATH behind it are the start of the next copy
 BALL_USED = 140                                     # of a state; behind it the inertia, which is the same in all
@@ -120,6 +121,14 @@ def rebuild_blocks(c: 'PortCheck') -> list[Block]:
 def held_place(m: MatchFrames, ball: int) -> int: return m.pointer(m.pointer(ball + 1384) + 16) + 4  # whether, place, rotation at +4, +8, +20
 
 
+def scene_moves(m: MatchFrames) -> bytes:
+    """Whether a running scene moves the ball, and whether the match stands still (0x140424D70)."""
+    registry = m.pointer(REGISTRY)
+    info, cut, staged, options = (m.pointer(registry + at) for at in (624, 1024, SCENE, 424))
+    flag = lambda at: m.read(at, 1) != b'\0'
+    return struct.pack('<2i', bool(cut and flag(cut) and flag(cut + 44) or staged and flag(staged + 156) and flag(staged + 58755)), flag(options + 141) or flag(info + 4885))
+
+
 def scene_place(m: MatchFrames) -> bytes:
     """The place where a scene or a restart puts the ball instead of the players, as 0x140425A90 chooses it."""
     registry = m.pointer(REGISTRY)
@@ -185,7 +194,8 @@ def contact_blocks(c: 'PortCheck') -> list[Block]:
     contacts, node = b'', m.pointer(body + 32) if body else 0
     while node: contacts, node = contacts + m.read(m.pointer(node), CONTACT), m.pointer(node + 16)
     holder = next((p for p, a in enumerate(actions) if m.read(a + 8, 1)[0] & 0x20), 255)
-    more = struct.pack('<3i', m.read(info + 4528, 1)[0] >= 20, holder, m.read(actions[holder] + 5, 1)[0] if holder < 22 else 0)
+    step = m.read(info + 4528, 1)[0]
+    more = struct.pack('<4i', step >= 20, holder, m.read(actions[holder] + 5, 1)[0] if holder < 22 else 0, step) + scene_moves(m)
     shakes = (c.block(m.pointer(m.pointer(ball + at + 16) + 16) + offset, 64) if m.read(ball + at + 8, 1) != b'\0' else Block(0, bytes(64)) for at, offset in SHAKES)
     return c.ball_world() + [c.block(ball, BALL_OBJECT), c.block(m.pointer(m.pointer(ball + PATH_REFERENCE + 16) + 16) + BALL_PATH, BALL_PATH), c.block(m.pointer(registry + 10920), 68), Block(0, contacts),
                              Block(0, b''.join(m.read(a + 220, 64) for a in actions)), Block(0, more), *shakes]
@@ -963,8 +973,8 @@ class BallFrames:
         at(ORIGINALS['begin_ball_frame'].address, self.begin)
         at(ORIGINALS['advance_ball'].address, lambda: self.parts.update(step=advance_blocks(c)[-1]))
         at(ORIGINALS['resolve_contacts'].address, lambda: self.parts.update(contacts=contact_blocks(c)[6:9]))
-        at(ORIGINALS['control_ball'].address, self.control)
-        for site in return_sites(c.m, ORIGINALS['control_ball'].address): at(site, self.end)
+        at(REST_OF_FRAME, self.control)
+        for site in return_sites(c.m, REST_OF_FRAME): at(site, self.end)
 
     def begin(self) -> None:
         ball = self.c.m.reg('rcx')

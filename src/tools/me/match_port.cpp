@@ -1,6 +1,8 @@
 #include "match_port.h"
 
 #include <cstring>
+#include <fstream>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <span>
@@ -350,6 +352,18 @@ void run_contacts(Blocks b) {
 
 // A whole frame of the ball. Ball object and its next path before the frame, pace and whether a player has the ball, contacts, limbs, arguments
 // of the contacts (match runs, holder, his action), path and report as published, touches, then as in run_ball_frame from the pitch on.
+// Goals, boards and stands from the game's files as they lie in private-reference/me/collision.
+std::vector<Solid> load_solids(const std::string& directory) {
+  std::vector<Solid> solids;
+  for (const auto& [file, kind] : {std::pair{"goal_l", ContactKind::Goal}, {"goal_r", ContactKind::Goal}, {"bill_lg_belgium", ContactKind::Boards}, {"stand_st042", ContactKind::Surroundings}}) {
+    std::ifstream in(directory + "/" + file + ".geom", std::ios::binary);
+    const std::vector<uint8_t> bytes{std::istreambuf_iterator<char>(in), {}};
+    solids.push_back(make_solid(kind, pes::geom::parse(bytes)));
+  }
+  return solids;
+}
+
+// With two more blocks (where the search for obstacles starts, the directory of the collision files) the port finds goals, boards and stands itself.
 void run_whole_frame(Blocks b) {
   const World w = world(b[0], b[1], b[2]);
   const auto state = std::make_unique<MatchState>();
@@ -358,23 +372,31 @@ void run_whole_frame(Blocks b) {
   AroundBall around;
   uint32_t controlled = 0, in_scene = 0;
   uint8_t in_hands = 0;
-  int32_t runs = 0;
+  int32_t scene = 0, stopped = 0;
   Memory(b[5], false)(0, around.pace), Memory(b[5], false)(4, controlled);
   const std::vector<Contact> bodies = contacts(b[6]);
   around.bodies = bodies, around.controlled = controlled != 0, around.limbs = limbs(b[7]);
-  Memory(b[8], false)(0, runs), Memory(b[8], false)(4, around.holder);
+  const Memory more(b[8], false);
+  more(4, around.holder), more.as<int32_t>(12, around.play_step), more(16, scene), more(20, stopped);
+  around.scene_moves_ball = scene != 0, around.stopped = stopped != 0;
   const Touches touches(b.subspan(10));
   state->kicks = touches.kicks, state->frame = touches.frame;
-  around.players = touches.players, around.last_touch = touches.last, around.first_team = touches.first_team, around.late_touches = touches.late, around.match_runs = runs != 0;
+  around.players = touches.players, around.last_touch = touches.last, around.first_team = touches.first_team, around.late_touches = touches.late;
   const PitchMeasures pitch = pitch_measures(b[13]);
   around.situation = pitch_situation(b.subspan(13));
   const GoalNet net(pitch);
   Stadium stadium{w.constants, pitch, net, {}, w.world};
+  if (b.size() > 20) {
+    static const std::vector<Solid> solids = load_solids({reinterpret_cast<const char*>(b[20].data), b[20].size});
+    stadium.solids = solids;
+    Memory(b[19], false)(0, state->ball_body);
+  }
   Memory(b[16], false)(0, stadium.surface), Memory(b[17], false)(0, in_hands), Memory(b[18], false)(0, in_scene);
   if (in_hands) Memory(b[17], false)(4, around.in_hands.emplace());
   if (in_scene) Memory(b[18], false)(4, around.in_scene.emplace());
   finish_ball_frame(*state, stadium, around);
   ball({b[3], true}, state->ball), ball_path({b[4], true}, state->ball_path.next), ball_report({b[4], true}, state->ball_report.next);
+  if (b.size() > 20) Memory(b[19], true)(0, state->ball_body);
 }
 
 void kick_command(const Memory& c, KickCommand& command) {
@@ -998,6 +1020,7 @@ const std::map<std::string, Entry> kFunctions{
     {"place_ball", {3, run_place}},
     {"begin_ball_frame", {1, run_begin}},
     {"ball_frame", {19, run_whole_frame}},
+    {"ball_frame_alone", {21, run_whole_frame}},
     {"resolve_contacts", {11, run_contacts}},
     {"launch_set_piece", {9, [](Blocks b) { run_set_piece(b, [](auto& r, auto& c, bool direct, auto& s) { r = launch_set_piece(c, direct, s); }); }}},
     {"set_piece_spin", {9, [](Blocks b) { run_set_piece(b, set_piece_spin); }}},

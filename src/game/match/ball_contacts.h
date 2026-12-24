@@ -49,7 +49,7 @@ struct ContactSetting {
   const GoalFrame& goal;
   std::span<const Contact> contacts;
   const std::array<Limbs, kPlayers>& limbs;
-  bool match_runs = true;  // match information +4528 is 20 or more; no contacts otherwise (meaning not established)
+  bool match_runs = true;  // false while the match changes from one part of play to the next: no contacts then (PlayStep in ball_frame.h)
   int holder = kNoPlayer;  // the first player who holds the ball, and his action
   uint8_t holder_action = 0;
 };

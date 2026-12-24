@@ -199,3 +199,5 @@
 2026-12-24	s147b_promo	promotion	15df694	AG3	n/a	n/a	n/a	n/a	n/a	n/a	n/a	n/a	references ag3, fd4 and ia2ag3 made from chain s147b (user approval 2026-12-24); earlier references unchanged
 2026-12-24	me2	gate	dcbf28f	AG3	175	0	0	SAME	SAME	n/a	unchanged	n/a	match engine groundwork merged with master (S1c closed): before the merge into master
 2026-12-24	me2p	post-merge	4707fb3	AG3	175	0	0	SAME	SAME	n/a	unchanged	n/a	post-merge of the match engine groundwork on master: main and idle audit identical to ag3
+2026-12-24	s147n	gate	1a4f50f	AG3	176	1	0	DIFF STATE	DIFF STATE	n/a	unchanged	n/a	S1d packages B and C: main, idle, career and scripted metrics identical to ag3, fd4, ia2ag3; state differs in the messages component only; agent_queue failed on its test world (fixed in ceb53d6)
+2026-12-24	s147o	gate	ceb53d68	AG3	176	0	0	DIFF STATE	DIFF STATE	n/a	unchanged	n/a	S1d packages A to C and the first July of an August start: main and idle metrics equal ag3, state differs only in messages; career defaults and scripted runs differ from the July step on (planned); competition family failures 0 in all seven runs

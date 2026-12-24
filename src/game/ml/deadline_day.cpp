@@ -75,6 +75,7 @@ bool run_deadline_pass(World& w, const MlTables& t, pes::competition::Xorshift12
       if (std::find(R.agent_issues.begin(), R.agent_issues.end(), s) == R.agent_issues.end()) R.agent_issues.push_back(s);
   };
 
+  messages_keep_only(w, kStopPurgeKeep);  // MLScene_MatchDayPrep_StoreStatusDate, before ML_DayDriver as in run_day
   // ML_DayDriver: MLDay_TrackerComponentsStep. The automatic acceptance of renewals needs the deadline day over (UserClubTracker_AcceptRenewals).
   {
     std::vector<std::string> issues;
@@ -88,13 +89,12 @@ bool run_deadline_pass(World& w, const MlTables& t, pes::competition::Xorshift12
     R.unsupported.insert(R.unsupported.end(), sd.issues.begin(), sd.issues.end());
   });
   if (opt.agent_transfers) ctx.block(Block::Agents, 0, [&] { add_agents(pes::scout::run_agents_driver_step(w, t, rng)); });
-  messages_keep_only(w, kStopPurgeKeep);  // MLScene_MatchDayPrep_StoreStatusDate, as in run_day
   w.duty_from = today;
 
   // ML_DayStep_Outer on the same date: MLMode_DailyComponentsStep, then the contract station.
   if (opt.user_renewals) renewal_prune_entries(w);
-  if (!w.deals.empty()) tracker_daily_step(w.deals, today, calendar_has_event(w, kCalendarEventSlotsClosed, today), &R.deals);
-  if (opt.scout_day) pes::scout::scout_post_day(w, today, R.unsupported);
+  user_tracker_day(w, t, today, R.deals);
+  if (opt.scout_day) pes::scout::scout_post_day(w, t, today, R.unsupported);
   if (!agent_lists_empty(w.deals)) send_due_negotiations(w, t, today, rng, &R.deals, &R.unsupported);
   ctx.block(Block::Transfer, 0, [&] { detail::day_player_events(ctx, today, int(w.deadline_hours)); });
   if (opt.agent_transfers) {

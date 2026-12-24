@@ -38,6 +38,27 @@ int regulation_parent_or_self(const World& w, int reg) {
   return r && r->w76 != -1 ? r->w76 : reg;
 }
 
+int last_country_regulation(const World& w, int country, int period) {
+  int out = -1;
+  for (const auto& [id, n] : w.regs)
+    if (const World::RegWords* r = reg_of(w, id); r && area_of(*r) == country && period_of(*r) == period) out = id;
+  return out;
+}
+
+int national_cup(const World& w, int league) {
+  const World::RegWords* l = reg_of(w, league);
+  if (!l || !is_league_type(period_of(*l))) return -1;
+  for (const auto& [id, n] : w.regs)
+    if (const World::RegWords* r = reg_of(w, id); r && period_of(*r) == 2 && area_of(*r) == area_of(*l)) return id;
+  return -1;
+}
+
+bool lists_team(const World& w, int reg, uint32_t team) {
+  if (!reg_of(w, reg)) return false;
+  const auto l = w.reg_teams.find(regulation_parent_or_self(w, reg));
+  return l != w.reg_teams.end() && std::find(l->second.begin(), l->second.end(), team) != l->second.end();
+}
+
 bool lists_team_competition(const World& w, int reg) {
   const World::RegWords* rw = reg_of(w, reg);
   if (!rw) return false;

@@ -6,8 +6,7 @@
 // `ObjectiveClass`; an id whose object exists but whose class is not ported has no function and reports `unsupported` (the record is
 // then left as it is, never decided as false).
 //
-// Not modelled: the news posts (0x54 activation, 0x56 achieved, 0x57 failed: FUN_1414DC4E0, S1d), the owner meeting that assigns the
-// season objectives (OwnerObjective_AssignSeason, S1d), the manager history entries of 0x14132E2A0 (manager_streaks_after_match).
+// Not modelled: the owner meeting that assigns the season objectives (OwnerObjective_AssignSeason, S1d), the manager history entries of 0x14132E2A0 (manager_streaks_after_match).
 #pragma once
 
 #include <array>
@@ -104,7 +103,7 @@ void objectives_event19(World& w, const MlTables& t, const ObjectiveMatch& match
 // MLObjectives_EvaluateMatchTasks (0x14132D800), from ML_UserMatch_PostFlow (0x1412FD680) through 0x14132E2A0 after the user's
 // match: with a match in the block (+8 and +0xA set), every active record of ids 2, 6 and 15..34 (mask 0x7FFFF8044) is evaluated
 // without a counter; a result regulation other than 0xFFFF is written to +0x0C; achieved -> 2, failed -> 3 (today, bit 0). No
-// counter re-derivation (unlike EvaluateFlagged); the news posts 0x56 / 0x57 (FUN_1414DC4E0) are not modelled.
+// counter re-derivation (unlike EvaluateFlagged).
 void objectives_match_tasks(World& w, const MlTables& t, const ObjectiveMatch& match, ObjectiveDayReport& rep,
                             const ObjectiveClasses& classes = objective_classes());
 

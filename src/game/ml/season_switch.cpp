@@ -2,6 +2,7 @@
 // (run_season_switch_pre: loan returns, renewals, switch-day deals), the part after it (run_season_switch_post: retirement, development,
 // leavers, winter flags, fallback renewals, regens, finance), both together (run_season_switch), and the wage rule. Public API in ml_day.h.
 #include "ml/ml_day.h"
+#include "ml/messages.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
 #include "ml/user_offer.h"
@@ -317,7 +318,14 @@ detail::YouthPathResult detail::youth_path(World& w, const MlTables& t, Xorshift
       p.cond = 2; p.stamina = 100; p.days_out = 0; p.f13c = 0; p.f14a = 0; p.loan_end = 0; p.loan_owner = 0xFFFFFFFFu;
       p.w13c &= ~((1u << 26) | 0x30u | 0xFFFu << 6 | 0xFu);
       set_morale(p, is_youth ? 50 : 40);
-      if (is_youth) p.w13c |= 3u;
+      if (is_youth) {
+        p.w13c |= 3u;
+        if (is_invalid_date(w.season_start) || !date_before(w.date, w.season_start)) {  // no message on the career's creation day
+          World::Message m = player_message(w, msg::kYouthListed, idx);
+          m.w28 = uint16_t(std::min(7, w.dev[idx].f[0x30]));
+          post_message(w, m);
+        }
+      }
       // Player_ResetToYouth (0x141534CC0): u32 +0x150 = 0 and u16 +0x154 = 0 (phase, the four pair scores, progress), bucket cleared,
       // the mark (+0x140 bits 0-6) kept
       w.dev[idx].phase = 0;

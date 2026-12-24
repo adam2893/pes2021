@@ -113,12 +113,12 @@ Tool `private-reference/s1d/scan_postrec.py` (result `postrec_sites.tsv`): 31 di
 | FUN_1412eddb0 | 0x75 |
 | 0x141338290 and 14 functions from 0x142196370 to 0x1421A38C0 | 0x74 |
 
-With this scan the ids 0x1F, 0x23, 0x2E, 0x3F, 0x41 and 0x42, which captures show and the first scan could not place, have a poster. Of the ids seen in captures only 0x13, 0x1A and 0x2A are without one.
+With this scan the ids 0x1F, 0x23, 0x2E, 0x3F, 0x41 and 0x42, which captures show and the first scan could not place, have a poster. The last three without one (0x13, 0x1A, 0x2A) are the second outcome of sites already listed (package A below).
 
 ## Story scenes (2026-12-24): the classes that decide when a scene is shown
 
 14 of the 15 posters of id 0x74 are virtual function 2 of classes in the namespace `mode::offline::ScenarioJudge`; the fifteenth is `process::InfoEventML` (function 1). The program's type information names 205 such judge classes in 17 groups
-(tool `private-reference/s1d/rtti_scenes.py`, list `scenario_judge_classes.txt`). Confirmed: the class names and which functions belong to them. Not read: what each class tests, and what a scene changes.
+(tool `private-reference/s1d/rtti_scenes.py`, list `scenario_judge_classes.txt`). Confirmed: the class names and which functions belong to them. What each class tests and what a scene changes: package A below.
 
 | Group | Classes | Group | Classes |
 |---|---|---|---|
@@ -134,3 +134,65 @@ With this scan the ids 0x1F, 0x23, 0x2E, 0x3F, 0x41 and 0x42, which captures sho
 
 Related classes for the reading: `mode::offline::ScenarioFuncJudge`, `ScenarioFuncObj`, `ScenarioPostProcess`, `ScenarioTaskInfo`, `OfferControlChapterDeadLineScenario`, and the mails `process::mail::ScenarioSeasonTaskFirst` and `ScenarioSeasonTaskBonus`.
 
+
+## Package A result (2026-12-24, session 147)
+
+Two tables hold one row per item; the columns are explained here. Both are generated from private tools (`private-reference/s1d/make_messages.py`, `make_scenes.py`); evidence and addresses: FINDINGS, entry of 2026-12-24 "S1d package A".
+
+- `docs/s1d-messages.tsv`: 88 message ids. `lifetime` = which purges the message survives, `mode` = ML, BAL (Become a Legend) or both, `port_today` = whether the rule behind the message exists in the port, `package` = where it is handled, `mail_class` = the game's class that shows it.
+- `docs/s1d-scenes.tsv`: 205 story scenes. `stage` = who can support it, `pass` = 0 for the daily pass and 1 for the second pass (31 scenes, 28 of them locker room), `series` / `next_series` = the story line, `start` = open or locked at career start, `effect_values` = the effect row (f followers in percent, a match point factor, b morale, one value per answer; c = who gets the credit), `inputs` = the named career values the test reads, `unnamed_inputs` = how many more functions it calls.
+
+### Messages
+
+| Package | Ids | What is needed |
+|---|---|---|
+| B | 41 | the rule exists or needs only existing state; the message has to be stored |
+| C | 5 | posted by a user action on a screen (transfer list, negotiation); needs an input, not a rule |
+| D | 13 | the rule itself is missing: awards of a match day (0x0F also raises the player's rating), condition check (0x29 to 0x2C), position training (0x34, 0x35), emergency signing (0x1E), role change (0x39), monthly best eleven (0x63), 0x3A |
+| F | 2 | story scenes (0x73, 0x74) |
+| S1e | 9 | job offers, manager moves, dismissal, national team, coach market |
+| ME | 2 | injuries inside a played match |
+| BAL | 16 | never posted in a Master League career |
+
+No id seen in a capture is without a poster. Every message is removed at the next stop of the day loop except 0x03, 0x1B, 0x37, 0x6E, 0x6F and 0x70. Still open: what frees 0x1B after 70 to 85 days.
+
+### Story scenes: how they work
+
+1. A pass (the game's `process::InfoEventML`) goes through the 205 scenes in id order: the id is the priority. Every open scene of the pass whose test holds is shown; there is no draw. After a dismissal no scene is shown. Of the locker room series only one scene per pass is shown.
+2. A shown scene stores its state, date, players, clubs and competition in a record of 0x88 bytes. Its siblings of the same series are closed and the next series of the story line opens (15 story lines; two series are free).
+3. The career changes when the manager closes the scene's screen (`menu::MenuModeReportEvent`), with the answer chosen there: follower total, match point factor (0 to 100), morale of the scene's player, and for some scenes the season's objective or the dismissal.
+4. The follower change also names a star player or a club. That is the condition of the doubled income per player, which finding F4 of 2026-12-02 had left open.
+
+| | Scenes |
+|---|---|
+| Test is the constant "no": never shown | 67 |
+| Existing career state is enough | 122 |
+| of these: change followers, points or morale | 35 |
+| of these: set the season's objective | 17 |
+| of these: only shown, recorded and read by later scenes | 69 |
+| of these: lead to a dismissal (S1e) | 1 |
+| Dismissal group (S1e) | 5 |
+| Need a player's match statistics (match engine) | 6 |
+| Become a Legend only | 5 |
+
+| Group (real / all) | When |
+|---|---|
+| FirstConference (7/7) | career start; by the club's licence, star band and tier |
+| SeasonObjective (27/27) | _1: first day or season start, by tier and confederation; _2: event 6 day, by table place and qualification; _3: event 32, by the result of the objectives |
+| PreSeason (5/7) | _1: pre-season tournaments (regulations 105 to 107), a player above 21 or below 22 with the best rating; _2: tournament over, the player's growth after the first scene |
+| LeagueHasBegun (12/17) | _1: before the first league match; _2: after it, by result; _3: semi-final or table position |
+| Turnover (7/8) | _1: before a match, by the standings against the opponent and a player's morale; _2: after it |
+| DeadlineDay (5/5) | last day of the window; three of them only in 2020 |
+| Robbery (3/4), AcquisitionNegotiation (4/5), ContractRenewal (3/3), ReleaseNegotiation (2/2) | state of the user's negotiations and messages 0x6E to 0x70 |
+| DerbysFootsteps (8/10), DerbyAgain (17/22) | before and after a derby of the user's club, earlier scenes, results |
+| LateLeague (3/24) | end of the league: remaining matches and table |
+| InjuredPerson (0/7) | never |
+| Dismiss (5/6) | from 2021: league result, table place, tier (S1e) |
+| LockerRoom (12/28) | second pass: competition round, leg and results; two are Become a Legend |
+| Other (18/23) | award days (events 27 to 30), club period, messages; three are Become a Legend |
+
+Shared code: the 205 tests have the same frame and 127 distinct bodies; about 40 shared conditions cover them (calendar event, next match, table place, league tier, round, result, derby kind, negotiation state). 169 of 205 effects are the same function with a table row, 5 are empty, 31 use 24 special bodies, 17 of these only pass the answer to `OwnerObjective_AssignSeason`.
+
+### Coach market (found on the way, handed to S1e)
+
+At the start of a transfer window three clubs swap their coaches in a ring (message 0x30; 33 changes in the captures, three per window). Each club also takes the coach's tactics and a new line-up. The port does not do this. It shares its component with the manager's job offers, so it belongs to S1e (`docs/s1b-obligations.md`, S1D-1).

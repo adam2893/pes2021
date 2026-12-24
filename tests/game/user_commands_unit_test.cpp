@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "ml/calendar.h"
+#include "ml/messages.h"
 #include "ml/user_commands.h"
 #include "ml/user_renewal.h"
 #include "ml/world_save.h"
@@ -405,6 +406,34 @@ int main() {
       }
     CHECK(snap(ql) == snap(q) && snap(q) == snap(want));
     CHECK(snap(load_world(save_career(want)).world) == snap(want));          // after the execution
+  }
+  {  // The negotiation screen's own messages: the accepted purchase before what the deal posts, the ended talks, the player's list boxes.
+    const auto ids = [](const World& w) {
+      std::vector<uint32_t> v;
+      for (const auto& m : w.messages) if (m.id != 0xFF) v.push_back(m.id);
+      return v;
+    };
+    World w = make_world(make_date(2023, 1, 31));
+    w.messages.assign(20, new_message(0xFF));
+    w.scene_active = true;
+    const Deal d = add_deal(w);
+    World ended = w;
+    CHECK(run_user_command(w, t, accept({d.pc, 999, 0})).result == CommandResult::Invalid && ids(w).empty());
+    w.deals.lists[0][0].negotiations[0].rounds.push_back({d.pc, 1, kDateInvalid, kDateInvalid});  // offer, counter, offer ...
+    w.deals.lists[0][0].negotiations[0].rounds.push_back({d.pc, 2, kDateInvalid, kDateInvalid});  // ... and its answer: (4 - 1) / 2 = 1
+    CHECK(run_user_command(w, t, accept(d)).result == CommandResult::Done);
+    CHECK((ids(w) == std::vector<uint32_t>{msg::kPurchaseAccepted, msg::kNewSigning, msg::kPlayerJoined, msg::kPlayerJoinedNote}));
+    CHECK(w.messages[0].a == (kTarget | uint64_t(w.players[kTarget].id30) << 32) && w.messages[0].w28 == 1 && w.messages[0].w2a == 0);
+    CHECK(end_negotiations(ended, 0, 0).result == CommandResult::Done && ids(ended) == std::vector<uint32_t>{msg::kTalksEndedByUser});
+    CHECK(end_negotiations(ended, 0, 0).result == CommandResult::Done && ids(ended).size() == 1);  // an empty slot has no player
+
+    World l = make_world(make_date(2023, 1, 31));
+    l.messages.assign(20, new_message(0xFF));
+    CHECK(set_player_listing(l, 3, {.loan = true}).result == CommandResult::Done && l.players[3].f14a == 4 && ids(l).empty());
+    CHECK(set_player_listing(l, 3, {.transfer = true, .loan = true}).result == CommandResult::Done && l.players[3].f14a == 6);
+    CHECK(set_player_listing(l, 3, {.none = true, .transfer = true}).result == CommandResult::Done && l.players[3].f14a == 0);
+    CHECK((ids(l) == std::vector<uint32_t>{msg::kTransferListed}));
+    CHECK(set_player_listing(l, kTarget, {.transfer = true}).result == CommandResult::Invalid && l.players[kTarget].f14a == 0);
   }
   {  // End negotiations (UI action 0x140CC34B0 -> UserClubTracker_CloseSlot(list, index, 0)): the slot empties, the last round's live
      // contract goes to status 2 and every live contract of the negotiation is released tomorrow (deferred), not today.

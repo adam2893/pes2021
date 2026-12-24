@@ -32,12 +32,12 @@ uint32_t scout_list_next_day(uint32_t today);
 ScoutDayReport scout_day(ml::World& w, const ml::MlTables& t, bool stop_status_2, pes::competition::Xorshift128& rng);
 
 // ScoutComponent_CallerA (0x140F1DB90), the scouts' part of MLMode_DailyComponentsStep on the day `today` the step arrives at. Behind the same
-// gate, 0x140F1B5C0 posts the found list to the manager (messages 0x24 / 0x2F) and the list is emptied. No draws.
+// gate, 0x140F1B5C0 posts the found list to the manager and the list is emptied: the first player of grade 6 to 8 alone (msg::kScoutedSpecial), else how
+// many there are (msg::kScoutedPlayers). No draws.
 // Its other part, a search with the stops setting 31 ("Never") on event-0x31 days, cannot run: that event is not in the game's event table
 // (0x14298A9E0) and in none of 172 dumps. A calendar that does hold it is reported.
-// shortcut: the messages are not posted (news, S1d); add them there.
 // Fidelity: probable (decompile and assembly); the wake dates of probe 114 stay in the past between finds, so the list does not persist.
-void scout_post_day(ml::World& w, uint32_t today, std::vector<std::string>& issues);
+void scout_post_day(ml::World& w, const ml::MlTables& t, uint32_t today, std::vector<std::string>& issues);
 
 // The scout block of a new career: ScoutComponent_InitBlock (0x140F1C8F0) and then MLSetup_TransferSteps_Run's third pass (0x140F1DEB0), which
 // dates every record with the career's first day and makes record 0 active (kind 0) and the others inactive (kind 1). Draws nothing.

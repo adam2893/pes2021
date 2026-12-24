@@ -7,7 +7,7 @@
 0x140f566e0	reimplemented	behavioural	src/game/ml/user_tracker.cpp station_daily_step, wired in ml_day.cpp after the transfer block	static, A7 stage 1; user_tracker_unit; no capture; shortcut: apply step not ported, activated contract stays registered and is reported
 0x140f093e0	reimplemented	behavioural	src/game/ml/user_tracker.cpp add_negotiation	static, A7 stage 1; user_tracker_unit; no capture; list 2 read in stage 2b (2026-12-08): no insertion branch, replace-only (NoSlot when none); lists above 2 Unsupported; session 119 (A7 path I1): list 1 appends TeamContracts only and reports message 46; user_tracker_unit, user_incoming
 0x140f0a230	reimplemented	exact	src/game/ml/user_entries.cpp create_setup_entries, called by platform construct_world	static (Windows + PS4 0x1285A20); user_entries_test: probe 98 station 7/7 unchanged contracts equal (id, player, end, wage, offer value)
-0x140efab50	reimplemented	behavioural	src/game/ml/user_tracker.cpp on_deal_executed (held-contract part only)	static; user_entries_test; the manager message 64 and the 56-byte list removal not ported
+0x140efab50	reimplemented	behavioural	src/game/ml/user_tracker.cpp on_deal_executed (held-contract part only)	static; user_entries_test; message 0x40 posted by accept_renewal_contract; the 56-byte list removal not ported
 0x140efb430	reimplemented	behavioural	src/game/ml/user_tracker.cpp on_buyout_move	static; user_entries_test
 0x140f01fe0	reimplemented	exact	src/game/ml/user_tracker.cpp find_entry	static; user_entries_test
 0x140f56c20	reimplemented	behavioural	src/game/ml/user_tracker.cpp station_daily_step (apply_unregisters, PlayerContract)	static, Windows only (date compares); user_entries_test

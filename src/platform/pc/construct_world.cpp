@@ -22,6 +22,7 @@
 #include "ml/user_training.h"
 #include "ml/dev_pass.h"
 #include "ml/finance.h"
+#include "ml/messages.h"
 #include "ml/regulation_setup.h"
 #include "ml/season_creation.h"
 #include "ml/squad_meter.h"
@@ -208,6 +209,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   w.duty_from = cs.season_start;  // Competition_MLSetup_BuildRankings (0x1412697A0): +0x1789474 = +0x178946C
   w.august_start = august.value_or(false);  // +0x1795D25
   w.season_start = cs.season_start;         // +0x178946C (BuildRankings); ML_DayDriver clears the August-start flag on reaching it
+  w.scene_active = false;                   // +0x178947C
   // Competition_MLSetup_BuildRankings' development-phase pass (after SetFame, before the remap), on the squads after the loan loader
   // with the team load's captains (both start types; the Original Lineup branches in ml::creation_dev_pass).
   std::map<uint32_t, uint32_t> file_captains;
@@ -453,6 +455,9 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   // it and keep the base's values (zero in the probe 52, 58 and 60 dumps; no consumer reads them).
   pes::ml::reset_owner_objectives(w.objectives);
   c.provenance["objectives.state"] = c.provenance["objectives.flag"] = Source::Derived;
+  // The manager record's reset (Manager_Messages_Reset 0x140AFCE60) leaves 200 free records: all 40 creation dumps of probes 57, 58, 60, 62 to 62l
+  // and 115 hold no message.
+  w.messages.assign(200, pes::ml::new_message(0xFF));
   // outside the block: the fan count Competition_MLSetup_BuildRankings stored, and the user club's club-ranking entry
   w.finance.fans = fans;
   w.finance.has_rank = has_rank;

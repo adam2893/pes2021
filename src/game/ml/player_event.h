@@ -127,6 +127,7 @@ struct PlayerEventHooks {
   // A7 I2b: the generator of PlayerEvent_DailyStep_ML on a maturity hit (after the draw and the validity test). Returns false to drop the
   // record (an offer refused); true flags it (`matured`). Null: every hit is flagged (the behaviour before I2b).
   std::function<bool(PendingEvent& record)> on_matured;
+  std::function<void(const PendingEvent& record)> on_lapsed;   // a due record whose maturity draw or validity test failed (0x140F62A00's post)
   std::function<int(uint32_t player)> tracker_gate;            // 0x140F2F5A8, code only: 1 = skip the player, 2 = also cancel his unmatured record [0]
   // Called before each Below(10000): the type for a roll draw, 0 for a maturity draw (tests).
   std::function<void(uint32_t player, int type)> on_draw;

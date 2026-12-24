@@ -48,7 +48,7 @@ struct ScoutStepReport {
   size_t excluded = 0;               // the exclusion list's size
   uint32_t k = 0;
   // The no-result branch (mode byte 0, rec +0x14 bit 10 clear, no valid refs) sets EditData +0x1674D94 to today + 1 day (FUN_140B00150);
-  // the caller stores it in World::user_wake_date. kDateInvalid: not taken.
+  // the caller stores it in World::user_wake_date and posts the branch's message (msg::kScoutedNobody). kDateInvalid: not taken.
   uint32_t wake_date = ml::kDateInvalid;
 };
 

@@ -5,6 +5,7 @@
 #include <iterator>
 
 #include "ml/date.h"
+#include "ml/messages.h"
 #include "ml/ml_day_internal.h"
 #include "ml/objectives_internal.h"
 #include "ml/regulation_queries.h"
@@ -766,6 +767,18 @@ void counter_rewrite(int id, OwnerObjective& r) {
   r.id_bits = (r.id_bits & 0xF00003FFu) | (((uint32_t(row.f22 & 0x3F) << 6 | (row.f16 & 0x3F)) << 6 | (row.f10 & 0x3F)) << 10);
 }
 
+void post_objective(World& w, uint32_t message, int id) {
+  const OwnerObjective& r = w.objectives[size_t(id)];
+  World::Message m = new_message(message);
+  m.a = r.squad_ref;
+  m.team = r.team;
+  m.w28 = uint16_t(id);
+  m.w2a = uint16_t(r.news >> 6 & 0x3F);
+  m.w2c = w.date;
+  m.w30 = r.reg;
+  post_message(w, m);
+}
+
 // The result branch shared by MLObjectives_EvaluateActive and MLObjectives_EvaluateFlagged.
 void apply_result(World& w, int id, const RequestResult& res, ObjectiveDayReport& rep, bool rederive = true) {
   OwnerObjective& r = w.objectives[size_t(id)];
@@ -775,6 +788,7 @@ void apply_result(World& w, int id, const RequestResult& res, ObjectiveDayReport
       r.decided = w.date;
       r.bits |= 1;
     }
+    post_objective(w, msg::kObjectiveMet, id);
     rep.achieved.push_back(id);
   } else if (res.failed) {
     if (r.state == OwnerObjective::Active) {
@@ -782,6 +796,7 @@ void apply_result(World& w, int id, const RequestResult& res, ObjectiveDayReport
       r.decided = w.date;
       r.bits |= 1;
     }
+    post_objective(w, msg::kObjectiveFailed, id);
     rep.failed.push_back(id);
     if (rederive && !counter_settled(id, r)) counter_rewrite(id, r);
   }
@@ -1003,6 +1018,7 @@ void objectives_day_step(World& w, const MlTables& t, const ObjectiveMatch& matc
       r.news = (r.news & ~0xFC0u) | (jr.news_param << 6 & 0xFC0u);
       r.bits |= 1;
     }
+    post_objective(w, msg::kObjectiveGiven, id);
     rep.activated.push_back(id);
     if (jr.reset36) reset_objective(w.objectives[36]);
     for (int k = 0; k < kIds; ++k) {  // finished records more than 30 days old, unless kept (+0x1C bit 1)

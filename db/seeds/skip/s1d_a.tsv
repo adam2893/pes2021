@@ -1,0 +1,6 @@
+# addr	reason (2026-12-24, S1d package A)
+0x144575890	series rule of the story scenes (stub 0x140F463D0): the relocated body is not on the list of ordinary functions, so it is not read; behaviour from the PS4 twin and two captures
+0x1415893c4	instruction range inside Club_Followers_Add, cited as evidence
+0x141589407	instruction range inside Club_Followers_Add, cited as evidence
+0x141275c80	builds the match report object of the day; read only around its call of Club_MatchPoints_ForResult
+0x140ef9314	call site of Manager_Messages_PostRecord in UserClub_EmergencySigning (message 0x1E)

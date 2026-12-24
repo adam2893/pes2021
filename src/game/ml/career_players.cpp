@@ -17,8 +17,8 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
       "player.morale", "player.growth", "player.age_adj",
       // the setup's development-phase pass (ml/dev_pass, K8), run by the constructor after this stage
       "dev.phase", "dev.bucket", "dev.progress", "dev.pairs", "dev.phase_mark",
-      // set by the contract remap (ml::remap_contracts, K7): the wage at the club in squad slot 0 and the contract
-      "player.wage", "player.contract_year", "player.contract_month",
+      // set by the contract remap (ml::remap_contracts, K7): the wage at the club in squad slot 0, the contract and the join date
+      "player.wage", "player.contract_year", "player.contract_month", "player.joined",
       // squad and loan state, set by the setup's loan and transfer steps (K3) and the user club (K8)
       "player.team0", "player.f14a", "player.loan_end", "player.loan_owner", "player.club164", "player.loan_bit", "player.f148", "dev.user_club",
       // record +0x147 bits 3..7: bit 6 is set by the contract remap's MLSetup_FlagPlayer (K7, ml::remap_contracts)

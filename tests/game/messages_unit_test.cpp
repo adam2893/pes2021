@@ -139,6 +139,28 @@ int main() {
       CHECK((ids == (august ? std::vector<uint32_t>{0x33, 0x04, 0x1B, 0x2E, 0x54} : std::vector<uint32_t>{0x54, 0x1B})));
     }
   }
+  {  // a player who is fit again on a day is left out of that day's fatigue roll, and in the roll of the next day
+    ml::World d;
+    d.year = 2021;
+    d.date = ml::make_date(2021, 3, 1);
+    d.day = ml::day_of_year(d.date);
+    d.players.resize(1);
+    d.dev.resize(1);
+    d.teams.resize(1);
+    d.teams[0].handle = d.players[0].team0 = 5u << 14;
+    d.teams[0].roster = {0};
+    d.players[0].days_out = 1;
+    d.players[0].stamina = 50;
+    for (int64_t n = ml::day_number(d.date); n < ml::day_number(d.date) + 5; ++n) ml::calendar_add(d, 0x1F, ml::date_from_day_number(n));
+    pes::competition::Xorshift128 rng;
+    int rolls = 0;
+    ml::MlOptions opt;
+    opt.on_block = [&](ml::Block b, uint32_t, pes::competition::Xorshift128&) { rolls += b == ml::Block::Injury; };
+    ml::run_day(d, {}, rng, nullptr, opt);
+    CHECK(d.players[0].days_out == 0 && rolls == 0);
+    ml::run_day(d, {}, rng, nullptr, opt);
+    CHECK(rolls == 1);
+  }
   std::printf(fails ? "messages_unit: %d failures\n" : "messages_unit: ok\n", fails);
   return fails ? 1 : 0;
 }

@@ -22,6 +22,8 @@
 #include "pc/exe_tables.h"
 #include "scout/day_calendar.h"
 
+#include "season_awards_of.h"
+
 using namespace pes;
 using namespace pes::ml;
 using pes::competition::Xorshift128;
@@ -66,11 +68,7 @@ static uint16_t register_logged(World& w, const Logged& l) {
   c.offer_value = l.value;
   return register_contract(w.deals.station, c, 1);
 }
-// known_diff: the chance differs from the game (Van Dijk 85 against 80). Cause (FINDINGS "Session 144", probable): the reference wage's
-// factor (Finance_Player_WageFactor 0x141568570) adds Finance_Player_StarTerms (0x141568D00), which the port leaves at 0. His 80 needs
-// exactly +0.10 (one competition award-table listing, held by the runtime competition objects, not in the dump); Salah's 70 needs 0.
-// Reported, not asserted, and not fitted.
-static void compare(const World& w, const MlTables& t, uint16_t id, const Logged& l, const char* name, bool known_diff = false) {
+static void compare(const World& w, const MlTables& t, uint16_t id, const Logged& l, const char* name) {
   const Contract* c = find_contract(w.deals.station, id);
   std::vector<std::string> issues;
   scout::DayCalendar cal(w, false, issues);
@@ -87,12 +85,7 @@ static void compare(const World& w, const MlTables& t, uint16_t id, const Logged
   for (const auto& i : issues) std::printf("  issue: %s\n", i.c_str());
   CHECK(c && is_user_renewal(w, *c));
   CHECK(s && *s == l.score);
-  if (known_diff) {
-    CHECK(p.has_value());
-    if (p && *p != l.chance) std::printf("  KNOWN DIFFERENCE (open): chance %d, game %d\n", *p, l.chance);
-  } else {
-    CHECK(p && *p == l.chance);
-  }
+  CHECK(p && *p == l.chance);
 }
 // The tracker entry the creator needs (a dump does not hold the tracker): the player's current contract.
 static void add_entry(World& w, uint32_t player, int32_t value) {
@@ -158,12 +151,14 @@ int main() {
   {
     World w = platform::load_ml_world(d110);
     CHECK(w.date == d29);
+    add_season_awards(w, t);  // Van Dijk is the English league's best player of 2021/22: 0.10 more in the wage factor
     compare(w, t, register_logged(w, kGomez), kGomez, "probe 110 Gomez");
-    compare(w, t, register_logged(w, kVanDijk), kVanDijk, "probe 110 Van Dijk", true);
+    compare(w, t, register_logged(w, kVanDijk), kVanDijk, "probe 110 Van Dijk");
   }
   {
     World w = platform::load_ml_world(d111);
     CHECK(w.date == d29);
+    add_season_awards(w, t);
     compare(w, t, register_logged(w, kSalah), kSalah, "probe 111 Salah");
   }
 

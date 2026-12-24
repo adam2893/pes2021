@@ -1,3 +1,4 @@
+#include <bit>
 #include <algorithm>
 #include "pc/exe_tables.h"
 
@@ -217,6 +218,9 @@ pes::team::TrainingTables read_training_tables(const std::string& exe) {
   for (size_t i = 0; i < 22; ++i) t.style_keys.push_back(int32_t(pe_u32(k, i * 4)));
   const uint32_t b = pe_u32(f, 0);
   std::memcpy(&t.apply_scale, &b, 4);
+  const std::string skills = pe_read(exe, 0x1428C2EB0, 48 * 8);
+  for (size_t i = 0; i < skills.size() / 8; ++i)
+    if (const uint32_t id = pe_u32(skills, i * 8); id >= 60 && id < 108) t.skill_sessions[id - 60] = int32_t(pe_u32(skills, i * 8 + 4));
   return t;
 }
 
@@ -305,6 +309,7 @@ pes::competition::KickoffTable read_kickoff_table(const std::string& exe) {
     row.id = int(uint8_t(tab[o]) | uint8_t(tab[o + 1]) << 8);
     row.share = pe_u32(tab, o + 0x100);
     row.key = int(pe_u32(tab, o + 4));
+    row.awards = tab[o + 0x29] != 0;
     row.promoted = int(pe_u32(tab, o + 0x30));
     row.relegated = int(pe_u32(tab, o + 0x34));
     for (int off : {0x70, 0x80, 0x90, 0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0}) row.lists[off] = ints(u64(o + off), pe_u32(tab, o + off + 8));
@@ -469,7 +474,7 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
     const std::string sl = pe_read(exe, 0x1434EECC0, 0x70 * 12), kt = pe_read(exe, 0x143509750, 9 * 8);
     if (sl.size() == 0x70 * 12 && kt.size() == 9 * 8)
       for (size_t i = 0; i < 0x70; ++i) {
-        pes::ml::MlTables::QualSlot q{int(pe_u32(sl, i * 12) & 0xFFFF), int(pe_u32(sl, i * 12 + 4)), -1};
+        pes::ml::MlTables::QualSlot q{int(pe_u32(sl, i * 12) & 0xFFFF), int(pe_u32(sl, i * 12 + 4)), -1, int(pe_u32(sl, i * 12 + 8))};
         for (size_t k = 0; k < 9; ++k)
           if (pe_u32(kt, k * 8 + 4) == pe_u32(sl, i * 12 + 8)) { q.target = int(pe_u32(kt, k * 8) & 0xFFFF); break; }
         t.qual_slots.push_back(q);
@@ -523,6 +528,42 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   if (const std::string raw = pe_read(exe, 0x1427FD890, 12 * 12); raw.size() == 12 * 12)
     for (size_t i = 0; i < 12; ++i)
       t.owner_rewards.push_back({int(pe_u32(raw, i * 12)), int(int32_t(pe_u32(raw, i * 12 + 4))), uint8_t(raw[i * 12 + 8]) != 0, uint8_t(raw[i * 12 + 9]) != 0});
+  // The story scenes (ml/scenes.h): schedule, effects, objective keys, points bands and follower factors.
+  if (const std::string raw = pe_read(exe, 0x1427EE8A0, pes::ml::kSceneCount * 24); raw.size() == pes::ml::kSceneCount * 24)
+    for (size_t i = 0; i < pes::ml::kSceneCount; ++i)
+      t.scenes.rows.push_back({int(pe_u32(raw, i * 24 + 4)), int(pe_u32(raw, i * 24 + 8)), uint8_t(raw[i * 24 + 12]) != 0, uint8_t(raw[i * 24 + 13])});
+  if (const std::string raw = pe_read(exe, 0x1427EFEF0, pes::ml::kSceneCount * 52); raw.size() == pes::ml::kSceneCount * 52)
+    for (size_t i = 0; i < pes::ml::kSceneCount; ++i) {
+      const auto word = [&](size_t k) { return pe_u32(raw, i * 52 + k * 4); };
+      pes::ml::SceneTables::Effect e;
+      e.type = int(word(1)), e.answers = int(word(2)), e.credit = int(word(12));
+      for (size_t k = 0; k < 3; ++k) e.followers[k] = std::bit_cast<float>(word(3 + k)), e.points[k] = int32_t(word(6 + k)), e.morale[k] = int32_t(word(9 + k));
+      t.scenes.effects.push_back(e);
+    }
+  if (const std::string raw = pe_read(exe, 0x1427FD6A0, 35 * 8); raw.size() == 35 * 8)
+    for (size_t i = 0; i < 35; ++i) t.scenes.objective_keys.push_back({int(pe_u32(raw, i * 8)), int(pe_u32(raw, i * 8 + 4))});
+  if (const std::string raw = pe_read(exe, 0x1427EFC10, 32); raw.size() == 32)
+    for (size_t i = 0; i < 16; ++i) t.scenes.points_band.push_back(uint16_t(uint8_t(raw[2 * i]) | uint8_t(raw[2 * i + 1]) << 8));
+  if (const std::string raw = pe_read(exe, 0x142991130, 40); raw.size() == 40)
+    for (size_t i = 0; i < 10; ++i) t.scenes.follower_rank[i] = std::bit_cast<float>(pe_u32(raw, i * 4));
+  if (const std::string raw = pe_read(exe, 0x1429910C8, 28); raw.size() == 28)
+    for (size_t i = 0; i < 3; ++i) t.scenes.star_followers[i] = int32_t(pe_u32(raw, i * 4)), t.scenes.star_followers_low[i] = int32_t(pe_u32(raw, 16 + i * 4));
+  // The mails' texts (ml/text_tables.h).
+  const auto line = [](const std::string& raw, size_t at) {
+    pes::ml::TextTables::Line l{pe_u32(raw, at), {}};
+    for (size_t k = 0; k < 4; ++k) l.values[k] = int(pe_u32(raw, at + 4 + 4 * k));
+    return l;
+  };
+  if (const std::string rows = pe_read(exe, 0x1427E3400, 100 * 88), from = pe_read(exe, 0x1427E2F50, 100 * 12); rows.size() == 100 * 88 && from.size() == 100 * 12)
+    for (size_t i = 0; i < 100; ++i)
+      t.texts.mails.push_back({line(rows, i * 88 + 4), {line(rows, i * 88 + 24), line(rows, i * 88 + 44), line(rows, i * 88 + 64)}, int(pe_u32(from, i * 12 + 8))});
+  for (auto [va, n, dst] : {std::tuple<uint64_t, size_t, std::vector<pes::ml::TextTables::Name>*>{0x1427D3770, 7, &t.texts.injuries}, {0x1427D37A8, 4, &t.texts.statuses}})
+    if (const std::string raw = pe_read(exe, va, n * 8); raw.size() == n * 8)
+      for (size_t i = 0; i < n; ++i) dst->push_back({int(pe_u32(raw, i * 8)), pe_u32(raw, i * 8 + 4)});
+  if (const std::string raw = pe_read(exe, 0x1427D37D0, 30 * 4); raw.size() == 30 * 4)
+    for (size_t i = 0; i < 30; ++i) t.texts.places.push_back(pe_u32(raw, i * 4));
+  if (const std::string raw = pe_read(exe, 0x142984D30, 23 * 12); raw.size() == 23 * 12)
+    for (size_t i = 0; i < 23; ++i) t.texts.roles.push_back(pe_u32(raw, i * 12));
   // Finance_MatchBonusAmount's table (0x14298A290): 37 rows of {reg, stage code, amount}, 12 bytes each.
   if (const std::string raw = pe_read(exe, 0x14298A290, 37 * 12); raw.size() == 37 * 12)
     for (size_t i = 0; i < 37; ++i)

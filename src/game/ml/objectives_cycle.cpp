@@ -676,6 +676,31 @@ ObjectiveClasses build_classes() {
 
 }  // namespace
 
+OwnerEvaluation owner_evaluation(const World& w, const MlTables& t) {
+  std::vector<int> ids, states;
+  for (int id : objective_tier_list(w))
+    if (const auto& r = w.objectives[size_t(id)]; id >= 0x37 && id <= 0x58 && r.flag == 0 && r.state >= 1 && r.state <= 3) {
+      ids.push_back(id);
+      states.push_back(r.state);
+    }
+  OwnerEvaluation e;
+  if (ids.empty()) return e;
+  const auto count = [&](int state) { return size_t(std::count(states.begin(), states.end(), state)); };
+  e.state = states.size() == 1 ? states[0] : count(2) == states.size() ? 2 : count(1) ? 1 : 3;
+  const int a = ids[0], b = ids.size() > 1 ? ids[1] : 0;
+  for (const auto& row : t.owner_pairs) {
+    const bool hit = b == 0 ? row.id1 == a : (row.id1 == a || row.id2 == a) && (row.id1 == b || row.id2 == b);
+    if (hit) e.key = row.key;
+  }
+  if (e.key == 4 || e.key == 5)
+    for (const auto& row : t.owner_pairs)
+      if (const int first = row.id1 != 0 ? row.id1 : row.id2; row.key == e.key && first > 0) {  // FUN_140FB6070's first record
+        if (first < int(w.objectives.size())) e.target = w.objectives[size_t(first)].news >> 6 & 0x3F;
+        break;
+      }
+  return e;
+}
+
 ObjectiveMatch objective_match_today(const World& w) {
   const Team* u = detail::club_job_team(w);  // the managed club, as OwnerObjective_Cond_GetMatchContext finds it
   if (!u) return {};

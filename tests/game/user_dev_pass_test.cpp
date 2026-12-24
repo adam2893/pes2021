@@ -6,6 +6,8 @@
 //     whose match flow awards come first): pairs, phase and bucket exact for every user-club player-day; progress differs on exactly the
 //     six known player-days (private-reference/b10/notes.md: one gate-A tie order, probe 42 day 180 p302; five +2 jumps from another
 //     writer on non-match days). Any other difference fails.
+//  3. Message kRoleChanged: none of those days has one, in the game or here. In probes 46, 51 and 77 the store holds four: with the player's role of the dump
+//     before and his lock open, the pass of the record's date posts the same record, and only for that player.
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -14,6 +16,8 @@
 #include <string>
 #include <tuple>
 
+#include "ml/calendar.h"
+#include "ml/messages.h"
 #include "ml/user_dev_pass.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
@@ -54,7 +58,12 @@ int main() {
   const auto t = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
   const std::set<std::tuple<int, int, uint32_t>> known = {{42, 180, 302}, {42, 184, 333}, {42, 185, 330}, {42, 188, 327},
                                                           {43, 226, 294}, {45, 361, 325}};
-  long player_days = 0, bad = 0, known_seen = 0;
+  long player_days = 0, bad = 0, known_seen = 0, role_records = 0;
+  const auto role_changes = [](const pes::ml::World& w) {
+    std::vector<pes::ml::World::Message> r;
+    for (const auto& m : w.messages) if (m.id == pes::ml::msg::kRoleChanged) r.push_back(m);
+    return r;
+  };
   for (int p : {38, 40, 42, 43, 44, 45}) {
     pes::ml::World w0;
     bool have = false;
@@ -81,6 +90,7 @@ int main() {
         for (size_t s = 0; s < h.training.size() && s < w0.training.size(); ++s)
           if (h.training[s].since_phase == 0 && w0.training[s].ref == h.training[s].ref) h.training[s].since_phase = w0.training[s].since_phase;
         pes::ml::user_dev_pass(h, t);
+        role_records += long(role_changes(h).size() + role_changes(w1).size());
         for (size_t i = 0; i < h.dev.size(); ++i) {
           if (!h.dev[i].user_club || !w0.dev[i].user_club) continue;
           ++player_days;
@@ -102,7 +112,30 @@ int main() {
   }
   std::printf("user-club player-days %ld, unexplained differences %ld, known progress differences %ld of %zu\n", player_days, bad,
               known_seen, known.size());
-  CHECK(player_days == 3728 && bad == 0 && known_seen == long(known.size()));
+  CHECK(player_days == 3728 && bad == 0 && known_seen == long(known.size()) && role_records == 0);
+  // 3.
+  int roles = 0;
+  for (const auto& [before, after] : {std::pair{"/probe46/edit46_1.bin", "/probe46/edit46_2.bin"}, std::pair{"/probe51/edit51_1.bin", "/probe51/edit51_2.bin"},
+                                      std::pair{"/probe77/cap/edit77_3.bin", "/probe77/cap/edit77_4.bin"}}) {
+    const auto a = slurp(std::string(priv) + before), b = slurp(std::string(priv) + after);
+    CHECK(!a.empty() && !b.empty());
+    if (a.empty() || b.empty()) continue;
+    const pes::ml::World w0 = pes::platform::load_ml_world(a), w1 = pes::platform::load_ml_world(b);
+    for (const auto& record : role_changes(w1)) {
+      const auto player = uint32_t(record.a & 0xFFFF);
+      pes::ml::World h = w1;
+      for (auto& m : h.messages) if (m.id == pes::ml::msg::kRoleChanged) pes::ml::message_clear(m);
+      h.date = record.date;
+      h.day = pes::ml::calendar_row(record.date);
+      h.dev[player].phase = w0.dev[player].phase;
+      for (auto& e : h.training) if (e.ref == record.a) e.since_phase = 15;
+      pes::ml::user_dev_pass(h, t);
+      const auto posted = role_changes(h);
+      CHECK(posted.size() == 1 && posted[0] == record && w0.dev[player].phase != record.w28);
+      ++roles;
+    }
+  }
+  CHECK(roles == 4);
   std::printf("%s\n", fails ? "FAILED" : "ok");
   return fails ? 1 : 0;
 }

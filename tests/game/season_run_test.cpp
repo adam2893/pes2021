@@ -30,6 +30,7 @@
 #include <string>
 #include <vector>
 
+#include "ml/scene_automation.h"
 #include "ml/season_run.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
@@ -135,6 +136,7 @@ int main() {
   Xorshift128 seed;
   seed.s = {123456789u, 362436069u, 521288629u, 88675123u};
   MlOptions opt;
+  opt.scene_answer = first_answer();
   opt.sim_user_matches = true;
 
   {  // 1. equivalence over three seasons

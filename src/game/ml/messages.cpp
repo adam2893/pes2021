@@ -1,11 +1,17 @@
 #include "ml/messages.h"
 
 #include <algorithm>
+#include <array>
+#include <utility>
 
+#include "ml/awards.h"
 #include "ml/calendar.h"
 #include "ml/career_values.h"
 #include "ml/ml_day_internal.h"
 #include "ml/regulation_queries.h"
+#include "ml/user_offer.h"
+#include "scout/day_calendar.h"
+#include "team/rating.h"
 
 namespace pes::ml {
 namespace {
@@ -130,6 +136,29 @@ void big_transfer_message(World& w, uint32_t player, uint32_t from, uint32_t to,
   post_message(w, m);
 }
 
+bool deserves_better_terms(const World& w, const MlTables& t, uint32_t player, uint32_t today) {
+  const auto held = offer_fee_cap(w, t, player, w.manager_club);
+  if (!held || *held == 0 || float(*held) * 1.4f >= float(record_value(w, t.rating, player))) return false;
+  const int league = first_league_regulation(w, w.manager_club);
+  std::vector<std::string> issues;  // DayCalendar's unreadable cases: the day's scouting reports the same ones
+  if (scout::DayCalendar(w, false, issues).passed(8, today))
+    for (const bool assists : {true, false})
+      for (const ScorerRow& s : scorer_table(w, league, assists)) if (s.rank < 3 && s.player == player) return true;
+  if (!regulation_complete(w, league)) return false;
+  if (const auto a = w.awards.find(league); a != w.awards.end())
+    for (const World::Award& e : a->second) if (e.kind >= award::kFirstOfEleven && e.kind <= award::kLastOfEleven && e.player == player) return true;
+  if (const auto m = w.squad_meter.find(player); m != w.squad_meter.end() && m->second >= 100) return true;
+  const Team* u = w.user_team();
+  if (!u || !in_relegation_zone(w, t, league, u->handle)) return false;
+  const auto rating = [&](uint32_t idx) {
+    std::array<int32_t, pes::team::kGetters> g;
+    std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
+    return pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF;
+  };
+  const int own = rating(player);
+  return std::count_if(u->roster.begin(), u->roster.end(), [&](uint32_t idx) { return rating(idx) >= own; }) < 8;  // above the eighth best
+}
+
 void user_tracker_day(World& w, const MlTables& t, uint32_t date, DealsReport& r) {
   if (w.deals.empty()) return;
   const size_t first = r.manager_messages.size();
@@ -146,17 +175,24 @@ void user_tracker_day(World& w, const MlTables& t, uint32_t date, DealsReport& r
     post_message(w, m);
   }
 
-  if (!w.scene_active || !w.deals.entries_known || !(calendar_has_event(w, 3, date) || calendar_has_event(w, 6, date))) return;
+  if (!w.scene_active || !w.deals.entries_known) return;
+  const bool window_opens = calendar_has_event(w, 3, date) || calendar_has_event(w, 6, date);
   World::Message low = new_message(msg::kLowOfferValue);
   low.date = date;
   uint64_t* const field[] = {&low.a, &low.b, &low.c};
   size_t n = 0;
   for (ContractRef ref : w.deals.entries) {
-    const Contract* c = n < 3 ? live(w.deals.station, ref) : nullptr;
+    const Contract* c = live(w.deals.station, ref);
     const uint32_t p = c ? contract_player(*c) : 0xFFFFFFFFu;
     if (p >= w.players.size() || (w.players[p].w13c & 1u << 26) || sale_agreed(w.deals, p)) continue;
     if (const auto st = w.deals.entry_state.find(p); st != w.deals.entry_state.end() && st->second == 3) continue;
-    if (c->offer_value > 0 && c->offer_value < record_value(w, t.rating, p)) *field[n++] = player_message(w, 0, p).a;
+    if (!w.deals.asked_better.count(p) && deserves_better_terms(w, t, p, date)) {
+      World::Message m = player_message(w, msg::kBetterTerms, p);
+      m.date = date;
+      post_message(w, m);
+      w.deals.asked_better.insert(p);
+    }
+    if (window_opens && n < 3 && c->offer_value > 0 && c->offer_value < record_value(w, t.rating, p)) *field[n++] = player_message(w, 0, p).a;
   }
   if (n) post_message(w, low);
 }
@@ -181,6 +217,37 @@ void messages_driver_day(World& w) {
     post_message(w, m);
     break;
   }
+}
+
+void internationals_back_message(World& w, uint32_t today, bool duty) {
+  const Team* u = w.user_team();
+  if (w.messages.empty() || !u) return;
+  int reg = -1;
+  std::pair<int64_t, ptrdiff_t> last{-1, -1};
+  if (w.duty_from)
+    for (const Match& m : w.matches) {
+      const World::RegWords* r = reg_of(w, m.reg);
+      const int64_t day = r && r->w230 == 1 ? day_number(m.date) : -1;
+      if (day < day_number(w.duty_from) || day >= day_number(today) - 1) continue;
+      const auto& row = w.day_matches[size_t(calendar_row(m.date))];
+      const auto at = std::find(row.begin(), row.end(), int(m.record));
+      if (at == row.end() || std::pair(day, at - row.begin()) < last) continue;
+      last = {day, at - row.begin()};
+      reg = m.reg;
+    }
+  uint32_t id = duty ? msg::kBackTired : 0;
+  const int top = reg < 0 ? -1 : regulation_parent_or_self(w, reg);
+  if (top == 34 || top == 35) id = msg::kBackTiredWorldCup;
+  else if (top >= 37 && top <= 40) id = msg::kBackTiredQualifier;
+  else if ((top >= 41 && top <= 46) || top == 104) id = msg::kBackTiredContinental;
+  if (id == 0) return;
+  const auto international = [&](uint32_t idx) {
+    return std::any_of(w.teams.begin(), w.teams.end(), [&](const Team& t) { return t.national && std::find(t.roster.begin(), t.roster.end(), idx) != t.roster.end(); });
+  };
+  if (std::none_of(u->roster.begin(), u->roster.end(), [&](uint32_t idx) { return w.players[idx].stamina < 100 && international(idx); })) return;
+  World::Message m = new_message(id);
+  m.w2c = m.date = today;
+  post_message(w, m);
 }
 
 void messages_settle_step(World& w, const std::vector<World::Message>& before, uint32_t first, bool august_start, bool stop_status_2) {

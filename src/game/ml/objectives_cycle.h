@@ -95,6 +95,16 @@ void reset_objective(OwnerObjective& r);
 int objective_tier(const World& w);
 std::vector<int> objective_tier_list(const World& w);
 
+// How the season objectives stand: their reward key (OwnerReward_Objectives 0x140FB5D10; 0 none), the state they have together
+// (OwnerReward_Evaluate 0x140FB64B0: Achieved when all are, Active while one is, else Failed; 0 none) and the table position keys 4 and 5 ask for
+// (OwnerReward_TargetPosition 0x140FB6230; -1 for the others).
+struct OwnerEvaluation {
+  int key = 0;
+  int state = 0;
+  uint32_t target = 0xFFFFFFFFu;
+};
+OwnerEvaluation owner_evaluation(const World& w, const MlTables& t);
+
 // MLObjectives_Event19 (0x14132DFB0, every ML_DayDriver pass in game kind 9): on a day with calendar event 0x19 every finished record
 // (2, 3, 5) and every record whose id has no Request object is reset; then MLObjectives_EvaluateFlagged (0x14132D4F0), every day.
 void objectives_event19(World& w, const MlTables& t, const ObjectiveMatch& match, ObjectiveDayReport& rep,

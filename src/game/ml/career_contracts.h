@@ -58,8 +58,8 @@ int contract_years(uint32_t contract, int age, const ContractSetup& s, pes::comp
 // stored wage). Sets every player's wage (the wage rule at the club in squad slot 0) and contract (year and month; the end day is
 // the month's last), and clears the loan of a player without a club or whose owner is invalid. Draws from `rng` as the game does.
 // `record_168` (optional) receives record +0x168 per player (lines 96-110 of 0x14156B980): 2020-07-01 when the slot-0 club's calendar
-// type is 0 or 3 and the setting is 0 or 3, else 2020-01-01. Its one reader known is the tracker setup pass (ml/user_entries.h), which
-// runs during the same creation, so the World does not hold it.
+// type is 0 or 3 and the setting is 0 or 3, else 2020-01-01. The constructor stores it as Player::joined and
+// hands it to the tracker setup pass (ml/user_entries.h).
 void remap_contracts(World& w, const std::vector<PlayerFile>& files, const MlTables& t, const ContractSetup& s,
                      pes::competition::Xorshift128& rng, std::vector<uint32_t>* record_168 = nullptr);
 

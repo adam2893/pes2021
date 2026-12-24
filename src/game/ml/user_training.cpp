@@ -3,6 +3,8 @@
 #include <algorithm>
 
 #include "ml/dev_phase.h"
+#include "ml/messages.h"
+#include "ml/user_growth.h"
 #include "team/rating.h"
 #include "team/youth_intake.h"
 
@@ -156,6 +158,51 @@ bool training_init(World& w, uint32_t idx, const pes::team::SeasonDevTables& sea
   e->style = style_key(w.dev[idx], tt);  // PlayerDev_StyleKey(record); +0x160 is not written here
   e->style_progress = e->style != 0 ? 0x28 : 0;
   return made;
+}
+
+bool set_skill_training(World& w, uint32_t player, int field) {
+  World::TrainingEntry* own = nullptr;
+  for (auto& e : w.training)
+    if ((e.ref >> 32) != 0 && uint32_t(e.ref & 0xFFFF) == player && player < w.players.size() && w.players[player].id30 == uint32_t(e.ref >> 32)) own = &e;
+  if (!own || field < 60 || field > kNoSkill || (field != kNoSkill && w.dev[player].f[size_t(field)] != 0)) return false;
+  for (auto& e : w.training) e.skill = kNoSkill;
+  own->skill = field;
+  return true;
+}
+
+void drop_skill_targets(World& w) {
+  for (auto& e : w.training) {
+    const uint32_t idx = uint32_t(e.ref & 0xFFFF);
+    const Team* club = (e.ref >> 32) != 0 && idx < w.players.size() && w.players[idx].id30 == uint32_t(e.ref >> 32) ? w.team_of(w.players[idx].team0) : nullptr;
+    if (!club || !club->user) e.skill = kNoSkill;
+  }
+}
+
+void skill_training_step(World& w, const MlTables& t, uint32_t days) {
+  const auto has_trait = [&](uint32_t idx, int trait) {
+    const int phase = w.dev[idx].phase;
+    if (!t.boost.complete() || phase <= 0 || phase >= 23) return false;
+    const auto& traits = t.boost.traits[size_t(phase)];
+    return std::find(traits.begin(), traits.end(), trait) != traits.end();
+  };
+  for (auto& e : w.training) {
+    const uint32_t idx = uint32_t(e.ref & 0xFFFF);
+    if ((e.ref >> 32) == 0 || e.skill < 60 || e.skill >= kNoSkill || idx >= w.players.size() || w.players[idx].days_out != 0) continue;
+    const Team* club = w.team_of(w.players[idx].team0);
+    int sessions = t.training.skill_sessions[size_t(e.skill - 60)] - (has_trait(idx, 2) ? 10 : 0);
+    if (club && std::any_of(club->roster.begin(), club->roster.end(), [&](uint32_t p) { return has_trait(p, 3); })) sessions -= 5;
+    if (sessions <= 0) return;  // no skill of the table is that short
+    int16_t& done = e.acc[size_t(e.skill)];
+    const int daily = 10000 / sessions, gain = daily * int(days);
+    const bool rest_dropped = done + gain < 10000 && done + gain + daily > 10000;
+    if (growth_accumulate(done, e.skill, rest_dropped ? 10000 - done : gain) == 0) return;
+    w.dev[idx].f[size_t(e.skill)] = 1;
+    World::Message m = player_message(w, msg::kSkillLearned, idx);
+    m.w28 = uint16_t(e.skill);
+    post_message(w, m);
+    e.skill = kNoSkill;
+    return;
+  }
 }
 
 int training_points_roll(World& w, const TrainingTables& tt, uint32_t days, pes::competition::Xorshift128& rng, std::vector<std::string>* issues) {

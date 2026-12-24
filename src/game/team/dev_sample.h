@@ -41,8 +41,9 @@ struct TrainingTables {
   std::vector<int32_t> style_keys;              // 22 style keys by playing style (field 0x3B)      0x142979080
   std::vector<uint8_t> style_of_key;            // 22 playing styles by style key (sub_1414C04A0)    0x142979060
   float apply_scale = 0.0f;                     // TrainingApply's last factor                       0x142598578
+  std::array<int32_t, 48> skill_sessions{};     // days one skill takes, by field id - 60 (48 pairs) 0x1428C2EB0
   bool complete() const {
-    return amounts.size() == 364 && caps.size() == 21 && style_keys.size() == 22 && style_of_key.size() == 22;
+    return amounts.size() == 364 && caps.size() == 21 && style_keys.size() == 22 && style_of_key.size() == 22 && skill_sessions[0] != 0;
   }
 };
 

@@ -190,7 +190,7 @@ int main() {
     std::printf("\n  port steps %zu, game %s, end state %s\n", trace.size(), game_steps ? std::to_string(*game_steps).c_str() : "?",
                 rng_eq ? "equal" : "differs");
     // A mismatch is attributed only after checking whether the missing pending records could explain it (the excluded list is partial).
-    // The pick's documented limitations (issues such as the owner table entry 71) do not stop it; the result is compared and the issues
+    // The pick's documented limitations (issues such as the missing scene records) do not stop it; the result is compared and the issues
     // are printed with it. Not decidable (ok false) is unverifiable.
     const char* note = issues.empty() ? "" : " (with the issues above)";
     if (!ok) { ++v2_unver; std::printf("  V2 unverifiable: the pick was not decidable\n"); }

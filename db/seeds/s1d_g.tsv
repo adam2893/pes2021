@@ -1,0 +1,92 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-25, S1d package G: mails and scene texts; IDA decompiles, private-reference/s1d/notes.md "Texts")
+0x14133b1b0	Mail_Pass_Run	probable	no	at a stop (caller ML_StopReports_Process): runs the 100 mail conditions (list 0x1434EE980, vtable slot 2) and puts the accepted records into the mailbox (decompile)
+0x14133bdb0	Mail_Cond_AppendRecord	probable	no	adds a filled 80 byte record to the list of the condition (decompile)
+0x1414da310	Mail_Record_Clear	probable	no	sets an 80 byte mail record to "nothing": no team, players, money 0x7FFFFFFF, code 0xFF, regulation 0xFFFF (decompile; 906 captured mails have these values where the condition sets none)
+0x1414da700	Mail_Mailbox_Add	probable	no	copies a record to position [+22272] of the ring of 128 and moves the position on (decompile)
+0x1414da110	Mail_Mailbox_Get	probable	no	record n of the ring, record 0 for n above 127 (decompile)
+0x140ebbcf0	Mail_Text_Build	probable	no	builds title and body of a mail: row of 0x1427E3400 by the record's mail, body by its variant (decompile; string MailStringSetting)
+0x140ebc210	Mail_Text_Fill	probable	no	fills the places of a text with up to four values by the kinds of the table row (decompile)
+0x140ebc8f0	Mail_Text_ValueOfKind	probable	no	one value of a mail text: 0/17 team, 1 coach, 3 player, 4/8/18 number, 5 competition, 7 list of players, 9 injury, 10 month, 14 text, 15 role, 21 state or club, 22 money, 24 place (decompile; test career_texts)
+0x1413b41c0	Mail_Injury_FillRecord	probable	no	injury mail: end day = today + days out; variant 1 with the opponent when a derby falls after today and up to that day (decompile; one capture equal)
+0x140f34ec0	Scenario_Scene_BuildTexts	probable	no	the conversation of a story scene: switch over scene id 0..204, each text added with its place, style and values; scenes 180, 181, 184 draw below 3, 3, 8 from the career's generator (decompile)
+0x140f3a6f0	Scenario_Scene_AddText	probable	no	adds one text with its values to a page of the conversation (decompile)
+0x140f44b30	Scenario_SceneText_LoadRecord	probable	no	teams, players and regulations of the scene's record for its texts (decompile)
+0x140f451c0	Scenario_SceneText_LoadValues	probable	no	the values of the scene's record for its texts (decompile)
+0x140f45340	Scenario_SceneText_LoadPlaces	probable	no	table places of the scene's record as words (decompile)
+0x140f45740	Scenario_SceneText_LoadDates	probable	no	the dates of the scene's record for its texts (decompile)
+0x140f45930	Scenario_SceneText_LoadFee	probable	no	the fee at record +0x30 for scenes 67 and 83 (decompile)
+0x1413ac4a0	News_Report_FindRow	probable	no	row of the news table 0x1429183C0 for a topic through the index 0x142924F30 (decompile; not ported, S1D-8)
+0x1413af350	Mail_Cond_MLStartDay	probable	no	condition of process::mail::MLStartDay (RTTI, vtable slot 2): mail 0, 1, 2, 3, 4
+0x1413ae7a0	Mail_Cond_InfoNewYouthML	probable	no	condition of process::mail::InfoNewYouthML (RTTI, vtable slot 2): mail 5; message 0x1F, 0x41
+0x1413afef0	Mail_Cond_NewBeeAppear	probable	no	condition of process::mail::NewBeeAppear (RTTI, vtable slot 2): mail 6, 7; message 0x16
+0x1413b3cf0	Mail_Cond_UpdateClubRanking	probable	no	condition of process::mail::UpdateClubRanking (RTTI, vtable slot 2): mail 8; message 0x46
+0x1413b3e40	Mail_Cond_UpdateNationalRanking	probable	no	condition of process::mail::UpdateNationalRanking (RTTI, vtable slot 2): mail 9; message 0x47
+0x1413afb60	Mail_Cond_NatinalTiredML	probable	no	condition of process::mail::NatinalTiredML (RTTI, vtable slot 2): mail 11; message 0x2B, 0x2C
+0x1413af250	Mail_Cond_InviteChampionsCarnival	probable	no	condition of process::mail::InviteChampionsCarnival (RTTI, vtable slot 2): mail 12; message 0x5C
+0x1413ad500	Mail_Cond_DecideWorldSelectionChallenge	probable	no	condition of process::mail::DecideWorldSelectionChallenge (RTTI, vtable slot 2): mail 13, 59
+0x1413ad640	Mail_Cond_DecideWorldSelectionMember	probable	no	condition of process::mail::DecideWorldSelectionMember (RTTI, vtable slot 2): mail 14, 60
+0x1413acd10	Mail_Cond_Award	probable	no	condition of process::mail::Award (RTTI, vtable slot 2): mail 15
+0x1413ad0c0	Mail_Cond_AwardCoach	probable	no	condition of process::mail::AwardCoach (RTTI, vtable slot 2): mail 16
+0x1413aec90	Mail_Cond_InjuryPlayerInTeamML	probable	no	condition of process::mail::InjuryPlayerInTeamML (RTTI, vtable slot 2): mail 17
+0x1413ae970	Mail_Cond_InjuryFatiguePlayerInTeamML	probable	no	condition of process::mail::InjuryFatiguePlayerInTeamML (RTTI, vtable slot 2): mail 18
+0x1413aef70	Mail_Cond_InjuryTraningPlayerInTeamML	probable	no	condition of process::mail::InjuryTraningPlayerInTeamML (RTTI, vtable slot 2): mail 19
+0x1413ae0e0	Mail_Cond_HealedInjuryInTeamML	probable	no	condition of process::mail::HealedInjuryInTeamML (RTTI, vtable slot 2): mail 20
+0x1413b3b20	Mail_Cond_UnPlayableInTeamML	probable	no	condition of process::mail::UnPlayableInTeamML (RTTI, vtable slot 2): mail 21
+0x1413b3660	Mail_Cond_SelectionInTeamML	probable	no	condition of process::mail::SelectionInTeamML (RTTI, vtable slot 2): mail 22, 23
+0x1413b3980	Mail_Cond_SelectionML	probable	no	condition of process::mail::SelectionML (RTTI, vtable slot 2): mail 24
+0x1413b31e0	Mail_Cond_ScoutingListUpML	probable	no	condition of process::mail::ScoutingListUpML (RTTI, vtable slot 2): mail 25; message 0x24
+0x1413b3410	Mail_Cond_ScoutingReportUpML	probable	no	condition of process::mail::ScoutingReportUpML (RTTI, vtable slot 2): mail 26
+0x1413afd50	Mail_Cond_NegoStatusChange	probable	no	condition of process::mail::NegoStatusChange (RTTI, vtable slot 2): mail 27
+0x1413b1850	Mail_Cond_ReceiveOfferCoachML	probable	no	condition of process::mail::ReceiveOfferCoachML (RTTI, vtable slot 2): mail 28, 29
+0x1413b1ef0	Mail_Cond_ReceiveOfferNationalCoachML	probable	no	condition of process::mail::ReceiveOfferNationalCoachML (RTTI, vtable slot 2): mail 30
+0x1413b21d0	Mail_Cond_RejectOfferCoachML	probable	no	condition of process::mail::RejectOfferCoachML (RTTI, vtable slot 2): mail 31
+0x1413ae650	Mail_Cond_InfoLeaveInTeam	probable	no	condition of process::mail::InfoLeaveInTeam (RTTI, vtable slot 2): mail 33
+0x1413b2460	Mail_Cond_RentalBackML	probable	no	condition of process::mail::RentalBackML (RTTI, vtable slot 2): mail 34; message 0x1D
+0x1413b0170	Mail_Cond_NewJoinMLBL	probable	no	condition of process::mail::NewJoinMLBL (RTTI, vtable slot 2): mail 35
+0x1413b3fa0	Mail_Cond_WarningLootingTransStart	probable	no	condition of process::mail::WarningLootingTransStart (RTTI, vtable slot 2): mail 36; message 0x51
+0x1413ad740	Mail_Cond_EmergencyJoinML	probable	no	condition of process::mail::EmergencyJoinML (RTTI, vtable slot 2): mail 39; message 0x1E
+0x1413b33e0	Mail_Cond_ScoutingNone	probable	no	condition of process::mail::ScoutingNone (RTTI, vtable slot 2): mail 40; message 0xB
+0x1413b2710	Mail_Cond_RetireDecPlayerInTeam	probable	no	condition of process::mail::RetireDecPlayerInTeam (RTTI, vtable slot 2): mail 41
+0x1413b28e0	Mail_Cond_RetireMatchDecideML	probable	no	condition of process::mail::RetireMatchDecideML (RTTI, vtable slot 2): mail 42
+0x1413ad350	Mail_Cond_ContractUpdateML	probable	no	condition of process::mail::ContractUpdateML (RTTI, vtable slot 2): mail 43; message 0x65
+0x1413b25b0	Mail_Cond_RetireCoachML	probable	no	condition of process::mail::RetireCoachML (RTTI, vtable slot 2): mail 44; message 0x58
+0x1413b59d0	Mail_Cond_GuideStartBL	probable	no	condition of process::mail::GuideStartBL (RTTI, vtable slot 2): mail 45
+0x1413b5bd0	Mail_Cond_GuideStartOrTransDayBL	probable	no	condition of process::mail::GuideStartOrTransDayBL (RTTI, vtable slot 2): mail 46
+0x1413b6ba0	Mail_Cond_RequestUniNoClub	probable	no	condition of process::mail::RequestUniNoClub (RTTI, vtable slot 2): mail 50
+0x1413b6cd0	Mail_Cond_RequestUniNoClubWin	probable	no	condition of process::mail::RequestUniNoClubWin (RTTI, vtable slot 2): mail 51
+0x1413b7060	Mail_Cond_TodayMatchBL	probable	no	condition of process::mail::TodayMatchBL (RTTI, vtable slot 2): mail 53, 54, 55, 56, 57
+0x1413b5010	Mail_Cond_DecideChampionsCarnival	probable	no	condition of process::mail::DecideChampionsCarnival (RTTI, vtable slot 2): mail 58; message 0x5C
+0x1413b5670	Mail_Cond_GetSpecialAwardBL	probable	no	condition of process::mail::GetSpecialAwardBL (RTTI, vtable slot 2): mail 61
+0x1413b5e80	Mail_Cond_InjuryBL	probable	no	condition of process::mail::InjuryBL (RTTI, vtable slot 2): mail 62
+0x1413b5d30	Mail_Cond_HealedInjuryBL	probable	no	condition of process::mail::HealedInjuryBL (RTTI, vtable slot 2): mail 63
+0x1413b6230	Mail_Cond_NationalAnnouncementBL	probable	no	condition of process::mail::NationalAnnouncementBL (RTTI, vtable slot 2): mail 64
+0x1413b63b0	Mail_Cond_NationalSelectionBL	probable	no	condition of process::mail::NationalSelectionBL (RTTI, vtable slot 2): mail 65
+0x1413b6530	Mail_Cond_RappidGrowthSuccessBL	probable	no	condition of process::mail::RappidGrowthSuccessBL (RTTI, vtable slot 2): mail 66
+0x1413b52d0	Mail_Cond_GetNewPositionBL	probable	no	condition of process::mail::GetNewPositionBL (RTTI, vtable slot 2): mail 67
+0x1413b54a0	Mail_Cond_GetNewSkillBL	probable	no	condition of process::mail::GetNewSkillBL (RTTI, vtable slot 2): mail 68
+0x1413b4dd0	Mail_Cond_AlertReservationOffer	probable	no	condition of process::mail::AlertReservationOffer (RTTI, vtable slot 2): mail 70
+0x1413b6690	Mail_Cond_ReceiveOfferBL	probable	no	condition of process::mail::ReceiveOfferBL (RTTI, vtable slot 2): mail 71
+0x1413b68e0	Mail_Cond_ReceiveUpdateContractBL	probable	no	condition of process::mail::ReceiveUpdateContractBL (RTTI, vtable slot 2): mail 72
+0x1413b6a60	Mail_Cond_RejectOfferBL	probable	no	condition of process::mail::RejectOfferBL (RTTI, vtable slot 2): mail 73
+0x1413b7590	Mail_Cond_UpdateContractBL	probable	no	condition of process::mail::UpdateContractBL (RTTI, vtable slot 2): mail 74
+0x1413b5150	Mail_Cond_FailedContractBL	probable	no	condition of process::mail::FailedContractBL (RTTI, vtable slot 2): mail 75
+0x1413b6de0	Mail_Cond_RetireAnnounceBL	probable	no	condition of process::mail::RetireAnnounceBL (RTTI, vtable slot 2): mail 77
+0x1413b6f90	Mail_Cond_RetireOverBL	probable	no	condition of process::mail::RetireOverBL (RTTI, vtable slot 2): mail 80
+0x1413b15a0	Mail_Cond_RappidGrowthSuccessML	probable	no	condition of process::mail::RappidGrowthSuccessML (RTTI, vtable slot 2): mail 81
+0x1413b12e0	Mail_Cond_RappidGrowthRentalML	probable	no	condition of process::mail::RappidGrowthRentalML (RTTI, vtable slot 2): mail 82
+0x1413afa80	Mail_Cond_MonthlyRepport	probable	no	condition of process::mail::MonthlyRepport (RTTI, vtable slot 2): mail 83; message 0x62
+0x1413ad210	Mail_Cond_BestEleven	probable	no	condition of process::mail::BestEleven (RTTI, vtable slot 2): mail 84; message 0x63
+0x1413b3e90	Mail_Cond_UserTeamPlayerMVP	probable	no	condition of process::mail::UserTeamPlayerMVP (RTTI, vtable slot 2): mail 85; message 0xF
+0x1413adf90	Mail_Cond_GetSkillML	probable	no	condition of process::mail::GetSkillML (RTTI, vtable slot 2): mail 86
+0x1413adcf0	Mail_Cond_GetPlayStyleML	probable	no	condition of process::mail::GetPlayStyleML (RTTI, vtable slot 2): mail 87
+0x1413ade40	Mail_Cond_GetPositionML	probable	no	condition of process::mail::GetPositionML (RTTI, vtable slot 2): mail 88
+0x1413adb60	Mail_Cond_GetNickNameML	probable	no	condition of process::mail::GetNickNameML (RTTI, vtable slot 2): mail 89
+0x1413b2a00	Mail_Cond_RoleChangeML	probable	no	condition of process::mail::RoleChangeML (RTTI, vtable slot 2): mail 90; message 0x39
+0x1413af800	Mail_Cond_MonthlyGrowth	probable	no	condition of process::mail::MonthlyGrowth (RTTI, vtable slot 2): mail 91
+0x1413b2d90	Mail_Cond_Schedule	probable	no	condition of process::mail::Schedule (RTTI, vtable slot 2): mail 92
+0x1413ad800	Mail_Cond_FinanceReport	probable	no	condition of process::mail::FinanceReport (RTTI, vtable slot 2): mail 93
+0x1413b2bc0	Mail_Cond_ScenarioSeasonTaskBonus	probable	no	condition of process::mail::ScenarioSeasonTaskBonus (RTTI, vtable slot 2): mail 94; message 0x72
+0x1413b2cb0	Mail_Cond_ScenarioSeasonTaskFirst	probable	no	condition of process::mail::ScenarioSeasonTaskFirst (RTTI, vtable slot 2): mail 96; message 0x73
+0x1413b20f0	Mail_Cond_RejectLimitOver	probable	no	condition of process::mail::RejectLimitOver (RTTI, vtable slot 2): mail 97; message 0x6D
+0x1413b1f90	Mail_Cond_RecieveLooting	probable	no	condition of process::mail::RecieveLooting (RTTI, vtable slot 2): mail 98; message 0x52
+0x1413ada10	Mail_Cond_FreeTransfer	probable	no	condition of process::mail::FreeTransfer (RTTI, vtable slot 2): mail 99; message 0x53

@@ -384,7 +384,7 @@ bool regulation_complete(const World& w, int reg) {
 // +0x304 bit 6, not regs 10 / 0x4E in round 0x35), T1 wins; then the second leg's penalties, where level penalties give T1 the tie. The
 // winner side gets 0, the loser 1, a team on neither side 3. shortcut: a second leg with +4 bit 31 (the first leg's goals not added) is
 // not modelled: the loader does not keep the bit, and no knockout record of probes 42 and 51 has it (private-reference/b7/leg_bits.py).
-static int two_leg_outcome(const World& w, const Match& l1, const Match& l2, uint32_t team) {
+static int two_leg_outcome(const World& w, const Match& l1, const Match& l2, uint32_t team, bool level_is_drawn) {
   const auto done = [](const Match& x) { return x.played || x.recorded; };
   if (!done(l1) || !done(l2)) return 3;
   const int side = team == l1.home ? 0 : team == l1.away ? 1 : 2;  // Competition_MatchRecord_TeamSide on the first leg
@@ -397,7 +397,8 @@ static int two_leg_outcome(const World& w, const Match& l1, const Match& l2, uin
   const World::RegWords* r = reg_of(w, l2.reg);
   const bool special = (l2.reg == 10 || l2.reg == 0x4E) && l2.round == 0x35;
   const bool et_away = r && (r->w304 >> 6 & 1) && !special;  // +4 bit 28 holds: leg 1
-  if ((et_away && g2.et_away != 0) || g2.pen_away == g2.pen_home) return side == 2 ? 3 : side;
+  if (et_away && g2.et_away != 0) return side == 2 ? 3 : side;
+  if (g2.pen_away == g2.pen_home) return level_is_drawn ? 2 : side == 2 ? 3 : side;
   return decide(g2.pen_away, g2.pen_home);
 }
 
@@ -407,18 +408,29 @@ std::optional<int> team_match_outcome(const World& w, int record, uint32_t team)
   const Match& m = *it;
   const World::RegWords* r = reg_of(w, m.reg);
   if (!r) return 4;
-  // TieOutcome with its flag set: regulations 0x41, 0x54 and 0x55 take another path (unread); a single-leg round
-  // (Competition_Regulation_IsSingleLegRound: types 1 and 4 always) reads the slot's match through 0x1414E19B0.
-  if (m.reg == 0x41 || m.reg == 0x54 || m.reg == 0x55 || (r->type != 1 && r->type != 3 && r->type != 4)) return std::nullopt;
+  // TieOutcome with its flag set: a single-leg round (Competition_Regulation_IsSingleLegRound: types 1 and 4 always) reads the slot's match through
+  // 0x1414E19B0. In the play-offs 0x41, 0x54 and 0x55 a level tie goes to the club that stands higher in their league.
+  if (r->type != 1 && r->type != 3 && r->type != 4) return std::nullopt;
+  const bool play_off = m.reg == 0x41 || m.reg == 0x54 || m.reg == 0x55;
+  const auto by_table = [&](int outcome, uint32_t first) {
+    if (!play_off || outcome != 2) return outcome;
+    // shortcut: the league comes from the club; the game finds the play-off's league from its regulation (0x141542F50).
+    for (const auto& place : reg_table(w, first_league_regulation(w, first))) {
+      if (place.team == team) return 0;
+      if (place.team == m.home || place.team == m.away) return 1;
+    }
+    return team == first ? 0 : 1;
+  };
   // shortcut: the game reads the day slot's third match id; for these single-leg rounds it is taken to be this record (probable).
   // Competition_MatchRecord_TeamSide (0x140FC12A0): 0 home, 1 away, 2 neither.
   // shortcut: a knockout (type 3) round's leg rule is taken from the record's leg bits (+4 bits 28-29: 2 single, 0 first, 1 second leg),
   // which the filing writes from Competition_Regulation_IsSingleLegRound, instead of evaluating that function.
-  if (r->type != 3 || m.rules.leg == 2) return match_record_outcome(m, team == m.home ? 0 : team == m.away ? 1 : 2);
+  if (r->type != 3 || m.rules.leg == 2) return by_table(match_record_outcome(m, team == m.home ? 0 : team == m.away ? 1 : 2), m.home);
   // Two legs: the slot's ids 0 and 1. A tie without its other leg is not decided.
   const auto other = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& x) { return legs_of_one_tie(m, x); });
   if (other == w.matches.end()) return std::nullopt;
-  return m.rules.leg == 0 ? two_leg_outcome(w, m, *other, team) : two_leg_outcome(w, *other, m, team);
+  const Match &l1 = m.rules.leg == 0 ? m : *other, &l2 = m.rules.leg == 0 ? *other : m;
+  return by_table(two_leg_outcome(w, l1, l2, team, play_off), l1.home);
 }
 
 pes::competition::VenueReg venue_reg_of(const World& w, int reg) {

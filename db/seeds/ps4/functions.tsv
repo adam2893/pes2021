@@ -219,3 +219,5 @@
 0x2d30200	ScenarioJudge_Other_21_Test	probable	0x142192720	probable	guess	2026-12-24: judge of scene 202 in the PS4 task table (24-byte rows) and in the Windows type information; same id order for all 205
 0x2d30240	ScenarioJudge_Other_22_Test	probable	0x142192760	probable	guess	2026-12-24: judge of scene 203 in the PS4 task table (24-byte rows) and in the Windows type information; same id order for all 205
 0x2d30460	ScenarioJudge_Other_23_Test	probable	0x142192930	probable	guess	2026-12-24: judge of scene 204 in the PS4 task table (24-byte rows) and in the Windows type information; same id order for all 205
+0x133fc70	EventSpecialTitleListener_DayStep	probable	0x140fc6cb0	probable	probable	2026-12-24: same events, order and slots as the Windows day step; its inlined test for publishing UEFA (all three decided places hold a player) stands for the Windows call that is not read
+0x13403f0	EventSpecialTitleListener_Construct	probable	0x140fc69f0	probable	probable	2026-12-24: five sets, three places, factor 0.9, class table 0x48EA260 for UEFA

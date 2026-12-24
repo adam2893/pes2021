@@ -2,6 +2,13 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 147, **S1d integration 2 approved** (2026-12-25, user; "Approved." and a pasted text):
+  - The results of chain s147r are the new references ag5 (main, idle), fd6 (career defaults) and ia2ag5 (scripted users); the previous references stay. Merge `s1d-catalogue` into master, push, full chain after the merge.
+  - The first answer to every story scene is approved for unattended automatic careers only: an automation policy, not behaviour of the original. The original's pause and answers stay for played careers; scripted tests can answer differently and check the consequences; the differences in automatic careers are documented (`docs/s1d-plan.md` section 5).
+  - Save version 36 and the refusal of older saves are accepted at this stage. The version history is kept; reading old saves stays in its milestone (HOST-2, S2).
+  - Before the formal closing: chain after the merge, confirmation of the star-player wage, an accounting of all 205 scenes, the 18 unassigned scenes in a later milestone or a presentation backlog (no S1d blocker), evidence types kept apart, dashboard, consolidated report, obligations and handoff updated.
+  - S1d is not widened for optional scene fidelity or unrelated differences. **If all criteria after the merge hold, the formal closing of S1d is approved.**
+  - Then a plan for S1e: packages, dependencies, runtime needs, consolidated implementation and verification, estimated human involvement; automation first, few manual sessions on the test machine.
 - Session 147, **S1d integration 1 approved** (2026-12-24, user; "Approved." and a pasted text):
   - The results of chain s147p are the new references ag4 (main, idle), fd5 (career defaults) and ia2ag4 (scripted users); the previous references stay.
   - Merge `s1d-catalogue` up to commit 2efec74 into master, full chain after the merge, dashboard and baseline history updated.

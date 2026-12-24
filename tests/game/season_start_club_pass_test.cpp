@@ -30,6 +30,7 @@
 #include <vector>
 
 #include "ml/date.h"
+#include "ml/scene_automation.h"
 #include "ml/season_run.h"
 #include "ml/world_diff.h"
 #include "pc/construct_world.h"
@@ -110,7 +111,8 @@ int main() {
     {
       ml::World step = made.world;
       competition::Xorshift128 g = rng;
-      const ml::MlOptions o = ml::career_options(step);
+      ml::MlOptions o = ml::career_options(step);
+      o.scene_answer = ml::first_answer();
       ml::career_loaded(step, t, o);
       const auto rep = ml::run_until(step, t, g, august, o);
       CHECK(rep.steps == 1 && rep.preseason_deals == c.deals && g.s == c.august);
@@ -134,6 +136,7 @@ int main() {
     w.day = ml::day_of_year(august);
     w.august_start = false;
     ml::MlOptions agents;
+    agents.scene_answer = ml::first_answer();
     agents.agent_transfers = true;
     if (!c.first_window) ml::career_loaded(w, t, agents);  // the persistent index of the exact check below, built before the pass
     size_t clubs = 0;
@@ -169,6 +172,7 @@ int main() {
     ml::World w = created.world;
     competition::Xorshift128 rng = created.rng;
     ml::MlOptions o;
+    o.scene_answer = ml::first_answer();
     o.agent_transfers = agents;
     ml::career_loaded(w, t, o);
     const auto july = ml::run_until(w, t, rng, ml::make_date(2020, 7, 31), o);
@@ -197,6 +201,7 @@ int main() {
     competition::Xorshift128 rng;
     rng.s = kCareers[2].august;
     ml::MlOptions o;
+    o.scene_answer = ml::first_answer();
     o.agent_transfers = agents;
     ml::career_loaded(w, t, o);
     ml::run_until(w, t, rng, ml::make_date(2020, 8, 31), o);
@@ -217,6 +222,7 @@ int main() {
       auto c = platform::construct_world(fs, exe, 136, 0x049DA7B3, ml::World{}, cs);
       CHECK(c.world.date == ml::make_date(2020, 1, 1));
       ml::MlOptions o;
+      o.scene_answer = ml::first_answer();
       o.agent_transfers = agents;
       ml::career_loaded(c.world, t, o);
       ml::run_until(c.world, t, c.rng, ml::make_date(2020, 1, 31), o, [&](const ml::RunEvent& e, const ml::World&, const competition::Xorshift128&) {

@@ -139,8 +139,8 @@ Related classes for the reading: `mode::offline::ScenarioFuncJudge`, `ScenarioFu
 
 Two tables hold one row per item; the columns are explained here. Both are generated from private tools (`private-reference/s1d/make_messages.py`, `make_scenes.py`); evidence and addresses: FINDINGS, entry of 2026-12-24 "S1d package A".
 
-- `docs/s1d-messages.tsv`: 88 message ids. `lifetime` = which purges the message survives, `mode` = ML, BAL (Become a Legend) or both, `port_today` = whether the rule behind the message exists in the port, `package` = where it is handled, `mail_class` = the game's class that shows it.
-- `docs/s1d-scenes.tsv`: 205 story scenes. `stage` = who can support it, `pass` = 0 for the daily pass and 1 for the second pass (31 scenes, 28 of them locker room), `series` / `next_series` = the story line, `start` = open or locked at career start, `effect_values` = the effect row (f followers in percent, a match point factor, b morale, one value per answer; c = who gets the credit), `inputs` = the named career values the test reads, `unnamed_inputs` = how many more functions it calls.
+- `docs/s1d-messages.tsv`: 88 message ids. `lifetime` = which purges the message survives, `mode` = ML, BAL (Become a Legend) or both, `port_today` = whether the rule behind the message exists in the port, `package` = where it is handled, `mail_class` = the game's class that shows it. `mail` = the number of the mail that tells the message (position in the game's list of 100), with static or capture (number of captured mails equal field by field); none = no mail condition looks at it; empty = the message belongs to a later stage and its mail was not read.
+- `docs/s1d-scenes.tsv`: 205 story scenes. `stage` = who can support it, `pass` = 0 for the daily pass and 1 for the second pass (31 scenes, 28 of them locker room), `series` / `next_series` = the story line, `start` = open or locked at career start, `effect_values` = the effect row (f followers in percent, a match point factor, b morale, one value per answer; c = who gets the credit), `inputs` = the named career values the test reads, `unnamed_inputs` = how many more functions it calls, `status` / `career_effect` / `evidence` / `milestone` = how the port stands (next section "Accounting of the 205 scenes").
 
 ### Messages
 
@@ -174,6 +174,31 @@ No id seen in a capture is without a poster. Every message is removed at the nex
 | Dismissal group (S1e) | 5 |
 | Need a player's match statistics (match engine) | 6 |
 | Become a Legend only | 5 |
+
+### Accounting of the 205 scenes (2026-12-25, for the closing of S1d)
+
+Every scene has one status in `docs/s1d-scenes.tsv`; the numbers below are counted from that table by its generator.
+
+| Status | Scenes | Changes the career | Milestone of what is missing |
+|---|---|---|---|
+| **Implemented** | **104** | 54: 35 followers, match point factor or morale; 17 the season's objective; 1 the price of a player (71); 1 the dismissal (33: shown, its effect is not ported) | none; scene 33's effect S1e |
+| **Deferred: match engine** | 6 | all 6 (followers, factor) | match engine: 46, 47, 62 to 65 need a player's match statistics |
+| **Deferred: dismissal** | 5 | 3 of 5 (149 and 150 only tell it) | S1e: 149 to 153 |
+| **Deferred: presentation backlog** | 18 | none | UI milestone, obligation S1D-11: 66 to 70, 72, 74, 76 to 84, 184, 204 |
+| **Unsupported: other game mode** | 5 | none | none: 180, 181 and 200 to 202 are shown in Become a Legend only |
+| **Never shown by the original** | 67 | none | none: the test is the constant "no" |
+| **Together** | **205** | | |
+
+Evidence, kept apart (column `evidence`):
+
+| Part | Runtime-confirmed (captures) | Emulator-confirmed | Static only |
+|---|---|---|---|
+| Condition of the 104 | 4: scenes 2 and 9 (probe 56), 4 and 11 (probe 115); these are in the emulator's count too | 103 | 1: scene 71 (reading and unit test) |
+| Effect at the close | the same 4 | none | the others that have one: effect table and disassembly |
+| Order, series rule, records | first stop of two careers: all 205 states equal | | the opening of the next series: PS4 build and captures, probable |
+| Status of the 101 others | | | all: the test's code was read |
+
+Of the 104, 40 are only shown, recorded and read by later scenes; 10 more only post a message.
 
 | Group (real / all) | When |
 |---|---|

@@ -86,11 +86,10 @@ int32_t season_vary(int32_t v, int draw);
 // is a base by its rating at the registered position (r = 0..65: 13 r; 66..75: 828 r - 52,975; 76..85: 2175 r - 154,000; 86 up: 16,625 r
 // - 1,382,250) times a clamped factor, trunc, clamped to [0, 99,999,900]. factor = (f13c - 1000) / 10000 + 1 + (rank_byte - 5) / 20 +
 // (5 - tier) / 20 (tier 0 gives 0) + (min(f30, 7) - 4) / 20 + f149 / 500, clamped to [0.1, 100]; the rank and tier terms exist only when
-// the value is asked for a team (team_valid; rank_byte = the club's club-ranking entry byte +0xE, 0 when it has none). Not ported: the
-// four star-player terms of FUN_141568D00 (zero for ordinary players). A record whose +0x170 is above 0 (29 in the world) takes
+// the value is asked for a team (team_valid; rank_byte = the club's club-ranking entry byte +0xE, 0 when it has none). star_terms: awards.h. A record whose +0x170 is above 0 (29 in the world) takes
 // career_values.h finance_player_wage instead. confirmed: probe 48 dump 6, 803 of 805 reset retirees (509 kept, 294 free; the 2 others have
 // +0x170 set) and 5009 of 5029 CPU renewals (rating before the season's development, f13c after it).
-struct WageInput { int rating = 0; uint32_t f13c = 0; int f30 = 0; int f149 = 0; bool team_valid = false; int rank_byte = 0; int tier = 0; };
+struct WageInput { int rating = 0; uint32_t f13c = 0; int f30 = 0; int f149 = 0; bool team_valid = false; int rank_byte = 0; int tier = 0; float star_terms = 0.0f; };
 int32_t player_value(const WageInput& in);
 
 // The f13c a new or re-signed record gets (FUN_141514C40, FUN_140EEA9C0): max(0, ((rating - 60) + 2 min(f30, 7)) x 5), at most 3000.

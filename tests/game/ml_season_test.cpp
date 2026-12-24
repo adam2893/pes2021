@@ -16,6 +16,7 @@
 #include "ml/ml_day.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
+#include "ml/scene_automation.h"
 #include "ml/season_build.h"
 
 static int fails = 0;
@@ -73,6 +74,7 @@ int main() {
   pes::competition::Xorshift128 rng;
   rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
   pes::ml::MlOptions opt;
+  opt.scene_answer = pes::ml::first_answer();
   opt.sim_user_matches = true;
   int steps = 0;
   size_t played = 0, playoffs = 0;

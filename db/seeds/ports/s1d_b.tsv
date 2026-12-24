@@ -12,3 +12,15 @@
 0x140f1b5c0	reimplemented	exact	src/game/scout/scout_day.cpp scout_post_day	posts and empties the found list
 0x140ee6b70	reimplemented	exact	src/game/ml/user_commands.cpp counter_rounds	disassembly; probe 101 (1 after a counter-offer); user_commands_unit
 0x140b6f170	reimplemented	behavioural	src/game/ml/user_commands.cpp set_player_listing	the two record bits and message 0x37; the tracker slot's two bytes are not held
+0x140fc6cb0	reimplemented	exact	src/game/ml/players_of_year.cpp players_of_year_day	spec_players_of_year.py: the original day step on probe 77 states equal in places, votes, noted players and draws; test players_of_year on captures; without the coach of the year and the marks of 0x140FCD3E0 (S1D-9)
+0x140fd45f0	reimplemented	exact	src/game/ml/players_of_year.cpp players_of_year_day	spec_players_of_year.py: the original day step on probe 77 states equal in places, votes, noted players and draws; test players_of_year on captures
+0x140fd4ed0	reimplemented	exact	src/game/ml/players_of_year.cpp decide_afc	spec_players_of_year.py: the original day step on probe 77 states equal in places, votes, noted players and draws; test players_of_year on captures; a player of the league's teams stands for one with the league in his entries
+0x140fd72c0	reimplemented	exact	src/game/ml/players_of_year.cpp world_candidates	spec_players_of_year.py: the original day step on probe 77 states equal in places, votes, noted players and draws; test players_of_year on captures (candidate lists of 67 and 57 players)
+0x140fd41a0	reimplemented	exact	src/game/ml/players_of_year.cpp decide_by_rating	spec_players_of_year.py: the original day step on probe 77 states equal in places, votes, noted players and draws; test players_of_year on captures
+0x140fd34f0	reimplemented	exact	src/game/ml/players_of_year.cpp best_of_leagues	spec_players_of_year.py: the original day step on probe 77 states equal in places, votes, noted players and draws; test players_of_year on captures
+0x140fd46d0	reimplemented	exact	src/game/ml/players_of_year.cpp sort_with_draws	spec_players_of_year.py: the original day step on probe 77 states equal in places, votes, noted players and draws; test players_of_year on captures
+0x140fd30f0	reimplemented	exact	src/game/ml/players_of_year.cpp publish	spec_players_of_year.py: the original day step on probe 77 states equal in places, votes, noted players and draws; test players_of_year on captures
+0x140fd29e0	reimplemented	behavioural	src/game/ml/players_of_year.cpp any_three	decompile; reached in no compared state
+0x140ebc8f0	reimplemented	behavioural	src/game/ml/career_texts.cpp mail_title, mail_body	numbers and values instead of written text; test career_texts: every text of every mail in four languages
+0x1413b41c0	reimplemented	exact	src/game/ml/career_texts.cpp mail_of	decompile; one captured injury mail with a derby equal
+0x140f34ec0	reimplemented	behavioural	src/game/ml/career_texts.cpp scene_lines	order, places, styles and values of all 205 scenes as rows; the draw of three scenes is the caller's (scene_text_draw, S1D-10); decompile only

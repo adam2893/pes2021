@@ -21,6 +21,10 @@
 //     style_of_key[target]. Covered on two seeds (final draw below 50 and not).
 //  7. training_default_kind (session 93, PS4 twins of MLUser_Training_DefaultKind/Helper): style key 0 -> 0, a style above 0x15 -> 0,
 //     keys 14, 15, 17, 18 -> 15, 17, 18, 14, every other key 1..21 -> itself.
+//  9. skill_training_step (0x1412E0CC0, 0x1412DCAE0, bonus 0x14153B020) with set_skill_training and drop_skill_targets: a skill of n sessions is learned
+//     after exactly n days, n - 10 with trait 2 in his role, n - 5 with trait 3 in the club (both add); then the field is 1, kSkillLearned is posted once
+//     with the player and the field, and the target is free. An injured player waits. One target in the squad; none for a skill he has or a player outside the
+//     table. The season's sweep keeps the target of a player at the user's club only.
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -28,6 +32,7 @@
 
 #include "ml/career_contracts.h"
 #include "ml/dev_phase.h"
+#include "ml/messages.h"
 #include "ml/user_training.h"
 #include "pc/exe_tables.h"
 
@@ -202,11 +207,65 @@ int main() {
     d.f[0x3B] = 0x16;
     CHECK(pes::ml::training_default_kind(d, tt) == 0);
   }
+  // 9.
+  {
+    using namespace pes::ml;
+    MlTables t;
+    t.boost.cls.assign(23, 0);
+    t.boost.traits.assign(23, {16, 16, 16, 16, 16});
+    t.boost.traits[2][0] = 2;
+    t.boost.traits[3][1] = 3;
+    t.training.skill_sessions[79 - 60] = 60;
+    t.training.skill_sessions[82 - 60] = 45;
+    World w;
+    w.teams.resize(2);
+    w.teams[0].handle = 0x14000; w.teams[0].user = true; w.teams[0].roster = {0, 1};
+    w.teams[1].handle = 0x18001; w.teams[1].roster = {2};
+    w.players.resize(3);
+    w.dev.resize(3);
+    w.training.resize(4);
+    w.messages.resize(4);
+    for (auto& m : w.messages) message_clear(m);
+    for (uint32_t i = 0; i < 3; ++i) {
+      w.players[i].id30 = 100 + i;
+      w.players[i].team0 = w.teams[i < 2 ? 0 : 1].handle;
+      w.dev[i].phase = 1;
+      w.training[i].ref = uint64_t(100 + i) << 32 | i;
+    }
+    const auto days_to_learn = [&](World x, int field) {
+      int days = 0;
+      while (days < 100 && x.training[0].skill != kNoSkill) { skill_training_step(x, t, 1); ++days; }
+      const auto& m = x.messages[0];
+      CHECK(x.dev[0].f[size_t(field)] == 1 && m.id == msg::kSkillLearned && uint32_t(m.a & 0xFFFF) == 0 && m.w28 == field && x.messages[1].id == 0xFF);
+      return days;
+    };
+    CHECK(set_skill_training(w, 1, 82) && set_skill_training(w, 0, 82) && w.training[1].skill == kNoSkill && w.training[0].skill == 82);
+    CHECK(days_to_learn(w, 82) == 45);
+    CHECK(set_skill_training(w, 0, 79) && days_to_learn(w, 79) == 60);
+    World x = w;
+    x.dev[0].phase = 2;
+    CHECK(days_to_learn(x, 79) == 50);
+    x.dev[1].phase = 3;
+    CHECK(days_to_learn(x, 79) == 45);
+    x.players[0].days_out = 3;
+    skill_training_step(x, t, 1);
+    CHECK(x.training[0].acc[79] == 0 && x.training[0].skill == 79);
+    x = w;
+    x.dev[0].f[82] = 1;
+    CHECK(!set_skill_training(x, 0, 82) && !set_skill_training(x, 3, 82) && !set_skill_training(x, 0, 59) && x.training[0].skill == 79);
+    CHECK(set_skill_training(x, 0, kNoSkill) && x.training[0].skill == kNoSkill);
+    CHECK(set_skill_training(x, 2, 79));
+    drop_skill_targets(x);
+    drop_skill_targets(w);
+    CHECK(x.training[2].skill == kNoSkill && w.training[0].skill == 79);
+  }
   // 6.
   if (const char* data = std::getenv("PES_DATA")) {
     const auto x = pes::platform::read_training_tables(std::string(data) + "/../PES2021.exe");
     CHECK(x.complete());
     CHECK(x.apply_scale == 0.2f);
+    CHECK(x.skill_sessions[67 - 60] == 30 && x.skill_sessions[79 - 60] == 60 && x.skill_sessions[82 - 60] == 45);
+    CHECK(std::all_of(x.skill_sessions.begin(), x.skill_sessions.end(), [](int32_t n) { return n == 30 || n == 45 || n == 60; }));
     CHECK(!x.caps.empty() && x.caps[0] == (std::array<int32_t, 5>{1, 1, 2, 5, 7}));
     auto k = x.style_keys;
     std::sort(k.begin(), k.end());

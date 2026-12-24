@@ -2,6 +2,7 @@
 // (run_season_switch_pre: loan returns, renewals, switch-day deals), the part after it (run_season_switch_post: retirement, development,
 // leavers, winter flags, fallback renewals, regens, finance), both together (run_season_switch), and the wage rule. Public API in ml_day.h.
 #include "ml/ml_day.h"
+#include "ml/awards.h"
 #include "ml/messages.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
@@ -75,6 +76,7 @@ int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team, int ag
   in.f13c = p.f13c;
   in.f30 = w.dev[idx].f[0x30];
   in.f149 = p.f149;
+  if (w.dev[idx].state != 6) in.star_terms = star_terms(w, idx);
   if (team >= 0) {
     in.team_valid = true;
     const auto it = w.club_rank_byte.find(w.teams[size_t(team)].handle);
@@ -485,6 +487,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
     p.w13c = (p.w13c & ~((1u << 26) | 0xFu)) | 4u;
     w.dev[idx].state = 4;
   }
+  drop_skill_targets(w);
   // 4. Winter retirement flags for the 1 February window, rolled on 30 June (probe 42: 562 of the 6,251 month-1 club
   // players, from 7 % at 27 to 38 % at 36, none under 26). Rolled here when the world does not hold them yet.
   if (!after_30_june) {

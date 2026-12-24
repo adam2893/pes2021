@@ -16,6 +16,7 @@
 namespace pes::ml {
 namespace {
 
+constexpr size_t kInterestScene = 71;  // a club has shown interest in one of his players
 constexpr uint32_t kNone = 0xFFFFFFFFu;  // Team_InvalidHandle as the World holds it
 
 bool same_team(uint32_t a, uint32_t b) { return a == b; }                // index and id: the whole handle
@@ -51,8 +52,10 @@ std::optional<float> trait_factor(PickContext& c, uint32_t player) {
   return std::find(tr.begin(), tr.end(), 13) != tr.end() ? 1.3f : 1.0f;  // value 16 (none) never equals 13
 }
 
+}  // namespace
+
 // sub_140F65E70: the valuation's draw gate. Short-circuit order as the decompile: row float +0x14 first (no further work below 0.0001).
-std::optional<bool> draw_gate(PickContext& c, const PickRecord& r) {
+std::optional<bool> event_draw_gate(PickContext& c, const PickRecord& r) {
   const World& w = c.w;
   if (r.player >= w.players.size()) return false;
   const auto& row = c.t.pe.rows[size_t(r.type)];
@@ -67,8 +70,6 @@ std::optional<bool> draw_gate(PickContext& c, const PickRecord& r) {
   if (!(rank0 == 9 || scout::ranking_byte(w, mgr) < rank0)) return false;
   return w.renewal_setting > 2;  // EditData byte +0x1789486
 }
-
-}  // namespace
 
 void reset_manager_lists(PickManagerLists& l) { l = PickManagerLists{}; }
 
@@ -124,9 +125,14 @@ std::optional<int32_t> event_valuation(PickContext& c, const PickRecord& r) {
   const int32_t v14 = int32_t(float(base) * row.value_factor);
   const std::optional<int32_t> cap = offer_fee_cap(w, c.t, r.player, mgr);  // sub_140EEBDC0
   if (!cap) { add_issue(c.issues, "player event valuation: the fee cap is not decidable (the user entries are unknown)"); return std::nullopt; }
-  // Owner table entry 71 (+12 == 1 and +28 == the player: the value is lowered to the cap and returned): not ported, read as not set.
-  add_issue(c.issues, "player event valuation: EditData owner table entry 71 not modelled (read as not set)");
-  const std::optional<bool> gate = draw_gate(c, r);
+  // Story scene 71 about this player has been shown this season (its record +0xC == 1, +0x1C the player): the manager knows, and the club pays.
+  if (w.scenes.size() <= kInterestScene) {
+    add_issue(c.issues, "player event valuation: no scene records (scene 71 read as not shown)");
+  } else {
+    const SceneRecord& s = w.scenes[kInterestScene];
+    if (s.state == SceneRecord::Shown && s.player == (uint64_t(w.players[r.player].id30) << 32 | r.player)) return *cap > 0 && *cap < v14 ? *cap : v14;
+  }
+  const std::optional<bool> gate = event_draw_gate(c, r);
   if (!gate) return std::nullopt;
   if (*gate && int(c.rng.below(10000)) < int(row.gate * 10000.0f)) return std::min(r.value, *cap);
   const std::optional<float> f = trait_factor(c, r.player);

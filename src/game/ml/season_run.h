@@ -46,9 +46,12 @@ struct RunReport {
   size_t steps = 0;            // run_day calls
   size_t switches = 0;         // season switches (each with its build and its 1 July window day)
   size_t preseason_deals = 0;  // all summer window deals, 1 July included
+  int waiting_scene = -1;      // without MlOptions::scene_answer: the story scene the run stopped at; close it (ml/scenes.h) and run on
+  SceneReport scenes;          // without MlOptions::scene_answer: the scenes of the stops the run came to
 };
 
-// Advances the world until its date reaches `until` (a date word) or `max_steps` run_day calls have run, whichever comes first.
+// Advances the world until its date reaches `until` (a date word), `max_steps` run_day calls have run or a story scene waits for the manager,
+// whichever comes first.
 //  - Every step's stop is run_day's own next stop (next_stop_day), cut to the next 1 July and to `until`; opt.stop_date is ignored and
 //    the other options pass through to run_day unchanged.
 //  - A step that reaches 1 July is followed, before anything else, by run_season_switch_pre, season_team_keys, run_season_build,

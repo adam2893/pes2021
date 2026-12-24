@@ -21,3 +21,6 @@
 0x140fd46d0	reimplemented	exact	src/game/ml/players_of_year.cpp sort_with_draws	spec_players_of_year.py: the original day step on probe 77 states equal in places, votes, noted players and draws; test players_of_year on captures
 0x140fd30f0	reimplemented	exact	src/game/ml/players_of_year.cpp publish	spec_players_of_year.py: the original day step on probe 77 states equal in places, votes, noted players and draws; test players_of_year on captures
 0x140fd29e0	reimplemented	behavioural	src/game/ml/players_of_year.cpp any_three	decompile; reached in no compared state
+0x140ebc8f0	reimplemented	behavioural	src/game/ml/career_texts.cpp mail_title, mail_body	numbers and values instead of written text; test career_texts: every text of every mail in four languages
+0x1413b41c0	reimplemented	exact	src/game/ml/career_texts.cpp mail_of	decompile; one captured injury mail with a derby equal
+0x140f34ec0	reimplemented	behavioural	src/game/ml/career_texts.cpp scene_lines	order, places, styles and values of all 205 scenes as rows; the draw of three scenes is the caller's (scene_text_draw, S1D-10); decompile only

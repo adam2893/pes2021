@@ -7,3 +7,4 @@
 0x140fc7150	stub of a relocated body that is not on the list of ordinary functions, so it is not read; the PS4 twin of its caller shows "all three decided places hold a player" (2026-12-25)
 0x1445b10c0	body of EventSpecialTitleListener_Construct (thunk 0x140FC69F0), relocated region outside the catalogued starts
 0x144b264d0	body of SquadNews_AddRef (thunk 0x141587EA0), relocated region outside the catalogued starts
+0x140f3d580	further conversation texts, not read (S1D-10): cited as an open point only

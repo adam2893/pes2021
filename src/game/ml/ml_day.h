@@ -32,6 +32,7 @@
 #include "competition/fixtures.h"
 #include "ml/finance.h"
 #include "ml/scenes.h"
+#include "ml/text_tables.h"
 #include "ml/title_race.h"
 #include "ml/objectives.h"
 #include "ml/player_event.h"
@@ -613,6 +614,7 @@ struct MlTables {
   struct OwnerReward { int key = 0, amount = 0; bool f1 = false, f2 = false; };  // FUN_140FB62E0's 12 rows (0x1427FD890)
   std::vector<OwnerPair> owner_pairs;
   SceneTables scenes;  // the story scenes (ml/scenes.h); not part of complete()
+  TextTables texts;    // mails to text numbers (ml/career_texts.h); not part of complete()
   std::vector<OwnerReward> owner_rewards;
   struct BonusRow { int reg = 0, stage = 0, amount = 0; };
   // Calendar_EventsForDate's static table (FUN_141575D40: 200 rows of 20 bytes at 0x14298A9E0): month, day, event type, flags +8 and +9,

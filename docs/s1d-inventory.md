@@ -139,7 +139,7 @@ Related classes for the reading: `mode::offline::ScenarioFuncJudge`, `ScenarioFu
 
 Two tables hold one row per item; the columns are explained here. Both are generated from private tools (`private-reference/s1d/make_messages.py`, `make_scenes.py`); evidence and addresses: FINDINGS, entry of 2026-12-24 "S1d package A".
 
-- `docs/s1d-messages.tsv`: 88 message ids. `lifetime` = which purges the message survives, `mode` = ML, BAL (Become a Legend) or both, `port_today` = whether the rule behind the message exists in the port, `package` = where it is handled, `mail_class` = the game's class that shows it.
+- `docs/s1d-messages.tsv`: 88 message ids. `lifetime` = which purges the message survives, `mode` = ML, BAL (Become a Legend) or both, `port_today` = whether the rule behind the message exists in the port, `package` = where it is handled, `mail_class` = the game's class that shows it. `mail` = the number of the mail that tells the message (position in the game's list of 100), with static or capture (number of captured mails equal field by field); none = no mail condition looks at it; empty = the message belongs to a later stage and its mail was not read.
 - `docs/s1d-scenes.tsv`: 205 story scenes. `stage` = who can support it, `pass` = 0 for the daily pass and 1 for the second pass (31 scenes, 28 of them locker room), `series` / `next_series` = the story line, `start` = open or locked at career start, `effect_values` = the effect row (f followers in percent, a match point factor, b morale, one value per answer; c = who gets the credit), `inputs` = the named career values the test reads, `unnamed_inputs` = how many more functions it calls.
 
 ### Messages

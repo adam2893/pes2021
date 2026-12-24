@@ -548,6 +548,22 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
     for (size_t i = 0; i < 10; ++i) t.scenes.follower_rank[i] = std::bit_cast<float>(pe_u32(raw, i * 4));
   if (const std::string raw = pe_read(exe, 0x1429910C8, 28); raw.size() == 28)
     for (size_t i = 0; i < 3; ++i) t.scenes.star_followers[i] = int32_t(pe_u32(raw, i * 4)), t.scenes.star_followers_low[i] = int32_t(pe_u32(raw, 16 + i * 4));
+  // The mails' texts (ml/text_tables.h).
+  const auto line = [](const std::string& raw, size_t at) {
+    pes::ml::TextTables::Line l{pe_u32(raw, at), {}};
+    for (size_t k = 0; k < 4; ++k) l.values[k] = int(pe_u32(raw, at + 4 + 4 * k));
+    return l;
+  };
+  if (const std::string rows = pe_read(exe, 0x1427E3400, 100 * 88), from = pe_read(exe, 0x1427E2F50, 100 * 12); rows.size() == 100 * 88 && from.size() == 100 * 12)
+    for (size_t i = 0; i < 100; ++i)
+      t.texts.mails.push_back({line(rows, i * 88 + 4), {line(rows, i * 88 + 24), line(rows, i * 88 + 44), line(rows, i * 88 + 64)}, int(pe_u32(from, i * 12 + 8))});
+  for (auto [va, n, dst] : {std::tuple<uint64_t, size_t, std::vector<pes::ml::TextTables::Name>*>{0x1427D3770, 7, &t.texts.injuries}, {0x1427D37A8, 4, &t.texts.statuses}})
+    if (const std::string raw = pe_read(exe, va, n * 8); raw.size() == n * 8)
+      for (size_t i = 0; i < n; ++i) dst->push_back({int(pe_u32(raw, i * 8)), pe_u32(raw, i * 8 + 4)});
+  if (const std::string raw = pe_read(exe, 0x1427D37D0, 30 * 4); raw.size() == 30 * 4)
+    for (size_t i = 0; i < 30; ++i) t.texts.places.push_back(pe_u32(raw, i * 4));
+  if (const std::string raw = pe_read(exe, 0x142984D30, 23 * 12); raw.size() == 23 * 12)
+    for (size_t i = 0; i < 23; ++i) t.texts.roles.push_back(pe_u32(raw, i * 12));
   // Finance_MatchBonusAmount's table (0x14298A290): 37 rows of {reg, stage code, amount}, 12 bytes each.
   if (const std::string raw = pe_read(exe, 0x14298A290, 37 * 12); raw.size() == 37 * 12)
     for (size_t i = 0; i < 37; ++i)

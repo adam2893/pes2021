@@ -1,7 +1,7 @@
 # S1d plan: news, messages and story events
 
 Status: **approved by the user on 2026-12-24** (order of work and the rules in section 6). Package A is done; this is the one update of the plan that was agreed for after it.
-**Packages B and C are written** (2026-12-24, FINDINGS "S1d packages B and C"). Two departures from this plan: messages 0x1D and 0x52 are read and unit-tested but not run in the emulator, because no capture holds the tracker's runtime objects; 0x4F moved to package D. **Package D is written** (2026-12-24, FINDINGS "S1d package D"; the rules no capture shows agree with the original code in the emulator, 8,672 cases), without the emergency signing (S1D-6), message 0x3A (S1D-7) and, at first, the players of the year (S1c-D2; written 2026-12-25, FINDINGS "S1d package D, the players of the year"). New for integration 2: obligations S1D-3 and S1D-4. S1D-5, the first July of a career that starts in August, is done after B and C as its own commit; it changes the fresh-career references.
+**Packages B and C are written** (2026-12-24, FINDINGS "S1d packages B and C"). Two departures from this plan: messages 0x1D and 0x52 are read and unit-tested but not run in the emulator, because no capture holds the tracker's runtime objects; 0x4F moved to package D. **Package D is written** (2026-12-24, FINDINGS "S1d package D"; the rules no capture shows agree with the original code in the emulator, 8,672 cases), without the emergency signing (S1D-6), message 0x3A (S1D-7) and, at first, the players of the year (S1c-D2; written 2026-12-25, FINDINGS "S1d package D, the players of the year"). **Packages E and F are written** (2026-12-24, FINDINGS "S1d packages E and F"): 104 of the 122 scenes of today's career state, among them every scene that changes the career. **Package G is written** (2026-12-25, FINDINGS "S1d package G"). The checklist for the closure is section 9. New for integration 2: obligations S1D-3 and S1D-4. S1D-5, the first July of a career that starts in August, is done after B and C as its own commit; it changes the fresh-career references.
 The acceptance criteria are those of milestones N0 to N5 in `docs/ml-career-lifecycle-plan.md`, made concrete in section 4. Catalogue: `docs/s1d-inventory.md`, `docs/s1d-messages.tsv`, `docs/s1d-scenes.tsv`.
 
 Gameplay goal: the manager gets the original's messages on the right day, with the right content and the right lifetime, and the meetings and story events of a career happen for the original's reasons and with the original's effects. The messages and scenes are data; the original screens show them later (UI stage).
@@ -78,3 +78,21 @@ The least certain part is F: how many of the 122 tests hold on a state we have.
 ## 8. Not part of S1d
 
 Job offers, club and national-team changes, dismissal and the coach market (S1e); the message and scene screens (UI); six scenes that need a player's match statistics, injuries in a played match and the locker room of a played match (match engine).
+
+## 9. Closure checklist (2026-12-25, after packages E, F and G)
+
+| Criterion (section 4) | State | Evidence and limits |
+|---|---|---|
+| A. Catalogue | done | 88 message ids, 205 scenes |
+| B, C. Messages and their lifetime | done, on master | 44 of 47 planned messages with integration 1; 0x4F and the messages of new rules came with D and F. Outside: 0x1E (S1D-6), 0x3A (S1D-7) |
+| D. Missing rules | done, not merged | awards, match statistics, skill training, better terms, bonus clauses, play-off ties, players of the year; each rule equal to the original code in the emulator, captures where they exist. The star players' wage of S1b is complete. The coach of the year needs coach records (S1D-9) |
+| E, F. Required scenes | done, not merged | the frame, all scenes that change the career, scene 71 and the owner meetings; each test held and did not hold on a prepared or captured state |
+| F. Wanted scenes | 104 of 122 | 18 stay closed with a reason, none changes the career: 16 need negotiation objects that no capture holds, 1 reads a setting of unknown meaning, 1 more is listed in `docs/s1d-scenes.tsv` |
+| G. Texts | done, not merged | every message with a mail and every ported scene finds its text in four languages; 55 captured mails equal |
+| Inherited: S1D-3, S1D-4, S1D-5 | done | S1D-5 on master, the other two with integration 2 |
+| All: full chain on the branch | **open** | test suite, save and reload, two equal runs, no missing competition, first difference per commit with its cause |
+| Approval of integration 2 | **open, user** | new references, merge into master, the default of section 5 |
+| Merge, chain on master, progress records, PS4 export | **open** | after the approval |
+| Closing of S1d | **open, user** | |
+
+Estimate for the rest, without waiting for approvals: 2 to 3 hours. Basis: the same steps for integration 1 took about 1.5 hours from the written code to the green chain and 0.5 hours for merge and chain on master (24 December); integration 2 has four commits that change a career instead of two. A defect found by the chain adds to that.

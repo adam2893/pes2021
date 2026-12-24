@@ -29,7 +29,7 @@ static_assert(sizeof(PassDeal) == 44, "PassDeal changed: save the new field and 
 static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 11720, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 11752, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance) == 224, "Finance changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance::Entry) == 24, "Finance::Entry changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(OwnerObjective) == 48, "OwnerObjective changed: save the new field and raise kWorldSaveVersion");
@@ -244,7 +244,7 @@ template <class A, class T> void f(A& a, std::optional<T>& o) {
   if constexpr (A::reading) { if (has) o.emplace(); else o.reset(); }
   if (has) f(a, *o);
 }
-// Every World field in declaration order, except the process-lifetime state (world_save.h), which follows in a session snapshot only.
+// Every World field in declaration order, except scene_wait (save refuses while a scene is open) and the process-lifetime state (world_save.h), which follows in a session snapshot only.
 template <class A> void f(A& a, World& w) {
   fields(a, w.teams, w.players, w.club_team_lineup, w.cpu_club_budgets, w.manager_club, w.club_job, w.dev, w.matches, w.user_history, w.calendar, w.own_fake_slots,
          w.day_matches, w.reg2_teams, w.regs, w.reg_words, w.venue, w.nation_ranking, w.club_ranking, w.club_rank_points, w.last_results, w.awards, w.monthly_eleven, w.players_of_year, w.squad_meter, w.reg_teams,
@@ -265,6 +265,7 @@ template <class A> void f(A& a, WorldSave& s) {
 }
 
 std::vector<uint8_t> save(const WorldSave& src, SaveKind kind) {
+  if (scenes_waiting(src.world)) throw std::logic_error("world save: a story scene waits for the manager");  // World::scene_wait is not saved
   WorldSave& s = const_cast<WorldSave&>(src);  // Out only reads
   Out o;
   o.session = kind == SaveKind::SessionSnapshot;

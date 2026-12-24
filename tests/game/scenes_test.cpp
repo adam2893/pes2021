@@ -6,15 +6,21 @@
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
+#include <optional>
+#include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "ml/date.h"
 #include "ml/messages.h"
 #include "ml/ml_day.h"
 #include "ml/objectives_cycle.h"
+#include "ml/regulation_queries.h"
 #include "ml/creation_job.h"
+#include "ml/scene_automation.h"
 #include "ml/scenes.h"
+#include "ml/world_save.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 
@@ -65,11 +71,11 @@ int main() {
     ml::World creation = w;
     creation.august_start = true;
     ml::SceneReport rep;
-    ml::stop_scenes(creation, t, nullptr, rep);
+    ml::run_stop_scenes(creation, t, ml::first_answer(), rep);
     CHECK(rep.shown.empty() && creation.scenes == w.scenes);
   }
   ml::SceneReport rep;
-  ml::stop_scenes(w, t, nullptr, rep);
+  ml::run_stop_scenes(w, t, ml::first_answer(), rep);
   CHECK((rep.shown == std::vector<int>{2, 9}) && rep.unsupported.empty());
   size_t states = 0;
   for (size_t id = 0; id < ml::kSceneCount; ++id) {
@@ -87,6 +93,7 @@ int main() {
   const auto same = [](const ml::OwnerObjective& a, const ml::OwnerObjective& b) {  // without the definition's bits, which the port's reset does not write
     return a.state == b.state && a.flag == b.flag && a.started == b.started && a.reg == b.reg && (a.news >> 6 & 0x3F) == (b.news >> 6 & 0x3F);
   };
+  const auto same_objectives = [&](const ml::World& a, const ml::World& b) { return std::equal(a.objectives.begin(), a.objectives.end(), b.objectives.begin(), b.objectives.end(), same); };
   for (size_t i = 0; i < 89; ++i) objectives += same(w.objectives[i], after.objectives[i]);
   CHECK(objectives == 89);
   for (size_t i = 0; i < w.messages.size(); ++i) CHECK(w.messages[i].id == after.messages[i].id && w.messages[i].date == after.messages[i].date);
@@ -102,17 +109,40 @@ int main() {
     // The dump was written while the scenes were open: their messages are there, their effects are not.
     CHECK(std::count_if(before.messages.begin(), before.messages.end(), [](const auto& m) { return m.id == ml::msg::kSceneNews && m.w28 == 4; }) == 1);
     ml::scenes_reset_season(before, t.scenes);
+    ml::World played = before;
     ml::SceneReport r;
-    ml::stop_scenes(before, t, nullptr, r);
+    ml::run_stop_scenes(before, t, ml::first_answer(), r);
     CHECK((r.shown == std::vector<int>{4, 11}) && r.unsupported.empty());
     CHECK(before.followers.point_factor == next.followers.point_factor);
     for (size_t i = 55; i < 89; ++i) CHECK(same(before.objectives[i], next.objectives[i]));
+
+    // The same stop with a person: the career waits at each scene, and only its close changes something, as in the two dumps.
+    const auto throws = [](auto&& f) { try { f(); } catch (const std::logic_error&) { return true; } return false; };
+    const ml::World dump = played;
+    ml::SceneReport seen;
+    CHECK(ml::next_scene(played, t, seen) == 4 && ml::next_scene(played, t, seen) == 4 && (seen.shown == std::vector<int>{4, 11}));
+    CHECK(ml::scenes_waiting(played) && played.followers == dump.followers && same_objectives(played, dump));
+    CHECK(played.scenes[4].answer == ml::SceneRecord::kNoAnswer);
+    const ml::World open = played;
+    CHECK(ml::scene_asks(t, 4) && ml::scene_asks(t, 11));
+    for (std::optional<int> wrong : {std::optional<int>{}, std::optional<int>{-1}, std::optional<int>{3}}) CHECK(!ml::close_scene(played, t, wrong));
+    CHECK(throws([&] { ml::save_career(played); }));
+    pes::competition::Xorshift128 rng;
+    rng.s = {1, 2, 3, 4};
+    const auto drawn = rng.s;
+    CHECK(throws([&] { ml::run_day(played, t, rng, nullptr, ml::career_options(played)); }));  // a played career has no policy: the day does not pass
+    CHECK(played.date == open.date && played.scenes == open.scenes && played.scene_wait == open.scene_wait && played.followers == open.followers && rng.s == drawn);
+    CHECK(ml::close_scene(played, t, 0) && ml::next_scene(played, t, seen) == 11 && same_objectives(played, dump));
+    CHECK(played.followers.point_factor == next.followers.point_factor);
+    CHECK(ml::close_scene(played, t, 0) && ml::next_scene(played, t, seen) == -1 && !ml::scenes_waiting(played) && !ml::close_scene(played, t, 0));
+    CHECK(played.scenes == before.scenes && played.followers == before.followers && same_objectives(played, before) && played.messages == before.messages);
+    CHECK(!ml::save_career(played).empty());
   }
 
   {  // once per stop
     ml::World again = w;
     ml::SceneReport none;
-    ml::stop_scenes(again, t, nullptr, none);
+    ml::run_stop_scenes(again, t, ml::first_answer(), none);
     CHECK(none.shown.empty() && again.scenes == w.scenes && again.followers == w.followers);
   }
   {  // another answer, another objective: the third of scene 9 is key 5 with the record's second place
@@ -122,9 +152,52 @@ int main() {
     start_objective(other);
     ml::scenes_reset_season(other, t.scenes);
     ml::SceneReport r2;
-    ml::stop_scenes(other, t, [](const ml::World&, int, const ml::SceneRecord&) { return 2; }, r2);
+    ml::run_stop_scenes(other, t, ml::scripted_answers({}, 2), r2);
     const ml::OwnerEvaluation e = ml::owner_evaluation(other, t);
     CHECK(other.scenes[9].answer == 2 && e.key == 5 && e.target == other.scenes[9].places[1]);
+  }
+  {  // every answer of every scene that asks, on the state of the capture: the table's column of that answer, or its season objective
+    size_t effects = 0, choices = 0;
+    const int league = ml::first_league_regulation(after, after.manager_club);
+    for (int id = 0; id < int(ml::kSceneCount); ++id) {
+      if (!ml::scene_ported(id) || !ml::scene_asks(t, id)) continue;
+      const auto& e = t.scenes.effects[size_t(id)];
+      std::vector<std::pair<int, uint32_t>> keys;
+      for (int answer : {0, 1, 2}) {
+        ml::World x = after;
+        x.followers.total = 1000000;
+        x.followers.point_factor = 50;
+        const uint32_t star = x.user_team()->roster[0];
+        x.players[star].morale = 50;
+        ml::SceneRecord& r = x.scenes.emplace_back();
+        x.scenes.assign(ml::kSceneCount, r);
+        ml::SceneRecord& rec = x.scenes[size_t(id)];
+        rec.player = uint64_t(x.players[star].id30) << 32 | star;
+        rec.team = x.manager_club;
+        rec.places = {1, 2};
+        if (id == 12)  // the meeting of a second-division club: his league as one, which alone offers its first two objectives
+          for (auto& [reg, words] : x.reg_words) if (reg == league) words.w304 = (words.w304 & 0x3FFFFFFFu) | 0x80000000u;
+        x.scene_wait.open = {id};
+        CHECK(ml::close_scene(x, t, answer) && x.scenes[size_t(id)].answer == uint32_t(answer));
+        if (e.type == 1) {  // the default effect
+          CHECK(int(x.followers.point_factor) == std::clamp(50 + e.points[size_t(answer)], 0, 100));
+          CHECK(int64_t(x.followers.total) == 1000000 + std::max<int64_t>(0, int32_t(1000000.0f * (e.followers[size_t(answer)] * 0.01f))));
+          CHECK(int(x.players[star].morale) == std::clamp(50 + e.morale[size_t(answer)], 0, 100));
+          ++effects;
+        } else if (id >= 7 && id <= 15) {
+          const ml::OwnerEvaluation got = ml::owner_evaluation(x, t);
+          keys.push_back({got.key, got.key == 4 || got.key == 5 ? got.target : 0});
+        }
+      }
+      if (keys.empty()) continue;
+      ++choices;
+      CHECK(keys[0] != keys[1] && keys[1] != keys[2] && keys[0] != keys[2]);  // three different objectives for the season
+    }
+    std::printf("answers: %zu table effects, %zu objective meetings with three choices\n", effects, choices);
+    CHECK(effects > 0 && choices == 9);
+    bool refused = false;
+    try { ml::scripted_answers({{9, 3}}); } catch (const std::invalid_argument&) { refused = true; }
+    CHECK(refused);
   }
   {  // followers: nothing for no gain, credited only when a player or a club is named, no wrap
     ml::World f = after;

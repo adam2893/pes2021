@@ -9524,3 +9524,32 @@ playable day is the original's in every value compared.
 
 - **What a career shows** (five seasons with the defaults, the chain's career run again with counters, state equal): 117 scenes of 42 kinds, among them the conference, the owner's meetings, league starts, derbies, title race, locker room and the players of the year; 3,465 messages of 31 kinds.
 - Cross-platform: not applicable, runs of the port only.
+
+## 2026-12-25 (session 147): S1d closing work: scenes wait for the manager, answers as an automation policy, star wages against the captures (Tracks B and C, branch `s1d-catalogue`)
+
+- **What changed in the game:** a career that a person plays now stops at a story scene, like the original: the day does not pass until the scene is closed with one of its answers, and the answer's effect comes at the close. A career that runs by itself answers through a policy its caller chooses. The user approved "always the first answer" on 2026-12-25 for unattended runs only; it is our automation, not a rule of the original.
+- **Code:** `ml/scenes.h` holds the rules only (`next_scene`, `scene_asks`, `close_scene`, `scenes_waiting`); it knows no default answer and refuses a missing or impossible one without changing anything. `ml/scene_automation.h` holds the policies (`first_answer`, `scripted_answers`). `MlOptions::scene_answer` without a value is a played career: `run_until` returns at an open scene (`RunReport::waiting_scene`), `run_day` and the save refuse to go on.
+- **Tests:** `scenes` closes the scenes of the stop of probe 115 (messages there while they are open, effects only after the close: runtime-confirmed) and tries every answer of every ported scene that asks: 63 effects of the table and 9 objective meetings with three different objectives each. `scene_career` runs a career from 1 July 2020 to 10 July 2021 twice, once with 18 stops that a "person" closes and once unattended: the full states are equal. Other answers in the first meeting give the other objectives from that day on and nothing before it.
+  Five older tests run careers of their own over a scene; they now name the first-answer policy. No expectation changed.
+- **No reference changes:** the five-season career with the defaults equals fd6 in state, metrics, steps and log.
+- **What the answer changes in an automatic career** (five seasons, `PES_AUDIT_SCENES=0`, `1`, `2`: the same answer to every question; tool `private-reference/s1d/policy/run.sh`):
+
+  | | First answer (default) | Second answer | Third answer |
+  |---|---|---|---|
+  | Objective asked at the start of each season | the league title (key 2) | a place in the table (key 4) | another place in the table (key 5) |
+  | Changed at the meeting of 1 January | in three of five seasons to the continental title (key 3) | in three of five to key 5 | never |
+  | Result over the five seasons | 5 failed | 2 met, 3 failed | 5 met |
+  | Factor of the match points, last season | 100 | 5 | 30 |
+  | Followers at the end | 2,605,035 | the same | the same |
+  | Wage budget at the end of the fifth season | 1,284,004 | 1,444,004 | 1,808,090 |
+  | Transfer budget then | 1,288,704 | the same | 1,289,125 |
+  | Day steps equal to the default | all | all 1,082 | until 18 July 2021 |
+  | Values of the audit that differ, of 6,100 | none | 3 (wage budget) | 2,859 |
+
+  So the default asks the most and never earns the reward of a met objective: automatic careers hold a lower wage budget than a manager who chooses an aim the club can reach. The later course differs only where the user club's own decisions read that budget (third answer; that this is the cause of 18 July 2021 is probable, not traced). Averages of a run with the default must not be read as what a played career gives.
+- **The star players' wage, deferred in S1b, is right (runtime-confirmed):** the renewed contracts of four captures all have the game's wage: probe 48 5,153 of 5,153, probe 47 5,161 of 5,161, probe 42 3,176 of 3,176, probe 45 4,229 of 4,229 (`renewal`). Before the term each of the three summers missed two, all star players (records 1289, 962, 6871, 811; the game paid 6 to 19 % more). The best players of the leagues are not in those dumps; the port worked them out from the dump's own matches, so the captures check the award rule and the wage rule together. The test now asks for all instead of 99 %.
+  The menu renewal of probe 110 agrees too (`menu_renewal`): Van Dijk's reference wage and his chance of 80 come out with the 0.10 of the English league's best player.
+  In the emulator, on the final code: the star terms of 4,432 players equal the original's (80 with a term, 16 of them a player of the year), scorer tables, awards and elevens on eight states 0 different (`spec_awards.py`). The players of the year were compared again on dumps 1 and 2, 0 different; their code is unchanged since the full comparison of 176 steps (`spec_players_of_year.py`, commit 09bfa94).
+  Not shown by a capture: a renewal of a player of the year (the larger terms 0.30 and 0.15); that part is emulator-confirmed.
+- **All 205 scenes accounted for** (`docs/s1d-inventory.md`, `docs/s1d-scenes.tsv` with the columns status, career_effect, evidence, milestone): 104 implemented, 6 for the match engine, 5 for S1e, 18 in a presentation backlog of the UI milestone (S1D-11), 5 of Become a Legend, 67 the original never shows.
+- Cross-platform: not applicable, architecture and runs of the port; the rules were read earlier.

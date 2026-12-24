@@ -51,7 +51,16 @@ Evidence is written per row of the two tables: runtime-confirmed, emulator-confi
 
 ## 5. Closing a scene without a person
 
-The original stops at a scene until the manager closes it, so a day cannot pass with an open scene. Proposal: the port records the shown scene and takes the answer as an input of the career. When no input is given, it closes the scene on the same day with the first answer. That is a stated default of our automatic runs, not a rule of the original. It takes effect only with integration 2, whose references the user approves.
+The original stops at a scene until the manager closes it, so a day cannot pass with an open scene. The port keeps that rule for a career a person plays: the run stops at the scene, the answer is an input, and its effect comes at the close (`ml/scenes.h`).
+
+For a career that runs by itself the user approved on 2026-12-25 "always the first answer", with these conditions, all met:
+
+| Condition | How it is met |
+|---|---|
+| An automation policy, not original behaviour | the rules have no default answer; the policies are a file of their own (`ml/scene_automation.h`) which says so, and the caller must choose one |
+| The original's pause and answers stay for played careers | without a policy `run_until` returns at the scene, `run_day` and the save refuse to go on; a wrong or missing answer changes nothing |
+| Scripted tests can answer differently and check the consequences | `scripted_answers`; tests `scenes` (all answers of all ported asking scenes) and `scene_career`; the audits take `PES_AUDIT_SCENES` |
+| The differences are documented | FINDINGS "S1d closing work": three five-season careers with the first, second and third answer |
 
 ## 6. Rules (user, 2026-12-24, and S1c)
 
@@ -85,13 +94,13 @@ Job offers, club and national-team changes, dismissal and the coach market (S1e)
 |---|---|---|
 | A. Catalogue | done | 88 message ids, 205 scenes |
 | B, C. Messages and their lifetime | done, on master | 44 of 47 planned messages with integration 1; 0x4F and the messages of new rules came with D and F. Outside: 0x1E (S1D-6), 0x3A (S1D-7) |
-| D. Missing rules | done, not merged | awards, match statistics, skill training, better terms, bonus clauses, play-off ties, players of the year; each rule equal to the original code in the emulator, captures where they exist. The star players' wage of S1b is complete. The coach of the year needs coach records (S1D-9) |
-| E, F. Required scenes | done, not merged | the frame, all scenes that change the career, scene 71 and the owner meetings; each test held and did not hold on a prepared or captured state |
-| F. Wanted scenes | 104 of 122 | 18 stay closed with a reason, none changes the career: 16 need negotiation objects that no capture holds, 1 reads a setting of unknown meaning, 1 more is listed in `docs/s1d-scenes.tsv` |
-| G. Texts | done, not merged | every message with a mail and every ported scene finds its text in four languages; 55 captured mails equal |
+| D. Missing rules | done | awards, match statistics, skill training, better terms, bonus clauses, play-off ties, players of the year; each rule equal to the original code in the emulator, captures where they exist. The star players' wage of S1b is complete and equals all 17,719 renewed wages of four captures. The coach of the year needs coach records (S1D-9) |
+| E, F. Required scenes | done | the frame, all scenes that change the career, scene 71 and the owner meetings; each test held and did not hold on a prepared or captured state |
+| F. Wanted scenes | 104 of 122 | 18 stay closed with a reason, none changes the career: 16 need negotiation objects that no capture holds, 1 reads a setting of unknown meaning, 1 only chooses a camera. They are a presentation backlog of the UI milestone (S1D-11, user 2026-12-25). Accounting of all 205: `docs/s1d-inventory.md` |
+| G. Texts | done | every message with a mail and every ported scene finds its text in four languages; 55 captured mails equal |
 | Inherited: S1D-3, S1D-4, S1D-5 | done | S1D-5 on master, the other two with integration 2 |
 | All: full chain on the branch | done | chain s147r on 09bfa94: 184 of 184 tests, resume equal, no missing competition, first difference per commit with its proved cause (FINDINGS "S1d packages D to G") |
-| Approval of integration 2 | **open, user** | new references, merge into master, the default of section 5 |
+| Approval of integration 2 | given 2026-12-25 | references ag5, fd6, ia2ag5; the merge; the automation policy of section 5; save version 36 |
 | Merge, chain on master, progress records, PS4 export | **open** | after the approval |
 | Closing of S1d | **open, user** | |
 

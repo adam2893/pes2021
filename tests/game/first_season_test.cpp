@@ -20,6 +20,7 @@
 
 #include "ml/continental_next.h"
 #include "ml/date.h"
+#include "ml/scene_automation.h"
 #include "ml/season_run.h"
 #include "pc/construct_world.h"
 #include "pc/editdata.h"
@@ -53,7 +54,9 @@ int main() {
   CHECK(w.last_results && w.last_results->empty());
   competition::Xorshift128 rng;
   rng.s = made.rng.s;
-  while (date_before(w.date, make_date(2020, 12, 12))) run_day(w, t, rng, nullptr, {});
+  MlOptions unattended;
+  unattended.scene_answer = first_answer();
+  while (date_before(w.date, make_date(2020, 12, 12))) run_day(w, t, rng, nullptr, unattended);
   CHECK(!w.last_results->count(30));  // Argentina: running, never finished
   const LibertadoresNext lib = next_libertadores(w, t);
   const std::set<uint32_t> groups = ids(lib.groups), playoff = ids(lib.playoff), afc = ids(next_afc(w, t));
@@ -75,7 +78,7 @@ int main() {
   }
   if (!compared) return 77;
 
-  const auto run_to = [&](uint32_t date) { run_until(w, t, rng, date); };
+  const auto run_to = [&](uint32_t date) { run_until(w, t, rng, date, unattended); };
   run_to(make_date(2021, 1, 1));
   if (std::ifstream in(std::string(priv) + "/probe33/edit33.bin", std::ios::binary); in) {
     const std::vector<uint8_t> raw((std::istreambuf_iterator<char>(in)), {});

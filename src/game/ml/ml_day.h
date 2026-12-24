@@ -415,7 +415,8 @@ struct World {
   // The story scenes of the season (ml/scenes.h), by id. The game keeps them in its runtime block, not in EditData: empty for a World loaded from a
   // capture without that block, which then shows none until the next season resets them.
   std::vector<SceneRecord> scenes;
-  uint32_t scenes_day = kDateInvalid;  // the last stop whose scenes were judged (stop_scenes)
+  uint32_t scenes_day = kDateInvalid;  // the last stop whose scenes were judged (next_scene)
+  SceneWait scene_wait;                // not saved: a career with an open scene cannot be saved
   std::vector<TitleRace> title_races;  // the titles his club plays for (ml/title_race.h)
   // The followers of the manager's club (EditData +0x1798B8C..+0x1798BA4; +0x1798B80, the base, is Finance::fans).
   struct Followers {
@@ -752,7 +753,9 @@ struct MlOptions {
   // Changes the generator stream and the squad's contracts. On since baseline C27 (user approval 2026-12-08, session 101, promoted
   // session 102); off: the C26b behaviour.
   bool user_renewals = true;
-  SceneAnswer scene_answer;  // the manager's answers in the story scenes; null: the first one, on the day the scene is shown
+  // Who answers the story scenes when no person does (ml/scene_automation.h). Null, as in a played career: the host shows and closes them itself
+  // (next_scene, close_scene), and run_day throws std::logic_error rather than pass a day with one open.
+  SceneAnswer scene_answer;
 };
 
 // The options a running career uses (user decision 2026-12-23): the CPU clubs' original transfer search (agent_transfers, T7); with a user club,
@@ -782,7 +785,7 @@ struct DayReport {
   std::vector<BlockReport> blocks;       // in execution order
   size_t matches_played = 0;
   std::vector<uint32_t> user_matches_skipped;  // match records
-  SceneReport scenes;                    // the story scenes of the stop the step left (none when the host had shown them, stop_scenes)
+  SceneReport scenes;                    // the story scenes of the stop the step left (none when the host had shown them itself)
   ObjectiveDayReport objectives;         // MlOptions::objective_cycle: every pass of the step merged
   size_t weekly_hits = 0;                // players whose roll draw was below 100
   size_t scout_steps = 0;                // MlOptions::scout_day: ScoutComponent_Step calls

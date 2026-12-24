@@ -277,7 +277,7 @@ int main() {
     CHECK(s.no_tier == 0 && s.renewed >= 5000);
     CHECK(s.fixed_eq == s.fixed && s.six_range * 100 >= s.six * 99);
     CHECK(s.rng_draws == 1612);
-    CHECK(s.wage_eq * 100 >= s.wage_n * 99);
+    CHECK(s.wage_eq == s.wage_n);  // all, since the star players' last term (S1d): 5,151 of 5,153 before it
     CHECK(s.free_eq * 100 >= s.free_n * 99);
     CHECK(s.draws >= 1500 && s.draw_eq == s.draws);  // 1,607 of 1,607 with the returns first (1,564 of 1,600 without)
     CHECK(s.ret_n >= 100 && s.ret_eq == s.ret_n);
@@ -299,7 +299,7 @@ int main() {
     CHECK(s.no_tier == 0);
     CHECK(s.fixed_eq * 100 >= s.fixed * 99);
     CHECK(s.six_range * 100 >= s.six * 99);
-    CHECK(s.wage_eq * 100 >= s.wage_n * 99);
+    CHECK(s.wage_eq == s.wage_n);
     CHECK(s.ret_n >= 100 && s.ret_eq + 1 >= s.ret_n);  // probe 42: 104 of 105
     CHECK(s.kept_eq * 100 >= s.plan_n * 95);  // the search-off tiers: 82 to 88 %
   }

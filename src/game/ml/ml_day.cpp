@@ -2,6 +2,7 @@
 #include "ml/club_rank_day.h"
 #include "ml/awards.h"
 #include "ml/players_of_year.h"
+#include "ml/scene_automation.h"
 #include "ml/calendar.h"
 #include "ml/user_commands.h"
 #include "scout/day_calendar.h"
@@ -30,6 +31,8 @@
 #include <cmath>
 #include <map>
 #include <set>
+#include <stdexcept>
+#include <string>
 #include <cstdint>
 #include <tuple>
 #include <utility>
@@ -574,7 +577,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // (season_start_club_pass_test: no draw, every compared field equal on 1 August).
   const bool august_step = w.august_start;
   // What the stop shows before the user proceeds: here, so that 1 July's scenes see the season the switch has built.
-  if (opt.objective_cycle) stop_scenes(w, t, opt.scene_answer, R.scenes);
+  if (opt.objective_cycle) {
+    if (opt.scene_answer) run_stop_scenes(w, t, opt.scene_answer, R.scenes);
+    else if (const int id = next_scene(w, t, R.scenes); id >= 0) throw std::logic_error("run_day: story scene " + std::to_string(id) + " waits for the manager");
+  }
   for (const std::string& s : R.scenes.unsupported) R.unsupported.push_back(s);
   if (!august_step) {
     w.scene_active = true;  // MLScene_ProceedStatus: the user proceeds

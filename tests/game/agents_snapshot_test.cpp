@@ -42,6 +42,7 @@
 #include "competition/xorshift_alt.h"
 #include "ml/date.h"
 #include "ml/ml_day.h"
+#include "ml/scene_automation.h"
 #include "ml/season_run.h"
 #include "ml/world_save.h"
 #include "ml/world_state.h"
@@ -102,6 +103,7 @@ static std::vector<std::vector<uint32_t>> load_build(const World& start, const M
 
 static void run_case(const char* name, const World& start, const MlTables& t, const std::vector<uint32_t>& splits) {
   MlOptions opt;
+  opt.scene_answer = first_answer();
   opt.agent_transfers = true;
   Xorshift128 seed;
   seed.s = {123456789u, 362436069u, 521288629u, 88675123u};
@@ -160,6 +162,7 @@ static void window_case(const std::vector<uint8_t>& dump, const MlTables& t) {
   const World start = pes::platform::load_ml_world(dump);
   const auto at_load = load_build(start, t);
   MlOptions opt;
+  opt.scene_answer = first_answer();
   opt.agent_transfers = true;
   pes::competition::XorshiftAlt alt = pes::competition::XorshiftAlt::from_seed(0x2F3D2);
   opt.alt_random = &alt;
@@ -221,6 +224,7 @@ static void window_case(const std::vector<uint8_t>& dump, const MlTables& t) {
   World w3 = start;
   Xorshift128 r3 = r;
   MlOptions off;
+  off.scene_answer = first_answer();
   off.alt_random = &alt2;
   run_day(w3, t, r3, nullptr, off);
   CHECK(!w3.agents.index.built, "agents off: the index was built");
@@ -229,6 +233,7 @@ static void window_case(const std::vector<uint8_t>& dump, const MlTables& t) {
 // Check 10: the search cycle over a career save and load inside the window.
 static void resume_case(const World& start, const MlTables& t) {
   MlOptions opt;
+  opt.scene_answer = first_answer();
   opt.agent_transfers = true;
   pes::competition::XorshiftAlt alt = pes::competition::XorshiftAlt::from_seed(0x2F3D2), alt2 = alt;
   Xorshift128 r, r2;
@@ -270,6 +275,7 @@ static void resume_case(const World& start, const MlTables& t) {
 // Check 11: the kept club plans.
 static void kept_plan_case(const World& july, const std::string& probe73, const MlTables& t) {
   MlOptions opt;
+  opt.scene_answer = first_answer();
   opt.agent_transfers = true;
   const auto asks = [](const pes::scout::ClubPlan& p, int process) {
     if (process == 12) return std::none_of(p.squad.begin(), p.squad.end(), [](const auto& e) { return (e.flags & pes::scout::kYoungAbove) != 0; });

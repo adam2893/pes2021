@@ -44,6 +44,7 @@ struct WorldSave {
   SaveKind kind = SaveKind::Career;
 };
 
+// Both throw std::logic_error while a story scene is open (ml::scenes_waiting): it is closed first.
 std::vector<uint8_t> save_career(const World& w);
 std::vector<uint8_t> save_session(const World& w, const pes::competition::Xorshift128& rng, const pes::competition::XorshiftAlt* alt);
 

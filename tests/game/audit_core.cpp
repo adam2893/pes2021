@@ -15,6 +15,7 @@
 //   PES_AUDIT_START   start dump relative to PES_PRIVATE (default probe38/edit38_1.bin)
 //   PES_AUDIT_SEASONS season switches to run (default 5)
 //   PES_AUDIT_USER    cpu (default: the user club is flagged as a CPU club) or idle (kept as the user club, nobody drives it)
+//   PES_AUDIT_SCENES  the unattended manager's answers in the story scenes, see scene_policy; prints every scene and what the career has after it
 //   PES_AUDIT_METRICS write the metrics as `key<TAB>value` lines (sorted) to this file: per season invariant counts, competition family
 //                     status, realism numbers (diff two files with src/tools/audit_diff.py)
 //   PES_AUDIT_STRICT_FAMILIES=1 make the competition family check a hard failure (exit 2); by default it only reports into the metrics
@@ -40,7 +41,9 @@
 
 #include "competition/standings.h"
 #include "ml/ml_day.h"
+#include "ml/objectives_cycle.h"
 #include "ml/regulation_queries.h"
+#include "ml/scene_automation.h"
 #include "ml/squad.h"
 #include "ml/world_state.h"
 #include "audit_core.h"
@@ -174,6 +177,22 @@ static void write_metrics() {
   std::ofstream f(path, std::ios::trunc);
   for (const auto& [k, v] : S.metrics) f << k << '\t' << v << '\n';
 }
+// PES_AUDIT_SCENES=<answer>[,<scene>:<answer>...]: the answers of the unattended manager in the story scenes; unset: the first one everywhere.
+static SceneAnswer scene_policy() {
+  const char* spec = std::getenv("PES_AUDIT_SCENES");
+  if (!spec) return first_answer();
+  int otherwise = 0;
+  std::map<int, int> by_scene;
+  std::istringstream in(spec);
+  for (std::string item; std::getline(in, item, ',');) {
+    const size_t colon = item.find(':');
+    if (colon == std::string::npos) otherwise = std::stoi(item);
+    else by_scene[std::stoi(item.substr(0, colon))] = std::stoi(item.substr(colon + 1));
+  }
+  mput("run.scene_answers", std::string(spec));
+  return scripted_answers(by_scene, otherwise);
+}
+
 static std::string ds(uint32_t d) {
   char b[32];
   std::snprintf(b, sizeof b, "%04u-%02u-%02u", d & 0xFFFF, d >> 16 & 0xFF, d >> 24);
@@ -919,7 +938,7 @@ int audit_main() {
     std::ofstream out(cfg);
     for (const char* name : {"PES_AUDIT_FRESH", "PES_AUDIT_RESUME", "PES_AUDIT_USER", "PES_AUDIT_SCRIPT", "PES_IA2_RETRY", "PES_AUDIT_SEASONS",
                              "PES_AUDIT_START", "PES_AUDIT_SCOUT", "PES_AUDIT_AGENTS", "PES_AUDIT_OFFERS", "PES_AUDIT_DEFAULTS", "PES_AUDIT_NO_RENEWALS",
-                             "PES_AUDIT_NO_OBJECTIVES", "PES_AUDIT_SEED", "PES_AUDIT_STEPTRACE", "PES_AUDIT_STEPSTATE"}) {
+                             "PES_AUDIT_NO_OBJECTIVES", "PES_AUDIT_SCENES", "PES_AUDIT_SEED", "PES_AUDIT_STEPTRACE", "PES_AUDIT_STEPSTATE"}) {
       if (const char* v = std::getenv(name)) out << name << '=' << v << (*v ? "" : "(empty: set)") << '\n';
       else out << name << " unset\n";
     }
@@ -1029,6 +1048,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   MlOptions opt = defaults ? career_options(w) : MlOptions{};
   if (defaults) mput("run.defaults", "1");
   opt.sim_user_matches = true;
+  opt.scene_answer = scene_policy();
   // The game's second generator (owner objective 39): the game seeds it from the clock at boot; the audit fixes the seed so runs repeat.
   pes::competition::XorshiftAlt alt = pes::competition::XorshiftAlt::from_seed(0x2F3D2);
   opt.alt_random = &alt;
@@ -1373,6 +1393,12 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
         sc.played += r.matches_played; sc.playoffs += r.playoffs_created; sc.groups += r.group_stages_created; sc.kos += r.knockouts_created;
         sc.lists += r.next_lists_built; sc.builds += r.continental_builds; sc.cwc += r.cwc_created; sc.fills += r.bracket_fills; sc.released += r.contracts_released; sc.exhibition += r.exhibition_squads_filled;
         sc.ko_draws += r.ko_draws; sc.euro += r.euro_lists_stored;
+        if (std::getenv("PES_AUDIT_SCENES") && !r.scenes.shown.empty()) {
+          for (int id : r.scenes.shown) std::printf("SCENE %s %d answer %u\n", ds(e.step_from).c_str(), id, w.scenes[size_t(id)].answer);
+          const OwnerEvaluation ev = owner_evaluation(w, tab);
+          std::printf("AFTER %s objective %d state %d followers %u factor %d transfer %d wage %d\n", ds(e.step_to).c_str(), ev.key, ev.state, w.followers.total,
+                      int(w.followers.point_factor), w.finance.transfer, w.finance.wage);
+        }
         // PES_AUDIT_OBJLOG=<file> (research, B7a step 6): one line per step with objective outcomes (MlOptions::objective_cycle).
         if (static const char* ol = std::getenv("PES_AUDIT_OBJLOG"); ol && *ol) {
           if (!S.objlog.is_open()) S.objlog.open(ol);

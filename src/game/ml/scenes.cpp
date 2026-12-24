@@ -142,11 +142,11 @@ void scenes_reset_season(World& w, const SceneTables& t) {
   for (size_t id = 0; id < kSceneCount; ++id) w.scenes[id].state = t.rows[id].open ? SceneRecord::Open : SceneRecord::Locked;
 }
 
-void scenes_show(World& w, const MlTables& t, int pass, const SceneAnswer& answer, SceneReport& rep) {
+// One pass of InfoEventML_ShowScenes: judges its scenes in id order and leaves the shown ones open.
+static void judge_pass(World& w, const MlTables& t, int pass, SceneReport& rep) {
   if (w.scenes.size() != kSceneCount || !t.scenes.complete()) return;
   const auto& rows = t.scenes.rows;
   const ObjectiveMatch match = objective_match_today(w);
-  const size_t first = rep.shown.size();
   bool tournament_shown = false;
   for (int id = 0; id < int(kSceneCount); ++id) {
     const SceneTables::Row& row = rows[size_t(id)];
@@ -175,18 +175,34 @@ void scenes_show(World& w, const MlTables& t, int pass, const SceneAnswer& answe
       m.w28 = uint16_t(id);
       post_message(w, m);
     }
-    const bool asks = t.scenes.effects[size_t(id)].answers != 0 || objective_scene(id);
-    r.answer = !asks ? SceneRecord::kNoAnswer : answer ? uint32_t(std::clamp(answer(w, id, r), 0, 2)) : 0;
     rep.shown.push_back(id);
+    w.scene_wait.open.push_back(id);
   }
-  for (size_t k = first; k < rep.shown.size(); ++k) apply_effect(w, t, rep.shown[k]);
 }
 
-void stop_scenes(World& w, const MlTables& t, const SceneAnswer& answer, SceneReport& rep) {
-  if (w.august_start || w.scenes_day == w.date) return;
-  w.scenes_day = w.date;
-  for (int pass : {0, 1}) scenes_show(w, t, pass, answer, rep);
+int next_scene(World& w, const MlTables& t, SceneReport& rep) {
+  SceneWait& wait = w.scene_wait;
+  if (!w.august_start && w.scenes_day != w.date) {
+    w.scenes_day = w.date;
+    wait = {{}, 2};
+  }
+  while (wait.open.empty() && wait.passes_left > 0) judge_pass(w, t, 2 - wait.passes_left--, rep);
+  return wait.open.empty() ? -1 : wait.open.front();
 }
+
+bool scene_asks(const MlTables& t, int id) { return t.scenes.effects[size_t(id)].answers != 0 || objective_scene(id); }
+
+bool close_scene(World& w, const MlTables& t, std::optional<int> answer) {
+  if (w.scene_wait.open.empty()) return false;
+  const int id = w.scene_wait.open.front();
+  if (scene_asks(t, id) != answer.has_value() || (answer && (*answer < 0 || *answer > 2))) return false;
+  if (answer) w.scenes[size_t(id)].answer = uint32_t(*answer);
+  apply_effect(w, t, id);
+  w.scene_wait.open.erase(w.scene_wait.open.begin());
+  return true;
+}
+
+bool scenes_waiting(const World& w) { return !w.scene_wait.open.empty() || w.scene_wait.passes_left > 0; }
 
 void followers_setup(World& w, const MlTables& t) {
   const Team* club = detail::club_job_team(w);

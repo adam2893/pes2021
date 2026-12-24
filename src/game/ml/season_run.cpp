@@ -30,6 +30,7 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
   auto emit = [&](const RunEvent& e) { if (observe) observe(e, std::as_const(w), std::as_const(rng)); };
   const int64_t end = day_number(until);
   while (day_number(w.date) < end && rep.steps < max_steps) {
+    if (opt.objective_cycle && !opt.scene_answer && (rep.waiting_scene = next_scene(w, t, rep.scenes)) >= 0) break;
     const int year = int(w.date & 0xFFFF);
     const int64_t today = day_number(w.date);
     const int64_t july1 = day_number(make_date(year + (today >= day_number(make_date(year, 7, 1)) ? 1 : 0), 7, 1));

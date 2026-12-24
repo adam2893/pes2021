@@ -35,7 +35,7 @@ Tools in the repository: `src/tools/vm/lab/`: `lab_run.ps1` (the loop), `lab_men
 
 ## A match without a person
 
-`lab_run.ps1 -Tag <name> [-Count n] [-Seeds list] [-SceneWait frames] [-DumpKind list]`, started by the task `me_lab_run`. For each match it restores the saved settings, starts the copy, starts the
+`lab_run.ps1 -Tag <name> [-Count n] [-Seeds list] [-SceneWait frames] [-DumpKind list] [-Kicks list]`, started by the task `me_lab_run`. For each match it restores the saved settings, starts the copy, starts the
 recorder, sends the keys and closes the copy. The result is one line in `me_lab\runs_<name>.log`: `complete`, or `FAILED` with the reason; `end.png` shows the last screen.
 
 - **The computer plays both teams** in a Local Match with Coach Mode on. No key is needed from kick-off to half time.
@@ -49,6 +49,10 @@ recorder, sends the keys and closes the copy. The result is one line in `me_lab\
   match: the ids of the five officials (9 16 21 20 34) and 7001 for the substitutions, both teams, the control object and the 25 action objects. `seeds.log` shows every
   replaced number; a run with fewer than 35 of them is `FAILED`. The kick-off follows after the debugger is attached. Number 35 (since 2026-12-24) is the generator of the scene manager, which the game
   seeds when the program starts, not when the match starts: `sd_main.txt` writes its whole state for seed 7001 (`findings.md`, "Why equal matches part").
+- `-Kicks 1500:SHOOT:9:270:0.6` (with `-Seeds`; several with commas) puts one released kick button into the match: frame, LONG_PASS / SHORT_PASS / THROUGH_PASS / SHOOT / CENTERING, player 0 to 21, degrees, power 0 to 1.
+  `lab_run.ps1` writes `sd_msgs.txt` from it; breakpoint 2 at 0x1404294C0, which reads the controller messages of the frame, writes the message of controller 0. It works only outside scenes, because breakpoint 2 serves
+  the cuts inside them (`sd_wipe.txt` switches it, `$t0` = 1 says that kicks are on), and only for the player who has the ball. `INPUT` lines in `seeds.log` show the kicks that were given. **Prepared on 2026-12-24, not yet
+  run in the game**: checked are only the syntax, the limits of the values and that the bytes equal those of `src/tools/oracle/match_frames.py`. Without `-Kicks` the four breakpoints work as before.
 - `-SceneWait 90` keeps the game from starting a scene (goal, free kick, penalty, half time) before 90 frames have passed since it asked for it. Without this the wait is as long as the files take to load, the players
   walk on in that time, and two equal matches part. 0, the default, leaves the game as it is. It holds one status write in the scene object (`sd_ready.txt`, breakpoint 0x141F594ED); when the match clock stands still during
   loading, as before a replay, it lets go after 30 stops, because otherwise the match hangs (seen once, `sw1_01`). `SCENE` lines in `seeds.log` name the frames. `sd_cut.txt` does

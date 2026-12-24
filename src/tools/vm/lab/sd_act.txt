@@ -5,5 +5,5 @@ r $t2 = @$t2 + 1
 .printf "SEED action %u index %u was %u\n", @$t2, @rsi, @rax
 r rax = 0n7001
 .if (@$t2 == 1) { r $t4 = poi(poi(poi(0x1436F3DC8)+0n696)+0x10)+0x34; .printf "OFFICIALS %u %u %u %u %u\n", dwo(@$t4), dwo(@$t4+4), dwo(@$t4+8), dwo(@$t4+c), dwo(@$t4+10) }
-.if (@$t2 == 0n25) { sxe -c "$$>< C:/games/me_lab/sd_ct2.txt" ct; ba0 e1 0x141f59177 "$$>< C:/games/me_lab/sd_open.txt"; r $t19 = 0x141f594ed; ba1 e1 0x141f594ed "$$>< C:/games/me_lab/sd_ready.txt"; ba2 e1 0x141f598d6 "$$>< C:/games/me_lab/sd_cut.txt"; r $t13 = 0x14047cbf3; ba3 e1 0x14047cbf3 "$$>< C:/games/me_lab/sd_wipe.txt" }
+.if (@$t2 == 0n25) { sxe -c "$$>< C:/games/me_lab/sd_ct2.txt" ct; ba0 e1 0x141f59177 "$$>< C:/games/me_lab/sd_open.txt"; r $t19 = 0x141f594ed; ba1 e1 0x141f594ed "$$>< C:/games/me_lab/sd_ready.txt"; ba2 e1 0x141f598d6 "$$>< C:/games/me_lab/sd_cut.txt"; r $t13 = 0x14047cbf3; ba3 e1 0x14047cbf3 "$$>< C:/games/me_lab/sd_wipe.txt"; .if (@$t0 != 0) { ba2 e1 0x1404294c0 "$$>< C:/games/me_lab/sd_msgs.txt" } }
 gc

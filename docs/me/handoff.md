@@ -38,7 +38,8 @@ Updated 2026-12-24. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 
 1. A penalty against a real match: needs an image. The lab run `pn1` (numbers 21 to 28, `-SceneWait 90 -DumpKind 104:0`, started 2026-12-24 12:47 AEDT, about three hours) takes it when a penalty happens. Compress images before the daily backup
    (5 GB each). Then repeat one of these numbers as the second proof that matches repeat. Launch functions of types 25 and 56 to 61: not read.
-2. **Needs the user:** the free kick shot runs offline for 127 frames and then stops, because the relocated body 0x1440ECF40 calls `sqrtf` and that function is not on the list of allowed library functions (`CRT_PURE` in `src/tools/classify_relocated.py`, decision of 2026-12-03). Seven ordinary bodies are left out for this reason only.
+2. Run the free kick shot offline again. It stopped after 127 frames at the relocated body 0x1440ECF40, which calls `sqrtf`. That function is allowed since 2026-12-24, and the oracle stops at a negative argument. Six bodies were added to the list. The seventh,
+   0x144046290, also calls `atan2f` and stays out.
 3. A later session with the user: match C and practice; needs a controller.
 4. Left for M3, reading only: the conditions of the other movement states, contacts, one goalkeeper. Sharp turns (with slipping and falling) and side steps are read (`animation.md`, "Which clip a sharp turn takes").
 5. Integration: gates done, the question is with the user. If master moves first, merge it and run the gates again.

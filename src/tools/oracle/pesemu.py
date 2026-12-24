@@ -429,6 +429,9 @@ class Emu:
             ret = struct.unpack('<Q', bytes(uc.mem_read(uc.reg_read(UC_X86_REG_RSP), 8)))[0]
             self._halt('import %s called from %#x (not modelled)' % (nm, ret))
             return
+        if nm == 'sqrtf' and 0x80000000 < uc.reg_read(UC_X86_REG_XMM0) & 0xffffffff <= 0xff800000:  # the library then also sets errno and the FP control word
+            self._halt('import sqrtf: negative argument')
+            return
         self.fp.imports[nm] = self.fp.imports.get(nm, 0) + 1
         if h(self) is False:
             self._halt('import %s: handler refused these arguments' % nm)

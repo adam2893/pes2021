@@ -74,6 +74,15 @@ e.write(CLAMP + 0xE, orig)
 key["v"] = 3
 r = e.call(CLAMP, reg, max_insns=1000)
 check("restored body runs", r.ok and r.rax & 0xFFFFFFFF == 3, r.stop)
+
+# (e) sqrtf (allowed since 2026-12-24): a negative number, for which the library does more than return a value, stops the run whatever answers the import
+e.import_handlers["sqrtf"] = lambda em: None
+stub = next(at for at, name in e.stub_name.items() if name == "sqrtf")
+for bits, fine in ((0x40800000, True), (0, True), (0x80000000, True), (0x7F800000, True), (0x7FC00000, True), (0xFFC00000, True),
+                   (0x80000001, False), (0xC0800000, False), (0xFF800000, False)):
+    e.mu.reg_write(pesemu.UC_X86_REG_XMM0, bits)
+    r = e.call(stub, max_insns=10)
+    check("sqrtf(%#010x) %s" % (bits, "runs" if fine else "refused"), r.ok == fine and (fine or r.stop == "import sqrtf: negative argument"), r.stop)
 del e
 
 # identity: an exe whose SHA-256 is not the pinned one opens nothing (simulated by changing the pin)

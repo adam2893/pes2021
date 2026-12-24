@@ -2,6 +2,8 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Match-engine session, **`sqrtf` in the emulation oracle** (2026-12-24, user): `sqrtf` joins `CRT_PURE` in `classify_relocated.py` (extends the decision of 2026-12-03). For a negative number the library does more than return a value,
+  so the oracle stops there. All other limits on relocated code stay as they are.
 - Session 146, **standing approvals for the night** (2026-12-23, user; a pasted text; valid for that absence of about eight hours only):
   - Promote the search-on references of package B if the divergences fit the documented corrections and every gate passes; merge `s1c-calendar`, push, verify after the merge. Done the same evening: ag2, fd3, ia2ag2.
   - Complete packages C, D and E without further questions; emulator-confirmed evidence counts under the agreed standards; second combined integration with justified references, merge and push if everything required passes.

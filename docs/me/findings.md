@@ -1123,7 +1123,9 @@ Images from the lab run `sp1` (match numbers 7001 and 5), replayed with `replay_
 | free kick shot | `me_sw3_01_k25` (match number 3, frame 36,619), 20 | 127, of them 33 after the kick | equal apart from three frames of the same value (where players 7, 8 and 9 look) |
 
 The free kick run ends at frame 36,746 because the original then calls 0x1409D6C20, whose body lies among the relocated functions and is not on the project's list. The only reason is its call of `sqrtf`, an import that the list of
-allowed library functions does not hold. The oracle refuses it, as it should; six more functions fail for the same reason. Adding `sqrtf` is the user's decision.
+allowed library functions does not hold. The oracle refused it, as it should. **Since 2026-12-24 `sqrtf` is allowed** (user decision) and the oracle stops at a negative argument (`pesemu.py`; tests in `tests/tools/pesemu_relocated_test.py`). Zero, positive numbers, -0
+and NaN only return a value, read in the library's code (0x34CE0, version 10.0.19041.3636). Six bodies joined the list, 1,590 in all: 0x143FA8420, 0x1440ECF40, 0x14415B290, 0x1448EEC30, 0x15B6EE400 and 0x15B6EFA70. An earlier count here said seven; the
+seventh, 0x144046290, also calls `atan2f` and stays out. The free kick run has not been repeated yet.
 
 The kick or throw lies inside the compared stretch each time.
 

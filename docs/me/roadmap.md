@@ -147,7 +147,7 @@ Everything in the middle column proves things about the original. It is test equ
 | Images of a penalty, a goalkeeper's save, a tackle and a throw-in catch | penalty search running | M2, M6, M8 |
 | State of the port in one plain structure: copy, restore, checksum per frame | open (port half of F4) | M1 on |
 | Swap test: a ported function takes the place of the original inside an offline frame, and the frame must stay equal | the oracle can replace functions; no port has been put in yet | the acceptance of M1 to M8 |
-| Seven ordinary functions that the oracle refuses because they call `sqrtf` | decision of the user | long offline runs after a shot |
+| One ordinary function that the oracle refuses because it calls `atan2f` (0x144046290) | stays out until a run needs it, then the user decides | possibly long offline runs |
 
 ### The same gate for every milestone
 
@@ -199,8 +199,7 @@ The order of the foundation was approved on 2026-12-22 and the merge of this bra
 1. **When M1 starts.** The agreed order has news and story events (S1d), the quality audit (S2) and the interface (UI) before the match engine. Either the engine waits, or slice A runs beside them, or the order changes. Both sessions share one Mac and one VM.
 2. **PS4 code as a source.** Today PS4-only logic may not enter `src/game/` without a Windows reading or a capture. The project rules leave the choice for the match engine to the start of the milestone. Proposal: keep the rule; it has not blocked
    anything so far, and only up to 39 functions need PS4 evidence.
-3. **`sqrtf`.** Its results are proved for every input. For a negative number the library also sets its error number and touches the floating-point control word. Proposal: allow it, and let the oracle stop when the argument is negative.
-4. Moving the name proposals (`naming-proposals.tsv`) into `db/seeds` and the findings into `FINDINGS.md`: a separate step after the merge.
+3. Moving the name proposals (`naming-proposals.tsv`) into `db/seeds` and the findings into `FINDINGS.md`: a separate step after the merge.
 
 ## The separate game copy (for F4 and F5)
 

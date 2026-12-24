@@ -194,7 +194,7 @@ CONTACT_FAULTS = [
     ('later crossing taken', CONTACTS, '(when < 0.0f || when > t)', 'true'),
     ('ball leaving the post bounces', CONTACTS, 'if ((out.y * relative.y + out.x * relative.x) + out.z * relative.z >= 0.0f) return found;', ''),
     ('contact distance kept on the round post', CONTACTS, 'return {place, unit(out), 0.0f};', 'return {place, unit(out), found.gap};'),
-    ('rear frame counted as goal', CONTACTS, 'if (std::fabs(c.on_object.x) > goal.line + 1.0f) return Obstacle::GoalRear;', ''),
+    ('rear frame counted as goal', CONTACTS, 'if (std::fabs(c.object_place.x) > goal.line + 1.0f) return Obstacle::GoalRear;', ''),
     ('bar outside the posts', CONTACTS, 'return between && ', 'return '),
     ('material: fast ball as a slow one', CONTACTS, ' - fast * 100.0f * 0.049999982f / 100.0f', ''),
     ('material: all parts alike', CONTACTS, 'return {0.7f, 0.4f};', 'return {0.75f, 0.45f};'),

@@ -1,0 +1,170 @@
+#include "match_cli.h"
+
+#include <cstdio>
+#include <fstream>
+#include <functional>
+#include <map>
+#include <memory>
+#include <sstream>
+#include <stdexcept>
+
+#include "formats/afp/afp.h"
+#include "match/kick_choice.h"
+#include "match/match_frame.h"
+#include "match/pitch_math.h"
+#include "match/restart_aim.h"
+#include "vfs/vfs.h"
+
+namespace pes::platform {
+using namespace pes::match;
+
+namespace {
+// The constant files of the match: named sections, one per source file of the game.
+class Tuning {
+ public:
+  Tuning(const vfs::Vfs& files, const std::string& name) {
+    const std::vector<uint8_t> packed = files.read("common/match/constant/" + name + ".bin");
+    bytes_ = afp::unwrap(packed.data(), packed.size());
+    for (const afp::ContainerEntry& e : afp::parse_container(bytes_)) sections_[e.name] = std::span(bytes_).subspan(e.offset, e.size);
+  }
+  std::span<const uint8_t> operator[](const std::string& section) const { return sections_.at(section); }
+
+ private:
+  std::vector<uint8_t> bytes_;
+  std::map<std::string, std::span<const uint8_t>> sections_;
+};
+
+// What a line of the file can set, beside the defaults of the match engine.
+struct Wanted {
+  // The game's measures of a pitch of 105 by 68 metres (seen in a running match; where it keeps them is not established).
+  PitchMeasures pitch{{52.56f, 3.66f, 2.44f, 0.12f, 0.12f}, 34.06f, 47.06f, 9.16f, 36.14f, 20.12f, 2.5f, 54.32031f, 54.43359f, 9.15f};
+  Vec3 ball{0, kBallRadius, 0};
+  Kicker kicker;
+  KickCommand command;
+  int32_t aim_kind = 0, frames = 300, place_kicking = 70;
+  std::optional<Vec3> player, receiver;
+  bool aimed = false;
+  uint32_t seed = 1;
+};
+
+Wanted parse(const std::string& path) {
+  std::ifstream file(path);
+  if (!file) throw std::runtime_error("cannot read " + path);
+  Wanted w;
+  KickAbilities& a = w.kicker.abilities;
+  a.finishing = a.low_pass = a.lofted_pass = a.heading = a.curl = a.strength = a.kicking_power = 70;
+  w.kicker.motion = {0, 0, 9, 1};
+  std::istringstream line;
+  const auto vec = [&line](Vec3& v) { line >> v.x >> v.y >> v.z; };
+  const auto small = [&line](auto& to) { int v = 0; line >> v, to = static_cast<std::remove_reference_t<decltype(to)>>(v); };
+  const std::map<std::string, std::function<void()>> words{
+      {"action", [&] { line >> w.kicker.action; }}, {"aim_kind", [&] { line >> w.aim_kind; }}, {"ball", [&] { vec(w.ball); }},
+      {"aim", [&] { vec(w.command.wish.note.aim), w.aimed = true; }}, {"direction", [&] { line >> w.command.direction; }}, {"power", [&] { line >> w.command.power; }},
+      {"lift", [&] { line >> w.command.lift; }}, {"curl", [&] { line >> w.command.curl; }}, {"forward", [&] { line >> w.command.forward; }},
+      {"loft", [&] { small(w.command.loft); }}, {"through", [&] { small(w.command.through); }}, {"as_aimed", [&] { small(w.command.as_aimed); }},
+      {"chip", [&] { small(w.command.chip); }}, {"no_spin", [&] { small(w.command.no_spin); }}, {"receiver", [&] { vec(w.receiver.emplace()); }},
+      {"player", [&] { vec(w.player.emplace()); }}, {"run", [&] { vec(w.kicker.run); }}, {"facing", [&] { line >> w.kicker.facing; }},
+      {"left_foot", [&] { small(w.kicker.with_left); }}, {"left_footed", [&] { small(a.left_footed); }},
+      {"movement", [&] { small(w.kicker.motion.type), small(w.kicker.motion.height_step), small(w.kicker.motion.zone), small(w.kicker.motion.swing); }},
+      {"finishing", [&] { small(a.finishing); }}, {"low_pass", [&] { small(a.low_pass); }}, {"lofted_pass", [&] { small(a.lofted_pass); }},
+      {"heading", [&] { small(a.heading); }}, {"curl_ability", [&] { small(a.curl); }}, {"weak_foot", [&] { small(a.weak_foot); }},
+      {"strength", [&] { small(a.strength); }}, {"kicking_power", [&] { small(a.kicking_power); }}, {"place_kicking", [&] { small(w.place_kicking); }},
+      {"skill", [&] { int n = 0; line >> n, a.skills |= uint64_t{1} << (n & 63); }}, {"seed", [&] { line >> w.seed; }}, {"frames", [&] { line >> w.frames; }}};
+  int number = 0;
+  for (std::string text, word; std::getline(file, text);) {
+    ++number;
+    line.clear(), line.str(text.substr(0, text.find('#')));
+    if (!(line >> word)) continue;
+    const auto found = words.find(word);
+    if (found != words.end()) found->second();
+    if (found == words.end() || !line || line >> word) throw std::runtime_error(path + ", line " + std::to_string(number) + ": cannot read '" + text + "'");
+  }
+  if (!w.aimed) throw std::runtime_error(path + ": the line 'aim' is missing");
+  w.kicker.position = w.player.value_or(Vec3{w.ball.x, 0, w.ball.z});
+  return w;
+}
+
+int play(const std::string& data_dir, const std::string& kick_path) {
+  Wanted w = parse(kick_path);
+  vfs::Vfs files;
+  files.mount_game(data_dir);
+  const Tuning match(files, "constant_match"), player(files, "constant_player");
+  const BallConstants constants = decode_ball_constants(match["ball.o"]);
+  KickTuning tuning;
+  tuning.ground = decode_ground_pass_constants(player["grounderpass.o"]), tuning.lofted = decode_lofted_pass_constants(player["flypass.o"]);
+  tuning.cross = decode_cross_constants(player["centering.o"]), tuning.through = decode_through_pass_constants(player["throughpass.o"]);
+  tuning.shot = decode_shot_constants(player["shoot.o"]), tuning.penalty = decode_penalty_constants(player["penaltykick.o"]);
+  tuning.throw_in = decode_throw_in_constants(match["throwin.o"]);
+
+  std::vector<Solid> solids;
+  for (const char* side : {"l", "r"})
+    solids.push_back(make_solid(ContactKind::Goal, geom::parse(files.read(std::string("common/render/model/bg/hit/goal/goal_") + side + ".geom"))));
+  const GoalNet net(w.pitch);
+  const Stadium stadium{constants, w.pitch, net, solids, {.steps_per_second = 54}};  // as in every match seen so far
+  const auto state = std::make_unique<MatchState>();
+  const int kicker = 0, mate = 1;
+  state->random[kicker] = MatchRandom{w.seed};
+
+  AroundBall around;
+  around.situation = {w.pitch.goal.line, w.pitch.half_width, 1, 1, 0};
+  for (PlayerAtBall& p : around.players) p.may_touch = false;
+  begin_frame(*state);
+  state->ball.now.position = state->ball_body = w.ball;
+  around.in_scene = w.ball;
+  finish_ball_frame(*state, stadium, around);
+  around.in_scene.reset();
+  around.players[kicker] = {.may_touch = true, .x = w.kicker.position.x, .z = w.kicker.position.z, .height = 1.8f, .action = static_cast<uint8_t>(w.kicker.action)};
+
+  begin_frame(*state);
+  const Pitch pitch{w.pitch.goal.line, w.pitch.half_width, w.pitch.penalty_area_x, w.pitch.penalty_area_half_width, w.pitch.goal_area_x, w.pitch.goal_area_half_width};
+  const BallPath& path = state->ball_path.published;
+  if (w.kicker.action >= 22 && w.kicker.action <= 55) {  // restarts scatter their target first
+    const RestartAim aim{.kicker = w.kicker, .place_kicking = static_cast<uint8_t>(w.place_kicking), .ball = w.ball, .goal = w.pitch.goal};
+    set_up_restart(w.command, aim, state->random[kicker]);
+  }
+  KickSpinSetting spin{{path, stadium.world}, pitch};
+  const float to_goal = math::length(Vec3{w.pitch.goal.line, 0, 0} - w.ball);
+  spin.speed.aim = w.command.wish.note.aim, spin.speed.power = w.command.power, spin.goal_distance = to_goal, spin.cross = w.aim_kind == kAimCross;
+  KickErrorSetting error{spin};
+  error.goal_half_width = w.pitch.goal.half_width, error.goal_height = w.pitch.goal.height, error.stick_direction = w.command.direction;
+  PitchView players;
+  players.players[kicker].position = w.kicker.position, players.players[kicker].facing = w.kicker.facing;
+  if (w.receiver) {
+    players.players[mate].position = *w.receiver, w.command.wish.receiver = mate;
+    for (const auto& [from, to] : {std::pair{kicker, mate}, std::pair{mate, kicker}}) {
+      const Vec3 &a = players.players[from].position, &b = players.players[to].position;
+      players.near[from][0][0] = {to, level_squared(a, b)}, players.bearing[from][to] = direction(a, b);
+    }
+  }
+  const KickAbilities& a = w.kicker.abilities;
+  const SetPieceSetting set_piece{.path = path, .world = stadium.world, .pitch = pitch, .taker = {.kicking_power = a.kicking_power, .place_kicking = static_cast<uint8_t>(w.place_kicking), .curl = a.curl, .left_footed = a.left_footed},
+                                  .spot = w.ball, .match_frame = state->frame};
+  KickScene scene{.player = kicker, .kicker = w.kicker, .aim_kind = w.aim_kind, .command = w.command, .error = error, .ball = constants, .goal = w.pitch.goal,
+                  .pitch = players, .set_piece = set_piece, .tuning = tuning, .distance_to_goal = to_goal};
+  if (w.receiver) scene.receiver_distance_squared = players.distance_squared(kicker, mate);
+  const ChosenKick chosen = choose_kick(scene, state->random[kicker]);
+  const PlayedKick played = play_kick(scene, chosen.kick, {}, Stumble{}, state->random[kicker]);
+  state->kicks[kicker] = played.record;
+  finish_ball_frame(*state, stadium, around);
+
+  std::printf("# frame, place and speed of the ball (metres, metres per second, turns per second)\n");
+  for (int frame = 0; frame < w.frames; ++frame) {
+    const Ball& b = state->ball;
+    std::printf("%4d  %8.3f %7.3f %8.3f  %6.2f %6.2f  %s\n", frame, b.now.position.x, b.now.position.y, b.now.position.z, math::length(b.now.velocity), b.spin_rate,
+                b.hit_goal ? "goal frame or net" : b.kicked ? "kick" : "");
+    begin_frame(*state);
+    finish_ball_frame(*state, stadium, around);
+  }
+  std::printf("# state %016llx\n", static_cast<unsigned long long>(checksum(*state)));
+  return std::isfinite(state->ball.now.position.x) ? 0 : 1;
+}
+}  // namespace
+
+int run_kick(const std::string& data_dir, const std::string& kick_path) try {
+  return play(data_dir, kick_path);
+} catch (const std::exception& e) {
+  std::fprintf(stderr, "%s\n", e.what());
+  return 1;
+}
+
+}  // namespace pes::platform

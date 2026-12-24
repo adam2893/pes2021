@@ -5,13 +5,15 @@ watch: at every call of a ported function the port gets a copy of the memory fir
        byte. The calls can be recorded for tests/game/match_port_test.cpp.
 outside: as watch (slow), and reports memory that the original changes outside the declared blocks.
 made-up: as watch, for calls with made-up values instead of frames (`frames` is their number, number:seed, or for kicks number:seed:methods).
-swap:  the port runs instead of the original. The frames are stored as a run for match_report.py, to compare with a run without the swap.
+frames: the ball's part of whole frames: the port gets the ball as it was before the frame and what players and match give to it, and must end
+       with the same ball, path and report. Also says when something else changed the ball between two frames.
+swap:  the port runs instead of the original (only compared: functions with an input that is known after the call). The frames are stored as a run for match_report.py, to compare with a run without the swap.
 fault: as swap, with one number of the tuning constants changed in its last places: the comparison must then fail.
 
 With ME_PORT_OTHER=<library of a port with a fault>, made-up kicks run in the original only when that port gives another result: this finds
 inputs for rare branches.
 
-usage: port_check.py watch|outside|made-up <library> <exe> <image> <ucrtbase.img> <functions|all> <frames> [<calls to write> [<at most, per function>]]
+usage: port_check.py watch|outside|made-up|frames <library> <exe> <image> <ucrtbase.img> <functions|all> <frames> [<calls to write> [<at most, per function>]]
        port_check.py swap|fault <library> <exe> <image> <ucrtbase.img> <functions|all> <frames> <recording> <first frame> <run to write>
 """
 from __future__ import annotations
@@ -790,12 +792,12 @@ class PortCheck:
         self.facts: dict[int, KickFacts] = {}        # by action object
         self.motion = b''                            # of the receiver of a pass
         self.next_touch = bytes(28)
-        self.busy, self.in_frames = False, mode in ('watch', 'outside')
+        self.busy, self.in_frames = False, mode != 'made-up'
         self.to_goalkeeper = 0
         for name in functions:
             o = ORIGINALS[name]
             m.mu.hook_add(UC_HOOK_CODE, self._enter, name, begin=o.address, end=o.address)
-            if not self.swap:
+            if not self.swap or o.late:
                 for at in return_sites(m, o.address): m.mu.hook_add(UC_HOOK_CODE, self._leave, name, begin=at, end=at)
         if mode == 'outside': m.mu.hook_add(UC_HOOK_MEM_WRITE, self._write)
 
@@ -839,7 +841,7 @@ class PortCheck:
         blocks = ORIGINALS[name].blocks(self)
         results = [] if ORIGINALS[name].late else self.run_port(name, blocks)
         sp = uc.reg_read(UC_X86_REG_RSP)
-        if not self.swap:
+        if not self.swap or ORIGINALS[name].late:
             self.open.append((name, sp, blocks, results))
             return
         self.calls[name] += 1
@@ -950,6 +952,41 @@ def return_sites(m: MatchFrames, function: int) -> list[int]:
         return out
     stubs = {at - 5 for at in behind(b'\xe9', {function}) if code[at - code_at] == 0xcc and code[at - code_at - 6] == 0xcc}
     return behind(b'\xe8', {function} | stubs)
+
+
+class BallFrames:
+    """Collects what one frame gives to the ball, from its start (begin_ball_frame) to the end of control_ball, and compares the ball and its path when
+    the next frame starts: the port then carries on from exactly what the original has, frame after frame. The last frame is not compared."""
+    def __init__(self, c: PortCheck) -> None:
+        self.c, self.parts, self.done, self.sp = c, {}, None, 0
+        at = lambda address, work: c.m.mu.hook_add(UC_HOOK_CODE, lambda uc, *_: work(), begin=address, end=address)
+        at(ORIGINALS['begin_ball_frame'].address, self.begin)
+        at(ORIGINALS['advance_ball'].address, lambda: self.parts.update(step=advance_blocks(c)[-1]))
+        at(ORIGINALS['resolve_contacts'].address, lambda: self.parts.update(contacts=contact_blocks(c)[6:9]))
+        at(ORIGINALS['control_ball'].address, self.control)
+        for site in return_sites(c.m, ORIGINALS['control_ball'].address): at(site, self.end)
+
+    def begin(self) -> None:
+        ball = self.c.m.reg('rcx')
+        path = self.c.m.pointer(self.c.m.pointer(ball + PATH_REFERENCE + 16) + 16) + BALL_PATH
+        if self.done:
+            blocks, results = self.done
+            for i, at in ((3, 96), (4, 10540)):     # how worn the ball looks and the time it was played with (0x140873BA0): only for the picture, not in the port
+                results[i] = results[i][:at] + self.c.m.read(blocks[i].address + at, 4) + results[i][at + 4:]
+            self.c.compare('ball_frame', 0, blocks, results)
+        self.parts, self.done = {'ball': [self.c.block(ball, BALL_OBJECT), self.c.block(path, BALL_PATH)]}, None
+
+    def control(self) -> None:
+        b = control_blocks(self.c)
+        self.sp = self.c.m.reg('rsp')
+        self.parts.update(published=b[4:5], touches=b[5:8], end=b[9:])
+
+    def end(self) -> None:
+        p = self.parts
+        if self.c.m.reg('rsp') != self.sp + 8 or len(p) != 6: return
+        given = lambda blocks: [Block(0, b.data) for b in blocks]
+        blocks = given(self.c.ball_world()) + p['ball'] + given([p['step']] + p['contacts'] + p['published'] + p['touches'] + p['end'])
+        self.done = blocks, self.c.run_port('ball_frame', blocks)
 
 
 def watch_frames(c: PortCheck, count: int) -> None:
@@ -1824,10 +1861,10 @@ def made_up_flight(c: PortCheck, ball: int, r: random.Random) -> None:
 
 
 def main() -> None:
-    if len(sys.argv) < 8 or sys.argv[1] not in ('watch', 'outside', 'made-up', 'swap', 'fault'): sys.exit(__doc__)
+    if len(sys.argv) < 8 or sys.argv[1] not in ('watch', 'outside', 'made-up', 'frames', 'swap', 'fault'): sys.exit(__doc__)
     mode, library, exe, image, crt, names, frames = sys.argv[1:8]
     m = MatchFrames(exe, image, crt)
-    c = PortCheck(library, m, list(ORIGINALS) if names == 'all' else names.split(','), mode)
+    c = PortCheck(library, m, [] if mode == 'frames' else list(ORIGINALS) if names == 'all' else names.split(','), mode)
     if not c.swap:
         if len(sys.argv) > 8: c.record_limit = int(sys.argv[9]) if len(sys.argv) > 9 else 100
         if mode == 'made-up':
@@ -1839,7 +1876,9 @@ def main() -> None:
             c.methods, r = [int(n) for n in methods.split(',') if n], random.Random(int(seed))
             make = made_up_frame_end if frame_end else made_up_touches if touches else made_up_open_kicks if set(c.calls_of) <= OPEN_KICKS else made_up_set_pieces if set(c.calls_of) <= {'launch_set_piece', 'set_piece_spin'} else made_up_set_piece_errors if 'add_set_piece_error' in c.calls_of else made_up_contacts if contacts else made_up_kicks if 'solve_kick' in c.calls_of else made_up_launches if 'launch_ball' in c.calls_of else made_up_flight
             for _ in range(int(count)): make(c, first, r)
-        else: watch_frames(c, int(frames))
+        else:
+            if mode == 'frames': BallFrames(c)
+            watch_frames(c, int(frames))
         good = c.report()
         if c.record_limit:
             write_calls(sys.argv[8], c.recorded)

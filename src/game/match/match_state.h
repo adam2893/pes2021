@@ -4,10 +4,12 @@
 //
 // A part has no padding (the static_asserts below each part's definition list the size of its fields), so its bytes are its value.
 #pragma once
+#include <array>
 #include <cstdint>
 #include <type_traits>
 
-#include "match/ball_path.h"
+#include "match/ball_frame.h"
+#include "match/match_random.h"
 
 namespace pes::match {
 
@@ -22,10 +24,14 @@ struct Shared {
 struct MatchState {
   uint32_t frame = 0;
   Ball ball;
+  Vec3 ball_body;                            // where the search for obstacles starts in the next frame
   Shared<BallPath> ball_path;
+  Shared<BallReport> ball_report;
+  std::array<KickRecord, kPlayers> kicks;    // of this frame; empty ones for players who do not touch the ball
+  std::array<MatchRandom, kPlayers> random;  // each player's own generator
 };
 static_assert(std::is_trivially_copyable_v<MatchState>);
-static_assert(sizeof(MatchState) == sizeof(uint32_t) + sizeof(Ball) + 2 * sizeof(BallPath));
+static_assert(sizeof(MatchState) == sizeof(uint32_t) + sizeof(Ball) + sizeof(Vec3) + 2 * (sizeof(BallPath) + sizeof(BallReport)) + kPlayers * (sizeof(KickRecord) + sizeof(MatchRandom)));
 
 // 64-bit FNV-1a over the bytes of the state. Equal states give equal numbers; -0 and 0 count as different, as they are to the original.
 uint64_t checksum(const MatchState& state);

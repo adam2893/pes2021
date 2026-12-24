@@ -2,6 +2,7 @@
 
 #include <cstring>
 #include <map>
+#include <memory>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -13,6 +14,7 @@
 #include "match/foot_contact.h"
 #include "match/ground_pass.h"
 #include "match/lofted_pass.h"
+#include "match/match_frame.h"
 #include "match/through_pass.h"
 #include "match/kick_choice.h"
 #include "match/kick_error.h"
@@ -278,7 +280,8 @@ void run_ball_frame(Blocks b, void (*run)(Ball&, BallPath&, BallReport&, const B
   const PitchMeasures pitch = pitch_measures(b[9]);
   const PitchSituation situation = pitch_situation(b.subspan(9, 3));
   BallFrameSetting setting{touch, pitch, situation};
-  uint32_t in_hands = 0, in_scene = 0;
+  uint8_t in_hands = 0;
+  uint32_t in_scene = 0;
   Memory(b[12], false)(0, setting.surface), Memory(b[13], false)(0, in_hands), Memory(b[14], false)(0, in_scene);
   if (in_hands) Memory(b[13], false)(4, setting.in_hands.emplace());
   if (in_scene) Memory(b[14], false)(4, setting.in_scene.emplace());
@@ -309,6 +312,25 @@ void store(const std::optional<Shake>& s, const PortBlock& block) {
   Memory(block, true)(4u * shake.which, shake.height), Memory(block, true)(16 + 12u * shake.which, shake.push);
 }
 
+std::vector<Contact> contacts(const PortBlock& b) {  // 60 bytes each
+  std::vector<Contact> out(b.size / 60);
+  for (size_t i = 0; i < out.size(); ++i) {
+    const Memory m(b, false, 60 * i);
+    Contact& c = out[i];
+    m(2, c.player), m(4, c.kind), m(5, c.part), m(6, c.state), m(8, c.gap), m(12, c.place), m(24, c.normal), m(36, c.object_place), m(48, c.velocity);
+  }
+  return out;
+}
+
+std::array<Limbs, kPlayers> limbs(const PortBlock& b) {  // of 22 players (parts 7, 8, 3, 6)
+  std::array<Limbs, kPlayers> out;
+  for (size_t i = 0; i < out.size(); ++i) {
+    const Memory m(b, false, 64 * i);
+    m(0, out[i].part7), m(16, out[i].part8), m(32, out[i].part3), m(48, out[i].part6);
+  }
+  return out;
+}
+
 // Ball object, path, pitch measures, contacts (60 bytes each), limbs of 22 players (parts 7, 8, 3, 6), arguments (match runs, holder, his action),
 // shakes of the corner flags and of the goals.
 void run_contacts(Blocks b) {
@@ -316,25 +338,43 @@ void run_contacts(Blocks b) {
   Ball o;
   BallPath p;
   GoalFrame goal;
-  std::vector<Contact> contacts(b[6].size / 60);
-  std::array<Limbs, kPlayers> limbs;
   int32_t runs = 0, holder = 0, action = 0;
   ball({b[3], false}, o), ball_path({b[4], false}, p);
   const Memory g(b[5], false), a(b[8], false);
   g(0, goal.line), g(8, goal.half_width), g(12, goal.height), g(60, goal.bar_thickness), g(64, goal.post_thickness);
-  for (size_t i = 0; i < contacts.size(); ++i) {
-    const Memory m(b[6], false, 60 * i);
-    Contact& c = contacts[i];
-    m(2, c.player), m(4, c.kind), m(5, c.part), m(6, c.state), m(8, c.gap), m(12, c.place), m(24, c.normal), m(36, c.on_object), m(48, c.velocity);
-  }
-  for (size_t i = 0; i < limbs.size(); ++i) {
-    const Memory m(b[7], false, 64 * i);
-    m(0, limbs[i].part7), m(16, limbs[i].part8), m(32, limbs[i].part3), m(48, limbs[i].part6);
-  }
   a(0, runs), a(4, holder), a(8, action);
-  const Shakes shakes = resolve_contacts(o, {p, w.world, goal, contacts, limbs, runs != 0, holder, static_cast<uint8_t>(action)});
+  const Shakes shakes = resolve_contacts(o, {p, w.world, goal, contacts(b[6]), limbs(b[7]), runs != 0, holder, static_cast<uint8_t>(action)});
   ball({b[3], true}, o);
   store(shakes.corner_flag, b[9]), store(shakes.goal, b[10]);
+}
+
+// A whole frame of the ball. Ball object and its next path before the frame, pace and whether a player has the ball, contacts, limbs, arguments
+// of the contacts (match runs, holder, his action), path and report as published, touches, then as in run_ball_frame from the pitch on.
+void run_whole_frame(Blocks b) {
+  const World w = world(b[0], b[1], b[2]);
+  const auto state = std::make_unique<MatchState>();
+  ball({b[3], false}, state->ball), ball_path({b[4], false}, state->ball_path.next), ball_report({b[4], false}, state->ball_report.next);
+  ball_path({b[9], false}, state->ball_path.published), ball_report({b[9], false}, state->ball_report.published);
+  AroundBall around;
+  uint32_t controlled = 0, in_scene = 0;
+  uint8_t in_hands = 0;
+  int32_t runs = 0;
+  Memory(b[5], false)(0, around.pace), Memory(b[5], false)(4, controlled);
+  const std::vector<Contact> bodies = contacts(b[6]);
+  around.bodies = bodies, around.controlled = controlled != 0, around.limbs = limbs(b[7]);
+  Memory(b[8], false)(0, runs), Memory(b[8], false)(4, around.holder);
+  const Touches touches(b.subspan(10));
+  state->kicks = touches.kicks, state->frame = touches.frame;
+  around.players = touches.players, around.last_touch = touches.last, around.first_team = touches.first_team, around.late_touches = touches.late, around.match_runs = runs != 0;
+  const PitchMeasures pitch = pitch_measures(b[13]);
+  around.situation = pitch_situation(b.subspan(13));
+  const GoalNet net(pitch);
+  Stadium stadium{w.constants, pitch, net, {}, w.world};
+  Memory(b[16], false)(0, stadium.surface), Memory(b[17], false)(0, in_hands), Memory(b[18], false)(0, in_scene);
+  if (in_hands) Memory(b[17], false)(4, around.in_hands.emplace());
+  if (in_scene) Memory(b[18], false)(4, around.in_scene.emplace());
+  finish_ball_frame(*state, stadium, around);
+  ball({b[3], true}, state->ball), ball_path({b[4], true}, state->ball_path.next), ball_report({b[4], true}, state->ball_report.next);
 }
 
 void kick_command(const Memory& c, KickCommand& command) {
@@ -957,6 +997,7 @@ const std::map<std::string, Entry> kFunctions{
     {"report_ball", {15, [](Blocks b) { run_ball_frame(b, report_ball); }}},
     {"place_ball", {3, run_place}},
     {"begin_ball_frame", {1, run_begin}},
+    {"ball_frame", {19, run_whole_frame}},
     {"resolve_contacts", {11, run_contacts}},
     {"launch_set_piece", {9, [](Blocks b) { run_set_piece(b, [](auto& r, auto& c, bool direct, auto& s) { r = launch_set_piece(c, direct, s); }); }}},
     {"set_piece_spin", {9, [](Blocks b) { run_set_piece(b, set_piece_spin); }}},

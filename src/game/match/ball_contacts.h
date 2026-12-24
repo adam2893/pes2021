@@ -32,10 +32,10 @@ struct Contact {
   uint8_t part = 0;    // of the body: 3, 6, 7 and 8 are limbs with a direction of their own
   uint8_t state = 0;   // 1, 2 and 6: the body takes the ball
   int16_t player = kNoPlayer;
-  float gap = 0;       // between `place` and the surface, metres
+  float gap = 0;       // how far the ball is inside the surface, metres; `place` is half way
   Vec3 place;
   Vec3 normal;         // of the surface, towards the ball
-  Vec3 on_object;      // a second place, for the goal only its x is used
+  Vec3 object_place;   // where the body as a whole stands; only its x is used, for goals. Goals, boards and stands lie at 0
   Vec3 velocity;       // of the surface, metres per frame
 };
 

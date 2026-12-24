@@ -73,6 +73,7 @@ The recorded calls are replayed by the test `match_port`; the last column says h
 | The net | `goal_net` | 6,200 | 13 of 13 faults noticed; numbers: 787 of 1,259 (the face tables; rarely hit faces go unnoticed) |
 | Goal line: pitch, in the goal or beside it, and the net after it | `ball_frame` | 3,800 | with the line below |
 | **End of the ball's frame**: who holds the ball, touches, scenes, new path, report | `ball_frame` | 960 whole ends of a frame, 1,900 reports | 21 of 21 faults noticed; numbers: 23 of 51, the rest are starting values and limits at 0 |
+| **The whole frame of the ball**: published path, one step, obstacles, contacts, goal line, holder, touches, new path, report | `match_frame` | 114 frames of five running matches, see "Whole frames" | no fault suite yet |
 
 "Numbers" is a stricter check: every number in the source is changed on its own (2 percent, or 1 for a whole number) and the replay must notice it. The changes that go unnoticed were read one by one. Most cannot matter: starting values that are
 always overwritten, limits at exactly 0, labels of kick types whose table rows are equal, integer rounding that hides the change. These real cases were not reached by any made-up call: the movement 2617 in zone 15, a lofted pass by a player who stands within 6 cm of the
@@ -141,6 +142,58 @@ The third value of the loft (byte +329 of the command) is the high kick in passe
 
 Watched in a running match (confirmed): publish the path of the last frame (0x1404335B0); empty the kick records (0x14058F0F0); advance the ball one step along the path (0x140424BC0 with 0x140870E90); hand its place to the physics engine and let that find contacts (0x1408724A0,
 0x141B985A0); the players' kicks, which still read the published path (0x1406EDCE0); contacts (0x14086D6F0); messages (0x140424D70); goal line and net (0x140425E20); touches, holder, scenes, new path and report (0x140425A90); picture and sound (0x1404258A0).
+
+### Whole frames
+
+`match_frame.h` joins the parts in the order above on one `MatchState`: `begin_frame`, then the kicks of the players, then `finish_ball_frame`. The check (`port_check.py frames`) gives the port the ball and its path as they were at the start of a frame of a running
+match, and what the players and the match give to the ball in that frame. At the start of the next frame ball and path must be equal to the original's in every byte. Because the next frame starts from the same bytes, equal frames in a row mean that the port carries
+the ball by itself (A-9); only the players come from the original. Left out by name: how worn the ball looks and how long it was played with (0x140873BA0), which only the picture uses.
+
+Contacts are given by the original here; the search for them has its own section below.
+
+First run, with the comparison at the end of the ball's own step instead of at the start of the next frame: 114 frames in five running matches (header 32, throw-in 22, volley 20, goal kick 20, corner 20), 0 with a difference. The stricter check described above
+is written and not run yet; the sixth match (ball in the hands of a player) was wrong only because the check read a flag of one byte as four, which is corrected and not run again yet.
+
+### The port inside the original (A-8)
+
+`port_check.py swap` runs the frames of a running match in the emulator and lets the port take the place of the original functions: start of the ball's frame, its step, contacts, goal line, end of the frame, set-up of a restart and choice of the kick. The kick
+itself also needs values that the original works out on the way, so it is compared and not replaced. Afterwards the match is compared with the recording of the unchanged game.
+
+| Match | Frames | Calls with a difference | Against the recording of the game |
+|---|---|---|---|
+| throw-in | 24, with the kick | 0 of 123 | 22 frames, 285 areas of memory, no difference |
+
+The volley, free kick, goal kick, corner and header are running or still to run.
+
+### Search for obstacles
+
+The original leaves the search to the fox engine's physics (`fox::ph`, `fox::geo`). The ball's body moves on a straight line from its last place to the ball's new place, and what it touches on the way is reported in the same frame. The shapes are data files of the game
+(`.geom`): two goals of faces with four corners, the boards, the stands. `ball_collision` does the same in portable code and `formats/geom` reads the files.
+
+How the original chooses (read, then settled with recorded calls of the original: 300 movements of the ball around post, bar, their joint, rear frame, boards and wall, with every inner step):
+
+1. A face counts when the ball is in front of it and reaches it within the frame. For this first look the ball is 1 cm larger than it is.
+2. The faces are sorted by the way until the ball touches them. A face that is touched at the start comes first, by depth. Equal faces keep the order of the file. The nearest 32 of one body stay.
+3. Four faces in that order form a group. For each face a Gilbert-Johnson-Keerthi search with a ball of 0.9 times the radius finds whether it is met at all and halves the way eight times; a walk in steps of 2/256 of the way with the full ball
+   makes the time exact.
+4. At the earliest time of the group (or at the start, when no face is met) the first face in order that the full ball touches is reported. Each group gives at most one contact, so a round post gives two or three.
+
+Criterion, written before the comparison: the contacts of a movement are the same in number, order, face and place (0.1 mm). Below 100 percent the module keeps the label *behavioural*.
+
+| Movements | equal to 0.1 mm | same faces in the same order |
+|---|---|---|
+| 300 | 272 | 297 |
+
+The rules alone reproduce the recorded sort keys (1,685 of 1,685 calls at the post) and, from the same inputs, the answers of the inner search (4,122 of 4,130). Test: `ball_collision`, which fails when one of the two numbers in the table gets smaller.
+
+Limits: the ball that the physics engine moves turns, which changes the last bits of the inner search; now and then one halving goes the other way, and the contact is found some steps of 1/256 earlier or later (up to 8 cm along a post in a frame of 66 cm). After a
+contact the physics engine lets its own ball bounce until the match steers it back; the port starts the next search from the ball's own place. Which boards and stands belong to a stadium is not studied; the file names used here come from one running match. Contacts with
+players and corner flags are inputs until the players are ported.
+
+### One kick from a text file (A-12)
+
+`pes_host --data <the game's Data folder> --kick docs/me/kick-example.txt` plays one kick with portable code only: tuning values and goals from the user's own game files, one player, the empty pitch, one line of output for each frame. The example is a shot from 18 m that goes in
+at 80 km/h and falls down the net. Shots, passes, high balls, free kicks, penalties and throw-ins were tried. A kind of kick that is not ported ends with an error.
 
 ### Limits and findings of goal line, net and the end of the frame
 

@@ -113,7 +113,7 @@ Surface round_goal(const Surface& found, const GoalFrame& goal, const Vec3& ball
 }
 
 Obstacle part_of_goal(const Contact& c, const GoalFrame& goal, const BallPath& path) {
-  if (std::fabs(c.on_object.x) > goal.line + 1.0f) return Obstacle::GoalRear;
+  if (std::fabs(c.object_place.x) > goal.line + 1.0f) return Obstacle::GoalRear;
   const bool between = goal.half_width - goal.post_thickness * 0.5f > std::fabs(path.point(0).position.z);
   return between && c.place.y > goal.height - goal.bar_thickness * 0.5f ? Obstacle::Bar : Obstacle::Post;
 }

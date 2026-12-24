@@ -1,0 +1,49 @@
+// One frame of a match, as far as it is ported: the ball, everything it runs into, and the kicks of the players. The order is the original's
+// (watched in a running match, docs/me/slice-a.md "Order of a frame for the ball").
+// fidelity: each part as its own header says; the search for obstacles is behavioural (ball_collision.h).
+#pragma once
+
+#include <optional>
+#include <span>
+
+#include "match/ball_collision.h"
+#include "match/match_state.h"
+
+namespace pes::match {
+
+// What stays the same during a match.
+struct Stadium {
+  const BallConstants& ball;
+  const PitchMeasures& pitch;
+  const GoalNet& net;
+  std::span<const Solid> solids;  // goals, boards and stands
+  BallWorld world;
+  int8_t surface = 1;             // of the pitch in this weather
+};
+
+// What the ball needs to know about the players and the state of play in this frame. Later slices compute it.
+struct AroundBall {
+  PitchSituation situation;
+  std::array<PlayerAtBall, kPlayers> players;
+  std::array<Limbs, kPlayers> limbs;
+  std::span<const Contact> bodies;    // contacts with players and corner flags, the newest first
+  int holder = kNoPlayer;             // the first player whose action holds the ball
+  LastTouch last_touch;
+  int first_team = 0;                 // see TouchSetting
+  bool late_touches = false;
+  bool match_runs = true;             // see ContactSetting
+  bool controlled = false;            // a player has the ball: its landings do not matter
+  float pace = 1;                     // points of the path per frame, less in slow motion
+  std::optional<BallPlace> in_hands;  // see BallFrameSetting
+  std::optional<Vec3> in_scene;
+};
+
+// The first half: everybody now reads what the last frame wrote, and nobody has kicked yet.
+void begin_frame(MatchState& state);
+
+// In between the players kick. They read the published path and leave a record in `state.kicks` (play_kick in kick_choice.h).
+
+// The second half: the ball moves on, meets obstacles, bodies and feet, and its new path is ready.
+void finish_ball_frame(MatchState& state, const Stadium& stadium, const AroundBall& around);
+
+}  // namespace pes::match

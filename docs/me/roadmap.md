@@ -21,7 +21,7 @@ What could still change the verdict:
 | Size | the player update alone reaches 1,960 functions and 167,690 instructions; the ported ball code is under 1 % of that | the pace of M1 and M2 |
 | Oracle on live objects | 1,102 calls through pointers in the player update | **closed on 2026-12-23**: whole frames run from the match image |
 | Last-bit mathematics | small differences grow over a match | **closed by F1** for the library version on the VM |
-| Hidden clock or thread effects | a match might not repeat even with equal seeds | **mostly closed**: the frames replayed so far repeat exactly. Set pieces repeat too (corner, goal kick, throw-in). Open: controller input, stoppages |
+| Hidden clock or thread effects | a match might not repeat even with equal seeds | **mostly closed**: the frames replayed so far repeat exactly. Set pieces repeat too (corner, goal kick, throw-in, free kick shot). In the running game the waits around scenes (loading, screen effects) differ from start to start; they are held at fixed lengths in the lab copy (`findings.md`, "Why equal matches part"). Open: controller input |
 | Blocked functions | up to 39 need PS4 pairing or stay unsupported | each when reached |
 
 No calendar estimate is given: one finished subsystem is too little to calculate from.

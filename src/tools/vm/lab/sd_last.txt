@@ -1,0 +1,5 @@
+$$ Fade at the end of the last cut (0x141f57409: al = 1 when it is over, asked in every frame from half a second before the end of the cut until the cut has ended). With a scene wait the answer stays 0 for the
+$$ first 60 times ($t5 counts the questions, $t12 those in which it was really running: 60 or more means that this wait was not fixed). The line is written once, then $t5 is large.
+r $t5 = @$t5 + 1
+.if (@al == 0) { r $t12 = @$t12 + 1 } .elsif ((@$t8 != 0) & (@$t5 < 0n60)) { r al = 0 } .elsif (@$t5 < 0n1000000) { .printf "SCENE fade out asked %u running %u at %u\n", @$t5, @$t12, dwo(poi(poi(0x1436F3DC8)+0n624)+0n4504); r $t5 = 0n1000000 }
+gc

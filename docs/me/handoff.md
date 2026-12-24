@@ -36,15 +36,15 @@ Updated 2026-12-24. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 
 ## Next
 
-1. Free kick shot and penalty against a real match: the lab run `sp3` (numbers 6 to 13, `-DumpKind 25:-1,104:0`, started 2026-12-24) takes the images; then compare as for the corner. Launch functions of types 25 and 56 to 61: not read.
-2. Why one run of four chose ten instead of eleven players for the reaction to a goal (`findings.md`, "ten matches in one night"): not explained.
+1. A penalty against a real match: needs an image (`-DumpKind 104:0`). Once matches repeat, find a number whose match has a penalty in a recording without images, then run the same number again with the image. Launch functions of types 25 and 56 to 61: not read.
+2. **Needs the user:** the free kick shot runs offline for 127 frames and then stops, because the relocated body 0x1440ECF40 calls `sqrtf` and that function is not on the list of allowed library functions (`CRT_PURE` in `src/tools/classify_relocated.py`, decision of 2026-12-03). Seven ordinary bodies are left out for this reason only.
 3. A later session with the user: match C and practice; needs a controller.
 4. Left for M3, reading only: the conditions of the other movement states, contacts, one goalkeeper. Sharp turns (with slipping and falling) and side steps are read (`animation.md`, "Which clip a sharp turn takes").
 5. Before integration: `gates.sh` on the final unchanged branch, then ask the user. Not requested yet.
 
 ## Open questions
 
-- Penalties, free kicks, goals and stoppages in the offline frames: no image yet.
+- Penalties, goals and stoppages in the offline frames: no image yet.
 - Who chooses target, power, curl and lift of a set piece: not read.
 - 28 more places read the system clock directly (0x7FFE0008): the one in match control and those in the energy values are read (they choose a storage place, no value).
 - Source of match information +5460; receiver and movement bytes of the controller messages.
@@ -84,9 +84,7 @@ From the worktree root, with `<exe>` the pinned PES2021.exe, `<lib>` = `private-
 ## Test runs
 
 ctest without `audit_five_seasons` (as in `gates.sh`), with 0 failed and 0 skipped up to 167: 160 before any change; 162 after the ball port (0a5a490);
-163 after the recorder (799a6cb); 165 after F1 and the animation work; 167 after whole frames and kicks offline (451 s). `gates.sh` has not been run on this branch.
+163 after the recorder (799a6cb); 165 after F1 and the animation work; 167 after whole frames and kicks offline (451 s).
 With the kick tool and the checkpoint (2026-12-23, 168 tests), two full runs: **each 167 passed, 1 failed, 0 skipped** (502 s and 636 s; the second on cd59cbd, started on a quiet machine,
-the other session began its own jobs after five minutes). Both failures are the same check of `replay_input_parse`, "quiet waits until the marker stops". It belongs to S1b's input replayer;
-test and tool are the same as on master. **Cause found:** the test feeds its lines before PowerShell has started but reads PowerShell's own clock, so it fails when the start takes more than
-about 0.40 s. Measured: 0.37 to 0.39 s in four runs, 0.58 s in one. The tool itself was right in all five (quiet reported 1.51 to 1.56 s after the last line). Reported to the other
-session, not changed here. Until it is fixed on master, a full run without a failure depends on luck.
+the other session began its own jobs after five minutes). Both failures are the same check of `replay_input_parse`, "quiet waits until the marker stops": the test measured from the start of PowerShell. Master corrected the test;
+the correction came with the merge of c1661f3 (62f97a0).

@@ -1,0 +1,5 @@
+$$ Fade before the first cut of a scene (0x141f59667: al = 1 when the fade is over). The menus draw it on their own thread, so it takes a varying number of frames. With a scene wait the answer stays 0 for the first
+$$ 20 times ($t6 counts the questions, one per frame, $t11 those in which it was really running: 20 or more means that this wait was not fixed). Then breakpoint 1 goes on to status 14 (sd_skip.txt).
+r $t6 = @$t6 + 1
+.if (@al == 0) { r $t11 = @$t11 + 1 } .elsif ((@$t8 != 0) & (@$t6 < 0n20)) { r al = 0 } .else { .printf "SCENE fade in asked %u running %u\n", @$t6, @$t11; r $t19 = 0x14047d017; ba1 e1 0x14047d017 "$$>< C:/games/me_lab/sd_skip.txt" }
+gc

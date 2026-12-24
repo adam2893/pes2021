@@ -1,0 +1,6 @@
+$$ A new thread after the start numbers: it needs the four scene breakpoints too.
+.if (@$t13 == 0x14047ceaa) { ba0 e1 0x141f57409 "$$>< C:/games/me_lab/sd_last.txt" } .else { ba0 e1 0x141f59177 "$$>< C:/games/me_lab/sd_open.txt" }
+.if (@$t19 == 0x141f59667) { ba1 e1 0x141f59667 "$$>< C:/games/me_lab/sd_fade.txt" } .elsif (@$t19 == 0x14047d017) { ba1 e1 0x14047d017 "$$>< C:/games/me_lab/sd_skip.txt" } .else { ba1 e1 0x141f594ed "$$>< C:/games/me_lab/sd_ready.txt" }
+.if ((@$t0 != 0) & (@$t13 == 0x14047cbf3)) { ba2 e1 0x1404294c0 "$$>< C:/games/me_lab/sd_msgs.txt" } .else { ba2 e1 0x141f598d6 "$$>< C:/games/me_lab/sd_cut.txt" }
+ba3 e1 @$t13 "$$>< C:/games/me_lab/sd_wipe.txt"
+gc

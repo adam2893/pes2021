@@ -1,0 +1,18 @@
+# One match, the computer plays both teams (lab_run.ps1, docs/me/vm-lab.md). Starts with "Kick Off" selected.
+max_runtime 2700
+max_events 600
+abort_on game closed
+1500 tap ENTER 120
+expect match \d+ found within 180
+# The match clock stands still in menus, and up to 28 s in replays, where ENTER would open the replay control: act only after 45 s.
+# Then confirm (half time, highlights, rematch menu) until play goes on or the match is left. "quiet none 0" only reads the new lines.
+repeat 30 {
+quiet playing 45 within 1500
+repeat 60 {
+0 tap ENTER
+2500 wait 0
+quiet none 0 within 1
+until playing|match ended
+}
+until match ended
+}

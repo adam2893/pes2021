@@ -1,0 +1,7 @@
+$$ Breakpoint 0 serves three places in turn. First the match number: 0x141fb24d5 stores it in RandomInfo (edx), before anything reads it. $t7 is the number for this match. Then five stops at 0x141fba563,
+$$ which puts the ids of the officials (eax, 1 to 35, place in ebx) into the match environment before the referee is made. Last the control object.
+.if (@rip == 0x141fb24d5) { .printf "SEED match was %u\n", @edx; r rdx = @$t7; r $t3 = 0x141fba563 }
+.if (@rip == 0x141fba563) { .printf "SEED official %u was %u\n", @ebx, @eax; r $t4 = @ebx; .if (@$t4 == 0) { r rax = 0n9 }; .if (@$t4 == 1) { r rax = 0n16 }; .if (@$t4 == 2) { r rax = 0n21 }; .if (@$t4 == 3) { r rax = 0n20 }; .if (@$t4 == 4) { r rax = 0n34; r $t3 = 0x1404422a7 } }
+.if (@rip == 0x1404422a7) { .printf "SEED control was %u\n", @rax; r rax = 0n7001; r $t3 = 0x141fb24d5 }
+ba0 e1 @$t3 "$$>< C:/games/me_lab/sd_first.txt"
+gc

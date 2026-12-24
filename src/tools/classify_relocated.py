@@ -20,7 +20,7 @@ instruction. A body is eligible only when all of these hold (the first failure i
   - every reached byte decodes, no ODD/privileged instruction (int3 and ud2 included), no indirect jmp
     (jump tables are not modelled), no instruction overlaps another and the instructions tile [lo, hi) with no gap;
   - every direct call / tail jump goes to a .trace function start (functions table), to a .trace import thunk of a pure
-    CRT routine (CRT_PURE, user decision 2026-12-03), or to the entry of another eligible
+    CRT routine (CRT_PURE, user decisions 2026-12-03 and 2026-12-24), or to the entry of another eligible
     body; a .trace start that is itself a stub counts as its body (fixpoint: a call into a non-eligible body makes the
     caller non-eligible);
   - [lo, hi) overlaps no other descended body and no linear extent of a ret_odd / no_ret body;
@@ -233,8 +233,10 @@ for lo, hi, b in ext:
 # Calls through a .trace import thunk (exactly `jmp qword ptr [rip + disp32]`, FF 25) to one of these C runtime routines count as
 # library calls (user decision 2026-12-03). The slot is in the original import table in .rdata, which the file holds as hint/name
 # RVAs (the loader fills it at run time; the oracle names slots the same way, emu_autoselect.py). Only the static name is read.
-# shortcut: pure memory/string routines only; extend the set when a body needs another.
-CRT_PURE = {"memset", "memcpy", "memmove", "memcmp", "strlen", "wcslen", "strcmp", "strncmp"}
+# sqrtf (user decision 2026-12-24) is pure except for a negative number, where the library also sets errno and the floating-point
+# control word: pesemu.py stops there.
+# shortcut: pure routines only; extend the set when a body needs another.
+CRT_PURE = {"memset", "memcpy", "memmove", "memcmp", "strlen", "wcslen", "strcmp", "strncmp", "sqrtf"}
 
 
 def crt_thunk(t):

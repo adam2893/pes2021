@@ -41,6 +41,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - **Checks done at the acceptance:** private backup repaired and pushed; emulator evidence compared with the running game's data, no S1b evidence affected (FINDINGS "S1b acceptance: emulator evidence check").
 - **Session 145 (merged):** S1b close and T7; evidence in FINDINGS "Session 145" entries. `pes_host --ml-days` starts only from a memory dump, which has no scout state; new careers are created by library code and the audits (HOST-1, S2).
 
+- **Match-engine groundwork merged (2026-12-24, gate me2):** the ball between two contacts and the exact Windows mathematics are ported and tested, but the host does not use them. The rest are tools: the original engine runs offline frame by frame, and a lab copy
+  of the game on the VM plays repeatable matches without a person. State and next steps: `docs/me/handoff.md`; plan for M1 to M9 (proposal): `docs/me/roadmap.md`. That work goes on in its own worktree `match-engine`.
+
 ## 2. Work queue (the only authoritative queue; in order)
 
 1. **S1d:** execution plan `docs/s1d-plan.md`, a proposal that waits for the user's approval (section 4). Offline research on news, messages, narrative events and cutscene triggers may go on; no merge of S1d gameplay changes without the approval. Inputs from S1c: the message for a youth player who leaves (0x140EF5DD0), the payments of players' bonus clauses (0x140F7A710), the year's award player (0x141328230).
@@ -63,7 +66,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 4. Outstanding user decisions
 
 - **Open, one question:** approve the S1d plan (`docs/s1d-plan.md`).
-- **Merge order agreed with the match-engine session:** S1c first (done). That session then merges master into its branch, runs its gates against ag3, merges into master (approved by the user in that session, by its message) and repeats the gates there. Keep master still until it writes that this is over.
+- **Match engine:** the groundwork is merged (2026-12-24). Open with the user: when M1 starts, and moving about 200 name proposals and the findings of `docs/me/` into `db/seeds` and FINDINGS.md (`docs/me/roadmap.md`, "Decisions that will need the user").
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
@@ -90,6 +93,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
+- After session 147: branch `worktree-match-engine` (worktree `.claude/worktrees/match-engine`, the match-engine session's own) is merged into master on 2026-12-24 and goes on for the next steps of that work. Leave the worktree to that session.
 - Session 147: branches `s1c-user` (worktree `.claude/worktrees/winter-order`) and `s1c-calendar` are merged into master (20711d1); the worktree is free for the next branch. `gate125` is the gate worktree (detached, clean, copy `db/functions.sqlite` into it first).
   Commit 235da79 carries an unasked line "Claude-Session: ..." in its message; it is pushed and stays.
 - Worktrees `reoffer`, `s140`, `s141` were removed. New worktrees need an `eFootball-PES-2021`
@@ -109,8 +113,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   for `rebuild_names.sh` and `pesemu`), and the old path is a symlink to it. `git lfs dedup` in private-reference makes working files share space with the LFS store;
   rerun it after large additions (needs a clean tree: run `privref_backup.sh` first). ctest after the move: 164/164 passed, 0 skipped.
 
-## 8. Last clean verification (session 147)
+## 8. Last clean verification (session 147 and the match-engine session)
 
+- **Match-engine groundwork merged with master ad0ecbb after session 147, gate me2 on dcbf28f:** ctest 175/175, 0 skipped; main and idle audits SAME as ag3, inputs unchanged. Career defaults and scripted runs were not repeated: the branch changes no code that a career uses. The run on master after the merge: tag me2p in `docs/verification-log.tsv`.
 - **Master 3f9f40d after the merge of packages C to E, chain s147m (2026-12-24):** ctest 167/167, 0 skipped; main and idle SAME as ag3, career defaults and resume SAME as fd4, scripted runs SAME as ia2ag3, 0 missing competitions, inputs unchanged. Later commits up to the closure change documents only.
 - `s1c-user` at 15df694, chain s147b (2026-12-24): source of the references ag3, fd4 and ia2ag3.
 - Chain script: `private-reference/remediation/run_s1c.sh <tag> <ag> <fd> <ia2ag>` (about 20 minutes; copy `db/functions.sqlite` into `gate125` first).

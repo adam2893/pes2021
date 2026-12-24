@@ -1,0 +1,4 @@
+r $t1 = @$t1 + 1
+.printf "SEED team %u was %u\n", @$t1, @rax
+r rax = 0n7001
+gc

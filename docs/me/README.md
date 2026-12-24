@@ -1,0 +1,126 @@
+# Match engine (ME) preliminary investigation
+
+Started 2026-12-22 on branch `worktree-match-engine` (from master 994da36). Brief: `PES 2021 — Match Engine and AI
+Reconstruction.md` (repo root of this branch). This is feasibility research, not the start of the ME milestone; S1b stays the
+primary project. Nothing here is merged until the user approves integration.
+
+| File | Holds |
+|---|---|
+| `docs/me/README.md` | scope, decisions, acceptance criteria, order of work |
+| `docs/me/findings.md` | evidence and results (this branch's stand-in for FINDINGS.md) |
+| `docs/me/handoff.md` | current state and next action |
+| `docs/me/roadmap.md` | feasibility assessment, coverage by subsystem, proposed ME milestones |
+| `docs/me/vm-session-1.md` | the one planned read-only capture session, with the user's steps |
+| `docs/me/poc-ball-criteria.md` | ball proof of concept: criteria and what its result means |
+| `docs/me/f1-math-criteria.md` | exact Windows mathematics: criteria, results, rules for later ports |
+| `docs/me/animation.md` | animation files, root motion, how a clip is chosen, what is open |
+| `docs/me/naming-proposals.tsv` | proposed function names, in seed format; moved to `db/seeds` only at integration |
+| `private-reference/me/` | everything derived from Konami binaries: outputs, decompiles, notes |
+
+## Decisions (user, 2026-12-22)
+
+The user approved a revised plan with these terms:
+
+1. This parallel session is an exception to the one-session rule and to the roadmap order. S1b keeps priority.
+2. S1b has VM priority. This work uses reserved windows only. The feasibility of a second VM gets a short check.
+3. Controlled RNG writes and experimental hooks are allowed in isolated test sessions. Unmodified reference captures are kept,
+   every intervention is recorded, restoration steps are written first, and instrumented results are labelled as such. The primary
+   executable is never modified, so a Sider-based hook needs a separate copy of the game. Debugger RNG writes are tried first.
+   The Denuvo and startup-protector rules are unchanged.
+4. The VM input replayer is off hold for this work.
+5. PS4-derived logic is accepted as evidence where no Windows reading is available. Findings are labelled Windows-confirmed,
+   PS4-derived, cross-platform corroborated or behaviourally validated. PS4-only logic stays out of `src/game/` until a Windows
+   reading or a capture supports it.
+6. Shared FINDINGS.md, `rebuild_names.sh`, `docs/session-handoff.md`, `docs/user-decisions.md` and master stay untouched until
+   integration is approved. Naming proposals go to `docs/me/`, not to `db/seeds`.
+7. The limits of two heavy jobs and one Ghidra run count this session and the S1b session together. This session uses its own IDA
+   copies.
+8. Baseline is a build plus ctest. The full `gates.sh` waits for integration.
+
+### Second message (user, 2026-12-22, after the ball proof of concept)
+
+9. The read-only captures are approved once S1b releases the VM. They are consolidated into one session with exact steps.
+10. Before any further manual play is requested, the captures must be checked for their use as a base for automated experiments.
+11. Research priorities: player update chain and kick launch; every source of randomness, clock use and thread order; whether the
+    state blocks suffice for restoration; set-piece practice data as repeatable scenarios; how far the oracle can reach (movement,
+    kicks, AI); protected-code coverage by subsystem.
+12. The roadmap makes automated experimentation, differential testing and snapshot / replay its foundation milestones.
+13. The ball proof of concept and its evidence stay as they are. No expansion into full engine work.
+14. Everything stays off master until the user has reviewed it.
+
+### Third message (user, 2026-12-22, roadmap approved)
+
+15. The roadmap and its foundation-first order are approved. F1 starts now. This is still a preliminary parallel workstream, not the formal
+    ME milestone.
+16. Animation formats and root motion are investigated now, beside the foundation work, because they are the largest technical risk.
+    Existing community research and tools are checked before any format is reconstructed again.
+17. F1 criteria must cover the Windows library variant, the floating-point environment, SIMD behaviour, special values and compiler
+    differences. **Exhaustive proof and sampled comparison are always reported as different things.** A million equal results are strong
+    evidence, not proof.
+18. The six unread clock functions and other possible sources of non-repeatable results are investigated. That online play is
+    synchronised does not establish that offline play repeats; only an experiment does.
+19. VM session 1 is approved as documented and coordinated with S1b. The input replayer's last game test joins the same session where that does
+    not compromise the reference captures.
+20. Captured match memory must be reusable for emulation, differential testing and controlled experiments.
+21. A separate game copy for seed writes and edited practice data is approved in principle, isolated from the original installation and S1b.
+22. No further work on a second VM unless real contention justifies it.
+23. The complete verification suite runs on the final unchanged branch before integration approval is requested.
+24. Overarching: the reconstruction needs as little manual play from the user as technically possible.
+
+### Fourth message (user, 2026-12-24, integration)
+
+25. The branch may be merged into master after the full gates on the latest master, with a short public progress entry; coordinated with S1c. The gates run once more on master.
+26. `sqrtf` may join `CRT_PURE` if it does no more than return a number. It does more for a negative number: the library also sets its error number and the floating-point control word. The user then
+    approved it (2026-12-24) with a guard: the oracle stops at a negative argument, whatever answers the import.
+27. The repeat of a whole match is shown for more numbers, and for one match with other teams and rain. Real differences and recorder artefacts are told apart.
+28. Images of penalties and other set pieces go on without a person. Scripted input and practice scenes are tried before the user is asked to play. A virtual controller would need a driver on the VM: ask first.
+29. Memory images are compressed before the backup; free space is checked. The history on Gitea is not rewritten.
+30. Checks of the original engine and functions of the portable engine are always reported apart.
+
+## Validation classes
+
+Every result names the class it has reached. A higher class is never implied by a lower one.
+
+| Class | Meaning | Reached so far |
+|---|---|---|
+| V1 bit-exact | the port equals the original function in the oracle, bit for bit, on the tested inputs | the Windows library's and the game's own mathematics (functions of one number: every input); ball constants and the whole ball state, rotation included, in flight, bounce and roll |
+| V2 tolerance | the port equals the original within a stated tolerance | nothing at present (ball rotation was here until F1) |
+| V3 emulator-observed | the original function ran in the oracle and did what the reading says; nothing is ported | kick launch and the forced-kick constants; kicks from a controller message in whole frames |
+| V4 live-game | compared with a recording of the unmodified running game | the ported ball between two contacts, as computed and as the match sees it (position, velocity, rotation). For the original's own code in the oracle: 507 frames of a match with the ball at rest, all recorded values |
+
+Static readings without a run belong to none of these classes. They carry `confirmed | probable | guess` only.
+
+## Step 1: per-frame match update and protected-code coverage
+
+Question: can the code that runs every match frame be read in the pinned Windows executable?
+
+Static sources: PS4 for the scheduler chain (already read, `private-reference/enrichment/me/sched/notes.md`), Windows for the
+result (RTTI, virtual tables, call graph, relocation classifier).
+
+Acceptance criteria, stated before the work:
+
+- S1-1 The Windows functions that the match setup registers per frame are listed: for each target (player, referee, ball, main, sub,
+  control) the class, its virtual table and the two execution slots, each with its evidence. A target that cannot be identified is
+  listed as open, not dropped.
+- S1-2 Protected-code counts are reported per subsystem and per call depth, for all reached functions, split into ordinary code,
+  relocated bodies the classifier lists as eligible, and everything else (out of bounds). Direct calls and virtual calls resolved
+  through known tables are counted separately. Unresolved indirect calls are counted and reported as a limit.
+- S1-3 The method is checked against a control: the same counts for a region already known to be readable (the referee functions).
+- S1-4 No out-of-bounds body is read or executed.
+
+Go / no-go, reported to the user when step 1 ends:
+
+- **Go:** the execution slots of ball and player, and the bulk of what they reach, are ordinary or eligible.
+- **Go with PS4:** the entry slots or a named subsystem are out of bounds, but their PS4 twins are identified.
+- **No-go for a subsystem:** out of bounds on Windows and no PS4 twin.
+
+## Step 2: ball, player and match-state maps
+
+- S2-1 Each structure field listed has an offset, width, reader or writer address and a confidence. Community offsets (Handball mod)
+  are checked against our own reading before they rise above `guess`.
+- S2-2 The writer of ball position and velocity is identified, or listed as open with the candidates.
+
+## Step 3: ball free flight and bounce (criteria are written before any code, after step 2)
+
+Limit: if the ball update cannot be isolated with identified inputs, outputs and constants after two distinct approaches, the work
+moves to the fallback, foul severity against recorded cases.

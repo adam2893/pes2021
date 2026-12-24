@@ -803,6 +803,11 @@
       "date": "2026-12-24",
       "title": "Compatibility and clean-up stage closed",
       "text": "The last three work packages are in the main version: rare transfer commands of the manager, the transfer deadline day, the owner's objectives and prize money, and a complete first season. A fault found on the way is fixed: contracts of earlier offers no longer stay behind after an agreed deal. All 167 tests passed and every long comparison run was identical to the new reference results. Three rare exchange deals still stop with a report."
+    },
+    {
+      "date": "2026-12-24",
+      "title": "Match engine groundwork",
+      "text": "Tools for the later match engine work are in place. In a separate test copy of the game, a whole computer-versus-computer match was played twice with the same start numbers, and the ball, all 22 players and the random numbers moved the same way throughout, so an experiment can change one thing and compare. The original match code also runs outside the game and gave the same kicks as real matches in the tested scenes. These are checks of the original game. In the new engine itself only two small parts exist so far, the original's mathematics and the ball's flight between two touches, and the app does not use them yet."
     }
   ],
   "roadmap": [
@@ -874,8 +879,8 @@
       "id": "ME",
       "name": "Match engine",
       "status": "deferred",
-      "summary": "Playable match engine reconstruction, after the career mode; research entry points are recorded.",
-      "reviewed_at": "2026-12-14",
+      "summary": "The full reconstruction starts after the career mode. Groundwork is done early: the original engine can be run, recorded and repeated for tests. Two small parts are ported and tested, the original's mathematics and the ball's flight between two touches; the app does not use them yet, and nothing is playable.",
+      "reviewed_at": "2026-12-24",
       "track": "reconstruction"
     },
     {

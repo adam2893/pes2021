@@ -1,0 +1,9 @@
+$$ A scene object starts to load. $t5 = frame of the match (match information +4504), $t6 = frame at which it was ready.
+r $t5 = dwo(poi(poi(0x1436F3DC8)+0n624)+0n4504)
+r $t6 = 0
+r $t11 = 0
+r $t12 = 0
+r $t19 = 0x141f594ed
+ba1 e1 0x141f594ed "$$>< C:/games/me_lab/sd_ready.txt"
+.printf "SCENE start %u object %p\n", @$t5, @rbx
+gc

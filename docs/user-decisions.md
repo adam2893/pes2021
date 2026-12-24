@@ -2,6 +2,10 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Match-engine session, **integration** (2026-12-24, user; a pasted text with Claude's six conditions, answered "okay, i agree."): merge `worktree-match-engine` into master, push, publish a short progress entry; full gates on the latest master before
+  the merge and once more on master after it. Names and findings go into the shared lists later, as a separate step with the user's approval. The plan for M1 to M9 is to be presented; starting M1 is a separate decision. Full list: `docs/me/README.md` 25 to 30.
+- Match-engine session, **`sqrtf` in the emulation oracle** (2026-12-24, user): `sqrtf` joins `CRT_PURE` in `classify_relocated.py` (extends the decision of 2026-12-03). For a negative number the library does more than return a value,
+  so the oracle stops there. All other limits on relocated code stay as they are.
 - Session 147, **S1c accepted** (2026-12-24, user; "yes" to Claude's approval question):
   - The results of chain s147b are the new references ag3 (main, idle), fd4 (career defaults) and ia2ag3 (scripted users); all earlier references stay as history.
   - Merge `s1c-user` into master and push it to the private repository, which also updates the public dashboard. Done: 20711d1.

@@ -1,0 +1,8 @@
+$$ The scene (0x141F59380) has loaded everything and would go from state 3 to 4. Before frame $t5 + $t8 it is sent the way of "not ready yet" instead, and comes back in the next frame.
+$$ So every wait has the same length, unless loading takes longer than $t8 frames: then "ready" and "released" are equal in the line below. $t8 = 0 only writes the line.
+$$ Replays load while the match stands still: the frame number ($t12 = the last one) does not change. $t11 counts such stops, and after 30 the scene goes on.
+r $t4 = dwo(poi(poi(0x1436F3DC8)+0n624)+0n4504)
+.if (@$t6 == 0) { r $t6 = @$t4 }
+.if (@$t4 == @$t12) { r $t11 = @$t11 + 1 } .else { r $t11 = 0; r $t12 = @$t4 }
+.if ((@$t4 < @$t5 + @$t8) & (@$t11 < 0n30)) { r rip = 0x141f59557 } .else { .printf "SCENE start %u ready %u released %u\n", @$t5, @$t6, @$t4; r $t5 = 0; r $t6 = 0; r $t11 = 0; r $t12 = 0; r $t14 = 0; r $t13 = 0x14047cbf3; ba3 e1 0x14047cbf3 "$$>< C:/games/me_lab/sd_wipe.txt"; r $t19 = 0x141f59667; ba1 e1 0x141f59667 "$$>< C:/games/me_lab/sd_fade.txt" }
+gc

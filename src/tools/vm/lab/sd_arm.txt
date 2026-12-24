@@ -1,0 +1,4 @@
+ba0 e1 @$t3 "$$>< C:/games/me_lab/sd_first.txt"
+ba1 e1 0x140504311 "$$>< C:/games/me_lab/sd_sub.txt"
+ba2 e1 0x14051e501 "$$>< C:/games/me_lab/sd_team.txt"
+ba3 e1 0x1406ebac9 "$$>< C:/games/me_lab/sd_act.txt"

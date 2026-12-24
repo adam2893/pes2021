@@ -1,0 +1,8 @@
+$$ Status 14 of the match control (0x14047d017): the last part of a scene is about to end, or the menus ask for its end, and the match waits for a screen effect before it stops the scene. eax = 2: still running.
+$$ Same hold as sd_wipe.txt (60 frames), same registers $t14 to $t18: the two waits never overlap. Breakpoint 1 serves here from the start of a scene until the next one opens ($t19 = its site).
+r $t4 = dwo(poi(poi(0x1436F3DC8)+0n624)+0n4504)
+.if (@$t14 == 0) { r $t14 = 1; r $t15 = 0; r $t16 = @$t4; r $t17 = 0; r $t18 = 0 }
+.if (@$t4 == @$t15) { r $t17 = @$t17 + 1 }
+r $t15 = @$t4
+.if (@eax == 2) { r $t18 = @$t18 + 1 } .elsif ((@$t8 != 0) & (@$t4 < @$t16 + 0n60) & (@$t17 < 0n30)) { r eax = 2 } .else { .printf "SCENE skip %p from %u done after %u released %u\n", @$t19, @$t16, @$t18, @$t4; r $t14 = 0 }
+gc

@@ -1,0 +1,202 @@
+# pc_addr	name	confidence	reviewed	evidence (match-engine investigation 2026-12-22, docs/me/findings.md; proposals only, not in db/seeds until integration)
+0x140418940	Match_RegisterListeners	confirmed	no	registers players, referees, ball, main, sub and control objects with the scheduler
+0x140925750	MatchPlayer_Update	probable	no	match::Player running slot (+0x10): frame counter, decision, animation request
+0x140925470	MatchPlayer_Decide	probable	no	called by the player update; calls 0x140926B00 and 0x140928FC0
+0x1409f1640	MatchPlayer_LateUpdate	probable	no	match::Player +0x48: position from root motion, velocity as difference, history, contact step
+0x1406edce0	AnimePlayer_ContactStep	probable	no	on the touch event marks the kick record and has it filled
+0x1406e47a0	AnimePlayer_FillKickRecord	probable	no	switch over the action kind with one parameter function per kind
+0x140424bc0	BallControl_Update	probable	no	match::BallControl running slot
+0x140424d70	BallControl_ApplyTouches	probable	no	leads to 0x140425A90 and 0x140425010
+0x140425010	BallControl_SolveTouches	probable	no	per touching player: solver, average of several, launch
+0x140865b80	KickSolver_InitContext	probable	no	builds the context used by 0x140865D70
+0x140865d70	KickSolver_Solve	probable	no	chooses a solver by kick record +88 and returns velocity and spin
+0x140870a40	Ball_ApplyKick	probable	no	(ball, player, velocity, spin, record, contested) passes to the launch
+0x140874860	Ball_Launch	confirmed	no	writes velocity and spin of a kick; run in the oracle on 2,000 kicks (probe_kick_launch.py)
+0x1408722c0	Ball_SetState	probable	no	direct setter of the ball state
+0x140872240	Ball_SetMotion	probable	no	sets position, velocity and spin
+0x14086d6f0	Ball_ResolveContacts	guess	no	writes ball state on contact; body read in part
+0x140870e90	Ball_AdvancePath	confirmed	no	takes the next point of the path: position, velocity as way times rate, rotation; 4,613 recorded frames equal
+0x140876020	BallPath_SimulateAll	probable	no	fills the 250 samples
+0x140876200	BallPath_AppendSample	probable	no	adds one simulated sample
+0x140a6cf70	BallPath_GetSample	confirmed	no	sample i: 40 bytes from +0x88, count 250
+0x140873ee0	Ball_SimulateLoop	confirmed	no	ported as simulate_ball, bit-identical in the oracle
+0x140876360	Ball_IntegrateStep	confirmed	no	ported, bit-identical in the oracle; all instructions reached
+0x140874470	Ball_AirForces	confirmed	no	gravity, drag, Magnus; ported, bit-identical in the oracle
+0x141e73720	BallConstants_Load	confirmed	no	expands the section ball.o; ported, byte-identical in the oracle
+0x141e73ee0	BallConstants_NameFields	confirmed	no	names all 66 fields
+0x1404356e0	RandomControl_Ctor	confirmed	no	stores table 0x14259BC00 and seeds the match generator
+0x140435e10	RandomControl_SeedFromMatch	confirmed	no	channels = 1000, 2000 and 3000 times the match seed
+0x140435ef0	RandomControl_Update	probable	no	draws four values and publishes them in RandomInfo
+0x140a923b0	Random_LcgSet_InitWith	probable	no	(obj, x) alternative initial values
+0x140a924e0	Random_LcgSet_Range	probable	no	draw reduced to a range
+0x140a92530	Random_LcgSet_RangeChannel1	probable	no	range draw on channel 1, 65 sites
+0x140a92590	Random_LcgSet_Gaussian	probable	no	channel 2; whole number 0..99 around 50 x (1 + third argument), width in the second; Box-Muller, out-of-range values drawn again; read
+0x140a927b0	Random_LcgSet_GaussianByAbility	probable	no	ability 40 to 99 gives spread 5.0 to 0.5
+0x140a92880	Random_LcgSet_Step	probable	no	advances a channel
+0x140a928b0	Random_LcgSet_Checksum	confirmed	no	XOR of the four channel words
+0x140a92c80	Math_TableSine	confirmed	no	angle in degrees times amplitude; 512 entries per quarter turn, sine rounded to 6 decimals, linear interpolation; src/game/math/angle.cpp equal on 2,000 million pairs
+0x1407324b0	SetPiece_DrawError	confirmed	no	random error of corners and direct free kicks from place kicking, lift and power (three bell curves of the player's generator); 12,000 calls equal the written rule; earlier proposal: Shot_DrawError
+0x1404341d0	SituationLoader_Load	probable	no	match::situation::Loader
+0x1404343c0	SituationLoader_ReadPositions	confirmed	no	22 entries of used flag, player number, x, z
+0x14041a710	Match_LoadSetPiecePositions	probable	no	chooses positionCK or positionPK by match information +5460
+0x142160e30	OnlineCommandListener_Update	probable	no	command exchange and one checksum per second
+0x142161b90	OnlineSync_CollectState	confirmed	no	places of players and officials, generator checksums, ball, energy of players 0 to 20, statistics, score
+0x142172d80	OnlineSync_SumState	confirmed	no	four sums over the collected floats, folded to 16 bits by the caller; equal to our own version in ctest match_frames
+0x140a92d40	Math_RoughAtan2	confirmed	no	rough arctangent; src/game/math/angle.cpp, 2,000 million pairs equal; 0x140A92DC0 is a second entry
+0x141e532d0	Match_FrameRate	confirmed	no	returns the float at 0x14351AE54; used as frames per second by the ball loop and all animation time conversions
+0x1406abe40	AnimeTable_Load	confirmed	no	loads Animetable, Kickinfo, Idletable, Movetable, Freemove, Freemoveoption, Slidedribble .bin
+0x1406ac3c0	AnimeTable_Unload	confirmed	no	frees the same buffers and clears the loaded flags
+0x1406abba0	AnimeTable_Get	confirmed	no	returns the selection table object 0x1436F2378
+0x1406abb30	AnimeTable_GetClip	confirmed	no	clip number of row and column; row 1989 column 2 gives 2484
+0x1406abd60	AnimeTable_IsMirrored	confirmed	no	mirror flag of row and column
+0x1406abdd0	AnimeTable_HasClip	confirmed	no	whether the cell is filled
+0x1406b20e0	MotionInfo_Load	confirmed	no	loads the Mbinfo tables through the path table 0x14344DC40
+0x1406aef60	MotionInfo_UnpackTable	probable	no	selects the unpacker of one table
+0x1406ae810	MotionInfo_ClipBlock	probable	no	pointers to the records of one clip (912-byte blocks)
+0x1406b0ed0	MotionInfo_Get	confirmed	no	returns the motion information object
+0x1406af620	MotionInfo_BlendOutFrame	confirmed	no	blend-out frame at a playback speed and the current rate
+0x1406af8e0	MotionInfo_HitFrame	confirmed	no	hit frame of one hit at a playback speed and the current rate
+0x1406f0f70	AnimePlayer_SetMotion	confirmed	no	its debug text SetMotion %s(m:%d) names the arguments
+0x1406e68c0	AnimePlayer_ElapsedFrame	confirmed	no	rate x time + 0.5 of a running clip
+0x1406e72a0	AnimePlayer_RootAtBlendOut	probable	no	root offset in metres with mirror and stature factor
+0x1406e7830	AnimePlayer_RootAtHit	probable	no	as above for the first hit
+0x1406eb210	AnimePlayer_SetStature	probable	no	factor +15128 = first value of the player parameter block / 180
+0x1406cab20	AnimePlayer_ChooseMovement	probable	no	speed class, style and direction to row and column
+0x141eb4650	AnimePlayer_UpdateFrame	probable	no	advances the animation object, rebuilds the list of running clips
+0x141fb03d0	MatchListener_Ctor	confirmed	no	RTTI vtable of game_mode::MatchListener; saves _get_FMA3_enable and calls _set_FMA3_enable(0)
+0x141fb0fd0	MatchListener_Dtor	confirmed	no	puts the saved FMA3 switch back
+0x1406ba900	AnimePlayer_StepMovement	confirmed	no	advances the movement timers, then branches on the present movement state; calls AnimePlayer_ChooseMovement; 24 states, one handler each (read, and followed in the oracle)
+0x1406b7560	AnimePlayer_BuildMovementRequest	confirmed	no	copies style, pace, destination and look-at point from the action request into the movement request; fields followed in the oracle
+0x1406b8340	AnimePlayer_StepMotion	confirmed	no	builds the movement request, runs the movement step, starts the chosen clip; also sets pace and facing (oracle)
+0x1406ce820	AnimePlayer_ChooseStart	probable	no	rows of idle_0_3_run clips
+0x1406d6780	AnimePlayer_ChooseRunTurn	confirmed	no	read in full: rows of run_x_y_angle clips by speed class, hurry, ball side and energy; draws slips, falls and wrong-footed defenders; state 12, or 18 for a fall
+0x1406d2f60	AnimePlayer_ChooseRunToSideBack	confirmed	no	read in full: by the angle between running and looking, rows 1494 to 1506 of run_x_y_side and run_x_y_back clips; state 16
+0x1406d38d0	AnimePlayer_ChooseBackToRun	probable	no	rows of back_x_y_run clips
+0x1406b93a0	AnimePlayer_ChooseStanding	probable	no	random draw among standing rows
+0x1406e6bf0	AnimePlayer_RandomBelow	probable	no	draw of channel 2 of the generator at +13008, modulo the argument
+0x141b6eed0	Registry_CommitPending	confirmed	no	runs the queued commits of the frame before (write half to read half), called on the registry at frame start; reproduces the recorded random information
+0x141b4f730	Dispatcher_RunFrame	confirmed	no	cobra::game DispatcherImpl slot 3 target: applies queued commands, resets phase nodes, starts and waits for the job pool; whole recorded frames reproduced through it
+0x141b4f930	JobExecListener_Run	confirmed	no	builds the 40-byte frame information and passes messages or the default message 2 to one listener
+0x141b55830	Registry_Get	probable	no	returns the registry of the framework object 0x1437F0AC8 (+16)
+0x140435ac0	RandomInfoReference_Release	probable	no	queues the commit of the written half and clears the write pointer
+0x140435c50	RandomInfo_CommitWritten	confirmed	no	copies 28 bytes from +32 to +4
+0x140875f20	BallPhysics_InitInertia	confirmed	no	called when a match creates its ball (0x14086CA60, 0x140870020): moment of inertia of a hollow ball at 0x14349F740 and its inverse at 0x14349F780
+0x140a3cbc0	MatchInfo_SetProtectedValue	probable	no	stores a value mixed with a hash salted from the system clock 0x7FFE0008
+0x14042a4b0	Command_CopyControllerMessages	confirmed	no	copies 24 messages of 180 bytes from the input object (+64) into the match
+0x1404294c0	Command_ReadControllerMessages	probable	no	per controller: message type switch, power gauge, pause requests
+0x140a66ff0	ControllerMessages_Get	confirmed	no	index below 24: base + 180 * index, otherwise null
+0x140a65a00	ControllerMessage_DecodeKick	confirmed	no	direction +4, power +7 in 127ths, flags +8, kicking player +13
+0x140927600	Player_GetControllerMessage	confirmed	no	the message of the player's controller; an empty one when its byte +13 names another player; seen by experiment
+0x14071d770	AnimePlayer_GetKickAbility	confirmed	no	ability by kick kind, skills, weak foot, curve to 0..1; equal to the original for finishing, lofted pass and weak foot (oracle)
+0x1406e6660	AnimePlayer_GetAbility	confirmed	no	live ability byte of this player by number; every number used was changed in the image and came back
+0x1406ead40	AnimePlayer_HasSkill	probable	no	asked with skill numbers by the kick ability; each adds 5
+0x1406ec700	AnimePlayer_GetKickFoot	probable	no	byte +6586 of the part at +2744; compared with ability 52, 0 = preferred foot of the captured player
+0x1406eb670	AnimePlayer_SeedRandom	confirmed	no	seeds the generator at +13008 from the clock and the player number; 22 captured generators step back to such seeds
+0x1406ebf30	AnimePlayer_RandomChance	probable	no	true with the given percentage, drawn from the generator at +13008
+0x140721800	AnimePlayer_PlanKickSpin	probable	no	plans the spin of a kick: curl ability +33, foot, weak foot accuracy, six draws; not the error
+0x141af34b0	AnimeObject_CountClips	probable	no	counts clips with a weight in the present and the previous half of both layers
+0x141af2c20	AnimeObject_FindClip	probable	no	index to layer, half and slot
+0x141af3330	AnimeObject_GetClipSpeed	confirmed	no	48-byte record +20; time step of the clip = frame time x this value
+0x141af3100	AnimeObject_GetClipTime	confirmed	no	slot time in 1/300 s, times 0.00333
+0x1406b68d0	MovementRequest_Init	confirmed	no	writes the start values of the request (blend 0.2, playback 1.0)
+0x1406cbf70	AnimePlayer_UpdatePace	confirmed	no	wanted pace, loss by turning, holding back away from the ball, change per frame (oracle)
+0x1406e66d0	AnimePlayer_StepPace	confirmed	no	one step of the pace towards the wanted one (oracle, bit-equal)
+0x1406eab00	AnimeAbility_GetPaceTime	confirmed	no	time for the change of pace from Acceleration and short-term energy (oracle, bit-equal)
+0x1406eadf0	AnimeAbility_GetMaxPace	confirmed	no	returns action object +14204
+0x1406f99f0	AnimePlayer_UpdateMaxPace	confirmed	no	highest pace from body factor, Speed and short-term energy, once per frame (oracle, bit-equal)
+0x1406eae00	AnimePlayer_GetBodyPaceLimit	confirmed	no	1 - 0.085 x body factor as 0 to 1
+0x1406b9e80	AnimePlayer_SpeedToPace	confirmed	no	km/h to pace through the table 0x1425DE010 (7,084 direct calls, bit-equal)
+0x1406b9aa0	AnimeAbility_PaceToSpeed	probable	no	the way back, m/s from pace; read only
+0x1406ba180	AnimePlayer_GetSteering	confirmed	no	turn per 1/60 s of a running player, limit falls with pace (oracle, bit-equal)
+0x1406ba070	AnimePlayer_GetStartPlaybackSpeed	confirmed	no	0.95 + 0.15 x body factor as 1 to 0 (oracle, bit-equal)
+0x1406e9f90	AnimeAbility_GetStepQuickness	confirmed	no	Acceleration (or ability +21 for one marked player) as 0 to 1 (oracle)
+0x1406e9f10	AnimeAbility_GetStepPlaybackSpeed	confirmed	no	0.95 + 0.1 a^2 + 0.05 x body factor as 1 to 0 (oracle, bit-equal)
+0x1406d8620	MovementRequest_SetClip	confirmed	no	writes clip, mirror, blend time, playback speed and lengths into the request
+0x1406f14e0	AnimePlayer_StartRun	probable	no	starts a set of six run clips; the sibling of SetMotion 0x1406F0F70
+0x141af5100	AnimeObject_SetPace	confirmed	no	pace to the weights of the run clips; keeps it at +436
+0x141aee840	AnimeObject_CalcPaceWeights	confirmed	no	straight line between the two neighbouring clips of the pace table (+416, +424)
+0x141af3180	AnimeObject_GetBodyFactor	confirmed	no	the body factor kept between 0.9167 and 1.0833
+0x141eb56d0	AnimeBase_SetFacing	confirmed	no	writes the facing (+32); called with the steering of a run and with the turn of the request
+0x140a76070	TierToFloat	confirmed	no	wanted speed of class 1 to 4: 5, 11, 16, 28 km/h (name from the community list)
+0x140a58550	MatchPlayer_GetEnergy	confirmed	no	total energy in percent: value (+200) / capacity (+232) of the player state; both writers read, 60 frames followed
+0x140a581c0	MatchPlayer_GetShortEnergy	confirmed	no	second, short-term energy in percent of what the total allows (1920 at 100 %, never below 20 %)
+0x1406cbc10	AnimePlayer_UpdateLean	probable	no	body lean in curves from pace and steering, limits from parameter table 46; read only
+0x140922dd0	MatchPlayer_InitEnergy	confirmed	no	capacity from squad record +53, form, position and match environment +88; 22 of 22 players equal
+0x14092b950	MatchPlayer_UpdateShortEnergy	confirmed	no	per frame +5, above 22 km/h -3, with the ball 2 or 1 less; 1,320 of 1,320 changes equal
+0x14092fad0	MatchPlayer_UpdateEnergy	confirmed	no	per frame change of the total energy by speed class; 1,320 changes within the rule
+0x140923060	MatchPlayer_RefillEnergy	probable	no	called between periods with the period; adds fixed amounts by position; read only
+0x140a58350	ActionStateB_GetEnergyValue	confirmed	no	reads the protected number at +200
+0x140a58450	ActionStateB_GetEnergyCapacity	confirmed	no	reads the protected number at +232; equals the capacity rule for 22 players
+0x140a580b0	ActionStateB_GetShortEnergyValue	confirmed	no	reads the protected number at +264
+0x140a592c0	ActionStateB_SetEnergyValue	confirmed	no	writes the protected number at +200
+0x140a595c0	ActionStateB_SetEnergyCapacity	probable	no	writes the protected number at +232; read only
+0x140a58f60	ActionStateB_SetShortEnergy	confirmed	no	writes the protected number at +264, limited to 1920 x max(total percent, 20) / 100
+0x140a75be0	PlayerData_GetSpeedClass	confirmed	no	0 to 4 by speed: 0.05, 8, 13.5 and 22 km/h
+0x140871b50	Quaternion_Normalise	confirmed	no	divides by the length; no rotation when all are 0; equals the port in the recorded ball frames
+0x14086d570	Ball_Draw	probable	no	draw step of the ball: normalises the rotation at +224 and passes place and rotation to the scene object (+696)
+0x142160a60	OnlineSync_SumWholeNumbers	probable	no	whole-number part of the online checksum: ball, energy, statistics
+0x1408397a0	Kick_ApplyError	confirmed	no	spoils direction, height angle and speed of the launch at the contact; effect equal in 210 of 210 values (oracle)
+0x14083cc30	Kick_GetErrorSize	confirmed	no	limit, side chance and bell width for direction, height and speed, and the kind of contact; limits and widths equal in 576 of 576 values (oracle); contact kinds, chances and shares equal in 108 of 108 runs (groups 1 and 2); formerly read in outline
+0x1408413c0	Kick_MixFactors	confirmed	no	four factors sorted from the largest, r = (r x next + next) / 2; equal in 576 of 576 calls (oracle)
+0x1408414a0	Kick_AdjustErrorByAction	probable	no	changes limits and side chances by action number; read
+0x140720ae0	Kick_ContactBall	probable	no	launch after the contact with a moving ball; called by Kick_ApplyError; read in outline
+0x1408183c0	Shot_Solve	probable	no	aim point, spin and speed to a launch; flies the ball up to 250 steps and compensates the curve
+0x14071ecf0	AnimePlayer_GetKickTopSpeed	probable	no	lowest and highest speed of a kick in km/h; kicking power +42, foot, turn; draws
+0x14080efc0	Shot_GetLaunchVelocity	probable	no	launch velocity of a shot, called by Shot_Solve
+0x14071cde0	AnimePlayer_GetKickHeightWindow	probable	no	limits of the height angle by distance and effective ability
+0x140723320	AnimePlayer_GetKickPressure	probable	no	0..1 from the three nearest opponents and the effective ability
+0x140840570	Kick_GetBallSpeedTolerance	probable	no	factor for the ball speed a kick can take before the contact fails, by contact part, group, angle and height; its value enters the checked rule for kind 0
+0x1407205a0	KickType_GetContactGroup	probable	no	byte 13 of the 16-byte row of the kick type table at 0x14344E380; 0 to 3; selects the numbers of the poor contact rule
+0x140840130	Kick_GetOffsetLimit	probable	no	largest distance between foot and centre of the ball, sideways and in height, by contact group, part, ball speed and height
+0x141fb1a50	MatchSetup_MakeMatchNumber	confirmed	no	step of the match setup: temporary generator seeded with 100 x clock ms, one draw on channel 1, stored by 0x1421B29B0 (0x141FB24D5); read, and seen in the lab copy 2026-12-23
+0x1421b29b0	RandomInfo_SetMatchNumber	confirmed	no	4-byte setter: +0x18 = edx; the match number; read
+0x141fb9fb0	MatchSetup_FillEnvironment	probable	no	copies match settings into the next values of the match environment (+0x90), among them the ids of the five officials (loop at 0x141FBA550 to 0x141FBA56E); read in part, seen with a write watch 2026-12-23
+0x1414c1080	MatchSettings_GetOfficialId	probable	no	(settings, place 0-4): byte at +0x58 + 4 x place of the block at settings; 1 for other places; read
+0x14041b530	MatchEnvironment_Commit	confirmed	no	copies the block at +0x94 (next values) over the one at +4 (values in use); read, and seen with a write watch 2026-12-23
+0x1420af930	PlaybackController_Construct	guess	no	table match::PlaybackController (RTTI); reads the clock; replay, not the match
+0x141551080	MatchSetup_PickOfficials	probable	no	CORRECTION PROPOSAL for the seed MLUserMatch_ShufflePassIds (s1b1.tsv): the 35 ids in seven groups of five are the match officials: the five chosen ids reach the match environment and change the steps of the chief referee (runs s11/s12/s14/s15)
+0x1414c1f00	MatchSettings_SetOfficialId	probable	no	CORRECTION PROPOSAL for the seed MatchSetup_SetPassId (s1b1.tsv): (settings, id, place 0-4) stores at +0x58 + 4 x place; read; read back by 0x1414C1080
+0x140816db0	SetPiece_GetLaunchVelocity	confirmed	no	direction, height and speed of a corner, goal kick or direct free kick; 2 x 2,001 calls equal the written rule; ends in SetPiece_GetLaunchSpin
+0x14081cbe0	SetPiece_GetLaunchSpin	confirmed	no	side and forward spin of the same kicks from place kicking, curl, stick and distance; same calls
+0x14080e9d0	SetPiece_GetDirectShotSpeed	confirmed	no	km/h of a direct free kick from distance, lift and kicking power; called by 0x140816DB0 with flag 1; same calls
+0x140816d10	SetPiece_Launch	probable	no	stub of the listed relocated body 0x144032A40; the corner reaches 0x140816DB0 through it (seen in the oracle)
+0x1408101d0	GoalKick_LaunchByDistance	probable	no	power from the distance to the target, then 0x140816DB0; the real goal kick agrees
+0x140810840	GoalKick_Launch	probable	no	type 63: 0x1408101D0 when no power is set, else 0x140816D10; read
+0x14081c640	ThrowIn_GetFlightTime	confirmed	no	flight time and forward spin of a throw-in; 1,500 calls equal the written rule
+0x14047c830	MatchControl_UpdateSceneStatus	probable	no	status machine of the scene before a restart (1 init, 2 and 3 wait, 4 screen effect, 10 play); read
+0x14044b5f0	MatchControl_ClearScenePending	probable	no	clears match information +4535 when the scene status is 10; read, seen in recordings
+0x140815be0	Penalty_GetLaunchParameters	confirmed	no	km/h and forward spin of kick type 54 from target height, power and kicking power (table 54); 1,757 calls equal the written rule; a real penalty agrees (89.737 km/h)
+0x140815960	Penalty_GetChipLaunch	probable	no	50 km/h, 20 to 35 degrees, spin -4; 1,243 calls equal the written rule
+0x140731d80	SetPiece_ApplyError	confirmed	no	adds SetPiece_DrawError to a corner or direct free kick; a direct shot that would enter within a metre of a post can be drawn again; first part seen offline, second roll: 1,500 of 1,500 decisions equal the written rule
+0x1406e2ea0	Kick_SolveAndApplyError	probable	no	calls the solver, then the error function of the running action, writes the launch back into the kick record; seen offline for corner, goal kick, throw-in
+0x1406b4000	Penalty_GetTargetErrorSize	confirmed	no	size in metres of the random shift of a penalty's target from place kicking, finishing, power, side, height and two skills; 4,000 calls equal the written rule; other kick types have a second branch, not checked
+0x1406e3210	SetPiece_PrepareKick	confirmed	no	CORRECTION PROPOSAL for the seed BallPlayer_RunTrajectoryCalc: moves the target of a penalty or a set piece without chosen power at random and turns the stick into lift and curl; read; free kicks 3,000 of 3,000 and stick 4,000 of 4,000 calls equal to the original, high free kicks 32 of 32 in real matches
+0x141f59380	FixDemoManager_UpdateScene	confirmed	no	class name from RTTI (vtable 0x142BA6BC0 FixDemoMatch); one step of a scene (goal, free kick, penalty, half time, replay): own state at +472, 3 to 4 when everything is loaded (0x141F594ED); at a cut asks 0x141F5B6E0 and counts the waited frames at +596; read, and each site stopped at in the running game
+0x141f5b6e0	FixDemoManager_IsNextCutLoaded	probable	no	answer decides at 0x141F598D6 whether the next cut starts or another frame is waited; 0 to 12 frames in the running game
+0x141f4c950	SceneManager_Construct	probable	no	object at 0x1437F5D50; seeds its two generators from the clock (0x141F4CAE9, 0x141F4CB1E) when the program starts
+0x141f51fd0	SceneManager_SeedFirst	probable	no	state of the generator 0x1437F5D90 and the numbers drawn from it for one seed; in the oracle seed 2298 gives the state seen in the running game
+0x141f52060	SceneManager_SeedSecond	probable	no	the same for the generator 0x1437F6340
+0x140a67a50	ScreenEffect_Get	confirmed	no	0x1436F4ED0 + 72 n
+0x140a67960	ScreenEffect_Start	probable	no	running (+8) = 1, end wanted (+9) and result (+16) = 0, under its lock (+24)
+0x140a67a00	ScreenEffect_RequestEnd	probable	no	+9 = 1, way of ending (+12) = 1
+0x140a679b0	ScreenEffect_RequestCancel	probable	no	+9 = 1, way of ending (+12) = 2
+0x140a67aa0	ScreenEffect_GetResult	confirmed	no	2 while it runs, 0 when ended normally (+16 = 1), 1 when cancelled (+16 = 2); the match waits for it before (0x14047CBF3) and after (0x14047CEAA) a scene; seen in the running game
+0x1406eaa10	AnimePlayer_RandomSigned	confirmed	no	two draws of channel 2: number % 100 of 50 and more is minus, then number % n; predicts 32 of 32 real target shifts to 0.1 mm
+0x1406cba60	AnimePlayer_PlaySlipSound	probable	no	after a slip or fall in a turn: one of the events 879 to 882 by clip group and wet flag, through 0x1406E2C30
+0x1406ba7d0	AnimePlayer_IsReactingToTouch	probable	no	in play, less than 40 frames (of 60 per second) after another player's touch of certain kinds; chooses the hurry clips
+0x141f59050	FixDemoManager_Update	probable	no	slot +0x28 of all six FixDemo classes: outer state +468 (4 = finished), calls 0x141F59380; read
+0x141f5a0b0	FixDemoManager_UpdateFade	confirmed	no	slot +0x98: starts a fade and answers whether it is over; answers seen and held at 0x141F59667 and 0x141F57409 in the running game
+0x141f572f0	FixDemoManager_IsCutFinished	probable	no	cut state 6, or the end fade half a second before the end of the last cut; read
+0x141f5d480	FixDemoManager_IsNextCutLate	probable	no	true when the cut ends within the given seconds and the next one is not loaded; read
+0x141f5cc70	FixDemoManager_SetFrameRate	probable	no	+240, copied to the cut (+2736); read
+0x141f2f6b0	FixDemoCut_Update	probable	no	loads a cut in steps (+88, +92) and moves its time (+96) by 60 / rate x speed; time seen in the running game, 60/54 per frame
+0x141e532c0	FixDemo_GetFrameRate	confirmed	no	returns the constant 54; step 1.1111 per frame seen in the running game
+0x141f159f0	ScreenFade_Get	probable	no	object of the fades, two layers; read
+0x141f15a00	ScreenFade_GetState	probable	no	0 none, 1 to 3 running or covered; read
+0x141f15fc0	ScreenFade_Start	probable	no	kind, seconds, layer; read
+0x140a67ba0	ScreenEffect_RequestSkip	probable	no	+21 = 1, only from the menu handler 0x140429E60; ends a scene early through control status 14; read, never seen
+0x14046f230	Vector_DirectionDegrees	confirmed	no	0 to 360 from x and z with the game's own arctangent, up to 0.16 degrees from the exact angle; 4,000 calls
+0x140a579b0	Ball_AddPlayedTime	confirmed	no	+10540 grows by 10 per frame while the match clock runs; read, and seen in every frame of two matches
+0x140a57750	Ball_GetPlayedShare	probable	no	+10540 as minutes and seconds, divided, limited to 0 to 1; only used by 0x140873BA0
+0x140873ba0	BallModel_UpdateWear	guess	no	writes the share to +96 of the object that draws the ball
+0x140a6bf50	MatchInfo_IsClockRunning	probable	no	from phase (+4460), restart (+4564) and one flag; read

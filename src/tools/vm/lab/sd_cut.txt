@@ -1,0 +1,6 @@
+$$ A cut of the scene is over and al says whether the next one is loaded. The scene counts the waited frames itself (+0x254, float). Below $t10 (30 frames, or 0 without a scene wait)
+$$ the answer is always "not loaded". $t9 = frames in which it really was not loaded: 30 or more means that this wait was not fixed.
+r $t4 = dwo(poi(poi(0x1436F3DC8)+0n624)+0n4504)
+.if (@al == 0) { r $t9 = @$t9 + 1 }
+.if (dwo(@rsi+0x254) < @$t10) { r al = 0 } .elsif (@al != 0) { .printf "SCENE cut at %u loaded after %u\n", @$t4, @$t9; r $t9 = 0 }
+gc

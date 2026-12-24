@@ -69,8 +69,8 @@
 0x1406b7560	AnimePlayer_BuildMovementRequest	confirmed	no	copies style, pace, destination and look-at point from the action request into the movement request; fields followed in the oracle
 0x1406b8340	AnimePlayer_StepMotion	confirmed	no	builds the movement request, runs the movement step, starts the chosen clip; also sets pace and facing (oracle)
 0x1406ce820	AnimePlayer_ChooseStart	probable	no	rows of idle_0_3_run clips
-0x1406d6780	AnimePlayer_ChooseRunTurn	probable	no	rows of run_x_y_angle clips
-0x1406d2f60	AnimePlayer_ChooseRunToSideBack	probable	no	rows of run_x_y_side and run_x_y_back clips
+0x1406d6780	AnimePlayer_ChooseRunTurn	confirmed	no	read in full: rows of run_x_y_angle clips by speed class, hurry, ball side and energy; draws slips, falls and wrong-footed defenders; state 12, or 18 for a fall
+0x1406d2f60	AnimePlayer_ChooseRunToSideBack	confirmed	no	read in full: by the angle between running and looking, rows 1494 to 1506 of run_x_y_side and run_x_y_back clips; state 16
 0x1406d38d0	AnimePlayer_ChooseBackToRun	probable	no	rows of back_x_y_run clips
 0x1406b93a0	AnimePlayer_ChooseStanding	probable	no	random draw among standing rows
 0x1406e6bf0	AnimePlayer_RandomBelow	probable	no	draw of channel 2 of the generator at +13008, modulo the argument
@@ -171,3 +171,16 @@
 0x1406e2ea0	Kick_SolveAndApplyError	probable	no	calls the solver, then the error function of the running action, writes the launch back into the kick record; seen offline for corner, goal kick, throw-in
 0x1406b4000	Penalty_GetTargetErrorSize	confirmed	no	size in metres of the random shift of a penalty's target from place kicking, finishing, power, side, height and two skills; 4,000 calls equal the written rule; other kick types have a second branch, not checked
 0x1406e3210	SetPiece_PrepareKick	probable	no	CORRECTION PROPOSAL for the seed BallPlayer_RunTrajectoryCalc: moves the target of a penalty or a set piece without chosen power at random and turns the stick into lift and curl; read, the penalty case seen in a recording
+0x141f59380	Scene_Update	confirmed	no	one step of a scene (goal, free kick, penalty, half time, replay): own state at +472, 3 to 4 when everything is loaded (0x141F594ED); at a cut asks 0x141F5B6E0 and counts the waited frames at +596; read, and each site stopped at in the running game
+0x141f5b6e0	Scene_IsNextCutLoaded	probable	no	answer decides at 0x141F598D6 whether the next cut starts or another frame is waited; 0 to 12 frames in the running game
+0x141f4c950	SceneManager_Construct	probable	no	object at 0x1437F5D50; seeds its two generators from the clock (0x141F4CAE9, 0x141F4CB1E) when the program starts
+0x141f51fd0	SceneManager_SeedFirst	probable	no	state of the generator 0x1437F5D90 and the numbers drawn from it for one seed; in the oracle seed 2298 gives the state seen in the running game
+0x141f52060	SceneManager_SeedSecond	probable	no	the same for the generator 0x1437F6340
+0x140a67a50	ScreenEffect_Get	confirmed	no	0x1436F4ED0 + 72 n
+0x140a67960	ScreenEffect_Start	probable	no	running (+8) = 1, end wanted (+9) and result (+16) = 0, under its lock (+24)
+0x140a67a00	ScreenEffect_RequestEnd	probable	no	+9 = 1, way of ending (+12) = 1
+0x140a679b0	ScreenEffect_RequestCancel	probable	no	+9 = 1, way of ending (+12) = 2
+0x140a67aa0	ScreenEffect_GetResult	confirmed	no	2 while it runs, 0 when ended normally (+16 = 1), 1 when cancelled (+16 = 2); the match waits for it before (0x14047CBF3) and after (0x14047CEAA) a scene; seen in the running game
+0x1406eaa10	AnimePlayer_RandomSigned	confirmed	no	two draws of channel 2: number % 100 of 50 and more is minus, then number % n; predicts 32 of 32 real target shifts to 0.1 mm
+0x1406cba60	AnimePlayer_PlaySlipSound	probable	no	after a slip or fall in a turn: one of the events 879 to 882 by clip group and wet flag, through 0x1406E2C30
+0x1406ba7d0	AnimePlayer_IsReactingToTouch	probable	no	in play, less than 40 frames (of 60 per second) after another player's touch of certain kinds; chooses the hurry clips

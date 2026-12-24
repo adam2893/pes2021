@@ -266,13 +266,42 @@ So Speed is worth little below 60 and much above 80, Acceleration works mostly t
 | 16 | 0x1406C3470 | from a run into side or back steps (`run_3_3_side`) | 1, 4, 15, 19 |
 | 19 | 0x1406C8D80 | side steps to the other side (`side_2_2_side`) | 4, 8 |
 
-The other states did not occur; state 6 is set when a runner stops (0x1406D2590), 12 and 18 for sharp turns (0x1406D6780). "Seen" is **confirmed**, the names are **probable**. The conditions differ for each state. For a straight run (state 3) they are read:
+The other states did not occur; state 6 is set when a runner stops (0x1406D2590), 12 for sharp turns and 18 for falling in one (0x1406D6780). "Seen" is **confirmed**, the names are **probable**. The conditions differ for each state. For a straight run (state 3) they are read:
 
 - **Stop:** at once when no speed is wanted. Otherwise, when a sharp turn would be due (next point) but the target is nearer than a braking distance: 4.0 m in speed class 3 (28 km/h), 2.5 m in class 2
   (16 km/h; 1.0 m when less than that is wanted), else 0.5 m; down to half of it when the target lies more than 90 degrees to the side. **Confirmed** by reading 0x1406C0170, not tried.
 - **Sharp turn instead of steering** (0x1406B70D0): always from about 135 degrees on; around 45 and 90 degrees only when the target is near (at 45 also only when the request asks for it, +84). The limit grows with the class: about 45 degrees 0.3,
   0.5, 1.25, 1.5 m plus up to 1 m; about 90 degrees 0.7, 1.25, 2.0, 3.0 m and more. So a runner far from the target curves, a runner near it turns with a clip. **Confirmed** by reading, not tried.
-- **Side or back steps** (state 16) are chosen by 0x1406D2F60 when the player shall look elsewhere. Its conditions are not read.
+- **Side or back steps** (state 16, 0x1406D2F60, read on 2026-12-24): only when the request asks the player to look elsewhere (+56 = 1). What counts is the angle between the way they run and the way they shall look: up to 50.6 degrees
+  they keep running; up to 123.75 degrees (135 when they hardly change direction, less than 33.75) they go into side steps, rows 1494 to 1501, one row for each side; beyond that into back steps, row 1506, or 1503 when little time is left.
+  The wanted speed is limited to 5 to 28 km/h. **Confirmed** by reading, not tried.
+
+**Which clip a sharp turn takes** (0x1406D6780, read on 2026-12-24; the clips of these rows do occur in the recordings, the conditions were not tried):
+
+| Speed class now | Usual turn | With acceleration to a sprint | Turning the long way round, towards the ball | With less than 20 energy, 180 degrees |
+|---|---|---|---|---|
+| 0, 1 | 1459 `run_2_2_*` | 1465 `run_2_4_*`, in a hurry 1468 `run_2_4_*_hurry` | 1461, 1467 `run_2_2_f225`, `run_2_4_f270` | 1462 `run_2_2_180_tired` |
+| 2 | 1470 `run_3_3_*`, relaxed styles 1473 | 1475 `run_2_4_*`, in a hurry 1468 | 1472, 1467 | 1474 `run_3_3_180_tired` |
+| 3 | 1478 `run_4_4_*` | the same | 1472, 1484 `run_4_2_f225` | not found |
+
+- The column is the direction (45, 90, 135, 180 degrees). When the target is within 3 m, some rows turn by 45 degrees more than asked.
+- **In a hurry** (0x1406BA7D0): in play, for about 40 frames of 60 per second after another player's touch of certain kinds (**probable**: rebounds and deflections).
+
+**Players can slip and fall in a sharp turn** (same function; **confirmed** by reading and by the names of the clips). It concerns turns of more than 67.5 degrees by outfield players in speed class 2 (when they want to sprint) and class 3:
+
+| | Dry | Wet |
+|---|---|---|
+| chance of a hasty turn, class 2 | 3 s % | 15 s + 2 % (5 % beyond 90 degrees) |
+| chance of a hasty turn, class 3 | 20 s + 2 % (5 % beyond 90 degrees) | 30 s + 5 % (10 % beyond 90 degrees) |
+| fall (`run_3_3_*_slipdown`, state 18), class 2 and 3 | 0 % | 1 % and 2 % |
+
+- A hasty turn is clean with a chance equal to live ability 41 (minus 10 in class 3, minus 20 on a wet pitch); otherwise the player slips or staggers (`run_3_3_090_hurry_slip`, `run_3_3_135_hurry_stagger`). That ability 41 is balance is a **guess**.
+- s, 0 to 1, is the pressure of the moment: 1 for a defender who has just been wrong-footed, otherwise up to 0.7 in the first moments after a touch by somebody else.
+- **A defender can be wrong-footed.** The ball carrier is an opponent within 5 m and has just changed direction (last touch less than 20 frames ago): then the defender falls with a chance of 0 to 15 % on a dry pitch and 5 to 60 % on a wet one,
+  more in a sprint, beyond 78.75 degrees and for one kind of action of the carrier. A second case (an opponent close by who runs one of five certain clips) has 25 % and 95 %.
+- "Wet" is byte +18 of the match environment being 1 or 2 together with a second flag. That these mean rain and snow is **probable**: the follow-up 0x1406CBA60 picks other sounds with the flag set.
+- In nine recorded matches in fine weather there are 59 clean hasty turns, 5 slips and 1 fall (`x_slips.py`).
+- All these chances come from channel 2 of the player's own generator, so a repeated match repeats its slips.
 
 **Length of a change of clip.** The game gives it when it starts the clip (0x1406F0F70). With these values, no longer fitted, the comparison of "From clips to the pitch" gives the same result for all 94 changes.
 
@@ -281,7 +310,7 @@ gives the clip; clips and pace give the position. Pace, steering and position ar
 
 **Open:**
 
-- the conditions of the other states, and which row each of them takes (sharp turns: which clip for which angle);
+- the conditions of the other states, and which row each of them takes;
 - how contact with the ball and other players, and inverse kinematics, move the root; one goalkeeper's own movement;
 - who reads `Freemove`, `Freemoveoption` and the three 151-row tables. No reader was found next to a call of the table accessor 0x1406ABBA0. `Slidedribble` has
   six readers through 0x1406ABDA0.

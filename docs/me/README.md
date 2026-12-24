@@ -77,6 +77,15 @@ The user approved a revised plan with these terms:
 29. Memory images are compressed before the backup; free space is checked. The history on Gitea is not rewritten.
 30. Checks of the original engine and functions of the portable engine are always reported apart.
 
+### Fifth message (user, 2026-12-24, start of slice A)
+
+31. The plan by slices is approved. Slice A (M1 and M2) starts at once in this worktree, in parallel with S1d; real portable C++ first. Criteria: `slice-a.md`.
+32. Both kinds of proof stay: function against function, and the port inside an offline frame.
+33. The shared match state grows step by step and must have room for players, animation, goalkeepers, team play and referee. No shortcut that later slices would have to rewrite.
+34. The open foundation experiments go on beside it, but slice A does not wait for rare events.
+35. Progress is reported in five steps: identified, understood, verified, ported, integrated.
+36. At the end of slice A: one report with coverage, results, limits, architecture decisions and a new estimate of feasibility and work for slices B to E. Merging into master needs approval.
+
 ## Validation classes
 
 Every result names the class it has reached. A higher class is never implied by a lower one.

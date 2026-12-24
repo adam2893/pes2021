@@ -52,7 +52,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 3. Blockers and unsupported boundaries
 
-- **VM** 100.88.38.86: **in use by the match-engine session** since 2026-12-23 (restart, larger disk, second Windows account, copy of the game). Do not use it until that session writes that it is back (unattended lab matches until about 16:00 AEDT on 24 December; the file `C:\games\me_lab\lab_run.stop` ends them after the running match, then tell that session); nothing in the queue needs the VM at once.
+- **VM** 100.88.38.86: **in use by the match-engine session** since 2026-12-23 (restart, larger disk, second Windows account, copy of the game). Do not use it until that session writes that it is back (unattended lab matches; the file `C:\games\me_lab\lab_run.stop` ends them after the running match, then tell that session); nothing in the queue needs the VM at once.
+  **The VM crashed on 24 December at 13:24 AEDT** (blue screen 0x1A, first parameter 0x3F: a page read back from the swap file was wrong) and restarted by itself. Disk scan clean, no disk error on the server, cause not proved (`docs/me/vm-lab.md`).
   The saves from before probe 115 were restored and compared (7 of 7 files equal). About 11 GB free. Unguarded reads in a breakpoint script freeze the game: every handler sets EditData itself and wraps reads in .catch.
   A paused cdb can be driven remotely by WriteConsoleInput (`private-reference/probe112/rescue6/send112d.ps1` via an interactive task). Fetch logs with `vm.sh 'type <path>' > file`, binaries with certutil -encode + type + `base64 -D` (scp works again since probe 114). Run VM watch scripts with `powershell -ExecutionPolicy Bypass -File` (probe 108's watcher
   failed without it). Probe files go only through `push_probe.sh`. cdb consoles must start minimized when a tool needs the game in the foreground.
@@ -115,7 +116,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 8. Last clean verification (session 147 and the match-engine session)
 
-- **Match-engine groundwork merged with master ad0ecbb after session 147, gate me2 on dcbf28f:** ctest 175/175, 0 skipped; main and idle audits SAME as ag3, inputs unchanged. Career defaults and scripted runs were not repeated: the branch changes no code that a career uses. The run on master after the merge: tag me2p in `docs/verification-log.tsv`.
+- **Match-engine groundwork merged with master ad0ecbb after session 147, gate me2 on dcbf28f:** ctest 175/175, 0 skipped; main and idle audits SAME as ag3, inputs unchanged. Career defaults and scripted runs were not repeated: the branch changes no code that a career uses. The run on master after the merge (me2p on 4707fb3) gave the same result.
 - **Master 3f9f40d after the merge of packages C to E, chain s147m (2026-12-24):** ctest 167/167, 0 skipped; main and idle SAME as ag3, career defaults and resume SAME as fd4, scripted runs SAME as ia2ag3, 0 missing competitions, inputs unchanged. Later commits up to the closure change documents only.
 - `s1c-user` at 15df694, chain s147b (2026-12-24): source of the references ag3, fd4 and ia2ag3.
 - Chain script: `private-reference/remediation/run_s1c.sh <tag> <ag> <fd> <ia2ag>` (about 20 minutes; copy `db/functions.sqlite` into `gate125` first).

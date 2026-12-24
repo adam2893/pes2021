@@ -89,3 +89,12 @@ recorder, sends the keys and closes the copy. The result is one line in `me_lab\
 Delete `C:\games\PES2021_lab`, `C:\games\me_lab`, the `me_lab_*` tasks, the account `peslab` with its profile, the value `peslab` under
 `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SpecialAccounts\UserList`, and the four firewall rules. Before deleting `me_lab`, compare the original with
 `live_hashes_before.txt` and `original_data_before.txt`.
+
+## Crash of 24 December
+
+The VM stopped at 13:24 AEDT in the second match of `pn1` and restarted by itself. Windows names the error 0x1A MEMORY_MANAGEMENT with first parameter 0x3F: a page came back from the swap file with a wrong checksum. **The cause is not proved.**
+
+- Checked after it, all clean: online scan of C: (`Repair-Volume -Scan`: no errors found), `PES2021.exe` equal in both game folders, no empty script in `me_lab`. On the server: no message in its log at that time, no disk error counted, the disks report no reallocated or
+  pending sectors where they give the values.
+- What could matter: the server's memory has no error correction; its kernel had a fault in the graphics driver on 23 December at 18:16, when the VM was stopped for the new definition, and has not been restarted since. A memory test needs a restart of the server, which is the user's decision.
+- `pn1_02` is incomplete and must not be used. A run that ends without a line `complete` or `FAILED` means that the machine itself stopped.

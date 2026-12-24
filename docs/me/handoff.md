@@ -31,13 +31,13 @@ Updated 2026-12-24. Scope, decisions and criteria: `docs/me/README.md`. Evidence
   recomputed bit for bit ("How fast and how sharply a player runs"). The criterion of A1 is met for running without the ball. What costs and refills energy is read and checked (`findings.md`, "energy of the players"). Open: conditions of the
   other movement states, contacts, one goalkeeper. Nothing is ported.
 - Kick chain, player update chain, randomness, state blocks, set-piece data: read, not ported.
-- **Merged into master on 2026-12-24** (user decision 25 in `README.md`). `gates.sh` before the merge: tag me2, baseline ag3, 175 of 175 tests, both five-season audits equal to the reference, no input changed. The run on master after it (me2p) is in
-  `docs/verification-log.tsv`. The host does not use the ported ball yet. No change to `db/seeds/` or FINDINGS.md: moving names and findings there is a separate step that needs the user.
+- **Merged into master on 2026-12-24** (user decision 25 in `README.md`). `gates.sh` before the merge: tag me2, baseline ag3, 175 of 175 tests, both five-season audits equal to the reference, no input changed. The run on master after it (me2p)
+  gave the same result. The host does not use the ported ball yet. No change to `db/seeds/` or FINDINGS.md: moving names and findings there is a separate step that needs the user.
 
 ## Next
 
-1. A penalty against a real match: needs an image. The lab run `pn1` (numbers 21 to 28, `-SceneWait 90 -DumpKind 104:0`, started 2026-12-24 12:47 AEDT, about three hours) takes it when a penalty happens. Compress images before the daily backup
-   (5 GB each). Then repeat one of these numbers as the second proof that matches repeat. Launch functions of types 25 and 56 to 61: not read.
+1. A penalty against a real match: needs an image. The lab run `pn1` ended early, after one match without a penalty (number 21), because the VM crashed (`vm-lab.md`, "Crash of 24 December"). New plan: `-Options pk` in every run, so that a draw
+   ends in a shoot-out, with `-DumpKind 104:0` for the image. Running since 14:11 AEDT: `or1`, number 5 twice, Club Brugge against Genk in rain. Compress images before the daily backup (5 GB each). Launch functions of types 25 and 56 to 61: not read.
 2. Run the free kick shot offline again. It stopped after 127 frames at the relocated body 0x1440ECF40, which calls `sqrtf`. That function is allowed since 2026-12-24, and the oracle stops at a negative argument. Six bodies were added to the list. The seventh,
    0x144046290, also calls `atan2f` and stays out.
 3. A later session with the user: match C and practice; needs a controller.

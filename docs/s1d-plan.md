@@ -90,9 +90,9 @@ Job offers, club and national-team changes, dismissal and the coach market (S1e)
 | F. Wanted scenes | 104 of 122 | 18 stay closed with a reason, none changes the career: 16 need negotiation objects that no capture holds, 1 reads a setting of unknown meaning, 1 more is listed in `docs/s1d-scenes.tsv` |
 | G. Texts | done, not merged | every message with a mail and every ported scene finds its text in four languages; 55 captured mails equal |
 | Inherited: S1D-3, S1D-4, S1D-5 | done | S1D-5 on master, the other two with integration 2 |
-| All: full chain on the branch | **open** | test suite, save and reload, two equal runs, no missing competition, first difference per commit with its cause |
+| All: full chain on the branch | done | chain s147r on 09bfa94: 184 of 184 tests, resume equal, no missing competition, first difference per commit with its proved cause (FINDINGS "S1d packages D to G") |
 | Approval of integration 2 | **open, user** | new references, merge into master, the default of section 5 |
 | Merge, chain on master, progress records, PS4 export | **open** | after the approval |
 | Closing of S1d | **open, user** | |
 
-Estimate for the rest, without waiting for approvals: 2 to 3 hours. Basis: the same steps for integration 1 took about 1.5 hours from the written code to the green chain and 0.5 hours for merge and chain on master (24 December); integration 2 has four commits that change a career instead of two. A defect found by the chain adds to that.
+Estimate for the rest, without waiting for approvals: about 1 hour. Basis: promotion, merge, chain on master and the records of integration 1 took 28 minutes (24 December, 19:18 to 19:46); integration 2 adds the entry on the public progress page and the closing report.

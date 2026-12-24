@@ -9507,3 +9507,20 @@ playable day is the original's in every value compared.
 - **Texts found:** 651 different texts are used by the messages and scenes of the port, none is missing in any of the four languages. This is the plan's criterion for package G.
 - **Not here, S1D-10 (UI milestone):** when the original sends a mail, the mailbox itself, mail 5, the 24 mails without a message, and further conversation texts in 0x140F3D580. The news report has its own table (0x1429183C0, read by 0x1413AC4A0) and belongs to S1D-8.
 - **Cross-platform:** Windows only. The texts, tables and captured mailboxes are those of the Windows game, the switch over the scenes was complete in one decompile, and the PS4 reference has no pair for the four main functions (`ps4ref.py win`), so a PS4 pass would not have added evidence.
+
+## 2026-12-25 (session 147): S1d packages D to G, full chain and first difference per commit (branch `s1d-catalogue`, 09bfa94)
+
+- **Chain s147r:** ctest 184 of 184, 0 skipped; a career saved and resumed equals the uninterrupted one; 0 missing competitions in all seven runs; inputs unchanged. Main, idle, career defaults and scripted runs differ from ag4, fd5 and ia2ag4, as planned. Two kinds of "unsupported" reports of the career run are gone: the missing match result of the user's growth (258 times before) and the valuation's unknown table entry (389 times).
+- **Size of the change:** averages over the seasons of a run move by at most 14 % (counts of loans and free signings, both directions). The scripted runs `mixed` and `mixed_retry` have no orphan contract any more (one before, for good).
+- **First difference per commit** (generator after every day step; one-season career with the defaults and two-season run from the March 2021 capture; `private-reference/s1d/div`):
+
+| Commit | Career | Two-season run | Cause, proved by a variant |
+| --- | --- | --- | --- |
+| a2cb52f (package D) | 16 August 2020 | 9 July 2021 | career: the user's match now has a result record, so the growth of the players counts it; without it the whole season equals the commit before. Two-season run: the awards of competitions (value of the best players); without them equal up to 5 August 2022 |
+| 6822e1c (package D, second part) | 7 October 2020 | none | the user's pass belongs to the step that reaches the date (S1D-3); with the old order of the day equal over the season. The healed players' rule (S1D-4) acts first on 21 October 2020; the wage term changes no draw of the first season |
+| d7f5a4f (packages E and F) | none | none | no draw in these runs; the state differs in scenes, objectives, messages and the join dates only |
+| 08a2cc2 (players of the year) | 27 August 2020 | 1 June 2021 | the awards' days; without the day step both runs equal the commit before |
+| 09bfa94 (package G) | none | none | state equal too |
+
+- **What a career shows** (five seasons with the defaults, the chain's career run again with counters, state equal): 117 scenes of 42 kinds, among them the conference, the owner's meetings, league starts, derbies, title race, locker room and the players of the year; 3,465 messages of 31 kinds.
+- Cross-platform: not applicable, runs of the port only.

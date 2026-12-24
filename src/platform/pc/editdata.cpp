@@ -181,6 +181,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     pl.f148 = u32(e, p + 0x148) & 0xFF000000u;  // bytes 0..2 are days_out, f149 and f14a alone (C26a, C26do, C26-f149)
     pl.team0 = u32(e, p + 0x12C);
     pl.id30 = u32(e, p + 0x30);
+    pl.joined = u32(e, p + 0x168);
     pl.home_club = u32(e, p + 0x14C);
     pl.w13c = u32(e, p + 0x13C);
     pl.stored_wage = u32(e, p + 0x170);
@@ -330,6 +331,21 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
         w.monthly_eleven.entries.push_back({int(kind), u32(e, o + 4), u32(e, o + 12), u16(e, o + 16), u16(e, o + 18)});
   }
   if (e.size() >= 0x181ED24) w.treble_noted = (u32(e, 0x181ED20) >> 29 & 1) != 0;
+  if (e.size() >= 0x1798BA8) {
+    auto& f = w.followers;
+    f.total = u32(e, 0x1798B8C), f.previous = u32(e, 0x1798B90), f.date = u32(e, 0x1798B94);
+    f.player = u64(e, 0x1798B98), f.team = u32(e, 0x1798BA0), f.point_factor = e[0x1798BA4];
+  }
+  if (constexpr size_t kTitles = 0x1876C38, kEntry = 0x98; e.size() >= kTitles + 7 * kEntry)
+    for (size_t o = kTitles; o < kTitles + 7 * kEntry; o += kEntry)
+      if (u16(e, o) != 0xFFFF && u32(e, o + 0x10) != 4)  // 4: no title at stake (a cup's group)
+        w.title_races.push_back({u16(e, o), u32(e, o + 4), uint8_t(u32(e, o + 0x10)), uint8_t(u32(e, o + 0x14))});
+  if (constexpr size_t kHistory = 0x17B59E0, kEntry = 2020; e.size() >= kHistory + 200 * kEntry)  // the entries up to the first without a start date
+    for (size_t i = 1; i < 200 && u32(e, kHistory + i * kEntry + 4) != pes::ml::kDateInvalid; ++i)
+      w.job.previous_club = u32(e, kHistory + (i - 1) * kEntry + 0xC);
+  if (constexpr size_t kClubs = 0x17B578C; e.size() >= kClubs + 200)  // his clubs, 10 entries of 20 bytes: team, first day
+    for (size_t i = 0; i < 10; ++i)
+      if (u32(e, kClubs + 20 * i) != pes::competition::kInvalidTeamHandle) w.job.since = u32(e, kClubs + 20 * i + 4);
   if (e.size() >= 0x16F0748) {  // user-club finance block
     auto& f = w.finance;
     f.loaded = true;

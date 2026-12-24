@@ -106,6 +106,7 @@ Team* live_team(World& w, uint32_t h) {
 void enter_competition(World& w, int reg, const std::vector<uint32_t>& live) {
   const World::RegWords* rw = reg_of(w, reg);
   if (!rw) return;
+  std::erase_if(w.title_races, [&](const TitleRace& r) { return r.reg == reg; });  // 0x14134EB80
   if (lists_team_competition(w, reg))
     for (uint32_t h : live) {
       Team* t = live_team(w, h);

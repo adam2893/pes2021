@@ -84,7 +84,7 @@ id	name	posters	trigger	payload	lifetime	mode	port_today	package	evidence	mail_c
 0x70	user action: renewal accepted	0x140CC19D0	the manager accepts a renewal	player, counter rounds	survives a stop	ML	ported as a user command	C	static + capture	
 0x71	user action: talks ended	0x140CC19D0	the manager ends talks; not kept over a stop	player, list	until the next stop	ML	ported as a user command	C	static + capture	
 0x72	owner's bonus paid	ML_Finance_DailyGameMode9	OwnerReward_Pay returns an amount	amount	until the next stop	ML	ported	B	capture	ScenarioSeasonTaskBonus
-0x73	season objective meeting due	0x14218E350	a SeasonObjective_1 scene is due	none	until the next stop	ML	none	F	static, trigger probable	ScenarioSeasonTaskFirst
-0x74	story scene shown	0x141338290 (InfoEventML) and 14 scene tests	a scene of series 0 is queued; +0x30 carries the scene id	scene id	until the next stop	ML	none	F	static, trigger probable	
+0x73	season objective meeting	0x14218E350	a scene of the first group about the season's objective (ids 7 to 15) opens; posted when it opens, before the user's answer	none	until the next stop	ML	ported	F	capture: 1 August 2020 with scene 9 (probe 56) and 11 (probe 115); the other scenes emulated	ScenarioSeasonTaskFirst
+0x74	story scene shown	0x141338290 (InfoEventML) and 14 scene tests	a scene of series 0 opens, or one of 14 others; +0x30 carries the scene id	scene id	until the next stop	ML	ported	F	capture: 1 August 2020 with scene 2 (probe 56) and 4 (probe 115); the other scenes emulated	
 0x75	scene of a match day	0x1412EDDB0	before the user's match in Become a Legend, national-team friendly	none	until the next stop	BAL	none	BAL	static, trigger probable	
 0x76	talks closed	0x140F04C70	a negotiation slot closes in the daily step	player, list	until the next stop	ML	ported	B	static + capture	

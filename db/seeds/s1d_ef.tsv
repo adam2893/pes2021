@@ -1,0 +1,49 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-24, S1d packages E and F: story scenes, title race, followers; IDA decompiles, compared in the emulator where docs/s1d-scenes.tsv says so)
+0x140f44970	ScenarioManager_ResetSeason	probable	no	clears the 206 scene records; the scenes whose table row (0x1427EE8A0) says so start open, the others locked; at the career setup and on calendar event 1 (read 2026-12-24; probe 65: 103 open, 102 locked)
+0x140f464a0	ScenarioRecord_MarkShown	probable	no	(record, id): stub of 0x144577380: state 1, today's date (read 2026-12-24)
+0x140f463d0	ScenarioRecord_AdvanceSeries	guess	no	stub into .impdata (its body is not on the readable list and was not read): after a scene is shown the others of its series are closed and the next series opened, from the PS4 build and the records of probe 56
+0x140f46370	ScenarioRecord_ShownInSeries	probable	no	(series): the shown record of a series, else an empty one
+0x140f462d0	ScenarioRecord_ShownInOwnSeries	probable	no	(scene id): the shown record of the series before the scene's
+0x1412fe5d0	ML_UserMatch_RateSideAndFollowers	probable	no	called by 0x1412FD300 as the user proceeds, in a career and not while the August-start flag is set: the strength of the club's side, and at 0x1412FE77C the follower total +0x1798B8C is copied to +0x1798B90
+0x1412fd300	ML_UserMatch_PostFlowProcess	probable	no	the process around ML_UserMatch_PostFlow: starts the thread "UpdatePostMatchThread", then goes on to "proceed"
+0x1412ee300	ML_StopReports_Process	guess	no	at a stop: builds the reports of the day (among them 0x141275C80) and adds their followers (0x1421847A0); read in part 2026-12-24
+0x1421847a0	Club_Followers_AddReportGains	probable	no	stub of 0x15B7116E0: the followers each entry of the stop's report brings, through Club_Followers_Add with its damping
+0x140f43b00	ML_UserClub_CountAppearances	probable	no	(out, club, regulation): how often each player of the club was on the pitch in its matches of the season (regulations 58 and 103 left out)
+0x1421961d0	Scenario_Derby_BestOfRivalEleven	probable	no	scene 90: the rival's outfield players in today's eleven by rating
+0x14154dca0	Match_Player_LineupRole	probable	no	(ref, match id): 1 in the eleven, other values on the bench or out
+0x140ee61b0	UserClubTracker_NegotiatedFee	guess	no	(slots): the fee of the slot's round contract, for scenes 72 and 83; read in part
+0x140ee8420	PlayerEvent_ClubTempts	probable	no	(event): the type is one of 7, 9, 11, 12, 14, 15, 17, the club is among the nine best or ranked better than the manager's, and the draw gate holds (scene 71)
+0x1415763c0	Club_Season_FirstDay	probable	no	(out date, club): 1 July for a club that takes part in the summer tournaments, else 1 January
+0x141576580	Club_Season_LastDay	probable	no	(out date, club): 30 June, or 31 December
+0x140f44a00	Competition_IsStrongField	probable	no	(regulation): three clubs with ranking byte 9, or two and one with 8
+0x140f43e50	Club_RankingByte_Band	probable	no	(ranking byte): 8-9 -> 0, 6-7 -> 1, 4-5 -> 2, else 3
+0x140f43ea0	Club_SquadRank_Band	probable	no	(rating rank in the league, regulation): the first three 0, first third 1, second third 2, else 3
+0x140f44780	Scenario_LeagueStart_PointsBand	probable	no	points after three rounds against the table 0x1427EFC10: 0 enough, 1 fair, 2 too few
+0x142198460	Scenario_Derby_LastOutcome	probable	no	(rival): how the club's last league derby of the season ended for it; 3 none
+0x142198050	Scenario_Derby_NextRival	probable	no	the derby opponent of the league matches ahead: a pair of the rival table first, else the best rated
+0x14157ea10	Club_MatchesBeforeDerby	probable	no	(rival, out date, league only): the matches before the next league derby against the rival, 0 when none comes
+0x1421a0600	Scenario_Derby_SecondOneAhead	probable	no	(rival): a league of two rounds without a later stage, and the derby has been played once
+0x1421a06d0	Scenario_Club_CanCatchLeader	probable	no	(club): the leader's lead is smaller than the number of matches the club has left
+0x141585dd0	Club_ManyMatchesAhead	probable	no	two or more matches in the next seven days
+0x1414bea50	MenuStack_Get	probable	no	returns the menu stack object at 0x143705E20 and creates it (0x1414BE300, "TmpdbMenuStack") when it is missing
+0x1414be300	MenuStack_Construct	probable	no	392 bytes, named "TmpdbMenuStack"
+0x141520cb0	Player_ListByKindInto	probable	no	(kind, out list, ...): the body behind Player_ListByKind; fetches the menu stack first and reads it only for the kinds 2, 3, 18, 19 and 44
+0x14134bfb0	TitleRace_OpenEntries	probable	no	day step, on a day with a match of the manager's club: an entry (EditData +0x1876C38) for each competition it plays in, with the outcomes that are at stake
+0x14134c230	TitleRace_LevelStaysAhead	probable	no	two clubs level on points: by the regulation's rule (+0x2F8: 0 goal difference, 2 and 3 their own matches) the first is certain to stay ahead
+0x14134c4d0	TitleRace_FirstStageDecided	guess	no	an outcome of the first stage of a two-stage league; read in part
+0x14134c900	TitleRace_IsWon	probable	no	no other club can reach the club's points any more
+0x14134ca90	TitleRace_IsLost	probable	no	the club can no longer reach the best of the others
+0x14134d210	TitleRace_OutcomeAtStake	probable	no	(competition, outcome): whether this outcome is played for; the title in a league that no later stage decides
+0x14134d3d0	TitleRace_MatchesLeftBetween	probable	no	(a, b): their own matches still to be played
+0x14134d4b0	TitleRace_GoalsBetween	probable	no	(a, b): goals in their own matches
+0x14134d690	TitleRace_PointsBetween	probable	no	(a, b): points in their own matches
+0x14134d0a0	TitleRace_AwayGoalsBetween	probable	no	(a, b): away goals in their own matches
+0x14134d810	TitleRace_Workspace_Reset	probable	no	clears the 48 club rows and 600 matches of the workspace
+0x14134d9c0	TitleRace_Workspace_LoadMatches	probable	no	the matches of the competition and its stages
+0x14134e000	TitleRace_Workspace_LoadClubs	probable	no	points, matches left and goals of the clubs of the competition
+0x14134e6c0	TitleRace_Decide	probable	no	from half-way through the rounds on: won, lost or open
+0x14134edc0	TitleRace_AfterUserMatch	probable	no	after the club's match: keeps the state before the match, then decides again
+0x1415468d0	Regulation_IsSplitFirstStage	probable	no	period 7 or 8 with a stage of period 9 or 10 in the same competition
+0x141545460	Regulation_SecondStageOf	probable	no	that second stage
+0x1414cf4f0	Competition_HasDecidingStage	probable	no	a stage of period 9 or 10 decides the title
+0x14157f1a0	Club_LastMatchDate	probable	no	(club, date): the day of its last match before the date

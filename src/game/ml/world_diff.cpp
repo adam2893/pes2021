@@ -127,6 +127,7 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
     b.cmp("player.gk", k, a.gk, g.gk);
     b.cmp("player.morale", k, a.morale, g.morale);
     b.cmp("player.last_played", k, a.last_played, g.last_played);
+    b.cmp("player.joined", k, a.joined, g.joined);
     b.cmp("player.wage", k, a.wage, g.wage);
     b.cmp("player.contract_year", k, a.contract_year, g.contract_year);
     b.cmp("player.contract_month", k, a.contract_month, g.contract_month);
@@ -350,6 +351,15 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
   b.cmp("finance.attendance", "user", fa.attendance, fg.attendance);
   b.cmp("finance.step", "user", std::vector<int64_t>{fa.step_add, fa.month_settled, fa.month_income, fa.month_wages},
         std::vector<int64_t>{fg.step_add, fg.month_settled, fg.month_income, fg.month_wages});
+  b.cmp("manager.followers", "user", std::vector<int64_t>{ref.followers.total, ref.followers.previous, ref.followers.point_factor},
+        std::vector<int64_t>{got.followers.total, got.followers.previous, got.followers.point_factor});
+  b.cmp("manager.job", "user", std::vector<int64_t>{ref.job.since, ref.job.previous_club}, std::vector<int64_t>{got.job.since, got.job.previous_club});
+  {
+    std::vector<int64_t> ta, tg;
+    for (const TitleRace& r : ref.title_races) ta.insert(ta.end(), {r.reg, r.club, r.state, r.previous});
+    for (const TitleRace& r : got.title_races) tg.insert(tg.end(), {r.reg, r.club, r.state, r.previous});
+    b.cmp("manager.titles", "user", ta, tg);
+  }
 
   WorldDiff out;
   out.fields = std::move(b.fields);

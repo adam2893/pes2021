@@ -306,6 +306,7 @@ void execute_moves(World& w, const pes::team::RatingTables& rating, const std::v
       pl.w13c &= ~0xFu;
       w.dev[m.player].state = 0;
       if (!m.loan) {
+        pl.joined = w.date;  // record +0x168
         pl.wage = m.wage;
         // record +0x144 bit 30 = (the PlayerContract's offer value > 0) (asm 0x140F141C5, straight after the wage)
         if (m.offer_value) set_offer_value_flag(pl, *m.offer_value);

@@ -242,41 +242,17 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
   // (bits 6..11 of +0x20 of the first record named by the key's pair row, FUN_140FB6230 via FUN_140FB6070) is at least half the
   // league's team count (FUN_140ED65F0: row +0x30A & 0x7F) and byte +8 is clear; the next key-5 row is then tried.
   if (event_day >= 0 && t.owner_pairs.size() == 17 && t.owner_rewards.size() == 12 && calendar_has_event(w, 0x20, w.date)) {
-    std::vector<int> ids, states;
-    for (int id : objective_tier_list(w))
-      if (const auto& r = w.objectives[size_t(id)]; id >= 0x37 && id <= 0x58 && r.flag == 0 && r.state >= 1 && r.state <= 3) {
-        ids.push_back(id);
-        states.push_back(r.state);
-      }
-    int agg = 0;
-    if (states.size() == 1) agg = states[0];
-    else if (states.size() > 1) {
-      agg = std::count(states.begin(), states.end(), 2) == long(states.size()) ? 2 : std::count(states.begin(), states.end(), 1) ? 1 : 3;
-    }
-    int key = 0;
-    if (!ids.empty()) {
-      const int a = ids[0], b = ids.size() > 1 ? ids[1] : 0;
-      for (const auto& row : t.owner_pairs) {
-        const bool hit = b == 0 ? row.id1 == a : (row.id1 == a || row.id2 == a) && (row.id1 == b || row.id2 == b);
-        if (hit) key = row.key;
-      }
-    }
-    if (agg == 2 && key != 0) {
+    const OwnerEvaluation season = owner_evaluation(w, t);
+    const int key = season.key;
+    if (season.state == OwnerObjective::Achieved && key != 0) {
       const int lr = first_league_regulation(w, u->handle);  // Competition_Team_GetLeagueRegulation mode 0
       const auto* r = lr >= 0 ? reg_of(w, lr) : nullptr;
       const bool bits01 = r && (r->w304 & 0xC0000000u) == 0x40000000u;
       int teams = 0;
       for (auto [id, n] : w.regs) if (id == lr) teams = n & 0x7F;
-      uint32_t target = 0xFFFFFFFFu;  // FUN_140FB6230: only keys 4 and 5 have one
-      if (key == 4 || key == 5)
-        for (const auto& pr : t.owner_pairs)
-          if (const int first = pr.id1 != 0 ? pr.id1 : pr.id2; pr.key == key && first > 0) {  // FUN_140FB6070's first record
-            if (first < int(w.objectives.size())) target = w.objectives[size_t(first)].news >> 6 & 0x3F;
-            break;
-          }
       for (const auto& row : t.owner_rewards) {
         if (row.key != key) continue;
-        if (!owner_reward_row_pays(key, row, bits01, target, teams)) continue;
+        if (!owner_reward_row_pays(key, row, bits01, season.target, teams)) continue;
         add_item(3, row.amount);
         post_message(w, amount_message(msg::kOwnerReward, row.amount));
         break;

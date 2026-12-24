@@ -282,8 +282,7 @@ std::vector<pes::team::RollTeam> roll_teams(const World& w) {
 
 }  // namespace
 
-// 0x141510000: the club's latest match before `date` in the same year, by the day table; null without one.
-static const Match* last_match_this_year(const World& w, uint32_t club, uint32_t date) {
+const Match* detail::last_match_this_year(const World& w, uint32_t club, uint32_t date) {
   for (int day = std::min(day_of_year(date), int(w.day_matches.size())) - 1; day >= 0; --day)
     for (int record : w.day_matches[size_t(day)])
       for (const Match& m : w.matches)
@@ -535,7 +534,7 @@ void detail::day_player_events(DayCtx& ctx, uint32_t date, int deadline_hours) {
       post_message(w, m);
     };
     R.unsupported.push_back("player events: manager lists of types 1, 2, 4, 5, 6, 10, 11, 12, 14, 17, 20 (false), the matured-record map (false), "
-                            "the lineup cancel 0x140EE9BB0 (false), the tracker gate 0x140F2F5A8 (0), the owner table entry 71 and the "
+                            "the lineup cancel 0x140EE9BB0 (false), the tracker gate 0x140F2F5A8 (0) and the "
                             "tracker slot byte +12 (not set) not ported; manager lists 8 / 9 / 13 read only the dump's recorded user matches");
   }
   R.player_events = roll_player_events(player_event_candidates(w), t.pe, pd, *hooks, [&](uint32_t n) { return rng.below(n); });
@@ -573,7 +572,13 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // 0x14130681C). Session 133 audit (FINDINGS "Session 133"); confirmed from the assembly and by the July of probe 115
   // (season_start_club_pass_test: no draw, every compared field equal on 1 August).
   const bool august_step = w.august_start;
-  if (!august_step) w.scene_active = true;  // MLScene_ProceedStatus: the user proceeds
+  // What the stop shows before the user proceeds: here, so that 1 July's scenes see the season the switch has built.
+  if (opt.objective_cycle) stop_scenes(w, t, opt.scene_answer, R.scenes);
+  for (const std::string& s : R.scenes.unsupported) R.unsupported.push_back(s);
+  if (!august_step) {
+    w.scene_active = true;  // MLScene_ProceedStatus: the user proceeds
+    followers_proceed(w);
+  }
   DayCtx ctx{w, t, rng, opt, R};
   // The step's helpers live on DayCtx (ml_day_internal.h) so the day_competitions.cpp passes share them; these forward to it.
   auto block = [&](Block k, uint32_t item, auto&& body) { ctx.block(k, item, body); };
@@ -1174,6 +1179,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     objectives_event19(w, t, block_today, R.objectives);
     manager_streaks_day_driver(w);  // ML_DayDriver: after Event19 (0x141305448) in the same pass
   }
+  if (!august_step) title_races_after_match(w);  // 0x14134EDC0, after the club's match
 
   // The user club's per-match income, owner reward and stage prizes (ML_Finance_DailyUpdate runs with the date the step
   // starts from: the 27 June owner reward of probe 40 appears in the 26 -> 27 June step, event 0x20 on day 176).
@@ -1322,6 +1328,11 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       }
     }
   }
+  if (calendar_has_event(w, 1, w.date)) {  // 1 July: a new season for the manager
+    w.job.previous_club = w.manager_club;
+    scenes_reset_season(w, t.scenes);
+  }
+  title_races_open(w);  // 0x14134BFB0
   messages_outer_day(w, t, day_status_2(w));
   if (day_status_2(w)) monthly_eleven_message(w);  // the scene flow of the stop, before the user takes over
   messages_settle_step(w, store_before, old_date, august_step, stop_status_2);
@@ -1335,10 +1346,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
 // Item 1 accrues once per step, after the settlement, from the squad and popularity counter as they stand at the end
 // of the step (probe 42/43/44: 86 of 86 non-month-turn steps exact; 1 Sep shows 152 left after 4805 was paid;
-// FUN_14133D5A0 from ML_DayStep_Outer). The 2.0 / 0.5 term (EditData +0x1798B8C vs +0x1798B90) applies to every squad player when
-// +0x1798BA0 is the user club, else to the player whose ref is +0x1798B98/B9C; both targets are unset in all 355 dumps (B6 F4,
-// FINDINGS "B6 F4"), so 1.0 is exact there. +0x1798B8C is written (and +0x1798B90 cleared) by Club_Followers_ComputeTotal
-// 0x141589E90 (session 140, read). unsupported: the target fields' writer is not read; a career that sets them is not modelled.
+// FUN_14133D5A0 from ML_DayStep_Outer). Its 2.0 / 0.5 term, for the player or the club the last followers came for (World::Followers), compares
+// the follower total with the copy made as the user proceeded. Followers come in at the stops, before that copy (stop_scenes; the game's match
+// reports too), so the two are equal here and the term is 1.0 (probable: static order; 508 captures; FINDINGS "S1d packages E and F").
 // The popularity counter is recomputed from the squad's +0x13C factors every step (ML_DayStep_Outer 0x141300D72).
 int32_t wage_headroom(const World& w) {
   const Team* u = w.user_team();

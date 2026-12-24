@@ -22,6 +22,8 @@ namespace {
 constexpr uint32_t period_bit(int p) { return 1u << p; }
 constexpr uint32_t kPeriods6To10 = 0x7C0;  // Competition_Regulation_IsPeriod6To10 (0x140ED7120)
 
+}  // namespace
+
 int league_of(const ObjectiveContext& c) {
   const int l = first_league_regulation(c.w, c.club);
   return l < 0 ? 0xFFFF : l;
@@ -46,7 +48,7 @@ bool lists_club(const ObjectiveContext& c, int reg) {
 
 // Competition_Regulation_Get304b8 (0x140ED7040): the regulation's entrants are stored (+0x304 bit 8). False for 0xFFFF: the game's out
 // value is 0xFF00 there, whose low byte is 0.
-bool entrants_stored(const World& w, int reg) {
+static bool entrants_stored(const World& w, int reg) {
   const World::RegWords* r = reg == 0xFFFF ? nullptr : reg_of(w, reg);
   return r && (r->w304 >> 8 & 1);
 }
@@ -61,7 +63,7 @@ bool in_category(const ObjectiveContext& c, std::initializer_list<int> kinds) {
 // Competition_Team_Confederation (0x1415111C0) of a club: the confederation group of its league. shortcut: a club without a league is
 // looked up by nation in the game; a managed club has a league.
 int confederation(const ObjectiveContext& c) { return confederation_group(c.w, league_of(c)); }
-int confederation_cup(const ObjectiveContext& c) {
+static int confederation_cup(const ObjectiveContext& c) {
   const int conf = confederation(c);
   return conf == 0 ? 4 : conf == 2 ? 16 : 10;
 }
@@ -86,6 +88,8 @@ std::optional<bool> alive_in_cup(const ObjectiveContext& c, int reg) {
   }
   return true;
 }
+
+namespace {
 
 void decide(RequestResult& res, bool achieved) { (achieved ? res.achieved : res.failed) = true; }
 

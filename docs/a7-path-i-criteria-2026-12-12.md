@@ -221,8 +221,8 @@ Acceptance (tests `tests/game/user_entries_test.cpp` unless named; written befor
    tier tolerance (2 on a window-end day or for types 10, 13, 18), the bigger-club rule when row +0x14 > 0, the fee limit (+0x648 <= 0 or
    >= value). Both lists reset at the step start (ResetStep 0x140F622A0).
 5. Valuation (0x140F646B0) as read, including its Below(10000) only when sub_140F65E70 holds (short-circuit on row +0x14).
-6. Not ported, explicit: game kind 10 filters (Become a Legend); the owner +0x78 table entry 71 (+12 / +28; writer unread: read as not
-   set, the issue recorded); the tracker slot byte +12 of the validity test (no port command writes it: valid).
+6. Not ported, explicit: game kind 10 filters (Become a Legend); the owner +0x78 table entry 71 (+12 / +28), which is
+   story scene 71 and ported since 2026-12-24 (a World without scene records reads it as not shown, the issue recorded); the tracker slot byte +12 of the validity test (no port command writes it: valid).
 
 ### 7.3 I2a acceptance criteria (tests in `tests/game/player_event_test.cpp` unless named)
 

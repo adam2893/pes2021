@@ -28,16 +28,17 @@ namespace world_state {
 // the sizes below include them. B7a step 6 (C8): the full objective records and
 // World::objective_latch (process state) form the "objectives" component; World::club_job (+0x1798AB0) and World::scene_active
 // (EditData +0x178947C), saved management fields, form "management"; B7a streaks: World::streaks (manager record +0x2B0/+0x2B4) joins it.
-static_assert(sizeof(pes::ml::Player) == 120, "Player changed: serialise the new field in put(Player) and update this size");
+static_assert(sizeof(pes::ml::Player) == 124, "Player changed: serialise the new field in put(Player) and update this size");
 static_assert(sizeof(pes::ml::Team) == 512, "Team changed: serialise the new field in put(Team) and update this size");
 // S1d D: Match::result / has_result (the lineup entries' goals, assists and ratings) form "match_results"; World::awards and monthly_eleven form "awards".
 static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new field in put(Match) and update this size");
+// S1d E/F: World::scenes, followers and job form "scenes", Player::joined "player_joined".
 // T7 (session 88): World::agents (layers and the player-search index) forms the "agents" component, written only once the index is built
 // (agents on), so agents-off hashes are unchanged.
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
 // A7 path E: World::Finance last_fee, wage_commit and ledger form the "user_ledger" component (present only once set).
 // A7 path U2a: UserDeals::agent_lists and first_unsupported form "user_agent_lists" (present only once set).
-static_assert(sizeof(pes::ml::World) == 11208, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 11304, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 224, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
@@ -201,6 +202,19 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     w.i(W.monthly_eleven.reg); w.i(W.monthly_eleven.date);
     for (const auto& a : W.monthly_eleven.entries) entry(a);
   }
+  {
+    Writer& w = comp("scenes");
+    w.i(int64_t(W.scenes.size())); w.i(W.scenes_day);
+    for (const auto& r : W.scenes) {
+      w.i(r.state); w.i(r.answer); w.i(int64_t(r.player)); w.i(r.team); w.i(r.reg); w.i(r.date); w.i(r.last_outcome); w.i(r.objective_changed);
+      w.arr_i(r.places); w.arr_i(r.players); w.arr_i(r.teams); w.arr_i(r.regs); w.arr_i(r.values); w.arr_i(r.dates);
+    }
+    for (const auto& r : W.title_races) { w.i(r.reg); w.i(r.club); w.i(r.state); w.i(r.previous); }
+    const auto& x = W.followers;
+    w.i(x.total); w.i(x.previous); w.i(x.date); w.i(int64_t(x.player)); w.i(x.team); w.i(x.point_factor);
+    w.i(W.job.since); w.i(W.job.previous_club);
+  }
+  { Writer& w = comp("player_joined"); for (const auto& p : W.players) w.i(p.joined); }
   // World::season_month (EditData +0x1789470) and manager_club: setup constants, not in the state baseline
   {
     Writer& w = comp("misc");

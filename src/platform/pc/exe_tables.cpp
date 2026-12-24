@@ -1,3 +1,4 @@
+#include <bit>
 #include <algorithm>
 #include "pc/exe_tables.h"
 
@@ -473,7 +474,7 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
     const std::string sl = pe_read(exe, 0x1434EECC0, 0x70 * 12), kt = pe_read(exe, 0x143509750, 9 * 8);
     if (sl.size() == 0x70 * 12 && kt.size() == 9 * 8)
       for (size_t i = 0; i < 0x70; ++i) {
-        pes::ml::MlTables::QualSlot q{int(pe_u32(sl, i * 12) & 0xFFFF), int(pe_u32(sl, i * 12 + 4)), -1};
+        pes::ml::MlTables::QualSlot q{int(pe_u32(sl, i * 12) & 0xFFFF), int(pe_u32(sl, i * 12 + 4)), -1, int(pe_u32(sl, i * 12 + 8))};
         for (size_t k = 0; k < 9; ++k)
           if (pe_u32(kt, k * 8 + 4) == pe_u32(sl, i * 12 + 8)) { q.target = int(pe_u32(kt, k * 8) & 0xFFFF); break; }
         t.qual_slots.push_back(q);
@@ -527,6 +528,26 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   if (const std::string raw = pe_read(exe, 0x1427FD890, 12 * 12); raw.size() == 12 * 12)
     for (size_t i = 0; i < 12; ++i)
       t.owner_rewards.push_back({int(pe_u32(raw, i * 12)), int(int32_t(pe_u32(raw, i * 12 + 4))), uint8_t(raw[i * 12 + 8]) != 0, uint8_t(raw[i * 12 + 9]) != 0});
+  // The story scenes (ml/scenes.h): schedule, effects, objective keys, points bands and follower factors.
+  if (const std::string raw = pe_read(exe, 0x1427EE8A0, pes::ml::kSceneCount * 24); raw.size() == pes::ml::kSceneCount * 24)
+    for (size_t i = 0; i < pes::ml::kSceneCount; ++i)
+      t.scenes.rows.push_back({int(pe_u32(raw, i * 24 + 4)), int(pe_u32(raw, i * 24 + 8)), uint8_t(raw[i * 24 + 12]) != 0, uint8_t(raw[i * 24 + 13])});
+  if (const std::string raw = pe_read(exe, 0x1427EFEF0, pes::ml::kSceneCount * 52); raw.size() == pes::ml::kSceneCount * 52)
+    for (size_t i = 0; i < pes::ml::kSceneCount; ++i) {
+      const auto word = [&](size_t k) { return pe_u32(raw, i * 52 + k * 4); };
+      pes::ml::SceneTables::Effect e;
+      e.type = int(word(1)), e.answers = int(word(2)), e.credit = int(word(12));
+      for (size_t k = 0; k < 3; ++k) e.followers[k] = std::bit_cast<float>(word(3 + k)), e.points[k] = int32_t(word(6 + k)), e.morale[k] = int32_t(word(9 + k));
+      t.scenes.effects.push_back(e);
+    }
+  if (const std::string raw = pe_read(exe, 0x1427FD6A0, 35 * 8); raw.size() == 35 * 8)
+    for (size_t i = 0; i < 35; ++i) t.scenes.objective_keys.push_back({int(pe_u32(raw, i * 8)), int(pe_u32(raw, i * 8 + 4))});
+  if (const std::string raw = pe_read(exe, 0x1427EFC10, 32); raw.size() == 32)
+    for (size_t i = 0; i < 16; ++i) t.scenes.points_band.push_back(uint16_t(uint8_t(raw[2 * i]) | uint8_t(raw[2 * i + 1]) << 8));
+  if (const std::string raw = pe_read(exe, 0x142991130, 40); raw.size() == 40)
+    for (size_t i = 0; i < 10; ++i) t.scenes.follower_rank[i] = std::bit_cast<float>(pe_u32(raw, i * 4));
+  if (const std::string raw = pe_read(exe, 0x1429910C8, 28); raw.size() == 28)
+    for (size_t i = 0; i < 3; ++i) t.scenes.star_followers[i] = int32_t(pe_u32(raw, i * 4)), t.scenes.star_followers_low[i] = int32_t(pe_u32(raw, 16 + i * 4));
   // Finance_MatchBonusAmount's table (0x14298A290): 37 rows of {reg, stage code, amount}, 12 bytes each.
   if (const std::string raw = pe_read(exe, 0x14298A290, 37 * 12); raw.size() == 37 * 12)
     for (size_t i = 0; i < 37; ++i)

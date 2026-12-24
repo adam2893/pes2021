@@ -29,6 +29,8 @@ bool is_rival(const World& w, uint32_t a, uint32_t b);
 bool boost_regulation_allowed(const World& w, int reg);  // the boost's own test of the match's regulation
 // ML_UserClub_ConditionBoost for the user club `club` before its match on `date` (team/condition_boost.h): the raises granted and whether
 // the match is a derby. A match without ratings (Match::has_result unset) never counts as a poor last match.
+// 0x141510000: the club's latest match before `date` in the same year, by the day table; null without one.
+const Match* last_match_this_year(const World& w, uint32_t club, uint32_t date);
 std::pair<int, bool> boost_user_club(World& w, const MlTables& t, uint32_t club, const Match& match, uint32_t date,
                                      pes::competition::Xorshift128& rng);
 

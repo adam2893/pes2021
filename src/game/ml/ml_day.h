@@ -31,6 +31,8 @@
 #include "competition/filing.h"
 #include "competition/fixtures.h"
 #include "ml/finance.h"
+#include "ml/scenes.h"
+#include "ml/title_race.h"
 #include "ml/objectives.h"
 #include "ml/player_event.h"
 #include "scout/club_plan_types.h"
@@ -126,6 +128,7 @@ struct Player {
   // (kF147OfferValue; writers and readers below). Bit 4 = +0x144 bit 28: set by PlayerRecord_Init (or 0x12640000) on every record, cleared
   // only by ML_UserClub_DailyUpdate (0x1413309F2, with bit 27; not ported). Bits 3, 5, 7: 0 at creation (probe 62), writers not read.
   uint8_t f147 = 0;
+  uint32_t joined = kDateInvalid;     // +0x168: the day he joined his club for good (a loan and its end leave it; execute_moves)
   uint32_t id30 = 0;                  // +0x30: the record id, the high dword of every squad ref to this record (a regen keeps it: FINDINGS 2026-11-18)
 };
 
@@ -388,6 +391,27 @@ struct World {
   };
   std::vector<Message> messages;  // empty when the dump has no store
   bool treble_noted = false;      // EditData +0x181ED20 bit 29: this season's treble message is posted; cleared on calendar event 1 (1 July)
+  // The story scenes of the season (ml/scenes.h), by id. The game keeps them in its runtime block, not in EditData: empty for a World loaded from a
+  // capture without that block, which then shows none until the next season resets them.
+  std::vector<SceneRecord> scenes;
+  uint32_t scenes_day = kDateInvalid;  // the last stop whose scenes were judged (stop_scenes)
+  std::vector<TitleRace> title_races;  // the titles his club plays for (ml/title_race.h)
+  // The followers of the manager's club (EditData +0x1798B8C..+0x1798BA4; +0x1798B80, the base, is Finance::fans).
+  struct Followers {
+    uint32_t total = 0;                // +0x1798B8C
+    uint32_t previous = 0;             // +0x1798B90: the total as the user last proceeded
+    uint32_t date = kDateInvalid;      // +0x1798B94: the last gain that names a player or a club
+    uint64_t player = 0xFFFF;          // +0x1798B98: that player
+    uint32_t team = 0xFFFFFFFFu;       // +0x1798BA0: that club
+    uint8_t point_factor = 0;          // +0x1798BA4: 0..100, moved by the scenes' answers
+    bool operator==(const Followers&) const = default;
+  } followers;
+  // The manager's career, as far as the rules read it.
+  struct Job {
+    uint32_t since = kDateInvalid;          // first day at the club he has now (the last entry of his clubs, EditData +0x17B578C + 20 i, +4)
+    uint32_t previous_club = 0xFFFFFFFFu;   // club of the season before this one (his history, +0x17B59E0 + 2,020 i, +0xC); invalid in the first
+    bool operator==(const Job&) const = default;
+  } job;
   OwnerObjectives objectives{};  // EditData +0x1818404 (ml/objectives.h), loaded with the finance block
   // Definition +0x34 of each objective (0x1434C4630 + id x 0x38): FUN_140EC27A0's one-shot latch for season tasks in league regulation
   // 0x1E. Process state, not saved: 0 when the executable starts. Not in the state baseline (world_state.h).
@@ -568,6 +592,7 @@ struct MlTables {
   struct OwnerPair { int key = 0, id1 = 0, id2 = 0; };      // FUN_140FB6C00's 17 rows (0x1427FD7C0): objective ids -> reward key
   struct OwnerReward { int key = 0, amount = 0; bool f1 = false, f2 = false; };  // FUN_140FB62E0's 12 rows (0x1427FD890)
   std::vector<OwnerPair> owner_pairs;
+  SceneTables scenes;  // the story scenes (ml/scenes.h); not part of complete()
   std::vector<OwnerReward> owner_rewards;
   struct BonusRow { int reg = 0, stage = 0, amount = 0; };
   // Calendar_EventsForDate's static table (FUN_141575D40: 200 rows of 20 bytes at 0x14298A9E0): month, day, event type, flags +8 and +9,
@@ -589,7 +614,7 @@ struct MlTables {
   std::vector<pes::competition::RoundDate> cwc_dates;      // Club World Cup (reg 1, 0x14298DEA0): 6 entries, the flag 1 rows are the dates of the single-leg matches
   // Qualification slot table (Competition_RegulationSlotTable_Unknown): the club at table row pos - 13 of regulation
   // `reg` goes to the regulation `target` (-1 when the slot key maps to none). Entries in table order.
-  struct QualSlot { int reg = 0, pos = 0, target = -1; };
+  struct QualSlot { int reg = 0, pos = 0, target = -1, kind = 0; };  // kind: the slot key itself (1, 4, 7: the main continental cup)
   std::vector<QualSlot> qual_slots;
   // Date cases 52 and 55 (regs 151 and 159, the period-23 European play-offs), by regulation id.
   std::map<int, std::vector<pes::competition::RoundDate>> euro_playoff_dates;
@@ -705,6 +730,7 @@ struct MlOptions {
   // Changes the generator stream and the squad's contracts. On since baseline C27 (user approval 2026-12-08, session 101, promoted
   // session 102); off: the C26b behaviour.
   bool user_renewals = true;
+  SceneAnswer scene_answer;  // the manager's answers in the story scenes; null: the first one, on the day the scene is shown
 };
 
 // The options a running career uses (user decision 2026-12-23): the CPU clubs' original transfer search (agent_transfers, T7); with a user club,
@@ -734,6 +760,7 @@ struct DayReport {
   std::vector<BlockReport> blocks;       // in execution order
   size_t matches_played = 0;
   std::vector<uint32_t> user_matches_skipped;  // match records
+  SceneReport scenes;                    // the story scenes of the stop the step left (none when the host had shown them, stop_scenes)
   ObjectiveDayReport objectives;         // MlOptions::objective_cycle: every pass of the step merged
   size_t weekly_hits = 0;                // players whose roll draw was below 100
   size_t scout_steps = 0;                // MlOptions::scout_day: ScoutComponent_Step calls

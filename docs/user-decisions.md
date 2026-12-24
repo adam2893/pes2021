@@ -2,6 +2,13 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 147, **S1d integration 1 approved** (2026-12-24, user; "Approved." and a pasted text):
+  - The results of chain s147p are the new references ag4 (main, idle), fd5 (career defaults) and ia2ag4 (scripted users); the previous references stay.
+  - Merge `s1d-catalogue` up to commit 2efec74 into master, full chain after the merge, dashboard and baseline history updated.
+  - Package D stays outside integration 1 until its own verification requirements hold: find the cause of the four differing scorer tables and the three differing teams of the month (selection, match statistics, eligibility or order); keep runtime-confirmed, emulator-confirmed and probable apart; full chain before the approval question.
+  - Look again at the star-player wage term deferred from S1b once season award data exists, and say whether its dependency is now met. Emergency signing and the menu-dependent message stay documented with their milestones.
+  - Packages E and F go on independently. Related implementation, investigation and verification in batches, no unnecessary full chains between single changes; S1d scope as it is, no unrelated fidelity investigations.
+  - After E and F: an updated closure checklist and an estimate of the remaining work.
 - Session 147, **S1d plan approved** (2026-12-24, user; a pasted text): package A starts at once, in the proposed order of work.
   - Work as in S1c and T7: reuse captures, emulation of the original code and external references; combine related work and verification runs; keep manual use of the test machine to a minimum.
   - Catalogue all message ids and story scenes with trigger, condition, payload, priority, lifetime, dependencies and effect on the career; find shared implementations and rebuild in groups; say which scenes the career supports today and which need S1e, the UI or the match engine.

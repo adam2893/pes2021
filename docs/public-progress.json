@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-24",
-  "focus": "News, messages and story events (S1d): the list of all messages and story scenes is complete; next, the messages of a career are stored on the right day. The compatibility and clean-up stage (S1c) is closed.",
+  "focus": "News, messages and story events (S1d): careers now store the manager's messages on the right day. Next: the rules behind the remaining messages, then the story scenes.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -222,12 +222,30 @@
       "runtime": "1,187 of 1,187 recorded rolls matched given the required state.",
       "uncertainties": "Every trigger, consequence and notification of the event lifecycle.",
       "blocked": "",
-      "next": "Notifications come with the news stage.",
+      "next": "The messages of the event lifecycle are stored since 24 December 2026; their screens come with the UI stage.",
       "verification": [
         "runtime",
         "regression"
       ],
       "reviewed_at": "2026-12-22"
+    },
+    {
+      "name": "Messages and story events",
+      "status": "mixed",
+      "text": "A career now stores 44 of the 47 planned kinds of message in the manager's inbox on the day the game posts them, and removes them when the game does. Season awards, some match-day messages and the story scenes are still to come.",
+      "why": "All 88 kinds of message and 205 story scenes of the game are listed with their conditions. The messages that follow from rules the career already had are posted and removed as in the game. The remaining ones need rules that are being built, a screen or the match engine.",
+      "implemented": "The message store with its lifetime rules, 44 kinds of message, and the exact first July of a career that starts in August.",
+      "static": "Every message's trigger, content and lifetime is read from the executable; the list of the story scenes comes from both platforms' executables.",
+      "runtime": "Posts and removals are compared with consecutive days of recorded careers where those hold the message; others are compared with the game's own code in an emulator or are marked as read only.",
+      "uncertainties": "Two kinds of message are only read and unit-tested, and several have not been seen in a recorded career.",
+      "blocked": "",
+      "next": "Awards and the remaining messages, then owner meetings and story scenes.",
+      "verification": [
+        "runtime",
+        "regression",
+        "resume"
+      ],
+      "reviewed_at": "2026-12-24"
     },
     {
       "name": "User transfer negotiations",
@@ -814,6 +832,11 @@
       "date": "2026-12-24",
       "title": "All messages and story scenes listed",
       "text": "Every one of the 88 kinds of message and 205 story scenes of the career mode now has its conditions and effects written down. 122 scenes can work with today's career, and 67 are never shown by the game."
+    },
+    {
+      "date": "2026-12-24",
+      "title": "The manager's messages come out of the simulation",
+      "text": "A career now posts 44 kinds of message, such as transfers, contracts, injuries, objectives and cup finals, on the day the game posts them, and removes them when the game does. A career that starts in August now also gets its first July exactly as in the game. All 176 tests passed, and the long comparison runs became the new reference results."
     }
   ],
   "roadmap": [
@@ -853,7 +876,7 @@
       "id": "S1d",
       "name": "News and narrative",
       "status": "active",
-      "summary": "All 88 kinds of message and all 205 story scenes of the game are listed with their conditions; 122 scenes can work with today's career, 67 are never shown by the game. The messages and scenes themselves are the next step.",
+      "summary": "All 88 kinds of message and all 205 story scenes of the game are listed with their conditions. The career now stores 44 kinds of message on the right day. Next come season awards and the remaining messages, then the 122 story scenes that work with today's career.",
       "reviewed_at": "2026-12-24",
       "track": "reconstruction"
     },

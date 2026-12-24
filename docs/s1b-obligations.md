@@ -28,6 +28,8 @@ S1b is closed (`docs/s1b-closure-report.md`). Every open item has a milestone he
 | HOST-2 | Physical save files, restart rules, migration of old saves, saving in the middle of a day (decision D4's "host stage") | S2, host integration (before the UI) |
 | S1b-M1 | Development phases 1, 2, 20, 21, the match's part of player growth, morale after matches, match level and time | ME |
 | S1c-D2 | The year's award player (EditData +0x1824480 and +0x1825C58, events 27 and 42) that two objectives and wages read; found in S1c (0x141328230) | S1d / S1e |
+| S1D-1 | Coach market: at the start of a transfer window three clubs swap coaches in a ring; each takes the coach's tactics and a new line-up (`CoachMarket_ExecuteMove` 0x140F6A830, message 0x30; 33 changes in 10 capture pairs). Not in the port | S1e, with the manager's job offers |
+| S1D-2 | Match point factor (EditData +0x1798BA4): what the points of `Club_MatchPoints_ForResult` 0x1415895E0 are used for | S1d package F |
 | S1c-V1 | Runtime checks of static rules: an exchange deal, a renewal of eight or more rounds, a purchase of a short-loaned player before New Year (scripted run `loan_buy` leaves a training entry of a player whose loan ended: the game's code does the same, probable) | VM, does not block |
 
 ## Session 145 updates

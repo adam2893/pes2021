@@ -32,12 +32,13 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 148):** milestone **S1d** (news, messages, narrative). The plan `docs/s1d-plan.md` is a proposal and waits for approval; start with its first package after that.
+- **NEXT (session 148):** milestone **S1d** (news, messages, story scenes), plan `docs/s1d-plan.md` approved 2026-12-24. Package A (catalogue) is done on branch `s1d-catalogue`; go on with packages B and C (store the 41 messages whose rules exist, then lifetimes and user actions) on the same branch.
+  Key facts: 122 of 205 scenes work with today's career state, 67 can never be shown; 53 change the career (followers, a match point factor, morale, objectives) when the manager closes the scene. Tables: `docs/s1d-messages.tsv`, `docs/s1d-scenes.tsv`; evidence: FINDINGS "S1d package A".
 - **S1c closed (2026-12-24; accepted, merged, full chain on master green):** rare transfer commands of the user, transfer deadline day by the hour, objectives and prize money, club ranking, national finals, complete first season. State per criterion and the four accepted limits: `docs/s1c-plan.md` section 7.
   Evidence: FINDINGS "Session 146" entries, with the first difference per commit and its proved cause; what stays unverified against the running game: queue row 34 of `docs/vm-capture-queue.md`.
 - **T7 closed (2026-12-23; approved, merged, full chain after the merge green):** the computer clubs' original transfer search is the default of a career (`ml::career_options`). Accepted limits and what stays unverified: `docs/t7-checklist.md` sections 2 and 6.
   Ten random courses lie as close to the captured games as our own courses lie to each other (15 % against 12 % of the varying measures outside; the old default model 83 %). FINDINGS "T7 items W3, W1, J2 and A3" and "T7 items W2, W4 to W7".
-- **Milestone:** S1c and T7 closed; S1d is next. **S1b is formally accepted and closed** (2026-12-23, `docs/s1b-closure-report.md` section 9); reopen it only for a concrete finding that blocks acceptance. Open items by milestone: first section of `docs/s1b-obligations.md`.
+- **Milestone:** S1c and T7 closed; S1d is active. **S1b is formally accepted and closed** (2026-12-23, `docs/s1b-closure-report.md` section 9); reopen it only for a concrete finding that blocks acceptance. Open items by milestone: first section of `docs/s1b-obligations.md`.
 - **Checks done at the acceptance:** private backup repaired and pushed; emulator evidence compared with the running game's data, no S1b evidence affected (FINDINGS "S1b acceptance: emulator evidence check").
 - **Session 145 (merged):** S1b close and T7; evidence in FINDINGS "Session 145" entries. `pes_host --ml-days` starts only from a memory dump, which has no scout state; new careers are created by library code and the audits (HOST-1, S2).
 
@@ -46,7 +47,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **S1d:** execution plan `docs/s1d-plan.md`, a proposal that waits for the user's approval (section 4). Offline research on news, messages, narrative events and cutscene triggers may go on; no merge of S1d gameplay changes without the approval. Inputs from S1c: the message for a youth player who leaves (0x140EF5DD0), the payments of players' bonus clauses (0x140F7A710), the year's award player (0x141328230).
+1. **S1d:** plan `docs/s1d-plan.md`, sections 2 to 4 (packages, two combined integrations, acceptance criteria): B with C, then D, E with F, G when ready. Offline work needs no question; every reference promotion and merge does. Inputs from S1c: the message for a youth player who leaves (0x140EF5DD0), the payments of players' bonus clauses (0x140F7A710), the year's award player (0x141328230).
 2. **VM queue row 34** when the machine is free: an exchange deal both ways, a renewal of eight or more rounds, the purchase of a short-loaned player.
 3. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
 
@@ -66,7 +67,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- **Open, one question:** approve the S1d plan (`docs/s1d-plan.md`).
+- **S1d, later:** the merge of integration 1 (B and C) with its references, then of integration 2 (D, E, F). With integration 2: the default for automatic runs that closes a scene on the same day with the first answer (`docs/s1d-plan.md` section 5).
 - **Match engine:** the groundwork is merged (2026-12-24). Open with the user: when M1 starts, and moving about 200 name proposals and the findings of `docs/me/` into `db/seeds` and FINDINGS.md (`docs/me/roadmap.md`, "Decisions that will need the user").
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
@@ -86,6 +87,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
+- Session 147 (2026-12-24): **S1d plan approved**, with its rules in `docs/s1d-plan.md` section 6.
 - Session 147 (2026-12-24): **S1c accepted**: references ag3, fd4 and ia2ag3, merge of `s1c-user`, the four kept items, closure after the green chain on master.
 - Session 146 (2026-12-23, night): **standing approvals for that night**: packages C to E, both combined integrations and a formal close if every criterion holds; no VM, no scope growth, nothing destructive, no S1d gameplay merge. The first integration was done under it; the period has ended.
 - Session 145 (2026-12-23): **S1c plan approved** with its working rules (plan section 6): search-on references only, emulator agreement closes rules no capture shows, no workarounds for Football Life 2027, no parallel agents, one question per combined run.
@@ -94,9 +96,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- After session 147: branch `worktree-match-engine` (worktree `.claude/worktrees/match-engine`, the match-engine session's own) is merged into master on 2026-12-24 and goes on for the next steps of that work. Leave the worktree to that session.
-- Session 147: branches `s1c-user` (worktree `.claude/worktrees/winter-order`) and `s1c-calendar` are merged into master (20711d1); the worktree is free for the next branch. `gate125` is the gate worktree (detached, clean, copy `db/functions.sqlite` into it first).
+- After session 147: branch `s1d-catalogue` in worktree `.claude/worktrees/winter-order`, from master ff5b9eb: package A (documents and names only), pushed, not merged; `rebuild_names.sh` and the PS4 dashboard export are due at the merge. `gate125` is the gate worktree (detached, clean, copy `db/functions.sqlite` into it first).
   Commit 235da79 carries an unasked line "Claude-Session: ..." in its message; it is pushed and stays.
+- After session 147: branch `worktree-match-engine` (worktree `.claude/worktrees/match-engine`, the match-engine session's own) is merged into master on 2026-12-24 and goes on for the next steps of that work. Leave the worktree to that session.
 - Worktrees `reoffer`, `s140`, `s141` were removed. New worktrees need an `eFootball-PES-2021`
   symlink, `db/functions.sqlite` and a `build-opt` configure (`-DCMAKE_BUILD_TYPE=RelWithDebInfo
   -DCMAKE_CXX_FLAGS_RELWITHDEBINFO='-O2 -g'`) before gates.sh. The main tree and `ia2` have no build folder since 2026-12-23 (disk cleanup): configure one before use.

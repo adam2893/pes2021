@@ -171,7 +171,7 @@
 0x14298e288	table	Competition_Calendar_DatesReg34	probable	no	World Cup group dates (3 July 2022 onwards); probe 43/44 records 6692-6739 equal (2026-11-09)
 0x14298e788	table	Competition_Calendar_DatesReg106	probable	no	reg 106 dates (2, 5 and 8 January 2022); probe 45 records 7011-7016 equal (2026-11-09)
 0x14298e7b0	table	Competition_Calendar_DatesReg108	probable	no	reg 108 date row {177, 53, 2} = 27 June; probe 42 equal (2026-11-12)
-0x1427efef0	table	PlayerEvent_MoraleTable	guess	no	player-event morale amounts (+10, +5, +1 entries) feeding Player_AddMorale (2026-11-12)
+0x1427efef0	table	ScenarioPostProcess_EffectTable	probable	no	205 rows of 0x34, one per story scene: id, type (1 = applied by the default effect), answers, followers in percent x 3, match point factor x 3, morale x 3, credit (1 club, 2 player); the morale column feeds Player_AddMorale (disassembly of the readers; named PlayerEvent_MoraleTable until session 147)
 0x14298e2b0	table	Competition_Calendar_DatesReg35	probable	no	World Cup knockout dates (10 rows, flag-1 rows used); probe 47 records equal (2026-11-13)
 0x142988e70	table	Competition_Knockout_ByeTablesLarge	probable	no	bye tables for larger brackets (0x142988E70 up to 0x1429895B0) used when the cups are refiled at the season build (2026-11-13)
 0x1429829f0	table	MLSeason_DevAbilityOrder	confirmed	no	25 ability ids in the order the season development draws them (2026-11-13)

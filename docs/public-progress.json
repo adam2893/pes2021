@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-24",
-  "focus": "News, messages and story events (S1d): the plan is written and waits for approval. The compatibility and clean-up stage (S1c) is closed.",
+  "focus": "News, messages and story events (S1d): the list of all messages and story scenes is complete; next, the messages of a career are stored on the right day. The compatibility and clean-up stage (S1c) is closed.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -417,7 +417,8 @@
     {
       "group": "Current work: news, messages and story events (S1d)",
       "items": [
-        "Approval of the plan, then the messages of a career and the events that cause them."
+        "The messages of a career on the right day, with the original content and lifetime.",
+        "The story scenes that a career can already support, with their effects on followers, morale and the season's objectives."
       ]
     },
     {
@@ -808,6 +809,11 @@
       "date": "2026-12-24",
       "title": "Match engine groundwork",
       "text": "Tools for the later match engine work are in place. In a separate test copy of the game, a whole computer-versus-computer match was played twice with the same start numbers, and the ball, all 22 players and the random numbers moved the same way throughout, so an experiment can change one thing and compare. The original match code also runs outside the game and gave the same kicks as real matches in the tested scenes. These are checks of the original game. In the new engine itself only two small parts exist so far, the original's mathematics and the ball's flight between two touches, and the app does not use them yet."
+    },
+    {
+      "date": "2026-12-24",
+      "title": "All messages and story scenes listed",
+      "text": "Every one of the 88 kinds of message and 205 story scenes of the career mode now has its conditions and effects written down. 122 scenes can work with today's career, and 67 are never shown by the game."
     }
   ],
   "roadmap": [
@@ -847,7 +853,7 @@
       "id": "S1d",
       "name": "News and narrative",
       "status": "active",
-      "summary": "Some news and message generation exists. The plan for the rest is written; the work starts after its approval.",
+      "summary": "All 88 kinds of message and all 205 story scenes of the game are listed with their conditions; 122 scenes can work with today's career, 67 are never shown by the game. The messages and scenes themselves are the next step.",
       "reviewed_at": "2026-12-24",
       "track": "reconstruction"
     },

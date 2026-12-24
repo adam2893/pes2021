@@ -58,16 +58,95 @@ The recorded calls are replayed by the test `match_port`; the last column says h
 | Speed limits of a kick | `kick_speed` | 3,800 recorded, 5,900 more | numbers: 311 of 337 |
 | Spin of a kick | `kick_spin` | 3,800 recorded, 2,600 more | numbers: 285 of 328 |
 | Shot in open play | `shot` | 3,300 recorded, 6,000 more | numbers: 197 of 221 |
-| Ability of a kick, pressure on it | `kick_ability` | 1,200 and 2,400 recorded; 10,400 and 7,800 compared in all | numbers, see below |
-| Size of the error | `kick_error_size` | 2,400 recorded; 6,500 in all | numbers, see below |
-| Error of a kick, limits after it, last touch of a movement | `kick_error` | 2,400 of each recorded; the limits 4,100 in all | numbers, see below |
-| Contact of foot and ball, limit of the offset | `foot_contact` | 1,200 and 2,400 recorded; 2,400 and 7,900 in all | numbers, see below |
+| Ability of a kick, pressure on it | `kick_ability` | 1,200 and 2,400 recorded; 10,400 and 7,800 compared in all | numbers: 76 of 84 |
+| Size of the error | `kick_error_size` | 2,400 recorded; 6,500 in all | numbers: 791 of 860 |
+| Error of a kick, limits after it, last touch of a movement | `kick_error` | 2,400 of each recorded; the limits 4,100 in all | numbers: 203 of 255 |
+| Contact of foot and ball, limit of the offset | `foot_contact` | 1,200 and 2,400 recorded; 2,400 and 7,900 in all | numbers: 115 of 123 |
+| What stands in the way of a pass (four rules) | `passing_lanes` | 13,200 of each recorded | numbers: 78 of 108 |
+| Pass along the ground, its rise, the speed at the receiver | `ground_pass` | 3,300, 3,600 and 3,600 recorded | numbers: 254 of 309 |
+| Lofted pass, cross | `lofted_pass` | 3,300 of each recorded | numbers: 123 of 140 |
+| Through pass, clearance, short push | `through_pass` | 3,300 of each recorded | numbers: 101 of 113 |
+| Chip shot | `shot` | 3,300 recorded | with the shot: 219 of 245 |
+| Penalty, throw-in, kick-off, goal kick, ball at rest, free kick at a height | `restart_kicks` | 3,300 of each recorded | numbers: 86 of 95 |
+| Set-up of a restart: error of the target, stick to lift and curl | `restart_aim` | 5,000 recorded | 17 of 17 faults noticed; numbers: 83 of 85 |
+| **The whole step at the ball**: choice, own next touch, solver, error | `kick_choice` | 1,800 choices and 1,800 kicks recorded, all 24 actions that kick; 1 kick of a running match | 26 of 28 faults noticed; numbers in the choice: 10 of 19 |
 
 "Numbers" is a stricter check: every number in the source is changed on its own (2 percent, or 1 for a whole number) and the replay must notice it. The changes that go unnoticed were read one by one. Most cannot matter: starting values that are
 always overwritten, limits at exactly 0, labels of kick types whose table rows are equal, integer rounding that hides the change. These real cases were not reached by any made-up call: the movement 2617 in zone 15, a lofted pass by a player who stands within 6 cm of the
 3 m limit of a cross, and a ball between 24.5 and 25 km/h in the speed class rule.
 
+For the kick error the unnoticed changes are of the same kinds. In the rules about the way of a pass they are thresholds that a change of 2 percent seldom crosses (4 percent and 64 percent of the way, 13 m, 0.7 of a speed).
+
+### Which kick an action leads to
+
+At the moment of contact the original does six things for the player (0x1406EDCE0): it sets up the command of a restart (0x1406E3210), asks the running state for a kick of its own, chooses a kick by the kind of action (`AnimePlayer_FillKickRecord`, 0x1406E47A0; kind at +2744,
+method at 40) and the kind of aim (byte +9305), notes both, solves the kick, and lets the running state spoil it (`Kick_SolveAndApplyError`, 0x1406E2EA0). The ball then takes the result as a given velocity and spin. Confirmed by reading; the ported kicks also by comparison.
+
+| Action | Aim | Kick | State |
+|---|---|---|---|
+| 9, 31, 37, 41, 51, 64 | any but 24 and 28 | pass along the ground 0x140819200, record kind 1 | ported |
+| the same | 24 | through pass 0x14081B950, kind 2 | ported |
+| the same | 28 | a short push 0x14081B7B0 | ported |
+| 8, 42 | any but 19, 21 and 97 | lofted pass 0x140814640, kind 3 | ported |
+| the same | 19, 97 | cross 0x14080FA80, kind 3 | ported |
+| the same | 21 | clearance 0x140810010, kind 4 | ported |
+| 10, 43 | any but 93, command +330 is 2 | chip shot 0x140817AF0, kind 5 | ported |
+| the same | any other but 93 | shot 0x1408183C0, kind 5 | ported |
+| 32, 38, 50 with power; 33, 39; 10 and 43 with aim 93 | | set piece 0x140816DB0 | ported |
+| 32, 38, 50 without power | | as 8 and 42 | ported |
+| 33, 39 when no user steers one of the two takers and the aim has a height | | the same, solved for speed and height 0x140810510 | ported |
+| 63 | | goal kick 0x140810840; without power the distance decides (0x1408101D0) | ported |
+| 54 | | penalty 0x140815BE0, chipped 0x140815960 | ported |
+| 27, 28 | | throw-in 0x14081C640 | ported |
+| 25 | | first touch of 6 to 10 km/h 0x1408145B0, the kick-off | ported |
+| 40 | | the ball stays where it is 0x140816C80, kind 17 | ported |
+| 11 | | slide tackle 0x14081B360 | not ported, slice D |
+| 56 to 61, 65, 66, 68 | | goalkeeper: catch 0x140813010, punch 0x140815E00, deflect, scoop, block 0x1408108C0, snap under 0x140813330, punt 0x140816590, throw 0x140813C10, drop 0x140810650 | not ported, with the goalkeeper |
+| 18 | | dribbling: the state makes its own record (0x1407D74A0), kinds 6 and 7 | not ported, slice B |
+
+The number of the action is also the number of the state. The program holds the class name of every state (**confirmed**), so the meaning of the actions is known: 1 ResetIdle, 2 Move, 3 StepMove, 4 Dribble, 5 SlideDribble, 6 DribbleStepMove, 7 Trap,
+8 to 10 Kick (air pass, ground pass, shot), 11 and 12 Sliding, 13 Tackle, 14 Block, 15 Dive, 16 Stagger, 17 FallDown, 18 Feint, 19 and 20 Reaction, 21 Dodge, 22 to 25 Kickoff (KickerLoop, Receiver, Other, Kicker), 26 to 28 Throwin (Loop, Normal, Long),
+29 SeamlessThrowin, 30 FreeKickLoop, 31 to 33 and 37 to 39 FreeKick, 34 to 36 FreeKick2nd (Loop, Cede, PassToKicker), 40 QuickRestartReady, 41 to 43 QuickRestartKick, 44 to 48 Wall (Loop, Jump, NotJump, RunOut, NotRunOut), 49 CornerKickLoop,
+50 and 51 CornerKick, 52 PostManLoop, 53 PenaltyKickLoop, 54 PenaltyKick, 56 to 61 goalkeeper (Catch, Punch, Deflect, SnapUnder, ScoopOut, Block), 62 GoalKickStandby, 63 GoalKickLongPass, 64 GoalKickShortPass, 65 to 71 goalkeeper (PuntKick, Throw, SeeOff,
+DropBall, PickupBall, BodyFeint, PreSaving), 72 Jostle, 73 GoalMove, 74 to 76 Demo, 79 OutofPlay, 80 to 83 InplayDemo, 84 to 86 GoalEvent, 87 Injury, 88 ComeBack, 89 PKDemo, 90 and 91 Linesman, 92 Judge, 93 AnimeDataDriven.
+The order in each group of three free or quick kicks is pass, high ball, shot (by the kick they lead to).
+
+The original also has a shot at a team mate (0x140818F40). It can never happen: it asks for a receiver in the player's record, and the match empties every record at the start of the frame (0x14058F0F0; seen for all 22 players in three frames). It is
+not part of the port.
+
+**Two findings about the whole step.** Every kick draws one number from the player's generator to decide a foot for later (byte +14140): the weak foot with up to about 25 in 100 by its usage. And four words of the ball's note, open until now, say how far
+the kick went from its plan: degrees of direction, degrees of rise, metres per frame, and where the foot met the ball.
+
+**The set-up of a restart** scatters the target of penalties, and of free kicks, corners and quick kicks without power, by place kicking, finishing (penalties only), distance, a level of the team and two skills; with power the stick gives lift and curl.
+The rules are in `findings.md` ("The error of a penalty", "High free kicks of the computer"). The level is a number of the team data (+41620, in hundredths, 5 and 2 in the exhibition images); what sets it is open.
+
+Which state spoils its kicks how (read from the 94 state objects of a running match):
+
+| State | Record of its own | Error |
+|---|---|---|
+| 8, 9, 10 | 0x1407198E0: a movement with several touches plays the ball to its own next touch first (kind 7) | the foot's, 0x140717C50 (ported) |
+| 22 to 55 and 62 | none (36: 0x14073DD60) | the set piece's, 0x140731D80 (ported) |
+| 18 | 0x1407D74A0 | its own, 0x1407D6DA0 |
+| 65 | 0x14074A2A0 | its own, 0x14074A250 |
+| 4, 5, 7, 11 to 13, 56 to 61, 72, 89, 93 | one each | none |
+| all others | none | none |
+
+Earlier labels were wrong and are corrected: record kind 2 is the through pass (not a clearance), kind 4 the clearance (not a header). Headers have no kind of their own: every kind can be played with the head, the kick type decides.
+The third value of the loft (byte +329 of the command) is the high kick in passes, crosses and set pieces alike; the set piece port called it low.
+
+### Limits and findings of the passes
+
+- The names of the tuning values are the game's own, from the sections `grounderpass.o`, `flypass.o` and `centering.o`. The code that loads `centering.o` lies in a part of the program that may not be run; the port reads the section from the file, and the crosses come out equal with it.
+- A user's lofted pass goes ahead of the receiver: up to two seconds of his run, not faster than 22 km/h after half a second, not past the line of the goal area, and behind the opponents' last line when it would come down just in front of it.
+- The skill of the low lofted pass works from 32 m on, when no opponent and no team mate stands in the way.
+- A ground pass into the own goal mouth ends 3 m short.
+- A through pass along the ground is made for a flight time that follows from the asked speed; one through the air uses the solver of the lofted pass with a rise of 22 to 42 degrees.
+- The upper limit of the height of a ground pass (0.43 m) cannot be reached: a receiver on the pitch replaces the height by his own, without a receiver the power decides.
+- Not part of the port: who gets the ball, the aim, the power and the loft. They are inputs.
+
 ### Limits and findings of the shot
+
+- The game's own word for the chip shot is "loop". It leaves with 28 degrees and 40 to 80 km/h and is mixed (80 to 20) with a lob that comes down at half the goal's height, whatever the user aims at.
 
 - The tuning values of the shot come from the section `shoot.o` of `constant_player.bin`: how far the power gauge reaches by distance to the goal (six steps of 5 m), for controlled and for normal shots. The field names are the game's own.
 - Kick type 150 is the end mark of the type table. The original reads past its limit tables for it. The port carries the two values that the original finds there.

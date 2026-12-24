@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include "match/ball_motion.h"
+#include "match/pitch_math.h"
 #include "math/angle.h"
 #include "math/ramp.h"
 
@@ -18,7 +19,7 @@ using math::Quaternion;
 using math::ramp_up;
 using math::table_sine;
 
-constexpr float kTurn = 6.2831855f, kDegrees = 57.295776f, kBallWidth = 0.21737187f;
+constexpr float kTurn = 6.2831855f, kBallWidth = 0.21737187f;
 constexpr Vec3 kAhead{0.0f, 0.0f, 1.0f};
 
 float dot(const Vec3& a, const Vec3& b) { return (a.x * b.x + a.y * b.y) + a.z * b.z; }

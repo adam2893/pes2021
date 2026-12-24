@@ -68,6 +68,11 @@ float direction_degrees(const Vec3& v) {
   return degrees >= 360.0F ? degrees - 360.0F : degrees;
 }
 
+Vec3 turned(const Vec3& v, float degrees) {
+  const float cos = table_sine(degrees + 90.0f, 1.0f), sin = table_sine(degrees, 1.0f);
+  return {sin * v.z + cos * v.x, v.y, cos * v.z - sin * v.x};
+}
+
 Quaternion rotation_between(const Vec3& from, const Vec3& to) {
   const Vec3 a = unit(from), b = unit(to);
   const float half = ((b.x * a.x + b.y * a.y) + b.z * a.z) + 1.0f, sum = half + half;

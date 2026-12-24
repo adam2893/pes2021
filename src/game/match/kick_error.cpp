@@ -7,6 +7,7 @@
 #include "match/ball_launch.h"
 #include "match/ball_motion.h"
 #include "match/foot_contact.h"
+#include "match/pitch_math.h"
 #include "math/angle.h"
 #include "math/ramp.h"
 
@@ -20,11 +21,9 @@ using math::ramp_down;
 using math::ramp_up;
 using math::table_sine;
 
-constexpr float kDegrees = 57.295776f, kBallWidth = 0.21737187f;
+constexpr float kBallWidth = 0.21737187f;
 
 float level_length(const Vec3& v) { return std::sqrt(v.z * v.z + v.x * v.x); }
-float to_kmh(float metres_per_frame, float rate) { return ((rate * 60.0f) * 60.0f) / 1000.0f * metres_per_frame; }
-float to_step(float kmh, float rate) { return kmh * 1000.0f / (rate * 3600.0f); }
 float rise_of(const Vec3& v) { return math::rough_atan2(v.y, level_length(v)) * kDegrees; }
 float sign(bool positive) { return positive ? 1.0f : -1.0f; }
 Vec3 flight(float heading, float rise, float speed) {
@@ -127,7 +126,7 @@ float Spoiling::drawn_direction(float& side) {
 
   const BallPath& path = s.kick.speed.path;
   const float effort = ramp_up(s.kick.speed.power, 0.2f, 1.0f);
-  const float quick = ramp_up(level_length(path.step(2, rate)), to_step(30.0f, rate), to_step(50.0f, rate));
+  const float quick = ramp_up(level_length(path.step(2, rate)), per_frame(30.0f, rate), per_frame(50.0f, rate));
   Vec3 inner = plan.aim;
   inner.z = (outer - std::fmin(1.0f, (effort * 0.5f + 0.5f) + quick) * 1.8f) * sign(plan.aim.z >= 0.0f);
   const Vec3& from = path.point(0).position;
@@ -153,8 +152,8 @@ void Spoiling::off_target() {
   if (s.kick.speed.path.point(0).position.y < kBallWidth && (in(request, 9, 10) || in(request, 12, 14)) && up < 0.0f) raised = raised * 0.5f;
   rise = up * raised + rise;
   if (request == 11 && m.height_step <= 1) {  // on the run such a kick stays lower
-    const bool skilled = k.abilities.has(Skill::LowDrivenShot);
-    const float fast = ramp_up(to_kmh(level_length(k.run), rate), skilled ? 16.0f : 11.0f, skilled ? 22.0f : 19.0f);
+    const bool skilled = k.abilities.has(Skill::ChipShotControl);
+    const float fast = ramp_up(kmh_from(level_length(k.run), rate), skilled ? 16.0f : 11.0f, skilled ? 22.0f : 19.0f);
     float part = share(static_cast<int32_t>(std::fmin(fast * 2001.0f, 1001.0f))) / 1000.0f;
     if (group != 2 && m.type != 38 && !in(m.type, 106, 107) && fast >= 1.0f) part = 1.0f;
     rise = rise * (1.0f - (fast * 0.3f) * part);
@@ -248,7 +247,7 @@ SpoiledKick add_kick_error(Kicker k, const PlannedKick& plan, KickErrorSetting s
       out.spin = kept_spin + ball.spin;
     };
     struck(kept);
-    out.off_centre = std::sqrt((stroke.offset.up * stroke.offset.up + stroke.offset.side * stroke.offset.side) + 0.0f);
+    out.deviation.off_centre = std::sqrt((stroke.offset.up * stroke.offset.up + stroke.offset.side * stroke.offset.side) + 0.0f);
 
     // Not back across the run: then the foot meets the other side of the ball.
     const float run = math::wrapped_degrees(k.run_direction), planned = math::turn(run, heading), now = math::turn(run, math::direction_degrees(out.velocity));
@@ -262,7 +261,7 @@ SpoiledKick add_kick_error(Kicker k, const PlannedKick& plan, KickErrorSetting s
     const Rebound bounced = off_the_foot(coming, math::unit(coming), out.velocity, straightness(coming, out.velocity, path), path);
     const KickSpeed possible = kick_speed(k, {0.0f, 150.0f}, s.kick.speed, random);
     out.with_the_ball = out.with_the_ball || possible.with_the_ball;
-    const float wanted = to_kmh(math::length(plan.velocity), e.rate);
+    const float wanted = kmh_from(math::length(plan.velocity), e.rate);
     const float reached = wanted <= possible.limits.most ? std::fmax(possible.limits.least, wanted) : possible.limits.most;
     const float bounce = math::length(bounced.velocity) * 3.6f;
     if (bounce > reached) {
@@ -275,9 +274,9 @@ SpoiledKick add_kick_error(Kicker k, const PlannedKick& plan, KickErrorSetting s
     }
   }
 
-  out.turned = math::turn(heading, math::direction_degrees(out.velocity));
-  out.raised = rise_of(out.velocity) - rise;
-  out.faster = math::length(out.velocity) - speed;
+  out.deviation.turned = math::turn(heading, math::direction_degrees(out.velocity));
+  out.deviation.raised = rise_of(out.velocity) - rise;
+  out.deviation.faster = math::length(out.velocity) - speed;
   return out;
 }
 
@@ -286,7 +285,7 @@ LimitedKick limit_spoiled_kick(const Kicker& k, const Vec3& velocity, const Kick
   if (m.type < 0 || m.type > kKickTypes) return {velocity};
   LimitedKick out;
   const float rate = s.kick.speed.world.steps_per_second, level = level_length(velocity);
-  float speed = to_kmh(math::length(velocity), rate), heading = math::direction_degrees(velocity);
+  float speed = kmh_from(math::length(velocity), rate), heading = math::direction_degrees(velocity);
   if (m.type != 86) {
     const float most = kick_type(m.type).technique > 1 ? 45.0f : m.height_step >= 9 ? 180.0f : 90.0f;
     const float turned = math::turn(math::wrapped_degrees(k.facing_at_kick), heading);
@@ -301,13 +300,13 @@ LimitedKick limit_spoiled_kick(const Kicker& k, const Vec3& velocity, const Kick
     KickSpeed possible = kick_speed(k, {}, s.kick.speed, random);
     out.with_the_ball = possible.with_the_ball;
     float least = possible.limits.least;
-    const float most = possible.limits.most, ball = to_kmh(math::length(s.kick.speed.path.velocity) / rate, rate), keeps = ball * 0.9f;
+    const float most = possible.limits.most, ball = kmh_from(math::length(s.kick.speed.path.velocity) / rate, rate), keeps = ball * 0.9f;
     if (keeps > least) {  // a fast ball cannot be slowed down much
       const float ability = kick_ability(k, s.kick);
       if (is_header(k) && m.swing == 1) {
         const float against = std::fabs(math::turn(math::direction_degrees(s.kick.speed.path.step(0, rate)), math::wrapped_degrees(k.run_direction)));
         least = ((ball * 0.7f - least) * (ramp_down(against, 60.0f, 120.0f) * 100.0f)) / 100.0f + least;
-        if (k.action == kLongPass && s.to_goalkeeper) {
+        if (k.action == kGroundPass && s.to_goalkeeper) {
           const float wide = (ramp_up(ball, 30.0f, 60.0f) * 22.0f) * ramp_down(against, 80.0f, 135.0f);
           const float off = static_cast<float>(random.below(100)) / 100.0f * wide;
           heading = math::wrapped_degrees(heading + sign(random.chance(50)) * off);
@@ -326,7 +325,7 @@ FootKick kick_with_foot(const Kicker& kicker, const PlannedKick& plan, const Kic
                         MatchRandom& random) {
   FootKick out{.kick = {.velocity = plan.velocity, .spin = plan.spin, .no_spin = plan.no_spin}};
   int touches = s.kick.clip_touches;
-  if (kicker.action == 65 ? !touch.exempt : touches - 1 == touch.number) {
+  if (kicker.action == kPunt ? !touch.exempt : touches - 1 == touch.number) {
     out.spoiled = true;
     out.kick = add_kick_error(kicker, plan, s, stumble, random);
     Kicker k = kicker;
@@ -337,7 +336,7 @@ FootKick kick_with_foot(const Kicker& kicker, const PlannedKick& plan, const Kic
   }
   // The original compares unsigned: a movement without any touch also counts on.
   out.next_touch = touch.number + (is_open_play_kick(kicker.action) && static_cast<uint32_t>(touches - 1) > static_cast<uint32_t>(touch.number));
-  if (kicker.action == kShortPass || kicker.action == kLongPass) {
+  if (kicker.action == kAirPass || kicker.action == kGroundPass) {
     const KickMotion m = or_default(kicker.motion, kicker.action);
     if (m.type == 31) out.pass = 0;
     else if (m.type == 101) out.pass = 1;

@@ -29,11 +29,19 @@ struct Landings {
   void count_down();
 };
 
+// How far a kick went from its plan.
+struct KickDeviation {
+  float turned = 0;      // degrees, the direction
+  float raised = 0;      // degrees, the rise
+  float faster = 0;      // metres per frame
+  float off_centre = 0;  // where the foot met the ball: share of the ball's radius
+};
+
 // What a kick record says beyond the ball: the match passes it on to everybody who reads the path.
 struct KickNote {
   Vec3 aim;                             // the record's target; 0 when several players kicked
   Vec3 second;                          // meaning not established
-  std::array<uint32_t, 4> attached{};   // meaning not established
+  KickDeviation deviation;
 };
 
 // Part of the match state (match_state.h): plain values, no padding.

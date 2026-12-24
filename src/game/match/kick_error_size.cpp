@@ -4,6 +4,8 @@
 #include <functional>
 
 #include "match/kick_error.h"
+
+#include "match/pitch_math.h"
 #include "math/angle.h"
 #include "math/crt_math.h"
 #include "math/ramp.h"
@@ -17,7 +19,7 @@ namespace {
 using math::ramp_down;
 using math::ramp_up;
 
-constexpr float kBallRadius = 0.10868593f, kBallWidth = 0.21737187f, kDegrees = 57.295776f;
+constexpr float kBallRadius = 0.10868593f, kBallWidth = 0.21737187f;
 
 float clamped(float v) { return v <= 1.0f ? std::fmax(0.0f, v) : 1.0f; }
 float flat_length(const Vec3& v) { return std::sqrt(v.z * v.z + v.x * v.x); }
@@ -31,8 +33,6 @@ bool of_short_hop(int type) {
   return std::find(std::begin(kTypes), std::end(kTypes), type) != std::end(kTypes);
 }
 bool of_early_touch(int type) { return in(type, 5, 6) || type == 9 || type == 72; }
-bool of_stretch(int type) { return in(type, 14, 16) || in(type, 135, 142); }
-bool of_reach(int type) { return type == 17 || type == 19 || type == 20 || type == 26 || in(type, 143, 147); }
 bool of_diving_header(int type) { return in(type, 7, 9) || type == 12 || type == 13 || type == 24 || type == 27; }
 
 // Four shares of quality, mixed so that the worst counts most.
@@ -289,7 +289,7 @@ float disturbance(const Attempt& c) {
   float challenge = 0;
   if (const auto& o = c.s.challenger) {
     const int frames = static_cast<int>(c.rate);
-    const float recent = o->tackling ? 1.0f : ramp_down(o->frames_since, static_cast<float>(frames / 6), static_cast<float>(frames));
+    const float recent = o->jostles ? 1.0f : ramp_down(o->frames_since, static_cast<float>(frames / 6), static_cast<float>(frames));
     challenge = (strength_share(c, o->strength) * recent) * ramp_down(o->distance, 1.0f, 2.0f);
   }
   return ((1.0f - c.ability * 0.5f) * (pressure * 1.3f)) * (1.0f - challenge) + challenge * 1.5f;
@@ -330,8 +330,8 @@ void adjust(ErrorSize& r, const Attempt& c, float disturbed) {
       return;
     }
     if (in(c.technique, 5, 6)) {
-      if (k.clip_request == 8 && k.abilities.has(Skill::AcrobaticBackheel)) r.height.chance = 1.0f;
-      else r.height.chance = k.abilities.has(Skill::Backheel) ? 0.7f : 0.9f;
+      if (k.clip_request == 8 && k.abilities.has(Skill::AcrobaticClear)) r.height.chance = 1.0f;
+      else r.height.chance = k.abilities.has(Skill::AcrobaticFinishing) ? 0.7f : 0.9f;
     }
     switch (k.clip) {
       case 2428: case 2436: case 2579: r.height.chance = 1.0f; break;
@@ -528,7 +528,7 @@ ErrorSize kick_error_size(const Kicker& k, const Vec3& velocity, const KickError
   const float skill = c.ability * 0.75f + 0.25f;
   float keep = 0.5f;  // techniques 5 and 6: the height suffers more
   if (in(c.technique, 5, 6)) {
-    const bool safe = (k.clip_request == 8 && k.abilities.has(Skill::AcrobaticBackheel)) || (is_open_play_kick(k.action) && k.abilities.has(Skill::Backheel));
+    const bool safe = (k.clip_request == 8 && k.abilities.has(Skill::AcrobaticClear)) || (is_open_play_kick(k.action) && k.abilities.has(Skill::AcrobaticFinishing));
     keep = safe ? 0.7f : 0.9f;
   }
   const float for_height = keep * movement + (1.0f - keep);

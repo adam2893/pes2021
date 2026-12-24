@@ -5,7 +5,7 @@ expects a mismatch. Criteria P-5 of docs/me/poc-ball-criteria.md and F1-8 of doc
 <calls.bin>, <cases.bin>: several files with commas between them.
 usage (from the repository root): faults.py ball <cases.bin> <scratch directory>
                                   faults.py math tests/game/crt_math.txt <scratch directory>
-                                  faults.py path|launch|kick|touch|contact|setpiece <calls.bin of port_check.py> <scratch directory>
+                                  faults.py path|launch|kick|touch|contact|setpiece|choice|aim <calls.bin of port_check.py> <scratch directory>
                                   faults.py numbers:<source file> <calls.bin of port_check.py> <scratch directory> [<earlier output>]
 numbers: changes every number in the source, one at a time, and lists the changes that no recorded call notices. With an earlier output of the
 same source only the changes that it lists are tried again, on other calls.
@@ -22,7 +22,7 @@ MOTION, DECODER = 'src/game/match/ball_motion.cpp', 'src/game/match/ball_constan
 PATH, LAUNCH, KICK = 'src/game/match/ball_path.cpp', 'src/game/match/ball_launch.cpp', 'src/game/match/kick_solver.cpp'
 CONTROL, CONTACTS = 'src/game/match/ball_control.cpp', 'src/game/match/ball_contacts.cpp'
 SET_PIECE, RANDOM = 'src/game/match/set_piece.cpp', 'src/game/match/match_random.cpp'
-OPEN_KICK = tuple('src/game/match/%s.cpp' % name for name in ('kick_motion', 'kick_speed', 'kick_spin', 'shot', 'kick_ability', 'kick_error_size', 'kick_error', 'foot_contact'))
+OPEN_KICK = tuple('src/game/match/%s.cpp' % name for name in ('kick_motion', 'kick_speed', 'kick_spin', 'shot', 'kick_ability', 'kick_error_size', 'kick_error', 'foot_contact', 'passing_lanes', 'ground_pass', 'lofted_pass', 'through_pass', 'restart_kicks', 'kick_choice', 'restart_aim'))
 CRT, ANGLE = 'src/game/math/crt_math.cpp', 'src/game/math/angle.cpp'
 BALL_FAULTS = [
     ('none (must pass)', MOTION, '', ''),
@@ -250,7 +250,7 @@ SET_PIECE_FAULTS = [
     ('no spin also at full power', SET_PIECE, 'if (c.no_spin && c.power < 1.0f)', 'if (c.no_spin)'),
     ('free kick style counts everywhere', SET_PIECE, 'if (static_cast<float>(s.attacks) * s.spot.x < 8.0f) style = 0;', ''),
     ('free kick style counts on the wing', SET_PIECE, 'if (std::fabs(s.spot.z) > s.pitch.area_half_width + 4.0f) style = 0;', ''),
-    ('dipping needs the other skill', SET_PIECE, '(!s.taker.no_spin_skill || style == 8)', 'style == 8'),
+    ('dipping needs the other skill', SET_PIECE, '(!s.taker.knuckle_shot || style == 8)', 'style == 8'),
     ('small spin: frame 0 as 0', SET_PIECE, 's.match_frame == 0 ? 1.0f : static_cast', 'static_cast'),
     ('outside of the foot as strong', SET_PIECE, 'if (outside && !s.taker.number_1624) most = most * outside_share;', ''),
     ('skill for the outside of the foot ignored', SET_PIECE, 's.taker.outside_curler && !s.taker.number_1624', 'false'),
@@ -308,6 +308,59 @@ MATH_FAULTS = [
     ('game arctangent: quarter turn is 0 for y = 0', ANGLE, 'return y > 0.0F ? kHalfPi : -kHalfPi;', 'return y > 0.0F ? kHalfPi : y < 0.0F ? -kHalfPi : 0.0F;'),
     ('game arctangent: third as 0.3333', ANGLE, 'third = 0x1.555556p-2F', 'third = 0.3333F'),
 ]
+CHOICE = 'src/game/match/kick_choice.cpp'
+CHOICE_FAULTS = [
+    ('none (must pass)', CHOICE, '', ''),
+    ('receiver height always of player 0', CHOICE, 'on_pitch(receiver) ? static_cast<size_t>(receiver) : 0', 'on_pitch(receiver) ? 0 : 0'),
+    ('own next touch: turn of the player ignored', CHOICE, 'math::wrapped_degrees(next.turn), s.kicker.facing', '0.0f, s.kicker.facing'),
+    ('own next touch: pace of the movement ignored', CHOICE, ' / next.pace', ''),
+    ('own next touch: not contested', CHOICE, '  record.contested = true;\n', ''),
+    ('through pass as a pass', CHOICE, 'case kAimThroughPass:\n', 'case -99:\n'),
+    ('push as a pass', CHOICE, 'case kAimPush:', 'case -99:'),
+    ('low cross as a lofted pass', CHOICE, '    case kAimLowCross:', '    case -99:'),
+    ('clearance as a lofted pass', CHOICE, 'case kAimClearance:', 'case -99:'),
+    ('free kick from open play as a shot', CHOICE, 'if (s.aim_kind == kAimFreeKick) return', 'if (false) return'),
+    ('no chip shots', CHOICE, 's.command.through_air() ? chip_shot : shoot', 's.command.through_air() ? shoot : shoot'),
+    ('level speed never kept', CHOICE, 's.kicker.state == 4', 'false'),
+    ('request for the nearest mate stays', CHOICE, 'random), true};', 'random), false};'),
+    ('corner without power launched', CHOICE, 'command.power > 0.0f ?', 'command.power >= 0.0f ?'),
+    ('free kick of a user as one of the computer', CHOICE, '!s.taker_by_user && ', ''),
+    ('free kick of the computer along the ground at a height', CHOICE, 'command.wish.note.aim.y > 0.0f', 'command.wish.note.aim.y >= 0.0f'),
+    ('penalty starts from the wish', CHOICE, '      KickRecord record;\n      penalty', '      KickRecord record = command.wish;\n      penalty'),
+    ('kick type not noted', CHOICE, 'if (s.aim_kind == kAim27 && s.kick_type)', 'if (false)'),
+    ('notes of waiting actions left out', CHOICE, 'if (s.kicker.action == kQuickRestartReady) record.of_action', 'if (false) record.of_action'),
+    ('foot of the next kick: no draw', CHOICE, 'static_cast<float>(random.either_way(50))', '0.0f'),
+    ('foot of the next kick: weak foot as the strong one', CHOICE, '!s.kicker.abilities.left_footed : s', 's.kicker.abilities.left_footed : s'),
+    ('staged kicks with an error', CHOICE, 's.staged ? 0 : s.kicker.action', 's.kicker.action'),
+    ('height of the receiver of the wish', CHOICE, 'solving(s, record.receiver)', 'solving(s, s.command.wish.receiver)'),
+    ('planned flight without spin always kept', CHOICE, 'if (!out.foot->kick.no_spin) record', 'if (false) record'),
+    ('deviation not noted', CHOICE, '        record.note.deviation = out.foot->kick.deviation;\n', ''),
+    ('special movements of a pass not noted', CHOICE, 'if (out.foot->pass) record', 'if (false) record'),
+    ('error of a cross for a direct free kick', CHOICE, 'direct ? SetPieceError::Shot : SetPieceError::Cross', 'SetPieceError::Cross'),
+    ('corner without an error', CHOICE, '    case kSecondFreeKickCross:\n    case kCorner:\n    case kFreeKickShot:', '    case kSecondFreeKickCross:\n    case kFreeKickShot:'),
+    ('spin about the flight lost', CHOICE, ', record.spin_about_flight = kick.spin.z', ''),
+]
+AIM = 'src/game/match/restart_aim.cpp'
+AIM_FAULTS = [
+    ('none (must pass)', AIM, '', ''),
+    ('penalty: finishing ignored', AIM, 'static_cast<float>(ability.finishing) * 0.4f', '0.0f'),
+    ('penalty: skill not a whole number', AIM, 'static_cast<float>(static_cast<int32_t>(static_cast<float>(a.place_kicking) * 0.6f + static_cast<float>(ability.finishing) * 0.4f))', '(static_cast<float>(a.place_kicking) * 0.6f + static_cast<float>(ability.finishing) * 0.4f)'),
+    ('penalty: chip as a usual one', AIM, 'c.through_air()', 'false'),
+    ('penalty: specialist ignored', AIM, 'ability.has(Skill::PenaltySpecialist)', 'false'),
+    ('penalty of a staged scene scattered', AIM, 'if (a.keeps_target) return;', ''),
+    ('distance on the ground', AIM, 'math::length(a.ball - aim)', 'math::length(Vec3{a.ball.x - aim.x, 0.0f, a.ball.z - aim.z})'),
+    ('skill not squared', AIM, '  skill = skill * skill;\n', ''),
+    ('length before side', AIM, 'aim.z = aim.z + shift(random.either_way(size));\n    aim.x = aim.x + shift(random.either_way(size));', 'aim.x = aim.x + shift(random.either_way(size));\n    aim.z = aim.z + shift(random.either_way(size));'),
+    ('height as often down as up', AIM, 'random.chance(75)', 'random.chance(50)'),
+    ('shot at a target under the ground', AIM, '  aim.y = aim.y + shift(up ? change : -change);\n  if (aim.y < 0.0f) aim.y = 0.0f;', '  aim.y = aim.y + shift(up ? change : -change);'),
+    ('level of the team ignored', AIM, 'static_cast<float>(a.team_level)', '0.0f'),
+    ('quick shot as a cross', AIM, '    case kQuickShot: at_goal = true; break;', '    case kQuickShot: break;'),
+    ('corner not set up', AIM, '    case kCorner: break;', ''),
+    ('goal kick scattered', AIM, 'case kGoalKick: return read_stick(c, false, a.kicker.abilities.left_footed);', 'case kGoalKick: break;'),
+    ('scattered with power', AIM, 'c.power <= 0.0f && aim.y >= 0.0f', 'aim.y >= 0.0f'),
+    ('curl of the wrong foot', AIM, 'left_footed ? -1.0f : 1.0f', 'left_footed ? 1.0f : -1.0f'),
+    ('curl with the stick', AIM, 'stick.x >= 0.0f ? -1.0f : 1.0f', 'stick.x >= 0.0f ? 1.0f : -1.0f'),
+]
 PORT_TEST = ('tests/game/match_port_test.cpp', 'src/tools/me/match_port.cpp', PATH, LAUNCH, KICK, CONTROL, CONTACTS, SET_PIECE, RANDOM, *OPEN_KICK, MOTION, DECODER, CRT, ANGLE)
 # suite: sources of the test, faults, start of the test's command line
 SUITES = {'ball': ((MOTION, DECODER, 'tests/game/ball_motion_replay_test.cpp', CRT), BALL_FAULTS, []),
@@ -317,6 +370,8 @@ SUITES = {'ball': ((MOTION, DECODER, 'tests/game/ball_motion_replay_test.cpp', C
           'touch': (PORT_TEST, TOUCH_FAULTS, []),
           'contact': (PORT_TEST, CONTACT_FAULTS, []),
           'setpiece': (PORT_TEST, SET_PIECE_FAULTS, []),
+          'choice': (PORT_TEST, CHOICE_FAULTS, []),
+          'aim': (PORT_TEST, AIM_FAULTS, []),
           'math': ((CRT, ANGLE, 'src/tools/me/crt_check.cpp'), MATH_FAULTS, ['verify'])}
 COMPILE = ['c++', '-std=c++20', '-O2', '-ffp-contract=off']
 

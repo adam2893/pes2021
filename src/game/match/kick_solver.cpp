@@ -5,6 +5,7 @@
 #include <cmath>
 #include <stdexcept>
 
+#include "match/pitch_math.h"
 #include "math/angle.h"
 #include "math/crt_math.h"
 #include "math/ramp.h"
@@ -19,12 +20,10 @@ using math::table_sine;
 
 constexpr float kRadiansPerDegree = 0.017453292f, kGravity = 9.80665f, kKmhPerMps = 3.6f;
 
-float square(float v) { return v * v; }
 // Over the pitch, squared.
 float distance2(const Vec3& a, const Vec3& b) { return square(a.z - b.z) + square(a.x - b.x); }
 // The original's length of a vector, the vertical part first.
 float speed_of(const Vec3& v) { return std::sqrt((v.y * v.y + v.x * v.x) + v.z * v.z); }
-Vec3 scaled(const Vec3& v, float s) { return {v.x * s, v.y * s, v.z * s}; }
 float heading_to(const Vec3& from, const Vec3& to) { return math::direction_degrees(to - from); }
 
 // The state of a try, stepped ahead.
@@ -776,6 +775,7 @@ Kick solve_kick(const KickRecord& record, const KickSetting& setting) {
     case KickMethod::ArriveWithSpeed: kick.velocity = solver.arrive_with_speed(); break;
     case KickMethod::FixedSpeed: kick.velocity = solver.fixed_speed(); break;
     case KickMethod::Given: kick.velocity = record.given_velocity; break;
+    case KickMethod::None: break;
     case KickMethod::ShotAtHeight: kick.velocity = solver.shot_at_height(); break;
     case KickMethod::Lob: kick.velocity = solver.lob(); break;
     case KickMethod::DropAtTime: kick.velocity = solver.drop_at_time(); break;

@@ -10,7 +10,13 @@
 
 #include "match/ball_contacts.h"
 #include "match/foot_contact.h"
+#include "match/ground_pass.h"
+#include "match/lofted_pass.h"
+#include "match/through_pass.h"
+#include "match/kick_choice.h"
 #include "match/kick_error.h"
+#include "match/restart_aim.h"
+#include "match/restart_kicks.h"
 #include "match/set_piece.h"
 #include "match/shot.h"
 
@@ -53,6 +59,8 @@ class Memory {
   size_t base_;
 };
 
+void deviation(const Memory& m, KickDeviation& d) { m(0, d.turned), m(4, d.raised), m(8, d.faster), m(12, d.off_centre); }
+
 void ball_state(const Memory& m, BallState& s) {
   m(0, s.position), m(12, s.velocity), m(24, s.angular_momentum), m(36, s.launch_direction), m(40, s.no_spin_time);
   m(44, s.no_spin_sequence), m(116, s.no_spin), m(117, s.no_spin_kind), m.as<int32_t>(120, s.surface), m(124, s.rotation);
@@ -61,14 +69,14 @@ void ball_state(const Memory& m, BallState& s) {
 void ball_path(const Memory& m, BallPath& p) {
   m(0, p.peak), m(12, p.slow_place), m(24, p.peak_height), m(28, p.drops.position), m(64, p.drops.frames), m(76, p.drop_on_pitch);
   m(80, p.bounces.position), m(116, p.bounces.frames), m(128, p.bounced), m(130, p.slow_frames), m(132, p.frames), m(136, p.points);
-  m(10144, p.note.aim), m(10156, p.note.second), m(10548, p.note.attached);
+  m(10144, p.note.aim), m(10156, p.note.second), deviation(m.at(10548), p.note.deviation);
   m(10140, p.holder), m(10141, p.surface), m(10568, p.velocity);
 }
 
 void ball(const Memory& m, Ball& b) {
   m(4, b.last_position), m(16, b.last_velocity), m(28, b.phase), m(32, b.spin_rate);
   ball_state(m.at(100), b.now), ball_state(m.at(368), b.path_end);
-  m(36, b.note.aim), m(48, b.note.second), m(676, b.note.attached), m(84, b.goal_contact);
+  m(36, b.note.aim), m(48, b.note.second), deviation(m.at(676), b.note.deviation), m(84, b.goal_contact);
   m.as<int32_t>(64, b.kick_shield), m(80, b.recent_contact), m(68, b.last_player), m(664, b.cause), m(648, b.kicker);
   m(652, b.body_player), m(656, b.body_detail), m(657, b.hit), m(658, b.touched_body), m(659, b.resting), m(672, b.special_action);
   m.bit(660, 0, b.new_path), m.bit(660, 1, b.moved), m.bit(660, 2, b.collided), m.bit(660, 3, b.hit_goal), m.bit(660, 4, b.kicked);
@@ -139,15 +147,15 @@ void run_no_spin(Blocks b) {  // state, arguments (match frame)
 }
 
 void kick_record(const Memory& m, KickRecord& r) {
-  m(0, r.kind), m(4, r.shot_kind), m(8, r.receiver), m(16, r.asked_bend), m.as<uint8_t>(21, r.flag_21), m.as<uint8_t>(23, r.chip), m(22, r.low_loft), m(32, r.note.aim), m(44, r.note.second), m(272, r.note.attached), m.as<uint8_t>(81, r.clears_opponent), m(84, r.flatness);
+  m(0, r.kind), m(4, r.shot_kind), m(8, r.receiver), m(28, r.asked_speed), m(16, r.asked_bend), m.as<uint8_t>(21, r.flag_21), m.as<uint8_t>(23, r.chip), m(22, r.low_loft), m(32, r.note.aim), m(44, r.note.second), deviation(m.at(272), r.note.deviation), m.as<uint8_t>(80, r.with_backspin), m.as<uint8_t>(81, r.clears_opponent), m(84, r.flatness);
   m(88, r.method), m(92, r.rise), m(96, r.most_arrival_speed), m(100, r.frames), m(104, r.arrival_height), m(108, r.final_rise), m(112, r.most_speed);
   m(116, r.bounce_frames), m(120, r.bounces), m.as<uint8_t>(121, r.rising_arrival);
   m(124, r.least_start_speed), m(128, r.most_start_speed), m(132, r.least_rise), m(136, r.most_rise), m(140, r.arrival_speed);
   m(144, r.fixed_speed), m(148, r.fixed_least_rise), m(152, r.fixed_most_rise), m(156, r.given_velocity);
-  m(168, r.shot_most_speed), m(172, r.shot_least_speed), m(176, r.shot_arrival_speed), m(180, r.shot_rise), m(184, r.shot_least_rise), m(188, r.shot_height);
+  m(168, r.shot_most_speed), m(172, r.shot_least_speed), m(176, r.shot_arrival_speed), m(180, r.shot_rise), m(184, r.shot_least_rise), m(188, r.shot_height), m.as<uint8_t>(192, r.low_cross);
   m(196, r.lob_peak), m(200, r.lob_least_speed), m(204, r.lob_most_speed), m(208, r.drop_frames);
   m.as<int32_t>(216, r.has_roll), m(220, r.roll), m.as<int32_t>(224, r.has_side_spin), m(228, r.side_spin), m(232, r.spin_about_flight);
-  m.as<uint8_t>(56, r.no_spin), m(57, r.no_spin_kind), m.bit(269 - 1, 8, r.touches), m.bit(269 - 1, 9, r.contested);
+  m(60, r.aim_kind), m(64, r.action), m(68, r.of_action), m(76, r.kick_type), m.as<uint8_t>(56, r.no_spin), m(57, r.no_spin_kind), m.bit(269 - 1, 8, r.touches), m.bit(269 - 1, 9, r.contested);
   body_contact(m, r.contact);
 }
 
@@ -256,38 +264,36 @@ void run_contacts(Blocks b) {
   store(shakes.corner_flag, b[9]), store(shakes.goal, b[10]);
 }
 
-void set_piece_command(const Memory& c, SetPieceCommand& command, uint8_t& flags) {
-  uint8_t technique = 0;
-  c(0, command.direction), c(4, command.lift), c(8, command.power), kick_record(c.at(12), command.wish), c(316, command.curl), c(324, command.forward), c(329, technique), c(332, flags);
-  command.low = technique == 3, command.no_spin = (flags & 4) != 0;
+void kick_command(const Memory& c, KickCommand& command) {
+  uint8_t flags = 0;
+  c(0, command.direction), c(4, command.lift), c(8, command.power), kick_record(c.at(12), command.wish), c(316, command.curl), c(324, command.forward), c(329, command.loft), c(330, command.through), c(332, flags);
+  command.as_aimed = (flags & 1) != 0, command.no_spin = (flags & 4) != 0, command.chip = (flags & 0x20) != 0;
 }
 
 void set_piece_setting(const Memory& live, const Memory& a, SetPieceSetting& s) {
   uint64_t skills = 0;
   live(42, s.taker.kicking_power), live(32, s.taker.place_kicking), live(33, s.taker.curl), live(14, s.taker.free_kick_style), live(64, skills);
-  s.taker.outside_curler = (skills & 0x8000) != 0, s.taker.no_spin_skill = (skills & 0x100) != 0, s.taker.dipping_skill = (skills & 0x200000000) != 0;
+  s.taker.outside_curler = (skills & 0x8000) != 0, s.taker.knuckle_shot = (skills & 0x100) != 0, s.taker.dipping_shot = (skills & 0x200000000) != 0;
   a(0, s.attacks), a.as<int32_t>(4, s.goal_kick), a(8, s.match_frame), a(12, s.spot), a(24, s.set_kicking_power), a.as<int32_t>(28, s.goal_kick_backspin);
   a.as<int32_t>(36, s.taker.left_footed), a.as<int32_t>(40, s.taker.number_1624);
 }
 
 // Kick record, command (336 bytes), path, pitch measures, taker's live data (72 bytes), arguments (half attacked, goal kick, frame, spot, set kicking
 // power, backspin of goal kicks, direct, left-footed, player 1624).
-void run_set_piece(Blocks b, bool spin_only) {
+void run_set_piece(Blocks b, void (*kick)(KickRecord&, const KickCommand&, bool, const SetPieceSetting&)) {
   const World w = world(b[0], b[1], b[2]);
   KickRecord record;
-  SetPieceCommand command;
+  KickCommand command;
   BallPath p;
   Pitch pitch;
   kick_record({b[3], false}, record), ball_path({b[5], false}, p);
   const Memory c(b[4], false), g(b[6], false), live(b[7], false), a(b[8], false);
-  uint8_t flags = 0;
   int32_t direct = 0;
-  set_piece_command(c, command, flags);
+  kick_command(c, command);
   g(0, pitch.goal_line), g(4, pitch.half_width), g(24, pitch.area_line), g(28, pitch.area_half_width);
   SetPieceSetting s{p, w.world, pitch, {}, {}};
   set_piece_setting(live, a, s), a(32, direct);
-  if (spin_only) set_piece_spin(record, command, direct != 0, s);
-  else record = launch_set_piece(command, direct != 0, s);
+  kick(record, command, direct != 0, s);
   kick_record({b[3], true}, record);
 }
 
@@ -295,7 +301,7 @@ void run_set_piece(Blocks b, bool spin_only) {
 void run_set_piece_error(Blocks b) {
   const World w = world(b[0], b[1], b[2]);
   Vec3 velocity, spin;
-  SetPieceCommand command;
+  KickCommand command;
   BallPath p;
   GoalFrame goal;
   MatchRandom random;
@@ -329,7 +335,7 @@ struct OpenKick {
     if (b[4].size != kPathStart + kPathSize - kPathEnd) throw std::runtime_error("the short path has another size");
     std::memcpy(whole.data(), b[4].data, kPathStart), std::memcpy(whole.data() + kPathEnd, b[4].data + kPathStart, kPathSize - kPathEnd);
     ball_path({{whole.data(), whole.size()}, false}, path);
-    g(0, pitch.goal_line), g(4, pitch.half_width), g(24, pitch.area_line), g(28, pitch.area_half_width);
+    g(0, pitch.goal_line), g(4, pitch.half_width), g(24, pitch.area_line), g(28, pitch.area_half_width), g(16, pitch.goal_area_line), g(20, pitch.goal_area_half_width);
     g(0, goal.line), g(8, goal.half_width), g(12, goal.height), g(60, goal.bar_thickness), g(64, goal.post_thickness);
     Memory(b[6], false)(0, random.state), Memory(b[7], false)(0, flags);
     kicker.with_the_ball = (flags & kWithTheBall) != 0;
@@ -364,7 +370,7 @@ struct ErrorKick : OpenKick {
     if (duel >= 0) error.duel_strength = static_cast<uint8_t>(duel);
     if (challenged) {
       KickErrorSetting::Challenger& c = error.challenger.emplace();
-      f(48, c.strength), f.as<uint8_t>(49, c.tackling), f(50, c.frames_since), f(52, c.distance);
+      f(48, c.strength), f.as<uint8_t>(49, c.jostles), f(50, c.frames_since), f(52, c.distance);
     }
     for (size_t i = 0; i < error.opponents.size(); ++i) {
       const Memory o(facts, false, 56 + 20 * i);
@@ -404,19 +410,23 @@ void run_kick_error_size(Blocks b) {  // open kick, error facts, velocity; direc
   Memory(b[13], true)(0, size.mishit), Memory(b[14], true)(0, size.share), Memory(b[15], true)(0, size.touch);
 }
 
+std::optional<Stumble> stumble(const Memory& f) {
+  std::optional<Stumble> out;
+  int32_t stumbles = 0;
+  if (f(0, stumbles); stumbles) {
+    Stumble& s = out.emplace();
+    f(4, s.clip), f.as<uint8_t>(6, s.clip_known), f(7, s.clip_touches), f(8, s.pace);
+  }
+  return out;
+}
+
 void spoil(Blocks b, bool wrapped) {  // open kick, error facts, record, velocity, spin, aim, stumble
   ErrorKick o(b, b[8]);
   PlannedKick plan;
   uint8_t no_spin_kind = 3;
   Memory(b[9], false)(57, no_spin_kind), Memory(b[10], false)(0, plan.velocity), Memory(b[11], false)(0, plan.spin), Memory(b[12], false)(0, plan.aim);
   plan.no_spin = no_spin_kind != 3;
-  std::optional<Stumble> stumble;
-  const Memory f(b[b.size() - 1], false);
-  int32_t stumbles = 0;
-  if (f(0, stumbles); stumbles) {
-    Stumble& s = stumble.emplace();
-    f(4, s.clip), f.as<uint8_t>(6, s.clip_known), f(7, s.clip_touches), f(8, s.pace);
-  }
+  const std::optional<Stumble> stumbles = stumble({b[b.size() - 1], false});
   FootKick foot;
   foot.spoiled = true;
   const Memory r(b[9], true);
@@ -426,17 +436,17 @@ void spoil(Blocks b, bool wrapped) {  // open kick, error facts, record, velocit
     int32_t flags = 0;
     Memory(b[13], false)(0, number), Memory(b[7], false)(0, flags);
     touch = {number, (flags & 0x80) != 0};
-    foot = kick_with_foot(o.kicker, plan, o.error, touch, stumble, o.random);
+    foot = kick_with_foot(o.kicker, plan, o.error, touch, stumbles, o.random);
     number = static_cast<uint8_t>(foot.next_touch);
     Memory(b[13], true)(0, number);
     if (foot.pass) r(4, *foot.pass);
   } else {
-    foot.kick = add_kick_error(o.kicker, plan, o.error, stumble, o.random);
+    foot.kick = add_kick_error(o.kicker, plan, o.error, stumbles, o.random);
   }
   SpoiledKick& kick = foot.kick;
   o.finish(b, kick.with_the_ball);
   if (!kick.no_spin) no_spin_kind = 3;
-  if (foot.spoiled) r(57, no_spin_kind), r(272, kick.turned), r(276, kick.raised), r(280, kick.faster), r(284, kick.off_centre);
+  if (foot.spoiled) r(57, no_spin_kind), deviation(r.at(272), kick.deviation);
   Memory(b[10], true)(0, kick.velocity), Memory(b[11], true)(0, kick.spin);
 }
 void run_add_kick_error(Blocks b) { spoil(b, false); }
@@ -524,16 +534,104 @@ void run_blocked_share(Blocks b) {  // ball, aim, distance, opponents, frame rat
   Memory(b[5], true)(0, share);
 }
 
+// The other players as port_check.py packs them: 22 players (48 bytes), their neighbours, the bearings, the two teams.
+PitchView pitch_view(const PortBlock& block) {
+  PitchView v;
+  const Memory m(block, false);
+  for (size_t i = 0; i < v.players.size(); ++i) {
+    const Memory at = m.at(48 * i);
+    PitchPlayer& p = v.players[i];
+    at(0, p.position), at(12, p.velocity), at(24, p.wants_to_go), at(36, p.facing), at(40, p.gait);
+    at.as<uint8_t>(44, p.takes_part), at.as<uint8_t>(45, p.in_midfield), at.as<uint8_t>(46, p.cannot_reach), at(47, p.height);
+  }
+  m(1056, v.near), m(4928, v.bearing);
+  for (size_t i = 0; i < v.teams.size(); ++i) {
+    const Memory at = m.at(6864 + 20 * i);
+    PitchTeam& t = v.teams[i];
+    at.as<int32_t>(0, t.side), at(4, t.attack_direction), at(8, t.lines);
+  }
+  return v;
+}
+
+// The game's own copy, in the three parts around the values for tests.
+void pass_constants(const Memory& windows, const Memory& test, const Memory& rest, GroundPassConstants& c) {
+  windows(0, c.angle_for_dist_max), windows(4, c.angle_for_dist_min), windows(8, c.dist_max), windows(12, c.dist_min);
+  windows(16, c.receive_add_max), windows(20, c.receive_add_min), windows(24, c.receive_dec_max), windows(28, c.receive_dec_min), test.as<uint8_t>(0, c.gauge_manual_test);
+  rest(0, c.lob), rest(28, c.gauge_max), rest(32, c.gauge_min), rest(36, c.manual_rate_strong), rest(52, c.manual_rate_weak), rest(68, c.manual_para_max_add);
+  rest(72, c.manual_threshold), rest(76, c.para_max_speed_rate), rest(80, c.para_min_speed_rate), rest(84, c.assist_level), rest(88, c.receive_speed);
+}
+GroundPassConstants pass_constants(const PortBlock& copy) {
+  GroundPassConstants c;
+  pass_constants({copy, false, 8}, {copy, false, 56}, {copy, false, 60}, c);
+  return c;
+}
+
+void run_decode_pass_constants(Blocks b) {  // section, the three parts
+  GroundPassConstants c = decode_ground_pass_constants({b[0].data, b[0].size});
+  pass_constants({b[1], true}, {b[2], true}, {b[3], true}, c);
+}
+
+// What the rules about the way of a pass ask: pitch, frame rate, ball, arguments (kicker, receiver or low pass, flag), target.
+struct Lane {
+  explicit Lane(Blocks b) : pitch(pitch_view(b[0])) {
+    const Memory a(b[3], false);
+    Memory(b[1], false)(0, rate), Memory(b[2], false)(0, path.points[0].position), a(0, kicker), a(4, receiver), a.as<int32_t>(8, flag), Memory(b[4], false)(0, target);
+  }
+  PitchView pitch;
+  float rate = 0;
+  BallPath path;
+  int32_t kicker = 0, receiver = 0;
+  bool flag = false;
+  Vec3 target;
+};
+
+void run_interception_risk(Blocks b) {  // lane, distance, from, more, result
+  const Lane l(b);
+  Vec3 from;
+  float distance = 0, more = 0;
+  Memory(b[5], false)(0, distance), Memory(b[6], false)(0, from), Memory(b[7], false)(0, more);
+  float risk = interception_risk(l.pitch, l.kicker, l.receiver, l.target, distance, from, more, l.rate);
+  Memory(b[8], true)(0, risk);
+}
+
+void run_lane_test(Blocks b, bool (*test)(const Lane&, Blocks)) {  // lane, result, then what the test needs
+  const Lane l(b);
+  bool result = test(l, b);
+  Memory(b[5], true)(0, result);
+}
+
+void run_pass_rise(Blocks b) {  // open kick, error facts, arguments (lofted, distance), constants, near, far, least, most
+  ErrorKick o(b, b[8]);
+  const Memory a(b[9], false);
+  bool lofted = false;
+  float distance = 0;
+  a.as<int32_t>(0, lofted), a(4, distance);
+  PassRise rise = pass_rise(o.kicker, o.kick, lofted, distance, pass_constants(b[10]), o.random);
+  o.finish(b, false);
+  Memory(b[11], true)(0, rise.near), Memory(b[12], true)(0, rise.far), Memory(b[13], true)(0, rise.least_rise), Memory(b[14], true)(0, rise.most_rise);
+}
+
+void run_receive_speed(Blocks b) {  // open kick, error facts, pitch, constants, arguments (kicker, receiver, adjusts, manual, level, distances), target, from, result
+  ErrorKick o(b, b[8]);
+  PassReceiving p;
+  const Memory a(b[11], false);
+  a(0, p.kicker), a(4, p.receiver), a.as<int32_t>(8, p.adjusts), a.as<int32_t>(12, p.manual), a.as<int32_t>(16, p.assist_level), a(20, p.aimed), a(24, p.gauge);
+  Memory(b[12], false)(0, p.target), Memory(b[13], false)(0, p.from);
+  float kmh = receive_speed(o.kicker, o.kick, pitch_view(b[9]), p, pass_constants(b[10]));
+  Memory(b[14], true)(0, kmh);
+}
+
 // Open kick, record, command (336 bytes), the shot's constants as the game keeps them, live data and arguments as for a set piece, facts (style
 // flags, state of the movement, distances to keeper and goal, may move the aim, distance rule), opponents (32 bytes each).
-void run_shoot(Blocks b) {
+// A chip shot gets the constants as the section in the game's file.
+void run_shoot(Blocks b, bool chip) {
   OpenKick o(b);
-  SetPieceCommand command;
+  KickCommand command;
   SetPieceSetting set_piece{o.path, o.w.world, o.pitch, {}, {}};
   ShotConstants tuning;
-  uint8_t command_flags = 0;
-  set_piece_command({b[9], false}, command, command_flags), set_piece_setting({b[11], false}, {b[12], false}, set_piece);
-  shot_constants({b[10], false, 32}, tuning.controlled), shot_constants({b[10], false, 132}, tuning.normal);
+  kick_command({b[9], false}, command), set_piece_setting({b[11], false}, {b[12], false}, set_piece);
+  if (chip) tuning = decode_shot_constants({b[10].data, b[10].size});
+  else shot_constants({b[10], false, 32}, tuning.controlled), shot_constants({b[10], false, 132}, tuning.normal);
   const std::vector<ShotOpponent> opponents = shot_opponents(b[14]);
   ShotSetting s{.kick = o.kick, .ball = o.w.constants, .goal = o.goal, .tuning = tuning, .set_piece = set_piece, .command = command, .opponents = opponents};
   const Memory f(b[13], false);
@@ -542,11 +640,229 @@ void run_shoot(Blocks b) {
   float keeper = 0;
   f(0, style), f(4, state), f(8, keeper), f(12, s.distance_to_goal), f.as<int32_t>(16, s.may_move_aim), f.as<int32_t>(20, s.distance_rule);
   s.style = {.controlled = (style & 0x800) != 0, .like_free_kick = (style & 0x1000) != 0, .bounces_at_keeper = (style & 0x4000) != 0, .low = (style & 0x8000) != 0,
-             .no_spin = (style & 0x20000) != 0, .chip = (command_flags & 0x20) != 0, .flag_1 = (command_flags & 1) != 0};
+             .no_spin = (style & 0x20000) != 0};
   s.keeps_level_speed = state == 4;
   if (keeper >= 0) s.keeper_distance = keeper;
-  Shot shot = shoot(o.kicker, s, o.random);
+  KickChoice shot = (chip ? chip_shot : shoot)(o.kicker, s, o.random);
   o.finish(b, shot.with_the_ball), kick_record({b[8], true}, shot.record);
+}
+
+void receiver_motion(const Memory& r, PlayerMotion& m) {
+  r(4, m.kmh), r(8, m.direction), r.as<uint8_t>(12, m.runs), r.as<uint8_t>(13, m.in_special_action), r.as<uint8_t>(14, m.sprints), r(16, m.frames), r(20, m.first_touch), r(24, m.step_at_touch);
+}
+
+// Open kick, error facts, pitch, constants, command (336 bytes), arguments (kicker, nearest mate, by a user, assist level, set play, rolls only,
+// distance of the receiver), movement of the receiver (his number first), record.
+void run_ground_pass(Blocks b) {
+  ErrorKick o(b, b[8]);
+  PitchView pitch = pitch_view(b[9]);
+  const GroundPassConstants tuning = pass_constants(b[10]);
+  KickCommand command;
+  const Memory a(b[12], false), r(b[13], false);
+  int32_t receiver = 0;
+  kick_command({b[11], false}, command), r(0, receiver);
+  if (on_pitch(receiver)) receiver_motion(r, pitch.players[static_cast<size_t>(receiver)].motion);
+  GroundPassSetting s{.kick = o.kick, .pitch = pitch, .goal = o.goal, .tuning = tuning, .command = command};
+  a(0, s.kicker), a.as<int32_t>(4, s.to_nearest_mate), a.as<int32_t>(8, s.help.by_user), a(12, s.help.level), a.as<int32_t>(16, s.set_play), a.as<int32_t>(20, s.rolls_only);
+  a(24, s.receiver_distance_squared);
+  KickChoice pass = ground_pass(o.kicker, s, o.random);
+  o.flags &= ~0x2000000u;
+  o.finish(b, pass.with_the_ball), kick_record({b[14], true}, pass.record);
+}
+
+// The game's own copy, from its byte 44 on.
+void lofted_pass_constants(const Memory& m, LoftedPassConstants& c) {
+  m(0, c.usual.dist_max), m(4, c.high.dist_max), m(8, c.usual.dist_min), m(12, c.high.dist_min), m(16, c.usual.far_good), m(20, c.usual.far_poor);
+  m(24, c.far_by_skill), m(28, c.high.far), m(32, c.usual.near_good), m(36, c.usual.near_poor), m(40, c.near_by_skill), m(44, c.high.near);
+  m(48, c.gauge_max), m(52, c.gauge_min), m(56, c.gauge_curve), m(60, c.manual_rate_max), m(76, c.manual_rate_strong), m(92, c.manual_rate_weak);
+  m(108, c.manual_para_max_add), m(112, c.manual_threshold), m(116, c.assist_level);
+}
+void run_decode_lofted_pass_constants(Blocks b) {  // section, copy
+  LoftedPassConstants c = decode_lofted_pass_constants({b[0].data, b[0].size});
+  lofted_pass_constants({b[1], true}, c);
+}
+
+// Open kick, error facts, pitch, constants, command (336 bytes), live data and arguments as for a set piece, facts (kicker, by a user, help level,
+// to the own goalkeeper, set play, least power), record.
+void run_lofted_pass(Blocks b) {
+  ErrorKick o(b, b[8]);
+  const PitchView pitch = pitch_view(b[9]);
+  LoftedPassConstants tuning;
+  KickCommand command;
+  SetPieceSetting set_piece{o.path, o.w.world, o.pitch, {}, {}};
+  lofted_pass_constants({b[10], false}, tuning), kick_command({b[11], false}, command), set_piece_setting({b[12], false}, {b[13], false}, set_piece);
+  LoftedPassSetting s{.kick = o.kick, .pitch = pitch, .tuning = tuning, .set_piece = set_piece, .command = command};
+  const Memory f(b[14], false);
+  f(0, s.kicker), f.as<int32_t>(4, s.help.by_user), f(8, s.help.level), f.as<int32_t>(12, s.to_goalkeeper), f.as<int32_t>(16, s.set_play), f(20, s.least_power);
+  KickChoice pass = lofted_pass(o.kicker, s, o.random);
+  o.finish(b, pass.with_the_ball), kick_record({b[15], true}, pass.record);
+}
+
+void run_cross(Blocks b) {  // open kick, error facts, command, section of the constants as in the game's file, place of the player, record
+  ErrorKick o(b, b[8]);
+  KickCommand command;
+  Vec3 place;
+  kick_command({b[9], false}, command), Memory(b[11], false)(0, place);
+  KickChoice pass = cross(o.kicker, place, o.kick, command, decode_cross_constants({b[10].data, b[10].size}), o.random);
+  o.finish(b, pass.with_the_ball), kick_record({b[12], true}, pass.record);
+}
+
+// Open kick, error facts, pitch, the constants (section of the through pass as in the game's file, the game's copies of the other two), command,
+// arguments (kicker, by a user), record.
+void run_through_pass(Blocks b) {
+  ErrorKick o(b, b[8]);
+  const PitchView pitch = pitch_view(b[9]);
+  const ThroughPassConstants tuning = decode_through_pass_constants({b[10].data, b[10].size});
+  const GroundPassConstants ground = pass_constants(b[11]);
+  LoftedPassConstants lofted;
+  KickCommand command;
+  lofted_pass_constants({b[12], false}, lofted), kick_command({b[13], false}, command);
+  ThroughPassSetting s{.kick = o.kick, .pitch = pitch, .tuning = tuning, .ground = ground, .lofted = lofted, .command = command};
+  Memory(b[14], false)(0, s.kicker), Memory(b[14], false).as<int32_t>(4, s.by_user);
+  KickChoice pass = through_pass(o.kicker, s, o.random);
+  o.finish(b, pass.with_the_ball), kick_record({b[15], true}, pass.record);
+}
+
+void run_clearance(Blocks b) {  // open kick, error facts, command, receiver's height (cm), record
+  ErrorKick o(b, b[8]);
+  KickCommand command;
+  uint8_t height = 0;
+  kick_command({b[9], false}, command), Memory(b[10], false)(0, height);
+  const KickSetting solving{o.path, o.w.constants, o.w.world, static_cast<float>(height) / 100.0f, o.kicker.abilities.has(Skill::LowLoftedPass), (o.kicker.abilities.skills & 0x2000) != 0};
+  KickChoice kick = clearance(o.kicker, o.kick, command, solving, o.random);
+  o.finish(b, kick.with_the_ball), kick_record({b[11], true}, kick.record);
+}
+
+void run_push(Blocks b) {  // place, command, frame rate, record
+  Vec3 from;
+  KickCommand command;
+  float rate = 0;
+  Memory(b[0], false)(0, from), kick_command({b[1], false}, command), Memory(b[2], false)(0, rate);
+  KickRecord record = push(from, command, rate);
+  kick_record({b[3], true}, record);
+}
+
+void run_penalty(Blocks b) {  // record, command (336 bytes), kicking power, ball, pitch measures, section of the constants as in the game's file, frame rate
+  KickRecord record;
+  KickCommand command;
+  uint8_t kicking_power = 0;
+  Vec3 ball;
+  float goal_height = 0, rate = 0;
+  kick_record({b[0], false}, record), kick_command({b[1], false}, command);
+  Memory(b[2], false)(0, kicking_power), Memory(b[3], false)(0, ball), Memory(b[4], false)(12, goal_height), Memory(b[6], false)(0, rate);
+  penalty(record, command, kicking_power, ball, goal_height, decode_penalty_constants({b[5].data, b[5].size}), rate);
+  kick_record({b[0], true}, record);
+}
+
+void run_throw_in(Blocks b) {  // pitch, command, section of the constants, thrower and long throw, frame rate, record
+  KickCommand command;
+  int32_t thrower = 0;
+  bool long_throw = false;
+  float rate = 0;
+  kick_command({b[1], false}, command), Memory(b[3], false)(0, thrower), Memory(b[3], false).as<int32_t>(4, long_throw), Memory(b[4], false)(0, rate);
+  KickRecord record = throw_in(pitch_view(b[0]), thrower, command, long_throw, decode_throw_in_constants({b[2].data, b[2].size}), rate);
+  kick_record({b[5], true}, record);
+}
+
+void run_kick_off(Blocks b) {  // command, record
+  KickCommand command;
+  kick_command({b[0], false}, command);
+  KickRecord record = kick_off(command);
+  kick_record({b[1], true}, record);
+}
+
+void run_keep_still(Blocks b) {  // command, ball, record
+  KickCommand command;
+  Vec3 ball;
+  kick_command({b[0], false}, command), Memory(b[1], false)(0, ball);
+  KickRecord record = keep_still(command, ball);
+  kick_record({b[2], true}, record);
+}
+
+// The sections of the game's files one after the other, each with its size in front.
+KickTuning kick_tuning(const PortBlock& block) {
+  size_t at = 0;
+  const auto next = [&] {
+    uint32_t size = 0;
+    Memory(block, false, at)(0, size);
+    const std::span<const uint8_t> section(block.data + at + 4, size);
+    at += 4 + size;
+    return section;
+  };
+  KickTuning t;
+  t.ground = decode_ground_pass_constants(next()), t.lofted = decode_lofted_pass_constants(next()), t.cross = decode_cross_constants(next());
+  t.through = decode_through_pass_constants(next()), t.shot = decode_shot_constants(next()), t.penalty = decode_penalty_constants(next());
+  t.throw_in = decode_throw_in_constants(next());
+  return t;
+}
+
+// The whole step at the ball: open kick, error facts, pitch, tuning, command (336 bytes), live data and arguments as for a set piece, facts of a shot
+// and opponents as for `shoot`, facts of the scene, movement of the receiver as for `ground_pass`, record, the foot of the next kick or, for
+// `play_kick`, number of the touch and stumble.
+struct Scene : ErrorKick {
+  explicit Scene(Blocks b)
+      : ErrorKick(b, b[8]), players(pitch_view(b[9])), tuning(kick_tuning(b[10])), set_piece{path, w.world, pitch, {}, {}}, opponents(shot_opponents(b[15])),
+        scene{.kicker = kicker, .command = command, .error = error, .ball = w.constants, .goal = goal, .pitch = players, .set_piece = set_piece, .tuning = tuning} {
+    kick_command({b[11], false}, command), set_piece_setting({b[12], false}, {b[13], false}, set_piece);
+    const Memory shot(b[14], false), f(b[16], false), r(b[17], false);
+    uint32_t style = 0;
+    int32_t phase = 0, touches_again = 0, kick_type = 0, receiver = 0;
+    float keeper = 0;
+    shot(0, style), shot(8, keeper), shot(12, scene.distance_to_goal), shot.as<int32_t>(16, scene.may_move_aim);
+    scene.style = {.controlled = (style & 0x800) != 0, .like_free_kick = (style & 0x1000) != 0, .bounces_at_keeper = (style & 0x4000) != 0, .low = (style & 0x8000) != 0,
+                   .no_spin = (style & 0x20000) != 0};
+    if (keeper >= 0) scene.keeper_distance = keeper;
+    scene.opponents = opponents;
+    f(0, scene.player), f(4, scene.aim_kind), f(8, scene.help_level), f.as<int32_t>(12, scene.to_nearest_mate), f(16, scene.receiver_distance_squared), f(20, scene.least_power);
+    f.as<int32_t>(24, scene.taker_by_user), f(28, phase), f.as<int32_t>(32, scene.staged), f(36, kick_type), f(40, scene.weak_foot_use), f(44, scene.of_action);
+    f.as<int32_t>(52, tuning.goal_kick_own_power), f(56, touches_again);
+    if (touches_again) {
+      NextTouch& next = scene.next_touch.emplace();
+      f(60, next.way), f(72, next.turn), f(76, next.frames), f(80, next.pace);
+    }
+    scene.set_play = phase == 3;
+    if (kick_type != KickRecord::kNoKickType) scene.kick_type = static_cast<int16_t>(kick_type);
+    if (r(0, receiver); on_pitch(receiver)) receiver_motion(r, players.players[static_cast<size_t>(receiver)].motion);
+  }
+  PitchView players;
+  KickTuning tuning;
+  KickCommand command;
+  SetPieceSetting set_piece;
+  std::vector<ShotOpponent> opponents;
+  KickScene scene;
+};
+
+void run_set_up_restart(Blocks b) {  // command (336 bytes), ball, pitch measures, facts (action, abilities, left-footed, level, keeps the target), generator
+  KickCommand command;
+  Kicker kicker;
+  GoalFrame goal;
+  MatchRandom random;
+  RestartAim aim{.kicker = kicker, .goal = goal};
+  const Memory g(b[2], false), f(b[3], false);
+  kick_command({b[0], false}, command), Memory(b[1], false)(0, aim.ball), g(8, goal.half_width), g(12, goal.height), Memory(b[4], false)(0, random.state);
+  f(0, kicker.action), f(4, aim.place_kicking), f(5, kicker.abilities.finishing), f.as<uint8_t>(6, kicker.abilities.left_footed), f.as<uint8_t>(7, aim.keeps_target);
+  f(8, kicker.abilities.skills), f(16, aim.team_level);
+  set_up_restart(command, aim, random);
+  const Memory c(b[0], true);
+  c(4, command.lift), c(44, command.wish.note.aim), c(316, command.curl), c(324, command.forward), Memory(b[4], true)(0, random.state);
+}
+
+void run_choose_kick(Blocks b) {
+  Scene s(b);
+  ChosenKick chosen = choose_kick(s.scene, s.random);
+  if (chosen.request_done) s.flags &= ~0x2000000u;
+  s.finish(b, chosen.kick.with_the_ball), kick_record({b[18], true}, chosen.kick.record), Memory(b[19], true).as<uint8_t>(0, chosen.with_left_next);
+}
+
+void run_play_kick(Blocks b) {
+  Scene s(b);
+  KickRecord record;
+  kick_record({b[18], false}, record);
+  uint8_t number = 0;
+  Memory(b[19], false)(0, number);
+  PlayedKick played = play_kick(s.scene, {record, s.kicker.with_the_ball}, {number, (s.flags & 0x80) != 0}, stumble({b[20], false}), s.random);
+  if (played.foot) number = static_cast<uint8_t>(played.foot->next_touch);
+  s.finish(b, played.with_the_ball), kick_record({b[18], true}, played.record), Memory(b[19], true)(0, number);
 }
 
 struct Entry {
@@ -565,13 +881,23 @@ const std::map<std::string, Entry> kFunctions{
     {"place_ball", {3, run_place}},
     {"begin_ball_frame", {1, run_begin}},
     {"resolve_contacts", {11, run_contacts}},
-    {"launch_set_piece", {9, [](Blocks b) { run_set_piece(b, false); }}},
-    {"set_piece_spin", {9, [](Blocks b) { run_set_piece(b, true); }}},
+    {"launch_set_piece", {9, [](Blocks b) { run_set_piece(b, [](auto& r, auto& c, bool direct, auto& s) { r = launch_set_piece(c, direct, s); }); }}},
+    {"set_piece_spin", {9, [](Blocks b) { run_set_piece(b, set_piece_spin); }}},
+    {"free_kick_at_height", {9, [](Blocks b) { run_set_piece(b, [](auto& r, auto& c, bool, auto& s) { r = free_kick_at_height(c, s); }); }}},
+    {"goal_kick", {9, [](Blocks b) { run_set_piece(b, [](auto& r, auto& c, bool own_power, auto& s) { r = goal_kick(c, own_power, s); }); }}},
+    {"penalty", {7, run_penalty}},
+    {"set_up_restart", {5, run_set_up_restart}},
+    {"choose_kick", {20, run_choose_kick}},
+    {"play_kick", {21, run_play_kick}},
+    {"throw_in", {6, run_throw_in}},
+    {"kick_off", {2, run_kick_off}},
+    {"keep_still", {3, run_keep_still}},
     {"add_set_piece_error", {10, run_set_piece_error}},
     {"rise_limits", {10, run_rise_limits}},
     {"kick_speed", {10, run_kick_speed}},
     {"kick_spin", {9, run_kick_spin}},
-    {"shoot", {15, run_shoot}},
+    {"shoot", {15, [](Blocks b) { run_shoot(b, false); }}},
+    {"chip_shot", {15, [](Blocks b) { run_shoot(b, true); }}},
     {"kick_ability", {10, run_kick_ability}},
     {"kick_pressure", {10, run_kick_pressure}},
     {"kick_error_size", {16, run_kick_error_size}},
@@ -583,6 +909,24 @@ const std::map<std::string, Entry> kFunctions{
     {"kick_zone", {4, run_kick_zone}},
     {"blocked_share", {6, run_blocked_share}},
     {"decode_shot_constants", {3, run_decode_shot_constants}},
+    {"decode_pass_constants", {4, run_decode_pass_constants}},
+    {"interception_risk", {9, run_interception_risk}},
+    {"lobs_over_opponent", {7, [](Blocks b) { run_lane_test(b, [](const Lane& l, Blocks all) { return lobs_over_opponent(l.pitch, l.kicker, static_cast<uint8_t>(l.receiver), l.target, l.flag, pass_constants(all[6]).lob); }); }}},
+    {"changes_sides", {6, [](Blocks b) { run_lane_test(b, [](const Lane& l, Blocks) { return changes_sides(l.pitch, l.kicker, l.receiver, l.target, l.path, l.rate); }); }}},
+    {"crosses_from_wing", {7, [](Blocks b) { run_lane_test(b, [](const Lane& l, Blocks all) {
+       float area = 0, goal_area = 0;
+       Memory(all[6], false)(28, area), Memory(all[6], false)(20, goal_area);
+       return crosses_from_wing(l.pitch, l.kicker, l.receiver, l.target, l.path, area, goal_area);
+     }); }}},
+    {"pass_rise", {15, run_pass_rise}},
+    {"receive_speed", {15, run_receive_speed}},
+    {"ground_pass", {15, run_ground_pass}},
+    {"decode_lofted_pass_constants", {2, run_decode_lofted_pass_constants}},
+    {"lofted_pass", {16, run_lofted_pass}},
+    {"cross", {13, run_cross}},
+    {"through_pass", {16, run_through_pass}},
+    {"clearance", {12, run_clearance}},
+    {"push", {4, run_push}},
 };
 }  // namespace
 

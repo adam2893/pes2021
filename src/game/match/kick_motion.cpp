@@ -55,9 +55,9 @@ const KickType& kick_type(int type) { return kTypes[type >= 1 && type <= kKickTy
 KickMotion or_default(const KickMotion& motion, int32_t action) {
   if (motion.type != -1) return motion;
   KickMotion m{.type = 39, .height_step = 0, .zone = 11, .swing = 1};
-  if (action == 51) m.type = 42;
-  if (action == 63) m.type = 28;
-  if (action == 65) m.type = 65, m.height_step = 2;
+  if (action == kCornerPass) m.type = 42;
+  if (action == kGoalKick) m.type = 28;
+  if (action == kPunt) m.type = 65, m.height_step = 2;
   return m;
 }
 

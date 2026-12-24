@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "match/ball_launch.h"
+#include "match/pitch_math.h"
 #include "math/angle.h"
 #include "math/crt_math.h"
 #include "math/ramp.h"
@@ -18,7 +19,6 @@ using math::table_sine;
 
 constexpr double kSmallestSine = 0.0001;
 
-Vec3 scaled(const Vec3& v, float s) { return {v.x * s, v.y * s, v.z * s}; }
 Vec3 at_most(const Vec3& v, float limit) {
   const float n = length(v);
   return n > limit ? scaled(v, limit / n) : v;
@@ -56,7 +56,7 @@ struct Planner {
 
 Plan Planner::type_31() {
   Plan p{-8.0f, 0.0f};
-  if (k.action == kShortPass) p.roll = ramp_up(distance(k.position, s.speed.aim), 45.0f, 60.0f) * 1.5f - 8.0f;
+  if (k.action == kAirPass) p.roll = ramp_up(distance(k.position, s.speed.aim), 45.0f, 60.0f) * 1.5f - 8.0f;
   p.side = m.zone == 9 ? thousandths(random, 1001) + 1.0f : ramp_up(turned, 20.0f, 90.0f) * -2.0f;
   return p;
 }

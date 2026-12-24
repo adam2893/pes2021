@@ -18,7 +18,7 @@ struct KickErrorSetting {
   NearestOpponents opponents;
   struct Challenger {  // the nearest opponent
     uint8_t strength = 0;
-    bool tackling = false;     // action code 72. Meaning probable
+    bool jostles = false;      // his action is Jostle (72)
     uint8_t frames_since = 0;  // since his last action. Meaning not established
     float distance = 0;        // metres
   };
@@ -74,10 +74,7 @@ struct SpoiledKick {
   Vec3 spin;
   Mishit mishit = Mishit::None;
   bool no_spin = false;    // the planned flight without spin takes place
-  float turned = 0;        // degrees: the direction against the plan
-  float raised = 0;        // degrees: the rise against the plan
-  float faster = 0;        // metres per frame, against the plan
-  float off_centre = 0;    // share of the ball's radius
+  KickDeviation deviation;
   bool with_the_ball = false;  // see ErrorSize
 };
 SpoiledKick add_kick_error(Kicker kicker, const PlannedKick& plan, KickErrorSetting setting, const std::optional<Stumble>& stumble, MatchRandom& random);

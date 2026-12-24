@@ -31,6 +31,9 @@ inline float turn(float from, float to) {
   return d - (d >= 0.0f ? 1.0f : -1.0f) * 360.0f;
 }
 
+// The part of v on the pitch turned by `degrees`, the height unchanged (0x140591A10).
+Vec3 turned(const Vec3& v, float degrees);
+
 // The shortest rotation from one direction to the other (0x140A933C0).
 Quaternion rotation_between(const Vec3& from, const Vec3& to);
 

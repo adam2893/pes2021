@@ -21,7 +21,7 @@ struct NearbyOpponent {
 using NearestOpponents = std::array<std::optional<NearbyOpponent>, 3>;  // nearest first
 
 // 0 to about 1: the ability that fits the kick, with skills, weak foot and the turn of the body.
-float kick_ability(const Kicker& kicker, const KickSpinSetting& setting);
+float kick_ability(const Kicker& kicker, const KickSpinSetting& setting, bool stance_counts = true);
 
 // 0 free to 1.
 float kick_pressure(const Kicker& kicker, const KickSpinSetting& setting, const NearestOpponents& opponents);

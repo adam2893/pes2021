@@ -1,6 +1,6 @@
 // A shot at the goal in open play: from the player's movement, aim and power to the speed and spin of the ball. The random error comes after it.
 // Ports the shot's kick record (0x1408183C0) with its velocity (0x14080EFC0), speed (0x14080EDE0), the power curve (0x1406D9540) and the rating
-// of the opponents in the way (0x1406DC250).
+// of the opponents in the way (0x1406DC250) and the chip shot (0x140817AF0).
 // fidelity: exact against the original functions run in the emulation oracle (docs/me/slice-a.md).
 #pragma once
 
@@ -25,6 +25,15 @@ struct ShotConstants {
     float rise_gauge_max = 0, rise_gauge_min = 0, rise_rate = 0;
   };
   Kind controlled, normal;
+
+  // The game's words for it are "loop" and, for the peak, "advance loop".
+  struct Chip {
+    float dist_max = 0, dist_min = 0;                            // metres to the aim
+    float far_peak_full = 0, far_peak_weak = 0;                  // metres high at dist_max, with full and with no power
+    float near_peak_full = 0, near_peak_weak = 0;                // the same at dist_min
+    float own_share = 0;                                         // of the shot without a target, the rest is a lob to the aim
+    float speed_full = 0, speed_weak = 0;                        // km/h
+  } chip;
 };
 // Throws std::runtime_error on a truncated section.
 ShotConstants decode_shot_constants(std::span<const uint8_t> section);
@@ -36,8 +45,6 @@ struct ShotStyle {
   bool bounces_at_keeper = false;    // probable: comes down just in front of the goalkeeper
   bool low = false;
   bool no_spin = false;              // a third way to a shot without spin
-  bool chip = false;                 // of the command
-  bool flag_1 = false;               // of the command: no chip, no other aim. Meaning not established
 };
 
 struct ShotOpponent {
@@ -52,7 +59,7 @@ struct ShotSetting {
   const GoalFrame& goal;
   const ShotConstants& tuning;
   const SetPieceSetting& set_piece;         // for the shots that take a free kick's spin
-  const SetPieceCommand& command;           // its `wish` is the record the shot starts from
+  const KickCommand& command;           // its `wish` is the record the shot starts from
   ShotStyle style;
   std::optional<float> keeper_distance;     // from the shooter; none when nobody keeps the other goal
   float distance_to_goal = 0;               // the player's, as the match keeps it
@@ -62,11 +69,9 @@ struct ShotSetting {
   bool keeps_level_speed = false;           // state 4 of the movement: the ball gets faster the steeper it rises. Meaning not established
 };
 
-struct Shot {
-  KickRecord record;
-  bool with_the_ball = false;  // see kick_speed.h
-};
-Shot shoot(const Kicker& kicker, const ShotSetting& setting, MatchRandom& random);
+KickChoice shoot(const Kicker& kicker, const ShotSetting& setting, MatchRandom& random);
+// High over the goalkeeper: 28 degrees up, mixed with a lob that comes down at half the goal's height.
+KickChoice chip_shot(const Kicker& kicker, const ShotSetting& setting, MatchRandom& random);
 
 // The parts, for the comparison with the original.
 float shot_speed(const Kicker& kicker, const ShotSetting& setting, float power, MatchRandom& random, bool& with_the_ball);  // metres per frame

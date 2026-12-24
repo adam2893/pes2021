@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "match/ball_launch.h"
+#include "match/pitch_math.h"
 #include "math/angle.h"
 #include "math/crt_math.h"
 #include "math/ramp.h"
@@ -20,11 +21,8 @@ using math::table_sine;
 constexpr int32_t kPlacedKick = 3, kPlacedShot = 5;  // kinds of the kick record
 constexpr float kLevelWay = 7.5f;                    // metres: the rise of a kick is given for this way over the ground
 
-float square(float v) { return v * v; }
-Vec3 scaled(const Vec3& v, float s) { return {v.x * s, v.y * s, v.z * s}; }
-
 // By the foot's shape the ball leaves a little beside the aim: against a strong curl, else 1 or 2 degrees.
-float turned(const SetPieceCommand& c, bool left_footed) {
+float turned(const KickCommand& c, bool left_footed) {
   if (left_footed ? c.curl < -0.2f : c.curl > 0.2f) return math::wrapped_degrees(c.curl * -4.0f);
   if (left_footed) return c.curl <= 0.2f ? 1.0f : 358.0f;
   return c.curl >= -0.2f ? 359.0f : 2.0f;
@@ -41,29 +39,29 @@ float way_to_go(const SetPieceSetting& s, const Vec3& ball) {
 }
 
 // Metres of height for kLevelWay metres of way.
-float rise(const SetPieceCommand& c, bool direct, const SetPieceSetting& s, const Vec3& ball) {
+float rise(const KickCommand& c, bool direct, const SetPieceSetting& s, const Vec3& ball) {
   const float curl = std::fabs(c.curl);
   if (direct) {
     if (c.power <= 0.15f) return 0.3f;
     return (curl + 2.0f) * ramp_up(c.power, 0.15f, 1.0f) + (0.8f - ramp_up(shot_distance(s), 20.0f, 35.0f) * 0.2f);
   }
-  if (c.low) return curl * 0.4f + (3.5f - c.lift * 0.4f);
+  if (c.high()) return curl * 0.4f + (3.5f - c.lift * 0.4f);
   if (s.goal_kick) return 2.7f - c.lift * 0.6f;
   const float far = ramp_up(way_to_go(s, ball), 30.0f, 50.0f);
   return curl * 1.1f + ((far * 0.6f + 1.3f) * ramp_down(c.lift + 1.0f, 0.0f, 2.0f) + (far * 0.8f + 1.1f));
 }
 
-float direct_shot_kmh(const SetPieceCommand& c, const SetPieceSetting& s, float kicking_power) {
+float direct_shot_kmh(const KickCommand& c, const SetPieceSetting& s, float kicking_power) {
   const float strong = ramp_up(kicking_power, 40.0f, 95.0f);
   const float base = s.taker.number_1624 ? 110.0f : 93.0f, most = s.taker.number_1624 ? 140.0f : (strong * strong) * 20.0f + 100.0f;
   return std::fmin((ramp_up(shot_distance(s), 20.0f, 40.0f) * 20.0f + base) + c.lift * 7.0f, most);
 }
 
-float kmh(const SetPieceCommand& c, const SetPieceSetting& s, const Vec3& ball, float kicking_power) {
+float kmh(const KickCommand& c, const SetPieceSetting& s, const Vec3& ball, float kicking_power) {
   const float way = way_to_go(s, ball);
   if (c.power <= 0.4f) {
     const float v = (c.lift * 4.0f + ramp_up(c.power, 0.0f, 0.4f) * 35.0f) + (ramp_up(way, 10.0f, 35.0f) * 10.0f + 45.0f);
-    return c.low ? v + -5.0f : v;
+    return c.high() ? v + -5.0f : v;
   }
   const float hard = (c.power - 0.5f) + (c.power - 0.5f), strong = ramp_up(kicking_power, 40.0f, 95.0f);
   const float most = ((strong * strong) * 7.0f + (s.goal_kick ? 103.0f : 101.5f)) - ramp_down(way, 0.0f, 35.0f) * 7.0f;
@@ -88,7 +86,7 @@ Vec3 aimed_at(const Vec3& ball, const Vec3& velocity, const SetPieceSetting& s) 
 float decimals(float v) { return v * 10.0f - static_cast<float>(static_cast<int32_t>(v * 10.0f)); }
 
 // A ball without spin still turns a little. The game reads the amount from the last digits of the ball's place and the frame number.
-void small_spin(KickRecord& record, const SetPieceCommand& c, const SetPieceSetting& s, const Vec3& ball) {
+void small_spin(KickRecord& record, const KickCommand& c, const SetPieceSetting& s, const Vec3& ball) {
   float digits = s.match_frame == 0 ? 1.0f : static_cast<float>(s.match_frame);
   while (digits > 1.0f) digits = digits / 10.0f;
   const float a = decimals(std::fabs(ball.x) * digits), b = decimals(std::fabs(ball.z) * digits) - 0.5f;
@@ -96,7 +94,7 @@ void small_spin(KickRecord& record, const SetPieceCommand& c, const SetPieceSett
   record.side_spin = (b + b) * 0.1f;
 }
 
-float most_side_spin(const SetPieceCommand& c, bool direct, const SetPieceSetting& s, const Vec3& ball, float distance, bool special) {
+float most_side_spin(const KickCommand& c, bool direct, const SetPieceSetting& s, const Vec3& ball, float distance, bool special) {
   if (s.goal_kick) return 1.0f;
   const float skilled = ramp_up(s.taker.curl, 40.0f, 99.0f) * 0.6f + ramp_up(s.taker.place_kicking, 40.0f, 99.0f) * 0.4f;
   const float base = (direct ? 5.0f : 4.0f) + (special ? 1.0f : skilled * skilled) * 2.5f;
@@ -136,7 +134,7 @@ ErrorLimits limits(SetPieceError size, float factor) {
 
 float signed_share(bool positive, int32_t percent) { return static_cast<float>(positive ? percent : -percent) * 0.01f; }
 
-void draw_error(Vec3& velocity, Vec3& spin, const SetPieceCommand& c, const SetPieceErrorSetting& s, MatchRandom& random) {
+void draw_error(Vec3& velocity, Vec3& spin, const KickCommand& c, const SetPieceErrorSetting& s, MatchRandom& random) {
   const float outside = s.left_footed ? -1.0f : 1.0f;
   const Difficulty d = difficulty(c.lift);
   const float ability = (static_cast<float>(s.place_kicking) - (outside * spin.y <= 0.0f ? 0.0f : 5.0f)) + d.ability;
@@ -189,7 +187,7 @@ bool enters_beside_post(const Vec3& velocity, const Vec3& spin, const SetPieceEr
 }
 }  // namespace
 
-void set_piece_spin(KickRecord& record, const SetPieceCommand& c, bool direct, const SetPieceSetting& s) {
+void set_piece_spin(KickRecord& record, const KickCommand& c, bool direct, const SetPieceSetting& s) {
   const Vec3 ball = s.path.point(0).position;
   record.has_roll = record.has_side_spin = true;
   if (record.no_spin) return small_spin(record, c, s, ball);
@@ -219,7 +217,7 @@ void set_piece_spin(KickRecord& record, const SetPieceCommand& c, bool direct, c
   }
 }
 
-KickRecord launch_set_piece(const SetPieceCommand& c, bool direct, const SetPieceSetting& s) {
+KickRecord launch_set_piece(const KickCommand& c, bool direct, const SetPieceSetting& s) {
   const Vec3 ball = s.path.point(0).position;
   const float power = s.set_kicking_power >= 0 ? static_cast<float>(s.set_kicking_power) : static_cast<float>(s.taker.kicking_power);
   const float rate = s.world.steps_per_second;
@@ -241,18 +239,18 @@ KickRecord launch_set_piece(const SetPieceCommand& c, bool direct, const SetPiec
   if (c.no_spin && c.power < 1.0f) {
     record.no_spin = true;
     uint8_t style = s.taker.free_kick_style;
-    if (s.taker.no_spin_skill) {
+    if (s.taker.knuckle_shot) {
       // The style counts only in the attacking half, and not far out on the wing.
       if (static_cast<float>(s.attacks) * s.spot.x < 8.0f) style = 0;
       if (std::fabs(s.spot.z) > s.pitch.area_half_width + 4.0f) style = 0;
     }
-    if (s.taker.dipping_skill && (!s.taker.no_spin_skill || style == 8)) record.no_spin_kind = 1;
+    if (s.taker.dipping_shot && (!s.taker.knuckle_shot || style == 8)) record.no_spin_kind = 1;
   }
   set_piece_spin(record, c, direct, s);
   return record;
 }
 
-void add_set_piece_error(Vec3& velocity, Vec3& spin, const SetPieceCommand& c, const SetPieceErrorSetting& s, MatchRandom& random) {
+void add_set_piece_error(Vec3& velocity, Vec3& spin, const KickCommand& c, const SetPieceErrorSetting& s, MatchRandom& random) {
   // Not taken over: the original first flies the kick without an error and does not use the result.
   const Vec3 meant = velocity, meant_spin = spin;
   draw_error(velocity, spin, c, s, random);

@@ -18,9 +18,33 @@ struct KickType {
 inline constexpr int kKickTypes = 150;  // 1 to 150
 const KickType& kick_type(int type);    // a number outside gives the row of type 42
 
-// Kinds of action. Only these three are kicks of open play that a player chooses freely.
-inline constexpr int32_t kShortPass = 8, kLongPass = 9, kShot = 10;  // 8 and 9: probable
-constexpr bool is_open_play_kick(int32_t action) { return action >= kShortPass && action <= kShot; }
+// Kinds of action that kick the ball (the original has a class for each group: Kick, KickoffKicker, Throwin..., FreeKick, QuickRestartKick,
+// CornerKick, PenaltyKick, GoalKick...). Only the first three are kicks of open play that a player chooses freely.
+enum KickAction : int32_t {
+  kAirPass = 8,  // also crosses and clearances
+  kGroundPass = 9,
+  kShot = 10,
+  kKickOff = 25,
+  kThrowIn = 27,
+  kLongThrowIn = 28,
+  kFreeKickPass = 31,
+  kFreeKickCross = 32,
+  kFreeKickShot = 33,
+  kSecondFreeKickPass = 37,  // what sets 37 to 39 apart from 31 to 33 is not established
+  kSecondFreeKickCross = 38,
+  kSecondFreeKickShot = 39,
+  kQuickRestartReady = 40,
+  kQuickPass = 41,
+  kQuickAirPass = 42,
+  kQuickShot = 43,
+  kCorner = 50,
+  kCornerPass = 51,
+  kPenalty = 54,
+  kGoalKick = 63,
+  kGoalKickPass = 64,
+  kPunt = 65,  // of the goalkeeper
+};
+constexpr bool is_open_play_kick(int32_t action) { return action >= kAirPass && action <= kShot; }
 
 struct KickMotion {
   int16_t type = -1;       // -1: no movement chosen
@@ -38,22 +62,31 @@ constexpr bool behind(int zone) { return zone == 0 || zone == 2 || zone == 15 ||
 // Groups of kick types.
 constexpr bool in(int value, int least, int most) { return value >= least && value <= most; }
 constexpr bool special_header(int type) { return in(type, 10, 13) || in(type, 121, 134); }  // a group of its own in several rules; what its headers have in common is not established
+constexpr bool of_stretch(int type) { return in(type, 14, 16) || in(type, 135, 142); }
+constexpr bool of_reach(int type) { return type == 17 || type == 19 || type == 20 || type == 26 || in(type, 143, 147); }
 constexpr bool with_backspin(int clip_request) { return in(clip_request, 4, 6) || clip_request == 8 || clip_request == 11; }
 
-// Numbers of the player skills that kicks ask for. The names follow from the effect of each: probable.
+// Numbers of the player skills that kicks ask for, with the names that the game shows. From the community's list of the bits (found by editing one
+// skill at a time); the effects of all of them fit.
 enum class Skill : uint8_t {
   Heading = 6,
-  LongRangeCurler = 7,
-  ChipShotControl = 8,
-  Backheel = 9,             // kicks of technique 5 and 6
-  KnuckleShot = 10,         // technique 8
+  LongRangeDrive = 7,
+  KnuckleShot = 8,
+  AcrobaticFinishing = 9,  // kicks of technique 5 and 6
+  HeelTrick = 10,          // technique 8
   FirstTimeShot = 11,
   OneTouchPass = 12,
+  WeightedPass = 13,       // lofted passes with backspin
   PinpointCrossing = 14,
-  AcrobaticBackheel = 24,   // technique 5 and 6 with clip request 8. Meaning not established
-  LowDrivenShot = 31,       // clip request 11. Meaning not established
+  OutsideCurler = 15,
+  LowLoftedPass = 17,
+  LongThrow = 19,
+  AcrobaticClear = 24,     // technique 5 and 6 with clip request 8
+  PenaltySpecialist = 29,
+  ChipShotControl = 31,    // clip request 11
+  DippingShot = 33,
   LongRangeShooting = 39,
-  WeightedPass = 40,        // clip request 3 or 4. Meaning not established
+  ThroughPassing = 40,     // clip request 3 or 4
 };
 
 // What the kick rules read of the player.

@@ -10,6 +10,7 @@
 #include <map>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "../../src/tools/me/match_port.h"
@@ -21,9 +22,11 @@ class Reader {
     std::ifstream in(path, std::ios::binary);
     if (!in) throw std::runtime_error("cannot open " + path);
     bytes_.assign(std::istreambuf_iterator<char>(in), {});
-    if (std::string(take(8), 8) != "MEPORT01") throw std::runtime_error("not a file of recorded calls: " + path);
+    const std::string kind(take(8), 8);
+    if (kind != "MEPORT01" && kind != "MEPORT02") throw std::runtime_error("not a file of recorded calls: " + path);
+    shares_ = kind == "MEPORT02";
   }
-  char* take(size_t n) {
+  const char* take(size_t n) {
     if (n > bytes_.size() - at_) throw std::runtime_error("file of recorded calls is truncated");
     at_ += n;
     return bytes_.data() + at_ - n;
@@ -33,9 +36,22 @@ class Reader {
     std::memcpy(&v, take(sizeof v), sizeof v);
     return v;
   }
+  // The memory before and after a call. In MEPORT02 equal memory is stored once: the place of the first copy stands for it.
+  std::pair<const char*, const char*> memory(size_t size) {
+    const auto one = [&]() -> const char* {
+      if (!shares_) return take(size);
+      const uint32_t first = number();
+      if (first == 0) return take(size);
+      if (first > at_ || size > at_ - first) throw std::runtime_error("file of recorded calls is damaged");
+      return bytes_.data() + first;
+    };
+    const char* before = one();
+    return {before, one()};
+  }
   bool done() const { return at_ == bytes_.size(); }
 
  private:
+  bool shares_ = false;
   std::vector<char> bytes_;
   size_t at_ = 0;
 };
@@ -63,11 +79,14 @@ void replay(const std::string& path, std::map<std::string, Count>& counts) {
     const uint32_t length = in.number();
     const std::string name(in.take(length), length);
     std::vector<PortBlock> blocks(in.number());
+    std::vector<std::vector<uint8_t>> memory;
     std::vector<const char*> after;
     for (PortBlock& b : blocks) {
       b.size = in.number();
-      b.data = reinterpret_cast<uint8_t*>(in.take(b.size));
-      after.push_back(in.take(b.size));
+      const auto [first, last] = in.memory(b.size);
+      memory.emplace_back(first, first + b.size);
+      b.data = memory.back().data();
+      after.push_back(last);
     }
     Count& c = counts[name];
     ++c.calls;

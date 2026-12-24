@@ -5,6 +5,7 @@
 
 #include "match/ball_launch.h"
 #include "match/ball_motion.h"
+#include "match/pitch_math.h"
 #include "match/section_reader.h"
 #include "math/angle.h"
 #include "math/crt_math.h"
@@ -19,17 +20,11 @@ using math::ramp_down;
 using math::ramp_up;
 using math::table_sine;
 
-constexpr float kGravity = 9.8f, kDegrees = 57.295776f;
-constexpr int32_t kShotRecord = 5, kActionOf43 = 43;  // 43: a kind of action with limits of its own. Meaning not established
+constexpr float kGravity = 9.8f;
+constexpr int32_t kShotRecord = 5;
 constexpr int kNoTechnique = 13;
 
-float square(float v) { return v * v; }
-Vec3 scaled(const Vec3& v, float s) { return {v.x * s, v.y * s, v.z * s}; }
-float between(float at_0, float at_1, float percent) { return ((at_1 - at_0) * percent) / 100.0f + at_0; }
-float level_distance_squared(const Vec3& a, const Vec3& b) { return square(a.z - b.z) + square(a.x - b.x); }
-float level_distance(const Vec3& a, const Vec3& b) { return std::sqrt(level_distance_squared(a, b)); }
-float per_frame(float kmh, float rate) { return kmh * 1000.0f / (rate * 3600.0f); }
-float kmh_from(float per_frame, float rate) { return ((rate * 60.0f) * 60.0f) / 1000.0f * per_frame; }
+float level_distance(const Vec3& a, const Vec3& b) { return std::sqrt(level_squared(a, b)); }
 float degrees_up(float height, float distance) { return math::crt_atan2(height, distance) * kDegrees; }
 int technique_of(const Kicker& k) { return k.clip_known ? kick_type(k.motion.type).technique : kNoTechnique; }
 
@@ -74,7 +69,7 @@ float foot_rise(const Kicker& k, const ShotSetting& s, const Attempt& shot, uint
   float most = s.tuning.normal.rise_gauge_max;
   if (s.style.controlled) most = most + (ramp_up(distance, 15.0f, 25.0f) * 0.95f - 0.2f);
   float share = power_share;
-  if (s.style.controlled && k.abilities.has(Skill::LongRangeCurler)) share = share * 0.95f;
+  if (s.style.controlled && k.abilities.has(Skill::LongRangeDrive)) share = share * 0.95f;
   if (shot.weak_105 && k.motion.height_step == 0 && share <= 0.45f) share = 0.45f;
   const float rise = math::crt_pow(share, std::fmax(0.0f, table.rise_rate) + 1.0f) * (most - table.rise_gauge_min) + table.rise_gauge_min;
   const float risen = rise - (kick.path.point(1).position.y - 0.108685933f) / (rise / kGravity);
@@ -93,7 +88,7 @@ float header_rise(const ShotSetting& s, const Vec3& aim, float speed, MatchRando
   const float power = s.command.power, rate = s.kick.speed.world.steps_per_second;
   const Vec3 ball = s.kick.speed.path.point(0).position;
   Vec3 target = aim;
-  if (s.style.flag_1 && std::fabs(aim.x) > s.goal.line + 1.0f) target = {(aim.x >= 0.0f ? 1.0f : -1.0f) * s.goal.line, aim.y, 0.0f};
+  if (s.command.as_aimed && std::fabs(aim.x) > s.goal.line + 1.0f) target = {(aim.x >= 0.0f ? 1.0f : -1.0f) * s.goal.line, aim.y, 0.0f};
   const float distance = level_distance(ball, target);
   const auto frames = static_cast<float>(static_cast<int32_t>((distance + 0.5f) / (speed * 0.9f)));
   const float fall = (((kGravity / rate) / rate) * 0.5f * frames) * frames;
@@ -118,7 +113,7 @@ Vec3 shot_velocity(const Kicker& k, const ShotSetting& s, const Attempt& shot, u
   const float power = s.command.power, rate = s.kick.speed.world.steps_per_second;
   const int technique = technique_of(k);
   float speed = shot_speed(k, s, technique != 0 ? power : 1.0f, random, with_the_ball);
-  if (k.action == kActionOf43) {
+  if (k.action == kQuickShot) {
     const float strong = square(ramp_up(static_cast<float>(k.abilities.kicking_power), 40.0f, 90.0f));
     speed = std::fmin(speed, (((85.0f - strong) * 97.5f) / 100.0f + strong) * 1000.0f / (rate * 3600.0f));
   }
@@ -151,25 +146,19 @@ Vec3 free_aim(const Kicker& k, const ShotSetting& s, Attempt shot, uint8_t no_sp
   return best;
 }
 
-// The spin bends the ball away from the straight line: turned back so that it passes the aim.
-Vec3 against_the_bend(const Vec3& velocity, const Vec3& spin, const Vec3& aim, const BodyContact& contact, const ShotSetting& s) {
+// By how many degrees the spin bends the ball away from the straight line, seen where it has flown as far as the aim is.
+float bend_of(const Vec3& velocity, const Vec3& spin, const Vec3& aim, const BodyContact& contact, const ShotSetting& s) {
   constexpr int kSteps = 250;
   const KickSpeedSetting& kick = s.kick.speed;
   const float rate = kick.world.steps_per_second;
   const Vec3 from = kick.path.point(0).position;
-  const float distance = level_distance_squared(from, aim);
+  const float distance = level_squared(from, aim);
   BallState ball = launch_ball(from, scaled(velocity, rate), spin, &contact, false, kick.path, s.ball, kick.world);
-  float bend = 0;
   for (int i = 0; i < kSteps; ++i) {
     step_ball(ball, s.ball, 1.0f / rate, {.update_rotation = false, .launch_step = i == 0});
-    if (level_distance_squared(from, ball.position) > distance) {
-      bend = math::wrapped_degrees(math::turn(math::direction_degrees(aim - from), math::direction_degrees(ball.position - from)));
-      break;
-    }
+    if (level_squared(from, ball.position) > distance) return math::turn(direction(from, aim), direction(from, ball.position));
   }
-  const float back = math::wrapped_degrees(-1.0f * math::wrapped_degrees(bend));
-  const float cos = table_sine(back + 90.0f, 1.0f), sin = table_sine(back, 1.0f);
-  return {sin * velocity.z + cos * velocity.x, velocity.y, cos * velocity.z - sin * velocity.x};
+  return 0.0f;
 }
 
 void set_spin(KickRecord& record, const Vec3& spin) {
@@ -181,8 +170,8 @@ void set_spin(KickRecord& record, const Vec3& spin) {
 ShotConstants decode_shot_constants(std::span<const uint8_t> section) {
   SectionReader in(section);
   ShotConstants c;
-  std::array<float, 8> advance_loop;
-  std::array<float, 4> loop;
+  std::array<float, 6> advance_loop;
+  std::array<float, 4> loop;  // the first is an angle that the shot does not read: it is fixed in the code
   std::array<float, 3> rise;
   in.read(advance_loop);
   const auto kind = [&](ShotConstants::Kind& k) {
@@ -190,6 +179,9 @@ ShotConstants decode_shot_constants(std::span<const uint8_t> section) {
     k.rise_gauge_max = rise[0], k.rise_gauge_min = rise[1], k.rise_rate = rise[2];
   };
   kind(c.controlled), in.read(loop), kind(c.normal);
+  const auto& peak = advance_loop;
+  c.chip = {.dist_max = peak[0], .dist_min = peak[1], .far_peak_full = peak[2], .far_peak_weak = peak[3], .near_peak_full = peak[4], .near_peak_weak = peak[5],
+            .own_share = loop[1], .speed_full = loop[2], .speed_weak = loop[3]};
   return c;
 }
 
@@ -214,19 +206,19 @@ float blocked_share(const Vec3& ball, const Vec3& aim, float distance, std::span
 float shot_speed(const Kicker& k, const ShotSetting& s, float power, MatchRandom& random, bool& with_the_ball) {
   const float rate = s.kick.speed.world.steps_per_second;
   if (s.distance_rule) return per_frame(ramp_up(s.kick.goal_distance, 24.0f, 30.0f) * 30.0f + 70.0f, rate);
-  const float wanted = power_curve(s, power, k.abilities.has(Skill::LongRangeCurler), k.abilities.kicking_power);
-  const KickSpeed most = kick_speed(k, {5.0f, k.action == kActionOf43 ? 105.0f : 115.0f}, s.kick.speed, random);
+  const float wanted = power_curve(s, power, k.abilities.has(Skill::LongRangeDrive), k.abilities.kicking_power);
+  const KickSpeed most = kick_speed(k, {5.0f, k.action == kQuickShot ? 105.0f : 115.0f}, s.kick.speed, random);
   with_the_ball |= most.with_the_ball;
   return per_frame(wanted <= most.limits.most ? std::fmax(most.limits.least, wanted) : most.limits.most, rate);
 }
 
-Shot shoot(const Kicker& k, const ShotSetting& s, MatchRandom& random) {
+KickChoice shoot(const Kicker& k, const ShotSetting& s, MatchRandom& random) {
   const float power = s.command.power, rate = s.kick.speed.world.steps_per_second;
-  Shot out{s.command.wish, k.with_the_ball};
+  KickChoice out{s.command.wish, k.with_the_ball};
   KickRecord& record = out.record;
-  record.chip = s.style.chip;
+  record.chip = s.command.chip;
   Attempt shot{record.note.aim, k.motion.type == 105 && power <= 0.91f};
-  if (s.may_move_aim && !s.style.chip && !s.style.flag_1 && std::fabs(shot.aim.z) > s.goal.half_width * 0.5f && is_open_play_kick(k.action) && technique_of(k) != 0)
+  if (s.may_move_aim && !s.command.chip && !s.command.as_aimed && std::fabs(shot.aim.z) > s.goal.half_width * 0.5f && is_open_play_kick(k.action) && technique_of(k) != 0)
     shot.aim = free_aim(k, s, shot, record.no_spin_kind, random, out.with_the_ball);
 
   const KickSpin planned = kick_spin(k, s.kick, random);
@@ -242,7 +234,7 @@ Shot shoot(const Kicker& k, const ShotSetting& s, MatchRandom& random) {
 
   record.kind = kShotRecord;
   record.receiver = kNoPlayer;
-  if (s.style.chip && !s.style.flag_1) {
+  if (s.command.chip && !s.command.as_aimed) {
     set_spin(record, spin);
     record.method = KickMethod::FixedSpeed;
     record.fixed_speed = kmh_from(shot_speed(k, s, power, random, out.with_the_ball), rate);
@@ -265,10 +257,54 @@ Shot shoot(const Kicker& k, const ShotSetting& s, MatchRandom& random) {
     }
   }
   record.method = KickMethod::Given;
-  record.given_velocity = s.style.like_free_kick ? velocity : against_the_bend(velocity, spin, shot.aim, record.contact, s);
+  record.given_velocity = s.style.like_free_kick ? velocity : math::turned(velocity, math::wrapped_degrees(-math::wrapped_degrees(bend_of(velocity, spin, shot.aim, record.contact, s))));
   set_spin(record, spin);
-  record.flag_21 = s.style.flag_1;
+  record.flag_21 = s.command.as_aimed;
   record.note.aim = shot.aim;
+  return out;
+}
+
+KickChoice chip_shot(const Kicker& k, const ShotSetting& s, MatchRandom& random) {
+  const ShotConstants::Chip& t = s.tuning.chip;
+  const KickSpeedSetting& kick = s.kick.speed;
+  const Vec3 ball = kick.path.point(0).position;
+  KickChoice out{s.command.wish, k.with_the_ball};
+  KickRecord& record = out.record;
+  const Vec3 aim = record.note.aim;
+  record.chip = s.command.chip;
+  record.kind = kShotRecord;
+  record.receiver = kNoPlayer;
+  const auto peak = [&](float power) {
+    const float percent = power * 100.0f, near = between(t.near_peak_weak, t.near_peak_full, percent), far = between(t.far_peak_weak, t.far_peak_full, percent);
+    return between(near, far, ramp_up(level(ball, aim), t.dist_min, t.dist_max) * 100.0f);
+  };
+
+  if (s.command.chip && !s.command.as_aimed) {
+    const float power = ramp_up(s.command.power, 0.2f, 1.0f);
+    record.method = KickMethod::Lob;
+    record.lob_peak = peak(power), record.lob_least_speed = 40.0f, record.lob_most_speed = 115.0f;
+    record.has_roll = true, record.roll = power - 4.0f;
+    return out;
+  }
+
+  const KickSpin planned = kick_spin(k, s.kick, random);
+  out.with_the_ball |= planned.with_the_ball;
+  set_spin(record, planned.spin);
+  const float power = ramp_up(s.command.power, 0.1f, 1.0f);
+  const float speed = per_frame((t.speed_full - t.speed_weak) * power + t.speed_weak, kick.world.steps_per_second);
+  Vec3 velocity = math::turned({0.0f, 0.0f, table_sine(118.0f, 1.0f) * speed}, direction(ball, aim));
+  velocity.y = table_sine(28.0f, 1.0f) * speed;
+  velocity = math::turned(velocity, math::wrapped_degrees(-bend_of(velocity, planned.spin, aim, record.contact, s)));  // not wrapped twice as above: the last bit differs
+  if (t.own_share < 1.0f) {
+    KickRecord lob = record;
+    lob.note.aim.y = s.goal.height * 0.5f;
+    lob.method = KickMethod::Lob;
+    lob.lob_peak = peak(power), lob.lob_least_speed = 25.0f, lob.lob_most_speed = 115.0f;
+    velocity = plus(scaled(velocity, t.own_share), 1.0f - t.own_share, solve_kick(lob, {kick.path, s.ball, kick.world}).velocity);
+  }
+  record.method = KickMethod::Given;
+  record.given_velocity = velocity;
+  record.flag_21 = s.command.as_aimed;
   return out;
 }
 

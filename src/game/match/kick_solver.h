@@ -21,26 +21,35 @@ enum class KickMethod : int32_t {
   ShotAtHeight = 6,    // over the target at a wanted height and speed
   Lob = 7,             // a wanted height of the peak, down at the target
   DropAtTime = 8,      // at the target's place and height after so many frames, bouncing once at most
+  None = 9,
 };
 
-// The kick a player's action asks for. Speeds in km/h and angles in degrees unless a name says otherwise.
+// The kick a player's action asks for; without values an empty one, as the match sets it up for every frame (0x14058F0F0). Speeds in km/h and angles in degrees unless a name says otherwise.
 struct KickRecord {
   static constexpr int32_t kPass = 2;       // the kind with methods of its own
   static constexpr int32_t kLowShot = 3;
+  static constexpr int32_t kNoKickType = 151;
+  static constexpr uint8_t kUsualSpin = 3;
 
   bool touches = false;             // the player meets the ball in this frame
   bool contested = false;           // against an opponent; counts only when nobody has a clean touch
 
-  int32_t kind = 0;                 // of the action
-  int32_t shot_kind = 0;
+  int32_t kind = 0;                 // of the kick: pass along the ground, shot...
+  int32_t aim_kind = 0, action = 0; // of the player who made it (kick_choice.h, kick_motion.h)
+  std::array<uint32_t, 2> of_action{5, 2};  // from actions that wait with the ball. Meaning not established
+  int32_t kick_type = kNoKickType;  // the movement; only noted for aim kind 27 and feints
+  int32_t shot_kind = 4;            // of a pass: 0 to 2 for special movements (FootKick::pass)
   int32_t receiver = kNoPlayer;
+  float asked_speed = 0;            // km/h, of a through pass
   int32_t asked_bend = 0;           // of a shot: 0 free, 1 or 2 one side
-  bool flag_21 = false;             // of a shot: a flag of the command. Meaning not established
+  bool flag_21 = false;             // of a shot: a flag of the command, meaning not established. Of a pass: nobody helped
   bool chip = false;                // of a shot
-  uint8_t low_loft = 0;             // not 0: a lofted pass stays low (seen: 2)
+  uint8_t low_loft = 2;             // 0: a lofted pass goes high. 1: a low one was chosen; 2: nobody decided
+  bool with_backspin = false;       // of a through pass along the ground: it leaves the ground a little and stops soon
   bool clears_opponent = false;     // a lofted pass that has to pass over somebody
   float flatness = 0;               // of a lofted pass, 0 to 1
-  KickMethod method = KickMethod::ReachInTime;
+  bool low_cross = false;           // a cross with strong forward roll. What asks for it is not established
+  KickMethod method = KickMethod::None;
 
   // ReachInTime
   float rise = 0;
@@ -51,7 +60,7 @@ struct KickRecord {
   float most_speed = 0;
   // BounceInTime
   int32_t bounce_frames = 0;
-  int8_t bounces = 0;
+  int8_t bounces = 1;
   bool rising_arrival = false;      // at the target after the last bounce on the way up, not down
   // ArriveWithSpeed
   float least_start_speed = 0, most_start_speed = 0, least_rise = 0, most_rise = 0, arrival_speed = 0;
@@ -71,9 +80,9 @@ struct KickRecord {
   float roll = 0, side_spin = 0, spin_about_flight = 0;
 
   bool no_spin = false;
-  uint8_t no_spin_kind = 3;
+  uint8_t no_spin_kind = kUsualSpin;
   BodyContact contact;
-  KickNote note;                    // its aim is the target
+  KickNote note{.aim = {0.0f, -1.0f, 0.0f}, .second = {0.0f, -1.0f, 0.0f}};  // its aim is the target
 };
 
 // What the methods read besides the record.

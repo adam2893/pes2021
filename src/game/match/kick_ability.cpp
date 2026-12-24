@@ -13,7 +13,7 @@ namespace pes::match {
 using math::ramp_down;
 using math::ramp_up;
 
-float kick_ability(const Kicker& k, const KickSpinSetting& s) {
+float kick_ability(const Kicker& k, const KickSpinSetting& s, bool stance_counts) {
   const KickAbilities& a = k.abilities;
   const int type = or_default(k.motion, k.action).type, technique = kick_type(type).technique;
   const bool shot = k.action == kShot;
@@ -22,19 +22,19 @@ float kick_ability(const Kicker& k, const KickSpinSetting& s) {
     ability = a.heading;
     if (shot && a.has(Skill::Heading)) ability = ability + 5.0f;
   } else {
-    const bool low = (k.action == kLongPass || k.action == kShortPass) && (in(k.clip_request, 1, 3) || k.clip_request == 7);
+    const bool low = (k.action == kGroundPass || k.action == kAirPass) && (in(k.clip_request, 1, 3) || k.clip_request == 7);
     ability = shot ? a.finishing : low ? a.low_pass : a.lofted_pass;
     const auto add = [&](Skill skill, bool fits) {
       if (fits && a.has(skill)) ability = ability + 5.0f;
     };
     add(Skill::PinpointCrossing, s.cross);
-    add(Skill::ChipShotControl, k.clip_request == 12);
-    add(Skill::LongRangeCurler, shot && in(type, 100, 104));
-    add(Skill::LowDrivenShot, k.clip_request == 11);
+    add(Skill::KnuckleShot, k.clip_request == 12);
+    add(Skill::LongRangeDrive, shot && in(type, 100, 104));
+    add(Skill::ChipShotControl, k.clip_request == 11);
     add(Skill::LongRangeShooting, shot && technique == 4 && s.pitch.area_line > std::fabs(k.position.x));
-    add(Skill::WeightedPass, in(k.clip_request, 3, 4));
-    add(Skill::KnuckleShot, technique == 8);
-    if (k.stance < 360.0f) {
+    add(Skill::ThroughPassing, in(k.clip_request, 3, 4));
+    add(Skill::HeelTrick, technique == 8);
+    if (stance_counts && k.stance < 360.0f) {
       const float aside = std::fabs(math::turn(math::wrapped_degrees(k.stance), math::direction_degrees(s.speed.aim - k.position)));
       ability = ability + ramp_up(k.approach, 0.15f, 0.3f) * (ramp_down(aside, 60.0f, 120.0f) * 8.0f + 2.0f);
     }

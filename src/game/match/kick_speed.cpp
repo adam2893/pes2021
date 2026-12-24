@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "match/pitch_math.h"
 #include "math/angle.h"
 #include "math/ramp.h"
 
@@ -21,9 +22,6 @@ constexpr SpeedLimits kLimits[][2] = {
     {{30.0f, 97.5f}, {30.0f, 118.0f}},  {{30.0f, 97.5f}, {30.0f, 105.0f}},  {{30.0f, 105.0f}, {30.0f, 105.0f}}, {{30.0f, 90.0f}, {30.0f, 95.0f}},
     {{30.0f, 83.0f}, {30.0f, 87.0f}},   {{10.0f, 80.0f}, {20.0f, 80.0f}},   {{10.0f, 70.0f}, {20.0f, 75.0f}},  {{10.0f, 70.0f}, {20.0f, 70.0f}},
     {{10.0f, 50.0f}, {15.0f, 60.0f}},   {{10.0f, 45.0f}, {15.0f, 55.0f}},   {{10.0f, 45.0f}, {15.0f, 45.0f}},   {{-60.0f, 60.0f}, {10.0f, 60.0f}}};
-
-float square(float v) { return v * v; }
-float between(float at_0, float at_1, float percent) { return ((at_1 - at_0) * percent) / 100.0f + at_0; }
 
 // Which row of the limits: the type's own, but some types change with the height of the ball, the direction or the ball's speed past the player.
 int speed_class(const Kicker& k, const KickMotion& m, const KickSpeedSetting& s, int& own) {
@@ -163,7 +161,7 @@ void lose_by_run(float& most, const Kicker& k, bool full, bool with_the_ball, fl
 KickSpeed kick_speed(const Kicker& k, const SpeedLimits& limits, const KickSpeedSetting& s, MatchRandom& random) {
   KickSpeed r{limits, false};
   if (k.motion.type < -1 || k.motion.type > kKickTypes) return r;
-  if (k.action == 65) return {{30.0f, 120.0f}, false};
+  if (k.action == kPunt) return {{30.0f, 120.0f}, false};
   const KickMotion m = or_default(k.motion, k.action);
   const int technique = kick_type(m.type).technique;
   Swing swing{.full = k.approach >= 0.2f || m.swing != 0};

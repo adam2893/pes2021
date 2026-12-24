@@ -1,6 +1,6 @@
 # S1c plan: compatibility and clean-up (2026-12-23)
 
-Prepared after the user's decision of 2026-12-23 (T7 approved; "one consolidated execution plan"). Status: **approved by the user on 2026-12-23; all five packages done**. A and B are merged (references ag2, fd3, ia2ag2); C, D and E are on branch `s1c-user`, verified there, and wait for their references and the merge. The stage closes when the user accepts the kept items (section 7). Section 6 holds the two decisions and the working rules.
+Prepared after the user's decision of 2026-12-23 (T7 approved; "one consolidated execution plan"). Status: **closed on 2026-12-24.** The user approved the plan on 2026-12-23 and accepted the kept items (section 7) on 2026-12-24. All five packages are merged into master; references ag3, fd4, ia2ag3. Section 6 holds the two decisions and the working rules.
 **Scope rule:** the list in section 2 is finite. A new discovery joins only if it breaks an item of that list; everything else goes to the milestone of its subject.
 
 Gameplay goal: careers stay right over many seasons. National finals are played to the end, clubs rise and fall in the ranking, the rare transfer commands of the user work, and a large community database runs without broken competitions.
@@ -78,13 +78,13 @@ Not part of S1c: wages of award winners (S1d / S1e), news and messages (S1d), cl
 
 | Criterion | State |
 |---|---|
-| 1. Every item done, or kept with a reason the user accepted | **Open: the user's acceptance of the kept items below** |
+| 1. Every item done, or kept with a reason the user accepted | Done: the user accepted the kept items below on 2026-12-24 |
 | 2. The table covers every `shortcut:` comment, each kept one with its reason | Done: `docs/s1c-assumptions.tsv`, no row without a verdict |
 | 3. Ranking and European knockouts equal the captures | Done in package B (FINDINGS "Session 146") |
 | 4. Football Life 2027: five seasons, or each failure shown to be the database's own | Done: every remaining failure is a competition format for which the original program has no dates or draw; reported, not built (obligation FL27-1) |
-| 5. Both combined runs green, new references approved | First run done; second run: see `docs/verification-log.tsv`, tag s147b |
+| 5. Both combined runs green, new references approved | Done: first run s146b (ag2, fd3, ia2ag2); second run s147b (ag3, fd4, ia2ag3, approved 2026-12-24); chain s147m on master after the merge identical to them |
 
-Kept items that need the acceptance. Each stops with a report and changes nothing; none has a capture:
+Kept items, accepted as limits on 2026-12-24. Each stops with a report and changes nothing; none has a capture:
 
 1. The manager sells and asks the buying club for a player in exchange. The game's menu offers it. By the reading, the order of two answers decides whether the fee is booked before the deal runs, so a capture must show it (queue row 34 b).
 2. The manager buys a player who is on loan at the own club and offers a player in exchange.

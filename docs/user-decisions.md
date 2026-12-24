@@ -4,6 +4,12 @@ Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.
 
 - Match-engine session, **`sqrtf` in the emulation oracle** (2026-12-24, user): `sqrtf` joins `CRT_PURE` in `classify_relocated.py` (extends the decision of 2026-12-03). For a negative number the library does more than return a value,
   so the oracle stops there. All other limits on relocated code stay as they are.
+- Session 147, **S1c accepted** (2026-12-24, user; "yes" to Claude's approval question):
+  - The results of chain s147b are the new references ag3 (main, idle), fd4 (career defaults) and ia2ag3 (scripted users); all earlier references stay as history.
+  - Merge `s1c-user` into master and push it to the private repository, which also updates the public dashboard. Done: 20711d1.
+  - The four kept items of `docs/s1c-plan.md` section 7 are accepted as limits: a sale with a player asked in exchange, an exchange deal for a player on loan at the own club, an exchange player with contract state 2 to 4, and the 90 "keep" rows of `docs/s1c-assumptions.tsv`.
+  - S1c closes once the full chain on master is green. Done: chain s147m on 3f9f40d.
+  - Not part of the answer: the S1d plan and any S1d gameplay merge.
 - Session 146, **standing approvals for the night** (2026-12-23, user; a pasted text; valid for that absence of about eight hours only):
   - Promote the search-on references of package B if the divergences fit the documented corrections and every gate passes; merge `s1c-calendar`, push, verify after the merge. Done the same evening: ag2, fd3, ia2ag2.
   - Complete packages C, D and E without further questions; emulator-confirmed evidence counts under the agreed standards; second combined integration with justified references, merge and push if everything required passes.

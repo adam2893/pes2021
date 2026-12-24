@@ -193,3 +193,7 @@
 2026-12-24	s147bdef	fresh	15df694	FD3	n/a	n/a	n/a	DIFF METRICS,LOG,STATE,STEPS	n/a	SAME	n/a	3	career defaults, five seasons: 0 missing competitions, save and resume identical, first difference 1 December 2020 (package E); proposed as fd4, waits for approval
 2026-12-24	s147b_ia2	integrated	15df694	IA2AG2	n/a	n/a	n/a	DIFF	n/a	n/a	n/a	n/a	scripted users mixed, mixed retry and loan_buy: 0 missing competitions, boundary none, no orphan entry but the known case of loan_buy (player 2833); proposed as ia2ag3, waits for approval
 2026-12-24	me1	gate	ed65a27	AG2	173	0	0	SAME	SAME	n/a	unchanged	n/a	match engine groundwork branch before integration: ball between contacts, exact mathematics, experiment tools
+2026-12-24	s147m	post-merge	3f9f40d	AG3	167	0	0	SAME	SAME	n/a	unchanged	n/a	post-merge of S1c packages C, D and E on master (gate125): main and idle audit identical to ag3; ctest 167 of 167; closes S1c
+2026-12-24	s147mdef	fresh	3f9f40d	FD4	n/a	n/a	n/a	SAME	n/a	SAME	n/a	3	post-merge of S1c packages C, D and E: career defaults, five seasons, save / resume: identical to fd4
+2026-12-24	s147m_ia2	integrated	3f9f40d	IA2AG3	n/a	n/a	n/a	SAME	n/a	n/a	n/a	n/a	post-merge of S1c packages C, D and E: scripted users mixed, mixed retry and loan_buy identical to ia2ag3; 0 missing competitions
+2026-12-24	s147b_promo	promotion	15df694	AG3	n/a	n/a	n/a	n/a	n/a	n/a	n/a	n/a	references ag3, fd4 and ia2ag3 made from chain s147b (user approval 2026-12-24); earlier references unchanged

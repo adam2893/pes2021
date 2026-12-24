@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, ag3, with fd4 and ia2ag3, or the names section 5 gives; every earlier reference is kept as history). S1b, T7 and S1c are closed. Then resume at section 1 "NEXT (session 148)" and the queue in section 2.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, ag4, with fd5 and ia2ag4, or the names section 5 gives; every earlier reference is kept as history). S1b, T7 and S1c are closed. Then resume at section 1 "NEXT (session 148)" and the queue in section 2.
 
 Binding decisions: docs/user-decisions.md. Open obligations by milestone and limits: docs/s1b-obligations.md. Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
 
@@ -32,8 +32,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 148):** milestone **S1d** (news, messages, story scenes), plan `docs/s1d-plan.md` approved 2026-12-24. Integration 1 is ready on branch `s1d-catalogue` (commit 0a1ed5d, gate chain s147p green) and waits for the user's approval: packages A (catalogue), B and C (the career stores 44 of the 47 planned messages, with the original's removals), and S1D-5 (the first July of an August-start career is one day step, exact).
-  Package D (awards, match-day messages; save v36) is in work in the same worktree and must stay out of that merge; then E, F. Evidence: FINDINGS "S1d package A" and "S1d packages B and C"; tables `docs/s1d-messages.tsv`, `docs/s1d-scenes.tsv`; obligations S1D-1 to S1D-5.
+- **NEXT (session 148):** milestone **S1d** (news, messages, story scenes), plan `docs/s1d-plan.md` approved 2026-12-24. **Integration 1 is merged** (2026-12-24, user approval): packages A (catalogue), B and C (the career stores 44 of the 47 planned messages, with the original's removals), and S1D-5 (the first July of an August-start career is one day step, exact).
+  Package D (awards, match statistics, skill training, better terms, bonus clauses, play-off ties; save v36) is written on branch `s1d-catalogue` and stays out of master until its own full chain is green and the user approves; E and F follow on the same branch. Evidence: FINDINGS "S1d package A" and "S1d packages B and C"; tables `docs/s1d-messages.tsv`, `docs/s1d-scenes.tsv`; obligations S1D-1 to S1D-5.
 - **S1c closed (2026-12-24; accepted, merged, full chain on master green):** rare transfer commands of the user, transfer deadline day by the hour, objectives and prize money, club ranking, national finals, complete first season. State per criterion and the four accepted limits: `docs/s1c-plan.md` section 7.
   Evidence: FINDINGS "Session 146" entries, with the first difference per commit and its proved cause; what stays unverified against the running game: queue row 34 of `docs/vm-capture-queue.md`.
 - **T7 closed (2026-12-23; approved, merged, full chain after the merge green):** the computer clubs' original transfer search is the default of a career (`ml::career_options`). Accepted limits and what stays unverified: `docs/t7-checklist.md` sections 2 and 6.
@@ -47,7 +47,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **S1d:** plan `docs/s1d-plan.md`, sections 2 to 4 (packages, two combined integrations, acceptance criteria): integration 1 after approval (references from chain s147p become ag4 / fd5 / ia2ag4; then `rebuild_names.sh`, PS4 dashboard export, `docs/public-progress.json`, chain on master), D (with message 0x4F), E with F (with S1D-3 and S1D-4), G when ready. Offline work needs no question; every reference promotion and merge does. Inputs from S1c: the message for a youth player who leaves (0x140EF5DD0), the payments of players' bonus clauses (0x140F7A710), the year's award player (0x141328230).
+1. **S1d:** plan `docs/s1d-plan.md`, sections 2 to 4. In order: (a) package D: explain the four differing scorer tables and the three differing teams of the month of probe 77 (selection, statistics, eligibility or order); revisit the star-player wage term deferred from S1b now that award data exists; (b) E with F (with S1D-3 and S1D-4), the players of the year (S1c-D2), G when ready;
+   (c) one full chain for D, E and F, then the approval question for integration 2; (d) closure checklist and estimate of the remaining work once E and F are complete (user, 2026-12-24). No full chain between individual changes.
 2. **VM queue row 34** when the machine is free: an exchange deal both ways, a renewal of eight or more rounds, the purchase of a short-loaned player.
 3. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
 
@@ -67,14 +68,15 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- **S1d, now:** promote chain s147p as the new references and merge integration 1 (packages A to C and S1D-5) into master. **Later:** integration 2 (D, E, F). With integration 2: the default for automatic runs that closes a scene on the same day with the first answer (`docs/s1d-plan.md` section 5).
+- **S1d, later:** integration 2 (D, E, F). With integration 2: the default for automatic runs that closes a scene on the same day with the first answer (`docs/s1d-plan.md` section 5).
 - **Match engine:** the groundwork is merged (2026-12-24). Open with the user: when M1 starts, and moving about 200 name proposals and the findings of `docs/me/` into `db/seeds` and FINDINGS.md (`docs/me/roadmap.md`, "Decisions that will need the user").
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
 
-- Save v35 on `s1d-catalogue` (`kWorldSaveVersion` 35: season mark of messages 0x5D / 0x61); master has v34 (last finished results per competition, deadline clock). **Older versions are refused, not converted**; no user save exists yet. Version history: FINDINGS and `world_save.h`.
-- **Current baselines (search on, the career default; approved 2026-12-24, chain s147b, read-only):** ag3 (gates.sh default: main and idle audit), fd4 (career defaults), ia2ag3 (mixed, mixed_retry, loan_buy). Chain: `run_s1c.sh <tag> ag3 fd4 ia2ag3` in `gate125`.
+- Save v35 on master (`kWorldSaveVersion` 35: season mark of messages 0x5D / 0x61); package D on `s1d-catalogue` has v36. **Older versions are refused, not converted**; no user save exists yet. Version history: FINDINGS and `world_save.h`.
+- **Current baselines (search on, the career default; approved 2026-12-24, chain s147p, read-only):** ag4 (gates.sh default: main and idle audit), fd5 (career defaults), ia2ag4 (mixed, mixed_retry, loan_buy). Chain: `run_s1c.sh <tag> ag4 fd5 ia2ag4` in `gate125`.
+- Before S1d, search on (chain s147b, read-only): ag3, fd4, ia2ag3.
 - Before packages C to E, search on (chain s146b, read-only): ag2, fd3, ia2ag2.
 - History, search off (2026-12-23, from s145f*): c27k (`PES_AUDIT_AGENTS=0`); scouting-off c27koff (`c27k_refs.sha256`); fresh career fc1j (`fresh.sh <tag> <tree> build-opt fc1j`); career defaults fd1
   (search off: `PES_AUDIT_AGENTS=0 PES_AUDIT_DEFAULTS=1 sh fresh.sh <tag> <tree> build-opt fd1`); IA2 ia2s145f with mixed, mixed_retry and loan_buy (`private-reference/ia2b/ia2s145f_refs.sha256`). All read-only.
@@ -87,6 +89,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
+- Session 147 (2026-12-24): **S1d integration 1 approved**: references ag4, fd5 and ia2ag4, merge up to 2efec74, chain on master after it. Package D stays out until its own requirements hold; its open comparisons and the star-player wage term are to be examined; related work in batches, no unnecessary full chains.
 - Session 147 (2026-12-24): **S1d plan approved**, with its rules in `docs/s1d-plan.md` section 6.
 - Session 147 (2026-12-24): **S1c accepted**: references ag3, fd4 and ia2ag3, merge of `s1c-user`, the four kept items, closure after the green chain on master.
 - Session 146 (2026-12-23, night): **standing approvals for that night**: packages C to E, both combined integrations and a formal close if every criterion holds; no VM, no scope growth, nothing destructive, no S1d gameplay merge. The first integration was done under it; the period has ended.
@@ -96,7 +99,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- After session 147: branch `s1d-catalogue` in worktree `.claude/worktrees/winter-order`, from master ff5b9eb: packages A, B, C and S1D-5 (last gated code commit 0a1ed5d, which corrects messages 0x1C and 0x41: a player who leaves keeps his joining messages), pushed, not merged; `rebuild_names.sh` and the PS4 dashboard export are due at the merge. `gate125` is the gate worktree (detached, clean, copy `db/functions.sqlite` into it first).
+- After session 147: branch `s1d-catalogue` in worktree `.claude/worktrees/winter-order` is merged into master up to 2efec74 (2026-12-24) and goes on with package D (a2cb52f) and E, F; that part is not merged. `gate125` is the gate worktree (detached, clean, copy `db/functions.sqlite` into it first).
   Commit 235da79 carries an unasked line "Claude-Session: ..." in its message; it is pushed and stays.
 - After session 147: branch `worktree-match-engine` (worktree `.claude/worktrees/match-engine`, the match-engine session's own) is merged into master on 2026-12-24 and goes on for the next steps of that work. Leave the worktree to that session.
 - Worktrees `reoffer`, `s140`, `s141` were removed. New worktrees need an `eFootball-PES-2021`

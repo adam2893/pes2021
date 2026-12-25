@@ -2,7 +2,7 @@
 
 Every S1b, S1c or K9 item that cannot be closed without a capture from the Windows VM. Ordered so one VM session does the most with the fewest career setups. Staged probes have their files and steps in `private-reference/probeNN/READMEnn.md`. Unstaged rows still need their probe written; that is offline work for the main session, done before the VM session where possible.
 
-Last updated: 2026-12-24 (rows 14, 15, 20 and 21 closed by reading and emulation, row 34 added; session 146). Before: 2026-12-20 (row 32, A1-V1; session 136). Before: 2026-12-17 (row 29 and the grouped execution plan, session 131). Before: 2026-12-15 (rows 25-28 moved from the session handoff: probe 103, wake date, inbox routing, calendar stops; session 129). Before: 2026-12-07 (rows 20-21: C26a loan returns, days-out semantics; session 96). Before: 2026-12-04 (session 81 legs A and B staged, leg C dropped; row 19: B10b, user decision 2026-12-04; rows 4 and 9 closed; rows 16-18: S1d/S1e career lifecycle, user decision 2026-12-03).
+Last updated: 2026-12-25 (rows 16 to 18: see the note on the management lifecycle; session 147). Before: 2026-12-24 (rows 14, 15, 20 and 21 closed by reading and emulation, row 34 added; session 146). Before: 2026-12-20 (row 32, A1-V1; session 136). Before: 2026-12-17 (row 29 and the grouped execution plan, session 131). Before: 2026-12-15 (rows 25-28 moved from the session handoff: probe 103, wake date, inbox routing, calendar stops; session 129). Before: 2026-12-07 (rows 20-21: C26a loan returns, days-out semantics; session 96). Before: 2026-12-04 (session 81 legs A and B staged, leg C dropped; row 19: B10b, user decision 2026-12-04; rows 4 and 9 closed; rows 16-18: S1d/S1e career lifecycle, user decision 2026-12-03).
 
 | order | probe | status | blocks | career / setup | stop condition |
 |---|---|---|---|---|---|
@@ -95,5 +95,5 @@ decryption: A = save-backup-2026-11-06 ML00000000 (Liverpool 16/3/2021, MD5 c4f2
 (Liverpool 26/6/2022, b50b7794). **Leg C dropped**: no late-December 2022 save of the probe 51 lineage exists on the VM (all 12
 distinct ML saves decrypted; the lineage has only 29/8/2022 and 7/3/2023).
 
-Rows 16-18 (S1e/S1d lifecycle) stay a separate later session: their L0 and N5 reads are not done.
+Rows 16-18 (management lifecycle) stay a separate later session. The part of N5 they name is done in S1d without a session (owner meetings and their outcome; probes 56 and 115 and the emulator); the dismissal belongs to S1e. `docs/s1e-plan.md` section 5 (2026-12-25, proposal) merges the three rows into one unattended session after the reading of package A.
 

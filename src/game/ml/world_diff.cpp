@@ -354,7 +354,14 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
         std::vector<int64_t>{fg.step_add, fg.month_settled, fg.month_income, fg.month_wages});
   b.cmp("manager.followers", "user", std::vector<int64_t>{ref.followers.total, ref.followers.previous, ref.followers.point_factor},
         std::vector<int64_t>{got.followers.total, got.followers.previous, got.followers.point_factor});
-  b.cmp("manager.job", "user", std::vector<int64_t>{ref.job.since, ref.job.previous_club}, std::vector<int64_t>{got.job.since, got.job.previous_club});
+  b.cmp("manager.job", "user", std::vector<int64_t>{ref.job.since(), ref.job.season_club, ref.job.previous_club, ref.job.club_left, ref.job.nation_left, ref.job.took_over},
+        std::vector<int64_t>{got.job.since(), got.job.season_club, got.job.previous_club, got.job.club_left, got.job.nation_left, got.job.took_over});
+  for (size_t i = 0; i < ref.job.clubs.size(); ++i)
+    for (const auto posts : {&World::Job::clubs, &World::Job::nations}) {
+      const World::Job::Post &a = (ref.job.*posts)[i], &g = (got.job.*posts)[i];
+      b.cmp("manager.posts", (posts == &World::Job::clubs ? "club " : "nation ") + std::to_string(i), std::vector<int64_t>{a.team, a.from, a.until, a.played, a.won, a.lost},
+            std::vector<int64_t>{g.team, g.from, g.until, g.played, g.won, g.lost});
+    }
   {
     std::vector<int64_t> ta, tg;
     for (const TitleRace& r : ref.title_races) ta.insert(ta.end(), {r.reg, r.club, r.state, r.previous});

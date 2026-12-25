@@ -69,6 +69,7 @@ struct TeamSearchFields {
   // fee limit FUN_140F2D1D0 scales; 0 = the tier table's) and the three related-club handles +0x684 (FUN_140F1C740)
   int32_t w598 = -1;
   int32_t w648 = 0;
+  int32_t preset_transfer = 0;  // +0x644, Team.bin: the transfer budget a manager starts with there; 0 = from the squad's value (Finance_InitBudgets)
   std::array<uint32_t, 3> related{0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};
 };
 
@@ -437,9 +438,23 @@ struct World {
   } followers;
   // The manager's career, as far as the rules read it.
   struct Job {
-    uint32_t since = kDateInvalid;          // first day at the club he has now (the last entry of his clubs, EditData +0x17B578C + 20 i, +4)
-    uint32_t previous_club = 0xFFFFFFFFu;   // club of the season before this one (his history, +0x17B59E0 + 2,020 i, +0xC); invalid in the first
+    struct Post {  // one of his posts, ten rows of 20 bytes a kind from EditData +0x17B578C on
+      uint32_t team = 0xFFFFFFFFu;
+      uint32_t from = kDateInvalid, until = kDateInvalid;  // until: invalid while he has it
+      uint32_t played = 0;
+      uint16_t won = 0, lost = 0;
+      bool operator==(const Post&) const = default;
+    };
+    std::array<Post, 10> clubs, nations;    // in order; the last used row of each kind is the present or latest post
+    uint32_t club_left = 0xFFFFFFFFu, nation_left = 0xFFFFFFFFu;  // +0x1798AB8, +0x1798ABC: the team he had before; nation_left is also the team whose squad he picked
+    bool took_over = false;                 // +0x1795D24: a post was taken in the step before; until the manager proceeds
+    uint32_t season_club = 0xFFFFFFFFu;     // club as this season began, and as the one before did (his history, +0x17B59E0 + 2,020 i, +0xC)
+    uint32_t previous_club = 0xFFFFFFFFu;   // invalid in the first season
     uint16_t country = kNoCountry;          // his nationality (+0x1789464), chosen in the creation menu
+    uint32_t since() const {                // first day at the club he has now
+      for (auto p = clubs.rbegin(); p != clubs.rend(); ++p) if (p->team != 0xFFFFFFFFu) return p->from;
+      return kDateInvalid;
+    }
     bool operator==(const Job&) const = default;
   } job;
   ManagerOffers manager_offers;             // who offers him a post (ml/manager_offers.h)
@@ -620,6 +635,7 @@ struct MlTables {
   PlayerEventTables pe;        // PlayerEvent_Roll's type rows and age curves (not part of complete())
   std::vector<int> duty_days;  // national-team duty dates (day of year), the international calendar's round days
   FinanceTables finance;
+  std::array<float, 5> budget_level{};  // Finance_BudgetLevelFactor (0x14298A270): the starting budgets' factor by the setting "budget" (Finance::level); 0: not loaded
   struct OwnerPair { int key = 0, id1 = 0, id2 = 0; };      // FUN_140FB6C00's 17 rows (0x1427FD7C0): objective ids -> reward key
   struct OwnerReward { int key = 0, amount = 0; bool f1 = false, f2 = false; };  // FUN_140FB62E0's 12 rows (0x1427FD890)
   std::vector<OwnerPair> owner_pairs;

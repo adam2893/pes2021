@@ -261,7 +261,7 @@ void answer_request(World& w, uint32_t date, Xorshift128& rng) {
     World::Message m = new_message(msg::kRequestRefused);
     m.team = club;
     m.w2c = date;
-  m.date = date;
+    m.date = date;
     post_message(w, m);
     return;
   }
@@ -311,12 +311,13 @@ bool choose_offer(World& w, uint32_t team) {
 
 void drop_choice(World& w, bool national) { (national ? w.manager_offers.chosen_nation : w.manager_offers.chosen_club) = kNoTeam; }
 
-void manager_offers_leave_day(World& w, uint32_t date, Xorshift128& rng) {
+bool manager_offers_leave_day(World& w, const MlTables& t, uint32_t date, Xorshift128& rng, std::vector<std::string>* issues) {
   ManagerOffers& o = w.manager_offers;
   const Team* club = detail::club_job_team(w);
-  if (w.coaches.empty() || !club) return;
+  if (w.coaches.empty() || !club) return false;
   const uint16_t at_club = club->coach, at_nation = uint16_t(at_club + 1);
   const uint32_t present[2] = {club->handle, w.national_job};
+  const size_t others = w.coach_moves.size();
   for (const bool national : {false, true}) {
     auto& list = national ? o.nations : o.clubs;
     uint32_t& chosen = national ? o.chosen_nation : o.chosen_club;
@@ -325,11 +326,12 @@ void manager_offers_leave_day(World& w, uint32_t date, Xorshift128& rng) {
     if (chosen != present[national]) agree_move(w, national ? at_nation : at_club, chosen, present[national], date, rng);
     list.clear();
     chosen = kNoTeam;
-    if (national) return;
   }
-  if (o.nations.empty() || o.chosen_nation != kNoTeam || w.national_job == kNoTeam) return;
-  if (std::any_of(o.nations.begin(), o.nations.end(), [&](const PostOffer& x) { return date_before(date, x.answer_by); })) return;
-  agree_move(w, at_nation, kNoTeam, w.national_job, date, rng);
+  const auto stands = [&](const PostOffer& x) { return date_before(date, x.answer_by); };
+  if (!o.nations.empty() && w.national_job != kNoTeam && std::none_of(o.nations.begin(), o.nations.end(), stands)) agree_move(w, at_nation, kNoTeam, w.national_job, date, rng);
+  if (w.coach_moves.size() == others) return false;
+  coach_moves_day(w, t, date, rng, issues);
+  return true;
 }
 
 bool manager_offers_due(const World& w, uint32_t date) {

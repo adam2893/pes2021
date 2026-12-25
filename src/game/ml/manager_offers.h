@@ -15,6 +15,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "competition/league_order.h"
@@ -51,10 +52,10 @@ bool choose_offer(World& w, uint32_t team);
 void drop_choice(World& w, bool national);
 
 // The game leaves `date` (UserCoachAgent_VtableSlot16 0x140FA7030, the last call of MLDay_TrackerComponentsStep): a chosen offer whose last day has come is
-// agreed. His own team: he stays, nothing else happens. Another team: his move is due that day and so made in the next day's step
-// (ml/manager_posts.h); the coach of the new team leaves it and a coach without a team, drawn evenly, takes the old one (0x140F9F2D0). National offers
-// that end without a choice end his national post in the same way (0x140FA7060): a national team is kept only by taking its offer.
-void manager_offers_leave_day(World& w, uint32_t date, pes::competition::Xorshift128& rng);
+// agreed. His own team: he stays, nothing else happens. Another team: the coach of the new team leaves it, a coach without a team, drawn evenly, takes the
+// old one (0x140F9F2D0), and all three moves are made in the same step (0x140F6A440), so with the old date. National offers that end without a choice end
+// his national post in the same way (0x140FA7060): a national team is kept only by taking its offer. True when a post changed.
+bool manager_offers_leave_day(World& w, const MlTables& t, uint32_t date, pes::competition::Xorshift128& rng, std::vector<std::string>* issues = nullptr);
 
 // He asks a club for an offer ("Transfer Request", UserAgent_SetTargetClub 0x140F400C0): the answer comes on the later of today + 10 days and 45 days
 // before the next transfer window. A request to another club drops the earlier one and an offer that came of it. False, and nothing changes, for his

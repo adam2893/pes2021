@@ -43,6 +43,7 @@
 #include "ml/continental_next.h"
 #include "ml/deadline_day.h"
 #include "ml/dev_pass.h"
+#include "ml/manager_posts.h"
 #include "ml/regulation_queries.h"
 #include "ml/renewal.h"
 #include "ml/season_build.h"
@@ -575,9 +576,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   end_deadline_day(w);  // a day step moves the date: the user chose "proceed" (ml/deadline_day.h)
   career_loaded(w, t, opt);  // the fallback for a driver that steps a loaded World without calling it at load (no-op once built)
   // Calendar correction: ML_DayStep_Outer refills the day table at its start on a day with calendar event 1 (Calendar_DayHasEvent, dated).
-  // The second site (after the daily components: !august_start and EditData +0x1795D24, "the manager changed club") cannot fire: the port
-  // has no manager moves. Provisional: the 1 July step's switch and build run before this step in season_run (their order in the game's
-  // day is not read).
+  // Provisional: the 1 July step's switch and build run before this step in season_run (their order in the game's day is not read).
   if (calendar_has_event(w, 1, w.date)) calendar_refill(w, t, w.date);
   // The August-start flag (EditData +0x1795D25) as the step starts. ML_DayDriver saves it at 0x1413048CC ([rsp+0x61]) and its gated
   // regions test that copy, D5 even after the flag clear at 0x1413067E6; ML_UserMatch_PostFlow reads the live flag (0x1412FDD39,
@@ -593,8 +592,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     else if (const int id = next_scene(w, t, R.scenes); id >= 0) throw std::logic_error("run_day: story scene " + std::to_string(id) + " waits for the manager");
   }
   for (const std::string& s : R.scenes.unsupported) R.unsupported.push_back(s);
+  w.job.took_over = false;  // MLScene_ProceedStatus: the user proceeds
   if (!august_step) {
-    w.scene_active = true;  // MLScene_ProceedStatus: the user proceeds
+    w.scene_active = true;
     followers_proceed(w);
   }
   DayCtx ctx{w, t, rng, opt, R};
@@ -876,6 +876,12 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     });
   }
 
+  // The last part of the tracker step: the manager takes the post he has chosen (ml/manager_offers.h). His match of the day still counts for the post he
+  // had it in (ML_UserMatch_PostFlow runs before the driver).
+  if (!august_step && opt.objective_cycle) count_manager_match(w, objective_match_today(w));
+  const bool new_post = driver_step && manager_offers_leave_day(w, t, w.date, rng, &R.unsupported);
+  if (new_post) calendar_new_club(w, t);  // shortcut: the game does this after the day's finances; no event it removes falls on a day of offers
+
   // 5. Post-match morale pass (0x141321110, ML_PostMatch_MoralePass; formerly misnamed ML_UserTeam_MonthPass): today's matches in the day table's
   // order; each side that is a club and not the user club, its final XI in slot order: Below(100) < 20 -> morale +1
   // (entries flagged as played; every CPU lineup entry is). probe 38/40: draw counts equal the log in 22 of 22 spans.
@@ -1089,6 +1095,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   const auto in_january_window = [](uint32_t d) { return date_month(d) == 1 && date_day(d) >= 2; };
   const auto in_summer_window = [&](uint32_t d) { return opt.summer_days_follow && (date_month(d) == 7 || date_month(d) == 8); };
   const auto due_deals = [&](uint32_t d) { detail::due_deals(w, t, d, rng, R.deals, R.unsupported); };
+  const auto new_club_calendar = [&](uint32_t d) { if (w.job.took_over && !w.august_start) calendar_refill(w, t, d); };  // ML_DayStep_Outer, after the daily components
   if ((!w.deals.empty() || opt.user_renewals) && found && !august_step)
     for (int64_t d = today + 1; d < next; ++d) {
       const uint32_t dd = date_from_day_number_impl(d);
@@ -1130,6 +1137,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       });
     if (manager_offers_due(w, new_year_day)) block(Block::Coaches, 1, [&] { manager_offers_day(w, t, new_year_day, rng); });
     due_deals(new_year_day);
+    new_club_calendar(new_year_day);
     // The season events due on day 0 (include table keys 1, 2 and 4: calendar-year leagues, the Libertadores and AFC
     // families) rebuild their regulations: ResetRegulation (0x141363040, from FillEntrantLists) frees every match record
     // of each. probe 45 dump 20 -> edit45_se8: all 3,194 records of the 45 listed regulations that hold records are gone,
@@ -1152,7 +1160,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     drop_skill_targets(w);
     if (opt.agent_transfers) block(Block::WinterSwitch, 2, [&] { dated(new_year_day, [&] { winter_youth_path(w, t, rng, &R.unsupported); }); });
     // probable: after Retirement_YouthPath, as on 1 July (the same listener; no capture logs the draws of a 1 January).
-    block(Block::Coaches, 0, [&] { coach_market_day(w, t.rating, coach_market, new_year_day, rng); });
+    block(Block::Coaches, 0, [&] { coach_market_day(w, t, coach_market, new_year_day, rng); });
   }
 
   // 9. The same on every other date.
@@ -1179,6 +1187,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     if (const uint32_t date = date_from_day_number(d); date_month(date) != 7 && date_month(date) != 8 && date_month(date) != 1 && manager_offers_due(w, date))
       block(Block::Coaches, 1, [&] { manager_offers_day(w, t, date, rng); });
   if (!new_year_step && !in_january_window(reached) && !in_summer_window(reached)) due_deals(reached);
+  if (!new_year_step) new_club_calendar(reached);
 
   // The ICC groups' fixtures, right after the transfer area on the day day_icc_entrants stored new lists (day_competitions.cpp).
   day_icc_fixtures(ctx, icc_new);
@@ -1203,7 +1212,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // While the August-start flag is set both halves are skipped: MLObjectives_UserMatchPost behind ML_UserMatch_PostFlow's live-flag test
   // (0x1412FDD39) and Event19 in the driver's region D1 (0x141305448). probable for manager_streaks_after_match (its place in the gated
   // block is not read).
-  if (opt.objective_cycle && !august_step) {
+  if (opt.objective_cycle && !august_step && !new_post) {  // a new post begins without objectives and without series
     const ObjectiveMatch block_today = objective_match_today(w);
     objectives_match_tasks(w, t, block_today, R.objectives);
     manager_streaks_after_match(w, block_today);  // 0x14132E2A0 after EvaluateMatchTasks
@@ -1232,7 +1241,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       dated(dd, [&] { R.agent_deals += run_winter_window_day(w, t, int(dd >> 24), rng, opt.agent_transfers ? &R.agent_issues : nullptr, &R.agent_plans); });
       manager_offers_day(w, t, dd, rng);
       due_deals(dd);
-      coach_moves_day(w, t.rating, dd);
+      coach_moves_day(w, t, dd, rng);
     });
   }
   // Monthly settlement (ML_Finance_DailyUpdate -> 0x14133C7E0) when the step reaches a new month: item 5 gains the
@@ -1268,7 +1277,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         }
     }
   w.finance.month_settled = false;
-  if (w.finance.loaded && !august_step && (w.date >> 16 & 0xFF) != old_month && t.finance.complete())
+  if (w.finance.loaded && !august_step && !w.job.took_over && (w.date >> 16 & 0xFF) != old_month && t.finance.complete())
     if (const Team* u = w.user_team()) {
       auto& f = w.finance;
       int64_t sum = 0, wages = 0;
@@ -1366,7 +1375,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
   }
   if (calendar_has_event(w, 1, w.date)) {  // 1 July: a new season for the manager
-    w.job.previous_club = w.manager_club;
+    w.job.previous_club = std::exchange(w.job.season_club, w.manager_club);
     scenes_reset_season(w, t.scenes);
   }
   title_races_open(w);  // 0x14134BFB0

@@ -321,6 +321,7 @@ std::vector<pes::ml::TeamSearchFields> career_team_pass_fields(const pes::vfs::V
     auto resolve = [&](uint32_t id) { const auto h = handle.find(id); return id == 0 || h == handle.end() ? kNone : h->second; };
     f.w63c = bits(571, 4) << 5 | bits(640, 5) << 9 | bits(646, 5) << 15 | bits(659, 2) << 25 | bits(667, 2) << 27 | bits(661, 2) << 29;
     f.w648 = int32_t(dword(0x38) & 0x7FFFFF);
+    f.preset_transfer = int32_t(dword(0x34) & 0xFFFFFF);
     f.w598 = -1;
     for (size_t k = 0; k < 3; ++k) {
       const uint32_t reg = bits(std::array<size_t, 3>{544, 530, 553}[k], 9);
@@ -332,7 +333,7 @@ std::vector<pes::ml::TeamSearchFields> career_team_pass_fields(const pes::vfs::V
     f.related = {resolve(dword(0x1C)), resolve(dword(0x30)), resolve(dword(0x28))};
     if (original_lineup && w.teams[i].user) {
       f.w63c = (f.w63c & 0xA8000000u) | 0x28000000u;
-      f.w648 = 0;
+      f.w648 = f.preset_transfer = 0;
       f.region3 = {0xFFFF, 0xFFFF, 0xFFFF};
       f.link_a = f.league_slot = f.related = {kNone, kNone, kNone};
     }

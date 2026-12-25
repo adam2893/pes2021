@@ -141,6 +141,7 @@ pes::ml::TeamSearchFields read_team_search_fields(const std::vector<uint8_t>& e,
   f.w63c = u32(e, t + 0x63C);
   f.w598 = int32_t(u32(e, t + 0x598));
   f.w648 = int32_t(u32(e, t + 0x648));
+  f.preset_transfer = int32_t(u32(e, t + 0x644));
   for (size_t k = 0; k < 3; ++k) {
     f.region3[k] = u16(e, t + 0x664 + 2 * k);
     f.league_slot[k] = u32(e, t + 0x678 + 4 * k);
@@ -361,11 +362,14 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       if (u16(e, o) != 0xFFFF && u32(e, o + 0x10) != 4)  // 4: no title at stake (a cup's group)
         w.title_races.push_back({u16(e, o), u32(e, o + 4), uint8_t(u32(e, o + 0x10)), uint8_t(u32(e, o + 0x14))});
   if (constexpr size_t kHistory = 0x17B59E0, kEntry = 2020; e.size() >= kHistory + 200 * kEntry)  // the entries up to the first without a start date
-    for (size_t i = 1; i < 200 && u32(e, kHistory + i * kEntry + 4) != pes::ml::kDateInvalid; ++i)
-      w.job.previous_club = u32(e, kHistory + (i - 1) * kEntry + 0xC);
-  if (constexpr size_t kClubs = 0x17B578C; e.size() >= kClubs + 200)  // his clubs, 10 entries of 20 bytes: team, first day
-    for (size_t i = 0; i < 10; ++i)
-      if (u32(e, kClubs + 20 * i) != pes::competition::kInvalidTeamHandle) w.job.since = u32(e, kClubs + 20 * i + 4);
+    for (size_t i = 0; i < 200 && u32(e, kHistory + i * kEntry + 4) != pes::ml::kDateInvalid; ++i)
+      w.job.previous_club = std::exchange(w.job.season_club, u32(e, kHistory + i * kEntry + 0xC));
+  if (constexpr size_t kPosts = 0x17B578C; e.size() >= kPosts + 400)
+    for (size_t i = 0; i < 20; ++i) {
+      const size_t o = kPosts + 20 * i;
+      (i < 10 ? w.job.clubs[i] : w.job.nations[i - 10]) = {u32(e, o), u32(e, o + 4), u32(e, o + 8), u32(e, o + 12), u16(e, o + 16), u16(e, o + 18)};
+    }
+  if (e.size() >= 0x1798AC0) w.job.club_left = u32(e, 0x1798AB8), w.job.nation_left = u32(e, 0x1798ABC), w.job.took_over = e[0x1795D24] != 0;
   if (e.size() >= 0x16F0748) {  // user-club finance block
     auto& f = w.finance;
     f.loaded = true;

@@ -477,7 +477,10 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   pes::ml::followers_setup(w, tables);
   pes::ml::scenes_reset_season(w, tables.scenes);
   w.title_races.clear();
-  w.job = {w.season_start, pes::competition::kInvalidTeamHandle, settings.nationality};
+  w.job = {};
+  w.job.clubs[0].team = w.job.season_club = user_handle;
+  w.job.clubs[0].from = w.season_start;
+  w.job.country = settings.nationality;
   c.provenance["finance.fans"] = c.provenance["finance.rank"] = Source::Files;
   // 6b. K9: the creation day's ML_DayStep_Outer before BuildSeason. It runs when the creation date is the season start (a January
   //     start: probes 62b and 62c show its club pass and item 1; probe 62, created 1 July for a 1 August start, shows neither, and its S0

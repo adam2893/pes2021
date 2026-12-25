@@ -32,13 +32,13 @@ static_assert(sizeof(pes::ml::Player) == 124, "Player changed: serialise the new
 static_assert(sizeof(pes::ml::Team) == 520, "Team changed: serialise the new field in put(Team) and update this size");
 // S1d D: Match::result / has_result (the lineup entries' goals, assists and ratings) form "match_results"; World::awards, monthly_eleven and players_of_year form "awards".
 static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new field in put(Match) and update this size");
-// S1d E/F: World::scenes, followers and job form "scenes", Player::joined "player_joined".
+// S1d E/F: World::scenes, followers and job form "scenes", Player::joined "player_joined".  S1e E: the rows of his posts join "scenes" once he has changed a post; World::manager_offers and national_job form "manager_offers".
 // T7 (session 88): World::agents (layers and the player-search index) forms the "agents" component, written only once the index is built
 // (agents on), so agents-off hashes are unchanged.
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
 // A7 path E: World::Finance last_fee, wage_commit and ledger form the "user_ledger" component (present only once set).
 // A7 path U2a: UserDeals::agent_lists and first_unsupported form "user_agent_lists" (present only once set).
-static_assert(sizeof(pes::ml::World) == 11936, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 12352, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 224, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
@@ -218,7 +218,12 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     for (const auto& r : W.title_races) { w.i(r.reg); w.i(r.club); w.i(r.state); w.i(r.previous); }
     const auto& x = W.followers;
     w.i(x.total); w.i(x.previous); w.i(x.date); w.i(int64_t(x.player)); w.i(x.team); w.i(x.point_factor);
-    w.i(W.job.since); w.i(W.job.previous_club);
+    w.i(W.job.since()); w.i(W.job.previous_club);
+    if (const auto& j = W.job; j.clubs[1].team != 0xFFFFFFFFu || j.nations[0].team != 0xFFFFFFFFu) {  // only once he has changed his post
+      for (const auto* posts : {&j.clubs, &j.nations})
+        for (const auto& p : *posts) { w.i(p.team); w.i(p.from); w.i(p.until); w.i(p.played); w.i(p.won); w.i(p.lost); }
+      w.i(j.club_left); w.i(j.nation_left); w.i(j.took_over); w.i(j.season_club);
+    }
     if (W.scene_wait != pes::ml::SceneWait{}) { w.i(W.scene_wait.passes_left); for (int id : W.scene_wait.open) w.i(id); }  // only while a scene is open
   }
   if (const auto& o = W.manager_offers; o != pes::ml::ManagerOffers{} || W.national_job != 0xFFFFFFFFu) {
@@ -226,6 +231,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     w.i(W.national_job);
     for (const auto* list : {&o.clubs, &o.nations}) { w.i(int64_t(list->size())); for (const auto& x : *list) { w.i(x.team); w.i(x.made); w.i(x.answer_by); } }
     if (o.request) { w.i(o.request->club); w.i(o.request->answer_on); }
+    if (o.chosen_club != 0xFFFFFFFFu || o.chosen_nation != 0xFFFFFFFFu) { w.i(o.chosen_club); w.i(o.chosen_nation); }
   }
   if (!W.coaches.empty()) {
     Writer& w = comp("coaches");

@@ -473,7 +473,7 @@ bool league_opening(const Context& c, int id, SceneOutcome& o) {
     const Team* t = c.w.team_of(c.club);
     size_t n = 0;
     for (uint32_t p : t ? t->roster : std::vector<uint32_t>{})
-      if (date_before(c.w.job.since, c.w.players[p].joined)) {
+      if (date_before(c.w.job.since(), c.w.players[p].joined)) {
         if (n < 3) o.record.players[n] = ref_of(c.w, p);
         ++n;
       }

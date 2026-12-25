@@ -463,6 +463,7 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
         t.finance.phase_flag.push_back(uint8_t(b[i * 0x30 + 0x27]));
       }
   }
+  if (const std::string f = pe_read(exe, 0x14298A270, sizeof t.budget_level); f.size() == sizeof t.budget_level) std::memcpy(t.budget_level.data(), f.data(), f.size());
   // Competition_Calendar_GetRoundDates case 29 (regs 83 and 84): 4 entries at 0x14298FDA8.
   const std::string po = pe_read(exe, 0x14298FDA8, 4 * 12);
   if (po.size() == 4 * 12)

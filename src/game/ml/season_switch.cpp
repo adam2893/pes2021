@@ -555,7 +555,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   rep.left_ids = std::move(left);
   // The coach market, with the last draws of the game's step (probe 48: 42 draws right after Retirement_YouthPath's).
   manager_offers_day(w, t, w.date, rng);
-  if (date_year(w.date) != kFirstCareerYear) coach_market_day(w, t.rating, rep.coach_market, w.date, rng);
+  if (date_year(w.date) != kFirstCareerYear) coach_market_day(w, t, rep.coach_market, w.date, rng);
   // The money of the squad the switch leaves (probes 42 and 48: the squad income equals the transfer budget's rise).
   switch_finance(w, t, finance_draws, rng, keep_objectives);  // by value: its two draws leave the other draws of the switch where they were
 }

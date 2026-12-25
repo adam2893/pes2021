@@ -6,6 +6,7 @@
 #include "ml/calendar.h"
 #include "ml/career_formations.h"
 #include "ml/date.h"
+#include "ml/manager_posts.h"
 #include "ml/messages.h"
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
@@ -106,7 +107,7 @@ const Team* team_of_coach(const World& w, uint16_t coach) {
 }
 Team* team_of_coach(World& w, uint16_t coach) { return const_cast<Team*>(team_of_coach(std::as_const(w), coach)); }
 
-void make_coach_move(World& w, const pes::team::RatingTables& rating, const CoachMove& move, uint32_t date) {
+static void take_team(World& w, const pes::team::RatingTables& rating, const CoachMove& move, uint32_t date) {
   Team* to = w.team_of(move.to);
   if (!to || move.coach >= w.coaches.size() || to->coach == move.coach) return;
   if (to->coach < w.coaches.size()) {
@@ -132,6 +133,11 @@ void make_coach_move(World& w, const pes::team::RatingTables& rating, const Coac
   m.w28 = uint16_t(calendar_row(date));
   m.date = date;
   post_message(w, m);
+}
+
+void make_coach_move(World& w, const MlTables& t, const CoachMove& move, uint32_t date, pes::competition::Xorshift128& rng, std::vector<std::string>* issues) {
+  take_team(w, t.rating, move, date);
+  manager_moved(w, t, move.coach, move.to, move.from, date, rng, issues);
 }
 
 std::vector<std::vector<uint32_t>> coach_market_clubs(const World& w) {
@@ -170,16 +176,16 @@ void draw_coach_moves(World& w, const std::vector<std::vector<uint32_t>>& countr
   }
 }
 
-void coach_market_day(World& w, const pes::team::RatingTables& rating, const std::vector<std::vector<uint32_t>>& countries, uint32_t date,
+void coach_market_day(World& w, const MlTables& t, const std::vector<std::vector<uint32_t>>& countries, uint32_t date,
                       pes::competition::Xorshift128& rng) {
   draw_coach_moves(w, countries, date, rng);
-  coach_moves_day(w, rating, date);
+  coach_moves_day(w, t, date, rng);
 }
 
-void coach_moves_day(World& w, const pes::team::RatingTables& rating, uint32_t date) {
+void coach_moves_day(World& w, const MlTables& t, uint32_t date, pes::competition::Xorshift128& rng, std::vector<std::string>* issues) {
   for (const auto& ring : due_rings(w, date))
     for (const CoachMove& m : ring) {
-      make_coach_move(w, rating, m, date);
+      make_coach_move(w, t, m, date, rng, issues);
       std::erase(w.coach_moves, m);
     }
   std::erase_if(w.coach_moves, [&](const CoachMove& m) { return date_before(m.date, date); });

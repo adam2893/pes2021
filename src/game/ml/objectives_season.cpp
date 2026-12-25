@@ -107,8 +107,14 @@ void decide_cup(const ObjectiveContext& c, RequestResult& res, int reg, uint32_t
 // ---- Single tasks ----
 
 // OwnerEventListTaskJudge::Start1Week (0x140EDBEB0, id 1): EditData +0x1795D24, set when the manager takes over another club.
-// shortcut: the port has no club change (S1e) and the byte is 0 in all 533 captures: never fires.
-void judge_start_1_week(const ObjectiveContext&, JudgeResult& out) { out.fires = false; }
+void judge_start_1_week(const ObjectiveContext& c, JudgeResult& out) {
+  out.fires = c.w.job.took_over;
+  out.team = c.club;
+}
+// OwnerEventListTaskRequest::WeekLater (0x140EDBFF0): seven days at the club.
+void request_week_later(const ObjectiveContext& c, RequestResult& res, uint32_t&) {
+  res.achieved = day_number(c.today) - day_number(c.w.job.since()) >= 7;
+}
 
 // OwnerEventListTaskJudge::LgPo1stFixture (0x140ED9810, id 7) and OwnerEventListTaskRequest::LgPoWin (0x140ED9870): the block's kind is a
 // period-4 regulation, the play-off for promotion.
@@ -461,7 +467,7 @@ void add_season_classes(ObjectiveClasses& c) {
       if (q) c.request[size_t(id)].request = q;
     }
   };
-  set({1}, judge_start_1_week, nullptr);  // Request WeekLater needs the manager's start date at the club: never asked for without the Judge
+  set({1}, judge_start_1_week, request_week_later);
   set({7}, judge_lg_po_1st_fixture, request_lg_po_win);
   set({38}, judge_owner_watch_ss_final, nullptr);
   set({40}, judge_owner_award_years, nullptr);

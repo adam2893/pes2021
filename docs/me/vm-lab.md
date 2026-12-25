@@ -23,6 +23,7 @@ Tools in the repository: `src/tools/vm/lab/`: `lab_run.ps1` (the loop), `lab_men
 - Seven program files have equal hashes in both folders; 31 data files are equal in name, size and date (not hashed).
 - The copy starts on its own under `peslab`. It showed the first-start setup, so it did not find the live settings. Its saves were created only below
   `C:\Users\peslab\Documents\KONAMI`, its temporary files only below `C:\Users\peslab\AppData`. `peslab` has no access to the documents of the normal account.
+- A career save of the normal account loads in the copy without a person (tried by the Master League session on 2026-12-25: same user folder number, copied as administrator; afterwards the documents of `peslab` equal `clean_saves` again).
 - After the first start the seven live saves and the original executable had the same hashes as before, and nothing in the original folder had changed.
 - **Limit:** Windows would let `peslab` write to `C:\games\PES2021`, as any user of this VM can. The rights of the original folder were not changed, because it was to stay
   untouched. The check is the comparison with the stored lists (below).

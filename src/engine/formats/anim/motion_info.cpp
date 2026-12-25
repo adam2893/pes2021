@@ -1,0 +1,73 @@
+#include "formats/anim/motion_info.h"
+
+#include <bit>
+#include <cmath>
+
+#include "formats/anim/bytes.h"
+#include "formats/anim/shoulder_rests.h"
+
+namespace pes::anim {
+namespace {
+
+using Record = std::span<const uint8_t>;
+float real(Record r, size_t at) { return std::bit_cast<float>(u32(r, at)); }
+int bits(Record r, size_t bit, int count) { return static_cast<int>(bit_field(r, bit, count)); }
+
+ClipEnd clip_end(Record r) {
+  return {bits(r, 42, 10), {real(r, 12), 0, real(r, 8)}, {real(r, 20), 0, real(r, 24)}, bits(r, 53, 1) != 0, bits(r, 31, 1) != 0};
+}
+Touch touch(Record r) {
+  Touch t{bits(r, 13, 8), static_cast<uint8_t>(bits(r, 27, 5) + 1), bits(r, 32, 5), bits(r, 21, 6), {real(r, 16), real(r, 20), real(r, 12)}, {real(r, 44), real(r, 40), real(r, 36)},
+          {real(r, 48), 0, real(r, 56)}, {real(r, 60), 0, real(r, 64)}, real(r, 68), {}, {real(r, 88), real(r, 92), real(r, 84)}};
+  constexpr std::array<size_t, 6> kMargins{8, 52, 76, 96, 72, 80};
+  for (size_t i = 0; i < kMargins.size(); ++i) t.margins[i] = std::fabs(real(r, kMargins[i]));
+  return t;
+}
+SubTouch sub_touch(Record r) {
+  return {bits(r, 11, 4) + 1, static_cast<uint8_t>(bits(r, 15, 1)), {real(r, 20), real(r, 4), real(r, 12)}, {real(r, 8), 0, real(r, 16)}};
+}
+Jump jump(Record r) { return {bits(r, 21, 8), static_cast<uint8_t>(bits(r, 13, 8) + 2)}; }
+Cancel cancel(Record r) { return {bits(r, 13, 10), {real(r, 8), 0, real(r, 4)}}; }
+BodyTurn body_turn(Record r) { return {bits(r, 13, 11) - 878, bits(r, 42, 10) - 517, bits(r, 32, 10) + 1}; }
+Step step(Record r) { return {bits(r, 13, 9), static_cast<uint8_t>(bits(r, 22, 2))}; }
+
+template <typename T>
+std::vector<std::vector<T>> by_clip(const std::vector<uint8_t>& file, size_t size, int clip_bits, int base, size_t limit, T (*read)(Record)) {
+  if (file.size() % size != 0) throw Error("motion table: size is no multiple of the record's");
+  std::vector<std::vector<T>> clips(kNoClip + 1);
+  for (size_t at = 0; at < file.size(); at += size) {
+    const Record r = Record(file).subspan(at, size);
+    const size_t clip = static_cast<size_t>(bits(r, 0, clip_bits) + base);
+    if (clip >= kNoClip) throw Error("motion table: clip number out of range");
+    if (clips[clip].size() < limit) clips[clip].push_back(read(r));
+  }
+  clips[kNoClip] = {T{}};
+  return clips;
+}
+
+template <size_t N>
+void rest_on_shoulder(std::vector<Touch>& touches, const std::array<Rest, N>& rests) {
+  constexpr uint8_t kShoulder = 8;
+  touches.resize(N);
+  for (size_t i = 0; i < N; ++i) touches[i].frame = rests[i].frame, touches[i].ball = rests[i].ball, touches[i].part = kShoulder;
+}
+
+}  // namespace
+
+uint8_t mirrored_part(uint8_t part) {
+  constexpr std::array<uint8_t, 19> kOther{0, 4, 5, 6, 1, 2, 3, 7, 8, 9, 10, 15, 16, 17, 18, 11, 12, 13, 14};
+  return part < kOther.size() ? kOther[part] : part;
+}
+
+MotionInfo read_motion_info(const std::function<std::vector<uint8_t>(std::string_view)>& file) {
+  // Record size, bits of the clip number, its base and the records per clip are the game's (0x1425DC370 and the unpackers).
+  auto touches = by_clip(file("HitData"), 108, 13, 17, 5, touch);
+  rest_on_shoulder(touches[kRunningRestClip], kRunningRest);
+  rest_on_shoulder(touches[kStandingRestClip], kStandingRest);
+  return {by_clip(file("Animation"), 36, 13, 0, 1, clip_end),  touches,
+          by_clip(file("SubHitData"), 32, 11, 97, 6, sub_touch), by_clip(file("JumpData"), 4, 13, 17, 2, jump),
+          by_clip(file("CancelData"), 12, 13, 0, 5, cancel),   by_clip(file("RotData"), 8, 13, 0, 3, body_turn),
+          by_clip(file("FootType"), 4, 13, 16, 20, step)};
+}
+
+}  // namespace pes::anim

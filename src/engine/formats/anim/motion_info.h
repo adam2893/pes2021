@@ -1,0 +1,113 @@
+// What the game knows about each body clip besides its motion: when and where the ball is touched, when it may be left, how far the body turns, which foot
+// stands (common/anime/Mbinfo/bin). One file per table, packed records without a header, little-endian; the first bits hold the clip number less a base.
+// Layouts from the game's unpackers (0x1406AC4D0 to 0x1406AE670) and readers (0x1406AF460 to 0x1406B20C0); docs/me/animation.md.
+// fidelity: every value read here equals the original's reader for every clip (motion_data_check).
+//
+// Lengths are centimetres, frames count 30 per second. A clip without a record of a kind has the record's default: that is what the game computes from
+// a record of zeros. Only what the ported rules read is here; the other tables and fields are described in the notes.
+#pragma once
+#include <array>
+#include <cstdint>
+#include <functional>
+#include <span>
+#include <string_view>
+#include <vector>
+
+#include "formats/anim/clip.h"
+
+namespace pes::anim {
+
+// Parts of the body as the tables number them: 1 to 3 and 4 to 6 the legs (1, 4 foot; probable), 11 to 14 and 15 to 18 the arms. In a mirrored clip left and
+// right change places.
+uint8_t mirrored_part(uint8_t part);
+
+struct ClipEnd {  // Animation
+  int blend_out = 0;          // from this frame on the next movement may take over
+  Point way_at_blend_out;     // of the root; no height
+  Point way_at_first_frame;
+  bool derived = false;       // bit 21 of the second word; meaning not established
+  bool has_derivations = false;
+};
+struct Touch {  // HitData: a touch of the ball that the movement is made for
+  int frame = 0;
+  uint8_t part = 1;
+  int reach_from = 0, reach_to = 0;  // frames in which the body part is drawn to the ball
+  Point reach_target;                // of the body part
+  Point ball;                        // from the root
+  Point way;                         // of the root
+  Point way_step;                    // of the root in the frame of the touch
+  float body_angle = 0;
+  std::array<float, 6> margins{};    // how far the ball may be off: to the sides (0, 1; they change places in a mirrored clip), then not established
+  Point offset;                      // meaning not established
+};
+struct SubTouch {  // SubHitData: another point of the same movement at which the ball may be met
+  int frame = 1;
+  uint8_t touch = 0;  // the Touch it belongs to
+  Point ball, way;
+};
+struct Jump {
+  int from = 0, to = 2;
+};
+struct Cancel {  // the movement may be left for another one here
+  int frame = 0;
+  Point way;
+};
+struct BodyTurn {  // RotData
+  int angle = -878;  // degrees
+  int from = -517, to = 1;
+};
+struct Step {  // FootType: a foot comes down
+  int frame = 0;
+  uint8_t foot = 0;  // 0 to 3
+};
+
+// The game's number for "no clip"; its record counts as one of each kind, with the default values.
+inline constexpr int kNoClip = 4389;
+
+// Records of all clips, those of one clip in the order of the file.
+template <typename T>
+class ClipTable {
+ public:
+  ClipTable() = default;
+  ClipTable(const std::vector<std::vector<T>>& clips) : first_{0} {
+    for (const auto& records : clips) {
+      records_.insert(records_.end(), records.begin(), records.end());
+      first_.push_back(static_cast<uint32_t>(records_.size()));
+    }
+  }
+
+  std::span<const T> of(int clip) const {
+    if (clip < 0 || static_cast<size_t>(clip) + 1 >= first_.size()) return {};
+    return {records_.data() + first_[static_cast<size_t>(clip)], records_.data() + first_[static_cast<size_t>(clip) + 1]};
+  }
+  // The record's default when the clip has none with this number.
+  T at(int clip, size_t number = 0) const {
+    const auto all = of(clip);
+    return number < all.size() ? all[number] : T{};
+  }
+
+ private:
+  std::vector<T> records_;
+  std::vector<uint32_t> first_;
+};
+
+struct MotionInfo {
+  ClipTable<ClipEnd> ends;
+  ClipTable<Touch> touches;
+  ClipTable<SubTouch> sub_touches;
+  ClipTable<Jump> jumps;
+  ClipTable<Cancel> cancels;
+  ClipTable<BodyTurn> turns;
+  ClipTable<Step> steps;
+};
+
+// `file(name)` gives the content of common/anime/Mbinfo/bin/<name>.bin. Throws Error when a size is no multiple of the record's.
+MotionInfo read_motion_info(const std::function<std::vector<uint8_t>(std::string_view name)>& file);
+
+// Frames of the match (`rate` per second, 54 in a normal match) that `clip_frames` take at this playback speed (0x1406AFF30); speeds up to 0 count as 1.
+inline int match_frames(int clip_frames, float speed, float rate) {
+  const float doubled = static_cast<float>(clip_frames) + static_cast<float>(clip_frames);
+  return static_cast<int>(doubled / (speed <= 0.0f ? 1.0f : speed) * (rate / 60.0f) + 0.5f);
+}
+
+}  // namespace pes::anim

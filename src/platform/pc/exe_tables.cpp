@@ -27,6 +27,24 @@ std::vector<int32_t> read_slot_table(const std::string& exe, unsigned n) {
   return t;
 }
 
+std::vector<std::string> read_clip_names(const std::string& exe) {
+  constexpr size_t kClips = 4389, kLongest = 128;
+  const std::string table = pe_read(exe, 0x14351E590, 8 * kClips);
+  if (table.size() != 8 * kClips) return {};
+  std::vector<uint64_t> at;
+  for (size_t i = 0; i < kClips; ++i) at.push_back(pe_u32(table, 8 * i) | static_cast<uint64_t>(pe_u32(table, 8 * i + 4)) << 32);
+  const auto [first, last] = std::minmax_element(at.begin(), at.end());
+  if (*last - *first > 1u << 20) return {};
+  const std::string text = pe_read(exe, *first, *last - *first + kLongest);  // the names lie together
+  std::vector<std::string> names;
+  for (const uint64_t a : at) {
+    const size_t from = a - *first, to = text.find('\0', from);
+    if (from >= text.size() || to == std::string::npos || to == from) return {};
+    names.push_back(text.substr(from, to - from));
+  }
+  return names;
+}
+
 std::vector<pes::competition::RivalPair> read_rival_pairs(const std::string& exe) {
   const std::string raw = pe_read(exe, 0x142991AE0, 0x50 * 8);
   if (raw.size() != 0x50 * 8) return {};

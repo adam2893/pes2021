@@ -22,6 +22,9 @@ namespace pes::platform {
 // DrawPots slot table for n entrants (n*4 bytes of i32); empty if n has no table or the read fails.
 std::vector<int32_t> read_slot_table(const std::string& exe, unsigned n);
 
+// Names of the 4,389 body clips by clip number (pointer table 0x14351E590); empty when one cannot be read. For anim::load_animation_data.
+std::vector<std::string> read_clip_names(const std::string& exe);
+
 // Rival pair table: 0x50 pairs of i32; empty on failure.
 std::vector<pes::competition::RivalPair> read_rival_pairs(const std::string& exe);
 

@@ -1,0 +1,73 @@
+// Animation files made up here (no game data): one clip with two keys, damaged archives, the tables' edges, the name keys.
+#include <bit>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <vector>
+
+#include "formats/anim/motion_info.h"
+#include "formats/anim/selection.h"
+#include "formats/strcode/strcode.h"
+
+using Buf = std::vector<uint8_t>;
+static int failures = 0;
+#define CHECK(c) do { if (!(c)) { std::printf("FAIL line %d: %s\n", __LINE__, #c); ++failures; } } while (0)
+static void put(Buf& b, size_t at, uint32_t v, size_t bytes = 4) { std::memcpy(&b[at], &v, bytes); }
+
+// One clip of 10 frames: the root goes 128 units (1 m) ahead and turns a quarter to the side.
+static Buf archive() {
+  Buf b(0x30 + 0x100);
+  put(b, 4, 1); put(b, 0x20, 0xABCD); put(b, 0x28, 0x30); put(b, 0x2C, 0x100);
+  const size_t clip = 0x30, motion = clip + 0x90, group = motion + 0x20, turn = clip + 0xD0, way = clip + 0xE0;
+  put(b, motion, 1); put(b, motion + 4, 2); put(b, motion + 12, 10); put(b, motion + 20, 0x20);
+  b[group + 4] = 2;
+  put(b, group + 8, uint32_t(turn - group - 8)); put(b, group + 12, 0, 2); b[group + 15] = 12;
+  put(b, group + 16, uint32_t(way - group - 16)); put(b, group + 20, 1, 2); b[group + 23] = 16;
+  // rotation keys of 12 bits: angle, two axis parts, signs, step. The second: half of a half turn around the upward axis (y share 0.99976).
+  b[turn + 5] = 10 >> 1;  // the step, bits 39 to 46
+  uint64_t key = 0x800ull | 0ull << 12 | 0xFFFull << 24;
+  for (int i = 0; i < 39; ++i) if (key >> i & 1) b[turn + size_t(47 + i) / 8] |= uint8_t(1 << ((47 + i) % 8));
+  b[way + 6] = 10; put(b, way + 7 + 4, 0x5800, 2);  // half float 128
+  return b;
+}
+
+int main() {
+  namespace a = pes::anim;
+  const auto clips = a::read_clips(archive());
+  CHECK(clips.size() == 1 && clips[0].key == 0xABCD && clips[0].frames == 10 && clips[0].way.size() == 2 && clips[0].turn.size() == 2);
+  CHECK((clips[0].way_at(10) == a::Point{0, 0, 1} && clips[0].way_at(2.5f) == a::Point{0, 0, 0.25f} && clips[0].way_at(99) == a::Point{0, 0, 1}));
+  CHECK(std::fabs(clips[0].turn_at(10) - 90) < 0.1f && std::fabs(clips[0].turn_at(5) - 45) < 0.1f && clips[0].turn_at(0) == 0);
+  const auto refused = [](size_t at, uint32_t value) {
+    Buf b = archive();
+    put(b, at, value);
+    try { a::read_clips(b); } catch (const a::Error&) { return true; }
+    return false;
+  };
+  CHECK(refused(4, 1000));            // more clips than bytes
+  CHECK(refused(0x2C, 0x1000));       // clip longer than the file
+  CHECK(refused(0x30 + 0x90, 5000));  // groups
+  CHECK(refused(0x30 + 0x90 + 0x20 + 4, 1));  // no way
+
+  const auto empty = [](std::string_view) { return Buf{}; };
+  const a::MotionInfo none = a::read_motion_info(empty);
+  CHECK(none.turns.of(7).empty() && none.turns.at(7).angle == -878 && none.turns.of(a::kNoClip).size() == 1 && none.ends.of(-1).empty() && none.touches.of(3650).size() == 34);
+  const auto too_many = [](std::string_view name) { Buf b(name == "HitData" ? 7 * 108 : 0); return b; };  // seven touches of clip 17
+  CHECK(a::read_motion_info(too_many).touches.of(17).size() == 5);
+  const auto cut = [](std::string_view name) { return Buf(name == "RotData" ? 9 : 0); };
+  try { a::read_motion_info(cut); CHECK(false); } catch (const a::Error&) {}
+  CHECK(a::match_frames(10, 1, 54) == 18 && a::match_frames(10, 0, 60) == 20 && a::match_frames(3, 1.07f, 54) == 5);
+  CHECK(a::mirrored_part(1) == 4 && a::mirrored_part(18) == 14 && a::mirrored_part(40) == 40);
+
+  Buf cells(4 * 18 * 2);
+  put(cells, 4 * 19, 0x2000 | 5);
+  const a::ClipChoices choices(cells);
+  CHECK(choices.at(1, 1).clip == 4 && choices.at(1, 1).mirrored && choices.at(0, 0).clip == -1 && choices.at(2, 0).clip == -1 && choices.at(0, 18).clip == -1 && choices.at(1989, 2).clip == 2484);
+  Buf dribbles(3 * 28);
+  put(dribbles, 28, 1), put(dribbles, 56, 1);  // numbers 0, 1, 1
+  const a::DribbleClips d(dribbles);
+  CHECK(d.group(0, 0, false, 0).size() == 1 && d.group(0, 0, false, 1).size() == 1 && d.group(0, 0, true, 1).empty() && d.group(13, 0, false, 0).empty());  // the last record is not counted
+
+  CHECK(pes::strcode32("run_2_0") == 1914981404u && pes::strcode32("kick_long_4_0_inside_y0_000_punch") == 1649381241u);
+  std::printf("anim: %d failures\n", failures);
+  return failures != 0;
+}

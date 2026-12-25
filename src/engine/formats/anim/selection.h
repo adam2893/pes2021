@@ -1,0 +1,67 @@
+// The tables that the game picks body clips from (common/anime/AnimeTable/bin). Little-endian, records without a header. Layouts from the game's parsers
+// (0x1406AA440, 0x1406AB6A0, 0x1406B2950); docs/me/animation.md. fidelity: every cell equals the original's readers (motion_data_check).
+#pragma once
+#include <cstdint>
+#include <functional>
+#include <span>
+#include <string_view>
+#include <vector>
+
+#include "formats/anim/clip.h"
+
+namespace pes::anim {
+
+struct Choice {
+  int clip = -1;  // -1: none
+  bool mirrored = false;
+};
+
+// Animetable: rows by kind of movement, columns mostly by direction. The code that wants a clip knows row and column.
+class ClipChoices {
+ public:
+  static constexpr int kColumns = 18;
+  ClipChoices() = default;
+  explicit ClipChoices(std::span<const uint8_t> file);
+  Choice at(int row, int column) const;
+
+ private:
+  std::vector<Choice> cells_;
+};
+
+// Slidedribble: movements with the ball. The record's number is made of digits: group a (one), b (two), c (two), d (one; also kept as a flag) and the last two.
+// Names are given where the meaning is established; docs/me/slice-b.md.
+struct DribbleClip {
+  int number = 0;
+  int clip = 0;
+  float angle = 0;  // degrees, two places
+  float word_3 = 0, word_4 = 0, word_5 = 0, word_6 = 0;
+  uint8_t bits_4_15 = 0, bits_4_19 = 0, bits_4_23 = 0, bits_4_27 = 0, bits_4_29 = 0;  // fields of the second word by their first bit
+  uint8_t bits_8_0 = 0;                                                               // and of the third
+  bool bit_8_2 = false, bit_8_4 = false, bit_8_5 = false, bit_8_6 = false, second_kind = false;
+};
+class DribbleClips {
+ public:
+  DribbleClips() = default;
+  explicit DribbleClips(std::span<const uint8_t> file);
+  std::span<const DribbleClip> all() const { return records_; }
+  // Records whose numbers differ in no digit but the first: a and b 0 to 12, d 0 or 1, last 0 to 17.
+  std::span<const DribbleClip> group(int a, int b, bool d, int last) const;
+
+ private:
+  struct Range {
+    uint32_t first = 0, count = 0;
+  };
+  static constexpr int kSide = 13, kLast = 18;
+  std::vector<DribbleClip> records_;
+  std::vector<Range> groups_;
+};
+
+// Parametricblendtable: sets of clips that are mixed by a value, such as the runs from slow to fast.
+struct BlendPart {
+  int clip = 0;
+  float at = 0;
+  bool mirrored = false;  // probable
+};
+std::vector<std::vector<BlendPart>> read_blends(std::span<const uint8_t> file);
+
+}  // namespace pes::anim

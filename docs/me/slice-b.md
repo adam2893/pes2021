@@ -174,3 +174,23 @@ Implementation and confidence are kept apart: "exact" says that the code follows
 
 `pes_host --data <dir> --control <file>`: a text file gives buttons and sticks by frame; one player starts on an empty pitch with a ball. Portable code only, no recording as input. He runs, sprints, stops, turns, collects the ball, dribbles through a change of direction, does one skill move and shoots at
 the goal; the ball follows slice A. Output: one line per frame (position, heading, speed, state, clip, ball), one checksum, and a simple picture of the path on the pitch. Two runs give the same checksum, and a run that is saved and restored in the middle gives it too.
+
+## Progress
+
+### B1 game data: done (2026-12-25)
+
+- `src/engine/formats/anim/` reads the clip archives (way and turn of the root), seven motion tables, `Animetable`, `Slidedribble` and `Parametricblendtable`; `src/engine/anim/`
+  loads all of them through the virtual file system. A clip is found by its name's key, as the game does, so an archive written anew by a tool keeps its numbering. The
+  names are read from the user's executable at run time.
+- **Exact:** `motion_data` compares 300,428 answers of 25 readers of the original (every clip, every record, both mirror states, playback speeds), 54,810 cells, 24,899 dribble records
+  and 95 blend sets: no difference. The recording was made in the emulator from a match image. One edited table in an archive mounted last changes the clip.
+- Two original peculiarities are kept: the last record of `Slidedribble` belongs to no group, and the number 4389 ("no clip") counts as one record of each kind.
+- Not read by the port: Kickinfo, Idletable and Movetable (signature kicks), Freemove, HoldData, pivots, player-specific clips (0x1406B3560), camera and foot tables. They are
+  added when a ported rule needs them.
+
+### Early question: 0x1406F19F0
+
+It is **foot planting**: it follows both feet (joints 3 and 6), pins the one that stands to a point on the ground (height 0.12 x body size) and draws the legs there by inverse
+kinematics; a second part (0x1406FD740) does the same for the standing foot of a kick. **Confirmed** by reading. Switched off for 60 frames in two match images: no player chose another action, the ball stayed
+equal, one outfield player moved by at most 1.7 cm and the goalkeeper by up to 0.9 cm; the other twenty players stayed equal to the last bit (`src/tools/me/drift.py`). So the movement's structure does not depend on
+it. It stays out of slice B as a presentation part with a small known effect; the test is repeated in dribbling, trapping and skill scenes (B-11b).

@@ -35,6 +35,11 @@ add_library(pes_engine STATIC
   src/engine/formats/ftex/ftex.cpp
   src/engine/formats/pesdb/pesdb.cpp
   src/engine/formats/strtab/strtab.cpp
+  src/engine/formats/strcode/strcode.cpp
+  src/engine/formats/anim/clip.cpp
+  src/engine/formats/anim/motion_info.cpp
+  src/engine/formats/anim/selection.cpp
+  src/engine/anim/animation_data.cpp
   src/engine/vfs/vfs.cpp)
 target_include_directories(pes_engine PUBLIC src/engine)
 find_package(ZLIB REQUIRED)  # system libz (macOS and iOS SDKs ship it); nothing is downloaded
@@ -237,6 +242,12 @@ add_test(NAME ball_motion COMMAND ball_motion_test)
 add_executable(match_state_test tests/game/match_state_test.cpp)
 target_link_libraries(match_state_test PRIVATE pes_game pes_engine)
 add_test(NAME match_state COMMAND match_state_test)
+# The animation data against the original's own readers, and a changed table in a later archive.
+add_executable(motion_data_test tests/game/motion_data_test.cpp src/platform/pc/exe_tables.cpp)
+target_include_directories(motion_data_test PRIVATE src/platform)
+target_link_libraries(motion_data_test PRIVATE pes_game pes_engine)
+add_test(NAME motion_data COMMAND motion_data_test)
+set_tests_properties(motion_data PROPERTIES SKIP_RETURN_CODE 77 LABELS game)
 add_executable(ball_motion_replay_test tests/game/ball_motion_replay_test.cpp)
 target_link_libraries(ball_motion_replay_test PRIVATE pes_game)
 add_test(NAME ball_motion_replay COMMAND ball_motion_replay_test)
@@ -262,6 +273,10 @@ add_executable(ball_collision_test tests/game/ball_collision_test.cpp)
 target_link_libraries(ball_collision_test PRIVATE pes_game pes_engine)
 add_test(NAME ball_collision COMMAND ball_collision_test)
 set_tests_properties(ball_collision PROPERTIES SKIP_RETURN_CODE 77 LABELS game)
+add_executable(anim_unit_test tests/engine/anim_unit_test.cpp)
+target_link_libraries(anim_unit_test PRIVATE pes_engine)
+add_test(NAME anim_unit COMMAND anim_unit_test)
+set_tests_properties(anim_unit PROPERTIES LABELS unit)
 add_executable(geom_unit_test tests/engine/geom_unit_test.cpp)
 target_link_libraries(geom_unit_test PRIVATE pes_engine)
 add_test(NAME geom_unit COMMAND geom_unit_test)

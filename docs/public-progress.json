@@ -916,8 +916,8 @@
     {
       "id": "ME",
       "name": "Match engine",
-      "status": "partial",
-      "summary": "The ball and the kick are rebuilt: shots, passes, crosses, headers, free kicks, corners, penalties, goal kicks and throw-ins are computed from the player's abilities, and the ball flies, bounces and hits posts, net and boards as in the original. Players, goalkeepers and decisions still come from recordings, so nothing is playable yet. Next: one player who runs and dribbles.",
+      "status": "active",
+      "summary": "The ball and the kick are rebuilt: shots, passes, crosses, headers, free kicks, corners, penalties, goal kicks and throw-ins are computed from the player's abilities, and the ball flies, bounces and hits posts, net and boards as in the original. Players, goalkeepers and decisions still come from recordings, so nothing is playable yet. This first part is accepted; in work now: one player who runs, controls the ball and dribbles.",
       "reviewed_at": "2026-12-25",
       "track": "reconstruction"
     },

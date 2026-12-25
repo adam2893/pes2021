@@ -27,6 +27,7 @@ inline constexpr uint32_t kCupQuarterFinal = 0x18;     // w28: day index, w2c: t
 inline constexpr uint32_t kCompetitionFinished = 0x1B; // w28: day index, w2c: today, w30: regulation
 inline constexpr uint32_t kPlayerJoined = 0x1C;        // a: player, team: the user club, w28: move kind, w2a: his state before the move (3: youth list)
 inline constexpr uint32_t kLoanEnded = 0x1D;           // a: player
+inline constexpr uint32_t kEmergencySigning = 0x1E;    // team: the user club, which was short of players (ml/user_commands.h emergency_signing)
 inline constexpr uint32_t kPlayerLeft = 0x1F;          // a: player, team: the new club, w28: move kind, w2a: 1 when the fee reaches the held offer value
 inline constexpr uint32_t kPlayerLeftFree = 0x23;      // a: player, team: the new club; kind 0 without a fee
 inline constexpr uint32_t kScoutedSpecial = 0x24;      // a: player, team: his club, w28: search class 6..8, w2a: the value asked for
@@ -36,12 +37,15 @@ inline constexpr uint32_t kBackTiredContinental = 0x2B; // as kBackTired, from a
 inline constexpr uint32_t kBackTiredWorldCup = 0x2C;   // as kBackTired, from the World Cup (34, 35)
 inline constexpr uint32_t kIncomingOffer = 0x2E;       // a: player, team: the buyer
 inline constexpr uint32_t kScoutedPlayers = 0x2F;      // a: the player when there is one, w28: how many
+inline constexpr uint32_t kCoachChanged = 0x30;        // team: the club he leaves, w20: the coach, w24: his id, w28: the day of the year
 inline constexpr uint32_t kGrowthSpurt = 0x33;         // a: player
 inline constexpr uint32_t kSkillLearned = 0x34;        // a: player, w28: the skill's field id (60..107)
 inline constexpr uint32_t kPlayerJoinedNote = 0x36;    // a: player; with kPlayerJoined
 inline constexpr uint32_t kTransferListed = 0x37;      // a: player the manager has put on, or left on, the transfer list
 inline constexpr uint32_t kWindowLastDay = 0x38;       // no payload
 inline constexpr uint32_t kRoleChanged = 0x39;         // a: player, w28: his new role (development phase); from the user development pass
+inline constexpr uint32_t kClubOffer = 0x3B;           // team: the club that offers the manager a post, w2c: today
+inline constexpr uint32_t kRequestRefused = 0x3C;      // team: the club he had asked, w2c: today
 inline constexpr uint32_t kInterestEnded = 0x3F;       // a: player, team: the club whose interest ended without an offer
 inline constexpr uint32_t kRenewalSigned = 0x40;       // a: player
 inline constexpr uint32_t kNewSigning = 0x41;          // a: player, team: the user club, w28: move kind
@@ -127,6 +131,11 @@ void messages_outer_day(World& w, const MlTables& t, bool stop_status_2);
 // SdComponent_OnUserMove (0x140EFC120) for a move from or to the user club: the held contracts (on_user_move), then its messages. A player who
 // leaves: kPlayerLeft, kPlayerLeftFree for a kind-0 move without a fee; his own joining records stay. One who joins: kNewSigning, kPlayerJoined and kPlayerJoinedNote, or kLoanEnded for kind 2.
 void user_club_move(World& w, const UserMoveRecord& m, DealsReport* r = nullptr);
+
+// UserClub_NegotiationAlive (0x140EE7440) != 0: talks about the player in the user's tracker list 0 (he buys), 1 (he sells) or 2 (a renewal). The
+// first slot about him decides, by its last rounds (0x140EE61B0): a contract that is in force or unset does not count. Without a slot: a
+// kTalksEndedByUser or kTalksClosed record about him and that list.
+bool negotiation_alive(const World& w, size_t list, uint32_t player);
 
 // kBigTransfer for a move between other clubs of a player of class 6 or more.
 void big_transfer_message(World& w, uint32_t player, uint32_t from, uint32_t to, bool loan);

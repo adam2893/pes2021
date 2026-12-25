@@ -30,6 +30,8 @@
 #include "competition/xorshift_alt.h"
 #include "competition/filing.h"
 #include "competition/fixtures.h"
+#include "ml/coaches.h"
+#include "ml/manager_offers.h"
 #include "ml/finance.h"
 #include "ml/scenes.h"
 #include "ml/text_tables.h"
@@ -151,6 +153,7 @@ struct Team {
   uint32_t parent = 0xFFFFFFFFu;    // team +0x628: parent club handle (reserve sides); invalid for normal clubs
   int tier = 0;                     // team +0x63C bits 5..8 (the wage rule reads it: (5 - tier) / 20 when non-zero)
   int stadium = -1;                 // team +0x294 (u16): the home stadium id
+  uint16_t coach = kNoCoach;        // team +0x28C: his place in World::coaches
   int64_t cpu_budget = -1;          // transfer model's budget of a CPU club (transfer/club_money.h, ours; the game's CPU clubs have none); -1 = not set yet
   std::vector<uint32_t> roster;     // player indices, team order: the game's squad refs (team +0x14C, count +0x424 bits 16..22), whose order and
                                     // positions they keep (no null ref inside the count in seven dumps); squad_ref() forms the compact ref
@@ -260,9 +263,9 @@ struct World {
   // Invalid during the setup (the lookup then scans for the manager's team), the user club in season (probe 74). Not in the state
   // baseline (world_state.h).
   uint32_t club_job = 0xFFFFFFFFu;
+  uint32_t national_job = 0xFFFFFFFFu;             // EditData +0x1798AB4: the national team he manages; invalid in every capture
   std::vector<pes::team::DevSamplePlayer> dev;     // parallel to players
   std::vector<Match> matches;                      // dated matches, record order
-  std::vector<ManagerMatch> user_history;          // recorded matches (+4 bit 30) of the first user club, record order; dated or not (player_event manager lists). Matches the model plays are not added.
   // The day table's event slots (EditData +0x16038A8 + row x 0x2C4 + 0x234): 365 rows (no 29 February) of 18 dated slots; empty = not
   // held. The one authoritative calendar (session 123): every event read is a dated query over it (ml/calendar.h).
   std::vector<CalendarRow> calendar;
@@ -316,6 +319,10 @@ struct World {
     std::vector<Candidate> noted;             // +0x68: best players kept from leagues whose next season begins before the award; the World's candidates
   };
   std::array<PlayerOfYear, 4> players_of_year;
+  std::vector<Coach> coaches;                      // EditData +0xC4CA0C (ml/coaches.h); empty for a World without them: nobody changes then
+  std::vector<uint16_t> recent_coaches;            // EditData +0x1798BA8: the coaches of the last moves, oldest first
+  std::vector<CoachMove> coach_moves;              // the moves still to be made
+  CoachOfYear coach_of_year;                       // EditData +0x182D388
   std::map<uint32_t, int> squad_meter;             // EditData +0x1674D98 (40 x 0x18): player index -> byte +8, a 0..100 meter MatchSim_PostMatchDraw moves per match (type 15 reads it, 100 = full; meaning guess)
   std::map<int, std::vector<uint32_t>> reg_teams;  // team lists the day driver files (reg 105 / 107: the ICC groups)
   struct LeagueKey { int key = 0; std::vector<uint32_t> teams; };  // a league-type regulation's draw key and live team list
@@ -432,8 +439,10 @@ struct World {
   struct Job {
     uint32_t since = kDateInvalid;          // first day at the club he has now (the last entry of his clubs, EditData +0x17B578C + 20 i, +4)
     uint32_t previous_club = 0xFFFFFFFFu;   // club of the season before this one (his history, +0x17B59E0 + 2,020 i, +0xC); invalid in the first
+    uint16_t country = kNoCountry;          // his nationality (+0x1789464), chosen in the creation menu
     bool operator==(const Job&) const = default;
   } job;
+  ManagerOffers manager_offers;             // who offers him a post (ml/manager_offers.h)
   OwnerObjectives objectives{};  // EditData +0x1818404 (ml/objectives.h), loaded with the finance block
   // Definition +0x34 of each objective (0x1434C4630 + id x 0x38): FUN_140EC27A0's one-shot latch for season tasks in league regulation
   // 0x1E. Process state, not saved: 0 when the executable starts. Not in the state baseline (world_state.h).
@@ -694,7 +703,7 @@ bool create_italy_playoff(World& w, const MlTables& t, std::vector<uint32_t>& re
 // UserMatchMorale, WinterSwitch, WinterDevelopment, WinterWindow and Agents (engineering audit 2026-11-18, section 3.2) only report draws that ran
 // outside any block before; their order and counts are unchanged.
 enum class Block { Match, Weekly, UserPoints, DevSample, MonthPass, Injury, Condition, Boost, Transfer, Scout, UserMatchRoll, KnockoutDraw, Filing,
-                   UserMatchMorale, WinterSwitch, WinterDevelopment, WinterWindow, Agents };
+                   UserMatchMorale, WinterSwitch, WinterDevelopment, WinterWindow, Agents, Coaches };
 const char* block_name(Block b);
 
 // The day the game stops at after `today` (day number): the next day with matches or with a calendar event, except
@@ -730,8 +739,8 @@ struct MlOptions {
   // The daily player-event roll (Block::Transfer). Null = the block draws nothing; set = the real roll with these hooks
   // for the state EditData does not hold (see player_event.h).
   const PlayerEventHooks* player_events = nullptr;
-  // Without `player_events`: the roll on World::player_events with the port's own rules (in-scope test, manager lists 8 / 9 / 13 from
-  // the World); every hook without a port keeps its default and the block reports them (DayReport::unsupported). On in career_options, off in the gates.
+  // Without `player_events`: the roll on World::player_events with the career's own conditions (ml/player_event_career.h). On in career_options,
+  // off in the gates.
   bool player_event_step = false;
   // A7 I2b (docs/a7-path-i-criteria-2026-12-12.md 8.1; with player_event_step): a maturity hit becomes a CPU offer for the user's player
   // (the generator), queued on World::agents.deal_queue and flushed at DailyClubPass's place (ml/agent_queue.h). On in career_options.
@@ -753,6 +762,9 @@ struct MlOptions {
   // Changes the generator stream and the squad's contracts. On since baseline C27 (user approval 2026-12-08, session 101, promoted
   // session 102); off: the C26b behaviour.
   bool user_renewals = true;
+  // Set by run_until, which runs the agents' days of 1 July to 31 August after the step: the user's due deals and the contract station of those
+  // days follow the agents there. Unset: run_day runs them itself on every day.
+  bool summer_days_follow = false;
   // Who answers the story scenes when no person does (ml/scene_automation.h). Null, as in a played career: the host shows and closes them itself
   // (next_scene, close_scene), and run_day throws std::logic_error rather than pass a day with one open.
   SceneAnswer scene_answer;
@@ -990,7 +1002,8 @@ bool season_event_day(const MlTables& t, uint32_t date);
 // retirement set (+0x13C bit 26 flags), small state changes (morale, bits 4/5). Behaviour models: development (each
 // ability draws), regen club and contract, renewals of CPU clubs, the other switch-day deals (transfer_model.h).
 // fidelity: approximate (development.h, transfer_model.h); the draws are not the game's.
-struct SwitchReport { std::vector<AgentPlanEntry> agent_plans;  // diagnostic: the 1 July agents' day (as DayReport::agent_plans)
+struct SwitchReport { std::vector<std::vector<uint32_t>> coach_market;  // the clubs whose coach may be drawn (coach_market_clubs), by the tables before the build
+                    std::vector<AgentPlanEntry> agent_plans;  // diagnostic: the 1 July agents' day (as DayReport::agent_plans)
                     size_t developed = 0, retired = 0, deals = 0, renewed = 0, loans_returned = 0, regens_placed = 0, youth_picks = 0; std::vector<uint32_t> retired_ids;
                     std::vector<uint32_t> left_ids;     // flagged club players that left as free state-4 records instead of being replaced
                     std::vector<uint8_t> on_loan_before;  // +0x14A bit 0 before the loan returns (the post-build part's morale rule)
@@ -998,7 +1011,8 @@ struct SwitchReport { std::vector<AgentPlanEntry> agent_plans;  // diagnostic: t
                     std::vector<uint8_t> departed_month;  // MlOptions::agent_transfers: per departure, the contract month player_leaves cleared
                     std::vector<uint8_t> summer_gate;  // per record: Retirement_PostPlayerLeaves(1)'s IccEligible gate, before the build
                     std::vector<std::string> agent_issues;  // MlOptions::agent_transfers: the agents' unported branches met
-                    std::vector<std::string> unsupported; };  // the switch's other unported game branches met (distinct)
+                    std::vector<std::string> unsupported;  // the switch's other unported game branches met (distinct)
+                    DealsReport user_deals; };  // the user's deals due on 1 July and the contract station's pass
 
 // The game's order (correction C2, FINDINGS 2026-11-19; probe 48 draw log): run_season_switch_pre (loan returns, renewals, switch-day
 // deals), then the build (run_season_build with season_team_keys taken from the world at that point: the squads after the step's moves,

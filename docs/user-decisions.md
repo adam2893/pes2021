@@ -2,6 +2,18 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 148, **automatic careers and the manager's post** (2026-12-25, user: "yes" to three rules, each for careers that run without a person; a played career waits for the manager). They are automation policy, not behaviour of the original:
+  - Offers are left to pass unless a script chooses one.
+  - The existing long reference runs report a dismissal but keep the club.
+  - The new runs for changes of post carry out the dismissal and take the first open offer on the last possible day; without an offer the run stops with a report.
+- Session 147, **S1e plan approved** (2026-12-25, user; a pasted text beginning "Approved."): seven packages, two combined integrations, focused checks while working, automation first. S1d stays closed; S1D-12 belongs to S1e. Package A starts at once. Further requirements:
+  - Policies for the manager's decisions stay apart from the original's rules, as with the answers to scenes.
+  - Scripted careers can take other job offers, change clubs, accept national teams, resign and be dismissed. Long regression runs must not end early because of an automatic dismissal nobody asked for.
+  - For a change of post every affected subsystem and every field is accounted for: preserved, reset or rebuilt.
+  - Before the user is asked to sit at the machine: find out whether a career can be loaded and its menus recognised in the separate laboratory copy of the game. Shared machine and test chain are agreed with the match-engine session.
+  - Runtime-confirmed, emulator-confirmed and static-only stay apart. Unreadable code, approximations and remaining differences are recorded as exact-fidelity obligations; no invented substitute, no weaker criteria.
+  - Saving while a scene waits is refused today: tracked under S2, and to be established whether the original differs.
+  - S1e is not widened beyond its agreed scope. After package A: revised estimate, findings, technical blockers, runtime needs and only the decisions that need the user.
 - Match-engine session, **slice A accepted, slice B starts, fidelity policy** (2026-12-25, user; "Approved." and a pasted text). Full list: `docs/me/README.md` 37 to 44.
   - Merge `worktree-match-engine` into master, push, dashboard, checks after the merge. Slice A is accepted within its scope and limits; open cases go to later slices (`docs/s1b-obligations.md`, section "Match engine").
   - **Fidelity policy for the project:** a faithful, working, playable and extendable reconstruction comes first. Exact reconstruction is preferred where practical and in proportion, but no general acceptance requirement; behavioural and mixed parts are allowed where exactness would cost far too much and the play is checked

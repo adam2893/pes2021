@@ -1,0 +1,5 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-25, S1e package B: docs/s1e-inventory.md 5 and 6; private-reference/s1e/notes.md)
+0x140f6ab10	CoachMarket_MakeDueMoves	probable	no	drops the moves dated later than the day, takes first the chains that start with a move to no club, then the rest, and makes each closed ring (decompile; nine captured rings replayed)
+0x140f6b170	CoachMarket_FollowRing	probable	no	recursive: appends the move that fills the club the last one left until none is found or the first comes again (decompile)
+0x140f6b320	CoachMarket_FindMoveFrom	probable	no	the due move whose club left is the given move's new club, else an invalid record (decompile)
+0x140fd8630	SpecialCoachTitleSet_NoteFinal	probable	no	(match): a final of competition 4, 35 or 1 of the day notes the winner's coach and whether it is the manager (decompile; notes of the captures equal)

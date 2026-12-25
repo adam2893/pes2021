@@ -171,7 +171,7 @@ std::vector<PlayerEventPost> roll_player_events(const std::vector<PlayerEventCan
       if (day.deadline_hours < 3) return;
       days += 12 - day.deadline_hours;
     }
-    if (hooks.in_lineup && hooks.in_lineup(e.player)) { erase(e.player); return; }
+    if (hooks.in_exchange && hooks.in_exchange(e.player)) { erase(e.player); return; }
     if (days < e.param) return;
     if (hooks.on_draw) hooks.on_draw(e.player, 0);
     const bool hit = int(below(10000)) < int(tb.rows[size_t(e.type)].p_mature * 10000.0f);

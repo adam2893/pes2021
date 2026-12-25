@@ -64,5 +64,8 @@ pes::competition::SortReport sort_regulation_standings(const World& w, int reg, 
 // The regulation's whole table, best first, with positions: the clubs holding a slot of it in team id order, then sorted; a split league's
 // (type 6) from the tables of its phases (Competition_Standings_UpdateAggregate).
 std::vector<pes::competition::StandingsRow> standings_table(const World& w, int reg);
+// The table as the game's runtime block holds it: standings_table once it has been sorted, which is with the regulation's first match, or at once in a
+// second phase that carries points over. Before that every position is -1 and the rows have the order of the club list (29 tables of a captured block).
+std::vector<pes::competition::StandingsRow> held_standings_table(const World& w, int reg);
 
 }  // namespace pes::ml

@@ -1,0 +1,5 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-25, S1e package C: docs/s1e-inventory.md 2 and 3)
+0x140fa1980	UserCoachAgent_NationRankLess	guess	no	comparator of national teams by the ranking of nations (decompile; used in the World Cup years of the national offers)
+0x140fa2d30	UserCoachAgent_AnswerOwnRequestThunk	probable	no	thunk of UserCoachAgent_AnswerOwnRequest (machine code)
+0x140fa54b0	UserCoachAgent_RemoveClubsThatMayNot	probable	no	erases the clubs UserCoachAgent_ClubMayOffer refuses from a list (decompile; compared through the offers of the port)
+0x1415463d0	Competition_WorldCup_PlaceHolders	probable	no	teams on the qualifying places in the groups of the five World Cup qualifications, regulations 36 to 40: the first +0x304 bits 20..23 rows of each child table (decompile; compared through the national offers of 2021 and 2025)

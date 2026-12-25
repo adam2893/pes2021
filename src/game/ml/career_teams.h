@@ -34,6 +34,8 @@ struct TeamFile {  // one Team.bin record as the creation reads it
   bool pool_first = false; // Team.bin bit 675 -> team record +0x420 bit 25 (Pesdb_LoadTeams, read 2026-11-22)
   int tier = 0;
   int stadium = 0;         // Team.bin u16 at 0x3C
+  uint32_t coach = 0;      // Team.bin +0
+  bool favoured_coach = false;  // Team.bin bit 672
   std::vector<int> keys;   // entry-table keys listing the team, ascending (club_slot)
   uint32_t rank = 0;       // clubs: rank in the club ranking built from the files (1 = best), 0 = not ranked
   int rank_byte = 0;       // clubs: club_rank_byte of that rank
@@ -46,6 +48,7 @@ struct BuiltTeams {
   std::vector<uint32_t> club_ranking;          // World::club_ranking: ranked club handles, best first
   std::vector<World::ClubRankPoints> club_rank_points;  // World::club_rank_points: base = current = the strength, no bonus (every record of the creation captures)
   std::map<uint32_t, int> club_rank_byte;      // World::club_rank_byte: handle -> rank byte
+  std::vector<Coach> coaches;                  // World::coaches: one per team, then the manager's two; without the line-up of the club's coach he replaces
 };
 
 // `clubs`: the club records in their record order (platform::ml_club_records). `others`: every other ML team (nations and special

@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-25",
-  "focus": "Management lifecycle (S1e) is being planned: job offers, changing clubs, national teams, dismissal and the coach market. The news and story stage (S1d) is closed.",
+  "focus": "Management lifecycle (S1e): coaches change clubs, and clubs and national teams offer the manager a post. In work: moving to another club, managing a national team, and dismissal.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -433,10 +433,10 @@
   ],
   "left": [
     {
-      "group": "Next: management lifecycle (S1e)",
+      "group": "In work: management lifecycle (S1e)",
       "items": [
-        "Job offers, moving to another club, national teams and dismissal, with their messages and scenes.",
-        "The coach market at the start of each transfer window, and the coach of the year."
+        "Accepting a job offer and moving to another club, managing a national team, and dismissal, with their messages and scenes.",
+        "Long test careers with changes of club, both posts at once and a dismissal."
       ]
     },
     {
@@ -893,7 +893,7 @@
       "id": "S1e",
       "name": "Management lifecycle",
       "status": "active",
-      "summary": "Job offers, changing clubs, national teams, dismissal and the coach market. The plan is being prepared.",
+      "summary": "The computer clubs' coaches now change clubs in January and July, a coach of the year is chosen, and clubs and national teams offer the manager a post by the game's rules. In work: accepting an offer and moving, managing a club and a national team at once, and dismissal.",
       "reviewed_at": "2026-12-25",
       "track": "reconstruction"
     },

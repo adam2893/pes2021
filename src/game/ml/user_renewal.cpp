@@ -231,6 +231,7 @@ std::optional<RenewalOffer> create_renewal(const World& w, const MlTables& t, co
 void renewal_prune_entries(World& w) {
   const Team* u = w.user_team();
   std::erase_if(w.deals.asked_better, [&](uint32_t p) { return !u || std::find(u->roster.begin(), u->roster.end(), p) == u->roster.end(); });
+  std::erase_if(w.deals.offer_policy, [&](const auto& e) { return !u || std::find(u->roster.begin(), u->roster.end(), e.first) == u->roster.end(); });
   for (auto it = w.deals.entry_state.begin(); it != w.deals.entry_state.end();) {
     if (u && std::find(u->roster.begin(), u->roster.end(), it->first) != u->roster.end()) ++it;
     else it = w.deals.entry_state.erase(it);

@@ -1,0 +1,2 @@
+# addr	kind	name	confidence	reviewed	evidence (2026-12-25, S1e package A)
+0x142bff300	table	Scenario_Dismiss_PointsLimit	probable	no	4 x 4 int32 in .rdata: 7,7,5,5 / 7,5,5,2 / 7,5,2,0 / 5,5,2,0; row by the club rank class (+14: 7 and more, 5-6, 3-4, less), column by the strength class; the most points after league round 5 for the ultimatum, 0 never (decompile of 0x1421A0960, file bytes)

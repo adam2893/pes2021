@@ -62,7 +62,6 @@ const std::map<std::string, std::string>& replaced_by() {
             {"calendar.day_matches", "K6"},
       {"match.reg", "K6"}, {"match.round", "K6"}, {"match.date", "K6"}, {"match.home", "K6"}, {"match.away", "K6"}, {"match.rules", "K6"},
       {"match.result", "K6"}, {"match.hour", "K6"}, {"match.minute", "K6"}, {"match.night", "K6"}, {"match.venue", "K6"}, {"match.lineup", "K6"},
-      {"user_history.size", "K6"},  // derived from the built match table (empty at creation) when BuildSeason runs
       {"ranking.nation", "K4 national squads"},
   };
   return m;
@@ -128,6 +127,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   w.club_ranking = bt.club_ranking;
   w.club_rank_points = bt.club_rank_points;
   w.club_rank_byte = bt.club_rank_byte;
+  w.coaches = bt.coaches;
   w.last_results.emplace();  // no season of any competition is finished yet
   const auto bp = pes::ml::build_players(files, clubs);
   w.players = bp.players;
@@ -217,10 +217,20 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   for (pes::ml::Team& t : w.teams) if (pes::ml::is_club_team(t)) t.captain = pes::ml::load_captain(t, w.players, file_captains);
   // Original Lineup: the user club's load captain byte is the file squad's (Pesdb_LoadTeams, before RebuildFromList replaces the squad;
   // the strip and the refill leave +0x251 as it is), so it indexes the new squad (probe 62: index 10, the dump's captain)
-  uint8_t user_captain_byte = pes::ml::squad_detail::kEmpty;
-  if (const auto cl = clubs.find(club); original_lineup && cl != clubs.end() && cl->second.captain)
+  uint8_t file_captain_byte = pes::ml::squad_detail::kEmpty;
+  if (const auto cl = clubs.find(club); cl != clubs.end() && cl->second.captain)
     for (size_t k = 0; k < cl->second.roster.size() && k < pes::ml::squad_detail::kEmpty; ++k)
-      if (cl->second.roster[k] == cl->second.captain) { user_captain_byte = uint8_t(k); break; }
+      if (cl->second.roster[k] == cl->second.captain) { file_captain_byte = uint8_t(k); break; }
+  const uint8_t user_captain_byte = original_lineup ? file_captain_byte : pes::ml::squad_detail::kEmpty;
+  // The club's own coach, whom the manager replaces, keeps the line-up of the load: the file's positions, every slot its own number, the file's captain
+  // (the free record of every captured career that has not changed the club).
+  for (size_t i = 0; i < w.teams.size(); ++i)
+    if (w.teams[i].user) {
+      pes::ml::Coach& own = w.coaches[i];
+      if (const auto p = positions.find(club); p != positions.end()) own.pos = p->second;
+      for (size_t k = 0; k < own.slots.size(); ++k) own.slots[k] = uint8_t(k);
+      own.captain = file_captain_byte;
+    }
   // Original Lineup: MLSetup_Run's Team_AutoSelectLineup on the user team ran before BuildRankings, so the pass sees its captain and map
   if (original_lineup)
     for (pes::ml::Team& t : w.teams)
@@ -396,11 +406,10 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   if (same_refs) {
     w.matches = base.matches;
     w.day_matches = base.day_matches;
-    w.user_history = base.user_history;
     if (!rating.complete()) w.nation_ranking = base.nation_ranking;
     c.notes.push_back("dump-sourced references copied as they are: player record order and team handles equal the base World");
   } else {
-    c.notes.push_back("NOT copied (player or team order differs from the base World): matches, day table, user history"
+    c.notes.push_back("NOT copied (player or team order differs from the base World): matches, day table"
                       + std::string(rating.complete() ? "" : ", national ranking"));
   }
   if (rating.complete()) c.provenance["ranking.nation"] = Source::Files;
@@ -468,7 +477,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   pes::ml::followers_setup(w, tables);
   pes::ml::scenes_reset_season(w, tables.scenes);
   w.title_races.clear();
-  w.job = {w.season_start, pes::competition::kInvalidTeamHandle};
+  w.job = {w.season_start, pes::competition::kInvalidTeamHandle, settings.nationality};
   c.provenance["finance.fans"] = c.provenance["finance.rank"] = Source::Files;
   // 6b. K9: the creation day's ML_DayStep_Outer before BuildSeason. It runs when the creation date is the season start (a January
   //     start: probes 62b and 62c show its club pass and item 1; probe 62, created 1 July for a 1 August start, shows neither, and its S0
@@ -509,12 +518,6 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     c.rng = rng;
     for (auto& [f, src] : c.provenance)
       if (f.rfind("match.", 0) == 0 || f == "calendar.day_matches") src = Source::Derived;
-    // user_history is the match table's recorded records (+4 bit 30) with the user club on a side (PlayerEvent_Manager_BuildLists). The
-    // build's records hold no result, so it is empty (as in the probe 52, 58 and 60 dumps: no recorded record at creation).
-    w.user_history.clear();
-    if (std::any_of(w.matches.begin(), w.matches.end(), [](const pes::ml::Match& m) { return m.recorded; }))
-      c.issues.push_back("a built match is recorded: its lineup is not modelled, user_history incomplete");
-    c.provenance["user_history.size"] = Source::Derived;
     c.notes.push_back("BuildSeason run from the constructor's S0: match and day tables built (K6)");
   }
   for (const auto& [f, src] : c.provenance)

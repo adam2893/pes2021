@@ -274,6 +274,8 @@ CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& e
     f.country = int(t.country);
     f.tier = int(t.tier);
     f.stadium = t.stadium;
+    f.coach = t.coach;
+    f.favoured_coach = t.favoured_coach;
     if (const auto k = keys.find(t.id); k != keys.end()) f.keys.assign(k->second.begin(), k->second.end());
     if (const auto c = clubs.find(t.id); c != clubs.end()) { f.rank = c->second.rank; f.rank_byte = c->second.rank_byte; f.strength = c->second.strength; }
     return f;

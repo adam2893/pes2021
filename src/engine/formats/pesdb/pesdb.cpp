@@ -89,7 +89,7 @@ std::vector<Team> parse_teams(const uint8_t* d, size_t n) {
   std::vector<Team> out(raw.size() / kTeamSize);
   for (size_t i = 0; i < out.size(); ++i) {
     const uint8_t* r = &raw[i * kTeamSize];
-    out[i].first_dword = u32(r);
+    out[i].coach = u32(r);
     out[i].id = u32(r + 8);
     out[i].country = bit_field(r, kTeamSize, 562, 9);
     out[i].category = bit_field(r, kTeamSize, 636, 4);  // dword +0x4C >> 28, as Pesdb_BuildEntryTable reads it
@@ -98,6 +98,7 @@ std::vector<Team> parse_teams(const uint8_t* d, size_t n) {
     out[i].national = bit_field(r, kTeamSize, 671, 1) != 0;
     out[i].selection = bit_field(r, kTeamSize, 669, 1) != 0;
     out[i].pool_first = bit_field(r, kTeamSize, 675, 1) != 0;
+    out[i].favoured_coach = bit_field(r, kTeamSize, 672, 1) != 0;
     out[i].stadium = uint16_t(r[0x3c] | r[0x3d] << 8);
     out[i].name = cstr(r + 0x170, 70);
     out[i].raw.assign(r, r + kTeamSize);

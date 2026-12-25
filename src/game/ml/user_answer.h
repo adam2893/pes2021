@@ -58,9 +58,10 @@ bool sale_object_present(const World& w);
 // One posted round of a user offer (the U1 submit, in post order). `rng` null: an answer due today is queued instead (reported).
 // `anchor`: the negotiation's +24 contract for ComAgent_AnswerGuard, used only by an answer sent at once (path L's exercise; shortcut: the
 // handle is not stored in Negotiation, so a queued or later answer of that negotiation uses the round's contract, upgrade if a producer
-// other than the exercise needs it).
+// other than the exercise needs it). `agreed`: the agent's order to agree (+0xAE8 = 2, 0x140EEAB10), which the emergency signing gives for
+// its own offer; read by an answer sent at once.
 void deliver_negotiation(World& w, const MlTables& t, const Negotiation& n, uint32_t today, pes::competition::Xorshift128* rng,
-                         DealsReport* r, std::vector<std::string>* issues, const Contract* anchor = nullptr);
+                         DealsReport* r, std::vector<std::string>* issues, const Contract* anchor = nullptr, bool agreed = false);
 // ComAgent_SendDueNegotiations for `today`.
 void send_due_negotiations(World& w, const MlTables& t, uint32_t today, pes::competition::Xorshift128& rng, DealsReport* r,
                            std::vector<std::string>* issues);

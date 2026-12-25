@@ -33,6 +33,7 @@
 #include "formats/pesdb/pesdb.h"
 #include "match/match_day.h"
 #include "ml/awards.h"
+#include "ml/coaches.h"
 #include "ml/players_of_year.h"
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
@@ -1014,6 +1015,67 @@ int dayrules(const char* edit, const char* exe) {
         std::printf(" %zu", y.noted.size());
         for (const auto& c : y.noted) std::printf(" %u %d %d", c.player, c.points, c.reg);
       }
+      std::printf(" %u %u %u %u\n", rng.s[0], rng.s[1], rng.s[2], rng.s[3]);
+    } else if (cmd == "market") {  // the coaches' moves of a day: date, generator
+      competition::Xorshift128 rng;
+      std::cin >> w.date >> rng.s[0] >> rng.s[1] >> rng.s[2] >> rng.s[3];
+      w.coach_moves.clear();
+      ml::draw_coach_moves(w, ml::coach_market_clubs(w), ml::make_date(2020, 1, 1), rng);
+      std::printf("K");
+      for (const auto& m : w.coach_moves) std::printf(" %u %u %u %d", m.coach, m.to, m.from, int(ml::day_number(m.date) - ml::day_number(ml::make_date(2020, 1, 1))));
+      std::printf(" %u %u %u %u\n", rng.s[0], rng.s[1], rng.s[2], rng.s[3]);
+    } else if (cmd == "offers") {  // a day of offers to the manager: date, its only calendar event, his club, nation and country, clubs with an open offer,
+                                    // the club he asked (0: none), generator. Out: count and teams of the clubs, of the nations, count and (id, team) of the mails
+      competition::Xorshift128 rng;
+      int event = 0;
+      size_t n = 0;
+      uint32_t asked = 0;
+      std::cin >> w.date >> event >> w.club_job >> w.national_job >> w.job.country >> n;
+      w.manager_offers = {};
+      for (size_t i = 0; i < n; ++i) { uint32_t team = 0; std::cin >> team; w.manager_offers.clubs.push_back({team, w.date, w.date}); }
+      std::cin >> asked >> rng.s[0] >> rng.s[1] >> rng.s[2] >> rng.s[3];
+      if (asked) w.manager_offers.request = {{asked, w.date}};
+      w.manager_club = w.club_job;
+      // The mark of the manager's club stays where the captured tables were sorted with it (it breaks ties); the offers read the post, not the mark.
+      w.day = ml::calendar_row(w.date);
+      auto& row = w.calendar[size_t(w.day)];
+      const auto held = row;
+      row = {};
+      row[0] = {uint16_t(event), 0xFFFF, w.date};
+      w.messages.assign(200, ml::new_message(0xFF));
+      static const auto derbies = pes::platform::read_derbies((std::filesystem::path(exe).parent_path() / "Data").string());
+      auto with = t;
+      with.derbies = derbies;
+      ml::manager_offers_day(w, with, w.date, rng);
+      std::printf("O");
+      for (const auto* l : {&w.manager_offers.clubs, &w.manager_offers.nations}) {
+        const size_t from = l == &w.manager_offers.clubs ? n : 0;
+        std::printf(" %zu", l->size() - from);
+        for (size_t i = from; i < l->size(); ++i) std::printf(" %u", (*l)[i].team);
+      }
+      const auto mails = size_t(std::count_if(w.messages.begin(), w.messages.end(), [](const auto& m) { return m.id != 0xFF; }));
+      std::printf(" %zu", mails);
+      for (size_t i = 0; i < mails; ++i) std::printf(" %u %u", w.messages[i].id, w.messages[i].team);
+      std::printf(" %u %u %u %u\n", rng.s[0], rng.s[1], rng.s[2], rng.s[3]);
+      row = held;
+    } else if (cmd == "coachyear") {  // a day of the coach of the year: date, its only calendar event, the block, generator
+      competition::Xorshift128 rng;
+      int event = 0;
+      auto& y = w.coach_of_year;
+      std::cin >> w.date >> event;
+      for (auto* q : {&y.published, &y.decided}) std::cin >> q->coach >> q->club >> q->national;
+      std::cin >> y.year;
+      for (auto& c : y.winners) std::cin >> c.coach >> c.by_user;
+      std::cin >> rng.s[0] >> rng.s[1] >> rng.s[2] >> rng.s[3];
+      w.day = ml::calendar_row(w.date);
+      auto& row = w.calendar[size_t(w.day)];
+      row = {};
+      row[0] = {uint16_t(event), 0xFFFF, w.date};
+      ml::coach_of_year_day(w, rng);
+      std::printf("Z");
+      for (const auto* q : {&y.published, &y.decided}) std::printf(" %u %u %u", q->coach, q->club, q->national);
+      std::printf(" %d", y.year);
+      for (const auto& c : y.winners) std::printf(" %u %d", c.coach, c.coach != ml::kNoCoach && c.by_user);
       std::printf(" %u %u %u %u\n", rng.s[0], rng.s[1], rng.s[2], rng.s[3]);
     } else if (cmd == "terms") {
       uint32_t player = 0, value = 0;

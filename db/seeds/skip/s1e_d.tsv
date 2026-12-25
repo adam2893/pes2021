@@ -1,0 +1,5 @@
+# addr	reason (2026-12-25, S1e package D)
+0x140f2f5a8	site in PlayerEvent_DailyStep_ML 0x140F2F350: the test of a player's tracker entry before his events
+0x140b6ec19	site in the listing window's code: switch over its four rows and their texts
+0x140cc28c6	site in UI_Negotiation_OnChoice 0x140CC19D0: "no renewal" sets the entry to state 3, clears the listing bits and closes the talks
+0x141321e51	site in MLSetup_InitMorale: a bit mask 0xFEF3FFFF, found by the scan for message ids; no message

@@ -24,7 +24,7 @@ const Team* World::user_team() const {
 }
 
 const char* block_name(Block b) {
-  static const char* n[] = {"match", "weekly", "userpoints", "dev", "month", "injury", "condition", "boost", "transfer", "scout", "usermatch", "kodraw", "filing", "usermorale", "winterswitch", "winterdev", "winterwindow", "agents"};
+  static const char* n[] = {"match", "weekly", "userpoints", "dev", "month", "injury", "condition", "boost", "transfer", "scout", "usermatch", "kodraw", "filing", "usermorale", "winterswitch", "winterdev", "winterwindow", "agents", "coaches"};
   return n[int(b)];
 }
 
@@ -47,7 +47,15 @@ ManagerInput manager_input(const World& w, const pes::team::RatingTables& rating
   ManagerInput in;
   const Team* ut = w.user_team();
   if (!ut) return in;
-  in.matches = w.user_history;
+  // The match table's results of the user club (0x140F64D90).
+  for (const Match& m : w.matches) {
+    if (!m.has_result || (m.home != ut->handle && m.away != ut->handle)) continue;
+    ManagerMatch& mm = in.matches.emplace_back();
+    for (size_t s = 0; s < mm.lineup.size(); ++s) {
+      const Match::ResultEntry& e = m.result[s / 17][s % 17];
+      mm.lineup[s] = {e.ref >> 32 ? (e.ref & 0xFFFF) | (e.ref >> 32) << 16 : 0, e.played ? e.rating : 0};
+    }
+  }
   // BuildLists: slot j of the formation's map (40 bytes) names a squad index, beyond the squad it is a null ref.
   for (size_t j = 0; j < ut->roster.size(); ++j) {
     const size_t idx = j < ut->slots.size() ? ut->slots[j] : 0xFF;

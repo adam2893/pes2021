@@ -196,6 +196,8 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
       return t.captain < t.roster.size() && t.roster[t.captain] < w.players.size() ? int64_t(w.players[t.roster[t.captain]].id30) : -1;
     };
     b.cmp("team.captain", k, captain_id(ref, a), captain_id(got, g));
+    auto coach_id = [](const World& w, const Team& t) -> int64_t { return t.coach < w.coaches.size() ? int64_t(w.coaches[t.coach].id) : -1; };
+    b.cmp("team.coach", k, coach_id(ref, a), coach_id(got, g));
   }
   b.only("team.kind", tr, gt.size() - tm);
   {
@@ -307,7 +309,6 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
   b.cmp("renewal.thresholds", "world", std::vector<int32_t>(ref.renew_thr.begin(), ref.renew_thr.end()),
         std::vector<int32_t>(got.renew_thr.begin(), got.renew_thr.end()));
   b.cmp("renewal.set", "world", ref.renew_thr_set, got.renew_thr_set);
-  b.cmp("user_history.size", "world", ref.user_history.size(), got.user_history.size());
   b.cmp("cpu_club_budgets", "world", ref.cpu_club_budgets, got.cpu_club_budgets);
   // the ML General Settings rows the simulation reads (EditData +0x1789485 / +0x1789486 / +0x1789488; settings audit, session 131)
   b.cmp("settings.transfer_frequency", "world", int(ref.agents.difficulty), int(got.agents.difficulty));

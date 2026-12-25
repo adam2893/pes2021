@@ -2,9 +2,8 @@
 // bounds). Part 2 (needs PES_DATA and PES_PRIVATE, skips the part otherwise): probe 45, 68 logged days, 1303 draws
 // (PE lines: player record index, type, Below(10000) result). Each day's world is the dump taken at its start (days
 // 324..364 have dumps 1..20; the January and February days reuse dump 20 with +0x13C bits 4 and 5 cleared, see below).
-// The model is driven with the logged results as the generator; pending events and the manager-list types come from
-// the log (shortcut documented in player_event.h); the manager lists of types 8, 9 and 13 are computed from the day's
-// dump (build_manager_lists), those of types 10 and 16 come from the log. What is checked: gates, record order, type
+// The model is driven with the logged results as the generator; pending events and the refused renewals of type 10 come from
+// the log; every other condition is the career's own (ml/player_event_career.h), so a type the game did not draw must not hold. What is checked: gates, record order, type
 // order, hit stop, the age-curve condition (18), the date windows (8, 9, 10, 13, 16, 19), the draw counts, and that the
 // players drawn for types 8, 9 and 13 are in the computed lists.
 #include <algorithm>
@@ -24,6 +23,10 @@
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 #include "ml/calendar.h"
+#include "ml/awards.h"
+#include "ml/player_event_career.h"
+#include "ml/regulation_queries.h"
+#include "ml/user_renewal.h"
 
 using namespace pes::ml;
 static int fails = 0;
@@ -161,7 +164,7 @@ static bool has_interest_message(const std::vector<uint8_t>& e, uint32_t player,
 // ---- Part 3: probe 46, the pending-event list kept by the port. 8 steps, 21 Feb to 11 Mar 2022. The state starts at the
 // logged vector of step 0 (DSV2: 0x2C-byte records, eleven dwords: ref index, id, 5 team handles, type | days << 8,
 // date, value, flag in the low byte of the last) and runs the real roll, the maturity draw and the cleanup from there.
-// Only the manager lists of types 10 and 13 come from the log (the tracker object was not dumped, see player_event.h).
+// Only the list of type 10 comes from the log (the state of the talks was not dumped); every other condition is the career's own.
 struct Draw { bool pm = false; uint32_t player = 0; int type = 0; uint32_t r = 0; };
 struct Step { int day = 0; uint32_t date = 0; std::vector<Draw> draws; std::vector<PendingEvent> list; };
 
@@ -199,7 +202,7 @@ static std::vector<Step> read_log46(const std::string& path) {
   return out;
 }
 
-static void probe46(const std::string& priv, const PlayerEventTables& pe, const pes::team::RatingTables& rt) {
+static void probe46(const std::string& priv, const PlayerEventTables& pe, const MlTables& tab) {
   const std::string dir = priv + "/probe46/";
   auto steps = read_log46(dir + "run46.log");
   CHECK(steps.size() == 8);
@@ -212,7 +215,7 @@ static void probe46(const std::string& priv, const PlayerEventTables& pe, const 
   for (size_t s = 0; s < 8; ++s) {
     const auto w = pes::platform::load_ml_world(slurp(dir + "edit46_" + std::to_string(s + 1) + ".bin"));
     const auto cands = player_event_candidates(w);
-    const ManagerLists lists = build_manager_lists(manager_input(w, rt));
+    const ManagerLists lists = build_manager_lists(manager_input(w, tab.rating));
     const Step& st = steps[s];
     // The last step's end date is not in the log: 12 March (the first date that reproduces its draws).
     PlayerEventDay day;
@@ -225,7 +228,9 @@ static void probe46(const std::string& priv, const PlayerEventTables& pe, const 
     for (const auto& d : st.draws) if (!d.pm) logged.insert({d.player, d.type});
     PlayerEventHooks hk;
     hk.state = &state;
-    hk.manager = [&](int ty, uint32_t p) { return ty == 8 || ty == 9 || ty == 13 ? lists.member(ty, p) : logged.count({p, ty}) > 0; };
+    const CareerEventConditions career(w, tab, day.today);
+    day.user_league_complete = career.league_complete();
+    hk.manager = [&](int ty, uint32_t p) { return ty == 10 ? logged.count({p, ty}) > 0 : career.member(ty, p); };
     for (const auto& d : st.draws) if (!d.pm && (d.type == 8 || d.type == 9 || d.type == 13)) { ++l46_drawn; l46_in += lists.member(d.type, d.player); ++l46_type[d.type]; }
     // A hit is dropped when FUN_140f66610 finds no club for the record (probe 46: 294, type 19; 10 of 11 hits kept): the
     // club candidates are not derived, so the test takes the outcome from the log's next list.
@@ -293,8 +298,7 @@ static void probe46(const std::string& priv, const PlayerEventTables& pe, const 
 // Each step starts from the logged vector, runs the real cleanup and maturity code with the maturity outcome and the hits read from the
 // next logged vector, and the surviving records are compared with it. Records the log shows as new are the (unlogged) roll hits.
 // The user roster for the cleanup comes from the dump of the step (days 170 to 194, dumps 1 to 25), the last dump for the later steps; earlier steps assume everyone stays.
-static void probe47(const std::string& priv, const PlayerEventTables& pe, const pes::team::RatingTables& rt) {
-  (void)rt;
+static void probe47(const std::string& priv, const PlayerEventTables& pe, const MlTables& tab) {
   const std::string dir = priv + "/probe47/";
   auto steps = read_log46(dir + "run47.log");
   CHECK(steps.size() == 74);
@@ -377,6 +381,7 @@ static void probe47(const std::string& priv, const PlayerEventTables& pe, const 
     const auto& r = pe.rows[15];
     const pes::ml::World* w177 = world_of(177);
     const auto& pl = w177->players[312];
+    CHECK(CareerEventConditions(*w177, tab, w177->date).league_complete());
     CHECK(w177->squad_meter.count(312) && w177->squad_meter.at(312) > 99);  // the meter condition of type 15 holds for the hit's player (and for 14 others of the user squad)
     std::printf("  type 15 row: p %.3f days %d..%d state3 %d mature %.2f; player 312 on 27 June: age %d days_out %d cond %d morale %d w13c %08x f14a %x\n", double(r.p), r.lo, r.hi, int(r.allow_state3), double(r.p_mature), pl.age, pl.days_out, pl.cond, pl.morale, pl.w13c, pl.f14a);
   }
@@ -389,10 +394,76 @@ static void probe47(const std::string& priv, const PlayerEventTables& pe, const 
   CHECK(steps_ok >= 71);
 }
 
+// The conditions no capture draws (static reading), on probe 47's dump of 27 June 2022: the league is over, the new season not yet built.
+static void career_conditions(const MlTables& tab, const std::string& priv) {
+  World w = pes::platform::load_ml_world(slurp(priv + "/probe47/edit47_8.bin"));
+  const uint32_t july = make_date(2022, 7, 14), october = make_date(2022, 10, 14);
+  const uint32_t p = w.user_team()->roster[0], q = w.user_team()->roster[1];
+  const int league = first_league_regulation(w, w.manager_club);
+  const auto member = [&](int type, uint32_t date = 0, const MlTables* t = nullptr) {
+    return CareerEventConditions(w, t ? *t : tab, date ? date : july).member(type, p);
+  };
+
+  for (int type : {1, 2, 5, 6, 10, 14, 17}) CHECK(!member(type));
+  CHECK(event_tracker_gate(w, p) == 0);
+  w.deals.offer_policy[p] = kOffersAboveValue;
+  CHECK(member(1) && member(2) && member(5) && event_tracker_gate(w, p) == 0);
+  w.deals.offer_policy[p] = kRefuseOffers;
+  CHECK(!member(1) && !member(2) && !member(5) && event_tracker_gate(w, p) == 2 && event_tracker_gate(w, q) == 0);
+  w.deals.entry_state[p] = kEntryRefused;
+  CHECK(member(10) && event_tracker_gate(w, p) == 2);
+  w.deals.entry_state[p] = kEntryNoRenewal;
+  CHECK(!member(10) && event_tracker_gate(w, p) == 1);  // asked before the offers
+
+  // The league's eleven, and the same when the league is over.
+  w.awards[league] = {{award::kFirstOfEleven - 1, p}, {award::kFirstOfEleven, q}};
+  CHECK(!member(6) && !member(14));
+  w.awards[league] = {{award::kLastOfEleven, p}};
+  CHECK(member(6) && member(14) && CareerEventConditions(w, tab, july).league_complete());
+  const auto played = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& m) { return m.reg == league; });
+  CHECK(played != w.matches.end());
+  if (played == w.matches.end()) return;
+  const Match kept = *played;
+  played->played = played->recorded = false;
+  CHECK(member(6) && !member(14) && !CareerEventConditions(w, tab, july).league_complete());
+  *played = kept;
+
+  // The seven best of a club that goes down.
+  MlTables all_down = tab;
+  for (auto& row : all_down.kickoff.rows) row.relegated = 40;
+  const std::vector<uint32_t> best = build_manager_lists(manager_input(w, tab.rating)).top_rated;
+  const CareerEventConditions down(w, all_down, july), stays(w, tab, july);
+  for (size_t i = 0; i < best.size(); ++i) CHECK(down.member(17, best[i]) == (i < 7) && !stays.member(17, best[i]));
+
+  // The contract runs to the day before the window after the next one: from July that is 31 December.
+  const auto until = [&](uint32_t year, uint32_t month) { w.players[p].contract_year = year; w.players[p].contract_month = month; };
+  until(2022, 11);
+  CHECK(!member(4));
+  until(2022, 12);
+  CHECK(member(4));
+  // On the loan list at the club he belongs to, in a window.
+  w.players[p].loan_owner = w.players[p].team0;
+  CHECK(member(20) && !member(20, october));
+  w.players[p].loan_owner = w.teams[w.teams[0].handle == w.manager_club ? 1 : 0].handle;
+  CHECK(!member(20));
+
+  // An interest that led to an offer lasts as long as the talks or the agent's queued offer; a player offered in exchange is out of it.
+  CHECK(offer_talks_over(w, p) && !in_exchange_talks(w, p));
+  w.agents.deal_queue.push_back({p});
+  CHECK(!offer_talks_over(w, p));
+  w.agents.deal_queue.clear();
+  Contract tc;
+  tc.kind = kContractTeam; tc.buyer = w.teams[0].handle; tc.subject = w.manager_club; tc.player = p; tc.members = {q};
+  const uint16_t id = register_contract(w.deals.station, tc, 1);
+  w.deals.lists[1].push_back({{{{{id, 1, kDateInvalid, kDateInvalid}}}}});
+  CHECK(!offer_talks_over(w, p) && !in_exchange_talks(w, q));  // list 1 holds other clubs' players
+  w.deals.lists[0] = w.deals.lists[1];
+  CHECK(in_exchange_talks(w, q) && !in_exchange_talks(w, p));
+}
+
 // IA1-3 (docs/integrated-audit-criteria-2026-12-12.md): MlOptions::player_event_step equals the explicit-hook path over a local state with
-// the same rules (in-scope test, manager lists built from the world at the block), step by step from probe 46's first dump.
-static void world_step(const std::string& data, const std::string& priv) {
-  const auto tab = pes::platform::read_ml_tables(data + "/../PES2021.exe");
+// the same rules (in-scope test, the career's conditions at the block), step by step from probe 46's first dump.
+static void world_step(const MlTables& tab, const std::string& priv) {
   World a = pes::platform::load_ml_world(slurp(priv + "/probe46/edit46_1.bin"));
   World b = a;
   CHECK(a.user_team() && a.player_events.pending.empty());
@@ -407,11 +478,12 @@ static void world_step(const std::string& data, const std::string& priv) {
     oa.player_event_step = true;
     DayReport rpa;
     run_day(a, tab, ra, &rpa, oa);
-    std::optional<ManagerLists> lists;
+    std::optional<CareerEventConditions> career;
     const Team* ut = b.user_team();
     PlayerEventHooks hk;
     hk.state = &local;
-    hk.manager = [&](int ty, uint32_t p) { if (!lists) lists = build_manager_lists(manager_input(b, tab.rating)); return lists->member(ty, p); };
+    hk.manager = [&](int ty, uint32_t p) { if (!career) career.emplace(b, tab, b.date); return career->member(ty, p); };
+    hk.matured_gone = [&](uint32_t p) { return offer_talks_over(b, p); };
     hk.in_scope = [&](uint32_t p) { return p < b.players.size() && p < b.dev.size() && (b.players[p].team0 == ut->handle || b.dev[p].state == 3); };
     MlOptions ob;
     ob.sim_user_matches = true;
@@ -431,9 +503,7 @@ static void world_step(const std::string& data, const std::string& priv) {
       const PendingEvent& x = a.player_events.pending[i]; const PendingEvent& y = local.pending[i];
       same = x.player == y.player && x.type == y.type && x.param == y.param && x.date == y.date && x.matured == y.matured;
     }
-    const bool reported = std::any_of(rpa.unsupported.begin(), rpa.unsupported.end(), [](const std::string& u) { return u.rfind("player events:", 0) == 0; });
-    const bool reported_b = std::any_of(rpb.unsupported.begin(), rpb.unsupported.end(), [](const std::string& u) { return u.rfind("player events:", 0) == 0; });
-    steps_ok += same && reported && !reported_b;
+    steps_ok += same;
     posts += rpa.player_events.size();
   }
   for (const auto& e : a.player_events.pending) flagged += e.matured;
@@ -456,8 +526,8 @@ int main() {
   const auto pe = pes::platform::read_player_event_tables(std::string(data) + "/../PES2021.exe");
   CHECK(pe.complete());
   CHECK(pe.rows[19].lo == 5 && pe.rows[19].hi == 15 && pe.rows[21].p == 1.0f);
-  const auto rt = pes::platform::read_rating_tables(std::string(data) + "/../PES2021.exe");
-  CHECK(rt.complete());
+  const auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
+  CHECK(tab.rating.complete());
   const std::string dir = std::string(priv) + "/probe45/";
   const auto days = read_log(dir + "run45.log");
   CHECK(days.size() == 68);
@@ -488,8 +558,10 @@ int main() {
     day.event_date = calendar_event_dates(w);
     day.today_has_event_5_or_8 = calendar_has_event(w, 5, day.today) || calendar_has_event(w, 8, day.today);
     hk.pending = [&](uint32_t p) { return !logged.count(p); };
-    const ManagerLists lists = build_manager_lists(manager_input(w, rt));
-    hk.manager = [&](int ty, uint32_t p) { return ty == 8 || ty == 9 || ty == 13 ? lists.member(ty, p) : logged_pairs.count({p, ty}) > 0; };
+    const ManagerLists lists = build_manager_lists(manager_input(w, tab.rating));
+    const CareerEventConditions career(w, tab, day.today);
+    day.user_league_complete = career.league_complete();
+    hk.manager = [&](int ty, uint32_t p) { return ty == 10 ? logged_pairs.count({p, ty}) > 0 : career.member(ty, p); };
     for (const auto& r : d.pe) if (r[1] == 8 || r[1] == 9 || r[1] == 13) { ++list_drawn[r[1]]; list_in[r[1]] += lists.member(r[1], uint32_t(r[0])); }
     std::vector<std::pair<uint32_t, int>> model;
     hk.on_draw = [&](uint32_t p, int ty) { model.push_back({p, ty}); };
@@ -529,8 +601,9 @@ int main() {
     CHECK(list_drawn[ty] == list_in[ty]);
   }
   CHECK(n_days > 40);
-  probe46(priv, pe, rt);
-  probe47(priv, pe, rt);
-  world_step(data, priv);
+  probe46(priv, pe, tab);
+  probe47(priv, pe, tab);
+  career_conditions(tab, priv);
+  world_step(tab, priv);
   return fails ? 1 : 0;
 }

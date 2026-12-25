@@ -35,6 +35,7 @@ constexpr int kEventSummerWindowStart = 3;  // Calendar_TransferWindowOpen: even
 constexpr int kEventWinterWindowStart = 6;
 constexpr uint8_t kEntryRequested = 1;  // tracker entry state: renewal requested
 constexpr uint8_t kEntryRefused = 2;    // tracker entry state: the club's condition failed
+constexpr uint8_t kEntryNoRenewal = 3;  // tracker entry state: the manager refuses to renew (ml/user_commands.h refuse_renewal)
 constexpr int kRenewalScoreOpen = -20;  // a request opens when the score is above this (or the squad is small)
 constexpr size_t kRenewalSmallSquad = 11;  // team rating byte (+1060 bits 16-22 = the squad count) at or under this opens a request
 // Option kinds in the creator's order.

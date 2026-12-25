@@ -19,6 +19,7 @@ struct KickCommand {
   uint8_t through = 0;    // the way of a through pass: 2 through the air. The other values are not established
   bool as_aimed = false;  // nobody helps with direction and length
   bool chip = false;
+  bool turned = false;    // a pass while he looks elsewhere (KickWish::turned_pass; meaning not established)
   bool no_spin = false;   // asked for; needs less than full power
   KickRecord wish;        // what else is wanted from the kick
 

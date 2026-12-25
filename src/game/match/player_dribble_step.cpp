@@ -53,10 +53,10 @@ bool DribbleRules::new_step(bool stay, bool enters) {
     start += 2;
   } else if (straight(column)) {
     if (w.pace != 2 && std::fabs(turn) < 3.0f && ball_kmh() > 22.0f) {
-      const float off = turn_between(math::direction_degrees(s.mean_steps[0]), direction(ball_in(1), ball_in(2)));
+      const float off = turn_between(math::direction_degrees(last_step()), direction(ball_in(1), ball_in(2)));
       if (std::fabs(off) < 5.625f && level(ball_in(frames(20) + 1), p.position) > 2.5f) looks_for_start = false;
       start = 6;
-    } else if (d.step == DribbleStep::step_23) {
+    } else if (d.step == DribbleStep::received_moving) {
       start = 6;
     } else {
       const Vec3 left = from_body(s.around.left_foot), right = from_body(s.around.right_foot);
@@ -71,7 +71,7 @@ bool DribbleRules::new_step(bool stay, bool enters) {
         else if (foot == 3) late = right.z + 10.0f > left.z && right.y < 0.2f;
         else start = foot == 0 ? 0 : 7, decided = true;
       }
-      if (!decided) start = late && s.settled_frames >= frames(4) && s.around.match.frame - s.around.match.touch_frame >= frames(16) ? 16 : 0;
+      if (!decided) start = late && s.action_frames >= frames(4) && s.around.match.frame - s.around.match.touch_frame >= frames(16) ? 16 : 0;
     }
   }
   start = std::clamp(start, 0, frames(20));
@@ -273,7 +273,7 @@ bool DribbleRules::wants_new_step() const {
   const bool plain = !series_is(d.series, {3, 4, 5, 8, 10});
   if (straight(d.turn_class) && std::fabs(w.turn) > 28.0f && plain) return true;
   if (d.turn_class >= 7 && d.turn_class <= 10 && ((order.manner == 2 && plain) || w.stops)) return true;
-  return (std::fabs(turn_between(d.asked_way, w.way)) > 22.5f && !series_is(d.series, {5, 10})) || w.shields;
+  return (std::fabs(turn_between(d.asked_way, w.asked_way)) > 22.5f && !series_is(d.series, {5, 10})) || w.shields;
 }
 
 // From which frame on the present step may be left.
@@ -282,16 +282,13 @@ int32_t DribbleRules::earliest_leave() const {
   const int32_t out = blend_out(p.clip), touch = touch_frame(p.clip, s.touch);
   int32_t leave = cancels.empty() ? out : frame_of(cancels.back().frame);
   if (touch >= leave) ++leave;
-  if (d.series != DribbleSeries::halt && leave > 0) {   // at least so much of a second
-    const int32_t clip = p.clip;
-    const float angle = turn_angle(clip, p.mirrored);
-    float least = 0.5f;
-    if (one_of(clip, {634, 610})) least = 0.45f;
-    else if (one_of(clip, {550, 587, 544, 548, 641})) least = 0.425f;
-    else if (one_of(clip, {832, 831, 844, 828})) least = 0.75f;
-    if (one_of(clip, {622, 618})) leave = static_cast<int32_t>(rate() * (same_side(angle, turn_between(p.facing, w.way)) ? 0.45f : 0.5f));
-    else if (static_cast<float>(leave) < rate() * least) leave = static_cast<int32_t>(rate() * least);
-  }
+  if (d.series == DribbleSeries::halt) return leave;
+  float least = 0.5f;   // at least so much of a second
+  if (one_of(p.clip, {634, 610})) least = 0.45f;
+  else if (one_of(p.clip, {550, 587, 544, 548, 641})) least = 0.425f;
+  else if (one_of(p.clip, {832, 831, 844, 828})) least = 0.75f;
+  if (one_of(p.clip, {622, 618})) leave = static_cast<int32_t>(rate() * (leave > 0 && same_side(turn_angle(p.clip, p.mirrored), turn_between(p.facing, w.asked_way)) ? 0.45f : 0.5f));
+  else if (leave > 0 && static_cast<float>(leave) < rate() * least) leave = static_cast<int32_t>(rate() * least);
   if (p.clip == 550 && order.next != 151) leave = out;
   return leave;
 }
@@ -303,7 +300,7 @@ void DribbleRules::stepping() {
   int32_t leave = earliest_leave(), to = turn_to(p.clip);
   if (angle_of_clip == 0.0f && to > out) to = leave;
   if (cancels.size() < 2 && straight(d.turn_class)) {
-    if (angle(d.goal_way, w.way) < 11.25f && d.next_pace == w.pace) leave += frames(6);
+    if (angle(d.goal_way, w.asked_way) < 11.25f && d.next_pace == w.pace) leave += frames(6);
     else if (!cancels.empty()) leave = frame_of(cancels.front().frame);
   }
   if (leave > 0 && leave <= touch) leave = one_of(p.clip, {532, 600}) ? touch : touch + 1;
@@ -324,7 +321,7 @@ void DribbleRules::stepping() {
     if (!order.chases) next = true;
     else if (d.pace < 2 && ball_speed > s.around.kmh && ball_speed > 16.0f && distance > 0.7f) urgent = next = true;
   }
-  if (angle_of_clip != 0.0f && now < to && d.step != DribbleStep::stopping_ball && angle(d.goal_way, w.way) < 22.5f && (w.pace != 2 || d.pace == 2) && !one_of(p.clip, {550, 587, 544, 548})) next = false;
+  if (angle_of_clip != 0.0f && now < to && d.step != DribbleStep::stopping_ball && angle(d.goal_way, w.asked_way) < 22.5f && (w.pace != 2 || d.pace == 2) && !one_of(p.clip, {550, 587, 544, 548})) next = false;
 
   if (now >= leave && !(p.clip >= 741 && p.clip <= 749) && !(p.clip >= 4023 && p.clip <= 4026)) adapt_clip_speed();
   const bool anew = wants_new_step();
@@ -336,7 +333,7 @@ void DribbleRules::stepping() {
       enter(DribbleStep::waiting);
     } else {
       new_step(false);
-      result.pace = running_pace(w.pace);
+      change_pace(running_pace(w.pace));
     }
     return;
   }
@@ -362,7 +359,7 @@ void DribbleRules::stepping() {
     bool fresh = off <= 22.5f && speeds && !series_is(d.series, {2, 3, 4, 7, 8, 12});
     if (!fresh) {
       if (s.around.kmh <= ball_speed || distance >= 0.6f || off >= 22.5f) {
-        const Vec3 step = s.mean_steps[0];
+        const Vec3 step = last_step();
         Vec3 me = p.position;
         go(me, p.facing, static_cast<float>(frames(14)) * std::sqrt(step.x * step.x + step.y * step.y + step.z * step.z));
         fresh = order.chases && level(ball_in(frames(30) + 1), me) > 1.75f;
@@ -371,7 +368,7 @@ void DribbleRules::stepping() {
       }
     }
     new_step(!(fresh || urgent));
-    result.pace = running_pace(w.pace);
+    change_pace(running_pace(w.pace));
     return;
   }
   d.looks = 3;
@@ -397,19 +394,24 @@ void DribbleRules::turn_with_clip(int32_t touch, int32_t from, int32_t to, float
 
 void DribbleRules::touch_ball() {
   result.touches = true;
+  const MoveMatch& match = s.around.match;
+  const bool of_another = match.touch_player != s.around.player || match.touch_kind == 13;
+  result.meets = !(of_another && match.frame - match.touch_frame <= frames(10)) && !one_of(p.clip, {532, 600});
   const int32_t touches = static_cast<int32_t>(animation.info.touches.of(p.clip).size());
   if (touches > 1 && s.touch != touches - 1) {
+    kick_to_second_touch();
     result.touch = s.touch + 1;
     d.pace = 0;
     return;
   }
-  if (step_is({9, 18})) return;
+  if (step_is({9, 18})) return kick_to_stop();
   const bool back = d.turn_class < 3 || d.turn_class > 14;
   if (series_is(d.series, {0, 3, 4, 8})) {
     if (back && (d.pace == 1 || d.pace == 2)) --d.pace;
   } else if (series_is(d.series, {2, 7, 12})) {
     d.pace = !back;
   }
+  kick_ahead();
 }
 
 // The same step at another pace: its clip goes on as another one from the same time on.
@@ -441,7 +443,7 @@ void DribbleRules::exchange_clip(int32_t touch) {
   start({clip, p.mirrored, 0.13333334f, s.clip_speed, start_at});
 }
 
-bool DribbleRules::may_change(int32_t last, int32_t column, int32_t pace, float way) const {
+bool DribbleRules::may_change(int32_t last, int32_t column, int32_t pace) const {
   const int32_t now = played(), was = d.turn_class;
   const float t = static_cast<float>(now) / rate();
   const bool speeding = series_is(d.series, {3, 4});
@@ -450,7 +452,7 @@ bool DribbleRules::may_change(int32_t last, int32_t column, int32_t pace, float 
   if (!w.stops && w.faces && !straight(column) && was >= 6 && was <= 11) may = true;
   const bool across = (was <= 2 && column >= 15) || (was >= 15 && column <= 2), turns = !w.stops || w.faces;
   bool allowed = false;
-  if (now <= last && was != column && angle(way, d.goal_way) > (straight(was) ? 16.875f : 22.5f) && turns && !across && may && was != 4 && was != 13) allowed = !series_is(d.series, {7, 8});
+  if (now <= last && was != column && angle(w.asked_way, d.goal_way) > (straight(was) ? 16.875f : 22.5f) && turns && !across && may && was != 4 && was != 13) allowed = !series_is(d.series, {7, 8});
 
   const auto beside = [&](int32_t to, std::initializer_list<int32_t> from) { return column == to && one_of(was, from); };
   const bool nearly = (column >= 7 && column <= 10 && straight(was)) ||
@@ -528,7 +530,7 @@ bool DribbleRules::change_step() {
         ((between(was, 1, 7) && between(column, 10, 16)) || (between(was, 10, 16) && between(column, 1, 7))))
       return missing(), true;
   }
-  if (now >= last || !may_change(last, column, pace, way)) return false;
+  if (now >= last || !may_change(last, column, pace)) return false;
   if (w.shields || step_is({20, 21})) return missing(), true;
   if (!w.stops && !turns_freely()) turn = cut_turn(turn), way = from + turn, column = turn_class(turn);
   if (((between(was, 5, 7) && between(column, 1, 3)) || (between(was, 10, 12) && between(column, 14, 16))) && std::fabs(turn) < 135.0f) {

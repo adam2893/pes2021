@@ -103,5 +103,6 @@ struct Kick {
   Vec3 spin;      // as launch_ball takes it
 };
 Kick solve_kick(const KickRecord& record, const KickSetting& setting);
+KickRecord as_given(KickRecord record, const Kick& kick);  // the solved kick as the ball takes it
 
 }  // namespace pes::match

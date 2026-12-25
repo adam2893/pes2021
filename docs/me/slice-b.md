@@ -50,6 +50,12 @@ Each function is counted once, in the first part that needs it.
 - "Ran" counts what was executed for outfield players in six match images and two steered scenes, mostly in their first frame. It is a low lower limit: no trap and no skill move happened, and the tool missed code in later frames (repaired since, not repeated).
 - **Slice A for comparison:** 53,276 instructions identified, 47,286 ported.
 - The earlier figure of 60,798 for slice B counted the entry functions only.
+- **Correction for B6 (2026-12-26):** the table counts the kick's actions but not the rules that choose and play the clip of a kick: another 133 functions with 31,621 instructions (class `match::anime::action::Kick`). Five commanded kicks traced in the
+  emulator (short pass, long pass and shot from standing, pass and shot out of a run) ran 107 functions and 16,247 instructions: 12,142 of the clip rules and 4,105 of the request. The estimate of 3 to 4 hours for B6 was therefore too low; expect 8 to 11.
+  **What B6 takes:** the request of a steered player, the picture of the situation, the test whether a clip fits, the choice of clip, row and column for balls on the ground, run-up, pull to the ball, steps, contact and end. **What it reports as missing:**
+  kicks at balls in the air (0x1408272A0, 0x14082D2D0), an opponent in the way (0x14082C5D0, slice C), the rescue on the goal line (0x140831EA0), and the requests the computer and set pieces make (slice D).
+  **State (2026-12-26):** what a player sees before he kicks (`kick_situation.h`, 0x140833CD0) is ported: 200 made-up situations on a recorded match image gave 200 equal results, random numbers included. The way
+  round the opponents (0x1406D9A90) and the frame in which somebody else will touch the ball are taken from the original in this check and are not worked out by the port. Next: the choice of the clip (0x1408364D0, 0x140829E80).
 - Reading of the running part is far ahead of the rest: highest speed, change of speed, steering, 12 of 24 movement states, turns, slips and the way from clip to position are read, the numbers among them compared with the original (`animation.md`).
 
 **Which functions matter for the match** (offline test: one function of the original returns at once, all recorded areas of 22 players and the ball are compared over 12 frames, two images):
@@ -95,12 +101,12 @@ Hours are my own working time at the measured pace of slice A (4,400 instruction
 | B4 | **Commands:** sticks and buttons to messages, messages to requests | none | 3 | function level, all 19 classes |
 | | *First visible result:* a player runs over the pitch by command | B1 to B4 | about 18 in total | |
 | B5 | **Dribbling:** three states, touches, change of direction with the ball | B3, slice A | 8 to 9 | function level; 6,000 recorded dribble and trap steps |
-| B6 | **Kick by command:** shot, short and long pass of a steered player without a receiver | B4, slice A | 3 to 4 | function level; offline steered scenes |
+| B6 | **Kick by command:** shot, short and long pass of a steered player without a receiver | B4, slice A | 3 to 4; corrected 2026-12-26: 8 to 11 | function level; offline steered scenes |
 | | *Demonstration of slice B:* run, dribble, kick | B1 to B6 | about 30 in total | |
 | B7 | **Receiving and trapping** | B5 | 7 to 9 | recorded traps, 330 clips of traps |
 | B8 | **Skill moves** | B5 | 3 | offline and scripted lab scenes |
 | B9 | **Integration:** player step inside `MatchState`, swap test, followed recordings, planted faults, gates, report | all | 4 to 6 | full gates once |
-| | **Total** | | **42 to 51** | |
+| | **Total** | | **42 to 51**; corrected 2026-12-26: 47 to 58 | |
 
 The count of slice A was too small by a factor of 3.6 because it left out what the entry functions call. This one follows every direct call. What it can still miss are calls through tables of methods; with those the total could reach about 60 hours.
 
@@ -185,8 +191,75 @@ the goal; the ball follows slice A. Output: one line per frame (position, headin
 - **Exact:** `motion_data` compares 300,428 answers of about 30 functions of the original (34 kinds of question; every clip, every record, both mirror states, playback speeds), 54,810 cells, 24,899 dribble records
   and 95 blend sets: no difference. The recording was made in the emulator from a match image. One edited table in an archive mounted last changes the clip.
 - Two original peculiarities are kept: the last record of `Slidedribble` belongs to no group, and the number 4389 ("no clip") counts as one record of each kind.
-- Not read by the port: Kickinfo, Idletable and Movetable (signature kicks), Freemove, HoldData, pivots, player-specific clips (0x1406B3560), camera and foot tables. They are
-  added when a ported rule needs them.
+- Not read by the port: Kickinfo, Idletable and Movetable (signature kicks), Freemove, HoldData, pivots, camera and foot tables, and the clips that replace others for single
+  players (0x1406B3560, by player) or motion styles (0x1406B3780). Those two tables only hold corner, free kick, penalty, standing and celebration styles, nothing about running.
+  They are added when a ported rule needs them.
+
+### B2 body: done (2026-12-25)
+
+`player_body` turns clips into place and direction: start of a clip, start in step with the old one, crossfades with clips that go on fading, mixed runs, repeating clips, turns
+spread over frames, and the way to a place that replaces a player's own steps (0x141EB39A0, 0x141EB3900). **Behavioural:** own mixing, not the original's animation engine.
+
+- Chained over 120 frames from three recorded moments (4,322 steps): 100 %, 99.1 % and 99.4 % of the steps within 0.1 mm, every heading within 0.05 degrees.
+- Some rules read where his feet and head are and where his trunk points. All four come from posing the bones of the clip on the game's own skeleton
+  (`body_anim_skel.ask`, loaded through the virtual file system). The feet lie within 1 mm of the original's, the trunk within 0.015 degrees. **Behavioural** in three places:
+  the head is 2 to 8 cm off (extra gestures and looks); during a touch the original pulls the foot to the ball, up to 20 cm, which is not modelled; and crossfades.
+- **Known differences:** a third clip that starts while two others still overlap (0.5 % of the steps, below 15 mm in all); a slow twist of the trunk in the original, up to
+  18 degrees and never more than 0.7 a frame, which follows nothing that was found; gestures of the upper body in a double crossfade (1 to 2 mm a frame).
+- **Not modelled:** players within 1 m of each other (slice C), slide, limit and height of the body (0x141EB38F0, 0x141EB3AC0, a+1176), eased turns, body modes 2 and 3.
+
+### B3 movement rules: done (2026-12-25)
+
+All 24 movement states and the frame around them (0x1406B8340): **exact**. 10,200 made-up situations on five recorded moments equal, random numbers included. State 11 does nothing in the original
+either. Left out: a goalkeeper's own way of moving (0x140708750), the estimate of the way to a stop (only decisions of the computer read it), gestures.
+
+"Speed" in the rules has two meanings: his last real step, or the mean of the last **ten** steps (0x141EB50B0 with any number from 2 to 19).
+
+### B4 commands: done (2026-12-25)
+
+Buttons and sticks, message, action request, movement rules, body. The controller is plain values, and decisions of the computer can later enter as commands or as requests.
+
+- 8,640 made-up frames of the original's own units (0x1408AC500, 0x1408B7160) give the same messages; 110 requests of the running game are equal to the bit: **exact** for moving and dribbling.
+- Speed asked of a steered player (0x1409F4580): style 7 with class 4 gives 1.0, otherwise the class gives 0, 0.3, 0.3, 0.6 or 1.0 (table 0x1434A2E10).
+- Demonstration: `pes_host --control docs/me/control-example.txt`.
+
+### B5 dribbling
+
+The rules of action 4 (0x1425E2440: begin 0x1407BB320, choose 0x1407B37D0, end 0x1407B3650, own kick 0x1407A5650, may leave 0x1407B9280), the foot that meets the ball
+(0x1406EDCE0) and the change between moving and dribbling (0x1406EEA90). Demonstration: `pes_host --control docs/me/dribble-example.txt`.
+
+- **Rules and touch, exact:** made-up situations on a recorded moment with seeds that were never used while porting: 2,000 cases, **1,757 equal, 7 different, 236 not compared** because the case enters
+  something that is not ported. The 7 differ in the last digit of a place or a pace. (Seeds 31 to 34 of `src/tools/me/dribble_check.py`, steps 0 to 9, 11, 13, 22, 23.) The same comparison inside three running
+  dribbles of 270 frames: 662 frames compared, **all 662 equal**; 52 frames enter something not ported (50 of them shielding) and in 96 the original's computer moves the player, because no
+  command was given (`src/tools/me/dribble_live.py`).
+- **Followed player (B-9):** the port starts from one frame of the real game, gets the same commands and moves player and ball by itself (`src/tools/me/player_follow.py`). Seven recordings on one match image,
+  four with the ball. From the first frame on:
+
+  | recording | frames | frames with the same clips | distance after 1 s | after 2.5 s | why it parts |
+  |---|---|---|---|---|---|
+  | dribble a | 269 | 143 | 0.0 cm | 0.1 cm | 2 mm in the body change a bounce of the ball, and that grows |
+  | dribble b | 230 commanded | 230 | 0.0 cm | 0.1 cm | then no command: the original's computer takes over |
+  | dribble c | 269 | 194 | 0.1 cm | 0.2 cm | the original goes over to action 93 (a stop with a trick) for one frame |
+  | dribble d | 108, then he loses the ball | 64 | 0.0 cm | not reached | an opponent touches him (slice C) |
+  | run a | 224 commanded | 224 | 0.0 cm | 0.0 cm | then no command |
+  | run b | 219 commanded | 151 | 0.0 cm | 0.0 cm | asked to turn by 180.07 degrees; the clip for the other side is taken |
+  | run c | 269 | 269 | 0.0 cm | 6.1 cm | does not part |
+
+  Started at every new step instead, the median number of frames with the same clips is 63, 83, 77.5 and 30 for the dribbles and 101.5, 42 and 139 for the runs. **The proposed limit of B-9 (5 seconds, 99 percent the
+  same clips, 10 cm) is met by run c only; a dribble reaches 2.5 seconds.** The differences that were looked into came from
+  things listed as not ported, with two exceptions: in dribble a 2 mm of the body grow through a bounce of the ball, and in run b the asked direction (180.07 degrees behind him) lies on the boundary between two
+  clips, 43 and 55, and the port takes the other one.
+- **For B8:** a stop with a trick leaves the dribble for action 93 for one frame (0x1407C44A0, allowed by 0x1406B4580), and in the next frame the held stick begins a new dribble. It needs the wish for a trick in
+  the request, or a turn of at least 150 degrees at 18.4 km/h or more. The port stays in the dribble instead.
+- **Two findings about the start of a run** (0x1407BEC50): it cancels a turn asked for a moment before in the same frame, so the body keeps its direction; and the pace is only changed (0x141AF5100) while a run
+  is already playing.
+- The foot meets the ball if the foot joint is within 0.4 m of it (0.62 m in a changed step) and the ball is lower than 0.5 m. The touch is dated one frame later.
+- A dribble ends by itself and hands over to movement; movement hands over to a dribble only for the owner of the ball. The port takes the last toucher as the owner.
+- **Not ported, reported through `DribbleResult::missing`:** shielding (task 5, 0x1407B2D60), duels, high balls, skill moves, crossing steps 14 to 17, steps 12, 20, 21, 24 and turning
+  stops 10 and 18. Not reported: the idle clips 914 to 919, which are left out. Two flags of
+  `dribble.o` (memory offsets +0xa and +0xb) are fixed to the values of the shipped file: a mod that changes them has no effect.
+- **Correction:** the message of commit 5f23d673 says "1,562 of 1,569 cases equal, 3 of the other 7 in the last digit, seeds not used while porting". Right is: 1,563 equal, 6 different,
+  431 not compared, and those seeds had been used to find the last errors.
 
 ### Early question: 0x1406F19F0
 

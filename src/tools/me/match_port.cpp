@@ -37,6 +37,8 @@ void ball_state(const Memory& m, BallState& s) {
   m(44, s.no_spin_sequence), m(116, s.no_spin), m(117, s.no_spin_kind), m.as<int32_t>(120, s.surface), m(124, s.rotation);
 }
 
+}  // namespace
+
 void ball_path(const Memory& m, BallPath& p) {
   m(0, p.peak), m(12, p.slow_place), m(24, p.peak_height), m(28, p.drops.position), m(64, p.drops.frames), m(76, p.drop_on_pitch);
   m(80, p.bounces.position), m(116, p.bounces.frames), m(128, p.bounced), m(130, p.slow_frames), m(132, p.frames), m(136, p.points);
@@ -53,6 +55,7 @@ void ball(const Memory& m, Ball& b) {
   m.bit(660, 0, b.new_path), m.bit(660, 1, b.moved), m.bit(660, 2, b.collided), m.bit(660, 3, b.hit_goal), m.bit(660, 4, b.kicked);
 }
 
+namespace {
 struct World {
   BallConstants constants;
   BallWorld world;
@@ -116,6 +119,8 @@ void run_no_spin(Blocks b) {  // state, arguments (match frame)
   ball_state({b[0], true}, s);
 }
 
+}  // namespace
+
 void kick_record(const Memory& m, KickRecord& r) {
   m(0, r.kind), m(4, r.shot_kind), m(8, r.receiver), m(28, r.asked_speed), m(16, r.asked_bend), m.as<uint8_t>(20, r.holds), m.as<uint8_t>(21, r.flag_21), m.as<uint8_t>(23, r.chip), m(22, r.low_loft), m(32, r.note.aim), m(44, r.note.second), deviation(m.at(272), r.note.deviation), m.as<uint8_t>(80, r.with_backspin), m.as<uint8_t>(81, r.clears_opponent), m(84, r.flatness);
   m(88, r.method), m(92, r.rise), m(96, r.most_arrival_speed), m(100, r.frames), m(104, r.arrival_height), m(108, r.final_rise), m(112, r.most_speed);
@@ -128,6 +133,8 @@ void kick_record(const Memory& m, KickRecord& r) {
   m(60, r.aim_kind), m(64, r.action), m(68, r.of_action), m(76, r.kick_type), m.as<uint8_t>(56, r.no_spin), m(57, r.no_spin_kind), m.bit(269 - 1, 8, r.touches), m.bit(269 - 1, 9, r.contested);
   body_contact(m, r.contact);
 }
+
+namespace {
 
 void run_solve(Blocks b) {  // record, path, receiver's height (cm), kicker's properties, velocity, spin
   const World w = world(b[0], b[1], b[2]);
@@ -198,6 +205,8 @@ void run_rebuild(Blocks b) {  // ball object, path, pitch measures, situation, r
   ball({b[3], true}, o), ball_path({b[4], true}, p);
 }
 
+}  // namespace
+
 PitchMeasures pitch_measures(const PortBlock& b) {
   PitchMeasures p;
   const Memory m(b, false);
@@ -207,6 +216,7 @@ PitchMeasures pitch_measures(const PortBlock& b) {
   return p;
 }
 
+namespace {
 // The report lies in the same block as the path. Of its flags the first one, a new path, is always gone by then.
 void ball_report(const Memory& m, BallReport& r) {
   m(10136, r.area), m(10168, r.out_at), m(10180, r.out_from), m(10192, r.out_on_line), kick_record(m.at(10204), r.kick), m(10508, r.kicker), m(10512, r.body_player);
@@ -368,11 +378,15 @@ void run_whole_frame(Blocks b) {
   if (b.size() > 20) Memory(b[19], true)(0, state->ball_body);
 }
 
+}  // namespace
+
 void kick_command(const Memory& c, KickCommand& command) {
   uint8_t flags = 0;
   c(0, command.direction), c(4, command.lift), c(8, command.power), kick_record(c.at(12), command.wish), c(316, command.curl), c(324, command.forward), c(329, command.loft), c(330, command.through), c(332, flags);
-  command.as_aimed = (flags & 1) != 0, command.no_spin = (flags & 4) != 0, command.chip = (flags & 0x20) != 0;
+  command.as_aimed = (flags & 1) != 0, command.no_spin = (flags & 4) != 0, command.chip = (flags & 0x20) != 0, command.turned = (flags & 0x10) != 0;
 }
+
+namespace {
 
 void set_piece_setting(const Memory& live, const Memory& a, SetPieceSetting& s) {
   uint64_t skills = 0;
@@ -1068,8 +1082,9 @@ const std::map<std::string, Entry> kFunctions{
     {"move_frame", {7, run_move_frame}},
     {"commands", {2, run_commands}},
     {"orders", {2, run_orders}},
-    {"follow", {5, run_follow}},
-    {"dribble", {10, run_dribble}},
+    {"follow", {14, run_follow}},
+    {"dribble", {11, run_dribble}},
+    {"kick_situation", {13, run_kick_situation}},
 };
 }  // namespace
 

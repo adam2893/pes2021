@@ -1,7 +1,9 @@
-// One frame of one player who moves without touching the ball: what he is to do becomes steps on the pitch.
-// Source: the order of the parts in PES2021.exe 1.01.00 is in docs/me/slice-b.md ("Path of a steered player").
-// fidelity: the parts as their headers say. Behavioural here: the feet, which only decide on which side some turns begin, are taken as beside each
-// other, because the engine does not pose skeletons.
+// One frame of one outfield player: what he is to do becomes steps on the pitch and touches of the ball.
+// Source: the order of the parts in PES2021.exe 1.01.00 is in docs/me/slice-b.md ("Path of a steered player"); the change of the action is 0x1406EEA90,
+// 0x1406EEBB0 and the tests of the two actions here (0x140782660, 0x1407BB320), the contact 0x1406EDCE0 and 0x1407B7720.
+// fidelity: the parts as their headers say. Behavioural here, because the engine does not pose skeletons: the feet, which only decide on which side
+// some turns begin, are taken as beside each other; and whether a foot reaches the ball is judged from the place where the clip has the ball at its
+// touch. The original also lets the feet touch the ball by themselves, before or after that frame; not ported.
 #pragma once
 
 #include "match/match_state.h"
@@ -10,21 +12,35 @@
 namespace pes::match {
 
 // What stays the same during a match.
-struct MoveSetting {
+struct PlayerSetting {
   const anim::AnimationData& animation;
-  const MoveConstants& constants;
+  const MoveConstants& moving;
+  const DribbleConstants& dribbling;
+  const BallConstants& ball;
+  BallWorld world;
 };
 
 // A player as his data and condition have him in this frame.
 struct PlayerTraits {
   Runner runner;
   float height = 180.0f;  // cm
+  DribbleAbilities with_ball;
 };
 
-// Moves the player as `order` asks. `match`: the state of play and the pitch; the ball's path is taken from the state.
-void move_player_frame(MatchState& state, int player, const MoveOrder& order, const PlayerTraits& traits, const MoveMatch& match, const MoveSetting& setting);
+struct PlayerFrame {
+  bool touches = false;   // his touch went to the ball: MatchState::kicks has it
+  bool missing = false;   // the original does something here that is not ported; he goes on as he was
+};
 
-// The same for a player whom a user steers with a controller; `order_from` gives the order.
-PlayerOrder steer_player_frame(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const MoveSetting& setting);
+// Moves the player as `order` asks, with or without the ball. `match`: the state of play and the pitch; what concerns the ball is taken from the state.
+PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& order, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting);
+
+// The same for a player who is given a command, by a user or by the computer; `order` receives what `order_from` makes of it.
+PlayerFrame command_player_frame(MatchState& state, int player, const PlayerCommand& command, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting,
+                                 PlayerOrder* order = nullptr);
+
+// The same for a player whom a user steers with a controller.
+PlayerFrame steer_player_frame(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting,
+                               PlayerOrder* order = nullptr);
 
 }  // namespace pes::match

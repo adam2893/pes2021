@@ -38,9 +38,9 @@ float DribbleRules::ball_kmh() const {
   return kmh_from(std::sqrt(step.z * step.z + step.x * step.x), rate());
 }
 float DribbleRules::ball_way() const { return s.around.match.ball_way; }
-float DribbleRules::ahead_kmh() const { return kmh_from(math::turned(s.mean_steps[1], p.facing * -1.0f).z, rate()); }
-float DribbleRules::side_of_steps() const { return turn_between(p.facing, math::direction_degrees(s.mean_steps[0])); }
-float DribbleRules::last_kmh_ahead() const { return kmh_from(math::turned(s.mean_steps[0], p.facing * -1.0f).z, rate()); }
+float DribbleRules::ahead_kmh() const { return kmh_from(math::turned(s.around.recent_step, p.facing * -1.0f).z, rate()); }
+float DribbleRules::side_of_steps() const { return turn_between(p.facing, math::direction_degrees(last_step())); }
+float DribbleRules::last_kmh_ahead() const { return kmh_from(math::turned(last_step(), p.facing * -1.0f).z, rate()); }
 float DribbleRules::ability_share(float ability, float most) { return ramp_up(ability, 40.0f, most); }
 
 int32_t DribbleRules::turn_class(float turn) {
@@ -145,7 +145,7 @@ bool DribbleRules::may_turn_little(float turn) const {
 
 bool DribbleRules::turns_freely() const {
   const bool starts = series_is(d.series, {1, 2, 11, 12});
-  if (!series_is(d.series, {5, 10}) && !starts && d.step != DribbleStep::waiting && d.step != DribbleStep::waiting_2 && d.step != DribbleStep::step_11 && d.step != DribbleStep::first_step) return false;
+  if (!series_is(d.series, {5, 10}) && !starts && d.step != DribbleStep::waiting && d.step != DribbleStep::waiting_2 && d.step != DribbleStep::received && d.step != DribbleStep::first_step) return false;
   if (d.step != DribbleStep::first_step && !starts) return true;
   return played() <= last_change(d.pace, d.turn_class);
 }
@@ -201,7 +201,7 @@ void DribbleRules::prepare() {
   // Out of a sprint he does not turn right back: he stops the ball and faces the new way first.
   const bool before_touch = touch_frame(p.clip) >= played();
   switch (d.step) {
-    case DribbleStep::waiting: case DribbleStep::waiting_2: case DribbleStep::step_11: case DribbleStep::stopping_ball: return;
+    case DribbleStep::waiting: case DribbleStep::waiting_2: case DribbleStep::received: case DribbleStep::stopping_ball: return;
     case DribbleStep::first_step: if (before_touch) return; break;
     case DribbleStep::closing_in: if (w.small_turns) return; break;
     case DribbleStep::changed_step: if (settled(d.series) && before_touch) return; break;
@@ -320,7 +320,7 @@ int32_t DribbleRules::judge(Plan& plan, DribbleSeries series, int32_t column, in
   } else {
     reach.margins = BallReach::Margins{body() * 0.21737187f, body() * 0.21737187f, body() * 0.1630289f, body() * 0.1630289f};
   }
-  const ReachResult r = reach_ball(reach, {p.position, p.facing, s.mean_steps[0] - glide_extra().value_or(Vec3{}), body(), rate()}, animation);
+  const ReachResult r = reach_ball(reach, {p.position, p.facing, last_step() - glide_extra().value_or(Vec3{}), body(), rate()}, animation);
   plan.place = r.place, plan.reaches = r.reaches;
   return r.reaches ? 0 : r.reason;
 }
@@ -340,9 +340,9 @@ void DribbleRules::begin(const Plan& plan, float way, int32_t column, float turn
   const int32_t meets = touch_frame(plan.clip), n = static_cast<int32_t>(static_cast<float>(meets - plan.start) / d.play_speed + 0.5f);
   const bool own_way = settled(d.series);
 
-  BodyOrder::Glide glide{.to = plan.place, .frames = n + 1, .first = s.mean_steps[0]};
+  BodyOrder::Glide glide{.to = plan.place, .frames = n + 1, .first = last_step()};
   if (plan.steady) {
-    const Vec3 step = s.mean_steps[0];
+    const Vec3 step = last_step();
     const float length = std::sqrt(step.x * step.x + step.y * step.y + step.z * step.z), speed = per_frame(plan.kmh, rate());
     glide.last = length != 0.0f ? Vec3{speed * (step.x / length), speed * (step.y / length), speed * (step.z / length)} : Vec3{};
     if (!own_way) {
@@ -381,7 +381,7 @@ void DribbleRules::begin(const Plan& plan, float way, int32_t column, float turn
   if (seconds <= fade) fade = std::max(least, seconds);
   start({plan.clip, plan.mirrored, fade, d.play_speed, static_cast<float>(plan.start) / rate()});
   result.touch = 0;
-  result.ball_at = plan.ball;
+  d.touch_place = any_side ? plan.ball : plan.place, d.way_before_step = p.facing;
 }
 
 DribbleConstants decode_dribble_constants(std::span<const uint8_t> section) {
@@ -396,6 +396,19 @@ DribbleResult dribble(const DribbleOrder& order, DribbleMemory& memory, const Pl
   DribbleRules rules(order, memory, motion, situation, random);
   rules.frame();
   return rules.result;
+}
+
+int32_t speed_class_after(const DribbleMemory& d, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float kmh, float rate) {
+  const bool touched = clip_frames >= anim::match_frames(animation.info.touches.at(clip, 0).frame, 1.0f, rate);
+  switch (d.step) {
+    case DribbleStep::stopping_ball: return !touched && kmh > 8.0f ? 3 : 0;
+    case DribbleStep::waiting: case DribbleStep::waiting_2: case DribbleStep::step_10: case DribbleStep::received: case DribbleStep::step_18: return 0;
+    case DribbleStep::first_step:
+      if (!touched) return 0;
+      break;
+    default: break;
+  }
+  return d.pace == 1 ? 3 : d.pace == 2 ? 4 : 2;
 }
 
 }  // namespace pes::match

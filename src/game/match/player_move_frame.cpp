@@ -19,6 +19,7 @@ constexpr int32_t kLeaningClip = 3038;      // a standing clip that leans like a
 
 // The clips that take at least 0.3 seconds to blend in (0x140A6E290).
 constexpr std::initializer_list<int32_t> kSoftClips = {2247, 2251, 2895, 3045, 3047, 3049, 3080, 3087};
+constexpr std::initializer_list<int32_t> kOtherHeldClips = {3056, 3081, 3082, 3085, 3086, 3089, 3090, 3091};  // 0x140A6E2E0, 0x140A6E4D0
 
 // From 0 to 1: how much of his energy is gone.
 float weariness(uint8_t energy) { return ramp_down(static_cast<float>(energy), 20.0f, 80.0f); }
@@ -152,6 +153,12 @@ MoveResult move_player(const MoveOrder& order, PlayerMovement& motion, const Mov
   MoveRules rules(order, motion, situation, random);
   rules.frame();
   return rules.result;
+}
+
+bool may_leave_movement(const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate) {
+  if (!one_of(clip, kSoftClips) && !one_of(clip, kOtherHeldClips)) return true;
+  const auto leaves = animation.info.cancels.of(clip);
+  return leaves.empty() || clip_frames >= anim::match_frames(leaves.front().frame, 1.0f, rate);
 }
 
 }  // namespace pes::match

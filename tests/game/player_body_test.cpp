@@ -124,7 +124,7 @@ int main() {
   asked.clip = ClipStart{.clip = 0};
   const Performer giant{kAnimation, 1.5f, kRate};
   move_body(tall, motion, asked, false, giant), move_body(tall, motion, {}, false, giant);
-  CHECK(near(motion.position.x, 1.0833f / kRate) && near(motion.position.z, 0) && near(recent_step(tall).x, motion.position.x / 10));
+  CHECK(near(motion.position.x, 1.0833f / kRate) && near(motion.position.z, 0) && near(mean_step(tall, 10).x, motion.position.x / 10));
 
   // The state of the match holds all of it: a copy goes on in the same way.
   MatchState state;

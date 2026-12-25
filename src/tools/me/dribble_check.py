@@ -3,7 +3,7 @@
 
 The first controller steers the ball owner of the image for some frames. In the frame named last the match stops where the original chooses his next step
 (0x1407B37D0). From there every case changes his movement, his step, the ball's path, the order, abilities and opponents, runs the original's function
-and the port, and compares what is kept and what is asked of the body. The original's touch of the ball is left out (it is noted that there is one).
+and the port, and compares what is kept and what is asked of the body.
 
 usage: dribble_check.py <library> <exe> <image> <ucrtbase.img> <player> <held> <cases> [seed] [steps, comma separated, or -] [cases to print] [store=<file>]
 held: how he was steered before, as in request_trace.py, e.g. 81:90:127*30
@@ -17,6 +17,7 @@ import os
 import random
 import struct
 import sys
+from typing import NamedTuple
 
 from unicorn import x86_const
 from unicorn.x86_const import UC_X86_REG_XMM0, UC_X86_REG_XMM1, UC_X86_REG_XMM2
@@ -24,20 +25,26 @@ from unicorn.x86_const import UC_X86_REG_XMM0, UC_X86_REG_XMM1, UC_X86_REG_XMM2
 import move_check
 from move_check import CONSTANTS, GENERATOR, INFO, PATH, PLAYERS, REGISTRY, RUN, RUN_BLENDS, CBlock, Case, Makers, get
 from match_frames import MatchFrames
-from port_check import write_calls
+from port_check import EMPTY_RECORD, KICK_RECORD, write_calls
 
-CHOOSE, ENTRY, ENTRIES = 0x1407B37D0, 116, 24
+CHOOSE, TAKE_KICK, ENTRY, ENTRIES = 0x1407B37D0, 0x1407A5650, 116, 24
 OBJECT, OWN, ORDER, RESULTS = 15360, 1024, 4096, 256
 DRIBBLE = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_player.raw'), 'rb').read()[77184:77296]  # dribble.o
-STEPS = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 22)
+STEPS = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 22, 23)
+RECEIVING = (1203, 1204, 1205, 1206, 1207, 1208, 950)      # clips in which a ball is brought under control
 ROWS = tuple(range(805, 830)) + tuple(range(845, 913)) + tuple(range(1130, 1145)) + (1377, 1380)
 CATCHING_UP = (1380, 1459, 1465, 1468, 1470, 1475, 1477, 1487, 1490)
 # what the action keeps: offset, type, name
 OWNED = ((8, 'b', 'pace'), (9, 'b', 'next pace'), (10, 'b', 'looks'), (11, 'b', 'series'), (12, 'f', 'strength'), (16, 'f', 'way'), (20, 'f', 'look x'), (28, 'f', 'look z'), (33, 'b', 'spin at'),
          (34, 'B', 'touched'), (35, 'B', 'swapped'), (40, 'f', 'turn'), (44, 'B', 'avoided'), (48, 'f', 'play speed'), (60, 'B', 'high'), (64, 'f', 'step way'), (68, 'f', 'facing after'),
          (76, 'b', 'bend from'), (77, 'b', 'bend to'), (890, 'B', 'manner'))
-KEPT = ((9308, 'b', 'step'), (9309, 'b', 'step before'), (9311, 'b', 'turn class'), (3044, 'f', 'asked way'), (3052, 'f', 'goal way'))
-RESULT = struct.Struct('<7i3f2ifif2ii3fi6fiififiiiiiiifi3f')
+KEPT = ((9308, 'b', 'step'), (9309, 'b', 'step before'), (9311, 'b', 'turn class'), (3044, 'f', 'asked way'), (3052, 'f', 'goal way'), (9340, 'f', 'way before'),
+        (9976, 'f', 'touch place x'), (9980, 'f', 'touch place y'), (9984, 'f', 'touch place z'), (10276, 'H', 'long touch rest'))
+RESULT = struct.Struct('<7i3f2ifif2ii3fi6fiififiiiiiiifii')
+# the kick a touch asks for (the action object's +9672)
+KICK = ((32, 'f', 'aim x'), (36, 'f', 'aim y'), (40, 'f', 'aim z'), (88, 'i', 'method'), (92, 'f', 'rise'), (96, 'f', 'arrival speed'), (100, 'i', 'frames'), (104, 'f', 'arrival height'),
+        (108, 'f', 'final rise'), (112, 'f', 'most speed'), (156, 'f', 'given x'), (160, 'f', 'given y'), (164, 'f', 'given z'), (216, 'i', 'has roll'), (220, 'f', 'roll'), (224, 'i', 'has side spin'),
+        (228, 'f', 'side spin'), (264, 'f', 'spin transfer'), (268, 'B', 'real kick only'))
 
 
 # routines that are not ported: what they are for, as far as it is known (docs/me/slice-b.md)
@@ -81,30 +88,35 @@ class DribbleCase(Case):
         m.on(0x141EB33C0, of(1232, lambda: (asked.pop('spin', None), None)))
         m.on(0x141EB33E0, of(1064, lambda: (asked.pop('glide', None), asked.pop('settle', None), asked.pop('straight', None))))
         m.on(0x141EB56D0, of(0, lambda: asked.update(facing=self.f(m.reg('rdx')))))
+        m.on(0x141EB5760, of(0, lambda: asked.update(facing=x(UC_X86_REG_XMM1))))
         m.on(0x1407A4D30, lambda e: asked.update(judged=True))
         m.on(0x1407A6F30, lambda e: asked.update(touches=True))
         m.on(0x1406EEBB0, of(0, lambda: asked.update(leaves=m.reg('rdx') & 0xffffffff)))
         def pace(e) -> None:    # the blending of the run itself is left out
             anim = m.reg('rcx')
-            if anim == self.anim: asked['pace'] = x(UC_X86_REG_XMM1)
-            if self.i(anim + 400) | self.i(anim + 404) and self.b(anim + 434): self.put(anim + 436, 'f', x(UC_X86_REG_XMM1))
+            if not ((self.i(anim + 400) | self.i(anim + 404)) and self.b(anim + 434)): return     # no run is playing: the original does nothing
+            if anim == self.anim and 'run' not in asked: asked['pace'] = x(UC_X86_REG_XMM1)
+            self.put(anim + 436, 'f', x(UC_X86_REG_XMM1))
         m.replace(0x141AF5100, pace)
         m.on(0x1406F4E60, of(0, lambda: asked.update({'clip speed': x(UC_X86_REG_XMM1)})))
         for slowed in (0x1407A6351, 0x1407B1523): m.on(slowed, lambda e: asked.update(other='opponent touches him'))
+        m.on(0x1407AD5D9, lambda e: asked.update(other='opponent close by keeps his old speed'))
         for name, routine in LEFT_OUT.items():                 # noted when they take the frame over
-            for back in calls_of(m, routine): m.on(back, lambda e, name=name: asked.update(other=name) if m.reg('rax') & 0xffffffff else None)
-        for touch in (0x1407BC050, 0x1407C4890): m.replace(touch, lambda e: e.reg('rax', 0))
+            for back in calls_of(m, routine): m.on(back, lambda e, name=name: asked.update(other=name) if m.reg('rax') & 0xff else None)
+        m.on(0x1407BFBE4, lambda e: asked.update(other='opponent (bf870) draws numbers'))
+        m.on(0x1407A7085, lambda e: asked.update(meets=True))
+        m.on(0x1404309C0, lambda e: asked.update(kicks=True) if m.reg('rcx') == action + 9672 else None)
         m.mu.ctl_flush_tb()
 
     def back_of_turn(self) -> str:
-        """Who asks for the turn: 0x141EB56D0 itself, or a rule."""
+        """Who asks for the turn: 0x141EB56D0 or 0x141EB5760 themselves, or a rule."""
         back = self.m.pointer(self.m.reg('rsp'))
-        return 'set' if 0x141EB56D0 <= back < 0x141EB5760 else 'rule'
+        return 'set' if 0x141EB56D0 <= back < 0x141EB5810 else 'rule'
 
     def more_facts(self, i: int) -> bytes:
         m, a = self.m, self.a
         abilities = self.abilities(i)
-        out = struct.pack('<10i', *(self.b(abilities + n) for n in (23, 25, 39, 43, 40, 53, 38, 52, 16)), self.i(abilities + 64) >> 3 & 1)
+        out = struct.pack('<11i', *(self.b(abilities + n) for n in (23, 24, 25, 39, 43, 40, 53, 38, 52, 16)), self.i(abilities + 64) >> 3 & 1)
         for n in (1, int(self.rate * 4 / 60 + 0.5), int(self.rate * 6 / 60 + 0.5)): out += self.vector(self.call(0x141EB50B0, a, self.scratch + 4096, n)[0])
         side = struct.unpack('<b', m.read(m.pointer(self.registry + 40 * 0xA1 + 40 * (1 if 10 < i < 22 else 0)) + 596, 1))[0] & 0xffffffff
         w24 = m.pointer(m.pointer(a + INFO + 0x3008) + 24)
@@ -113,7 +125,12 @@ class DribbleCase(Case):
         out += struct.pack('<5i', self.b(a + 10266), self.b(a + 10260), self.b(a + 10262), self.call(0x141AF4120, self.anim)[0] & 0xff,
                            self.call(0x141EB3320, a + 1064)[0] & 0xff)
         out += struct.pack('<3f', self.f(a + 1112), 0.0, self.f(a + 1116)) if self.f(a + 1136) > 0.1 else bytes(12)
-        return out + m.read(m.pointer(self.registry + 10920), 8) + struct.pack('<f', self.clip_speed)      # half the length and half the width of the pitch
+        lunges = []
+        for p in range(22):
+            action = self.action(p)
+            now, whole = struct.unpack('<2H', m.read(action + 26, 4))
+            lunges.append(self.b(action + 1) in (11, 12) and now + 1 > whole >> 1)
+        return out + m.read(m.pointer(self.registry + 10920), 8) + struct.pack('<f22i', self.clip_speed, *lunges)      # half the length and half the width of the pitch
 
     def touch_part(self) -> int:
         a, info = self.a, self.call(0x1406B0ED0)[0]
@@ -159,7 +176,7 @@ class Situations(Makers):
         now = self.some(*self.steps)
         steps = now in (3, 4, 5, 6, 9)
         rows = {13: (1377, 1380), 22: CATCHING_UP}.get(now, ROWS[:-2])
-        (row, column), clip = r.choice([x for x in self.table.items() if x[0][0] in rows]) if steps or now in (13, 22) else ((0, 9), self.some(3077, 3011, 3133, 3145))
+        (row, column), clip = r.choice([x for x in self.table.items() if x[0][0] in rows]) if steps or now in (13, 22) else ((0, 9), self.some(*RECEIVING) if now in (11, 23) else self.some(3077, 3011, 3133, 3145))
         self.put(a + 9308, 'BB', now, self.some(0, 1, 3, 4, 7))
         self.put(a + 9311, 'B', column)
         if now == 0: self.put(a + 2763, 'b', self.some(2, 3, 66, 68, 73, 5, 7, 18, 72)), self.put(a + 9306, 'b', self.some(0, 1, 2, 3, 4))     # the action before, and how it ended
@@ -196,6 +213,9 @@ class Situations(Makers):
         way = self.angle(self.facing, self.some(3, 30, 90))
         self.put(a + 3044, 'f', way)
         self.put(a + 3052, 'f', way if r.random() < 0.7 else self.angle(way, 90))
+        self.put(a + 9340, 'f', self.angle(self.facing, 60))
+        self.put(a + 9976, '3f', self.place[0] + r.uniform(-1, 1), 0.1085, self.place[2] + r.uniform(-1, 1))
+        self.put(a + 10276, 'H', self.some(0, 0, 30, 70))
         self.put(a + GENERATOR, 'I', r.randrange(2**31))
         self.now = now
 
@@ -232,7 +252,7 @@ class Situations(Makers):
             self.put(w24 + 142924 + 200 * i + 178 + other, 'B', n)      # and where to find him in the list
             self.put(ways + 4 * other, 'f', r.uniform(0, 360))
         abilities = c.abilities(i)
-        for at in (23, 25, 39, 40, 43): self.put(abilities + at, 'B', r.randrange(40, 100))
+        for at in (23, 24, 25, 39, 40, 43): self.put(abilities + at, 'B', r.randrange(40, 100))
         for at in (38, 53): self.put(abilities + at, 'B', r.randrange(4))
         self.put(abilities + 52, 'B', r.randrange(2))
         self.put(abilities + 16, 'B', self.some(0, 0, 1, 2, 5))
@@ -291,12 +311,75 @@ def ours(data: bytes, before: float) -> dict[str, object]:
     if v[4]: out.update({'clip': (v[5], bool(v[6]), v[7], v[8], v[9], v[10])} if v[11] == 17 else {'run': (v[11], bool(v[6]), v[7], v[12])})
     if v[13]: out['spin'] = v[14], v[15], bool(v[16])
     if v[17]: out['glide'], out['settle'] = v[18:28], v[28]
-    out['facing'] = v[30] if v[29] else before
+    out['facing'], out['turns'] = v[30] if v[29] else before, v[29] != 0      # a turn may also lead to where he faces already
     if v[31]: out['pace'] = v[32]
     if v[33]: out['shown'] = v[34]
     if v[35]: out['leaves'] = v[36]
     if v[39]: out['clip speed'] = v[40]
+    out['meets'], out['kicks'] = v[41] != 0, v[42] != 0
     return out
+
+
+def load_port(library: str):
+    port = ctypes.CDLL(os.path.abspath(library)).match_port_call
+    port.restype = ctypes.c_char_p
+    return port
+
+
+class Verdict(NamedTuple):
+    kind: str                       # equal, different, left
+    note: object                    # the step after it, or why it was not compared
+    differs: dict[str, tuple]
+    asked: dict[str, object]
+    mine: dict[str, object]
+    calls: list                     # what the port got and what it made of it
+
+
+def compare(port, m: MatchFrames, c: DribbleCase, i: int, own: int, action: int, order_at: int, order: bytes, watch=lambda on: None) -> Verdict:
+    """One choice of a step by the port and by the original, from what the memory holds now. `order_at` holds the address of the request."""
+    facts, more = c.facts(i, c.neighbours()), c.more_facts(i)
+    given = m.read(action, OBJECT)
+    m.call(EMPTY_RECORD, c.scratch + 4608)
+    empty = m.read(c.scratch + 4608, KICK_RECORD)
+    blocks = [given, order, facts, m.read(c.path, PATH), given[GENERATOR:GENERATOR + 4], bytes(RESULTS), CONSTANTS, m.read(own, OWN), DRIBBLE, more, empty]
+    buffers = [ctypes.create_string_buffer(b, len(b)) for b in blocks]
+    error = port(b'dribble', (CBlock * len(blocks))(*(CBlock(ctypes.cast(b, ctypes.c_char_p), len(b)) for b in buffers)), ctypes.c_size_t(len(blocks)))
+    calls = [(b, x.raw) for b, x in zip(blocks, buffers)]
+    c.asked.clear()
+    watch(True)
+    r = m.call(CHOOSE, own, action, order_at, max_insns=5_000_000)
+    watch(False)
+    asked = dict(c.asked)
+    left = lambda why, mine={}: Verdict('left', why, {}, asked, mine, calls)
+    if error or not r.ok: return left((error or b'').decode() or 'original: ' + r.stop[:70])
+    if not asked.pop('judged', False) and 'leaves' not in asked: return left('left before the choice')
+    mine = ours(buffers[5].raw, get(given, 32, 'f'))
+    if mine.pop('missing') or 'other' in asked: return left('not ported: ' + str(asked.get('other')), mine)
+    if asked.get('leaves') == mine.get('leaves') is not None: return Verdict('equal', 'leaves', {}, asked, mine, [])
+    after, kept = m.read(action, OBJECT), m.read(own, OWN)
+    theirs = {'touches': False, 'meets': False, 'kicks': False, 'facing': get(after, 32, 'f'), **{k: v for k, v in asked.items() if k not in ('facing', 'straight')}}
+    if 'straight' in asked: theirs['glide'], theirs['settle'] = (*asked['straight'][:4], None, None, None, None, None, None), 0
+    for name, at, begun in (('spin', 1240, mine.pop('turns') or 'spin' in mine), ('glide', 1072, 'glide' in mine)):   # is one at work afterwards
+        ended = mine.pop('ends_' + name)
+        if name == 'spin' and ended and not begun: theirs.pop('facing'), mine.pop('facing')     # a turn asked for and ended in one frame turns only the rules ('facing after')
+        theirs['works: ' + name], mine['works: ' + name] = get(after, at, 'i') != 0, begun or (not ended and get(given, at, 'i') != 0)
+    if 'run' not in theirs and 'clip' not in theirs and get(after, 2784, 'h') != get(given, 2784, 'h'): theirs['shown'] = get(after, 2784, 'h')
+    if 'straight' in asked and 'glide' in mine: mine['glide'] = (*mine['glide'][:4], None, None, None, None, None, None)
+    differs = {k: (theirs.get(k), mine.get(k)) for k in theirs.keys() | mine.keys() if theirs.get(k) != mine.get(k)}
+    for table, a, b in ((OWNED, kept, buffers[7].raw), (KEPT, after, buffers[0].raw)):
+        for at, kind, name in table:
+            if (x := get(a, at, kind)) != (y := get(b, at, kind)): differs[name] = x, y
+    if theirs['kicks'] and mine['kicks']:
+        for at, kind, name in KICK:
+            if (x := get(after, 9672 + at, kind)) != (y := get(buffers[0].raw, 9672 + at, kind)): differs['kick: ' + name] = x, y
+        # What the ball takes of it, asked for at the contact (0x1407A5650).
+        m.write(c.scratch + 4608, empty)
+        m.call(TAKE_KICK, own, action, c.scratch + 4608, c.path)
+        taken = m.read(c.scratch + 4608, KICK_RECORD)
+        for at in range(0, KICK_RECORD, 4):
+            if taken[at:at + 4] != buffers[10].raw[at:at + 4]: differs['ball: +%d' % at] = get(taken, at, 'f'), get(buffers[10].raw, at, 'f')
+    if (x := get(after, GENERATOR, 'I')) != (y := get(buffers[4].raw, 0, 'I')): differs['random numbers'] = x, y
+    return Verdict('different' if differs else 'equal', get(after, 9308, 'b'), differs, asked, mine, calls)
 
 
 def main() -> None:
@@ -305,8 +388,7 @@ def main() -> None:
     steps = [int(x) for x in sys.argv[9].split(',')] if len(sys.argv) > 9 and sys.argv[9] != '-' else list(STEPS)
     shown = {int(x) for x in sys.argv[10].split(',')} if len(sys.argv) > 10 and '=' not in sys.argv[10] and sys.argv[10] != '-' else set()
     store = next((x[6:] for x in sys.argv if x.startswith('store=')), '')
-    port = ctypes.CDLL(os.path.abspath(library)).match_port_call
-    port.restype = ctypes.c_char_p
+    port = load_port(library)
     m, i = MatchFrames(exe, image, crt), int(player)
     own, action, request = stop_at_choice(m, i, held)
     c = DribbleCase(m, own, action)
@@ -341,58 +423,25 @@ def main() -> None:
         order = bytes(order)
         m.write(order_at, order)
         m.write(order_at + ORDER, struct.pack('<Q', order_at))
-        facts, more = c.facts(i, c.neighbours()), c.more_facts(i)
         given = m.read(action, OBJECT)
-        blocks = [given, order, facts, m.read(c.path, PATH), given[GENERATOR:GENERATOR + 4], bytes(RESULTS), CONSTANTS, m.read(own, OWN), DRIBBLE, more]
-        buffers = [ctypes.create_string_buffer(b, len(b)) for b in blocks]
-        error = port(b'dribble', (CBlock * len(blocks))(*(CBlock(ctypes.cast(b, ctypes.c_char_p), len(b)) for b in buffers)), ctypes.c_size_t(len(blocks)))
-        c.asked.clear()
-        looking[0] = n in shown
-        r = m.call(CHOOSE, own, action, order_at + ORDER, max_insns=5_000_000)
-        looking[0] = False
-        now, asked = make.now, dict(c.asked)
-        if error or not r.ok:
-            left[now, (error or b'').decode() or 'original: ' + r.stop[:70]] += 1
-            continue
-        if not asked.pop('judged', False) and 'leaves' not in asked:
-            left[now, 'left before the choice'] += 1
-            continue
-        mine = ours(buffers[5].raw, get(given, 32, 'f'))
-        if mine.pop('missing') or 'other' in asked:
-            left[now, 'not ported: ' + str(asked.get('other'))] += 1
-            continue
-        if asked.get('leaves') == mine.get('leaves') is not None:
-            good[now, 'leaves'] += 1
-            continue
-        after, kept = m.read(action, OBJECT), m.read(own, OWN)
-        theirs = {'touches': False, 'facing': get(after, 32, 'f'), **{k: v for k, v in asked.items() if k not in ('facing', 'straight')}}
-        if 'straight' in asked: theirs['glide'], theirs['settle'] = (*asked['straight'][:4], None, None, None, None, None, None), 0
-        for name, at, begun in (('spin', 1240, 'spin' in mine or mine['facing'] != get(given, 32, 'f')), ('glide', 1072, 'glide' in mine)):   # is one at work afterwards
-            ended = mine.pop('ends_' + name)
-            if name == 'spin' and ended and begun: continue        # ended and set at once: which came first makes no difference to the port
-            theirs['works: ' + name], mine['works: ' + name] = get(after, at, 'i') != 0, name in mine or (not ended and (begun or get(given, at, 'i') != 0))
-        if 'run' not in theirs and 'clip' not in theirs and get(after, 2784, 'h') != get(given, 2784, 'h'): theirs['shown'] = get(after, 2784, 'h')
-        if 'straight' in asked and 'glide' in mine: mine['glide'] = (*mine['glide'][:4], None, None, None, None, None, None)
-        differs = {k: (theirs.get(k), mine.get(k)) for k in theirs.keys() | mine.keys() if theirs.get(k) != mine.get(k)}
-        for table, a, b in ((OWNED, kept, buffers[7].raw), (KEPT, after, buffers[0].raw)):
-            for at, kind, name in table:
-                if (x := get(a, at, kind)) != (y := get(b, at, kind)): differs[name] = x, y
-        if (x := get(after, GENERATOR, 'I')) != (y := get(buffers[4].raw, 0, 'I')): differs['random numbers'] = x, y
-        ends = get(after, 9308, 'b')
-        if differs:
-            for name in differs: wrong[now][name] += 1
-            wrong[now]['cases'] += 1
-            examples.setdefault((now, ' '.join(sorted(differs))[:80]), (n, differs))
+        own_before = m.read(own, OWN)
+        now = make.now
+        v = compare(port, m, c, i, own, action, order_at + ORDER, order, lambda on: looking.__setitem__(0, on and n in shown))
+        if v.kind == 'left': left[now, v.note] += 1
+        elif v.kind == 'equal':
+            good[now, v.note] += 1
+            if store and v.calls: stored.append(v.calls)
         else:
-            good[now, ends] += 1
-            if store: stored.append([(b, x.raw) for b, x in zip(blocks, buffers)])
+            for name in v.differs: wrong[now][name] += 1
+            wrong[now]['cases'] += 1
+            examples.setdefault((now, ' '.join(sorted(v.differs))[:80]), (n, v.differs))
         if n in shown:
-            print('case', n, 'step', now, '->', ends, 'made', c.made, 'order', {k: get(order, at, kind) for k, at, kind in (('speed', 1508, 'f'), ('looks', 80, 'i'), ('manner', 100, 'i'), ('work', 4, 'i'), ('next', 2116, 'i'))},
+            print('case', n, 'step', now, '->', v.note, 'made', c.made, 'order', {k: get(order, at, kind) for k, at, kind in (('speed', 1508, 'f'), ('looks', 80, 'i'), ('manner', 100, 'i'), ('work', 4, 'i'), ('next', 2116, 'i'))},
                   'long/chases', order[1475], order[1476])
-            print('own', {name: get(blocks[7], at, kind) for at, kind, name in OWNED})
+            print('own', {name: get(own_before, at, kind) for at, kind, name in OWNED})
             print('clip', get(given, 2784, 'h'), 'mirrored', given[9330], 'seconds', c.seconds, 'column', given[9311], 'kmh', make.kmh)
-            print('original', asked, '\nport    ', mine)
-            for name, pair in differs.items(): print('   ', name, *pair)
+            print('original', v.asked, '\nport    ', v.mine)
+            for name, pair in v.differs.items(): print('   ', name, *pair)
     total = sum(good.values())
     bad = sum(w['cases'] for w in wrong.values())
     print('%d cases: %d equal, %d different, %d not compared' % (int(cases), total, bad, sum(left.values())))

@@ -95,35 +95,58 @@ Wanted parse(const std::string& path) {
   return w;
 }
 
+// The pitch with its goals, and nobody else on it.
+class Ground {
+ public:
+  Ground(const vfs::Vfs& files, const Tuning& match, const PitchMeasures& measures) : pitch(measures), ball(decode_ball_constants(match["ball.o"])), net_(pitch) {
+    for (const char* side : {"l", "r"})
+      solids_.push_back(make_solid(ContactKind::Goal, geom::parse(files.read(std::string("common/render/model/bg/hit/goal/goal_") + side + ".geom"))));
+    around.situation = {pitch.goal.line, pitch.half_width, 1, 1, 0};
+    for (PlayerAtBall& p : around.players) p.may_touch = false;
+  }
+  Ground(const Ground&) = delete;
+  Ground& operator=(const Ground&) = delete;
+
+  void place_ball(MatchState& state, const Vec3& place) {
+    begin_frame(state);
+    state.ball.now.position = state.ball_body = place;
+    around.in_scene = place;
+    finish_ball_frame(state, stadium, around);
+    around.in_scene.reset();
+  }
+
+  const PitchMeasures pitch;
+  const BallConstants ball;
+
+ private:
+  const GoalNet net_;
+  std::vector<Solid> solids_;
+
+ public:
+  const Stadium stadium{ball, pitch, net_, solids_, {.steps_per_second = 54}};  // as in every match seen so far
+  AroundBall around;
+};
+
 int play(const std::string& data_dir, const std::string& kick_path) {
   Wanted w = parse(kick_path);
   vfs::Vfs files;
   files.mount_game(data_dir);
   const Tuning match(files, "constant_match"), player(files, "constant_player");
-  const BallConstants constants = decode_ball_constants(match["ball.o"]);
   KickTuning tuning;
   tuning.ground = decode_ground_pass_constants(player["grounderpass.o"]), tuning.lofted = decode_lofted_pass_constants(player["flypass.o"]);
   tuning.cross = decode_cross_constants(player["centering.o"]), tuning.through = decode_through_pass_constants(player["throughpass.o"]);
   tuning.shot = decode_shot_constants(player["shoot.o"]), tuning.penalty = decode_penalty_constants(player["penaltykick.o"]);
   tuning.throw_in = decode_throw_in_constants(match["throwin.o"]);
 
-  std::vector<Solid> solids;
-  for (const char* side : {"l", "r"})
-    solids.push_back(make_solid(ContactKind::Goal, geom::parse(files.read(std::string("common/render/model/bg/hit/goal/goal_") + side + ".geom"))));
-  const GoalNet net(w.pitch);
-  const Stadium stadium{constants, w.pitch, net, solids, {.steps_per_second = 54}};  // as in every match seen so far
+  Ground ground(files, match, w.pitch);
+  const BallConstants& constants = ground.ball;
+  const Stadium& stadium = ground.stadium;
+  AroundBall& around = ground.around;
   const auto state = std::make_unique<MatchState>();
   const int kicker = 0, mate = 1;
   state->random[kicker] = MatchRandom{w.seed};
 
-  AroundBall around;
-  around.situation = {w.pitch.goal.line, w.pitch.half_width, 1, 1, 0};
-  for (PlayerAtBall& p : around.players) p.may_touch = false;
-  begin_frame(*state);
-  state->ball.now.position = state->ball_body = w.ball;
-  around.in_scene = w.ball;
-  finish_ball_frame(*state, stadium, around);
-  around.in_scene.reset();
+  ground.place_ball(*state, w.ball);
   around.players[kicker] = {.may_touch = true, .x = w.kicker.position.x, .z = w.kicker.position.z, .height = 1.8f, .action = static_cast<uint8_t>(w.kicker.action)};
 
   begin_frame(*state);
@@ -173,7 +196,9 @@ int play(const std::string& data_dir, const std::string& kick_path) {
 struct Controlled {
   Vec3 place, ball{0, kBallRadius, 0};
   float facing = 0;
-  PlayerTraits traits{.runner = {.speed = 75, .acceleration = 75, .defence = 60}};
+  bool with_ball = false;
+  PlayerTraits traits{.runner = {.speed = 75, .acceleration = 75, .defence = 60},
+                      .with_ball = {.dribbling = 75, .tight_possession = 75, .control = 75, .speed = 75, .acceleration = 75, .physical = 70, .weak_foot_use = 1, .weak_foot = 1}};
   uint32_t seed = 1;
   int32_t frames = 0;
   std::map<int32_t, Pad> pads;  // from this frame on
@@ -182,6 +207,7 @@ struct Controlled {
 Controlled parse_control(const std::string& path) {
   Controlled c;
   Runner& r = c.traits.runner;
+  DribbleAbilities& a = c.traits.with_ball;
   Pad pad;
   int32_t frame = 0;
   std::istringstream line;
@@ -200,8 +226,10 @@ Controlled parse_control(const std::string& path) {
     };
   };
   read_words(path, line, {{"player", [&] { vec(c.place); }}, {"facing", [&] { line >> c.facing; }}, {"ball", [&] { vec(c.ball); }}, {"seed", [&] { line >> c.seed; }},
-                          {"height", [&] { line >> c.traits.height, r.body = c.traits.height / 180.0f; }}, {"speed", [&] { small(r.speed); }},
-                          {"acceleration", [&] { small(r.acceleration); }}, {"energy", [&] { small(r.energy), r.short_energy = r.energy; }},
+                          {"height", [&] { line >> c.traits.height, r.body = c.traits.height / 180.0f; }}, {"speed", [&] { small(r.speed), a.speed = r.speed; }},
+                          {"acceleration", [&] { small(r.acceleration), a.acceleration = r.acceleration; }}, {"with_ball", [&] { c.with_ball = true; }},
+                          {"dribbling", [&] { small(a.dribbling); }}, {"tight_possession", [&] { small(a.tight_possession); }}, {"ball_control", [&] { small(a.control); }},
+                          {"weak_foot", [&] { small(a.weak_foot); }}, {"weak_foot_use", [&] { small(a.weak_foot_use); }}, {"left_footed", [&] { a.left_footed = true; }}, {"energy", [&] { small(r.energy), r.short_energy = r.energy; }},
                           {"at", [&] { line >> frame; }}, {"stick", stick(0)}, {"second_stick", stick(1)}, {"hold", button(true)}, {"release", button(false)},
                           {"frames", [&] { line >> c.frames; }}});
   return c;
@@ -211,27 +239,43 @@ int steer(const std::string& data_dir, const std::string& path) {
   const Controlled c = parse_control(path);
   vfs::Vfs files;
   files.mount_game(data_dir);
-  const Tuning tuning(files, "constant_player");
+  const Tuning tuning(files, "constant_player"), match_tuning(files, "constant_match");
   const anim::AnimationData animation = anim::load_animation_data(files, read_clip_names(data_dir + "/../PES2021.exe"));
-  const MoveConstants constants = decode_move_constants(tuning["freemove.o"]);
+  const MoveConstants moving = decode_move_constants(tuning["freemove.o"]);
+  const DribbleConstants dribbling = decode_dribble_constants(tuning["dribble.o"]);
+  Ground ground(files, match_tuning, kPitch);
+  const PlayerSetting setting{animation, moving, dribbling, ground.ball, ground.stadium.world};
   const auto state = std::make_unique<MatchState>();
   const int player = 7;
   PlayerMovement& motion = state->motion[player];
+  const PlayerAction& action = state->actions[player];
   motion.position = motion.position_before = c.place, motion.facing = motion.body_facing = motion.way = c.facing;
   motion.state = MoveState::standing;
   state->random[player] = MatchRandom{c.seed};
-  state->ball.now.position = c.ball;
-  state->ball_path.published.points.fill({c.ball});
+  if (c.with_ball) state->control.owner = player;
+  ground.place_ball(*state, c.ball);
   MoveMatch match{.pitch = kPitch, .rate = 54.0f};
+  PlayerAtBall& at_ball = ground.around.players[player];
 
-  std::printf("# frame, the command, place (metres), speed (km/h), facing, state of movement, clip\n");
+  std::printf("# frame, the command, place (metres), speed (km/h), facing, action with its state, clip | the ball's place and speed\n");
   Pad pad;
-  for (; match.frame < c.frames; ++match.frame, ++state->frame) {
+  int not_ported = 0;
+  for (; match.frame < c.frames; ++match.frame) {
     if (const auto now = c.pads.find(match.frame); now != c.pads.end()) pad = now->second;
-    const PlayerOrder order = steer_player_frame(*state, player, pad, c.traits, match, {animation, constants});
-    std::printf("%4d  %4.1f km/h %3.0f  %8.3f %8.3f  %5.2f  %6.2f  %2d %4d\n", match.frame, order.move.kmh, order.move.speed ? direction(motion.position_before, order.move.target) : 0.0f, motion.position.x,
-                motion.position.z, kmh_from(level(motion.position, motion.position_before), match.rate), motion.facing, static_cast<int>(motion.state), motion.clip);
+    begin_frame(*state);
+    PlayerOrder order;
+    const PlayerFrame played = steer_player_frame(*state, player, pad, c.traits, match, setting, &order);
+    at_ball = {.may_touch = true, .x = motion.position.x, .z = motion.position.z, .height = c.traits.height / 100.0f, .action = static_cast<uint8_t>(action.kind)};
+    finish_ball_frame(*state, ground.stadium, ground.around);
+    not_ported += played.missing;
+    const Vec3& ball = state->ball.now.position;
+    std::printf("%4d  %4.1f km/h %3.0f  %8.3f %8.3f  %5.2f  %6.2f  %2d %2d %4d | %8.3f %6.3f %8.3f  %5.1f%s%s\n", match.frame, order.move.kmh,
+                order.move.speed ? direction(motion.position_before, order.move.target) : 0.0f, motion.position.x, motion.position.z,
+                kmh_from(level(motion.position, motion.position_before), match.rate), motion.facing, action.kind,
+                action.kind == 4 ? static_cast<int>(action.dribble.step) : static_cast<int>(motion.state), motion.clip, ball.x, ball.y, ball.z,
+                3.6f * math::length(state->ball.now.velocity), played.touches ? "  touch" : "", played.missing ? "  NOT PORTED" : "");
   }
+  if (not_ported) std::printf("# in %d frames the original does something that is not ported\n", not_ported);
   std::printf("# state %016llx\n", static_cast<unsigned long long>(checksum(*state)));
   return std::isfinite(motion.position.x) ? 0 : 1;
 }

@@ -120,9 +120,13 @@ ChosenKick choose_kick(const KickScene& s, MatchRandom& random) {
   record.action = s.kicker.action;
   if (s.kicker.action == kQuickRestartReady) record.of_action = s.of_action;
   if (s.aim_kind == kAim27 && s.kick_type) record.kick_type = *s.kick_type;
-  const float weak = (math::ramp_up(static_cast<float>(s.weak_foot_use), 0.0f, 3.0f) * 0.5f) * 50.0f;
-  out.with_left_next = weak > static_cast<float>(random.either_way(50)) ? !s.kicker.abilities.left_footed : s.kicker.abilities.left_footed;
+  out.with_left_next = draw_next_foot(s.weak_foot_use, s.kicker.abilities.left_footed, random);
   return out;
+}
+
+bool draw_next_foot(uint8_t weak_foot_use, bool left_footed, MatchRandom& random) {
+  const float weak = (math::ramp_up(static_cast<float>(weak_foot_use), 0.0f, 3.0f) * 0.5f) * 50.0f;
+  return weak > static_cast<float>(random.either_way(50)) ? !left_footed : left_footed;
 }
 
 PlayedKick play_kick(const KickScene& s, const KickChoice& choice, const Touch& touch, const std::optional<Stumble>& stumble, MatchRandom& random) {
@@ -160,10 +164,7 @@ PlayedKick play_kick(const KickScene& s, const KickChoice& choice, const Touch& 
     }
     default: break;  // the other restarts go exactly as planned
   }
-  record.method = KickMethod::Given;
-  record.given_velocity = kick.velocity;
-  record.has_roll = record.has_side_spin = true;
-  record.roll = kick.spin.x, record.side_spin = kick.spin.y, record.spin_about_flight = kick.spin.z;
+  record = as_given(record, kick);
   return out;
 }
 

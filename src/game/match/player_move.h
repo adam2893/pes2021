@@ -94,7 +94,7 @@ struct MoveMemory {
 struct PlayerMovement {
   Vec3 position, position_before;
   float facing = 0;
-  float body_facing = 0;      // of the hips
+  float body_facing = 0;      // of the lower trunk
   float way = 0;              // the direction he means to go
   MoveState state = MoveState::entering, state_before = MoveState::entering;
   bool mirrored = false;      // the clip
@@ -122,6 +122,8 @@ struct MoveNeighbour {
   bool action_counts = true;    // his action is of a kind that others move around
   uint8_t physical = 0;         // ability 40 (name probable)
   bool holds_up = false;        // bit 27 of his action's flags: slows an opponent who runs into him (meaning probable)
+
+  bool lunges = false;          // in the later half of action 11 or 12 (tackles, probable)
 
   static constexpr float kStandingKmh = 2.5f;
   // The step others expect of him: of somebody who stands, a small one the way he faces. 0x140A6C6D0
@@ -197,7 +199,7 @@ struct MoveSituation {
   int32_t last_action = 0;      // kind of the action before
   int32_t foot = 0;             // the entering state: where in the stride the action before ended
   bool blends_slowly = false;   // the entering state: right after certain actions
-  float kmh = 0;                // of the present pace
+  float kmh = 0;                // of his last step
   float frames_left = 0;        // of the match's table for him; until he is needed (probable)
   float attack_side = 1;        // 1 or -1 along the pitch
   float last_line = 0;          // where the opponents' last line stands (probable)
@@ -209,7 +211,7 @@ struct MoveSituation {
   uint8_t physical = 0;         // ability 40 (name probable)
   uint8_t balance = 0;          // ability 41 (a guess)
   Vec3 heads_for;               // the end of the way his decision has planned
-  Vec3 recent_step;             // a mean of his last steps that the original keeps (probable)
+  Vec3 recent_step;             // the mean of his last ten steps
   Vec3 left_foot, right_foot, head;  // head: joint 10 (name probable)
   std::array<MoveNeighbour, 22> players{};
   std::array<MoveOpponent, 11> opponents{};
@@ -246,5 +248,8 @@ struct MoveResult : BodyOrder {
 // Not included: a goalkeeper's own way of moving (0x140714AD0; the caller has to check that he does not move like that), the estimate of the way to a
 // stop, which only the computer's decisions read, and gestures of arms and look.
 MoveResult move_player(const MoveOrder& order, PlayerMovement& motion, const MoveSituation& situation, MatchRandom& random);
+
+// Whether another action may take over from this movement: some clips are not left before a frame of their own. 0x140782570
+bool may_leave_movement(const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate);
 
 }  // namespace pes::match

@@ -90,7 +90,7 @@ std::optional<int32_t> DribbleRules::beside_opponent(bool swapped) const {
   if (other > 21) return {};
   const MoveNeighbour& him = s.around.players[static_cast<size_t>(other)];
   const float ahead = static_cast<float>(frames(6));
-  const Vec3 step = s.mean_steps[0];
+  const Vec3 step = last_step();
   const Vec3 mine{ahead * step.x + p.position.x, 0.0f, ahead * step.z + p.position.z}, his{ahead * him.step.x + him.position.x, 0.0f, ahead * him.step.z + him.position.z};
   const float side = math::turn(math::wrapped_degrees(p.facing), direction(mine, his));
   if (!(level(mine, his) < 1.25f) || !(swapped ? side < 0.0f : side > 0.0f)) return {};
@@ -106,7 +106,7 @@ int32_t DribbleRules::running_row(int32_t pace, bool swapped, int32_t turn_class
     if (other <= 21) {
       const MoveNeighbour& him = s.around.players[static_cast<size_t>(other)];
       const float ahead = static_cast<float>(frames(6));
-      const Vec3 step = s.mean_steps[0];
+      const Vec3 step = last_step();
       const Vec3 mine{ahead * step.x + p.position.x, 0.0f, ahead * step.z + p.position.z}, his{ahead * him.step.x + him.position.x, 0.0f, ahead * him.step.z + him.position.z};
       const float side = math::turn(math::wrapped_degrees(p.facing), direction(mine, his)), wide = std::fabs(side);
       if (level(mine, his) < 1.25f) {

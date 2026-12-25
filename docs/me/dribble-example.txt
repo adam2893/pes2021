@@ -1,0 +1,29 @@
+# One player with the ball on an empty pitch, steered like with a controller. Run: pes_host --data <the game's Data folder> --control docs/me/dribble-example.txt
+# The words are explained in control-example.txt; new here: with_ball, and the abilities a dribble depends on (40 to 99; the weak foot's 0 to 3).
+player -20 0 0
+facing 90
+ball -19.5 0.11 0
+with_ball
+height 182
+speed 85
+acceleration 80
+dribbling 85
+ball_control 85
+tight_possession 80
+weak_foot 2
+weak_foot_use 1
+energy 100
+seed 1
+frames 432          # 54 per second
+
+at 10
+stick 90 1          # takes the ball along
+at 150
+stick 0 1           # turns with it
+at 220
+hold sprint         # longer touches at full speed
+at 320
+release sprint
+stick 200 1         # back towards where he came from
+at 400
+stick 200 0         # lets go: he stops the ball

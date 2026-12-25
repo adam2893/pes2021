@@ -64,6 +64,12 @@ struct Shakes {
   std::optional<Shake> corner_flag, goal;
 };
 
+// Where on the way from `from` to `to` (0 to 1) something is `reach` away from an upright line through `centre`: twice, or never (-1). 0x140A907C0
+struct Crossing {
+  float first = -1.0f, second = -1.0f;
+};
+Crossing crossing(const Vec3& from, const Vec3& to, const Vec3& centre, float reach);
+
 Shakes resolve_contacts(Ball& ball, const ContactSetting& setting);
 
 }  // namespace pes::match

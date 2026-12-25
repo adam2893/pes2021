@@ -6,6 +6,10 @@
 #include <stdexcept>
 #include <type_traits>
 
+#include "match/ball_path.h"
+#include "match/kick_command.h"
+#include "match/kick_solver.h"
+#include "match/pitch_measures.h"
 #include "match_port.h"
 
 // One description of a structure of the original serves both directions.
@@ -44,6 +48,12 @@ class Memory {
   size_t base_;
 };
 
+void kick_record(const Memory& m, pes::match::KickRecord& r);
+void kick_command(const Memory& c, pes::match::KickCommand& command);
+void ball(const Memory& m, pes::match::Ball& b);
+void ball_path(const Memory& m, pes::match::BallPath& p);
+pes::match::PitchMeasures pitch_measures(const PortBlock& b);
+
 // Values packed one after the other by the tool that calls the port.
 class Packed {
  public:
@@ -66,3 +76,4 @@ void run_move(std::span<const PortBlock> blocks);
 void run_move_frame(std::span<const PortBlock> blocks);
 void run_follow(std::span<const PortBlock> blocks);
 void run_dribble(std::span<const PortBlock> blocks);
+void run_kick_situation(std::span<const PortBlock> blocks);

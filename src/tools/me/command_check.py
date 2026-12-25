@@ -5,14 +5,11 @@ usage: command_check.py pads <library> <exe> <image> <ucrtbase.img> <runs> <seed
            made-up controllers: every frame the original's own unit for moving or dribbling (0x1408AC500) runs on the same history of buttons and sticks
        command_check.py orders <library> <calls to write, or -> <traces of request_trace.py> ...
            the requests the movement rules got in the running game, against the port's orders for the same messages and places
-       command_check.py follow <library> <traces of request_trace.py> ...
-           the port alone from the state of the first frame on, with the same commands: how far its player is from the original's
 The calls are for tests/game/match_port_test.cpp.
 """
 import collections
 import ctypes
 import json
-import math
 import os
 import random
 import struct
@@ -21,53 +18,15 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'oracle'))
 from match_frames import MatchFrames  # noqa: E402
-from move_check import CONSTANTS, into_a_frame  # noqa: E402
+from move_check import into_a_frame  # noqa: E402
 from port_check import write_calls  # noqa: E402
 
 UNITS = {False: 0x14260E138, True: 0x14260E1D0}   # tables of the classes FreeMove and Dribble
 STEP, CLOSE, HISTORY = 0x1408AC500, 0x1408B7160, 0x140A64790
 NO_SKILL = 151
-BUTTONS = {'34': 0, '35': 1 << 11, '37': 1 << 9}
 
 
 class Block(ctypes.Structure): _fields_ = [('data', ctypes.c_void_p), ('size', ctypes.c_size_t)]
-
-SETTLED = 20   # frames after which the crossfade a followed player starts in has ended
-
-
-def follow(library: str, *traces: str) -> int:
-    lib = ctypes.CDLL(library)
-    lib.match_port_call.restype = ctypes.c_char_p
-    for trace in traces:
-        lines = [json.loads(line) for line in open(trace)]
-        first, frames = lines[0], [x for x in lines if 'place' in x]
-        body, speed, acceleration, defence, height = first['traits']
-        pads = b''
-        for x in frames:
-            kind, degrees, strength = x['held'].split(':')
-            pads += struct.pack('<I4f', 0, 0, 0, 0, 0) if kind == 'none' else struct.pack('<I4f', BUTTONS[kind], float(degrees), (int(strength) + 0.5) / 127.0, 0, 0)
-        around = struct.pack('<f4Bf3ff', body, speed, acceleration, defence, 100, height, *first['look'], 54.0)
-        player = bytearray.fromhex(first['object'])
-        for settled in (True, False):   # what is left of the crossfade he is in at the start is not handed over: a first run measures it, and his place is corrected by it
-            parts = [ctypes.create_string_buffer(x, len(x)) for x in (bytes(player), around, pads, CONSTANTS, bytes(28 * len(frames)))]
-            wrong = lib.match_port_call(b'follow', (Block * 5)(*(Block(ctypes.addressof(p), len(p)) for p in parts)), 5)
-            if wrong: sys.exit(wrong.decode())
-            x, z = struct.unpack_from('<2f', parts[4].raw, 28 * SETTLED)
-            if settled:
-                for at, by in ((8, frames[SETTLED + 1]['place'][0] - x), (16, frames[SETTLED + 1]['place'][2] - z)):
-                    struct.pack_into('<f', player, at, struct.unpack_from('<f', player, at)[0] + by)
-        print(f'{trace}: {len(frames)} frames')
-        same = 0
-        for n, x in enumerate(frames[1:]):   # a line has the place before its frame, the port writes the one after
-            *p, state, clip, mirrored = struct.unpack_from('<4f3i', parts[4].raw, 28 * n)
-            off = math.dist(p[:2], (x['place'][0], x['place'][2]))
-            turned = abs((p[2] - x['facing'][0] + 180) % 360 - 180)
-            same += clip == x['clip'][0] and mirrored == x['mirrored'][0]
-            if n % 15 == 14 or n == len(frames) - 2:
-                print(f"  {n + 1:4d} {x['held']:11s} off {off * 100:7.2f} cm {turned:6.2f} deg; original state {x['state'][0]:2d} clip {x['clip'][0]:4d}{'m' * x['mirrored'][0]:1s} pace {x['pace'][0]:.3f}; "
-                      f"port {state:2d} {clip:4d}{'m' * mirrored:1s} {p[3]:.3f}")
-        print(f'  same clip in {same} of {len(frames) - 1} frames')
-    return 0
 
 
 def port(library: str, function: bytes, given: bytes, size: int) -> bytes:
@@ -154,4 +113,4 @@ def orders(library: str, store: str, *traces: str) -> int:
 
 if __name__ == '__main__':
     if len(sys.argv) < 4: sys.exit(__doc__)
-    sys.exit({'pads': pads, 'orders': orders, 'follow': follow}[sys.argv[1]](*sys.argv[2:]))
+    sys.exit({'pads': pads, 'orders': orders}[sys.argv[1]](*sys.argv[2:]))

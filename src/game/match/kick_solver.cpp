@@ -783,4 +783,12 @@ Kick solve_kick(const KickRecord& record, const KickSetting& setting) {
   return kick;
 }
 
+KickRecord as_given(KickRecord record, const Kick& kick) {
+  record.method = KickMethod::Given;
+  record.given_velocity = kick.velocity;
+  record.has_roll = record.has_side_spin = true;
+  record.roll = kick.spin.x, record.side_spin = kick.spin.y, record.spin_about_flight = kick.spin.z;
+  return record;
+}
+
 }  // namespace pes::match

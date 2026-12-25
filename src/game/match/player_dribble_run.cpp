@@ -12,8 +12,6 @@ using math::ramp_down;
 using math::ramp_up;
 
 namespace {
-// 0x142648668: heights of parts of the body, metres for a player of 180 cm.
-constexpr std::array<float, 12> kBodyHeights = {0.15f, 0.335f, 0.56f, 0.785f, 1.01f, 1.235f, 1.46f, 1.685f, 1.91f, 2.135f, 2.36f, 2.585f};
 constexpr int32_t kStandRow = 1030, kIdleRow = 1031, kLookRow = 1032, kAheadColumn = 9;
 constexpr float kMovingFade = 0.16666667f;
 
@@ -26,11 +24,6 @@ Vec3 normal(const Vec3& v) {
 
 void DribbleRules::start(const ClipStart& clip) { result.clip = clip, p.clip = clip.clip, p.mirrored = clip.mirrored; }
 
-int32_t DribbleRules::body_part(float height, float body) {
-  int32_t part = 0;
-  while (part < static_cast<int32_t>(kBodyHeights.size()) && height > kBodyHeights[static_cast<size_t>(part)] * body) ++part;
-  return part;
-}
 bool DribbleRules::body_low(int32_t part) const { return s.around.head.y <= kBodyHeights[static_cast<size_t>(part)] * body(); }
 
 float DribbleRules::nearest_distance() const {
@@ -60,6 +53,8 @@ void DribbleRules::frame() {
     case DribbleStep::closing_in: closing_in(); break;
     case DribbleStep::turning_after: turn_after(); break;
     case DribbleStep::catching_up: catching_up(); break;
+    case DribbleStep::received: end_reception(); break;
+    case DribbleStep::received_moving: go_on_from_reception(); break;
     default: missing(); break;
   }
   judge_run();
@@ -124,6 +119,63 @@ void DribbleRules::end_wait() {
     enter(DribbleStep::waiting);
   }
   wait(false);
+}
+
+// He has just brought the ball under control.
+void DribbleRules::end_reception() {
+  if (passes(blend_out(p.clip))) {
+    start({choice(nearest_distance() <= 10.0f ? kStandRow : kIdleRow, kAheadColumn).clip, false, 0.2f});
+    return enter(DribbleStep::waiting);
+  }
+  const float distance = level(w.ball, p.position);
+  d.play_speed = play_speed(s.abilities.acceleration, pace_asked());
+  if (!w.stops && !w.next_26 && order.manner != 2) return start_stepping(false);
+  if (ball_comes_to_him() && distance < 0.8f) return missing();   // the turns that stop a ball, as in wait()
+  if (w.looks == 2 && distance < 1.0f) {
+    const int32_t column = turn_class(turn_between(p.facing, direction(p.position, w.look_at)));
+    if (column < 7 || column > 10) return missing();
+  }
+  if (distance <= 1.0f || (s.around.last_action == 68 && order.speed == 0.0f && order.manner != 2)) return;
+  run_after();
+  enter(DribbleStep::running_after);
+}
+
+// The same, but he took the ball with him: how fast he is decides whether he goes on with steps, starts anew or runs.
+void DribbleRules::go_on_from_reception() {
+  const int32_t now = played(), out = blend_out(p.clip);
+  const auto cancels = animation.info.cancels.of(p.clip);
+  const int32_t first = cancels.empty() ? out : frame_of(cancels.front().frame), second = cancels.size() > 1 ? frame_of(cancels[1].frame) : out;
+  const float angle_of_clip = turn_angle(p.clip, p.mirrored), ball_speed = ball_kmh();
+  int32_t to = turn_to(p.clip);
+  if (angle_of_clip == 0.0f && to > out) to = 0;
+  if (s.around.match.phase == 1 && now >= to && ball_speed > 1.0f) {
+    end_spin();
+    const float way = direction(ball_in(1), ball_in(2));
+    if (std::fabs(turn_between(p.facing, way)) <= 90.0f) face(math::wrapped_degrees(turned_towards(p.facing, way, 0.25f)));
+  }
+  const float ahead = last_kmh_ahead();
+  const bool turns_back = std::fabs(w.turn) > 112.5f;
+  enum class Speed { slow, walks, runs, sprints } speed = Speed::slow;
+  if (ahead >= (turns_back ? 11.0f : 8.0f) && std::fabs(side_of_steps()) <= 67.5f) speed = ahead < (turns_back ? 13.5f : 11.0f) ? Speed::walks : ahead < 22.0f ? Speed::runs : Speed::sprints;
+  if ((w.looks == 1 || w.looks == 2) && stop_step(true)) return;
+
+  const Vec3 ball = ball_in(1);
+  const float distance = level(ball, p.position);
+  bool runs = now >= out;
+  if (now >= first && ball_speed < 8.0f && from_body(ball).z < (p.clip >= 1203 && p.clip <= 1208 ? 0.15f : 0.25f) * 0.8f) runs = true;
+  if (((w.stops && w.looks == 0 && distance < 1.3f) || (now > first && distance < 1.0f)) && now > second && std::fabs(turn_between(p.facing, direction(p.position, ball))) < 90.0f) runs = true;
+  if (runs) {
+    d.pace = speed == Speed::sprints ? 2 : speed == Speed::runs;
+    run_after();
+    return enter(DribbleStep::running_after);
+  }
+  if (angle_of_clip != 0.0f && now < first) return;
+  if (speed != Speed::slow) {
+    new_step(w.stops && w.looks == 0 && !w.shields);
+  } else if ((!w.stops || w.looks == 3) && !order.chases && !w.next_26 && order.manner != 2) {
+    if (w.shields) return missing();
+    start_stepping(true);
+  }
 }
 
 void DribbleRules::wait(bool stay) {
@@ -196,7 +248,7 @@ void DribbleRules::start_stepping(bool stay) {
   const float distance = level(ball, p.position);
   if (w.shields || ball_gets_high()) return missing();
   const float to_ball = std::fabs(turn_between(p.facing, direction(p.position, ball)));
-  const float from = turned_towards(p.facing, direction(p.position + s.mean_steps[0], ball), 90.0f);
+  const float from = turned_towards(p.facing, direction(p.position + last_step(), ball), 90.0f);
   const float turn = turn_between(from, w.way);
   const int32_t column = turn_class(turn), pace = w.pace;
   const bool swapped = swapped_for(column, ball, Foot::near_ball), at_opponent = runs_at_opponent(pace, column);
@@ -295,7 +347,7 @@ float DribbleRules::run_fade(float fade) const {
   float slow = 1.0f;
   if (!body_low(4)) {
     const float across = ramp_up(std::fabs(math::turn(p.facing, p.body_facing)), 22.5f, 45.0f);
-    const float since = static_cast<float>(rate() <= static_cast<float>(s.body_frames[1]) ? s.body_frames[0] : s.body_frames[1]);
+    const float since = static_cast<float>(rate() <= static_cast<float>(s.frames_since[1]) ? s.frames_since[0] : s.frames_since[1]);
     slow = std::max(ramp_down(since, rate() * 0.25f, rate()), across);
   }
   return (1.0f - slow) * fade + slow * 0.3f;
@@ -333,8 +385,8 @@ void DribbleRules::run_after() {
   if (opponent(1.5f, 112.5f, 180.0f) <= 21) set = RunSet::guard_back;
   if (running && p.memory.run_set == set) return;
   if (running) phase = phase + 2.0f / rate();
-  result.ends_spin = result.ends_glide = true;
-  result.spin.reset(), result.glide.reset();
+  end_spin();
+  result.ends_glide = true, result.glide.reset();
   d.series = DribbleSeries::normal, d.spin_at = 0, d.new_facing = p.facing;
   float fade = d.pace == 2 ? 0.3f : 0.25f;
   const float across = std::fabs(math::turn(p.facing, p.body_facing));
@@ -359,7 +411,7 @@ bool DribbleRules::catch_up(bool any_way) {
   const Vec3 ball = ball_in(1), seen = from_body(ball), later = ball_in(frames(30) + 1);
   float ahead = ahead_kmh();
   Vec3 there = p.position;
-  go(there, p.facing, static_cast<float>(frames(14)) * level(s.mean_steps[0], Vec3{}));
+  go(there, p.facing, static_cast<float>(frames(14)) * level(last_step(), Vec3{}));
   const float distance = level(later, there);
   float side = math::turn(p.facing, direction(there, later)), wide = std::fabs(side);
   const float now_wide = std::fabs(math::turn(p.facing, direction(p.position, ball)));
@@ -439,7 +491,7 @@ void DribbleRules::catching_up() {
     to = 0;
   } else if (!p.spins && now >= from && now <= (to + from) / 2) {   // the clip's turn is bent to where the ball will be
     Vec3 there = p.position;
-    go(there, p.facing, static_cast<float>(frames(12)) * level(s.mean_steps[0], Vec3{}));
+    go(there, p.facing, static_cast<float>(frames(12)) * level(last_step(), Vec3{}));
     const float way = direction(there, ball_in(frames(18))), side = math::turn(p.facing, way);
     if (std::fabs(math::turn(angle_of_clip, side)) < 50.625f) {
       const bool long_way = std::fabs(side) > 22.5f && (angle_of_clip < 0.0f) != (side < 0.0f);
@@ -448,12 +500,12 @@ void DribbleRules::catching_up() {
   }
   if ((w.looks == 1 || w.looks == 2) && stop_step(true)) return;
   if (s.around.match.phase == 1 && now >= to) {
-    result.ends_spin = true, result.spin.reset(), p.spins = false;
+    end_spin();
     steer_after_ball();
   }
   const float ahead = last_kmh_ahead();
   adapt_clip_speed();
-  const Vec3 ball = ball_in(frames(20) + 1), there = static_cast<float>(frames(12)) * s.mean_steps[0] + p.position;
+  const Vec3 ball = ball_in(frames(20) + 1), there = static_cast<float>(frames(12)) * last_step() + p.position;
   const float distance = level(there, ball), side = std::fabs(math::turn(p.facing, direction(there, ball)));
   bool runs = now >= last;
   if (!runs) {
@@ -509,9 +561,9 @@ void DribbleRules::closing_in() {
 
 void DribbleRules::near_ball(bool low) {
   static constexpr std::array<float, 3> kPaces = {0.3f, 0.55f, 0.71f};
-  const float now = s.pace, ball_speed = ball_kmh();
+  const float now = present_pace(), ball_speed = ball_kmh();
   const int32_t n = frames(10);
-  const Vec3 way = normal(s.mean_steps[0]);
+  const Vec3 way = normal(last_step());
   const float speed = per_frame(std::max(5.0f, now * 28.0f), rate()), steps = static_cast<float>(n);
   const float distance = level(ball_in(1), p.position);
   const float later = level({speed * way.x * steps + p.position.x, 0.0f, speed * way.z * steps + p.position.z}, ball_in(n + 1));
@@ -527,7 +579,7 @@ void DribbleRules::near_ball(bool low) {
     next = std::min(next_pace(s.around.runner, limited(want, 0.0f, 1.0f), now, match::highest_pace(s.around.runner), rate()), top);
   }
   float limit = low ? 0.054f : 0.54f;
-  const auto take = [&] { result.pace = next, d.pace = static_cast<int8_t>(pace_class(next)); };
+  const auto take = [&] { change_pace(next), d.pace = static_cast<int8_t>(pace_class(next)); };
   if (body_part(w.ball.y, body()) > 5 || body_part(ball_in(0).y, body()) > 8) {
     limit = 1.17f;
   } else if (w.next_26) {
@@ -553,11 +605,11 @@ void DribbleRules::near_ball(bool low) {
 
 // He reaches the ball without a step: he slows down to its speed.
 bool DribbleRules::ball_is_close(float distance, float limit, float ball_speed) {
-  float pace = s.pace;
+  float pace = present_pace();
   if (pace < 0.0f) pace = s.around.kmh >= 22.0f ? 0.71f : s.around.kmh >= 11.0f ? 0.55f : 0.3f;
   const int32_t n = frames(14);
   const float speed = std::min(25.0f, std::max(5.0f, pace * 28.0f)), step = per_frame(speed, rate()), count = static_cast<float>(n);
-  const Vec3 mean = normal(s.mean_steps[2]), last = normal(s.mean_steps[0]), ball = ball_in(n + 1), now = ball_in(1);
+  const Vec3 mean = normal(s.around.recent_step), last = normal(last_step()), ball = ball_in(n + 1), now = ball_in(1);
   const Vec3 there{step * mean.x * count + p.position.x, step * mean.y * count + p.position.y, step * mean.z * count + p.position.z};
   const float by_mean = level(there, ball), by_last = level({step * last.x * count + p.position.x, 0.0f, step * last.z * count + p.position.z}, ball);
   const float then = std::fabs(math::turn(p.facing, direction(there, ball))), at_once = std::fabs(math::turn(p.facing, direction(p.position, now)));
@@ -581,7 +633,7 @@ bool DribbleRules::ball_is_close(float distance, float limit, float ball_speed) 
     else if (followed >= 11.0f) to = towards(0.3f);
     else if (pace > 0.15f) to = pace - ((pace <= 0.3f ? 0.0f : pace >= 0.71f ? 1.0f : (pace - 0.3f) / 0.40999997f) * 0.06f + 0.02f);
     else to = 0.15f;
-    result.pace = to;
+    change_pace(to);
   }
   if (straightens && (by_mean < 0.275f || next > 80.0f || then > 80.0f)) {   // one plain step ahead
     const Vec3 ahead = math::turned({0.0f, 0.0f, per_frame(speed > 11.0f ? speed * 0.5f : 1.5f, rate())}, p.facing);
@@ -628,7 +680,7 @@ void DribbleRules::steer_after_ball() {
   const float way = direction(p.position, target), side = turn_between(p.facing, way), wide = std::fabs(side);
   const bool waits = step_is({1, 2, 11});
   if (waits && wide <= 10.0f) return;
-  if (wide > 90.0f && std::fabs(turn_between(math::direction_degrees(s.mean_steps[0]), to_ball)) > 90.0f) {
+  if (wide > 90.0f && std::fabs(turn_between(math::direction_degrees(last_step()), to_ball)) > 90.0f) {
     if (level_squared(p.position, target) > 49.0f) result.leaves_for = 2;
     return;
   }

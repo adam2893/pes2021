@@ -29,6 +29,7 @@ std::vector<Clip> load_clips(const vfs::Vfs& files, const std::vector<std::strin
 AnimationData load_animation_data(const vfs::Vfs& files, const std::vector<std::string>& names) {
   const auto table = [&](std::string_view name) { return files.read(std::string(kFolder) + "AnimeTable/bin/" + std::string(name) + ".bin"); };
   return {load_clips(files, names),
+          read_skeleton(files.read(std::string(kFolder) + "FoxAnim/Body/CharacterAssets/body_anim_skel.ask")),
           read_motion_info([&](std::string_view name) { return files.read(std::string(kFolder) + "Mbinfo/bin/" + std::string(name) + ".bin"); }),
           ClipChoices(table("Animetable")),
           DribbleClips(table("Slidedribble")),

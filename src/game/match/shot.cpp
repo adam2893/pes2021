@@ -28,33 +28,6 @@ float level_distance(const Vec3& a, const Vec3& b) { return std::sqrt(level_squa
 float degrees_up(float height, float distance) { return math::crt_atan2(height, distance) * kDegrees; }
 int technique_of(const Kicker& k) { return k.clip_known ? kick_type(k.motion.type).technique : kNoTechnique; }
 
-// The speed for a power: a parabola through the three values of the table.
-float power_curve(const ShotSetting& s, float power, bool kicker_skilled, uint8_t kicking_power) {
-  const Vec3 ball = s.kick.speed.path.point(2).position;
-  float distance = std::sqrt(square(ball.z - 0.0f) + square(ball.x - static_cast<float>(s.kick.attacks) * s.kick.pitch.goal_line));
-  if (s.keeper_distance) {
-    const float keeper = *s.keeper_distance, share = keeper / (keeper + distance);
-    distance = (1.0f - share) * distance + share * keeper;
-  }
-  power = std::fmax(power, ramp_up(distance, 15.0f, 30.0f) * 0.2f + 0.2f);
-
-  const ShotConstants::Kind& table = s.style.controlled ? s.tuning.controlled : s.tuning.normal;
-  const int row = std::clamp(static_cast<int>(distance / 5.0f), 0, 5);
-  const auto at_distance = [&](const std::array<float, 6>& v) {
-    if (row == 5) return v[5];
-    const auto i = static_cast<size_t>(row);
-    return between(v[i], v[i + 1], (distance - static_cast<float>(row) * 5.0f) / 5.0f * 100.0f);
-  };
-  const float weak = at_distance(table.gauge_min), middle = at_distance(table.gauge_mid), full = at_distance(table.gauge_max);
-  const float a = ((weak - middle) * -0.7f - (weak - full) * -0.35000002f) / -0.08575f;
-  const float b = (weak - middle) / -0.35000002f - a * 0.85f;
-  const float c = (weak - (a * 0.25f) * 0.25f) - b * 0.25f;
-  const float p = power <= 0.95f ? std::fmax(0.25f, power) : 0.95f;
-  const float speed = ((p * a) * p + p * b) + c;
-  if (!s.style.controlled || !kicker_skilled) return speed;
-  return speed + (ramp_up(power, 0.4f, 0.6f) * 3.0f) * square(ramp_up(static_cast<float>(kicking_power), 40.0f, 99.0f));
-}
-
 struct Attempt {
   Vec3 aim;
   bool weak_105 = false;  // type 105 with less than nearly full power
@@ -203,10 +176,37 @@ float blocked_share(const Vec3& ball, const Vec3& aim, float distance, std::span
   return most;
 }
 
+// The speed for a power: a parabola through the three values of the table.
+float shot_gauge(const ShotConstants& tuning, const ShotGauge& shot, const Vec3& ball, float goal_x, float power) {
+  float distance = std::sqrt(square(ball.z - 0.0f) + square(ball.x - goal_x));
+  if (shot.keeper_distance) {
+    const float keeper = *shot.keeper_distance, share = keeper / (keeper + distance);
+    distance = (1.0f - share) * distance + share * keeper;
+  }
+  power = std::fmax(power, ramp_up(distance, 15.0f, 30.0f) * 0.2f + 0.2f);
+
+  const ShotConstants::Kind& table = shot.controlled ? tuning.controlled : tuning.normal;
+  const int row = std::clamp(static_cast<int>(distance / 5.0f), 0, 5);
+  const auto at_distance = [&](const std::array<float, 6>& v) {
+    if (row == 5) return v[5];
+    const auto i = static_cast<size_t>(row);
+    return between(v[i], v[i + 1], (distance - static_cast<float>(row) * 5.0f) / 5.0f * 100.0f);
+  };
+  const float weak = at_distance(table.gauge_min), middle = at_distance(table.gauge_mid), full = at_distance(table.gauge_max);
+  const float a = ((weak - middle) * -0.7f - (weak - full) * -0.35000002f) / -0.08575f;
+  const float b = (weak - middle) / -0.35000002f - a * 0.85f;
+  const float c = (weak - (a * 0.25f) * 0.25f) - b * 0.25f;
+  const float p = power <= 0.95f ? std::fmax(0.25f, power) : 0.95f;
+  const float speed = ((p * a) * p + p * b) + c;
+  if (!shot.controlled || !shot.long_range_drive) return speed;
+  return speed + (ramp_up(power, 0.4f, 0.6f) * 3.0f) * square(ramp_up(static_cast<float>(shot.kicking_power), 40.0f, 99.0f));
+}
+
 float shot_speed(const Kicker& k, const ShotSetting& s, float power, MatchRandom& random, bool& with_the_ball) {
   const float rate = s.kick.speed.world.steps_per_second;
   if (s.distance_rule) return per_frame(ramp_up(s.kick.goal_distance, 24.0f, 30.0f) * 30.0f + 70.0f, rate);
-  const float wanted = power_curve(s, power, k.abilities.has(Skill::LongRangeDrive), k.abilities.kicking_power);
+  const float wanted = shot_gauge(s.tuning, {s.style.controlled, s.keeper_distance, k.abilities.has(Skill::LongRangeDrive), k.abilities.kicking_power}, s.kick.speed.path.point(2).position,
+                                  static_cast<float>(s.kick.attacks) * s.kick.pitch.goal_line, power);
   const KickSpeed most = kick_speed(k, {5.0f, k.action == kQuickShot ? 105.0f : 115.0f}, s.kick.speed, random);
   with_the_ball |= most.with_the_ball;
   return per_frame(wanted <= most.limits.most ? std::fmax(most.limits.least, wanted) : most.limits.most, rate);

@@ -12,10 +12,17 @@
 
 namespace pes::match {
 
-// What the body does in one frame, in the player's own axes before the frame (x to his side, z ahead).
+// How he holds himself after a frame, seen from his place and facing: x to his side, y up, z ahead, metres; the direction of the lower trunk in degrees (PlayerBody::stance: over the pitch).
+struct Stance {
+  Vec3 left_foot, right_foot, head;
+  float trunk = 0;
+};
+
+// What the body does in one frame, in the player's own axes before the frame.
 struct BodyStep {
   float side = 0, ahead = 0;  // metres
   float turn = 0;             // degrees
+  Stance stance;              // for a body of normal size
 };
 
 // How a clip takes over from the ones before it.
@@ -56,12 +63,13 @@ struct PlayerBody {
     int32_t frames = 0, frame = 0;
     int32_t settle = 0, settling = 0;
   } glide;
+  Stance stance;                   // after the last frame; the rules see the direction of the trunk a frame later (PlayerMovement::body_facing)
   std::array<Vec3, 10> steps{};    // over the pitch, the newest at `step`
   int32_t step = 0;
 };
 static_assert(std::is_trivially_copyable_v<PlayerBody>);
 static_assert(sizeof(PlayingClip) == 5 * sizeof(float) + sizeof(Fade) + sizeof(BodyStep));
-static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 7 * sizeof(float) + sizeof(PlayerBody::Glide) + 10 * sizeof(Vec3));
+static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 7 * sizeof(float) + sizeof(Stance) + sizeof(PlayerBody::Glide) + 10 * sizeof(Vec3));
 static_assert(sizeof(PlayerBody::Glide) == 4 * sizeof(Vec3) + 4 * sizeof(int32_t));
 
 struct Performer {
@@ -69,6 +77,9 @@ struct Performer {
   float body = 1.0f;  // Runner::body
   float rate = 54.0f; // frames of the match per second
 };
+
+// The way over the pitch that begins at `from`.
+PlayerBody::Glide start_glide(const BodyOrder::Glide& order, const Vec3& from);
 
 // Starts a clip over the ones that play. `pace`: of this frame, which a run that is left still takes.
 void start_clip(PlayerBody& body, const ClipStart& start, float pace, const Performer& performer);
@@ -81,6 +92,8 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
 
 // Match frames the present clip has played, as the rules count them (MoveSituation::clip_frames).
 int32_t frames_played(const PlayerBody& body, const Performer& performer);
-Vec3 recent_step(const PlayerBody& body);  // MoveSituation::recent_step
+float seconds_played(const PlayerBody& body, const Performer& performer);  // of the present clip; of a run those of its stride
+bool crossfades(const PlayerBody& body, const Performer& performer);       // the clip before still shows
+Vec3 mean_step(const PlayerBody& body, int32_t frames);                    // of his last frames, up to 10
 
 }  // namespace pes::match

@@ -11,6 +11,7 @@
 #include <span>
 #include <type_traits>
 
+#include "match/kick_solver.h"
 #include "match/player_move.h"
 
 namespace pes::match {
@@ -27,11 +28,11 @@ enum class DribbleStep : uint8_t {
   running_after,   // the ball is ahead, no touch planned
   closing_in,      // the same, to stop it
   stopping_ball,   // a step to a place he was told to face
-  step_10, step_11, step_12,
+  step_10, received, step_12,
   turning_after,   // turns after a ball beside or behind him
   step_14, step_15, step_16, step_17, step_18, step_19, step_20, step_21,
   catching_up,     // a clip that runs up to a ball too far ahead for a step
-  step_23, step_24
+  received_moving, step_24
 };
 
 // The clips a step is taken from (0 to 17 in the original). Names from use, probable.
@@ -64,10 +65,14 @@ struct DribbleMemory {
   float goal_way = 0;              // where the step goes
   float asked_way = 0;             // the last way asked for
   float bend = 0;
+  float way_before_step = 0;       // his direction when the step began
   Vec3 look_at;
+  Vec3 touch_place;                // where he stands at the next touch, as planned; of clips that turn to any side, where the ball is then
   int32_t high_frame = -1;         // match frame of the last look at a high ball
+  uint16_t long_touch_rest = 0;    // frames until the next long touch is a full one; counts down in every frame of the match
+  uint16_t unused = 0;             // no padding: part of the match state
 };
-static_assert(std::is_trivially_copyable_v<DribbleMemory> && sizeof(DribbleMemory) == 16 + 9 * sizeof(float) + sizeof(Vec3) + sizeof(int32_t));
+static_assert(std::is_trivially_copyable_v<DribbleMemory> && sizeof(DribbleMemory) == 16 + 10 * sizeof(float) + 2 * sizeof(Vec3) + 2 * sizeof(int32_t));
 
 // What the decision or the controller asks of him.
 struct DribbleOrder {
@@ -77,7 +82,8 @@ struct DribbleOrder {
   float speed = 0;          // 0 to 1; from 0.55 on he runs, from 0.71 on he sprints
   int32_t manner = 0;       // 1 and 2 change the steps (meaning not established)
   int32_t work = 0;         // number of the task; 5 shields the ball (probable)
-  int32_t kind = 0, next = 0;  // of this action and the one planned after it
+  int32_t kind = 0;         // of this action
+  int32_t next = KickRecord::kNoKickType;  // the kick planned after it
   bool long_touch = false;  // pushes the ball far ahead (probable)
   bool chases = false;      // goes for the ball at once (probable)
   float wait = -1.0f;       // meaning not established
@@ -85,6 +91,7 @@ struct DribbleOrder {
 
 struct DribbleAbilities {   // live ones, 0 to 99 unless noted
   uint8_t dribbling = 0;    // 23
+  uint8_t tight_possession = 0;  // 24 (name probable)
   uint8_t control = 0;      // 25 (name probable)
   uint8_t speed = 0;        // 39
   uint8_t acceleration = 0; // 43
@@ -105,15 +112,14 @@ struct DribbleSituation {
   const MoveSituation& around;
   const DribbleConstants& constants;
   DribbleAbilities abilities;
-  std::array<Vec3, 3> mean_steps;      // of his last frame, and the means of the last 4 and 6 at 60 per second; metres
   float clip_seconds = 0;              // of the present clip that have been played
   float clip_speed = 1.0f;             // at which it is played now
   int32_t touch = 0;                   // number of the touch that is next in the present clip
   bool touch_counts = true;            // the ball has not met this part of his body yet
-  float pace = 0;                      // he runs at, 0 to 1 (0x141AF32E0)
+  float pace = -1.0f;                  // of the run he is in, 0 to 1; -1 while another clip plays (0x141AF32E0)
   float to_goal = 0;                   // metres to the goal he attacks
-  int32_t settled_frames = 0;          // +10266 of the original's action object, meaning not established
-  std::array<int32_t, 2> body_frames{};  // +10260 and +10262 of it, frames since the body was low (probable)
+  int32_t action_frames = 0;          // since his action began, at most 255 (+10266 of the original's action object)
+  std::array<int32_t, 2> frames_since{};  // since action 16 or DribbleStep 12 began, and since he last began to trap the ball (72); at most 255 (+10260, +10262)
   bool crossfades = false;             // the clip before is still being faded out (0x141AF4120)
   std::optional<Vec3> glide_extra;     // while a way of BodyOrder::Glide is under way: what it adds to each step so that he arrives (0x141EB3320, 0x141EB3330)
 };
@@ -123,11 +129,20 @@ struct DribbleResult : BodyOrder {
   bool missing = false;                // the original does something here that is not ported
   std::optional<float> pace;           // to run at from now on
   std::optional<int32_t> shown_clip;   // the clip that stands for a mixed run at its present pace
-  std::optional<Vec3> ball_at;         // where the next touch is planned
+  bool meets = false;                  // that touch counts: the ball is not still on its way from another touch
+  std::optional<KickRecord> kick;      // what it does to the ball
   std::optional<int32_t> leaves_for;   // the action that has to take over
   std::optional<int32_t> touch;        // DribbleSituation::touch from now on
 };
 
 DribbleResult dribble(const DribbleOrder& order, DribbleMemory& memory, const PlayerMovement& motion, const DribbleSituation& situation, MatchRandom& random);
+
+// How fast he leaves the action, as the class with which his next one begins (MoveSituation::speed_class). `clip_frames`: match frames the clip has
+// played. 0x1407B3650
+int32_t speed_class_after(const DribbleMemory& memory, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float kmh, float rate);
+
+// The touch as the ball takes it: `planned` is DribbleResult::kick, to be solved like every kick (solve_kick); no error is added to it. `place` is the
+// player's at the touch, `ball_way` the direction the ball comes in. 0x1407A5650
+KickRecord dribbled_kick(const KickRecord& planned, DribbleSeries series, int32_t player, const Vec3& place, const BallPath& ball, float ball_way, float rate);
 
 }  // namespace pes::match

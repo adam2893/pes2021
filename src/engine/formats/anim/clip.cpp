@@ -1,6 +1,7 @@
 #include "formats/anim/clip.h"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
 #include <numbers>
@@ -12,7 +13,10 @@ namespace {
 
 constexpr float kUnitsPerMetre = 128.0f;
 constexpr size_t kMotion = 0x90;
-constexpr int kTurnChannel = 0, kWayChannel = 1;  // the same in every clip of the game (body_skel.frig: the first unit has no bones)
+constexpr int kTurnChannel = 0, kWayChannel = 1, kHipsChannel = 3;  // the same in every clip of the game (body_skel.frig)
+constexpr std::array<int, kBones> kBoneChannels{2, 4, 6, 7, -1, 10, 11, -1, 13, 14, 15, -1};
+constexpr size_t kHips = 0, kLeftFoot = 4, kRightFoot = 7, kBelly = 8, kHead = 11;
+constexpr Point kTrunkForward{0, -0.083f, 0.997f};  // of the waist joint at rest, from recorded joints
 
 float half(uint16_t h) {
   const uint32_t sign = static_cast<uint32_t>(h & 0x8000) << 16, exponent = h >> 10 & 31, fraction = h & 0x3FF;
@@ -97,21 +101,57 @@ Between<T> between(const Track<T>& track, float frame) {
 }
 float mix(float a, float b, float share) { return a + (b - a) * share; }
 
-}  // namespace
-
-Point Clip::way_at(float frame) const {
-  const auto [a, b, share] = between(way, frame);
-  return {mix(a.x, b.x, share), mix(a.y, b.y, share), mix(a.z, b.z, share)};
-}
-
-float Clip::turn_at(float frame) const {
-  const auto [a, b, share] = between(turn, frame);
+Rotation rotation_at(const Track<Rotation>& track, float frame) {
+  const auto [a, b, share] = between(track, frame);
   const float cosine = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w, side = cosine < 0 ? -1.0f : 1.0f;
   const float angle = std::acos(std::min(1.0f, std::fabs(cosine)));
   const bool near = angle < 1e-4f;
   const float p = near ? 1 - share : std::sin((1 - share) * angle) / std::sin(angle), q = side * (near ? share : std::sin(share * angle) / std::sin(angle));
-  const float x = a.x * p + b.x * q, y = a.y * p + b.y * q, z = a.z * p + b.z * q, w = a.w * p + b.w * q;
-  return std::atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y)) * 180 / std::numbers::pi_v<float>;
+  return {a.x * p + b.x * q, a.y * p + b.y * q, a.z * p + b.z * q, a.w * p + b.w * q};
+}
+
+Point turned(const Rotation& r, const Point& p) {
+  const Point t{2 * (r.y * p.z - r.z * p.y), 2 * (r.z * p.x - r.x * p.z), 2 * (r.x * p.y - r.y * p.x)};
+  return {p.x + r.w * t.x + r.y * t.z - r.z * t.y, p.y + r.w * t.y + r.z * t.x - r.x * t.z, p.z + r.w * t.z + r.x * t.y - r.y * t.x};
+}
+
+Rotation after(const Rotation& a, const Rotation& b) {
+  return {a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y, a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x, a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+          a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z};
+}
+
+Point sum(const Point& a, const Point& b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
+
+Point point_at(const Track<Point>& track, float frame) {
+  const auto [a, b, share] = between(track, frame);
+  return {mix(a.x, b.x, share), mix(a.y, b.y, share), mix(a.z, b.z, share)};
+}
+
+}  // namespace
+
+Point Clip::way_at(float frame) const { return point_at(way, frame); }
+
+float Clip::turn_at(float frame) const {
+  const Rotation r = rotation_at(turn, frame);
+  return std::atan2(2 * (r.x * r.z + r.w * r.y), 1 - 2 * (r.x * r.x + r.y * r.y)) * 180 / std::numbers::pi_v<float>;
+}
+
+Stance Clip::stance_at(float frame, const Skeleton& skeleton) const {
+  std::array<Rotation, kBones> ways;
+  std::array<Point, kBones> places;
+  for (size_t i = 0; i < kBones; ++i) {
+    const Bone& bone = skeleton[i];
+    const Rotation own = kBoneChannels[i] < 0 ? Rotation{} : rotation_at(bones[i], frame);
+    if (bone.on < 0) {
+      ways[i] = own, places[i] = bone.at;
+      if (i == kHips) places[i] = sum(places[i], point_at(hips, frame));
+      continue;
+    }
+    const size_t on = static_cast<size_t>(bone.on);
+    ways[i] = after(ways[on], own), places[i] = sum(places[on], turned(ways[on], bone.at));
+  }
+  const Point ahead = turned(ways[kBelly], kTrunkForward);
+  return {places[kLeftFoot], places[kRightFoot], places[kHead], std::atan2(ahead.x, ahead.z) * 180 / std::numbers::pi_v<float>};
 }
 
 std::vector<Clip> read_clips(std::span<const uint8_t> archive) {
@@ -130,9 +170,31 @@ std::vector<Clip> read_clips(std::span<const uint8_t> archive) {
     const uint32_t frames = u32(data, kMotion + 12);
     if (frames > 100000) throw Error("clip: wrong number of frames");
     const int last = static_cast<int>(frames);
-    clips.push_back({e.key, last, positions(channel(data, kWayChannel), last), rotations(channel(data, kTurnChannel), last)});
+    Clip clip{.key = e.key, .frames = last, .way = positions(channel(data, kWayChannel), last), .turn = rotations(channel(data, kTurnChannel), last)};
+    // A part of the body the clip does not move stays at rest.
+    const Channel hips = channel(data, kHipsChannel);
+    clip.hips = hips.bits == 0 ? Track<Point>{{0, {}}} : positions(hips, last);
+    for (size_t i = 0; i < kBones; ++i) {
+      if (kBoneChannels[i] < 0) continue;
+      Channel turns = channel(data, kBoneChannels[i]);
+      if (turns.bits == 16) turns = channel(data, kBoneChannels[i] - 1);  // 28 clips: a leg's unused position lies between its two rotations, not before them
+      clip.bones[i] = turns.bits == 0 ? Track<Rotation>{{0, {}}} : rotations(turns, last);
+    }
+    clips.push_back(std::move(clip));
   }
   return clips;
+}
+
+Skeleton read_skeleton(std::span<const uint8_t> file) {
+  if (u32(file, 4) < kBones) throw Error("skeleton: too few bones");
+  const auto number = [&](size_t at) { return std::bit_cast<float>(u32(file, at)); };
+  Skeleton skeleton;
+  for (size_t i = 0; i < kBones; ++i) {
+    const size_t at = 8 + 44 * i;
+    skeleton[i] = {static_cast<int>(u32(file, at + 8)), {number(at + 12), number(at + 16), number(at + 20)}};
+    if (skeleton[i].on >= static_cast<int>(i)) throw Error("skeleton: a bone before the one it hangs on");
+  }
+  return skeleton;
 }
 
 }  // namespace pes::anim

@@ -1,7 +1,7 @@
 {
   "schema": 3,
-  "reviewed_at": "2026-12-24",
-  "focus": "News, messages and story events (S1d): careers now store the manager's messages on the right day. Next: the rules behind the remaining messages, then the story scenes.",
+  "reviewed_at": "2026-12-25",
+  "focus": "Management lifecycle (S1e) is being planned: job offers, changing clubs, national teams, dismissal and the coach market. The news and story stage (S1d) is closed.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -48,7 +48,7 @@
       "runtime": "Many individual rules match recorded game runs. In three recorded careers the computer clubs' moves of 1 August 2020 agree completely, and the days on which the simulation stops follow the game's rule. Every integration passes the full regression gate and a fresh-career audit with a save-and-resume round trip (regression consistency, not proof against the game).",
       "uncertainties": "Small differences of the transfer search with no known cause, most owner objectives not seen in a recorded run, and rare cases listed as limits in the closure report.",
       "blocked": "",
-      "next": "Stage accepted within its documented limits. Its open points are assigned to later stages; compatibility and clean-up (S1c) is closed, news and messages (S1d) come next.",
+      "next": "Stage accepted within its documented limits. Its open points are assigned to later stages; compatibility (S1c) and news and stories (S1d) are closed, the management lifecycle (S1e) comes next.",
       "verification": [
         "regression",
         "resume",
@@ -57,7 +57,7 @@
         "runtime",
         "static"
       ],
-      "reviewed_at": "2026-12-24"
+      "reviewed_at": "2026-12-25"
     },
     {
       "name": "Initial development and scouting",
@@ -164,19 +164,19 @@
     {
       "name": "Contracts, development and the season switch",
       "status": "mixed",
-      "text": "Loan returns, contract renewals (automatic, and the manager's own renewal offers with the player's answer, counter-offer and acceptance), youth intake, the season-switch development and the replacement of retired players by new young players follow the game. Players also develop a second time on 1 January; the model matches the game's observed results there. Which players choose to retire is our own approximation.",
+      "text": "Loan returns, contract renewals (automatic, and the manager's own renewal offers with the player's answer, counter-offer and acceptance), youth intake, the season-switch development and the replacement of retired players by new young players follow the game. Players also develop a second time on 1 January; the model matches the game's observed results there. Which players choose to retire is our own approximation. All 17,719 renewed wages of four recorded renewal days equal the game's.",
       "why": "Loan returns, renewal rules, youth intake, development and retirement replacement have reconstructed paths. The January development check matched 16,646 of 16,668 players in the historical comparison. Retirement selection and other lifecycle details have incomplete or approximate coverage, so the combined subsystem is not classified as exact.",
       "implemented": "Loan returns, renewals, youth intake, development at the season switch and on 1 January, retirement replacement.",
       "static": "Loan returns, renewals and their processing order, youth intake, development and retirement replacement follow the game's code.",
       "runtime": "16,646 of 16,668 players fit the January development rule; 775 of 775 retirements identified at a recorded season switch. With the original transfer search on, 17,165 of 17,719 contract renewal decisions at four recorded season switches equal the game's.",
       "uncertainties": "Which players choose to retire is still an approximation in general.",
       "blocked": "",
-      "next": "Wage adjustments of star players and the choice of retiring players, in later stages.",
+      "next": "The choice of retiring players, in a later stage.",
       "verification": [
         "runtime",
         "regression"
       ],
-      "reviewed_at": "2026-12-23"
+      "reviewed_at": "2026-12-25"
     },
     {
       "name": "Computer-club transfers",
@@ -188,29 +188,29 @@
       "runtime": "Four recorded careers. The computer clubs' moves on 1 August 2020 (25, 24 and 23 deals) agree completely with the game. With the original search on, ten simulated courses give 227 to 256 permanent moves in January 2023 against the game's 244, 193 to 228 in January 2024 against 213, and 873 to 950 in summer 2023 against 881; the behavioural model gives about 1,000 in summer 2023 and about 250 in January 2024. With the first window disabled the game and both models make the same 2 moves.",
       "uncertainties": "With the original search on, new loans are about 8 percent fewer than in three of the recorded windows, a few more players are released in summer and a few fewer loans end in January; the causes are not known. On a transfer deadline day the game repeats its transfer work while the user acts; the reconstruction now does this hour by hour, and its hours equal one recorded deadline day. No full career played by a person has been run with the search.",
       "blocked": "",
-      "next": "Messages about transfers, in the news stage (S1d).",
+      "next": "Screens for transfer news, with the UI stage.",
       "verification": [
         "behavioural",
         "longrun"
       ],
-      "reviewed_at": "2026-12-24"
+      "reviewed_at": "2026-12-25"
     },
     {
       "name": "Finances",
       "status": "mixed",
-      "text": "Initial finances, transfer accounting and wage commitments are implemented for tested paths. Prize money is paid for every competition the club took part in, and the owner's season objectives of all kinds of league are set and judged. Season awards and the players' bonus payments are outstanding.",
+      "text": "Initial finances, transfer accounting and wage commitments are implemented for tested paths. Prize money is paid for every competition the club took part in, and the owner's season objectives of all kinds of league are set and judged. Players' bonus payments are made, and the wages of star players include the game's award bonus.",
       "why": "Initial financial state and tested transfer-fee and wage-commitment accounting are reconstructed. Owner objectives, rewards and remaining financial lifecycle checks are outstanding. Correct accounting on an agreed transfer does not establish exact finances throughout every season.",
       "implemented": "Initial finances, transfer accounting, wage commitments, prize money, gate receipts and the owner's objectives.",
       "static": "Initial finances, transfer accounting and wage commitments follow the game's code for tested paths. Owner objectives (157,500 comparisons) and prize money (477 competition lists) equal the game's own code run in an emulator.",
       "runtime": "Tested paths match recorded game state; 15 of 16 recorded wage changes of the adjusted players agree exactly.",
-      "uncertainties": "Most owner objectives have not been seen in a recorded run; players' bonus payments are not made yet; star players' wages stay slightly low until season awards exist.",
+      "uncertainties": "Most owner objectives have not been seen in a recorded run; the income a news report brings through new followers is not part of the simulation.",
       "blocked": "",
-      "next": "Season awards, with the news and management stages.",
+      "next": "The manager's own contract, with the management stage.",
       "verification": [
         "runtime",
         "regression"
       ],
-      "reviewed_at": "2026-12-23"
+      "reviewed_at": "2026-12-25"
     },
     {
       "name": "Player events",
@@ -232,20 +232,20 @@
     {
       "name": "Messages and story events",
       "status": "mixed",
-      "text": "A career now stores 44 of the 47 planned kinds of message in the manager's inbox on the day the game posts them, and removes them when the game does. Season awards, some match-day messages and the story scenes are still to come.",
-      "why": "All 88 kinds of message and 205 story scenes of the game are listed with their conditions. The messages that follow from rules the career already had are posted and removed as in the game. The remaining ones need rules that are being built, a screen or the match engine.",
-      "implemented": "The message store with its lifetime rules, 44 kinds of message, and the exact first July of a career that starts in August.",
-      "static": "Every message's trigger, content and lifetime is read from the executable; the list of the story scenes comes from both platforms' executables.",
-      "runtime": "Posts and removals are compared with consecutive days of recorded careers where those hold the message; others are compared with the game's own code in an emulator or are marked as read only.",
-      "uncertainties": "Two kinds of message are only read and unit-tested, and several have not been seen in a recorded career.",
+      "text": "A career now posts 57 kinds of message on the day the game posts them and removes them when the game does. 104 of the game's 205 story scenes appear for the game's own reasons, such as the first press conference, the owner's meetings, derbies and the title race, and they change the season's objective, followers, morale and match points as in the game. A played career waits at a scene until the manager answers.",
+      "why": "Of the other 101 scenes, 67 are never shown by the original, 5 belong to another game mode, 6 need the match engine, 5 belong to the dismissal and 18 are a presentation backlog without effect on the career.",
+      "implemented": "57 kinds of message with their lifetime, 104 story scenes with their conditions, order and effects, season and monthly awards, the players of the year, and the search for each message's and scene's text in the user's own game files.",
+      "static": "Every message's trigger, content and lifetime and every scene's condition is read from the executable. The effects of most scenes come from the game's effect table and code, not from observation.",
+      "runtime": "47 kinds of message are seen in recorded careers. The first stop of two recorded careers is reproduced with its scenes, messages, answers and effects. The conditions of 103 scenes agree with the game's own code in an emulator.",
+      "uncertainties": "One scene and five kinds of message are only read and unit-tested. Careers that run without a person always choose a scene's first answer; that is our rule for automatic runs, not the game's.",
       "blocked": "",
-      "next": "Awards and the remaining messages, then owner meetings and story scenes.",
+      "next": "The remaining messages and scenes come with the management lifecycle, the match engine and the original screens.",
       "verification": [
         "runtime",
         "regression",
         "resume"
       ],
-      "reviewed_at": "2026-12-24"
+      "reviewed_at": "2026-12-25"
     },
     {
       "name": "User transfer negotiations",
@@ -433,16 +433,15 @@
   ],
   "left": [
     {
-      "group": "Current work: news, messages and story events (S1d)",
+      "group": "Next: management lifecycle (S1e)",
       "items": [
-        "The messages of a career on the right day, with the original content and lifetime.",
-        "The story scenes that a career can already support, with their effects on followers, morale and the season's objectives."
+        "Job offers, moving to another club, national teams and dismissal, with their messages and scenes.",
+        "The coach market at the start of each transfer window, and the coach of the year."
       ]
     },
     {
       "group": "Playable mode and beyond",
       "items": [
-        "Management lifecycle (S1e).",
         "Architecture audit and career creation in the program (S2), then the original menus and screens (UI).",
         "Match engine reconstruction (ME)."
       ]
@@ -837,6 +836,11 @@
       "date": "2026-12-24",
       "title": "The manager's messages come out of the simulation",
       "text": "A career now posts 44 kinds of message, such as transfers, contracts, injuries, objectives and cup finals, on the day the game posts them, and removes them when the game does. A career that starts in August now also gets its first July exactly as in the game. All 176 tests passed, and the long comparison runs became the new reference results."
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Awards, owner meetings and story scenes are part of a career",
+      "text": "Season awards, the players of the year and 104 story scenes now happen in a career for the game's own reasons and with the game's effects. A played career waits for the manager's answer. The wages of star players are now exactly the game's on four recorded renewal days. All 185 tests passed, and the news and story stage is closed."
     }
   ],
   "roadmap": [
@@ -875,17 +879,17 @@
     {
       "id": "S1d",
       "name": "News and narrative",
-      "status": "active",
-      "summary": "All 88 kinds of message and all 205 story scenes of the game are listed with their conditions. The career now stores 44 kinds of message on the right day. Next come season awards and the remaining messages, then the 122 story scenes that work with today's career.",
-      "reviewed_at": "2026-12-24",
+      "status": "complete",
+      "summary": "Accepted on 25 December 2026: 57 of the game's 88 kinds of message and 104 of its 205 story scenes work in a career, with awards, players of the year and owner meetings. The rest is never shown by the game, belongs to another game mode, or is assigned to a later stage; 18 scenes without effect on the career are a presentation backlog.",
+      "reviewed_at": "2026-12-25",
       "track": "reconstruction"
     },
     {
       "id": "S1e",
       "name": "Management lifecycle",
-      "status": "pending",
-      "summary": "Club and national-team management over a career.",
-      "reviewed_at": "2026-12-14",
+      "status": "active",
+      "summary": "Job offers, changing clubs, national teams, dismissal and the coach market. The plan is being prepared.",
+      "reviewed_at": "2026-12-25",
       "track": "reconstruction"
     },
     {

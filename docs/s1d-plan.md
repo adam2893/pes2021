@@ -1,6 +1,6 @@
 # S1d plan: news, messages and story events
 
-Status: **approved by the user on 2026-12-24** (order of work and the rules in section 6). Package A is done; this is the one update of the plan that was agreed for after it.
+Status: **closed on 2026-12-25** (`docs/s1d-closure-report.md`). The plan was approved by the user on 2026-12-24 (order of work and the rules in section 6). Package A is done; this is the one update of the plan that was agreed for after it.
 **Packages B and C are written** (2026-12-24, FINDINGS "S1d packages B and C"). Two departures from this plan: messages 0x1D and 0x52 are read and unit-tested but not run in the emulator, because no capture holds the tracker's runtime objects; 0x4F moved to package D. **Package D is written** (2026-12-24, FINDINGS "S1d package D"; the rules no capture shows agree with the original code in the emulator, 8,672 cases), without the emergency signing (S1D-6), message 0x3A (S1D-7) and, at first, the players of the year (S1c-D2; written 2026-12-25, FINDINGS "S1d package D, the players of the year"). **Packages E and F are written** (2026-12-24, FINDINGS "S1d packages E and F"): 104 of the 122 scenes of today's career state, among them every scene that changes the career. **Package G is written** (2026-12-25, FINDINGS "S1d package G"). The checklist for the closure is section 9. New for integration 2: obligations S1D-3 and S1D-4. S1D-5, the first July of a career that starts in August, is done after B and C as its own commit; it changes the fresh-career references.
 The acceptance criteria are those of milestones N0 to N5 in `docs/ml-career-lifecycle-plan.md`, made concrete in section 4. Catalogue: `docs/s1d-inventory.md`, `docs/s1d-messages.tsv`, `docs/s1d-scenes.tsv`.
 
@@ -101,7 +101,6 @@ Job offers, club and national-team changes, dismissal and the coach market (S1e)
 | Inherited: S1D-3, S1D-4, S1D-5 | done | S1D-5 on master, the other two with integration 2 |
 | All: full chain on the branch | done | chain s147r on 09bfa94: 184 of 184 tests, resume equal, no missing competition, first difference per commit with its proved cause (FINDINGS "S1d packages D to G") |
 | Approval of integration 2 | given 2026-12-25 | references ag5, fd6, ia2ag5; the merge; the automation policy of section 5; save version 36 |
-| Merge, chain on master, progress records, PS4 export | **open** | after the approval |
-| Closing of S1d | **open, user** | |
-
-Estimate for the rest, without waiting for approvals: about 1 hour. Basis: promotion, merge, chain on master and the records of integration 1 took 28 minutes (24 December, 19:18 to 19:46); integration 2 adds the entry on the public progress page and the closing report.
+| Before the closing (user, 2026-12-25) | done | star wages confirmed on four captures; all 205 scenes accounted for; answers of automatic careers apart from the rules |
+| Merge, chain on master, progress records, PS4 export | done 2026-12-25 | merge 2e3f97a, chain s147s |
+| Closing of S1d | **done 2026-12-25** | approved by the user on the condition of a green chain; report: `docs/s1d-closure-report.md` |

@@ -846,6 +846,11 @@
       "date": "2026-12-25",
       "title": "The ball and every kind of kick work in the new match engine",
       "text": "The first part of the playable match engine is rebuilt. From the recorded kicks of 38 real matches the new code moved the ball exactly as the game did in more than 1.2 million frames, and at six moments of real matches it took the place of the original code without a difference. A kick can be played from a text file without the original game. Players and goalkeepers follow in later parts."
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Coaches move between clubs, and other teams want the manager",
+      "text": "The computer clubs' coaches now change clubs in January and July, a coach of the year is chosen, and clubs and national teams offer the manager a post by the game's own rules. All 11 recorded club offers and 33 recorded coach moves agree with the rebuilt rules. All 194 tests passed. Next: accepting an offer and moving, managing a national team, and dismissal."
     }
   ],
   "roadmap": [

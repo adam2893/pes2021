@@ -9632,3 +9632,12 @@ Full account with the table of every change of post: `docs/s1e-inventory.md`. St
 - **The budgets of a new club are built without a random draw.** The inventory had said "with draws". The only draws of the club set-up are those of the training entries. Static; the comparison with the original in the emulator belongs to package E.
 - **A coach move without a target club does nothing in the original too**, so the port's behaviour there is not a shortcut. Static.
 - Cross-platform: Windows only; the questions were details of functions already read there.
+
+## 2026-12-25 (session 148): S1e integration 1 merged, chain on master (f68390e)
+
+- **References ag6, fd7 and ia2ag6** come from chain s148a (approved by the user); all 44 sets of references verify, the older ones are unchanged. The tree of the merge equals the tested tree d8a249b.
+- **Chain s148b on master:** main, idle, career defaults, resume and scripted runs are identical to the new references, 0 missing competitions in all seven runs, inputs unchanged. **One test of 194 failed:** `match_port` found two recordings (written at 17:17 by the match engine work, for the movement function of its own branch) in the shared folder `private-reference/me/port`, whose files it reads all; master has no port of that function yet.
+  Reproduced alone six times out of six; with every other recording the test passes, and the code of the test is the same as in the green chain s148a. The recordings now lie in a folder that only that branch reads.
+- **Tests repeated on the same unchanged tree (s148c):** 194 of 194, 0 skipped. The career runs were not repeated, their results stand.
+- **Rule for later:** a branch keeps recordings of functions that are not on master in a folder of its own; a test on master must not depend on another branch's private files.
+- Cross-platform: not applicable, runs of the port only.

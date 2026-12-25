@@ -31,6 +31,9 @@
 #include "competition/filing.h"
 #include "competition/fixtures.h"
 #include "ml/finance.h"
+#include "ml/scenes.h"
+#include "ml/text_tables.h"
+#include "ml/title_race.h"
 #include "ml/objectives.h"
 #include "ml/player_event.h"
 #include "scout/club_plan_types.h"
@@ -126,6 +129,7 @@ struct Player {
   // (kF147OfferValue; writers and readers below). Bit 4 = +0x144 bit 28: set by PlayerRecord_Init (or 0x12640000) on every record, cleared
   // only by ML_UserClub_DailyUpdate (0x1413309F2, with bit 27; not ported). Bits 3, 5, 7: 0 at creation (probe 62), writers not read.
   uint8_t f147 = 0;
+  uint32_t joined = kDateInvalid;     // +0x168: the day he joined his club for good (a loan and its end leave it; execute_moves)
   uint32_t id30 = 0;                  // +0x30: the record id, the high dword of every squad ref to this record (a regen keeps it: FINDINGS 2026-11-18)
 };
 
@@ -210,11 +214,17 @@ struct Match {
   bool played = false;      // simulated by run_day
   bool recorded = false;    // the loaded record already holds a result (+4 bit 30); goals are then loaded too
   std::vector<uint32_t> lineup[2];  // player indices of each side's final XI once simulated (match record +0x24)
-  // The per-match result record (user decision 2026-12-04): match record +0x24, 2 sides x 17 entries {u64 player ref, ..., u32 flags at
-  // +0xC: bits 0..6 minutes, 7..13 rating x 10, bit 22 played}, as the user growth (ml/user_growth.h) and the player-event lists read it.
-  // Loaded from a dump for recorded matches (has_result); the host's match paths do not fill it yet (no ratings without the match engine).
-  // Not in the state baseline (world_state.h).
-  struct ResultEntry { uint64_t ref = 0xFFFF; int minutes = 0, rating = 0; bool played = false; };
+  // The per-match result record (user decision 2026-12-04): match record +0x24, 2 sides x 17 entries {u64 player ref, u8 goals, u8 assists,
+  // ..., u32 flags at +0xC: bits 0..6 minutes, 7..13 rating x 10, 14..17 position group, bit 22 played}, as the user growth
+  // (ml/user_growth.h), the player-event lists and the awards read it. Loaded from a dump for recorded matches, written by run_day for
+  // simulated ones (has_result). Not in the state baseline (world_state.h).
+  struct ResultEntry {
+    uint64_t ref = 0xFFFF;
+    int minutes = 0, rating = 0;
+    bool played = false;
+    uint8_t goals = 0, assists = 0, role = 0;
+    bool operator==(const ResultEntry&) const = default;
+  };
   std::array<std::array<ResultEntry, 17>, 2> result{};
   bool has_result = false;
   bool fin_done = false;    // the user club's per-match income was already booked (loaded results count as booked)
@@ -271,6 +281,41 @@ struct World {
   // competition's two season entries Competition_Runtime_IndexRow 0x14159ECD0 takes the newest one whose objects are all finished). Empty at creation. Not part
   // of EditData: nullopt for a World loaded from a capture, which cannot tell.
   std::optional<std::map<int, std::array<uint32_t, 2>>> last_results;
+  // One entry of a competition's award table (runtime object +0x1130, 92 entries of 20 bytes) or of the eleven of the month; kinds: ml/awards.h.
+  struct Award {
+    int kind = 0;
+    uint32_t player = 0, team = 0;
+    int year = 0, value = 0;  // value: goals, assists or the average match rating (x 10, rounded)
+    bool operator==(const Award&) const = default;
+  };
+  // The awards of each competition's last finished season, by regulation. Not part of EditData: empty for a World loaded from a capture.
+  std::map<int, std::vector<Award>> awards;
+  // EditData +0x1836370: the last eleven of the month of the league of the user's club, with the day it was made (+0x744).
+  struct MonthlyEleven {
+    int reg = -1;
+    uint32_t date = kDateInvalid;
+    std::vector<Award> entries;
+  } monthly_eleven;
+  // EditData +0x1824478: the players of the year (ml/players_of_year.h), by Kind.
+  struct PlayerOfYear {
+    enum class Kind { World, Uefa, Conmebol, Afc };
+    struct Place {
+      uint32_t player = UINT32_MAX, team = pes::competition::kInvalidTeamHandle;
+      int votes = 0;
+      bool valid() const { return player != UINT32_MAX; }
+      bool operator==(const Place&) const = default;
+    };
+    struct Candidate {
+      uint32_t player = 0;
+      int points = 0;
+      int reg = 0xFFFF;
+      bool operator==(const Candidate&) const = default;
+    };
+    int year = 0;
+    std::array<Place, 3> published, decided;  // +8, +0x38: decided on one day, published on a later one
+    std::vector<Candidate> noted;             // +0x68: best players kept from leagues whose next season begins before the award; the World's candidates
+  };
+  std::array<PlayerOfYear, 4> players_of_year;
   std::map<uint32_t, int> squad_meter;             // EditData +0x1674D98 (40 x 0x18): player index -> byte +8, a 0..100 meter MatchSim_PostMatchDraw moves per match (type 15 reads it, 100 = full; meaning guess)
   std::map<int, std::vector<uint32_t>> reg_teams;  // team lists the day driver files (reg 105 / 107: the ICC groups)
   struct LeagueKey { int key = 0; std::vector<uint32_t> teams; };  // a league-type regulation's draw key and live team list
@@ -342,6 +387,7 @@ struct World {
     // +0x16 + 2 x id (id < 0x6C): the int16 growth accumulators FUN_1412DB3A0 keeps per Player_GetField id (ml/user_growth.h). The daily
     // growth uses ids 14..41 (0..9999, a carry of +-10000 moves the ability by one); ids 1..13 and 60..107 have other rules.
     std::array<int16_t, 0x6C> acc{};
+    int32_t skill = 0x6C;           // +0x154: the skill field (60..107) the manager has him learn, 0x6C = none; one player of the squad at a time
   };
   std::vector<TrainingEntry> training;  // empty when the dump has no table
   // EditData +0x16ECBCC: a player key; the user-team development pass (ml/user_dev_pass.h) runs the training rules and its gate A only
@@ -349,8 +395,7 @@ struct World {
   // captured dump.
   uint64_t training_hold_key = 0xFFFF;
   // The manager's message store (manager record +0x80A98 = EditData +0x1819548; 200 records of 0x38 bytes, id 0xFF = free), written by
-  // Manager_Messages_Post (0x1414DC4E0; posters listed in docs/s1d-inventory.md N0). S1d N1: loaded, saved and hashed; the posters and the
-  // record lifecycle (read, expiry, replies) are not modelled yet, so a run keeps the loaded records unchanged.
+  // Manager_Messages_Post (0x1414DC4E0). The posting and clearing rules: ml/messages.h; which ids the port posts: docs/s1d-messages.tsv.
   struct Message {
     uint32_t id = 0xFF;                       // +0x00 message id (0xFF free)
     uint64_t a = 0, b = 0, c = 0;             // +0x04, +0x0C, +0x14 payloads (player keys or values, by id)
@@ -363,14 +408,39 @@ struct World {
     uint16_t w30 = 0;                         // +0x30
     std::array<uint8_t, 2> pad32{};           // +0x32 carried
     uint32_t date = 0;                        // +0x34 post date
+    bool operator==(const Message&) const = default;
   };
   std::vector<Message> messages;  // empty when the dump has no store
+  bool treble_noted = false;      // EditData +0x181ED20 bit 29: this season's treble message is posted; cleared on calendar event 1 (1 July)
+  // The story scenes of the season (ml/scenes.h), by id. The game keeps them in its runtime block, not in EditData: empty for a World loaded from a
+  // capture without that block, which then shows none until the next season resets them.
+  std::vector<SceneRecord> scenes;
+  uint32_t scenes_day = kDateInvalid;  // the last stop whose scenes were judged (next_scene)
+  SceneWait scene_wait;                // not saved: a career with an open scene cannot be saved
+  std::vector<TitleRace> title_races;  // the titles his club plays for (ml/title_race.h)
+  // The followers of the manager's club (EditData +0x1798B8C..+0x1798BA4; +0x1798B80, the base, is Finance::fans).
+  struct Followers {
+    uint32_t total = 0;                // +0x1798B8C
+    uint32_t previous = 0;             // +0x1798B90: the total as the user last proceeded
+    uint32_t date = kDateInvalid;      // +0x1798B94: the last gain that names a player or a club
+    uint64_t player = 0xFFFF;          // +0x1798B98: that player
+    uint32_t team = 0xFFFFFFFFu;       // +0x1798BA0: that club
+    uint8_t point_factor = 0;          // +0x1798BA4: 0..100, moved by the scenes' answers
+    bool operator==(const Followers&) const = default;
+  } followers;
+  // The manager's career, as far as the rules read it.
+  struct Job {
+    uint32_t since = kDateInvalid;          // first day at the club he has now (the last entry of his clubs, EditData +0x17B578C + 20 i, +4)
+    uint32_t previous_club = 0xFFFFFFFFu;   // club of the season before this one (his history, +0x17B59E0 + 2,020 i, +0xC); invalid in the first
+    bool operator==(const Job&) const = default;
+  } job;
   OwnerObjectives objectives{};  // EditData +0x1818404 (ml/objectives.h), loaded with the finance block
   // Definition +0x34 of each objective (0x1434C4630 + id x 0x38): FUN_140EC27A0's one-shot latch for season tasks in league regulation
   // 0x1E. Process state, not saved: 0 when the executable starts. Not in the state baseline (world_state.h).
   std::array<uint8_t, 89> objective_latch{};
-  // EditData +0x178947C, written only by MLScene_ProceedStatus (0x1412F4413): 0 on the creation day, 1 from the menu on (every season
-  // dump). The season objectives' activation gate reads it. Not in the state baseline (world_state.h).
+  // EditData +0x178947C, written only by MLScene_ProceedStatus (0x1412F4413): 0 in all 67 dumps of a creation day or of 1 August of a new
+  // career, 1 in the 423 later ones. The constructor clears it, run_day sets it when the user proceeds from the season's first day. The
+  // season objectives' activation gate reads it. Not in the state baseline (world_state.h).
   bool scene_active = true;
   // Manager 0's match streaks: the manager record at EditData +0x17B54D4, words +0x2B0 (+0x17B5784) and +0x2B4 (+0x17B5788). Written
   // after each user match by 0x14132E2A0 (manager_streaks_after_match) and cleared by ML_DayDriver on a calendar-event-0x19 day; the
@@ -544,6 +614,8 @@ struct MlTables {
   struct OwnerPair { int key = 0, id1 = 0, id2 = 0; };      // FUN_140FB6C00's 17 rows (0x1427FD7C0): objective ids -> reward key
   struct OwnerReward { int key = 0, amount = 0; bool f1 = false, f2 = false; };  // FUN_140FB62E0's 12 rows (0x1427FD890)
   std::vector<OwnerPair> owner_pairs;
+  SceneTables scenes;  // the story scenes (ml/scenes.h); not part of complete()
+  TextTables texts;    // mails to text numbers (ml/career_texts.h); not part of complete()
   std::vector<OwnerReward> owner_rewards;
   struct BonusRow { int reg = 0, stage = 0, amount = 0; };
   // Calendar_EventsForDate's static table (FUN_141575D40: 200 rows of 20 bytes at 0x14298A9E0): month, day, event type, flags +8 and +9,
@@ -565,7 +637,7 @@ struct MlTables {
   std::vector<pes::competition::RoundDate> cwc_dates;      // Club World Cup (reg 1, 0x14298DEA0): 6 entries, the flag 1 rows are the dates of the single-leg matches
   // Qualification slot table (Competition_RegulationSlotTable_Unknown): the club at table row pos - 13 of regulation
   // `reg` goes to the regulation `target` (-1 when the slot key maps to none). Entries in table order.
-  struct QualSlot { int reg = 0, pos = 0, target = -1; };
+  struct QualSlot { int reg = 0, pos = 0, target = -1, kind = 0; };  // kind: the slot key itself (1, 4, 7: the main continental cup)
   std::vector<QualSlot> qual_slots;
   // Date cases 52 and 55 (regs 151 and 159, the period-23 European play-offs), by regulation id.
   std::map<int, std::vector<pes::competition::RoundDate>> euro_playoff_dates;
@@ -628,6 +700,8 @@ const char* block_name(Block b);
 // The day the game stops at after `today` (day number): the next day with matches or with a calendar event, except
 // event types 0x24, 0x25 and 0x28 (seen not to stop). probe 38, 40, 42: 59 of 59 logged steps. probable: the ignore
 // set comes from three non-stopping days; the game's own rule is not read.
+// While the August-start flag is set the next stop is the season start: the game passes July of a new career in one step (probe 115, three
+// careers, 1 July to 1 August: one accrual in finance item 1, no draw before the club pass, no message). confirmed (captures); its code is not read.
 int64_t next_stop_day(const World& w, int64_t today);
 // True for systems whose draws this driver reproduces (the others draw nothing here).
 constexpr bool block_modelled(Block b) {
@@ -679,6 +753,9 @@ struct MlOptions {
   // Changes the generator stream and the squad's contracts. On since baseline C27 (user approval 2026-12-08, session 101, promoted
   // session 102); off: the C26b behaviour.
   bool user_renewals = true;
+  // Who answers the story scenes when no person does (ml/scene_automation.h). Null, as in a played career: the host shows and closes them itself
+  // (next_scene, close_scene), and run_day throws std::logic_error rather than pass a day with one open.
+  SceneAnswer scene_answer;
 };
 
 // The options a running career uses (user decision 2026-12-23): the CPU clubs' original transfer search (agent_transfers, T7); with a user club,
@@ -708,6 +785,7 @@ struct DayReport {
   std::vector<BlockReport> blocks;       // in execution order
   size_t matches_played = 0;
   std::vector<uint32_t> user_matches_skipped;  // match records
+  SceneReport scenes;                    // the story scenes of the stop the step left (none when the host had shown them itself)
   ObjectiveDayReport objectives;         // MlOptions::objective_cycle: every pass of the step merged
   size_t weekly_hits = 0;                // players whose roll draw was below 100
   size_t scout_steps = 0;                // MlOptions::scout_day: ScoutComponent_Step calls
@@ -793,8 +871,7 @@ int competition_place_by_code(const World& w, int code, uint32_t team);
 bool regulation_complete(const World& w, int reg);
 // Competition_Match_TeamOutcome (0x141510F00, through Competition_Match_TieOutcome 0x141514CD0 with its flag set): match record
 // `record` from `team`'s side: 0 won, 1 lost, 2 drawn, 3 not played (or not in a round record), 4 its regulation not in the table.
-// Only the single-leg path (regulation types 1 and 4) is modelled; nullopt otherwise (two-leg aggregate, regulations 0x41, 0x54,
-// 0x55, a record the World does not hold).
+// nullopt: a regulation type other than 1, 3 and 4, or a record or first leg the World does not hold.
 std::optional<int> team_match_outcome(const World& w, int record, uint32_t team);
 // Competition_Match_VenueNeeded (0x14154FC70) for a match record: its regulation asks for a drawn (neutral) venue.
 bool match_venue_needed(const World& w, const Match& m);
@@ -881,9 +958,13 @@ int linked_playoff(const World& w, const MlTables& t, int reg, int period);
 
 // Money of a contract's extra clauses (ContractOption_PayResaleShare 0x140F7ADA0, ContractOption_PayBonusClause 0x140F7A710): a positive amount
 // (a resale share received) goes to item 4 (paid monthly to the transfer budget), zero or negative (a share or a player's bonus paid) adds to
-// the pending expense, which the monthly settlement takes from the budget named by expense_dest. Transfer fees do not pass here. No caller yet:
-// the clauses' events are obligation D1 (S1d).
+// the pending expense, which the monthly settlement takes from the budget named by expense_dest. Transfer fees do not pass here. The game never pays a
+// resale share: both callers of the option's payment slot (0x140F776A0, 0x140F776D0) first ask a slot that is constantly false for that option.
 void post_transfer_money(World& w, int32_t amount);
+// ContractStation_PayMatchBonuses (0x140F56B80, the first part of MLDay_TrackerComponentsStep) on the day `date` that ends: when the user club has played on
+// it, each active player contract pays its bonus clauses once: appearance (0x140F786E0), a goal or more (0x140F795E0), a win (0x140F79C30: the match, or the tie
+// after its second leg), no goal against, penalties included (0x140F7A320). The last three not while he is on loan.
+void pay_bonus_clauses(World& w, uint32_t date, std::vector<std::string>* issues = nullptr);
 
 // The career-load boundary: ComAgentComponent_Ctor (0x140F267D0) builds the agents' search index at every career load, from the World as
 // loaded (probe 89), before the user can act in the menus, and the save's search layers are sorted into today's ranking bands
@@ -958,6 +1039,7 @@ struct Move {
   // The PlayerContract's offer value (payload +0x10): AddToTeam writes record +0x144 bit 30 = (value > 0) with the wage. No default: a
   // contract move without it leaves the bit and is reported.
   std::optional<int32_t> offer_value;
+  int32_t fee = 0;                      // move record +0x14: the TeamContract's fee (none: 0); only the messages read it
 };
 // TransferManager_ExecuteDeal_Mode0's moves: every removal (MLTransfer_Player_RemoveFromTeam), then every addition (AddToTeam), each
 // followed by MLTransfer_PhaseAfterMove and the loan terms. Mode 0 checks no squad size: Team_Squad_AddPlayer refuses a 41st player, but

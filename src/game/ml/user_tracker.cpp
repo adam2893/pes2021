@@ -318,9 +318,14 @@ void tracker_daily_step(UserDeals& d, uint32_t today, bool event31, DealsReport*
         close_slot(d, list, i, false, today, r);
         if (r) r->handle_set_removals.insert(r->handle_set_removals.end(), expired.begin(), expired.end());
       } else if (D && !A) {
+        const Contract* subject = identity(d.station, slots[i].negotiations.front());
+        const uint32_t player = subject ? contract_player(*subject) : 0xFFFFFFFFu;
         if (close_slot(d, list, i, false, today, r)) {
           reported_118 = true;
-          if (r) r->manager_messages.push_back({kManagerMsgSlotClosed, int(list)});
+          if (r) {
+            r->manager_messages.push_back({kManagerMsgSlotClosed, int(list)});
+            r->closed_players.push_back(player);
+          }
         }
       }
     }
@@ -436,7 +441,8 @@ void on_deal_executed(UserDeals& d, uint16_t pc) {
   *it = ref;
 }
 
-void on_user_move(UserDeals& d, uint32_t user_club, const UserMoveRecord& m, DealsReport* r) {
+bool on_user_move(UserDeals& d, uint32_t user_club, const UserMoveRecord& m, DealsReport* r) {
+  bool fee_reached = false;
   ContractStation& s = d.station;
   const Contract* pc = m.pc == kNoContract ? nullptr : find_contract(s, m.pc);
   auto about = [](uint32_t player) { return [player](const Contract& c) { return contract_player(c) == player; }; };
@@ -446,6 +452,7 @@ void on_user_move(UserDeals& d, uint32_t user_club, const UserMoveRecord& m, Dea
   if (m.from == user_club) {
     if (pc) {  // the entry about the move PlayerContract's player: status 7, erased
       if (auto it = find_live(s, d.entries, about(uint32_t(pc->subject))); it != d.entries.end()) {
+        fee_reached = live(s, *it)->offer_value <= m.fee;
         live(s, *it)->status = 7;
         erase_live(d.entries, it);
       }
@@ -463,9 +470,9 @@ void on_user_move(UserDeals& d, uint32_t user_club, const UserMoveRecord& m, Dea
         release_contract(d, id, r);
       }
     }
-    return;
+    return fee_reached;
   }
-  if (m.to != user_club) return;
+  if (m.to != user_club) return false;
   if (pc && pc->kind == kContractPlayer) {
     const ContractRef ref = reference(*pc);
     const auto it = find_live(s, d.entries, about(uint32_t(pc->subject)));
@@ -479,6 +486,7 @@ void on_user_move(UserDeals& d, uint32_t user_club, const UserMoveRecord& m, Dea
   } else if (m.type == 2) {  // a loaned-out player back: his loaned-out TeamContract erased
     if (auto it = find_live(s, d.loaned_out, returned); it != d.loaned_out.end()) erase_live(d.loaned_out, it);
   }
+  return false;
 }
 
 void on_buyout_move(UserDeals& d, uint32_t user_club, const UserMoveRecord& m) {

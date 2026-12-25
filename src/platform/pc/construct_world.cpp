@@ -22,6 +22,7 @@
 #include "ml/user_training.h"
 #include "ml/dev_pass.h"
 #include "ml/finance.h"
+#include "ml/messages.h"
 #include "ml/regulation_setup.h"
 #include "ml/season_creation.h"
 #include "ml/squad_meter.h"
@@ -208,6 +209,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   w.duty_from = cs.season_start;  // Competition_MLSetup_BuildRankings (0x1412697A0): +0x1789474 = +0x178946C
   w.august_start = august.value_or(false);  // +0x1795D25
   w.season_start = cs.season_start;         // +0x178946C (BuildRankings); ML_DayDriver clears the August-start flag on reaching it
+  w.scene_active = false;                   // +0x178947C
   // Competition_MLSetup_BuildRankings' development-phase pass (after SetFame, before the remap), on the squads after the loan loader
   // with the team load's captains (both start types; the Original Lineup branches in ml::creation_dev_pass).
   std::map<uint32_t, uint32_t> file_captains;
@@ -239,6 +241,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   if (dev_tables.complete()) pes::ml::creation_morale(w);
   std::vector<uint32_t> record_168;  // record +0x168 per player, for the tracker setup pass below
   pes::ml::remap_contracts(w, files, tables, cs, rng, &record_168);
+  for (size_t i = 0; i < w.players.size(); ++i) w.players[i].joined = record_168[i];
   // the remap's second loop: the user club's squad meter, on the squads as the remap sees them (before the returns)
   std::vector<bool> icon_phase(w.dev.size());  // the phase the pass left: 0x12 is the club-icon phase the meter reads
   for (size_t i = 0; i < w.dev.size(); ++i) icon_phase[i] = w.dev[i].phase == 0x12;
@@ -354,7 +357,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   // provenance of the constructed groups. The stages' stand-in sets, minus what a later stage has built (K3 squads and loans, K4 formations).
   std::set<std::string> stand = bp.provisional;
   for (const char* f : {"player.team0", "player.loan_end", "player.loan_owner", "player.club164", "player.loan_bit", "player.wage",
-                        "player.contract_year", "player.contract_month"})
+                        "player.contract_year", "player.contract_month", "player.joined"})
     stand.erase(f);
   for (const auto& f : bt.provisional) stand.insert(f);
   for (const char* f : {"team.roster", "team.pos", "team.slots", "team.captain"}) stand.erase(f);
@@ -378,6 +381,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     // ComAgent_RenewContracts call, so unset; the next-season lists live in the season step object, empty until StoreEntrants
     // (Competition_SeasonStep_Init 0x1413514B0).
     if (f == "renewal.set" || f == "renewal.thresholds" || f == "competition.next_entrants") src = Source::Derived;
+    if (f.rfind("manager.", 0) == 0) src = Source::Derived;  // followers, titles and job as the setup starts them
     c.provenance[f] = src;
   }
 
@@ -453,11 +457,18 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   // it and keep the base's values (zero in the probe 52, 58 and 60 dumps; no consumer reads them).
   pes::ml::reset_owner_objectives(w.objectives);
   c.provenance["objectives.state"] = c.provenance["objectives.flag"] = Source::Derived;
+  // The manager record's reset (Manager_Messages_Reset 0x140AFCE60) leaves 200 free records: all 40 creation dumps of probes 57, 58, 60, 62 to 62l
+  // and 115 hold no message.
+  w.messages.assign(200, pes::ml::new_message(0xFF));
   // outside the block: the fan count Competition_MLSetup_BuildRankings stored, and the user club's club-ranking entry
   w.finance.fans = fans;
   w.finance.has_rank = has_rank;
   w.finance.rank_byte = rank_byte;
   w.finance.rank_pos = rank_pos;
+  pes::ml::followers_setup(w, tables);
+  pes::ml::scenes_reset_season(w, tables.scenes);
+  w.title_races.clear();
+  w.job = {w.season_start, pes::competition::kInvalidTeamHandle};
   c.provenance["finance.fans"] = c.provenance["finance.rank"] = Source::Files;
   // 6b. K9: the creation day's ML_DayStep_Outer before BuildSeason. It runs when the creation date is the season start (a January
   //     start: probes 62b and 62c show its club pass and item 1; probe 62, created 1 July for a 1 August start, shows neither, and its S0

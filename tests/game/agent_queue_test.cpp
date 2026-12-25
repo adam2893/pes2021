@@ -45,6 +45,7 @@ static World make_world(uint32_t today) {
     w.teams[user ? 0 : 1].roster.push_back(i);
   }
   w.manager_club = kUser;
+  w.deals.entries_known = true;  // no tracker entries, as in a built career: the fee cap (message 0x52) is decidable
   w.season_month = 7;
   w.year = 2023;
   w.date = today;

@@ -1,0 +1,3 @@
+# struct	offset	size	name	type	confidence	evidence (2026-12-24, S1d packages B and C)
+EditData	0x1789508	0x4	ml_step_days	u32	probable	days of the last ML_DayDriver step (Player_RecoverStamina multiplies by it); 1 in the 1 August captures of three new careers (probe 115)
+EditData	0x181ed20	0x4	manager_season_marks	u32	probable	bit 29: MLUser_CheckDoubleTreble has posted this season; cleared on calendar event 1, when MLScene_MatchDayPrep_StoreStatusDate sets bit 27

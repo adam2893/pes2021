@@ -14,6 +14,8 @@
 #include <string>
 #include <vector>
 
+#include "ml/messages.h"
+#include "ml/career_values.h"
 #include "ml/calendar.h"
 #include "ml/user_answer.h"
 #include "ml/user_commands.h"
@@ -215,8 +217,13 @@ int main() {
     cmd.contract_b = rep.player;  // the UI may hold it; it is in no list-1 slot, so the command does not answer it
     DealsReport r;
     Xorshift128 rng = rng0;
+    w.messages.assign(8, new_message(0xFF));
+    w.players[kTarget].stored_value = 0;
+    const int32_t value = record_value(w, t.rating, kTarget);
     const CommandReport c = run_user_command(w, t, cmd, &r, &rng);
     CHECK(c.result == CommandResult::Done && rng.s == rng0.s);
+    CHECK(w.messages[0].id == msg::kSaleAccepted && uint32_t(w.messages[0].a) == kTarget && w.messages[0].w28 == 0 && value > 0 &&
+          w.messages[0].w2a == uint16_t(int(float(C(w, rep.team)->fee_first) / float(value) * 100.0f)) && w.messages[1].id == 0xFF);
     // Session 141: the PlayerContract was agreed at the flush, so ProcessDeal's PostDeal_B marks both parts status 4 with the activation
     // date and queues the deal for that date (ExecuteDealList mode 0; probe 104: accepted 29/8, executed 30/8).
     CHECK(C(w, rep.team)->status == 4 && C(w, rep.team)->status_date == make_date(2023, 7, 11) && c.activation == make_date(2023, 7, 11));

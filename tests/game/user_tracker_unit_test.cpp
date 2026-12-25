@@ -363,6 +363,14 @@ int main() {
     MlTables tables;
     MlOptions opt;
     auto step = [&](World& x, pes::competition::Xorshift128& g, int n) { for (int i = 0; i < n; ++i) run_day(x, tables, g, nullptr, opt); };
+    {  // the pass of a date runs in the step that reaches it: the talks that lapse on 7 Aug are closed on that stop
+      World d = w;
+      pes::competition::Xorshift128 rd = rng;
+      step(d, rd, 1);
+      CHECK(slots(d.deals, 1) == slots(w.deals, 1));
+      step(d, rd, 1);
+      CHECK(d.date == make_date(2021, 8, 7) && slots(d.deals, 1) == slots(w.deals, 1) - 2);
+    }
     World straight = w;
     pes::competition::Xorshift128 rs = rng;
     step(straight, rs, 4);  // 5 -> 9 Aug: the 7 Aug stop closes two slots (deferred to 8 Aug), the 8 Aug stop unregisters them

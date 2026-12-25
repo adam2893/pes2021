@@ -1,0 +1,23 @@
+#pragma once
+// The original's tables that lead from a mail to the numbers of its texts (exe, read by platform/pc/exe_tables.cpp). Used by ml/career_texts.h.
+
+#include <array>
+#include <cstdint>
+#include <vector>
+
+namespace pes::ml {
+
+struct TextTables {
+  static constexpr int kNoValue = 25;
+  struct Line { uint32_t text = 0; std::array<int, 4> values{kNoValue, kNoValue, kNoValue, kNoValue}; };  // values: the kinds of career_texts.cpp value()
+  struct MailRow { Line title; std::array<Line, 3> body; int sender = 0; };  // body by variant; sender 0..8, 5 = the mail's club
+  struct Name { int key = 0; uint32_t text = 0; };
+  std::vector<MailRow> mails;           // 0x1427E3400 (100 rows of 88 bytes) and 0x1427E2F50 (100 rows of 12), by mail
+  std::vector<Name> injuries;           // 0x1427D3770, by injury type
+  std::vector<Name> statuses;           // 0x1427D37A8, by the player's state (+0x13C & 15)
+  std::vector<uint32_t> places;         // 0x1427D37D0, places 1 to 30
+  std::vector<uint32_t> roles;          // 0x142984D30, by role (development phase), 0 has none
+  bool complete() const { return mails.size() == 100 && injuries.size() == 7 && statuses.size() == 4 && places.size() == 30 && roles.size() == 23; }
+};
+
+}  // namespace pes::ml

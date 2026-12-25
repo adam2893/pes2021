@@ -73,6 +73,7 @@ bool weekly_due(int day, int days_passed) {
 }
 
 int64_t next_stop_day(const World& w, int64_t today) {
+  if (w.august_start && !is_invalid_date(w.season_start) && today < day_number(w.season_start)) return day_number(w.season_start);
   for (int64_t n = today + 1; n <= today + 366; ++n) {
     const uint32_t d = date_from_day_number(n);
     for (const Match& m : w.matches)

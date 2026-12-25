@@ -4,7 +4,7 @@
 0x140b38a60	UserPlayerTable_SetCustomKind	guess	no	stores kind 0x16 at entry +0xF8 after UserPlayerTable_Find (scan, not read)
 0x140b390f0	UserPlayerTable_SetKind	guess	no	stores kind = argument at entry +0xF8 after UserPlayerTable_Find (scan, not read)
 0x141328120	MLUser_Training_LockReset	guess	no	stores 0xF at entry +0x110 after UserPlayerTable_Find (scan, not read)
-0x141328aa0	MLUser_DevPass_Notify	guess	no	called by the D2b pass FUN_141328ED0; stamps the 40-entry table +0x181C1B0, posts a notification, stores entry +0x110 (scan)
+0x141328aa0	MLUser_DevPass_Notify	probable	no	(manager, ref, old role, new role, bucket_only): for a player of the user table entry +0x110 = 0, and unless bucket_only message 0x39 with the player and the new role (disassembly; 4 of 4 captured records reproduced); also squad value tables, a stamp table +0x181C1B0 and history kind 2, not ported
 0x1415346d0	MLUser_Training_KindGate	probable	no	(edit, &key): true when a player record (0x17C each, count at +0xD0BCE8) holds the key at +0x2C (disassembly read 2026-12-04, b10/dis_1415346d0.txt)
 0x141531250	MLUser_Training_DefaultKind	guess	no	stub of relocated body 0x144AE14D0 (not eligible: calls stub 0x141534470); returns the kind SetKindWeights stores at +0xF8
 0x141534470	MLUser_Training_DefaultKindHelper	guess	no	stub of relocated body 0x144AE1BB0, classifier reason mut:write_rsp0: not read (fail closed)

@@ -7,8 +7,8 @@ rest: mode byte 1 on every record, grades 7 and 8 and the refusal without a grad
 preference filter 0x140F1CB00 both ways (the user club's preferred nations +0x64C, league classes +0x66C and league slots +0x678), kept
 first-tier players, several results before the choice (record slots emptied), and every record kind and record mode.
 
-Compared after the step: the generator, the three records, the tracked table's refs, the entries appended to the component's list and the date
-EditData +0x1674D94 (transfer talks open again tomorrow).
+Compared after the step: the generator, the three records, the tracked table's refs, the entries appended to the component's list, the date
+EditData +0x1674D94 (transfer talks open again tomorrow) and the manager's message 0x0B, which the port posts exactly when it sets that date.
 In mode byte 0 the grade word of a result is a stack leftover and is left out.
 
 Substitutions: the club plan is the captured one of the same step; the tracked table is rebuilt from the log's lookups (all found players;
@@ -39,6 +39,7 @@ TEAMS, TEAM_SIZE, TEAM_COUNT = 0xADF4BC, 0x690, 0xD0BCEC
 CLUB_NATIONS, CLUB_CLASSES, CLUB_LEAGUES, NOTHING_SET = 0x64C, 0x66C, 0x678, 0x14351AE28
 RECORD, TRACKED, BLOCK = 0x1E4, 0x5AC, 0x92C
 WAKE_DATE, UNTOUCHED = 0x1674D94, 0x0101012C
+STORE = 0x1798AB0 + 0x80A98  # the manager's messages: id at +0, 0xFF free
 RATINGS = 0xE8  # component: pointer to the user club's best rating per position (13), overall and mean (ScoutComponent_UpdateRatings 0x140F1D080)
 NO_REF = struct.pack('<HHI', 0xFFFF, 0, 0)
 FREE_ENTRY = NO_REF + struct.pack('<IIII', 0xD, 0, 0xFFFF, 0xFFFFFFFF) + bytes(4)
@@ -179,7 +180,7 @@ def main() -> None:
             e.write(table_at, struct.pack('<15I', *ratings)); d.send('ratings ' + ' '.join(map(str, ratings)))
             d.send('block ' + bytes(block).hex())
             e.write(s['recs'], bytes(block)); e.write(s['comp'], comp0); e.write(gen, struct.pack('<4I', *words))
-            e.write(arg, struct.pack('<4I', record, 0, mode, 0)); e.write(base + WAKE_DATE, struct.pack('<I', UNTOUCHED))
+            e.write(arg, struct.pack('<4I', record, 0, mode, 0)); e.write(base + WAKE_DATE, struct.pack('<I', UNTOUCHED)); e.write(base + STORE, struct.pack('<I', 0xFF))
             c = e.call(STEP, s['comp'], arg, arg + 8, max_insns=600_000_000)
             what = 'step %d case %d record %d mode %d phases %s preference %s kind %d record mode %d' % (n, case, record, mode, phases, taste, u32(block, at + 0x10), u32(block, at + 0x18))
             q = d.step('step %d %d %s' % (record, mode, ' '.join(map(str, words))))
@@ -201,6 +202,7 @@ def main() -> None:
             checks = {'generator': list(struct.unpack('<4I', e.read(gen, 16))) == [int(x) for x in q['G'][0]], 'records': got == recs,
                       'tracked': [struct.unpack_from('<Q', after, TRACKED + k * 0x1C)[0] for k in range(32)] == [int(x) for x in q['T'][0]], 'list': found == port,
                       'wake date': u32(e.read(base + WAKE_DATE, 4), 0) == (UNTOUCHED if int(q['W'][0][0]) == 0xFFFFFFFF else int(q['W'][0][0]))}
+            checks['message'] = u32(e.read(base + STORE, 4), 0) == (0xFF if int(q['W'][0][0]) == 0xFFFFFFFF else 0x0B)
             seen['wake date set'] += int(q['W'][0][0]) != 0xFFFFFFFF
             stats = [int(x) for x in q['S'][0]]
             seen['mode byte %d' % mode] += 1

@@ -136,5 +136,4 @@
 0x140a4c0f0	shared 'return 1' body (IDA FLIRT-like name charNode::raw_length_5) used as TeamContract's kind getter (main vtable slot 10); too generic to name
 0x140f41750	TeamContract main vtable slot 11 (116 lines, the CopyFrom shape by position); not read
 0x140efab50	ML-cluster writer of contract status 7 (+0xB0 header copy) after a broadcast; only that store read (453 lines), role not read
-0x140cc19d0	UI-region reader of EditData +0x16ECC0C (immediate scan, session 104); body not read, UI stage
 0x140f9e330	constructor of the Agent entity's third component (Agent_Ctor +168; session 138 row 27); unread

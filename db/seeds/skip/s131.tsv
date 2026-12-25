@@ -1,4 +1,8 @@
 # addr	reason   (FINDINGS addresses that deliberately get no name)
 0x140eeb140	called in MLDay_TrackerComponentsStep after ComAgent_SendDueNegotiations; not read (session 131 listed the call order only)
-0x140f56b80	the sale object's step in MLDay_TrackerComponentsStep; not read
 0x141794490	last call of MLDay_TrackerComponentsStep; not read
+0x1427f7a80	cell +0x68 inside vtbl_AppearanceBonusOption, not a table of its own (session 146 cited it as the table)
+0x1427f7e38	cell +0x68 inside vtbl_GoalBonusOption, not a table of its own (session 146 cited it as the table)
+0x1427f7fc8	cell +0x68 inside vtbl_WinBonusOption, not a table of its own (session 146 cited it as the table)
+0x1427f8160	cell +0x68 inside vtbl_CleanSheetBonusOption, not a table of its own (session 146 cited it as the table)
+0x1427f82e8	cell +0x68 inside vtbl_ResellOption, not a table of its own (session 146 cited it as the table)

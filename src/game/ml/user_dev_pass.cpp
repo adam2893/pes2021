@@ -5,6 +5,7 @@
 #include "competition/club_ranking.h"
 #include "ml/date.h"
 #include "ml/dev_phase.h"
+#include "ml/messages.h"
 #include "ml/user_training.h"
 #include "team/rating.h"
 
@@ -130,7 +131,12 @@ UserDevPassReport user_dev_pass(World& w, const MlTables& t) {
     if (n >= 1 && n <= 0x16) {
       d.phase = n;
       d.bucket = phase_bucket_flag(t.dev, n) ? 1 : 0;
-      if (e) e->since_phase = 0;
+      if (e) {
+        e->since_phase = 0;
+        World::Message m = player_message(w, msg::kRoleChanged, idx);
+        m.w28 = uint16_t(n);
+        post_message(w, m);
+      }
       ++r.phase_changes;
     } else if (old >= 1 && old <= 0x16) {
       const int nb = dev_bucket(DevBytes{d.phase, d.pairs, uint8_t(d.progress)}, t.dev);

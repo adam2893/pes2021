@@ -13,7 +13,7 @@
 //
 // Not ported, explicit (an issue is appended where a result depends on it, never a silent substitute):
 //   - game kind 10 (Become a Legend) filters of PickClubs (sub_140F61760, sub_140F61830): not Master League;
-//   - the EditData owner table entry 71 of the valuation (+12 / +28; its writer is unread): read as not set (issue once per call site);
+//   - story scene 71 (World::scenes) of a World without scene records, as one loaded from a capture: read as not shown (issue);
 //   - the tracker slot byte +12 of the validity test: no port command writes it, so `tracker_flag12` stays false (valid, no valuation call);
 //   - Team_GetReserveLink (team +0x62C) of the manager's club in the all-clubs list: invalid on all 659 vanilla teams (probes 58 / 60),
 //     the World does not hold it, so it never excludes a club.
@@ -76,6 +76,10 @@ const std::vector<uint32_t>& manager_excluded_clubs(PickContext& c);
 // not): the port's World::deals.entry_state holds the 40-slot states). One Below(10000) only when the draw gate holds. nullopt (issue
 // appended) when UserOffer_FeeCap is not decidable (a dump-loaded World's entries), the trait table is not loaded or the calendar is.
 std::optional<int32_t> event_valuation(PickContext& c, const PickRecord& r);
+
+// PlayerEvent_ValueDrawGate (0x140F65E70), without a draw: the club would pay more than UserOffer_FeeCap and stands above the manager's club.
+// nullopt (issue) when the cap is not decidable. Also asked by story scene 71 (ml/scene_tests.cpp).
+std::optional<bool> event_draw_gate(PickContext& c, const PickRecord& r);
 
 // PickClubs_Candidates: the candidate list C (team handles, the all-clubs list's order). nullopt when the valuation is unsupported. May draw
 // (the valuation).

@@ -2,6 +2,7 @@
 // (run_winter_switch: loan returns, winter leavers, retirement flags, renewals, 1 January moves), the second season development
 // (winter_development), the winter leavers' reset (winter_retirements) and the 2 to 31 January window (run_winter_window_day, public in ml_day.h).
 #include "ml/ml_day.h"
+#include "ml/messages.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
 #include "ml/user_offer.h"
@@ -81,6 +82,11 @@ size_t roll_retirement_flags(World& w, const MlTables& t, bool europe, Xorshift1
   const Team* user = manager_team(w);
   const uint32_t uh = user ? user->handle : 0xFFFFFFFFu;
   const bool bl_default = user && icc_eligible(w, t, uh);
+  const auto retires = [&](uint32_t idx) {
+    Player& p = w.players[idx];
+    p.w13c |= 1u << 26;
+    if (user && (p.team0 == uh || ((p.f14a & 1) && p.loan_owner == uh))) post_message(w, player_message(w, msg::kRetirement, idx));
+  };
   size_t draws = 0;
   for (uint32_t idx = 0; idx < w.players.size() && idx < w.dev.size(); ++idx) {
     Player& p = w.players[idx];
@@ -88,7 +94,7 @@ size_t roll_retirement_flags(World& w, const MlTables& t, bool europe, Xorshift1
     const Team* tm = p.team0 != 0xFFFFFFFFu ? w.team_of(p.team0) : nullptr;
     const bool bl = tm ? icc_eligible(w, t, p.team0) : bl_default;
     if ((p.w13c & 0xF) > 2 || p.age < 26 || bl != europe) continue;
-    if (p.age >= 45) { p.w13c |= 1u << 26; continue; }
+    if (p.age >= 45) { retires(idx); continue; }
     if (p.f14a & 1) continue;
     if (tm) {
       if (tm->roster.size() <= 22) continue;
@@ -104,7 +110,7 @@ size_t roll_retirement_flags(World& w, const MlTables& t, bool europe, Xorshift1
     if (tm && p.team0 == uh) v += -30 - int(team_importance(w, t, idx, *tm, tm->pos) * -10.0f);
     ++draws;
     if (drawn) drawn->push_back({idx, v});
-    if (v > int(rng.below(101))) p.w13c |= 1u << 26;
+    if (v > int(rng.below(101))) retires(idx);
   }
   return draws;
 }

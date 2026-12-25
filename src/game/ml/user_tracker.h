@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -26,13 +27,15 @@ constexpr uint8_t kContractPlayer = 0;
 constexpr uint8_t kContractTeam = 1;
 constexpr uint8_t kContractAnyKind = 4;  // Negotiation_RoundRecordBack (0x140EE3B40): kind 4 accepts a contract of any kind
 
-// Message ids the rules report (reported, never posted: the posters are S1d).
+// Message ids the rules report to other components (the listeners are not ported).
 constexpr uint32_t kMsgSlotClosed = 0x10C000E;    // at the station: a tracker slot closed
 constexpr uint32_t kMsgUnregistered = 0x10C0014;  // listener message of ContractStation_Unregister
 constexpr uint32_t kManagerMsgSlotClosed = 118;   // manager message, argument = tracker list number
 constexpr uint32_t kManagerMsgSlotsClosedEvent = 109;  // after any 118 on a day with calendar event 31 (0x1F)
 constexpr uint32_t kManagerMsgIncomingOffer = 46;  // AddNegotiation's new list-1 slot (A7 path I); argument = the contract id
 constexpr uint16_t kCalendarEventSlotsClosed = 31;
+
+enum BonusOption { kOptionAppearance, kOptionWin, kOptionGoal, kOptionCleanSheet };  // Contract::options by the kind each option class returns (slot +0x70)
 
 struct Contract {
   uint16_t id = kNoContract;        // u16 id from the station (kNoContract: not registered yet)
@@ -147,6 +150,7 @@ struct UserDeals {
   // A7 stage 2b: the tracker's per-player entries (40 slots, state dword +8): 1 renewal requested, 2 team condition failed. An entry exists
   // for every player of the user squad; only the non-zero states are held, keyed by player index (ml/user_renewal.h).
   std::map<uint32_t, uint8_t> entry_state;
+  std::set<uint32_t> asked_better;  // the same slots' byte +14: the player has asked for better terms (message 0x4F), until he leaves
   // A7 path E: TransferManager's mode-0 queue (+0x108 list): each deal's contract ids, in queue order. TransferManager_RunDueDeals
   // executes a deal once any of its live contracts is dated on or before today (ml/user_commands.h).
   std::vector<std::vector<uint16_t>> queued;
@@ -180,17 +184,18 @@ struct UserDeals {
     return std::all_of(offers.begin(), offers.end(), [](const OfferEntry& e) { return e.empty() && e.cap == 0 && e.scouted == 0; });
   }
   bool empty() const {
-    return station.empty() && lists[0].empty() && lists[1].empty() && lists[2].empty() && entry_state.empty() && queued.empty() && queued_b.empty() &&
+    return station.empty() && lists[0].empty() && lists[1].empty() && lists[2].empty() && entry_state.empty() && asked_better.empty() && queued.empty() && queued_b.empty() &&
            offers_empty() && std::all_of(agent_lists.begin(), agent_lists.end(), [](const auto& l) { return l.empty(); }) && agent_posted.empty() &&
            !first_unsupported.set() && entries.empty() && loaned_in.empty() && loaned_out.empty() && !entries_known;
   }
 };
 
-// What the rules would hand to other systems (posting is S1d / S1e): listener and manager message ids with their argument, contracts
+// What the rules would hand to other systems: listener message ids and the manager messages of the closed slots (stored by ml::user_tracker_day), contracts
 // whose in-force switch needs the apply step (not ported), players dropped from the owner's 100-entry handle set (not modelled).
 struct DealsReport {
   std::vector<std::pair<uint32_t, uint64_t>> station_messages;  // {id, contract id} or {kMsgSlotClosed, first contract id of the negotiation}
   std::vector<std::pair<uint32_t, int>> manager_messages;       // {118, list} then maybe {109, 0}; {46, contract id} (path I)
+  std::vector<uint32_t> closed_players;                         // the player of each {118, list}, in the same order
   std::vector<uint16_t> apply_requests;                         // status 4 -> 5 this pass; the contract stays registered
   std::vector<uint64_t> handle_set_removals;                    // player keys
   // A7 stage 2b (ml/user_renewal.h): what the renewal steps would hand on. Nothing is posted.
@@ -332,12 +337,15 @@ struct UserMoveRecord {
   uint32_t player = 0xFFFFFFFFu;
   uint32_t from = 0xFFFFFFFFu, to = 0xFFFFFFFFu;  // team handles
   uint16_t pc = kNoContract;
+  int32_t fee = 0;    // +0x14
+  uint8_t state = 0;  // +0x28: the player's state (+0x13C bits 0-3) before the move; 3 = from the youth list
 };
 // SdComponent_OnDealExecuted (0x140EFAB50, message 0x10C0016 from TransferManager_ExecuteDeal with the user club buying): the first live
 // entry about the deal PlayerContract's player gets status 7 and is replaced in place by it; none -> it is appended.
 void on_deal_executed(UserDeals& d, uint16_t pc);
 // SdComponent_OnUserMove (0x140EFC120, message 0x10C0015), the held-contract part only (the handler's other steps are elsewhere).
-void on_user_move(UserDeals& d, uint32_t user_club, const UserMoveRecord& m, DealsReport* r = nullptr);
+// True when a player leaves on a PlayerContract and the fee reaches the offer value of the entry held about him.
+bool on_user_move(UserDeals& d, uint32_t user_club, const UserMoveRecord& m, DealsReport* r = nullptr);
 // SdComponent_OnMessage17 (0x140EFB430, message 0x10C0017: a buy-out move of the user club).
 void on_buyout_move(UserDeals& d, uint32_t user_club, const UserMoveRecord& m);
 

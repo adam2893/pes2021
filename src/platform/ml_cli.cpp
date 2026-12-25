@@ -9,6 +9,7 @@
 #include <map>
 #include <string>
 
+#include "ml/scene_automation.h"
 #include "ml/season_run.h"
 #include "ml/world_diff.h"
 #include "ml/world_save.h"
@@ -40,6 +41,7 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
   }
   pes::ml::MlOptions opt = pes::ml::career_options(w);
   if (std::getenv("PES_ML_BARE")) opt = {};  // research: the options before 2026-12-23 (no player events, no offers, no scouts)
+  opt.scene_answer = pes::ml::first_answer();  // nobody sits at this run
   // The game's second generator (owner objective 39), seeded from the clock at boot in the game; fixed here like rng so runs repeat.
   pes::competition::XorshiftAlt alt = pes::competition::XorshiftAlt::from_seed(0x2F3D2);
   opt.alt_random = &alt;

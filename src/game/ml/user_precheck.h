@@ -29,6 +29,10 @@ struct PrecheckResult {
 // everything else is Unsupported (fail closed).
 PrecheckResult offer_precheck(const World& w, const MlTables& t, int command, uint32_t player, const TrackerSlot& slot);
 
+// Contract_TeamPaysFeeCap (0x140EE8A50): a TeamContract without a loan date whose fee reaches UserOffer_FeeCap(player, seller) > 0. nullopt:
+// the cap is not decidable.
+std::optional<bool> pays_fee_cap(const World& w, const MlTables& t, const Contract* tc);
+
 // UserClub_TrackerHoldsPlayer (0x140EE9BB0) with flag 0: in list 0 when the user squad holds the player, else list 1, some slot's
 // TeamContract at round offset `back` (slot_round_contract) lists the player among its exchange players (TeamContract_IncludesPlayer).
 bool tracker_holds_player(const World& w, uint32_t player, size_t back);

@@ -24,16 +24,14 @@ PrecheckResult result(int code) { return {code == 1 ? PrecheckResult::Kind::Allo
 // The game's int arithmetic on budgets: a 32-bit wrap, then the sign test.
 bool negative(int32_t a, int32_t b) { return int32_t(uint32_t(a) - uint32_t(b)) < 0; }
 
-// Contract_TeamPaysFeeCap (0x140EE8A50): a TeamContract without a loan date whose fee reaches UserOffer_FeeCap(player, seller) > 0. nullopt:
-// the cap is not decidable.
+}  // namespace
+
 std::optional<bool> pays_fee_cap(const World& w, const MlTables& t, const Contract* tc) {
   if (!tc || !is_invalid_date(tc->loan_date)) return false;
   const std::optional<int32_t> cap = offer_fee_cap(w, t, uint32_t(tc->player), uint32_t(tc->subject));
   if (!cap) return std::nullopt;
   return *cap > 0 && tc->fee >= *cap;
 }
-
-}  // namespace
 
 std::optional<uint32_t> short_loan_start(const World& w) {
   uint32_t d = w.date;

@@ -2,6 +2,27 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 147, **S1d integration 2 approved** (2026-12-25, user; "Approved." and a pasted text):
+  - The results of chain s147r are the new references ag5 (main, idle), fd6 (career defaults) and ia2ag5 (scripted users); the previous references stay. Merge `s1d-catalogue` into master, push, full chain after the merge.
+  - The first answer to every story scene is approved for unattended automatic careers only: an automation policy, not behaviour of the original. The original's pause and answers stay for played careers; scripted tests can answer differently and check the consequences; the differences in automatic careers are documented (`docs/s1d-plan.md` section 5).
+  - Save version 36 and the refusal of older saves are accepted at this stage. The version history is kept; reading old saves stays in its milestone (HOST-2, S2).
+  - Before the formal closing: chain after the merge, confirmation of the star-player wage, an accounting of all 205 scenes, the 18 unassigned scenes in a later milestone or a presentation backlog (no S1d blocker), evidence types kept apart, dashboard, consolidated report, obligations and handoff updated.
+  - S1d is not widened for optional scene fidelity or unrelated differences. **If all criteria after the merge hold, the formal closing of S1d is approved.**
+  - Then a plan for S1e: packages, dependencies, runtime needs, consolidated implementation and verification, estimated human involvement; automation first, few manual sessions on the test machine.
+- Session 147, **S1d integration 1 approved** (2026-12-24, user; "Approved." and a pasted text):
+  - The results of chain s147p are the new references ag4 (main, idle), fd5 (career defaults) and ia2ag4 (scripted users); the previous references stay.
+  - Merge `s1d-catalogue` up to commit 2efec74 into master, full chain after the merge, dashboard and baseline history updated.
+  - Package D stays outside integration 1 until its own verification requirements hold: find the cause of the four differing scorer tables and the three differing teams of the month (selection, match statistics, eligibility or order); keep runtime-confirmed, emulator-confirmed and probable apart; full chain before the approval question.
+  - Look again at the star-player wage term deferred from S1b once season award data exists, and say whether its dependency is now met. Emergency signing and the menu-dependent message stay documented with their milestones.
+  - Packages E and F go on independently. Related implementation, investigation and verification in batches, no unnecessary full chains between single changes; S1d scope as it is, no unrelated fidelity investigations.
+  - After E and F: an updated closure checklist and an estimate of the remaining work.
+- Session 147, **S1d plan approved** (2026-12-24, user; a pasted text): package A starts at once, in the proposed order of work.
+  - Work as in S1c and T7: reuse captures, emulation of the original code and external references; combine related work and verification runs; keep manual use of the test machine to a minimum.
+  - Catalogue all message ids and story scenes with trigger, condition, payload, priority, lifetime, dependencies and effect on the career; find shared implementations and rebuild in groups; say which scenes the career supports today and which need S1e, the UI or the match engine.
+  - Keep runtime-confirmed, emulator-confirmed, static and provisional evidence apart, and gameplay logic apart from presentation.
+  - After package A the plan is updated once (done the same day: `docs/s1d-plan.md`).
+  - Approved offline work goes on without questions; merges into master are agreed with the match-engine session, and reference promotions and merges are asked first.
+  - Bounded scope: rare scenes must not delay the milestone.
 - Match-engine session, **slice A of the match engine starts** (2026-12-24, user; a pasted text): the plan M1 to M9 by slices is approved; slice A (ball contacts and kicks) runs now in parallel with S1d; merging into master needs approval; report at the end
   of the slice. Full list: `docs/me/README.md` 31 to 36.
 - Match-engine session, **integration** (2026-12-24, user; a pasted text with Claude's six conditions, answered "okay, i agree."): merge `worktree-match-engine` into master, push, publish a short progress entry; full gates on the latest master before

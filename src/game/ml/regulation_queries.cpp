@@ -38,12 +38,42 @@ int regulation_parent_or_self(const World& w, int reg) {
   return r && r->w76 != -1 ? r->w76 : reg;
 }
 
+int last_country_regulation(const World& w, int country, int period) {
+  int out = -1;
+  for (const auto& [id, n] : w.regs)
+    if (const World::RegWords* r = reg_of(w, id); r && area_of(*r) == country && period_of(*r) == period) out = id;
+  return out;
+}
+
+int national_cup(const World& w, int league) {
+  const World::RegWords* l = reg_of(w, league);
+  if (!l || !is_league_type(period_of(*l))) return -1;
+  for (const auto& [id, n] : w.regs)
+    if (const World::RegWords* r = reg_of(w, id); r && period_of(*r) == 2 && area_of(*r) == area_of(*l)) return id;
+  return -1;
+}
+
+bool lists_team(const World& w, int reg, uint32_t team) {
+  if (!reg_of(w, reg)) return false;
+  const auto l = w.reg_teams.find(regulation_parent_or_self(w, reg));
+  return l != w.reg_teams.end() && std::find(l->second.begin(), l->second.end(), team) != l->second.end();
+}
+
 bool lists_team_competition(const World& w, int reg) {
   const World::RegWords* rw = reg_of(w, reg);
   if (!rw) return false;
   if (rw->type == 1 || rw->type == 5 || rw->type == 6 || reg == 9 || reg == 41 || reg == 77 || reg == 104) return true;
   for (const auto& [c, cw] : w.reg_words) if (c != reg && cw.w76 == reg) return false;  // Competition_Regulation_GetChildIds non-empty
   return !(rw->type == 4 && rw->w230 == 0);
+}
+
+bool in_relegation_zone(const World& w, const MlTables& t, int reg, uint32_t team) {
+  const World::RegWords* r = reg_of(w, reg);
+  const auto* row = t.kickoff.find(reg);
+  if (!r || r->below == -1 || !row) return false;
+  const auto table = reg_table(w, reg);
+  const auto at = std::find_if(table.begin(), table.end(), [&](const auto& place) { return place.team == team; });
+  return at != table.end() && table.end() - at <= row->relegated;
 }
 
 bool is_super_cup(const World& w, int reg) {
@@ -87,14 +117,19 @@ int calendar_type(const World& w, const MlTables& t, int reg) {
   return reg == 99 || (r && is_league_type(period_of(*r))) ? regulation_zone(w, t, reg) : 5;
 }
 
-bool icc_eligible(const World& w, const MlTables& t, uint32_t team) {
-  const int id = first_league_regulation(w, team);
-  if (id < 0) return false;
-  const int a = area_of(*reg_of(w, id));
+bool icc_zone(const World& w, const MlTables& t, int reg) {
+  const World::RegWords* r = reg_of(w, reg);
+  if (!r) return false;
+  const int a = area_of(*r);
   if (a == 0 || a == 0x1D) return false;
   const auto z = t.area_zone.find(a);
   const int zone = z == t.area_zone.end() ? 5 : z->second;
   return zone == 0 || zone == 3;
+}
+
+bool icc_eligible(const World& w, const MlTables& t, uint32_t team) {
+  const int league = first_league_regulation(w, team);
+  return league >= 0 && icc_zone(w, t, league);
 }
 
 bool league_regulation_19_or_80(const World& w, uint32_t team) {

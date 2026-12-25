@@ -428,7 +428,7 @@ void valuation() {
     PickContext c = f.ctx();
     CHECK(event_valuation(c, r) == int32_t(float(kCap) * 0.9f));
     CHECK(f.trace.empty());
-    CHECK(std::find_if(f.issues.begin(), f.issues.end(), [](const std::string& s) { return s.find("entry 71") != std::string::npos; }) != f.issues.end());
+    CHECK(std::find_if(f.issues.begin(), f.issues.end(), [](const std::string& s) { return s.find("scene 71") != std::string::npos; }) != f.issues.end());
   }
   {  // V1 the cap rule: a cap above the value leaves the value; a cap equal to it counts (<=)
     Fixture f;
@@ -565,6 +565,26 @@ void valuation() {
       PickContext c = f.ctx();
       CHECK(event_valuation(c, r) == int32_t(float(5000) * 0.9f));  // the value (1000000) is above the cap 5000 -> 0.9 x cap
       CHECK((f.trace == V{10000}));
+    }
+    {
+      Fixture f;  // story scene 71 shown for this player: the cap itself, before the gate and without its draw; for another player as before
+      build(f);
+      PickRecord r = f.record();
+      r.clubs[0] = H(2);
+      r.value = 3000;
+      f.w.scenes.resize(kSceneCount);
+      SceneRecord& scene = f.w.scenes[71];
+      scene.state = SceneRecord::Shown;
+      scene.player = uint64_t(f.w.players[r.player].id30) << 32 | r.player;
+      PickContext c = f.ctx();
+      CHECK(event_valuation(c, r) == 5000 && f.trace.empty() && f.issues.empty());
+      scene.state = SceneRecord::SiblingShown;
+      f.seed(rng_below(1000, true));
+      CHECK(event_valuation(c, r) == 3000 && f.trace.size() == 1);
+      scene.state = SceneRecord::Shown;
+      scene.player ^= 1ull << 32;
+      f.seed(rng_below(1000, true));
+      CHECK(event_valuation(c, r) == 3000);
     }
     {
       Fixture f;  // the user ranking byte below the club's (not 9)

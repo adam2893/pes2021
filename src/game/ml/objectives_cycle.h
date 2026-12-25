@@ -6,8 +6,7 @@
 // `ObjectiveClass`; an id whose object exists but whose class is not ported has no function and reports `unsupported` (the record is
 // then left as it is, never decided as false).
 //
-// Not modelled: the news posts (0x54 activation, 0x56 achieved, 0x57 failed: FUN_1414DC4E0, S1d), the owner meeting that assigns the
-// season objectives (OwnerObjective_AssignSeason, S1d), the manager history entries of 0x14132E2A0 (manager_streaks_after_match).
+// Not modelled: the owner meeting that assigns the season objectives (OwnerObjective_AssignSeason, S1d), the manager history entries of 0x14132E2A0 (manager_streaks_after_match).
 #pragma once
 
 #include <array>
@@ -96,6 +95,16 @@ void reset_objective(OwnerObjective& r);
 int objective_tier(const World& w);
 std::vector<int> objective_tier_list(const World& w);
 
+// How the season objectives stand: their reward key (OwnerReward_Objectives 0x140FB5D10; 0 none), the state they have together
+// (OwnerReward_Evaluate 0x140FB64B0: Achieved when all are, Active while one is, else Failed; 0 none) and the table position keys 4 and 5 ask for
+// (OwnerReward_TargetPosition 0x140FB6230; -1 for the others).
+struct OwnerEvaluation {
+  int key = 0;
+  int state = 0;
+  uint32_t target = 0xFFFFFFFFu;
+};
+OwnerEvaluation owner_evaluation(const World& w, const MlTables& t);
+
 // MLObjectives_Event19 (0x14132DFB0, every ML_DayDriver pass in game kind 9): on a day with calendar event 0x19 every finished record
 // (2, 3, 5) and every record whose id has no Request object is reset; then MLObjectives_EvaluateFlagged (0x14132D4F0), every day.
 void objectives_event19(World& w, const MlTables& t, const ObjectiveMatch& match, ObjectiveDayReport& rep,
@@ -104,7 +113,7 @@ void objectives_event19(World& w, const MlTables& t, const ObjectiveMatch& match
 // MLObjectives_EvaluateMatchTasks (0x14132D800), from ML_UserMatch_PostFlow (0x1412FD680) through 0x14132E2A0 after the user's
 // match: with a match in the block (+8 and +0xA set), every active record of ids 2, 6 and 15..34 (mask 0x7FFFF8044) is evaluated
 // without a counter; a result regulation other than 0xFFFF is written to +0x0C; achieved -> 2, failed -> 3 (today, bit 0). No
-// counter re-derivation (unlike EvaluateFlagged); the news posts 0x56 / 0x57 (FUN_1414DC4E0) are not modelled.
+// counter re-derivation (unlike EvaluateFlagged).
 void objectives_match_tasks(World& w, const MlTables& t, const ObjectiveMatch& match, ObjectiveDayReport& rep,
                             const ObjectiveClasses& classes = objective_classes());
 

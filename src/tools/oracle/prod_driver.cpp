@@ -32,11 +32,15 @@
 #include "contract_remap.h"
 #include "formats/pesdb/pesdb.h"
 #include "match/match_day.h"
+#include "ml/awards.h"
+#include "ml/players_of_year.h"
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
 #include "ml/national_knockouts.h"
+#include "ml/messages.h"
 #include "ml/objectives_cycle.h"
 #include "ml/season_build.h"
+#include "ml/user_tracker.h"
 #include "ml/user_training.h"
 #include "scout/scout_step.h"
 #include "ml/season_detail.h"
@@ -134,7 +138,7 @@ int boost(char** a) {
 }
 
 // The owner objectives' conditions on edited states, driven by lines on stdin:
-//   load <edit> | patch <offset> <hex bytes> | clubs | prizes | matches <handle> | run <record> <regulation> <leg> <round> | quit
+//   load <edit> | patch <offset> <hex bytes> | clubs | prizes | treble | matches <handle> | run <record> <regulation> <leg> <round> | quit
 // `patch` changes the loaded capture (it lasts), `run` builds the World from it and evaluates every id's Judge once and its Request at the
 // counters 0 to 5. Output: J <id> <fires> <team> <squad ref> <reg> <news> <reset36> <counter>, Q <id> <counter in> <achieved> <failed> <reg>
 // <counter out> <unsupported>, `J <id> -` / `Q <id> -` for a class that is not ported, then `end`.
@@ -182,6 +186,12 @@ int objectives(const char* exe) {
         std::printf("P %d %d %d\n", reg, stage, row ? prize_for_stage(row->prizes, r.type, r.w304, r.w308, stage) : 0);
       }
       for (const auto& [id, n] : w.regs) std::printf("L %d %d %d\n", id, linked_playoff(w, t, id, 9), linked_playoff(w, t, id, 10));
+    } else if (cmd == "treble") {  // T <message id, 0: none> <noted>: the once-a-season message of a club that has won everything (ml::messages_outer_day)
+      World w = pes::platform::load_ml_world(edit);
+      messages_outer_day(w, t, true);
+      uint32_t id = 0;
+      for (const auto& m : w.messages) if (m.id == msg::kTreble || m.id == msg::kTrebleBothHalves) id = m.id;
+      std::printf("T %u %d\n", id, int(w.treble_noted));
     } else if (cmd == "run") {
       ObjectiveMatch b;
       in >> std::dec >> b.id >> b.reg >> b.state >> b.round;
@@ -705,6 +715,22 @@ int importance(const char* edit, const char* exe, const char* pairs) {
   return 0;
 }
 
+// oracle_prod retire <edit.bin> <exe> <europe 0|1> <four state words, hex>: "F <record>" per player the retirement roll flags, "M <record>" per
+// retirement message, "S <state words>" after it (production detail::roll_retirement_flags).
+int retire(const char* edit, const char* exe, bool europe, char** seed) {
+  auto w = pes::platform::load_ml_world(read_file(edit));
+  const auto t = pes::platform::read_ml_tables(exe);
+  pes::competition::Xorshift128 rng;
+  for (size_t k = 0; k < 4; ++k) rng.s[k] = uint32_t(std::stoul(seed[k], nullptr, 16));
+  std::vector<uint32_t> before;
+  for (const auto& p : w.players) before.push_back(p.w13c);
+  pes::ml::detail::roll_retirement_flags(w, t, europe, rng);
+  for (size_t i = 0; i < before.size(); ++i) if ((w.players[i].w13c ^ before[i]) >> 26 & 1) std::printf("F %zu\n", i);
+  for (const auto& m : w.messages) if (m.id == pes::ml::msg::kRetirement) std::printf("M %u\n", uint32_t(m.a) & 0xFFFF);
+  std::printf("S %08x %08x %08x %08x\n", rng.s[0], rng.s[1], rng.s[2], rng.s[3]);
+  return 0;
+}
+
 // oracle_prod devphase <exe> <cases.txt>: per line the six development bytes +0x150..+0x155 as hex -> "next_phase bucket" (production
 // ml::next_phase and ml::dev_bucket).
 int devphase(const char* exe, const char* cases) {
@@ -761,6 +787,249 @@ int training(const char* exe, const char* edit, const char* cases) {
     pes::ml::training_apply(d, held ? &e : nullptr, t.dev, t.training);
     for (int8_t v : d.pairs) std::printf("%d ", v);
     std::printf("\n");
+  }
+  return 0;
+}
+
+// oracle_prod scenes <exe>: the story scenes' conditions (ml::scene_test) for spec_scenes.py. Commands on standard input:
+//   load <edit> | patch <offset> <hex bytes>    as in the objectives mode
+//   leagues                                     prints `<club> <regulation>` per club of a league
+//   derbies                                     prints `<match record>` per league match between derby rivals
+//   record <id> <0x88 bytes, hex>               the scene's record, as the game's runtime block holds it
+//   run <match record> <regulation> <leg> <round>  the match block's words; prints per ported scene `<id> <shown> <record, hex> <posted message, hex>...`
+// `run` and `load` end with a line `end`.
+int scenes(const char* exe) {
+  using namespace pes::ml;
+  auto t = pes::platform::read_ml_tables(exe);
+  t.derbies = pes::platform::read_derbies((std::filesystem::path(exe).parent_path() / "Data").string());
+  std::vector<uint8_t> edit;
+  std::vector<SceneRecord> records(kSceneCount);
+  const auto bytes_of = [](const std::string& hex) {
+    std::vector<uint8_t> b;
+    for (size_t i = 0; i + 1 < hex.size(); i += 2) b.push_back(uint8_t(std::stoul(hex.substr(i, 2), nullptr, 16)));
+    return b;
+  };
+  const auto hex_of = [](const std::vector<uint8_t>& b) {
+    std::string s;
+    char two[3];
+    for (uint8_t v : b) { std::snprintf(two, sizeof two, "%02x", v); s += two; }
+    return s;
+  };
+  std::string cmd;
+  while (std::cin >> cmd && cmd != "quit") {
+    if (cmd == "load") {
+      std::string path;
+      std::cin >> path;
+      edit = read_file(path.c_str());
+    } else if (cmd == "patch") {
+      size_t at = 0;
+      std::string hex;
+      std::cin >> std::hex >> at >> std::dec >> hex;
+      const auto b = bytes_of(hex);
+      std::copy(b.begin(), b.end(), edit.begin() + std::ptrdiff_t(at));
+      continue;
+    } else if (cmd == "leagues") {
+      const World w = pes::platform::load_ml_world(edit);
+      for (const auto& [id, r] : w.reg_words)
+        if (is_first_league_period(period_of(r)))
+          for (uint32_t h : w.reg_teams.at(id)) std::printf("%u %d\n", h, id);
+    } else if (cmd == "derbies") {
+      const World w = pes::platform::load_ml_world(edit);
+      for (const Match& m : w.matches)
+        if (const auto r = w.reg_words.find(m.reg); r != w.reg_words.end() && is_league_type(period_of(r->second))) {
+          const bool derby = pes::competition::get_relation(t.derbies, m.home, m.away).has_value(), rival = pes::competition::rival_eligible(t.rivals, m.home, m.away);
+          if (derby || rival) std::printf("%u %d %d\n", m.record, derby, rival);
+        }
+    } else if (cmd == "titles") {  // the title races after today's match of the club
+      World w = pes::platform::load_ml_world(edit);
+      title_races_open(w);
+      title_races_after_match(w);
+      for (const TitleRace& r : w.title_races) std::printf("%d %d %d\n", r.reg, r.state, r.previous);
+    } else if (cmd == "record") {
+      size_t id = 0;
+      std::string hex;
+      std::cin >> id >> hex;
+      const auto b = bytes_of(hex);
+      const auto get = [&](size_t at, auto& v) { std::memcpy(&v, b.data() + at, sizeof v); };
+      SceneRecord& r = records.at(id) = {};
+      get(0xC, r.state), get(0x14, r.answer), get(0x1C, r.player), get(0x24, r.team), get(0x28, r.reg), get(0x2C, r.date), get(0x34, r.last_outcome);
+      r.objective_changed = b.at(0x39) != 0;
+      get(0x3A, r.places), get(0x40, r.players), get(0x58, r.teams), get(0x64, r.regs), get(0x6C, r.values), get(0x7C, r.dates);
+      continue;
+    } else if (cmd == "run") {
+      ObjectiveMatch b;
+      std::cin >> b.id >> b.reg >> b.state >> b.round;
+      b.present = b.id != 0xFFFF && b.reg != 0xFFFF;
+      World w = pes::platform::load_ml_world(edit);
+      w.scenes = records;
+      for (int id = 0; id < int(kSceneCount); ++id) {
+        if (!scene_ported(id)) continue;
+        const SceneOutcome o = scene_test(w, t, b, id);
+        const SceneRecord& r = o.record;
+        std::vector<uint8_t> image(0x88, 0);
+        const auto set = [&](size_t at, const auto& v) { std::memcpy(image.data() + at, &v, sizeof v); };
+        const auto word = [&](size_t at, uint32_t v) { set(at, v); };
+        const SceneTables::Row& row = t.scenes.rows[size_t(id)];
+        word(0, uint32_t(id)), word(4, uint32_t(row.series)), word(8, uint32_t(row.next)), word(0xC, r.state), word(0x14, r.answer), word(0x18, 3);
+        set(0x1C, r.player), set(0x24, r.team), set(0x28, r.reg), set(0x2C, r.date), set(0x34, r.last_outcome);
+        image[0x38] = 1, image[0x39] = r.objective_changed;
+        set(0x3A, r.places), word(0x3C, 0xFFFFFFFFu);
+        set(0x40, r.players), set(0x58, r.teams), set(0x64, r.regs), set(0x6C, r.values), word(0x78, 0x00FFFFFFu), set(0x7C, r.dates);
+        std::printf("%d %d %s", id, o.unsupported ? 2 : int(o.shown), hex_of(image).c_str());
+        if (o.message != 0) {
+          World::Message m = new_message(o.message);
+          if (o.message == msg::kSceneNews) m.w28 = uint16_t(id);
+          m.date = w.date;
+          std::vector<uint8_t> p(0x38, 0);
+          const auto put = [&](size_t at, const auto& v) { std::memcpy(p.data() + at, &v, sizeof v); };
+          put(0, m.id), put(4, m.a), put(0xC, m.b), put(0x14, m.c), put(0x1C, m.team), put(0x20, m.w20), put(0x22, m.pad22), put(0x24, m.w24);
+          put(0x28, m.w28), put(0x2A, m.w2a), put(0x2C, m.w2c), put(0x30, m.w30), put(0x32, m.pad32), put(0x34, m.date);
+          std::printf(" %s", hex_of(p).c_str());
+        }
+        std::printf("\n");
+      }
+    }
+    std::printf("end\n");
+    std::fflush(stdout);
+  }
+  return 0;
+}
+
+// oracle_prod dayrules <edit> <exe>: rules of the user club's day that no capture shows, for spec_day_rules.py. Commands on standard input, each on
+// a fresh copy of the state:
+//   train <entry> <field> <done> <days>   skill_training_step with that entry's target and progress; prints `T <progress> <target> <field value>
+//                                         <messages 0x34> <their player> <their field>`
+//   bonus <match record> <player>         pay_bonus_clauses on that match's day, the player's club taken as the user's and his clauses worth 1
+//                                         (appearance), 10 (win), 100 (goal) and 1000 (clean sheet); prints `P <paid> <issues>`
+//   outcome <match record> <other leg or -1> <level>  team_match_outcome for the home and the away club, with both matches set to 1-1 when `level`
+//                                         is 1; prints `O <home> <away>`, -1 for not modelled
+//   scorers <competition> <0 goals, 1 assists>  scorer_table; prints `S`, then player, team, rank and value per row
+//   awards <competition>                  season_awards on the day of its last match; prints `A`, then kind, player, team, year and value per entry
+//   month <competition>                   month_eleven on the date of the captured eleven; prints `M` and entries as `awards`
+//   stars <n> (competition player)...     best_player_terms and player_of_year_terms with these best players of finished seasons; prints `R`, then player and hundredths for
+//                                         each player who has any
+//   year <date> <s0> <s1> <s2> <s3> <n> (competition player value)...  players_of_year_day with these best players of finished seasons; prints `Y`, per
+//                                         kind the year, the published and decided places (player, team, votes) and the noted players (count, then
+//                                         player, points, competition), and the generator's state. The next `year` goes on from here
+//   terms <player> <offer value>          deserves_better_terms with one signed contract of that offer value; prints `B <0 or 1>`
+int dayrules(const char* edit, const char* exe) {
+  using namespace pes;
+  const auto t = platform::read_ml_tables(exe);
+  ml::World world = platform::load_ml_world(read_file(edit));
+  // The awards of finished competitions are not in EditData; a career has made them by then (ml::awards_day), so make the league's here.
+  if (const int league = ml::first_league_regulation(world, world.manager_club); ml::regulation_complete(world, league))
+    world.awards[league] = ml::season_awards(world, t, league);
+  std::string cmd;
+  while (std::cin >> cmd) {
+    ml::World w = world;
+    if (cmd == "train") {
+      size_t entry = 0;
+      int field = 0, done = 0;
+      uint32_t days = 0;
+      std::cin >> entry >> field >> done >> days;
+      for (auto& e : w.training) e.skill = ml::kNoSkill;
+      auto& e = w.training.at(entry);
+      e.skill = field;
+      e.acc.at(size_t(field)) = int16_t(done);
+      for (auto& m : w.messages) ml::message_clear(m);
+      ml::skill_training_step(w, t, days);
+      int posted = 0;
+      uint64_t who = 0;
+      int what = 0;
+      for (const auto& m : w.messages) if (m.id == ml::msg::kSkillLearned) { ++posted; who = m.a; what = m.w28; }
+      std::printf("T %d %d %d %d %llu %d\n", int(e.acc[size_t(field)]), e.skill, int(w.dev.at(size_t(e.ref & 0xFFFF)).f[size_t(field)]), posted, static_cast<unsigned long long>(who), what);
+    } else if (cmd == "bonus") {
+      uint32_t record = 0, player = 0;
+      std::cin >> record >> player;
+      const auto m = std::find_if(w.matches.begin(), w.matches.end(), [&](const ml::Match& x) { return x.record == record; });
+      if (m == w.matches.end() || player >= w.players.size()) return 2;
+      for (auto& team : w.teams) team.user = team.handle == w.players[player].team0;
+      for (auto& x : w.matches) if (x.date == m->date && x.record != record) x.recorded = x.played = false;  // the day's match is this one
+      ml::Contract c;
+      c.status = 5;
+      c.subject = player;
+      c.options = {1, 10, 100, 1000};
+      w.deals.station.contracts = {c};
+      w.finance.expense = 0;
+      std::vector<std::string> issues;
+      ml::pay_bonus_clauses(w, m->date, &issues);
+      std::printf("P %d %zu\n", w.finance.expense, issues.size());
+    } else if (cmd == "outcome") {
+      int record = 0, other = 0, level = 0;
+      std::cin >> record >> other >> level;
+      uint32_t home = 0, away = 0;
+      for (auto& m : w.matches) {
+        if (level && (int(m.record) == record || int(m.record) == other)) m.goals = {1, 1, 0, 0, 0, 0};
+        if (int(m.record) == record) { home = m.home; away = m.away; }
+      }
+      std::printf("O %d %d\n", ml::team_match_outcome(w, record, home).value_or(-1), ml::team_match_outcome(w, record, away).value_or(-1));
+    } else if (cmd == "scorers") {
+      int reg = 0, assists = 0;
+      std::cin >> reg >> assists;
+      std::printf("S");
+      for (const auto& r : ml::scorer_table(w, reg, assists != 0)) std::printf(" %u %u %d %d", r.player, r.team, r.rank, r.value);
+      std::printf("\n");
+    } else if (cmd == "awards" || cmd == "month") {
+      int reg = 0;
+      std::cin >> reg;
+      std::vector<ml::World::Award> rows;
+      if (cmd == "month") {
+        w.date = w.monthly_eleven.date;
+        rows = ml::month_eleven(w, t, reg);
+      } else if (ml::gives_awards(t, reg)) {
+        bool any = false;
+        const uint32_t today = w.date;
+        for (const auto& m : w.matches) if (m.reg == reg && (!any || ml::date_before(w.date, m.date))) { w.date = m.date; any = true; }
+        if (!any) w.date = today;
+        rows = ml::season_awards(w, t, reg);
+      }
+      std::printf("%c", cmd == "month" ? 'M' : 'A');
+      for (const auto& r : rows) std::printf(" %d %u %u %d %d", r.kind, r.player, r.team, int(r.year), int(r.value));
+      std::printf("\n");
+    } else if (cmd == "stars") {
+      int n = 0, reg = 0;
+      uint32_t player = 0;
+      w.awards.clear();
+      for (std::cin >> n; n > 0 && std::cin >> reg >> player; --n) w.awards[reg].push_back({ml::award::kBestPlayer, player});
+      std::printf("R");
+      for (uint32_t p = 0; p < w.players.size(); ++p) if (const int v = ml::best_player_terms(w, p) + ml::player_of_year_terms(w, p)) std::printf(" %u %d", p, v);
+      std::printf("\n");
+    } else if (cmd == "year") {
+      competition::Xorshift128 rng;
+      int n = 0, reg = 0, value = 0;
+      uint32_t player = 0;
+      std::cin >> w.date >> rng.s[0] >> rng.s[1] >> rng.s[2] >> rng.s[3];
+      w.awards.clear();
+      for (std::cin >> n; n > 0 && std::cin >> reg >> player >> value; --n) {
+        ml::World::Award a{ml::award::kBestPlayer, player};
+        a.value = decltype(a.value)(value);
+        w.awards[reg].push_back(a);
+      }
+      ml::players_of_year_day(w, t, rng);
+      world.players_of_year = w.players_of_year;  // the steps of a year follow each other
+      std::printf("Y");
+      for (const auto& y : w.players_of_year) {
+        std::printf(" %d", y.year);
+        for (const auto* l : {&y.published, &y.decided}) for (const auto& q : *l) std::printf(" %u %u %d", q.player, q.team, q.votes);
+        std::printf(" %zu", y.noted.size());
+        for (const auto& c : y.noted) std::printf(" %u %d %d", c.player, c.points, c.reg);
+      }
+      std::printf(" %u %u %u %u\n", rng.s[0], rng.s[1], rng.s[2], rng.s[3]);
+    } else if (cmd == "terms") {
+      uint32_t player = 0, value = 0;
+      std::cin >> player >> value;
+      ml::Contract c;
+      c.id = uint16_t(w.deals.station.contracts.size());
+      c.serial = c.id + 1;
+      c.status = 5;
+      c.subject = player;
+      c.offer_value = value;
+      w.deals.station.contracts.push_back(c);
+      w.deals.entries.push_back(ml::reference(c));
+      w.deals.entries_known = true;
+      std::printf("B %d\n", int(ml::deserves_better_terms(w, t, player, w.date)));
+    } else return 2;
+    std::fflush(stdout);
   }
   return 0;
 }
@@ -984,6 +1253,7 @@ int main(int argc, char** argv) {
   if (argc >= 4 && std::string(argv[1]) == "devphase") return devphase(argv[2], argv[3]);
   if (argc >= 5 && std::string(argv[1]) == "training") return training(argv[2], argv[3], argv[4]);
   if (argc >= 3 && std::string(argv[1]) == "scoutstep") return scoutstep(argv[2]);
+  if (argc >= 4 && std::string(argv[1]) == "dayrules") return dayrules(argv[2], argv[3]);
   if (argc >= 4 && std::string(argv[1]) == "devstep") return devstep(argv[2], argv[3]);
   if (argc >= 5 && std::string(argv[1]) == "importance") return importance(argv[2], argv[3], argv[4]);
   if (argc >= 4 && std::string(argv[1]) == "fieldscan") return fieldscan(argv[2], argv[3]);
@@ -1007,6 +1277,8 @@ int main(int argc, char** argv) {
   }
   if (argc >= 9 && std::string(argv[1]) == "boost") return boost(argv + 2);
   if (argc >= 3 && std::string(argv[1]) == "objectives") return objectives(argv[2]);
+  if (argc >= 3 && std::string(argv[1]) == "scenes") return scenes(argv[2]);
+  if (argc >= 9 && std::string(argv[1]) == "retire") return retire(argv[2], argv[3], std::atoi(argv[4]) != 0, argv + 5);
   if (argc >= 3 && std::string(argv[1]) == "ranking") return ranking(argv[2], argc >= 4 ? argv[3] : nullptr);
   if (argc >= 3 && std::string(argv[1]) == "fields") return fields(argv[2]);
   if (argc >= 5 && std::string(argv[1]) == "strength") return strength(argv[2], argv[3], argc - 4, argv + 4);

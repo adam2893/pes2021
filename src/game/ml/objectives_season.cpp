@@ -22,6 +22,8 @@ namespace {
 constexpr uint32_t period_bit(int p) { return 1u << p; }
 constexpr uint32_t kPeriods6To10 = 0x7C0;  // Competition_Regulation_IsPeriod6To10 (0x140ED7120)
 
+}  // namespace
+
 int league_of(const ObjectiveContext& c) {
   const int l = first_league_regulation(c.w, c.club);
   return l < 0 ? 0xFFFF : l;
@@ -46,7 +48,7 @@ bool lists_club(const ObjectiveContext& c, int reg) {
 
 // Competition_Regulation_Get304b8 (0x140ED7040): the regulation's entrants are stored (+0x304 bit 8). False for 0xFFFF: the game's out
 // value is 0xFF00 there, whose low byte is 0.
-bool entrants_stored(const World& w, int reg) {
+static bool entrants_stored(const World& w, int reg) {
   const World::RegWords* r = reg == 0xFFFF ? nullptr : reg_of(w, reg);
   return r && (r->w304 >> 8 & 1);
 }
@@ -61,7 +63,7 @@ bool in_category(const ObjectiveContext& c, std::initializer_list<int> kinds) {
 // Competition_Team_Confederation (0x1415111C0) of a club: the confederation group of its league. shortcut: a club without a league is
 // looked up by nation in the game; a managed club has a league.
 int confederation(const ObjectiveContext& c) { return confederation_group(c.w, league_of(c)); }
-int confederation_cup(const ObjectiveContext& c) {
+static int confederation_cup(const ObjectiveContext& c) {
   const int conf = confederation(c);
   return conf == 0 ? 4 : conf == 2 ? 16 : 10;
 }
@@ -86,6 +88,8 @@ std::optional<bool> alive_in_cup(const ObjectiveContext& c, int reg) {
   }
   return true;
 }
+
+namespace {
 
 void decide(RequestResult& res, bool achieved) { (achieved ? res.achieved : res.failed) = true; }
 
@@ -126,8 +130,12 @@ void judge_owner_watch_ss_final(const ObjectiveContext& c, JudgeResult& out) {
 }
 
 // OwnerEventListTaskJudge::OwnerAwardYears (0x140ED9B80, id 40): on the day of calendar event 27 the player of the year (EditData
-// +0x1824480) is in the club's squad. The season awards are not modelled (S1d / S1e, obligation D2): reported on that day only.
-void judge_owner_award_years(const ObjectiveContext& c, JudgeResult& out) { out.unsupported = calendar_has_event(c.w, 27, c.w.date); }
+// +0x1824480) is in the club's squad.
+void judge_owner_award_years(const ObjectiveContext& c, JudgeResult& out) {
+  const uint32_t best = c.w.players_of_year[size_t(World::PlayerOfYear::Kind::World)].published[0].player;
+  const Team* club = c.w.team_of(c.club);
+  out.fires = calendar_has_event(c.w, 27, c.w.date) && club && std::find(club->roster.begin(), club->roster.end(), best) != club->roster.end();
+}
 
 // ---- Second-division play-offs (leagues of periods 6..10) ----
 
@@ -401,15 +409,11 @@ void request_league_xx(const ObjectiveContext& c, RequestResult& res, uint32_t&)
   const int league = league_of(c);
   if (r.state == OwnerObjective::Active && regulation_complete(c.w, league)) decide(res, position_of(c, league) <= (r.news >> 6 & 0x3F));
 }
-// DemotionTeam 0x140EDDF00: the league complete; failed in the relegation zone (Competition_Standings_IsTeamInRelegationZone 0x141546F40:
-// a league with a division below, the last N of the table, N the kick-off row's +0x34).
+// DemotionTeam 0x140EDDF00: the league complete; failed in the relegation zone.
 void request_demotion(const ObjectiveContext& c, RequestResult& res, uint32_t&) {
   const int league = league_of(c);
   if (!regulation_complete(c.w, league)) return;
-  const auto* row = c.t.kickoff.find(league);
-  const size_t clubs = reg_table(c.w, league).size(), position = position_of(c, league);
-  const bool zone = reg_of(c.w, league)->below != -1 && row && position != 0 && position + size_t(row->relegated) > clubs;
-  decide(res, !zone);
+  decide(res, !in_relegation_zone(c.w, c.t, league, c.club));
 }
 // Competition_Standings_IsTeamPromoted (0x141547B60) of the club in its second-division league: the play-off winner, then the table from
 // the top without reserve sides, up to the kick-off row's +0x30 clubs in all.

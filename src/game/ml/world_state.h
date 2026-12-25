@@ -28,16 +28,17 @@ namespace world_state {
 // the sizes below include them. B7a step 6 (C8): the full objective records and
 // World::objective_latch (process state) form the "objectives" component; World::club_job (+0x1798AB0) and World::scene_active
 // (EditData +0x178947C), saved management fields, form "management"; B7a streaks: World::streaks (manager record +0x2B0/+0x2B4) joins it.
-static_assert(sizeof(pes::ml::Player) == 120, "Player changed: serialise the new field in put(Player) and update this size");
+static_assert(sizeof(pes::ml::Player) == 124, "Player changed: serialise the new field in put(Player) and update this size");
 static_assert(sizeof(pes::ml::Team) == 512, "Team changed: serialise the new field in put(Team) and update this size");
-// B10b: Match::result / has_result (the per-match result record) are loaded record data with no host writer yet, deliberately not serialised.
+// S1d D: Match::result / has_result (the lineup entries' goals, assists and ratings) form "match_results"; World::awards, monthly_eleven and players_of_year form "awards".
 static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new field in put(Match) and update this size");
+// S1d E/F: World::scenes, followers and job form "scenes", Player::joined "player_joined".
 // T7 (session 88): World::agents (layers and the player-search index) forms the "agents" component, written only once the index is built
 // (agents on), so agents-off hashes are unchanged.
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
 // A7 path E: World::Finance last_fee, wage_commit and ledger form the "user_ledger" component (present only once set).
 // A7 path U2a: UserDeals::agent_lists and first_unsupported form "user_agent_lists" (present only once set).
-static_assert(sizeof(pes::ml::World) == 11120, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 11752, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 224, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
@@ -140,13 +141,13 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     w.i(int64_t(W.training.size()));
     for (const auto& t : W.training) {
       w.i(int64_t(t.ref)); w.i(t.kind); w.arr_i(t.weights); w.i(t.b103); w.i(t.b104); w.i(t.appearances); w.i(t.since_phase); w.arr_i(t.acc);
-      w.i(t.style); w.i(t.style_progress); w.i(t.style_progress0);
+      w.i(t.style); w.i(t.style_progress); w.i(t.style_progress0); w.i(t.skill);
     }
     w.i(int64_t(W.training_hold_key));
   }
   {
     Writer& w = comp("messages");
-    w.i(int64_t(W.messages.size()));
+    w.i(int64_t(W.messages.size())); w.i(W.treble_noted);
     for (const auto& m : W.messages) {
       w.i(m.id); w.i(int64_t(m.a)); w.i(int64_t(m.b)); w.i(int64_t(m.c)); w.i(m.team); w.i(m.w20); w.arr_i(m.pad22); w.i(m.w24);
       w.i(m.w28); w.i(m.w2a); w.i(m.w2c); w.i(m.w30); w.arr_i(m.pad32); w.i(m.date);
@@ -187,6 +188,40 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
   { Writer& w = comp("duty"); w.i(W.duty_from); w.i(W.august_start); }  // EditData +0x1789474, +0x1795D25
   // settings audit S131-2: EditData +0x1789480 (World::transfer_stops), present only when non-zero so default runs keep their hashes
   if (W.transfer_stops != 0) { Writer& w = comp("settings_stops"); w.i(W.transfer_stops); }
+  {
+    Writer& w = comp("match_results");
+    for (const auto& m : W.matches) {
+      w.i(m.has_result);
+      if (m.has_result) for (const auto& side : m.result) for (const auto& e : side) { w.i(int64_t(e.ref)); w.i(e.minutes); w.i(e.rating); w.i(e.played); w.i(e.goals); w.i(e.assists); w.i(e.role); }
+    }
+  }
+  {
+    Writer& w = comp("awards");
+    const auto entry = [&](const pes::ml::World::Award& a) { w.i(a.kind); w.i(a.player); w.i(a.team); w.i(a.year); w.i(a.value); };
+    for (const auto& [reg, table] : W.awards) { w.i(reg); w.i(int64_t(table.size())); for (const auto& a : table) entry(a); }
+    w.i(W.monthly_eleven.reg); w.i(W.monthly_eleven.date);
+    for (const auto& a : W.monthly_eleven.entries) entry(a);
+    for (const auto& y : W.players_of_year) {
+      w.i(y.year);
+      for (const auto* l : {&y.published, &y.decided}) for (const auto& q : *l) { w.i(q.player); w.i(q.team); w.i(q.votes); }
+      w.i(int64_t(y.noted.size()));
+      for (const auto& c : y.noted) { w.i(c.player); w.i(c.points); w.i(c.reg); }
+    }
+  }
+  {
+    Writer& w = comp("scenes");
+    w.i(int64_t(W.scenes.size())); w.i(W.scenes_day);
+    for (const auto& r : W.scenes) {
+      w.i(r.state); w.i(r.answer); w.i(int64_t(r.player)); w.i(r.team); w.i(r.reg); w.i(r.date); w.i(r.last_outcome); w.i(r.objective_changed);
+      w.arr_i(r.places); w.arr_i(r.players); w.arr_i(r.teams); w.arr_i(r.regs); w.arr_i(r.values); w.arr_i(r.dates);
+    }
+    for (const auto& r : W.title_races) { w.i(r.reg); w.i(r.club); w.i(r.state); w.i(r.previous); }
+    const auto& x = W.followers;
+    w.i(x.total); w.i(x.previous); w.i(x.date); w.i(int64_t(x.player)); w.i(x.team); w.i(x.point_factor);
+    w.i(W.job.since); w.i(W.job.previous_club);
+    if (W.scene_wait != pes::ml::SceneWait{}) { w.i(W.scene_wait.passes_left); for (int id : W.scene_wait.open) w.i(id); }  // only while a scene is open
+  }
+  { Writer& w = comp("player_joined"); for (const auto& p : W.players) w.i(p.joined); }
   // World::season_month (EditData +0x1789470) and manager_club: setup constants, not in the state baseline
   {
     Writer& w = comp("misc");
@@ -270,6 +305,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
       }
       w.i(int64_t(W.deals.entry_state.size()));
       for (const auto& [p, st] : W.deals.entry_state) { w.i(p); w.i(st); }
+      for (const uint32_t p : W.deals.asked_better) w.i(p);
       w.i(W.deadline_hours); w.i(W.deadline_started); w.i(W.renewal_setting);
     }
     // A7 path U1: the offer terms of the station's contracts and the five-entry offer table. Each present only once non-default, so runs

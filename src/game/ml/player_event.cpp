@@ -179,6 +179,7 @@ std::vector<PlayerEventPost> roll_player_events(const std::vector<PlayerEventCan
       if (hooks.on_matured && !hooks.on_matured(e)) erase(e.player);
       else e.matured = true;
     } else {
+      if (hooks.on_lapsed) hooks.on_lapsed(e);
       erase(e.player);
     }
   };

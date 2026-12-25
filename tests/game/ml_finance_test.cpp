@@ -71,6 +71,40 @@ static void unit() {
   // pending transfer money: a sale goes to item 4, a purchase to the expense.
   { pes::ml::World w; w.finance.loaded = true; pes::ml::post_transfer_money(w, 5000); pes::ml::post_transfer_money(w, -3000); pes::ml::post_transfer_money(w, 0);
     CHECK(w.finance.items[4] == 5000 && w.finance.expense == 3000); }
+  // The bonus clauses of an active contract on the day of the user's match: appearance 1, win 10, goal 100, clean sheet 1000.
+  {
+    using namespace pes::ml;
+    World w;
+    w.players.resize(1);
+    w.players[0].id30 = 77; w.players[0].team0 = 5;
+    w.teams.resize(1);
+    w.teams[0].handle = 5; w.teams[0].user = true;
+    w.reg_words[17].type = 1;
+    Match m;
+    m.record = 3; m.reg = 17; m.date = make_date(2021, 3, 6); m.home = 5; m.away = 6; m.played = true; m.rules.leg = 2;
+    m.goals.home = 2;
+    m.result[0][4] = {(uint64_t(77) << 32) | 0, 90, 60, true, 2, 0, 0};
+    w.matches = {m};
+    Contract c;
+    c.status = 5; c.subject = 0;
+    c.options = {1, 10, 100, 1000};
+    w.deals.station.contracts = {c};
+    const auto paid = [&](auto change, uint32_t date = make_date(2021, 3, 6)) {
+      World x = w;
+      change(x);
+      pay_bonus_clauses(x, date);
+      return x.finance.expense;
+    };
+    CHECK(paid([](World&) {}) == 1111 && paid([](World&) {}, make_date(2021, 3, 7)) == 0);
+    CHECK(paid([](World& x) { x.deals.station.contracts[0].status = 4; }) == 0 && paid([](World& x) { x.matches[0].played = false; }) == 0);
+    CHECK(paid([](World& x) { x.players[0].f14a = 1; }) == 1);                              // on loan
+    CHECK(paid([](World& x) { x.matches[0].goals.away = 2; }) == 101);                      // a draw
+    CHECK(paid([](World& x) { x.matches[0].goals.pen_away = 1; }) == 101);                  // lost on penalties
+    CHECK(paid([](World& x) { x.matches[0].rules.leg = 0; }) == 1101);                      // a first leg has no winner
+    CHECK(paid([](World& x) { x.matches[0].result[0][4].played = false; }) == 100);
+    CHECK(paid([](World& x) { x.matches[0].result[0][4].goals = 0; }) == 1011);
+    CHECK(paid([](World& x) { x.matches[0].result[0][4] = {}; }) == 0);
+  }
   CHECK(player_step_income(0, 100, 2) == 0 && step_income_to_item(3055) == 153 && step_income_to_item(3058) == 153);
 }
 

@@ -2,6 +2,7 @@
 // the model (transfer_world), the budgets written back (store_budgets), the deals applied to the world (apply_deals, club_contract_month), the loan
 // returns (return_loans_with, return_due_loans) and one preseason window day (run_preseason_day). The 1 January moves are in winter_switch.cpp.
 #include "ml/ml_day.h"
+#include "ml/messages.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
 #include "ml/user_training.h"
@@ -156,6 +157,7 @@ size_t apply_deals(World& w, const MlTables& t, const std::vector<pes::transfer:
       pl.loan_end = 0;
       pl.f14a &= ~1u;
     }
+    if (d.from >= 0) big_transfer_message(w, d.player, w.teams[size_t(d.from)].handle, w.teams[d.to].handle, d.kind == pes::transfer::DealKind::Loan);
   }
   return deals.size();
 }
@@ -202,8 +204,7 @@ size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today
     p.f14a &= ~7u;  // probe 42: 395 of 402 returned players lose bits 0..2 (on loan, listed); deal movers lose their listing
     // MLTransfer_Player_Move's 0x10C0015 for a move touching the user club (move record type 2, no contract): the held loan TeamContract
     // leaves loaned_in / loaned_out (A7 I2a-0).
-    if (w.deals.entries_known && (holder == w.manager_club || w.teams[owner].handle == w.manager_club))
-      on_user_move(w.deals, w.manager_club, {2, idx, holder, w.teams[owner].handle});
+    user_club_move(w, {2, idx, holder, w.teams[owner].handle});
     club_of[idx] = int32_t(owner);
     ++returned;
   }
@@ -254,7 +255,7 @@ void player_leaves(World& w, uint32_t player, size_t team, const pes::team::Rati
   p.loan_end = 0;  // +0x16C = Date_Invalid
   // The SdComponent 0x10C0015 handler's held-contract part (A7 I2a-0), move record type 5: the entry about the player is erased and its
   // contract unregistered.
-  if (from != kNoTeamSlot && from == w.manager_club && w.deals.entries_known) on_user_move(w.deals, w.manager_club, {5, player, from, kNoTeamSlot});
+  if (from != kNoTeamSlot) user_club_move(w, {5, player, from, kNoTeamSlot});
 }
 
 void contract_expires(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating, std::string* issue) {
@@ -273,8 +274,7 @@ void contract_expires(World& w, uint32_t player, size_t team, const pes::team::R
   set_loan_flag(p, false);
   p.loan_end = 0;  // +0x16C = Date_Invalid
   // The same handler for move record type 4 (A7 I2a-0): the entry erased and its contract unregistered.
-  if (team < w.teams.size() && w.teams[team].handle == w.manager_club && w.deals.entries_known)
-    on_user_move(w.deals, w.manager_club, {4, player, w.teams[team].handle, kNoTeamSlot});
+  if (team < w.teams.size()) user_club_move(w, {4, player, w.teams[team].handle, kNoTeamSlot});
 }
 
 namespace {
@@ -306,6 +306,7 @@ void execute_moves(World& w, const pes::team::RatingTables& rating, const std::v
       pl.w13c &= ~0xFu;
       w.dev[m.player].state = 0;
       if (!m.loan) {
+        pl.joined = w.date;  // record +0x168
         pl.wage = m.wage;
         // record +0x144 bit 30 = (the PlayerContract's offer value > 0) (asm 0x140F141C5, straight after the wage)
         if (m.offer_value) set_offer_value_flag(pl, *m.offer_value);
@@ -321,6 +322,7 @@ void execute_moves(World& w, const pes::team::RatingTables& rating, const std::v
       set_loan_flag(pl, true);
       pl.loan_end = m.loan_end;
     }
+    big_transfer_message(w, m.player, m.from, m.to, m.loan);
   }
 }
 

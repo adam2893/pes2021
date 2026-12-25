@@ -24,6 +24,7 @@
 #include "pc/exe_tables.h"
 #include "ml/renewal.h"
 #include "ml/squad.h"
+#include "season_awards_of.h"
 
 using namespace pes::ml;
 
@@ -268,6 +269,7 @@ int main() {
     World A = load(root + "probe48/edit48_5.bin");
     if (A.players.empty()) { std::printf("dump 5 missing: skipped\n"); return 77; }
     const uint32_t today = make_date(2022, 7, 1);
+    add_season_awards(A, tab);  // the best player of a league earns more (Finance_Player_StarTerms)
     const auto due = due_loans(A, today);
     CHECK(return_loans_first(A, today, tab.rating) == 406);
     const World B = load(root + "probe48/edit48_6.bin");
@@ -275,7 +277,7 @@ int main() {
     CHECK(s.no_tier == 0 && s.renewed >= 5000);
     CHECK(s.fixed_eq == s.fixed && s.six_range * 100 >= s.six * 99);
     CHECK(s.rng_draws == 1612);
-    CHECK(s.wage_eq * 100 >= s.wage_n * 99);
+    CHECK(s.wage_eq == s.wage_n);  // all, since the star players' last term (S1d): 5,151 of 5,153 before it
     CHECK(s.free_eq * 100 >= s.free_n * 99);
     CHECK(s.draws >= 1500 && s.draw_eq == s.draws);  // 1,607 of 1,607 with the returns first (1,564 of 1,600 without)
     CHECK(s.ret_n >= 100 && s.ret_eq == s.ret_n);
@@ -289,6 +291,7 @@ int main() {
   for (const Pair& p : pairs) {
     World A = load(root + p.a);
     if (A.players.empty()) { std::printf("%s: dump missing, skipped\n", p.name); continue; }
+    add_season_awards(A, tab);
     const auto due = due_loans(A, p.today);
     CHECK(return_loans_first(A, p.today, tab.rating) >= 400);
     const World B = load(root + p.b);
@@ -296,7 +299,7 @@ int main() {
     CHECK(s.no_tier == 0);
     CHECK(s.fixed_eq * 100 >= s.fixed * 99);
     CHECK(s.six_range * 100 >= s.six * 99);
-    CHECK(s.wage_eq * 100 >= s.wage_n * 99);
+    CHECK(s.wage_eq == s.wage_n);
     CHECK(s.ret_n >= 100 && s.ret_eq + 1 >= s.ret_n);  // probe 42: 104 of 105
     CHECK(s.kept_eq * 100 >= s.plan_n * 95);  // the search-off tiers: 82 to 88 %
   }

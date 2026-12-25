@@ -1,3 +1,4 @@
+#include "ml/awards.h"
 #include "ml/career_values.h"
 
 #include <algorithm>
@@ -125,6 +126,7 @@ int32_t record_value(const World& w, const pes::team::RatingTables& rt, uint32_t
   v.stored_value = int32_t(pl.stored_value);
   v.stored_age = pl.stored_age;
   v.stored_rating = pl.stored_rating;
+  v.star_terms = star_terms(w, idx);
   return finance_player_value(v);
 }
 

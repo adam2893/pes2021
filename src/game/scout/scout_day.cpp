@@ -1,8 +1,11 @@
 // See scout_day.h.
 #include "scout/scout_day.h"
 
+#include <algorithm>
+
 #include "ml/calendar.h"
 #include "ml/date.h"
+#include "ml/messages.h"
 #include "ml/user_renewal.h"
 #include "scout/club_plan.h"
 #include "scout/scout_step.h"
@@ -29,9 +32,29 @@ ScoutBlock scout_creation_block(uint32_t career_start) {
   return b;
 }
 
-void scout_post_day(ml::World& w, uint32_t today, std::vector<std::string>& issues) {
+void scout_post_day(ml::World& w, const ml::MlTables& t, uint32_t today, std::vector<std::string>& issues) {
   if (!w.scout || !w.scene_active || !ml::first_window_open(w, today).value_or(false)) return;  // scout_day reports a missing input
   if (w.transfer_stops == 31 && ml::calendar_has_event(w, 0x31, today)) issues.push_back("scout day: event 0x31 with stops 31 (Never): the extra step is not ported");
+  const std::vector<ScoutEntry>& found = w.scout->found;
+  const auto known = [&](const ScoutEntry& e) { return uint16_t(e.ref) < w.players.size() && uint16_t(e.ref) < w.dev.size(); };
+  const auto special = std::find_if(found.begin(), found.end(), [&](const ScoutEntry& e) { return e.grade >= 6 && e.grade <= 8 && known(e); });
+  if (special != found.end()) {
+    const auto& dev = w.dev[uint16_t(special->ref)];
+    ml::World::Message m = ml::new_message(ml::msg::kScoutedSpecial);
+    m.a = special->ref;
+    m.team = special->club;
+    m.w28 = uint16_t(special->grade);
+    if (special->grade == 6) m.w2a = uint16_t(dev.phase);
+    if (special->grade == 7)
+      for (size_t j = 0; j < 0x29; ++j)
+        if (dev.f[size_t(t.dev.skill_ids[j]) % dev.f.size()] == 1) m.w2a = uint16_t(j);
+    ml::post_message(w, m);
+  } else if (!found.empty()) {
+    ml::World::Message m = ml::new_message(ml::msg::kScoutedPlayers);
+    if (found.size() == 1) m.a = found.front().ref;
+    m.w28 = uint16_t(found.size());
+    ml::post_message(w, m);
+  }
   w.scout->found.clear();
 }
 
@@ -85,7 +108,10 @@ ScoutDayReport scout_day(ml::World& w, const ml::MlTables& t, bool stop_status_2
     const ScoutStepReport r = scout_step(w, b, i, in, rng);
     ++rep.steps;
     rep.issues.insert(rep.issues.end(), r.issues.begin(), r.issues.end());
-    if (r.wake_date != ml::kDateInvalid) w.user_wake_date = r.wake_date;
+    if (r.wake_date != ml::kDateInvalid) {  // the step's no-result branch: its message, then the date
+      ml::post_message(w, ml::new_message(ml::msg::kScoutedNobody));
+      w.user_wake_date = r.wake_date;
+    }
   }
   if (!b.found.empty()) w.user_wake_date = scout_list_next_day(w.date);  // FUN_140F1B8A0
   return rep;

@@ -2,6 +2,8 @@
 // (run_season_switch_pre: loan returns, renewals, switch-day deals), the part after it (run_season_switch_post: retirement, development,
 // leavers, winter flags, fallback renewals, regens, finance), both together (run_season_switch), and the wage rule. Public API in ml_day.h.
 #include "ml/ml_day.h"
+#include "ml/awards.h"
+#include "ml/messages.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
 #include "ml/user_offer.h"
@@ -74,6 +76,7 @@ int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team, int ag
   in.f13c = p.f13c;
   in.f30 = w.dev[idx].f[0x30];
   in.f149 = p.f149;
+  if (w.dev[idx].state != 6) in.star_terms = star_terms(w, idx);
   if (team >= 0) {
     in.team_valid = true;
     const auto it = w.club_rank_byte.find(w.teams[size_t(team)].handle);
@@ -317,7 +320,14 @@ detail::YouthPathResult detail::youth_path(World& w, const MlTables& t, Xorshift
       p.cond = 2; p.stamina = 100; p.days_out = 0; p.f13c = 0; p.f14a = 0; p.loan_end = 0; p.loan_owner = 0xFFFFFFFFu;
       p.w13c &= ~((1u << 26) | 0x30u | 0xFFFu << 6 | 0xFu);
       set_morale(p, is_youth ? 50 : 40);
-      if (is_youth) p.w13c |= 3u;
+      if (is_youth) {
+        p.w13c |= 3u;
+        if (is_invalid_date(w.season_start) || !date_before(w.date, w.season_start)) {  // no message on the career's creation day
+          World::Message m = player_message(w, msg::kYouthListed, idx);
+          m.w28 = uint16_t(std::min(7, w.dev[idx].f[0x30]));
+          post_message(w, m);
+        }
+      }
       // Player_ResetToYouth (0x141534CC0): u32 +0x150 = 0 and u16 +0x154 = 0 (phase, the four pair scores, progress), bucket cleared,
       // the mark (+0x140 bits 0-6) kept
       w.dev[idx].phase = 0;
@@ -477,6 +487,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
     p.w13c = (p.w13c & ~((1u << 26) | 0xFu)) | 4u;
     w.dev[idx].state = 4;
   }
+  drop_skill_targets(w);
   // 4. Winter retirement flags for the 1 February window, rolled on 30 June (probe 42: 562 of the 6,251 month-1 club
   // players, from 7 % at 27 to 38 % at 36, none under 26). Rolled here when the world does not hold them yet.
   if (!after_30_june) {

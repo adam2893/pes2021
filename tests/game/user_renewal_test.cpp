@@ -5,7 +5,8 @@
 //   V2 score and selection [game]: the 7 candidates of probe 95 give requested p296 p302 p303 p14051 and not p17200 p960 p12430, counts
 //      (4, 3); probe 51 dump 2 (edit51_2.bin): 5 candidates, requested p302 p14051, counts (2, 3). Six independent selection checks.
 //   V3 end dates [game]: p302 2028-08-31, p14051 2024-08-31 (probe 51), p296 2025-08-31 (probe 97; same anchor in the probe 95 dump).
-//   V4 run_day wiring: one day step from the probe 95 dump with MlOptions::user_renewals makes the same four requests.
+//   V4 run_day wiring: the step from 31 December to 1 January with MlOptions::user_renewals makes the same four requests. The dump was taken
+//      inside that step, after the players had become a year older (17,289 of 17,289 against probe 51's dump of 19 December).
 // The scores are printed (FINDINGS).
 #include <array>
 #include <cstdio>
@@ -178,14 +179,16 @@ int main() {
     if (e296) print_date("V3 p296 (probe 95)", *e296);
   }
 
-  // V4. run_day wiring: the day step from the probe 95 dump.
+  // V4. run_day wiring: the step that reaches the date of the probe 95 dump, from its state with the New Year's ageing taken back.
   {
     World w = w95;
+    w.date = make_date(2022, 12, 31);
+    for (size_t i = 0; i < w.players.size(); ++i) w.players[i].age -= w.dev[i].present;
     competition::Xorshift128 rng;
     rng.s = creates.empty() ? std::array<uint32_t, 4>{1, 2, 3, 4} : creates[0];
     MlOptions opt;
     opt.user_renewals = true;
-    opt.stop_date = make_date(2023, 1, 2);
+    opt.stop_date = make_date(2023, 1, 1);
     DayReport rep;
     run_day(w, t, rng, &rep, opt);
     std::printf("V4 run_day: date %04d-%02d-%02d, list 2 slots %zu, counts", date_year(w.date), date_month(w.date), date_day(w.date), w.deals.lists[2].size());

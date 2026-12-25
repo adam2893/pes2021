@@ -169,10 +169,10 @@ int main() {
     w.scout = block;
     w.scout->found.assign(1, scout::ScoutEntry{});
     w.scene_active = false;
-    scout::scout_post_day(w, w.date, issues);
+    scout::scout_post_day(w, t, w.date, issues);
     CHECK(w.scout->found.size() == 1, "posting step: ran behind a closed gate");
     w.scene_active = true;
-    scout::scout_post_day(w, w.date, issues);
+    scout::scout_post_day(w, t, w.date, issues);
     CHECK(w.scout->found.empty() && issues.empty(), "posting step: %zu entries left, %zu issues", w.scout->found.size(), issues.size());
     // The day's search with the stops setting 31 no longer reports anything unported.
     w.transfer_stops = 31;

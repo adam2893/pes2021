@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+#include "ml/messages.h"
+#include "ml/career_values.h"
 #include "ml/accept_chance.h"
 #include "ml/date.h"
 #include "ml/user_answer.h"
@@ -19,6 +21,8 @@
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 #include "scout/day_calendar.h"
+
+#include "season_awards_of.h"
 
 using namespace pes;
 using namespace pes::ml;
@@ -64,11 +68,7 @@ static uint16_t register_logged(World& w, const Logged& l) {
   c.offer_value = l.value;
   return register_contract(w.deals.station, c, 1);
 }
-// known_diff: the chance differs from the game (Van Dijk 85 against 80). Cause (FINDINGS "Session 144", probable): the reference wage's
-// factor (Finance_Player_WageFactor 0x141568570) adds Finance_Player_StarTerms (0x141568D00), which the port leaves at 0. His 80 needs
-// exactly +0.10 (one competition award-table listing, held by the runtime competition objects, not in the dump); Salah's 70 needs 0.
-// Reported, not asserted, and not fitted.
-static void compare(const World& w, const MlTables& t, uint16_t id, const Logged& l, const char* name, bool known_diff = false) {
+static void compare(const World& w, const MlTables& t, uint16_t id, const Logged& l, const char* name) {
   const Contract* c = find_contract(w.deals.station, id);
   std::vector<std::string> issues;
   scout::DayCalendar cal(w, false, issues);
@@ -85,12 +85,7 @@ static void compare(const World& w, const MlTables& t, uint16_t id, const Logged
   for (const auto& i : issues) std::printf("  issue: %s\n", i.c_str());
   CHECK(c && is_user_renewal(w, *c));
   CHECK(s && *s == l.score);
-  if (known_diff) {
-    CHECK(p.has_value());
-    if (p && *p != l.chance) std::printf("  KNOWN DIFFERENCE (open): chance %d, game %d\n", *p, l.chance);
-  } else {
-    CHECK(p && *p == l.chance);
-  }
+  CHECK(p && *p == l.chance);
 }
 // The tracker entry the creator needs (a dump does not hold the tracker): the player's current contract.
 static void add_entry(World& w, uint32_t player, int32_t value) {
@@ -156,12 +151,14 @@ int main() {
   {
     World w = platform::load_ml_world(d110);
     CHECK(w.date == d29);
+    add_season_awards(w, t);  // Van Dijk is the English league's best player of 2021/22: 0.10 more in the wage factor
     compare(w, t, register_logged(w, kGomez), kGomez, "probe 110 Gomez");
-    compare(w, t, register_logged(w, kVanDijk), kVanDijk, "probe 110 Van Dijk", true);
+    compare(w, t, register_logged(w, kVanDijk), kVanDijk, "probe 110 Van Dijk");
   }
   {
     World w = platform::load_ml_world(d111);
     CHECK(w.date == d29);
+    add_season_awards(w, t);
     compare(w, t, register_logged(w, kSalah), kSalah, "probe 111 Salah");
   }
 
@@ -203,8 +200,11 @@ int main() {
       UserCommand acc;
       acc.id = kCmdAcceptRenewal;
       acc.contract_a = dj;
+      w.messages.assign(4, new_message(0xFF));
       const CommandReport ar = run_user_command(w, t, acc, nullptr, &rng);
       CHECK(ar.result == CommandResult::Done);
+      CHECK(w.messages[0].id == msg::kRenewalAccepted && uint32_t(w.messages[0].a) == kVanDijk.player && w.messages[0].w28 == 0);
+      CHECK(w.messages[1].id == msg::kRenewalSigned && w.messages[2].id == 0xFF);
       CHECK(cd->status == 4 && w.players[kVanDijk.player].wage == kVanDijk.wage && w.players[kVanDijk.player].contract_year == 2027);
     } else {
       std::printf("Van Dijk not agreed (status %d): the accept step is not exercised\n", cd ? int(cd->status) : -1);

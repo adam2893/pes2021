@@ -1,7 +1,8 @@
 // The August-start gates of the day step (session 133 audit, FINDINGS "Session 133"). While EditData +0x1795D25 is set, ML_DayDriver
 // skips its regions D1 and D5 and ML_UserMatch_PostFlow skips ML_UserClub_DailyStep, so the step runs none of: the weekly young-player
 // roll, the user points roll, the scout block, the post-match morale pass, the injury countdown and fatigue roll, the stamina recovery,
-// the condition pass and the boost. The world is the probe 52 creation dump (Arsenal, 1 July 2020, flag set). Checks: no gated block
+// the condition pass and the boost. The development sample does not run either: its caller 0x141329B90 returns while today is before the
+// season start (probe 115: no player's progress changes in July and the generator does not move). The world is the probe 52 creation dump (Arsenal, 1 July 2020, flag set). Checks: no gated block
 // runs before the season start and an injured or tired player keeps his values; the gated blocks run again after the clear; positive
 // control: the same world with the flag cleared runs them, the countdown and the recovery from the first week. Needs PES_DATA and PES_PRIVATE (skips with 77 otherwise).
 #include <cstdio>
@@ -67,13 +68,13 @@ int main() {
   check(!w.august_start, "flag still set at the season start");
   for (Block b : gated)
     if (before.count(b)) { std::printf("  gated block %s ran while the flag was set\n", pes::ml::block_name(b)); check(false, "gated block ran"); }
-  check(before.count(Block::DevSample) != 0, "the development sample (not gated) did not run");
+  check(before.count(Block::DevSample) == 0, "the development sample ran before the season start");
   check(w.players[hurt].days_out == 40, "injury countdown ran while the flag was set");
   check(w.players[tired].stamina == 50, "stamina recovered while the flag was set");
 
   // 2. After the clear: the countdown, the recovery, the weekly roll, the points roll and the scout block run again.
   const std::set<Block> after = run(w, tab, 8, 0);
-  for (Block b : {Block::Weekly, Block::UserPoints, Block::Scout})
+  for (Block b : {Block::Weekly, Block::UserPoints, Block::Scout, Block::DevSample})
     if (!after.count(b)) { std::printf("  %s did not run after the clear\n", pes::ml::block_name(b)); check(false, "block missing after the clear"); }
   check(w.players[hurt].days_out < 40, "injury countdown did not resume after the clear");
   // August has matches, so stamina moves both ways after the clear; it only has to move (the control shows the recovery itself).

@@ -1,0 +1,26 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x1414dc4e0	reimplemented	exact	src/game/ml/messages.cpp post_message	first free slot, date today unless given, caps of ids 0x36 and 0x37; messages_unit, messages_day_probe
+0x1414dc330	reimplemented	exact	src/game/ml/messages.cpp post_message	as Manager_Messages_Post for a prepared record
+0x140afce60	reimplemented	exact	src/platform/pc/construct_world.cpp (the store of a new career)	200 free records; 40 creation captures hold no message
+0x1412ee1f0	reimplemented	exact	src/game/ml/messages.cpp messages_match_day	317 of 317 captured removals; messages_unit
+0x1412f8e60	reimplemented	behavioural	src/game/ml/ml_day.cpp run_day (stop purge, messages_match_day, duty_from)	the message part; its 100-entry player list and bit 27 of +0x181ED20 are not held
+0x140fc7290	reimplemented	exact	src/game/ml/messages.cpp treble_message	emulated: 820 states on probe 77 equal, both ids; 9 captures
+0x141542d30	reimplemented	exact	src/game/ml/regulation_queries.cpp national_cup	with 0x141542CC0's first-division test in the caller; in the emulated states of 0x140FC7290
+0x140efc120	reimplemented	behavioural	src/game/ml/messages.cpp user_club_move and user_tracker.cpp on_user_move	the messages and the held contracts; ids 0x1C, 0x1F, 0x23, 0x36, 0x41 captured, 0x1D only read
+0x140f03f20	reimplemented	behavioural	src/game/ml/messages.cpp user_tracker_day	message 0x51; its 0x4F needs the league's scorer tables (package D)
+0x140f1b6d0	reimplemented	exact	src/game/scout/scout_day.cpp scout_post_day	messages 0x24 and 0x2F; captured
+0x140f1b5c0	reimplemented	exact	src/game/scout/scout_day.cpp scout_post_day	posts and empties the found list
+0x140ee6b70	reimplemented	exact	src/game/ml/user_commands.cpp counter_rounds	disassembly; probe 101 (1 after a counter-offer); user_commands_unit
+0x140b6f170	reimplemented	behavioural	src/game/ml/user_commands.cpp set_player_listing	the two record bits and message 0x37; the tracker slot's two bytes are not held
+0x140fc6cb0	reimplemented	exact	src/game/ml/players_of_year.cpp players_of_year_day	spec_players_of_year.py: the original day step on probe 77 states equal in places, votes, noted players and draws; test players_of_year on captures; without the coach of the year and the marks of 0x140FCD3E0 (S1D-9)
+0x140fd45f0	reimplemented	exact	src/game/ml/players_of_year.cpp players_of_year_day	spec_players_of_year.py: the original day step on probe 77 states equal in places, votes, noted players and draws; test players_of_year on captures
+0x140fd4ed0	reimplemented	exact	src/game/ml/players_of_year.cpp decide_afc	spec_players_of_year.py: the original day step on probe 77 states equal in places, votes, noted players and draws; test players_of_year on captures; a player of the league's teams stands for one with the league in his entries
+0x140fd72c0	reimplemented	exact	src/game/ml/players_of_year.cpp world_candidates	spec_players_of_year.py: the original day step on probe 77 states equal in places, votes, noted players and draws; test players_of_year on captures (candidate lists of 67 and 57 players)
+0x140fd41a0	reimplemented	exact	src/game/ml/players_of_year.cpp decide_by_rating	spec_players_of_year.py: the original day step on probe 77 states equal in places, votes, noted players and draws; test players_of_year on captures
+0x140fd34f0	reimplemented	exact	src/game/ml/players_of_year.cpp best_of_leagues	spec_players_of_year.py: the original day step on probe 77 states equal in places, votes, noted players and draws; test players_of_year on captures
+0x140fd46d0	reimplemented	exact	src/game/ml/players_of_year.cpp sort_with_draws	spec_players_of_year.py: the original day step on probe 77 states equal in places, votes, noted players and draws; test players_of_year on captures
+0x140fd30f0	reimplemented	exact	src/game/ml/players_of_year.cpp publish	spec_players_of_year.py: the original day step on probe 77 states equal in places, votes, noted players and draws; test players_of_year on captures
+0x140fd29e0	reimplemented	behavioural	src/game/ml/players_of_year.cpp any_three	decompile; reached in no compared state
+0x140ebc8f0	reimplemented	behavioural	src/game/ml/career_texts.cpp mail_title, mail_body	numbers and values instead of written text; test career_texts: every text of every mail in four languages
+0x1413b41c0	reimplemented	exact	src/game/ml/career_texts.cpp mail_of	decompile; one captured injury mail with a derby equal
+0x140f34ec0	reimplemented	behavioural	src/game/ml/career_texts.cpp scene_lines	order, places, styles and values of all 205 scenes as rows; the draw of three scenes is the caller's (scene_text_draw, S1D-10); decompile only

@@ -4,11 +4,14 @@
 #include <algorithm>
 #include <climits>
 #include <cstdint>
+#include <optional>
+#include <string>
 #include <vector>
 
 #include "ml/ml_day.h"
 #include "ml/calendar.h"
 #include "ml/date.h"
+#include "ml/messages.h"
 #include "ml/ml_day_internal.h"
 #include "ml/objectives_cycle.h"
 #include "ml/regulation_queries.h"
@@ -136,6 +139,41 @@ void post_transfer_money(World& w, int32_t amount) {
   else f.expense = int32_t(std::clamp<int64_t>(int64_t(f.expense) - amount, INT32_MIN, INT32_MAX));
 }
 
+void pay_bonus_clauses(World& w, uint32_t date, std::vector<std::string>* issues) {
+  const Team* user = w.user_team();
+  if (!user) return;
+  const auto match = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& m) {
+    return m.date == date && (m.played || m.recorded) && (m.home == user->handle || m.away == user->handle);
+  });
+  if (match == w.matches.end()) return;
+  const Match& m = *match;
+  for (const Contract& c : w.deals.station.contracts) {
+    if (c.kind != kContractPlayer || c.status != 5 || c.options == std::array<int32_t, 4>{}) continue;
+    const uint32_t player = uint32_t(c.subject);
+    if (player >= w.players.size()) continue;
+    const Player& p = w.players[player];
+    if (p.team0 != m.home && p.team0 != m.away) continue;
+    const Match::ResultEntry* entry = nullptr;
+    for (const auto& side : m.result)
+      for (const auto& e : side)
+        if (!entry && uint32_t(e.ref >> 32) == p.id30 && uint32_t(e.ref & 0xFFFF) == player) entry = &e;
+    if (!entry) continue;
+    const bool own = !on_loan(p);  // a player on loan earns the appearance bonus only
+    const pes::competition::MatchGoals& g = m.goals;
+    const int against = p.team0 == m.home ? g.away + g.et_away + g.pen_away : g.home + g.et_home + g.pen_home;
+    bool won = false;
+    if (own && c.options[kOptionWin] != 0 && entry->played && m.rules.leg != 0) {  // no win bonus for the first leg of a tie
+      const std::optional<int> outcome = team_match_outcome(w, int(m.record), p.team0);
+      if (!outcome && issues) issues->push_back("bonus clause: outcome of the user's match in regulation " + std::to_string(m.reg) + " not modelled; no win bonus");
+      won = outcome == 0;
+    }
+    if (entry->played) post_transfer_money(w, -c.options[kOptionAppearance]);
+    if (own && entry->goals > 0) post_transfer_money(w, -c.options[kOptionGoal]);
+    if (won) post_transfer_money(w, -c.options[kOptionWin]);
+    if (own && entry->played && against == 0) post_transfer_money(w, -c.options[kOptionCleanSheet]);
+  }
+}
+
 void settle_user_finance(World& w, const MlTables& t, int event_day, int rating) {
   const Team* u = w.user_team();
   if (!w.finance.loaded || !u) return;
@@ -204,42 +242,19 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
   // (bits 6..11 of +0x20 of the first record named by the key's pair row, FUN_140FB6230 via FUN_140FB6070) is at least half the
   // league's team count (FUN_140ED65F0: row +0x30A & 0x7F) and byte +8 is clear; the next key-5 row is then tried.
   if (event_day >= 0 && t.owner_pairs.size() == 17 && t.owner_rewards.size() == 12 && calendar_has_event(w, 0x20, w.date)) {
-    std::vector<int> ids, states;
-    for (int id : objective_tier_list(w))
-      if (const auto& r = w.objectives[size_t(id)]; id >= 0x37 && id <= 0x58 && r.flag == 0 && r.state >= 1 && r.state <= 3) {
-        ids.push_back(id);
-        states.push_back(r.state);
-      }
-    int agg = 0;
-    if (states.size() == 1) agg = states[0];
-    else if (states.size() > 1) {
-      agg = std::count(states.begin(), states.end(), 2) == long(states.size()) ? 2 : std::count(states.begin(), states.end(), 1) ? 1 : 3;
-    }
-    int key = 0;
-    if (!ids.empty()) {
-      const int a = ids[0], b = ids.size() > 1 ? ids[1] : 0;
-      for (const auto& row : t.owner_pairs) {
-        const bool hit = b == 0 ? row.id1 == a : (row.id1 == a || row.id2 == a) && (row.id1 == b || row.id2 == b);
-        if (hit) key = row.key;
-      }
-    }
-    if (agg == 2 && key != 0) {
+    const OwnerEvaluation season = owner_evaluation(w, t);
+    const int key = season.key;
+    if (season.state == OwnerObjective::Achieved && key != 0) {
       const int lr = first_league_regulation(w, u->handle);  // Competition_Team_GetLeagueRegulation mode 0
       const auto* r = lr >= 0 ? reg_of(w, lr) : nullptr;
       const bool bits01 = r && (r->w304 & 0xC0000000u) == 0x40000000u;
       int teams = 0;
       for (auto [id, n] : w.regs) if (id == lr) teams = n & 0x7F;
-      uint32_t target = 0xFFFFFFFFu;  // FUN_140FB6230: only keys 4 and 5 have one
-      if (key == 4 || key == 5)
-        for (const auto& pr : t.owner_pairs)
-          if (const int first = pr.id1 != 0 ? pr.id1 : pr.id2; pr.key == key && first > 0) {  // FUN_140FB6070's first record
-            if (first < int(w.objectives.size())) target = w.objectives[size_t(first)].news >> 6 & 0x3F;
-            break;
-          }
       for (const auto& row : t.owner_rewards) {
         if (row.key != key) continue;
-        if (!owner_reward_row_pays(key, row, bits01, target, teams)) continue;
+        if (!owner_reward_row_pays(key, row, bits01, season.target, teams)) continue;
         add_item(3, row.amount);
+        post_message(w, amount_message(msg::kOwnerReward, row.amount));
         break;
       }
     }

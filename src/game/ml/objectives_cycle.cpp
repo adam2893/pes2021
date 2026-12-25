@@ -5,6 +5,7 @@
 #include <iterator>
 
 #include "ml/date.h"
+#include "ml/messages.h"
 #include "ml/ml_day_internal.h"
 #include "ml/objectives_internal.h"
 #include "ml/regulation_queries.h"
@@ -675,6 +676,31 @@ ObjectiveClasses build_classes() {
 
 }  // namespace
 
+OwnerEvaluation owner_evaluation(const World& w, const MlTables& t) {
+  std::vector<int> ids, states;
+  for (int id : objective_tier_list(w))
+    if (const auto& r = w.objectives[size_t(id)]; id >= 0x37 && id <= 0x58 && r.flag == 0 && r.state >= 1 && r.state <= 3) {
+      ids.push_back(id);
+      states.push_back(r.state);
+    }
+  OwnerEvaluation e;
+  if (ids.empty()) return e;
+  const auto count = [&](int state) { return size_t(std::count(states.begin(), states.end(), state)); };
+  e.state = states.size() == 1 ? states[0] : count(2) == states.size() ? 2 : count(1) ? 1 : 3;
+  const int a = ids[0], b = ids.size() > 1 ? ids[1] : 0;
+  for (const auto& row : t.owner_pairs) {
+    const bool hit = b == 0 ? row.id1 == a : (row.id1 == a || row.id2 == a) && (row.id1 == b || row.id2 == b);
+    if (hit) e.key = row.key;
+  }
+  if (e.key == 4 || e.key == 5)
+    for (const auto& row : t.owner_pairs)
+      if (const int first = row.id1 != 0 ? row.id1 : row.id2; row.key == e.key && first > 0) {  // FUN_140FB6070's first record
+        if (first < int(w.objectives.size())) e.target = w.objectives[size_t(first)].news >> 6 & 0x3F;
+        break;
+      }
+  return e;
+}
+
 ObjectiveMatch objective_match_today(const World& w) {
   const Team* u = detail::club_job_team(w);  // the managed club, as OwnerObjective_Cond_GetMatchContext finds it
   if (!u) return {};
@@ -766,6 +792,18 @@ void counter_rewrite(int id, OwnerObjective& r) {
   r.id_bits = (r.id_bits & 0xF00003FFu) | (((uint32_t(row.f22 & 0x3F) << 6 | (row.f16 & 0x3F)) << 6 | (row.f10 & 0x3F)) << 10);
 }
 
+void post_objective(World& w, uint32_t message, int id) {
+  const OwnerObjective& r = w.objectives[size_t(id)];
+  World::Message m = new_message(message);
+  m.a = r.squad_ref;
+  m.team = r.team;
+  m.w28 = uint16_t(id);
+  m.w2a = uint16_t(r.news >> 6 & 0x3F);
+  m.w2c = w.date;
+  m.w30 = r.reg;
+  post_message(w, m);
+}
+
 // The result branch shared by MLObjectives_EvaluateActive and MLObjectives_EvaluateFlagged.
 void apply_result(World& w, int id, const RequestResult& res, ObjectiveDayReport& rep, bool rederive = true) {
   OwnerObjective& r = w.objectives[size_t(id)];
@@ -775,6 +813,7 @@ void apply_result(World& w, int id, const RequestResult& res, ObjectiveDayReport
       r.decided = w.date;
       r.bits |= 1;
     }
+    post_objective(w, msg::kObjectiveMet, id);
     rep.achieved.push_back(id);
   } else if (res.failed) {
     if (r.state == OwnerObjective::Active) {
@@ -782,6 +821,7 @@ void apply_result(World& w, int id, const RequestResult& res, ObjectiveDayReport
       r.decided = w.date;
       r.bits |= 1;
     }
+    post_objective(w, msg::kObjectiveFailed, id);
     rep.failed.push_back(id);
     if (rederive && !counter_settled(id, r)) counter_rewrite(id, r);
   }
@@ -1003,6 +1043,7 @@ void objectives_day_step(World& w, const MlTables& t, const ObjectiveMatch& matc
       r.news = (r.news & ~0xFC0u) | (jr.news_param << 6 & 0xFC0u);
       r.bits |= 1;
     }
+    post_objective(w, msg::kObjectiveGiven, id);
     rep.activated.push_back(id);
     if (jr.reset36) reset_objective(w.objectives[36]);
     for (int k = 0; k < kIds; ++k) {  // finished records more than 30 days old, unless kept (+0x1C bit 1)

@@ -128,6 +128,20 @@ void run_due_user_deals(World& w, const MlTables& t, uint32_t today, DealsReport
 // Invalid (nothing changes) when the list or index is out of range, as CloseSlot returns 0 then; an empty slot is closed with no effect.
 CommandReport end_negotiations(World& w, size_t list, size_t index, DealsReport* r = nullptr);
 
+// The messages of these actions (messages.h kPurchaseAccepted .. kTalksEndedByUser) are the negotiation screen's (0x140CC19D0), stored just before the
+// action: commands 3, 2 and 4, and end_negotiations. The bulk answer 0x140B865F0 (the sales chosen on the squad screen) stores kSaleAccepted after its
+// answer instead; the port has one sale command, so there kSaleAccepted always comes first.
+
+// The boxes of the squad screen's list window, stored when it closes (0x140B6F170): transfer-listed and loan-listed, record +0x148 bits 17 and 18; the
+// first box clears both. A player who is transfer-listed afterwards posts kTransferListed, changed or not. Invalid: not a player of the user club.
+// Not held: the window's third box and the first one's own mark (tracker slot bytes +12 and +13, readers not read).
+struct PlayerListing {
+  bool none = false;
+  bool transfer = false;
+  bool loan = false;
+};
+CommandReport set_player_listing(World& w, uint32_t player, const PlayerListing& boxes);
+
 // sub_140EE9050 (player, 0) (session 130, probable): a player not of the user club: true unless on loan (+0x14A bit 0). A user-club
 // player: the first mode-0 queued deal (TransferManager +0xA0 member, sub_140F16C50 / 0x140F114A0: a live contract whose player it is);
 // none -> false; else the deal's first live TeamContract decides (no loan date -> true, a loan date -> false), true when it has none.

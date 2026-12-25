@@ -29,6 +29,8 @@ bool is_rival(const World& w, uint32_t a, uint32_t b);
 bool boost_regulation_allowed(const World& w, int reg);  // the boost's own test of the match's regulation
 // ML_UserClub_ConditionBoost for the user club `club` before its match on `date` (team/condition_boost.h): the raises granted and whether
 // the match is a derby. A match without ratings (Match::has_result unset) never counts as a poor last match.
+// 0x141510000: the club's latest match before `date` in the same year, by the day table; null without one.
+const Match* last_match_this_year(const World& w, uint32_t club, uint32_t date);
 std::pair<int, bool> boost_user_club(World& w, const MlTables& t, uint32_t club, const Match& match, uint32_t date,
                                      pes::competition::Xorshift128& rng);
 
@@ -91,6 +93,8 @@ uint32_t add_record(World& w, Match m);
 void file_on_day(World& w, const Match& m);
 // Today's matches in the order of the day's row, which is the order the game plays them in (MatchSim_RunDay 0x141333AD0).
 std::vector<Match*> todays_matches(World& w);
+// The calendar's latest international duty day (day of the year) between the last stop (World::duty_from) and the day before `date`.
+std::optional<int> international_duty_day(const World& w, const MlTables& t, uint32_t date);
 void set_rules(const World& w, Match& m, int leg);
 
 // Captures the bounds a block draws while forwarding them to a trace the caller may have set.

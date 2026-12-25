@@ -46,6 +46,31 @@ S1b is closed (`docs/s1b-closure-report.md`). Every open item has a milestone he
 | S1E-3 | At a change of club the original also clears the store of a digest screen (EditData +0x1836AB8) and changes records of the profile outside the career. Not in the port | UI milestone; profile S2 |
 | S1E-4 | A coach record of the game holds more than the port: his name, three tactic blocks (positions with coordinates and sliders) and the six set-piece takers. The port keeps positions, the 40 slots and the captain. The rest matters when matches are played with the match engine or tactics are shown; a change of coach must then carry it | match engine / UI |
 | S1E-5 | A career loaded from a capture does not know what the game keeps outside EditData: the agreed coach moves between the market's draw and their day (at most nine days in January or July), the offers to the manager that are open, and his own request to a club. An open offer changes which clubs the next offer day can draw. The port's own saves hold all of it | kept, loading captures only |
+
+### Obligations inherited from S1d, one by one (state after S1e integration 1, 2026-12-25)
+
+"Done" means in the port and checked as named in the rows above; what is left is named beside it and belongs to one milestone. Source: `docs/s1d-closure-report.md` sections 3, 4 and 6.
+
+| Item | Done | What remains | Belongs to |
+|---|---|---|---|
+| S1D-1 coach market | yes (S1e package B; captures and emulator) | tactic blocks and set-piece takers of a coach's record (S1E-4) | match engine / UI |
+| S1D-2 match point factor | yes | nothing | closed |
+| S1D-3 the user's tracker pass on its own date | yes | nothing | closed |
+| S1D-4 healed players and the fatigue roll | yes | nothing | closed |
+| S1D-5 first July of an August-start career | yes (three captured careers) | nothing | closed |
+| S1D-6 emergency signing | yes (S1e package D; static rule, no capture has such a club) | the date of a signing at a retirement of 30 June: 1 July in the port; length of that one contract only | accepted limit |
+| S1D-7 message 0x3A | no | the mark a manager sets on a player in a menu | UI |
+| S1D-8 report of a stop and its followers | no | the news screen's report; only the shown total of followers depends on it | UI |
+| S1D-9 coach of the year and the winners' marks | the coach of the year (S1e package B) | mail 16, the unread call when the manager wins, the marks in the squad history, two news lists, a split season's last part | UI |
+| S1D-10 mails and scene texts | as functions | the pass that sends mails, the mailbox in the save, scenes 180, 181 and 184 with their draws | UI |
+| S1D-11 18 scenes without effect | no | presentation backlog, optional | UI |
+| S1D-12 three rests of S1b-D1 | yes (S1e package D) | on dates passed without a stop, three groups of rules run once per stop and not per date; no effect known | accepted limit |
+| Messages given to S1e (9) | 0x1E, 0x30, 0x3B, 0x3C (packages B to D) | 0x2D and 0x58: package E. 0x03 and 0x31: package F. 0x6B belongs to a player's career (Become a Legend) and is not built | S1e, integration 2 |
+| Scenes given to S1e (5) and the dismissal behind scene 33 | no | scenes 149 to 153, the dismissal itself | S1e, package E |
+| Messages (4) and scenes (6) of real matches | no | need the match engine | match engine |
+| Save version 36 refuses older saves (now 37) | kept | reading and converting old saves (HOST-2); saving while a scene waits (HOST-3) | S2 |
+| Star players' wages | yes (17,719 captured renewals) | nothing | closed |
+| Automatic careers answer scenes with the first answer | policy, not a rule of the game | nothing; the effect on averages is documented | closed |
 | S1c-V1 | Runtime checks of static rules: an exchange deal, a renewal of eight or more rounds, a purchase of a short-loaned player before New Year (scripted run `loan_buy` leaves a training entry of a player whose loan ended: the game's code does the same, probable) | VM, does not block |
 
 ## Match engine: handed over at the acceptance of slice A (2026-12-25)

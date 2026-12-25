@@ -2,6 +2,14 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 148, **S1e integration 1 approved** (2026-12-25, user; a pasted text beginning "Approved, all three steps."):
+  - The results of chain s148a are the new references ag6 (main, idle), fd7 (career defaults) and ia2ag6 (scripted users); all previous references stay. Save version 37 accepted; reading and converting older saves stays with S2. Merge `s1e` up to d8a249b into master, push, update the dashboard, full chain after the merge with its results recorded.
+  - The changes of the long-term career statistics are acceptable as long as they come from the intended rules of the game and no unexplained regression comes with them.
+  - Every obligation inherited from S1d is accounted for one by one, completed work apart from limits and deferrals (`docs/s1b-obligations.md`, section "Obligations inherited from S1d").
+  - Packages E, F and G follow at once, without further approval between them unless there is a significant blocker, an architectural decision or a change of scope.
+  - For integration 2: one shared operation for all changes of post; proof that every affected subsystem keeps, resets or rebuilds its state at a change of club, above all open negotiations, scouting, training, finances, objectives, messages, competitions and the user flags of the clubs; a club and a national team at the same time, with accepting and giving up the national post;
+    automated decisions apart from the rules; scripted careers for acceptance, refusal, expiry, change of club, national post and dismissal; long regression runs without an unasked early end; the unattended laboratory session has priority, the machine is agreed with the match-engine session; focused checks while working, full chains only around integration 2; runtime-confirmed, emulator-confirmed, static-only and behavioural kept apart.
+  - When integration 2 is ready: consolidated results, remaining limits, updated register of obligations and a proposed closing report for S1e.
 - Session 148, **automatic careers and the manager's post** (2026-12-25, user: "yes" to three rules, each for careers that run without a person; a played career waits for the manager). They are automation policy, not behaviour of the original:
   - Offers are left to pass unless a script chooses one.
   - The existing long reference runs report a dismissal but keep the club.

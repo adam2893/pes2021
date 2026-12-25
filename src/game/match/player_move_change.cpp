@@ -59,7 +59,7 @@ void MoveRules::face_target(float per_second) {
 
 void MoveRules::take_pace(float pace) {
   m.pace = pace;
-  m.now.speed_class = pace < 0.29000002f ? 0 : pace < 0.59000003f ? 1 : pace < 0.7f ? 2 : 3;
+  m.now.speed_class = class_of_pace(pace);
   m.now.speed = speed_of_pace(pace, s.runner.body) * 3.6f;
 }
 

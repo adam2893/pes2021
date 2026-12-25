@@ -346,9 +346,8 @@ bool MoveRules::run_to_side(float most_pace) {
   float rest;
   if (wide >= 123.75f && (wide >= 135.0f || size >= 33.75f)) {
     row = m.pace < 0.6f || easy ? 1503 : 1506;
-    if ((m.pace < 0.22500001f && one_of(column, {0, 2, 15, 17})) || column == 6 || column == 11) {
-      if (same_side(turn, ball_side(4.0f))) return false;
-    }
+    if (m.pace < 0.22500001f && one_of(column, {0, 2, 15, 17})) return false;
+    if ((column == 6 || column == 11) && same_side(turn, ball_side(4.0f))) return false;
     if (choice(row, column).clip < 0) return false;
     if (!(m.pace <= most_pace + 0.6f)) return true;
     mirrored = choice(row, column).mirrored;
@@ -631,7 +630,7 @@ void MoveRules::run_to_steps(bool slow_keeper) {
   const float size = std::fabs(look + turn);
   if (size > wide) to = to_look - (look >= 0.0f ? 1.0f : -1.0f) * (size - wide);
   m.before.direction = m.now.direction;
-  const int32_t index = direction_index(turn_between(to, to_target));
+  const int32_t index = direction_index(limited(turn_between(to, to_target), -110.0f, 110.0f));
   m.now.direction = index;
   m.turn_rest = turn_between(p.facing, to_target - kDirectionAngle[static_cast<size_t>(index)]);
   m.goal = to_target;
@@ -856,13 +855,6 @@ bool MoveRules::side_to_run() {
     }
   }
   return false;
-}
-
-MoveResult move_player(const MoveOrder& order, const PlayerMotion& before, const MoveSituation& situation, MatchRandom& random) {
-  MoveRules rules(order, before, situation, random);
-  rules.step();
-  rules.result.memory = rules.m;
-  return rules.result;
 }
 
 }  // namespace pes::match

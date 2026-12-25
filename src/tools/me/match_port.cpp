@@ -1036,8 +1036,8 @@ const std::map<std::string, Entry> kFunctions{
     {"through_pass", {16, run_through_pass}},
     {"clearance", {12, run_clearance}},
     {"push", {4, run_push}},
-    {"move", {6, run_move}},
-    {"pace", {3, run_pace}},
+    {"move", {7, run_move}},
+    {"move_frame", {7, run_move_frame}},
 };
 }  // namespace
 

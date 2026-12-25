@@ -7,6 +7,7 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <span>
 
 #include "match/ball_path.h"
 #include "match/match_random.h"
@@ -46,6 +47,7 @@ struct MoveOrder {
   Vec3 target;
   Vec3 look_at;
   bool look_elsewhere = false;  // keep the look point in view instead of turning into the run
+  bool steers_back = false;     // with it: steers also towards a target behind him
   int32_t style = 0;            // 0 to 7, of standing and stepping; 3 and 6 are a goalkeeper's (probable)
   int32_t speed = 0;            // 0 stand, 1 walk, 2 jog, 3 run, 4 sprint
   float kmh = 0;
@@ -97,6 +99,7 @@ struct PlayerMotion {
   bool mirrored = false;
   float play_speed = 1.0f;
   bool spins = false;         // a turn of the body is under way (MoveResult::Spin)
+  std::array<float, 2> lean{};  // degrees he leans into a curve, of two parts of the body (which ones is not established)
   MoveMemory memory;
 };
 
@@ -112,6 +115,8 @@ struct MoveNeighbour {
   float action_value = 0;       // +200 of his action; meaning not established
   float action_way = 0;         // +292 of it, a direction
   bool action_counts = true;    // his action is of a kind that others move around
+  uint8_t physical = 0;         // ability 40 (name probable)
+  bool holds_up = false;        // bit 27 of his action's flags: slows an opponent who runs into him (meaning probable)
 };
 
 // An opponent as the match keeps them for each player, nearest first.
@@ -152,9 +157,17 @@ struct MoveMatch {
   Vec3 touch_velocity;          // of the ball at that touch; before or after it is not established
 };
 
+// From the section "freemove.o" of the game's constant_player.bin.
+struct MoveConstants {
+  std::array<float, 2> lean{};  // the most he leans, degrees
+  float lean_steer = 0;         // the steering that asks for it, degrees per second
+};
+MoveConstants decode_move_constants(std::span<const uint8_t> section);
+
 // Everything outside the movement itself that its rules look at.
 struct MoveSituation {
   const anim::AnimationData& animation;
+  const MoveConstants& constants;
   const MoveMatch& match;
   const BallPath& ball;
   int32_t player = 0;
@@ -170,6 +183,9 @@ struct MoveSituation {
   bool settled = false;         // both of his tasks are number 5; meaning not established
   bool active = true;           // takes part in play
   bool runs_on = false;         // of the few that keep their speed while the ball is dead
+  bool goalkeeper = false;      // the first active player of the team in that position
+  bool unlimited = false;       // may use all of his pace: a flag of either team (+46816), or the one player the original exempts by his number, 115894
+  bool wanted = false;          // his team's data single him out (+120, 50 in his entry at +632, flag at +47300; meaning not established)
   int32_t last_action = 0;      // kind of the action before
   int32_t foot = 0;             // the entering state: where in the stride the action before ended
   bool blends_slowly = false;   // the entering state: right after certain actions
@@ -192,7 +208,7 @@ struct MoveSituation {
   MoveContact contact;
 };
 
-// What one frame of movement decides.
+// What one frame of movement asks of the body.
 struct MoveResult {
   MoveMemory memory;
   std::optional<ClipStart> clip;
@@ -204,7 +220,10 @@ struct MoveResult {
   std::optional<float> way;        // PlayerMotion::way
 };
 
-// One frame of a player's movement. `order` is what his decision or the controller asks for, `before` how the last frame left him.
-MoveResult move_player(const MoveOrder& order, const PlayerMotion& before, const MoveSituation& situation, MatchRandom& random);
+// One frame of a player's movement. `order` is what his decision or the controller asks for. Changes `motion` except for what the body then does:
+// position, facing and whether a turn is under way.
+// Not included: a goalkeeper's own way of moving (0x140714AD0; the caller has to check that he does not move like that), the estimate of the way to a
+// stop, which only the computer's decisions read, and gestures of arms and look.
+MoveResult move_player(const MoveOrder& order, PlayerMotion& motion, const MoveSituation& situation, MatchRandom& random);
 
 }  // namespace pes::match

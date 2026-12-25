@@ -16,6 +16,7 @@ inline bool same_side(float a, float b) { return (a >= 0.0f) == (b >= 0.0f); }
 inline float limited(float v, float least, float most) { return v <= most ? std::max(least, v) : most; }
 inline int32_t limited(int32_t v, int32_t least, int32_t most) { return v <= most ? std::max(least, v) : most; }
 inline bool one_of(int32_t v, std::initializer_list<int32_t> list) { return std::find(list.begin(), list.end(), v) != list.end(); }
+inline int32_t class_of_pace(float pace) { return pace < 0.29000002f ? 0 : pace < 0.59000003f ? 1 : pace < 0.7f ? 2 : 3; }  // 0x1406BA030
 inline bool straight(int32_t column) { return column == 8 || column == 9; }        // columns of the clip table
 inline bool straight_back(int32_t column) { return column == 0 || column == 17; }
 
@@ -26,7 +27,7 @@ inline constexpr std::array<uint8_t, kDirections> kFootAfterStart = {0, 0, 0, 0,
 
 class MoveRules {
  public:
-  MoveRules(const MoveOrder& order, const PlayerMotion& before, const MoveSituation& situation, MatchRandom& random);
+  MoveRules(const MoveOrder& order, PlayerMotion& motion, const MoveSituation& situation, MatchRandom& random);
 
   // Values of this frame. Angles are degrees to one side, -180 to 180; directions are on the pitch, 0 to 360.
   int32_t style = 3;
@@ -43,11 +44,12 @@ class MoveRules {
   MoveMemory m;
   MoveResult result;
 
+  void frame();                     // 0x1406B8340
   void step();                      // 0x1406BA900
 
  private:
   const MoveOrder& order;
-  const PlayerMotion& p;            // as the frame found him
+  PlayerMotion& p;                  // as the frame found him, until `frame` writes back
   const MoveSituation& s;
   MatchRandom& random;
 
@@ -111,6 +113,12 @@ class MoveRules {
   bool keeps_look(float to, float ahead, float behind) const;
   void keep_old_gait();
   float same_foot_seconds(anim::Choice clip) const;
+
+  void update_pace();               // 0x1406CBF70
+  float usable_pace() const;
+  float slowed_by_opponent() const;
+  bool runs_into_somebody() const;
+  void update_lean();               // 0x1406CBC10
 
   // What may begin next; most of them always do, the others say so.
   void stand_differently();         // 0x1406D1170

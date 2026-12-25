@@ -327,6 +327,10 @@ void MoveRules::step() {
     case MoveState::stopping_walk: return stopping_walk();
     case MoveState::speeding_up: return speeding_up();
     case MoveState::slowing_down: return slowing_down();
+    case MoveState::sharp_turn: return sharp_turn();
+    case MoveState::walk_to_run: return walk_to_run();
+    case MoveState::run_to_side_steps: return run_to_side_steps();
+    case MoveState::other_side_steps: return other_side_steps();
     case MoveState::turning_into_run: return turning_into_run();
     case MoveState::run_to_walk: return running_into_walk();
     case MoveState::standing_differently: return standing_otherwise();

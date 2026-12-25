@@ -28,7 +28,7 @@ REGISTRY, PLAYERS, FRAME_RATE = 0x1436F3DC8, 0x1436F3FC0, 0x14351AE54
 TOP_PACE, CLEAR, BUILD, STEP = 0x1406F99F0, 0x1406B68D0, 0x1406B7560, 0x1406BA900
 PATH, OBJECT, INFO, RUN, GENERATOR = 10604, 16384, 2744, 2752, 13008 + 16
 MOVE, ORDER = 1712, 1600                            # sizes of the working copy and the request
-DONE = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 17, 18, 20, 21, 22, 23)  # states that are ported
+DONE = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23)  # states that are ported
 # what the working copy keeps for the caller: offset, type, name
 ALWAYS = ((92, 'f', 'turn_rest'), (96, 'f', 'goal'), (100, 'f', 'drift'), (104, 'f', 'time'), (108, 'f', 'limit'), (112, 'B', 'now.exact'), (116, 'f', 'now.speed'),
           (120, 'i', 'now.style'), (124, 'i', 'now.class'), (128, 'i', 'now.direction'), (132, 'B', 'was.exact'), (136, 'f', 'was.speed'), (140, 'i', 'was.style'), (144, 'i', 'was.class'),

@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <initializer_list>
+#include <utility>
 
 #include "anim/animation_data.h"
 #include "match/player_move.h"
@@ -100,7 +101,7 @@ class MoveRules {
     float angle = 0, play = 1.0f;
   };
   ClipPhases clip_phases() const;
-  void spin_to_goal(const ClipPhases& c, float most);
+  void spin_to_goal(const ClipPhases& c, float most, float near = 90.0f, float half = 90.0f, float least = 22.5f);
   void face_target(float per_second);
   void take_pace(float pace);
   bool pushed_by_rival(float side) const;
@@ -135,7 +136,10 @@ class MoveRules {
   void stop_in_steps();
   void stop_at_speed(float kmh);
   void run_on(float jogs, float runs);
-  void steps_after_stop(float kmh);
+  void run_on_at(float kmh, float jogs, float runs);
+  float recent_kmh() const;
+  void walk_in_direction(int32_t index, int32_t walk_style);
+  void judge_below(float kmh, float jogs, float runs);
   bool run_to_side(float most_pace);// 0x1406D2F60
   bool side_to_run();               // 0x1406D38D0
   bool gesture();                   // 0x1406CE550
@@ -160,6 +164,17 @@ class MoveRules {
   void stopping_walk();             // 0x1406C9E20
   void speeding_up();               // 0x1406BB570
   void slowing_down();              // 0x1406BCD20
+  void sharp_turn();                // 0x1406C14C0
+  void walk_to_run();               // 0x1406C7400
+  void run_to_side_steps();         // 0x1406C3470
+  void other_side_steps();          // 0x1406C8D80
+  void spin_sideways(const ClipPhases& c);
+  void face_beside();
+  bool leaves_sideways(bool turned) const;
+  float way_beside(float way, bool turned) const;
+  std::pair<int32_t, float> steps_asked(bool slowly) const;  // class and km/h
+  void steps_on(float way, std::pair<int32_t, float> speed, float fade, std::initializer_list<int32_t> same_foot);
+  void turn_goes_over(anim::Choice clip, int32_t frame, int32_t speed_class, float speed, float fade = 0.15f);
   void walking();                   // 0x1406C4C10
   void changing_walk();             // 0x1406C6480
   void turning_into_run();          // 0x1406C6F80

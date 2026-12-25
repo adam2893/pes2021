@@ -4,10 +4,12 @@
 #include <array>
 #include <span>
 #include <string>
+#include <utility>
 
 #include "competition/club_ranking.h"
 #include "competition/derby.h"
 #include "ml/calendar.h"
+#include "ml/coaches.h"
 #include "ml/date.h"
 #include "ml/messages.h"
 #include "ml/ml_day.h"
@@ -265,6 +267,18 @@ void answer_request(World& w, uint32_t date, Xorshift128& rng) {
   }
   club_offer(w, club, date);
 }
+
+// The manager's move is agreed (0x140F9F2D0; a post that only ends: 0x140FA5550): the coach of the new team leaves it, and the old team takes a coach
+// without a team (0x14158ADE0: evenly from all of them, the manager's own second record left out).
+void agree_move(World& w, uint16_t manager, uint32_t to, uint32_t from, uint32_t date, Xorshift128& rng) {
+  w.coach_moves.push_back({manager, to, from, date});
+  if (const Team* t = w.team_of(to)) w.coach_moves.push_back({t->coach, kNoTeam, to, date});
+  if (!w.team_of(from)) return;
+  std::vector<uint16_t> free;
+  for (uint16_t c = 0; c < w.coaches.size(); ++c)
+    if (w.coaches[c].id != kManagerCoachId && !team_of_coach(std::as_const(w), c)) free.push_back(c);
+  if (!free.empty()) w.coach_moves.push_back({free[rng.below(uint32_t(free.size()))], from, kNoTeam, date});
+}
 }  // namespace
 
 bool request_club(World& w, uint32_t club) {
@@ -283,6 +297,39 @@ void manager_offers_day(World& w, const MlTables& t, uint32_t date, Xorshift128&
   for (auto* list : {&w.manager_offers.clubs, &w.manager_offers.nations}) std::erase_if(*list, [&](const PostOffer& o) { return date_before(o.answer_by, date); });
   if (date_year(date) != kFirstCareerYear && calendar_has_event(w, kNationalOfferDay, date)) national_offers(w, date, rng);
   if (calendar_has_event(w, kClubOfferDay, date)) club_offers(w, t, date, rng);
+}
+
+bool choose_offer(World& w, uint32_t team) {
+  ManagerOffers& o = w.manager_offers;
+  for (auto [list, chosen] : {std::pair{&o.clubs, &o.chosen_club}, std::pair{&o.nations, &o.chosen_nation}})
+    if (std::any_of(list->begin(), list->end(), [&](const PostOffer& x) { return x.team == team; })) {
+      *chosen = team;
+      return true;
+    }
+  return false;
+}
+
+void drop_choice(World& w, bool national) { (national ? w.manager_offers.chosen_nation : w.manager_offers.chosen_club) = kNoTeam; }
+
+void manager_offers_leave_day(World& w, uint32_t date, Xorshift128& rng) {
+  ManagerOffers& o = w.manager_offers;
+  const Team* club = detail::club_job_team(w);
+  if (w.coaches.empty() || !club) return;
+  const uint16_t at_club = club->coach, at_nation = uint16_t(at_club + 1);
+  const uint32_t present[2] = {club->handle, w.national_job};
+  for (const bool national : {false, true}) {
+    auto& list = national ? o.nations : o.clubs;
+    uint32_t& chosen = national ? o.chosen_nation : o.chosen_club;
+    const auto offer = std::find_if(list.begin(), list.end(), [&](const PostOffer& x) { return x.team == chosen; });
+    if (chosen == kNoTeam || offer == list.end() || date_before(date, offer->answer_by)) continue;
+    if (chosen != present[national]) agree_move(w, national ? at_nation : at_club, chosen, present[national], date, rng);
+    list.clear();
+    chosen = kNoTeam;
+    if (national) return;
+  }
+  if (o.nations.empty() || o.chosen_nation != kNoTeam || w.national_job == kNoTeam) return;
+  if (std::any_of(o.nations.begin(), o.nations.end(), [&](const PostOffer& x) { return date_before(date, x.answer_by); })) return;
+  agree_move(w, at_nation, kNoTeam, w.national_job, date, rng);
 }
 
 bool manager_offers_due(const World& w, uint32_t date) {

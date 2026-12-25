@@ -113,7 +113,7 @@ void MoveRules::start_moving(bool turned) {
     const float side = math::turn(p.facing, attention(true));
     if (std::fabs(side) > 45.0f && !same_side(target_side, side)) {
       const float goal = turn_between(facing, s.other_goal);
-      if (!same_side(goal, side) || s.match.area_line > std::fabs(p.position.x)) swapped = low = true;
+      if (!same_side(goal, side) || s.match.pitch.goal_area_x > std::fabs(p.position.x)) swapped = low = true;
     }
   }
   int32_t row = kWalkStartRows[static_cast<size_t>(want)][static_cast<size_t>(style)], column = kDirectionColumn[static_cast<size_t>(target_index)];

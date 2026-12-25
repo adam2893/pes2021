@@ -32,6 +32,8 @@ BUTTONS = {'34': 0, '35': 1 << 11, '37': 1 << 9}
 
 class Block(ctypes.Structure): _fields_ = [('data', ctypes.c_void_p), ('size', ctypes.c_size_t)]
 
+SETTLED = 20   # frames after which the crossfade a followed player starts in has ended
+
 
 def follow(library: str, *traces: str) -> int:
     lib = ctypes.CDLL(library)
@@ -45,9 +47,15 @@ def follow(library: str, *traces: str) -> int:
             kind, degrees, strength = x['held'].split(':')
             pads += struct.pack('<I4f', 0, 0, 0, 0, 0) if kind == 'none' else struct.pack('<I4f', BUTTONS[kind], float(degrees), (int(strength) + 0.5) / 127.0, 0, 0)
         around = struct.pack('<f4Bf3ff', body, speed, acceleration, defence, 100, height, *first['look'], 54.0)
-        parts = [ctypes.create_string_buffer(x, len(x)) for x in (bytes.fromhex(first['object']), around, pads, CONSTANTS, bytes(28 * len(frames)))]
-        wrong = lib.match_port_call(b'follow', (Block * 5)(*(Block(ctypes.addressof(p), len(p)) for p in parts)), 5)
-        if wrong: sys.exit(wrong.decode())
+        player = bytearray.fromhex(first['object'])
+        for settled in (True, False):   # what is left of the crossfade he is in at the start is not handed over: a first run measures it, and his place is corrected by it
+            parts = [ctypes.create_string_buffer(x, len(x)) for x in (bytes(player), around, pads, CONSTANTS, bytes(28 * len(frames)))]
+            wrong = lib.match_port_call(b'follow', (Block * 5)(*(Block(ctypes.addressof(p), len(p)) for p in parts)), 5)
+            if wrong: sys.exit(wrong.decode())
+            x, z = struct.unpack_from('<2f', parts[4].raw, 28 * SETTLED)
+            if settled:
+                for at, by in ((8, frames[SETTLED + 1]['place'][0] - x), (16, frames[SETTLED + 1]['place'][2] - z)):
+                    struct.pack_into('<f', player, at, struct.unpack_from('<f', player, at)[0] + by)
         print(f'{trace}: {len(frames)} frames')
         same = 0
         for n, x in enumerate(frames[1:]):   # a line has the place before its frame, the port writes the one after

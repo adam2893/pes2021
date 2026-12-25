@@ -1069,6 +1069,7 @@ const std::map<std::string, Entry> kFunctions{
     {"commands", {2, run_commands}},
     {"orders", {2, run_orders}},
     {"follow", {5, run_follow}},
+    {"dribble", {10, run_dribble}},
 };
 }  // namespace
 

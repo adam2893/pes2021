@@ -15,7 +15,7 @@ void move_player_frame(MatchState& state, int player, const MoveOrder& order, co
   if (body.now.run_set != RunSet::none) s.playing_pace = motion.memory.pace;
   s.kmh = speed_of_pace(motion.memory.pace, s.runner.body) * 3.6f;
   s.attack_side = player < 11 ? 1.0f : -1.0f;
-  s.other_goal = direction(motion.position, {s.attack_side * match.half_length, 0, 0}), s.own_goal = direction(motion.position, {-s.attack_side * match.half_length, 0, 0});
+  s.other_goal = direction(motion.position, {s.attack_side * match.pitch.goal.line, 0, 0}), s.own_goal = direction(motion.position, {-s.attack_side * match.pitch.goal.line, 0, 0});
   s.to_line = s.other_goal;
   s.heads_for = order.target;
   s.recent_step = recent_step(body);

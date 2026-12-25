@@ -1,0 +1,125 @@
+#include "match/ball_reach.h"
+
+#include <algorithm>
+#include <cmath>
+
+#include "anim/animation_data.h"
+
+namespace pes::match {
+namespace {
+using math::table_sine;
+using math::turned;
+
+Vec3 metres(const anim::Point& p) { return {p.x * 0.01f, p.y * 0.01f, p.z * 0.01f}; }
+Vec3 sided(Vec3 v, bool mirrored) {
+  if (mirrored) v.x *= -1.0f;
+  return v;
+}
+float held(float v, float least, float most) { return v > most ? most : least > v ? least : v; }
+
+// Where the clip takes him until the touch, with the crossfade from what he does now.
+Vec3 place_by_clip(const BallReach& w, const ReachStart& from, const anim::Touch& touch, const anim::ClipEnd& end) {
+  const float stride = clip_stride(from.body);
+  const Vec3 way = sided(scaled(metres(touch.way), stride), w.mirrored);
+  const Vec3 first = scaled(sided(scaled(scaled(metres(end.way_at_first_frame), 30.0f / from.rate), stride), w.mirrored), w.play_speed);
+  const int32_t whole = anim::match_frames(touch.frame, w.play_speed, from.rate);
+  int32_t skipped = whole - w.frames;
+  skipped = skipped <= whole ? std::max(skipped, 0) : whole;
+  Vec3 on = way;
+  if (skipped) on = scaled(on, static_cast<float>(whole - skipped) / static_cast<float>(whole));
+  on = turned(on, math::wrapped_degrees(from.facing + w.turn * 0.5f));   // he turns evenly on the way
+  const Vec3 begins = turned(first, from.facing);
+  const float half = from.rate * w.fade * 0.5f;
+  return {(from.step.x - begins.x) * half + (on.x + from.position.x), 0.0f, (from.step.z - begins.z) * half + (on.z + from.position.z)};
+}
+
+Vec3 place_at_speed(const BallReach& w, const ReachStart& from) {
+  const float speed = per_frame(*w.steady_kmh, from.rate), way = math::direction_degrees(from.step);
+  const float along = table_sine(way + 90.0f, 1.0f), across = table_sine(way, 1.0f), half = static_cast<float>(w.frames + 1) * 0.5f;
+  return {(speed * across + along * 0.0f + from.step.x) * half + from.position.x, 0.0f, (speed * along - across * 0.0f + from.step.z) * half + from.position.z};
+}
+}  // namespace
+
+float clip_stride(float body) { return body <= 1.0833f ? std::max(0.9166f, body) : 1.0833f; }
+
+Vec3 ball_from_body(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t touch, float body) {
+  const anim::Touch t = animation.info.touches.at(clip, static_cast<size_t>(touch));
+  const Vec3 ball = metres(t.ball), way = metres(t.way);
+  return sided({(ball.x - way.x) * body, (ball.y - way.y) * body, (ball.z - way.z) * body}, mirrored);
+}
+
+Vec3 ball_from_start(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t touch, float body) {
+  const Vec3 ball = metres(animation.info.touches.at(clip, static_cast<size_t>(touch)).ball);
+  const float stride = clip_stride(body);
+  return sided({ball.x * stride, body * ball.y, ball.z * stride}, mirrored);
+}
+
+Vec3 step_at_touch(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t touch, float play_speed, float body, float rate) {
+  const Vec3 step = metres(animation.info.touches.at(clip, static_cast<size_t>(touch)).way_step);
+  return scaled(sided(scaled(scaled(step, 30.0f / rate), clip_stride(body)), mirrored), play_speed);
+}
+
+ReachResult reach_ball(const BallReach& w, const ReachStart& from, const anim::AnimationData& animation) {
+  ReachResult r;
+  if (w.frames == 0) return r;
+  const anim::Touch touch = animation.info.touches.at(w.clip, static_cast<size_t>(w.touch));
+  const Vec3 end = w.steady_kmh ? place_at_speed(w, from) : place_by_clip(w, from, touch, animation.info.ends.at(w.clip));
+
+  // Where he has to be.
+  const float then = math::wrapped_degrees(from.facing + w.turn);
+  const Vec3 ball = ball_from_body(animation, w.clip, w.mirrored, w.touch, from.body);
+  const float along = table_sine(then + 90.0f, 1.0f), across = table_sine(then, 1.0f);
+  Vec3 need{w.ball.x - (ball.z * across + ball.x * along), 0.0f, w.ball.z - (ball.z * along - across * ball.x)};
+  if (w.margins) {
+    const Vec3 off = turned(need - end, from.facing * -1.0f);
+    const float x = held(off.x, -w.margins->left, w.margins->right), z = held(off.z, -w.margins->behind, w.margins->ahead);
+    const float c = table_sine(from.facing + 90.0f, 1.0f), s = table_sine(from.facing, 1.0f);
+    need = {need.x - (s * z + c * x), 0.0f, need.z - (c * z - s * x)};
+  }
+
+  // The change of speed that takes, in his own axes, against the speed he has.
+  const float steps = static_cast<float>(w.frames + 1), kmh = kmh_from(1.0f, from.rate);
+  const Vec3 change = turned({(need.x - end.x) / steps, 0.0f, (need.z - end.z) / steps}, from.facing * -1.0f);
+  const Vec3 now = turned(from.step, from.facing * -1.0f);
+  float side = change.x * kmh, ahead = change.z * kmh;
+  float most_side, most_ahead;
+  if (std::fabs(now.x) >= 0.000001f) {
+    if ((now.x + change.x) * now.x >= 0.0f) most_side = std::fabs(now.x + change.x) <= std::fabs(now.x) ? w.sideways_slower : now.x >= 0.0f ? w.to_right : w.to_left;
+    else most_side = now.x >= 0.0f ? w.to_left : w.to_right;
+  } else {
+    most_side = change.x <= 0.0f ? w.to_left : w.to_right;
+  }
+  r.reaches = true;
+  if (!(std::fabs(side) <= most_side + 0.001f)) {
+    r.reaches = false, r.reason = 3;
+    side = held(side, -most_side, most_side);
+  }
+  bool forwards;
+  int32_t kind = 0;  // 0 faster, 1 backwards, 2 slower
+  if (std::fabs(now.z) < 0.000001f) {
+    forwards = !(change.z <= 0.0f);
+  } else if ((now.z + change.z) * now.z < 0.0f) {
+    forwards = now.z <= 0.0f;
+  } else if (std::fabs(now.z + change.z) > std::fabs(now.z)) {
+    forwards = !(now.z <= 0.0f);
+  } else {
+    forwards = false, kind = 2;
+  }
+  if (kind != 2) kind = forwards ? 0 : 1;
+  most_ahead = kind == 2 ? w.slower : kind == 0 ? w.faster : w.backwards;
+  if (!(std::fabs(ahead) <= most_ahead + 0.001f)) {
+    r.reason = (r.reaches ? 4 : 10) + kind;
+    r.reaches = false;
+    ahead = held(ahead, -most_ahead, most_ahead);
+  }
+  if (r.reaches) {
+    r.place = need;
+  } else {
+    const Vec3 back = turned({side, 0.0f, ahead}, from.facing);
+    const float length = per_frame(1.0f, from.rate) * steps;
+    r.place = {length * back.x + end.x, 0.0f, length * back.z + end.z};
+  }
+  return r;
+}
+
+}  // namespace pes::match

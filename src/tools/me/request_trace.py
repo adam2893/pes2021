@@ -4,7 +4,7 @@
 usage: request_trace.py <exe> <image> <ucrtbase.img> <player> <frames> <output> <case> ...
 A case is <type, hex>:<degrees>:<strength 0 to 127>, or none:0:0; or several of them with their own numbers of frames: 34:90:127*60,none:0:0*20
 Puts the cursor of the first controller on the player. For every case the image is taken back and so many frames run with it. One line per frame (JSON): the message,
-the player's state before the frame, and the request as the movement rules get it (0x1406B8340). The first line has his whole state, for command_check.py follow.
+the player's state before the frame, and the request as the movement rules get it (0x1406B8340). The first line of each part has his whole state, for command_check.py follow.
 """
 import json
 import os
@@ -56,6 +56,7 @@ def main(exe: str, image: str, crt: str, player: str, frames: str, output: str, 
             for n, now in enumerate(held, 1):
                 kind, degrees, strength = now.split(':')
                 seen.clear()
+                if n > 1 and now != held[n - 2]: begun.clear()
                 if kind != 'none': m.messages[0] = struct.pack('<4BI', int(kind, 16), 0, 0, 0, round(float(degrees)) | int(strength) << 9)
                 state = m.frame()
                 print(json.dumps({'case': case, 'held': now, 'frame': n, 'end': state, 'number': m.action(p).kind, **seen}), file=out, flush=True)

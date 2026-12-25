@@ -37,10 +37,12 @@ class Tuning {
   std::map<std::string, std::span<const uint8_t>> sections_;
 };
 
+// The game's measures of a pitch of 105 by 68 metres (seen in a running match; where it keeps them is not established).
+constexpr PitchMeasures kPitch{{52.56f, 3.66f, 2.44f, 0.12f, 0.12f}, 34.06f, 47.06f, 9.16f, 36.14f, 20.12f, 2.5f, 54.32031f, 54.43359f, 9.15f};
+
 // What a line of the file can set, beside the defaults of the match engine.
 struct Wanted {
-  // The game's measures of a pitch of 105 by 68 metres (seen in a running match; where it keeps them is not established).
-  PitchMeasures pitch{{52.56f, 3.66f, 2.44f, 0.12f, 0.12f}, 34.06f, 47.06f, 9.16f, 36.14f, 20.12f, 2.5f, 54.32031f, 54.43359f, 9.15f};
+  PitchMeasures pitch = kPitch;
   Vec3 ball{0, kBallRadius, 0};
   Kicker kicker;
   KickCommand command;
@@ -220,7 +222,7 @@ int steer(const std::string& data_dir, const std::string& path) {
   state->random[player] = MatchRandom{c.seed};
   state->ball.now.position = c.ball;
   state->ball_path.published.points.fill({c.ball});
-  MoveMatch match{.half_length = 52.5f, .half_width = 34.0f, .area_line = 36.0f, .rate = 54.0f};
+  MoveMatch match{.pitch = kPitch, .rate = 54.0f};
 
   std::printf("# frame, the command, place (metres), speed (km/h), facing, state of movement, clip\n");
   Pad pad;

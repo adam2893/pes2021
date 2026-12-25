@@ -29,11 +29,6 @@ float entry_seconds(int32_t clip) {
   }
 }
 
-float MoveRules::turned_towards(float from, float to, float most) {
-  const float way = turn_between(from, to), sign = way >= 0.0f ? 1.0f : -1.0f;
-  return math::wrapped_degrees(math::wrapped_degrees(from) + std::min(sign * way, most) * sign);
-}
-
 int32_t MoveRules::direction_index(float angle) {
   constexpr float kLimits[] = {-180.0f, -157.5f, -112.5f, -67.5f, -22.5f, 0.0f, 22.5f, 67.5f, 112.5f, 157.5f, 180.0f};
   constexpr int32_t kIndex[] = {9, 8, 7, 6, 5, 0, 1, 2, 3, 4};
@@ -145,29 +140,37 @@ bool MoveRules::runs_sideways() const {
   return (m.run_set >= RunSet::sideways && m.run_set <= RunSet::sideways_low_mirrored) || m.run_set == RunSet::sideways_sprint || m.run_set == RunSet::sideways_sprint_mirrored;
 }
 
-int32_t MoveRules::nearest_opponent(float metres, float from, float to) const {
-  for (const MoveOpponent& o : s.opponents) {
+Vec3 MoveNeighbour::expected_step(float rate) const {
+  if (std::fabs(kmh - kStandingKmh) > 0.001f) return step;
+  const float length = 0.69444442f / rate;
+  return {math::table_sine(facing, length), 0.0f, math::table_sine(facing + 90.0f, length)};
+}
+
+int32_t nearest_opponent(const MoveSituation& situation, float facing, float metres, float from, float to) {
+  for (const MoveOpponent& o : situation.opponents) {
     if (o.player > 21) continue;
     if (o.distance_squared > metres * metres && metres > 0.0f) return 255;
     if (o.down) continue;
-    const float side = std::fabs(math::turn(p.facing, math::wrapped_degrees(o.way)));
+    const float side = std::fabs(math::turn(facing, math::wrapped_degrees(o.way)));
     if (from <= side && side <= to) return o.player;
   }
   return 255;
 }
 
-int32_t MoveRules::last_foot() const {
-  const auto steps = s.animation.info.steps.of(p.clip);
+int32_t foot_after(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t frames, float rate) {
+  const auto steps = animation.info.steps.of(clip);
   int32_t foot = 0;
   for (size_t i = 0; i < steps.size(); ++i) {
-    if (anim::match_frames(steps[i].frame, 1.0f, rate()) >= s.clip_frames) {
+    if (anim::match_frames(steps[i].frame, 1.0f, rate) >= frames) {
       foot = steps[i].foot;
       break;
     }
     if (i + 1 == steps.size()) foot = (steps[i].foot + 1) % 4;
   }
-  return p.mirrored ? (foot + 2) % 4 : foot;
+  return mirrored ? (foot + 2) % 4 : foot;
 }
+
+int32_t MoveRules::last_foot() const { return foot_after(s.animation, p.clip, p.mirrored, s.clip_frames, rate()); }
 
 // Where he looks for the choice of the side of a half turn: at the ball, unless nobody has it and the look point is clearly to one side.
 float MoveRules::attention(bool by_kind) const {

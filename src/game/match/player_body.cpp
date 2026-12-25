@@ -185,6 +185,7 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   if (steers && motion.memory.steer != 0) turn_to(motion.facing + motion.memory.turn_scale * motion.memory.steer / performer.rate, 1, false);
   if (asked.ends_glide) body.glide = {};
   if (asked.glide) body.glide = start_glide(*asked.glide, motion.position);
+  if (asked.clip_speed) body.now.speed = *asked.clip_speed;
   if (asked.clip) start_clip(body, *asked.clip, motion.memory.pace, performer);
 
   const BodyStep way = play_clips(body, motion.memory.pace, performer);

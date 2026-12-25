@@ -21,7 +21,7 @@ constexpr std::array<int32_t, 4> kAtOpponentsBack = {1437, 1436, 1437, 1436}, kP
 constexpr std::array<int32_t, 12> kKeeperWaiting = {1445, 1446, 1447, 1448, 1449, 1450, 1451, 1452, 1453, 203, 207, 208};
 constexpr std::array<int32_t, 2> kStyle6 = {1454, 1455}, kTired = {1637, 1638}, kVeryTired = {1635, 1636};
 constexpr std::array<int32_t, 10> kBeforeRestart = {1603, 1604, 1605, 1606, 1607, 1608, 1609, 1610, 1611, 1612};
-constexpr std::array<int32_t, 5> kBeforeRestartAtLine = {1607, 1608, 1609, 1610, 1611};
+constexpr std::array<int32_t, 5> kBeforeRestartInArea = {1607, 1608, 1609, 1610, 1611};
 constexpr std::array<int32_t, 8> kBeforeOwnRestart = {1595, 1596, 1597, 1598, 1599, 1600, 1601, 1602};
 
 bool idle_clip(int32_t clip) { return clip >= 2260 && clip <= 2263; }
@@ -148,8 +148,8 @@ void MoveRules::standing() {
       // Waiting for a corner kick: catching breath, or getting ready to take it.
       m.now.style = style;
       m.time = m.limit = m.clip_time = m.fade = 0.0f;
-      const bool at_line = !(std::fabs(p.position.x) <= s.match.half_length - 0.4f) && std::fabs(p.position.z) < s.match.half_width;
-      const int32_t row = own ? drawn(random, kBeforeOwnRestart) : at_line ? drawn(random, kBeforeRestartAtLine) : drawn(random, kBeforeRestart);
+      const bool before_goal = !(std::fabs(p.position.x) <= s.match.pitch.penalty_area_x - 0.4f) && std::fabs(p.position.z) < s.match.pitch.penalty_area_half_width;
+      const int32_t row = own ? drawn(random, kBeforeOwnRestart) : before_goal ? drawn(random, kBeforeRestartInArea) : drawn(random, kBeforeRestart);
       const anim::Choice clip = choice(row, turn_between(facing, to_look) > 0.0f ? 9 : 8);
       result.clip = ClipStart{clip.clip, clip.mirrored, 0.4f, 1.0f, 0.0f, 0};
       enter(own ? MoveState::set_piece_taker_waits : MoveState::waiting_for_restart);

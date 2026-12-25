@@ -4,6 +4,7 @@
 #include <string>
 
 #include "anim/animation_data.h"
+#include "match/player_dribble.h"
 #include "match/player_frame.h"
 #include "match/player_move.h"
 #include "match/player_move_rules.h"
@@ -94,7 +95,7 @@ Given::Given(Blocks b) {
   const auto number = [&] { return f.next<float>(); };
   match.phase = whole(), match.frame = whole(), match.phase_frames = whole(), match.restart = whole(), match.scene = whole();
   match.restart_waits = flag(), match.wet = flag(), match.ball_dead = flag(), match.staged = flag(), match.relaxed_except = whole();
-  match.half_length = number(), match.half_width = number(), match.area_line = number(), match.play_place = f.next<Vec3>(), match.rate = number();
+  match.pitch.penalty_area_x = number(), match.pitch.penalty_area_half_width = number(), match.pitch.goal_area_x = number(), match.play_place = f.next<Vec3>(), match.rate = number();
   match.ball_owner = whole(), match.ball_way = number(), match.touch_kind = whole(), match.touch_player = whole(), match.touch_frame = whole(), match.dead_until = whole(), match.ball_velocity = f.next<Vec3>(), match.touch_velocity = f.next<Vec3>();
   s.player = whole(), s.runner = runner(f), s.runner.energy = static_cast<uint8_t>(whole()), s.height = number(), s.action = whole(), s.clip_frames = whole(), s.speed_class = whole(), s.playing_pace = number();
   s.takes_kick = flag(), s.covers = flag(), s.settled = flag(), s.active = flag(), s.runs_on = flag(), s.last_action = whole(), s.foot = whole(), s.blends_slowly = flag();
@@ -135,6 +136,34 @@ void requests(const Memory& w, const MoveResult& r) {
   }
   w(408, is = r.ends_spin);
 }
+
+// The action's own data and what it keeps in the action object.
+void dribble_memory(const Memory& own, const Memory& a, DribbleMemory& d) {
+  own.as<uint8_t>(8, d.pace), own.as<uint8_t>(9, d.next_pace), own.as<uint8_t>(10, d.looks), own.as<uint8_t>(11, d.series), own(12, d.strength), own(16, d.way), own(20, d.look_at);
+  own(33, d.spin_at), own(34, d.touched), own.as<uint8_t>(35, d.swapped), own(40, d.turn), own.as<uint8_t>(44, d.avoided), own(48, d.play_speed), own(56, d.high_frame);
+  own.as<uint8_t>(60, d.ball_high), own(64, d.step_way), own(68, d.new_facing), own(72, d.bend), own(76, d.bend_from), own(77, d.bend_to), own.as<uint8_t>(890, d.begun_with_manner);
+  a.as<uint8_t>(9308, d.step), a.as<uint8_t>(9309, d.step_before), a.as<int8_t>(9311, d.turn_class), a(3044, d.asked_way), a(3052, d.goal_way);
+}
+DribbleOrder dribble_order(const Memory& r, int32_t kind) {
+  DribbleOrder o;
+  o.kind = kind;
+  r(4, o.work), r(20, o.look_at), r(32, o.target), r(80, o.looks), r(100, o.manner), r.as<uint8_t>(1475, o.long_touch), r.as<uint8_t>(1476, o.chases), r(1488, o.wait), r(1508, o.speed), r(2116, o.next);
+  return o;
+}
+
+// Writes values one after the other, each optional one behind a flag.
+class Row {
+ public:
+  explicit Row(const PortBlock& block) : memory_(block, true) {}
+  template <typename T>
+  void put(T value) { memory_(at_, value), at_ += sizeof(T); }
+  template <typename T>
+  void maybe(const std::optional<T>& value) { put<int32_t>(value.has_value()), put(value.value_or(T{})); }
+
+ private:
+  Memory memory_;
+  size_t at_ = 0;
+};
 }  // namespace
 
 // The parts one by one: the request and one state.
@@ -183,7 +212,7 @@ void run_follow(Blocks b) {
   state->ball.now.position = around.next<Vec3>();
   state->ball_path.published.points.fill({state->ball.now.position});
   Memory(b[0], false)(13008 + 16, state->random[player].state);
-  MoveMatch match{.half_length = 52.5f, .half_width = 34.0f, .area_line = 36.0f, .rate = around.next<float>()};
+  MoveMatch match{.pitch = {.goal = {.line = 52.56f}, .half_width = 34.06f, .goal_area_x = 47.06f}, .rate = around.next<float>()};
   const MoveConstants constants = decode_move_constants({b[3].data, b[3].size});
   start_clip(state->bodies[player], {.clip = state->motion[player].clip, .mirrored = state->motion[player].mirrored, .fade = 0}, 0, {data, r.body, match.rate});
   for (size_t at = 0; at < b[4].size; at += 28, ++match.frame) {
@@ -193,4 +222,45 @@ void run_follow(Blocks b) {
     int32_t numbers[] = {static_cast<int32_t>(p.state), p.clip, p.mirrored};
     Memory(b[4], true)(at, values), Memory(b[4], true)(at + 16, numbers);
   }
+}
+
+// One frame with the ball. Blocks: as for the movement (0 the action object, 1 the request, 2 the facts, 3 the ball's path, 4 the generator, 5 the
+// results, 6 the section "freemove.o"), 7 the action's own data, 8 the section "dribble.o", 9 more facts.
+void run_dribble(Blocks b) {
+  Given g(b);
+  g.path.velocity = g.match.ball_velocity;
+  DribbleMemory d;
+  dribble_memory(Memory(b[7], false), Memory(b[0], false), d);
+  int32_t kind = 0;
+  Memory(b[0], false).as<uint8_t>(2761, kind);
+  const DribbleOrder order = dribble_order(Memory(b[1], false), kind);
+  const DribbleConstants constants = decode_dribble_constants({b[8].data, b[8].size});
+  DribbleSituation s{.around = g.s, .constants = constants};
+  Packed f(b[9]);
+  const auto whole = [&] { return f.next<int32_t>(); };
+  DribbleAbilities& a = s.abilities;
+  for (uint8_t* v : {&a.dribbling, &a.control, &a.speed, &a.acceleration, &a.physical, &a.weak_foot_use, &a.weak_foot}) *v = static_cast<uint8_t>(whole());
+  a.left_footed = whole() != 0, a.style = static_cast<uint8_t>(whole()), a.lifts = whole() != 0;
+  for (Vec3& v : s.mean_steps) v = f.next<Vec3>();
+  s.clip_seconds = f.next<float>(), s.touch = whole(), s.touch_counts = whole() != 0, s.pace = f.next<float>(), s.to_goal = f.next<float>(), s.settled_frames = whole();
+  for (int32_t& v : s.body_frames) v = whole();
+  s.crossfades = whole() != 0;
+  const bool glides = whole() != 0;
+  if (const Vec3 extra = f.next<Vec3>(); glides) s.glide_extra = extra;
+  g.match.pitch.goal.line = f.next<float>(), g.match.pitch.half_width = f.next<float>();
+  s.clip_speed = f.next<float>();
+
+  const DribbleResult r = dribble(order, d, g.before, s, g.random);
+  Row out(b[5]);
+  out.put<int32_t>(r.missing), out.put<int32_t>(r.touches), out.put<int32_t>(r.ends_spin), out.put<int32_t>(r.ends_glide);
+  const ClipStart c = r.clip.value_or(ClipStart{});
+  out.put<int32_t>(r.clip.has_value()), out.put<int32_t>(c.clip), out.put<int32_t>(c.mirrored), out.put(c.fade), out.put(c.speed), out.put(c.from), out.put<int32_t>(c.start);
+  out.put(static_cast<int32_t>(c.run_set)), out.put(c.run_phase);
+  const auto spin = r.spin.value_or(BodyOrder::Spin{});
+  out.put<int32_t>(r.spin.has_value()), out.put(spin.to), out.put<int32_t>(spin.frames), out.put<int32_t>(spin.long_way);
+  const auto glide = r.glide.value_or(BodyOrder::Glide{});
+  out.put<int32_t>(r.glide.has_value()), out.put(glide.to), out.put<int32_t>(glide.frames), out.put(glide.first), out.put(glide.last), out.put<int32_t>(glide.settle);
+  out.maybe(r.facing), out.maybe(r.pace), out.maybe(r.shown_clip), out.maybe(r.leaves_for), out.maybe(r.touch), out.maybe(r.clip_speed), out.maybe(r.ball_at);
+  dribble_memory(Memory(b[7], true), Memory(b[0], true), d);
+  Memory(b[4], true)(0, g.random.state);
 }

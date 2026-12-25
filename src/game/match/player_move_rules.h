@@ -12,6 +12,11 @@
 namespace pes::match {
 
 inline float turn_between(float from, float to) { return math::turn(math::wrapped_degrees(from), math::wrapped_degrees(to)); }
+// From one direction towards another, by at most so many degrees; 0x140A92950, 0x140A928C0.
+inline float turned_towards(float from, float to, float most) {
+  const float way = turn_between(from, to), sign = way >= 0.0f ? 1.0f : -1.0f;
+  return math::wrapped_degrees(math::wrapped_degrees(from) + std::min(sign * way, most) * sign);
+}
 inline bool same_side(float a, float b) { return (a >= 0.0f) == (b >= 0.0f); }
 inline float limited(float v, float least, float most) { return v <= most ? std::max(least, v) : most; }
 inline int32_t limited(int32_t v, int32_t least, int32_t most) { return v <= most ? std::max(least, v) : most; }
@@ -24,6 +29,12 @@ inline bool straight_back(int32_t column) { return column == 0 || column == 17; 
 inline constexpr std::array<uint8_t, kDirections> kWalkFoot = {1, 1, 1, 1, 1, 0, 0, 0, 0, 0};
 // The same after a start in this direction, and after a quick start (0x1425DD930, 0x1425DD940).
 inline constexpr std::array<uint8_t, kDirections> kFootAfterStart = {0, 0, 0, 0, 0, 1, 1, 1, 1, 1}, kFootAfterQuickStart = {0, 1, 1, 1, 1, 1, 0, 0, 0, 0};
+
+// The nearest opponent between these angles to his front; 255: none. 0x1406EA340
+int32_t nearest_opponent(const MoveSituation& situation, float facing, float metres, float from, float to);
+
+// The foot that comes down next, 0 to 3; 0x1406E80B0
+int32_t foot_after(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t frames, float rate);
 
 class MoveRules {
  public:
@@ -66,7 +77,7 @@ class MoveRules {
   bool reacting() const;            // 0x1406BA7D0
   bool only_trots() const;
   int32_t last_foot() const;        // 0 to 3, 0x1406E80B0
-  int32_t nearest_opponent(float metres, float from, float to) const;  // between these angles to his front; 255: none. 0x1406EA340
+  int32_t nearest_opponent(float metres, float from, float to) const { return match::nearest_opponent(s, p.facing, metres, from, to); }
   Vec3 from_body(const Vec3& place) const { return math::turned(place - p.position, p.facing * -1.0f); }  // x to one side, z ahead
   bool mirrored_by_foot() const;
   bool runs_sideways() const;
@@ -88,7 +99,6 @@ class MoveRules {
 
   // Decisions that several states share.
   float attention(bool by_kind) const;
-  static float turned_towards(float from, float to, float most);  // 0x140A92950
   static int32_t direction_index(float angle);                    // 0x1406B9B20
   bool may_start() const;           // 0x1406B6BB0
   bool looks_away() const;          // 0x1406B6EA0

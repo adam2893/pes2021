@@ -13,6 +13,7 @@
 #include "match/match_random.h"
 #include "match/move_tables.h"
 #include "match/pitch_math.h"
+#include "match/pitch_measures.h"
 #include "match/player_pace.h"
 
 namespace pes::anim {
@@ -112,7 +113,7 @@ struct MoveNeighbour {
   Vec3 position, step;          // step: of the last frame
   float facing = 0;
   float way = 0;                // the direction he moves in; when he stands, the one he faces
-  float kmh = 0;
+  float kmh = 0;                // never quite 0: who stands counts as moving with kStandingKmh
   int32_t work = 0;             // what his decision has him do
   int32_t action = 0;           // kind
   int32_t clip = 0;             // that his action plays (probable)
@@ -121,6 +122,10 @@ struct MoveNeighbour {
   bool action_counts = true;    // his action is of a kind that others move around
   uint8_t physical = 0;         // ability 40 (name probable)
   bool holds_up = false;        // bit 27 of his action's flags: slows an opponent who runs into him (meaning probable)
+
+  static constexpr float kStandingKmh = 2.5f;
+  // The step others expect of him: of somebody who stands, a small one the way he faces. 0x140A6C6D0
+  Vec3 expected_step(float rate) const;
 };
 
 // An opponent as the match keeps them for each player, nearest first.
@@ -150,8 +155,7 @@ struct MoveMatch {
   int32_t dead_until = 0;     // frame (probable)
   bool staged = false;        // a staged scene runs
   int32_t relaxed_except = -1;  // outside of play everybody runs relaxed, except this player
-  float half_length = 0, half_width = 0;
-  float area_line = 0;        // distance of the penalty area's front from the middle (probable)
+  PitchMeasures pitch;
   Vec3 play_place;            // where play is; behind it players far away may slow down
   float rate = 60.0f;
   int32_t ball_owner = 255;   // 255: nobody
@@ -214,6 +218,7 @@ struct MoveSituation {
 
 // What the rules and the actions ask of a player's body in one frame (carried out by move_body).
 struct BodyOrder {
+  std::optional<float> clip_speed;  // the present clip goes on at this speed
   std::optional<ClipStart> clip;
   std::optional<float> facing;     // at once
   struct Spin { float to = 0; int32_t frames = 0; bool long_way = false; };

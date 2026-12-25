@@ -74,7 +74,19 @@ struct Move {
   uint32_t club;
   std::array<uint32_t, 4> rng, end;
   const char* scouts = nullptr;  // the scouts' block after the emulated run; "_before" is the one it started from
+  int waiting = 0;               // youth candidates forced into the image before the emulated run (leave_r3.py): 1 all who wait, 2 and 100 free agents
 };
+
+// What leave_r3.py wrote into the image before the original ran.
+void force_waiting(World& w, int waiting) {
+  int free_agents = 0;
+  for (size_t i = 0; waiting && i < w.players.size(); ++i) {
+    const uint32_t state = w.players[i].w13c & 0xF;
+    if (!w.dev[i].present || (state != 4 && !(state == 2 && waiting == 2 && free_agents++ < 100))) continue;
+    w.players[i].w13c = (w.players[i].w13c & 0x9FFFFFF0u) | 4u;
+    w.dev[i].state = 4;
+  }
+}
 
 std::vector<uint8_t> bytes(const std::string& path) {
   std::ifstream f(path, std::ios::binary);
@@ -96,7 +108,7 @@ bool same_scouts(pes::scout::ScoutBlock a, pes::scout::ScoutBlock b) {
 }
 
 void one_step(const std::string& dir, const MlTables& t, const Move& m) {
-  std::printf("-- %s\n", m.before);
+  std::printf("-- %s\n", m.emulated);
   World w = load(dir + "s1e/" + m.before);
   const World ref = load(dir + "s1e/" + m.emulated);
   Xorshift128 rng, end;
@@ -104,6 +116,7 @@ void one_step(const std::string& dir, const MlTables& t, const Move& m) {
   end.s = m.end;
   rng.next();  // the scouting day before it
   w.agents.layers_built = true;
+  force_waiting(w, m.waiting);
   if (m.scouts) w.scout = pes::platform::load_scout_block(bytes(dir + "s1e/" + m.scouts + "_before"));
   w.manager_offers.clubs.push_back({m.club, w.date, w.date});
   check(choose_offer(w, m.club), "the offer is taken");
@@ -115,6 +128,8 @@ void one_step(const std::string& dir, const MlTables& t, const Move& m) {
   // Parts of the World that compare_worlds leaves out.
   if (m.scouts) check(same_scouts(*w.scout, pes::platform::load_scout_block(bytes(dir + "s1e/" + m.scouts))), "the scouts are without a task");
   check(w.messages == ref.messages, "messages");
+  check(std::ranges::equal(w.squad_meter.rows, ref.squad_meter.rows, [](const auto& x, const auto& y) { return x.player == y.player && x.value == y.value; }),
+        "the squad meter row by row");
   int entries = 0, kinds = 0;
   const World after = load(dir + "s1e/" + m.morning_after);  // the captured morning after: the emulated run does not choose the training kinds
   check(w.training.size() == ref.training.size() && after.training.size() == ref.training.size(), "size of the training table");
@@ -271,6 +286,14 @@ int main() {
                                         {0x21AAE9C8u, 0x54067EA0u, 0xE18D54FBu, 0xDC830819u}, {0x05F5236Du, 0xCB3A849Au, 0xE31F32E0u, 0x4B6C2941u}});
   one_step(std::string(priv) + "/", t, {"cap/r3_dec31.bin", "emu/leave_r3.bin", "cap/r3_20230101.bin", 0x2B400B,
                                         {0xD312AF64u, 0x72F35B07u, 0x250586D5u, 0xA61AD777u}, {0xD0CAC725u, 0x56E9B0ECu, 0x1A8A9534u, 0x4C29585Fu}, "emu/leave_r3.scouts"});
+  // The same with youth candidates who wait for nothing: they come into the new club's youth list.
+  one_step(std::string(priv) + "/", t, {"cap/r3_dec31.bin", "emu/leave_r3_waiting.bin", "cap/r3_20230101.bin", 0x2B400B,
+                                        {0xD312AF64u, 0x72F35B07u, 0x250586D5u, 0xA61AD777u}, {0x2625192Fu, 0x5F272E4Fu, 0x6EE038C3u, 0xAC916B0Fu}, "emu/leave_r3.scouts", 1});
+  one_step(std::string(priv) + "/", t, {"cap/r3_dec31.bin", "emu/leave_r3_free.bin", "cap/r3_20230101.bin", 0x2B400B,
+                                        {0xD312AF64u, 0x72F35B07u, 0x250586D5u, 0xA61AD777u}, {0x50FD3ABAu, 0xE0DD84B3u, 0x84F39DFBu, 0xDB11A568u}, "emu/leave_r3.scouts", 2});
+  // One of the four stars among them is signed first.
+  one_step(std::string(priv) + "/", t, {"cap/r3_dec31.bin", "emu/leave_r3_star.bin", "cap/r3_20230101.bin", 0x2B400B,
+                                        {0xD312AF69u, 0x72F35B07u, 0x250586D5u, 0xA61AD777u}, {0xB4EEBBF3u, 0xBA7E3597u, 0xD9257B1Bu, 0x79EE0079u}, "emu/leave_r3.scouts", 2});
   national(std::string(priv) + "/", t);
   dismissal(std::string(priv) + "/", t);
   after_dismissal(std::string(priv) + "/", t);

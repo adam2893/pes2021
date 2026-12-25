@@ -99,7 +99,6 @@ struct Player {
   int cond = 2;       // condition level 0..4
   int stamina = 100;  // 0..100
   int days_out = 0;   // injury days left; 0 = available. Record byte +0x148, its only store (f148 does not hold it)
-  int field27 = 0;    // recovery input of Player_RecoverStamina
   int field28 = 0;    // 0..7, condition-pass input
   int injury_res = 0; // Player_GetField 0x29 (0..2), the fatigue-injury roll's resistance
   bool gk = false;    // registered position 0
@@ -253,6 +252,18 @@ struct CalendarSlot {
 };
 using CalendarRow = std::array<CalendarSlot, 18>;
 
+// EditData +0x1674D98: 40 rows of a player and a byte of 0 to 100 that a match moves (MatchSim_PostMatchDraw; event type 15 needs 100). The players of
+// the manager's club have one, and those of his youth list as far as there is room.
+struct SquadMeter {
+  struct Row { uint32_t player = 0xFFFFFFFFu; int value = 0; };
+  std::array<Row, 40> rows;
+  int* find(uint32_t player);  // nullptr: no row
+  const int* find(uint32_t player) const { return const_cast<SquadMeter*>(this)->find(player); }
+  // MLSquadMeter_Insert (0x140F068E0): a player who has a row keeps it as it is; else the last free row, or row 0 over whoever has it when none is free.
+  void insert(uint32_t player, int value);
+  void erase(uint32_t player);
+};
+
 struct World {
   std::vector<Team> teams;                         // team record order; handle & 0x3FFF is the index
   std::vector<Player> players;
@@ -328,7 +339,7 @@ struct World {
   std::vector<uint16_t> recent_coaches;            // EditData +0x1798BA8: the coaches of the last moves, oldest first
   std::vector<CoachMove> coach_moves;              // the moves still to be made
   CoachOfYear coach_of_year;                       // EditData +0x182D388
-  std::map<uint32_t, int> squad_meter;             // EditData +0x1674D98 (40 x 0x18): player index -> byte +8, a 0..100 meter MatchSim_PostMatchDraw moves per match (type 15 reads it, 100 = full; meaning guess)
+  SquadMeter squad_meter;
   std::map<int, std::vector<uint32_t>> reg_teams;  // team lists the day driver files (reg 105 / 107: the ICC groups)
   struct LeagueKey { int key = 0; std::vector<uint32_t> teams; };  // a league-type regulation's draw key and live team list
   std::vector<LeagueKey> league_keys;              // regulation table order; the group draw's association key (first list holding a club)

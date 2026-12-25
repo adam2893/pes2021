@@ -458,6 +458,19 @@ static Inv check_counts(const World& w, const MlTables& t, const std::set<uint32
       if (s.size() < 11) ++c["dup_exhibition_side_slot_map_invalid"];
     }
   }
+  // A player's values the World holds twice (S1e: the age copy stood still from a career's start on, and nobody saw it).
+  for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i) {
+    const Player& p = w.players[i];
+    const auto& d = w.dev[i];
+    if (!d.present) continue;
+    if (d.f[0x2D] != p.age) ++c["dup_player_age_differs"];
+    if (d.state != int(p.w13c & 0xF)) ++c["dup_player_state_differs"];
+    if (p.f13c != (p.w13c >> 6 & 0xFFF)) ++c["dup_player_f13c_differs"];
+    if (p.morale != int(p.w13c >> 18 & 0x7F)) ++c["dup_player_morale_differs"];
+    if (p.gk != (d.f[0] == 0)) ++c["dup_player_goalkeeper_differs"];
+    if (p.injury_res != d.f[0x29]) ++c["dup_player_injury_resistance_differs"];
+    if (p.age_adj != int(int32_t(p.growth << 4) >> 28)) ++c["dup_player_age_adjustment_differs"];
+  }
   {
     std::vector<uint8_t> at_club(w.players.size(), 0);
     for (const Team& tm : w.teams) if (is_club(tm)) for (uint32_t idx : tm.roster) if (idx < at_club.size()) at_club[idx] = 1;

@@ -530,15 +530,6 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
       c.pending[f] = it != replaced_by().end() ? it->second : f.rfind("finance.", 0) == 0 ? "K8" : "unowned";
     }
 
-  // dev.user_club: the players of the first user team's roster as the World ends (the loader's rule, platform::load_dev_players)
-  auto mark_user = [](pes::ml::World& x) {
-    for (auto& d : x.dev) d.user_club = false;
-    if (const pes::ml::Team* u = x.user_team())
-      for (uint32_t i : u->roster) if (i < x.dev.size()) x.dev[i].user_club = true;
-  };
-  mark_user(w);
-  if (c.world_s0) mark_user(*c.world_s0);
-  c.provenance["dev.user_club"] = Source::Derived;
   for (auto& s : validate_world(w)) c.issues.push_back(std::move(s));
   return c;
 }
@@ -559,8 +550,8 @@ std::vector<std::string> validate_world(const pes::ml::World& w) {
   for (const auto& m : w.matches)
     for (uint32_t h : {m.home, m.away})
       if (h != pes::competition::kInvalidTeamHandle && !w.team_of(h)) bad("match " + std::to_string(m.record) + ": unknown team handle");
-  for (const auto& [p, v] : w.squad_meter)
-    if (p >= w.players.size()) bad("squad meter: player index out of range");
+  for (const auto& r : w.squad_meter.rows)
+    if (r.player != pes::ml::SquadMeter::Row{}.player && r.player >= w.players.size()) bad("squad meter: player index out of range");
   if (!w.user_team()) bad("no user team");
   return out;
 }

@@ -183,6 +183,7 @@ inline bool sign_kept_regen(World& w, Team& club, uint32_t player, const pes::te
   roster_add(w, club, player, rating);
   if (player < w.players.size()) {
     w.players[player].club164 = club.handle;
+    w.players[player].loan_owner = pes::competition::kInvalidTeamHandle;  // the signing clears it (1,902 of 1,902 on four captured switches)
     set_offer_value_flag(w.players[player], offer_value);
   }
   return true;

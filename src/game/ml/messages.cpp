@@ -170,7 +170,7 @@ bool deserves_better_terms(const World& w, const MlTables& t, uint32_t player, u
   if (!regulation_complete(w, league)) return false;
   if (const auto a = w.awards.find(league); a != w.awards.end())
     for (const World::Award& e : a->second) if (e.kind >= award::kFirstOfEleven && e.kind <= award::kLastOfEleven && e.player == player) return true;
-  if (const auto m = w.squad_meter.find(player); m != w.squad_meter.end() && m->second >= 100) return true;
+  if (const int* m = w.squad_meter.find(player); m && *m >= 100) return true;
   const Team* u = w.user_team();
   if (!u || !in_relegation_zone(w, t, league, u->handle)) return false;
   const auto rating = [&](uint32_t idx) {

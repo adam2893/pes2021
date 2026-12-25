@@ -858,7 +858,7 @@ int main() {
             if (!ok && std::getenv("STAMINA_DUMP"))
               std::printf("    %s%d team %x%s%s player %u: model %d game %d (start %d, f27 %d)\n", pfx.c_str(), n, tm.handle,
                           tm.national ? " national" : "", tm.user ? " user" : "", idx, w.players[idx].stamina,
-                          F.players[idx].stamina, pes::platform::load_ml_world(A).players[idx].stamina, w.players[idx].field27);
+                          F.players[idx].stamina, pes::platform::load_ml_world(A).players[idx].stamina, w.dev[idx].f[0x27]);
           }
         }
         if (d_eq != d_all) std::printf("  %s%d: stamina %ld of %ld\n", pfx.c_str(), n, d_eq, d_all);

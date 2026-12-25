@@ -107,10 +107,10 @@ Order: the move is due → the club gets the manager's coach reference → `Even
 | Open negotiations | reset | every live round is closed; the sale object is told | `deals` |
 | Scouting targets (80) | partly preserved | a target stays when a live negotiation has the new club as buyer; the others go | `scout` |
 | Scouts' reports and component data | reset | three records without a task, the 32 remembered players gone (E) | `scout` |
-| Youth players of the old club | leave | those without an agreed deal; waiting candidates whose time is over may be taken in (not ported, reported) | `player_leaves` |
+| Youth players of the old club | leave, and new ones come | those without an agreed deal leave; players who wait with a count of 0 come in by the rules of the season switch. In a career's first season these are 56 players who are there from its creation (S1E-7, done 2026-12-26) | `player_leaves`, `youth_list_intake` |
 | Search layers of the agents | rebuilt | 550 draws | `agents.layers` |
 | Calendar | rebuilt | the new league's kind of season; filled again on the first day | `calendar` |
-| Squad meters and squad statistics | rebuilt | value of every player of the new squad, at most 100 | `squad_meter` |
+| Squad meters and squad statistics | rebuilt | value of every player of the new squad, at most 100; then a row of 20 for each new youth player (40 rows; when full, row 0 is written over) | `squad_meter` |
 | Squad history | rebuilt | a new list with the date and the present squad | none |
 | Marks on all players (+0x13C bits 27, 28) | reset | | `Player` words |
 | Marks on the new squad (+0x148 bits 17, 18) | reset | | `Player` words |

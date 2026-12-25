@@ -184,7 +184,6 @@ pes::match::SimTeam sim_team(const World& w, const Team& t) {
     sp.stamina = w.players[idx].stamina;
     sp.available = w.players[idx].days_out == 0;
     sp.post_draw = !on_loan(w.players[idx]);
-    // age from Player::age (the record bits field 0x2D reads; the regen resets keep it, not dev.f[0x2D])
     const auto& f = w.dev[idx].f;
     sp.captain_score = pes::match::captain_score(w.players[idx].age, f[0x27], f[0x30], f[0x5C], f[0x5E]);
     s.roster.push_back(sp);
@@ -394,7 +393,7 @@ std::vector<uint8_t> duty_stamina(World& w, uint32_t date, std::optional<detail:
       for (uint32_t idx : tm.roster) {
         if (own[idx]) continue;
         Player& p = w.players[idx];
-        p.stamina = std::min(100, 60 + (std::max(p.field27, 60) / 15 + 1) * days);
+        p.stamina = std::min(100, 60 + (std::max(w.dev[idx].f[0x27], 60) / 15 + 1) * days);
         set[idx] = 1;
       }
   return set;
@@ -858,6 +857,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // 4. Daily development sample.
   if (!before_season) block(Block::DevSample, 0, [&] {
+    // Not stored: the original compares his team slot 0 with the manager's club here (EditData_FindTeamByKind kind 3).
+    for (size_t i = 0; i < w.dev.size() && i < w.players.size(); ++i) w.dev[i].user_club = w.players[i].team0 == w.manager_club;
     apply_sample_marks(w, t.dev);  // the sample scan's mark branch (dev_pass.h); no draws
     for (const auto& s : pes::team::daily_dev_sample(w.dev, t.dev, t.rating, rng)) {
       w.dev[s.index].progress = s.progress;
@@ -1043,7 +1044,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       const auto duty_set = duty_stamina(w, next_date, duty);
       for (size_t i = 0; i < w.players.size(); ++i)
         if (!duty_set[i] && w.players[i].stamina < 100)
-          w.players[i].stamina = pes::team::recover_stamina(w.players[i].stamina, w.players[i].field27, days);
+          w.players[i].stamina = pes::team::recover_stamina(w.players[i].stamina, w.dev[i].f[0x27], days);
       internationals_back_message(w, next_date, duty.has_value());
     }
     std::vector<uint32_t> handles;
@@ -1080,7 +1081,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
           Player& p = w.players[idx];
           const uint32_t last = last_played_match(w, idx, next_date);
           if (!last) continue;
-          const int64_t v = p.field27 - 10 + 3 * (day_number(next_date) - day_number(last));
+          const int64_t v = w.dev[idx].f[0x27] - 10 + 3 * (day_number(next_date) - day_number(last));
           p.stamina = int(v < 0 ? 0 : v > 100 ? 100 : v);
         }
     }
@@ -1166,7 +1167,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       dated(new_year_day, [&] { R.agent_deals += run_winter_switch(w, t, rng, new_year, opt.agent_transfers ? &R.agent_issues : nullptr); });
     });
     for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i)
-      if (w.dev[i].present) { ++w.players[i].age; w.players[i].w13c &= ~0x30u; }
+      if (w.dev[i].present) { detail::set_age(w, uint32_t(i), w.players[i].age + 1); w.players[i].w13c &= ~0x30u; }
     dated(new_year_day, [&] { user_block(new_year_day); });
     before_agents();
     if (opt.agent_transfers)

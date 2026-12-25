@@ -446,9 +446,9 @@ void awards_day(World& w, const MlTables& t) {
         post_message(w, m);
       }
       if (a.kind != award::kBestPlayer) continue;
-      if (const auto meter = w.squad_meter.find(a.player); meter != w.squad_meter.end() && user_squad_holds(w, a.player) &&
+      if (int* meter = w.squad_meter.find(a.player); meter && user_squad_holds(w, a.player) &&
           age_curve_class(t.pe, w.dev[a.player].f[0], w.players[a.player].age, w.players[a.player].age_adj) != 2)
-        meter->second = std::min(100, meter->second + 3);
+        *meter = std::min(100, *meter + 3);
       if (w.scene_active) add_progress(w, a.player, 10);
     }
     w.awards[reg] = std::move(table);

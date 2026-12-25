@@ -382,7 +382,7 @@ static void probe47(const std::string& priv, const PlayerEventTables& pe, const 
     const pes::ml::World* w177 = world_of(177);
     const auto& pl = w177->players[312];
     CHECK(CareerEventConditions(*w177, tab, w177->date).league_complete());
-    CHECK(w177->squad_meter.count(312) && w177->squad_meter.at(312) > 99);  // the meter condition of type 15 holds for the hit's player (and for 14 others of the user squad)
+    CHECK(w177->squad_meter.find(312) && *w177->squad_meter.find(312) > 99);  // the meter condition of type 15 holds for the hit's player (and for 14 others of the user squad)
     std::printf("  type 15 row: p %.3f days %d..%d state3 %d mature %.2f; player 312 on 27 June: age %d days_out %d cond %d morale %d w13c %08x f14a %x\n", double(r.p), r.lo, r.hi, int(r.allow_state3), double(r.p_mature), pl.age, pl.days_out, pl.cond, pl.morale, pl.w13c, pl.f14a);
   }
   std::printf("probe 47: %d of 73 steps keep every record as the log does; carried records %d (equal %d), maturity flips %d (model %d), records gone with the model agreeing %d, without a roster to test the cleanup %d, model/log disagreements %d\n",

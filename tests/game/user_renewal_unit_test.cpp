@@ -52,7 +52,7 @@ static World make_world(size_t n) {
     p.team0 = kClub;
     p.morale = 50;
     w.dev[i].f[0] = 5;  // registered position (not a goalkeeper)
-    w.squad_meter[uint32_t(i)] = 50;
+    w.squad_meter.insert(uint32_t(i), 50);
   }
   w.club_rank_byte[kClub] = 5;
   w.club_ranking = {kClub};

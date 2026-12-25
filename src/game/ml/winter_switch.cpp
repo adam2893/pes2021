@@ -299,7 +299,7 @@ size_t winter_retirements(World& w, const MlTables& t, Xorshift128& rng) {
       from_dev(w, idx, pes::team::make_regen(rng));
       w.dev[idx].f[0] = regpos;
     }
-    p.age = 16;
+    detail::set_age(w, idx, 16);
     p.cond = 2; p.stamina = 100; p.days_out = 0; p.f13c = 0; p.f14a = 0; p.loan_end = 0; p.loan_owner = 0xFFFFFFFFu;
     p.w13c &= ~((1u << 26) | 0x30u | 0xFFFu << 6 | 0xFu);
     set_morale(p, 40);

@@ -135,7 +135,6 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
     b.cmp("player.cond", k, a.cond, g.cond);
     b.cmp("player.stamina", k, a.stamina, g.stamina);
     b.cmp("player.days_out", k, a.days_out, g.days_out);
-    b.cmp("player.field27", k, a.field27, g.field27);
     b.cmp("player.field28", k, a.field28, g.field28);
     b.cmp("player.injury_res", k, a.injury_res, g.injury_res);
     b.cmp("player.gk", k, a.gk, g.gk);
@@ -167,7 +166,6 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
       const auto& da = ref.dev[i];
       const auto& dg = got.dev[it->second];
       b.cmp("dev.present", k, da.present, dg.present);
-      b.cmp("dev.user_club", k, da.user_club, dg.user_club);
       b.cmp("dev.state", k, da.state, dg.state);
       b.cmp("dev.phase", k, da.phase, dg.phase);
       b.cmp("dev.bucket", k, da.bucket, dg.bucket);
@@ -315,8 +313,8 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
   }
   {
     std::map<uint32_t, int> sa, sg;  // record id -> meter
-    for (const auto& [i, v] : ref.squad_meter) sa[i < ref.players.size() ? ref.players[i].id30 : 0] = v;
-    for (const auto& [i, v] : got.squad_meter) sg[i < got.players.size() ? got.players[i].id30 : 0] = v;
+    for (const auto& [i, v] : ref.squad_meter.rows) if (i < ref.players.size()) sa[ref.players[i].id30] = v;
+    for (const auto& [i, v] : got.squad_meter.rows) if (i < got.players.size()) sg[got.players[i].id30] = v;
     cmp_map(b, "squad_meter", sa, sg);
   }
   b.cmp("renewal.thresholds", "world", std::vector<int32_t>(ref.renew_thr.begin(), ref.renew_thr.end()),

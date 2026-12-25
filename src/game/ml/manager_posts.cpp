@@ -121,20 +121,22 @@ void set_up_club(World& w, const MlTables& t, Team& club, uint32_t date, Xorshif
   std::vector<bool> icon;
   for (const auto& d : w.dev) icon.push_back(d.phase == 0x12);
   w.squad_meter = creation_squad_meter(w, t, icon, club.pos);
-  for (auto& d : w.dev) d.user_club = false;
-  for (uint32_t p : club.roster) w.dev[p].user_club = true;
 
   if (w.scout) {  // no scout is at work until he sends one
     *w.scout = {};
     for (auto& r : w.scout->records) r.flags = 0x100, r.mode = 5, r.last_day = kDateInvalid;
   }
 
-  // The routine that empties the youth list also brings in waiting players whose time is over (state 4, counter 0, before the release).
-  // Between the season switches there are none in the captures; their intake here is not ported.
-  if (std::any_of(w.players.begin(), w.players.end(), [](const Player& p) { return p.id30 != 0 && (p.w13c & 0xF) == 4 && (p.w13c >> 29 & 3) == 0; }))
-    note("change of club: a youth player whose waiting time is over");
+  // The youth list: everyone leaves, and those who wait with a count of 0 come in as at the season switch. In a career's first season these are
+  // 56 players who are there from its creation; from the first 1 January on nobody waits between the switches.
+  std::vector<uint32_t> waiting;
+  for (uint32_t i = 0; i < w.players.size(); ++i)
+    if (w.dev[i].present && (w.players[i].w13c & 0x6000000F) == 4) waiting.push_back(i);
   for (uint32_t i = 0; i < w.players.size(); ++i)
     if ((w.players[i].w13c & 0xF) == 3 && !queued_deal_of(w.deals, i)) player_leaves(w, i, SIZE_MAX, t.rating);
+  std::vector<std::string> unsupported;
+  detail::youth_list_intake(w, t, club, {}, waiting, rng, unsupported);
+  for (const std::string& s : unsupported) note(s);
 
   if (w.agents.layers_built) {
     pes::scout::Searcher(w, t, rng).rebuild_index();

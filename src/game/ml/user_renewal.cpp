@@ -159,8 +159,8 @@ std::optional<uint32_t> renewal_end_date(const World& w, uint32_t player, uint32
 int renewal_score(const World& w, const MlTables& t, const pes::scout::ClubPlan& plan, uint32_t player, const Team& club) {
   const Player& p = w.players[player];
   int meter;
-  if (const auto m = w.squad_meter.find(player); m != w.squad_meter.end()) {
-    meter = m->second;
+  if (const int* m = w.squad_meter.find(player)) {
+    meter = *m;
   } else {
     std::vector<bool> icon(w.players.size());
     for (size_t i = 0; i < icon.size() && i < w.dev.size(); ++i) icon[i] = w.dev[i].phase == 0x12;

@@ -6,7 +6,6 @@
 #pragma once
 #include <array>
 #include <cstdint>
-#include <map>
 #include <vector>
 
 #include "ml/career_players.h"
@@ -33,7 +32,7 @@ int meter_value(const World& w, const MlTables& t, const std::vector<bool>& icon
                 const Team& user, const std::array<uint8_t, 11>& user_positions);
 
 // The remap's second loop: one entry per player of the user club's squad, in squad order (the World as the remap sees it).
-std::map<uint32_t, int> creation_squad_meter(const World& w, const MlTables& t, const std::vector<bool>& icon_phase, const std::array<uint8_t, 11>& user_positions);
+SquadMeter creation_squad_meter(const World& w, const MlTables& t, const std::vector<bool>& icon_phase, const std::array<uint8_t, 11>& user_positions);
 
 // The user club's handlers for the moves of the loan returns (MLTransfer_Player_Move posts message 0x10C0015 through FUN_140F16FA0): a
 // player who left the user club's squad loses his entry (FUN_140F069E0, any message type but 1; the move's is 2), a player who joined it

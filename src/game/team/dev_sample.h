@@ -49,7 +49,7 @@ struct TrainingTables {
 
 struct DevSamplePlayer {
   bool present = true;      // record in use (+0x30 != 0)
-  bool user_club = false;
+  bool user_club = false;   // a player of the manager's club: worked out before each sample, not part of a saved career
   int state = 0;            // +0x13C & 0xF; 3 and 5 are not sampled
   int phase = 0;            // +0x150
   int bucket = 0;           // +0x140 >> 30

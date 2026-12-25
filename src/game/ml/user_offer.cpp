@@ -166,8 +166,8 @@ int offer_value_bonus(const World& w, const MlTables& t, uint32_t player, uint32
   }
   int s = 50;
   if (squad_holds(w, player) && !on_loan(pl)) {
-    if (const auto it = w.squad_meter.find(player); it != w.squad_meter.end()) {
-      s = it->second;
+    if (const int* meter = w.squad_meter.find(player)) {
+      s = *meter;
     } else if (const Team* u = detail::manager_team(w)) {
       std::vector<bool> icon(w.players.size());
       for (size_t i = 0; i < icon.size() && i < w.dev.size(); ++i) icon[i] = w.dev[i].phase == 0x12;

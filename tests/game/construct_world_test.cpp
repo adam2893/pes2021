@@ -97,8 +97,8 @@ int main() {
   }
   {  // K7b: the squad meter, entry by entry (player id -> value)
     std::map<uint32_t, int> mr, mg;
-    for (const auto& [i, v] : ref.squad_meter) mr[ref.players[i].id30] = v;
-    for (const auto& [i, v] : c.world.squad_meter) mg[c.world.players[i].id30] = v;
+    for (const auto& [i, v] : ref.squad_meter.rows) if (i < ref.players.size()) mr[ref.players[i].id30] = v;
+    for (const auto& [i, v] : c.world.squad_meter.rows) if (i < c.world.players.size()) mg[c.world.players[i].id30] = v;
     std::printf("squad meter: reference %zu entries, built %zu\n", mr.size(), mg.size());
     for (const auto& [id, v] : mg) if (!mr.count(id)) std::printf("  built only: player %u value %d\n", id, v);
     for (const auto& [id, v] : mr) if (!mg.count(id)) std::printf("  reference only: player %u value %d\n", id, v);

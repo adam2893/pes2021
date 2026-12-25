@@ -215,7 +215,7 @@ void after_user_move(World& w, const MlTables& t, const Move& m, uint16_t contra
     if (const Team* u = w.team_of(m.to); u && std::find(u->roster.begin(), u->roster.end(), m.player) != u->roster.end()) {
       std::vector<bool> icon(w.players.size());
       for (size_t i = 0; i < icon.size() && i < w.dev.size(); ++i) icon[i] = w.dev[i].phase == 0x12;
-      w.squad_meter[m.player] = meter_value(w, t, icon, m.player, *u, u->pos);
+      w.squad_meter.insert(m.player, meter_value(w, t, icon, m.player, *u, u->pos));
     }
     if (r) {
       r->manager_messages.push_back({kManagerMsgJoined65, int(m.player)});

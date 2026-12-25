@@ -18,7 +18,7 @@ static_assert(sizeof(int) == 4, "the save writes int fields as 4 bytes");
 #if defined(__APPLE__) && defined(__aarch64__)
 // Completeness guards (as world_state.h's): a field added to a saved struct changes its size and stops the build here until the field is in
 // its io function below and kWorldSaveVersion is raised. Partial: a same-size replacement or padding that absorbs a small field passes.
-static_assert(sizeof(Player) == 120, "Player changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(Player) == 116, "Player changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Team) == 520, "Team changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(TeamSearchFields) == 84, "TeamSearchFields changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Match) == 960, "Match changed: save the new field and raise kWorldSaveVersion");
@@ -29,7 +29,7 @@ static_assert(sizeof(PassDeal) == 44, "PassDeal changed: save the new field and 
 static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 12352, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 12648, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Coach) == 60, "Coach changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachMove) == 16, "CoachMove changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachOfYear) == 40, "CoachOfYear changed: save the new field and raise kWorldSaveVersion");
@@ -143,7 +143,7 @@ template <class A, class... T> void fields(A& a, T&... x) { (f(a, x), ...); }
 
 // Every field of each struct, in declaration order.
 template <class A> void f(A& a, Player& p) {
-  fields(a, p.age, p.cond, p.stamina, p.days_out, p.field27, p.field28, p.injury_res, p.gk, p.morale, p.wage,
+  fields(a, p.age, p.cond, p.stamina, p.days_out, p.field28, p.injury_res, p.gk, p.morale, p.wage,
          p.contract_year, p.contract_month, p.f13c, p.team0, p.w13c, p.age_adj, p.growth, p.f149, p.f14a, p.loan_end, p.loan_owner, p.club164,
          p.f144, p.f148, p.home_club, p.stored_wage, p.stored_value, p.stored_age, p.stored_rating, p.f147, p.id30, p.joined);
 }
@@ -165,6 +165,8 @@ template <class A> void f(A& a, World::PlayerOfYear::Place& e) { fields(a, e.pla
 template <class A> void f(A& a, World::PlayerOfYear::Candidate& e) { fields(a, e.player, e.points, e.reg); }
 template <class A> void f(A& a, World::PlayerOfYear& e) { fields(a, e.year, e.published, e.decided, e.noted); }
 template <class A> void f(A& a, Coach& c) { fields(a, c.id, c.favoured, c.pos, c.slots, c.captain); }
+template <class A> void f(A& a, SquadMeter::Row& r) { fields(a, r.player, r.value); }
+template <class A> void f(A& a, SquadMeter& m) { f(a, m.rows); }
 template <class A> void f(A& a, CoachMove& m) { fields(a, m.coach, m.to, m.from, m.date); }
 template <class A> void f(A& a, CoachOfYear::Prize& p) { fields(a, p.coach, p.club, p.national); }
 template <class A> void f(A& a, CoachOfYear::Winner& c) { fields(a, c.coach, c.by_user); }
@@ -185,7 +187,7 @@ template <class A> void f(A& a, Match& m) {
          m.played, m.recorded, m.lineup[0], m.lineup[1], m.result, m.has_result, m.fin_done);
 }
 template <class A> void f(A& a, pes::team::DevSamplePlayer& d) {
-  fields(a, d.present, d.user_club, d.state, d.phase, d.bucket, d.progress, d.f, d.pairs, d.phase_mark);
+  fields(a, d.present, d.state, d.phase, d.bucket, d.progress, d.f, d.pairs, d.phase_mark);
 }
 template <class A> void f(A& a, ManagerLineupSlot& s) { fields(a, s.ref, s.rating); }
 template <class A> void f(A& a, CalendarSlot& s) { fields(a, s.type, s.param, s.date); }

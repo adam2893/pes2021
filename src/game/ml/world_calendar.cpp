@@ -49,10 +49,10 @@ std::vector<PlayerEventCandidate> player_event_candidates(const World& w) {
     const Player& p = w.players[i];
     const auto& d = w.dev[i];
     if (!(p.team0 == ut->handle || d.state == 3) || on_loan(p) || (p.w13c & 0x30) || (p.w13c >> 26 & 1) || p.age >= 45) continue;
-    const auto m = w.squad_meter.find(uint32_t(i));
+    const int* m = w.squad_meter.find(uint32_t(i));
     static constexpr int kLen[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};  // contract days are the month's last day (all 16913 contracts of probe 49)
     const uint32_t end = p.contract_year > 0 && p.contract_month >= 1 && p.contract_month <= 12 ? make_date(p.contract_year, p.contract_month, kLen[p.contract_month - 1]) : 0;
-    cands.push_back({uint32_t(i), d.state, p.age, int(d.f[0]), p.age_adj, (p.f14a >> 1 & 1) != 0, (p.f14a >> 2 & 1) != 0, m == w.squad_meter.end() ? -1 : m->second, end});
+    cands.push_back({uint32_t(i), d.state, p.age, int(d.f[0]), p.age_adj, (p.f14a >> 1 & 1) != 0, (p.f14a >> 2 & 1) != 0, m ? *m : -1, end});
   }
   return cands;
 }

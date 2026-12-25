@@ -43,6 +43,11 @@ inline constexpr int kAbilityIds[pes::team::kDevAbilities] = {0xE, 0xF, 0x10, 0x
                                                               0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27};
 pes::team::DevPlayer to_dev(const World& w, uint32_t idx);
 void from_dev(World& w, uint32_t idx, const pes::team::DevPlayer& d);
+// The record's age bits; Player_GetField 0x2D reads them, so its value in the development data follows.
+inline void set_age(World& w, uint32_t idx, int age) {
+  w.players[idx].age = age;
+  w.dev[idx].f[0x2D] = age;
+}
 
 // The transfer model's view of the clubs, the budgets written back, and the deals applied to the world (player_moves.cpp).
 pes::transfer::World transfer_world(const World& w, const MlTables& t);
@@ -71,6 +76,12 @@ size_t roll_retirement_flags(World& w, const MlTables& t, bool europe, pes::comp
 // Finance_Player_WageValue (career_values.h finance_player_wage) for record `idx` at club `team` (index, -1 = none) with the rating given
 // (season_switch.cpp). `age_step` is added to the age where the world still holds the ages before the 1 January step.
 int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team, int age_step = 0);
+
+// The youth list of `club` (YouthManager_PostPlayerLeaves 0x140FABF10, at the season switch and at a change of club; youth_intake.h): which of
+// `youth` leave (the caller moves them) and which of the players `waiting` (record order) come in; these are new players on return.
+struct YouthListChange { std::vector<uint32_t> release, picks; };
+YouthListChange youth_list_intake(World& w, const MlTables& t, const Team& club, const std::vector<uint32_t>& youth, const std::vector<uint32_t>& waiting,
+                                  pes::competition::Xorshift128& rng, std::vector<std::string>& unsupported);
 
 // Retirement_YouthPath (0x140FD1A30) for the records `retirees` with the exe's tables: the user's youth intake, the reset to age 16 and the
 // placement (club_of[idx]: the club whose Below(10) keeps the record, -1 for none), contracts, free states, f13c and wages (season_switch.cpp).

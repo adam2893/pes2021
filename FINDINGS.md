@@ -9603,3 +9603,32 @@ Full account with the table of every change of post: `docs/s1e-inventory.md`. St
 - **Tests:** `emergency_signing`, `day_order` (30 August 2022: the same 28,707 draws with and without the deal, then its 23; 1 January 2024: events, renewals and agents, youth in that order), `player_event` with the conditions on probe 47's dump of 27 June. One expectation changed: `user_tracker_unit` had the contracts deferred on passed dates released one stop after the one the step reaches; that was the port's place, not the original's (probe 103 run A). 195 tests run, 195 passed, none skipped; `season_run_test` equal over 1,605 stages, also after stop, save and restart.
 - Every career changes from its first due deal or event on; references are renewed at integration 1.
 - Cross-platform: Windows only. The questions were the order and the conditions of functions already read in the Windows program, and captures of it decide them; the PS4 reference was not asked again.
+
+## 2026-12-25 (session 148): S1e packages B, C and D, full chain and first difference per commit (branch `s1e`, a1aa429)
+
+- **Chain s148a:** ctest 194 of 194, 0 skipped; a career saved and resumed equals the uninterrupted one; 0 missing competitions in all seven runs; inputs unchanged. Main, idle, career defaults and scripted runs differ from ag5, fd6 and ia2ag5, as planned. One kind of "unsupported" report of the career run is gone (conditions of the player events).
+- **Size of the change:** five-season means of 100 or more move by at most about 14 % (career defaults: free players under 21, 13.6 % fewer; main run 10 %, idle run 13 %); small groups move more, in both directions. No fault counter rises; clubs with a single goalkeeper stay in the same range. Scripted runs: `mixed` 29 expired offers in its first list (18 before), `loan_buy` 53 refusals (31) and 31 counter-offers (55).
+- **First difference per commit** (generator before every day step; one-season career with the defaults and two-season run from the March 2021 capture; `private-reference/s1e/div`). A variant is the commit without one part; the day is the first on which the part changes the generator:
+
+| Commit | Part | Career | Two-season run | Proof |
+| --- | --- | --- | --- | --- |
+| abdcd99 (packages B and C) | coach of the year | the day of 2 November 2020 | none | the first decision breaks ties by lot: three draws |
+| | offers to the manager | 7 November 2020 | 9 May 2021 | the days of the offers (9 May 2021 is a captured one) |
+| | coach market | 1 January 2021 | 1 July 2021 | the two market days |
+| | all three left out | none | none | every step of both runs equals the commit before |
+| a1aa429 (package D) | conditions of the player events | 1 January 2021 | none | |
+| | order of the day | 1 January 2021 | none | |
+| | both left out | none | none | every step of both runs equals the commit before |
+
+- **A first set of variants was not enough:** without offers and market the career still differed after 2 November 2020. Two more variants found the coach of the year. The position in the stream of random numbers, computed from the constructor's seed, shows three draws more on that day.
+- On the next day the position is the same again (5,476,576 draws in all runs), and later it differs once more. Nothing in the port sets the generator during a run (searched). Probable reading: rules that draw again until a condition holds use up the shift, while the career itself already differs.
+- Package D moves nothing in the first two seasons of the main run. For the idle run and the scripted runs the first difference was not separated by part.
+- Cross-platform: not applicable, runs of the port only.
+
+## 2026-12-25 (session 148): S1e, corrections to package A's reading (Track B)
+
+- **A club's offer that the manager chooses is agreed when the game leaves the last day (30 June, 31 December), and the move is made in the next day's step.** A national offer works the same way on 4 August. The other open offers of that kind are closed. Static, Windows program (IDA).
+- **A renewal changes nothing** except that it closes the other offers of its kind; it posts no message 0x31. The inventory had said that the message comes at a renewal too. Static.
+- **The budgets of a new club are built without a random draw.** The inventory had said "with draws". The only draws of the club set-up are those of the training entries. Static; the comparison with the original in the emulator belongs to package E.
+- **A coach move without a target club does nothing in the original too**, so the port's behaviour there is not a shortcut. Static.
+- Cross-platform: Windows only; the questions were details of functions already read there.

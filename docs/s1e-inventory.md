@@ -26,6 +26,7 @@ Dates were compared in all captures (`calev.py`).
 - Left out: clubs whose offer is still open, the club of the last season record, derby opponents and rivals, and clubs of the same league while the new season has not begun.
 - The renewal comes only when the winter window is over, the manager is not dismissed and the own club has no open offer.
 - Message 0x3B. The offer stays open until the next event-26 day.
+- **A chosen offer is agreed when the game leaves the last day; the move is made in the next day's step.** The other open club offers are closed. A chosen renewal changes nothing else. S.
 - **A renewal that is not answered has no effect** (C: four captures over 30 June; the manager stays).
 - **Captures:** 11 offers. Two renewals by the own club; the own-league clubs stand at places 2, 4, 2 and 2, the clubs of other leagues all at place 1, the place of the user's club. Place 4 fits as well: the club at place 2 already had an open offer. All 11 agree with the rule. With the draws of the log (13 and 28 June 2021) the port gives exactly the captured clubs. Club 1207 of 12 December 2021 can only be drawn while a club of the own league has an open offer: the one of 7 November, whose mail is gone by then.
 - **Emulator:** 1,248 offer days with the manager at clubs of 26 leagues on eight captured states: clubs, order, mails and draws equal.
@@ -98,7 +99,7 @@ Order: the move is due → the club gets the manager's coach reference → `Even
 | Messages | preserved | 0x2D is added; no handler removes others | `messages` |
 | Mailbox | preserved | no write found in the handlers read | `mailbox` |
 | Season value and fans | rebuilt | from the new club | `finance` |
-| Budgets | rebuilt | `Finance_InitBudgets`, with draws | `finance` |
+| Budgets | rebuilt | `Finance_InitBudgets`, **without draws** (corrected 2026-12-25) | `finance` |
 | Training table (100 rows) and its second table (82 rows) | rebuilt | emptied, then new entries for the new squad with draws | `training` |
 | Table of 100 rows of 20 bytes, 40 rows of 24 bytes | reset | meaning a guess: planned changes of training | partly `training_hold_key` |
 | Contracts he follows (40 + 100 rows), their dates | rebuilt | emptied, then the new squad's contracts entered | `deals` |
@@ -126,7 +127,7 @@ Order: the move is due → the club gets the manager's coach reference → `Even
 | National job, last national team | new; previous team | invalid; the team left |
 | History (10 rows) | new row | row closed |
 | Squad | chosen anew by the next daily step when the team changed | - |
-| Message | 0x31, also at a renewal | 0x30 for the free coach |
+| Message | 0x31; none at a renewal (corrected 2026-12-25) | 0x30 for the free coach |
 | Club, objectives, budgets, training, scenes | preserved | preserved |
 
 ### 7.3 Dismissal

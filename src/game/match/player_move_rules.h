@@ -1,0 +1,151 @@
+// The working values of one frame of movement and the rules that change them, for the player_move*.cpp files only.
+// Every rule names the original function it ports; the numbers inside are the original's.
+#pragma once
+
+#include <algorithm>
+#include <initializer_list>
+
+#include "anim/animation_data.h"
+#include "match/player_move.h"
+
+namespace pes::match {
+
+inline float turn_between(float from, float to) { return math::turn(math::wrapped_degrees(from), math::wrapped_degrees(to)); }
+inline bool same_side(float a, float b) { return (a >= 0.0f) == (b >= 0.0f); }
+inline float limited(float v, float least, float most) { return v <= most ? std::max(least, v) : most; }
+inline int32_t limited(int32_t v, int32_t least, int32_t most) { return v <= most ? std::max(least, v) : most; }
+inline bool one_of(int32_t v, std::initializer_list<int32_t> list) { return std::find(list.begin(), list.end(), v) != list.end(); }
+inline bool straight(int32_t column) { return column == 8 || column == 9; }        // columns of the clip table
+inline bool straight_back(int32_t column) { return column == 0 || column == 17; }
+
+// The side a run begins with out of steps in this direction.
+inline constexpr std::array<uint8_t, kDirections> kWalkFoot = {1, 1, 1, 1, 1, 0, 0, 0, 0, 0};
+
+class MoveRules {
+ public:
+  MoveRules(const MoveOrder& order, const PlayerMotion& before, const MoveSituation& situation, MatchRandom& random);
+
+  // Values of this frame. Angles are degrees to one side, -180 to 180; directions are on the pitch, 0 to 360.
+  int32_t style = 3;
+  bool look_elsewhere = false;
+  int32_t want = -1;                // speed class asked for, -1 to stand
+  float want_kmh = 0;
+  float facing = 0, to_target = 0, to_look = 0, running = 0;
+  float target_side = 0;            // from facing to the target
+  float turn = 0;                   // from the way he runs to the target
+  float look_side = 0;              // from facing to the look point
+  int32_t target_index = 0, turn_index = 0, look_index = 0;  // the same three as directions of kDirectionAngle
+  float target_distance = 0, route_distance = 0;  // to the target, and to the end of the route he is on
+  uint8_t sharp = 0;
+  MoveMemory m;
+  MoveResult result;
+
+  void step();                      // 0x1406BA900
+
+ private:
+  const MoveOrder& order;
+  const PlayerMotion& p;            // as the frame found him
+  const MoveSituation& s;
+  MatchRandom& random;
+
+  // What the original asks its surroundings for.
+  float rate() const { return s.match.rate; }
+  int32_t frames(float of_60) const { return static_cast<int32_t>(rate() * of_60 / 60.0f + 0.5f); }
+  bool in_play() const { return s.match.phase == 1; }
+  Vec3 last_step() const { return p.position - p.position_before; }
+  float last_kmh() const;
+  Vec3 ball_in(int32_t match_frames) const { return s.ball.point(match_frames).position; }
+  bool ball_is_held() const { return s.match.ball_owner <= 21; }
+  bool own_ball_opponent() const;   // the ball's owner is of the other team
+  bool keeper_style() const { return style == 3 || style == 6; }
+  bool reacting() const;            // 0x1406BA7D0
+  bool only_trots() const;
+  int32_t last_foot() const;        // 0 to 3, 0x1406E80B0
+  int32_t nearest_opponent(float metres, float from, float to) const;  // between these angles to his front; 255: none. 0x1406EA340
+  Vec3 from_body(const Vec3& place) const { return math::turned(place - p.position, p.facing * -1.0f); }  // x to one side, z ahead
+  bool mirrored_by_foot() const;
+  bool runs_sideways() const;
+
+  // Clips.
+  anim::Choice choice(int32_t row, int32_t column) const { return s.animation.choices.at(row, column); }
+  int32_t blend_out(int32_t clip) const;     // match frames, 0x1406AF620
+  float seconds_to_leave(int32_t clip, float speed) const;  // 0x1406E7920
+  float way_to_leave(int32_t clip) const;    // metres, 0x1406E7730
+  void start(anim::Choice clip, int32_t how, float fade, float speed, float from);  // 0x1406D8620
+  void start_standing(int32_t row, float fade);
+  void stand_again(float clip_fade, float fade);
+  void enter(MoveState state) { result.state = state; }
+  void end_spin() { result.spin.reset(), result.ends_spin = true; }
+
+  float pace_for(bool exact, int32_t speed_class, float kmh) const;  // 0x1406B9FF0
+  RunSet run_set(bool calm) const; // 0x1406BA2F0
+  void start_run(int32_t foot, bool calm);  // 0x1406D2030
+
+  // Decisions that several states share.
+  float attention(bool by_kind) const;
+  static float turned_towards(float from, float to, float most);  // 0x140A92950
+  static int32_t direction_index(float angle);                    // 0x1406B9B20
+  bool may_start() const;           // 0x1406B6BB0
+  bool looks_away() const;          // 0x1406B6EA0
+  bool at_close_ball() const;
+  bool must_turn(bool early) const; // 0x1406B6EE0
+  bool turns_sharply() const;       // 0x1406B70D0
+  int32_t standing_row();           // 0x1406B93A0
+
+  void judge_speed(float kmh, float jogs);
+  void pace_towards(float wanted);  // one frame, by 0.05
+  float turn_each_frame(float seconds) const;
+  bool keeps_look(float to, float ahead, float behind) const;
+  void keep_old_gait();
+  float same_foot_seconds(anim::Choice clip) const;
+
+  // What may begin next; most of them always do, the others say so.
+  void stand_differently();         // 0x1406D1170
+  void turn_on_the_spot();          // 0x1406D1390
+  void start_moving(bool turned);   // 0x1406CE820
+  bool choose_start_side();
+  bool slips_at_start(bool reacts);
+  anim::Choice around_a_neighbour(int32_t row, int32_t column, anim::Choice clip) const;
+  void start_walking();
+  void turn_the_other_way_round();  // 0x1406D8730
+  struct Footing { bool slips = false; float surprise = 0; };
+  Footing footing();
+  void turn_run();                  // 0x1406D6780
+  bool goes_the_long_way(int32_t column, float way, float least_turn, float most = 168.75f) const;
+  bool speed_up();                  // 0x1406CCD00
+  bool slow_down();                 // 0x1406CDAF0
+  void stop_run();                  // 0x1406D2590
+  anim::Choice stop_clip(int32_t speed, int32_t as, int32_t index) const;  // 0x1406B9D80
+  void stop_steps();                // 0x1406D5D60
+  bool run_to_side(float most_pace);// 0x1406D2F60
+  bool side_to_run();               // 0x1406D38D0
+  bool gesture();                   // 0x1406CE550
+  bool step_along_the_line();       // 0x1406D6290
+  void walk_on();
+  void walk_into_run(float way);
+  void turn_out_of_back_steps(float rest);
+  struct Steps { int32_t index, speed; float kmh, rest; bool swapped, bends, changes; };
+  void change_steps(const Steps& to);
+
+  // The states.
+  void entering();
+  void standing();                  // 0x1406BF0C0
+  void turning();                   // 0x1406BFE70
+  void standing_otherwise();        // 0x1406BF7F0
+  void waiting_for_restart();       // 0x1406BFD10
+  void taker_waits();               // 0x1406BFB70
+  void gesturing();                 // 0x1406BDD70
+  void running_on();                // 0x1406C0170
+  void walking();                   // 0x1406C4C10
+  void changing_walk();             // 0x1406C6480
+  void turning_into_run();          // 0x1406C6F80
+  void running_into_walk();         // 0x1406C1070
+  void falling();                   // 0x1406C2F80
+  void stepping_along_the_line();   // 0x1406CA6B0
+  void run_to_steps(bool slow_keeper);
+  void change_run();
+};
+
+float entry_seconds(int32_t clip);  // 0x1406B97D0
+
+}  // namespace pes::match

@@ -187,7 +187,8 @@ were written down. Then the step was computed again from the clip files only and
 3. **Size:** the step is multiplied by the player's body factor at player +1684, kept between 0.9167 and 1.0833 (copies at action object +2560 and +13564). It is near height / 180
    but not equal: three players of 178 cm have 0.9885, 0.9961 and 0.9986. How it is made is not read (**guess:** leg length).
 4. **Running mixes two paces.** A run is a set of six clips (probably from slow to fast); two neighbours have a weight above 0, for example 22 % `run_3_3` and 78 % `run_4_4`. The
-   steps are added with these weights. The clips run at different rates so that their strides stay together, so their time step is not frame time x speed.
+   steps are added with these weights. The clips run at different rates so that their strides stay together: both share one phase (time / length), which
+   advances per frame by (1/54) / (weighted mean of the two lengths), with the weights of the same frame (**confirmed**: 3,117 recorded steps, median error 4e-7).
 5. **A change of clip is a straight crossfade.** Share of the new clip in frame k = k / (length x 54), k = 1 in the first frame. Lengths seen: 4, 5, 6 and 9 thirtieths of
    a second (20, 38, 34 and 2 times). In its first frame the new clip itself adds no step.
 6. **A change inside a change:** only the two newest clips go on playing. An older clip stays as its last own step, which turns with the player, and all fades go on.

@@ -1,0 +1,209 @@
+// How a player moves over the pitch without playing the ball: from what the decision asks (go there, look there, this fast) to the next body clip, pace
+// and steering. One call per frame of the match. Where he then is on the pitch follows from the clips (player_motion.h).
+// Source: PES2021.exe 1.01.00, 0x1406B8340 and what it calls: the request 0x1406B7560, the movement states 0x1406BA900.
+// fidelity: exact against the original functions run in the emulation oracle, for the states listed in docs/me/slice-b.md.
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <optional>
+
+#include "match/ball_path.h"
+#include "match/match_random.h"
+#include "match/move_tables.h"
+#include "match/pitch_math.h"
+#include "match/player_pace.h"
+
+namespace pes::anim {
+struct AnimationData;
+}
+
+namespace pes::match {
+
+// The 24 states of movement, numbered as in the original. Names from the clips they play.
+enum class MoveState : uint8_t {
+  entering,         // back from an action with the ball or a fall
+  standing, turning_on_the_spot, running,
+  walking,          // in any direction, looking elsewhere: also side and back steps
+  changing_walk,    // the direction of it
+  stopping_run, starting, stopping_walk, speeding_up, slowing_down, idle_11,
+  sharp_turn, turning_into_run, run_to_walk, walk_to_run, run_to_side_steps, standing_differently, falling, other_side_steps, waiting_for_restart, set_piece_taker_waits,
+  along_the_line,   // small steps that keep the height of the last line
+  gesture
+};
+
+struct Gait {
+  bool exact = false;        // the class's own pace instead of the one of `speed`
+  float speed = 0;           // km/h
+  int32_t style = 0;
+  int32_t speed_class = 0;   // SpeedClass
+  int32_t direction = 0;     // of the way relative to the body, an index of kDirectionAngle
+};
+
+// What the decision asks for: the action request, the same for a player with a controller and for one the computer plays.
+struct MoveOrder {
+  int32_t kind = 0;             // of action; the movement rules single some out
+  Vec3 target;
+  Vec3 look_at;
+  bool look_elsewhere = false;  // keep the look point in view instead of turning into the run
+  int32_t style = 0;            // 0 to 7, of standing and stepping; 3 and 6 are a goalkeeper's (probable)
+  int32_t speed = 0;            // 0 stand, 1 walk, 2 jog, 3 run, 4 sprint
+  float kmh = 0;
+  bool exact = false;           // see Gait
+  int32_t gesture = 0;          // 34 to 41 and 47 to 50: a gesture outside of play
+  bool early_turn = false;      // sharp turns also at small angles
+  uint8_t sharp = 0;            // 1: turn sharply when at speed; 3: never at 45 degrees
+  uint8_t quick_start = 0, quick_start_2 = 0, quick_start_3 = 0;  // other clips for a start or turn
+  uint8_t hint_4 = 0, hint_5 = 0;
+  int32_t route_points = 0;     // of the way he is sent on
+  Vec3 route_end;
+};
+
+// The clip that is to start in this frame. A run is a mixed set of clips; `clip` then stands for it.
+struct ClipStart {
+  int32_t clip = -1;
+  bool mirrored = false;
+  float fade = 0.2f;              // seconds of the crossfade
+  float speed = 1.0f;             // of playing
+  float from = 0;                 // seconds into the clip
+  int32_t start = 0;              // how it follows the clip before: 0 from its own time on, 2 with the same foot, 3 with the other (names probable)
+  RunSet run_set = RunSet::none;
+  float run_phase = 0;            // 0 to 1 of the stride
+};
+
+// What a player's movement keeps from frame to frame.
+struct MoveMemory {
+  float turn_rest = 0;        // what the clip leaves of a turn, degrees (or per second)
+  float goal = 0;             // direction a turn ends in
+  float drift = 0;            // degrees per second of a stop
+  float time = 0, limit = 0;  // seconds in this phase of movement, and when another may follow
+  Gait now, before;
+  uint8_t foot = 0;           // the side a run after this begins with
+  float start_way = 0, start_seconds = 0, stop_way = 0, stop_seconds = 0, change_way = 0, change_seconds = 0;
+  float clip_time = 0, fade = 0;
+  RunSet run_set = RunSet::normal;
+  float pace = 0;             // 0 to 1
+  float turn_scale = 60.0f, steer = 0;  // steering, per second
+};
+
+// A player's movement as it stands at the end of a frame.
+struct PlayerMotion {
+  Vec3 position, position_before;
+  float facing = 0;
+  float body_facing = 0;      // of the hips
+  float way = 0;              // the direction he means to go
+  MoveState state = MoveState::entering, state_before = MoveState::entering;
+  int32_t clip = 0;
+  bool mirrored = false;
+  float play_speed = 1.0f;
+  bool spins = false;         // a turn of the body is under way (MoveResult::Spin)
+  MoveMemory memory;
+};
+
+// Another player as the movement rules see him.
+struct MoveNeighbour {
+  Vec3 position, step;          // step: of the last frame
+  float facing = 0;
+  float way = 0;                // the direction he moves in; when he stands, the one he faces
+  float kmh = 0;
+  int32_t work = 0;             // what his decision has him do
+  int32_t action = 0;           // kind
+  int32_t clip = 0;             // that his action plays (probable)
+  float action_value = 0;       // +200 of his action; meaning not established
+  float action_way = 0;         // +292 of it, a direction
+  bool action_counts = true;    // his action is of a kind that others move around
+};
+
+// An opponent as the match keeps them for each player, nearest first.
+struct MoveOpponent {
+  int32_t player = 255;
+  float distance_squared = 0;
+  float way = 0;                // direction to him
+  bool down = false;            // probable
+};
+
+// The push of another body in this frame.
+struct MoveContact {
+  int32_t player = 255;
+  Vec3 push;
+  bool pushes = false;
+};
+
+struct MoveMatch {
+  int32_t phase = 1;          // 1 in play, 2 and 3 around a restart
+  int32_t frame = 0;
+  int32_t phase_frames = 0;   // since the phase began
+  int32_t restart = 0;        // kind
+  int32_t scene = 0;
+  bool restart_waits = false;
+  bool wet = false;
+  bool ball_dead = false;     // flag of the match; meaning probable
+  int32_t dead_until = 0;     // frame (probable)
+  bool staged = false;        // a staged scene runs
+  int32_t relaxed_except = -1;  // outside of play everybody runs relaxed, except this player
+  float half_length = 0, half_width = 0;
+  float area_line = 0;        // distance of the penalty area's front from the middle (probable)
+  Vec3 play_place;            // where play is; behind it players far away may slow down
+  float rate = 60.0f;
+  int32_t ball_owner = 255;   // 255: nobody
+  float ball_way = 0;           // the direction of the ball's flight
+  Vec3 ball_velocity;           // metres per second
+  int32_t touch_kind = 0, touch_player = 255, touch_frame = 0;  // the last touch of the ball
+  Vec3 touch_velocity;          // of the ball at that touch; before or after it is not established
+};
+
+// Everything outside the movement itself that its rules look at.
+struct MoveSituation {
+  const anim::AnimationData& animation;
+  const MoveMatch& match;
+  const BallPath& ball;
+  int32_t player = 0;
+  Runner runner;
+  float height = 180.0f;        // cm
+  int32_t action = 0;           // kind of the present action
+  int32_t clip_frames = 0;      // match frames the present clip has played
+  int32_t speed_class = 0;      // the class of the movement he comes from, for the entering state
+  float playing_pace = -1.0f;   // of the mixed run that plays; below 0: none
+  float phase_offset[2] = {};   // of the mixed run
+  bool takes_kick = false;      // of a restart
+  bool covers = false;          // marked in the team's plan (its entry 58): his defending counts instead of the acceleration
+  bool settled = false;         // both of his tasks are number 5; meaning not established
+  bool active = true;           // takes part in play
+  bool runs_on = false;         // of the few that keep their speed while the ball is dead
+  int32_t last_action = 0;      // kind of the action before
+  int32_t foot = 0;             // the entering state: where in the stride the action before ended
+  bool blends_slowly = false;   // the entering state: right after certain actions
+  float kmh = 0;                // of the present pace
+  float frames_left = 0;        // of the match's table for him; until he is needed (probable)
+  float attack_side = 1;        // 1 or -1 along the pitch
+  float last_line = 0;          // where the opponents' last line stands (probable)
+  bool team_defends = false;    // flag +597 of the team's data (meaning probable)
+  bool gets_pass = false;       // the ball's owner is about to pass to him, in a way numbered 3 (probable)
+  float to_line = 0;            // direction to the goal he attacks, as the match keeps it for him
+  float own_goal = 0, other_goal = 0;  // directions of the two ends of the pitch
+  int32_t frames_since_ball = 0;  // since his last touch or movement for the ball (probable)
+  uint8_t physical = 0;         // ability 40 (name probable)
+  uint8_t balance = 0;          // ability 41 (a guess)
+  Vec3 heads_for;               // the end of the way his decision has planned
+  Vec3 left_foot, right_foot, head;  // head: joint 10 (name probable)
+  std::array<MoveNeighbour, 22> players{};
+  std::array<MoveOpponent, 11> opponents{};
+  MoveContact contact;
+};
+
+// What one frame of movement decides.
+struct MoveResult {
+  MoveMemory memory;
+  std::optional<ClipStart> clip;
+  std::optional<MoveState> state;
+  std::optional<float> facing;     // at once
+  struct Spin { float to = 0; int32_t frames = 0; bool long_way = false; };
+  std::optional<Spin> spin;        // the body turns to this direction in so many frames
+  bool ends_spin = false;
+  std::optional<float> way;        // PlayerMotion::way
+};
+
+// One frame of a player's movement. `order` is what his decision or the controller asks for, `before` how the last frame left him.
+MoveResult move_player(const MoveOrder& order, const PlayerMotion& before, const MoveSituation& situation, MatchRandom& random);
+
+}  // namespace pes::match

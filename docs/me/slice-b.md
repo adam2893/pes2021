@@ -24,7 +24,7 @@ Read in the machine code and seen in traces of offline frames (**confirmed** unl
 produce requests. The swap test uses the same seam.
 
 **Messages of movement** (**confirmed**: read; dribbling and passing also run offline, see below): without the ball 0x34, with button 11 0x35, with button 9 0x37; with the ball 0x46, with button 11 0x47, with button 9 0x4A, and 0x44 when only the second
-stick is moved. That button 11 is the sprint and button 9 the slow pace is **probable**: offline the same player reaches 17 km/h with the ball after 60 frames of 0x47 and 13 km/h after 60 frames of 0x46 (that run held a refused skill command in frames 39 to 42). All movement messages pack the direction in bits 0 to 8 and the strength in bits 9 to 15 of the word at byte 4. Skill moves are message 0x5C: direction (bytes 4, 5), strength (8), number of the skill 0 to 43 (9), side (bit 0 of byte 10). Which stick movement gives which skill
+stick is moved. That button 11 is the sprint and button 9 the slow pace is **probable**: offline the same player reaches 17 km/h with the ball after 60 frames of 0x47 and 13 km/h after 60 frames of 0x46 (that run held a skill command for another player in frames 39 to 42, which the game drops). All movement messages pack the direction in bits 0 to 8 and the strength in bits 9 to 15 of the word at byte 4. Skill moves are message 0x5C: direction (bytes 4, 5), strength (8), number of the skill 0 to 43 (9), side (bit 0 of byte 10), and the number of the player it is meant for (bits 1 to 7 of byte 10): 0x140927600 drops a skill command for anybody but the steered player, and kicks have the same check (**confirmed**: read and run). Which stick movement gives which skill
 is looked up in a list of entries of 292 bytes (**confirmed**); that the list comes from a data file is **probable**.
 
 ## Size
@@ -141,8 +141,8 @@ Implementation and confidence are kept apart: "exact" says that the code follows
 - **35 recordings** with 1.2 million frames of play: per player and frame the position, speed, state of the random numbers, action, running clips with their times, last clip start and the movement request. 24.5 million frames of outfield players, 1,615 different clips.
 - Share of the clips of a kind that the recordings contain: running 97 of 167, side and back steps 85 of 130, running with the ball 128 of 255, dribbling 41 of 88, traps 160 of 295. **Thin:** skill moves 60 of 315, dribbling with side steps (`dribbleslide`) 5 of 112.
 - **Seven memory images** in which whole frames of the original run offline, one of them with a steered player on the ball.
-- **Steering works offline without a controller:** message 0x46 makes the player play the ball in the given direction and run after it, from standing to 11 km/h in 45 frames; without a message he stands still; a pass message plays the pass. **Not yet:** a skill move. The game reads message 0x5C and
-  does not start the move; without any message the computer lets the same player do a feint of its own. The reason is open (package B8).
+- **Steering works offline without a controller:** message 0x46 makes the player play the ball in the given direction and run after it, from standing to 11 km/h in 45 frames; without a message he stands still; a pass message plays the pass. A skill move starts too: message `5c000000 f500 0000 7f 03 0a 00` (skill 3 for player 5) begins
+  action 27 in its first frame and the feint's action 18 in the next; skills 3 and 10 were tried. Earlier commands failed only because they named player 0.
 - **The files can be used directly:** the engine's file system reads all 416 files under `common/anime/` from the user's installation, equal byte for byte to the copies used for research; a later archive takes precedence.
 - Tools of slice A: comparison of single functions, swap inside running frames, planted faults, replay of recorded calls, comparison of recordings, function lists. New for slice B: trace of a frame by part of the player's update, and the switch-off test (`frame_trace.py`, `switch_off.py`), and scripted steering (`steer.py`), all in `src/tools/me/`.
 
@@ -182,7 +182,7 @@ the goal; the ball follows slice A. Output: one line per frame (position, headin
 - `src/engine/formats/anim/` reads the clip archives (way and turn of the root), seven motion tables, `Animetable`, `Slidedribble` and `Parametricblendtable`; `src/engine/anim/`
   loads all of them through the virtual file system. A clip is found by its name's key, as the game does, so an archive written anew by a tool keeps its numbering. The
   names are read from the user's executable at run time.
-- **Exact:** `motion_data` compares 300,428 answers of 25 readers of the original (every clip, every record, both mirror states, playback speeds), 54,810 cells, 24,899 dribble records
+- **Exact:** `motion_data` compares 300,428 answers of about 30 functions of the original (34 kinds of question; every clip, every record, both mirror states, playback speeds), 54,810 cells, 24,899 dribble records
   and 95 blend sets: no difference. The recording was made in the emulator from a match image. One edited table in an archive mounted last changes the clip.
 - Two original peculiarities are kept: the last record of `Slidedribble` belongs to no group, and the number 4389 ("no clip") counts as one record of each kind.
 - Not read by the port: Kickinfo, Idletable and Movetable (signature kicks), Freemove, HoldData, pivots, player-specific clips (0x1406B3560), camera and foot tables. They are
@@ -191,6 +191,6 @@ the goal; the ball follows slice A. Output: one line per frame (position, headin
 ### Early question: 0x1406F19F0
 
 It is **foot planting**: it follows both feet (joints 3 and 6), pins the one that stands to a point on the ground (height 0.12 x body size) and draws the legs there by inverse
-kinematics; a second part (0x1406FD740) does the same for the standing foot of a kick. **Confirmed** by reading. Switched off for 60 frames in two match images: no player chose another action, the ball stayed
-equal, one outfield player moved by at most 1.7 cm and the goalkeeper by up to 0.9 cm; the other twenty players stayed equal to the last bit (`src/tools/me/drift.py`). So the movement's structure does not depend on
-it. It stays out of slice B as a presentation part with a small known effect; the test is repeated in dribbling, trapping and skill scenes (B-11b).
+kinematics; a second part (0x1406FD740) does the same for the standing foot of a kick. **Confirmed** by reading. Switched off for 60 frames in three match images: no player chose another action and the ball stayed equal. Differences: one outfield player
+up to 1.7 cm and the goalkeeper up to 0.9 cm in two images; in the third the goalkeeper up to 95 cm and one more player below 1 cm. All others stayed equal to the last bit (`src/tools/me/drift.py`). The part for the
+standing foot of a kick alone (0x1406FD740) changed nothing in 60 frames. So the movement of outfield players does not depend on it; goalkeeper work (a later slice) will need it. It stays out of slice B as a presentation part with a small known effect; the test is repeated in dribbling, trapping and skill scenes (B-11b).

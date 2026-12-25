@@ -1,0 +1,23 @@
+# One kick for `pes_host --data <the game's Data folder> --kick <this file>`. Places in metres: x along the pitch (goal lines at -52.56 and 52.56),
+# y up, z across. Directions in degrees: 0 along z, 90 along x. Words that are left out keep a plain default.
+
+# The kick: number of the player's action (table in slice-a.md, "Which kick an action leads to") and kind of aim.
+action 10              # 8 high ball, 9 pass, 10 shot, 33 direct free kick, 50 corner, 54 penalty, 63 goal kick, 27 throw-in
+aim_kind 0             # 19 cross, 21 clearance, 24 through pass, 28 push, 93 direct free kick
+ball 34 0.11 6
+aim 52.56 1.2 -2.5     # where the ball should go; needed for every kick
+direction 114.6
+power 0.6
+# Also: lift, curl, forward (-1 to 1), loft (0 to 3), through (2 through the air), as_aimed, chip, no_spin (0 or 1), receiver x y z
+
+# The player, at the ball when his place is left out. Abilities 40 to 99, weak_foot 0 to 3, skill by number (Skill in the sources), one line for each.
+player 33.5 0 6.2
+run 0.05 0 -0.02       # metres per frame
+facing 110
+movement 0 0 9 1       # type, height of the ball, zone, swing (KickMotion)
+finishing 85
+kicking_power 85
+# Also: left_foot, left_footed, low_pass, lofted_pass, heading, curl_ability, weak_foot, strength, place_kicking, skill
+
+seed 1                 # of the player's random numbers
+frames 90

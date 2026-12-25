@@ -16,7 +16,7 @@ else()
 endif()
 
 # Portable game logic: no SDL, no platform headers; builds headless.
-add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/condition.cpp src/game/team/condition_boost.cpp src/game/team/weekly_roll.cpp src/game/team/dev_sample.cpp src/game/team/development.cpp src/game/team/regen.cpp src/game/team/youth_intake.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/filing.cpp src/game/competition/knockout_draw.cpp src/game/competition/worldcup_draw.cpp src/game/competition/reg106_pick.cpp src/game/competition/continental_draw.cpp src/game/competition/match_sim.cpp src/game/match/match_day.cpp src/game/competition/standings.cpp src/game/ml/standings_world.cpp src/game/ml/ml_day.cpp src/game/ml/messages.cpp src/game/ml/awards.cpp src/game/ml/players_of_year.cpp src/game/ml/user_finance.cpp src/game/ml/world_calendar.cpp src/game/ml/season_switch.cpp src/game/ml/winter_switch.cpp src/game/ml/player_moves.cpp src/game/ml/competition_rules.cpp src/game/ml/club_rank_day.cpp src/game/ml/national_knockouts.cpp src/game/ml/day_competitions.cpp src/game/ml/player_event.cpp src/game/ml/continental_next.cpp src/game/ml/season_build.cpp src/game/ml/season_refile.cpp src/game/ml/season_lists.cpp src/game/ml/season_creation.cpp src/game/ml/creation_entrants.cpp src/game/ml/creation_continental.cpp src/game/ml/fixture_records.cpp src/game/ml/finance.cpp src/game/ml/renewal.cpp src/game/ml/season_run.cpp src/game/ml/world_save.cpp src/game/ml/user_tracker.cpp src/game/ml/user_renewal.cpp src/game/ml/user_commands.cpp src/game/ml/user_offer.cpp src/game/ml/accept_chance.cpp src/game/ml/user_answer.cpp src/game/ml/user_incoming.cpp src/game/ml/agent_queue.cpp src/game/ml/user_entries.cpp src/game/ml/user_precheck.cpp src/game/ml/deadline_day.cpp src/game/ml/player_event_pick.cpp src/game/transfer/transfer_model.cpp src/game/transfer/club_money.cpp src/game/ml/transfer_metrics.cpp src/game/ml/rating_metrics.cpp src/game/ml/initial_budgets.cpp src/game/ml/career_values.cpp src/game/ml/career_budgets.cpp src/game/ml/world_diff.cpp src/game/ml/career_players.cpp src/game/ml/career_teams.cpp src/game/ml/career_population.cpp src/game/ml/career_squads.cpp src/game/ml/career_formations.cpp src/game/ml/entry_table.cpp src/game/ml/regulation_table.cpp src/game/ml/venue_table.cpp src/game/ml/regulation_setup.cpp src/game/ml/regulation_queries.cpp src/game/ml/contract_offer.cpp src/game/ml/date.cpp src/game/ml/career_contracts.cpp src/game/ml/squad_meter.cpp src/game/ml/calendar_fill.cpp src/game/ml/calendar.cpp src/game/ml/dev_phase.cpp src/game/ml/dev_pass.cpp src/game/ml/user_training.cpp src/game/ml/user_dev_pass.cpp src/game/ml/user_growth.cpp src/game/ml/career_growth.cpp src/game/ml/creation_job.cpp src/game/ml/objectives_cycle.cpp src/game/ml/objectives_season.cpp src/game/ml/scenes.cpp src/game/ml/scene_automation.cpp src/game/ml/scene_tests.cpp src/game/ml/career_texts.cpp src/game/ml/title_race.cpp src/game/ml/national_squads.cpp src/game/ml/start_type.cpp src/game/scout/club_plan.cpp src/game/scout/squad_mix.cpp src/game/scout/search_layers.cpp src/game/scout/club_pass.cpp src/game/scout/day_calendar.cpp src/game/scout/scout_step.cpp src/game/scout/scout_day.cpp src/game/math/crt_math.cpp src/game/math/angle.cpp src/game/match/ball_constants.cpp src/game/match/ball_motion.cpp
+add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/condition.cpp src/game/team/condition_boost.cpp src/game/team/weekly_roll.cpp src/game/team/dev_sample.cpp src/game/team/development.cpp src/game/team/regen.cpp src/game/team/youth_intake.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/filing.cpp src/game/competition/knockout_draw.cpp src/game/competition/worldcup_draw.cpp src/game/competition/reg106_pick.cpp src/game/competition/continental_draw.cpp src/game/competition/match_sim.cpp src/game/match/match_day.cpp src/game/competition/standings.cpp src/game/ml/standings_world.cpp src/game/ml/ml_day.cpp src/game/ml/messages.cpp src/game/ml/awards.cpp src/game/ml/players_of_year.cpp src/game/ml/user_finance.cpp src/game/ml/world_calendar.cpp src/game/ml/season_switch.cpp src/game/ml/winter_switch.cpp src/game/ml/player_moves.cpp src/game/ml/competition_rules.cpp src/game/ml/club_rank_day.cpp src/game/ml/national_knockouts.cpp src/game/ml/day_competitions.cpp src/game/ml/player_event.cpp src/game/ml/continental_next.cpp src/game/ml/season_build.cpp src/game/ml/season_refile.cpp src/game/ml/season_lists.cpp src/game/ml/season_creation.cpp src/game/ml/creation_entrants.cpp src/game/ml/creation_continental.cpp src/game/ml/fixture_records.cpp src/game/ml/finance.cpp src/game/ml/renewal.cpp src/game/ml/season_run.cpp src/game/ml/world_save.cpp src/game/ml/user_tracker.cpp src/game/ml/user_renewal.cpp src/game/ml/user_commands.cpp src/game/ml/user_offer.cpp src/game/ml/accept_chance.cpp src/game/ml/user_answer.cpp src/game/ml/user_incoming.cpp src/game/ml/agent_queue.cpp src/game/ml/user_entries.cpp src/game/ml/user_precheck.cpp src/game/ml/deadline_day.cpp src/game/ml/player_event_pick.cpp src/game/transfer/transfer_model.cpp src/game/transfer/club_money.cpp src/game/ml/transfer_metrics.cpp src/game/ml/rating_metrics.cpp src/game/ml/initial_budgets.cpp src/game/ml/career_values.cpp src/game/ml/career_budgets.cpp src/game/ml/world_diff.cpp src/game/ml/career_players.cpp src/game/ml/career_teams.cpp src/game/ml/career_population.cpp src/game/ml/career_squads.cpp src/game/ml/career_formations.cpp src/game/ml/entry_table.cpp src/game/ml/regulation_table.cpp src/game/ml/venue_table.cpp src/game/ml/regulation_setup.cpp src/game/ml/regulation_queries.cpp src/game/ml/contract_offer.cpp src/game/ml/date.cpp src/game/ml/career_contracts.cpp src/game/ml/squad_meter.cpp src/game/ml/calendar_fill.cpp src/game/ml/calendar.cpp src/game/ml/dev_phase.cpp src/game/ml/dev_pass.cpp src/game/ml/user_training.cpp src/game/ml/user_dev_pass.cpp src/game/ml/user_growth.cpp src/game/ml/career_growth.cpp src/game/ml/creation_job.cpp src/game/ml/objectives_cycle.cpp src/game/ml/objectives_season.cpp src/game/ml/scenes.cpp src/game/ml/scene_automation.cpp src/game/ml/scene_tests.cpp src/game/ml/career_texts.cpp src/game/ml/title_race.cpp src/game/ml/national_squads.cpp src/game/ml/start_type.cpp src/game/scout/club_plan.cpp src/game/scout/squad_mix.cpp src/game/scout/search_layers.cpp src/game/scout/club_pass.cpp src/game/scout/day_calendar.cpp src/game/scout/scout_step.cpp src/game/scout/scout_day.cpp src/game/math/crt_math.cpp src/game/math/angle.cpp src/game/match/ball_constants.cpp src/game/match/ball_motion.cpp src/game/match/ball_path.cpp src/game/match/ball_launch.cpp src/game/match/kick_solver.cpp src/game/match/ball_control.cpp src/game/match/ball_collision.cpp src/game/match/ball_contacts.cpp src/game/match/set_piece.cpp src/game/match/match_random.cpp src/game/match/kick_ability.cpp src/game/match/kick_error_size.cpp src/game/match/kick_error.cpp src/game/match/foot_contact.cpp src/game/match/kick_motion.cpp src/game/match/kick_speed.cpp src/game/match/kick_spin.cpp src/game/match/shot.cpp src/game/match/passing_lanes.cpp src/game/match/ground_pass.cpp src/game/match/lofted_pass.cpp src/game/match/through_pass.cpp src/game/match/restart_kicks.cpp src/game/match/kick_choice.cpp src/game/match/restart_aim.cpp src/game/match/goal_net.cpp src/game/match/ball_frame.cpp src/game/match/match_state.cpp src/game/match/match_frame.cpp
  src/game/scout/player_search.cpp)
 target_include_directories(pes_game PUBLIC src/game src/engine)
 enable_testing()
@@ -31,6 +31,7 @@ add_library(pes_engine STATIC
   src/engine/ui/text.cpp
   src/engine/ui/compositor.cpp
   src/engine/formats/wfnt/wfnt.cpp
+  src/engine/formats/geom/geom.cpp
   src/engine/formats/ftex/ftex.cpp
   src/engine/formats/pesdb/pesdb.cpp
   src/engine/formats/strtab/strtab.cpp
@@ -145,7 +146,7 @@ else()
   find_package(SDL3 REQUIRED CONFIG)
 endif()
 
-add_executable(pes_host MACOSX_BUNDLE src/platform/sdl/main.cpp src/platform/season_cli.cpp src/platform/group_cli.cpp src/platform/ml_cli.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp src/platform/pc/team_keys.cpp src/platform/construct_cli.cpp src/platform/pc/construct_world.cpp src/platform/pc/career_files.cpp src/platform/pc/career_budgets.cpp)
+add_executable(pes_host MACOSX_BUNDLE src/platform/sdl/main.cpp src/platform/season_cli.cpp src/platform/group_cli.cpp src/platform/ml_cli.cpp src/platform/match_cli.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp src/platform/pc/team_keys.cpp src/platform/construct_cli.cpp src/platform/pc/construct_world.cpp src/platform/pc/career_files.cpp src/platform/pc/career_budgets.cpp)
 target_include_directories(pes_host PRIVATE src/platform)
 target_link_libraries(pes_host PRIVATE SDL3::SDL3 pes_engine pes_game)
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
@@ -233,10 +234,13 @@ set_tests_properties(match_day PROPERTIES SKIP_RETURN_CODE 77)
 add_executable(ball_motion_test tests/game/ball_motion_test.cpp)
 target_link_libraries(ball_motion_test PRIVATE pes_game)
 add_test(NAME ball_motion COMMAND ball_motion_test)
+add_executable(match_state_test tests/game/match_state_test.cpp)
+target_link_libraries(match_state_test PRIVATE pes_game pes_engine)
+add_test(NAME match_state COMMAND match_state_test)
 add_executable(ball_motion_replay_test tests/game/ball_motion_replay_test.cpp)
 target_link_libraries(ball_motion_replay_test PRIVATE pes_game)
 add_test(NAME ball_motion_replay COMMAND ball_motion_replay_test)
-set_tests_properties(ball_motion PROPERTIES LABELS unit)
+set_tests_properties(ball_motion match_state PROPERTIES LABELS unit)
 add_executable(crt_check src/tools/me/crt_check.cpp)
 target_link_libraries(crt_check PRIVATE pes_game)
 add_test(NAME crt_math COMMAND crt_check verify ${CMAKE_SOURCE_DIR}/tests/game/crt_math.txt)
@@ -245,6 +249,22 @@ add_executable(ball_capture_check src/tools/me/ball_capture_check.cpp)
 target_link_libraries(ball_capture_check PRIVATE pes_game)
 add_test(NAME ball_capture COMMAND ball_capture_check)
 set_tests_properties(ball_motion_replay ball_capture PROPERTIES SKIP_RETURN_CODE 77 LABELS game)
+# The match engine's ports behind the original's memory layout: as a library for the emulator (src/tools/me/port_check.py) and in a test.
+add_library(match_port SHARED src/tools/me/match_port.cpp)
+target_link_libraries(match_port PRIVATE pes_game pes_engine)
+add_executable(match_port_test tests/game/match_port_test.cpp)
+target_link_libraries(match_port_test PRIVATE match_port)
+add_test(NAME match_port COMMAND match_port_test)
+set_tests_properties(match_port PROPERTIES SKIP_RETURN_CODE 77 LABELS game)
+add_test(NAME ball_follow COMMAND python3 ${CMAKE_SOURCE_DIR}/src/tools/me/ball_follow.py $<TARGET_FILE:match_port>)
+set_tests_properties(ball_follow PROPERTIES SKIP_RETURN_CODE 77 LABELS game)
+add_executable(ball_collision_test tests/game/ball_collision_test.cpp)
+target_link_libraries(ball_collision_test PRIVATE pes_game pes_engine)
+add_test(NAME ball_collision COMMAND ball_collision_test)
+set_tests_properties(ball_collision PROPERTIES SKIP_RETURN_CODE 77 LABELS game)
+add_executable(geom_unit_test tests/engine/geom_unit_test.cpp)
+target_link_libraries(geom_unit_test PRIVATE pes_engine)
+add_test(NAME geom_unit COMMAND geom_unit_test)
 
 add_executable(condition_test tests/game/condition_test.cpp)
 target_link_libraries(condition_test PRIVATE pes_game pes_engine)

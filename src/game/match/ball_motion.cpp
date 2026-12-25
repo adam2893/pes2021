@@ -5,6 +5,7 @@
 #include <limits>
 
 #include "math/crt_math.h"
+#include "math/ramp.h"
 
 // The original has no fused multiply-add. Operation order follows it throughout: regrouping a sum changes the last bit.
 #pragma STDC FP_CONTRACT OFF
@@ -25,19 +26,6 @@ constexpr float kRaisedPitchHalfLength = 60.0f, kRaisedPitchHalfWidth = 39.7f, k
 
 float to_kmh(float metres_per_second) { return metres_per_second * 3.6f; }
 float from_kmh(float kmh) { return kmh * 1000.0f / 3600.0f; }
-
-// 0 at `from`, 1 at `to`, linear between.
-float ramp_up(float x, float from, float to) {
-  if (x <= from) return 0.0f;
-  if (x >= to) return 1.0f;
-  return (x - from) / (to - from);
-}
-// 1 at `from`, 0 at `to`; not 1 - ramp_up, which rounds differently.
-float ramp_down(float x, float from, float to) {
-  if (x <= from) return 1.0f;
-  if (x >= to) return 0.0f;
-  return (x - to) / (from - to);
-}
 
 // Truncation as the original CPU does it: an out-of-range value gives the smallest integer.
 int32_t truncate(float v) {
@@ -75,7 +63,7 @@ Vec3 air_acceleration(BallState& ball, Vec3 spin, const BallConstants& c, float 
     magnus_speed = speed > from_kmh(c.non_spin_min) ? std::min(from_kmh(c.non_spin_max), speed) : 0.0f;
     magnus_speed *= c.non_spin_rate;
   } else {
-    magnus_speed = ramp_up(speed, 0.0f, kMagnusSpeedCap) * kMagnusSpeedCap;
+    magnus_speed = math::ramp_up(speed, 0.0f, kMagnusSpeedCap) * kMagnusSpeedCap;
   }
   const float magnus = magnus_speed * c.magnus_rate * kPi * kPi * kBallRadiusSquared * kBallRadius;
   a.x += (v.z * spin.y - v.y * spin.z) * magnus;
@@ -84,23 +72,13 @@ Vec3 air_acceleration(BallState& ball, Vec3 spin, const BallConstants& c, float 
   return a;
 }
 
-Quaternion normalised(const Quaternion& q) {
-  const float squared = ((q.x * q.x + q.y * q.y) + q.z * q.z) + q.w * q.w;
-  if (squared == 0.0f) return {};
-  const float norm = std::sqrt(squared);
-  return norm > 0.0f ? Quaternion{q.x / norm, q.y / norm, q.z / norm, q.w / norm} : q;
-}
-
 void rotate(Quaternion& q, const Vec3& spin, float spin_squared, float dt) {
   const float rate = std::sqrt(spin_squared);
   Vec3 axis = spin;
   if (rate != 0.0f) axis = {spin.x / rate, spin.y / rate, spin.z / rate};
   const float half_angle = rate * dt * 0.5f;
   const float s = math::crt_sin(half_angle), c = math::crt_cos(half_angle);
-  const Vec3 r{axis.x * s, axis.y * s, axis.z * s};
-  const Quaternion n{((q.z * r.y - q.y * r.z) + q.x * c) + q.w * r.x, ((q.x * r.z - q.z * r.x) + q.y * c) + q.w * r.y,
-                     ((q.y * r.x - q.x * r.y) + q.z * c) + q.w * r.z, ((q.w * c - q.x * r.x) - q.y * r.y) - q.z * r.z};
-  q = normalised(n);
+  q = normalised(math::multiply({axis.x * s, axis.y * s, axis.z * s, c}, q));
 }
 
 float ground_height(const Vec3& p, bool raised_pitch) {
@@ -112,10 +90,10 @@ float ground_height(const Vec3& p, bool raised_pitch) {
 float rolling_friction(const BallConstants& c, size_t surface, float speed_kmh) {
   const float low_speed = c.friction_roll_speed_min[surface];
   if (speed_kmh > low_speed) {
-    const float t = ramp_up(speed_kmh, low_speed, c.friction_roll_speed_max[surface]);
+    const float t = math::ramp_up(speed_kmh, low_speed, c.friction_roll_speed_max[surface]);
     return (1.0f - t) * c.friction_roll_rate_min[surface] + t * c.friction_roll_rate_max[surface];
   }
-  const float t = ramp_up(speed_kmh, c.friction_roll_speed_stop[surface], low_speed);
+  const float t = math::ramp_up(speed_kmh, c.friction_roll_speed_stop[surface], low_speed);
   return (1.0f - t) * c.friction_roll_rate_stop[surface] + t * c.friction_roll_rate_min[surface];
 }
 
@@ -146,7 +124,7 @@ SpinKick spin_kick(const BallConstants& c, size_t surface, const Vec3& arrival, 
 
   const float above_max = rolling - c.bound_roll_max;
   const float target = ((rolling - (above_max > 0.0f ? above_max : 0.0f)) - forward) * spin_blend + forward;
-  const float keep = ramp_down(std::fabs(forward - target), 1.0f, 4.0f) * 0.5f + 0.5f;
+  const float keep = math::ramp_down(std::fabs(forward - target), 1.0f, 4.0f) * 0.5f + 0.5f;
   const float limit = c.roll_to_speed_max_roll;
   const auto limited = [limit](float v) { return v > limit ? limit : (-limit > v ? -limit : v); };
   const float forward_change = limited(forward - keep * target);
@@ -156,7 +134,7 @@ SpinKick spin_kick(const BallConstants& c, size_t surface, const Vec3& arrival, 
   float steepness = c.roll_to_speed_speed_y_max;
   if (horizontal_speed != 0.0f) steepness = std::fabs(arrival.y) / horizontal_speed;
   const float base = c.roll_to_speed_speed_y_rate_base[surface];
-  const float rate = (1.0f - base) * ramp_up(steepness, c.roll_to_speed_speed_y_min, c.roll_to_speed_speed_y_max) + base;
+  const float rate = (1.0f - base) * math::ramp_up(steepness, c.roll_to_speed_speed_y_min, c.roll_to_speed_speed_y_max) + base;
   const float max_speed = from_kmh(c.roll_to_speed_max_kph[surface]);
   const float forward_speed = rate * forward_change / limit * max_speed;
   const float side_speed = rate * side_change / limit * max_speed;
@@ -164,7 +142,7 @@ SpinKick spin_kick(const BallConstants& c, size_t surface, const Vec3& arrival, 
   SpinKick kick;
   kick.velocity = {forward_speed * along_x + side_speed * along_z, forward_speed * up + side_speed * up,
                    forward_speed * along_z + across * side_speed};
-  const float t = ramp_up(spin_revs, c.roll_to_bound_roll_min, c.roll_to_bound_roll_max);
+  const float t = math::ramp_up(spin_revs, c.roll_to_bound_roll_min, c.roll_to_bound_roll_max);
   kick.bounce_add = t * t * c.roll_to_bound_add;
   kick.forward = forward_change > 0.0f;
   return kick;
@@ -183,11 +161,11 @@ void spin_after_contact(Vec3& momentum, const BallConstants& c, size_t surface, 
   momentum.x = (target_x * scale * kBallInertia - momentum.x) * blend_xz + momentum.x;
   momentum.z = (target_z * scale * kBallInertia - momentum.z) * blend_xz + momentum.z;
 
-  const float t = ramp_up(fall_kmh, c.bound_to_rotation_speed_min_y[surface], c.bound_to_rotation_speed_max_y[surface]);
+  const float t = math::ramp_up(fall_kmh, c.bound_to_rotation_speed_min_y[surface], c.bound_to_rotation_speed_max_y[surface]);
   const float base_y = t * c.bound_to_rotation_add_rate_y[surface] + c.bound_to_rotation_base_y[surface];
   const float change_y = target_y * kBallInertia - momentum.y;
   const float strong = base_y * 2.5f;
-  const float blend_y = (base_y - strong) * (ramp_up(std::fabs(change_y), 0.0f, 0.01f) * 100.0f) / 100.0f + strong;
+  const float blend_y = (base_y - strong) * (math::ramp_up(std::fabs(change_y), 0.0f, 0.01f) * 100.0f) / 100.0f + strong;
   momentum.y = change_y * (blend_y > 1.0f ? 1.0f : (0.0f > blend_y ? 0.0f : blend_y)) + momentum.y;
 }
 
@@ -220,12 +198,12 @@ void touch_ground(BallState& ball, const BallState& start, const Vec3& spin, con
   float kick_rate = 1.0f;
   if (!simplified) {
     friction *= 1.0f - c.bound_check_friction_add_rate[surface] / 100.0f *
-                           ramp_up(down_kmh, c.bound_friction_speed_min, c.bound_friction_speed_max);
-    bounce *= c.bound_check_bound_add_rate[surface] / 100.0f * ramp_down(down_kmh, c.bound_bound_speed_min, c.bound_bound_speed_max) + 1.0f;
+                           math::ramp_up(down_kmh, c.bound_friction_speed_min, c.bound_friction_speed_max);
+    bounce *= c.bound_check_bound_add_rate[surface] / 100.0f * math::ramp_down(down_kmh, c.bound_bound_speed_min, c.bound_bound_speed_max) + 1.0f;
     kick_rate = 1.0f - static_cast<float>(c.bound_check_rotation_dec_rate) / 100.0f *
-                           ramp_up(down_kmh, c.bound_rotation_speed_min, c.bound_rotation_speed_max);
+                           math::ramp_up(down_kmh, c.bound_rotation_speed_min, c.bound_rotation_speed_max);
     const float fall_kmh = -to_kmh(arrival.y);
-    float spin_blend = ramp_up(fall_kmh, c.bound_to_rotation_speed_min_xz[surface], c.bound_to_rotation_speed_max_xz[surface]) *
+    float spin_blend = math::ramp_up(fall_kmh, c.bound_to_rotation_speed_min_xz[surface], c.bound_to_rotation_speed_max_xz[surface]) *
                            c.bound_to_rotation_add_rate_xz[surface] +
                        c.bound_to_rotation_base_xz[surface];
     bool top_spin = false;
@@ -264,6 +242,13 @@ void touch_ground(BallState& ball, const BallState& start, const Vec3& spin, con
 }
 }  // namespace
 
+Quaternion normalised(const Quaternion& q) {
+  const float squared = ((q.x * q.x + q.y * q.y) + q.z * q.z) + q.w * q.w;
+  if (squared == 0.0f) return {};
+  const float norm = std::sqrt(squared);
+  return norm > 0.0f ? Quaternion{q.x / norm, q.y / norm, q.z / norm, q.w / norm} : q;
+}
+
 void step_ball(BallState& ball, const BallConstants& constants, float dt, const BallStepOptions& options) {
   const BallState start = ball;
   const Vec3& p = start.position;
@@ -280,7 +265,7 @@ void step_ball(BallState& ball, const BallConstants& constants, float dt, const 
 
   const float ground = ground_height(ball.position, options.raised_pitch);
   if (moving && ground > ball.position.y) {
-    const size_t surface = start.surface < kPitchSurfaces ? start.surface : 1;
+    const size_t surface = start.surface >= 0 && start.surface < kPitchSurfaces ? static_cast<size_t>(start.surface) : 1;
     touch_ground(ball, start, w, constants, surface, ground, dt, options.simplified);
   } else {
     ball.velocity = {(ball.position.x - p.x) / dt, (ball.position.y - p.y) / dt, (ball.position.z - p.z) / dt};

@@ -1120,12 +1120,14 @@ Images from the lab run `sp1` (match numbers 7001 and 5), replayed with `replay_
 | throw-in | `me_sp1_02_k99`, 3 | 71 | all equal |
 | goal kick | `me_sp1_02_k98`, 11 | 120 | equal; one frame was read by the recorder in the middle of a step |
 | corner | `me_sp1_01_k18`, 5 | 140 | equal apart from the frame of the image itself (2 areas), two frames read in the middle of a step, and three frames of the value that is written twice per frame |
-| free kick shot | `me_sw3_01_k25` (match number 3, frame 36,619), 20 | 127, of them 33 after the kick | equal apart from three frames of the same value (where players 7, 8 and 9 look) |
+| free kick shot | `me_sw3_01_k25` (match number 3, frame 36,619), 20 | 165, of them 71 after the kick | equal apart from three frames of the same value (where players 7, 8 and 9 look) |
 
-The free kick run ends at frame 36,746 because the original then calls 0x1409D6C20, whose body lies among the relocated functions and is not on the project's list. The only reason is its call of `sqrtf`, an import that the list of
+The first free kick run ended at frame 36,746 because the original then calls 0x1409D6C20, whose body lies among the relocated functions and is not on the project's list. The only reason is its call of `sqrtf`, an import that the list of
 allowed library functions does not hold. The oracle refused it, as it should. **Since 2026-12-24 `sqrtf` is allowed** (user decision) and the oracle stops at a negative argument (`pesemu.py`; tests in `tests/tools/pesemu_relocated_test.py`). Zero, positive numbers, -0
 and NaN only return a value, read in the library's code (0x34CE0, version 10.0.19041.3636). Six bodies joined the list, 1,590 in all: 0x143FA8420, 0x1440ECF40, 0x14415B290, 0x1448EEC30, 0x15B6EE400 and 0x15B6EFA70. An earlier count here said seven; the
-seventh, 0x144046290, also calls `atan2f` and stays out. The free kick run has not been repeated yet.
+seventh, 0x144046290, also calls `atan2f` and stays out. Repeated with the new list, the run goes on to frame 36,784: 165 frames, the first
+127 equal to the earlier run, and against the recording only the three frames of the table differ. It then stops at the relocated body 0x143F56560 (stub 0x140511190), which is not on the list because it holds an indirect jump, a form that `classify_relocated.py` does
+not model. It was not read.
 
 The kick or throw lies inside the compared stretch each time.
 
@@ -1279,3 +1281,27 @@ The computer gives most of its restarts no power: 30 of 31 free kicks and 11 of 
 - Low free kicks without power (action kinds 19 and 22) are not compared.
 - Not read: how the computer chooses target, power, curl and lift, and how a person's controller reaches the stick value and the target.
 - PS4: `ps4ref.py win` has no pair for the four functions. The Windows code was clear and is checked by calls, so no PS4 reading was done.
+
+## 2026-12-25: the ball of recorded matches, and what recordings hold (slice A)
+
+Results of the port: `slice-a.md`. Facts about the original that came out of it:
+
+- **The end of the ball's frame waits (confirmed: machine code of 0x140424D70, 38 recordings).** The step of the match (match information +4528) decides whether anyone can touch the ball: in 20 to 22 and 3 yes, in 1 only for a scene that moves the ball or while
+  the match is stopped (+4885, or +141 of the options at registry +424), in all others only for a scene that moves the ball. Step 1 also clears the three landings, the three bounces and the landing on the pitch in the new path (0x1408709B0).
+- **Who has the ball (+668) is cleared by the contacts in every frame** (0x14086F870, 0x14086F88D) and set again at the end of the frame (0x140872200, only caller 0x140425D8E). On the way to a restart it stays 0.
+- **When two players touch the ball in one frame, the order of the teams matters** (105 frames with two or more players at the ball): the recorded target is that of one or the other order. The flag that decides (+597 of the team data) is read; that it means "had the ball last" is a **guess**.
+- **An obstacle contact can come in every frame:** a ball that rolls up the stands is reported there again and again (kind 12).
+
+What a recording of `me_record.ps1` holds, for later checks:
+
+- `touchN` is a word that says whether the record is set, then the 288 bytes of the kick record of player N. The state of play (`info.state`, `info.play`) is written after the ball has moved, so the ball of a frame saw the values of the frame before.
+- Not recorded: contacts with bodies and flags, the rotation of the hands, a player's height, the team flag +597, the whole path of the ball (only its end).
+- The recorder reads while the game runs. In 38 recordings 0.3 percent of the frames are read too late, in the middle of a frame, or missing. `pen1` holds no frames at all.
+
+Two rules that forced steps brought out (confirmed: machine code, watched in the running original, port equal in 208 whole frames):
+
+- **The rest flag of the ball (+659) is the "held in the hands" of the last frame.** 0x1408724A0 copies it before the physics of every frame; the report at the end of the frame (0x140872C10) sets it again.
+- **The rotation of the ball is rounded only when the ball is drawn:** the rest of the frame ran, the step is not 3, the match shows the ball (match information +6015 = 0) and a path was published (+10536).
+
+A steered player offline (image k99, one try, **probable**): with a cursor entry of a steered player copied onto player 5 of the computer's team, that player no longer makes the kick that the computer had decided (contact 115 frames after the image), so the entry
+takes the player away from the computer. The released SHOOT message of controller 0 in frames 95 and 118 did not make the player kick within 135 frames. Without the entry the message changes nothing. What else a message needs is not known. In `me_s5.dmp`, where a user steers, written messages do give kicks.

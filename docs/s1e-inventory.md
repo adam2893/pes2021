@@ -1,0 +1,159 @@
+# S1e package A: the manager's career in the original game
+
+Read on 2026-12-25. The plan is `docs/s1e-plan.md`. This file says what the original does, how sure we are, and which part of the career each change of post touches.
+
+**Evidence marks.** **S** = static only: read in the IDA decompile, and the fields, constants and calls named here were found again in the machine code (`asm_check.py`). **C** = agrees with captures of the running game. **E** = the original code was run in the emulator and compared. **L** = seen on the screen of the laboratory copy. Nothing in this file has been ported yet. "Guess" marks a meaning that was not read.
+
+**Cross-platform note.** Windows (PES2021.exe 1.01.00) was used for everything: the functions decompile cleanly there and it is the authority for Master League. The PS4 reference gives no usable partner for the user's coach components (`ClubUserCoachComponent`, `UserCoachAgentComponent`: no type information found; the club-offer generator has only candidate matches). No PS4 statement is used here.
+
+## 1. Calendar of the manager's career
+
+| Day | Event | What happens | Evidence |
+|---|---|---|---|
+| 9 May, 7 November | 13 | club offers, class 1: one club of the own league | S, C |
+| 13 June, 12 December | 13 | class 2: one club of another league of the own confederation, same division level | S, C |
+| 28 June, 30 December | 13 | class 3: renewal by the own club, one club of the own league, one club of another confederation | S, C |
+| 30 June, 31 December | 26 | last day to choose a club offer; a chosen change of club takes effect | S; the dates C |
+| 1 July (not 2020), 1 January | 3, 6 | computer clubs change coaches; the change takes effect 0 to 9 days later | S, C |
+| 4 August (not 2020) | 12 | national teams make offers; choice on the same day; it takes effect then | S; the date C |
+| every day | - | answer to the manager's own transfer request, end of offers past their date, moves that are due | S |
+
+Dates were compared in all captures (`calev.py`).
+
+## 2. Club offers (`0x140FA21B0`)
+
+- Candidates come from the league tables. The own row is the starting point: the next `n` clubs in table order are taken, and when there are too few, the ones before it. One of them is drawn with one draw (Xorshift128). `n` is 3 in class 1 and 2 otherwise.
+- Left out: clubs whose offer is still open, the club of the last season record, derby opponents and rivals, and clubs of the same league while the new season has not begun.
+- The renewal comes only when the winter window is over, the manager is not dismissed and the own club has no open offer.
+- Message 0x3B. The offer stays open until the next event-26 day.
+- **A renewal that is not answered has no effect** (C: four captures over 30 June; the manager stays).
+- **Captures:** 11 offers. Two renewals by the own club; the own-league clubs stand at places 2, 4, 2 and 2, the clubs of other leagues all at place 1, the place of the user's club. Place 4 fits as well: the club at place 2 already had an open offer. All 11 agree with the rule. The set a club was drawn from cannot be seen in a capture; the emulator has to show it (package C).
+- **Own request** ("Transfer Request" in Manager Offers, L): the answer comes on the later of today + 10 days and 45 days before the next window. If the wished club is ranked better than the own club, the chance to be refused grows with the difference of the ranks: accepted when a draw below 100 is lower than max(10, 100 - difference). Refusal: message 0x3C; otherwise the club makes an offer (0x3B). S.
+
+## 3. National teams (`0x140FA2D40`)
+
+- On 4 August from 2021: the manager's present national team always asks again. His own country asks after enough time or by a rule with rank and one draw. For the confederations, one team each is drawn from a rank window that follows the rank of his club.
+- In years after a World Cup qualification (year modulo 4 = 1) only qualified teams take part.
+- When offers were open and none was chosen, the present post ends the same day and the nation gets a free coach. **This is the only way to give up a national team. No text of the game offers to resign from a club or a nation**; leaving a club means accepting another one.
+- Club and national team can be held together.
+- The squad (23 players, EditData +0x1798AC8) is chosen anew when the post changed; on two kinds of international days injured players are replaced.
+- S only. No capture holds a national post.
+
+## 4. Dismissal (`MLUser_Dismissal` 0x141589B10)
+
+| Scene | When | Evidence |
+|---|---|---|
+| 33 | end of the season, objectives missed | condition E (S1d), effect S |
+| 149 ultimatum | from 2021, after round 5 of the league: points not above a limit of 7, 5, 2 or 0 by the club's rank class and its strength in the league | S |
+| 150 saved / 151 dismissed | after round 6 of the same league: won / not won | S |
+| 152, 153 | on 18 December (the day 14 days before event 6): poor objectives together with a bad place in the league | S |
+
+What it does: it marks the manager as dismissed, empties the club objectives, removes the messages 0x54 to 0x57 and posts 0x58. A national post ends at once.
+
+**A dismissal does not end the career, and the manager keeps the club on paper.** Until he takes another club, the club's matches are simulated, and there are no scenes, reports or renewal. On 30 June and 31 December the game does not go on until an offer is chosen (text 18219646). S.
+
+## 5. Computer clubs change coaches (`0x140FA1AF0`)
+
+- For every country: the first league with more than three clubs, its last three clubs without the user's, one of them drawn. The list is shuffled and three clubs are kept. They pass their coaches around in a ring, all on one day, today + a draw below 10.
+- A free coach (for a club or nation left by the manager) is drawn evenly from all coaches without a team, the manager's own second record left out.
+- The move: coach reference of the club (+0x28C), a new line-up in the way the new coach plays, the list of recent coaches, message 0x30.
+- **Captures:** 33 changes in 11 rings of three. For 22 changes the table is known: 21 clubs were among the last three. **One was not:** club 5206 (regulation 118, probe 70) stood 15th of 18, level on points with the 16th but better in both direct matches and in goals. That run began with a loaded save; a different order of the table after loading is a guess. Open (section 9).
+- **L:** the news of early July 2022 reported such a move in the laboratory copy.
+
+## 6. Coach of the year
+
+Five functions (`SpecialCoachTitleSet_*`) with 45 functions behind them, **all readable**. The unreadable body we had counted against this group (behind 0x140FD9990) belongs to a menu-flow class. Not read in detail yet (package B).
+
+## 7. What a change of post touches
+
+### 7.1 Change of club
+
+Order: the move is due → the club gets the manager's coach reference → `EventContractListener_ManagerJoins` 0x140FB9470 → club set-up (`Finance_UserClubSetup` 0x140EF9580), scouting, agents, sale object, coach component (0x140FACF60). All S.
+
+| Part of the career | Treatment | Detail | In the port |
+|---|---|---|---|
+| User flag of the club (+0x41D) | rebuilt | old club: computer; new club: user | `Team::user` |
+| Club job, club left, club of the setup | rebuilt | +0x1798AB0, +8, +0x1787AD4; +0x10 invalid | `club_job`, `manager_club` |
+| National post | preserved | not touched by a change of club | none yet |
+| Manager's history (10 rows for clubs) | extended | old row closed with today, new row opened; nothing is written when all rows are used | `job.since` only |
+| History per season (2,020 bytes each) | preserved | | `job.previous_club` |
+| Dismissal mark | reset | | none yet |
+| Series of wins and defeats | reset | all four counters | `streaks` |
+| Counter of seasons (three bits) | preserved | the mask leaves it | none |
+| Owner's objectives (100 rows of 44 bytes) | reset | when the new club's objectives are written is not read yet (package E) | `objectives` |
+| Two words +0x181C1A0, +0x181C1A8 | reset | meaning a guess: counters written after a user match | none |
+| Followers | rebuilt | total of the new club, previous total 0 | `followers` |
+| Own league, calendar type, first month of the season | rebuilt | August start or January start by the new league; every "this season" question depends on it | `season_month`, `august_start` |
+| Index of the last own match | reset | so the old club's ultimatum cannot go on | derived today |
+| 205 scene records | reset | as at the start of a season | `scenes` |
+| Messages | preserved | 0x2D is added; no handler removes others | `messages` |
+| Mailbox | preserved | no write found in the handlers read | `mailbox` |
+| Season value and fans | rebuilt | from the new club | `finance` |
+| Budgets | rebuilt | `Finance_InitBudgets`, with draws | `finance` |
+| Training table (100 rows) and its second table (82 rows) | rebuilt | emptied, then new entries for the new squad with draws | `training` |
+| Table of 100 rows of 20 bytes, 40 rows of 24 bytes | reset | meaning a guess: planned changes of training | partly `training_hold_key` |
+| Contracts he follows (40 + 100 rows), their dates | rebuilt | emptied, then the new squad's contracts entered | `deals` |
+| Loaned-out players of the new club | rebuilt | treated as part of the squad | `deals` |
+| Open negotiations | reset | every live round is closed; the sale object is told | `deals` |
+| Scouting targets (80) | partly preserved | a target stays when a live negotiation has the new club as buyer; the others go | `scout` |
+| Scouts' reports and component data | reset | | `scout` |
+| Squad meters and squad statistics | rebuilt | value of every player of the new squad, at most 100 | `squad_meter` |
+| Squad history | rebuilt | a new list with the date and the present squad | none |
+| Marks on all players (+0x13C bits 27, 28) | reset | | `Player` words |
+| Marks on the new squad (+0x148 bits 17, 18) | reset | | `Player` words |
+| Agents' and search object's own club | rebuilt | the club word | `agents` |
+| Store of the digest screen (+0x1836AB8) | mostly reset | 40 squad values: entries of 3 and less stay | none, presentation |
+| Pending events of players | reset by the next step | the daily step removes players who are not in the club | `player_events` |
+| Matches of the club | rebuilt | the game reads the records of the present club | `user_history` |
+| Left club | rebuilt | a free coach, a new line-up, message 0x30 | none yet |
+| Squads, tables, results, awards, rankings, market of all clubs | preserved | no write in the handlers | everything else |
+| Profile outside the career (counter 5, four stored records) | outside | lies in another object than the career | not planned (S2) |
+
+### 7.2 National post
+
+| | Taken or renewed (0x140FAD5F0) | Given up or lost (0x140FAD850) |
+|---|---|---|
+| User flag of the nation | user | computer |
+| National job, last national team | new; previous team | invalid; the team left |
+| History (10 rows) | new row | row closed |
+| Squad | chosen anew by the next daily step when the team changed | - |
+| Message | 0x31, also at a renewal | 0x30 for the free coach |
+| Club, objectives, budgets, training, scenes | preserved | preserved |
+
+### 7.3 Dismissal
+
+| Part | Treatment |
+|---|---|
+| Club job, squad, budgets, training, scouting, scenes' records | preserved |
+| Mark "dismissed" | set; ends with the next club |
+| Objectives; messages 0x54 to 0x57; one flag (+0x1795D3B) | reset |
+| National post | lost as in 7.2 |
+| Own matches | simulated while the mark is set |
+
+## 8. What this means for the port
+
+1. **Three ways to ask for the user's club** exist: `manager_club`, `club_job` and `user_team()` (the first team with the user flag), used in about 28 files. With a national team two teams carry the flag, so `user_team()` could return the nation. Package E starts by giving every reader one question for the club and one for the nation. This changes no result today, and the references prove it.
+2. One operation in one module performs a change of post. It calls the parts that already exist for the start of a career (budgets, training, squad meters, contracts), as the original does.
+3. **Rules and decisions stay apart**, as with the scenes: the rules list the open offers and the last day to choose; a separate policy chooses. A played career has no policy and waits.
+4. New in the career and in the save: national post, history rows, open offers with date and state, own request, dismissal mark, coaches of the clubs and free coaches, national squad.
+
+## 9. Open points
+
+| Point | Kind | Where |
+|---|---|---|
+| Club 5206 in the coach market | unexplained difference (1 of 22) | S1E-1, package B |
+| When a new club's objectives are written after a change on 31 December | not read | package E |
+| Meaning of a few reset words and of the second training table | guess | package E, else S1E-2 |
+| Whether the original can be saved while a scene waits (HOST-3) | runtime question; System > Save exists on the career home, which is reached before and after a scene | the session of section 10 |
+| National offers, change of post and dismissal at runtime | no capture | the session of section 10 |
+| Digest store and profile records | presentation, outside the career | S1E-3 |
+
+**Protected code:** none of the rules above needs a function that is not on the list of readable ones. The check followed all calls to depth 4 (up to 572 functions). It found one body that the award driver uses (behind 0x140FC7150, known since S1d) and one in the training rules (behind 0x141531250). Neither decides an offer, a change of post, a dismissal, the coach market or the national squad.
+
+## 10. Laboratory copy: loading a career without a person
+
+Tried on 2026-12-25, by agreement with the match-engine session. **It works.** A career save made under the normal account, copied into the documents of the laboratory account, is listed and loads. Keys alone led to the career home, to Manager Offers with its Transfer Request, to System > Save, and "Advance Time" ran several days in less than 40 seconds and came back without a question. The live saves and the original program were compared before and after and are unchanged; the laboratory account is back in its former state.
+
+The save stands on 4 July 2022, so the national offers of 4 August are one month away.
+
+Not tried yet: a match day, a scene, accepting an offer, and memory images in a career. The career menus have to be added to the list of known screens (pictures are kept).

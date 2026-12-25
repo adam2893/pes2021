@@ -1,9 +1,11 @@
 # Match engine handoff
 
-Updated 2026-12-24. Scope, decisions and criteria: `docs/me/README.md`. Evidence: `docs/me/findings.md`, `docs/me/animation.md`.
+Updated 2026-12-25. Scope, decisions and criteria: `docs/me/README.md`. Evidence: `docs/me/findings.md`, `docs/me/animation.md`.
 
 ## State
 
+- **Slice A, state:** contacts, kicks and the whole frame of the ball are portable C++ (`src/game/match/`). In five running matches the port took the place of the original for 384 frames without a difference. From the recorded kicks alone it carried the ball
+  through 38 recorded matches, 1,232,990 frames equal in every byte. `pes_host --data <dir> --kick <file>` plays one kick without the original. Players, their decisions and their animations are inputs until slices B and C.
 - **F2 done: the original match engine runs offline.** From one memory image the game's own code computes the following frames on the Mac, equal to the recorded
   match in every compared byte (507 frames with the ball at rest; 162 frames with a header and a volley; 331 frames with a corner, a goal kick and a throw-in; 165 frames with a free kick shot, apart from one value that the recorder read in the middle of a step). `src/tools/oracle/match_frames.py` runs frames, `src/tools/me/replay_frames.py` stores them as a run and compares them
   with a recording. Result, substitutions and limits: `findings.md`, "a whole frame offline".
@@ -32,18 +34,25 @@ Updated 2026-12-24. Scope, decisions and criteria: `docs/me/README.md`. Evidence
   other movement states, contacts, one goalkeeper. Nothing is ported.
 - Kick chain, player update chain, randomness, state blocks, set-piece data: read, not ported.
 - **Merged into master on 2026-12-24** (user decision 25 in `README.md`). `gates.sh` before the merge: tag me2, baseline ag3, 175 of 175 tests, both five-season audits equal to the reference, no input changed. The run on master after it (me2p)
-  gave the same result. The host does not use the ported ball yet. No change to `db/seeds/` or FINDINGS.md: moving names and findings there is a separate step that needs the user.
+  gave the same result. No change to `db/seeds/` or FINDINGS.md: moving names and findings there is a separate step that needs the user.
 
 ## Next
 
-1. A penalty against a real match: needs an image. The lab run `pn1` ended early, after one match without a penalty (number 21), because the VM crashed (`vm-lab.md`, "Crash of 24 December"). New plan: `-Options pk` in every run, so that a draw
-   ends in a shoot-out, with `-DumpKind 104:0` for the image. Running since 14:11 AEDT: `or1`, number 5 twice, Club Brugge against Genk in rain. Compress images before the daily backup (5 GB each). Launch functions of types 25 and 56 to 61: not read.
-2. The offline free kick runs for 165 frames (127 before `sqrtf` was allowed) and then stops at the relocated body 0x143F56560, which holds an indirect jump. The classifier does not model such jumps, so the body stays unread. Whether to model them is a question for the user when a
-   longer run after a shot is needed. 0x144046290 also stays out (`atan2f`).
-3. A later session with the user: match C and practice; needs a controller.
-4. Left for M3, reading only: the conditions of the other movement states, contacts, one goalkeeper. Sharp turns (with slipping and falling) and side steps are read (`animation.md`, "Which clip a sharp turn takes").
-5. Lab, prepared but not yet run in the game (`vm-lab.md`): kicks at an exact frame (`-Kicks`), a shoot-out after a draw, other teams and rain (`-Options`).
-6. Ask the user: names and findings into the shared lists; when M1 starts (`roadmap.md`, "Decisions that will need the user").
+Slice A (ball contacts and kicks) is the active work; criteria, results and limits: `slice-a.md`. Merging it into master needs the user.
+
+1. Emulator runs that wait for a free slot: made-up contacts with a holder set before the call; whole frames in every step of the match (`port_check.py frames ... <n>:steps`); header image k21 with the port in place of the original; the same with a deliberate fault,
+   which must fail; whole frames to the start of the next one on all six images, kept as replay files.
+2. Fault suites and number checks again, because the tests now also build `match_frame`, `ball_collision` and `geom`.
+3. A shot in open play in a real frame, if an image offers one.
+4. Merge master into the branch (S1d integration 2: references ag5, fd6, ia2ag5, save version 36), full gates, report with a new estimate for slices B to E, then ask for the merge.
+
+Later:
+
+- The offline free kick stops after 165 frames at the relocated body 0x143F56560, which holds an indirect jump; the classifier does not model these, so the body stays unread. 0x144046290 stays out too (`atan2f`). Whether to widen the classifier is a question for the user.
+- A penalty against a real match needs an image: `-Options pk` in lab runs, so that a draw ends in a shoot-out, with `-DumpKind 104:0`. The recordings of `pen1` hold no frames.
+- Scripted input: whether a written cursor entry and a kick message make a player kick, first offline.
+- Match C and practice with the user; needs a controller.
+- Ask the user: names and findings into the shared lists.
 
 ## Open questions
 

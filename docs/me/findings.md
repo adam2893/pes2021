@@ -1281,3 +1281,19 @@ The computer gives most of its restarts no power: 30 of 31 free kicks and 11 of 
 - Low free kicks without power (action kinds 19 and 22) are not compared.
 - Not read: how the computer chooses target, power, curl and lift, and how a person's controller reaches the stick value and the target.
 - PS4: `ps4ref.py win` has no pair for the four functions. The Windows code was clear and is checked by calls, so no PS4 reading was done.
+
+## 2026-12-25: the ball of recorded matches, and what recordings hold (slice A)
+
+Results of the port: `slice-a.md`. Facts about the original that came out of it:
+
+- **The end of the ball's frame waits (confirmed: machine code of 0x140424D70, 38 recordings).** The step of the match (match information +4528) decides whether anyone can touch the ball: in 20 to 22 and 3 yes, in 1 only for a scene that moves the ball or while
+  the match is stopped (+4885, or +141 of the options at registry +424), in all others only for a scene that moves the ball. Step 1 also clears the three landings, the three bounces and the landing on the pitch in the new path (0x1408709B0).
+- **Who has the ball (+668) is cleared by the contacts in every frame** (0x14086F870, 0x14086F88D) and set again at the end of the frame (0x140872200, only caller 0x140425D8E). On the way to a restart it stays 0.
+- **When two players touch the ball in one frame, the order of the teams matters** (105 frames with two or more players at the ball): the recorded target is that of one or the other order. The flag that decides (+597 of the team data) is read; that it means "had the ball last" is a **guess**.
+- **An obstacle contact can come in every frame:** a ball that rolls up the stands is reported there again and again (kind 12).
+
+What a recording of `me_record.ps1` holds, for later checks:
+
+- `touchN` is a word that says whether the record is set, then the 288 bytes of the kick record of player N. The state of play (`info.state`, `info.play`) is written after the ball has moved, so the ball of a frame saw the values of the frame before.
+- Not recorded: contacts with bodies and flags, the rotation of the hands, a player's height, the team flag +597, the whole path of the ball (only its end).
+- The recorder reads while the game runs. In 38 recordings 0.3 percent of the frames are read too late, in the middle of a frame, or missing. `pen1` holds no frames at all.

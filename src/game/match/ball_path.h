@@ -102,7 +102,7 @@ enum class Obstacle : uint8_t {
 
 // Who decided where the ball is in this frame. The numbers are the game's.
 enum class BallKeeper : int32_t {
-  Nobody = 0,   // no frame yet
+  Nobody = 0,   // since the contacts of this frame; stays on the way to a restart
   Flight = 1,   // the ball moves by itself
   Scene = 2,    // a scene or the preparation of a restart
   Player = 4,   // in the hands of a player or fixed to them

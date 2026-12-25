@@ -73,7 +73,7 @@ The recorded calls are replayed by the test `match_port`; the last column says h
 | The net | `goal_net` | 6,200 | 13 of 13 faults noticed; numbers: 787 of 1,259 (the face tables; rarely hit faces go unnoticed) |
 | Goal line: pitch, in the goal or beside it, and the net after it | `ball_frame` | 3,800 | with the line below |
 | **End of the ball's frame**: who holds the ball, touches, scenes, new path, report | `ball_frame` | 960 whole ends of a frame, 1,900 reports | 21 of 21 faults noticed; numbers: 23 of 51, the rest are starting values and limits at 0 |
-| **The whole frame of the ball**: published path, one step, obstacles, contacts, goal line, holder, touches, new path, report | `match_frame` | 114 frames of five running matches, see "Whole frames" | no fault suite yet |
+| **The whole frame of the ball**: published path, one step, obstacles, contacts, goal line, holder, touches, new path, report | `match_frame` | 114 frames of five running matches, see "Whole frames"; 1,232,990 recorded frames, see "The ball of recorded matches" | see "The ball of recorded matches" |
 
 "Numbers" is a stricter check: every number in the source is changed on its own (2 percent, or 1 for a whole number) and the replay must notice it. The changes that go unnoticed were read one by one. Most cannot matter: starting values that are
 always overwritten, limits at exactly 0, labels of kick types whose table rows are equal, integer rounding that hides the change. These real cases were not reached by any made-up call: the movement 2617 in zone 15, a lofted pass by a player who stands within 6 cm of the
@@ -104,7 +104,7 @@ method at 40) and the kind of aim (byte +9305), notes both, solves the kick, and
 | 27, 28 | | throw-in 0x14081C640 | ported |
 | 25 | | first touch of 6 to 10 km/h 0x1408145B0, the kick-off | ported |
 | 40 | | the ball stays where it is 0x140816C80, kind 17 | ported |
-| 11 | | slide tackle 0x14081B360 | not ported, slice D |
+| 11 | | slide tackle 0x14081B360 | not ported, with the tackles (slice C) |
 | 56 to 61, 65, 66, 68 | | goalkeeper: catch 0x140813010, punch 0x140815E00, deflect, scoop, block 0x1408108C0, snap under 0x140813330, punt 0x140816590, throw 0x140813C10, drop 0x140810650 | not ported, with the goalkeeper |
 | 18 | | dribbling: the state makes its own record (0x1407D74A0), kinds 6 and 7 | not ported, slice B |
 
@@ -141,7 +141,11 @@ The third value of the loft (byte +329 of the command) is the high kick in passe
 ### Order of a frame for the ball
 
 Watched in a running match (confirmed): publish the path of the last frame (0x1404335B0); empty the kick records (0x14058F0F0); advance the ball one step along the path (0x140424BC0 with 0x140870E90); hand its place to the physics engine and let that find contacts (0x1408724A0,
-0x141B985A0); the players' kicks, which still read the published path (0x1406EDCE0); contacts (0x14086D6F0); messages (0x140424D70); goal line and net (0x140425E20); touches, holder, scenes, new path and report (0x140425A90); picture and sound (0x1404258A0).
+0x141B985A0); the players' kicks, which still read the published path (0x1406EDCE0); contacts (0x14086D6F0); the end of the step (0x140424D70), which looks at goal line and net (0x140425E20) and then decides whether touches, holder, scenes, new path and report (0x140425A90) follow; picture and sound (0x1404258A0).
+
+Whether they follow depends on the step of the match (match information +4528, **confirmed** by the machine code and by recordings of every kind of restart): 20 to 22 is play, 22 in the running game; 3 puts the ball on its new place; 1 lets the last part of play run out:
+there the original forgets where the ball will land and goes on only when a scene moves the ball or the match is stopped. In all other steps, the way to a restart, the end runs only for a scene that moves the ball. So during a restart nobody can touch the ball, and it keeps the
+path it had. The contacts end with "nobody has the ball" in every frame (0x14086F870 and 0x14086F88D write 0 to the ball's +668); the end of the frame then says who has it. In the steps between two parts of play the 0 stays.
 
 ### Whole frames
 
@@ -169,6 +173,47 @@ itself also needs values that the original works out on the way, so it is compar
 
 285 areas of memory are compared in each frame: ball, path, players, their movements and generators, match information. The kick lies inside each stretch. So the port can carry the ball of a running match, with players, animations and rules of the original around it,
 and nothing in the match notices. The header (k21) is still to run, and no match offers a shot in open play yet.
+
+### The ball of recorded matches (A-9)
+
+`ball_follow.py` gives the port the kick records that the game wrote for its 22 players, frame by frame, and lets it carry the ball by itself: flight, bounces, rolling, goals, net, boards, two players at the ball, the new path. After every frame the port's ball is
+compared with the recorded one in every byte that both have (25 groups of fields). None of the eight matches recorded at night (`night1`) was used while developing.
+
+38 recordings, from a thousand frames to complete matches, two of them in the rain. Some repeat the same match on purpose (the experiments with equal start numbers), and a ball that lies still gives the same bytes again. So the numbers below are frames, not independent
+cases: 846,625 different states of the ball in 1,334,559 recorded frames, 13,970 different ones of 18,616 with a kick or touch, 29 recordings with a match of their own.
+
+| Frames | Result |
+|---|---|
+| 1,073,330 | free flight, bouncing, rolling or at rest: equal |
+| 14,998 | with a kick or touch: equal; in 105 frames of the recordings two or more players were at the ball |
+| 1,739 | goal frame, net or boards touched: equal |
+| 27,713 | in the hands of a player: equal, with the place of the hands as input |
+| 115,210 | placed by a scene or restart: equal, with the place as input |
+| **1,232,990** | **equal in all** |
+| 0 | different without a known reason |
+
+Counted apart, and never as equal:
+
+| Frames | Reason |
+|---|---|
+| 3,034 | contact with a body or a corner flag: recordings do not hold these contacts; the port takes the recorded ball and goes on |
+| 319 | goal, net, boards or stands met: 255 within 1 mm, 13 farther off (one by 20 cm, the others up to 22 mm), 51 met by one side only. 50 of the 51 are in the stands, where the ball rolls uphill and place and speed stay equal. The search for obstacles is behavioural, see below |
+| 3,689 | the recorder read the memory too late, in the middle of a frame, or left a frame out |
+| 95,342 | after one of these: the port waits until the game makes a new path, because a recording holds only the end of the current one |
+
+The longest stretch in which the port needed no help is 2,628 frames, 49 seconds. In about one frame in fourteen the recorded rotation was read before or after its rounding, so its last digit is compared with a tolerance; nothing else has one.
+
+This check found two gaps in the port that the made-up calls had not shown, both now ported: the end of the frame that waits during a restart, and the contacts that clear the holder of the ball. The made-up contacts had started after the original had
+cleared it.
+
+Test: `ball_follow` (one match with goals, 5 seconds). It can fail: `faults.py follow` puts 15 faults into the whole frame; see the verification log below for the count.
+
+The recordings of the 100 penalties (`pen1_01`) hold no frames and are not part of this.
+
+### One state (A-10)
+
+`MatchState` is plain values without pointers or padding. The test `match_state` plays 240 frames with kicks, bounces and boards from one snapshot: the same checksum in every frame, also with another match running in between and after the snapshot is put back in the middle.
+A counter or a place kept outside the state makes it fail (both tried).
 
 ### Search for obstacles
 
@@ -207,7 +252,7 @@ at 80 km/h and falls down the net. Shots, passes, high balls, free kicks, penalt
 - The ball is out only when the whole ball has crossed the line.
 - For a ball that hits the net from outside, the original compares the ball's place with its speed to name the part of the net. The name is often wrong; it changes nothing but the label.
 - The first player whose kick record says so holds the ball. A player attaches the ball to his hands for a throw-in; the ball then follows the place given by the player.
-- Not ported: which scene or restart places the ball, and the messages that depend on the phase of the match (0x140424D70). They belong to the match state and the scenes of later slices and are inputs here.
+- Not ported: which scene or restart places the ball, and what moves the match from one step to the next. They belong to the match state and the scenes of later slices and are inputs here.
 - Not studied: an outside force on the ball (`BallExternalForceRef`), who sets the ball's motion by message 20.
 
 ### Limits and findings of the passes

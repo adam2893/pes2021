@@ -6,7 +6,8 @@ watch: at every call of a ported function the port gets a copy of the memory fir
 outside: as watch (slow), and reports memory that the original changes outside the declared blocks.
 made-up: as watch, for calls with made-up values instead of frames (`frames` is their number, number:seed, or for kicks number:seed:methods).
 frames: the ball's part of whole frames: the port gets the ball as it was before the frame and what players and match give to it, and must end
-       with the same ball, path and report. Also says when something else changed the ball between two frames.
+       with the same ball, path and report. Also says when something else changed the ball between two frames. With <number>:steps the match is put
+        into another step (restart, scene runs out, play...) for the ball's part of each frame.
 swap:  the port runs instead of the original (only compared: functions with an input that is known after the call). The frames are stored as a run for match_report.py, to compare with a run without the swap.
 fault: as swap, with one number of the tuning constants changed in its last places: the comparison must then fail.
 
@@ -966,9 +967,12 @@ def return_sites(m: MatchFrames, function: int) -> list[int]:
 
 class BallFrames:
     """Collects what one frame gives to the ball, from its start (begin_ball_frame) to the end of control_ball, and compares the ball and its path when
-    the next frame starts: the port then carries on from exactly what the original has, frame after frame. The last frame is not compared."""
-    def __init__(self, c: PortCheck) -> None:
-        self.c, self.parts, self.done, self.sp = c, {}, None, 0
+    the next frame starts: the port then carries on from exactly what the original has, frame after frame. The last frame is not compared.
+    With `force` the match is in another step in each frame while the ball moves, and stands still in some."""
+    STEPS = b'\1\0', b'\3\0', b'\2\0', b'\1\1', b'\x08\0', b'\x14\0', b'\x15\0', b'\x16\1', b'\x16\0'
+
+    def __init__(self, c: PortCheck, force: bool) -> None:
+        self.c, self.parts, self.done, self.sp, self.force, self.frame, self.real, self.info = c, {}, None, 0, force, 0, b'', 0
         at = lambda address, work: c.m.mu.hook_add(UC_HOOK_CODE, lambda uc, *_: work(), begin=address, end=address)
         at(ORIGINALS['begin_ball_frame'].address, self.begin)
         at(ORIGINALS['advance_ball'].address, lambda: self.parts.update(step=advance_blocks(c)[-1]))
@@ -985,6 +989,13 @@ class BallFrames:
                 results[i] = results[i][:at] + self.c.m.read(blocks[i].address + at, 4) + results[i][at + 4:]
             self.c.compare('ball_frame', 0, blocks, results)
         self.parts, self.done = {'ball': [self.c.block(ball, BALL_OBJECT), self.c.block(path, BALL_PATH)]}, None
+        if self.force:
+            self.info = self.c.m.pointer(self.c.m.pointer(REGISTRY) + 624)      # set only inside a running frame
+            self.real = self.c.m.read(self.info + 4528, 1) + self.c.m.read(self.info + 4885, 1)
+            self._step(self.STEPS[self.frame % len(self.STEPS)])
+            self.frame += 1
+
+    def _step(self, step: bytes) -> None: self.c.m.write(self.info + 4528, step[:1]), self.c.m.write(self.info + 4885, step[1:])
 
     def control(self) -> None:
         b = control_blocks(self.c)
@@ -997,6 +1008,7 @@ class BallFrames:
         given = lambda blocks: [Block(0, b.data) for b in blocks]
         blocks = given(self.c.ball_world()) + p['ball'] + given([p['step']] + p['contacts'] + p['published'] + p['touches'] + p['end'])
         self.done = blocks, self.c.run_port('ball_frame', blocks)
+        if self.force: self._step(self.real)
 
 
 def watch_frames(c: PortCheck, count: int) -> None:
@@ -1247,7 +1259,7 @@ def made_up_contacts(c: PortCheck, ball: int, r: random.Random) -> None:
         m.write(ball + 100, floats(*place, *speed, *(r.gauss(0, r.choice((0.0, 0.002, 0.05))) for _ in range(3))))
         m.write(ball + 64, struct.pack('<ii', r.choice((0, 0, 1, 3)), r.randrange(22)))
         m.write(ball + 76, bytes(4) + floats(r.choice((0.0, 0.0, 1.0, u(0, 1)))))
-        m.write(ball + 648, struct.pack('<iiBBBBiiii', 255, r.choice((255, r.randrange(22))), 0, 0, 0, r.random() < 0.05, r.choice((0, 2)), r.randrange(4), 0, 0))
+        m.write(ball + 648, struct.pack('<iiBBBBiiii', 255, r.choice((255, r.randrange(22))), 0, 0, 0, r.random() < 0.05, r.choice((0, 2)), r.randrange(4), r.randrange(5), 0))
         m.write(info + 4528, struct.pack('<B', 5 if r.random() < 0.03 else r.choice((20, 40))))
         m.write(info + 4460, bytes(4))              # not in play: a hit on the goal then makes no sound
         m.write(mode, struct.pack('<H', 10 if r.random() < 0.05 else 0))
@@ -1887,8 +1899,8 @@ def main() -> None:
             make = made_up_frame_end if frame_end else made_up_touches if touches else made_up_open_kicks if set(c.calls_of) <= OPEN_KICKS else made_up_set_pieces if set(c.calls_of) <= {'launch_set_piece', 'set_piece_spin'} else made_up_set_piece_errors if 'add_set_piece_error' in c.calls_of else made_up_contacts if contacts else made_up_kicks if 'solve_kick' in c.calls_of else made_up_launches if 'launch_ball' in c.calls_of else made_up_flight
             for _ in range(int(count)): make(c, first, r)
         else:
-            if mode == 'frames': BallFrames(c)
-            watch_frames(c, int(frames))
+            if mode == 'frames': BallFrames(c, frames.endswith(':steps'))
+            watch_frames(c, int(frames.split(':')[0]))
         good = c.report()
         if c.record_limit:
             write_calls(sys.argv[8], c.recorded)

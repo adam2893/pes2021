@@ -6,7 +6,7 @@
 0x1406edce0	AnimePlayer_ContactStep	probable	no	on the touch event marks the kick record and has it filled
 0x1406e47a0	AnimePlayer_FillKickRecord	probable	no	switch over the action kind with one parameter function per kind
 0x140424bc0	BallControl_Update	probable	no	match::BallControl running slot
-0x140424d70	BallControl_ApplyTouches	probable	no	leads to 0x140425A90 and 0x140425010
+0x140424d70	BallControl_EndFrame	confirmed	no	goal line and net (0x140425E20), then the rest of the frame (0x140425A90) in the steps 20 to 22 and 3 of the match (+4528) or for a scene that moves the ball; step 1 forgets the landings; ported, 38 recordings equal
 0x140425010	BallControl_SolveTouches	probable	no	per touching player: solver, average of several, launch
 0x140865b80	KickSolver_InitContext	probable	no	builds the context used by 0x140865D70
 0x140865d70	KickSolver_Solve	probable	no	chooses a solver by kick record +88 and returns velocity and spin
@@ -292,3 +292,5 @@
 0x141afdf10	Motion_GetStep	probable	no	read; movement of the clip in one frame
 0x1406b03d0	Motion_GetTouchFrame	probable	no	read; frame of the numbered touch for a playing speed
 0x1408735e0	BallModel_WetPitchSpray	probable	no	read; only the drawn ball, random numbers of its own
+0x1408709b0	Ball_ForgetLandings	confirmed	no	clears the three landings, the three bounces and the landing on the pitch in the new path; only from 0x140424D70 in step 1 of the match; ported
+0x140872200	Ball_SetKeeper	confirmed	no	writes +668, who has the ball (0 nobody, 1 play, 2 scene, 4 hands); only caller 0x140425D8E at the end of the frame; the contacts (0x14086D6F0) write 0 themselves

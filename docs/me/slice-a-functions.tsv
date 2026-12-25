@@ -2,7 +2,7 @@
 0x140424bc0	197	ball	ported	match_frame	BallControl_Update
 0x140424c90	0	ball	understood	calls the contacts	
 0x140424cb0	186	ball	understood	creates the ball of a match	
-0x140424d70	396	ball	ported	ball_frame	BallControl_ApplyTouches
+0x140424d70	396	ball	ported	ball_frame	BallControl_EndFrame
 0x140424f00	103	ball	identified		
 0x140424fc0	78	ball	understood	message 20	
 0x140425010	2186	ball	ported	ball_control	BallControl_SolveTouches
@@ -86,7 +86,7 @@
 0x1408183c0	2929	helper	ported	shot	Shot_Solve
 0x140818f40	702	helper	ported	kick_choice	Kick_FillShotAtTeamMate
 0x140819200	8542	kick	ported	ground_pass	Kick_FillGroundPass
-0x14081b360	1094	kick	identified	later: tackle, slice D	
+0x14081b360	1094	kick	identified	later: tackle, slice C	
 0x14081b7b0	412	kick	ported	through_pass	Kick_FillPush
 0x14081b950	3300	kick	ported	through_pass	Kick_FillThroughPass
 0x14081c640	1440	kick	ported	restart_kicks	ThrowIn_GetFlightTime
@@ -129,7 +129,7 @@
 0x14086fc60	715	helper	ported	ball_contacts	BallContacts_ObstacleNormal
 0x14086fff0	35	ball	understood	creates the ball of a match	
 0x140870020	2439	ball	understood	creates the ball of a match	
-0x1408709b0	141	ball	understood	message 20	
+0x1408709b0	141	ball	ported	`ball_frame`: forgets the landings while the last part of play runs out	Ball_ForgetLandings
 0x140870a40	1103	ball	ported	ball_control	Ball_ApplyKick
 0x140870e90	3256	ball	ported	ball_motion	Ball_AdvancePath
 0x140871b50	143	ball	ported	ball_motion	Quaternion_Normalise
@@ -140,7 +140,7 @@
 0x140871da0	0	ball	ported	ball_control	Ball_BeginFrame
 0x1408720b0	191	ball	understood	message 20	
 0x140872170	0	ball	understood	message to the drawn ball	
-0x140872200	0	ball	understood	sets who holds the ball	
+0x140872200	0	ball	ported	`ball_frame`: sets who has the ball	Ball_SetKeeper
 0x140872210	0	ball	understood	the ball is held	
 0x140872240	0	ball	understood	message 20 sets the motion	Ball_SetMotion
 0x1408722c0	199	ball	ported	ball_control	Ball_SetState

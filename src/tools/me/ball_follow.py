@@ -9,7 +9,7 @@ Where a scene, a restart or a player's hands put the ball is input, too.
 usage: ball_follow.py <match_port library> [<recording prefix>...]
 Reads $PES_PRIVATE/me: follow/squads.bin (one recorded call of port_check.py frames: tuning values, pitch, and the players of the squads that all lab matches use), the collision
 files, and without a prefix one match with goals. Exit code 77 when they are not there.
-Exit code 1 when a frame differs for another reason than these.
+Exit code 1 when a frame differs for another reason than these, or when more than one contact in twenty with goal or boards is missing on one side.
 """
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ FIELDS = {'place and speed': (100, 124), 'spin': (124, 224), 'rotation': (224, 2
           'goal side': (60, 64), 'shield': (64, 68), 'last player': (68, 72), 'holder': (72, 76), 'recent contact': (80, 84), 'goal contact': (84, 96), 'line': (636, 648), 'kicker': (648, 652),
           'body': (652, 657), 'hit': (657, 658), 'body touched': (658, 659), 'resting': (659, 660), 'events': (660, 661), 'cause and keeper': (664, 672), 'special': (672, 673), 'deviation': (676, 692)}
 SCENE, HANDS = 2, 4
+STANDS = 12     # kind of obstacle
 NO_KICKS = struct.pack('<2iB3x', 0, 4, 255).ljust(288, b'\0') * 22
 
 
@@ -173,7 +174,7 @@ def follow(port: Port, blocks: list[bytearray], prefix: str) -> tuple[int, int]:
             elif want[657] and all(abs(a - b) < 0.001 for a, b in zip(struct.unpack_from('<9f', want, 100), struct.unpack_from('<9f', blocks[BALL], 100))):
                 count['goal, net or boards, within 1 mm (/s)'] += 1
             elif blocks[BALL][657] != want[657] and 5 <= max(blocks[BALL][657], want[657]):
-                count['goal, net or boards, touched only in the ' + ('game' if want[657] else 'port')] += 1
+                count[('stands' if STANDS in (blocks[BALL][657], want[657]) else 'goal, net or boards') + ', touched only in the ' + ('game' if want[657] else 'port')] += 1
             elif want[657]:
                 count['goal, net or boards, farther off'] += 1
                 print('  frame %d: hit %d, place off by %.3f m' % (f.number, want[657], math.dist(struct.unpack_from('<3f', want, 100), struct.unpack_from('<3f', blocks[BALL], 100))))
@@ -199,7 +200,10 @@ def follow(port: Port, blocks: list[bytearray], prefix: str) -> tuple[int, int]:
     print('%s: longest stretch without help %d frames' % (os.path.basename(prefix), longest))
     for kind, n in sorted(count.items()): print('  %-68s %6d' % (kind, n))
     for kind, n in wrong.most_common(8): print('  differs %4d times in: %s' % (n, kind))
-    return sum(n for kind, n in count.items() if kind.startswith('equal')), count['DIFFERENT']
+    met = sum(n for kind, n in count.items() if 'goal, net or boards' in kind)
+    lost = sum(n for kind, n in count.items() if kind.startswith('goal, net or boards, touched only'))
+    if lost > 1 and lost * 20 > met: print('  too many contacts with obstacles that only one side has')
+    return sum(n for kind, n in count.items() if kind.startswith('equal')), count['DIFFERENT'] + (lost > 1 and lost * 20 > met)
 
 
 def main() -> None:

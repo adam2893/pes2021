@@ -95,6 +95,29 @@ float shared_stride(const PlayerBody& body, const anim::AnimationData& animation
   return body.old_stride + (own - body.old_stride) * share_of(body.now.fade, rate);
 }
 
+// 0x141EB39A0, 0x141EB30C0: the steps go evenly from the first to a middle one and on to the last. The middle one lies between them where it brings
+// him nearest to the goal, and what is still missing is spread over all steps.
+PlayerBody::Glide start_glide(const BodyOrder::Glide& order, const Vec3& from) {
+  const float n = static_cast<float>(order.frames);
+  const Vec3 change = order.first - order.last, way = order.to - from, even = 0.5f * n * (order.first + order.last);
+  const float square = change.x * change.x + change.z * change.z;
+  const float middle = square == 0 ? 0.5f : std::clamp(((way.x - even.x) * change.x + (way.z - even.z) * change.z) / n / square + 0.5f, 0.25f, 0.75f);
+  const Vec3 reached = even + (middle - 0.5f) * (n - 1.0f) * 0.5f * change;
+  return {.first = order.first, .middle = order.last + middle * change, .last = order.last, .extra = 1.0f / n * (way - reached), .frames = order.frames, .settle = order.settle};
+}
+
+// 0x141EB1BF0, 0x141EB3BD0: the step of this frame, `own` being that of the clips.
+Vec3 glide(PlayerBody::Glide& g, const Vec3& own) {
+  if (g.frame < g.frames) {
+    const float at = g.frames == 1 ? 1.0f : 2.0f * static_cast<float>(g.frame) / static_cast<float>(g.frames - 1);
+    ++g.frame;
+    g.settling = g.settle;
+    return (at < 1.0f ? g.first + at * (g.middle - g.first) : g.middle + (at - 1.0f) * (g.last - g.middle)) + g.extra;
+  }
+  if (g.settling == 0) return own;
+  return own + static_cast<float>(--g.settling) / static_cast<float>(g.settle) * (g.last + g.extra - own);
+}
+
 }  // namespace
 
 void start_clip(PlayerBody& body, const ClipStart& start, float pace, const Performer& performer) {
@@ -147,7 +170,7 @@ BodyStep play_clips(PlayerBody& body, float pace, const Performer& performer) {
   return mixed(under, body.now.step, share);
 }
 
-void move_body(PlayerBody& body, PlayerMovement& motion, const MoveResult& asked, bool steers, const Performer& performer) {
+void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked, bool steers, const Performer& performer) {
   const auto turn_to = [&](float to, int32_t frames, bool long_way) {
     float turn = math::turn(math::wrapped_degrees(motion.facing), math::wrapped_degrees(to));
     if (long_way) turn += turn < 0 ? 360.0f : -360.0f;
@@ -160,12 +183,14 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const MoveResult& asked
   if (asked.facing) turn_to(*asked.facing, 1, false);
   if (asked.spin) turn_to(asked.spin->to, asked.spin->frames, asked.spin->long_way);
   if (steers && motion.memory.steer != 0) turn_to(motion.facing + motion.memory.turn_scale * motion.memory.steer / performer.rate, 1, false);
+  if (asked.ends_glide) body.glide = {};
+  if (asked.glide) body.glide = start_glide(*asked.glide, motion.position);
   if (asked.clip) start_clip(body, *asked.clip, motion.memory.pace, performer);
 
   const BodyStep way = play_clips(body, motion.memory.pace, performer);
   const float facing = motion.facing / kDegrees, c = std::cos(facing), s = std::sin(facing);
   const float size = std::clamp(performer.body, 0.9167f, 1.0833f);
-  const Vec3 step{size * (way.side * c + way.ahead * s), 0, size * (way.ahead * c - way.side * s)};
+  const Vec3 step = glide(body.glide, {size * (way.side * c + way.ahead * s), 0, size * (way.ahead * c - way.side * s)});
   motion.position_before = motion.position;
   motion.position = {motion.position.x + step.x, motion.position.y, motion.position.z + step.z};
   body.step = (body.step + 1) % static_cast<int32_t>(body.steps.size());

@@ -96,6 +96,26 @@ int main() {
   move_body(turner, motion, {}, false, kPlayer), move_body(turner, motion, {}, false, kPlayer);
   CHECK(!motion.spins && near(motion.facing, 5, 0.01f));
 
+  // A way to the ball replaces the clips' own: he arrives exactly, slowing down on the way, and then passes into the clip's step.
+  PlayerBody reaching;
+  motion = {};
+  asked = {};
+  asked.clip = ClipStart{.clip = 0};  // 1 m/s along z
+  asked.glide = BodyOrder::Glide{{0.3f, 0, 0.6f}, 6, {0, 0, 0.2f}, {0, 0, 0}, 2};
+  float last_step = 1;
+  for (int i = 0; i < 6; ++i) {
+    move_body(reaching, motion, asked, false, kPlayer);
+    CHECK(near(motion.position.x, 0.05f * static_cast<float>(i + 1)));  // what first and last step leave over is spread evenly
+    CHECK(motion.position.z - motion.position_before.z < last_step);
+    last_step = motion.position.z - motion.position_before.z;
+    asked = {};
+  }
+  CHECK(near(motion.position.z, 0.6f));
+  move_body(reaching, motion, {}, false, kPlayer);
+  CHECK(near(motion.position.x - motion.position_before.x, 0.025f));
+  move_body(reaching, motion, {}, false, kPlayer);
+  CHECK(near(motion.position.x, motion.position_before.x) && near(motion.position.z - motion.position_before.z, 1 / kRate));
+
   // Over the pitch: 90 degrees is along x; tall players step further, up to a limit.
   PlayerBody tall;
   motion = {};

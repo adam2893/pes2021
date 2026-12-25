@@ -213,14 +213,27 @@ struct MoveSituation {
 };
 
 // What one frame of movement asks of the body.
-struct MoveResult {
-  MoveMemory memory;
+// What the rules and the actions ask of a player's body in one frame (carried out by move_body).
+struct BodyOrder {
   std::optional<ClipStart> clip;
-  std::optional<MoveState> state;
   std::optional<float> facing;     // at once
   struct Spin { float to = 0; int32_t frames = 0; bool long_way = false; };
   std::optional<Spin> spin;        // the body turns to this direction in so many frames
   bool ends_spin = false;
+  // A way over the pitch that replaces the clips' own: to a place in so many frames, with a given first and last step (metres per frame).
+  struct Glide {
+    Vec3 to;
+    int32_t frames = 0;
+    Vec3 first, last;
+    int32_t settle = 0;            // afterwards the last step passes into the clips' own in so many frames
+  };
+  std::optional<Glide> glide;
+  bool ends_glide = false;
+};
+
+struct MoveResult : BodyOrder {
+  MoveMemory memory;
+  std::optional<MoveState> state;
   std::optional<float> way;        // PlayerMovement::way
 };
 

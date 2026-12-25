@@ -1,8 +1,8 @@
 // The player's body (player_body.h) against recorded matches: with the clips that the game started, does he go where the game took him?
 //
 // usage: body_check <rows of body_record.py>... [print=<n>] [detail=1] [from=<player>,<frame>]     needs PES_DATA (the game's Data folder)
-//        body_check chain <rows of body_trace.py>... [print=<n>]     frames of the emulator, where the turns are known: once the clips of a player are
-//        known he goes on for as long as he only moves, without being put back to the original's place
+//        body_check chain <rows of body_trace.py>... [print=<n>] [detail=1]     frames of the emulator, where the turns are known: once the clips of a player are
+//        known he goes on, without being put back to the original's place
 // Every frame is one step from the recorded place and direction. Turns to a fixed direction are not in the recordings: the frames themselves have to show
 // them (docs/me/slice-b.md, B2).
 #include <algorithm>
@@ -79,8 +79,15 @@ struct Asked {  // a row of body_trace.py
   int32_t frames;
   uint32_t long_way;
   float pace, body, rate, x, z, facing;
+  uint32_t shift;
+  float goal[2];
+  int32_t shift_frames;
+  float first[2], last[2];
+  int32_t after;
+  float factor;
+  int32_t state, ease;
 };
-static_assert(sizeof(Asked) == 80);
+static_assert(sizeof(Asked) == 128);
 
 // Clips of moving and standing: the rows of the movement rules, and the runs.
 std::vector<bool> movement_clips(const anim::AnimationData& animation) {
@@ -95,18 +102,21 @@ std::vector<bool> movement_clips(const anim::AnimationData& animation) {
 
 int chained(const anim::AnimationData& animation, std::span<char*> names) {
   const std::vector<bool> movement = movement_clips(animation);
-  int print = 0;
+  int print = 0, detail = 0;
   std::map<int, std::vector<std::array<float, 2>>> drift;  // by tenths of a second since he was last put in place
   std::vector<std::array<float, 2>> steps;
+  std::vector<std::array<float, 2>> ball;
+  std::map<uint32_t, int> unknown;  // shifts that are not modelled
   float metres = 0;
   for (const char* name : names) {
-    if (std::sscanf(name, "print=%d", &print) == 1) continue;
+    if (std::sscanf(name, "print=%d", &print) == 1 || std::sscanf(name, "detail=%d", &detail) == 1) continue;
     std::ifstream in(name, std::ios::binary);
     struct Known {
       PlayerBody body;
       PlayerMovement motion;
       Asked row{};
       int frames = -1, chained = -1;  // since the first start that is seen; since he goes by himself
+      bool ball = false;              // a clip that is not for moving
     };
     std::array<Known, 22> known;
     std::array<Vec3, 22> places{};
@@ -122,7 +132,8 @@ int chained(const anim::AnimationData& animation, std::span<char*> names) {
         ClipStart start{.clip = row.clip, .mirrored = row.mirrored != 0, .fade = row.fade, .speed = row.speed, .from = row.from, .start = row.how};
         if (row.asked & 2) start.run_set = static_cast<RunSet>(row.clip), start.clip = kRunClips.at(static_cast<size_t>(row.clip))[2], start.run_phase = row.from, start.speed = 1.0f;
         const bool moves = (row.asked & 2) != 0 || movement.at(static_cast<size_t>(row.clip));
-        if (!moves || (k.frames < 0 && row.how >= 2)) {  // for the ball, or in step with something unknown
+        k.ball = !moves;
+        if (k.frames < 0 && row.how >= 2) {  // in step with something unknown
           k.frames = k.chained = -1;
           continue;
         }
@@ -132,6 +143,9 @@ int chained(const anim::AnimationData& animation, std::span<char*> names) {
       }
       asked.ends_spin = (row.asked & 8) != 0;
       if (row.asked & 4) asked.spin = MoveResult::Spin{row.to, row.frames, row.long_way != 0};
+      asked.ends_glide = (row.shift & 64) != 0;
+      if (row.shift & 1) asked.glide = MoveResult::Glide{{row.goal[0], 0, row.goal[1]}, row.shift_frames, {row.first[0], 0, row.first[1]}, {row.last[0], 0, row.last[1]}, row.shift & 8 ? row.after : 0};
+      if (row.shift & (2 | 4 | 16 | 32) || row.ease != 0) k.frames = k.chained = -1, ++unknown[row.shift];
       if (k.frames < 0) continue;
       ++k.frames;
       if (k.chained < 0) k.motion.position = {old.x, 0, old.z}, k.motion.facing = old.facing;
@@ -150,13 +164,20 @@ int chained(const anim::AnimationData& animation, std::span<char*> names) {
       const float off = std::hypot(k.motion.position.x - row.x, k.motion.position.z - row.z), turned = std::fabs(math::turn(k.motion.facing, math::wrapped_degrees(row.facing)));
       const float step = std::hypot((k.motion.position.x - before.x) - (row.x - old.x), (k.motion.position.z - before.z) - (row.z - old.z));
       const float turn = std::fabs(math::turn(math::turn(facing_before, k.motion.facing), math::turn(math::wrapped_degrees(old.facing), math::wrapped_degrees(row.facing))));
-      steps.push_back({step, turn});
+      (k.ball ? ball : steps).push_back({step, turn});
       metres += std::hypot(row.x - old.x, row.z - old.z);
       drift[k.chained / 27].push_back({off, turned});
       if (print > 0 && (step > 0.0001f || turn > 0.05f)) {
         --print;
-        std::printf("%s %u player %u chained %d asked %u clip %d old %d age %d: step off %.3f mm, turn off %.3f; place off %.2f mm, facing off %.3f; spin %d/%d\n", name + std::max<long>(0, static_cast<long>(std::strlen(name)) - 8), row.frame, row.player, k.chained,
-                    row.asked, k.body.now.clip, k.body.before.clip, k.body.now.fade.age, 1000 * step, turn, 1000 * off, turned, k.body.spin_frame, k.body.spin_frames);
+        std::printf("%s %u player %u chained %d asked %u clip %d old %d age %d state %d shift %u glide %d/%d: step off %.3f mm, turn off %.3f; place off %.2f mm, facing off %.3f; spin %d/%d\n", name + std::max<long>(0, static_cast<long>(std::strlen(name)) - 8), row.frame, row.player, k.chained,
+                    row.asked, k.body.now.clip, k.body.before.clip, k.body.now.fade.age, row.state, row.shift, k.body.glide.frame, k.body.glide.frames, 1000 * step, turn, 1000 * off, turned, k.body.spin_frame, k.body.spin_frames);
+        if (detail) {
+          const float f = facing_before / kDegrees, c = std::cos(f), n = std::sin(f), dx = row.x - old.x, dz = row.z - old.z;
+          std::printf("    he goes %.1f %.1f (to his side, ahead; mm); clips: now %.1f %.1f turn %.2f (mirrored %d, time %.3f), before %.1f %.1f turn %.2f (mirrored %d, time %.3f, age %d of %.1f), older %d, oldest %.1f %.1f; facing %.2f to %.2f\n",
+                      1000 * (dx * c - dz * n), 1000 * (dx * n + dz * c), 1000 * k.body.now.step.side, 1000 * k.body.now.step.ahead, k.body.now.step.turn, k.body.now.mirrored, k.body.now.time, 1000 * k.body.before.step.side,
+                      1000 * k.body.before.step.ahead, k.body.before.step.turn, k.body.before.mirrored, k.body.before.time, k.body.before.fade.age, k.body.before.fade.seconds * row.rate, k.body.left_count,
+                      1000 * k.body.left[0].step.side, 1000 * k.body.left[0].step.ahead, old.facing, row.facing);
+        }
       }
     }
   }
@@ -165,7 +186,9 @@ int chained(const anim::AnimationData& animation, std::span<char*> names) {
     for (const auto& e : v) s.place.push_back(e[0]), s.facing.push_back(e[1]);
     s.print(title);
   };
-  line("each step", steps);
+  line("each step, moving", steps);
+  line("each step, else", ball);
+  for (const auto& [kind, n] : unknown) std::printf("not modelled: shift %u, %d times\n", kind, n);
   for (const auto& [part, v] : drift) line(("place after " + std::to_string(part / 2) + (part % 2 ? ".5 s" : ".0 s")).c_str(), v);
   std::printf("%.0f m\n", metres);
   return 0;

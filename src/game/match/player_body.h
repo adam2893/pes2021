@@ -1,6 +1,6 @@
 // From body clips to the pitch: plays a player's clips, mixes them, and moves and turns him as far as they carry him.
 // Source: PES2021.exe 1.01.00, the rules found in the animation engine (docs/me/animation.md, "From clips to the pitch"; 0x141EB4650, 0x141B109C0,
-// 0x141AEE290, 0x141AEE840, 0x141EB1A50) and checked against recorded matches (body_check).
+// 0x141AEE290, 0x141AEE840, 0x141EB1A50, 0x141EB1BF0) and checked against recorded matches (body_check).
 // fidelity: behavioural. The engine's own mixing of whole skeletons is not reproduced, only what it does to place and direction of the player.
 #pragma once
 
@@ -51,12 +51,18 @@ struct PlayerBody {
   float old_stride = 1.0f;         // seconds of the stride of `before` when `now` started
   float spin_from = 0, spin_turn = 0;  // a turn to a fixed direction, evenly in so many frames; it replaces the turn of the clips
   int32_t spin_frames = 0, spin_frame = 0;
+  struct Glide {                       // BodyOrder::Glide while it goes on
+    Vec3 first, middle, last, extra;   // steps; `extra` is added to each, so that he arrives
+    int32_t frames = 0, frame = 0;
+    int32_t settle = 0, settling = 0;
+  } glide;
   std::array<Vec3, 10> steps{};    // over the pitch, the newest at `step`
   int32_t step = 0;
 };
 static_assert(std::is_trivially_copyable_v<PlayerBody>);
 static_assert(sizeof(PlayingClip) == 5 * sizeof(float) + sizeof(Fade) + sizeof(BodyStep));
-static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 7 * sizeof(float) + 10 * sizeof(Vec3));
+static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 7 * sizeof(float) + sizeof(PlayerBody::Glide) + 10 * sizeof(Vec3));
+static_assert(sizeof(PlayerBody::Glide) == 4 * sizeof(Vec3) + 4 * sizeof(int32_t));
 
 struct Performer {
   const anim::AnimationData& animation;
@@ -70,8 +76,8 @@ void start_clip(PlayerBody& body, const ClipStart& start, float pace, const Perf
 // Plays one frame of the clips. `pace` is for a run.
 BodyStep play_clips(PlayerBody& body, float pace, const Performer& performer);
 
-// One frame: starts what the movement rules ask for, plays, and moves and turns the player. `steers`: his action steers him (MoveMemory::steer).
-void move_body(PlayerBody& body, PlayerMovement& motion, const MoveResult& asked, bool steers, const Performer& performer);
+// One frame: starts what the rules or his action ask for, plays, and moves and turns the player. `steers`: his action steers him (MoveMemory::steer).
+void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked, bool steers, const Performer& performer);
 
 // Match frames the present clip has played, as the rules count them (MoveSituation::clip_frames).
 int32_t frames_played(const PlayerBody& body, const Performer& performer);

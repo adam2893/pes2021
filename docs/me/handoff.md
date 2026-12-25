@@ -40,7 +40,7 @@ Updated 2026-12-25. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 
 Slice A (ball contacts and kicks) is accepted and merged (2026-12-25): `slice-a-report.md`, criteria and results `slice-a.md`, open items `docs/s1b-obligations.md` (section "Match engine"). **Slice B is active** (decisions 37 to 44 in `README.md`).
 
-Slice B begins with a count of everything the functions of M3 and M4 call, because the count of slice A was too small by a factor of 3.6. Then: animation files read at run time, running and turning, dribbling and trapping, kick by controller.
+Slice B is investigated, not started (2026-12-25): `slice-b.md` holds the functions, packages B1 to B9, criteria, the switch-off test and the estimate; `slice-b-functions.tsv` the list. The port begins after the user has approved the plan. First package: the game data files, then clip to pitch.
 
 Later:
 

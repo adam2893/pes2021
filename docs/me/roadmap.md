@@ -184,7 +184,7 @@ M5 and M7 are about 60 percent of the instructions counted below. They come late
 - Size: the ported part is under 1 % of the player update. The pace of M1 and M2 decides whether M5 and M7 are realistic as exact ports. If not, the user decides about a behavioural standard with a written acceptance test (guide 18.5).
 - Exactness holds for the library version and the floating-point settings of F1. Other processors must pass the same tests.
 - Mods that patch the executable cannot carry over; mods of data files and Lua scripts can (guide, three tiers).
-- Slice A is done. What it covered, what it taught about size and pace, and a new estimate for slices B to E: `slice-a-report.md`.
+- Slice A is done. What it covered, what it taught about size and pace, and a new estimate for slices B to E: `slice-a-report.md`. For slice B the count of 2026-12-25 replaces it: `slice-b.md`.
 
 ## Second VM: closed
 

@@ -44,7 +44,7 @@ S1b is closed (`docs/s1b-closure-report.md`). Every open item has a milestone he
 
 ## Match engine: handed over at the acceptance of slice A (2026-12-25)
 
-Slice A (ball contacts and kicks) is accepted within its scope (`docs/me/slice-a-report.md`). Slices: `docs/me/roadmap.md`. None of these reopens slice A; each is looked at again only when its slice needs it.
+Slice A (ball contacts and kicks) is accepted within its scope (`docs/me/slice-a-report.md`). Slices: `docs/me/roadmap.md`. None of these reopens slice A; each is looked at again only when its slice needs it. ME-B: found while slice B was investigated (`docs/me/slice-b.md`).
 
 | Id | Item | Kind | Slice |
 |---|---|---|---|
@@ -62,6 +62,12 @@ Slice A (ball contacts and kicks) is accepted within its scope (`docs/me/slice-a
 | ME-A12 | The steps of a match (restart, new place, stop) and the scenes that place the ball are inputs | open | E |
 | ME-A13 | Which goals, boards and stands belong to a stadium | open | E, with the host |
 | ME-A14 | Two relocated functions stay unread, one calls `atan2f`, one holds an indirect jump (0x144046290, 0x143F56560); the offline free kick stops there after 164 frames | blocked, decision of the user | when a slice needs them |
+| ME-B1 | A skill move by script: offline the game reads message 0x5C and does not start the move; the reason is not known | open | B, package B8 |
+| ME-B2 | 0x1406F19F0 (2,851 instructions of its own) changes the match state; what it does is not read | open | B, package B2 |
+| ME-B3 | One method of the "super cancel" (0x1408B66B0) lies in the relocated area and is not on the approved list | blocked | B: built from its visible effect, or stops with an error |
+| ME-B4 | The mixing of clips is planned as behavioural (0.1 mm per step); the original uses its general animation engine | accepted limit if the user approves the plan | B |
+| ME-B5 | Recordings hold only 60 of 315 skill move clips and 5 of 112 clips of dribbling with side steps | gap in the material | B, one scripted lab match |
+| ME-B6 | Functions left out because nothing changed when they were switched off for 12 frames (`docs/me/slice-b.md`); three of them are tested again in a trap and a dribble | check | B |
 
 ## Session 145 updates
 

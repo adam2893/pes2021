@@ -1,0 +1,174 @@
+# Slice B: player movement and ball control (M3 in part, M4)
+
+Investigation of 2026-12-25, before any port. Track C. Base: decisions 37 to 44 in `README.md`. Goal: one player who walks, runs, turns, dribbles, traps and kicks on command, in portable code, together with the ball and the kicks of slice A.
+Status: **investigated, not started**. The user approves the plan below before the port begins. Words of confidence: confirmed (read and seen or run), probable, guess. Functions one by one: `slice-b-functions.tsv`.
+
+## How a steered player gets through a frame
+
+Read in the machine code and seen in traces of offline frames (**confirmed** unless marked).
+
+| Step | Function | What it does | Belongs to |
+|---|---|---|---|
+| 1 | 19 classes `match::pad::ThinkUnit*` | buttons and sticks become one message: type, direction in degrees, strength in 127ths, extras | B, commands |
+| 2 | 0x1404294C0, 0x140927600 | the message reaches the player on whom the controller's cursor stands | B, commands |
+| 3 | 0x140929A00 | what the computer would do with this player; runs for steered players too | D. For a steered player B takes only the actions below |
+| 4 | 0x14092A340, 0x14092C9F0 | the message type chooses the action (table 0x1426468F0) and overrides step 3; classes `match::player::Action*` fill the **action request** | B, actions |
+| 5 | 0x1409F4DB0, 0x1409307C0 | direction and strength go into the request, some requests are refused or delayed | B, commands |
+| 6 | 0x1409F4D40 | where the player looks | B, clip to pitch |
+| 7 | 0x1406E5FC0 | the request goes to the present state (`match::anime::action::*`: move, step move, dribble, trap, feint and others), which picks the clip | B, movement and ball control |
+| 8 | 0x1406B8340, 0x1406BA900 | movement states: 24 of them, one function each | B, movement |
+| 9 | 0x141AF52B0, 0x141AF61C0, 0x141EB4650 (with 0x141AEF890) | the animation engine starts, runs and mixes the clips | B, own version (see "Exact or behavioural") |
+| 10 | 0x1409F1640 | the new position from the root of the clips; the touch of the ball | B; the touch itself is slice A |
+
+**The border.** Everything behind the action request (steps 7 to 10) is the same for a steered player and for a computer player. So the action request is the seam: slice B replaces what lies behind it for all outfield players, and slice D later only has to
+produce requests. The swap test uses the same seam.
+
+**Messages of movement** (**confirmed**: read; dribbling and passing also run offline, see below): without the ball 0x34, with button 11 0x35, with button 9 0x37; with the ball 0x46, with button 11 0x47, with button 9 0x4A, and 0x44 when only the second
+stick is moved. That button 11 is the sprint and button 9 the slow pace is **probable**: offline the same player reaches 17 km/h with the ball after 60 frames of 0x47 and 13 km/h after 60 frames of 0x46 (that run held a refused skill command in frames 39 to 42). All movement messages pack the direction in bits 0 to 8 and the strength in bits 9 to 15 of the word at byte 4. Skill moves are message 0x5C: direction (bytes 4, 5), strength (8), number of the skill 0 to 43 (9), side (bit 0 of byte 10). Which stick movement gives which skill
+is looked up in a list of entries of 292 bytes (**confirmed**); that the list comes from a data file is **probable**.
+
+## Size
+
+Static call graph from the entry functions; slice A, goalkeepers, the computer's own choice and the animation engine cut off. This is an upper limit: it holds every state that could be reached from these functions.
+
+| Part | Functions | Instructions | Ran: functions | Ran: instructions |
+|---|---|---|---|---|
+| B1 game data | 435 | 17,654 | 16 | 86 |
+| B3 movement, 24 states | 339 | 40,190 | 219 | 12,208 |
+| B2 clip to pitch, corrections, look | 444 | 39,319 | 240 | 13,712 |
+| B5 dribbling | 239 | 48,505 | 37 | 1,978 |
+| B7 trapping | 334 | 32,225 | 55 | 2,204 |
+| B8 skill moves | 68 | 14,795 | 2 | 4 |
+| B4 commands | 267 | 21,132 | 82 | 4,140 |
+| B5, B8 actions: move, dribble, skill move | 64 | 7,004 | 8 | 191 |
+| B7 action: receive the ball | 131 | 18,079 | 53 | 4,780 |
+| B6 actions: shot, short and long pass | 113 | 20,307 | 24 | 2,601 |
+| **all** | 2,434 | 259,210 | 736 | 41,904 |
+
+Each function is counted once, in the first part that needs it.
+
+- "Ran" counts what was executed for outfield players in six match images and two steered scenes, mostly in their first frame. It is a low lower limit: no trap and no skill move happened, and the tool missed code in later frames (repaired since, not repeated).
+- **Slice A for comparison:** 53,276 instructions identified, 47,286 ported.
+- The earlier figure of 60,798 for slice B counted the entry functions only.
+- Reading of the running part is far ahead of the rest: highest speed, change of speed, steering, 12 of 24 movement states, turns, slips and the way from clip to position are read, the numbers among them compared with the original (`animation.md`).
+
+**Which functions matter for the match** (offline test: one function of the original returns at once, all recorded areas of 22 players and the ball are compared over 12 frames, two images):
+
+| Function | Size with callees | Switched off | Consequence |
+|---|---|---|---|
+| 0x1409F4D40, where the player looks | 6,970 | place of the look at once, positions from frame 2 | in slice B |
+| 0x1406F19F0, meaning not read | 14,838 | body values in frame 2, a position in frame 11 | in slice B, read early |
+| 0x1406F6790, notes and counters of the action | 3,179 | body values, positions from frame 2 | in slice B |
+| 0x1406EF340 and 0x1409F1E70, late part of the step | 990 and 8,410 | the ball in frame 1 | in slice B |
+| 0x1406CBC10, lean of a runner | 215 | positions from frame 5 | in slice B |
+| 0x1406F8B20 | 6,956 | nothing in one image, positions from frame 5 in the other | in slice B |
+| 0x1408C4EA0 and 0x140431DC0, players against each other (**probable**) | 887 and 377 | positions in frame 1 and 2 | slice C |
+| 0x142106110, changes requests after the message | 6,193 | actions of two computer players from frame 2 | slice D, unless it touches a steered player |
+| 0x1406FBE30, 0x1408C42B0, 0x14092F390 | 2,062, 240, 230 | nothing (the first in both images, the others in one) | left out |
+| 0x1406FF2E0, 0x1406F8060, 0x1408C48C0 | 2,469, 227, 4,021 | nothing in one image; the first acts only while a ball is being taken | tested again in a trap and a dribble before they are left out |
+
+"Nothing" holds for these 12 frames, not for every situation.
+
+## What belongs to slice B and what does not
+
+| Asked for | In slice B | Later |
+|---|---|---|
+| walking, running, sprinting, acceleration, slowing down, turning, change of direction, transitions | all of it, for outfield players | goalkeeper movement 0x140714AD0 (24,254 instructions): C |
+| dribbling, close control | the three dribble states and the ball touches in them | being tackled while dribbling: C |
+| receiving and trapping | trap state, choice of the trap, its error | who runs for the ball among team-mates: D |
+| feints and skill moves | states Feint and KickFeint, table of commands | which skill the computer chooses: D |
+| choice of clips, transitions, mixing | all that moves the player or times a touch | upper-body layers, faces, hands: presentation |
+| foot placement, body position, timing of contact | place and frame of the contact, correction of the root towards the ball | exact joints for drawing: presentation |
+| attributes | Speed, Acceleration, balance, ball control, dribbling, tight possession, body size, energy, as far as these functions read them | |
+| controller commands | run, sprint, slow, dribble, trap, skill, short and long pass, shot | through pass (16,052 instructions more, needs team-mates): D; team commands: D |
+| stumbling, falling, shoulder contact (`Stagger`, `FallDown`, `Jostle`, `Dodge`) | falls in a sharp turn only | needs an opponent: C |
+
+## Packages
+
+Hours are my own working time at the measured pace of slice A (4,400 instructions per hour, tests and documents included), for 60 to 75 percent of the static size; waiting for usage limits is not included.
+
+| | Package | Needs | Hours | Check |
+|---|---|---|---|---|
+| B1 | **Game data:** clips (root and the joints of the feet), motion records, selection tables, command table of the skills, read at run time through the virtual file system | nothing | 3 | every record against the original's readers: exhaustive |
+| B2 | **Clip to pitch:** clock of the clips, crossfades, mixing of two paces, correction towards the ball, position and heading | B1 | 5 to 7 | 24 million recorded player frames; one-step error |
+| B3 | **Movement:** movement request, pace, steering, 24 states, turns, slips | B1, B2 | 6 to 7 | function level; clip sequence of the recordings |
+| B4 | **Commands:** sticks and buttons to messages, messages to requests | none | 3 | function level, all 19 classes |
+| | *First visible result:* a player runs over the pitch by command | B1 to B4 | about 18 in total | |
+| B5 | **Dribbling:** three states, touches, change of direction with the ball | B3, slice A | 8 to 9 | function level; 6,000 recorded dribble and trap steps |
+| B6 | **Kick by command:** shot, short and long pass of a steered player without a receiver | B4, slice A | 3 to 4 | function level; offline steered scenes |
+| | *Demonstration of slice B:* run, dribble, kick | B1 to B6 | about 30 in total | |
+| B7 | **Receiving and trapping** | B5 | 7 to 9 | recorded traps, 330 clips of traps |
+| B8 | **Skill moves** | B5 | 3 | offline and scripted lab scenes |
+| B9 | **Integration:** player step inside `MatchState`, swap test, followed recordings, planted faults, gates, report | all | 4 to 6 | full gates once |
+| | **Total** | | **42 to 51** | |
+
+The count of slice A was too small by a factor of 3.6 because it left out what the entry functions call. This one follows every direct call. What it can still miss are calls through tables of methods; with those the total could reach about 60 hours.
+
+The first package that can go wrong is B3: 24 states whose conditions are read for 12. If a state costs more than twice its share, it is recorded and the state stops with an error, instead of holding up the slice.
+
+## Acceptance criteria (written before the code)
+
+- **B-1 Data.** Every clip, motion record and table cell used by the port equals what the original's readers return. The files come from the user's installation at run time; a changed file in a mod archive changes the movement without a new build (one test with an edited copy).
+- **B-2 Movement rules.** Request, pace, steering, state changes, clip choice and random draws equal the original bit for bit on made-up and recorded inputs, state by state. A state that is not ported stops with an error.
+- **B-3 Position.** From the recorded clips of one frame the port gives the next position within 0.1 mm and the heading within 0.05 degrees for 99.9 percent of the recorded frames of outfield players in moving, dribbling, trapping and skill states; the rest is listed by cause.
+- **B-4 Dribbling, B-5 Trapping, B-6 Skill moves.** Function level as B-2. The frame of the touch, the foot and the ball's new speed equal the original in every offline scene.
+- **B-7 Commands.** For the same buttons and sticks the port writes the same message, and for the same message the same action request. The controller is described by plain values; no device code in `src/game/`.
+- **B-8 Swap test.** In offline frames of the original the port takes the place of steps 7 to 10 for all outfield players. The ball stays equal, positions stay within the limit of B-3 per step, and the same clips run. Every image and the steered scenes; a planted fault must be noticed.
+- **B-9 Followed players.** Portable code alone carries outfield players of recorded matches from their recorded requests for at least five seconds: same clips in 99 percent of the frames, at the end within 10 cm. At least one match that was not used while developing.
+- **B-10 State.** The player is part of the one `MatchState`: snapshot, restore and replay give the same bits.
+- **B-11 Planted faults.** Each package has its list; what no check notices is written down.
+- **B-12 Scripted scenes of the game.** At least one unattended lab match in which a scripted player runs, turns, dribbles, traps, shoots and does skill moves; the port gets the same script.
+- **B-13 Demonstration.** See below.
+- **B-14 Production rules** as A-11.
+
+The numbers in B-3 and B-9 are proposals. The rule found on 2026-12-23 already gives 0.08 mm at worst for 2,673 steps with one exception of 0.9 mm.
+
+## Exact or behavioural
+
+| Part | Proposal | Why |
+|---|---|---|
+| data, movement rules, dribbling, trapping, skill moves, commands, random draws | exact | ordinary arithmetic and tables like slice A; they decide how the game feels |
+| animation engine: clock and mixing of clips | **behavioural**, within 0.1 mm per step | a general engine of 26,630 instructions; our own rule of a few lines already agrees within 0.08 mm |
+| position in a long run | behavioural as a result of the line above | tiny differences add up; B-9 sets the limit |
+| lean of the body, upper-body layers | left to presentation | changes nothing in the recorded state |
+
+Implementation and confidence are kept apart: "exact" says that the code follows the original's; how well it is checked is said for each package.
+
+## Existing evidence and tools
+
+- **35 recordings** with 1.2 million frames of play: per player and frame the position, speed, state of the random numbers, action, running clips with their times, last clip start and the movement request. 24.5 million frames of outfield players, 1,615 different clips.
+- Share of the clips of a kind that the recordings contain: running 97 of 167, side and back steps 85 of 130, running with the ball 128 of 255, dribbling 41 of 88, traps 160 of 295. **Thin:** skill moves 60 of 315, dribbling with side steps (`dribbleslide`) 5 of 112.
+- **Seven memory images** in which whole frames of the original run offline, one of them with a steered player on the ball.
+- **Steering works offline without a controller:** message 0x46 makes the player play the ball in the given direction and run after it, from standing to 11 km/h in 45 frames; without a message he stands still; a pass message plays the pass. **Not yet:** a skill move. The game reads message 0x5C and
+  does not start the move; without any message the computer lets the same player do a feint of its own. The reason is open (package B8).
+- **The files can be used directly:** the engine's file system reads all 416 files under `common/anime/` from the user's installation, equal byte for byte to the copies used for research; a later archive takes precedence.
+- Tools of slice A: comparison of single functions, swap inside running frames, planted faults, replay of recorded calls, comparison of recordings, function lists. New for slice B: trace of a frame by part of the player's update, and the switch-off test (`frame_trace.py`, `switch_off.py`), and scripted steering (`steer.py`), all in `src/tools/me/`.
+
+## Blockers and protected code
+
+- Of the functions listed, eight lie in the relocated area. Seven are on the approved list. **0x1408B66B0** (one method of the button combination "super cancel") is not: it stays unread, and the combination is built from its visible effect or stops with an error.
+- **Both versions of the game:** Windows is the source for all of the above. Of the 40 largest functions of the list 22 have a strong match in the PS4 reference, 8 a candidate, 10 none. No PS4 code was read for this document, because nothing on Windows was unreadable; the matches serve as a
+  second reading where a rule stays unclear. No difference between the versions was searched for.
+- Not a blocker, but the largest unknown: 0x1406F19F0 (own size 2,851 instructions) changes the match state although it looks like work on the feet; what it is for is not read.
+
+## Captures and automation
+
+1. **Offline first.** Scripted messages on the steered image cover running, dribbling, passing and shooting. More steered images follow from step 2.
+2. **One unattended lab match with a live controller.** So far the lab plays computer against computer (Coach Mode on). With Coach Mode off one team has a controller. Two ways to steer it: timed keys, which the lab script already sends to the menus, or messages written at 0x1404294C0 as in
+   `-Kicks`. The recorder saves the frames and an image before each new kind of action. A list of scenes: sprint and stop, turns of 45 to 180 degrees at three speeds, side steps, dribble at three paces, sharp cuts with the ball, traps of ground and high balls, shot, passes, each skill number.
+   **Probable**, not tried: that keys or messages reach the player there.
+3. The virtual controller (a driver on the VM) is not needed for this and is not proposed.
+4. The VM and heavy runs are shared with the S1e session; the lab match runs at a time agreed with it, about 25 minutes per match.
+
+**By hand:** nothing planned. If neither keys nor messages reach the player, one session of about 20 minutes with a controller, all scenes in one list, together with the open shot check of slice A (ME-A6).
+
+## What can be done together
+
+- B2 and B3 share the recordings, one reader and one comparison program; B5, B7 and B8 share the clip data, the correction towards the ball and the touches of slice A.
+- One lab match serves B-12, the skill moves, the rarely seen dribbling clips and ME-A6.
+- While developing only focused tests run; the full gates run once at the end and once after the merge, with the scripted managers.
+
+## The demonstration
+
+`pes_host --data <dir> --control <file>`: a text file gives buttons and sticks by frame; one player starts on an empty pitch with a ball. Portable code only, no recording as input. He runs, sprints, stops, turns, collects the ball, dribbles through a change of direction, does one skill move and shoots at
+the goal; the ball follows slice A. Output: one line per frame (position, heading, speed, state, clip, ball), one checksum, and a simple picture of the path on the pitch. Two runs give the same checksum, and a run that is saved and restored in the middle gives it too.

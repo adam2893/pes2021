@@ -77,6 +77,28 @@ The user approved a revised plan with these terms:
 29. Memory images are compressed before the backup; free space is checked. The history on Gitea is not rewritten.
 30. Checks of the original engine and functions of the portable engine are always reported apart.
 
+### Fifth message (user, 2026-12-24, start of slice A)
+
+31. The plan by slices is approved. Slice A (M1 and M2) starts at once in this worktree, in parallel with S1d; real portable C++ first. Criteria: `slice-a.md`.
+32. Both kinds of proof stay: function against function, and the port inside an offline frame.
+33. The shared match state grows step by step and must have room for players, animation, goalkeepers, team play and referee. No shortcut that later slices would have to rewrite.
+34. The open foundation experiments go on beside it, but slice A does not wait for rare events.
+35. Progress is reported in five steps: identified, understood, verified, ported, integrated.
+36. At the end of slice A: one report with coverage, results, limits, architecture decisions and a new estimate of feasibility and work for slices B to E. Merging into master needs approval.
+
+### Sixth message (user, 2026-12-25, slice A accepted, slice B starts)
+
+37. Slice A is accepted within its scope and limits and merged into master. Small discrepancies that are described well enough do not hold up a closure.
+38. **Fidelity:** the aim is a faithful, working, playable and extendable PES 2021. Exact reconstruction is preferred where it is practical and in proportion; it is not required everywhere. Behavioural or mixed parts are allowed where an exact one would cost far too much, when their play is checked
+    against the original well enough. Fidelity counts most in ball physics, movement, dribbling, shooting, passing, play driven by animation, and tactical decisions. Known differences are written down. How faithful a part is and how well that is checked stay two statements. No programme to remove
+    every approximation, and no closed milestone is reopened for fidelity alone.
+39. Slice D: one typical decision of the computer is ported as a sample; then a recommendation (exact, mixed, behavioural).
+40. Slice B, player movement and ball control: first a full inventory of functions, a map of what depends on what, and a new estimate; then a report of eleven points before the port. No goalkeeper, opponent, referee or team play.
+41. `MatchState` is extended, not doubled. Snapshot, restore and replay stay. The rules of play stay apart from picture, controller hardware and test policies. Animation and movement data are read from the user's installed game if possible; changed files must work without a new build.
+42. Automation first: scripted input and repeatable scenes in the lab copy (movement, dribbling, trapping, shots, skill moves). Manual play is the last resort, in as few sessions as possible.
+43. Result of slice B: a demonstration without a window in which one player moves, controls the ball, dribbles and kicks with portable code only, together with slice A.
+44. Related work in groups, focused tests while developing, few full chains. The test machine, the emulator and long runs are agreed with the S1e session.
+
 ## Validation classes
 
 Every result names the class it has reached. A higher class is never implied by a lower one.

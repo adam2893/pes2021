@@ -45,8 +45,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - **Checks done at the acceptance:** private backup repaired and pushed; emulator evidence compared with the running game's data, no S1b evidence affected (FINDINGS "S1b acceptance: emulator evidence check").
 - **Session 145 (merged):** S1b close and T7; evidence in FINDINGS "Session 145" entries. `pes_host --ml-days` starts only from a memory dump, which has no scout state; new careers are created by library code and the audits (HOST-1, S2).
 
-- **Match-engine groundwork merged (2026-12-24, gate me2):** the ball between two contacts and the exact Windows mathematics are ported and tested, but the host does not use them. The rest are tools: the original engine runs offline frame by frame, and a lab copy
-  of the game on the VM plays repeatable matches without a person. State and next steps: `docs/me/handoff.md`; plan for M1 to M9 (proposal): `docs/me/roadmap.md`. That work goes on in its own worktree `match-engine`.
+- **Match engine, slice A accepted and merged (2026-12-25):** ball contacts and every kick of the plan are portable code (`src/game/match/`), equal to the original in recorded matches; `pes_host --data <dir> --kick <file>` plays one kick. Slice B (one player: movement and ball control) is active.
+  Players, goalkeepers and decisions still come from outside, nothing is playable. Report and estimate for slices B to E: `docs/me/slice-a-report.md`; state and next steps: `docs/me/handoff.md`. No career code changes.
 
 ## 2. Work queue (the only authoritative queue; in order)
 
@@ -57,7 +57,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 3. Blockers and unsupported boundaries
 
-- **VM** 100.88.38.86: shared with the match-engine session, which has a second Windows account and a copy of the game there. Ask that session before each use (S1e tried the copy on 2026-12-25 and left it as found; own folder `C:\games\me_lab\s1e`) (unattended lab matches; the file `C:\games\me_lab\lab_run.stop` ends them after the running match, then tell that session).
+- **VM** 100.88.38.86: **free since 2026-12-25, shared with the match-engine session**: ask it before use (it runs unattended lab matches; `C:\games\me_lab\lab_run.stop` ends them after the running match). It has a second Windows account and a separate copy of the game, which also loads a copied career save (`docs/me/vm-lab.md`; S1e tried it on 2026-12-25 and left it as found, own folder `C:\games\me_lab\s1e`).
   **The VM crashed on 24 December at 13:24 AEDT** (blue screen 0x1A, first parameter 0x3F: a page read back from the swap file was wrong) and restarted by itself. Disk scan clean, no disk error on the server, cause not proved (`docs/me/vm-lab.md`).
   The saves from before probe 115 were restored and compared (7 of 7 files equal). About 11 GB free. Unguarded reads in a breakpoint script freeze the game: every handler sets EditData itself and wraps reads in .catch.
   A paused cdb can be driven remotely by WriteConsoleInput (`private-reference/probe112/rescue6/send112d.ps1` via an interactive task). Fetch logs with `vm.sh 'type <path>' > file`, binaries with certutil -encode + type + `base64 -D` (scp works again since probe 114). Run VM watch scripts with `powershell -ExecutionPolicy Bypass -File` (probe 108's watcher
@@ -72,7 +72,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 4. Outstanding user decisions
 
 - **S1e:** none open. The rules for automatic careers are approved (2026-12-25, `docs/user-decisions.md`).
-- **Match engine:** the groundwork is merged (2026-12-24). Open with the user: when M1 starts, and moving about 200 name proposals and the findings of `docs/me/` into `db/seeds` and FINDINGS.md (`docs/me/roadmap.md`, "Decisions that will need the user").
+- **Match engine:** moving the name proposals and findings of `docs/me/` into `db/seeds` and FINDINGS.md; whether the classifier of relocated functions may admit `atan2f` and indirect jumps (two functions wait for it).
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
@@ -105,9 +105,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 7. Repository, branch, worktrees
 
 - Session 148 (after session 147): branch **`s1e`** in worktree `.claude/worktrees/winter-order` (pushed; documents only so far, still apart from master).
+- After session 147: branch `worktree-match-engine` (worktree `.claude/worktrees/match-engine`, the match-engine session's own): groundwork merged on 2026-12-24, slice A merged on 2026-12-25; it goes on with slice B. Leave the worktree to that session.
 - Branch `s1d-catalogue` is merged into master (2026-12-25, merge 2e3f97a). `gate125` is the gate worktree (detached, clean, copy `db/functions.sqlite` into it first).
   Commit 235da79 carries an unasked line "Claude-Session: ..." in its message; it is pushed and stays.
-- After session 147: branch `worktree-match-engine` (worktree `.claude/worktrees/match-engine`, the match-engine session's own) is merged into master on 2026-12-24 and goes on for the next steps of that work. Leave the worktree to that session.
 - Worktrees `reoffer`, `s140`, `s141` were removed. New worktrees need an `eFootball-PES-2021`
   symlink, `db/functions.sqlite` and a `build-opt` configure (`-DCMAKE_BUILD_TYPE=RelWithDebInfo
   -DCMAKE_CXX_FLAGS_RELWITHDEBINFO='-O2 -g'`) before gates.sh. The main tree and `ia2` have no build folder since 2026-12-23 (disk cleanup): configure one before use.
@@ -127,6 +127,6 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 8. Last clean verification (session 147 and the match-engine session)
 
+- **Branch `worktree-match-engine` with slice A and master 75dd5a3, gate me3 on afd5070 (2026-12-25):** ctest 190/190, 0 skipped; main and idle SAME as ag5, career defaults and resume SAME as fd6, inputs unchanged. Scripted runs not repeated: the branch changes no code that a career uses.
 - **Master 2e3f97a after S1d integration 2, chain s147s (2026-12-25, session 147):** ctest 185/185, 0 skipped (with `audit_five_seasons` run apart: passed); main and idle SAME as ag5, career defaults and resume SAME as fd6, scripted runs SAME as ia2ag5, 0 missing competitions, inputs unchanged. The references come from `s1d-catalogue` at 09bfa94, chain s147r (first difference per commit proved: FINDINGS "S1d packages D to G").
-- **Match-engine groundwork merged with master ad0ecbb after session 147, gate me2 on dcbf28f:** ctest 175/175, 0 skipped; main and idle audits SAME as ag3, inputs unchanged. Career defaults and scripted runs were not repeated: the branch changes no code that a career uses. The run on master after the merge (me2p on 4707fb3) gave the same result.
 - Chain script: `private-reference/remediation/run_s1c.sh <tag> <ag> <fd> <ia2ag>` (about 20 minutes; copy `db/functions.sqlite` into `gate125` first).

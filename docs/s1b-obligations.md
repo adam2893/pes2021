@@ -46,6 +46,27 @@ S1b is closed (`docs/s1b-closure-report.md`). Every open item has a milestone he
 | S1E-3 | At a change of club the original also clears the store of a digest screen (EditData +0x1836AB8) and changes records of the profile outside the career. Not in the port | UI milestone; profile S2 |
 | S1c-V1 | Runtime checks of static rules: an exchange deal, a renewal of eight or more rounds, a purchase of a short-loaned player before New Year (scripted run `loan_buy` leaves a training entry of a player whose loan ended: the game's code does the same, probable) | VM, does not block |
 
+## Match engine: handed over at the acceptance of slice A (2026-12-25)
+
+Slice A (ball contacts and kicks) is accepted within its scope (`docs/me/slice-a-report.md`). Slices: `docs/me/roadmap.md`. None of these reopens slice A; each is looked at again only when its slice needs it.
+
+| Id | Item | Kind | Slice |
+|---|---|---|---|
+| ME-A1 | The search for goal frame, boards and stands is **behavioural**: the original uses the publisher's physics engine. 272 of 300 test movements within 0.1 mm; of 2,058 recorded frames 1,739 exact, 255 within 1 mm, 13 farther off (one by 20 cm), 51 met by one side only (50 in the stands) | accepted limit | none; again only when a goal or rebound visibly goes wrong |
+| ME-A2 | After a contact the physics engine lets its own ball bounce for a frame; the port starts the next search from the match's ball (`shortcut` in `match_frame.cpp`). Shows only when a ball rolls up the stands | accepted limit | none |
+| ME-A3 | One planted fault of 368 goes unnoticed: another height of the receiver in the choice of a pass (`kick_choice`, `solving(s, record.receiver)`). The port follows the machine code; no recorded call tells the two apart | gap in the check | D, when passes to a chosen receiver are compared |
+| ME-A4 | Numbers whose change no recorded call notices, listed per part in `docs/me/slice-a.md` (starting values, limits at 0, rarely hit net faces, three real cases) | gap in the check | none |
+| ME-A5 | Contacts of the ball with bodies and corner flags are answered by the port but not found by it | open | B for the player on the ball, C for the others and the flags |
+| ME-A6 | A shot, pass and free kick by a player whom a user steers, against the original | runtime check | B |
+| ME-A7 | A real penalty with its image, shot and goalkeeper together (`-Options pk` in the lab gives a shoot-out) | runtime check | C |
+| ME-A8 | The ball touched by a goalkeeper, a slide tackle, a tackle | runtime check | C |
+| ME-A9 | The flag that decides which team's touch counts first (+597 of the team data): read, meaning a guess | open meaning | C |
+| ME-A10 | Aim kinds 27, 28, 49 and 97 to 99; how the computer chooses target, power, curl and lift | open | D |
+| ME-A11 | The level of a team in the error of set pieces (+41620): what sets it | open meaning | D |
+| ME-A12 | The steps of a match (restart, new place, stop) and the scenes that place the ball are inputs | open | E |
+| ME-A13 | Which goals, boards and stands belong to a stadium | open | E, with the host |
+| ME-A14 | Two relocated functions stay unread, one calls `atan2f`, one holds an indirect jump (0x144046290, 0x143F56560); the offline free kick stops there after 164 frames | blocked, decision of the user | when a slice needs them |
+
 ## Session 145 updates
 
 - **M, done (dff43ce):** the 1 January step with the CPU agents: ageing before the agents' pass, the retirees' youth path last (row 23, probe 114).

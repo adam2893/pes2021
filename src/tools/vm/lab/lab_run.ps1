@@ -18,6 +18,20 @@ $d = 'C:\games\me_lab'; $lab = 'C:\games\PES2021_lab'; $saves = 'C:\Users\peslab
 $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -Namespace Lab -Name Win -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern void keybd_event(byte v, byte s, uint f, UIntPtr x);'
+Add-Type @'
+using System.Runtime.InteropServices;
+public static class Screen1 {
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct Mode {
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Name; public short Spec, Driver, Size, Extra; public int Fields, X, Y, Turn, Fixed; public short Color, Duplex, YDots, TrueType, Collate;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Form; public short Dots; public int Bits, Width, Height, Flags, Rate, R1, R2, R3, R4, R5, R6, R7, R8; }
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettings(string device, int number, ref Mode mode);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettings(ref Mode mode, int flags);
+  public static int Set(int width, int height) {                            // until the next restart; 0 = done
+    var m = new Mode(); m.Size = (short)Marshal.SizeOf(typeof(Mode)); if (!EnumDisplaySettings(null, -1, ref m)) return -99;
+    if (m.Width == width && m.Height == height) return 0;
+    m.Width = width; m.Height = height; m.Fields = 0x180000; return ChangeDisplaySettings(ref m, 0); }
+}
+'@
 function Note($s) { Add-Content "$d\runs_$Tag.log" "$(Get-Date -Format s) $s" }
 function Get-Game($folder) { Get-CimInstance Win32_Process -Filter "Name='PES2021.exe'" | Where-Object ExecutablePath -eq "$folder\PES2021.exe" }
 function Save-Picture($path) {
@@ -50,7 +64,7 @@ function Invoke-Match($name, $number) {                                    # ret
         $dbg = Start-Process $cdb -PassThru -WindowStyle Hidden -ArgumentList '-pd', '-G', '-p', $game.Id, '-c', ('"r $t7 = 0n{0}; r $t8 = 0n{1}; r $t0 = {2}; $$>< C:/games/me_lab/sd_main.txt"' -f $number, $SceneWait, [int]($Kicks -ne '')), '-logo', "$o\seeds.log"; Start-Sleep 10
       }
       $log = $(if ($part -eq 'menu') { $screens } else { "$o\me_$name.log" })
-      Get-Content "$d\lab_$part.txt" | ForEach-Object { if ($_ -notmatch '^\[(\w+)\] (.*)') { $_ } elseif ($Options -split ',' -contains $Matches[1]) { $Matches[2] } } | Set-Content "$o\keys_$part.txt"
+      Get-Content "$d\lab_$part.txt" | ForEach-Object { if ($_ -notmatch '^\[(-?)(\w+)\] (.*)') { $_ } elseif (($Options -split ',' -contains $Matches[2]) -ne ($Matches[1] -eq '-')) { $Matches[3] } } | Set-Content "$o\keys_$part.txt"
       $keys = Start-Process powershell.exe -PassThru -Wait -WindowStyle Hidden -ArgumentList ($run + "$d\replay_input.ps1", '-Script', "$o\keys_$part.txt", '-Watch', $log, '-OutDir', $o, '-Tag', "$($name)_$part")
       if (-not $eye.HasExited) { Stop-Process -Id $eye.Id -Force }
       if ($keys.ExitCode -ne 0) { break }
@@ -76,6 +90,7 @@ for ($n = 1; $n -le $Count; $n++) {
   if ((Get-Game 'C:\games\PES2021') -or (Get-Process cdb -EA SilentlyContinue)) { Note 'stopped: the original game or a debugger is running'; break }
   for ($k = 0; $k -lt 60 -and (Get-Game $lab); $k++) { Start-Sleep 1 }          # a closed game stays in the list for some seconds
   if (Get-Game $lab) { Note 'stopped: the lab game is already running'; break }
+  $mode = [Screen1]::Set(1440, 900); if ($mode) { Note "stopped: the screen cannot be set to 1440 x 900 ($mode)"; break }      # lab_screens.txt is made for it; Windows starts with 1280 x 800
   if (Test-Path "$d\rec\$name") { Note "$name skipped: exists"; continue }
   if ((Get-PSDrive C).Free -lt 20GB) { Note 'stopped: less than 20 GB free'; break }
   Note "$name start$(if ($Options) { ", $Options" })$(if ($Seeds) { ", numbers $Seeds, scene wait $SceneWait$(if ($Kicks) { ", kicks $Kicks" })" })"

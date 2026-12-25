@@ -14,6 +14,11 @@ Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.
   - Runtime-confirmed, emulator-confirmed and static-only stay apart. Unreadable code, approximations and remaining differences are recorded as exact-fidelity obligations; no invented substitute, no weaker criteria.
   - Saving while a scene waits is refused today: tracked under S2, and to be established whether the original differs.
   - S1e is not widened beyond its agreed scope. After package A: revised estimate, findings, technical blockers, runtime needs and only the decisions that need the user.
+- Match-engine session, **slice A accepted, slice B starts, fidelity policy** (2026-12-25, user; "Approved." and a pasted text). Full list: `docs/me/README.md` 37 to 44.
+  - Merge `worktree-match-engine` into master, push, dashboard, checks after the merge. Slice A is accepted within its scope and limits; open cases go to later slices (`docs/s1b-obligations.md`, section "Match engine").
+  - **Fidelity policy for the project:** a faithful, working, playable and extendable reconstruction comes first. Exact reconstruction is preferred where practical and in proportion, but no general acceptance requirement; behavioural and mixed parts are allowed where exactness would cost far too much and the play is checked
+    well enough against the original. Known differences are documented; fidelity and confidence of the check stay apart. No project-wide programme against approximations, no closed milestone reopened for fidelity alone.
+  - Slice B (player movement and ball control): inventory, dependency map and estimate first, then a report; automated input and scenes, manual play as the last resort. Slice D begins with one ported decision as a sample.
 - Session 147, **S1d integration 2 approved** (2026-12-25, user; "Approved." and a pasted text):
   - The results of chain s147r are the new references ag5 (main, idle), fd6 (career defaults) and ia2ag5 (scripted users); the previous references stay. Merge `s1d-catalogue` into master, push, full chain after the merge.
   - The first answer to every story scene is approved for unattended automatic careers only: an automation policy, not behaviour of the original. The original's pause and answers stay for played careers; scripted tests can answer differently and check the consequences; the differences in automatic careers are documented (`docs/s1d-plan.md` section 5).
@@ -35,6 +40,8 @@ Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.
   - After package A the plan is updated once (done the same day: `docs/s1d-plan.md`).
   - Approved offline work goes on without questions; merges into master are agreed with the match-engine session, and reference promotions and merges are asked first.
   - Bounded scope: rare scenes must not delay the milestone.
+- Match-engine session, **slice A of the match engine starts** (2026-12-24, user; a pasted text): the plan M1 to M9 by slices is approved; slice A (ball contacts and kicks) runs now in parallel with S1d; merging into master needs approval; report at the end
+  of the slice. Full list: `docs/me/README.md` 31 to 36.
 - Match-engine session, **integration** (2026-12-24, user; a pasted text with Claude's six conditions, answered "okay, i agree."): merge `worktree-match-engine` into master, push, publish a short progress entry; full gates on the latest master before
   the merge and once more on master after it. Names and findings go into the shared lists later, as a separate step with the user's approval. The plan for M1 to M9 is to be presented; starting M1 is a separate decision. Full list: `docs/me/README.md` 25 to 30.
 - Match-engine session, **`sqrtf` in the emulation oracle** (2026-12-24, user): `sqrtf` joins `CRT_PURE` in `classify_relocated.py` (extends the decision of 2026-12-03). For a negative number the library does more than return a value,

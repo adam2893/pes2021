@@ -268,7 +268,8 @@ class Makers:
             self.put(w24 + 141524 + 5800 + 88 * i + 4 * other, 'f', math.degrees(math.atan2(at[0] - place[0], at[2] - place[2])) % 360.0)
         facing = r.uniform(0, 360)
         direction = self.some(0, 0, 0, 5) if state in (3, 9, 10) else r.randrange(10)
-        kmh = self.some(0.0, r.uniform(0, 6), r.uniform(5, 14), r.uniform(12, 33))
+        self.sprints = state == 3 and r.random() < 0.4  # at the pace he may keep: only there its limits show
+        kmh = r.uniform(23, 33) if self.sprints else self.some(0.0, r.uniform(0, 6), r.uniform(5, 14), r.uniform(12, 33))
         way = math.radians(self.angle(facing + (0, 45, 90, 135, 180, 0, -45, -90, -135, -180)[direction], 12.0))
         length = kmh * 1000 / 3600 / c.rate
         self.put(a + 8, '3f', *place)
@@ -279,6 +280,7 @@ class Makers:
         self.put(a + 40, 'f', self.angle(facing, self.some(3, 60)))
         known = sorted(self.clips[state])
         clip, mirrored = r.choice(known) if known and r.random() < 0.9 else (r.randrange(4389), r.randrange(2))
+        if r.random() < 0.01: clip = 3038           # leans like a run
         self.put(a + 2784, 'h', clip)
         self.put(a + 9330, 'B', mirrored)
         self.put(a + 2761, 'B', self.some(0, 1, 5, 74, c.b(a + 2761)))
@@ -293,7 +295,7 @@ class Makers:
         self.put(a + 1240, 'i', self.some(0, 0, 2))
         lean = c.m.pointer(c.m.pointer(c.m.pointer(a + 2568) + 280) + 184)
         self.put(lean + 208, '2f', *(self.some(0.0, r.uniform(-3, 3), r.uniform(-20, 20)) for _ in range(2)))
-        self.put(a + 10164, 'f', self.some(r.uniform(0, 1), kmh / 33.0))
+        self.put(a + 10164, 'f', r.uniform(0.72, 0.93) if self.sprints else self.some(r.uniform(0, 1), kmh / 33.0))
         self.put(a + 10168, '8f', *(r.uniform(0, 2) for _ in range(8)))
         self.put(a + 14117, 'B', 0)
         self.put(a + 14200, 'i', -1)                # his highest pace is worked out again
@@ -315,14 +317,15 @@ class Makers:
         out = bytearray(ORDER)
         put = lambda at, kind, *v: struct.pack_into('<' + kind, out, at, *v)
         middle = self.some(self.facing, self.way, self.way)
-        way, far = math.radians(self.angle(middle, self.some(5, 50, 180))), self.some(0.0, 0.3, 1.0, 2.2, 5.0, 20.0)
+        if self.sprints: middle = self.facing
+        way, far = math.radians(self.angle(middle, 5 if self.sprints else self.some(5, 50, 180))), 20.0 if self.sprints else self.some(0.0, 0.3, 1.0, 2.2, 5.0, 20.0)
         put(0, 'i', self.some(*self.KINDS) if r.random() < 0.95 else r.randrange(120))
         look = math.radians(self.angle(self.facing, self.some(10, 60, 180)))
         ball = struct.unpack('<3f', c.vector(c.path + 136))
         put(20, '3f', *(ball if r.random() < 0.3 else (self.place[0] + 9 * math.sin(look), 0.0, self.place[2] + 9 * math.cos(look))))
         target = self.place[0] + far * math.sin(way), 0.0, self.place[2] + far * math.cos(way)
         put(32, '3f', *target)
-        speed = self.some(0, 1, 2, 3, 4, 4)
+        speed = 4 if self.sprints else self.some(0, 1, 2, 3, 4, 4)
         put(84, 'iii', self.some(0, 0, 1, 2), self.style if r.random() < 0.7 else r.randrange(9), speed)
         put(96, 'i', 0 if r.random() < 0.97 else self.some(*range(34, 42), *range(47, 51)))
         if r.random() < 0.3:
@@ -443,7 +446,7 @@ def main() -> None:
             make.restore()
             m.write(a, kept)
     if store: write_calls(store, {'move' if parts else 'move_frame': stored})
-    for state in states:
+    for state in sorted(set(states)):
         there = {to: count for (of, to), count in sorted(good.items()) if of == state}
         print('state %2d: %d equal, %d not; went to %s' % (state, sum(there.values()), wrong[state].total(), there))
         for text, count in wrong[state].most_common(6): print('   %4d  %s | %s' % (count, text, examples[state, text]))

@@ -20,10 +20,17 @@ SceneAnswer scripted_answers(std::map<int, int> by_scene, int otherwise) {
   };
 }
 
-void run_stop_scenes(World& w, const MlTables& t, const SceneAnswer& answer, SceneReport& rep) {
+void run_stop_scenes(World& w, const MlTables& t, const SceneAnswer& answer, bool dismissal, pes::competition::Xorshift128& rng, SceneReport& rep) {
   for (int id; (id = next_scene(w, t, rep)) >= 0;) {
     const std::optional<int> given = scene_asks(t, id) ? std::optional<int>(answer(w, id, w.scenes[size_t(id)])) : std::nullopt;
-    if (!close_scene(w, t, given)) throw std::invalid_argument("story scenes: the policy's answer to scene " + std::to_string(id) + " is not 0, 1 or 2");
+    if (scene_dismisses(id)) {
+      rep.dismissals.push_back(id);
+      if (!dismissal) {
+        w.scene_wait.open.erase(w.scene_wait.open.begin());
+        continue;
+      }
+    }
+    if (!close_scene(w, t, given, rng)) throw std::invalid_argument("story scenes: the policy's answer to scene " + std::to_string(id) + " is not 0, 1 or 2");
   }
 }
 

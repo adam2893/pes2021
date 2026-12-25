@@ -14,7 +14,8 @@ SceneAnswer first_answer();
 // A script: the answer per scene id, `otherwise` for all others. Throws std::invalid_argument for an answer that is not 0..2.
 SceneAnswer scripted_answers(std::map<int, int> by_scene, int otherwise = 0);
 
-// Shows and closes every scene of today's stop with the policy's answers. Throws std::invalid_argument when it gives one that is not 0..2.
-void run_stop_scenes(World& w, const MlTables& t, const SceneAnswer& answer, SceneReport& rep);
+// Shows and closes every scene of today's stop with the policy's answers. A scene that dismisses him has its effect only with `dismissal`
+// (ManagerPolicy::carries_out_dismissal); SceneReport::dismissals names it either way. Throws std::invalid_argument when an answer is not 0..2.
+void run_stop_scenes(World& w, const MlTables& t, const SceneAnswer& answer, bool dismissal, pes::competition::Xorshift128& rng, SceneReport& rep);
 
 }  // namespace pes::ml

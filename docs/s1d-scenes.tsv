@@ -34,7 +34,7 @@ id	scene	test	stage	pass	series	next_series	start	posts	effect_fn	effect	effect_
 30	SeasonObjective_3_ptn_2	0x14218ded0	career	0	3	end	locked		0x141794410	none		DayHasEvent ObjectivesResult TierList.begin TierList.end	0	implemented	none	condition: emulator; effect: -	S1d
 31	SeasonObjective_3_ptn_3	0x14218df50	career	0	3	end	locked		0x141794410	none		DayHasEvent ObjectivesResult TierList.begin TierList.end TierList.fill	0	implemented	none	condition: emulator; effect: -	S1d
 32	SeasonObjective_3_ptn_4	0x14218dfe0	career	0	3	end	locked		0x141794410	none		Club DayHasEvent SeasonObjRank TierList.begin TierList.end TierList.fill	6	implemented	none	condition: emulator; effect: -	S1d
-33	SeasonObjective_3_ptn_5	0x14218e2d0	career	0	3	end	locked		0x140faabc0	dismissal (S1e)		DayHasEvent ObjectivesResult TierList.begin TierList.end	0	implemented	dismissal (not ported)	condition: emulator; effect: static	S1d; dismissal S1e
+33	SeasonObjective_3_ptn_5	0x14218e2d0	career	0	3	end	locked		0x140faabc0	dismissal		DayHasEvent ObjectivesResult TierList.begin TierList.end	0	implemented	ends the post at his club and the national team	condition: emulator; effect: emulator	S1d; dismissal S1e
 34	PreSeason_1_ptn_1	0x142199460	career	0	4	5	open		0x140f47350	default		PlayerClass PlayerField PlayerRec TeamByKind TeamRec setup.f16 setup.round	3	implemented	none	condition: emulator; effect: -	S1d
 35	PreSeason_1_ptn_2	0x142199830	career	0	4	5	open		0x140f47350	default		PlayerClass PlayerField PlayerRec TeamByKind TeamRec setup.f16 setup.round	3	implemented	none	condition: emulator; effect: -	S1d
 36	PreSeason_1_ptn_3	0x141863350	never	0	4	5	open		0x140f47350	default			0	never shown	none	static: the test is the constant false	-
@@ -150,11 +150,11 @@ id	scene	test	stage	pass	series	next_series	start	posts	effect_fn	effect	effect_
 146	InjuredPerson_3_ptn_3	0x141863350	never	0	33	end	locked		0x140f47350	default			0	never shown	none	static: the test is the constant false	-
 147	InjuredPerson_3_ptn_4	0x141863350	never	0	33	end	locked		0x140f47350	default			0	never shown	none	static: the test is the constant false	-
 148	Dismiss_1_ptn_1	0x141863350	never	0	34	35	open		0x140f47350	default			0	never shown	none	static: the test is the constant false	-
-149	Dismiss_1_ptn_2	0x1421a0960	S1e	0	34	35	open		0x140f47350	default		Club LeagueOf Match TeamByKind TeamPlace	2	deferred	none	static: belongs to the dismissal	S1e
-150	Dismiss_2_ptn_1	0x1421a0ad0	S1e	0	35	36	locked		0x140f47350	default		Match MatchWinner TeamByKind	0	deferred	none	static: belongs to the dismissal	S1e
-151	Dismiss_2_ptn_2	0x1421a0bc0	S1e	0	35	36	locked		0x140faabc0	dismissal (S1e)		Match MatchWinner TeamByKind	0	deferred	dismissal (not ported)	static: belongs to the dismissal	S1e
-152	Dismiss_3_ptn_1	0x1421a0cb0	S1e	0	36	end	locked		0x140faabc0	dismissal (S1e)		Club TeamByKind TierList.begin TierList.end TierList.fill	5	deferred	dismissal (not ported)	static: belongs to the dismissal	S1e
-153	Dismiss_3_ptn_2	0x1421a1110	S1e	0	36	end	locked		0x140faabc0	dismissal (S1e)		LeagueOf TeamByKind TierList.begin TierList.end TierList.fill	4	deferred	dismissal (not ported)	static: belongs to the dismissal	S1e
+149	Dismiss_1_ptn_2	0x1421a0960	career	0	34	35	open		0x140f47350	default		Club LeagueOf Match TeamByKind TeamPlace	2	implemented	none	condition: emulator; effect: none	S1e
+150	Dismiss_2_ptn_1	0x1421a0ad0	career	0	35	36	locked		0x140f47350	default		Match MatchWinner TeamByKind	0	implemented	none	condition: emulator; effect: none	S1e
+151	Dismiss_2_ptn_2	0x1421a0bc0	career	0	35	36	locked		0x140faabc0	dismissal		Match MatchWinner TeamByKind	0	implemented	ends the post at his club and the national team	condition: emulator; effect: emulator	S1e
+152	Dismiss_3_ptn_1	0x1421a0cb0	career	0	36	end	locked		0x140faabc0	dismissal		Club TeamByKind TierList.begin TierList.end TierList.fill	5	implemented	ends the post at his club and the national team	condition: emulator; effect: emulator	S1e
+153	Dismiss_3_ptn_2	0x1421a1110	career	0	36	end	locked		0x140faabc0	dismissal		LeagueOf TeamByKind TierList.begin TierList.end TierList.fill	4	implemented	ends the post at his club and the national team	condition: emulator; effect: emulator	S1e
 154	LockerRoom_1	0x142187750	career	1	37	end	open		0x140f47350	default		ManagerFace RegPeriod Team.f1123 setup.f16 setup.round	1	implemented	none	condition: emulator; effect: -	S1d
 155	LockerRoom_2	0x141863350	never	1	37	end	open		0x140f47350	default			0	never shown	none	static: the test is the constant false	-
 156	LockerRoom_3	0x142188e70	career	1	37	end	open		0x140f47350	default		DayHasEvent DayOfYear ManagerFace Match RegPeriod Team.f1123 setup.reg setup.round setup.team	2	implemented	none	condition: emulator; effect: -	S1d

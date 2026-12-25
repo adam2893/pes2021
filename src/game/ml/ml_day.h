@@ -31,6 +31,7 @@
 #include "competition/filing.h"
 #include "competition/fixtures.h"
 #include "ml/coaches.h"
+#include "ml/manager_automation.h"
 #include "ml/manager_offers.h"
 #include "ml/finance.h"
 #include "ml/scenes.h"
@@ -448,6 +449,8 @@ struct World {
     std::array<Post, 10> clubs, nations;    // in order; the last used row of each kind is the present or latest post
     uint32_t club_left = 0xFFFFFFFFu, nation_left = 0xFFFFFFFFu;  // +0x1798AB8, +0x1798ABC: the team he had before; nation_left is also the team whose squad he picked
     bool took_over = false;                 // +0x1795D24: a post was taken in the step before; until the manager proceeds
+    bool dismissed = false;                 // +0x17B5788 bit 31: his club has dismissed him; he keeps it on paper until he joins another (ml/manager_posts.h)
+    uint16_t last_match = 0xFFFF;           // +0x17894B8: the match of his, club or national team, played in the step to this stop (emptied by 0x1412FD300 when he proceeds)
     uint32_t season_club = 0xFFFFFFFFu;     // club as this season began, and as the one before did (his history, +0x17B59E0 + 2,020 i, +0xC)
     uint32_t previous_club = 0xFFFFFFFFu;   // invalid in the first season
     uint16_t country = kNoCountry;          // his nationality (+0x1789464), chosen in the creation menu
@@ -784,6 +787,9 @@ struct MlOptions {
   // Who answers the story scenes when no person does (ml/scene_automation.h). Null, as in a played career: the host shows and closes them itself
   // (next_scene, close_scene), and run_day throws std::logic_error rather than pass a day with one open.
   SceneAnswer scene_answer;
+  // What the manager does about his posts when no person does (ml/manager_automation.h). By default no offer is taken; with scene_answer set a
+  // dismissal is then reported and not carried out.
+  ManagerPolicy manager;
 };
 
 // The options a running career uses (user decision 2026-12-23): the CPU clubs' original transfer search (agent_transfers, T7); with a user club,
@@ -814,6 +820,7 @@ struct DayReport {
   size_t matches_played = 0;
   std::vector<uint32_t> user_matches_skipped;  // match records
   SceneReport scenes;                    // the story scenes of the stop the step left (none when the host had shown them itself)
+  bool must_choose_club = false;         // nothing was done: a dismissed manager has to choose a club first (ml::must_choose_club)
   ObjectiveDayReport objectives;         // MlOptions::objective_cycle: every pass of the step merged
   size_t weekly_hits = 0;                // players whose roll draw was below 100
   size_t scout_steps = 0;                // MlOptions::scout_day: ScoutComponent_Step calls
@@ -1010,7 +1017,11 @@ void run_day(World& w, const MlTables& t, pes::competition::Xorshift128& rng, Da
 // `date` give; the first event giving 2 ends the loop; then the August-start flag turns 2 into 1. `stored` is EditData +0x1789474.
 // The user's national-team job (EditData +0x1798AB0 +4) is taken as invalid, as in every captured career. Compared with the game's
 // function under emulation (src/tools/oracle/spec_ml_settings.py).
+// For a dismissed manager only his offers count: 2 on the days they come (event 13) and end (event 26), 1 on every other day with an event.
 int event_day_status(const World& w, uint32_t date, uint32_t stored, bool august_start);
+// The whole function for `date`, == 2: the game stops there for the manager. An unplayed match of his decides alone (a dismissed manager's: no stop), else the
+// events.
+bool stops_for_manager(const World& w, uint32_t date);
 // Its last part: one of Competition_SeasonEvents_Load's 15 rows names this day of the year, in any year: a status 0 becomes 1.
 bool season_event_day(const MlTables& t, uint32_t date);
 

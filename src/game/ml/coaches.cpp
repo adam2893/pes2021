@@ -107,36 +107,44 @@ const Team* team_of_coach(const World& w, uint16_t coach) {
 }
 Team* team_of_coach(World& w, uint16_t coach) { return const_cast<Team*>(team_of_coach(std::as_const(w), coach)); }
 
-static void take_team(World& w, const pes::team::RatingTables& rating, const CoachMove& move, uint32_t date) {
-  Team* to = w.team_of(move.to);
-  if (!to || move.coach >= w.coaches.size() || to->coach == move.coach) return;
+uint16_t draw_free_coach(const World& w, pes::competition::Xorshift128& rng) {
+  std::vector<uint16_t> free;
+  for (uint16_t c = 0; c < w.coaches.size(); ++c)
+    if (w.coaches[c].id != kManagerCoachId && !team_of_coach(w, c)) free.push_back(c);
+  return free.empty() ? kNoCoach : free[rng.below(uint32_t(free.size()))];
+}
+
+bool seat_coach(World& w, const MlTables& t, uint32_t team, uint16_t coach) {
+  Team* to = w.team_of(team);
+  if (!to || coach >= w.coaches.size() || to->coach == coach) return false;
   if (to->coach < w.coaches.size()) {
     Coach& old = w.coaches[to->coach];
     old.pos = to->pos, old.slots = to->slots, old.captain = to->captain;
   }
-  if (Team* from = team_of_coach(w, move.coach)) {
+  if (Team* from = team_of_coach(w, coach)) {
     to->pos = from->pos, to->slots = from->slots, to->captain = from->captain;
     from->coach = kNoCoach;
   } else {
-    const Coach& c = w.coaches[move.coach];
+    const Coach& c = w.coaches[coach];
     to->pos = c.pos, to->slots = c.slots, to->captain = c.captain;
   }
-  to->coach = move.coach;
-  if (rating.complete()) rebuild_team_lineup(w, *to, rating, 0x17);
-
-  if (w.recent_coaches.size() >= kRecentCoaches) w.recent_coaches.erase(w.recent_coaches.begin());
-  w.recent_coaches.push_back(move.coach);
-  World::Message m = new_message(msg::kCoachChanged);
-  m.team = move.from;
-  m.w20 = move.coach;
-  m.w24 = w.coaches[move.coach].id;
-  m.w28 = uint16_t(calendar_row(date));
-  m.date = date;
-  post_message(w, m);
+  to->coach = coach;
+  if (t.rating.complete()) rebuild_team_lineup(w, *to, t.rating, 0x17);
+  return true;
 }
 
 void make_coach_move(World& w, const MlTables& t, const CoachMove& move, uint32_t date, pes::competition::Xorshift128& rng, std::vector<std::string>* issues) {
-  take_team(w, t.rating, move, date);
+  if (seat_coach(w, t, move.to, move.coach)) {
+    if (w.recent_coaches.size() >= kRecentCoaches) w.recent_coaches.erase(w.recent_coaches.begin());
+    w.recent_coaches.push_back(move.coach);
+    World::Message m = new_message(msg::kCoachChanged);
+    m.team = move.from;
+    m.w20 = move.coach;
+    m.w24 = w.coaches[move.coach].id;
+    m.w28 = uint16_t(calendar_row(date));
+    m.date = date;
+    post_message(w, m);
+  }
   manager_moved(w, t, move.coach, move.to, move.from, date, rng, issues);
 }
 

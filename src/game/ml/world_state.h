@@ -219,10 +219,10 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     const auto& x = W.followers;
     w.i(x.total); w.i(x.previous); w.i(x.date); w.i(int64_t(x.player)); w.i(x.team); w.i(x.point_factor);
     w.i(W.job.since()); w.i(W.job.previous_club);
-    if (const auto& j = W.job; j.clubs[1].team != 0xFFFFFFFFu || j.nations[0].team != 0xFFFFFFFFu) {  // only once he has changed his post
+    if (const auto& j = W.job; j.clubs[1].team != 0xFFFFFFFFu || j.nations[0].team != 0xFFFFFFFFu || j.dismissed) {  // only once he has changed or lost his post
       for (const auto* posts : {&j.clubs, &j.nations})
         for (const auto& p : *posts) { w.i(p.team); w.i(p.from); w.i(p.until); w.i(p.played); w.i(p.won); w.i(p.lost); }
-      w.i(j.club_left); w.i(j.nation_left); w.i(j.took_over); w.i(j.season_club);
+      w.i(j.club_left); w.i(j.nation_left); w.i(j.took_over); w.i(j.season_club); w.i(j.dismissed); w.i(j.last_match);
     }
     if (W.scene_wait != pes::ml::SceneWait{}) { w.i(W.scene_wait.passes_left); for (int id : W.scene_wait.open) w.i(id); }  // only while a scene is open
   }

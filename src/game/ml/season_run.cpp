@@ -46,6 +46,10 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
     DayReport day;
     const bool august_step = w.august_start;  // as the step starts (ML_DayDriver's saved copy; ml_day.cpp run_day)
     run_day(w, t, rng, &day, o);
+    if (day.must_choose_club) {
+      rep.must_choose_club = true;
+      break;
+    }
     ++rep.steps;
     const int64_t now = day_number(w.date);
     if (now <= today) throw std::runtime_error("run_until: a day step did not advance the date");

@@ -409,6 +409,10 @@ int event_day_status(const World& w, uint32_t date, uint32_t stored, bool august
   int status = 0;
   for (const CalendarSlot& slot : w.calendar[size_t(calendar_row(date))]) {  // the row's slots, whatever year they are dated
     if (status == 2) break;
+    if (w.job.dismissed) {
+      if (slot.type != kCalendarFreeSlot) status = slot.type == 0xD || slot.type == 0x1A ? 2 : 1;
+      continue;
+    }
     switch (slot.type) {
       case 1: case 0x20: case 3: case 5: case 6: case 8: case 0x12: case 0xD: case 0x1A:
       case 0x17: case 0x1C: case 0x1D: case 0x1E: case 0x2F:
@@ -557,14 +561,13 @@ void detail::day_player_events(DayCtx& ctx, uint32_t date, int deadline_hours) {
   for (const std::string& s : pick_issues) R.unsupported.push_back("player events: " + s);
 }
 
-// FUN_14150D990 == 2 for today: the user club has an unplayed match dated today, or an event gives 2.
-static bool day_status_2(const World& w) {
+bool stops_for_manager(const World& w, uint32_t date) {
   for (const Match& m : w.matches) {
-    if (m.date != w.date || m.played) continue;
+    if (m.date != date || m.played) continue;
     const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
-    if (h && a && (h->user || a->user)) return true;
+    if (h && a && (h->user || a->user)) return !w.job.dismissed;
   }
-  return event_day_status(w, w.date, w.duty_from, w.august_start) == 2;
+  return event_day_status(w, date, w.duty_from, w.august_start) == 2;
 }
 
 void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, const MlOptions& opt) {
@@ -588,11 +591,17 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   const bool august_step = w.august_start;
   // What the stop shows before the user proceeds: here, so that 1 July's scenes see the season the switch has built.
   if (opt.objective_cycle) {
-    if (opt.scene_answer) run_stop_scenes(w, t, opt.scene_answer, R.scenes);
+    if (opt.scene_answer) run_stop_scenes(w, t, opt.scene_answer, opt.manager.carries_out_dismissal, rng, R.scenes);
     else if (const int id = next_scene(w, t, R.scenes); id >= 0) throw std::logic_error("run_day: story scene " + std::to_string(id) + " waits for the manager");
   }
   for (const std::string& s : R.scenes.unsupported) R.unsupported.push_back(s);
+  if (opt.manager.acts) opt.manager.acts(w);
+  if (must_choose_club(w)) {
+    R.must_choose_club = true;
+    return;
+  }
   w.job.took_over = false;  // MLScene_ProceedStatus: the user proceeds
+  w.job.last_match = 0xFFFF;
   if (!august_step) {
     w.scene_active = true;
     followers_proceed(w);
@@ -609,7 +618,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // daily update (which clears the flag). probes 38 and 40: the predicted flag equals the dump's on 24 of 24 stops.
   // The +4 bit 30 test is not repeated: at the stop no match dated today holds a result yet (the sim sets the bit), and a
   // World record that does is the stop's own result filled in by the caller (ml_consistency copies the user's results).
-  const bool stop_status_2 = day_status_2(w);
+  const bool stop_status_2 = stops_for_manager(w, w.date);
 
   // +0x13C >> 6 & 0xFFF rises by one per step for every player who played (flag +0xC bit 22) in a match dated in the step,
   // capped at 3000: probe 44, 1,737 of 1,738 players on one step, the other at the cap (confirmed, 7 steps). Code not found.
@@ -626,6 +635,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     if (m.played || m.date != w.date) continue;
     const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
     if (!h || !a) continue;
+    // A dismissed manager's club plays as a computer club's matches do (MatchSim_RunDay 0x141333B49): nothing of a match of his follows.
+    const bool his_match = (h->user || a->user) && !w.job.dismissed;
     // After the user's match (0x1412FD680, sim thread) the CPU opponent's stamina is back at 100: probe 44 days 214,
     // 216 and 219, every opponent player below 100 the day before is at 100 the day after.
     // shortcut: the interim post-match write (record 850: 32) is not modelled.
@@ -634,7 +645,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         if (!tm->user)
           for (uint32_t idx : tm->roster) w.players[idx].stamina = 100;
     };
-    if ((h->user || a->user) && !opt.sim_user_matches) {
+    if (his_match && !opt.sim_user_matches) {
       R.user_matches_skipped.push_back(m.record);
       // shortcut: the CPU side's stored starters (slots 0..10) stand for its played entries; subs are not known.
       for (const Team* tm : {h, a})
@@ -694,8 +705,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       // Lineup_IsTodaysUserMatch (0x1415042F0): the CPU side of the user club's match of the day searches with the user-match flag
       // (probe 67: equal to the emulated Team_AutoSelectLineup on both captured user matches and three perturbed lineups).
       auto sh = sim_team(w, *h), sa = sim_team(w, *a);
-      sh.user_match = sh.cpu && a->user;
-      sa.user_match = sa.cpu && h->user;
+      sh.user_match = sh.cpu && his_match;
+      sa.user_match = sa.cpu && his_match;
       const auto out = pes::match::sim_cpu_match(sh, sa, m.rules, t.rating, rng, et_away);
       m.home_goals = out.goals.home;
       m.away_goals = out.goals.away;
@@ -724,7 +735,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
           tm->captain = c < 0 ? squad_detail::kEmpty : uint8_t(c);
         }
     });
-    if (h->user || a->user) user_match_done();
+    if (his_match) user_match_done();
     // Player_PostMatchStaminaLoss: only the user club loses stamina, before the day's fatigue roll (probe 40 days 149
     // and 177: the roll counts the XI). shortcut: the stored XI plays 90 minutes and nobody else plays.
     for (const Team* tm : {h, a})
@@ -878,7 +889,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // The last part of the tracker step: the manager takes the post he has chosen (ml/manager_offers.h). His match of the day still counts for the post he
   // had it in (ML_UserMatch_PostFlow runs before the driver).
-  if (!august_step && opt.objective_cycle) count_manager_match(w, objective_match_today(w));
+  if (opt.objective_cycle) manager_match_played(w, !august_step);
   const bool new_post = driver_step && manager_offers_leave_day(w, t, w.date, rng, &R.unsupported);
   if (new_post) calendar_new_club(w, t);  // shortcut: the game does this after the day's finances; no event it removes falls on a day of offers
 
@@ -1376,11 +1387,12 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   }
   if (calendar_has_event(w, 1, w.date)) {  // 1 July: a new season for the manager
     w.job.previous_club = std::exchange(w.job.season_club, w.manager_club);
+    w.job.last_match = 0xFFFF;
     scenes_reset_season(w, t.scenes);
   }
   title_races_open(w);  // 0x14134BFB0
-  messages_outer_day(w, t, day_status_2(w));
-  if (day_status_2(w)) monthly_eleven_message(w);  // the scene flow of the stop, before the user takes over
+  messages_outer_day(w, t, stops_for_manager(w, w.date));
+  if (stops_for_manager(w, w.date) && !w.job.dismissed) monthly_eleven_message(w);  // the scene flow of the stop, before the user takes over
   messages_settle_step(w, store_before, old_date, august_step, stop_status_2);
   if (!in_summer_window(w.date)) detail::station_day(w, R.deals);
   R.day_after = w.day;

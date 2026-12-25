@@ -176,7 +176,7 @@ template <class A> void f(A& a, SceneRecord& r) {
 template <class A> void f(A& a, TitleRace& r) { fields(a, r.reg, r.club, r.state, r.previous); }
 template <class A> void f(A& a, World::Followers& x) { fields(a, x.total, x.previous, x.date, x.player, x.team, x.point_factor); }
 template <class A> void f(A& a, World::Job::Post& p) { fields(a, p.team, p.from, p.until, p.played, p.won, p.lost); }
-template <class A> void f(A& a, World::Job& j) { fields(a, j.clubs, j.nations, j.club_left, j.nation_left, j.took_over, j.season_club, j.previous_club, j.country); }
+template <class A> void f(A& a, World::Job& j) { fields(a, j.clubs, j.nations, j.club_left, j.nation_left, j.took_over, j.dismissed, j.last_match, j.season_club, j.previous_club, j.country); }
 template <class A> void f(A& a, PostOffer& o) { fields(a, o.team, o.made, o.answer_by); }
 template <class A> void f(A& a, ManagerOffers::Request& r) { fields(a, r.club, r.answer_on); }
 template <class A> void f(A& a, ManagerOffers& o) { fields(a, o.clubs, o.nations, o.request, o.chosen_club, o.chosen_nation); }

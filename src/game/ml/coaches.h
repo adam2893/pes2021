@@ -70,6 +70,12 @@ struct CoachOfYear {
 Team* team_of_coach(World& w, uint16_t coach);
 const Team* team_of_coach(const World& w, uint16_t coach);
 
+// A coach without a team, drawn evenly from all of them (0x14158ADE0); the manager's records are no candidates. kNoCoach without a draw when there is none.
+uint16_t draw_free_coach(const World& w, pes::competition::Xorshift128& rng);
+
+// The team gets the coach with his line-up, which is then chosen anew for its squad; its old coach is free. False when nothing changes.
+bool seat_coach(World& w, const MlTables& t, uint32_t team, uint16_t coach);
+
 // CoachMarket_ExecuteMove (0x140F6A830): the team gets the coach with his line-up, which is then chosen anew for its squad, and its old coach is free. The
 // coach goes to the end of the recent coaches (0x140F69BE0) and message 0x30 names the club he leaves. A coach who only leaves stays until the next one
 // takes his place. When the coach is the manager his career follows (ml/manager_posts.h), which draws.

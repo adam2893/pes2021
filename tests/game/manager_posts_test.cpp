@@ -3,6 +3,8 @@
 //     the original's own code in the emulator (MLDay_TrackerComponentsStep 0x140F67E10 on the full memory image): every field the World holds and
 //     the generator must come out equal. Not covered: the scouts, whose block is not in the captured career data (read only).
 //  2. A national team beside the club, against the captured career twelve days later.
+//  3. The dismissal of a manager with both posts (Liverpool and Spain, 3 October 2022), against the original's 0x141589B10 in the emulator on the same data.
+//  4. What follows it: nothing is his until he takes a club on the last day he can; the run stops when none has offered. Rules only, no reference.
 // Skips (77) without PES_DATA / PES_PRIVATE.
 #include <algorithm>
 #include <cstdio>
@@ -17,6 +19,8 @@
 #include "ml/manager_offers.h"
 #include "ml/manager_posts.h"
 #include "ml/ml_day.h"
+#include "ml/scene_automation.h"
+#include "ml/season_run.h"
 #include "ml/world_diff.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
@@ -51,6 +55,16 @@ void same_fields(const World& ref, const World& got, const std::set<std::string>
   check(std::all_of(d.fields.begin(), d.fields.end(), [](const FieldStat& f) { return f.same(); }), "every other field of the World");
 }
 
+int objectives_differ(const World& w, const World& ref) {
+  int n = 0;
+  for (size_t i = 0; i < w.objectives.size(); ++i) {
+    const auto &a = w.objectives[i], &b = ref.objectives[i];
+    n += a.state != b.state || a.started != b.started || a.decided != b.decided || a.reg != b.reg || a.team != b.team || a.squad_ref != b.squad_ref ||
+         a.id_bits != b.id_bits || a.news != b.news || a.flag != b.flag || a.bits != b.bits;
+  }
+  return n;
+}
+
 void one_step(const std::string& dir, const MlTables& t) {
   World w = load(dir + "s1e/cap/r1_g.bin");
   const World ref = load(dir + "s1e/emu/leave_g.bin");
@@ -80,12 +94,7 @@ void one_step(const std::string& dir, const MlTables& t) {
   }
   check(!entries, "training entries (" + std::to_string(entries) + " differ)");
   check(!kinds, "training kinds and styles against the next morning (" + std::to_string(kinds) + " differ)");
-  int objectives = 0;
-  for (size_t i = 0; i < w.objectives.size(); ++i) {
-    const auto &a = w.objectives[i], &b = ref.objectives[i];
-    objectives += a.state != b.state || a.started != b.started || a.decided != b.decided || a.reg != b.reg || a.team != b.team || a.squad_ref != b.squad_ref ||
-                  a.id_bits != b.id_bits || a.news != b.news || a.flag != b.flag || a.bits != b.bits;
-  }
+  const int objectives = objectives_differ(w, ref);
   check(!objectives, "objectives (" + std::to_string(objectives) + " differ)");
   const auto &f = w.finance, &g = ref.finance;
   check(f.last_fee == g.last_fee && f.wage_commit == g.wage_commit && f.transfer_snapshot == g.transfer_snapshot && f.headroom == g.headroom && f.rank_pos == g.rank_pos,
@@ -119,6 +128,55 @@ void national(const std::string& dir, const MlTables& t) {
   for (const auto& m : ref.messages) if ((m.id == 0x30 || m.id == 0x31) && m.date == day) ++posted, missing += std::find(w.messages.begin(), w.messages.end(), m) == w.messages.end();
   check(posted && !missing, "messages of the day (" + std::to_string(posted) + ", " + std::to_string(missing) + " missing)");
 }
+
+World dismissed(const std::string& dir, const MlTables& t, Xorshift128& rng) {
+  World w = load(dir + "s1e/cap/r3_20221003.bin");
+  dismiss_manager(w, t, rng);
+  return w;
+}
+
+void dismissal(const std::string& dir, const MlTables& t) {
+  const World ref = load(dir + "s1e/emu/dismissed_r3.bin");
+  Xorshift128 rng, end;
+  rng.s = {1, 2, 3, 4};
+  end.s = {2, 3, 4, 0x80D};
+  const World w = dismissed(dir, t, rng);
+  check(rng.s == end.s, "dismissed: the generator stands where the original's does");
+  same_fields(ref, w, {});
+  check(w.job == ref.job && w.job.dismissed && w.national_job == ref.national_job, "dismissed: his posts");
+  check(w.messages == ref.messages, "dismissed: messages");
+  const int objectives = objectives_differ(w, ref);
+  check(!objectives, "dismissed: objectives (" + std::to_string(objectives) + " differ)");
+}
+
+void after_dismissal(const std::string& dir, const MlTables& t) {
+  Xorshift128 rng;
+  rng.s = {1, 2, 3, 4};
+  World w = dismissed(dir, t, rng);
+  const uint32_t old = w.manager_club;
+  MlOptions o = career_options(w);
+  o.sim_user_matches = true;
+  o.scene_answer = first_answer();
+  int stops = 0, shown = 0, user_matches = 0;
+  const auto count = [&](const RunEvent& e, const World& now, const Xorshift128&) {
+    if (e.stage != RunStage::AfterDay || !now.job.dismissed) return;
+    ++stops, shown += int(e.day->scenes.shown.size()), user_matches += int(e.day->user_matches_skipped.size());
+  };
+  const uint32_t new_year = make_date(2023, 1, 2);
+  World none = w;
+  Xorshift128 other = rng;
+  o.manager.acts = [](World& x) { x.manager_offers.clubs.clear(); };  // nobody wants him
+  const RunReport stuck = run_until(none, t, other, new_year, o);
+  check(stuck.must_choose_club && none.job.dismissed && must_choose_club(none), "without an offer the run stops on the last day");
+  std::printf("     stopped on %u-%02u-%02u\n", none.date & 0xFFFF, none.date >> 16 & 0xFF, none.date >> 24);
+
+  o.manager = job_changes();
+  const RunReport r = run_until(w, t, rng, new_year, o, count);
+  check(!r.must_choose_club && w.date == new_year && !w.job.dismissed, "he takes a club and the career goes on");
+  check(w.manager_club != old && w.team_of(w.manager_club)->user && !w.team_of(old)->user && w.job.club_left == old, "another club, the old one is a computer club");
+  check(shown == 0 && user_matches == 0, "no scene and no match of his while he is dismissed (" + std::to_string(stops) + " stops)");
+}
+
 }  // namespace
 
 int main() {
@@ -127,6 +185,8 @@ int main() {
   const MlTables t = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
   one_step(std::string(priv) + "/", t);
   national(std::string(priv) + "/", t);
+  dismissal(std::string(priv) + "/", t);
+  after_dismissal(std::string(priv) + "/", t);
   std::printf("%d bad\n", g_bad);
   return g_bad ? 1 : 0;
 }

@@ -41,12 +41,13 @@ OPEN, SHOWN, LOCKED = 0, 1, 4
 NO_DATE, NO_TEAM = 0xFFFF, 0xFFFFFFFF
 TITLES, TITLE_SIZE = 0x1876C38, 0x98  # the titles the club plays for: competition, club, 0x37, seven outcomes of {index, state, state before, 0, 0}
 OWN_CLUBS, DUTY, SCENE_ACTIVE, HISTORY, ENTRY, PLAYER_SIZE, IDS, OBJECTIVE_PAIRS = 0x17B578C, 0x1789474, 0x178947C, 0x17B59E0, 2020, 0x17C, 100, 0x1427FD7C0
+LAST_MATCH = 0x17894B8
 # The situations the conditions are about, one per state in turn; the calendar event of the day, or the matches left before a derby (first or second
 # of the season).
 EVENT_OF = {'opening': 1, 'new season': 1, 'mid-season': 6, 'season end': 0x20}
 DERBY = {'derby -2': (2,), 'derby -1': (1,), 'derby': (0,), 'derby again -2': (2, True), 'derby again -1': (1, True), 'derby again': (0, True)}
 KINDS = ['opening', 'new season', 'mid-season', 'season end', 'tournament', 'tournament end', 'league start', 'league started', 'three rounds', 'cup', *DERBY,
-         'title race', 'rivals', 'second leg', 'final', 'groups', 'friendly', 'player of the year', 'any']
+         'title race', 'rivals', 'second leg', 'final', 'groups', 'friendly', 'player of the year', 'ultimatum', 'last chance', 'before winter', 'any']
 
 
 FRESH = bytes.fromhex(  # +0x10 on, the same in all 206 records at the career setup (probe 65)
@@ -58,6 +59,12 @@ FRESH = bytes.fromhex(  # +0x10 on, the same in all 206 records at the career se
 def day(d: int) -> int:
     import datetime
     return datetime.date(d & 0xFFFF, d >> 16 & 0xFF, d >> 24).toordinal()
+
+
+def words_of(d: int) -> int:
+    import datetime
+    x = datetime.date.fromordinal(d)
+    return x.day << 24 | x.month << 16 | x.year
 
 
 def day_index(d: int) -> int: return day(d) - day(0x01010000 | d & 0xFFFF)
@@ -202,7 +209,7 @@ def main() -> None:
                 struct.pack_into('<I', records, o + 0xC, SHOWN)
                 struct.pack_into('<I', records, o + 0x14, rnd.choice((0, 1, 2, 3)))
                 struct.pack_into('<Q', records, o + 0x1C, fields.get('player', rnd.choice(squad)))
-                struct.pack_into('<IH2xI', records, o + 0x24, team, reg_of(m) if m else 0xFFFF, date)
+                struct.pack_into('<IH2xI', records, o + 0x24, team, fields.get('reg', reg_of(m) if m else 0xFFFF), date)
                 records[o + 0x39] = fields.get('changed', 0)
                 struct.pack_into('<3Q', records, o + 0x40, *rnd.sample(squad, 3))
                 for k, h in enumerate(teams): struct.pack_into('<I', records, o + 0x58 + 4 * k, h)
@@ -239,6 +246,15 @@ def main() -> None:
                 if k is not None: since = by_club[club][k - 1][2]
             elif kind == 'three rounds': play(pick(lambda c, k, x: reg_of(x) < 100 and x[3] == 3))
             elif kind == 'cup': play(pick(lambda c, k, x: x[3] >= 0x2E and sum(1 for y in by_club[c][k + 1:k + 4] if day(y[2]) - day(x[2]) <= 7) >= 2))
+            elif kind in ('ultimatum', 'last chance'):  # the day after the sixth or seventh match of the league, or after another
+                rounds = 5 if kind == 'ultimatum' else 6
+                k = play(pick(lambda c, k, x: k > 0 and by_club[c][k - 1][3] == rounds and (reg_of(by_club[c][k - 1]) < 100 or rnd.random() < 0.1)))
+            elif kind == 'before winter':  # two weeks before the winter window, a day or two on either side
+                eve = day(rnd.choice(days[6])) - 14
+                today, since = (words_of(eve + rnd.choice(x)) for x in ((0, 1, 1, 2, 2, 3), (-3, -1, 0, 0, 0, 1)))
+                keys = rnd.choice(((3,), (5,)))
+                groups = sorted({c for c, _, x in every if reg_of(x) in rows_of and parent_of(reg_of(x)) in (3, 5, 9, 15)})
+                club = rnd.choice(groups if keys == (3,) and groups else sorted(h for h in league if h in by_club) or [club])
             elif kind in DERBY: step = play(pick(ahead_of_derby(*DERBY[kind])))
             elif kind == 'title race': play(pick(lambda c, k, x: k > 0 and period_of(reg_of(x)) in (1, 8, 13, 14, 15) and x[3] > 3))
             elif kind == 'rivals': play(pick(lambda c, k, x: x[0] in rival_matches and one_a_day[c]))
@@ -256,7 +272,7 @@ def main() -> None:
             put(TODAY, date_words(today))
             if since is not None: put(DUTY, struct.pack('<I', since))
             if kind == 'opening': put(SCENE_ACTIVE, b'\0')
-            if kind in ('opening', 'new season', 'mid-season', 'season end', 'final'):  # one season objective (one or two records), active or decided
+            if kind in ('opening', 'new season', 'mid-season', 'season end', 'final', 'before winter'):  # one season objective (one or two records), active or decided
                 block = bytearray(raw[OBJECTIVES:OBJECTIVES + OBJECTIVE_SIZE * IDS])
                 for k in range(IDS):
                     if block[OBJECTIVE_SIZE * k + 0x24] == 0: struct.pack_into('<I', block, OBJECTIVE_SIZE * k, 0)
@@ -281,10 +297,10 @@ def main() -> None:
                     if rnd.random() < 0.3: put(PLAYER_SIZE * (ref & 0xFFFF) + 0x168, struct.pack('<I', rnd.choice((begun, today, 0x010107E4))))
             for s, ids in of_series.items():  # any scenes shown before, then those the situation is about
                 if kind == 'any' and rnd.random() < 0.6 or kind != 'any' and rnd.random() < 0.1:
-                    show(ids, rnd.choice((today, u32(raw, TODAY + 8))), rnd.choice(m[4:6]) if m else NO_TEAM, [m[4] if m[5] == club else m[5]] if m else [])
+                    show([i for i in ids if i != 148], rnd.choice((today, u32(raw, TODAY + 8))), rnd.choice(m[4:6]) if m else NO_TEAM, [m[4] if m[5] == club else m[5]] if m else [])
             def only_series(series, *args, **fields):
                 for i in of_series[series]: struct.pack_into('<I', records, SCENE_SIZE * i + 0xC, OPEN)
-                show(of_series[series], *args, **fields)
+                show([i for i in of_series[series] if i != 148], *args, **fields)  # 148 is never shown
             if kind == 'season end': only_series(2, days[6][0] if days.get(6) else today, changed=rnd.choice((0, 1)))
             if kind == 'tournament end':
                 at = [MATCHES + MATCH_SIZE * x[0] + 0x24 + 0x110 * side + 16 * k for x in by_club[club] if 105 <= reg_of(x) <= 107 for side in (0, 1) for k in range(17)
@@ -366,6 +382,20 @@ def main() -> None:
                     points = apart(slots, 24, (club, rival))
                     left = rnd.choice((4, 8, 12))
                     league_table(league[club], slots, points, dict.fromkeys(slots, max(full - left, 0)), dict.fromkeys(slots, min(8, max(full - left, 0))))
+            if kind in ('ultimatum', 'last chance') and k is not None:
+                last, slots = by_club[club][k - 1], slots_of(league.get(club, 0))
+                put(LAST_MATCH, struct.pack('<H', last[0]))
+                result(last, last[5] == club, rnd.choice((0, 0, 1, 2)))
+                if kind == 'last chance': only_series(34, last[2], reg=rnd.choice((reg_of(last),) * 4 + (reg_of(m),)))
+                elif club in slots:
+                    ranked([club], (2, 3, 4, 5, 6, 7, 8, 9))
+                    points = {h: rnd.randrange(19) for h in slots}
+                    points[club] = rnd.randrange(9)
+                    league_table(league[club], slots, points, dict.fromkeys(slots, 6), dict.fromkeys(slots, 0))
+                    race = ['points', points[club]]
+            if kind == 'before winter' and keys == (5,):
+                slots = slots_of(league[club])
+                if club in slots: league_table(league[club], slots, apart(slots, 10), dict.fromkeys(slots, 14), dict.fromkeys(slots, 4))
             if kind == 'second leg': reg, rd = rnd.choice(continental), 52
             if kind == 'final':
                 reg, leg, rd = rnd.choice((4, 6, 10, 16, *continental)), rnd.choice((0, 1, 2, 2)), 53

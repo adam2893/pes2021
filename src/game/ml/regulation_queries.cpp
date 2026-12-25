@@ -21,6 +21,7 @@ int filed_rounds(const World& w, int reg) {
 }
 
 bool is_league_type(int period) { return period >= 0 && period < 16 && (0xF9C2u >> period & 1); }
+bool is_preliminary_type(int period) { return period >= 0 && period < 64 && (0x140001040630ull >> period & 1); }
 bool is_first_league_period(int period) { return period >= 0 && period < 50 && (0x2000000000842ull >> period & 1); }
 
 int first_league_regulation(const World& w, uint32_t team) {

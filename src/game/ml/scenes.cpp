@@ -4,6 +4,7 @@
 
 #include <algorithm>
 
+#include "ml/manager_posts.h"
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
 #include "ml/messages.h"
@@ -89,7 +90,8 @@ void change_objective(World& w, const MlTables& t, int id, SceneRecord& r) {
 }
 
 // The effect of a closed scene: the ScenarioPostProcess class of its id (docs/s1d-scenes.tsv, column effect_fn), else the default 0x140F47350.
-void apply_effect(World& w, const MlTables& t, int id) {
+void apply_effect(World& w, const MlTables& t, int id, pes::competition::Xorshift128& rng) {
+  if (scene_dismisses(id)) return dismiss_manager(w, t, rng);  // 0x140FAABC0
   SceneRecord& r = w.scenes[size_t(id)];
   const SceneTables::Effect& e = t.scenes.effects[size_t(id)];
   const size_t column = e.answers == 0 || r.answer > 2 ? 0 : r.answer;
@@ -101,8 +103,6 @@ void apply_effect(World& w, const MlTables& t, int id) {
       change_objective(w, t, id, r);
       return;
     case 29: case 30: case 31: case 32: return;
-    // The manager is dismissed (S1e): the pass stops showing scenes after a dismissal, which the World cannot say yet.
-    case 33: case 151: case 152: case 153: return;
     // 0x140FAA520 means to add his mean mark in the tournament as a percentage. The mean (0x140FAA350) skips the matches he is in and counts those
     // he is not in, whose fallback entry (record +0x244) is all zero: the game adds nothing.
     case 37: case 38: case 39: return;
@@ -144,7 +144,7 @@ void scenes_reset_season(World& w, const SceneTables& t) {
 
 // One pass of InfoEventML_ShowScenes: judges its scenes in id order and leaves the shown ones open.
 static void judge_pass(World& w, const MlTables& t, int pass, SceneReport& rep) {
-  if (w.scenes.size() != kSceneCount || !t.scenes.complete()) return;
+  if (w.scenes.size() != kSceneCount || !t.scenes.complete() || w.job.dismissed) return;
   const auto& rows = t.scenes.rows;
   const ObjectiveMatch match = objective_match_today(w);
   bool tournament_shown = false;
@@ -192,12 +192,14 @@ int next_scene(World& w, const MlTables& t, SceneReport& rep) {
 
 bool scene_asks(const MlTables& t, int id) { return t.scenes.effects[size_t(id)].answers != 0 || objective_scene(id); }
 
-bool close_scene(World& w, const MlTables& t, std::optional<int> answer) {
+bool scene_dismisses(int id) { return id == 33 || (id >= 151 && id <= 153); }
+
+bool close_scene(World& w, const MlTables& t, std::optional<int> answer, pes::competition::Xorshift128& rng) {
   if (w.scene_wait.open.empty()) return false;
   const int id = w.scene_wait.open.front();
   if (scene_asks(t, id) != answer.has_value() || (answer && (*answer < 0 || *answer > 2))) return false;
   if (answer) w.scenes[size_t(id)].answer = uint32_t(*answer);
-  apply_effect(w, t, id);
+  apply_effect(w, t, id, rng);
   w.scene_wait.open.erase(w.scene_wait.open.begin());
   return true;
 }

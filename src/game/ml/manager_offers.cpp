@@ -124,7 +124,7 @@ void club_offers(World& w, const MlTables& t, uint32_t date, Xorshift128& rng) {
     const uint32_t c = pick_club(w, league, own, leagues_of(group), true, 2, taken, rng);
     if (may_offer(w, t, cal, date, own, c)) club_offer(w, c, date);
   } else {
-    if (cal.passed(kWindowEndWinter, date) && std::none_of(w.manager_offers.clubs.begin(), w.manager_offers.clubs.end(), [&](const PostOffer& o) { return o.team == own; }))
+    if (!w.job.dismissed && cal.passed(kWindowEndWinter, date) && std::none_of(w.manager_offers.clubs.begin(), w.manager_offers.clubs.end(), [&](const PostOffer& o) { return o.team == own; }))
       club_offer(w, own, date);
     std::vector<uint32_t> picks{pick_club(w, league, own, {league}, true, 2, taken, rng)};
     std::vector<int> others;
@@ -274,10 +274,7 @@ void agree_move(World& w, uint16_t manager, uint32_t to, uint32_t from, uint32_t
   w.coach_moves.push_back({manager, to, from, date});
   if (const Team* t = w.team_of(to)) w.coach_moves.push_back({t->coach, kNoTeam, to, date});
   if (!w.team_of(from)) return;
-  std::vector<uint16_t> free;
-  for (uint16_t c = 0; c < w.coaches.size(); ++c)
-    if (w.coaches[c].id != kManagerCoachId && !team_of_coach(std::as_const(w), c)) free.push_back(c);
-  if (!free.empty()) w.coach_moves.push_back({free[rng.below(uint32_t(free.size()))], from, kNoTeam, date});
+  if (const uint16_t next = draw_free_coach(w, rng); next != kNoCoach) w.coach_moves.push_back({next, from, kNoTeam, date});
 }
 }  // namespace
 

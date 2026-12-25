@@ -6,6 +6,7 @@
 #include "ml/calendar.h"
 #include "ml/career_contracts.h"
 #include "ml/career_values.h"
+#include "ml/coaches.h"
 #include "ml/date.h"
 #include "ml/initial_budgets.h"
 #include "ml/messages.h"
@@ -167,6 +168,8 @@ void join_club(World& w, const MlTables& t, Team& club, uint32_t from, uint32_t 
 
   // ClubUserCoachComponent (0x140FACF60)
   w.job.club_left = from;
+  w.job.dismissed = false;
+  w.job.last_match = 0xFFFF;
   end_post(w.job.clubs, from, date);
   begin_post(w.job.clubs, club.handle, date);
   w.streaks = {};
@@ -210,9 +213,42 @@ void manager_moved(World& w, const MlTables& t, uint16_t coach, uint32_t to, uin
   else join_club(w, t, *club, from, date, rng, issues);
 }
 
-void count_manager_match(World& w, const ObjectiveMatch& match) {
-  const auto it = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& m) { return match.id != 0xFFFF && int(m.record) == match.id; });
-  if (it == w.matches.end() || it->reg == 0xFFFF) return;
+void dismiss_manager(World& w, const MlTables& t, Xorshift128& rng) {
+  w.job.dismissed = true;
+  clear_objectives(w.objectives);
+  constexpr uint32_t kObjectiveReplaced = 0x55;  // guess: no rule posts it in the port
+  for (World::Message& m : w.messages)
+    if (m.id == msg::kObjectiveMet || m.id == msg::kObjectiveFailed || m.id == kObjectiveReplaced || m.id == msg::kObjectiveGiven) message_clear(m);
+  World::Message m = new_message(msg::kDismissed);
+  m.w2c = m.date = w.date;
+  post_message(w, m);
+
+  if (w.national_job == kNoTeam) return;
+  const uint32_t nation = std::exchange(w.national_job, kNoTeam);
+  if (Team* team = w.team_of(nation)) team->user = false;
+  end_post(w.job.nations, nation, w.date);
+  const uint16_t next = draw_free_coach(w, rng);
+  if (next == kNoCoach) return;
+  seat_coach(w, t, nation, next);
+  m = new_message(msg::kCoachChanged);
+  m.w20 = next;
+  m.w24 = w.coaches[next].id;
+  m.w2c = m.date = w.date;
+  post_message(w, m);
+}
+
+bool must_choose_club(const World& w) {
+  constexpr uint16_t kLastDays[] = {24, 25};
+  return w.job.dismissed && w.manager_offers.chosen_club == kNoTeam &&
+         std::any_of(std::begin(kLastDays), std::end(kLastDays), [&](uint16_t e) { return calendar_has_event(w, e, w.date); });
+}
+
+void manager_match_played(World& w, bool count) {
+  const auto his = [&](uint32_t team) { const Team* t = w.team_of(team); return t && t->user; };
+  const auto it = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& m) { return m.date == w.date && m.reg != 0xFFFF && (his(m.home) || his(m.away)); });
+  if (it == w.matches.end() || w.job.dismissed) return;
+  w.job.last_match = uint16_t(it->record);
+  if (!count) return;
   for (int side = 0; side < 2; ++side) {
     const Team* team = w.team_of(side == 0 ? it->home : it->away);
     if (!team || !team->user) continue;

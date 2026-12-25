@@ -370,6 +370,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       (i < 10 ? w.job.clubs[i] : w.job.nations[i - 10]) = {u32(e, o), u32(e, o + 4), u32(e, o + 8), u32(e, o + 12), u16(e, o + 16), u16(e, o + 18)};
     }
   if (e.size() >= 0x1798AC0) w.job.club_left = u32(e, 0x1798AB8), w.job.nation_left = u32(e, 0x1798ABC), w.job.took_over = e[0x1795D24] != 0;
+  if (e.size() >= 0x17B578C) w.job.dismissed = u32(e, 0x17B5788) >> 31 != 0, w.job.last_match = u16(e, 0x17894B8);
   if (e.size() >= 0x16F0748) {  // user-club finance block
     auto& f = w.finance;
     f.loaded = true;

@@ -61,6 +61,7 @@ inline constexpr uint32_t kFreeAgreement = 0x53;       // as kIncomingOffer; no 
 inline constexpr uint32_t kObjectiveGiven = 0x54;      // a: the objective's player, team, w28: objective id, w2a: its parameter, w2c: today, w30: regulation
 inline constexpr uint32_t kObjectiveMet = 0x56;        // as kObjectiveGiven
 inline constexpr uint32_t kObjectiveFailed = 0x57;     // as kObjectiveGiven
+inline constexpr uint32_t kDismissed = 0x58;           // w2c: today; the manager loses his club and his national team
 inline constexpr uint32_t kInvited = 0x5C;             // w2c: today, w30: regulation 105..107
 inline constexpr uint32_t kTreble = 0x5D;              // w2c: today; league, national cup and continental cup won in one season
 inline constexpr uint32_t kTrebleBothHalves = 0x61;    // as kTreble, with both halves of a two-part league

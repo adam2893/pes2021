@@ -18,6 +18,7 @@ int conf_of(const World::RegWords& r);    // +0x300 bits 25-28
 int filed_rounds(const World& w, int reg);
 
 // League-type periods (Competition_Regulation_IsLeagueType 0x1414CF750: period below 16 in mask 0xF9C2).
+bool is_preliminary_type(int period);  // 0x1414CFBC0, the table 0x142979EB8: rounds that do not take another regulation's teams, a continental cup's qualifying ties among them
 bool is_league_type(int period);
 // Periods of a club's own league (1, 6, 11 and 49: mask 0x2000000000842), as Competition_Team_FirstLeagueRegulation (0x141510160) tests.
 bool is_first_league_period(int period);

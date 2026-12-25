@@ -545,6 +545,8 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
     for (size_t i = 0; i < 35; ++i) t.scenes.objective_keys.push_back({int(pe_u32(raw, i * 8)), int(pe_u32(raw, i * 8 + 4))});
   if (const std::string raw = pe_read(exe, 0x1427EFC10, 32); raw.size() == 32)
     for (size_t i = 0; i < 16; ++i) t.scenes.points_band.push_back(uint16_t(uint8_t(raw[2 * i]) | uint8_t(raw[2 * i + 1]) << 8));
+  if (const std::string raw = pe_read(exe, 0x142BFF300, 64); raw.size() == 64)
+    for (size_t i = 0; i < 16; ++i) t.scenes.ultimatum_points[i] = int32_t(pe_u32(raw, i * 4));
   if (const std::string raw = pe_read(exe, 0x142991130, 40); raw.size() == 40)
     for (size_t i = 0; i < 10; ++i) t.scenes.follower_rank[i] = std::bit_cast<float>(pe_u32(raw, i * 4));
   if (const std::string raw = pe_read(exe, 0x1429910C8, 28); raw.size() == 28)

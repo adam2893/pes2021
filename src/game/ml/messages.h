@@ -113,10 +113,9 @@ inline constexpr std::array<uint32_t, 6> kStopPurgeKeep = {3, 0x1B, 0x37, 0x6E, 
 void messages_match_day(World& w);
 
 // ML_DayDriver's messages on the day being finished (w.date), in its order: kWindowLastDay on a day with event 5 or 8; then for each match of the
-// day in a knock-out regulation (type 3) without a parent and with a number of rounds other than one, which the user club is in, the quarter-final, semi-final or
+// day in a knock-out regulation (type 3) without a parent and with a number of rounds other than one, which the user club or his national team is in, the quarter-final, semi-final or
 // final notice (rounds 0x33 to 0x35), once per regulation while the notice lives; then kInvited: on a day with event 0x32 for the first of regulations 105 and
 // 107 whose new list holds the user club, on one with event 0x34 for regulation 106 (the lists the day draws, World::reg_teams).
-// shortcut: the user's national team is not asked for the cup notices (no national-team job in the World, S1e).
 void messages_driver_day(World& w);
 
 // ML_UserClub_DailyUpdate (0x141330140) on the date the step reaches, after the stamina of that date: one kBackTired* record when a player of the user club

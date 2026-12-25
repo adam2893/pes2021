@@ -38,7 +38,7 @@ static bool throws(const std::vector<uint8_t>& b) {
 int main() {
   World w;
   w.players.resize(3);
-  w.players[1].stored_wage = 1234; w.players[1].stored_value = 0xDEADBEEF; w.players[1].age = 31; w.players[1].gk = true;
+  w.players[1].stored_wage = 1234; w.players[1].stored_value = 0xDEADBEEF; w.players[1].age = 31;
   w.players[2].loan_end = 0x0F070816; set_loan_flag(w.players[2], true);
   w.dev.resize(3);
   w.dev[2].pairs = {-100, 5, 0, 100}; w.dev[2].f[0x7F] = -7; w.dev[2].phase_mark = 0x12;
@@ -69,7 +69,7 @@ int main() {
   const WorldSave s = load_world(b);
   const World& l = s.world;
   // 1.
-  CHECK(l.players.size() == 3 && l.players[1].stored_wage == 1234 && l.players[1].stored_value == 0xDEADBEEF && l.players[1].gk);
+  CHECK(l.players.size() == 3 && l.players[1].stored_wage == 1234 && l.players[1].stored_value == 0xDEADBEEF);
   CHECK(l.teams.size() == 2 && l.teams[0].pool_first && l.teams[0].search.w598 == 77 && l.teams[0].search.related[2] == 3 &&
         l.teams[0].search.region3[0] == 9 && l.teams[0].cpu_budget == -5000000000LL);
   CHECK(l.teams[1].competitions[13].reg == 0xFFFF && l.teams[1].competitions[14].reg == 155 && l.teams[1].competitions[14].points == 33 &&

@@ -161,7 +161,7 @@ bool fill_exhibition_squad(World& w, const MlTables& t, Team& tm) {
     if (!is_club_team(c)) continue;
     for (uint32_t idx : c.roster)
       if (idx < w.players.size() && idx < w.dev.size() && w.dev[idx].present && seen.insert(idx).second)
-        (w.players[idx].gk ? gks : others).push_back({-rating_of(w, idx, t), idx});
+        (w.dev[idx].f[0] == 0 ? gks : others).push_back({-rating_of(w, idx, t), idx});
   }
   std::sort(gks.begin(), gks.end());
   std::sort(others.begin(), others.end());
@@ -174,11 +174,11 @@ bool fill_exhibition_squad(World& w, const MlTables& t, Team& tm) {
 
 pes::match::SimTeam sim_team(const World& w, const Team& t) {
   pes::match::SimTeam s;
-  const Team* user = w.user_team();
+  const Team *user = w.user_team(), *nation = w.team_of(w.national_job);
+  const auto holds = [](const Team& team, uint32_t idx) { return std::find(team.roster.begin(), team.roster.end(), idx) != team.roster.end(); };
   for (uint32_t idx : t.roster) {
     pes::match::SimPlayer sp;
-    sp.user_tied = user && w.players[idx].team0 == user->handle &&
-                   std::find(user->roster.begin(), user->roster.end(), idx) != user->roster.end();
+    sp.user_tied = (user && w.players[idx].team0 == user->handle && holds(*user, idx)) || (nation && holds(*nation, idx));
     std::copy_n(w.dev[idx].f.begin(), pes::team::kGetters, sp.g.begin());
     sp.cond = w.players[idx].cond;
     sp.stamina = w.players[idx].stamina;
@@ -685,7 +685,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         for (uint32_t idx : xi) {
           bump_f13c(idx);
           if (tm->national) add_cap(w.players[idx]);
-          if (tm->user) w.players[idx].stamina = pes::team::post_match_stamina(w.players[idx].stamina, 90, w.players[idx].gk);
+          if (tm->user) w.players[idx].stamina = pes::team::post_match_stamina(w.players[idx].stamina, 90, w.dev[idx].f[0] == 0);
         }
         // MatchSim_PostMatchDraw (0x141508690, read) for the user squad after its match: r = Below(99); a player who played gets
         // morale + 1 when r < 20; every other squad player gets - 1 when r <= 14 (the importance >= 101 branch; r <= 29 below it).
@@ -762,8 +762,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       if (tm->user)
         for (size_t k = 0; k < 11; ++k)
           if (tm->slots[k] < tm->roster.size()) {
-            Player& p = w.players[tm->roster[tm->slots[k]]];
-            p.stamina = pes::team::post_match_stamina(p.stamina, 90, p.gk);
+            const uint32_t idx = tm->roster[tm->slots[k]];
+            w.players[idx].stamina = pes::team::post_match_stamina(w.players[idx].stamina, 90, w.dev[idx].f[0] == 0);
           }
 
     m.played = true;
@@ -1011,7 +1011,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         if (add > 0) total += add;
         if (idx == UINT32_MAX) continue;
         Player& p = w.players[idx];
-        const float f = ((float(100 - p.stamina) * ((2.0f - float(p.injury_res)) * 0.15f + 0.33f) + 0.7f) -
+        const float f = ((float(100 - p.stamina) * ((2.0f - float(w.dev[idx].f[0x29])) * 0.15f + 0.33f) + 0.7f) -
                          float(total) * 0.2f) * float(days) * 0.01f;
         if (int(rng.below(100)) < int(f)) {
           p.days_out = int(rng.below(13)) + 7;
@@ -1062,7 +1062,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         Team* tm = w.team_of(h);
         if (!tm) continue;
         std::vector<pes::team::ConditionInput> in;
-        for (uint32_t idx : tm->roster) in.push_back({w.players[idx].stamina, w.players[idx].field28});
+        for (uint32_t idx : tm->roster) in.push_back({w.players[idx].stamina, w.dev[idx].f[0x28]});
         const auto levels = pes::team::update_team_condition(in, rng);
         for (size_t k = 0; k < levels.size(); ++k) w.players[tm->roster[k]].cond = levels[k];
         ++R.cond_teams;

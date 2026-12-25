@@ -1,6 +1,6 @@
 # pc_addr	port_status	fidelity	src	evidence
-0x140ef8e30	reimplemented	behavioural	src/game/ml/user_commands.cpp emergency_signing	static; emergency_signing_test on the career of probe 98
-0x140f034d0	reimplemented	behavioural	src/game/ml/user_commands.cpp emergency_signing	with 0x140ef8e30
+0x140ef8e30	reimplemented	exact	src/game/ml/user_commands.cpp emergency_signing	10 of 10 emulated cases equal with line-up setting 0 (emergency_signing_test original_signing)
+0x140f034d0	reimplemented	exact	src/game/ml/user_commands.cpp emergency_signing	with 0x140ef8e30, 10 emulated cases
 0x140ee7440	reimplemented	behavioural	src/game/ml/messages.cpp negotiation_alive	static; emergency_signing_test, player_event_test
 0x140f5ed60	reimplemented	behavioural	src/game/ml/player_event_career.cpp CareerEventConditions	probe 45: 1,187 of 1,187 draws, probe 46: 323 of 323 with the port's own conditions; the condition itself only by reading (player_event_test)
 0x140f5f3f0	reimplemented	behavioural	src/game/ml/player_event_career.cpp CareerEventConditions	probe 45: 1,187 of 1,187 draws, probe 46: 323 of 323 with the port's own conditions; the condition itself only by reading (player_event_test)

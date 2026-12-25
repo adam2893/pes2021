@@ -165,9 +165,6 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     pl.stamina = e[p + 0x146] & 0x7F;
     pl.f147 = uint8_t(e[p + 0x147] & 0xF8);
     pl.days_out = e[p + 0x148];
-    pl.field28 = int(u32(e, p + 20) >> 28 & 7);
-    pl.injury_res = int(u32(e, p + 32) >> 22 & 3);  // Player_GetField 0x29: d(8) >> 22 & 3
-    pl.gk = (u32(e, p + 4) >> 28) == 0;             // Player_GetField 0x00
     pl.morale = int(u32(e, p + 0x13C) >> 18 & 0x7F);
     pl.f13c = u32(e, p + 0x13C) >> 6 & 0xFFF;
     pl.wage = int32_t(u32(e, p + 0x15C));

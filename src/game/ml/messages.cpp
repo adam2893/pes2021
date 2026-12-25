@@ -226,7 +226,8 @@ void messages_driver_day(World& w) {
 
   for (const Match* m : detail::todays_matches(w)) {
     const World::RegWords* r = m->date == w.date && m->round >= 0x33 && m->round <= 0x35 ? reg_of(w, m->reg) : nullptr;
-    if (!r || r->type != 3 || r->w76 != -1 || filed_rounds(w, m->reg) == 1 || !lists_team(w, m->reg, w.club_job)) continue;
+    if (!r || r->type != 3 || r->w76 != -1 || filed_rounds(w, m->reg) == 1) continue;
+    if (!lists_team(w, m->reg, w.club_job) && !lists_team(w, m->reg, w.national_job)) continue;
     const uint32_t id = msg::kCupQuarterFinal + uint32_t(m->round - 0x33);
     if (!posted(w, id, uint16_t(m->reg))) post_message(w, regulation_message(w, id, m->reg));
   }

@@ -467,8 +467,6 @@ static Inv check_counts(const World& w, const MlTables& t, const std::set<uint32
     if (d.state != int(p.w13c & 0xF)) ++c["dup_player_state_differs"];
     if (p.f13c != (p.w13c >> 6 & 0xFFF)) ++c["dup_player_f13c_differs"];
     if (p.morale != int(p.w13c >> 18 & 0x7F)) ++c["dup_player_morale_differs"];
-    if (p.gk != (d.f[0] == 0)) ++c["dup_player_goalkeeper_differs"];
-    if (p.injury_res != d.f[0x29]) ++c["dup_player_injury_resistance_differs"];
     if (p.age_adj != int(int32_t(p.growth << 4) >> 28)) ++c["dup_player_age_adjustment_differs"];
   }
   {

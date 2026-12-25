@@ -30,7 +30,7 @@ static const std::set<std::string> kExact = {
     "calendar.date", "calendar.day", "calendar.year", "club last_played", "club stamina", "club f13c", "competition.entry_keys", "competition.reg2_teams",
     "dev.phase_mark", "dev.present", "finance.attendance", "finance.dest", "finance.expense", "finance.fans", "finance.level", "finance.loaded",
     "finance.season_a", "finance.season_b", "finance.season_date", "manager.job", "manager.posts",
-    "objectives.flag", "objectives.state", "player.f144", "player.f147", "player.f148", "player.f149", "player.gk", "player.home_club",
+    "objectives.flag", "objectives.state", "player.f144", "player.f147", "player.f148", "player.f149", "player.home_club",
     "player.stored_age", "player.stored_rating", "settings.first_window",
     "settings.negotiation", "settings.stops", "settings.transfer_frequency", "team.country", "team.national", "team.non_club", "team.order", "team.parent",
     "team.pool_first", "team.stadium", "team.tier", "team.user"};

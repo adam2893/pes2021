@@ -16,6 +16,8 @@
 #include <utility>
 #include <vector>
 
+#include "match/match_day.h"
+#include "ml/messages.h"
 #include "ml/ml_day.h"
 #include "ml/national_squads.h"
 #include "ml/regulation_queries.h"
@@ -137,6 +139,47 @@ int main() {
     std::printf("%s friendlies in the emulator: %d cases, %d differ;", cases >= 90 && !differ && sizes.size() >= 7 ? "ok  " : "BAD ", cases, differ);
     for (const auto& [k, n] : sizes) std::printf(" %d: %zu teams x%d", k.first, k.second, n);
     std::printf("\n");
+  }
+  for (const char* day : {"20221017", "20230321"}) {  // every team's line-up as the original's own Team_AutoSelectLineup chooses it (private-reference/s1e/spec_as_nation.py)
+    const World w = load(dir + "s1e/cap/r1_" + day + ".bin");
+    std::ifstream f(dir + "s1e/emu/lineups_" + day + ".tsv");
+    size_t teams = 0, differ = 0, by_nation = 0;
+    World alone = w;
+    alone.national_job = pes::competition::kInvalidTeamHandle;
+    for (std::string line; std::getline(f, line);) {
+      std::istringstream row(line);
+      uint32_t handle = 0;
+      std::array<int, 11> want{};
+      row >> std::hex >> handle >> std::dec;
+      for (int& k : want) row >> k;
+      const Team& team = *w.team_of(handle);
+      const auto got = pes::match::auto_lineup(sim_team(w, team), t.rating);
+      ++teams, differ += !std::equal(want.begin(), want.end(), got.begin());
+      by_nation += got != pes::match::auto_lineup(sim_team(alone, team), t.rating);
+    }
+    const bool ok = teams > 650 && !differ && by_nation >= 2;
+    bad += !ok;
+    std::printf("%s line-ups %s: %zu teams, %zu differ; his national team decides %zu\n", ok ? "ok  " : "BAD ", day, teams, differ, by_nation);
+  }
+  {  // the notice of a cup's last rounds asks for his club or his national team (ML_DayDriver 0x141305A24, 0x141305A59)
+    World w = load(dir + "s1e/cap/r1_20221017.bin");
+    size_t cups = 0, told = 0, silent = 0;
+    for (const auto& [reg, words] : w.reg_words) {
+      const auto last = std::find_if(w.matches.begin(), w.matches.end(), [&, r = reg](const Match& m) { return m.reg == r && m.round == 0x35 && m.date; });
+      if (words.type != 3 || words.w76 != -1 || filed_rounds(w, reg) < 2 || last == w.matches.end() || lists_team(w, reg, w.club_job)) continue;
+      World with = w;
+      with.date = last->date, with.day = day_of_year(last->date);
+      const auto notices = [&, r = reg](World x) {
+        messages_driver_day(x);
+        return std::count_if(x.messages.begin(), x.messages.end(), [&](const World::Message& m) { return m.id == msg::kCupQuarterFinal + 2 && m.w30 == uint16_t(r); });
+      };
+      ++cups, silent += notices(with) == lists_team(w, reg, w.national_job);  // his nation has played in one of them
+      with.reg_teams[reg].push_back(w.national_job);
+      told += notices(with) == 1;
+    }
+    const bool ok = cups > 0 && told == cups && silent == cups;
+    bad += !ok;
+    std::printf("%s cup notices: %zu cups without his club, %zu silent, %zu told once his national team is in\n", ok ? "ok  " : "BAD ", cups, silent, told);
   }
   if (named < 200) ++bad, std::printf("BAD  only %zu changes seen\n", named);
   return bad != 0;

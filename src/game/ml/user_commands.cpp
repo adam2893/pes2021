@@ -747,7 +747,6 @@ std::optional<uint32_t> emergency_signing(World& w, const MlTables& t, uint32_t 
       for (const Negotiation& n : slots[*at].negotiations) commit_answer(w, *find_contract(w.deals.station, n.rounds.back().contract));
       signed_on = post_deal_b(w, t, *at, w.date, false, r, issues, &rng);
     }
-    if (!signed_on) issues.push_back("emergency signing: the offer to player " + std::to_string(*best) + " was not agreed at once; nobody is signed");
     const uint64_t ref = player_message(w, msg::kPlayerJoined, *best).a;
     for (World::Message& m : w.messages)
       if ((m.id == msg::kPlayerJoined || m.id == msg::kNewSigning) && m.a == ref) message_clear(m);

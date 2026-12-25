@@ -99,9 +99,6 @@ struct Player {
   int cond = 2;       // condition level 0..4
   int stamina = 100;  // 0..100
   int days_out = 0;   // injury days left; 0 = available. Record byte +0x148, its only store (f148 does not hold it)
-  int field28 = 0;    // 0..7, condition-pass input
-  int injury_res = 0; // Player_GetField 0x29 (0..2), the fatigue-injury roll's resistance
-  bool gk = false;    // registered position 0
   int morale = 0;     // +0x13C bits 18..24 (0..100)
   int32_t wage = 0;          // +0x15C (units of 100 EUR, probable)
   int contract_year = 0;     // +0x138 (0 = none, the game's 0xFFFF)
@@ -1030,7 +1027,7 @@ void run_day(World& w, const MlTables& t, pes::competition::Xorshift128& rng, Da
 // Calendar_TransferWindowStatus (0x14150D990) in game kind 9 (EditData +0x17B5788 >= 0), without its match part (0x14151CC70: a
 // user-club match on the day gives 2) and season-event part (season_event_day): the status (0, 1, 2) the events in the calendar row of
 // `date` give; the first event giving 2 ends the loop; then the August-start flag turns 2 into 1. `stored` is EditData +0x1789474.
-// The user's national-team job (EditData +0x1798AB0 +4) is taken as invalid, as in every captured career. Compared with the game's
+// A national post (World::national_job) counts on the call-up days and its own days. Compared with the game's
 // function under emulation (src/tools/oracle/spec_ml_settings.py).
 // For a dismissed manager only his offers count: 2 on the days they come (event 13) and end (event 26), 1 on every other day with an event.
 int event_day_status(const World& w, uint32_t date, uint32_t stored, bool august_start);

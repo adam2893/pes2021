@@ -135,9 +135,6 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
     b.cmp("player.cond", k, a.cond, g.cond);
     b.cmp("player.stamina", k, a.stamina, g.stamina);
     b.cmp("player.days_out", k, a.days_out, g.days_out);
-    b.cmp("player.field28", k, a.field28, g.field28);
-    b.cmp("player.injury_res", k, a.injury_res, g.injury_res);
-    b.cmp("player.gk", k, a.gk, g.gk);
     b.cmp("player.morale", k, a.morale, g.morale);
     b.cmp("player.joined", k, a.joined, g.joined);
     b.cmp("player.wage", k, a.wage, g.wage);

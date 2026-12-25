@@ -148,11 +148,11 @@ Two tables hold one row per item; the columns are explained here. Both are gener
 |---|---|---|
 | B | 41 | the rule exists or needs only existing state; the message has to be stored |
 | C | 5 | posted by a user action on a screen (transfer list, negotiation); needs an input, not a rule |
-| D | 13 | the rule itself is missing: awards of a match day (0x0F also raises the player's rating), condition check (0x29 to 0x2C), position training (0x34, 0x35), emergency signing (0x1E), role change (0x39), monthly best eleven (0x63), 0x3A |
+| D | 14 | the rule itself is missing: awards of a match day (0x0F also raises the player's rating), condition check (0x29 to 0x2C), position training (0x34, 0x35), emergency signing (0x1E), role change (0x39), monthly best eleven (0x63), 0x3A |
 | F | 2 | story scenes (0x73, 0x74) |
-| S1e | 9 | job offers, manager moves, dismissal, national team, coach market |
+| S1e | 7 | job offers, manager moves, dismissal, national team, coach market; all in the port since S1e but 0x03, whose branch the game never reaches |
 | ME | 2 | injuries inside a played match |
-| BAL | 16 | never posted in a Master League career |
+| BAL | 17 | never posted in a Master League career |
 
 No id seen in a capture is without a poster. Every message is removed at the next stop of the day loop except 0x03, 0x1B, 0x37, 0x6E, 0x6F and 0x70. Still open: what frees 0x1B after 70 to 85 days.
 
@@ -181,9 +181,8 @@ Every scene has one status in `docs/s1d-scenes.tsv`; the numbers below are count
 
 | Status | Scenes | Changes the career | Milestone of what is missing |
 |---|---|---|---|
-| **Implemented** | **104** | 54: 35 followers, match point factor or morale; 17 the season's objective; 1 the price of a player (71); 1 the dismissal (33: shown, its effect is not ported) | none; scene 33's effect S1e |
+| **Implemented** | **109** | 57: 35 followers, match point factor or morale; 17 the season's objective; 1 the price of a player (71); 4 the dismissal (33 and 151 to 153, since S1e package E) | none |
 | **Deferred: match engine** | 6 | all 6 (followers, factor) | match engine: 46, 47, 62 to 65 need a player's match statistics |
-| **Deferred: dismissal** | 5 | 3 of 5 (149 and 150 only tell it) | S1e: 149 to 153 |
 | **Deferred: presentation backlog** | 18 | none | UI milestone, obligation S1D-11: 66 to 70, 72, 74, 76 to 84, 184, 204 |
 | **Unsupported: other game mode** | 5 | none | none: 180, 181 and 200 to 202 are shown in Become a Legend only |
 | **Never shown by the original** | 67 | none | none: the test is the constant "no" |
@@ -193,12 +192,12 @@ Evidence, kept apart (column `evidence`):
 
 | Part | Runtime-confirmed (captures) | Emulator-confirmed | Static only |
 |---|---|---|---|
-| Condition of the 104 | 4: scenes 2 and 9 (probe 56), 4 and 11 (probe 115); these are in the emulator's count too | 103 | 1: scene 71 (reading and unit test) |
-| Effect at the close | the same 4 | none | the others that have one: effect table and disassembly |
+| Condition of the 109 | 4: scenes 2 and 9 (probe 56), 4 and 11 (probe 115); these are in the emulator's count too | 108 | 1: scene 71 (reading and unit test) |
+| Effect at the close | the same 4 | 4: the dismissal | the others that have one: effect table and disassembly |
 | Order, series rule, records | first stop of two careers: all 205 states equal | | the opening of the next series: PS4 build and captures, probable |
-| Status of the 101 others | | | all: the test's code was read |
+| Status of the 96 others | | | all: the test's code was read |
 
-Of the 104, 40 are only shown, recorded and read by later scenes; 10 more only post a message.
+Of the 109, 42 are only shown, recorded and read by later scenes; 10 more only post a message.
 
 | Group (real / all) | When |
 |---|---|
@@ -220,4 +219,4 @@ Shared code: the 205 tests have the same frame and 127 distinct bodies; about 40
 
 ### Coach market (found on the way, handed to S1e)
 
-At the start of a transfer window three clubs swap their coaches in a ring (message 0x30; 33 changes in the captures, three per window). Each club also takes the coach's tactics and a new line-up. The port does not do this. It shares its component with the manager's job offers, so it belongs to S1e (`docs/s1b-obligations.md`, S1D-1).
+At the start of a transfer window three clubs swap their coaches in a ring (message 0x30; 33 changes in the captures, three per window). Each club also takes the coach's tactics and a new line-up. In the port since S1e package B (`docs/s1b-obligations.md`, S1D-1).

@@ -1,6 +1,6 @@
 # S1e plan: the manager's career (jobs, national teams, dismissal, coaches)
 
-Status: **proposal of 2026-12-25, waits for the user's approval.** Milestones L0 to L5 are defined in `docs/ml-career-lifecycle-plan.md` and guide 18.10; this plan makes them concrete.
+Status: **approved by the user on 2026-12-25**, with the further requirements in `docs/user-decisions.md` (policies apart from rules; scripted careers for every change of post; no unasked early end of long runs; every field accounted for; laboratory copy before manual sessions; unread code as exact-fidelity obligations). Package A is being worked on. Milestones L0 to L5 are defined in `docs/ml-career-lifecycle-plan.md` and guide 18.10; this plan makes them concrete.
 
 Gameplay goal: the manager's own career works. Other clubs and national teams offer him a post, he can accept, refuse or let the offer pass, move to another club in the middle of a career, manage a club and a national team at once, give up the national team, and lose his post. Around him the computer clubs change their coaches, as in the original.
 

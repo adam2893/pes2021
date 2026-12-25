@@ -2,6 +2,14 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 147, **S1e plan approved** (2026-12-25, user; a pasted text beginning "Approved."): seven packages, two combined integrations, focused checks while working, automation first. S1d stays closed; S1D-12 belongs to S1e. Package A starts at once. Further requirements:
+  - Policies for the manager's decisions stay apart from the original's rules, as with the answers to scenes.
+  - Scripted careers can take other job offers, change clubs, accept national teams, resign and be dismissed. Long regression runs must not end early because of an automatic dismissal nobody asked for.
+  - For a change of post every affected subsystem and every field is accounted for: preserved, reset or rebuilt.
+  - Before the user is asked to sit at the machine: find out whether a career can be loaded and its menus recognised in the separate laboratory copy of the game. Shared machine and test chain are agreed with the match-engine session.
+  - Runtime-confirmed, emulator-confirmed and static-only stay apart. Unreadable code, approximations and remaining differences are recorded as exact-fidelity obligations; no invented substitute, no weaker criteria.
+  - Saving while a scene waits is refused today: tracked under S2, and to be established whether the original differs.
+  - S1e is not widened beyond its agreed scope. After package A: revised estimate, findings, technical blockers, runtime needs and only the decisions that need the user.
 - Session 147, **S1d integration 2 approved** (2026-12-25, user; "Approved." and a pasted text):
   - The results of chain s147r are the new references ag5 (main, idle), fd6 (career defaults) and ia2ag5 (scripted users); the previous references stay. Merge `s1d-catalogue` into master, push, full chain after the merge.
   - The first answer to every story scene is approved for unattended automatic careers only: an automation policy, not behaviour of the original. The original's pause and answers stay for played careers; scripted tests can answer differently and check the consequences; the differences in automatic careers are documented (`docs/s1d-plan.md` section 5).

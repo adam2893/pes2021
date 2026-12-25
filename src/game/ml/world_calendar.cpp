@@ -19,8 +19,22 @@ const Team* World::team_of(uint32_t h) const {
 }
 Team* World::team_of(uint32_t h) { return const_cast<Team*>(std::as_const(*this).team_of(h)); }
 const Team* World::user_team() const {
-  for (const Team& t : teams) if (t.user) return &t;
+  for (const Team& t : teams) if (t.user && !t.national) return &t;  // his club; a national team beside it carries the mark too
   return nullptr;
+}
+
+uint32_t last_played_match(const World& w, uint32_t idx, uint32_t before) {
+  const uint64_t ref = uint64_t(w.players[idx].id30) << 32 | idx;
+  uint32_t last = 0;
+  for (const Match& m : w.matches) {
+    if (!has_date(m.date) || day_number(m.date) >= day_number(before) || (last && day_number(m.date) <= day_number(last))) continue;
+    bool in = false;
+    for (size_t s = 0; s < 2 && !in; ++s)
+      in = m.has_result ? std::any_of(m.result[s].begin(), m.result[s].end(), [&](const Match::ResultEntry& e) { return e.played && e.ref == ref; })
+                        : std::find(m.lineup[s].begin(), m.lineup[s].end(), idx) != m.lineup[s].end();
+    if (in) last = m.date;
+  }
+  return last;
 }
 
 const char* block_name(Block b) {

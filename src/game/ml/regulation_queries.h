@@ -49,6 +49,8 @@ bool is_cup(const World& w, int reg);
 int confederation_group_of(int conf);
 // Confederation group of a regulation (0x141511070): through its parent (+0x76) when it has one; 6 when either has no words.
 int confederation_group(const World& w, int reg);
+// Confederation group of a national team (Confederation_ByNationKind 0x142980250 by its kind): 0 Europe, 1 South America; 6 for any other team.
+int nation_group(const World& w, uint32_t team);
 
 // Calendar zone of a regulation: 0 for regulation 99, else the area's zone (MlTables::area_zone, 5 when absent).
 int regulation_zone(const World& w, const MlTables& t, int reg);

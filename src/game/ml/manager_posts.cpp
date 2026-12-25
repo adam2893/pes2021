@@ -181,7 +181,7 @@ void join_nation(World& w, uint16_t coach, uint32_t to, uint32_t from, uint32_t 
   if (to != from) {
     end_post(w.job.nations, from, date);
     if (to != kNoTeam) begin_post(w.job.nations, to, date);
-    w.job.nation_left = from;
+    w.job.squad_nation = from;
   }
   w.national_job = to;
   if (to == kNoTeam) return;

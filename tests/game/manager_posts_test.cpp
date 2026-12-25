@@ -1,12 +1,16 @@
 // S1e package E: the manager's change of club against the original.
-//  1. The day of the move alone. A captured career on 30 June 2022 (Liverpool, Benfica's offer taken) is the input of the port's step and was the input of
-//     the original's own code in the emulator (MLDay_TrackerComponentsStep 0x140F67E10 on the full memory image): every field the World holds and
-//     the generator must come out equal. Not covered: the scouts, whose block is not in the captured career data (read only).
+//  1. The day of the move alone, twice: a captured career on 30 June 2022 (Liverpool, Benfica's offer taken), and one on 31 December 2022 with Spain
+//     beside the club (Liverpool, Manchester B's offer taken). Each is the input of the port's step and was the input of the original's own code in the
+//     emulator (MLDay_TrackerComponentsStep 0x140F67E10 on the full memory image): every field the World holds and the generator must come out equal,
+//     on the second day the scouts' block too.
 //  2. A national team beside the club, against the captured career twelve days later.
 //  3. The dismissal of a manager with both posts (Liverpool and Spain, 3 October 2022), against the original's 0x141589B10 in the emulator on the same data.
 //  4. What follows it: nothing is his until he takes a club on the last day he can; the run stops when none has offered. Rules only, no reference.
+//  5. The change of club at the end of a season and the season switch after it, against the captured new season: the fields that follow from rules.
+//  6. Scripts: an offer passes, is taken, is withdrawn.
 // Skips (77) without PES_DATA / PES_PRIVATE.
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -65,25 +69,54 @@ int objectives_differ(const World& w, const World& ref) {
   return n;
 }
 
-void one_step(const std::string& dir, const MlTables& t) {
-  World w = load(dir + "s1e/cap/r1_g.bin");
-  const World ref = load(dir + "s1e/emu/leave_g.bin");
+struct Move {
+  const char *before, *emulated, *morning_after;  // career data below private-reference/s1e
+  uint32_t club;
+  std::array<uint32_t, 4> rng, end;
+  const char* scouts = nullptr;  // the scouts' block after the emulated run; "_before" is the one it started from
+};
+
+std::vector<uint8_t> bytes(const std::string& path) {
+  std::ifstream f(path, std::ios::binary);
+  return {std::istreambuf_iterator<char>(f), {}};
+}
+
+// The block without what the original leaves standing in it: three bytes beside each flag.
+bool same_scouts(pes::scout::ScoutBlock a, pes::scout::ScoutBlock b) {
+  const auto same = [](const pes::scout::ScoutEntry& x, const pes::scout::ScoutEntry& y) {
+    return x.ref == y.ref && x.code == y.code && x.grade == y.grade && x.date == y.date && x.club == y.club && x.flag == y.flag;
+  };
+  bool ok = std::equal(a.tracked.begin(), a.tracked.end(), b.tracked.begin(), same);
+  for (size_t i = 0; i < a.records.size(); ++i) {
+    const auto &x = a.records[i], &y = b.records[i];
+    ok = ok && x.ref == y.ref && x.w8 == y.w8 && x.position == y.position && x.kind == y.kind && x.flags == y.flags && x.mode == y.mode &&
+         uint8_t(x.w1c) == uint8_t(y.w1c) && x.last_day == y.last_day && std::equal(x.slots.begin(), x.slots.end(), y.slots.begin(), same);
+  }
+  return ok;
+}
+
+void one_step(const std::string& dir, const MlTables& t, const Move& m) {
+  std::printf("-- %s\n", m.before);
+  World w = load(dir + "s1e/" + m.before);
+  const World ref = load(dir + "s1e/" + m.emulated);
   Xorshift128 rng, end;
-  rng.s = {0x21AAE9C8u, 0x54067EA0u, 0xE18D54FBu, 0xDC830819u};
-  end.s = {0x05F5236Du, 0xCB3A849Au, 0xE31F32E0u, 0x4B6C2941u};
+  rng.s = m.rng;
+  end.s = m.end;
   rng.next();  // the scouting day before it
   w.agents.layers_built = true;
-  w.manager_offers.clubs.push_back({kBenfica, w.date, w.date});
-  check(choose_offer(w, kBenfica), "the offer is taken");
+  if (m.scouts) w.scout = pes::platform::load_scout_block(bytes(dir + "s1e/" + m.scouts + "_before"));
+  w.manager_offers.clubs.push_back({m.club, w.date, w.date});
+  check(choose_offer(w, m.club), "the offer is taken");
   std::vector<std::string> issues;
   check(manager_offers_leave_day(w, t, w.date, rng, &issues), "the move is made on the day");
   for (const auto& s : issues) check(false, s);
   check(rng.s == end.s, "the generator stands where the original's does");
   same_fields(ref, w, {});
   // Parts of the World that compare_worlds leaves out.
+  if (m.scouts) check(same_scouts(*w.scout, pes::platform::load_scout_block(bytes(dir + "s1e/" + m.scouts))), "the scouts are without a task");
   check(w.messages == ref.messages, "messages");
   int entries = 0, kinds = 0;
-  const World after = load(dir + "s1e/cap/r1_j.bin");  // the captured morning after: the emulated run does not choose the training kinds
+  const World after = load(dir + "s1e/" + m.morning_after);  // the captured morning after: the emulated run does not choose the training kinds
   check(w.training.size() == ref.training.size() && after.training.size() == ref.training.size(), "size of the training table");
   for (size_t i = 0; i < w.training.size(); ++i) {
     const auto &a = w.training[i], &b = ref.training[i];
@@ -118,7 +151,7 @@ void national(const std::string& dir, const MlTables& t) {
   check(manager_offers_leave_day(w, t, day, rng, &issues), "he becomes the national team's manager");
   for (const auto& s : issues) check(false, s);
   check(rng.s == start.s, "without a draw");
-  check(w.job.nations == ref.job.nations && w.job.nation_left == ref.job.nation_left && w.job.club_left == ref.job.club_left, "his posts");
+  check(w.job.nations == ref.job.nations && w.job.squad_nation == ref.job.squad_nation && w.job.club_left == ref.job.club_left, "his posts");
   for (size_t i = 0; i < w.job.clubs.size(); ++i)
     check(w.job.clubs[i].team == ref.job.clubs[i].team && w.job.clubs[i].from == ref.job.clubs[i].from && w.job.clubs[i].until == ref.job.clubs[i].until, "club row " + std::to_string(i));
   int users = 0;
@@ -177,16 +210,72 @@ void after_dismissal(const std::string& dir, const MlTables& t) {
   check(shown == 0 && user_matches == 0, "no scene and no match of his while he is dismissed (" + std::to_string(stops) + " stops)");
 }
 
+// 5. The change on 30 June goes on into the season switch, against the captured career on 1 July after it. The port draws other numbers from that step on (its
+// passes of the day are not the original's in number), so only what the change and the switch set by rule is compared; the awards that raise the
+// popularity of players at the end of a season are not ported, and the fans and the season's income follow from it.
+void new_season(const std::string& dir, const MlTables& t) {
+  World w = load(dir + "s1e/cap/r1_g.bin");
+  const World ref = load(dir + "s1e/cap/r1_j.bin");
+  w.agents.layers_built = true;
+  w.manager_offers.clubs.push_back({kBenfica, w.date, w.date});
+  choose_offer(w, kBenfica);
+  Xorshift128 rng;
+  rng.s = {0x21AAE9C8u, 0x54067EA0u, 0xE18D54FBu, 0xDC830819u};
+  MlOptions o = career_options(w);
+  o.scene_answer = first_answer();
+  run_until(w, t, rng, ref.date, o);
+  const std::set<std::string> rule = {
+      "manager.job", "manager.posts", "manager.titles", "manager.followers", "objectives.state", "objectives.flag", "finance.transfer", "finance.wage",
+      "finance.transfer_snapshot", "finance.headroom", "finance.loaded", "finance.level", "finance.rank", "finance.expense", "finance.attendance",
+      "finance.season_date", "team.user", "team.coach", "team.tier", "team.pos", "team.stadium", "ranking.club", "ranking.nation", "player.age",
+      "player.stored_age", "player.home_club", "settings.first_window"};
+  size_t compared = 0;
+  for (const FieldStat& f : compare_worlds(ref, w).fields)
+    if (rule.contains(f.field)) {
+      ++compared;
+      if (!f.same()) check(false, "new season: " + f.field + (f.examples.empty() ? "" : " " + f.examples[0].substr(0, 200)));
+    }
+  check(compared == rule.size(), "new season: " + std::to_string(compared) + " of " + std::to_string(rule.size()) + " fields compared");
+}
+
+// 6. What a script can do with an offer that stands from 23 December 2022 to the 31st: let it pass, take it, take it and withdraw. Rules only, no reference.
+void scripts(const std::string& dir, const MlTables& t) {
+  const World start = load(dir + "s1e/cap/r1_20221223.bin");
+  const uint32_t last = make_date(2022, 12, 31), new_year = make_date(2023, 1, 1), other = 0x2B400B, his = start.manager_club;
+  const auto club_after = [&](ManagerPolicy policy) {
+    World w = start;
+    w.manager_offers.clubs.push_back({other, w.date, last});
+    Xorshift128 rng;
+    rng.s = {1, 2, 3, 4};
+    MlOptions o = career_options(w);
+    o.sim_user_matches = true;
+    o.scene_answer = first_answer();
+    o.manager = std::move(policy);
+    run_until(w, t, rng, new_year, o);
+    check(w.date == new_year && std::none_of(w.manager_offers.clubs.begin(), w.manager_offers.clubs.end(), [&](const PostOffer& x) { return x.team == other; }),
+          "script: the offer is gone on 1 January");
+    return w.manager_club;
+  };
+  check(club_after({}) == his, "script: an offer that passes changes nothing");
+  check(club_after(job_changes({{start.date, other}})) == other, "script: an offer taken early is carried out after its last day");
+  check(club_after(job_changes({{start.date, other}, {last, 0xFFFFFFFFu}})) == his, "script: a choice withdrawn on the last day changes nothing");
+}
 }  // namespace
 
 int main() {
   const char *data = std::getenv("PES_DATA"), *priv = std::getenv("PES_PRIVATE");
   if (!data || !priv) return 77;
   const MlTables t = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  one_step(std::string(priv) + "/", t);
+  // At the end of a season; and in the middle of one, from Liverpool to Manchester B, Spain kept.
+  one_step(std::string(priv) + "/", t, {"cap/r1_g.bin", "emu/leave_g.bin", "cap/r1_j.bin", kBenfica,
+                                        {0x21AAE9C8u, 0x54067EA0u, 0xE18D54FBu, 0xDC830819u}, {0x05F5236Du, 0xCB3A849Au, 0xE31F32E0u, 0x4B6C2941u}});
+  one_step(std::string(priv) + "/", t, {"cap/r3_dec31.bin", "emu/leave_r3.bin", "cap/r3_20230101.bin", 0x2B400B,
+                                        {0xD312AF64u, 0x72F35B07u, 0x250586D5u, 0xA61AD777u}, {0xD0CAC725u, 0x56E9B0ECu, 0x1A8A9534u, 0x4C29585Fu}, "emu/leave_r3.scouts"});
   national(std::string(priv) + "/", t);
   dismissal(std::string(priv) + "/", t);
   after_dismissal(std::string(priv) + "/", t);
+  new_season(std::string(priv) + "/", t);
+  scripts(std::string(priv) + "/", t);
   std::printf("%d bad\n", g_bad);
   return g_bad ? 1 : 0;
 }

@@ -172,12 +172,6 @@ std::vector<uint32_t> world_cup_places(const World& w) {
   return out;
 }
 
-int nation_group(const World& w, uint32_t team) {  // Confederation_ByNationKind 0x142980250
-  constexpr std::array<int, 5> kGroup{0, 4, 5, 1, 2};
-  const Team* t = w.team_of(team);
-  return t && t->kind >= 0 && size_t(t->kind) < kGroup.size() ? kGroup[size_t(t->kind)] : kOtherGroups;
-}
-
 void nation_offer(World& w, uint32_t team, uint32_t date) {
   if (team != kNoTeam) add_offer(w.manager_offers.nations, team, date, date);
 }

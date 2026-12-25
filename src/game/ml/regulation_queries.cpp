@@ -106,6 +106,12 @@ int confederation_group(const World& w, int reg) {
   return r ? confederation_group_of(conf_of(*r)) : 6;
 }
 
+int nation_group(const World& w, uint32_t team) {
+  constexpr std::array<int, 5> kGroup{0, 4, 5, 1, 2};
+  const Team* t = w.team_of(team);
+  return t && t->kind >= 0 && size_t(t->kind) < kGroup.size() ? kGroup[size_t(t->kind)] : 6;
+}
+
 int regulation_zone(const World& w, const MlTables& t, int reg) {
   if (reg == 99) return 0;
   const auto* r = reg_of(w, reg);

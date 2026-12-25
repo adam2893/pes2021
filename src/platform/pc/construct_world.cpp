@@ -478,7 +478,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   pes::ml::scenes_reset_season(w, tables.scenes);
   w.title_races.clear();
   w.job = {};
-  w.job.clubs[0].team = w.job.season_club = user_handle;
+  w.job.clubs[0].team = user_handle;
   w.job.clubs[0].from = w.season_start;
   w.job.country = settings.nationality;
   c.provenance["finance.fans"] = c.provenance["finance.rank"] = Source::Files;
@@ -491,6 +491,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   //         day-3 event other than the season start do not apply: the date is the creation job's, the day is the season start).
   //     The pass draws, so the step runs only from the creation job's generator (s0).
   if (w.date == cs.season_start) {
+    w.job.season_club = user_handle;  // the first entry of his history is a part of that step too (captured careers with both starts)
     if (c.s0) {
       c.club_pass = pes::scout::run_creation_club_pass(w, tables, rng);
       for (const auto& s : c.club_pass.issues) c.issues.push_back("club pass: " + s);

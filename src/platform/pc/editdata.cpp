@@ -280,14 +280,10 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
         m.result[s / 17][s % 17] = {u64(e, l), int(fl & 0x7F), int(fl >> 7 & 0x7F), (fl >> 22 & 1) != 0, e[l + 8], e[l + 9], uint8_t(fl >> 14 & 0xF)};
       }
     }
-    for (size_t s = 0; s < 34; ++s) {
-      const size_t l = o + 0x24 + 16 * s;
-      const uint64_t ref = u64(e, l);
-      if ((ref >> 32) == 0 || !(u32(e, l + 0xC) >> 22 & 1) || (ref & 0xFFFF) >= w.players.size()) continue;
-      uint32_t& lp = w.players[ref & 0xFFFF].last_played;
-      if (!lp || pes::ml::day_number(m.date) > pes::ml::day_number(lp)) lp = m.date;
-      if (m.recorded && user_handle_of(m.home, m.away)) m.lineup[s / 17].push_back(uint32_t(ref & 0xFFFF));  // user matches: the played XI (gate scale)
-    }
+    if (m.recorded && user_handle_of(m.home, m.away))  // user matches: the played XI (gate scale)
+      for (size_t s = 0; s < 34; ++s)
+        if (const auto& p = m.result[s / 17][s % 17]; p.played && (p.ref >> 32) != 0 && (p.ref & 0xFFFF) < w.players.size())
+          m.lineup[s / 17].push_back(uint32_t(p.ref & 0xFFFF));
     w.matches.push_back(m);
   }
   if (e.size() > 0x17893F4) w.club_team_lineup = e[0x17893F4] != 0;  // the start type (World::club_team_lineup)
@@ -369,7 +365,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       const size_t o = kPosts + 20 * i;
       (i < 10 ? w.job.clubs[i] : w.job.nations[i - 10]) = {u32(e, o), u32(e, o + 4), u32(e, o + 8), u32(e, o + 12), u16(e, o + 16), u16(e, o + 18)};
     }
-  if (e.size() >= 0x1798AC0) w.job.club_left = u32(e, 0x1798AB8), w.job.nation_left = u32(e, 0x1798ABC), w.job.took_over = e[0x1795D24] != 0;
+  if (e.size() >= 0x1798AC0) w.job.club_left = u32(e, 0x1798AB8), w.job.squad_nation = u32(e, 0x1798ABC), w.job.took_over = e[0x1795D24] != 0;
   if (e.size() >= 0x17B578C) w.job.dismissed = u32(e, 0x17B5788) >> 31 != 0, w.job.last_match = u16(e, 0x17894B8);
   if (e.size() >= 0x16F0748) {  // user-club finance block
     auto& f = w.finance;

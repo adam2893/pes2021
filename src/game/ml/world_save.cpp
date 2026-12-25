@@ -18,7 +18,7 @@ static_assert(sizeof(int) == 4, "the save writes int fields as 4 bytes");
 #if defined(__APPLE__) && defined(__aarch64__)
 // Completeness guards (as world_state.h's): a field added to a saved struct changes its size and stops the build here until the field is in
 // its io function below and kWorldSaveVersion is raised. Partial: a same-size replacement or padding that absorbs a small field passes.
-static_assert(sizeof(Player) == 124, "Player changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(Player) == 120, "Player changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Team) == 520, "Team changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(TeamSearchFields) == 84, "TeamSearchFields changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Match) == 960, "Match changed: save the new field and raise kWorldSaveVersion");
@@ -143,7 +143,7 @@ template <class A, class... T> void fields(A& a, T&... x) { (f(a, x), ...); }
 
 // Every field of each struct, in declaration order.
 template <class A> void f(A& a, Player& p) {
-  fields(a, p.age, p.cond, p.stamina, p.days_out, p.field27, p.field28, p.injury_res, p.gk, p.morale, p.last_played, p.wage,
+  fields(a, p.age, p.cond, p.stamina, p.days_out, p.field27, p.field28, p.injury_res, p.gk, p.morale, p.wage,
          p.contract_year, p.contract_month, p.f13c, p.team0, p.w13c, p.age_adj, p.growth, p.f149, p.f14a, p.loan_end, p.loan_owner, p.club164,
          p.f144, p.f148, p.home_club, p.stored_wage, p.stored_value, p.stored_age, p.stored_rating, p.f147, p.id30, p.joined);
 }
@@ -176,7 +176,7 @@ template <class A> void f(A& a, SceneRecord& r) {
 template <class A> void f(A& a, TitleRace& r) { fields(a, r.reg, r.club, r.state, r.previous); }
 template <class A> void f(A& a, World::Followers& x) { fields(a, x.total, x.previous, x.date, x.player, x.team, x.point_factor); }
 template <class A> void f(A& a, World::Job::Post& p) { fields(a, p.team, p.from, p.until, p.played, p.won, p.lost); }
-template <class A> void f(A& a, World::Job& j) { fields(a, j.clubs, j.nations, j.club_left, j.nation_left, j.took_over, j.dismissed, j.last_match, j.season_club, j.previous_club, j.country); }
+template <class A> void f(A& a, World::Job& j) { fields(a, j.clubs, j.nations, j.club_left, j.squad_nation, j.took_over, j.dismissed, j.last_match, j.season_club, j.previous_club, j.country); }
 template <class A> void f(A& a, PostOffer& o) { fields(a, o.team, o.made, o.answer_by); }
 template <class A> void f(A& a, ManagerOffers::Request& r) { fields(a, r.club, r.answer_on); }
 template <class A> void f(A& a, ManagerOffers& o) { fields(a, o.clubs, o.nations, o.request, o.chosen_club, o.chosen_nation); }

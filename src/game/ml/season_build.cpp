@@ -145,6 +145,7 @@ std::vector<int> qualifier_entry_keys(int reg) {
 // The regulations Competition_Season_YearTurnStepC (0x141366070) passes to FUN_14135E760, in call order.
 std::vector<int> include_key_masters(int key) {
   switch (key) {
+    case 9: return {kNationalFriendlies};
     case 11: return {36, 37, 38, 39, 40};
     case 12: return {44, 46, 104};
     case 13: return {41};
@@ -209,6 +210,46 @@ int include_key_event_year(const MlTables& t, int key, int date_year) {
   return -1;
 }
 
+std::vector<uint32_t> national_friendlies(const World& w, const MlTables& t, int year, Xorshift128& rng) {
+  const Team* own = w.team_of(w.national_job);
+  if (!own) return {};
+  int tournament = 0;  // the national tournament that begins on the same day: the first due event of the table
+  for (const auto& e : t.season_events)
+    if (e.key != 9 && e.day == 216 && !(e.key == 13 && year == 2021) && (year - include_key_event_year(t, e.key, year)) % 4 == 0) { tournament = e.key; break; }
+  size_t want = 12;
+  if (tournament == 10 || tournament == 12 || tournament == 13) want = 10;
+  if (tournament == 11) {  // qualifiers: the fewer free days, the larger the groups of his confederation
+    if (own->kind == 0) want = 6;
+    else if (own->kind == 1 || own->kind == 2 || own->kind == 4) want = 4;
+    else return {};
+  }
+  const auto at = [&](uint32_t rank) {
+    const auto it = std::find_if(w.nation_ranking.begin(), w.nation_ranking.end(), [&](const auto& e) { return e.second == rank; });
+    return it == w.nation_ranking.end() ? kInv : it->first;
+  };
+  const auto entry = std::find_if(w.nation_ranking.begin(), w.nation_ranking.end(), [&](const auto& e) { return e.first == own->handle; });
+  const uint32_t rank = entry == w.nation_ranking.end() ? 0 : entry->second, all = uint32_t(w.nation_ranking.size());
+  const uint32_t from = rank > 25 ? rank - 25 : 1, to = std::min(rank == 0 ? 25 : std::max(rank, 16u), all);
+  std::vector<uint32_t> pool, out{own->handle};
+  const auto take = [&](uint32_t r) { if (const uint32_t h = at(r); h != kInv && h != own->handle) pool.push_back(h); };
+  for (uint32_t r = from; r < to; ++r) take(r);
+  for (uint32_t r = 0; r < all && pool.size() < want; ++r) take(r);  // reached with fewer than about 15 nations only
+  pes::competition::shuffle_teams(pool, rng);
+  for (; out.size() < want + 1 && !pool.empty(); pool.pop_back()) out.push_back(pool.back());
+  return out;
+}
+
+namespace {
+// Competition_Regulation_SetEntrants and the round records of the fixture builder, for a regulation that is not held every season.
+void set_counts(World& w, int reg, size_t teams, size_t rounds) {
+  World::RegWords& r = w.reg_words.at(reg);
+  r.w300 = (r.w300 & ~(0x3Fu << 19)) | uint32_t(rounds) << 19;
+  r.w304 = (r.w304 & ~0x100u) | (teams ? 0x100u : 0);
+  r.w308 = (r.w308 & ~(0x7Fu << 16)) | uint32_t(teams) << 16;
+  for (auto& [id, n] : w.regs) if (id == reg) n = int(teams);
+}
+}  // namespace
+
 WcBuildReport build_include_keys(World& w, const MlTables& t, const std::vector<int>& keys, int year, Xorshift128& rng,
                                  const std::map<int, std::vector<uint32_t>>& given) {
   WcBuildReport R;
@@ -221,12 +262,20 @@ WcBuildReport build_include_keys(World& w, const MlTables& t, const std::vector<
   }
   // ResetRegulation on every regulation of the keys (FillEntrantLists), then the stored lists: the masters' picks and their children's equal
   // slices. Every list of the day is drawn before any fixture is filed (probe 115: regs 36 to 41 take 92 consecutive draws).
-  for (int r : regs) { R.records_freed += free_records(w, r).size(); w.reg_teams.erase(r); }
+  for (int r : regs) {
+    R.records_freed += free_records(w, r).size();
+    w.reg_teams.erase(r);
+    if (r == kNationalFriendlies) set_counts(w, r, 0, 0);
+  }
   clear_competition_slots(w, regs);  // ResetRegulation's slot part, as in build_regs
   std::map<int, std::vector<uint32_t>> lists;
   for (int m : masters) {
     if (std::find(regs.begin(), regs.end(), m) == regs.end()) continue;
     const auto g = given.find(m);
+    if (m == kNationalFriendlies) {
+      if (auto l = national_friendlies(w, t, year, rng); !l.empty()) lists[m] = std::move(l);
+      continue;
+    }
     lists[m] = g != given.end() ? g->second : wc_qualifier_entrants(w, m, rng);
     if (g == given.end() && reg_of(w, m)->type == 3) {  // reg 0x2E: Competition_Season_DrawPots, as the national cups (team rating, pots of 4)
       const auto team_keys = season_team_keys(w, t);
@@ -249,8 +298,9 @@ WcBuildReport build_include_keys(World& w, const MlTables& t, const std::vector<
     const auto it = lists.find(r);
     if (it == lists.end()) continue;
     ++R.lists_set;
-    if (reg_of(w, r)->type == 1 || reg_of(w, r)->type == 3) {
+    if (reg_of(w, r)->type == 1 || reg_of(w, r)->type == 3 || reg_of(w, r)->type == 4) {
       const auto recs = refile_regulation(w, t, r, it->second, rng, true, &R.undated, year + 1, 216);
+      if (r == kNationalFriendlies) set_counts(w, r, it->second.size(), recs.size());
       R.regs_filed += !recs.empty();
       R.records_filed += recs.size();
     } else {

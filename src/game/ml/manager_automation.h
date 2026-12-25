@@ -23,5 +23,8 @@ ManagerPolicy job_changes();
 // The same, and on the dates of the script he takes the offer of the team it names; a team of -1 withdraws the choice of a club. Throws
 // std::invalid_argument when that team makes no offer on the day.
 ManagerPolicy job_changes(std::map<uint32_t, uint32_t> team_by_date);
+// He changes as often as he can, so that a long run crosses every change of post: he takes the first offer of another club each time clubs make offers,
+// and the first national offer (his present team's comes first); in every third year he lets the national offers pass, which ends that post.
+ManagerPolicy every_offer();
 
 }  // namespace pes::ml

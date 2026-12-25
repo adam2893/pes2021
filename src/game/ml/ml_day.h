@@ -104,7 +104,6 @@ struct Player {
   int injury_res = 0; // Player_GetField 0x29 (0..2), the fatigue-injury roll's resistance
   bool gk = false;    // registered position 0
   int morale = 0;     // +0x13C bits 18..24 (0..100)
-  uint32_t last_played = 0;  // date of the latest match whose lineup entry for the player is flagged as played; 0 = none
   int32_t wage = 0;          // +0x15C (units of 100 EUR, probable)
   int contract_year = 0;     // +0x138 (0 = none, the game's 0xFFFF)
   int contract_month = 0;    // +0x13A: 8 (summer) or 1 (winter)
@@ -196,6 +195,10 @@ inline bool is_club_team(const Team& t) { return t.kind != 0 && !t.non_club && t
 // A squad ref as the game stores it at team +0x14C (index | PlayerRecord +0x30 id << 32), compacted to index | id << 16 (FINDINGS 2026-11-18).
 struct World;
 uint64_t squad_ref(const World& w, uint32_t idx);
+
+// Player_LastPlayedMatch (0x14154E940): the date of the latest match before `before` whose lineup entry for the player is flagged as
+// played, 0 = none. Read from the calendar each time: a new edition drawn over the records of the old one takes its matches away.
+uint32_t last_played_match(const World& w, uint32_t idx, uint32_t before);
 
 // The match sim's view of a team (roster values, formation positions and starting slots), as run_day hands it to sim_cpu_match and the
 // creation's lineup rebuilds (ml::build_creation_formations) to match::auto_lineup.
@@ -447,12 +450,13 @@ struct World {
       bool operator==(const Post&) const = default;
     };
     std::array<Post, 10> clubs, nations;    // in order; the last used row of each kind is the present or latest post
-    uint32_t club_left = 0xFFFFFFFFu, nation_left = 0xFFFFFFFFu;  // +0x1798AB8, +0x1798ABC: the team he had before; nation_left is also the team whose squad he picked
-    bool took_over = false;                 // +0x1795D24: a post was taken in the step before; until the manager proceeds
+    uint32_t club_left = 0xFFFFFFFFu;       // +0x1798AB8: the club before this one
+    uint32_t squad_nation = 0xFFFFFFFFu;    // +0x1798ABC: the national team whose squad was last named for him; at a new one the team before it
+    bool took_over = false;                 // +0x1795D24: a post was taken in this step; cleared as its stop is reached (1 July: as the manager goes on)
     bool dismissed = false;                 // +0x17B5788 bit 31: his club has dismissed him; he keeps it on paper until he joins another (ml/manager_posts.h)
     uint16_t last_match = 0xFFFF;           // +0x17894B8: the match of his, club or national team, played in the step to this stop (emptied by 0x1412FD300 when he proceeds)
-    uint32_t season_club = 0xFFFFFFFFu;     // club as this season began, and as the one before did (his history, +0x17B59E0 + 2,020 i, +0xC)
-    uint32_t previous_club = 0xFFFFFFFFu;   // invalid in the first season
+    uint32_t season_club = 0xFFFFFFFFu;     // club of the last entry of his history (one per season and club: +0x17B59E0 + 2,020 i, +0xC), and of the one before
+    uint32_t previous_club = 0xFFFFFFFFu;   // invalid in the first entry
     uint16_t country = kNoCountry;          // his nationality (+0x1789464), chosen in the creation menu
     uint32_t since() const {                // first day at the club he has now
       for (auto p = clubs.rbegin(); p != clubs.rend(); ++p) if (p->team != 0xFFFFFFFFu) return p->from;

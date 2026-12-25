@@ -186,6 +186,7 @@ const TitleRace* title_race_of(const World& w, int reg) {
   return it == w.title_races.end() ? nullptr : &*it;
 }
 
+// The original also opens records for the groups of his national team; all of them belong to a cup, so no title is at stake and nothing reads them.
 void title_races_open(World& w) {
   const Team* club = w.user_team();
   if (!club || !objective_match_today(w).present) return;

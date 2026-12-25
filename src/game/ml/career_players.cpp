@@ -42,7 +42,6 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
     p.injury_res = f.injury_res;
     p.gk = f.getters[0] == 0;  // registered position 0
     p.morale = kMoralePlaceholder;
-    p.last_played = 0;
     p.wage = 0;            // set by the contract remap (K7)
     p.contract_year = 0;
     p.contract_month = 0;

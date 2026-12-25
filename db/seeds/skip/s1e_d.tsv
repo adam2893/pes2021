@@ -3,3 +3,4 @@
 0x140b6ec19	site in the listing window's code: switch over its four rows and their texts
 0x140cc28c6	site in UI_Negotiation_OnChoice 0x140CC19D0: "no renewal" sets the entry to state 3, clears the listing bits and closes the talks
 0x141321e51	site in MLSetup_InitMorale: a bit mask 0xFEF3FFFF, found by the scan for message ids; no message
+0x1442db770	body of Competition_Ranking_FindRank 0x140B05770 (relocated ordinary); the stub carries the name

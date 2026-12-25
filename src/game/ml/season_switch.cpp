@@ -262,9 +262,7 @@ detail::YouthPathResult detail::youth_path(World& w, const MlTables& t, Xorshift
     // the others (their parent club, +0x164, decides whether the Below(10) draw applies); every other retiree follows in record order.
     std::vector<uint32_t> picks;
     {
-      const Team* ut = nullptr;
-      for (const Team& tm : w.teams) if (tm.user) { ut = &tm; break; }
-      if (ut) {
+      if (const Team* ut = w.user_team()) {
         auto intake_player = [&](uint32_t idx) {
           std::array<int32_t, pes::team::kGetters> g;
           std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());

@@ -103,6 +103,7 @@ WcBuildReport build_wc_qualifiers(World& w, const MlTables& t, int year, pes::co
 // and dealt from pots of 4. Probe 114 (5 August 2023): the game's list, put back through the slot table, gives pots in rating order.
 // `keys`: the events due on the same day, in event-table order (11, 12, 13). All their regulations are reset first, then every list is drawn,
 // then the fixtures are filed, whose kick-off draws follow the lists' (exact on probe 115's 5 August 2020 step, ml_wc_qual part G).
+// Key 9 (every year): the friendlies of the manager's national team, below.
 WcBuildReport build_include_keys(World& w, const MlTables& t, const std::vector<int>& keys, int year, pes::competition::Xorshift128& rng,
                                  const std::map<int, std::vector<uint32_t>>& given = {});
 // The year of an include key's day-216 season event on a day of `date_year` (Competition_Season_EventDriver compares its low 2 bits); -1 when
@@ -112,6 +113,13 @@ int include_key_event_year(const MlTables& t, int key, int date_year);
 // The entrants of one regulation FUN_14135E760 builds (36 to 41, 44, 104) in group order (see above); empty when an entry key or the
 // regulation is missing.
 std::vector<uint32_t> wc_qualifier_entrants(const World& w, int reg, pes::competition::Xorshift128& rng);
+// The friendlies of the manager's national team until next July (regulation 56; Competition_Reg56_OnEvent9 0x14135D620, 0x14135F380; read 2026-12-25):
+// his team and its opponents, each met once at home on an international day. 12 opponents, 10 in a year in which the World Cup, a continental
+// tournament or its qualifiers begin on the same day, 6 (Europe) or 4 when the World Cup's qualifiers begin, none for South America then. They
+// come from the world ranking: the first 15, for a team below the 15th place those above it, at most 25; shuffled, taken from the back.
+// Empty without a national team: the old matches go all the same.
+inline constexpr int kNationalFriendlies = 56;
+std::vector<uint32_t> national_friendlies(const World& w, const MlTables& t, int year, pes::competition::Xorshift128& rng);
 // ResetRegulation of every regulation of an include-table event key: frees their records and lists. Returns the records freed.
 // (Key 10: the World Cup's regs 34 and 35 and the eight group children, freed on 5 August of the year before the next tournament.)
 size_t free_include_key(World& w, const MlTables& t, int key);

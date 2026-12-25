@@ -101,7 +101,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Branch `worktree-match-engine` (worktree `.claude/worktrees/match-engine`, the match-engine session's own): groundwork merged on 2026-12-24, slice A done on it and waiting for the user's approval to merge. Leave the worktree to that session.
+- After session 147: branch `worktree-match-engine` (worktree `.claude/worktrees/match-engine`, the match-engine session's own): groundwork merged on 2026-12-24, slice A done on it and waiting for the user's approval to merge. Leave the worktree to that session.
 - After session 147: branch `s1d-catalogue` in worktree `.claude/worktrees/winter-order` is merged into master (2026-12-25, merge 2e3f97a) and equals it; the worktree can carry S1e on a new branch. `gate125` is the gate worktree (detached, clean, copy `db/functions.sqlite` into it first).
   Commit 235da79 carries an unasked line "Claude-Session: ..." in its message; it is pushed and stays.
 - Worktrees `reoffer`, `s140`, `s141` were removed. New worktrees need an `eFootball-PES-2021`

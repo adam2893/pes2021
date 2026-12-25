@@ -18,6 +18,7 @@
 #include "match/ground_pass.h"
 #include "match/lofted_pass.h"
 #include "match/match_frame.h"
+#include "match/player_command.h"
 #include "match/through_pass.h"
 #include "match/kick_choice.h"
 #include "match/kick_error.h"
@@ -857,6 +858,33 @@ void run_penalty(Blocks b) {  // record, command (336 bytes), kicking power, bal
   kick_record({b[0], true}, record);
 }
 
+// One user, frame after frame: buttons, sticks and whether his player has the ball; the messages.
+void run_commands(Blocks b) {
+  Packed in(b[0]);
+  CommandMemory memory;
+  for (size_t at = 0; at < b[1].size; at += 8) {
+    const Pad pad = in.next<Pad>();
+    const PlayerCommand c = command_from(pad, in.next<int32_t>() != 0, memory);
+    uint32_t message[] = {static_cast<uint32_t>(c.kind), static_cast<uint32_t>(c.degrees) | static_cast<uint32_t>(c.strength) << 9 | static_cast<uint32_t>(c.close) << 16};
+    Memory(b[1], true)(at, message);
+  }
+}
+// One player, frame after frame: message, his place, style; what the movement rules are asked for.
+void run_orders(Blocks b) {
+  Packed in(b[0]);
+  CommandMemory memory;
+  for (size_t at = 0; at < b[1].size; at += 32) {
+    const auto kind = in.next<CommandKind>();
+    const auto packed = in.next<uint32_t>();
+    const PlayerCommand command{kind, static_cast<int32_t>(packed & 0x1FF), static_cast<int32_t>(packed >> 9 & 0x7F), (packed >> 16 & 1) != 0};
+    Commanded player{.place = in.next<Vec3>()};
+    player.style = in.next<int32_t>();
+    const PlayerOrder order = order_from(command, player, memory);
+    int32_t numbers[] = {order.action, order.move.kind, order.move.look_elsewhere, order.move.style, order.move.speed};
+    float values[] = {order.move.target.x, order.move.target.z, order.move.kmh};
+    Memory(b[1], true)(at, numbers), Memory(b[1], true)(at + 20, values);
+  }
+}
 void run_throw_in(Blocks b) {  // pitch, command, section of the constants, thrower and long throw, frame rate, record
   KickCommand command;
   int32_t thrower = 0;
@@ -1038,6 +1066,9 @@ const std::map<std::string, Entry> kFunctions{
     {"push", {4, run_push}},
     {"move", {7, run_move}},
     {"move_frame", {7, run_move_frame}},
+    {"commands", {2, run_commands}},
+    {"orders", {2, run_orders}},
+    {"follow", {5, run_follow}},
 };
 }  // namespace
 

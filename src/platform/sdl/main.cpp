@@ -134,7 +134,7 @@ static bool snapshot(SDL_GPUDevice* gpu, SDL_GPUTexture* src, uint32_t sw, uint3
 
 int main(int argc, char** argv) {
     long max_frames = -1;
-    const char *data_dir = nullptr, *show = nullptr, *snap_path = nullptr, *season = nullptr, *keys = nullptr, *groups = nullptr, *records = nullptr, *knockouts = nullptr, *continental = nullptr, *kick = nullptr;
+    const char *data_dir = nullptr, *show = nullptr, *snap_path = nullptr, *season = nullptr, *keys = nullptr, *groups = nullptr, *records = nullptr, *knockouts = nullptr, *continental = nullptr, *kick = nullptr, *control = nullptr;
     for (int i = 1; i + 1 < argc; ++i) {
         if (std::strcmp(argv[i], "--frames") == 0) max_frames = std::strtol(argv[i + 1], nullptr, 10);
         if (std::strcmp(argv[i], "--data") == 0) data_dir = argv[i + 1];
@@ -147,6 +147,7 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--knockouts") == 0) knockouts = argv[i + 1];
         if (std::strcmp(argv[i], "--continental") == 0) continental = argv[i + 1];
         if (std::strcmp(argv[i], "--kick") == 0) kick = argv[i + 1];
+        if (std::strcmp(argv[i], "--control") == 0) control = argv[i + 1];
     }
     for (int i = 1; i + 2 < argc; ++i)
         if (std::strcmp(argv[i], "--construct") == 0) {  // headless: --data <dir> --construct <base dump> <club id> (hybrid World, K5w)
@@ -171,12 +172,12 @@ int main(int argc, char** argv) {
         }
         return pes::platform::run_season(data_dir, season, keys ? keys : "");
     }
-    if (kick) {  // headless: no SDL init
+    if (kick || control) {  // headless: no SDL init
         if (!data_dir) {
-            std::fprintf(stderr, "--kick needs --data <dir>\n");
+            std::fprintf(stderr, "%s needs --data <dir>\n", kick ? "--kick" : "--control");
             return 2;
         }
-        return pes::platform::run_kick(data_dir, kick);
+        return kick ? pes::platform::run_kick(data_dir, kick) : pes::platform::run_control(data_dir, control);
     }
     if (continental) {  // headless: no SDL init
         if (!data_dir) {

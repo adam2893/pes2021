@@ -11,6 +11,7 @@
 #include "match/ball_frame.h"
 #include "match/match_random.h"
 #include "match/player_body.h"
+#include "match/player_command.h"
 
 namespace pes::match {
 
@@ -41,9 +42,10 @@ struct MatchState {
   std::array<MatchRandom, kPlayers> random;  // each player's own generator
   std::array<PlayerMovement, kPlayers> motion;
   std::array<PlayerBody, kPlayers> bodies;
+  std::array<CommandMemory, kPlayers> commands;
 };
 static_assert(std::is_trivially_copyable_v<MatchState>);
-static_assert(sizeof(MatchState) == sizeof(uint32_t) + sizeof(Ball) + sizeof(Vec3) + 2 * sizeof(int32_t) + sizeof(BallPlace) + 2 * (sizeof(BallPath) + sizeof(BallReport)) + kPlayers * (sizeof(KickRecord) + sizeof(MatchRandom) + sizeof(PlayerMovement) + sizeof(PlayerBody)));
+static_assert(sizeof(MatchState) == sizeof(uint32_t) + sizeof(Ball) + sizeof(Vec3) + 2 * sizeof(int32_t) + sizeof(BallPlace) + 2 * (sizeof(BallPath) + sizeof(BallReport)) + kPlayers * (sizeof(KickRecord) + sizeof(MatchRandom) + sizeof(PlayerMovement) + sizeof(PlayerBody) + sizeof(CommandMemory)));
 
 // 64-bit FNV-1a over the bytes of the state. Equal states give equal numbers; -0 and 0 count as different, as they are to the original.
 uint64_t checksum(const MatchState& state);

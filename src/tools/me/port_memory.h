@@ -64,3 +64,4 @@ class Packed {
 // The movement ports (move_port.cpp).
 void run_move(std::span<const PortBlock> blocks);
 void run_move_frame(std::span<const PortBlock> blocks);
+void run_follow(std::span<const PortBlock> blocks);

@@ -1,8 +1,10 @@
 // The rules of movement on the original's memory layout. Blocks: match_port.h.
 #include <cstdlib>
+#include <memory>
 #include <string>
 
 #include "anim/animation_data.h"
+#include "match/player_frame.h"
 #include "match/player_move.h"
 #include "match/player_move_rules.h"
 #include "pc/exe_tables.h"
@@ -164,4 +166,31 @@ void run_move_frame(Blocks b) {
   motion(Memory(b[0], true), g.before);
   Memory(b[5], true)(308, g.before.lean);
   Memory(b[4], true)(0, g.random.state);
+}
+
+// One player followed from a frame of the original on: his action object as it was then; traits, the ball, the frame rate and the pitch; a pad for each
+// frame. Writes place, facing, state, clip and pace of each frame. Everybody else is left out, and of his body only the present clip is known.
+void run_follow(Blocks b) {
+  const pes::anim::AnimationData& data = animation();
+  Packed around(b[1]), pads(b[2]);
+  auto state = std::make_unique<MatchState>();
+  const int player = 7;
+  motion(Memory(b[0], false), state->motion[player]);
+  PlayerTraits traits;
+  Runner& r = traits.runner;
+  r.body = around.next<float>(), r.speed = around.next<uint8_t>(), r.acceleration = around.next<uint8_t>(), r.defence = around.next<uint8_t>();
+  r.short_energy = r.energy = around.next<uint8_t>(), traits.height = around.next<float>();
+  state->ball.now.position = around.next<Vec3>();
+  state->ball_path.published.points.fill({state->ball.now.position});
+  Memory(b[0], false)(13008 + 16, state->random[player].state);
+  MoveMatch match{.half_length = 52.5f, .half_width = 34.0f, .area_line = 36.0f, .rate = around.next<float>()};
+  const MoveConstants constants = decode_move_constants({b[3].data, b[3].size});
+  start_clip(state->bodies[player], {.clip = state->motion[player].clip, .mirrored = state->motion[player].mirrored, .fade = 0}, 0, {data, r.body, match.rate});
+  for (size_t at = 0; at < b[4].size; at += 28, ++match.frame) {
+    steer_player_frame(*state, player, pads.next<Pad>(), traits, match, {data, constants});
+    const PlayerMovement& p = state->motion[player];
+    float values[] = {p.position.x, p.position.z, p.facing, p.memory.pace};
+    int32_t numbers[] = {static_cast<int32_t>(p.state), p.clip, p.mirrored};
+    Memory(b[4], true)(at, values), Memory(b[4], true)(at + 16, numbers);
+  }
 }

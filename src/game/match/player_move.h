@@ -212,7 +212,6 @@ struct MoveSituation {
   MoveContact contact;
 };
 
-// What one frame of movement asks of the body.
 // What the rules and the actions ask of a player's body in one frame (carried out by move_body).
 struct BodyOrder {
   std::optional<ClipStart> clip;

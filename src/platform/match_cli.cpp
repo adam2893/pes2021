@@ -8,11 +8,14 @@
 #include <sstream>
 #include <stdexcept>
 
+#include "anim/animation_data.h"
 #include "formats/afp/afp.h"
 #include "match/kick_choice.h"
 #include "match/match_frame.h"
 #include "match/pitch_math.h"
+#include "match/player_frame.h"
 #include "match/restart_aim.h"
+#include "pc/exe_tables.h"
 #include "vfs/vfs.h"
 
 namespace pes::platform {
@@ -47,9 +50,23 @@ struct Wanted {
   uint32_t seed = 1;
 };
 
-Wanted parse(const std::string& path) {
+// A text file: on each line a word and its values, which `words` read from `line`; # starts a comment.
+using Words = std::map<std::string, std::function<void()>>;
+void read_words(const std::string& path, std::istringstream& line, const Words& words) {
   std::ifstream file(path);
   if (!file) throw std::runtime_error("cannot read " + path);
+  int number = 0;
+  for (std::string text, word; std::getline(file, text);) {
+    ++number;
+    line.clear(), line.str(text.substr(0, text.find('#')));
+    if (!(line >> word)) continue;
+    const auto found = words.find(word);
+    if (found != words.end()) found->second();
+    if (found == words.end() || !line || line >> word) throw std::runtime_error(path + ", line " + std::to_string(number) + ": cannot read '" + text + "'");
+  }
+}
+
+Wanted parse(const std::string& path) {
   Wanted w;
   KickAbilities& a = w.kicker.abilities;
   a.finishing = a.low_pass = a.lofted_pass = a.heading = a.curl = a.strength = a.kicking_power = 70;
@@ -57,7 +74,7 @@ Wanted parse(const std::string& path) {
   std::istringstream line;
   const auto vec = [&line](Vec3& v) { line >> v.x >> v.y >> v.z; };
   const auto small = [&line](auto& to) { int v = 0; line >> v, to = static_cast<std::remove_reference_t<decltype(to)>>(v); };
-  const std::map<std::string, std::function<void()>> words{
+  const Words words{
       {"action", [&] { line >> w.kicker.action; }}, {"aim_kind", [&] { line >> w.aim_kind; }}, {"ball", [&] { vec(w.ball); }},
       {"aim", [&] { vec(w.command.wish.note.aim), w.aimed = true; }}, {"direction", [&] { line >> w.command.direction; }}, {"power", [&] { line >> w.command.power; }},
       {"lift", [&] { line >> w.command.lift; }}, {"curl", [&] { line >> w.command.curl; }}, {"forward", [&] { line >> w.command.forward; }},
@@ -70,15 +87,7 @@ Wanted parse(const std::string& path) {
       {"heading", [&] { small(a.heading); }}, {"curl_ability", [&] { small(a.curl); }}, {"weak_foot", [&] { small(a.weak_foot); }},
       {"strength", [&] { small(a.strength); }}, {"kicking_power", [&] { small(a.kicking_power); }}, {"place_kicking", [&] { small(w.place_kicking); }},
       {"skill", [&] { int n = 0; line >> n, a.skills |= uint64_t{1} << (n & 63); }}, {"seed", [&] { line >> w.seed; }}, {"frames", [&] { line >> w.frames; }}};
-  int number = 0;
-  for (std::string text, word; std::getline(file, text);) {
-    ++number;
-    line.clear(), line.str(text.substr(0, text.find('#')));
-    if (!(line >> word)) continue;
-    const auto found = words.find(word);
-    if (found != words.end()) found->second();
-    if (found == words.end() || !line || line >> word) throw std::runtime_error(path + ", line " + std::to_string(number) + ": cannot read '" + text + "'");
-  }
+  read_words(path, line, words);
   if (!w.aimed) throw std::runtime_error(path + ": the line 'aim' is missing");
   w.kicker.position = w.player.value_or(Vec3{w.ball.x, 0, w.ball.z});
   return w;
@@ -158,13 +167,87 @@ int play(const std::string& data_dir, const std::string& kick_path) {
   std::printf("# state %016llx\n", static_cast<unsigned long long>(checksum(*state)));
   return std::isfinite(state->ball.now.position.x) ? 0 : 1;
 }
-}  // namespace
 
-int run_kick(const std::string& data_dir, const std::string& kick_path) try {
-  return play(data_dir, kick_path);
+struct Controlled {
+  Vec3 place, ball{0, kBallRadius, 0};
+  float facing = 0;
+  PlayerTraits traits{.runner = {.speed = 75, .acceleration = 75, .defence = 60}};
+  uint32_t seed = 1;
+  int32_t frames = 0;
+  std::map<int32_t, Pad> pads;  // from this frame on
+};
+
+Controlled parse_control(const std::string& path) {
+  Controlled c;
+  Runner& r = c.traits.runner;
+  Pad pad;
+  int32_t frame = 0;
+  std::istringstream line;
+  const auto vec = [&line](Vec3& v) { line >> v.x >> v.y >> v.z; };
+  const auto small = [&line](uint8_t& to) { int v = 0; line >> v, to = static_cast<uint8_t>(v); };
+  const auto stick = [&](size_t n) { return [&, n] { line >> pad.sticks[n].direction >> pad.sticks[n].strength, c.pads[frame] = pad; }; };
+  const auto button = [&](bool down) {
+    return [&, down] {
+      static const std::map<std::string, Pad::Button> names{{"steady", Pad::steady}, {"modifier", Pad::modifier}, {"sprint", Pad::sprint}, {"close", Pad::close}};
+      std::string name;
+      line >> name;
+      const auto found = names.find(name);
+      if (found == names.end()) return line.setstate(std::ios::failbit);
+      pad.buttons = down ? pad.buttons | found->second : pad.buttons & ~static_cast<uint32_t>(found->second);
+      c.pads[frame] = pad;
+    };
+  };
+  read_words(path, line, {{"player", [&] { vec(c.place); }}, {"facing", [&] { line >> c.facing; }}, {"ball", [&] { vec(c.ball); }}, {"seed", [&] { line >> c.seed; }},
+                          {"height", [&] { line >> c.traits.height, r.body = c.traits.height / 180.0f; }}, {"speed", [&] { small(r.speed); }},
+                          {"acceleration", [&] { small(r.acceleration); }}, {"energy", [&] { small(r.energy), r.short_energy = r.energy; }},
+                          {"at", [&] { line >> frame; }}, {"stick", stick(0)}, {"second_stick", stick(1)}, {"hold", button(true)}, {"release", button(false)},
+                          {"frames", [&] { line >> c.frames; }}});
+  return c;
+}
+
+int steer(const std::string& data_dir, const std::string& path) {
+  const Controlled c = parse_control(path);
+  vfs::Vfs files;
+  files.mount_game(data_dir);
+  const Tuning tuning(files, "constant_player");
+  const anim::AnimationData animation = anim::load_animation_data(files, read_clip_names(data_dir + "/../PES2021.exe"));
+  const MoveConstants constants = decode_move_constants(tuning["freemove.o"]);
+  const auto state = std::make_unique<MatchState>();
+  const int player = 7;
+  PlayerMovement& motion = state->motion[player];
+  motion.position = motion.position_before = c.place, motion.facing = motion.body_facing = motion.way = c.facing;
+  motion.state = MoveState::standing;
+  state->random[player] = MatchRandom{c.seed};
+  state->ball.now.position = c.ball;
+  state->ball_path.published.points.fill({c.ball});
+  MoveMatch match{.half_length = 52.5f, .half_width = 34.0f, .area_line = 36.0f, .rate = 54.0f};
+
+  std::printf("# frame, the command, place (metres), speed (km/h), facing, state of movement, clip\n");
+  Pad pad;
+  for (; match.frame < c.frames; ++match.frame, ++state->frame) {
+    if (const auto now = c.pads.find(match.frame); now != c.pads.end()) pad = now->second;
+    const PlayerOrder order = steer_player_frame(*state, player, pad, c.traits, match, {animation, constants});
+    std::printf("%4d  %4.1f km/h %3.0f  %8.3f %8.3f  %5.2f  %6.2f  %2d %4d\n", match.frame, order.move.kmh, order.move.speed ? direction(motion.position_before, order.move.target) : 0.0f, motion.position.x,
+                motion.position.z, kmh_from(level(motion.position, motion.position_before), match.rate), motion.facing, static_cast<int>(motion.state), motion.clip);
+  }
+  std::printf("# state %016llx\n", static_cast<unsigned long long>(checksum(*state)));
+  return std::isfinite(motion.position.x) ? 0 : 1;
+}
+
+template <typename Run>
+int reported(Run run) try {
+  return run();
 } catch (const std::exception& e) {
   std::fprintf(stderr, "%s\n", e.what());
   return 1;
+}
+}  // namespace
+
+int run_kick(const std::string& data_dir, const std::string& kick_path) {
+  return reported([&] { return play(data_dir, kick_path); });
+}
+int run_control(const std::string& data_dir, const std::string& control_path) {
+  return reported([&] { return steer(data_dir, control_path); });
 }
 
 }  // namespace pes::platform

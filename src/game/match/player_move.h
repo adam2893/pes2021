@@ -185,6 +185,7 @@ struct MoveSituation {
   uint8_t physical = 0;         // ability 40 (name probable)
   uint8_t balance = 0;          // ability 41 (a guess)
   Vec3 heads_for;               // the end of the way his decision has planned
+  Vec3 recent_step;             // a mean of his last steps that the original keeps (probable)
   Vec3 left_foot, right_foot, head;  // head: joint 10 (name probable)
   std::array<MoveNeighbour, 22> players{};
   std::array<MoveOpponent, 11> opponents{};

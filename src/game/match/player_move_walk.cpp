@@ -8,9 +8,9 @@
 
 namespace pes::match {
 
-// How fast he is by what he covers: a jog from `jogs` km/h on.
-void MoveRules::judge_speed(float kmh, float jogs) {
-  if (kmh >= 13.5f) m.now.speed_class = 2, m.now.speed = 16.0f;
+// How fast he is by what he covers: a jog from `jogs` km/h on, a run from `runs`.
+void MoveRules::judge_speed(float kmh, float jogs, float runs) {
+  if (kmh >= runs) m.now.speed_class = 2, m.now.speed = 16.0f;
   else if (kmh >= jogs) m.now.speed_class = 1, m.now.speed = 11.0f;
   else m.now.speed_class = 0, m.now.speed = 5.0f;
 }
@@ -257,9 +257,7 @@ void MoveRules::changing_walk() {
       if (side_to_run()) return;
     } else {
       const float top = highest_pace(s.runner);
-      m.pace = kmh < 8.0f ? 0.15f : kmh < 13.5f ? 0.3f : kmh > 22.0f ? top : 0.6f;
-      m.now.speed_class = m.pace < 0.29000002f ? 0 : m.pace < 0.59000003f ? 1 : m.pace < 0.7f ? 2 : 3;
-      m.now.speed = speed_of_pace(m.pace, s.runner.body) * 3.6f;
+      take_pace(kmh < 8.0f ? 0.15f : kmh < 13.5f ? 0.3f : kmh > 22.0f ? top : 0.6f);
       if (run_to_side((top - 0.6f) * 0.5f)) return;
     }
   }
@@ -371,13 +369,11 @@ void MoveRules::running_into_walk() {
 
 void MoveRules::stepping_along_the_line() {
   m.now.speed_class = -1, m.now.speed = 0.0f;
-  const auto leaves = s.animation.info.cancels.of(p.clip);
-  const auto leave = [&](size_t n) { return anim::match_frames(leaves[n].frame, 1.0f, rate()); };
-  const int32_t out = blend_out(p.clip), end = leaves.empty() ? out : std::max(out, leave(leaves.size() - 1)), second = leaves.size() > 1 ? leave(1) : out;
+  const ClipPhases c = clip_phases();
   const float size = std::fabs(turn);
   const bool to_pass = s.gets_pass && size < 90.0f && !look_elsewhere && want > 2;
-  if (s.clip_frames < end && order.kind != 5 && !to_pass && !s.runs_on && s.team_defends) {
-    if (s.clip_frames < second) return;
+  if (c.now < std::max(c.out, c.last) && order.kind != 5 && !to_pass && !s.runs_on && s.team_defends) {
+    if (c.now < c.second) return;
     if ((size <= 67.5f || target_distance <= 1.0f) && want <= 0 && std::fabs(look_side) <= 90.0f) return;
   }
   if (may_start()) {
@@ -397,34 +393,14 @@ void MoveRules::stepping_along_the_line() {
 
 // A slip or a fall in a sharp turn: the clip turns the body, then he runs on.
 void MoveRules::falling() {
-  const float play = p.play_speed < 0.85f ? 1.0f : p.play_speed;
-  const anim::BodyTurn body = s.animation.info.turns.at(p.clip);
-  const int32_t from = anim::match_frames(body.from, 1.0f, rate()), to = anim::match_frames(body.to, 1.0f, rate()), now = s.clip_frames;
-  if (!p.spins && now >= from && now < (from + 2 * to) / 3) {
-    const int32_t left = static_cast<int32_t>(static_cast<float>(to - now) / play + 0.5f);
-    float goal = m.goal;
-    if (std::fabs(turn_between(goal, to_target)) < 90.0f) goal = turned_towards(goal, to_target, 11.25f);
-    const float side = turn_between(facing, goal), angle = static_cast<float>(p.mirrored ? -body.angle : body.angle);
-    if (std::fabs(side) / static_cast<float>(left) < 45.0f) {
-      result.spin = MoveResult::Spin{goal, left, std::fabs(angle) > 90.0f && !same_side(angle, side) && std::fabs(side) > 22.5f};
-      m.goal = goal;
-      result.way = goal;
-    }
-  }
-  if (now >= to) {
+  const ClipPhases c = clip_phases();
+  if (c.now >= c.from && c.now < (c.from + 2 * c.to) / 3) spin_to_goal(c, 11.25f);
+  if (c.now >= c.to) {
     end_spin();
-    const float side = turn_between(p.facing, to_target);
-    if (std::fabs(side) < 90.0f) {
-      const float most = (m.now.speed_class < 3 ? 180.0f : 135.0f) / rate();
-      result.facing = result.way = math::wrapped_degrees(math::wrapped_degrees(p.facing) + limited(side, -most, most));
-    }
+    if (std::fabs(turn_between(p.facing, to_target)) < 90.0f) face_target(m.now.speed_class < 3 ? 180.0f : 135.0f);
   }
-  const auto leaves = s.animation.info.cancels.of(p.clip);
-  if (now < (leaves.empty() ? blend_out(p.clip) - 1 : anim::match_frames(leaves.back().frame, 1.0f, rate()))) return;
-  const int32_t foot = last_foot();
-  m.limit = m.fade = 0.0f;
-  m.run_set = RunSet::normal;
-  start_run(foot, false);
+  if (c.now < (s.animation.info.cancels.of(p.clip).empty() ? c.out - 1 : c.last)) return;
+  start_run(last_foot(), false);
   m.pace = 0.3f;
   m.now.speed_class = 1, m.now.speed = 11.0f;
 }

@@ -20,6 +20,8 @@ inline bool straight_back(int32_t column) { return column == 0 || column == 17; 
 
 // The side a run begins with out of steps in this direction.
 inline constexpr std::array<uint8_t, kDirections> kWalkFoot = {1, 1, 1, 1, 1, 0, 0, 0, 0, 0};
+// The same after a start in this direction, and after a quick start (0x1425DD930, 0x1425DD940).
+inline constexpr std::array<uint8_t, kDirections> kFootAfterStart = {0, 0, 0, 0, 0, 1, 1, 1, 1, 1}, kFootAfterQuickStart = {0, 1, 1, 1, 1, 1, 0, 0, 0, 0};
 
 class MoveRules {
  public:
@@ -92,7 +94,17 @@ class MoveRules {
   bool turns_sharply() const;       // 0x1406B70D0
   int32_t standing_row();           // 0x1406B93A0
 
-  void judge_speed(float kmh, float jogs);
+  struct ClipPhases {               // of the present clip, in match frames
+    int32_t now = 0, from = 0, to = 0;        // the body turns between the two
+    int32_t first = 0, second = 0, third = 0, last = 0, out = 0;  // where it may be left; `out` where it does not name one
+    float angle = 0, play = 1.0f;
+  };
+  ClipPhases clip_phases() const;
+  void spin_to_goal(const ClipPhases& c, float most);
+  void face_target(float per_second);
+  void take_pace(float pace);
+  bool pushed_by_rival(float side) const;
+  void judge_speed(float kmh, float jogs, float runs = 13.5f);
   void pace_towards(float wanted);  // one frame, by 0.05
   float turn_each_frame(float seconds) const;
   bool keeps_look(float to, float ahead, float behind) const;
@@ -103,8 +115,11 @@ class MoveRules {
   void stand_differently();         // 0x1406D1170
   void turn_on_the_spot();          // 0x1406D1390
   void start_moving(bool turned);   // 0x1406CE820
-  bool choose_start_side();
-  bool slips_at_start(bool reacts);
+  bool start_faster();              // 0x1406D01D0
+  bool choose_start_side(float least_bend);
+  bool slips_at_start(bool reacts, bool only_turning);
+  anim::Choice quick_start_clip(bool swapped, bool low);
+  void begin_start(anim::Choice clip, int32_t how, float fade, float play, float from);
   anim::Choice around_a_neighbour(int32_t row, int32_t column, anim::Choice clip) const;
   void start_walking();
   void turn_the_other_way_round();  // 0x1406D8730
@@ -117,6 +132,10 @@ class MoveRules {
   void stop_run();                  // 0x1406D2590
   anim::Choice stop_clip(int32_t speed, int32_t as, int32_t index) const;  // 0x1406B9D80
   void stop_steps();                // 0x1406D5D60
+  void stop_in_steps();
+  void stop_at_speed(float kmh);
+  void run_on(float jogs, float runs);
+  void steps_after_stop(float kmh);
   bool run_to_side(float most_pace);// 0x1406D2F60
   bool side_to_run();               // 0x1406D38D0
   bool gesture();                   // 0x1406CE550
@@ -136,6 +155,11 @@ class MoveRules {
   void taker_waits();               // 0x1406BFB70
   void gesturing();                 // 0x1406BDD70
   void running_on();                // 0x1406C0170
+  void stopping_run();              // 0x1406CAB20
+  void starting();                  // 0x1406BDF10
+  void stopping_walk();             // 0x1406C9E20
+  void speeding_up();               // 0x1406BB570
+  void slowing_down();              // 0x1406BCD20
   void walking();                   // 0x1406C4C10
   void changing_walk();             // 0x1406C6480
   void turning_into_run();          // 0x1406C6F80

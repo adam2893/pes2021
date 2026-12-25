@@ -9,8 +9,6 @@
 
 namespace pes::match {
 namespace {
-// The side a run begins with after a start in this direction, and the same for the quick starts (0x1425DD930, 0x1425DD940).
-constexpr uint8_t kFootAfterStart[] = {0, 0, 0, 0, 0, 1, 1, 1, 1, 1}, kFootAfterQuickStart[] = {0, 1, 1, 1, 1, 1, 0, 0, 0, 0};
 // How near the target must be for a sharp turn, by speed class: of about 45 and about 90 degrees, and right after a loose touch.
 constexpr float kNear45[] = {0.3f, 0.5f, 1.25f, 1.5f}, kNear90[] = {0.7f, 1.25f, 2.0f, 3.0f}, kNear45Loose[] = {0.5f, 1.0f, 1.5f, 2.25f}, kNear90Loose[] = {1.25f, 2.0f, 3.5f, 4.5f};
 constexpr float kStopAngle[] = {0, 45, 90, 135, 135, 0, -45, -90, -135, -135};
@@ -39,7 +37,7 @@ void MoveRules::turn_the_other_way_round() {
 }
 
 // Which way round a start to the back goes. True when that differs from the shorter way.
-bool MoveRules::choose_start_side() {
+bool MoveRules::choose_start_side(float least_bend) {
   if (target_index != 4 && target_index != 9) return false;
   const auto swap = [&] {
     target_side = target_index == 4 ? -180.0f : 180.0f;
@@ -49,18 +47,18 @@ bool MoveRules::choose_start_side() {
   const float to_end = order.route_points > 1 ? direction(p.position, order.route_end) : to_target;
   const float bend = math::turn(math::wrapped_degrees(to_target), math::wrapped_degrees(to_end)), size = std::fabs(bend), look = std::fabs(look_side);
   const auto fits = [&](float side) { return same_side(bend, side) || size > 135.0f || size < 45.0f; };
-  if (look > 11.25f && look < 157.5f && fits(look_side) && size > 11.25f) return !same_side(target_side, look_side) && swap();
+  if (look > 11.25f && look < 157.5f && fits(look_side) && size > least_bend) return !same_side(target_side, look_side) && swap();
   const float side = math::turn(p.facing, attention(true));
   if (!(std::fabs(side) > 16.875f && std::fabs(side) < 163.125f) || !fits(side)) return false;
   return !same_side(target_side, side) && swap();
 }
 
-// On a start: he slips more easily when he has just been wrong-footed.
-bool MoveRules::slips_at_start(bool reacts) {
+// On a start: he slips more easily when he has just been wrong-footed; `only_turning`: only when he has to turn back out of a movement.
+bool MoveRules::slips_at_start(bool reacts, bool only_turning) {
   bool sure = false;
   if (ball_is_held()) {
     const MoveNeighbour& owner = s.players[static_cast<size_t>(s.match.ball_owner)];
-    if (level(p.position, owner.position) < 5.0f && own_ball_opponent() && std::fabs(turn_between(running, to_target)) > 135.0f && last_kmh() > 2.5f) {
+    if (level(p.position, owner.position) < 5.0f && own_ball_opponent() && (!only_turning || (std::fabs(turn_between(running, to_target)) > 135.0f && last_kmh() > 2.5f))) {
       const bool feint = owner.action == 18;
       sure = random.chance(s.match.wet ? (feint ? 95 : 70) : (feint ? 50 : 10));
     }
@@ -68,6 +66,25 @@ bool MoveRules::slips_at_start(bool reacts) {
   if (!reacts && !sure && !(m.now.speed_class > 0 && std::fabs(turn) > 135.0f)) return false;
   const bool sprint = want == 3;
   return reacts || sure || random.chance(s.match.wet ? (sprint ? 30 : 20) : (sprint ? 1 : 0));
+}
+
+// The quick starts. A half turn goes to the side he looks to, or past the ball.
+anim::Choice MoveRules::quick_start_clip(bool swapped, bool low) {
+  const int32_t row = order.quick_start && !low ? 1391 : 1392;
+  if (row == 1392 && !swapped && (target_index == 4 || target_index == 9)) {
+    float side = look_side;
+    bool counts = true;
+    if (std::fabs(side) <= 11.25f || std::fabs(side) >= 157.5f) {
+      side = math::turn(p.facing, attention(false));
+      counts = std::fabs(side) > 22.5f && std::fabs(side) < 157.5f;
+    }
+    if (counts && !same_side(target_side, side)) {
+      target_index = target_index == 4 ? 9 : 4;
+      target_side = target_index == 4 ? -180.0f : 180.0f;
+    }
+  }
+  m.foot = kFootAfterQuickStart[static_cast<size_t>(target_index)];
+  return choice(row, kDirectionColumn[static_cast<size_t>(target_index)]);
 }
 
 // Starting right behind an opponent in his way he takes a longer or a side step first.
@@ -90,7 +107,7 @@ void MoveRules::start_moving(bool turned) {
   if (want == -1) want = 1;
   if (look_elsewhere) return start_walking();
   const float play = step_playback_speed(s.runner.body, acceleration_share(s.runner, s.covers));
-  bool swapped = choose_start_side(), low = false;
+  bool swapped = choose_start_side(11.25f), low = false;
   const bool quick = order.quick_start != 0, quick_2 = order.quick_start_2 != 0;
   if (!quick && !quick_2 && std::fabs(target_side) > 135.0f && want > 1 && (target_index == 3 || target_index == 8)) {
     const float side = math::turn(p.facing, attention(true));
@@ -111,32 +128,16 @@ void MoveRules::start_moving(bool turned) {
   }
   anim::Choice clip = choice(row, column);
   if ((quick || quick_2) && want > 1) {
-    row = 1391;
-    if (!quick || low) {
-      row = 1392;
-      if (!swapped && (target_index == 4 || target_index == 9)) {
-        float side = look_side;
-        bool counts = true;
-        if (std::fabs(side) <= 11.25f || std::fabs(side) >= 157.5f) {
-          side = math::turn(p.facing, attention(false));
-          counts = std::fabs(side) > 22.5f && std::fabs(side) < 157.5f;
-        }
-        if (counts && !same_side(target_side, side)) {
-          target_index = target_index == 4 ? 9 : 4;
-          target_side = target_index == 4 ? -180.0f : 180.0f;
-        }
-      }
-    }
+    row = quick && !low ? 1391 : 1392;
+    clip = quick_start_clip(swapped, low);
     column = kDirectionColumn[static_cast<size_t>(target_index)];
-    clip = choice(row, column);
-    m.foot = kFootAfterQuickStart[target_index];
   } else {
-    if (in_play() && want > 0 && s.player <= 21 && !low && slips_at_start(reacts)) {
+    if (in_play() && want > 0 && s.player <= 21 && !low && slips_at_start(reacts, true)) {
       row = 1393;
       column = kDirectionColumn[static_cast<size_t>(target_index)];
       clip = choice(row, column);
     }
-    m.foot = kFootAfterStart[target_index];
+    m.foot = kFootAfterStart[static_cast<size_t>(target_index)];
   }
   clip = around_a_neighbour(row, column, clip);
 
@@ -144,7 +145,11 @@ void MoveRules::start_moving(bool turned) {
   if (s.action == 74 ? (p.state == MoveState::stopping_run || p.state == MoveState::stopping_walk) && want < 1 && style == 3
                      : p.state == MoveState::entering && (s.last_action == 80 || s.last_action == 82)) fade = 0.4f;
   if (p.state == MoveState::along_the_line && clip.mirrored == p.mirrored && one_of(column, {4, 6, 8, 9, 11, 13}) && one_of(row, {1378, 1379, 1380, 1390})) from = 0.15f;
-  start(clip, turned ? 1 : 0, fade, play, from);
+  begin_start(clip, turned ? 1 : 0, fade, play, from);
+}
+
+void MoveRules::begin_start(anim::Choice clip, int32_t how, float fade, float play, float from) {
+  start(clip, how, fade, play, from);
   m.start_seconds = clip.clip < anim::kNoClip ? seconds_to_leave(clip.clip, play) : m.start_seconds;
   m.start_way = way_to_leave(clip.clip);
   const float rest = turn_between(math::wrapped_degrees(math::wrapped_degrees(facing) + kDirectionAngle[static_cast<size_t>(target_index)]), to_target);
@@ -256,21 +261,7 @@ bool MoveRules::goes_the_long_way(int32_t column, float way, float least_turn, f
 bool MoveRules::speed_up() {
   const bool reacts = reacting();
   const float drifts = std::fabs(turn_between(facing, running));
-  if (s.player <= 21) {
-    int32_t other = s.match.ball_owner;
-    if (other > 21) {
-      const int32_t near = nearest_opponent(1.5f, 0.0f, 90.0f);
-      if (near <= 21 && s.players[static_cast<size_t>(near)].work == 5) other = near;
-    }
-    if (drifts < 45.0f && other <= 21) {
-      const MoveNeighbour& o = s.players[static_cast<size_t>(other)];
-      const bool away = s.player >= 11, other_away = other >= 11;
-      if (level(p.position, o.position) < 1.5f && away != other_away && std::fabs(from_body(o.position).x) < 1.1f) {
-        const Vec3& push = s.contact.push;
-        if (s.contact.pushes && push.x * push.x + push.y * push.y + push.z * push.z > 0.0f && s.contact.player == other) return false;
-      }
-    }
-  }
+  if (pushed_by_rival(1.1f)) return false;
   const float play = step_playback_speed(s.runner.body, acceleration_share(s.runner, s.covers)), kmh = last_kmh();
   float way = turn;
   if (drifts > 5.625f) way = turn_between(turned_towards(running, facing, drifts * 0.8f), to_target);

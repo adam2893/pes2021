@@ -28,7 +28,7 @@ REGISTRY, PLAYERS, FRAME_RATE = 0x1436F3DC8, 0x1436F3FC0, 0x14351AE54
 TOP_PACE, CLEAR, BUILD, STEP = 0x1406F99F0, 0x1406B68D0, 0x1406B7560, 0x1406BA900
 PATH, OBJECT, INFO, RUN, GENERATOR = 10604, 16384, 2744, 2752, 13008 + 16
 MOVE, ORDER = 1712, 1600                            # sizes of the working copy and the request
-DONE = (0, 1, 2, 3, 4, 5, 13, 14, 17, 18, 20, 21, 22, 23)  # states that are ported
+DONE = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 17, 18, 20, 21, 22, 23)  # states that are ported
 # what the working copy keeps for the caller: offset, type, name
 ALWAYS = ((92, 'f', 'turn_rest'), (96, 'f', 'goal'), (100, 'f', 'drift'), (104, 'f', 'time'), (108, 'f', 'limit'), (112, 'B', 'now.exact'), (116, 'f', 'now.speed'),
           (120, 'i', 'now.style'), (124, 'i', 'now.class'), (128, 'i', 'now.direction'), (132, 'B', 'was.exact'), (136, 'f', 'was.speed'), (140, 'i', 'was.style'), (144, 'i', 'was.class'),
@@ -140,6 +140,7 @@ class Case:
         out += struct.pack('<4f2i3f', kmh, float(self.made['team_frames']), side, self.f(w24 + (64 if team else 84)), self.b(team_data + 597) != 0, self.made['gets_pass'], to_line, ends[own], ends[not own])
         out += struct.pack('<iii', self.b(a + 10266), ability(40), ability(41))
         out += self.vector(self.call(0x140A76240, data)[0]) if data else bytes(12)
+        out += self.vector(a + 764)
         for joint in (3, 6, 10): out += self.vector(self.call(0x141EB51A0, a, self.scratch + 4096, joint)[0])
         out += neighbours
         lists, ways = w24 + 142924 + (200 * i if i < 22 else 0) + (0 if team else 88), w24 + 141524 + 5800 + (88 * i if i < 22 else 0)
@@ -221,6 +222,8 @@ class Makers:
         self.put(a + 8, '3f', *place)
         self.put(a + 20, '3f', place[0] - length * math.sin(way), 0.0, place[2] - length * math.cos(way))
         self.put(a + 32, 'f', facing)
+        faster = r.uniform(0.5, 1.5)
+        self.put(a + 764, '3f', length * faster * math.sin(way), 0.0, length * faster * math.cos(way))
         self.put(a + 40, 'f', self.angle(facing, self.some(3, 60)))
         known = sorted(self.clips[state])
         clip, mirrored = r.choice(known) if known and r.random() < 0.9 else (r.randrange(4389), r.randrange(2))

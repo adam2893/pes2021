@@ -39,6 +39,36 @@ Checks of the original game and checks of the new code are kept apart. All lines
 The first strict runs found two errors in the port that function tests had not shown (rounding of the rotation, rest flag of the ball); the recorded matches found two more (the wait during restarts, the cleared holder). All four are corrected.
 Not covered: a goalkeeper touching the ball, a tackle, a real penalty, and a shot of a match by a player whom a user steers.
 
+## What kind of evidence stands behind what
+
+| Kind | What is compared | What it does not show |
+|---|---|---|
+| Function against function | one call of the original and of the port on the same input, every output byte; inputs mostly made up | that the port asks for the right thing at the right time |
+| Port inside the original | whole frames of a running match in which the port has replaced eight functions; players, animation and rules are the original's | that portable code can make those inputs itself |
+| Recorded matches | the ball of 38 recordings; the kick records, the hands, the places set by scenes and the contacts with bodies are supplied from the recording | who kicks, when and how; contacts with bodies |
+| Independent simulation | a kick from a text file in the host, 240 frames from a snapshot: portable code only | equality with a real match, because no such match exists; it rests on the three lines above |
+
+"Exact" is said of the first three kinds only, and only for the inputs that were tried. How faithful a part is (exact, behavioural) and how well it is checked are two different statements.
+
+## Acceptance criteria against the final evidence
+
+| Criterion | State | Evidence and rest |
+|---|---|---|
+| A-1 playback | met | 1,076 recorded calls, 21 of 21 faults; every free frame of the recordings |
+| A-2 launch | met | `ball_launch` 18 of 18 faults, contested kicks with `ball_control` |
+| A-3 goal and surroundings | **partly met, accepted** | What a contact does to the ball is exact (2,300 calls, 47 of 47 faults; the net 6,200 calls). Which contacts there are is found by a behavioural search: 1,739 of 2,058 recorded frames exact, 255 within 1 mm, 13 farther off (one by 20 cm, the others up to 22 mm), 51 met by one side only, 50 of them in the stands. Contacts with bodies and flags are inputs |
+| A-4 touches of a frame | met | 2,428 calls, 35 of 35 faults; 105 recorded frames with two or more players at the ball |
+| A-5 solvers | met | nine solvers, 515 calls, 44 of 44 faults; mostly made-up kick records, only the kicks of the six match images are real ones |
+| A-6 kick parameters | met | table "Which kick an action leads to" in `slice-a.md`; what is not ported stops with an error |
+| A-7 error of a kick | met | size, mishit and draws equal; for a real penalty only the launch is compared, see below |
+| A-8 swap test | met | seven kinds of kick from six images, 514 frames, repeated with the final code; a wrong digit in the port is noticed. The count per call that was quoted before was empty (`slice-a.md`) |
+| A-9 continuation | met | 38 recordings, eight of them never used while developing; kick records are supplied |
+| A-10 one match state | met | test `match_state` |
+| A-11 production rules | met | only standard headers, no addresses as data, tuning values from the game's files |
+| A-12 visible result | met | `pes_host --kick`; the optional picture was not made |
+
+Deferred, with their slices: `docs/s1b-obligations.md`, section "Match engine". Scripted managers: the gate before the merge left them out. No career source includes a file that the branch changes, so nothing calls for a repeat; the chain after the merge runs them once all the same.
+
 ## Limits
 
 - **The search for obstacles is behavioural.** The original uses the physics engine of its publisher. 272 of 300 test movements agree within 0.1 mm, 297 meet the same faces in the same order. In recorded matches 1,739 of 2,058 frames with such a contact are equal in every byte, 255 more within 1 mm.

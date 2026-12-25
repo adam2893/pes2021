@@ -43,7 +43,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - **Checks done at the acceptance:** private backup repaired and pushed; emulator evidence compared with the running game's data, no S1b evidence affected (FINDINGS "S1b acceptance: emulator evidence check").
 - **Session 145 (merged):** S1b close and T7; evidence in FINDINGS "Session 145" entries. `pes_host --ml-days` starts only from a memory dump, which has no scout state; new careers are created by library code and the audits (HOST-1, S2).
 
-- **Match engine, slice A done on branch `worktree-match-engine` (2026-12-25), not merged:** ball contacts and every kick of the plan are portable code (`src/game/match/`), equal to the original in recorded matches; `pes_host --data <dir> --kick <file>` plays one kick.
+- **Match engine, slice A accepted and merged (2026-12-25):** ball contacts and every kick of the plan are portable code (`src/game/match/`), equal to the original in recorded matches; `pes_host --data <dir> --kick <file>` plays one kick. Slice B (one player: movement and ball control) is active.
   Players, goalkeepers and decisions still come from outside, nothing is playable. Report and estimate for slices B to E: `docs/me/slice-a-report.md`; state and next steps: `docs/me/handoff.md`. No career code changes.
 
 ## 2. Work queue (the only authoritative queue; in order)
@@ -69,7 +69,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 4. Outstanding user decisions
 
 - **S1e:** approval of `docs/s1e-plan.md`. Later, after package A: what an automatic career does with offers and with a dismissal.
-- **Match engine:** merging slice A into master; the start of slice B; moving the name proposals and findings of `docs/me/` into `db/seeds` and FINDINGS.md; whether the classifier of relocated functions may admit `atan2f` and indirect jumps (two functions wait for it).
+- **Match engine:** moving the name proposals and findings of `docs/me/` into `db/seeds` and FINDINGS.md; whether the classifier of relocated functions may admit `atan2f` and indirect jumps (two functions wait for it).
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
@@ -101,7 +101,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- After session 147: branch `worktree-match-engine` (worktree `.claude/worktrees/match-engine`, the match-engine session's own): groundwork merged on 2026-12-24, slice A done on it and waiting for the user's approval to merge. Leave the worktree to that session.
+- After session 147: branch `worktree-match-engine` (worktree `.claude/worktrees/match-engine`, the match-engine session's own): groundwork merged on 2026-12-24, slice A merged on 2026-12-25; it goes on with slice B. Leave the worktree to that session.
 - After session 147: branch `s1d-catalogue` in worktree `.claude/worktrees/winter-order` is merged into master (2026-12-25, merge 2e3f97a) and equals it; the worktree can carry S1e on a new branch. `gate125` is the gate worktree (detached, clean, copy `db/functions.sqlite` into it first).
   Commit 235da79 carries an unasked line "Claude-Session: ..." in its message; it is pushed and stays.
 - Worktrees `reoffer`, `s140`, `s141` were removed. New worktrees need an `eFootball-PES-2021`

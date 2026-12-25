@@ -1,7 +1,7 @@
 # Slice A: ball contacts (M1) and kicks (M2)
 
 Approved by the user on 2026-12-24 (decision 31 in `README.md`), in parallel with S1d. Track C. Goal: a shot or free kick with the original's flight, error and bounce on an empty pitch, computed by portable code only.
-Merging into master needs the user's approval.
+Accepted by the user on 2026-12-25 within its scope and limits, merged into master the same day. Criteria against the final evidence: `slice-a-report.md`.
 
 ## Acceptance criteria (written before the code)
 
@@ -73,7 +73,7 @@ The recorded calls are replayed by the test `match_port`; the last column says h
 | The net | `goal_net` | 6,200 | 13 of 13 faults noticed; numbers: 787 of 1,259 (the face tables; rarely hit faces go unnoticed) |
 | Goal line: pitch, in the goal or beside it, and the net after it | `ball_frame` | 3,800 | with the line below |
 | **End of the ball's frame**: who holds the ball, touches, scenes, new path, report | `ball_frame` | 960 whole ends of a frame, 1,900 reports | 21 of 21 faults noticed; numbers: 23 of 51, the rest are starting values and limits at 0 |
-| **The whole frame of the ball**: published path, one step, obstacles, contacts, goal line, holder, touches, new path, report | `match_frame` | 114 frames of five running matches, see "Whole frames"; 1,232,990 recorded frames, see "The ball of recorded matches" | see "The ball of recorded matches" |
+| **The whole frame of the ball**: published path, one step, obstacles, contacts, goal line, holder, touches, new path, report | `match_frame` | 208 frames of seven images, see "Whole frames"; 1,232,990 recorded frames, see "The ball of recorded matches" | see "The ball of recorded matches" |
 
 "Numbers" is a stricter check: every number in the source is changed on its own (2 percent, or 1 for a whole number) and the replay must notice it. The changes that go unnoticed were read one by one. Most cannot matter: starting values that are
 always overwritten, limits at exactly 0, labels of kick types whose table rows are equal, integer rounding that hides the change. These real cases were not reached by any made-up call: the movement 2617 in zone 15, a lofted pass by a player who stands within 6 cm of the
@@ -190,7 +190,8 @@ itself also needs values that the original works out on the way, so it is compar
 | free kick (k25) | 100 | 503 | 101 frames, no difference | 101 frames, no difference |
 
 285 areas of memory are compared in each frame: ball, path, players, their movements and generators, match information. The kick lies inside each stretch. So the port can carry the ball of a running match, with players, animations and rules of the original around it,
-and nothing in the match notices. A replaced call is not compared by itself; the frames are the evidence.
+and nothing in the match notices. A replaced call is not compared by itself; the frames are the evidence. **Correction of 2026-12-25:** the tool printed "0 with a difference" for every replaced call, and earlier versions of this table and an earlier report quoted that as a result. It was empty,
+because nothing had been compared. The tool now says so, and only the frame columns count.
 The comparison can fail: with one number of the air resistance changed in its seventh digit, the same header run (k21, 35 frames) differs from frame 1153 on, the frame in which the headed ball gets its new path, and one frame later in all players. Without a new path nothing uses that number, so shorter
 runs of k99 and k22 did not show it.
 

@@ -121,7 +121,7 @@ Each one follows the same path: criteria, reading, oracle cases, port, deliberat
 Fidelity follows guide 18.5: on-pitch play is exact where the executable gives the rule. A subsystem may use a behavioural standard only
 with a written acceptance test. Rendering, commentary and camera are separate work.
 
-## Plan for M1 to M9 (approved 2026-12-24; slice A done)
+## Plan for M1 to M9 (approved 2026-12-24; slice A accepted 2026-12-25, slice B active)
 
 Written on the user's request of 2026-12-24 and approved the same day. The table below shows the state before slice A.
 
@@ -196,7 +196,7 @@ F5, when unattended matches and S1b probes would compete for the machine.
 
 The order of the foundation was approved on 2026-12-22 and the merge of this branch on 2026-12-24. Still open:
 
-1. **When M1 starts.** The agreed order has news and story events (S1d), the quality audit (S2) and the interface (UI) before the match engine. Either the engine waits, or slice A runs beside them, or the order changes. Both sessions share one Mac and one VM.
+1. ~~When M1 starts.~~ Decided: slice A ran beside S1d, slice B runs beside S1e (2026-12-24 and 2026-12-25).
 2. **PS4 code as a source.** Today PS4-only logic may not enter `src/game/` without a Windows reading or a capture. The project rules leave the choice for the match engine to the start of the milestone. Proposal: keep the rule; it has not blocked
    anything so far, and only up to 39 functions need PS4 evidence.
 3. Moving the name proposals (`naming-proposals.tsv`) into `db/seeds` and the findings into `FINDINGS.md`: a separate step after the merge.

@@ -2,6 +2,11 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Match-engine session, **slice A accepted, slice B starts, fidelity policy** (2026-12-25, user; "Approved." and a pasted text). Full list: `docs/me/README.md` 37 to 44.
+  - Merge `worktree-match-engine` into master, push, dashboard, checks after the merge. Slice A is accepted within its scope and limits; open cases go to later slices (`docs/s1b-obligations.md`, section "Match engine").
+  - **Fidelity policy for the project:** a faithful, working, playable and extendable reconstruction comes first. Exact reconstruction is preferred where practical and in proportion, but no general acceptance requirement; behavioural and mixed parts are allowed where exactness would cost far too much and the play is checked
+    well enough against the original. Known differences are documented; fidelity and confidence of the check stay apart. No project-wide programme against approximations, no closed milestone reopened for fidelity alone.
+  - Slice B (player movement and ball control): inventory, dependency map and estimate first, then a report; automated input and scenes, manual play as the last resort. Slice D begins with one ported decision as a sample.
 - Session 147, **S1d integration 2 approved** (2026-12-25, user; "Approved." and a pasted text):
   - The results of chain s147r are the new references ag5 (main, idle), fd6 (career defaults) and ia2ag5 (scripted users); the previous references stay. Merge `s1d-catalogue` into master, push, full chain after the merge.
   - The first answer to every story scene is approved for unattended automatic careers only: an automation policy, not behaviour of the original. The original's pause and answers stay for played careers; scripted tests can answer differently and check the consequences; the differences in automatic careers are documented (`docs/s1d-plan.md` section 5).

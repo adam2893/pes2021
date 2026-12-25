@@ -38,9 +38,9 @@ Updated 2026-12-25. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 
 ## Next
 
-Slice A (ball contacts and kicks) is accepted and merged (2026-12-25): `slice-a-report.md`, criteria and results `slice-a.md`, open items `docs/s1b-obligations.md` (section "Match engine"). **Slice B is active** (decisions 37 to 44 in `README.md`).
+Slice A (ball contacts and kicks) is accepted and merged (2026-12-25): `slice-a-report.md`, criteria and results `slice-a.md`, open items `docs/s1b-obligations.md` (section "Match engine"). **Slice B is active** (decisions 37 to 55 in `README.md`).
 
-Slice B is investigated, not started (2026-12-25): `slice-b.md` holds the functions, packages B1 to B9, criteria, the switch-off test and the estimate; `slice-b-functions.tsv` the list. The port begins after the user has approved the plan. First package: the game data files, then clip to pitch.
+Slice B is approved and in work (2026-12-25, decisions 45 to 55): `slice-b.md` holds the functions, packages B1 to B9, criteria, the switch-off test and the estimate; `slice-b-functions.tsv` the list. Order: B1 game data files, B2 clip to pitch, B3 movement, B4 commands, then a demonstration; B5, B6, then a second one; B7 to B9. Early questions: what 0x1406F19F0 does (before the movement's structure is fixed) and why skill commands are refused offline.
 
 Later:
 

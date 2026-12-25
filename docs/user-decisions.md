@@ -2,6 +2,9 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Match-engine session, **plan of slice B approved** (2026-12-25, user; "Approved." and a pasted text). Full list: `docs/me/README.md` 45 to 55.
+  - Nine packages, criteria, estimate and the behavioural mixing of clips are approved; work goes on without further approval except for a significant architectural decision, a technical blocker or a change of scope. Added: longer followed stretches, repeated switch-off tests, early work on 0x1406F19F0 and on the refused skill command, demonstrations after B1 to B4 and B1 to B6.
+  - One unattended lab session, agreed with the S1e session; a person with a controller only if the automatic ways fail. Merging into master still needs approval.
 - Match-engine session, **slice A accepted, slice B starts, fidelity policy** (2026-12-25, user; "Approved." and a pasted text). Full list: `docs/me/README.md` 37 to 44.
   - Merge `worktree-match-engine` into master, push, dashboard, checks after the merge. Slice A is accepted within its scope and limits; open cases go to later slices (`docs/s1b-obligations.md`, section "Match engine").
   - **Fidelity policy for the project:** a faithful, working, playable and extendable reconstruction comes first. Exact reconstruction is preferred where practical and in proportion, but no general acceptance requirement; behavioural and mixed parts are allowed where exactness would cost far too much and the play is checked

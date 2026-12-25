@@ -1,7 +1,7 @@
 # Slice B: player movement and ball control (M3 in part, M4)
 
-Investigation of 2026-12-25, before any port. Track C. Base: decisions 37 to 44 in `README.md`. Goal: one player who walks, runs, turns, dribbles, traps and kicks on command, in portable code, together with the ball and the kicks of slice A.
-Status: **investigated, not started**. The user approves the plan below before the port begins. Words of confidence: confirmed (read and seen or run), probable, guess. Functions one by one: `slice-b-functions.tsv`.
+Investigation of 2026-12-25 and plan. Track C. Base: decisions 37 to 44 in `README.md`. Goal: one player who walks, runs, turns, dribbles, traps and kicks on command, in portable code, together with the ball and the kicks of slice A.
+Status: **approved by the user on 2026-12-25 (decisions 45 to 55 in `README.md`), in work.** Words of confidence: confirmed (read and seen or run), probable, guess. Functions one by one: `slice-b-functions.tsv`.
 
 ## How a steered player gets through a frame
 
@@ -115,8 +115,10 @@ The first package that can go wrong is B3: 24 states whose conditions are read f
 - **B-7 Commands.** For the same buttons and sticks the port writes the same message, and for the same message the same action request. The controller is described by plain values; no device code in `src/game/`.
 - **B-8 Swap test.** In offline frames of the original the port takes the place of steps 7 to 10 for all outfield players. The ball stays equal, positions stay within the limit of B-3 per step, and the same clips run. Every image and the steered scenes; a planted fault must be noticed.
 - **B-9 Followed players.** Portable code alone carries outfield players of recorded matches from their recorded requests for at least five seconds: same clips in 99 percent of the frames, at the end within 10 cm. At least one match that was not used while developing.
+- **B-9b Longer stretches** (user's requirement). Stretches of 15 to 60 seconds are followed as well: how far the position drifts, how often another clip runs, and whether a touch of the ball is missed because of it. Reported as a distribution, no fixed limit beforehand.
 - **B-10 State.** The player is part of the one `MatchState`: snapshot, restore and replay give the same bits.
 - **B-11 Planted faults.** Each package has its list; what no check notices is written down.
+- **B-11b Functions left out** (user's requirement). The switch-off test is repeated in scenes of movement, dribbling, trapping and a skill move before a function counts as unnecessary.
 - **B-12 Scripted scenes of the game.** At least one unattended lab match in which a scripted player runs, turns, dribbles, traps, shoots and does skill moves; the port gets the same script.
 - **B-13 Demonstration.** See below.
 - **B-14 Production rules** as A-11.

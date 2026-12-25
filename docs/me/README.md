@@ -99,6 +99,20 @@ The user approved a revised plan with these terms:
 43. Result of slice B: a demonstration without a window in which one player moves, controls the ball, dribbles and kicks with portable code only, together with slice A.
 44. Related work in groups, focused tests while developing, few full chains. The test machine, the emulator and long runs are agreed with the S1e session.
 
+### Seventh message (user, 2026-12-25, plan of slice B approved)
+
+45. Slice B is approved as planned in `slice-b.md`: nine packages, criteria, estimate, behavioural mixing of clips, automation first. Work goes on through all packages without further approval; the user is asked only for a significant architectural decision, a technical blocker or a change of scope.
+46. The action request is the shared boundary between players steered by a person and the later computer decisions. It must stay one interface.
+47. Early, before the movement architecture is final: what 0x1406F19F0 does to play. Early enough for B8: why a scripted skill command is refused.
+48. A function is left out only after the switch-off test has been repeated in movement, dribbling, trapping and skill scenes.
+49. Besides the five-second test, longer stretches are followed to see how position drifts and whether the mixing of clips changes play.
+50. Timing of clips, contact of the feet, choice of clips and transitions are kept as far as play depends on them. Cosmetic differences are acceptable.
+51. The "super cancel" is rebuilt from its visible effect if that is practical, otherwise documented as unsupported.
+52. Data are loaded at run time and later mod archives win. `MatchState`, snapshot, restore and replay are extended.
+53. Exact, behavioural, unsupported and unverified are kept apart. No effort on small numerical differences out of proportion to their effect on play.
+54. One unattended lab session is approved, at a time agreed with the S1e session. A person with a controller only if the automatic ways fail.
+55. Demonstrations in between, after B1 to B4 and after B1 to B6. Focused checks while developing, the full chain before and after the merge. Merging into master still needs approval.
+
 ## Validation classes
 
 Every result names the class it has reached. A higher class is never implied by a lower one.

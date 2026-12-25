@@ -368,17 +368,19 @@ void run_whole_frame(Blocks b) {
   const World w = world(b[0], b[1], b[2]);
   const auto state = std::make_unique<MatchState>();
   ball({b[3], false}, state->ball), ball_path({b[4], false}, state->ball_path.next), ball_report({b[4], false}, state->ball_report.next);
+  Memory(b[8], false).as<int32_t>(24, state->held_ball.held);
+  begin_frame(*state);
   ball_path({b[9], false}, state->ball_path.published), ball_report({b[9], false}, state->ball_report.published);
   AroundBall around;
   uint32_t controlled = 0, in_scene = 0;
   uint8_t in_hands = 0;
-  int32_t scene = 0, stopped = 0;
+  int32_t scene = 0, stopped = 0, hidden = 0;
   Memory(b[5], false)(0, around.pace), Memory(b[5], false)(4, controlled);
   const std::vector<Contact> bodies = contacts(b[6]);
   around.bodies = bodies, around.controlled = controlled != 0, around.limbs = limbs(b[7]);
   const Memory more(b[8], false);
-  more(4, around.holder), more.as<int32_t>(12, around.play_step), more(16, scene), more(20, stopped);
-  around.scene_moves_ball = scene != 0, around.stopped = stopped != 0;
+  more(4, around.holder), more.as<int32_t>(12, around.play_step), more(16, scene), more(20, stopped), more(28, hidden);
+  around.scene_moves_ball = scene != 0, around.stopped = stopped != 0, around.ball_hidden = hidden != 0;
   const Touches touches(b.subspan(10));
   state->kicks = touches.kicks, state->frame = touches.frame;
   around.players = touches.players, around.last_touch = touches.last, around.first_team = touches.first_team, around.late_touches = touches.late;
@@ -392,7 +394,8 @@ void run_whole_frame(Blocks b) {
     Memory(b[19], false)(0, state->ball_body);
   }
   Memory(b[16], false)(0, stadium.surface), Memory(b[17], false)(0, in_hands), Memory(b[18], false)(0, in_scene);
-  if (in_hands) Memory(b[17], false)(4, around.in_hands.emplace());
+  state->held_ball.held = in_hands != 0;
+  Memory(b[17], false)(4, state->held_ball.place);
   if (in_scene) Memory(b[18], false)(4, around.in_scene.emplace());
   finish_ball_frame(*state, stadium, around);
   ball({b[3], true}, state->ball), ball_path({b[4], true}, state->ball_path.next), ball_report({b[4], true}, state->ball_report.next);

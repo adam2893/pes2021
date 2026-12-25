@@ -196,7 +196,8 @@ def contact_blocks(c: 'PortCheck') -> list[Block]:
     while node: contacts, node = contacts + m.read(m.pointer(node), CONTACT), m.pointer(node + 16)
     holder = next((p for p, a in enumerate(actions) if m.read(a + 8, 1)[0] & 0x20), 255)
     step = m.read(info + 4528, 1)[0]
-    more = struct.pack('<4i', step >= 20, holder, m.read(actions[holder] + 5, 1)[0] if holder < 22 else 0, step) + scene_moves(m)
+    hidden = m.read(info + 6015, 1) != b'\0' or m.read(m.pointer(registry + 64) + 10536, 1) == b'\0'     # then the ball is not drawn
+    more = struct.pack('<4i', step >= 20, holder, m.read(actions[holder] + 5, 1)[0] if holder < 22 else 0, step) + scene_moves(m) + struct.pack('<2i', m.read(ball + 659, 1)[0], hidden)
     shakes = (c.block(m.pointer(m.pointer(ball + at + 16) + 16) + offset, 64) if m.read(ball + at + 8, 1) != b'\0' else Block(0, bytes(64)) for at, offset in SHAKES)
     return c.ball_world() + [c.block(ball, BALL_OBJECT), c.block(m.pointer(m.pointer(ball + PATH_REFERENCE + 16) + 16) + BALL_PATH, BALL_PATH), c.block(m.pointer(registry + 10920), 68), Block(0, contacts),
                              Block(0, b''.join(m.read(a + 220, 64) for a in actions)), Block(0, more), *shakes]
@@ -985,9 +986,14 @@ class BallFrames:
         path = self.c.m.pointer(self.c.m.pointer(ball + PATH_REFERENCE + 16) + 16) + BALL_PATH
         if self.done:
             blocks, results = self.done
-            for i, at in ((3, 96), (4, 10540)):     # how worn the ball looks and the time it was played with (0x140873BA0): only for the picture, not in the port
+            only_picture = (3, 96), (4, 10540)
+            for i, at in only_picture:     # how worn the ball looks and the time it was played with (0x140873BA0): only for the picture, not in the port
                 results[i] = results[i][:at] + self.c.m.read(blocks[i].address + at, 4) + results[i][at + 4:]
             self.c.compare('ball_frame', 0, blocks, results)
+            if (calls := self.c.recorded['ball_frame']) and len(calls) == self.c.calls['ball_frame']:
+                for i, at in only_picture:
+                    before, after = calls[-1][i]
+                    calls[-1][i] = before, after[:at] + before[at:at + 4] + after[at + 4:]
         self.parts, self.done = {'ball': [self.c.block(ball, BALL_OBJECT), self.c.block(path, BALL_PATH)]}, None
         if self.force:
             self.info = self.c.m.pointer(self.c.m.pointer(REGISTRY) + 624)      # set only inside a running frame

@@ -7,6 +7,7 @@ void begin_frame(MatchState& state) {
   state.ball_path.publish();
   state.ball_report.publish();
   state.kicks.fill({});
+  state.ball.resting = state.held_ball.held;  // as the last frame left it (0x1408724A0), before the players say more
 }
 
 void finish_ball_frame(MatchState& state, const Stadium& stadium, const AroundBall& around) {
@@ -28,14 +29,16 @@ void finish_ball_frame(MatchState& state, const Stadium& stadium, const AroundBa
   if (!obstacles.empty()) state.ball_body = ball.now.position;
 
   follow_goal_line(ball, path, state.ball_report.published, stadium.pitch, stadium.net, stadium.world.steps_per_second);
+  if (around.play_step == kSceneRunsOut && !around.scene_moves_ball) state.held_ball = {};  // forgotten with the landings
   if (rest_of_frame_runs(state.ball_path.next, around.play_step, around.scene_moves_ball, around.stopped)) {
     const TouchSetting touch{.path = path, .constants = stadium.ball, .world = stadium.world, .kicks = state.kicks, .players = around.players, .last = around.last_touch,
                              .match_frame = state.frame, .first_team = around.first_team, .late_touches = around.late_touches};
-    BallFrameSetting rest{.touch = touch, .pitch = stadium.pitch, .situation = around.situation, .surface = stadium.surface, .in_hands = around.in_hands, .in_scene = around.in_scene};
-    if (around.play_step == kSceneRunsOut && !around.scene_moves_ball) rest.in_hands.reset();  // forgotten with the landings
+    BallFrameSetting rest{.touch = touch, .pitch = stadium.pitch, .situation = around.situation, .surface = stadium.surface, .in_scene = around.in_scene};
+    if (state.held_ball.held) rest.in_hands = state.held_ball.place;
     control_ball(ball, state.ball_path.next, state.ball_report.next, rest);
+    // The original does this while it draws the ball (0x14086D570), and the next frame goes on from there.
+    if (around.play_step != kBallAtNewPlace && !around.ball_hidden) ball.now.rotation = normalised(ball.now.rotation);
   }
-  ball.now.rotation = normalised(ball.now.rotation);  // the original does this while it draws the ball (0x14086D570); the next frame goes on from there
 }
 
 }  // namespace pes::match

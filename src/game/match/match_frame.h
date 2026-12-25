@@ -36,14 +36,15 @@ struct AroundBall {
   bool stopped = false;               // the match stands still
   bool controlled = false;            // a player has the ball: its landings do not matter
   float pace = 1;                     // points of the path per frame, less in slow motion
-  std::optional<BallPlace> in_hands;  // see BallFrameSetting
-  std::optional<Vec3> in_scene;
+  bool ball_hidden = false;           // not drawn in this frame
+  std::optional<Vec3> in_scene;       // see BallFrameSetting
 };
 
 // The first half: everybody now reads what the last frame wrote, and nobody has kicked yet.
 void begin_frame(MatchState& state);
 
-// In between the players kick. They read the published path and leave a record in `state.kicks` (play_kick in kick_choice.h).
+// In between the players kick. They read the published path and leave a record in `state.kicks` (play_kick in kick_choice.h) or take the ball in
+// their hands (`state.held_ball`).
 
 // The second half: the ball moves on, meets obstacles, bodies and feet, and its new path is ready.
 void finish_ball_frame(MatchState& state, const Stadium& stadium, const AroundBall& around);

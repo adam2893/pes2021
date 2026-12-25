@@ -5,7 +5,7 @@ expects a mismatch. Criteria P-5 of docs/me/poc-ball-criteria.md and F1-8 of doc
 <calls.bin>, <cases.bin>: several files with commas between them.
 usage (from the repository root): faults.py ball <cases.bin> <scratch directory>
                                   faults.py math tests/game/crt_math.txt <scratch directory>
-                                  faults.py path|launch|kick|touch|frame|contact|setpiece|choice|aim <calls.bin of port_check.py> <scratch directory>
+                                  faults.py path|launch|kick|touch|frame|whole|contact|setpiece|choice|aim <calls.bin of port_check.py> <scratch directory>
                                   faults.py search|follow recorded <scratch directory>
                                   faults.py numbers:<source file> <calls.bin of port_check.py> <scratch directory> [<earlier output>]
 numbers: changes every number in the source, one at a time, and lists the changes that no recorded call notices. With an earlier output of the
@@ -230,6 +230,7 @@ CONTACT_FAULTS = [
     ('kick shield stays', CONTACTS, '  if (ball.kick_shield != 0) --ball.kick_shield;\n', ''),
     ('recent contact fades in one frame', CONTACTS, 'ball.recent_contact - 5.0f / s', 'ball.recent_contact - 500.0f / s'),
     ('path kept after a contact', CONTACTS, '      ball.new_path = true;\n', ''),
+    ('holder of the ball kept', CONTACTS, '  ball.keeper = BallKeeper::Nobody;', '  '),
 ]
 SET_PIECE_FAULTS = [
     ('none (must pass)', SET_PIECE, '', ''),
@@ -443,6 +444,14 @@ FOLLOW_FAULTS = [
     ('path of the frame after', WHOLE, '.path = path, .constants', '.path = state.ball_path.next, .constants'),
     ('kicks left out', WHOLE, '.kicks = state.kicks, ', '.kicks = {}, '),
 ]
+# The whole frame again, on recorded calls that put the match into every step (port_check.py frames <n>:steps).
+WHOLE_FAULTS = [f for f in FOLLOW_FAULTS if 'obstacles' not in f[0]] + [
+    ('rest flag from the end of the frame', WHOLE, '  state.ball.resting = state.held_ball.held;', '  '),
+    ('ball stays in the hands while the scene runs out', WHOLE, ' state.held_ball = {};', ' {}'),
+    ('hands not looked at', WHOLE, 'if (state.held_ball.held) rest.in_hands = state.held_ball.place;', ''),
+    ('rounded on its new place', WHOLE, 'around.play_step != kBallAtNewPlace && ', ''),
+    ('rounded without the end of the frame', WHOLE, '  }\n}\n\n}  // namespace', '  } else ball.now.rotation = normalised(ball.now.rotation);\n}\n\n}  // namespace'),
+]
 # suite: sources of the test, faults, start of the test's command line
 SUITES = {'ball': ((MOTION, DECODER, 'tests/game/ball_motion_replay_test.cpp', CRT), BALL_FAULTS, []),
           'path': (PORT_TEST, PATH_FAULTS, []),
@@ -452,6 +461,7 @@ SUITES = {'ball': ((MOTION, DECODER, 'tests/game/ball_motion_replay_test.cpp', C
           'frame': (PORT_TEST, FRAME_FAULTS, []),
           'contact': (PORT_TEST, CONTACT_FAULTS, []),
           'search': ((SEARCH, MESH, 'tests/game/ball_collision_test.cpp', MOTION, PATH, LAUNCH, DECODER, CRT, ANGLE), SEARCH_FAULTS, []),
+          'whole': (PORT_TEST, WHOLE_FAULTS, []),
           'follow': (PORT_TEST[1:], FOLLOW_FAULTS, ['python3', 'src/tools/me/ball_follow.py']),
           'setpiece': (PORT_TEST, SET_PIECE_FAULTS, []),
           'choice': (PORT_TEST, CHOICE_FAULTS, []),

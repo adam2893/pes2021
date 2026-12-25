@@ -75,13 +75,14 @@ class Port:
         for b, new in zip(blocks, buffers): b[:] = new.raw
 
 
-def set_inputs(b: list[bytearray], f: recording.Frame, info: bytes) -> None:
-    """What the players and the state of play give to the ball in this frame. `info`: the state of play as the last frame left it; the game changes it after the ball has moved."""
+def set_inputs(b: list[bytearray], f: recording.Frame, info: bytes, held: bool) -> None:
+    """What the players and the state of play give to the ball in this frame. `info`: the state of play as the last frame left it; the game changes it after the ball has moved.
+    `held`: the ball was in a player's hands at the end of the last frame."""
     ball = f['ball.object']
     keeper = number(ball, 668)
     b[1][:], b[2][:] = f['rate'], f['env'][26:28]
     b[6][:], b[7][:] = b'', bytes(len(b[7]))
-    b[8][:] = struct.pack('<6i', 0, number(ball, 72) if keeper == HANDS else 255, 0, info[4528 - recording.STATE], keeper == SCENE, keeper not in (0, SCENE))
+    b[8][:] = struct.pack('<8i', 0, number(ball, 72) if keeper == HANDS else 255, 0, info[4528 - recording.STATE], keeper == SCENE, keeper not in (0, SCENE), held, 0)
     b[10][:] = b''.join(f['touch%d' % p][4:292] for p in range(22))  # behind a word that says whether it is set
     for p in range(22):
         place = struct.unpack_from('<3f', f['player%d.body' % p], recording.POSITION)
@@ -110,14 +111,16 @@ def follow(port: Port, blocks: list[bytearray], prefix: str) -> tuple[int, int]:
     """Frames that are equal and frames that differ without a reason."""
     count, wrong, kicks, shown = collections.Counter(), collections.Counter(), 0, 0
     longest = run = 0
-    synced, rough, late, last, info = False, False, False, None, b''
+    synced, rough, late, held, last, info = False, False, False, False, None, b''
     for f, after in itertools.pairwise(f for f in recording.frames(prefix) if 'ball.object' in f.layout):
         want = f['ball.object']
         if not f.stable or last is not None and f.number != last + 1:
             count['read badly or missing'] += 1
             synced, run = False, 0
         last = f.number
-        set_inputs(blocks, f, info or f['info.state'])
+        info = info or f['info.state']
+        set_inputs(blocks, f, info, held)
+        held = want[659] != 0 and info[4528 - recording.STATE] != 1
         info = f['info.state']
         events, keeper = want[660], number(want, 668)
         if synced:

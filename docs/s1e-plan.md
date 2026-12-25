@@ -70,12 +70,12 @@ If no session can be held, E and F can still be complete under the rule of S1c a
 | When | What | Kind |
 |---|---|---|
 | Done | approval of this plan (2026-12-25) | - |
-| **Now, after A** | what automatic careers do with offers and with a dismissal (below) | one answer |
+| Done | the rules for automatic careers (below), approved 2026-12-25 | - |
 | Integration 1 | new references and merge | one answer |
 | Integration 2 | merge, additional references, closing if the criteria hold | one answer |
 | Session on the test machine | none if the unattended way works, otherwise one sitting | zero or one |
 
-**Proposal for automatic careers.** As with the scenes, this is our rule for runs without a person, not the game's. A played career has none of it and waits for the manager.
+**Automatic careers (approved 2026-12-25).** As with the scenes, this is our rule for runs without a person, not the game's. A played career has none of it and waits for the manager.
 
 - Offers are left to pass. In the original this has no effect on the club post.
 - A dismissal does not end a run. Two policies, named in every report:

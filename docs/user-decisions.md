@@ -2,6 +2,10 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 148, **automatic careers and the manager's post** (2026-12-25, user: "yes" to three rules, each for careers that run without a person; a played career waits for the manager). They are automation policy, not behaviour of the original:
+  - Offers are left to pass unless a script chooses one.
+  - The existing long reference runs report a dismissal but keep the club.
+  - The new runs for changes of post carry out the dismissal and take the first open offer on the last possible day; without an offer the run stops with a report.
 - Session 147, **S1e plan approved** (2026-12-25, user; a pasted text beginning "Approved."): seven packages, two combined integrations, focused checks while working, automation first. S1d stays closed; S1D-12 belongs to S1e. Package A starts at once. Further requirements:
   - Policies for the manager's decisions stay apart from the original's rules, as with the answers to scenes.
   - Scripted careers can take other job offers, change clubs, accept national teams, resign and be dismissed. Long regression runs must not end early because of an automatic dismissal nobody asked for.

@@ -71,7 +71,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- **S1e:** what automatic careers do with offers and with a dismissal (proposal in `docs/s1e-plan.md` section 6). Needed before package C sets a default; B and D do not wait for it.
+- **S1e:** none open. The rules for automatic careers are approved (2026-12-25, `docs/user-decisions.md`).
 - **Match engine:** the groundwork is merged (2026-12-24). Open with the user: when M1 starts, and moving about 200 name proposals and the findings of `docs/me/` into `db/seeds` and FINDINGS.md (`docs/me/roadmap.md`, "Decisions that will need the user").
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 

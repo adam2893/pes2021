@@ -1297,3 +1297,11 @@ What a recording of `me_record.ps1` holds, for later checks:
 - `touchN` is a word that says whether the record is set, then the 288 bytes of the kick record of player N. The state of play (`info.state`, `info.play`) is written after the ball has moved, so the ball of a frame saw the values of the frame before.
 - Not recorded: contacts with bodies and flags, the rotation of the hands, a player's height, the team flag +597, the whole path of the ball (only its end).
 - The recorder reads while the game runs. In 38 recordings 0.3 percent of the frames are read too late, in the middle of a frame, or missing. `pen1` holds no frames at all.
+
+Two rules that forced steps brought out (confirmed: machine code, watched in the running original, port equal in 208 whole frames):
+
+- **The rest flag of the ball (+659) is the "held in the hands" of the last frame.** 0x1408724A0 copies it before the physics of every frame; the report at the end of the frame (0x140872C10) sets it again.
+- **The rotation of the ball is rounded only when the ball is drawn:** the rest of the frame ran, the step is not 3, the match shows the ball (match information +6015 = 0) and a path was published (+10536).
+
+A steered player offline (image k99, one try, **probable**): with a cursor entry of a steered player copied onto player 5 of the computer's team, that player no longer makes the kick that the computer had decided (contact 115 frames after the image), so the entry
+takes the player away from the computer. The released SHOOT message of controller 0 in frames 95 and 118 did not make the player kick within 135 frames. Without the entry the message changes nothing. What else a message needs is not known. In `me_s5.dmp`, where a user steers, written messages do give kicks.

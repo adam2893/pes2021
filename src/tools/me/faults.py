@@ -439,7 +439,7 @@ FOLLOW_FAULTS = [
     ('contacts with obstacles left out', WHOLE, '  contacts.insert(contacts.end(), obstacles.rbegin(), obstacles.rend());\n', ''),
     ('obstacles in the other order', WHOLE, 'obstacles.rbegin(), obstacles.rend()', 'obstacles.begin(), obstacles.end()'),
     ('frame not begun', WHOLE, '  begin_ball_frame(ball);\n', ''),
-    ('rotation not normalised', WHOLE, 'ball.now.rotation = normalised(ball.now.rotation);', ''),
+    ('rotation not normalised', WHOLE, ' ball.now.rotation = normalised(ball.now.rotation);', ' {}'),
     ('contacts before the step', WHOLE, '  advance_ball(ball, state.ball_path.next, stadium.ball, stadium.world, around.pace, around.controlled);\n', ''),
     ('path of the frame after', WHOLE, '.path = path, .constants', '.path = state.ball_path.next, .constants'),
     ('kicks left out', WHOLE, '.kicks = state.kicks, ', '.kicks = {}, '),

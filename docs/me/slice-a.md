@@ -51,7 +51,7 @@ The recorded calls are replayed by the test `match_port`; the last column says h
 | Path of the ball, launch, rebound, no-spin list | `ball_path`, `ball_launch` | 1,076 recorded calls | 21 of 21, 18 of 18 |
 | Nine kick solvers | `kick_solver` | 515 recorded calls | 44 of 44 |
 | Touches of a frame, placing, new path | `ball_control` | 960 + 600, 298, 570 | 35 of 35 |
-| Contacts with goals, boards, flags, bodies | `ball_contacts` | 1,300 frames | 46 of 46 |
+| Contacts with goals, boards, flags, bodies | `ball_contacts` | 1,300 frames, 1,000 more with a holder set before the call | 47 of 47 |
 | Set pieces: launch, spin, error | `set_piece`, `match_random` | 5,450 | 50 of 50 |
 | Rise limits of a movement | `kick_motion` | 3,800 recorded, 1,400 more | numbers: 136 of 155 |
 | Zone of a kick | `kick_motion` | 2,400 | with the line above |
@@ -155,24 +155,44 @@ the ball by itself (A-9); only the players come from the original. Left out by n
 
 Contacts are given by the original here; the search for them has its own section below.
 
-First run, with the comparison at the end of the ball's own step instead of at the start of the next frame: 114 frames in five running matches (header 32, throw-in 22, volley 20, goal kick 20, corner 20), 0 with a difference. The stricter check described above
-is written and not run yet; the sixth match (ball in the hands of a player) was wrong only because the check read a flag of one byte as four, which is corrected and not run again yet.
+The next frame must start with equal bytes. Result: 0 differences in 208 frames.
+
+| Match | Frames as they were | Frames with a forced step |
+|---|---|---|
+| header (k21) | 31 | |
+| volley (k22) | 24 | 18 |
+| throw-in (k99) | 23 | 27 |
+| corner (k18) | 19 | |
+| goal kick (k98) | 19 | 18 |
+| free kick (k25) | | 18 |
+| ball at rest in the hands (s5) | | 11 |
+
+"Forced" means that the check puts the match into another step for the ball's part of each frame: last part of play runs out, ball on its new place, on the way to a restart, play, and the match stopped in two of them. The images themselves are all in play, so without this the rules of a restart would be untested here.
+
+Two rules of the original showed only in the forced steps, both confirmed in the running original and ported:
+
+- Right after its step the ball learns whether a player still had it in his hands at the end of the last frame (0x1408724A0 writes +659). A ball at rest there gets a path of 250 equal points; otherwise the path is computed. The place in the hands therefore belongs to the match state (`HeldBall`).
+- The rotation of the ball is rounded to length 1 while the ball is drawn (0x14086D570), and the next frame goes on from the rounded value. So the picture changes the last digits of the simulation: no rounding when the end of the frame does not run, when the ball is put on its new place
+  (step 3), or when the ball is hidden (match information +6015, or the byte +10536 of the published path).
 
 ### The port inside the original (A-8)
 
 `port_check.py swap` runs the frames of a running match in the emulator and lets the port take the place of the original functions: start of the ball's frame, its step, contacts, goal line, end of the frame, set-up of a restart and choice of the kick. The kick
 itself also needs values that the original works out on the way, so it is compared and not replaced. Afterwards the match is compared with the recording of the unchanged game.
 
-| Match | Frames with the port | Calls with a difference | Against the original offline | Against the recording of the game |
+| Match | Frames with the port | Calls replaced | Against the original offline | Against the recording of the game |
 |---|---|---|---|---|
-| throw-in (k99) | 24 | 0 of 123 | 25 frames, no difference | 22 frames, no difference |
-| volley (k22) | 76 | 0 of 383 | 77 frames, no difference | 53 frames, no difference |
-| goal kick (k98) | 84 | 0 of 423 | 85 frames, no difference | 77 frames, no difference |
-| corner (k18) | 100 | 0 of 503 | 101 frames, no difference | 101 frames; 2 differ, the two that the unchanged original also gives: the frame of the image and frame 2200, which the recorder read in the middle of a step |
-| free kick (k25) | 100 | 0 of 503 | 101 frames, no difference | 101 frames, no difference |
+| throw-in (k99) | 24 | 123 | 25 frames, no difference | 22 frames, no difference |
+| volley (k22) | 76 | 383 | 77 frames, no difference | 53 frames, no difference |
+| goal kick (k98) | 84 | 423 | 85 frames, no difference | 77 frames, no difference |
+| corner, then a shot in open play (k18) | 195 | 981 | 141 frames, no difference | 195 frames; 4 differ in one frame only: the frame of the image, and 2200, 2259 and 2335, which the recorder read in the middle of a step |
+| header (k21) | 35 | 178 | 36 frames, no difference | 36 frames, no difference |
+| free kick (k25) | 100 | 503 | 101 frames, no difference | 101 frames, no difference |
 
 285 areas of memory are compared in each frame: ball, path, players, their movements and generators, match information. The kick lies inside each stretch. So the port can carry the ball of a running match, with players, animations and rules of the original around it,
-and nothing in the match notices. The header (k21) is still to run, and no match offers a shot in open play yet.
+and nothing in the match notices. A replaced call is not compared by itself; the frames are the evidence.
+The comparison can fail: with one number of the air resistance changed in its seventh digit, the same header run (k21, 35 frames) differs from frame 1153 on, the frame in which the headed ball gets its new path, and one frame later in all players. Without a new path nothing uses that number, so shorter
+runs of k99 and k22 did not show it.
 
 ### The ball of recorded matches (A-9)
 
@@ -206,7 +226,8 @@ The longest stretch in which the port needed no help is 2,628 frames, 49 seconds
 This check found two gaps in the port that the made-up calls had not shown, both now ported: the end of the frame that waits during a restart, and the contacts that clear the holder of the ball. The made-up contacts had started after the original had
 cleared it.
 
-Test: `ball_follow` (one match with goals, 5 seconds). It can fail: `faults.py follow` puts 15 faults into the whole frame; see the verification log below for the count.
+Test: `ball_follow` (one match with goals, 5 seconds). It can fail: 12 of 14 deliberate faults in the frame of the ball are noticed there. The other two (landings kept in step 1, end of the frame waiting in step 3)
+are noticed by the whole frames with forced steps, which in turn cannot see two of the others; together 19 of 20 with five more faults. The twentieth, two obstacles met in one frame taken in the other order, needs all 38 recordings: with the wrong order two frames fewer are equal, and none more.
 
 The recordings of the 100 penalties (`pen1_01`) hold no frames and are not part of this.
 

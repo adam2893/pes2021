@@ -9,7 +9,7 @@ frames: the ball's part of whole frames: the port gets the ball as it was before
        with the same ball, path and report. Also says when something else changed the ball between two frames. With <number>:steps the match is put
         into another step (restart, scene runs out, play...) for the ball's part of each frame.
 swap:  the port runs instead of the original (only compared: functions with an input that is known after the call). The frames are stored as a run for match_report.py, to compare with a run without the swap.
-fault: as swap, with one number of the tuning constants changed in its last places: the comparison must then fail.
+fault: as swap, with one number of the tuning constants changed in its last places: match_report.py must then find a difference.
 
 With ME_PORT_OTHER=<library of a port with a fault>, made-up kicks run in the original only when that port gives another result: this finds
 inputs for rare branches.
@@ -928,6 +928,7 @@ class PortCheck:
 
     def report(self) -> bool:
         for name, n in self.calls.items():
+            if self.swap and not ORIGINALS[name].late: print('%-16s %5d calls replaced, not compared here: match_report.py compares the frames' % (name, n)); continue
             print('%-16s %5d calls, %d with a difference' % (name, n, len({w.split(',')[0] for w in self.wrong[name]})))
             for line in self.wrong[name][:4]: print('    ' + line)
         for (name, at, size), n in sorted(self.outside.items()): print('    %s writes outside its blocks: %d bytes at instruction %#x, %d times' % (name, size, at, n))

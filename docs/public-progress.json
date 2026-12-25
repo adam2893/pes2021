@@ -841,6 +841,11 @@
       "date": "2026-12-25",
       "title": "Awards, owner meetings and story scenes are part of a career",
       "text": "Season awards, the players of the year and 104 story scenes now happen in a career for the game's own reasons and with the game's effects. A played career waits for the manager's answer. The wages of star players are now exactly the game's on four recorded renewal days. All 185 tests passed, and the news and story stage is closed."
+    },
+    {
+      "date": "2026-12-25",
+      "title": "The ball and every kind of kick work in the new match engine",
+      "text": "The first part of the playable match engine is rebuilt. From the recorded kicks of 38 real matches the new code moved the ball exactly as the game did in more than 1.2 million frames, and at six moments of real matches it took the place of the original code without a difference. A kick can be played from a text file without the original game. Players and goalkeepers follow in later parts."
     }
   ],
   "roadmap": [
@@ -911,9 +916,9 @@
     {
       "id": "ME",
       "name": "Match engine",
-      "status": "deferred",
-      "summary": "The full reconstruction starts after the career mode. Groundwork is done early: the original engine can be run, recorded and repeated for tests. Two small parts are ported and tested, the original's mathematics and the ball's flight between two touches; the app does not use them yet, and nothing is playable.",
-      "reviewed_at": "2026-12-24",
+      "status": "partial",
+      "summary": "The ball and the kick are rebuilt: shots, passes, crosses, headers, free kicks, corners, penalties, goal kicks and throw-ins are computed from the player's abilities, and the ball flies, bounces and hits posts, net and boards as in the original. Players, goalkeepers and decisions still come from recordings, so nothing is playable yet. Next: one player who runs and dribbles.",
+      "reviewed_at": "2026-12-25",
       "track": "reconstruction"
     },
     {

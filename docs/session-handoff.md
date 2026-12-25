@@ -43,8 +43,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - **Checks done at the acceptance:** private backup repaired and pushed; emulator evidence compared with the running game's data, no S1b evidence affected (FINDINGS "S1b acceptance: emulator evidence check").
 - **Session 145 (merged):** S1b close and T7; evidence in FINDINGS "Session 145" entries. `pes_host --ml-days` starts only from a memory dump, which has no scout state; new careers are created by library code and the audits (HOST-1, S2).
 
-- **Match-engine groundwork merged (2026-12-24, gate me2):** the ball between two contacts and the exact Windows mathematics are ported and tested, but the host does not use them. The rest are tools: the original engine runs offline frame by frame, and a lab copy
-  of the game on the VM plays repeatable matches without a person. State and next steps: `docs/me/handoff.md`; plan for M1 to M9 (proposal): `docs/me/roadmap.md`. That work goes on in its own worktree `match-engine`.
+- **Match engine, slice A done on branch `worktree-match-engine` (2026-12-25), not merged:** ball contacts and every kick of the plan are portable code (`src/game/match/`), equal to the original in recorded matches; `pes_host --data <dir> --kick <file>` plays one kick.
+  Players, goalkeepers and decisions still come from outside, nothing is playable. Report and estimate for slices B to E: `docs/me/slice-a-report.md`; state and next steps: `docs/me/handoff.md`. No career code changes.
 
 ## 2. Work queue (the only authoritative queue; in order)
 
@@ -69,7 +69,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 4. Outstanding user decisions
 
 - **S1e:** approval of `docs/s1e-plan.md`. Later, after package A: what an automatic career does with offers and with a dismissal.
-- **Match engine:** the groundwork is merged (2026-12-24). Open with the user: when M1 starts, and moving about 200 name proposals and the findings of `docs/me/` into `db/seeds` and FINDINGS.md (`docs/me/roadmap.md`, "Decisions that will need the user").
+- **Match engine:** merging slice A into master; the start of slice B; moving the name proposals and findings of `docs/me/` into `db/seeds` and FINDINGS.md; whether the classifier of relocated functions may admit `atan2f` and indirect jumps (two functions wait for it).
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format

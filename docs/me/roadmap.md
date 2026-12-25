@@ -121,9 +121,9 @@ Each one follows the same path: criteria, reading, oracle cases, port, deliberat
 Fidelity follows guide 18.5: on-pitch play is exact where the executable gives the rule. A subsystem may use a behavioural standard only
 with a written acceptance test. Rendering, commentary and camera are separate work.
 
-## Plan for starting M1 to M9 (proposal of 2026-12-24, not started)
+## Plan for M1 to M9 (approved 2026-12-24; slice A done)
 
-Written on the user's request of 2026-12-24. Starting a milestone is a separate decision of the user (see "Decisions that will need the user").
+Written on the user's request of 2026-12-24 and approved the same day. The table below shows the state before slice A.
 
 ### What exists, kept apart
 
@@ -145,8 +145,8 @@ Everything in the middle column proves things about the original. It is test equ
 | A whole match repeats for more numbers, other teams and rain | one number shown | trust in every later comparison |
 | Exact input by script: a controller message at a chosen frame. Offline this works already; in the lab copy the debugger writes the same message, without a driver and without keyboard timing | written (`lab_run.ps1 -Kicks`), not yet run in the game | M4, practice scenes, everything the user would otherwise play |
 | Images of a penalty, a goalkeeper's save, a tackle and a throw-in catch | shoot-outs after a draw running (`-Options pk`) | M2, M6, M8 |
-| State of the port in one plain structure: copy, restore, checksum per frame | open (port half of F4) | M1 on |
-| Swap test: a ported function takes the place of the original inside an offline frame, and the frame must stay equal | the oracle can replace functions; no port has been put in yet | the acceptance of M1 to M8 |
+| State of the port in one plain structure: copy, restore, checksum per frame | done in slice A (`MatchState`) | M1 on |
+| Swap test: a ported function takes the place of the original inside an offline frame, and the frame must stay equal | done in slice A for ball and kicks, seven kinds of kick | the acceptance of M1 to M8 |
 | Two relocated functions that the oracle refuses: 0x144046290 calls `atan2f`, 0x143F56560 holds an indirect jump (it ends the offline free kick after 165 frames) | stay out until a run needs them, then the user decides | longer offline runs after a shot |
 
 ### The same gate for every milestone
@@ -184,7 +184,7 @@ M5 and M7 are about 60 percent of the instructions counted below. They come late
 - Size: the ported part is under 1 % of the player update. The pace of M1 and M2 decides whether M5 and M7 are realistic as exact ports. If not, the user decides about a behavioural standard with a written acceptance test (guide 18.5).
 - Exactness holds for the library version and the floating-point settings of F1. Other processors must pass the same tests.
 - Mods that patch the executable cannot carry over; mods of data files and Lua scripts can (guide, three tiers).
-- No calendar estimate is given. One is possible after slice A.
+- Slice A is done. What it covered, what it taught about size and pace, and a new estimate for slices B to E: `slice-a-report.md`.
 
 ## Second VM: closed
 

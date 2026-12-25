@@ -1,0 +1,8 @@
+# struct	offset	size	name	type	confidence	evidence (2026-12-25, S1e package A)
+EditData	0x1798ab0	0x4	manager_club_job	TeamHandle	probable	read by EditData_FindTeamByKind kind 0; written by 0x140FACF60 (decompile, machine code)
+EditData	0x1798ab4	0x4	manager_national_job	TeamHandle	probable	kind 1; written by 0x140FAD5F0, cleared by 0x140FAD850 and the dismissal; invalid in all captures
+EditData	0x1798ab8	0x4	manager_last_club	TeamHandle	guess	the club left at a change (0x140FACF60, decompile)
+EditData	0x1798abc	0x4	manager_last_nation	TeamHandle	guess	the nation left; also the one the user's national squad was picked for (0x140FAD5F0, 0x141318100, decompile)
+EditData	0x1798ac8	0xb8	manager_national_squad	SquadRef[23]	guess	the user's national squad (0x141318100, decompile)
+EditData	0x17894b8	0x2	user_last_match	u16	probable	index of the user's last match, 0xFFFF after a club change; written by ML_UserMatch_PostFlow, read by the scenes 149 to 151 (decompile, machine code)
+EditData	0x1795d20	0x4	user_calendar_type	u32	probable	Regulation_GetCalendarType of the user's league; 0 and 3: the season begins in July (0x140FB9470, decompile, machine code)

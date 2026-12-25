@@ -2,7 +2,7 @@
 
 Read on 2026-12-25. The plan is `docs/s1e-plan.md`. This file says what the original does, how sure we are, and which part of the career each change of post touches.
 
-**Evidence marks.** **S** = static only: read in the IDA decompile, and the fields, constants and calls named here were found again in the machine code (`asm_check.py`). **C** = agrees with captures of the running game. **E** = the original code was run in the emulator and compared. **L** = seen on the screen of the laboratory copy. Nothing in this file has been ported yet. "Guess" marks a meaning that was not read.
+**Evidence marks.** **S** = static only: read in the IDA decompile, and the fields, constants and calls named here were found again in the machine code (`asm_check.py`, `asm_base.py`; rows marked guess in the seeds were not checked this way). **C** = agrees with captures of the running game. **E** = the original code was run in the emulator and compared. **L** = seen on the screen of the laboratory copy. Nothing in this file has been ported yet. "Guess" marks a meaning that was not read.
 
 **Cross-platform note.** Windows (PES2021.exe 1.01.00) was used for everything: the functions decompile cleanly there and it is the authority for Master League. The PS4 reference gives no usable partner for the user's coach components (`ClubUserCoachComponent`, `UserCoachAgentComponent`: no type information found; the club-offer generator has only candidate matches). No PS4 statement is used here.
 

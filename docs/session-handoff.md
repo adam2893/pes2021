@@ -123,6 +123,6 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 8. Last clean verification (session 147 and the match-engine session)
 
-- **Branch `worktree-match-engine` with slice A and master 75dd5a3, gate me3 on afd5070 (2026-12-25):** ctest 190/190, 0 skipped; main and idle SAME as ag5, career defaults and resume SAME as fd6, inputs unchanged. Scripted runs not repeated: the branch changes no code that a career uses.
+- **Master e4aa2ea after the merge of match engine slice A, chain me3p (2026-12-25, match-engine session):** ctest 190/190, 0 skipped; main and idle SAME as ag5, career defaults and resume SAME as fd6, scripted runs SAME as ia2ag5, inputs unchanged.
 - **Master 2e3f97a after S1d integration 2, chain s147s (2026-12-25, session 147):** ctest 185/185, 0 skipped (with `audit_five_seasons` run apart: passed); main and idle SAME as ag5, career defaults and resume SAME as fd6, scripted runs SAME as ia2ag5, 0 missing competitions, inputs unchanged. The references come from `s1d-catalogue` at 09bfa94, chain s147r (first difference per commit proved: FINDINGS "S1d packages D to G").
 - Chain script: `private-reference/remediation/run_s1c.sh <tag> <ag> <fd> <ia2ag>` (about 20 minutes; copy `db/functions.sqlite` into `gate125` first).

@@ -34,7 +34,7 @@ Checks of the original game and checks of the new code are kept apart. All lines
 | Deliberate faults | 368 planted one at a time, 367 noticed by one of the checks. Not noticed: another height of the receiver in the choice of a pass |
 | Two runs from one copied state | equal in 240 frames, also side by side with another match |
 | One kick from a text file in the host | shot, passes, high ball, free kick, penalty, throw-in |
-| Full gates on the merged branch | tag me3 on afd50708: 190 of 190 tests, 0 skipped; both five-season careers and a new career with defaults (also after saving and loading) equal to the references ag5 and fd6. The scripted managers (ia2ag5) were not repeated: no code of the career mode changes |
+| Full gates on the merged branch | tag me3 on afd50708: 190 of 190 tests, 0 skipped; both five-season careers and a new career with defaults (also after saving and loading) equal to the references ag5 and fd6. After the merge (me3p on e4aa2ea5): the same results again, scripted managers included. The scripted managers (ia2ag5) were not repeated: no code of the career mode changes |
 
 The first strict runs found two errors in the port that function tests had not shown (rounding of the rotation, rest flag of the ball); the recorded matches found two more (the wait during restarts, the cleared holder). All four are corrected.
 Not covered: a goalkeeper touching the ball, a tackle, a real penalty, and a shot of a match by a player whom a user steers.
@@ -67,7 +67,7 @@ Not covered: a goalkeeper touching the ball, a tackle, a real penalty, and a sho
 | A-11 production rules | met | only standard headers, no addresses as data, tuning values from the game's files |
 | A-12 visible result | met | `pes_host --kick`; the optional picture was not made |
 
-Deferred, with their slices: `docs/s1b-obligations.md`, section "Match engine". Scripted managers: the gate before the merge left them out. No career source includes a file that the branch changes, so nothing calls for a repeat; the chain after the merge runs them once all the same.
+Deferred, with their slices: `docs/s1b-obligations.md`, section "Match engine". Scripted managers: the gate before the merge left them out, because no career source includes a file that the branch changes. The chain after the merge (me3p on e4aa2ea5, 2026-12-25) ran all three (`mixed`, `mixed_retry`, `loan_buy`): identical to ia2ag5. They need no further repeat.
 
 ## Limits
 

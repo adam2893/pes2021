@@ -34,7 +34,7 @@ enum class MoveState : uint8_t {
 };
 
 struct Gait {
-  bool exact = false;        // the class's own pace instead of the one of `speed`
+  uint32_t exact = false;    // the class's own pace instead of the one of `speed`; wide because the state has no padding
   float speed = 0;           // km/h
   int32_t style = 0;
   int32_t speed_class = 0;   // SpeedClass
@@ -80,28 +80,32 @@ struct MoveMemory {
   float drift = 0;            // degrees per second of a stop
   float time = 0, limit = 0;  // seconds in this phase of movement, and when another may follow
   Gait now, before;
-  uint8_t foot = 0;           // the side a run after this begins with
   float start_way = 0, start_seconds = 0, stop_way = 0, stop_seconds = 0, change_way = 0, change_seconds = 0;
   float clip_time = 0, fade = 0;
+  uint8_t foot = 0;           // the side a run after this begins with
   RunSet run_set = RunSet::normal;
+  std::array<uint8_t, 2> unused{};  // no padding
   float pace = 0;             // 0 to 1
   float turn_scale = 60.0f, steer = 0;  // steering, per second
 };
 
 // A player's movement as it stands at the end of a frame.
-struct PlayerMotion {
+struct PlayerMovement {
   Vec3 position, position_before;
   float facing = 0;
   float body_facing = 0;      // of the hips
   float way = 0;              // the direction he means to go
   MoveState state = MoveState::entering, state_before = MoveState::entering;
-  int32_t clip = 0;
-  bool mirrored = false;
-  float play_speed = 1.0f;
+  bool mirrored = false;      // the clip
   bool spins = false;         // a turn of the body is under way (MoveResult::Spin)
+  int32_t clip = 0;
+  float play_speed = 1.0f;
   std::array<float, 2> lean{};  // degrees he leans into a curve, of two parts of the body (which ones is not established)
   MoveMemory memory;
 };
+
+static_assert(sizeof(MoveMemory) == 2 * sizeof(Gait) + 17 * sizeof(float) && sizeof(Gait) == 5 * sizeof(float));
+static_assert(sizeof(PlayerMovement) == 2 * sizeof(Vec3) + 8 * sizeof(float) + sizeof(MoveMemory));
 
 // Another player as the movement rules see him.
 struct MoveNeighbour {
@@ -217,13 +221,13 @@ struct MoveResult {
   struct Spin { float to = 0; int32_t frames = 0; bool long_way = false; };
   std::optional<Spin> spin;        // the body turns to this direction in so many frames
   bool ends_spin = false;
-  std::optional<float> way;        // PlayerMotion::way
+  std::optional<float> way;        // PlayerMovement::way
 };
 
 // One frame of a player's movement. `order` is what his decision or the controller asks for. Changes `motion` except for what the body then does:
 // position, facing and whether a turn is under way.
 // Not included: a goalkeeper's own way of moving (0x140714AD0; the caller has to check that he does not move like that), the estimate of the way to a
 // stop, which only the computer's decisions read, and gestures of arms and look.
-MoveResult move_player(const MoveOrder& order, PlayerMotion& motion, const MoveSituation& situation, MatchRandom& random);
+MoveResult move_player(const MoveOrder& order, PlayerMovement& motion, const MoveSituation& situation, MatchRandom& random);
 
 }  // namespace pes::match

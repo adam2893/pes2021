@@ -1,0 +1,195 @@
+#include "match/player_body.h"
+
+#include <algorithm>
+#include <cmath>
+#include <span>
+
+#include "anim/animation_data.h"
+#include "match/pitch_math.h"
+
+namespace pes::match {
+namespace {
+
+struct Weighted {
+  int32_t clip = -1;
+  float weight = 0;
+};
+using Mix = std::array<Weighted, 2>;
+
+float seconds(const anim::Clip& clip) { return static_cast<float>(clip.frames) / anim::kFramesPerSecond; }
+
+// 0x141AEE840: the two neighbours of `pace` among the clips of the set.
+Mix mix_of_run(const PlayingClip& run, const anim::AnimationData& animation) {
+  const auto& parts = animation.blends.at(static_cast<size_t>(kRunBlend[static_cast<size_t>(run.run_set)]));
+  size_t next = 0;
+  while (next < parts.size() && parts[next].at <= run.pace) ++next;
+  if (parts.empty()) return {};
+  if (next == 0) return {{{parts.front().clip, 1.0f}, {}}};
+  if (next == parts.size()) return {{{parts.back().clip, 1.0f}, {}}};
+  const float share = (run.pace - parts[next - 1].at) / (parts[next].at - parts[next - 1].at);
+  return {{{parts[next - 1].clip, 1.0f - share}, {parts[next].clip, share}}};
+}
+
+float length_of(const Mix& mix, const anim::AnimationData& animation) {
+  float sum = 0;
+  for (const Weighted& part : mix)
+    if (part.weight > 0) sum += part.weight * seconds(animation.clips.at(static_cast<size_t>(part.clip)));
+  return sum;
+}
+
+// How a clip moves its root between two times, `to` perhaps beyond its end; there it begins again.
+BodyStep way_of_clip(const anim::Clip& clip, float from, float to, bool mirrored) {
+  const float length = seconds(clip);
+  const auto difference = [&](float a, float b) {
+    const anim::Point p = clip.way_at(a * anim::kFramesPerSecond), q = clip.way_at(b * anim::kFramesPerSecond);
+    return BodyStep{q.x - p.x, q.z - p.z, clip.turn_at(b * anim::kFramesPerSecond) - clip.turn_at(a * anim::kFramesPerSecond)};
+  };
+  BodyStep way = difference(from, std::min(to, length));
+  if (to > length) {
+    const BodyStep again = difference(0, to - length);
+    way = {way.side + again.side, way.ahead + again.ahead, way.turn + again.turn};
+  }
+  // The root's axes at `from` are the player's.
+  const float yaw = clip.turn_at(from * anim::kFramesPerSecond) / kDegrees, c = std::cos(yaw), s = std::sin(yaw);
+  way = {way.side * c - way.ahead * s, way.side * s + way.ahead * c, math::turn(0, way.turn)};
+  return mirrored ? BodyStep{-way.side, way.ahead, -way.turn} : way;
+}
+
+// Seconds of one stride: what a clip or run takes from its beginning to its end.
+float stride(const PlayingClip& playing, const anim::AnimationData& animation) {
+  if (playing.run_set == RunSet::none) return seconds(animation.clips.at(static_cast<size_t>(playing.clip))) / playing.speed;
+  return length_of(mix_of_run(playing, animation), animation);
+}
+
+// Plays one frame of a clip or run and moves its time on, by `share` of its stride.
+BodyStep play(PlayingClip& playing, float share, const anim::AnimationData& animation) {
+  const bool run = playing.run_set != RunSet::none;
+  const Mix mix = run ? mix_of_run(playing, animation) : Mix{{{playing.clip, 1.0f}, {}}};
+  const float length = run ? 1.0f : seconds(animation.clips.at(static_cast<size_t>(playing.clip)));
+  const float from = playing.time, to = from + share * length;
+  playing.time = to >= length ? to - length : to;
+  BodyStep sum;
+  for (const Weighted& part : mix) {
+    if (part.weight <= 0) continue;
+    const anim::Clip& clip = animation.clips.at(static_cast<size_t>(part.clip));
+    const float scale = run ? seconds(clip) : 1.0f;
+    const BodyStep way = way_of_clip(clip, from * scale, to * scale, playing.mirrored);
+    sum = {sum.side + part.weight * way.side, sum.ahead + part.weight * way.ahead, sum.turn + part.weight * way.turn};
+  }
+  return sum;
+}
+
+BodyStep mixed(const BodyStep& old, const BodyStep& fresh, float share) {
+  return {old.side + (fresh.side - old.side) * share, old.ahead + (fresh.ahead - old.ahead) * share, old.turn + (fresh.turn - old.turn) * share};
+}
+
+float share_of(const Fade& fade, float rate) {
+  const float frames = fade.seconds * rate, age = static_cast<float>(fade.age);
+  return age >= frames ? 1.0f : age / frames;
+}
+
+// The stride of the newest clip. In step with the one before it goes over from that one's stride, a frame behind the fade.
+float shared_stride(const PlayerBody& body, const anim::AnimationData& animation, float rate) {
+  const float own = stride(body.now, animation);
+  if (!body.now.in_step || body.before.clip < 0) return own;
+  return body.old_stride + (own - body.old_stride) * share_of(body.now.fade, rate);
+}
+
+}  // namespace
+
+void start_clip(PlayerBody& body, const ClipStart& start, float pace, const Performer& performer) {
+  const anim::AnimationData& animation = performer.animation;
+  body.now.pace = pace;
+  const float old_stride = body.now.clip < 0 ? 1.0f : shared_stride(body, animation, performer.rate);
+  PlayingClip next{.clip = start.clip, .run_set = start.run_set, .mirrored = start.mirrored, .time = start.run_set == RunSet::none ? start.from : start.run_phase,
+                   .speed = start.speed, .fade = {start.fade, 0}};
+  if (start.start >= 2 && body.now.clip >= 0) {  // 0x141B10B20: it goes on where the stride is, half a stride on when left and right change places
+    const PlayingClip& old = body.now;
+    const float old_length = old.run_set == RunSet::none ? seconds(animation.clips.at(static_cast<size_t>(old.clip))) : 1.0f;
+    const float length = next.run_set == RunSet::none ? seconds(animation.clips.at(static_cast<size_t>(next.clip))) : 1.0f;
+    const float phase = old.time / old_length + 1.0f / (performer.rate * old_stride) + (old.mirrored != next.mirrored ? 0.5f : 0.0f);
+    next.time = std::fmod(phase * length + next.time, length);
+    next.in_step = true;
+  }
+  if (body.before.clip >= 0) {
+    if (body.left_count == static_cast<int32_t>(body.left.size())) std::shift_left(body.left.begin(), body.left.end(), 1), --body.left_count;
+    body.left[static_cast<size_t>(body.left_count++)] = {body.before.fade, body.before.step};
+  }
+  body.before = body.now;
+  body.old_stride = old_stride;
+  body.now = next;
+}
+
+BodyStep play_clips(PlayerBody& body, float pace, const Performer& performer) {
+  if (body.now.clip < 0) return {};
+  const anim::AnimationData& animation = performer.animation;
+  const float rate = performer.rate;
+  body.now.pace = pace;
+  const float on = 1.0f / (rate * shared_stride(body, animation, rate));
+  body.now.step = body.now.fade.age == 0 ? BodyStep{} : play(body.now, on, animation);  // a new clip begins to move him in its second frame
+  ++body.now.fade.age;
+  const float share = share_of(body.now.fade, rate);
+  if (share >= 1.0f || body.before.clip < 0) {
+    body.before = {};
+    body.left_count = 0;
+    return body.now.step;
+  }
+  body.before.step = play(body.before, body.now.in_step ? on : 1.0f / (rate * body.old_stride), animation);
+  ++body.before.fade.age;
+  BodyStep under = body.left.front().step;
+  for (LeftClip& left : std::span(body.left).first(static_cast<size_t>(body.left_count))) under = &left == body.left.data() ? left.step : mixed(under, left.step, share_of({left.fade.seconds, ++left.fade.age}, rate));
+  if (body.left_count == 0 || share_of(body.before.fade, rate) >= 1.0f) {
+    body.left_count = 0;
+    under = body.before.step;
+  } else {
+    under = mixed(under, body.before.step, share_of(body.before.fade, rate));
+  }
+  return mixed(under, body.now.step, share);
+}
+
+void move_body(PlayerBody& body, PlayerMovement& motion, const MoveResult& asked, bool steers, const Performer& performer) {
+  const auto turn_to = [&](float to, int32_t frames, bool long_way) {
+    float turn = math::turn(math::wrapped_degrees(motion.facing), math::wrapped_degrees(to));
+    if (long_way) turn += turn < 0 ? 360.0f : -360.0f;
+    body.spin_from = motion.facing;
+    body.spin_turn = turn;
+    body.spin_frames = frames;
+    body.spin_frame = 0;
+  };
+  if (asked.ends_spin) body.spin_frames = 0;
+  if (asked.facing) turn_to(*asked.facing, 1, false);
+  if (asked.spin) turn_to(asked.spin->to, asked.spin->frames, asked.spin->long_way);
+  if (steers && motion.memory.steer != 0) turn_to(motion.facing + motion.memory.turn_scale * motion.memory.steer / performer.rate, 1, false);
+  if (asked.clip) start_clip(body, *asked.clip, motion.memory.pace, performer);
+
+  const BodyStep way = play_clips(body, motion.memory.pace, performer);
+  const float facing = motion.facing / kDegrees, c = std::cos(facing), s = std::sin(facing);
+  const float size = std::clamp(performer.body, 0.9167f, 1.0833f);
+  const Vec3 step{size * (way.side * c + way.ahead * s), 0, size * (way.ahead * c - way.side * s)};
+  motion.position_before = motion.position;
+  motion.position = {motion.position.x + step.x, motion.position.y, motion.position.z + step.z};
+  body.step = (body.step + 1) % static_cast<int32_t>(body.steps.size());
+  body.steps[static_cast<size_t>(body.step)] = step;
+  if (body.spin_frame < body.spin_frames) {  // 0x141EB1A50
+    ++body.spin_frame;
+    motion.facing = math::wrapped_degrees(body.spin_from + static_cast<float>(body.spin_frame) * body.spin_turn / static_cast<float>(body.spin_frames));
+  } else {
+    motion.facing = math::wrapped_degrees(motion.facing + way.turn);
+  }
+  motion.spins = body.spin_frame < body.spin_frames;
+}
+
+int32_t frames_played(const PlayerBody& body, const Performer& performer) {
+  if (body.now.clip < 0) return 0;
+  const float time = body.now.run_set == RunSet::none ? body.now.time : body.now.time * seconds(performer.animation.clips.at(static_cast<size_t>(body.now.clip)));
+  return static_cast<int32_t>(performer.rate * time + 0.5f);
+}
+
+Vec3 recent_step(const PlayerBody& body) {
+  Vec3 sum;
+  for (const Vec3& step : body.steps) sum = {sum.x + step.x, sum.y + step.y, sum.z + step.z};
+  const float n = static_cast<float>(body.steps.size());
+  return {sum.x / n, sum.y / n, sum.z / n};
+}
+
+}  // namespace pes::match

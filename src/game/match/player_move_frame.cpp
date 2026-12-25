@@ -148,7 +148,7 @@ void MoveRules::frame() {
   p.memory = m;
 }
 
-MoveResult move_player(const MoveOrder& order, PlayerMotion& motion, const MoveSituation& situation, MatchRandom& random) {
+MoveResult move_player(const MoveOrder& order, PlayerMovement& motion, const MoveSituation& situation, MatchRandom& random) {
   MoveRules rules(order, motion, situation, random);
   rules.frame();
   return rules.result;

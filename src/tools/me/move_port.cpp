@@ -42,7 +42,7 @@ void working(const Memory& w, MoveMemory& m) {
   w(180, m.clip_time), w(184, m.fade);
 }
 
-void motion(const Memory& a, PlayerMotion& p) {
+void motion(const Memory& a, PlayerMovement& p) {
   a(8, p.position), a(20, p.position_before), a(32, p.facing), a(40, p.body_facing), a(3052, p.way);
   a.as<int8_t>(9308, p.state), a.as<int8_t>(9309, p.state_before), a.as<int16_t>(2784, p.clip), a.as<uint8_t>(9330, p.mirrored), a(9320, p.play_speed);
   int32_t spins = p.spins ? 2 : 0;
@@ -70,7 +70,7 @@ Runner runner(Packed& f) {
 // What the movement of one player is given. Blocks: the action object, the request, the facts, the ball's path, a random generator, the results
 // (laid out like the original's working copy), the section "freemove.o".
 struct Given {
-  PlayerMotion before;
+  PlayerMovement before;
   MoveOrder order;
   BallPath path;
   MoveConstants constants;

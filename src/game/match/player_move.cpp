@@ -188,7 +188,7 @@ bool MoveRules::only_trots() const {
   return s.match.frame - s.match.touch_frame > wait;
 }
 
-MoveRules::MoveRules(const MoveOrder& o, PlayerMotion& motion, const MoveSituation& situation, MatchRandom& r) : order(o), p(motion), s(situation), random(r) {
+MoveRules::MoveRules(const MoveOrder& o, PlayerMovement& motion, const MoveSituation& situation, MatchRandom& r) : order(o), p(motion), s(situation), random(r) {
   int32_t speed = order.speed;  // 0 to 4
   if (only_trots()) speed = 2, want_kmh = 11.0f;
   else want_kmh = order.kmh, speed = speed == 5 ? 3 : speed;

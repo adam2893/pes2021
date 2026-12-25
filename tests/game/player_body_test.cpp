@@ -1,0 +1,119 @@
+// The rules by which clips carry a player over the pitch, with made-up clips: loops, crossfades, clips in step, runs of two paces, turns. No game data.
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+
+#include "anim/animation_data.h"
+#include "match/match_state.h"
+#include "match/player_body.h"
+
+using namespace pes::match;
+namespace anim = pes::anim;
+static int fails = 0;
+#define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
+
+namespace {
+constexpr float kRate = 54.0f;
+bool near(float a, float b, float by = 1e-5f) { return std::fabs(a - b) <= by; }
+
+// A clip that goes straight on at one speed, and sideways if asked.
+anim::Clip straight(int frames, float ahead, float side = 0) {
+  const float seconds = static_cast<float>(frames) / 30.0f;
+  return {.frames = frames, .way = {{0, {0, 0, 0}}, {frames, {side * seconds, 0, ahead * seconds}}}, .turn = {{0, {}}}};
+}
+
+anim::AnimationData made_up() {
+  anim::AnimationData a;
+  a.clips = {straight(30, 1), straight(15, 3), straight(24, 2, 1), straight(30, 0)};
+  anim::Clip turning = straight(30, 0);  // a quarter turn in its second
+  const float half = std::sqrt(0.5f);
+  turning.turn = {{0, {}}, {30, {0, half, 0, half}}};
+  a.clips.push_back(turning);
+  a.blends.resize(94);
+  a.blends[80] = {{0, 0.0f}, {1, 1.0f}};
+  return a;
+}
+const anim::AnimationData kAnimation = made_up();
+const Performer kPlayer{kAnimation, 1.0f, kRate};
+}  // namespace
+
+int main() {
+  PlayerBody body;
+  CHECK(play_clips(body, 0, kPlayer).ahead == 0);  // nothing plays
+  start_clip(body, {.clip = 0}, 0, kPlayer);
+  CHECK(play_clips(body, 0, kPlayer).ahead == 0);  // the frame of a start
+  float way = 0;
+  for (int i = 0; i < 100; ++i) way += play_clips(body, 0, kPlayer).ahead;
+  CHECK(near(way, 100 / kRate, 1e-4f));            // on over the end of the clip
+
+  // A crossfade: 5.4 frames, the new clip still in its first.
+  start_clip(body, {.clip = 1, .fade = 0.1f}, 0, kPlayer);
+  CHECK(near(play_clips(body, 0, kPlayer).ahead, (1 - 1 / 5.4f) / kRate));
+  CHECK(near(play_clips(body, 0, kPlayer).ahead, (1 + 2 * 2 / 5.4f) / kRate));
+  // Another one inside it. The first clip only repeats its last step now, and the fade of the second goes on below the third.
+  start_clip(body, {.clip = 2, .fade = 0.1f}, 0, kPlayer);
+  CHECK(body.left_count == 1);
+  const BodyStep three = play_clips(body, 0, kPlayer);
+  CHECK(near(three.ahead, (1 + 2 * 3 / 5.4f) * (1 - 1 / 5.4f) / kRate) && three.side == 0);
+  for (int i = 0; i < 5; ++i) play_clips(body, 0, kPlayer);
+  CHECK(body.left_count == 0 && body.before.clip < 0);
+  const BodyStep alone = play_clips(body, 0, kPlayer);
+  CHECK(near(alone.ahead, 2 / kRate) && near(alone.side, 1 / kRate));
+
+  // In step: the new clip begins at the same part of its stride, half a stride on when the sides change.
+  for (const bool mirrored : {false, true}) {
+    PlayerBody walker;
+    start_clip(walker, {.clip = 0, .from = 0.25f}, 0, kPlayer);
+    play_clips(walker, 0, kPlayer);
+    start_clip(walker, {.clip = 1, .mirrored = mirrored, .fade = 0.2f, .start = 2}, 0, kPlayer);
+    const float phase = 0.25f + 1 / kRate + (mirrored ? 0.5f : 0.0f);
+    CHECK(near(walker.now.time, phase * 0.5f));
+    play_clips(walker, 0, kPlayer), play_clips(walker, 0, kPlayer);  // both now share a stride between 1 s and 0.5 s
+    CHECK(near(walker.now.time / 0.5f, phase + 1 / (kRate * (1 - 0.5f / 10.8f))));
+    CHECK(near(walker.before.time, walker.now.time / 0.5f - (mirrored ? 0.5f : 0.0f)));
+  }
+
+  // A run between two clips: half of each step, one stride of 0.75 s for both.
+  PlayerBody runner;
+  start_clip(runner, {.clip = 0, .run_set = RunSet::normal}, 0.5f, kPlayer);
+  play_clips(runner, 0.5f, kPlayer);
+  CHECK(near(play_clips(runner, 0.5f, kPlayer).ahead, (0.5f * 1.0f + 0.5f * 1.5f) / (0.75f * kRate)));
+
+  // Turns: the clip's own, and one to a direction, which replaces it. A mirrored clip turns the other way.
+  PlayerBody turner;
+  PlayerMovement motion;
+  motion.facing = 350;
+  MoveResult asked;
+  asked.clip = ClipStart{.clip = 4};
+  move_body(turner, motion, asked, false, kPlayer);
+  CHECK(motion.facing == 350);
+  for (int i = 0; i < 27; ++i) move_body(turner, motion, {}, false, kPlayer);
+  CHECK(near(motion.facing, 350 + 45 - 360, 0.01f));
+  asked = {};
+  asked.spin = MoveResult::Spin{5, 3, true};
+  move_body(turner, motion, asked, false, kPlayer);
+  CHECK(motion.spins && near(motion.facing, 35 + 110, 0.01f));
+  move_body(turner, motion, {}, false, kPlayer), move_body(turner, motion, {}, false, kPlayer);
+  CHECK(!motion.spins && near(motion.facing, 5, 0.01f));
+
+  // Over the pitch: 90 degrees is along x; tall players step further, up to a limit.
+  PlayerBody tall;
+  motion = {};
+  motion.facing = 90;
+  asked = {};
+  asked.clip = ClipStart{.clip = 0};
+  const Performer giant{kAnimation, 1.5f, kRate};
+  move_body(tall, motion, asked, false, giant), move_body(tall, motion, {}, false, giant);
+  CHECK(near(motion.position.x, 1.0833f / kRate) && near(motion.position.z, 0) && near(recent_step(tall).x, motion.position.x / 10));
+
+  // The state of the match holds all of it: a copy goes on in the same way.
+  MatchState state;
+  state.bodies[3] = tall, state.motion[3] = motion;
+  MatchState copy = state;
+  for (MatchState* s : {&state, &copy})
+    for (int i = 0; i < 50; ++i) move_body(s->bodies[3], s->motion[3], {}, false, giant);
+  CHECK(checksum(state) == checksum(copy) && state.motion[3].position.x > motion.position.x);
+
+  std::printf("player_body: %s\n", fails ? "FAILED" : "passed");
+  return fails != 0;
+}

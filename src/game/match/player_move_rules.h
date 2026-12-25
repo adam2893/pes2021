@@ -27,7 +27,7 @@ inline constexpr std::array<uint8_t, kDirections> kFootAfterStart = {0, 0, 0, 0,
 
 class MoveRules {
  public:
-  MoveRules(const MoveOrder& order, PlayerMotion& motion, const MoveSituation& situation, MatchRandom& random);
+  MoveRules(const MoveOrder& order, PlayerMovement& motion, const MoveSituation& situation, MatchRandom& random);
 
   // Values of this frame. Angles are degrees to one side, -180 to 180; directions are on the pitch, 0 to 360.
   int32_t style = 3;
@@ -49,7 +49,7 @@ class MoveRules {
 
  private:
   const MoveOrder& order;
-  PlayerMotion& p;                  // as the frame found him, until `frame` writes back
+  PlayerMovement& p;                  // as the frame found him, until `frame` writes back
   const MoveSituation& s;
   MatchRandom& random;
 

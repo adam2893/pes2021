@@ -10,25 +10,26 @@ Read on 2026-12-25. The plan is `docs/s1e-plan.md`. This file says what the orig
 
 | Day | Event | What happens | Evidence |
 |---|---|---|---|
-| 9 May, 7 November | 13 | club offers, class 1: one club of the own league | S, C |
-| 13 June, 12 December | 13 | class 2: one club of another league of the own confederation, same division level | S, C |
-| 28 June, 30 December | 13 | class 3: renewal by the own club, one club of the own league, one club of another confederation | S, C |
+| 9 May, 7 November | 13 | club offers, class 1: one club of the own league | E |
+| 13 June, 12 December | 13 | class 2: one club of the leagues of the own confederation on the same division level | E, C |
+| 28 June, 30 December | 13 | class 3: renewal by the own club, one club of the own league, one club of another confederation | E, C |
 | 30 June, 31 December | 26 | last day to choose a club offer; a chosen change of club takes effect | S; the dates C |
 | 1 July (not 2020), 1 January | 3, 6 | computer clubs change coaches; the change takes effect 0 to 9 days later | S, C |
-| 4 August (not 2020) | 12 | national teams make offers; choice on the same day; it takes effect then | S; the date C |
+| 4 August (not 2020) | 12 | national teams make offers; choice on the same day; it takes effect then | the offers E, the rest S; the date C |
 | every day | - | answer to the manager's own transfer request, end of offers past their date, moves that are due | S |
 
 Dates were compared in all captures (`calev.py`).
 
 ## 2. Club offers (`0x140FA21B0`)
 
-- Candidates come from the league tables. The own row is the starting point: the next `n` clubs in table order are taken, and when there are too few, the ones before it. One of them is drawn with one draw (Xorshift128). `n` is 3 in class 1 and 2 otherwise.
+- Candidates come from the league tables; with several leagues all rows are sorted together by their position, so the order among clubs with the same position is the one the original's sort leaves. The own row is the starting point: the next `n` rows are taken, and when there are too few, the ones before it. One of them is drawn with one draw (Xorshift128). In class 1 the best stand first and `n` is 3: clubs placed below the own club. Otherwise the worst stand first and `n` is 2: clubs placed better, and for a leader the other leaders. A league without a match has position -1 in every row (its rows in the order of the club list) and counts as the worst.
 - Left out: clubs whose offer is still open, the club of the last season record, derby opponents and rivals, and clubs of the same league while the new season has not begun.
 - The renewal comes only when the winter window is over, the manager is not dismissed and the own club has no open offer.
 - Message 0x3B. The offer stays open until the next event-26 day.
 - **A renewal that is not answered has no effect** (C: four captures over 30 June; the manager stays).
-- **Captures:** 11 offers. Two renewals by the own club; the own-league clubs stand at places 2, 4, 2 and 2, the clubs of other leagues all at place 1, the place of the user's club. Place 4 fits as well: the club at place 2 already had an open offer. All 11 agree with the rule. The set a club was drawn from cannot be seen in a capture; the emulator has to show it (package C).
-- **Own request** ("Transfer Request" in Manager Offers, L): the answer comes on the later of today + 10 days and 45 days before the next window. If the wished club is ranked better than the own club, the chance to be refused grows with the difference of the ranks: accepted when a draw below 100 is lower than max(10, 100 - difference). Refusal: message 0x3C; otherwise the club makes an offer (0x3B). S.
+- **Captures:** 11 offers. Two renewals by the own club; the own-league clubs stand at places 2, 4, 2 and 2, the clubs of other leagues all at place 1, the place of the user's club. Place 4 fits as well: the club at place 2 already had an open offer. All 11 agree with the rule. With the draws of the log (13 and 28 June 2021) the port gives exactly the captured clubs. Club 1207 of 12 December 2021 can only be drawn while a club of the own league has an open offer: the one of 7 November, whose mail is gone by then.
+- **Emulator:** 1,248 offer days with the manager at clubs of 26 leagues on eight captured states: clubs, order, mails and draws equal.
+- **Own request** ("Transfer Request" in Manager Offers, L): the answer comes on the later of today + 10 days and 45 days before the next window. If the wished club is ranked better than the own club, the chance to be refused grows with the difference of the ranks: accepted when a draw below 100 is not higher than max(10, 100 - difference). Refusal: message 0x3C; otherwise the club makes an offer (0x3B). E (480 answers), the day of the answer S.
 
 ## 3. National teams (`0x140FA2D40`)
 
@@ -37,7 +38,7 @@ Dates were compared in all captures (`calev.py`).
 - When offers were open and none was chosen, the present post ends the same day and the nation gets a free coach. **This is the only way to give up a national team. No text of the game offers to resign from a club or a nation**; leaving a club means accepting another one.
 - Club and national team can be held together.
 - The squad (23 players, EditData +0x1798AC8) is chosen anew when the post changed; on two kinds of international days injured players are replaced.
-- S only. No capture holds a national post.
+- The offers E (384 days, with and without a post, 192 of them in World Cup years); the end of the post and the squad S only. No capture holds a national post.
 
 ## 4. Dismissal (`MLUser_Dismissal` 0x141589B10)
 
@@ -54,15 +55,23 @@ What it does: it marks the manager as dismissed, empties the club objectives, re
 
 ## 5. Computer clubs change coaches (`0x140FA1AF0`)
 
-- For every country: the first league with more than three clubs, its last three clubs without the user's, one of them drawn. The list is shuffled and three clubs are kept. They pass their coaches around in a ring, all on one day, today + a draw below 10.
+- For every country, in the order of the competition table: the first league with more than three rows in its table and at least two clubs left when the user's is taken out of the last three. The table is the current one, or the last finished one while the new season has no position yet. One of these clubs is drawn. The list is shuffled and three clubs are kept. They pass their coaches around in a ring, all on one day, today + a draw below 10.
+- 1 July has no market in 2020; 1 January always has one. On 1 July the draws are the last of the day's step, right after those of the released players (C: probe 48's log; the replay from its generator state gives the captured ring and day).
 - A free coach (for a club or nation left by the manager) is drawn evenly from all coaches without a team, the manager's own second record left out.
-- The move: coach reference of the club (+0x28C), a new line-up in the way the new coach plays, the list of recent coaches, message 0x30.
-- **Captures:** 33 changes in 11 rings of three. For 22 changes the table is known: 21 clubs were among the last three. **One was not:** club 5206 (regulation 118, probe 70) stood 15th of 18, level on points with the 16th but better in both direct matches and in goals. That run began with a loaded save; a different order of the table after loading is a guess. Open (section 9).
+- The move: the club gets the coach with **his line-up record** (positions, slots, captain, tactics); the line-up is then chosen anew for the club's squad; the coach goes to the end of the list of the last 32 coaches; message 0x30 names the club he **leaves**, the coach and the day of the year. A move dated today is made in the draw's own step, later ones in the day's step after the clubs' transfers. A move past its day is dropped.
+- **Captures:** 33 changes in 11 rings of three; coaches, positions, list and messages all follow (`coaches_test`). For 22 changes the table is known: all 22 clubs were among the last three. (Club 5206 of probe 70, earlier written here as an exception, was 16th of 18: one win each against the club level on points, and the worse goal difference in those two matches.)
 - **L:** the news of early July 2022 reported such a move in the laboratory copy.
 
 ## 6. Coach of the year
 
-Five functions (`SpecialCoachTitleSet_*`) with 45 functions behind them, **all readable**. The unreadable body we had counted against this group (behind 0x140FD9990) belongs to a menu-flow class. Not read in detail yet (package B).
+Block at EditData +0x182D388: published and decided (coach, club, national team), the year, and the coaches of the last winners of the Champions League, the World Cup and the Club World Cup, each with a mark whether he is the user. All code is readable (45 functions); the unreadable body once counted against it (behind 0x140FD9990) belongs to a menu-flow class.
+
+- **Every day:** a final of these three competitions notes the winner's coach.
+- **Event 41, later years:** the user's title counts first (World Cup, Club World Cup, Champions League in this order), then a computer coach's World Cup or Champions League. The Club World Cup of a computer coach never counts. The notes are then emptied.
+- **Event 41 in 2020:** from the computer clubs of the Champions League's group stage a short list by club ranking, ten places worse for a coach without the mark of Team.bin bit 672 (guess: a coach with his real name). The list is kept in a way of its own: the fourth club always joins the first three, later ones replace the first that is ranked below the head. The best three are taken: 50, 30 and 20 percent.
+- **Event 42:** the decision is published and the year written.
+- **Captures:** 2020 a computer coach (one the rule can give), 2021 to 2023 the manager; the notes of three finals (`coaches_test`).
+- Read elsewhere: mail 16, the menus, and 0x1412F7180, which calls 0x132 of an unread interface when the manager has won (open, S1D-9).
 
 ## 7. What a change of post touches
 
@@ -141,7 +150,8 @@ Order: the move is due → the club gets the manager's coach reference → `Even
 
 | Point | Kind | Where |
 |---|---|---|
-| Club 5206 in the coach market | unexplained difference (1 of 22) | S1E-1, package B |
+| The manager's national coach record: the positions it starts with (constant in all captures) | source not read | package F |
+| What the game does with 0x132 when the manager is coach of the year (0x1412F7180) | not read | S1D-9 |
 | When a new club's objectives are written after a change on 31 December | not read | package E |
 | Meaning of a few reset words and of the second training table | guess | package E, else S1E-2 |
 | Whether the original can be saved while a scene waits (HOST-3) | runtime question; System > Save exists on the career home, which is reached before and after a scene | the session of section 10 |

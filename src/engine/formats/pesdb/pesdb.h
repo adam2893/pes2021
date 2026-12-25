@@ -55,7 +55,7 @@ struct Player {  // Player.bin record, 312 bytes
 };
 
 struct Team {  // Team.bin record, 1532 bytes
-  uint32_t first_dword = 0;  // +0x00 (manager Coach id per inventory, unverified)
+  uint32_t coach = 0;        // +0x00: Coach.bin id (659 of 659 coach records of the captures)
   uint32_t id = 0;           // +0x08
   uint32_t country = 0;      // bit 562 w9 (probable: 80 of 80 continental-draw keys)
   uint32_t category = 0;     // bits 636-639 (dword +0x4C >> 28; vanilla uses 0-7): 2 other European club, 6 other South American, 7 other, 1 classics, 5 ML default, 0 rest (probable: ML record order)
@@ -71,6 +71,7 @@ struct Team {  // Team.bin record, 1532 bytes
   // probe 54, 669 of 669 teams: class 1 when bit 671 is set, 2 when bit 669 is set, 0 otherwise; a single class-2 example).
   bool selection = false;
   bool pool_first = false;  // bit 675 (dword 0x15 bit 3): Pesdb_LoadTeams copies it to team record +0x420 bit 25
+  bool favoured_coach = false;  // bit 672: Pesdb_LoadTeams copies it to the coach record, +0x38 bit 14 (ml/coaches.h)
   // u16 at byte 0x3C -> team record +0x294, the home stadium (confirmed for 656 of 659; the 3 records holding 0 are 29 in memory).
   uint16_t stadium = 0;
   std::string name;          // +0x170, 70 bytes

@@ -59,10 +59,15 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
     size_t deals = 0;
     const int64_t j = day_number(make_date(int(w.date & 0xFFFF), 7, 1));
     for (int64_t d = std::max<int64_t>(today + 1, j + 1); !august_step && d <= now && d <= j + 61; ++d) {
+      const auto manager_day = [&] {  // after the clubs' agents of the day
+        manager_offers_day(w, t, date_from_day_number(d), rng);
+        coach_moves_day(w, t.rating, date_from_day_number(d));
+      };
       if (!opt.agent_transfers) {
         // "1st window transfers" Disabled: the game's agents only fill short squads, on the days it stops for the user (probe 115, career 3).
         if (first_window_open(w, date_from_day_number(d)).value_or(true)) deals += run_preseason_day(w, t, int(181 + (d - j)), rng);
         else if (d == now) deals += pes::scout::run_creation_club_pass(w, t, rng).deals.size();
+        manager_day();
         continue;
       }
       const auto a = pes::scout::run_agents_day(w, t, rng, date_from_day_number(d));
@@ -70,6 +75,7 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
       day.offers_posted += a.posted_incoming;
       day.agent_plans.insert(day.agent_plans.end(), a.plans.begin(), a.plans.end());
       for (const std::string& s : a.issues) if (std::find(day.agent_issues.begin(), day.agent_issues.end(), s) == day.agent_issues.end()) day.agent_issues.push_back(s);
+      manager_day();
     }
     // The step that reaches the season start of an August-start career (the flag is clear again): ComAgent_DailyClubPass (0x140F2EAF0) runs
     // with window status 2, because today is the setup's stop date +0x1789474. The same pass as a January career's creation day, with either

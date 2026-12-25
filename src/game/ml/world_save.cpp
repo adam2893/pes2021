@@ -19,7 +19,7 @@ static_assert(sizeof(int) == 4, "the save writes int fields as 4 bytes");
 // Completeness guards (as world_state.h's): a field added to a saved struct changes its size and stops the build here until the field is in
 // its io function below and kWorldSaveVersion is raised. Partial: a same-size replacement or padding that absorbs a small field passes.
 static_assert(sizeof(Player) == 124, "Player changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(Team) == 512, "Team changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(Team) == 520, "Team changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(TeamSearchFields) == 80, "TeamSearchFields changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Match) == 960, "Match changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(pes::competition::TieRules) == 16, "TieRules changed: save the new field and raise kWorldSaveVersion");
@@ -29,7 +29,10 @@ static_assert(sizeof(PassDeal) == 44, "PassDeal changed: save the new field and 
 static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 11752, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 11936, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(Coach) == 60, "Coach changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(CoachMove) == 16, "CoachMove changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(CoachOfYear) == 40, "CoachOfYear changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance) == 224, "Finance changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance::Entry) == 24, "Finance::Entry changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(OwnerObjective) == 48, "OwnerObjective changed: save the new field and raise kWorldSaveVersion");
@@ -151,7 +154,7 @@ template <class A> void f(A& a, pes::competition::CompetitionSlot& c) {
   fields(a, c.reg, c.points, c.played, c.wins, c.draws, c.losses, c.away_wins, c.goals_for, c.goals_against, c.away_goals);
 }
 template <class A> void f(A& a, Team& t) {
-  fields(a, t.handle, t.kind, t.user, t.roll_skipped, t.national, t.non_club, t.pool_first, t.country, t.parent, t.tier, t.stadium, t.cpu_budget,
+  fields(a, t.handle, t.kind, t.user, t.roll_skipped, t.national, t.non_club, t.pool_first, t.country, t.parent, t.tier, t.stadium, t.coach, t.cpu_budget,
          t.roster, t.pos, t.slots, t.captain, t.mix_region, t.mix_region_share, t.mix_age_share, t.search, t.competitions);
 }
 template <class A> void f(A& a, pes::competition::TieRules& r) { fields(a, r.leg, r.extra_time, r.penalties, r.away_goals, r.first_home, r.first_away); }
@@ -161,13 +164,21 @@ template <class A> void f(A& a, World::Award& e) { fields(a, e.kind, e.player, e
 template <class A> void f(A& a, World::PlayerOfYear::Place& e) { fields(a, e.player, e.team, e.votes); }
 template <class A> void f(A& a, World::PlayerOfYear::Candidate& e) { fields(a, e.player, e.points, e.reg); }
 template <class A> void f(A& a, World::PlayerOfYear& e) { fields(a, e.year, e.published, e.decided, e.noted); }
+template <class A> void f(A& a, Coach& c) { fields(a, c.id, c.favoured, c.pos, c.slots, c.captain); }
+template <class A> void f(A& a, CoachMove& m) { fields(a, m.coach, m.to, m.from, m.date); }
+template <class A> void f(A& a, CoachOfYear::Prize& p) { fields(a, p.coach, p.club, p.national); }
+template <class A> void f(A& a, CoachOfYear::Winner& c) { fields(a, c.coach, c.by_user); }
+template <class A> void f(A& a, CoachOfYear& y) { fields(a, y.published, y.decided, y.year, y.winners); }
 template <class A> void f(A& a, World::MonthlyEleven& e) { fields(a, e.reg, e.date, e.entries); }
 template <class A> void f(A& a, SceneRecord& r) {
   fields(a, r.state, r.answer, r.player, r.team, r.reg, r.date, r.last_outcome, r.objective_changed, r.places, r.players, r.teams, r.regs, r.values, r.dates);
 }
 template <class A> void f(A& a, TitleRace& r) { fields(a, r.reg, r.club, r.state, r.previous); }
 template <class A> void f(A& a, World::Followers& x) { fields(a, x.total, x.previous, x.date, x.player, x.team, x.point_factor); }
-template <class A> void f(A& a, World::Job& j) { fields(a, j.since, j.previous_club); }
+template <class A> void f(A& a, World::Job& j) { fields(a, j.since, j.previous_club, j.country); }
+template <class A> void f(A& a, PostOffer& o) { fields(a, o.team, o.made, o.answer_by); }
+template <class A> void f(A& a, ManagerOffers::Request& r) { fields(a, r.club, r.answer_on); }
+template <class A> void f(A& a, ManagerOffers& o) { fields(a, o.clubs, o.nations, o.request); }
 template <class A> void f(A& a, Match& m) {
   fields(a, m.record, m.reg, m.round, m.date, m.home, m.away, m.rules, m.home_goals, m.away_goals, m.goals, m.hour, m.minute, m.venue, m.night,
          m.played, m.recorded, m.lineup[0], m.lineup[1], m.result, m.has_result, m.fin_done);
@@ -246,9 +257,9 @@ template <class A, class T> void f(A& a, std::optional<T>& o) {
 }
 // Every World field in declaration order, except scene_wait (save refuses while a scene is open) and the process-lifetime state (world_save.h), which follows in a session snapshot only.
 template <class A> void f(A& a, World& w) {
-  fields(a, w.teams, w.players, w.club_team_lineup, w.cpu_club_budgets, w.manager_club, w.club_job, w.dev, w.matches, w.user_history, w.calendar, w.own_fake_slots,
-         w.day_matches, w.reg2_teams, w.regs, w.reg_words, w.venue, w.nation_ranking, w.club_ranking, w.club_rank_points, w.last_results, w.awards, w.monthly_eleven, w.players_of_year, w.squad_meter, w.reg_teams,
-         w.league_keys, w.finance, w.training, w.training_hold_key, w.messages, w.treble_noted, w.scenes, w.scenes_day, w.title_races, w.followers, w.job, w.objectives, w.scene_active, w.streaks, w.entry_keys, w.next_entrants, w.club_rank_byte, w.date, w.duty_from,
+  fields(a, w.teams, w.players, w.club_team_lineup, w.cpu_club_budgets, w.manager_club, w.club_job, w.national_job, w.dev, w.matches, w.user_history, w.calendar, w.own_fake_slots,
+         w.day_matches, w.reg2_teams, w.regs, w.reg_words, w.venue, w.nation_ranking, w.club_ranking, w.club_rank_points, w.last_results, w.awards, w.monthly_eleven, w.players_of_year, w.coaches, w.recent_coaches, w.coach_moves, w.coach_of_year, w.squad_meter, w.reg_teams,
+         w.league_keys, w.finance, w.training, w.training_hold_key, w.messages, w.treble_noted, w.scenes, w.scenes_day, w.title_races, w.followers, w.job, w.manager_offers, w.objectives, w.scene_active, w.streaks, w.entry_keys, w.next_entrants, w.club_rank_byte, w.date, w.duty_from,
          w.august_start, w.season_month, w.year, w.day, w.agents.difficulty, w.scout, w.contract_gate, w.season_start, w.user_wake_date, w.deals, w.deadline_hours, w.deadline_started, w.renewal_setting, w.transfer_stops, w.player_events, w.agents.deal_queue,
          w.agents.layers, w.agents.layers_built);
   if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.index, w.agents.plans);

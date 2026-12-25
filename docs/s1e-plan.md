@@ -9,7 +9,7 @@ Gameplay goal: the manager's own career works. Other clubs and national teams of
 | Subject | Evidence today |
 |---|---|
 | Club job offers | read in full; all 11 captured offers agree with the rule in day, league and place |
-| Coach market | read in full; 33 captured changes in 11 rings of three; 21 of the 22 clubs with a known table agree, one does not (S1E-1) |
+| Coach market | read in full; 33 captured changes in 11 rings of three; all 22 clubs with a known table agree |
 | Dismissal | the handler and the conditions of all six scenes are read; the career goes on after it; no capture |
 | Moves of the manager | every handler of a change of post is read; table of about 35 parts in the inventory; no capture |
 | National team | offers, acceptance, giving up and the squad are read; the job word is empty in all 508 captures |

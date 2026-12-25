@@ -9,7 +9,7 @@ namespace pes::platform {
 namespace {
 constexpr size_t kTeams = 0xADF4BC, kTeamSize = 0x690;        // team records
 constexpr size_t kPlayerSize = 0x17C;                         // player records from offset 0
-constexpr size_t kFormations = 0xC4CA0C, kFormationSize = 600;  // per-team formation/tactics records
+constexpr size_t kFormations = 0xC4CA0C, kFormationSize = 600, kFormationCount = 0xD0BCF0;  // the coaches' records
 constexpr size_t kRegs = 0xC12E9C, kRegSize = 0x314, kRegCount = 0xD0BCF4;
 constexpr size_t kMatches = 0xE9FF08, kMatchSize = 0x254, kMatchCount = 13000;
 
@@ -216,6 +216,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       tm.mix_region_share[k] = e[t + 0x652 + k];
       tm.mix_age_share[k] = e[t + 0x655 + k];
     }
+    if (u32(e, t + 0x290) != 0) tm.coach = u16(e, t + 0x28C);
     const size_t f = kFormations + u16(e, t + 0x28C) * kFormationSize;
     for (size_t k = 0; k < 11; ++k) tm.pos[k] = e[f + 0x40 + k];
     for (size_t k = 0; k < 40; ++k) tm.slots[k] = e[f + 0x220 + k];
@@ -233,6 +234,18 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       c.goals_for = int32_t(u32(e, s + 8)); c.goals_against = int32_t(u32(e, s + 0xC)); c.away_goals = int32_t(u32(e, s + 0x10));
     }
     w.teams.push_back(std::move(tm));
+  }
+  for (size_t i = 0, n = std::min<size_t>(u32(e, kFormationCount), (kFormationCount - kFormations) / kFormationSize); i < n; ++i) {
+    const size_t f = kFormations + i * kFormationSize;
+    pes::ml::Coach c;
+    c.id = u32(e, f + 4);
+    c.favoured = (u32(e, f + 0x38) >> 14 & 1) != 0;
+    if (!pes::ml::team_of_coach(w, uint16_t(i))) {  // else the line-up is the team's
+      std::copy_n(&e[f + 0x40], c.pos.size(), c.pos.begin());
+      std::copy_n(&e[f + 0x220], c.slots.size(), c.slots.begin());
+      c.captain = e[f + 0x251];
+    }
+    w.coaches.push_back(c);
   }
   uint32_t uh = 0xFFFFFFFFu;
   for (const auto& tm : w.teams) if (tm.user) { uh = tm.handle; break; }
@@ -340,6 +353,16 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
           if (u32(e, at + 4) != 0) (*list)[k] = {u16(e, at), u32(e, at + 8), int(u32(e, at + 12))};
       for (size_t c = o + 0x68; c < o + kYear && u32(e, c + 4) != 0; c += 20) y.noted.push_back({u16(e, c), int(u32(e, c + 12)), u16(e, c + 16)});
     }
+  if (constexpr size_t kRecent = 0x1798BA8; e.size() >= kRecent + 8 * pes::ml::kRecentCoaches)
+    for (size_t o = kRecent; o < kRecent + 8 * pes::ml::kRecentCoaches; o += 8)
+      if (u16(e, o) != pes::ml::kNoCoach) w.recent_coaches.push_back(u16(e, o));
+  if (constexpr size_t kPrize = 0x182D388; e.size() >= kPrize + 0x6C) {
+    auto& y = w.coach_of_year;
+    for (const auto& [prize, o] : {std::pair{&y.published, kPrize}, std::pair{&y.decided, kPrize + 0x14}}) *prize = {u16(e, o), u32(e, o + 8), u32(e, o + 12)};
+    y.year = int(u32(e, kPrize + 0x10));
+    for (size_t i = 0; i < y.winners.size(); ++i)
+      if (const size_t o = kPrize + 0x24 + 0x18 * i; u16(e, o) != pes::ml::kNoCoach) y.winners[i] = {u16(e, o), e[o + 0x14] != 0xFF};
+  }
   if (e.size() >= 0x181ED24) w.treble_noted = (u32(e, 0x181ED20) >> 29 & 1) != 0;
   if (e.size() >= 0x1798BA8) {
     auto& f = w.followers;
@@ -437,6 +460,8 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
   w.season_start = u32(e, 0x178946C);
   w.user_wake_date = u32(e, 0x1674D94);
   w.club_job = u32(e, 0x1798AB0);
+  w.national_job = u32(e, 0x1798AB4);
+  w.job.country = u16(e, 0x1789464);
   {
     const uint32_t a = u32(e, 0x17B5784), b = u32(e, 0x17B5788);  // manager record +0x2B0, +0x2B4
     w.streaks = {uint16_t(a & 0xFFF), uint16_t(a >> 12 & 0xFFF), uint16_t(b & 0xFFFF), uint16_t(b >> 16 & 0xFFF)};

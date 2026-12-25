@@ -14,7 +14,8 @@ continental awards, and of the last season that has ended with all its parts, fo
 last part has ended; production holds one table per competition (World::awards, the newest), so each step is given the table its reader finds.
 
 Declared, not run: 0x140FC7150 (relocated, not on the list) is taken as `the three decided places hold a player`, its reading in the PS4 build; the five
-calls for the coach of the year (0x140FD87D0, 0x140FD8860, 0x140FD91A0, 0x140FD8490, 0x140FD9450) return at once: the port has no coach records.
+calls for the coach of the year (0x140FD87D0, 0x140FD8860, 0x140FD91A0, 0x140FD8490, 0x140FD9450) return at once: they are compared by
+spec_coaches.py.
 
 usage: spec_players_of_year.py <exe> <oracle_prod> <probe77 cap dir> [dump number[:first letters of a variant]...]
        The World's two steps run on the captured state only: they read nothing the variants change and take a minute, for the ratings of all players.

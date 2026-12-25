@@ -29,7 +29,7 @@ namespace world_state {
 // World::objective_latch (process state) form the "objectives" component; World::club_job (+0x1798AB0) and World::scene_active
 // (EditData +0x178947C), saved management fields, form "management"; B7a streaks: World::streaks (manager record +0x2B0/+0x2B4) joins it.
 static_assert(sizeof(pes::ml::Player) == 124, "Player changed: serialise the new field in put(Player) and update this size");
-static_assert(sizeof(pes::ml::Team) == 512, "Team changed: serialise the new field in put(Team) and update this size");
+static_assert(sizeof(pes::ml::Team) == 520, "Team changed: serialise the new field in put(Team) and update this size");
 // S1d D: Match::result / has_result (the lineup entries' goals, assists and ratings) form "match_results"; World::awards, monthly_eleven and players_of_year form "awards".
 static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new field in put(Match) and update this size");
 // S1d E/F: World::scenes, followers and job form "scenes", Player::joined "player_joined".
@@ -38,7 +38,7 @@ static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new f
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
 // A7 path E: World::Finance last_fee, wage_commit and ledger form the "user_ledger" component (present only once set).
 // A7 path U2a: UserDeals::agent_lists and first_unsupported form "user_agent_lists" (present only once set).
-static_assert(sizeof(pes::ml::World) == 11752, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 11936, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 224, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
@@ -79,7 +79,7 @@ inline void put(Writer& w, const pes::team::DevSamplePlayer& d) {
   w.i(d.present); w.i(d.user_club); w.i(d.state); w.i(d.phase); w.i(d.bucket); w.i(d.progress); w.arr_i(d.f);
 }
 inline void put_dev_bytes(Writer& w, const pes::team::DevSamplePlayer& d) { w.arr_i(d.pairs); w.i(d.phase_mark); }
-// Team fields, 19 in all: 14 here, captain in put_captain (its own component, team_captain), the squad mix's three in put_mix (team_mix),
+// Team fields, 20 in all: 14 here, coach with the coaches (their own component), captain in put_captain (its own component, team_captain), the squad mix's three in put_mix (team_mix),
 // the competition slots in put_competitions (competition_slots). team_squad is the squad refs formed from the roster (squad_ref, the compact form the loader used to keep).
 inline void put(Writer& w, const pes::ml::Team& t) {
   w.i(t.handle); w.i(t.kind); w.i(t.user); w.i(t.roll_skipped); w.i(t.national); w.i(t.non_club); w.i(t.country); w.i(t.parent); w.i(t.tier);
@@ -220,6 +220,23 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     w.i(x.total); w.i(x.previous); w.i(x.date); w.i(int64_t(x.player)); w.i(x.team); w.i(x.point_factor);
     w.i(W.job.since); w.i(W.job.previous_club);
     if (W.scene_wait != pes::ml::SceneWait{}) { w.i(W.scene_wait.passes_left); for (int id : W.scene_wait.open) w.i(id); }  // only while a scene is open
+  }
+  if (const auto& o = W.manager_offers; o != pes::ml::ManagerOffers{} || W.national_job != 0xFFFFFFFFu) {
+    Writer& w = comp("manager_offers");
+    w.i(W.national_job);
+    for (const auto* list : {&o.clubs, &o.nations}) { w.i(int64_t(list->size())); for (const auto& x : *list) { w.i(x.team); w.i(x.made); w.i(x.answer_by); } }
+    if (o.request) { w.i(o.request->club); w.i(o.request->answer_on); }
+  }
+  if (!W.coaches.empty()) {
+    Writer& w = comp("coaches");
+    for (const auto& t : W.teams) w.i(t.coach);
+    for (const auto& x : W.coaches) { w.i(x.id); w.i(x.favoured); w.arr_i(x.pos); w.arr_i(x.slots); w.i(x.captain); }
+    w.vec_i(W.recent_coaches);
+    for (const auto& m : W.coach_moves) { w.i(m.coach); w.i(m.to); w.i(m.from); w.i(m.date); }
+    const auto& y = W.coach_of_year;
+    for (const auto* p : {&y.published, &y.decided}) { w.i(p->coach); w.i(p->club); w.i(p->national); }
+    w.i(y.year);
+    for (const auto& c : y.winners) { w.i(c.coach); w.i(c.by_user); }
   }
   { Writer& w = comp("player_joined"); for (const auto& p : W.players) w.i(p.joined); }
   // World::season_month (EditData +0x1789470) and manager_club: setup constants, not in the state baseline

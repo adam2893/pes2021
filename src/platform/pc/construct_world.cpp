@@ -128,6 +128,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   w.club_ranking = bt.club_ranking;
   w.club_rank_points = bt.club_rank_points;
   w.club_rank_byte = bt.club_rank_byte;
+  w.coaches = bt.coaches;
   w.last_results.emplace();  // no season of any competition is finished yet
   const auto bp = pes::ml::build_players(files, clubs);
   w.players = bp.players;
@@ -217,10 +218,20 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   for (pes::ml::Team& t : w.teams) if (pes::ml::is_club_team(t)) t.captain = pes::ml::load_captain(t, w.players, file_captains);
   // Original Lineup: the user club's load captain byte is the file squad's (Pesdb_LoadTeams, before RebuildFromList replaces the squad;
   // the strip and the refill leave +0x251 as it is), so it indexes the new squad (probe 62: index 10, the dump's captain)
-  uint8_t user_captain_byte = pes::ml::squad_detail::kEmpty;
-  if (const auto cl = clubs.find(club); original_lineup && cl != clubs.end() && cl->second.captain)
+  uint8_t file_captain_byte = pes::ml::squad_detail::kEmpty;
+  if (const auto cl = clubs.find(club); cl != clubs.end() && cl->second.captain)
     for (size_t k = 0; k < cl->second.roster.size() && k < pes::ml::squad_detail::kEmpty; ++k)
-      if (cl->second.roster[k] == cl->second.captain) { user_captain_byte = uint8_t(k); break; }
+      if (cl->second.roster[k] == cl->second.captain) { file_captain_byte = uint8_t(k); break; }
+  const uint8_t user_captain_byte = original_lineup ? file_captain_byte : pes::ml::squad_detail::kEmpty;
+  // The club's own coach, whom the manager replaces, keeps the line-up of the load: the file's positions, every slot its own number, the file's captain
+  // (the free record of every captured career that has not changed the club).
+  for (size_t i = 0; i < w.teams.size(); ++i)
+    if (w.teams[i].user) {
+      pes::ml::Coach& own = w.coaches[i];
+      if (const auto p = positions.find(club); p != positions.end()) own.pos = p->second;
+      for (size_t k = 0; k < own.slots.size(); ++k) own.slots[k] = uint8_t(k);
+      own.captain = file_captain_byte;
+    }
   // Original Lineup: MLSetup_Run's Team_AutoSelectLineup on the user team ran before BuildRankings, so the pass sees its captain and map
   if (original_lineup)
     for (pes::ml::Team& t : w.teams)
@@ -468,7 +479,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   pes::ml::followers_setup(w, tables);
   pes::ml::scenes_reset_season(w, tables.scenes);
   w.title_races.clear();
-  w.job = {w.season_start, pes::competition::kInvalidTeamHandle};
+  w.job = {w.season_start, pes::competition::kInvalidTeamHandle, settings.nationality};
   c.provenance["finance.fans"] = c.provenance["finance.rank"] = Source::Files;
   // 6b. K9: the creation day's ML_DayStep_Outer before BuildSeason. It runs when the creation date is the season start (a January
   //     start: probes 62b and 62c show its club pass and item 1; probe 62, created 1 July for a 1 August start, shows neither, and its S0

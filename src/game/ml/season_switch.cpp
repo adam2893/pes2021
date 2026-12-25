@@ -169,6 +169,7 @@ FlagMode flag_mode(const World& w, const std::vector<int32_t>& club_of, const st
 // before the switch) and the ratings before the development (2 of 14 after it). confirmed (draw log and cup lists).
 SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng, bool agent_transfers) {
   SwitchReport rep;
+  rep.coach_market = coach_market_clubs(w);
   const size_t n = w.players.size();
   std::vector<int32_t> club_of(n, -1);
   for (size_t k = 0; k < w.teams.size(); ++k)
@@ -550,6 +551,9 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   }
   rep.retired_ids = std::move(retirees);
   rep.left_ids = std::move(left);
+  // The coach market, with the last draws of the game's step (probe 48: 42 draws right after Retirement_YouthPath's).
+  manager_offers_day(w, t, w.date, rng);
+  if (date_year(w.date) != kFirstCareerYear) coach_market_day(w, t.rating, rep.coach_market, w.date, rng);
   // The money of the squad the switch leaves (probes 42 and 48: the squad income equals the transfer budget's rise).
   switch_finance(w, t, finance_draws, rng, keep_objectives);  // by value: its two draws leave the other draws of the switch where they were
 }

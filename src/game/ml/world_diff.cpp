@@ -196,6 +196,8 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
       return t.captain < t.roster.size() && t.roster[t.captain] < w.players.size() ? int64_t(w.players[t.roster[t.captain]].id30) : -1;
     };
     b.cmp("team.captain", k, captain_id(ref, a), captain_id(got, g));
+    auto coach_id = [](const World& w, const Team& t) -> int64_t { return t.coach < w.coaches.size() ? int64_t(w.coaches[t.coach].id) : -1; };
+    b.cmp("team.coach", k, coach_id(ref, a), coach_id(got, g));
   }
   b.only("team.kind", tr, gt.size() - tm);
   {

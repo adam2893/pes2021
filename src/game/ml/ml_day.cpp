@@ -805,6 +805,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // start (EditData +0x178946C), so neither runs in the July of a new August-start career (probe 115: no player's progress changes).
   awards_day(w, t);  // EventCompeResultListener on event 11, which ML_DayDriver sends just before that caller (0x141304B3B)
   players_of_year_day(w, t, rng);
+  coach_of_year_day(w, rng);
   const bool before_season = !is_invalid_date(w.season_start) && date_before(w.date, w.season_start);
   if (!before_season) {
     const UserDevPassReport ud = user_dev_pass(w, t);
@@ -1103,6 +1104,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     const int new_year = int((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF);
     // Contracts, the retirement flag and the behaviour model's winter moves see the ages before the ageing (the renewals add the year themselves).
     const uint32_t new_year_day = make_date(new_year, 1, 1);
+    const auto coach_market = coach_market_clubs(w);  // by the tables before the builds below
     block(Block::WinterSwitch, 0, [&] {
       dated(new_year_day, [&] { R.agent_deals += run_winter_switch(w, t, rng, new_year, opt.agent_transfers ? &R.agent_issues : nullptr); });
     });
@@ -1134,6 +1136,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     block(Block::WinterDevelopment, 0, [&] { winter_development(w, t, rng); });
     drop_skill_targets(w);
     if (opt.agent_transfers) block(Block::WinterSwitch, 2, [&] { dated(new_year_day, [&] { winter_youth_path(w, t, rng, &R.unsupported); }); });
+    // probable: after Retirement_YouthPath, as on 1 July (the same listener; no capture logs the draws of a 1 January).
+    block(Block::Coaches, 0, [&] { coach_market_day(w, t.rating, coach_market, new_year_day, rng); });
   }
 
   // MLMode_DailyComponentsStep's scouting block (ScoutComponent_CallerA), before its agent block below: the finds are posted, the list emptied.
@@ -1156,6 +1160,12 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   if (roll_events & 1) roll_flags(true);
   if (roll_events & 2) roll_flags(false);
+
+  // The manager's agents after the clubs' agents (probe 40: the draws of 13 and 28 June 2021 stand here), for every day the step passes. The days of a
+  // transfer window follow that day's clubs instead: the window loop below, run_season_switch_post (1 July) and run_until (2 July to 31 August).
+  for (int64_t d = today + 1; d <= day_number(reached); ++d)
+    if (const uint32_t date = date_from_day_number(d); date_month(date) != 7 && date_month(date) != 8 && !(date_month(date) == 1 && date_day(date) > 1) && manager_offers_due(w, date))
+      block(Block::Coaches, 1, [&] { manager_offers_day(w, t, date, rng); });
 
   // The ICC groups' fixtures, right after the transfer area on the day day_icc_entrants stored new lists (day_competitions.cpp).
   day_icc_fixtures(ctx, icc_new);
@@ -1207,6 +1217,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     const uint32_t dd = date_from_day_number(d);
     if ((dd >> 16 & 0xFF) == 1 && (dd >> 24) >= 2) block(Block::WinterWindow, dd >> 24, [&] {
       dated(dd, [&] { R.agent_deals += run_winter_window_day(w, t, int(dd >> 24), rng, opt.agent_transfers ? &R.agent_issues : nullptr, &R.agent_plans); });
+      manager_offers_day(w, t, dd, rng);
+      coach_moves_day(w, t.rating, dd);
     });
   }
   // Monthly settlement (ML_Finance_DailyUpdate -> 0x14133C7E0) when the step reaches a new month: item 5 gains the

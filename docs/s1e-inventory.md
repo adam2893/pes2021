@@ -113,7 +113,7 @@ Order: the move is due → the club gets the manager's coach reference → `Even
 | Agents' and search object's own club | rebuilt | the club word | `agents` |
 | Store of the digest screen (+0x1836AB8) | mostly reset | 40 squad values: entries of 3 and less stay | none, presentation |
 | Pending events of players | reset by the next step | the daily step removes players who are not in the club | `player_events` |
-| Matches of the club | rebuilt | the game reads the records of the present club | `user_history` |
+| Matches of the club | rebuilt | the game reads the records of the present club | none: read from the match table |
 | Left club | rebuilt | a free coach, a new line-up, message 0x30 | none yet |
 | Squads, tables, results, awards, rankings, market of all clubs | preserved | no write in the handlers | everything else |
 | Profile outside the career (counter 5, four stored records) | outside | lies in another object than the career | not planned (S2) |

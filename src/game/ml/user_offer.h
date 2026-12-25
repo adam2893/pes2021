@@ -109,6 +109,8 @@ struct OfferCommand {
   // (UI object +256). His value (record_value) comes off the cash fee. Which players the screen lists is not read: one of the squad, not on
   // loan. A loan offer with one is Unsupported (the screen's gate for it is not read).
   std::optional<uint32_t> exchange;
+  // The emergency signing's offer (0x140F034D0): the rounds end today, the agent agrees at once, no offer-table entry.
+  bool emergency = false;
 };
 
 struct OfferReport {

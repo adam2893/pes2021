@@ -144,6 +144,10 @@ struct UnsupportedBoundary {
   bool set() const { return contract != kNoContract; }
 };
 
+// The squad screen's list window (ml/user_commands.h set_player_listing); 0: any offer.
+constexpr uint8_t kOffersAboveValue = 1;  // "only accept offers that exceed the market price"
+constexpr uint8_t kRefuseOffers = 2;      // "refuse all"
+
 struct UserDeals {
   ContractStation station;
   std::array<std::vector<TrackerSlot>, 3> lists;  // the tracker's lists 0, 1, 2
@@ -151,6 +155,7 @@ struct UserDeals {
   // for every player of the user squad; only the non-zero states are held, keyed by player index (ml/user_renewal.h).
   std::map<uint32_t, uint8_t> entry_state;
   std::set<uint32_t> asked_better;  // the same slots' byte +14: the player has asked for better terms (message 0x4F), until he leaves
+  std::map<uint32_t, uint8_t> offer_policy;  // the same slots' bytes +12 and +13: how the manager takes offers for the player (OfferPolicy), by player index
   // A7 path E: TransferManager's mode-0 queue (+0x108 list): each deal's contract ids, in queue order. TransferManager_RunDueDeals
   // executes a deal once any of its live contracts is dated on or before today (ml/user_commands.h).
   std::vector<std::vector<uint16_t>> queued;
@@ -184,7 +189,7 @@ struct UserDeals {
     return std::all_of(offers.begin(), offers.end(), [](const OfferEntry& e) { return e.empty() && e.cap == 0 && e.scouted == 0; });
   }
   bool empty() const {
-    return station.empty() && lists[0].empty() && lists[1].empty() && lists[2].empty() && entry_state.empty() && asked_better.empty() && queued.empty() && queued_b.empty() &&
+    return station.empty() && lists[0].empty() && lists[1].empty() && lists[2].empty() && entry_state.empty() && asked_better.empty() && offer_policy.empty() && queued.empty() && queued_b.empty() &&
            offers_empty() && std::all_of(agent_lists.begin(), agent_lists.end(), [](const auto& l) { return l.empty(); }) && agent_posted.empty() &&
            !first_unsupported.set() && entries.empty() && loaned_in.empty() && loaned_out.empty() && !entries_known;
   }

@@ -4,6 +4,7 @@
 #include <set>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <utility>
@@ -77,8 +78,13 @@ struct YouthPathResult { size_t reset = 0, placed = 0, picks = 0; std::vector<st
 YouthPathResult youth_path(World& w, const MlTables& t, pes::competition::Xorshift128& rng, std::vector<uint32_t>& retirees,
                            std::vector<int32_t>& club_of);
 
-// Sends the loans that have ended by `today` back to their owners; club_of is kept up to date (player_moves.cpp).
-size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today, const pes::team::RatingTables& rating);
+// Sends the loans that have ended by `today` back to their owners; club_of is kept up to date (player_moves.cpp). `user_leaver` runs after each
+// player who goes back from the manager's club.
+size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today, const pes::team::RatingTables& rating,
+                         const std::function<void(uint32_t player)>& user_leaver = {});
+// The hook of a day that signs a player at once when the manager's club is short (emergency_signing): club_of follows. The references must outlive it.
+std::function<void(uint32_t)> emergency_hook(World& w, const MlTables& t, pes::competition::Xorshift128& rng, std::vector<int32_t>& club_of,
+                                             std::vector<std::string>& issues);
 
 // Competition record helpers shared by the competition rules and run_day (competition_rules.cpp): the winner of a decided tie from its last
 // leg, one group child's table (complete when every record is played), dropping regulations' records (before_year: only records dated
@@ -147,6 +153,11 @@ void day_player_events(DayCtx& ctx, uint32_t date, int deadline_hours);
 
 // Calendar_NextContractWindowEnd for the station's apply step (ml/user_tracker.h WindowEndFn); `w` is a World.
 std::optional<uint32_t> station_window_end(const void* w, uint32_t date);
+// TransferManager_RunDueDeals on `date`, after the day's agents (MLMode_DailyComponentsStep 0x140F67630). The world shows `date` meanwhile.
+void due_deals(World& w, const MlTables& t, uint32_t date, pes::competition::Xorshift128& rng, DealsReport& r, std::vector<std::string>& issues);
+// ContractStation_DailyPass, reached through PlayerSearch_SaleObject_DailyRefresh in ML_DayStep_Outer's tail: on a stop only, not on the days a step
+// passes (probe 103 run A: a contract to be released from 2 September on is released at the stop of 9 September).
+void station_day(World& w, DealsReport& r);
 
 // The day's competition passes (day_competitions.cpp), called by run_day in its order.
 // World::last_results: the competitions finished by today's matches.

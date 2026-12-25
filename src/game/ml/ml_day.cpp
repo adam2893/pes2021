@@ -12,6 +12,7 @@
 #include "ml/user_renewal.h"
 #include "ml/agent_queue.h"
 #include "ml/player_event_pick.h"
+#include "ml/player_event_career.h"
 #include "ml/user_offer.h"
 #include "ml/user_growth.h"
 #include "ml/user_training.h"
@@ -128,6 +129,15 @@ using detail::rating_of;
 using detail::set_morale;
 using detail::tie_winner;
 std::optional<uint32_t> detail::station_window_end(const void* w, uint32_t date) { return next_contract_window_end(*static_cast<const World*>(w), date); }
+
+void detail::due_deals(World& w, const MlTables& t, uint32_t date, pes::competition::Xorshift128& rng, DealsReport& r, std::vector<std::string>& issues) {
+  const auto shown = std::tuple(w.date, w.day, w.year);
+  std::tie(w.date, w.day, w.year) = std::tuple(date, day_of_year(date), int(date & 0xFFFF));
+  run_due_user_deals(w, t, date, &r, &issues, &rng);
+  std::tie(w.date, w.day, w.year) = shown;
+}
+
+void detail::station_day(World& w, DealsReport& r) { station_daily_step(w.deals, w.date, station_window_end, &w, &r); }
 
 namespace {
 
@@ -479,14 +489,18 @@ void detail::day_player_events(DayCtx& ctx, uint32_t date, int deadline_hours) {
   }
   const PlayerEventHooks* hooks = opt.player_events;
   PlayerEventHooks own;
-  ManagerLists lists;
+  std::optional<CareerEventConditions> career;
   PickManagerLists pick_lists;  // the manager's per-step club lists (ResetStep at the step start)
   std::vector<std::string> pick_issues;
   std::optional<pes::scout::DayCalendar> pick_cal;
   if (!hooks) {  // MlOptions::player_event_step: the World's pending vector and the port's own rules
-    lists = build_manager_lists(manager_input(w, t.rating));
+    career.emplace(w, t, date);
+    pd.user_league_complete = career->league_complete();
     own.state = &w.player_events;
-    own.manager = [&](int type, uint32_t p) { return lists.member(type, p); };
+    own.manager = [&](int type, uint32_t p) { return career->member(type, p); };
+    own.tracker_gate = [&](uint32_t p) { return event_tracker_gate(w, p); };
+    own.in_exchange = [&](uint32_t p) { return in_exchange_talks(w, p); };
+    own.matured_gone = [&](uint32_t p) { return offer_talks_over(w, p); };
     // MLMode_PendingEvents_Cleanup keeps a record while the player is a user-club player or in state 3 (the candidate walk's rule).
     own.in_scope = [&](uint32_t p) { return p < w.players.size() && p < w.dev.size() && (w.players[p].team0 == ut->handle || w.dev[p].state == 3); };
     // Roll's hit order (A7 I2a): the record value (UserOffer_FeeCap with the manager club), PlayerEvent_PickClubs, the picked clubs
@@ -537,9 +551,6 @@ void detail::day_player_events(DayCtx& ctx, uint32_t date, int deadline_hours) {
       m.team = e.club0();
       post_message(w, m);
     };
-    R.unsupported.push_back("player events: manager lists of types 1, 2, 4, 5, 6, 10, 11, 12, 14, 17, 20 (false), the matured-record map (false), "
-                            "the lineup cancel 0x140EE9BB0 (false), the tracker gate 0x140F2F5A8 (0) and the "
-                            "tracker slot byte +12 (not set) not ported; manager lists 8 / 9 / 13 read only the dump's recorded user matches");
   }
   R.player_events = roll_player_events(player_event_candidates(w), t.pe, pd, *hooks, [&](uint32_t n) { return rng.below(n); });
   for (const std::string& s : pick_issues) R.unsupported.push_back("player events: " + s);
@@ -1068,34 +1079,35 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   const bool new_year_step = ((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF) != (w.date & 0xFFFF);
   if (new_year_step && (roll_events & 1)) { roll_flags(true); roll_events &= ~1; }
 
-  // 8a. The start date's remaining blocks, each passed date's blocks, then the first block of the date the step reaches.
-  // A7 path U2a: ComAgent_SendDueNegotiations (0x140F94460), MLMode_DailyComponentsStep's agent block after scouting and before
-  // PlayerEvent_DailyStep_ML (0x140F67630 call order, session 111). The place of 8a among blocks 5..9 is probable (neighbours only).
-  if (!agent_lists_empty(w.deals)) send_due_negotiations(w, t, w.date, rng, &R.deals, &R.unsupported);
-
-  // A7 stage 1: the contract station's block (deferred unregistrations, daily activation), after TransferManager_RunDueDeals' place in the day.
-  if (!w.deals.queued.empty() || !w.deals.queued_b.empty()) run_due_user_deals(w, t, w.date, &R.deals, &R.unsupported, &rng);  // TransferManager_RunDueDeals, modes 0 and 1
-  // The station block is ContractStation_DailyPass, reached through PlayerSearch_SaleObject_DailyRefresh in ML_DayStep_Outer's tail: it runs
-  // on the stop (the day a day-begin / day-end scene runs; the tail returns early on the days a multi-day advance passes; V5-1, session
-  // 136; probe 103 run A: a TeamContract deferred to 2/9 released on 9/9). The tail is not inside the August-start test.
-  if (!w.deals.empty()) station_daily_step(w.deals, w.date, detail::station_window_end, &w, &R.deals);
-  // The dates the step passes without a stop (today + 1 .. next - 1) get their own daily component pass, one date at a time. shortcut: only the
-  // user-club block, the due negotiations and the due deals run per date here (the station block runs on stops only, see above); scouting and
-  // the agents still run once per stop, so their interleaving with the tracker on passed dates is not the game's (no effect while the tracker
-  // has no producer interacting with them). The July of a new August-start career has no ML_DayStep_Outer on its passed dates (next_stop_day).
+  // 8a. The user's side of MLMode_DailyComponentsStep (0x140F67630), one date at a time: the tracker, the answers due (ComAgent_SendDueNegotiations
+  // 0x140F94460), later the player events, the clubs' agents, the manager's agents and the deals due (TransferManager_RunDueDeals), all before the
+  // user's stop (probe 99c: a deal due on 5 July is executed in the step from 4 to 5 July, after that day's 44 deals of the computer clubs).
+  // On a day of a transfer window the due deals follow that day's agents (the January loop below, run_until in summer).
+  // shortcut: on the dates the step passes, scouting, the player events and the agents outside a window do not run (once per stop), so their
+  // interleaving with the user's deals of those dates is not the game's. The July of a new August-start career has no ML_DayStep_Outer on its
+  // passed dates (next_stop_day).
+  const auto in_january_window = [](uint32_t d) { return date_month(d) == 1 && date_day(d) >= 2; };
+  const auto in_summer_window = [&](uint32_t d) { return opt.summer_days_follow && (date_month(d) == 7 || date_month(d) == 8); };
+  const auto due_deals = [&](uint32_t d) { detail::due_deals(w, t, d, rng, R.deals, R.unsupported); };
   if ((!w.deals.empty() || opt.user_renewals) && found && !august_step)
     for (int64_t d = today + 1; d < next; ++d) {
       const uint32_t dd = date_from_day_number_impl(d);
       dated(dd, [&] {
         user_block(dd);
-        if (!agent_lists_empty(w.deals)) send_due_negotiations(w, t, dd, rng, &R.deals, &R.unsupported);  // U2a (after scouting's place)
-        if (!w.deals.queued.empty() || !w.deals.queued_b.empty()) run_due_user_deals(w, t, dd, &R.deals, &R.unsupported, &rng);
+        send_due_negotiations(w, t, dd, rng, &R.deals, &R.unsupported);
       });
+      if (!in_january_window(dd) && !in_summer_window(dd)) due_deals(dd);
     }
-  // The date the step reaches: its user-club block runs before the stop, so what the user does on the stop comes after it. Its other blocks
-  // run in the next step (shortcut: also after the user's commands of the stop). On 1 January the players are a year older by then and the
-  // clubs' agents have not run (probe 95: the dump inside the user's renewal requests).
+  // On 1 January the players are a year older by the user's block (probe 95: the dump inside the user's renewal requests).
   if (!new_year_step) dated(reached, [&] { user_block(reached); });
+
+  // The reached date's scouting post, the answers due and the daily player-event roll (PlayerEvent_DailyStep_ML; its date is the step's end date),
+  // before the clubs' agents.
+  const auto before_agents = [&] {
+    if (opt.scout_day) dated(reached, [&] { pes::scout::scout_post_day(w, t, reached, R.unsupported); });
+    dated(reached, [&] { send_due_negotiations(w, t, reached, rng, &R.deals, &R.unsupported); });
+    if (present(Block::Transfer, true)) block(Block::Transfer, 0, [&] { dated(reached, [&] { detail::day_player_events(ctx, next_date, 0); }); });
+  };
 
   // 8b. The step into a new calendar year: every player record in use gets age + 1 and +0x13C bits 4 and 5 cleared,
   // before the player-event roll (probe 45 dump 20 -> edit45_se8, 1 January: 17,289 of 17,289 records in use,
@@ -1111,10 +1123,13 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i)
       if (w.dev[i].present) { ++w.players[i].age; w.players[i].w13c &= ~0x30u; }
     dated(new_year_day, [&] { user_block(new_year_day); });
+    before_agents();
     if (opt.agent_transfers)
       block(Block::WinterSwitch, 1, [&] {
         dated(new_year_day, [&] { R.agent_deals += run_winter_agents(w, t, rng, new_year, R.agent_issues, &R.agent_plans); });
       });
+    if (manager_offers_due(w, new_year_day)) block(Block::Coaches, 1, [&] { manager_offers_day(w, t, new_year_day, rng); });
+    due_deals(new_year_day);
     // The season events due on day 0 (include table keys 1, 2 and 4: calendar-year leagues, the Libertadores and AFC
     // families) rebuild their regulations: ResetRegulation (0x141363040, from FillEntrantLists) frees every match record
     // of each. probe 45 dump 20 -> edit45_se8: all 3,194 records of the 45 listed regulations that hold records are gone,
@@ -1140,14 +1155,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     block(Block::Coaches, 0, [&] { coach_market_day(w, t.rating, coach_market, new_year_day, rng); });
   }
 
-  // MLMode_DailyComponentsStep's scouting block (ScoutComponent_CallerA), before its agent block below: the finds are posted, the list emptied.
-  if (opt.scout_day) dated(reached, [&] { pes::scout::scout_post_day(w, t, reached, R.unsupported); });
+  // 9. The same on every other date.
+  if (!new_year_step) before_agents();
 
-  // 9. The daily player-event roll (PlayerEvent_DailyStep_ML). Roll date = the step's end date. Without hooks the
-  // block draws nothing (the pending-event list and manager lists it needs are not in EditData).
-  if (present(Block::Transfer, true)) block(Block::Transfer, 0, [&] { dated(reached, [&] { detail::day_player_events(ctx, next_date, 0); }); });
-
-  // A7 I2b, the independent scheduler (provisional; docs/a7-path-i-criteria-2026-12-12.md 8.1 item 5): ComAgent_DailyClubPass's flush at
+  // A7 I2b (docs/a7-path-i-criteria-2026-12-12.md 8.1 item 5): ComAgent_DailyClubPass's flush at
   // the end of the agents' block, right after the player-event step. On a T7 agents day the T7 day (scout::run_agents_day, run after this
   // step for the same date) queues its plans and flushes instead, so the queue is drained once.
   if (opt.player_event_offers && !w.agents.deal_queue.empty() && !(opt.agent_transfers && pes::scout::transfer_window_date(next_date))) {
@@ -1162,10 +1173,12 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   if (roll_events & 2) roll_flags(false);
 
   // The manager's agents after the clubs' agents (probe 40: the draws of 13 and 28 June 2021 stand here), for every day the step passes. The days of a
-  // transfer window follow that day's clubs instead: the window loop below, run_season_switch_post (1 July) and run_until (2 July to 31 August).
+  // transfer window follow that day's clubs instead: 1 January above, the window loop below, run_season_switch_post (1 July) and run_until (2 July to
+  // 31 August).
   for (int64_t d = today + 1; d <= day_number(reached); ++d)
-    if (const uint32_t date = date_from_day_number(d); date_month(date) != 7 && date_month(date) != 8 && !(date_month(date) == 1 && date_day(date) > 1) && manager_offers_due(w, date))
+    if (const uint32_t date = date_from_day_number(d); date_month(date) != 7 && date_month(date) != 8 && date_month(date) != 1 && manager_offers_due(w, date))
       block(Block::Coaches, 1, [&] { manager_offers_day(w, t, date, rng); });
+  if (!new_year_step && !in_january_window(reached) && !in_summer_window(reached)) due_deals(reached);
 
   // The ICC groups' fixtures, right after the transfer area on the day day_icc_entrants stored new lists (day_competitions.cpp).
   day_icc_fixtures(ctx, icc_new);
@@ -1215,9 +1228,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // run_winter_switch). The step that ends in January never skips a day of the window.
   for (int64_t d = day_number(old_date) + 1; d <= day_number(w.date); ++d) {
     const uint32_t dd = date_from_day_number(d);
-    if ((dd >> 16 & 0xFF) == 1 && (dd >> 24) >= 2) block(Block::WinterWindow, dd >> 24, [&] {
+    if (in_january_window(dd)) block(Block::WinterWindow, dd >> 24, [&] {
       dated(dd, [&] { R.agent_deals += run_winter_window_day(w, t, int(dd >> 24), rng, opt.agent_transfers ? &R.agent_issues : nullptr, &R.agent_plans); });
       manager_offers_day(w, t, dd, rng);
+      due_deals(dd);
       coach_moves_day(w, t.rating, dd);
     });
   }
@@ -1319,7 +1333,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         ++R.contracts_released;
         // Option off: the C6 model (state kept, so the record stays a club player's for the search). On: TransferManager_OnContractExpired.
         // The messages carry the month's last day, the date the game's expiry runs on (probe 43 slot 0x1F dated 31 August; probe 51: 31 January).
-        if (opt.agent_transfers) dated(date_from_day_number(day_number(make_date(w.date & 0xFFFF, month + 1, 1)) - 1), [&] { contract_expires(w, idx, k, t.rating); });
+        if (opt.agent_transfers) dated(date_from_day_number(day_number(make_date(w.date & 0xFFFF, month + 1, 1)) - 1), [&] {
+          contract_expires(w, idx, k, t.rating);
+          if (w.teams[k].handle == w.manager_club) emergency_signing(w, t, idx, rng, R.unsupported, &R.deals);
+        });
         else { p.contract_year = 0; p.contract_month = 0; roster_remove(w, w.teams[k], idx, t.rating); }
       }
     }
@@ -1356,10 +1373,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   messages_outer_day(w, t, day_status_2(w));
   if (day_status_2(w)) monthly_eleven_message(w);  // the scene flow of the stop, before the user takes over
   messages_settle_step(w, store_before, old_date, august_step, stop_status_2);
-  // UserClub_EmergencySigning (0x140EF8E30, message 0x1E) signs a free player at once when a player leaves such a club. Not ported (S1D-6).
-  if (const Team* u = w.user_team(); u && u->roster.size() < 40 &&
-      std::count_if(u->roster.begin(), u->roster.end(), [&](uint32_t p) { return p < w.players.size() && !on_loan(w.players[p]); }) < 11)
-    R.unsupported.push_back("user club: fewer than 11 own players; the game's emergency signing is not ported");
+  if (!in_summer_window(w.date)) detail::station_day(w, R.deals);
   R.day_after = w.day;
   R.date_after = w.date;
 }

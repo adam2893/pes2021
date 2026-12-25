@@ -5,6 +5,7 @@
 #include "ml/messages.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
+#include "ml/user_commands.h"
 #include "ml/user_training.h"
 #include "transfer/squad_need.h"
 
@@ -174,7 +175,8 @@ namespace detail {
 // sold on; probe 45: 477 of the 478 loans ending 2021-12-31 are back at the owner on 1 January 2022): a loan whose end has come sends the player to the club in
 // +0x160, which then holds the loan club, and the loan end is cleared. A loan whose player no club holds, or whose owner is no club or is the holder (bought
 // out), only loses its loan end and flag. probable (read from the dumps, not from code).
-size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today, const pes::team::RatingTables& rating) {
+size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today, const pes::team::RatingTables& rating,
+                         const std::function<void(uint32_t player)>& user_leaver) {
   size_t returned = 0;
   for (uint32_t idx = 0; idx < w.players.size(); ++idx) {
     Player& p = w.players[idx];
@@ -206,9 +208,17 @@ size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today
     // leaves loaned_in / loaned_out (A7 I2a-0).
     user_club_move(w, {2, idx, holder, w.teams[owner].handle});
     club_of[idx] = int32_t(owner);
+    if (user_leaver && holder == w.manager_club) user_leaver(idx);
     ++returned;
   }
   return returned;
+}
+
+std::function<void(uint32_t)> emergency_hook(World& w, const MlTables& t, Xorshift128& rng, std::vector<int32_t>& club_of,
+                                             std::vector<std::string>& issues) {
+  return [&](uint32_t leaver) {
+    if (const std::optional<uint32_t> p = emergency_signing(w, t, leaver, rng, issues)) club_of[*p] = int32_t(w.players[*p].team0 & 0x3FFF);
+  };
 }
 
 }  // namespace detail

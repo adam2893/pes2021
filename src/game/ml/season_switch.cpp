@@ -183,7 +183,8 @@ SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng
   // 1. Loan returns (return_loans_with: the 30 June loans come back on 1 July). They come before the renewals (correction C1,
   // 2026-11-19): the renewal prices a returnee at his owner's club. Probe 48 replay: 124 of 124 renewed returnees get the game's wage and
   // the 1,607 logged Below(3) draws all fall on the right players; with the renewals first, 0 of 8 and 1,564 of 1,600. confirmed.
-  rep.loans_returned += return_loans_with(w, club_of, w.date, t.rating);
+  const auto user_leaver = detail::emergency_hook(w, t, rng, club_of, rep.unsupported);
+  rep.loans_returned += return_loans_with(w, club_of, w.date, t.rating, user_leaver);
   // 0. The CPU agents' renewals (ComAgent_RenewContracts, run from ComAgent_DailyWork on the day of event 3), the first draws of the
   // switch: exact rule and order (renewal.h; the club tiers are the one part a capture cannot check). Without the tables the fitted
   // model of step 5 runs instead.
@@ -223,6 +224,7 @@ SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng
       rep.departed_month.push_back(uint8_t(p.contract_month));
       player_leaves(w, idx, club_of[idx] >= 0 ? size_t(club_of[idx]) : SIZE_MAX, t.rating);
       club_of[idx] = -1;
+      if (w.players[idx].loan_owner == w.manager_club) user_leaver(idx);
     }
   // 7. The CPU agents' 1 July work after the renewals and the departures, before the build (probe 48 day 180: agents' draws before the
   // switch's development). Option off: the other switch-day deals of the behaviour model in their place.

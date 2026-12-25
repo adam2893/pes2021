@@ -52,7 +52,7 @@ constexpr int kCmdAcceptRenewal = 4;     // dispatcher case 4: AnswerNegotiation
 constexpr int kCmdRenewalOffer = 0x14;   // dispatcher case 0x14: the renewal creator (a3 = 0) and the commit, for `player`
 constexpr int kCmdExerciseBuyOut = 0x12;  // dispatcher case 0x12: UserClub_ExerciseBuyOutOption(contract_a)
 constexpr uint32_t kMsgDealList1 = 0x10C0009;  // SdComponent_PostDeal_A -> station -> TransferManager (mode 1, ExecuteDeal_B)
-constexpr uint32_t kMsgUserBuyout = 0x10C0017;  // TransferManager_PostMessage17: a kind-3 move of the user club (listeners not ported)
+constexpr uint32_t kMsgUserBuyout = 0x10C0017;  // TransferManager_PostMessage17: a kind-3 move of the user club
 
 struct UserCommand {
   int id = 0;
@@ -115,6 +115,14 @@ void commit_answer(World& w, const Contract& c);
 CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& cmd, DealsReport* r = nullptr,
                                pes::competition::Xorshift128* rng = nullptr);
 
+// UserClub_EmergencySigning (0x140EF8E30), at the end of the user club's handler for every player who leaves it (sale, exchange, end of a loan,
+// retirement, end of a contract; not a buy-out): with fewer than 11 players not on loan and fewer than 40 in all, the club signs the best
+// player without a club of the leaver's position group at once, a youth player (state 3) before a released one (state 2). The game writes the offer
+// itself (0x140F034D0), the agent agrees without a draw, the deal runs today (the joiner's training draws); one kEmergencySigning notice while
+// none lives, also when nobody is found. Returns the player signed. fidelity: static (no capture shows such a club).
+std::optional<uint32_t> emergency_signing(World& w, const MlTables& t, uint32_t leaver, pes::competition::Xorshift128& rng,
+                                          std::vector<std::string>& issues, DealsReport* r = nullptr);
+
 // TransferManager_RunDueDeals' mode-0 and mode-1 parts, in that order (0x140F17160): each queued deal with a live contract dated on or
 // before `today` executes (Mode0, or ExecuteDeal_B for the mode-1 queue) and leaves the queue; a deal with no live contract left is
 // dropped. Runs before the station's daily step.
@@ -128,16 +136,21 @@ void run_due_user_deals(World& w, const MlTables& t, uint32_t today, DealsReport
 // Invalid (nothing changes) when the list or index is out of range, as CloseSlot returns 0 then; an empty slot is closed with no effect.
 CommandReport end_negotiations(World& w, size_t list, size_t index, DealsReport* r = nullptr);
 
+// "Refuse the contract renewal" (0x140CC19D0, its dialog 0x15) on slot `index` of list 2: the player's entry state becomes kEntryNoRenewal (no offer of
+// the daily events, no better terms asked), he leaves both lists, and the talks end as by end_negotiations. Static.
+CommandReport refuse_renewal(World& w, size_t index, DealsReport* r = nullptr);
+
 // The messages of these actions (messages.h kPurchaseAccepted .. kTalksEndedByUser) are the negotiation screen's (0x140CC19D0), stored just before the
 // action: commands 3, 2 and 4, and end_negotiations. The bulk answer 0x140B865F0 (the sales chosen on the squad screen) stores kSaleAccepted after its
 // answer instead; the port has one sale command, so there kSaleAccepted always comes first.
 
-// The boxes of the squad screen's list window, stored when it closes (0x140B6F170): transfer-listed and loan-listed, record +0x148 bits 17 and 18; the
-// first box clears both. A player who is transfer-listed afterwards posts kTransferListed, changed or not. Invalid: not a player of the user club.
-// Not held: the window's third box and the first one's own mark (tracker slot bytes +12 and +13, readers not read).
+// The boxes of the squad screen's list window, stored when it closes (0x140B6F170): "refuse all" (the game's text), which clears the others;
+// transfer list; "only accept offers that exceed the market price"; loan list. The lists are record +0x148 bits 17 and 18, the other two
+// UserDeals::offer_policy. A player who is transfer-listed afterwards posts kTransferListed, changed or not. Invalid: not a player of the user club.
 struct PlayerListing {
-  bool none = false;
+  bool refuse_all = false;
   bool transfer = false;
+  bool above_value = false;
   bool loan = false;
 };
 CommandReport set_player_listing(World& w, uint32_t player, const PlayerListing& boxes);

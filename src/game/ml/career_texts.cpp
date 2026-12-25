@@ -26,6 +26,7 @@ TextValue text_of(const std::vector<TextTables::Name>& names, int key) {
 TextValue value(const TextTables& t, const Mail& m, int kind) {
   switch (kind) {
     case 0: return {Kind::Team, m.team};
+    case 1: return {Kind::Coach, 0};
     case 3: case 7: return {Kind::Player, m.players[0]};  // 7: all players of the mail
     case 5: return {Kind::Competition, m.reg};
     case 9: return text_of(t.injuries, m.code);
@@ -174,6 +175,8 @@ std::optional<Mail> mail_of(const World& w, const MlTables& t, const World::Mess
       return of_player(90);
     case msg::kClubRanking: out.team = m.team; out.number = m.w28; return mail(8);
     case msg::kReviewDone: return mail(9);
+    case msg::kEmergencySigning: if (m.team != w.manager_club) return std::nullopt; return mail(39);
+    case msg::kRequestRefused: out.team = m.team; return mail(31);
     case msg::kLowOfferValue: out.players = {m.a, m.b, m.c}; return mail(36);
     case msg::kFeeCapOffer: out.team = m.team; out.money = amount_of(m); return of_player(98);
     case msg::kFreeAgreement: out.team = m.team; return of_player(99);

@@ -48,7 +48,6 @@ int main() {
   w.teams[1].competitions[14] = {155, 33, 30, 20, 3, 7, 9, 61, 25, -2};  // a gap before it: slots keep their positions
   Match m; m.record = 4; m.reg = 17; m.goals.pen_home = 5; m.rules.extra_time = true; m.lineup[1] = {0, 2}; m.hour = 20;
   w.matches.push_back(m);
-  w.user_history.resize(1); w.user_history[0].lineup[33] = {0x1234567890ull, 7};
   calendar_add(w, 0x19, 0x1E060714); w.reg_teams[105] = {1, 2}; w.squad_meter[2] = 100;
   w.reg_words[3].below = 4; w.reg_words[3].next = 4; w.venue.pairs.push_back({300, 2, 9}); w.league_keys.push_back({30, {5, 6}});
   w.finance.loaded = true; w.finance.month_income = -(1LL << 40); w.finance.entries.push_back({8, 3, 100, 2, 1, true});
@@ -77,7 +76,6 @@ int main() {
         l.teams[1].competitions[14].away_wins == 9 && l.teams[1].competitions[14].goals_against == 25 && l.teams[1].competitions[14].away_goals == -2);
   CHECK(l.dev[2].pairs[0] == -100 && l.dev[2].f[0x7F] == -7 && l.dev[2].phase_mark == 0x12);
   CHECK(l.matches.size() == 1 && l.matches[0].goals.pen_home == 5 && l.matches[0].rules.extra_time && l.matches[0].lineup[1].size() == 2);
-  CHECK(l.user_history.size() == 1 && l.user_history[0].lineup[33].ref == 0x1234567890ull && l.user_history[0].lineup[33].rating == 7);
   CHECK(!l.club_team_lineup && l.manager_club == 0x4001 && l.season_month == 7 && l.objective_latch[88] == 1 && l.renew_thr[23] == -1 &&
         l.renew_thr_set);
   CHECK(l.agents.layers[3].clubs.size() == 1 && l.agents.layers[3].set == 4 && l.agents.layers_built && l.agents.index.built && l.agents.difficulty == 2);

@@ -41,7 +41,7 @@ struct Answer {
   const Contract* prev = nullptr;  // the previous round's contract (sub_140EE2A00(neg, any kind, back 1)); nullptr: one round
 };
 
-// ComAgent_AnswerGuard (0x140F2D830) for the user club buying, answer kind k (agent +0xAE8 is 0 outside the club pass's flush: probable).
+// ComAgent_AnswerGuard (0x140F2D830) for the user club buying, answer kind k; agent +0xAE8, which makes it agree at once, is `agreed` of answer_offer.
 // `anchor`: the negotiation's +24 contract handle (sub_140F2C0E0 is its getter), which the last test reads. The exercise sets it to the
 // loan TeamContract (session 118); for the other producers the port uses the round's contract (their +24 is not read).
 bool answer_guard(const World& w, const Contract& c, uint32_t player, int k, const Contract* anchor, uint32_t today) {
@@ -81,7 +81,7 @@ int step_counter_or_decide(const World& w, const Contract& c, uint32_t player, b
 }
 
 Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, const Contract& c, uint32_t today,
-                    pes::competition::Xorshift128& rng, const Contract* anchor) {
+                    pes::competition::Xorshift128& rng, const Contract* anchor, bool agreed) {
   Answer a;
   auto unsupported = [&](std::string why) { a.kind = Answer::Kind::Unsupported; a.why = std::move(why); return a; };
   const uint32_t player = contract_player(c);
@@ -114,7 +114,7 @@ Answer answer_offer(const World& w, const MlTables& t, const Negotiation& n, con
   const bool renewal = is_user_renewal(w, c);
   const int k = renewal ? 2 : n.rounds.back().kind == 1 ? 0 : 1;
   // d. ComAgent_AnswerGuard.
-  if (answer_guard(w, c, player, k, anchor, today)) { a.outcome = 3; return a; }
+  if (agreed || answer_guard(w, c, player, k, anchor, today)) { a.outcome = 3; return a; }
   // e. Negotiation_AnswerRoundIndex (0x140EE6B30): the rounds index (kind 1 rounds / 2, every other kind (rounds - 1) / 2).
   const uint32_t rounds = uint32_t(n.rounds.size());
   if ((k == 1 ? rounds >> 1 : (rounds - 1) >> 1) > 3) { a.outcome = 2; return a; }
@@ -288,7 +288,7 @@ bool settle_exchange(World& w, const MlTables& t, const Negotiation& n, const Co
 // ComAgent_SendNegotiation (0x140F94600). `stage` = the agent list the entry came from (0..3): the contract kind for a kind-1 round, the
 // contract kind + 2 for a kind-2 round to the CPU (A7 I4b reading 1.2); only the status 3 / 4 excluded test reads it.
 void send(World& w, const MlTables& t, const Negotiation& n, uint32_t today, pes::competition::Xorshift128& rng, DealsReport* r,
-          std::vector<std::string>* issues, int stage, const Contract* anchor = nullptr) {
+          std::vector<std::string>* issues, int stage, const Contract* anchor = nullptr, bool agreed = false) {
   if (n.rounds.empty()) return;
   Contract* c = find_mut(w.deals.station, n.rounds.back().contract);
   if (!c || c->kind >= 4) return;
@@ -299,7 +299,7 @@ void send(World& w, const MlTables& t, const Negotiation& n, uint32_t today, pes
     if (sale_object_present(w) && !answer_round_deadline(w, today)) {
       a = Answer{Answer::Kind::Unsupported, 0, -1, false, "answer: the posted round's date needs events 5 and 8 (not held)"};
     } else {
-      a = answer_offer(w, t, n, *c, today, rng, anchor);
+      a = answer_offer(w, t, n, *c, today, rng, anchor, agreed);
     }
     if (a.kind == Answer::Kind::Unsupported) {
       if (issues) issues->push_back(a.why + " (contract " + std::to_string(c->id) + "; no draw, nothing posted; RNG not the game's from here)");
@@ -411,7 +411,7 @@ bool agent_lists_empty(const UserDeals& d) {
 }
 
 void deliver_negotiation(World& w, const MlTables& t, const Negotiation& n, uint32_t today, pes::competition::Xorshift128* rng,
-                         DealsReport* r, std::vector<std::string>* issues, const Contract* anchor) {
+                         DealsReport* r, std::vector<std::string>* issues, const Contract* anchor, bool agreed) {
   if (n.rounds.empty() || n.rounds.back().kind > 2) return;
   const bool to_cpu = n.rounds.back().kind == 2;  // ComAgent_RunDealStep (0x140F95A80), A7 I4b reading 1.2
   const Contract* c = find_contract(w.deals.station, n.rounds.back().contract);
@@ -421,7 +421,7 @@ void deliver_negotiation(World& w, const MlTables& t, const Negotiation& n, uint
   const int stage = c->kind + (to_cpu ? 2 : 0);
   if (to_cpu) agent_store(w.deals, n);
   if (n.rounds.back().date_b == today) {
-    if (rng) { send(w, t, n, today, *rng, r, issues, stage, anchor); return; }
+    if (rng) { send(w, t, n, today, *rng, r, issues, stage, anchor, agreed); return; }
     if (issues) issues->push_back("answer: due today but no RNG was given; queued for the day's SendDueNegotiations instead");
   }
   w.deals.agent_lists[size_t(stage)].push_back(n);

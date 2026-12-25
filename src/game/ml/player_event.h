@@ -17,12 +17,11 @@
 // 0x140F649C0, fed with the user club's recorded match records; hooks.manager may still supply them (tests).
 // Type 16 (probe 49, synthetic_type16 in tests/game/player_event_test.cpp; probe 49 days 216..272: 68 of 68 draws match and no eligible roll candidate missed): window 3..8 and |days(contract end, today)| < 366; the user
 // club's tracker entry date is the EditData contract end. Tracker membership is taken to be the candidate list (probable).
-// NOT derivable from EditData (hooks): the tracker slots behind type 10 (UserClub_TrackerSlots 0x140EEE6A0: the user
-// club's per-player negotiation state, written by user actions; dump script tests/behaviour/cdb/mlswap/ds49.txt), the user
-// lineup test 0x140EE9BB0, the map that keeps a matured record alive (mode+0x250) and the validity test 0x140F65FD0.
+// The rest is not in EditData (hooks): the user's tracker, the agent's deal queue (mode +0x250) and the validity test 0x140F65FD0. The day step
+// supplies them from the career (ml/player_event_career.h, ml/player_event_pick.h).
 // Conditions read from code 2026-11-14 (0x140F5EBB0..0x140F5FA90; array index -> function from the vtables, see kOrder): 3 =
 // transfer-listed, 15 = league complete and meter byte > 99, 21 = never in a 2021+ calendar; the rest combine a tracker slot
-// flag or a manager list with listed bits and stay on the `manager` hook. No capture has a listed player, so 1-6, 11, 12, 14, 17, 20 and 21 are
+// flag or a manager list with listed bits and ask the `manager` hook. No capture has a listed player, so 1-6, 11, 12, 14, 17, 20 and 21 are
 // never drawn in the 1303 + 312 logged draws and are untested against the game.
 #pragma once
 #include <array>
@@ -68,7 +67,7 @@ struct PlayerEventDay {
   std::map<int, uint32_t> event_date;     // calendar event type -> date of its first table entry (Date_FromMonthDay)
   bool today_has_event_5_or_8 = false;    // FUN_141577aa0
   bool yesterday_has_event_5_or_8 = false;  // FUN_140f2d6f0: clears the whole pending list
-  bool user_league_complete = false;      // Competition_Regulation_IsComplete(FUN_140f65af0): type 15 (and 14, 17) need it; which regulation that is stays a hook (see player_event.cpp)
+  bool user_league_complete = false;      // Competition_Regulation_IsComplete of the manager club's league (0x140F65AF0): type 15
   int deadline_hours = 0;                 // World::deadline_hours; read only when today has event 5 or 8 (PlayerEvent_RollHelper 0x140F62A00)
 };
 
@@ -117,8 +116,8 @@ struct PlayerEventHooks {
   std::function<bool(int type, uint32_t player)> manager;      // mode-object state for types 8, 9, 10, 13, 16; null = false
   // Rest of the state mode, all null = the default in brackets.
   std::function<bool(uint32_t player)> in_scope;               // still user club or state 3 at cleanup [true]
-  std::function<bool(uint32_t player)> matured_gone;           // matured record dropped at cleanup (mode+0x250 map) [false]
-  std::function<bool(uint32_t player)> in_lineup;              // 0x140EE9BB0: a pending record is cancelled without a draw [false]
+  std::function<bool(uint32_t player)> matured_gone;           // matured record dropped at cleanup: no talks and no queued offer about him [false]
+  std::function<bool(uint32_t player)> in_exchange;            // 0x140EE9BB0: offered in exchange: a waiting record ends without a draw [false]
   std::function<bool(uint32_t player, int type)> valid_hit;    // 0x140F65FD0, after a hit and after a maturity draw [true]
   // Roll's hit order after the param draw (0x140F62770; A7 I2a): the record value, PlayerEvent_PickClubs, the picked clubs appended to the
   // manager's excluded list, then the drop when club0 is invalid or the validity test fails. Set: replaces valid_hit at the hit (the

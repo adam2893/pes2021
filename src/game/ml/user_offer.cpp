@@ -327,7 +327,7 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
   }
   if (w.manager_club == kNoTeam || cmd.buyer != w.manager_club)
     return refuse(R::Unsupported, "offer: the buyer is not the user club (the CPU-buyer draft and list 1 are not covered by U1)");
-  if (!w.scout) return refuse(R::Unsupported, "offer: the scout records (World::scout) are not held: UserOffer_IsScoutedPlayer cannot run");
+  if (!w.scout && !cmd.emergency) return refuse(R::Unsupported, "offer: the scout records (World::scout) are not held: UserOffer_IsScoutedPlayer cannot run");
   const uint32_t today = w.date;
   scout::DayCalendar cal(w, false, rep.issues);
   const Player& pl = w.players[p];
@@ -414,13 +414,13 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
     return rep;
   }
   if (list != 0) return refuse(R::Unsupported, "offer: list " + std::to_string(list) + " submit (not the user buying) not covered by U1");
-  const std::optional<uint32_t> deadline = offer_round_deadline(w, cal, today, rep.issues);
+  const std::optional<uint32_t> deadline = cmd.emergency ? today : offer_round_deadline(w, cal, today, rep.issues);
   if (!deadline) return refuse(R::Unsupported, "offer: the round deadline is not computable");
   // The offer-table entry's values (UserClubTracker_OfferTableAdd): cap for the player's own club (loan club when on loan), the flag.
   const uint32_t own = on_loan(pl) ? pl.loan_owner : pl.team0;
-  const std::optional<int32_t> entry_cap = offer_fee_cap(w, t, p, own);
+  const std::optional<int32_t> entry_cap = cmd.emergency ? 0 : offer_fee_cap(w, t, p, own);
   if (!entry_cap) return refuse(R::Unsupported, "offer: the offer-table cap needs an asking price (not held)");
-  const bool entry_flag = offer_scouted(w, p);
+  const bool entry_flag = !cmd.emergency && offer_scouted(w, p);
 
   // ---- 3. Commit: register in draft order, one negotiation per contract, one slot appended to list 0. ----
   TrackerSlot slot;
@@ -442,12 +442,12 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
   }
   const std::vector<Negotiation> posted = slot.negotiations;
   w.deals.lists[0].push_back(std::move(slot));
-  for (OfferEntry& e : w.deals.offers)
+  if (!cmd.emergency) for (OfferEntry& e : w.deals.offers)
     if (e.empty()) { e = OfferEntry{ref_of(w, p), *entry_cap, uint8_t(entry_flag ? 1 : 0)}; break; }
   rep.deadline = *deadline;
   rep.result = R::Done;
   // ---- 4. Delivery to the CPU agent (U2a, ml/user_answer.h), in post order once the submit is complete. ----
-  for (const Negotiation& n : posted) deliver_negotiation(w, t, n, today, rng, r, &rep.issues);
+  for (const Negotiation& n : posted) deliver_negotiation(w, t, n, today, rng, r, &rep.issues, nullptr, cmd.emergency);
   return rep;
 }
 

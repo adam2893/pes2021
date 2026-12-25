@@ -243,8 +243,6 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
   {
     Writer& w = comp("misc");
     w.i(W.cpu_club_budgets);
-    w.i(int64_t(W.user_history.size()));
-    for (const auto& m : W.user_history) for (const auto& s : m.lineup) { w.i(int64_t(s.ref)); w.i(s.rating); }
     w.vec_i(W.venue.stadiums);
     w.i(int64_t(W.venue.pairs.size())); for (const auto& p : W.venue.pairs) { w.i(p.stadium); w.i(p.kind); w.i(p.weight); }
     w.i(int64_t(W.nation_ranking.size())); for (const auto& [a, b] : W.nation_ranking) { w.i(a); w.i(b); }
@@ -323,6 +321,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
       w.i(int64_t(W.deals.entry_state.size()));
       for (const auto& [p, st] : W.deals.entry_state) { w.i(p); w.i(st); }
       for (const uint32_t p : W.deals.asked_better) w.i(p);
+      for (const auto& [p, policy] : W.deals.offer_policy) { w.i(p); w.i(policy); }
       w.i(W.deadline_hours); w.i(W.deadline_started); w.i(W.renewal_setting);
     }
     // A7 path U1: the offer terms of the station's contracts and the five-entry offer table. Each present only once non-default, so runs

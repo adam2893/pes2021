@@ -187,7 +187,6 @@ template <class A> void f(A& a, pes::team::DevSamplePlayer& d) {
   fields(a, d.present, d.user_club, d.state, d.phase, d.bucket, d.progress, d.f, d.pairs, d.phase_mark);
 }
 template <class A> void f(A& a, ManagerLineupSlot& s) { fields(a, s.ref, s.rating); }
-template <class A> void f(A& a, ManagerMatch& m) { f(a, m.lineup); }
 template <class A> void f(A& a, CalendarSlot& s) { fields(a, s.type, s.param, s.date); }
 template <class A> void f(A& a, PendingEvent& e) { fields(a, e.player, e.type, e.param, e.date, e.matured, e.clubs, e.value); }
 template <class A> void f(A& a, PlayerEventState& s) { f(a, s.pending); }
@@ -230,7 +229,7 @@ template <class A> void f(A& a, TrackerSlot& s) { f(a, s.negotiations); }
 template <class A> void f(A& a, UnsupportedBoundary& b) { fields(a, b.date, b.contract); }
 template <class A> void f(A& a, UserDeals::Posted& p) { fields(a, p.negotiation, p.group, p.user_club); }
 template <class A> void f(A& a, UserDeals& d) {
-  fields(a, d.station, d.lists, d.entry_state, d.asked_better, d.queued, d.queued_b, d.offers, d.agent_lists, d.first_unsupported, d.entries, d.loaned_in, d.loaned_out,
+  fields(a, d.station, d.lists, d.entry_state, d.asked_better, d.offer_policy, d.queued, d.queued_b, d.offers, d.agent_lists, d.first_unsupported, d.entries, d.loaned_in, d.loaned_out,
          d.entries_known, d.agent_posted);
 }
 template <class A> void f(A& a, World::ManagerStreaks& s) { fields(a, s.league_wins, s.wins, s.league_losses, s.losses); }
@@ -257,7 +256,7 @@ template <class A, class T> void f(A& a, std::optional<T>& o) {
 }
 // Every World field in declaration order, except scene_wait (save refuses while a scene is open) and the process-lifetime state (world_save.h), which follows in a session snapshot only.
 template <class A> void f(A& a, World& w) {
-  fields(a, w.teams, w.players, w.club_team_lineup, w.cpu_club_budgets, w.manager_club, w.club_job, w.national_job, w.dev, w.matches, w.user_history, w.calendar, w.own_fake_slots,
+  fields(a, w.teams, w.players, w.club_team_lineup, w.cpu_club_budgets, w.manager_club, w.club_job, w.national_job, w.dev, w.matches, w.calendar, w.own_fake_slots,
          w.day_matches, w.reg2_teams, w.regs, w.reg_words, w.venue, w.nation_ranking, w.club_ranking, w.club_rank_points, w.last_results, w.awards, w.monthly_eleven, w.players_of_year, w.coaches, w.recent_coaches, w.coach_moves, w.coach_of_year, w.squad_meter, w.reg_teams,
          w.league_keys, w.finance, w.training, w.training_hold_key, w.messages, w.treble_noted, w.scenes, w.scenes_day, w.title_races, w.followers, w.job, w.manager_offers, w.objectives, w.scene_active, w.streaks, w.entry_keys, w.next_entrants, w.club_rank_byte, w.date, w.duty_from,
          w.august_start, w.season_month, w.year, w.day, w.agents.difficulty, w.scout, w.contract_gate, w.season_start, w.user_wake_date, w.deals, w.deadline_hours, w.deadline_started, w.renewal_setting, w.transfer_stops, w.player_events, w.agents.deal_queue,

@@ -2,7 +2,8 @@
 """Spec: the readers of the ML General Settings under emulation, for every menu value, on EditData dumps of normal play (settings audit, row 29).
 
   status  Calendar_TransferWindowStatus (0x14150D990): each date of a year from the dump's day, stops 0 / 1 / 5 / 31, against
-          ml::event_day_status. The match part (0x14151CC70, "a match of the user's on that day") is answered with "none" on both sides.
+          ml::event_day_status. The match part (0x14151CC70) is answered with "none" on both sides.
+  turn    Calendar_IsWindowMonthTurn (0x141577530) with every date of a year as today, against ml::window_month_turn; the match part runs.
   gate    ComAgent_DailyWorkGate (0x141571900) with the first-window byte 1 and 0, against World::scene_active && ml::first_window_open.
   terms   what the negotiation byte (0..4) adds inside UserClub_RenewalScore, ComAgent_PlayerAcceptBase and ComAgent_ClubAcceptBase: the value
           minus the value at setting 2. The callees that read the agents' club plans and
@@ -25,7 +26,7 @@ from pesemu import Emu  # noqa: E402
 from state import Capture, define_mode_manager, define_static_globals, map_editdata  # noqa: E402
 
 BASE = 0x7FF4DA750010  # any base: the functions reach EditData through the owner global, a stale pointer would stop the run
-STATUS, GATE, MATCH_PART = 0x14150D990, 0x141571900, 0x14151CC70
+STATUS, GATE, MATCH_PART, TURN = 0x14150D990, 0x141571900, 0x14151CC70, 0x141577530
 SCORE, PLAYER_BASE, CLUB_BASE = 0x140F7F230, 0x140F7E320, 0x140F7EB40
 PLAN_CALLEES = {0x140F7D4D0: 'ComAgent_ClubPlanByteTerm', 0x140F7CB50: 'ComAgent_PlanFlagWeightTerm', 0x140F7CC70: 'plan flags of a player',
                 0x140F7C240: 'morale minus squad meter', 0x140F7C100: 'league slot term', 0x140F7C310: 'related club term', 0x140EE9800: 'offer scouted',
@@ -65,6 +66,14 @@ def main() -> None:
         # negotiation terms first (their own replacements), then the calendar functions
         t0 = struct.unpack_from('<I', edit, TODAY)[0]
         day0 = datetime.date(t0 & 0xFFFF, t0 >> 16 & 0xFF, t0 >> 24)
+        for (_, d), v in want['turn'].items():
+            put(TODAY, '<I', d)
+            e.write(date, struct.pack('<I', d))
+            got = run(TURN, date)
+            total['turn ' + ('stopped' if got is None else 'equal' if (got & 0xFF) == int(v) else 'DIFFERENT')] += 1
+            if got is not None and got & 0xFF: total['turn days'] += 1
+            if got is not None and (got & 0xFF) != int(v) and total['turn DIFFERENT'] <= 8: print('  turn %08X: game %d, port %s' % (d, got & 0xFF, v))
+        put(TODAY, '<I', t0)
         e.replace(MATCH_PART, zero)
         for (stops, d), v in want['status'].items():
             put(STOPS, '<I', stops)

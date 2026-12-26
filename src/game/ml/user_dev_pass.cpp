@@ -14,15 +14,14 @@ namespace {
 
 World::TrainingEntry* entry_of(World& w, uint32_t idx) { return const_cast<World::TrainingEntry*>(find_training_entry(w, idx)); }
 
-// FUN_14150D990's result in 1..2 on `date`: a user-club match on the day (FUN_14151CC70; with flag 1 any match dated that day, with flag
-// 0 one not yet played) or the day's events (ml::event_day_status; the August-start flag only turns 2 into 1, so it does not matter here) or
-// a season-event day.
-bool window_status(const World& w, const MlTables& t, uint32_t date, bool flag) {
-  for (const Match& m : w.matches) {
-    if (m.date != date || (!flag && m.played)) continue;
-    const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
-    if (h && a && (h->user || a->user)) return true;
-  }
+// Calendar_TransferWindowStatus (0x14150D990) gives 1 or 2 on `date`: a match of any two known teams on the day (Calendar_DayMatches_Status
+// 0x14151CC70: 1, and 2 when it is the manager's; with `today` any match in that day's row of the calendar, whatever its year, else one of
+// the date not yet played), or the day's events
+// (ml::event_day_status; the August-start flag only turns 2 into 1, so it does not matter here), or a season-event day.
+bool window_status(const World& w, const MlTables& t, uint32_t date, bool today) {
+  constexpr uint32_t kNone = pes::competition::kInvalidTeamHandle;
+  for (const Match& m : w.matches)
+    if ((today ? m.date >> 16 == date >> 16 : m.date == date && !m.played) && m.home != kNone && m.away != kNone) return true;
   return event_day_status(w, date, w.duty_from, w.august_start) != 0 || season_event_day(t, date);
 }
 

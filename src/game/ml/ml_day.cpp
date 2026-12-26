@@ -1239,12 +1239,13 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // The user club's per-match income, owner reward and stage prizes (ML_Finance_DailyUpdate runs with the date the step
   // starts from: the 27 June owner reward of probe 40 appears in the 26 -> 27 June step, event 0x20 on day 176).
   // ML_Finance_DailyUpdate (0x14133DA00) is in region D1 (0x1413054B5): skipped while the August-start flag is set, the monthly
-  // settlement below with it (both come from the one call; the settlement's month-turn rule is this port's approximation).
+  // settlement below with it (both come from the one call, so the month's turn is asked for the date the step starts from).
   // ML_FameAwards_OnEvent runs just before it, in the same region.
   if (!august_step) popularity_awards_day(w, t);
   if (w.finance.loaded && !august_step) settle_user_finance(w, t, w.day);
   old_boys_day(w, t);
   messages_driver_day(w);
+  const bool month_turn = window_month_turn(w, t);  // Calendar_IsWindowMonthTurn
   const uint32_t old_month = w.date >> 16 & 0xFF;
   const uint32_t old_date = w.date;
   w.date = found ? next_date : date_from_day_number_impl(today + 1);
@@ -1262,7 +1263,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       coach_moves_day(w, t, dd, rng);
     });
   }
-  // Monthly settlement (ML_Finance_DailyUpdate -> 0x14133C7E0) when the step reaches a new month: item 5 gains the
+  // Monthly settlement (ML_Finance_DailyUpdate -> 0x14133C7E0) on the last stop of a month: item 5 gains the
   // user squad's Finance monthly income (0x14153A010), every pending item goes to its budget and is reset, the
   // transfer budget is snapshotted and the wage headroom stored. probe 40/42/43: transfer budget exact on 3 of 3
   // replayed month starts, wage budget exact on probe 114 (31 December 2023 to 1 January 2024), where the pending expense +0x16EF2B4 is
@@ -1270,7 +1271,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // (FUN_14153BFF0, read: 1 + 0.1 x lineup appearances of trait-9 players this month; ported below, unverified: the World has no
   // appearances). The headroom is wage_headroom (loans and pending signings, B6 F2); prize money is credit_user_result.
   w.finance.month_settled = false;
-  if (w.finance.loaded && !august_step && !w.job.took_over && (w.date >> 16 & 0xFF) != old_month && t.finance.complete())
+  if (w.finance.loaded && !august_step && !w.job.took_over && month_turn && t.finance.complete())
     if (const Team* u = w.user_team()) {
       auto& f = w.finance;
       int64_t sum = 0, wages = 0;

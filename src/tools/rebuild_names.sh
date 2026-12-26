@@ -15,7 +15,7 @@ mkdir -p logs
 echo "1/6 seed_db";            "$PY" -I src/tools/seed_db.py "$EXE" "$PESRECOMP" db/functions.sqlite > logs/seed_db.log
 echo "2/6 classify_relocated"; "$PY" -I src/tools/classify_relocated.py "$EXE" "$PESRECOMP/tools" db/functions.sqlite db/relocated_ordinary.tsv > logs/classify_relocated.log; grep "^relocated_body" logs/classify_relocated.log
 echo "3/6 signatures";         "$PY" -I src/tools/sigs.py make "$EXE" "$PESRECOMP" db/functions.sqlite | tee logs/sigs.log | head -1
-echo "4/6 ghidra names";       "$PY" src/tools/ghidra_apply_names.py "$PESRECOMP" > logs/ghidra_apply.log 2>&1 || { tail -5 logs/ghidra_apply.log; exit 1; }
+echo "4/6 ghidra names";       "$PY" src/tools/ghidra_apply_names.py "$PESRECOMP" "$PRIVATE/pc/ghidra-project" > logs/ghidra_apply.log 2>&1 || { tail -5 logs/ghidra_apply.log; exit 1; }
 grep '^{' logs/ghidra_apply.log
 echo "5/6 coverage";           python3 -I src/tools/check_names.py
 echo "port status (guide 10.5):"

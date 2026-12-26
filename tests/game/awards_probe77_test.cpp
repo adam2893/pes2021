@@ -102,7 +102,7 @@ int main(int argc, char**) {
     }
     if (w.monthly_eleven.reg >= 0) {
       w.date = w.monthly_eleven.date;
-      const auto port = pes::ml::month_eleven(w, t, w.monthly_eleven.reg);
+      const auto port = pes::ml::month_eleven(w, w.monthly_eleven.reg);
       ++months; months_ok += port == w.monthly_eleven.entries;
       if (verbose && port != w.monthly_eleven.entries)
         for (size_t i = 0; i < std::max(port.size(), w.monthly_eleven.entries.size()); ++i) {

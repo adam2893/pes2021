@@ -402,7 +402,7 @@ std::vector<World::Award> season_awards(const World& w, const CompetitionTables&
   return table;
 }
 
-std::vector<World::Award> month_eleven(const World& w, const MlTables&, int reg) {
+std::vector<World::Award> month_eleven(const World& w, int reg) {
   std::vector<World::Award> table;
   const World::RegWords* r = reg_of(w, reg);
   if (!r) return table;
@@ -422,7 +422,7 @@ std::vector<World::Award> month_eleven(const World& w, const MlTables&, int reg)
 }
 
 void awards_day(World& w, const MlTables& t) {
-  if (const int reg = month_over(w); reg >= 0) w.monthly_eleven = {reg, w.date, month_eleven(w, t, reg)};
+  if (const int reg = month_over(w); reg >= 0) w.monthly_eleven = {reg, w.date, month_eleven(w, reg)};
 
   // FinishCheck and SplitCheck: today's regulations, then the league whose phases are all over. The parents the game puts in for groups and for
   // the parts of a two-part league give no awards.

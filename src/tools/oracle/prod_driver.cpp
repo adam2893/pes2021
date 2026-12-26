@@ -977,7 +977,7 @@ int dayrules(const char* edit, const char* exe) {
       std::vector<ml::World::Award> rows;
       if (cmd == "month") {
         w.date = w.monthly_eleven.date;
-        rows = ml::month_eleven(w, t, reg);
+        rows = ml::month_eleven(w, reg);
       } else if (ml::gives_awards(t.competitions, reg)) {
         bool any = false;
         const uint32_t today = w.date;

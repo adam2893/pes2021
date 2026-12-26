@@ -28,6 +28,9 @@ struct AuditRun {
   // IA2 (docs/ia2-scripted-user-criteria-2026-12-14.md): the scripted user scenario (audit_script.h), run as steps of one day each with the
   // script applied between them; empty = the single run_until call of every other policy. Implies the player-event offers.
   std::string script;
+  // How a fresh career was created, for the run written down as typed commands (PES_AUDIT_COMMANDS).
+  struct Fresh { uint32_t club, seed, coach; int level; };
+  std::optional<Fresh> fresh;
 };
 
 int audit_main();

@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "formats/ftex/ftex.h"
+#include "career_cli.h"
 #include "group_cli.h"
 #include "season_cli.h"
 #include "construct_cli.h"
@@ -134,7 +135,8 @@ static bool snapshot(SDL_GPUDevice* gpu, SDL_GPUTexture* src, uint32_t sw, uint3
 
 int main(int argc, char** argv) {
     long max_frames = -1;
-    const char *data_dir = nullptr, *show = nullptr, *snap_path = nullptr, *season = nullptr, *keys = nullptr, *groups = nullptr, *records = nullptr, *knockouts = nullptr, *continental = nullptr, *kick = nullptr;
+    const char *data_dir = nullptr, *show = nullptr, *snap_path = nullptr, *season = nullptr, *keys = nullptr, *groups = nullptr, *records = nullptr, *knockouts = nullptr, *continental = nullptr, *kick = nullptr, *saves = nullptr, *script = nullptr, *language = nullptr;
+    bool career = false;
     for (int i = 1; i + 1 < argc; ++i) {
         if (std::strcmp(argv[i], "--frames") == 0) max_frames = std::strtol(argv[i + 1], nullptr, 10);
         if (std::strcmp(argv[i], "--data") == 0) data_dir = argv[i + 1];
@@ -147,6 +149,32 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--knockouts") == 0) knockouts = argv[i + 1];
         if (std::strcmp(argv[i], "--continental") == 0) continental = argv[i + 1];
         if (std::strcmp(argv[i], "--kick") == 0) kick = argv[i + 1];
+        if (std::strcmp(argv[i], "--saves") == 0) saves = argv[i + 1];
+        if (std::strcmp(argv[i], "--script") == 0) script = argv[i + 1];
+        if (std::strcmp(argv[i], "--language") == 0) language = argv[i + 1];
+    }
+    for (int i = 1; i < argc; ++i) career = career || std::strcmp(argv[i], "--career") == 0;
+    if (career) {  // a career in the terminal (docs/career-program.md): no window, no SDL init
+        if (!data_dir) {
+            std::fprintf(stderr, "--career needs --data <dir>, the Data folder of the installed game\n");
+            return 2;
+        }
+        pes::platform::CareerProgram p{data_dir, saves ? saves : "", script ? script : ""};
+        if (language) p.language = language;
+        for (int i = 1; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--plain") == 0) p.editing = false;
+            if (std::strcmp(argv[i], "--no-log") == 0) p.log = false;
+        }
+        if (!saves) {  // the place the system gives a program for its files
+            char* own = SDL_GetPrefPath("pes_host", "career");
+            if (!own) {
+                std::fprintf(stderr, "no folder for the saves (%s); name one with --saves <dir>\n", SDL_GetError());
+                return 1;
+            }
+            p.saves_dir = own;
+            SDL_free(own);
+        }
+        return pes::platform::run_career(p);
     }
     for (int i = 1; i + 2 < argc; ++i)
         if (std::strcmp(argv[i], "--construct") == 0) {  // headless: --data <dir> --construct <base dump> <club id> (hybrid World, K5w)

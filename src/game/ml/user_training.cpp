@@ -165,10 +165,41 @@ bool training_init(World& w, uint32_t idx, const pes::team::SeasonDevTables& sea
   return made;
 }
 
+namespace {
+
+World::TrainingEntry* own_entry(World& w, uint32_t player) { return const_cast<World::TrainingEntry*>(find_training_entry(w, player)); }
+
+}  // namespace
+
+bool training_kind_allowed(const World& w, uint32_t player, int kind, const TrainingTables& tt) {
+  if (player >= w.dev.size() || kind < 0 || kind > 21) return false;
+  return kind == 0 || std::any_of(tt.kind_positions.begin(), tt.kind_positions.end(),
+                                  [&](const auto& row) { return row[0] == kind && w.dev[player].f[size_t(row[1])] > 0; });
+}
+
+bool set_training_kind(World& w, uint32_t player, int kind, const TrainingTables& tt) {
+  World::TrainingEntry* own = own_entry(w, player);
+  if (!own || !training_kind_allowed(w, player, kind, tt)) return false;
+  own->kind = kind;
+  return true;
+}
+
+bool set_focused_training(World& w, uint32_t player, const std::array<int, 7>& points) {
+  World::TrainingEntry* own = own_entry(w, player);
+  int left = kFocusPoints;
+  for (const int p : points) {
+    if (p < 0 || p > left) return false;
+    left -= p;
+  }
+  if (!own) return false;
+  own->kind = kFocusedTraining;
+  for (size_t i = 0; i < points.size(); ++i) own->weights[i] = int8_t(points[i]);
+  own->b103 = uint8_t(left);
+  return true;
+}
+
 bool set_skill_training(World& w, uint32_t player, int field) {
-  World::TrainingEntry* own = nullptr;
-  for (auto& e : w.training)
-    if ((e.ref >> 32) != 0 && uint32_t(e.ref & 0xFFFF) == player && player < w.players.size() && w.players[player].id30 == uint32_t(e.ref >> 32)) own = &e;
+  World::TrainingEntry* own = own_entry(w, player);
   if (!own || field < 60 || field > kNoSkill || (field != kNoSkill && w.dev[player].f[size_t(field)] != 0)) return false;
   for (auto& e : w.training) e.skill = kNoSkill;
   own->skill = field;

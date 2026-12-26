@@ -1,0 +1,36 @@
+// A career as a person plays it, whatever shows it: a terminal, menus or a test. The order of things at a stop is here, once for every host:
+// the step, the deadline day's hours, the scenes, then the manager's commands. No screen, file or clock is known here.
+#pragma once
+#include <cstdint>
+#include <optional>
+
+#include "competition/league_order.h"
+#include "competition/xorshift_alt.h"
+#include "ml/ml_day.h"
+#include "ml/season_run.h"
+
+namespace pes::ml {
+
+struct Career {
+  World world;
+  // Both belong to the running program, not to the career: a career loaded in it goes on with them (keep_process_state, ml/world_save.h).
+  pes::competition::Xorshift128 rng;
+  pes::competition::XorshiftAlt alt;
+};
+
+// The options of a played career: career_options, his own matches simulated.
+// shortcut: until the match engine plays them (docs/ml-me-interface.md).
+MlOptions played_options(Career& c);
+
+// On to the next stop, at the latest to `until`. Nothing happens while a scene waits (RunReport::waiting_scene) or a dismissed manager has to choose
+// a club (must_choose_club). At the new stop a deadline day's hours begin and its first scene is judged: waiting_scene is that of the new stop.
+RunReport career_next(Career& c, const MlTables& t, uint32_t until, const RunObserver& observe = {});
+
+// The scene that waits at this stop, -1 for none. Scenes are judged once per date, so asking again changes nothing.
+int career_scene(Career& c, const MlTables& t);
+
+// A command of the manager (its dispatcher id) has run. On the deadline day it takes its hours, and as long as some are left the clubs work through
+// the day once more. Returns the hours left; nothing on any other day. At 0 the day is over: the host goes on with career_next at once, as the game does.
+std::optional<uint32_t> career_command_ran(Career& c, const MlTables& t, int command, DayReport* pass = nullptr);
+
+}  // namespace pes::ml

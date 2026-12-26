@@ -129,7 +129,12 @@ void user_club_move(World& w, const UserMoveRecord& m, DealsReport* r) {
   post_message(w, player_message(w, msg::kPlayerJoinedNote, m.player));
 }
 
-bool negotiation_alive(const World& w, size_t list, uint32_t player) {
+namespace {
+
+// What decides the state of a player's talks (0x140EE61B0): the contract status of the first slot about him, and whether its round is one the
+// manager decides. Nothing without a slot.
+struct TalksStatus { int status = 0; bool own_round = false; };
+std::optional<TalksStatus> talks_status(const World& w, size_t list, uint32_t player) {
   const ContractStation& s = w.deals.station;
   for (const TrackerSlot& slot : w.deals.lists[list]) {
     if (slot_subject(s, slot) != player) continue;
@@ -142,9 +147,20 @@ bool negotiation_alive(const World& w, size_t list, uint32_t player) {
     const Round* at = list == 1 ? club : list == 2 ? own : club ? club : own;
     int v = status(at);
     if (list == 0) for (int open : {1, 2}) if (status(club) == open || status(own) == open) v = open;
-    if (v == 0 || v == 5) return false;
-    return v <= 4 || (at && at->kind == (list == 1 ? 2 : 1));
+    return TalksStatus{v, at && at->kind == (list == 1 ? 2 : 1)};
   }
+  return std::nullopt;
+}
+
+}  // namespace
+
+bool negotiation_agreed(const World& w, size_t list, uint32_t player) {
+  const auto t = talks_status(w, list, player);
+  return t && (t->status == 4 || (t->status == 3 && t->own_round));
+}
+
+bool negotiation_alive(const World& w, size_t list, uint32_t player) {
+  if (const auto t = talks_status(w, list, player)) return t->status != 0 && t->status != 5 && (t->status <= 4 || t->own_round);
   const uint64_t ref = player_message(w, 0, player).a;
   return std::any_of(w.messages.begin(), w.messages.end(), [&](const World::Message& m) {
     return (m.id == msg::kTalksEndedByUser || m.id == msg::kTalksClosed) && m.a == ref && m.w28 == list;

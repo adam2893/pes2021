@@ -63,4 +63,11 @@ std::string Vfs::source(const std::string& path) const {
   return it == index_.end() ? std::string() : labels_[it->second.archive];
 }
 
+std::vector<std::string> Vfs::paths(const std::string& prefix) const {
+  std::vector<std::string> out;
+  for (const auto& [path, _] : index_) if (path.compare(0, prefix.size(), prefix) == 0) out.push_back(path);
+  std::sort(out.begin(), out.end());
+  return out;
+}
+
 }  // namespace pes::vfs

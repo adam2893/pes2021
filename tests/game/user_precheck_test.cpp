@@ -1,9 +1,11 @@
 // A7 UP1 (docs/up1-offer-precheck-criteria-2026-12-14.md "Acceptance"): the UI pre-check's decided codes, the last-true-wins order, the
 // fail-closed paths, and Team_SquadCountWithLoans' user-club queue term. Pins the static reading (probable); no game capture.
 #include <cstdio>
+#include <cstdlib>
 #include <vector>
 
 #include "ml/calendar.h"
+#include "ml/messages.h"
 #include "ml/squad.h"
 #include "ml/user_commands.h"
 #include "ml/user_offer.h"
@@ -61,6 +63,11 @@ static std::vector<uint16_t> add_purchase(World& w, int32_t fee, int32_t wage, u
   const uint16_t a = register_contract(w.deals.station, pc, status), b = register_contract(w.deals.station, tc, status);
   for (uint16_t id : {a, b}) for (Contract& c : w.deals.station.contracts) if (c.id == id) c.status_date = date;
   return {a, b};
+}
+
+static Contract& held_contract(World& w, uint16_t id) {
+  for (Contract& c : w.deals.station.contracts) if (c.id == id) return c;
+  std::abort();
 }
 
 // The UI's argument for commands 2 / 3: the tracker slot; one single-round negotiation per contract (the producers' shape).
@@ -315,6 +322,89 @@ int main() {
     CHECK(offer_precheck(w, t, kCmdAcceptPurchase, kTarget, slot_of(ids)).kind == K::Allowed);
     for (Contract& c : w.deals.station.contracts) if (c.kind == kContractPlayer) ++c.wage;
     CHECK(offer_precheck(w, t, kCmdAcceptPurchase, kTarget, slot_of(ids)).code == 5);
+  }
+  // Command 0x14, a renewal offer for user player 3, each rule alone and in the original's order (the last true one counts).
+  {
+    const uint32_t mine = 3;
+    const auto ask = [&](const World& w, const TrackerSlot& slot = {}) { return offer_precheck(w, t, kCmdRenewalOffer, mine, slot).code; };
+    World w = make_world(today);
+    w.season_start = make_date(2023, 7, 1);
+    calendar_add(w, 3, make_date(2024, 1, 1));  // the winter window opens
+    calendar_add(w, 6, make_date(2023, 7, 1));
+    CHECK(ask(w) == 1);
+    Contract ex;  // 9: promised in exchange for another player
+    ex.kind = kContractTeam; ex.subject = kSeller; ex.player = kTarget; ex.buyer = kUser; ex.members = {mine};
+    w.deals.lists[0].push_back(slot_of({register_contract(w.deals.station, ex, 1)}));
+    CHECK(ask(w) == 9);
+    w.players[mine].f14a |= 1;  // 7: on loan
+    CHECK(ask(w) == 7);
+    w.players[mine].w13c |= 1u << 26;  // 12: he retires
+    CHECK(ask(w) == 12);
+    // 13: his sale is agreed; an offer that only waits for the manager is not.
+    Contract sale;
+    sale.kind = kContractTeam; sale.subject = kUser; sale.player = mine; sale.buyer = kSeller;
+    const uint16_t sold = register_contract(w.deals.station, sale, 1);
+    w.deals.lists[1].push_back(slot_of({sold}));
+    w.deals.lists[1][0].negotiations[0].rounds[0].kind = 2;
+    CHECK(!negotiation_agreed(w, 1, mine) && ask(w) == 12);
+    held_contract(w, sold).status = 3;
+    CHECK(negotiation_agreed(w, 1, mine) && ask(w) == 13);
+    // 16: an offer of his own renewal is open; 22: it is agreed.
+    Contract own;
+    own.kind = kContractPlayer; own.subject = own.player = mine; own.buyer = kUser;
+    const uint16_t renewal = register_contract(w.deals.station, own, 1);
+    w.deals.lists[2].push_back(slot_of({renewal}));
+    CHECK(ask(w, w.deals.lists[2][0]) == 16);
+    held_contract(w, renewal).status = 4;
+    CHECK(negotiation_agreed(w, 2, mine) && ask(w, w.deals.lists[2][0]) == 22);
+  }
+  // 22 for a contract signed since the season began: no renewal before the next window opens.
+  {
+    const uint32_t mine = 3;
+    World w = make_world(make_date(2023, 12, 31));
+    w.season_start = make_date(2023, 7, 1);
+    calendar_add(w, 3, make_date(2024, 1, 1));
+    calendar_add(w, 6, make_date(2023, 7, 1));
+    Contract held;
+    held.kind = kContractPlayer; held.subject = held.player = mine; held.buyer = kUser; held.status_date = make_date(2023, 8, 1);
+    const uint16_t id = register_contract(w.deals.station, held, 5);
+    w.deals.entries.push_back(reference(*find_contract(w.deals.station, id)));
+    w.deals.entries_known = true;
+    CHECK(find_entry(w.deals, mine) != nullptr);
+    CHECK(offer_precheck(w, t, kCmdRenewalOffer, mine, {}).code == 22);
+    w.date = make_date(2024, 1, 1);
+    CHECK(offer_precheck(w, t, kCmdRenewalOffer, mine, {}).code == 1);
+    w.date = make_date(2023, 12, 31);
+    held_contract(w, id).status_date = make_date(2023, 7, 1);  // the season's first day itself does not bind
+    CHECK(offer_precheck(w, t, kCmdRenewalOffer, mine, {}).code == 1);
+    held_contract(w, id).status_date = kDateInvalid;
+    CHECK(offer_precheck(w, t, kCmdRenewalOffer, mine, {}).code == 1);
+  }
+  // 0xF: a new offer in open talks; 23 after three times back and forth. Command 4 has no rule of its own.
+  {
+    World w = make_world(today);
+    const auto ids = add_purchase(w, 1000, 10);
+    TrackerSlot s = slot_of(ids);
+    CHECK(offer_precheck(w, t, kCmdReOffer, kTarget, s).code == 1);
+    while (s.negotiations[0].rounds.size() < 6) s.negotiations[0].rounds.push_back(Round{ids[0], 1});
+    CHECK(counter_rounds(s, 0) == 2 && offer_precheck(w, t, kCmdReOffer, kTarget, s).code == 1);
+    s.negotiations[0].rounds.push_back(Round{ids[0], 1});
+    CHECK(counter_rounds(s, 0) == 3 && offer_precheck(w, t, kCmdReOffer, kTarget, s).code == 23);
+    CHECK(offer_precheck(w, t, kCmdAcceptRenewal, kTarget, s).code == 1);
+    CHECK(offer_precheck(w, t, kCmdReOffer, kTarget, {}).kind == K::Unsupported);
+  }
+  // The texts of the refusals (the switch at the end of the original's pre-check): every code but 16 has one.
+  {
+    const World w = make_world(today);
+    const auto first = [&](int command, int code) {
+      const auto lines = precheck_message(w, command, kTarget, {K::Code, code, {}});
+      return lines.empty() ? 0u : lines.front().text;
+    };
+    for (int code : {2, 3, 4, 5, 7, 9, 10, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23}) CHECK(first(kCmdOfferTransfer, code) != 0);
+    CHECK(first(kCmdOfferTransfer, 16) == 0 && first(kCmdOfferTransfer, 1) == 0);
+    CHECK(first(kCmdAcceptPurchase, 2) == 18285387 && first(kCmdAcceptOffer, 2) == 2031627);
+    CHECK(first(kCmdRenewalOffer, 12) == 17891508 && first(kCmdOfferTransfer, 12) == 18219318);
+    CHECK(first(kCmdRenewalOffer, 9) == 17891814 && first(kCmdAcceptOffer, 9) == 18219661);
   }
   // Fail closed.
   {

@@ -155,6 +155,10 @@ struct PlayerListing {
 };
 CommandReport set_player_listing(World& w, uint32_t player, const PlayerListing& boxes);
 
+// sub_140EE6B70: how often the talks of a slot went back and forth, from its negotiation with the most rounds (the first of equals): half its
+// rounds, without the one the talks began with unless the other club began them (list 1).
+uint16_t counter_rounds(const TrackerSlot& slot, size_t list);
+
 // sub_140EE9050 (player, 0) (session 130, probable): a player not of the user club: true unless on loan (+0x14A bit 0). A user-club
 // player: the first mode-0 queued deal (TransferManager +0xA0 member, sub_140F16C50 / 0x140F114A0: a live contract whose player it is);
 // none -> false; else the deal's first live TeamContract decides (no loan date -> true, a loan date -> false), true when it has none.

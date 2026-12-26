@@ -221,6 +221,9 @@ pes::team::TrainingTables read_training_tables(const std::string& exe) {
   const std::string skills = pe_read(exe, 0x1428C2EB0, 48 * 8);
   for (size_t i = 0; i < skills.size() / 8; ++i)
     if (const uint32_t id = pe_u32(skills, i * 8); id >= 60 && id < 108) t.skill_sessions[id - 60] = int32_t(pe_u32(skills, i * 8 + 4));
+  const std::string kinds = pe_read(exe, 0x142983D90, 156 * 8);  // the rows of the 21 styles; the others are answered without the table
+  for (size_t i = 0; i < kinds.size() / 8; ++i)
+    if (const uint32_t kind = pe_u32(kinds, i * 8); kind >= 1 && kind <= 21) t.kind_positions.push_back({int32_t(kind), int32_t(pe_u32(kinds, i * 8 + 4))});
   return t;
 }
 

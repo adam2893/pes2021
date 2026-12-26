@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(pes_host LANGUAGES C CXX)
+project(pes_host VERSION 0.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,7 +16,7 @@ else()
 endif()
 
 # Portable game logic: no SDL, no platform headers; builds headless.
-add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/condition.cpp src/game/team/condition_boost.cpp src/game/team/weekly_roll.cpp src/game/team/dev_sample.cpp src/game/team/development.cpp src/game/team/regen.cpp src/game/team/youth_intake.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/filing.cpp src/game/competition/knockout_draw.cpp src/game/competition/worldcup_draw.cpp src/game/competition/reg106_pick.cpp src/game/competition/continental_draw.cpp src/game/competition/match_sim.cpp src/game/match/match_day.cpp src/game/competition/standings.cpp src/game/ml/standings_world.cpp src/game/ml/ml_day.cpp src/game/ml/messages.cpp src/game/ml/awards.cpp src/game/ml/players_of_year.cpp src/game/ml/popularity_awards.cpp src/game/ml/coaches.cpp src/game/ml/manager_offers.cpp src/game/ml/manager_posts.cpp src/game/ml/manager_automation.cpp src/game/ml/user_finance.cpp src/game/ml/world_calendar.cpp src/game/ml/season_switch.cpp src/game/ml/winter_switch.cpp src/game/ml/player_moves.cpp src/game/ml/competition_rules.cpp src/game/ml/club_rank_day.cpp src/game/ml/national_knockouts.cpp src/game/ml/day_competitions.cpp src/game/ml/player_event.cpp src/game/ml/continental_next.cpp src/game/ml/season_build.cpp src/game/ml/season_refile.cpp src/game/ml/season_lists.cpp src/game/ml/season_creation.cpp src/game/ml/creation_entrants.cpp src/game/ml/creation_continental.cpp src/game/ml/fixture_records.cpp src/game/ml/finance.cpp src/game/ml/renewal.cpp src/game/ml/season_run.cpp src/game/ml/world_save.cpp src/game/ml/save_slots.cpp src/game/ml/user_tracker.cpp src/game/ml/user_renewal.cpp src/game/ml/user_commands.cpp src/game/ml/user_offer.cpp src/game/ml/accept_chance.cpp src/game/ml/user_answer.cpp src/game/ml/user_incoming.cpp src/game/ml/agent_queue.cpp src/game/ml/user_entries.cpp src/game/ml/user_precheck.cpp src/game/ml/deadline_day.cpp src/game/ml/player_event_pick.cpp src/game/ml/player_event_career.cpp src/game/transfer/transfer_model.cpp src/game/transfer/club_money.cpp src/game/ml/transfer_metrics.cpp src/game/ml/rating_metrics.cpp src/game/ml/initial_budgets.cpp src/game/ml/career_values.cpp src/game/ml/career_budgets.cpp src/game/ml/world_diff.cpp src/game/ml/career_players.cpp src/game/ml/career_teams.cpp src/game/ml/career_population.cpp src/game/ml/career_squads.cpp src/game/ml/career_formations.cpp src/game/ml/entry_table.cpp src/game/ml/regulation_table.cpp src/game/ml/venue_table.cpp src/game/ml/regulation_setup.cpp src/game/ml/regulation_queries.cpp src/game/ml/contract_offer.cpp src/game/ml/date.cpp src/game/ml/career_contracts.cpp src/game/ml/squad_meter.cpp src/game/ml/calendar_fill.cpp src/game/ml/calendar.cpp src/game/ml/dev_phase.cpp src/game/ml/dev_pass.cpp src/game/ml/user_training.cpp src/game/ml/user_dev_pass.cpp src/game/ml/user_growth.cpp src/game/ml/career_growth.cpp src/game/ml/creation_job.cpp src/game/ml/objectives_cycle.cpp src/game/ml/objectives_season.cpp src/game/ml/scenes.cpp src/game/ml/scene_automation.cpp src/game/ml/scene_tests.cpp src/game/ml/career_texts.cpp src/game/ml/title_race.cpp src/game/ml/national_squads.cpp src/game/ml/start_type.cpp src/game/scout/club_plan.cpp src/game/scout/squad_mix.cpp src/game/scout/search_layers.cpp src/game/scout/club_pass.cpp src/game/scout/day_calendar.cpp src/game/scout/scout_step.cpp src/game/scout/scout_day.cpp src/game/math/crt_math.cpp src/game/math/angle.cpp src/game/match/ball_constants.cpp src/game/match/ball_motion.cpp src/game/match/ball_path.cpp src/game/match/ball_launch.cpp src/game/match/kick_solver.cpp src/game/match/ball_control.cpp src/game/match/ball_collision.cpp src/game/match/ball_contacts.cpp src/game/match/set_piece.cpp src/game/match/match_random.cpp src/game/match/kick_ability.cpp src/game/match/kick_error_size.cpp src/game/match/kick_error.cpp src/game/match/foot_contact.cpp src/game/match/kick_motion.cpp src/game/match/kick_speed.cpp src/game/match/kick_spin.cpp src/game/match/shot.cpp src/game/match/passing_lanes.cpp src/game/match/ground_pass.cpp src/game/match/lofted_pass.cpp src/game/match/through_pass.cpp src/game/match/restart_kicks.cpp src/game/match/kick_choice.cpp src/game/match/restart_aim.cpp src/game/match/goal_net.cpp src/game/match/ball_frame.cpp src/game/match/match_state.cpp src/game/match/match_frame.cpp
+add_library(pes_game STATIC src/game/referee/foul_severity.cpp src/game/competition/season_select.cpp src/game/competition/fixtures.cpp src/game/competition/league_order.cpp src/game/competition/group_draw.cpp src/game/team/rating.cpp src/game/team/condition.cpp src/game/team/condition_boost.cpp src/game/team/weekly_roll.cpp src/game/team/dev_sample.cpp src/game/team/development.cpp src/game/team/regen.cpp src/game/team/youth_intake.cpp src/game/team/ml_squads.cpp src/game/competition/club_ranking.cpp src/game/competition/filing.cpp src/game/competition/knockout_draw.cpp src/game/competition/worldcup_draw.cpp src/game/competition/reg106_pick.cpp src/game/competition/continental_draw.cpp src/game/competition/match_sim.cpp src/game/match/match_day.cpp src/game/competition/standings.cpp src/game/ml/standings_world.cpp src/game/ml/ml_day.cpp src/game/ml/messages.cpp src/game/ml/awards.cpp src/game/ml/players_of_year.cpp src/game/ml/popularity_awards.cpp src/game/ml/coaches.cpp src/game/ml/manager_offers.cpp src/game/ml/manager_posts.cpp src/game/ml/manager_automation.cpp src/game/ml/user_finance.cpp src/game/ml/world_calendar.cpp src/game/ml/season_switch.cpp src/game/ml/winter_switch.cpp src/game/ml/player_moves.cpp src/game/ml/competition_rules.cpp src/game/ml/club_rank_day.cpp src/game/ml/national_knockouts.cpp src/game/ml/day_competitions.cpp src/game/ml/player_event.cpp src/game/ml/continental_next.cpp src/game/ml/season_build.cpp src/game/ml/season_refile.cpp src/game/ml/season_lists.cpp src/game/ml/season_creation.cpp src/game/ml/creation_entrants.cpp src/game/ml/creation_continental.cpp src/game/ml/fixture_records.cpp src/game/ml/finance.cpp src/game/ml/renewal.cpp src/game/ml/season_run.cpp src/game/ml/career.cpp src/game/ml/world_save.cpp src/game/ml/save_slots.cpp src/game/ml/user_tracker.cpp src/game/ml/user_renewal.cpp src/game/ml/user_commands.cpp src/game/ml/user_offer.cpp src/game/ml/accept_chance.cpp src/game/ml/user_answer.cpp src/game/ml/user_incoming.cpp src/game/ml/agent_queue.cpp src/game/ml/user_entries.cpp src/game/ml/user_precheck.cpp src/game/ml/deadline_day.cpp src/game/ml/player_event_pick.cpp src/game/ml/player_event_career.cpp src/game/transfer/transfer_model.cpp src/game/transfer/club_money.cpp src/game/ml/transfer_metrics.cpp src/game/ml/rating_metrics.cpp src/game/ml/initial_budgets.cpp src/game/ml/career_values.cpp src/game/ml/career_budgets.cpp src/game/ml/world_diff.cpp src/game/ml/career_players.cpp src/game/ml/career_teams.cpp src/game/ml/career_population.cpp src/game/ml/career_squads.cpp src/game/ml/career_formations.cpp src/game/ml/entry_table.cpp src/game/ml/regulation_table.cpp src/game/ml/venue_table.cpp src/game/ml/regulation_setup.cpp src/game/ml/regulation_queries.cpp src/game/ml/contract_offer.cpp src/game/ml/date.cpp src/game/ml/career_contracts.cpp src/game/ml/squad_meter.cpp src/game/ml/calendar_fill.cpp src/game/ml/calendar.cpp src/game/ml/dev_phase.cpp src/game/ml/dev_pass.cpp src/game/ml/user_training.cpp src/game/ml/user_dev_pass.cpp src/game/ml/user_growth.cpp src/game/ml/career_growth.cpp src/game/ml/creation_job.cpp src/game/ml/objectives_cycle.cpp src/game/ml/objectives_season.cpp src/game/ml/scenes.cpp src/game/ml/scene_automation.cpp src/game/ml/scene_tests.cpp src/game/ml/career_texts.cpp src/game/ml/title_race.cpp src/game/ml/national_squads.cpp src/game/ml/start_type.cpp src/game/scout/club_plan.cpp src/game/scout/squad_mix.cpp src/game/scout/search_layers.cpp src/game/scout/club_pass.cpp src/game/scout/day_calendar.cpp src/game/scout/scout_step.cpp src/game/scout/scout_day.cpp src/game/math/crt_math.cpp src/game/math/angle.cpp src/game/match/ball_constants.cpp src/game/match/ball_motion.cpp src/game/match/ball_path.cpp src/game/match/ball_launch.cpp src/game/match/kick_solver.cpp src/game/match/ball_control.cpp src/game/match/ball_collision.cpp src/game/match/ball_contacts.cpp src/game/match/set_piece.cpp src/game/match/match_random.cpp src/game/match/kick_ability.cpp src/game/match/kick_error_size.cpp src/game/match/kick_error.cpp src/game/match/foot_contact.cpp src/game/match/kick_motion.cpp src/game/match/kick_speed.cpp src/game/match/kick_spin.cpp src/game/match/shot.cpp src/game/match/passing_lanes.cpp src/game/match/ground_pass.cpp src/game/match/lofted_pass.cpp src/game/match/through_pass.cpp src/game/match/restart_kicks.cpp src/game/match/kick_choice.cpp src/game/match/restart_aim.cpp src/game/match/goal_net.cpp src/game/match/ball_frame.cpp src/game/match/match_state.cpp src/game/match/match_frame.cpp
  src/game/scout/player_search.cpp)
 target_include_directories(pes_game PUBLIC src/game src/engine)
 find_package(ZLIB REQUIRED)  # system libz (macOS and iOS SDKs ship it); nothing is downloaded
@@ -147,19 +147,38 @@ else()
   find_package(SDL3 REQUIRED CONFIG)
 endif()
 
-add_executable(pes_host MACOSX_BUNDLE src/platform/sdl/main.cpp src/platform/season_cli.cpp src/platform/group_cli.cpp src/platform/ml_cli.cpp src/platform/match_cli.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp src/platform/pc/team_keys.cpp src/platform/construct_cli.cpp src/platform/pc/construct_world.cpp src/platform/pc/career_files.cpp src/platform/pc/career_budgets.cpp)
+add_executable(pes_host MACOSX_BUNDLE src/platform/sdl/main.cpp src/platform/season_cli.cpp src/platform/group_cli.cpp src/platform/ml_cli.cpp src/platform/match_cli.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp src/platform/pc/team_keys.cpp src/platform/construct_cli.cpp src/platform/career_cli.cpp src/platform/session_log.cpp src/platform/file_storage.cpp src/platform/pc/career_names.cpp src/platform/pc/construct_world.cpp src/platform/pc/career_files.cpp src/platform/pc/career_budgets.cpp)
 target_include_directories(pes_host PRIVATE src/platform)
 target_link_libraries(pes_host PRIVATE SDL3::SDL3 pes_engine pes_game)
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
   set_target_properties(pes_host PROPERTIES
     MACOSX_BUNDLE_GUI_IDENTIFIER "local.pes.host"
     MACOSX_BUNDLE_BUNDLE_NAME "pes host"
-    MACOSX_BUNDLE_BUNDLE_VERSION "0.1"
-    MACOSX_BUNDLE_SHORT_VERSION_STRING "0.1"
+    MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+    MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
     XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2")
 else()
   set_target_properties(pes_host PROPERTIES MACOSX_BUNDLE OFF)
 endif()
+# Arrow keys, history and Tab completion in the typed career program: only for the terminal, only with the system's libedit (macOS ships it; on Linux
+# the package libedit-dev). Without it, or with -DPES_LINE_EDITING=OFF, the program reads plain lines.
+option(PES_LINE_EDITING "line editing in the career program when libedit is there" ON)
+find_path(EDITLINE_INCLUDE editline/readline.h)
+find_library(EDITLINE_LIBRARY edit)
+add_library(line_input STATIC src/platform/line_input.cpp)
+target_include_directories(line_input PUBLIC src/platform)
+if(PES_LINE_EDITING AND EDITLINE_INCLUDE AND EDITLINE_LIBRARY)
+  target_compile_definitions(line_input PRIVATE PES_LINE_EDITING)
+  target_include_directories(line_input PRIVATE ${EDITLINE_INCLUDE})
+  target_link_libraries(line_input PRIVATE ${EDITLINE_LIBRARY})
+endif()
+target_link_libraries(pes_host PRIVATE line_input)
+# Version and commit for the log of a typed career session; asked anew at every build, written only when they change.
+set(BUILD_INFO_DIR ${CMAKE_BINARY_DIR}/build_info)
+add_custom_target(build_info BYPRODUCTS ${BUILD_INFO_DIR}/build_info.h
+  COMMAND ${CMAKE_COMMAND} -DSOURCE=${CMAKE_SOURCE_DIR} -DVERSION=${PROJECT_VERSION} -DOUT=${BUILD_INFO_DIR}/build_info.h -P ${CMAKE_SOURCE_DIR}/src/platform/build_info.cmake)
+add_dependencies(pes_host build_info)
+target_include_directories(pes_host PRIVATE ${BUILD_INFO_DIR})
 add_executable(league_order_test tests/game/league_order_test.cpp)
 target_link_libraries(league_order_test PRIVATE pes_game pes_engine)
 target_compile_definitions(league_order_test PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
@@ -553,7 +572,26 @@ add_test(NAME regulation_table COMMAND regulation_table_test)
 set_tests_properties(regulation_table PROPERTIES SKIP_RETURN_CODE 77)
 set_tests_properties(career_teams PROPERTIES SKIP_RETURN_CODE 77)
 
-add_executable(audit_entry_test tests/game/audit_entry_test.cpp tests/game/audit_core.cpp tests/game/audit_saves.cpp src/platform/file_storage.cpp tests/game/audit_script.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp src/platform/pc/construct_world.cpp src/platform/pc/career_files.cpp src/platform/pc/career_budgets.cpp src/platform/pc/team_keys.cpp)
+# S2 package B: a career with every command, written down as typed commands and then typed into the program: the same at every stop.
+add_executable(typed_career_test tests/platform/typed_career_test.cpp tests/game/typed_commands.cpp tests/game/audit_script.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp src/platform/pc/construct_world.cpp src/platform/pc/career_files.cpp src/platform/pc/career_budgets.cpp src/platform/pc/team_keys.cpp)
+target_include_directories(typed_career_test PRIVATE src/platform tests/game)
+target_link_libraries(typed_career_test PRIVATE pes_game pes_engine)
+add_test(NAME career_typed COMMAND sh -c "[ -n \"$PES_DATA\" ] || exit 77; \"$0\" career_typed.txt && \"$1\" --data \"$PES_DATA\" --career --saves career_typed_saves --script career_typed.txt > career_typed.out" $<TARGET_FILE:typed_career_test> $<TARGET_FILE:pes_host>)
+set_tests_properties(career_typed PROPERTIES SKIP_RETURN_CODE 77)
+
+add_test(NAME career_program COMMAND sh -c "[ -n \"$PES_DATA\" ] || exit 77; exec sh ${CMAKE_SOURCE_DIR}/tests/platform/career_program.sh \"$0\" \"$PES_DATA\" career_program_test" $<TARGET_FILE:pes_host>)
+set_tests_properties(career_program PROPERTIES SKIP_RETURN_CODE 77)
+add_executable(line_input_echo tests/platform/line_input_echo.cpp)
+target_link_libraries(line_input_echo PRIVATE line_input)
+add_test(NAME line_input COMMAND python3 -I ${CMAKE_SOURCE_DIR}/tests/platform/line_input_test.py $<TARGET_FILE:line_input_echo>)
+add_test(NAME career_terminal COMMAND sh -c "[ -n \"$PES_DATA\" ] || exit 77; exec python3 -I ${CMAKE_SOURCE_DIR}/tests/platform/line_input_test.py \"$0\" \"$PES_DATA\" career_terminal_saves" $<TARGET_FILE:pes_host>)
+set_tests_properties(line_input career_terminal PROPERTIES SKIP_RETURN_CODE 77)
+add_executable(career_names_test tests/platform/career_names_test.cpp src/platform/pc/career_names.cpp)
+target_include_directories(career_names_test PRIVATE src/platform)
+target_link_libraries(career_names_test PRIVATE pes_game pes_engine)
+add_test(NAME career_names COMMAND career_names_test)
+
+add_executable(audit_entry_test tests/game/audit_entry_test.cpp tests/game/audit_core.cpp tests/game/audit_saves.cpp tests/game/typed_commands.cpp src/platform/file_storage.cpp tests/game/audit_script.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp src/platform/pc/construct_world.cpp src/platform/pc/career_files.cpp src/platform/pc/career_budgets.cpp src/platform/pc/team_keys.cpp)
 target_include_directories(audit_entry_test PRIVATE src/platform)
 target_link_libraries(audit_entry_test PRIVATE pes_game pes_engine)
 add_test(NAME audit_entry COMMAND audit_entry_test)
@@ -673,7 +711,7 @@ target_include_directories(rating_drift PRIVATE src/platform)
 target_link_libraries(rating_drift PRIVATE pes_game pes_engine)
 
 # Five-season gap audit of the ML model with the original transfer search, the career default (audit only; separate from the exact replay tests; skips without PES_DATA / PES_PRIVATE).
-add_executable(ml_audit_test tests/game/ml_audit_test.cpp tests/game/audit_core.cpp tests/game/audit_saves.cpp src/platform/file_storage.cpp tests/game/audit_script.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp src/platform/pc/construct_world.cpp src/platform/pc/career_files.cpp src/platform/pc/career_budgets.cpp src/platform/pc/team_keys.cpp)
+add_executable(ml_audit_test tests/game/ml_audit_test.cpp tests/game/audit_core.cpp tests/game/audit_saves.cpp tests/game/typed_commands.cpp src/platform/file_storage.cpp tests/game/audit_script.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp src/platform/pc/construct_world.cpp src/platform/pc/career_files.cpp src/platform/pc/career_budgets.cpp src/platform/pc/team_keys.cpp)
 target_include_directories(ml_audit_test PRIVATE src/platform)
 target_link_libraries(ml_audit_test PRIVATE pes_game pes_engine)
 add_test(NAME audit_five_seasons COMMAND ml_audit_test)

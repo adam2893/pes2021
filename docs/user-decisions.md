@@ -2,8 +2,14 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 149, **platforms and renderer, a future architectural requirement** (2026-12-26, user):
+  - The finished game is meant for Windows, macOS, Linux, Steam Deck, Android and iOS; other platforms later.
+  - bgfx for rendering with SDL3 for window, input, audio and platform services is being considered; the GPU API of SDL3 is the alternative for rendering. **Candidates, not decisions: no integration and no graphics development yet.** This replaces the guide's earlier choice of SDL3 for rendering.
+  - S2 and the match engine must not restrict a later use of either. Master League and match engine stay independent of rendering and platform libraries, run headless, and keep simulation and presentation apart (guide 10.2, rule 7).
+  - At the presentation milestone: a bounded technical evaluation of bgfx against SDL3 GPU before the renderer is chosen (register, UI-R1).
+  - The present scope does not grow by this.
 - Session 149, **S1E-8 approved, closing of S1, corrections to the ten questions' follow-up** (2026-12-26, user; a message beginning "Yes, I approve all of your proposed corrections and the following:"):
-  - References ag8, fd9, ia2ag8 and mp2; all previous references and their provenance stay. Merge of `s1e8` into master and push. Full verification after the merge; **S1 is formally closed if everything passes**.
+  - References ag8, fd9, ia2ag8 and mp2; all previous references and their provenance stay. Merge of `s1e8` into master and push. Full verification after the merge; **S1 is formally closed if everything passes**. Condition met on 2026-12-26 by chain s149d on 82226b00.
   - **When the full pass after a merge may be left out:** only when an automated comparison of hashes (`src/tools/same_inputs.py`) proves that every relevant input of the merged tree equals the input of a green pass; never by judgement. The light checks (`src/tools/light_checks.sh`) run after every merge. This replaces the rule of 2026-12-12 that every merge needs a full pass. The merge of S1E-8 still gets the full pass.
   - At most two heavy jobs at the same time, counted over both development sessions.
   - **Shared specification between Master League and match engine:** about one page, written before package C of S2, reviewed by the match-engine session. It keeps verified mechanics apart from effects that are only inferred from the game's descriptions.

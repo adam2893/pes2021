@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-26",
-  "focus": "Review of the whole Master League work and of the proposed plan for the architecture stage (S2): saves on disk, a career inside the program, and a structure for menus and match engine to build on.",
+  "focus": "Review of the plan for the architecture stage (S2) by the project owner: save files, a career inside the program, and a structure for menus and match engine to build on. The simulation part of the Master League (S1) is closed.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -106,7 +106,7 @@
       "verification": [
         "static"
       ],
-      "reviewed_at": "2026-12-20"
+      "reviewed_at": "2026-12-26"
     },
     {
       "name": "Match results for computer teams",
@@ -435,7 +435,21 @@
     {
       "group": "In review: plan for the architecture stage (S2)",
       "items": [
-        "An assessment of the whole Master League work and a proposed plan for the architecture stage."
+        "An assessment of the whole Master League work and a plan for the architecture stage with working hours, acceptance criteria and what can be used after each step. The stage begins after its approval."
+      ]
+    },
+    {
+      "group": "Discoveries about the original game (26 December 2026)",
+      "items": [
+        "Confirmed: 67 of 205 story scenes are switched off for good, in the Windows version and in a later PlayStation 4 version alike. 28 of them still have dialogue. One example, before a derby after a defeat: \"I don't know about you, but I've already forgotten that last loss.\"",
+        "Probable: about 75 more dialogue texts are installed that no code uses. They tell of a key player's long injury and of press talks in the last weeks of a season. One example, about a new signing: \"It's like he was made to play for us.\"",
+        "Untested idea: which of these texts belonged to which silent scene, and why they were cut.",
+        "Probable: computer clubs have no money at all. They choose players by rating, position, age and region, not by price or playing style.",
+        "Confirmed: a club's balance is held within a fixed limit in both directions. Probable: no rule for bankruptcy exists.",
+        "Confirmed: before a match against the manager, the computer opponent's players start with stamina that depends on the days since their last match. Afterwards it is full again.",
+        "Confirmed: only the manager's own club loses stamina in matches. Computer clubs start every other match fresh.",
+        "Only described by the game, not found in its code: the effects of the 22 team roles on the pitch, such as a captain who slows his team's tiring, and Team Spirit.",
+        "Probable: the game has no value for a player's loyalty and none for friendship or rivalry between two players. Rivalries exist between clubs only."
       ]
     },
     {
@@ -860,6 +874,21 @@
       "date": "2026-12-26",
       "title": "The manager's career is accepted",
       "text": "The stage with offers, changes of club, national teams and dismissal is closed. All 197 tests pass on the main version, and eleven test careers of five seasons repeat exactly, four of them also when they are saved and loaded after every step. What a dismissal looks like in the running original stays to be checked."
+    },
+    {
+      "date": "2026-12-26",
+      "title": "Awards make players popular, and the career stages (S1) reach their final check",
+      "text": "Players now gain popularity from titles, awards and places in continental cups, and with them the club gains followers and income. Every player's value agrees with the original on ten recorded award days. The whole Master League work was then assessed, and a plan with hours and acceptance criteria for the next stage was written for review."
+    },
+    {
+      "date": "2026-12-26",
+      "title": "Unused story content found in the original",
+      "text": "67 of the game's 205 story scenes can never appear, although 28 of them still have their dialogue. Two complete storylines, a star's long injury and the last weeks of a title race, are installed without any code that uses them. They are catalogued as an option for later and stay off in the faithful version."
+    },
+    {
+      "date": "2026-12-26",
+      "title": "The simulation part of the Master League (S1) is closed",
+      "text": "All career stages are finished within their documented limits: creation, daily simulation, transfers, news and story scenes, awards and the manager's career. On the main version all 198 tests pass and eleven test careers of five seasons repeat exactly. Next comes the review of the plan for saves on disk and a career that can be played in the program."
     }
   ],
   "roadmap": [
@@ -915,8 +944,8 @@
       "id": "S2",
       "name": "Architecture and integration",
       "status": "pending",
-      "summary": "Architecture and quality audit before the UI stage, and host integration: creating a career in the program itself, saving it to disk and resuming after a restart.",
-      "reviewed_at": "2026-12-23",
+      "summary": "Planned, waiting for approval: save files, a career that can be created and played by typed commands, a cleaner structure for the menus and the match engine, and one more look at four approximations.",
+      "reviewed_at": "2026-12-26",
       "track": "reconstruction"
     },
     {

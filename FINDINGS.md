@@ -9822,3 +9822,47 @@ Full account with the table of every change of post: `docs/s1e-inventory.md`. St
   - No fault counter rises. These are runs of the port: dismissal and what follows stay without runtime evidence from the original.
 - Evidence kinds: the award days and the fan count are runtime-confirmed by captures, event 27 by the emulator only. The five-season runs show what follows in the port; no capture of the original covers that span.
 - Cross-platform: not applicable, runs of the port only.
+
+## 2026-12-26 (session 149): unused story content, team roles, the computer clubs' market, limits, file formats (Tracks B and D, read-only)
+
+Research for the user's ten questions. Each line names its class; "text only" means the game describes the effect and no code for it was located.
+
+### Unused story scenes and texts
+
+- **67 of the 205 story scenes can never be shown (confirmed, FINDINGS "S1d package A"):** their test is the shared constant "no" (0x141863350), the same 67 on Windows and on PS4 1.07.02.
+- **28 of them have dialogue attached (confirmed, static):** `Scenario_Scene_BuildTexts` (0x140F34EC0) has a branch for them; the text numbers exist in every installed language. 39 have no branch.
+- **About 75 further texts of group 226 are installed and named by no code (probable):** 404 to 415, 426, 427, 464 to 467, 486 to 491, 495 to 498, 507 to 545. Method: search for the four-byte number in the whole executable; a number that the code computes would be missed. 492 to 494 and 499 to 506 are used.
+  They read as two whole storylines: a key player's long injury, and press talks of the last weeks (title race, goal reached or missed).
+- **Which text belonged to which of the 39 silent scenes is inference only.** So is the reason for the cut. No conditions for these scenes exist in the program, so a restoration needs conditions of our own.
+- Example of the original wording: text 226:411, "It's like he was made to play for us." Catalogue with our own descriptions: `docs/after-fidelity.md`; full wording in the private archive (`private-reference/cut-content/full_texts.py`).
+
+### Personality, team roles, captain, rivalry
+
+- **22 team roles (static, probable):** table 0x142984D30, role and text number. Texts 277:764 to 862 describe effects: a captain who slows the team's tiring or raises the chance in skipped matches, players whose condition lifts or lowers team-mates, Team Spirit, easier or dearer negotiations, longer suspensions.
+  **Text only** for every effect on the pitch and for Team Spirit. No claim is made that the engine uses them.
+- Four personality axes at player +0x151 to +0x154 (probable, sessions before). **No value for loyalty and none for a relation between two players was found** (probable: an absence, from the records known so far).
+- The captain: highest score of 0x1415099A0 when the present one is not in the eleven (known; ported). Rivalry exists between clubs only, as a fixed table of pairs (`Derby.bin`, 254 records); rivals never offer the manager a job (S1e).
+
+### The computer clubs' market
+
+- 24 search processes, 12 that buy and 12 that list players for sale or loan (static; behaviour compared with captures under T7). They weigh rating bands, positions of the formation, age mix and region. Potential counts only for players under 20 rated above 64.
+- **Money of a computer club was not found anywhere (probable).** Nor does a search look at playing style. The searches never bid for players of the manager's club.
+- **Differences in the manager's favour or to his cost (static, partly runtime):** only his club loses stamina in matches, only he pays, his players train and get the condition boost, his captain adds 10 or 20 to the strength in a skipped match.
+- **Limits of money:** `Finance_Clamp` (0x1415693B0) holds the manager's balances within 99,999,999 units of 100 euros either way (confirmed). No rule for insolvency was found (probable). In our idle five-season career the transfer budget grows from 517,859 to 1,402,838 units (measured on the port, not on the game).
+- One byte per team (+0x41D) holds the controller, 0xFF for the computer (confirmed). In the port 254 places in 63 files of `src/game` assume one manager (counted).
+
+### File formats of the presentation (inventory, not readings)
+
+- 88,388 entries in the installed archives: 41,475 ftex and 16,852 dds textures, 6,466 gani animations, 4,881 fdc, 3,834 fpk with 3,830 fpkd packages, 2,164 json (2,158 of them menu flow under `common/script/flow/`), 761 binary menu layouts under `common/menu`, 365 fmdl models, 121 usm films, 111 geom, 80 acb and 43 awb sound files, 10 lua.
+- Read by our code and tested: archives, textures (one part missing: textures split over several files), the game's database, texts, fonts, stadium geometry, menu layouts and their animations in part, player animation (match-engine branch: positions within 0.08 mm of the running game).
+- **Located, not read:** player and stadium models (fmdl), packages (fpk), menu flow, films, sound. What they contain is a hypothesis until a sample is decoded.
+
+- Cross-platform: the scenes' tests were compared on both platforms. Everything else is Windows only: tables, texts and files of the installed game, where the PS4 reference has nothing to add (`ps4ref.py win` has no pair for 0x140F34EC0).
+
+## 2026-12-26 (session 149): S1E-8 merged, S1 closed
+
+- Branch `s1e8` merged into master (902a02ba; names refreshed in 82226b00) with the references ag8, fd9, ia2ag8 and mp2, approved by the user.
+- **Full pass on master 82226b00 (chain s149d, s149d_posts):** ctest 198 of 198, 0 skipped; main, idle, career defaults, resume and the three scripted careers equal to the references in every metric, log and state; the four careers with changes of post equal, uninterrupted and with a reload after every step; 0 missing competitions. **S1 is closed by this, on the user's condition.**
+- 30 minutes for the whole pass (13 and 17), against 58 for s149c: the machine was freer, and the eight manager careers now share two lanes evenly (17 minutes instead of 28). Same results, so the new order of work changes nothing.
+- `same_inputs.py` before and after the pass: all 1,378 program inputs identical. The name database counts as different every time, because the gate builds it without the signature columns that the names refresh adds. That errs on the safe side; to be tidied in S2, package D.
+- S1 being closed says nothing about equality of a whole career with the original: `docs/s1-assessment-2026-12-26.md`, sections 3 and 4.

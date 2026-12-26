@@ -18,7 +18,7 @@
 0x141318100	reimplemented	behavioural	src/game/ml/national_squads.cpp national_squads_day	captured appointments and 72 replayed steps with a national post; manager_posts_test, two_posts_replay_test; the replacement of players is not reached
 0x14151adc0	reimplemented	behavioural	src/game/ml/ml_day.cpp	captured appointments and 72 replayed steps with a national post; manager_posts_test, two_posts_replay_test
 0x14151e980	reimplemented	behavioural	src/game/ml/ml_day.cpp duty_match_players	captured appointments and 72 replayed steps with a national post; manager_posts_test, two_posts_replay_test
-0x14131f850	reimplemented	behavioural	src/game/ml/ml_day.cpp	captured call-up days (+10 for the national players); the other awards of ML_FameAwards_OnEvent are S1E-8
+0x14131f850	reimplemented	exact	src/game/ml/popularity_awards.cpp popularity_awards_day	captured call-up day of 21 September 2021 (2,344 players) and all six call-up days of 8 states in the emulator, every player equal
 0x140fcd130	reimplemented	behavioural	src/game/ml/ml_day.cpp	club and dates of the rows in captures; the other fields of a row are not held
 0x14135d620	reimplemented	exact	src/game/ml/season_build.cpp national_friendlies	96 emulated cases (six years, 16 nations) equal in the list and the generator; two captured careers equal in the 12 records with kick-off times; national_squads_day_test
 0x14135f380	reimplemented	exact	src/game/ml/season_build.cpp national_friendlies	as 0x14135d620; the branch for club sides (count 0) is not reached by regulation 56 and not ported

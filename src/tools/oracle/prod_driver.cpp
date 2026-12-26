@@ -35,6 +35,7 @@
 #include "ml/awards.h"
 #include "ml/coaches.h"
 #include "ml/players_of_year.h"
+#include "ml/popularity_awards.h"
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
 #include "ml/national_knockouts.h"
@@ -1016,6 +1017,16 @@ int dayrules(const char* edit, const char* exe) {
         for (const auto& c : y.noted) std::printf(" %u %d %d", c.player, c.points, c.reg);
       }
       std::printf(" %u %u %u %u\n", rng.s[0], rng.s[1], rng.s[2], rng.s[3]);
+    } else if (cmd == "popularity") {  // the popularity awards of a day: date, the competitions' award tables. Out: the popularity of every player
+      int n = 0, reg = 0;
+      std::cin >> w.date;
+      w.awards.clear();
+      ml::World::Award award;
+      for (std::cin >> n; n > 0 && std::cin >> reg >> award.kind >> award.player; --n) w.awards[reg].push_back(award);
+      ml::popularity_awards_day(w, t);
+      std::printf("P");
+      for (const auto& p : w.players) std::printf(" %u", p.f13c);
+      std::printf("\n");
     } else if (cmd == "market") {  // the coaches' moves of a day: date, generator
       competition::Xorshift128 rng;
       std::cin >> w.date >> rng.s[0] >> rng.s[1] >> rng.s[2] >> rng.s[3];

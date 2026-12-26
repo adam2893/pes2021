@@ -9746,3 +9746,42 @@ Full account with the table of every change of post: `docs/s1e-inventory.md`. St
 - This is regression evidence: the merged code does what the approved code did. It adds nothing to the evidence against the original. **A dismissal and what follows it have not been seen in the running game** (S1E-6); that stays a runtime obligation.
 - The register of obligations is rebuilt: `docs/s1b-obligations.md` holds only what is open, by milestone; the old text is in `docs/s1b-obligations-archive.md` with a verdict for every line that still read as open.
 - Cross-platform: not applicable, no new reading.
+
+## 2026-12-26 (session 149): S1E-8, popularity from awards and titles (Tracks B and C, branch `s1e8`)
+
+- **What changed in the game:** a player who is best player, top scorer, best passer or in the eleven of a competition becomes more popular, and so do the squads of champions, cup winners, promoted clubs and clubs that enter a continental competition, the three regional players of the year, the world player, and everybody in a national team on a call-up day. Popularity (0 to 3,000) is read by the club's fans and with them the gate income, by values and wages, by the development and by the transfer rules. Before, players gained it by matches only and stayed too low from the first June on.
+- **The routine (probable, emulator and captures):** `ML_FameAwards_OnEvent` 0x141320710, run by `ML_DayDriver` just before the daily settlement; no random numbers. By the events of the day in the calendar:
+
+| Event | Day | Who gains | Points |
+| --- | --- | --- | --- |
+| 25 season end | 30 June | award tables of finished competitions (0x14131FAE0): best player, top scorer, most assists, eleven | 250, 200, 100, 50; second and third tier 100, 50, 30, 30; second halves of divided leagues 150, 100, 50, 25 |
+| | | squads of the winners (0x14131F430): cups by type (0x14131F0B0), champions (0x14131F290), promoted clubs (0x14131F370) | cups 0, 20, 50 or 100; champions 50; halves 25; promoted 25 |
+| | | squads of the clubs that enter a continental competition next season | 25 for the first competition, 10 for the second |
+| 6 first half ends | end of December | the same tables and winners, first halves of divided leagues | 150, 100, 50, 25; squads 25 |
+| 27 | 2 December | world player of the year (0x141320620) | 300 |
+| 28, 29, 30 | 27 August, 29 December | all three regional players of the year, on each of the three days (body 0x144796D50) | 300 |
+| call-up days | six a season | every player of a national team (0x14131F850) | 10 |
+
+- **Not ported, because the game never gets there:** a clause for competition 61, which no captured career has, and +10 for the eleven of the month (0x14131F6C0, only with the byte EditData +0x181ED2B set). It asks for an eleven made in the month of the last stop, on a day that has just stored a stop in the next month. Two captures cross such a day (15 September 2022, 1 January 2024) and no player of the eleven gains.
+- **Runtime evidence** (`tests/game/popularity_awards_test.cpp`): ten captured days, every player's popularity equal.
+
+| Day | Players changed |
+| --- | --- |
+| 30 June 2021 | 3,036 |
+| 30 June 2022, two careers | 3,020 and 3,148 |
+| 30 June 2023 | 3,110 |
+| 1 January 2023 (first halves) | 322 |
+| 27 August 2021 and 2022 | 3 and 2 |
+| 29 December 2021 and 2023 | 3 and 2 |
+| 21 September 2021 (call-up day) | 2,344 |
+
+  - Inputs of the test that a capture after the day no longer holds: the award tables are made as on the day of each final; for 30 June 2023 two of them use players and squads of an older capture of the same career; the players of the year come from the second capture. Players whose record the season switch gave to a youth are left out (age lower, or state 2). No tolerance.
+  - The world player (event 27) has no capture that crosses 2 December with a player named. For him there is emulator evidence only.
+- **Emulator evidence** (`src/tools/oracle/spec_popularity.py`): the original routine on eight captured states, 360 days, 447,508 changes of a player's popularity, 0 different; every kind of event with positive counts. Two variants: as captured, and with everybody at 1,000, so that the limit at 3,000 and the floor hide nothing. In the second UEFA's player of the year stands as world player too, because most states name none. On the two states of July 2022 the running table of the Club World Cup is last season's; no award day comes before that cup is played, so the script takes it away on both sides.
+- **What follows from it (runtime):**
+  - **Fans** of the manager's club: equal to the capture on four days where the awards move them (209,509; 228,736; 231,703; 211,819). Without the awards the port gives 195,970; 216,549; 229,873; 211,528. In two captures the game had not counted the fans again yet, so they say nothing.
+  - **Club finances:** the season income figure is drawn from 21 values around one that the fans set. The captured 1,910,725 (1 July 2021) and 2,130,416 (1 July 2022) are among the 21 values with the port's fans, and not among them without the awards. The draw itself is not compared here.
+  - Wages, values and transfers read the same field by rules that were verified before; their change in long careers is attributed below, not compared with a capture.
+- **One rule in two places removed:** the regulation of a country, the promotion play-off and "is promoted" are now in `regulation_queries`, used by the objectives, the scenes and the awards.
+- Name corrected: 0x14151D840 is `Calendar_DayRow_HasEvent`.
+- Cross-platform: `ps4ref.py win` has no pair for these functions. Windows was used alone: the routine is short and ordinary, the original runs in the emulator, and the captures are of the Windows program.

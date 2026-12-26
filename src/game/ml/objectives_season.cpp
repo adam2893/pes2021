@@ -29,16 +29,6 @@ int league_of(const ObjectiveContext& c) {
   return l < 0 ? 0xFFFF : l;
 }
 
-// Competition_Country_FindRegulationByPeriod9 / 10 / 13 / 23 (0x140ED7810, 0x140ED7930, 0x140ED7A50, 0x140ED66A0): the first regulation
-// of the regulation's country (+0x30C bits 7-12; 0 when it is not in the table) with that period; 0xFFFF when none.
-int country_regulation(const World& w, int reg, int period) {
-  const World::RegWords* own = reg_of(w, reg);
-  const int area = own ? area_of(*own) : 0;
-  for (const auto& [id, teams] : w.regs)
-    if (const World::RegWords* o = reg_of(w, id); o && area_of(*o) == area && period_of(*o) == period) return id;
-  return 0xFFFF;
-}
-
 // 0x141547490 on the regulation's live list (Competition_Regulation_GetTeams).
 bool lists_club(const ObjectiveContext& c, int reg) {
   if (reg == 0xFFFF || c.club == pes::competition::kInvalidTeamHandle) return false;
@@ -421,34 +411,12 @@ void request_demotion(const ObjectiveContext& c, RequestResult& res, uint32_t&) 
   if (!regulation_complete(c.w, league)) return;
   decide(res, !in_relegation_zone(c.w, c.t, league, c.club));
 }
-// Competition_Standings_IsTeamPromoted (0x141547B60) of the club in its second-division league: the play-off winner, then the table from
-// the top without reserve sides, up to the kick-off row's +0x30 clubs in all.
-bool promoted(const ObjectiveContext& c, int league, int playoff) {
-  const World::RegWords* r = reg_of(c.w, league);
-  if (!r || r->w304 >> 30 != 2) return false;
-  int up = 0;
-  uint32_t winner = pes::competition::kInvalidTeamHandle;
-  if (playoff != 0xFFFF && (winner = knockout_winner(c.w, playoff)) != pes::competition::kInvalidTeamHandle) {
-    if (winner == c.club) return true;
-    up = 1;
-  }
-  const auto* row = c.t.kickoff.find(league);
-  for (const auto& place : reg_table(c.w, league)) {
-    if (!row || up >= row->promoted) break;
-    const Team* t = place.team == winner ? nullptr : c.w.team_of(place.team);
-    if (!t || t->parent != pes::competition::kInvalidTeamHandle) continue;
-    if (place.team == c.club) return true;
-    ++up;
-  }
-  return false;
-}
 // StepUp 0x140EDEDC0: the league's promotion play-off (Competition_Regulation_FindPromotionPlayoff 0x1415437A0: period 4, same country, for a
 // second division) is complete, or the league itself when it has none.
 void request_step_up(const ObjectiveContext& c, RequestResult& res, uint32_t&) {
   const int league = league_of(c);
-  const World::RegWords* r = reg_of(c.w, league);
-  const int playoff = r && r->w304 >> 30 == 2 ? country_regulation(c.w, league, 4) : 0xFFFF;
-  if (regulation_complete(c.w, playoff != 0xFFFF ? playoff : league)) decide(res, promoted(c, league, playoff));
+  const int playoff = promotion_playoff(c.w, league);
+  if (regulation_complete(c.w, playoff != 0xFFFF ? playoff : league)) decide(res, is_promoted(c.w, c.t, league, c.club));
 }
 // ElEntryToPlayoff 0x140EDE0F0: a place in the country's period-23 play-off achieves it; on the month gate's day the continental places
 // decide alone (a play-off place without one then fails).

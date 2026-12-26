@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-26",
-  "focus": "Architecture stage (S2), approved in full on 26 December 2026. Done: save files, and a program in which a career is created and played by typed commands; the project owner still has to try it. A fresh copy of the project now builds and tests itself without this computer's settings. The four rules that were only approximated now follow the original: the value of a player, the squad's morale, the days a career stops at with the monthly settlement, and the squads of two exhibition teams. The structure for the menus and the match engine is done as well: plain views of a career, one report for every match, and one owner for each part of a career's state. What remains are the test by the project owner, which is under way, and the closing.",
+  "focus": "Architecture stage (S2), approved in full on 26 December 2026. Done: save files, and a program in which a career is created and played by typed commands. The project owner has played seven months of a career with it; the faults this test found are being repaired. A fresh copy of the project now builds and tests itself without this computer's settings. The four rules that were only approximated now follow the original: the value of a player, the squad's morale, the days a career stops at with the monthly settlement, and the squads of two exhibition teams. The structure for the menus and the match engine is done as well: plain views of a career, one report for every match, and one owner for each part of a career's state. What remains are the verification of the corrected program, a decision on the missing gate receipts, and the closing.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -198,14 +198,14 @@
     {
       "name": "Finances",
       "status": "mixed",
-      "text": "Initial finances, transfer accounting and wage commitments are implemented for tested paths. Prize money is paid for every competition the club took part in, and the owner's season objectives of all kinds of league are set and judged. Players' bonus payments are made, and the wages of star players include the game's award bonus. Awards, titles and continental places raise players' popularity, and with it a club's fans and season income.",
+      "text": "Initial finances, transfer accounting and wage commitments are implemented for tested paths. Gate receipts are missing: the number of spectators is not computed yet, so a match at home earns nothing. Prize money is paid for every competition the club took part in, and the owner's season objectives of all kinds of league are set and judged. Players' bonus payments are made, and the wages of star players include the game's award bonus. Awards, titles and continental places raise players' popularity, and with it a club's fans and season income.",
       "why": "Initial financial state and tested transfer-fee and wage-commitment accounting are reconstructed. Owner objectives, rewards and remaining financial lifecycle checks are outstanding. Correct accounting on an agreed transfer does not establish exact finances throughout every season.",
-      "implemented": "Initial finances, transfer accounting, wage commitments, prize money, gate receipts and the owner's objectives.",
+      "implemented": "Initial finances, transfer accounting, wage commitments, prize money and the owner's objectives; of the gate receipts only the club's share of a given gate.",
       "static": "Initial finances, transfer accounting and wage commitments follow the game's code for tested paths. Owner objectives (157,500 comparisons) and prize money (477 competition lists) equal the game's own code run in an emulator.",
       "runtime": "Tested paths match recorded game state; 15 of 16 recorded wage changes of the adjusted players agree exactly. The popularity awards agree for every player on ten recorded days, and the club's fans on four of them.",
       "uncertainties": "Most owner objectives have not been seen in a recorded run; the income a news report brings through new followers is not part of the simulation. The awards that raise popularity are compared with recorded days; what they do to wages and transfers over many seasons is not.",
       "blocked": "",
-      "next": "No open work; the interface stage brings the screens.",
+      "next": "Gate receipts: the original's rule is read; building it changes the money of every career, so it is measured first and decided by the project owner.",
       "verification": [
         "runtime",
         "regression"
@@ -250,11 +250,11 @@
     {
       "name": "User transfer negotiations",
       "status": "mixed",
-      "text": "Offers, club and player responses, counteroffers, later rounds, permanent transfers and loans with a purchase clause work for tested paths. Incoming offers from computer clubs are generated, received, refused, accepted or countered by the user; an accepted sale completes as the game does, also after the manager asked for a higher fee. The manager can offer own players in exchange when buying, and the last day of a transfer window runs through its twelve hours. All of it can be used by typing commands; a refusal is given in the game's own words.",
+      "text": "Offers, club and player responses, counteroffers, later rounds, permanent transfers and loans with a purchase clause work for tested paths. Incoming offers from computer clubs are generated, received, refused, accepted or countered by the user; an accepted sale completes as the game does, also after the manager asked for a higher fee. The manager can offer own players in exchange when buying, and the last day of a transfer window runs through its twelve hours. A player can be in one set of talks at a time, as in the original's menus, and players without a club can be signed. All of it can be used by typing commands; a refusal is given in the game's own words.",
       "why": "Every user-side step is implemented for tested paths and regression-tested, and several match recorded game runs. The subsystem stays mixed because some rare combinations stop with a report, the user's editing screens are taken as input, and regression tests do not prove exact negotiation probabilities or random-draw sequences.",
       "implemented": "Offer submission with optional terms, club and player responses, counteroffers and later rounds, loans with a purchase clause, the 'End negotiations' command, the eligibility check the menus run before each command; incoming offers: generation from player events (on by default), the computer agent's offer list and contract release, the user's refusal, acceptance and counter-offers, completing an accepted sale (also after counter-offers), exchange players when buying, long renewal talks, and the transfer deadline day.",
       "static": "Each step is reconstructed from the Windows executable and cross-checked against the PS4 build where useful, including the player's answer given when an incoming offer is made.",
-      "runtime": "Several steps match recorded game runs, including an accepted incoming offer completing on the next day; each step is regression-tested with save and resume, and a scripted multi-season audit drives the user commands.",
+      "runtime": "Several steps match recorded game runs, including an accepted incoming offer completing on the next day; each step is regression-tested with save and resume, a scripted multi-season audit drives the user commands, and a person has played seven months of a career with them.",
       "uncertainties": "Some rare combinations are not handled and stop with a report (for example asking the buying club for a player in exchange); exchange deals and renewal talks of eight rounds have not been seen in a recorded game; the user's term-editing screens are taken as input; negotiation probabilities and random-draw sequences are not proven by regression tests.",
       "blocked": "",
       "next": "Rare combinations, and the original's menus for these commands in the interface stage.",
@@ -436,12 +436,12 @@
       "group": "In work: architecture stage (S2)",
       "items": [
         "Done: save files (about 2 working hours; planned were 4 to 6).",
-        "Built and checked by machine: a career created and played by typed commands (about 2 working hours; planned were 6 to 9). It is closed by a test of the project owner, from the creation of a career to the winter transfer window.",
+        "Played by the project owner: a career by typed commands, from January to July 2020 (about 2 working hours to build; planned were 6 to 9). The test found three faults of the engine, now repaired with tests; the corrected program is to be verified before this part is accepted.",
         "Done: a fresh copy of the project builds and runs its tests in an empty account on a Mac (about 1.5 working hours; planned were 3 to 5). Windows and Linux are not tried yet.",
         "Done: four approximations replaced by the original's rules (about 3 working hours; planned were 3 to 5): the calculation of player values, squad morale, the days a career stops at with the monthly settlement, and the squads of two exhibition teams. The recorded results changed with the last three; the project owner approved that.",
         "Done: the structure for menus and match engine (about 3 working hours; planned were 8 to 12): plain views of a career, one report for a played and a simulated match, competitions described in one place, one owner for each part of the state.",
-        "Then: closing (2 to 3), after the project owner's test.",
-        "Estimate for the rest of the stage: 2 to 3 working hours, without the project owner's test."
+        "Open: gate receipts, found missing by the test; then the closing (2 to 3).",
+        "Estimate for the rest of the stage: 3 to 5 working hours."
       ]
     },
     {
@@ -925,6 +925,11 @@
       "date": "2026-12-26",
       "title": "Players you leave out grow unhappy",
       "text": "The squad's morale now follows the original's rules: it moves after every match and at the end of a month, by how often a player is used and how important he is. Players left out for long may refuse a new contract. The days a career stops at, the day of the monthly settlement and the squads of two yearly exhibition teams follow the original as well. Compared with recorded days of the original, morale is right within one point in 99 of 99 cases and the next stop in 100 of 100. These rules change the course of every career, so the project owner approved a new set of reference careers; the old ones are kept."
+    },
+    {
+      "date": "2026-12-26",
+      "title": "First career played by a person",
+      "text": "The project owner played a career by typed commands from January to July 2020: a loan, a sale, new contracts, talks, training, scouts, saving and carrying on. The test showed that one player could be signed twice through two sets of talks; the original's menus prevent that, and now the program does too. Repeating the test brought two more faults to light: players without a club never answered an offer, and settled talks could be mixed up with new ones. All three are repaired and have tests. Several surprises turned out to be the original's own behaviour and stay. Gate receipts are still missing."
     }
   ],
   "roadmap": [
@@ -980,7 +985,7 @@
       "id": "S2",
       "name": "Architecture and integration",
       "status": "active",
-      "summary": "Approved on 26 December 2026. Done: save files. Built and checked by machine, waiting for a test by a person: a career that is created and played by typed commands. A fresh copy of the project builds and tests itself. Four approximations are replaced by the original's rules. The structure for the menus and the match engine is done.",
+      "summary": "Approved on 26 December 2026. Done: save files. Played by a person and being corrected: a career that is created and played by typed commands. A fresh copy of the project builds and tests itself. Four approximations are replaced by the original's rules. The structure for the menus and the match engine is done.",
       "reviewed_at": "2026-12-26",
       "track": "reconstruction"
     },

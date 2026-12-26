@@ -11,14 +11,39 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
-## S2 package B: a career by typed commands (planned)
+## S2 package B: a career by typed commands (27 December 2026)
 
 - **Milestone:** closes with this test (`docs/s1-assessment-2026-12-26.md` 6.2, B, criterion 3). Commands: `docs/career-program.md`.
-- **Build:** tag `s2b-playtest`; start it with `sh ~/Documents/pes2021/private-reference/playtest/s2b/play.sh` (saves and logs lie beside it in `saves/`). It stays as it is while the project goes on.
-- **Task:** create a career and play it from the start of the season to the winter transfer window, without help from the source code. On the way: read the squad and one player, search for a player, buy or loan one, answer an offer for one of yours, renew a contract, answer a scene, set training and one scout, save, leave the program and carry on.
-- **Look at:** does every command do what its text says; is a refusal understandable; do table, news, finances and squad fit together after matches and transfers; what feels unlike PES 2021.
+- **Build:** tag `s2b-playtest`, kept unchanged with its saves and logs (`private-reference/playtest/s2b`, read-only copy with checksums in `private-reference/s2b/playtest-evidence-20261227`). Its logs repeat only with this build.
+- **Played by the project owner:** a career from 1 January to 1 July 2020, the start of the mid-season transfer window: squad, search, a loan, talks and counter-offers, a sale, two renewals, scenes, training, scouts, saving, leaving and carrying on. All tasks were done; the sale and the accepted renewal were right, saving and loading too.
 - **Placeholder in it:** PH-1, your matches are simulated.
-- **Known before the test, no need to report:** in this build your squad's morale moves only by your answers in scenes, not by matches or by the month. Players you leave out stay content. Since 27 December 2026 the project itself follows the original's rule (`docs/s2e-approval.md`); the test build keeps the old one. A career saved in the test build loads in the newer program and goes on with the new rules.
-- **Repeat a session of this test only with this build.** Its logs fit the career rules of tag `s2b-playtest`; with a newer program the same commands give another career.
-- **Notes while playing:** a line beginning with `#` goes into the log of the session; the logs lie beside the saves and repeat the session exactly.
-- **Verdict:** open.
+
+| # | Finding | Class | What became of it |
+|---|---|---|---|
+| 1 | A player on loan could be signed twice through two talks: twice in the squad, two fees, two notices | **fault** | repaired: the original's menu rule stands before every offer; same for purchases, exchanges and offers with a later start; test `user_commands_unit` |
+| 2 | A renewal was accepted on the last day of the window without the manager's word | as in the original (static) | the program says so on that day |
+| 3 | Gate receipts stay at zero | **fault**: a part that is not built and was not in the register | register S2-P2, with a measurement and a decision of its own, as every career's money changes. The bonus is rightly zero in the league |
+| 4 | Followers stay the same for months | known gap, S1D-8 | the program says so in `finances` |
+| 5 | A loan leaves the free salary budget as it was | as in the original: the owner's club pays on (static) | explained in the manual |
+| 6 | Numbers of talks change when others end | handling | repaired: a number stays until its talks end |
+| 7 | Closed talks show "?: over" | handling | repaired: they are gone from the list, and the end is told once, by its outcome |
+| 8 | An objective reads "open DummyJudge" | handling | repaired: goals in our own words |
+| 9 | A famous forward has no club at the start | as in the original: the game's own data give him only a national team | none |
+
+Found by going through all logs and by repeating them:
+
+| # | Finding | Class | What became of it |
+|---|---|---|---|
+| 10 | A player without a club never answers: nobody without a club could be signed | **fault** | repaired; signed, saved and loaded in a trial |
+| 11 | Settled talks take the name of the next player who gets an offer; closing them would have removed his offer | **fault** (found while trying the repair of 1) | repaired; test `user_tracker_unit` |
+| 12 | On 1 July both budgets rise a little more than the sale | as in the original: the month's income (captured) | explained in the manual |
+| 13 | `finances` lists no competitions and no transfers after 1 July | as in the original (captured) | explained in the manual |
+| 14 | Eight mails about the youth team on one day | as in the original: one for each player (static) | none |
+| 15 | A second team ("B") bids for a player | as in the original: only a club and its own second team do not trade (static, probable) | none |
+| 16 | Offers for a player stay open after his renewal, or after he announced his retirement | no rule against it in what we have read of the original (probable) | none |
+| 17 | A scene calls one win and two defeats "not a bad start" | as in the original: points against what a club of this rank should have (its rule was run in the emulator) | none |
+| 18 | The club stands last after 19 matches | chance: over 22 other seeds it takes as many points as clubs of the same strength | none |
+| 19 | "exit" is not known; mail older than the last 20 cannot be found | handling | repaired |
+
+- **Verdicts:** automated correctness: three faults of the engine (1, 10, 11), repaired with tests. Fidelity: 2, 5, 9 and 12 to 17 stay; gate receipts (3) are missing and open. Integration: career, saves and program worked together over seven months. Play: complete without help from the code.
+- **Acceptance: conditional** (project owner, 27 December 2026): package B is accepted when the blocking findings are resolved and the corrected program is verified.

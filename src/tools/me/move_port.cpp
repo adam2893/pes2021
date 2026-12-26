@@ -11,6 +11,7 @@
 #include "match/match_frame.h"
 #include "match/move_tables.h"
 #include "match/player_frame.h"
+#include "match/player_kick.h"
 #include "match/player_move.h"
 #include "match/player_move_rules.h"
 #include "pc/exe_tables.h"
@@ -325,6 +326,26 @@ void more_of_player(Packed& f, GivenKick& g) {
   for (MoveNeighbour& n : g.s.players)
     if (const int32_t left = whole(); left != INT32_MIN) n.kicks_in = left;
 }
+// What only the search over all kicks reads.
+void more_of_match(Packed& f, GivenKick& g, const PitchView& pitch) {
+  const auto whole = [&] { return f.next<int32_t>(); };
+  for (MoveNeighbour& n : g.s.players) n.before_touch = whole() != 0;
+  for (MoveNeighbour& n : g.s.players) n.ball_use = static_cast<uint8_t>(whole());
+  g.view.goal_squared = f.next<float>(), g.view.to_keeper = whole() != 0, g.view.other_keeper = whole(), g.view.feinted = whole(), g.view.own_tap_in = whole() != 0;
+  g.view.pitch = &pitch;
+}
+// What the action keeps: its own data and its part of the action object.
+void kick_plan(const Memory& m, KickPlan& p) {
+  m(0, p.place), m(12, p.step_after), m.as<int16_t>(24, p.frames), m(27, p.second_touch), m(28, p.steady), m(29, p.nearly), m(30, p.mirrored), m(32, p.facing), m(36, p.play_speed), m(40, p.skipped);
+}
+void kick_memory(const Memory& own, const Memory& a, KickMemory& k) {
+  own(8, k.aim), own(24, k.power_before), own(28, k.enters), own(32, k.run_up_clip), own(36, k.run_up_frames), own(40, k.run_up_facing), own(44, k.replaces_kick);
+  own(45, k.was_replaced), own(48, k.power_taken), own(52, k.frames_final), own(56, k.changes), own(57, k.since_change), own(60, k.begun_in), own(64, k.first_frame), own(68, k.looked_in);
+  kick_plan(own.at(72), k.plan);
+  a.as<uint8_t>(9305, k.aim_kind), a(9308, k.step), a(9309, k.step_before), a(9310, k.next), a(10066, k.type), a(10068, k.height), a(10069, k.column), a(10070, k.in_run), a(10072, k.look_turn);
+  a(10076, k.turned_from), a(10080, k.turned_share), a(10084, k.stance), a(10088, k.run_up_seconds), a(10092, k.most_power), a(9340, k.facing_before), a(9344, k.run), a(3044, k.direction);
+  kick_command(a.at(11208), k.command);
+}
 }  // namespace
 
 // One type of kick for a situation. Blocks: 0 to 12 as before, with the situation in 5; 13 to 20 an open kick; 21 what the search has found so far; 22 the type,
@@ -354,15 +375,46 @@ void run_kick_choice(Blocks b) {
   present_kick(b.subspan(13, 8), g.view);
   Packed f(b[22]);
   more_of_player(f, g);
-  const auto whole = [&] { return f.next<int32_t>(); };
-  for (MoveNeighbour& n : g.s.players) n.before_touch = whole() != 0;
-  for (MoveNeighbour& n : g.s.players) n.ball_use = static_cast<uint8_t>(whole());
-  g.view.goal_squared = f.next<float>(), g.view.to_keeper = whole() != 0, g.view.other_keeper = whole(), g.view.feinted = whole(), g.view.own_tap_in = whole() != 0;
   const PitchView pitch = pitch_view(b[23]);
-  g.view.pitch = &pitch;
+  more_of_match(f, g, pitch);
   KickFit found = choose_kick(k, g.before, g.view, g.random);
   fit_result(Memory(b[21], true), found);
   situation(Memory(b[5], true), k);
+  Memory(b[4], true)(0, g.random.state);
+}
+
+// The action of a kick: looking for a movement, or one frame. Blocks: 0 to 20 and 22, 23 as for the whole search, with the request in 1 and room for the results in 5; 21 the
+// action's own data; 24 which of the two, whether a command comes in this frame, how long the clip has played and how fast, DribbleSituation::frames_since, his step 3/60 s ago.
+void run_kick_action(Blocks b) {
+  GivenKick g(b);
+  present_kick(b.subspan(13, 8), g.view);
+  Packed more(b[22]), f(b[24]);
+  more_of_player(more, g);
+  const PitchView pitch = pitch_view(b[23]);
+  more_of_match(more, g, pitch);
+  const bool looks = f.next<int32_t>() != 0, commanded = f.next<int32_t>() != 0;
+  Memory(b[20], false).bit(0, 29, g.view.now.kicker.short_hop);
+  KickMemory k;
+  kick_memory(Memory(b[21], false), Memory(b[0], false), k);
+  Row out(b[5]);
+  KickAround around{.view = g.view, .next = g.order, .work = g.s.runner.work};
+  if (looks) {
+    if (g.s.action == 4 || g.s.action == 5)
+      g.view.dribble_holds = !may_kick_out_of_dribble(static_cast<DribbleStep>(k.step), g.s.animation, g.before.clip, g.s.clip_frames, g.s.match.rate);
+    out.put<int32_t>(look_for_kick(g.kick, k, g.before, g.view, g.random));
+  } else {
+    around.clip_seconds = f.next<float>(), around.clip_speed = f.next<float>(), around.frames_since = f.next<std::array<int32_t, 2>>(), around.earlier_step = f.next<Vec3>();
+    const KickResult r = kick_frame(commanded ? &g.kick : nullptr, k, g.before, around, g.random);
+    const ClipStart c = r.clip.value_or(ClipStart{});
+    const auto spin = r.spin.value_or(BodyOrder::Spin{});
+    const auto glide = r.glide.value_or(BodyOrder::Glide{});
+    out.put<int32_t>(r.missing);
+    out.put<int32_t>(r.clip.has_value()), out.put(c.clip), out.put<int32_t>(c.mirrored), out.put(c.fade), out.put(c.speed), out.put(c.from), out.put(c.start);
+    out.put<int32_t>(r.spin.has_value()), out.put(spin.to), out.put(spin.frames), out.put<int32_t>(spin.long_way);
+    out.put<int32_t>(r.glide.has_value()), out.put(glide.to), out.put(glide.frames), out.put(glide.first), out.put(glide.last), out.put(glide.slide), out.put(glide.settle), out.put(glide.most_change);
+    out.maybe(r.facing), out.maybe(r.way), out.maybe(r.leaves_for), out.maybe(r.speed_class), out.put<int32_t>(r.meets);
+  }
+  kick_memory(Memory(b[21], true), Memory(b[0], true), k);
   Memory(b[4], true)(0, g.random.state);
 }
 
@@ -409,6 +461,7 @@ void body_in_play(const Memory& a, const Memory& animated, PlayerMovement& motio
   way.as<int16_t>(12, glided), way.as<int16_t>(16, glides), way(48, g.extra.x), way(52, g.extra.z), way(56, g.first.x), way(60, g.first.z), way(64, g.last.x), way(68, g.last.z), way(72, share);
   way.as<int16_t>(0x56, g.settling), way.as<int16_t>(0x58, g.settle);
   g.settle = std::max(g.settle, 0), g.settling = std::max(g.settling, 0);  // -1: none
+  way(76, g.now.x), way(80, g.now.z), way.as<int16_t>(84, g.slide), way(100, g.most_change), way(104, g.drag);
   g.middle = g.last + share * (g.first - g.last);
   if (glides > 0 && glided <= glides) g.frames = glides, g.frame = glided - 1;
 }
@@ -463,6 +516,11 @@ void run_follow(Blocks b) {
                                                 {40, &with_ball.physical}, {53, &with_ball.weak_foot_use}, {38, &with_ball.weak_foot}, {16, &with_ball.style}};
   for (const auto& [at, value] : values) abilities(at, *value);
   abilities.as<uint8_t>(52, with_ball.left_footed), abilities.bit(64, 3, with_ball.lifts);
+  KickAbilities& kicks = traits.kicking;
+  const std::pair<size_t, uint8_t*> of_kicks[] = {{26, &kicks.finishing}, {27, &kicks.low_pass}, {28, &kicks.lofted_pass}, {29, &kicks.heading}, {33, &kicks.curl}, {38, &kicks.weak_foot},
+                                                  {40, &kicks.strength}, {42, &kicks.kicking_power}, {44, &traits.jump}, {32, &traits.place_kicking}};
+  for (const auto& [at, value] : of_kicks) abilities(at, *value);
+  abilities.as<uint8_t>(52, kicks.left_footed), abilities(64, kicks.skills), abilities.as<uint8_t>(14, traits.free_kick_style);
 
   const bool recorded = b[3].size > kBallObject;
   const auto take_ball = [&](size_t frame) {
@@ -482,24 +540,35 @@ void run_follow(Blocks b) {
   around.situation = {match.pitch.goal.line, match.pitch.half_width, 1, 1, 0};
   for (PlayerAtBall& p : around.players) p.may_touch = false;
 
-  const Memory commands(b[6], false);
+  const KickTuning kicking = kick_tuning(b[14]);
+  const PlayerSetting setting{data, moving, dribbling, constants, stadium.world, kicking, decode_kick_gauge({b[15].data, b[15].size})};
+  constexpr size_t kCommand = 48;   // of a frame: by the buttons?, kind, degrees, strength, power, flags of the message; the controller; how much the game helps
   Row out(b[12]);
-  for (size_t at = 0; at < b[6].size; at += 8, ++match.frame) {
+  for (size_t n = 0; n < b[6].size / kCommand; ++n, ++match.frame) {
     PlayerCommand command;
-    uint32_t message = 0;
-    commands(at, command.kind), commands(at + 4, message);
-    command.degrees = static_cast<int32_t>(message & 0x1FF), command.strength = static_cast<int32_t>(message >> 9 & 0x7F);
-    if (recorded) take_ball(at / 8);
-    others(at / 8);
+    Pad pad;
+    int32_t steered = 0;
+    const Memory now({b[6].data + n * kCommand, kCommand}, false);
+    now(0, steered), now(4, command.kind), now(8, command.degrees), now(12, command.strength), now(16, command.power), now(20, command.flags), now(24, pad.buttons);
+    now(28, pad.sticks[0].direction), now(32, pad.sticks[0].strength), now(36, pad.sticks[1].direction), now(40, pad.sticks[1].strength), now(44, traits.help.level);
+    traits.help.by_user = true;
+    if (recorded) take_ball(n);
+    others(n);
     begin_frame(*state);
-    const PlayerFrame played = command_player_frame(*state, player, command, traits, match, {data, moving, dribbling, constants, stadium.world});
+    if (n == 0 && steered) state->commands[i].buttons_before = pad.buttons;
+    PlayerOrder order;
+    const PlayerFrame played = steered ? steer_player_frame(*state, player, pad, traits, match, setting, &order) : command_player_frame(*state, player, command, traits, match, setting, &order);
     if (!recorded) {
       around.players[i] = {.may_touch = true, .x = moves.position.x, .z = moves.position.z, .height = traits.height / 100.0f, .action = static_cast<uint8_t>(action.kind)};
       finish_ball_frame(*state, stadium, around);
     }
     out.put(moves.position.x), out.put(moves.position.z), out.put(moves.facing), out.put(action.kind);
-    out.put(action.kind == 4 ? static_cast<int32_t>(action.dribble.step) : static_cast<int32_t>(moves.state)), out.put(moves.clip), out.put<int32_t>(moves.mirrored);
+    out.put(action.kind == 4 ? static_cast<int32_t>(action.dribble.step) : is_open_play_kick(action.kind) ? static_cast<int32_t>(action.kick.step) : static_cast<int32_t>(moves.state)), out.put(moves.clip), out.put<int32_t>(moves.mirrored);
     out.put<int32_t>(played.touches), out.put<int32_t>(played.missing), out.put(state->ball.now.position), out.put(length(state->ball.now.velocity));
     out.put(state->ball.now.velocity), out.put(state->ball.now.angular_momentum), out.put(state->ball.note.aim), out.put(moves.memory.pace), out.put(moves.body_facing), out.put(seconds_played(body, {data, r.body, match.rate}));
+    const KickPress& press = state->commands[i].kick;
+    out.put(order.kick ? order.kick->aim_kind : 0), out.put(order.kick ? order.kick->command.power : 0.0f), out.put(order.kick ? order.kick->command.direction : 0.0f), out.put(press.phase), out.put(press.gauge);
+    const KickCommand asked = order.kick ? order.kick->command : KickCommand{};
+    out.put<int32_t>(asked.wish.receiver), out.put(asked.wish.note.aim), out.put(asked.wish.note.second), out.put<int32_t>(is_open_play_kick(action.kind) ? action.kick.type : -1);
   }
 }

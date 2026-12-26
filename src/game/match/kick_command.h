@@ -21,6 +21,7 @@ struct KickCommand {
   bool chip = false;
   bool turned = false;    // a pass while he looks elsewhere (KickWish::turned_pass; meaning not established)
   bool no_spin = false;   // asked for; needs less than full power
+  uint8_t unused = 0;     // no padding: part of the match state
   KickRecord wish;        // what else is wanted from the kick
 
   bool high() const { return loft == 3; }

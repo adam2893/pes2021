@@ -18,6 +18,8 @@
 #include "match/ground_pass.h"
 #include "match/lofted_pass.h"
 #include "match/match_frame.h"
+#include "match/kick_buttons.h"
+#include "match/kick_order.h"
 #include "match/player_command.h"
 #include "match/through_pass.h"
 #include "match/kick_choice.h"
@@ -207,6 +209,22 @@ void run_rebuild(Blocks b) {  // ball object, path, pitch measures, situation, r
 
 }  // namespace
 
+// The sections of the game's files one after the other, each with its size in front.
+KickTuning kick_tuning(const PortBlock& block) {
+  size_t at = 0;
+  const auto next = [&] {
+    uint32_t size = 0;
+    Memory(block, false, at)(0, size);
+    const std::span<const uint8_t> section(block.data + at + 4, size);
+    at += 4 + size;
+    return section;
+  };
+  KickTuning t;
+  t.ground = decode_ground_pass_constants(next()), t.lofted = decode_lofted_pass_constants(next()), t.cross = decode_cross_constants(next());
+  t.through = decode_through_pass_constants(next()), t.shot = decode_shot_constants(next()), t.penalty = decode_penalty_constants(next());
+  t.throw_in = decode_throw_in_constants(next());
+  return t;
+}
 PitchMeasures pitch_measures(const PortBlock& b) {
   PitchMeasures p;
   const Memory m(b, false);
@@ -895,6 +913,47 @@ void run_commands(Blocks b) {
     Memory(b[1], true)(at, message);
   }
 }
+// One user whose player has the ball, frame after frame: buttons, sticks, place (x, z), facing, side, action with its frame and touch, whether an order
+// waits; the commands to kick; pitch; the seconds of the gauge.
+void run_kick_buttons(Blocks b) {
+  Packed in(b[0]);
+  KickPress press;
+  uint32_t before = 0;
+  const PitchMeasures pitch = pitch_measures(b[2]);
+  const KickGauge gauge = decode_kick_gauge({b[3].data, b[3].size});
+  for (size_t at = 0; at < b[1].size; at += 20) {
+    const Pad pad = in.next<Pad>();
+    const float x = in.next<float>(), z = in.next<float>();
+    KickMoment moment{.owner = true, .may_kick = true, .facing = in.next<float>()};
+    const float side = in.next<float>();
+    moment.forward = side * x, moment.crosses = crosses_from({x, 0, z}, side, pitch);
+    moment.action = in.next<int32_t>(), moment.clip_frames = in.next<int32_t>(), moment.touch_frame = in.next<int32_t>(), moment.waits = in.next<int32_t>() != 0;
+    const PlayerCommand c = kick_command_from(pad, moment, gauge, 54.0f, press, before);
+    before = pad.buttons;
+    int32_t said[] = {static_cast<int32_t>(c.kind), c.degrees, c.strength, c.power, c.flags};
+    Memory(b[1], true)(at, said);
+  }
+}
+// Commands to kick, each on its own: task, direction, stick, power, flags, the player's place, facing, whether he has the ball, side; the ball; pitch;
+// opponents (place, place in 0.22 s); the aim and the second aim.
+void run_kick_orders(Blocks b) {
+  Packed in(b[0]);
+  Vec3 ball;
+  Memory(b[1], false)(0, ball);
+  const PitchMeasures pitch = pitch_measures(b[2]);
+  std::vector<KickSide::Opponent> opponents(b[3].size / 24);
+  Packed those(b[3]);
+  for (KickSide::Opponent& o : opponents) o.place = those.next<Vec3>(), o.soon = those.next<Vec3>();
+  for (size_t at = 0; at < b[4].size; at += 24) {
+    AskedKick asked{.task = in.next<int32_t>()};
+    asked.direction = in.next<float>(), asked.stick = in.next<float>(), asked.power = in.next<float>(), asked.flags = in.next<int32_t>();
+    const Vec3 place = in.next<Vec3>();
+    const float facing = in.next<float>();
+    const bool owner = in.next<int32_t>() != 0;
+    KickNote note = order_kick(asked, {place, ball, facing, owner, in.next<float>(), pitch, opponents}).order.command.wish.note;
+    Memory(b[4], true)(at, note.aim), Memory(b[4], true)(at + 12, note.second);
+  }
+}
 // One player, frame after frame: message, his place, style; what the movement rules are asked for.
 void run_orders(Blocks b) {
   Packed in(b[0]);
@@ -934,23 +993,6 @@ void run_keep_still(Blocks b) {  // command, ball, record
   kick_command({b[0], false}, command), Memory(b[1], false)(0, ball);
   KickRecord record = keep_still(command, ball);
   kick_record({b[2], true}, record);
-}
-
-// The sections of the game's files one after the other, each with its size in front.
-KickTuning kick_tuning(const PortBlock& block) {
-  size_t at = 0;
-  const auto next = [&] {
-    uint32_t size = 0;
-    Memory(block, false, at)(0, size);
-    const std::span<const uint8_t> section(block.data + at + 4, size);
-    at += 4 + size;
-    return section;
-  };
-  KickTuning t;
-  t.ground = decode_ground_pass_constants(next()), t.lofted = decode_lofted_pass_constants(next()), t.cross = decode_cross_constants(next());
-  t.through = decode_through_pass_constants(next()), t.shot = decode_shot_constants(next()), t.penalty = decode_penalty_constants(next());
-  t.throw_in = decode_throw_in_constants(next());
-  return t;
 }
 
 // The whole step at the ball: open kick, error facts, pitch, tuning, command (336 bytes), live data and arguments as for a set piece, facts of a shot
@@ -1093,12 +1135,15 @@ const std::map<std::string, Entry> kFunctions{
     {"move", {7, run_move}},
     {"move_frame", {7, run_move_frame}},
     {"commands", {2, run_commands}},
+    {"kick_buttons", {4, run_kick_buttons}},
+    {"kick_orders", {5, run_kick_orders}},
     {"orders", {2, run_orders}},
-    {"follow", {14, run_follow}},
+    {"follow", {16, run_follow}},
     {"dribble", {11, run_dribble}},
     {"kick_situation", {13, run_kick_situation}},
     {"kick_fit", {23, run_kick_fit}},
     {"kick_choice", {24, run_kick_choice}},
+    {"kick_action", {25, run_kick_action}},
 };
 }  // namespace
 

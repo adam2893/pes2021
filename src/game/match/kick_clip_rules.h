@@ -26,6 +26,12 @@ class KickRules {
   void come_near(KickFit& found) const;   // the end of 0x140831EA0: a movement that only comes near a ball about to leave the pitch
   bool runs_offside(int32_t receiver) const;                                                       // 0x1408386D0
 
+  // The clip of a movement that was found: its row in the clip table, -1 without one, and the clip for this player.
+  bool has_clip(int32_t row, int32_t column) const { return row >= 0 && animation.choices.at(row, column).clip >= 0; }
+  int32_t row_of(int32_t action, int32_t type, int32_t height, bool in_run, float look_turn, bool left) const;
+  int32_t clip_of(int32_t row, int32_t column, bool left) const;
+  bool touch_in_jump(int32_t clip) const;
+
  private:
   enum class Next : uint8_t { side, frame, stop, give_up, found };
   struct Search;       // the values of one call of `fit`
@@ -49,11 +55,7 @@ class KickRules {
   const MoveNeighbour* opponent() const { return k.opponent >= 0 && k.opponent <= 21 ? &s.players[static_cast<size_t>(k.opponent)] : nullptr; }
   ReachStart start() const { return {p.position, p.facing, own_step, body(), rate()}; }
 
-  bool has_clip(int32_t row, int32_t column) const { return row >= 0 && animation.choices.at(row, column).clip >= 0; }
-  int32_t row_of(int32_t action, int32_t type, int32_t height, bool in_run, float look_turn, bool left) const;
-  int32_t clip_of(int32_t row, int32_t column, bool left) const;
   int32_t touch_frame(int32_t clip) const;
-  bool touch_in_jump(int32_t clip) const;
   int32_t last_height(int32_t type) const;
 
   int32_t may_skip(int32_t type, int32_t column, int32_t height) const;
@@ -74,6 +76,8 @@ class KickRules {
   bool with_other_pace(const Search& search) const;
 };
 
+// The direction of a column of the clip table, seen by a player who kicks with the right foot. 0x140833C00
+float column_angle(int32_t column, bool left);
 int32_t rank_of_reason(int32_t reason);                      // 0x140837F30
 int32_t better_reason(int32_t present, int32_t other);       // 0x140839760
 

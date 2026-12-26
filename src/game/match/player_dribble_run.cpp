@@ -213,20 +213,6 @@ void DribbleRules::wait(bool stay) {
   enter(DribbleStep::waiting);
 }
 
-// The column of this turn, or the nearest one that has a clip.
-int32_t DribbleRules::nearest_column(int32_t row, float side) const {
-  int32_t column = turn_class(side);
-  if (choice(row, column).clip >= 0) return column;
-  float nearest = 360.0f;
-  column = 9;
-  for (int32_t i = 0; i < 18; ++i) {
-    if (choice(row, i).clip < 0) continue;
-    const float way = i == 8 ? -0.001f : i == 9 ? 0.001f : static_cast<float>(i <= 8 ? i : i - 1) * 22.5f - 180.0f;
-    if (const float off = std::fabs(side - way); nearest > off) column = i, nearest = off;
-  }
-  return column;
-}
-
 // He turns towards a ball that he cannot step to.
 void DribbleRules::turn_to_ball(float side, float distance, float speed) {
   int32_t row = 1380;
@@ -340,17 +326,6 @@ float DribbleRules::running_pace(int32_t asked) const {
   float held = (0.2f - skill * skill * 0.2f) + (0.8f - ramp_up(ahead, 16.0f, 26.0f) * 0.8f);
   if (s.abilities.style == 2) held = held * 0.95f;
   return top - held * (top - 0.6f);
-}
-
-// Longer when the body stands across or has just been low.
-float DribbleRules::run_fade(float fade) const {
-  float slow = 1.0f;
-  if (!body_low(4)) {
-    const float across = ramp_up(std::fabs(math::turn(p.facing, p.body_facing)), 22.5f, 45.0f);
-    const float since = static_cast<float>(rate() <= static_cast<float>(s.frames_since[1]) ? s.frames_since[0] : s.frames_since[1]);
-    slow = std::max(ramp_down(since, rate() * 0.25f, rate()), across);
-  }
-  return (1.0f - slow) * fade + slow * 0.3f;
 }
 
 void DribbleRules::run_after() {

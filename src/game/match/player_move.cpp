@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "match/body_height.h"
 #include "match/player_move_rules.h"
 #include "math/ramp.h"
 
@@ -168,6 +169,38 @@ int32_t foot_after(const anim::AnimationData& animation, int32_t clip, bool mirr
     if (i + 1 == steps.size()) foot = (steps[i].foot + 1) % 4;
   }
   return mirrored ? (foot + 2) % 4 : foot;
+}
+
+int32_t turn_class(float turn) {
+  static constexpr float kLimits[] = {-180.0f, -168.0f, -150.5f, -132.0f, -110.5f, -80.0f, -60.5f, -34.0f, -15.5f, 0.0f,
+                                      15.5f,   34.0f,   60.5f,   80.0f,   110.5f,  132.0f, 150.5f, 168.0f, 180.0f};
+  for (int32_t i = 0; i < 18; ++i)
+    if (turn >= kLimits[i] && turn <= kLimits[i + 1]) return i;
+  return 9;
+}
+
+int32_t nearest_column(const anim::ClipChoices& choices, int32_t row, float side) {
+  int32_t column = turn_class(side);
+  if (choices.at(row, column).clip >= 0) return column;
+  float nearest = 360.0f;
+  column = 9;
+  for (int32_t i = 0; i < 18; ++i) {
+    if (choices.at(row, i).clip < 0) continue;
+    const float way = i == 8 ? -0.001f : i == 9 ? 0.001f : static_cast<float>(i <= 8 ? i : i - 1) * 22.5f - 180.0f;
+    if (const float off = std::fabs(side - way); nearest > off) column = i, nearest = off;
+  }
+  return column;
+}
+
+float slow_fade(const PlayerMovement& p, const MoveSituation& s, const std::array<int32_t, 2>& frames_since, float fade) {
+  const float rate = s.match.rate;
+  float slow = 1.0f;
+  if (s.head.y > kBodyHeights[4] * (s.height / 180.0f)) {
+    const float across = math::ramp_up(std::fabs(math::turn(p.facing, p.body_facing)), 22.5f, 45.0f);
+    const float since = static_cast<float>(rate <= static_cast<float>(frames_since[1]) ? frames_since[0] : frames_since[1]);
+    slow = std::max(math::ramp_down(since, rate * 0.25f, rate), across);
+  }
+  return (1.0f - slow) * fade + slow * 0.3f;
 }
 
 int32_t MoveRules::last_foot() const { return foot_after(s.animation, p.clip, p.mirrored, s.clip_frames, rate()); }

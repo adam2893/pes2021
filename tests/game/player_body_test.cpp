@@ -101,7 +101,7 @@ int main() {
   motion = {};
   asked = {};
   asked.clip = ClipStart{.clip = 0};  // 1 m/s along z
-  asked.glide = BodyOrder::Glide{{0.3f, 0, 0.6f}, 6, {0, 0, 0.2f}, {0, 0, 0}, 2};
+  asked.glide = BodyOrder::Glide{.to = {0.3f, 0, 0.6f}, .frames = 6, .first = {0, 0, 0.2f}, .last = {0, 0, 0}, .settle = 2};
   float last_step = 1;
   for (int i = 0; i < 6; ++i) {
     move_body(reaching, motion, asked, false, kPlayer);

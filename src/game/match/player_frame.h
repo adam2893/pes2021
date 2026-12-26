@@ -6,6 +6,8 @@
 // touch. The original also lets the feet touch the ball by themselves, before or after that frame; not ported.
 #pragma once
 
+#include "match/kick_buttons.h"
+#include "match/kick_choice.h"
 #include "match/match_state.h"
 #include "match/player_command.h"
 
@@ -18,6 +20,8 @@ struct PlayerSetting {
   const DribbleConstants& dribbling;
   const BallConstants& ball;
   BallWorld world;
+  const KickTuning& kicking;
+  KickGauge gauge;
 };
 
 // A player as his data and condition have him in this frame.
@@ -25,11 +29,18 @@ struct PlayerTraits {
   Runner runner;
   float height = 180.0f;  // cm
   DribbleAbilities with_ball;
+  KickAbilities kicking;
+  uint8_t jump = 0;             // these four: KickView
+  uint32_t number = 0;
+  int32_t free_kick_style = 0;
+  PassHelp help;
+  uint8_t place_kicking = 0;    // ability
 };
 
 struct PlayerFrame {
   bool touches = false;   // his touch went to the ball: MatchState::kicks has it
   bool missing = false;   // the original does something here that is not ported; he goes on as he was
+  bool kick_taken = false;  // he has begun the kick he was asked for, or goes on with it
 };
 
 // Moves the player as `order` asks, with or without the ball. `match`: the state of play and the pitch; what concerns the ball is taken from the state.

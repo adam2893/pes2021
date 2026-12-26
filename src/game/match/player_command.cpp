@@ -79,9 +79,12 @@ PlayerCommand command_from(const Pad& pad, bool with_ball, CommandMemory& memory
 }
 
 PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, CommandMemory& memory) {
-  Pace pace = pace_of(command);
+  const bool as_before = command.kicks() || command.kind == CommandKind::keep;   // until he can kick
+  Pace pace = as_before ? Pace{} : pace_of(command);
   if (!player.with_ball) pace = unhindered(pace);
-  if (pace.speed == 0) {
+  if (as_before) {
+    if (!player.with_ball && memory.action > 3) memory.action = 2;
+  } else if (pace.speed == 0) {
     if (memory.has_way && (player.with_ball || ++memory.late > kGoesOn)) memory.has_way = false, memory.late = 0;
   } else {
     Vec3 target = player.place;
@@ -89,7 +92,8 @@ PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, Co
     if (!memory.has_way || level(memory.target, target) > kSameTarget) memory.target = target, memory.late = 0;
     memory.has_way = true, memory.speed = pace.speed, memory.kmh = pace.kmh;
   }
-  PlayerOrder order{.action = action_of(command.kind), .close = command.close};
+  if (!as_before) memory.action = action_of(command.kind);
+  PlayerOrder order{.action = memory.action, .close = command.close != 0};
   MoveOrder& move = order.move;
   move.kind = player.with_ball ? 3 : 2;
   move.look_at = player.ball;

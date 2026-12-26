@@ -1,0 +1,35 @@
+# One player with the ball on an empty pitch who dribbles, turns and shoots, steered like with a controller.
+# Run: pes_host --data <the game's Data folder> --control docs/me/shoot-example.txt
+# The words are explained in control-example.txt and dribble-example.txt; the abilities of a kick in kick-example.txt. New here: the buttons short_pass,
+# long_pass, through_pass and shoot (clears the ball in the own half). The longer one is held, the harder the kick.
+player 5 0 12
+facing 90
+ball 5.5 0.11 12
+with_ball
+height 182
+speed 85
+acceleration 80
+dribbling 85
+ball_control 85
+tight_possession 80
+finishing 85
+kicking_power 85
+weak_foot 2
+weak_foot_use 1
+energy 100
+seed 1
+frames 420          # 54 per second
+
+at 10
+stick 90 1          # towards the goal, at full speed
+hold sprint
+at 130
+release sprint
+stick 140 1         # turns with the ball
+at 190
+stick 90 1          # and back
+at 240
+stick 100 1         # aims at the far side of the goal
+hold shoot
+at 248
+release shoot

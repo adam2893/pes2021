@@ -97,7 +97,6 @@ class DribbleRules {
   int32_t last_foot() const;          // 0 to 3, as MoveRules
 
   // Angles.
-  static int32_t turn_class(float turn);                         // 0x1406EB100
   float cut_turn(float turn) const;                              // 0x1407B3CB0
   float rest_of_turn(int32_t clip, bool mirrored, float turn, bool any_side) const;  // 0x1406E8390
   float way_of_step(int32_t clip, bool mirrored, int32_t turn_class, float turn, float from, bool any_side) const;  // 0x1407B3F30
@@ -175,11 +174,11 @@ class DribbleRules {
   void stand();                       // 0x1407C18B0
   void start_stepping(bool stay);     // 0x1407A8F60
   void turn_after();                  // 0x1407A9EC0
-  int32_t nearest_column(int32_t row, float side) const;  // 0x1406DE990
+  int32_t nearest_column(int32_t row, float side) const { return match::nearest_column(animation.choices, row, side); }
   void turn_to_ball(float side, float distance, float play_speed);
   float running_pace(int32_t asked) const;  // 0x1407B6140
   void run_after();                   // 0x1407BEC50
-  float run_fade(float fade) const;   // 0x1406E7CE0
+  float run_fade(float fade) const { return slow_fade(p, s.around, s.frames_since, fade); }
   bool catch_up(bool any_way);        // 0x1407C1F40
   void catching_up();                 // 0x1407A5CC0
   void adapt_clip_speed();

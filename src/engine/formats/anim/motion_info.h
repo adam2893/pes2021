@@ -60,6 +60,10 @@ struct Step {  // FootType: a foot comes down
   int frame = 0;
   uint8_t foot = 0;  // 0 to 3
 };
+struct Follow {  // DemoConnectData: here another movement may be joined on in the middle of a stride
+  int frame = 0;
+  uint8_t stride = 0;  // 0 to 15; the rules read so far ask for 2 to 4. Meaning of the numbers not established
+};
 
 // The game's number for "no clip"; its record counts as one of each kind, with the default values.
 inline constexpr int kNoClip = 4389;
@@ -99,6 +103,7 @@ struct MotionInfo {
   ClipTable<Cancel> cancels;
   ClipTable<BodyTurn> turns;
   ClipTable<Step> steps;
+  ClipTable<Follow> follows;
 };
 
 // `file(name)` gives the content of common/anime/Mbinfo/bin/<name>.bin. Throws Error when a size is no multiple of the record's.

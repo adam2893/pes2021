@@ -168,6 +168,7 @@ struct MoveMatch {
   Vec3 ball_velocity;           // metres per second
   int32_t touch_kind = 0, touch_player = 255, touch_frame = 0;  // the last touch of the ball
   Vec3 touch_velocity;          // of the ball at that touch; before or after it is not established
+  std::array<int32_t, 2> goalkeepers = {255, 255};  // of both teams; 255: nobody
 };
 
 // From the section "freemove.o" of the game's constant_player.bin.
@@ -234,7 +235,10 @@ struct BodyOrder {
     Vec3 to;
     int32_t frames = 0;
     Vec3 first, last;
-    int32_t settle = 0;            // afterwards the last step passes into the clips' own in so many frames
+    int32_t slide = 0;             // afterwards the last step goes on for so many frames,
+    float drag = 1.0f;             // each one this share of the one before
+    int32_t settle = 0;            // then it passes into the clips' own in so many frames,
+    float most_change = 0;         // or by at most so many km/h in a frame; 0: at once
   };
   std::optional<Glide> glide;
   bool ends_glide = false;

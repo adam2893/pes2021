@@ -191,7 +191,7 @@ the goal; the ball follows slice A. Output: one line per frame (position, headin
 - **Exact:** `motion_data` compares 300,428 answers of about 30 functions of the original (34 kinds of question; every clip, every record, both mirror states, playback speeds), 54,810 cells, 24,899 dribble records
   and 95 blend sets: no difference. The recording was made in the emulator from a match image. One edited table in an archive mounted last changes the clip.
 - Two original peculiarities are kept: the last record of `Slidedribble` belongs to no group, and the number 4389 ("no clip") counts as one record of each kind.
-- Not read by the port: Kickinfo, Idletable and Movetable (signature kicks), Freemove, HoldData, pivots, camera and foot tables, and the clips that replace others for single
+- Not read by the port at that time: Kickinfo, Idletable and Movetable (types of kick; the last two came with B6), Freemove, HoldData, pivots, camera and foot tables, and the clips that replace others for single
   players (0x1406B3560, by player) or motion styles (0x1406B3780). Those two tables only hold corner, free kick, penalty, standing and celebration styles, nothing about running.
   They are added when a ported rule needs them.
 
@@ -206,7 +206,7 @@ spread over frames, and the way to a place that replaces a player's own steps (0
   the head is 2 to 8 cm off (extra gestures and looks); during a touch the original pulls the foot to the ball, up to 20 cm, which is not modelled; and crossfades.
 - **Known differences:** a third clip that starts while two others still overlap (0.5 % of the steps, below 15 mm in all); a slow twist of the trunk in the original, up to
   18 degrees and never more than 0.7 a frame, which follows nothing that was found; gestures of the upper body in a double crossfade (1 to 2 mm a frame).
-- **Not modelled:** players within 1 m of each other (slice C), slide, limit and height of the body (0x141EB38F0, 0x141EB3AC0, a+1176), eased turns, body modes 2 and 3.
+- **Not modelled:** players within 1 m of each other (slice C), the height of the body (a+1176), eased turns, body modes 2 and 3. (Slide and limit, 0x141EB38F0 and 0x141EB3AC0, came with B6.)
 
 ### B3 movement rules: done (2026-12-25)
 
@@ -261,9 +261,45 @@ The rules of action 4 (0x1425E2440: begin 0x1407BB320, choose 0x1407B37D0, end 0
 - **Correction:** the message of commit 5f23d673 says "1,562 of 1,569 cases equal, 3 of the other 7 in the last digit, seeds not used while porting". Right is: 1,563 equal, 6 different,
   431 not compared, and those seeds had been used to find the last errors.
 
-### B6 kick by command (in work)
+### B6 kick by command
 
-**Done: which movement he kicks with.** `choose_kick` (`src/game/match/kick_search*.cpp`, 0x1408364D0) goes through the types of kick in the original's order; `kick_clips.cpp` tests each type (0x140829E80): clip,
+One player dribbles, turns, shoots and scores by buttons, on portable code only: `pes_host --control docs/me/shoot-example.txt` (state `c7ff924b18c421c2`). The way is buttons, message, waiting order, aim, movement, touch, ball.
+
+**From the buttons to the order** (`kick_buttons.cpp`, `kick_order.cpp`)
+
+- The original's manager (0x1408B1CF0) asks one unit per button. While no button has the word, or while the steady button is held, it asks short pass, long pass, clearance, shot and through pass, in that order; otherwise only the
+  button that has the word. A fresh press of through pass takes over from a long pass or a shot that is still asked for (0x1408B20D0).
+- The gauge fills in 0.30 s for passes, 0.25 s for a shot and 0.12 s for a cross (`pes15Test.o`, read from the game's files). A clearance always carries full power, however short the press (0x1408B1490). Long pass becomes a cross near
+  the opponents' goal line (0x1408BA240). In the own half the shot button clears the ball.
+- **An order waits** (0x140933450, 0x1409307C0): if he cannot follow a command to kick yet, it is kept, its aim is taken anew in each frame, and the kick begins by itself when he can (19 frames later in one scene). It ends when another player
+  owns the ball. Through pass and cross are given again in every frame until the touch, so their aim follows the runner, and each time one random number is drawn.
+- Lengths without a receiver, with p the power: short pass 8 + 22 x ramp(p from 0.2 to 0.9) m, long pass 15 + 30 p m, cross 15 + 32 x ramp(0.2 to 1) m, through pass 5 + 20 p m from his own place and pulled inside the pitch.
+- **Exact:** 4,703 made-up frames of the original's own units, four seeds, 0 different (`command_check.py kicks`); 2,957 orders, 0 different within 0.1 mm (`command_check.py aims`). Passes and clearances are equal to the bit; the
+  aim of a shot differs in the last digit in about one of seven orders (at most 0.015 mm).
+
+**The movement of the kick** (`player_kick.cpp`, `player_frame_kick.cpp`; the original's class `match::anime::action::Kick`, 0x1425E2358)
+
+- It looks for a movement that meets the ball, runs up, follows a changed command while it still can, is drawn to the place where the foot meets the ball, and goes on or steps into the next way.
+- Decisions within a kick read the kick's memory as it is at that moment, not as it was at the start of the frame. While the kick is under way and the ball not yet touched, a wish to dribble counts as a wish to move.
+- When he leaves a kick to move, the kick's movement goes on for one more frame; the movement state begins in the next one.
+- **Exact:** the action's step gives the recorded result in all 1,987 stored calls of live kicks (`match_port_test`, `kick_action`).
+
+**The same buttons in the original and in the port**, both started from one frame of the real game (`player_follow.py`, image s5):
+
+| recording | frames with the same clips | player off at the end | ball |
+|---|---|---|---|
+| clearance | 73 of 73 | 0.0 cm | 0.0 cm |
+| long pass, manual | 83 of 83 | 0.1 cm | equal |
+| through pass, manual | 74 of 74 | 7.2 cm | leaves with the same speed, rise and spin |
+| short pass, manual | 26 of 26 until the kick is over | 0.4 cm | 43.7 instead of 43.9 km/h |
+| short pass with help | not comparable: the original picks a receiver (slice D) | | |
+
+The short pass touches in the same frame (15) but takes nine random numbers instead of eight: the run-up is moved by its own rule in the original (0x141EB3910), which the port replaces by the ordinary one (**behavioural**, at most
+1.4 cm in four frames). After the kick the original's computer moves him, because no stick is held. The seven older recordings of runs and dribbles give the same results as in B5.
+
+**Which movement he kicks with**
+
+`choose_kick` (`src/game/match/kick_search*.cpp`, 0x1408364D0) goes through the types of kick in the original's order; `kick_clips.cpp` tests each type (0x140829E80): clip,
 row and column, height of the ball, reach, run-up. The picture of the situation comes from `kick_situation.cpp` (0x140833CD0). All clips and tables are read from the game's files at run time.
 
 | comparison with the original, made-up situations on a recorded moment | equal | different | not compared |
@@ -285,7 +321,18 @@ One image, one player; about a quarter of the situations end with a movement, an
 - **A flag of the match at +4927**, beside a player's number at +4928, turns off flicks and the rescue. Its meaning is not established (`KickView::singled_out`).
 - **For the tools:** worker processes must each open their own emulator. Forked workers share the memory of the emulated game and disturb each other; the two rare differences reported on 2026-12-26 for the fit test came from that.
 
-**Next:** the steps of the action (run-up, pull to the ball, contact, end) and the request.
+- One more run of 5,000 situations (seed 60): 4,999 equal; in the other one only the number of random draws differs (case 3519, **open**).
+
+**Not ported, and what it means**
+
+- **Opponents** (slice C): one who breaks the kick off (0x140718950) or stands in its way (0x14082C5D0, 0x140824CE0), and the strength of the nearest challenger within 2 m at the touch (0x1406EA340).
+- **Receivers** (slice D): with help on, the original looks for a team mate. The port gives the lengths above.
+- **Trap after a kick** (B7): a steered player who is still near the ball after his kick is asked for action 72. A kick at a ball that has yet to arrive waits for B7 as well.
+- **Super cancel** (0x1408B66B0) lies in the protected area and is not on the approved list. It is reached by a plain press of sprint, so the comparison of the buttons leaves sprint out.
+- The feint of a second kick button (message 0x5B, B8); manual shot and manual through pass as user settings; the pause of 0.1 and 0.2 s before kick buttons open after a change; the body's height in jumps; movements with two touches.
+- **Behavioural:** the speed of the foot at the touch is 20 m/s instead of the joint's own (0x1406E6D10). It only counts for a moving ball while the foot is slower than 20 km/h against the body.
+
+**Planted faults** in the search for a movement (every sixth number changed, 900 situations): noticed 92 of 326. Most of the others are limits of types that the situations never reach.
 
 ### Early question: 0x1406F19F0
 

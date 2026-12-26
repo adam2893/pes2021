@@ -94,7 +94,7 @@ rows and most fields is open.
 | Freemove | 3,874 records of 12 bytes: value A 23 bits, flag at bit 23; value B 23 bits + 200; clip number 12 bits + 34 |
 | Freemoveoption | 105 records of 8 bytes: key 26 bits + 590,001, flag at bit 26; clip number 12 bits + 31 |
 | Slidedribble | 24,899 records of 28 bytes: decimal-coded key in 20 bits, clip number 12 bits + 525, angle as (15 bits - 9,050) / 100, small fields, four floats |
-| Kickinfo, Idletable, Movetable | 151 rows each (16, 20 and 20 bytes), read by one parser (0x1406AA590) into parallel arrays; **guess:** one row per kicking or movement style |
+| Kickinfo, Idletable, Movetable | 151 rows each (16, 20 and 20 bytes), read by one parser (0x1406AA590) into parallel arrays. **Confirmed:** one row per type of kick (1 to 150). Idletable (standing) and Movetable (in a run) say which row of Animetable holds the movements, by the height at which the ball is met; all 3,624 cells equal the original's reader |
 | Parametricblendtable | 449 records of 8 bytes: clip number 12 bits + 1,312, group 7 bits, weight as float |
 
 ## Game side, as far as read
@@ -313,7 +313,7 @@ gives the clip; clips and pace give the position. Pace, steering and position ar
 
 - the conditions of the other states, and which row each of them takes;
 - how contact with the ball and other players, and inverse kinematics, move the root; one goalkeeper's own movement;
-- who reads `Freemove`, `Freemoveoption` and the three 151-row tables. No reader was found next to a call of the table accessor 0x1406ABBA0. `Slidedribble` has
+- who reads `Freemove` and `Freemoveoption`. No reader was found next to a call of the table accessor 0x1406ABBA0. `Slidedribble` has
   six readers through 0x1406ABDA0.
 
 ## What this changes in the plan

@@ -137,6 +137,8 @@ struct DribbleResult : BodyOrder {
 
 DribbleResult dribble(const DribbleOrder& order, DribbleMemory& memory, const PlayerMovement& motion, const DribbleSituation& situation, MatchRandom& random);
 
+// Whether a kick may take over from this step: not between the step's own touch and the point where its clip may be left. 0x1407B9280
+bool may_kick_out_of_dribble(DribbleStep step, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate);
 // How fast he leaves the action, as the class with which his next one begins (MoveSituation::speed_class). `clip_frames`: match frames the clip has
 // played. 0x1407B3650
 int32_t speed_class_after(const DribbleMemory& memory, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float kmh, float rate);

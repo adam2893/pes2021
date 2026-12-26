@@ -338,13 +338,14 @@ class Makers:
         return bytes(out)
 
 
-def into_a_frame(m: MatchFrames) -> None:
-    """The surroundings are only reachable while a frame runs: run one up to the first player's movement and stay there."""
+def into_a_frame(m: MatchFrames, there: int = 0x1406B8340, when=lambda: True) -> None:
+    """The surroundings are only reachable while a frame runs: run one up to the first player's movement (or another function) and stay there."""
     reached = []
     def stop(uc, address, size, user) -> None:
-        if not reached: uc.emu_stop()
+        if reached or not when(): return
+        uc.emu_stop()
         reached.append(address)
-    hook = m.mu.hook_add(UC_HOOK_CODE, stop, begin=0x1406B8340, end=0x1406B8340)
+    hook = m.mu.hook_add(UC_HOOK_CODE, stop, begin=there, end=there)
     try: m.frame()
     except RuntimeError: pass
     m.mu.hook_del(hook)

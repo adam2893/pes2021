@@ -92,8 +92,11 @@ Answer answer(const MotionInfo& info, const Row& r) {
     case 45: return static_cast<float>(turn.angle) * sign;
     case 46: return frames(turn.from);
     case 47: return frames(turn.to);
+    case 27: return static_cast<int>(info.follows.of(clip).size());
     case 48: return static_cast<int>(step.foot);
     case 49: return frames(step.frame);
+    case 50: return r.index < info.follows.of(clip).size() ? static_cast<int>(info.follows.at(clip, r.index).stride) : -1;
+    case 51: return match_frames(info.follows.at(clip, r.index).frame, 1.0f, kRate);
     default: throw std::runtime_error("unknown kind of row");
   }
 }
@@ -157,7 +160,7 @@ void changed_archive(pes::vfs::Vfs& files, const std::vector<std::string>& names
 int main() {
   const char *game = std::getenv("PES_DATA"), *root = std::getenv("PES_PRIVATE");
   if (!game || !*game || !root || !*root) return std::puts("PES_DATA or PES_PRIVATE unset: skipped"), 77;
-  std::ifstream in(std::string(root) + "/me/anime/motion_data.bin", std::ios::binary);
+  std::ifstream in(std::string(root) + "/me/anime/motion_data_2.bin", std::ios::binary);
   if (!in) return std::puts("no recording: skipped"), 77;
   pes::vfs::Vfs files;
   files.mount_game(game);

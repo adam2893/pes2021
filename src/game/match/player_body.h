@@ -60,8 +60,10 @@ struct PlayerBody {
   int32_t spin_frames = 0, spin_frame = 0;
   struct Glide {                       // BodyOrder::Glide while it goes on
     Vec3 first, middle, last, extra;   // steps; `extra` is added to each, so that he arrives
+    Vec3 now;                          // the last step he has made on it
     int32_t frames = 0, frame = 0;
-    int32_t settle = 0, settling = 0;
+    int32_t slide = 0, settle = 0, settling = 0;  // slide counts down
+    float drag = 1.0f, most_change = 0;
   } glide;
   Stance stance;                   // after the last frame; the rules see the direction of the trunk a frame later (PlayerMovement::body_facing)
   std::array<Vec3, 10> steps{};    // over the pitch, the newest at `step`
@@ -70,7 +72,7 @@ struct PlayerBody {
 static_assert(std::is_trivially_copyable_v<PlayerBody>);
 static_assert(sizeof(PlayingClip) == 5 * sizeof(float) + sizeof(Fade) + sizeof(BodyStep));
 static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 7 * sizeof(float) + sizeof(Stance) + sizeof(PlayerBody::Glide) + 10 * sizeof(Vec3));
-static_assert(sizeof(PlayerBody::Glide) == 4 * sizeof(Vec3) + 4 * sizeof(int32_t));
+static_assert(sizeof(PlayerBody::Glide) == 5 * sizeof(Vec3) + 7 * sizeof(int32_t));
 
 struct Performer {
   const anim::AnimationData& animation;

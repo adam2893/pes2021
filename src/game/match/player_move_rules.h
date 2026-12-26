@@ -36,6 +36,19 @@ int32_t nearest_opponent(const MoveSituation& situation, float facing, float met
 // The foot that comes down next, 0 to 3; 0x1406E80B0
 int32_t foot_after(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t frames, float rate);
 
+// The column of the clip table for a turn, and the nearest one of a row that has a clip. 0x1406EB100, 0x1406DE990
+int32_t turn_class(float turn);
+int32_t nearest_column(const anim::ClipChoices& choices, int32_t row, float side);
+
+// A clip that has played so many seconds comes past this frame of the match now.
+inline bool comes_past(int32_t frame, float seconds, float speed, float rate) {
+  const float step = 1.0f / rate * speed, at = static_cast<float>(frame) / rate;
+  return at > step * 0.5f + seconds && at <= step * 1.5f + seconds;
+}
+
+// A crossfade, longer when the body stands across or has just been low. `frames_since`: DribbleSituation::frames_since. 0x1406E7CE0
+float slow_fade(const PlayerMovement& motion, const MoveSituation& situation, const std::array<int32_t, 2>& frames_since, float fade);
+
 class MoveRules {
  public:
   MoveRules(const MoveOrder& order, PlayerMovement& motion, const MoveSituation& situation, MatchRandom& random);

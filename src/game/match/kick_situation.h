@@ -70,6 +70,7 @@ struct KickView {
   float run_up_facing = 0;                // where that way ends
   float power_before = 0;                 // of the command in the frame before
   int32_t first_frame = 0;                // match frame in which this kick was first looked at
+  bool dribble_holds = false;             // he dribbles, and the step he is in does not let him kick (may_kick_out_of_dribble)
   // Read by the choice of the movement only (kick_clips.h).
   uint8_t jump = 0;                       // ability 44
   KickNow now;                            // the kick he is in, or what the last one has left behind

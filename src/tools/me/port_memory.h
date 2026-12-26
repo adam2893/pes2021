@@ -7,6 +7,7 @@
 #include <type_traits>
 
 #include "match/ball_path.h"
+#include "match/kick_choice.h"
 #include "match/kick_command.h"
 #include "match/kick_situation.h"
 #include "match/kick_solver.h"
@@ -55,6 +56,7 @@ void kick_command(const Memory& c, pes::match::KickCommand& command);
 void ball(const Memory& m, pes::match::Ball& b);
 void ball_path(const Memory& m, pes::match::BallPath& p);
 pes::match::PitchMeasures pitch_measures(const PortBlock& b);
+pes::match::KickTuning kick_tuning(const PortBlock& block);
 
 // Values packed one after the other by the tool that calls the port.
 class Packed {
@@ -81,6 +83,7 @@ void run_dribble(std::span<const PortBlock> blocks);
 void run_kick_situation(std::span<const PortBlock> blocks);
 void run_kick_fit(std::span<const PortBlock> blocks);
 void run_kick_choice(std::span<const PortBlock> blocks);
+void run_kick_action(std::span<const PortBlock> blocks);
 // The kick a player is in or has behind him, out of the eight blocks of an open kick; with what the spin of the next one takes from outside.
 void present_kick(std::span<const PortBlock> blocks, pes::match::KickView& view);
 // The other players as port_check.py packs them.

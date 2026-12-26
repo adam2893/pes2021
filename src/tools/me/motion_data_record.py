@@ -39,6 +39,7 @@ for clip in range(CLIPS + 1):
     for i in range(counted(5) + 1): ask(42, 0x1406AF8E0, clip, i, form='s'); ask(43, 0x1406AF9A0, clip, i, form='v'); ask(44, 0x1406AFA00, clip, i, form='S')
     for i in range(counted(6) + 1): ask(45, 0x1406B1C70, clip, i, form='M'); ask(45, 0x1406B1C70, clip, i, 1, form='M'); ask(46, 0x1406B1F00, clip, i, form='s'); ask(47, 0x1406B1D00, clip, i, form='s')
     for i in range(counted(9) + 1): ask(48, 0x1406AFE20, clip, i, form='i'); ask(49, 0x1406AFE70, clip, i, form='s')
+    for i in range(counted(7) + 1): ask(50, 0x1406AFCF0, clip, i, form='i'); ask(51, 0x1406AFBF0, clip, i, form='i')
     if clip % 1000 == 0: print(clip, len(rows), flush=True)
 
 cells = m.read(m.pointer(tables), 3 * 3045 * 18); dribbles = m.read(m.pointer(tables + 32), 48672 + 56 * 24899); sets = bytearray()

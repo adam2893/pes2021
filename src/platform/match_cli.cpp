@@ -40,6 +40,15 @@ class Tuning {
 // The game's measures of a pitch of 105 by 68 metres (seen in a running match; where it keeps them is not established).
 constexpr PitchMeasures kPitch{{52.56f, 3.66f, 2.44f, 0.12f, 0.12f}, 34.06f, 47.06f, 9.16f, 36.14f, 20.12f, 2.5f, 54.32031f, 54.43359f, 9.15f};
 
+KickTuning kick_tuning(const Tuning& match, const Tuning& player) {
+  KickTuning t;
+  t.ground = decode_ground_pass_constants(player["grounderpass.o"]), t.lofted = decode_lofted_pass_constants(player["flypass.o"]);
+  t.cross = decode_cross_constants(player["centering.o"]), t.through = decode_through_pass_constants(player["throughpass.o"]);
+  t.shot = decode_shot_constants(player["shoot.o"]), t.penalty = decode_penalty_constants(player["penaltykick.o"]);
+  t.throw_in = decode_throw_in_constants(match["throwin.o"]);
+  return t;
+}
+
 // What a line of the file can set, beside the defaults of the match engine.
 struct Wanted {
   PitchMeasures pitch = kPitch;
@@ -68,15 +77,23 @@ void read_words(const std::string& path, std::istringstream& line, const Words& 
   }
 }
 
+// The abilities of a kick, the same words in every file.
+void middling(KickAbilities& a) { a.finishing = a.low_pass = a.lofted_pass = a.heading = a.curl = a.strength = a.kicking_power = 70; }
+void add_words(Words& words, std::istringstream& line, KickAbilities& a) {
+  const auto small = [&line](uint8_t& to) { return [&] { int v = 0; line >> v, to = static_cast<uint8_t>(v); }; };
+  words.insert({{"finishing", small(a.finishing)}, {"low_pass", small(a.low_pass)}, {"lofted_pass", small(a.lofted_pass)}, {"heading", small(a.heading)}, {"curl_ability", small(a.curl)},
+                {"strength", small(a.strength)}, {"kicking_power", small(a.kicking_power)}, {"skill", [&] { int n = 0; line >> n, a.skills |= uint64_t{1} << (n & 63); }}});
+}
+
 Wanted parse(const std::string& path) {
   Wanted w;
   KickAbilities& a = w.kicker.abilities;
-  a.finishing = a.low_pass = a.lofted_pass = a.heading = a.curl = a.strength = a.kicking_power = 70;
+  middling(a);
   w.kicker.motion = {0, 0, 9, 1};
   std::istringstream line;
   const auto vec = [&line](Vec3& v) { line >> v.x >> v.y >> v.z; };
   const auto small = [&line](auto& to) { int v = 0; line >> v, to = static_cast<std::remove_reference_t<decltype(to)>>(v); };
-  const Words words{
+  Words words{
       {"action", [&] { line >> w.kicker.action; }}, {"aim_kind", [&] { line >> w.aim_kind; }}, {"ball", [&] { vec(w.ball); }},
       {"aim", [&] { vec(w.command.wish.note.aim), w.aimed = true; }}, {"direction", [&] { line >> w.command.direction; }}, {"power", [&] { line >> w.command.power; }},
       {"lift", [&] { line >> w.command.lift; }}, {"curl", [&] { line >> w.command.curl; }}, {"forward", [&] { line >> w.command.forward; }},
@@ -85,10 +102,8 @@ Wanted parse(const std::string& path) {
       {"player", [&] { vec(w.player.emplace()); }}, {"run", [&] { vec(w.kicker.run); }}, {"facing", [&] { line >> w.kicker.facing; }},
       {"left_foot", [&] { small(w.kicker.with_left); }}, {"left_footed", [&] { small(a.left_footed); }},
       {"movement", [&] { small(w.kicker.motion.type), small(w.kicker.motion.height_step), small(w.kicker.motion.zone), small(w.kicker.motion.swing); }},
-      {"finishing", [&] { small(a.finishing); }}, {"low_pass", [&] { small(a.low_pass); }}, {"lofted_pass", [&] { small(a.lofted_pass); }},
-      {"heading", [&] { small(a.heading); }}, {"curl_ability", [&] { small(a.curl); }}, {"weak_foot", [&] { small(a.weak_foot); }},
-      {"strength", [&] { small(a.strength); }}, {"kicking_power", [&] { small(a.kicking_power); }}, {"place_kicking", [&] { small(w.place_kicking); }},
-      {"skill", [&] { int n = 0; line >> n, a.skills |= uint64_t{1} << (n & 63); }}, {"seed", [&] { line >> w.seed; }}, {"frames", [&] { line >> w.frames; }}};
+      {"weak_foot", [&] { small(a.weak_foot); }}, {"place_kicking", [&] { small(w.place_kicking); }}, {"seed", [&] { line >> w.seed; }}, {"frames", [&] { line >> w.frames; }}};
+  add_words(words, line, a);
   read_words(path, line, words);
   if (!w.aimed) throw std::runtime_error(path + ": the line 'aim' is missing");
   w.kicker.position = w.player.value_or(Vec3{w.ball.x, 0, w.ball.z});
@@ -132,11 +147,7 @@ int play(const std::string& data_dir, const std::string& kick_path) {
   vfs::Vfs files;
   files.mount_game(data_dir);
   const Tuning match(files, "constant_match"), player(files, "constant_player");
-  KickTuning tuning;
-  tuning.ground = decode_ground_pass_constants(player["grounderpass.o"]), tuning.lofted = decode_lofted_pass_constants(player["flypass.o"]);
-  tuning.cross = decode_cross_constants(player["centering.o"]), tuning.through = decode_through_pass_constants(player["throughpass.o"]);
-  tuning.shot = decode_shot_constants(player["shoot.o"]), tuning.penalty = decode_penalty_constants(player["penaltykick.o"]);
-  tuning.throw_in = decode_throw_in_constants(match["throwin.o"]);
+  const KickTuning tuning = kick_tuning(match, player);
 
   Ground ground(files, match, w.pitch);
   const BallConstants& constants = ground.ball;
@@ -208,6 +219,8 @@ Controlled parse_control(const std::string& path) {
   Controlled c;
   Runner& r = c.traits.runner;
   DribbleAbilities& a = c.traits.with_ball;
+  KickAbilities& kicking = c.traits.kicking;
+  middling(kicking), c.traits.help = {.by_user = true, .level = kFullHelp};
   Pad pad;
   int32_t frame = 0;
   std::istringstream line;
@@ -216,7 +229,8 @@ Controlled parse_control(const std::string& path) {
   const auto stick = [&](size_t n) { return [&, n] { line >> pad.sticks[n].direction >> pad.sticks[n].strength, c.pads[frame] = pad; }; };
   const auto button = [&](bool down) {
     return [&, down] {
-      static const std::map<std::string, Pad::Button> names{{"steady", Pad::steady}, {"modifier", Pad::modifier}, {"sprint", Pad::sprint}, {"close", Pad::close}};
+      static const std::map<std::string, Pad::Button> names{{"steady", Pad::steady}, {"modifier", Pad::modifier}, {"sprint", Pad::sprint}, {"close", Pad::close},
+                                                             {"manual", Pad::manual}, {"short_pass", Pad::short_pass}, {"long_pass", Pad::long_pass}, {"through_pass", Pad::through_pass}, {"shoot", Pad::shoot}};
       std::string name;
       line >> name;
       const auto found = names.find(name);
@@ -225,13 +239,15 @@ Controlled parse_control(const std::string& path) {
       c.pads[frame] = pad;
     };
   };
-  read_words(path, line, {{"player", [&] { vec(c.place); }}, {"facing", [&] { line >> c.facing; }}, {"ball", [&] { vec(c.ball); }}, {"seed", [&] { line >> c.seed; }},
+  Words words{{"player", [&] { vec(c.place); }}, {"facing", [&] { line >> c.facing; }}, {"ball", [&] { vec(c.ball); }}, {"seed", [&] { line >> c.seed; }},
                           {"height", [&] { line >> c.traits.height, r.body = c.traits.height / 180.0f; }}, {"speed", [&] { small(r.speed), a.speed = r.speed; }},
                           {"acceleration", [&] { small(r.acceleration), a.acceleration = r.acceleration; }}, {"with_ball", [&] { c.with_ball = true; }},
                           {"dribbling", [&] { small(a.dribbling); }}, {"tight_possession", [&] { small(a.tight_possession); }}, {"ball_control", [&] { small(a.control); }},
-                          {"weak_foot", [&] { small(a.weak_foot); }}, {"weak_foot_use", [&] { small(a.weak_foot_use); }}, {"left_footed", [&] { a.left_footed = true; }}, {"energy", [&] { small(r.energy), r.short_energy = r.energy; }},
+                          {"weak_foot", [&] { small(a.weak_foot), kicking.weak_foot = a.weak_foot; }}, {"weak_foot_use", [&] { small(a.weak_foot_use); }}, {"left_footed", [&] { a.left_footed = kicking.left_footed = true; }}, {"energy", [&] { small(r.energy), r.short_energy = r.energy; }},
                           {"at", [&] { line >> frame; }}, {"stick", stick(0)}, {"second_stick", stick(1)}, {"hold", button(true)}, {"release", button(false)},
-                          {"frames", [&] { line >> c.frames; }}});
+                          {"frames", [&] { line >> c.frames; }}};
+  add_words(words, line, kicking);
+  read_words(path, line, words);
   return c;
 }
 
@@ -244,7 +260,8 @@ int steer(const std::string& data_dir, const std::string& path) {
   const MoveConstants moving = decode_move_constants(tuning["freemove.o"]);
   const DribbleConstants dribbling = decode_dribble_constants(tuning["dribble.o"]);
   Ground ground(files, match_tuning, kPitch);
-  const PlayerSetting setting{animation, moving, dribbling, ground.ball, ground.stadium.world};
+  const KickTuning kicking = kick_tuning(match_tuning, tuning);
+  const PlayerSetting setting{animation, moving, dribbling, ground.ball, ground.stadium.world, kicking, decode_kick_gauge(match_tuning["pes15Test.o"])};
   const auto state = std::make_unique<MatchState>();
   const int player = 7;
   PlayerMovement& motion = state->motion[player];
@@ -272,7 +289,7 @@ int steer(const std::string& data_dir, const std::string& path) {
     std::printf("%4d  %4.1f km/h %3.0f  %8.3f %8.3f  %5.2f  %6.2f  %2d %2d %4d | %8.3f %6.3f %8.3f  %5.1f%s%s\n", match.frame, order.move.kmh,
                 order.move.speed ? direction(motion.position_before, order.move.target) : 0.0f, motion.position.x, motion.position.z,
                 kmh_from(level(motion.position, motion.position_before), match.rate), motion.facing, action.kind,
-                action.kind == 4 ? static_cast<int>(action.dribble.step) : static_cast<int>(motion.state), motion.clip, ball.x, ball.y, ball.z,
+                action.kind == 4 ? static_cast<int>(action.dribble.step) : is_open_play_kick(action.kind) ? static_cast<int>(action.kick.step) : static_cast<int>(motion.state), motion.clip, ball.x, ball.y, ball.z,
                 3.6f * math::length(state->ball.now.velocity), played.touches ? "  touch" : "", played.missing ? "  NOT PORTED" : "");
   }
   if (not_ported) std::printf("# in %d frames the original does something that is not ported\n", not_ported);

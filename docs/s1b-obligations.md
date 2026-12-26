@@ -25,7 +25,7 @@ Before the interface stage. **HOST-2 is mandatory** (user, 2026-12-26).
 | FL27-1 | Formats of community databases that the original has no dates or draw for (Football Life 2027: regs 3 and 5 as one group of 36, reg 34 with 12 groups, regs 30, 54, 115, 122, 166, 167); reported in `DayReport::unsupported` | those competitions are not played; needs an extension layer |
 | S1E-3 | At a change of club the original changes records of the profile outside the career (S2) and clears the store of a digest screen, EditData +0x1836AB8 (UI) | none in the career |
 
-Tidy in package D: `same_inputs.py` counts the name database as different after every pass (signature columns, build date); leave it out, since it is built from inputs that are hashed anyway.
+Tidy in package D: `same_inputs.py` counts the name database as different after every pass (signature columns, build date); leave it out, since it is built from inputs that are hashed anyway. `light_checks.sh` fails its handoff part in a worktree without a branch (`gate125`): `handoff_check.py` should skip the branch name there; until then run that part in the main checkout.
 
 The engineering items of S2 are in the guide, 18.2a, and in the proposed roadmap of `docs/s1-assessment-2026-12-26.md`.
 

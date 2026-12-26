@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-26",
-  "focus": "Architecture stage (S2), approved in full on 26 December 2026. Done: save files, and a program in which a career is created and played by typed commands; the project owner still has to try it. A fresh copy of the project now builds and tests itself without this computer's settings. In work: the four rules of S1 that were only approximated.",
+  "focus": "Architecture stage (S2), approved in full on 26 December 2026. Done: save files, and a program in which a career is created and played by typed commands; the project owner still has to try it. A fresh copy of the project now builds and tests itself without this computer's settings. Of four rules that were only approximated, one is replaced; three more are read and written, and wait for a decision because they change recorded results. In work: a cleaner structure for the menus and the match engine; its first part, plain views of a career and one report for every match, is done.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -438,9 +438,10 @@
         "Done: save files (about 2 working hours; planned were 4 to 6).",
         "Built and checked by machine: a career created and played by typed commands (about 2 working hours; planned were 6 to 9). It is closed by a test of the project owner, from the creation of a career to the winter transfer window.",
         "Done: a fresh copy of the project builds and runs its tests in an empty account on a Mac (about 1.5 working hours; planned were 3 to 5). Windows and Linux are not tried yet.",
-        "Now: a second look at four approximations, squad morale first (5 hours at most).",
-        "Then: a cleaner structure for menus and match engine (8 to 12), closing (2 to 3).",
-        "Estimate for the rest of the stage: 14 to 19 working hours."
+        "Four approximations read again (about 3 working hours; planned were 3 to 5): the calculation of player values is now the original's; squad morale, the days a career stops at and the squads of two exhibition teams are written and wait for a decision, because recorded results change with them.",
+        "Now: a cleaner structure for menus and match engine (8 to 12 planned). Done: plain views of a career, one report for a played and a simulated match.",
+        "Then: closing (2 to 3), after the project owner's test.",
+        "Estimate for the rest of the stage: 6 to 10 working hours."
       ]
     },
     {
@@ -909,6 +910,11 @@
       "date": "2026-12-26",
       "title": "A fresh copy of the project builds and tests itself",
       "text": "A new copy of the project, taken into an empty account on the same Mac without game data, builds without warnings and runs its tests: 63 pass, 145 are reported as skipped with the reason, none fail. Before, tests without their data could count as passed. With game data all tests run as before and every reference career is unchanged. Windows and Linux are not tried yet."
+    },
+    {
+      "date": "2026-12-26",
+      "title": "Menus and matches get a plain view of a career",
+      "text": "Whatever shows a career now reads it through plain views: players, clubs, squads, calendar, tables, money, objectives, scouts. A test makes sure that nothing outside the career code reads the original's packed records any more. A match receives one description of both teams and gives back one report, the same for a simulated and later for a played match; 17,871 recorded matches went through that report without a difference. The calculation of player values is now the original's to the last digit. Every reference career is unchanged."
     }
   ],
   "roadmap": [
@@ -964,7 +970,7 @@
       "id": "S2",
       "name": "Architecture and integration",
       "status": "active",
-      "summary": "Approved on 26 December 2026. Done: save files. Built and checked by machine, waiting for a test by a person: a career that is created and played by typed commands. A fresh copy of the project builds and tests itself. In work: one more look at four approximations. Then a cleaner structure for the menus and the match engine.",
+      "summary": "Approved on 26 December 2026. Done: save files. Built and checked by machine, waiting for a test by a person: a career that is created and played by typed commands. A fresh copy of the project builds and tests itself. Four approximations were read again: one is replaced, three wait for a decision. A cleaner structure for the menus and the match engine is half done.",
       "reviewed_at": "2026-12-26",
       "track": "reconstruction"
     },

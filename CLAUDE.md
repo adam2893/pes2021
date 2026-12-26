@@ -45,6 +45,14 @@ The plan is `pes-workflow-guide-v5.md` (section 18: status, gates, Mac-first rul
 - Keep the progress inventory current: research, native implementation, verification, residual obligations and deferred work kept apart.
 - Focused tests while developing; the full `gates.sh` (and the fresh-career run) once per integration, on an unchanged tree; after each gate run `gate_record.py` into `docs/verification-log.tsv` in the integration commit. After every merge: `src/tools/light_checks.sh`, and the full pass again unless `src/tools/same_inputs.py compare` proves every relevant input identical to a green pass (2026-12-26; never by judgement).
 
+## Progressive playable integration (2026-12-26; guide v5 18.15)
+
+- Every major milestone ends, where practical, with something the user can play, watch or operate, joined to the parts that exist. Joining comes early, before much is built on top of it. A milestone with nothing visible is tried by a short replay of the last playable state.
+- Four separate acceptance dimensions, each with its own verdict: automated correctness, fidelity to the original, integration, play as the user experiences it. **Fidelity goes first:** what feels bad but equals the original stays; a user's impression starts a comparison with the original, never free tuning.
+- A human test has a written task list of about 15 to 30 minutes and a recorded verdict (`docs/playtests.md`). Where practical a problem can be captured and repeated: state, seeds, inputs. A confirmed fault becomes an automated regression test where practical.
+- Temporary presentation only for the match and test views: light, reusable, drawn from the engine's real state. None for menus (the original's are recreated directly).
+- A placeholder is named as one in code, output and documents, never counted as reconstructed or verified, and has a row in `docs/s1b-obligations.md` section 10 with the milestone that removes it. A milestone does not close while a placeholder it should have replaced remains.
+
 ## Production engineering
 
 - Maintainable, idiomatic, platform-agnostic C++: typed structures, explicit ownership, RAII, const correctness, narrow interfaces, focused modules, shared implementations over duplicated rules; search before adding code; no speculative abstraction or global mutable state.

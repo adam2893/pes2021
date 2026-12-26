@@ -192,9 +192,9 @@ void coach_market_day(World& w, const MlTables& t, const std::vector<std::vector
 
 void agree_move(World& w, uint16_t manager, uint32_t to, uint32_t from, uint32_t date, pes::competition::Xorshift128& rng) {
   w.coach_moves.push_back({manager, to, from, date});
-  if (const Team* t = w.team_of(to)) w.coach_moves.push_back({t->coach, kNoTeam, to, date});
+  if (const Team* t = w.team_of(to)) w.coach_moves.push_back({t->coach, pes::competition::kInvalidTeamHandle, to, date});
   if (!w.team_of(from)) return;
-  if (const uint16_t next = draw_free_coach(w, rng); next != kNoCoach) w.coach_moves.push_back({next, from, kNoTeam, date});
+  if (const uint16_t next = draw_free_coach(w, rng); next != kNoCoach) w.coach_moves.push_back({next, from, pes::competition::kInvalidTeamHandle, date});
 }
 
 void coach_moves_day(World& w, const MlTables& t, uint32_t date, pes::competition::Xorshift128& rng, std::vector<std::string>* issues) {

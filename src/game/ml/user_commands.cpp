@@ -178,7 +178,7 @@ void execute_deal(World& w, const MlTables& t, const std::vector<uint16_t>& ids,
   }
   std::vector<uint8_t> states;
   for (const Move& m : moves) states.push_back(uint8_t(w.players[m.player].w13c & 0xF));
-  execute_moves(w, t.rating, moves, issues);
+  execute_moves(w, t.development.rating, moves, issues);
   for (size_t i = 0; i < moves.size(); ++i) after_user_move(w, t, moves[i], contracts[i], states[i], r, issues, rng);
 }
 
@@ -204,7 +204,7 @@ void after_user_move(World& w, const MlTables& t, const Move& m, uint16_t contra
     // nothing else drawn in the call. The order against the meter value inside FUN_140EF3DC0 is not read (neither reads the other).
     if (rng) {
       std::string issue;
-      training_init(w, m.player, t.season_dev, t.training, *rng, &issue);
+      training_init(w, m.player, t.development.season_dev, t.development.training, *rng, &issue);
       if (!issue.empty()) issues.push_back(issue);
     } else {
       issues.push_back("user join: no generator passed; MLUser_Player_InitTraining (the training entry, Below draws) not run");
@@ -455,7 +455,7 @@ static CommandReport run_accept_offer(World& w, const MlTables& t, const UserCom
     for (const Negotiation& n : s.negotiations) {
       const Contract* c = n.rounds.empty() ? nullptr : find_contract(d.station, n.rounds.back().contract);
       if (!c || c->kind != kContractTeam || c->player >= w.players.size()) continue;
-      const int32_t value = record_value(w, t.rating, c->player);
+      const int32_t value = record_value(w, t.development.rating, c->player);
       post_action(w, msg::kSaleAccepted, c->player, counter_rounds(s, 1), uint16_t(value > 0 ? int(float(c->fee_first) / float(value) * 100.0f) : 0));
       break;
     }
@@ -510,7 +510,7 @@ static CommandReport run_renewal_offer(World& w, const MlTables& t, const UserCo
   // a3 = 0: an option is set when the current contract has that kind (base + 10); no draw.
   std::array<bool, 4> ui{};
   for (size_t k = 0; k < ui.size(); ++k) ui[k] = entry->options[k] != 0;
-  const std::optional<RenewalOffer> offer = create_renewal(w, t, *user, p, w.date, &ui, *rng);
+  const std::optional<RenewalOffer> offer = create_renewal(w, t.development, *user, p, w.date, &ui, *rng);
   if (!offer) return refuse(CommandResult::Unsupported, "renewal: the creator's end date needs event 5 and the season month (not held)");
   scout::DayCalendar cal(w, false, rep.issues);
   const std::optional<uint32_t> deadline = offer_round_deadline(w, cal, w.date, rep.issues);
@@ -718,7 +718,7 @@ std::optional<uint32_t> emergency_signing(World& w, const MlTables& t, uint32_t 
     for (uint32_t p = 0; p < w.players.size(); ++p) {
       const Player& pl = w.players[p];
       if (!pl.id30 || (pl.w13c & 0xF) != state || (pl.w13c & 0x30) || group(p) != group(leaver)) continue;
-      const int v = offer_rating13(w, t, p);
+      const int v = offer_rating13(w, t.development, p);
       if (v <= rating || negotiation_alive(w, 0, p)) continue;
       best = p;
       rating = v;

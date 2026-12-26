@@ -19,11 +19,11 @@ void pick_old_boys(World& w, const MlTables& t, Team& team);
 // The best left at each position takes the place: the formation's eleven positions, each position it has not, then each of its positions once more.
 // With three or more centre forwards and wingers among the best eleven the side plays the formation seen in every capture (two wide forwards).
 // False: fewer, and the original's other formation is not known; the side then keeps the one it has.
-bool pick_world_selection(World& w, const MlTables& t, Team& team);
+bool pick_world_selection(World& w, const DevelopmentTables& t, Team& team);
 
 // The places of the day step where the original picks and empties the two squads. `issues`: what was not decidable.
 void old_boys_day(World& w, const MlTables& t);  // w.date is the winter window's last day (ML_DayDriver, after ML_Finance_DailyUpdate)
-void exhibition_sides_day(World& w, const MlTables& t, uint32_t date, std::vector<std::string>* issues = nullptr);  // the step reaches `date` (ML_DayStep_Outer)
+void exhibition_sides_day(World& w, const DevelopmentTables& t, uint32_t date, std::vector<std::string>* issues = nullptr);  // the step reaches `date` (ML_DayStep_Outer)
 // Before the manager's match `m` (ML_UserMatch_Prepare 0x1415251E0): the Old Boys anew. The World Selection only when it has no squad, which happens in a
 // career saved after its day by a version without this rule.
 void exhibition_side_match(World& w, const MlTables& t, const Match& m, std::vector<std::string>* issues = nullptr);

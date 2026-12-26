@@ -1,6 +1,6 @@
 # Master League and match engine: the shared interface
 
-2026-12-26, written by the Master League session, reviewed by the match-engine session on the same day. It fixes **what** passes between the two sides, not the C++ names; package C of S2 builds it.
+2026-12-26 (additions 2026-12-27), written by the Master League session, reviewed by the match-engine session on the same day. It fixes **what** passes between the two sides, not the C++ names; package C of S2 builds it.
 
 **First use:** the joint step MD1 right after S2 (guide 18.2a and 18.15): a career's match day through this interface and back, with a placeholder in the middle.
 
@@ -18,7 +18,7 @@
 | Rules of the tie; kick-off time, stadium | V | `Match::rules` |
 | Weather, pitch wet or dry | R | weather roll 0x14154F670; wet or dry changes turns and dribbling |
 | Five officials | R, officials **probable** | shuffled by career code (0x141551080); other ids change the whole match |
-| Match length, match level; who steers which player, help level | R | the length scales the energy store, so it changes tiring |
+| Match length, match level, substitutions and bench allowed (the last two **?**); who steers which player and the help level belong to the running match, not to the career | R | the length scales the energy store, so it changes tiring |
 | Seed | our design | section 3 |
 | Team roles: Team Spirit, a captain who slows tiring, players who lift or lower team-mates | **T** | texts 277:764 to 862. No match code read so far uses a role or a captain; team AI and duels are not read, the energy rules in part |
 
@@ -29,12 +29,15 @@ One record per match, the same for a played and a simulated one; the original ke
 | Also needed | Class | For |
 |---|---|---|
 | Score after 90 and 120 minutes, penalties | V | tables, ties, prize money |
-| Every goal: kind, place, scorer, assistant, **own goal as a field of its own** | R | statistics, news; deliverable from slice B on |
+| Every goal: minute with added time, kind, place, scorer, assistant, **own goal as a field of its own**; per side as many as the score of 90 minutes and extra time, the kicks of a shoot-out left out | R (added time: our design) | statistics, news; deliverable from slice B on |
 | Final energy of each player | R | loss of stamina, manager's club only |
 | Substitutions with minutes | R | appearances, growth, morale (the career knows starters of 90 minutes today) |
 | Cards | ? where they lie at the end | suspensions: 15 entries per player at +0xF0, one per competition (R) |
 | Injuries | ? | the engine has injury code of its own (R); the career draws more after the match, manager's club only (R). Which of the two counts when is open |
+| Whether the match was finished or broken off | our design; the original's rule for a broken-off match **?** | the career refuses a broken-off match until that rule is read |
 | Match statistics for reports and development phases 1, 2, 20, 21 | ? | S1b-M1, S1D-M |
+
+**In the code since 27 December 2026** (`src/game/match/match_interface.h`, checked by the match-engine session by reading: the shape serves a whole match; none has been played through it). Without a field, because the career does not have them or nobody has read them: tactics (S1E-4), cards, injuries, statistics. With an optional field the career leaves empty: set-piece takers, weather, wet pitch, officials, length, level, substitutions and bench allowed.
 
 ## 3. Who owns the random numbers
 

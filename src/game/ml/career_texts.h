@@ -51,7 +51,7 @@ struct Mail {
 };
 
 // The mail that tells this message; none for the messages no mail condition looks at (they feed scenes, talks and the news report).
-std::optional<Mail> mail_of(const World& w, const MlTables& t, const World::Message& m);
+std::optional<Mail> mail_of(const World& w, const CompetitionTables& t, const World::Message& m);
 TextLine mail_title(const TextTables& t, const Mail& m);
 TextLine mail_body(const TextTables& t, const Mail& m);
 

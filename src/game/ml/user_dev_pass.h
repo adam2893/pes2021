@@ -38,7 +38,7 @@ struct UserDevPassReport {
 
 // Calendar_IsWindowMonthTurn (0x141577530) on today: today counts (day_counts) and the next day that counts, up to 365 days ahead, lies in
 // another month: the last stop of a month. Equal to the original under emulation (spec_ml_settings.py, "turn").
-bool window_month_turn(const World& w, const MlTables& t);
+bool window_month_turn(const World& w, const CompetitionTables& t);
 
 // PlayerDev_AddProgress (0x141537040, decompile read): progress += delta (clamped at 0 below); a positive delta reaching 0xFF - delta
 // leaves 0xFF alone, else gives 0xFF to a player outside the manager's club (World::club_job) and, to one inside it, 0xFF only when his

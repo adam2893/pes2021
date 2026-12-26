@@ -23,6 +23,6 @@ void month_turn_morale(World& w, const MlTables& t);
 
 // The second half for one club of a match of today: what its whole squad gains when regulation `reg` is decided; 0 when it is not, or when the club has
 // won nothing.
-int title_morale(const World& w, const MlTables& t, int reg, uint32_t team);
+int title_morale(const World& w, const CompetitionTables& t, int reg, uint32_t team);
 
 }  // namespace pes::ml

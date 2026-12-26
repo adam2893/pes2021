@@ -128,7 +128,7 @@ void internationals_back_message(World& w, uint32_t today, bool duty);
 // (round 0x35) of its family dated less than 30 days ago. Then sub_140FC7290 (event code 17): once a season kTreble or kTrebleBothHalves, when the
 // user club, in a first division of a confederation with a champions' cup (regulations 4, 10, 16), has won that cup, its national cup and its league,
 // or both halves (or both championship play-offs) of a two-part one, all complete.
-void messages_outer_day(World& w, const MlTables& t, bool stop_status_2);
+void messages_outer_day(World& w, const CompetitionTables& t, bool stop_status_2);
 
 // SdComponent_OnUserMove (0x140EFC120) for a move from or to the user club: the held contracts (on_user_move), then its messages. A player who
 // leaves: kPlayerLeft, kPlayerLeftFree for a kind-0 move without a fee; his own joining records stay. One who joins: kNewSigning, kPlayerJoined and kPlayerJoinedNote, or kLoanEnded for kind 2.

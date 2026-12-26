@@ -57,7 +57,7 @@ int main() {
               value_seller, offer_value_bonus(w, t, kDavies, kBayern));
   CHECK(value_buyer == 657599);
   CHECK(value_seller == 657599);
-  const int32_t wage = offer_wage(w, t, kDavies, w.manager_club);
+  const int32_t wage = offer_wage(w, t.development, kDavies, w.manager_club);
   std::printf("wage %d; want 43817\n", wage);
   CHECK(wage == 43817);
   const auto deadline = offer_round_deadline(w, cal, w.date, issues);
@@ -390,10 +390,10 @@ int main() {
         m.from = x.players[q].team0;
         m.to = to;
         m.contract_end = make_date(2024, 6, 30);
-        m.wage = offer_wage(x, t, q, to);
+        m.wage = offer_wage(x, t.development, q, to);
         m.offer_value = offer_value(x, t, q, to);
         CHECK(*m.offer_value > 0);
-        execute_moves(x, t.rating, {m}, mi);
+        execute_moves(x, t.development.rating, {m}, mi);
         const auto cap1 = offer_fee_cap(x, t, q, to);
         CHECK(mi.empty() && has_offer_value_flag(x.players[q]) && cap1 && *cap1 == offer_value(x, t, q, to));
         const WorldSave ld = load_world(save_session(x, rng0, nullptr));
@@ -401,7 +401,7 @@ int main() {
         m.to = m.from;  // back to the first club, with a contract of value 0
         m.from = to;
         m.offer_value = 0;
-        execute_moves(x, t.rating, {m}, mi);
+        execute_moves(x, t.development.rating, {m}, mi);
         const auto cap0 = offer_fee_cap(x, t, q, m.to);
         std::printf("U1 after a move: player %u to %08x, cap with value %d, cap after value 0: %d\n", q, to, cap1 ? *cap1 : -1, cap0 ? *cap0 : -1);
         CHECK(!has_offer_value_flag(x.players[q]) && cap0 && *cap0 == 0);

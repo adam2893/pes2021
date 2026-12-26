@@ -61,7 +61,7 @@ int main() {
   const auto end = slurp(std::string(priv) + "/probe40/edit40_15.bin");
   if (start.empty() || end.empty()) { std::printf("probe 38/40 dumps missing: skipped\n"); return 77; }
   auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  tab.derbies = pes::platform::read_derbies(data);
+  tab.competitions.derbies = pes::platform::read_derbies(data);
   CHECK(tab.complete());
 
   pes::ml::World w = pes::platform::load_ml_world(start);
@@ -189,7 +189,7 @@ int main() {
         if (!m.played && !m.recorded && (m.reg == 10 || m.reg == 16) && pes::ml::day_number(m.date) > stop2) continue;
         // The calendar-year cups and super cups filed on 1 January 2022 (ml_year_build) run to the end of the year: their last rounds are dated after 28 June.
         if (!m.played && !m.recorded && pes::ml::day_number(m.date) > stop2 &&
-            std::find(tab.year_turn_regs.begin(), tab.year_turn_regs.end(), m.reg & 0x3FF) != tab.year_turn_regs.end()) continue;
+            std::find(tab.competitions.year_turn_regs.begin(), tab.competitions.year_turn_regs.end(), m.reg & 0x3FF) != tab.competitions.year_turn_regs.end()) continue;
         if (!m.played && !m.recorded && m.reg >= 1024 && (m.reg & 0x3FF) == 34 && pes::ml::day_number(m.date) > stop2) continue;  // the 2022 World Cup groups, filed on 5 August 2021, dated July 2022
         if (!m.played && !m.recorded) { ++open; ++open_by_reg[m.reg]; }
       }
@@ -236,7 +236,7 @@ int main() {
       if (std::getenv("PES_BUILDDBG")) {
         pes::competition::Xorshift128 rr = r2;
         const auto ls = pes::ml::season_lists(v, tab, rr);
-        for (int r : tab.switch_regs) {
+        for (int r : tab.competitions.switch_regs) {
           const auto rw = v.reg_words.find(r);
           if (rw == v.reg_words.end() || ls.count(r)) continue;
           size_t n = 0;
@@ -245,7 +245,7 @@ int main() {
         }
       }
       auto sw = pes::ml::run_season_switch_pre(v, tab, r2);  // the game's order (C2): the build between the two parts of the switch
-      const auto keys = pes::ml::season_team_keys(v, tab);   // the cup sort sees the squads after the step's moves, before the development
+      const auto keys = pes::ml::season_team_keys(v, tab.development);   // the cup sort sees the squads after the step's moves, before the development
       const auto br = pes::ml::run_season_build(v, tab, r2, &keys);
       pes::ml::run_season_switch_post(v, tab, r2, sw);
       std::printf("switch 1 July 2022: retired %zu, renewed %zu; build: %zu regulations touched, %zu lists, %zu regulations filed, %zu records filed "

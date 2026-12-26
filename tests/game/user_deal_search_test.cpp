@@ -119,7 +119,7 @@ int main() {
   // ---- the control day: who the CPU model moves when nothing is reserved ----
   World w0 = base;
   Xorshift128 r0 = seeded();
-  run_preseason_day(w0, t, kDay, r0);
+  run_preseason_day(w0, t.development, kDay, r0);
   std::vector<uint32_t> perms, loans;
   for (uint32_t p = 0; p < base.players.size(); ++p) {
     const std::vector<int> before = holders(base, p), after = holders(w0, p);
@@ -131,7 +131,7 @@ int main() {
 
   // ---- model: search_excluded is skipped exactly like on_loan ----
   if (!perms.empty()) {
-    transfer::World tw = detail::transfer_world(base, t), ta = tw, tb = tw;
+    transfer::World tw = detail::transfer_world(base, t.development), ta = tw, tb = tw;
     for (auto& c : ta.clubs) for (auto& q : c.squad) if (q.id == perms[0]) q.search_excluded = true;
     for (auto& c : tb.clubs) for (auto& q : c.squad) if (q.id == perms[0]) q.on_loan = true;
     Xorshift128 ga = seeded(), gb = seeded();
@@ -166,7 +166,7 @@ int main() {
     const Owner o = owner(w, p);
     const UserState u = user_state(w);
     Xorshift128 r = seeded();
-    run_preseason_day(w, t, kDay, r);
+    run_preseason_day(w, t.development, kDay, r);
     CHECK(same(owner(w, p), o));
     CHECK(holders(w, p).size() == 1);
     CHECK(same(user_state(w), u));
@@ -249,7 +249,7 @@ int main() {
     clear_offer_entry(w.deals, p);
     w.deals.queued.push_back(deal);
     Xorshift128 r = seeded();
-    run_preseason_day(w, t, kDay, r);
+    run_preseason_day(w, t.development, kDay, r);
     CHECK(holders(w, p) == holders(base, p));
     const int32_t money0 = w.finance.transfer;
     std::vector<std::string> issues;

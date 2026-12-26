@@ -58,13 +58,13 @@ int main() {
     World m = w;
     m.reg_words.at(3).next = 7;
     CHECK(pes::ml::knockout_target(m, 3) == 7);
-    CHECK(!pes::ml::create_continental_knockout(m, tab, 3));
+    CHECK(!pes::ml::create_continental_knockout(m, tab.competitions, 3));
     CHECK(m.matches.size() == w.matches.size() && m.reg_teams == w.reg_teams);
   }
-  CHECK(!pes::ml::create_continental_knockout(w, tab, 7));
-  CHECK(pes::ml::create_continental_knockout(w, tab, 3));
-  CHECK(!pes::ml::create_continental_knockout(w, tab, 3));
-  CHECK(pes::ml::create_continental_knockout(w, tab, 5));
+  CHECK(!pes::ml::create_continental_knockout(w, tab.competitions, 7));
+  CHECK(pes::ml::create_continental_knockout(w, tab.competitions, 3));
+  CHECK(!pes::ml::create_continental_knockout(w, tab.competitions, 3));
+  CHECK(pes::ml::create_continental_knockout(w, tab.competitions, 5));
 
   for (int reg : {4, 6}) {
     CHECK(w.reg_teams.at(reg) == G.reg_teams.at(reg));  // exact pairing list, first leg home = even entries

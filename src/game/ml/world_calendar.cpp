@@ -94,20 +94,35 @@ bool weekly_due(int day, int days_passed) {
   return false;
 }
 
-bool day_counts(const World& w, const MlTables& t, uint32_t date, bool today) {
+bool day_counts(const World& w, const CompetitionTables& t, uint32_t date, bool today) {
   constexpr uint32_t kNone = pes::competition::kInvalidTeamHandle;
   for (const Match& m : w.matches)
     if ((today ? m.date >> 16 == date >> 16 : m.date == date && !m.played) && m.home != kNone && m.away != kNone) return true;
   return event_day_status(w, date, w.duty_from, w.august_start) != 0 || season_event_day(t, date);
 }
 
-int64_t next_stop_day(const World& w, const MlTables& t, int64_t today) {
+int64_t next_stop_day(const World& w, const CompetitionTables& t, int64_t today) {
   if (w.august_start && !is_invalid_date(w.season_start) && today < day_number(w.season_start)) return day_number(w.season_start);
   for (int64_t n = today + 1; n <= today + 366; ++n) {
     const uint32_t d = date_from_day_number(n);
     if (day_counts(w, t, d, false) || std::any_of(w.matches.begin(), w.matches.end(), [&](const Match& m) { return m.date == d; })) return n;
   }
   return 0;
+}
+
+void set_date(World& w, uint32_t date) {
+  w.date = date;
+  w.day = day_of_year(date);
+  w.year = int(date & 0xFFFF);
+}
+
+OnDate::OnDate(World& w, uint32_t date) : w_(w), date_(w.date), day_(w.day) {
+  w.date = date;
+  w.day = day_of_year(date);
+}
+OnDate::~OnDate() {
+  w_.date = date_;
+  w_.day = day_;
 }
 
 }  // namespace pes::ml

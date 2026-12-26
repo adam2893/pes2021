@@ -25,7 +25,7 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
   std::ifstream f(dump_path, std::ios::binary);
   const std::vector<uint8_t> edit((std::istreambuf_iterator<char>(f)), {});
   auto tables = read_ml_tables(data_dir + "/../PES2021.exe");
-  tables.derbies = read_derbies(data_dir);  // Derby.bin: league ordering, gate receipts and the derby objectives read it
+  tables.competitions.derbies = read_derbies(data_dir);  // Derby.bin: league ordering, gate receipts and the derby objectives read it
   if (edit.empty() || !tables.complete()) {
     std::fprintf(stderr, "--ml-days: cannot read %s, or %s/../PES2021.exe is missing or not the pinned exe (FINDINGS section 1)\n", dump_path.c_str(), data_dir.c_str());
     return 2;
@@ -67,12 +67,12 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
     const char* np = std::getenv("PES_ML_LAYER_PASSES");
     const long passes = np && *np ? std::strtol(np, nullptr, 10) : 1;
     pes::competition::Xorshift128 lr = rng;
-    for (long k = 0; k < passes; ++k) for (auto& L : w.agents.layers) pes::scout::next_club_batch(L, tables.search, w.agents.difficulty, lr);
+    for (long k = 0; k < passes; ++k) for (auto& L : w.agents.layers) pes::scout::next_club_batch(L, tables.transfers.search, w.agents.difficulty, lr);
     std::printf("layers from %s: cursor/set/n", lp);
     for (const auto& L : w.agents.layers) std::printf(" %u/%d/%zu", L.cursor, L.set, L.clubs.size());
     std::printf("\n");
   }
-  auto ymd = [](uint32_t d) { return std::array<unsigned, 3>{d & 0xFFFF, d >> 16 & 0xFF, d >> 24}; };
+  auto ymd = [](uint32_t d) { return std::array<unsigned, 3>{unsigned(pes::ml::date_year(d)), unsigned(pes::ml::date_month(d)), unsigned(pes::ml::date_day(d))}; };
   // PES_ML_DIFF=<EditData dump> (research): after the step that reaches the dump's date, print compare_worlds(dump, run) (world_diff.h),
   // to find the first state our run gets wrong against a later capture of the same career.
   pes::ml::World diff_ref;
@@ -138,12 +138,12 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
       }
       if (diff_on && cw.date == diff_ref.date) {
         // the listing supply the agents buy from: +0x14A bit 1 transfer-listed, bit 2 loan-listed (club players only)
-        auto listed = [&](const pes::ml::World& x, unsigned bit) {
+        auto listed = [&](const pes::ml::World& x, bool (*on_list)(const pes::ml::Player&)) {
           size_t n = 0;
-          for (const auto& tm : x.teams) if (pes::ml::is_club_team(tm)) for (uint32_t i : tm.roster) n += i < x.players.size() && (x.players[i].f14a >> bit & 1);
+          for (const auto& tm : x.teams) if (pes::ml::is_club_team(tm)) for (uint32_t i : tm.roster) n += i < x.players.size() && on_list(x.players[i]);
           return n;
         };
-        std::printf("listings: transfer %zu (dump %zu), loan %zu (dump %zu)\n", listed(cw, 1), listed(diff_ref, 1), listed(cw, 2), listed(diff_ref, 2));
+        std::printf("listings: transfer %zu (dump %zu), loan %zu (dump %zu)\n", listed(cw, pes::ml::transfer_listed), listed(diff_ref, pes::ml::transfer_listed), listed(cw, pes::ml::loan_listed), listed(diff_ref, pes::ml::loan_listed));
         auto room = [](const pes::ml::World& x, size_t& big, size_t& small, double& mean) {
           size_t clubs = 0, n = 0; big = small = 0;
           for (const auto& tm : x.teams) if (pes::ml::is_club_team(tm)) { ++clubs; n += tm.roster.size(); big += tm.roster.size() >= 36; small += tm.roster.size() < 25; }
@@ -168,7 +168,7 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
             std::array<int32_t, pes::team::kGetters> g{};
             std::copy_n(x.dev[i].f.begin(), g.size(), g.begin());
             int best = 0;
-            for (int pos = 0; pos < 13; ++pos) best = std::max(best, pes::team::position_rating(g, tables.rating, pos, 2) & 0xFF);
+            for (int pos = 0; pos < 13; ++pos) best = std::max(best, pes::team::position_rating(g, tables.development.rating, pos, 2) & 0xFF);
             ++n[best >= 0x41 ? 2 : best >= 60 ? 1 : 0];
           }
         };
@@ -180,7 +180,7 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
             if (c0[i] >= 0 || c1[i] < 0 || age < 15 || age > 19) continue;
             std::array<int32_t, pes::team::kGetters> g{};
             std::copy_n(signed_from.dev[i].f.begin(), g.size(), g.begin());
-            ++hist[pes::team::position_rating(g, tables.rating, 0xD, 2) & 0xFF];
+            ++hist[pes::team::position_rating(g, tables.development.rating, 0xD, 2) & 0xFF];
           }
           std::printf("game signings aged 15-19 between the dumps, by 0xD rating:");
           for (const auto& [r, n] : hist) std::printf(" %d:%zu", r, n);
@@ -203,7 +203,7 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
     }
   };
   if (days <= 0) return 0;
-  const auto rep = pes::ml::run_until(w, tables, rng, pes::ml::make_date(int(w.date & 0xFFFF) + 1000, 1, 1), opt, print, size_t(days));
+  const auto rep = pes::ml::run_until(w, tables, rng, pes::ml::make_date(pes::ml::date_year(w.date) + 1000, 1, 1), opt, print, size_t(days));
   std::printf("ml-days: %zu day steps, %zu season switches, %zu window deals, ended %04u-%02u-%02u\n", rep.steps, rep.switches, rep.preseason_deals,
               ymd(w.date)[0], ymd(w.date)[1], ymd(w.date)[2]);
   // PES_ML_SAVE_OUT=<file> (research): the run's final World as a session save (world_save.h), for offline per-record comparison.

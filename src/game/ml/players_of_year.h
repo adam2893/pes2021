@@ -17,7 +17,7 @@ namespace pes::ml {
 using YearCandidate = World::PlayerOfYear::Candidate;
 
 // The World's candidates on w.date, worst first (0x140FD72C0): by rating, the award of the player's league and his matches since 1 September.
-std::vector<YearCandidate> world_candidates(const World& w, const MlTables& t);
+std::vector<YearCandidate> world_candidates(const World& w, const DevelopmentTables& t);
 
 // The step of the day being finished, after awards_day. Draws: a Below(2) for each pair of candidates level on points that a sort meets.
 void players_of_year_day(World& w, const MlTables& t, pes::competition::Xorshift128& rng);

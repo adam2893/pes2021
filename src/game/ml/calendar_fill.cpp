@@ -10,7 +10,7 @@ namespace {
 
 }  // namespace
 
-int user_calendar_class(const World& w, const MlTables& t, uint32_t user_team) {
+int user_calendar_class(const World& w, const CompetitionTables& t, uint32_t user_team) {
   int area = 0x1D;
   for (const auto& [id, n] : w.regs) {
     const auto* r = reg_of(w, id);
@@ -24,8 +24,8 @@ int user_calendar_class(const World& w, const MlTables& t, uint32_t user_team) {
   return zone == 5 ? (first_league_regulation(w, user_team) != 99 ? 1 : 0) : zone;
 }
 
-std::vector<MlTables::CalendarEvent> events_for_date(const MlTables& t, uint32_t date, int user_class, bool own_fake_slots) {
-  std::vector<MlTables::CalendarEvent> out;
+std::vector<CompetitionTables::CalendarEvent> events_for_date(const CompetitionTables& t, uint32_t date, int user_class, bool own_fake_slots) {
+  std::vector<CompetitionTables::CalendarEvent> out;
   const int month = date_month(date), day = date_day(date);
   const bool odd_year = (date_year(date) & 3) == 1;  // the date's low year byte & 3, as the game tests it
   for (const auto& e : t.calendar_events) {
@@ -39,10 +39,8 @@ std::vector<MlTables::CalendarEvent> events_for_date(const MlTables& t, uint32_t
   return out;
 }
 
-void fill_creation_calendar(World& w, const MlTables& t, bool august, int user_class, bool own_fake_slots) {
-  w.year = 2020;
-  w.day = august ? 181 : 0;
-  w.date = august ? make_date(2020, 7, 1) : make_date(2020, 1, 1);
+void fill_creation_calendar(World& w, const CompetitionTables& t, bool august, int user_class, bool own_fake_slots) {
+  set_date(w, make_date(2020, august ? 7 : 1, 1));
   w.season_month = date_month(w.date);  // +0x1789470: the creation date's month (1 or 7 in probes 62, 62b and 62c; its writer is not read)
   // The day table holds no event at creation: the fill's prune and its 0xFFE1 fix have nothing to act on (ml/calendar.h).
   w.calendar.assign(kCalendarRows, CalendarRow{});

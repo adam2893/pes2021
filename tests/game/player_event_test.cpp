@@ -215,7 +215,7 @@ static void probe46(const std::string& priv, const PlayerEventTables& pe, const 
   for (size_t s = 0; s < 8; ++s) {
     const auto w = pes::platform::load_ml_world(slurp(dir + "edit46_" + std::to_string(s + 1) + ".bin"));
     const auto cands = player_event_candidates(w);
-    const ManagerLists lists = build_manager_lists(manager_input(w, tab.rating));
+    const ManagerLists lists = build_manager_lists(manager_input(w, tab.development.rating));
     const Step& st = steps[s];
     // The last step's end date is not in the log: 12 March (the first date that reproduces its draws).
     PlayerEventDay day;
@@ -430,8 +430,8 @@ static void career_conditions(const MlTables& tab, const std::string& priv) {
 
   // The seven best of a club that goes down.
   MlTables all_down = tab;
-  for (auto& row : all_down.kickoff.rows) row.relegated = 40;
-  const std::vector<uint32_t> best = build_manager_lists(manager_input(w, tab.rating)).top_rated;
+  for (auto& row : all_down.competitions.kickoff.rows) row.relegated = 40;
+  const std::vector<uint32_t> best = build_manager_lists(manager_input(w, tab.development.rating)).top_rated;
   const CareerEventConditions down(w, all_down, july), stays(w, tab, july);
   for (size_t i = 0; i < best.size(); ++i) CHECK(down.member(17, best[i]) == (i < 7) && !stays.member(17, best[i]));
 
@@ -604,7 +604,7 @@ int main() {
   CHECK(pe.complete());
   CHECK(pe.rows[19].lo == 5 && pe.rows[19].hi == 15 && pe.rows[21].p == 1.0f);
   const auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  CHECK(tab.rating.complete());
+  CHECK(tab.development.rating.complete());
   const std::string dir = std::string(priv) + "/probe45/";
   const auto days = read_log(dir + "run45.log");
   CHECK(days.size() == 68);
@@ -635,7 +635,7 @@ int main() {
     day.event_date = calendar_event_dates(w);
     day.today_has_event_5_or_8 = calendar_has_event(w, 5, day.today) || calendar_has_event(w, 8, day.today);
     hk.pending = [&](uint32_t p) { return !logged.count(p); };
-    const ManagerLists lists = build_manager_lists(manager_input(w, tab.rating));
+    const ManagerLists lists = build_manager_lists(manager_input(w, tab.development.rating));
     const CareerEventConditions career(w, tab, day.today);
     day.user_league_complete = career.league_complete();
     hk.manager = [&](int ty, uint32_t p) { return ty == 10 ? logged_pairs.count({p, ty}) > 0 : career.member(ty, p); };

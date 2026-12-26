@@ -49,7 +49,7 @@ int main(int argc, char** argv) {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
   auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  if (!tab.rating.complete()) { std::printf("rating tables incomplete\n"); return 1; }
+  if (!tab.development.rating.complete()) { std::printf("rating tables incomplete\n"); return 1; }
   auto load = [&](const std::string& rel) {
     const auto raw = slurp(std::string(priv) + "/" + rel);
     if (raw.empty()) { std::fprintf(stderr, "missing %s\n", rel.c_str()); std::exit(1); }
@@ -63,10 +63,10 @@ int main(int argc, char** argv) {
     if (p[0] == "pop") {
       const World w = load(p[2]);
       const auto act = competing(w);
-      rm::print(label, rm::population(w, tab, &act));
+      rm::print(label, rm::population(w, tab.development, &act));
     } else if (p[0] == "switch" && p.size() == 4) {
       const World b = load(p[2]), c = load(p[3]);
-      rm::print(label, rm::switch_flow(b, c, tab));
+      rm::print(label, rm::switch_flow(b, c, tab.development));
     } else if (p[0] == "flag" && p.size() == 3) {
       const World w = load(p[2]);
       struct Cell { size_t n = 0, f = 0; double rf = 0, ru = 0; } cell[2][46];  // [0 club month 8, 1 free][age]
@@ -76,10 +76,10 @@ int main(int argc, char** argv) {
         if (!w.dev[i].present) continue;
         const Player& pl = w.players[i];
         if (club[i] && pl.contract_month != 8) continue;
-        if (!club[i] && (pl.w13c & 0xF) == 3) continue;  // youth pool
+        if (!club[i] && in_youth_pool(pl)) continue;  // youth pool
         Cell& c = cell[club[i] ? 0 : 1][std::min(std::max(pl.age, 0), 45)];
-        const bool fl = pl.w13c >> 26 & 1;
-        const double r = rm::rating(w, i, tab);
+        const bool fl = ends_career(pl);
+        const double r = rm::rating(w, i, tab.development);
         ++c.n; c.f += fl; (fl ? c.rf : c.ru) += r;
       }
       {  // flag share by age band and rating band, club summer contracts and free players pooled
@@ -89,9 +89,9 @@ int main(int argc, char** argv) {
         for (uint32_t i = 0; i < w.players.size(); ++i) {
           if (!w.dev[i].present) continue;
           const Player& pl = w.players[i];
-          if ((club[i] && pl.contract_month != 8) || (!club[i] && (pl.w13c & 0xF) == 3) || pl.age < 27) continue;
-          const int r = rm::rating(w, i, tab), a = pl.age <= 29 ? 0 : pl.age <= 32 ? 1 : pl.age <= 35 ? 2 : 3, b = r <= 64 ? 0 : r >= 75 ? 6 : (r - 63) / 2;
-          ++bn[a][b]; bf[a][b] += pl.w13c >> 26 & 1;
+          if ((club[i] && pl.contract_month != 8) || (!club[i] && in_youth_pool(pl)) || pl.age < 27) continue;
+          const int r = rm::rating(w, i, tab.development), a = pl.age <= 29 ? 0 : pl.age <= 32 ? 1 : pl.age <= 35 ? 2 : 3, b = r <= 64 ? 0 : r >= 75 ? 6 : (r - 63) / 2;
+          ++bn[a][b]; bf[a][b] += ends_career(pl);
         }
         for (int a = 0; a < 4; ++a)
           for (int b = 0; b < 7; ++b) std::printf("%s\tbin.%s.%s.n\t%zu\n%s\tbin.%s.%s.flagged\t%zu\n", label.c_str(), ab[a], rb[b], bn[a][b], label.c_str(), ab[a], rb[b], bf[a][b]);
@@ -124,19 +124,19 @@ int main(int argc, char** argv) {
       size_t n[46] = {};
       for (uint32_t i : rm::club_players(w)) {
         const int a = std::min(std::max(w.players[i].age, 0), 45);
-        ++n[a]; sp[a] += double(w.players[i].growth >> 17 & 0x7F); sr[a] += rm::rating(w, i, tab);
+        ++n[a]; sp[a] += double(w.players[i].growth >> 17 & 0x7F); sr[a] += rm::rating(w, i, tab.development);
       }
       for (int a = 16; a <= 40; ++a)
         if (n[a]) std::printf("%s\ta%d.n\t%zu\n%s\ta%d.pot_mean\t%g\n%s\ta%d.rating_mean\t%g\n", label.c_str(), a, n[a], label.c_str(), a, sp[a] / double(n[a]), label.c_str(), a, sr[a] / double(n[a]));
     } else if (p[0] == "span" && p.size() == 4) {
       const World a = load(p[2]), b = load(p[3]);
-      rm::print(label, rm::cohort_change(a, b, rm::club_players(a), tab, true));
+      rm::print(label, rm::cohort_change(a, b, rm::club_players(a), tab.development, true));
     } else if (p[0] == "year" && p.size() == 6) {
       const World pre1 = load(p[2]), post1 = load(p[3]), pre2 = load(p[4]), post2 = load(p[5]);
       const auto regens = rm::reset_records(pre1, post1);
-      rm::print(label + ".regen_year_later", rm::cohort_change(post1, pre2, regens, tab, false));
-      rm::print(label + ".regen_year_post", rm::cohort_change(post1, post2, regens, tab, false));
-      rm::print(label + ".curve", rm::cohort_change(post1, post2, rm::club_players(post1), tab, true));
+      rm::print(label + ".regen_year_later", rm::cohort_change(post1, pre2, regens, tab.development, false));
+      rm::print(label + ".regen_year_post", rm::cohort_change(post1, post2, regens, tab.development, false));
+      rm::print(label + ".curve", rm::cohort_change(post1, post2, rm::club_players(post1), tab.development, true));
     }
   }
   return 0;

@@ -101,16 +101,16 @@ void set_up_club(World& w, const MlTables& t, Team& club, uint32_t date, Xorshif
   w.training.assign(w.training.size(), {});
   for (uint32_t p : squad) {
     std::string issue;
-    training_init(w, p, t.season_dev, t.training, rng, &issue);
+    training_init(w, p, t.development.season_dev, t.development.training, rng, &issue);
     if (!issue.empty()) note(issue);
   }
   std::vector<uint32_t> values, wages;
   for (uint32_t p : squad)
     if (!on_loan(w.players[p]) || w.players[p].loan_owner == club.handle) {
-      values.push_back(uint32_t(record_value(w, t.rating, p)));
+      values.push_back(uint32_t(record_value(w, t.development.rating, p)));
       wages.push_back(uint32_t(w.players[p].wage));
     }
-  const InitialBudgets b = initial_budgets(std::move(values), std::move(wages), club.search.preset_transfer, uint32_t(club.tier), t.budget_level[size_t(std::clamp(f.level, 0, 4))]);
+  const InitialBudgets b = initial_budgets(std::move(values), std::move(wages), club.search.preset_transfer, uint32_t(club.tier), t.finance.budget_level[size_t(std::clamp(f.level, 0, 4))]);
   f.transfer = b.transfer;
   f.wage = b.wage;
 
@@ -133,14 +133,14 @@ void set_up_club(World& w, const MlTables& t, Team& club, uint32_t date, Xorshif
   for (uint32_t i = 0; i < w.players.size(); ++i)
     if (w.dev[i].present && (w.players[i].w13c & 0x6000000F) == 4) waiting.push_back(i);
   for (uint32_t i = 0; i < w.players.size(); ++i)
-    if ((w.players[i].w13c & 0xF) == 3 && !queued_deal_of(w.deals, i)) player_leaves(w, i, SIZE_MAX, t.rating);
+    if ((w.players[i].w13c & 0xF) == 3 && !queued_deal_of(w.deals, i)) player_leaves(w, i, SIZE_MAX, t.development.rating);
   std::vector<std::string> unsupported;
-  detail::youth_list_intake(w, t, club, {}, waiting, rng, unsupported);
+  detail::youth_list_intake(w, t.development, club, {}, waiting, rng, unsupported);
   for (const std::string& s : unsupported) note(s);
 
   if (w.agents.layers_built) {
     pes::scout::Searcher(w, t, rng).rebuild_index();
-    w.agents.layers = pes::scout::build_search_layers(w, t.search, rng);
+    w.agents.layers = pes::scout::build_search_layers(w, t.transfers.search, rng);
   }
 }
 
@@ -161,7 +161,7 @@ void join_club(World& w, const MlTables& t, Team& club, uint32_t from, uint32_t 
   m.date = date;
   post_message(w, m);
   scenes_reset_season(w, t.scenes);
-  const int type = calendar_type(w, t, first_league_regulation(w, club.handle));
+  const int type = calendar_type(w, t.competitions, first_league_regulation(w, club.handle));
   w.season_month = type == 0 || type == 3 ? 7 : 1;
   for (Player& p : w.players) p.w13c &= 0xE7FFFFFFu;
 
@@ -215,7 +215,7 @@ void manager_moved(World& w, const MlTables& t, uint16_t coach, uint32_t to, uin
   else join_club(w, t, *club, from, date, rng, issues);
 }
 
-void dismiss_manager(World& w, const MlTables& t, Xorshift128& rng) {
+void dismiss_manager(World& w, const DevelopmentTables& t, Xorshift128& rng) {
   w.job.dismissed = true;
   clear_objectives(w.objectives);
   constexpr uint32_t kObjectiveReplaced = 0x55;  // guess: no rule posts it in the port
@@ -262,6 +262,22 @@ void manager_match_played(World& w, bool count) {
     else if (outcome == 1) ++post->lost;
     return;
   }
+}
+
+void manager_step_begins(World& w) { w.job.took_over = false; }
+
+void manager_goes_on(World& w) {
+  if (stops_for_manager(w, w.date)) w.job.last_match = 0xFFFF;
+}
+
+void manager_day_reached(World& w) {
+  const bool new_season = calendar_has_event(w, 1, w.date);
+  if (new_season || w.manager_club != w.job.season_club) w.job.previous_club = std::exchange(w.job.season_club, w.manager_club);
+  if (new_season) w.job.last_match = 0xFFFF;
+}
+
+void manager_stop_reached(World& w) {
+  if (!calendar_has_event(w, 1, w.date)) w.job.took_over = false;
 }
 
 }  // namespace pes::ml

@@ -10,7 +10,7 @@
 namespace pes::ml::rating_metrics {
 namespace {
 
-int rating_of(const World& w, uint32_t idx, const MlTables& t) {
+int rating_of(const World& w, uint32_t idx, const DevelopmentTables& t) {
   std::array<int32_t, pes::team::kGetters> g;
   std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
   return pes::team::player_rating(g, t.rating);
@@ -42,7 +42,7 @@ bool usable(const World& w, uint32_t idx) { return idx < w.players.size() && idx
 
 }  // namespace
 
-int rating(const World& w, uint32_t idx, const MlTables& t) { return rating_of(w, idx, t); }
+int rating(const World& w, uint32_t idx, const DevelopmentTables& t) { return rating_of(w, idx, t); }
 
 double get(const Rows& rows, const std::string& key, double missing) {
   for (const auto& [k, v] : rows) if (k == key) return v;
@@ -61,7 +61,7 @@ std::vector<uint32_t> club_players(const World& w, const std::set<uint32_t>* act
   return out;
 }
 
-Rows population(const World& w, const MlTables& t, const std::set<uint32_t>* active) {
+Rows population(const World& w, const DevelopmentTables& t, const std::set<uint32_t>* active) {
   Rows out;
   Acc all, age22, xi, xi_age, ages;
   std::map<std::string, Acc> bands;
@@ -115,7 +115,7 @@ std::vector<int32_t> club_index(const World& w) {
 }
 }  // namespace
 
-Rows switch_flow(const World& before, const World& after, const MlTables& t) {
+Rows switch_flow(const World& before, const World& after, const DevelopmentTables& t) {
   Rows out;
   const auto resets = reset_records(before, after);
   std::vector<uint8_t> is_reset(before.players.size(), 0);
@@ -151,7 +151,7 @@ Rows switch_flow(const World& before, const World& after, const MlTables& t) {
   return out;
 }
 
-Rows cohort_change(const World& a, const World& b, const std::vector<uint32_t>& idx, const MlTables& t, bool by_age) {
+Rows cohort_change(const World& a, const World& b, const std::vector<uint32_t>& idx, const DevelopmentTables& t, bool by_age) {
   Rows out;
   Acc ra, rb, d;
   std::map<int, Acc> ages;

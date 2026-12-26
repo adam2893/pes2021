@@ -58,7 +58,7 @@ void prune_draft_options(Contract& c) {
 
 }  // namespace
 
-int offer_rating13(const World& w, const MlTables& t, uint32_t p) {
+int offer_rating13(const World& w, const DevelopmentTables& t, uint32_t p) {
   std::array<int32_t, pes::team::kGetters> g{};
   std::copy_n(w.dev[p].f.begin(), g.size(), g.begin());
   return pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF;
@@ -66,7 +66,7 @@ int offer_rating13(const World& w, const MlTables& t, uint32_t p) {
 
 float league_fee_factor(const World&, uint32_t) { return (100.0f + 100.0f) / 200.0f; }
 
-int32_t transfer_offer_fee(const World& w, const MlTables& t, const pes::scout::DayCalendar& cal, uint32_t player, uint32_t buyer, uint32_t seller,
+int32_t transfer_offer_fee(const World& w, const DevelopmentTables& t, const pes::scout::DayCalendar& cal, uint32_t player, uint32_t buyer, uint32_t seller,
                            bool loan, bool check, uint32_t today, const std::function<uint32_t()>& plan_flags, std::vector<std::string>& issues) {
   constexpr uint32_t kNone = 0xFFFFFFFFu;
   constexpr int32_t kFeeCap = 99999900;  // 0x5F5E09C
@@ -161,7 +161,7 @@ int offer_value_bonus(const World& w, const MlTables& t, uint32_t player, uint32
   int b = 0;
   if (team != kNoTeam) {
     const Team* tm = w.team_of(team);
-    const float imp = tm ? team_importance(w, t, player, *tm, tm->pos) : 5.0f;  // 5.0 for an invalid team (Player_TeamImportance)
+    const float imp = tm ? team_importance(w, t.development, player, *tm, tm->pos) : 5.0f;  // 5.0 for an invalid team (Player_TeamImportance)
     b = 35 - int(float(int(imp)) * 15.0f);
   }
   int s = 50;
@@ -179,7 +179,7 @@ int offer_value_bonus(const World& w, const MlTables& t, uint32_t player, uint32
 }
 
 int32_t offer_value(const World& w, const MlTables& t, uint32_t player, uint32_t team) {
-  const int32_t v = record_value(w, t.rating, player);
+  const int32_t v = record_value(w, t.development.rating, player);
   const int d = offer_value_bonus(w, t, player, team);
   const float f = float(d) / 100.0f + 1.0f;
   float m = 1.0f;
@@ -187,14 +187,14 @@ int32_t offer_value(const World& w, const MlTables& t, uint32_t player, uint32_t
     const Player& pl = w.players[player];
     const float A = float(int(pl.w13c >> 18 & 0x7F)) * 0.001f - 1.0f;
     const float B = float(int(uint8_t(w.dev[player].f[0x30]))) * 0.5f - 2.0f;
-    const float C = float(offer_rating13(w, t, player)) * 0.1f - 7.5f;
+    const float C = float(offer_rating13(w, t.development, player)) * 0.1f - 7.5f;
     const float x = A + (B + C);  // the asm's order: (B + C), then A + that
     m = x > 2.0f ? 2.0f : (1.0f > x ? 1.0f : x);  // comiss / maxss: NaN keeps x
   }
   return int32_t(float(v) * f * m);
 }
 
-int32_t offer_wage(const World& w, const MlTables& t, uint32_t player, uint32_t buyer) {
+int32_t offer_wage(const World& w, const DevelopmentTables& t, uint32_t player, uint32_t buyer) {
   const Player& pl = w.players[player];
   if ((pl.w13c & 0xF) == 6) return pl.wage;
   return setup_player_wage(w, t, player, buyer);
@@ -218,7 +218,7 @@ std::optional<int32_t> offer_transfer_fee(const World& w, const MlTables& t, con
                                           uint32_t seller, bool loan, bool short_loan, uint32_t today, std::vector<std::string>& issues) {
   if (player >= w.players.size() || buyer == kNoTeam || seller == kNoTeam) return 0;
   if (scout::transfer_fee_waived(w, cal, player, today, issues)) return 0;
-  int32_t v = int32_t(float(record_value(w, t.rating, player)) * league_fee_factor(w, buyer));
+  int32_t v = int32_t(float(record_value(w, t.development.rating, player)) * league_fee_factor(w, buyer));
   const std::optional<int32_t> cap = offer_fee_cap(w, t, player, seller);
   if (!cap) return std::nullopt;
   const int32_t c = *cap;
@@ -256,7 +256,7 @@ std::optional<Contract::BuyOut> default_buy_out(const World& w, const MlTables& 
   Contract::BuyOut b;
   b.value = int32_t(uint32_t(*f0) - uint32_t(*f1));
   b.end = make_date(date_year(today) + (on_or_before ? 2 : 3), em, ed);
-  b.wage = offer_wage(w, t, p, buyer);
+  b.wage = offer_wage(w, t.development, p, buyer);
   b.offer_value = gated_offer_value(w, t, p, buyer);
   return b;
 }
@@ -267,7 +267,7 @@ bool set_team_fees(const World& w, const MlTables& t, Contract& tc, int32_t gros
   if (!cap) return false;
   tc.fee_first = gross;
   tc.fee = *cap > 0 ? std::min(gross, *cap) : gross;
-  if (!tc.members.empty()) tc.fee = std::max(0, tc.fee - record_value(w, t.rating, uint32_t(tc.members.back())));
+  if (!tc.members.empty()) tc.fee = std::max(0, tc.fee - record_value(w, t.development.rating, uint32_t(tc.members.back())));
   return true;
 }
 
@@ -380,7 +380,7 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
     pc.buyer = cmd.buyer;
     pc.subject = p;
     pc.end = *end;
-    pc.wage = offer_wage(w, t, p, cmd.buyer);
+    pc.wage = offer_wage(w, t.development, p, cmd.buyer);
     pc.offer_value = gated_offer_value(w, t, p, cmd.buyer);
     pc.options = {0, 0, 0, 0};  // the four bonus options (kinds 0..3), value 0: all removed by the submit's prune (U2e)
     draft.push_back(pc);

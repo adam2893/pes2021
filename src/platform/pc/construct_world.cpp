@@ -19,6 +19,7 @@
 #include "ml/career_contracts.h"
 #include "ml/career_population.h"
 #include "ml/career_growth.h"
+#include "ml/career_view.h"
 #include "ml/user_training.h"
 #include "ml/dev_pass.h"
 #include "ml/finance.h"
@@ -34,6 +35,8 @@
 #include "pc/exe_tables.h"
 
 namespace pes::platform {
+
+namespace view = pes::ml::view;
 
 const char* source_name(Source s) {
   switch (s) {
@@ -132,7 +135,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   const auto bp = pes::ml::build_players(files, clubs);
   w.players = bp.players;
   w.dev = bp.dev;
-  for (pes::ml::Team& t : w.teams) { t.user = (t.handle >> 14) == club; if (t.user && w.manager_club == 0xFFFFFFFFu) w.manager_club = t.handle; }
+  for (pes::ml::Team& t : w.teams) { t.user = view::team_id(t.handle) == club; if (t.user && w.manager_club == 0xFFFFFFFFu) w.manager_club = t.handle; }
   // FUN_141269EF0's Original Lineup branch on the user club's record (ml::reset_user_team_record), then MLSetup_LoadLoans: in Original
   // Lineup every loan the user club owns is dropped
   if (original_lineup)
@@ -142,7 +145,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   // 3. K5b: the regulation table the setup leaves for the first season build (the contract remap reads it).
   {
     std::map<uint32_t, uint32_t> handle;
-    for (const auto& t : w.teams) handle.emplace(t.handle >> 14, t.handle);
+    for (const auto& t : w.teams) handle.emplace(view::team_id(t.handle), t.handle);
     c.setup_regulations = pes::ml::build_creation_regulations(c.load_regulations, read_kickoff_table(exe), tf.key_teams, handle,
                                                               read_regulation_rules(exe, vfs));
     // the end of RebuildFromList: Competition_MLSetup_SwapUserClubDivision (ml::swap_user_division; EditData +0x1789468 is 0x3FFFF in
@@ -152,7 +155,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
       for (const auto& f : files) rating_of[f.id] = uint8_t(f.rating);
       auto key = [&](uint32_t h) {
         std::vector<uint8_t> v;
-        if (const auto r = rosters.find(h >> 14); r != rosters.end())
+        if (const auto r = rosters.find(view::team_id(h)); r != rosters.end())
           for (uint32_t pid : r->second) if (const auto x = rating_of.find(pid); x != rating_of.end()) v.push_back(x->second);
         return uint8_t(pes::team::team_rating(v));
       };
@@ -161,7 +164,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
       const auto sw = pes::ml::swap_user_division(c.setup_regulations, w.teams, uh, ur.user_league, original_lineup, key);
       if (sw.unported) c.issues.push_back("user club of kind 0x45/0x46/0x49/0x4B: SwapUserClubDivision's branch for it is not ported");
       if (sw.swapped != pes::competition::kInvalidTeamHandle)
-        c.notes.push_back("Original Lineup: the user club moves down, club " + std::to_string(sw.swapped >> 14) + " up (SwapUserClubDivision)");
+        c.notes.push_back("Original Lineup: the user club moves down, club " + std::to_string(view::team_id(sw.swapped)) + " up (SwapUserClubDivision)");
     }
     pes::ml::set_regulation_state(w, c.setup_regulations);
     c.notes.push_back("regulation fields are the setup's state at the first BuildSeason entry (" + std::to_string(c.setup_regulations.size()) +
@@ -180,10 +183,10 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     std::map<uint32_t, uint8_t> load_captains;
     for (pes::ml::Team& t : w.teams) {
       if (!t.national) continue;
-      if (const auto p = positions.find(t.handle >> 14); p != positions.end()) t.pos = p->second;
-      else c.issues.push_back("national team " + std::to_string(t.handle >> 14) + " has no formation positions");
+      if (const auto p = positions.find(view::team_id(t.handle)); p != positions.end()) t.pos = p->second;
+      else c.issues.push_back("national team " + std::to_string(view::team_id(t.handle)) + " has no formation positions");
       uint8_t cap = 0xFF;
-      if (const auto a = assign.find(t.handle >> 14); a != assign.end() && a->second.second)
+      if (const auto a = assign.find(view::team_id(t.handle)); a != assign.end() && a->second.second)
         for (size_t k = 0; k < a->second.first.size(); ++k)
           if (a->second.first[k] == a->second.second) { cap = uint8_t(k); break; }
       load_captains[t.handle] = cap;
@@ -200,12 +203,12 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   const auto tables = read_ml_tables(exe);
   uint32_t user_handle = pes::competition::kInvalidTeamHandle;
   for (const auto& t : w.teams) if (t.user) user_handle = t.handle;
-  const auto august = pes::ml::august_start(pes::ml::user_calendar_type(w, tables, user_handle));
+  const auto august = pes::ml::august_start(pes::ml::user_calendar_type(w, tables.competitions, user_handle));
   if (august)
-    pes::ml::fill_creation_calendar(w, tables, *august, pes::ml::user_calendar_class(w, tables, user_handle), own_fake_slots);
+    pes::ml::fill_creation_calendar(w, tables.competitions, *august, pes::ml::user_calendar_class(w, tables.competitions, user_handle), own_fake_slots);
   else
     c.issues.push_back("the user league's calendar type has no established season start: calendar not built");
-  const pes::ml::ContractSetup cs = pes::ml::creation_contract_setup(w, tables, user_handle, &c.issues);
+  const pes::ml::ContractSetup cs = pes::ml::creation_contract_setup(w, tables.competitions, user_handle, &c.issues);
   w.duty_from = cs.season_start;  // Competition_MLSetup_BuildRankings (0x1412697A0): +0x1789474 = +0x178946C
   w.august_start = august.value_or(false);  // +0x1795D25
   w.season_start = cs.season_start;         // +0x178946C (BuildRankings); ML_DayDriver clears the August-start flag on reaching it
@@ -237,7 +240,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
       if (t.user) {
         t.captain = user_captain_byte;
         // the load's formation positions and map (without positions the lineup rebuild has no slot to fill)
-        if (const auto p = positions.find(t.handle >> 14); p != positions.end()) t.pos = p->second;
+        if (const auto p = positions.find(view::team_id(t.handle)); p != positions.end()) t.pos = p->second;
         else { c.issues.push_back("no formation positions for the user club: Original Lineup lineup not built"); break; }
         for (size_t k = 0; k < t.slots.size(); ++k) t.slots[k] = uint8_t(k);
         pes::ml::rebuild_team_lineup(w, t, rating, 0x17);
@@ -245,12 +248,12 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   const auto dev_tables = read_dev_tables(exe);
   // the generator from the clock seed word (nothing draws before the phase pass; in Original Lineup the pass's 0x16 pick draws first)
   auto rng = pes::ml::creation_generator(uint32_t(seed));
-  if (dev_tables.complete()) pes::ml::creation_dev_pass(w, tables, dev_tables, rating, original_lineup, &rng);
+  if (dev_tables.complete()) pes::ml::creation_dev_pass(w, tables.development, dev_tables, rating, original_lineup, &rng);
   else c.issues.push_back("development tables incomplete: phase pass not run");
   // FUN_141321E30, the next step: every record's morale from its phase, team slot 0 and +0x14A bit 0 (ml::creation_morale)
   if (dev_tables.complete()) pes::ml::creation_morale(w);
   std::vector<uint32_t> record_168;  // record +0x168 per player, for the tracker setup pass below
-  pes::ml::remap_contracts(w, files, tables, cs, rng, &record_168);
+  pes::ml::remap_contracts(w, files, tables.competitions, cs, rng, &record_168);
   for (size_t i = 0; i < w.players.size(); ++i) w.players[i].joined = record_168[i];
   // the remap's second loop: the user club's squad meter, on the squads as the remap sees them (before the returns)
   std::vector<bool> icon_phase(w.dev.size());  // the phase the pass left: 0x12 is the club-icon phase the meter reads
@@ -260,10 +263,10 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   else c.issues.push_back("no formation positions for the user club: squad meter not built");
   pes::ml::normalize_loan_ends(w, cs);
   // FUN_1412E2F50 (the next step of Competition_MLSetup_BuildRankings): the growth word of every record, one draw each
-  if (tables.growth.loaded && tables.regen.complete()) pes::ml::creation_growth(w, tables, rng);
+  if (tables.development.growth.loaded && tables.development.regen.complete()) pes::ml::creation_growth(w, tables.development, rng);
   else c.issues.push_back("growth tables incomplete: growth words not built");
   std::string training_issue;
-  if (const size_t ev = pes::ml::creation_training(w, tables.season_dev, tables.training, rng, &training_issue))
+  if (const size_t ev = pes::ml::creation_training(w, tables.development.season_dev, tables.development.training, rng, &training_issue))
     c.notes.push_back(std::to_string(ev) + " training-table evictions (more than 82 players; the eviction is read, not checked by a capture)");
   c.rng_growth = rng;
   c.training_growth = w.training;
@@ -288,7 +291,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     for (uint32_t i : user_before)
       if (!holds(after, i)) pes::ml::training_remove(w, i);
     for (uint32_t i : after)
-      if (!holds(user_before, i)) pes::ml::training_init(w, i, tables.season_dev, tables.training, rng, &training_issue);
+      if (!holds(user_before, i)) pes::ml::training_init(w, i, tables.development.season_dev, tables.development.training, rng, &training_issue);
   }
   if (!training_issue.empty()) c.notes.push_back(training_issue);
 
@@ -326,10 +329,10 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   // MLSetup_TransferSteps_Run's last pass, FUN_140F31E50 (its first three passes draw nothing): the club plans' listing bits
   // (FUN_140F32470), the squad mixes (FUN_140F31EF0), then the player search's layer lists, each shuffled (FUN_140F31E80); its four
   // batches draw nothing and write no EditData.
-  if (tables.search.loaded && tables.renew.loaded) {
+  if (tables.transfers.search.loaded && tables.transfers.renew.loaded) {
     pes::scout::mark_listed_players(w, tables);
     pes::scout::build_squad_mixes(w);
-    w.agents.layers = pes::scout::build_search_layers(w, tables.search, rng);
+    w.agents.layers = pes::scout::build_search_layers(w, tables.transfers.search, rng);
     w.agents.layers_built = true;
   } else {
     c.issues.push_back("player-search tables incomplete: the scouting pass not run");
@@ -349,9 +352,9 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     has_rank = rb != w.club_rank_byte.end();
     rank_byte = has_rank ? rb->second : 0;
     auto count = [&](const std::vector<uint32_t>& squad) {
-      std::vector<uint32_t> f13c;
-      for (uint32_t i : squad) f13c.push_back(w.players[i].f13c);
-      return pes::ml::fan_counter(has_rank, rank_byte, std::move(f13c));
+      std::vector<uint32_t> popularity;
+      for (uint32_t i : squad) popularity.push_back(pes::ml::popularity(w.players[i]));
+      return pes::ml::fan_counter(has_rank, rank_byte, std::move(popularity));
     };
     fans = count(user_before);
     fans_job = count(u->roster);
@@ -371,8 +374,8 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     stand.erase(f);
   for (const auto& f : bt.provisional) stand.insert(f);
   for (const char* f : {"team.roster", "team.pos", "team.slots", "team.captain"}) stand.erase(f);
-  if (tables.growth.loaded && tables.regen.complete()) for (const char* f : {"player.growth", "player.age_adj"}) stand.erase(f);
-  if (tables.search.loaded && tables.renew.loaded) for (const char* f : {"player.f14a", "player.f148"}) stand.erase(f);  // load bit 3, loan flag, listing bits
+  if (tables.development.growth.loaded && tables.development.regen.complete()) for (const char* f : {"player.growth", "player.age_adj"}) stand.erase(f);
+  if (tables.transfers.search.loaded && tables.transfers.renew.loaded) for (const char* f : {"player.f14a", "player.f148"}) stand.erase(f);  // load bit 3, loan flag, listing bits
   if (dev_tables.complete())  // the development-phase pass (K8)
     for (const char* f : {"dev.phase", "dev.bucket", "dev.progress", "dev.pairs", "dev.phase_mark", "player.morale"}) stand.erase(f);
   const auto names = pes::ml::compare_worlds(base, base);  // the field list
@@ -511,13 +514,13 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   if (c.s0) {
     pes::ml::MlTables bt_tables = tables;
     const auto db = vfs.read("common/etc/pesdb/Derby.bin");
-    bt_tables.derbies = pes::pesdb::parse_derbies(db.data(), db.size());
+    bt_tables.competitions.derbies = pes::pesdb::parse_derbies(db.data(), db.size());
     w.matches.clear();
     w.day_matches.assign(366, {});  // the day table's 366 rows, every count 0
     for (int r : pes::ml::original_lineup_unported(w, bt_tables))
       c.issues.push_back("Original Lineup: the user club holds an entry place of regulation " + std::to_string(r) +
                          ", which the game refuses it and refills by an unread rule (not ported)");
-    const auto keys = pes::ml::creation_event_keys(bt_tables, w.day, int(w.year));
+    const auto keys = pes::ml::creation_event_keys(bt_tables.competitions, w.day, int(w.year));
     c.build = pes::ml::run_creation_build(w, bt_tables, rng, int(w.year), keys);
     for (const auto& s : c.build.issues) c.issues.push_back("creation build: " + s);
     c.rng = rng;
@@ -541,12 +544,12 @@ std::vector<std::string> validate_world(const pes::ml::World& w) {
   if (w.dev.size() != w.players.size()) bad("dev records " + std::to_string(w.dev.size()) + " for " + std::to_string(w.players.size()) + " players");
   for (size_t i = 0; i < w.teams.size(); ++i) {
     const auto& t = w.teams[i];
-    if ((t.handle & 0x3FFF) != i) bad("team " + std::to_string(i) + ": handle index " + std::to_string(t.handle & 0x3FFF));
+    if (w.team_of(t.handle) != &t) bad("team " + std::to_string(i) + ": its number leads to another record");
     for (uint32_t p : t.roster)
-      if (p >= w.players.size()) bad("team " + std::to_string(t.handle >> 14) + ": roster index " + std::to_string(p) + " out of range");
+      if (p >= w.players.size()) bad("team " + std::to_string(view::team_id(t.handle)) + ": roster index " + std::to_string(p) + " out of range");
     const size_t n = std::min<size_t>(t.roster.size(), 11);
     for (size_t k = 0; k < n; ++k)
-      if (t.slots[k] >= t.roster.size()) bad("team " + std::to_string(t.handle >> 14) + ": slot " + std::to_string(k) + " outside the roster");
+      if (t.slots[k] >= t.roster.size()) bad("team " + std::to_string(view::team_id(t.handle)) + ": slot " + std::to_string(k) + " outside the roster");
   }
   for (const auto& m : w.matches)
     for (uint32_t h : {m.home, m.away})

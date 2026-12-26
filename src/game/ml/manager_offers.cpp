@@ -59,7 +59,7 @@ uint32_t pick_club(const World& w, int own_league, uint32_t own, const std::vect
 
 // A club that may make an offer (0x140FA1140): no derby opponent or rival of his club, and none of his own league while the summer window of the season
 // has not begun.
-bool may_offer(const World& w, const MlTables& t, const pes::scout::DayCalendar& cal, uint32_t date, uint32_t own, uint32_t club) {
+bool may_offer(const World& w, const CompetitionTables& t, const pes::scout::DayCalendar& cal, uint32_t date, uint32_t own, uint32_t club) {
   if (club == kNoTeam) return false;
   if (const auto derby = pes::competition::get_relation(t.derbies, own, club); derby && derby->kind <= 1) return false;
   if (detail::is_rival(w, own, club)) return false;
@@ -93,7 +93,7 @@ int offer_round(uint32_t date) {
   return 0;
 }
 
-void club_offers(World& w, const MlTables& t, uint32_t date, Xorshift128& rng) {
+void club_offers(World& w, const CompetitionTables& t, uint32_t date, Xorshift128& rng) {
   const Team* club = detail::club_job_team(w);
   const int round = offer_round(date);
   if (!club || !round) return;
@@ -111,7 +111,7 @@ void club_offers(World& w, const MlTables& t, uint32_t date, Xorshift128& rng) {
     std::vector<int> out;
     for (const auto& [id, n] : w.regs) {
       const World::RegWords* r = reg_of(w, id);
-      if (r && r->w304 >> 30 == reg_of(w, league)->w304 >> 30 && is_league_type(period_of(*r)) && regulation_parent_or_self(w, id) == id &&
+      if (r && r->division() == reg_of(w, league)->division() && is_league_type(period_of(*r)) && regulation_parent_or_self(w, id) == id &&
           confederation_group(w, id) == g)
         out.push_back(id);
     }
@@ -167,7 +167,7 @@ std::vector<uint32_t> world_cup_places(const World& w) {
       const World::RegWords* r = reg_of(w, id);
       if (!r || r->w76 != parent) continue;
       const auto table = held_standings_table(w, id);
-      for (size_t i = 0; i < table.size() && i < (r->w304 >> 20 & 0xF); ++i) if (table[i].team != kNoTeam) out.push_back(table[i].team);
+      for (size_t i = 0; i < table.size() && i < r->places_through(); ++i) if (table[i].team != kNoTeam) out.push_back(table[i].team);
     }
   return out;
 }
@@ -262,14 +262,6 @@ void answer_request(World& w, uint32_t date, Xorshift128& rng) {
   club_offer(w, club, date);
 }
 
-// The manager's move is agreed (0x140F9F2D0; a post that only ends: 0x140FA5550): the coach of the new team leaves it, and the old team takes a coach
-// without a team (0x14158ADE0: evenly from all of them, the manager's own second record left out).
-void agree_move(World& w, uint16_t manager, uint32_t to, uint32_t from, uint32_t date, Xorshift128& rng) {
-  w.coach_moves.push_back({manager, to, from, date});
-  if (const Team* t = w.team_of(to)) w.coach_moves.push_back({t->coach, kNoTeam, to, date});
-  if (!w.team_of(from)) return;
-  if (const uint16_t next = draw_free_coach(w, rng); next != kNoCoach) w.coach_moves.push_back({next, from, kNoTeam, date});
-}
 }  // namespace
 
 bool request_club(World& w, uint32_t club) {
@@ -283,7 +275,7 @@ bool request_club(World& w, uint32_t club) {
   return true;
 }
 
-void manager_offers_day(World& w, const MlTables& t, uint32_t date, Xorshift128& rng) {
+void manager_offers_day(World& w, const CompetitionTables& t, uint32_t date, Xorshift128& rng) {
   answer_request(w, date, rng);
   for (auto* list : {&w.manager_offers.clubs, &w.manager_offers.nations}) std::erase_if(*list, [&](const PostOffer& o) { return date_before(o.answer_by, date); });
   if (date_year(date) != kFirstCareerYear && calendar_has_event(w, kNationalOfferDay, date)) national_offers(w, date, rng);

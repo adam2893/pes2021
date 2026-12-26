@@ -24,7 +24,7 @@ Before the interface stage; packages and acceptance: `docs/s1-assessment-2026-12
 | FL27-1 | Formats of community databases that the original has no dates or draw for (Football Life 2027: regs 3 and 5 as one group of 36, reg 34 with 12 groups, regs 30, 54, 115, 122, 166, 167); reported in `DayReport::unsupported` | those competitions are not played; needs an extension layer |
 | S1E-3 | At a change of club the original changes records of the profile outside the career (S2) and clears the store of a digest screen, EditData +0x1836AB8 (UI) | none in the career |
 
-Tidy in package D: `same_inputs.py` counts the name database as different after every pass (signature columns, build date); leave it out, since it is built from inputs that are hashed anyway. `light_checks.sh` fails its handoff part in a worktree without a branch (`gate125`): `handoff_check.py` should skip the branch name there; until then run that part in the main checkout.
+Packages B and D are built too; the two tool faults that stood here (name database in `same_inputs.py`, branch name in `handoff_check.py`) are corrected (package D). Not tried yet: a build on Windows and Linux.
 
 The engineering items of S2 are in the guide, 18.2a, and in the proposed roadmap of `docs/s1-assessment-2026-12-26.md`.
 
@@ -76,7 +76,7 @@ Approximations are rules of ours. They have no milestone yet; the assessment pro
 | Id | Item | Kind |
 |---|---|---|
 | S1-A1 | **Morale of the manager's squad at the turn of a month:** shares of matches played give +3 to -7, fitted to 100 observations. The original's rules were found on 2026-12-27 (FINDINGS "S2 package E") and are ported on branch `s2-morale`; they change every reference, so the user decides | fit, replacement ready |
-| S1-A2 | Trigger of the monthly settlement: since 2026-12-27 the original's (`Calendar_IsWindowMonthTurn`: the last stop of a month) | closed |
+| S1-A2 | Trigger of the monthly settlement ("the step reaches a new month"), and with it the days a career stops at (any match or event but five types): the original's rules were found on 2026-12-27 (FINDINGS "S2 package E"; the port misses the stop of 29 November and makes two others too many) and stand on branch `s2-morale`; they change every reference, so the user decides | deduced, replacement ready |
 | S1-A3 | Squads of the two yearly exhibition matches (regulations 103 and 108): best-rated players, two goalkeepers. The original's rules were found on 2026-12-27, agree with the captures and are ported on branch `s2-morale`; the user decides | guess, replacement ready |
 | S1-A4 | The power function in the game's player value: since 2026-12-27 `powf` of the Windows C library (its SSE2 version). The library's second version differs in 43 of 156,271 possible inputs; which one a career runs is not established | closed, one rest |
 | S1-A5 | 90 declared shortcuts in `src/game/ml` (comments `shortcut:`), each with its limit; reviewed one by one in `docs/s1c-assumptions.tsv` | reasons kept |

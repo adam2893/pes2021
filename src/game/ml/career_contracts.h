@@ -40,10 +40,10 @@ struct ContractSetup {
 //   regulation has them); for them the start is left invalid and an issue is reported;
 // - the four calendar event dates the remap and the normalisation read, from w.event_first (dump-sourced, K8: Calendar_EventsForDate).
 // Every missing input is added to `issues`.
-ContractSetup creation_contract_setup(const World& w, const MlTables& t, uint32_t user_team, std::vector<std::string>* issues);
+ContractSetup creation_contract_setup(const World& w, const CompetitionTables& t, uint32_t user_team, std::vector<std::string>* issues);
 // The user league's calendar type as the setup stores it (EditData +0x1795D20; 1 for type 5), and whether Calendar_IsAugustStart holds for
 // it (types 0 and 3; false for 1; nullopt for the types no capture covers, 2 and 4).
-int user_calendar_type(const World& w, const MlTables& t, uint32_t user_team);
+int user_calendar_type(const World& w, const CompetitionTables& t, uint32_t user_team);
 std::optional<bool> august_start(int calendar_type);
 
 // The generator as the remap finds it (probe 64 A): the seed word, then Random_Xorshift128's initial words (Marsaglia's 362436069,
@@ -60,7 +60,7 @@ int contract_years(uint32_t contract, int age, const ContractSetup& s, pes::comp
 // `record_168` (optional) receives record +0x168 per player (lines 96-110 of 0x14156B980): 2020-07-01 when the slot-0 club's calendar
 // type is 0 or 3 and the setting is 0 or 3, else 2020-01-01. The constructor stores it as Player::joined and
 // hands it to the tracker setup pass (ml/user_entries.h).
-void remap_contracts(World& w, const std::vector<PlayerFile>& files, const MlTables& t, const ContractSetup& s,
+void remap_contracts(World& w, const std::vector<PlayerFile>& files, const CompetitionTables& t, const ContractSetup& s,
                      pes::competition::Xorshift128& rng, std::vector<uint32_t>* record_168 = nullptr);
 
 // MLSetup_NormalizeLoanEnds without the drop option (its flag is 0 at creation, probe 64): each valid loan's end moves onto the

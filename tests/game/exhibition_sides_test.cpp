@@ -52,7 +52,7 @@ int main() {
     const Team ref = team;
     team.roster.clear(), team.slots.fill(0xFF);  // the captain stays: the original keeps his place in the list as the first proposal
     if (id == kOldBoys) pick_old_boys(w, t, team);
-    else expect(pick_world_selection(w, t, team), std::string(file) + ": formation");
+    else expect(pick_world_selection(w, t.development, team), std::string(file) + ": formation");
     size_t same = 0;
     for (size_t k = 0; k < team.roster.size() && k < ref.roster.size(); ++k) same += team.roster[k] == ref.roster[k];
     std::printf("%s team %u: %zu of %zu players at their place%s\n", file, id, same, ref.roster.size(), team.slots == ref.slots ? ", line-up equal" : "");
@@ -71,7 +71,7 @@ int main() {
     for (int64_t d = day_number(w.date); d <= day_number(until); ++d) {
       w.date = date_from_day_number(d);
       size_t before = selection.roster.size();
-      exhibition_sides_day(w, t, w.date);
+      exhibition_sides_day(w, t.development, w.date);
       note("selection ", selection, before);
       before = old_boys.roster.size();
       exhibition_sides_leave(w);

@@ -1544,7 +1544,7 @@ The user chose an approximate model over an exact one: the exact path runs throu
 ### 2026-11-07: where the game stops between days (Track B and C)
 
 - **The ML day table** (EditData +0x16038A8, 0x2C4 bytes per day of year) holds 280 match-record ids (i16), the day's match count (u32 at +0x230) and the calendar events. Events are {u16 type, i16 param, u32 date} entries from +0x234, ending at type 0x3F, for both seasons. **confirmed**: the layout was read from the dumps, and the ids and counts agree with the match records.
-- **Stop rule.** The game stops (`MatchSim_RunDay`) on the next day that has matches or an event of the current year, except types 0x24, 0x25 and 0x28. `src/tools/analysis/nextstop.py` predicts 59 of 59 logged steps: probe 38 4 of 4, probe 40 18 of 18, probe 42 37 of 37 (the slot change aside). That covers both the match-day-only stepping of the season and the daily stepping from day 174: season-end events on days 174 to 180, then event 0x9 on every preseason day.
+- **Stop rule.** The game stops (`MatchSim_RunDay`) on the next day that has matches or an event of the current year, except types 0x24, 0x25 and 0x28. (Superseded 2026-12-27: the rule was read, "S2 package E", S1-A2.) `src/tools/analysis/nextstop.py` predicts 59 of 59 logged steps: probe 38 4 of 4, probe 40 18 of 18, probe 42 37 of 37 (the slot change aside). That covers both the match-day-only stepping of the season and the daily stepping from day 174: season-end events on days 174 to 180, then event 0x9 on every preseason day.
   - The ignore set comes from three days with events and no stop (day 77: types 0x24 and 0x25; day 147: 0x28). **probable**. The game's own rule is not read. `FUN_140F0F9C0` (the per-type event handler) treats 0x25 to 0x2C as no-ops, which may be the same set.
   - Of the year's event types, 50 appear only outside the logged windows, so their stopping behaviour is untested.
 - In the host: `pes::ml::next_stop_day` (`ml_day.cpp`), with the events loaded from the day table by `load_ml_world`. `ml_day_replay` checks it against each next logged stop: probe 38 3 of 3, probe 40 18 of 18. Free-running block order went from 6 to 9 of 19 probe 40 spans. **confirmed** (ctest).
@@ -9937,6 +9937,16 @@ Question: a career save leaves out what the original keeps for the life of its p
 - Evidence: test `career_texts` (every scene has all its texts in four languages); the scenes 2, 9, 34 and 43 seen in the program. Not compared with the running original.
 - Cross-platform: a switch complete in one decompile and clear in the assembly; the PS4 program was not consulted.
 
+## 2026-12-27 (session 149): S2 package D, build and tests on another computer (Track C)
+
+- **Build file by area:** `CMakeLists.txt` (about 40 lines) and `cmake/` (engine, game, platform, host, tools, tests by subject). Shared sources are four libraries (`pes_engine`, `pes_game`, `pes_platform`, `audit`); before, two files were listed about a hundred times each.
+- **Tests without game data are reported as skipped,** each with its reason; before, some of them passed without having looked at anything. Found on the way: with Python older than 3.10 a first version of the rule showed the Python tests as passed; corrected.
+- **No path of one computer** is left in the tracked programs and scripts: `src/tools/paths.{py,sh}` finds the folders, environment variables override them. Texts and checks that forbid such paths still name them.
+- **The host without a window:** `-DPES_WINDOW=OFF` builds `pes_host` without SDL; the window sits behind `src/platform/window.h`.
+- **Two faults of the tools corrected:** `same_inputs.py` no longer counts the name database, which is built from inputs that are hashed anyway; `handoff_check.py` leaves the branch name out in a worktree without a branch.
+- **Evidence:** a fresh copy of the repository, in an account without settings and without game data: built in 305 s without a warning; 208 tests, 63 passed, 145 skipped, 0 failed. Here, with game data: 205 of 205 passed (`ctest -LE 'audit|known_failure'`). The list of tests holds every name of before. Full pass: verification log, s149g.
+- **Not checked:** another computer or another system. Windows and Linux have not been tried; the code uses POSIX for atomic file writes (macOS, Linux).
+
 ## 2026-12-27 (session 149): S2 package E, the four approximations of S1 (Track B readings, Track C)
 
 Windows only, ordinary code. Two decompilers and the assembly for everything called read below; notes and listings in `private-reference/s2e/`.
@@ -9960,9 +9970,14 @@ Windows only, ordinary code. Two decompilers and the assembly for everything cal
 - Not known: the formation the World Selection takes with fewer than three centre forwards and wingers among its best eleven (preset 3 of 0x141523430, whose body lies in relocated code that was not read). Every capture shows the other one. The port reports the case and keeps the formation.
 - Port: `src/game/ml/exhibition_sides.{h,cpp}` on branch `s2-morale`.
 
-### S1-A2, the monthly settlement (static, probable)
+### S1-A2, the monthly settlement and the days a career stops at (read; equal under emulation; one capture decides)
 
-- `ML_Finance_DailyUpdate` (0x14133DA00) settles when `Calendar_IsWindowMonthTurn` accepts the date the step starts from: the last stop of a month. The port settled when a step reached a new month. Port: `run_day`, branch `s2-approx`.
+- `ML_Finance_DailyUpdate` (0x14133DA00) settles when `Calendar_IsWindowMonthTurn` (0x141577530) accepts the date the step starts from: today counts, and the next day that counts lies in another month. The port settled when a step reached a new month.
+- **Which days count** (`Calendar_TransferWindowStatus` 0x14150D990 gives 1 or 2): `Calendar_DayMatches_Status` (0x14151CC70, read in full) accepts **a match of any two known teams** (1; 2 when it is the manager's), not only the manager's matches as the port had it. The same rule opens the monthly progress award of the manager's squad (`MLUser_DevPass`, gate A), so the port gave that award on wrong days or not at all.
+  With the correction the port's rule equals the original function on 1,095 of 1,095 days (three dumps, every date of a year as today; `spec_ml_settings.py`, kind "turn").
+- **Where the game stops** (`Calendar_DaysToNextStop` 0x1415120D0, asked by `ML_DayDriver` after the day's matches): the first day from tomorrow that counts. The port's rule of 7 November 2026 was deduced from 59 logged steps (any match or event but five types). They differ on a few days a year: the game stops on 29 November (a season-event day; the port went from 28 November to 1 December) and has no stop for events alone on 12 February or 16 April.
+  Captures: 281 pairs of neighbouring dumps; in 241 both rules name the next dump's day; probe 45 has a dump of **29 November 2021**, which only the original's rule names; in one the original's rule needs the day's results first (16 to 19 December); in 38 the dumps are further apart than one stop.
+- Consequence: with the old stops the settlement of November would be lost under the original's month rule, so the two belong together. They change the days of every career and with them every reference. Port: `day_counts`, `next_stop_day`, `run_day` on branch `s2-morale`; not merged before the user's approval.
 
 ### S1-A4, the power function of the player's value (confirmed)
 
@@ -9972,3 +9987,12 @@ Windows only, ordinary code. Two decompilers and the assembly for everything cal
 ### Coverage
 
 - Cross-platform: `ps4ref.py win` has no pair for 0x141573090, 0x1415724E0, 0x141321110, 0x141508690 or 0x141577530; the Windows code is complete and the captures decide, so no targeted PS4 work.
+
+## 2026-12-27 (session 149): S2 package C, first part: views of a career and what passes to a match (Track C)
+
+- **Read-only views** (`src/game/ml/career_view.h`): day, player, club, squad, calendar, tables, the manager's posts, money, objectives, scouts and loans as plain values. The typed program (`src/platform/career_cli.cpp`) prints them and no longer takes the original's packed words apart; the other files outside the career follow. `src/tools/check_views.py` (test `career_views`) looks for such words in 81 files outside `src/game`: 0 uses. Exempt, with the reason in the script: the readers of captured memory and of the program file, and the research tools.
+- **One setup and one report for a match** (`src/game/match/match_interface.h`, `src/game/ml/match_exchange.h`), as agreed in `docs/ml-me-interface.md`. The career's own simulated matches already go through the report (`simulated_report`, `store_report`). What the career does not know yet (set-piece takers, weather, officials) is an empty optional. Cards and injuries have no field: where the original's match keeps them is not read.
+- **Evidence:** the report of each of the 17,871 matches recorded in three captures (probe 42, probe 51, the career of session 148), stored again, gives the same 34 entries, goals and penalties; for the 132 of them that hold a line-up (the loader keeps those of the manager's matches) also the same line-up; the setup of the manager's next match has 22 starters and two captains (`career_view_test`). The typed program's output on the scripted careers is the one of before (`career_program`, `career_typed`).
+- **The match-engine session confirms the shape for a whole match, by reading only** (27 December 2026); its eight additions are in: added time, finished or broken off, kind and place of a goal, rules for the shoot-out and the sum of the goals, length, level, substitutions; tactics are named as missing. A broken-off match and a list of goals that does not add up are refused (`store_report`).
+- **Not checked:** no match has been played through it; the match engine plays whole matches from its slice E on.
+- **Cross-platform note:** no reading of the executable in this part, so no PS4 mapping was tried.

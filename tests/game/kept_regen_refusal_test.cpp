@@ -38,7 +38,7 @@ int main() {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !priv) { std::printf("PES_DATA and PES_PRIVATE needed, skipped\n"); return 77; }
   const ml::MlTables t = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  if (!t.regen.complete() || !t.season_dev.complete() || !t.rating.complete()) { std::printf("tables not loaded\n"); return 1; }
+  if (!t.development.regen.complete() || !t.development.season_dev.complete() || !t.development.rating.complete()) { std::printf("tables not loaded\n"); return 1; }
   const auto r11 = slurp(std::string(priv) + "/probe47/edit47_11.bin");
   if (r11.empty()) { std::printf("probe 47 dump 11 missing, skipped\n"); return 77; }
   ml::World w = pes::platform::load_ml_world(r11);
@@ -69,7 +69,7 @@ int main() {
   for (uint32_t i = 0; i < w.players.size() && ml::squad_change_allowed(w, &fc, 1); ++i) {
     const ml::Player& p = w.players[i];
     const uint32_t st = p.w13c & 0xF;
-    if (w.dev[i].present && (st == 1 || st == 2) && p.team0 == ml::kNoTeamSlot && !(p.f14a & 1)) ml::roster_add(w, fc, i, t.rating);
+    if (w.dev[i].present && (st == 1 || st == 2) && p.team0 == ml::kNoTeamSlot && !(p.f14a & 1)) ml::roster_add(w, fc, i, t.development.rating);
   }
   CHECK(!ml::squad_change_allowed(w, &fc, 1));
   std::printf("full club %zu (%zu retirees, roster %zu), control club %zu (%zu retirees, roster %zu)\n", full, by_club[full].size(),

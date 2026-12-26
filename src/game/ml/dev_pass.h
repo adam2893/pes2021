@@ -62,7 +62,7 @@ void set_own_phase_special(pes::team::DevSamplePlayer& d, const pes::team::DevTa
 void set_special_phase(pes::team::DevSamplePlayer& d, const pes::team::DevTables& t, int phase, int level, bool copy, bool minus1);
 
 // PlayerDev_AssignTeamPhase on player `idx` with `team` (kInvalidTeamHandle for none).
-void assign_team_phase(World& w, const MlTables& t, const pes::team::DevTables& dev, uint32_t idx, uint32_t team);
+void assign_team_phase(World& w, const DevelopmentTables& t, const pes::team::DevTables& dev, uint32_t idx, uint32_t team);
 
 // The Original Lineup candidates' rule: the first index, among the eligible, with the strictly highest value, starting from 0 (so a
 // later tie never replaces it and a value of 0 is never picked); -1 when none. 0x14: rating (0xD, 2) of the players under 22; 0x15:
@@ -73,7 +73,7 @@ int first_strict_max(const std::vector<int>& values, const std::vector<bool>& el
 int phase16_pick(const std::vector<int>& ages, pes::competition::Xorshift128& rng);
 
 // The whole pass on the World at the setup's point (squads after the loan loader, the load's captains, fame set).
-void creation_dev_pass(World& w, const MlTables& t, const pes::team::DevTables& dev, const pes::team::RatingTables& rating,
+void creation_dev_pass(World& w, const DevelopmentTables& t, const pes::team::DevTables& dev, const pes::team::RatingTables& rating,
                        bool original_lineup = false, pes::competition::Xorshift128* rng = nullptr);
 
 // FUN_141321E30, the step of Competition_MLSetup_BuildRankings after the phase pass (before the contract remap): every record's morale

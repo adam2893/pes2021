@@ -27,11 +27,11 @@ void after_match_morale(World& w, const MlTables& t, uint32_t player, bool playe
     if (roll < 20) add(p, 1);
   } else if (roll < 30) {
     const Team* club = detail::manager_team(w);
-    const bool wanted = roll < 15 || int((club ? team_importance(w, t, player, *club, club->pos) : 5.0f) * 100.0f) <= 100;
+    const bool wanted = roll < 15 || int((club ? team_importance(w, t.development, player, *club, club->pos) : 5.0f) * 100.0f) <= 100;
     if (wanted) add(p, -1);
   }
   if (int* meter = w.squad_meter.find(player)) {
-    const int step = played ? -1 : age_curve_class(t.pe, w.dev[player].f[0], p.age, p.age_adj) <= 1 ? 1 : 0;
+    const int step = played ? -1 : age_curve_class(t.transfers.pe, w.dev[player].f[0], p.age, p.age_adj) <= 1 ? 1 : 0;
     *meter = std::min<int>(uint8_t(*meter + step), 100);  // one byte in the original
   }
 }
@@ -52,7 +52,7 @@ int month_morale_step(uint32_t appearances, uint32_t matches, float importance) 
 
 void month_turn_morale(World& w, const MlTables& t) {
   const Team* club = detail::club_job_team(w);
-  if (!club || !window_month_turn(w, t)) return;
+  if (!club || !window_month_turn(w, t.competitions)) return;
   for (Player& p : w.players)  // ML_Morale_AddToTeamPlayers (0x141320F70)
     if (p.id30 != 0 && (p.w13c & 0xF) == 0 && !on_loan(p) && p.team0 != pes::competition::kInvalidTeamHandle) add(p, kLift[kMonth]);
   uint32_t matches = 0;
@@ -72,19 +72,19 @@ void month_turn_morale(World& w, const MlTables& t) {
   if (matches == 0) return;
   for (uint32_t p : club->roster) {
     const auto it = appearances.find(p);
-    add(w.players[p], month_morale_step(it == appearances.end() ? 0 : it->second, matches, team_importance(w, t, p, *club, club->pos)));
+    add(w.players[p], month_morale_step(it == appearances.end() ? 0 : it->second, matches, team_importance(w, t.development, p, *club, club->pos)));
   }
 }
 
-int title_morale(const World& w, const MlTables& t, int reg, uint32_t team) {
+int title_morale(const World& w, const CompetitionTables& t, int reg, uint32_t team) {
   const auto row = w.reg_words.find(reg);
   if (row == w.reg_words.end() || !regulation_complete(w, reg)) return 0;
   const int place = competition_place(w, reg, team);
   const bool won = place == 0, first = place == 13;  // of a knockout, of a table
   Occasion o = kNothing;
-  switch (row->second.w308 >> 23 & 0x3F) {  // the competition's period
+  switch (row->second.period()) {  // the competition's period
     case 1: case 13:
-      if (row->second.w304 >> 30 > 1) { if (is_promoted(w, t, reg, team)) o = kPromoted; }
+      if (row->second.division() > 1) { if (is_promoted(w, t, reg, team)) o = kPromoted; }
       else if (first) o = kLeagueTitle;
       break;
     case 2: if (won) o = k7; break;

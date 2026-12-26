@@ -46,16 +46,16 @@ void calendar_prune_row(CalendarRow& row, uint32_t today);
 // Calendar_FillEventSlots on the World's calendar from `today` (row = World::day, the stored day word). `user_class` / `own_fake_slots`:
 // Calendar_EventsForDate's filters (calendar_fill.h). `season_month`: EditData +0x1789470 for Date_InCurrentSeason (the 0xFFE1 fix).
 // A World without a calendar gets the 365 empty rows first.
-void fill_calendar(World& w, const MlTables& t, uint32_t today, int start_row, int user_class, bool own_fake_slots);
+void fill_calendar(World& w, const CompetitionTables& t, uint32_t today, int start_row, int user_class, bool own_fake_slots);
 
 // The in-season refill (ML_DayStep_Outer on a calendar-event-1 day, ML_DayDriver at the year turn): fill_calendar from `today` with the
 // World's user calendar class (the manager's club) and World::own_fake_slots; the start row is today's row (the stored day word the day
 // advance keeps equal to it). A World without a calendar is left alone.
-void calendar_refill(World& w, const MlTables& t, uint32_t today);
+void calendar_refill(World& w, const CompetitionTables& t, uint32_t today);
 
 // The manager has a club in a league with another season (0x1412E8110, by ML_DayDriver on the day of the move): the events only the other leagues' season
 // has go, his new league's come, over all days of the season that contains today. Call it with the new club set. Without a club in a league nothing goes.
-void calendar_new_club(World& w, const MlTables& t);
+void calendar_new_club(World& w, const CompetitionTables& t);
 
 // Test and constructor helper: puts {type, param, date} into the first free slot of the date's row (no duplicate of type and date).
 void calendar_add(World& w, int type, uint32_t date, uint16_t param = 0xFFFF);

@@ -39,9 +39,9 @@ Team* team_by_id(World& w, uint32_t id) {
 void pick_old_boys(World& w, const MlTables& t, Team& team) {
   const Team* own = detail::manager_team(w);
   if (!own) return;
-  const bool zone = icc_eligible(w, t, own->handle);
+  const bool zone = icc_eligible(w, t.competitions, own->handle);
   std::vector<bool> club_zone(w.teams.size());
-  for (size_t k = 0; k < w.teams.size(); ++k) club_zone[k] = icc_eligible(w, t, w.teams[k].handle);
+  for (size_t k = 0; k < w.teams.size(); ++k) club_zone[k] = icc_eligible(w, t.competitions, w.teams[k].handle);
   std::vector<Candidate> squad, others;
   for (uint32_t i = 0; i < w.players.size(); ++i) {
     const Player& p = w.players[i];
@@ -70,10 +70,10 @@ void pick_old_boys(World& w, const MlTables& t, Team& team) {
     if (taken[k] < 0 && !squad.empty()) take(k, squad.begin());
   team.roster.clear();
   for (int64_t p : taken) if (p >= 0) team.roster.push_back(uint32_t(p));
-  rebuild_team_lineup(w, team, t.rating, int(kSquad));
+  rebuild_team_lineup(w, team, t.development.rating, int(kSquad));
 }
 
-bool pick_world_selection(World& w, const MlTables& t, Team& team) {
+bool pick_world_selection(World& w, const DevelopmentTables& t, Team& team) {
   const uint32_t winner = knockout_winner(w, 1);
   const Team* own = detail::manager_team(w);
   std::vector<Candidate> left;
@@ -118,17 +118,17 @@ bool pick_world_selection(World& w, const MlTables& t, Team& team) {
 }
 
 namespace {
-void pick_selection(World& w, const MlTables& t, Team& team, std::vector<std::string>* issues) {
+void pick_selection(World& w, const DevelopmentTables& t, Team& team, std::vector<std::string>* issues) {
   if (!pick_world_selection(w, t, team) && issues) issues->push_back("exhibition: the World Selection's second formation is not known; it keeps the one it has");
 }
 }  // namespace
 
 void old_boys_day(World& w, const MlTables& t) {
-  if (!t.rating.complete() || !calendar_has_event(w, kWinterWindowEnds, w.date)) return;
+  if (!t.development.rating.complete() || !calendar_has_event(w, kWinterWindowEnds, w.date)) return;
   if (Team* side = team_by_id(w, kOldBoys)) pick_old_boys(w, t, *side);
 }
 
-void exhibition_sides_day(World& w, const MlTables& t, uint32_t date, std::vector<std::string>* issues) {
+void exhibition_sides_day(World& w, const DevelopmentTables& t, uint32_t date, std::vector<std::string>* issues) {
   Team* side = t.rating.complete() ? team_by_id(w, kWorldSelection) : nullptr;
   if (!side) return;
   if (calendar_has_event(w, kSelectionLeaves, date)) side->roster.clear();
@@ -136,11 +136,11 @@ void exhibition_sides_day(World& w, const MlTables& t, uint32_t date, std::vecto
 }
 
 void exhibition_side_match(World& w, const MlTables& t, const Match& m, std::vector<std::string>* issues) {
-  if (!t.rating.complete()) return;
+  if (!t.development.rating.complete()) return;
   if (m.reg == kOldBoysMatch)
     if (Team* side = w.team_of(m.away)) pick_old_boys(w, t, *side);
   for (uint32_t handle : {m.home, m.away})
-    if (Team* side = w.team_of(handle); side && side->handle >> 14 == kWorldSelection && side->roster.empty()) pick_selection(w, t, *side, issues);
+    if (Team* side = w.team_of(handle); side && side->handle >> 14 == kWorldSelection && side->roster.empty()) pick_selection(w, t.development, *side, issues);
 }
 
 void exhibition_sides_leave(World& w) {

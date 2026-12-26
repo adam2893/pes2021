@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-26",
-  "focus": "Architecture stage (S2), approved in full on 26 December 2026. Save files are done: a career can be kept on disk and carried on after a restart. In work: a career that is created and played by typed commands. The simulation part of the Master League (S1) is closed.",
+  "focus": "Architecture stage (S2), approved in full on 26 December 2026. Done: save files, and a program in which a career is created and played by typed commands; the project owner still has to try it. In work: a build that works on a fresh computer.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -250,14 +250,14 @@
     {
       "name": "User transfer negotiations",
       "status": "mixed",
-      "text": "Offers, club and player responses, counteroffers, later rounds, permanent transfers and loans with a purchase clause work for tested paths. Incoming offers from computer clubs are generated, received, refused, accepted or countered by the user; an accepted sale completes as the game does, also after the manager asked for a higher fee. The manager can offer own players in exchange when buying, and the last day of a transfer window runs through its twelve hours.",
+      "text": "Offers, club and player responses, counteroffers, later rounds, permanent transfers and loans with a purchase clause work for tested paths. Incoming offers from computer clubs are generated, received, refused, accepted or countered by the user; an accepted sale completes as the game does, also after the manager asked for a higher fee. The manager can offer own players in exchange when buying, and the last day of a transfer window runs through its twelve hours. All of it can be used by typing commands; a refusal is given in the game's own words.",
       "why": "Every user-side step is implemented for tested paths and regression-tested, and several match recorded game runs. The subsystem stays mixed because some rare combinations stop with a report, the user's editing screens are taken as input, and regression tests do not prove exact negotiation probabilities or random-draw sequences.",
       "implemented": "Offer submission with optional terms, club and player responses, counteroffers and later rounds, loans with a purchase clause, the 'End negotiations' command, the eligibility check the menus run before each command; incoming offers: generation from player events (on by default), the computer agent's offer list and contract release, the user's refusal, acceptance and counter-offers, completing an accepted sale (also after counter-offers), exchange players when buying, long renewal talks, and the transfer deadline day.",
       "static": "Each step is reconstructed from the Windows executable and cross-checked against the PS4 build where useful, including the player's answer given when an incoming offer is made.",
       "runtime": "Several steps match recorded game runs, including an accepted incoming offer completing on the next day; each step is regression-tested with save and resume, and a scripted multi-season audit drives the user commands.",
       "uncertainties": "Some rare combinations are not handled and stop with a report (for example asking the buying club for a player in exchange); exchange deals and renewal talks of eight rounds have not been seen in a recorded game; the user's term-editing screens are taken as input; negotiation probabilities and random-draw sequences are not proven by regression tests.",
       "blocked": "",
-      "next": "Recording an exchange deal in the original game, which would settle the remaining combinations.",
+      "next": "Rare combinations, and the original's menus for these commands in the interface stage.",
       "verification": [
         "runtime",
         "static",
@@ -265,7 +265,7 @@
         "regression",
         "resume"
       ],
-      "reviewed_at": "2026-12-23"
+      "reviewed_at": "2026-12-26"
     },
     {
       "name": "Career persistence",
@@ -436,9 +436,10 @@
       "group": "In work: architecture stage (S2)",
       "items": [
         "Done: save files (about 2 working hours; planned were 4 to 6).",
-        "In work: a career created and played by typed commands (planned 6 to 9 hours). It ends with a test by the project owner, from the creation of a career to the winter transfer window.",
-        "Then: a build that works on a fresh computer (3 to 5), a second look at four approximations, squad morale first (5 at most), a cleaner structure for menus and match engine (8 to 12), closing (2 to 3).",
-        "Estimate for the rest of the stage: 22 to 34 working hours."
+        "Built and checked by machine: a career created and played by typed commands (about 2 working hours; planned were 6 to 9). It is closed by a test of the project owner, from the creation of a career to the winter transfer window.",
+        "Now: a build that works on a fresh computer (planned 3 to 5 hours).",
+        "Then: a second look at four approximations, squad morale first (5 at most), a cleaner structure for menus and match engine (8 to 12), closing (2 to 3).",
+        "Estimate for the rest of the stage: 18 to 25 working hours."
       ]
     },
     {
@@ -897,6 +898,11 @@
       "date": "2026-12-26",
       "title": "A career can be saved to disk and continued after a restart",
       "text": "The first package of the architecture stage is done. Careers are kept in save files that later versions must be able to read; a damaged file is refused with its reason, and an interrupted save leaves the old one whole. Ten test careers, saved at every stop and continued in another process, show no difference. All 202 tests pass and every reference career is unchanged. Next: a career played by typed commands."
+    },
+    {
+      "date": "2026-12-26",
+      "title": "A career can be played by typing commands",
+      "text": "The program can create a Master League career and play it: buy, loan and sell players, renew contracts, train, send scouts, answer story scenes, change clubs, save and load. Names and texts come from the user's own game. Test careers of five seasons, and one with some 260 decisions of a manager, were typed into the program and gave the same career as the tests at every stop that was compared. Every session keeps a log that repeats it exactly. Matches are still simulated, and there are no menus or pictures. All 208 tests pass and every reference career is unchanged."
     }
   ],
   "roadmap": [
@@ -952,7 +958,7 @@
       "id": "S2",
       "name": "Architecture and integration",
       "status": "active",
-      "summary": "Approved on 26 December 2026. Done: save files, tested by ten careers that were saved at every stop and continued in another process. In work: a career that can be created and played by typed commands. Then a build for other computers, one more look at four approximations and a cleaner structure for the menus and the match engine.",
+      "summary": "Approved on 26 December 2026. Done: save files. Built and checked by machine, waiting for a test by a person: a career that is created and played by typed commands. In work: a build for other computers. Then one more look at four approximations and a cleaner structure for the menus and the match engine.",
       "reviewed_at": "2026-12-26",
       "track": "reconstruction"
     },

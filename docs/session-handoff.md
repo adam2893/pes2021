@@ -1,6 +1,6 @@
 # Session handoff (rolling operational snapshot)
 
-Updated 2026-12-26, session 149 (after session 148). Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
+Updated 2026-12-27, session 149 (after session 148). Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
 long-form handoff (sessions up to 128, all NEXT blocks, gate histories) is `git show 8947b77:docs/session-handoff.md`; older ones are
 `git show 8f033a4:docs/session-handoff.md` and `git show f37a691:docs/session-handoff.md`. Hindsight bank `pes2021` holds them for recall.
 
@@ -32,29 +32,21 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 149):** **S2 is approved in full (2026-12-26, evening)**: packages A, B, D, E, C, G with the acceptance criteria of `docs/s1-assessment-2026-12-26.md` section 6; the conditions stand in `docs/user-decisions.md`.
-  **Package A (save files) is done and merged** (chain s149e, section 8): numbered slots with the save before the last one, a storage interface without platform types, atomic writes (macOS; POSIX), saves of version 38 readable by every later version, a load inside the running program. Evidence: FINDINGS "S2 package A".
-  **Package B (a career played by typed commands) is built and verified by machine** (chain s149f, section 8; FINDINGS "S2 package B"; for the player: `docs/career-program.md`). It closes with the user's own test, from the creation of a career to the winter transfer window (`docs/playtests.md`). The tested build is kept unchanged: tag `s2b-playtest`, program and start script in `private-reference/playtest/s2b/`.
-  **The user's test does not hold up the rest** (night mandate, `docs/user-decisions.md`): packages D, E and C follow in this order on branch `s2-program` or branches of their own. S2 is not closed before that test.
+- **NEXT (session 149):** **S2 is approved in full (2026-12-26)**: packages A, B, D, E, C, G with the acceptance criteria of `docs/s1-assessment-2026-12-26.md` section 6; the conditions stand in `docs/user-decisions.md`.
+  **Done and merged:** A (save files, chain s149e), B (a career played by typed commands, chain s149f) and D (build and tests on another computer, chain s149g). Evidence: FINDINGS "S2 package A", "B", "D".
+  **Package B closes with the user's own test**, from the creation of a career to the winter transfer window (`docs/playtests.md`; for the player `docs/career-program.md`). The tested build is kept unchanged: tag `s2b-playtest`, start with `sh private-reference/playtest/s2b/play.sh`. The test does not hold up the rest (night mandate, `docs/user-decisions.md`), but S2 is not closed before it.
+  **Package E (in work), on two branches:** `s2-approx` (S1-A2 day of the monthly settlement, S1-A4 power function) and `s2-morale` (S1-A1 morale, S1-A3 exhibition sides: every reference is expected to change, so it needs the user's approval before a merge). **Package C, part 1** (views, match interface) is written on `s2-structure`; built and tested only after E.
   Each package is merged and pushed without asking when the full pass is green and every reference is unchanged; a change of a reference needs the user's approval first.
   After every merge: `src/tools/light_checks.sh <tree>`; the full pass again unless `src/tools/same_inputs.py compare` proves all inputs identical.
-- **S1e closed (2026-12-26; integration 2 merged as 332e03d, chain s149a on master equal to the approved references):** offers, change of club, national team beside the club, end of a post, dismissal, coach market. Report with limits: `docs/s1e-closure-report.md`; what a change of post does to every part of the career: `docs/s1e-inventory.md` section 7; tools and notes: `private-reference/s1e/notes.md`.
-  Scripted careers with changes of post: `PES_AUDIT_POSTS`, `src/game/ml/manager_automation.h` (policy, not game behaviour). A dismissal at runtime stays a verification obligation (S1E-6).
-- **S1d closed (2026-12-25; integration 2 merged, full chain on master green, closing approved by the user on that condition):** 57 of 88 kinds of message, 104 of 205 story scenes with their effects, awards, players of the year, mail and scene texts. Report with limits and evidence kinds: `docs/s1d-closure-report.md`; accounting of all scenes: `docs/s1d-inventory.md`.
-  A played career stops at a story scene (`ml/scenes.h`); unattended runs must choose a policy (`MlOptions::scene_answer = first_answer()`, `ml/scene_automation.h`; audits: `PES_AUDIT_SCENES`). The star players' wage equals all 17,719 captured renewals. Three small rests of S1b-D1 were handed to S1e (S1D-12).
-- **S1c closed (2026-12-24; accepted, merged, full chain on master green):** rare transfer commands of the user, transfer deadline day by the hour, objectives and prize money, club ranking, national finals, complete first season. State per criterion and the four accepted limits: `docs/s1c-plan.md` section 7.
-  Evidence: FINDINGS "Session 146" entries, with the first difference per commit and its proved cause; what stays unverified against the running game: queue row 34 of `docs/vm-capture-queue.md`.
-- **T7 closed (2026-12-23; approved, merged, full chain after the merge green):** the computer clubs' original transfer search is the default of a career (`ml::career_options`). Accepted limits and what stays unverified: `docs/t7-checklist.md` sections 2 and 6.
-  Ten random courses lie as close to the captured games as our own courses lie to each other (15 % against 12 % of the varying measures outside; the old default model 83 %). FINDINGS "T7 items W3, W1, J2 and A3" and "T7 items W2, W4 to W7".
-- **Milestone:** S1a, S1b, T7, S1c, S1d and S1e closed; S1E-8 merged; S2 in work. **S1b is formally accepted and closed** (2026-12-23, `docs/s1b-closure-report.md` section 9); reopen it only for a concrete finding that blocks acceptance. Open items by milestone: `docs/s1b-obligations.md`.
-- **Checks done at the acceptance:** private backup repaired and pushed; emulator evidence compared with the running game's data, no S1b evidence affected (FINDINGS "S1b acceptance: emulator evidence check").
+- **Milestones closed:** S1a, S1b (2026-12-23, `docs/s1b-closure-report.md` section 9; reopen only for a finding that blocks acceptance), T7 (`docs/t7-checklist.md` sections 2 and 6), S1c (`docs/s1c-plan.md` section 7), S1d (`docs/s1d-closure-report.md`, scenes `docs/s1d-inventory.md`), S1e (`docs/s1e-closure-report.md`, `docs/s1e-inventory.md` section 7), S1E-8. Accepted limits stand in those reports, open items by milestone in `docs/s1b-obligations.md`.
+  A played career stops at a story scene (`ml/scenes.h`); unattended runs choose a policy (`ml/scene_automation.h`, `ml/manager_automation.h`; audits `PES_AUDIT_SCENES`, `PES_AUDIT_POSTS`): policy, not game behaviour. A dismissal at runtime stays a verification obligation (S1E-6).
 - `pes_host --career` creates and plays a career; `pes_host --ml-days` still starts from a memory dump, which has no scout state.
 - **Match engine, slice A accepted and merged (2026-12-25):** ball contacts and every kick of the plan are portable code (`src/game/match/`), equal to the original in recorded matches; `pes_host --data <dir> --kick <file>` plays one kick. Slice B (one player: movement and ball control) is active.
   Players, goalkeepers and decisions still come from outside, nothing is playable. Report and estimate for slices B to E: `docs/me/slice-a-report.md`; state and next steps: `docs/me/handoff.md`. No career code changes.
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **S2 packages D,** E (hard limit five hours, morale first), C (also: lists of the typed program as data, apart from printing), G. Then the plan of **MD1**, a career's match day through the match interface and back (guide 18.2a, 18.15). Write to the match-engine session before every push to master and before a full pass; at most two heavy jobs over both sessions.
+1. **S2 packages E** (hard limit five hours, about 1.5 used), C (also: lists of the typed program as data, apart from printing), G after the user's test of B. Then the plan of **MD1**, a career's match day through the match interface and back (guide 18.2a, 18.15). Write to the match-engine session before every push to master and before a full pass; at most two heavy jobs over both sessions.
 2. **VM queue row 34** when the machine is free: an exchange deal both ways, a renewal of eight or more rounds, the purchase of a short-loaned player.
 3. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
 
@@ -108,7 +100,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Session 149 (after session 148): branch **`s2-program`** (package B, then D) in worktree `.claude/worktrees/winter-order`. `s2-saves` (package A) and `s1-close` are merged.
+- Session 149 (after session 148): branch **`s2-build`** (package D, merged) and `s2-structure` (package C) in worktree `.claude/worktrees/s2-structure` (created 2026-12-27; no build folder yet); `s2-approx` and `s2-morale` (package E) in worktree `.claude/worktrees/winter-order`. `s2-program`, `s2-saves` and `s1-close` are merged.
 - Branch `worktree-match-engine` (worktree `.claude/worktrees/match-engine`, the match-engine session's own): groundwork merged on 2026-12-24, slice A merged on 2026-12-25; it goes on with slice B. Leave the worktree to that session.
 - Branch `s1d-catalogue` is merged into master (2026-12-25, merge 2e3f97a). `gate125` is the gate worktree (detached, clean, copy `db/functions.sqlite` into it first).
   Commit 235da79 carries an unasked line "Claude-Session: ..." in its message; it is pushed and stays.
@@ -131,6 +123,6 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 8. Last clean verification (sessions 148, 149 and the match-engine session)
 
-- **S2 package B, chain s149f on e58cdef (2026-12-26, session 149, after session 148):** ctest 207/207, 0 skipped; main and idle SAME as ag8, career defaults and resume SAME as fd9, scripted runs SAME as ia2ag8, four manager careers SAME as mp2, also with a reload after every step; 0 missing competitions, inputs unchanged. Typed careers: 3,248 fingerprints over three careers of five seasons, 0 different; test `career_typed` 298 stops, 0 different. The commits after it change documents only.
+- **S2 package D, chain s149g on 5b83cc9 (2026-12-27, session 149, after session 148):** ctest 207/207, 0 skipped; main and idle SAME as ag8, career defaults and resume SAME as fd9, scripted runs SAME as ia2ag8, four manager careers SAME as mp2, also with a reload after every step; 0 missing competitions, inputs unchanged. A fresh copy in an empty account: 208 tests, 63 passed, 145 skipped with their reason, 0 failed. The commits after it change documents only.
 - **Branch `worktree-match-engine` with slice A and master 75dd5a3, gate me3 on afd5070 (2026-12-25):** ctest 190/190, 0 skipped; main and idle SAME as ag5, career defaults and resume SAME as fd6, inputs unchanged. Scripted runs not repeated: the branch changes no code that a career uses.
 - Whole pass: `same_inputs.py record <gate125> <remediation>/<tag>.before.json`, then `full_pass.sh <tag> <ag> <fd> <ia2ag> <mp>` in `private-reference/remediation` (about 30 minutes alone; copy `db/functions.sqlite` into `gate125` first).

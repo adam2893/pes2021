@@ -86,8 +86,11 @@ struct Asked {  // a row of body_trace.py
   int32_t after;
   float factor;
   int32_t state, ease;
+  float trunk, lean, look[3];  // the direction of the lower trunk, the lean of the belly, what he turns to see,
+  int32_t looks;               // whether it does,
+  float turned, share;          // and how far it has
 };
-static_assert(sizeof(Asked) == 128);
+static_assert(sizeof(Asked) == 160);
 
 // Clips of moving and standing: the rows of the movement rules, and the runs.
 std::vector<bool> movement_clips(const anim::AnimationData& animation) {
@@ -106,6 +109,7 @@ int chained(const anim::AnimationData& animation, std::span<char*> names) {
   std::map<int, std::vector<std::array<float, 2>>> drift;  // by tenths of a second since he was last put in place
   std::vector<std::array<float, 2>> steps;
   std::vector<std::array<float, 2>> ball;
+  std::array<std::vector<float>, 2> trunks;  // how far the trunk's direction is off: while he turns to see something, and else
   std::map<uint32_t, int> unknown;  // shifts that are not modelled
   float metres = 0;
   for (const char* name : names) {
@@ -150,6 +154,9 @@ int chained(const anim::AnimationData& animation, std::span<char*> names) {
       ++k.frames;
       if (k.chained < 0) k.motion.position = {old.x, 0, old.z}, k.motion.facing = old.facing;
       k.motion.memory.pace = row.pace;
+      k.motion.lean[1] = row.lean;
+      if (row.looks != 0) asked.turns_to_see = Vec3{row.look[0], row.look[1], row.look[2]};
+      if (k.chained < 0) k.body.look = {{row.look[0], row.look[1], row.look[2]}, old.turned, old.share};
       const Vec3 before = k.motion.position;
       const float facing_before = k.motion.facing;
       move_body(k.body, k.motion, asked, false, {animation, row.body, row.rate});
@@ -161,6 +168,12 @@ int chained(const anim::AnimationData& animation, std::span<char*> names) {
         if (i != row.player && math::length(places[i] - Vec3{row.x, 0, row.z}) < 1.0f) k.chained = k.frames = -1;  // bodies touch or make way
       if (k.chained < 0) continue;
       ++k.chained;
+      const float trunk = std::fabs(math::turn(k.motion.body_facing, math::wrapped_degrees(row.trunk)));
+      trunks[row.share > 0 ? 0 : 1].push_back(trunk);
+      if (detail && trunk > 0.3f && print > 0)
+        --print, std::printf("%u player %u chained %d clip %d old %d age %d state %d: trunk off %.2f (%.2f to his facing, original %.2f), lean %.2f, turned %.2f of %.2f, original %.2f of %.2f\n", row.frame, row.player,
+                             k.chained, k.body.now.clip, k.body.before.clip, k.body.now.fade.age, row.state, trunk, math::turn(k.motion.facing, k.motion.body_facing), math::turn(math::wrapped_degrees(row.facing), math::wrapped_degrees(row.trunk)),
+                             row.lean, k.body.look.turn, k.body.look.share, row.turned, row.share);
       const float off = std::hypot(k.motion.position.x - row.x, k.motion.position.z - row.z), turned = std::fabs(math::turn(k.motion.facing, math::wrapped_degrees(row.facing)));
       const float step = std::hypot((k.motion.position.x - before.x) - (row.x - old.x), (k.motion.position.z - before.z) - (row.z - old.z));
       const float turn = std::fabs(math::turn(math::turn(facing_before, k.motion.facing), math::turn(math::wrapped_degrees(old.facing), math::wrapped_degrees(row.facing))));
@@ -188,6 +201,13 @@ int chained(const anim::AnimationData& animation, std::span<char*> names) {
   };
   line("each step, moving", steps);
   line("each step, else", ball);
+  for (size_t t = 0; t < trunks.size(); ++t) {
+    std::vector<float>& v = trunks[t];
+    if (v.empty()) continue;
+    std::sort(v.begin(), v.end());
+    const auto of = [&](double share) { return v[std::min(v.size() - 1, static_cast<size_t>(share * static_cast<double>(v.size())))]; };
+    std::printf("%-26s %8zu  deg: median %.3f 90%% %.3f 99%% %.3f most %.3f\n", t == 0 ? "trunk, turned to see" : "trunk, else", v.size(), of(0.5), of(0.9), of(0.99), v.back());
+  }
   for (const auto& [kind, n] : unknown) std::printf("not modelled: shift %u, %d times\n", kind, n);
   for (const auto& [part, v] : drift) line(("place after " + std::to_string(part / 2) + (part % 2 ? ".5 s" : ".0 s")).c_str(), v);
   std::printf("%.0f m\n", metres);

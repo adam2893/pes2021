@@ -96,7 +96,7 @@ PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, Co
   PlayerOrder order{.action = memory.action, .close = command.close != 0};
   MoveOrder& move = order.move;
   move.kind = player.with_ball ? 3 : 2;
-  move.look_at = player.ball;
+  move.look_at = player.in_view;
   move.look_elsewhere = order.action == 3 || order.action == 5;
   move.style = player.with_ball ? 7 : player.style;
   move.target = memory.has_way ? memory.target : player.place;
@@ -117,11 +117,10 @@ bool goes_on_waiting(const WaitingOwner& player, const BallPath& ball, float rat
   return !(std::fabs(from_ball.x) < kInItsWay && from_ball.z > 0.0f && from_ball.z < level(ball.point(static_cast<int>(rate)).position, now));
 }
 
-void ask_to_go_on(PlayerOrder& order, const Vec3& place, float way) {
-  constexpr int32_t kRuns = 3;
-  constexpr float kRunningKmh = 16.0f;
-  order.action = 4, order.close = false, order.manner = 2;
-  order.move.look_elsewhere = false, order.move.speed = kRuns, order.move.kmh = kRunningKmh;
+void ask_to_go_on(PlayerOrder& order, const Vec3& place, float way, bool hurries) {
+  const Pace pace = hurries ? Pace{4, 28.0f} : Pace{3, 16.0f};
+  order.action = 4, order.close = false;
+  order.move.look_elsewhere = false, order.move.speed = pace.speed, order.move.kmh = pace.kmh;
   order.move.target = place;
   go(order.move.target, way, kReach);
 }

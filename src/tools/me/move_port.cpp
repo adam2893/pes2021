@@ -753,7 +753,8 @@ void body_in_play(const Memory& a, const Memory& animated, PlayerMovement& motio
     a(1336 + 12 * joint, at);
     return pes::math::turned(at - motion.position, -motion.facing);
   };
-  body.stance = {seen(3), seen(6), seen(10), motion.body_facing};
+  body.stance = {seen(3), seen(6), seen(10)};
+  body.trunk = motion.body_facing;
   const Memory turn = a.at(1232), way = a.at(1064);
   turn.as<int16_t>(12, turned), turn.as<int16_t>(16, turn_frames), turn(40, body.spin_turn);
   if (turned <= turn_frames && turn_frames > 0) {
@@ -806,7 +807,8 @@ void run_trap_orders(Blocks b) {
 // One player followed from a frame of the original on: from what its memory holds when a command arrives. The port moves the ball, too, unless there is a
 // recorded one for each frame; the other players stand where they were recorded. Blocks: the action object, the own data of the dribble, his animation, the ball object, its
 // path, his abilities, a command (kind, message) for each frame, facts (frame of the match and of the last touch, the ball's owner, the player, his last
-// ten steps), the pitch, the sections "ball.o", "freemove.o" and "dribble.o", the results, 22 players for each frame.
+// ten steps; whether it is known how far his waist has turned to see something, by how much and what share of it shows), the pitch, the sections "ball.o",
+// "freemove.o" and "dribble.o", the results, 22 players for each frame.
 void run_follow(Blocks b) {
   const pes::anim::AnimationData& data = animation();
   const Memory object(b[0], false), abilities(b[5], false);
@@ -848,6 +850,14 @@ void run_follow(Blocks b) {
   DribbleAbilities& with_ball = traits.with_ball;
   Memory(b[2], false)(1020, r.body);  // put there by the tool
   abilities(39, r.speed), abilities(43, r.acceleration), abilities(21, r.defence), object(15128, traits.height), traits.height *= 180.0f;
+  if (const int32_t known = facts.next<int32_t>(); known != 0) {
+    body.look.turn = facts.next<float>(), body.look.share = facts.next<float>();
+  } else {  // the turn of the waist that explains his trunk
+    PlayerBody seen = body;
+    PlayerMovement held = moves;
+    move_body(seen, held, {}, false, {data, r.body, match.rate});
+    body.look.turn = std::clamp(pes::math::turn(pes::math::turn(held.facing, seen.trunk), pes::math::turn(moves.facing, moves.body_facing)) / 0.3f, -112.5f, 112.5f), body.look.share = 1.0f;
+  }
   const std::pair<size_t, uint8_t*> values[] = {{23, &with_ball.dribbling}, {24, &with_ball.tight_possession}, {25, &with_ball.control}, {39, &with_ball.speed}, {43, &with_ball.acceleration},
                                                 {40, &with_ball.physical}, {53, &with_ball.weak_foot_use}, {38, &with_ball.weak_foot}, {16, &with_ball.style}};
   for (const auto& [at, value] : values) abilities(at, *value);
@@ -882,7 +892,8 @@ void run_follow(Blocks b) {
   const SkillConstants skills = decode_skill_constants({b[17].data, b[17].size}, {b[11].data, b[11].size});
   const SkillGestures gestures = decode_skill_gestures({b[18].data, b[18].size}, match.rate);
   const PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[15].data, b[15].size}), gestures};
-  constexpr size_t kCommand = 48;   // of a frame: by the buttons?, kind, degrees, strength, power, flags of the message; the controller; how much the game helps
+  // Of a frame: by the buttons?, kind, degrees, strength, power, flags of the message; the controller; how much the game helps; what he looks at; what his steps keep in view.
+  constexpr size_t kCommand = 80;
   Row out(b[12]);
   for (size_t n = 0; n < b[6].size / kCommand; ++n, ++match.frame) {
     PlayerCommand command;
@@ -891,6 +902,7 @@ void run_follow(Blocks b) {
     const Memory now({b[6].data + n * kCommand, kCommand}, false);
     now(0, steered), now(4, command.kind), now(8, command.degrees), now(12, command.strength), now(16, command.power), now(20, command.flags), now(24, pad.buttons);
     now(28, pad.sticks[0].direction), now(32, pad.sticks[0].strength), now(36, pad.sticks[1].direction), now(40, pad.sticks[1].strength), now(44, traits.help.level);
+    now(48, state->gazes[i].kind), now(52, state->gazes[i].at), now(64, state->gazes[i].steps_kind), now(68, state->gazes[i].steps_at);
     traits.help.by_user = true;
     if (command.kind == CommandKind::skill) command.skill = std::exchange(command.power, 0), command.other_side = std::exchange(command.flags, 0);
     if (recorded) take_ball(n);

@@ -150,4 +150,7 @@ int32_t dribble_class(DribbleStep step, const PlayerMovement& motion, const Move
 // player's at the touch, `ball_way` the direction the ball comes in. 0x1407A5650
 KickRecord dribbled_kick(const KickRecord& planned, DribbleSeries series, int32_t player, const Vec3& place, const BallPath& ball, float ball_way, float rate);
 
+// A mixed run after the ball (steps running_after and closing_in) is known by the clip that its pace is nearest to.
+int32_t clip_of_run(RunSet set, float pace);
+
 }  // namespace pes::match

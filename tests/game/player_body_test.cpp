@@ -95,6 +95,10 @@ int main() {
   CHECK(motion.spins && near(motion.facing, 35 + 110, 0.01f));
   move_body(turner, motion, {}, false, kPlayer), move_body(turner, motion, {}, false, kPlayer);
   CHECK(!motion.spins && near(motion.facing, 5, 0.01f));
+  asked = {};
+  asked.facing = 15, asked.spin = MoveResult::Spin{45, 3, false};  // a new turn on the last frame of the old one starts where that one ends
+  move_body(turner, motion, asked, false, kPlayer);
+  CHECK(near(motion.facing, 25, 0.01f));
 
   // A way to the ball replaces the clips' own: he arrives exactly, slowing down on the way, and then passes into the clip's step.
   PlayerBody reaching;
@@ -125,6 +129,25 @@ int main() {
   const Performer giant{kAnimation, 1.5f, kRate};
   move_body(tall, motion, asked, false, giant), move_body(tall, motion, {}, false, giant);
   CHECK(near(motion.position.x, 1.0833f / kRate) && near(motion.position.z, 0) && near(mean_step(tall, 10).x, motion.position.x / 10));
+
+  // He turns his upper body to see something: at most 3 degrees in a frame and 112.5 in all, the waist takes 0.3 of it. The rules see it a frame later.
+  PlayerBody watcher;
+  PlayerMovement still;
+  asked = {};
+  asked.clip = ClipStart{.clip = 3};
+  move_body(watcher, still, asked, false, kPlayer), move_body(watcher, still, {}, false, kPlayer);
+  const float straight_on = watcher.trunk;
+  MoveResult looks;
+  looks.turns_to_see = Vec3{10, 0, 0};
+  move_body(watcher, still, looks, false, kPlayer);
+  CHECK(near(watcher.look.turn, 3) && near(watcher.look.share, 1 / 5.4f) && still.body_facing == straight_on);
+  for (int i = 0; i < 200; ++i) move_body(watcher, still, looks, false, kPlayer);
+  CHECK(near(watcher.look.turn, 90, 0.1f) && watcher.look.share == 1 && !near(still.body_facing, straight_on, 5));
+  looks.turns_to_see = Vec3{1, 0, -10};
+  for (int i = 0; i < 200; ++i) move_body(watcher, still, looks, false, kPlayer);
+  CHECK(near(watcher.look.turn, 112.5f, 0.1f));
+  for (int i = 0; i < 8; ++i) move_body(watcher, still, {}, false, kPlayer);
+  CHECK(watcher.look.share == 0 && near(still.body_facing, straight_on));
 
   // The state of the match holds all of it: a copy goes on in the same way.
   MatchState state;

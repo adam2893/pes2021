@@ -243,6 +243,7 @@ struct BodyOrder {
   };
   std::optional<Glide> glide;
   bool ends_glide = false;
+  std::optional<Vec3> turns_to_see;  // he turns his upper body to this place, slowly
 };
 
 struct MoveResult : BodyOrder {

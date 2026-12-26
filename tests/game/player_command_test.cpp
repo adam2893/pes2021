@@ -4,6 +4,7 @@
 
 #include "match/pitch_math.h"
 #include "match/player_command.h"
+#include "match/player_dribble.h"
 #include "match/skill_choice.h"
 #include "match/skill_gestures.h"
 #include "match/skill_order.h"
@@ -84,6 +85,15 @@ void waiting() {
   CHECK(!goes_on_waiting(player, ball, 54));
   player.in_skill_move = false, lies_at({0.8f, 0.9f, 0}, {1, 0, 0});
   CHECK(!goes_on_waiting(player, ball, 54));                         // a slow ball in the air beside him
+
+  PlayerOrder order{.action = 2, .close = true, .manner = 2};        // on his way: 5 m along it, at a run or a sprint
+  ask_to_go_on(order, {1, 0, 2}, 90, false);
+  CHECK(order.action == 4 && !order.close && order.manner == 2 && order.move.speed == 3 && near(order.move.kmh, 16) && near(order.move.target.x, 6) && near(order.move.target.z, 2));
+  ask_to_go_on(order, {1, 0, 2}, 0, true);
+  CHECK(order.move.speed == 4 && near(order.move.kmh, 28) && near(order.move.target.x, 1) && near(order.move.target.z, 7));
+
+  CHECK(clip_of_run(RunSet::adjust, 0.2f) == 3144 && clip_of_run(RunSet::adjust, 0.3f) == 3145 && clip_of_run(RunSet::adjust, 0.9f) == 3133);
+  CHECK(clip_of_run(RunSet::near_ball_sprint, 0.5f) == 2882 && clip_of_run(RunSet::near_ball_sprint, 1) == 3142 && clip_of_run(RunSet::normal, 0.5f) == 3077);
 
   CHECK(!skill_order_ends({.number = 17}, {.action = 4, .own_touch = true}) && skill_order_ends({.number = 17}, {.action = 18, .trick = 63}) && skill_order_ends({.number = 3}, {.action = 4, .own_trap = true}));
   CHECK(!skill_order_ends({.number = 14}, {.action = 4}) && skill_order_ends({.number = 14}, {.action = 4, .own_touch = true}) && skill_order_ends({.number = 16}, {.action = 4, .walks_on = false}));

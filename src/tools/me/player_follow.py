@@ -34,9 +34,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, '..', 'oracle')]
 
 # The last value of 'animation' is not of that object: the size of his body.
-SIZES = {'command': 40, 'facts': 16, 'object': 15360, 'own': 1024, 'animation': 1024, 'ball': 704, 'path': 10608, 'abilities': 96, 'pitch': 72, 'players': 22 * 56}
+SIZES = {'command': 40, 'facts': 16, 'object': 15360, 'own': 1024, 'animation': 1024, 'ball': 704, 'path': 10608, 'abilities': 96, 'pitch': 72, 'players': 22 * 56, 'look': 76}
 RECORD, EARLIER = sum(SIZES.values()), 8   # the first recordings had 8 bytes of the command: kind, and direction with strength
-MARK = b'PAD1'     # in front of all others, where it is the message (16), buttons and two sticks (20) and how much the game helps him (4)
+# 'look': what his memory keeps of the last request (60 bytes: kind at 0, what his steps keep in view at 28, what he looks at at 40); the number of the kind of the latter
+# (0 in recordings of the running game, which do not show it); whether the rest is known, how far his waist has turned to see it, in degrees, and how much of that shows.
+# Older recordings (PAD1 and none) end before it: the port then takes the ball.
+ASKED, LOOK_KIND, NOTHING, LOOK_LAYER = 1688, 50968, 11, 192   # of the player object; the kind for nobody and nothing; of the engine's layers
+MARK, OLD_MARK = b'PAD3', b'PAD1'     # in front of all others, where it is the message (16), buttons and two sticks (20) and how much the game helps him (4)
 HISTORY, TO_PITCH, SKILL_UNIT, BUTTONS = 0x140A64790, 0x1408ABB70, 0x1408B5400, {'s': 14, 'l': 13, 't': 12, 'x': 15, 'r': 11, 'm': 10, 'y': 9, 'a': 8, 'c': 21}
 REGISTRY, ENTRY, ENTRIES = 0x1436F3DC8, 116, 24
 OUT = struct.Struct('<3f4i2i3ff3f3f3f3fi2fifi3f3fi')   # per frame, as match_port's follow writes it
@@ -49,6 +53,13 @@ GAUGE = open(os.path.join(os.environ.get('PES_PRIVATE', ''), 'gameplay/constant/
 
 
 def number(data: bytes, at: int, kind: str = 'i'): return struct.unpack_from('<' + kind, data, at)[0]
+
+
+def look_block(asked: bytes, kind: int, layer: bytes | None) -> bytes:
+    if layer is None: return asked + struct.pack('<2i2f', kind, 0, 0, 0)
+    state, whole, gone, turn = number(layer, 148), number(layer, 52, 'f'), number(layer, 56, 'f'), number(layer, 228, 'f')
+    share = {0: 0.0, 2: 1.0}.get(state, min(gone / whole, 1.0) if whole > 0 else 1.0)   # 1 coming, 3 going
+    return asked + struct.pack('<2i2f', kind, 1, math.degrees(turn), 1 - share if state == 3 else share)
 
 
 def record(exe: str, image: str, crt: str, player: str, output: str, case: str) -> None:
@@ -73,6 +84,9 @@ def record(exe: str, image: str, crt: str, player: str, output: str, case: str) 
         his, act = m.pointer(registry + 40 * 0xBF + 40 * i), m.pointer(registry + 6600 + 40 * i)
         return m.read(his + 1364, 48) + struct.pack('<2i', m.read(act + 1, 1)[0], *struct.unpack('<H', m.read(act + 24, 2)))
 
+    def look() -> bytes:
+        return look_block(m.read(m.pointer(PLAYERS + 8 * p) + ASKED, 60), m.read(m.pointer(PLAYERS + 8 * p) + LOOK_KIND, 1)[0], m.read(m.pointer(m.pointer(m.pointer(a + 2568) + 280) + LOOK_LAYER), 232))
+
     def command_comes(e) -> None:
         registry = m.pointer(REGISTRY)
         first = m.pointer(registry + 384)
@@ -86,7 +100,8 @@ def record(exe: str, image: str, crt: str, player: str, output: str, case: str) 
         given = m.messages.get(0) or m.read(first, 16)
         data = {'command': given[:16].ljust(16, b'\0') + pads[-1] + struct.pack('<i', m.read(mine + 107, 1)[0]), 'facts': m.read(info + 4504, 4) + m.read(touch + 16, 4) + m.read(m.pointer(shared + 24) + 155676, 4) + struct.pack('<i', p), 'object': m.read(a, SIZES['object']),
                 'own': m.read(known['own'], SIZES['own']), 'animation': m.read(m.pointer(a + 2568), 1020) + m.read(m.pointer(m.pointer(a + 2568) + 240) + 192, 4), 'ball': m.read(known['ball'], SIZES['ball']), 'path': m.read(m.pointer(registry + 64), SIZES['path']),
-                'players': b''.join(other(registry, i) for i in range(22)), 'abilities': m.read(m.pointer(registry + 8 * 5 * 0xF3 + 40 * p) + 0x70, SIZES['abilities']), 'pitch': m.read(m.pointer(registry + 10920), SIZES['pitch'])}
+                'players': b''.join(other(registry, i) for i in range(22)), 'abilities': m.read(m.pointer(registry + 8 * 5 * 0xF3 + 40 * p) + 0x70, SIZES['abilities']), 'pitch': m.read(m.pointer(registry + 10920), SIZES['pitch']),
+                'look': look()}
         out.write(b''.join(data[k] for k in SIZES))
 
     m.on(0x1404294C0, command_comes)
@@ -139,7 +154,8 @@ def live(prefix: str, player: str, output: str) -> None:
             g, name = before, 'follow%d.' % who
             shown = b''.join(g['follow.shown%d' % i] + struct.pack('<2i', g['follow.doing%d' % i][1], *struct.unpack_from('<H', g['follow.doing%d' % i], 24)) for i in range(22))
             data = {'command': f['pad'][4:20] + bytes(20) + struct.pack('<i', mine[107]), 'facts': g['info.state'][64:68] + g[name + 'touch'] + g[name + 'owner'] + struct.pack('<i', who), 'object': g[name + 'object'], 'own': g[name + 'own'],
-                    'animation': g[name + 'animation'] + g[name + 'size'], 'ball': g['ball.object'], 'path': g['follow.path'], 'players': shown, 'abilities': g[name + 'abilities'], 'pitch': g['follow.pitch']}
+                    'animation': g[name + 'animation'] + g[name + 'size'], 'ball': g['ball.object'], 'path': g['follow.path'], 'players': shown, 'abilities': g[name + 'abilities'], 'pitch': g['follow.pitch'],
+                    'look': look_block(g['player%d.body' % who][ASKED - recording.BODY:][:60], 0, g[name + 'look'] if name + 'look' in g.layout else None)}
             assert all(len(data[k]) == n for k, n in SIZES.items()), {k: len(v) for k, v in data.items()}
             stretch.append(b''.join(data[k] for k in SIZES))
         else:
@@ -153,7 +169,7 @@ class Frame:
     def __init__(self, data: bytes) -> None:
         self.data, at = {}, 0
         for name, size in SIZES.items():
-            if name == 'command' and len(data) != RECORD: size = EARLIER
+            if name == 'command' and len(data) < RECORD - SIZES['look']: size = EARLIER
             self.data[name], at = data[at:at + size], at + size
         self.now = self.data['command']
         a, ball = self.data['object'], self.data['ball']
@@ -184,12 +200,18 @@ def command_block(f: Frame, steered: bool) -> bytes:
     return struct.pack('<6i', steered, kind, degrees, strength, power, flags) + f.now[16:]
 
 
+def gaze_block(f: Frame) -> bytes:   # what he looks at and what his steps keep in view in the frame that ended with f: 0 the ball, 1 this place, 2 nothing
+    look = f.data['look']
+    return struct.pack('<i12si12s', 2 if number(look, 60) == NOTHING else 1, look[40:52], number(look, 0) != 0, look[28:40]) if look else bytes(32)
+
+
 def compare(library: str, path: str, *options: str) -> None:
     choice = dict(x.split('=', 1) for x in options if '=' in x)
     data = gzip.open(path, 'rb').read()
-    size = RECORD if data[:4] == MARK else RECORD - SIZES['command'] + EARLIER
-    frames = [Frame(data[at:at + size]) for at in range(len(MARK) * (size == RECORD), len(data) - size + 1, size)]
-    steered = size == RECORD and 'commands' not in options and any(f.now[16:20] != bytes(4) or f.now[24:28] != bytes(4) for f in frames)
+    marked = data[:4] in (MARK, OLD_MARK)
+    size = RECORD if data[:4] == MARK else RECORD - SIZES['look'] - (0 if marked else SIZES['command'] - EARLIER)
+    frames = [Frame(data[at:at + size]) for at in range(len(MARK) * marked, len(data) - size + 1, size)]
+    steered = marked and 'commands' not in options and any(f.now[16:20] != bytes(4) or f.now[24:28] != bytes(4) for f in frames)
     lib = ctypes.CDLL(os.path.abspath(library))
     lib.match_port_call.restype = ctypes.c_char_p
     from ball_follow import first_call
@@ -206,7 +228,7 @@ def compare(library: str, path: str, *options: str) -> None:
         d = first.data
         _, _, owner, player = struct.unpack('<4i', d['facts'])
         ball = {k: d[k] if owner == player or 'alone' in options else b''.join(f.data[k] for f in run[:-1]) for k in ('ball', 'path')}
-        parts = [d['object'], d['own'], d['animation'], ball['ball'], ball['path'], d['abilities'], b''.join(command_block(f, steered) for f in run[:-1]), d['facts'] + steps, d['pitch'], ball_section, CONSTANTS, DRIBBLE,
+        parts = [d['object'], d['own'], d['animation'], ball['ball'], ball['path'], d['abilities'], b''.join(command_block(f, steered) + gaze_block(after) for f, after in zip(run, run[1:])), d['facts'] + steps + (d['look'][64:] or bytes(12)), d['pitch'], ball_section, CONSTANTS, DRIBBLE,
                  bytes(OUT.size * (len(run) - 1)), b''.join(f.data['players'] for f in run[:-1]), b''.join(struct.pack('<I', len(x)) + x for x in KICK_SECTIONS), GAUGE, TRAP, FEINT, GESTURES]
         parts = [ctypes.create_string_buffer(x, len(x)) for x in parts]
         wrong = lib.match_port_call(b'follow', (Block * len(parts))(*(Block(ctypes.addressof(p), len(p)) for p in parts)), len(parts))
@@ -227,7 +249,7 @@ def compare(library: str, path: str, *options: str) -> None:
             if every and (n % every == every - 1 or touch != f.touch):
                 print(f'  {n:4d} {run[n].now[0]:3x} off {off[-1] * 100:6.1f} cm {abs((facing - f.facing + 180) % 360 - 180):6.2f} deg, ball {ball_off * 100:6.1f} cm | original {f.action}/{f.step:2d} {f.clip:4d}{"m" * f.mirrored:1s} {f.speed * 3.6:5.1f} '
                       f'{"touch" if f.touch else "":5s} | port {action}/{step:2d} {clip:4d}{"m" * mirrored:1s} {speed * 3.6:5.1f} {"touch" if touch else "":5s}{" NOT PORTED" if left_out else ""}')
-            if steered and (n == 0 or (run[n].now[0] & 0x7F) in TASKS or aimed) and 'orders' in options:
+            if (n == 0 or (run[n].now[0] & 0x7F) in TASKS or aimed) and 'orders' in options:
                 degrees, _, asked, flags = run[n].message()
                 print(f'       {n:4d} original {TASKS.get(run[n].now[0] & 0x7F, 0)} {asked / 127:.3f} {degrees} flags {flags:#x} | port {aimed} {power:.3f} {way:.0f} phase {phase} gauge {gauge:.3f}')
                 taken = f.data['object'][11208:]   # the command the kick has taken

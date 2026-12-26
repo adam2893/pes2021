@@ -14,19 +14,14 @@
 #include <stdexcept>
 #include <vector>
 
+#include "formats/anim/rotation.h"
+
 namespace pes::anim {
 
 struct Error : std::runtime_error {
   using std::runtime_error::runtime_error;
 };
 
-struct Point {
-  float x = 0, y = 0, z = 0;
-  bool operator==(const Point&) const = default;
-};
-struct Rotation {  // quaternion
-  float x = 0, y = 0, z = 0, w = 1;
-};
 template <typename T>
 struct Key {
   int frame = 0;  // 30 per second
@@ -45,11 +40,21 @@ struct Bone {
 };
 using Skeleton = std::array<Bone, kBones>;
 
+// The bones that decide where the trunk points. The rotations are each against the bone before, with w >= 0, so that clips can be mixed part by part.
+struct Spine {
+  Point hips_at;
+  Rotation hips, belly;
+};
+
 // Places seen from the root, metres for a body of normal size; x to the side, y up, z ahead.
 struct Stance {
   Point left_foot, right_foot, head;
-  float trunk = 0;  // where the belly points around the vertical, degrees, -180 to 180
+  Spine spine;
 };
+
+float trunk_way(const Spine& spine);  // where the belly points around the vertical, degrees, -180 to 180
+// By how many degrees the belly would have to turn on the hips to face a place, -180 to 180.
+float waist_turn_to(const Spine& spine, const Skeleton& skeleton, const Point& place);
 
 // One clip as far as the movement on the pitch needs it: the way and the turn of the root and the bones of a Skeleton. The arms stay in the file.
 struct Clip {

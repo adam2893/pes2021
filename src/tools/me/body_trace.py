@@ -6,8 +6,11 @@ usage: body_trace.py <exe> <image> <ucrtbase.img> <frames> <output>
 The row, little-endian: u32 1, frame, player, phase, asked (1 clip, 2 run, 4 turn, 8 stop of a turn), i32 clip or run set, u32 mirrored, f32 from (of a run its phase),
 speed, fade, i32 how; f32 turn to, i32 frames, u32 long way; f32 pace, body, rate; f32 x, z, facing;
 u32 shift (1 path, 2 with the clip, 4 straight, 8 settles, 16 slides, 32 limited, 64 stop), f32 goal x, z, i32 frames, f32 first step x, z, last step x, z,
-i32 frames to settle or slide, f32 factor or limit; i32 state of the action, i32 ease of the turn.
+i32 frames to settle or slide, f32 factor or limit; i32 state of the action, i32 ease of the turn;
+f32 direction of the lower trunk (action object +40), f32 lean of the belly in degrees, f32 x, y, z of what the chest turns to, i32 whether it does so, f32 its turn so far in
+degrees and the share of it that shows (docs/me/animation.md, "What turns the trunk").
 """
+import math
 import os
 import struct
 import sys
@@ -21,7 +24,8 @@ from match_frames import PLAYERS, MatchFrames  # noqa: E402
 RUN_BLENDS, RATE, PHASE = 0x14344E0E0, 0x14351AE54, 4460
 MOVES, CLIP, RUN, TURN, EASED, STOP = 0x1406B8340, 0x1406F0F70, 0x1406F14E0, 0x141EB35A0, 0x141EB34B0, 0x141EB33C0
 PART = {'clip': 0, 'run': 0, 'turn': 1232, 'stop': 1232}  # where in the action object the part lies that is told; the shift at 1064
-ROW = '<5IiI3fifiI3f3fI2fi4fif2i'
+ROW = '<5IiI3fifiI3f3fI2fi4fif2i5fi2f'
+LEANS, CHEST = 184, 192   # the engine's layers that lean him and turn his chest
 PATH, WITH, STRAIGHT, SETTLE, SLIDE, LIMIT = 0x141EB39A0, 0x141EB3910, 0x141EB36E0, 0x141EB3900, 0x141EB38F0, 0x141EB3AC0
 
 
@@ -61,6 +65,15 @@ def main(exe: str, image: str, crt: str, frames: str, output: str) -> None:
     m.on(LIMIT, note('limit', lambda: (0, struct.unpack('<f', struct.pack('<I', m.mu.reg_read(UC_X86_REG_XMM1) & 0xffffffff))[0])))
     m.on(STOP, note('end', lambda: ()))
     m.on(STOP, note('stop', lambda: ()))
+
+    def trunk(a: int) -> tuple:
+        layers = m.pointer(m.pointer(a + 2568) + 280)
+        leans, chest = m.pointer(layers + LEANS), m.pointer(layers + CHEST)
+        state, = struct.unpack('<i', m.read(chest + 148, 4))                      # 0 off, 1 coming, 2 on, 3 going
+        whole, gone = struct.unpack('<2f', m.read(chest + 52, 8))
+        share = {0: 0.0, 2: 1.0}.get(state, min(gone / whole, 1.0) if whole > 0 else 1.0)
+        return (f32(a + 40), f32(leans + 212) if struct.unpack('<i', m.read(leans + 148, 4))[0] else 0.0, *struct.unpack('<3f', m.read(chest + 208, 12)), state in (1, 2),
+                math.degrees(f32(chest + 228)), 1.0 - share if state == 3 else share)
     phase = 0
 
     def look(e) -> None:                                   # the registry is empty between two frames
@@ -84,7 +97,7 @@ def main(exe: str, image: str, crt: str, frames: str, output: str) -> None:
                 after = w.get('settle') or w.get('slide') or w.get('limit') or (0, 0.0)
                 x, _, z = struct.unpack('<3f', m.read(p + 1572, 12))
                 out.write(struct.pack(ROW, 1, frame, i, phase, ('clip' in w) | ('run' in w) << 1 | ('turn' in w) << 2 | ('stop' in w) << 3, *clip, *turn[:3], f32(a + 10164), f32(p + 1684), rate, x, z, f32(a + 8 + 24),
-                                      sum(bit for name, bit in SHIFTS.items() if name in w), *shift, *after, struct.unpack('<b', m.read(a + 9308, 1))[0], turn[3]))
+                                      sum(bit for name, bit in SHIFTS.items() if name in w), *shift, *after, struct.unpack('<b', m.read(a + 9308, 1))[0], turn[3], *trunk(a)))
             n += 1
     print('%s: %d frames in %.0f s' % (os.path.basename(image), n, time.time() - start))
 

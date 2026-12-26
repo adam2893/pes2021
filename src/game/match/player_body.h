@@ -8,21 +8,23 @@
 #include <cstdint>
 #include <type_traits>
 
+#include "formats/anim/clip.h"
 #include "match/player_move.h"
 
 namespace pes::match {
 
-// How he holds himself after a frame, seen from his place and facing: x to his side, y up, z ahead, metres; the direction of the lower trunk in degrees (PlayerBody::stance: over the pitch).
+// How he holds himself after a frame, seen from his place and facing: x to his side, y up, z ahead, metres.
+// shortcut: feet and head as the clips have them, without the lean and the turn of the waist; matters for headers in a duel (slice C).
 struct Stance {
   Vec3 left_foot, right_foot, head;
-  float trunk = 0;
 };
 
 // What the body does in one frame, in the player's own axes before the frame.
 struct BodyStep {
   float side = 0, ahead = 0;  // metres
   float turn = 0;             // degrees
-  Stance stance;              // for a body of normal size
+  Stance stance;              // these two for a body of normal size
+  anim::Spine spine;
 };
 
 // How a clip takes over from the ones before it.
@@ -65,13 +67,20 @@ struct PlayerBody {
     int32_t slide = 0, settle = 0, settling = 0;  // slide counts down
     float drag = 1.0f, most_change = 0;
   } glide;
-  Stance stance;                   // after the last frame; the rules see the direction of the trunk a frame later (PlayerMovement::body_facing)
+  Stance stance;                   // after the last frame
+  float trunk = 0;                 // where the lower trunk points over the pitch; the rules see it a frame later (PlayerMovement::body_facing)
+  struct Look {                    // how far he has turned to BodyOrder::turns_to_see
+    Vec3 at;
+    float turn = 0;                // degrees; his waist takes a part of it
+    float share = 0;               // of it that shows, 0 to 1, while that begins or ends
+  } look;
   std::array<Vec3, 10> steps{};    // over the pitch, the newest at `step`
   int32_t step = 0;
 };
 static_assert(std::is_trivially_copyable_v<PlayerBody>);
 static_assert(sizeof(PlayingClip) == 5 * sizeof(float) + sizeof(Fade) + sizeof(BodyStep));
-static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 7 * sizeof(float) + sizeof(Stance) + sizeof(PlayerBody::Glide) + 10 * sizeof(Vec3));
+static_assert(sizeof(BodyStep) == 3 * sizeof(float) + sizeof(Stance) + sizeof(anim::Spine) && sizeof(anim::Spine) == 11 * sizeof(float));
+static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 8 * sizeof(float) + sizeof(Stance) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + 10 * sizeof(Vec3));
 static_assert(sizeof(PlayerBody::Glide) == 5 * sizeof(Vec3) + 7 * sizeof(int32_t));
 
 struct Performer {

@@ -172,6 +172,7 @@ public class MatchRecorder {
       Add(l, "follow" + i + ".object", a, 15360); Add(l, "follow" + i + ".own", Pointer(a + 3136 + 5416 + 8 * 4), 1024);
       Add(l, "follow" + i + ".animation", animation, 1020); Add(l, "follow" + i + ".size", Pointer(animation + 240) + 192, 4);
       Add(l, "follow" + i + ".abilities", Kept(Abilities + 40 * i) + 0x70, 96);
+      Add(l, "follow" + i + ".look", Pointer(Pointer(animation + 280) + 192), 232);      // the engine's layer that turns the waist to what he looks at
       Add(l, "follow" + i + ".touch", Pointer(shared + 224) + 1574552 + 16, 4); Add(l, "follow" + i + ".owner", Pointer(shared + 24) + 155676, 4);
     }
     int at = 0; foreach (var w in l) { w.At = at; at += w.Size; }

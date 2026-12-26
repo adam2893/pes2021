@@ -110,22 +110,12 @@ Rotation rotation_at(const Track<Rotation>& track, float frame) {
   return {a.x * p + b.x * q, a.y * p + b.y * q, a.z * p + b.z * q, a.w * p + b.w * q};
 }
 
-Point turned(const Rotation& r, const Point& p) {
-  const Point t{2 * (r.y * p.z - r.z * p.y), 2 * (r.z * p.x - r.x * p.z), 2 * (r.x * p.y - r.y * p.x)};
-  return {p.x + r.w * t.x + r.y * t.z - r.z * t.y, p.y + r.w * t.y + r.z * t.x - r.x * t.z, p.z + r.w * t.z + r.x * t.y - r.y * t.x};
-}
-
-Rotation after(const Rotation& a, const Rotation& b) {
-  return {a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y, a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x, a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
-          a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z};
-}
-
-Point sum(const Point& a, const Point& b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
-
 Point point_at(const Track<Point>& track, float frame) {
   const auto [a, b, share] = between(track, frame);
   return {mix(a.x, b.x, share), mix(a.y, b.y, share), mix(a.z, b.z, share)};
 }
+
+float way_of(const Point& p) { return std::atan2(p.x, p.z) * 180 / std::numbers::pi_v<float>; }
 
 }  // namespace
 
@@ -150,8 +140,19 @@ Stance Clip::stance_at(float frame, const Skeleton& skeleton) const {
     const size_t on = static_cast<size_t>(bone.on);
     ways[i] = after(ways[on], own), places[i] = sum(places[on], turned(ways[on], bone.at));
   }
-  const Point ahead = turned(ways[kBelly], kTrunkForward);
-  return {places[kLeftFoot], places[kRightFoot], places[kHead], std::atan2(ahead.x, ahead.z) * 180 / std::numbers::pi_v<float>};
+  const auto own = [&](size_t bone) {
+    const Rotation r = rotation_at(bones[bone], frame);
+    return r.w < 0 ? Rotation{-r.x, -r.y, -r.z, -r.w} : r;
+  };
+  return {places[kLeftFoot], places[kRightFoot], places[kHead], {places[kHips], own(kHips), own(kBelly)}};
+}
+
+float trunk_way(const Spine& spine) { return way_of(turned(after(spine.hips, spine.belly), kTrunkForward)); }
+
+float waist_turn_to(const Spine& spine, const Skeleton& skeleton, const Point& place) {
+  const Point belly_at = sum(spine.hips_at, turned(spine.hips, skeleton[kBelly].at));
+  const Point there = turned(inverse(spine.hips), {place.x - belly_at.x, place.y - belly_at.y, place.z - belly_at.z});
+  return std::remainder(way_of(there) - way_of(turned(spine.belly, {0, 0, 1})), 360.0f);
 }
 
 std::vector<Clip> read_clips(std::span<const uint8_t> archive) {
@@ -194,6 +195,7 @@ Skeleton read_skeleton(std::span<const uint8_t> file) {
     skeleton[i] = {static_cast<int>(u32(file, at + 8)), {number(at + 12), number(at + 16), number(at + 20)}};
     if (skeleton[i].on >= static_cast<int>(i)) throw Error("skeleton: a bone before the one it hangs on");
   }
+  if (skeleton[kBelly].on != static_cast<int>(kHips)) throw Error("skeleton: the trunk hangs on other bones");
   return skeleton;
 }
 

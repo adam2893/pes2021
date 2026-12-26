@@ -16,12 +16,21 @@ struct Weighted {
 };
 using Mix = std::array<Weighted, 2>;
 
+constexpr float kLookFade = 0.1f;         // seconds
+constexpr float kMostTurn = 112.5f, kTurnStep = 3.0f;  // degrees; the second in a frame, whatever the rate
+constexpr float kWaistPart = 0.3f;
+
 BodyStep operator+(const BodyStep& a, const BodyStep& b) {
+  const auto sum = [](const anim::Rotation& p, const anim::Rotation& q) { return anim::Rotation{p.x + q.x, p.y + q.y, p.z + q.z, p.w + q.w}; };
   return {a.side + b.side, a.ahead + b.ahead, a.turn + b.turn,
-          {a.stance.left_foot + b.stance.left_foot, a.stance.right_foot + b.stance.right_foot, a.stance.head + b.stance.head, a.stance.trunk + b.stance.trunk}};
+          {a.stance.left_foot + b.stance.left_foot, a.stance.right_foot + b.stance.right_foot, a.stance.head + b.stance.head},
+          {anim::sum(a.spine.hips_at, b.spine.hips_at), sum(a.spine.hips, b.spine.hips), sum(a.spine.belly, b.spine.belly)}};
 }
 BodyStep operator*(float f, const BodyStep& s) {
-  return {f * s.side, f * s.ahead, f * s.turn, {f * s.stance.left_foot, f * s.stance.right_foot, f * s.stance.head, f * s.stance.trunk}};
+  const auto part = [f](const anim::Rotation& r) { return anim::Rotation{f * r.x, f * r.y, f * r.z, f * r.w}; };
+  const anim::Point& at = s.spine.hips_at;
+  return {f * s.side, f * s.ahead, f * s.turn, {f * s.stance.left_foot, f * s.stance.right_foot, f * s.stance.head},
+          {{f * at.x, f * at.y, f * at.z}, part(s.spine.hips), part(s.spine.belly)}};
 }
 BodyStep mixed(const BodyStep& old, const BodyStep& fresh, float share) { return old + share * (fresh + -1.0f * old); }
 
@@ -48,7 +57,13 @@ float length_of(const Mix& mix, const anim::AnimationData& animation) {
 
 Stance stance_of(const anim::Stance& s, bool mirrored) {
   const auto place = [&](const anim::Point& p) { return Vec3{mirrored ? -p.x : p.x, p.y, p.z}; };
-  return {place(mirrored ? s.right_foot : s.left_foot), place(mirrored ? s.left_foot : s.right_foot), place(s.head), mirrored ? -s.trunk : s.trunk};
+  return {place(mirrored ? s.right_foot : s.left_foot), place(mirrored ? s.left_foot : s.right_foot), place(s.head)};
+}
+
+anim::Spine spine_of(const anim::Spine& s, bool mirrored) {
+  if (!mirrored) return s;
+  const auto other_side = [](const anim::Rotation& r) { return anim::Rotation{r.x, -r.y, -r.z, r.w}; };
+  return {{-s.hips_at.x, s.hips_at.y, s.hips_at.z}, other_side(s.hips), other_side(s.belly)};
 }
 
 // How a clip moves its root between two times, `to` perhaps beyond its end; there it begins again.
@@ -56,7 +71,7 @@ BodyStep way_of_clip(const anim::Clip& clip, const anim::Skeleton& skeleton, flo
   const float length = seconds(clip);
   const auto difference = [&](float a, float b) {
     const anim::Point p = clip.way_at(a * anim::kFramesPerSecond), q = clip.way_at(b * anim::kFramesPerSecond);
-    return BodyStep{q.x - p.x, q.z - p.z, clip.turn_at(b * anim::kFramesPerSecond) - clip.turn_at(a * anim::kFramesPerSecond), {}};
+    return BodyStep{q.x - p.x, q.z - p.z, clip.turn_at(b * anim::kFramesPerSecond) - clip.turn_at(a * anim::kFramesPerSecond), {}, {}};
   };
   BodyStep way = difference(from, std::min(to, length));
   if (to > length) {
@@ -64,9 +79,10 @@ BodyStep way_of_clip(const anim::Clip& clip, const anim::Skeleton& skeleton, flo
   }
   // The root's axes at `from` are the player's.
   const float yaw = clip.turn_at(from * anim::kFramesPerSecond) / kDegrees, c = std::cos(yaw), s = std::sin(yaw);
-  way = {way.side * c - way.ahead * s, way.side * s + way.ahead * c, math::turn(0, way.turn), {}};
+  way = {way.side * c - way.ahead * s, way.side * s + way.ahead * c, math::turn(0, way.turn), {}, {}};
   if (mirrored) way.side = -way.side, way.turn = -way.turn;
-  way.stance = stance_of(clip.stance_at((to > length ? to - length : to) * anim::kFramesPerSecond, skeleton), mirrored);
+  const anim::Stance stance = clip.stance_at((to > length ? to - length : to) * anim::kFramesPerSecond, skeleton);
+  way.stance = stance_of(stance, mirrored), way.spine = spine_of(stance.spine, mirrored);
   return way;
 }
 
@@ -83,7 +99,7 @@ BodyStep play(PlayingClip& playing, float share, const anim::AnimationData& anim
   const float length = run ? 1.0f : seconds(animation.clips.at(static_cast<size_t>(playing.clip)));
   const float from = playing.time, to = from + share * length;
   playing.time = to >= length ? to - length : to;
-  BodyStep sum;
+  BodyStep sum = 0.0f * BodyStep{};
   for (const Weighted& part : mix) {
     if (part.weight <= 0) continue;
     const anim::Clip& clip = animation.clips.at(static_cast<size_t>(part.clip));
@@ -125,6 +141,24 @@ Vec3 glide(PlayerBody::Glide& g, const Vec3& own, float rate) {
     g.most_change = 0;
   }
   return own;
+}
+
+anim::Rotation around(float x, float y, float z, float degrees) {
+  const float half = 0.5f * degrees / kDegrees, s = std::sin(half);
+  return {x * s, y * s, z * s, std::cos(half)};
+}
+
+// HumanLookAtIk of the waist, 0x141B2AE20: he follows a place with his upper body, faster when it is far off, and the waist takes a part of the turn. `to`: the
+// place seen from his own and his facing. The other parts turn chest, shoulders and pelvis, which no rule reads.
+void turn_to_see(PlayerBody::Look& look, anim::Spine& spine, const anim::Skeleton& skeleton, const Vec3& to, bool on, float rate) {
+  if (on && look.share <= 0) look.turn = 0;
+  const float change = 1.0f / (kLookFade * rate);
+  look.share = std::clamp(look.share + (on ? change : -change), 0.0f, 1.0f);
+  if (look.share <= 0) return;
+  const float off = std::clamp(anim::waist_turn_to(spine, skeleton, {to.x, to.y, to.z}), -kMostTurn, kMostTurn) - look.turn;
+  const float eagerness = std::clamp(square(off / 90.0f), 0.5f, 1.0f);
+  look.turn += std::clamp(eagerness * off * 0.1f, -kTurnStep, kTurnStep);
+  spine.belly = anim::after(around(0, 1, 0, kWaistPart * look.turn * look.share), spine.belly);
 }
 
 }  // namespace
@@ -172,7 +206,8 @@ BodyStep play_clips(PlayerBody& body, float pace, const Performer& performer) {
   const float on = 1.0f / (rate * shared_stride(body, animation, rate));
   if (body.now.fade.age == 0) {  // a new clip begins to move him in its second frame
     PlayingClip still = body.now;
-    body.now.step = {.stance = play(still, 0, animation).stance};
+    const BodyStep first = play(still, 0, animation);
+    body.now.step = {.stance = first.stance, .spine = first.spine};
   } else {
     body.now.step = play(body.now, on, animation);
   }
@@ -197,18 +232,19 @@ BodyStep play_clips(PlayerBody& body, float pace, const Performer& performer) {
 }
 
 void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked, bool steers, const Performer& performer) {
-  const auto turn_to = [&](float to, int32_t frames, bool long_way) {
-    float turn = math::turn(math::wrapped_degrees(motion.facing), math::wrapped_degrees(to));
+  const auto turn_to = [&](float from, float to, int32_t frames, bool long_way) {
+    float turn = math::turn(math::wrapped_degrees(from), math::wrapped_degrees(to));
     if (long_way) turn += turn < 0 ? 360.0f : -360.0f;
-    body.spin_from = motion.facing;
+    body.spin_from = from;
     body.spin_turn = turn;
     body.spin_frames = frames;
     body.spin_frame = 0;
   };
   if (asked.ends_spin) body.spin_frames = 0;
-  if (asked.facing) turn_to(*asked.facing, 1, false);
-  if (asked.spin) turn_to(asked.spin->to, asked.spin->frames, asked.spin->long_way);
-  if (steers && motion.memory.steer != 0) turn_to(motion.facing + motion.memory.turn_scale * motion.memory.steer / performer.rate, 1, false);
+  if (asked.facing) turn_to(motion.facing, *asked.facing, 1, false);
+  // Both in one frame, a new step in the middle of a turn: the new turn starts where the old one was led to.
+  if (asked.spin) turn_to(asked.facing.value_or(motion.facing), asked.spin->to, asked.spin->frames, asked.spin->long_way);
+  if (steers && motion.memory.steer != 0) turn_to(motion.facing, motion.facing + motion.memory.turn_scale * motion.memory.steer / performer.rate, 1, false);
   if (asked.ends_glide) body.glide = {};
   if (asked.glide) body.glide = start_glide(*asked.glide, motion.position);
   if (asked.clip_speed) body.now.speed = *asked.clip_speed;
@@ -229,8 +265,14 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
     motion.facing = math::wrapped_degrees(motion.facing + way.turn);
   }
   motion.spins = body.spin_frame < body.spin_frames;
-  motion.body_facing = body.stance.trunk;
-  body.stance = {size * way.stance.left_foot, size * way.stance.right_foot, size * way.stance.head, math::wrapped_degrees(motion.facing + way.stance.trunk)};
+  body.stance = {size * way.stance.left_foot, size * way.stance.right_foot, size * way.stance.head};
+
+  anim::Spine spine = way.spine;
+  spine.belly = anim::after(around(0, 0, 1, motion.lean[1]), spine.belly);  // HumanSlantIk, 0x141B29550; the other angle leans pelvis and legs
+  if (asked.turns_to_see) body.look.at = *asked.turns_to_see;
+  turn_to_see(body.look, spine, performer.animation.skeleton, 1.0f / size * math::turned(body.look.at - motion.position, -motion.facing), asked.turns_to_see.has_value(), performer.rate);
+  motion.body_facing = body.trunk;
+  body.trunk = math::wrapped_degrees(motion.facing + anim::trunk_way(spine));
 }
 
 float length_in_seconds(const PlayerBody& body, const Performer& performer) { return body.now.clip < 0 ? 0 : seconds(performer.animation.clips.at(static_cast<size_t>(body.now.clip))); }

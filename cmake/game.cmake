@@ -48,6 +48,7 @@ add_library(pes_game STATIC
   src/game/match/match_state.cpp
   src/game/match/passing_lanes.cpp
   src/game/match/player_body.cpp
+  src/game/match/player_look.cpp
   src/game/match/player_command.cpp
   src/game/match/player_dribble.cpp
   src/game/match/player_dribble_clips.cpp

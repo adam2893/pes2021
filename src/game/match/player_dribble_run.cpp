@@ -11,6 +11,12 @@ namespace pes::match {
 using math::ramp_down;
 using math::ramp_up;
 
+int32_t clip_of_run(RunSet set, float pace) {
+  if (set == RunSet::adjust) return pace < 0.3f ? 3144 : pace < 0.9f ? 3145 : 3133;
+  if (set == RunSet::near_ball_sprint) return pace < 0.3f ? 3011 : pace < 0.9f ? 2882 : 3142;
+  return pace < 0.3f ? 3011 : pace < 0.9f ? 3077 : 3133;
+}
+
 namespace {
 constexpr int32_t kStandRow = 1030, kIdleRow = 1031, kLookRow = 1032, kAheadColumn = 9;
 constexpr float kMovingFade = 0.16666667f;
@@ -73,15 +79,10 @@ void DribbleRules::judge_run() {
   else if (s.around.kmh >= 16.0f && d.pace == 0) d.pace = 1;
 }
 
-// A mixed run is known by the clip that its pace is nearest to.
 void DribbleRules::show_run() {
   const float pace = s.around.playing_pace;
   if (!step_is({7, 8}) || pace < 0.0f) return;
-  int32_t clip;
-  if (p.memory.run_set == RunSet::adjust) clip = pace < 0.3f ? 3144 : pace < 0.9f ? 3145 : 3133;
-  else if (p.memory.run_set == RunSet::near_ball_sprint) clip = pace < 0.3f ? 3011 : pace < 0.9f ? 2882 : 3142;
-  else clip = pace < 0.3f ? 3011 : pace < 0.9f ? 3077 : 3133;
-  if (p.clip != clip) p.clip = clip, result.shown_clip = clip;
+  if (const int32_t clip = clip_of_run(p.memory.run_set, pace); p.clip != clip) p.clip = clip, result.shown_clip = clip;
 }
 
 void DribbleRules::begin_dribble() {

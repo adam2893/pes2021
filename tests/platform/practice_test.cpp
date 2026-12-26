@@ -29,7 +29,7 @@ void scene(const std::string& data, const std::string& name) {
   set_up(first, c), set_up(second, c);
   std::array<int, 32> frames_in{};
   size_t frame = 0, equal = 0;
-  int apart = 0, restored = 0;
+  int apart = 0, restored = 0, wants = 0;
   for (const Pad& now : pads) {
     if (frame % kEvery == kEvery - 1) {
       const auto snapshot = std::make_unique<MatchState>(second.state());
@@ -40,11 +40,15 @@ void scene(const std::string& data, const std::string& name) {
     }
     first.frame(now), second.frame(now);
     equal += checksum(first.state()) == checksum(second.state()), ++frame;
+    wants += first.state().commands[Practice::kPlayer].wants_ball != 0;
     ++frames_in[static_cast<size_t>(first.state().actions[Practice::kPlayer].kind) % frames_in.size()];
   }
   std::printf("%s: %zu of %zu frames equal, put back %d times; frames moving %d, with the ball %d, taking it %d, kicking %d, in a skill move %d\n", name.c_str(), equal, frame, restored, frames_in[2] + frames_in[3],
               frames_in[4], frames_in[7], frames_in[8] + frames_in[9] + frames_in[10], frames_in[18]);
   CHECK(equal == frame && apart == restored && restored > 0);
+  // From the first frame of a kick button until the kick is done he wants the ball; not after it, and not without a button.
+  std::printf("  wants the ball for %d frames\n", wants);
+  CHECK((wants > 0) == (name == "shoot") && first.state().commands[Practice::kPlayer].wants_ball == 0);
   auto changed = std::make_unique<MatchState>(first.state());
   changed->motion[Practice::kPlayer].position.x += 1e-5f;   // the check can fail
   CHECK(checksum(*changed) != checksum(first.state()));

@@ -216,50 +216,64 @@ def call_port(port, name: bytes, blocks: list[bytes]) -> tuple[str, list[bytes]]
     return (error or b'').decode(), [b.raw for b in buffers]
 
 
+class Bench:
+    """The image at the moment of a kick, and one made-up situation after the other for the original's function."""
+
+    def __init__(self, exe: str, image: str, crt: str, player: int, seed: int) -> None:
+        self.m, self.i = MatchFrames(exe, image, crt), player
+        self.action, command = stop_at_kick(self.m, player)
+        self.c = KickCase(self.m, self.action)
+        self.m.define(self.c.scratch, bytes(8192), 'movement', 'results of the readers')
+        self.asked = self.m.synthetic('kick', 2048)
+        self.m.define(self.asked, bytes(2048), 'kick', 'made up here')
+        self.seen, self.make = self.asked + 512, Kicks(self.c, seed, command)
+        self.pitch = self.m.read(self.m.pointer(self.c.registry + 10920), PITCH)
+
+    def begin(self) -> None:
+        self.m.checkpoint()
+        self.moves = list(self.c.moves)
+
+    def situation(self, more=lambda: None) -> tuple[Kick, bytes, bytes, object]:
+        """What is asked for, the action object before, the facts, and how the original's function ended."""
+        m, c, make, i = self.m, self.c, self.make, self.i
+        m.rewind()
+        make.before.clear()
+        c.moves = list(self.moves)
+        make.movement(), make.near_goal(), make.state(), make.flight(), make.surroundings(i), make.others(i), make.places(i)
+        more()
+        c.made['elapsed'] = int(c.rate * c.seconds + 0.5)
+        m.write(self.action + 14200, struct.pack('<i', -1))
+        m.call(0x1406F99F0, self.action)
+        k = make.kick()
+        m.write(self.asked + 64, k.command)
+        m.write(self.asked, struct.pack('<iiQ3fi', k.action, 0, self.asked + 64, *k.look_at, k.aim_kind))
+        m.write(self.asked + 1000, struct.pack('<f', k.run_up_facing))
+        given, facts = m.read(self.action, OBJECT), c.facts(i, c.neighbours())
+        power = struct.unpack('<I', struct.pack('<f', k.power_before))[0]
+        return k, given, facts, m.call(LOOK, self.seen, self.action, self.asked, k.ignores, k.dives, k.first_frame, power, self.asked + 1000, max_insns=5_000_000)
+
+    def blocks(self, k: Kick, given: bytes, facts: bytes, theirs: bytes) -> list[bytes]:
+        k.bend = get(theirs, 28, 'i')                                   # this and the next kick of the others are taken from outside (kick_situation.h)
+        more = self.c.more_facts(self.i, k, get(theirs, 260, 'i'))
+        return [given, bytes(ORDER), facts, self.m.read(self.c.path, PATH), given[GENERATOR:GENERATOR + 4], bytes(SITUATION), CONSTANTS, k.command, PASS_SECTION, LOFT_SECTION, SHOT_SECTION, more, self.pitch]
+
+
 def main() -> None:
     library, exe, image, crt, player, cases = sys.argv[1:7]
     seed = int(sys.argv[7]) if len(sys.argv) > 7 else 1
     shown = {int(x) for x in sys.argv[8].split(',')} if len(sys.argv) > 8 and '=' not in sys.argv[8] and sys.argv[8] != '-' else set()
     store = next((x[6:] for x in sys.argv if x.startswith('store=')), '')
-    port, m, i = load_port(library), MatchFrames(exe, image, crt), int(player)
-    action, command = stop_at_kick(m, i)
-    c = KickCase(m, action)
-    m.define(c.scratch, bytes(8192), 'movement', 'results of the readers')
-    asked = m.synthetic('kick', 1024)
-    m.define(asked, bytes(1024), 'kick', 'made up here')
-    aim, command_at, seen = asked, asked + 64, asked + 512
-    make = Kicks(c, seed, command)
-    pitch = m.read(m.pointer(c.registry + 10920), PITCH)
-    m.checkpoint()
-    moves = list(c.moves)
+    port, bench = load_port(library), Bench(exe, image, crt, int(player), seed)
+    m, c = bench.m, bench.c
+    bench.begin()
     good, wrong, left, examples, stored = 0, collections.Counter(), collections.Counter(), {}, []
     for n in range(int(cases)):
-        m.rewind()
-        make.before.clear()
-        c.moves = list(moves)
-        make.movement()
-        make.near_goal()
-        make.state()
-        make.flight()
-        make.surroundings(i)
-        make.others(i)
-        make.places(i)
-        c.made['elapsed'] = int(c.rate * c.seconds + 0.5)
-        m.write(action + 14200, struct.pack('<i', -1))
-        m.call(0x1406F99F0, action)
-        k = make.kick()
-        m.write(command_at, k.command)
-        m.write(aim, struct.pack('<iiQ3fi', k.action, 0, command_at, *k.look_at, k.aim_kind))
-        given = m.read(action, OBJECT)
-        facts = c.facts(i, c.neighbours())
-        r = m.call(LOOK, seen, action, aim, k.ignores, k.dives, k.first_frame, struct.unpack('<I', struct.pack('<f', k.power_before))[0], asked + 1000, max_insns=5_000_000) if m.write(asked + 1000, struct.pack('<f', k.run_up_facing)) is None else None
+        k, given, facts, r = bench.situation()
         if not r.ok:
             left[r.stop[:80]] += 1
             continue
-        theirs, random_after = m.read(seen, SITUATION), m.read(action + GENERATOR, 4)
-        k.bend = get(theirs, 28, 'i')                                   # both are taken from outside (kick_situation.h)
-        more = c.more_facts(i, k, get(theirs, 260, 'i'))
-        blocks = [given, bytes(ORDER), facts, m.read(c.path, PATH), given[GENERATOR:GENERATOR + 4], bytes(SITUATION), CONSTANTS, k.command, PASS_SECTION, LOFT_SECTION, SHOT_SECTION, more, pitch]
+        theirs, random_after = m.read(bench.seen, SITUATION), m.read(bench.action + GENERATOR, 4)
+        blocks = bench.blocks(k, given, facts, theirs)
         error, after = call_port(port, b'kick_situation', blocks)
         if error:
             left[error] += 1

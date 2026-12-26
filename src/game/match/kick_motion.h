@@ -82,6 +82,8 @@ enum class Skill : uint8_t {
   LowLoftedPass = 17,
   LongThrow = 19,
   AcrobaticClear = 24,     // technique 5 and 6 with clip request 8
+  FightingSpirit = 27,     // headers of technique 1 below the knee
+  NoLookPass = 28,
   PenaltySpecialist = 29,
   ChipShotControl = 31,    // clip request 11
   DippingShot = 33,

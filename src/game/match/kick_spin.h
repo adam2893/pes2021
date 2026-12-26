@@ -11,6 +11,17 @@ namespace pes::match {
 // To which side the kick should bend. The way round the opponents (0x1406D9A90) is a decision of the player and not made here.
 enum class Bend : uint8_t { Any = 0, Left = 1, Right = 2, Other = 3, None = 5 };  // Left and Right: which is which is not established
 
+// The player as he is while a kick is only considered: in the kick before, or with what the last one has left behind.
+struct KickNow {
+  Kicker kicker;
+  Vec3 aim;                      // of the command he has or had
+  float power = 0;
+  int32_t asked_bend = 0;
+  Vec3 limb;                     // see KickSpinSetting
+  bool special_action = false;   // see KickSpeedSetting
+  std::optional<uint8_t> opponent_strength;
+};
+
 struct KickSpinSetting {
   KickSpeedSetting speed;
   const Pitch& pitch;
@@ -21,6 +32,7 @@ struct KickSpinSetting {
   uint8_t clip_touches = 0;      // how often the movement touches the ball (byte 1 of the animation description)
   Bend bend = Bend::None;        // chosen way round the opponents
   Vec3 limb;                     // metres per frame: the part that meets the ball
+  const KickNow* now = nullptr;  // for a kick that has not begun: some rules look at him as he is, not at the wanted kick
 };
 
 struct KickSpin {

@@ -11,6 +11,7 @@
 #include "match/ground_pass.h"
 #include "match/kick_command.h"
 #include "match/kick_motion.h"
+#include "match/kick_spin.h"
 #include "match/lofted_pass.h"
 #include "match/player_move.h"
 #include "match/shot.h"
@@ -68,6 +69,14 @@ struct KickView {
   float run_up_facing = 0;                // where that way ends
   float power_before = 0;                 // of the command in the frame before
   int32_t first_frame = 0;                // match frame in which this kick was first looked at
+  // Read by the choice of the movement only (kick_clips.h).
+  uint8_t jump = 0;                       // ability 44
+  KickNow now;                            // the kick he is in, or what the last one has left behind
+  int32_t touch_frame = 0;                // match frame of the present clip in which it touches the ball
+  bool touch_is_past = false;             // a flag of action 7 (bit 22; probable)
+  float goal_distance = 0;                // KickSpinSetting::goal_distance
+  BallWorld world;
+  bool own_lofted_clip = false;           // one of the five players for whom the original has a lofted kick of their own, by their numbers
 };
 
 struct KickSituation {

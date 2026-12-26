@@ -475,6 +475,15 @@ struct OpenKick {
   uint32_t flags = 0;
 };
 
+}  // namespace
+void present_kick(Blocks b, KickView& view) {
+  const OpenKick o(b);
+  const KickSpeedSetting& speed = o.kick.speed;
+  view.now = {o.kicker, speed.aim, speed.power, o.kick.asked_bend, o.kick.limb, speed.special_action, speed.opponent_strength};
+  view.goal_distance = o.kick.goal_distance, view.world = o.w.world, view.bend = static_cast<int32_t>(o.kick.bend);
+}
+namespace {
+
 // What the error of a kick asks beyond that, packed by port_check.py.
 struct ErrorKick : OpenKick {
   ErrorKick(Blocks b, const PortBlock& facts) : OpenKick(b), error{kick} {
@@ -1085,6 +1094,7 @@ const std::map<std::string, Entry> kFunctions{
     {"follow", {14, run_follow}},
     {"dribble", {11, run_dribble}},
     {"kick_situation", {13, run_kick_situation}},
+    {"kick_fit", {23, run_kick_fit}},
 };
 }  // namespace
 

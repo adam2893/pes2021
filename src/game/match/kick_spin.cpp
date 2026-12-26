@@ -36,6 +36,7 @@ struct Plan {
 struct Planner {
   const Kicker& k;
   const KickSpinSetting& s;
+  const Kicker& now;   // k itself while he kicks
   MatchRandom& random;
   KickMotion m;
   float curl = 0;      // 0 to 1
@@ -66,7 +67,7 @@ Plan Planner::curled(float share) {
   Plan p;
   p.side = ((curl * 2.5f) * curl + 5.0f) - share * 1.25f;
   p.roll = p.side * -0.25f;
-  if (k.action != kShot && static_cast<float>(s.attacks) * s.speed.aim.x > s.pitch.area_line && s.pitch.area_half_width > std::fabs(s.speed.aim.z))
+  if (now.action != kShot && static_cast<float>(s.attacks) * s.speed.aim.x > s.pitch.area_line && s.pitch.area_half_width > std::fabs(s.speed.aim.z))
     p.roll = p.roll * -1.0f;
   return p;
 }
@@ -175,11 +176,11 @@ Plan Planner::plan() {
   const int technique = k.clip == 2567 ? 9 : type.technique;
   if (m.type == 70) return {-5.0f, 2.0f};
   if (m.type == 81) return {0.0f, 0.5f};
-  if (k.action == kShot && s.speed.power <= 0.55f && m.type == 28 && m.zone == 6 && m.height_step == 0 && m.swing == 1) return {-1.0f, 0.0f};
+  if (now.action == kShot && s.speed.power <= 0.55f && m.type == 28 && m.zone == 6 && m.height_step == 0 && m.swing == 1) return {-1.0f, 0.0f};
   switch (m.type) {
     case 100: case 101: {
       const float side = (-5.5f - (curl * 2.5f) * curl) + far * 1.5f;
-      return {k.clip_request == 3 ? std::fabs(side) * 0.5f : -1.5f, side};
+      return {now.clip_request == 3 ? std::fabs(side) * 0.5f : -1.5f, side};
     }
     case 102: return {-1.5f, (-5.0f - (curl + curl) * curl) + far};
     case 103: case 104: return curled(far);
@@ -230,7 +231,8 @@ Vec3 relative_spin(const Vec3& spin, float heading) {
 }
 
 KickSpin kick_spin(const Kicker& k, const KickSpinSetting& s, MatchRandom& random) {
-  Planner planner{k, s, random, or_default(k.motion, k.action)};
+  const Kicker& now = s.now ? s.now->kicker : k;
+  Planner planner{k, s, now, random, or_default(k.motion, k.action)};
   const KickMotion& m = planner.m;
   if (m.type < 0 || m.type > kKickTypes) return {{-1.5f, 0.0f, 0.0f}};
   if (k.clip == 2407) {
@@ -252,18 +254,21 @@ KickSpin kick_spin(const Kicker& k, const KickSpinSetting& s, MatchRandom& rando
   planner.backspin = with_backspin(k.clip_request);
   Plan p = planner.plan();
 
-  if (k.action == kShot && k.clip_request == 10 && m.height_step == 0)
+  if (now.action == kShot && now.clip_request == 10 && m.height_step == 0)
     p.roll = ((ramp_up(s.goal_distance, 35.0f, 40.0f) * 100.0f) * (p.roll - -1.5f)) / 100.0f - 1.5f;
   if (k.with_left) p.side = p.side * -1.0f;
   const bool bend_matters = (s.cross && kick_type(m.type).contact_group == 2) || (in(k.clip_request, 3, 4) && in(m.type, 100, 104));
-  if (is_open_play_kick(k.action) && bend_matters) {
+  if (is_open_play_kick(now.action) && bend_matters) {
+    const int32_t asked = s.now ? s.now->asked_bend : s.asked_bend;
     const bool other_way = s.bend == Bend::Right ? p.side >= 0.0f : s.bend == Bend::Left ? p.side <= 0.0f : true;
-    if (other_way && s.asked_bend != 1 && s.asked_bend != 2) p.side = p.side * 0.5f;
+    if (other_way && asked != 1 && asked != 2) p.side = p.side * 0.5f;
   }
 
   const Vec3 kept = kept_from_ball(k, s, math::direction_degrees(s.speed.aim - k.position));
   // The original works out the speed limits here and does not use them. They take random numbers.
-  const bool with_the_ball = kick_speed(k, {0.0f, 120.0f}, s.speed, random).with_the_ball;
+  KickSpeedSetting speed = s.speed;
+  if (s.now) speed.aim = s.now->aim, speed.power = s.now->power;
+  const bool with_the_ball = kick_speed(now, {0.0f, 120.0f}, speed, random).with_the_ball;
   return {at_most({p.roll + kept.x, p.side + kept.y, p.about_flight + kept.z}, 8.5f), with_the_ball};
 }
 

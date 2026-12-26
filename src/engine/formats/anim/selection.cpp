@@ -30,6 +30,25 @@ Choice ClipChoices::at(int row, int column) const {
   return cell < cells_.size() ? cells_[cell] : Choice{};
 }
 
+KickRows::KickRows(std::span<const uint8_t> standing, std::span<const uint8_t> running) {
+  struct Field {
+    uint8_t word, bit, width;
+  };
+  constexpr size_t kSize = 20;
+  constexpr Field kStanding[kHeights] = {{2, 12, 12}, {2, 0, 12}, {3, 12, 12}, {3, 0, 12}, {0, 12, 12}, {0, 0, 12}, {4, 12, 12}, {4, 0, 12}, {1, 12, 12}, {1, 0, 12}, {1, 25, 1}, {1, 24, 1}};
+  constexpr Field kRunning[kHeights] = {{1, 0, 12}, {0, 12, 12}, {2, 0, 12}, {1, 12, 12}, {0, 0, 12}, {3, 0, 11}, {2, 12, 12}, {4, 0, 11}, {1, 24, 1}, {3, 11, 11}, {1, 26, 1}, {1, 25, 1}};
+  if (records(standing, kSize) != kTypes || records(running, kSize) != kTypes) throw Error("kick tables: not one record for each type");
+  for (size_t type = 0; type < kTypes; ++type)
+    for (size_t height = 0; height < kHeights; ++height)
+      for (const auto& [file, f] : {std::pair(standing, kStanding[height]), std::pair(running, kRunning[height])})
+        rows_.push_back(static_cast<int16_t>(static_cast<int>(u32(file, kSize * type + 4 * size_t{f.word}) >> f.bit & ((1u << f.width) - 1)) - 1));
+}
+
+int KickRows::at(int type, int height, bool in_run) const {
+  if (type < 1 || type >= kTypes || height < 0 || height >= kHeights || rows_.empty()) return -1;
+  return rows_[2 * static_cast<size_t>(type * kHeights + height) + (in_run ? 1 : 0)];
+}
+
 DribbleClips::DribbleClips(std::span<const uint8_t> file) : groups_(static_cast<size_t>(kSide * kSide * 2 * kLast)) {
   constexpr size_t kSize = 28;
   const size_t count = records(file, kSize);

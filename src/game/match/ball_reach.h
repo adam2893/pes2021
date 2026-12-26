@@ -1,7 +1,7 @@
 // Whether a body clip brings a player to the ball: where he has to stand at the touch, how far his own movement would carry him by then, and whether
 // the difference is small enough to be hidden in his steps. Used for every movement that is made to meet the ball.
 // Source: PES2021.exe 1.01.00, 0x1406ECBB0 with 0x1406E9050, 0x1406E9800, 0x1406E8E60, 0x1406E8690, 0x1406E6AB0, 0x1406E8B70, 0x1406E8480.
-// fidelity: exact against the original functions run in the emulation oracle. The two ways of 0x1406ECBB0 that dribbling does not use stop the caller's test.
+// fidelity: exact against the original functions run in the emulation oracle. One way of 0x1406ECBB0 (3) that neither dribbling nor kicking uses is left out.
 #pragma once
 
 #include <cstdint>
@@ -38,6 +38,13 @@ struct BallReach {
   struct Margins { float ahead = 0, behind = 0, left = 0, right = 0; };
   std::optional<Margins> margins;
   std::optional<float> steady_kmh;   // he passes evenly into this speed on the way he goes, instead of into the clip's own way
+  float clip_share = 0;              // with a steady speed: how much of the clip's own way he goes nevertheless, 0 to 1
+  // Where he comes to by himself and where he has to be, when the caller has worked them out.
+  struct Places { Vec3 end, need; };
+  std::optional<Places> places;
+  // What the ball may be off beyond that change of speed, metres to his sides; the hidden rest stays in the place that is reported.
+  struct Slack { float left = 0, right = 0; };
+  Slack slack;
   float play_speed = 1.0f;
   float fade = 0.2f;                 // seconds
 };
@@ -47,6 +54,14 @@ struct ReachResult {
   int32_t reason = 0;   // 0: reaches; 3 sideways, 4 to 6 ahead (faster, backwards, slower), 10 to 12 the same and sideways
   Vec3 place;           // where he then stands at the touch, as close to the wanted place as he gets; without height
 };
+
+// Where his own movement carries him in the frames of `wanted`: by the clip, and at the steady speed; 0x1406E9050, 0x1406E9800.
+Vec3 place_by_clip(const BallReach& wanted, const ReachStart& from, const anim::AnimationData& animation);
+Vec3 place_at_speed(const ReachStart& from, float kmh, int32_t steps);
+// The way of a clip until its touch, in the axes he has at its start; 0x1406E8690.
+Vec3 clip_way(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t touch, float body);
+// Where he has to stand to have the ball where the clip has it, turned that way; 0x1406E85B0.
+Vec3 place_for_ball(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t touch, const ReachStart& from, float facing, const Vec3& ball);
 
 ReachResult reach_ball(const BallReach& wanted, const ReachStart& from, const anim::AnimationData& animation);
 

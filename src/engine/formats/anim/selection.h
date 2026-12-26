@@ -28,6 +28,19 @@ class ClipChoices {
   std::vector<Choice> cells_;
 };
 
+// Idletable and Movetable: which row of Animetable holds the movements for a kick, by its type (1 to 150) and by how high the ball is met (0 to 11), for a
+// player who stands and for one who runs. The game reads them as one table (0x1406AA590, 0x1406ABBB0).
+class KickRows {
+ public:
+  static constexpr int kTypes = 151, kHeights = 12;
+  KickRows() = default;
+  KickRows(std::span<const uint8_t> standing, std::span<const uint8_t> running);
+  int at(int type, int height, bool in_run) const;  // -1: none
+
+ private:
+  std::vector<int16_t> rows_;  // standing and running next to each other
+};
+
 // Slidedribble: movements with the ball. The record's number is made of digits: group a (one), b (two), c (two), d (one; also kept as a flag) and the last two.
 // Names are given where the meaning is established; docs/me/slice-b.md.
 struct DribbleClip {

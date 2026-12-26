@@ -33,7 +33,8 @@ AnimationData load_animation_data(const vfs::Vfs& files, const std::vector<std::
           read_motion_info([&](std::string_view name) { return files.read(std::string(kFolder) + "Mbinfo/bin/" + std::string(name) + ".bin"); }),
           ClipChoices(table("Animetable")),
           DribbleClips(table("Slidedribble")),
-          read_blends(table("Parametricblendtable"))};
+          read_blends(table("Parametricblendtable")),
+          KickRows(table("Idletable"), table("Movetable"))};
 }
 
 }  // namespace pes::anim

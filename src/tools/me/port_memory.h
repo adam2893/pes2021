@@ -8,6 +8,7 @@
 
 #include "match/ball_path.h"
 #include "match/kick_command.h"
+#include "match/kick_situation.h"
 #include "match/kick_solver.h"
 #include "match/pitch_measures.h"
 #include "match_port.h"
@@ -77,3 +78,6 @@ void run_move_frame(std::span<const PortBlock> blocks);
 void run_follow(std::span<const PortBlock> blocks);
 void run_dribble(std::span<const PortBlock> blocks);
 void run_kick_situation(std::span<const PortBlock> blocks);
+void run_kick_fit(std::span<const PortBlock> blocks);
+// The kick a player is in or has behind him, out of the eight blocks of an open kick; with what the spin of the next one takes from outside.
+void present_kick(std::span<const PortBlock> blocks, pes::match::KickView& view);

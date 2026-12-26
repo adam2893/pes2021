@@ -34,7 +34,8 @@ In a career played by typed commands you reach a match day, see both teams as th
 | the opponent's players rested again; the Old Boys leave | yes; the second with package E |
 | training counters and progress of those who played, more after a win, more for the best rating | **missing** (register S1b-M1), read in part |
 | objectives, series of wins and defeats | yes |
-| gate receipts; the followers' total | yes |
+| gate receipts and bonuses of cup matches | the shares yes; **missing**: the number of spectators, so a match earns nothing (register S2-P2) |
+| the followers' total | **missing**: grows by scenes only (register S1D-8) |
 | statistics of the season per player | not needed: nothing in a career reads that table |
 
 A stand-in's match counts as a played one, so the two missing steps belong to MD1. Cards and what the match itself does to a player wait for slice E.

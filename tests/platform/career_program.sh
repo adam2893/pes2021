@@ -122,6 +122,9 @@ answer 1
 next
 buy fábio silva
 loan 3246 option=yes
+loan 3246
+buy 3246 exchange=pepe
+finances
 renew pepe
 renew xhaka
 accept r1
@@ -129,7 +132,8 @@ end b1
 refuse r2
 end r1
 next 3
-accept b1
+objectives
+accept b2
 next
 exercise leandro silva
 exercise 3246
@@ -138,16 +142,26 @@ player 3246
 ask 100
 take 100
 drop nation
+exit
+exit sure=yes
 S
 play "$W/talks.txt" "$W/talks.out"; [ $? = 0 ] || { echo "the talks failed"; fails=$((fails + 1)); }
 has "$W/talks.out" '^  The talks about FÁBIO SILVA are over'
 has "$W/talks.out" 'the player: agrees to contract until 2022-08-31'
-has "$W/talks.out" 'b1  LEANDRO SILVA: agreed: "accept" makes it final'
-has "$W/talks.out" 'b1  LEANDRO SILVA: settled'
+has "$W/talks.out" 'b2  LEANDRO SILVA: agreed: "accept" makes it final'
+has "$W/talks.out" 'b2  LEANDRO SILVA: settled'
 has "$W/talks.out" '^Refused: the other side has not agreed'
 has "$W/talks.out" '^Refused: exercise: the buy-out is agreed already'
 has "$W/talks.out" '^  #[0-9]+ .* LEANDRO SILVA .* ARSENAL'
 has "$W/talks.out" '^Asked\. The answer comes on '
+# A second offer beside open talks about the same player (play test of 27 December 2026: two loans of one player were both carried out).
+[ "$(grep -c 'talks about him are open already' "$W/talks.out")" = 2 ] || { echo "a second offer for one player was not refused"; fails=$((fails + 1)); }
+[ "$(grep -cE '^  #[0-9]+ .* LEANDRO SILVA .* ARSENAL' "$W/talks.out")" = 1 ] || { echo "the player is not in the squad once"; fails=$((fails + 1)); }
+has "$W/talks.out" '^  LEANDRO SILVA is your player now'
+not "$W/talks.out" '^  b4 '
+has "$W/talks.out" '^  open +(finish|win|earn|reach|stay|get|beat|do not) '
+has "$W/talks.out" '^Refused: the open career has changed'
+not "$W/talks.out" '\?: |DummyJudge|no command "exit"'
 has "$W/talks.out" '^Refused: .* makes you no offer'
 not "$W/talks.out" '\[text |competition 65535|Chapter $'
 

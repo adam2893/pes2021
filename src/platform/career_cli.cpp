@@ -20,6 +20,7 @@
 #include "build_info.h"
 #include "line_input.h"
 #include "session_log.h"
+#include "talk_numbers.h"
 #include "ml/calendar.h"
 #include "ml/career.h"
 #include "ml/career_texts.h"
@@ -318,8 +319,7 @@ class Program {
       case Names::Competitions: for (const auto& [reg, _] : w.regs) complete_name(out, names_->competition(reg), name); break;
       case Names::Talks:
         if (!name.empty() && name != typed) break;
-        for (size_t list = 0; list < 3; ++list)
-          for (size_t s = 0; s < w.deals.lists[list].size(); ++s) offer(kLists[list] + std::to_string(s + 1));
+        { const auto all = all_talks(); for (size_t i = 0; i < all.size(); ++i) offer(talk_name(all[i], i)); }
         break;
       default: break;
     }
@@ -446,11 +446,13 @@ class Program {
     const std::string s = l.words.empty() ? "" : lower(l.words[0]);
     const char* at = s.empty() ? nullptr : std::strchr(kLists, s[0]);
     if (!at || s.size() < 2) throw Refused("which talks? their number in \"offers\", such as b1, s1 or r1");
-    const auto kind = view::TalkKind(at - kLists);
     const int64_t n = number(s.substr(1), "talks");
-    if (n < 1 || n > int64_t(world().deals.lists[size_t(kind)].size())) throw Refused("there are no talks " + s);
-    return view::talk_view(world(), kind, size_t(n - 1));
+    const auto all = all_talks();
+    for (size_t i = 0; i < all.size(); ++i) if (all[i].kind == view::TalkKind(at - kLists) && numbers_.of(i) == n) return all[i];
+    throw Refused("there are no talks " + s);
   }
+
+  std::string talk_name(const view::TalkView& t, size_t i) const { return kLists[size_t(t.kind)] + std::to_string(numbers_.of(i)); }
 
   std::string terms(const view::TalkView::Terms& c) {
     std::string s;
@@ -468,7 +470,8 @@ class Program {
     return s;
   }
 
-  void show_talk(const view::TalkView& t) {
+  // `i`: its place in all_talks().
+  void show_talk(const view::TalkView& t, size_t i) {
     const bool sale = t.kind == view::TalkKind::Sale;
     const auto state = [&]() -> std::string {
       switch (t.state) {
@@ -482,10 +485,11 @@ class Program {
       }
       return "open";
     }();
-    std::printf("  %c%zu  %s: %s%s\n", kLists[size_t(t.kind)], t.slot + 1, t.player ? player(*t.player).c_str() : "?", state.c_str(),
+    std::printf("  %s  %s: %s%s\n", talk_name(t, i).c_str(), player(*t.player).c_str(), state.c_str(),
                 t.until ? (" (until " + date_text(t.until) + ")").c_str() : "");
     for (const auto& x : t.terms) {
       using Says = view::TalkView::Terms::Says;
+      if (!x.personal && x.other == kNoTeam) continue;  // he has no club: nobody to pay
       const char* says = x.says == Says::Refuses ? "says no to " : x.says == Says::Agrees ? "agrees to " : x.says == Says::Own ? "" : sale ? "offers " : "wants ";
       std::printf("        %s: %s%s\n", x.other != kNoTeam ? names_->team(x.other).c_str() : "the player", says, terms(x).c_str());
     }
@@ -517,36 +521,57 @@ class Program {
     if (w.job.dismissed) std::printf("You have been dismissed. Clubs may offer you a post: \"jobs\".\n");
     if (must_choose_club(w)) std::printf("Today you have to choose a club: \"jobs\", then \"take\".\n");
     if (w.deadline_hours) std::printf("Transfer deadline day: %u hours are left. Offers and answers take hours; \"next\" ends the day.\n", w.deadline_hours);
+    if (view::calendar_view(w).window_ends) {
+      const auto all = all_talks();
+      for (size_t i = 0; i < all.size(); ++i)
+        if (all[i].kind == view::TalkKind::Renewal && all[i].state == view::TalkState::WaitsForManager)
+          std::printf("The window closes tonight: what %s asks for in %s is then accepted for you, unless you answer or end the talks.\n", player(*all[i].player).c_str(), talk_name(all[i], i).c_str());
+    }
   }
 
+  // The open talks, purchases first; talks that have ended keep an empty place in the game's lists until the next day.
   std::vector<view::TalkView> all_talks() {
     std::vector<view::TalkView> out;
     for (const auto kind : {view::TalkKind::Purchase, view::TalkKind::Sale, view::TalkKind::Renewal})
-      for (auto& t : view::talks(world(), kind)) out.push_back(std::move(t));
+      for (auto& t : view::talks(world(), kind)) if (t.player && t.state != view::TalkState::Over) out.push_back(std::move(t));
+    numbers_.update(out);
     return out;
   }
+
+  struct TalksBefore { uint32_t club, contract; };  // the manager's club and the end of the player's contract at the last look
 
   void remember_talks(const std::vector<view::TalkView>& all) {
     seen_.clear(), talks_.clear();
     for (const view::TalkView& t : all) {
       for (const auto& x : t.terms) seen_.insert(x.mark);
-      if (t.player) talks_.insert({t.kind, *t.player});
+      talks_.insert({{t.kind, *t.player}, {world().manager_club, contract_date(world().players[*t.player])}});
     }
+  }
+
+  // How talks ended that are gone since the last look.
+  void show_end(view::TalkKind kind, uint32_t i, const TalksBefore& before) {
+    const Player& p = world().players[i];
+    const std::string name = player(i);
+    const bool same_post = club() && world().manager_club == before.club, ours = same_post && p.team0 == before.club;
+    if (kind == view::TalkKind::Purchase && ours) std::printf("  %s is your player now.\n", name.c_str());
+    else if (kind == view::TalkKind::Sale && same_post && !ours) std::printf("  %s has left for %s.\n", name.c_str(), names_->team(p.team0).c_str());
+    else if (kind == view::TalkKind::Renewal && ours && contract_date(p) != before.contract)
+      std::printf("  %s has a new contract until %s.\n", name.c_str(), date_text(view::day_of(contract_date(p))).c_str());
+    else std::printf("  The talks about %s are over.\n", name.c_str());
   }
 
   // The talks in which the other side has moved since the last look, and those that are gone.
   bool new_answers(bool show) {
     bool any = false;
     const auto all = all_talks();
-    for (const view::TalkView& t : all) {
-      const bool fresh = std::any_of(t.terms.begin(), t.terms.end(), [&](const auto& x) { return !seen_.count(x.mark); });
-      if (fresh && show) show_talk(t);
+    for (size_t i = 0; i < all.size(); ++i) {
+      const bool fresh = std::any_of(all[i].terms.begin(), all[i].terms.end(), [&](const auto& x) { return !seen_.count(x.mark); });
+      if (fresh && show) show_talk(all[i], i);
       any = any || fresh;
     }
     const auto before = talks_;
     remember_talks(all);
-    for (const auto& talk : before)
-      if (show && !talks_.count(talk)) std::printf("  The talks about %s are over.\n", player(talk.second).c_str());
+    for (const auto& [talk, was] : before) if (show && !talks_.count(talk)) show_end(talk.first, talk.second, was);
     return any;
   }
 
@@ -686,6 +711,7 @@ class Program {
     open_ = true;
     unsaved_ = false;
     scene_ = -1;
+    numbers_ = {};
     unported_.clear();
     letters_.clear();
     take_mail({}, false);
@@ -892,6 +918,7 @@ class Program {
     }
     for (size_t i = 0; i < letters_.size() && i < 20; ++i) std::printf("  %2zu  %s  %s\n", i + 1, letters_[i].date.c_str(), letters_[i].title.c_str());
     if (letters_.empty()) std::printf("  no mail\n");
+    if (letters_.size() > 20) std::printf("  %zu older ones: \"news 21\" to \"news %zu\"\n", letters_.size() - 20, letters_.size());
   }
 
   void finances(const Line&) {
@@ -901,26 +928,47 @@ class Program {
     for (const auto& c : f.competitions)
       std::printf("  %-32s prize %s, bonuses %s, gate %s\n", names_->competition(c.competition).c_str(), money_text(c.prize).c_str(), money_text(c.bonuses).c_str(), money_text(c.gate).c_str());
     for (const auto& t : f.transfers) std::printf("  transfer: %s %s\n", player(t.player).c_str(), money_text(t.amount).c_str());
+    std::printf("  Not built yet: gate receipts, and followers won or lost by results (only scenes change their number).\n");  // S2-P2, S1D-8 in docs/s1b-obligations.md
+  }
+
+  // What the owner asks for, in our own words (the original's line for each goal is not read), by the class that judges it (ml/objectives_cycle.h).
+  std::string goal(const view::ObjectiveView& o) {
+    static const std::map<std::string, const char*> kGoals = {
+        {"LeagueXXRank", "finish in the top # of the league"}, {"SSCompeChamp", "win @"}, {"LeagueWin", "win the league"}, {"ClOrReveOrAclEntry", "earn a place in the continental cup"},
+        {"ClEntryTicket", "earn a place in the first continental cup"}, {"ElEntryTicket", "earn a place in a continental cup"}, {"ElEntryToPlayoff", "reach the play-off for a continental cup"},
+        {"League6Rank", "finish in the top 6 of the league"}, {"League9Rank", "finish in the top 9 of the league"}, {"LeagueUp3Rank", "finish in the top 3 of the league"},
+        {"Low4Rank", "stay out of the last 4 places"}, {"Low3Rank", "stay out of the last 3 places"}, {"DemotionTeam", "stay in the league"}, {"StepUp", "win promotion"},
+        {"SplitLeague", "reach the upper half when the league divides"}, {"SplitToUpper", "reach the upper half when the league divides"},
+        {"SplitNonePoToUpper", "reach the upper half when the league divides"}, {"NextLgWin", "win the next league match"}, {"Lg1stFixtureWin", "win the first league match"},
+        {"DerbyWin", "win the derby"}, {"DerbyDraw", "do not lose the derby"}, {"OwnWin", "beat the rival"}, {"RivalDraw", "do not lose to the rival"}, {"LgScWin", "win the national super cup"},
+        {"UefaScWin", "win the continental super cup"}, {"CwcWin", "win the club world cup"}, {"ICCWin", "win the preseason tournament"}, {"LgCpWin", "win the national cup"},
+        {"LgCpFinalWin", "win the final of the national cup"}, {"LgCpSemiFinalToFinal", "reach the final of the national cup"}, {"SsFinalWin", "win the final of the continental cup"},
+        {"SsSemiFinalToFinal", "reach the final of the continental cup"}, {"SsQFinalToSemiFinal", "reach the semi-finals of the continental cup"},
+        {"SsGl1stFixtureNextStage", "get through the group of the continental cup"}, {"LgPoWin", "win the league's play-off"}};
+    const char* id = objective_classes().request[size_t(o.objective)].name;
+    const auto it = kGoals.find(id ? id : "");
+    std::string s = it != kGoals.end() ? it->second : "goal " + std::to_string(o.objective) + (id ? std::string(" (") + id + ")" : "");
+    const std::string where = o.competition ? names_->competition(*o.competition) : "";
+    if (const size_t at = s.find('#'); at != std::string::npos) s.replace(at, 1, std::to_string(o.target));
+    if (const size_t at = s.find('@'); at != std::string::npos) return s.replace(at, 1, where.empty() ? "the competition" : where);
+    return where.empty() ? s : s + ", " + where;
   }
 
   void objectives(const Line&) {
     static constexpr const char* kStates[] = {"", "open", "reached", "missed"};
     const auto all = view::objectives_view(world());
-    for (const view::ObjectiveView& o : all) {
-      const char* name = objective_classes().judge[size_t(o.objective)].name;
-      std::printf("  %-8s %s%s\n", kStates[int(o.state)], name ? name : ("objective " + std::to_string(o.objective)).c_str(),
-                  o.competition ? (", " + names_->competition(*o.competition)).c_str() : "");
-    }
+    for (const view::ObjectiveView& o : all) std::printf("  %-8s %s\n", kStates[int(o.state)], goal(o).c_str());
     if (all.empty()) std::printf("  none\n");
   }
 
   void offers(const Line&) {
     static constexpr const char* kTitles[] = {"Players you want to sign", "Offers for your players", "Renewals"};
+    const auto all = all_talks();
     for (size_t l = 0; l < 3; ++l) {
       std::printf("%s\n", kTitles[l]);
-      const auto all = view::talks(world(), view::TalkKind(l));
-      if (all.empty()) std::printf("  none\n");
-      for (const view::TalkView& t : all) show_talk(t);
+      bool none = true;
+      for (size_t i = 0; i < all.size(); ++i) if (all[i].kind == view::TalkKind(l)) show_talk(all[i], i), none = false;
+      if (none) std::printf("  none\n");
     }
   }
 
@@ -954,7 +1002,6 @@ class Program {
 
   void accept(const Line& l) {
     const view::TalkView t = talk_arg(l);
-    if (t.state == view::TalkState::Over) throw Refused("these talks are over");
     if (!t.can_accept) throw Refused(t.state == view::TalkState::Settled ? "that is settled already" : "the other side has not agreed; \"offers\" shows what it says");
     UserCommand c;
     c.id = t.kind == view::TalkKind::Purchase ? kCmdAcceptPurchase : t.kind == view::TalkKind::Sale ? kCmdAcceptOffer : kCmdAcceptRenewal;
@@ -993,7 +1040,6 @@ class Program {
     if (const std::string* v = l.option("option")) { o.buyout = *v != "no"; if (*v != "no" && *v != "yes") o.buyout_value = money(*v, "option"); }
     if (const std::string* v = l.option("option-salary")) o.buyout_wage = money(*v, "option-salary");
     const int id = t.kind == view::TalkKind::Renewal ? kCmdRenewalReOffer : kCmdReOffer;
-    if (!t.player) throw Refused("these talks are over");
     const PrecheckResult pre = reoffer_precheck(world(), tables_, o);
     if (pre.kind != PrecheckResult::Kind::Allowed) refuse(id, *t.player, pre);
     const OfferReport r = run_user_reoffer(world(), tables_, o, nullptr, &career_.rng);
@@ -1224,7 +1270,8 @@ class Program {
   int slot_ = 1, scene_ = -1, failed_checks_ = 0;
   std::set<uint64_t> seen_;                                      // the offers and answers shown at the last look (TalkView::Terms::mark)
   std::vector<Letter> letters_;                               // the newest first
-  std::set<std::pair<view::TalkKind, uint32_t>> talks_;          // the talks open then, by kind and player
+  std::map<std::pair<view::TalkKind, uint32_t>, TalksBefore> talks_;  // the talks open then, by kind and player
+  TalkNumbers numbers_;
   std::set<std::string> unported_;                         // parts of the original met and not built
   std::mt19937 clock_;
   uint32_t chance_ = 0;
@@ -1244,6 +1291,7 @@ const std::vector<Program::Command>& Program::commands() {
       {"saves", "saves", "the kept careers", &P::saves, false},
       {"delete", "delete <slot> sure=yes", "remove a slot", &P::erase, false, false, Names::None, "sure=yes"},
       {"quit", "quit [sure=yes]", "end the program", &P::quit, false, false, Names::None, "sure=yes"},
+      {"exit", "exit [sure=yes]", "the same", &P::quit, false, false, Names::None, "sure=yes"},
       {"next", "next [n]", "go on to the next stop, or n stops", &P::next},
       {"go", "go <date>", "go on to a date; stops when something needs you", &P::go},
       {"answer", "answer <1|2|3>", "answer the scene that waits", &P::answer, true, true},

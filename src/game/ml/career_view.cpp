@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <map>
 
+#include "ml/calendar.h"
 #include "ml/career_values.h"
 #include "ml/date.h"
 #include "ml/ml_day_internal.h"
@@ -134,6 +135,7 @@ CalendarView calendar_view(const World& w) {
   v.today = day_of(w.date);
   std::vector<std::string> issues;
   v.transfer_window = pes::scout::DayCalendar(w, false, issues).window_open(w.date);
+  v.window_ends = calendar_has_event(w, 5, w.date) || calendar_has_event(w, 8, w.date);
   v.deadline_hours = w.deadline_hours;
   if (!w.job.dismissed)
     for (const MatchView& m : manager_matches(w, false)) if (m.day == v.today) { v.match = m; break; }
@@ -219,7 +221,7 @@ std::vector<ObjectiveView> objectives_view(const World& w) {
   for (size_t id = 0; id < objective_classes().judge.size(); ++id) {
     const OwnerObjective& o = w.objectives[id];
     if (o.state < OwnerObjective::Active || o.state > OwnerObjective::Failed) continue;
-    out.push_back({ObjectiveView::State(o.state), int(id), o.reg != 0xFFFF ? std::optional<int>(o.reg) : std::nullopt});
+    out.push_back({ObjectiveView::State(o.state), int(id), o.reg != 0xFFFF ? std::optional<int>(o.reg) : std::nullopt, int(o.news >> 6 & 0x3F)});
   }
   return out;
 }

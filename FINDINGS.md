@@ -9866,3 +9866,30 @@ Research for the user's ten questions. Each line names its class; "text only" me
 - 30 minutes for the whole pass (13 and 17), against 58 for s149c: the machine was freer, and the eight manager careers now share two lanes evenly (17 minutes instead of 28). Same results, so the new order of work changes nothing.
 - `same_inputs.py` before and after the pass: all 1,378 program inputs identical. The name database counts as different every time, because the gate builds it without the signature columns that the names refresh adds. That errs on the safe side; to be tidied in S2, package D.
 - S1 being closed says nothing about equality of a whole career with the original: `docs/s1-assessment-2026-12-26.md`, sections 3 and 4.
+
+## 2026-12-26 (session 149): S2 package A, save files; a career loaded in the running program (Track C, with a Track B reading)
+
+### Save files
+
+- **Slots** (`src/game/ml/save_slots.{h,cpp}`): a file per slot with a header (club, date, version, kind, time of saving, title), the world save packed with zlib (a real career: 21 MB packed to 3 to 4 MB) and a checksum over everything. The save before the last one is kept beside it; a damaged save never replaces it, and it is never loaded silently.
+- **Storage** (`src/engine/storage/storage.h`): the game code sees names, bytes and "the whole file or nothing"; the folder and the calls come from the platform. `src/platform/file_storage.{h,cpp}` does it for POSIX systems: temporary file, flush to the disk, rename, flush of the folder. **Built and tested on macOS only;** there is no Windows version yet (the build stops with a message).
+- **Versions:** saves from version 38 on load in every later version; older and newer ones are refused with their reason. The four steps for a change of the format stand in `world_save.h`. Two tests ask for a stored sample of every version, one without game data (`tests/golden/saves`) and one real career (private). Version 38 is the only one there is, so nothing has been converted yet; the mechanism is shown on a structure of the test.
+- **Evidence (tests of the port):**
+  - Damage: each of the 3,080 single flipped bits and each of the 385 shorter lengths of a small slot file is refused, by loading and by the list of slots.
+  - Interruption: 60 processes killed after 0 to 30 ms of repeated writing over one file, 35 of them inside a write: 60 whole files, 0 broken. A write that the system refuses (file size limit, folder without permission) leaves the old file. **Not tested: a power cut;** it is covered as far as the disk honours the flush.
+  - Another process: the ten reference careers (main, idle, career defaults, three scripted, four with changes of post) saved to files at all 10,594 stops by one process and carried on from every stop by another: 0 different. The writing runs equal the references ag8, fd9, ia2ag8 and mp2, so saving changes nothing.
+  - Deadline day: saved after every command and every pass of 31 August 2022 (probe 105's dump), the day ends in the same state byte for byte; a career save between the hours keeps them.
+- Cross-platform: not applicable, our own format.
+
+### What a career loaded in the running program keeps (static, probable)
+
+Question: a career save leaves out what the original keeps for the life of its process. After a restart those values are fresh. What are they when another career is loaded without a restart?
+
+- **Both random generators go on.** The main one is created once: `Random_Xorshift128_Init` (0x1415870F0) returns when the state exists, and its only path is the constructor `MLDay_AdvanceObject_Ctor` (0x140E987D0) of an object that `App_InitStep` (0x1404040D0) creates at the start of the program. The second one likewise: `Random_GlobalAlt_Create` (0x140E83E50), once, from `Subsystem_InitSingletons` (0x140E36AD0). The start of a career session (`MLMode_StartSession` 0x140AF22F0) calls neither.
+- **The one-shot marks of the season objectives stay.** They lie in the static table of 89 records (0x1434C4630, +0x34). `OwnerObjective_JudgeCheck` (0x140EC27A0) sets them; its clearing branch needs a value that `OwnerObjective_Cond_AlwaysTrueScan` never gives. No other code that names the table writes there.
+- **The renewal thresholds stay.** The table at 0x1436FCCE0 is a function static behind the compiler's guard 0x1436FCD40: `ComAgent_RenewContracts` (0x140F283B0) fills it the first time in a process, from that career's calendar. A second career in the same process works with the first one's days. This is the original's behaviour and is kept.
+- **The search index and the club plans of the computer clubs do not stay:** the agent component is built again at every load (probe 89, runtime), the layers come from the save.
+- **Port:** `keep_process_state(running, loaded)` takes over the marks and the thresholds; the host goes on with its two generators.
+- Method: assembly, direct callers and a scan of the ordinary code for references to the four addresses (`private-reference/s2a/riprefs.py`). References inside protected sections were counted, not read, so a writer there would be missed; hence probable. No capture; one is listed as optional.
+- State that the port does not know of would be missed too: this compares the known process state only.
+- Cross-platform: `ps4ref.py win` has no pair for 0x1415870F0, 0x140EC27A0, 0x140F283B0 and 0x140E83E50; the Windows assembly is short and clear, so no targeted PS4 work.

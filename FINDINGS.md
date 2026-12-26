@@ -9936,3 +9936,13 @@ Question: a career save leaves out what the original keeps for the life of its p
 - **Second question:** the scenes 0 to 5, the first press conference, have a second question with three answers (lines 1 and 8 to 13). Which of the two answers the record keeps, and whether the other changes anything, is not read; the program takes the answer to the first and says that the second is not built (S2-B-1).
 - Evidence: test `career_texts` (every scene has all its texts in four languages); the scenes 2, 9, 34 and 43 seen in the program. Not compared with the running original.
 - Cross-platform: a switch complete in one decompile and clear in the assembly; the PS4 program was not consulted.
+
+## 2026-12-27 (session 149): S2 package D, build and tests on another computer (Track C)
+
+- **Build file by area:** `CMakeLists.txt` (about 40 lines) and `cmake/` (engine, game, platform, host, tools, tests by subject). Shared sources are four libraries (`pes_engine`, `pes_game`, `pes_platform`, `audit`); before, two files were listed about a hundred times each.
+- **Tests without game data are reported as skipped,** each with its reason; before, some of them passed without having looked at anything. Found on the way: with Python older than 3.10 a first version of the rule showed the Python tests as passed; corrected.
+- **No path of one computer** is left in the tracked programs and scripts: `src/tools/paths.{py,sh}` finds the folders, environment variables override them. Texts and checks that forbid such paths still name them.
+- **The host without a window:** `-DPES_WINDOW=OFF` builds `pes_host` without SDL; the window sits behind `src/platform/window.h`.
+- **Two faults of the tools corrected:** `same_inputs.py` no longer counts the name database, which is built from inputs that are hashed anyway; `handoff_check.py` leaves the branch name out in a worktree without a branch.
+- **Evidence:** a fresh copy of the repository, in an account without settings and without game data: built in 305 s without a warning; 208 tests, 63 passed, 145 skipped, 0 failed. Here, with game data: 205 of 205 passed (`ctest -LE 'audit|known_failure'`). The list of tests holds every name of before. Full pass: verification log, s149g.
+- **Not checked:** another computer or another system. Windows and Linux have not been tried; the code uses POSIX for atomic file writes (macOS, Linux).

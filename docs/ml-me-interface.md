@@ -1,56 +1,51 @@
 # Master League and match engine: the shared interface
 
-Draft of 2026-12-26 by the Master League session, under review by the match-engine session. It has to be agreed before package C of S2 builds the two types. It fixes **what** passes between the two sides, not the C++ names. Addresses are PES2021.exe 1.01.00.
+2026-12-26, written by the Master League session, reviewed by the match-engine session on the same day. It fixes **what** passes between the two sides, not the C++ names; package C of S2 builds it.
 
-**Classes used here.** **V** verified: compared with captures or with the original's own code. **R** read in the executable, not compared. **T** only inferred from the game's own descriptions; the code is not located. **?** unknown. A T entry is never built as a rule before its code is found.
+**Classes.** **V** verified: compared with captures or the original's own code. **R** read in the executable, not compared. **T** only described by the game's texts, code not located. **?** unknown. A T or ? entry is never built as a rule before its code is found.
 
 ## 1. What a match receives
 
-| Value | Class | Source in the career |
+| Value | Class | Remark |
 |---|---|---|
-| Both squads: abilities, positions, skills, age, height, weight, playing style, condition arrow | V | `World::players`, one read-only view (package C) |
-| Eleven, bench, 40 formation slots, captain | V | the team's line-up record; the captain is kept when he plays and is fit, else the highest captain score (0x141500A60, 0x1415099A0) |
-| Six set-piece takers | R | 0x141500D30 with the role scores of 0x14150FD00; **not in the port** (S1E-4) |
-| Tactics: three blocks with coordinates and sliders | R | the coach's record; **not in the port** (S1E-4) |
-| Stamina at kick-off, computer opponent | V, 35 of 35 players of one opponent | stamina ability - 10 + 3 x days since his last match, limited to 0 to 100; set the day before, 100 again after the match (0x141330140, 0x1412FD680) |
-| Stamina at kick-off, manager's side | V | the player's own value; only the manager's club loses stamina in matches |
-| Rules of the tie: leg, first result, extra time, penalties, away goals | V | `Match::rules` |
-| Day or night, kick-off time, stadium, weather | V time and stadium; weather R | weather: one draw and a table of month and region (0x14154F670) |
-| Match level, match time | R | settings; no effect until matches are played (S131-4) |
-| Role effects on the pitch: Team Spirit, a captain who slows the team's tiring, players who lift or lower team-mates | **T** | texts 277:764 to 862 of the 22 team roles only; whether the engine reads a role at all is **?** |
+| Players: id, abilities **before** the form of the day, form, positions, age, body, playing style | V | the match works out the changed abilities itself; a few player ids have movements of their own (R) |
+| Stronger foot, weak foot use and accuracy; all 64 skill bits; computer playing styles; own motions (dribbling, free kick, penalty) | R, the kick and movement rules that use them V | the career holds them, no view gives them yet |
+| Eleven, bench, 40 formation slots, captain | V | 0x141500A60 |
+| Six set-piece takers; tactics (three blocks) | R | **not in the port yet** (S1E-4) |
+| Fitness at kick-off, apart from the stamina ability | V | manager's side: the player's own value. Computer opponent: stamina ability - 10 + 3 x days since his last match, 0 to 100 (0x141330140; 35 of 35 players of one opponent). The energy store is ability x fitness (R) |
+| Rules of the tie; kick-off time, stadium | V | `Match::rules` |
+| Weather, pitch wet or dry | R | weather roll 0x14154F670; wet or dry changes turns and dribbling |
+| Five officials | R, officials **probable** | shuffled by career code (0x141551080); other ids change the whole match |
+| Match length, match level; who steers which player, help level | R | the length scales the energy store, so it changes tiring |
+| Seed | our design | section 3 |
+| Team roles: Team Spirit, a captain who slows tiring, players who lift or lower team-mates | **T** | texts 277:764 to 862. No match code read so far uses a role or a captain; team AI and duels are not read, the energy rules in part |
 
 ## 2. What a match returns
 
-One record per match, the same for a played and a simulated one. The original keeps it at the match record +0x24, two sides of 17 entries (V for simulated matches):
-player, played, minutes, goals, assists, rating x 10, position group.
-For the manager's match the original fills it after the whistle from the engine's 40 player slots (0x14134AA50, 0x141349EE0; R): minutes = slot +0x18ED minus +0x18EC, or 1 for a player who came on at the very end.
+One record per match, the same for a played and a simulated one; the original keeps it at the match record +0x24, two sides of 17 entries: player, played, minutes, goals, assists, rating x 10, position group (V for simulated matches; for a played one filled from the engine's 40 player slots by 0x14134AA50, R).
 
-| Also needed | Class | Used by the career for |
+| Also needed | Class | For |
 |---|---|---|
 | Score after 90 and 120 minutes, penalties | V | tables, ties, prize money |
-| Substitutions | R (minutes only) | appearances, growth, morale; today the port knows starters of 90 minutes only |
-| Yellow and red cards | ? where the engine leaves them; R that each player holds 15 entries, one per competition, at +0xF0, read when a line-up is made | suspensions |
-| Stamina at the end | R | the manager's club only (0x1412FD680 to `Player_PostMatchStaminaLoss`) |
-| Injuries | R | drawn by the career after the match, manager's club only: `Below(100)`, then `Below(6)` or `Below(13)`; whether the engine reports injuries of its own is **?** |
+| Every goal: kind, place, scorer, assistant, **own goal as a field of its own** | R | statistics, news; deliverable from slice B on |
+| Final energy of each player | R | loss of stamina, manager's club only |
+| Substitutions with minutes | R | appearances, growth, morale (the career knows starters of 90 minutes today) |
+| Cards | ? where they lie at the end | suspensions: 15 entries per player at +0xF0, one per competition (R) |
+| Injuries | ? | the engine has injury code of its own (R); the career draws more after the match, manager's club only (R). Which of the two counts when is open |
 | Match statistics for reports and development phases 1, 2, 20, 21 | ? | S1b-M1, S1D-M |
 
 ## 3. Who owns the random numbers
 
-- **The career owns its generator.** Preparation draws from it before the match: the weather (V: one `Below(100)`), then four to nine draws in relocated code and one more (counted in logs, meaning ?). After the match it draws again: morale for each player (R) and injuries (R).
-- **The match owns its generators.** The match-wide one starts from one 32-bit number that the match setup takes from the clock (V, three matches). Others start from fixed numbers or a player's index, and four kinds start from the clock on their own: substitutions, each team's AI, each player's action object, the control side (R; `docs/me/findings.md`, "sources of randomness"). No draw from the career's generator inside a match is known; that there is none is not checked against a recorded match.
-- **Proposal (our design, not the original's):** the career passes the match one seed as part of the input and never its generator; the match derives every start value that the original takes from the clock from this seed. The seed does not come from the career's generator, because the original does not draw there; a test passes a fixed one. The same input with the same seed then gives the same record, which saves, replays and tests need.
-- A simulated match is career code and keeps drawing from the career's generator. Its strength rule calls the engine once: `MatchEngine_EvaluateSide` (0x1408FD6A0), 80 by default, 93 seen (R; not read).
+- **The career owns its generator.** It draws before the match (weather, officials and other preparation) and after it (morale, injuries). A match never draws from it. That the original's match does not either is not yet checked in a recorded match.
+- **The match owns its generators.** In the original some start from fixed numbers or a player's index, and the match-wide one, substitutions, team AI, action objects, control side and the choice of goal scenes from the clock or from the program's start (R; the match-wide one V).
+- **Our design, not the original's:** the career passes one seed, taken from outside its own generator; the match derives every start value from it by a documented rule. Tests and replays of recordings can set each start value separately, because no recording comes from one seed. Same input and same seed give the same record.
+- A simulated match is career code. It asks the engine for one number, `MatchEngine_EvaluateSide` (0x1408FD6A0; 80 by default, 93 seen; not read).
 
 ## 4. Rules of the boundary
 
-1. The match never writes career data; it returns the record and the career applies it, in the original's order.
+1. The match never writes career data. It returns the record, and the career applies it in the original's order.
 2. Neither side reads the other's packed words or memory layout.
-3. A field that is not known yet is marked as missing in the record, never filled with a plausible value.
-4. Each addition to the record names its class (V, R, T, ?) here first.
+3. A field that is not known yet is marked as missing, never filled with a plausible value.
+4. Every addition is entered here first, with its class.
 
-## 5. Questions to the match-engine session
-
-1. Does any match code you have read use a player's team role, his Team Spirit or a captain flag?
-2. Where does the engine keep cards and injuries at the end, and does it draw injuries itself?
-3. Does your input for one player (slice B) need a value that section 1 does not list?
-4. Do you agree with one seed as an input, from which the port derives all start values that the original takes from the clock?
+**Open, to be answered from slice C on:** where cards and injuries lie at the end and whether the engine draws injuries; whether team AI or duels use a team role. Sources on the match side: `docs/me/findings.md` ("The effective ability", "energy of the players", "sources of randomness", "Why equal matches part").

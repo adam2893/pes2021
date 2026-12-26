@@ -80,9 +80,21 @@ int main() {
   Match m;
   pes::match::Report r;
   r.players[0].push_back({.player = 7});
-  bool refused = false;
-  try { store_report(World{}, m, r); } catch (const std::invalid_argument&) { refused = true; }
-  expect(refused && !m.has_result, "a report with an unknown player is refused");
+  const auto refused = [&] {
+    try { store_report(World{}, m, r); } catch (const std::invalid_argument&) { return !m.has_result; }
+    return false;
+  };
+  expect(refused(), "a report with an unknown player is refused");
+  r = {};
+  r.finished = false;
+  expect(refused(), "a report of a match broken off is refused");
+  r = {};
+  r.goals = {.home = 1, .et_away = 1};
+  r.goal_list = {{.minute = {45, 2}, .side = 0}};
+  expect(refused(), "a list of goals that misses one is refused");
+  r.goal_list->push_back({.minute = {101}, .side = 1, .own_goal = true});
+  store_report(World{}, m, r);
+  expect(m.has_result && m.home_goals == 1 && m.goals.et_away == 1, "a full list of goals is taken");
   std::printf(bad ? "%d failures\n" : "ok\n", bad);
   return bad != 0;
 }

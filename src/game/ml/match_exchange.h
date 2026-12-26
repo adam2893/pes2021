@@ -17,7 +17,8 @@ pes::match::Report simulated_report(const pes::match::MatchGoalsOut& out, const 
 pes::match::Report match_report(const Match& m);
 
 // Writes a report into its match: score, elevens and the players' entries. The effects on the career are run_day's, in the original's order.
-// Throws std::invalid_argument for a player the career does not have or for more than 17 a side.
+// Throws std::invalid_argument for a player the career does not have, for more than 17 a side, for a match broken off
+// (the original's rule is not read) and for a list of goals that does not add up to the score.
 void store_report(const World& w, Match& m, const pes::match::Report& r);
 
 }  // namespace pes::ml

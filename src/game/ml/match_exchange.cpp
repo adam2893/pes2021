@@ -75,6 +75,12 @@ pes::match::Report match_report(const Match& m) {
 }
 
 void store_report(const World& w, Match& m, const pes::match::Report& r) {
+  if (!r.finished) throw std::invalid_argument("a match report of a match that was broken off");
+  if (r.goal_list) {
+    int home = 0, away = 0;
+    for (const auto& g : *r.goal_list) ++(g.side == 0 ? home : away);
+    if (home != r.goals.home + r.goals.et_home || away != r.goals.away + r.goals.et_away) throw std::invalid_argument("a match report whose goals do not add up to its score");
+  }
   for (const auto& side : r.players) {
     if (side.size() > pes::match::kReportPlayers) throw std::invalid_argument("a match report with " + std::to_string(side.size()) + " players for one side");
     for (const auto& p : side) if (!view::exists(w, p.player)) throw std::invalid_argument("a match report names player " + std::to_string(p.player));

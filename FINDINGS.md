@@ -9987,3 +9987,12 @@ Windows only, ordinary code. Two decompilers and the assembly for everything cal
 ### Coverage
 
 - Cross-platform: `ps4ref.py win` has no pair for 0x141573090, 0x1415724E0, 0x141321110, 0x141508690 or 0x141577530; the Windows code is complete and the captures decide, so no targeted PS4 work.
+
+## 2026-12-27 (session 149): S2 package C, first part: views of a career and what passes to a match (Track C)
+
+- **Read-only views** (`src/game/ml/career_view.h`): day, player, club, squad, calendar, tables, the manager's posts, money, objectives, scouts and loans as plain values. The typed program (`src/platform/career_cli.cpp`) prints them and no longer takes the original's packed words apart; the other files outside the career follow. `src/tools/check_views.py` (test `career_views`) looks for such words in 81 files outside `src/game`: 0 uses. Exempt, with the reason in the script: the readers of captured memory and of the program file, and the research tools.
+- **One setup and one report for a match** (`src/game/match/match_interface.h`, `src/game/ml/match_exchange.h`), as agreed in `docs/ml-me-interface.md`. The career's own simulated matches already go through the report (`simulated_report`, `store_report`). What the career does not know yet (set-piece takers, weather, officials) is an empty optional. Cards and injuries have no field: where the original's match keeps them is not read.
+- **Evidence:** the report of each of the 17,871 matches recorded in three captures (probe 42, probe 51, the career of session 148), stored again, gives the same 34 entries, goals and penalties; for the 132 of them that hold a line-up (the loader keeps those of the manager's matches) also the same line-up; the setup of the manager's next match has 22 starters and two captains (`career_view_test`). The typed program's output on the scripted careers is the one of before (`career_program`, `career_typed`).
+- **The match-engine session confirms the shape for a whole match, by reading only** (27 December 2026); its eight additions are in: added time, finished or broken off, kind and place of a goal, rules for the shoot-out and the sum of the goals, length, level, substitutions; tactics are named as missing. A broken-off match and a list of goals that does not add up are refused (`store_report`).
+- **Not checked:** no match has been played through it; the match engine plays whole matches from its slice E on.
+- **Cross-platform note:** no reading of the executable in this part, so no PS4 mapping was tried.

@@ -56,9 +56,9 @@ Evidence: **R** runtime (captures of the running game), **E** emulator (the orig
 |---|---|---|
 | **Match engine** | one result record per match: minutes, substitutes, goals, assists, ratings, cards, injuries, condition; from it development phases 1, 2, 20, 21, growth, training progress, morale, appearances, bookings; a coach's tactics and set-piece takers (S1E-4); four messages and six scenes | the place where the manager's match is skipped (`MlOptions::sim_user_matches`), the squad, line-up and condition of both sides, `Match::result` |
 | **UI** | commands and screens of section 4, point 4; settings (S131-3, S131-5); mails and digest screens | every command as a function with the original's own checks and refusal codes; all texts and scenes as data |
-| **Career to UI and match engine** | stable read-only views, so that neither reads the World's packed words | missing: S2 package C; draft of the interface: `docs/ml-me-interface.md` |
+| **Career to UI and match engine** | stable read-only views, so that neither reads the World's packed words | missing: S2 package C; the interface is specified in `docs/ml-me-interface.md` |
 
-The match-engine session works in parallel on player movement (slice B). It needs nothing from S2 until a whole match runs; the result record should be agreed with it before package C fixes it.
+The match-engine session works in parallel on player movement (slice B). It needs nothing from S2 until a whole match runs; what passes between the two sides is specified in `docs/ml-me-interface.md`, reviewed by that session on 26 December.
 
 ## 6. Proposed S2 roadmap
 
@@ -118,7 +118,7 @@ Limit: 5 working hours together, one try per item with a new idea, then the item
 ### 6.3 Order, risks, and what is left out
 
 - **Order: A, B, D, E, C, G.** A and B come first because they are the only packages you will notice, and because every later change of the state then has to carry its conversion. C comes late, when saves protect it.
-- **The interface with the match engine is written early:** the draft exists (`docs/ml-me-interface.md`); it must be agreed before C begins. The match engine does not wait for S2.
+- **The interface with the match engine is written:** `docs/ml-me-interface.md`, one page, reviewed by the match-engine session. Two points stay open until its slice C: where cards and injuries lie at the end of a match, and whether team roles act on the pitch. Neither blocks package C. The match engine does not wait for S2.
 - **Left out:** screens and mails, the original's own save file, new career rules beyond E, the match engine, community competition formats (after the UI), everything in `docs/after-fidelity.md`.
 - **Risks:** C touches every file of the career; conversion binds us to old versions from then on; E may find nothing, as before; the hours of B grow if commands need checks that only the original's menus made (their number is not known, UI-T1).
 - **Test machine:** optional only, about half an hour for E and one capture for A.

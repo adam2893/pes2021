@@ -6,7 +6,8 @@ usage: player_follow.py record <exe> <image> <ucrtbase.img> <player> <output.gz>
        player_follow.py compare <match_port library> <recording.gz> [from=<frame>,...|steps] [frames=<n>] [lines=<every n-th>] [more] [commands] [orders] [alone]
 A case is as in request_trace.py: <type, hex>:<degrees>:<strength>*<frames>,... Parts P<buttons>:<degrees>:<strength>*<frames> steer with a controller instead: the
 game's own units (0x1408B35A0) make the commands from made-up buttons and sticks. Buttons are letters, or - for none: s short pass, l long pass, t through
-pass, x shoot, r sprint, m modifier, y steady, a manual, c close.
+pass, x shoot, r sprint, m modifier, y steady, a manual, c close. :<degrees>:<strength> once more is the second stick. S<number>:<degrees>:<strength> is the
+command for a skill move, S<number>m for its other side.
 A recording has the memory of the player and the ball before every frame (SIZES), taken when his command arrives. compare starts at the frames given, or
 at every frame in which the original has begun a new step (steps, the default), and goes on for so many frames (default 270).
 commands: a recording with a controller is followed by the commands that the original made of it, not by the buttons.
@@ -32,12 +33,14 @@ sys.path[:0] = [HERE, os.path.join(HERE, '..', 'oracle')]
 SIZES = {'command': 40, 'facts': 16, 'object': 15360, 'own': 1024, 'animation': 1024, 'ball': 704, 'path': 10608, 'abilities': 96, 'pitch': 72, 'players': 22 * 56}
 RECORD, EARLIER = sum(SIZES.values()), 8   # the first recordings had 8 bytes of the command: kind, and direction with strength
 MARK = b'PAD1'     # in front of all others, where it is the message (16), buttons and two sticks (20) and how much the game helps him (4)
-HISTORY, TO_PITCH, BUTTONS = 0x140A64790, 0x1408ABB70, {'s': 14, 'l': 13, 't': 12, 'x': 15, 'r': 11, 'm': 10, 'y': 9, 'a': 8, 'c': 21}
+HISTORY, TO_PITCH, SKILL_UNIT, BUTTONS = 0x140A64790, 0x1408ABB70, 0x1408B5400, {'s': 14, 'l': 13, 't': 12, 'x': 15, 'r': 11, 'm': 10, 'y': 9, 'a': 8, 'c': 21}
 REGISTRY, ENTRY, ENTRIES = 0x1436F3DC8, 116, 24
 OUT = struct.Struct('<3f4i2i3ff3f3f3f3fi2fifi3f3fi')   # per frame, as match_port's follow writes it
 KICKED = 660       # of the ball object
 DRIBBLES = 4       # number of the action
 TASKS = {0x50: 18, 0x52: 22, 0x53: 24, 0x55: 25, 0x57: 19, 0x58: 21}   # of the commands to kick
+GESTURES = open(os.path.join(os.environ.get('PES_PRIVATE', ''), 'gameplay/constant/constant_match.raw'), 'rb').read()[3600:13040]   # feintCommand.o
+FEINT = open(os.path.join(os.environ.get('PES_PRIVATE', ''), 'gameplay/constant/constant_player.raw'), 'rb').read()[77296:77312]   # feint.o
 GAUGE = open(os.path.join(os.environ.get('PES_PRIVATE', ''), 'gameplay/constant/constant_match.raw'), 'rb').read()[15136:15264]   # pes15Test.o
 
 
@@ -89,16 +92,19 @@ def record(exe: str, image: str, crt: str, player: str, output: str, case: str) 
     if 'P' in case:
         m.replace(HISTORY, past)
         m.on(TO_PITCH, lambda e: m.write(m.reg('rsp') + 0x28, bytes(4)))   # a camera that turns no stick: directions are those on the pitch
+        m.on(SKILL_UNIT, lambda e: m.write(m.reg('rdx') + 0x44, struct.pack('<f', 180)))   # the same for the skill moves
     m.mu.ctl_flush_tb()
     known['own'] = m.call(0x1406D9010, a + 3136, DRIBBLES).rax
     m.rewind()
     for now in (part.split('*')[0] for part in case.split(',') for _ in range(int(part.split('*')[1]))):
-        kind, degrees, strength = now.split(':')
+        kind, degrees, strength, *second = now.split(':')
         if kind[0] == 'P':
-            pads.append(struct.pack('<I4f', sum(1 << BUTTONS[x] for x in kind[1:].strip('-')), float(degrees), float(strength), 0, 0))
+            pads.append(struct.pack('<I4f', sum(1 << BUTTONS[x] for x in kind[1:].strip('-')), float(degrees), float(strength), *(float(x) for x in second or (0, 0))))
         else:
             pads.append(bytes(20))
-            if kind != 'none': m.messages[0] = struct.pack('<4BI8x', int(kind, 16), 0, 0, 0, round(float(degrees)) | int(strength) << 9)
+            if kind[0] == 'S':   # a skill move: S<number>, with an m for the other side
+                m.messages[0] = struct.pack('<4BI4B4x', 0x5C, 0, 0, 0, round(float(degrees)), int(strength), int(kind[1:].strip('m')), p << 1 | (kind[-1] == 'm'), 0)
+            elif kind != 'none': m.messages[0] = struct.pack('<4BI8x', int(kind, 16), 0, 0, 0, round(float(degrees)) | int(strength) << 9)
         known['done'] = False
         if (end := m.frame()) != 'returned': sys.exit('the original stopped: ' + end)
     out.close()
@@ -123,6 +129,7 @@ class Frame:
 
     def message(self) -> tuple[int, int, int, int]:   # degrees, strength, power, flags
         word, = struct.unpack_from('<I', self.now, 4)
+        if self.now[0] & 0x7F == 0x5C: return word & 0xFFFF, self.now[8], self.now[9], self.now[10] & 1   # skill move: its number and side
         if self.now[0] & 0x7F >= 0x50: return word & 0xFFFF, word >> 16 & 0xFF, word >> 24, self.now[8]
         return word & 0x1FF, word >> 9 & 0x7F, 0, 0
 
@@ -161,7 +168,7 @@ def compare(library: str, path: str, *options: str) -> None:
         _, _, owner, player = struct.unpack('<4i', d['facts'])
         ball = {k: d[k] if owner == player or 'alone' in options else b''.join(f.data[k] for f in run[:-1]) for k in ('ball', 'path')}
         parts = [d['object'], d['own'], d['animation'], ball['ball'], ball['path'], d['abilities'], b''.join(command_block(f, steered) for f in run[:-1]), d['facts'] + steps, d['pitch'], ball_section, CONSTANTS, DRIBBLE,
-                 bytes(OUT.size * (len(run) - 1)), b''.join(f.data['players'] for f in run[:-1]), b''.join(struct.pack('<I', len(x)) + x for x in KICK_SECTIONS), GAUGE, TRAP]
+                 bytes(OUT.size * (len(run) - 1)), b''.join(f.data['players'] for f in run[:-1]), b''.join(struct.pack('<I', len(x)) + x for x in KICK_SECTIONS), GAUGE, TRAP, FEINT, GESTURES]
         parts = [ctypes.create_string_buffer(x, len(x)) for x in parts]
         wrong = lib.match_port_call(b'follow', (Block * len(parts))(*(Block(ctypes.addressof(p), len(p)) for p in parts)), len(parts))
         if wrong: sys.exit(wrong.decode())

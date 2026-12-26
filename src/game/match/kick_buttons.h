@@ -2,8 +2,7 @@
 // until the player has taken it and has kicked.
 // Source: PES2021.exe 1.01.00, the think units of the kicks (tables 0x14260FC88 short pass, 0x14260FD20 long pass, 0x14260FDB8 through pass, 0x14260FB58
 // shot, 0x14260FEE8 clearance) in 0x1408B35A0, 0x1408AC500 and 0x1408B3220; which of them are open to him 0x1408B08A0 and 0x1408B0160.
-// fidelity: exact in open play against the original's units (docs/me/slice-b.md, B6). Not here: the feint that a second kick button makes, the one-two, the
-// super cancel, and the user's settings that turn a unit into another (manual shots and passes by default).
+// fidelity: exact in open play against the original's units (docs/me/slice-b.md, B6). Not here: the one-two, the super cancel, and the user's settings that turn a unit into another (manual shots and passes by default).
 #pragma once
 
 #include <cstdint>
@@ -20,6 +19,8 @@ struct KickGauge {
 };
 KickGauge decode_kick_gauge(std::span<const uint8_t> section);
 
+inline constexpr int32_t kSkillMove = 18;  // number of the action
+
 // What the buttons have to know about the player and the ball, as they stood at the end of the last frame.
 struct KickMoment {
   bool owner = false;             // of the ball
@@ -29,12 +30,15 @@ struct KickMoment {
   float facing = 0;
   int32_t action = 0;             // the player's, with the frame of his clip and that of its touch, 0 without one
   int32_t clip_frames = 0, touch_frame = 0;
+  bool pretends = false;          // his skill move is the pretended kick
   bool waits = false;             // the command has reached him, but he cannot follow it yet
   bool other_touched = false;     // somebody else has touched the ball in the last frame
   int32_t team_touch_kind = 0;    // the last touch, when it was one of his own side (BallControl::touch_kind) and the ball is loose; else 0
   int32_t frames_since_touch = 0;
 
   bool kicks() const { return is_open_play_kick(action); }
+  bool meets_ball() const { return touch_frame != 0 && (action == kSkillMove ? touch_frame > clip_frames : kicks() && touch_frame >= clip_frames); }  // has yet to
+  bool keeps_the_word() const { return touch_frame != 0 && (pretends ? touch_frame > clip_frames : (kicks() || action == kSkillMove) && touch_frame >= clip_frames); }
   bool has_kicked() const { return kicks() && touch_frame != 0 && clip_frames >= touch_frame; }
 };
 // Whether a long pass from there becomes a cross: `side` 1 or -1, the end he attacks.

@@ -113,6 +113,22 @@ The user approved a revised plan with these terms:
 54. One unattended lab session is approved, at a time agreed with the S1e session. A person with a controller only if the automatic ways fail.
 55. Demonstrations in between, after B1 to B4 and after B1 to B6. Focused checks while developing, the full chain before and after the merge. Merging into master still needs approval.
 
+### Eighth message (user, 2026-12-26, playable steps for the whole project)
+
+The full text is in `docs/user-decisions.md` and in the guide, 18.15.
+
+56. Each large step ends, where practical, with something the user can play, watch or operate, joined to the parts that exist. This is planned for slices C to E; slice B keeps its plan and gets the test view as a small step after it.
+57. Four verdicts, each on its own: automated correctness, fidelity, integration, play. An impression from play starts a comparison with the original, never tuning.
+58. Tests by a person have a written task list of 15 to 30 minutes and an entry in `docs/playtests.md`. What went wrong can be played again from a file; a confirmed fault becomes a test where practical.
+59. Placeholders are named as such in program and documents, stand in `docs/s1b-obligations.md`, section 10, and go before the slice that replaces them closes.
+
+### Ninth message (user, 2026-12-26, night of 26 to 27 December)
+
+60. Work goes on without the user: rest of slice B, open differences, the approved checks. If slice B passes: its verified commit is kept, documents and the text of the public progress page are brought up to date, slices C to E are planned again with playable steps and hours, and the test view is
+    built, with instructions, a short task list and a program that stays runnable.
+61. The user's own test does not hold up independent work. Slice C may begin on a branch of its own; slice B's verified state stays as it is.
+62. No weaker standards, no arbitrary approximations to pass a test, no quiet change of a reference. A blocker that needs the user is written down, and other work goes on.
+
 ## Validation classes
 
 Every result names the class it has reached. A higher class is never implied by a lower one.

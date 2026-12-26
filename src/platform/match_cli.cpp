@@ -154,7 +154,7 @@ Controlled parse_control(const std::string& path) {
   Runner& r = c.traits.runner;
   DribbleAbilities& a = c.traits.with_ball;
   KickAbilities& kicking = c.traits.kicking;
-  middling(kicking), c.traits.help = {.by_user = true, .level = kFullHelp};
+  middling(kicking), c.traits.help = {.by_user = true, .level = kFullHelp}, c.traits.skill_controls = 0;
   Pad pad;
   int32_t frame = 0;
   std::istringstream line;
@@ -177,7 +177,7 @@ Controlled parse_control(const std::string& path) {
                           {"height", [&] { line >> c.traits.height, r.body = c.traits.height / 180.0f; }}, {"speed", [&] { small(r.speed), a.speed = r.speed; }},
                           {"acceleration", [&] { small(r.acceleration), a.acceleration = r.acceleration; }}, {"with_ball", [&] { c.with_ball = true; }},
                           {"dribbling", [&] { small(a.dribbling); }}, {"tight_possession", [&] { small(a.tight_possession); }}, {"ball_control", [&] { small(a.control); }},
-                          {"weak_foot", [&] { small(a.weak_foot), kicking.weak_foot = a.weak_foot; }}, {"weak_foot_use", [&] { small(a.weak_foot_use); }}, {"left_footed", [&] { a.left_footed = kicking.left_footed = true; }}, {"energy", [&] { small(r.energy), r.short_energy = r.energy; }},
+                          {"weak_foot", [&] { small(a.weak_foot), kicking.weak_foot = a.weak_foot; }}, {"weak_foot_use", [&] { small(a.weak_foot_use); }}, {"left_footed", [&] { a.left_footed = kicking.left_footed = true; }}, {"energy", [&] { small(r.energy), r.short_energy = r.energy; }}, {"simple_skill_moves", [&] { c.traits.skill_controls = 1; }},
                           {"at", [&] { line >> frame; }}, {"stick", stick(0)}, {"second_stick", stick(1)}, {"reset", [&] { c.resets.insert(frame); }}, {"hold", button(true)}, {"release", button(false)},
                           {"frames", [&] { line >> c.frames; }}};
   add_words(words, line, kicking);
@@ -207,7 +207,7 @@ int steer(const std::string& data_dir, const std::string& path) {
     std::printf("%4d  %4.1f km/h %3.0f  %8.3f %8.3f  %5.2f  %6.2f  %2d %2d %4d | %8.3f %6.3f %8.3f  %5.1f%s%s\n", frame, order.move.kmh,
                 order.move.speed ? direction(motion.position_before, order.move.target) : 0.0f, motion.position.x, motion.position.z,
                 kmh_from(level(motion.position, motion.position_before), Practice::kRate), motion.facing, action.kind,
-                action.kind == 4 ? static_cast<int>(action.dribble.step) : action.kind == 7 ? static_cast<int>(action.trap.step_now) : is_open_play_kick(action.kind) ? static_cast<int>(action.kick.step) : static_cast<int>(motion.state), motion.clip, ball.x, ball.y, ball.z,
+                action.kind == 4 ? static_cast<int>(action.dribble.step) : action.kind == 7 ? static_cast<int>(action.trap.step_now) : action.kind == 18 ? static_cast<int>(action.skill.step) : is_open_play_kick(action.kind) ? static_cast<int>(action.kick.step) : static_cast<int>(motion.state), motion.clip, ball.x, ball.y, ball.z,
                 3.6f * math::length(state.ball.now.velocity), played.touches ? "  touch" : "", played.missing ? "  NOT PORTED" : "");
   }
   if (not_ported) std::printf("# in %d frames the original does something that is not ported\n", not_ported);

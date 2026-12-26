@@ -124,7 +124,7 @@ void TrapFrame::touch_ball(const TrapAround& around, PlayerFrame& out) {
   KickRecord& kick = state_.kicks[static_cast<size_t>(s_.player)] = touch->kick;
   kick.touches = true, kick.action = kTraps;
   note_touch(action_.trap, touch->mistake, touch->lost, s_.match.rate);
-  state_.control = {.owner = s_.player, .touch_player = s_.player, .touch_frame = s_.match.frame + 1, .touch_kind = kTrapped};
+  keep_ball(state_, s_, traits_, kTrapped);
   out.touches = true;
 }
 

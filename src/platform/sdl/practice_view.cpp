@@ -27,7 +27,7 @@ struct Key { SDL_Scancode key; SDL_GamepadButton button; Pad::Button is; const c
 constexpr std::array<Key, 7> kKeys{{{SDL_SCANCODE_K, SDL_GAMEPAD_BUTTON_SOUTH, Pad::short_pass, "short_pass"}, {SDL_SCANCODE_L, SDL_GAMEPAD_BUTTON_EAST, Pad::long_pass, "long_pass"},
                                     {SDL_SCANCODE_I, SDL_GAMEPAD_BUTTON_NORTH, Pad::through_pass, "through_pass"}, {SDL_SCANCODE_J, SDL_GAMEPAD_BUTTON_WEST, Pad::shoot, "shoot"},
                                     {SDL_SCANCODE_LSHIFT, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, Pad::sprint, "sprint"}, {SDL_SCANCODE_Q, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, Pad::modifier, "modifier"},
-                                    {SDL_SCANCODE_C, SDL_GAMEPAD_BUTTON_LEFT_STICK, Pad::close, "close"}}};
+                                    {SDL_SCANCODE_C, SDL_GAMEPAD_BUTTON_RIGHT_STICK, Pad::close, "close"}}};
 struct Trigger { SDL_Scancode key; SDL_GamepadAxis axis; Pad::Button is; const char* word; };
 constexpr std::array<Trigger, 2> kTriggers{{{SDL_SCANCODE_SPACE, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, Pad::steady, "steady"}, {SDL_SCANCODE_E, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, Pad::manual, "manual"}}};
 
@@ -47,9 +47,9 @@ Pad held(SDL_Gamepad* controller) {
     if (keys[k.key] || (controller && SDL_GetGamepadButton(controller, k.button))) pad.buttons |= k.is;
   for (const Trigger& t : kTriggers)
     if (keys[t.key] || axis(t.axis) > 0.5f) pad.buttons |= t.is;
-  pad.sticks[0] = stick_of(axis(SDL_GAMEPAD_AXIS_LEFTX) + pair(SDL_SCANCODE_A, SDL_SCANCODE_D) + pair(SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT),
-                           axis(SDL_GAMEPAD_AXIS_LEFTY) + pair(SDL_SCANCODE_W, SDL_SCANCODE_S) + pair(SDL_SCANCODE_UP, SDL_SCANCODE_DOWN));
-  pad.sticks[1] = stick_of(axis(SDL_GAMEPAD_AXIS_RIGHTX), axis(SDL_GAMEPAD_AXIS_RIGHTY));
+  pad.sticks[0] = stick_of(axis(SDL_GAMEPAD_AXIS_LEFTX) + pair(SDL_SCANCODE_A, SDL_SCANCODE_D),
+                           axis(SDL_GAMEPAD_AXIS_LEFTY) + pair(SDL_SCANCODE_W, SDL_SCANCODE_S));
+  pad.sticks[1] = stick_of(axis(SDL_GAMEPAD_AXIS_RIGHTX) + pair(SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT), axis(SDL_GAMEPAD_AXIS_RIGHTY) + pair(SDL_SCANCODE_UP, SDL_SCANCODE_DOWN));
   return pad;
 }
 
@@ -62,6 +62,7 @@ const char* name_of(int32_t action) {
     case 8: return "kicks high";
     case 9: return "passes along the ground";
     case 10: return "shoots";
+    case 18: return "skill move";
     default: return "?";
   }
 }
@@ -165,7 +166,7 @@ void Picture::draw(const PlayerFrame& played, bool paused) {
   if (paused) text(kWidth / 2.0f - 50, 14, 2, kWarning, "%s", "PAUSED");
   text(16, kHeight - 60, 1.5f, kText, "%s", "Test view: one player, no opponents, no referee.");
   text(16, kHeight - 40, 1.5f, kText, "%s", "Move: left stick/WASD  Sprint: RB/Shift  Slow: RT/Space  Pass A/K  Through Y/I  Long B/L  Shoot X/J");
-  text(16, kHeight - 20, 1.5f, kText, "%s", "Ball back: Start / Backspace   View: Back / Tab   Pause: P   End: Esc");
+  text(16, kHeight - 20, 1.5f, kText, "%s", "Skill moves: right stick/arrows   Ball back: Start/Backspace   View: Back/Tab   Pause: P   End: Esc");
 }
 
 // The user's buttons as lines of a control file.

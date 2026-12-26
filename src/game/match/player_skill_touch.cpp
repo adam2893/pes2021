@@ -93,7 +93,8 @@ KickRecord SkillPlay::touch_on() {
   if (out_of_kick(m.trick)) touch.length = touch.length + math::ramp_up(m.strength, 0.4f, 0.9f) * (stick >= 1.0f ? 0.075f : 0.25f);
   if (stick >= 0.7f) touch.spread = 5;
   const int32_t lacks = 99 - view.tight_possession;
-  const float length = static_cast<float>(lacks) * 0.004f + touch.length + static_cast<float>(random.below(touch.spread + lacks / 2)) / 100.0f;
+  float length = static_cast<float>(lacks) * 0.004f + touch.length;
+  if (length >= touch.length) length = length + static_cast<float>(random.below(touch.spread + lacks / 2)) / 100.0f;
   return hand_over(place, stick, length, touch.rise + static_cast<float>(random.below(touch.rise_spread)));
 }
 
@@ -122,6 +123,7 @@ KickRecord SkillPlay::touch_to_next() {
   kick.frames = static_cast<int32_t>(rate() * static_cast<float>(between) / 60.0f / m.play_speed + 0.5f);
   if (number == 0 && (m.trick == 133 || m.trick == 134)) kick.frames = static_cast<int32_t>(static_cast<float>(kick.frames) * 1.5f);
   kick.note.aim = now.ball_in(1) + math::turned(way_to_next_touch(animation, now.clip, p.mirrored, number, body()), m.touch_facing);
+  if (number > 0) kick.note.aim.y = 0.0f;
   return kick;
 }
 
@@ -219,6 +221,37 @@ KickRecord skill_kick(const KickRecord& planned, int32_t player, const Vec3& pla
     kick.side_spin = spin_share(std::fabs(turn)) * (fast + 2.0f) * (turn < 0.0f ? -1.0f : 1.0f);
   }
   return kick;
+}
+
+bool meet_foreign_ball(Kick& kick, const SkillView& view, const PlayerMovement& motion, float clip_speed, int32_t trick, float way_before_step,
+                       int32_t last_toucher, MatchRandom& random) {
+  constexpr std::array<int32_t, 11> kInto = {12, 49, 50, 67, 68, 71, 72, 93, 94, 103, 104};   // 0x1407DCA40, with 107 to 114
+  constexpr float kOnGround = 0.15868594f;
+  constexpr int32_t kStepsOnBall = 1155;
+  const MoveSituation& s = view.around;
+  if ((std::find(kInto.begin(), kInto.end(), trick) == kInto.end() && (trick < 107 || trick > 114)) || last_toucher == s.player) return false;
+  const float rate = s.match.rate, skill = math::ramp_up(static_cast<float>(view.tight_possession), 40.0f, 99.0f), good = skill * skill;
+  const bool sure = motion.clip == kStepsOnBall && view.has(Skill::StepOnSkillControl);
+  const Vec3 ball = s.ball.step(0, rate);
+  const Vec3 comes = ball - math::turned(first_step(s.animation, motion.clip, motion.mirrored, clip_speed, s.height / 180.0f, rate), way_before_step);
+  const float fast = std::sqrt((comes.y * comes.y + comes.x * comes.x) + comes.z * comes.z), easy = per_frame(good * 20.0f + (sure ? 30.0f : 20.0f), rate);
+  const float share = std::max(fast / ((fast - easy) * 0.5f + easy), 1.0f);
+  Vec3& v = kick.velocity;
+  const Vec3 meant = v;
+  v = {(v.x - comes.x / share) + comes.x, (v.y - comes.y / share) + comes.y, (v.z - comes.z / share) + comes.z};
+
+  const float steps = std::sqrt((ball.x * ball.x + ball.y * ball.y) + ball.z * ball.z);
+  const float quiet = per_frame(((kOnGround > s.ball.point(1).position.y || sure ? 50.0f : 25.0f) - 16.0f) * good + 16.0f, rate);
+  if (steps > quiet) {                // it jumps up
+    constexpr int32_t kParts = 27277;
+    float drawn = 0;
+    for (int n = 0; n < 2; ++n) drawn = drawn + static_cast<float>(random.below(kParts)) / static_cast<float>(kParts);
+    v.y = ((drawn * 0.5f) * 0.1f + 0.3f) * (steps - quiet) + v.y;
+  }
+  const Vec3 change = v - ball, lost = meant - v;
+  const float kmh = ((rate * 60.0f) * 60.0f / 1000.0f) * std::sqrt((lost.y * lost.y + lost.x * lost.x) + lost.z * lost.z);
+  kick.spin = math::turned({-std::min(6.0f, kmh * 0.3f), 0.0f, 0.0f}, math::turn(math::direction_degrees(change), math::direction_degrees(v))) + kick.spin;
+  return share > 1.1f;
 }
 
 }  // namespace pes::match

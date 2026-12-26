@@ -4,8 +4,8 @@
 // Source: PES2021.exe 1.01.00, the action 0x1425E2728: step 0x1407D79A0 with 0x1407E0970, 0x1407D2630, 0x1407D3E30, 0x1407D29A0, 0x1407D4D00, the touches
 // 0x1407DFAC0, 0x1407DF840, 0x1407DF5E0, 0x1406EF970, the kick 0x1407D74A0, the end 0x1407D7860, leaving 0x1407DCAE0.
 // fidelity: the rules are ported one by one; docs/me/slice-b.md, B8, says how far they are compared with the original in play. Not included: the actions 5 and
-// 93, into which some of the movements lead (he dribbles on instead, and `missing` says so), the error of a touch out of the swing of a kick when somebody
-// else had the ball (0x1407D6DA0), a mode of the match without chance in the touches, statistics, and what only look and foot placement show.
+// 93, into which some of the movements lead (he dribbles on instead, and `missing` says so), a mode of
+// the match without chance in the touches, statistics, and what only look and foot placement show.
 #pragma once
 
 #include <array>
@@ -13,6 +13,7 @@
 #include <optional>
 #include <type_traits>
 
+#include "match/kick_solver.h"
 #include "match/player_dribble.h"
 #include "match/skill_choice.h"
 
@@ -50,8 +51,7 @@ struct SkillAround {
   const SkillView& view;
   const DribbleSituation& dribbling;
   const DribbleOrder& next;
-  bool asked_again = false;    // the order of this frame is a skill move, too
-  bool goes_through = false;   // the stick does not end the movement at its later ways out. A flag of the request (+2169), meaning not established
+  bool asked_again = false;    // the next skill move is ordered already
 };
 
 struct SkillResult : BodyOrder {
@@ -77,5 +77,9 @@ int32_t speed_class_after(const SkillMemory& memory);
 // The touch as the ball takes it: `planned` is SkillResult::kick, to be solved like every kick (solve_kick). `place` is the player's at the touch, `ball_way`
 // the direction the ball comes in. 0x1407D74A0
 KickRecord skill_kick(const KickRecord& planned, int32_t player, const Vec3& place, const BallPath& ball, float ball_way, float rate);
+// Some movements go straight into a ball that somebody else touched last. A fast one then keeps part of its way, jumps up and takes spin; good tight
+// possession helps. True: it was much too fast for him, and the touch counts as a bad one (0x1407D6DA0).
+bool meet_foreign_ball(Kick& kick, const SkillView& view, const PlayerMovement& motion, float clip_speed, int32_t trick, float way_before_step,
+                       int32_t last_toucher, MatchRandom& random);
 
 }  // namespace pes::match

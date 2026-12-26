@@ -16,6 +16,7 @@
 #include "match/player_kick.h"
 #include "match/player_skill.h"
 #include "match/player_trap.h"
+#include "match/skill_gestures.h"
 
 namespace pes::match {
 
@@ -55,6 +56,12 @@ struct PlayerAction {
   SkillMemory skill;
 };
 
+// What a user has pressed lately, for commands that take more than one frame.
+struct UserInput {
+  PadHistory held;
+  SkillSearch search;
+};
+
 struct MatchState {
   uint32_t frame = 0;
   Ball ball;
@@ -68,10 +75,12 @@ struct MatchState {
   std::array<PlayerBody, kPlayers> bodies;
   std::array<CommandMemory, kPlayers> commands;
   std::array<PlayerAction, kPlayers> actions;
+  std::array<UserInput, 2> users;            // shortcut: one user a side; more when several play together (milestone E)
   BallControl control;
 };
 static_assert(std::is_trivially_copyable_v<MatchState>);
-static_assert(sizeof(MatchState) == sizeof(uint32_t) + sizeof(Ball) + sizeof(Vec3) + 2 * sizeof(int32_t) + sizeof(BallPlace) + 2 * (sizeof(BallPath) + sizeof(BallReport)) + kPlayers * (sizeof(KickRecord) + sizeof(MatchRandom) + sizeof(PlayerMovement) + sizeof(PlayerBody) + sizeof(CommandMemory) + sizeof(PlayerAction)) + sizeof(BallControl));
+static_assert(sizeof(MatchState) == sizeof(uint32_t) + sizeof(Ball) + sizeof(Vec3) + 2 * sizeof(int32_t) + sizeof(BallPlace) + 2 * (sizeof(BallPath) + sizeof(BallReport)) + kPlayers * (sizeof(KickRecord) + sizeof(MatchRandom) + sizeof(PlayerMovement) + sizeof(PlayerBody) + sizeof(CommandMemory) + sizeof(PlayerAction)) + 2 * sizeof(UserInput) + sizeof(BallControl));
+static_assert(sizeof(UserInput) == PadHistory::kFrames * (sizeof(uint32_t) + 4 * sizeof(float)) + 3 * sizeof(int32_t));
 static_assert(sizeof(BallControl) == 4 * sizeof(int32_t) && sizeof(PlayerAction) == 5 * sizeof(int32_t) + sizeof(DribbleMemory) + sizeof(KickMemory) + sizeof(TrapMemory) + sizeof(SkillMemory));
 
 // 64-bit FNV-1a over the bytes of the state. Equal states give equal numbers; -0 and 0 count as different, as they are to the original.

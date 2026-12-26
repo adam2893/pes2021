@@ -2,7 +2,11 @@
 #include <cmath>
 #include <cstdio>
 
+#include "match/pitch_math.h"
 #include "match/player_command.h"
+#include "match/skill_choice.h"
+#include "match/skill_gestures.h"
+#include "match/skill_order.h"
 
 using namespace pes::match;
 static int fails = 0;
@@ -12,9 +16,83 @@ namespace {
 Pad stick(float direction, float strength, uint32_t buttons = 0) { return {buttons, {Stick{direction, strength}, Stick{}}}; }
 PlayerOrder frame(CommandMemory& m, const Pad& pad, const Commanded& player) { return order_from(command_from(pad, player.with_ball, m), player, m); }
 bool near(float a, float b) { return std::fabs(a - b) < 1e-4f; }
+
+// Two made-up gestures: the second stick pushed to one side and back while the steady button is held (both sides), and the stick turned half a round.
+void gestures() {
+  using Gesture = SkillGesture;
+  using Kind = Gesture::Kind;
+  const SkillGestures list{{{17, true, {{.buttons = Pad::steady, .kind = Kind::press}, {.stick = 1, .kind = Kind::push_pull, .most_frames = 16, .way = -90, .low = -60, .high = 60, .strength = 0.8f}}},
+                            {20, false, {{.stick = 1, .kind = Kind::circle_begins, .low = -50, .high = 50, .strength = 0.8f}, {.stick = 1, .kind = Kind::circle_left, .most_frames = 60, .way = 180, .low = -45, .high = 45, .strength = 0.8f}}}},
+                           {}};
+  PadHistory held;
+  SkillSearch search;
+  SkillMoment moment{.facing = 30, .ball_near = true};
+  const auto second = [&](float direction, float strength, uint32_t buttons = 0) {
+    held.add({buttons, {Stick{}, Stick{direction, strength}}});
+    return skill_command_from(held, list, moment, {}, search);
+  };
+  for (int n = 0; n < 20; ++n) CHECK(!second(0, 0, Pad::steady));
+  for (int n = 0; n < 4; ++n) CHECK(!second(300, 1, Pad::steady));   // 90 degrees to the side; the stick has to come back
+  auto found = second(0, 0, Pad::steady);
+  CHECK(found && found->kind == CommandKind::skill && found->skill == 17 && !found->other_side && found->degrees == 300 && found->strength == 127);
+  CHECK(!second(0, 0, Pad::steady));                                 // once
+  for (int n = 0; n < 4; ++n) CHECK(!second(120, 1, Pad::steady));
+  found = second(0, 0, Pad::steady);
+  CHECK(found && found->skill == 17 && found->other_side && found->degrees == 120);
+  for (int n = 0; n < 17; ++n) CHECK(!second(300, 1, Pad::steady));
+  CHECK(!second(0, 0, Pad::steady));                                 // out for too long
+  const auto fresh = [&] {
+    held = {}, search = {};
+    for (int n = 0; n < 20; ++n) CHECK(!second(0, 0));
+  };
+  const auto round = [&](float eighth) {
+    fresh();
+    for (int n = 0; n <= 4; ++n) CHECK(!second(pes::math::wrapped_degrees(30 + eighth * static_cast<float>(n)), 1));
+    return second(0, 0);
+  };
+  fresh();
+  for (int n = 0; n < 4; ++n) CHECK(!second(300, 1));
+  CHECK(!second(0, 0));                                              // without the button
+
+  found = round(45);
+  CHECK(found && found->skill == 20 && found->degrees == 210);       // the way is where the stick was last
+  found = second(0, 0);
+  CHECK(found && found->skill == 20);                                // it counts until its time is over
+  CHECK(!round(-45));                                                // the wrong way round
+  moment.left_footed = true;
+  found = round(-45);
+  CHECK(found && found->skill == 20 && !round(45));                  // mirrored for the left foot
+}
+
+// An order for a kick or a skill move waits for the ball: does he go on as he runs, or does the stick count?
+void waiting() {
+  BallPath ball;
+  const auto lies_at = [&](const Vec3& place, const Vec3& speed) {
+    ball.velocity = speed;
+    for (size_t n = 0; n < ball.points.size(); ++n) ball.points[n].position = place + (static_cast<float>(n) / 54.0f) * speed;
+  };
+  lies_at({1.5f, 0.11f, 0}, {4, 0, 0});
+  WaitingOwner player{.step = {0.06f, 0, 0}, .facing = 90, .height = 1.8f, .on_way = true};
+  CHECK(goes_on_waiting(player, ball, 54));
+  player.on_way = false;
+  CHECK(goes_on_waiting(player, ball, 54));                          // the ball rolls away from him
+  lies_at({1.5f, 0.11f, 0}, {-4, 0, 0});
+  CHECK(!goes_on_waiting(player, ball, 54));                         // and towards him
+  player.on_way = true, player.facing = 60, player.slows_down = true;
+  CHECK(!goes_on_waiting(player, ball, 54));                         // slows down across his facing
+  player.slows_down = false, player.in_skill_move = true;
+  CHECK(!goes_on_waiting(player, ball, 54));
+  player.in_skill_move = false, lies_at({0.8f, 0.9f, 0}, {1, 0, 0});
+  CHECK(!goes_on_waiting(player, ball, 54));                         // a slow ball in the air beside him
+
+  CHECK(!skill_order_ends({.number = 17}, {.action = 4, .own_touch = true}) && skill_order_ends({.number = 17}, {.action = 18, .trick = 63}) && skill_order_ends({.number = 3}, {.action = 4, .own_trap = true}));
+  CHECK(!skill_order_ends({.number = 14}, {.action = 4}) && skill_order_ends({.number = 14}, {.action = 4, .own_touch = true}) && skill_order_ends({.number = 16}, {.action = 4, .walks_on = false}));
+}
 }  // namespace
 
 int main() {
+  gestures();
+  waiting();
   CommandMemory m;
   Commanded player{.place = {10, 0, 0}};
   PlayerOrder o = frame(m, stick(90.9f, 1), player);

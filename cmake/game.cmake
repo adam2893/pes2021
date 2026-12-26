@@ -75,6 +75,7 @@ add_library(pes_game STATIC
   src/game/match/shot.cpp
   src/game/match/skill_choice.cpp
   src/game/match/skill_fit.cpp
+  src/game/match/skill_gestures.cpp
   src/game/match/skill_order.cpp
   src/game/match/through_pass.cpp
   src/game/match/trap.cpp

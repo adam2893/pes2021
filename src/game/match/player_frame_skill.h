@@ -19,7 +19,7 @@ class SkillFrame {
   SkillDecision decide(const SkillOrder& order) { return choose_skill(order, motion_, view_, action_.skill.draw, random_); }
   // Begins it. False: he goes on as he is.
   bool begins(const SkillOrder& order);
-  // One frame of it. `next`: how he would dribble on. `asked_again`: he is asked for a skill move in this frame. In `leaves_for`: the action that takes over;
+  // One frame of it. `next`: how he would dribble on. `asked_again`: the next skill move is ordered already. In `leaves_for`: the action that takes over;
   // a dribble does so in this very frame, and then nothing of him has moved yet.
   PlayerFrame play(const DribbleSituation& dribbling, const DribbleOrder& next, bool asked_again, std::optional<int32_t>& leaves_for);
   bool may_leave(int32_t action) const;

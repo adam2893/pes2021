@@ -79,8 +79,9 @@ class Case:
         m.replace(0x14044E020, lambda e: e.mu.reg_write(UC_X86_REG_XMM0, struct.unpack('<I', struct.pack('<f', self.made['team_frames']))[0]))
         m.mu.ctl_flush_tb()
 
-    def record(self) -> None:
-        """Puts recorders in the place of what a frame of movement asks for: clips, turns, lean. Gestures and the estimate of the way to a stop are left out."""
+    def record(self, watch=None) -> None:
+        """Puts recorders in the place of what a frame of movement asks for: clips, turns, lean. Gestures and the estimate of the way to a stop are left out.
+        watch: how to listen instead; everything runs then (move_live.py)."""
         m, asked = self.m, {}
         self.asked: dict[str, object] = asked
         number = lambda bits: struct.unpack('<f', struct.pack('<I', bits & 0xffffffff))[0]
@@ -96,10 +97,11 @@ class Case:
         recorders = {0x1406F0F70: clip, 0x1406F14E0: run, 0x141EB35A0: spin, 0x141EB56D0: lambda e: asked.update(facing=self.f(m.reg('rdx'))),
                      0x1406FB4C0: lambda e: asked.update(lean=x(UC_X86_REG_XMM1)), 0x1406FB820: lambda e: asked.update(lean_2=x(UC_X86_REG_XMM1)),
                      0x141AF5100: lambda e: asked.update(blended=x(UC_X86_REG_XMM1))}
-        for address in (0x141EB3AE0, 0x1406CBB40, 0x1406D1760, 0x1406F0AA0, 0x1406E5F70): recorders[address] = lambda e: None
-        for address, call in recorders.items(): m.replace(address, call)
-        for address in (0x141EB26F0, 0x141EB3910): m.replace(address, lambda e: asked.update(other=True))     # turns that no state asks for
-        m.replace(0x140708750, lambda e: e.reg('rax', 0))     # nobody moves as a goalkeeper does in front of his goal: not ported
+        for address in (0x141EB26F0, 0x141EB3910): recorders[address] = lambda e: asked.update(other=True)     # turns that no state asks for
+        if watch is None:
+            for address in (0x141EB3AE0, 0x1406CBB40, 0x1406D1760, 0x1406F0AA0, 0x1406E5F70): recorders[address] = lambda e: None
+            recorders[0x140708750] = lambda e: e.reg('rax', 0)     # nobody moves as a goalkeeper does in front of his goal: not ported
+        for address, call in recorders.items(): (watch or m.replace)(address, call)
         m.mu.ctl_flush_tb()
 
     def f(self, at: int) -> float: return struct.unpack('<f', self.m.read(at, 4))[0]

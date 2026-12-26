@@ -635,9 +635,9 @@ void more_of_skill(Packed& f, SkillView& view) {
 }
 // What a skill move keeps, from the action's own data and the action object.
 void skill_memory(const Memory& own, const Memory& a, SkillMemory& m) {
-  own(8, m.trick), own(12, m.number), own(16, m.turn), own.as<int32_t>(20, m.pace), own.as<int16_t>(24, m.row), own.as<uint8_t>(26, m.column), own(27, m.repeats), own.as<uint8_t>(28, m.skipped);
+  own(8, m.trick), own(12, m.number), own(16, m.turn), own.as<int32_t>(20, m.pace), own.as<int16_t>(24, m.row), own(27, m.repeats), own.as<uint8_t>(28, m.skipped);
   own.as<int8_t>(29, m.turns_at), own(30, m.has_ball), own(31, m.took_over), own(36, m.draw), own(48, m.play_speed), own(52, m.strength), own(56, m.touch_facing), own(64, m.facing_after), own(68, m.aim);
-  a(9308, m.step), a(9309, m.step_before);
+  a(9308, m.step), a(9309, m.step_before), a.as<int8_t>(9311, m.column);   // the original's own copy (+26) is not read again after the beginning
 }
 }  // namespace
 
@@ -677,8 +677,6 @@ void run_skill_action(Blocks b) {
   more_of_skill(f, view), more_of_dribble(more, g, with_ball);
   const Memory request(b[1], false), own(b[11], false), object(b[0], false);
   const DribbleOrder next = dribble_order(request, 18);
-  uint8_t goes_through = 0;
-  request(2169, goes_through);
   DribbleMemory last;
   dribble_memory(Memory(b[13], false), object, last);
   SkillMemory m;
@@ -690,7 +688,9 @@ void run_skill_action(Blocks b) {
     request(2132, strength);
     take_skill(c, strength, m);
   }
-  const SkillResult r = skill_frame(m, last, g.before, {.view = view, .dribbling = with_ball, .next = next, .asked_again = next.work == 18, .goes_through = goes_through != 0}, g.random);
+  int32_t ordered = 0;
+  Memory(b[15], false)(36, ordered);
+  const SkillResult r = skill_frame(m, last, g.before, {.view = view, .dribbling = with_ball, .next = next, .asked_again = ordered != 0}, g.random);
   Row out(b[5]);
   const ClipStart c = r.clip.value_or(ClipStart{});
   const auto spin = r.spin.value_or(BodyOrder::Spin{});
@@ -709,6 +709,14 @@ void run_skill_action(Blocks b) {
   dribble_memory(Memory(b[13], true), Memory(b[0], true), last);
   skill_memory(Memory(b[11], true), Memory(b[0], true), m);
   Memory(b[4], true)(0, g.random.state);
+  // A made-up kick for the rule about a ball that somebody else touched: kind, speed, spin, who that was, and the random numbers after it.
+  const Memory foreign(b[15], false);
+  Kick met;
+  int32_t kind = 0, by = 0;
+  foreign(0, kind), foreign(4, met.velocity), foreign(16, met.spin), foreign(28, by);
+  if (r.kick && pes::match::meet_foreign_ball(met, view, g.before, with_ball.clip_speed, m.trick, last.way_before_step, by, g.random)) kind = 13;
+  const Memory after(b[15], true);
+  after(0, kind), after(4, met.velocity), after(16, met.spin), after(32, g.random.state);
 }
 
 namespace {
@@ -870,7 +878,8 @@ void run_follow(Blocks b) {
   const KickTuning kicking = kick_tuning(b[14]);
   const TrapConstants trapping = decode_trap_constants({b[16].data, b[16].size});
   const SkillConstants skills = decode_skill_constants({b[17].data, b[17].size}, {b[11].data, b[11].size});
-  const PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[15].data, b[15].size})};
+  const SkillGestures gestures = decode_skill_gestures({b[18].data, b[18].size}, match.rate);
+  const PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[15].data, b[15].size}), gestures};
   constexpr size_t kCommand = 48;   // of a frame: by the buttons?, kind, degrees, strength, power, flags of the message; the controller; how much the game helps
   Row out(b[12]);
   for (size_t n = 0; n < b[6].size / kCommand; ++n, ++match.frame) {
@@ -881,10 +890,11 @@ void run_follow(Blocks b) {
     now(0, steered), now(4, command.kind), now(8, command.degrees), now(12, command.strength), now(16, command.power), now(20, command.flags), now(24, pad.buttons);
     now(28, pad.sticks[0].direction), now(32, pad.sticks[0].strength), now(36, pad.sticks[1].direction), now(40, pad.sticks[1].strength), now(44, traits.help.level);
     traits.help.by_user = true;
+    if (command.kind == CommandKind::skill) command.skill = std::exchange(command.power, 0), command.other_side = std::exchange(command.flags, 0);
     if (recorded) take_ball(n);
     others(n);
     begin_frame(*state);
-    if (n == 0 && steered) state->commands[i].buttons_before = pad.buttons;
+    if (n == 0 && steered) state->commands[i].buttons_before = pad.buttons, state->users[player < 11 ? 0 : 1].held.add(pad);
     PlayerOrder order;
     const PlayerFrame played = steered ? steer_player_frame(*state, player, pad, traits, match, setting, &order) : command_player_frame(*state, player, command, traits, match, setting, &order);
     if (!recorded) {

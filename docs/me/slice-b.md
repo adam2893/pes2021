@@ -271,7 +271,7 @@ One player dribbles, turns, shoots and scores by buttons, on portable code only:
   button that has the word. A fresh press of through pass takes over from a long pass or a shot that is still asked for (0x1408B20D0).
 - The gauge fills in 0.30 s for passes, 0.25 s for a shot and 0.12 s for a cross (`pes15Test.o`, read from the game's files). A clearance always carries full power, however short the press (0x1408B1490). Long pass becomes a cross near
   the opponents' goal line (0x1408BA240). In the own half the shot button clears the ball.
-- **An order waits** (0x140933450, 0x1409307C0): if he cannot follow a command to kick yet, it is kept, its aim is taken anew in each frame, and the kick begins by itself when he can (19 frames later in one scene). It ends when another player
+- **An order waits** (0x140933450, 0x1409307C0): if he cannot follow a command to kick yet, it is kept, its aim is taken anew in each frame, and the kick begins by itself when he can (19 frames later in one scene). Until then he goes on the way of his present step (B8). It ends when another player
   owns the ball. Through pass and cross are given again in every frame until the touch, so their aim follows the runner, and each time one random number is drawn.
 - Lengths without a receiver, with p the power: short pass 8 + 22 x ramp(p from 0.2 to 0.9) m, long pass 15 + 30 p m, cross 15 + 32 x ramp(0.2 to 1) m, through pass 5 + 20 p m from his own place and pulled inside the pitch.
 - **Exact:** 4,703 made-up frames of the original's own units, four seeds, 0 different (`command_check.py kicks`); 2,957 orders, 0 different within 0.1 mm (`command_check.py aims`). Passes and clearances are equal to the bit; the
@@ -329,7 +329,7 @@ One image, one player; about a quarter of the situations end with a movement, an
 - **Receivers** (slice D): with help on, the original looks for a team mate. The port gives the lengths above.
 - **Trap after a kick** (B7): a steered player who is still near the ball after his kick is asked for action 72. A kick at a ball that has yet to arrive waits for B7 as well.
 - **Super cancel** (0x1408B66B0) lies in the protected area and is not on the approved list. It is reached by a plain press of sprint, so the comparison of the buttons leaves sprint out.
-- The feint of a second kick button (message 0x5B, B8); manual shot and manual through pass as user settings; the pause of 0.1 and 0.2 s before kick buttons open after a change; the body's height in jumps; movements with two touches.
+- Manual shot and manual through pass as user settings; the pause of 0.1 and 0.2 s before kick buttons open after a change; the body's height in jumps; movements with two touches.
 - **Behavioural:** the speed of the foot at the touch is 20 m/s instead of the joint's own (0x1406E6D10). It only counts for a moving ball while the foot is slower than 20 km/h against the body.
 
 **Planted faults** in the search for a movement (every sixth number changed, 900 situations): noticed 92 of 326. Most of the others are limits of types that the situations never reach.
@@ -340,7 +340,7 @@ kick: the player is asked for action 72 while the ball leaves, see "Not ported")
 
 ### B7 receiving and trapping
 
-**In work.** Done: the whole decision, from "does he take this ball at all" to the movement he takes it with. Not yet: the movement itself in play, the touch, the request, going on after it.
+Any ball that comes to the player: a pass, a rebound, his own kick. He decides whether and how to take it, moves to it, touches it and goes on.
 
 **The decision** (`trap.cpp`, `trap_choice.cpp`, `trap_clips.cpp`, `trap_fit.cpp`, `trap_search.cpp`; the original's 0x14079A470, class `match::anime::action::Trap`, table 0x1425E1ED0)
 
@@ -362,7 +362,79 @@ kick: the player is asked for action 72 while the ball leaves, see "Not ported")
 One image, one player. In 144 of 1,200 situations of the last row he comes out of a stagger, which is not ported; they are left out. 117 of the 1,056 end with a movement. Earlier versions of the port passed more situations of the single
 rules (fit 2,351, clip 4,000, fill 1,500). A longer run of the whole decision found four faults that the shorter ones had not: a whole number read as a fraction, the case of a ball about to leave the pitch, and two in the checker.
 
+**Whether a steered player may take a loose ball, and how he wants to go on** (`trap_order.cpp`, 0x1409F8220): 2,100 made-up situations equal. A kick on its way is finished first, his own last touch and a pass that has just left him do not count,
+and after a deflection he needs a moment, less with good alertness. "Go on" follows the pace of the way he is on, not his own speed.
+
+**The movement in play** (`player_trap.cpp`, 0x140797CD0): he is drawn to the place of the touch, may look once more for a better movement before it, turns with the ball, and leaves for a dribble or a run as soon as the movement lets him.
+
+**The touch** (`trap_touch.cpp`, 0x14079BD10): where he means to send the ball, the speed and spin that bring it there, and his mistake, by ball control, foot, pace and height of the ball. 396 made-up touches equal, random numbers included. After it the foot for his next
+touch is drawn anew, as after every touch (0x1406E47A0).
+
+**In running frames** (`trap_live.py`: two moments in which a pass arrives, 24 made-up ways of holding the sticks): 687 calls compared, 686 equal; the other one was a reading fault of the checker.
+
+- **Behavioural:** whether the ball is reached is judged from the place where the clip has it, within the original's reach for that part of the body; the original asks the posed body.
+- **Not ported:** kinds of traps other than the usual one (`missing`), being pushed while he waits for the ball, and leaving the trap with a long touch at a sprint (`missing`).
 - **Input until the other players decide for themselves:** the original asks how soon each opponent could be at the ball (`TrapView::Other::frames_to_ball`, 0x14092ED30). It comes from the match's own estimate (slices C and D); until then nobody is near.
+
+### B8 skill moves
+
+A user's gestures become a skill move in five steps: gesture, command, waiting order, movement, touches.
+
+**Which gesture asks for which move** (`skill_gestures.cpp`; the original's think unit `Feint`, 0x1408B5400)
+
+- The gestures are data of the game: the section `feintCommand.o` of `constant_match` names them in clear text (`FEINT_KIND_ROULETTE`, `COMMAND_STICK_R`, `COMMAND_PAD_PUSH_PULL`, ...). 35 rows, 25 of them switched on. A changed
+  file changes the controls without a new build. The form the running game makes of the table was found in a memory image; all 25 agree with what the port reads (kinds, frames, ways, strengths).
+- A row has up to six steps: a button or a stick held, moved out, let go, moved out and back, at rest, or turned in a circle, each with a time and a way counted from where the player faces. The search goes from the last step to the first through what the
+  user held in the last 100 frames; the first row that fits counts. For a left-footed player the ways are mirrored; some moves exist for both sides.
+- A user can choose simple commands in the settings. Then only a few rows count. The name of this setting is probable.
+- Step overs and moves without a touch need a ball that is his, lies still or rolls on ahead of him. The slide with a rabona needs a player who stands.
+
+**What the command does** (`skill_order.cpp`)
+
+- The command goes out as message 0x5C with way, strength, number and side, before the kick buttons are asked. A kick button pressed in the same frame loses its word.
+- An order he cannot follow at once waits, like one to kick. A user's order has no limit of time: it ends when a new order to kick comes, when another player has the ball, when the last touch of the ball was his own trap, and in some falls (0x1409323D0). The
+  limit of 10 match frames (54 during a trap) that the first reading gave is for orders of the computer.
+- **While an order waits he goes on the way of his present step** at running pace, whatever the stick says, and changes no step before the touch (0x1409F72C0; request number 7, manner 2). The stick counts again when a high ball is at his feet, when the ball
+  rolls towards him, when he slows down facing elsewhere, and in a skill move. This holds for orders to kick (B6), too; no recording had shown it, because every kick in them began at once.
+- An order that waits is not changed by another one, with three exceptions: a through pass takes over from a long pass, a cross and a shot, a kick feint from any kick, and a kick from any skill move.
+- Number 14 is no movement of its own but a manner of dribbling: steps on the ball at sprinting pace, the way the stick points, until his next touch or until the stick is let go. Numbers 15 and 16 become the same when no opponent is there to be passed.
+- **Feinting a kick:** short pass, pressed anew while another kick has the word, sends message 0x5B (`ThinkUnitKickFeint`). The order is skill move 12, with the power of the kick as its strength; the kick's order ends. A fresh press of any kick button may take
+  over from it. The flags of the kick (steady, lifted, manual, ...) go with it; after a clearance there are none.
+- An order to kick keeps its word while the touch of a skill move is still ahead (0x1408B35A0).
+
+**Which movement answers** (`skill_choice.cpp`, `player_skill*.cpp`, `skill_fit.cpp`; 0x1407DD700, 0x1407DDD10)
+
+- A command and a side give a trick, from a table in the original's code. The short commands (0 to 7) draw one at random by the way that is asked for, and the draw is remembered, so that the same gesture gives the same trick again. Player skills and the
+  weaker foot exchange tricks.
+- The trick and how he moves (stands, runs, sprints, turned) give the row of the clip table. The way is brought into what the trick can do. The movement must meet the ball; parts of its beginning may be left out for that.
+
+**How it is played** (`player_frame_skill.cpp`; 0x1407D2630)
+
+- A touch before the last one plays the ball to where the next one meets it. The last one plays it to the next step of the dribble, with a length by trick, tight possession and chance.
+- Step overs can be repeated and may be left before the touch. In the frame he leaves a trick the next action has begun.
+- While the ball is his the stick does not end a movement with several touches; it runs to its own end or until he can begin to dribble. Without the ball the stick takes him away at each later way out.
+- When somebody else touched the ball less than 20/60 s ago, a movement with one touch only passes the ball: his foot goes there, the ball rolls on.
+- A trick straight at a ball that somebody else touched (numbers 12, 49, 50, 67, 68, 71, 72, 93, 94, 103, 104, 107 to 114) is met less well the faster the ball comes; tight possession and the skill for steps on the ball help. If it is much too
+  fast the touch counts as a bad one (0x1407D6DA0).
+- **Every touch of a player** draws his next foot anew, with two random numbers (0x1406E47A0). The port did this for the dribble only; it now holds for traps and skill moves, too (`keep_ball`).
+
+| comparison with the original, image s5, one player | equal | different |
+|---|---|---|
+| gestures to commands (`command_check.py gestures`), four seeds, frames | 5,693 | 0 |
+| commands to orders (`command_check.py skills`), within 0.00003 degrees | 1,500 | 0 |
+| kick buttons with feints and kicks during a skill move (`command_check.py kicks`), three seeds, frames | 4,800 | 0 |
+| which movement answers (`skill_check.py`) | 7,400 | 0 |
+| frames of the movement with its touches (`skill_play_check.py`), four seeds | 5,915 | 0 |
+| one whole skill move in play, from the same message (`player_follow.py`, recordings msg_1 and msg_2) | 80 of 80 frames the same clip, 0.1 cm, touches in the same frames | |
+
+In the made-up frames the move begins from a recorded moment with a real clip, but the surroundings are made up; in about two of a hundred cases the dribble that follows hands on to an action that is not ported, and those frames are not
+compared. What the second record of the touch log stands for (0x1806FC, asked by the rule for a ball that somebody else touched) is not established: it equalled the last touch wherever it was looked at (**probable**).
+
+**Not ported, and what it means**
+
+- Two of the actions a skill order can lead to: a slide with the ball (5, `SlideDribble`) and movements from the data-driven table (93, `AnimeDataDriven`). The port says so (`missing`) and he goes on dribbling.
+- Switches of `command.o` for the steps on the ball (off in the game's own file).
+- Opponents: tricks that go past one never find one here (slice C).
 
 ### Early question: 0x1406F19F0
 

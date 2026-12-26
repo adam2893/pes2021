@@ -42,7 +42,7 @@ enum class CommandKind : int32_t {
   second_stick = 68,
   dribble = 70, dribble_sprint = 71, dribble_steady = 74,
   long_pass = 80, short_pass = 82, through_pass = 83, shoot = 85, cross = 87, clear = 88,
-  skill = 92
+  kick_feint = 91, skill = 92
 };
 
 struct PlayerCommand {
@@ -53,6 +53,7 @@ struct PlayerCommand {
   int32_t power = 0, flags = 0;  // of a kick: 0 to 127, and KickFlag
   int32_t skill = 0, other_side = false;  // of a skill move: SkillCommand
   bool kicks() const { return kind >= CommandKind::long_pass && kind <= CommandKind::clear; }
+  bool tricks() const { return kind == CommandKind::kick_feint || kind == CommandKind::skill; }
   float share() const { return static_cast<float>(strength) / 127.0f; }
 };
 
@@ -85,10 +86,12 @@ struct CommandMemory {
   uint32_t buttons_before = 0;
   KickPress kick;
   PlayerCommand waiting;                 // the command to kick that he has not been able to follow yet
-  SkillOrder skill;                      // the same for a skill move: the last one, and for how many frames it has waited; -1: it does not
-  int32_t skill_waited = -1;
+  SkillOrder skill;                      // the same for a skill move: the last one,
+  int32_t skill_waits = false;           // and whether it still waits
+  int32_t on_way = false;                // what he was asked to do in the frame before led him somewhere,
+  Vec3 way_end;                          // to here
 };
-static_assert(sizeof(KickPress) == 12 * sizeof(int32_t) && sizeof(CommandMemory) == 8 * sizeof(int32_t) + sizeof(Vec3) + 3 * sizeof(float) + sizeof(KickPress) + 8 * sizeof(int32_t) + sizeof(SkillOrder) + sizeof(int32_t));
+static_assert(sizeof(KickPress) == 12 * sizeof(int32_t) && sizeof(CommandMemory) == 10 * sizeof(int32_t) + 2 * sizeof(Vec3) + 3 * sizeof(float) + sizeof(KickPress) + 8 * sizeof(int32_t) + sizeof(SkillOrder));
 
 // The command that the sticks give to the player under the cursor in this frame.
 PlayerCommand command_from(const Pad& pad, bool with_ball, CommandMemory& memory);
@@ -112,6 +115,22 @@ struct PlayerOrder {
   std::optional<TrapOrder> trap;  // he takes the ball as soon as he can, and this is what he wants from it; also while he does it
 };
 PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, CommandMemory& memory);
+
+// The owner of the ball while an order to kick or for a skill move waits.
+struct WaitingOwner {
+  Vec3 place;
+  Vec3 step;                  // of the frame before
+  float facing = 0;
+  float height = 0;           // metres
+  bool in_skill_move = false;
+  bool slows_down = false;    // dribble_class() is 5
+  bool on_way = false;        // CommandMemory::on_way
+};
+// Whether he then goes on the way of his present step, whatever the sticks say; otherwise they count. 0x1409F72C0. Not included: a ball that lies still by a rule
+// of the match, and restarts.
+bool goes_on_waiting(const WaitingOwner& player, const BallPath& ball, float rate);
+// ... and what he is asked to do then. 0x1405141F0 with the parts of 0x1426307F0
+void ask_to_go_on(PlayerOrder& order, const Vec3& place, float way);
 
 // How a player stands and steps without the ball: more upright the further away it is. `before` is his style so far.
 int32_t style_at(float squared_to_ball, int32_t before);

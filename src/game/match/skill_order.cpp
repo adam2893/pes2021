@@ -39,8 +39,8 @@ SkillOrder skill_order(const SkillCommand& command, const SkillAsker& who) {
       order.aim = order.undirected ? direction(who.place, who.goal) : way;
       break;
     case 20: case 22: case 23: order.aim = within(135.0f, facing, way); break;
-    case 28: order.aim = within(5.0f, wrapped_sum(facing, 45.0f), way); break;
-    case 29: order.aim = within(5.0f, wrapped_sum(facing, -45.0f), way); break;
+    case 28: order.aim = within(5.0f, wrapped_sum(facing, -45.0f), way); break;
+    case 29: order.aim = within(5.0f, wrapped_sum(facing, 45.0f), way); break;
     case 30: order.aim = within(50.0f, wrapped_sum(facing, other ? -44.5f : 44.5f), way); break;
     case 31: order.aim = wrapped_sum(facing, aside); break;
     case 34: order.aim = within(10.0f, wrapped_sum(facing, aside), way); break;
@@ -63,6 +63,11 @@ SkillAnswer answer_skill(const SkillOrder& order, const std::optional<SkillDecis
   return (reason == 2 || reason == kSkillNoClip) && with_ball ? SkillAnswer::dropped : SkillAnswer::waits;
 }
 
-int32_t skill_waits(int32_t action, float rate) { return action == kTrap ? static_cast<int32_t>(rate) : 10; }
+bool skill_order_ends(const SkillOrder& order, const WaitingSkill& now) {
+  constexpr int32_t kStaggers = 15, kJostles = 72, kSkill = 18;
+  if (now.own_trap || now.action == kStaggers || now.action == kJostles || (is_open_play_kick(now.action) && now.own_touch)) return true;
+  if (order.number == 14 || order.number == 16) return now.own_touch || !now.walks_on || now.steadily;
+  return order.number == 17 && now.action == kSkill && (now.trick == 63 || now.trick == 64 || now.trick == 137 || now.trick == 138);
+}
 
 }  // namespace pes::match

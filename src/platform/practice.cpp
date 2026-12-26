@@ -47,8 +47,9 @@ Practice::Practice(const std::string& data_dir, const PlayerTraits& traits, uint
     : traits_(traits), files_(mounted(data_dir)), player_tuning_(files_, "constant_player"), match_tuning_(files_, "constant_match"),
       animation_(anim::load_animation_data(files_, read_clip_names(data_dir + "/../PES2021.exe"))), moving_(decode_move_constants(player_tuning_["freemove.o"])),
       dribbling_(decode_dribble_constants(player_tuning_["dribble.o"])), trapping_(decode_trap_constants(player_tuning_["trap.o"])),
-      skills_(decode_skill_constants(player_tuning_["feint.o"], player_tuning_["dribble.o"])), kicking_(kick_tuning(match_tuning_, player_tuning_)),
-      ground_(files_, match_tuning_, kPitch), setting_{animation_, moving_, dribbling_, trapping_, skills_, ground_.ball, ground_.stadium.world, kicking_, decode_kick_gauge(match_tuning_["pes15Test.o"])},
+      skills_(decode_skill_constants(player_tuning_["feint.o"], player_tuning_["dribble.o"])),
+      gestures_(decode_skill_gestures(match_tuning_["feintCommand.o"], kRate)), kicking_(kick_tuning(match_tuning_, player_tuning_)),
+      ground_(files_, match_tuning_, kPitch), setting_{animation_, moving_, dribbling_, trapping_, skills_, ground_.ball, ground_.stadium.world, kicking_, decode_kick_gauge(match_tuning_["pes15Test.o"]), gestures_},
       match_{.pitch = kPitch, .rate = kRate}, state_(std::make_unique<MatchState>()) {
   state_->random[kPlayer] = MatchRandom{seed};
 }
@@ -58,6 +59,7 @@ void Practice::place_player(const Vec3& place, float facing) {
   state_->bodies[kPlayer] = {}, state_->actions[kPlayer] = {}, state_->commands[kPlayer] = {};
   motion.position = motion.position_before = place, motion.facing = motion.body_facing = motion.way = facing;
   motion.state = MoveState::standing;
+  state_->users = {};
 }
 
 void Practice::place_ball(const Vec3& place, bool his) {
@@ -68,11 +70,12 @@ void Practice::place_ball(const Vec3& place, bool his) {
 
 PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order) {
   begin_frame(*state_);
-  const PlayerFrame played = steer_player_frame(*state_, kPlayer, pad, traits_, match_, setting_, order);
+  MoveMatch match = match_;
+  match.frame = static_cast<int32_t>(state_->frame);
+  const PlayerFrame played = steer_player_frame(*state_, kPlayer, pad, traits_, match, setting_, order);
   const PlayerMovement& motion = state_->motion[kPlayer];
   ground_.around.players[kPlayer] = {.may_touch = true, .x = motion.position.x, .z = motion.position.z, .height = traits_.height / 100.0f, .action = static_cast<uint8_t>(state_->actions[kPlayer].kind)};
   finish_ball_frame(*state_, ground_.stadium, ground_.around);
-  ++match_.frame;
   return played;
 }
 

@@ -28,6 +28,7 @@
 #include "match/restart_kicks.h"
 #include "match/set_piece.h"
 #include "match/shot.h"
+#include "match/skill_order.h"
 
 namespace {
 using namespace pes::match;
@@ -913,6 +914,41 @@ void run_commands(Blocks b) {
     Memory(b[1], true)(at, message);
   }
 }
+// One user, frame after frame: buttons, sticks, his player's facing, then as int32: left-footed, ball near, stands, the short commands only, action, frames
+// since the touch; the commands for skill moves (kind, degrees, number, side) and how far back the next search looks; feintCommand.o; feint.o; dribble.o.
+// Input: number, side, way, strength, facing, place, goal, whether he has a way, its end, the user's setting, frame. Result: number, side, undirected, aim.
+void run_skill_orders(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += 16) {
+    SkillCommand command{.number = in.next<int32_t>()};
+    command.other_side = in.next<int32_t>() != 0, command.direction = in.next<float>(), command.strength = in.next<float>();
+    SkillAsker who;
+    who.facing = in.next<float>(), who.place = in.next<Vec3>(), who.goal = in.next<Vec3>();
+    const bool goes = in.next<int32_t>() != 0;
+    const Vec3 end = in.next<Vec3>();
+    if (goes) who.on_way_to = end;
+    who.controls = in.next<int32_t>(), who.frame = in.next<int32_t>();
+    SkillOrder order = skill_order(command, who);
+    int32_t asked[] = {order.number, order.other_side, order.undirected};
+    Memory out(b[1], true);
+    out(at, asked), out(at + 12, order.aim);
+  }
+}
+void run_gestures(Blocks b) {
+  Packed in(b[0]);
+  UserInput user;
+  const SkillGestures gestures = decode_skill_gestures({b[2].data, b[2].size}, 54.0f);
+  const SkillConstants constants = decode_skill_constants({b[3].data, b[3].size}, {b[4].data, b[4].size});
+  for (size_t at = 0; at < b[1].size; at += 24) {
+    user.held.add(in.next<Pad>());
+    SkillMoment moment{.facing = in.next<float>()};
+    moment.left_footed = in.next<int32_t>() != 0, moment.ball_near = in.next<int32_t>() != 0, moment.stands = in.next<int32_t>() != 0, moment.one_stick = in.next<int32_t>() != 0;
+    moment.action = in.next<int32_t>(), moment.frames_since_touch = in.next<int32_t>();
+    const PlayerCommand c = skill_command_from(user.held, gestures, moment, constants, user.search).value_or(PlayerCommand{});
+    int32_t said[] = {static_cast<int32_t>(c.kind), c.degrees, c.skill, c.other_side, user.search.frames, user.search.frames_steps_on};
+    Memory(b[1], true)(at, said);
+  }
+}
 // One user whose player has the ball, frame after frame: buttons, sticks, place (x, z), facing, side, action with its frame and touch, whether an order
 // waits; the commands to kick; pitch; the seconds of the gauge.
 void run_kick_buttons(Blocks b) {
@@ -927,7 +963,9 @@ void run_kick_buttons(Blocks b) {
     KickMoment moment{.owner = true, .may_kick = true, .facing = in.next<float>()};
     const float side = in.next<float>();
     moment.forward = side * x, moment.crosses = crosses_from({x, 0, z}, side, pitch);
-    moment.action = in.next<int32_t>(), moment.clip_frames = in.next<int32_t>(), moment.touch_frame = in.next<int32_t>(), moment.waits = in.next<int32_t>() != 0;
+    moment.action = in.next<int32_t>(), moment.clip_frames = in.next<int32_t>(), moment.touch_frame = in.next<int32_t>();
+    const int32_t more = in.next<int32_t>();   // 1: an order waits, 2: his skill move is not the pretended kick
+    moment.waits = (more & 1) != 0, moment.pretends = moment.action == kSkillMove && (more & 2) == 0;
     const PlayerCommand c = kick_command_from(pad, moment, gauge, 54.0f, press, before);
     before = pad.buttons;
     int32_t said[] = {static_cast<int32_t>(c.kind), c.degrees, c.strength, c.power, c.flags};
@@ -1135,10 +1173,12 @@ const std::map<std::string, Entry> kFunctions{
     {"move", {7, run_move}},
     {"move_frame", {7, run_move_frame}},
     {"commands", {2, run_commands}},
+    {"skill_gestures", {5, run_gestures}},
+    {"skill_orders", {2, run_skill_orders}},
     {"kick_buttons", {4, run_kick_buttons}},
     {"kick_orders", {5, run_kick_orders}},
     {"orders", {2, run_orders}},
-    {"follow", {17, run_follow}},
+    {"follow", {19, run_follow}},
     {"dribble", {11, run_dribble}},
     {"kick_situation", {13, run_kick_situation}},
     {"kick_fit", {23, run_kick_fit}},
@@ -1146,7 +1186,7 @@ const std::map<std::string, Entry> kFunctions{
     {"kick_action", {25, run_kick_action}},
     {"trap", {13, run_trap}},
     {"trap_action", {15, run_trap_action}},
-    {"skill_action", {15, run_skill_action}},
+    {"skill_action", {16, run_skill_action}},
     {"trap_touch", {18, run_trap_touch}},
     {"trap_orders", {5, run_trap_orders}},
     {"skill", {13, run_skill}},

@@ -64,7 +64,7 @@ PlayerCommand command_from(const Pad& pad, bool with_ball, CommandMemory& memory
     if (moves && (starts || !second)) memory.second_only = false;
     else if (second && !moves) memory.second_only = true;
   }
-  if (flick) memory.stick = 1, memory.second_only = true;  // the skills this can ask for are not here yet (B8)
+  if (flick) memory.stick = 1, memory.second_only = true;
   if (memory.stick == 0 || memory.stick == 3 || (with_ball && memory.stick == 1 && !flick)) return {};
 
   const Stick& stick = pad.sticks[memory.second_only ? 1 : 0];
@@ -79,7 +79,7 @@ PlayerCommand command_from(const Pad& pad, bool with_ball, CommandMemory& memory
 }
 
 PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, CommandMemory& memory) {
-  const bool as_before = command.kicks() || command.kind == CommandKind::keep || command.kind == CommandKind::skill;   // until he can do it
+  const bool as_before = command.kicks() || command.kind == CommandKind::keep || command.tricks();   // until he can do it
   Pace pace = as_before ? Pace{} : pace_of(command);
   if (!player.with_ball) pace = unhindered(pace);
   if (as_before) {
@@ -102,6 +102,28 @@ PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, Co
   move.target = memory.has_way ? memory.target : player.place;
   if (memory.has_way) move.speed = memory.speed, move.kmh = memory.kmh;
   return order;
+}
+
+bool goes_on_waiting(const WaitingOwner& player, const BallPath& ball, float rate) {
+  constexpr float kHigh = 0.6f, kNear = 1.0f, kSlowBall = 10.0f, kMoves = 0.69444442f, kAside = 20.0f, kInItsWay = 0.8f;
+  if (player.in_skill_move) return false;
+  if (player.slows_down && level(player.step, {}) >= kMoves / rate && angle(math::direction_degrees(player.step), player.facing) > kAside) return false;
+  const Vec3& now = ball.point(0).position;
+  const bool rises = now.y > kHigh || ball.point(10).position.y > kHigh || ball.point(20).position.y > kHigh;
+  if (rises && level(player.place, now) <= kNear && level(ball.velocity, {}) * 3.6f < kSlowBall && player.height >= now.y) return false;
+  if (player.on_way) return true;
+  // The ball rolls towards him.
+  const Vec3 from_ball = math::turned(player.place - now, -math::direction_degrees(ball.velocity));
+  return !(std::fabs(from_ball.x) < kInItsWay && from_ball.z > 0.0f && from_ball.z < level(ball.point(static_cast<int>(rate)).position, now));
+}
+
+void ask_to_go_on(PlayerOrder& order, const Vec3& place, float way) {
+  constexpr int32_t kRuns = 3;
+  constexpr float kRunningKmh = 16.0f;
+  order.action = 4, order.close = false, order.manner = 2;
+  order.move.look_elsewhere = false, order.move.speed = kRuns, order.move.kmh = kRunningKmh;
+  order.move.target = place;
+  go(order.move.target, way, kReach);
 }
 
 int32_t style_at(float squared_to_ball, int32_t before) {

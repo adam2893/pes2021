@@ -98,10 +98,17 @@ void SkillPlay::turn_on() {
   result.spin = {.to = math::wrapped_degrees(m.facing_after), .frames = clip_frames(left) + 1};
 }
 
+// 0 when he can begin to dribble, else the reason why not.
+int32_t SkillPlay::may_dribble() const {
+  const Vec3 step = now.last_step();
+  const float kmh = kmh_from(std::sqrt(step.z * step.z + step.x * step.x), rate());
+  return DribbleRules(next, d, p, around.dribbling, random).can_begin(asked_way(), kmh >= 22.0f ? 4 : kmh >= 5.0f ? 3 : 0, false);
+}
+
 // He cannot begin to dribble in the usual way: he does so all the same when the ball lies well.
 bool SkillPlay::dribbles_on(int32_t reason, int32_t leave, int32_t turned, int32_t last_touch, float distance) const {
   if (now.clip == 1078 || !one_of(reason, {3, 5, 6, 8, 11, 12})) return false;
-  const float off = std::fabs(math::turn(p.facing, asked_way()));
+  const float off = std::fabs(math::turn(p.facing, level_squared(p.position, next.look_at) == 0.0f ? p.facing : direction(p.position, next.look_at)));
   const float reach = off > 11.25f && played() <= turned ? 0.4f : 0.7f;
   if (played() < turned && !(m.column == 9 && played() > last_touch + 1) && !(off < 11.25f && std::fabs(math::turn(p.facing, direction(now.ball_in(0), now.ball_in(1)))) < 22.5f) &&
       !(leave <= played() && reach > distance))
@@ -132,7 +139,8 @@ void SkillPlay::one_touch() {
   if (plays_ball() && passes(meets)) {
     result.touches = true;
     result.meets = s.match.touch_player == s.player || s.match.frame - s.match.touch_frame > now.frames(20.0f);
-    if (!(m.trick >= 107 && m.trick <= 110) && m.trick != 113 && m.trick != 114) result.kick = touch_on();
+    // A ball that somebody else touched a moment ago he only passes.
+    if (result.meets && !(m.trick >= 107 && m.trick <= 110) && m.trick != 113 && m.trick != 114) result.kick = touch_on();
     result.touch = touch() + 1;
   }
 
@@ -160,8 +168,8 @@ void SkillPlay::several_touches() {
   const int32_t turned = now.turn_angle() == 0.0f ? leave : now.turn_to();
   const int32_t out = now.clip == 981 ? leave : now.blend_out();
 
-  bool goes = false;
-  if (!around.goes_through && next.speed > 0.0f && (next.work == kMoves || next.work == kDribbles))
+  bool goes = false;                  // without the ball the stick takes him away at each later way out
+  if (!now.owner() && next.speed > 0.0f && (next.work == kMoves || next.work == kDribbles))
     for (size_t n = 1; n < now.cancels(); ++n) goes = goes || (now.cancel_frame(n) <= played() && now.cancel_frame(n) > 0);
 
   if (plays_ball() && passes(meets)) {
@@ -235,7 +243,7 @@ bool SkillPlay::repeat() {
   if (ball.y > kHighestBall) return false;
   const ReachResult r = rule.fits(m.trick, clip, ball, m.touch_facing, in);
   if (!r.reaches && !((r.reason == 6 || r.reason == 5) && now.owner())) return false;
-  m.column = 9, d.turn_class = 9, m.aim = m.touch_facing;
+  m.column = 9, d.turn_class = 9;
   draw_to_ball(clip, in, ball);
   result.clip = ClipStart{.clip = clip.clip, .mirrored = clip.mirrored, .fade = 0.2f, .speed = m.play_speed, .from = 0.05f};
   result.touch = 0;
@@ -298,7 +306,7 @@ bool SkillPlay::turn_out(int32_t column, float turn) {
   }
   if (m.step == SkillStep::on_the_spot && around.asked_again) return false;
   if (!r.reaches && !((r.reason == 6 || r.reason == 5) && now.owner())) return false;
-  m.column = column, d.turn_class = static_cast<int8_t>(column), m.aim = aim;
+  m.column = column, d.turn_class = static_cast<int8_t>(column);
   start(clip, begins, in, ball, kept, static_cast<float>(in) / rate());
   result.way = math::wrapped_degrees(aim);
   enter(SkillStep::out_of_steps);

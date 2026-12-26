@@ -67,6 +67,7 @@ class Practice {
   void place_ball(const Vec3& place, bool his = false);
   PlayerFrame frame(const Pad& pad, PlayerOrder* order = nullptr);
   const MatchState& state() const { return *state_; }
+  void restore(const MatchState& state) { *state_ = state; }
   const Ground& ground() const { return ground_; }
 
  private:
@@ -78,10 +79,11 @@ class Practice {
   const DribbleConstants dribbling_;
   const TrapConstants trapping_;
   const SkillConstants skills_;
+  const SkillGestures gestures_;
   const KickTuning kicking_;
   Ground ground_;
   const PlayerSetting setting_;
-  MoveMatch match_;
+  const MoveMatch match_;                 // what never changes; the frame is the state's
   const std::unique_ptr<MatchState> state_;
 };
 

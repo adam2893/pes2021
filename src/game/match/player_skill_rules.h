@@ -33,7 +33,7 @@ class SkillPlay {
   float body() const { return s.height / 180.0f; }
   int32_t played() const { return now.played(); }
   int32_t touch() const { return around.dribbling.touch; }  // number of the next one
-  bool passes(int32_t frame) const { return comes_past(frame, around.dribbling.clip_seconds, around.dribbling.clip_speed, rate()); }  // 0x1406EC260
+  bool passes(int32_t frame) const { return comes_past(frame, around.dribbling.clip_seconds, m.play_speed, rate()); }  // 0x1406EC260
   int32_t clip_frames(int32_t match_frames) const { return static_cast<int32_t>(static_cast<float>(match_frames) / m.play_speed + 0.5f); }  // at his play speed
   float asked_way() const { return level_squared(p.position, next.target) == 0.0f ? p.facing : direction(p.position, next.target); }
   bool plays_ball() const { return m.has_ball || m.took_over; }
@@ -56,7 +56,7 @@ class SkillPlay {
   bool repeat();                      // 0x1407D5AE0
   bool turn_out(int32_t column, float turn);  // 0x1407D5EB0
   int32_t turned_out_row() const;     // the other half of 0x1407DBA00
-  int32_t may_dribble() const { return DribbleRules(next, d, p, around.dribbling, random).can_begin(asked_way(), s.speed_class, false); }
+  int32_t may_dribble() const;        // 0x1407BA840 out of this action
   bool dribbles_on(int32_t reason, int32_t leave, int32_t turned, int32_t last_touch, float distance) const;
   void turn_to_ball();
 

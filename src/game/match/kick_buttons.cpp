@@ -37,6 +37,19 @@ class Pressed {
   Pressed(const Pad& pad, const KickMoment& moment, const KickGauge& gauge, float rate, KickPress& press, uint32_t before)
       : pad_(pad), m_(moment), gauge_(gauge), rate_(rate), press_(press), fresh_(pad.buttons & ~before) {}
 
+  // The unit KickFeint, 0x14260DDA8: the button for a short pass while another kick is asked for. He pretends to kick, with the power
+  // and the flags of the other one; a clearance has full power and none.
+  PlayerCommand pretend() {
+    const bool clears = press_.kick == CommandKind::clear;
+    press_ = {.kick = CommandKind::kick_feint, .gauge = clears ? 1.0f : press_.gauge, .flags = clears ? 0 : press_.flags, .order = KickPress::sent, .given = CommandKind::kick_feint};
+    store();
+    return {.kind = press_.kick, .degrees = press_.sent_degrees, .strength = press_.sent_strength, .power = static_cast<int32_t>(press_.sent_power * 127.0f) & 0xFF, .flags = press_.sent_flags};
+  }
+  void settle_feint() {
+    press_.order = KickPress::taken;
+    if (!m_.waits && !m_.meets_ball()) press_ = {};
+  }
+
   // `instead`: the button takes over from another one.
   PlayerCommand ask(const Button& b, bool instead) {
     if (press_.kick == b.kick) settle();
@@ -58,19 +71,20 @@ class Pressed {
     return {.kind = out, .degrees = press_.sent_degrees, .strength = press_.sent_strength, .power = static_cast<int32_t>(power() * 127.0f) & 0xFF, .flags = press_.sent_flags};
   }
 
- private:
-  // 0x1408B35A0: a command reaches the player within a frame, and is done with when he neither waits to follow it nor has the ball still to meet.
-  void settle() {
-    if (press_.order == KickPress::sent) press_.order = KickPress::taken;
-    const bool over = press_.order == KickPress::taken ? !m_.waits && !(m_.kicks() && m_.touch_frame >= std::max(m_.clip_frames, 1)) : m_.other_touched;
-    if (over) press_ = {};
-  }
-
   bool may_start(const Button& b) const {
     if ((fresh_ & b.button) == 0) return false;
     if (b.kick == CommandKind::shoot) return m_.forward >= 0.0f;
     if (b.kick == CommandKind::clear) return m_.forward < 0.0f;
     return true;
+  }
+
+ private:
+  // 0x1408B35A0: a command reaches the player within a frame, and is done with when he neither waits to follow it nor has the ball still to meet.
+  // The original keeps it in actions 35, 65 and 66 as well, which are not ported.
+  void settle() {
+    if (press_.order == KickPress::sent) press_.order = KickPress::taken;
+    const bool over = press_.order == KickPress::taken ? !m_.waits && !m_.keeps_the_word() : m_.other_touched;
+    if (over) press_ = {};
   }
 
   // 0x1408AC7A0
@@ -184,15 +198,21 @@ PlayerCommand kick_command_from(const Pad& pad, const KickMoment& moment, const 
   Pressed pressed(pad, moment, gauge, rate, press, buttons_before);
   const auto open = [&](CommandKind kick) { return moment.owner || open_after(kick, moment, rate); };
   const auto gives_way = [](CommandKind kick) { return kick == CommandKind::long_pass || kick == CommandKind::shoot; };   // to the through pass, 0x1408B20D0
-  const bool fresh_through = (pad.buttons & ~buttons_before & Pad::through_pass) != 0;
+  const uint32_t fresh = pad.buttons & ~buttons_before;
+  const bool fresh_through = (fresh & Pad::through_pass) != 0;
+  if (press.kick != CommandKind::none && press.kick != CommandKind::short_pass && press.kick != CommandKind::kick_feint && (fresh & Pad::short_pass) != 0) return pressed.pretend();
+  if (press.kick == CommandKind::kick_feint) {
+    pressed.settle_feint();
+    if (press.kick != CommandKind::none && (fresh & (Pad::short_pass | Pad::long_pass | Pad::shoot | Pad::through_pass)) == 0) return {};
+  }
   PlayerCommand out;
   const auto ask = [&](const Button& b) {
-    const bool instead = b.kick == CommandKind::through_pass && fresh_through && gives_way(press.kick);
+    const bool instead = (b.kick == CommandKind::through_pass && fresh_through && gives_way(press.kick)) || (press.kick == CommandKind::kick_feint && pressed.may_start(b));
     if (instead) press = {};
     if (const PlayerCommand said = pressed.ask(b, instead); out.kind == CommandKind::none) out = said;
   };
   // 0x1408B08A0, 0x1408B0160: while one button has the word the others are not asked, unless the button for a steady kick is held.
-  if (const CommandKind has = press.kick; has != CommandKind::none && !pad.holds(Pad::steady)) {
+  if (const CommandKind has = press.kick; has != CommandKind::none && has != CommandKind::kick_feint && !pad.holds(Pad::steady)) {
     if (gives_way(has)) ask(kButtons.back());
     for (const Button& b : kButtons) {
       if (b.kick == has && press.kick == has) ask(b);

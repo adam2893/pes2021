@@ -26,6 +26,7 @@ struct PlayerSetting {
   BallWorld world;
   const KickTuning& kicking;
   KickGauge gauge;
+  const SkillGestures& gestures;
 };
 
 // A player as his data and condition have him in this frame.
@@ -54,7 +55,10 @@ struct PlayerFrame {
 // Moves the player as `order` asks, with or without the ball. `match`: the state of play and the pitch; what concerns the ball is taken from the state.
 PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& order, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting);
 
-// The same for a player who is given a command, by a user or by the computer; `order` receives what `order_from` makes of it.
+// What every touch that keeps the ball leaves (0x1406E47A0): whose it is, and the foot drawn anew, which takes two random numbers.
+void keep_ball(MatchState& state, const MoveSituation& s, const PlayerTraits& traits, int32_t touch_kind);
+
+// The same as move_player_frame for a player who is given a command, by a user or by the computer; `order` receives what `order_from` makes of it.
 PlayerFrame command_player_frame(MatchState& state, int player, const PlayerCommand& command, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting,
                                  PlayerOrder* order = nullptr);
 

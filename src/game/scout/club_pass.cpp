@@ -380,10 +380,7 @@ AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competit
     return rep;
   }
   rep.ran = true;
-  const uint32_t saved_date = w.date;
-  const int saved_day = w.day;
-  w.date = date;
-  w.day = ml::day_of_year(date);
+  const ml::OnDate on(w, date);
   if (*open && !w.agents.layers_built) {
     // shortcut: the game builds the layers at the setup (construct_world does) and saves them; a World loaded from a dump has none, so they are built
     // here at first use from today's World. Upgrade when a capture of the agent's layer objects at the run's start exists.
@@ -414,8 +411,6 @@ AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competit
   std::vector<PassDeal> queued = std::move(rep.deals);
   rep.deals.clear();
   daily_club_pass_component(w, t, rng, date, ml::stops_for_manager(w, date), std::move(queued), rep);
-  w.date = saved_date;
-  w.day = saved_day;
   return rep;
 }
 

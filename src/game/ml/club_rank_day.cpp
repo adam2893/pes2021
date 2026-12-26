@@ -229,9 +229,7 @@ void rebuild_club_ranking(World& w) {
     w.club_rank_points[i] = sorted[i].points;
     w.club_rank_byte.emplace(sorted[i].handle, sorted[i].tier);
     if (u && sorted[i].handle == u->handle) {
-      w.finance.has_rank = true;
-      w.finance.rank_byte = sorted[i].tier;
-      w.finance.rank_pos = int32_t(i) + 1;
+      set_club_rank(w, sorted[i].tier, int32_t(i) + 1);
       World::Message m = new_message(msg::kClubRanking);
       m.team = u->handle;
       m.w28 = uint16_t(i + 1);

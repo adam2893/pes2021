@@ -634,6 +634,20 @@ const char* block_name(Block b);
 // While the August-start flag is set the next stop is the season start: the game passes July of a new career in one step (probe 115, three
 // careers, 1 July to 1 August: one accrual in finance item 1, no draw before the club pass, no message). confirmed (captures); its code is not read.
 int64_t next_stop_day(const World& w, int64_t today);
+// The career's date: World::date, day and year together. Nothing else writes them.
+void set_date(World& w, uint32_t date);
+// The career on another date while this lives: a pass that the day step runs for the date it is about to reach. World::year stays.
+class OnDate {
+ public:
+  OnDate(World& w, uint32_t date);
+  ~OnDate();
+  OnDate(const OnDate&) = delete;
+  OnDate& operator=(const OnDate&) = delete;
+ private:
+  World& w_;
+  uint32_t date_;
+  int day_;
+};
 // True for systems whose draws this driver reproduces (the others draw nothing here).
 constexpr bool block_modelled(Block b) {
   return b == Block::Match || b == Block::Weekly || b == Block::UserPoints || b == Block::DevSample || b == Block::Condition ||
@@ -858,6 +872,8 @@ int32_t wage_headroom(const World& w);
 bool pending_signing_add(World& w, uint64_t ref, int32_t wage);
 // Finance_AddTransferBudget (0x141565D90): the amount clamped to +-99999999, then added (an int32 sum; the budget itself is not clamped).
 void add_transfer_budget(World& w, int32_t amount);
+// The club's place in the ranking of clubs (rebuild_club_ranking), which the fan count and the budgets read.
+void set_club_rank(World& w, uint8_t rank_byte, int32_t place);
 // Finance_SetLastFee (0x141569DE0): last_fee = clamp(fee).
 void set_last_fee(World& w, int32_t fee);
 // Finance_AddWageCommitment (0x141565A40): wage_commit = clamp(wage_commit + delta), +-99999999.

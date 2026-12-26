@@ -264,4 +264,20 @@ void manager_match_played(World& w, bool count) {
   }
 }
 
+void manager_step_begins(World& w) { w.job.took_over = false; }
+
+void manager_goes_on(World& w) {
+  if (stops_for_manager(w, w.date)) w.job.last_match = 0xFFFF;
+}
+
+void manager_day_reached(World& w) {
+  const bool new_season = calendar_has_event(w, 1, w.date);
+  if (new_season || w.manager_club != w.job.season_club) w.job.previous_club = std::exchange(w.job.season_club, w.manager_club);
+  if (new_season) w.job.last_match = 0xFFFF;
+}
+
+void manager_stop_reached(World& w) {
+  if (!calendar_has_event(w, 1, w.date)) w.job.took_over = false;
+}
+
 }  // namespace pes::ml

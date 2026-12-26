@@ -40,9 +40,7 @@ std::vector<CompetitionTables::CalendarEvent> events_for_date(const CompetitionT
 }
 
 void fill_creation_calendar(World& w, const CompetitionTables& t, bool august, int user_class, bool own_fake_slots) {
-  w.year = 2020;
-  w.day = august ? 181 : 0;
-  w.date = august ? make_date(2020, 7, 1) : make_date(2020, 1, 1);
+  set_date(w, make_date(2020, august ? 7 : 1, 1));
   w.season_month = date_month(w.date);  // +0x1789470: the creation date's month (1 or 7 in probes 62, 62b and 62c; its writer is not read)
   // The day table holds no event at creation: the fill's prune and its 0xFFE1 fix have nothing to act on (ml/calendar.h).
   w.calendar.assign(kCalendarRows, CalendarRow{});

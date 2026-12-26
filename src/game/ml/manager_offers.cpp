@@ -262,14 +262,6 @@ void answer_request(World& w, uint32_t date, Xorshift128& rng) {
   club_offer(w, club, date);
 }
 
-// The manager's move is agreed (0x140F9F2D0; a post that only ends: 0x140FA5550): the coach of the new team leaves it, and the old team takes a coach
-// without a team (0x14158ADE0: evenly from all of them, the manager's own second record left out).
-void agree_move(World& w, uint16_t manager, uint32_t to, uint32_t from, uint32_t date, Xorshift128& rng) {
-  w.coach_moves.push_back({manager, to, from, date});
-  if (const Team* t = w.team_of(to)) w.coach_moves.push_back({t->coach, kNoTeam, to, date});
-  if (!w.team_of(from)) return;
-  if (const uint16_t next = draw_free_coach(w, rng); next != kNoCoach) w.coach_moves.push_back({next, from, kNoTeam, date});
-}
 }  // namespace
 
 bool request_club(World& w, uint32_t club) {

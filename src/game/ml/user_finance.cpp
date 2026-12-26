@@ -300,6 +300,30 @@ bool pending_signing_add(World& w, uint64_t ref, int32_t wage) {
   return true;
 }
 
+void recount_fans(World& w) {
+  const Team* u = w.user_team();
+  if (!w.finance.loaded || !u) return;
+  std::vector<uint32_t> fs;
+  for (uint32_t idx : u->roster) fs.push_back(w.players[idx].f13c);
+  w.finance.fans = fan_counter(w.finance.has_rank, w.finance.rank_byte, std::move(fs));
+}
+
+void accrue_step_income(World& w) {
+  const Team* u = w.user_team();
+  if (!w.finance.loaded || !u) return;
+  int64_t total = 0;
+  for (uint32_t idx : u->roster) total += player_step_income(w.finance.fans, w.players[idx].f13c, w.finance.level);
+  const int32_t add = step_income_to_item(int32_t(total));
+  w.finance.step_add = add > 0 ? add : 0;
+  if (add > 0) w.finance.items[1] = int32_t(std::clamp<int64_t>(int64_t(w.finance.items[1]) + add, INT32_MIN, INT32_MAX));
+}
+
+void set_club_rank(World& w, uint8_t rank_byte, int32_t place) {
+  w.finance.has_rank = true;
+  w.finance.rank_byte = rank_byte;
+  w.finance.rank_pos = place;
+}
+
 void add_transfer_budget(World& w, int32_t amount) {
   w.finance.transfer = int32_t(std::clamp<int64_t>(int64_t(w.finance.transfer) + finance_clamp(amount), INT32_MIN, INT32_MAX));
 }

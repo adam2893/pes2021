@@ -44,4 +44,14 @@ bool must_choose_club(const World& w);
 // row of the post he had it in (first part of MLObjectives_UserMatchPost 0x14132E2A0). Nothing without one, or when he is dismissed.
 void manager_match_played(World& w, bool count);
 
+// What a day step does to World::Job, in its order.
+// The step begins: a post taken before it is no longer new (still set on 1 July: captured set at that stop, and without its effects in the step after it).
+void manager_step_begins(World& w);
+// The manager goes on from a stop (0x1412FD300): his last match is forgotten; a stop the game passes by itself keeps it.
+void manager_goes_on(World& w);
+// The new day is there (0x140FCD130): a new entry of his history on 1 July, and on the day he has another club than the last entry names.
+void manager_day_reached(World& w);
+// The stop of the new day is reached (MLScene_ProceedStatus); 1 July's stop comes another way.
+void manager_stop_reached(World& w);
+
 }  // namespace pes::ml

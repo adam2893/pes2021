@@ -107,4 +107,19 @@ int64_t next_stop_day(const World& w, int64_t today) {
   return 0;
 }
 
+void set_date(World& w, uint32_t date) {
+  w.date = date;
+  w.day = day_of_year(date);
+  w.year = int(date & 0xFFFF);
+}
+
+OnDate::OnDate(World& w, uint32_t date) : w_(w), date_(w.date), day_(w.day) {
+  w.date = date;
+  w.day = day_of_year(date);
+}
+OnDate::~OnDate() {
+  w_.date = date_;
+  w_.day = day_;
+}
+
 }  // namespace pes::ml

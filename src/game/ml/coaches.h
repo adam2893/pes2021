@@ -99,4 +99,8 @@ void coach_moves_day(World& w, const MlTables& t, uint32_t date, pes::competitio
 // The coach's part of the awards (last part of 0x140FC6CB0), after players_of_year_day. Draws a Below(100) in the first year only.
 void coach_of_year_day(World& w, pes::competition::Xorshift128& rng);
 
+// The manager's move is agreed (0x140F9F2D0; a post that only ends: 0x140FA5550): the coach of the new team leaves it, and the old team takes a coach
+// without a team (0x14158ADE0: evenly from all of them, the manager's own second record left out).
+void agree_move(World& w, uint16_t manager, uint32_t to, uint32_t from, uint32_t date, pes::competition::Xorshift128& rng);
+
 }  // namespace pes::ml

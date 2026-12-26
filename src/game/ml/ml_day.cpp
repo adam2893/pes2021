@@ -609,7 +609,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // 0x14130681C). Session 133 audit (FINDINGS "Session 133"); confirmed from the assembly and by the July of probe 115
   // (season_start_club_pass_test: no draw, every compared field equal on 1 August).
   const bool august_step = w.august_start;
-  w.job.took_over = false;  // still set on 1 July: captured set at that stop, and without its effects in the step after it
+  manager_step_begins(w);
   // What the stop shows before the user proceeds: here, so that 1 July's scenes see the season the switch has built.
   if (opt.objective_cycle) {
     if (opt.scene_answer) run_stop_scenes(w, t, opt.scene_answer, opt.manager.carries_out_dismissal, rng, R.scenes);
@@ -621,7 +621,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     R.must_choose_club = true;
     return;
   }
-  if (stops_for_manager(w, w.date)) w.job.last_match = 0xFFFF;  // 0x1412FD300; a stop the game passes by itself keeps it
+  manager_goes_on(w);
   if (!august_step) {
     w.scene_active = true;
     followers_proceed(w);
@@ -1386,17 +1386,14 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   if (calendar_has_event(w, 0x2F, w.date)) post_message(w, new_message(msg::kReviewDone));
   accrue_step_income(w);
   if (!season_switch_day(w.date)) recount_fans(w);
-  w.day = day_of_year(w.date);
-  w.year = int(w.date & 0xFFFF);
+  set_date(w, w.date);
   // B7a: MLObjectives_DayStep (ML_DayStep_Outer) for every date the step reaches, and the day driver's Event19 / EvaluateFlagged for
   // every date it passes without a stop (the game steps one date at a time; probe 74 logs one DAY per date). The step's own end date
   // gets its driver pass in the next step, after its matches. An August-start step has only its end date (next_stop_day).
   if (opt.objective_cycle) {
     const uint32_t end_date = w.date;
     for (int64_t d = august_step ? day_number(end_date) : day_number(old_date) + 1; d <= day_number(end_date); ++d) {
-      w.date = date_from_day_number(d);
-      w.day = day_of_year(w.date);
-      w.year = int(w.date & 0xFFFF);
+      set_date(w, date_from_day_number(d));
       const ObjectiveMatch block_d = objective_match_today(w);
       objectives_day_step(w, t, block_d, R.objectives, objective_classes(), opt.alt_random);
       if (d < day_number(end_date)) {
@@ -1405,16 +1402,14 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       }
     }
   }
-  // 0x140FCD130: a new entry of his history on 1 July, and on the day he has another club than the last entry names
-  if (calendar_has_event(w, 1, w.date) || w.manager_club != w.job.season_club) w.job.previous_club = std::exchange(w.job.season_club, w.manager_club);
+  manager_day_reached(w);
   if (calendar_has_event(w, 1, w.date)) {  // 1 July: a new season for the manager
-    w.job.last_match = 0xFFFF;
     scenes_reset_season(w, t.scenes);
   }
   title_races_open(w);  // 0x14134BFB0
   messages_outer_day(w, t.competitions, stops_for_manager(w, w.date));
   if (stops_for_manager(w, w.date)) duty_caps(w, t.competitions);
-  if (!calendar_has_event(w, 1, w.date)) w.job.took_over = false;  // MLScene_ProceedStatus, as the stop is reached; 1 July's stop comes another way
+  manager_stop_reached(w);
   if (stops_for_manager(w, w.date) && !w.job.dismissed) monthly_eleven_message(w);  // the scene flow of the stop, before the user takes over
   messages_settle_step(w, store_before, old_date, august_step, stop_status_2);
   if (!in_summer_window(w.date)) detail::station_day(w, R.deals);
@@ -1455,24 +1450,6 @@ int32_t wage_headroom(const World& w) {
     if (!(p.team0 == uh && (p.f14a & 1) == 0)) sum += e.amount;
   }
   return int32_t(std::clamp<int64_t>(int64_t(w.finance.wage) - sum, INT32_MIN, INT32_MAX));
-}
-
-void recount_fans(World& w) {
-  const Team* u = w.user_team();
-  if (!w.finance.loaded || !u) return;
-  std::vector<uint32_t> fs;
-  for (uint32_t idx : u->roster) fs.push_back(w.players[idx].f13c);
-  w.finance.fans = fan_counter(w.finance.has_rank, w.finance.rank_byte, std::move(fs));
-}
-
-void accrue_step_income(World& w) {
-  const Team* u = w.user_team();
-  if (!w.finance.loaded || !u) return;
-  int64_t total = 0;
-  for (uint32_t idx : u->roster) total += player_step_income(w.finance.fans, w.players[idx].f13c, w.finance.level);
-  const int32_t add = step_income_to_item(int32_t(total));
-  w.finance.step_add = add > 0 ? add : 0;
-  if (add > 0) w.finance.items[1] = int32_t(std::clamp<int64_t>(int64_t(w.finance.items[1]) + add, INT32_MIN, INT32_MAX));
 }
 
 namespace detail {

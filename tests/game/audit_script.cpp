@@ -399,7 +399,7 @@ void apply(World& w, const MlTables& t, pes::competition::Xorshift128& gen, cons
       const PrecheckResult& pre = vc.precheck;
       if (vc.kind == ValidatedCommand::Kind::Rejected) {
         watch.counts.add("cmd." + kind + ".precheck_refused");
-        watch.counts.add("precheck." + kind + ".code" + std::to_string(pre.code));
+        watch.counts.add("precheck." + kind + (pre.kind == PrecheckResult::Kind::NotOffered ? ".not_offered" : ".code" + std::to_string(pre.code)));
         continue;
       }
       if (vc.kind == ValidatedCommand::Kind::Unsupported) {

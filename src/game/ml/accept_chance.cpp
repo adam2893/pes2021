@@ -303,12 +303,14 @@ std::optional<int> club_accept_base(const ChanceContext& c, uint32_t player, uin
   if (pes::scout::transfer_fee_waived(w, c.cal, player, c.today, c.issues) && !on_loan(pl)) return 100;
   if (buyer != w.manager_club) return 100;  // EditData_FindTeamByKind(kind 3)
   const uint32_t club = club_of(pl);
-  if (!valid(club)) { c.issues.push_back("club base: the seller is not a club"); return std::nullopt; }
   if (w.renewal_setting >= kClubBaseBySetting.size()) { c.issues.push_back("club base: renewal setting outside the table"); return std::nullopt; }
-  const auto seller_plan = plan_of(w, c.t, club);
-  if (!seller_plan) { c.issues.push_back("club base: the seller's plan is not computable"); return std::nullopt; }
-  int v = kClubBaseBySetting[w.renewal_setting] + plan_byte_term(w, buyer, club, true) -
-          pes::scout::plan_flag_weight(pes::scout::plan_flags_of(w, c.t, *seller_plan, player));  // 0x140F7CC70
+  uint32_t flags = nib == 1 ? 8u : 128u;  // a player without a club, whose offer is answered in the same way (0x140F7CC70)
+  if (valid(club)) {
+    const auto seller_plan = plan_of(w, c.t, club);
+    if (!seller_plan) { c.issues.push_back("club base: the seller's plan is not computable"); return std::nullopt; }
+    flags = pes::scout::plan_flags_of(w, c.t, *seller_plan, player);
+  }
+  int v = kClubBaseBySetting[w.renewal_setting] + plan_byte_term(w, buyer, club, true) - pes::scout::plan_flag_weight(flags);
   const int phase = w.dev[player].phase;
   v += phase == 19 ? -20 : phase == 18 ? -30 : phase == 1 ? -10 : 0;
   switch (phase_category(c.t.development.dev, phase)) {  // PlayerDev_PhaseCategory (0x14153AF40)

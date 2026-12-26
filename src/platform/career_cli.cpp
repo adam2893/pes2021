@@ -576,6 +576,7 @@ class Program {
   // The refusal in the game's own words.
   [[noreturn]] void refuse(int command, uint32_t player, const PrecheckResult& r) {
     if (r.kind == PrecheckResult::Kind::Unsupported) throw Unsupported("not possible in this version: " + r.reason);
+    if (r.kind == PrecheckResult::Kind::NotOffered) throw Refused(r.reason);
     std::string s;
     for (const TextLine& l : precheck_message(world(), command, player, r)) s += (s.empty() ? "" : " ") + text(l);
     throw Refused(s.empty() ? "the game does not allow it (its code " + std::to_string(r.code) + ")" : s);
@@ -993,7 +994,7 @@ class Program {
     if (const std::string* v = l.option("option-salary")) o.buyout_wage = money(*v, "option-salary");
     const int id = t.kind == view::TalkKind::Renewal ? kCmdRenewalReOffer : kCmdReOffer;
     if (!t.player) throw Refused("these talks are over");
-    const PrecheckResult pre = offer_precheck(world(), tables_, id, *t.player, world().deals.lists[size_t(t.kind)][t.slot]);
+    const PrecheckResult pre = reoffer_precheck(world(), tables_, o);
     if (pre.kind != PrecheckResult::Kind::Allowed) refuse(id, *t.player, pre);
     const OfferReport r = run_user_reoffer(world(), tables_, o, nullptr, &career_.rng);
     if (r.result != OfferReport::Result::Done) throw Refused(reason(r.issues));

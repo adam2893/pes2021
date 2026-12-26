@@ -65,10 +65,8 @@ struct Manager {
 
   bool counter(const std::string& text, const ReOffer& o) {
     typed.type(c.world, text);
-    const TrackerSlot slot = c.world.deals.lists[size_t(o.list)][o.slot];
     const int id = o.list == 2 ? kCmdRenewalReOffer : kCmdReOffer;
-    const auto subject = slot_subject(c.world.deals.station, slot);
-    const bool done = subject && offer_precheck(c.world, t, id, *subject, slot).kind == PrecheckResult::Kind::Allowed &&
+    const bool done = reoffer_precheck(c.world, t, o).kind == PrecheckResult::Kind::Allowed &&
                       run_user_reoffer(c.world, t, o, nullptr, &c.rng).result == OfferReport::Result::Done;
     note(text, done);
     if (done) ran(id);

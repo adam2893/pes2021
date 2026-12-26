@@ -35,7 +35,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - **NEXT (session 149):** **S2 is approved in full (2026-12-26)**: packages A, B, D, E, C, G with the acceptance criteria of `docs/s1-assessment-2026-12-26.md` section 6; the conditions stand in `docs/user-decisions.md`.
   **Done and merged:** A (save files, chain s149e), B (a career played by typed commands, chain s149f), D (build and tests on another computer, chain s149g), and with chain s149h the power function of package E (S1-A4) and package C part 1 (read-only views `ml/career_view.h`, match interface `match/match_interface.h`, confirmed by the match-engine session by reading); with chain s149i package C part 2 (tables by owner, competition formats, one owner per state part), which completes C. Evidence: FINDINGS "S2 package A" to "E".
   **Package B closes with the user's own test**, from the creation of a career to the winter transfer window (`docs/playtests.md`; for the player `docs/career-program.md`). The tested build is kept unchanged: tag `s2b-playtest`, start with `sh private-reference/playtest/s2b/play.sh`. The test does not hold up the rest (night mandate, `docs/user-decisions.md`), but S2 is not closed before it.
-  **Package E, rest: waits for the user** (section 4) on branch `s2-morale`: morale, the days a career stops at with the monthly settlement, the exhibition sides. What is left of S2: the user's test of B, the decision on E, then G.
+  **Package E, rest: waits for the user** (section 4) on branch `s2-morale2`: morale, the days a career stops at with the monthly settlement, the exhibition sides. What is left of S2: the user's test of B, the decision on E, then G.
   Each package is merged and pushed without asking when the full pass is green and every reference is unchanged; a change of a reference needs the user's approval first.
   After every merge: `src/tools/light_checks.sh <tree>`; the full pass again unless `src/tools/same_inputs.py compare` proves all inputs identical.
 - **Milestones closed:** S1a, S1b (2026-12-23, `docs/s1b-closure-report.md` section 9; reopen only for a finding that blocks acceptance), T7 (`docs/t7-checklist.md` sections 2 and 6), S1c (`docs/s1c-plan.md` section 7), S1d (`docs/s1d-closure-report.md`, scenes `docs/s1d-inventory.md`), S1e (`docs/s1e-closure-report.md`, `docs/s1e-inventory.md` section 7), S1E-8. Accepted limits stand in those reports, open items by milestone in `docs/s1b-obligations.md`.
@@ -66,7 +66,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- **S2 package E: three rules of the original that change every reference** (morale, days a career stops at with the monthly settlement, exhibition sides): `docs/s2e-approval.md`. After approval: join `s2-morale` with master, full pass, new references, merge.
+- **S2 package E: three rules of the original that change every reference** (morale, days a career stops at with the monthly settlement, exhibition sides): `docs/s2e-approval.md`. The branch is joined with master (package C included) and its tests pass; after approval: full pass, new references, merge.
 - **S2 package B:** the user's own play test (`docs/playtests.md`).
 - **MD1:** the plan `docs/md1-plan.md` and its question (choosing the eleven by hand).
 - **Match engine:** moving the name proposals and findings of `docs/me/` into `db/seeds` and FINDINGS.md; whether the classifier of relocated functions may admit `atan2f` and indirect jumps (two functions wait for it).
@@ -103,7 +103,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Session 149 (after session 148): branch **`s2-powf`** (S1-A4 and package C part 1) in worktree `.claude/worktrees/winter-order`; `s2-structure2` (package C part 2) in `.claude/worktrees/s2-structure`, both merged; `s2-morale` (package E, waits for approval) in `.claude/worktrees/s2-morale` (both worktrees created 2026-12-27, each with a build folder). `s2-build`, `s2-structure`, `s2-program`, `s2-saves` and `s1-close` are merged; `s2-approx` is contained in `s2-morale`.
+- Session 149 (after session 148): branch **`s2-powf`** (S1-A4 and package C part 1) in worktree `.claude/worktrees/winter-order`; `s2-structure2` (package C part 2) in `.claude/worktrees/s2-structure`, both merged; `s2-morale2` (package E, waits for approval) in `.claude/worktrees/s2-morale` (both worktrees created 2026-12-27, each with a build folder). `s2-build`, `s2-structure`, `s2-program`, `s2-saves` and `s1-close` are merged; `s2-approx` is contained in `s2-morale2`.
 - Branch `worktree-match-engine` (worktree `.claude/worktrees/match-engine`, the match-engine session's own): groundwork merged on 2026-12-24, slice A merged on 2026-12-25; it goes on with slice B. Leave the worktree to that session.
 - Branch `s1d-catalogue` is merged into master (2026-12-25, merge 2e3f97a). `gate125` is the gate worktree (detached, clean, copy `db/functions.sqlite` into it first).
   Commit 235da79 carries an unasked line "Claude-Session: ..." in its message; it is pushed and stays.

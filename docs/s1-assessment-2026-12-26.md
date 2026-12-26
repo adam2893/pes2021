@@ -23,7 +23,7 @@ Evidence: **R** runtime (captures of the running game), **E** emulator (the orig
 | Condition, injuries, ageing, retirement, youth | complete for simulated matches | R: 20,329 of 20,329 condition levels, 775 of 775 retirements | month-turn morale of the user's squad: a fit |
 | Player development and training | complete for simulated matches | R: 16,646 of 16,668 players on 1 January; 3,728 player-days | phases 1, 2, 20, 21 and progress below 40 need a played match |
 | Contracts, wages, renewals | complete | R: 17,719 of 17,719 renewed wages | last bit of a value (power function not identified) |
-| Club finances and prize money | complete | R: budgets of recorded careers | trigger of the monthly settlement is behavioural |
+| Club finances and prize money | complete | R: budgets of recorded careers; daily income in 173 of 173 captured steps | trigger of the monthly settlement is behavioural |
 | Owner objectives and meetings | complete | E: 157,500 comparisons; R: recorded cycles | 95 classes never seen active in a capture |
 | Scouting | complete | R: three chained days; E: settings and grades | a find's screen |
 | Computer clubs' transfer market (T7) | the original's search is the default | R: 29 of 29 decisions of a captured pass; ten random courses as close to the game as to each other | three volumes slightly off, cause unknown (T7-L1) |

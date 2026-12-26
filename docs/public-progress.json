@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-26",
-  "focus": "Popularity awards (S1E-8): the end of a season, the turn of the year and the players of the year raise players' popularity, and with it a club's fans and income. After it, an assessment of the whole Master League work and a plan for the architecture stage (S2).",
+  "focus": "Review of the whole Master League work and of the proposed plan for the architecture stage (S2): saves on disk, a career inside the program, and a structure for menus and match engine to build on.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -198,14 +198,14 @@
     {
       "name": "Finances",
       "status": "mixed",
-      "text": "Initial finances, transfer accounting and wage commitments are implemented for tested paths. Prize money is paid for every competition the club took part in, and the owner's season objectives of all kinds of league are set and judged. Players' bonus payments are made, and the wages of star players include the game's award bonus.",
+      "text": "Initial finances, transfer accounting and wage commitments are implemented for tested paths. Prize money is paid for every competition the club took part in, and the owner's season objectives of all kinds of league are set and judged. Players' bonus payments are made, and the wages of star players include the game's award bonus. Awards, titles and continental places raise players' popularity, and with it a club's fans and season income.",
       "why": "Initial financial state and tested transfer-fee and wage-commitment accounting are reconstructed. Owner objectives, rewards and remaining financial lifecycle checks are outstanding. Correct accounting on an agreed transfer does not establish exact finances throughout every season.",
       "implemented": "Initial finances, transfer accounting, wage commitments, prize money, gate receipts and the owner's objectives.",
       "static": "Initial finances, transfer accounting and wage commitments follow the game's code for tested paths. Owner objectives (157,500 comparisons) and prize money (477 competition lists) equal the game's own code run in an emulator.",
-      "runtime": "Tested paths match recorded game state; 15 of 16 recorded wage changes of the adjusted players agree exactly.",
-      "uncertainties": "Most owner objectives have not been seen in a recorded run; the income a news report brings through new followers is not part of the simulation. The awards that raise players' popularity at the end of a season and in January are missing, so a club's fans and season income come out a few per cent low.",
+      "runtime": "Tested paths match recorded game state; 15 of 16 recorded wage changes of the adjusted players agree exactly. The popularity awards agree for every player on ten recorded days, and the club's fans on four of them.",
+      "uncertainties": "Most owner objectives have not been seen in a recorded run; the income a news report brings through new followers is not part of the simulation. The awards that raise popularity are compared with recorded days; what they do to wages and transfers over many seasons is not.",
       "blocked": "",
-      "next": "Awards that raise the popularity of players, and with it the fans and the income of a season.",
+      "next": "No open work; the interface stage brings the screens.",
       "verification": [
         "runtime",
         "regression"
@@ -433,10 +433,9 @@
   ],
   "left": [
     {
-      "group": "In work: popularity awards (S1E-8)",
+      "group": "In review: plan for the architecture stage (S2)",
       "items": [
-        "The awards that raise players' popularity and with it the fans and the income of a season.",
-        "After that: an assessment of the whole Master League work and a proposed plan for the architecture stage."
+        "An assessment of the whole Master League work and a proposed plan for the architecture stage."
       ]
     },
     {

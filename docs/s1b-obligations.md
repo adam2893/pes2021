@@ -10,7 +10,7 @@ Rules: an item gets a row when it is found and leaves this file, into the archiv
 
 | Id | Item | Effect | Evidence | State |
 |---|---|---|---|---|
-| S1E-8 | Popularity awards on fixed days: season end, first halves, players of the year, continental places (`ML_FameAwards_OnEvent`) | the squad's popularity, through it fans, the season's income and wages | static, emulator and runtime (ten captured days) | written on branch `s1e8`; checks, then references for approval |
+| S1E-8 | Popularity awards on fixed days: season end, first halves, players of the year, continental places (`ML_FameAwards_OnEvent`) | the squad's popularity, through it fans, the season's income and wages | emulator (360 days in eight states) and runtime (ten captured days, fans on four); event 27 emulator only | finished on branch `s1e8`, chain s149c green; waits for the user: new references and merge |
 
 ## 2. S2: architecture, quality, host integration
 

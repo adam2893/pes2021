@@ -9788,3 +9788,37 @@ Full account with the table of every change of post: `docs/s1e-inventory.md`. St
 - **One rule in two places removed:** the regulation of a country, the promotion play-off and "is promoted" are now in `regulation_queries`, used by the objectives, the scenes and the awards.
 - Name corrected: 0x14151D840 is `Calendar_DayRow_HasEvent`.
 - Cross-platform: `ps4ref.py win` has no pair for these functions. Windows was used alone: the routine is short and ordinary, the original runs in the emulator, and the captures are of the Windows program.
+
+## 2026-12-26 (session 149): S1E-8, full chain and cause of every change (branch `s1e8`, 9eab5ac)
+
+- **Chain s149c:** ctest 198 of 198, 0 skipped; a career saved and resumed equals the uninterrupted one; 0 missing competitions; inputs unchanged; no "unsupported" report. The chain before it (s149b on 613ef0b) was stopped after one failed test (`ml_consistency`, 197 of 198): the fan-count fault of the entry above, corrected in 9eab5ac.
+- Main, idle, career defaults and scripted runs differ from ag7, fd8 and ia2ag7, as expected.
+- **Cause, part by part** (`private-reference/s1e8/parts.sh`, `states.py`: one program with a switch per part; stored states of a one-season career and of a two-season run from the March 2021 capture):
+
+| Part switched on | First difference, career | First difference, two-season run | What differs |
+| --- | --- | --- | --- |
+| none (call-up days only, as before) | none, 243 of 243 state hashes equal | none, 265 of 265 equal | nothing |
+| income with the fan count of the step before | end of season 2020 | none (no manager in this run) | the club's money |
+| players of the year | October 2020 (27 August) | October 2021 (27 August) | popularity |
+| first halves of divided leagues | February 2021 (1 January) | February 2022 (1 January) | popularity |
+| end of the season | after 30 June 2021 | after 30 June 2021 | popularity, then the club's money and the terms of its contracts |
+
+- **All parts off, five seasons:** the same program repeats ag7 (main and idle) and fd8 (career defaults) in every stored state and every metric, and the three scripted runs of ia2ag7 in every metric and log line (`private-reference/s1e8/scripted_c.sh`). So nothing else in the branch changes a career.
+- **The random numbers stay the same at first.** No award draws. They only change when a popularity value tips a decision: in the career on 2 August 2025 (step 1,040 of 1,082), in the main run in the summer of 2023, in the idle run in the summer of 2022. Transfers, squads and results follow from there.
+- **Size, five-season means against the references:**
+
+| | Main | Idle manager | Career defaults | Scripted `mixed` | Scripted `loan_buy` |
+| --- | --- | --- | --- | --- | --- |
+| mean wage | +0.4 % | +0.4 % | +0.6 % | +0.4 % | +0.5 % |
+| transfer budget, last season | - | +24 % | +4 % | -5 % | +5 % |
+| permanent transfers in summer | +0.8 % | +1.0 % | +0.1 % | -1.0 % | -0.5 % |
+
+  - **Systematic:** wages rise a little, because popularity is a factor of the wage; the manager's club earns more, because more fans pay. The idle manager shows it most: he never spends, so five seasons add up. In `mixed` other purchases hide it.
+  - Without a direction: numbers of transfers, loans and free signings; the largest move of a mean of 100 or more is 14.8 % (a count of free signings in the idle run).
+  - **Fault counters:** none rises, with one entry to explain: in the idle run the manager's own club has fewer than 18 players from October 2024. He signs nobody, and ag1, ag2 and ag5 show the same in the same seasons; ag3, ag4, ag6 and ag7 do not.
+- **Careers with changes of post** (`s149c_posts`): four careers of five seasons: the policy that takes every offer and the policy that carries out a dismissal, each with two seeds. All run to their end, and each is equal to itself with a reload after every step (log, state and metrics). All four differ from mp1, as expected.
+  - **Cause:** with all parts off the same program repeats all four mp1 careers in every state and metric (`private-reference/s1e8/posts_c.sh`). First difference in each: popularity in October 2020 (27 August); the random numbers follow in the summer of 2023, 2022, 2025 and 2023 (`every`, `every7`, `dism`, `dism7`).
+  - **Other posts and dismissals follow from that,** each after the first changed random number: in `every7` the dismissal comes on 28 October 2022 (scene 151) instead of 19 December 2022 (scene 153); in `dism7` the one of 28 October 2023 falls away and two follow, on 26 June 2024 (scene 33) and 28 October 2024 (scene 151). The rules of dismissal did not change; the results they judge did. `dism` has no dismissal, before or after.
+  - No fault counter rises. These are runs of the port: dismissal and what follows stay without runtime evidence from the original.
+- Evidence kinds: the award days and the fan count are runtime-confirmed by captures, event 27 by the emulator only. The five-season runs show what follows in the port; no capture of the original covers that span.
+- Cross-platform: not applicable, runs of the port only.

@@ -14,18 +14,6 @@ namespace {
 
 World::TrainingEntry* entry_of(World& w, uint32_t idx) { return const_cast<World::TrainingEntry*>(find_training_entry(w, idx)); }
 
-// FUN_14150D990's result in 1..2 on `date`: a user-club match on the day (FUN_14151CC70; with flag 1 any match dated that day, with flag
-// 0 one not yet played) or the day's events (ml::event_day_status; the August-start flag only turns 2 into 1, so it does not matter here) or
-// a season-event day.
-bool window_status(const World& w, const CompetitionTables& t, uint32_t date, bool flag) {
-  for (const Match& m : w.matches) {
-    if (m.date != date || (!flag && m.played)) continue;
-    const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
-    if (h && a && (h->user || a->user)) return true;
-  }
-  return event_day_status(w, date, w.duty_from, w.august_start) != 0 || season_event_day(t, date);
-}
-
 bool is_in_phase_elsewhere(const World& w, uint32_t idx, int phase) {
   const Team* team = w.team_of(w.players[idx].team0);
   if (!team) return true;
@@ -52,11 +40,11 @@ bool special_phase_excluded(const World& w, const pes::team::DevTables& t, uint3
 }  // namespace
 
 bool window_month_turn(const World& w, const CompetitionTables& t) {
-  if (!window_status(w, t, w.date, true)) return false;
+  if (!day_counts(w, t, w.date, true)) return false;
   uint32_t d = w.date;
   for (int k = 0; k < 0x16D; ++k) {
     d = date_from_day_number(day_number(d) + 1);
-    if (window_status(w, t, d, false)) break;
+    if (day_counts(w, t, d, false)) break;
   }
   return date_month(d) != date_month(w.date);
 }

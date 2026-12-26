@@ -9,7 +9,7 @@
 //   2 weekly young-player roll             exact bounds (weekly_roll.h); firing rule probable, see weekly_due
 //   3 unmodelled draw (game 0x1412E0063)   hook only
 //   4 daily development sample             exact (dev_sample.h)
-//   5 post-match morale pass               non-club sides skipped; the condition boost reads boost_regulation_allowed (row +0x230)
+//   5 post-match morale pass               exact (morale.h), turn of a month first; non-club sides skipped; the condition boost reads boost_regulation_allowed (row +0x230)
 //   6 injury countdown                     days out drop by the days passed (injury.h); the block's own draws unmodelled
 //   7 condition pass for the stop date     exact (condition.h), user-club stamina recovered and national duty stamina set first; skipped when no match is dated then
 //   8 user-club condition boost            exact on probe 39 (condition_boost.h), when the stop date has a user match
@@ -628,12 +628,18 @@ enum class Block { Match, Weekly, UserPoints, DevSample, MonthPass, Injury, Cond
                    UserMatchMorale, WinterSwitch, WinterDevelopment, WinterWindow, Agents, Coaches };
 const char* block_name(Block b);
 
-// The day the game stops at after `today` (day number): the next day with matches or with a calendar event, except
-// event types 0x24, 0x25 and 0x28 (seen not to stop). probe 38, 40, 42: 59 of 59 logged steps. probable: the ignore
-// set comes from three non-stopping days; the game's own rule is not read.
+// Whether a day counts: Calendar_TransferWindowStatus (0x14150D990) gives 1 or 2 on `date`, for a match of any two known teams on the day
+// (Calendar_DayMatches_Status 0x14151CC70: 1, and 2 when it is the manager's; with `today` any match in that day's row of the calendar, whatever
+// its year, else one of the date not yet played), for the day's events (event_day_status; the August-start flag only turns 2 into 1) or for a
+// season-event day. Equal to the original under emulation (spec_ml_settings.py, "turn").
+bool day_counts(const World& w, const CompetitionTables& t, uint32_t date, bool today);
+// The day the game stops at after `today` (day number, the World's date): the first day that counts (Calendar_DaysToNextStop 0x1415120D0, which
+// ML_DayDriver asks after the day's matches). 282 captured steps: every one that has a capture at each stop, 29 November (a season-event day
+// without a match) among them.
+// shortcut: a match whose teams are not known yet counts too, because the World's knockout rounds are filled after this point of the day step.
 // While the August-start flag is set the next stop is the season start: the game passes July of a new career in one step (probe 115, three
 // careers, 1 July to 1 August: one accrual in finance item 1, no draw before the club pass, no message). confirmed (captures); its code is not read.
-int64_t next_stop_day(const World& w, int64_t today);
+int64_t next_stop_day(const World& w, const CompetitionTables& t, int64_t today);
 // The career's date: World::date, day and year together. Nothing else writes them.
 void set_date(World& w, uint32_t date);
 // The career on another date while this lives: a pass that the day step runs for the date it is about to reach. World::year stays.
@@ -656,12 +662,12 @@ constexpr bool block_modelled(Block b) {
 
 struct MlOptions {
   bool sim_user_matches = false;
-  // A skipped user match (sim_user_matches off) applies MatchSim_PostMatchDraw's morale rolls to the user squad and the final-win
-  // bonus (draws the logged replays do not count, so off by default). Probes 43 to 45, see FINDINGS 2026-11-09.
+  // A skipped user match (sim_user_matches off) rolls the morale of the user squad after it (after_match_morale): draws the logged replays do not
+  // count, so off by default.
   bool user_match_morale = false;
   // Date word to advance to (must be after today). 0 = the next date that has matches. Probe 40 steps one day at a
   // time from day 174 although matches are dated later, so the stop date is the caller's (calendar) decision.
-  uint32_t stop_date = 0;  // 0 = next_stop_day() (the game's rule as observed)
+  uint32_t stop_date = 0;  // 0 = next_stop_day()
   // Generator state for the World Cup draw (reg 34). The draw runs on its own copy of the generator; replay tests set the
   // state the game had there (probe 43 and 44: found by search, see worldcup_draw.h).
   std::optional<std::array<uint32_t, 4>> world_cup_state;
@@ -763,7 +769,6 @@ struct DayReport {
   size_t cwc_created = 0;                // Club World Cup (reg 1) filed
   size_t bracket_fills = 0;              // knockout rounds whose winners went into the next round
   size_t contracts_released = 0;         // players whose contract ran out at this step (1 Sep / 1 Feb)
-  size_t exhibition_squads_filled = 0;   // exhibition sides given a squad before their simulated match (guess rule, ml_day.cpp fill_exhibition_squad)
   size_t cond_teams = 0, cond_players = 0;
   std::vector<PlayerEventPost> player_events;  // events posted by the daily roll (Block::Transfer)
   // A7 I2b: offers the generator queued, and offers to the user club the shared flush posted (run_day's flush, plus the T7 day's flush
@@ -948,14 +953,13 @@ bool stops_for_manager(const World& w, uint32_t date);
 bool season_event_day(const CompetitionTables& t, uint32_t date);
 
 // Season switch (probe 42 day 180 -> 181; call after run_day has reached 1 July). Exact from the data: loan returns, the
-// retirement set (+0x13C bit 26 flags), small state changes (morale, bits 4/5). Behaviour models: development (each
+// retirement set (+0x13C bit 26 flags), small state changes (bits 4/5). Behaviour models: development (each
 // ability draws), regen club and contract, renewals of CPU clubs, the other switch-day deals (transfer_model.h).
 // fidelity: approximate (development.h, transfer_model.h); the draws are not the game's.
 struct SwitchReport { std::vector<std::vector<uint32_t>> coach_market;  // the clubs whose coach may be drawn (coach_market_clubs), by the tables before the build
                     std::vector<AgentPlanEntry> agent_plans;  // diagnostic: the 1 July agents' day (as DayReport::agent_plans)
                     size_t developed = 0, retired = 0, deals = 0, renewed = 0, loans_returned = 0, regens_placed = 0, youth_picks = 0; std::vector<uint32_t> retired_ids;
                     std::vector<uint32_t> left_ids;     // flagged club players that left as free state-4 records instead of being replaced
-                    std::vector<uint8_t> on_loan_before;  // +0x14A bit 0 before the loan returns (the post-build part's morale rule)
                     std::vector<std::pair<uint32_t, int32_t>> departed;  // switch-day departures: record, club (team index) before it
                     std::vector<uint8_t> departed_month;  // MlOptions::agent_transfers: per departure, the contract month player_leaves cleared
                     std::vector<uint8_t> summer_gate;  // per record: Retirement_PostPlayerLeaves(1)'s IccEligible gate, before the build

@@ -9959,7 +9959,7 @@ Windows only, ordinary code. Two decompilers and the assembly for everything cal
 - **After a match of today that decides a competition,** the whole squad of the winner or of the promoted club gains 1 to 10 by the kind of competition (table 0x1428E5020), the manager's club too. The port had two of these cases, for the manager's club, from two observations.
 - **After every match** (`MatchSim_PostMatchDraw`, 0x141508690) both squads are rolled, not only the manager's: played, 20 in 100: +1; not played, 30 (15 for a player the manager's club would need) in 100: -1. The port drew these numbers and dropped them. The squad meter moves with it, with a fault of the original kept: 0 - 1 becomes 100.
 - Not built: the second byte of a meter row for the manager's players on loan elsewhere; nothing the port has reads it.
-- Port: `src/game/ml/morale.{h,cpp}` on branch `s2-morale2`; unit test `morale_unit`.
+- Port: `src/game/ml/morale.{h,cpp}`; unit test `morale_unit`.
 
 ### S1-A3, the two exhibition sides: the original's rules found (confirmed on captures)
 
@@ -9968,7 +9968,7 @@ Windows only, ordinary code. Two decompilers and the assembly for everything cal
 - **World Selection** (0x141573090): the best available player for each place, without the manager's club and without the holder of the cup. Picked on calendar event 0x37 (13 June), emptied on event 0x36 (25 April).
 - Evidence: test `exhibition_sides`. Old Boys: 23 of 23 players in the captured order in eight captures from six recorded sessions, with line-up and captain where the capture shows the moment of the pick (four). World Selection: 23 of 23 in order on the day of the pick in two recorded sessions; later captures differ by one to three players, because ratings and injuries have moved on.
 - Not known: the formation the World Selection takes with fewer than three centre forwards and wingers among its best eleven (preset 3 of 0x141523430, whose body lies in relocated code that was not read). Every capture shows the other one. The port reports the case and keeps the formation.
-- Port: `src/game/ml/exhibition_sides.{h,cpp}` on branch `s2-morale2`.
+- Port: `src/game/ml/exhibition_sides.{h,cpp}`. The unread formation is register row S1-A7.
 
 ### S1-A2, the monthly settlement and the days a career stops at (read; equal under emulation; one capture decides)
 
@@ -9977,7 +9977,7 @@ Windows only, ordinary code. Two decompilers and the assembly for everything cal
   With the correction the port's rule equals the original function on 1,095 of 1,095 days (three dumps, every date of a year as today; `spec_ml_settings.py`, kind "turn").
 - **Where the game stops** (`Calendar_DaysToNextStop` 0x1415120D0, asked by `ML_DayDriver` after the day's matches): the first day from tomorrow that counts. The port's rule of 7 November 2026 was deduced from 59 logged steps (any match or event but five types). They differ on a few days a year: the game stops on 29 November (a season-event day; the port went from 28 November to 1 December) and has no stop for events alone on 12 February or 16 April.
   Captures: 281 pairs of neighbouring dumps; in 241 both rules name the next dump's day; probe 45 has a dump of **29 November 2021**, which only the original's rule names; in one the original's rule needs the day's results first (16 to 19 December); in 38 the dumps are further apart than one stop.
-- Consequence: with the old stops the settlement of November would be lost under the original's month rule, so the two belong together. They change the days of every career and with them every reference. Port: `day_counts`, `next_stop_day`, `run_day` on branch `s2-morale2`; not merged before the user's approval.
+- Consequence: with the old stops the settlement of November would be lost under the original's month rule, so the two belong together. They change the days of every career and with them every reference. Port: `day_counts`, `next_stop_day`, `run_day`.
 
 ### S1-A4, the power function of the player's value (confirmed)
 
@@ -9993,6 +9993,10 @@ Windows only, ordinary code. Two decompilers and the assembly for everything cal
 - **The automatic manager's squad** falls below 18 from October 2024 (old rules: 2038): he never rotates, so the reserves reach morale 0, and the renewal score, which reads morale, lets 17 of them decline. Accepted limit of a manager who signs nobody (session 145).
 - **Wage budget of the reference career** 984,340 instead of 1,134,497 after the first season: the club finished lower and missed the owner's reward of 130,000 on 28 June 2021 (step traces). Twelve settlements a season under both rule sets. Ten careers of two seasons with other seeds under each rule set: 974,300 against 996,900 after the first season (mean of the paired differences -22,600, standard deviation 54,400), 1,066,000 against 1,104,000 after the second (-37,900, 65,300); no clear difference. In these the automatic manager gets 9 refusals out of 19 renewals (old rules: none).
 - **Full pass s149j on the joined branch (025d838):** 212 of 212 tests, every reload equal, no family failure; its main, idle and default careers equal the measurement above byte for byte. All references differ, as expected; nothing is promoted.
+- **The other seven reference careers,** all three rules together (changed and new figures of the old reference's number): mixed and mixed_retry 3,329 of 6,263 each, loan_buy 3,289 of 6,229, every 3,245 of 6,093, every7 3,258 of 6,087, dism 3,290 of 6,098, dism7 3,300 of 6,097 (`private-reference/s2e/count_diffs.py`, which repeats the figures by rule above). By rule they were not measured.
+- **First step at which a career leaves its old course, by rule** (`first_step.py`, step traces). Morale: main never, career defaults 26 May 2021; the squad's morale itself moves from 2 August 2020, with draws the port made and dropped before. Exhibition sides: main 13 June 2021, the day the World Selection is picked; career defaults 14 March 2021. Stops: main 16 April 2021 (no stop there any more), career defaults 29 November 2020 (a new stop). Both dates are those the rule names.
+- **The audit changed with the exhibition sides:** the counter of filled exhibition squads is gone, and a side that has left after its match is no longer counted as one with too few players. Of the error counters two rise: the manager's squad below 18 (above) and, up in some careers and down in others, players whose contract names another club than the one they play for (`owner_field_not_current_club`).
+- **Approved on 27 December 2026:** the results of s149j are the references ag9, fd10, ia2ag9 and mp3; ag8, fd9, ia2ag8 and mp2 stay. The order of the draws after the manager's own match stays open (register S1-A8).
 - The commit b41d9d1 of the earlier branch `s2-morale` does not build the audit (an include is missing); the joined branch does.
 
 ### Coverage

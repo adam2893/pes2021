@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-26",
-  "focus": "Architecture stage (S2), approved in full on 26 December 2026. Done: save files, and a program in which a career is created and played by typed commands; the project owner still has to try it. A fresh copy of the project now builds and tests itself without this computer's settings. Of four rules that were only approximated, one is replaced; three more are read and written, and wait for a decision because they change recorded results. The structure for the menus and the match engine is done as well: plain views of a career, one report for every match, and one owner for each part of a career's state. What remains are the test by the project owner, the decision, and the closing.",
+  "focus": "Architecture stage (S2), approved in full on 26 December 2026. Done: save files, and a program in which a career is created and played by typed commands; the project owner still has to try it. A fresh copy of the project now builds and tests itself without this computer's settings. The four rules that were only approximated now follow the original: the value of a player, the squad's morale, the days a career stops at with the monthly settlement, and the squads of two exhibition teams. The structure for the menus and the match engine is done as well: plain views of a career, one report for every match, and one owner for each part of a career's state. What remains are the test by the project owner, which is under way, and the closing.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -128,19 +128,19 @@
     {
       "name": "Daily player condition",
       "status": "mixed",
-      "text": "Core condition rules match recorded checks; post-match morale remains incomplete.",
-      "why": "Stamina, form, injury countdowns and fatigue-related injury rolls have strong reference agreement, including 20,329 of 20,329 condition levels in the recorded off-season checks. Post-match morale is not fully matched. The combined subsystem is therefore mixed even though several individual rules are exact.",
-      "implemented": "Stamina, form, injury countdowns and fatigue injuries.",
-      "static": "Stamina, form, injury countdown and fatigue injury rules are read from the executable.",
+      "text": "Core condition rules match recorded checks, and the squad's morale now follows the original's rules after matches and at the end of a month.",
+      "why": "Stamina, form, injury countdowns and fatigue-related injury rolls have strong reference agreement, including 20,329 of 20,329 condition levels in the recorded off-season checks. The squad's morale is right within one point in 99 of 99 compared pairs of recorded days. The order of its random draws after the manager's own match belongs to the match engine and is still ours, so the combined subsystem stays mixed.",
+      "implemented": "Stamina, form, injury countdowns, fatigue injuries and the squad's morale.",
+      "static": "Stamina, form, injury countdown, fatigue injury and morale rules are read from the executable.",
       "runtime": "20,329 of 20,329 condition levels matched in the recorded off-season checks.",
-      "uncertainties": "Post-match morale is not fully matched.",
+      "uncertainties": "The order of the morale draws after the manager's own match is ours until the match engine brings its own.",
       "blocked": "",
-      "next": "Morale, when its rules are read.",
+      "next": "The order of the draws, with the match engine.",
       "verification": [
         "runtime",
         "regression"
       ],
-      "reviewed_at": "2026-12-20"
+      "reviewed_at": "2026-12-26"
     },
     {
       "name": "Competition calendar",
@@ -438,10 +438,10 @@
         "Done: save files (about 2 working hours; planned were 4 to 6).",
         "Built and checked by machine: a career created and played by typed commands (about 2 working hours; planned were 6 to 9). It is closed by a test of the project owner, from the creation of a career to the winter transfer window.",
         "Done: a fresh copy of the project builds and runs its tests in an empty account on a Mac (about 1.5 working hours; planned were 3 to 5). Windows and Linux are not tried yet.",
-        "Four approximations read again (about 3 working hours; planned were 3 to 5): the calculation of player values is now the original's; squad morale, the days a career stops at and the squads of two exhibition teams are written and wait for a decision, because recorded results change with them.",
+        "Done: four approximations replaced by the original's rules (about 3 working hours; planned were 3 to 5): the calculation of player values, squad morale, the days a career stops at with the monthly settlement, and the squads of two exhibition teams. The recorded results changed with the last three; the project owner approved that.",
         "Done: the structure for menus and match engine (about 3 working hours; planned were 8 to 12): plain views of a career, one report for a played and a simulated match, competitions described in one place, one owner for each part of the state.",
-        "Then: closing (2 to 3), after the project owner's test and the decision on the three rules.",
-        "Estimate for the rest of the stage: 3 to 5 working hours, without the project owner's test."
+        "Then: closing (2 to 3), after the project owner's test.",
+        "Estimate for the rest of the stage: 2 to 3 working hours, without the project owner's test."
       ]
     },
     {
@@ -920,6 +920,11 @@
       "date": "2026-12-26",
       "title": "Every part of a career has one owner",
       "text": "The career code is rebuilt inside without a change of its rules. Each part of a career's state, 68 in all, now has a named owner that alone may change it, and a test watches over that. What a career takes from the game's own program is split by subject, and the dates of all 175 competitions stand behind one common description, so that competitions of community mods can be added later without a rebuild; none is built yet. Every reference career is unchanged."
+    },
+    {
+      "date": "2026-12-26",
+      "title": "Players you leave out grow unhappy",
+      "text": "The squad's morale now follows the original's rules: it moves after every match and at the end of a month, by how often a player is used and how important he is. Players left out for long may refuse a new contract. The days a career stops at, the day of the monthly settlement and the squads of two yearly exhibition teams follow the original as well. Compared with recorded days of the original, morale is right within one point in 99 of 99 cases and the next stop in 100 of 100. These rules change the course of every career, so the project owner approved a new set of reference careers; the old ones are kept."
     }
   ],
   "roadmap": [
@@ -975,7 +980,7 @@
       "id": "S2",
       "name": "Architecture and integration",
       "status": "active",
-      "summary": "Approved on 26 December 2026. Done: save files. Built and checked by machine, waiting for a test by a person: a career that is created and played by typed commands. A fresh copy of the project builds and tests itself. Four approximations were read again: one is replaced, three wait for a decision. The structure for the menus and the match engine is done.",
+      "summary": "Approved on 26 December 2026. Done: save files. Built and checked by machine, waiting for a test by a person: a career that is created and played by typed commands. A fresh copy of the project builds and tests itself. Four approximations are replaced by the original's rules. The structure for the menus and the match engine is done.",
       "reviewed_at": "2026-12-26",
       "track": "reconstruction"
     },
@@ -985,7 +990,7 @@
       "status": "pending",
       "reviewed_at": "2026-12-26",
       "track": "reconstruction",
-      "summary": "Planned directly after the architecture stage: a career hands both teams to the match engine on a match day and takes the result back into table, news, fitness and finances. The match itself is a clearly marked placeholder at first and is replaced step by step. From then on every larger step brings something the project owner can play or watch, and faithfulness to the original stays the first standard."
+      "summary": "Plan approved; it begins when the architecture stage is closed: a career hands both teams to the match engine on a match day and takes the result back into table, news, fitness and finances. The match itself is a clearly marked placeholder at first and is replaced step by step. From then on every larger step brings something the project owner can play or watch, and faithfulness to the original stays the first standard."
     },
     {
       "id": "UI",

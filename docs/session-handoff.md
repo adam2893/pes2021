@@ -62,11 +62,11 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - **Inbox close:** unported; never reintroduce the old broad same-player close. **Wake date:** menu writer unported, Flag4 taken as clear.
 - **Transfer search:** on by default. `PES_ML_AGENTS=0` and `PES_AUDIT_AGENTS=0` give the old behaviour model (no transfer frequency setting); the audits run it unless told otherwise, because the older references need it. Explicit limits: `docs/s1b-obligations.md` section 6.
 - **Exchange players:** three deals stay refused with a report (accepted; `docs/s1c-plan.md` section 7, items 1 to 3). **Formats of community databases** without dates or draw in the original program are reported and not built (FL27-1, extension layer in S2).
-- Hindsight: refreshed 2026-12-26 (session 149).
+- Hindsight: refreshed 2026-12-27 (session 149).
 
 ## 4. Outstanding user decisions
 
-- **S2 package E: three rules of the original that change every reference** (morale, days a career stops at with the monthly settlement, exhibition sides): `docs/s2e-approval.md`. The branch is joined with master (package C included) and its tests pass; after approval: full pass, new references, merge.
+- **S2 package E: three rules of the original that change every reference** (morale, days a career stops at with the monthly settlement, exhibition sides): `docs/s2e-approval.md`. The branch is joined with master (package C included); its full pass s149j is green but for the expected differences from the references. After approval: its results become the new references, merge, light checks.
 - **S2 package B:** the user's own play test (`docs/playtests.md`).
 - **MD1:** the plan `docs/md1-plan.md` and its question (choosing the eleven by hand).
 - **Match engine:** moving the name proposals and findings of `docs/me/` into `db/seeds` and FINDINGS.md; whether the classifier of relocated functions may admit `atan2f` and indirect jumps (two functions wait for it).
@@ -103,7 +103,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Session 149 (after session 148): branch **`s2-powf`** (S1-A4 and package C part 1) in worktree `.claude/worktrees/winter-order`; `s2-structure2` (package C part 2) in `.claude/worktrees/s2-structure`, both merged; `s2-morale2` (package E, waits for approval) in `.claude/worktrees/s2-morale` (both worktrees created 2026-12-27, each with a build folder). `s2-build`, `s2-structure`, `s2-program`, `s2-saves` and `s1-close` are merged; `s2-approx` is contained in `s2-morale2`.
+- Session 149 (after session 148): branch **`s2-powf`** (S1-A4 and package C part 1) in worktree `.claude/worktrees/winter-order`; `s2-structure2` (package C part 2) in `.claude/worktrees/s2-structure`, both merged; `s2-morale2` (package E, waits for approval) in `.claude/worktrees/s2-morale` (both worktrees created 2026-12-27, each with a build folder). `s2-build`, `s2-structure`, `s2-program`, `s2-saves` and `s1-close` are merged; `s2-approx` and the older `s2-morale` are contained in `s2-morale2`.
 - Branch `worktree-match-engine` (worktree `.claude/worktrees/match-engine`, the match-engine session's own): groundwork merged on 2026-12-24, slice A merged on 2026-12-25; it goes on with slice B. Leave the worktree to that session.
 - Branch `s1d-catalogue` is merged into master (2026-12-25, merge 2e3f97a). `gate125` is the gate worktree (detached, clean, copy `db/functions.sqlite` into it first).
   Commit 235da79 carries an unasked line "Claude-Session: ..." in its message; it is pushed and stays.

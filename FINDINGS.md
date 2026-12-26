@@ -9992,6 +9992,7 @@ Windows only, ordinary code. Two decompilers and the assembly for everything cal
 - **Twenty seasons** under both rule sets: no family failure; mean rating of the world apart by at most 0.17, goals per match by at most 0.06.
 - **The automatic manager's squad** falls below 18 from October 2024 (old rules: 2038): he never rotates, so the reserves reach morale 0, and the renewal score, which reads morale, lets 17 of them decline. Accepted limit of a manager who signs nobody (session 145).
 - **Wage budget of the reference career** 984,340 instead of 1,134,497 after the first season: the club finished lower and missed the owner's reward of 130,000 on 28 June 2021 (step traces). Twelve settlements a season under both rule sets. Ten careers of two seasons with other seeds under each rule set: 974,300 against 996,900 after the first season (mean of the paired differences -22,600, standard deviation 54,400), 1,066,000 against 1,104,000 after the second (-37,900, 65,300); no clear difference. In these the automatic manager gets 9 refusals out of 19 renewals (old rules: none).
+- **Full pass s149j on the joined branch (025d838):** 212 of 212 tests, every reload equal, no family failure; its main, idle and default careers equal the measurement above byte for byte. All references differ, as expected; nothing is promoted.
 - The commit b41d9d1 of the earlier branch `s2-morale` does not build the audit (an include is missing); the joined branch does.
 
 ### Coverage

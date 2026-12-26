@@ -50,6 +50,13 @@ A stand-in's match counts as a played one, so the two missing steps belong to MD
 
 Tactics and set-piece takers (S1E-4), cards and injuries from the match, weather, officials, match length and level: the career does not hold them, or the place in the original is not read. They stay marked as missing. PH-1 stays in the register; it changes from "your match is simulated inside the career" to "a stand-in plays your match", until slice E.
 
+## The match engine's share (part 6; remarks of its session, 27 December 2026)
+
+- Read the hand-over, take the players' abilities from it, start the test view from it, give a report back in the agreed form. Its own estimate: 3 to 5 working hours, after its slice B is accepted.
+- **What it needs per player is in the setup already:** all abilities, height, stronger foot, use and accuracy of the weak foot, skills, playing style, position; the name by the player's number. **Missing: shirt numbers.** The career does not hold them (S2-B-3); the view shows names or places until it does.
+- Form and fitness change a player's abilities during a match; that rule is not ported there. The view says so and uses the plain abilities.
+- Whatever the view returns is a placeholder, never a result of the career, and gets its row in the register, section 10.
+
 ## Order and time
 
 - **Before it:** S2 closed. The decision on the three rules of package E comes first, because one of them is the morale after a match (part 3).

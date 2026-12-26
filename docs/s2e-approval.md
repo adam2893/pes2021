@@ -31,6 +31,12 @@ S1 left four rules that were only approximated. One, the calculation of player v
 - **Money.** Twelve settlements a season under both. In the reference career the wage budget is lower (984,340 instead of 1,134,497 after the first season), because the club finished lower and missed a reward of 130,000. The new rules use up other random numbers, so results fall differently. Ten more careers of two seasons with other random numbers show no clear difference: on average 974,000 instead of 997,000 after one season, with a scatter of 54,000 from career to career.
 - **How much of the records changes:** about half of the compared figures of each reference career (career 3,291 of 6,097). By rule: morale alone 3,028, with the exhibition teams 3,060, with stops and settlement 3,291. In the main career, which has no manager, morale changes nothing.
 
+## Checked on the joined branch
+
+Full pass s149j, 27 December 2026, on the state you would approve: 212 of 212 tests; every saved and reloaded career equals the uninterrupted one; no competition missing or unfinished in any career. The ten reference careers differ from today's references, as they must; their new results are kept as candidates and are not references.
+
+Saves keep their format (version 38): a career you begin in the test build can be loaded after the change and then follows the new rules. Tried with a short career: a reserve's morale fell from 60 in August to 41 in November; on master it stayed at 60.
+
 ## What stays open
 
 - The formation of the World Selection when its best eleven hold fewer than three forwards and wingers was not seen in a recording; the program reports it and keeps the formation it has. Its code lies in a moved function that I did not read.
@@ -38,4 +44,4 @@ S1 left four rules that were only approximated. One, the calculation of player v
 
 ## If you approve
 
-I run the full pass on the joined branch, record new references (the old ones stay as they are), and merge. That is about 40 minutes, nearly all of it computing. If you prefer to leave one rule out: the exhibition teams and morale can go in alone; the days and the settlement belong together, because the settlement of November would be lost under the old days.
+I record the results of pass s149j as the new references (the old ones stay as they are), merge, and run the short checks on master. If program code on master changes before that, one more full pass of 40 minutes comes first. If you prefer to leave one rule out: the exhibition teams and morale can go in alone; the days and the settlement belong together, because the settlement of November would be lost under the old days.

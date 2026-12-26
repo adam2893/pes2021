@@ -55,7 +55,7 @@ int main(int argc, char** argv) {
     report("Player", players.size(), s);
     s.clear(); b = file("Team");
     auto teams = parse_teams(b.data(), b.size());
-    for (const auto& t : teams) s += std::to_string(t.id) + '\t' + std::to_string(t.first_dword) + '\t' + t.name + '\n';
+    for (const auto& t : teams) s += std::to_string(t.id) + '\t' + std::to_string(t.coach) + '\t' + t.name + '\n';
     report("Team", teams.size(), s);
     s.clear(); b = file("Competition");
     auto comps = parse_competitions(b.data(), b.size());

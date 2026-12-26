@@ -28,17 +28,17 @@ namespace world_state {
 // the sizes below include them. B7a step 6 (C8): the full objective records and
 // World::objective_latch (process state) form the "objectives" component; World::club_job (+0x1798AB0) and World::scene_active
 // (EditData +0x178947C), saved management fields, form "management"; B7a streaks: World::streaks (manager record +0x2B0/+0x2B4) joins it.
-static_assert(sizeof(pes::ml::Player) == 124, "Player changed: serialise the new field in put(Player) and update this size");
-static_assert(sizeof(pes::ml::Team) == 512, "Team changed: serialise the new field in put(Team) and update this size");
+static_assert(sizeof(pes::ml::Player) == 104, "Player changed: serialise the new field in put(Player) and update this size");
+static_assert(sizeof(pes::ml::Team) == 520, "Team changed: serialise the new field in put(Team) and update this size");
 // S1d D: Match::result / has_result (the lineup entries' goals, assists and ratings) form "match_results"; World::awards, monthly_eleven and players_of_year form "awards".
 static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new field in put(Match) and update this size");
-// S1d E/F: World::scenes, followers and job form "scenes", Player::joined "player_joined".
+// S1d E/F: World::scenes, followers and job form "scenes", Player::joined "player_joined".  S1e E: the rows of his posts join "scenes" once he has changed a post; World::manager_offers and national_job form "manager_offers".
 // T7 (session 88): World::agents (layers and the player-search index) forms the "agents" component, written only once the index is built
 // (agents on), so agents-off hashes are unchanged.
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
 // A7 path E: World::Finance last_fee, wage_commit and ledger form the "user_ledger" component (present only once set).
 // A7 path U2a: UserDeals::agent_lists and first_unsupported form "user_agent_lists" (present only once set).
-static_assert(sizeof(pes::ml::World) == 11752, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 12648, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 224, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
@@ -62,8 +62,8 @@ inline uint64_t fnv(const std::string& s) {
 // Player fields, 28 in all (keep this count in step with ml::Player): 24 here, w13c in put_13c, team0 in put_team0, id30 in put_id30, home_club in
 // put_home_club. The packed word, the club slot and the home club are separate components so a fix of one shows up alone.
 inline void put(Writer& w, const pes::ml::Player& p) {
-  w.i(p.age); w.i(p.cond); w.i(p.stamina); w.i(p.days_out); w.i(p.field27); w.i(p.field28); w.i(p.injury_res); w.i(p.gk); w.i(p.morale);
-  w.i(p.last_played); w.i(p.wage); w.i(p.contract_year); w.i(p.contract_month); w.i(p.f13c);
+  w.i(p.age); w.i(p.cond); w.i(p.stamina); w.i(p.days_out); w.i(p.morale);
+  w.i(p.wage); w.i(p.contract_year); w.i(p.contract_month); w.i(p.f13c);
   w.i(p.age_adj); w.i(p.growth); w.i(p.f149); w.i(p.f14a); w.i(p.loan_end); w.i(p.loan_owner); w.i(p.club164); w.i(p.f144); w.i(p.f148);
 }
 inline void put_13c(Writer& w, const pes::ml::Player& p) { w.i(p.w13c); }
@@ -76,10 +76,10 @@ inline void put_stored_bytes(Writer& w, const pes::ml::Player& p) { w.i(p.stored
 inline void put_147(Writer& w, const pes::ml::Player& p) { w.i(p.f147); }
 // DevSamplePlayer fields, 9 in all: 7 here, pairs and phase_mark in put_dev_bytes (their own component, dev_bytes).
 inline void put(Writer& w, const pes::team::DevSamplePlayer& d) {
-  w.i(d.present); w.i(d.user_club); w.i(d.state); w.i(d.phase); w.i(d.bucket); w.i(d.progress); w.arr_i(d.f);
+  w.i(d.present); w.i(d.state); w.i(d.phase); w.i(d.bucket); w.i(d.progress); w.arr_i(d.f);
 }
 inline void put_dev_bytes(Writer& w, const pes::team::DevSamplePlayer& d) { w.arr_i(d.pairs); w.i(d.phase_mark); }
-// Team fields, 19 in all: 14 here, captain in put_captain (its own component, team_captain), the squad mix's three in put_mix (team_mix),
+// Team fields, 20 in all: 14 here, coach with the coaches (their own component), captain in put_captain (its own component, team_captain), the squad mix's three in put_mix (team_mix),
 // the competition slots in put_competitions (competition_slots). team_squad is the squad refs formed from the roster (squad_ref, the compact form the loader used to keep).
 inline void put(Writer& w, const pes::ml::Team& t) {
   w.i(t.handle); w.i(t.kind); w.i(t.user); w.i(t.roll_skipped); w.i(t.national); w.i(t.non_club); w.i(t.country); w.i(t.parent); w.i(t.tier);
@@ -218,23 +218,44 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     for (const auto& r : W.title_races) { w.i(r.reg); w.i(r.club); w.i(r.state); w.i(r.previous); }
     const auto& x = W.followers;
     w.i(x.total); w.i(x.previous); w.i(x.date); w.i(int64_t(x.player)); w.i(x.team); w.i(x.point_factor);
-    w.i(W.job.since); w.i(W.job.previous_club);
+    w.i(W.job.since()); w.i(W.job.previous_club);
+    if (const auto& j = W.job; j.clubs[1].team != 0xFFFFFFFFu || j.nations[0].team != 0xFFFFFFFFu || j.dismissed) {  // only once he has changed or lost his post
+      for (const auto* posts : {&j.clubs, &j.nations})
+        for (const auto& p : *posts) { w.i(p.team); w.i(p.from); w.i(p.until); w.i(p.played); w.i(p.won); w.i(p.lost); }
+      w.i(j.club_left); w.i(j.squad_nation); w.i(j.took_over); w.i(j.season_club); w.i(j.dismissed); w.i(j.last_match);
+    }
     if (W.scene_wait != pes::ml::SceneWait{}) { w.i(W.scene_wait.passes_left); for (int id : W.scene_wait.open) w.i(id); }  // only while a scene is open
+  }
+  if (const auto& o = W.manager_offers; o != pes::ml::ManagerOffers{} || W.national_job != 0xFFFFFFFFu) {
+    Writer& w = comp("manager_offers");
+    w.i(W.national_job);
+    for (const auto* list : {&o.clubs, &o.nations}) { w.i(int64_t(list->size())); for (const auto& x : *list) { w.i(x.team); w.i(x.made); w.i(x.answer_by); } }
+    if (o.request) { w.i(o.request->club); w.i(o.request->answer_on); }
+    if (o.chosen_club != 0xFFFFFFFFu || o.chosen_nation != 0xFFFFFFFFu) { w.i(o.chosen_club); w.i(o.chosen_nation); }
+  }
+  if (!W.coaches.empty()) {
+    Writer& w = comp("coaches");
+    for (const auto& t : W.teams) w.i(t.coach);
+    for (const auto& x : W.coaches) { w.i(x.id); w.i(x.favoured); w.arr_i(x.pos); w.arr_i(x.slots); w.i(x.captain); }
+    w.vec_i(W.recent_coaches);
+    for (const auto& m : W.coach_moves) { w.i(m.coach); w.i(m.to); w.i(m.from); w.i(m.date); }
+    const auto& y = W.coach_of_year;
+    for (const auto* p : {&y.published, &y.decided}) { w.i(p->coach); w.i(p->club); w.i(p->national); }
+    w.i(y.year);
+    for (const auto& c : y.winners) { w.i(c.coach); w.i(c.by_user); }
   }
   { Writer& w = comp("player_joined"); for (const auto& p : W.players) w.i(p.joined); }
   // World::season_month (EditData +0x1789470) and manager_club: setup constants, not in the state baseline
   {
     Writer& w = comp("misc");
     w.i(W.cpu_club_budgets);
-    w.i(int64_t(W.user_history.size()));
-    for (const auto& m : W.user_history) for (const auto& s : m.lineup) { w.i(int64_t(s.ref)); w.i(s.rating); }
     w.vec_i(W.venue.stadiums);
     w.i(int64_t(W.venue.pairs.size())); for (const auto& p : W.venue.pairs) { w.i(p.stadium); w.i(p.kind); w.i(p.weight); }
     w.i(int64_t(W.nation_ranking.size())); for (const auto& [a, b] : W.nation_ranking) { w.i(a); w.i(b); }
     w.vec_i(W.club_ranking);
     for (const auto& p : W.club_rank_points) { w.i(p.base); w.i(p.current); w.i(p.bonus); }
     if (W.last_results) for (const auto& [reg, clubs] : *W.last_results) { w.i(reg); w.i(clubs[0]); w.i(clubs[1]); }
-    w.i(int64_t(W.squad_meter.size())); for (const auto& [a, b] : W.squad_meter) { w.i(a); w.i(b); }
+    for (const auto& r : W.squad_meter.rows) { w.i(r.player); w.i(r.value); }
     w.i(int64_t(W.club_rank_byte.size())); for (const auto& [a, b] : W.club_rank_byte) { w.i(a); w.i(b); }
     w.arr_i(W.renew_thr); w.i(W.renew_thr_set);
   }
@@ -306,6 +327,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
       w.i(int64_t(W.deals.entry_state.size()));
       for (const auto& [p, st] : W.deals.entry_state) { w.i(p); w.i(st); }
       for (const uint32_t p : W.deals.asked_better) w.i(p);
+      for (const auto& [p, policy] : W.deals.offer_policy) { w.i(p); w.i(policy); }
       w.i(W.deadline_hours); w.i(W.deadline_started); w.i(W.renewal_setting);
     }
     // A7 path U1: the offer terms of the station's contracts and the five-entry offer table. Each present only once non-default, so runs

@@ -4,7 +4,7 @@
 // Read by the star players' value and wage (ml/awards.h star_terms), the season objective of id 40 and the scenes 196 to 199.
 // fidelity: read from the Windows binary; one helper (0x140FC7150) from the PS4 twin of the driver only. Compared with the original code under
 // emulation (src/tools/oracle/spec_players_of_year.py) and with the captured lists (tests/game/players_of_year_test.cpp).
-// Not kept: the coach of the year (0x140FD87D0 and following: the World has no coach records) and what 0x140FCC9E0 and 0x141329B90 note in the
+// The coach of the year of the same driver is in ml/coaches.h. Not kept: what 0x140FCC9E0 and 0x141329B90 note in the
 // user's squad history, development diary and player table (only shown by screens; S1D-9).
 
 #include <cstdint>

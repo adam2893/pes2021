@@ -1,0 +1,183 @@
+#!/bin/sh
+# The career program from outside: every command is typed once, saves survive the end of the program, and nonsense is refused with a reason.
+# usage: career_program.sh <pes_host> <data folder> <empty working folder>
+HOST=$1; DATA=$2; W=$3; rm -rf "$W"; mkdir -p "$W" || exit 1; fails=0
+play() { "$HOST" --data "$DATA" --career --saves "$W/saves" --script "$1" > "$2" 2>&1; }
+has() { grep -qE -- "$2" "$1" || { echo "missing in $1: $2"; fails=$((fails + 1)); }; }
+not() { ! grep -qE -- "$2" "$1" || { echo "unexpected in $1: $(grep -m1 -E -- "$2" "$1")"; fails=$((fails + 1)); }; }
+
+cat > "$W/first.txt" <<'S'
+next
+clubs united
+managers
+new 101 seed=5 seed2=6 budget=9
+new 101 seed=5 seed2=6 colour=red
+new nowhere at all
+new 101 seed=5 seed2=6 name="A. Person"
+help
+status
+squad
+find silva
+table
+competitions
+fixtures 3
+results
+news
+finances
+objectives
+offers
+scouts
+jobs
+scout 2 on group=forwards position=CF area=brazil by=developing budget=ignore
+scout 2 position=GK
+scout 9
+scouts
+accept b1
+end s1
+refuse r1
+counter b1 fee=1000
+exercise 1
+take 1
+drop club
+drop everything
+answer 1
+flutter
+go 2001-01-01
+go tomorrow
+save 3
+check
+saves
+quit
+S
+play "$W/first.txt" "$W/first.out"; [ $? = 0 ] || { echo "the first session failed"; fails=$((fails + 1)); }
+has "$W/first.out" '^Refused: no career is open'
+has "$W/first.out" '^Refused: budget: 0 to 4'
+has "$W/first.out" '^Refused: new has no setting "colour"'
+has "$W/first.out" '^Refused: which club'
+has "$W/first.out" 'A\. Person, manager of '
+has "$W/first.out" 'scout 2 on +group=forwards position=CF area=brazil by=developing budget=ignore'
+has "$W/first.out" '^Refused: that position is not in the group'
+has "$W/first.out" '^Refused: which scout'
+has "$W/first.out" '^Refused: there are no talks b1'
+has "$W/first.out" '^Refused: no scene waits'
+has "$W/first.out" '^Refused: no command "flutter"'
+has "$W/first.out" '^Refused: that day is over'
+has "$W/first.out" 'is no date; write it as'
+has "$W/first.out" '^Saved in slot 3'
+not "$W/first.out" '^Failed:|\[text |team [0-9]+ |player [0-9]+ '
+
+# Another process: the same career, the same fingerprint of the part a save keeps, and the old save after a second one.
+MARK=$(grep -A1 '^> status' "$W/first.out" | tail -1)
+MAN=$(awk '/^> squad/{f=1} f && /^  #/{sub("#","",$1); print $1; exit}' "$W/first.out")
+cat > "$W/second.txt" <<S
+load 4
+load 3
+status
+player $MAN
+train $MAN
+train $MAN 0
+train $MAN shooting=3 speed=2
+train $MAN shooting=6
+player $MAN
+skill $MAN
+skill $MAN 500
+skill $MAN off
+list $MAN transfer above
+list $MAN off
+renew $MAN
+buy $MAN
+quit
+save
+saves
+load 3 previous
+status
+delete 3
+delete 3 sure=yes
+load 3 sure=yes
+unported
+quit sure=yes
+S
+play "$W/second.txt" "$W/second.out"; [ $? = 0 ] || { echo "the second session failed"; fails=$((fails + 1)); }
+has "$W/second.out" '^Failed: save file: the slot is empty'
+[ "$(grep -A1 '^> status' "$W/second.out" | sed -n 2p)" = "$MARK" ] || { echo "the loaded career differs: $MARK"; fails=$((fails + 1)); }
+[ "$(grep -A1 '^> status' "$W/second.out" | tail -1)" = "$MARK" ] || { echo "the previous save differs"; fails=$((fails + 1)); }
+has "$W/second.out" 'training: .* 3, .* 2'
+has "$W/second.out" '^Refused: there are five points to give'
+has "$W/second.out" '^Refused: no such skill'
+has "$W/second.out" 'abilities: Offensive Awareness [0-9]+'
+has "$W/second.out" '^Refused: he plays for you'
+has "$W/second.out" '^Refused: the open career has changed'
+has "$W/second.out" '^Refused: delete <slot> sure=yes'
+has "$W/second.out" '^Slot 3 is empty'
+not "$W/second.out" '\[text '
+
+# Talks from the offer to their end, as the examples of docs/career-program.md have them.
+cat > "$W/talks.txt" <<'S'
+chance 1
+new 101 seed=1 seed2=7
+buy fabio silva
+next
+answer 2
+answer 1
+next
+buy fábio silva
+loan 3246 option=yes
+renew pepe
+renew xhaka
+accept r1
+end b1
+refuse r2
+end r1
+next 3
+accept b1
+next
+exercise leandro silva
+exercise 3246
+next 2
+player 3246
+ask 100
+take 100
+drop nation
+S
+play "$W/talks.txt" "$W/talks.out"; [ $? = 0 ] || { echo "the talks failed"; fails=$((fails + 1)); }
+has "$W/talks.out" '^  The talks about FÁBIO SILVA are over'
+has "$W/talks.out" 'the player: agrees to contract until 2022-08-31'
+has "$W/talks.out" 'b1  LEANDRO SILVA: agreed: "accept" makes it final'
+has "$W/talks.out" 'b1  LEANDRO SILVA: settled'
+has "$W/talks.out" '^Refused: the other side has not agreed'
+has "$W/talks.out" '^Refused: exercise: the buy-out is agreed already'
+has "$W/talks.out" '^  #[0-9]+ .* LEANDRO SILVA .* ARSENAL'
+has "$W/talks.out" '^Asked\. The answer comes on '
+has "$W/talks.out" '^Refused: .* makes you no offer'
+not "$W/talks.out" '\[text |competition 65535|Chapter $'
+
+# No command of the list is left out of these scripts.
+for c in $(sed -n '/^> help/,/^> status/s/^  \([a-z][a-z]*\) .*/\1/p' "$W/first.out"); do
+  grep -qE "^$c( |$)" "$W"/*.txt || { echo "no script types \"$c\""; fails=$((fails + 1)); }
+done
+
+# The log of a typed session, here through a pipe: the career begins by chance, a second session carries on, and both logs typed in again give the same.
+T="$W/typed"; mkdir -p "$T"
+typed() { "$HOST" --data "$DATA" --career --saves "$T" > "$1" 2>&1; }
+printf '%s\n' 'chance 7' 'new 101 name="A. Person"' '# a note of the player' 'next 3' 'answer 1' 'answer 1' "list $MAN transfer" 'accept b1' 'nonsense' 'save 2' 'next' | typed "$W/typed1.out" || { echo "typed session 1 failed"; fails=$((fails + 1)); }
+printf '%s\n' 'load 2' 'next 2' 'save' 'quit' | typed "$W/typed2.out" || { echo "typed session 2 failed"; fails=$((fails + 1)); }
+set -- "$T"/log_*.txt
+[ $# = 2 ] || { echo "$# logs instead of 2"; fails=$((fails + 1)); }
+i=0; for log; do i=$((i + 1))
+  "$HOST" --data "$DATA" --career --saves "$W/again" --script "$log" > "$W/again$i.out" 2>&1 || { echo "log $i gives another career"; fails=$((fails + 1)); }
+done
+[ "$(ls "$W/again")" = "career_0002.old
+career_0002.sav" ] || { echo "saves of the repeated sessions: $(ls "$W/again")"; fails=$((fails + 1)); }
+has "$1" '^#\{"event":"session","log":1,"program":"[0-9.]+","commit":"[0-9a-f]+(-dirty)?"'
+has "$1" '"Player.bin":"[0-9a-f]{16} '
+has "$1" '^chance [0-9]+$'
+has "$1" '^#\{"event":"career","club":101,"seed":[0-9]+'
+has "$1" '^# a note of the player$'
+has "$1" '^#\{"event":"refused","text":"there are no talks b1"\}'
+has "$1" '^#\{"event":"save","slot":2,'
+has "$2" '^#\{"event":"load","slot":2,'
+has "$2" '^#\{"event":"end","saved":true\}'
+has "$2" '^check [0-9a-f]{16}$'
+sed 's/^chance .*/chance 1/' "$1" > "$W/other.txt"
+"$HOST" --data "$DATA" --career --saves "$W/other" --script "$W/other.txt" > "$W/other.out" 2>&1; [ $? = 2 ] || { echo "a changed log was not noticed"; fails=$((fails + 1)); }
+[ $fails = 0 ] && echo "career program: ok"; exit $fails

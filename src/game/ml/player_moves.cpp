@@ -5,6 +5,7 @@
 #include "ml/messages.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
+#include "ml/user_commands.h"
 #include "ml/user_training.h"
 #include "transfer/squad_need.h"
 
@@ -174,7 +175,8 @@ namespace detail {
 // sold on; probe 45: 477 of the 478 loans ending 2021-12-31 are back at the owner on 1 January 2022): a loan whose end has come sends the player to the club in
 // +0x160, which then holds the loan club, and the loan end is cleared. A loan whose player no club holds, or whose owner is no club or is the holder (bought
 // out), only loses its loan end and flag. probable (read from the dumps, not from code).
-size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today, const pes::team::RatingTables& rating) {
+size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today, const pes::team::RatingTables& rating,
+                         const std::function<void(uint32_t player)>& user_leaver) {
   size_t returned = 0;
   for (uint32_t idx = 0; idx < w.players.size(); ++idx) {
     Player& p = w.players[idx];
@@ -194,8 +196,8 @@ size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today
       p.f14a &= ~1u;
       continue;
     }
-    // A loan-in sent back leaves the manager's club: his training entry goes (MLUser_TrainingTable_Remove; probe 48: 7 of 7, probable).
-    if (w.teams[size_t(club_of[idx])].handle == w.manager_club) training_remove(w, idx);
+    // A loan-in sent back leaves the manager's club: his training entry goes (MLUser_TrainingTable_Remove; probe 48: 7 of 7, probable), and his meter row.
+    if (w.teams[size_t(club_of[idx])].handle == w.manager_club) user_player_gone(w, idx);
     for (Team& tm : w.teams) if (is_club_team(tm)) roster_remove(w, tm, idx, rating);  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
     roster_add(w, w.teams[owner], idx, rating);
     const uint32_t holder = w.teams[size_t(club_of[idx])].handle;
@@ -206,9 +208,17 @@ size_t return_loans_with(World& w, std::vector<int32_t>& club_of, uint32_t today
     // leaves loaned_in / loaned_out (A7 I2a-0).
     user_club_move(w, {2, idx, holder, w.teams[owner].handle});
     club_of[idx] = int32_t(owner);
+    if (user_leaver && holder == w.manager_club) user_leaver(idx);
     ++returned;
   }
   return returned;
+}
+
+std::function<void(uint32_t)> emergency_hook(World& w, const MlTables& t, Xorshift128& rng, std::vector<int32_t>& club_of,
+                                             std::vector<std::string>& issues) {
+  return [&](uint32_t leaver) {
+    if (const std::optional<uint32_t> p = emergency_signing(w, t, leaver, rng, issues)) club_of[*p] = int32_t(w.players[*p].team0 & 0x3FFF);
+  };
 }
 
 }  // namespace detail
@@ -227,12 +237,11 @@ void player_leaves(World& w, uint32_t player, size_t team, const pes::team::Rati
   // handler FUN_140F069E0 drops his squad-meter entry for any type but 1 (squad_meter.h). Delivery is deferred; nothing reads a departed
   // player's entry before it.
   if (from != kNoTeamSlot && from == w.manager_club) {
-    w.squad_meter.erase(player);
-    training_remove(w, player);  // the same handler's MLUser_TrainingTable_Remove (user_training.h)
+    user_player_gone(w, player);  // and the same handler's MLUser_TrainingTable_Remove (user_training.h)
   }
   // A state-3 player (the youth pool) also posts 0x10C0015 to the youth manager (0x140F17080), whose handler YouthManager_OnMoveRecord
-  // (0x140FABDB0) drops his training entry for this move type (5, no destination); the message it posts on is news text.
-  if ((p.w13c & 0xF) == 3) training_remove(w, player);
+  // (0x140FABDB0) drops his training entry and his meter row for this move type (5, no destination); the message it posts on is news text.
+  if ((p.w13c & 0xF) == 3) user_player_gone(w, player);
   if (team < w.teams.size()) roster_remove(w, w.teams[team], player, rating);  // MLTransfer_Player_RemoveFromTeam
   p.loan_owner = from;
   p.f14a &= ~6u;
@@ -262,8 +271,7 @@ void contract_expires(World& w, uint32_t player, size_t team, const pes::team::R
   Player& p = w.players[player];
   // TransferManager_OnContractExpired posts the same 0x10C0015 (move record type 4) for the manager's club: the meter entry goes.
   if (team < w.teams.size() && w.teams[team].handle == w.manager_club) {
-    w.squad_meter.erase(player);
-    training_remove(w, player);  // the same handler's MLUser_TrainingTable_Remove (user_training.h)
+    user_player_gone(w, player);  // and the same handler's MLUser_TrainingTable_Remove (user_training.h)
   }
   if (team < w.teams.size()) roster_remove(w, w.teams[team], player, rating);  // MLTransfer_Player_RemoveFromTeam (and the inlined phase step)
   p.w13c = (p.w13c & 0xFFFFFFF2u) | 2u;  // state 2: a free agent

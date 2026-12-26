@@ -89,7 +89,7 @@ def main():
 
     # 5. Current branch named in section 7's first bullet.
     _, br = git("rev-parse", "--abbrev-ref", "HEAD")
-    if br not in first_bullet(S.get("7", "")):
+    if br != "HEAD" and br not in first_bullet(S.get("7", "")):  # "HEAD": a tree checked out at a commit has no branch to name
         fails.append(f"section 7 first bullet does not name the checked-out branch {br}")
 
     # 6. ctest count (gates exclude audit_five_seasons) in section 8's first bullet.

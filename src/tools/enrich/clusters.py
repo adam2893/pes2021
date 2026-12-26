@@ -19,6 +19,9 @@ import zlib
 from collections import Counter, defaultdict
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from paths import MAIN  # noqa: E402
+
 import networkx as nx
 
 HUB = 60
@@ -72,7 +75,7 @@ def main():
         "select 1 from sqlite_master where name='known'").fetchone() else {}
     winpref = {}
     if con.execute("select 1 from sqlite_master where name='xmatch'").fetchone():
-        m = sqlite3.connect("file:/Users/Adam/Documents/pes2021/db/functions.sqlite?mode=ro", uri=True)
+        m = sqlite3.connect(f"file:{MAIN}/db/functions.sqlite?mode=ro", uri=True)
         wn = dict(m.execute("select pc_addr, name from functions where name is not null"))
         m.close()
         for w, p_ in con.execute("select win_ea, ps4_ea from xmatch where status != 'candidate'"):

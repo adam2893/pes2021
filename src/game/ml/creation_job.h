@@ -19,13 +19,13 @@
 
 namespace pes::ml {
 
-struct Coach {
+struct CoachFile {
   uint32_t id = 0;
   int age = 0;  // Player_GetField 0x2D (Player.bin bits 408..413 + 15)
 };
 
 struct CoachPool {
-  std::vector<Coach> records;    // the component's records in order: list 8 (legends) then list 7, each by id
+  std::vector<CoachFile> records;    // the component's records in order: list 8 (legends) then list 7, each by id
   std::set<uint32_t> legends;    // SpecialPlayerList 8 (SpecialPlayerAssignment kind 9, ML_COACH_LEGEND)
 };
 

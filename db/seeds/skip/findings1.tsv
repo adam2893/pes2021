@@ -52,7 +52,6 @@
 0x1414ed350	std::sort-style introsort over the Derby record pointers in Pesdb_LoadDerbies; comparator not read (no duplicate pairs, so order does not affect lookups)
 0x1412723d0	caller of Random_Xorshift128_Discard in the ML setup area; body not read
 0x1413598c0	cup-step shuffle caller (step 2/3); not read, made no call in probe 18
-0x14135f380	step-9 shuffle caller; not read, made no call in probe 18
 0x141358230	step 0/1 routine for season year 2020, regulations 0x69 and 0x6B; read only at the top; calls Competition_Season_DrawRegulation69Pool
 0x141559910	DrawPots sort path for regulation 0x30; not read
 0x141529620	DrawPots regulation 0x30 copy path; not read
@@ -91,7 +90,6 @@
 0x141269400	Competition_MLSetup_Run step after MLSetup_LoadLoans; call list only (0x1414CAFF0, 0x1414C98..), role not determined (2026-11-20)
 0x141269ef0	Competition_MLSetup_Run step before MLSetup_LoadLoans; reads +0x17893F4 (start type); role not determined (2026-11-20)
 0x14126ff30	Competition_MLSetup_Run late step on +0x1787A9C; role not determined (2026-11-20)
-0x1415a17ce	thunk (not a catalogued function start) that jumps through a pointer filled at run time; Finance_Player_Value calls it on rating / stored rating (guess powf); not resolved
 0x141e50000	range bound only: start of the code range json_schema.py scans for the match-constant readers, not a function
 0x141ea0000	range bound only: end of the code range json_schema.py scans for the match-constant readers, not a function
 0x1414cb030	the entry loader's competition-to-key call, not read (K5a shortcut: the kick-off table stands in)
@@ -99,11 +97,9 @@
 0x144b39840	relocated protected code (thunk target); decompiled and read 2026-11-22, never emulated or run: true when 0x144B395D0 returns non-zero (not read); selects ICC_SelectEntrants over DrawRegulation69Pool
 0x140222210	instruction site in a static initializer: or dword [Date_Invalid], 0xFFFF (with mov word [+2], 0 at 0x14022221A)
 0x1415139b0	match-to-competition-key call used by Lineup_PlayerAvailable and MatchSim_PlayerUnavailable, not read
-0x1415724e0	role-byte clear site (+0x248.. to 0xFF) found by the 2026-11-26 operand scan; function not read
-0x14156a730	role-byte clear site (+0x248.. to 0xFF) found by the 2026-11-26 operand scan; function not read
+0x14156a730	picks the other side of regulation 108 in another game mode (called by ML_UserMatch_Prepare when that side is not team 5129; clears and refills its squad); not read
 0x141563f20	role-byte clear site (+0x248.. to 0xFF) found by the 2026-11-26 operand scan; function not read
 0x141550480	role-byte clear site (+0x248.. to 0xFF) found by the 2026-11-26 operand scan; function not read
-0x141573090	role-byte clear site (+0x248.. to 0xFF) found by the 2026-11-26 operand scan; function not read
 0x141386982	instruction in an unnamed slot-remap function copying role and captain bytes (2026-11-26 operand scan); not read
 0x1412e5eb0	caller of PlayerRecord_Unpack (sets +0x140 bits 27-29 from the team kind); not read further (2026-11-26)
 0x1413e3f50	caller of PlayerDev_RecomputeNoTeam (0x141328070); not read (2026-11-26)
@@ -127,7 +123,6 @@
 0x144adc450	relocated ordinary body (not a catalogued start); named at its stub 0x14151C240 (MatchTie_ExtraTimeAwayGoals), read and emulated 2026-11-29
 0x144af18e0	relocated ordinary body (not a catalogued start); named at its thunk 0x141559DE0 (Competition_ClubWorldCup_AppendEntrant), read 2026-11-29
 0x1414bb790	instruction where spec_transfersteps hits the instruction limit (2026-11-29 re-check); a spin-loop site, role not read
-0x140fa1af0	draws Below(3) and Below(10) (22 draws) on probe 48 day 180 after Retirement_YouthPath and the switch-day ContractLength draws; not read (T7c draw survey)
 0x14158a9b0	called by TransferManager_OnContractExpired and _OnPlayerLeaves with the move's clubs; probably a history record; not read
 0x141571c60	called by TransferManager_OnContractExpired and _OnPlayerLeaves; scans 80 entries of 0x15FC bytes at +0x1719B94; role not read
 0x140e98c40	singleton whose +0x84 player ref is reset when it names the released player (UI selection, guess); not read further

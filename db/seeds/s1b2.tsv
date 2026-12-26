@@ -50,7 +50,7 @@
 0x14151b2e0	Competition_Regulation_GetKnockoutWinnerTeam	probable	yes	competition by id (table +0xc12e9c, stride 0x314); +0x84 == 3, record 0x35 via 0x141579bd0 with (+0x204 & 0xfc000000) == 0xd4000000, then 0x14151b230; else invalid ("knockout" for +0x84 == 3 inferred) (pes-skeptic)
 0x14151b3e0	Competition_Regulation_GetLeaderOrWinnerTeam	probable	yes	+0x84 == 3: as 0x14151b2e0; else the first standings entry (stride 0x14) whose position +4 is 1 (pes-skeptic)
 0x14151cab0	OwnerObjective_NextMatch_IsHalfSeasonRound	probable	no	block +8, +0xA set; type 1 without parent or under type 5; not IsLinkTypeA; (rounds+1)/2 (0 for IsLinkTypeB) == block +0x10 (read 2026-12-01)
-0x14151d840	EditData_ClubRecord_ContainsU16At234	guess	no	record idx*0x2c4 + edit+0x16038a8, 18 entries at +0x234
+0x14151d840	Calendar_DayRow_HasEvent	probable	no	(event type, day row): one of the 18 event slots (+0x234) of the calendar's day row (EditData +0x16038A8, 0x2C4 bytes each) holds the type (decompile; callers pass the stored day word) (2026-12-26)
 0x14151ebb0	Competition_Round_IsTeamInFixtures	probable	no	(reg, round, team) scan of round fixtures
 0x141546f40	Competition_Standings_IsTeamInRelegationZone	probable	yes	(competition id, team): +0x7e != 0xffff (a division below), 0x141546c70 true, team among the last N standings entries; N = FUN_1414ccbd0 = kick-off config row +0x34, 3 for regs 17-19, 2 for 20, 4 for 29, 0 for 30 (Argentina 2020/21, no relegation), 120, 162 (kotable rebuild 2026-11-28): the relegation count
 0x1415470f0	Competition_Regulation_IsCup	probable	no	membership in Competition_CupRegulationList

@@ -2,7 +2,7 @@
 // built from installed-data inputs. Pure logic on plain data; src/platform/pc/career_files.h reads the inputs. Nothing here draws.
 //
 // Built from the files and checked against the probe 52 creation boundary (Arsenal, 1 July 2020; tests/game/career_players_test.cpp):
-// age, Player_GetField values 0x00-0x28 and 0x29/0x2C/0x2D/0x30, the 44 skill flags, field27 (= getter 0x27), field28, the injury
+// age, Player_GetField values 0x00-0x28 and 0x29/0x2C/0x2D/0x30, the 44 skill flags, the injury
 // resistance, gk, nationality (f144), f149, the constants (stamina 100, condition 2, days out 0, nothing played), the creation fame and wage
 // at the player's file club (before the setup's loan and transfer steps, as the game orders it), and the state nibble the setup gives
 // (PlayerFile::state, K3). Everything else is a placeholder named in BuiltPlayers::provisional, never presented as the game's value.
@@ -27,7 +27,6 @@ struct PlayerFile {  // one Player.bin record as the creation reads it, plus the
   int rating = 0;        // rating at the registered position (byte)
   int age = 0;
   int cls = 0;           // field 0x30
-  int field28 = 0;
   int injury_res = 0;    // field 0x29
   int field_2c = 0;      // field 0x2C
   int style = 0;         // field 0x3B, the playing style

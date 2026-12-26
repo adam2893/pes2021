@@ -1,7 +1,9 @@
 #include "ml/ml_day.h"
+#include "ml/national_squads.h"
 #include "ml/club_rank_day.h"
 #include "ml/awards.h"
 #include "ml/players_of_year.h"
+#include "ml/popularity_awards.h"
 #include "ml/scene_automation.h"
 #include "ml/calendar.h"
 #include "ml/user_commands.h"
@@ -12,6 +14,7 @@
 #include "ml/user_renewal.h"
 #include "ml/agent_queue.h"
 #include "ml/player_event_pick.h"
+#include "ml/player_event_career.h"
 #include "ml/user_offer.h"
 #include "ml/user_growth.h"
 #include "ml/user_training.h"
@@ -42,6 +45,8 @@
 #include "ml/continental_next.h"
 #include "ml/deadline_day.h"
 #include "ml/dev_pass.h"
+#include "ml/manager_posts.h"
+#include "ml/match_exchange.h"
 #include "ml/regulation_queries.h"
 #include "ml/renewal.h"
 #include "ml/season_build.h"
@@ -129,6 +134,15 @@ using detail::set_morale;
 using detail::tie_winner;
 std::optional<uint32_t> detail::station_window_end(const void* w, uint32_t date) { return next_contract_window_end(*static_cast<const World*>(w), date); }
 
+void detail::due_deals(World& w, const MlTables& t, uint32_t date, pes::competition::Xorshift128& rng, DealsReport& r, std::vector<std::string>& issues) {
+  const auto shown = std::tuple(w.date, w.day, w.year);
+  std::tie(w.date, w.day, w.year) = std::tuple(date, day_of_year(date), int(date & 0xFFFF));
+  run_due_user_deals(w, t, date, &r, &issues, &rng);
+  std::tie(w.date, w.day, w.year) = shown;
+}
+
+void detail::station_day(World& w, DealsReport& r) { station_daily_step(w.deals, w.date, station_window_end, &w, &r); }
+
 namespace {
 
 using pes::competition::Xorshift128;
@@ -149,7 +163,7 @@ bool fill_exhibition_squad(World& w, const MlTables& t, Team& tm) {
     if (!is_club_team(c)) continue;
     for (uint32_t idx : c.roster)
       if (idx < w.players.size() && idx < w.dev.size() && w.dev[idx].present && seen.insert(idx).second)
-        (w.players[idx].gk ? gks : others).push_back({-rating_of(w, idx, t), idx});
+        (w.dev[idx].f[0] == 0 ? gks : others).push_back({-rating_of(w, idx, t), idx});
   }
   std::sort(gks.begin(), gks.end());
   std::sort(others.begin(), others.end());
@@ -162,17 +176,16 @@ bool fill_exhibition_squad(World& w, const MlTables& t, Team& tm) {
 
 pes::match::SimTeam sim_team(const World& w, const Team& t) {
   pes::match::SimTeam s;
-  const Team* user = w.user_team();
+  const Team *user = w.user_team(), *nation = w.team_of(w.national_job);
+  const auto holds = [](const Team& team, uint32_t idx) { return std::find(team.roster.begin(), team.roster.end(), idx) != team.roster.end(); };
   for (uint32_t idx : t.roster) {
     pes::match::SimPlayer sp;
-    sp.user_tied = user && w.players[idx].team0 == user->handle &&
-                   std::find(user->roster.begin(), user->roster.end(), idx) != user->roster.end();
+    sp.user_tied = (user && w.players[idx].team0 == user->handle && holds(*user, idx)) || (nation && holds(*nation, idx));
     std::copy_n(w.dev[idx].f.begin(), pes::team::kGetters, sp.g.begin());
     sp.cond = w.players[idx].cond;
     sp.stamina = w.players[idx].stamina;
     sp.available = w.players[idx].days_out == 0;
     sp.post_draw = !on_loan(w.players[idx]);
-    // age from Player::age (the record bits field 0x2D reads; the regen resets keep it, not dev.f[0x2D])
     const auto& f = w.dev[idx].f;
     sp.captain_score = pes::match::captain_score(w.players[idx].age, f[0x27], f[0x30], f[0x5C], f[0x5E]);
     s.roster.push_back(sp);
@@ -183,19 +196,6 @@ pes::match::SimTeam sim_team(const World& w, const Team& t) {
   s.post_count = t.roster.size();
   return s;
 }
-
-namespace {
-// Team_AutoSelectLineup mode 1 (cap 0x17, Lineup_Context_Init) on the team's current slot map, then Lineup_FinaliseA's captain.
-void repair_current_map(const World& w, Team& t, const pes::team::RatingTables& rating) {
-  std::array<int, 40> map;
-  for (size_t h = 0; h < 40; ++h) map[h] = t.slots[h] == squad_detail::kEmpty ? -1 : int(t.slots[h]);
-  const auto sim = sim_team(w, t);
-  const auto s = pes::match::repair_lineup_slots(sim, rating, map, 0x17);
-  for (size_t h = 0; h < 40; ++h) t.slots[h] = s[h] < 0 ? squad_detail::kEmpty : uint8_t(s[h]);
-  const int c = pes::match::lineup_captain(sim, s, t.captain == squad_detail::kEmpty ? -1 : int(t.captain));
-  t.captain = c < 0 ? squad_detail::kEmpty : uint8_t(c);
-}
-}  // namespace
 
 uint32_t squad_count_with_loans(const World& w, const Team& tm, bool no_loaned_out, bool keep_loaned_in) {
   int32_t n = int32_t(tm.roster.size());
@@ -240,7 +240,7 @@ bool remove_and_repair(const World& w, Team& t, uint32_t player, const pes::team
   const size_t k = size_t(it - t.roster.begin());
   t.roster.erase(it);
   squad_detail::renumber_after_removal(t, k);
-  if (t.roster.size() > 10) repair_current_map(w, t, rating);
+  if (t.roster.size() > 10) repair_team_lineup(w, t, rating);
   return true;
 }
 
@@ -258,7 +258,7 @@ void add_and_rebuild(const World& w, Team& t, uint32_t player, const pes::team::
   if (t.roster.size() <= 10) return;
   // Context mode: the manager's club, formation +0x257 (1 when 0); every other team, 3.
   // shortcut: +0x257 is taken as 0 (mode 1): 0 on every team at Run entry and through creation (probes 52, 57, 58, 60); no in-season writer read.
-  if (manager) repair_current_map(w, t, rating);
+  if (manager) repair_team_lineup(w, t, rating);
   else rebuild_team_lineup(w, t, rating, 0x17);
 }
 
@@ -329,7 +329,7 @@ std::pair<int, bool> detail::boost_user_club(World& w, const MlTables& t, uint32
     bool trait6 = false;
     if (known)
       for (int tr : t.boost.traits[size_t(d.phase)]) { b.trait10 |= tr == 10; b.trait14 |= tr == 14; trait6 |= tr == 6; }
-    if (trait6 && last && p.last_played == last->date)
+    if (trait6 && last && last_played_match(w, idx, date) == last->date)
       for (const auto& side : last->result)
         for (const auto& e : side)
           b.poor_last_match |= e.ref == (uint64_t(p.id30) << 32 | idx) && e.played && e.rating > 0 && e.rating < 60;
@@ -344,43 +344,74 @@ std::pair<int, bool> detail::boost_user_club(World& w, const MlTables& t, uint32
   return {raises, derby};
 }
 
-// The window helper 0x141512D70 of NationalTeam_DutyStamina: the latest international duty day (MlTables::duty_days, the calendar's table order) in
+// The window helper 0x141512D70 of NationalTeam_DutyStamina: the international duty days (MlTables::duty_days, the calendar's table order) in
 // [w.duty_from, date).
-std::optional<int> detail::international_duty_day(const World& w, const MlTables& t, uint32_t date) {
+std::optional<detail::DutyDays> detail::international_duty_days(const World& w, const MlTables& t, uint32_t date) {
   if (date_month(date) == 7 && (date_year(date) & 3) != 3) return std::nullopt;  // no duty pass in such Julys
   // Date_DaysBetween(today, stored); an unknown stored date (0) opens the window at the year's first day
   const int day = day_of_year(date), d = w.duty_from ? days_between(date, w.duty_from) : day;
   if (d < 1) return std::nullopt;
+  // As read: 364, and the second scan stops at the wrapped start, so the first stop of a year counts every duty day of the year
   int end = day, start = day - d, wrap = 0;
-  if (start < 0) { end = 0x16C; start += 0x16C; wrap = start; }  // as read: 364, and the second scan stops at the wrapped start
-  std::optional<int> duty;
-  for (int e : t.duty_days) if (start <= e && e < end) duty = e;
-  if (wrap) for (int e : t.duty_days) if (e >= 0 && e < wrap) duty = e;
-  return duty;
+  if (start < 0) { end = 0x16C; start += 0x16C; wrap = start; }
+  DutyDays duty;
+  for (int e : t.duty_days) if (start <= e && e < end) duty.last = e, ++duty.count;
+  if (wrap) for (int e : t.duty_days) if (e >= 0 && e < wrap) duty.last = e, ++duty.count;
+  return duty.count ? std::optional(duty) : std::nullopt;
 }
 
 namespace {
-// NationalTeam_DutyStamina (0x14132E7D0) for the daily update on `date`; `duty`: international_duty_day's. Every player of a national team gets
-// min(100, 60 + (max(field 0x27, 60) / 15 + 1) x the days since it). Returns
+// The players of the match his national team had on duty day `day` (NationalTeam_DutyMatchOfDay 0x14151E980; competition 56 only): both squads. They
+// are treated like the players of any match of his; the duty rules below leave them out.
+std::vector<uint8_t> duty_match_players(const World& w, int day) {
+  std::vector<uint8_t> in(w.players.size(), 0);
+  const uint32_t job = w.national_job;
+  if (job == pes::competition::kInvalidTeamHandle || size_t(day) >= w.day_matches.size()) return in;
+  for (int record : w.day_matches[size_t(day)])
+    for (const Match& m : w.matches) {
+      if (int(m.record) != record || (m.home != job && m.away != job) || regulation_parent_or_self(w, m.reg) != 56) continue;
+      for (uint32_t h : {m.home, m.away})
+        if (const Team* tm = w.team_of(h)) for (uint32_t idx : tm->roster) in[idx] = 1;
+      return in;
+    }
+  return in;
+}
+
+// NationalTeam_DutyStamina (0x14132E7D0) for the daily update on `date`. Every player of a national team gets
+// min(100, 60 + (max(field 0x27, 60) / 15 + 1) x the days since the latest duty day). Returns
 // the players it set: FUN_14132F690's recovery leaves them out. Before 2026-11-29 the port re-applied the latest duty
 // day on every pass and stopped at 100 ("below 100"); the window explains the user-club internationals left at 85..87.
-// The squads of the duty day's match of the user's national team (FUN_14151E980) are not left out: no captured career
-// has that job (EditData +0x1798AB0 +4 invalid in every dump). The per-player test (read 2026-12-02) is
+// The per-player test (read 2026-12-02) is
 // Player_GetTeamSlot(player, 1) != invalid (a national-team slot). guess: every national roster player holds one (not
 // checked per dump); the port sets every roster player (2,346 of 2,346 national players fit on probe 40).
-std::vector<uint8_t> duty_stamina(World& w, uint32_t date, std::optional<int> duty) {
+std::vector<uint8_t> duty_stamina(World& w, uint32_t date, std::optional<detail::DutyDays> duty) {
   std::vector<uint8_t> set(w.players.size(), 0);
   if (!duty) return set;
-  int days = day_of_year(date) - *duty;
+  int days = day_of_year(date) - duty->last;
   if (days < 0) days += 0x16C;
+  const auto own = duty_match_players(w, duty->last);
   for (const Team& tm : w.teams)
     if (tm.national)
       for (uint32_t idx : tm.roster) {
+        if (own[idx]) continue;
         Player& p = w.players[idx];
-        p.stamina = std::min(100, 60 + (std::max(p.field27, 60) / 15 + 1) * days);
+        p.stamina = std::min(100, 60 + (std::max(w.dev[idx].f[0x27], 60) / 15 + 1) * days);
         set[idx] = 1;
       }
   return set;
+}
+
+// International appearances (record byte +0x149): one for each player who played in a match of two national teams (MatchSim_PostMatch 0x1413340E0,
+// MatchSim_UserMatchPost 0x14134AA50), and at a stop one per duty day since the last stop for every other player of a national team
+// (MLScene_ProceedStatus 0x1412F42D0).
+void add_cap(Player& p, int n = 1) { p.f149 = (p.f149 + n) & 0xFF; }
+void duty_caps(World& w, const MlTables& t) {
+  const auto duty = detail::international_duty_days(w, t, w.date);
+  if (!duty) return;
+  const auto own = duty_match_players(w, duty->last);
+  for (const Team& tm : w.teams)
+    if (tm.national)
+      for (uint32_t idx : tm.roster) if (!own[idx]) add_cap(w.players[idx], duty->count);
 }
 }  // namespace
 
@@ -398,6 +429,10 @@ int event_day_status(const World& w, uint32_t date, uint32_t stored, bool august
   int status = 0;
   for (const CalendarSlot& slot : w.calendar[size_t(calendar_row(date))]) {  // the row's slots, whatever year they are dated
     if (status == 2) break;
+    if (w.job.dismissed) {
+      if (slot.type != kCalendarFreeSlot) status = slot.type == 0xD || slot.type == 0x1A ? 2 : 1;
+      continue;
+    }
     switch (slot.type) {
       case 1: case 0x20: case 3: case 5: case 6: case 8: case 0x12: case 0xD: case 0x1A:
       case 0x17: case 0x1C: case 0x1D: case 0x1E: case 0x2F:
@@ -407,8 +442,8 @@ int event_day_status(const World& w, uint32_t date, uint32_t stored, bool august
       case 0xC: status = year > 2020 ? 2 : 1; break;
       case 0x19: if (!august_start || year != 2020) status = 2; break;
       case 0x1B: if (year != 2020 || month != 1) status = 2; break;
-      case 0x15: if (!may_june_of_odd) status = 1; break;  // with no national-team job
-      case 0x31: if (w.transfer_stops == 0) status = 2; break;  // +0x1789480 == 0 and no national-team job
+      case kCallUpDay: if (!may_june_of_odd) status = w.national_job != pes::competition::kInvalidTeamHandle && names_squad(w, w.national_job) ? 2 : 1; break;
+      case 0x31: if (w.transfer_stops == 0 && w.national_job == pes::competition::kInvalidTeamHandle) status = 2; break;  // +0x1789480 == 0
       case 2: case 9: {
         // Kind 9 (sessions 130, 131, 145): status 1. With +0x1789480 (World::transfer_stops) == 0 and the queried date today: 2 iff it is
         // the user wake date (+0x1674D94). Otherwise 2 when the setting is 1 (every day), or non-zero and the days from +0x1789474
@@ -479,14 +514,18 @@ void detail::day_player_events(DayCtx& ctx, uint32_t date, int deadline_hours) {
   }
   const PlayerEventHooks* hooks = opt.player_events;
   PlayerEventHooks own;
-  ManagerLists lists;
+  std::optional<CareerEventConditions> career;
   PickManagerLists pick_lists;  // the manager's per-step club lists (ResetStep at the step start)
   std::vector<std::string> pick_issues;
   std::optional<pes::scout::DayCalendar> pick_cal;
   if (!hooks) {  // MlOptions::player_event_step: the World's pending vector and the port's own rules
-    lists = build_manager_lists(manager_input(w, t.rating));
+    career.emplace(w, t, date);
+    pd.user_league_complete = career->league_complete();
     own.state = &w.player_events;
-    own.manager = [&](int type, uint32_t p) { return lists.member(type, p); };
+    own.manager = [&](int type, uint32_t p) { return career->member(type, p); };
+    own.tracker_gate = [&](uint32_t p) { return event_tracker_gate(w, p); };
+    own.in_exchange = [&](uint32_t p) { return in_exchange_talks(w, p); };
+    own.matured_gone = [&](uint32_t p) { return offer_talks_over(w, p); };
     // MLMode_PendingEvents_Cleanup keeps a record while the player is a user-club player or in state 3 (the candidate walk's rule).
     own.in_scope = [&](uint32_t p) { return p < w.players.size() && p < w.dev.size() && (w.players[p].team0 == ut->handle || w.dev[p].state == 3); };
     // Roll's hit order (A7 I2a): the record value (UserOffer_FeeCap with the manager club), PlayerEvent_PickClubs, the picked clubs
@@ -537,22 +576,18 @@ void detail::day_player_events(DayCtx& ctx, uint32_t date, int deadline_hours) {
       m.team = e.club0();
       post_message(w, m);
     };
-    R.unsupported.push_back("player events: manager lists of types 1, 2, 4, 5, 6, 10, 11, 12, 14, 17, 20 (false), the matured-record map (false), "
-                            "the lineup cancel 0x140EE9BB0 (false), the tracker gate 0x140F2F5A8 (0) and the "
-                            "tracker slot byte +12 (not set) not ported; manager lists 8 / 9 / 13 read only the dump's recorded user matches");
   }
   R.player_events = roll_player_events(player_event_candidates(w), t.pe, pd, *hooks, [&](uint32_t n) { return rng.below(n); });
   for (const std::string& s : pick_issues) R.unsupported.push_back("player events: " + s);
 }
 
-// FUN_14150D990 == 2 for today: the user club has an unplayed match dated today, or an event gives 2.
-static bool day_status_2(const World& w) {
+bool stops_for_manager(const World& w, uint32_t date) {
   for (const Match& m : w.matches) {
-    if (m.date != w.date || m.played) continue;
+    if (m.date != date || m.played) continue;
     const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
-    if (h && a && (h->user || a->user)) return true;
+    if (h && a && (h->user || a->user)) return !w.job.dismissed;
   }
-  return event_day_status(w, w.date, w.duty_from, w.august_start) == 2;
+  return event_day_status(w, date, w.duty_from, w.august_start) == 2;
 }
 
 void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, const MlOptions& opt) {
@@ -564,9 +599,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   end_deadline_day(w);  // a day step moves the date: the user chose "proceed" (ml/deadline_day.h)
   career_loaded(w, t, opt);  // the fallback for a driver that steps a loaded World without calling it at load (no-op once built)
   // Calendar correction: ML_DayStep_Outer refills the day table at its start on a day with calendar event 1 (Calendar_DayHasEvent, dated).
-  // The second site (after the daily components: !august_start and EditData +0x1795D24, "the manager changed club") cannot fire: the port
-  // has no manager moves. Provisional: the 1 July step's switch and build run before this step in season_run (their order in the game's
-  // day is not read).
+  // Provisional: the 1 July step's switch and build run before this step in season_run (their order in the game's day is not read).
   if (calendar_has_event(w, 1, w.date)) calendar_refill(w, t, w.date);
   // The August-start flag (EditData +0x1795D25) as the step starts. ML_DayDriver saves it at 0x1413048CC ([rsp+0x61]) and its gated
   // regions test that copy, D5 even after the flag clear at 0x1413067E6; ML_UserMatch_PostFlow reads the live flag (0x1412FDD39,
@@ -576,14 +609,21 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // 0x14130681C). Session 133 audit (FINDINGS "Session 133"); confirmed from the assembly and by the July of probe 115
   // (season_start_club_pass_test: no draw, every compared field equal on 1 August).
   const bool august_step = w.august_start;
+  w.job.took_over = false;  // still set on 1 July: captured set at that stop, and without its effects in the step after it
   // What the stop shows before the user proceeds: here, so that 1 July's scenes see the season the switch has built.
   if (opt.objective_cycle) {
-    if (opt.scene_answer) run_stop_scenes(w, t, opt.scene_answer, R.scenes);
+    if (opt.scene_answer) run_stop_scenes(w, t, opt.scene_answer, opt.manager.carries_out_dismissal, rng, R.scenes);
     else if (const int id = next_scene(w, t, R.scenes); id >= 0) throw std::logic_error("run_day: story scene " + std::to_string(id) + " waits for the manager");
   }
   for (const std::string& s : R.scenes.unsupported) R.unsupported.push_back(s);
+  if (opt.manager.acts) opt.manager.acts(w);
+  if (must_choose_club(w)) {
+    R.must_choose_club = true;
+    return;
+  }
+  if (stops_for_manager(w, w.date)) w.job.last_match = 0xFFFF;  // 0x1412FD300; a stop the game passes by itself keeps it
   if (!august_step) {
-    w.scene_active = true;  // MLScene_ProceedStatus: the user proceeds
+    w.scene_active = true;
     followers_proceed(w);
   }
   DayCtx ctx{w, t, rng, opt, R};
@@ -598,15 +638,12 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // daily update (which clears the flag). probes 38 and 40: the predicted flag equals the dump's on 24 of 24 stops.
   // The +4 bit 30 test is not repeated: at the stop no match dated today holds a result yet (the sim sets the bit), and a
   // World record that does is the stop's own result filled in by the caller (ml_consistency copies the user's results).
-  const bool stop_status_2 = day_status_2(w);
+  const bool stop_status_2 = stops_for_manager(w, w.date);
 
   // +0x13C >> 6 & 0xFFF rises by one per step for every player who played (flag +0xC bit 22) in a match dated in the step,
   // capped at 3000: probe 44, 1,737 of 1,738 players on one step, the other at the cap (confirmed, 7 steps). Code not found.
   // shortcut: players who came on as substitutes are not tracked, so only starters rise.
-  auto bump_f13c = [&](uint32_t idx) {
-    Player& p = w.players[idx];
-    if (p.f13c < 3000) { ++p.f13c; p.w13c = (p.w13c & ~(0xFFFu << 6)) | p.f13c << 6; }
-  };
+  auto bump_f13c = [&](uint32_t idx) { add_popularity(w.players[idx], 1); };
 
   // 1. CPU matches dated today.
   bool club_match = false;
@@ -615,23 +652,22 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     if (m.played || m.date != w.date) continue;
     const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
     if (!h || !a) continue;
+    // A dismissed manager's club plays as a computer club's matches do (MatchSim_RunDay 0x141333B49): nothing of a match of his follows.
+    const bool his_match = (h->user || a->user) && !w.job.dismissed;
     // After the user's match (0x1412FD680, sim thread) the CPU opponent's stamina is back at 100: probe 44 days 214,
     // 216 and 219, every opponent player below 100 the day before is at 100 the day after.
+    // In a match of his national team the opponent's players who belong to his club are left out (0x1412FD680, static).
     // shortcut: the interim post-match write (record 850: 32) is not modelled.
     auto user_match_done = [&] {
       for (const Team* tm : {h, a})
         if (!tm->user)
-          for (uint32_t idx : tm->roster) w.players[idx].stamina = 100;
+          for (uint32_t idx : tm->roster)
+            if (w.players[idx].team0 != w.manager_club) w.players[idx].stamina = 100;
     };
-    if ((h->user || a->user) && !opt.sim_user_matches) {
+    if (his_match && !opt.sim_user_matches) {
       R.user_matches_skipped.push_back(m.record);
-      // shortcut: the CPU side's stored starters (slots 0..10) stand for its played entries; subs are not known.
-      for (const Team* tm : {h, a})
-        if (!tm->user)
-          for (size_t k = 0; k < 11; ++k)
-            if (tm->slots[k] < tm->roster.size()) w.players[tm->roster[tm->slots[k]]].last_played = m.date;
       user_match_done();
-      // The XI that played: the loaded lineup of a recorded match, else the stored starters.
+      // The XI that played: the loaded lineup of a recorded match, else the stored starters (shortcut: substitutes are not known then).
       auto xi_of = [&](const Team* tm, size_t side) {
         if (!m.lineup[side].empty()) return m.lineup[side];
         std::vector<uint32_t> xi;
@@ -644,9 +680,11 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       for (size_t side = 0; side < 2; ++side) {
         const Team* tm = side == 0 ? h : a;
         const auto xi = xi_of(tm, side);
+        m.lineup[side] = xi;
         for (uint32_t idx : xi) {
           bump_f13c(idx);
-          if (tm->user) w.players[idx].stamina = pes::team::post_match_stamina(w.players[idx].stamina, 90, w.players[idx].gk);
+          if (tm->national) add_cap(w.players[idx]);
+          if (tm->user) w.players[idx].stamina = pes::team::post_match_stamina(w.players[idx].stamina, 90, w.dev[idx].f[0] == 0);
         }
         // MatchSim_PostMatchDraw (0x141508690, read) for the user squad after its match: r = Below(99); a player who played gets
         // morale + 1 when r < 20; every other squad player gets - 1 when r <= 14 (the importance >= 101 branch; r <= 29 below it).
@@ -683,24 +721,16 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       // Lineup_IsTodaysUserMatch (0x1415042F0): the CPU side of the user club's match of the day searches with the user-match flag
       // (probe 67: equal to the emulated Team_AutoSelectLineup on both captured user matches and three perturbed lineups).
       auto sh = sim_team(w, *h), sa = sim_team(w, *a);
-      sh.user_match = sh.cpu && a->user;
-      sa.user_match = sa.cpu && h->user;
+      sh.user_match = sh.cpu && his_match;
+      sa.user_match = sa.cpu && his_match;
       const auto out = pes::match::sim_cpu_match(sh, sa, m.rules, t.rating, rng, et_away);
-      m.home_goals = out.goals.home;
-      m.away_goals = out.goals.away;
-      m.goals = out.goals;
-      for (int k : out.xi_home) m.lineup[0].push_back(h->roster[size_t(k)]);
-      for (int k : out.xi_away) m.lineup[1].push_back(a->roster[size_t(k)]);
-      for (const auto& [side, tm, xi, stats] : {std::tuple{0, h, &out.xi_home, &out.stats_home}, std::tuple{1, a, &out.xi_away, &out.stats_away}})
-        for (size_t k = 0; k < xi->size() && k < 17; ++k) {
-          const uint32_t idx = tm->roster[size_t((*xi)[k])];
-          const auto& s = (*stats)[k];
-          m.result[size_t(side)][k] = {uint64_t(w.players[idx].id30) << 32 | idx, 90, s.rating, true, s.goals, s.assists, s.role};
-        }
-      m.has_result = true;
+      store_report(w, m, simulated_report(out, *h, *a));
       // shortcut: the final XI stands for the entries flagged as played; players substituted off are not tracked.
       for (const auto& side : m.lineup)
-        for (uint32_t idx : side) { w.players[idx].last_played = m.date; bump_f13c(idx); }
+        for (uint32_t idx : side) {
+          bump_f13c(idx);
+          if (h->national) add_cap(w.players[idx]);
+        }
       // Team_AutoSelectLineup writes the CPU side's starters into its formation slot map (slots 0..10), which later
       // readers of the day (the weekly roll's XI flag) see.
       for (auto [tm, st] : {std::pair<Team*, const std::array<int, 11>*>{w.team_of(m.home), &out.start_home},
@@ -713,15 +743,15 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
           tm->captain = c < 0 ? squad_detail::kEmpty : uint8_t(c);
         }
     });
-    if (h->user || a->user) user_match_done();
+    if (his_match) user_match_done();
     // Player_PostMatchStaminaLoss: only the user club loses stamina, before the day's fatigue roll (probe 40 days 149
     // and 177: the roll counts the XI). shortcut: the stored XI plays 90 minutes and nobody else plays.
     for (const Team* tm : {h, a})
       if (tm->user)
         for (size_t k = 0; k < 11; ++k)
           if (tm->slots[k] < tm->roster.size()) {
-            Player& p = w.players[tm->roster[tm->slots[k]]];
-            p.stamina = pes::team::post_match_stamina(p.stamina, 90, p.gk);
+            const uint32_t idx = tm->roster[tm->slots[k]];
+            w.players[idx].stamina = pes::team::post_match_stamina(w.players[idx].stamina, 90, w.dev[idx].f[0] == 0);
           }
 
     m.played = true;
@@ -805,6 +835,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // start (EditData +0x178946C), so neither runs in the July of a new August-start career (probe 115: no player's progress changes).
   awards_day(w, t);  // EventCompeResultListener on event 11, which ML_DayDriver sends just before that caller (0x141304B3B)
   players_of_year_day(w, t, rng);
+  coach_of_year_day(w, rng);
   const bool before_season = !is_invalid_date(w.season_start) && date_before(w.date, w.season_start);
   if (!before_season) {
     const UserDevPassReport ud = user_dev_pass(w, t);
@@ -814,6 +845,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // 4. Daily development sample.
   if (!before_season) block(Block::DevSample, 0, [&] {
+    // Not stored: the original compares his team slot 0 with the manager's club here (EditData_FindTeamByKind kind 3).
+    for (size_t i = 0; i < w.dev.size() && i < w.players.size(); ++i) w.dev[i].user_club = w.players[i].team0 == w.manager_club;
     apply_sample_marks(w, t.dev);  // the sample scan's mark branch (dev_pass.h); no draws
     for (const auto& s : pes::team::daily_dev_sample(w.dev, t.dev, t.rating, rng)) {
       w.dev[s.index].progress = s.progress;
@@ -863,6 +896,12 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       for (const std::string& s : a.issues) if (std::find(R.agent_issues.begin(), R.agent_issues.end(), s) == R.agent_issues.end()) R.agent_issues.push_back(s);
     });
   }
+
+  // The last part of the tracker step: the manager takes the post he has chosen (ml/manager_offers.h). His match of the day still counts for the post he
+  // had it in (ML_UserMatch_PostFlow runs before the driver).
+  if (opt.objective_cycle) manager_match_played(w, !august_step);
+  const bool new_post = driver_step && manager_offers_leave_day(w, t, w.date, rng, &R.unsupported);
+  if (new_post) calendar_new_club(w, t);  // shortcut: the game does this after the day's finances; no event it removes falls on a day of offers
 
   // 5. Post-match morale pass (0x141321110, ML_PostMatch_MoralePass; formerly misnamed ML_UserTeam_MonthPass): today's matches in the day table's
   // order; each side that is a club and not the user club, its final XI in slot order: Below(100) < 20 -> morale +1
@@ -960,7 +999,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         if (add > 0) total += add;
         if (idx == UINT32_MAX) continue;
         Player& p = w.players[idx];
-        const float f = ((float(100 - p.stamina) * ((2.0f - float(p.injury_res)) * 0.15f + 0.33f) + 0.7f) -
+        const float f = ((float(100 - p.stamina) * ((2.0f - float(w.dev[idx].f[0x29])) * 0.15f + 0.33f) + 0.7f) -
                          float(total) * 0.2f) * float(days) * 0.01f;
         if (int(rng.below(100)) < int(f)) {
           p.days_out = int(rng.below(13)) + 7;
@@ -989,28 +1028,29 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     // while the August-start flag is set (see step 6); the user-match roll after it is ML_UserMatch_Prepare, which the driver calls
     // after D5 (0x141306887) whatever the flag (probable: the Below(100)'s site is not placed).
     if (!august_step) {
-      const auto duty = detail::international_duty_day(w, t, next_date);
+      const auto duty = detail::international_duty_days(w, t, next_date);
       const auto duty_set = duty_stamina(w, next_date, duty);
       for (size_t i = 0; i < w.players.size(); ++i)
         if (!duty_set[i] && w.players[i].stamina < 100)
-          w.players[i].stamina = pes::team::recover_stamina(w.players[i].stamina, w.players[i].field27, days);
+          w.players[i].stamina = pes::team::recover_stamina(w.players[i].stamina, w.dev[i].f[0x27], days);
       internationals_back_message(w, next_date, duty.has_value());
     }
     std::vector<uint32_t> handles;
     const Match* user_match = nullptr;
     const Team* ut = w.user_team();
+    const auto his = [&](uint32_t h) { const Team* tm = w.team_of(h); return tm && tm->user; };  // his club or his national team (0x14151ADC0)
     for (const Match& m : w.matches) {
       if (m.date != next_date) continue;
       handles.push_back(m.home);
       handles.push_back(m.away);
-      if (!user_match && ut && (m.home == ut->handle || m.away == ut->handle)) user_match = &m;
+      if (!user_match && ut && (his(m.home) || his(m.away))) user_match = &m;
     }
     if (!august_step && !handles.empty()) block(Block::Condition, 0, [&] {
       for (uint32_t h : handles) {
         Team* tm = w.team_of(h);
         if (!tm) continue;
         std::vector<pes::team::ConditionInput> in;
-        for (uint32_t idx : tm->roster) in.push_back({w.players[idx].stamina, w.players[idx].field28});
+        for (uint32_t idx : tm->roster) in.push_back({w.players[idx].stamina, w.dev[idx].f[0x28]});
         const auto levels = pes::team::update_team_condition(in, rng);
         for (size_t k = 0; k < levels.size(); ++k) w.players[tm->roster[k]].cond = levels[k];
         ++R.cond_teams;
@@ -1023,12 +1063,13 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     // player with no played match keeps his stamina. probe 44 day 218: 35 of 35 opponent players.
     // shortcut: the gate byte EditData +0x1787A4E (also gating the duty stamina) is taken as set.
     if (!august_step && user_match) {
-      const uint32_t opp = user_match->home == ut->handle ? user_match->away : user_match->home;
+      const uint32_t opp = his(user_match->home) ? user_match->away : user_match->home;
       if (const Team* o = w.team_of(opp); o && !o->user)
         for (uint32_t idx : o->roster) {
           Player& p = w.players[idx];
-          if (!p.last_played || day_number(p.last_played) >= day_number(next_date)) continue;
-          const int64_t v = p.field27 - 10 + 3 * (day_number(next_date) - day_number(p.last_played));
+          const uint32_t last = last_played_match(w, idx, next_date);
+          if (!last) continue;
+          const int64_t v = w.dev[idx].f[0x27] - 10 + 3 * (day_number(next_date) - day_number(last));
           p.stamina = int(v < 0 ? 0 : v > 100 ? 100 : v);
         }
     }
@@ -1067,34 +1108,40 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   const bool new_year_step = ((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF) != (w.date & 0xFFFF);
   if (new_year_step && (roll_events & 1)) { roll_flags(true); roll_events &= ~1; }
 
-  // 8a. The start date's remaining blocks, each passed date's blocks, then the first block of the date the step reaches.
-  // A7 path U2a: ComAgent_SendDueNegotiations (0x140F94460), MLMode_DailyComponentsStep's agent block after scouting and before
-  // PlayerEvent_DailyStep_ML (0x140F67630 call order, session 111). The place of 8a among blocks 5..9 is probable (neighbours only).
-  if (!agent_lists_empty(w.deals)) send_due_negotiations(w, t, w.date, rng, &R.deals, &R.unsupported);
-
-  // A7 stage 1: the contract station's block (deferred unregistrations, daily activation), after TransferManager_RunDueDeals' place in the day.
-  if (!w.deals.queued.empty() || !w.deals.queued_b.empty()) run_due_user_deals(w, t, w.date, &R.deals, &R.unsupported, &rng);  // TransferManager_RunDueDeals, modes 0 and 1
-  // The station block is ContractStation_DailyPass, reached through PlayerSearch_SaleObject_DailyRefresh in ML_DayStep_Outer's tail: it runs
-  // on the stop (the day a day-begin / day-end scene runs; the tail returns early on the days a multi-day advance passes; V5-1, session
-  // 136; probe 103 run A: a TeamContract deferred to 2/9 released on 9/9). The tail is not inside the August-start test.
-  if (!w.deals.empty()) station_daily_step(w.deals, w.date, detail::station_window_end, &w, &R.deals);
-  // The dates the step passes without a stop (today + 1 .. next - 1) get their own daily component pass, one date at a time. shortcut: only the
-  // user-club block, the due negotiations and the due deals run per date here (the station block runs on stops only, see above); scouting and
-  // the agents still run once per stop, so their interleaving with the tracker on passed dates is not the game's (no effect while the tracker
-  // has no producer interacting with them). The July of a new August-start career has no ML_DayStep_Outer on its passed dates (next_stop_day).
+  // 8a. The user's side of MLMode_DailyComponentsStep (0x140F67630), one date at a time: the tracker, the answers due (ComAgent_SendDueNegotiations
+  // 0x140F94460), later the player events, the clubs' agents, the manager's agents and the deals due (TransferManager_RunDueDeals), all before the
+  // user's stop (probe 99c: a deal due on 5 July is executed in the step from 4 to 5 July, after that day's 44 deals of the computer clubs).
+  // On a day of a transfer window the due deals follow that day's agents (the January loop below, run_until in summer).
+  // shortcut: on the dates the step passes, scouting, the player events and the agents outside a window do not run (once per stop), so their
+  // interleaving with the user's deals of those dates is not the game's. The July of a new August-start career has no ML_DayStep_Outer on its
+  // passed dates (next_stop_day).
+  const auto in_january_window = [](uint32_t d) { return date_month(d) == 1 && date_day(d) >= 2; };
+  const auto in_summer_window = [&](uint32_t d) { return opt.summer_days_follow && (date_month(d) == 7 || date_month(d) == 8); };
+  const auto due_deals = [&](uint32_t d) { detail::due_deals(w, t, d, rng, R.deals, R.unsupported); };
+  const auto new_club_calendar = [&](uint32_t d) {  // ML_DayStep_Outer, after the daily components
+    if (!w.job.took_over || w.august_start) return;
+    w.treble_noted = false;
+    calendar_refill(w, t, d);
+  };
   if ((!w.deals.empty() || opt.user_renewals) && found && !august_step)
     for (int64_t d = today + 1; d < next; ++d) {
       const uint32_t dd = date_from_day_number_impl(d);
       dated(dd, [&] {
         user_block(dd);
-        if (!agent_lists_empty(w.deals)) send_due_negotiations(w, t, dd, rng, &R.deals, &R.unsupported);  // U2a (after scouting's place)
-        if (!w.deals.queued.empty() || !w.deals.queued_b.empty()) run_due_user_deals(w, t, dd, &R.deals, &R.unsupported, &rng);
+        send_due_negotiations(w, t, dd, rng, &R.deals, &R.unsupported);
       });
+      if (!in_january_window(dd) && !in_summer_window(dd)) due_deals(dd);
     }
-  // The date the step reaches: its user-club block runs before the stop, so what the user does on the stop comes after it. Its other blocks
-  // run in the next step (shortcut: also after the user's commands of the stop). On 1 January the players are a year older by then and the
-  // clubs' agents have not run (probe 95: the dump inside the user's renewal requests).
+  // On 1 January the players are a year older by the user's block (probe 95: the dump inside the user's renewal requests).
   if (!new_year_step) dated(reached, [&] { user_block(reached); });
+
+  // The reached date's scouting post, the answers due and the daily player-event roll (PlayerEvent_DailyStep_ML; its date is the step's end date),
+  // before the clubs' agents.
+  const auto before_agents = [&] {
+    if (opt.scout_day) dated(reached, [&] { pes::scout::scout_post_day(w, t, reached, R.unsupported); });
+    dated(reached, [&] { send_due_negotiations(w, t, reached, rng, &R.deals, &R.unsupported); });
+    if (present(Block::Transfer, true)) block(Block::Transfer, 0, [&] { dated(reached, [&] { detail::day_player_events(ctx, next_date, 0); }); });
+  };
 
   // 8b. The step into a new calendar year: every player record in use gets age + 1 and +0x13C bits 4 and 5 cleared,
   // before the player-event roll (probe 45 dump 20 -> edit45_se8, 1 January: 17,289 of 17,289 records in use,
@@ -1103,16 +1150,21 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     const int new_year = int((found ? next_date : date_from_day_number_impl(today + 1)) & 0xFFFF);
     // Contracts, the retirement flag and the behaviour model's winter moves see the ages before the ageing (the renewals add the year themselves).
     const uint32_t new_year_day = make_date(new_year, 1, 1);
+    const auto coach_market = coach_market_clubs(w);  // by the tables before the builds below
     block(Block::WinterSwitch, 0, [&] {
       dated(new_year_day, [&] { R.agent_deals += run_winter_switch(w, t, rng, new_year, opt.agent_transfers ? &R.agent_issues : nullptr); });
     });
     for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i)
-      if (w.dev[i].present) { ++w.players[i].age; w.players[i].w13c &= ~0x30u; }
+      if (w.dev[i].present) { detail::set_age(w, uint32_t(i), w.players[i].age + 1); w.players[i].w13c &= ~0x30u; }
     dated(new_year_day, [&] { user_block(new_year_day); });
+    before_agents();
     if (opt.agent_transfers)
       block(Block::WinterSwitch, 1, [&] {
         dated(new_year_day, [&] { R.agent_deals += run_winter_agents(w, t, rng, new_year, R.agent_issues, &R.agent_plans); });
       });
+    if (manager_offers_due(w, new_year_day)) block(Block::Coaches, 1, [&] { manager_offers_day(w, t, new_year_day, rng); });
+    due_deals(new_year_day);
+    new_club_calendar(new_year_day);
     // The season events due on day 0 (include table keys 1, 2 and 4: calendar-year leagues, the Libertadores and AFC
     // families) rebuild their regulations: ResetRegulation (0x141363040, from FillEntrantLists) frees every match record
     // of each. probe 45 dump 20 -> edit45_se8: all 3,194 records of the 45 listed regulations that hold records are gone,
@@ -1134,16 +1186,14 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     block(Block::WinterDevelopment, 0, [&] { winter_development(w, t, rng); });
     drop_skill_targets(w);
     if (opt.agent_transfers) block(Block::WinterSwitch, 2, [&] { dated(new_year_day, [&] { winter_youth_path(w, t, rng, &R.unsupported); }); });
+    // probable: after Retirement_YouthPath, as on 1 July (the same listener; no capture logs the draws of a 1 January).
+    block(Block::Coaches, 0, [&] { coach_market_day(w, t, coach_market, new_year_day, rng); });
   }
 
-  // MLMode_DailyComponentsStep's scouting block (ScoutComponent_CallerA), before its agent block below: the finds are posted, the list emptied.
-  if (opt.scout_day) dated(reached, [&] { pes::scout::scout_post_day(w, t, reached, R.unsupported); });
+  // 9. The same on every other date.
+  if (!new_year_step) before_agents();
 
-  // 9. The daily player-event roll (PlayerEvent_DailyStep_ML). Roll date = the step's end date. Without hooks the
-  // block draws nothing (the pending-event list and manager lists it needs are not in EditData).
-  if (present(Block::Transfer, true)) block(Block::Transfer, 0, [&] { dated(reached, [&] { detail::day_player_events(ctx, next_date, 0); }); });
-
-  // A7 I2b, the independent scheduler (provisional; docs/a7-path-i-criteria-2026-12-12.md 8.1 item 5): ComAgent_DailyClubPass's flush at
+  // A7 I2b (docs/a7-path-i-criteria-2026-12-12.md 8.1 item 5): ComAgent_DailyClubPass's flush at
   // the end of the agents' block, right after the player-event step. On a T7 agents day the T7 day (scout::run_agents_day, run after this
   // step for the same date) queues its plans and flushes instead, so the queue is drained once.
   if (opt.player_event_offers && !w.agents.deal_queue.empty() && !(opt.agent_transfers && pes::scout::transfer_window_date(next_date))) {
@@ -1156,6 +1206,15 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   if (roll_events & 1) roll_flags(true);
   if (roll_events & 2) roll_flags(false);
+
+  // The manager's agents after the clubs' agents (probe 40: the draws of 13 and 28 June 2021 stand here), for every day the step passes. The days of a
+  // transfer window follow that day's clubs instead: 1 January above, the window loop below, run_season_switch_post (1 July) and run_until (2 July to
+  // 31 August).
+  for (int64_t d = today + 1; d <= day_number(reached); ++d)
+    if (const uint32_t date = date_from_day_number(d); date_month(date) != 7 && date_month(date) != 8 && date_month(date) != 1 && manager_offers_due(w, date))
+      block(Block::Coaches, 1, [&] { manager_offers_day(w, t, date, rng); });
+  if (!new_year_step && !in_january_window(reached) && !in_summer_window(reached)) due_deals(reached);
+  if (!new_year_step) new_club_calendar(reached);
 
   // The ICC groups' fixtures, right after the transfer area on the day day_icc_entrants stored new lists (day_competitions.cpp).
   day_icc_fixtures(ctx, icc_new);
@@ -1180,7 +1239,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // While the August-start flag is set both halves are skipped: MLObjectives_UserMatchPost behind ML_UserMatch_PostFlow's live-flag test
   // (0x1412FDD39) and Event19 in the driver's region D1 (0x141305448). probable for manager_streaks_after_match (its place in the gated
   // block is not read).
-  if (opt.objective_cycle && !august_step) {
+  if (opt.objective_cycle && !august_step && !new_post) {  // a new post begins without objectives and without series
     const ObjectiveMatch block_today = objective_match_today(w);
     objectives_match_tasks(w, t, block_today, R.objectives);
     manager_streaks_after_match(w, block_today);  // 0x14132E2A0 after EvaluateMatchTasks
@@ -1193,6 +1252,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // starts from: the 27 June owner reward of probe 40 appears in the 26 -> 27 June step, event 0x20 on day 176).
   // ML_Finance_DailyUpdate (0x14133DA00) is in region D1 (0x1413054B5): skipped while the August-start flag is set, the monthly
   // settlement below with it (both come from the one call; the settlement's month-turn rule is this port's approximation).
+  // ML_FameAwards_OnEvent runs just before it, in the same region.
+  if (!august_step) popularity_awards_day(w, t);
   if (w.finance.loaded && !august_step) settle_user_finance(w, t, w.day);
   messages_driver_day(w);
   const uint32_t old_month = w.date >> 16 & 0xFF;
@@ -1205,15 +1266,18 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // run_winter_switch). The step that ends in January never skips a day of the window.
   for (int64_t d = day_number(old_date) + 1; d <= day_number(w.date); ++d) {
     const uint32_t dd = date_from_day_number(d);
-    if ((dd >> 16 & 0xFF) == 1 && (dd >> 24) >= 2) block(Block::WinterWindow, dd >> 24, [&] {
+    if (in_january_window(dd)) block(Block::WinterWindow, dd >> 24, [&] {
       dated(dd, [&] { R.agent_deals += run_winter_window_day(w, t, int(dd >> 24), rng, opt.agent_transfers ? &R.agent_issues : nullptr, &R.agent_plans); });
+      manager_offers_day(w, t, dd, rng);
+      due_deals(dd);
+      coach_moves_day(w, t, dd, rng);
     });
   }
   // Monthly settlement (ML_Finance_DailyUpdate -> 0x14133C7E0) when the step reaches a new month: item 5 gains the
   // user squad's Finance monthly income (0x14153A010), every pending item goes to its budget and is reset, the
   // transfer budget is snapshotted and the wage headroom stored. probe 40/42/43: transfer budget exact on 3 of 3
   // replayed month starts, wage budget exact on probe 114 (31 December 2023 to 1 January 2024), where the pending expense +0x16EF2B4 is
-  // not 0: it is the payout of the players' bonus clauses, which the port does not produce yet (S1d). shortcut: item 0's scaling
+  // not 0: it is the payout of the players' bonus clauses (pay_bonus_clauses). shortcut: item 0's scaling
   // (FUN_14153BFF0, read: 1 + 0.1 x lineup appearances of trait-9 players this month; ported below, unverified: the World has no
   // appearances). The headroom is wage_headroom (loans and pending signings, B6 F2); prize money is credit_user_result.
   // User squad morale at the month turn (probe 43 1 September, probe 45 1 December and 1 January; the code was not found, so a
@@ -1242,7 +1306,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         }
     }
   w.finance.month_settled = false;
-  if (w.finance.loaded && !august_step && (w.date >> 16 & 0xFF) != old_month && t.finance.complete())
+  if (w.finance.loaded && !august_step && !w.job.took_over && (w.date >> 16 & 0xFF) != old_month && t.finance.complete())
     if (const Team* u = w.user_team()) {
       auto& f = w.finance;
       int64_t sum = 0, wages = 0;
@@ -1307,16 +1371,21 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         ++R.contracts_released;
         // Option off: the C6 model (state kept, so the record stays a club player's for the search). On: TransferManager_OnContractExpired.
         // The messages carry the month's last day, the date the game's expiry runs on (probe 43 slot 0x1F dated 31 August; probe 51: 31 January).
-        if (opt.agent_transfers) dated(date_from_day_number(day_number(make_date(w.date & 0xFFFF, month + 1, 1)) - 1), [&] { contract_expires(w, idx, k, t.rating); });
+        if (opt.agent_transfers) dated(date_from_day_number(day_number(make_date(w.date & 0xFFFF, month + 1, 1)) - 1), [&] {
+          contract_expires(w, idx, k, t.rating);
+          if (w.teams[k].handle == w.manager_club) emergency_signing(w, t, idx, rng, R.unsupported, &R.deals);
+        });
         else { p.contract_year = 0; p.contract_month = 0; roster_remove(w, w.teams[k], idx, t.rating); }
       }
     }
   }
-  // ML_DayStep_Outer on the new date, after the competitions' day and before the fan count: the club ranking follows the season's results
+  // ML_DayStep_Outer on the new date, after the competitions' day and before the fan count: the national squads, then the club ranking follows the season's results
   // on calendar event 0x20 (26 June, 29 December). A date with that event is always a stop, so only the step's end date can have it.
+  national_squads_day(w, t.rating, &R.unsupported);
   if (calendar_has_event(w, 0x20, w.date)) rebuild_club_ranking(w);
   if (calendar_has_event(w, 0x2F, w.date)) post_message(w, new_message(msg::kReviewDone));
-  step_end_finance(w);
+  accrue_step_income(w);
+  if (!season_switch_day(w.date)) recount_fans(w);
   w.day = day_of_year(w.date);
   w.year = int(w.date & 0xFFFF);
   // B7a: MLObjectives_DayStep (ML_DayStep_Outer) for every date the step reaches, and the day driver's Event19 / EvaluateFlagged for
@@ -1336,18 +1405,19 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       }
     }
   }
+  // 0x140FCD130: a new entry of his history on 1 July, and on the day he has another club than the last entry names
+  if (calendar_has_event(w, 1, w.date) || w.manager_club != w.job.season_club) w.job.previous_club = std::exchange(w.job.season_club, w.manager_club);
   if (calendar_has_event(w, 1, w.date)) {  // 1 July: a new season for the manager
-    w.job.previous_club = w.manager_club;
+    w.job.last_match = 0xFFFF;
     scenes_reset_season(w, t.scenes);
   }
   title_races_open(w);  // 0x14134BFB0
-  messages_outer_day(w, t, day_status_2(w));
-  if (day_status_2(w)) monthly_eleven_message(w);  // the scene flow of the stop, before the user takes over
+  messages_outer_day(w, t, stops_for_manager(w, w.date));
+  if (stops_for_manager(w, w.date)) duty_caps(w, t);
+  if (!calendar_has_event(w, 1, w.date)) w.job.took_over = false;  // MLScene_ProceedStatus, as the stop is reached; 1 July's stop comes another way
+  if (stops_for_manager(w, w.date) && !w.job.dismissed) monthly_eleven_message(w);  // the scene flow of the stop, before the user takes over
   messages_settle_step(w, store_before, old_date, august_step, stop_status_2);
-  // UserClub_EmergencySigning (0x140EF8E30, message 0x1E) signs a free player at once when a player leaves such a club. Not ported (S1D-6).
-  if (const Team* u = w.user_team(); u && u->roster.size() < 40 &&
-      std::count_if(u->roster.begin(), u->roster.end(), [&](uint32_t p) { return p < w.players.size() && !on_loan(w.players[p]); }) < 11)
-    R.unsupported.push_back("user club: fewer than 11 own players; the game's emergency signing is not ported");
+  if (!in_summer_window(w.date)) detail::station_day(w, R.deals);
   R.day_after = w.day;
   R.date_after = w.date;
 }
@@ -1387,13 +1457,17 @@ int32_t wage_headroom(const World& w) {
   return int32_t(std::clamp<int64_t>(int64_t(w.finance.wage) - sum, INT32_MIN, INT32_MAX));
 }
 
-void step_end_finance(World& w) {
-  if (!w.finance.loaded) return;
+void recount_fans(World& w) {
   const Team* u = w.user_team();
-  if (!u) return;
+  if (!w.finance.loaded || !u) return;
   std::vector<uint32_t> fs;
   for (uint32_t idx : u->roster) fs.push_back(w.players[idx].f13c);
   w.finance.fans = fan_counter(w.finance.has_rank, w.finance.rank_byte, std::move(fs));
+}
+
+void accrue_step_income(World& w) {
+  const Team* u = w.user_team();
+  if (!w.finance.loaded || !u) return;
   int64_t total = 0;
   for (uint32_t idx : u->roster) total += player_step_income(w.finance.fans, w.players[idx].f13c, w.finance.level);
   const int32_t add = step_income_to_item(int32_t(total));

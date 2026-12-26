@@ -34,7 +34,7 @@ std::optional<uint32_t> contract_offer_end(const World& w, const MlTables& t, ui
   if (!anchor) return std::nullopt;
   uint32_t d = *anchor;
   if (date_before(d, today)) d = make_date(date_year(d) + 1, date_month(d), date_day(d));
-  const int a = w.players[player].age & 0xFF;  // the record's age (dev.f[0x2D] mirrors it at creation but is not reset with a regen)
+  const int a = w.players[player].age & 0xFF;
   const auto [lo, hi] = kContractYears[a > 0x17 ? (a > 0x1D ? 2 : 1) : 0];
   const int r = int(rng.below(uint32_t(uint8_t(hi - lo) + 1)));
   return make_date(date_year(d) + lo + r, date_month(d), date_day(d));

@@ -109,6 +109,7 @@ static std::optional<Block> classify(uint64_t site) {
     case 0x14153ED80: case 0x14153EE75: return Block::Boost;
     case 0x140F62852: return Block::Transfer;
     case 0x140FD0D4F: return Block::Transfer;  // FUN_140FD0550, the retirement-flag roll (TransferManager message, events 0x10 / 0xE)
+    case 0x140FA5D44: return Block::Coaches;  // the clubs that offer the manager a post (ml/manager_offers.h)
     case 0x14154ECEB: case 0x14154EC4B: case 0x14154EC8F: return Block::Filing;  // Competition_Calendar_PickMatchSlot: Below(2) / share / list
   }
   return std::nullopt;
@@ -281,7 +282,7 @@ static std::vector<Block> kinds(const pes::ml::DayReport& rep) {
 }
 
 struct Totals {
-  int spans = 0, order_ok = 0, free_order_ok = 0, free_italy = 0, stop_ok = 0, stop_n = 0, inj = 0, inj_ok = 0, um = 0, um_ok = 0, mor = 0, mor_ok = 0, chain_n = 0, chain_ok = 0, chain2_ok = 0;
+  int spans = 0, order_ok = 0, free_order_ok = 0, free_italy = 0, stop_ok = 0, stop_n = 0, inj = 0, inj_ok = 0, um = 0, um_ok = 0, mor = 0, mor_ok = 0, chain_n = 0, chain_ok = 0, chain2_ok = 0, offers = 0, offers_ok = 0;
   int m_user_ok = 0, m_user = 0, m_cpu_ok = 0, m_cpu = 0, m_unlogged = 0;
   int ph_n = 0, ph_ok = 0, ph_shown = 0, ph_user = 0;
   int weekly = 0, weekly_ok = 0, weekly_alt = 0, dev = 0, dev_ok = 0, cond = 0, cond_ok = 0, boost = 0, boost_ok = 0;
@@ -406,6 +407,13 @@ static void do_probe(const char* label, const std::string& dir, const std::strin
       const bool ok = g == r.want[Block::MonthPass];
       T.mor_ok += ok;
       std::snprintf(buf, sizeof buf, "; morale %zu logged/%zu model %s", r.want[Block::MonthPass].size(), g.size(), ok ? "exact" : "DIFF");
+      rep += buf;
+    }
+    if (r.want.count(Block::Coaches)) {
+      ++T.offers;
+      const bool ok = got(r, Block::Coaches) == r.want[Block::Coaches];
+      T.offers_ok += ok;
+      std::snprintf(buf, sizeof buf, "; offers to the manager %zu draws %s", r.want[Block::Coaches].size(), ok ? "exact" : "DIFF");
       rep += buf;
     }
     if (r.want.count(Block::UserMatchRoll)) {  // the user-match pass: weather Below(100), the list shuffle's Next, Below(3)
@@ -652,6 +660,7 @@ int main() {
   CHECK(a.um_ok == a.um && b.um_ok == b.um && a.um + b.um > 0);
   CHECK(a.spans == 3 && b.spans == 19);
   CHECK(a.order_ok == a.spans && b.order_ok == b.spans);
+  CHECK(a.offers_ok == a.offers && b.offers_ok == b.offers && b.offers == 2);  // 13 and 28 June 2021
   {  // Promotion playoffs 83 and 84: created on day 161 (span 6), finals filled on day 168 (span 10).
     const auto spans = parse_log(p40 + "run40.log", 0, 0);
     auto playoff = [](const pes::ml::World& w, int r1 = 83, int r2 = 84) {
@@ -849,7 +858,7 @@ int main() {
             if (!ok && std::getenv("STAMINA_DUMP"))
               std::printf("    %s%d team %x%s%s player %u: model %d game %d (start %d, f27 %d)\n", pfx.c_str(), n, tm.handle,
                           tm.national ? " national" : "", tm.user ? " user" : "", idx, w.players[idx].stamina,
-                          F.players[idx].stamina, pes::platform::load_ml_world(A).players[idx].stamina, w.players[idx].field27);
+                          F.players[idx].stamina, pes::platform::load_ml_world(A).players[idx].stamina, w.dev[idx].f[0x27]);
           }
         }
         if (d_eq != d_all) std::printf("  %s%d: stamina %ld of %ld\n", pfx.c_str(), n, d_eq, d_all);

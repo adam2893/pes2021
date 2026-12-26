@@ -23,7 +23,8 @@ struct TextValue {
     Player,        // a squad ref
     Team,          // a team handle
     Competition,   // a regulation
-    Number, Money, Month, Date, Text  // Text: the number of another text
+    Number, Money, Month, Date,
+    Text,          // the number of another text; in the upper half the number that text names, if it has a place for one
   };
   Kind kind = Kind::None;
   uint64_t value = 0;
@@ -54,12 +55,19 @@ std::optional<Mail> mail_of(const World& w, const MlTables& t, const World::Mess
 TextLine mail_title(const TextTables& t, const Mail& m);
 TextLine mail_body(const TextTables& t, const Mail& m);
 
+// The names of the training kinds 0 to 0x16 and of the focused training's seven areas (the training menu's tables 0x14269C960 and 0x14269C928).
+uint32_t training_kind_text(int kind);
+uint32_t training_area_text(int area);
+// The name of a player's field (Player_GetField ids: 14 to 41 abilities, 60 to 107 playing styles and skills); a field without one gives "Select None"
+// (0x1415132B0).
+uint32_t player_field_text(int field);
+
 // A text of a scene's conversation. line: 0 what is said first, 1 its second page, 2 / 4 / 6 and on the manager's answers, 3 / 5 / 7 and on what follows
 // each, 14 to 16 headings. style: the voice or the box (not read further). A line with several texts shows them one after the other.
 struct SceneLine { int line = 0, style = 0; TextLine text; };
 
 // The scenes 180, 181 and 184 choose among 3, 3 and 8 texts with one draw of the career's generator each time the screen builds them; 0 for the others.
 int scene_text_draw(int scene);
-std::vector<SceneLine> scene_lines(const TextTables& t, int scene, const SceneRecord& r, int draw = 0);
+std::vector<SceneLine> scene_lines(const World& w, const MlTables& t, int scene, const SceneRecord& r, int draw = 0);
 
 }  // namespace pes::ml

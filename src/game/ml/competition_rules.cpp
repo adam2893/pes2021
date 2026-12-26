@@ -113,6 +113,16 @@ std::vector<pes::competition::StandingsRow> standings_table(const World& w, int 
   return rows;
 }
 
+std::vector<pes::competition::StandingsRow> held_standings_table(const World& w, int reg) {
+  auto rows = standings_table(w, reg);
+  if (std::any_of(rows.begin(), rows.end(), [](const auto& r) { return r.stats.played != 0 || r.stats.points != 0; })) return rows;
+  const auto list = w.reg_teams.find(reg);
+  if (rows.empty() || list == w.reg_teams.end()) return rows;
+  std::vector<uint32_t> teams = list->second;
+  std::erase(teams, pes::competition::kInvalidTeamHandle);
+  return standings_rows(w, reg, teams);
+}
+
 std::vector<pes::competition::StandingRow> reg_table(const World& w, int reg) {
   std::vector<pes::competition::StandingRow> out;
   for (const auto& r : standings_table(w, reg))

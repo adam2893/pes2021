@@ -62,7 +62,7 @@ int main() {
   t[71] |= uint8_t(9 << 3);                         // tier 9 at bit 571 w4
   put32(t, 0x34, 0x7A000000u | 1118233u);           // preset 1,118,233 under an unrelated top byte
   auto tv = parse_teams(t.data(), t.size());
-  CHECK(tv.size() == 1 && tv[0].id == 1234 && tv[0].first_dword == 99 && tv[0].name == "Club" && tv[0].country == 0xEC && tv[0].raw.size() == kTeamSize);
+  CHECK(tv.size() == 1 && tv[0].id == 1234 && tv[0].coach == 99 && tv[0].name == "Club" && tv[0].country == 0xEC && tv[0].raw.size() == kTeamSize);
   CHECK(tv[0].tier == 9 && tv[0].preset_transfer == 1118233);
   Bytes c(kCompetitionSize, 0);
   c[3] = 5 << 3; c[4] = 2; c[5] = 77; c[6] = 0x22;

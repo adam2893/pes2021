@@ -19,12 +19,26 @@ const Team* World::team_of(uint32_t h) const {
 }
 Team* World::team_of(uint32_t h) { return const_cast<Team*>(std::as_const(*this).team_of(h)); }
 const Team* World::user_team() const {
-  for (const Team& t : teams) if (t.user) return &t;
+  for (const Team& t : teams) if (t.user && !t.national) return &t;  // his club; a national team beside it carries the mark too
   return nullptr;
 }
 
+uint32_t last_played_match(const World& w, uint32_t idx, uint32_t before) {
+  const uint64_t ref = uint64_t(w.players[idx].id30) << 32 | idx;
+  uint32_t last = 0;
+  for (const Match& m : w.matches) {
+    if (!has_date(m.date) || day_number(m.date) >= day_number(before) || (last && day_number(m.date) <= day_number(last))) continue;
+    bool in = false;
+    for (size_t s = 0; s < 2 && !in; ++s)
+      in = m.has_result ? std::any_of(m.result[s].begin(), m.result[s].end(), [&](const Match::ResultEntry& e) { return e.played && e.ref == ref; })
+                        : std::find(m.lineup[s].begin(), m.lineup[s].end(), idx) != m.lineup[s].end();
+    if (in) last = m.date;
+  }
+  return last;
+}
+
 const char* block_name(Block b) {
-  static const char* n[] = {"match", "weekly", "userpoints", "dev", "month", "injury", "condition", "boost", "transfer", "scout", "usermatch", "kodraw", "filing", "usermorale", "winterswitch", "winterdev", "winterwindow", "agents"};
+  static const char* n[] = {"match", "weekly", "userpoints", "dev", "month", "injury", "condition", "boost", "transfer", "scout", "usermatch", "kodraw", "filing", "usermorale", "winterswitch", "winterdev", "winterwindow", "agents", "coaches"};
   return n[int(b)];
 }
 
@@ -35,10 +49,10 @@ std::vector<PlayerEventCandidate> player_event_candidates(const World& w) {
     const Player& p = w.players[i];
     const auto& d = w.dev[i];
     if (!(p.team0 == ut->handle || d.state == 3) || on_loan(p) || (p.w13c & 0x30) || (p.w13c >> 26 & 1) || p.age >= 45) continue;
-    const auto m = w.squad_meter.find(uint32_t(i));
+    const int* m = w.squad_meter.find(uint32_t(i));
     static constexpr int kLen[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};  // contract days are the month's last day (all 16913 contracts of probe 49)
     const uint32_t end = p.contract_year > 0 && p.contract_month >= 1 && p.contract_month <= 12 ? make_date(p.contract_year, p.contract_month, kLen[p.contract_month - 1]) : 0;
-    cands.push_back({uint32_t(i), d.state, p.age, int(d.f[0]), p.age_adj, (p.f14a >> 1 & 1) != 0, (p.f14a >> 2 & 1) != 0, m == w.squad_meter.end() ? -1 : m->second, end});
+    cands.push_back({uint32_t(i), d.state, p.age, int(d.f[0]), p.age_adj, (p.f14a >> 1 & 1) != 0, (p.f14a >> 2 & 1) != 0, m ? *m : -1, end});
   }
   return cands;
 }
@@ -47,7 +61,15 @@ ManagerInput manager_input(const World& w, const pes::team::RatingTables& rating
   ManagerInput in;
   const Team* ut = w.user_team();
   if (!ut) return in;
-  in.matches = w.user_history;
+  // The match table's results of the user club (0x140F64D90).
+  for (const Match& m : w.matches) {
+    if (!m.has_result || (m.home != ut->handle && m.away != ut->handle)) continue;
+    ManagerMatch& mm = in.matches.emplace_back();
+    for (size_t s = 0; s < mm.lineup.size(); ++s) {
+      const Match::ResultEntry& e = m.result[s / 17][s % 17];
+      mm.lineup[s] = {e.ref >> 32 ? (e.ref & 0xFFFF) | (e.ref >> 32) << 16 : 0, e.played ? e.rating : 0};
+    }
+  }
   // BuildLists: slot j of the formation's map (40 bytes) names a squad index, beyond the squad it is a null ref.
   for (size_t j = 0; j < ut->roster.size(); ++j) {
     const size_t idx = j < ut->slots.size() ? ut->slots[j] : 0xFF;

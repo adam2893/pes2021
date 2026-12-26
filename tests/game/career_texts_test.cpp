@@ -56,9 +56,9 @@ struct Texts {
 };
 
 // The messages the career posts (docs/s1d-messages.tsv) and no mail condition looks at.
-constexpr uint32_t kNoMail[] = {0x04, 0x11, 0x13, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x23, 0x2E, 0x34, 0x36, 0x37, 0x38, 0x3F, 0x40, 0x42, 0x4F, 0x54, 0x56, 0x57,
+constexpr uint32_t kNoMail[] = {0x04, 0x11, 0x13, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x23, 0x2E, 0x30, 0x34, 0x36, 0x37, 0x38, 0x3F, 0x40, 0x42, 0x4F, 0x54, 0x56, 0x57,
                                 0x5D, 0x61, 0x6E, 0x6F, 0x70, 0x71, 0x74, 0x76};
-constexpr uint32_t kWithMail[] = {0x01, 0x08, 0x09, 0x0B, 0x0F, 0x16, 0x1D, 0x1F, 0x24, 0x29, 0x2A, 0x2B, 0x2C, 0x2F, 0x33, 0x39, 0x41, 0x46, 0x47, 0x51, 0x52, 0x53,
+constexpr uint32_t kWithMail[] = {0x01, 0x08, 0x09, 0x0B, 0x0F, 0x16, 0x1D, 0x1E, 0x1F, 0x24, 0x29, 0x2A, 0x2B, 0x2C, 0x2F, 0x33, 0x39, 0x3C, 0x41, 0x46, 0x47, 0x51, 0x52, 0x53,
                                   0x5C, 0x63, 0x65, 0x6D, 0x72, 0x73};
 
 void messages(const World& w, const MlTables& t, Texts& texts) {
@@ -80,7 +80,7 @@ void messages(const World& w, const MlTables& t, Texts& texts) {
   std::printf("\n");
 }
 
-void scenes(const MlTables& t, Texts& texts) {
+void scenes(const World& w, const MlTables& t, Texts& texts) {
   int with = 0, ported = 0;  // 94 is ported as the constant false it is, and has no text
   for (int id = 0; id < int(kSceneCount); ++id) {
     size_t lines = 0;
@@ -89,7 +89,7 @@ void scenes(const MlTables& t, Texts& texts) {
         for (const int outcome : {1, 2, 4}) {
           SceneRecord r;
           r.values[0] = v; r.last_outcome = outcome; r.places = {1, 30};
-          const auto l = scene_lines(t.texts, id, r, draw);
+          const auto l = scene_lines(w, t, id, r, draw);
           check(lines == 0 || !l.empty(), "scene " + std::to_string(id) + " loses its text");
           lines = std::max(lines, l.size());
           for (const SceneLine& s : l) texts.line(s.text, "scene " + std::to_string(id));
@@ -182,7 +182,7 @@ int main() {
     table.add(raw.data(), raw.size());
     Texts texts{table, {}};
     messages(w, t, texts);
-    scenes(t, texts);
+    scenes(w, t, texts);
     std::printf("%s (%s): %zu texts, %zu used by messages and scenes\n", language, vfs.source(path).c_str(), table.size(), texts.used.size());
   }
   captures(priv, t);

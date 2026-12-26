@@ -9,11 +9,14 @@
 #include "ml/career_population.h"
 #include "formats/pesdb/pesdb.h"
 #include "ml/career_values.h"
+#include "ml/career_view.h"
 #include "pc/exe_tables.h"
 #include "pc/team_keys.h"
 #include "team/rating.h"
 
 namespace pes::platform {
+
+namespace view = pes::ml::view;
 
 namespace {
 void set_ranks(std::map<uint32_t, pes::ml::CareerClub>& clubs, const std::vector<uint32_t>& recs, const std::map<uint32_t, uint32_t>& strength) {
@@ -21,10 +24,10 @@ void set_ranks(std::map<uint32_t, pes::ml::CareerClub>& clubs, const std::vector
   for (size_t i = 0; i < recs.size(); ++i) cs.push_back({(recs[i] << 14) | uint32_t(i), strength.count(recs[i]) ? strength.at(recs[i]) : 0});
   const auto order = pes::competition::rank_clubs(cs);
   for (size_t i = 0; i < order.size(); ++i) {
-    auto& c = clubs[order[i] >> 14];
+    auto& c = clubs[view::team_id(order[i])];
     c.rank = uint32_t(i + 1);
     c.rank_byte = pes::ml::club_rank_byte(c.rank);
-    c.strength = strength.count(order[i] >> 14) ? strength.at(order[i] >> 14) : 0;
+    c.strength = strength.count(view::team_id(order[i])) ? strength.at(view::team_id(order[i])) : 0;
   }
 }
 }  // namespace
@@ -141,7 +144,6 @@ std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, c
     f.rating = uint8_t(pes::team::player_rating(f.getters, rt));  // truncated to a byte as the exe does
     f.age = int(p.age);
     f.cls = int(p.field_0x30);
-    f.field28 = int(p.field_0x28);
     f.injury_res = int(p.injury_res);
     f.field_2c = int(p.field_0x2c);
     f.style = int(p.playing_style);
@@ -223,7 +225,7 @@ CareerTeamFiles career_entry_table(const pes::vfs::Vfs& vfs, const std::string& 
   // (0x1414CF750): type (+0x308 >> 23 & 0x3F) below 16 with its bit set in 0xF9C2.
   std::set<int> league_regs;
   for (const auto& g : career_load_regulations(vfs, exe)) {
-    const uint32_t type = g.w308 >> 23 & 0x3F;
+    const uint32_t type = uint32_t(period_of(g));
     if (type < 16 && (0xF9C2u >> type & 1)) league_regs.insert(g.id);
   }
 
@@ -274,6 +276,8 @@ CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& e
     f.country = int(t.country);
     f.tier = int(t.tier);
     f.stadium = t.stadium;
+    f.coach = t.coach;
+    f.favoured_coach = t.favoured_coach;
     if (const auto k = keys.find(t.id); k != keys.end()) f.keys.assign(k->second.begin(), k->second.end());
     if (const auto c = clubs.find(t.id); c != clubs.end()) { f.rank = c->second.rank; f.rank_byte = c->second.rank_byte; f.strength = c->second.strength; }
     return f;
@@ -287,7 +291,7 @@ CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& e
   const std::set<uint32_t> ml(all.begin(), all.end());
   for (const auto& t : teams)
     if (ml.count(t.id) && !club_ids.count(t.id)) out.others.push_back(file(t));
-  for (const auto& t : pes::ml::build_teams(out.clubs, out.others, out.league_keys, 0).teams) out.record_order.push_back(t.handle >> 14);
+  for (const auto& t : pes::ml::build_teams(out.clubs, out.others, out.league_keys, 0).teams) out.record_order.push_back(view::team_id(t.handle));
   return out;
 }
 
@@ -306,19 +310,20 @@ std::vector<pes::ml::TeamSearchFields> career_team_pass_fields(const pes::vfs::V
   std::map<uint32_t, std::vector<uint8_t>> raw;
   for (auto& t : pesdb::parse_teams(tb.data(), tb.size())) raw.emplace(t.id, std::move(t.raw));
   std::map<uint32_t, uint32_t> handle;  // Team.bin id -> the career's handle
-  for (const auto& t : w.teams) handle.emplace(t.handle >> 14, t.handle);
+  for (const auto& t : w.teams) handle.emplace(view::team_id(t.handle), t.handle);
   constexpr uint32_t kNone = 0xFFFFFFFFu;
   for (size_t i = 0; i < w.teams.size(); ++i) {
     auto& f = out[i];
-    const auto r = raw.find(w.teams[i].handle >> 14);
+    const auto r = raw.find(view::team_id(w.teams[i].handle));
     if (r == raw.end()) continue;
     const auto& b = r->second;
     auto bit = [&](size_t n) { return uint32_t(b[n / 8] >> (n % 8) & 1); };
     auto bits = [&](size_t n, size_t width) { uint32_t v = 0; for (size_t k = 0; k < width; ++k) v |= bit(n + k) << k; return v; };
     auto dword = [&](size_t o) { return uint32_t(b[o]) | uint32_t(b[o + 1]) << 8 | uint32_t(b[o + 2]) << 16 | uint32_t(b[o + 3]) << 24; };
     auto resolve = [&](uint32_t id) { const auto h = handle.find(id); return id == 0 || h == handle.end() ? kNone : h->second; };
-    f.w63c = bits(571, 4) << 5 | bits(640, 5) << 9 | bits(646, 5) << 15 | bits(659, 2) << 25 | bits(667, 2) << 27 | bits(661, 2) << 29;
+    f.set_policy(bits(571, 4), bits(640, 5), bits(646, 5), bits(659, 2), bits(667, 2), bits(661, 2));
     f.w648 = int32_t(dword(0x38) & 0x7FFFFF);
+    f.preset_transfer = int32_t(dword(0x34) & 0xFFFFFF);
     f.w598 = -1;
     for (size_t k = 0; k < 3; ++k) {
       const uint32_t reg = bits(std::array<size_t, 3>{544, 530, 553}[k], 9);
@@ -329,8 +334,8 @@ std::vector<pes::ml::TeamSearchFields> career_team_pass_fields(const pes::vfs::V
     f.link_b = {kNone, kNone, kNone};
     f.related = {resolve(dword(0x1C)), resolve(dword(0x30)), resolve(dword(0x28))};
     if (original_lineup && w.teams[i].user) {
-      f.w63c = (f.w63c & 0xA8000000u) | 0x28000000u;
-      f.w648 = 0;
+      f.clear_policy();
+      f.w648 = f.preset_transfer = 0;
       f.region3 = {0xFFFF, 0xFFFF, 0xFFFF};
       f.link_a = f.league_slot = f.related = {kNone, kNone, kNone};
     }

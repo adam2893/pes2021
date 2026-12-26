@@ -397,8 +397,8 @@ int main() {
     // (0x1413007D0), which returns early on the days a multi-day advance passes (decompile, session 136); ContractStation_ProcessDeferred
     // (0x140F57460) walks the deferred std::map in key order, so due entries go in ascending contract id (decompile, session 137). Game
     // behaviour: probe 103 run A deferred a TeamContract on 1/9 dated 2/9 and released it on 9/9, with ten ids released that day in
-    // ascending order. So the contracts the passed dates deferred are still registered after the step and are released at the next
-    // stop, in ascending id; the daily world released them on their dates.
+    // ascending order. So the contracts the passed dates deferred are released together at the stop the step reaches; the daily world
+    // released them on their dates.
     {
       auto deals_of = [](const World& x, const pes::competition::Xorshift128& g, bool station) {
         auto all = world_state::snapshot(x, g);
@@ -428,16 +428,12 @@ int main() {
       run_day(sparse, tables, rsp, &rep, opt);
       events_of(rep, st_s, mg_s);
       CHECK(rep.days_passed == 7 && sparse.date == daily.date && daily.date == make_date(2021, 8, 12));
-      CHECK(deals_of(sparse, rsp, false) == deals_of(daily, rd, false));
+      CHECK(deals_of(sparse, rsp, false) == deals_of(daily, rd, false));  // the station's contract had one pass here, four there
       CHECK(only(st_s, kMsgSlotClosed) == only(st_d, kMsgSlotClosed) && mg_s == mg_d && !mg_d.empty());
+      // The stop it reaches releases what the passed dates deferred, in ascending id (probe 103 run A: closed on 1/9 for 2/9, released at the stop of 9/9).
       std::vector<int> released = only(st_d, kMsgUnregistered);
-      CHECK(only(st_s, kMsgUnregistered).empty() && !released.empty() && !sparse.deals.station.deferred.empty());
-      DayReport next;  // the next stop (13 Aug): the deferred contracts go, in ascending id
-      run_day(sparse, tables, rsp, &next, opt);
-      std::vector<std::pair<uint32_t, int>> st_n, mg_n;
-      events_of(next, st_n, mg_n);
       std::sort(released.begin(), released.end());
-      CHECK(only(st_n, kMsgUnregistered) == released && sparse.deals.station.deferred.empty());
+      CHECK(!released.empty() && only(st_s, kMsgUnregistered) == released && sparse.deals.station.deferred.empty());
     }
     std::vector<uint8_t> old = save_career(w);
     old[8] = uint8_t(kWorldSaveVersion - 1);  // the version word follows the 8-byte magic

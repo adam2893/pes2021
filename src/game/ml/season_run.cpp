@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <utility>
 
+#include "ml/ml_day_internal.h"
 #include "ml/user_renewal.h"
 #include "scout/club_pass.h"
 #include "scout/player_search.h"
@@ -37,6 +38,7 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
     const int64_t cut = std::min(july1, end);
     MlOptions o = opt;
     o.stop_date = 0;
+    o.summer_days_follow = true;
     const int64_t nx = next_stop_day(w, today);
     if (nx <= 0 || nx > cut) o.stop_date = date_from_day_number(cut);
     const uint32_t from = w.date;
@@ -44,6 +46,10 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
     DayReport day;
     const bool august_step = w.august_start;  // as the step starts (ML_DayDriver's saved copy; ml_day.cpp run_day)
     run_day(w, t, rng, &day, o);
+    if (day.must_choose_club) {
+      rep.must_choose_club = true;
+      break;
+    }
     ++rep.steps;
     const int64_t now = day_number(w.date);
     if (now <= today) throw std::runtime_error("run_until: a day step did not advance the date");
@@ -58,11 +64,18 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
     // agent pass, so the gate is behavioural there and exact for T7.
     size_t deals = 0;
     const int64_t j = day_number(make_date(int(w.date & 0xFFFF), 7, 1));
+    const auto due_deals = [&](uint32_t date) { detail::due_deals(w, t, date, rng, day.deals, day.unsupported); };
     for (int64_t d = std::max<int64_t>(today + 1, j + 1); !august_step && d <= now && d <= j + 61; ++d) {
+      const auto manager_day = [&] {  // after the clubs' agents of the day
+        manager_offers_day(w, t, date_from_day_number(d), rng);
+        due_deals(date_from_day_number(d));
+        coach_moves_day(w, t, date_from_day_number(d), rng);
+      };
       if (!opt.agent_transfers) {
         // "1st window transfers" Disabled: the game's agents only fill short squads, on the days it stops for the user (probe 115, career 3).
         if (first_window_open(w, date_from_day_number(d)).value_or(true)) deals += run_preseason_day(w, t, int(181 + (d - j)), rng);
         else if (d == now) deals += pes::scout::run_creation_club_pass(w, t, rng).deals.size();
+        manager_day();
         continue;
       }
       const auto a = pes::scout::run_agents_day(w, t, rng, date_from_day_number(d));
@@ -70,6 +83,7 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
       day.offers_posted += a.posted_incoming;
       day.agent_plans.insert(day.agent_plans.end(), a.plans.begin(), a.plans.end());
       for (const std::string& s : a.issues) if (std::find(day.agent_issues.begin(), day.agent_issues.end(), s) == day.agent_issues.end()) day.agent_issues.push_back(s);
+      manager_day();
     }
     // The step that reaches the season start of an August-start career (the flag is clear again): ComAgent_DailyClubPass (0x140F2EAF0) runs
     // with window status 2, because today is the setup's stop date +0x1789474. The same pass as a January career's creation day, with either
@@ -83,6 +97,10 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
       }
       for (const std::string& s : c.issues) if (std::find(day.agent_issues.begin(), day.agent_issues.end(), s) == day.agent_issues.end()) day.agent_issues.push_back(s);
     }
+    if (now > j && now <= j + 61) {
+      if (august_step) due_deals(w.date);
+      detail::station_day(w, day.deals);
+    }
     rep.preseason_deals += deals;
     {
       RunEvent e{RunStage::AfterStep, from, w.date};
@@ -90,9 +108,10 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
       e.preseason_deals = deals;
       emit(e);
     }
-    if ((w.date >> 16 & 0xFF) == 7 && (w.date >> 24) == 1) {
+    if (season_switch_day(w.date)) {
       emit({RunStage::SeasonEnd, w.date, w.date});
       SwitchReport sw = run_season_switch_pre(w, t, rng, opt.agent_transfers);
+      detail::due_deals(w, t, w.date, rng, sw.user_deals, sw.unsupported);
       const auto keys = season_team_keys(w, t);  // the cup sort sees the squads after the step's moves, before the development
       {
         RunEvent e{RunStage::BeforeBuild, w.date, w.date};
@@ -108,6 +127,7 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
         emit(e);
       }
       run_season_switch_post(w, t, rng, sw, nullptr, opt.objective_cycle);
+      detail::station_day(w, sw.user_deals);
       {
         RunEvent e{RunStage::SwitchDone, w.date, w.date};
         e.sw = &sw;

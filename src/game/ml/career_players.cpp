@@ -20,7 +20,7 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
       // set by the contract remap (ml::remap_contracts, K7): the wage at the club in squad slot 0, the contract and the join date
       "player.wage", "player.contract_year", "player.contract_month", "player.joined",
       // squad and loan state, set by the setup's loan and transfer steps (K3) and the user club (K8)
-      "player.team0", "player.f14a", "player.loan_end", "player.loan_owner", "player.club164", "player.loan_bit", "player.f148", "dev.user_club",
+      "player.team0", "player.f14a", "player.loan_end", "player.loan_owner", "player.club164", "player.loan_bit", "player.f148",
       // record +0x147 bits 3..7: bit 6 is set by the contract remap's MLSetup_FlagPlayer (K7, ml::remap_contracts)
       "player.f147",
   };
@@ -37,12 +37,7 @@ BuiltPlayers build_players(const std::vector<PlayerFile>& in_record_order, const
     p.cond = 2;
     p.stamina = 100;
     p.days_out = 0;
-    p.field27 = f.getters[0x27];
-    p.field28 = f.field28;
-    p.injury_res = f.injury_res;
-    p.gk = f.getters[0] == 0;  // registered position 0
     p.morale = kMoralePlaceholder;
-    p.last_played = 0;
     p.wage = 0;            // set by the contract remap (K7)
     p.contract_year = 0;
     p.contract_month = 0;

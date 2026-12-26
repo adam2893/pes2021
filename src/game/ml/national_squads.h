@@ -25,6 +25,7 @@
 #pragma once
 #include <cstdint>
 #include <map>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -39,6 +40,20 @@ struct NationalSquads {
   size_t short_squads = 0;  // teams left with an empty slot after it
   std::map<uint32_t, std::vector<uint16_t>> numbers;  // team handle -> squad number per roster entry (team +0x29A)
 };
+
+// --- In season ---
+
+inline constexpr int kCallUpDay = 21;  // the calendar event of the six days a year on which squads are named (20 August, 21 September, 29 October, 15 March, 25 May, 22 June)
+
+// Whether a computer's national team names a squad on today's call-up day (0x141317EC0): in March of the years after a leap year only Europe does, in
+// September and October of a leap year all but South America.
+bool names_squad(const World& w, uint32_t nation);
+
+// The national squads' part of ML_DayStep_Outer (0x141318C70): on a call-up day every national team picks its 23 players anew, without squad numbers.
+// The manager's team keeps the squad once named for him (UserNationalSquad_Update 0x141318100): a new one only when he has taken over the team since,
+// else its line-up is repaired. No draws. His own changes to the squad are a command of the menus and not ported.
+// Fidelity: exact on ten captured call-up days (national_squads_day_test).
+void national_squads_day(World& w, const pes::team::RatingTables& t, std::vector<std::string>* issues = nullptr);
 
 // load_captains: team handle -> the load's captain as a roster index into the team's file roster (formation +0x251; 0xFF none). Teams
 // need their formation positions (Team::pos) set. Sets each national team's roster, slots and captain.

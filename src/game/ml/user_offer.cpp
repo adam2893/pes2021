@@ -43,15 +43,6 @@ const OfferEntry* find_offer(const UserDeals& d, uint64_t ref) {
     if (!e.empty() && uint16_t(e.ref) == uint16_t(ref) && (e.ref >> 32) == (ref >> 32)) return &e;
   return nullptr;
 }
-// Calendar_TransferWindowStatus(date, 0, 0) == 2: an unplayed user-club match that day, else the day's events.
-bool window_status_2(const World& w, uint32_t date) {
-  for (const Match& m : w.matches) {
-    if (m.date != date || m.played) continue;
-    const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
-    if (h && a && (h->user || a->user)) return true;
-  }
-  return event_day_status(w, date, w.duty_from, w.august_start) == 2;
-}
 
 // UserClubTracker_PruneDraftOptions (0x140F07DB0, PS4 0x1273F70), called by both submits before anything is registered: an option that was
 // never registered is removed when its status byte +2 (set only by the UI editor, or copied from an option that had it) is clear, a bonus
@@ -139,7 +130,7 @@ std::optional<uint32_t> offer_round_deadline(const World& w, const scout::DayCal
           is_invalid_date(w.duty_from) ? std::nullopt : std::optional<uint32_t>(add_days(w.duty_from, int(w.transfer_stops)));
       for (int i = 0; i < 365; ++i, d = add_days(d, 1)) {
         if (target && d == *target) break;
-        if (window_status_2(w, d)) break;
+        if (stops_for_manager(w, d)) break;
       }
     }
     const std::optional<uint32_t> end = next_contract_window_end(w, add_days(date, -1));
@@ -148,7 +139,7 @@ std::optional<uint32_t> offer_round_deadline(const World& w, const scout::DayCal
     return d;
   }
   for (int k = 0; k <= 366; ++k, d = add_days(d, 1))
-    if (window_status_2(w, d)) return d;
+    if (stops_for_manager(w, d)) return d;
   issues.push_back("offer round deadline: no transfer-window status-2 day within 366 days (the game loops without a bound)");
   return std::nullopt;
 }
@@ -175,8 +166,8 @@ int offer_value_bonus(const World& w, const MlTables& t, uint32_t player, uint32
   }
   int s = 50;
   if (squad_holds(w, player) && !on_loan(pl)) {
-    if (const auto it = w.squad_meter.find(player); it != w.squad_meter.end()) {
-      s = it->second;
+    if (const int* meter = w.squad_meter.find(player)) {
+      s = *meter;
     } else if (const Team* u = detail::manager_team(w)) {
       std::vector<bool> icon(w.players.size());
       for (size_t i = 0; i < icon.size() && i < w.dev.size(); ++i) icon[i] = w.dev[i].phase == 0x12;
@@ -327,7 +318,7 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
   }
   if (w.manager_club == kNoTeam || cmd.buyer != w.manager_club)
     return refuse(R::Unsupported, "offer: the buyer is not the user club (the CPU-buyer draft and list 1 are not covered by U1)");
-  if (!w.scout) return refuse(R::Unsupported, "offer: the scout records (World::scout) are not held: UserOffer_IsScoutedPlayer cannot run");
+  if (!w.scout && !cmd.emergency) return refuse(R::Unsupported, "offer: the scout records (World::scout) are not held: UserOffer_IsScoutedPlayer cannot run");
   const uint32_t today = w.date;
   scout::DayCalendar cal(w, false, rep.issues);
   const Player& pl = w.players[p];
@@ -414,13 +405,13 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
     return rep;
   }
   if (list != 0) return refuse(R::Unsupported, "offer: list " + std::to_string(list) + " submit (not the user buying) not covered by U1");
-  const std::optional<uint32_t> deadline = offer_round_deadline(w, cal, today, rep.issues);
+  const std::optional<uint32_t> deadline = cmd.emergency ? today : offer_round_deadline(w, cal, today, rep.issues);
   if (!deadline) return refuse(R::Unsupported, "offer: the round deadline is not computable");
   // The offer-table entry's values (UserClubTracker_OfferTableAdd): cap for the player's own club (loan club when on loan), the flag.
   const uint32_t own = on_loan(pl) ? pl.loan_owner : pl.team0;
-  const std::optional<int32_t> entry_cap = offer_fee_cap(w, t, p, own);
+  const std::optional<int32_t> entry_cap = cmd.emergency ? 0 : offer_fee_cap(w, t, p, own);
   if (!entry_cap) return refuse(R::Unsupported, "offer: the offer-table cap needs an asking price (not held)");
-  const bool entry_flag = offer_scouted(w, p);
+  const bool entry_flag = !cmd.emergency && offer_scouted(w, p);
 
   // ---- 3. Commit: register in draft order, one negotiation per contract, one slot appended to list 0. ----
   TrackerSlot slot;
@@ -442,12 +433,12 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
   }
   const std::vector<Negotiation> posted = slot.negotiations;
   w.deals.lists[0].push_back(std::move(slot));
-  for (OfferEntry& e : w.deals.offers)
+  if (!cmd.emergency) for (OfferEntry& e : w.deals.offers)
     if (e.empty()) { e = OfferEntry{ref_of(w, p), *entry_cap, uint8_t(entry_flag ? 1 : 0)}; break; }
   rep.deadline = *deadline;
   rep.result = R::Done;
   // ---- 4. Delivery to the CPU agent (U2a, ml/user_answer.h), in post order once the submit is complete. ----
-  for (const Negotiation& n : posted) deliver_negotiation(w, t, n, today, rng, r, &rep.issues);
+  for (const Negotiation& n : posted) deliver_negotiation(w, t, n, today, rng, r, &rep.issues, nullptr, cmd.emergency);
   return rep;
 }
 

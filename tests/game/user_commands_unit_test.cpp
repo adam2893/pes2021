@@ -58,7 +58,7 @@ static World make_world(uint32_t today, size_t user_squad = 20) {
     p.team0 = user ? kUser : kSeller;
     w.teams[user ? 0 : 1].roster.push_back(i);
     w.dev[i].f[0] = 5;
-    if (user) w.squad_meter[i] = 50;
+    if (user) w.squad_meter.insert(i, 50);
   }
   w.manager_club = kUser;
   w.finance.loaded = true;
@@ -137,7 +137,7 @@ int main() {
     CHECK(in_roster(w, 0, kTarget) && !in_roster(w, 1, kTarget));
     CHECK(p.team0 == kUser && p.loan_owner == kSeller && p.wage == kWage && p.contract_year == 2026 && p.contract_month == 6);
     CHECK((p.w13c & 0xF) == 0 && (p.w13c & 0x30) == 0x30 && w.dev[kTarget].state == 0);
-    CHECK(w.squad_meter.count(kTarget) == 1);
+    CHECK(w.squad_meter.find(kTarget));
     // messages: no slot closed (the rival is in another slot), deal list 0x10C0007, the user move, manager messages 65 and 28
     bool closed = false, list0 = false, moved = false, m28 = false;
     for (auto [m, a] : r.station_messages) {
@@ -287,7 +287,7 @@ int main() {
     const Deal d = add_deal(w);
     CHECK(run_user_command(w, t, accept(d), nullptr).executed);
     CHECK(w.teams[0].roster.size() == 40 && !in_roster(w, 0, kTarget) && !in_roster(w, 1, kTarget));
-    CHECK(w.players[kTarget].team0 == kUser && w.squad_meter.count(kTarget) == 0);
+    CHECK(w.players[kTarget].team0 == kUser && !w.squad_meter.find(kTarget));
   }
   {  // E3 (f): unsupported deals and command ids change nothing
     for (int k = 0; k < 4; ++k) {
@@ -431,9 +431,19 @@ int main() {
     l.messages.assign(20, new_message(0xFF));
     CHECK(set_player_listing(l, 3, {.loan = true}).result == CommandResult::Done && l.players[3].f14a == 4 && ids(l).empty());
     CHECK(set_player_listing(l, 3, {.transfer = true, .loan = true}).result == CommandResult::Done && l.players[3].f14a == 6);
-    CHECK(set_player_listing(l, 3, {.none = true, .transfer = true}).result == CommandResult::Done && l.players[3].f14a == 0);
-    CHECK((ids(l) == std::vector<uint32_t>{msg::kTransferListed}));
+    CHECK(set_player_listing(l, 3, {.refuse_all = true, .transfer = true, .above_value = true}).result == CommandResult::Done && l.players[3].f14a == 0);
+    CHECK((ids(l) == std::vector<uint32_t>{msg::kTransferListed}) && l.deals.offer_policy.at(3) == kRefuseOffers);
+    CHECK(set_player_listing(l, 3, {.above_value = true}).result == CommandResult::Done && l.deals.offer_policy.at(3) == kOffersAboveValue);
+    CHECK(set_player_listing(l, 3, {.loan = true}).result == CommandResult::Done && l.deals.offer_policy.empty());
     CHECK(set_player_listing(l, kTarget, {.transfer = true}).result == CommandResult::Invalid && l.players[kTarget].f14a == 0);
+    // No renewal for him: his talks end, he leaves the lists and is not asked again.
+    Contract own;
+    own.kind = kContractPlayer; own.subject = 3; own.buyer = kUser; own.wage = kWage; own.end = kEnd;
+    l.deals.lists[2].push_back({{{{{register_contract(l.deals.station, own, 1), 1, kDateInvalid, kDateInvalid}}}}});
+    l.players[3].f14a = 6;
+    CHECK(refuse_renewal(l, 1).result == CommandResult::Invalid && l.deals.entry_state.empty());
+    CHECK(refuse_renewal(l, 0).result == CommandResult::Done && l.deals.entry_state.at(3) == kEntryNoRenewal && l.players[3].f14a == 0);
+    CHECK(l.deals.lists[2][0].negotiations.empty());
   }
   {  // End negotiations (UI action 0x140CC34B0 -> UserClubTracker_CloseSlot(list, index, 0)): the slot empties, the last round's live
      // contract goes to status 2 and every live contract of the negotiation is released tomorrow (deferred), not today.

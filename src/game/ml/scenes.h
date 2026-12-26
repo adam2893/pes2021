@@ -16,6 +16,7 @@
 #include <string>
 #include <vector>
 
+#include "competition/league_order.h"
 #include "ml/date.h"
 
 namespace pes::ml {
@@ -65,6 +66,7 @@ struct SceneTables {
   std::vector<Effect> effects;
   std::vector<KeyId> objective_keys;        // 0x1427FD6A0: season objective id -> reward key
   std::vector<uint16_t> points_band;        // 0x1427EFC10: league points after three rounds, by club band * 4 + squad band
+  std::array<int32_t, 16> ultimatum_points{};  // 0x142BFF300: the most points after five rounds that bring the ultimatum, by the same bands; 0 never
   std::array<float, 10> follower_rank{};    // 0x142991130: followers of a new career by the club-ranking byte
   std::array<int32_t, 3> star_followers{};  // 0x1429910C8: the followers a player of class 6 or more brings, ranking byte from 8
   std::array<int32_t, 3> star_followers_low{};  // 0x1429910D8: the same below 8
@@ -86,6 +88,7 @@ using SceneAnswer = std::function<int(const World&, int id, const SceneRecord&)>
 struct SceneReport {
   std::vector<int> shown;                // in the order shown
   std::vector<std::string> unsupported;  // a condition that could not be decided
+  std::vector<int> dismissals;           // scenes that dismissed him, or would have under a policy that keeps his post (ml/manager_automation.h)
 };
 
 // ScenarioManager_ResetSeason (0x140F44970): every record cleared; the first series of each line open, the others locked. At the career setup
@@ -99,9 +102,14 @@ int next_scene(World& w, const MlTables& t, SceneReport& rep);
 // Whether the scene asks the manager for one of three answers; the others are only watched.
 bool scene_asks(const MlTables& t, int id);
 // The manager closes the scene he sees; its effect on the career comes now, as when the game's screen closes. False, and nothing changes, when no
-// scene is open or the answer does not fit: 0..2 for a scene that asks, none for one that does not.
-bool close_scene(World& w, const MlTables& t, std::optional<int> answer);
+// scene is open or the answer does not fit: 0..2 for a scene that asks, none for one that does not. One draw when it dismisses a manager who has a national
+// team (ml/manager_posts.h).
+bool close_scene(World& w, const MlTables& t, std::optional<int> answer, pes::competition::Xorshift128& rng);
+// Whether closing the scene dismisses the manager.
+bool scene_dismisses(int id);
 bool scenes_waiting(const World& w);
+// The competitions the scene's texts name (0x140F44B30): the record's, or for the talks about the season's objective those of the club as it stands today.
+std::array<uint16_t, 3> scene_competitions(const World& w, const MlTables& t, int id, const SceneRecord& r);
 
 // Followers of the club (EditData +0x1798B80..+0x1798BA4).
 // Club_Followers_ComputeTotal (0x141589E90), at the career setup: the club's popularity counter times its ranking's factor, plus the squad's stars.

@@ -239,6 +239,9 @@ pes::team::TrainingTables read_training_tables(const std::string& exe) {
   const std::string skills = pe_read(exe, 0x1428C2EB0, 48 * 8);
   for (size_t i = 0; i < skills.size() / 8; ++i)
     if (const uint32_t id = pe_u32(skills, i * 8); id >= 60 && id < 108) t.skill_sessions[id - 60] = int32_t(pe_u32(skills, i * 8 + 4));
+  const std::string kinds = pe_read(exe, 0x142983D90, 156 * 8);  // the rows of the 21 styles; the others are answered without the table
+  for (size_t i = 0; i < kinds.size() / 8; ++i)
+    if (const uint32_t kind = pe_u32(kinds, i * 8); kind >= 1 && kind <= 21) t.kind_positions.push_back({int32_t(kind), int32_t(pe_u32(kinds, i * 8 + 4))});
   return t;
 }
 
@@ -481,6 +484,7 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
         t.finance.phase_flag.push_back(uint8_t(b[i * 0x30 + 0x27]));
       }
   }
+  if (const std::string f = pe_read(exe, 0x14298A270, sizeof t.budget_level); f.size() == sizeof t.budget_level) std::memcpy(t.budget_level.data(), f.data(), f.size());
   // Competition_Calendar_GetRoundDates case 29 (regs 83 and 84): 4 entries at 0x14298FDA8.
   const std::string po = pe_read(exe, 0x14298FDA8, 4 * 12);
   if (po.size() == 4 * 12)
@@ -562,6 +566,8 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
     for (size_t i = 0; i < 35; ++i) t.scenes.objective_keys.push_back({int(pe_u32(raw, i * 8)), int(pe_u32(raw, i * 8 + 4))});
   if (const std::string raw = pe_read(exe, 0x1427EFC10, 32); raw.size() == 32)
     for (size_t i = 0; i < 16; ++i) t.scenes.points_band.push_back(uint16_t(uint8_t(raw[2 * i]) | uint8_t(raw[2 * i + 1]) << 8));
+  if (const std::string raw = pe_read(exe, 0x142BFF300, 64); raw.size() == 64)
+    for (size_t i = 0; i < 16; ++i) t.scenes.ultimatum_points[i] = int32_t(pe_u32(raw, i * 4));
   if (const std::string raw = pe_read(exe, 0x142991130, 40); raw.size() == 40)
     for (size_t i = 0; i < 10; ++i) t.scenes.follower_rank[i] = std::bit_cast<float>(pe_u32(raw, i * 4));
   if (const std::string raw = pe_read(exe, 0x1429910C8, 28); raw.size() == 28)

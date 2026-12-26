@@ -5,9 +5,11 @@
 #include "ml/calendar.h"
 #include "ml/date.h"
 #include "ml/deadline_day.h"
+#include "ml/messages.h"
 #include "ml/squad.h"
 #include "ml/user_commands.h"
 #include "ml/user_offer.h"
+#include "ml/user_renewal.h"
 #include "ml/user_tracker.h"
 
 namespace pes::ml {
@@ -73,6 +75,7 @@ PrecheckResult offer_precheck(const World& w, const MlTables& t, int command, ui
   const ContractStation& st = w.deals.station;
 
   int code = 1;
+  uint32_t waiting = 0xFFFFFFFFu;  // code 21: the first player of list 1 with such an offer
   // The transfer deadline day (ml/deadline_day.h). 19: too few hours left. 21: a command that costs hours while list 1 holds an open offer at
   // the release fee, unless the command's own slot is one.
   if (w.deadline_hours != 0) {
@@ -86,10 +89,11 @@ PrecheckResult offer_precheck(const World& w, const MlTables& t, int command, ui
         const Contract* offer = slot_round_contract(st, s, kContractTeam, 0);
         const std::optional<bool> open = offer && offer->status != 2 ? pays_fee_cap(w, t, offer) : false;
         if (!open) return unsupported("deadline day: the fee cap is not decidable (tracker entries unknown)");
-        if (*open) { code = 21; break; }
+        if (*open) { code = 21; waiting = slot_subject(st, s).value_or(waiting); break; }
       }
     }
   }
+  const auto result = [&waiting](int c) { return PrecheckResult{c == 1 ? PrecheckResult::Kind::Allowed : PrecheckResult::Kind::Code, c, {}, c == 21 ? waiting : 0xFFFFFFFFu}; };
   switch (command) {
     case kCmdOfferTransfer:
     case kCmdOfferTransferB:
@@ -162,8 +166,66 @@ PrecheckResult offer_precheck(const World& w, const MlTables& t, int command, ui
       if (negative(wage_headroom(w), offer_wage(w, t, player, own->handle))) code = 5;  // sub_140EEC4F0(0, empty, player)
       return result(code);
     }
+    case kCmdRenewalOffer: {
+      if (tracker_holds_player(w, player, 0) || tracker_holds_player(w, player, 1)) code = 9;
+      if (on_loan(p)) code = 7;
+      if (flag12) code = 12;
+      if (negotiation_agreed(w, 0, player) || negotiation_agreed(w, 1, player)) code = 13;
+      if (const Contract* pc = slot_round_contract(st, slot, kContractPlayer, 0); pc && (pc->status == 1 || pc->status == 3)) code = 16;
+      if (negotiation_agreed(w, 2, player)) code = 22;
+      // A contract signed after the season's first day is not renewed before the next transfer window opens.
+      if (const Contract* held = find_entry(w.deals, player); held && !is_invalid_date(held->status_date) && date_before(w.season_start, held->status_date)) {
+        const std::optional<uint32_t> start = next_window_start(w, held->status_date);
+        if (!start) return unsupported("renewal offer: no calendar events 3 and 6 (Calendar_NextWindowStart)");
+        if (date_before(w.date, *start)) code = 22;
+      }
+      return result(code);
+    }
+    case kCmdAcceptRenewal:
+      return result(code);  // the deadline day alone
+    case kCmdReOffer:
+    case kCmdRenewalReOffer: {
+      const Contract* tc = slot_round_contract(st, slot, kContractTeam, 0);
+      const Contract* last = tc ? tc : slot_round_contract(st, slot, kContractPlayer, 0);
+      if (!last || !own) return unsupported("new offer in open talks: no user club or no live contract in the slot");
+      if (counter_rounds(slot, last->buyer == own->handle ? 0 : 1) >= 3) code = 23;
+      return result(code);
+    }
     default:
       return unsupported("command " + std::to_string(command) + ": its pre-check branch is not ported");
+  }
+}
+
+std::vector<TextLine> precheck_message(const World& w, int command, uint32_t player, const PrecheckResult& r) {
+  using Kind = TextValue::Kind;
+  const bool youth = player < w.players.size() && (w.players[player].w13c & 0xF) == 3;  // as in offer_precheck; he is only tested when lent out
+  const auto named = [&w](uint32_t i) { return i < w.players.size() ? TextValue{Kind::Player, uint64_t(w.players[i].id30) << 32 | i} : TextValue{}; };
+  switch (r.code) {
+    case 2:
+      if (command == kCmdAcceptPurchase) return {{18285387, {}}};
+      return {{2031627, {}}, {2031676, {{Kind::Number, 11}}}, {2031726, {}}};
+    case 3:
+      if (youth) return {{17891694, {}}, {17891695, {}}};
+      return {{18087990, {}}};
+    case 4: return {{17891542, {}}};
+    case 5:
+      if (youth) return {{17891696, {}}};
+      return {{17891543, {{Kind::Text, 3342504}}}};  // "Annual salary", the unit of the default setting (0x1415684D0)
+    case 7: return {{17891509, {}}};
+    case 9: return {{command == kCmdAcceptRenewal || command == kCmdRenewalOffer ? 17891814u : 18219661u, {}}};
+    case 10: return {{18219678, {}}};
+    case 12: return {{command == kCmdRenewalOffer ? 17891508u : 18219318u, {}}};
+    case 13: return {{17891507, {}}};
+    case 14:
+    case 15: return {{17891514, {}}};
+    case 17: return {{2031699, {}}};
+    case 18: return {{17891425, {{Kind::Number, 5}, {Kind::Number, 6}}}};
+    case 19: return {{17891592, {}}};
+    case 20: return {{17891426, {}}};
+    case 21: return {{17891698, {named(r.other)}}};
+    case 22: return {{17891451, {{Kind::Date, next_window_start(w, w.date).value_or(kDateInvalid)}}}};
+    case 23: return {{18219679, {}}};
+    default: return {};
   }
 }
 
@@ -173,12 +235,12 @@ ValidatedCommand run_validated_command(World& w, const MlTables& t, const UserCo
   const TrackerSlot none;
   const TrackerSlot* slot = &none;
   uint32_t player = cmd.player;
-  if (cmd.id == kCmdAcceptPurchase || cmd.id == kCmdAcceptOffer) {
+  if (cmd.id == kCmdAcceptPurchase || cmd.id == kCmdAcceptOffer || cmd.id == kCmdAcceptRenewal) {
     // sub_140CC5260 / sub_140CC4730: list 0 (screen mode 8) or 1 (modes 10, 7); the slot whose subject is the screen's player. Command 3
-    // names its slot (+24); command 2 is located by its contracts (the list-1 slot holding contract_a or contract_b).
-    const auto& list = w.deals.lists[cmd.id == kCmdAcceptPurchase ? 0 : 1];
+    // names its slot (+24); commands 2 and 4 are located by their contracts (the slot of list 1 or 2 holding contract_a or contract_b).
+    const auto& list = w.deals.lists[cmd.id == kCmdAcceptPurchase ? 0 : cmd.id == kCmdAcceptOffer ? 1 : 2];
     size_t index = cmd.slot;
-    if (cmd.id == kCmdAcceptOffer) {
+    if (cmd.id != kCmdAcceptPurchase) {
       auto holds = [&](const TrackerSlot& s) {
         for (const Negotiation& n : s.negotiations)
           for (const Round& rd : n.rounds)
@@ -192,11 +254,15 @@ ValidatedCommand run_validated_command(World& w, const MlTables& t, const UserCo
     const std::optional<uint32_t> subject = slot_subject(w.deals.station, *slot);
     if (!subject) { v.precheck = unsupported("no UI argument: the slot has no subject player"); return v; }
     player = *subject;
+  } else if (cmd.id == kCmdRenewalOffer) {
+    for (const TrackerSlot& s : w.deals.lists[2])
+      if (slot_subject(w.deals.station, s) == player) { slot = &s; break; }
   } else if (cmd.id == kCmdExerciseBuyOut) {
     const Contract* c = find_contract(w.deals.station, cmd.contract_a);
     if (!c || c->kind != kContractTeam) { v.precheck = unsupported("no UI argument: contract_a is not a registered TeamContract"); return v; }
     player = c->player;  // the screen's player (UI object +0x100)
   }
+  v.player = player;
   v.precheck = offer_precheck(w, t, cmd.id, player, *slot);
   if (v.precheck.kind == PrecheckResult::Kind::Code) v.kind = ValidatedCommand::Kind::Rejected;
   if (v.precheck.kind != PrecheckResult::Kind::Allowed) return v;

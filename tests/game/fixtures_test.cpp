@@ -635,7 +635,9 @@ int main(int argc, char** argv) {
   group_builder_unit();
   if (argc > 1) replay(argv[1]);
   leagues_all();
-  if (const char* d = std::getenv("PES_DATA"); d && *d && argc > 1) { calendar_exe(d, argv[1]); dates_exe(d, argv[1]); knockout_exe(d); knockout_all_exe(d); }
+  const char* d = std::getenv("PES_DATA");
+  const bool data = d && *d && argc > 1;
+  if (data) { calendar_exe(d, argv[1]); dates_exe(d, argv[1]); knockout_exe(d); knockout_all_exe(d); }
   for (uint32_t n : {2u, 4u, 6u, 18u, 20u, 3u, 5u, 9u})
     for (uint32_t legs : {1u, 2u, 3u}) { check(n, legs, false); check(n, legs, true); }
   // Home balance for an even league: over two legs every team has n-1 home matches.
@@ -646,6 +648,6 @@ int main(int argc, char** argv) {
     CHECK(home == 19);
   }
   CHECK(league_round_table(1, 2, false).empty() && league_round_count(1, 2) == 0);
-  std::printf(fails ? "%d failure(s)\n" : "all passed\n", fails);
-  return fails != 0;
+  std::printf(fails ? "%d failure(s)\n" : data ? "all passed\n" : "passed; skipped: the tables of the executable (PES_DATA unset)\n", fails);
+  return fails ? 1 : data ? 0 : 77;
 }

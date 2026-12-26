@@ -46,8 +46,8 @@ struct Player {  // Player.bin record, 312 bytes
   uint32_t value_bonus = 0;    // bits 184..191 (byte 0x17) -> record +0x149, adds value_bonus / 500 to the wage and value factors
   uint32_t stored_wage = 0;    // bits 192..215 -> record +0x170, a wage used as is instead of the wage rule (29 players non-zero)
   // Further fields the new-career player record holds (probe 52 creation dump, 17,289 of 17,289 players each; FINDINGS 2026-11-20, K1):
-  uint32_t field_0x28 = 0;     // bit 438 w3: Player_GetField 0x28's companion, memory dword 5 bits 28-30 (ml::Player::field28)
-  uint32_t injury_res = 0;     // bit 458 w2: Player_GetField 0x29 (ml::Player::injury_res)
+  uint32_t field_0x28 = 0;     // bit 438 w3: Player_GetField 0x28's companion, memory dword 5 bits 28-30
+  uint32_t injury_res = 0;     // bit 458 w2: Player_GetField 0x29
   uint32_t field_0x2c = 0;     // bit 454 w2: Player_GetField 0x2C
   uint64_t skills = 0;         // the 64 skill flags of Player_GetField 0x40..0x7F, bit k = flag 0x40 + k (44 used; see kSkillBits in pesdb.cpp)
   std::array<std::string, 4> names;  // +0x44, 4 x 61 bytes UTF-8: full, shirt, screen, printed
@@ -55,7 +55,7 @@ struct Player {  // Player.bin record, 312 bytes
 };
 
 struct Team {  // Team.bin record, 1532 bytes
-  uint32_t first_dword = 0;  // +0x00 (manager Coach id per inventory, unverified)
+  uint32_t coach = 0;        // +0x00: Coach.bin id (659 of 659 coach records of the captures)
   uint32_t id = 0;           // +0x08
   uint32_t country = 0;      // bit 562 w9 (probable: 80 of 80 continental-draw keys)
   uint32_t category = 0;     // bits 636-639 (dword +0x4C >> 28; vanilla uses 0-7): 2 other European club, 6 other South American, 7 other, 1 classics, 5 ML default, 0 rest (probable: ML record order)
@@ -71,6 +71,7 @@ struct Team {  // Team.bin record, 1532 bytes
   // probe 54, 669 of 669 teams: class 1 when bit 671 is set, 2 when bit 669 is set, 0 otherwise; a single class-2 example).
   bool selection = false;
   bool pool_first = false;  // bit 675 (dword 0x15 bit 3): Pesdb_LoadTeams copies it to team record +0x420 bit 25
+  bool favoured_coach = false;  // bit 672: Pesdb_LoadTeams copies it to the coach record, +0x38 bit 14 (ml/coaches.h)
   // u16 at byte 0x3C -> team record +0x294, the home stadium (confirmed for 656 of 659; the 3 records holding 0 are 29 in memory).
   uint16_t stadium = 0;
   std::string name;          // +0x170, 70 bytes

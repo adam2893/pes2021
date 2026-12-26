@@ -89,6 +89,7 @@ int main() {
   const ml::BuiltTeams b = ml::build_teams(tf.clubs, tf.others, tf.league_keys, user, true, stadiums ? &*stadiums : nullptr);
   ml::World got;
   got.teams = b.teams;
+  got.coaches = b.coaches;
   got.club_ranking = b.club_ranking;
   got.club_rank_byte = b.club_rank_byte;
   got.club_rank_points = b.club_rank_points;

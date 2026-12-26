@@ -51,6 +51,8 @@ size_t training_evict_slot(const World& w, const std::vector<uint32_t>& occupant
 // fill's zeros). Called by MLUser_OnPlayerLeaves (0x140F069E0) for every message type but 1, and by FUN_140FABDB0 for a youth-list
 // (state 3) player's move record of kind 5 to a team other than the user's. Fidelity: exact by static read (probe 48: 25 of 25 removals).
 void training_remove(World& w, uint32_t idx);
+// What both handlers take from a player who leaves the manager's club or his youth list: the training entry and the squad-meter row (0x14156B920).
+void user_player_gone(World& w, uint32_t idx);
 
 // MLUser_Training_DefaultKind (Windows stub 0x141531250, relocated body 0x144AE14D0, not allowlisted) for a player SetKindWeights has
 // already found in the record table: key = PlayerDev_StyleKey (style_keys[field 0x3B], 0 for a style above 0x15); key 0 or above 21 gives
@@ -71,6 +73,15 @@ int training_default_kind(const pes::team::DevSamplePlayer& d, const TrainingTab
 // Fidelity: probe 48's 20 youth picks exact, kinds included (regen_test E1).
 bool training_init(World& w, uint32_t idx, const pes::team::SeasonDevTables& season_dev, const TrainingTables& tt, pes::competition::Xorshift128& rng,
                    std::string* issue);
+
+// The manager's choice of a training kind (0x140B390F0, called by the training menu 0x140B38A60; static): 0 balanced, 1 to 21 the way to a playing style.
+// The menu offers a style only to a player who can play one of its positions (0x141534A60). False without a change otherwise, or without an entry.
+bool training_kind_allowed(const World& w, uint32_t player, int kind, const TrainingTables& tt);
+bool set_training_kind(World& w, uint32_t player, int kind, const TrainingTables& tt);
+// Kind 0x16, focused training: up to five points on shooting, passing, dribbling, defence, speed, strength and goalkeeping (entry +0xFC, the points left
+// at +0x103; 0x140B38C70). False without a change for a negative number or more than five in all.
+inline constexpr int kFocusedTraining = 0x16, kFocusPoints = 5;
+bool set_focused_training(World& w, uint32_t player, const std::array<int, 7>& points);
 
 // The manager's choice of a skill to learn (World::TrainingEntry::skill; the menu 0x140C7AFD0 / 0x140BAD520 keeps one target in the squad): `field` 60..107,
 // or kNoSkill to stop. False without a change for a player who is not in the table or already has the skill (which skills the menu offers is not read).

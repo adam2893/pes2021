@@ -323,15 +323,6 @@ ClubPassReport run_layer_pass(ml::World& w, const ml::MlTables& t, pes::competit
 
 namespace {
 
-// A user-club match dated `date` and not yet played (FUN_14151CC70, the first part of Calendar_TransferWindowStatus 0x14150D990): status 2.
-bool user_plays_on(const ml::World& w, uint32_t date) {
-  return std::any_of(w.matches.begin(), w.matches.end(), [&](const ml::Match& m) {
-    if (m.date != date || m.played) return false;
-    const ml::Team *h = w.team_of(m.home), *a = w.team_of(m.away);
-    return h && a && (h->user || a->user);
-  });
-}
-
 // One club search whose plans join `rep`; returns the accepted deals, still to be queued.
 std::vector<PassDeal> search_clubs(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng, AgentDayReport& rep) {
   ClubPassReport c = run_daily_club_pass(w, t, rng);
@@ -422,7 +413,7 @@ AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competit
   // club plays.
   std::vector<PassDeal> queued = std::move(rep.deals);
   rep.deals.clear();
-  daily_club_pass_component(w, t, rng, date, user_plays_on(w, date) || ml::event_day_status(w, date, w.duty_from, w.august_start) == 2, std::move(queued), rep);
+  daily_club_pass_component(w, t, rng, date, ml::stops_for_manager(w, date), std::move(queued), rep);
   w.date = saved_date;
   w.day = saved_day;
   return rep;

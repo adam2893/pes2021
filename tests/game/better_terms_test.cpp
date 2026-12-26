@@ -48,7 +48,7 @@ int main() {
   const Team& club = *w.user_team();
   const int league = first_league_regulation(w, club.handle);
   CHECK(regulation_complete(w, league));
-  w.squad_meter.clear();
+  w.squad_meter = {};
   for (uint32_t p : club.roster) {
     w.players[p].w13c &= ~(1u << 26);
     Contract c;
@@ -75,8 +75,8 @@ int main() {
   std::vector<uint32_t> others;
   for (uint32_t p : club.roster) if (!leaders.count(p)) others.push_back(p);
   x = w;
-  x.squad_meter[others[0]] = 100;
-  x.squad_meter[others[1]] = 99;
+  x.squad_meter.insert(others[0], 100);
+  x.squad_meter.insert(others[1], 99);
   x.awards[league] = {{award::kFirstOfEleven, others[2], club.handle, 2021, 70}, {award::kBestPlayer, others[3], club.handle, 2021, 70}};
   std::set<uint32_t> more = leaders;
   more.insert({others[0], others[2]});

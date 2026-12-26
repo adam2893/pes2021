@@ -26,6 +26,7 @@ TextValue text_of(const std::vector<TextTables::Name>& names, int key) {
 TextValue value(const TextTables& t, const Mail& m, int kind) {
   switch (kind) {
     case 0: return {Kind::Team, m.team};
+    case 1: return {Kind::Coach, 0};
     case 3: case 7: return {Kind::Player, m.players[0]};  // 7: all players of the mail
     case 5: return {Kind::Competition, m.reg};
     case 9: return text_of(t.injuries, m.code);
@@ -80,7 +81,7 @@ enum When : uint8_t {
   kDraw0, kDraw1, kDraw2, kDraw3, kDraw4, kDraw5, kDraw6, kDraw7, kDrawOther
 };
 struct Arg {
-  enum Of : uint8_t { None, Coach, Player, Team, Competition, Place, Value, Size, Date, Month, Fee, Text } of = None;
+  enum Of : uint8_t { None, Coach, Player, Team, Competition, Place, Value, Size, Date, Month, Fee, Text, Chapter } of = None;
   uint32_t n = 0;
 };
 struct Row { uint8_t scene; When when; uint8_t line, style; uint32_t text; Arg args[4] = {}; };
@@ -91,6 +92,7 @@ constexpr Arg team(uint32_t n) { return {Arg::Team, n}; }
 constexpr Arg comp(uint32_t n) { return {Arg::Competition, n}; }
 constexpr Arg place(uint32_t n) { return {Arg::Place, n}; }
 constexpr Arg text(uint32_t n) { return {Arg::Text, n}; }
+constexpr Arg chapter(uint32_t n) { return {Arg::Chapter, n}; }
 
 #include "ml/scene_text_rows.h"
 
@@ -110,12 +112,12 @@ bool holds(When when, const SceneRecord& r, int draw) {
   }
 }
 
-TextValue value(const TextTables& t, const SceneRecord& r, const Arg& a) {
+TextValue value(const TextTables& t, const SceneRecord& r, const std::array<uint16_t, 3>& competitions, const Arg& a) {
   switch (a.of) {
     case Arg::Coach: return {Kind::Coach, 0};
     case Arg::Player: return {Kind::Player, r.players[a.n]};
     case Arg::Team: return {Kind::Team, r.teams[a.n]};
-    case Arg::Competition: return {Kind::Competition, r.regs[a.n]};
+    case Arg::Competition: return {Kind::Competition, competitions[a.n]};
     case Arg::Place: {
       const size_t p = r.places[a.n];
       return {Kind::Text, p >= 1 && p <= t.places.size() ? t.places[p - 1] : 0};
@@ -126,6 +128,7 @@ TextValue value(const TextTables& t, const SceneRecord& r, const Arg& a) {
     case Arg::Month: return {Kind::Month, r.dates[0]};
     case Arg::Fee: return {Kind::Money, 0};  // record +0x30, which SceneRecord does not hold: only the closed scenes 67 and 83 name it
     case Arg::Text: return {Kind::Text, a.n};
+    case Arg::Chapter: return {Kind::Text, uint64_t(a.n) << 32 | 0x3300AA};
     case Arg::None: break;
   }
   return {};
@@ -174,6 +177,8 @@ std::optional<Mail> mail_of(const World& w, const MlTables& t, const World::Mess
       return of_player(90);
     case msg::kClubRanking: out.team = m.team; out.number = m.w28; return mail(8);
     case msg::kReviewDone: return mail(9);
+    case msg::kEmergencySigning: if (m.team != w.manager_club) return std::nullopt; return mail(39);
+    case msg::kRequestRefused: out.team = m.team; return mail(31);
     case msg::kLowOfferValue: out.players = {m.a, m.b, m.c}; return mail(36);
     case msg::kFeeCapOffer: out.team = m.team; out.money = amount_of(m); return of_player(98);
     case msg::kFreeAgreement: out.team = m.team; return of_player(99);
@@ -194,15 +199,42 @@ TextLine mail_body(const TextTables& t, const Mail& m) { return line_of(t, m, t.
 
 int scene_text_draw(int scene) { return scene == 180 || scene == 181 ? 3 : scene == 184 ? 8 : 0; }
 
-std::vector<SceneLine> scene_lines(const TextTables& t, int scene, const SceneRecord& r, int draw) {
+std::vector<SceneLine> scene_lines(const World& w, const MlTables& t, int scene, const SceneRecord& r, int draw) {
   std::vector<SceneLine> out;
+  const auto competitions = scene_competitions(w, t, scene, r);
   for (const Row& row : kRows) {
     if (row.scene != scene || !holds(row.when, r, draw)) continue;
     SceneLine l{row.line, row.style, {row.text, {}}};
-    for (const Arg& a : row.args) if (a.of != Arg::None) l.text.values.push_back(value(t, r, a));
+    for (const Arg& a : row.args) if (a.of != Arg::None) l.text.values.push_back(value(t.texts, r, competitions, a));
     out.push_back(std::move(l));
   }
   return out;
+}
+
+uint32_t training_kind_text(int kind) {
+  static constexpr uint32_t kTexts[] = {1704358,  23068693, 23068694, 23068699, 2424834, 2424926,  2424927, 2424937, 2424938, 23068681, 2424928, 2424929,
+                                        2424930, 2424939,  2424933,  23068731, 2424940, 2424932, 2424934,  3342405, 2424935, 2424936,  3342467};
+  return kind >= 0 && kind < int(std::size(kTexts)) ? kTexts[kind] : 0;
+}
+
+uint32_t training_area_text(int area) {
+  static constexpr uint32_t kTexts[] = {1901072, 1901073, 1572866, 2359298, 1704111, 1835111, 1835251};
+  return area >= 0 && area < int(std::size(kTexts)) ? kTexts[area] : 0;
+}
+
+uint32_t player_field_text(int field) {
+  static constexpr uint32_t kTexts[] = {
+      0x22000A, 0x650020, 0x650031, 0x65003E, 0x65003F, 0x65001C, 0x650012, 0x650014, 0x650040, 0x650041, 0x650006, 0x650042,
+      0x650043, 0x650000, 0x240071, 0x240072, 0x240073, 0x2300B3, 0x240074, 0x240097, 0x240075, 0x240093, 0x240092, 0x240026,
+      0x240078, 0x240098, 0x24006C, 0x24002C, 0x1C0095, 0x1C0096, 0x1C0097, 0x1C0098, 0x240046, 0x24005E, 0x240096, 0x240095,
+      0x24006B, 0x24006A, 0x240028, 0x240006, 0x240048, 0x24007B, 0x23001E, 0x33003D, 0x240044, 0x230005, 0x230002, 0x230163,
+      0x33003D, 0x33003D, 0x6600D6, 0x33003D, 0x33003D, 0x33003D, 0x33003D, 0x33003D, 0x33003D, 0x33003D, 0x230115, 0x33003D,
+      0x160000B, 0x160000D, 0x160004C, 0x1600012, 0x160004D, 0x160000F, 0x1600013, 0x160004E, 0x160002C, 0x160004F, 0x1600050, 0x160005E,
+      0x160005F, 0x1600061, 0x160003D, 0x1600042, 0x1600052, 0x1600062, 0x1600053, 0x1600054, 0x1600055, 0x1600056, 0x1600057, 0x1600063,
+      0x1600064, 0x1600058, 0x25001B, 0x160004B, 0x1600065, 0x250023, 0x160003F, 0x1600066, 0x1600059, 0x1600030, 0x1600060, 0x160006D,
+      0x160006F, 0x1600070, 0x160006A, 0x1600069, 0x160006B, 0x160006C, 0x160006E, 0x1600071, 0x1600067, 0x1600068, 0x1600072, 0x1600073,
+  };
+  return field >= 0 && field < int(std::size(kTexts)) ? kTexts[field] : 0x33003D;
 }
 
 }  // namespace pes::ml

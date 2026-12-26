@@ -1,7 +1,7 @@
 {
   "schema": 3,
-  "reviewed_at": "2026-12-25",
-  "focus": "Management lifecycle (S1e) is being planned: job offers, changing clubs, national teams, dismissal and the coach market. The news and story stage (S1d) is closed.",
+  "reviewed_at": "2026-12-26",
+  "focus": "Architecture stage (S2), approved in full on 26 December 2026. Done: save files, and a program in which a career is created and played by typed commands; the project owner still has to try it. A fresh copy of the project now builds and tests itself without this computer's settings. Of four rules that were only approximated, one is replaced; three more are read and written, and wait for a decision because they change recorded results. In work: a cleaner structure for the menus and the match engine; its first part, plain views of a career and one report for every match, is done.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -48,7 +48,7 @@
       "runtime": "Many individual rules match recorded game runs. In three recorded careers the computer clubs' moves of 1 August 2020 agree completely, and the days on which the simulation stops follow the game's rule. Every integration passes the full regression gate and a fresh-career audit with a save-and-resume round trip (regression consistency, not proof against the game).",
       "uncertainties": "Small differences of the transfer search with no known cause, most owner objectives not seen in a recorded run, and rare cases listed as limits in the closure report.",
       "blocked": "",
-      "next": "Stage accepted within its documented limits. Its open points are assigned to later stages; compatibility (S1c) and news and stories (S1d) are closed, the management lifecycle (S1e) comes next.",
+      "next": "Stage accepted within its documented limits. Its open points are assigned to later stages; compatibility (S1c) and news and stories (S1d) are closed, the management lifecycle (S1e) is built and being closed.",
       "verification": [
         "regression",
         "resume",
@@ -57,7 +57,7 @@
         "runtime",
         "static"
       ],
-      "reviewed_at": "2026-12-25"
+      "reviewed_at": "2026-12-26"
     },
     {
       "name": "Initial development and scouting",
@@ -79,18 +79,18 @@
     {
       "name": "National squads and captains",
       "status": "exact",
-      "text": "Initial national squad selection and captain selection match tested reference careers.",
-      "why": "Initial squad membership and captain selection match tested reference careers. The exact label covers initial selection, not the later national-team management lifecycle, call-ups under every possible condition or user management interfaces.",
-      "implemented": "Initial national squad and captain selection.",
-      "static": "Initial squad and captain selection follow the game's code.",
-      "runtime": "Tested reference careers match.",
-      "uncertainties": "National-team management over a career (S1e) and call-ups under every condition.",
+      "text": "National squads and their captains match recorded careers, both at the start of a career and on the call-up days during it.",
+      "why": "The squads of a new career match tested reference careers. On ten recorded call-up days every national squad, line-up and captain agrees with the game. The exact label covers these; the rules for the special years of big tournaments follow the game's code only.",
+      "implemented": "Squad and captain selection at the start and on the six call-up days of a year, the manager's own national team, and its yearly friendlies.",
+      "static": "Selection, call-up days and the special rules of tournament years follow the game's code.",
+      "runtime": "Tested reference careers and ten recorded call-up days match, among them six with a manager who has a national team.",
+      "uncertainties": "Call-ups in the special years; the manager's own changes to his national squad need the original menus.",
       "blocked": "",
-      "next": "National-team management over a career, in the management lifecycle stage (S1e).",
+      "next": "The manager's own changes to the squad, with the original menus (UI).",
       "verification": [
         "runtime"
       ],
-      "reviewed_at": "2026-12-23"
+      "reviewed_at": "2026-12-26"
     },
     {
       "name": "Original menu runtime",
@@ -106,7 +106,7 @@
       "verification": [
         "static"
       ],
-      "reviewed_at": "2026-12-20"
+      "reviewed_at": "2026-12-26"
     },
     {
       "name": "Match results for computer teams",
@@ -198,19 +198,19 @@
     {
       "name": "Finances",
       "status": "mixed",
-      "text": "Initial finances, transfer accounting and wage commitments are implemented for tested paths. Prize money is paid for every competition the club took part in, and the owner's season objectives of all kinds of league are set and judged. Players' bonus payments are made, and the wages of star players include the game's award bonus.",
+      "text": "Initial finances, transfer accounting and wage commitments are implemented for tested paths. Prize money is paid for every competition the club took part in, and the owner's season objectives of all kinds of league are set and judged. Players' bonus payments are made, and the wages of star players include the game's award bonus. Awards, titles and continental places raise players' popularity, and with it a club's fans and season income.",
       "why": "Initial financial state and tested transfer-fee and wage-commitment accounting are reconstructed. Owner objectives, rewards and remaining financial lifecycle checks are outstanding. Correct accounting on an agreed transfer does not establish exact finances throughout every season.",
       "implemented": "Initial finances, transfer accounting, wage commitments, prize money, gate receipts and the owner's objectives.",
       "static": "Initial finances, transfer accounting and wage commitments follow the game's code for tested paths. Owner objectives (157,500 comparisons) and prize money (477 competition lists) equal the game's own code run in an emulator.",
-      "runtime": "Tested paths match recorded game state; 15 of 16 recorded wage changes of the adjusted players agree exactly.",
-      "uncertainties": "Most owner objectives have not been seen in a recorded run; the income a news report brings through new followers is not part of the simulation.",
+      "runtime": "Tested paths match recorded game state; 15 of 16 recorded wage changes of the adjusted players agree exactly. The popularity awards agree for every player on ten recorded days, and the club's fans on four of them.",
+      "uncertainties": "Most owner objectives have not been seen in a recorded run; the income a news report brings through new followers is not part of the simulation. The awards that raise popularity are compared with recorded days; what they do to wages and transfers over many seasons is not.",
       "blocked": "",
-      "next": "The manager's own contract, with the management stage.",
+      "next": "No open work; the interface stage brings the screens.",
       "verification": [
         "runtime",
         "regression"
       ],
-      "reviewed_at": "2026-12-25"
+      "reviewed_at": "2026-12-26"
     },
     {
       "name": "Player events",
@@ -232,32 +232,32 @@
     {
       "name": "Messages and story events",
       "status": "mixed",
-      "text": "A career now posts 57 kinds of message on the day the game posts them and removes them when the game does. 104 of the game's 205 story scenes appear for the game's own reasons, such as the first press conference, the owner's meetings, derbies and the title race, and they change the season's objective, followers, morale and match points as in the game. A played career waits at a scene until the manager answers.",
-      "why": "Of the other 101 scenes, 67 are never shown by the original, 5 belong to another game mode, 6 need the match engine, 5 belong to the dismissal and 18 are a presentation backlog without effect on the career.",
-      "implemented": "57 kinds of message with their lifetime, 104 story scenes with their conditions, order and effects, season and monthly awards, the players of the year, and the search for each message's and scene's text in the user's own game files.",
+      "text": "A career now posts 64 kinds of message on the day the game posts them and removes them when the game does. 109 of the game's 205 story scenes appear for the game's own reasons, such as the first press conference, the owner's meetings, derbies, the title race and a dismissal, and they change the season's objective, followers, morale and match points as in the game. A played career waits at a scene until the manager answers.",
+      "why": "Of the other 96 scenes, 67 are never shown by the original, 5 belong to another game mode, 6 need the match engine and 18 are a presentation backlog without effect on the career.",
+      "implemented": "64 kinds of message with their lifetime, 109 story scenes with their conditions, order and effects, season and monthly awards, the players of the year, and the search for each message's and scene's text in the user's own game files.",
       "static": "Every message's trigger, content and lifetime and every scene's condition is read from the executable. The effects of most scenes come from the game's effect table and code, not from observation.",
-      "runtime": "47 kinds of message are seen in recorded careers. The first stop of two recorded careers is reproduced with its scenes, messages, answers and effects. The conditions of 103 scenes agree with the game's own code in an emulator.",
+      "runtime": "47 kinds of message are seen in recorded careers. The first stop of two recorded careers is reproduced with its scenes, messages, answers and effects. The conditions of 108 scenes agree with the game's own code in an emulator.",
       "uncertainties": "One scene and five kinds of message are only read and unit-tested. Careers that run without a person always choose a scene's first answer; that is our rule for automatic runs, not the game's.",
       "blocked": "",
-      "next": "The remaining messages and scenes come with the management lifecycle, the match engine and the original screens.",
+      "next": "The remaining messages and scenes come with the match engine and the original screens.",
       "verification": [
         "runtime",
         "regression",
         "resume"
       ],
-      "reviewed_at": "2026-12-25"
+      "reviewed_at": "2026-12-26"
     },
     {
       "name": "User transfer negotiations",
       "status": "mixed",
-      "text": "Offers, club and player responses, counteroffers, later rounds, permanent transfers and loans with a purchase clause work for tested paths. Incoming offers from computer clubs are generated, received, refused, accepted or countered by the user; an accepted sale completes as the game does, also after the manager asked for a higher fee. The manager can offer own players in exchange when buying, and the last day of a transfer window runs through its twelve hours.",
+      "text": "Offers, club and player responses, counteroffers, later rounds, permanent transfers and loans with a purchase clause work for tested paths. Incoming offers from computer clubs are generated, received, refused, accepted or countered by the user; an accepted sale completes as the game does, also after the manager asked for a higher fee. The manager can offer own players in exchange when buying, and the last day of a transfer window runs through its twelve hours. All of it can be used by typing commands; a refusal is given in the game's own words.",
       "why": "Every user-side step is implemented for tested paths and regression-tested, and several match recorded game runs. The subsystem stays mixed because some rare combinations stop with a report, the user's editing screens are taken as input, and regression tests do not prove exact negotiation probabilities or random-draw sequences.",
       "implemented": "Offer submission with optional terms, club and player responses, counteroffers and later rounds, loans with a purchase clause, the 'End negotiations' command, the eligibility check the menus run before each command; incoming offers: generation from player events (on by default), the computer agent's offer list and contract release, the user's refusal, acceptance and counter-offers, completing an accepted sale (also after counter-offers), exchange players when buying, long renewal talks, and the transfer deadline day.",
       "static": "Each step is reconstructed from the Windows executable and cross-checked against the PS4 build where useful, including the player's answer given when an incoming offer is made.",
       "runtime": "Several steps match recorded game runs, including an accepted incoming offer completing on the next day; each step is regression-tested with save and resume, and a scripted multi-season audit drives the user commands.",
       "uncertainties": "Some rare combinations are not handled and stop with a report (for example asking the buying club for a player in exchange); exchange deals and renewal talks of eight rounds have not been seen in a recorded game; the user's term-editing screens are taken as input; negotiation probabilities and random-draw sequences are not proven by regression tests.",
       "blocked": "",
-      "next": "Recording an exchange deal in the original game, which would settle the remaining combinations.",
+      "next": "Rare combinations, and the original's menus for these commands in the interface stage.",
       "verification": [
         "runtime",
         "static",
@@ -265,24 +265,24 @@
         "regression",
         "resume"
       ],
-      "reviewed_at": "2026-12-23"
+      "reviewed_at": "2026-12-26"
     },
     {
       "name": "Career persistence",
       "status": "mixed",
-      "text": "Native simulation save and resume are implemented and regression-tested, including pending negotiations. Full original menu integration and remaining lifecycle coverage are outstanding.",
-      "why": "Native saves preserve simulation state and pending negotiations, with save/reload regression checks. This establishes persistence for the reconstructed host format, not full compatibility with original game saves or original menu integration. Remaining lifecycle coverage is still open.",
-      "implemented": "Native save and resume of the whole simulation state, including pending negotiations and offers.",
-      "static": "Not applicable: the native save format is the project's own.",
-      "runtime": "Fresh-career audits save and resume at every step and must reproduce the same state (host consistency).",
-      "uncertainties": "Compatibility with original game saves and original menu integration.",
+      "text": "Careers are kept in numbered save files and carried on after a restart, including pending negotiations and the hours of a transfer deadline day. Ten test careers were saved at every stop and continued in another process without a difference. The menus are outstanding.",
+      "why": "The save files are the project's own format, tested on macOS only. Original save files cannot be read, and the original's menus are not rebuilt.",
+      "implemented": "Numbered save files with the save before the last one, a check against damage, writes that never leave half a file, and a rule that later versions must read older saves. A career loaded while the program runs keeps what the original keeps.",
+      "static": "What the original keeps when a second career is loaded without a restart was read in its code; it is not yet compared with the running game.",
+      "runtime": "Ten test careers of up to five seasons, saved at every stop and continued in a new process: every state equal (comparison of the port with itself).",
+      "uncertainties": "Original save files; a power cut during saving; Windows, where writing files is not built yet.",
       "blocked": "",
-      "next": "With the UI stage.",
+      "next": "Save and load as commands of the playable career, later as menus.",
       "verification": [
         "resume",
         "regression"
       ],
-      "reviewed_at": "2026-12-22"
+      "reviewed_at": "2026-12-26"
     },
     {
       "name": "Cross-platform research",
@@ -433,10 +433,29 @@
   ],
   "left": [
     {
-      "group": "Next: management lifecycle (S1e)",
+      "group": "In work: architecture stage (S2)",
       "items": [
-        "Job offers, moving to another club, national teams and dismissal, with their messages and scenes.",
-        "The coach market at the start of each transfer window, and the coach of the year."
+        "Done: save files (about 2 working hours; planned were 4 to 6).",
+        "Built and checked by machine: a career created and played by typed commands (about 2 working hours; planned were 6 to 9). It is closed by a test of the project owner, from the creation of a career to the winter transfer window.",
+        "Done: a fresh copy of the project builds and runs its tests in an empty account on a Mac (about 1.5 working hours; planned were 3 to 5). Windows and Linux are not tried yet.",
+        "Four approximations read again (about 3 working hours; planned were 3 to 5): the calculation of player values is now the original's; squad morale, the days a career stops at and the squads of two exhibition teams are written and wait for a decision, because recorded results change with them.",
+        "Now: a cleaner structure for menus and match engine (8 to 12 planned). Done: plain views of a career, one report for a played and a simulated match.",
+        "Then: closing (2 to 3), after the project owner's test.",
+        "Estimate for the rest of the stage: 6 to 10 working hours."
+      ]
+    },
+    {
+      "group": "Discoveries about the original game (26 December 2026)",
+      "items": [
+        "Confirmed: 67 of 205 story scenes are switched off for good, in the Windows version and in a later PlayStation 4 version alike. 28 of them still have dialogue. One example, before a derby after a defeat: \"I don't know about you, but I've already forgotten that last loss.\"",
+        "Probable: about 75 more dialogue texts are installed that no code uses. They tell of a key player's long injury and of press talks in the last weeks of a season. One example, about a new signing: \"It's like he was made to play for us.\"",
+        "Untested idea: which of these texts belonged to which silent scene, and why they were cut.",
+        "Probable: computer clubs have no money at all. They choose players by rating, position, age and region, not by price or playing style.",
+        "Confirmed: a club's balance is held within a fixed limit in both directions. Probable: no rule for bankruptcy exists.",
+        "Confirmed: before a match against the manager, the computer opponent's players start with stamina that depends on the days since their last match. Afterwards it is full again.",
+        "Confirmed: only the manager's own club loses stamina in matches. Computer clubs start every other match fresh.",
+        "Only described by the game, not found in its code: the effects of the 22 team roles on the pitch, such as a captain who slows his team's tiring, and Team Spirit.",
+        "Probable: the game has no value for a player's loyalty and none for friendship or rivalry between two players. Rivalries exist between clubs only."
       ]
     },
     {
@@ -846,6 +865,56 @@
       "date": "2026-12-25",
       "title": "The ball and every kind of kick work in the new match engine",
       "text": "The first part of the playable match engine is rebuilt. From the recorded kicks of 38 real matches the new code moved the ball exactly as the game did in more than 1.2 million frames, and at six moments of real matches it took the place of the original code without a difference. A kick can be played from a text file without the original game. Players and goalkeepers follow in later parts."
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Coaches move between clubs, and other teams want the manager",
+      "text": "The computer clubs' coaches now change clubs in January and July, a coach of the year is chosen, and clubs and national teams offer the manager a post by the game's own rules. All 11 recorded club offers and 33 recorded coach moves agree with the rebuilt rules. All 194 tests passed. Next: accepting an offer and moving, managing a national team, and dismissal."
+    },
+    {
+      "date": "2026-12-26",
+      "title": "The manager can change clubs and take a national team",
+      "text": "The manager can now accept an offer and move: the new club has its own budget, objectives, training, scouts, youth list and kind of season, and what belonged to the old club ends there. He can manage a club and a national team at once, with the friendlies and squads of his nation, and an owner who has lost patience dismisses him. Recorded careers on the test machine and the game's own code in an emulator agree with the rebuilt rules; a dismissal has not been seen in a recorded game. Test careers of five seasons ran with ten changes of club, both posts at once and dismissals."
+    },
+    {
+      "date": "2026-12-26",
+      "title": "The manager's career is accepted",
+      "text": "The stage with offers, changes of club, national teams and dismissal is closed. All 197 tests pass on the main version, and eleven test careers of five seasons repeat exactly, four of them also when they are saved and loaded after every step. What a dismissal looks like in the running original stays to be checked."
+    },
+    {
+      "date": "2026-12-26",
+      "title": "Awards make players popular, and the career stages (S1) reach their final check",
+      "text": "Players now gain popularity from titles, awards and places in continental cups, and with them the club gains followers and income. Every player's value agrees with the original on ten recorded award days. The whole Master League work was then assessed, and a plan with hours and acceptance criteria for the next stage was written for review."
+    },
+    {
+      "date": "2026-12-26",
+      "title": "Unused story content found in the original",
+      "text": "67 of the game's 205 story scenes can never appear, although 28 of them still have their dialogue. Two complete storylines, a star's long injury and the last weeks of a title race, are installed without any code that uses them. They are catalogued as an option for later and stay off in the faithful version."
+    },
+    {
+      "date": "2026-12-26",
+      "title": "The simulation part of the Master League (S1) is closed",
+      "text": "All career stages are finished within their documented limits: creation, daily simulation, transfers, news and story scenes, awards and the manager's career. On the main version all 198 tests pass and eleven test careers of five seasons repeat exactly. Next comes the review of the plan for saves on disk and a career that can be played in the program."
+    },
+    {
+      "date": "2026-12-26",
+      "title": "A career can be saved to disk and continued after a restart",
+      "text": "The first package of the architecture stage is done. Careers are kept in save files that later versions must be able to read; a damaged file is refused with its reason, and an interrupted save leaves the old one whole. Ten test careers, saved at every stop and continued in another process, show no difference. All 202 tests pass and every reference career is unchanged. Next: a career played by typed commands."
+    },
+    {
+      "date": "2026-12-26",
+      "title": "A career can be played by typing commands",
+      "text": "The program can create a Master League career and play it: buy, loan and sell players, renew contracts, train, send scouts, answer story scenes, change clubs, save and load. Names and texts come from the user's own game. Test careers of five seasons, and one with some 260 decisions of a manager, were typed into the program and gave the same career as the tests at every stop that was compared. Every session keeps a log that repeats it exactly. Matches are still simulated, and there are no menus or pictures. All 208 tests pass and every reference career is unchanged."
+    },
+    {
+      "date": "2026-12-26",
+      "title": "A fresh copy of the project builds and tests itself",
+      "text": "A new copy of the project, taken into an empty account on the same Mac without game data, builds without warnings and runs its tests: 63 pass, 145 are reported as skipped with the reason, none fail. Before, tests without their data could count as passed. With game data all tests run as before and every reference career is unchanged. Windows and Linux are not tried yet."
+    },
+    {
+      "date": "2026-12-26",
+      "title": "Menus and matches get a plain view of a career",
+      "text": "Whatever shows a career now reads it through plain views: players, clubs, squads, calendar, tables, money, objectives, scouts. A test makes sure that nothing outside the career code reads the original's packed records any more. A match receives one description of both teams and gives back one report, the same for a simulated and later for a played match; 17,871 recorded matches went through that report without a difference. The calculation of player values is now the original's to the last digit. Every reference career is unchanged."
     }
   ],
   "roadmap": [
@@ -892,18 +961,26 @@
     {
       "id": "S1e",
       "name": "Management lifecycle",
-      "status": "active",
-      "summary": "Job offers, changing clubs, national teams, dismissal and the coach market. The plan is being prepared.",
-      "reviewed_at": "2026-12-25",
+      "status": "complete",
+      "summary": "Accepted on 26 December 2026: offers from clubs and national teams, changes of club, both posts at once, the end of a post and dismissal, while the computer clubs' coaches change clubs and a coach of the year is chosen. All comparison runs repeated exactly after the merge. A dismissal has not yet been seen in the running original. The screens come with the interface stage.",
+      "reviewed_at": "2026-12-26",
       "track": "reconstruction"
     },
     {
       "id": "S2",
       "name": "Architecture and integration",
-      "status": "pending",
-      "summary": "Architecture and quality audit before the UI stage, and host integration: creating a career in the program itself, saving it to disk and resuming after a restart.",
-      "reviewed_at": "2026-12-23",
+      "status": "active",
+      "summary": "Approved on 26 December 2026. Done: save files. Built and checked by machine, waiting for a test by a person: a career that is created and played by typed commands. A fresh copy of the project builds and tests itself. Four approximations were read again: one is replaced, three wait for a decision. A cleaner structure for the menus and the match engine is half done.",
+      "reviewed_at": "2026-12-26",
       "track": "reconstruction"
+    },
+    {
+      "id": "MD1",
+      "name": "First match day end to end",
+      "status": "pending",
+      "reviewed_at": "2026-12-26",
+      "track": "reconstruction",
+      "summary": "Planned directly after the architecture stage: a career hands both teams to the match engine on a match day and takes the result back into table, news, fitness and finances. The match itself is a clearly marked placeholder at first and is replaced step by step. From then on every larger step brings something the project owner can play or watch, and faithfulness to the original stays the first standard."
     },
     {
       "id": "UI",

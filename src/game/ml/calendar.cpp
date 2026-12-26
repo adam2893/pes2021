@@ -5,6 +5,7 @@
 
 #include "ml/calendar_fill.h"
 #include "ml/date.h"
+#include "ml/regulation_queries.h"
 
 namespace pes::ml {
 namespace {
@@ -88,27 +89,52 @@ void calendar_prune_row(CalendarRow& row, uint32_t today) {
   }
 }
 
+// Puts a date's events into its row where they are missing.
+static void add_events(CalendarRow& row, const MlTables& t, uint32_t date, int user_class, bool own_fake_slots) {
+  const std::vector<MlTables::CalendarEvent> list = events_for_date(t, date, user_class, own_fake_slots);
+  for (size_t k = 0; k < list.size() && k < 9; ++k) {
+    const int type = list[k].type;
+    if (type == kCalendarFreeSlot) continue;
+    if (std::any_of(row.begin(), row.end(), [&](const CalendarSlot& s) { return s.type == type && s.date == date; })) continue;
+    const auto free = std::find_if(row.begin(), row.end(), is_free);
+    if (free == row.end()) continue;
+    *free = CalendarSlot{uint16_t(type), uint16_t(list[k].value & 0xFFFF), date};
+  }
+}
+
 void fill_calendar(World& w, const MlTables& t, uint32_t today, int start_row, int user_class, bool own_fake_slots) {
   if (w.calendar.size() != kCalendarRows) w.calendar.assign(kCalendarRows, CalendarRow{});
   const int start = std::clamp(start_row, 0, int(kCalendarRows) - 1);
   uint32_t date = today;
   auto fill_row = [&](CalendarRow& row) {
-    const std::vector<MlTables::CalendarEvent> list = events_for_date(t, date, user_class, own_fake_slots);
     calendar_prune_row(row, today);
     for (CalendarSlot& s : row)
       if (s.param == kSeasonFixParam && !in_current_season(s.date, today, w.season_month)) s.param = 0xFFFF;
-    for (size_t k = 0; k < list.size() && k < 9; ++k) {
-      const int type = list[k].type;
-      if (type == kCalendarFreeSlot) continue;
-      if (std::any_of(row.begin(), row.end(), [&](const CalendarSlot& s) { return s.type == type && s.date == date; })) continue;
-      const auto free = std::find_if(row.begin(), row.end(), is_free);
-      if (free == row.end()) continue;
-      *free = CalendarSlot{uint16_t(type), uint16_t(list[k].value & 0xFFFF), date};
-    }
+    add_events(row, t, date, user_class, own_fake_slots);
     date = next_day(date);
   };
   for (int r = start; r < int(kCalendarRows); ++r) fill_row(w.calendar[size_t(r)]);
   for (int r = 0; r < start; ++r) fill_row(w.calendar[size_t(r)]);
+}
+
+void calendar_new_club(World& w, const MlTables& t) {
+  const Team* club = w.team_of(w.manager_club);
+  if (!club || w.calendar.size() != kCalendarRows) return;
+  const int season = calendar_type(w, t, first_league_regulation(w, club->handle)), cls = user_calendar_class(w, t, club->handle);
+  const bool august = season == 0 || season == 3;
+  uint32_t day = make_date(date_year(w.date), 1, 1);
+  for (CalendarRow& row : w.calendar) {
+    const uint32_t date = august && date_month(day) <= 6 && date_month(w.date) >= 7 ? make_date(date_year(day) + 1, date_month(day), date_day(day)) : day;
+    if (season != 5)
+      for (CalendarSlot& s : row)
+        if (std::any_of(t.calendar_events.begin(), t.calendar_events.end(), [&](const MlTables::CalendarEvent& e) {
+              return e.cls != 4 && e.cls != season && e.type == s.type && e.month == date_month(s.date) && e.day == date_day(s.date);
+            }))
+          s = CalendarSlot{};
+    calendar_prune_row(row, w.date);
+    add_events(row, t, date, cls, w.own_fake_slots);
+    day = next_day(day);
+  }
 }
 
 void calendar_refill(World& w, const MlTables& t, uint32_t today) {

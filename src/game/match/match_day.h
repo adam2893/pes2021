@@ -28,7 +28,8 @@ struct SimPlayer {
   // Lineup_LinkValue (0x14152EFE0), ML (kind 9) branch: a player of the user club's squad (UserClub_SquadHoldsPlayer, side 0) whose team
   // slot 0 is the user club is "tied" (in a national team's lineup: a user player on call-up); his F is computed (0x14152F430), not 99, and
   // is always 1: (1 + tactic sum + tactic matches) * 0.5 to 1.0, with both tactic arrays cleared by LineupContext_Construct (0x140F1AAF0) and
-  // filled by no line-up caller; 5 of 5 tied players of probe 40 dump 4 under emulation. No second user team exists in a one-user career.
+  // filled by no line-up caller; 5 of 5 tied players of probe 40 dump 4 under emulation. A player of the manager's national team is tied
+  // as well (side 1), for his club's line-up too.
   bool user_tied = false;
   int flag(int raw_pos) const;  // playable flag for a raw position code (table 0x142978F90)
 };

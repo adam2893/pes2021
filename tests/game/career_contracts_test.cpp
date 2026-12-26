@@ -90,16 +90,17 @@ int main() {
   // and 60).
   const ml::Team* ut = w.user_team();
   size_t meter_eq = 0, meter_n = 0, left = 0, joined = 0;
-  for (const auto& [i, v] : cr.squad_meter) {
+  for (const auto& [i, v] : cr.squad_meter.rows) {
+    if (i >= cr.players.size()) continue;
     const bool stays = ut && std::find(ut->roster.begin(), ut->roster.end(), i) != ut->roster.end();
-    const auto it = w.squad_meter.find(i);
-    if (!stays) { ++left; CHECK(it == w.squad_meter.end()); continue; }
+    const int* got = w.squad_meter.find(i);
+    if (!stays) { ++left; CHECK(!got); continue; }
     ++meter_n;
-    meter_eq += it != w.squad_meter.end() && it->second == v;
-    if ((it == w.squad_meter.end() || it->second != v) && ++shown <= 20)
-      std::printf("  meter player %u: built %d, game %d\n", cr.players[i].id30, it == w.squad_meter.end() ? -1 : it->second, v);
+    meter_eq += got && *got == v;
+    if ((!got || *got != v) && ++shown <= 20)
+      std::printf("  meter player %u: built %d, game %d\n", cr.players[i].id30, got ? *got : -1, v);
   }
-  for (const auto& [i, v] : w.squad_meter) joined += !cr.squad_meter.count(i);
+  for (const auto& r : w.squad_meter.rows) joined += r.player < w.players.size() && !cr.squad_meter.find(r.player);
   std::printf("squad meter: %zu of %zu remap entries equal; %zu removed (left the user club), %zu joiners (not captured here)\n", meter_eq,
               meter_n, left, joined);
   CHECK(meter_eq == meter_n);

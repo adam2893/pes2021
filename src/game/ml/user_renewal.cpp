@@ -159,8 +159,8 @@ std::optional<uint32_t> renewal_end_date(const World& w, uint32_t player, uint32
 int renewal_score(const World& w, const MlTables& t, const pes::scout::ClubPlan& plan, uint32_t player, const Team& club) {
   const Player& p = w.players[player];
   int meter;
-  if (const auto m = w.squad_meter.find(player); m != w.squad_meter.end()) {
-    meter = m->second;
+  if (const int* m = w.squad_meter.find(player)) {
+    meter = *m;
   } else {
     std::vector<bool> icon(w.players.size());
     for (size_t i = 0; i < icon.size() && i < w.dev.size(); ++i) icon[i] = w.dev[i].phase == 0x12;
@@ -231,6 +231,7 @@ std::optional<RenewalOffer> create_renewal(const World& w, const MlTables& t, co
 void renewal_prune_entries(World& w) {
   const Team* u = w.user_team();
   std::erase_if(w.deals.asked_better, [&](uint32_t p) { return !u || std::find(u->roster.begin(), u->roster.end(), p) == u->roster.end(); });
+  std::erase_if(w.deals.offer_policy, [&](const auto& e) { return !u || std::find(u->roster.begin(), u->roster.end(), e.first) == u->roster.end(); });
   for (auto it = w.deals.entry_state.begin(); it != w.deals.entry_state.end();) {
     if (u && std::find(u->roster.begin(), u->roster.end(), it->first) != u->roster.end()) ++it;
     else it = w.deals.entry_state.erase(it);

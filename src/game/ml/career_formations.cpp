@@ -36,6 +36,16 @@ void rebuild_team_lineup(const World& w, Team& t, const pes::team::RatingTables&
   t.captain = c < 0 ? squad_detail::kEmpty : uint8_t(c);
 }
 
+void repair_team_lineup(const World& w, Team& t, const pes::team::RatingTables& rating) {
+  std::array<int, 40> map;
+  for (size_t h = 0; h < 40; ++h) map[h] = t.slots[h] == squad_detail::kEmpty ? -1 : int(t.slots[h]);
+  const auto sim = sim_team(w, t);
+  const auto s = pes::match::repair_lineup_slots(sim, rating, map, 0x17);
+  for (size_t h = 0; h < 40; ++h) t.slots[h] = s[h] < 0 ? squad_detail::kEmpty : uint8_t(s[h]);
+  const int c = pes::match::lineup_captain(sim, s, t.captain == squad_detail::kEmpty ? -1 : int(t.captain));
+  t.captain = c < 0 ? squad_detail::kEmpty : uint8_t(c);
+}
+
 FormationReport build_creation_formations(World& w, const FormationInput& in) {
   FormationReport rep;
   std::map<uint32_t, uint32_t> index;  // player id -> record index

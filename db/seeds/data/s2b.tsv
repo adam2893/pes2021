@@ -1,0 +1,7 @@
+0x142983d90	global	PlayerTraining_KindPositions	probable	no	156 rows {training kind, position field of the player}; first row taken from the lea at 0x141534ABF; read-only section (bytes)
+0x14269c960	global	UI_TrainingMenu_KindRows	probable	no	{training kind, text number} per row of the menu, read by 0x140B38380 (bytes)
+0x14269c928	global	UI_TrainingMenu_AreaRows	probable	no	{kind 0x17 to 0x1D, text number}: the seven areas of focused training (bytes)
+0x1426a6670	global	UI_ScoutMenu_GroupRows	probable	no	{text, kind of player searched, position group} (bytes, read by 0x140B685D0)
+0x1426a66d0	global	UI_ScoutMenu_RegionRows	probable	no	{text, region key, string pointer}: 24 regions, number 19 absent (bytes)
+0x1426a6d58	global	UI_ScoutMenu_ModeRows	probable	no	{text, way of searching 1 to 5} (bytes)
+0x1426a6660	global	UI_ScoutMenu_BudgetRows	probable	no	{text, value}: within the budget or not (bytes)

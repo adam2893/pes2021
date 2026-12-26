@@ -35,6 +35,9 @@ class Vfs {
   // Label of the archive that serves path, or "" if absent.
   std::string source(const std::string& path) const;
 
+  std::vector<std::string> paths(const std::string& prefix) const;  // every mounted path that begins so, sorted
+  const std::vector<std::string>& archives() const { return labels_; }  // their labels, in the order of mounting
+
   size_t archive_count() const { return archives_.size(); }
   size_t file_count() const { return index_.size(); }
   size_t duplicate_count() const { return duplicates_; }  // entries that replaced an earlier path

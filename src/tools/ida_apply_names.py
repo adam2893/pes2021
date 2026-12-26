@@ -5,7 +5,7 @@ Can be run either:
   1. Inside IDA Pro GUI: File -> Script file... -> src/tools/ida_apply_names.py
   2. Headless via idalib:
        IDADIR="/Applications/IDA Professional 9.5.app/Contents/MacOS" \
-       /Users/Adam/Applications/ida-mcp/venv/bin/python src/tools/ida_apply_names.py [i64_path]
+       ~/Applications/ida-mcp/venv/bin/python src/tools/ida_apply_names.py [i64_path]
 
 Defaults to private-reference/pc/ida/PES2021.i64. Refuses to create a database: a default load would
 autoanalyse protected code, so new databases come from src/tools/ida_import_native.py.

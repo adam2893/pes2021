@@ -2,7 +2,8 @@
 # Print the versions of every tool whose output this project depends on. Compare with TOOLCHAIN.md;
 # rerun and commit TOOLCHAIN.md after any upgrade (a new Ghidra can change decompiles and boundaries).
 # usage: src/tools/toolchain.sh > TOOLCHAIN.md
-PESRECOMP="${PESRECOMP:-/Users/Adam/Documents/pes2021/private-reference/pesrecomp}"
+. "$(dirname "$0")/paths.sh"
+PESRECOMP="${PESRECOMP:-$PRIVATE/pesrecomp}"
 GHIDRA="${GHIDRA_INSTALL_DIR:-/Applications/Ghidra}"
 PY="$PESRECOMP/.venv/bin/python"
 echo "# Toolchain"

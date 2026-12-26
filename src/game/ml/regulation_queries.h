@@ -18,6 +18,7 @@ int conf_of(const World::RegWords& r);    // +0x300 bits 25-28
 int filed_rounds(const World& w, int reg);
 
 // League-type periods (Competition_Regulation_IsLeagueType 0x1414CF750: period below 16 in mask 0xF9C2).
+bool is_preliminary_type(int period);  // 0x1414CFBC0, the table 0x142979EB8: rounds that do not take another regulation's teams, a continental cup's qualifying ties among them
 bool is_league_type(int period);
 // Periods of a club's own league (1, 6, 11 and 49: mask 0x2000000000842), as Competition_Team_FirstLeagueRegulation (0x141510160) tests.
 bool is_first_league_period(int period);
@@ -37,6 +38,11 @@ bool lists_team(const World& w, int reg, uint32_t team);
 bool is_super_cup(const World& w, int reg);
 // The last regulation of a country (area) with this period in table order, as the game's scans of a country's list keep it; -1 when none.
 int last_country_regulation(const World& w, int country, int period);
+// Competition_Country_FindRegulationByPeriod9 / 10 / 13 / 23 (0x140ED7810, 0x140ED7930, 0x140ED7A50, 0x140ED66A0): the first regulation of the
+// regulation's country (+0x30C bits 7-12; 0 when it is not in the table) with that period; 0xFFFF when none.
+int country_regulation(const World& w, int reg, int period);
+// Competition_Regulation_FindPromotionPlayoff (0x1415437A0): the promotion play-off (period 4) of a second division's country, 0xFFFF when none.
+int promotion_playoff(const World& w, int league);
 // The national cup of a league (0x141542D30): the first regulation of period 2 of a league-type regulation's country; -1 when none.
 int national_cup(const World& w, int league);
 // Cup periods (2, 16, 17), the filter of the cup regulation list 0x1414CCC00.
@@ -48,6 +54,8 @@ bool is_cup(const World& w, int reg);
 int confederation_group_of(int conf);
 // Confederation group of a regulation (0x141511070): through its parent (+0x76) when it has one; 6 when either has no words.
 int confederation_group(const World& w, int reg);
+// Confederation group of a national team (Confederation_ByNationKind 0x142980250 by its kind): 0 Europe, 1 South America; 6 for any other team.
+int nation_group(const World& w, uint32_t team);
 
 // Calendar zone of a regulation: 0 for regulation 99, else the area's zone (MlTables::area_zone, 5 when absent).
 int regulation_zone(const World& w, const MlTables& t, int reg);
@@ -66,6 +74,9 @@ bool icc_eligible(const World& w, const MlTables& t, uint32_t team);
 // Competition_Standings_IsTeamInRelegationZone (0x141546F40): the team is among the last N of the regulation's table, N the kick-off row's +0x34, in a
 // league with a division below (+0x7E).
 bool in_relegation_zone(const World& w, const MlTables& t, int reg, uint32_t team);
+// Competition_Standings_IsTeamPromoted (0x141547B60): the team goes up from its second division: the play-off winner, then the table from the top
+// without reserve sides, up to the kick-off row's +0x30 clubs in all.
+bool is_promoted(const World& w, const MlTables& t, int league, uint32_t team);
 
 // sub_1415718E0 on Competition_Team_GetLeagueRegulation(team, mode 0): the team's first league regulation is 19 or 80 (false without a team).
 bool league_regulation_19_or_80(const World& w, uint32_t team);

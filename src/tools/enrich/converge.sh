@@ -4,7 +4,8 @@
 # re-decompile the same sample and compare with the pass-2 text. Results: table repro in a scratch copy of the
 # settled reference (repro_settled.sqlite / repro_pass3.sqlite) and converge.log.
 set -u
-E=/Users/Adam/Documents/pes2021/private-reference/enrichment
+. "$(dirname "$0")/../paths.sh"
+E=$PRIVATE/enrichment
 W=$(cd "$(dirname "$0")" && pwd)
 PY=~/Applications/ida-mcp/venv/bin/python
 export IDADIR="/Applications/IDA Professional 9.5.app/Contents/MacOS" IDAUSR="$E/idausr"

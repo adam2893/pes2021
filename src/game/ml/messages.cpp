@@ -10,6 +10,7 @@
 #include "ml/ml_day_internal.h"
 #include "ml/regulation_queries.h"
 #include "ml/user_offer.h"
+#include "ml/user_renewal.h"
 #include "scout/day_calendar.h"
 #include "team/rating.h"
 
@@ -128,6 +129,44 @@ void user_club_move(World& w, const UserMoveRecord& m, DealsReport* r) {
   post_message(w, player_message(w, msg::kPlayerJoinedNote, m.player));
 }
 
+namespace {
+
+// What decides the state of a player's talks (0x140EE61B0): the contract status of the first slot about him, and whether its round is one the
+// manager decides. Nothing without a slot.
+struct TalksStatus { int status = 0; bool own_round = false; };
+std::optional<TalksStatus> talks_status(const World& w, size_t list, uint32_t player) {
+  const ContractStation& s = w.deals.station;
+  for (const TrackerSlot& slot : w.deals.lists[list]) {
+    if (slot_subject(s, slot) != player) continue;
+    // The status that decides, and its round's kind: the club's contract in list 1, the player's in list 2; in list 0 refused before open, else the club's.
+    const Round *club = nullptr, *own = nullptr;
+    for (const Negotiation& n : slot.negotiations)
+      if (const Contract* c = n.rounds.empty() ? nullptr : find_contract(s, n.rounds.back().contract); c && c->kind <= kContractTeam)
+        if (const Round*& at = c->kind == kContractTeam ? club : own; !at) at = &n.rounds.back();
+    const auto status = [&](const Round* r) { return r ? int(find_contract(s, r->contract)->status) : 0; };
+    const Round* at = list == 1 ? club : list == 2 ? own : club ? club : own;
+    int v = status(at);
+    if (list == 0) for (int open : {1, 2}) if (status(club) == open || status(own) == open) v = open;
+    return TalksStatus{v, at && at->kind == (list == 1 ? 2 : 1)};
+  }
+  return std::nullopt;
+}
+
+}  // namespace
+
+bool negotiation_agreed(const World& w, size_t list, uint32_t player) {
+  const auto t = talks_status(w, list, player);
+  return t && (t->status == 4 || (t->status == 3 && t->own_round));
+}
+
+bool negotiation_alive(const World& w, size_t list, uint32_t player) {
+  if (const auto t = talks_status(w, list, player)) return t->status != 0 && t->status != 5 && (t->status <= 4 || t->own_round);
+  const uint64_t ref = player_message(w, 0, player).a;
+  return std::any_of(w.messages.begin(), w.messages.end(), [&](const World::Message& m) {
+    return (m.id == msg::kTalksEndedByUser || m.id == msg::kTalksClosed) && m.a == ref && m.w28 == list;
+  });
+}
+
 void big_transfer_message(World& w, uint32_t player, uint32_t from, uint32_t to, bool loan) {
   if (from == w.manager_club || to == w.manager_club || w.dev[player].f[0x30] < 6) return;
   World::Message m = player_message(w, msg::kBigTransfer, player);
@@ -147,7 +186,7 @@ bool deserves_better_terms(const World& w, const MlTables& t, uint32_t player, u
   if (!regulation_complete(w, league)) return false;
   if (const auto a = w.awards.find(league); a != w.awards.end())
     for (const World::Award& e : a->second) if (e.kind >= award::kFirstOfEleven && e.kind <= award::kLastOfEleven && e.player == player) return true;
-  if (const auto m = w.squad_meter.find(player); m != w.squad_meter.end() && m->second >= 100) return true;
+  if (const int* m = w.squad_meter.find(player); m && *m >= 100) return true;
   const Team* u = w.user_team();
   if (!u || !in_relegation_zone(w, t, league, u->handle)) return false;
   const auto rating = [&](uint32_t idx) {
@@ -185,7 +224,7 @@ void user_tracker_day(World& w, const MlTables& t, uint32_t date, DealsReport& r
     const Contract* c = live(w.deals.station, ref);
     const uint32_t p = c ? contract_player(*c) : 0xFFFFFFFFu;
     if (p >= w.players.size() || (w.players[p].w13c & 1u << 26) || sale_agreed(w.deals, p)) continue;
-    if (const auto st = w.deals.entry_state.find(p); st != w.deals.entry_state.end() && st->second == 3) continue;
+    if (const auto st = w.deals.entry_state.find(p); st != w.deals.entry_state.end() && st->second == kEntryNoRenewal) continue;
     if (!w.deals.asked_better.count(p) && deserves_better_terms(w, t, p, date)) {
       World::Message m = player_message(w, msg::kBetterTerms, p);
       m.date = date;
@@ -203,7 +242,8 @@ void messages_driver_day(World& w) {
 
   for (const Match* m : detail::todays_matches(w)) {
     const World::RegWords* r = m->date == w.date && m->round >= 0x33 && m->round <= 0x35 ? reg_of(w, m->reg) : nullptr;
-    if (!r || r->type != 3 || r->w76 != -1 || filed_rounds(w, m->reg) == 1 || !lists_team(w, m->reg, w.club_job)) continue;
+    if (!r || r->type != 3 || r->w76 != -1 || filed_rounds(w, m->reg) == 1) continue;
+    if (!lists_team(w, m->reg, w.club_job) && !lists_team(w, m->reg, w.national_job)) continue;
     const uint32_t id = msg::kCupQuarterFinal + uint32_t(m->round - 0x33);
     if (!posted(w, id, uint16_t(m->reg))) post_message(w, regulation_message(w, id, m->reg));
   }

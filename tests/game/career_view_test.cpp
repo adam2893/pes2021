@@ -1,0 +1,100 @@
+// The read-only views of a career (ml/career_view.h) and what passes between it and a match (ml/match_exchange.h) on captured careers: a view says what
+// the record says; the report of every recorded match, stored again, gives the same record; the setup of the manager's next match is complete.
+// Skips (77) without PES_DATA / PES_PRIVATE.
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include "ml/career_view.h"
+#include "ml/match_exchange.h"
+#include "pc/editdata.h"
+#include "pc/exe_tables.h"
+
+using namespace pes::ml;
+
+static int bad = 0;
+static void expect(bool ok, const std::string& what) {
+  if (!ok && ++bad < 20) std::printf("FAIL %s\n", what.c_str());
+}
+
+int main() {
+  const char *data = std::getenv("PES_DATA"), *priv = std::getenv("PES_PRIVATE");
+  if (!data || !priv) return 77;
+  const MlTables t = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
+  expect(!view::day_of(kDateInvalid) && !view::day_of(0) && view::day_of(make_date(2022, 6, 29)) == view::Day{2022, 6, 29}, "days");
+  for (const char* file : {"probe42/edit42_4.bin", "probe51/edit51_8.bin", "s1e/cap/r3_20230124.bin"}) {
+    std::ifstream f(std::string(priv) + "/" + file, std::ios::binary);
+    const std::vector<uint8_t> e{std::istreambuf_iterator<char>(f), {}};
+    const World w = pes::platform::load_ml_world(e);
+    const std::string at = std::string(file) + ": ";
+
+    size_t players = 0;
+    for (uint32_t i = 0; i < w.players.size(); i += 37) {
+      if (!view::exists(w, i)) continue;
+      ++players;
+      const view::PlayerView v = view::player_view(w, t, i);
+      const Player& p = w.players[i];
+      expect(v.id == p.id30 && v.team == p.team0 && v.salary == p.wage && v.loan.has_value() == on_loan(p) && v.contract_until == view::day_of(contract_date(p)) &&
+                 v.field(view::Field::Speed) == w.dev[i].f[33] && int(v.position) == w.dev[i].f[0],
+             at + "player " + std::to_string(i));
+    }
+    const view::TeamView club = view::team_view(w, w.manager_club);
+    expect(club.managed && !club.national && !club.squad.empty() && view::team_with_id(w, club.id) == w.manager_club, at + "club");
+    expect(view::squad_view(w, t, w.manager_club).size() == club.squad.size(), at + "squad");
+
+    size_t reports = 0, elevens = 0;
+    for (const Match& m : w.matches) {
+      if (!m.has_result) continue;
+      ++reports;
+      Match again = m;
+      again.lineup[0].clear(), again.lineup[1].clear(), again.result = {}, again.home_goals = again.away_goals = -1, again.has_result = false;
+      store_report(w, again, match_report(m));
+      const bool eleven = !m.lineup[0].empty() || !m.lineup[1].empty();  // a capture is loaded with the line-ups of the manager's matches only
+      elevens += eleven;
+      expect(again.result == m.result && (!eleven || (again.lineup[0] == m.lineup[0] && again.lineup[1] == m.lineup[1])) && again.home_goals == m.home_goals && again.away_goals == m.away_goals &&
+                 again.has_result,
+             at + "report of match " + std::to_string(m.record));
+    }
+    const auto ahead = view::manager_matches(w, false);
+    expect(!ahead.empty(), at + "matches to come");
+    size_t starters = 0;
+    if (!ahead.empty()) {
+      const auto m = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& x) { return x.record == ahead[0].match; });
+      const auto s = match_setup(w, t, *m, 1);
+      for (const auto& side : s.sides) {
+        for (size_t k = 0; k < 11; ++k) starters += side.places[k] >= 0 && size_t(side.places[k]) < side.squad.size();
+        expect(side.captain >= 0 && size_t(side.captain) < side.squad.size(), at + "captain");
+        for (const auto& p : side.squad) expect(p.id != 0 && p.fitness >= 0 && p.fitness <= 100 && p.form >= 0 && p.form <= 4, at + "player of the setup");
+      }
+      expect(starters == 22, at + "elevens of the setup");
+      expect(s.sides[0].managed != s.sides[1].managed, at + "the manager's side");
+    }
+    std::printf("%s%zu players, %zu reports (%zu with line-ups), %zu starters\n", at.c_str(), players, reports, elevens, starters);
+    expect(players > 100 && reports > 100 && elevens > 10, at + "too little to compare");
+  }
+  Match m;
+  pes::match::Report r;
+  r.players[0].push_back({.player = 7});
+  const auto refused = [&] {
+    try { store_report(World{}, m, r); } catch (const std::invalid_argument&) { return !m.has_result; }
+    return false;
+  };
+  expect(refused(), "a report with an unknown player is refused");
+  r = {};
+  r.finished = false;
+  expect(refused(), "a report of a match broken off is refused");
+  r = {};
+  r.goals = {.home = 1, .et_away = 1};
+  r.goal_list = {{.minute = {45, 2}, .side = 0}};
+  expect(refused(), "a list of goals that misses one is refused");
+  r.goal_list->push_back({.minute = {101}, .side = 1, .own_goal = true});
+  store_report(World{}, m, r);
+  expect(m.has_result && m.home_goals == 1 && m.goals.et_away == 1, "a full list of goals is taken");
+  std::printf(bad ? "%d failures\n" : "ok\n", bad);
+  return bad != 0;
+}

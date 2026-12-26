@@ -6,8 +6,7 @@
 // active count and no chosen player: ScoutComponent_Step mode 1; else last search valid and more than 13 days ago: mode 0), and
 // FUN_140F1B8A0 (a non-empty list stamps World::user_wake_date with tomorrow).
 // The gate's first-window branch (+0x1789488 clear) is ml::first_window_open (settings audit, session 131).
-// shortcut: EditData +0x17B5788 >= 0 is taken as true (World::streaks models bits 0-27 of that word; bit 31 is never set in a dump, as
-// event_day_status assumes). port it when the word's high bits are read.
+// A dismissed manager's scouts do nothing (EditData +0x17B5788 bit 31, World::Job::dismissed).
 // Fidelity: scout_day_test W2 (leg A, three days chained, natural state): probable until it passes; the Step and helpers keep their own.
 #pragma once
 #include <string>
@@ -38,6 +37,18 @@ ScoutDayReport scout_day(ml::World& w, const ml::MlTables& t, bool stop_status_2
 // (0x14298A9E0) and in none of 172 dumps. A calendar that does hold it is reported.
 // Fidelity: probable (decompile and assembly); the wake dates of probe 114 stay in the past between finds, so the list does not persist.
 void scout_post_day(ml::World& w, const ml::MlTables& t, uint32_t today, std::vector<std::string>& issues);
+
+// The manager's orders to one of his three scouts, as the scouting menu writes them when it closes (0x140B685D0, static). The search then waits its two
+// weeks from today. False without a change for a choice the menu does not have: the position must belong to the group (`kind`), 13 being any of it.
+struct ScoutOrder {
+  bool active = true;
+  uint32_t kind = 1;       // 0 the weakest positions of the squad, 1 everybody, 2 forwards, 3 midfielders, 4 defenders, 5 goalkeepers
+  uint32_t position = 13;  // for the kinds 2 to 4
+  uint32_t region = 0;     // 0 everywhere, 1 to 24 without 19: a league or a part of the world, the rows of ScoutTables::filter_rows
+  uint32_t mode = 5;       // 1 overall rating, 2 still developing, 3 utility players, 4 player skills, 5 no preference
+  bool within_budget = true;
+};
+bool set_scout_order(ml::World& w, size_t scout, const ScoutOrder& order);
 
 // The scout block of a new career: ScoutComponent_InitBlock (0x140F1C8F0) and then MLSetup_TransferSteps_Run's third pass (0x140F1DEB0), which
 // dates every record with the career's first day and makes record 0 active (kind 0) and the others inactive (kind 1). Draws nothing.

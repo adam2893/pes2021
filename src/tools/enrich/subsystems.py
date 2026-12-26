@@ -27,7 +27,10 @@ import zlib
 from collections import Counter, defaultdict
 from pathlib import Path
 
-MAIN_DB = "/Users/Adam/Documents/pes2021/db/functions.sqlite"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from paths import MAIN  # noqa: E402
+
+MAIN_DB = f"{MAIN}/db/functions.sqlite"
 HUB = 60
 MIDDLEWARE = {
     "mw:OpenSSL": re.compile(r"openssl|\bSSL_|\bX509|\bASN1|crypto[\\/]", re.I),

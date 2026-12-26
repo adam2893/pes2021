@@ -336,8 +336,7 @@ class Search {
   bool match(uint32_t p) {
     const Getters& g = g_[p];
     if (ctx_.check_pos && !(ctx_.pos_mask >> (uint32_t(g[0]) & 31) & 1)) return false;
-    // Player_GetField 0x2D reads the record's age bits (+0x1C bits 0-5) = Player::age; dev.f[0x2D] is a load-time copy that ageing and the
-    // regen reset do not update (so the scout reads Player::age everywhere)
+    // Player_GetField 0x2D reads the record's age bits (+0x1C bits 0-5) = Player::age
     const int age = w_.players[p].age & 0xFF;
     if (age < ctx_.age_lo || age > ctx_.age_hi) return false;
     const ml::Player& pl = w_.players[p];

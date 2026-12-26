@@ -58,8 +58,11 @@ BuiltTeams build_teams(const std::vector<TeamFile>& clubs, const std::vector<Tea
     t.stadium = team_stadium(f.stadium, available_stadiums);
     t.parent = 0xFFFFFFFFu;  // no team has a parent at creation (659 of 659)
     if (f.rank) b.club_rank_byte[t.handle] = f.rank_byte;
+    t.coach = uint16_t(t.user ? order.size() : b.teams.size());
+    b.coaches.push_back({f.coach, f.favoured_coach});
     b.teams.push_back(std::move(t));
   }
+  b.coaches.resize(order.size() + 2, Coach{kManagerCoachId});  // the manager at his club, then as national coach
   std::vector<std::pair<uint32_t, size_t>> ranked;  // rank, record
   for (size_t i = 0; i < order.size(); ++i) if (order[i].f->rank) ranked.push_back({order[i].f->rank, i});
   std::sort(ranked.begin(), ranked.end());

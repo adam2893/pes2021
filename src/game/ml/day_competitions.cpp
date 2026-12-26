@@ -1009,18 +1009,20 @@ void day_world_cup(DayCtx& c, bool found, uint32_t next_date, int64_t today) {
 
   // The national tournaments of 5 August (event day 216, build_include_keys): the World Cup qualifiers (key 11, regs 36 to 40: 2020, 2024, 2028
   // ...), key 12 (regs 0x2C, 0x2E, 0x68 and their groups: 2023, 2027 ...) and key 13 (reg 0x29, six groups: 2020, then 2023, 2027 ...,
-  // include_key_event_year), in event-table order. The entrants come from the entry keys by national ranking.
+  // include_key_event_year), in event-table order, after key 9: the friendlies of the manager's national team, every year. The entrants come from the entry keys by national ranking.
   {
     const uint32_t nd = found ? next_date : date_from_day_number_impl(today + 1);
     const int ny = int(nd & 0xFFFF);
     const int64_t d5 = day_number(make_date(ny, 8, 5));
     std::vector<int> due;
     if (day_number(w.date) < d5 && day_number(nd) >= d5) {
+      if (w.reg_words.count(kNationalFriendlies) && (w.team_of(w.national_job) || w.reg_teams.count(kNationalFriendlies))) due.push_back(9);
       if ((ny & 3) == 0 && t.date_cases.count(12) && t.include_regs.count(11) && w.reg_words.count(36)) due.push_back(11);
       for (const int key : {12, 13})
         if (const int ey = include_key_event_year(t, key, ny); ey >= 0 && ((ny ^ ey) & 3) == 0 && t.include_regs.count(key) && w.reg_words.count(key == 13 ? 41 : 44)) due.push_back(key);
     }
-    if (!due.empty()) block(Block::Filing, due.front() == 11 ? 36u : due.front() == 12 ? 44u : 41u, [&] { build_include_keys(w, t, due, ny, rng); });
+    const auto first = [](int key) { return key == 9 ? uint32_t(kNationalFriendlies) : key == 11 ? 36u : key == 12 ? 44u : 41u; };
+    if (!due.empty()) block(Block::Filing, first(due.front()), [&] { build_include_keys(w, t, due, ny, rng); });
   }
 
   // World Cup group stage (reg 34, children (k << 10) | 34): season event 10 (day 216 = 5 August, year low bits 1: 2021, 2025 ...)
@@ -1128,9 +1130,9 @@ void day_reg103(DayCtx& c, bool found, uint32_t next_date, int64_t today) {
   for (int64_t d = day_number(w.date) + 1; d <= reached; ++d)
     if (const uint32_t date = date_from_day_number(d); calendar_has_event(w, 0x13, date)) event = date;
   if (event == kDateInvalid) return;
-  const auto user = std::find_if(w.teams.begin(), w.teams.end(), [](const Team& x) { return x.user; });
+  const Team* user = w.user_team();
   const auto other = std::find_if(w.teams.begin(), w.teams.end(), [](const Team& x) { return (x.handle >> 14) == 4971; });
-  if (user == w.teams.end() || other == w.teams.end()) return;
+  if (!user || other == w.teams.end()) return;
   file_single_match(c, 103, user->handle, other->handle, t.reg103_dates[icc_eligible(w, t, user->handle) ? 0 : 1], int(event & 0xFFFF));
 }
 

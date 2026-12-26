@@ -62,6 +62,8 @@ int main() {
   };
   start_objective(w);
 
+  pes::competition::Xorshift128 rng;
+  rng.s = {1, 2, 3, 4};
   ml::scenes_reset_season(w, t.scenes);
   using State = ml::SceneRecord::State;
   const auto count = [&](State s) { return std::count_if(w.scenes.begin(), w.scenes.end(), [&](const auto& r) { return r.state == s; }); };
@@ -71,11 +73,11 @@ int main() {
     ml::World creation = w;
     creation.august_start = true;
     ml::SceneReport rep;
-    ml::run_stop_scenes(creation, t, ml::first_answer(), rep);
+    ml::run_stop_scenes(creation, t, ml::first_answer(), false, rng, rep);
     CHECK(rep.shown.empty() && creation.scenes == w.scenes);
   }
   ml::SceneReport rep;
-  ml::run_stop_scenes(w, t, ml::first_answer(), rep);
+  ml::run_stop_scenes(w, t, ml::first_answer(), false, rng, rep);
   CHECK((rep.shown == std::vector<int>{2, 9}) && rep.unsupported.empty());
   size_t states = 0;
   for (size_t id = 0; id < ml::kSceneCount; ++id) {
@@ -111,7 +113,7 @@ int main() {
     ml::scenes_reset_season(before, t.scenes);
     ml::World played = before;
     ml::SceneReport r;
-    ml::run_stop_scenes(before, t, ml::first_answer(), r);
+    ml::run_stop_scenes(before, t, ml::first_answer(), false, rng, r);
     CHECK((r.shown == std::vector<int>{4, 11}) && r.unsupported.empty());
     CHECK(before.followers.point_factor == next.followers.point_factor);
     for (size_t i = 55; i < 89; ++i) CHECK(same(before.objectives[i], next.objectives[i]));
@@ -125,16 +127,14 @@ int main() {
     CHECK(played.scenes[4].answer == ml::SceneRecord::kNoAnswer);
     const ml::World open = played;
     CHECK(ml::scene_asks(t, 4) && ml::scene_asks(t, 11));
-    for (std::optional<int> wrong : {std::optional<int>{}, std::optional<int>{-1}, std::optional<int>{3}}) CHECK(!ml::close_scene(played, t, wrong));
+    for (std::optional<int> wrong : {std::optional<int>{}, std::optional<int>{-1}, std::optional<int>{3}}) CHECK(!ml::close_scene(played, t, wrong, rng));
     CHECK(throws([&] { ml::save_career(played); }));
-    pes::competition::Xorshift128 rng;
-    rng.s = {1, 2, 3, 4};
     const auto drawn = rng.s;
     CHECK(throws([&] { ml::run_day(played, t, rng, nullptr, ml::career_options(played)); }));  // a played career has no policy: the day does not pass
     CHECK(played.date == open.date && played.scenes == open.scenes && played.scene_wait == open.scene_wait && played.followers == open.followers && rng.s == drawn);
-    CHECK(ml::close_scene(played, t, 0) && ml::next_scene(played, t, seen) == 11 && same_objectives(played, dump));
+    CHECK(ml::close_scene(played, t, 0, rng) && ml::next_scene(played, t, seen) == 11 && same_objectives(played, dump));
     CHECK(played.followers.point_factor == next.followers.point_factor);
-    CHECK(ml::close_scene(played, t, 0) && ml::next_scene(played, t, seen) == -1 && !ml::scenes_waiting(played) && !ml::close_scene(played, t, 0));
+    CHECK(ml::close_scene(played, t, 0, rng) && ml::next_scene(played, t, seen) == -1 && !ml::scenes_waiting(played) && !ml::close_scene(played, t, 0, rng));
     CHECK(played.scenes == before.scenes && played.followers == before.followers && same_objectives(played, before) && played.messages == before.messages);
     CHECK(!ml::save_career(played).empty());
   }
@@ -142,7 +142,7 @@ int main() {
   {  // once per stop
     ml::World again = w;
     ml::SceneReport none;
-    ml::run_stop_scenes(again, t, ml::first_answer(), none);
+    ml::run_stop_scenes(again, t, ml::first_answer(), false, rng, none);
     CHECK(none.shown.empty() && again.scenes == w.scenes && again.followers == w.followers);
   }
   {  // another answer, another objective: the third of scene 9 is key 5 with the record's second place
@@ -152,7 +152,7 @@ int main() {
     start_objective(other);
     ml::scenes_reset_season(other, t.scenes);
     ml::SceneReport r2;
-    ml::run_stop_scenes(other, t, ml::scripted_answers({}, 2), r2);
+    ml::run_stop_scenes(other, t, ml::scripted_answers({}, 2), false, rng, r2);
     const ml::OwnerEvaluation e = ml::owner_evaluation(other, t);
     CHECK(other.scenes[9].answer == 2 && e.key == 5 && e.target == other.scenes[9].places[1]);
   }
@@ -178,7 +178,7 @@ int main() {
         if (id == 12)  // the meeting of a second-division club: his league as one, which alone offers its first two objectives
           for (auto& [reg, words] : x.reg_words) if (reg == league) words.w304 = (words.w304 & 0x3FFFFFFFu) | 0x80000000u;
         x.scene_wait.open = {id};
-        CHECK(ml::close_scene(x, t, answer) && x.scenes[size_t(id)].answer == uint32_t(answer));
+        CHECK(ml::close_scene(x, t, answer, rng) && x.scenes[size_t(id)].answer == uint32_t(answer));
         if (e.type == 1) {  // the default effect
           CHECK(int(x.followers.point_factor) == std::clamp(50 + e.points[size_t(answer)], 0, 100));
           CHECK(int64_t(x.followers.total) == 1000000 + std::max<int64_t>(0, int32_t(1000000.0f * (e.followers[size_t(answer)] * 0.01f))));

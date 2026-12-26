@@ -11,7 +11,7 @@
 0x140f43b00	ML_UserClub_CountAppearances	probable	no	(out, club, regulation): how often each player of the club was on the pitch in its matches of the season (regulations 58 and 103 left out)
 0x1421961d0	Scenario_Derby_BestOfRivalEleven	probable	no	scene 90: the rival's outfield players in today's eleven by rating
 0x14154dca0	Match_Player_LineupRole	probable	no	(ref, match id): 1 in the eleven, other values on the bench or out
-0x140ee61b0	UserClubTracker_NegotiatedFee	guess	no	(slots): the fee of the slot's round contract, for scenes 72 and 83; read in part
+0x140ee61b0	UserClubTracker_TalksState	probable	no	(slot, list): the state of the talks, 0 to 8: 0 and 5 over, 1 to 4 alive, 6 to 8 only alive in the round the manager decides (decompile, 2026-12-25; the older name, a fee, was wrong)
 0x140ee8420	PlayerEvent_ClubTempts	probable	no	(event): the type is one of 7, 9, 11, 12, 14, 15, 17, the club is among the nine best or ranked better than the manager's, and the draw gate holds (scene 71)
 0x1415763c0	Club_Season_FirstDay	probable	no	(out date, club): 1 July for a club that takes part in the summer tournaments, else 1 January
 0x141576580	Club_Season_LastDay	probable	no	(out date, club): 30 June, or 31 December

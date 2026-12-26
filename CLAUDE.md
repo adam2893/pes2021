@@ -13,7 +13,7 @@ The plan is `pes-workflow-guide-v5.md` (section 18: status, gates, Mac-first rul
 - `src/engine/` and `src/game/` contain no platform headers or Windows types and never use raw executable addresses as data, keys or lookups; addresses are allowed as provenance in comments, docs, RE tools and probe scripts (2026-12-01).
 - Third-party code is read, not copied, unless its licence allows it. `sider7-master`: treat as MIT with attribution (2026-12-01, guide 9.3). `pes-file-tools-master`: no licence.
 - Probe files reach the VM only through `src/tools/vm/push_probe.sh <dir>`, which runs the mandatory cdb lint (`src/tools/vm/cdb_lint.py`) and copies nothing on a finding (2026-12-20).
-- At most two heavy jobs at once on this Mac (16 GB; 2026-11-28): start a second only with `memory_pressure` >= 40% free, stop it below 25%. Never two Ghidra runs. Builds `-j2`. Long jobs carry a `timeout` and report by background notification; no recurring cron wake-ups.
+- At most two heavy jobs at once on this Mac, counted over all sessions (16 GB; 2026-11-28, 2026-12-26): start a second only with `memory_pressure` >= 40% free, stop it below 25%. Never two Ghidra runs. Builds `-j2`. Long jobs carry a `timeout` and report by background notification; no recurring cron wake-ups.
 
 ## Cross-platform static research (2026-12-11, 2026-12-14; guide v5 18.13, 8.1)
 
@@ -43,7 +43,15 @@ The plan is `pes-workflow-guide-v5.md` (section 18: status, gates, Mac-first rul
 - Distinguish static analysis, oracle equivalence, independent game captures, chained replay and multi-season verification. Never change a test expectation or baseline only to fit an implementation; baseline changes need game evidence, earliest-divergence attribution and the user's approval. Report passed, failed and skipped tests separately; required gates never skip silently. Reproduce a suspected pre-existing regression on an earlier revision before calling it unrelated.
 - Production code never depends on dumps, oracle outputs, debugger snapshots or running the original executable. Research and emulation tools stay fail closed: never substitute missing memory or dependencies with invented values.
 - Keep the progress inventory current: research, native implementation, verification, residual obligations and deferred work kept apart.
-- Focused tests while developing; the full `gates.sh` (and the fresh-career run) once per integration, on an unchanged tree; after each gate run `gate_record.py` into `docs/verification-log.tsv` in the integration commit.
+- Focused tests while developing; the full `gates.sh` (and the fresh-career run) once per integration, on an unchanged tree; after each gate run `gate_record.py` into `docs/verification-log.tsv` in the integration commit. After every merge: `src/tools/light_checks.sh`, and the full pass again unless `src/tools/same_inputs.py compare` proves every relevant input identical to a green pass (2026-12-26; never by judgement).
+
+## Progressive playable integration (2026-12-26; guide v5 18.15)
+
+- Every major milestone ends, where practical, with something the user can play, watch or operate, joined to the parts that exist. Joining comes early, before much is built on top of it. A milestone with nothing visible is tried by a short replay of the last playable state.
+- Four separate acceptance dimensions, each with its own verdict: automated correctness, fidelity to the original, integration, play as the user experiences it. **Fidelity goes first:** what feels bad but equals the original stays; a user's impression starts a comparison with the original, never free tuning.
+- A human test has a written task list of about 15 to 30 minutes and a recorded verdict (`docs/playtests.md`). Where practical a problem can be captured and repeated: state, seeds, inputs. A confirmed fault becomes an automated regression test where practical.
+- Temporary presentation only for the match and test views: light, reusable, drawn from the engine's real state. None for menus (the original's are recreated directly).
+- A placeholder is named as one in code, output and documents, never counted as reconstructed or verified, and has a row in `docs/s1b-obligations.md` section 10 with the milestone that removes it. A milestone does not close while a placeholder it should have replaced remains.
 
 ## Production engineering
 
@@ -77,7 +85,7 @@ The plan is `pes-workflow-guide-v5.md` (section 18: status, gates, Mac-first rul
 
 ## Scope discipline
 
-- Distinguish mandatory milestone acceptance requirements from optional research, engineering improvements and future functionality. Do not expand an active milestone indefinitely through unrelated discoveries: record non-blocking obligations for the appropriate later milestone (`docs/s1b-obligations.md` classification M / O, guide 18 roadmap).
+- Distinguish mandatory milestone acceptance requirements from optional research, engineering improvements and future functionality. Do not expand an active milestone indefinitely through unrelated discoveries: record non-blocking obligations for the appropriate later milestone (`docs/s1b-obligations.md`, guide 18 roadmap).
 
 ## Autonomous execution
 
@@ -87,7 +95,7 @@ The plan is `pes-workflow-guide-v5.md` (section 18: status, gates, Mac-first rul
 ## Handoff maintenance (2026-12-15)
 
 - `docs/session-handoff.md` is a rolling operational snapshot (milestone, repo / branch / worktree state, baseline and save format, latest clean verification, work in progress, one prioritised queue, blockers, pending decisions, links), about 100-200 lines and at most about 5,000 tokens. Replace superseded text; remove completed tasks once recorded in their authoritative document; keep only the latest verification summary; never copy findings or permanent instructions into it.
-- Where things live: instructions here; specification and roadmap in the guide; evidence in FINDINGS.md; verification history in `docs/verification-log.tsv`; subsystem requirements in the criteria documents; dated binding decisions in `docs/user-decisions.md`; S1b obligations and limits of merged work in `docs/s1b-obligations.md`; runtime questions in `docs/vm-capture-queue.md`; history in git; recall in Hindsight.
+- Where things live: instructions here; specification and roadmap in the guide; evidence in FINDINGS.md; verification history in `docs/verification-log.tsv`; subsystem requirements in the criteria documents; dated binding decisions in `docs/user-decisions.md`; open obligations by milestone and accepted limits, all stages, in `docs/s1b-obligations.md` (finished and superseded ones only in `docs/s1b-obligations-archive.md`); runtime questions in `docs/vm-capture-queue.md`; history in git; recall in Hindsight.
 - Never report the handoff as updated until `python3 -I src/tools/handoff_check.py` prints `ok` (it warns above the size target) and sections 1-8 have been read against what the session changed (2026-12-11). Review its size at every session boundary.
 
 ## Reporting (guide section 17)

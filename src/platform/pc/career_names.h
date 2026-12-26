@@ -1,0 +1,50 @@
+// What a career's records are called: names from the user's own game files, and the game's texts with their values filled in.
+// Nothing is kept here of the files' content beyond the running program.
+#pragma once
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+#include "formats/strtab/strtab.h"
+#include "ml/career_texts.h"
+#include "ml/career_view.h"
+#include "vfs/vfs.h"
+
+namespace pes::platform {
+
+std::string date_text(pes::ml::view::Day day);  // "2021-08-31", "-" for none
+std::string date_text(uint32_t date);
+std::string money_text(int64_t hundreds);  // the game's money counts in units of 100: "1,234,500"
+
+class CareerNames {
+ public:
+  // language: the folder of the game's texts ("eng", "use", ...). Throws when a file is missing.
+  CareerNames(const pes::vfs::Vfs& vfs, const std::string& language);
+
+  std::string player(const pes::ml::World& w, uint32_t index) const;
+  std::string player_by_id(uint32_t id) const;  // Player.bin id; a manager is one too
+  std::string team(uint32_t handle) const;
+  std::string competition(int reg) const;
+  // The clubs whose number is `part` or whose name contains it, by name; one that is called exactly so stands alone.
+  std::vector<std::pair<uint32_t, std::string>> find_clubs(const std::string& part) const;
+
+  // A text of the game with its values; `players`: what a place for several players lists. manager: his name.
+  std::string line(const pes::ml::World& w, const pes::ml::TextLine& l, const std::string& manager, const std::vector<uint64_t>& players = {}) const;
+
+ private:
+  std::string value(const pes::ml::World& w, const pes::ml::TextValue& v, const std::string& manager, const std::vector<uint64_t>& players) const;
+  std::unordered_map<uint32_t, std::string> players_, teams_, competitions_;
+  std::vector<std::pair<uint32_t, std::string>> clubs_;
+  pes::strtab::TextTable texts_;
+};
+
+// `text` with its places filled: "%s" and "%d" take the values in order, "%2$s|" the second (the bar ends the place); "%%" is a percent sign. A place
+// without a value stays empty.
+std::string fill_places(std::string_view text, const std::vector<std::string>& values);
+// A name (UTF-8) as a person types it: small letters, Latin letters without their accents ("FÁBIO" and "fabio" are the same).
+std::string fold_name(std::string_view name);
+
+}  // namespace pes::platform

@@ -133,11 +133,11 @@ int main() {
     return pes::team::team_rating(r);
   };
 
-  // 1. Item 1's accrual: one step's gain from the squad as it stands equals the next dump's rise, wherever the month
-  // did not turn between the dumps.
+  // 1. Item 1's accrual: one step's gain from the squad as it stands, with the fan count stored by the step before, equals the next dump's rise,
+  // wherever the month did not turn between the dumps. Probe 51's step of 1 January 2023 tells the two counts apart (229,873 and 231,703 fans); its later dumps lie several steps apart.
   {
     int ok = 0, n = 0;
-    for (auto [pr, last] : {std::pair{44, 14}, {43, 40}, {42, 39}}) {
+    for (auto [pr, last] : {std::pair{44, 14}, {43, 40}, {42, 39}, {51, 3}}) {
       for (int k = 1; k < last; ++k) {
         const auto A = load("probe" + std::to_string(pr) + "/edit" + std::to_string(pr) + "_" + std::to_string(k) + ".bin");
         const auto B = load("probe" + std::to_string(pr) + "/edit" + std::to_string(pr) + "_" + std::to_string(k + 1) + ".bin");
@@ -145,7 +145,7 @@ int main() {
         const auto w = pes::platform::load_ml_world(A), f = pes::platform::load_ml_world(B);
         if ((w.date >> 16 & 0xFF) != (f.date >> 16 & 0xFF)) continue;
         int64_t tot = 0;
-        for (uint32_t i : f.user_team()->roster) tot += pes::ml::player_step_income(f.finance.fans, f.players[i].f13c, f.finance.level);
+        for (uint32_t i : f.user_team()->roster) tot += pes::ml::player_step_income(w.finance.fans, f.players[i].f13c, f.finance.level);
         const int got = pes::ml::step_income_to_item(int32_t(tot)), want = f.finance.items[1] - w.finance.items[1];
         ++n; ok += got == want;
         if (got != want) std::printf("  accrual probe %d %d->%d: model %d, game %d\n", pr, k, k + 1, got, want);

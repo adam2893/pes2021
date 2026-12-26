@@ -1,0 +1,2 @@
+# struct	offset	size	name	type	confidence	evidence (2026-12-26, S1E-8)
+EditData	0x181ed2b	0x1	eleven_of_month_shown	u8	probable	set at 0x14130C8C7 when the eleven of the month is shown, cleared at 0x1412F4D02 in MLScene_ProceedStatus, read by ML_FameAwards_OnEvent

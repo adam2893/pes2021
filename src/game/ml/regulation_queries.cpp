@@ -21,6 +21,7 @@ int filed_rounds(const World& w, int reg) {
 }
 
 bool is_league_type(int period) { return period >= 0 && period < 16 && (0xF9C2u >> period & 1); }
+bool is_preliminary_type(int period) { return period >= 0 && period < 64 && (0x140001040630ull >> period & 1); }
 bool is_first_league_period(int period) { return period >= 0 && period < 50 && (0x2000000000842ull >> period & 1); }
 
 int first_league_regulation(const World& w, uint32_t team) {
@@ -76,6 +77,37 @@ bool in_relegation_zone(const World& w, const MlTables& t, int reg, uint32_t tea
   return at != table.end() && table.end() - at <= row->relegated;
 }
 
+int country_regulation(const World& w, int reg, int period) {
+  const World::RegWords* own = reg_of(w, reg);
+  const int area = own ? area_of(*own) : 0;
+  for (const auto& [id, teams] : w.regs)
+    if (const World::RegWords* o = reg_of(w, id); o && area_of(*o) == area && period_of(*o) == period) return id;
+  return 0xFFFF;
+}
+
+int promotion_playoff(const World& w, int league) {
+  const World::RegWords* r = reg_of(w, league);
+  return r && r->w304 >> 30 == 2 ? country_regulation(w, league, 4) : 0xFFFF;
+}
+
+bool is_promoted(const World& w, const MlTables& t, int league, uint32_t team) {
+  const World::RegWords* r = reg_of(w, league);
+  const auto* row = t.kickoff.find(league);
+  if (!r || r->w304 >> 30 != 2) return false;
+  const int playoff = promotion_playoff(w, league);
+  const uint32_t winner = playoff == 0xFFFF ? pes::competition::kInvalidTeamHandle : knockout_winner(w, playoff);
+  if (winner != pes::competition::kInvalidTeamHandle && winner == team) return true;
+  int up = winner != pes::competition::kInvalidTeamHandle;
+  for (const auto& place : reg_table(w, league)) {
+    if (!row || up >= row->promoted) break;
+    const Team* tm = place.team == winner ? nullptr : w.team_of(place.team);
+    if (!tm || tm->parent != pes::competition::kInvalidTeamHandle) continue;
+    if (place.team == team) return true;
+    ++up;
+  }
+  return false;
+}
+
 bool is_super_cup(const World& w, int reg) {
   const World::RegWords* r = reg_of(w, reg);
   return r && period_of(*r) == 3;
@@ -103,6 +135,12 @@ int confederation_group(const World& w, int reg) {
   const auto* r = reg_of(w, reg);
   if (r && r->w76 != -1) r = reg_of(w, r->w76);
   return r ? confederation_group_of(conf_of(*r)) : 6;
+}
+
+int nation_group(const World& w, uint32_t team) {
+  constexpr std::array<int, 5> kGroup{0, 4, 5, 1, 2};
+  const Team* t = w.team_of(team);
+  return t && t->kind >= 0 && size_t(t->kind) < kGroup.size() ? kGroup[size_t(t->kind)] : 6;
 }
 
 int regulation_zone(const World& w, const MlTables& t, int reg) {

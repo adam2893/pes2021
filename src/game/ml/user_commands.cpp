@@ -13,6 +13,7 @@
 #include "ml/user_training.h"
 #include "ml/user_renewal.h"
 #include "scout/day_calendar.h"
+#include "transfer/squad_need.h"
 
 namespace pes::ml {
 namespace {
@@ -46,15 +47,6 @@ const Round* round_of(const UserDeals& d, size_t list, uint16_t id) {
   for (size_t l = 0; l < d.lists.size(); ++l)
     if (const Round* r = scan(l)) return r;
   return nullptr;
-}
-
-// sub_140EE6B70: how often the talks of a slot went back and forth, from its negotiation with the most rounds (the first of equals): half its
-// rounds, without the one the talks began with unless the other club began them (list 1).
-uint16_t counter_rounds(const TrackerSlot& slot, size_t list) {
-  size_t rounds = 0;
-  for (const Negotiation& n : slot.negotiations) rounds = std::max(rounds, n.rounds.size());
-  if (rounds == 0) return 0;
-  return uint16_t((list == 1 ? rounds : rounds - 1) / 2);
 }
 
 // The negotiation screen's note of the manager's own action (0x140CC19D0), posted before the action itself.
@@ -99,6 +91,13 @@ void reserve_leaver(World& w, uint32_t player) {
 }
 
 }  // namespace
+
+uint16_t counter_rounds(const TrackerSlot& slot, size_t list) {
+  size_t rounds = 0;
+  for (const Negotiation& n : slot.negotiations) rounds = std::max(rounds, n.rounds.size());
+  if (rounds == 0) return 0;
+  return uint16_t((list == 1 ? rounds : rounds - 1) / 2);
+}
 
 // UserFinance_CommitAnswer (0x140EFD220).
 void commit_answer(World& w, const Contract& c) {
@@ -195,6 +194,10 @@ void after_user_move(World& w, const MlTables& t, const Move& m, uint16_t contra
   // The SdComponent 0x10C0015 handler's held-contract part (A7 I2a-0): the move record carries the deal's PlayerContract (+0x20; a loan
   // record none); type 0 (Mode0 kind 0) or 1 (a loan).
   user_club_move(w, {uint8_t(m.loan ? 1 : 0), m.player, m.from, m.to, contract, m.fee, state_before}, r);
+  if (m.from == w.manager_club) {
+    if (rng) emergency_signing(w, t, m.player, *rng, issues, r);
+    else issues.push_back("user leaver: no generator passed; the emergency signing was not looked at");
+  }
   if (m.to == w.manager_club) {
     // The SdComponent 0x10C0015 handler runs inside Mode0 (probe 99c: dispatched synchronously from ExecuteDeal_Mode0). Its FUN_140EF3DC0
     // calls MLUser_Player_InitTraining for the joiner: probe 99c, Bernat, 23 Below draws, all through 0x140EF3E3D -> 0x1415305F0 and
@@ -210,7 +213,7 @@ void after_user_move(World& w, const MlTables& t, const Move& m, uint16_t contra
     if (const Team* u = w.team_of(m.to); u && std::find(u->roster.begin(), u->roster.end(), m.player) != u->roster.end()) {
       std::vector<bool> icon(w.players.size());
       for (size_t i = 0; i < icon.size() && i < w.dev.size(); ++i) icon[i] = w.dev[i].phase == 0x12;
-      w.squad_meter[m.player] = meter_value(w, t, icon, m.player, *u, u->pos);
+      w.squad_meter.insert(m.player, meter_value(w, t, icon, m.player, *u, u->pos));
     }
     if (r) {
       r->manager_messages.push_back({kManagerMsgJoined65, int(m.player)});
@@ -248,10 +251,48 @@ void execute_deal_b(World& w, const std::vector<uint16_t>& ids, DealsReport* r, 
   execute_buyout(w, BuyoutMove{tc->player, pc->end, pc->wage, pc->offer_value});
   if (tc->buyer == w.manager_club || tc->subject == w.manager_club) {
     if (r) r->station_messages.push_back({kMsgUserBuyout, tc->player});
-    // SdComponent_OnMessage17 (A7 I2a-0): the held contracts (the kind-3 record: from the seller to the buyer, the buy-out PlayerContract).
+    // SdComponent_OnMessage17 (A7 I2a-0), the only listener of 0x10C0017 (every handler that names a message of this range read): the held contracts (the kind-3 record: from the seller to the buyer, the buy-out PlayerContract).
     if (w.deals.entries_known) on_buyout_move(w.deals, w.manager_club, {3, tc->player, uint32_t(tc->subject), tc->buyer, pc->id});
-    issues.push_back("buy-out move (0x10C0017, TransferManager_PostMessage17): its other listeners are not ported");
   }
+}
+
+// SdComponent_PostDeal_B (0x140EF73D0) on slot `index` of list 0, whose contracts are agreed: the deal is dated `date` and executed when that is not
+// after today, else queued. `mode1`: as a buy-out (0x10C0009). Returns whether it executed.
+bool post_deal_b(World& w, const MlTables& t, size_t index, uint32_t date, bool mode1, DealsReport* r, std::vector<std::string>& issues,
+                 pes::competition::Xorshift128* rng) {
+  UserDeals& d = w.deals;
+  // Every last-round contract of the slot: status 4 with the date; a contract held by a loan's BuyOutOption gets Date_Invalid instead (v137),
+  // and ContractStation_PostDeal_C leaves it out of the deal it posts (it stays registered: status 4).
+  const TrackerSlot slot = d.lists[0][index];
+  std::vector<uint16_t> last, deal;
+  for (const Negotiation& n : slot.negotiations)
+    if (!n.rounds.empty() && find_contract(d.station, n.rounds.back().contract)) last.push_back(n.rounds.back().contract);
+  const std::vector<uint16_t> held = held_by_loans(d.station, last);
+  for (uint16_t id : last) {
+    Contract* c = find_mut(d.station, id);
+    c->status = 4;
+    c->status_date = contains(held, id) ? kDateInvalid : date;
+    if (!contains(held, id)) deal.push_back(id);
+  }
+  // PostDeal_B closes (status 2, 0x10C000E each) only negotiations of this same slot (v10 = list a2's slot a3, 0x140EF73D0 line 233):
+  // with a loan TeamContract that has no BuyOutOption, the slot's PlayerContract negotiations for that TeamContract's player (v143). No
+  // other list or slot is touched (session 128 read; the earlier scan over the three lists was a guess and closed a list-2 renewal in force,
+  // FINDINGS "IA2b"). The accept command refuses that case (a loan deal with a PlayerContract no BuyOutOption holds), so nothing closes here.
+  if (r) r->station_messages.push_back({mode1 ? kMsgDealList1 : kMsgDealList0, deal.empty() ? 0 : deal.front()});
+  // PostDeal_B, list 0: the slot subject's offer-table entry is cleared (0x140EF9520; session 107).
+  if (const std::optional<uint32_t> player = slot_subject(d.station, slot)) clear_offer_entry(d, *player);
+  // ContractStation_PostDeal_C keeps the status-4 contracts (all of `deal`). TransferManager_ExecuteDealList, mode 0 (or mode 1).
+  // The earlier rounds' contracts are unregistered.
+  const std::vector<uint16_t> superseded = superseded_contracts(d, slot.negotiations);
+  const bool due = !deal.empty() && !date_before(w.date, date);
+  if (due) {
+    if (mode1) execute_deal_b(w, deal, r, issues);
+    else execute_deal(w, t, deal, r, issues, rng);
+  } else if (!deal.empty()) {
+    (mode1 ? d.queued_b : d.queued).push_back(deal);
+  }
+  for (uint16_t id : superseded) release_contract(d, id, r);
+  return due;
 }
 
 // UserClub_ExerciseBuyOutOption (0x140EFDCA0), dispatcher case 0x12. See user_commands.h.
@@ -533,6 +574,15 @@ CommandReport end_negotiations(World& w, size_t list, size_t index, DealsReport*
   return rep;
 }
 
+CommandReport refuse_renewal(World& w, size_t index, DealsReport* r) {
+  const std::optional<uint32_t> p = index < w.deals.lists[2].size() ? slot_subject(w.deals.station, w.deals.lists[2][index]) : std::nullopt;
+  if (p && *p < w.players.size()) {
+    w.deals.entry_state[*p] = kEntryNoRenewal;
+    w.players[*p].f14a &= ~6u;
+  }
+  return end_negotiations(w, 2, index, r);
+}
+
 CommandReport set_player_listing(World& w, uint32_t player, const PlayerListing& boxes) {
   CommandReport rep;
   if (!w.user_team() || player >= w.players.size() || w.players[player].team0 != w.manager_club) {
@@ -540,7 +590,9 @@ CommandReport set_player_listing(World& w, uint32_t player, const PlayerListing&
     return rep;
   }
   uint32_t& f = w.players[player].f14a;
-  f = (f & ~6u) | (boxes.none ? 0u : uint32_t(boxes.transfer) << 1 | uint32_t(boxes.loan) << 2);
+  f = (f & ~6u) | (boxes.refuse_all ? 0u : uint32_t(boxes.transfer) << 1 | uint32_t(boxes.loan) << 2);
+  if (const uint8_t policy = boxes.refuse_all ? kRefuseOffers : boxes.above_value ? kOffersAboveValue : 0) w.deals.offer_policy[player] = policy;
+  else w.deals.offer_policy.erase(player);
   if (f & 2) post_message(w, player_message(w, msg::kTransferListed, player));
   rep.result = CommandResult::Done;
   return rep;
@@ -648,43 +700,61 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
     if (std::none_of(ns.begin(), ns.end(), [&](const Negotiation& n) { return !n.rounds.empty() && n.rounds.back().contract == x.rounds.back().contract; }))
       ns.push_back(x);
   }
-  const uint32_t D = activation_date(w, today, cal, rep.issues);
-  rep.activation = D;
-  // Every last-round contract of the slot: status 4 with D; a contract held by a loan's BuyOutOption gets Date_Invalid instead (v137),
-  // and ContractStation_PostDeal_C leaves it out of the deal it posts (it stays registered: status 4).
-  std::vector<uint16_t> deal;
-  TrackerSlot& slot = d.lists[0][cmd.slot];
-  for (const Negotiation& n : slot.negotiations) {
-    if (n.rounds.empty()) continue;
-    if (Contract* c = find_mut(d.station, n.rounds.back().contract)) {
-      c->status = 4;
-      c->status_date = contains(held, c->id) ? kDateInvalid : D;
-      if (!contains(held, c->id)) deal.push_back(c->id);
+  rep.activation = activation_date(w, today, cal, rep.issues);
+  rep.executed = post_deal_b(w, t, cmd.slot, rep.activation, mode1, r, rep.issues, rng);
+  return rep;
+}
+
+std::optional<uint32_t> emergency_signing(World& w, const MlTables& t, uint32_t leaver, pes::competition::Xorshift128& rng,
+                                          std::vector<std::string>& issues, DealsReport* r) {
+  const Team* club = w.user_team();
+  if (!club || club->roster.size() >= 40) return std::nullopt;
+  if (std::count_if(club->roster.begin(), club->roster.end(), [&](uint32_t p) { return !on_loan(w.players[p]); }) >= 11) return std::nullopt;
+  const auto group = [&](uint32_t p) { return pes::transfer::pos_group(w.dev[p].f[0]); };
+  std::optional<uint32_t> best;
+  int rating = 0;
+  for (uint32_t state : {3u, 2u}) {
+    if (best) break;
+    for (uint32_t p = 0; p < w.players.size(); ++p) {
+      const Player& pl = w.players[p];
+      if (!pl.id30 || (pl.w13c & 0xF) != state || (pl.w13c & 0x30) || group(p) != group(leaver)) continue;
+      const int v = offer_rating13(w, t, p);
+      if (v <= rating || negotiation_alive(w, 0, p)) continue;
+      best = p;
+      rating = v;
     }
   }
-  // PostDeal_B closes (status 2, 0x10C000E each) only negotiations of this same slot (v10 = list a2's slot a3, 0x140EF73D0 line 233):
-  // with a loan TeamContract that has no BuyOutOption, the slot's PlayerContract negotiations for that TeamContract's player (v143). No
-  // other list or slot is touched (session 128 read; the earlier scan over the three lists was a guess and closed a list-2 renewal in force,
-  // FINDINGS "IA2b"). That case is refused above (a loan deal with a PlayerContract no BuyOutOption holds), so nothing closes here.
-  const uint32_t player = tc.player;
-  if (r) r->station_messages.push_back({mode1 ? kMsgDealList1 : kMsgDealList0, deal.empty() ? 0 : deal.front()});
-  // PostDeal_B, list 0: the slot subject's offer-table entry is cleared (0x140EF9520; session 107).
-  clear_offer_entry(d, player);
-  // 4. ContractStation_PostDeal_C keeps the status-4 contracts (all of `deal`). 5. TransferManager_ExecuteDealList, mode 0 (or mode 1).
-  // 6. The earlier rounds' contracts are unregistered.
-  const std::vector<uint16_t> superseded = superseded_contracts(d, slot.negotiations);
-  bool due = false;
-  for (uint16_t id : deal)
-    if (const Contract* c = find_contract(d.station, id); c && !date_before(today, c->status_date)) due = true;
-  if (due) {
-    if (mode1) execute_deal_b(w, deal, r, rep.issues);
-    else execute_deal(w, t, deal, r, rep.issues, rng);
-    rep.executed = true;
-  } else if (!deal.empty()) {
-    (mode1 ? d.queued_b : d.queued).push_back(deal);
+  const uint32_t handle = club->handle;
+  bool signed_on = false;
+  if (best) {
+    OfferCommand offer{.id = kCmdOfferTransfer, .player = *best, .player_id = w.players[*best].id30, .buyer = handle, .seller = w.players[*best].team0};
+    offer.emergency = true;
+    const OfferReport made = run_user_offer(w, t, offer, r, &rng);
+    issues.insert(issues.end(), made.issues.begin(), made.issues.end());
+    // The last slot that holds the contract; every part agreed.
+    std::vector<TrackerSlot>& slots = w.deals.lists[0];
+    std::optional<size_t> at;
+    if (made.result == OfferReport::Result::Done && !made.contracts.empty())
+      for (size_t i = 0; i < slots.size(); ++i)
+        for (const Negotiation& n : slots[i].negotiations)
+          if (!n.rounds.empty() && n.rounds.back().contract == made.contracts.back()) at = i;
+    if (at && std::all_of(slots[*at].negotiations.begin(), slots[*at].negotiations.end(), [&](const Negotiation& n) {
+          const Contract* c = n.rounds.empty() ? nullptr : find_contract(w.deals.station, n.rounds.back().contract);
+          return c && (c->status == 3 || c->status == 4);
+        })) {
+      for (const Negotiation& n : slots[*at].negotiations) commit_answer(w, *find_contract(w.deals.station, n.rounds.back().contract));
+      signed_on = post_deal_b(w, t, *at, w.date, false, r, issues, &rng);
+    }
+    const uint64_t ref = player_message(w, msg::kPlayerJoined, *best).a;
+    for (World::Message& m : w.messages)
+      if ((m.id == msg::kPlayerJoined || m.id == msg::kNewSigning) && m.a == ref) message_clear(m);
   }
-  for (uint16_t id : superseded) release_contract(d, id, r);
-  return rep;
+  if (std::none_of(w.messages.begin(), w.messages.end(), [](const World::Message& m) { return m.id == msg::kEmergencySigning; })) {
+    World::Message m = new_message(msg::kEmergencySigning);
+    m.team = handle;
+    post_message(w, m);
+  }
+  return signed_on ? best : std::nullopt;
 }
 
 void run_due_user_deals(World& w, const MlTables& t, uint32_t today, DealsReport* r, std::vector<std::string>* issues,

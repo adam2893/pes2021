@@ -19,7 +19,10 @@ import sys
 from bisect import bisect_right
 from pathlib import Path
 
-ELF = "/Users/Adam/Documents/pes2021/private-reference/pesrecomp/out/ps4/eboot.elf"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from paths import PRIVATE  # noqa: E402
+
+ELF = f"{PRIVATE}/pesrecomp/out/ps4/eboot.elf"
 SHA = "d71d00c17b0dc63bae7df18f949c03052e4c5da847e3fc955eb5d1d4488dc0ed"
 
 

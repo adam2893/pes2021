@@ -163,7 +163,9 @@ size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_
   for (size_t k = 0; k < w.teams.size(); ++k)
     if (is_club(w.teams[k])) for (uint32_t idx : w.teams[k].roster) if (club_of[idx] < 0) club_of[idx] = int32_t(k);
   // 0. The loans that ended on 31 December go back (return_loans_with).
-  return_loans_with(w, club_of, make_date(new_year, 1, 1), t.rating);  // the step may start before 31 December; the loans that end that day are due
+  std::vector<std::string> issues;
+  const auto user_leaver = detail::emergency_hook(w, t, rng, club_of, issues);
+  return_loans_with(w, club_of, make_date(new_year, 1, 1), t.rating, user_leaver);  // the step may start before 31 December; the loans that end that day are due
   // 1. Flagged club players leave, the manager's own like the others (emulated on probe 114, session 145): Retirement_PostPlayerLeaves(0) on 31 December (event 0x11) takes only
   // records whose Competition_Team_IccEligible equals its argument (read 2026-11-29, 0x140FD10D0), so the europe-zone clubs' players
   // just flagged by the 31 December roll stay until 30 June.
@@ -187,10 +189,14 @@ size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_
     }
     player_leaves(w, idx, club_of[idx] >= 0 ? size_t(club_of[idx]) : SIZE_MAX, t.rating);  // probe 45 dump se8 (half way through the 1 January step): 586 state-4 leavers
     club_of[idx] = -1;
+    if (p.loan_owner == w.manager_club) user_leaver(idx);
   }
+  if (agent_issues) agent_issues->insert(agent_issues->end(), issues.begin(), issues.end());
   // 2. The summer retirement flags are rolled on 31 December (event 0xE) by run_day before this switch (detail::roll_retirement_flags).
   // 3. Renewals of CPU clubs: the game's rule when the tables are there (renewal.h; the world still holds the ages before the ageing).
+  // With the clubs' agents they are the first work of the agents' day (ComAgent_DailyWork), in run_winter_agents.
   const bool exact_renew = t.renew.loaded && t.rating.complete() && w.dev.size() == n;
+  if (exact_renew && agent_issues) return 0;
   if (exact_renew) renew_contracts(w, t, make_date(new_year, 1, 1), false, {}, rng, nullptr, 1);
   else for (size_t k = 0; k < w.teams.size(); ++k) {
     Team& tm = w.teams[k];
@@ -227,10 +233,13 @@ size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_
   return deals.size();
 }
 
-// The CPU agents' 1 January work (ComAgent_DailyWork, after its renewals), with the ages after the ageing (probe 114, as winter_youth_path).
+// The CPU agents' 1 January work (ComAgent_DailyWork: the renewals, then the moves), with the ages after the ageing (probe 114, as winter_youth_path)
+// and after the day's player events (order of MLMode_DailyComponentsStep; no capture logs the draws of a 1 January).
 size_t run_winter_agents(World& w, const MlTables& t, Xorshift128& rng, int new_year, std::vector<std::string>& issues,
                          std::vector<AgentPlanEntry>* plans) {
-  return run_agents(w, t, rng, make_date(new_year, 1, 1), issues, plans);
+  const uint32_t today = make_date(new_year, 1, 1);
+  if (t.renew.loaded && t.rating.complete() && w.dev.size() == w.players.size()) renew_contracts(w, t, today, false, {}, rng);
+  return run_agents(w, t, rng, today, issues, plans);
 }
 
 // The 1 January step develops every player a second time with the season development's rule (ML_Player_SeasonDevelop 0x1412DD510), with the
@@ -290,7 +299,7 @@ size_t winter_retirements(World& w, const MlTables& t, Xorshift128& rng) {
       from_dev(w, idx, pes::team::make_regen(rng));
       w.dev[idx].f[0] = regpos;
     }
-    p.age = 16;
+    detail::set_age(w, idx, 16);
     p.cond = 2; p.stamina = 100; p.days_out = 0; p.f13c = 0; p.f14a = 0; p.loan_end = 0; p.loan_owner = 0xFFFFFFFFu;
     p.w13c &= ~((1u << 26) | 0x30u | 0xFFFu << 6 | 0xFu);
     set_morale(p, 40);

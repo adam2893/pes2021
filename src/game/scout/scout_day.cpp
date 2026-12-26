@@ -19,6 +19,25 @@ uint32_t scout_list_next_day(uint32_t today) {
   return ml::make_date(y, m, d);
 }
 
+bool set_scout_order(ml::World& w, size_t scout, const ScoutOrder& o) {
+  // The menu's lists of positions for the kinds 2, 3 and 4, 13 first in each.
+  static constexpr uint32_t kForwards[] = {13, 12, 11, 10, 9}, kMidfielders[] = {13, 8, 5, 7, 6, 4}, kDefenders[] = {13, 1, 3, 2};
+  const auto holds = [&](const auto& list) { return std::find(std::begin(list), std::end(list), o.position) != std::end(list); };
+  const bool position = o.kind == 2 ? holds(kForwards) : o.kind == 3 ? holds(kMidfielders) : o.kind == 4 ? holds(kDefenders) : true;
+  if (!w.scout || scout >= w.scout->records.size() || o.kind > 5 || !position || o.region > 24 || o.region == 19 || o.mode < 1 || o.mode > 5) return false;
+  ScoutRecord& r = w.scout->records[scout];
+  const ScoutRecord before = r;
+  r.w1c = (r.w1c & ~0xFFu) | (o.active ? 1u : 0u);  // a byte
+  r.kind = o.kind;
+  r.position = o.kind == 5 ? 0 : o.kind < 2 ? 13 : o.position;
+  r.flags = (r.flags & ~0x3FFu) | (o.within_budget ? 0x100u : 0u) | o.region;
+  r.mode = o.mode;
+  r.last_day = w.date;
+  if (r.position != before.position || r.kind != before.kind || r.mode != before.mode || ((r.flags ^ before.flags) & 0x3FF) != 0 || uint8_t(r.w1c) != uint8_t(before.w1c))
+    r.flags &= ~0x400u;  // the "nobody found" message may come again
+  return true;
+}
+
 ScoutBlock scout_creation_block(uint32_t career_start) {
   ScoutBlock b;
   for (size_t i = 0; i < b.records.size(); ++i) {
@@ -33,7 +52,7 @@ ScoutBlock scout_creation_block(uint32_t career_start) {
 }
 
 void scout_post_day(ml::World& w, const ml::MlTables& t, uint32_t today, std::vector<std::string>& issues) {
-  if (!w.scout || !w.scene_active || !ml::first_window_open(w, today).value_or(false)) return;  // scout_day reports a missing input
+  if (!w.scout || !w.scene_active || w.job.dismissed || !ml::first_window_open(w, today).value_or(false)) return;  // scout_day reports a missing input
   if (w.transfer_stops == 31 && ml::calendar_has_event(w, 0x31, today)) issues.push_back("scout day: event 0x31 with stops 31 (Never): the extra step is not ported");
   const std::vector<ScoutEntry>& found = w.scout->found;
   const auto known = [&](const ScoutEntry& e) { return uint16_t(e.ref) < w.players.size() && uint16_t(e.ref) < w.dev.size(); };
@@ -64,8 +83,8 @@ ScoutDayReport scout_day(ml::World& w, const ml::MlTables& t, bool stop_status_2
     rep.issues.push_back("scout day: no scout block in the World (seed World::scout); the check did not run");
     return rep;
   }
-  // ComAgent_DailyWorkGate(today, 0) and EditData +0x17B5788 >= 0 (see the header's shortcuts).
-  if (!w.scene_active) return rep;
+  // ComAgent_DailyWorkGate(today, 0) and EditData +0x17B5788 >= 0.
+  if (!w.scene_active || w.job.dismissed) return rep;
   const std::optional<bool> open = ml::first_window_open(w, w.date);
   if (!open) {
     rep.issues.push_back("scout day: +0x1789488 clear and events 5 / 8 missing (Calendar_NextContractWindowEnd); the check did not run");

@@ -34,6 +34,7 @@
 #include "ml/dev_phase.h"
 #include "ml/messages.h"
 #include "ml/user_training.h"
+#include "scout/scout_day.h"
 #include "pc/exe_tables.h"
 
 static int fails = 0;
@@ -251,6 +252,25 @@ int main() {
     skill_training_step(x, t, 1);
     CHECK(x.training[0].acc[79] == 0 && x.training[0].skill == 79);
     x = w;
+    // The training menu: a style needs one of its positions, balanced none; the focused training has five points.
+    t.training.kind_positions = {{4, 1}, {16, 11}, {16, 12}};
+    x.dev[0].f[12] = 1;
+    CHECK(set_training_kind(x, 0, 16, t.training) && x.training[0].kind == 16 && !set_training_kind(x, 0, 4, t.training) && !set_training_kind(x, 3, 0, t.training));
+    CHECK(!set_training_kind(x, 0, 22, t.training) && !set_training_kind(x, 0, -1, t.training) && x.training[0].kind == 16);
+    CHECK(set_focused_training(x, 0, {2, 0, 0, 0, 1, 0, 0}) && x.training[0].kind == kFocusedTraining && x.training[0].weights[0] == 2 && x.training[0].b103 == 2);
+    CHECK(!set_focused_training(x, 0, {2, 0, 0, 0, 4, 0, 0}) && !set_focused_training(x, 0, {-1, 0, 0, 0, 0, 0, 0}) && x.training[0].weights[4] == 1);
+    CHECK(set_training_kind(x, 0, 0, t.training) && x.training[0].kind == 0);
+    // The scouting menu: the position belongs to the group, the search starts its two weeks again.
+    CHECK(!pes::scout::set_scout_order(x, 0, {}));
+    x.date = make_date(2021, 9, 5);
+    x.scout = pes::scout::scout_creation_block(make_date(2021, 7, 1));
+    x.scout->records[1].flags |= 0xC00;
+    CHECK(pes::scout::set_scout_order(x, 1, {true, 2, 11, 5, 1, false}));
+    const auto& order = x.scout->records[1];
+    CHECK(order.w1c == 1 && order.kind == 2 && order.position == 11 && order.flags == 0x805 && order.mode == 1 && order.last_day == x.date);
+    CHECK(!pes::scout::set_scout_order(x, 1, {true, 4, 11, 5, 1, false}) && !pes::scout::set_scout_order(x, 1, {true, 1, 13, 19, 1, false}) &&
+          !pes::scout::set_scout_order(x, 3, {}) && order.kind == 2);
+    CHECK(pes::scout::set_scout_order(x, 1, {false, 5, 13, 0, 5, true}) && order.position == 0 && order.w1c == 0 && order.flags == 0x900);
     x.dev[0].f[82] = 1;
     CHECK(!set_skill_training(x, 0, 82) && !set_skill_training(x, 3, 82) && !set_skill_training(x, 0, 59) && x.training[0].skill == 79);
     CHECK(set_skill_training(x, 0, kNoSkill) && x.training[0].skill == kNoSkill);
@@ -278,5 +298,5 @@ int main() {
     std::printf("PES_DATA not set: exe table checks skipped (criteria 1-5 ran)\n");
   }
   std::printf("%s\n", fails ? "FAILED" : "ok");
-  return fails ? 1 : 0;
+  return fails ? 1 : std::getenv("PES_DATA") ? 0 : 77;
 }

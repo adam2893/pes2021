@@ -42,6 +42,7 @@ struct TrainingTables {
   std::vector<uint8_t> style_of_key;            // 22 playing styles by style key (sub_1414C04A0)    0x142979060
   float apply_scale = 0.0f;                     // TrainingApply's last factor                       0x142598578
   std::array<int32_t, 48> skill_sessions{};     // days one skill takes, by field id - 60 (48 pairs) 0x1428C2EB0
+  std::vector<std::array<int32_t, 2>> kind_positions;  // {training kind, field id of a position that may train it} 0x142983D90
   bool complete() const {
     return amounts.size() == 364 && caps.size() == 21 && style_keys.size() == 22 && style_of_key.size() == 22 && skill_sessions[0] != 0;
   }
@@ -49,7 +50,7 @@ struct TrainingTables {
 
 struct DevSamplePlayer {
   bool present = true;      // record in use (+0x30 != 0)
-  bool user_club = false;
+  bool user_club = false;   // a player of the manager's club: worked out before each sample, not part of a saved career
   int state = 0;            // +0x13C & 0xF; 3 and 5 are not sampled
   int phase = 0;            // +0x150
   int bucket = 0;           // +0x140 >> 30

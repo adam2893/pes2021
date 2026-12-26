@@ -17,11 +17,14 @@ import os
 import re
 import sqlite3
 import sys
+from pathlib import Path
 from collections import defaultdict
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from paths import MAIN, PRIVATE  # noqa: E402
+
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-PR = "/Users/Adam/Documents/pes2021/private-reference"
-MAIN = "/Users/Adam/Documents/pes2021"
+PR = PRIVATE
 WIN = re.compile(r"\b(?:sub_|0x)(14[0-9A-Fa-f]{7})\b")
 PS4 = re.compile(r"(?i)\bPS4\b(?:\s+(?:twin|body|equivalent|function|candidate|address))?\s*(?:is\s+|=\s*)?(?:sub_|0x)([0-9A-Fa-f]{5,7})\b")
 STRONG = re.compile(r"(?i)both read|equivalent|identical|\bsame\b")
@@ -108,7 +111,7 @@ if __name__ == "__main__":
     main()
 
 
-def import_historical(ref, path="/Users/Adam/Documents/pes2021/private-reference/pesrecomp/local/evidence/match_v2.jsonl"):
+def import_historical(ref, path=f"{PRIVATE}/pesrecomp/local/evidence/match_v2.jsonl"):
     """pesrecomp engine_match.py output of 2026-11-02 (analysis/PS4_MATCH_RESULTS.md): string-anchored, PS4 side from
     the flawed Ghidra project (same image base 0). Kept as table historical_match with its own status and score;
     never an anchor or benchmark truth (its scorer requires a shared string)."""

@@ -3,7 +3,7 @@
 // assist tables, the awards of a finished competition and the eleven of the month. The game's driver is mode::offline::EventCompeResultListener, run
 // by ML_DayDriver before the development passes: MonthlyBest, GoalAssistRanking, FinishCheck, SplitCheck, TitleCheck. No draws.
 // fidelity: read from the Windows binary; compared with the runtime tables of probe 77 (tests/game/awards_probe77_test.cpp).
-// Not kept: the manager of the season (0x140FC4020 stores a coach ref in the award table; the World has no coach records).
+// Not kept: the manager of the season (0x140FC4020 stores a coach ref in the award table; S1D-9).
 
 #include <cstdint>
 #include <string>

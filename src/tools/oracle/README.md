@@ -30,6 +30,7 @@ for VM captures. Chain-level questions (what state a function actually saw in th
 | `spec_condition_boost.py` | `ML_UserClub_ConditionBoost` vs production `boost_user_club` (`oracle_prod boost`): levels, bit 23 and generator state |
 | `spec_national_knockouts.py` | Who goes through to regs 35, 42, 43 and 45, their bracket order and match days vs production (`oracle_prod nations`) on random group tables |
 | `spec_msvc_sort.py` | `Sort_RankingEntries` vs production `std_sort` (`oracle_prod sort`), including inputs that reach the heap sort |
+| `spec_popularity.py` | The popularity awards of a day (`ML_FameAwards_OnEvent`, all event types) vs production `popularity_awards_day` (`oracle_prod popularity`) on EditData captures with the runtime block (probe 77), as captured and with every player at 1,000 |
 
 ## Rules the runner enforces
 

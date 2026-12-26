@@ -2,7 +2,7 @@
 
 **Version:** 5 (approved by the owner 2026-12-08). Replaces v4 for active use; v4 and v3 stay unchanged as history.
 **Active product target:** macOS only.
-**Long-term platforms:** Windows, Linux, iOS/iPadOS, Android (deferred, section 18.3).
+**Platforms of the finished game (user, 2026-12-26):** Windows, macOS, Linux, Steam Deck, Android and iOS/iPadOS; others may follow (work on them deferred, section 18.3).
 **Section numbers:** kept from v4 wherever the content survived, because `CLAUDE.md`, the plans and the seeds cite them (2, 7.5, 9.3, 10.4, 10.5, 17, 18.2a, 18.5). New material is added at the end of a section (7.6, 5.1, 10.7, 10.8, 18.6 to 18.11).
 
 **Precedence (owner decision 2026-11-29, unchanged).**
@@ -244,7 +244,7 @@ Closer to the league goals; FootballLife research is a lead only. The list of co
 ## 10. Track C: the portable engine host
 
 ### 10.1 Platform choices
-C++20 and CMake, one tree. **SDL3** (including its GPU API) for window, input, audio device and rendering; shaders written once and cross-compiled. Plain Lua 5.4 for mods (no LuaJIT in portable code; iOS forbids JIT). Platform order: **macOS now**; others after a playable Mac release. Only macOS builds are mandatory; optional cross-compile checks never block Mac milestones.
+C++20 and CMake, one tree. **SDL3** for window, input, audio device and platform services is the present candidate and in use in the host. **The renderer is not chosen** (user, 2026-12-26): candidates are bgfx and the GPU API of SDL3, decided by a bounded technical evaluation at the presentation milestone; until then neither is integrated and no graphics development begins. Shaders written once and cross-compiled. Plain Lua 5.4 for mods (no LuaJIT in portable code; iOS forbids JIT). Platform order: **macOS now**; others after a playable Mac release. Only macOS builds are mandatory; optional cross-compile checks never block Mac milestones.
 
 ### 10.2 Layering and the portability contract
 ```
@@ -265,6 +265,7 @@ Rules:
 4. No game data in the repo; the host takes an install path and mounts it through the VFS. File handling, paths, threading, data representation and endian handling are portable; platform storage, graphics and packaging live in adapters.
 5. Executable-derived tables are read from the owner's pinned exe as a file (never executed), only after the hash check; any other exe (including a patched one) yields incomplete tables and fails closed. Values are never copied into `src/`.
 6. No platform work (iPad provisioning, simulator errors, Android packaging, Linux/Windows graphics) is spent before milestone 13.
+7. **Room for the later choice of renderer (user, 2026-12-26):** Master League and match engine know no rendering, window, input or audio library and run headless. They hand out plain data (state, events, positions, times), never handles, colours, shaders or draw calls. No type of a candidate library appears outside `src/platform/`, and nothing in S2 or in the match engine may assume one graphics interface, a desktop, a mouse, a screen size or a writable folder beside the program.
 
 ### 10.3 Data formats (shared with Track A)
 | Format | Starting point | Status |
@@ -315,7 +316,7 @@ Rendering the original PES 2021 menus is required; the project does not replace 
 
 ### 10.8 Save/load and deterministic continuation (Gate E requirement)
 - The host has its own versioned native save of `ml::World` plus generator state, not the game's EditData. Two kinds: a career save (persistent state, fresh-process values for non-persistent layers) and a full session snapshot (everything).
-- Each persistent-state change raises the save version. **Older versions are refused; there is no migration yet** (a migration policy is an obligation before playable acceptance).
+- Each persistent-state change raises the save version. **Saves from version 38 on load in every later version** (S2 package A; the steps for a change of the format stand in `src/game/ml/world_save.h`, a stored sample of each version is a test); older ones are refused.
 - State-hash coverage: every World field enters the state hash (or is explicitly declared non-persistent); size guards fail the build when a struct changes.
 - Required tests: session-snapshot tests (save at day N, load, continue, compare the step trace and state with the uninterrupted run); career-restart tests; state-hash coverage tests; save inside a transactional scope once such scopes exist (10.7).
 - In-process career load and load-after-restart are different cases; each needs its own verification. Physical save-file integration and host boot seeding are open obligations (18.2, handoff).
@@ -417,10 +418,10 @@ Gates A, D and E come before and with the Master League UI. Gates B and C come b
 - **Gate D, milestone 8, host data: met for tested scope.** Host-owned players, teams, competitions and a new Master League world constructed from installed data via the VFS, with no captured snapshot; unsupported data or leagues recorded, not invented. Two parts:
   1. **Exe tables:** Master League rules that are in no data file (development tables, renewal years, draw-pot slots, kick-off table, calendar and duty dates) are read from the owner's pinned exe as a file; hash check first, fail closed (10.2 rule 5).
   2. **New-career construction:** how the game sets up a new career is read statically and checked against fresh captures; both start types (Club Team Lineup and Original Lineup) are constructed by one constructor. Paths that reach unported setup branches raise an explicit constructor issue (no silent default).
-- **Gate E, milestone 9a, Mac management UI:** the original menus (10.6; 9b and 9c first) on macOS: club and league selection for all actually supported data; career creation, squad, fixtures, results, tables, transfers, contracts, advancing days and seasons, save/load, reproducible state. Until milestone 11, simulated user matches are labelled headless. Save/load uses the host save (10.8); loading reproduces the same following days as never having saved. Gate E includes the **management lifecycle** (decision 2026-12-01): club change, accepting and resigning a national-team job, and holding both jobs at once, each verified end to end (UI action, World state, the systems that read it, save/load, multi-season run) against an original-game capture of the same action. **Status: only the club job is modelled; none of the three is verified; a system that meets an unmodelled job state reports it as unsupported.** Further obligations are listed in the handoff (user lifecycle of offers and negotiations, physical save integration, save migration, idle-user invariants, unsupported gates).
+- **Gate E, milestone 9a, Mac management UI:** the original menus (10.6; 9b and 9c first) on macOS: club and league selection for all actually supported data; career creation, squad, fixtures, results, tables, transfers, contracts, advancing days and seasons, save/load, reproducible state. Until milestone 11, simulated user matches are labelled headless. Save/load uses the host save (10.8); loading reproduces the same following days as never having saved. Gate E includes the **management lifecycle** (decision 2026-12-01): club change, accepting and resigning a national-team job, and holding both jobs at once, each verified end to end (UI action, World state, the systems that read it, save/load, multi-season run) against an original-game capture of the same action. **Status (2026-12-26): all three are in the port since S1e and checked against captures and the original's own code (`docs/s1e-closure-report.md`); the UI action is still missing, and a dismissal has not been seen in the running game.** Further obligations are listed in the handoff (user lifecycle of offers and negotiations, physical save integration, save migration, idle-user invariants, unsupported gates).
 
 ### 18.2a Stage sequence
-Order (user definitions, `docs/ml-constructor-plan-2026-11-20.md` section 38; S1e added 2026-12-03): **S1a, S1b, T7, S1c, S1d, S1e, S2, UI, ME** (T7 split from S1b by the user on 2026-12-23). Independent S1c, S1d or S1e research may start when S1b is blocked on captures.
+Order (user definitions, `docs/ml-constructor-plan-2026-11-20.md` section 38; S1e added 2026-12-03): **S1a, S1b, T7, S1c, S1d, S1e, S2, MD1, UI, ME** (T7 split from S1b by the user on 2026-12-23; MD1 added on 2026-12-26; the match engine's slices run beside the other stages). Independent S1c, S1d or S1e research may start when S1b is blocked on captures.
 
 | Stage | Scope | Status |
 |---|---|---|
@@ -430,9 +431,10 @@ Order (user definitions, `docs/ml-constructor-plan-2026-11-20.md` section 38; S1
 | **T7** | The computer clubs' original transfer search as the default (guide 18.8 criteria A1-A8, unchanged); `ml::career_options` switches it on | **Done: approved by the user and closed on 2026-12-23** with three accepted limits. Result, limits and evidence: `docs/t7-checklist.md` |
 | **S1c** | Remaining compatibility shortcuts and lower-priority rows (the S1b P2 rows and `shortcut:` markers S1b does not close); each is replaced by an executable-derived rule or kept with a stated reason (unreachable on vanilla data, policy, no reference). Also handed over: the S1b items of `docs/s1b-obligations.md` (first section), the club ranking rebuild and the Football Life 2027 competition faults | **Done: accepted and closed 2026-12-24** (packages A to E merged, chain on master green). State per criterion and accepted limits: `docs/s1c-plan.md` section 7 |
 | **S1d** | News, messages and narrative: inventory, message store as World state, event generation, lifecycle, text, owner meetings (N0-N5, 18.10; the dismissal of N5 is part of S1e since the approved plan of 2026-12-24) | **Done: closed 2026-12-25** (packages A to G merged, chain on master green; closing approved by the user in advance on that condition). Criteria, limits and evidence: `docs/s1d-closure-report.md`; plan: `docs/s1d-plan.md` |
-| **S1e** | Management lifecycle (L0-L5, 18.10), after S1d; also the dismissal, the coach market, the emergency signing and the rows S1D-1, S1D-6, S1D-9 (coach of the year) and S1D-12 of `docs/s1b-obligations.md` | **Plan written, waits for the user's approval**: `docs/s1e-plan.md` |
-| **S2** | Architecture and quality audit, list below; host integration handed over from S1b: career creation in the program itself, physical save files, restart, migration of old saves | **Not started** |
-| **UI** | Milestones 9b, 9c, 9a (10.6) | **Partly researched** (9b rendering basics); the stage follows S2, and further UI work is sequential task switching (10.6) |
+| **S1e** | Management lifecycle (L0-L5, 18.10), after S1d; also the dismissal, the coach market, the emergency signing and the rows S1D-1, S1D-6, S1D-9 (coach of the year) and S1D-12 of `docs/s1b-obligations.md` | **Done: closed 2026-12-26** (packages A to G merged, chain on master equal to the approved references). Criteria, limits and evidence: `docs/s1e-closure-report.md`; plan: `docs/s1e-plan.md`. A dismissal in the running game stays to be seen (S1E-6) |
+| **S2** | Architecture and quality audit, list below; host integration handed over from S1b: career creation in the program itself, physical save files, restart, migration of old saves | **In work** since 2026-12-26: packages A to G, `docs/s1-assessment-2026-12-26.md` section 6 |
+| **MD1** | First joint step, right after S2 (user, 2026-12-26; 18.15): a career reaches its match day, hands both teams to the match through `docs/ml-me-interface.md` and takes the result back into table, news, fitness, statistics and finances. The match in the middle is a placeholder at first: the reconstructed simulation of results gives the score and the events, a plain test view shows what the match engine can really do by then. Plan with hours and criteria before it starts | **Planned**, not started |
+| **UI** | Milestones 9b, 9c, 9a (10.6); study of the original's graphics: `docs/presentation-plan.md` | **Partly researched** (9b rendering basics); the stage follows S2, and further UI work is sequential task switching (10.6) |
 | **ME** | Milestones 10-12 with referee milestones 6 and 7; detailed subsystem planning required first and deferred; its first step is the enrichment review and source decision of 18.13 step 7 | **Not started**. A static feasibility spike found no blocker: the match engine's parameters are data-driven and the relocated bodies reached are mostly ordinary; protection density of the per-frame update is **unknown** (hypothesis, direct edges only) |
 
 **S2 scope:** open items of the 2026-11-18 audit (its sections 10.2-10.4) and the 2026-12-01 audit; duplicated CMake compilation (shared code in suitably scoped static libraries); CMake structure; machine-specific defaults (absolute paths, `PES_DATA` and `PES_PRIVATE` defaults, the pesrecomp venv path) replaced by portable discovery with overrides; headless build and test without SDL, display or game data (game-data tests clearly skipped, never silently); the optimised verification workflow and byte-identical results preserved; five-season idle-user audit as a tracked run; machine-readable progress reporting; `run_audit()` process state; one owner and one writer per persistent World component; `MlTables` split before ME; one read-only player view and one match-result type before ME; `shortcut:` debt that S1c left, with reasons. Also in S2 (decompiler tooling): the shared query wrapper, type propagation from seeds into both databases, RTTI-derived class candidates reviewed into seeds.
@@ -476,6 +478,7 @@ PS4 readings are a fourth source with their own confidence (8.1).
 
 **Methodology**
 - Focused tests while developing. **Gates once per integration (merge), not per edit:** full ctest (no unexpected skips), the five-season audit with step trace, the idle-user audit, naming coverage; compare metrics, log, state and steps against the approved baseline (`private-reference/remediation/gates.sh`, optimised build directory). Do not build in the gate build directory while gates run.
+- **After every merge** (user, 2026-12-26): the light checks (`src/tools/light_checks.sh`: build, unit and naming tests, names, dashboard, handoff), and the full pass again unless `src/tools/same_inputs.py compare` proves by hashes that every input of the merged tree equals the inputs of a green pass (program, tests, captures, game files, scripts, compiler). `same_inputs.py record` runs before and after each full pass. Nobody decides this by judgement; anything the script does not know counts as different.
 - Report passed, failed and skipped separately; tracked known failures are listed apart and never hidden; a required gate never silently skips.
 - **Multi-seed spreads:** where a distribution is compared with the original, run 10 seeds from the same start and report each result, min, max, mean, median and standard deviation. The spread is the reconstruction's own variability and is **never presented as the game's variability**. Day-to-day variation inside one game run is not run-to-run variation. Independent original-game runs from the same state are consolidated into VM captures; without them acceptance is **provisional** and the limitation is stated. No invented confidence and no universal tolerance.
 - **Multi-season audits** (standard and idle) check invariants: no new invariant category, no duplicate squad membership, no orphan records, no squad above the game's limits. Pre-existing exceptions are documented apart; unsupported-path reports are kept apart from failures.
@@ -629,3 +632,25 @@ control `libpes_game.a` and left every gate output identical (FINDINGS "session 
    original uses `sd` instructions; conversions as the original (`cvttss2si` = truncation toward zero, `cvtss2si` = current rounding).
 5. **Rounding mode:** round to nearest even (the default); nothing changes MXCSR or the C rounding mode.
 The per-file `#pragma STDC FP_CONTRACT OFF` lines stay as documentation of the steps they protect.
+
+### 18.15 Progressive playable integration and human acceptance (user, 2026-12-26)
+Aim: faults between the parts of the game and faults of play are found when a part is joined, not when the whole game is put together. Applies to every plan written after S2 and slice B of the match engine; neither of these is extended by it.
+
+**Four dimensions of acceptance, reported apart:**
+
+| Dimension | Question | Shown by |
+|---|---|---|
+| Automated correctness | does it do what its tests say, every time? | ctest, gates, replays |
+| Fidelity | does it do what PES 2021 does? | static reading, oracle, captures (18.6) |
+| Integration | do the parts work together over real transitions? | one run through all parts involved, without data made up between them |
+| Play | can the user do what the milestone promises, and does it play like the original? | a human test with a recorded verdict |
+
+None stands in for another. **Fidelity is the first standard:** an impression of the user ("too slow", "too easy") starts a comparison with the original. If the port equals it, it stays; if not, it is a fault. Nothing is tuned by feeling.
+
+**Human tests.** A task list of 15 to 30 minutes, written before the test: what to do, what to look at, what is a placeholder. Verdict, date, version and findings go into `docs/playtests.md`. A milestone without anything visible (a build package, a change of structure) is tried by a short replay of the last playable state. The user's time is asked for in fixed appointments, not for errands a script can do.
+
+**Problems found in play.** Where practical, a playable program can write down what is needed to repeat a problem: state at the start, seeds of all generators, the sequence of inputs, version of the program. A finding is repeated first, then compared with the original, then repaired; a confirmed fault becomes an automated regression test where practical, made from that record.
+
+**Temporary presentation.** Only for the match and for test views; menus are recreated from the original at once. Light (plain shapes, numbers), reusable for every slice, and drawn from the engine's real state through a read-only view. It computes nothing that belongs to the game, and it does not decide the choice of a renderer (10.2 rule 7).
+
+**Placeholders.** A part that stands in for something not yet reconstructed. It is called placeholder in its name, in the program's output and in documents; it lives apart from reconstructed code; it never counts as reconstructed, ported or verified. Its row in `docs/s1b-obligations.md` section 10 names what it replaces and which milestone removes it. A milestone does not close while a placeholder it should have replaced is still there; keeping one longer is the user's decision.

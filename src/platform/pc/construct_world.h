@@ -100,6 +100,9 @@ struct CareerSettings {
   // "Stops during transfer window" (dword +0x1789480, World::transfer_stops): menu choices 0, 31 (Never), 1 (Every day), 5 (Every 5
   // days); the reset's 0 is the default. Another value is refused (a constructor issue).
   uint32_t stops = 0;
+  // the manager's nationality (word +0x1789464, the creation menu): his own national team may offer him the post; default: none chosen.
+  // Last member: callers give coach, budget level and slots by position
+  uint16_t nationality = pes::ml::kNoCountry;
 };
 
 // club: Team.bin id of the user club. seed: the clock seed word the generator starts from at MLSetup_Run (ml::creation_generator; the

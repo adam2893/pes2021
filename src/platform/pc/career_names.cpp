@@ -12,12 +12,13 @@ namespace pes::platform {
 
 using pes::ml::TextValue;
 
-std::string date_text(uint32_t date) {
-  if (date == 0 || pes::ml::is_invalid_date(date)) return "-";
+std::string date_text(pes::ml::view::Day day) {
+  if (!day) return "-";
   char b[24];
-  std::snprintf(b, sizeof b, "%04u-%02u-%02u", date & 0xFFFF, date >> 16 & 0xFF, date >> 24);
+  std::snprintf(b, sizeof b, "%04d-%02d-%02d", day.year, day.month, day.day);
   return b;
 }
+std::string date_text(uint32_t date) { return date_text(pes::ml::view::day_of(date)); }
 
 std::string money_text(int64_t hundreds) {
   std::string s = std::to_string(std::abs(hundreds * 100));
@@ -92,8 +93,8 @@ std::string CareerNames::player(const pes::ml::World& w, uint32_t index) const {
 
 std::string CareerNames::team(uint32_t handle) const {
   if (handle == 0xFFFFFFFFu) return "-";
-  const auto it = teams_.find(handle >> 14);
-  return it == teams_.end() || it->second.empty() ? "team " + std::to_string(handle >> 14) : it->second;
+  const auto it = teams_.find(pes::ml::view::team_id(handle));
+  return it == teams_.end() || it->second.empty() ? "team " + std::to_string(pes::ml::view::team_id(handle)) : it->second;
 }
 
 std::string CareerNames::competition(int reg) const {
@@ -117,16 +118,16 @@ std::string CareerNames::value(const pes::ml::World& w, const TextValue& v, cons
   switch (v.kind) {
     case TextValue::Kind::Coach: return manager;
     case TextValue::Kind::Player: {
-      if (players.size() < 2) return player(w, uint32_t(v.value & 0xFFFF));
+      if (players.size() < 2) return player(w, pes::ml::view::player_of(v.value).value_or(UINT32_MAX));
       std::string all;
-      for (const uint64_t p : players) all += (all.empty() ? "" : ", ") + player(w, uint32_t(p & 0xFFFF));
+      for (const uint64_t p : players) all += (all.empty() ? "" : ", ") + player(w, pes::ml::view::player_of(p).value_or(UINT32_MAX));
       return all;
     }
     case TextValue::Kind::Team: return team(uint32_t(v.value));
     case TextValue::Kind::Competition: return competition(int(v.value));
     case TextValue::Kind::Number: return std::to_string(int64_t(v.value));
     case TextValue::Kind::Money: return money_text(int64_t(v.value));
-    case TextValue::Kind::Month: return kMonths[std::clamp(int(v.value >> 16 & 0xFF), 1, 12) - 1];
+    case TextValue::Kind::Month: return kMonths[std::clamp(pes::ml::date_month(uint32_t(v.value)), 1, 12) - 1];
     case TextValue::Kind::Date: return date_text(uint32_t(v.value));
     case TextValue::Kind::Text: return line(w, {uint32_t(v.value), {{TextValue::Kind::Number, v.value >> 32}}}, manager);
     case TextValue::Kind::None: break;

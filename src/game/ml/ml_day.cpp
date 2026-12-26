@@ -46,6 +46,7 @@
 #include "ml/deadline_day.h"
 #include "ml/dev_pass.h"
 #include "ml/manager_posts.h"
+#include "ml/match_exchange.h"
 #include "ml/regulation_queries.h"
 #include "ml/renewal.h"
 #include "ml/season_build.h"
@@ -723,18 +724,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       sh.user_match = sh.cpu && his_match;
       sa.user_match = sa.cpu && his_match;
       const auto out = pes::match::sim_cpu_match(sh, sa, m.rules, t.rating, rng, et_away);
-      m.home_goals = out.goals.home;
-      m.away_goals = out.goals.away;
-      m.goals = out.goals;
-      for (int k : out.xi_home) m.lineup[0].push_back(h->roster[size_t(k)]);
-      for (int k : out.xi_away) m.lineup[1].push_back(a->roster[size_t(k)]);
-      for (const auto& [side, tm, xi, stats] : {std::tuple{0, h, &out.xi_home, &out.stats_home}, std::tuple{1, a, &out.xi_away, &out.stats_away}})
-        for (size_t k = 0; k < xi->size() && k < 17; ++k) {
-          const uint32_t idx = tm->roster[size_t((*xi)[k])];
-          const auto& s = (*stats)[k];
-          m.result[size_t(side)][k] = {uint64_t(w.players[idx].id30) << 32 | idx, 90, s.rating, true, s.goals, s.assists, s.role};
-        }
-      m.has_result = true;
+      store_report(w, m, simulated_report(out, *h, *a));
       // shortcut: the final XI stands for the entries flagged as played; players substituted off are not tracked.
       for (const auto& side : m.lineup)
         for (uint32_t idx : side) {

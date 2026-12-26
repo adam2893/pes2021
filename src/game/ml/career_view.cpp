@@ -1,0 +1,195 @@
+#include "ml/career_view.h"
+
+#include <algorithm>
+#include <map>
+
+#include "ml/career_values.h"
+#include "ml/date.h"
+#include "ml/ml_day_internal.h"
+#include "ml/user_offer.h"
+#include "ml/user_tracker.h"
+#include "scout/day_calendar.h"
+
+namespace pes::ml::view {
+namespace {
+
+Position position_of(int code) { return code >= 0 && code <= int(Position::CF) ? Position(code) : Position::GK; }
+bool over(const Match& m) { return m.played || m.recorded; }
+
+// The last round of each negotiation of a talk, with its contract.
+struct Term { const Contract* contract; const Round* round; };
+std::vector<Term> last_terms(const World& w, const TrackerSlot& s) {
+  std::vector<Term> out;
+  for (const Negotiation& n : s.negotiations)
+    if (!n.rounds.empty())
+      if (const Contract* c = find_contract(w.deals.station, n.rounds.back().contract)) out.push_back({c, &n.rounds.back()});
+  return out;
+}
+
+}  // namespace
+
+Day day_of(uint32_t date) { return is_invalid_date(date) || !has_date(date) ? Day{} : Day{date_year(date), date_month(date), date_day(date)}; }
+
+uint32_t team_id(uint32_t team) { return team >> 14; }
+
+uint32_t team_with_id(const World& w, uint32_t id) {
+  for (const Team& t : w.teams) if (team_id(t.handle) == id) return t.handle;
+  return kNoTeam;
+}
+
+bool exists(const World& w, uint32_t player) { return player < w.players.size() && w.players[player].id30 != 0 && w.dev[player].present; }
+
+PlayerView player_view(const World& w, const MlTables& t, uint32_t player) {
+  const Player& p = w.players.at(player);
+  PlayerView v;
+  v.player = player;
+  v.id = p.id30;
+  v.age = p.age & 0xFF;
+  v.position = position_of(w.dev[player].f[0]);
+  v.rating = offer_rating13(w, t, player);
+  v.condition = p.cond;
+  v.stamina = p.stamina;
+  v.morale = p.morale;
+  v.days_injured = p.days_out;
+  v.team = p.team0;
+  if (on_loan(p)) v.loan = PlayerView::Loan{p.loan_owner, day_of(p.loan_end)};
+  v.contract_until = day_of(contract_date(p));
+  v.salary = p.wage;
+  v.value = record_value(w, t.rating, player);
+  v.on_transfer_list = transfer_listed(p);
+  v.on_loan_list = loan_listed(p);
+  v.ends_career = ml::ends_career(p);
+  std::copy_n(w.dev[player].f.begin(), v.fields.size(), v.fields.begin());
+  return v;
+}
+
+TeamView team_view(const World& w, uint32_t team) {
+  TeamView v;
+  const Team* t = w.team_of(team);
+  if (!t) return v;
+  v.team = t->handle;
+  v.id = team_id(t->handle);
+  v.national = t->national;
+  v.managed = t->handle == w.manager_club || t->handle == w.national_job;
+  v.country = t->country;
+  v.stadium = t->stadium;
+  v.squad = t->roster;
+  for (size_t k = 0; k < v.formation.size(); ++k) v.formation[k] = position_of(t->pos[k]);
+  for (size_t k = 0; k < v.places.size(); ++k) v.places[k] = t->slots[k] < t->roster.size() ? t->slots[k] : -1;
+  v.captain = t->captain < t->roster.size() ? t->captain : -1;
+  return v;
+}
+
+std::vector<PlayerView> squad_view(const World& w, const MlTables& t, uint32_t team) {
+  std::vector<PlayerView> out;
+  if (const Team* x = w.team_of(team)) for (const uint32_t p : x->roster) out.push_back(player_view(w, t, p));
+  std::stable_sort(out.begin(), out.end(), [](const PlayerView& a, const PlayerView& b) { return a.position < b.position; });
+  return out;
+}
+
+MatchView match_view(const Match& m) {
+  MatchView v;
+  v.match = m.record;
+  v.competition = m.reg;
+  v.day = day_of(m.date);
+  v.hour = m.hour;
+  v.minute = m.minute;
+  v.home = m.home;
+  v.away = m.away;
+  v.over = over(m);
+  if (v.over && m.home_goals >= 0) {
+    v.goals = m.goals;
+    v.goals->home = m.home_goals;
+    v.goals->away = m.away_goals;
+  }
+  v.stadium = m.venue;
+  v.night = m.night;
+  return v;
+}
+
+std::vector<MatchView> manager_matches(const World& w, bool past) {
+  std::vector<const Match*> found;
+  for (const Match& m : w.matches)
+    for (const uint32_t team : {w.manager_club, w.national_job})
+      if (team != kNoTeam && (m.home == team || m.away == team) && over(m) == past) { found.push_back(&m); break; }
+  std::stable_sort(found.begin(), found.end(), [](const Match* a, const Match* b) { return day_number(a->date) < day_number(b->date); });
+  std::vector<MatchView> out;
+  for (const Match* m : found) out.push_back(match_view(*m));
+  return out;
+}
+
+std::vector<int> club_competitions(const World& w) {
+  std::map<int, int> n;
+  if (w.manager_club != kNoTeam)
+    for (const Match& m : w.matches) if (m.home == w.manager_club || m.away == w.manager_club) ++n[m.reg];
+  std::vector<int> out;
+  for (const auto& [reg, _] : n) out.push_back(reg);
+  std::stable_sort(out.begin(), out.end(), [&](int a, int b) { return n[a] > n[b]; });
+  return out;
+}
+
+CalendarView calendar_view(const World& w) {
+  CalendarView v;
+  v.today = day_of(w.date);
+  std::vector<std::string> issues;
+  v.transfer_window = pes::scout::DayCalendar(w, false, issues).window_open(w.date);
+  v.deadline_hours = w.deadline_hours;
+  if (!w.job.dismissed)
+    for (const MatchView& m : manager_matches(w, false)) if (m.day == v.today) { v.match = m; break; }
+  return v;
+}
+
+TalkView talk_view(const World& w, TalkKind kind, size_t slot) {
+  const uint8_t own_round = kind == TalkKind::Sale ? 2 : 1;
+  const TrackerSlot& talk = w.deals.lists[size_t(kind)].at(slot);
+  TalkView v;
+  v.kind = kind;
+  v.slot = slot;
+  v.player = slot_subject(w.deals.station, talk);
+  const auto all = last_terms(w, talk);
+  bool refused = false, agreed = true, settled = true, own = false, theirs = false;
+  v.can_accept = !all.empty();
+  for (const auto& [c, round] : all) {
+    settled = settled && c->status >= 4;
+    if (!is_invalid_date(c->status_date)) v.from = day_of(c->status_date);
+    refused = refused || c->status == 2;
+    agreed = agreed && c->status >= 3;
+    if (c->status == 1) (round->kind != own_round ? theirs : own) = true, v.until = day_of(round->date_b);
+    v.can_accept = v.can_accept && (c->status == 3 || (c->status == 1 && round->kind != own_round));
+    TalkView::Terms x;
+    using Says = TalkView::Terms::Says;
+    x.says = c->status == 2 ? Says::Refuses : c->status >= 3 ? Says::Agrees : round->kind == own_round ? Says::Own : Says::Offers;
+    x.contract = c->id;
+    x.mark = uint64_t(c->serial) << 32 | uint32_t(c->id) << 8 | c->status;
+    x.personal = c->kind != kContractTeam;
+    x.other = kind == TalkKind::Sale ? c->buyer : x.personal ? kNoTeam : uint32_t(c->subject);
+    if (x.personal) {
+      x.contract_until = day_of(c->end);
+      x.salary = c->wage;
+      x.release_fee = c->offer_value;
+      std::copy(c->options.begin(), c->options.end(), x.bonuses.begin());
+    } else {
+      x.fee = c->fee;
+      x.loan_until = day_of(c->loan_date);
+      for (const uint64_t m : c->members) x.exchange.push_back(uint32_t(m & 0xFFFF));
+      if (c->buyout) x.option_to_buy = c->buyout->value;
+      if (c->resell) x.resale_share = c->resell->value;
+    }
+    v.terms.push_back(std::move(x));
+  }
+  v.state = all.empty() ? TalkState::Over : settled ? TalkState::Settled : refused ? TalkState::Refused : agreed ? TalkState::Agreed
+            : own ? TalkState::WaitsForAnswer : theirs ? TalkState::WaitsForManager : TalkState::Open;
+  return v;
+}
+
+std::vector<TalkView> talks(const World& w, TalkKind kind) {
+  std::vector<TalkView> out;
+  for (size_t slot = 0; slot < w.deals.lists[size_t(kind)].size(); ++slot) out.push_back(talk_view(w, kind, slot));
+  return out;
+}
+
+std::optional<uint32_t> player_of(uint64_t ref) {
+  return ref >> 32 ? std::optional<uint32_t>(uint32_t(ref & 0xFFFF)) : std::nullopt;
+}
+
+}  // namespace pes::ml::view

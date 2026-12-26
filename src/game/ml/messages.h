@@ -138,6 +138,8 @@ void user_club_move(World& w, const UserMoveRecord& m, DealsReport* r = nullptr)
 // first slot about him decides, by its last rounds (0x140EE61B0): a contract that is in force or unset does not count. Without a slot: a
 // kTalksEndedByUser or kTalksClosed record about him and that list.
 bool negotiation_alive(const World& w, size_t list, uint32_t player);
+// Its value 8: the first slot about him is agreed, or accepted in the round the manager decides; only the last word is missing.
+bool negotiation_agreed(const World& w, size_t list, uint32_t player);
 
 // kBigTransfer for a move between other clubs of a player of class 6 or more.
 void big_transfer_message(World& w, uint32_t player, uint32_t from, uint32_t to, bool loan);

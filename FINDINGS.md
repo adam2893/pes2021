@@ -9893,3 +9893,46 @@ Question: a career save leaves out what the original keeps for the life of its p
 - Method: assembly, direct callers and a scan of the ordinary code for references to the four addresses (`private-reference/s2a/riprefs.py`). References inside protected sections were counted, not read, so a writer there would be missed; hence probable. No capture; one is listed as optional.
 - State that the port does not know of would be missed too: this compares the known process state only.
 - Cross-platform: `ps4ref.py win` has no pair for 0x1415870F0, 0x140EC27A0, 0x140F283B0 and 0x140E83E50; the Windows assembly is short and clear, so no targeted PS4 work.
+
+## 2026-12-26 (session 149): S2 package B, a career played by typed commands (Track C, with Track B readings)
+
+### The program
+
+- `pes_host --data <Data folder> --career`: create, play, save and load a career by typing, or from a file with `--script`. Commands and launch: `docs/career-program.md`. The program holds no rules; it calls the functions of the career code (`src/platform/career_cli.{h,cpp}`) and opens neither window nor sound.
+- One order of work for a career that is played, in one place (`src/game/ml/career.{h,cpp}`): the scene of the day, then the manager's commands, then the next stop. The audits keep their own loop; the comparison below ties the two together.
+- **Acceptance 1, typed equals tested:** the audits write a career down as the commands a person would type, with the fingerprint of the whole state at every stop; typed into the program every fingerprint has to agree (`private-reference/s2b/typed.sh`, `typed_dismissal.sh`).
+  - Career defaults, five seasons: 1,076 fingerprints, 0 different; the audit's own states equal fd9.
+  - A manager who takes every post offered (`every`), five seasons: 1,096 fingerprints, 0 different; states equal mp2.
+  - The third reference career, `dism`, adds nothing: without a seed no dismissal happens in it, its states and its commands are those of the career defaults (found here; the seeded `dism7` holds dismissals, but its seed is set after the creation and cannot be typed).
+  - A career with a dismissal (created with seed 7; dismissed on 26 June 2022, the scene and the next club carried out), five seasons: 1,076 fingerprints, 0 different. No reference exists for this career; compared are audit and program.
+  - A career with the commands of a manager from 1 July 2020 to 2 January 2022 (test `career_typed`): 298 stops, 0 different.
+  - No fingerprint on 1 July: the audit reads the state after the day has filled the calendar again, the program before; the next stop compares.
+- **Acceptance 2, every command reachable, refusals with their reason:** in the career of `career_typed` 261 commands were carried out and 31 refused (buy, loan, exercise, counter, accept, renew, list, train, skill, scout, answer, ask, take); test `career_program` types every command of the program's list at least once, talks from the offer to their end among them. A refusal shows the sentence of the installed game for the original's code. What the original offers and the career code does not have is register row S2-B-3.
+- **Typing** (`src/platform/line_input.{h,cpp}`): history, line editing and Tab over the system's libedit, only in a terminal and only when the build finds it; scripts and pipes read plain lines.
+- **Log of a typed session** (`src/platform/session_log.{h,cpp}`): a script for the same program, with commands as typed and one JSON object per comment line for version, commit, hashes of the database files, settings, saves, loads, refusals, errors and rules not built. One number (`chance`) starts everything a session leaves to chance; after each command that can change the career the log holds its fingerprint. A session typed in, with a second one that carries on from its save, repeats exactly from the two logs; a log with another `chance` is noticed at its first fingerprint (test `career_program`).
+- **Two faults of the program that the comparison and the test by hand found:**
+  - A new career went on without the computer clubs' player index until its first step; the original has it as soon as the career is entered (probe 89). A command before the first step would have been seen by the clubs. Now built for every career that is opened, new or loaded.
+  - `accept` made terms final that the other side had refused. The command itself does not look; that the original's menu offers it only for terms agreed to or put forward by the other side is an inference from the states, not read (guess). The program now follows it.
+- Cross-platform: the program is our own; the readings below are Windows only.
+
+### Refusals of the original for renewals and new offers (static, probable)
+
+- `UI_TransferOffer_PreCheck` (0x140EE44E0) was ported for new offers in session 127. Now also its branches for a renewal and for a changed offer: codes 9, 7, 12, 13, 16 and 22 for a renewal, 23 after three rounds, and the hours of the deadline day. The numbers of the sentences shown with a code are the original's; code 16 has none. Code 18 names two values, 5 and 6: one decompiler shows only one, the assembly shows both.
+- A renewal is refused while talks about the same player are at the point where the manager decides: state 8 of `UserClubTracker_TalksState` (0x140EE61B0), asked beside `UserClub_NegotiationAlive` (0x140EE7440).
+- Not ported: the second sentence of code 5.
+
+### Training and scouts set by hand (static, probable)
+
+- **Training kind:** the menu's commit (0x140B38A60) takes the kind of the chosen row (0x140B38380, table 0x14269C960) and stores it at the player's entry +0xF8 (0x140B390F0). A way to a playing style is offered only to a player who can play one of its positions: 0x141534A60 over the table 0x142983D90, 156 rows of kind and position field. Focused training is kind 0x16 with five points over seven areas (0x140B38C70; texts at 0x14269C928); the points left stand at +0x103.
+- **Scouts:** the menu (opened by 0x140B68AD0) writes one scout's orders in 0x140B685D0: active or not, kind of player, position, region, way of searching, budget; tables 0x1426A6670, 0x1426A66D0, 0x1426A6D58 and 0x1426A6660. A change sets the day of the last report to today, so the search starts again. It also raises a message to the menu (0x140FF54D0), which has no effect in the career that we know of.
+- **Names of abilities and skills:** `PlayerField_NameText` (0x1415132B0) gives a text number for each of the 108 fields of a player; ported as a list. The table of trainable skills (0x1428C2EB0) holds all 48 fields from 60 to 107; which of them the original's menu shows is not read.
+- Compared with the running original: not yet. The stored forms are those that the captures show in entries made by the game itself.
+- Cross-platform: small writers behind Windows menus, unambiguous in the assembly; the PS4 program was not consulted.
+
+### What the texts of the story scenes name (static, probable; corrects S1d package G)
+
+- **Chapter:** the heading of 86 scenes is "line of scenes : Chapter %d". The number is a constant at each of the 22 places that build it in 0x140F34EC0 (assembly); the reading of S1d had lost it. 26 scenes are chapter 1, 36 chapter 2, 24 chapter 3.
+- **Competition:** `Scenario_SceneText_LoadRecord` (0x140F44B30) takes the competitions of the record; when it holds none, a rule by scene for the talks about the season's objective (7 to 15, 17 to 19, 22, 23, 26, 27, 152): the league, the national cup (0x141542D30), the final stage of the continental cup the club is in (0x140F44000) or could reach (0x140F446C0), the division above (0x141546690, row +0x7C), the upper phase of a split league (0x141546710, period 13), the regulation of period 23 (0x1414CCE30) or the promotion play-off (0x1415437A0). Port: `scene_competitions`.
+- **Second question:** the scenes 0 to 5, the first press conference, have a second question with three answers (lines 1 and 8 to 13). Which of the two answers the record keeps, and whether the other changes anything, is not read; the program takes the answer to the first and says that the second is not built (S2-B-1).
+- Evidence: test `career_texts` (every scene has all its texts in four languages); the scenes 2, 9, 34 and 43 seen in the program. Not compared with the running original.
+- Cross-platform: a switch complete in one decompile and clear in the assembly; the PS4 program was not consulted.

@@ -74,6 +74,15 @@ int training_default_kind(const pes::team::DevSamplePlayer& d, const TrainingTab
 bool training_init(World& w, uint32_t idx, const pes::team::SeasonDevTables& season_dev, const TrainingTables& tt, pes::competition::Xorshift128& rng,
                    std::string* issue);
 
+// The manager's choice of a training kind (0x140B390F0, called by the training menu 0x140B38A60; static): 0 balanced, 1 to 21 the way to a playing style.
+// The menu offers a style only to a player who can play one of its positions (0x141534A60). False without a change otherwise, or without an entry.
+bool training_kind_allowed(const World& w, uint32_t player, int kind, const TrainingTables& tt);
+bool set_training_kind(World& w, uint32_t player, int kind, const TrainingTables& tt);
+// Kind 0x16, focused training: up to five points on shooting, passing, dribbling, defence, speed, strength and goalkeeping (entry +0xFC, the points left
+// at +0x103; 0x140B38C70). False without a change for a negative number or more than five in all.
+inline constexpr int kFocusedTraining = 0x16, kFocusPoints = 5;
+bool set_focused_training(World& w, uint32_t player, const std::array<int, 7>& points);
+
 // The manager's choice of a skill to learn (World::TrainingEntry::skill; the menu 0x140C7AFD0 / 0x140BAD520 keeps one target in the squad): `field` 60..107,
 // or kNoSkill to stop. False without a change for a player who is not in the table or already has the skill (which skills the menu offers is not read).
 inline constexpr int kNoSkill = 0x6C;

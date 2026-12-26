@@ -127,6 +127,11 @@ int category(const Context& c) {  // 0 when none
   const auto it = std::find_if(std::begin(kCategories), std::end(kCategories), [&](int k) { return detail::in_category(c, {k}); });
   return it == std::end(kCategories) ? 0 : *it;
 }
+// 0x140F44000: the final stage of the continental cup his club plays in.
+uint16_t cup_finals(const Context& c) {
+  const int code = category(c);
+  return code == 2 ? 4 : code == 3 ? 6 : code == 8 ? 16 : code == 5 ? 10 : 0xFFFF;
+}
 bool any_cup_alive(const Context& c, SceneOutcome& o) {
   const int code = category(c);
   bool unknown = false;
@@ -291,10 +296,7 @@ bool first_conference(const Context& c, int id, SceneOutcome& o) {
     case 0:
     case 1:
       if (second || (club_band(c) == 0) != (id == 0) || squad != 0) return false;
-      if (id == 1) {
-        const int code = category(c);
-        o.record.regs[0] = code == 2 ? 4 : code == 3 ? 6 : code == 8 ? 16 : code == 5 ? 10 : 0xFFFF;
-      }
+      if (id == 1) o.record.regs[0] = cup_finals(c);
       o.record.teams[0] = c.club;
       return true;
     case 2: return !second && club_band(c) == 0 && squad == 1;
@@ -458,8 +460,7 @@ bool post_at_risk(const Context& c, int id, SceneOutcome& o) {
     constexpr int kOutInTheGroup = 10;
     const int groups = e.key == 3 ? continental_groups(c) : -1;
     if (groups < 0 || competition_place(c.w, groups, c.club) != kOutInTheGroup) return false;
-    const int cup = category(c);
-    o.record.reg = o.record.regs[0] = cup == 2 ? 4 : cup == 3 ? 6 : cup == 8 ? 16 : 10;  // 0x140F44000: the knockout stage he has missed
+    o.record.reg = o.record.regs[0] = cup_finals(c);  // the knockout stage he has missed
     return true;
   }
   const Match* last = record_of(c.w, c.w.job.last_match);
@@ -1095,13 +1096,45 @@ bool scene_ported(int id) {
   return std::any_of(std::begin(kGroups), std::end(kGroups), [&](const Group& g) { return id >= g.first && id <= g.last; });
 }
 
-SceneOutcome scene_test(const World& w, const MlTables& t, const ObjectiveMatch& match, int id) {
-  SceneOutcome o;
-  if (size_t(id) < w.scenes.size()) o.record = w.scenes[size_t(id)];
+static Context context_of(const World& w, const MlTables& t, const ObjectiveMatch& match) {
   const Team* club = detail::club_job_team(w);
   Context c{{w, t, match, w.date, club ? club->handle : kInvalidTeamHandle, nullptr}};
   c.league = league_of(c);
   c.league_words = reg_of(w, c.league);
+  return c;
+}
+
+std::array<uint16_t, 3> scene_competitions(const World& w, const MlTables& t, int id, const SceneRecord& r) {
+  constexpr uint16_t kNone = 0xFFFF;
+  if (r.regs[0] != kNone) return r.regs;
+  const ObjectiveMatch no_match{};
+  const Context c = context_of(w, t, no_match);
+  const uint16_t league = uint16_t(c.league);
+  const auto qualify = [&] {  // 0x140F446C0: the continental cup of the club's confederation
+    const int group = confederation_group(w, c.league);
+    return uint16_t(group == 0 ? 4 : group == 2 ? 16 : 10);
+  };
+  const auto division_above = [&] {  // 0x141546690, row +0x7C: the other end of the link +0x7E
+    const auto it = std::find_if(w.reg_words.begin(), w.reg_words.end(), [&](const auto& e) { return c.league_words && e.second.below == c.league; });
+    return it == w.reg_words.end() ? kNone : uint16_t(it->first);
+  };
+  switch (id) {
+    case 7: case 17: case 19: case 152: return {cup_finals(c), league, kNone};
+    case 8: return {qualify(), cup_finals(c), league};
+    case 9: return {uint16_t(national_cup(w, c.league)), qualify(), league};
+    case 10: case 13: return {qualify(), league, kNone};
+    case 11: case 15: case 18: case 22: case 26: return {league, kNone, kNone};
+    case 12: return {division_above(), league, kNone};
+    case 14: case 23: return {uint16_t(country_regulation(w, c.league, 13)), uint16_t(country_regulation(w, c.league, 23)), league};
+    case 27: return {uint16_t(promotion_playoff(w, c.league)), kNone, kNone};
+    default: return {kNone, kNone, kNone};
+  }
+}
+
+SceneOutcome scene_test(const World& w, const MlTables& t, const ObjectiveMatch& match, int id) {
+  SceneOutcome o;
+  if (size_t(id) < w.scenes.size()) o.record = w.scenes[size_t(id)];
+  Context c = context_of(w, t, match);
   for (const Group& g : kGroups)
     if (id >= g.first && id <= g.last) o.shown = g.test(c, id, o) && !o.unsupported;
   return o;

@@ -394,7 +394,7 @@ struct World {
     uint64_t ref = 0xFFFF;          // +0: player key (low 16 bits record index, high dword player id; id 0 = free slot)
     int32_t kind = 0;               // +0xF8: training kind (0x16 custom, 0x17..0x1D weighted, 0x1E = "the entry's kind" in callers)
     std::array<int8_t, 7> weights{};  // +0xFC: custom weights / multipliers (PlayerDev_TrainingAmount)
-    uint8_t b103 = 0, b104 = 0;     // +0x103, +0x104: set to 5 by MLUser_Training_SetKindWeights (meaning not read)
+    uint8_t b103 = 0, b104 = 0;     // +0x103 the points of the focused training not given yet; +0x104, both set to 5 by MLUser_Training_SetKindWeights
     int32_t appearances = 0;        // +0x10C: user-match appearances while in the table (FUN_14132ADD0, played bit)
     int32_t since_phase = 0;        // +0x110: appearances since the last D2b phase change (0 at the change, 15 at the setup); D2b's lock
     // +0x158 / +0x15C / +0x160 (U9, session 93; Windows decompiles of SetKindWeights 0x141534940 and ML_UserClub_DailyPointsRoll 0x1412DF260,

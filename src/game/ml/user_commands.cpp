@@ -49,15 +49,6 @@ const Round* round_of(const UserDeals& d, size_t list, uint16_t id) {
   return nullptr;
 }
 
-// sub_140EE6B70: how often the talks of a slot went back and forth, from its negotiation with the most rounds (the first of equals): half its
-// rounds, without the one the talks began with unless the other club began them (list 1).
-uint16_t counter_rounds(const TrackerSlot& slot, size_t list) {
-  size_t rounds = 0;
-  for (const Negotiation& n : slot.negotiations) rounds = std::max(rounds, n.rounds.size());
-  if (rounds == 0) return 0;
-  return uint16_t((list == 1 ? rounds : rounds - 1) / 2);
-}
-
 // The negotiation screen's note of the manager's own action (0x140CC19D0), posted before the action itself.
 void post_action(World& w, uint32_t id, uint32_t player, uint16_t w28, uint16_t w2a = 0) {
   if (player >= w.players.size()) return;
@@ -100,6 +91,13 @@ void reserve_leaver(World& w, uint32_t player) {
 }
 
 }  // namespace
+
+uint16_t counter_rounds(const TrackerSlot& slot, size_t list) {
+  size_t rounds = 0;
+  for (const Negotiation& n : slot.negotiations) rounds = std::max(rounds, n.rounds.size());
+  if (rounds == 0) return 0;
+  return uint16_t((list == 1 ? rounds : rounds - 1) / 2);
+}
 
 // UserFinance_CommitAnswer (0x140EFD220).
 void commit_answer(World& w, const Contract& c) {

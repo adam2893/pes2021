@@ -20,6 +20,7 @@
 //                     reported; dismissal: it is carried out and he takes the first club on the last day; every: he takes every offer of another club
 //                     and national teams too. A change of post is printed, a run in which no club offers him a post stops (exit 3).
 //   PES_AUDIT_SAVES=<folder> and PES_AUDIT_SAVES_CHECK=<folder>: every stop saved to files, and carried on from them in another process (audit_saves.h)
+//   PES_AUDIT_COMMANDS=<file>: the career as the commands typed into the program, with its fingerprint at every stop (typed_commands.h)
 //   PES_AUDIT_METRICS write the metrics as `key<TAB>value` lines (sorted) to this file: per season invariant counts, competition family
 //                     status, realism numbers (diff two files with src/tools/audit_diff.py)
 //   PES_AUDIT_STRICT_FAMILIES=1 make the competition family check a hard failure (exit 2); by default it only reports into the metrics
@@ -44,6 +45,7 @@
 #include <vector>
 
 #include "competition/standings.h"
+#include "ml/calendar.h"
 #include "ml/manager_automation.h"
 #include "ml/ml_day.h"
 #include "ml/objectives_cycle.h"
@@ -54,6 +56,7 @@
 #include "audit_core.h"
 #include "audit_saves.h"
 #include "audit_script.h"
+#include "typed_commands.h"
 #include "ml/season_build.h"
 #include "ml/season_run.h"
 #include "ml/rating_metrics.h"
@@ -183,6 +186,8 @@ static void write_metrics() {
   std::ofstream f(path, std::ios::trunc);
   for (const auto& [k, v] : S.metrics) f << k << '\t' << v << '\n';
 }
+constexpr uint32_t kSecondSeed = 0x2F3D2;  // the audits' seed of the game's second generator
+
 // PES_AUDIT_SCENES=<answer>[,<scene>:<answer>...]: the answers of the unattended manager in the story scenes; unset: the first one everywhere.
 static SceneAnswer scene_policy() {
   const char* spec = std::getenv("PES_AUDIT_SCENES");
@@ -1007,6 +1012,7 @@ int audit_main() {
     AuditRun run{label, seasons, true, true};
     run.rng_state = c.rng.s;
     run.script = script_name;
+    run.fresh = AuditRun::Fresh{club, seed, coach, level};
     run.resume = std::getenv("PES_AUDIT_RESUME") != nullptr;
     run.resume_every = run.resume && std::string(std::getenv("PES_AUDIT_RESUME")) == "all";
     return run_audit(c.world, tab, run);
@@ -1076,10 +1082,29 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   opt.sim_user_matches = true;
   opt.scene_answer = scene_policy();
   opt.manager = posts_policy();
+  // PES_AUDIT_COMMANDS=<file> (a fresh career that is not scripted): the run as the commands typed into the program, typed_commands.h.
+  std::optional<TypedCommands> typed;
+  if (const char* file = std::getenv("PES_AUDIT_COMMANDS")) {
+    if (!run.fresh || !run.script.empty() || std::getenv("PES_AUDIT_SEED")) throw std::invalid_argument("PES_AUDIT_COMMANDS needs PES_AUDIT_FRESH, no script and no seed");
+    typed.emplace(file, run.fresh->club, run.fresh->seed, kSecondSeed, run.fresh->coach, run.fresh->level);
+    opt.scene_answer = [&typed, inner = opt.scene_answer](const World& now, int id, const SceneRecord& r) {
+      const int a = inner(now, id, r);
+      typed->type(now, "answer " + std::to_string(a + 1));
+      return a;
+    };
+    opt.manager.acts = [&typed, &gen, &opt, inner = opt.manager.acts](World& now) {
+      const ManagerOffers before = now.manager_offers;
+      if (inner) inner(now);
+      typed->posts(before, now);
+      // On 1 July the step has begun when this is asked: the calendar is filled again. The program's state is still the one before; the next stop compares.
+      if (calendar_has_event(now, 1, now.date)) typed->type(now, "# no check: the day has begun");
+      else typed->check(now, gen, *opt.alt_random);
+    };
+  }
   uint32_t club_now = w.manager_club, nation_now = w.national_job;
   std::map<std::string, size_t> post_events;
   // The game's second generator (owner objective 39): the game seeds it from the clock at boot; the audit fixes the seed so runs repeat.
-  pes::competition::XorshiftAlt alt = pes::competition::XorshiftAlt::from_seed(0x2F3D2);
+  pes::competition::XorshiftAlt alt = pes::competition::XorshiftAlt::from_seed(kSecondSeed);
   opt.alt_random = &alt;
   // PES_AUDIT_AGENTS (T7d): the CPU agents' chain instead of the transfer model; 0 = the model, also with PES_AUDIT_DEFAULTS.
   if (const char* ag = std::getenv("PES_AUDIT_AGENTS")) opt.agent_transfers = std::string(ag) != "0";

@@ -311,6 +311,13 @@ std::vector<uint8_t> save_session(const World& w, const pes::competition::Xorshi
   return save(s, SaveKind::SessionSnapshot);
 }
 
+uint64_t session_fingerprint(const World& w, const pes::competition::Xorshift128& rng, const pes::competition::XorshiftAlt& alt) {
+  const std::vector<uint8_t> b = save_session(w, rng, &alt);
+  uint64_t h = 0;
+  for (size_t i = 1; i <= 8; ++i) h = h << 8 | b[b.size() - i];
+  return h;
+}
+
 WorldSave load_world(const std::vector<uint8_t>& bytes) {
   constexpr size_t head = sizeof kMagic + 4, tail = 8;
   if (bytes.size() < head + tail || std::memcmp(bytes.data(), kMagic, sizeof kMagic) != 0) fail("not a world save");

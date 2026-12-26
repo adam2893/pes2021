@@ -108,6 +108,8 @@ bool close_scene(World& w, const MlTables& t, std::optional<int> answer, pes::co
 // Whether closing the scene dismisses the manager.
 bool scene_dismisses(int id);
 bool scenes_waiting(const World& w);
+// The competitions the scene's texts name (0x140F44B30): the record's, or for the talks about the season's objective those of the club as it stands today.
+std::array<uint16_t, 3> scene_competitions(const World& w, const MlTables& t, int id, const SceneRecord& r);
 
 // Followers of the club (EditData +0x1798B80..+0x1798BA4).
 // Club_Followers_ComputeTotal (0x141589E90), at the career setup: the club's popularity counter times its ranking's factor, plus the squad's stars.

@@ -25,6 +25,7 @@ Checked against the code and the closing reports on 2026-12-26 (S1b, T7, S1c, S1
 | Section A: integrated verification, calendar correction, renewals, wage terms, row 33, `spec_transfersteps` | done |
 | Section A: management lifecycle | done with S1e; what stays is S1E-6 |
 | Section A: physical saves, restart, migration; load in a running program against load after a restart | done with S2 package A (2026-12-26, FINDINGS "S2 package A"): rows HOST-2 and HOST-4 closed; limits S2-L1 to S2-L3 in the register |
+| HOST-1 (creating a career in the program), HOST-3 (the message when a scene waits and nothing can be saved) | done with S2 package B (2026-12-26, FINDINGS "S2 package B"); open rests are the rows S2-B, S2-B-1 to S2-B-3 in the register |
 | Section A: idle-user invariants and the D2b gates | explained in session 145; the counters of the user's matches are part of S1b-M1 |
 | Section B, items 1 to 8 | done or carried: settings S131-3 (UI) and S131-4 (ME); "decisions pending" of 2026-12-07 were taken with T7; the PS4 cross-checks T7-A8-1-V1, V5-1-V2 and A1-V2 are optional and in register section 7 |
 | Section C, all sessions | limits of code that later packages replaced, or static readings confirmed since by probes 98 to 115 and by the emulator; what stays is in the register under S1b-C1, S1-A1 to S1-A5, S1b-M1 and section 5 |

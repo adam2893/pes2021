@@ -10,7 +10,10 @@ Rules: an item gets a row when it is found and leaves this file, into the archiv
 
 | Id | Item | Effect | Evidence | State |
 |---|---|---|---|---|
-| S2-B | A career played by typed commands (HOST-1, HOST-3) | the first career a person can play in the program | tests of the port; static reading of the refusals and of the training and scouting menus | written, being tested; closes with the user's own test |
+| S2-B | A career played by typed commands | the first career a person can play in the program | tests of the port; static reading of the refusals and of the training and scouting menus | verified by machine (FINDINGS "S2 package B"); closes with the user's own test (`docs/playtests.md`), which does not hold up the packages after it |
+| S2-B-1 | The second question of the first press conference (scenes 0 to 5): which answer the record keeps, and whether the other one changes anything | 30 points for the first of the three answers at most | static: texts and the effect table; the screen is not read | UI milestone; the program names the question and takes no answer |
+| S2-B-2 | An offer made on 1 July 2020 in a career that starts in August lapses before anyone answers it, without a mail | an offer on the first day is lost | tests of the port; the original skips the whole transfer step while its August-start flag is set (static, S1b), a first day with an offer was never captured | runtime question, queue row 36 |
+| S2-B-3 | Commands of the original without a function in the career code: releasing a player (1), and 8, 0xA, 0xE, 0x11; squad numbers and line-ups by hand; which skills the training menu leaves out; the sentences of the owner's objectives | not possible in the program, or shown by internal names | the dispatcher's list (static) | UI milestone, with the menus that hold them |
 
 ## 2. S2: architecture, quality, host integration
 
@@ -18,8 +21,6 @@ Before the interface stage; packages and acceptance: `docs/s1-assessment-2026-12
 
 | Id | Item | Effect today |
 |---|---|---|
-| HOST-1 | The program cannot create a career: `pes_host --ml-days` starts only from a memory capture; new careers come from library code used by the checks | nobody can start a career in the program |
-| HOST-3 | The message when a story scene waits and saving is refused (the original does not offer saving there either: runtime) | text only |
 | FL27-1 | Formats of community databases that the original has no dates or draw for (Football Life 2027: regs 3 and 5 as one group of 36, reg 34 with 12 groups, regs 30, 54, 115, 122, 166, 167); reported in `DayReport::unsupported` | those competitions are not played; needs an extension layer |
 | S1E-3 | At a change of club the original changes records of the profile outside the career (S2) and clears the store of a digest screen, EditData +0x1836AB8 (UI) | none in the career |
 

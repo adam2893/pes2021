@@ -80,7 +80,7 @@ void messages(const World& w, const MlTables& t, Texts& texts) {
   std::printf("\n");
 }
 
-void scenes(const MlTables& t, Texts& texts) {
+void scenes(const World& w, const MlTables& t, Texts& texts) {
   int with = 0, ported = 0;  // 94 is ported as the constant false it is, and has no text
   for (int id = 0; id < int(kSceneCount); ++id) {
     size_t lines = 0;
@@ -89,7 +89,7 @@ void scenes(const MlTables& t, Texts& texts) {
         for (const int outcome : {1, 2, 4}) {
           SceneRecord r;
           r.values[0] = v; r.last_outcome = outcome; r.places = {1, 30};
-          const auto l = scene_lines(t.texts, id, r, draw);
+          const auto l = scene_lines(w, t, id, r, draw);
           check(lines == 0 || !l.empty(), "scene " + std::to_string(id) + " loses its text");
           lines = std::max(lines, l.size());
           for (const SceneLine& s : l) texts.line(s.text, "scene " + std::to_string(id));
@@ -182,7 +182,7 @@ int main() {
     table.add(raw.data(), raw.size());
     Texts texts{table, {}};
     messages(w, t, texts);
-    scenes(t, texts);
+    scenes(w, t, texts);
     std::printf("%s (%s): %zu texts, %zu used by messages and scenes\n", language, vfs.source(path).c_str(), table.size(), texts.used.size());
   }
   captures(priv, t);

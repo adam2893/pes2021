@@ -10,7 +10,9 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <vector>
 
+#include "ml/career_texts.h"
 #include "ml/ml_day.h"
 #include "ml/user_commands.h"
 #include "ml/user_tracker.h"
@@ -19,15 +21,21 @@ namespace pes::ml {
 
 struct PrecheckResult {
   enum class Kind { Allowed, Code, Unsupported } kind = Kind::Unsupported;
-  int code = 0;        // the game's return: 1 allowed, 0 no player record, else the message code (2, 3, 4, 5, 9, 10, 12, 14, 15, 18, 19, 21)
+  int code = 0;        // the game's return: 1 allowed, 0 no player record, else the message code (2 to 5, 7, 9, 10, 12 to 16, 18, 19, 21 to 23)
   std::string reason;  // Unsupported: the unread or uncovered input
+  uint32_t other = 0xFFFFFFFFu;  // 21: the player whose sale waits for the last word
 };
 
 // `command`: the dispatcher command id (the pre-check's first argument). `player`: a player index. `slot`: the UI's fourth argument,
 // a tracker slot (UI object +0xA8, sub_140CC4730): empty for a new offer 0xB / 0x13 / 0xC / 0xD and for 0x12; the list-0 slot for 3,
-// the list-1 slot for 2. Uses w.date as today. Covered: new offers, 3 and 2 without exchange players, 0x12;
-// everything else is Unsupported (fail closed).
+// the list-1 slot for 2, the slot of the talks for 4 and the new offers 0xF / 0x10, the player's list-2 slot (or none) for 0x14.
+// Uses w.date as today. Covered: new offers, 3 and 2 without exchange players, 4, 0xF, 0x10, 0x12, 0x14 (S2, static: the branch read in the
+// saved decompile, no capture); everything else is Unsupported (fail closed).
 PrecheckResult offer_precheck(const World& w, const MlTables& t, int command, uint32_t player, const TrackerSlot& slot);
+
+// What the original tells the manager for a code of offer_precheck, the switch at its end: texts of the installed game, one after the other. Empty for
+// the codes it has no text for (0, 1, 16). Not here: the second sentence of code 5 when an exchange player's salary is the cause (text 17891700).
+std::vector<TextLine> precheck_message(const World& w, int command, uint32_t player, const PrecheckResult& r);
 
 // Contract_TeamPaysFeeCap (0x140EE8A50): a TeamContract without a loan date whose fee reaches UserOffer_FeeCap(player, seller) > 0. nullopt:
 // the cap is not decidable.
@@ -51,6 +59,7 @@ struct ValidatedCommand {
   enum class Kind { Validated, Rejected, Unsupported } kind = Kind::Unsupported;
   PrecheckResult precheck;
   CommandReport report;
+  uint32_t player = 0xFFFFFFFFu;  // whom the command is about, as the pre-check was asked
 };
 ValidatedCommand run_validated_command(World& w, const MlTables& t, const UserCommand& cmd, DealsReport* r = nullptr,
                                        pes::competition::Xorshift128* rng = nullptr);

@@ -47,14 +47,16 @@ int main() {
     expect(club.managed && !club.national && !club.squad.empty() && view::team_with_id(w, club.id) == w.manager_club, at + "club");
     expect(view::squad_view(w, t.development, w.manager_club).size() == club.squad.size(), at + "squad");
 
-    size_t reports = 0;
+    size_t reports = 0, elevens = 0;
     for (const Match& m : w.matches) {
       if (!m.has_result) continue;
       ++reports;
       Match again = m;
       again.lineup[0].clear(), again.lineup[1].clear(), again.result = {}, again.home_goals = again.away_goals = -1, again.has_result = false;
       store_report(w, again, match_report(m));
-      expect(again.result == m.result && again.lineup[0] == m.lineup[0] && again.lineup[1] == m.lineup[1] && again.home_goals == m.home_goals && again.away_goals == m.away_goals &&
+      const bool eleven = !m.lineup[0].empty() || !m.lineup[1].empty();  // a capture is loaded with the line-ups of the manager's matches only
+      elevens += eleven;
+      expect(again.result == m.result && (!eleven || (again.lineup[0] == m.lineup[0] && again.lineup[1] == m.lineup[1])) && again.home_goals == m.home_goals && again.away_goals == m.away_goals &&
                  again.has_result,
              at + "report of match " + std::to_string(m.record));
     }
@@ -72,8 +74,8 @@ int main() {
       expect(starters == 22, at + "elevens of the setup");
       expect(s.sides[0].managed != s.sides[1].managed, at + "the manager's side");
     }
-    std::printf("%s%zu players, %zu reports, %zu starters\n", at.c_str(), players, reports, starters);
-    expect(players > 100 && reports > 100, at + "too little to compare");
+    std::printf("%s%zu players, %zu reports (%zu with line-ups), %zu starters\n", at.c_str(), players, reports, elevens, starters);
+    expect(players > 100 && reports > 100 && elevens > 10, at + "too little to compare");
   }
   Match m;
   pes::match::Report r;

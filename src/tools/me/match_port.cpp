@@ -1146,6 +1146,7 @@ const std::map<std::string, Entry> kFunctions{
     {"kick_action", {25, run_kick_action}},
     {"trap", {13, run_trap}},
     {"trap_action", {15, run_trap_action}},
+    {"skill_action", {15, run_skill_action}},
     {"trap_touch", {18, run_trap_touch}},
     {"trap_orders", {5, run_trap_orders}},
     {"skill", {13, run_skill}},

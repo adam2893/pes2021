@@ -86,6 +86,7 @@ void run_kick_choice(std::span<const PortBlock> blocks);
 void run_kick_action(std::span<const PortBlock> blocks);
 void run_trap(std::span<const PortBlock> blocks);
 void run_trap_action(std::span<const PortBlock> blocks);
+void run_skill_action(std::span<const PortBlock> blocks);
 void run_trap_touch(std::span<const PortBlock> blocks);
 void run_trap_orders(std::span<const PortBlock> blocks);
 void run_skill(std::span<const PortBlock> blocks);

@@ -621,14 +621,8 @@ void run_trap(Blocks b) {
   trap_choice(Memory(b[9], true), c);
 }
 
-// Which movement a skill move gets. Blocks: 0 to 6 as for the movement, 7 the section "feint.o", 8 "dribble.o", 9 more facts and what is asked, 10 the pitch's measures, 11 the last
-// combination drawn, 12 the result.
-void run_skill(Blocks b) {
-  Given g(b);
-  g.path.velocity = g.match.ball_velocity, g.match.pitch = pitch_measures(b[10]);
-  const SkillConstants constants = decode_skill_constants({b[7].data, b[7].size}, {b[8].data, b[8].size});
-  SkillView view{.around = g.s, .constants = constants};
-  Packed f(b[9]);
+namespace {
+void more_of_skill(Packed& f, SkillView& view) {
   const auto whole = [&] { return f.next<int32_t>(); };
   view.dribbling = static_cast<uint8_t>(whole()), view.tight_possession = static_cast<uint8_t>(whole()), view.weak_foot_use = static_cast<uint8_t>(whole()), view.left_footed = whole() != 0;
   view.trickster = whole() != 0, view.skills = f.next<uint64_t>(), view.number = static_cast<uint32_t>(whole()), view.to_goal = f.next<float>(), view.controls = whole();
@@ -638,6 +632,25 @@ void run_skill(Blocks b) {
   const bool glides = whole() != 0;
   const float extra_x = f.next<float>(), extra_z = f.next<float>();
   if (glides) view.glide_extra = Vec3{extra_x, 0.0f, extra_z};
+}
+// What a skill move keeps, from the action's own data and the action object.
+void skill_memory(const Memory& own, const Memory& a, SkillMemory& m) {
+  own(8, m.trick), own(12, m.number), own(16, m.turn), own.as<int32_t>(20, m.pace), own.as<int16_t>(24, m.row), own.as<uint8_t>(26, m.column), own(27, m.repeats), own.as<uint8_t>(28, m.skipped);
+  own.as<int8_t>(29, m.turns_at), own(30, m.has_ball), own(31, m.took_over), own(36, m.draw), own(48, m.play_speed), own(52, m.strength), own(56, m.touch_facing), own(64, m.facing_after), own(68, m.aim);
+  a(9308, m.step), a(9309, m.step_before);
+}
+}  // namespace
+
+// Which movement a skill move gets. Blocks: 0 to 6 as for the movement, 7 the section "feint.o", 8 "dribble.o", 9 more facts and what is asked, 10 the pitch's measures, 11 the last
+// combination drawn, 12 the result.
+void run_skill(Blocks b) {
+  Given g(b);
+  g.path.velocity = g.match.ball_velocity, g.match.pitch = pitch_measures(b[10]);
+  const SkillConstants constants = decode_skill_constants({b[7].data, b[7].size}, {b[8].data, b[8].size});
+  SkillView view{.around = g.s, .constants = constants};
+  Packed f(b[9]);
+  const auto whole = [&] { return f.next<int32_t>(); };
+  more_of_skill(f, view);
   SkillOrder order;
   order.command = whole(), order.number = whole(), order.other_side = whole() != 0, order.undirected = whole() != 0, order.aim = f.next<float>(), f.next<float>();  // the second: read by none of the rules
   order.strength = f.next<float>(), order.touch = whole(), order.skip_least = whole(), order.skip_most = whole();
@@ -649,6 +662,53 @@ void run_skill(Blocks b) {
   const SkillChoice c = decision.choice.value_or(SkillChoice{});
   out.put(int32_t{decision.choice || decision.goes_on}), out.put(decision.reason), out.put(decision.play_speed), out.put(c.trick), out.put(c.number), out.put(c.turn), out.put(static_cast<int32_t>(c.pace));
   out.put(c.row), out.put(c.column), out.put(c.skipped), out.put(c.aim), out.put(c.clip), out.put(int32_t{c.mirrored});
+}
+
+// A frame of a skill move. Blocks: 0 to 6 as for the movement (the frame's request in 1), 7 and 8 the sections "feint.o" and "dribble.o", 9 more facts, 10 the pitch's measures, 11 the
+// action's own data, 12 what a dribble needs beside, 13 the dribble's own data, 14 the touch as the ball takes it.
+void run_skill_action(Blocks b) {
+  Given g(b);
+  g.path.velocity = g.match.ball_velocity, g.match.pitch = pitch_measures(b[10]);
+  const SkillConstants constants = decode_skill_constants({b[7].data, b[7].size}, {b[8].data, b[8].size});
+  const DribbleConstants dribbling = decode_dribble_constants({b[8].data, b[8].size});
+  SkillView view{.around = g.s, .constants = constants};
+  DribbleSituation with_ball{.around = g.s, .constants = dribbling};
+  Packed f(b[9]), more(b[12]);
+  more_of_skill(f, view), more_of_dribble(more, g, with_ball);
+  const Memory request(b[1], false), own(b[11], false), object(b[0], false);
+  const DribbleOrder next = dribble_order(request, 18);
+  uint8_t goes_through = 0;
+  request(2169, goes_through);
+  DribbleMemory last;
+  dribble_memory(Memory(b[13], false), object, last);
+  SkillMemory m;
+  skill_memory(own, object, m);
+  if (m.step == SkillStep::entering) {        // the choice lies ready
+    SkillChoice c;
+    float strength = 0;
+    own(72, c.trick), own(76, c.number), own(80, c.turn), own.as<int32_t>(84, c.pace), own(88, c.row), own(92, c.column), own(96, c.skipped), own(100, c.aim), own(104, c.clip), own(108, c.mirrored);
+    request(2132, strength);
+    take_skill(c, strength, m);
+  }
+  const SkillResult r = skill_frame(m, last, g.before, {.view = view, .dribbling = with_ball, .next = next, .asked_again = next.work == 18, .goes_through = goes_through != 0}, g.random);
+  Row out(b[5]);
+  const ClipStart c = r.clip.value_or(ClipStart{});
+  const auto spin = r.spin.value_or(BodyOrder::Spin{});
+  const auto glide = r.glide.value_or(BodyOrder::Glide{});
+  out.put<int32_t>(r.missing);
+  out.put<int32_t>(r.clip.has_value()), out.put(c.clip), out.put<int32_t>(c.mirrored), out.put(c.fade), out.put(c.speed), out.put(c.from), out.put(c.start);
+  out.put<int32_t>(r.spin.has_value()), out.put(spin.to), out.put(spin.frames), out.put<int32_t>(spin.long_way);
+  out.put<int32_t>(r.glide.has_value()), out.put(glide.to), out.put(glide.frames), out.put(glide.first), out.put(glide.last), out.put(glide.slide), out.put(glide.settle), out.put(glide.most_change);
+  out.maybe(r.facing), out.maybe(r.way), out.maybe(r.leaves_for);
+  out.maybe(r.leaves_for ? std::optional(pes::match::speed_class_after(m)) : std::nullopt);
+  out.put<int32_t>(r.meets), out.put<int32_t>(r.touches), out.maybe(r.touch), out.put<int32_t>(r.kick.has_value());
+  if (KickRecord kick = r.kick.value_or(KickRecord{}); r.kick) {
+    kick_record(Memory(b[0], true).at(9672), kick);
+    kick = pes::match::skill_kick(kick, g.s.player, g.before.position, g.path, g.match.ball_way, g.match.rate), kick_record(Memory(b[14], true), kick);
+  }
+  dribble_memory(Memory(b[13], true), Memory(b[0], true), last);
+  skill_memory(Memory(b[11], true), Memory(b[0], true), m);
+  Memory(b[4], true)(0, g.random.state);
 }
 
 namespace {

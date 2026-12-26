@@ -77,17 +77,22 @@ class Skills(Traps):
         put(self.own + 36, 'iiBb', command, self.some(10, 17, 20, 24, 27, 28, 29, 31, 34, 151), side, r.randrange(19))
         put(self.sections[0] + 9, 'B', r.random() < 0.8), put(self.sections[0] + 16, 'i', r.random() < 0.1), put(self.sections[1] + 9, 'B', r.random() < 0.2)
         self.constants = [m.read(self.sections[0] + 8, 16), m.read(self.sections[1] + 8, 112)]
+        self.controls, self.to_goal = controls, get(struct.pack('<f', (to_goal * to_goal)), 0, 'f') ** 0.5
         self.given = m.read(a, len(self.given))
         self.facts = c.facts(i, c.neighbours())
+        self.view, self.draw = self.seen(), m.read(self.own + 36, 12)
+
+    def seen(self) -> bytes:
+        """SkillView, from what the memory holds."""
+        m, c, i, a = self.b.m, self.b.c, self.b.i, self.b.action
         kind, abilities = m.read(a + 2760, 2), c.abilities(i)
         slot = lambda action, at: c.call(m.pointer(m.pointer(data := c.call(ACTION_DATA, a + 3136, action)[0]) + at), data, a)[0] & 0xff
-        self.view = struct.pack('<5i', c.b(abilities + 23), c.b(abilities + 24), c.b(abilities + 53), c.b(abilities + 52), c.b(abilities + 76) & 1) + m.read(abilities + 64, 8)
-        self.view += struct.pack('<ifi', c.made['number'], get(struct.pack('<f', (to_goal * to_goal)), 0, 'f') ** 0.5, controls)
-        self.view += struct.pack('<7i', c.b(a + 9311), c.b(a + 9308), get(self.given, 2788, 'h'), struct.unpack('<i', struct.pack('<I', c.call(LEFT, a)[0] & 0xffffffff))[0],
+        view = struct.pack('<5i', c.b(abilities + 23), c.b(abilities + 24), c.b(abilities + 53), c.b(abilities + 52), c.b(abilities + 76) & 1) + m.read(abilities + 64, 8)
+        view += struct.pack('<ifi', c.made['number'], self.to_goal, self.controls)
+        view += struct.pack('<7i', c.b(a + 9311), c.b(a + 9308), get(m.read(a + 2788, 2), 0, 'h'), struct.unpack('<i', struct.pack('<I', c.call(LEFT, a)[0] & 0xffffffff))[0],
                                  slot(kind[1], 136) if kind[1] in (4, 5) else 0, c.call(TECHNIQUE, a)[0] & 0xffffffff, c.i(self.own + 8))
-        self.view += struct.pack('<3i', kind[0] == 93, c.b(a + 3101), slot(93, 128) if kind[0] == 93 else 0)
-        self.view += struct.pack('<i2f', c.call(0x141EB3330, a + 1064)[0] & 0xff, *((c.f(a + 1112), c.f(a + 1116)) if c.f(a + 1136) > get(struct.pack('<f', 0.1), 0, 'f') else (0.0, 0.0)))
-        self.draw = m.read(self.own + 36, 12)
+        view += struct.pack('<3i', kind[0] == 93, c.b(a + 3101), slot(93, 128) if kind[0] == 93 else 0)
+        return view + struct.pack('<i2f', c.call(0x141EB3330, a + 1064)[0] & 0xff, *((c.f(a + 1112), c.f(a + 1116)) if c.f(a + 1136) > get(struct.pack('<f', 0.1), 0, 'f') else (0.0, 0.0)))
 
     def tell(self, n: int, shown: bool) -> None:
         if shown: print('case', n, 'does', self.given[2760:2762].hex(), 'step', self.given[9308], 'view', self.view.hex())

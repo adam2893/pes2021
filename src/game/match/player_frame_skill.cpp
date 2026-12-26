@@ -70,7 +70,7 @@ void SkillFrame::touch_ball(const KickRecord& planned) {
   KickRecord& kick = state_.kicks[static_cast<size_t>(s_.player)] = skill_kick(planned, s_.player, motion_.position, s_.ball, s_.match.ball_way, s_.match.rate);
   kick = as_given(kick, solve_kick(kick, {s_.ball, setting_.ball, setting_.world, traits_.height / 100.0f}));
   kick.touches = true, kick.action = kSkill;
-  action_.skill.has_ball = true;
+  action_.skill.has_ball = true, action_.skill.took_over = false;
   state_.control = {.owner = s_.player, .touch_player = s_.player, .touch_frame = s_.match.frame + 1, .touch_kind = kKeptBall};
 }
 

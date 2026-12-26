@@ -1,7 +1,7 @@
 // Whether a body clip brings a player to the ball: where he has to stand at the touch, how far his own movement would carry him by then, and whether
 // the difference is small enough to be hidden in his steps. Used for every movement that is made to meet the ball.
 // Source: PES2021.exe 1.01.00, 0x1406ECBB0 with 0x1406E9050, 0x1406E9800, 0x1406E8E60, 0x1406E8690, 0x1406E6AB0, 0x1406E8B70, 0x1406E8480.
-// fidelity: exact against the original functions run in the emulation oracle. One way of 0x1406ECBB0 (3) that neither dribbling nor kicking uses is left out.
+// fidelity: exact against the original functions run in the emulation oracle.
 #pragma once
 
 #include <cstdint>
@@ -39,6 +39,9 @@ struct BallReach {
   std::optional<Margins> margins;
   std::optional<float> steady_kmh;   // he passes evenly into this speed on the way he goes, instead of into the clip's own way
   float clip_share = 0;              // with a steady speed: how much of the clip's own way he goes nevertheless, 0 to 1
+  std::optional<Vec3> drift;         // he goes the clip's way and so much more in every frame, metres on the pitch
+  std::optional<Vec3> ball_before;   // the ball may as well be met on its way from here to `ball`
+  bool turns_at_once = false;        // at the start instead of evenly on the way: the clip leads him that way, and the changes of speed count in the axes he then has
   // Where he comes to by himself and where he has to be, when the caller has worked them out.
   struct Places { Vec3 end, need; };
   std::optional<Places> places;
@@ -53,6 +56,7 @@ struct ReachResult {
   bool reaches = false;
   int32_t reason = 0;   // 0: reaches; 3 sideways, 4 to 6 ahead (faster, backwards, slower), 10 to 12 the same and sideways
   Vec3 place;           // where he then stands at the touch, as close to the wanted place as he gets; without height
+  Vec3 change;          // of his speed that it takes, km/h in his axes, without what the slack hides
 };
 
 // Where his own movement carries him in the frames of `wanted`: by the clip, and at the steady speed; 0x1406E9050, 0x1406E9800.
@@ -69,7 +73,9 @@ float clip_stride(float body);  // a clip carries small and tall players a littl
 // The ball seen from the player at the touch of a clip, metres in the axes he has at the start of the clip: from where he is then, or from where he began.
 Vec3 ball_from_body(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t touch, float body);  // 0x1406E8B70
 Vec3 ball_from_start(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t touch, float body); // 0x1406E8CC0
-// The step a clip makes in the frame of its touch, metres per frame of the match.
+// The step a clip makes in its first frame, metres per frame of the match; 0x1406E6AB0.
+Vec3 first_step(const anim::AnimationData& animation, int32_t clip, bool mirrored, float play_speed, float body, float rate);
+// And in the frame of its touch.
 Vec3 step_at_touch(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t touch, float play_speed, float body, float rate);  // 0x1406E8480
 
 }  // namespace pes::match

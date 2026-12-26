@@ -84,6 +84,7 @@ void run_kick_situation(std::span<const PortBlock> blocks);
 void run_kick_fit(std::span<const PortBlock> blocks);
 void run_kick_choice(std::span<const PortBlock> blocks);
 void run_kick_action(std::span<const PortBlock> blocks);
+void run_trap(std::span<const PortBlock> blocks);
 // The kick a player is in or has behind him, out of the eight blocks of an open kick; with what the spin of the next one takes from outside.
 void present_kick(std::span<const PortBlock> blocks, pes::match::KickView& view);
 // The other players as port_check.py packs them.

@@ -36,13 +36,7 @@ bool plays_ball(int32_t action) {
   return in(action, 4, 14) || one_of(action, {25, 27, 28, 54}) || in(action, 31, 33) || in(action, 35, 39) || in(action, 41, 43) || in(action, 50, 51) || in(action, 56, 61) || in(action, 63, 66) ||
          in(action, 68, 69);
 }
-// Metres a player's head gains by a jump, less his own height. 0x140A6DFD0
-float jump_reach(float height_cm, uint8_t jump, bool in_run) {
-  const float a = ramp_up(static_cast<float>(jump), 40.0f, 99.0f) * 100.0f * 0.435f / 100.0f, low = a + 1.935f, high = a + 2.335f;
-  float v = ((high - low) * (ramp_up(height_cm, 150.0f, 210.0f) * 100.0f)) / 100.0f + low;
-  if (!in_run) v = v - kBallRadius;
-  return v - height_cm / 100.0f;
-}
+float jump_reach(float height_cm, uint8_t jump, bool in_run) { return jump_height(height_cm, jump, in_run ? 0.0f : kBallRadius) - height_cm / 100.0f; }
 }  // namespace
 
 // 0x140833C00

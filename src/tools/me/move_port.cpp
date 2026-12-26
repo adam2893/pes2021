@@ -14,6 +14,7 @@
 #include "match/player_kick.h"
 #include "match/player_move.h"
 #include "match/player_move_rules.h"
+#include "match/trap_rules.h"
 #include "pc/exe_tables.h"
 #include "port_memory.h"
 #include "vfs/vfs.h"
@@ -416,6 +417,102 @@ void run_kick_action(Blocks b) {
   }
   kick_memory(Memory(b[21], true), Memory(b[0], true), k);
   Memory(b[4], true)(0, g.random.state);
+}
+
+namespace {
+// The original's choice of a movement for a first touch, 240 bytes.
+void trap_choice(const Memory& m, TrapChoice& c) {
+  uint8_t placed = c.place.has_value();
+  Vec3 place = c.place.value_or(Vec3{});
+  m(8, c.kind), m.as<uint8_t>(12, c.from_above_only), m(52, placed), m.as<uint8_t>(14, c.runs_on), m.as<uint8_t>(15, c.from_below), m.as<uint8_t>(16, c.from_above), m(20, c.way_after);
+  m.as<uint8_t>(24, c.stops), m.as<uint8_t>(25, c.may_juggle), m.as<int16_t>(28, c.row), m.as<uint8_t>(32, c.mirrored), m(36, c.column), m(40, c.facing), m(44, c.facing), m(48, c.skipped);
+  m(56, place), m(68, c.turn), m(72, c.play_speed), m(76, c.faster), m(84, c.step), m(96, c.contact), m(100, c.pace), m(104, c.pace_after), m.as<int32_t>(108, c.comes);
+  m(112, c.height), m.as<int32_t>(116, c.left), m(120, c.wanted_turn), m(124, c.turn_through), m(128, c.set), m(132, c.ball_side), m(136, c.ball_position), m(140, c.ball_kmh), m(144, c.aim);
+  m(148, c.asked_after), m(152, c.own_step), m(164, c.step_share), m(168, c.highest);
+  TrapChoice::Opponent& o = c.opponent;
+  m(172, o.player), m(176, o.distance), m(180, o.seconds), m(184, o.side), m(188, o.facing), m(192, o.own_side), m(196, o.position);
+  m.as<uint8_t>(208, c.settled), m(212, c.since_touch), m.as<uint8_t>(216, c.own_touch), m.as<uint8_t>(217, c.steady), m.as<uint8_t>(218, c.steady_aim), m(220, c.list);
+  if (!m.stores()) c.place = placed ? std::optional(place) : std::nullopt;
+}
+}  // namespace
+
+// A first touch, or one of the rules behind it. Blocks: 0 to 6 as for the movement, 7 the section "trap.o", 8 more facts, 9 the choice, 10 the pitch's measures, 11 which rule and
+// what it is given, 12 its results.
+void run_trap(Blocks b) {
+  Given g(b);
+  g.path.velocity = g.match.ball_velocity, g.match.pitch = pitch_measures(b[10]);
+  Memory(b[3], false)(80, g.path.bounces.position), Memory(b[3], false)(116, g.path.bounces.frames), Memory(b[3], false)(0, g.path.peak);
+  const TrapConstants constants = decode_trap_constants({b[7].data, b[7].size});
+  TrapView view{.around = g.s, .constants = constants};
+  Packed f(b[8]), asked(b[11]);
+  const auto whole = [&] { return f.next<int32_t>(); };
+  view.tight_possession = static_cast<uint8_t>(whole()), view.weak_foot_use = static_cast<uint8_t>(whole()), view.left_footed = whole() != 0, view.skills = f.next<uint64_t>();
+  view.number = static_cast<uint32_t>(whole()), view.gait = static_cast<uint8_t>(whole()), view.dribble_class = whole();
+  view.usual_dribbling = static_cast<uint8_t>(whole()), view.usual_possession = static_cast<uint8_t>(whole()), view.trickster = whole() != 0, view.touch = whole(), view.steered = whole() != 0;
+  view.request_mode = whole(), view.clip_seconds = f.next<float>(), view.task = whole(), view.task_variant = whole();
+  const bool glides = whole() != 0;
+  const float extra_x = f.next<float>(), extra_z = f.next<float>();
+  if (glides) view.glide_extra = Vec3{extra_x, 0.0f, extra_z};
+  view.flight_kind = whole();
+  for (TrapView::Other& o : view.others) {
+    for (Vec3& foot : o.feet) foot.x = f.next<float>(), foot.y = f.next<float>(), foot.z = f.next<float>();
+    o.frame = whole(), o.touch = whole(), o.blocked = whole() != 0, o.frames_to_ball = whole();
+    o.height_cm = static_cast<uint8_t>(whole()), o.jump = static_cast<uint8_t>(whole());
+  }
+  const TrapRules rules(g.before, view);
+  TrapChoice c;
+  trap_choice(Memory(b[9], false), c);
+  const auto rule = asked.next<int32_t>();
+  Row out(b[12]);
+  switch (rule) {
+    case 0: {
+      TrapOrder order;
+      order.aim = asked.next<float>(), order.pace_after = asked.next<int32_t>(), order.settled = asked.next<int32_t>() != 0;
+      order.stops = c.stops, order.steady = c.steady, order.steady_aim = c.steady_aim;
+      const float highest = c.highest;
+      const int32_t kind = c.kind;
+      c = rules.fill(order), c.highest = highest, c.kind = kind;
+      break;
+    }
+    case 1: {
+      const pes::anim::Choice clip = rules.clip_of(c);
+      out.put(clip.clip), out.put(int32_t{clip.mirrored}), out.put(int32_t{rules.allowed(c, clip)});
+      c.turn = rules.rest_of_turn(c, clip);
+      out.put(int32_t{rules.turn_is_small(c, clip)}), out.put(int32_t{rules.ball_comes_right(c, clip, 0.0f)}), out.put(int32_t{rules.ball_comes_right(c, clip, 30.0f)});
+      break;
+    }
+    case 2: {
+      pes::match::TrapFit found;
+      out.put(int32_t{rules.fit(c, found)}), out.put(found.reason), out.put(static_cast<int32_t>(found.verdict));
+      out.put(found.miss.x), out.put(found.miss.y), out.put(found.miss.z), out.put(found.contact), out.put(found.turn);
+      break;
+    }
+    case 3: case 4: case 5: {
+      const bool pressed = asked.next<int32_t>() != 0;
+      TrapRules::Search how{.lowest = asked.next<int32_t>(), .highest = asked.next<int32_t>()};
+      pes::match::TrapFit found;
+      const auto reason = asked.next<int32_t>(), verdict = asked.next<int32_t>();
+      found.reason = reason, found.verdict = static_cast<pes::match::TrapVerdict>(verdict);
+      how.sets = {asked.next<int32_t>() != 0, true, asked.next<int32_t>() != 0};
+      how.next_column = asked.next<int32_t>() != 0, how.nearest_column = asked.next<int32_t>() != 0;
+      how.any_side = asked.next<int32_t>() != 0, how.until_later = asked.next<int32_t>() != 0;
+      found.miss.x = asked.next<float>(), found.miss.y = asked.next<float>(), found.miss.z = asked.next<float>();
+      out.put(int32_t{rule == 3 ? rules.search(c, how, found) : rule == 4 ? rules.search_further(c, how, pressed, found) : rules.search_fast(c)});
+      out.put(found.reason), out.put(static_cast<int32_t>(found.verdict)), out.put(found.miss.x), out.put(found.miss.y), out.put(found.miss.z);
+      break;
+    }
+    case 6: {
+      TrapOrder order;
+      order.aim = asked.next<float>(), order.pace_after = asked.next<int32_t>(), order.settled = asked.next<int32_t>() != 0, order.highest = asked.next<float>();
+      order.stops = c.stops, order.steady = c.steady, order.steady_aim = c.steady_aim;
+      const pes::match::TrapDecision decision = choose_trap(g.before, view, order);
+      if (decision.choice) c = *decision.choice;
+      out.put(int32_t{decision.choice.has_value()}), out.put(decision.reason);
+      break;
+    }
+    default: throw std::runtime_error("no such rule");
+  }
+  trap_choice(Memory(b[9], true), c);
 }
 
 namespace {

@@ -38,6 +38,11 @@ Vec3 step_at_touch(const anim::AnimationData& animation, int32_t clip, bool mirr
   return scaled(sided(scaled(scaled(step, 30.0f / rate), clip_stride(body)), mirrored), play_speed);
 }
 
+Vec3 first_step(const anim::AnimationData& animation, int32_t clip, bool mirrored, float play_speed, float body, float rate) {
+  const Vec3 step = metres(animation.info.ends.at(clip).way_at_first_frame);
+  return scaled(sided(scaled(scaled(step, 30.0f / rate), clip_stride(body)), mirrored), play_speed);
+}
+
 Vec3 clip_way(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t touch, float body) {
   return sided(scaled(metres(animation.info.touches.at(clip, static_cast<size_t>(touch)).way), clip_stride(body)), mirrored);
 }
@@ -48,14 +53,15 @@ Vec3 place_by_clip(const BallReach& w, const ReachStart& from, const anim::Anima
   const anim::ClipEnd end = animation.info.ends.at(w.clip);
   const float stride = clip_stride(from.body);
   const Vec3 way = clip_way(animation, w.clip, w.mirrored, w.touch, from.body);
-  const Vec3 first = scaled(sided(scaled(scaled(metres(end.way_at_first_frame), 30.0f / from.rate), stride), w.mirrored), w.play_speed);
+  const Vec3 first = first_step(animation, w.clip, w.mirrored, w.play_speed, from.body, from.rate);
   const int32_t whole = anim::match_frames(touch.frame, w.play_speed, from.rate);
   int32_t skipped = whole - w.frames;
   skipped = skipped <= whole ? std::max(skipped, 0) : whole;
   Vec3 on = way;
   if (skipped) on = scaled(on, static_cast<float>(whole - skipped) / static_cast<float>(whole));
-  on = turned(on, math::wrapped_degrees(from.facing + w.turn * 0.5f));   // he turns evenly on the way
-  const Vec3 begins = turned(first, from.facing);
+  on = turned(on, math::wrapped_degrees(from.facing + (w.turns_at_once ? w.turn : w.turn * 0.5f)));   // or evenly on the way
+  Vec3 begins = turned(first, from.facing);
+  if (w.turns_at_once) begins = turned(begins, math::wrapped_degrees(w.turn));
   const float half = from.rate * w.fade * 0.5f;
   return {(from.step.x - begins.x) * half + (on.x + from.position.x), 0.0f, (from.step.z - begins.z) * half + (on.z + from.position.z)};
 }
@@ -74,12 +80,19 @@ Vec3 place_for_ball(const anim::AnimationData& animation, int32_t clip, bool mir
 ReachResult reach_ball(const BallReach& w, const ReachStart& from, const anim::AnimationData& animation) {
   ReachResult r;
   if (w.frames == 0) return r;
+  const float back = math::wrapped_degrees(w.turn * -1.0f);
+  const float unturned = math::wrapped_degrees(from.facing * -1.0f);
+  const auto own = [&](const Vec3& v) {
+    const Vec3 seen = turned(v, unturned);
+    return w.turns_at_once ? turned(seen, back) : seen;
+  };
   Vec3 end, need;
   if (w.places) {
     end = w.places->end, need = w.places->need;
   } else {
     if (!w.steady_kmh) {
       end = place_by_clip(w, from, animation);
+      if (w.drift) end = plus(end, static_cast<float>(w.frames + 1), *w.drift);
     } else {
       end = place_at_speed(from, *w.steady_kmh, w.frames + 1);
       if (w.clip_share != 0) end = plus(scaled(place_by_clip(w, from, animation), w.clip_share), 1.0f - w.clip_share, end);
@@ -87,16 +100,25 @@ ReachResult reach_ball(const BallReach& w, const ReachStart& from, const anim::A
     need = place_for_ball(animation, w.clip, w.mirrored, w.touch, from, math::wrapped_degrees(from.facing + w.turn), w.ball);
   }
   if (w.margins) {
-    const Vec3 off = turned(need - end, from.facing * -1.0f);
+    const Vec3 off = own(need - end);
     const float x = held(off.x, -w.margins->left, w.margins->right), z = held(off.z, -w.margins->behind, w.margins->ahead);
     const float c = table_sine(from.facing + 90.0f, 1.0f), s = table_sine(from.facing, 1.0f);
-    need = {need.x - (s * z + c * x), 0.0f, need.z - (c * z - s * x)};
+    Vec3 less{s * z + c * x, 0.0f, c * z - s * x};
+    if (w.turns_at_once) less = turned(less, math::wrapped_degrees(w.turn));
+    need = {need.x - less.x, 0.0f, need.z - less.z};
+  }
+  if (w.ball_before && w.ball_before->y >= 0.0f) {
+    const Vec3 other = place_for_ball(animation, w.clip, w.mirrored, w.touch, from, math::wrapped_degrees(from.facing + w.turn), *w.ball_before);
+    const float x = other.x - need.x, z = other.z - need.z, whole = z * z + x * x;  // 0x140A91120: the point of the line between the two that is nearest to him
+    const float share = whole < 0.00000011920929f ? 0.0f : ((x * end.x + z * end.z) - (x * need.x + z * need.z)) / whole;
+    if (share >= 1.0f) need = other;
+    else if (share > 0.0f) need = {x * share + need.x, 0.0f, z * share + need.z};
   }
 
   // The change of speed that takes, in his own axes, against the speed he has.
   const float steps = static_cast<float>(w.frames + 1), kmh = kmh_from(1.0f, from.rate);
-  const Vec3 change = turned({(need.x - end.x) / steps, 0.0f, (need.z - end.z) / steps}, from.facing * -1.0f);
-  const Vec3 now = turned(from.step, from.facing * -1.0f);
+  const Vec3 change = own({(need.x - end.x) / steps, 0.0f, (need.z - end.z) / steps});
+  const Vec3 now = own(from.step);
   float side = change.x * kmh, ahead = change.z * kmh;
   float most_side, most_ahead;
   if (std::fabs(now.x) >= 0.000001f) {
@@ -114,6 +136,7 @@ ReachResult reach_ball(const BallReach& w, const ReachStart& from, const anim::A
   } else if (std::fabs(side) > most_side + 0.001f) {
     hidden = side - (side < 0.0f ? -1.0f : 1.0f) * most_side;
   }
+  r.change = {change.x * kmh - hidden, 0.0f, ahead};
   bool forwards;
   int32_t kind = 0;  // 0 faster, 1 backwards, 2 slower
   if (std::fabs(now.z) < 0.000001f) {
@@ -136,9 +159,9 @@ ReachResult reach_ball(const BallReach& w, const ReachStart& from, const anim::A
     const Vec3 off = hidden != 0 ? turned({hidden, 0.0f, 0.0f}, from.facing) : Vec3{};
     r.place = {need.x - off.x * (steps / kmh), 0.0f, need.z - off.z * (steps / kmh)};
   } else {
-    const Vec3 back = turned({side - hidden, 0.0f, ahead}, from.facing);
+    const Vec3 on = turned({side - hidden, 0.0f, ahead}, from.facing);
     const float length = per_frame(1.0f, from.rate) * steps;
-    r.place = {length * back.x + end.x, 0.0f, length * back.z + end.z};
+    r.place = {length * on.x + end.x, 0.0f, length * on.z + end.z};
   }
   return r;
 }

@@ -334,6 +334,32 @@ One image, one player; about a quarter of the situations end with a movement, an
 
 **Planted faults** in the search for a movement (every sixth number changed, 900 situations): noticed 92 of 326. Most of the others are limits of types that the situations never reach.
 
+### B7 receiving and trapping
+
+**In work.** Done: the whole decision, from "does he take this ball at all" to the movement he takes it with. Not yet: the movement itself in play, the touch, the request, going on after it.
+
+**The decision** (`trap.cpp`, `trap_choice.cpp`, `trap_clips.cpp`, `trap_fit.cpp`, `trap_search.cpp`; the original's 0x14079A470, class `match::anime::action::Trap`, table 0x1425E1ED0)
+
+- He works out what he knows of the ball that comes (0x14084DB00): from where, how fast, how high, how long since the last touch, who is near. From this and the asked way a table gives the rows of movements that suit (`trap_tables.cpp`).
+- For each candidate the rules ask whether he may use the movement, whether it turns him too far, whether the ball comes from the right side, and whether he and the ball meet: place, step, height of the ball at the touch (0x14085A580).
+- When nothing fits he wants less: another pace afterwards, a neighbouring direction, a movement that only stops the ball (0x14085CC60), and at last a movement for a hard ball (0x140799C30).
+- All clips, their touches and the 1,008 bytes of tuning (`trap.o`) are read from the game's files at run time. The tables of rows are part of the original's code and are kept as typed tables.
+
+| comparison with the original (`trap_check.py`), made-up situations on a recorded moment | equal | different |
+|---|---|---|
+| what he knows of the ball | 400 | 0 |
+| the movement a choice stands for | 800 | 0 |
+| whether he and the ball meet | 818 | 0 |
+| search over rows, feet and heights | 300 | 0 |
+| what he wants instead | 258 | 0 |
+| hard ball | 300 | 0 |
+| the whole decision | 1,056 | 0 |
+
+One image, one player. In 144 of 1,200 situations of the last row he comes out of a stagger, which is not ported; they are left out. 117 of the 1,056 end with a movement. Earlier versions of the port passed more situations of the single
+rules (fit 2,351, clip 4,000, fill 1,500). A longer run of the whole decision found four faults that the shorter ones had not: a whole number read as a fraction, the case of a ball about to leave the pitch, and two in the checker.
+
+- **Input until the other players decide for themselves:** the original asks how soon each opponent could be at the ball (`TrapView::Other::frames_to_ball`, 0x14092ED30). It comes from the match's own estimate (slices C and D); until then nobody is near.
+
 ### Early question: 0x1406F19F0
 
 It is **foot planting**: it follows both feet (joints 3 and 6), pins the one that stands to a point on the ground (height 0.12 x body size) and draws the legs there by inverse

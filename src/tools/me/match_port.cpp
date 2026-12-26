@@ -1144,6 +1144,7 @@ const std::map<std::string, Entry> kFunctions{
     {"kick_fit", {23, run_kick_fit}},
     {"kick_choice", {24, run_kick_choice}},
     {"kick_action", {25, run_kick_action}},
+    {"trap", {13, run_trap}},
 };
 }  // namespace
 

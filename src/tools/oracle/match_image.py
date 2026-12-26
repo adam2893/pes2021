@@ -11,6 +11,8 @@ usage: match_image.py <exe> <image.dmp> [<ucrtbase.img>]      reports threads an
 from __future__ import annotations
 
 import collections
+import gzip
+import marshal
 import os
 import struct
 import sys
@@ -27,6 +29,7 @@ MXCSR_AT = 0x34  # in the x64 thread context
 class MatchImage(pesemu.Emu):
     def __init__(self, exe: str, dump: str, library: str | None = None) -> None:
         self._pristine: dict[int, bytes] = {}
+        self._changed: dict[int, bytes] = {}      # since the capture, as far as a loaded state says
         self._heap: tuple[bytes, dict[int, int], dict[int, list[int]]] = b'', {}, {}
         super().__init__(exe, footprint=False)
         self.attach_minidump(Minidump(dump))
@@ -64,10 +67,33 @@ class MatchImage(pesemu.Emu):
 
     def checkpoint(self) -> None:
         """Makes the present state the one that rewind() goes back to. Call it between two runs, not inside one."""
-        for va, data in self._pristine.items(): self._pristine[va] = bytes(self.mu.mem_read(va, len(data)))
+        self.checkpoint_blocks()
         used = bytes(self.mu.mem_read(pesemu.HEAP, self.heap_top - pesemu.HEAP))
         self._heap = used, dict(self._sizes), {n: list(at) for n, at in self._free.items()}
         self._unknown = list(self.unknown.items)
+
+    def save_state(self, path: str, more: tuple = ()) -> None:
+        """Writes the present state to a file: every block that differs from the captured image. Call it between two runs."""
+        now = {va: bytes(self.mu.mem_read(va, len(data))) for va, data in self._pristine.items()}
+        self._changed.update({va: data for va, data in now.items() if data != self._pristine[va]})
+        heap = bytes(self.mu.mem_read(pesemu.HEAP, self.heap_top - pesemu.HEAP))
+        with gzip.open(path, 'wb', 4) as out: marshal.dump((self._changed, heap, self._sizes, self._free, self.unknown.items, more), out)
+
+    def load_state(self, path: str) -> tuple:
+        """Takes on a state written by save_state() for the same image, and makes it the one that rewind() goes back to."""
+        with gzip.open(path, 'rb') as file: self._changed, heap, sizes, free, unknown, more = marshal.load(file)
+        for va, data in self._changed.items():
+            self._ensure(va, len(data))
+            self.mu.mem_write(va, data)
+        self.heap_top = pesemu.HEAP + len(heap)
+        self._heap, self._unknown = (heap, sizes, free), [tuple(u) for u in unknown]
+        self.checkpoint_blocks()
+        self.rewind()
+        return more
+
+    def checkpoint_blocks(self) -> None:
+        """The memory part of checkpoint()."""
+        for va, data in self._pristine.items(): self._pristine[va] = bytes(self.mu.mem_read(va, len(data)))
 
     def pointer(self, va: int) -> int: return struct.unpack('<Q', self.read(va, 8))[0]
 

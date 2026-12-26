@@ -11,7 +11,7 @@ Checked against the code and the closing reports on 2026-12-26 (S1b, T7, S1c, S1
 | Rows T7, S145-2, S145-3, S1b-C2, S1b-C3, RANK-1, T7-L2, D2, S1b-D1, S1b-E1, S1c-D2, S1D-1 to S1D-6, S1D-12, S1E-1, S1E-7 | done and merged |
 | Rows S1b-C1, T7-L1, S1D-6 (date of one contract), S1D-12 (passed dates), S1E-5 | accepted limits: register, section 6 |
 | Rows HOST-1 to HOST-3, FL27-1, S1D-7 to S1D-11, S1E-2 to S1E-4, S1E-6, S1E-9, S1E-10, S1b-M1, S1c-V1, T7-L3, ME-A1 to ME-A14 | open or accepted, carried into the register under the same id |
-| Row S1E-8 popularity awards | in work since 2026-12-26: register, section 1 |
+| Row S1E-8 popularity awards | done and merged on 2026-12-26 (references ag8, fd9, ia2ag8, mp2): every player equal on ten captured award days, the fans on four, the original's own code on 360 days in eight states; event 27 (eleven of the month) with emulator evidence only |
 | Session 129: user agent's inbox, close of negotiations with other buyers (0x140F3F6E0 / 0x140F3FBB0) | answered by reading (FINDINGS, "Row 27"; static, probable): a purchase of the user closes nothing there; the runtime check is optional (queue row 27) |
 | Session 129 and 130: user wake date, "awaiting approval" | merged; `World::user_wake_date` |
 | Session 132 (a): a sixth offer of the user at the same time leaves its player searchable | behaviour of the game, kept on purpose; not a gap |
@@ -19,7 +19,7 @@ Checked against the code and the closing reports on 2026-12-26 (S1b, T7, S1c, S1
 | Session 133: a loan followed by a purchase between the same clubs, "no scenario reaches it" | done: scripted run `loan_buy`, part of every chain |
 | Session 133: original check of the exclusion of players under negotiation | done: probe 112 (queue row 31) |
 | Session 133: match-triggered competition passes, call ownership unread; user month-turn morale and settlement trigger | the first has no known effect; the other two are register rows S1-A1 and S1-A2 |
-| Session 133: unported routines in the August-gated part of the day | awards: S1E-8; the transfer-deal scan came with T7; the messages with S1d |
+| Session 133: unported routines in the August-gated part of the day | awards: S1E-8, done; the transfer-deal scan came with T7; the messages with S1d |
 | Session 130: slot lookup, session 127: no rebuild procedure for the PS4 reference databases | merged; the second is a note on tools, register section 7 |
 | Session 145: which power function the game's player value calls | register row S1-A4 |
 | Section A: integrated verification, calendar correction, renewals, wage terms, row 33, `spec_transfersteps` | done |

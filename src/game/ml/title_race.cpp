@@ -24,7 +24,7 @@ bool decides_title(const World& w, int reg) {
   const World::RegWords* r = reg_of(w, reg);
   if (!r || r->type != 1) return false;
   const int period = period_of(*r);
-  if ((period == 7 || period == 8) && detail::country_regulation(w, reg, period + 2) != kNoReg) return false;
+  if ((period == 7 || period == 8) && country_regulation(w, reg, period + 2) != kNoReg) return false;
   const int parent = regulation_parent_or_self(w, reg);
   if (parent == reg) return true;
   const World::RegWords* p = reg_of(w, parent);
@@ -121,7 +121,7 @@ struct Table {
 };
 
 int phase_two_matches(const World& w, int reg) {  // the matches a club of the upper half plays after the first phase
-  const World::RegWords* r = reg_of(w, detail::country_regulation(w, reg, 13));
+  const World::RegWords* r = reg_of(w, country_regulation(w, reg, 13));
   if (!r) return -1;
   const int clubs = int(r->w30c & 0x7F);
   return int(r->w308 >> 29) * (clubs + (clubs & 1) - 1);

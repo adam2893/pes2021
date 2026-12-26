@@ -25,6 +25,7 @@
 #include <string>
 #include <vector>
 
+#include "ml/date.h"
 #include "ml/pass_deal.h"
 #include "competition/derby.h"
 #include "competition/xorshift_alt.h"
@@ -952,9 +953,12 @@ bool create_continental_knockout(World& w, const MlTables& t, int group_reg, std
 // team-type 0x79 / 0x77 special cases (read, probable).
 void file_match(const World& w, const MlTables& t, Match& m, pes::competition::Xorshift128& rng);
 
-// The end of ML_DayStep_Outer for the user club (FUN_14133D5A0 and 0x141300D72): the popularity counter recomputed over the squad, then
-// pending item 1 accrues the step income (finance.h). No effect while the finance block is not loaded or there is no user club.
-void step_end_finance(World& w);
+// Two parts of ML_DayStep_Outer for the user club, in this order; no effect while the finance block is not loaded or there is no user club.
+// Finance_AccrueStepIncome (0x14133D5A0): pending item 1 accrues the step income (finance.h) of the squad as it stands, with the fan count the step
+// before stored (173 of 173 captured steps; the new count is wrong on the four where the fans moved most).
+void accrue_step_income(World& w);
+// The write at 0x141300D72, the step's end: the fan count over the squad.
+void recount_fans(World& w);
 // Finance_WageHeadroom (0x141567EF0): the wage budget minus the wages of the user club's players (at the club and not on loan, or out on
 // loan from it), a player with a non-zero pending amount counted by that amount instead, plus pending signings not yet at the club.
 int32_t wage_headroom(const World& w);
@@ -1057,6 +1061,8 @@ struct SwitchReport { std::vector<std::vector<uint32_t>> coach_market;  // the c
 // deals), then the build (run_season_build with season_team_keys taken from the world at that point: the squads after the step's moves,
 // the ratings before the development), then run_season_switch_post (retirement, development, regens, finance). run_season_switch runs
 // the two parts without a build between them.
+// The step that reaches the season's first day includes the switch: run_day leaves the fan count to run_season_switch_post, as the game counts after it.
+constexpr bool season_switch_day(uint32_t date) { return date_month(date) == 7 && date_day(date) == 1; }
 SwitchReport run_season_switch_pre(World& w, const MlTables& t, pes::competition::Xorshift128& rng, bool agent_transfers = false);
 void run_season_switch_post(World& w, const MlTables& t, pes::competition::Xorshift128& rng, SwitchReport& rep,
                             const std::array<int, 2>* finance_draws = nullptr, bool keep_objectives = false);

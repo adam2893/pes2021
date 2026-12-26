@@ -3,6 +3,7 @@
 #include "ml/club_rank_day.h"
 #include "ml/awards.h"
 #include "ml/players_of_year.h"
+#include "ml/popularity_awards.h"
 #include "ml/scene_automation.h"
 #include "ml/calendar.h"
 #include "ml/user_commands.h"
@@ -641,10 +642,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // +0x13C >> 6 & 0xFFF rises by one per step for every player who played (flag +0xC bit 22) in a match dated in the step,
   // capped at 3000: probe 44, 1,737 of 1,738 players on one step, the other at the cap (confirmed, 7 steps). Code not found.
   // shortcut: players who came on as substitutes are not tracked, so only starters rise.
-  auto bump_f13c = [&](uint32_t idx) {
-    Player& p = w.players[idx];
-    if (p.f13c < 3000) { ++p.f13c; p.w13c = (p.w13c & ~(0xFFFu << 6)) | p.f13c << 6; }
-  };
+  auto bump_f13c = [&](uint32_t idx) { add_popularity(w.players[idx], 1); };
 
   // 1. CPU matches dated today.
   bool club_match = false;
@@ -1264,16 +1262,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // starts from: the 27 June owner reward of probe 40 appears in the 26 -> 27 June step, event 0x20 on day 176).
   // ML_Finance_DailyUpdate (0x14133DA00) is in region D1 (0x1413054B5): skipped while the August-start flag is set, the monthly
   // settlement below with it (both come from the one call; the settlement's month-turn rule is this port's approximation).
-  // ML_FameAwards_OnEvent (0x141320710) just before it, the call-up day's part only (0x14131F850): +10 for every player of a national team. Its
-  // awards for titles, competitions and the player of the year are not ported (docs/s1b-obligations.md).
-  if (!august_step && calendar_has_event(w, kCallUpDay, w.date))
-    for (const Team& tm : w.teams)
-      if (tm.national)
-        for (uint32_t idx : tm.roster) {
-          Player& p = w.players[idx];
-          p.f13c = std::min(3000u, p.f13c + 10);
-          p.w13c = (p.w13c & ~(0xFFFu << 6)) | p.f13c << 6;
-        }
+  // ML_FameAwards_OnEvent runs just before it, in the same region.
+  if (!august_step) popularity_awards_day(w, t);
   if (w.finance.loaded && !august_step) settle_user_finance(w, t, w.day);
   messages_driver_day(w);
   const uint32_t old_month = w.date >> 16 & 0xFF;
@@ -1297,7 +1287,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // user squad's Finance monthly income (0x14153A010), every pending item goes to its budget and is reset, the
   // transfer budget is snapshotted and the wage headroom stored. probe 40/42/43: transfer budget exact on 3 of 3
   // replayed month starts, wage budget exact on probe 114 (31 December 2023 to 1 January 2024), where the pending expense +0x16EF2B4 is
-  // not 0: it is the payout of the players' bonus clauses, which the port does not produce yet (S1d). shortcut: item 0's scaling
+  // not 0: it is the payout of the players' bonus clauses (pay_bonus_clauses). shortcut: item 0's scaling
   // (FUN_14153BFF0, read: 1 + 0.1 x lineup appearances of trait-9 players this month; ported below, unverified: the World has no
   // appearances). The headroom is wage_headroom (loans and pending signings, B6 F2); prize money is credit_user_result.
   // User squad morale at the month turn (probe 43 1 September, probe 45 1 December and 1 January; the code was not found, so a
@@ -1404,7 +1394,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   national_squads_day(w, t.rating, &R.unsupported);
   if (calendar_has_event(w, 0x20, w.date)) rebuild_club_ranking(w);
   if (calendar_has_event(w, 0x2F, w.date)) post_message(w, new_message(msg::kReviewDone));
-  step_end_finance(w);
+  accrue_step_income(w);
+  if (!season_switch_day(w.date)) recount_fans(w);
   w.day = day_of_year(w.date);
   w.year = int(w.date & 0xFFFF);
   // B7a: MLObjectives_DayStep (ML_DayStep_Outer) for every date the step reaches, and the day driver's Event19 / EvaluateFlagged for
@@ -1476,13 +1467,17 @@ int32_t wage_headroom(const World& w) {
   return int32_t(std::clamp<int64_t>(int64_t(w.finance.wage) - sum, INT32_MIN, INT32_MAX));
 }
 
-void step_end_finance(World& w) {
-  if (!w.finance.loaded) return;
+void recount_fans(World& w) {
   const Team* u = w.user_team();
-  if (!u) return;
+  if (!w.finance.loaded || !u) return;
   std::vector<uint32_t> fs;
   for (uint32_t idx : u->roster) fs.push_back(w.players[idx].f13c);
   w.finance.fans = fan_counter(w.finance.has_rank, w.finance.rank_byte, std::move(fs));
+}
+
+void accrue_step_income(World& w) {
+  const Team* u = w.user_team();
+  if (!w.finance.loaded || !u) return;
   int64_t total = 0;
   for (uint32_t idx : u->roster) total += player_step_income(w.finance.fans, w.players[idx].f13c, w.finance.level);
   const int32_t add = step_income_to_item(int32_t(total));

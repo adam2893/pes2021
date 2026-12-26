@@ -77,6 +77,37 @@ bool in_relegation_zone(const World& w, const MlTables& t, int reg, uint32_t tea
   return at != table.end() && table.end() - at <= row->relegated;
 }
 
+int country_regulation(const World& w, int reg, int period) {
+  const World::RegWords* own = reg_of(w, reg);
+  const int area = own ? area_of(*own) : 0;
+  for (const auto& [id, teams] : w.regs)
+    if (const World::RegWords* o = reg_of(w, id); o && area_of(*o) == area && period_of(*o) == period) return id;
+  return 0xFFFF;
+}
+
+int promotion_playoff(const World& w, int league) {
+  const World::RegWords* r = reg_of(w, league);
+  return r && r->w304 >> 30 == 2 ? country_regulation(w, league, 4) : 0xFFFF;
+}
+
+bool is_promoted(const World& w, const MlTables& t, int league, uint32_t team) {
+  const World::RegWords* r = reg_of(w, league);
+  const auto* row = t.kickoff.find(league);
+  if (!r || r->w304 >> 30 != 2) return false;
+  const int playoff = promotion_playoff(w, league);
+  const uint32_t winner = playoff == 0xFFFF ? pes::competition::kInvalidTeamHandle : knockout_winner(w, playoff);
+  if (winner != pes::competition::kInvalidTeamHandle && winner == team) return true;
+  int up = winner != pes::competition::kInvalidTeamHandle;
+  for (const auto& place : reg_table(w, league)) {
+    if (!row || up >= row->promoted) break;
+    const Team* tm = place.team == winner ? nullptr : w.team_of(place.team);
+    if (!tm || tm->parent != pes::competition::kInvalidTeamHandle) continue;
+    if (place.team == team) return true;
+    ++up;
+  }
+  return false;
+}
+
 bool is_super_cup(const World& w, int reg) {
   const World::RegWords* r = reg_of(w, reg);
   return r && period_of(*r) == 3;

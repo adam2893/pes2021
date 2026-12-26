@@ -1,0 +1,4 @@
+# addr	reason (2026-12-26, S1E-8)
+0x144796d50	relocated ordinary body of 0x14131F930 (on the allow list); the name is on the stub
+0x14130c8c7	site in 0x14130C4F0: sets EditData +0x181ED2B
+0x1412f4d02	site in MLScene_ProceedStatus: clears EditData +0x181ED2B

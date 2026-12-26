@@ -30,7 +30,6 @@ namespace pes::ml {
 
 namespace {
 
-using detail::country_regulation;
 using detail::league_of;
 using pes::competition::kInvalidTeamHandle;
 

@@ -487,7 +487,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   //     holds without the Below(21) pair Finance_AccrueStepIncome would draw on a day-3 event away from the season start) (probable: two
   //     careers; the scheduling of that first step is not read). Its parts with an effect at creation:
   //       - MLMode_DailyComponentsStep -> FUN_140F2EAF0: the CPU agents' club pass when the window status is 2 (scout/club_pass.h);
-  //       - Finance_AccrueStepIncome (0x14133D5A0) and the popularity recompute: ml::step_end_finance (its event-1 date and its draws on a
+  //       - Finance_AccrueStepIncome (0x14133D5A0) and the popularity recompute: ml::accrue_step_income, ml::recount_fans (its event-1 date and its draws on a
   //         day-3 event other than the season start do not apply: the date is the creation job's, the day is the season start).
   //     The pass draws, so the step runs only from the creation job's generator (s0).
   if (w.date == cs.season_start) {
@@ -497,7 +497,8 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
       for (const auto& s : c.club_pass.issues) c.issues.push_back("club pass: " + s);
       if (c.club_pass.ran)
         c.notes.push_back("club pass: " + std::to_string(c.club_pass.planned) + " planned, " + std::to_string(c.club_pass.deals.size()) + " deals");
-      pes::ml::step_end_finance(w);
+      pes::ml::accrue_step_income(w);
+      pes::ml::recount_fans(w);
     } else {
       c.issues.push_back("the creation day's first day step (club pass, item 1) runs before BuildSeason, but without the coach its draws "
                          "cannot be reproduced");

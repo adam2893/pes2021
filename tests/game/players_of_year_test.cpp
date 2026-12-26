@@ -15,6 +15,7 @@
 #include "ml/awards.h"
 #include "ml/date.h"
 #include "ml/ml_day.h"
+#include "capture_awards.h"
 #include "ml/players_of_year.h"
 #include "ml/regulation_queries.h"
 #include "pc/editdata.h"
@@ -42,19 +43,6 @@ const Case kCases[] = {
     {"probe45/edit45_20.bin", pes::ml::make_date(2021, 12, 29), Kind::Conmebol, "decided", "probe45/edit45_1.bin"},
     {"probe114/out/edit114_20231230.bin", pes::ml::make_date(2023, 12, 29), Kind::Conmebol, "decided", "probe114/out/edit114_20231103.bin"},
 };
-
-void make_awards(World& w, const pes::ml::MlTables& t, uint32_t until) {
-  const uint32_t today = w.date;
-  for (const auto& [reg, n] : w.regs) {
-    if (!pes::ml::gives_awards(t, reg) || !pes::ml::regulation_complete(w, reg)) continue;
-    uint32_t last = 0;  // none for the whole of a split season, whose matches belong to its parts
-    for (const auto& m : w.matches) if (m.reg == reg && (last == 0 || pes::ml::date_before(last, m.date))) last = m.date;
-    if (last != 0 && pes::ml::date_before(until, last)) continue;
-    w.date = last != 0 ? last : until;
-    w.awards[reg] = pes::ml::season_awards(w, t, reg);
-  }
-  w.date = today;
-}
 }  // namespace
 
 int main(int argc, char**) {
@@ -68,7 +56,7 @@ int main(int argc, char**) {
     if (e.empty()) { std::printf("FAIL: %s missing\n", c.capture); return 1; }
     World start = pes::platform::load_ml_world(e);
     const World::PlayerOfYear game = start.players_of_year[size_t(c.kind)];
-    make_awards(start, t, c.day);
+    pes::test::make_awards(start, t, c.day);
     start.date = c.day;
     auto& noted = start.players_of_year[size_t(c.kind)].noted;
     noted.clear();

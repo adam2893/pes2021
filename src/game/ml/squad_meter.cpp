@@ -77,11 +77,24 @@ int meter_value(const World& w, const MlTables& t, const std::vector<bool>& icon
   return std::min(cls == 0 ? (important ? 40 : 60) : cls == 1 ? (important ? 30 : 50) : 30, 100);
 }
 
-std::map<uint32_t, int> creation_squad_meter(const World& w, const MlTables& t, const std::vector<bool>& icon_phase, const std::array<uint8_t, 11>& user_positions) {
-  std::map<uint32_t, int> meter;
+int* SquadMeter::find(uint32_t player) {
+  const auto it = std::find_if(rows.begin(), rows.end(), [&](const Row& r) { return r.player == player; });
+  return it == rows.end() ? nullptr : &it->value;
+}
+void SquadMeter::insert(uint32_t player, int value) {
+  if (find(player)) return;
+  const auto free = std::find_if(rows.rbegin(), rows.rend(), [](const Row& r) { return r.player == Row{}.player; });
+  (free == rows.rend() ? rows.front() : *free) = {player, value};
+}
+void SquadMeter::erase(uint32_t player) {
+  for (Row& r : rows) if (r.player == player) r = {};
+}
+
+SquadMeter creation_squad_meter(const World& w, const MlTables& t, const std::vector<bool>& icon_phase, const std::array<uint8_t, 11>& user_positions) {
+  SquadMeter meter;
   if (const Team* user = w.user_team())
     for (uint32_t i : user->roster)
-      if (i < w.players.size()) meter[i] = meter_value(w, t, icon_phase, i, *user, user_positions);
+      if (i < w.players.size()) meter.insert(i, meter_value(w, t, icon_phase, i, *user, user_positions));
   return meter;
 }
 
@@ -93,7 +106,7 @@ void update_meter_after_returns(World& w, const MlTables& t, const std::vector<b
   for (uint32_t i : user_before)
     if (!holds(user->roster, i)) w.squad_meter.erase(i);
   for (uint32_t i : user->roster)
-    if (i < w.players.size() && !holds(user_before, i)) w.squad_meter[i] = meter_value(w, t, icon_phase, i, *user, user_positions);
+    if (i < w.players.size() && !holds(user_before, i)) w.squad_meter.insert(i, meter_value(w, t, icon_phase, i, *user, user_positions));
 }
 
 }  // namespace pes::ml

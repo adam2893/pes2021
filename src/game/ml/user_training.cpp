@@ -116,6 +116,11 @@ void training_remove(World& w, uint32_t idx) {
   if (const World::TrainingEntry* e = find_training_entry(w, idx)) w.training[size_t(e - w.training.data())] = World::TrainingEntry{};
 }
 
+void user_player_gone(World& w, uint32_t idx) {
+  training_remove(w, idx);
+  w.squad_meter.erase(idx);
+}
+
 bool training_init(World& w, uint32_t idx, const pes::team::SeasonDevTables& season_dev, const TrainingTables& tt, pes::competition::Xorshift128& rng,
                    std::string* issue) {
   if (idx >= w.players.size() || idx >= w.dev.size() || w.players[idx].id30 == 0) return false;  // an invalid ref: nothing

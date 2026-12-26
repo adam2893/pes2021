@@ -16,6 +16,9 @@
 //   PES_AUDIT_SEASONS season switches to run (default 5)
 //   PES_AUDIT_USER    cpu (default: the user club is flagged as a CPU club) or idle (kept as the user club, nobody drives it)
 //   PES_AUDIT_SCENES  the unattended manager's answers in the story scenes, see scene_policy; prints every scene and what the career has after it
+//   PES_AUDIT_POSTS   what the unattended manager does about his posts (ml/manager_automation.h): unset: every offer passes and a dismissal is only
+//                     reported; dismissal: it is carried out and he takes the first club on the last day; every: he takes every offer of another club
+//                     and national teams too. A change of post is printed, a run in which no club offers him a post stops (exit 3).
 //   PES_AUDIT_METRICS write the metrics as `key<TAB>value` lines (sorted) to this file: per season invariant counts, competition family
 //                     status, realism numbers (diff two files with src/tools/audit_diff.py)
 //   PES_AUDIT_STRICT_FAMILIES=1 make the competition family check a hard failure (exit 2); by default it only reports into the metrics
@@ -40,6 +43,7 @@
 #include <vector>
 
 #include "competition/standings.h"
+#include "ml/manager_automation.h"
 #include "ml/ml_day.h"
 #include "ml/objectives_cycle.h"
 #include "ml/regulation_queries.h"
@@ -191,6 +195,15 @@ static SceneAnswer scene_policy() {
   }
   mput("run.scene_answers", std::string(spec));
   return scripted_answers(by_scene, otherwise);
+}
+
+static ManagerPolicy posts_policy() {
+  const char* spec = std::getenv("PES_AUDIT_POSTS");
+  if (!spec) return {};
+  mput("run.posts", std::string(spec));
+  if (std::string(spec) == "dismissal") return job_changes();
+  if (std::string(spec) == "every") return every_offer();
+  throw std::invalid_argument(std::string("PES_AUDIT_POSTS: ") + spec);
 }
 
 static std::string ds(uint32_t d) {
@@ -444,6 +457,17 @@ static Inv check_counts(const World& w, const MlTables& t, const std::set<uint32
       for (size_t k = 0; k < 11; ++k) if (tm.slots[k] < tm.roster.size()) s.insert(tm.slots[k]);
       if (s.size() < 11) ++c["dup_exhibition_side_slot_map_invalid"];
     }
+  }
+  // A player's values the World holds twice (S1e: the age copy stood still from a career's start on, and nobody saw it).
+  for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i) {
+    const Player& p = w.players[i];
+    const auto& d = w.dev[i];
+    if (!d.present) continue;
+    if (d.f[0x2D] != p.age) ++c["dup_player_age_differs"];
+    if (d.state != int(p.w13c & 0xF)) ++c["dup_player_state_differs"];
+    if (p.f13c != (p.w13c >> 6 & 0xFFF)) ++c["dup_player_f13c_differs"];
+    if (p.morale != int(p.w13c >> 18 & 0x7F)) ++c["dup_player_morale_differs"];
+    if (p.age_adj != int(int32_t(p.growth << 4) >> 28)) ++c["dup_player_age_adjustment_differs"];
   }
   {
     std::vector<uint8_t> at_club(w.players.size(), 0);
@@ -1049,6 +1073,9 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   if (defaults) mput("run.defaults", "1");
   opt.sim_user_matches = true;
   opt.scene_answer = scene_policy();
+  opt.manager = posts_policy();
+  uint32_t club_now = w.manager_club, nation_now = w.national_job;
+  std::map<std::string, size_t> post_events;
   // The game's second generator (owner objective 39): the game seeds it from the clock at boot; the audit fixes the seed so runs repeat.
   pes::competition::XorshiftAlt alt = pes::competition::XorshiftAlt::from_seed(0x2F3D2);
   opt.alt_random = &alt;
@@ -1393,6 +1420,13 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
         sc.played += r.matches_played; sc.playoffs += r.playoffs_created; sc.groups += r.group_stages_created; sc.kos += r.knockouts_created;
         sc.lists += r.next_lists_built; sc.builds += r.continental_builds; sc.cwc += r.cwc_created; sc.fills += r.bracket_fills; sc.released += r.contracts_released; sc.exhibition += r.exhibition_squads_filled;
         sc.ko_draws += r.ko_draws; sc.euro += r.euro_lists_stored;
+        for (int id : r.scenes.dismissals) {
+          std::printf("DISMISSAL %s scene %d %s\n", ds(e.step_from).c_str(), id, opt.manager.carries_out_dismissal ? "carried out" : "reported only");
+          ++post_events["dismissals"];
+        }
+        if (w.manager_club != club_now) std::printf("CLUB %s %u -> %u\n", ds(e.step_to).c_str(), club_now, w.manager_club), club_now = w.manager_club, ++post_events["clubs"];
+        if (w.national_job != nation_now)
+          std::printf("NATION %s %u -> %u\n", ds(e.step_to).c_str(), nation_now, w.national_job), nation_now = w.national_job, ++post_events["nations"];
         if (std::getenv("PES_AUDIT_SCENES") && !r.scenes.shown.empty()) {
           for (int id : r.scenes.shown) std::printf("SCENE %s %d answer %u\n", ds(e.step_from).c_str(), id, w.scenes[size_t(id)].answer);
           const OwnerEvaluation ev = owner_evaluation(w, tab);
@@ -1535,12 +1569,13 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   const int first_switch_year = start_year + (day_number(w.date) >= day_number(make_date(start_year, 7, 1)) ? 1 : 0);
   try {
     const uint32_t until = make_date(first_switch_year + seasons - 1, 10, 1);
+    const auto stopped = [&] { aborted = true; abort_reason = "the dismissed manager has no offer of a club on " + ds(w.date); };
     if (!scenario) {
-      run_until(world, tab, gen, until, opt, observe);
+      if (run_until(world, tab, gen, until, opt, observe).must_choose_club) stopped();
     } else {
       // IA2: one day step at a time; the scripted user acts between the steps (plan sees no generator; apply draws only the game's).
       while (day_number(w.date) < day_number(until)) {
-        run_until(world, tab, gen, until, opt, observe, 1);
+        if (run_until(world, tab, gen, until, opt, observe, 1).must_choose_club) { stopped(); break; }
         ia2::apply(world, tab, gen, ia2::plan(w, tab, *scenario, script_state), script_state, script_watch);
         status_watch.check(w);
       }
@@ -1552,6 +1587,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   if (aborted) std::printf("\nRUN STOPPED: %s\n", abort_reason.c_str());
   for (const std::string& s : agent_issues) std::printf("agents issue: %s\n", s.c_str());
   for (const std::string& s : unsupported) std::printf("unsupported: %s\n", s.c_str());
+  if (std::getenv("PES_AUDIT_POSTS")) for (const auto& [k, n] : post_events) mput("run.posts." + k, std::to_string(n));
   if (opt.scout_day) { std::printf("scout: %zu steps\n", scout_steps); mput("run.scout_steps", std::to_string(scout_steps)); }
   if (run.events) {
     size_t total = 0;

@@ -111,7 +111,7 @@ static void reference_run(World& w, const MlTables& tab, Xorshift128& rng, int s
     for (int64_t d = std::max<int64_t>(today + 1, j + 1); d <= day_number(w.date) && d <= j + 61 && last_switch_year == int(w.date & 0xFFFF); ++d) {
       (void)run_preseason_day(w, tab, int(181 + (d - j)), rng);
       manager_offers_day(w, tab, date_from_day_number(d), rng);  // S1e: the manager's offers and the coaches' moves follow the clubs' agents
-      coach_moves_day(w, tab.rating, date_from_day_number(d));
+      coach_moves_day(w, tab, date_from_day_number(d), rng);
     }
     emit({RunStage::AfterStep, from, w.date});
   }

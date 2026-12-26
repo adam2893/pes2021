@@ -703,7 +703,7 @@ OwnerEvaluation owner_evaluation(const World& w, const MlTables& t) {
 
 ObjectiveMatch objective_match_today(const World& w) {
   const Team* u = detail::club_job_team(w);  // the managed club, as OwnerObjective_Cond_GetMatchContext finds it
-  if (!u) return {};
+  if (!u || w.job.dismissed) return {};
   const uint32_t club = u->handle;
   for (const Match& m : w.matches)
     if (m.date == w.date && (m.home == club || m.away == club)) return {true, m.reg, uint32_t(m.rules.leg), uint32_t(m.round), int(m.record)};

@@ -6,6 +6,7 @@
 #include "ml/calendar.h"
 #include "ml/career_formations.h"
 #include "ml/date.h"
+#include "ml/manager_posts.h"
 #include "ml/messages.h"
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
@@ -106,32 +107,45 @@ const Team* team_of_coach(const World& w, uint16_t coach) {
 }
 Team* team_of_coach(World& w, uint16_t coach) { return const_cast<Team*>(team_of_coach(std::as_const(w), coach)); }
 
-void make_coach_move(World& w, const pes::team::RatingTables& rating, const CoachMove& move, uint32_t date) {
-  Team* to = w.team_of(move.to);
-  if (!to || move.coach >= w.coaches.size() || to->coach == move.coach) return;
+uint16_t draw_free_coach(const World& w, pes::competition::Xorshift128& rng) {
+  std::vector<uint16_t> free;
+  for (uint16_t c = 0; c < w.coaches.size(); ++c)
+    if (w.coaches[c].id != kManagerCoachId && !team_of_coach(w, c)) free.push_back(c);
+  return free.empty() ? kNoCoach : free[rng.below(uint32_t(free.size()))];
+}
+
+bool seat_coach(World& w, const MlTables& t, uint32_t team, uint16_t coach) {
+  Team* to = w.team_of(team);
+  if (!to || coach >= w.coaches.size() || to->coach == coach) return false;
   if (to->coach < w.coaches.size()) {
     Coach& old = w.coaches[to->coach];
     old.pos = to->pos, old.slots = to->slots, old.captain = to->captain;
   }
-  if (Team* from = team_of_coach(w, move.coach)) {
+  if (Team* from = team_of_coach(w, coach)) {
     to->pos = from->pos, to->slots = from->slots, to->captain = from->captain;
     from->coach = kNoCoach;
   } else {
-    const Coach& c = w.coaches[move.coach];
+    const Coach& c = w.coaches[coach];
     to->pos = c.pos, to->slots = c.slots, to->captain = c.captain;
   }
-  to->coach = move.coach;
-  if (rating.complete()) rebuild_team_lineup(w, *to, rating, 0x17);
+  to->coach = coach;
+  if (t.rating.complete()) rebuild_team_lineup(w, *to, t.rating, 0x17);
+  return true;
+}
 
-  if (w.recent_coaches.size() >= kRecentCoaches) w.recent_coaches.erase(w.recent_coaches.begin());
-  w.recent_coaches.push_back(move.coach);
-  World::Message m = new_message(msg::kCoachChanged);
-  m.team = move.from;
-  m.w20 = move.coach;
-  m.w24 = w.coaches[move.coach].id;
-  m.w28 = uint16_t(calendar_row(date));
-  m.date = date;
-  post_message(w, m);
+void make_coach_move(World& w, const MlTables& t, const CoachMove& move, uint32_t date, pes::competition::Xorshift128& rng, std::vector<std::string>* issues) {
+  if (seat_coach(w, t, move.to, move.coach)) {
+    if (w.recent_coaches.size() >= kRecentCoaches) w.recent_coaches.erase(w.recent_coaches.begin());
+    w.recent_coaches.push_back(move.coach);
+    World::Message m = new_message(msg::kCoachChanged);
+    m.team = move.from;
+    m.w20 = move.coach;
+    m.w24 = w.coaches[move.coach].id;
+    m.w28 = uint16_t(calendar_row(date));
+    m.date = date;
+    post_message(w, m);
+  }
+  manager_moved(w, t, move.coach, move.to, move.from, date, rng, issues);
 }
 
 std::vector<std::vector<uint32_t>> coach_market_clubs(const World& w) {
@@ -170,16 +184,16 @@ void draw_coach_moves(World& w, const std::vector<std::vector<uint32_t>>& countr
   }
 }
 
-void coach_market_day(World& w, const pes::team::RatingTables& rating, const std::vector<std::vector<uint32_t>>& countries, uint32_t date,
+void coach_market_day(World& w, const MlTables& t, const std::vector<std::vector<uint32_t>>& countries, uint32_t date,
                       pes::competition::Xorshift128& rng) {
   draw_coach_moves(w, countries, date, rng);
-  coach_moves_day(w, rating, date);
+  coach_moves_day(w, t, date, rng);
 }
 
-void coach_moves_day(World& w, const pes::team::RatingTables& rating, uint32_t date) {
+void coach_moves_day(World& w, const MlTables& t, uint32_t date, pes::competition::Xorshift128& rng, std::vector<std::string>* issues) {
   for (const auto& ring : due_rings(w, date))
     for (const CoachMove& m : ring) {
-      make_coach_move(w, rating, m, date);
+      make_coach_move(w, t, m, date, rng, issues);
       std::erase(w.coach_moves, m);
     }
   std::erase_if(w.coach_moves, [&](const CoachMove& m) { return date_before(m.date, date); });

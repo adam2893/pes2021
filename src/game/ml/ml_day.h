@@ -31,6 +31,7 @@
 #include "competition/filing.h"
 #include "competition/fixtures.h"
 #include "ml/coaches.h"
+#include "ml/manager_automation.h"
 #include "ml/manager_offers.h"
 #include "ml/finance.h"
 #include "ml/scenes.h"
@@ -69,6 +70,7 @@ struct TeamSearchFields {
   // fee limit FUN_140F2D1D0 scales; 0 = the tier table's) and the three related-club handles +0x684 (FUN_140F1C740)
   int32_t w598 = -1;
   int32_t w648 = 0;
+  int32_t preset_transfer = 0;  // +0x644, Team.bin: the transfer budget a manager starts with there; 0 = from the squad's value (Finance_InitBudgets)
   std::array<uint32_t, 3> related{0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};
 };
 
@@ -97,12 +99,7 @@ struct Player {
   int cond = 2;       // condition level 0..4
   int stamina = 100;  // 0..100
   int days_out = 0;   // injury days left; 0 = available. Record byte +0x148, its only store (f148 does not hold it)
-  int field27 = 0;    // recovery input of Player_RecoverStamina
-  int field28 = 0;    // 0..7, condition-pass input
-  int injury_res = 0; // Player_GetField 0x29 (0..2), the fatigue-injury roll's resistance
-  bool gk = false;    // registered position 0
   int morale = 0;     // +0x13C bits 18..24 (0..100)
-  uint32_t last_played = 0;  // date of the latest match whose lineup entry for the player is flagged as played; 0 = none
   int32_t wage = 0;          // +0x15C (units of 100 EUR, probable)
   int contract_year = 0;     // +0x138 (0 = none, the game's 0xFFFF)
   int contract_month = 0;    // +0x13A: 8 (summer) or 1 (winter)
@@ -195,6 +192,10 @@ inline bool is_club_team(const Team& t) { return t.kind != 0 && !t.non_club && t
 struct World;
 uint64_t squad_ref(const World& w, uint32_t idx);
 
+// Player_LastPlayedMatch (0x14154E940): the date of the latest match before `before` whose lineup entry for the player is flagged as
+// played, 0 = none. Read from the calendar each time: a new edition drawn over the records of the old one takes its matches away.
+uint32_t last_played_match(const World& w, uint32_t idx, uint32_t before);
+
 // The match sim's view of a team (roster values, formation positions and starting slots), as run_day hands it to sim_cpu_match and the
 // creation's lineup rebuilds (ml::build_creation_formations) to match::auto_lineup.
 pes::match::SimTeam sim_team(const World& w, const Team& t);
@@ -247,6 +248,18 @@ struct CalendarSlot {
   bool operator==(const CalendarSlot&) const = default;
 };
 using CalendarRow = std::array<CalendarSlot, 18>;
+
+// EditData +0x1674D98: 40 rows of a player and a byte of 0 to 100 that a match moves (MatchSim_PostMatchDraw; event type 15 needs 100). The players of
+// the manager's club have one, and those of his youth list as far as there is room.
+struct SquadMeter {
+  struct Row { uint32_t player = 0xFFFFFFFFu; int value = 0; };
+  std::array<Row, 40> rows;
+  int* find(uint32_t player);  // nullptr: no row
+  const int* find(uint32_t player) const { return const_cast<SquadMeter*>(this)->find(player); }
+  // MLSquadMeter_Insert (0x140F068E0): a player who has a row keeps it as it is; else the last free row, or row 0 over whoever has it when none is free.
+  void insert(uint32_t player, int value);
+  void erase(uint32_t player);
+};
 
 struct World {
   std::vector<Team> teams;                         // team record order; handle & 0x3FFF is the index
@@ -323,7 +336,7 @@ struct World {
   std::vector<uint16_t> recent_coaches;            // EditData +0x1798BA8: the coaches of the last moves, oldest first
   std::vector<CoachMove> coach_moves;              // the moves still to be made
   CoachOfYear coach_of_year;                       // EditData +0x182D388
-  std::map<uint32_t, int> squad_meter;             // EditData +0x1674D98 (40 x 0x18): player index -> byte +8, a 0..100 meter MatchSim_PostMatchDraw moves per match (type 15 reads it, 100 = full; meaning guess)
+  SquadMeter squad_meter;
   std::map<int, std::vector<uint32_t>> reg_teams;  // team lists the day driver files (reg 105 / 107: the ICC groups)
   struct LeagueKey { int key = 0; std::vector<uint32_t> teams; };  // a league-type regulation's draw key and live team list
   std::vector<LeagueKey> league_keys;              // regulation table order; the group draw's association key (first list holding a club)
@@ -437,9 +450,26 @@ struct World {
   } followers;
   // The manager's career, as far as the rules read it.
   struct Job {
-    uint32_t since = kDateInvalid;          // first day at the club he has now (the last entry of his clubs, EditData +0x17B578C + 20 i, +4)
-    uint32_t previous_club = 0xFFFFFFFFu;   // club of the season before this one (his history, +0x17B59E0 + 2,020 i, +0xC); invalid in the first
+    struct Post {  // one of his posts, ten rows of 20 bytes a kind from EditData +0x17B578C on
+      uint32_t team = 0xFFFFFFFFu;
+      uint32_t from = kDateInvalid, until = kDateInvalid;  // until: invalid while he has it
+      uint32_t played = 0;
+      uint16_t won = 0, lost = 0;
+      bool operator==(const Post&) const = default;
+    };
+    std::array<Post, 10> clubs, nations;    // in order; the last used row of each kind is the present or latest post
+    uint32_t club_left = 0xFFFFFFFFu;       // +0x1798AB8: the club before this one
+    uint32_t squad_nation = 0xFFFFFFFFu;    // +0x1798ABC: the national team whose squad was last named for him; at a new one the team before it
+    bool took_over = false;                 // +0x1795D24: a post was taken in this step; cleared as its stop is reached (1 July: as the manager goes on)
+    bool dismissed = false;                 // +0x17B5788 bit 31: his club has dismissed him; he keeps it on paper until he joins another (ml/manager_posts.h)
+    uint16_t last_match = 0xFFFF;           // +0x17894B8: the match of his, club or national team, played in the step to this stop (emptied by 0x1412FD300 when he proceeds)
+    uint32_t season_club = 0xFFFFFFFFu;     // club of the last entry of his history (one per season and club: +0x17B59E0 + 2,020 i, +0xC), and of the one before
+    uint32_t previous_club = 0xFFFFFFFFu;   // invalid in the first entry
     uint16_t country = kNoCountry;          // his nationality (+0x1789464), chosen in the creation menu
+    uint32_t since() const {                // first day at the club he has now
+      for (auto p = clubs.rbegin(); p != clubs.rend(); ++p) if (p->team != 0xFFFFFFFFu) return p->from;
+      return kDateInvalid;
+    }
     bool operator==(const Job&) const = default;
   } job;
   ManagerOffers manager_offers;             // who offers him a post (ml/manager_offers.h)
@@ -620,6 +650,7 @@ struct MlTables {
   PlayerEventTables pe;        // PlayerEvent_Roll's type rows and age curves (not part of complete())
   std::vector<int> duty_days;  // national-team duty dates (day of year), the international calendar's round days
   FinanceTables finance;
+  std::array<float, 5> budget_level{};  // Finance_BudgetLevelFactor (0x14298A270): the starting budgets' factor by the setting "budget" (Finance::level); 0: not loaded
   struct OwnerPair { int key = 0, id1 = 0, id2 = 0; };      // FUN_140FB6C00's 17 rows (0x1427FD7C0): objective ids -> reward key
   struct OwnerReward { int key = 0, amount = 0; bool f1 = false, f2 = false; };  // FUN_140FB62E0's 12 rows (0x1427FD890)
   std::vector<OwnerPair> owner_pairs;
@@ -768,6 +799,9 @@ struct MlOptions {
   // Who answers the story scenes when no person does (ml/scene_automation.h). Null, as in a played career: the host shows and closes them itself
   // (next_scene, close_scene), and run_day throws std::logic_error rather than pass a day with one open.
   SceneAnswer scene_answer;
+  // What the manager does about his posts when no person does (ml/manager_automation.h). By default no offer is taken; with scene_answer set a
+  // dismissal is then reported and not carried out.
+  ManagerPolicy manager;
 };
 
 // The options a running career uses (user decision 2026-12-23): the CPU clubs' original transfer search (agent_transfers, T7); with a user club,
@@ -798,6 +832,7 @@ struct DayReport {
   size_t matches_played = 0;
   std::vector<uint32_t> user_matches_skipped;  // match records
   SceneReport scenes;                    // the story scenes of the stop the step left (none when the host had shown them itself)
+  bool must_choose_club = false;         // nothing was done: a dismissed manager has to choose a club first (ml::must_choose_club)
   ObjectiveDayReport objectives;         // MlOptions::objective_cycle: every pass of the step merged
   size_t weekly_hits = 0;                // players whose roll draw was below 100
   size_t scout_steps = 0;                // MlOptions::scout_day: ScoutComponent_Step calls
@@ -992,9 +1027,13 @@ void run_day(World& w, const MlTables& t, pes::competition::Xorshift128& rng, Da
 // Calendar_TransferWindowStatus (0x14150D990) in game kind 9 (EditData +0x17B5788 >= 0), without its match part (0x14151CC70: a
 // user-club match on the day gives 2) and season-event part (season_event_day): the status (0, 1, 2) the events in the calendar row of
 // `date` give; the first event giving 2 ends the loop; then the August-start flag turns 2 into 1. `stored` is EditData +0x1789474.
-// The user's national-team job (EditData +0x1798AB0 +4) is taken as invalid, as in every captured career. Compared with the game's
+// A national post (World::national_job) counts on the call-up days and its own days. Compared with the game's
 // function under emulation (src/tools/oracle/spec_ml_settings.py).
+// For a dismissed manager only his offers count: 2 on the days they come (event 13) and end (event 26), 1 on every other day with an event.
 int event_day_status(const World& w, uint32_t date, uint32_t stored, bool august_start);
+// The whole function for `date`, == 2: the game stops there for the manager. An unplayed match of his decides alone (a dismissed manager's: no stop), else the
+// events.
+bool stops_for_manager(const World& w, uint32_t date);
 // Its last part: one of Competition_SeasonEvents_Load's 15 rows names this day of the year, in any year: a status 0 becomes 1.
 bool season_event_day(const MlTables& t, uint32_t date);
 

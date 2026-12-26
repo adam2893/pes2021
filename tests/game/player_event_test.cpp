@@ -382,7 +382,7 @@ static void probe47(const std::string& priv, const PlayerEventTables& pe, const 
     const pes::ml::World* w177 = world_of(177);
     const auto& pl = w177->players[312];
     CHECK(CareerEventConditions(*w177, tab, w177->date).league_complete());
-    CHECK(w177->squad_meter.count(312) && w177->squad_meter.at(312) > 99);  // the meter condition of type 15 holds for the hit's player (and for 14 others of the user squad)
+    CHECK(w177->squad_meter.find(312) && *w177->squad_meter.find(312) > 99);  // the meter condition of type 15 holds for the hit's player (and for 14 others of the user squad)
     std::printf("  type 15 row: p %.3f days %d..%d state3 %d mature %.2f; player 312 on 27 June: age %d days_out %d cond %d morale %d w13c %08x f14a %x\n", double(r.p), r.lo, r.hi, int(r.allow_state3), double(r.p_mature), pl.age, pl.days_out, pl.cond, pl.morale, pl.w13c, pl.f14a);
   }
   std::printf("probe 47: %d of 73 steps keep every record as the log does; carried records %d (equal %d), maturity flips %d (model %d), records gone with the model agreeing %d, without a roster to test the cleanup %d, model/log disagreements %d\n",
@@ -513,6 +513,83 @@ static void world_step(const MlTables& tab, const std::string& priv) {
   CHECK(draws > 0);
 }
 
+// The original's own daily step (PlayerEvent_DailyStep_ML 0x140F2F350) in the emulator on the memory image of 30 June 2022
+// (private-reference/s1e/emu/events.py), with every Below answered by its largest value: each condition that holds is one draw and nothing is hit.
+// 54 states: 16 dates with the manager's club, then the 19 other clubs of the league as his on two dates. The squad's list marks, tracker entries and
+// the club a player came from were set by the script, so that the conditions no capture shows hold for somebody.
+static void original_step(const PlayerEventTables& pe, const MlTables& tab, const std::string& dir) {
+  const std::vector<uint8_t> base = slurp(dir + "ev_r1_g.bin");
+  struct State { uint32_t date = 0, club = 0; std::vector<std::pair<size_t, uint32_t>> words; std::vector<std::array<uint32_t, 3>> tracker; std::vector<std::pair<uint32_t, int>> draws; };
+  std::vector<State> states;
+  for (const char* name : {"ev_r1_g_0.tsv", "ev_r1_g_27.tsv"}) {
+    std::ifstream f(dir + name);
+    std::string line;
+    while (std::getline(f, line)) {
+      std::istringstream in(line);
+      char kind = 0;
+      std::array<uint32_t, 3> v{};
+      in >> kind;
+      for (uint32_t& x : v) in >> x;
+      if (kind == 'S') states.push_back({v[1], v[2], {}, {}, {}});
+      else if (kind == 'W') states.back().words.push_back({v[0], v[1]});
+      else if (kind == 'T') states.back().tracker.push_back(v);
+      else if (kind == 'D') { CHECK(v[2] == 10000); states.back().draws.push_back({v[0], int(v[1])}); }
+    }
+  }
+  CHECK(states.size() == 54);
+  std::ifstream list(dir + "eleven_r1_g.txt");
+  const std::vector<uint32_t> eleven{std::istream_iterator<uint32_t>(list), {}};
+  CHECK(eleven.size() >= 11);
+  std::map<int, int> types;
+  int equal = 0, draws = 0;
+  for (const State& st : states) {
+    std::vector<uint8_t> e = base;
+    for (const auto& [at, v] : st.words)
+      for (size_t b = 0; b < 4; ++b) e[at + b] = uint8_t(v >> 8 * b);
+    World w = pes::platform::load_ml_world(e);
+    CHECK(w.date == st.date && w.manager_club == st.club);
+    // A capture does not hold the award tables; this is the list of the league's eleven the original's step made from its own (types 6 and 14).
+    for (uint32_t p : eleven) w.awards[first_league_regulation(w, st.club)].push_back({award::kFirstOfEleven, p});
+    for (const auto& [player, policy, status] : st.tracker) {
+      if (policy) w.deals.offer_policy[player] = uint8_t(policy);
+      if (status) w.deals.entry_state[player] = uint8_t(status);
+    }
+    const CareerEventConditions career(w, tab, st.date);
+    PlayerEventDay day;
+    day.today = st.date;
+    day.event_date = calendar_event_dates(w);
+    day.today_has_event_5_or_8 = calendar_has_event(w, 5, st.date) || calendar_has_event(w, 8, st.date);
+    day.user_league_complete = career.league_complete();
+    PlayerEventState none;
+    PlayerEventHooks hk;
+    hk.state = &none;
+    hk.manager = [&](int type, uint32_t p) { return career.member(type, p); };
+    hk.tracker_gate = [&](uint32_t p) { return event_tracker_gate(w, p); };
+    std::vector<std::pair<uint32_t, int>> model;
+    hk.on_draw = [&](uint32_t p, int type) { model.push_back({p, type}); };
+    std::vector<PlayerEventCandidate> squad = player_event_candidates(w);
+    // Type 16 asks the tracker's list of followed contracts, which in the image holds the players of his real club only.
+    if (st.club != states.front().club) for (PlayerEventCandidate& c : squad) c.contract_end = 0;
+    if (first_window_open(w, st.date).value_or(true)) roll_player_events(squad, pe, day, hk, [](uint32_t n) { return n - 1; });
+    equal += model == st.draws;
+    draws += int(st.draws.size());
+    for (const auto& [p, type] : st.draws) ++types[type];
+    if (model != st.draws) {
+      std::map<int, std::array<int, 2>> only;
+      for (const auto& d : st.draws) if (std::find(model.begin(), model.end(), d) == model.end()) ++only[d.second][0];
+      for (const auto& d : model) if (std::find(st.draws.begin(), st.draws.end(), d) == st.draws.end()) ++only[d.second][1];
+      std::printf("original step, date %08x club %x: %zu draws in the original, %zu in the port;", st.date, st.club, st.draws.size(), model.size());
+      for (const auto& [type, n] : only) std::printf(" type %d %d/%d", type, n[0], n[1]);
+      std::printf("\n");
+    }
+  }
+  std::printf("original step: %d of %zu states equal in every draw, %d draws; by type:", equal, states.size(), draws);
+  for (const auto& [type, n] : types) std::printf(" %d:%d", type, n);
+  std::printf("\n");
+  CHECK(equal == int(states.size()));
+  for (int type : {1, 2, 3, 4, 5, 6, 8, 9, 10, 13, 14, 15, 16, 17, 18, 19, 20}) CHECK(types[type] > 0);  // 11, 12 and 21 can never hold
+}
+
 int main() {
   synthetic();
   synthetic_conditions();
@@ -604,6 +681,7 @@ int main() {
   probe46(priv, pe, tab);
   probe47(priv, pe, tab);
   career_conditions(tab, priv);
+  original_step(pe, tab, std::string(priv) + "/s1e/emu/");
   world_step(tab, priv);
   return fails ? 1 : 0;
 }

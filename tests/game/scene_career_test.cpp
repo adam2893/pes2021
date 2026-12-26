@@ -48,7 +48,7 @@ int main() {
     ++stops;
     if (meeting < 0 && r.waiting_scene >= 7 && r.waiting_scene <= 15) meeting = r.waiting_scene, meeting_day = played.w.date;
     closed.push_back(r.waiting_scene);
-    CHECK(close_scene(played.w, t, scene_asks(t, r.waiting_scene) ? std::optional<int>(0) : std::nullopt));
+    CHECK(close_scene(played.w, t, scene_asks(t, r.waiting_scene) ? std::optional<int>(0) : std::nullopt, played.rng));
   }
   CHECK(played.w.date == until && stops > 10 && meeting >= 0);
 

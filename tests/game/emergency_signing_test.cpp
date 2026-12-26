@@ -1,17 +1,20 @@
-// The emergency signing (S1D-6; UserClub_EmergencySigning 0x140EF8E30) on the career of probe 98: a user club cut down to eleven own players sells one.
-// The rule is static (no capture shows such a club); the test pins the reading: who is chosen, the deal that runs at once, the notices.
+// The emergency signing (S1D-6; UserClub_EmergencySigning 0x140EF8E30). No capture shows a club that is short, so there are two parts: the original's own
+// code in the emulator on a club made short (original_signing), and the port's rule on the career of probe 98, where a user club cut down to eleven own
+// players sells one: who is chosen, the deal that runs at once, the notices.
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <vector>
 
 #include "ml/messages.h"
 #include "ml/user_commands.h"
 #include "ml/user_offer.h"
+#include "ml/world_diff.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 
@@ -50,6 +53,68 @@ static void sell(World& w, const MlTables& t, uint32_t p, uint32_t to, Xorshift1
   run_due_user_deals(w, t, w.date, nullptr, &issues, &rng);
 }
 
+// The original on the memory image of 30 June 2022 (private-reference/s1e/emu/emergency.py): all but ten players of the manager's club are marked as loans,
+// then the routine runs for one who has left. Leavers of every position group, with the youth players, with them in talks, and with nobody free.
+static void original_signing(const std::string& dir, const MlTables& t) {
+  std::ifstream in(dir + "em_r1_g_a.tsv.bin", std::ios::binary);
+  const std::vector<uint8_t> base{std::istreambuf_iterator<char>(in), {}};
+  struct Case { uint32_t leaver = 0; std::string kind; Xorshift128 rng, end; std::vector<std::pair<size_t, uint32_t>> before, after; };
+  std::vector<Case> cases;
+  std::ifstream f(dir + "em_r1_g_a.tsv");
+  for (std::string line; std::getline(f, line);) {
+    std::istringstream row(line);
+    std::string what;
+    size_t at = 0;
+    uint32_t v = 0;
+    row >> what;
+    if (what == "S") { Case& c = cases.emplace_back(); row >> at >> c.leaver >> c.kind; for (uint32_t& x : c.rng.s) row >> x; }
+    else if (what == "E") { for (uint32_t& x : cases.back().end.s) row >> x; }
+    else if (row >> at >> v) (what == "W" ? cases.back().before : cases.back().after).push_back({at, v});
+  }
+  CHECK(cases.size() == 10 && base.size() > 0);
+  if (base.empty()) return;
+  const auto put = [](std::vector<uint8_t>& e, const std::vector<std::pair<size_t, uint32_t>>& words) {
+    for (const auto& [at, v] : words) for (size_t b = 0; b < 4; ++b) e[at + b] = uint8_t(v >> 8 * b);
+  };
+  int equal = 0, youth = 0, released = 0, nobody = 0;
+  std::vector<bool> groups(4);
+  for (const Case& c : cases) {
+    std::vector<uint8_t> e = base;
+    put(e, c.before);
+    World w = platform::load_ml_world(e);
+    put(e, c.after);
+    const World ref = platform::load_ml_world(e);
+    Xorshift128 rng = c.rng;
+    std::vector<std::string> issues;
+    const std::optional<uint32_t> signed_on = emergency_signing(w, t, c.leaver, rng, issues);
+    WorldDiff d = compare_worlds(ref, w);
+    const bool fields = std::all_of(d.fields.begin(), d.fields.end(), [](const FieldStat& f) { return f.same(); });
+    const bool meter = std::equal(w.squad_meter.rows.begin(), w.squad_meter.rows.end(), ref.squad_meter.rows.begin(), [](const auto& a, const auto& b) { return a.player == b.player && a.value == b.value; });
+    // The original leaves three words of its notice, and the unused half word after a player's index, as they were on the stack.
+    const auto written = [](std::vector<World::Message> ms) {
+      for (World::Message& m : ms) if (m.id == msg::kEmergencySigning) m.w28 = m.w2a = m.w30 = 0, m.a &= ~0xFFFF0000ull;
+      return ms;
+    };
+    const bool messages = written(w.messages) == written(ref.messages);
+    // Every joining of a player reports the parts of the screens that are not ported.
+    std::erase_if(issues, [](const std::string& i) { return i.starts_with("user join (0x10C0015)"); });
+    const bool same = fields && meter && issues.empty() && rng.s == c.end.s && messages;
+    equal += same;
+    if (signed_on) { (c.kind == "youth" ? youth : released) += 1; CHECK(in_club(ref, *signed_on) && !in_club(platform::load_ml_world(base), *signed_on)); }
+    else ++nobody;
+    groups[size_t(group_of(w, c.leaver))] = true;
+    std::printf("original signing, leaver %u (group %d, %s): player %d, %s\n", c.leaver, group_of(w, c.leaver), c.kind.c_str(), signed_on ? int(*signed_on) : -1, same ? "equal" : "DIFFERENT");
+    if (!same) {
+      std::printf("   fields %d meter %d messages %d generator %d\n", fields, meter, messages, rng.s == c.end.s);
+      for (const FieldStat& f : d.fields) if (!f.same()) { std::printf("   %s: %zu of %zu equal\n", f.field.c_str(), f.equal, f.compared); for (const auto& x : f.examples) std::printf("      %s\n", x.substr(0, 250).c_str()); }
+      for (const std::string& i : issues) std::printf("   %s\n", i.c_str());
+    }
+  }
+  std::printf("original signing: %d of %zu cases equal (%d from the youth, %d released players, %d without a signing)\n", equal, cases.size(), youth, released, nobody);
+  CHECK(equal == int(cases.size()) && youth > 0 && released > 0 && nobody > 0);
+  CHECK(groups[0] && groups[1] && groups[2] && groups[3]);
+}
+
 int main() {
   const char *data = std::getenv("PES_DATA"), *priv = std::getenv("PES_PRIVATE");
   if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
@@ -57,6 +122,7 @@ int main() {
   const std::vector<uint8_t> dump{std::istreambuf_iterator<char>(in), {}};
   if (dump.empty()) { std::printf("probe 98 dump missing: skipped\n"); return 77; }
   const MlTables t = platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
+  original_signing(std::string(priv) + "/s1e/emu/", t);
   World start = platform::load_ml_world(dump);
   start.scene_active = true;
   for (World::Message& m : start.messages) message_clear(m);

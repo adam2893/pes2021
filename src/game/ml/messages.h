@@ -35,9 +35,11 @@ inline constexpr uint32_t kBackTired = 0x29;           // no payload; one of the
 inline constexpr uint32_t kBackTiredQualifier = 0x2A;  // as kBackTired, from qualifiers (regulations 37..40)
 inline constexpr uint32_t kBackTiredContinental = 0x2B; // as kBackTired, from a continental national cup (41..46, 104)
 inline constexpr uint32_t kBackTiredWorldCup = 0x2C;   // as kBackTired, from the World Cup (34, 35)
+inline constexpr uint32_t kManagerJoinedClub = 0x2D;   // no payload; the manager has another club (ml/manager_posts.h)
 inline constexpr uint32_t kIncomingOffer = 0x2E;       // a: player, team: the buyer
 inline constexpr uint32_t kScoutedPlayers = 0x2F;      // a: the player when there is one, w28: how many
 inline constexpr uint32_t kCoachChanged = 0x30;        // team: the club he leaves, w20: the coach, w24: his id, w28: the day of the year
+inline constexpr uint32_t kManagerJoinedNation = 0x31; // as kCoachChanged, team: the national team he takes or keeps
 inline constexpr uint32_t kGrowthSpurt = 0x33;         // a: player
 inline constexpr uint32_t kSkillLearned = 0x34;        // a: player, w28: the skill's field id (60..107)
 inline constexpr uint32_t kPlayerJoinedNote = 0x36;    // a: player; with kPlayerJoined
@@ -59,6 +61,7 @@ inline constexpr uint32_t kFreeAgreement = 0x53;       // as kIncomingOffer; no 
 inline constexpr uint32_t kObjectiveGiven = 0x54;      // a: the objective's player, team, w28: objective id, w2a: its parameter, w2c: today, w30: regulation
 inline constexpr uint32_t kObjectiveMet = 0x56;        // as kObjectiveGiven
 inline constexpr uint32_t kObjectiveFailed = 0x57;     // as kObjectiveGiven
+inline constexpr uint32_t kDismissed = 0x58;           // w2c: today; the manager loses his club and his national team
 inline constexpr uint32_t kInvited = 0x5C;             // w2c: today, w30: regulation 105..107
 inline constexpr uint32_t kTreble = 0x5D;              // w2c: today; league, national cup and continental cup won in one season
 inline constexpr uint32_t kTrebleBothHalves = 0x61;    // as kTreble, with both halves of a two-part league
@@ -110,10 +113,9 @@ inline constexpr std::array<uint32_t, 6> kStopPurgeKeep = {3, 0x1B, 0x37, 0x6E, 
 void messages_match_day(World& w);
 
 // ML_DayDriver's messages on the day being finished (w.date), in its order: kWindowLastDay on a day with event 5 or 8; then for each match of the
-// day in a knock-out regulation (type 3) without a parent and with a number of rounds other than one, which the user club is in, the quarter-final, semi-final or
+// day in a knock-out regulation (type 3) without a parent and with a number of rounds other than one, which the user club or his national team is in, the quarter-final, semi-final or
 // final notice (rounds 0x33 to 0x35), once per regulation while the notice lives; then kInvited: on a day with event 0x32 for the first of regulations 105 and
 // 107 whose new list holds the user club, on one with event 0x34 for regulation 106 (the lists the day draws, World::reg_teams).
-// shortcut: the user's national team is not asked for the cup notices (no national-team job in the World, S1e).
 void messages_driver_day(World& w);
 
 // ML_UserClub_DailyUpdate (0x141330140) on the date the step reaches, after the stamina of that date: one kBackTired* record when a player of the user club

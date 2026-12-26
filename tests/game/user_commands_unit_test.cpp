@@ -58,7 +58,7 @@ static World make_world(uint32_t today, size_t user_squad = 20) {
     p.team0 = user ? kUser : kSeller;
     w.teams[user ? 0 : 1].roster.push_back(i);
     w.dev[i].f[0] = 5;
-    if (user) w.squad_meter[i] = 50;
+    if (user) w.squad_meter.insert(i, 50);
   }
   w.manager_club = kUser;
   w.finance.loaded = true;
@@ -137,7 +137,7 @@ int main() {
     CHECK(in_roster(w, 0, kTarget) && !in_roster(w, 1, kTarget));
     CHECK(p.team0 == kUser && p.loan_owner == kSeller && p.wage == kWage && p.contract_year == 2026 && p.contract_month == 6);
     CHECK((p.w13c & 0xF) == 0 && (p.w13c & 0x30) == 0x30 && w.dev[kTarget].state == 0);
-    CHECK(w.squad_meter.count(kTarget) == 1);
+    CHECK(w.squad_meter.find(kTarget));
     // messages: no slot closed (the rival is in another slot), deal list 0x10C0007, the user move, manager messages 65 and 28
     bool closed = false, list0 = false, moved = false, m28 = false;
     for (auto [m, a] : r.station_messages) {
@@ -287,7 +287,7 @@ int main() {
     const Deal d = add_deal(w);
     CHECK(run_user_command(w, t, accept(d), nullptr).executed);
     CHECK(w.teams[0].roster.size() == 40 && !in_roster(w, 0, kTarget) && !in_roster(w, 1, kTarget));
-    CHECK(w.players[kTarget].team0 == kUser && w.squad_meter.count(kTarget) == 0);
+    CHECK(w.players[kTarget].team0 == kUser && !w.squad_meter.find(kTarget));
   }
   {  // E3 (f): unsupported deals and command ids change nothing
     for (int k = 0; k < 4; ++k) {

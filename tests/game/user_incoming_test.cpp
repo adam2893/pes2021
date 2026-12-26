@@ -60,7 +60,7 @@ static World make_world(uint32_t today) {
     p.team0 = user ? kUser : kBuyer;
     w.teams[user ? 0 : 1].roster.push_back(i);
     w.dev[i].f[0] = 5;
-    if (user) w.squad_meter[i] = 50;
+    if (user) w.squad_meter.insert(i, 50);
   }
   w.manager_club = kUser;
   w.finance.loaded = true;

@@ -6,8 +6,7 @@
 // active count and no chosen player: ScoutComponent_Step mode 1; else last search valid and more than 13 days ago: mode 0), and
 // FUN_140F1B8A0 (a non-empty list stamps World::user_wake_date with tomorrow).
 // The gate's first-window branch (+0x1789488 clear) is ml::first_window_open (settings audit, session 131).
-// shortcut: EditData +0x17B5788 >= 0 is taken as true (World::streaks models bits 0-27 of that word; bit 31 is never set in a dump, as
-// event_day_status assumes). port it when the word's high bits are read.
+// A dismissed manager's scouts do nothing (EditData +0x17B5788 bit 31, World::Job::dismissed).
 // Fidelity: scout_day_test W2 (leg A, three days chained, natural state): probable until it passes; the Step and helpers keep their own.
 #pragma once
 #include <string>

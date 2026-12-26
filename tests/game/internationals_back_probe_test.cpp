@@ -36,7 +36,7 @@ int main() {
       if (m.id >= 0x29 && m.id <= 0x2C && m.date == w.date) game = m;
       pes::ml::message_clear(m);
     }
-    pes::ml::internationals_back_message(w, w.date, pes::ml::detail::international_duty_day(w, t, w.date).has_value());
+    pes::ml::internationals_back_message(w, w.date, pes::ml::detail::international_duty_days(w, t, w.date).has_value());
     for (const auto& m : w.messages) if (m.id != 0xFF) port = m;
     if (game != port || (game ? game->id : 0) != c.id) { std::printf("FAIL: %s game %x port %x\n", c.dump, game ? game->id : 0, port ? port->id : 0); ++failures; }
     ++(port ? posts : none);

@@ -46,6 +46,10 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
     DayReport day;
     const bool august_step = w.august_start;  // as the step starts (ML_DayDriver's saved copy; ml_day.cpp run_day)
     run_day(w, t, rng, &day, o);
+    if (day.must_choose_club) {
+      rep.must_choose_club = true;
+      break;
+    }
     ++rep.steps;
     const int64_t now = day_number(w.date);
     if (now <= today) throw std::runtime_error("run_until: a day step did not advance the date");
@@ -65,7 +69,7 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
       const auto manager_day = [&] {  // after the clubs' agents of the day
         manager_offers_day(w, t, date_from_day_number(d), rng);
         due_deals(date_from_day_number(d));
-        coach_moves_day(w, t.rating, date_from_day_number(d));
+        coach_moves_day(w, t, date_from_day_number(d), rng);
       };
       if (!opt.agent_transfers) {
         // "1st window transfers" Disabled: the game's agents only fill short squads, on the days it stops for the user (probe 115, career 3).

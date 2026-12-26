@@ -477,7 +477,10 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   pes::ml::followers_setup(w, tables);
   pes::ml::scenes_reset_season(w, tables.scenes);
   w.title_races.clear();
-  w.job = {w.season_start, pes::competition::kInvalidTeamHandle, settings.nationality};
+  w.job = {};
+  w.job.clubs[0].team = user_handle;
+  w.job.clubs[0].from = w.season_start;
+  w.job.country = settings.nationality;
   c.provenance["finance.fans"] = c.provenance["finance.rank"] = Source::Files;
   // 6b. K9: the creation day's ML_DayStep_Outer before BuildSeason. It runs when the creation date is the season start (a January
   //     start: probes 62b and 62c show its club pass and item 1; probe 62, created 1 July for a 1 August start, shows neither, and its S0
@@ -488,6 +491,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   //         day-3 event other than the season start do not apply: the date is the creation job's, the day is the season start).
   //     The pass draws, so the step runs only from the creation job's generator (s0).
   if (w.date == cs.season_start) {
+    w.job.season_club = user_handle;  // the first entry of his history is a part of that step too (captured careers with both starts)
     if (c.s0) {
       c.club_pass = pes::scout::run_creation_club_pass(w, tables, rng);
       for (const auto& s : c.club_pass.issues) c.issues.push_back("club pass: " + s);
@@ -526,15 +530,6 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
       c.pending[f] = it != replaced_by().end() ? it->second : f.rfind("finance.", 0) == 0 ? "K8" : "unowned";
     }
 
-  // dev.user_club: the players of the first user team's roster as the World ends (the loader's rule, platform::load_dev_players)
-  auto mark_user = [](pes::ml::World& x) {
-    for (auto& d : x.dev) d.user_club = false;
-    if (const pes::ml::Team* u = x.user_team())
-      for (uint32_t i : u->roster) if (i < x.dev.size()) x.dev[i].user_club = true;
-  };
-  mark_user(w);
-  if (c.world_s0) mark_user(*c.world_s0);
-  c.provenance["dev.user_club"] = Source::Derived;
   for (auto& s : validate_world(w)) c.issues.push_back(std::move(s));
   return c;
 }
@@ -555,8 +550,8 @@ std::vector<std::string> validate_world(const pes::ml::World& w) {
   for (const auto& m : w.matches)
     for (uint32_t h : {m.home, m.away})
       if (h != pes::competition::kInvalidTeamHandle && !w.team_of(h)) bad("match " + std::to_string(m.record) + ": unknown team handle");
-  for (const auto& [p, v] : w.squad_meter)
-    if (p >= w.players.size()) bad("squad meter: player index out of range");
+  for (const auto& r : w.squad_meter.rows)
+    if (r.player != pes::ml::SquadMeter::Row{}.player && r.player >= w.players.size()) bad("squad meter: player index out of range");
   if (!w.user_team()) bad("no user team");
   return out;
 }

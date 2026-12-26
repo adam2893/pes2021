@@ -52,7 +52,7 @@ static World make_world(size_t n) {
     p.team0 = kClub;
     p.morale = 50;
     w.dev[i].f[0] = 5;  // registered position (not a goalkeeper)
-    w.squad_meter[uint32_t(i)] = 50;
+    w.squad_meter.insert(uint32_t(i), 50);
   }
   w.club_rank_byte[kClub] = 5;
   w.club_ranking = {kClub};
@@ -419,7 +419,7 @@ int main() {
       y.transfer_stops = 31;
       CHECK(world_state::snapshot(y, zr) != world_state::snapshot(z, zr));  // the setting is in the state hash
     }
-    CHECK(refused && kWorldSaveVersion == 37);  // v37: the coaches and the offers to the manager (S1e B, C); v36: match goals and assists, World::awards (S1d D); v35: World::treble_noted (S1d); v34: World::last_results (S1c E); v33: the club ranking's strengths (S1c RANK-1); v32: the agents' search layers in the career save (T7 W3); v31: RegWords::next (T7-A8-1); v30: World::transfer_stops (settings audit S131-2); v29: the agent's list 4 (A7 I3); v28: the dated calendar; v27: the agent deal queue (A7 I2b); v26: PendingEvent clubs / value (A7 I2a); v25: the tracker's held-contract references (A7 I2a-0, session 122)
+    CHECK(refused && kWorldSaveVersion == 38);  // v37: the coaches and the offers to the manager (S1e B, C); v36: match goals and assists, World::awards (S1d D); v35: World::treble_noted (S1d); v34: World::last_results (S1c E); v33: the club ranking's strengths (S1c RANK-1); v32: the agents' search layers in the career save (T7 W3); v31: RegWords::next (T7-A8-1); v30: World::transfer_stops (settings audit S131-2); v29: the agent's list 4 (A7 I3); v28: the dated calendar; v27: the agent deal queue (A7 I2b); v26: PendingEvent clubs / value (A7 I2a); v25: the tracker's held-contract references (A7 I2a-0, session 122)
   }
 
   std::printf(fails ? "user_renewal_unit_test: FAILED (%d)\n" : "user_renewal_unit_test: ok\n", fails);

@@ -18,9 +18,9 @@ static_assert(sizeof(int) == 4, "the save writes int fields as 4 bytes");
 #if defined(__APPLE__) && defined(__aarch64__)
 // Completeness guards (as world_state.h's): a field added to a saved struct changes its size and stops the build here until the field is in
 // its io function below and kWorldSaveVersion is raised. Partial: a same-size replacement or padding that absorbs a small field passes.
-static_assert(sizeof(Player) == 124, "Player changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(Player) == 104, "Player changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Team) == 520, "Team changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(TeamSearchFields) == 80, "TeamSearchFields changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(TeamSearchFields) == 84, "TeamSearchFields changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Match) == 960, "Match changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(pes::competition::TieRules) == 16, "TieRules changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(pes::competition::MatchGoals) == 24, "MatchGoals changed: save the new field and raise kWorldSaveVersion");
@@ -29,7 +29,7 @@ static_assert(sizeof(PassDeal) == 44, "PassDeal changed: save the new field and 
 static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 11936, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 12648, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Coach) == 60, "Coach changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachMove) == 16, "CoachMove changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachOfYear) == 40, "CoachOfYear changed: save the new field and raise kWorldSaveVersion");
@@ -143,12 +143,12 @@ template <class A, class... T> void fields(A& a, T&... x) { (f(a, x), ...); }
 
 // Every field of each struct, in declaration order.
 template <class A> void f(A& a, Player& p) {
-  fields(a, p.age, p.cond, p.stamina, p.days_out, p.field27, p.field28, p.injury_res, p.gk, p.morale, p.last_played, p.wage,
+  fields(a, p.age, p.cond, p.stamina, p.days_out, p.morale, p.wage,
          p.contract_year, p.contract_month, p.f13c, p.team0, p.w13c, p.age_adj, p.growth, p.f149, p.f14a, p.loan_end, p.loan_owner, p.club164,
          p.f144, p.f148, p.home_club, p.stored_wage, p.stored_value, p.stored_age, p.stored_rating, p.f147, p.id30, p.joined);
 }
 template <class A> void f(A& a, TeamSearchFields& s) {
-  fields(a, s.w63c, s.region3, s.league_slot, s.league_value, s.link_a, s.link_b, s.w598, s.w648, s.related);
+  fields(a, s.w63c, s.region3, s.league_slot, s.league_value, s.link_a, s.link_b, s.w598, s.w648, s.preset_transfer, s.related);
 }
 template <class A> void f(A& a, pes::competition::CompetitionSlot& c) {
   fields(a, c.reg, c.points, c.played, c.wins, c.draws, c.losses, c.away_wins, c.goals_for, c.goals_against, c.away_goals);
@@ -165,6 +165,8 @@ template <class A> void f(A& a, World::PlayerOfYear::Place& e) { fields(a, e.pla
 template <class A> void f(A& a, World::PlayerOfYear::Candidate& e) { fields(a, e.player, e.points, e.reg); }
 template <class A> void f(A& a, World::PlayerOfYear& e) { fields(a, e.year, e.published, e.decided, e.noted); }
 template <class A> void f(A& a, Coach& c) { fields(a, c.id, c.favoured, c.pos, c.slots, c.captain); }
+template <class A> void f(A& a, SquadMeter::Row& r) { fields(a, r.player, r.value); }
+template <class A> void f(A& a, SquadMeter& m) { f(a, m.rows); }
 template <class A> void f(A& a, CoachMove& m) { fields(a, m.coach, m.to, m.from, m.date); }
 template <class A> void f(A& a, CoachOfYear::Prize& p) { fields(a, p.coach, p.club, p.national); }
 template <class A> void f(A& a, CoachOfYear::Winner& c) { fields(a, c.coach, c.by_user); }
@@ -175,16 +177,17 @@ template <class A> void f(A& a, SceneRecord& r) {
 }
 template <class A> void f(A& a, TitleRace& r) { fields(a, r.reg, r.club, r.state, r.previous); }
 template <class A> void f(A& a, World::Followers& x) { fields(a, x.total, x.previous, x.date, x.player, x.team, x.point_factor); }
-template <class A> void f(A& a, World::Job& j) { fields(a, j.since, j.previous_club, j.country); }
+template <class A> void f(A& a, World::Job::Post& p) { fields(a, p.team, p.from, p.until, p.played, p.won, p.lost); }
+template <class A> void f(A& a, World::Job& j) { fields(a, j.clubs, j.nations, j.club_left, j.squad_nation, j.took_over, j.dismissed, j.last_match, j.season_club, j.previous_club, j.country); }
 template <class A> void f(A& a, PostOffer& o) { fields(a, o.team, o.made, o.answer_by); }
 template <class A> void f(A& a, ManagerOffers::Request& r) { fields(a, r.club, r.answer_on); }
-template <class A> void f(A& a, ManagerOffers& o) { fields(a, o.clubs, o.nations, o.request); }
+template <class A> void f(A& a, ManagerOffers& o) { fields(a, o.clubs, o.nations, o.request, o.chosen_club, o.chosen_nation); }
 template <class A> void f(A& a, Match& m) {
   fields(a, m.record, m.reg, m.round, m.date, m.home, m.away, m.rules, m.home_goals, m.away_goals, m.goals, m.hour, m.minute, m.venue, m.night,
          m.played, m.recorded, m.lineup[0], m.lineup[1], m.result, m.has_result, m.fin_done);
 }
 template <class A> void f(A& a, pes::team::DevSamplePlayer& d) {
-  fields(a, d.present, d.user_club, d.state, d.phase, d.bucket, d.progress, d.f, d.pairs, d.phase_mark);
+  fields(a, d.present, d.state, d.phase, d.bucket, d.progress, d.f, d.pairs, d.phase_mark);
 }
 template <class A> void f(A& a, ManagerLineupSlot& s) { fields(a, s.ref, s.rating); }
 template <class A> void f(A& a, CalendarSlot& s) { fields(a, s.type, s.param, s.date); }

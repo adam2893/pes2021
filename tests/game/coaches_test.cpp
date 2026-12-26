@@ -51,14 +51,14 @@ std::optional<pes::competition::Xorshift128> state_before(const std::string& log
   return std::nullopt;
 }
 
-void market_draw(const std::string& dir, const pes::team::RatingTables& rating) {
+void market_draw(const std::string& dir, const MlTables& t) {
   World w = load(dir + "probe48/edit48_5.bin");
   const auto countries = coach_market_clubs(w);
   check(countries.size() == 21 && std::all_of(countries.begin(), countries.end(), [](const auto& c) { return c.size() == 3; }), "21 countries give three clubs each");
   auto rng = state_before(dir + "probe48/run48.log", "140fa1e66");
   check(rng.has_value(), "the log holds the draws");
   if (!rng) return;
-  coach_market_day(w, rating, countries, make_date(2022, 7, 1), *rng);
+  coach_market_day(w, t, countries, make_date(2022, 7, 1), *rng);
   std::string got;
   for (const CoachMove& m : w.coach_moves) got += " " + std::to_string(m.coach) + ">" + std::to_string(m.to & 0x3FFF) + "@" + std::to_string(day_of_year(m.date));
   check(got == " 152>344@182 344>360@182 360>152@182", "probe 48, drawn moves:" + got);
@@ -84,7 +84,7 @@ std::vector<World::Message> notices(const World& w) {
   return out;
 }
 
-void captured_move(const std::string& dir, const Case& c, const pes::team::RatingTables& rating) {
+void captured_move(const std::string& dir, const Case& c, const MlTables& t) {
   World w = load(dir + c.before);
   const World ref = load(dir + c.after);
   const std::string name = c.after;
@@ -105,7 +105,8 @@ void captured_move(const std::string& dir, const Case& c, const pes::team::Ratin
   if (c.season_switch) w.players = ref.players, w.dev = ref.dev;  // the players develop before the coaches move
   const bool one_day = day_number(ref.date) - day_number(w.date) <= 1;
   for (CoachMove& m : w.coach_moves) m.date = notice;
-  coach_moves_day(w, rating, notice);
+  pes::competition::Xorshift128 none;
+  coach_moves_day(w, t, notice, none);
   check(w.coach_moves.empty() && w.recent_coaches == ref.recent_coaches, name + ": recent coaches in order");
   if (c.tables) {
     size_t listed = 0;
@@ -193,9 +194,10 @@ int main() {
   const char *data = std::getenv("PES_DATA"), *priv = std::getenv("PES_PRIVATE");
   if (!data || !priv) { std::puts("skipped: PES_DATA / PES_PRIVATE not set"); return 77; }
   const std::string dir = std::string(priv) + "/";
-  const auto rating = pes::platform::read_rating_tables(std::string(data) + "/../PES2021.exe");
-  market_draw(dir, rating);
-  for (const Case& c : kCases) captured_move(dir, c, rating);
+  MlTables t;
+  t.rating = pes::platform::read_rating_tables(std::string(data) + "/../PES2021.exe");
+  market_draw(dir, t);
+  for (const Case& c : kCases) captured_move(dir, c, t);
   coach_of_year(dir);
   std::printf("%d bad\n", g_bad);
   return g_bad != 0;

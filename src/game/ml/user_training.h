@@ -51,6 +51,8 @@ size_t training_evict_slot(const World& w, const std::vector<uint32_t>& occupant
 // fill's zeros). Called by MLUser_OnPlayerLeaves (0x140F069E0) for every message type but 1, and by FUN_140FABDB0 for a youth-list
 // (state 3) player's move record of kind 5 to a team other than the user's. Fidelity: exact by static read (probe 48: 25 of 25 removals).
 void training_remove(World& w, uint32_t idx);
+// What both handlers take from a player who leaves the manager's club or his youth list: the training entry and the squad-meter row (0x14156B920).
+void user_player_gone(World& w, uint32_t idx);
 
 // MLUser_Training_DefaultKind (Windows stub 0x141531250, relocated body 0x144AE14D0, not allowlisted) for a player SetKindWeights has
 // already found in the record table: key = PlayerDev_StyleKey (style_keys[field 0x3B], 0 for a style above 0x15); key 0 or above 21 gives

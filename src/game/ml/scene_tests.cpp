@@ -424,6 +424,57 @@ bool season_end(const Context& c, int id, SceneOutcome&) {
   }
 }
 
+// ---- 149-153: the manager's post at risk ----
+
+// 0x1789474 + 14 days and today + 14 days on either side of calendar event 6: the first stop within 14 days of the winter window's preparation.
+bool two_weeks_before_winter(const Context& c) {
+  constexpr int kWinterWindow = 6, kDays = 14;
+  std::vector<std::string> issues;
+  const scout::DayCalendar calendar(c.w, false, issues);
+  const auto passed = [&](uint32_t date) { return calendar.passed(kWinterWindow, date_from_day_number(day_number(date) + kDays)); };
+  return passed(c.today) && !(c.w.duty_from && passed(c.w.duty_from));
+}
+
+// The group stage of the continental cup his club plays in (0x140F44000, 0x14150AF30 with 2): of the regulations of its competition that stand for
+// themselves or first for their parent, the first of type 2 but the qualifying ties. -1 when none.
+int continental_groups(const Context& c) {
+  const int code = category(c);
+  std::vector<int> parents;
+  for (const auto& [id, teams] : c.w.regs) {
+    const World::RegWords* r = reg_of(c.w, id);
+    if (code == 0 || !r || r->kind != code) continue;
+    const int parent = r->w76 == -1 ? id : r->w76;
+    if (std::find(parents.begin(), parents.end(), parent) != parents.end()) continue;
+    parents.push_back(parent);
+    if (r->type == 2 && !is_preliminary_type(period_of(*r))) return id;
+  }
+  return -1;
+}
+
+bool post_at_risk(const Context& c, int id, SceneOutcome& o) {
+  if (id >= 152) {
+    if (!two_weeks_before_winter(c)) return false;
+    const OwnerEvaluation e = owner_evaluation(c.w, c.t);
+    if (id == 153) return e.key == 5 && place(c) > uint32_t(e.target) + 5;
+    constexpr int kOutInTheGroup = 10;
+    const int groups = e.key == 3 ? continental_groups(c) : -1;
+    if (groups < 0 || competition_place(c.w, groups, c.club) != kOutInTheGroup) return false;
+    const int cup = category(c);
+    o.record.reg = o.record.regs[0] = cup == 2 ? 4 : cup == 3 ? 6 : cup == 8 ? 16 : 10;  // 0x140F44000: the knockout stage he has missed
+    return true;
+  }
+  const Match* last = record_of(c.w, c.w.job.last_match);
+  if (!last) return false;
+  constexpr int kUltimatum = 5, kDecision = 6;  // rounds of his league
+  if (id != 149) return last->round == kDecision && last->reg == shown_in(c, 34).r.reg && (winner_of(*last) == c.club) == (id == 150);
+  if (date_year(c.today) <= 2020 || last->round != kUltimatum || last->reg != c.league) return false;
+  const int standing = rank_byte(c, c.club), row = standing >= 7 ? 0 : standing >= 5 ? 1 : standing >= 3 ? 2 : 3;  // not club_band's bounds
+  const int32_t most = c.t.scenes.ultimatum_points[size_t(row * 4 + squad_band(c))];
+  if (most == 0 || points_of(c.w, c.league, c.club) > uint32_t(most)) return false;
+  o.record.reg = uint16_t(c.league);
+  return true;
+}
+
 // ---- 34-39: the summer tournament ----
 
 bool tournament(int reg) { return reg >= 105 && reg <= 107; }
@@ -473,7 +524,7 @@ bool league_opening(const Context& c, int id, SceneOutcome& o) {
     const Team* t = c.w.team_of(c.club);
     size_t n = 0;
     for (uint32_t p : t ? t->roster : std::vector<uint32_t>{})
-      if (date_before(c.w.job.since, c.w.players[p].joined)) {
+      if (date_before(c.w.job.since(), c.w.players[p].joined)) {
         if (n < 3) o.record.players[n] = ref_of(c.w, p);
         ++n;
       }
@@ -1034,7 +1085,7 @@ constexpr Group kGroups[] = {
     {48, 50, league_first_result}, {51, 57, league_after_three}, {58, 60, rotation},           {71, 71, robbery},
     {85, 87, derby_two_before},
     {88, 89, derby_one_before}, {90, 94, derby_day},            {95, 99, derby_again},        {100, 108, derby_again_after},
-    {109, 116, derby_again_day}, {117, 119, title_race},        {154, 154, locker_room},      {156, 156, locker_room},
+    {109, 116, derby_again_day}, {117, 119, title_race},        {149, 153, post_at_risk},     {154, 154, locker_room},      {156, 156, locker_room},
     {162, 164, locker_room},    {167, 168, locker_room},        {175, 177, locker_room},      {183, 183, other_scene},
     {189, 195, other_scene},        {196, 199, player_of_year},     {203, 203, other_scene},
 };

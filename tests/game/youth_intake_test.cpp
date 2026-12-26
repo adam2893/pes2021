@@ -62,7 +62,7 @@ static bool check(const std::string& before, const std::string& after, bool pick
   }
   pes::competition::Xorshift128 rng;
   rng.s = {1, 2, 3, 4};
-  const auto in = pes::team::youth_intake(youth, retired, pes::team::team_rating(user_ratings), rng);
+  const auto in = pes::team::youth_intake(youth, retired, pes::team::team_rating(user_ratings), 0, rng, [](uint32_t) { CHECK(!"no star is signed here"); return 0; });
   std::printf("%s: youth %zu, kept %zu of %zu, released %zu of %zu, picks %zu of %zu", before.c_str(), youth.size(), in.keep.size(),
               kept.size(), in.release.size(), released.size(), in.pick.size(), picked.size());
   CHECK(std::set<size_t>(in.keep.begin(), in.keep.end()) == kept && !kept.empty());

@@ -1,5 +1,6 @@
 #include "ml/world_diff.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <functional>
 #include <map>
@@ -11,19 +12,29 @@ namespace {
 constexpr size_t kExamples = 4;
 
 template <class T>
-std::string str(const T& v) {
+std::string str(const T& v, size_t = 0) {
   std::ostringstream o;
   o << v;
   return o.str();
 }
+// Eight elements from the given one on.
 template <class T>
-std::string str(const std::vector<T>& v) {
+std::string str(const std::vector<T>& v, size_t from = 0) {
   std::ostringstream o;
   o << "[" << v.size() << ":";
-  for (size_t i = 0; i < v.size() && i < 6; ++i) o << " " << v[i];
-  if (v.size() > 6) o << " ...";
+  if (from) o << " at " << from << ":";
+  for (size_t i = from; i < v.size() && i < from + 8; ++i) o << " " << v[i];
+  if (v.size() > from + 8) o << " ...";
   o << "]";
   return o.str();
+}
+template <class T>
+size_t first_difference(const T&, const T&) { return 0; }
+// 0 when the first eight elements already show it.
+template <class T>
+size_t first_difference(const std::vector<T>& a, const std::vector<T>& b) {
+  const size_t i = size_t(std::mismatch(a.begin(), a.end(), b.begin(), b.end()).first - a.begin());
+  return i < 8 ? 0 : i;
 }
 
 struct Builder {
@@ -45,7 +56,10 @@ struct Builder {
     FieldStat& s = f(name);
     ++s.compared;
     if (a == b) ++s.equal;
-    else if (s.examples.size() < kExamples) s.examples.push_back(key + ": " + str(a) + " -> " + str(b));
+    else if (s.examples.size() < kExamples) {
+      const size_t i = first_difference(a, b);
+      s.examples.push_back(key + ": " + str(a, i) + " -> " + str(b, i));
+    }
   }
   void only(const std::string& name, size_t ref, size_t got) {
     FieldStat& s = f(name);
@@ -121,12 +135,7 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
     b.cmp("player.cond", k, a.cond, g.cond);
     b.cmp("player.stamina", k, a.stamina, g.stamina);
     b.cmp("player.days_out", k, a.days_out, g.days_out);
-    b.cmp("player.field27", k, a.field27, g.field27);
-    b.cmp("player.field28", k, a.field28, g.field28);
-    b.cmp("player.injury_res", k, a.injury_res, g.injury_res);
-    b.cmp("player.gk", k, a.gk, g.gk);
     b.cmp("player.morale", k, a.morale, g.morale);
-    b.cmp("player.last_played", k, a.last_played, g.last_played);
     b.cmp("player.joined", k, a.joined, g.joined);
     b.cmp("player.wage", k, a.wage, g.wage);
     b.cmp("player.contract_year", k, a.contract_year, g.contract_year);
@@ -154,7 +163,6 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
       const auto& da = ref.dev[i];
       const auto& dg = got.dev[it->second];
       b.cmp("dev.present", k, da.present, dg.present);
-      b.cmp("dev.user_club", k, da.user_club, dg.user_club);
       b.cmp("dev.state", k, da.state, dg.state);
       b.cmp("dev.phase", k, da.phase, dg.phase);
       b.cmp("dev.bucket", k, da.bucket, dg.bucket);
@@ -302,8 +310,8 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
   }
   {
     std::map<uint32_t, int> sa, sg;  // record id -> meter
-    for (const auto& [i, v] : ref.squad_meter) sa[i < ref.players.size() ? ref.players[i].id30 : 0] = v;
-    for (const auto& [i, v] : got.squad_meter) sg[i < got.players.size() ? got.players[i].id30 : 0] = v;
+    for (const auto& [i, v] : ref.squad_meter.rows) if (i < ref.players.size()) sa[ref.players[i].id30] = v;
+    for (const auto& [i, v] : got.squad_meter.rows) if (i < got.players.size()) sg[got.players[i].id30] = v;
     cmp_map(b, "squad_meter", sa, sg);
   }
   b.cmp("renewal.thresholds", "world", std::vector<int32_t>(ref.renew_thr.begin(), ref.renew_thr.end()),
@@ -354,7 +362,14 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
         std::vector<int64_t>{fg.step_add, fg.month_settled, fg.month_income, fg.month_wages});
   b.cmp("manager.followers", "user", std::vector<int64_t>{ref.followers.total, ref.followers.previous, ref.followers.point_factor},
         std::vector<int64_t>{got.followers.total, got.followers.previous, got.followers.point_factor});
-  b.cmp("manager.job", "user", std::vector<int64_t>{ref.job.since, ref.job.previous_club}, std::vector<int64_t>{got.job.since, got.job.previous_club});
+  b.cmp("manager.job", "user", std::vector<int64_t>{ref.job.since(), ref.job.season_club, ref.job.previous_club, ref.job.club_left, ref.job.squad_nation, ref.job.took_over, ref.job.dismissed, ref.job.last_match},
+        std::vector<int64_t>{got.job.since(), got.job.season_club, got.job.previous_club, got.job.club_left, got.job.squad_nation, got.job.took_over, got.job.dismissed, got.job.last_match});
+  for (size_t i = 0; i < ref.job.clubs.size(); ++i)
+    for (const auto posts : {&World::Job::clubs, &World::Job::nations}) {
+      const World::Job::Post &a = (ref.job.*posts)[i], &g = (got.job.*posts)[i];
+      b.cmp("manager.posts", (posts == &World::Job::clubs ? "club " : "nation ") + std::to_string(i), std::vector<int64_t>{a.team, a.from, a.until, a.played, a.won, a.lost},
+            std::vector<int64_t>{g.team, g.from, g.until, g.played, g.won, g.lost});
+    }
   {
     std::vector<int64_t> ta, tg;
     for (const TitleRace& r : ref.title_races) ta.insert(ta.end(), {r.reg, r.club, r.state, r.previous});

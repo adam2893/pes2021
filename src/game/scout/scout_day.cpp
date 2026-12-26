@@ -33,7 +33,7 @@ ScoutBlock scout_creation_block(uint32_t career_start) {
 }
 
 void scout_post_day(ml::World& w, const ml::MlTables& t, uint32_t today, std::vector<std::string>& issues) {
-  if (!w.scout || !w.scene_active || !ml::first_window_open(w, today).value_or(false)) return;  // scout_day reports a missing input
+  if (!w.scout || !w.scene_active || w.job.dismissed || !ml::first_window_open(w, today).value_or(false)) return;  // scout_day reports a missing input
   if (w.transfer_stops == 31 && ml::calendar_has_event(w, 0x31, today)) issues.push_back("scout day: event 0x31 with stops 31 (Never): the extra step is not ported");
   const std::vector<ScoutEntry>& found = w.scout->found;
   const auto known = [&](const ScoutEntry& e) { return uint16_t(e.ref) < w.players.size() && uint16_t(e.ref) < w.dev.size(); };
@@ -64,8 +64,8 @@ ScoutDayReport scout_day(ml::World& w, const ml::MlTables& t, bool stop_status_2
     rep.issues.push_back("scout day: no scout block in the World (seed World::scout); the check did not run");
     return rep;
   }
-  // ComAgent_DailyWorkGate(today, 0) and EditData +0x17B5788 >= 0 (see the header's shortcuts).
-  if (!w.scene_active) return rep;
+  // ComAgent_DailyWorkGate(today, 0) and EditData +0x17B5788 >= 0.
+  if (!w.scene_active || w.job.dismissed) return rep;
   const std::optional<bool> open = ml::first_window_open(w, w.date);
   if (!open) {
     rep.issues.push_back("scout day: +0x1789488 clear and events 5 / 8 missing (Calendar_NextContractWindowEnd); the check did not run");

@@ -14,15 +14,15 @@
 
 #include <array>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include "competition/league_order.h"
 
-namespace pes::team { struct RatingTables; }
-
 namespace pes::ml {
 
 struct World;
+struct MlTables;
 struct Team;
 
 inline constexpr uint16_t kNoCoach = 0xFFFF;
@@ -70,10 +70,17 @@ struct CoachOfYear {
 Team* team_of_coach(World& w, uint16_t coach);
 const Team* team_of_coach(const World& w, uint16_t coach);
 
+// A coach without a team, drawn evenly from all of them (0x14158ADE0); the manager's records are no candidates. kNoCoach without a draw when there is none.
+uint16_t draw_free_coach(const World& w, pes::competition::Xorshift128& rng);
+
+// The team gets the coach with his line-up, which is then chosen anew for its squad; its old coach is free. False when nothing changes.
+bool seat_coach(World& w, const MlTables& t, uint32_t team, uint16_t coach);
+
 // CoachMarket_ExecuteMove (0x140F6A830): the team gets the coach with his line-up, which is then chosen anew for its squad, and its old coach is free. The
-// coach goes to the end of the recent coaches (0x140F69BE0) and message 0x30 names the club he leaves.
-// shortcut: a move without a new team (a coach who only leaves) does nothing; upgrade with the changes of the manager's post (S1e package E).
-void make_coach_move(World& w, const pes::team::RatingTables& rating, const CoachMove& m, uint32_t date);
+// coach goes to the end of the recent coaches (0x140F69BE0) and message 0x30 names the club he leaves. A coach who only leaves stays until the next one
+// takes his place. When the coach is the manager his career follows (ml/manager_posts.h), which draws.
+void make_coach_move(World& w, const MlTables& t, const CoachMove& m, uint32_t date, pes::competition::Xorshift128& rng,
+                     std::vector<std::string>* issues = nullptr);
 
 // The clubs one of which each country gives to the market: per country the last three of its first league with more than three clubs, without the manager's.
 // Take them before the season build: the game reads the last finished table of a league whose new season has no match yet.
@@ -82,11 +89,11 @@ std::vector<std::vector<uint32_t>> coach_market_clubs(const World& w);
 // Computer moves (0x140FA1AF0): a draw per country, the shuffle of the drawn clubs, a day within ten.
 void draw_coach_moves(World& w, const std::vector<std::vector<uint32_t>>& countries, uint32_t date, pes::competition::Xorshift128& rng);
 // The day of the market: the draw, then the moves of that day itself.
-void coach_market_day(World& w, const pes::team::RatingTables& rating, const std::vector<std::vector<uint32_t>>& countries, uint32_t date,
+void coach_market_day(World& w, const MlTables& t, const std::vector<std::vector<uint32_t>>& countries, uint32_t date,
                       pes::competition::Xorshift128& rng);
 
 // The daily step (0x140F6B540) of a date: makes the moves that are due and form a closed ring, then forgets the older ones.
-void coach_moves_day(World& w, const pes::team::RatingTables& rating, uint32_t date);
+void coach_moves_day(World& w, const MlTables& t, uint32_t date, pes::competition::Xorshift128& rng, std::vector<std::string>* issues = nullptr);
 
 // The coach's part of the awards (last part of 0x140FC6CB0), after players_of_year_day. Draws a Below(100) in the first year only.
 void coach_of_year_day(World& w, pes::competition::Xorshift128& rng);

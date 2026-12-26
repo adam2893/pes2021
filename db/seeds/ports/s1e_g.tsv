@@ -1,0 +1,4 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x140f068e0	reimplemented	exact	src/game/ml/ml_day.h SquadMeter::insert	a player with a row keeps it, else the last free row, else row 0 is overwritten: rows of four captured season switches and of three emulated changes of club; manager_posts_test
+0x14156b7c0	reimplemented	exact	src/game/ml/squad_meter.cpp SquadMeter::erase	the row becomes free; reading, rows of the captured switches
+0x140fab7b0	reimplemented	exact	src/game/team/youth_intake.cpp	emulated change of club with a star among four candidates

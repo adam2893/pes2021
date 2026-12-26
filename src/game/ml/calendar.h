@@ -53,6 +53,10 @@ void fill_calendar(World& w, const MlTables& t, uint32_t today, int start_row, i
 // advance keeps equal to it). A World without a calendar is left alone.
 void calendar_refill(World& w, const MlTables& t, uint32_t today);
 
+// The manager has a club in a league with another season (0x1412E8110, by ML_DayDriver on the day of the move): the events only the other leagues' season
+// has go, his new league's come, over all days of the season that contains today. Call it with the new club set. Without a club in a league nothing goes.
+void calendar_new_club(World& w, const MlTables& t);
+
 // Test and constructor helper: puts {type, param, date} into the first free slot of the date's row (no duplicate of type and date).
 void calendar_add(World& w, int type, uint32_t date, uint16_t param = 0xFFFF);
 // Test helper: frees every slot of `type`.

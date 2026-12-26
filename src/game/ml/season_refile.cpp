@@ -94,7 +94,20 @@ std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, co
       return -1;
     };
     auto handle = [&](uint32_t h) { return h == pes::competition::kBye ? kInv : h; };
-    if (rw->type == 1) {
+    if (rw->type == 4) {  // Competition_FixtureBuilder_BuildKind4 (0x1413F63E0): the first team against each of the others
+      for (size_t k = 1; k < list.size(); ++k) {
+        Match m;
+        m.reg = reg;
+        m.round = int(k) - 1;
+        m.home = list[0];
+        m.away = list[k];
+        m.date = 0xFFFFFFFFu;
+        if (const int d = day_of(uint32_t(m.round), 2); d >= 0) m.date = season_date(w, d, calendar_year, roll_day);
+        else if (undated) ++*undated;
+        set_rules(w, m, 2);
+        fresh.push_back(m);
+      }
+    } else if (rw->type == 1) {
       // The second part of a two-part league (period 8) has the first part's pairs with home and away swapped (probe 45, regs 166 / 167 and 168 / 169).
       const auto table = pes::competition::league_round_table(uint32_t(list.size()), rw->w308 >> 29, period_of(*rw) == 8);
       // The fixed group tables of BuildLeague where they apply (competition::group_builder_matches; the AFC groups: probe 38's 16

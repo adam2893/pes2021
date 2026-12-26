@@ -192,7 +192,7 @@ int main() {
   idle.s = {1, 2, 3, 4};
   std::vector<uint32_t> idle_trace;
   idle.trace = &idle_trace;
-  const auto intake = pes::team::youth_intake(youth, retired, user_rating, idle);
+  const auto intake = pes::team::youth_intake(youth, retired, user_rating, 0, idle, [](uint32_t) { CHECK(!"no star is signed here"); return 0; });
   CHECK(idle_trace.empty());  // no class 6 or 7 retiree: the game logged no star-pick draw either
   std::set<size_t> kept_exp, released_exp, picked_exp;
   for (size_t i = 0; i < A.players.size(); ++i) {

@@ -38,7 +38,7 @@ static bool throws(const std::vector<uint8_t>& b) {
 int main() {
   World w;
   w.players.resize(3);
-  w.players[1].stored_wage = 1234; w.players[1].stored_value = 0xDEADBEEF; w.players[1].age = 31; w.players[1].gk = true;
+  w.players[1].stored_wage = 1234; w.players[1].stored_value = 0xDEADBEEF; w.players[1].age = 31;
   w.players[2].loan_end = 0x0F070816; set_loan_flag(w.players[2], true);
   w.dev.resize(3);
   w.dev[2].pairs = {-100, 5, 0, 100}; w.dev[2].f[0x7F] = -7; w.dev[2].phase_mark = 0x12;
@@ -48,7 +48,7 @@ int main() {
   w.teams[1].competitions[14] = {155, 33, 30, 20, 3, 7, 9, 61, 25, -2};  // a gap before it: slots keep their positions
   Match m; m.record = 4; m.reg = 17; m.goals.pen_home = 5; m.rules.extra_time = true; m.lineup[1] = {0, 2}; m.hour = 20;
   w.matches.push_back(m);
-  calendar_add(w, 0x19, 0x1E060714); w.reg_teams[105] = {1, 2}; w.squad_meter[2] = 100;
+  calendar_add(w, 0x19, 0x1E060714); w.reg_teams[105] = {1, 2}; w.squad_meter.insert(2, 100);
   w.reg_words[3].below = 4; w.reg_words[3].next = 4; w.venue.pairs.push_back({300, 2, 9}); w.league_keys.push_back({30, {5, 6}});
   w.finance.loaded = true; w.finance.month_income = -(1LL << 40); w.finance.entries.push_back({8, 3, 100, 2, 1, true});
   w.objectives[87].squad_ref = 0x123456789ABCull; w.objectives[87].flag = 2;
@@ -69,7 +69,7 @@ int main() {
   const WorldSave s = load_world(b);
   const World& l = s.world;
   // 1.
-  CHECK(l.players.size() == 3 && l.players[1].stored_wage == 1234 && l.players[1].stored_value == 0xDEADBEEF && l.players[1].gk);
+  CHECK(l.players.size() == 3 && l.players[1].stored_wage == 1234 && l.players[1].stored_value == 0xDEADBEEF);
   CHECK(l.teams.size() == 2 && l.teams[0].pool_first && l.teams[0].search.w598 == 77 && l.teams[0].search.related[2] == 3 &&
         l.teams[0].search.region3[0] == 9 && l.teams[0].cpu_budget == -5000000000LL);
   CHECK(l.teams[1].competitions[13].reg == 0xFFFF && l.teams[1].competitions[14].reg == 155 && l.teams[1].competitions[14].points == 33 &&

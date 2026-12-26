@@ -1,6 +1,6 @@
 # S1e plan: the manager's career (jobs, national teams, dismissal, coaches)
 
-Status: **approved by the user on 2026-12-25**, with the further requirements in `docs/user-decisions.md` (policies apart from rules; scripted careers for every change of post; no unasked early end of long runs; every field accounted for; laboratory copy before manual sessions; unread code as exact-fidelity obligations). **Packages A to D are done** (2026-12-25; A: `docs/s1e-inventory.md`; B, C, D: FINDINGS "S1e package B", "C" and "D"); integration 1 waits for the user's approval of the references and the merge (chain s148a green, 194 of 194); this plan was then updated once: sections 1, 2, 5, 6, 7 and 9. Milestones L0 to L5 are defined in `docs/ml-career-lifecycle-plan.md` and guide 18.10; this plan makes them concrete.
+Status: **approved by the user on 2026-12-25**, with the further requirements in `docs/user-decisions.md` (policies apart from rules; scripted careers for every change of post; no unasked early end of long runs; every field accounted for; laboratory copy before manual sessions; unread code as exact-fidelity obligations). **Packages A to G are done** (A to D merged as integration 1 on 2026-12-25; E to G finished on 2026-12-26 on branch `s1e`, FINDINGS "S1e package E", "F", "G" and "package D's rules in the original's own code"). Result against the criteria, limits and verification: `docs/s1e-closure-report.md`, which waits for the user's decision. After package A this plan was then updated once: sections 1, 2, 5, 6, 7 and 9. Milestones L0 to L5 are defined in `docs/ml-career-lifecycle-plan.md` and guide 18.10; this plan makes them concrete.
 
 Gameplay goal: the manager's own career works. Other clubs and national teams offer him a post, he can accept, refuse or let the offer pass, move to another club in the middle of a career, manage a club and a national team at once, give up the national team, and lose his post. Around him the computer clubs change their coaches, as in the original.
 
@@ -12,7 +12,7 @@ Gameplay goal: the manager's own career works. Other clubs and national teams of
 | Coach market | read in full; 33 captured changes in 11 rings of three; all 22 clubs with a known table agree |
 | Dismissal | the handler and the conditions of all six scenes are read; the career goes on after it; no capture |
 | Moves of the manager | every handler of a change of post is read; table of about 35 parts in the inventory; no capture |
-| National team | offers, acceptance, giving up and the squad are read; the job word is empty in all 508 captures |
+| National team | offers, acceptance, giving up and the squad are read; the job word is empty in all captures before S1e; the laboratory session of 25 December 2026 added two careers with a national post |
 | Offers as negotiations | the game uses its contract station for coaches too (kinds 2 and 3); the port has the station, the rounds and the inbox for players |
 | Texts and messages | nine message kinds, their mails and five scenes are catalogued (`docs/s1d-messages.tsv`, `docs/s1d-scenes.tsv`) |
 
@@ -33,7 +33,7 @@ Size, measured on the names database: nine groups of 217 functions, about 68 KB 
 ## 3. Combined implementation and verification
 
 - **Integration 1: B, C and D.** Everything that moves the course of the existing careers goes in together: one reference change, one save version, one full chain before and one after the merge. First difference per commit with a proved cause, as in S1d.
-- **Integration 2: E, F and G.** Existing references must stay equal; the new scripted runs become additional references. One full chain before, one after.
+- **Integration 2: E, F and G.** Existing references must stay equal; the new scripted runs become additional references. One full chain before, one after. *This did not hold:* package E changes no draw of the existing runs, but the national squads of the call-up days (F) and faults of the port found on the way (G) change every career. Each first difference has its proved cause (FINDINGS "S1e packages E, F and G, full chain"); new references are proposed.
 - B and C share the contract station with the player negotiations, so their emulator checks use the harness that exists (`spec_day_rules.py`, `spec_scenes.py`). E is built once and used by all four changes of post.
 - Focused tests while working, no full chain between single changes. No more than two integrations.
 
@@ -73,7 +73,7 @@ If no session can be held, E and F can still be complete under the rule of S1c a
 | Done | the rules for automatic careers (below), approved 2026-12-25 | - |
 | Integration 1 | new references and merge | one answer |
 | Integration 2 | merge, additional references, closing if the criteria hold | one answer |
-| Session on the test machine | none if the unattended way works, otherwise one sitting | zero or one |
+| Session on the test machine | none: the unattended session of 25 December 2026 worked | - |
 
 **Automatic careers (approved 2026-12-25).** As with the scenes, this is our rule for runs without a person, not the game's. A played career has none of it and waits for the manager.
 

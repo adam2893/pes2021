@@ -52,7 +52,6 @@
 0x1414ed350	std::sort-style introsort over the Derby record pointers in Pesdb_LoadDerbies; comparator not read (no duplicate pairs, so order does not affect lookups)
 0x1412723d0	caller of Random_Xorshift128_Discard in the ML setup area; body not read
 0x1413598c0	cup-step shuffle caller (step 2/3); not read, made no call in probe 18
-0x14135f380	step-9 shuffle caller; not read, made no call in probe 18
 0x141358230	step 0/1 routine for season year 2020, regulations 0x69 and 0x6B; read only at the top; calls Competition_Season_DrawRegulation69Pool
 0x141559910	DrawPots sort path for regulation 0x30; not read
 0x141529620	DrawPots regulation 0x30 copy path; not read

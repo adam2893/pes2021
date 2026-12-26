@@ -46,6 +46,7 @@ struct RunReport {
   size_t steps = 0;            // run_day calls
   size_t switches = 0;         // season switches (each with its build and its 1 July window day)
   size_t preseason_deals = 0;  // all summer window deals, 1 July included
+  bool must_choose_club = false;  // the run stopped because the dismissed manager has to choose a club (ml/manager_posts.h) and has none
   int waiting_scene = -1;      // without MlOptions::scene_answer: the story scene the run stopped at; close it (ml/scenes.h) and run on
   SceneReport scenes;          // without MlOptions::scene_answer: the scenes of the stops the run came to
 };

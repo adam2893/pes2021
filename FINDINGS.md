@@ -9714,3 +9714,27 @@ Full account with the table of every change of post: `docs/s1e-inventory.md`. St
   - Evidence: the original's `Team_AutoSelectLineup` 0x1414FF0E0 in the emulator for every team of two captured dates with both posts (17 October 2022, 21 March 2023): **1,313 of 1,313 line-ups equal**; for the five clubs whose choice depends on the rule, and two more on a third date, 7 of 7 are equal with it and 0 of 7 without (`private-reference/s1e/spec_as_nation.py`, `tests/game/national_squads_day_test.cpp`). The notice's condition is static, with a test over 25 cups of a captured career.
 - **Message table corrected** (`docs/s1d-messages.tsv`): 0x03 is posted only in the replacement branch of the manager's national squad, which the game never reaches; 0x31 tells that he takes a national team; 0x6B belongs to a player's career.
 - Cross-platform: Windows only; the original's own functions decide these questions.
+
+## 2026-12-26 (session 148): S1e packages E, F and G, full chain and first difference per commit (branch `s1e`, 27aff5d)
+
+- **Chain s148d:** ctest 197 of 197, 0 skipped; a career saved and resumed equals the uninterrupted one; 0 missing competitions in all seven runs; inputs unchanged; no "unsupported" report in the main, idle and career runs. Main, idle, career defaults and scripted runs differ from ag6, fd7 and ia2ag6. The plan had expected them to stay equal; the causes are below.
+- **First difference per commit** (generator before every day step; one-season career with the defaults and two-season run from the March 2021 capture; `private-reference/s1e/div`). Each part was switched on alone in the commit without all its parts:
+
+| Commit | Part | Career | Two-season run | Why this day |
+| --- | --- | --- | --- | --- |
+| 360b84d (package E) | everything | none | none | no change of post in these runs |
+| 07788cb (package F) | national squads on the call-up days | 14 October 2020 | 15 September 2021 | after the first call-up days of the autumn |
+| | international appearances in the wage | 25 June 2021 | 12 July 2022 | contracts of the summer |
+| | both left out | none | none | every step of both runs equals the commit before |
+| 7a3c655 (package G) | stamina value of the recovery read from the record | 9 January 2021 | 17 June 2021 | development had changed the value |
+| | rebuilt youth player starts fresh | 2 July 2021 | 2 July 2021 | the day after the season switch |
+| | age read from one place | 17 July 2021 | 25 July 2021 | players are a year older since 1 July |
+| | mark "player of the manager's club" | none | 16 May 2022 | |
+| | squad meter rows, star pick of a new club | none | none | |
+| | all left out | none | none | every step of both runs equals the commit before |
+| 27aff5d | injury resistance and form value read from the record | 29 September 2021 | 14 October 2021 | one cause; no nation in these runs |
+
+- **Size of the change:** five-season means of 100 or more move by at most 14 % in the main and idle runs, without a direction. **One shift is systematic:** the manager's club pays 8 to 22 % more wages from the second season on, and the mean wage of all players in February is 1 to 5 % higher (career defaults: 5,819 against 5,582 in the fifth season). A five-season run of the same commit without the appearances part gives 5,586, and wages of the club close to the old ones. So the appearances are the cause: they stood still before, and the wages of internationals sank against the game. The appearances themselves equal the game in 104 captured steps (package F).
+- Fault counters: none rises. Scripted runs: `mixed` 33 counter-offers and 96 refusals before (38 and 97), `loan_buy` 20 and 59 (31 and 53).
+- **Careers with changes of post** on the same commit (`private-reference/s1e/runs`, suffixes `_e`, `_er`, `_e7`, `_er7`): two policies and two seeds, five seasons each, all to their end without a fault. "Every offer": ten changes of club and four national posts per run. A dismissal came in the two careers with the second seed: 28 October 2023 or 19 December 2022, by the scenes 151 and 153, with a new club taken afterwards; with the first seed the owner had no reason. All four were run a second time, saved and loaded after every step (4,369 times), and equal the uninterrupted ones to the end.
+- Cross-platform: not applicable, runs of the port only.

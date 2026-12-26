@@ -134,6 +134,8 @@ Order: the move is due → the club gets the manager's coach reference → `Even
 | Friendlies (competition 56) | 12 matches of the nation at home on the international days, filed on 5 August (10, 6, 4 or none when a national tournament begins that day) (C, E) | stay until the next 5 August, which takes them away (C) |
 | Club, objectives, budgets, training, scenes | preserved | preserved |
 
+**Rules that read the post while it lasts** (all 401 callers of the one function that answers "which team is his" were listed by the kind they ask for, 2026-12-26; the other places that ask for the nation are screens): the national offers of 4 August (E), the call-up days and the stop on them (C), the friendlies (C, E), the condition of the opponent and the draws before his next match, whichever team plays (C), the line-ups with his national players, his nation's and their clubs' (E: 1,313 of 1,313 teams), and the notice before the last rounds of a cup (S, with a test).
+
 ### 7.3 Dismissal
 
 | Part | Treatment |

@@ -596,9 +596,8 @@ MatchGoalsOut sim_cpu_match(const SimTeam& home, const SimTeam& away, const pes:
   goal_events(away, xa, r.goals.away + r.goals.et_away, rng, r.stats_away);
   side_ratings(home, xh, r.outcome == kDraw ? kRatingDraw : r.outcome == kHomeWin ? kRatingWin : kRatingLoss, t, r.stats_home);
   side_ratings(away, xa, r.outcome == kDraw ? kRatingDraw : r.outcome == kAwayWin ? kRatingWin : kRatingLoss, t, r.stats_away);
-  for (const SimTeam* s : {&home, &away})  // MatchSim_PostMatch: one MatchSim_PostMatchDraw per roster player
-    for (size_t k = 0; k < s->post_count && k < s->roster.size(); ++k)
-      if (s->roster[k].post_draw) rng.below(99);
+  for (const auto& [s, rolls] : {std::pair{&home, &r.rolls_home}, std::pair{&away, &r.rolls_away}})  // MatchSim_PostMatch: one MatchSim_PostMatchDraw per roster player
+    for (size_t k = 0; k < s->post_count && k < s->roster.size(); ++k) rolls->push_back(s->roster[k].post_draw ? int(rng.below(99)) : -1);
   r.xi_home = xh;
   r.xi_away = xa;
   return r;

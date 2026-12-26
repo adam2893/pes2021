@@ -362,7 +362,7 @@ static void compare(const World& m, const World& g, const Pair& p, const World& 
   }
   // The user squad of the first dump that is still in B's squad: no transfers to explain a difference.
   {
-    F su{"stamina_user"}, fu{"f13c_user"}, cu{"cond_user"}, mu{"morale_user"};
+    F su{"stamina_user"}, fu{"f13c_user"}, cu{"cond_user"}, mu{"morale_user"}, me{"meter_user"};
     std::set<uint32_t> in_b(g.user_team()->roster.begin(), g.user_team()->roster.end());
     for (uint32_t i : a0.user_team()->roster) {
       if (!in_b.count(i)) continue;
@@ -370,8 +370,10 @@ static void compare(const World& m, const World& g, const Pair& p, const World& 
       diff(fu, i, m.players[i].f13c, g.players[i].f13c);
       diff(cu, i, m.players[i].cond, g.players[i].cond);
       diff(mu, i, m.players[i].morale, g.players[i].morale);
+      const int *mm = m.squad_meter.find(i), *gm = g.squad_meter.find(i);
+      diff(me, i, mm ? *mm : -1, gm ? *gm : -1);
     }
-    for (F* f : {&su, &fu, &cu, &mu}) note(f->name, f->mis, f->ex, p);
+    for (F* f : {&su, &fu, &cu, &mu, &me}) note(f->name, f->mis, f->ex, p);
     // Morale after the user's match: the per-player rolls are draws, so compare what the rule decides: players off by more than 1
     // (a missing squad bonus after a final win shows here), and the count of changed players over the pairs (rates).
     long gt1 = 0, chm = 0, chg = 0;

@@ -108,6 +108,7 @@ add_library(pes_game STATIC
   src/game/ml/season_run.cpp
   src/game/ml/season_switch.cpp
   src/game/ml/squad_meter.cpp
+  src/game/ml/morale.cpp
   src/game/ml/standings_world.cpp
   src/game/ml/start_type.cpp
   src/game/ml/title_race.cpp

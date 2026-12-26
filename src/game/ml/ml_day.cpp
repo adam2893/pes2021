@@ -46,6 +46,7 @@
 #include "ml/deadline_day.h"
 #include "ml/dev_pass.h"
 #include "ml/manager_posts.h"
+#include "ml/morale.h"
 #include "ml/regulation_queries.h"
 #include "ml/renewal.h"
 #include "ml/season_build.h"
@@ -685,29 +686,11 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
           if (tm->national) add_cap(w.players[idx]);
           if (tm->user) w.players[idx].stamina = pes::team::post_match_stamina(w.players[idx].stamina, 90, w.dev[idx].f[0] == 0);
         }
-        // MatchSim_PostMatchDraw (0x141508690, read) for the user squad after its match: r = Below(99); a player who played gets
-        // morale + 1 when r < 20; every other squad player gets - 1 when r <= 14 (the importance >= 101 branch; r <= 29 below it).
-        // Probes 43 to 45: 56 user matches, no morale change on 1,634 player-steps without a match, 18 of 286 players who played
-        // +1 (the rest sit at the cap 100), 64 of 628 players left out -1 (many sit at 0). shortcut: draws in roster order (the
-        // game's are per engine slot, both sides); the opponent's squad is not touched; only the user's players are rolled.
-        if (opt.user_match_morale && tm->user) {
-          auto set_m = [](Player& p, int v) { p.morale = v; p.w13c = (p.w13c & ~(0x7Fu << 18)) | uint32_t(v) << 18; };
+        // shortcut: in roster order (the game's are per engine slot, both sides); the opponent's squad is not touched.
+        if (opt.user_match_morale && tm->user)
           block(Block::UserMatchMorale, m.record, [&] {
-            for (uint32_t idx : tm->roster) {
-              Player& p = w.players[idx];
-              const uint32_t r = rng.below(99);
-              if (std::find(xi.begin(), xi.end(), idx) != xi.end()) { if (r < 20) set_m(p, std::min(100, p.morale + 1)); }
-              else if (r <= 14) set_m(p, std::max(0, p.morale - 1));
-            }
+            for (uint32_t idx : tm->roster) after_match_morale(w, t, idx, std::find(xi.begin(), xi.end(), idx) != xi.end(), int(rng.below(99)));
           });
-          // Winning a final lifts the whole squad (cap 100): the Club World Cup final +3 (probe 45 day 14), the UEFA Super Cup
-          // final +1 (probe 44 day 10); a lost Super Cup final and a drawn reg 86 final changed nothing. guess: two observations;
-          // other finals are not covered.
-          static constexpr std::pair<int, int> kFinalBonus[] = {{1, 3}, {7, 1}};
-          if (m.round == 0x35 && tie_winner(m) == tm->handle)
-            for (const auto& [reg, bonus] : kFinalBonus)
-              if (m.reg == reg) for (uint32_t idx : tm->roster) set_m(w.players[idx], std::min(100, w.players[idx].morale + bonus));
-        }
       }
       continue;
     }
@@ -735,6 +718,11 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
           m.result[size_t(side)][k] = {uint64_t(w.players[idx].id30) << 32 | idx, 90, s.rating, true, s.goals, s.assists, s.role};
         }
       m.has_result = true;
+      for (const auto& [side, tm, rolls] : {std::tuple{0, h, &out.rolls_home}, std::tuple{1, a, &out.rolls_away}})
+        for (size_t k = 0; k < rolls->size(); ++k) {
+          const auto& xi = m.lineup[side];
+          after_match_morale(w, t, tm->roster[k], std::find(xi.begin(), xi.end(), tm->roster[k]) != xi.end(), (*rolls)[k]);
+        }
       // shortcut: the final XI stands for the entries flagged as played; players substituted off are not tracked.
       for (const auto& side : m.lineup)
         for (uint32_t idx : side) {
@@ -917,7 +905,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // order; each side that is a club and not the user club, its final XI in slot order: Below(100) < 20 -> morale +1
   // (entries flagged as played; every CPU lineup entry is). probe 38/40: draw counts equal the log in 22 of 22 spans.
   // In the driver's region D1 (0x141305409), skipped while the August-start flag is set.
-  if (!august_step) {
+  if (const Team* own = detail::club_job_team(w); own && !august_step) {
+    month_turn_morale(w, t);
     std::vector<uint32_t> movers;
     for (const Match* m : detail::todays_matches(w)) {
       if (!m->played || m->date != w.date) continue;
@@ -931,6 +920,16 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       for (uint32_t idx : movers)
         if (rng.below(100) < 20) { Player& p = w.players[idx]; if (p.morale < 100) set_morale(p, p.morale + 1); ++R.morale_up; }
     });
+    // Then, in the original after each side's rolls, the lift of a whole squad whose match has decided a competition; the manager's club too.
+    for (const Match* m : detail::todays_matches(w)) {
+      if (!(m->played || m->recorded) || m->date != w.date) continue;
+      for (const uint32_t side : {m->home, m->away}) {
+        const Team* tm = w.team_of(side);
+        if (!tm || tm->non_club) continue;
+        if (const int lift = title_morale(w, t, m->reg, side))
+          for (uint32_t idx : tm->roster) set_morale(w.players[idx], std::min(100, w.players[idx].morale + lift));
+      }
+    }
   }
 
   detail::day_results(ctx);
@@ -1290,31 +1289,6 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // not 0: it is the payout of the players' bonus clauses (pay_bonus_clauses). shortcut: item 0's scaling
   // (FUN_14153BFF0, read: 1 + 0.1 x lineup appearances of trait-9 players this month; ported below, unverified: the World has no
   // appearances). The headroom is wage_headroom (loans and pending signings, B6 F2); prize money is credit_user_result.
-  // User squad morale at the month turn (probe 43 1 September, probe 45 1 December and 1 January; the code was not found, so a
-  // fit of 100 player-steps): a player with no appearance in the user's matches of the month ends loses min(morale, 6 up to age
-  // 25, 7 above) (all 55 zero-appearance cases but 4 at 8), one who played every match gains 3, and the rest by share of the
-  // matches played. guess for the shares (16 cases, spread +-2): >= 0.9 +3, >= 0.7 +1, >= 0.5 -1, >= 0.15 -2, else -4.
-  if (opt.user_match_morale && (w.date >> 16 & 0xFF) != old_month)
-    if (const Team* u = w.user_team()) {
-      int nm = 0;
-      std::map<uint32_t, int> apps;
-      for (const Match& m : w.matches) {
-        if (!has_date(m.date) || (m.date >> 16 & 0xFF) != old_month || (m.date & 0xFFFF) != (old_date & 0xFFFF) || !(m.played || m.recorded)) continue;
-        const int side = m.home == u->handle ? 0 : m.away == u->handle ? 1 : -1;
-        if (side < 0) continue;
-        ++nm;
-        for (uint32_t idx : m.lineup[side]) ++apps[idx];
-      }
-      if (nm > 0)
-        for (uint32_t idx : u->roster) {
-          Player& p = w.players[idx];
-          const int a = apps.count(idx) ? apps[idx] : 0;
-          const double share = double(a) / nm;
-          int d = a == 0 ? -std::min(p.morale, p.age <= 25 ? 6 : 7) : share >= 0.9 ? 3 : share >= 0.7 ? 1 : share >= 0.5 ? -1 : share >= 0.15 ? -2 : -4;
-          p.morale = std::clamp(p.morale + d, 0, 100);
-          p.w13c = (p.w13c & ~(0x7Fu << 18)) | uint32_t(p.morale) << 18;
-        }
-    }
   w.finance.month_settled = false;
   if (w.finance.loaded && !august_step && !w.job.took_over && (w.date >> 16 & 0xFF) != old_month && t.finance.complete())
     if (const Team* u = w.user_team()) {

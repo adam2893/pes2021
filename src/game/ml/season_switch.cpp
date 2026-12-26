@@ -168,8 +168,6 @@ SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng
   std::vector<int32_t> club_of(n, -1);
   for (size_t k = 0; k < w.teams.size(); ++k)
     if (is_club_team(w.teams[k])) for (uint32_t idx : w.teams[k].roster) if (club_of[idx] < 0) club_of[idx] = int32_t(k);
-  rep.on_loan_before.assign(n, 0);  // +0x14A bit 0 before the returns: no morale step for a player who was on loan
-  for (size_t i = 0; i < n; ++i) rep.on_loan_before[i] = w.players[i].f14a & 1;
   // 0a. MLDay_Players_ClearStatusBits45 (0x14156BE90) on an event 3 day, before the day's work: +0x13C bits 4 and 5 ("moved") go, and the players who
   // move on this day get them again and keep them (three captured switches: 142 of 142 movers, none of 48,130 others, none of 1,205 returned
   // loans). The search index drops every record that has them. With the agents' search off they are cleared after the build, as its references have it.
@@ -421,8 +419,6 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   auto erase_everywhere = [&](uint32_t idx) {
     for (Team& tm : w.teams) if (is_club_team(tm)) roster_remove(w, tm, idx, t.rating);  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
   };
-  std::vector<uint8_t> on_loan = rep.on_loan_before;
-  on_loan.resize(n, 0);
   const bool exact_renew = t.renew.loaded && t.rating.complete() && w.dev.size() == n;
   // 2. Retirement. The game decides before the switch and keeps the decision in +0x13C bit 26; the departures (pre part) freed the flagged
   // records through the leave operation, which set the bits 29-30 countdown, and Retirement_YouthPath's loops below pick the records to
@@ -473,9 +469,8 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   }
   std::vector<uint8_t> regen(n, 0);
   for (uint32_t idx : retirees) regen[idx] = 1;
-  // 3. Development of every other record in use, and the season's small state changes of a kept player: morale + 1 for CPU club players
-  // not on loan (+0x14A bit 0; 14,808 of 14,870; the user club's morale follows its results, non-club players keep theirs), +0x13C bits 4 and
-  // 5 cleared (632 of 660 changes). probable.
+  // 3. Development of every other record in use, and the season's small state change of a kept player: +0x13C bits 4 and 5 cleared
+  // (632 of 660 changes). probable. The + 1 morale of the same captured step is the month's (month_turn_morale, on 30 June).
   // With the exe's tables the game's rule runs (ML_Player_SeasonDevelop, 0x1412DD510, exact per player: season_development_test): every
   // record in use, in record order, except states 5 and 6 and the user club's players and unplaced state-3 records (which the game
   // skips unless they retire), retirees included since the game develops them before it replaces them. Without the tables: the fitted model.
@@ -505,7 +500,6 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
     }
     ++rep.developed;
     Player& p = w.players[idx];
-    if (!on_loan[idx] && club_of[idx] >= 0 && !w.teams[size_t(club_of[idx])].user) set_morale(p, std::min(100, p.morale + 1));
     if (!w.agents.index.built) p.w13c &= ~0x30u;  // search off; otherwise cleared before the day's work (run_season_switch_pre)
   }
   for (uint32_t idx : left) {

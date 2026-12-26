@@ -102,6 +102,7 @@ struct MatchGoalsOut {
   std::vector<int> xi_home, xi_away;  // final XI (substitutes in their slots), roster indices in slot order: the
                                       // 11 lineup entries the game writes to the match record (+0x24, 16 bytes each)
   std::vector<EntryStats> stats_home, stats_away;  // parallel to xi_home and xi_away
+  std::vector<int> rolls_home, rolls_away;  // MatchSim_PostMatchDraw's Below(99) per roster player (ml::after_match_morale); -1: no roll (on loan)
 };
 
 // One CPU match. rules.first_* hold the first-leg goals when rules.leg == 1.

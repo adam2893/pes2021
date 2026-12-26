@@ -33,7 +33,10 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
-MAIN_DB = Path("/Users/Adam/Documents/pes2021/db/functions.sqlite")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from paths import MAIN  # noqa: E402
+
+MAIN_DB = Path(MAIN, "db/functions.sqlite")
 MARGIN = 1.3
 SIZES = {}  # Windows function sizes, set in main() for the benchmark breakdown
 REVIEWED = set()  # Windows addresses of anchor_reviewed pairs judged `same` (seed class reviewed-anchor)

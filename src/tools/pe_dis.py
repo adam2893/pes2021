@@ -7,9 +7,9 @@
 # shortcut: relocated ordinary bodies (db/relocated_ordinary.tsv) are refused too; allow them through that list when one needs reading.
 import os, sys
 
-REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-EXE = os.environ.get("PES_EXE", os.path.join(REPO, "eFootball-PES-2021/eFootball PES 2021/PES2021.exe"))
-PESRECOMP = os.environ.get("PESRECOMP", "/Users/Adam/Documents/pes2021/private-reference/pesrecomp")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from paths import EXE, PRIVATE, REPO  # noqa: E402
+PESRECOMP = os.environ.get("PESRECOMP") or os.path.join(PRIVATE, "pesrecomp")
 sys.path.insert(0, os.path.join(PESRECOMP, "tools"))
 import x64recomp as XR  # noqa: E402
 from capstone import CS_ARCH_X86, CS_MODE_64, Cs  # noqa: E402

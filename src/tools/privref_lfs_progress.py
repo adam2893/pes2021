@@ -5,9 +5,11 @@ usage: python3 -I src/tools/privref_lfs_progress.py
 Lists the committed LFS objects (git lfs ls-files), asks the server's LFS batch API (download operation) which of them
 exist, and prints objects and bytes present / total. Credentials come from `git credential fill` and are never printed.
 """
-import base64, json, subprocess, urllib.request
+import base64, json, os, subprocess, sys, urllib.request
 
-PR = "/Users/Adam/Documents/pes2021/private-reference"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from paths import PRIVATE as PR  # noqa: E402
+
 URL = subprocess.check_output(["git", "-C", PR, "remote", "get-url", "gitea"], text=True).strip()
 host = URL.split("//")[1].split("/")[0]
 cred = subprocess.run(["git", "credential", "fill"], input="protocol=http\nhost=%s\n\n" % host,

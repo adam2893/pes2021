@@ -23,9 +23,12 @@ import time
 import zlib
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from paths import MAIN  # noqa: E402
+
 REPO = Path(__file__).resolve().parents[3]
-MAIN_DB = Path("/Users/Adam/Documents/pes2021/db/functions.sqlite")  # shared names db, opened read-only
-MAIN_SEEDS = Path("/Users/Adam/Documents/pes2021/db/seeds/ps4")  # main checkout (master): current project knowledge
+MAIN_DB = Path(MAIN, "db/functions.sqlite")  # shared names db, opened read-only
+MAIN_SEEDS = Path(MAIN, "db/seeds/ps4")  # main checkout (master): current project knowledge
 RE_VAR = re.compile(r"\b([va])\d+\b")
 RE_AUTO = re.compile(r"\b(sub|loc|locret|j_sub|nullsub)_[0-9A-F]+\b")
 RE_DATA = re.compile(r"\b(dword|qword|word|byte|unk|off|stru|xmmword|ymmword|flt|dbl|asc|a[A-Z]\w*?)_[0-9A-F]{4,}\b")

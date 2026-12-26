@@ -1,0 +1,142 @@
+// pes_host: the command line. Every mode but the last runs in a terminal; the window is behind window.h (sdl/window.cpp, or no_window.cpp in a
+// build without SDL3).
+// Milestone 4: --data <dir> --show <vfs path> mounts the CPKs, reads an ftex through the VFS and shows it. --frames N exits after N presented
+// frames and --snapshot <bmp> writes the last one, so that the window can be checked without a person.
+#ifdef PES_WINDOW
+#include <SDL3/SDL_main.h>  // iOS and Windows: SDL provides the program's entry
+#endif
+
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <stdexcept>
+#include <string>
+
+#include "career_cli.h"
+#include "construct_cli.h"
+#include "formats/ftex/ftex.h"
+#include "group_cli.h"
+#include "match_cli.h"
+#include "ml_cli.h"
+#include "season_cli.h"
+#include "vfs/vfs.h"
+#include "window.h"
+
+int main(int argc, char** argv) {
+    long max_frames = -1;
+    const char *data_dir = nullptr, *show = nullptr, *snap_path = nullptr, *season = nullptr, *keys = nullptr, *groups = nullptr, *records = nullptr, *knockouts = nullptr, *continental = nullptr, *kick = nullptr, *saves = nullptr, *script = nullptr, *language = nullptr;
+    bool career = false;
+    for (int i = 1; i + 1 < argc; ++i) {
+        if (std::strcmp(argv[i], "--frames") == 0) max_frames = std::strtol(argv[i + 1], nullptr, 10);
+        if (std::strcmp(argv[i], "--data") == 0) data_dir = argv[i + 1];
+        if (std::strcmp(argv[i], "--show") == 0) show = argv[i + 1];
+        if (std::strcmp(argv[i], "--snapshot") == 0) snap_path = argv[i + 1];
+        if (std::strcmp(argv[i], "--season") == 0) season = argv[i + 1];
+        if (std::strcmp(argv[i], "--keys") == 0) keys = argv[i + 1];
+        if (std::strcmp(argv[i], "--groups") == 0) groups = argv[i + 1];
+        if (std::strcmp(argv[i], "--records") == 0) records = argv[i + 1];
+        if (std::strcmp(argv[i], "--knockouts") == 0) knockouts = argv[i + 1];
+        if (std::strcmp(argv[i], "--continental") == 0) continental = argv[i + 1];
+        if (std::strcmp(argv[i], "--kick") == 0) kick = argv[i + 1];
+        if (std::strcmp(argv[i], "--saves") == 0) saves = argv[i + 1];
+        if (std::strcmp(argv[i], "--script") == 0) script = argv[i + 1];
+        if (std::strcmp(argv[i], "--language") == 0) language = argv[i + 1];
+    }
+    for (int i = 1; i < argc; ++i) career = career || std::strcmp(argv[i], "--career") == 0;
+    if (career) {  // a career in the terminal (docs/career-program.md): no window
+        if (!data_dir) {
+            std::fprintf(stderr, "--career needs --data <dir>, the Data folder of the installed game\n");
+            return 2;
+        }
+        pes::platform::CareerProgram p{data_dir, saves ? saves : "", script ? script : ""};
+        if (language) p.language = language;
+        for (int i = 1; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--plain") == 0) p.editing = false;
+            if (std::strcmp(argv[i], "--no-log") == 0) p.log = false;
+        }
+        if (!saves) {  // the place the system gives a program for its files
+            p.saves_dir = pes::platform::own_folder("career");
+            if (p.saves_dir.empty()) {
+                std::fprintf(stderr, "no folder for the saves; name one with --saves <dir>\n");
+                return 1;
+            }
+        }
+        return pes::platform::run_career(p);
+    }
+    for (int i = 1; i + 2 < argc; ++i)
+        if (std::strcmp(argv[i], "--construct") == 0) {  // headless: --data <dir> --construct <base dump> <club id> (hybrid World, K5w)
+            if (!data_dir) {
+                std::fprintf(stderr, "--construct needs --data <dir>\n");
+                return 2;
+            }
+            return pes::platform::run_construct(data_dir, argv[i + 1], uint32_t(std::strtoul(argv[i + 2], nullptr, 10)), 1);
+        }
+    for (int i = 1; i + 2 < argc; ++i)
+        if (std::strcmp(argv[i], "--ml-days") == 0) {  // headless: --data <dir> --ml-days <dump> <n>
+            if (!data_dir) {
+                std::fprintf(stderr, "--ml-days needs --data <dir>\n");
+                return 2;
+            }
+            return pes::platform::run_ml_days(data_dir, argv[i + 1], int(std::strtol(argv[i + 2], nullptr, 10)));
+        }
+    if (season) {  // no window
+        if (!data_dir) {
+            std::fprintf(stderr, "--season needs --data <dir>\n");
+            return 2;
+        }
+        return pes::platform::run_season(data_dir, season, keys ? keys : "");
+    }
+    if (kick) {  // no window
+        if (!data_dir) {
+            std::fprintf(stderr, "--kick needs --data <dir>\n");
+            return 2;
+        }
+        return pes::platform::run_kick(data_dir, kick);
+    }
+    if (continental) {  // no window
+        if (!data_dir) {
+            std::fprintf(stderr, "--continental needs --data <dir> (optional --records <club_ranking fixture>)\n");
+            return 2;
+        }
+        return pes::platform::run_continental(data_dir, continental, records ? records : "");
+    }
+    if (knockouts) {  // no window
+        if (!data_dir) {
+            std::fprintf(stderr, "--knockouts needs --data <dir>\n");
+            return 2;
+        }
+        return pes::platform::run_knockouts(data_dir, knockouts);
+    }
+    if (groups) {  // no window
+        if (!data_dir) {
+            std::fprintf(stderr, "--groups needs --data <dir> (optional --records <club_ranking fixture>)\n");
+            return 2;
+        }
+        return pes::platform::run_groups(data_dir, groups, records ? records : "");
+    }
+    if (show && !data_dir) {
+        std::fprintf(stderr, "--show needs --data <dir>\n");
+        return 2;
+    }
+    pes::ftex::Texture tex;
+    if (data_dir) {
+        try {
+            pes::vfs::Vfs vfs;
+            vfs.mount_game(data_dir);
+            std::printf("vfs: %zu archives, %zu files, %zu duplicate paths overridden, %zu failed\n", vfs.archive_count(),
+                        vfs.file_count(), vfs.duplicate_count(), vfs.failed().size());
+            for (const auto& f : vfs.failed()) std::printf("  failed: %s\n", f.c_str());
+            if (show) {
+                const auto bytes = vfs.read(show);
+                tex = pes::ftex::parse(bytes.data(), bytes.size());
+                std::printf("ftex %s: %ux%u, %u mips, from %s\n", show, tex.width, tex.height, tex.mip_count,
+                            vfs.source(show).c_str());
+                if (tex.cube || tex.depth != 1 || tex.mips.empty()) throw std::runtime_error("not a plain 2D texture");
+            }
+        } catch (const std::exception& e) {
+            std::fprintf(stderr, "load failed: %s\n", e.what());
+            return 1;
+        }
+    }
+    return pes::platform::open_window({show ? &tex : nullptr, max_frames, snap_path});
+}

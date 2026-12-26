@@ -23,7 +23,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 ALLOWED_DIR = (REPO / "private-reference" / "ida-bench" / "db").resolve()
 IDAUSR = REPO / "private-reference" / "ida-bench" / "idausr-clean"
-SERVER = ["/Users/Adam/Applications/ida-mcp/venv/bin/idalib-mcp", "--stdio", "--max-workers", "1"]
+SERVER = [os.path.expanduser("~/Applications/ida-mcp/venv/bin/idalib-mcp"), "--stdio", "--max-workers", "1"]
 BLOCKED = {"idb_save", "patch", "patch_asm"}
 
 

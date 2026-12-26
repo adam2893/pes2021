@@ -31,6 +31,9 @@ import time
 import zlib
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from paths import MAIN  # noqa: E402
+
 NAME = re.compile(r"^[A-Z][A-Za-z0-9]*(_[A-Za-z0-9]+){1,5}$")
 SCHEMA = """
 create table if not exists suggest(ea integer, name text, role text, subsystem text, evidence text, source text,
@@ -57,7 +60,7 @@ WIN_NAMES = {}
 
 def win_names():
     if not WIN_NAMES:
-        m = sqlite3.connect("file:/Users/Adam/Documents/pes2021/db/functions.sqlite?mode=ro", uri=True)
+        m = sqlite3.connect(f"file:{MAIN}/db/functions.sqlite?mode=ro", uri=True)
         WIN_NAMES.update(m.execute("select pc_addr, name || ' [' || confidence || ']' from functions where name is not null"))
         m.close()
     return WIN_NAMES
@@ -222,7 +225,7 @@ FINDINGS_CACHE = {}
 def findings_line(name):
     """First FINDINGS.md line naming a Windows function (main checkout), shortened: project knowledge for briefs."""
     if not FINDINGS_CACHE:
-        FINDINGS_CACHE["text"] = Path("/Users/Adam/Documents/pes2021/FINDINGS.md").read_text(errors="replace").splitlines()
+        FINDINGS_CACHE["text"] = Path(MAIN, "FINDINGS.md").read_text(errors="replace").splitlines()
     for line in FINDINGS_CACHE["text"]:
         if name in line:
             return re.sub(r"\s+", " ", line.strip())[:220]

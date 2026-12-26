@@ -5,7 +5,8 @@
 # are not touched. Create the derived copy first: cp -c db/eboot_work.i64 db/derived_settled.i64
 # usage: src/tools/enrich/two_pass.sh
 set -u
-E=/Users/Adam/Documents/pes2021/private-reference/enrichment
+. "$(dirname "$0")/../paths.sh"
+E=$PRIVATE/enrichment
 W=$(cd "$(dirname "$0")" && pwd)
 export IDADIR="/Applications/IDA Professional 9.5.app/Contents/MacOS" IDAUSR="$E/idausr"
 D=$E/db/derived_settled.i64

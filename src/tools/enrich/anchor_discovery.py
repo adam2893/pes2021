@@ -24,10 +24,13 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from paths import MAIN  # noqa: E402
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from match import Side  # noqa: E402  same token extraction as the matcher
 
-MAIN_DB = "/Users/Adam/Documents/pes2021/db/functions.sqlite"
+MAIN_DB = f"{MAIN}/db/functions.sqlite"
 TARGETS = "Competition,OwnerObjective,PlayerSearch,Team,Lineup,MatchSim,Referee"
 
 

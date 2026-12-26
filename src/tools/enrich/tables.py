@@ -16,10 +16,13 @@ import struct
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from paths import EXE  # noqa: E402
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from reloc_mark import ELF, SHA as PS4_SHA, relative_slots  # noqa: E402
 
-PE = "/Users/Adam/Documents/pes2021/eFootball-PES-2021/eFootball PES 2021/PES2021.exe"
+PE = EXE
 PE_SHA = "58964c5a56dd5c4be2aa54a91444ed4fae61e899a1983f088bf5110167945ad9"
 
 

@@ -4,7 +4,10 @@
 //      next; 10 after the purchase of probe 105. The user wake date has moved on a year after each: the day driver's tracker step ran.
 //   3. The pass from probe 105's third dump (10 hours left): same date, hours kept, clubs trade; five passes in the range of the game's five on
 //      31 August 2022 of another career (probe 51: 23, 14, 8, 11 and 15 deals). The next run_day moves to 1 September with the clock off.
-// Parts 2 and 3 need PES_DATA and PES_PRIVATE (77 without them, after part 1).
+//   4. The same day with a purchase and a re-offer between the passes, saved and loaded: a session snapshot after every command and every pass
+//      ends the day in the same state, byte for byte, as without; a career save after any of them, loaded in the running program, keeps the
+//      hours and goes on as the running career does when its agents' index is built again and their plans are dropped.
+// Parts 2 to 4 need PES_DATA and PES_PRIVATE (77 without them, after part 1).
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -18,6 +21,7 @@
 #include "ml/user_commands.h"
 #include "ml/user_offer.h"
 #include "ml/user_precheck.h"
+#include "ml/world_save.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 
@@ -104,6 +108,39 @@ static void precheck() {
   CHECK(code(kCmdOfferTransfer) == 1);
 }
 
+static void saved_between_hours(const World& start, const MlTables& t, const MlOptions& opt) {
+  using Rng = competition::Xorshift128;
+  const auto step = [&](World& w, Rng& rng, int k) {  // command, pass, command, pass, "proceed"
+    if (k == 0) spend_deadline_hours(w, kCmdAcceptPurchase);
+    else if (k == 2) spend_deadline_hours(w, kCmdReOffer);
+    else if (k == 4) run_day(w, t, rng, nullptr, opt);
+    else CHECK(run_deadline_pass(w, t, rng, nullptr, opt));
+  };
+  constexpr int kSteps = 5;
+  World plain = start, saved = start;
+  Rng a, b;
+  a.s = b.s = {123456789u, 362436069u, 521288629u, 9u};
+  for (int k = 0; k < kSteps; ++k) {
+    step(plain, a, k);
+    step(saved, b, k);
+    WorldSave s = load_world(save_session(saved, b, nullptr));
+    CHECK(s.world.deadline_hours == plain.deadline_hours && s.world.deadline_started == plain.deadline_started);
+    saved = std::move(s.world);
+    b = *s.rng;
+    if (k + 1 == kSteps) break;
+    World loaded = load_world(save_career(plain)).world, rebuilt = plain;
+    keep_process_state(plain, loaded);
+    rebuilt.agents.index = {};
+    rebuilt.agents.plans.clear();
+    Rng c = a, d = a;
+    CHECK(loaded.deadline_hours == plain.deadline_hours && loaded.deadline_hours > 0);
+    for (World* w : {&loaded, &rebuilt}) career_loaded(*w, t, opt);
+    for (int j = k + 1; j < kSteps; ++j) step(loaded, c, j), step(rebuilt, d, j);
+    CHECK(save_session(loaded, c, nullptr) == save_session(rebuilt, d, nullptr));
+  }
+  CHECK(save_session(plain, a, nullptr) == save_session(saved, b, nullptr) && plain.deadline_hours == 0);
+}
+
 int main() {
   rules();
   precheck();
@@ -157,6 +194,7 @@ int main() {
   }
   std::printf("deals in a pass: %zu to %zu, mean %.1f (game, probe 51: 8 to 23, mean 14.2)\n", least, most, double(sum) / (5 * kCourses));
   CHECK(least > 0);
+  saved_between_hours(load(p + "/probe105/out/edit105_d3.bin"), t, opt);
   std::printf(fails ? "deadline_day: %d failures\n" : "deadline_day: ok\n", fails);
   return fails ? 1 : 0;
 }

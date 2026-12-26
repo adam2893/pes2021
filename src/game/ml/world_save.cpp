@@ -342,4 +342,10 @@ WorldSave load_world(const std::vector<uint8_t>& bytes) {
   return s;
 }
 
+void keep_process_state(const World& running, World& loaded) {
+  loaded.objective_latch = running.objective_latch;
+  loaded.renew_thr = running.renew_thr;
+  loaded.renew_thr_set = running.renew_thr_set;
+}
+
 }  // namespace pes::ml

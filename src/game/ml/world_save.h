@@ -57,4 +57,10 @@ std::vector<uint8_t> save_session(const World& w, const pes::competition::Xorshi
 // kind, checksum mismatch, truncation, trailing bytes, a bool other than 0 / 1 or a duplicate map key.
 WorldSave load_world(const std::vector<uint8_t>& bytes);
 
+// A career save loaded inside a running program: `loaded` takes over what the game keeps for the life of its process from the career that ran
+// before it, instead of the fresh process's values. The host likewise goes on with its two generators. Nothing else outlives the career in
+// the game: the agents' index is built again (career_loaded), their club plans are gone.
+// static reading (FINDINGS 2026-12-26 "a career loaded in the running program"); no capture.
+void keep_process_state(const World& running, World& loaded);
+
 }  // namespace pes::ml

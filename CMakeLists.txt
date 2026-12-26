@@ -548,7 +548,7 @@ add_test(NAME regulation_table COMMAND regulation_table_test)
 set_tests_properties(regulation_table PROPERTIES SKIP_RETURN_CODE 77)
 set_tests_properties(career_teams PROPERTIES SKIP_RETURN_CODE 77)
 
-add_executable(audit_entry_test tests/game/audit_entry_test.cpp tests/game/audit_core.cpp tests/game/audit_script.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp src/platform/pc/construct_world.cpp src/platform/pc/career_files.cpp src/platform/pc/career_budgets.cpp src/platform/pc/team_keys.cpp)
+add_executable(audit_entry_test tests/game/audit_entry_test.cpp tests/game/audit_core.cpp tests/game/audit_saves.cpp src/platform/file_storage.cpp tests/game/audit_script.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp src/platform/pc/construct_world.cpp src/platform/pc/career_files.cpp src/platform/pc/career_budgets.cpp src/platform/pc/team_keys.cpp)
 target_include_directories(audit_entry_test PRIVATE src/platform)
 target_link_libraries(audit_entry_test PRIVATE pes_game pes_engine)
 add_test(NAME audit_entry COMMAND audit_entry_test)
@@ -668,7 +668,7 @@ target_include_directories(rating_drift PRIVATE src/platform)
 target_link_libraries(rating_drift PRIVATE pes_game pes_engine)
 
 # Five-season gap audit of the ML model with the original transfer search, the career default (audit only; separate from the exact replay tests; skips without PES_DATA / PES_PRIVATE).
-add_executable(ml_audit_test tests/game/ml_audit_test.cpp tests/game/audit_core.cpp tests/game/audit_script.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp src/platform/pc/construct_world.cpp src/platform/pc/career_files.cpp src/platform/pc/career_budgets.cpp src/platform/pc/team_keys.cpp)
+add_executable(ml_audit_test tests/game/ml_audit_test.cpp tests/game/audit_core.cpp tests/game/audit_saves.cpp src/platform/file_storage.cpp tests/game/audit_script.cpp src/platform/pc/exe_tables.cpp src/platform/pc/editdata.cpp src/platform/pc/construct_world.cpp src/platform/pc/career_files.cpp src/platform/pc/career_budgets.cpp src/platform/pc/team_keys.cpp)
 target_include_directories(ml_audit_test PRIVATE src/platform)
 target_link_libraries(ml_audit_test PRIVATE pes_game pes_engine)
 add_test(NAME audit_five_seasons COMMAND ml_audit_test)

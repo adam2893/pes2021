@@ -61,7 +61,8 @@ pes::match::KickTuning kick_tuning(const PortBlock& block);
 // Values packed one after the other by the tool that calls the port.
 class Packed {
  public:
-  explicit Packed(const PortBlock& block) : memory_(block, false) {}
+  explicit Packed(const PortBlock& block) : memory_(block, false), size_(block.size) {}
+  size_t left() const { return size_ - at_; }
   template <typename T>
   T next() {
     T value{};
@@ -72,7 +73,7 @@ class Packed {
 
  private:
   Memory memory_;
-  size_t at_ = 0;
+  size_t size_, at_ = 0;
 };
 
 // The movement ports (move_port.cpp).

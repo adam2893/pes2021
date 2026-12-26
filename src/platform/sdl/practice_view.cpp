@@ -173,7 +173,10 @@ void Picture::draw(const PlayerFrame& played, bool paused) {
 class Recording {
  public:
   Recording(const std::string& path, const std::string& start) : file_(path.empty() ? nullptr : std::fopen(path.c_str(), "w")) {
-    if (!file_) return;
+    if (!file_) {
+      if (!path.empty()) std::fprintf(stderr, "practice: %s cannot be written; nothing is recorded\n", path.c_str());
+      return;
+    }
     std::fprintf(file_.get(), "# recorded by pes_host --practice; run again with --control\n");
     if (FILE* from = start.empty() ? nullptr : std::fopen(start.c_str(), "r")) {   // player, abilities and ball: all lines before the first button
       for (char row[512]; std::fgets(row, sizeof row, from) && std::string(row).rfind("at ", 0) != 0;)

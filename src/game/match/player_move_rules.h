@@ -80,6 +80,7 @@ class MoveRules {
   float target_side = 0;            // from facing to the target
   float turn = 0;                   // from the way he runs to the target
   float look_side = 0;              // from facing to the look point
+  int32_t clip_frames = 0;          // MoveSituation::clip_frames; in a run of the clip that has just become the present one
   int32_t target_index = 0, turn_index = 0, look_index = 0;  // the same three as directions of kDirectionAngle
   float target_distance = 0, route_distance = 0;  // to the target, and to the end of the route he is on
   uint8_t sharp = 0;

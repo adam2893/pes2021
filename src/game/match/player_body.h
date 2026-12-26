@@ -92,9 +92,10 @@ BodyStep play_clips(PlayerBody& body, float pace, const Performer& performer);
 // One frame: starts what the rules or his action ask for, plays, and moves and turns the player. `steers`: his action steers him (MoveMemory::steer).
 void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked, bool steers, const Performer& performer);
 
-// Match frames the present clip has played, as the rules count them (MoveSituation::clip_frames).
-int32_t frames_played(const PlayerBody& body, const Performer& performer);
-float seconds_played(const PlayerBody& body, const Performer& performer);  // of the present clip; of a run those of its stride
+// How long a clip has played, in match frames as the rules count them (MoveSituation::clip_frames) and in seconds. Of a run its two clips play; any other
+// clip gives 0, also one that stands for the run (0x1406E68C0).
+int32_t frames_played(const PlayerBody& body, int32_t clip, const Performer& performer);
+float seconds_played(const PlayerBody& body, int32_t clip, const Performer& performer);
 float length_in_seconds(const PlayerBody& body, const Performer& performer);  // the present clip
 bool crossfades(const PlayerBody& body, const Performer& performer);       // the clip before still shows
 Vec3 mean_step(const PlayerBody& body, int32_t frames);                    // of his last frames, up to 10

@@ -120,6 +120,8 @@ Given::Given(Blocks b) {
   for (MoveOpponent& n : s.opponents) n.player = whole(), n.distance_squared = number(), n.way = number(), n.down = flag();
   s.contact.player = whole(), s.contact.push = f.next<Vec3>(), s.contact.pushes = flag();
   s.goalkeeper = flag(), s.unlimited = flag(), s.wanted = flag(), before.lean = f.next<std::array<float, 2>>();
+  if (f.left() >= sizeof s.run_frames) s.run_frames = f.next<std::array<int32_t, 4>>();
+  else s.run_frames.fill(s.clip_frames);   // made-up situations: every clip has played as long
 }
 
 // What a frame asks of the body, into the working copy.
@@ -904,7 +906,7 @@ void run_follow(Blocks b) {
     out.put(moves.position.x), out.put(moves.position.z), out.put(moves.facing), out.put(action.kind);
     out.put(action.kind == 4 ? static_cast<int32_t>(action.dribble.step) : action.kind == 7 ? static_cast<int32_t>(action.trap.step_now) : is_open_play_kick(action.kind) ? static_cast<int32_t>(action.kick.step) : static_cast<int32_t>(moves.state)), out.put(moves.clip), out.put<int32_t>(moves.mirrored);
     out.put<int32_t>(played.touches), out.put<int32_t>(played.missing), out.put(state->ball.now.position), out.put(length(state->ball.now.velocity));
-    out.put(state->ball.now.velocity), out.put(state->ball.now.angular_momentum), out.put(state->ball.note.aim), out.put(moves.memory.pace), out.put(moves.body_facing), out.put(seconds_played(body, {data, r.body, match.rate}));
+    out.put(state->ball.now.velocity), out.put(state->ball.now.angular_momentum), out.put(state->ball.note.aim), out.put(moves.memory.pace), out.put(moves.body_facing), out.put(seconds_played(body, moves.clip, {data, r.body, match.rate}));
     const KickPress& press = state->commands[i].kick;
     out.put(order.kick ? order.kick->aim_kind : 0), out.put(order.kick ? order.kick->command.power : 0.0f), out.put(order.kick ? order.kick->command.direction : 0.0f), out.put(press.phase), out.put(press.gauge);
     const KickCommand asked = order.kick ? order.kick->command : KickCommand{};

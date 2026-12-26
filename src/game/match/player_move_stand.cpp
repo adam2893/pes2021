@@ -158,7 +158,7 @@ void MoveRules::standing() {
       const int32_t row = style >= 8 ? kReadyRow : close ? 1443 : standing_row();
       if (m.now.style == style && !close) {
         const bool calm = std::fabs(look_side) < 11.25f && (style < 4 || style > 7 || style == 6);
-        if (s.clip_frames >= blend_out(p.clip) && (calm || idle_clip(p.clip))) stand_differently();
+        if (clip_frames >= blend_out(p.clip) && (calm || idle_clip(p.clip))) stand_differently();
       } else {
         m.now.style = style;
         m.time = m.limit = m.clip_time = 0.0f;
@@ -180,7 +180,7 @@ void MoveRules::standing() {
 
 void MoveRules::turning() {
   const anim::BodyTurn body = s.animation.info.turns.at(p.clip);
-  const int32_t from = anim::match_frames(body.from, 1.0f, rate()), to = anim::match_frames(body.to, 1.0f, rate()), out = blend_out(p.clip), now = s.clip_frames;
+  const int32_t from = anim::match_frames(body.from, 1.0f, rate()), to = anim::match_frames(body.to, 1.0f, rate()), out = blend_out(p.clip), now = clip_frames;
   if (!p.spins && now >= from && now < (from + 2 * to) / 3) {
     const int32_t left = static_cast<int32_t>(static_cast<float>(to - now) / p.play_speed + 0.5f);
     if (std::fabs(turn_between(facing, m.goal)) / static_cast<float>(left) < 45.0f) result.spin = MoveResult::Spin{m.goal, left};
@@ -198,7 +198,7 @@ void MoveRules::standing_otherwise() {
   if (m.clip_time >= m.fade) {
     if (looks_away()) return turn_on_the_spot();
     bool over = std::fabs(look_side) > 22.5f;
-    if (!over && !(m.time < m.limit && m.now.style == style && s.clip_frames < blend_out(p.clip))) {
+    if (!over && !(m.time < m.limit && m.now.style == style && clip_frames < blend_out(p.clip))) {
       if (style < 4 || style > 7 || style == 6) return stand_differently();
       over = true;
     }
@@ -227,7 +227,7 @@ void MoveRules::waiting_for_restart() {
 void MoveRules::taker_waits() {
   m.now.speed_class = -1, m.now.speed = 0.0f;
   if (may_start()) start_moving(false);
-  else if ((m.now.style != style && style != 4) || s.clip_frames >= blend_out(p.clip)) stand_again(0.3f, 0.25f);
+  else if ((m.now.style != style && style != 4) || clip_frames >= blend_out(p.clip)) stand_again(0.3f, 0.25f);
 }
 
 // Outside of play the decision can ask for a gesture instead.
@@ -258,7 +258,7 @@ bool MoveRules::gesture() {
 
 void MoveRules::gesturing() {
   m.now.speed_class = -1, m.now.speed = 0.0f;
-  if (s.clip_frames >= blend_out(p.clip) - frames(30.0f) || m.time >= m.limit) stand_again(0.3f, 0.25f);
+  if (clip_frames >= blend_out(p.clip) - frames(30.0f) || m.time >= m.limit) stand_again(0.3f, 0.25f);
 }
 
 }  // namespace pes::match

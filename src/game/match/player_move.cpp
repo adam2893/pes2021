@@ -218,7 +218,7 @@ float slow_fade(const PlayerMovement& p, const MoveSituation& s, const std::arra
   return (1.0f - slow) * fade + slow * 0.3f;
 }
 
-int32_t MoveRules::last_foot() const { return foot_after(s.animation, p.clip, p.mirrored, s.clip_frames, rate()); }
+int32_t MoveRules::last_foot() const { return foot_after(s.animation, p.clip, p.mirrored, clip_frames, rate()); }
 
 // Where he looks for the choice of the side of a half turn: at the ball, unless nobody has it and the look point is clearly to one side.
 float MoveRules::attention(bool by_kind) const {
@@ -240,6 +240,7 @@ bool MoveRules::only_trots() const {
 }
 
 MoveRules::MoveRules(const MoveOrder& o, PlayerMovement& motion, const MoveSituation& situation, MatchRandom& r) : order(o), p(motion), s(situation), random(r) {
+  clip_frames = s.clip_frames;
   int32_t speed = order.speed;  // 0 to 4
   if (only_trots()) speed = 2, want_kmh = 11.0f;
   else want_kmh = order.kmh, speed = speed == 5 ? 3 : speed;

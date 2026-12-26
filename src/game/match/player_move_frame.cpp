@@ -106,6 +106,7 @@ void MoveRules::update_pace() {
   if (m.pace > 0.1f && runs_into_somebody()) m.pace = m.pace * 0.95f;
   const size_t clip = m.pace < 0.225f ? 0 : m.pace < 0.4f ? 1 : m.pace < 0.7f ? 2 : 3;
   p.clip = kRunClips[static_cast<size_t>(m.run_set)][clip];
+  clip_frames = s.run_frames[clip];
 }
 
 void MoveRules::update_lean() {

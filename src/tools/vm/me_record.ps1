@@ -10,9 +10,11 @@
 #                  Height -1: only during a restart, for kinds that open play has too: 25:-1 is a free kick shot
 #   -Folder dir    only the game started from this folder. For the lab copy (docs/me/vm-lab.md), which runs under another Windows account:
 #                  the recorder then needs an elevated window. Never use such a recording as a reference capture.
+#   -Follow list   for these players (0 to 21, with commas) also everything that src/tools/me/player_follow.py needs to follow them in portable code:
+#                  about 17 KB for each player and frame, so only for scenes of a few minutes. player_follow.py live makes its recording from it.
 #   -SelfTest      runs the recorder on a made-up memory image (no game needed) and prints "selftest ok"
 # Stops after -Minutes, or when <Out>\me_record.stop exists.
-param([string]$Tag = 'me1', [string]$Out = 'C:\games\PES2021\probe6', [int]$DumpAfter = 0, [string[]]$DumpKind = @(), [int]$Minutes = 90, [string]$Folder = '', [switch]$SelfTest)
+param([string]$Tag = 'me1', [string]$Out = 'C:\games\PES2021\probe6', [int]$DumpAfter = 0, [string[]]$DumpKind = @(), [int]$Minutes = 90, [string]$Folder = '', [ValidatePattern('^(\d{1,2}(,(?=\d)|$))*$')][string]$Follow = '', [switch]$SelfTest)
 $ErrorActionPreference = 'Stop'
 $code = @'
 using System; using System.Collections.Generic; using System.IO; using System.IO.Compression; using System.Runtime.InteropServices;
@@ -80,6 +82,7 @@ public class MatchRecorder {
     foreach (var w in windows) if (w.Name.EndsWith(".action")) { int k = now[w.At + 5]; if (!heights.Contains(k)) continue; double h = (double)heights[k]; if (h < 0 ? Phase == 3 : ball > h) return k; }
     return 0;
   }
+  public int[] Follow = new int[0];
   public int Frames, Unstable; public uint Frame, Phase; public bool Published; public double LostAfter = 5;
 
   // The registry holds the match information, the environment and the ball only during a part of every frame and is zero in the rest.
@@ -88,7 +91,17 @@ public class MatchRecorder {
     long i = Pointer(registry + 624), e = Pointer(registry + 704), b = Pointer(registry + 64);
     Published = i != 0 && e != 0 && b != 0;
     if (Published) { info = i; env = e; ball = b; seen = Stopwatch.GetTimestamp(); }
+    if (Published && Follow.Length > 0) {
+      Keep(384); Keep(10920);
+      for (int k = 0; k < 22; k++) { Keep(Shown + 40 * k); Keep(Actions + 40 * k); }
+      foreach (int k in Follow) Keep(Abilities + 40 * k);
+    }
   }
+  // Other registry entries that -Follow needs, kept in the same way.
+  const int Shown = 40 * 0xBF, Actions = 6600, Abilities = 40 * 0xF3;
+  readonly Dictionary<int, long> kept = new Dictionary<int, long>();
+  void Keep(int entry) { long v = Pointer(registry + entry); if (v != 0) kept[entry] = v; }
+  long Kept(int entry) { long v; return kept.TryGetValue(entry, out v) ? v : 0; }
 
   public MatchRecorder(IMemory memory, string pathPrefix, Action<string> log) { m = memory; prefix = pathPrefix; say = log; }
   long Pointer(long a) { return m.Read(a, eight, 0, 8) ? BitConverter.ToInt64(eight, 0) : 0; }
@@ -149,6 +162,18 @@ public class MatchRecorder {
       long b = Pointer(o + 32); if (b != 0) { Add(l, "ball.object", b, 704); Add(l, "ball.random", b + 1192, 24); }
       for (int i = 0; i < 22; i++) Add(l, "touch" + i, Referenced(o + 48 + 40 * i + 280), 592);
     }
+    if (Follow.Length > 0) {
+      Add(l, "follow.cursors", Kept(384), 24 * 116); Add(l, "follow.pitch", Kept(10920), 72); Add(l, "follow.path", ball, 10608);
+      for (int i = 0; i < 22; i++) { Add(l, "follow.shown" + i, Kept(Shown + 40 * i) + 1364, 48); Add(l, "follow.doing" + i, Kept(Actions + 40 * i), 28); }
+    }
+    foreach (int i in Follow) {
+      long a = Pointer(Pointer(Players + 8 * i) + 2008); if (a == 0) continue;
+      long animation = Pointer(a + 2568), shared = Pointer(a + 2744 + 0x3008);
+      Add(l, "follow" + i + ".object", a, 15360); Add(l, "follow" + i + ".own", Pointer(a + 3136 + 5416 + 8 * 4), 1024);
+      Add(l, "follow" + i + ".animation", animation, 1020); Add(l, "follow" + i + ".size", Pointer(animation + 240) + 192, 4);
+      Add(l, "follow" + i + ".abilities", Kept(Abilities + 40 * i) + 0x70, 96);
+      Add(l, "follow" + i + ".touch", Pointer(shared + 224) + 1574552 + 16, 4); Add(l, "follow" + i + ".owner", Pointer(shared + 24) + 155676, 4);
+    }
     int at = 0; foreach (var w in l) { w.At = at; at += w.Size; }
     return l;
   }
@@ -188,7 +213,7 @@ public class MatchRecorder {
     if (!live || (Stopwatch.GetTimestamp() - seen) / (double)Stopwatch.Frequency > LostAfter) { if (first != 0) { say("match ended, frames " + Frames); ClosePart(); } registry = 0; first = 0; windows = null; return false; }
     if (r != registry) { registry = 0; first = 0; ClosePart(); return false; }               // attached again at the next call
     bool restarted = inPart > 0 && Word(info + 4504) < Frame;                                // the frame counter went back
-    if (p != first || restarted) { first = p; ClosePart(); match++; parts = 0; inPart = 0; Frame = 0; objects = FindObjects(); say("match " + match + " found; objects: " + string.Join(" ", new List<string>(objects.Keys).ToArray())); windows = null; }
+    if (p != first || restarted) { first = p; ClosePart(); match++; kept.Clear(); Look(); parts = 0; inPart = 0; Frame = 0; objects = FindObjects(); say("match " + match + " found; objects: " + string.Join(" ", new List<string>(objects.Keys).ToArray())); windows = null; }
     else if (inPart == 0 && Word(info + 4504) == 0 && objects.Count < Tables.Count) {        // found while the game was still creating the match: search again until the clock runs
       int had = objects.Count; objects = FindObjects(); if (objects.Count > had) say("more objects: " + string.Join(" ", new List<string>(objects.Keys).ToArray()));
     }
@@ -297,6 +322,7 @@ try {
       $mem = New-Object ProcessMemory($g.Id); $gpid = $g.Id
       if ([int64]$g.MainModule.BaseAddress -ne 0x140000000) { Say "unexpected image base $($g.MainModule.BaseAddress)"; exit 1 }
       $rec = New-Object MatchRecorder($mem, "$Out\me_$($Tag)_$(Get-Date -Format 'HHmmss')", [Action[string]] { param($s) Say $s | Out-Null }); Say "process $gpid opened"
+      $rec.Follow = [int[]]@($Follow -split ',' -ne '')
     }
     if (-not $rec.Attach()) { $playing = 0; Start-Sleep -Milliseconds 500; continue }
     $t0 = Get-Date; $had = $rec.Frames                         # one second of polling between layout checks

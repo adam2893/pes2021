@@ -24,7 +24,9 @@
 #                                  has paused); not quiet within <t> seconds stops the run
 #     until <regex>                inside a repeat: leave the innermost repeat if a line consumed since its iteration began matched
 #   <vk>: 0xNN, decimal, a single letter or digit, or ENTER ESC SPACE BACK TAB UP DOWN LEFT RIGHT HOME END PGUP PGDN DELETE INSERT
-#   F1-F12 SHIFT CTRL ALT. Times are relative to the previous statement and never negative. A regex is the rest of the line (.NET syntax).
+#   F1-F12 SHIFT CTRL ALT, and ARROWUP ARROWDOWN ARROWLEFT ARROWRIGHT: the real arrow keys, which are the left stick in a match. UP DOWN LEFT RIGHT
+#   arrive in the game as the keys of the number block: they work in menus, not in a match.
+#   Times are relative to the previous statement and never negative. A regex is the rest of the line (.NET syntax).
 #
 # Safety: a stop file replay.stop in OutDir, max_runtime, max_events, abort_on, an expect timeout or a focus timeout ends the run;
 # after a stop no further input is sent (keys still held by 'key <vk> 1' are released, each release logged). There is no retry or skip.
@@ -43,6 +45,7 @@ $ErrorActionPreference = 'Stop'
 $VkNames = @{
   ENTER = 0x0D; ESC = 0x1B; SPACE = 0x20; BACK = 0x08; TAB = 0x09; UP = 0x26; DOWN = 0x28; LEFT = 0x25; RIGHT = 0x27
   HOME = 0x24; END = 0x23; PGUP = 0x21; PGDN = 0x22; DELETE = 0x2E; INSERT = 0x2D; SHIFT = 0x10; CTRL = 0x11; ALT = 0x12
+  ARROWUP = 0x126; ARROWDOWN = 0x128; ARROWLEFT = 0x125; ARROWRIGHT = 0x127      # 0x100: sent with the prefix E0
 }
 for ($i = 1; $i -le 12; $i++) { $VkNames["F$i"] = 0x6F + $i }
 
@@ -54,7 +57,7 @@ function ConvertTo-Vk([string]$tok, [int]$n) {
   elseif ($tok -cmatch '^[A-Z0-9]$') { $v = [int][char]$tok }
   elseif ($VkNames.ContainsKey($tok)) { $v = $VkNames[$tok] }
   else { Fail-Line $n "unknown key '$tok'" }
-  if ($v -lt 1 -or $v -gt 254) { Fail-Line $n "key out of range '$tok'" }
+  if ($v -lt 1 -or ($v -gt 254 -and -not $VkNames.ContainsKey($tok))) { Fail-Line $n "key out of range '$tok'" }
   return $v
 }
 
@@ -187,12 +190,12 @@ public static class ReplayNative {
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
   // Scan-code input (DirectInput games read scan codes); extended keys from MAPVK_VK_TO_VSC_EX's E0 prefix.
   public static uint Key(int vk, bool down) {
-    uint sc = MapVirtualKey((uint)vk, 4);
+    uint sc = MapVirtualKey((uint)(vk & 0xFF), 4); if (vk > 0xFF) sc |= 0xE000u;
     uint flags = 0x0008u;                       // KEYEVENTF_SCANCODE
     if ((sc & 0xFF00u) == 0xE000u) flags |= 0x0001u;  // KEYEVENTF_EXTENDEDKEY
     if (!down) flags |= 0x0002u;                // KEYEVENTF_KEYUP
     INPUT[] a = new INPUT[1];
-    a[0].type = 1; a[0].u.ki.wVk = (ushort)vk; a[0].u.ki.wScan = (ushort)(sc & 0xFF); a[0].u.ki.dwFlags = flags;
+    a[0].type = 1; a[0].u.ki.wVk = (ushort)(vk & 0xFF); a[0].u.ki.wScan = (ushort)(sc & 0xFF); a[0].u.ki.dwFlags = flags;
     uint sent = SendInput(1, a, Marshal.SizeOf(typeof(INPUT)));
     return sent == 1 ? sc : 0xFFFFFFFFu;
   }

@@ -53,7 +53,7 @@ TrapFrame::TrapFrame(MatchState& state, const PlayerTraits& traits, const MoveSi
   view_.usual_dribbling = traits.usual_dribbling, view_.usual_possession = traits.usual_possession, view_.trickster = traits.trickster;
   view_.skills = traits.kicking.skills, view_.number = traits.number, view_.steered = traits.help.by_user;
   view_.facing_before = action_.kick.facing_before, view_.gait = gait_of(motion_, s_.kmh), view_.touch = action_.touch;
-  view_.clip_seconds = seconds_played(body_, performer_);
+  view_.clip_seconds = seconds_played(body_, motion_.clip, performer_);
   if (body_.glide.frame < body_.glide.frames) view_.glide_extra = body_.glide.extra;
   const BallReport& ball = state.ball_report.published;
   view_.flight_kind = ball.kick.kind, view_.ball_diverted = ball.collided || ball.hit_goal || ball.kicked;
@@ -63,7 +63,7 @@ TrapFrame::TrapFrame(MatchState& state, const PlayerTraits& traits, const MoveSi
     const PlayerMovement& motion = state.motion[p];
     const Stance& stance = state.bodies[p].stance;
     him.feet = {motion.position + math::turned(stance.left_foot, motion.facing), motion.position + math::turned(stance.right_foot, motion.facing)};
-    him.frame = frames_played(state.bodies[p], {setting.animation, 1.0f, s_.match.rate});
+    him.frame = frames_played(state.bodies[p], state.motion[p].clip, {setting.animation, 1.0f, s_.match.rate});
     const auto touches = setting.animation.info.touches.of(motion.clip);
     if (const auto next = static_cast<size_t>(state.actions[p].touch); next < touches.size()) him.touch = anim::match_frames(touches[next].frame, 1.0f, s_.match.rate);
   }

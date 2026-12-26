@@ -3,6 +3,7 @@
 moves the player by itself, and the ball, if it is his. Research tool; the other players are where they were recorded.
 
 usage: player_follow.py record <exe> <image> <ucrtbase.img> <player> <output.gz> <case>
+       player_follow.py live <recording prefix> <player|cursor> <output.gz>
        player_follow.py compare <match_port library> <recording.gz> [from=<frame>,...|steps] [frames=<n>] [lines=<every n-th>] [more] [commands] [orders] [alone]
 A case is as in request_trace.py: <type, hex>:<degrees>:<strength>*<frames>,... Parts P<buttons>:<degrees>:<strength>*<frames> steer with a controller instead: the
 game's own units (0x1408B35A0) make the commands from made-up buttons and sticks. Buttons are letters, or - for none: s short pass, l long pass, t through
@@ -14,10 +15,13 @@ commands: a recording with a controller is followed by the commands that the ori
 orders: every command to kick, of the original and of the port.
 alone: the port moves a ball that comes to him, too, instead of taking it from the recording.
 more: with the lines the ball's place, speed, spin and aim, the pace of his run, the direction of his trunk and the seconds his clip has played.
+live: the same recording made from a match of the running game (me_record.ps1 -Follow, docs/me/vm-lab.md). It is cut where another player gets the cursor, where
+a frame is missing or was read while it changed: <output>_<frame>.gz for every stretch of two seconds or more in open play. The buttons are not in it, only the commands.
 Reads $PES_PRIVATE/gameplay/constant for the tuning values and $PES_DATA for the animation data.
 """
 from __future__ import annotations
 
+import collections
 import ctypes
 import gzip
 import math
@@ -108,6 +112,41 @@ def record(exe: str, image: str, crt: str, player: str, output: str, case: str) 
         known['done'] = False
         if (end := m.frame()) != 'returned': sys.exit('the original stopped: ' + end)
     out.close()
+
+
+def live(prefix: str, player: str, output: str) -> None:
+    """The state before frame n + 1 is what the recorder read after frame n; the command of frame n + 1 still stands in memory after that frame."""
+    import recording
+    stretch: list[bytes] = []
+    begun = before = None
+    written = collections.Counter()
+
+    def finish() -> None:
+        if len(stretch) >= 120:
+            with gzip.open('%s_%d.gz' % (output, begun[0]), 'wb', 4) as out: out.write(MARK + b''.join(stretch))
+            print('from frame', begun[0], 'player', begun[1], len(stretch), 'frames')
+        written['frames'] += len(stretch)
+        stretch.clear()
+
+    for f in recording.frames(prefix):
+        if 'follow.cursors' not in f.layout or 'follow.doing21' not in f.layout: before = None; continue
+        cursors = f['follow.cursors']
+        mine = next((cursors[ENTRY * i:ENTRY * (i + 1)] for i in range(ENTRIES) if cursors[ENTRY * i + 13] == 0 and number(cursors, ENTRY * i + 32, 'I') <= 21), None)
+        who = number(mine, 32) if mine else None
+        if player != 'cursor' and who != int(player): who = None
+        good = f.stable and who is not None and 'follow%d.object' % who in f.layout and number(f['info.state'], 20) == 1      # 1: open play
+        if before and good and (before.number + 1, begun and begun[1]) == (f.number, who):
+            g, name = before, 'follow%d.' % who
+            shown = b''.join(g['follow.shown%d' % i] + struct.pack('<2i', g['follow.doing%d' % i][1], *struct.unpack_from('<H', g['follow.doing%d' % i], 24)) for i in range(22))
+            data = {'command': f['pad'][4:20] + bytes(20) + struct.pack('<i', mine[107]), 'facts': g['info.state'][64:68] + g[name + 'touch'] + g[name + 'owner'] + struct.pack('<i', who), 'object': g[name + 'object'], 'own': g[name + 'own'],
+                    'animation': g[name + 'animation'] + g[name + 'size'], 'ball': g['ball.object'], 'path': g['follow.path'], 'players': shown, 'abilities': g[name + 'abilities'], 'pitch': g['follow.pitch']}
+            assert all(len(data[k]) == n for k, n in SIZES.items()), {k: len(v) for k, v in data.items()}
+            stretch.append(b''.join(data[k] for k in SIZES))
+        else:
+            finish()
+            begun = f.number, who
+        before = f if good else None
+    finish()
 
 
 class Frame:
@@ -204,4 +243,4 @@ def compare(library: str, path: str, *options: str) -> None:
 
 if __name__ == '__main__':
     if len(sys.argv) < 4: sys.exit(__doc__)
-    {'record': record, 'compare': compare}[sys.argv[1]](*sys.argv[2:])
+    {'record': record, 'live': live, 'compare': compare}[sys.argv[1]](*sys.argv[2:])

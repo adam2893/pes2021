@@ -235,12 +235,15 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
 
 float length_in_seconds(const PlayerBody& body, const Performer& performer) { return body.now.clip < 0 ? 0 : seconds(performer.animation.clips.at(static_cast<size_t>(body.now.clip))); }
 
-float seconds_played(const PlayerBody& body, const Performer& performer) {
-  if (body.now.clip < 0) return 0;
-  return body.now.run_set == RunSet::none ? body.now.time : body.now.time * length_in_seconds(body, performer);
+float seconds_played(const PlayerBody& body, int32_t clip, const Performer& performer) {
+  if (clip < 0 || body.now.clip < 0) return 0;
+  if (body.now.run_set == RunSet::none) return body.now.clip == clip ? body.now.time : 0;
+  for (const Weighted& part : mix_of_run(body.now, performer.animation))
+    if (part.weight > 0 && part.clip == clip) return body.now.time * seconds(performer.animation.clips.at(static_cast<size_t>(clip)));
+  return 0;
 }
 
-int32_t frames_played(const PlayerBody& body, const Performer& performer) { return static_cast<int32_t>(performer.rate * seconds_played(body, performer) + 0.5f); }
+int32_t frames_played(const PlayerBody& body, int32_t clip, const Performer& performer) { return static_cast<int32_t>(performer.rate * seconds_played(body, clip, performer) + 0.5f); }
 
 bool crossfades(const PlayerBody& body, const Performer& performer) {
   return body.now.clip >= 0 && body.before.clip >= 0 && share_of(body.now.fade, performer.rate) < 1.0f;

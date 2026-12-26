@@ -215,6 +215,10 @@ either. Left out: a goalkeeper's own way of moving (0x140708750), the estimate o
 
 "Speed" in the rules has two meanings: his last real step, or the mean of the last **ten** steps (0x141EB50B0 with any number from 2 to 19).
 
+**In play (2026-12-27, `src/tools/me/move_live.py`, criterion B-8):** the port decides beside the original for every outfield player who moves, frame by frame, on seven match images. It starts each step from the
+original's state; nothing is written back. The first run found one real fault: when a run changes its label within a frame, the number of played frames has to follow the new clip, otherwise the next sprint begins with the
+wrong foot. After the correction all compared steps are equal (table in B9).
+
 ### B4 commands: done (2026-12-25)
 
 Buttons and sticks, message, action request, movement rules, body. The controller is plain values, and decisions of the computer can later enter as commands or as requests.

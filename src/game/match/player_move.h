@@ -189,6 +189,7 @@ struct MoveSituation {
   float height = 180.0f;        // cm
   int32_t action = 0;           // kind of the present action
   int32_t clip_frames = 0;      // match frames the present clip has played
+  std::array<int32_t, 4> run_frames{};  // of a run: the same for each clip of its set (kRunClips), one of which becomes the present clip
   int32_t speed_class = 0;      // the class of the movement he comes from, for the entering state
   float playing_pace = -1.0f;   // of the mixed run that plays; below 0: none
   float phase_offset[2] = {};   // of the mixed run

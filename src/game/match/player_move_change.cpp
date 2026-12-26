@@ -25,7 +25,7 @@ MoveRules::ClipPhases MoveRules::clip_phases() const {
   const auto frame = [&](int32_t clip_frame) { return anim::match_frames(clip_frame, 1.0f, rate()); };
   const anim::BodyTurn body = s.animation.info.turns.at(p.clip);
   ClipPhases c;
-  c.now = s.clip_frames;
+  c.now = clip_frames;
   c.from = frame(body.from), c.to = frame(body.to);
   c.angle = static_cast<float>(p.mirrored ? -body.angle : body.angle);
   c.out = c.first = c.second = c.third = c.last = blend_out(p.clip);
@@ -220,7 +220,7 @@ bool MoveRules::start_faster() {
   if (quick && want > 1) clip = quick_start_clip(swapped, low);
   else if (in_play() && want > 0 && s.player <= 21 && !low && slips_at_start(false, false)) clip = choice(1393, column), m.foot = kFootAfterStart[static_cast<size_t>(target_index)];
   else m.foot = kFootAfterStart[static_cast<size_t>(target_index)];
-  begin_start(clip, 0, 0.16666667f, play, static_cast<float>(s.clip_frames + 1) / rate());
+  begin_start(clip, 0, 0.16666667f, play, static_cast<float>(clip_frames + 1) / rate());
   return true;
 }
 

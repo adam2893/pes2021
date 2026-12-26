@@ -6,8 +6,9 @@ out that frame from the same memory (the facts of move_check.py, read with the o
 the body at the end of the routine is compared with the port, bit for bit. Nothing of the port is written back. Where the clips then take the player is the
 subject of body_trace.py and body_check. Research tool (docs/me/slice-b.md, B9: criterion B-8).
 
-usage: move_live.py <library> <exe> <image>[+<state>] <ucrtbase.img> <player> <case> [store=<file>] [written]
+usage: move_live.py <library> <exe> <image>[+<state>] <ucrtbase.img> <player> <case> [store=<file>] [bad=<file>] [written]
 The player is the one the first controller steers (-: whoever it is in the image); the case is as in request_trace.py: <type, hex>:<degrees>:<strength>*<frames>,... or none:0:0*<frames>.
+store, bad: keeps the calls that are equal, or what the port was given where they are not, for match_port_test.
 written: lists what the comparison leaves behind in the match's memory (it must be nothing).
 """
 from __future__ import annotations
@@ -15,6 +16,7 @@ from __future__ import annotations
 import collections
 import ctypes
 import os
+import re
 import struct
 import sys
 import time
@@ -31,6 +33,7 @@ from port_check import write_calls
 
 TURN, TURN_OF_FACING = 0x141EB35A0, 0x141EB571C
 # 0x1406D1760: how far and how long he needs to start, to stop and to change. Not ported; no ported rule reads it.
+RUN_CLIPS = [tuple(int(x) for x in row.split(',')) for row in re.findall(r'\{(\d+, \d+, \d+, \d+)\}', re.search(r'kRunClips = (.*?);', open('src/game/match/move_tables.h').read(), re.S)[1])]
 NOT_PORTED = ('start_way', 'start_seconds', 'stop_way', 'stop_seconds', 'change_way', 'change_seconds')
 
 
@@ -115,7 +118,7 @@ class MovePlay(Play):
         c.made = self.made(a, p)
         c.moves = [c.moving(x) for x in range(22)]
         self.replaced = True
-        facts = c.facts(p, c.neighbours())
+        facts = c.facts(p, c.neighbours()) + self.run_frames(a)
         self.replaced = False
         if hook is not None:
             m.mu.hook_del(hook)
@@ -127,6 +130,12 @@ class MovePlay(Play):
         m.write(STACK, kept_stack)
         self.comparing, pesemu.STACK_SIZE = False, STACK_SIZE
         self.running = {'a': a, 'player': p, 'stack': stack, 'error': error.decode() if error else '', 'blocks': blocks, 'ours': [b.raw for b in buffers]}
+
+    def run_frames(self, a: int) -> bytes:
+        """The frames played of the four clips that can stand for his run."""
+        run_set = self.m.read(a + 10161, 1)[0]
+        labels = RUN_CLIPS[run_set] if run_set < len(RUN_CLIPS) else (0,) * 4
+        return struct.pack('<4i', *(self.reader.call(0x1406E68C0, a, x)[0] & 0xffffffff for x in labels))
 
     def made(self, a: int, p: int) -> dict:
         """What move_check.py makes up, from the original's own readers."""
@@ -146,16 +155,17 @@ class MovePlay(Play):
         values = [(name, get(theirs, at, kind), get(ours[0], at, kind)) for at, kind, name in KEPT if name not in NOT_PORTED]
         values += [(name, asked.get(name), x) for name, x in wishes(self.m, ours[5], get(ours[0], 10164, 'f')).items()]
         values += [('other turns', asked.get('other', False), False), ('random', theirs[GENERATOR:GENERATOR + 4], ours[4])]
-        if 'spin' not in asked: values.append(('spin ended', get(given, 1240, 'i') != 0 and get(theirs, 1240, 'i') == 0, get(given, 1240, 'i') != 0 and bool(ours[5][408])))
+        if 'spin' not in asked and 'facing' not in asked: values.append(('spin ended', get(given, 1240, 'i') != 0 and get(theirs, 1240, 'i') == 0, get(given, 1240, 'i') != 0 and bool(ours[5][408])))
         return [v for v in values if v[1] != v[2]]
 
 
 def main() -> None:
     library, exe, image, crt, player, case = sys.argv[1:7]
     store = next((x[6:] for x in sys.argv[7:] if x.startswith('store=')), '')
+    bad_store = next((x[4:] for x in sys.argv[7:] if x.startswith('bad=')), '')
     play = MovePlay(library, exe, image, crt, -1 if player == '-' else int(player), 'written' in sys.argv[7:])
     held = [part.split('*')[0] for part in case.split(',') for _ in range(int(part.split('*')[1]))]
-    good, bad, stored, t, bad_ends = collections.Counter(), collections.Counter(), [], time.time(), 0
+    good, bad, stored, wrong, t, bad_ends = collections.Counter(), collections.Counter(), [], [], time.time(), 0
     for n, now in enumerate(held, 1):
         kind, degrees, strength = now.split(':')
         end, runs = play.frames(struct.pack('<4BI8x', int(kind, 16), 0, 0, 0, round(float(degrees)) | int(strength) << 9) if kind != 'none' else b'')
@@ -169,6 +179,7 @@ def main() -> None:
                 continue
             what = run['error'] or ', '.join(x[0] for x in differs[:4])
             bad['goalkeeper' if goalkeeper else state, what] += 1
+            if not goalkeeper: wrong.append([(b, x) for b, x in zip(run['blocks'], run['ours'])])
             if not goalkeeper and bad[state, what] <= 3: print('frame', n, 'player', run['player'], 'state', state, what, '; '.join('%s %.12r/%.12r' % v for v in differs)[:220], flush=True)
     outfield = sum(v for k, v in good.items() if k != 'goalkeeper'), sum(v for k, v in bad.items() if k[0] != 'goalkeeper')
     print('%s: %d frames in %d s; steps of outfield players %d equal, %d different; by state %s; goalkeepers (not ported) %d, %d' %
@@ -177,6 +188,7 @@ def main() -> None:
         if state != 'goalkeeper': print('   %4d  state %s: %s' % (count, state, what))
     if play.left is not None: print('left behind:', [(hex(a), n) for a, n in sorted(play.left.items())][:20], len(play.left))
     if store and stored: write_calls(store, {'move_frame': stored})
+    if bad_store and wrong: write_calls(bad_store, {'move_frame': wrong})
     sys.exit(bool(outfield[1] or bad_ends))
 
 

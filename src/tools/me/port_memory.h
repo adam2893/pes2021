@@ -11,6 +11,7 @@
 #include "match/kick_situation.h"
 #include "match/kick_solver.h"
 #include "match/pitch_measures.h"
+#include "match/pitch_view.h"
 #include "match_port.h"
 
 // One description of a structure of the original serves both directions.
@@ -79,5 +80,8 @@ void run_follow(std::span<const PortBlock> blocks);
 void run_dribble(std::span<const PortBlock> blocks);
 void run_kick_situation(std::span<const PortBlock> blocks);
 void run_kick_fit(std::span<const PortBlock> blocks);
+void run_kick_choice(std::span<const PortBlock> blocks);
 // The kick a player is in or has behind him, out of the eight blocks of an open kick; with what the spin of the next one takes from outside.
 void present_kick(std::span<const PortBlock> blocks, pes::match::KickView& view);
+// The other players as port_check.py packs them.
+pes::match::PitchView pitch_view(const PortBlock& block);

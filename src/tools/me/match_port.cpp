@@ -661,6 +661,7 @@ void run_blocked_share(Blocks b) {  // ball, aim, distance, opponents, frame rat
   Memory(b[5], true)(0, share);
 }
 
+}  // namespace
 // The other players as port_check.py packs them: 22 players (48 bytes), their neighbours, the bearings, the two teams.
 PitchView pitch_view(const PortBlock& block) {
   PitchView v;
@@ -679,6 +680,8 @@ PitchView pitch_view(const PortBlock& block) {
   }
   return v;
 }
+
+namespace {
 
 // The game's own copy, in the three parts around the values for tests.
 void pass_constants(const Memory& windows, const Memory& test, const Memory& rest, GroundPassConstants& c) {
@@ -1095,6 +1098,7 @@ const std::map<std::string, Entry> kFunctions{
     {"dribble", {11, run_dribble}},
     {"kick_situation", {13, run_kick_situation}},
     {"kick_fit", {23, run_kick_fit}},
+    {"kick_choice", {24, run_kick_choice}},
 };
 }  // namespace
 

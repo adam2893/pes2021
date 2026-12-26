@@ -125,6 +125,8 @@ struct MoveNeighbour {
 
   bool lunges = false;          // in the later half of action 11 or 12 (tackles, probable)
   std::optional<int32_t> kicks_in;  // of a kick he is in: match frames until its touch, less one
+  bool before_touch = false;    // his clip has not come to its touch of the ball yet
+  uint8_t ball_use = 13;        // +60 of his action: 0 a touch is to come, 13 none (probable)
 
   static constexpr float kStandingKmh = 2.5f;
   // The step others expect of him: of somebody who stands, a small one the way he faces. 0x140A6C6D0

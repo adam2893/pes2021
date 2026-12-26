@@ -158,7 +158,7 @@ KickSituation judge_kick(const KickOrder& order, const PlayerMovement& p, const 
   }
   if (!k.ball_moves && std::fabs(k.turn) < 10.0f && std::fabs(k.ball_side.x) < 0.15f) k.foot = only(!k.right_footed);
   if (shot) {
-    k.flicks = k.distance < 15.0f && !match.staged && (view.abilities.has(Skill::Heading) || view.abilities.heading - 10 > view.abilities.finishing);
+    k.flicks = k.distance < 15.0f && !view.singled_out && (view.abilities.has(Skill::Heading) || view.abilities.heading - 10 > view.abilities.finishing);
     k.way_free = (!k.ball_moves || level_squared(p.position, s.players[static_cast<size_t>(s.player)].position) <= 1.0f) && nobody_in_the_way(k, p, s, p.position, 2.5f);
   }
   k.kmh = s.kmh;

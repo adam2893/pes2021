@@ -1,6 +1,7 @@
 // The tables that the game picks body clips from (common/anime/AnimeTable/bin). Little-endian, records without a header. Layouts from the game's parsers
 // (0x1406AA440, 0x1406AB6A0, 0x1406B2950); docs/me/animation.md. fidelity: every cell equals the original's readers (motion_data_check).
 #pragma once
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <span>
@@ -39,6 +40,29 @@ class KickRows {
 
  private:
   std::vector<int16_t> rows_;  // standing and running next to each other
+};
+
+// Derivationdatatable: the movements that single players, or all with the same chosen free kick style, have in place of the common one. The file has six lists of
+// fixed length without a header; which one is asked depends on the action. Kicks in open play ask `lofted` by the player and `set_kick` by the style; the
+// other lists are read, their use is not established.
+class PersonalClips {
+ public:
+  enum class List : uint8_t { first, set_kick, third, lofted, fifth, sixth };
+  PersonalClips() = default;
+  explicit PersonalClips(std::span<const uint8_t> file);
+  // The clip to play instead of `clip`; `clip` itself when there is none. `player`: his number in the game's data, not 0.
+  int of_player(List list, int clip, uint32_t player) const;  // 0x1406B3560
+  int of_style(List list, int clip, int style) const;         // 0x1406B3780; styles count from 0
+
+ private:
+  struct Record {
+    uint32_t player = 0;       // 0: for a style
+    int clip = 0, own = 0, style = 0;
+  };
+  static constexpr int kLists = 6;
+  template <typename Match>
+  int find(List list, int clip, Match&& match) const;
+  std::array<std::vector<Record>, kLists> lists_;
 };
 
 // Slidedribble: movements with the ball. The record's number is made of digits: group a (one), b (two), c (two), d (one; also kept as a flag) and the last two.

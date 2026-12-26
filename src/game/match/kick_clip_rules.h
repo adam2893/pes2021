@@ -10,10 +10,21 @@
 
 namespace pes::match {
 
+// Why nothing fits (KickFit::reason), as far as the search asks for it.
+enum KickMiss : int32_t {
+  kSideways = 3,
+  kTooSlow = 4, kTooClose = 5, kTooFast = 6,          // he would have to go faster ahead, backwards, slower
+  kSidewaysTooSlow = 10, kSidewaysTooClose = 11, kSidewaysTooFast = 12,
+  kNoClip = 7, kNearlyFits = 14,
+  kUntried = 17
+};
+
 class KickRules {
  public:
   KickRules(const KickSituation& situation, const PlayerMovement& motion, const KickView& view, MatchRandom& random);
   bool fit(int32_t type, KickFoot feet, KickFit& found, bool may_chase, bool other_pace) const;  // 0x140829E80
+  void come_near(KickFit& found) const;   // the end of 0x140831EA0: a movement that only comes near a ball about to leave the pitch
+  bool runs_offside(int32_t receiver) const;                                                       // 0x1408386D0
 
  private:
   enum class Next : uint8_t { side, frame, stop, give_up, found };
@@ -55,7 +66,6 @@ class KickRules {
   BallReach reach_for(const Meeting& m, float turn_limit) const;
   bool escapes(const Meeting& m, const BallReach& reach) const;
   bool least_miss(const Meeting& m, const KickFit& found, bool reaches, bool chases, bool escaping, const Vec3& place, float& squared) const;
-  bool runs_offside(int32_t receiver) const;
 
   Search begin(int32_t type, KickFoot feet, KickFit& found, bool may_chase) const;
   Next at_frame(Search& search, int32_t late) const;

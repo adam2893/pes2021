@@ -76,6 +76,7 @@ KickRules::KickRules(const KickSituation& situation, const PlayerMovement& motio
 int32_t KickRules::row_of(int32_t action, int32_t type, int32_t height, bool in_run, float look_turn, bool left) const {
   const float look = side_of(left) * look_turn;
   int32_t row = -1;
+  if (height < 0) return row;
   if (type == 119) {
     row = look < -112.5f ? 2194 : look < -67.5f ? 2193 : look < 22.5f ? 2189 : look < 67.5f ? 2190 : look < 112.5f ? 2191 : 2192;
     if (in_run) row += 6;
@@ -104,7 +105,7 @@ int32_t KickRules::row_of(int32_t action, int32_t type, int32_t height, bool in_
     case 2057: {
       const Vec3 v = s.ball.step(1, rate()) - last_step;
       if (v.z * v.z + v.x * v.x > square(per_frame(30.0f, rate()))) return 2164;
-      return !(s.kmh < 22.0f) ? 2164 : odd ? 2167 : 2165;
+      return !(s.kmh < 22.0f) ? 2167 : odd ? row : 2165;
     }
     case 2147: return action == kGroundPass ? 2148 : row;
     case 2149: return action == kShot ? 2150 : row;
@@ -113,10 +114,21 @@ int32_t KickRules::row_of(int32_t action, int32_t type, int32_t height, bool in_
   }
 }
 
-// 0x14071E570. Personal movements of set pieces and celebrations are not included.
+// 0x14071E570: the clip, or the one that this player has instead.
 int32_t KickRules::clip_of(int32_t row, int32_t column, bool left) const {
-  const int32_t clip = animation.choices.at(row, column).clip;
-  if (view.own_lofted_clip && !left && s.action == kAirPass && one_of(clip, {2365, 2366, 2376})) return 2367;
+  using List = anim::PersonalClips::List;
+  const int32_t common = animation.choices.at(row, column).clip;
+  // Five players' own lofted kick, by their numbers as in the original.
+  if (!left && s.action == kAirPass && one_of(common, {2365, 2366, 2376}) && one_of(static_cast<int32_t>(view.number), {815, 118718, 123447, 134448, 134563})) return 2367;
+  int32_t clip = common;
+  if (animation.info.ends.at(common).has_derivations) {
+    clip = animation.personal.of_player(List::lofted, common, view.number);
+    if (clip == common) {
+      const int32_t from = common == 2365 ? 2380 : common;  // the lofted kick has the styles of the free kick
+      clip = animation.personal.of_style(List::set_kick, from, view.free_kick_style);
+      if (clip == 2380) clip = 2365;
+    }
+  }
   return clip == 2654 ? 2683 : clip == 2750 ? 2780 : clip;
 }
 
@@ -340,6 +352,30 @@ bool KickRules::keeps_pace(int32_t type, int32_t column, int32_t height, int32_t
   if ((type == 67 || type == 68) && n > frames(20.0f)) return false;
   if (touch_in_jump(clip)) return true;
   return !(std::fabs(k.own_step.x) > per_frame(8.0f, rate()) && in(contact_group(type), 1, 2));
+}
+
+void KickRules::come_near(KickFit& found) const {
+  const float turn = k.action == kShot ? math::turn(p.facing, direction(ball_at(0), k.aim)) : k.turn;
+  const bool left = turn < 0.0f;
+  const auto row_for = [&](int32_t type) { return row_of(k.action, type, 0, true, 0.0f, left); };
+  int32_t type = 121, row = row_for(type), zone = kick_zone(std::fabs(turn), type, k.ball_way_side);
+  if (k.action != kShot && zone == 17) zone = 15;
+  else if (straight(zone)) type = 127, row = row_for(type);
+  if (!has_clip(row, zone)) return;
+  const int32_t clip = clip_of(row, zone, left);
+  if (!(level_squared(math::turned(ball_from_start(animation, clip, left, 0, body()), p.facing) + p.position, k.ball) < 4.0f)) return;
+
+  found.nearly = type, found.type = kNoKick, found.reason = kNearlyFits;
+  found.skipped = 0, found.second_touch = false, found.column = zone, found.mirrored = left, found.frames = frames(20.0f);
+  found.in_run = k.in_run, found.nothing_nearly = false, found.steady = true, found.aim = k.aim;
+  const Vec3 need = place_for_ball(animation, clip, left, 0, start(), p.facing, ball_at(found.frames + 1));
+  const Vec3 end = place_by_clip({.clip = clip, .mirrored = left, .frames = found.frames}, start(), animation);
+  Vec3 off = need - end;
+  const float metres = std::sqrt(off.x * off.x + off.z * off.z), most = per_frame(3.0f, rate()) * static_cast<float>(found.frames);
+  if (metres != 0.0f && metres >= most) off = scaled(off, most / metres);
+  found.place = off + end;
+  const float body_angle = animation.info.touches.at(clip).body_angle;
+  found.facing = wrapped_sum(p.facing, left ? -body_angle : body_angle);
 }
 
 // Whether the receiver runs beyond the opponents' last line. 0x1408386D0

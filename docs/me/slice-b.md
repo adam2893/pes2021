@@ -52,7 +52,7 @@ Each function is counted once, in the first part that needs it.
 - The earlier figure of 60,798 for slice B counted the entry functions only.
 - **Correction for B6 (2026-12-26):** the table counts the kick's actions but not the rules that choose and play the clip of a kick: another 133 functions with 31,621 instructions (class `match::anime::action::Kick`). Five commanded kicks traced in the
   emulator (short pass, long pass and shot from standing, pass and shot out of a run) ran 107 functions and 16,247 instructions: 12,142 of the clip rules and 4,105 of the request. The estimate of 3 to 4 hours for B6 was therefore too low; expect 8 to 11.
-  **What B6 takes:** the request of a steered player, the picture of the situation, the test whether a clip fits, the choice of clip, row and column for balls on the ground, run-up, pull to the ball, steps, contact and end. **What it reports as missing:**
+  **What B6 takes** (as planned; what came of it is under Progress): the request of a steered player, the picture of the situation, the test whether a clip fits, the choice of clip, row and column for balls on the ground, run-up, pull to the ball, steps, contact and end. **What it reports as missing:**
   kicks at balls in the air (0x1408272A0, 0x14082D2D0), an opponent in the way (0x14082C5D0, slice C), the rescue on the goal line (0x140831EA0), and the requests the computer and set pieces make (slice D).
   **State (2026-12-26):** what a player sees before he kicks (`kick_situation.h`, 0x140833CD0) is ported: 200 made-up situations on a recorded match image gave 200 equal results, random numbers included. The way
   round the opponents (0x1406D9A90) and the frame in which somebody else will touch the ball are taken from the original in this check and are not worked out by the port. Next: the choice of the clip (0x1408364D0, 0x140829E80).
@@ -260,6 +260,32 @@ The rules of action 4 (0x1425E2440: begin 0x1407BB320, choose 0x1407B37D0, end 0
   `dribble.o` (memory offsets +0xa and +0xb) are fixed to the values of the shipped file: a mod that changes them has no effect.
 - **Correction:** the message of commit 5f23d673 says "1,562 of 1,569 cases equal, 3 of the other 7 in the last digit, seeds not used while porting". Right is: 1,563 equal, 6 different,
   431 not compared, and those seeds had been used to find the last errors.
+
+### B6 kick by command (in work)
+
+**Done: which movement he kicks with.** `choose_kick` (`src/game/match/kick_search*.cpp`, 0x1408364D0) goes through the types of kick in the original's order; `kick_clips.cpp` tests each type (0x140829E80): clip,
+row and column, height of the ball, reach, run-up. The picture of the situation comes from `kick_situation.cpp` (0x140833CD0). All clips and tables are read from the game's files at run time.
+
+| comparison with the original, made-up situations on a recorded moment | equal | different | not compared |
+|---|---|---|---|
+| picture of the situation (`kick_check.py`, seeds 1 and 7) | 800 | 0 | 0 |
+| one type of kick fits (`kick_fit_check.py`, seed 21) | 960 tries | 0 | 0 |
+| whole search with random numbers (`kick_choice_check.py`, seeds 2, 3, 4) | 2,100 | 0 | 0; these seeds were used to find the last errors |
+| the same, seeds 5, 33 and 41, not used for that | 2,600 | 0 | 0 |
+
+One image, one player; about a quarter of the situations end with a movement, and 55 of the 151 types were chosen at least once. A type that never came up is ported from the reading only.
+
+- **Balls in the air and the rescue on the goal line are included** (0x1408272A0, 0x140831EA0); the list above expected them to be missing.
+- **Personal movements** (0x1406B3560, 0x1406B3780): some players, and all players by their chosen free kick style, have other clips for a lofted kick. The table is `common/anime/playerID/bin/Derivationdatatable.bin`:
+  six lists of 8, 35, 23, 15, 16 and 9 records of 8 bytes. Kicks in open play ask the fourth by the player's number and then the second by the style. A changed file takes effect; the lengths of the lists are fixed as in the original.
+- **Replaced in both during the comparison, so not verified:** an opponent in the way (0x14082C5D0, 0x140824CE0: nobody; slice C), the second try for headers 11 and 13 (0x14082D2D0), the side on which he goes round an
+  opponent (0x1406D9A90, given), the player with his own tap-in (0x140A641D0, given).
+- **Kept as the original has it:** with the weaker foot a ground pass compares the ball's place without turning it to his side; the ability test for low passes in 0x140823010 has no effect; type 137 is tried at every shot speed under
+  high pressure (0x140830380).
+- **A flag of the match at +4927**, beside a player's number at +4928, turns off flicks and the rescue. Its meaning is not established (`KickView::singled_out`).
+- **For the tools:** worker processes must each open their own emulator. Forked workers share the memory of the emulated game and disturb each other; the two rare differences reported on 2026-12-26 for the fit test came from that.
+
+**Next:** the steps of the action (run-up, pull to the ball, contact, end) and the request.
 
 ### Early question: 0x1406F19F0
 

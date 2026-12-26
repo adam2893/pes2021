@@ -63,6 +63,7 @@ struct KickView {
   bool dribbles_past = false;             // comes out of action 72 with a movement of the kinds 1 to 3 or 7 to 10 (Trap; names not established)
   bool dribbles_past_early = false;       // the same for the kinds 1 to 3 and 7 to 9
   std::optional<Vec3> glide_extra;        // DribbleSituation::glide_extra
+  bool singled_out = false;               // a flag of the match beside the number of a player (+4927, +4928); meaning not established. No flicks, no rescue
   // Of the kick he is already in, when he chooses again: match frames until its touch, less one. Without a touch ahead there is no value.
   std::optional<int32_t> touch_ahead;
   bool runs_up = false;                   // he is still on the way to the ball
@@ -76,7 +77,15 @@ struct KickView {
   bool touch_is_past = false;             // a flag of action 7 (bit 22; probable)
   float goal_distance = 0;                // KickSpinSetting::goal_distance
   BallWorld world;
-  bool own_lofted_clip = false;           // one of the five players for whom the original has a lofted kick of their own, by their numbers
+  uint32_t number = 0;                    // his number in the game's data: some players have movements of their own
+  int32_t free_kick_style = 0;            // his chosen style, from 0 (ability 14; name probable)
+  // Read by the search over all kicks only (choose_kick).
+  const PitchView* pitch = nullptr;       // must be set for it
+  float goal_squared = 0;                 // squared metres from him to the goal he attacks, as the match keeps them for all players
+  bool to_keeper = false;                 // the receiver is the goalkeeper of his own team
+  int32_t other_keeper = 255;             // the number of the opponents' goalkeeper
+  int32_t feinted = 151;                  // of action 18: the type of the kick that he has feinted (probable); 151 none
+  bool own_tap_in = false;                // the one player, number 1631 in the original, with a movement of his own for a short shot
 };
 
 struct KickSituation {

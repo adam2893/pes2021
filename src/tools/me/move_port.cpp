@@ -203,7 +203,7 @@ GivenKick::GivenKick(Blocks b) : Given(b) {
   view.others_touch_in = whole(), view.pushed_from = place(), view.bend = whole();
   const int32_t trap = whole();   // the kind of movement of action 72
   view.dribbles_past = s.action == 72 && ((trap >= 1 && trap <= 3) || (trap >= 7 && trap <= 10)), view.dribbles_past_early = view.dribbles_past && trap != 10;
-  view.glide_extra = place(), view.runs_up = flag(), view.run_up_facing = f.next<float>(), view.power_before = f.next<float>(), view.first_frame = whole();
+  view.glide_extra = place(), view.runs_up = flag(), view.run_up_facing = f.next<float>(), view.power_before = f.next<float>(), view.first_frame = whole(), view.singled_out = flag();
   match.pitch = pitch_measures(b[12]);
   if (is_open_play_kick(s.action)) {
     if (const auto touches = s.animation.info.touches.of(before.clip); !touches.empty()) {
@@ -312,6 +312,21 @@ void run_kick_situation(Blocks b) {
   Memory(b[4], true)(0, g.random.state);
 }
 
+namespace {
+void fit_result(const Memory& r, KickFit& found) {
+  r(0, found.type), r(4, found.height), r(8, found.column), r.as<int32_t>(12, found.in_run), r.as<uint8_t>(16, found.mirrored), r(20, found.frames), r(28, found.skipped), r(32, found.reason);
+  r(40, found.nearly), r.as<uint8_t>(44, found.nothing_nearly), r(48, found.nearest_squared), r.as<uint8_t>(52, found.second_touch), r.as<uint8_t>(53, found.steady), r(56, found.facing);
+  r.as<uint8_t>(220, found.air_tried), r.as<uint8_t>(221, found.again), r.as<uint8_t>(222, found.keeps_up), r(224, found.run_up_clip), r(228, found.run_up_frames), r(232, found.run_up_facing);
+  r(236, found.place), r(248, found.aim);
+}
+void more_of_player(Packed& f, GivenKick& g) {
+  const auto whole = [&] { return f.next<int32_t>(); };
+  g.view.jump = static_cast<uint8_t>(whole()), g.view.touch_frame = whole(), g.view.touch_is_past = whole() != 0, g.view.number = static_cast<uint32_t>(whole()), g.view.free_kick_style = whole();
+  for (MoveNeighbour& n : g.s.players)
+    if (const int32_t left = whole(); left != INT32_MIN) n.kicks_in = left;
+}
+}  // namespace
+
 // One type of kick for a situation. Blocks: 0 to 12 as before, with the situation in 5; 13 to 20 an open kick; 21 what the search has found so far; 22 the type,
 // the feet, whether it may chase and try the other pace, then more of the player.
 void run_kick_fit(Blocks b) {
@@ -320,23 +335,34 @@ void run_kick_fit(Blocks b) {
   KickFit found;
   situation(Memory(b[5], false), k);
   present_kick(b.subspan(13, 8), g.view);
-  const auto result = [&](bool stores) {
-    const Memory r(b[21], stores);
-    r(0, found.type), r(4, found.height), r(8, found.column), r.as<int32_t>(12, found.in_run), r.as<uint8_t>(16, found.mirrored), r(20, found.frames), r(28, found.skipped), r(32, found.reason);
-    r(40, found.nearly), r.as<uint8_t>(44, found.nothing_nearly), r(48, found.nearest_squared), r.as<uint8_t>(52, found.second_touch), r.as<uint8_t>(53, found.steady), r(56, found.facing);
-    r.as<uint8_t>(221, found.again), r.as<uint8_t>(222, found.keeps_up), r(224, found.run_up_clip), r(228, found.run_up_frames), r(232, found.run_up_facing), r(236, found.place), r(248, found.aim);
-  };
-  result(false);
+  fit_result(Memory(b[21], false), found);
   Packed f(b[22]);
-  const auto whole = [&] { return f.next<int32_t>(); };
-  const int32_t type = whole(), feet = whole();
-  const bool chases = whole() != 0, other = whole() != 0;
-  g.view.jump = static_cast<uint8_t>(whole()), g.view.touch_frame = whole(), g.view.touch_is_past = whole() != 0, g.view.own_lofted_clip = whole() != 0;
-  for (MoveNeighbour& n : g.s.players)
-    if (const int32_t left = whole(); left != INT32_MIN) n.kicks_in = left;
+  const int32_t type = f.next<int32_t>(), feet = f.next<int32_t>();
+  const bool chases = f.next<int32_t>() != 0, other = f.next<int32_t>() != 0;
+  more_of_player(f, g);
   uint8_t fits = fit_kick(type, static_cast<KickFoot>(feet), k, found, chases, other, g.before, g.view, g.random);
-  result(true);
-  Memory(b[21], true)(264, fits);
+  const Memory r(b[21], true);
+  fit_result(r, found), r(264, fits);
+  Memory(b[4], true)(0, g.random.state);
+}
+
+// The whole search. Blocks: 0 to 20 as before; 21 the result; 22 more of the player and of the match; 23 the other players.
+void run_kick_choice(Blocks b) {
+  GivenKick g(b);
+  KickSituation k;
+  situation(Memory(b[5], false), k);
+  present_kick(b.subspan(13, 8), g.view);
+  Packed f(b[22]);
+  more_of_player(f, g);
+  const auto whole = [&] { return f.next<int32_t>(); };
+  for (MoveNeighbour& n : g.s.players) n.before_touch = whole() != 0;
+  for (MoveNeighbour& n : g.s.players) n.ball_use = static_cast<uint8_t>(whole());
+  g.view.goal_squared = f.next<float>(), g.view.to_keeper = whole() != 0, g.view.other_keeper = whole(), g.view.feinted = whole(), g.view.own_tap_in = whole() != 0;
+  const PitchView pitch = pitch_view(b[23]);
+  g.view.pitch = &pitch;
+  KickFit found = choose_kick(k, g.before, g.view, g.random);
+  fit_result(Memory(b[21], true), found);
+  situation(Memory(b[5], true), k);
   Memory(b[4], true)(0, g.random.state);
 }
 

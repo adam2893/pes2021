@@ -34,7 +34,8 @@ AnimationData load_animation_data(const vfs::Vfs& files, const std::vector<std::
           ClipChoices(table("Animetable")),
           DribbleClips(table("Slidedribble")),
           read_blends(table("Parametricblendtable")),
-          KickRows(table("Idletable"), table("Movetable"))};
+          KickRows(table("Idletable"), table("Movetable")),
+          PersonalClips(files.read(std::string(kFolder) + "playerID/bin/Derivationdatatable.bin"))};
 }
 
 }  // namespace pes::anim

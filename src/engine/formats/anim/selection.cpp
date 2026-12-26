@@ -49,6 +49,33 @@ int KickRows::at(int type, int height, bool in_run) const {
   return rows_[2 * static_cast<size_t>(type * kHeights + height) + (in_run ? 1 : 0)];
 }
 
+PersonalClips::PersonalClips(std::span<const uint8_t> file) {
+  constexpr size_t kSize = 8;
+  constexpr std::array<size_t, kLists> kLengths = {8, 35, 23, 15, 16, 9};
+  const size_t count = records(file, kSize);
+  size_t next = 0;
+  for (size_t list = 0; list < kLists; ++list) {
+    for (size_t n = 0; n < kLengths[list] && next < count; ++n, ++next) {
+      const uint32_t w0 = u32(file, kSize * next), w1 = u32(file, kSize * next + 4), player = w0 & 0x1FFFF;
+      if (w0 == 0 && w1 == 0) continue;
+      lists_[list].push_back({player == 0 ? 0 : player - 1, static_cast<int>(w1 & 0x7FF) + 970, static_cast<int>(w0 >> 17 & 0xFFF) + 935, player == 0 ? static_cast<int>(w1 >> 11 & 0x1F) - 1 : -1});
+    }
+  }
+}
+
+template <typename Match>
+int PersonalClips::find(List list, int clip, Match&& match) const {
+  for (const Record& r : lists_[static_cast<size_t>(list)])
+    if (r.clip == clip && r.own != clip && match(r)) return r.own;
+  return clip;
+}
+int PersonalClips::of_player(List list, int clip, uint32_t player) const {
+  return find(list, clip, [&](const Record& r) { return r.style < 0 && r.player == player; });
+}
+int PersonalClips::of_style(List list, int clip, int style) const {
+  return find(list, clip, [&](const Record& r) { return r.style >= 0 && r.style == style; });
+}
+
 DribbleClips::DribbleClips(std::span<const uint8_t> file) : groups_(static_cast<size_t>(kSide * kSide * 2 * kLast)) {
   constexpr size_t kSize = 28;
   const size_t count = records(file, kSize);

@@ -1,8 +1,10 @@
-// Which movement a player kicks with: for a type of kick, the clip, the frame of the touch and the place where he meets the ball in time.
-// Source: PES2021.exe 1.01.00, 0x140829E80 with what it calls: rows and clips 0x14071E6F0, 0x14071E570, 0x140838CA0; how late a movement may begin
+// Which movement a player kicks with. choose_kick tries the types of movement that suit the kick one after the other, fit_kick finds for one type the
+// clip, the frame of the touch and the place where he meets the ball in time.
+// Source: PES2021.exe 1.01.00, the search 0x1408364D0 (kick_search.h lists its families); one type 0x140829E80 with what it calls: rows and clips 0x14071E6F0, 0x14071E570, 0x140838CA0; how late a movement may begin
 // 0x1408336C0; what forbids one 0x140821E00, 0x140823AE0; how far he can change his step 0x1408325B0; the nearest miss 0x140830D50.
 // fidelity: exact against the original run in the emulation oracle, except for directions out of a clip's own turn (last digits). Not included:
-// opponents in the way (0x14082C5D0, taken as "nobody"), the second try for types 11 and 13 (0x14082D2D0). docs/me/slice-b.md, B6.
+// opponents in the way (0x14082C5D0, taken as "nobody"), the second try for types 11 and 13 (0x14082D2D0), getting in the way of an opponent's kick
+// (0x140824CE0). docs/me/slice-b.md, B6.
 #pragma once
 
 #include <cstdint>
@@ -33,7 +35,12 @@ struct KickFit {
   int32_t nearly = kNoKick;
   bool nothing_nearly = false;
   float nearest_squared = 2500.0f;
+  bool air_tried = false;          // the movements for a ball in the air have been tried
 };
+
+// The whole search. It may change what is asked for: a clearance can go into another direction. Without a movement `type` is kNoKick; `nearly` may still
+// name one that comes close. Reads KickView::pitch.
+KickFit choose_kick(KickSituation& situation, const PlayerMovement& motion, const KickView& view, MatchRandom& random);
 
 // Tries one type of kick. `may_chase`: with a ball that runs away from him also movements that do not quite reach it. `other_pace`: also the movements of the
 // other pace (standing for running) when his own speed allows them. True when a movement fits and no other type needs to be tried.

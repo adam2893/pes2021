@@ -115,7 +115,7 @@ bool TrapRules::clip_wants(const TrapChoice& c, anim::Choice clip) const {
     }
     case 3964: return juggler && level <= 60.493832f;
     case 4302: {
-      if (!c.steady_aim || (view.number != 114584 && !(view.has(Skill::MarseilleTurn) && skill(4))) || team_of(s.match.touch_player) != team_of(s.player)) return false;
+      if (!c.aimed || (view.number != 114584 && !(view.has(Skill::MarseilleTurn) && skill(4))) || team_of(s.match.touch_player) != team_of(s.player)) return false;
       if (math::turn(s.attack_side < 0.0f ? 270.0f : 90.0f, c.aim) > 80.0f) return false;  // to one side any angle will do, as in the original
       if (c.asked_after == 0 || std::fabs(math::turn(c.aim, way_after(c, clip))) > 45.0f || c.since_touch > 0.75f) return false;
       return squared(ball_step(frames_to_touch(4302, c.skipped, c.faster + c.play_speed))) >= square(per_frame(18.0f, rate()));
@@ -186,6 +186,7 @@ bool TrapRules::row_allows(const TrapChoice& c, anim::Choice clip) const {
 
 bool TrapRules::allowed(const TrapChoice& c, anim::Choice clip) const {
   using enum TrapClipFlag;
+  if (c.again && !allowed_again(c, clip)) return false;
   if (!clip_wants(c, clip)) return false;
   if (one_of(p.clip, {932, 1080, 1222, 1224}) && view.touch == 0 && !(clip.clip == 1224 && c.left == p.mirrored)) return false;  // 0x140851750
   if (c.since_touch >= 0.0f) {
@@ -289,6 +290,7 @@ bool TrapRules::turn_is_small(const TrapChoice& c, anim::Choice clip) const {
   const auto within = [&](int32_t from, int32_t to) { return c.column >= from && c.column <= to; };  // 0x140848D30
   const bool asks = c.comes == BallComes::ahead ? within(0, 0) || within(17, 17) : c.comes == BallComes::to_side_7 ? within(11, 13) : c.comes == BallComes::to_side_9 && within(4, 6);
   if (!asks) return true;
+  if (c.again) return std::fabs(c.ball_side - (turn_angle(clip) + c.turn + math::turn(c.facing, c.again->facing))) <= 180.0f;  // 0x140851D50
   float side = c.ball_side;                                      // 0x140851E40
   if (c.comes == BallComes::to_side_7 && side > 0.0f) side -= 360.0f;
   if (c.comes == BallComes::to_side_9 && side < 0.0f) side += 360.0f;

@@ -9,7 +9,6 @@
 namespace pes::match {
 namespace {
 
-float column_angle(int32_t column) { return straight(column) ? 0.0f : static_cast<float>(column < 9 ? column : column - 1) * 22.5f - 180.0f; }  // 0x1406E6640
 bool too_slow(const TrapFit& f) { return f.reason == kNotFastEnough || f.reason == kAsideNotFastEnough; }
 bool hopeless(const TrapFit& f) {  // 0x14085BFA0
   return f.verdict == TrapVerdict::lost || f.verdict == TrapVerdict::no_movement || (f.verdict != TrapVerdict::later && f.reason == kWrongHeight);
@@ -77,12 +76,7 @@ bool gains_by_running(const TrapChoice& c) {  // 0x140860130
 void TrapRules::take_nearest_column(TrapChoice& c) const {
   const auto own = [&](int32_t column) { return c.left ? mirrored_column(column) : column; };
   const auto has = [&](int32_t column) { return animation.choices.at(c.row, column).clip >= 0; };
-  const auto beside = [&](int32_t from) {  // 0x1406EA840
-    for (int32_t n = 1; n <= 9; ++n)
-      for (const int32_t step : {n, -n})
-        if (const int32_t column = (from + (from < 9 ? step : -step) + 18) % 18; has(column)) return column;
-    return 9;
-  };
+  const auto beside = [&](int32_t from) { return column_beside(animation.choices, c.row, from); };
   int32_t column = c.column == 9 ? own(beside(9)) : 9;
   if (column != c.column && !has(own(column))) column = own(beside(own(c.column)));
   if (column == c.column) return;
@@ -150,6 +144,7 @@ bool TrapRules::search_feet(TrapChoice& c, const Search& how, TrapFit& result) c
     return fits;
   };
   if (rows()) return true;
+  if (!how.other_foot) return false;
   c.left = !c.left, c.mirrored = c.left;
   if (rows()) return true;
   c.left = !c.left, c.mirrored = c.left;

@@ -42,6 +42,7 @@ struct BallReach {
   std::optional<Vec3> drift;         // he goes the clip's way and so much more in every frame, metres on the pitch
   std::optional<Vec3> ball_before;   // the ball may as well be met on its way from here to `ball`
   bool turns_at_once = false;        // at the start instead of evenly on the way: the clip leads him that way, and the changes of speed count in the axes he then has
+  bool along_way = false;            // the changes of speed count along and across the way he goes, not his front; not together with margins
   // Where he comes to by himself and where he has to be, when the caller has worked them out.
   struct Places { Vec3 end, need; };
   std::optional<Places> places;
@@ -64,6 +65,9 @@ Vec3 place_by_clip(const BallReach& wanted, const ReachStart& from, const anim::
 Vec3 place_at_speed(const ReachStart& from, float kmh, int32_t steps);
 // The way of a clip until its touch, in the axes he has at its start; 0x1406E8690.
 Vec3 clip_way(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t touch, float body);
+Vec3 whole_way(const anim::AnimationData& animation, int32_t clip, bool mirrored, float body);  // until it is over; 0x1406E72A0
+// From where the ball is at one touch of the clip to where it is at the next, in the same axes. 0x1406EA5A0
+Vec3 way_to_next_touch(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t touch, float body);
 // Where he has to stand to have the ball where the clip has it, turned that way; 0x1406E85B0.
 Vec3 place_for_ball(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t touch, const ReachStart& from, float facing, const Vec3& ball);
 

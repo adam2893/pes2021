@@ -2,7 +2,7 @@
 // place: a command, or an order of their own.
 // Source: PES2021.exe 1.01.00, the think units FreeMove (0x1408B6EF0, 0x1408B6660) and Dribble (0x1408B6BD0, 0x1408B6460, 0x1408B7160) in
 // 0x1408AC500, the message 0x140A66210, its reading 0x140519550, the way planner 0x140A76440 / 0x140A75C40 and the paces of 0x142106110.
-// fidelity: exact for moving with and without the ball (docs/me/slice-b.md, B4). The kick buttons: kick_buttons.h. Not here yet: traps and skills of the second stick.
+// fidelity: exact for moving with and without the ball (docs/me/slice-b.md, B4). The kick buttons: kick_buttons.h. The trap: trap_order.h. Not here yet: skills of the second stick.
 #pragma once
 
 #include <array>
@@ -11,6 +11,7 @@
 
 #include "match/kick_situation.h"
 #include "match/player_move.h"
+#include "match/trap_choice.h"
 
 namespace pes::match {
 
@@ -101,6 +102,7 @@ struct PlayerOrder {
   MoveOrder move;
   bool close = false;  // keeps the ball close (probable)
   std::optional<KickOrder> kick;  // comes first; the rest counts while he cannot kick yet
+  std::optional<TrapOrder> trap;  // he takes the ball as soon as he can, and this is what he wants from it; also while he does it
 };
 PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, CommandMemory& memory);
 

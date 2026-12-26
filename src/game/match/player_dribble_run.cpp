@@ -223,11 +223,42 @@ void DribbleRules::turn_to_ball(float side, float distance, float speed) {
   enter(DribbleStep::turning_after);
 }
 
+int32_t DribbleRules::earliest_start() const {
+  const float skill = ability_share(static_cast<float>(s.abilities.dribbling));
+  return std::clamp(std::min(static_cast<int32_t>(skill * skill * 5.0f), 4) + 6, 0, 10);
+}
+
+int32_t DribbleRules::can_begin(float aim, int32_t speed_class, bool traps) const {
+  const int32_t pace = pace_asked(), begins = earliest_start();
+  const float speed = play_speed(s.abilities.acceleration, 1);
+  const int32_t in = static_cast<int32_t>(static_cast<float>(clip_frames(20) - clip_frames(0)) / speed + 0.5f), n = in < 1 ? clip_frames(20) : in;
+  const Vec3 ball = ball_in(n + 1);
+  if (too_high(ball)) return 8;
+  const bool stands = speed_class == 0;
+  const float to_ball = direction(p.position, ball), from = stands ? p.facing : turned_towards(p.facing, to_ball, 11.25f);
+  float turn = turn_between(from, aim);
+  int32_t column = turn_class(turn), row = 0;
+  DribbleSeries series = DribbleSeries::normal;
+  if (stands) {
+    series = DribbleSeries::start, row = starting_row(pace, false, turn, ball, false);
+  } else {
+    const bool swapped = swapped_for(column, ball, Foot::natural);
+    if (speed_class <= 3 && pace == 2) row = speeding_row(1, swapped, column, turn, false, false);
+    if (speed_class <= 3 && pace == 2 && choice(row, column).clip >= 0) series = DribbleSeries::speeding_up_2;
+    else row = running_row(pace, swapped, column, turn, true);
+    if (choice(row, column).clip < 0) column = column_beside(animation.choices, row, column), turn = column_angle(column);
+  }
+  const anim::Choice clip = choice(row, column);
+  if (!straight(column)) turn = rest_of_turn(clip.clip, clip.mirrored, turn, false);
+  Plan plan{.clip = clip.clip, .frames = n, .ball = ball, .way = (stands ? to_ball : from) + turn, .play_speed = speed, .mirrored = clip.mirrored};
+  if (stands) plan.start = clip_frames(begins), plan.frames = frames_to_touch(speed, begins, clip.clip);
+  return judge(plan, series, column, pace, false, traps);
+}
+
 // The first step out of standing or slow running.
 void DribbleRules::start_stepping(bool stay) {
   const float speed = d.play_speed = play_speed(s.abilities.acceleration, pace_asked());
-  const float skill = ability_share(static_cast<float>(s.abilities.dribbling));
-  int32_t start_at = std::clamp(std::min(static_cast<int32_t>(skill * skill * 5.0f), 4) + 6, 0, 10);
+  int32_t start_at = earliest_start();
   int32_t n = static_cast<int32_t>(static_cast<float>(clip_frames(20) - clip_frames(start_at)) / speed + 0.5f);
   if (n < 1) n = clip_frames(20);
   Vec3 ball = ball_in(n + 1);

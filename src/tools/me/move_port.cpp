@@ -14,7 +14,11 @@
 #include "match/player_kick.h"
 #include "match/player_move.h"
 #include "match/player_move_rules.h"
+#include "match/player_trap.h"
+#include "match/skill_choice.h"
+#include "match/trap_order.h"
 #include "match/trap_rules.h"
+#include "match/trap_touch.h"
 #include "pc/exe_tables.h"
 #include "port_memory.h"
 #include "vfs/vfs.h"
@@ -260,19 +264,9 @@ void run_move_frame(Blocks b) {
   Memory(b[4], true)(0, g.random.state);
 }
 
-// One frame with the ball. Blocks: as for the movement (0 the action object, 1 the request, 2 the facts, 3 the ball's path, 4 the generator, 5 the
-// results, 6 the section "freemove.o"), 7 the action's own data, 8 the section "dribble.o", 9 more facts, 10 for the kick that the ball takes.
-void run_dribble(Blocks b) {
-  Given g(b);
-  g.path.velocity = g.match.ball_velocity;
-  DribbleMemory d;
-  dribble_memory(Memory(b[7], false), Memory(b[0], false), d);
-  int32_t kind = 0;
-  Memory(b[0], false).as<uint8_t>(2761, kind);
-  const DribbleOrder order = dribble_order(Memory(b[1], false), kind);
-  const DribbleConstants constants = decode_dribble_constants({b[8].data, b[8].size});
-  DribbleSituation s{.around = g.s, .constants = constants};
-  Packed f(b[9]);
+namespace {
+// What a player with the ball has beside the facts of the movement.
+void more_of_dribble(Packed& f, Given& g, DribbleSituation& s) {
   const auto whole = [&] { return f.next<int32_t>(); };
   DribbleAbilities& a = s.abilities;
   for (uint8_t* v : {&a.dribbling, &a.tight_possession, &a.control, &a.speed, &a.acceleration, &a.physical, &a.weak_foot_use, &a.weak_foot}) *v = static_cast<uint8_t>(whole());
@@ -286,6 +280,23 @@ void run_dribble(Blocks b) {
   g.match.pitch.goal.line = f.next<float>(), g.match.pitch.half_width = f.next<float>();
   s.clip_speed = f.next<float>();
   for (MoveNeighbour& n : g.s.players) n.lunges = whole() != 0;
+}
+}  // namespace
+
+// One frame with the ball. Blocks: as for the movement (0 the action object, 1 the request, 2 the facts, 3 the ball's path, 4 the generator, 5 the
+// results, 6 the section "freemove.o"), 7 the action's own data, 8 the section "dribble.o", 9 more facts, 10 for the kick that the ball takes.
+void run_dribble(Blocks b) {
+  Given g(b);
+  g.path.velocity = g.match.ball_velocity;
+  DribbleMemory d;
+  dribble_memory(Memory(b[7], false), Memory(b[0], false), d);
+  int32_t kind = 0;
+  Memory(b[0], false).as<uint8_t>(2761, kind);
+  const DribbleOrder order = dribble_order(Memory(b[1], false), kind);
+  const DribbleConstants constants = decode_dribble_constants({b[8].data, b[8].size});
+  DribbleSituation s{.around = g.s, .constants = constants};
+  Packed f(b[9]);
+  more_of_dribble(f, g, s);
 
   const DribbleResult r = dribble(order, d, g.before, s, g.random);
   Row out(b[5]);
@@ -431,20 +442,10 @@ void trap_choice(const Memory& m, TrapChoice& c) {
   m(148, c.asked_after), m(152, c.own_step), m(164, c.step_share), m(168, c.highest);
   TrapChoice::Opponent& o = c.opponent;
   m(172, o.player), m(176, o.distance), m(180, o.seconds), m(184, o.side), m(188, o.facing), m(192, o.own_side), m(196, o.position);
-  m.as<uint8_t>(208, c.settled), m(212, c.since_touch), m.as<uint8_t>(216, c.own_touch), m.as<uint8_t>(217, c.steady), m.as<uint8_t>(218, c.steady_aim), m(220, c.list);
+  m.as<uint8_t>(208, c.settled), m(212, c.since_touch), m.as<uint8_t>(216, c.own_touch), m.as<uint8_t>(217, c.steady), m.as<uint8_t>(218, c.aimed), m(220, c.list);
   if (!m.stores()) c.place = placed ? std::optional(place) : std::nullopt;
 }
-}  // namespace
-
-// A first touch, or one of the rules behind it. Blocks: 0 to 6 as for the movement, 7 the section "trap.o", 8 more facts, 9 the choice, 10 the pitch's measures, 11 which rule and
-// what it is given, 12 its results.
-void run_trap(Blocks b) {
-  Given g(b);
-  g.path.velocity = g.match.ball_velocity, g.match.pitch = pitch_measures(b[10]);
-  Memory(b[3], false)(80, g.path.bounces.position), Memory(b[3], false)(116, g.path.bounces.frames), Memory(b[3], false)(0, g.path.peak);
-  const TrapConstants constants = decode_trap_constants({b[7].data, b[7].size});
-  TrapView view{.around = g.s, .constants = constants};
-  Packed f(b[8]), asked(b[11]);
+void more_of_trap(Packed& f, TrapView& view) {
   const auto whole = [&] { return f.next<int32_t>(); };
   view.tight_possession = static_cast<uint8_t>(whole()), view.weak_foot_use = static_cast<uint8_t>(whole()), view.left_footed = whole() != 0, view.skills = f.next<uint64_t>();
   view.number = static_cast<uint32_t>(whole()), view.gait = static_cast<uint8_t>(whole()), view.dribble_class = whole();
@@ -459,6 +460,111 @@ void run_trap(Blocks b) {
     o.frame = whole(), o.touch = whole(), o.blocked = whole() != 0, o.frames_to_ball = whole();
     o.height_cm = static_cast<uint8_t>(whole()), o.jump = static_cast<uint8_t>(whole());
   }
+}
+// What a trap keeps, from the action's own data and the action object.
+void trap_memory(const Memory& own, const Memory& a, TrapMemory& m) {
+  own.as<int16_t>(8, m.row), own.as<uint8_t>(10, m.column), own.as<uint8_t>(11, m.pace), own.as<uint8_t>(12, m.pace_after), own.as<uint8_t>(13, m.comes), own(16, m.facing), own(20, m.turns_from);
+  own.as<uint8_t>(24, m.height), own(25, m.left), own.as<uint8_t>(26, m.kind), own(28, m.wanted_turn), own(32, m.skipped), own(38, m.placed), own.as<uint8_t>(39, m.spins_at), own(40, m.place), own(52, m.kept);
+  own(56, m.runs_on), own(57, m.from_below), own(58, m.from_above), own(61, m.looks_again), own(62, m.undecided), own(64, m.aim_at_begin), own(68, m.aim), own(72, m.turn), own(76, m.play_speed);
+  own.as<uint8_t>(81, m.looks_left), own(84, m.touch_way), own(88, m.way_after), own(92, m.step), own(104, m.stops), own.as<uint8_t>(105, m.asked_after), own(106, m.touches);
+  own(120, m.mistake), own(132, m.bad_touch), own.as<uint8_t>(133, m.contact), own(134, m.steady);
+  a(9308, m.step_now), a(9309, m.step_before);
+}
+}  // namespace
+
+namespace {
+// What the action that takes the ball is given. Blocks: 0 to 8 and 10 as for the rules (the frame's request in 1), 9 the action's own data, 11 to 13 of the dribble: more facts, its own
+// data, the section "dribble.o"; 14 whether the ball was diverted, and what the request says of a trap.
+struct GivenTrap {
+  Given g;
+  TrapConstants constants;
+  DribbleConstants dribbling;
+  TrapView view{.around = g.s, .constants = constants};
+  DribbleSituation with_ball{.around = g.s, .constants = dribbling};
+  DribbleOrder next;
+  TrapOrder order;
+  DribbleMemory last;
+  TrapMemory memory;
+  TrapAround around{view, with_ball, last, next, order};
+  explicit GivenTrap(Blocks b);
+};
+GivenTrap::GivenTrap(Blocks b) : g(b), constants(decode_trap_constants({b[7].data, b[7].size})), dribbling(decode_dribble_constants({b[13].data, b[13].size})) {
+  g.path.velocity = g.match.ball_velocity, g.match.pitch = pitch_measures(b[10]);
+  Memory(b[3], false)(80, g.path.bounces.position), Memory(b[3], false)(116, g.path.bounces.frames), Memory(b[3], false)(0, g.path.peak), Memory(b[3], false)(128, g.path.bounced);
+  Packed f(b[8]), more(b[11]), asked(b[14]);
+  more_of_trap(f, view), more_of_dribble(more, g, with_ball);
+  Memory(b[0], false)(9340, view.facing_before);
+  view.ball_diverted = asked.next<int32_t>() != 0;
+
+  const Memory request(b[1], false);
+  int32_t kind = 0;
+  Memory(b[0], false).as<uint8_t>(2761, kind);
+  next = dribble_order(request, kind);
+  request(1860, order.aim), request(1864, order.pace_after), request.as<uint8_t>(1868, order.settled), request.as<uint8_t>(1869, order.keeps), request.as<uint8_t>(1870, order.steady);
+  request(1856, order.kind), request(1484, order.highest);
+  dribble_memory(Memory(b[12], false), Memory(b[0], false), last);
+  trap_memory(Memory(b[9], false), Memory(b[0], false), memory);
+}
+}  // namespace
+
+// The touch that sends the ball where he wants it. Blocks: 0 to 14 as for the action; 15 the section "ball.o"; 16 what the body does (TouchBody), his weaker foot, whether he
+// never errs; 17 the record of the touch, with the place after it.
+void run_trap_touch(Blocks b) {
+  GivenTrap t(b);
+  Packed f(b[16]);
+  TouchBody body{.normal = f.next<Vec3>(), .velocity = f.next<Vec3>()};
+  const Vec3 step = f.next<Vec3>();
+  if (f.next<int32_t>() != 0) body.glide_step = step;
+  body.slide = f.next<int32_t>(), body.settling = f.next<int32_t>(), body.most_change = f.next<float>();
+  const float to = f.next<float>();
+  if (f.next<int32_t>() != 0) body.turned = to;
+  const auto weak_foot = static_cast<uint8_t>(f.next<int32_t>());
+  const bool never_errs = f.next<int32_t>() != 0;
+  const BallConstants ball = decode_ball_constants({b[15].data, b[15].size});
+  const BallWorld world{.steps_per_second = t.g.match.rate};
+  auto touch = touch_trapped_ball(t.memory, t.g.before, {t.around, body, ball, world, weak_foot, never_errs}, t.g.random);
+  if (!touch) throw std::runtime_error("this kind of trap is not ported");
+  KickRecord& kick = touch->kick;
+  const Memory r(b[17], true);
+  r(0, kick.kind), r(88, kick.method), r(32, kick.note.aim), r(156, kick.given_velocity);
+  if (kick.has_roll) {
+    r.as<int32_t>(216, kick.has_roll), r(220, kick.roll), r.as<int32_t>(224, kick.has_side_spin), r(228, kick.side_spin), r(232, kick.spin_about_flight), r(296, touch->mistake_size);
+    r(264, kick.contact.spin_transfer), r(268, kick.contact.real_kick_only);
+    t.memory.mistake = touch->mistake, t.memory.kept = 1.0f - touch->lost;
+  }
+  trap_memory(Memory(b[9], true), Memory(b[0], true), t.memory);
+  Memory(b[4], true)(0, t.g.random.state);
+}
+
+// A frame of that action.
+void run_trap_action(Blocks b) {
+  GivenTrap t(b);
+  Given& g = t.g;
+  TrapMemory& m = t.memory;
+  const TrapResult r = trap_frame(m, g.before, t.around, g.random);
+  Row out(b[5]);
+  const ClipStart c = r.clip.value_or(ClipStart{});
+  const auto spin = r.spin.value_or(BodyOrder::Spin{});
+  const auto glide = r.glide.value_or(BodyOrder::Glide{});
+  out.put<int32_t>(r.missing);
+  out.put<int32_t>(r.clip.has_value()), out.put(c.clip), out.put<int32_t>(c.mirrored), out.put(c.fade), out.put(c.speed), out.put(c.from), out.put(c.start);
+  out.put<int32_t>(r.spin.has_value()), out.put(spin.to), out.put(spin.frames), out.put<int32_t>(spin.long_way);
+  out.put<int32_t>(r.glide.has_value()), out.put(glide.to), out.put(glide.frames), out.put(glide.first), out.put(glide.last), out.put(glide.slide), out.put(glide.settle), out.put(glide.most_change);
+  out.maybe(r.facing), out.maybe(r.way), out.maybe(r.leaves_for), out.maybe(r.speed_class), out.put<int32_t>(r.touches), out.put<int32_t>(r.meets), out.maybe(r.touch);
+  trap_memory(Memory(b[9], true), Memory(b[0], true), m);
+  Memory(b[4], true)(0, g.random.state);
+}
+
+// A first touch, or one of the rules behind it. Blocks: 0 to 6 as for the movement, 7 the section "trap.o", 8 more facts, 9 the choice, 10 the pitch's measures, 11 which rule and
+// what it is given, 12 its results.
+void run_trap(Blocks b) {
+  Given g(b);
+  g.path.velocity = g.match.ball_velocity, g.match.pitch = pitch_measures(b[10]);
+  Memory(b[3], false)(80, g.path.bounces.position), Memory(b[3], false)(116, g.path.bounces.frames), Memory(b[3], false)(0, g.path.peak);
+  const TrapConstants constants = decode_trap_constants({b[7].data, b[7].size});
+  TrapView view{.around = g.s, .constants = constants};
+  Packed f(b[8]), asked(b[11]);
+  more_of_trap(f, view);
   const TrapRules rules(g.before, view);
   TrapChoice c;
   trap_choice(Memory(b[9], false), c);
@@ -468,7 +574,7 @@ void run_trap(Blocks b) {
     case 0: {
       TrapOrder order;
       order.aim = asked.next<float>(), order.pace_after = asked.next<int32_t>(), order.settled = asked.next<int32_t>() != 0;
-      order.stops = c.stops, order.steady = c.steady, order.steady_aim = c.steady_aim;
+      order.stops = c.stops, order.steady = c.steady, order.aimed = c.aimed;
       const float highest = c.highest;
       const int32_t kind = c.kind;
       c = rules.fill(order), c.highest = highest, c.kind = kind;
@@ -504,7 +610,7 @@ void run_trap(Blocks b) {
     case 6: {
       TrapOrder order;
       order.aim = asked.next<float>(), order.pace_after = asked.next<int32_t>(), order.settled = asked.next<int32_t>() != 0, order.highest = asked.next<float>();
-      order.stops = c.stops, order.steady = c.steady, order.steady_aim = c.steady_aim;
+      order.stops = c.stops, order.steady = c.steady, order.aimed = c.aimed;
       const pes::match::TrapDecision decision = choose_trap(g.before, view, order);
       if (decision.choice) c = *decision.choice;
       out.put(int32_t{decision.choice.has_value()}), out.put(decision.reason);
@@ -513,6 +619,36 @@ void run_trap(Blocks b) {
     default: throw std::runtime_error("no such rule");
   }
   trap_choice(Memory(b[9], true), c);
+}
+
+// Which movement a skill move gets. Blocks: 0 to 6 as for the movement, 7 the section "feint.o", 8 "dribble.o", 9 more facts and what is asked, 10 the pitch's measures, 11 the last
+// combination drawn, 12 the result.
+void run_skill(Blocks b) {
+  Given g(b);
+  g.path.velocity = g.match.ball_velocity, g.match.pitch = pitch_measures(b[10]);
+  const SkillConstants constants = decode_skill_constants({b[7].data, b[7].size}, {b[8].data, b[8].size});
+  SkillView view{.around = g.s, .constants = constants};
+  Packed f(b[9]);
+  const auto whole = [&] { return f.next<int32_t>(); };
+  view.dribbling = static_cast<uint8_t>(whole()), view.tight_possession = static_cast<uint8_t>(whole()), view.weak_foot_use = static_cast<uint8_t>(whole()), view.left_footed = whole() != 0;
+  view.trickster = whole() != 0, view.skills = f.next<uint64_t>(), view.number = static_cast<uint32_t>(whole()), view.to_goal = f.next<float>(), view.controls = whole();
+  view.column = whole(), view.step = whole(), view.touch = whole(), view.frames_left = whole(), view.dribble_class = whole(), view.kick_technique = whole(), view.last_trick = whole();
+  const bool handed_over = whole() != 0, stands_still = whole() != 0, turns = whole() != 0;
+  if (handed_over) view.hand_over = SkillView::HandOver{stands_still, turns};
+  const bool glides = whole() != 0;
+  const float extra_x = f.next<float>(), extra_z = f.next<float>();
+  if (glides) view.glide_extra = Vec3{extra_x, 0.0f, extra_z};
+  SkillOrder order;
+  order.command = whole(), order.number = whole(), order.other_side = whole() != 0, order.undirected = whole() != 0, order.aim = f.next<float>(), order.value_16 = f.next<float>();
+  order.strength = f.next<float>(), order.touch = whole(), order.skip_least = whole(), order.skip_most = whole();
+  SkillDraw draw;
+  Memory(b[11], false)(0, draw);
+  const pes::match::SkillDecision decision = choose_skill(order, g.before, view, draw, g.random);
+  Memory(b[11], true)(0, draw), Memory(b[4], true)(0, g.random.state);
+  Row out(b[12]);
+  const SkillChoice c = decision.choice.value_or(SkillChoice{});
+  out.put(int32_t{decision.choice || decision.goes_on}), out.put(decision.reason), out.put(decision.play_speed), out.put(c.trick), out.put(c.number), out.put(c.turn), out.put(static_cast<int32_t>(c.pace));
+  out.put(c.row), out.put(c.column), out.put(c.skipped), out.put(c.aim), out.put(c.clip), out.put(int32_t{c.mirrored});
 }
 
 namespace {
@@ -563,6 +699,39 @@ void body_in_play(const Memory& a, const Memory& animated, PlayerMovement& motio
   if (glides > 0 && glided <= glides) g.frames = glides, g.frame = glided - 1;
 }
 }  // namespace
+
+// Whether a steered player may take a ball, and how he wants to go on. Blocks: for each case what command_check.py packs (TRAPS), the results, the ball's path, the
+// pitch, the section "trap.o".
+void run_trap_orders(Blocks b) {
+  constexpr size_t kGiven = 108;
+  MoveMatch match{.rate = 54.0f};
+  match.pitch = pitch_measures(b[3]);
+  BallPath path;
+  ball_path({b[2], false}, path);
+  const TrapConstants constants = decode_trap_constants({b[4].data, b[4].size});
+  Row out(b[1]);
+  for (size_t n = 0; n < b[0].size / kGiven; ++n) {
+    Packed in({b[0].data + n * kGiven, kGiven});
+    PlayerCommand command;
+    command.kind = in.next<CommandKind>(), command.degrees = in.next<int32_t>(), command.strength = in.next<int32_t>();
+    PlayerOrder asked;
+    asked.action = in.next<int32_t>(), asked.move.speed = in.next<int32_t>();
+    const int32_t player = in.next<int32_t>(), action = in.next<int32_t>(), to_touch = in.next<int32_t>();
+    asked.move.target = in.next<Vec3>();
+    PlayerMovement motion;
+    motion.position = motion.position_before = in.next<Vec3>(), motion.facing = in.next<float>();
+    const int32_t way_speed = in.next<int32_t>();
+    match.ball_way = in.next<float>(), path.velocity = in.next<Vec3>(), path.peak_height = in.next<float>();
+    match.frame = in.next<int32_t>(), match.touch_frame = in.next<int32_t>(), match.touch_kind = in.next<int32_t>(), match.touch_player = in.next<int32_t>();
+    MoveSituation s{animation(), MoveConstants{}, match, path};
+    s.player = player, s.action = action, s.attack_side = player < 11 ? 1.0f : -1.0f;
+    LooseBall ball{.around = s, .motion = motion, .command = command, .asked = asked, .constants = constants, .frames_to_touch = to_touch, .way_speed = way_speed};
+    ball.alertness = static_cast<uint8_t>(in.next<int32_t>()), ball.nearest_of_team = in.next<int32_t>() != 0;
+    const TrapOrder order = trap_order(ball);
+    out.put<int32_t>(may_take_ball(ball)), out.put(order.aim), out.put(order.pace_after);
+    out.put<int32_t>(order.settled), out.put<int32_t>(order.steady), out.put<int32_t>(order.aimed), out.put<int32_t>(order.keeps);
+  }
+}
 
 // One player followed from a frame of the original on: from what its memory holds when a command arrives. The port moves the ball, too, unless there is a
 // recorded one for each frame; the other players stand where they were recorded. Blocks: the action object, the own data of the dribble, his animation, the ball object, its
@@ -615,8 +784,9 @@ void run_follow(Blocks b) {
   abilities.as<uint8_t>(52, with_ball.left_footed), abilities.bit(64, 3, with_ball.lifts);
   KickAbilities& kicks = traits.kicking;
   const std::pair<size_t, uint8_t*> of_kicks[] = {{26, &kicks.finishing}, {27, &kicks.low_pass}, {28, &kicks.lofted_pass}, {29, &kicks.heading}, {33, &kicks.curl}, {38, &kicks.weak_foot},
-                                                  {40, &kicks.strength}, {42, &kicks.kicking_power}, {44, &traits.jump}, {32, &traits.place_kicking}};
+                                                  {40, &kicks.strength}, {42, &kicks.kicking_power}, {44, &traits.jump}, {32, &traits.place_kicking}, {30, &traits.alertness}};
   for (const auto& [at, value] : of_kicks) abilities(at, *value);
+  traits.usual_dribbling = with_ball.dribbling, traits.usual_possession = with_ball.tight_possession;   // without his form: not recorded
   abilities.as<uint8_t>(52, kicks.left_footed), abilities(64, kicks.skills), abilities.as<uint8_t>(14, traits.free_kick_style);
 
   const bool recorded = b[3].size > kBallObject;
@@ -638,7 +808,8 @@ void run_follow(Blocks b) {
   for (PlayerAtBall& p : around.players) p.may_touch = false;
 
   const KickTuning kicking = kick_tuning(b[14]);
-  const PlayerSetting setting{data, moving, dribbling, constants, stadium.world, kicking, decode_kick_gauge({b[15].data, b[15].size})};
+  const TrapConstants trapping = decode_trap_constants({b[16].data, b[16].size});
+  const PlayerSetting setting{data, moving, dribbling, trapping, constants, stadium.world, kicking, decode_kick_gauge({b[15].data, b[15].size})};
   constexpr size_t kCommand = 48;   // of a frame: by the buttons?, kind, degrees, strength, power, flags of the message; the controller; how much the game helps
   Row out(b[12]);
   for (size_t n = 0; n < b[6].size / kCommand; ++n, ++match.frame) {
@@ -660,7 +831,7 @@ void run_follow(Blocks b) {
       finish_ball_frame(*state, stadium, around);
     }
     out.put(moves.position.x), out.put(moves.position.z), out.put(moves.facing), out.put(action.kind);
-    out.put(action.kind == 4 ? static_cast<int32_t>(action.dribble.step) : is_open_play_kick(action.kind) ? static_cast<int32_t>(action.kick.step) : static_cast<int32_t>(moves.state)), out.put(moves.clip), out.put<int32_t>(moves.mirrored);
+    out.put(action.kind == 4 ? static_cast<int32_t>(action.dribble.step) : action.kind == 7 ? static_cast<int32_t>(action.trap.step_now) : is_open_play_kick(action.kind) ? static_cast<int32_t>(action.kick.step) : static_cast<int32_t>(moves.state)), out.put(moves.clip), out.put<int32_t>(moves.mirrored);
     out.put<int32_t>(played.touches), out.put<int32_t>(played.missing), out.put(state->ball.now.position), out.put(length(state->ball.now.velocity));
     out.put(state->ball.now.velocity), out.put(state->ball.now.angular_momentum), out.put(state->ball.note.aim), out.put(moves.memory.pace), out.put(moves.body_facing), out.put(seconds_played(body, {data, r.body, match.rate}));
     const KickPress& press = state->commands[i].kick;

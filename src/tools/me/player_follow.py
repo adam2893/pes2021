@@ -3,7 +3,7 @@
 moves the player by itself, and the ball, if it is his. Research tool; the other players are where they were recorded.
 
 usage: player_follow.py record <exe> <image> <ucrtbase.img> <player> <output.gz> <case>
-       player_follow.py compare <match_port library> <recording.gz> [from=<frame>,...|steps] [frames=<n>] [lines=<every n-th>] [more] [commands] [orders]
+       player_follow.py compare <match_port library> <recording.gz> [from=<frame>,...|steps] [frames=<n>] [lines=<every n-th>] [more] [commands] [orders] [alone]
 A case is as in request_trace.py: <type, hex>:<degrees>:<strength>*<frames>,... Parts P<buttons>:<degrees>:<strength>*<frames> steer with a controller instead: the
 game's own units (0x1408B35A0) make the commands from made-up buttons and sticks. Buttons are letters, or - for none: s short pass, l long pass, t through
 pass, x shoot, r sprint, m modifier, y steady, a manual, c close.
@@ -11,6 +11,7 @@ A recording has the memory of the player and the ball before every frame (SIZES)
 at every frame in which the original has begun a new step (steps, the default), and goes on for so many frames (default 270).
 commands: a recording with a controller is followed by the commands that the original made of it, not by the buttons.
 orders: every command to kick, of the original and of the port.
+alone: the port moves a ball that comes to him, too, instead of taking it from the recording.
 more: with the lines the ball's place, speed, spin and aim, the pace of his run, the direction of his trunk and the seconds his clip has played.
 Reads $PES_PRIVATE/gameplay/constant for the tuning values and $PES_DATA for the animation data.
 """
@@ -147,6 +148,7 @@ def compare(library: str, path: str, *options: str) -> None:
     lib.match_port_call.restype = ctypes.c_char_p
     from ball_follow import first_call
     from dribble_check import CONSTANTS, DRIBBLE
+    from trap_check import TRAP
     from port_check import CROSS_SECTION, LOFT_SECTION, PASS_SECTION, PENALTY_SECTION, SHOT_SECTION, THROUGH_SECTION, THROW_SECTION
     KICK_SECTIONS = PASS_SECTION, LOFT_SECTION, CROSS_SECTION, THROUGH_SECTION, SHOT_SECTION, PENALTY_SECTION, THROW_SECTION
     ball_section = bytes(first_call(os.path.join(os.environ['PES_PRIVATE'], 'me/follow/squads.bin'))[0])
@@ -157,9 +159,9 @@ def compare(library: str, path: str, *options: str) -> None:
         steps = b''.join(struct.pack('<3f', *(x - y for x, y in zip(frames[start - i].place, frames[start - i - 1].place))) if start > i else bytes(12) for i in range(10))
         d = first.data
         _, _, owner, player = struct.unpack('<4i', d['facts'])
-        ball = {k: d[k] if owner == player else b''.join(f.data[k] for f in run[:-1]) for k in ('ball', 'path')}
+        ball = {k: d[k] if owner == player or 'alone' in options else b''.join(f.data[k] for f in run[:-1]) for k in ('ball', 'path')}
         parts = [d['object'], d['own'], d['animation'], ball['ball'], ball['path'], d['abilities'], b''.join(command_block(f, steered) for f in run[:-1]), d['facts'] + steps, d['pitch'], ball_section, CONSTANTS, DRIBBLE,
-                 bytes(OUT.size * (len(run) - 1)), b''.join(f.data['players'] for f in run[:-1]), b''.join(struct.pack('<I', len(x)) + x for x in KICK_SECTIONS), GAUGE]
+                 bytes(OUT.size * (len(run) - 1)), b''.join(f.data['players'] for f in run[:-1]), b''.join(struct.pack('<I', len(x)) + x for x in KICK_SECTIONS), GAUGE, TRAP]
         parts = [ctypes.create_string_buffer(x, len(x)) for x in parts]
         wrong = lib.match_port_call(b'follow', (Block * len(parts))(*(Block(ctypes.addressof(p), len(p)) for p in parts)), len(parts))
         if wrong: sys.exit(wrong.decode())

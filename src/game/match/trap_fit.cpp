@@ -89,7 +89,7 @@ TrapRules::Box TrapRules::box(const TrapChoice& c, anim::Choice clip) const {
       b.right = part == 7 ? 0.1630289f : part == 8 ? kFar : kNear, b.left = part == 7 ? 0.1630289f : kNear;
       b.ahead = 0.0f, b.behind = kNear;
     }
-    if (one_of(c.row, {2558, 2599, 2600, 2666, 2676, 2761}) || is_trap_clip(clip.clip, TrapClipFlag::juggles)) {  // 0x140865A30
+    if (rolls_ball(c.row, clip.clip)) {  // 0x140865A30
       b.above = b.below = 0.03f;
     } else if (b.reaches) {
       b.above = c.height == 3 ? 0.05f : c.height == 4 ? 0.01f : kFar;
@@ -236,10 +236,10 @@ TrapRules::PaceChange TrapRules::pace_change(const TrapChoice& c, anim::Choice c
   return out;
 }
 
-TrapRules::Skips TrapRules::skips(const TrapChoice& c, anim::Choice clip) const {
+TrapRules::Skips TrapRules::skips(const TrapChoice& c, anim::Choice clip, float longer) const {
   const TrapConstants& k = view.constants;
   const int32_t touch = anim::match_frames(animation.info.touches.at(clip.clip).frame, 1.0f, 60.0f);
-  if (touch < k.most_skipped || c.comes == BallComes::fast) return {0, k.short_skipped};
+  if (touch < static_cast<int32_t>(static_cast<float>(k.most_skipped) * longer) || c.comes == BallComes::fast) return {0, k.short_skipped};
   // After a movement with the ball he comes into the next one the later, the less of it is left.
   const auto of_60 = [](int32_t frame) { return static_cast<float>(frame) / 30.0f * 60.0f; };
   float share = 1.0f, played = 0.0f;
@@ -290,8 +290,7 @@ bool TrapRules::holds(const Box& b, int32_t frame) const {
 bool TrapRules::rise_fits(const TrapChoice& c, anim::Choice clip, const Vec3& ball) const {
   const bool steep = squared(ball) <= ball.y * ball.y;
   const anim::BallWay way = animation.info.ball_ways.at(clip.clip);
-  const bool falls = one_of(c.row, {2506, 2516, 2538, 2543, 2655, 2657, 2658, 2670, 2686, 2743, 2783, 2789, 2791, 2909, 2943, 2974, 3011});  // 0x140848AF0
-  if ((falls || way.height_least >= 5.0f) && !(ball.y <= 0.0f && steep)) return false;
+  if ((is_for_falling_ball(c.row) || way.height_least >= 5.0f) && !(ball.y <= 0.0f && steep)) return false;
   if (clip.clip != 3650 && way.height_most <= 0.0f && per_frame(-5.0f, rate()) > ball.y) return false;
   switch (c.row) {
     case 2504: case 2512: case 2519: case 2546: case 2569: case 2654: return ball.y >= 0.0f && steep;
@@ -315,7 +314,8 @@ bool TrapRules::meets(const TrapChoice& c, anim::Choice clip, const Vec3& ball, 
   return contact != 10 || rise_fits(c, clip, ball);
 }
 
-bool TrapRules::ball_suits(anim::Choice clip, int32_t frame) const {
+bool TrapRules::ball_suits(const TrapChoice& c, anim::Choice clip, int32_t frame) const {
+  if (c.again && !turned_as_far(c, clip)) return false;
   const Vec3 step = ball_step(frame), ball = ball_at(frame);
   if (view.flight_kind == 5) {
     const float knee = kBodyHeights[8] * body(), high = ball.y > 0.0f ? ball.y < knee ? ball.y / knee : 1.0f : 0.0f;
@@ -366,7 +366,7 @@ TrapFit TrapRules::at(const TrapChoice& c, const Meeting& m) const {
   const auto fail = [&](int32_t reason) { return out.reason = reason, out; };
   if (height_counts(c, m.clip.clip) && ball.y > c.highest) return fail(kWrongHeight);
   if (!(m.box.reaches ? m.box.holds(ball.y) : holds(m.box, frames))) return fail(kWrongHeight);
-  if (!ball_suits(m.clip, frames + 1)) return out;
+  if (!ball_suits(c, m.clip, frames + 1)) return out;
   int32_t contact = 10;
   if (!meets(c, m.clip, ball_step(frames + 1) - last_step(), contact)) return out;
   if (contact != 10 && m.box.reaches && !m.box.holds(contact == 3 ? ball.y - kBallRadius : contact == 5 ? ball.y + kBallRadius : ball.y)) return fail(kWrongHeight);
@@ -393,7 +393,7 @@ TrapFit TrapRules::at(const TrapChoice& c, const Meeting& m) const {
 }
 
 // Where the ball passes him on the way he then goes: the first frame in which it is as near as it gets. -1: never at the right height, `last`: it is still coming.
-int32_t TrapRules::passes(const Meeting& m, int32_t frames, Vec3 place, const Vec3& step, int32_t last, float& squares) const {
+int32_t TrapRules::passes(const TrapChoice& c, const Meeting& m, int32_t frames, Vec3 place, const Vec3& step, int32_t last, float& squares) const {
   int32_t best = -1;
   float least = 100.0f;
   if (holds(m.box, frames)) best = frames + 1, least = level_squared(place, ball_at(frames + 1));
@@ -404,7 +404,7 @@ int32_t TrapRules::passes(const Meeting& m, int32_t frames, Vec3 place, const Ve
     squares = level_squared(place, ball_at(n));
     if (before <= squares && square(0.21737187f) <= squares && least <= squares) return squares = least, best;
     before = squares;
-    if (least > squares && holds(m.box, n - 1) && ball_suits(m.clip, n - 1)) best = n, least = squares;
+    if (least > squares && holds(m.box, n - 1) && ball_suits(c, m.clip, n - 1)) best = n, least = squares;
   }
   return best == -1 ? -1 : last;
 }
@@ -425,7 +425,7 @@ void TrapRules::judge_miss(const TrapChoice& c, const Meeting& m, TrapFit& resul
   Vec3 place = plus(math::turned(m.box.ball, wrapped_sum(c.facing, c.turn)), static_cast<float>(frames), m.pace.drift);
   place = {place.x + p.position.x, 0.0f, place.z + p.position.z};
   float squares = 0;
-  const int32_t when = passes(m, frames, place, s.recent_step, last, squares);
+  const int32_t when = passes(c, m, frames, place, s.recent_step, last, squares);
   if (when == last && squares < 4.0f) return say(TrapVerdict::later);
   if (when == -1) {
     const bool rolls_on = c.comes == BallComes::slow && s.ball.peak.y < 0.5f && (reason == kNotFastEnough || reason == kAsideNotFastEnough) && std::fabs(result.miss.x) < 8.0f;
@@ -445,10 +445,15 @@ bool TrapRules::fit(TrapChoice& c, TrapFit& result) const {
   m.clip = clip_of(c), m.speed = c.play_speed + c.faster;
   m.box = box(c, m.clip);
   const int32_t kept = c.skipped;
-  Skips range = skips(c, m.clip);
-  const anim::BodyTurn turn = animation.info.turns.at(m.clip.clip);
-  range.last = std::min(range.last, anim::match_frames(std::fabs(turn_angle(m.clip)) > 0.1f ? turn.from : turn.to, m.speed, rate()));  // 0x1408610E0
-  range.first = std::min(std::max(range.first, kept), range.last);
+  Skips range;
+  if (c.again) {                                                 // 0x140858D40
+    range = skips_again(c, m.clip);
+  } else {
+    range = skips(c, m.clip);
+    const anim::BodyTurn turn = animation.info.turns.at(m.clip.clip);
+    range.last = std::min(range.last, anim::match_frames(std::fabs(turn_angle(m.clip)) > 0.1f ? turn.from : turn.to, m.speed, rate()));  // 0x1408610E0
+    range.first = std::min(std::max(range.first, kept), range.last);
+  }
   m.pace = pace_change(c, m.clip);
 
   const auto fails = [&] {

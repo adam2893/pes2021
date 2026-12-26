@@ -171,6 +171,14 @@ int32_t foot_after(const anim::AnimationData& animation, int32_t clip, bool mirr
   return mirrored ? (foot + 2) % 4 : foot;
 }
 
+float faster_when_small(float body) {
+  // 0x1425E3790
+  constexpr std::array<float, 31> kShare = {1.0f, 0.965f, 0.935f, 0.9f, 0.865f, 0.835f, 0.8f, 0.765f, 0.735f, 0.7f, 0.665f, 0.635f, 0.6f, 0.565f, 0.535f, 0.5f,
+                                            0.465f, 0.435f, 0.4f, 0.365f, 0.335f, 0.3f, 0.265f, 0.235f, 0.2f, 0.165f, 0.135f, 0.1f, 0.065f, 0.035f, 0.0f};
+  const float tall = body > 0.9166f ? body < 1.0833f ? (body - 0.9166f) / 0.1667f : 1.0f : 0.0f;
+  return kShare[static_cast<size_t>(limited(static_cast<int32_t>(tall * 30.0f), 0, 30))] * 0.175f;
+}
+
 int32_t turn_class(float turn) {
   static constexpr float kLimits[] = {-180.0f, -168.0f, -150.5f, -132.0f, -110.5f, -80.0f, -60.5f, -34.0f, -15.5f, 0.0f,
                                       15.5f,   34.0f,   60.5f,   80.0f,   110.5f,  132.0f, 150.5f, 168.0f, 180.0f};
@@ -190,6 +198,13 @@ int32_t nearest_column(const anim::ClipChoices& choices, int32_t row, float side
     if (const float off = std::fabs(side - way); nearest > off) column = i, nearest = off;
   }
   return column;
+}
+
+int32_t column_beside(const anim::ClipChoices& choices, int32_t row, int32_t from) {
+  for (int32_t n = 1; n <= 9; ++n)
+    for (const int32_t step : {n, -n})
+      if (const int32_t column = (from + (from < 9 ? step : -step) + 18) % 18; choices.at(row, column).clip >= 0) return column;
+  return 9;
 }
 
 float slow_fade(const PlayerMovement& p, const MoveSituation& s, const std::array<int32_t, 2>& frames_since, float fade) {

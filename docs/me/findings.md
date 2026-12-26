@@ -954,7 +954,7 @@ For F4 this is good news: the numbers to write at the start of a match for a rep
   | Number | Where | Value in the lab |
   |---|---|---|
   | match number | 0x141FB24D5, match setup | chosen per match (`-Seeds`) |
-  | ids of the five officials | 0x141FBA563, match setup | 9 16 21 20 34 |
+  | ids of the five officials | taken over at 0x141FBA563, match setup | 9 16 21 20 34 |
   | substitutions (`Sub`) | 0x140504311 | 7001 |
   | both teams | 0x14051E501 | 7001 |
   | control object | 0x1404422A7 | 7001 |
@@ -965,6 +965,7 @@ For F4 this is good news: the numbers to write at the start of a match for a rep
   referee and nothing else at first. That the ids stand for bodies of different height is a **guess**.
 - **Where they come from** (read): the match settings, a block at +219488 of the edit data, hold them at +112. 0x141FB9FB0 copies them through 0x1414C1080 into the match environment. In Master League
   0x141551080 fills them: 35 ids in seven groups of five, by competition, shuffled. Its seed row calls them "pass ids" (`MLUserMatch_ShufflePassIds`); **they are most likely the match officials.**
+  **They do not come from the clock (correction of 2026-12-26):** in a career its own generator draws them there, checked by the Master League work against 20,522 recorded matches. 0x141FBA563 only takes them over.
 - **Match environment** (probable: read and seen): reached without an open registry by `[[[0x1436F3DC8] + 696] + 16]`. The values in use start at +4, the values for the next frame at +0x94; 0x14041B530 copies the second
   set over the first. The officials are at +0x34 and +0xC4.
 - **Half time ends at a different frame** (cause and remedy: "Why equal matches part" below; solved in the lab copy on 2026-12-24). While the second half is prepared all players stand still. `s15_01` left this pause one frame earlier than `s11_01`. Shifted by one frame both runs agree

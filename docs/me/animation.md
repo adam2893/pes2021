@@ -99,6 +99,12 @@ rows and most fields is open.
 
 ## Game side, as far as read
 
+**The 94 actions of a player** and their classes (`match::anime::action::...`; numbers and names from the type information of the objects that 0x1406D9010 hands out, **confirmed**):
+0, 1, 55, 77, 78 standing (ResetIdle); 2 Move; 3 StepMove; 4 Dribble; 5 SlideDribble; 6 DribbleStepMove; 7 Trap; 8 to 10 Kick; 11, 12 Sliding; 13 Tackle; 14 Block; 15 Dive; 16 Stagger; 17 FallDown;
+18 Feint; 19, 20 Reaction; 21 Dodge; 22 KickoffKickerLoop; 23 KickoffReceiver; 24 KickoffOther; 25 KickoffKicker; 26 ThrowinLoop; 27 ThrowinNormal; 28 ThrowinLong; 29 SeamlessThrowin; 30 to 39 FreeKick...; 40 to 43 QuickRestart...;
+44 to 48 Wall...; 49 to 51 CornerKick...; 52 PostManLoop; 53, 54 PenaltyKick...; 56 to 61 the goalkeeper's Catch, Punch, Deflect, SnapUnder, ScoopOut, Block; 62 to 64 GoalKick...; 65 PuntKick; 66 Throw; 67 SeeOff; 68 DropBall;
+69 PickupBall; 70 BodyFeint; 71 PreSaving; 72 Jostle; 73 GoalMove; 74 to 76 Demo...; 79 OutofPlay; 80 to 83 InplayDemo...; 84 to 86 GoalEvent...; 87 Injury; 88 ComeBack; 89 PKDemo; 90 to 92 linesmen and referee; 93 AnimeDataDriven.
+
 **Choosing a clip.** Read in the pseudocode; not run and not seen in a match.
 
 1. The code supplies a row and a column of `Animetable`. 0x1406ABB30 returns the clip number, 0x1406ABD60 the mirror flag, 0x1406ABDD0 whether the cell is filled.

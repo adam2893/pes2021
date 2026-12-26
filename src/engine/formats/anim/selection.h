@@ -65,6 +65,21 @@ class PersonalClips {
   std::array<std::vector<Record>, kLists> lists_;
 };
 
+// Definedatatable: which of the kinds of personal movements a player has. The kinds that skill moves ask for are 1, 17, 18 and 23.
+class PersonalTricks {
+ public:
+  PersonalTricks() = default;
+  explicit PersonalTricks(std::span<const uint8_t> file);
+  bool has(uint32_t player, int kind) const;  // 0x1406B3920
+
+ private:
+  struct Record {
+    uint32_t player = 0;
+    int kind = 0;
+  };
+  std::vector<Record> all_;
+};
+
 // Slidedribble: movements with the ball. The record's number is made of digits: group a (one), b (two), c (two), d (one; also kept as a flag) and the last two.
 // Names are given where the meaning is established; docs/me/slice-b.md.
 struct DribbleClip {

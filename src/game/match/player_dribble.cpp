@@ -53,11 +53,7 @@ float DribbleRules::cut_turn(float turn) const {
 }
 
 float DribbleRules::rest_of_turn(int32_t clip, bool mirrored, float turn, bool any_side) const {
-  float own = turn_angle(clip, mirrored);
-  if (!any_side && own * turn < 0.0f && own != 0.0f) own = turn <= 0.0f ? (own - 180.0f) - 180.0f : (own + 180.0f) + 180.0f;
-  const float rest = turn - own;
-  if (rest > 360.0f) return rest - 360.0f;
-  return rest < -360.0f ? rest + 360.0f : rest;
+  return match::rest_of_turn(turn_angle(clip, mirrored), turn, any_side);
 }
 
 float DribbleRules::way_of_step(int32_t clip, bool mirrored, int32_t column, float turn, float from, bool any_side) const {
@@ -65,11 +61,7 @@ float DribbleRules::way_of_step(int32_t clip, bool mirrored, int32_t column, flo
 }
 
 float DribbleRules::play_speed(uint8_t ability, int32_t pace, bool wide) const {
-  // 0x1425E3790: small players play these clips faster.
-  static constexpr float kSmall[] = {1.0f,   0.965f, 0.935f, 0.9f,   0.865f, 0.835f, 0.8f,   0.765f, 0.735f, 0.7f, 0.665f, 0.635f, 0.6f,   0.565f, 0.535f, 0.5f,
-                                     0.465f, 0.435f, 0.4f,   0.365f, 0.335f, 0.3f,   0.265f, 0.235f, 0.2f,   0.165f, 0.135f, 0.1f, 0.065f, 0.035f, 0.0f};
-  const float tall = s.around.runner.body > 0.9166f ? s.around.runner.body < 1.0833f ? (s.around.runner.body - 0.9166f) / 0.1667f : 1.0f : 0.0f;
-  const float small = kSmall[std::clamp(static_cast<int32_t>(tall * 30.0f), 0, 30)] * 0.175f;
+  const float small = faster_when_small(s.around.runner.body);
   uint8_t own = ability, first = s.abilities.dribbling, second = s.abilities.control;
   if (const int32_t energy = s.around.runner.short_energy; energy <= 20) {
     const auto lowered = [&](uint8_t v) { return static_cast<uint8_t>(v + energy - 20); };
@@ -215,12 +207,16 @@ bool DribbleRules::ball_gets_high() {
   return high;
 }
 
-// By how much his speed may be bent to meet the ball, and whether the clip then does.
-int32_t DribbleRules::judge(Plan& plan, DribbleSeries series, int32_t column, int32_t pace, bool changes) const {
-  const int32_t kind = static_cast<int32_t>(series);
-  if (plan.ball.y > ball_height()) return 8;
+bool DribbleRules::too_high(const Vec3& ball) const {
+  if (ball.y > ball_height()) return true;
   const Vec3 now = ball_in(1);
-  if (level(now, p.position) < 0.8f && std::fabs(from_body(now).x) < 0.4f && now.y > body()) return 8;
+  return level(now, p.position) < 0.8f && std::fabs(from_body(now).x) < 0.4f && now.y > body();
+}
+
+// By how much his speed may be bent to meet the ball, and whether the clip then does.
+int32_t DribbleRules::judge(Plan& plan, DribbleSeries series, int32_t column, int32_t pace, bool changes, bool traps) const {
+  const int32_t kind = static_cast<int32_t>(series);
+  if (too_high(plan.ball)) return 8;
 
   const float from_start = ball_from_start(animation, plan.clip, plan.mirrored, 0, body()).x, from_him = ball_from_body(animation, plan.clip, plan.mirrored, 0, body()).x;
   const float swing = kmh_from(((from_start - from_him) - from_start) / static_cast<float>(touch_frame(plan.clip)), rate());
@@ -248,6 +244,7 @@ int32_t DribbleRules::judge(Plan& plan, DribbleSeries series, int32_t column, in
   if (own_way || kmh < 5.0f) {
     faster = kmh < 5.0f ? 6.0f : kmh > 11.0f ? 1.0f : kmh > 8.0f ? 3.0f : 5.0f;
     if (changes) faster = faster + (kmh <= 11.0f ? 4.0f : 2.0f);
+    if (traps) faster = 8.0f;
     if (kind == 0) faster = at_ease(faster);
   } else if (stops) {
     faster = 4.0f;
@@ -263,6 +260,7 @@ int32_t DribbleRules::judge(Plan& plan, DribbleSeries series, int32_t column, in
     faster = at_ease(faster);
   }
   if (changes && d.pace != 2) faster = std::max(3.0f, faster);
+  if (traps && kmh > 11.0f) faster = std::max(4.0f, faster);
   if (kind == 13) faster = 0.5f;
 
   float slower = 7.0f, backwards = faster;

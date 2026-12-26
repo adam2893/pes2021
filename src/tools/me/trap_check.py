@@ -8,7 +8,8 @@ usage: trap_check.py <library> <exe> <image> <ucrtbase.img> <player> <cases> <ru
 rules: fill (what he knows of the ball), clip (which movement a choice stands for, whether he may use it, the turn, the direction of the ball),
        fit (whether that movement brings him to the ball: some of the movements that the original's search tries in this situation),
        search (the search over rows, feet, heights and sets with options at random), further (the usual search and, when it finds nothing, what he wants instead),
-       fast (the last chance with a hard ball), trap (the whole decision: whether he takes the ball at all, and how)
+       fast (the last chance with a hard ball), trap (the whole decision: whether he takes the ball at all, and how),
+       touch (what his touch makes of the ball, with made-up memories of a trap)
 """
 from __future__ import annotations
 
@@ -21,10 +22,13 @@ import random
 import struct
 import sys
 
-from dribble_check import load_port
+from unicorn.x86_const import UC_X86_REG_RBP
+
+from dribble_check import DRIBBLE, DribbleCase, load_port
+from dribble_check import OWN as DRIBBLE_OWN
 from kick_check import SITUATION, Bench, call_port
-from move_check import GENERATOR, INFO, ORDER, PATH, get, CONSTANTS as MOVE_CONSTANTS
-from port_check import write_calls
+from move_check import GENERATOR, INFO, OBJECT, ORDER, PATH, get, CONSTANTS as MOVE_CONSTANTS
+from port_check import CONSTANTS as BALL_CASES, write_calls
 
 FILL, EXTRA, ACTION_DATA = 0x14084DB00, 0x1407987F0, 0x1406D9010
 BALL_NOW, DIRECTION = 0x140A57800, 0x14046F230
@@ -35,12 +39,67 @@ DECIDE, KEEP = 0x14079A470, 0x14079D310
 EMPTY = struct.pack('<2i', 17, 5) + bytes(36) + struct.pack('<f', -1.0) + bytes(12) + struct.pack('<if', 10, 0.0)  # what a try comes to, before the first one
 REGISTRY, REQUEST, CLIP_OF = 0x1436F3DC8, 15064, 0x14084B310
 TRAP = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_player.raw'), 'rb').read()[81776:82784]  # trap.o
+_cases = open(BALL_CASES, 'rb').read()
+BALL = _cases[16:16 + struct.unpack_from('<I', _cases, 12)[0]]                       # ball.o
+TOUCH, TOUCH_ENDS, MET, TURNED, RECORD, RECORD_SIZE = 0x14079BD10, 0x14079C0B2, 0x14085E74F, 0x1406E9589, 9672, 316
+MOTIONS, TOUCHES, TURNS_FOOT = 0x1406B0ED0, 0x1406B0250, 0x1408527C0
+SPECIAL = (561, 580, 591, 620, 621, 640, 642, 690, 697, 717, 932, 956, 1079, 1080, 1222, 1224, 1798, 1800, 1802, 3335, 3341, 3361, 3369, 3371, 3382, 3390, 3405, 3406, 3409, 3414, 3436, 3437, 3438, 3440, 3471, 3474,
+           3484, 3485, 3488, 3493, 3500, 3501, 3509, 3513, 3514, 3515, 3516, 3518, 3523, 3534, 3539, 3541, 3543, 3548, 3551, 3558, 3564, 3586, 3596, 3611, 3665, 3667, 3962, 3993, 4389)   # clips with rules of their own
+TOUCHED = ((0, 'i', 'kind'), (32, 'f', 'aim x'), (36, 'f', 'aim y'), (40, 'f', 'aim z'), (88, 'i', 'method'), (156, 'f', 'velocity x'), (160, 'f', 'velocity y'), (164, 'f', 'velocity z'), (216, 'i', 'has roll'),
+           (220, 'f', 'roll'), (224, 'i', 'has side spin'), (228, 'f', 'side spin'), (232, 'f', 'spin about flight'), (264, 'f', 'spin transfer'), (268, 'B', 'real'), (296, 'f', 'size of the mistake'))
 FIELDS = ((8, 'i', 'kind'), (12, 'B', 'from above only'), (14, 'B', 'runs on'), (15, 'B', 'from below'), (16, 'B', 'from above'), (20, 'f', 'way after'), (25, 'B', 'may juggle'), (28, 'h', 'row'), (32, 'B', 'mirrored'), (36, 'i', 'column'),
           (40, 'f', 'facing'), (48, 'i', 'skipped'), (68, 'f', 'turn'), (72, 'f', 'speed'), (76, 'f', 'faster'), (84, 'f', 'step x'), (92, 'f', 'step z'), (96, 'i', 'contact'), (100, 'i', 'pace'), (104, 'i', 'pace after'),
           (108, 'i', 'comes'), (112, 'i', 'height'), (116, 'i', 'foot'), (120, 'f', 'wanted turn'), (124, 'f', 'turn through'), (128, 'i', 'set'), (132, 'f', 'ball side'), (136, 'i', 'ball position'), (140, 'f', 'ball km/h'),
           (144, 'f', 'aim'), (148, 'i', 'asked after'), (152, 'f', 'own step x'), (160, 'f', 'own step z'), (164, 'f', 'step share'), (168, 'f', 'highest'), (172, 'i', 'opponent'), (176, 'f', 'opponent distance'),
           (180, 'f', 'opponent seconds'), (184, 'f', 'opponent side'), (188, 'f', 'opponent facing'), (192, 'f', 'opponent own side'), (196, 'f', 'opponent x'), (204, 'f', 'opponent z'), (208, 'B', 'settled'),
           (212, 'f', 'since touch'), (216, 'B', 'own touch'), (220, 'i', 'list'))
+
+
+class TouchWatch:
+    """Writes down what the original's touch (0x14079BD10) is given, what the body does in it, and what it leaves."""
+
+    def __init__(self, m, action: int) -> None:
+        self.m, self.action, self.given, self.after, self.met, self.turned = m, action, None, None, None, None
+        m.on(TOUCH, self.begins), m.on(TOUCH_ENDS, self.ends), m.on(MET, self.meets), m.on(TURNED, self.turns)
+        m.mu.ctl_flush_tb()
+
+    def begins(self, e) -> None:
+        m, a = self.m, self.action
+        if m.reg('rdx') != a: return
+        self.own, self.after, self.met, self.turned = m.reg('rcx'), None, None, None
+        self.given = m.read(a, OBJECT), m.read(self.own, 256), m.read(a + RECORD, RECORD_SIZE), m.read(m.reg('r8'), 2304)
+
+    def meets(self, e) -> None:
+        # The solver's frame: 0x4a8 below the stack at its beginning, which lies one return address and 0x2a0 bytes (with 7 saved registers) below the touch's.
+        if self.given and not self.after: self.met = self.around(-0x50) + self.around(-0x20)
+
+    def around(self, off: int) -> bytes: return self.m.read(self.m.mu.reg_read(UC_X86_REG_RBP) + off, 12)
+
+    def turns(self, e) -> None:
+        if self.given and not self.after: self.turned = self.m.read(self.m.reg('rax'), 4)
+
+    def ends(self, e) -> None:
+        if self.given and not self.after: self.after = self.m.read(self.action + RECORD, RECORD_SIZE), self.m.read(self.own, 256), self.m.read(self.action + GENERATOR, 4)
+
+    def blocks(self, base: list[bytes], weak_foot: int, never_errs: bool) -> list[bytes]:
+        """The port's blocks. base: 0 to 14 as for the whole action (move_port.cpp)."""
+        a, own, record, _ = self.given
+        glides = a[1064 + 8] == 2
+        body = (self.met or bytes(24)) + struct.pack('<3fi', get(a, 1064 + 64, 'f'), 0.0, get(a, 1064 + 68, 'f'), glides)
+        body += struct.pack('<2if', get(a, 1064 + 84, 'h'), get(a, 1064 + 86, 'h'), get(a, 1064 + 100, 'f')) + (self.turned or bytes(4)) + struct.pack('<3i', self.turned is not None, weak_foot, never_errs)
+        base = list(base)
+        base[0], base[4], base[9] = a, a[GENERATOR:GENERATOR + 4], own
+        return base + [BALL, body, record]
+
+    def compare(self, port, blocks: list[bytes]):
+        error, done = call_port(port, b'trap_touch', blocks)
+        if error: return error, None, None
+        (record, own, state), differs = self.after, {}
+        for table, x, y in ((TOUCHED, record, done[17]), (((52, 'f', 'kept'), (120, 'f', 'mistake x'), (124, 'f', 'mistake y'), (128, 'f', 'mistake z')), own, done[9])):
+            for at, form, name in table:
+                if get(x, at, form) != get(y, at, form): differs[name] = get(x, at, form), get(y, at, form)
+        if state != done[4][:4]: differs['generator'] = state.hex(), done[4][:4].hex()
+        return '', differs, done
 
 
 class Traps:
@@ -66,6 +125,8 @@ class Traps:
         self.taken = b''                                                                 # the choice the trap keeps
         m.on(KEEP, lambda e: setattr(self, 'taken', m.read(m.reg('r8'), 240)))
         m.on(FIT, lambda e: self.tries is not None and len(self.tries) < 400 and self.tries.append(m.read(m.reg('rdx'), 240)))
+        self.each, self.watch = list(self.cells.values()), TouchWatch(m, self.b.action) if rule == 'touch' else None
+        self.b.c.touch_part = functools.partial(DribbleCase.touch_part, self.b.c)
         self.b.begin()
 
     def more(self) -> None:
@@ -141,6 +202,10 @@ class Traps:
         c.call(EXTRA, self.scratch + 16, a, c.b(abilities + 43))
         self.run = m.call(FILL, self.choice, a, c.path, self.scratch, after, settled, self.scratch + 16, max_insns=5_000_000)
         self.filled = m.read(self.choice, 240)
+
+    def tell(self, n: int, shown: bool) -> None:
+        self.counts['comes %d' % get(self.filled, 108, 'i')] += 1
+        if shown: print('case', n, 'does', self.given[2761], 'dribble class', self.dribble, {name: get(self.filled, at, form) for at, form, name in FIELDS})
 
     def other(self, n: int) -> bytes:
         """What the match has published about a player's action."""
@@ -324,14 +389,59 @@ def trap(t: Traps, port) -> list:
     return [('', '', differs, (blocks, after))]
 
 
-RULES = {'fill': fill, 'clip': clip, 'fit': fit, 'trap': trap} | {rule: functools.partial(searches, rule=rule) for rule in ('search', 'further', 'fast')}
+def touch(t: Traps, port) -> list:
+    m, c, r, a, put = t.m, t.b.c, t.b.make.r, t.b.action, t.b.make.put
+    angle, facing = t.b.make.angle, t.b.make.facing
+    own = c.call(ACTION_DATA, a + 3136, 7)[0]
+    cells = t.cells[r.choice([x for x in SPECIAL if x in t.cells])] if r.random() < 0.3 else r.choice(t.each)
+    (row, column), left = r.choice(cells), r.randrange(2)
+    m.write(t.scratch, struct.pack('<hhi', row, 0, left))
+    clip = m.call(CLIP_OF, t.scratch, column).rax & 0xffffffff
+    touches = c.call(TOUCHES, c.call(MOTIONS)[0], clip, 0)[0] & 0xff
+    if not touches: return []
+    out, ball_way = angle(facing, 60), c.f(c.path + 0x2944)
+    put(a + 2784, 'h', clip), put(a + 9329, 'B', touches - 1 if r.random() < 0.85 else r.randrange(touches))
+    c.clip_speed = get(struct.pack('<f', r.uniform(0.8, 1.3)), 0, 'f')             # how fast the clip plays
+    put(a + 14168, 'f', c.clip_speed)
+    put(a + 9330, 'B', left ^ (m.call(TURNS_FOOT, t.scratch, column).rax & 0xff != 0))   # which way round the clip plays follows from the foot
+    memory = bytearray(256)
+    for at, form, value in ((8, 'h', row), (25, 'B', left), (10, 'B', column), (11, 'B', r.randrange(5)), (12, 'B', r.randrange(3)), (13, 'B', r.randrange(20)), (16, 'f', angle(facing, 45)), (20, 'f', facing), (24, 'B', r.randrange(5)),
+                            (28, 'f', r.uniform(-180, 180)), (56, 'B', r.random() < 0.2), (57, 'B', r.random() < 0.15), (58, 'B', r.random() < 0.15), (64, 'f', out), (68, 'f', out), (72, 'f', r.gauss(0, 15)),
+                            (76, 'f', 1.0), (84, 'f', angle(facing, 45)), (88, 'f', angle(out, 40)), (104, 'B', r.random() < 0.2), (105, 'B', r.randrange(5)), (133, 'B', r.randrange(4))):
+        struct.pack_into('<' + form, memory, at, value)
+    vtable = m.read(own, 8)
+    m.write(own, vtable + bytes(memory[8:]))
+    request = m.pointer(a + REQUEST)
+    put(request + 100, 'i', t.some(0, 0, 1, 2)), put(request + 1476, 'B', r.random() < 0.2), put(request + 1860, 'f', angle(out, 50)), put(request + 1864, 'i', r.randrange(5)), put(request + 2160, 'Q', c.path)
+    never = r.random() < 0.05
+    if never:
+        c.made['number'] = 2344
+        put(t.record + 232, 'i', 2344), put(c.path + 10508, 'i', (t.b.i + 1) % 22)
+    c.made['elapsed'] = int(c.rate * c.seconds + 0.5)
+    facts, path, asked = c.facts(t.b.i, c.neighbours()), m.read(c.path, PATH), m.read(request, 2304)
+    t.watch.given = t.watch.after = None
+    run = m.call(TOUCH, own, a, request, max_insns=400_000_000)
+    if not run.ok or not t.watch.after: return [('', run.stop, None, None)]
+    view = t.view[:20] + struct.pack('<i', c.made['number']) + t.view[24:44] + struct.pack('<i', get(t.watch.given[0], 9329, 'B')) + t.view[48:] + b''.join(t.other(n) for n in range(22))
+    dribble = c.call(ACTION_DATA, a + 3136, 4)[0]
+    base = [b'', asked.ljust(ORDER, b'\0'), facts, path, b'', bytes(SITUATION), MOVE_CONSTANTS, TRAP, view, b'', t.b.pitch, DribbleCase.more_facts(c, t.b.i), m.read(dribble, DRIBBLE_OWN), DRIBBLE, bytes(4)]
+    blocks = t.watch.blocks(base, c.b(c.abilities(t.b.i) + 38), never)
+    error, differs, done = t.watch.compare(port, blocks)
+    if error: return [('', error, None, None)]
+    last = t.watch.given[0][9329] == touches - 1
+    t.counts['last touch' if last else 'touch before the last'] += 1
+    if differs: differs = {'clip': clip, 'row': row, 'comes': memory[13], 'last': last} | differs
+    return [('', '', differs, (blocks, done))]
+
+
+RULES = {'touch': touch, 'fill': fill, 'clip': clip, 'fit': fit, 'trap': trap} | {rule: functools.partial(searches, rule=rule) for rule in ('search', 'further', 'fast')}
 forked = None
 
 
 def call_forked(numbers): return forked(numbers)
 
 
-def main() -> None:
+def main(rules=RULES, bench=Traps, entry='trap') -> None:
     library, exe, image, crt, player, cases, rule = sys.argv[1:8]
     seed = next((int(x) for x in sys.argv[8:] if x.isdigit()), 1)
     option = lambda name: next((x[len(name) + 1:] for x in sys.argv if x.startswith(name + '=')), '')
@@ -339,13 +449,11 @@ def main() -> None:
     shown = {int(n) for n in option('show').split(',') if n}
 
     def part(numbers: list[int]) -> tuple:
-        port, t = load_port(library), Traps(exe, image, crt, int(player), seed, rule)
+        port, t = load_port(library), bench(exe, image, crt, int(player), seed, rule)
         good, wrong, left, examples, stored = 0, collections.Counter(), collections.Counter(), [], []
         for n in numbers:
-            t.situation(n)
-            t.counts['comes %d' % get(t.filled, 108, 'i')] += 1
-            if n in shown: print('case', n, 'does', t.given[2761], 'dribble class', t.dribble, {name: get(t.filled, at, form) for at, form, name in FIELDS})
-            for name, error, differs, call in RULES[rule](t, port):
+            t.situation(n), t.tell(n, n in shown)
+            for name, error, differs, call in rules[rule](t, port):
                 if error: left[error[:90]] += 1
                 elif differs:
                     for x in differs: wrong[x] += 1
@@ -368,7 +476,7 @@ def main() -> None:
     for why, count in left.most_common(5): print('   not compared', count, why)
     for x in parts:
         for e in x[3]: print('   case', *e[:2], dict(list(e[2].items())[:9]))
-    if option('store'): write_calls(option('store'), {'trap': [c for x in parts for c in x[4]]})
+    if option('store'): write_calls(option('store'), {'trap_touch' if rule == 'touch' else entry: [c for x in parts for c in x[4]]})
 
 
 if __name__ == '__main__':

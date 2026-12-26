@@ -21,6 +21,7 @@
 #include "construct_cli.h"
 #include "match_cli.h"
 #include "ml_cli.h"
+#include "practice_view.h"
 #include "vfs/vfs.h"
 
 static const float kClear[4] = {0.05f, 0.30f, 0.12f, 1.0f};  // pitch green
@@ -134,7 +135,9 @@ static bool snapshot(SDL_GPUDevice* gpu, SDL_GPUTexture* src, uint32_t sw, uint3
 
 int main(int argc, char** argv) {
     long max_frames = -1;
-    const char *data_dir = nullptr, *show = nullptr, *snap_path = nullptr, *season = nullptr, *keys = nullptr, *groups = nullptr, *records = nullptr, *knockouts = nullptr, *continental = nullptr, *kick = nullptr, *control = nullptr;
+    const char *data_dir = nullptr, *show = nullptr, *snap_path = nullptr, *season = nullptr, *keys = nullptr, *groups = nullptr, *records = nullptr, *knockouts = nullptr, *continental = nullptr, *kick = nullptr, *control = nullptr, *start = nullptr, *record = nullptr;
+    bool practice = false;
+    for (int i = 1; i < argc; ++i) practice |= std::strcmp(argv[i], "--practice") == 0;
     for (int i = 1; i + 1 < argc; ++i) {
         if (std::strcmp(argv[i], "--frames") == 0) max_frames = std::strtol(argv[i + 1], nullptr, 10);
         if (std::strcmp(argv[i], "--data") == 0) data_dir = argv[i + 1];
@@ -148,6 +151,8 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--continental") == 0) continental = argv[i + 1];
         if (std::strcmp(argv[i], "--kick") == 0) kick = argv[i + 1];
         if (std::strcmp(argv[i], "--control") == 0) control = argv[i + 1];
+        if (std::strcmp(argv[i], "--start") == 0) start = argv[i + 1];
+        if (std::strcmp(argv[i], "--record") == 0) record = argv[i + 1];
     }
     for (int i = 1; i + 2 < argc; ++i)
         if (std::strcmp(argv[i], "--construct") == 0) {  // headless: --data <dir> --construct <base dump> <club id> (hybrid World, K5w)
@@ -171,6 +176,13 @@ int main(int argc, char** argv) {
             return 2;
         }
         return pes::platform::run_season(data_dir, season, keys ? keys : "");
+    }
+    if (practice) {  // --data <dir> --practice [--start <control file>] [--record <control file>]; with --frames <n> no window, optional --snapshot <bmp>
+        if (!data_dir) {
+            std::fprintf(stderr, "--practice needs --data <dir>\n");
+            return 2;
+        }
+        return pes::platform::run_practice(data_dir, {start ? start : "", record ? record : "", snap_path ? snap_path : "", max_frames});
     }
     if (kick || control) {  // headless: no SDL init
         if (!data_dir) {

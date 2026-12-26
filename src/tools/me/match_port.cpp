@@ -1138,13 +1138,17 @@ const std::map<std::string, Entry> kFunctions{
     {"kick_buttons", {4, run_kick_buttons}},
     {"kick_orders", {5, run_kick_orders}},
     {"orders", {2, run_orders}},
-    {"follow", {16, run_follow}},
+    {"follow", {17, run_follow}},
     {"dribble", {11, run_dribble}},
     {"kick_situation", {13, run_kick_situation}},
     {"kick_fit", {23, run_kick_fit}},
     {"kick_choice", {24, run_kick_choice}},
     {"kick_action", {25, run_kick_action}},
     {"trap", {13, run_trap}},
+    {"trap_action", {15, run_trap_action}},
+    {"trap_touch", {18, run_trap_touch}},
+    {"trap_orders", {5, run_trap_orders}},
+    {"skill", {13, run_skill}},
 };
 }  // namespace
 

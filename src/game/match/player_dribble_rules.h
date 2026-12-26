@@ -21,6 +21,10 @@ class DribbleRules {
   void frame();                       // 0x1407B37D0
   DribbleResult result;
 
+  // Whether he could begin to dribble now, towards `aim`, out of an action he leaves at this class of speed: 0 when he can, else the reason. 0x1407BA840
+  int32_t can_begin(float aim, int32_t speed_class, bool traps) const;
+  bool ball_comes_to_him() const;     // 0x1406EBF90
+
  private:
   const DribbleOrder& order;
   DribbleMemory& d;
@@ -111,9 +115,11 @@ class DribbleRules {
   void prepare();                     // 0x1407A4D30
   void set_turn(float turn);
   bool ball_gets_high();              // 0x1407B71D0
-  bool ball_comes_to_him() const;  // 0x1406EBF90
+  bool too_high(const Vec3& ball) const;  // when he would touch it, or already now and at his body
   bool may_turn_little(float turn) const;  // 0x1407BB140
   bool turns_freely() const;          // 0x1407BB030
+
+  int32_t earliest_start() const;     // 0x1407B5FF0: 60ths of a second that a first step leaves out at most
 
   // Clips.
   enum class Foot { natural, near_ball, free };                   // how the foot of a step is chosen
@@ -130,7 +136,8 @@ class DribbleRules {
   std::optional<int32_t> beside_opponent(bool swapped) const;     // degrees to an opponent within 1.25 m on the side of the foot
 
   // Steps.
-  int32_t judge(Plan& plan, DribbleSeries series, int32_t turn_class, int32_t pace, bool changes) const;  // 0x1407B96A0: 0 when it reaches, else the reason
+  // 0x1407B96A0: 0 when it reaches, else the reason. Out of a trap he may speed up more.
+  int32_t judge(Plan& plan, DribbleSeries series, int32_t turn_class, int32_t pace, bool changes, bool traps = false) const;
   void begin(const Plan& plan, float way, int32_t turn_class, float turn, float from, int32_t pace, bool any_side, bool swapped);  // 0x1407C2AE0
   bool new_step(bool stay, bool enters = false);  // 0x1407AD150
   void begin_step(const ClipSet& set, const Plan& plan);  // 0x1407BF3F0

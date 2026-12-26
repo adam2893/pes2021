@@ -1,5 +1,6 @@
 #include "formats/anim/selection.h"
 
+#include <algorithm>
 #include <bit>
 
 #include "formats/anim/bytes.h"
@@ -74,6 +75,18 @@ int PersonalClips::of_player(List list, int clip, uint32_t player) const {
 }
 int PersonalClips::of_style(List list, int clip, int style) const {
   return find(list, clip, [&](const Record& r) { return r.style >= 0 && r.style == style; });
+}
+
+PersonalTricks::PersonalTricks(std::span<const uint8_t> file) {
+  constexpr size_t kSize = 4;
+  const size_t count = records(file, kSize);
+  for (size_t n = 0; n < count; ++n) {
+    const uint32_t w = u32(file, kSize * n);
+    all_.push_back({(w + 865) & 0xFFFF, static_cast<int>(w >> 16 & 0x1F)});
+  }
+}
+bool PersonalTricks::has(uint32_t player, int kind) const {
+  return std::any_of(all_.begin(), all_.end(), [&](const Record& r) { return r.player == player && r.kind == kind; });
 }
 
 DribbleClips::DribbleClips(std::span<const uint8_t> file) : groups_(static_cast<size_t>(kSide * kSide * 2 * kLast)) {

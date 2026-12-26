@@ -66,7 +66,10 @@ class Asked(KickCase):
             for name in ('slide', 'settle', 'most change'): asked.pop(name, None)
             asked['glide'] = *place(m.reg('rdx')), m.reg('r9') & 0xffffffff, *place(stack(4, 'Q')), *last()
         note(0x1406F0F70, 0, lambda: asked.update(clip=(short('rdx'), bool(m.reg('r9') & 0xff), stack(5, 'f'), stack(4, 'f'), x(UC_X86_REG_XMM2), stack(6, 'i'))))
-        note(0x141EB35A0, 1232, lambda: asked.update(spin=(x(UC_X86_REG_XMM2), m.reg('r9') & 0xffffffff, bool(stack(6, 'i') & 0xff))))
+        def spins():
+            if not 0x141EB56D0 <= m.pointer(m.reg('rsp')) < 0x141EB5810:           # those set his front, which is noted by itself
+                asked.update(spin=(x(UC_X86_REG_XMM2), m.reg('r9') & 0xffffffff, bool(stack(6, 'i') & 0xff)))
+        note(0x141EB35A0, 1232, spins)
         note(0x141EB34B0, 1232, lambda: asked.update(spin=(self.f(m.reg('r8')), m.reg('r9') & 0xffffffff, bool(stack(6, 'i') & 0xff))))
         note(0x141EB39A0, 1064, lambda: glide(lambda: place(stack(5, 'Q'))))
         note(0x141EB3910, 1064, lambda: glide(lambda: (None, None, None)))
@@ -81,6 +84,23 @@ class Asked(KickCase):
         m.on(OPPONENTS_DECIDED, decided)
 
 
+def alike(key: str, x, y) -> bool:
+    if isinstance(x, tuple) and isinstance(y, tuple) and len(x) == len(y):
+        return all(p is None or p == q or (key in NEARLY and isinstance(p, float) and abs(p - q) < 1e-2) for p, q in zip(x, y))
+    return x == y or (any(key.startswith(n) for n in NEARLY) and isinstance(x, float) and isinstance(y, float) and abs(x - y) < 1e-2)
+
+
+def of_the_body(theirs: dict, mine: dict, after: bytes, before: bytes) -> None:
+    """What the original wrote into the action object instead of asking for it, in the words of the port."""
+    theirs['meets'] = get(after, FLAGS, 'I') & MEETS != 0
+    if 'leaves' in theirs: theirs['speed class'] = get(after, 9306, 'b')
+    if 'leaves' in mine: mine.setdefault('speed class', get(before, 9306, 'b'))
+    if get(after, 3052, 'f') != get(before, 3052, 'f'): theirs['way'] = get(after, 3052, 'f')
+    elif mine.get('way') == get(after, 3052, 'f'): mine.pop('way')
+    if 'glide' in theirs:
+        for key, none in (('slide', 0), ('settle', 0), ('most change', 0.0)): theirs.setdefault(key, none)
+
+
 def ours(data: bytes) -> dict[str, object]:
     v = RESULT.unpack_from(data)
     out: dict[str, object] = {}
@@ -90,12 +110,15 @@ def ours(data: bytes) -> dict[str, object]:
     if v[12]: out.update({'glide': v[13:23], 'slide': v[23], 'settle': v[24], 'most change': v[25]})
     if v[26]: out['facing'] = v[27]
     if v[28]: out['way'] = v[29]
-    if v[30]: out['leaves'], out['speed class'] = v[31], v[33]
+    if v[30]: out['leaves'] = v[31]
+    if v[30] and v[32]: out['speed class'] = v[33]
     out['meets'] = v[34] != 0
     return out
 
 
 class KickPlay(Play):
+    reader, stops = Asked, ((LOOK, 'look'), (CHANGE, 'change'), (STEP, 'step'))
+
     def __init__(self, library: str, exe: str, image: str, crt: str, player: int) -> None:
         self.m = m = MatchFrames(exe, image, crt)
         self.port, self.player, self.comparing, self.i = load_port(library), player, False, player
@@ -109,7 +132,7 @@ class KickPlay(Play):
             if self.comparing and address in ONLY_HERE: real(uc, address, size, data)
         self.gate = gate
         m.on(0x1404294C0, lambda e: self.steer())
-        for address, name in ((LOOK, 'look'), (CHANGE, 'change'), (STEP, 'step')): m.on(address, lambda e, name=name: self.stop(name))
+        for address, name in self.stops: m.on(address, lambda e, name=name: self.stop(name))
         code = m.read(0x140700000, 0x160000)
         def answered(e) -> None: self.around_opponent = m.reg('rax') & 0xff
         for n in range(len(code) - 5):
@@ -132,7 +155,7 @@ class KickPlay(Play):
         end = m.frame()
         while self.stopped is not None:
             (name, own), at = self.stopped, m.mu.reg_read(UC_X86_REG_RIP)
-            if at not in (LOOK, CHANGE, STEP): raise RuntimeError('stopped at %#x' % at)
+            if at not in [address for address, _ in self.stops]: raise RuntimeError('stopped at %#x' % at)
             back = m.pointer(m.reg('rsp'))
             context = m.mu.context_save()
             if self.pending is None:
@@ -144,6 +167,7 @@ class KickPlay(Play):
                 self.stopped = None
                 m.mu.emu_start(at, RET_GUARD, count=100_000_000)
             else:
+                m.mu.ctl_remove_cache(back, back + 1)                         # code translated before does not stop there
                 m.mu.emu_start(at, back, count=100_000_000)                   # `stopped` still holds: nothing inside stops it
                 if m.mu.reg_read(UC_X86_REG_RIP) != back: return 'inside: %s at %#x' % (m._stop, m.mu.reg_read(UC_X86_REG_RIP)), verdicts
                 context = m.mu.context_save()
@@ -157,7 +181,7 @@ class KickPlay(Play):
     def write_down(self, name: str, own: int) -> dict:
         """What the port will need, read by the original's own readers; the memory is as before afterwards."""
         m, a, i = self.m, self.action, self.player
-        asked, anim, path = m.reg('r9'), m.pointer(a + 2568), m.pointer(m.pointer(REGISTRY) + 64)
+        asked = m.reg('r9')
         order = Kick()
         if name == 'look':
             order.action, order.command, order.look_at = m.read(asked + 184, 4)[0], m.read(m.pointer(asked + 192), COMMAND), struct.unpack('<3f', m.read(asked + 200, 12))
@@ -167,12 +191,32 @@ class KickPlay(Play):
             request = m.read(at, 2304)
             order.action, order.command, order.look_at, order.aim_kind = get(request, 4, 'i'), request[1516:1516 + COMMAND], struct.unpack_from('<3f', request, 32), request[0]
         order.run_up_facing, order.power_before, order.first_frame = (get(m.read(own + n, 4), 0, form) for n, form in ((40, 'f'), (24, 'f'), (64, 'i')))
-        regions = [(STACK, STACK_SIZE), (a, OBJECT), (own, OWN), (path, PATH), (anim, 1024), (m.pointer(anim + 240), 1024)]
+        before, facts, speed = self.look_around(own, OWN)
+        c, given, clip = self.case, before[1][1], get(m.read(a + 2784, 2), 0, 'h')
+        blocks, kick, more = around(self, order, given, facts, bytes(SITUATION))
+        doing = [m.read(c.action(p), 64) for p in range(22)]
+        side = get(m.read(m.pointer(c.registry + 40 * 0xA1 + 40 * (i > 10)) + 596, 1), 0, 'b')
+        state = m.pointer(a + INFO + 0x3008)
+        goal = by_goal(m, m.pointer(state + 24), side)
+        more += struct.pack('<22i22i', *(get(d, 26, 'H') < get(d, 28, 'H') for d in doing), *(d[60] for d in doing))
+        more += struct.pack('<f4i', c.f(goal + 8 * (c.b(goal + 178 + i) + (11 if i > 10 else 0)) + 4), 0, c.call(KEEPER, state, 1 if i < 11 else 0)[0] & 0xffff, get(given, 2812, 'h'), 0)
+        blocks[1], blocks[4], blocks[5] = request.ljust(ORDER, b'\0'), given[GENERATOR:GENERATOR + 4], bytes(SITUATION)
+        blocks += kick + [before[2][1], more, pitch_block(m, m.pointer(state + 24)).data, struct.pack('<iiffii', name == 'look', name == 'change', c.seconds, speed, c.b(a + 10260), c.b(a + 10262)) + given[44 + 12 * int(c.rate * 3 / 60 + 0.5):][:12]]
+        for at, data in before: m.write(at, data)
+        self.comparing, pesemu.STACK_SIZE = False, STACK_SIZE
+        what = '%s: action %d step %d clip %d at %d, touch %d' % (name, given[2761], given[9308], clip, c.made['elapsed'], get(given, 2788, 'h'))
+        return {'name': name, 'blocks': blocks, 'what': what}
+
+    def look_around(self, own: int, size: int):
+        """The memory as it is, and what the original's readers say of the player and the others."""
+        m, a, i = self.m, self.action, self.player
+        anim, path = m.pointer(a + 2568), m.pointer(m.pointer(REGISTRY) + 64)
+        regions = [(STACK, STACK_SIZE), (a, OBJECT), (own, size), (path, PATH), (anim, 1024), (m.pointer(anim + 240), 1024)]
         before = [(at, m.read(at, size)) for at, size in regions]
         self.comparing, pesemu.STACK_SIZE = True, STACK_SIZE // 2        # calls start further down than the match's own
         if self.case is None:
             m._on_replaced, kept = self.gate, m._on_replaced
-            self.case = self.c = Asked(m, a)
+            self.case = self.c = self.reader(m, a)
             self.pitch = m.read(m.pointer(self.c.registry + 10920), PITCH)
             m._on_replaced = kept
             m.define(self.case.scratch, bytes(8192), 'movement', 'results of the readers')
@@ -188,20 +232,7 @@ class KickPlay(Play):
         c.made = {'energy': c.call(0x140A58550, body, i)[0] & 0xffffffff, 'short': c.call(0x140A581C0, body, i)[0] & 0xffffffff, 'elapsed': int(c.rate * c.seconds + 0.5), 'may_run': 0, 'takes': 0,
                   'covers': 255, 'team_frames': 0, 'wet': 0, 'staged': 0, 'gets_pass': 0, 'number': 7}
         c.moves = [c.moving(p) for p in range(22)]
-        facts, given = c.facts(i, c.neighbours()), before[1][1]
-        blocks, kick, more = around(self, order, given, facts, bytes(SITUATION))
-        doing = [m.read(c.action(p), 64) for p in range(22)]
-        side = get(m.read(m.pointer(c.registry + 40 * 0xA1 + 40 * (i > 10)) + 596, 1), 0, 'b')
-        state = m.pointer(a + INFO + 0x3008)
-        goal = by_goal(m, m.pointer(state + 24), side)
-        more += struct.pack('<22i22i', *(get(d, 26, 'H') < get(d, 28, 'H') for d in doing), *(d[60] for d in doing))
-        more += struct.pack('<f4i', c.f(goal + 8 * (c.b(goal + 178 + i) + (11 if i > 10 else 0)) + 4), 0, c.call(KEEPER, state, 1 if i < 11 else 0)[0] & 0xffff, get(given, 2812, 'h'), 0)
-        blocks[1], blocks[4], blocks[5] = request.ljust(ORDER, b'\0'), given[GENERATOR:GENERATOR + 4], bytes(SITUATION)
-        blocks += kick + [before[2][1], more, pitch_block(m, m.pointer(state + 24)).data, struct.pack('<iiffii', name == 'look', name == 'change', c.seconds, speed, c.b(a + 10260), c.b(a + 10262)) + given[44 + 12 * int(c.rate * 3 / 60 + 0.5):][:12]]
-        for at, data in before: m.write(at, data)
-        self.comparing, pesemu.STACK_SIZE = False, STACK_SIZE
-        what = '%s: action %d step %d clip %d at %d, touch %d' % (name, given[2761], given[9308], clip, c.made['elapsed'], get(given, 2788, 'h'))
-        return {'name': name, 'blocks': blocks, 'what': what}
+        return before, c.facts(i, c.neighbours()), speed
 
     def judge(self, name: str, own: int, answer: int):
         m, a, asked = self.m, self.action, dict(self.case.asked)
@@ -215,22 +246,14 @@ class KickPlay(Play):
         if error: return 'left', what, {'port': (error, '')}, None
         differs: dict[str, tuple] = {}
         def compare(key: str, x, y) -> None:
-            if isinstance(x, tuple) and isinstance(y, tuple) and len(x) == len(y):
-                if all(p is None or p == q or (key in NEARLY and isinstance(p, float) and abs(p - q) < 1e-2) for p, q in zip(x, y)): return
-            elif x == y or (any(key.startswith(n) for n in NEARLY) and isinstance(x, float) and isinstance(y, float) and abs(x - y) < 1e-2): return
-            differs[key] = x, y
+            if not alike(key, x, y): differs[key] = x, y
         if name == 'look':
             compare('found', answer != 0, get(done[5], 0, 'i') != 0)
         else:
             mine = ours(done[5])
             theirs = asked
             if theirs.pop('broken off', False): return 'opponent', what, differs, None
-            theirs['meets'] = get(after, FLAGS, 'I') & MEETS != 0
-            if 'leaves' in theirs: theirs['speed class'] = get(after, 9306, 'b')
-            if get(after, 3052, 'f') != get(blocks[0], 3052, 'f'): theirs['way'] = get(after, 3052, 'f')
-            elif mine.get('way') == get(after, 3052, 'f'): mine.pop('way')
-            if 'glide' in theirs:
-                for key, none in (('slide', 0), ('settle', 0), ('most change', 0.0)): theirs.setdefault(key, none)
+            of_the_body(theirs, mine, after, blocks[0])
             for key in theirs.keys() | mine.keys(): compare(key, theirs.get(key), mine.get(key))
         for table, x, y in ((OWNED, kept, done[21]), (KEPT, after, done[0])):
             for at, kind, key in table: compare(key, *(max(v, 0) if key == 'in run' else v for v in (get(x, at, kind), get(y, at, kind))))   # -1: no movement

@@ -8,47 +8,17 @@
 #include <sstream>
 #include <stdexcept>
 
-#include "anim/animation_data.h"
-#include "formats/afp/afp.h"
 #include "match/kick_choice.h"
 #include "match/match_frame.h"
 #include "match/pitch_math.h"
-#include "match/player_frame.h"
 #include "match/restart_aim.h"
-#include "pc/exe_tables.h"
+#include "practice.h"
 #include "vfs/vfs.h"
 
 namespace pes::platform {
 using namespace pes::match;
 
 namespace {
-// The constant files of the match: named sections, one per source file of the game.
-class Tuning {
- public:
-  Tuning(const vfs::Vfs& files, const std::string& name) {
-    const std::vector<uint8_t> packed = files.read("common/match/constant/" + name + ".bin");
-    bytes_ = afp::unwrap(packed.data(), packed.size());
-    for (const afp::ContainerEntry& e : afp::parse_container(bytes_)) sections_[e.name] = std::span(bytes_).subspan(e.offset, e.size);
-  }
-  std::span<const uint8_t> operator[](const std::string& section) const { return sections_.at(section); }
-
- private:
-  std::vector<uint8_t> bytes_;
-  std::map<std::string, std::span<const uint8_t>> sections_;
-};
-
-// The game's measures of a pitch of 105 by 68 metres (seen in a running match; where it keeps them is not established).
-constexpr PitchMeasures kPitch{{52.56f, 3.66f, 2.44f, 0.12f, 0.12f}, 34.06f, 47.06f, 9.16f, 36.14f, 20.12f, 2.5f, 54.32031f, 54.43359f, 9.15f};
-
-KickTuning kick_tuning(const Tuning& match, const Tuning& player) {
-  KickTuning t;
-  t.ground = decode_ground_pass_constants(player["grounderpass.o"]), t.lofted = decode_lofted_pass_constants(player["flypass.o"]);
-  t.cross = decode_cross_constants(player["centering.o"]), t.through = decode_through_pass_constants(player["throughpass.o"]);
-  t.shot = decode_shot_constants(player["shoot.o"]), t.penalty = decode_penalty_constants(player["penaltykick.o"]);
-  t.throw_in = decode_throw_in_constants(match["throwin.o"]);
-  return t;
-}
-
 // What a line of the file can set, beside the defaults of the match engine.
 struct Wanted {
   PitchMeasures pitch = kPitch;
@@ -109,38 +79,6 @@ Wanted parse(const std::string& path) {
   w.kicker.position = w.player.value_or(Vec3{w.ball.x, 0, w.ball.z});
   return w;
 }
-
-// The pitch with its goals, and nobody else on it.
-class Ground {
- public:
-  Ground(const vfs::Vfs& files, const Tuning& match, const PitchMeasures& measures) : pitch(measures), ball(decode_ball_constants(match["ball.o"])), net_(pitch) {
-    for (const char* side : {"l", "r"})
-      solids_.push_back(make_solid(ContactKind::Goal, geom::parse(files.read(std::string("common/render/model/bg/hit/goal/goal_") + side + ".geom"))));
-    around.situation = {pitch.goal.line, pitch.half_width, 1, 1, 0};
-    for (PlayerAtBall& p : around.players) p.may_touch = false;
-  }
-  Ground(const Ground&) = delete;
-  Ground& operator=(const Ground&) = delete;
-
-  void place_ball(MatchState& state, const Vec3& place) {
-    begin_frame(state);
-    state.ball.now.position = state.ball_body = place;
-    around.in_scene = place;
-    finish_ball_frame(state, stadium, around);
-    around.in_scene.reset();
-  }
-
-  const PitchMeasures pitch;
-  const BallConstants ball;
-
- private:
-  const GoalNet net_;
-  std::vector<Solid> solids_;
-
- public:
-  const Stadium stadium{ball, pitch, net_, solids_, {.steps_per_second = 54}};  // as in every match seen so far
-  AroundBall around;
-};
 
 int play(const std::string& data_dir, const std::string& kick_path) {
   Wanted w = parse(kick_path);
@@ -204,16 +142,12 @@ int play(const std::string& data_dir, const std::string& kick_path) {
   return std::isfinite(state->ball.now.position.x) ? 0 : 1;
 }
 
-struct Controlled {
-  Vec3 place, ball{0, kBallRadius, 0};
-  float facing = 0;
-  bool with_ball = false;
-  PlayerTraits traits{.runner = {.speed = 75, .acceleration = 75, .defence = 60},
-                      .with_ball = {.dribbling = 75, .tight_possession = 75, .control = 75, .speed = 75, .acceleration = 75, .physical = 70, .weak_foot_use = 1, .weak_foot = 1}};
-  uint32_t seed = 1;
-  int32_t frames = 0;
-  std::map<int32_t, Pad> pads;  // from this frame on
-};
+}  // namespace
+
+void set_up(Practice& practice, const Controlled& c) {
+  practice.place_player(c.place, c.facing);
+  practice.place_ball(c.ball, c.with_ball);
+}
 
 Controlled parse_control(const std::string& path) {
   Controlled c;
@@ -244,56 +178,40 @@ Controlled parse_control(const std::string& path) {
                           {"acceleration", [&] { small(r.acceleration), a.acceleration = r.acceleration; }}, {"with_ball", [&] { c.with_ball = true; }},
                           {"dribbling", [&] { small(a.dribbling); }}, {"tight_possession", [&] { small(a.tight_possession); }}, {"ball_control", [&] { small(a.control); }},
                           {"weak_foot", [&] { small(a.weak_foot), kicking.weak_foot = a.weak_foot; }}, {"weak_foot_use", [&] { small(a.weak_foot_use); }}, {"left_footed", [&] { a.left_footed = kicking.left_footed = true; }}, {"energy", [&] { small(r.energy), r.short_energy = r.energy; }},
-                          {"at", [&] { line >> frame; }}, {"stick", stick(0)}, {"second_stick", stick(1)}, {"hold", button(true)}, {"release", button(false)},
+                          {"at", [&] { line >> frame; }}, {"stick", stick(0)}, {"second_stick", stick(1)}, {"reset", [&] { c.resets.insert(frame); }}, {"hold", button(true)}, {"release", button(false)},
                           {"frames", [&] { line >> c.frames; }}};
   add_words(words, line, kicking);
   read_words(path, line, words);
   return c;
 }
 
+namespace {
 int steer(const std::string& data_dir, const std::string& path) {
   const Controlled c = parse_control(path);
-  vfs::Vfs files;
-  files.mount_game(data_dir);
-  const Tuning tuning(files, "constant_player"), match_tuning(files, "constant_match");
-  const anim::AnimationData animation = anim::load_animation_data(files, read_clip_names(data_dir + "/../PES2021.exe"));
-  const MoveConstants moving = decode_move_constants(tuning["freemove.o"]);
-  const DribbleConstants dribbling = decode_dribble_constants(tuning["dribble.o"]);
-  Ground ground(files, match_tuning, kPitch);
-  const KickTuning kicking = kick_tuning(match_tuning, tuning);
-  const PlayerSetting setting{animation, moving, dribbling, ground.ball, ground.stadium.world, kicking, decode_kick_gauge(match_tuning["pes15Test.o"])};
-  const auto state = std::make_unique<MatchState>();
-  const int player = 7;
-  PlayerMovement& motion = state->motion[player];
-  const PlayerAction& action = state->actions[player];
-  motion.position = motion.position_before = c.place, motion.facing = motion.body_facing = motion.way = c.facing;
-  motion.state = MoveState::standing;
-  state->random[player] = MatchRandom{c.seed};
-  if (c.with_ball) state->control.owner = player;
-  ground.place_ball(*state, c.ball);
-  MoveMatch match{.pitch = kPitch, .rate = 54.0f};
-  PlayerAtBall& at_ball = ground.around.players[player];
+  Practice practice(data_dir, c.traits, c.seed);
+  set_up(practice, c);
+  const MatchState& state = practice.state();
+  const PlayerMovement& motion = state.motion[Practice::kPlayer];
+  const PlayerAction& action = state.actions[Practice::kPlayer];
 
   std::printf("# frame, the command, place (metres), speed (km/h), facing, action with its state, clip | the ball's place and speed\n");
   Pad pad;
   int not_ported = 0;
-  for (; match.frame < c.frames; ++match.frame) {
-    if (const auto now = c.pads.find(match.frame); now != c.pads.end()) pad = now->second;
-    begin_frame(*state);
+  for (int32_t frame = 0; frame < c.frames; ++frame) {
+    if (c.resets.contains(frame)) set_up(practice, c);
+    if (const auto now = c.pads.find(frame); now != c.pads.end()) pad = now->second;
     PlayerOrder order;
-    const PlayerFrame played = steer_player_frame(*state, player, pad, c.traits, match, setting, &order);
-    at_ball = {.may_touch = true, .x = motion.position.x, .z = motion.position.z, .height = c.traits.height / 100.0f, .action = static_cast<uint8_t>(action.kind)};
-    finish_ball_frame(*state, ground.stadium, ground.around);
+    const PlayerFrame played = practice.frame(pad, &order);
     not_ported += played.missing;
-    const Vec3& ball = state->ball.now.position;
-    std::printf("%4d  %4.1f km/h %3.0f  %8.3f %8.3f  %5.2f  %6.2f  %2d %2d %4d | %8.3f %6.3f %8.3f  %5.1f%s%s\n", match.frame, order.move.kmh,
+    const Vec3& ball = state.ball.now.position;
+    std::printf("%4d  %4.1f km/h %3.0f  %8.3f %8.3f  %5.2f  %6.2f  %2d %2d %4d | %8.3f %6.3f %8.3f  %5.1f%s%s\n", frame, order.move.kmh,
                 order.move.speed ? direction(motion.position_before, order.move.target) : 0.0f, motion.position.x, motion.position.z,
-                kmh_from(level(motion.position, motion.position_before), match.rate), motion.facing, action.kind,
-                action.kind == 4 ? static_cast<int>(action.dribble.step) : is_open_play_kick(action.kind) ? static_cast<int>(action.kick.step) : static_cast<int>(motion.state), motion.clip, ball.x, ball.y, ball.z,
-                3.6f * math::length(state->ball.now.velocity), played.touches ? "  touch" : "", played.missing ? "  NOT PORTED" : "");
+                kmh_from(level(motion.position, motion.position_before), Practice::kRate), motion.facing, action.kind,
+                action.kind == 4 ? static_cast<int>(action.dribble.step) : action.kind == 7 ? static_cast<int>(action.trap.step_now) : is_open_play_kick(action.kind) ? static_cast<int>(action.kick.step) : static_cast<int>(motion.state), motion.clip, ball.x, ball.y, ball.z,
+                3.6f * math::length(state.ball.now.velocity), played.touches ? "  touch" : "", played.missing ? "  NOT PORTED" : "");
   }
   if (not_ported) std::printf("# in %d frames the original does something that is not ported\n", not_ported);
-  std::printf("# state %016llx\n", static_cast<unsigned long long>(checksum(*state)));
+  std::printf("# state %016llx\n", static_cast<unsigned long long>(checksum(state)));
   return std::isfinite(motion.position.x) ? 0 : 1;
 }
 

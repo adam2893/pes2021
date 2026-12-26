@@ -10,11 +10,14 @@ usage: command_check.py pads <library> <exe> <image> <ucrtbase.img> <runs> <seed
            where a kick is to go: the original's 0x1409F8030 on made-up commands without a receiver, the player at made-up places
        command_check.py orders <library> <calls to write, or -> <traces of request_trace.py> ...
            the requests the movement rules got in the running game, against the port's orders for the same messages and places
+       command_check.py traps <library> <exe> <image with a ball that comes> <ucrtbase.img> <player it comes to> <count> <seed> [<calls to write>]
+           whether he may take the ball and how he wants to go on: the original's 0x1409FA400 and 0x1409F8A50 on made-up commands, places and touches
 The calls are for tests/game/match_port_test.cpp.
 """
 import collections
 import ctypes
 import json
+import math
 import os
 import random
 import struct
@@ -227,6 +230,73 @@ def aims(library: str, exe: str, image: str, crt: str, player: str, count: str, 
     return compare(library, 'kick_orders', [frames], '<i3fi3ffif', '<6f', store, [ball, pitch, b''.join(path)], 4, 1e-4)
 
 
+TAKES, FINDS_TRAP, HOW, WHO = 0x1409F8220, 0x1409F8640, 0x1409F8A50, 0x140A62EA0
+TRAPS, TRAPPED = '<8i3f3ffif3ff6i', '<if5i'
+
+
+def traps(library: str, exe: str, image: str, crt: str, player: str, count: str, seed: str, store: str | None = None) -> int:
+    from trap_check import TRAP
+    m, who, r = MatchFrames(exe, image, crt), int(player), random.Random(int(seed))
+    whole = lambda at: struct.unpack('<i', m.read(at, 4))[0]
+    into_a_frame(m, TAKES, lambda: whole(m.reg('rcx') + 4) == who)
+    think, request = m.reg('rcx'), m.reg('rdx')
+    pesemu.STACK_SIZE //= 2                      # the calls start further down than the frame's own
+    registry = m.pointer(REGISTRY)
+    his, act, live = (m.pointer(registry + at + 40 * who) for at in (40 * 0xBF, 6600, 8 * 5 * 0xF3))
+    path, info, shared = m.pointer(registry + 64), m.pointer(registry + 624), m.pointer(think + 56)
+    touch = m.call(0x140A3E190, m.pointer(shared + 224), 0).rax
+    toucher = m.call(WHO, shared, m.pointer(touch + 4)).rax & 0xFFFFFFFF
+    near = m.pointer(shared + 24)                # distances to the ball, ordered for each team, and the place of each player in that order
+    mine = near + 149264 + 8 * (m.read(near + 149438 + who, 1)[0] + (11 if who > 10 else 0))
+    ball = struct.unpack('<3f', m.read(m.call(BALL_NOW, path).rax, 12))
+    message, order = m.synthetic('message', 16), m.synthetic('trap order', 64)
+    for at, size, name in ((message, 16, 'message'), (order, 64, 'trap order')): m.define(at, bytes(size), name, 'made up')
+    print('owner', m.call(0x140A627E0, shared, 0).rax & 0xFFFFFFFF, 'touched by', toucher, 'kind', whole(touch), 'steered', m.read(think + 0x48, 1)[0], 'asked by the computer', whole(live + 20), 'task', whole(request), 'action', whole(request + 4))
+    m.replace(FINDS_TRAP, lambda e: e.reg('rax', 1))             # whether there is a movement for it: trap_check.py
+    frames, seen, now = [], collections.Counter(), whole(info + 4504)
+    for _ in range(int(count)):
+        kind = r.choice((0, 0, 9, 0x32, 0x34, 0x34, 0x35, 0x37, 0x46, 0x47, 0x4A))
+        degrees, strength = r.randrange(360), r.choice((r.randrange(13, 128), 127))
+        action = {0: 2, 9: r.choice((2, 4)), 0x37: 3, 0x46: 4, 0x47: 4, 0x4A: 5}.get(kind, 2)
+        speed = 0 if kind in (0, 9) else 4 if kind in (0x35, 0x47) else r.choice((2, 3))
+        way, far = r.uniform(0, 359.99), r.choice((r.uniform(0, 3), r.uniform(0, 12)))
+        place = [f32(ball[0] + far * math.sin(way)), 0.0, f32(ball[2] + far * math.cos(way))]
+        if r.random() < 0.2: place[2] = f32(r.choice((-1, 1)) * r.uniform(31, 34))      # at a line, where the ball is not looked at
+        facing, target = f32(r.uniform(0, 359.99)), [f32(place[0] + 5 * math.sin(math.radians(degrees))), 0.0, f32(place[2] + 5 * math.cos(math.radians(degrees)))]
+        pace, step = r.randrange(5), [0.0, 0.0, 0.0]
+        doing = r.choice((2, 2, 3, 7, 7, 4, 9, 18))
+        clip_frame, touch_frame = r.randrange(40), r.randrange(40)
+        touched, ago = r.choice((1, 2, 3, 4, 5, 6, 7, 9, 13, 16)), r.choice((r.randrange(60), r.randrange(15)))
+        v, ball_way = r.uniform(0, 30), r.choice((r.uniform(0, 359.99), degrees + r.uniform(-30, 30))) % 360
+        speed_of_ball = [f32(v * math.sin(math.radians(ball_way))), 0.0, f32(v * math.cos(math.radians(ball_way)))]
+        peak, squared = f32(r.uniform(0, 2)), f32(sum((a - b) ** 2 for a, b in zip(place, ball)) - (place[1] - ball[1]) ** 2)
+        m.write(message, struct.pack('<4BI8x', kind, 0, 0, 0, degrees | strength << 9)), m.write(think + 0x28, struct.pack('<Q', message if kind else 0))
+        for at in (request, request + 0x874):
+            m.write(at + 4, struct.pack('<i', action)), m.write(at + 32, struct.pack('<3f', *(target if speed else place))), m.write(at + 92, struct.pack('<i', speed))
+            m.write(at + 1492, struct.pack('<f', degrees if speed else -1.0)), m.write(at + 1475, b'\0')
+        m.write(request + 0x19B9, b'\0')                # message 0x3A, remembered (0x140930968)
+        m.write(his + 1364, struct.pack('<f', facing)), m.write(his + 1372, struct.pack('<3f', *place)), m.write(his + 1396, struct.pack('<3f', *step)), m.write(his + 1488, struct.pack('<i', doing))
+        m.write(his + 1012, bytes([pace > 0])), m.write(his + 1020 + 16 * m.read(his + 264, 1)[0], struct.pack('<f', (0, 5, 11, 16, 28)[pace]))   # the way he is on
+        m.write(act + 1, bytes([doing])), m.write(act + 26, struct.pack('<2H', clip_frame, touch_frame))
+        m.write(touch, struct.pack('<i', touched)), m.write(touch + 16, struct.pack('<i', now - ago)), m.write(mine, struct.pack('<f', squared))
+        m.write(path + 0x2944, struct.pack('<4f', ball_way, *speed_of_ball)), m.write(path + 24, struct.pack('<f', peak)), m.write(order, bytes(56) + b'\1' + bytes(7)), m.write(order + 36, struct.pack('<i', 20))
+        abilities = m.read(m.call(0x14124DAD0, live).rax, 96)
+        asked = m.read(request, 6600)
+        may = m.call(TAKES, think, request)
+        m.write(request, asked)
+        how = m.call(HOW, think, request + 0x874, request, order)
+        for done in (may, how):
+            if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        may_take, o = may.rax & 0xFF, m.read(order, 64)
+        seen['%x %s' % (kind, 'takes' if may_take else '')] += 1
+        nearest = m.read(near + 149438 + who, 1)[0] == 0
+        frames.append((struct.pack(TRAPS, kind, degrees, strength, action, speed, who, doing, touch_frame - clip_frame, *(target if speed else place), *place, facing, pace, ball_way, *speed_of_ball, peak,
+                                   now, now - ago, touched, toucher, abilities[30], nearest),
+                       struct.pack(TRAPPED, may_take != 0, *struct.unpack_from('<f', o, 32), whole(order), o[54], o[55], o[58], o[57])))
+    print('commands:', dict(sorted(seen.items())))
+    return compare(library, 'trap_orders', [frames], TRAPS, TRAPPED, store, [m.read(path, 10608), m.read(m.pointer(registry + 10920), 72), TRAP])
+
+
 def orders(library: str, store: str, *traces: str) -> int:
     sequences: list = []
     for line in (json.loads(line) for trace in traces for line in open(trace)):
@@ -241,4 +311,4 @@ def orders(library: str, store: str, *traces: str) -> int:
 
 if __name__ == '__main__':
     if len(sys.argv) < 4: sys.exit(__doc__)
-    sys.exit({'pads': pads, 'kicks': kicks, 'aims': aims, 'orders': orders}[sys.argv[1]](*sys.argv[2:]))
+    sys.exit({'pads': pads, 'kicks': kicks, 'aims': aims, 'traps': traps, 'orders': orders}[sys.argv[1]](*sys.argv[2:]))

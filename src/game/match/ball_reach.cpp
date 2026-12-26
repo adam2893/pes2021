@@ -47,6 +47,15 @@ Vec3 clip_way(const anim::AnimationData& animation, int32_t clip, bool mirrored,
   return sided(scaled(metres(animation.info.touches.at(clip, static_cast<size_t>(touch)).way), clip_stride(body)), mirrored);
 }
 
+Vec3 whole_way(const anim::AnimationData& animation, int32_t clip, bool mirrored, float body) {
+  return scaled(sided(metres(animation.info.ends.at(clip).way_at_blend_out), mirrored), clip_stride(body));
+}
+
+Vec3 way_to_next_touch(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t touch, float body) {
+  const auto ball = [&](int32_t n) { return metres(animation.info.touches.at(clip, static_cast<size_t>(n)).ball); };
+  return sided(scaled(ball(touch + 1) - ball(touch), clip_stride(body)), mirrored);
+}
+
 // Where the clip takes him until the touch, with the crossfade from what he does now.
 Vec3 place_by_clip(const BallReach& w, const ReachStart& from, const anim::AnimationData& animation) {
   const anim::Touch touch = animation.info.touches.at(w.clip, static_cast<size_t>(w.touch));
@@ -81,7 +90,7 @@ ReachResult reach_ball(const BallReach& w, const ReachStart& from, const anim::A
   ReachResult r;
   if (w.frames == 0) return r;
   const float back = math::wrapped_degrees(w.turn * -1.0f);
-  const float unturned = math::wrapped_degrees(from.facing * -1.0f);
+  const float unturned = math::wrapped_degrees((w.along_way ? math::direction_degrees(from.step) : from.facing) * -1.0f);
   const auto own = [&](const Vec3& v) {
     const Vec3 seen = turned(v, unturned);
     return w.turns_at_once ? turned(seen, back) : seen;

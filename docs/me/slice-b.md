@@ -333,6 +333,10 @@ One image, one player; about a quarter of the situations end with a movement, an
 - **Behavioural:** the speed of the foot at the touch is 20 m/s instead of the joint's own (0x1406E6D10). It only counts for a moving ball while the foot is slower than 20 km/h against the body.
 
 **Planted faults** in the search for a movement (every sixth number changed, 900 situations): noticed 92 of 326. Most of the others are limits of types that the situations never reach.
+The same with every number of the other kick files: kick buttons 34 of 65 noticed, kick order 57 of 104, the kick's movement (every fifth number) 16 of 79. The checks of the buttons and the movement are the weak ones.
+
+**Random kicks in running play** (`kick_live.py`, `then=<seed>:<kicks>`): seed 2, nine kicks: 441 frames equal, one different (an opponent in the way, slice C). Seed 7: 466 equal, six different (frames 67 to 72 of one
+kick: the player is asked for action 72 while the ball leaves, see "Not ported"). Seeds 1 and 5 were run with an earlier version only.
 
 ### B7 receiving and trapping
 

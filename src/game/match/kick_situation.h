@@ -152,7 +152,6 @@ KickSituation judge_kick(const KickOrder& order, const PlayerMovement& motion, c
 // `look_turn`: of a turned pass.
 bool kicks_in_run(const PlayerMovement& motion, const KickView& view, std::optional<float> look_turn);
 
-inline int32_t frames_of(float of_60, float rate) { return static_cast<int32_t>(rate * of_60 / 60.0f + 0.5f); }  // 0x141E532D0 in most of its uses
 // Seen by the player: in his axes, and where he will be after so many seconds on his way.
 Vec3 seen_by(const PlayerMovement& motion, const Vec3& place, float seconds, float rate);  // 0x1406EB030
 

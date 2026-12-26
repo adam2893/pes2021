@@ -36,9 +36,26 @@ int32_t nearest_opponent(const MoveSituation& situation, float facing, float met
 // The foot that comes down next, 0 to 3; 0x1406E80B0
 int32_t foot_after(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t frames, float rate);
 
+// What a clip that turns the body by `own` leaves of a turn; if the two go to different sides, the clip counts as the long way round. 0x1406E8390
+inline float rest_of_turn(float own, float turn, bool any_side) {
+  if (!any_side && own * turn < 0.0f && own != 0.0f) own = turn <= 0.0f ? (own - 180.0f) - 180.0f : (own + 180.0f) + 180.0f;
+  const float rest = turn - own;
+  return rest > 360.0f ? rest - 360.0f : rest < -360.0f ? rest + 360.0f : rest;
+}
+float faster_when_small(float body);  // small players play their clips faster; 0x1406E7BC0
+
 // The column of the clip table for a turn, and the nearest one of a row that has a clip. 0x1406EB100, 0x1406DE990
 int32_t turn_class(float turn);
 int32_t nearest_column(const anim::ClipChoices& choices, int32_t row, float side);
+inline float column_angle(int32_t column) { return straight(column) ? 0.0f : static_cast<float>(column < 9 ? column : column - 1) * 22.5f - 180.0f; }  // 0x1406E6640
+
+// The nearest column of a row that has a clip, to both sides in turn; 9 without one. 0x1406EA840
+int32_t column_beside(const anim::ClipChoices& choices, int32_t row, int32_t column);
+
+// Match frames that so many 60ths of a second of a clip take when it plays at this speed. 0x1406E8320
+inline int32_t frames_at(float of_60, float speed, float rate) {
+  return static_cast<int32_t>(static_cast<float>(static_cast<int32_t>(of_60 / (speed <= 0.0f ? 1.0f : speed) + 0.5f)) * rate / 60.0f + 0.5f);
+}
 
 // A clip that has played so many seconds comes past this frame of the match now.
 inline bool comes_past(int32_t frame, float seconds, float speed, float rate) {

@@ -12,28 +12,40 @@
 #pragma STDC FP_CONTRACT OFF
 
 namespace pes::match {
-namespace {
-
-// 0x1406E7BC0: small players play their clips faster.
-float faster_when_small(float body) {
-  constexpr std::array<float, 31> kShare = {1.0f, 0.965f, 0.935f, 0.9f, 0.865f, 0.835f, 0.8f, 0.765f, 0.735f, 0.7f, 0.665f, 0.635f, 0.6f, 0.565f, 0.535f, 0.5f,
-                                            0.465f, 0.435f, 0.4f, 0.365f, 0.335f, 0.3f, 0.265f, 0.235f, 0.2f, 0.165f, 0.135f, 0.1f, 0.065f, 0.035f, 0.0f};
-  const float tall = body > 0.9166f ? body < 1.0833f ? (body - 0.9166f) / 0.1667f : 1.0f : 0.0f;
-  return kShare[static_cast<size_t>(limited(static_cast<int32_t>(tall * 30.0f), 0, 30))] * 0.175f;
-}
-
-}  // namespace
-
 TrapConstants decode_trap_constants(std::span<const uint8_t> section) {
   TrapConstants c;
   SectionReader root(section);
   root.skip(1);
-  SectionReader fades = root.part(), fixed = root.part();
-  fades.read(c.fade), fades.read(c.fade_share), fixed.read(c.fixed_fade);
-  root.skip(4);
+  SectionReader fades = root.part(), leaving = root.part();
+  fades.read(c.fade), fades.read(c.fade_share), fades.read(c.fixed_fade);
+  leaving.read(c.leaving.from_touch), leaving.read(c.leaving.kicks), leaving.read(c.leaving.others), leaving.read(c.leaving.applies);
+  root.skip(1);
+  TrapConstants::Touch& touch = c.after_touch;
+  root.read(touch.control), root.read(touch.weak_foot_loss);
+  SectionReader after = root.part();
+  after.read(touch.later);
+  SectionReader lengths = after.part(), single = after.part(), asked_long = after.part();
+  for (TrapConstants::Touch::ByPace* l : {&touch.sprinting, &touch.walking}) lengths.read(l->runs_on), lengths.read(l->stays), lengths.read(l->goes_on);
+  lengths.read(touch.running.stays), lengths.read(touch.running.goes_on), lengths.read(touch.running.runs_on);
+  single.read(touch.single.asked_long), single.read(touch.single.asked_runs_on), single.read(touch.single.metres), single.skip(2), single.read(touch.single.applies);
+  const auto factor = [](SectionReader from, TrapConstants::Touch::Factor& to) { from.read(to.most), from.read(to.least), from.read(to.share); };
+  factor(asked_long, touch.asked_long);
+  after.skip(2);
+  SectionReader chasing = after.part();
+  chasing.read(touch.chasing.runs_on), chasing.read(touch.chasing.stays), chasing.read(touch.chasing.goes_on);
+  after.skip(1);
+  factor(after.part(), touch.asked_runs_on);
   SectionReader sides = root.part();
   sides.read_flags(c.wide_sides, c.strict_sides);
-  root.skip(4);
+  SectionReader rebound = root.part();
+  rebound.read(c.rebound.seconds), rebound.read(c.rebound.passes_too), rebound.read(c.rebound.running_degrees), rebound.read(c.rebound.degrees), rebound.read(c.rebound.applies);
+  SectionReader jumping = root.part();
+  jumping.part().read(c.leaves_jump);
+  root.skip(1);
+  SectionReader going_on = root.part();
+  going_on.read(c.going_on.later), going_on.read(c.going_on.latest);
+  SectionReader abilities = going_on.part();
+  abilities.read(c.going_on.to), abilities.read(c.going_on.from);
   SectionReader reach = root.part(), juggling = root.part();
   reach.read(c.reach_kmh), reach.skip(1), reach.read(c.reaches);
   const auto limits = [](SectionReader from, TrapConstants::JuggleLimits& to) {
@@ -48,11 +60,14 @@ TrapConstants decode_trap_constants(std::span<const uint8_t> section) {
   };
   juggling.read(c.juggle_seconds);
   limits(juggling.part(), c.after_deflection), limits(juggling.part(), c.after_opponent);
-  juggling.skip(1);
+  juggling.read(c.always_reaches);
   limits(juggling.part(), c.after_mate);
   juggling.read(c.judges_juggling);
   root.read(c.low_ball);
-  root.skip(4);
+  root.skip(2);
+  SectionReader waiting = root.part();
+  waiting.read(c.waiting.after_others), waiting.skip(1), waiting.read(c.waiting.after_mate), waiting.read(c.waiting.after_shot), waiting.read(c.waiting.after_fast_shot);
+  root.skip(1);
   SectionReader skipped = root.part();
   skipped.read(c.most_skipped), skipped.read(c.short_skipped);
   return c;
@@ -62,10 +77,6 @@ float TrapRules::play_speed_extra() const {
   const int32_t tired = s.runner.short_energy <= 20 ? s.runner.short_energy - 20 : 0;
   const float share = math::ramp_up(static_cast<float>(s.runner.acceleration + tired), 40.0f, 99.0f);
   return share * share * 0.1f + faster_when_small(s.runner.body);
-}
-
-int32_t TrapRules::frames(float of_60, float speed) const {
-  return frames(static_cast<float>(static_cast<int32_t>(of_60 / (speed <= 0.0f ? 1.0f : speed) + 0.5f)));
 }
 
 float TrapRules::ball_kmh(int32_t match_frames) const {
@@ -298,24 +309,28 @@ TrapChoice TrapRules::fill(const TrapOrder& order) const {
   c.faster = play_speed_extra();
   const int32_t touch = std::min(frames(20.0f, c.faster + kUsualSpeed), 248);
   const Vec3 ball = ball_at(touch + 1);
-  c.pace = pace(), c.pace_after = one_of(order.pace_after, {2, 3}) ? 1 : order.pace_after == 4 ? 2 : 0;
+  c.pace = pace(), c.pace_after = trap_pace(order.pace_after);
   c.asked_after = c.pace_after, c.runs_on = c.pace_after == 2;
   c.ball_position = ball_position(touch), c.height = std::min(height_class(ball.y), 5);
   c.comes = ball_comes(c.pace, p.facing, touch, c.ball_position);
   c.facing = p.facing, c.aim = order.aim, c.left = view.left_footed;
-  c.stops = order.stops, c.settled = order.settled, c.steady = order.steady, c.steady_aim = order.steady_aim;
+  c.stops = order.stops, c.settled = order.settled, c.steady = order.steady, c.aimed = order.aimed;
   c.ball_kmh = kmh_from(1.0f, rate()) * std::sqrt(squared(ball_step(touch + 1)));
   look_at_ball(c);
   c.wanted_turn = math::turn(p.facing, order.aim), c.turn_through = turn_through(c, order.aim), c.column = column_of(c);
   c.opponent = opponent(ball);
-  switch (c.comes) {
-    case BallComes::ahead: adjust_ahead(c); break;
-    case BallComes::to_side_7: adjust_across(c, 1.0f); break;
-    case BallComes::to_side_9: adjust_across(c, -1.0f); break;
-    case BallComes::slow: adjust_slow(c); break;
-    default: break;
-  }
+  adjust(c);
   return c;
+}
+
+void TrapRules::adjust(TrapChoice& c) const {
+  switch (c.comes) {
+    case BallComes::ahead: return adjust_ahead(c);
+    case BallComes::to_side_7: return adjust_across(c, 1.0f);
+    case BallComes::to_side_9: return adjust_across(c, -1.0f);
+    case BallComes::slow: return adjust_slow(c);
+    default: return;
+  }
 }
 
 }  // namespace pes::match

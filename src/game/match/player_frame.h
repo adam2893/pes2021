@@ -10,6 +10,7 @@
 #include "match/kick_choice.h"
 #include "match/match_state.h"
 #include "match/player_command.h"
+#include "match/player_trap.h"
 
 namespace pes::match {
 
@@ -18,6 +19,7 @@ struct PlayerSetting {
   const anim::AnimationData& animation;
   const MoveConstants& moving;
   const DribbleConstants& dribbling;
+  const TrapConstants& trapping;
   const BallConstants& ball;
   BallWorld world;
   const KickTuning& kicking;
@@ -35,6 +37,9 @@ struct PlayerTraits {
   int32_t free_kick_style = 0;
   PassHelp help;
   uint8_t place_kicking = 0;    // ability
+  uint8_t usual_dribbling = 0, usual_possession = 0;  // these three: TrapView
+  bool trickster = false;
+  uint8_t alertness = 40;       // LooseBall
 };
 
 struct PlayerFrame {

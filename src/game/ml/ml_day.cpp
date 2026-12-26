@@ -45,6 +45,7 @@
 #include "ml/continental_next.h"
 #include "ml/deadline_day.h"
 #include "ml/dev_pass.h"
+#include "ml/exhibition_sides.h"
 #include "ml/manager_posts.h"
 #include "ml/morale.h"
 #include "ml/regulation_queries.h"
@@ -149,28 +150,6 @@ using pes::competition::Xorshift128;
 
 // The calendar (365-day years) is in world_calendar.cpp; run_day reads it through the public date_from_day_number.
 uint32_t date_from_day_number_impl(int64_t z) { return date_from_day_number(z); }
-
-// An exhibition side (team kind 0x7B: WORLD SELECTION, reg 108's opponent) has no players in a dump taken before its match: its 23-player squad
-// appears between days 149 and 165 of the ML year (probe 40: 0 -> 23 on day 163; probes 42 and 47 hold the same 23 at the match and in 2022, 19 of
-// them the same). Which players the game puts there is not read. guess: the best-rated club players (rating desc, record index asc), two
-// goalkeepers and 21 others; the rest of the game's squad rule (positions, countries, fixed stars) is unknown. The players stay on their clubs.
-// A squad is only built when a match is about to be simulated and the side is empty; the count is reported (DayReport::exhibition_squads_filled).
-bool fill_exhibition_squad(World& w, const MlTables& t, Team& tm) {
-  if (tm.kind != 0x7B || !tm.roster.empty() || !t.rating.complete()) return false;
-  std::vector<std::pair<int, uint32_t>> gks, others;
-  std::set<uint32_t> seen;
-  for (const Team& c : w.teams) {
-    if (!is_club_team(c)) continue;
-    for (uint32_t idx : c.roster)
-      if (idx < w.players.size() && idx < w.dev.size() && w.dev[idx].present && seen.insert(idx).second)
-        (w.dev[idx].f[0] == 0 ? gks : others).push_back({-rating_of(w, idx, t), idx});
-  }
-  std::sort(gks.begin(), gks.end());
-  std::sort(others.begin(), others.end());
-  for (size_t k = 0; k < gks.size() && k < 2; ++k) tm.roster.push_back(gks[k].second);
-  for (size_t k = 0; k < others.size() && tm.roster.size() < 23; ++k) tm.roster.push_back(others[k].second);
-  return !tm.roster.empty();
-}
 
 }  // namespace
 
@@ -654,6 +633,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     if (!h || !a) continue;
     // A dismissed manager's club plays as a computer club's matches do (MatchSim_RunDay 0x141333B49): nothing of a match of his follows.
     const bool his_match = (h->user || a->user) && !w.job.dismissed;
+    if (his_match) exhibition_side_match(w, t, m, &R.unsupported);
     // After the user's match (0x1412FD680, sim thread) the CPU opponent's stamina is back at 100: probe 44 days 214,
     // 216 and 219, every opponent player below 100 the day before is at 100 the day after.
     // In a match of his national team the opponent's players who belong to his club are left out (0x1412FD680, static).
@@ -694,8 +674,6 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       }
       continue;
     }
-    for (const Team* side : {h, a})  // an exhibition side without a squad (see fill_exhibition_squad)
-      if (side->kind == 0x7B && side->roster.empty() && fill_exhibition_squad(w, t, *w.team_of(side->handle))) ++R.exhibition_squads_filled;
     block(Block::Match, m.record, [&] {
       const auto rw = w.reg_words.find(m.reg);  // 0x144ADC450
       const bool et_away = m.rules.leg == 1 && rw != w.reg_words.end() && (rw->second.w304 >> 6 & 1) &&
@@ -764,6 +742,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         }
     club_match = club_match || (!h->user && !a->user && h->kind != 0);
   }
+  exhibition_sides_leave(w);
 
   // The manager store's stop purge (0x1412F8780, ml/messages.h): MLScene_MatchDayPrep_StoreStatusDate runs it after MatchSim_RunDay, so before
   // every message of the user's match and of ML_DayDriver.
@@ -1264,6 +1243,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // ML_FameAwards_OnEvent runs just before it, in the same region.
   if (!august_step) popularity_awards_day(w, t);
   if (w.finance.loaded && !august_step) settle_user_finance(w, t, w.day);
+  old_boys_day(w, t);
   messages_driver_day(w);
   const uint32_t old_month = w.date >> 16 & 0xFF;
   const uint32_t old_date = w.date;
@@ -1366,6 +1346,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // ML_DayStep_Outer on the new date, after the competitions' day and before the fan count: the national squads, then the club ranking follows the season's results
   // on calendar event 0x20 (26 June, 29 December). A date with that event is always a stop, so only the step's end date can have it.
   national_squads_day(w, t.rating, &R.unsupported);
+  for (int64_t d = day_number(old_date) + 1; d <= day_number(w.date); ++d) exhibition_sides_day(w, t, date_from_day_number(d), &R.unsupported);
   if (calendar_has_event(w, 0x20, w.date)) rebuild_club_ranking(w);
   if (calendar_has_event(w, 0x2F, w.date)) post_message(w, new_message(msg::kReviewDone));
   accrue_step_income(w);

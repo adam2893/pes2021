@@ -76,9 +76,9 @@ uint8_t load_captain(const Team& t, const std::vector<Player>& players, const st
 // all-0xFF slots and no captain.
 FormationReport build_creation_formations(World& w, const FormationInput& in);
 
-// Team_AutoSelectLineup mode 3 on `t` (all 40 slots, match::auto_lineup_slots with context cap `cap`), then Lineup_FinaliseA from its
+// Team_AutoSelectLineup in context mode `mode` on `t` (all 40 slots, match::auto_lineup_slots with context cap `cap`), then Lineup_FinaliseA from its
 // current captain (match::lineup_captain). An empty roster is left as it is.
-void rebuild_team_lineup(const World& w, Team& t, const pes::team::RatingTables& rating, int cap);
+void rebuild_team_lineup(const World& w, Team& t, const pes::team::RatingTables& rating, int cap, int mode = pes::match::kLineupRebuild);
 // Team_AutoSelectLineup mode 1 (cap 0x17, Lineup_Context_Init) on the team's current slot map, then Lineup_FinaliseA's captain.
 void repair_team_lineup(const World& w, Team& t, const pes::team::RatingTables& rating);
 

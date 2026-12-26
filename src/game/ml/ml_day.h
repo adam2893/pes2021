@@ -859,7 +859,6 @@ struct DayReport {
   size_t cwc_created = 0;                // Club World Cup (reg 1) filed
   size_t bracket_fills = 0;              // knockout rounds whose winners went into the next round
   size_t contracts_released = 0;         // players whose contract ran out at this step (1 Sep / 1 Feb)
-  size_t exhibition_squads_filled = 0;   // exhibition sides given a squad before their simulated match (guess rule, ml_day.cpp fill_exhibition_squad)
   size_t cond_teams = 0, cond_players = 0;
   std::vector<PlayerEventPost> player_events;  // events posted by the daily roll (Block::Transfer)
   // A7 I2b: offers the generator queued, and offers to the user club the shared flush posted (run_day's flush, plus the T7 day's flush

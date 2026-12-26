@@ -74,6 +74,7 @@ add_library(pes_game STATIC
   src/game/ml/dev_pass.cpp
   src/game/ml/dev_phase.cpp
   src/game/ml/entry_table.cpp
+  src/game/ml/exhibition_sides.cpp
   src/game/ml/finance.cpp
   src/game/ml/fixture_records.cpp
   src/game/ml/initial_budgets.cpp

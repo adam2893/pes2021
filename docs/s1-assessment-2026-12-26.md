@@ -70,14 +70,14 @@ The match-engine session works in parallel on player movement (slice B). It need
 | Step | Package | Working hours | Depends on | What you can use afterwards |
 |---|---|---|---|---|
 | 1 | **A. Save files** (mandatory) | 4 to 6 | - | nothing to play yet; a career run by the program can be stopped, copied and carried on from a file |
-| 2 | **B. Career in the program** (mandatory) | 5 to 8 | A | **the first playable career:** in a terminal, without menus; your own matches are simulated |
-| 3 | **D. Build and tests** | 3 to 4 | - (after B, so that B's program is covered) | nothing new to play; the project builds on another computer |
+| 2 | **B. Career in the program** (mandatory) | 6 to 9 | A | **the first playable career:** in a terminal, without menus; your own matches are simulated |
+| 3 | **D. Build and tests** | 3 to 5 | - (after B, so that B's program is covered) | nothing new to play; the project builds on another computer |
 | 4 | **E. The four approximations**, one bounded look | 3 to 5, hard limit 5 | - | possibly a truer morale of your squad at the turn of a month; else nothing |
 | 5 | **C. Structure for interface and match engine** | 8 to 12 | A, the agreed interface with the match engine | nothing new to play; the UI stage can start |
 | 6 | **G. Close** | 2 to 3 | all | the same career, checked over long runs |
-| | **Sum** | **25 to 38** | | |
+| | **Sum** | **26 to 40** | | |
 
-**What the hours mean.** They are the assistant's own working hours with test runs, without pauses, usage limits, your reviews and time on the test machine. They come from the commit times of the last three stages: S1c (5 packages), S1d (7) and S1e (7) took 14.9, 14.7 and 15.6 working hours, spread over 19 to 33 hours of the clock, so one package of that size took 2 to 3 hours. A and D are counted as about two such packages, B as three, C as four with two integrations. By the same ratio of working hours to the clock S2 would take about two to four days. This is a projection, not a promise: S2 is a different kind of work from S1, and only package A will show whether the pace holds.
+**What the hours mean.** They are the assistant's own working hours with test runs, without pauses, usage limits, your reviews and time on the test machine. They come from the commit times of the last three stages: S1c (5 packages), S1d (7) and S1e (7) took 14.9, 14.7 and 15.6 working hours, spread over 19 to 33 hours of the clock, so one package of that size took 2 to 3 hours. A is counted as two such packages, B as three, D as one and a half, C as four, G as one; E has a fixed limit. By the same ratio of working hours to the clock S2 would take about one and a half to four days. This is a projection, not a promise: S2 is a different kind of work from S1, and only package A will show whether the pace holds.
 
 ### 6.2 The packages
 

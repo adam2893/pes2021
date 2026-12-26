@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-26",
-  "focus": "Review of the whole Master League work and of the proposed plan for the architecture stage (S2): saves on disk, a career inside the program, and a structure for menus and match engine to build on.",
+  "focus": "Review of the plan for the architecture stage (S2) by the project owner: save files, a career inside the program, and a structure for menus and match engine to build on. The simulation part of the Master League (S1) is closed.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -884,6 +884,11 @@
       "date": "2026-12-26",
       "title": "Unused story content found in the original",
       "text": "67 of the game's 205 story scenes can never appear, although 28 of them still have their dialogue. Two complete storylines, a star's long injury and the last weeks of a title race, are installed without any code that uses them. They are catalogued as an option for later and stay off in the faithful version."
+    },
+    {
+      "date": "2026-12-26",
+      "title": "The simulation part of the Master League (S1) is closed",
+      "text": "All career stages are finished within their documented limits: creation, daily simulation, transfers, news and story scenes, awards and the manager's career. On the main version all 198 tests pass and eleven test careers of five seasons repeat exactly. Next comes the review of the plan for saves on disk and a career that can be played in the program."
     }
   ],
   "roadmap": [
@@ -939,8 +944,8 @@
       "id": "S2",
       "name": "Architecture and integration",
       "status": "pending",
-      "summary": "Architecture and quality audit before the UI stage, and host integration: creating a career in the program itself, saving it to disk and resuming after a restart.",
-      "reviewed_at": "2026-12-23",
+      "summary": "Planned, waiting for approval: save files, a career that can be created and played by typed commands, a cleaner structure for the menus and the match engine, and one more look at four approximations.",
+      "reviewed_at": "2026-12-26",
       "track": "reconstruction"
     },
     {

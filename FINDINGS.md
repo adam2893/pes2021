@@ -9858,3 +9858,11 @@ Research for the user's ten questions. Each line names its class; "text only" me
 - **Located, not read:** player and stadium models (fmdl), packages (fpk), menu flow, films, sound. What they contain is a hypothesis until a sample is decoded.
 
 - Cross-platform: the scenes' tests were compared on both platforms. Everything else is Windows only: tables, texts and files of the installed game, where the PS4 reference has nothing to add (`ps4ref.py win` has no pair for 0x140F34EC0).
+
+## 2026-12-26 (session 149): S1E-8 merged, S1 closed
+
+- Branch `s1e8` merged into master (902a02ba; names refreshed in 82226b00) with the references ag8, fd9, ia2ag8 and mp2, approved by the user.
+- **Full pass on master 82226b00 (chain s149d, s149d_posts):** ctest 198 of 198, 0 skipped; main, idle, career defaults, resume and the three scripted careers equal to the references in every metric, log and state; the four careers with changes of post equal, uninterrupted and with a reload after every step; 0 missing competitions. **S1 is closed by this, on the user's condition.**
+- 30 minutes for the whole pass (13 and 17), against 58 for s149c: the machine was freer, and the eight manager careers now share two lanes evenly (17 minutes instead of 28). Same results, so the new order of work changes nothing.
+- `same_inputs.py` before and after the pass: all 1,378 program inputs identical. The name database counts as different every time, because the gate builds it without the signature columns that the names refresh adds. That errs on the safe side; to be tidied in S2, package D.
+- S1 being closed says nothing about equality of a whole career with the original: `docs/s1-assessment-2026-12-26.md`, sections 3 and 4.

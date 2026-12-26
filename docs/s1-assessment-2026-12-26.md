@@ -1,6 +1,6 @@
 # The Master League after S1: consolidated assessment and proposed S2 roadmap
 
-Written 2026-12-26 (session 149) at the user's order, after S1a to S1e, T7 and the popularity awards. **For review: S2 does not start before the user has approved section 6.** Open items: `docs/s1b-obligations.md`; evidence: FINDINGS and the closing reports named below. This report collects and judges; it adds no new claim.
+**S1 is formally closed since 2026-12-26** (full pass on master 82226b00, chain s149d: 198 of 198 tests, every career equal to its reference). Written the same day (session 149) at the user's order, after S1a to S1e, T7 and the popularity awards. **For review: S2 does not start before the user has approved section 6.** Open items: `docs/s1b-obligations.md`; evidence: FINDINGS and the closing reports named below. This report collects and judges; it adds no new claim.
 
 ## 1. In plain words
 

@@ -126,6 +126,54 @@ struct TalkView {
 TalkView talk_view(const World& w, TalkKind kind, size_t slot);
 std::vector<TalkView> talks(const World& w, TalkKind kind);
 
+// The manager and his posts.
+struct ManagerView {
+  uint32_t club = kNoTeam, nation = kNoTeam;
+  bool dismissed = false;
+  std::optional<int> league, place;  // of his club; a place once the table is known
+};
+ManagerView manager_view(const World& w);
+
+// Offers of a post, clubs first, in the order they came.
+struct PostsView {
+  struct Offer { uint32_t team = kNoTeam; Day until; bool nation = false, chosen = false; };
+  std::vector<Offer> offers;
+  struct Request { uint32_t club = kNoTeam; Day answer_on; };
+  std::optional<Request> request;  // the club he has asked himself
+};
+PostsView posts_view(const World& w);
+
+// Money in the game's units of 100.
+struct FinanceView {
+  int64_t transfer_budget = 0, salary_budget = 0, salary_free = 0;
+  uint32_t followers = 0;
+  struct Competition { int competition = 0; int64_t prize = 0, bonuses = 0, gate = 0; };
+  std::vector<Competition> competitions;  // this season's income
+  struct Transfer { uint32_t player = 0; int64_t amount = 0; };
+  std::vector<Transfer> transfers;
+};
+FinanceView finance_view(const World& w);
+
+struct ObjectiveView {
+  enum class State { Open = 1, Reached, Missed } state = State::Open;
+  int objective = 0;
+  std::optional<int> competition;
+};
+std::vector<ObjectiveView> objectives_view(const World& w);
+
+// The three scouts; empty when the career has none. The numbers of a scout's order are those of its command.
+struct ScoutView {
+  bool active = false, keeps_limits = false;
+  uint32_t group = 0, position = 0, region = 0, mode = 0;
+  struct Found { uint32_t player = 0; Day day; };
+  std::vector<Found> found;
+};
+std::vector<ScoutView> scouts_view(const World& w);
+
+// The players the manager's club has lent out.
+struct LentView { uint32_t player = 0, to = kNoTeam; Day until; };
+std::vector<LentView> lent_view(const World& w);
+
 // The player a stored reference names; nothing when it names none.
 std::optional<uint32_t> player_of(uint64_t ref);
 

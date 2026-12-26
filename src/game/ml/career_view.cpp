@@ -6,6 +6,7 @@
 #include "ml/career_values.h"
 #include "ml/date.h"
 #include "ml/ml_day_internal.h"
+#include "ml/objectives_cycle.h"
 #include "ml/user_offer.h"
 #include "ml/user_tracker.h"
 #include "scout/day_calendar.h"
@@ -185,6 +186,59 @@ TalkView talk_view(const World& w, TalkKind kind, size_t slot) {
 std::vector<TalkView> talks(const World& w, TalkKind kind) {
   std::vector<TalkView> out;
   for (size_t slot = 0; slot < w.deals.lists[size_t(kind)].size(); ++slot) out.push_back(talk_view(w, kind, slot));
+  return out;
+}
+
+ManagerView manager_view(const World& w) {
+  ManagerView v{w.manager_club, w.national_job, w.job.dismissed != 0, {}, {}};
+  if (const auto own = club_competitions(w); !own.empty()) {
+    v.league = own[0];
+    if (const int place = competition_place(w, own[0], w.manager_club); place >= 1 && place < kNoPlace) v.place = place;
+  }
+  return v;
+}
+
+PostsView posts_view(const World& w) {
+  const ManagerOffers& o = w.manager_offers;
+  PostsView v;
+  for (const auto* list : {&o.clubs, &o.nations})
+    for (const PostOffer& p : *list) v.offers.push_back({p.team, day_of(p.answer_by), list == &o.nations, p.team == o.chosen_club || p.team == o.chosen_nation});
+  if (o.request) v.request = {o.request->club, day_of(o.request->answer_on)};
+  return v;
+}
+
+FinanceView finance_view(const World& w) {
+  FinanceView v{w.finance.transfer, w.finance.wage, wage_headroom(w), w.followers.total, {}, {}};
+  for (const auto& e : w.finance.entries) if (e.reg >= 0) v.competitions.push_back({e.reg, e.prize, e.bonus, e.gate});
+  for (const auto& e : w.finance.ledger) if (const auto p = player_of(e.ref)) v.transfers.push_back({*p, e.amount});
+  return v;
+}
+
+std::vector<ObjectiveView> objectives_view(const World& w) {
+  std::vector<ObjectiveView> out;
+  for (size_t id = 0; id < objective_classes().judge.size(); ++id) {
+    const OwnerObjective& o = w.objectives[id];
+    if (o.state < OwnerObjective::Active || o.state > OwnerObjective::Failed) continue;
+    out.push_back({ObjectiveView::State(o.state), int(id), o.reg != 0xFFFF ? std::optional<int>(o.reg) : std::nullopt});
+  }
+  return out;
+}
+
+std::vector<ScoutView> scouts_view(const World& w) {
+  std::vector<ScoutView> out;
+  if (w.scout)
+    for (const pes::scout::ScoutRecord& r : w.scout->records) {
+      ScoutView v{uint8_t(r.w1c) != 0, (r.flags & 0x300) != 0, r.kind, r.position, r.flags & 0xFF, r.mode, {}};
+      for (const auto& e : r.slots) if (const auto p = player_of(e.ref)) v.found.push_back({*p, day_of(e.date)});
+      out.push_back(std::move(v));
+    }
+  return out;
+}
+
+std::vector<LentView> lent_view(const World& w) {
+  std::vector<LentView> out;
+  for (const ContractRef& r : w.deals.loaned_out)
+    if (const Contract* c = find_contract(w.deals.station, r.id); c && c->serial == r.serial) out.push_back({c->player, c->buyer, day_of(c->loan_date)});
   return out;
 }
 

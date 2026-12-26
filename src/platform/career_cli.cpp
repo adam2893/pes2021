@@ -788,15 +788,13 @@ class Program {
 
   void status(const Line&) {
     const World& w = world();
-    std::printf("%s  %s, manager of %s\n", date_text(w.date).c_str(), manager_.c_str(), names_->team(w.manager_club).c_str());
-    if (w.national_job != kNoTeam) std::printf("  and of %s\n", names_->team(w.national_job).c_str());
+    const view::ManagerView m = view::manager_view(w);
+    std::printf("%s  %s, manager of %s\n", date_text(w.date).c_str(), manager_.c_str(), names_->team(m.club).c_str());
+    if (m.nation != kNoTeam) std::printf("  and of %s\n", names_->team(m.nation).c_str());
     if (!club()) return;
-    const auto own = view::club_competitions(world());
-    if (!own.empty()) {
-      const int place = competition_place(w, own[0], club()->handle);
-      std::printf("  %s%s\n", names_->competition(own[0]).c_str(), place >= 1 && place < kNoPlace ? (", place " + std::to_string(place)).c_str() : "");
-    }
-    std::printf("  transfer budget %s, salaries: %s free of %s\n", money_text(w.finance.transfer).c_str(), money_text(wage_headroom(w)).c_str(), money_text(w.finance.wage).c_str());
+    if (m.league) std::printf("  %s%s\n", names_->competition(*m.league).c_str(), m.place ? (", place " + std::to_string(*m.place)).c_str() : "");
+    const view::FinanceView f = view::finance_view(w);
+    std::printf("  transfer budget %s, salaries: %s free of %s\n", money_text(f.transfer_budget).c_str(), money_text(f.salary_free).c_str(), money_text(f.salary_budget).c_str());
     std::printf("  squad %zu players, transfer window %s, talks %zu\n", club()->roster.size(), view::calendar_view(w).transfer_window ? "open" : "closed", all_talks().size());
     const auto ahead = view::manager_matches(w, false);
     if (!ahead.empty()) std::printf("  next match: %s\n", match_line(ahead.front()).c_str());
@@ -819,9 +817,8 @@ class Program {
                   p.morale, money_text(p.salary).c_str(), date_text(p.contract_until).c_str(), notes.c_str());
     }
     if (l.words.empty())
-      for (const ContractRef& r : w.deals.loaned_out)
-        if (const Contract* c = find_contract(w.deals.station, r.id); c && c->serial == r.serial)
-          std::printf("  lent: %s to %s until %s\n", player(c->player).c_str(), names_->team(c->buyer).c_str(), date_text(c->loan_date).c_str());
+      for (const view::LentView& v : view::lent_view(w))
+        std::printf("  lent: %s to %s until %s\n", player(v.player).c_str(), names_->team(v.to).c_str(), date_text(v.until).c_str());
   }
 
   void show_player(const Line& l) {
@@ -897,28 +894,23 @@ class Program {
   }
 
   void finances(const Line&) {
-    const World& w = world();
-    const auto& f = w.finance;
-    std::printf("  transfer budget %s\n  salary budget   %s, of it free %s\n  followers       %u\n", money_text(f.transfer).c_str(), money_text(f.wage).c_str(),
-                money_text(wage_headroom(w)).c_str(), w.followers.total);
-    for (const auto& e : f.entries)
-      if (e.reg >= 0) std::printf("  %-32s prize %s, bonuses %s, gate %s\n", names_->competition(e.reg).c_str(), money_text(e.prize).c_str(), money_text(e.bonus).c_str(), money_text(e.gate).c_str());
-    for (const auto& e : f.ledger)
-      if (const auto p = view::player_of(e.ref)) std::printf("  transfer: %s %s\n", player(*p).c_str(), money_text(e.amount).c_str());
+    const view::FinanceView f = view::finance_view(world());
+    std::printf("  transfer budget %s\n  salary budget   %s, of it free %s\n  followers       %u\n", money_text(f.transfer_budget).c_str(), money_text(f.salary_budget).c_str(),
+                money_text(f.salary_free).c_str(), f.followers);
+    for (const auto& c : f.competitions)
+      std::printf("  %-32s prize %s, bonuses %s, gate %s\n", names_->competition(c.competition).c_str(), money_text(c.prize).c_str(), money_text(c.bonuses).c_str(), money_text(c.gate).c_str());
+    for (const auto& t : f.transfers) std::printf("  transfer: %s %s\n", player(t.player).c_str(), money_text(t.amount).c_str());
   }
 
   void objectives(const Line&) {
     static constexpr const char* kStates[] = {"", "open", "reached", "missed"};
-    const World& w = world();
-    bool any = false;
-    for (size_t id = 0; id < objective_classes().judge.size(); ++id) {
-      const OwnerObjective& o = w.objectives[id];
-      if (o.state < 1 || o.state > 3) continue;
-      any = true;
-      const char* name = objective_classes().judge[id].name;
-      std::printf("  %-8s %s%s\n", kStates[o.state], name ? name : ("objective " + std::to_string(id)).c_str(), o.reg != 0xFFFF ? (", " + names_->competition(o.reg)).c_str() : "");
+    const auto all = view::objectives_view(world());
+    for (const view::ObjectiveView& o : all) {
+      const char* name = objective_classes().judge[size_t(o.objective)].name;
+      std::printf("  %-8s %s%s\n", kStates[int(o.state)], name ? name : ("objective " + std::to_string(o.objective)).c_str(),
+                  o.competition ? (", " + names_->competition(*o.competition)).c_str() : "");
     }
-    if (!any) std::printf("  none\n");
+    if (all.empty()) std::printf("  none\n");
   }
 
   void offers(const Line&) {
@@ -1100,14 +1092,14 @@ class Program {
                                            "europe", "brazil", "argentina", "chile", "colombia", "southamerica", "", "centralamerica", "china", "thailand", "asia", "africa"};
 
   void scouts(const Line&) {
-    if (!world().scout) throw Refused("this career has no scouts");
-    for (size_t k = 0; k < 3; ++k) {
-      const pes::scout::ScoutRecord& r = world().scout->records[k];
-      const uint32_t area = r.flags & 0xFF;
-      std::printf("  scout %zu %s  group=%s position=%s area=%s by=%s budget=%s\n", k + 1, uint8_t(r.w1c) ? "on " : "off", r.kind < 6 ? kGroups[r.kind] : "?",
-                  r.position < 13 ? kPositions[r.position] : "any", area < std::size(kRegions) ? kRegions[area] : "?", r.mode < 6 ? kModes[r.mode] : "?",
-                  r.flags & 0x300 ? "keep" : "ignore");
-      for (const auto& e : r.slots) if (const auto p = view::player_of(e.ref)) std::printf("     found %s  %s\n", date_text(e.date).c_str(), player_line(*p).c_str());
+    const auto all = view::scouts_view(world());
+    if (all.empty()) throw Refused("this career has no scouts");
+    for (size_t k = 0; k < all.size(); ++k) {
+      const view::ScoutView& v = all[k];
+      std::printf("  scout %zu %s  group=%s position=%s area=%s by=%s budget=%s\n", k + 1, v.active ? "on " : "off", v.group < 6 ? kGroups[v.group] : "?",
+                  v.position < 13 ? kPositions[v.position] : "any", v.region < std::size(kRegions) ? kRegions[v.region] : "?", v.mode < 6 ? kModes[v.mode] : "?",
+                  v.keeps_limits ? "keep" : "ignore");
+      for (const auto& f : v.found) std::printf("     found %s  %s\n", date_text(f.day).c_str(), player_line(f.player).c_str());
     }
   }
 
@@ -1168,13 +1160,11 @@ class Program {
   }
 
   void jobs(const Line&) {
-    const ManagerOffers& o = world().manager_offers;
-    for (const auto* list : {&o.clubs, &o.nations})
-      for (const PostOffer& p : *list)
-        std::printf("  %-6u %-26s until %s%s\n", view::team_id(p.team), names_->team(p.team).c_str(), date_text(p.answer_by).c_str(),
-                    p.team == o.chosen_club || p.team == o.chosen_nation ? "  chosen" : "");
-    if (o.clubs.empty() && o.nations.empty()) std::printf("  no offers\n");
-    if (o.request) std::printf("  you asked %s; the answer comes on %s\n", names_->team(o.request->club).c_str(), date_text(o.request->answer_on).c_str());
+    const view::PostsView v = view::posts_view(world());
+    for (const auto& o : v.offers)
+      std::printf("  %-6u %-26s until %s%s\n", view::team_id(o.team), names_->team(o.team).c_str(), date_text(o.until).c_str(), o.chosen ? "  chosen" : "");
+    if (v.offers.empty()) std::printf("  no offers\n");
+    if (v.request) std::printf("  you asked %s; the answer comes on %s\n", names_->team(v.request->club).c_str(), date_text(v.request->answer_on).c_str());
   }
 
   void take(const Line& l) {

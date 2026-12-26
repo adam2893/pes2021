@@ -211,9 +211,9 @@ def follow(port: Port, blocks: list[bytearray], prefix: str) -> tuple[int, int]:
 
 def main() -> None:
     if len(sys.argv) < 2: sys.exit(__doc__)
-    root = os.path.join(os.environ.get('PES_PRIVATE', 'private-reference'), 'me')
-    squads, collision = os.path.join(root, 'follow', 'squads.bin'), os.path.join(root, 'collision')
-    prefixes = sys.argv[2:] or [os.path.join(root, 'lab', 'sk3_01', 'me_sk3_01_201827_m1')]
+    root = os.environ.get('PES_PRIVATE', 'private-reference')  # whole names below: src/tools/same_inputs.py hashes the folders they name
+    squads, collision = os.path.join(root, 'me/follow/squads.bin'), os.path.join(root, 'me/collision')
+    prefixes = sys.argv[2:] or [os.path.join(root, 'me/lab/sk3_01/me_sk3_01_201827_m1')]
     if not os.path.exists(squads) or not os.path.exists(prefixes[0] + '_000.bin.gz'):
         print('SKIP: no recordings in', root)
         sys.exit(77)

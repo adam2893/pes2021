@@ -13,7 +13,7 @@ The plan is `pes-workflow-guide-v5.md` (section 18: status, gates, Mac-first rul
 - `src/engine/` and `src/game/` contain no platform headers or Windows types and never use raw executable addresses as data, keys or lookups; addresses are allowed as provenance in comments, docs, RE tools and probe scripts (2026-12-01).
 - Third-party code is read, not copied, unless its licence allows it. `sider7-master`: treat as MIT with attribution (2026-12-01, guide 9.3). `pes-file-tools-master`: no licence.
 - Probe files reach the VM only through `src/tools/vm/push_probe.sh <dir>`, which runs the mandatory cdb lint (`src/tools/vm/cdb_lint.py`) and copies nothing on a finding (2026-12-20).
-- At most two heavy jobs at once on this Mac (16 GB; 2026-11-28): start a second only with `memory_pressure` >= 40% free, stop it below 25%. Never two Ghidra runs. Builds `-j2`. Long jobs carry a `timeout` and report by background notification; no recurring cron wake-ups.
+- At most two heavy jobs at once on this Mac, counted over all sessions (16 GB; 2026-11-28, 2026-12-26): start a second only with `memory_pressure` >= 40% free, stop it below 25%. Never two Ghidra runs. Builds `-j2`. Long jobs carry a `timeout` and report by background notification; no recurring cron wake-ups.
 
 ## Cross-platform static research (2026-12-11, 2026-12-14; guide v5 18.13, 8.1)
 
@@ -43,7 +43,7 @@ The plan is `pes-workflow-guide-v5.md` (section 18: status, gates, Mac-first rul
 - Distinguish static analysis, oracle equivalence, independent game captures, chained replay and multi-season verification. Never change a test expectation or baseline only to fit an implementation; baseline changes need game evidence, earliest-divergence attribution and the user's approval. Report passed, failed and skipped tests separately; required gates never skip silently. Reproduce a suspected pre-existing regression on an earlier revision before calling it unrelated.
 - Production code never depends on dumps, oracle outputs, debugger snapshots or running the original executable. Research and emulation tools stay fail closed: never substitute missing memory or dependencies with invented values.
 - Keep the progress inventory current: research, native implementation, verification, residual obligations and deferred work kept apart.
-- Focused tests while developing; the full `gates.sh` (and the fresh-career run) once per integration, on an unchanged tree; after each gate run `gate_record.py` into `docs/verification-log.tsv` in the integration commit.
+- Focused tests while developing; the full `gates.sh` (and the fresh-career run) once per integration, on an unchanged tree; after each gate run `gate_record.py` into `docs/verification-log.tsv` in the integration commit. After every merge: `src/tools/light_checks.sh`, and the full pass again unless `src/tools/same_inputs.py compare` proves every relevant input identical to a green pass (2026-12-26; never by judgement).
 
 ## Production engineering
 

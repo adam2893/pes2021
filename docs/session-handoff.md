@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (gates.sh default, ag7, with fd8, ia2ag7 and mp1, or the names section 5 gives; every earlier reference is kept as history). S1a to S1e and T7 are closed. Then resume at section 1 "NEXT (session 149)" and the queue in section 2.
+Check the repo, branch, worktree state and the current baseline (gates.sh default, ag8, with fd9, ia2ag8 and mp2, or the names section 5 gives; every earlier reference is kept as history). S1a to S1e and T7 are closed. Then resume at section 1 "NEXT (session 149)" and the queue in section 2.
 
 Binding decisions: docs/user-decisions.md. Open obligations by milestone and limits: docs/s1b-obligations.md (its archive holds nothing open). Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
 
@@ -32,8 +32,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 149):** **S1E-8, popularity awards, is finished on branch `s1e8`** (code 9eab5ac) and waits for the user: new references (ag8, fd9, ia2ag8, mp2 from chain s149c and s149c_posts) and the merge. Every change of a reference is attributed (FINDINGS "S1E-8, full chain and cause of every change"; `private-reference/s1e8/parts.sh`). It also corrects an older fault: the step's income uses the fan count of the step before.
-  With it: `docs/s1-assessment-2026-12-26.md` (on the branch; the whole Master League work, kinds of evidence, gaps, proposed S2 roadmap) for the user's review. **No substantial S2 work before that.**
+- **NEXT (session 149):** S1E-8 (popularity awards) is approved and merged; the references ag8, fd9, ia2ag8 and mp2 are in force. The full pass on master and the closing of S1 follow (section 8 has the last result). Then the user reviews `docs/s1-assessment-2026-12-26.md` with the roadmap of S2. **S2 begins only after the user's approval.**
+  After every merge: `src/tools/light_checks.sh <tree>`; the full pass again unless `src/tools/same_inputs.py compare` proves all inputs identical.
 - **S1e closed (2026-12-26; integration 2 merged as 332e03d, chain s149a on master equal to the approved references):** offers, change of club, national team beside the club, end of a post, dismissal, coach market. Report with limits: `docs/s1e-closure-report.md`; what a change of post does to every part of the career: `docs/s1e-inventory.md` section 7; tools and notes: `private-reference/s1e/notes.md`.
   Scripted careers with changes of post: `PES_AUDIT_POSTS`, `src/game/ml/manager_automation.h` (policy, not game behaviour). A dismissal at runtime stays a verification obligation (S1E-6).
 - **S1d closed (2026-12-25; integration 2 merged, full chain on master green, closing approved by the user on that condition):** 57 of 88 kinds of message, 104 of 205 story scenes with their effects, awards, players of the year, mail and scene texts. Report with limits and evidence kinds: `docs/s1d-closure-report.md`; accounting of all scenes: `docs/s1d-inventory.md`.
@@ -42,7 +42,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
   Evidence: FINDINGS "Session 146" entries, with the first difference per commit and its proved cause; what stays unverified against the running game: queue row 34 of `docs/vm-capture-queue.md`.
 - **T7 closed (2026-12-23; approved, merged, full chain after the merge green):** the computer clubs' original transfer search is the default of a career (`ml::career_options`). Accepted limits and what stays unverified: `docs/t7-checklist.md` sections 2 and 6.
   Ten random courses lie as close to the captured games as our own courses lie to each other (15 % against 12 % of the varying measures outside; the old default model 83 %). FINDINGS "T7 items W3, W1, J2 and A3" and "T7 items W2, W4 to W7".
-- **Milestone:** S1a, S1b, T7, S1c, S1d and S1e closed; next S1E-8, then the assessment and S2 (after review). **S1b is formally accepted and closed** (2026-12-23, `docs/s1b-closure-report.md` section 9); reopen it only for a concrete finding that blocks acceptance. Open items by milestone: `docs/s1b-obligations.md`.
+- **Milestone:** S1a, S1b, T7, S1c, S1d and S1e closed; S1E-8 merged; S2 after the review of its roadmap. **S1b is formally accepted and closed** (2026-12-23, `docs/s1b-closure-report.md` section 9); reopen it only for a concrete finding that blocks acceptance. Open items by milestone: `docs/s1b-obligations.md`.
 - **Checks done at the acceptance:** private backup repaired and pushed; emulator evidence compared with the running game's data, no S1b evidence affected (FINDINGS "S1b acceptance: emulator evidence check").
 - `pes_host --ml-days` starts only from a memory dump, which has no scout state; new careers are created by library code and the audits (HOST-1, S2).
 
@@ -51,8 +51,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **After the user's approval of S1E-8:** `promote_s1c.sh s149c ag8 fd9 ia2ag8`, the four careers as mp2, provenance entry; names refresh; merge `s1e8` into master, push, chain and `posts.sh` on master; move row S1E-8 into the register's archive.
-   Then the user's answer to the S2 roadmap. Write to the match-engine session before every push to master and before a full chain.
+1. **S2 after the user's approval of its roadmap** (`docs/s1-assessment-2026-12-26.md`). Before package C: the shared specification with the match-engine session. Write to that session before every push to master and before a full pass; at most two heavy jobs over both sessions.
 2. **VM queue row 34** when the machine is free: an exchange deal both ways, a renewal of eight or more rounds, the purchase of a short-loaned player.
 3. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
 
@@ -72,14 +71,15 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- **Open now:** references ag8 / fd9 / ia2ag8 / mp2 and the merge of `s1e8`; the four questions in section 7 of `docs/s1-assessment-2026-12-26.md`.
+- **Open now:** the roadmap of S2 in `docs/s1-assessment-2026-12-26.md` (preliminary positions on its four questions: `docs/user-decisions.md`, 2026-12-26).
 - **Match engine:** moving the name proposals and findings of `docs/me/` into `db/seeds` and FINDINGS.md; whether the classifier of relocated functions may admit `atan2f` and indirect jumps (two functions wait for it).
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
 
 - Save v38 on master (accepted by the user 2026-12-26). **Older versions are refused, not converted**; no user save exists yet; reading and converting old saves and files on disk are mandatory in S2 (HOST-2). A career cannot be saved while a story scene waits. Version history: `world_save.h`.
-- **Current baselines (search on, the career default; approved 2026-12-26, chain s148d, read-only):** ag7 (main and idle audit), fd8 (career defaults), ia2ag7 (mixed, mixed_retry, loan_buy), mp1 (four careers with changes of post). Chain: `run_s1c.sh <tag> ag7 fd8 ia2ag7` in `gate125`, then `posts.sh <tag>_posts <tree> <remediation>/mp1`.
+- **Current baselines (search on, the career default; approved 2026-12-26, chain s149c, read-only):** ag8 (main and idle audit), fd9 (career defaults), ia2ag8 (mixed, mixed_retry, loan_buy), mp2 (four careers with changes of post). Chain: `run_s1c.sh <tag> ag8 fd9 ia2ag8` in `gate125`, then `posts.sh <tag>_posts <tree> <remediation>/mp2`.
+- S1e integration 2 (chain s148d, read-only): ag7, fd8, ia2ag7, mp1.
 - S1e integration 1 (chain s148a, read-only): ag6, fd7, ia2ag6.
 - S1d integration 2 (chain s147r, read-only): ag5, fd6, ia2ag5.
 - S1d integration 1 (chain s147p, read-only): ag4, fd5, ia2ag4.
@@ -96,15 +96,13 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
+- Session 149, after session 148 (2026-12-26, evening): **S1E-8 approved** (ag8, fd9, ia2ag8, mp2; merge; S1 closes if the full pass on master is green); a second full pass only left out on proof by hashes; shared specification between Master League and match engine; short original quotes allowed in public; preliminary positions on S2, which begins only after approval.
 - Session 149, after session 148 (2026-12-26): **S1e integration 2 approved and S1e closed**: ag7, fd8, ia2ag7, mp1; save v38; HOST-2 mandatory in S2; S1E-8 at once; register reconciled; then the assessment; no substantial S2 work before its review.
 - Session 148 (2026-12-25): **S1e integration 1 approved** (references ag6, fd7, ia2ag6; save v37; merge); packages E, F and G without further approval between them; requirements for integration 2 and the closing report in the register.
 - Session 147 (2026-12-25): **S1d integration 2 approved**: references ag5, fd6, ia2ag5; merge; first answer to scenes as a policy of automatic runs only; save v36; accounting of the 205 scenes; closing of S1d if the chain on master is green; then the plan for S1e, automation first.
 - Session 147 (2026-12-24): **S1d integration 1 approved**: references ag4, fd5 and ia2ag4, merge up to 2efec74, chain on master after it. Package D stays out until its own requirements hold; its open comparisons and the star-player wage term are to be examined; related work in batches, no unnecessary full chains.
 - Session 147 (2026-12-24): **S1d plan approved**, with its rules in `docs/s1d-plan.md` section 6.
 - Session 147 (2026-12-24): **S1c accepted**: references ag3, fd4 and ia2ag3, merge of `s1c-user`, the four kept items, closure after the green chain on master.
-- Session 146 (2026-12-23, night): **standing approvals for that night**: packages C to E, both combined integrations and a formal close if every criterion holds; no VM, no scope growth, nothing destructive, no S1d gameplay merge. The first integration was done under it; the period has ended.
-- Session 145 (2026-12-23): **S1c plan approved** with its working rules (plan section 6): search-on references only, emulator agreement closes rules no capture shows, no workarounds for Football Life 2027, no parallel agents, one question per combined run.
-- Session 145 (2026-12-23): S1b accepted; T7 approved in full with three accepted limits; VM shared with the match engine; offline evidence before manual probes.
 
 ## 7. Repository, branch, worktrees
 
@@ -133,6 +131,5 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 - **Branch `s1e8` at 9eab5ac, chain s149c (2026-12-26, session 149, after session 148):** ctest 198/198, 0 skipped; resume equal, 0 missing competitions, inputs unchanged; main, idle, career defaults and scripted runs DIFF against ag7, fd8, ia2ag7, first difference per part proved, with all parts off every reference repeated; four manager careers (`s149c_posts`) equal with a reload after every step, DIFF against mp1 for the same proved cause.
 - **Master 332e03d after S1e integration 2, chain s149a (2026-12-26, session 149, after session 148):** ctest 197/197, 0 skipped; main and idle SAME as ag7, career defaults and resume SAME as fd8, scripted runs SAME as ia2ag7, 0 missing competitions, inputs unchanged. The four careers with changes of post SAME as mp1, also with a reload after every step.
-- **Branch `s1e` at 27aff5d, chain s148d (2026-12-26, session 148, after session 147):** ctest 197/197, 0 skipped; resume equal, 0 missing competitions, inputs unchanged; main, idle, career defaults and scripted runs DIFF against ag6, fd7, ia2ag6, first difference per part proved by eleven variants; four careers with changes of post, resumed after every step equal.
 - **Branch `worktree-match-engine` with slice A and master 75dd5a3, gate me3 on afd5070 (2026-12-25):** ctest 190/190, 0 skipped; main and idle SAME as ag5, career defaults and resume SAME as fd6, inputs unchanged. Scripted runs not repeated: the branch changes no code that a career uses.
 - Chain script: `private-reference/remediation/run_s1c.sh <tag> <ag> <fd> <ia2ag>` (about 20 minutes; copy `db/functions.sqlite` into `gate125` first).

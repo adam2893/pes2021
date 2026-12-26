@@ -10,18 +10,16 @@ Rules: an item gets a row when it is found and leaves this file, into the archiv
 
 | Id | Item | Effect | Evidence | State |
 |---|---|---|---|---|
-| (none) | S1 is closed (2026-12-26); S2 waits for the user's approval of its roadmap | | | |
+| S2-B | A career played by typed commands (HOST-1, HOST-3) | the first career a person can play in the program | tests of the port; static reading of the refusals and of the training and scouting menus | written, being tested; closes with the user's own test |
 
 ## 2. S2: architecture, quality, host integration
 
-Before the interface stage. **HOST-2 is mandatory** (user, 2026-12-26).
+Before the interface stage; packages and acceptance: `docs/s1-assessment-2026-12-26.md` section 6. Package A (HOST-2, HOST-4) is done; the limits it leaves are the rows S2-L1 to S2-L3 in section 6.
 
 | Id | Item | Effect today |
 |---|---|---|
 | HOST-1 | The program cannot create a career: `pes_host --ml-days` starts only from a memory capture; new careers come from library code used by the checks | nobody can start a career in the program |
-| **HOST-2** | **Physical save files, restart rules, reading and converting older saves (today version 38 refuses every other), saving in the middle of a day** | no career can be kept; every change of format ends the careers of testers |
 | HOST-3 | The message when a story scene waits and saving is refused (the original does not offer saving there either: runtime) | text only |
-| HOST-4 | Loading a career in the running program against loading after a restart: only the second is modelled, and neither is compared with the original's save and load beyond the user's negotiations (probe 98) | generators and the clubs' search layers may differ after a load |
 | FL27-1 | Formats of community databases that the original has no dates or draw for (Football Life 2027: regs 3 and 5 as one group of 36, reg 34 with 12 groups, regs 30, 54, 115, 122, 166, 167); reported in `DayReport::unsupported` | those competitions are not played; needs an extension layer |
 | S1E-3 | At a change of club the original changes records of the profile outside the career (S2) and clears the store of a digest screen, EditData +0x1836AB8 (UI) | none in the career |
 
@@ -44,7 +42,8 @@ The engineering items of S2 are in the guide, 18.2a, and in the proposed roadmap
 | S131-3 | Setting for salary and currency display | display only |
 | S131-5 | The settings screen must leave the current day's stop as decided before the change | none until the screen exists |
 | UI-T1 | How the menus edit the terms of an offer, and which clubs the request menu lists (`menu::TeamSelectRequestML`): the rules behind the commands are in the port, the menus' own limits are not read | scripted users give terms directly |
-| UI-R1 | **Choice of the renderer (user, 2026-12-26):** a bounded technical evaluation of bgfx against the GPU API of SDL3, for Windows, macOS, Linux, Steam Deck, Android and iOS, before any graphics development. Until then only guide 10.2, rule 7 applies | none |
+| UI-R1 | **Choice of the renderer (user, 2026-12-26):** a bounded technical evaluation of bgfx against the GPU API of SDL3, for Windows, macOS, Linux, Steam Deck, Android and iOS, before any graphics development. Until then only guide 10.2, rule 7 applies. The comparison includes whether the shaders of the user's own game files can be translated at run time | none |
+| UI-R2 | **Study of the original's graphics (user, 2026-12-26):** rules, tools, verification and the first capture test in `docs/presentation-plan.md` | none; planning only |
 | T7-L3 | No full career has been played by a person with the port | the first one in the host |
 
 ## 4. Match engine
@@ -86,6 +85,9 @@ Approximations are rules of ours. They have no milestone yet; the assessment pro
 | S1D-6 | A signing forced by a retirement of 30 June carries 1 July | length of that one contract |
 | S1D-12 | On dates passed without a stop three groups of rules run once per stop, not per date | none known |
 | S1E-5 | A career loaded from a capture does not know agreed coach moves, open offers to the manager, his own request and the user's tracker entries; the port's saves hold them | captures only |
+| S2-L1 | Files of a career are written on POSIX systems only (tested on macOS); on Windows the build stops with a message until its storage is written | platform work before a Windows build |
+| S2-L2 | A save survives a killed program and a refused write (tested); a power cut is not tested and depends on the disk's flush | storage |
+| S2-L3 | A career loaded in the running program keeps the generators, the marks of the season's objectives and the renewal table, as read in the original (static; optional capture: queue row 35) | static |
 
 ## 7. Optional research
 
@@ -114,4 +116,12 @@ Slice A (ball contacts and kicks) is accepted within its scope (`docs/me/slice-a
 
 ## 9. Save format: rules for new World fields
 
-Host save `src/game/ml/world_save.{h,cpp}`: `save_career` keeps the persistent state (a new process starts its generators, renewal table and search layers as after a restart), `save_session` keeps everything. A new World field needs three places: `world_state.h` (hash, size guards), the loader, `world_save.cpp` with `kWorldSaveVersion` raised and its line in the version history (`world_save.h`). Version 38 is accepted (user, 2026-12-26). Every other version is refused until HOST-2 is done; no player's save exists yet.
+Host save `src/game/ml/world_save.{h,cpp}`: `save_career` keeps the persistent state (a new process starts its generators, renewal table and search layers as after a restart), `save_session` keeps everything. A new World field needs three places: `world_state.h` (hash, size guards), the loader, `world_save.cpp` with `kWorldSaveVersion` raised and its line in the version history (`world_save.h`). Version 38 is accepted (user, 2026-12-26) and the oldest that loads. **From it on every version must load in every later one:** the four steps for a change of the format stand in `world_save.h`; `world_save_versions_test` and `career_samples_test` ask for a stored sample of every version. Files and slots: `src/game/ml/save_slots.h`.
+
+## 10. Placeholders
+
+Parts that stand in for something not yet reconstructed (guide 18.15). They are named as placeholders in the program and never counted as reconstructed. A milestone does not close while a placeholder it should have replaced is still here.
+
+| Id | Placeholder | Stands in for | Removed by |
+|---|---|---|---|
+| PH-1 | The manager's own matches are decided by the reconstructed simulation of results, as between two computer clubs; the simulation itself is verified, its use for the manager's matches is ours | a played match | match engine, slice E; from MD1 on step by step |

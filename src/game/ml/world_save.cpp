@@ -83,6 +83,7 @@ struct In {
   const uint8_t* p;
   const uint8_t* e;
   bool session = false;
+  uint32_t version = kWorldSaveVersion;  // of the save being read
   void need(uint64_t n) const { if (n > uint64_t(e - p)) fail("truncated"); }
   template <class T> void prim(T& x) {
     need(sizeof(T));
@@ -103,6 +104,11 @@ struct In {
 template <class A, class T> void f(A& a, T& x) {
   static_assert(std::is_integral_v<T>, "a saved field without an io function");
   a.prim(x);
+}
+// A field that the format has had since version N: an older save leaves it as it is.
+template <uint32_t N, class A, class T> void since(A& a, T& x) {
+  if constexpr (A::reading) { if (a.version < N) return; }
+  f(a, x);
 }
 template <class A, class T, size_t N> void f(A& a, std::array<T, N>& v) { for (T& x : v) f(a, x); }
 template <class A, class K, class V> void f(A& a, std::pair<K, V>& v) { f(a, v.first); f(a, v.second); }
@@ -311,7 +317,7 @@ WorldSave load_world(const std::vector<uint8_t>& bytes) {
   In in{bytes.data() + sizeof kMagic, bytes.data() + head};
   uint32_t version = 0;
   in.prim(version);
-  if (version != kWorldSaveVersion) fail("unsupported version");
+  if (version < kOldestWorldSave || version > kWorldSaveVersion) fail("unsupported version");
   const uint8_t* payload = bytes.data() + head;
   const size_t n = bytes.size() - head - tail;
   In sum_in{payload + n, payload + n + tail};
@@ -320,6 +326,7 @@ WorldSave load_world(const std::vector<uint8_t>& bytes) {
   if (sum != fnv(payload, n)) fail("checksum mismatch");
   WorldSave s;
   In body{payload, payload + n};
+  body.version = version;
   uint8_t k = 0;
   body.prim(k);
   if (k != uint8_t(SaveKind::Career) && k != uint8_t(SaveKind::SessionSnapshot)) fail("unknown save kind");
@@ -333,6 +340,12 @@ WorldSave load_world(const std::vector<uint8_t>& bytes) {
     if (p.f148 & 0xFF00u) fail("player f148 holds the +0x149 byte");
   }
   return s;
+}
+
+void keep_process_state(const World& running, World& loaded) {
+  loaded.objective_latch = running.objective_latch;
+  loaded.renew_thr = running.renew_thr;
+  loaded.renew_thr_set = running.renew_thr_set;
 }
 
 }  // namespace pes::ml

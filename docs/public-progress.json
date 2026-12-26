@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-26",
-  "focus": "Review of the plan for the architecture stage (S2) by the project owner: save files, a career inside the program, and a structure for menus and match engine to build on. The simulation part of the Master League (S1) is closed.",
+  "focus": "Architecture stage (S2), approved in full on 26 December 2026. Save files are done: a career can be kept on disk and carried on after a restart. In work: a career that is created and played by typed commands. The simulation part of the Master League (S1) is closed.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -270,19 +270,19 @@
     {
       "name": "Career persistence",
       "status": "mixed",
-      "text": "Native simulation save and resume are implemented and regression-tested, including pending negotiations. Full original menu integration and remaining lifecycle coverage are outstanding.",
-      "why": "Native saves preserve simulation state and pending negotiations, with save/reload regression checks. This establishes persistence for the reconstructed host format, not full compatibility with original game saves or original menu integration. Remaining lifecycle coverage is still open.",
-      "implemented": "Native save and resume of the whole simulation state, including pending negotiations and offers.",
-      "static": "Not applicable: the native save format is the project's own.",
-      "runtime": "Fresh-career audits save and resume at every step and must reproduce the same state (host consistency).",
-      "uncertainties": "Compatibility with original game saves and original menu integration.",
+      "text": "Careers are kept in numbered save files and carried on after a restart, including pending negotiations and the hours of a transfer deadline day. Ten test careers were saved at every stop and continued in another process without a difference. The menus are outstanding.",
+      "why": "The save files are the project's own format, tested on macOS only. Original save files cannot be read, and the original's menus are not rebuilt.",
+      "implemented": "Numbered save files with the save before the last one, a check against damage, writes that never leave half a file, and a rule that later versions must read older saves. A career loaded while the program runs keeps what the original keeps.",
+      "static": "What the original keeps when a second career is loaded without a restart was read in its code; it is not yet compared with the running game.",
+      "runtime": "Ten test careers of up to five seasons, saved at every stop and continued in a new process: every state equal (comparison of the port with itself).",
+      "uncertainties": "Original save files; a power cut during saving; Windows, where writing files is not built yet.",
       "blocked": "",
-      "next": "With the UI stage.",
+      "next": "Save and load as commands of the playable career, later as menus.",
       "verification": [
         "resume",
         "regression"
       ],
-      "reviewed_at": "2026-12-22"
+      "reviewed_at": "2026-12-26"
     },
     {
       "name": "Cross-platform research",
@@ -433,9 +433,12 @@
   ],
   "left": [
     {
-      "group": "In review: plan for the architecture stage (S2)",
+      "group": "In work: architecture stage (S2)",
       "items": [
-        "An assessment of the whole Master League work and a plan for the architecture stage with working hours, acceptance criteria and what can be used after each step. The stage begins after its approval."
+        "Done: save files (about 2 working hours; planned were 4 to 6).",
+        "In work: a career created and played by typed commands (planned 6 to 9 hours). It ends with a test by the project owner, from the creation of a career to the winter transfer window.",
+        "Then: a build that works on a fresh computer (3 to 5), a second look at four approximations, squad morale first (5 at most), a cleaner structure for menus and match engine (8 to 12), closing (2 to 3).",
+        "Estimate for the rest of the stage: 22 to 34 working hours."
       ]
     },
     {
@@ -889,6 +892,11 @@
       "date": "2026-12-26",
       "title": "The simulation part of the Master League (S1) is closed",
       "text": "All career stages are finished within their documented limits: creation, daily simulation, transfers, news and story scenes, awards and the manager's career. On the main version all 198 tests pass and eleven test careers of five seasons repeat exactly. Next comes the review of the plan for saves on disk and a career that can be played in the program."
+    },
+    {
+      "date": "2026-12-26",
+      "title": "A career can be saved to disk and continued after a restart",
+      "text": "The first package of the architecture stage is done. Careers are kept in save files that later versions must be able to read; a damaged file is refused with its reason, and an interrupted save leaves the old one whole. Ten test careers, saved at every stop and continued in another process, show no difference. All 202 tests pass and every reference career is unchanged. Next: a career played by typed commands."
     }
   ],
   "roadmap": [
@@ -943,10 +951,18 @@
     {
       "id": "S2",
       "name": "Architecture and integration",
-      "status": "pending",
-      "summary": "Planned, waiting for approval: save files, a career that can be created and played by typed commands, a cleaner structure for the menus and the match engine, and one more look at four approximations.",
+      "status": "active",
+      "summary": "Approved on 26 December 2026. Done: save files, tested by ten careers that were saved at every stop and continued in another process. In work: a career that can be created and played by typed commands. Then a build for other computers, one more look at four approximations and a cleaner structure for the menus and the match engine.",
       "reviewed_at": "2026-12-26",
       "track": "reconstruction"
+    },
+    {
+      "id": "MD1",
+      "name": "First match day end to end",
+      "status": "pending",
+      "reviewed_at": "2026-12-26",
+      "track": "reconstruction",
+      "summary": "Planned directly after the architecture stage: a career hands both teams to the match engine on a match day and takes the result back into table, news, fitness and finances. The match itself is a clearly marked placeholder at first and is replaced step by step. From then on every larger step brings something the project owner can play or watch, and faithfulness to the original stays the first standard."
     },
     {
       "id": "UI",

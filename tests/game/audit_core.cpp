@@ -19,6 +19,7 @@
 //   PES_AUDIT_POSTS   what the unattended manager does about his posts (ml/manager_automation.h): unset: every offer passes and a dismissal is only
 //                     reported; dismissal: it is carried out and he takes the first club on the last day; every: he takes every offer of another club
 //                     and national teams too. A change of post is printed, a run in which no club offers him a post stops (exit 3).
+//   PES_AUDIT_SAVES=<folder> and PES_AUDIT_SAVES_CHECK=<folder>: every stop saved to files, and carried on from them in another process (audit_saves.h)
 //   PES_AUDIT_METRICS write the metrics as `key<TAB>value` lines (sorted) to this file: per season invariant counts, competition family
 //                     status, realism numbers (diff two files with src/tools/audit_diff.py)
 //   PES_AUDIT_STRICT_FAMILIES=1 make the competition family check a hard failure (exit 2); by default it only reports into the metrics
@@ -51,6 +52,7 @@
 #include "ml/squad.h"
 #include "ml/world_state.h"
 #include "audit_core.h"
+#include "audit_saves.h"
 #include "audit_script.h"
 #include "ml/season_build.h"
 #include "ml/season_run.h"
@@ -1567,15 +1569,27 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   };
   // The first switch is this year's 1 July when the run starts before it, else next year's.
   const int first_switch_year = start_year + (day_number(w.date) >= day_number(make_date(start_year, 7, 1)) ? 1 : 0);
+  const uint32_t until = make_date(first_switch_year + seasons - 1, 10, 1);
+  if (const char* folder = std::getenv("PES_AUDIT_SAVES_CHECK")) return check_save_trail(folder, tab, until, opt) == 0 ? 0 : 6;
+  std::optional<SaveTrail> trail;
+  if (const char* folder = std::getenv("PES_AUDIT_SAVES")) trail.emplace(folder);
+  const RunObserver watch = !trail ? RunObserver(observe) : RunObserver([&](const RunEvent& e, const World& now, const pes::competition::Xorshift128& r) {
+    if (e.stage == RunStage::BeforeStep) {
+      if (!scenario && steps) trail->after_step(w, gen, alt);  // nothing happens between two steps of an unattended career
+      trail->before_step(w, gen, alt);
+    }
+    observe(e, now, r);
+  });
   try {
-    const uint32_t until = make_date(first_switch_year + seasons - 1, 10, 1);
     const auto stopped = [&] { aborted = true; abort_reason = "the dismissed manager has no offer of a club on " + ds(w.date); };
     if (!scenario) {
-      if (run_until(world, tab, gen, until, opt, observe).must_choose_club) stopped();
+      if (run_until(world, tab, gen, until, opt, watch).must_choose_club) stopped();
+      if (trail) trail->after_step(w, gen, alt);
     } else {
       // IA2: one day step at a time; the scripted user acts between the steps (plan sees no generator; apply draws only the game's).
       while (day_number(w.date) < day_number(until)) {
-        if (run_until(world, tab, gen, until, opt, observe, 1).must_choose_club) { stopped(); break; }
+        if (run_until(world, tab, gen, until, opt, watch, 1).must_choose_club) { stopped(); break; }
+        if (trail) trail->after_step(w, gen, alt);
         ia2::apply(world, tab, gen, ia2::plan(w, tab, *scenario, script_state), script_state, script_watch);
         status_watch.check(w);
       }

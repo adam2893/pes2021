@@ -1,0 +1,1 @@
+0x1436fcd40	global	ComAgent_RenewThresholds_Once	probable	no	compiler's guard of a function static: ComAgent_RenewContracts compares it with the thread's epoch at 0x140F28475 and fills the table at 0x1436FCCE0 only the first time in a process (assembly); no other code refers to either (scan of the ordinary code)

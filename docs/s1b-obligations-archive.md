@@ -10,7 +10,7 @@ Checked against the code and the closing reports on 2026-12-26 (S1b, T7, S1c, S1
 |---|---|
 | Rows T7, S145-2, S145-3, S1b-C2, S1b-C3, RANK-1, T7-L2, D2, S1b-D1, S1b-E1, S1c-D2, S1D-1 to S1D-6, S1D-12, S1E-1, S1E-7 | done and merged |
 | Rows S1b-C1, T7-L1, S1D-6 (date of one contract), S1D-12 (passed dates), S1E-5 | accepted limits: register, section 6 |
-| Rows HOST-1 to HOST-3, FL27-1, S1D-7 to S1D-11, S1E-2 to S1E-4, S1E-6, S1E-9, S1E-10, S1b-M1, S1c-V1, T7-L3, ME-A1 to ME-A14 | open or accepted, carried into the register under the same id |
+| Rows HOST-1, HOST-3, FL27-1, S1D-7 to S1D-11, S1E-2 to S1E-4, S1E-6, S1E-9, S1E-10, S1b-M1, S1c-V1, T7-L3, ME-A1 to ME-A14 | open or accepted, carried into the register under the same id |
 | Row S1E-8 popularity awards | done and merged on 2026-12-26 (references ag8, fd9, ia2ag8, mp2): every player equal on ten captured award days, the fans on four, the original's own code on 360 days in eight states; event 27 (eleven of the month) with emulator evidence only |
 | Session 129: user agent's inbox, close of negotiations with other buyers (0x140F3F6E0 / 0x140F3FBB0) | answered by reading (FINDINGS, "Row 27"; static, probable): a purchase of the user closes nothing there; the runtime check is optional (queue row 27) |
 | Session 129 and 130: user wake date, "awaiting approval" | merged; `World::user_wake_date` |
@@ -24,7 +24,7 @@ Checked against the code and the closing reports on 2026-12-26 (S1b, T7, S1c, S1
 | Session 145: which power function the game's player value calls | register row S1-A4 |
 | Section A: integrated verification, calendar correction, renewals, wage terms, row 33, `spec_transfersteps` | done |
 | Section A: management lifecycle | done with S1e; what stays is S1E-6 |
-| Section A: physical saves, restart, migration; load in a running program against load after a restart | register rows HOST-2 and HOST-4 (S2) |
+| Section A: physical saves, restart, migration; load in a running program against load after a restart | done with S2 package A (2026-12-26, FINDINGS "S2 package A"): rows HOST-2 and HOST-4 closed; limits S2-L1 to S2-L3 in the register |
 | Section A: idle-user invariants and the D2b gates | explained in session 145; the counters of the user's matches are part of S1b-M1 |
 | Section B, items 1 to 8 | done or carried: settings S131-3 (UI) and S131-4 (ME); "decisions pending" of 2026-12-07 were taken with T7; the PS4 cross-checks T7-A8-1-V1, V5-1-V2 and A1-V2 are optional and in register section 7 |
 | Section C, all sessions | limits of code that later packages replaced, or static readings confirmed since by probes 98 to 115 and by the emulator; what stays is in the register under S1b-C1, S1-A1 to S1-A5, S1b-M1 and section 5 |

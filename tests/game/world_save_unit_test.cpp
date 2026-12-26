@@ -14,6 +14,8 @@
 //     four lists, cursors and sets come back as saved; a club whose byte moved to another band is in that band's list, at its place in the
 //     one list of all layers, and nowhere else; cursors and sets stay, also a cursor past the end of a shorter list, whose next batch
 //     hands out no club and starts the next set.
+//  9. A career save loaded in the running program (keep_process_state): the latches and the renewal table of the career before it, the rest from
+//     the save.
 // The full-world continuation on a real career is season_run_test criterion 6.
 #include <cstdio>
 #include <stdexcept>
@@ -136,6 +138,11 @@ int main() {
     CHECK(world_state::snapshot(cw, rng) == world_state::snapshot(fresh, rng));
     CHECK(save_career(cw) == cb);
     CHECK(cb.size() < b.size());
+    // 9.
+    World other, kept = cw;
+    other.objective_latch[5] = 1; other.renew_thr[2] = 99; other.renew_thr_set = true; other.day = 12;
+    keep_process_state(other, kept);
+    CHECK(kept.objective_latch == other.objective_latch && kept.renew_thr == other.renew_thr && kept.renew_thr_set && save_career(kept) == cb);
   }
   // 8.
   {

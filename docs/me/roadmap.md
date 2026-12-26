@@ -169,6 +169,26 @@ Everything in the middle column proves things about the original. It is test equ
 | D | decisions of 22 players and the teams | M5, M7 | a match without rules between two computer teams |
 | E | rules, set pieces, halves, substitutions, result to the career mode | M8, M9 | a complete match |
 
+### What the user can try, slice by slice (user, 2026-12-26)
+
+The user asked for interaction and visible play step by step instead of a manual test at the end (guide 18.15, `docs/user-decisions.md`). Slice B goes on as approved; its plan does not change. What follows comes after it or belongs to the plan of the later slices.
+
+**Two kinds of playing, kept apart.** Playing *the original* to collect evidence stays the last resort (`README.md`, rules 24, 28 and 42). Playing *our engine* becomes part of the acceptance of every slice.
+
+| After | The user can | Still from outside (placeholder or recording) |
+|---|---|---|
+| Slice B, as a small step of its own (V1) | steer one player with keyboard or controller in the test view: run, turn, dribble, pass, shoot | opponents, goalkeeper, rules |
+| MD1, right after S2 (with the Master League session) | reach a match day in a career, see both teams handed over, watch what the engine can do by then, and find the result in table, news, fitness and finances | the course of the match: the simulation of results |
+| Slice C | play one against one and penalties against a goalkeeper | the other 20 players, rules |
+| Slice D | watch two computer teams play, take over one player at any time | rules, set pieces |
+| Slice E | play a complete match inside a career | nothing |
+
+- **Test view (V1):** plain shapes from above, drawn from `MatchState` through a read-only view, one for all slices, no rules inside. It does not decide the renderer (guide 10.2 rule 7). The present picture code of the host is enough for it.
+- **Each test** has a task list of 15 to 30 minutes and an entry in `docs/playtests.md`, with four separate verdicts: automated correctness, fidelity, integration, play. An impression starts a comparison with the original, never tuning.
+- **Repeating a problem:** the start state, the seeds and the controller message of every frame are written to a file that the engine without a window can play again. Snapshot, restore and replay of slice A are the base. A confirmed fault becomes a test from that file where practical.
+- **Placeholders** stand in `docs/s1b-obligations.md`, section 10. Every slice removes the ones it replaces before it closes.
+- Hours for V1 and for the match engine's share of MD1 are estimated when slice B closes.
+
 M5 and M7 are about 60 percent of the instructions counted below. They come late on purpose: by then every part below them can be swapped in and checked frame by frame. Until then the original's decisions can be taken from recordings and fed to the port.
 
 ### First tasks of the first milestones

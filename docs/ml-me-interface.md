@@ -2,6 +2,8 @@
 
 2026-12-26, written by the Master League session, reviewed by the match-engine session on the same day. It fixes **what** passes between the two sides, not the C++ names; package C of S2 builds it.
 
+**First use:** the joint step MD1 right after S2 (guide 18.2a and 18.15): a career's match day through this interface and back, with a placeholder in the middle.
+
 **Classes.** **V** verified: compared with captures or the original's own code. **R** read in the executable, not compared. **T** only described by the game's texts, code not located. **?** unknown. A T or ? entry is never built as a rule before its code is found.
 
 ## 1. What a match receives

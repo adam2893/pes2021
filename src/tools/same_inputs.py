@@ -10,15 +10,17 @@ taken AFTER a green pass and the record of the merged tree; with 3 the tests wit
 run again. In every other case the full pass runs. The light checks (src/tools/light_checks.sh) always run.
 
 Fail closed: every tracked file counts unless it is on the short list NOT_READ; of a capture the whole folder counts that the
-tests name; a missing or unreadable input stops the recording. Hashes of large files are kept with size, time and inode in private-reference/.
+tests name; a missing or unreadable input stops the recording. The name database is not an input: every pass builds it anew from the seeds,
+the executable and the tools, which all count. Hashes of large files are kept with size, time and inode in private-reference/.
 """
-import hashlib, json, os, re, sqlite3, subprocess, sys
+import hashlib, json, os, re, subprocess, sys
 
-MAIN = '/Users/Adam/Documents/pes2021'
-PRIVATE = f'{MAIN}/private-reference'
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from paths import MAIN, PRIVATE  # noqa: E402
+
 GAME = f'{MAIN}/eFootball-PES-2021/eFootball PES 2021'
 SCRIPTS = ['remediation/run_s1c.sh', 'remediation/gates.sh', 'remediation/fresh.sh', 'remediation/posts.sh', 'ia2b/run.sh']
-READERS = ('tests/', 'CMakeLists.txt', 'src/platform/', 'src/tools/oracle/', 'src/tools/me/')  # code that names capture files
+READERS = ('tests/', 'CMakeLists.txt', 'cmake/', 'src/platform/', 'src/tools/oracle/', 'src/tools/me/')  # code that names capture files
 NOT_READ = ('docs/', '.github/', '.claude/')      # and Markdown at the top, FINDINGS.md excepted
 NAMES = ('FINDINGS.md', 'db/seeds/', 'db/sigs.tsv')  # read by the tests with the label `naming` only
 
@@ -77,14 +79,6 @@ def files_below(path):
     return [os.path.join(d, f) for d, _, fs in os.walk(path) for f in fs if not f.startswith('.')]
 
 
-def db_digest(path):
-    """The content of the name database, without its build notes; the file itself differs from build to build."""
-    con = sqlite3.connect(f'file:{path}?mode=ro', uri=True); out = []
-    for (t,) in con.execute("select name from sqlite_master where type='table' and name not in ('meta','sqlite_sequence')").fetchall():
-        out += [f'{t}\t{r!r}' for r in con.execute(f'select * from "{t}"')]
-    return digest(out)
-
-
 def record(tree, out):
     dirty = git(tree, 'status', '--porcelain', '--untracked-files=no').strip()
     if dirty: sys.exit(f'the tree has uncommitted changes:\n{dirty}')
@@ -93,9 +87,8 @@ def record(tree, out):
         if not line: continue
         meta, path = line.split('\t', 1); g = group_of(path)
         if g: groups[g][path] = ' '.join(meta.split())
-        if path.startswith(READERS) and path.endswith(('.cpp', '.h', '.txt', '.py')) and os.path.getsize(f'{tree}/{path}') < 3_000_000:
+        if path.startswith(READERS) and path.endswith(('.cpp', '.h', '.txt', '.py', '.cmake')) and os.path.getsize(f'{tree}/{path}') < 3_000_000:
             texts.append(open(f'{tree}/{path}', errors='replace').read())
-    groups['names']['db/functions.sqlite'] = db_digest(f'{tree}/db/functions.sqlite')
     folders = capture_folders(texts, PRIVATE)
     captures = {f: hasher(f) for d in folders for f in files_below(f'{PRIVATE}/{d}') if os.path.exists(f)}
     game = {f: hasher(f) for f in files_below(GAME)}

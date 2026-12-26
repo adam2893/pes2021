@@ -298,5 +298,5 @@ int main() {
     std::printf("PES_DATA not set: exe table checks skipped (criteria 1-5 ran)\n");
   }
   std::printf("%s\n", fails ? "FAILED" : "ok");
-  return fails ? 1 : 0;
+  return fails ? 1 : std::getenv("PES_DATA") ? 0 : 77;
 }

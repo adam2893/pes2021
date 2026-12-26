@@ -139,7 +139,7 @@ clusters from the local reference (the project's existing authorised AI tooling)
 
 ## 9. Query interface for the primary session (read-only)
 
-    python3 /Users/Adam/Documents/pes2021/.claude/worktrees/eboot-enrichment/src/tools/enrich/ref.py [--json] <command> ...
+    python3 src/tools/enrich/ref.py [--json] <command> ...
 
 Opens `private-reference/enrichment/ps4_ref.sqlite` read-only (`mode=ro`; safe while the exporter writes, WAL).
 Commands: `fn <rva|name> [--code]`, `search <fts>`, `str <text>`, `const <value>`, `disp <offset>`,

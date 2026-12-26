@@ -29,6 +29,9 @@ import zlib
 from collections import Counter, defaultdict
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from paths import MAIN  # noqa: E402
+
 HUB, CAP = 60, 400
 
 
@@ -108,7 +111,7 @@ def main():
         for c in callers[p]:
             seed("input", c, "calls %s" % name[p])
     # referee: accepted twins next to the Windows referee code
-    m = sqlite3.connect("file:/Users/Adam/Documents/pes2021/db/functions.sqlite?mode=ro", uri=True)
+    m = sqlite3.connect(f"file:{MAIN}/db/functions.sqlite?mode=ro", uri=True)
     wref = [a for (a,) in m.execute("select pc_addr from functions where subsystem='Referee'")]
     win = sqlite3.connect("file:%s?mode=ro" % str(Path(ref).with_name("win_ref.sqlite")), uri=True)
     wnb = set()

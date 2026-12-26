@@ -16,7 +16,10 @@ import sys
 import time
 from pathlib import Path
 
-REF = "/Users/Adam/Documents/pes2021/private-reference/enrichment/ps4_ref.sqlite"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from paths import PRIVATE  # noqa: E402
+
+REF = f"{PRIVATE}/enrichment/ps4_ref.sqlite"
 TOTAL_FALLBACK = 169609  # IDA function count of the canonical PS4 database (docs/ida-ghidra-assessment.md 20)
 LARGE_BYTES, LARGE_LINES = 4096, 400
 

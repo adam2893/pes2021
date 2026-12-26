@@ -55,5 +55,5 @@ int main() {
     std::printf("the installed game's texts: not checked (PES_DATA)\n");
   }
   std::printf(fails ? "career_names: %d failures\n" : "career_names: ok\n", fails);
-  return fails ? 1 : 0;
+  return fails ? 1 : std::getenv("PES_DATA") ? 0 : 77;
 }

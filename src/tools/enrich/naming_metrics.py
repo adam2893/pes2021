@@ -19,6 +19,10 @@ Windows side: anonymous Windows functions (no name in db/functions.sqlite) with 
 twin has a class role (a class identity the Windows function does not carry in the project database).
 """
 import collections, sqlite3, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from paths import MAIN  # noqa: E402
 
 ACCEPTED_AUTO = ("auto-strong", "string-anchor", "vslot-strong")
 STRONG = ("auto-strong", "reviewed")
@@ -92,6 +96,6 @@ if __name__ == "__main__":
     if a[:1] == ["selftest"]:
         selftest()
     elif a:
-        run(a[0], a[1] if len(a) > 1 else "/Users/Adam/Documents/pes2021/db/functions.sqlite")
+        run(a[0], a[1] if len(a) > 1 else f"{MAIN}/db/functions.sqlite")
     else:
         raise SystemExit(__doc__)

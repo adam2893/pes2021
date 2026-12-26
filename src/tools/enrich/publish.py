@@ -19,7 +19,10 @@ import sys
 import time
 from pathlib import Path
 
-E = Path("/Users/Adam/Documents/pes2021/private-reference/enrichment")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from paths import PRIVATE  # noqa: E402
+
+E = Path(PRIVATE, "enrichment")
 
 
 def main():

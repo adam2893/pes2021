@@ -5,8 +5,9 @@
 # second heavy job only at >= 40 %, stop below 25 %) and stops when free disk falls under 5 GB.
 # usage: src/tools/enrich/run_export.sh [inventory|decompile|all|retry]
 set -u
+. "$(dirname "$0")/../paths.sh"
 REPO=$(cd "$(dirname "$0")/../../.." && pwd)
-E=${ENRICH_DIR:-/Users/Adam/Documents/pes2021/private-reference/enrichment}
+E=${ENRICH_DIR:-$PRIVATE/enrichment}
 export IDADIR="/Applications/IDA Professional 9.5.app/Contents/MacOS" IDAUSR="$E/idausr"
 PY=~/Applications/ida-mcp/venv/bin/python
 DB="${ENRICH_DB:-$E/db/eboot_work.i64}"; REF="${ENRICH_REF:-$E/ps4_ref.sqlite}"; LOG="${ENRICH_LOG:-$E/export.log}"

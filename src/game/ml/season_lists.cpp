@@ -30,20 +30,20 @@ constexpr Pair kPairs[] = {{17, 79, 3, 83}, {18, 82, 3, 85}, {19, 80, 3, 84}, {2
 namespace season_detail {
 }  // namespace season_detail
 
-static int best_eleven(const World& w, const MlTables& t, const Team& tm, bool with_leavers) {
+static int best_eleven(const World& w, const DevelopmentTables& t, const Team& tm, bool with_leavers) {
   std::vector<uint8_t> r;
   for (uint32_t idx : tm.roster) {
     if (!with_leavers && (w.players[idx].w13c >> 26 & 1)) continue;
     std::array<int32_t, pes::team::kGetters> g;
     std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
-    r.push_back(uint8_t(pes::team::player_rating(g, t.development.rating)));
+    r.push_back(uint8_t(pes::team::player_rating(g, t.rating)));
   }
   return pes::team::team_rating(r);
 }
 
-int team_rating_value(const World& w, const MlTables& t, const Team& tm) { return best_eleven(w, t, tm, true); }
+int team_rating_value(const World& w, const DevelopmentTables& t, const Team& tm) { return best_eleven(w, t, tm, true); }
 
-std::map<uint32_t, int> season_team_keys(const World& w, const MlTables& t) {
+std::map<uint32_t, int> season_team_keys(const World& w, const DevelopmentTables& t) {
   std::map<uint32_t, int> keys;
   for (const Team& tm : w.teams) keys[tm.handle] = best_eleven(w, t, tm, false);  // probe 48: 13 of 13 cup sorts with this, 3 with everyone
   return keys;
@@ -56,7 +56,7 @@ namespace season_detail {
 void draw_lists(const World& w, const MlTables& t, std::map<int, std::vector<uint32_t>>& out, Xorshift128& rng, const std::map<uint32_t, int>* keys, bool calendar,
                 const std::map<int, std::vector<uint32_t>>* final_lists) {
   std::map<uint32_t, int> own;
-  if (!keys) { own = season_team_keys(w, t); keys = &own; }
+  if (!keys) { own = season_team_keys(w, t.development); keys = &own; }
   std::vector<int> ids;
   for (const auto& [id, l] : out) ids.push_back(id);
   const Team* u = w.user_team();
@@ -88,9 +88,9 @@ void draw_lists(const World& w, const MlTables& t, std::map<int, std::vector<uin
 
 // The regulations of the 1 January build: the year-turn events' include entries that the continental builder does not file (regs 8, 9, 15 and their
 // children come from the 5 / 12 / 31 December lists).
-std::vector<int> calendar_build_regs(const World& w, const MlTables& t) {
+std::vector<int> calendar_build_regs(const World& w, const CompetitionTables& t) {
   std::vector<int> regs;
-  for (int r : t.competitions.year_turn_regs) {
+  for (int r : t.year_turn_regs) {
     const int base = r & 0x3FF;
     if (base == 8 || base == 9 || base == 15 || !reg_of(w, r) || std::find(regs.begin(), regs.end(), r) != regs.end()) continue;
     regs.push_back(r);

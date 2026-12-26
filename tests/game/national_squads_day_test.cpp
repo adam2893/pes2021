@@ -131,7 +131,7 @@ int main() {
       rng.s = state(before);
       std::vector<uint32_t> want;
       if (list != "-") for (std::stringstream s(list); std::getline(s, list, ',');) want.push_back(uint32_t(std::stoul(list, nullptr, 16)));
-      const auto got = national_friendlies(w, t, year, rng);
+      const auto got = national_friendlies(w, t.competitions, year, rng);
       ++cases, ++sizes[{year, want.size()}];
       if (got != want || rng.s != state(after)) if (++differ < 5) std::printf("   %d %s: %zu teams / %zu\n", year, nation.c_str(), got.size(), want.size());
     }

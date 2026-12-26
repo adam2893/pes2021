@@ -235,7 +235,7 @@ int main() {
     }
     const auto days_to_learn = [&](World x, int field) {
       int days = 0;
-      while (days < 100 && x.training[0].skill != kNoSkill) { skill_training_step(x, t, 1); ++days; }
+      while (days < 100 && x.training[0].skill != kNoSkill) { skill_training_step(x, t.development, 1); ++days; }
       const auto& m = x.messages[0];
       CHECK(x.dev[0].f[size_t(field)] == 1 && m.id == msg::kSkillLearned && uint32_t(m.a & 0xFFFF) == 0 && m.w28 == field && x.messages[1].id == 0xFF);
       return days;
@@ -249,7 +249,7 @@ int main() {
     x.dev[1].phase = 3;
     CHECK(days_to_learn(x, 79) == 45);
     x.players[0].days_out = 3;
-    skill_training_step(x, t, 1);
+    skill_training_step(x, t.development, 1);
     CHECK(x.training[0].acc[79] == 0 && x.training[0].skill == 79);
     x = w;
     // The training menu: a style needs one of its positions, balanced none; the focused training has five points.

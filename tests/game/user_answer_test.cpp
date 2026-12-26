@@ -225,7 +225,7 @@ int main() {
       }
       const auto wb = wage_bonus_term(ctx, *pc);
       const auto ov = offer_value_term(ctx, bv, *pc);
-      const auto tr = squad_trait12_term(w, t, p);
+      const auto tr = squad_trait12_term(w, t.development, p);
       std::printf("  player %#x: base %d W %d years %d options %d+%d+%d+%d value %d (offer value %d) trait12 %d; age %d end %04d-%02d\n", p, bv,
                   wb ? *wb : -1, contract_years_term(w, p, pc->end, d31), option_term(w, bv, *pc, 0), option_term(w, bv, *pc, 1),
                   option_term(w, bv, *pc, 2), option_term(w, bv, *pc, 3), ov ? *ov : -1, pc->offer_value, tr ? *tr : -1,
@@ -834,8 +834,8 @@ int main() {
         // fixed; the draw range is (lo, hi) = (1.0, 1.0) for chance >= 70: the wage is unchanged.
         const Team* club = base.user_team();
         const int last = base.dev[kDavies].f[0] <= 3 ? 3 : 2;
-        int kind = 0, low = renewal_option_chance(base, t, *club, kDavies, 0);
-        for (int k : {1, last}) if (const int c = renewal_option_chance(base, t, *club, kDavies, k); low > c) { low = c; kind = k; }
+        int kind = 0, low = renewal_option_chance(base.development, t.development, *club, kDavies, 0);
+        for (int k : {1, last}) if (const int c = renewal_option_chance(base.development, t.development, *club, kDavies, k); low > c) { low = c; kind = k; }
         const std::array<float, 4> factor = {0.002f, 0.003f, 0.004f, 0.004f};
         const int32_t value = std::max<int32_t>(5, int32_t(float(*ro.wage) * factor[size_t(kind)]));
         World w = base;
@@ -919,7 +919,7 @@ int main() {
       CHECK(r.answers.size() == 2 && r.answers[0].outcome == 3 && r.answers[1].outcome == 3);
       CHECK(draws(r0, rng) == 3);  // two answers and the length of his contract
       const Contract* xc = exchange_contract(w);
-      CHECK(xc && xc->status == 3 && xc->buyer == kBayern && xc->end != kDateInvalid && xc->wage == setup_player_wage(w, t, ex, kBayern));
+      CHECK(xc && xc->status == 3 && xc->buyer == kBayern && xc->end != kDateInvalid && xc->wage == setup_player_wage(w, t.development, ex, kBayern));
       CHECK(w.deals.lists[0].size() == 1 && w.deals.lists[0][0].negotiations.size() == 2);  // not in the user's slot yet
 
       // The user's yes on 31 August (a window end: executed at once): both players move, his wage by the contract, the ledger's kind 8.

@@ -197,7 +197,7 @@ int main() {
     const ObjectiveMatch m = objective_match_today(w);
     const uint32_t club = w.club_job;
     const int league = first_league_regulation(w, club);
-    const auto rating = [&](uint32_t h) { return team_rating_value(w, t, *w.team_of(h)); };
+    const auto rating = [&](uint32_t h) { return team_rating_value(w, t.development, *w.team_of(h)); };
     uint32_t rank = 1;
     for (uint32_t h : w.reg_teams.at(league)) rank += rating(h) > rating(club);
     for (int streak : {3, 6}) {

@@ -100,10 +100,10 @@ int main() {
   for (size_t k = 0; k < a.teams.size() && (icc < 0 || non < 0); ++k) {
     const ml::Team& tm = a.teams[k];
     if (!ml::is_club_team(tm) || tm.user) continue;
-    if (ml::icc_eligible(a, t, tm.handle)) { if (icc < 0) icc = int(k); } else if (non < 0) non = int(k);
+    if (ml::icc_eligible(a, t.competitions, tm.handle)) { if (icc < 0) icc = int(k); } else if (non < 0) non = int(k);
   }
   const ml::Team* ut = ml::detail::manager_team(a);
-  const bool user_icc = ut && ml::icc_eligible(a, t, ut->handle);
+  const bool user_icc = ut && ml::icc_eligible(a, t.competitions, ut->handle);
   std::printf("youth %zu, eligible club %d, ineligible club %d, manager's club eligible %d\n", youth.size(), icc, non, int(user_icc));
   CHECK(youth.size() == 4 && icc >= 0 && non >= 0);
   if (fails) return 1;

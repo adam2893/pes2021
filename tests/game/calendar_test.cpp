@@ -67,7 +67,7 @@ int main() {
     w.year = 2023;
     w.date = make_date(2023, 7, 1);
     w.day = calendar_row(w.date);
-    fill_calendar(w, t, w.date, w.day, 1, true);
+    fill_calendar(w, t.competitions, w.date, w.day, 1, true);
     CHECK(calendar_has_event(w, 1, make_date(2023, 7, 1)));
     CHECK(calendar_has_event(w, 6, make_date(2024, 1, 1)) && !calendar_has_event(w, 6, make_date(2023, 1, 1)));
     CHECK(calendar_has_event(w, 40, make_date(2024, 2, 28)) && calendar_has_event(w, 41, make_date(2024, 3, 1)));
@@ -76,12 +76,12 @@ int main() {
     // 2024 & 3 == 0: types 0x15 / 0x16 in May / June stay; 2025 & 3 == 1 drops them (a fill from 1 July 2024).
     CHECK(calendar_has_event(w, 0x15, make_date(2024, 5, 10)) && calendar_has_event(w, 0x16, make_date(2024, 6, 10)));
     const std::vector<CalendarRow> once = w.calendar;
-    fill_calendar(w, t, w.date, w.day, 1, true);
+    fill_calendar(w, t.competitions, w.date, w.day, 1, true);
     CHECK(w.calendar == once);  // idempotent for the same date
     World y = w;
     y.date = make_date(2024, 7, 1);
     y.day = calendar_row(y.date);
-    fill_calendar(y, t, y.date, y.day, 1, true);
+    fill_calendar(y, t.competitions, y.date, y.day, 1, true);
     CHECK(!calendar_has_event(y, 0x15, make_date(2025, 5, 10)) && calendar_has_event(y, 42, make_date(2025, 5, 10)));
     CHECK(calendar_has_event(y, 0x15, make_date(2024, 5, 10)));  // the old slot stays until it is over 365 days old
     // The 0xFFE1 fix: a slot outside today's season loses the marker; one inside keeps it.

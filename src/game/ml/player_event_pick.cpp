@@ -39,7 +39,7 @@ PlanFacts plan_facts_of(PickContext& c, uint32_t team, uint32_t player) {
 // trunc(g * (value * league factor)) with g from the seller's plan flags, the ranking bytes and the contract end, x 0.3 for a loan, clamped
 // to the buyer's +0x598 within 1.1 of it, capped at 99,999,900.
 int32_t transfer_offer_fee(PickContext& c, uint32_t player, uint32_t buyer, uint32_t seller, bool loan, bool check) {
-  return ml::transfer_offer_fee(c.w, c.t, c.cal, player, buyer, seller, loan, check, c.today, [&] { return plan_facts_of(c, seller, player).flags; }, c.issues);
+  return ml::transfer_offer_fee(c.w, c.t.development, c.cal, player, buyer, seller, loan, check, c.today, [&] { return plan_facts_of(c, seller, player).flags; }, c.issues);
 }
 
 // sub_1415394A0: 1.3f when the player's development phase is 1..22 and ConditionBoost_PhaseTraits' first five entries of that row hold
@@ -150,7 +150,7 @@ std::optional<std::vector<uint32_t>> pick_candidates(PickContext& c, const PickR
   }
   const auto& row = c.t.transfers.pe.rows[size_t(r.type)];
   const int u = scout::ranking_byte(w, w.manager_club);
-  const int pt = renewal_player_class_term(w, c.t, r.player);  // sub_14156FC10
+  const int pt = renewal_player_class_term(w, c.t.development, r.player);  // sub_14156FC10
   const std::vector<uint32_t> excluded = manager_excluded_clubs(c);
   uint32_t mask = 0;
   for (int k = 0; k <= row.mask_width && k < 32; ++k) mask |= 1u << k;
@@ -312,10 +312,10 @@ std::optional<std::optional<PassDeal>> build_event_offer(PickContext& c, const P
   if (loan) {
     d.loan_end = *date;
   } else {  // ComAgent_BuildContractOffer(agent, player, club0, Date_Invalid, 0), built even when the TeamContract was refused
-    const std::optional<uint32_t> end = contract_offer_end(w, c.t, r.player, club, c.today, c.rng);
+    const std::optional<uint32_t> end = contract_offer_end(w, c.t.competitions, r.player, club, c.today, c.rng);
     if (!end) { add_issue(c.issues, "player event offer: calendar event 5 or 8, or the season month, missing: contract end not valid"); return std::nullopt; }
     d.contract_end = *end;
-    d.wage = setup_player_wage(w, c.t, r.player, club);
+    d.wage = setup_player_wage(w, c.t.development, r.player, club);
     d.offer_value = offer_value(w, c.t, r.player, club);
     refused_c = user_offer_check_refuses(p, false);
   }

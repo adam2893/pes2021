@@ -65,7 +65,7 @@ bool request_club(World& w, uint32_t club);
 
 // One day of the manager's agents, `date`: the answer to his request (0x140FA4820), the end of offers past their day (0x140F40860), then the offers of
 // the day's calendar events. After the clubs' transfers of the day.
-void manager_offers_day(World& w, const MlTables& t, uint32_t date, pes::competition::Xorshift128& rng);
+void manager_offers_day(World& w, const CompetitionTables& t, uint32_t date, pes::competition::Xorshift128& rng);
 // Whether that day does anything: a request answered, an offer ended, or a day of offers.
 bool manager_offers_due(const World& w, uint32_t date);
 

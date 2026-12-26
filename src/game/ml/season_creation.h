@@ -19,11 +19,11 @@ inline const std::vector<int> kCreationEventKeys = {0, 3};
 // The keys Competition_Season_EventDriver fires on a creation day: the season events (CompetitionTables::season_events, table order) whose day is
 // the creation day's index and whose year is any (-1) or the creation year. Day 181 gives 0 and 3 (probe 58), day 0 gives 1, 2 and 4
 // (probes 62e, 62g, 62i to 62l). The driver's own filter is not read; this is the table rule both creation days match.
-std::vector<int> creation_event_keys(const MlTables& t, int day, int year);
+std::vector<int> creation_event_keys(const CompetitionTables& t, int day, int year);
 
 // The regulations BuildSeason is given (its include vector): the include-table entries of `keys` whose regulation exists in the World, first
 // occurrence, include-table order. Probe 58: 91 of 91 ids in order.
-std::vector<int> creation_build_regs(const World& w, const MlTables& t, const std::vector<int>& keys = kCreationEventKeys);
+std::vector<int> creation_build_regs(const World& w, const CompetitionTables& t, const std::vector<int>& keys = kCreationEventKeys);
 
 struct CreationBuildReport {
   std::vector<int> entries;   // the step's regulation entries, in StoreEntrants' first-store order

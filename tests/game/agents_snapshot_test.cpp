@@ -69,7 +69,7 @@ static bool has_agents(const World& w, const Xorshift128& r) {
 }
 
 // Stale entries (filed in a bucket other than the player's current 0xD rating) and marked entries (flags 0) of the index.
-static void index_counts(const World& w, const MlTables& t, size_t& stale, size_t& marked, size_t& total) {
+static void index_counts(const World& w, const DevelopmentTables& t, size_t& stale, size_t& marked, size_t& total) {
   stale = marked = total = 0;
   for (size_t b = 0; b < w.agents.index.buckets.size(); ++b)
     for (const SearchIndexEntry& e : w.agents.index.buckets[b]) {
@@ -77,7 +77,7 @@ static void index_counts(const World& w, const MlTables& t, size_t& stale, size_
       marked += e.flags == 0;
       std::array<int32_t, pes::team::kGetters> g{};
       std::copy_n(w.dev[e.player].f.begin(), g.size(), g.begin());
-      stale += size_t((pes::team::position_rating(g, t.development.rating, 0xD, 2) & 0xFF) - 0x28) != b;
+      stale += size_t((pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF) - 0x28) != b;
     }
 }
 
@@ -123,7 +123,7 @@ static void run_case(const char* name, const World& start, const MlTables& t, co
     CHECK(ref == got, "%s: at %08x the loaded run's save differs (%zu / %zu bytes)", name, until, ref.size(), got.size());
     CHECK(world_state::snapshot(wr, rr) == world_state::snapshot(wl, rl), "%s: at %08x the state snapshots differ", name, until);
     size_t stale, marked, total;
-    index_counts(wr, t, stale, marked, total);
+    index_counts(wr, t.development, stale, marked, total);
     std::printf("%s: split %04u-%02u-%02u: index built %d, entries %zu, stale %zu, marked %zu, agents component %d, save %zu bytes\n", name,
                 until & 0xFFFF, until >> 16 & 0xFF, until >> 24, int(wr.agents.index.built), total, stale, marked, int(has_agents(wr, rr)),
                 got.size());
@@ -182,7 +182,7 @@ static void window_case(const std::vector<uint8_t>& dump, const MlTables& t) {
   w.dev[p].f = w.dev[q].f;
   const auto ag = pes::scout::run_agents_day(w, t, r, w.date);
   size_t stale, marked, total;
-  index_counts(w, t, stale, marked, total);
+  index_counts(w, t.development, stale, marked, total);
   std::printf("window: load %04u-%02u-%02u, agents day %04u-%02u-%02u ran %d, entries %zu, stale %zu, marked %zu\n", d0 & 0xFFFF,
               d0 >> 16 & 0xFF, d0 >> 24, w.date & 0xFFFF, w.date >> 16 & 0xFF, w.date >> 24, int(ag.ran), total, stale, marked);
   CHECK(ag.ran, "window: no agents day");

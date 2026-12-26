@@ -91,7 +91,7 @@ void change_objective(World& w, const MlTables& t, int id, SceneRecord& r) {
 
 // The effect of a closed scene: the ScenarioPostProcess class of its id (docs/s1d-scenes.tsv, column effect_fn), else the default 0x140F47350.
 void apply_effect(World& w, const MlTables& t, int id, pes::competition::Xorshift128& rng) {
-  if (scene_dismisses(id)) return dismiss_manager(w, t, rng);  // 0x140FAABC0
+  if (scene_dismisses(id)) return dismiss_manager(w, t.development, rng);  // 0x140FAABC0
   SceneRecord& r = w.scenes[size_t(id)];
   const SceneTables::Effect& e = t.scenes.effects[size_t(id)];
   const size_t column = e.answers == 0 || r.answer > 2 ? 0 : r.answer;
@@ -110,7 +110,7 @@ void apply_effect(World& w, const MlTables& t, int id, pes::competition::Xorshif
       if (r.answer > 1) return;
       add_points(w, e.points[column]);
       if (r.answer == 1 && r.player >> 32 != 0)
-        add_followers_percent(w, float(detail::rating_of(w, uint32_t(r.player & 0xFFFF), t)) * 0.05f, player, team);
+        add_followers_percent(w, float(detail::rating_of(w, uint32_t(r.player & 0xFFFF), t.development)) * 0.05f, player, team);
       return;
     case 117:
     case 119:  // 0x140FAAB90
@@ -190,14 +190,14 @@ int next_scene(World& w, const MlTables& t, SceneReport& rep) {
   return wait.open.empty() ? -1 : wait.open.front();
 }
 
-bool scene_asks(const MlTables& t, int id) { return t.scenes.effects[size_t(id)].answers != 0 || objective_scene(id); }
+bool scene_asks(const SceneTables& t, int id) { return t.effects[size_t(id)].answers != 0 || objective_scene(id); }
 
 bool scene_dismisses(int id) { return id == 33 || (id >= 151 && id <= 153); }
 
 bool close_scene(World& w, const MlTables& t, std::optional<int> answer, pes::competition::Xorshift128& rng) {
   if (w.scene_wait.open.empty()) return false;
   const int id = w.scene_wait.open.front();
-  if (scene_asks(t, id) != answer.has_value() || (answer && (*answer < 0 || *answer > 2))) return false;
+  if (scene_asks(t.scenes, id) != answer.has_value() || (answer && (*answer < 0 || *answer > 2))) return false;
   if (answer) w.scenes[size_t(id)].answer = uint32_t(*answer);
   apply_effect(w, t, id, rng);
   w.scene_wait.open.erase(w.scene_wait.open.begin());
@@ -215,7 +215,7 @@ void followers_setup(World& w, const MlTables& t) {
   for (uint32_t p : club->roster) {
     const int32_t cls = w.dev[p].f[0x30];
     if (cls == 6) total += uint32_t(stars[2]);
-    else if (cls > 6) total += uint32_t(stars[detail::rating_of(w, p, t) < 90 ? 1 : 0]);
+    else if (cls > 6) total += uint32_t(stars[detail::rating_of(w, p, t.development) < 90 ? 1 : 0]);
   }
   w.followers.total = total;
   w.followers.previous = 0;

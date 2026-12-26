@@ -209,7 +209,7 @@ int main() {
     w.reg_teams.erase(po);
     pes::competition::Xorshift128 rng;
     rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
-    const bool made = create_table_playoff(w, tab, league, po, rng);
+    const bool made = create_table_playoff(w, tab.competitions, league, po, rng);
     const size_t diff = differing(recs_of(w, po), game, by_slot);
     std::printf("playoff %d from %d (%s): filed %d, %zu records, %zu differ from the game's\n", po, league, file, int(made), recs_of(w, po).size(), diff);
     CHECK(made && game.size() == 14 && diff == 0);

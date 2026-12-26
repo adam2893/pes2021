@@ -64,9 +64,9 @@ int main() {
   // 2. Injured later, against loaded injured and against uninjured.
   pes::ml::World later = clean, fit = clean;
   for (uint32_t i : members) later.players[i].days_out = 5;
-  const auto rl = pes::ml::user_growth_step(loaded, t, 1);
-  const auto rt = pes::ml::user_growth_step(later, t, 1);
-  const auto rf = pes::ml::user_growth_step(fit, t, 1);
+  const auto rl = pes::ml::user_growth_step(loaded, t.development, 1);
+  const auto rt = pes::ml::user_growth_step(later, t.development, 1);
+  const auto rf = pes::ml::user_growth_step(fit, t.development, 1);
   CHECK(rl.issues.empty() && rt.issues.empty() && rf.issues.empty());
   size_t acc_differ_fit = 0;
   for (size_t k = 0; k < later.training.size(); ++k) {
@@ -104,7 +104,7 @@ int main() {
   auto entry_after = [&](const pes::ml::World& base, uint32_t idx, int out) {
     pes::ml::World c = base;
     c.players[idx].days_out = out;
-    (void)pes::ml::user_growth_step(c, t, 1);
+    (void)pes::ml::user_growth_step(c, t.development, 1);
     const auto* e = pes::ml::find_training_entry(c, idx);
     return e ? e->acc : decltype(e->acc){};
   };

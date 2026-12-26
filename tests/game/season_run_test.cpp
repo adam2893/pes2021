@@ -79,14 +79,14 @@ static void reference_run(World& w, const MlTables& tab, Xorshift128& rng, int s
       if (switches_done >= seasons) break;
       emit({RunStage::SeasonEnd, w.date, w.date});
       SwitchReport sw = run_season_switch_pre(w, tab, rng);  // the switch split around the build (correction C2, 2026-11-19)
-      const auto keys = season_team_keys(w, tab);
+      const auto keys = season_team_keys(w, tab.development);
       emit({RunStage::BeforeBuild, w.date, w.date});
       const SeasonBuildReport br = run_season_build(w, tab, rng, &keys);
       (void)br;
       emit({RunStage::AfterBuild, w.date, w.date});
       run_season_switch_post(w, tab, rng, sw);
       emit({RunStage::SwitchDone, w.date, w.date});
-      (void)run_preseason_day(w, tab, 181, rng);
+      (void)run_preseason_day(w, tab.development, 181, rng);
       emit({RunStage::SeasonStart, w.date, w.date});
       last_switch_year = year;
       ++switches_done;
@@ -109,8 +109,8 @@ static void reference_run(World& w, const MlTables& tab, Xorshift128& rng, int s
     emit({RunStage::AfterDay, from, w.date});
     const int64_t j = day_number(make_date(int(w.date & 0xFFFF), 7, 1));
     for (int64_t d = std::max<int64_t>(today + 1, j + 1); d <= day_number(w.date) && d <= j + 61 && last_switch_year == int(w.date & 0xFFFF); ++d) {
-      (void)run_preseason_day(w, tab, int(181 + (d - j)), rng);
-      manager_offers_day(w, tab, date_from_day_number(d), rng);  // S1e: the manager's offers and the coaches' moves follow the clubs' agents
+      (void)run_preseason_day(w, tab.development, int(181 + (d - j)), rng);
+      manager_offers_day(w, tab.competitions, date_from_day_number(d), rng);  // S1e: the manager's offers and the coaches' moves follow the clubs' agents
       coach_moves_day(w, tab, date_from_day_number(d), rng);
     }
     emit({RunStage::AfterStep, from, w.date});

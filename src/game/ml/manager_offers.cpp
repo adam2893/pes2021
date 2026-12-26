@@ -59,9 +59,9 @@ uint32_t pick_club(const World& w, int own_league, uint32_t own, const std::vect
 
 // A club that may make an offer (0x140FA1140): no derby opponent or rival of his club, and none of his own league while the summer window of the season
 // has not begun.
-bool may_offer(const World& w, const MlTables& t, const pes::scout::DayCalendar& cal, uint32_t date, uint32_t own, uint32_t club) {
+bool may_offer(const World& w, const CompetitionTables& t, const pes::scout::DayCalendar& cal, uint32_t date, uint32_t own, uint32_t club) {
   if (club == kNoTeam) return false;
-  if (const auto derby = pes::competition::get_relation(t.competitions.derbies, own, club); derby && derby->kind <= 1) return false;
+  if (const auto derby = pes::competition::get_relation(t.derbies, own, club); derby && derby->kind <= 1) return false;
   if (detail::is_rival(w, own, club)) return false;
   return cal.started(kSummerWindow, date) || first_league_regulation(w, club) != first_league_regulation(w, own);
 }
@@ -93,7 +93,7 @@ int offer_round(uint32_t date) {
   return 0;
 }
 
-void club_offers(World& w, const MlTables& t, uint32_t date, Xorshift128& rng) {
+void club_offers(World& w, const CompetitionTables& t, uint32_t date, Xorshift128& rng) {
   const Team* club = detail::club_job_team(w);
   const int round = offer_round(date);
   if (!club || !round) return;
@@ -283,7 +283,7 @@ bool request_club(World& w, uint32_t club) {
   return true;
 }
 
-void manager_offers_day(World& w, const MlTables& t, uint32_t date, Xorshift128& rng) {
+void manager_offers_day(World& w, const CompetitionTables& t, uint32_t date, Xorshift128& rng) {
   answer_request(w, date, rng);
   for (auto* list : {&w.manager_offers.clubs, &w.manager_offers.nations}) std::erase_if(*list, [&](const PostOffer& o) { return date_before(o.answer_by, date); });
   if (date_year(date) != kFirstCareerYear && calendar_has_event(w, kNationalOfferDay, date)) national_offers(w, date, rng);

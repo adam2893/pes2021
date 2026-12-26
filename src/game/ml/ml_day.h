@@ -597,7 +597,7 @@ std::vector<uint32_t> italy_playoff_entrants(const std::vector<PlayoffRow>& rows
 // Competition_FixtureBuilder_BuildKnockout 0x1413F49F0): on the day reg 82's last match is played, picks the entrants
 // (italy_playoff_entrants), stores them in w.reg_teams[85] and, when the tables hold date case 30 and the bye tables, adds
 // the bracket's records (new record indices in `recs`; the caller files them). Returns false when there is no playoff.
-bool create_italy_playoff(World& w, const MlTables& t, std::vector<uint32_t>& recs);
+bool create_italy_playoff(World& w, const CompetitionTables& t, std::vector<uint32_t>& recs);
 
 // UserMatchMorale, WinterSwitch, WinterDevelopment, WinterWindow and Agents (engineering audit 2026-11-18, section 3.2) only report draws that ran
 // outside any block before; their order and counts are unchanged.
@@ -810,7 +810,7 @@ int knockout_target(const World& w, int group_reg);
 // extras, so the CL groups must be finished too. False (world untouched) when a group is unfinished, the stage
 // exists, or the pairing fails. run_day calls it on the day the last group match is played.
 // created: receives the record indices of the new matches (the caller files them with file_match).
-bool create_continental_knockout(World& w, const MlTables& t, int group_reg, std::vector<uint32_t>* created = nullptr);
+bool create_continental_knockout(World& w, const CompetitionTables& t, int group_reg, std::vector<uint32_t>* created = nullptr);
 
 // Competition_Calendar_FileMatchOnDay's draws for a newly created match record: PickMatchSlot (kick-off hour and
 // minute; regulation type 3 uses the round code lists), then PickVenue when the regulation asks for one (venue_needed).
@@ -818,7 +818,7 @@ bool create_continental_knockout(World& w, const MlTables& t, int group_reg, std
 // hours, minutes and venues equal the log and the next dump) and on the playoff / European play-off filings of days
 // 149 and 161 (ml_day_replay). Venue cases not seen in a capture: the fixed-stadium finals (FUN_14154e6c0) and the
 // team-type 0x79 / 0x77 special cases (read, probable).
-void file_match(const World& w, const MlTables& t, Match& m, pes::competition::Xorshift128& rng);
+void file_match(const World& w, const CompetitionTables& t, Match& m, pes::competition::Xorshift128& rng);
 
 // Two parts of ML_DayStep_Outer for the user club, in this order; no effect while the finance block is not loaded or there is no user club.
 // Finance_AccrueStepIncome (0x14133D5A0): pending item 1 accrues the step income (finance.h) of the squad as it stands, with the fan count the step
@@ -851,7 +851,7 @@ bool ledger_append(World& w, uint64_t ref, uint32_t seller, uint32_t buyer, int3
 // scheduled 0 = paid the same day, Finance_ItemSchedule). `prize` is the list prize of the stage reached
 // (Finance_PrizeForStage), `bonus_amount` the per-match table amount (0 for none). rating < 0 = rate the user squad now;
 // replay tests pass the rating the game saw. The caller decides when a stage is decided (the day driver skips user matches).
-void credit_user_result(World& w, const MlTables& t, int32_t prize, int32_t bonus_amount, int rating = -1);
+void credit_user_result(World& w, const DevelopmentTables& t, int32_t prize, int32_t bonus_amount, int rating = -1);
 // FUN_140FB62E0's row test for the owner reward: the row's key must match; a key-5 row pays when its byte +9 (f2) differs from
 // "the user league's +0x304 top bits are 01", the objective's target position is below half the league's team count, or byte +8
 // (f1) is set (B6 F5, static read).
@@ -871,7 +871,7 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating 
 std::vector<int> finished_user_competitions(const World& w);
 // 0x1414CA760 (period 9) and 0x1414CAA00 (period 10): the play-off a second division's phase leads to: the regulation itself or the first
 // of its kick-off row's linked regulations with that period; -1 when none.
-int linked_playoff(const World& w, const MlTables& t, int reg, int period);
+int linked_playoff(const World& w, const CompetitionTables& t, int reg, int period);
 // Finance_PrizeForStage / MatchBonusAmount inputs are in MlTables (kickoff prize lists, bonus_table).
 
 // Money of a contract's extra clauses (ContractOption_PayResaleShare 0x140F7ADA0, ContractOption_PayBonusClause 0x140F7A710): a positive amount
@@ -906,7 +906,7 @@ int event_day_status(const World& w, uint32_t date, uint32_t stored, bool august
 // events.
 bool stops_for_manager(const World& w, uint32_t date);
 // Its last part: one of Competition_SeasonEvents_Load's 15 rows names this day of the year, in any year: a status 0 becomes 1.
-bool season_event_day(const MlTables& t, uint32_t date);
+bool season_event_day(const CompetitionTables& t, uint32_t date);
 
 // Season switch (probe 42 day 180 -> 181; call after run_day has reached 1 July). Exact from the data: loan returns, the
 // retirement set (+0x13C bit 26 flags), small state changes (morale, bits 4/5). Behaviour models: development (each
@@ -984,22 +984,22 @@ struct BuyoutMove {
 };
 void execute_buyout(World& w, const BuyoutMove& m);
 // Files the playoff `po` of a two-part league's part `league` (160 after 168, 161 after 169) from the top 8 of the part's final table; false when it already has records or no rule fits.
-bool create_table_playoff(World& w, const MlTables& t, int league, int po, pes::competition::Xorshift128& rng);
+bool create_table_playoff(World& w, const CompetitionTables& t, int league, int po, pes::competition::Xorshift128& rng);
 // The split leagues' second phases (Competition_Playoff_BuildSplit, ProgressionSwitch's split cases), filed when the period-12 phase `league`
 // has finished: its final table in order is dealt to the same-area regulations of period 13, then 14, then 15, each taking its +0x30C & 0x7F
 // clubs. Returns the regulations filed (ascending id), empty when nothing is filed.
-std::vector<int> create_split_stage(World& w, const MlTables& t, int league, pes::competition::Xorshift128& rng);
+std::vector<int> create_split_stage(World& w, const CompetitionTables& t, int league, pes::competition::Xorshift128& rng);
 // Its two parts. split_stage_lists: the dealing (BuildSplit's loop) from a standings order, team handles best first; empty when `league` is not a
 // split case of period 12. file_split_stage: the filing in ascending regulation id; returns the regulations filed. create_split_stage passes
 // reg_table's order, which differs from the game's live standings on at least one tie (reg 155, 2022: FINDINGS "B5 tie-break evidence";
 // split_stage_e2e is the tracked known failure).
 std::map<int, std::vector<uint32_t>> split_stage_lists(const World& w, int league, const std::vector<uint32_t>& standings);
-std::vector<int> file_split_stage(World& w, const MlTables& t, const std::map<int, std::vector<uint32_t>>& lists, pes::competition::Xorshift128& rng);
+std::vector<int> file_split_stage(World& w, const CompetitionTables& t, const std::map<int, std::vector<uint32_t>>& lists, pes::competition::Xorshift128& rng);
 // One day of the winter window, 2 to 31 January (probe 51: the window is daily; 2 January first resets the winter leavers). Returns the number of deals.
 // agent_issues non-null (MlOptions::agent_transfers): the CPU agents' day (scout::run_agents_day) instead of the model's deals; the
 // winter leavers' reset of 2 January runs either way. Returns the deals executed.
 size_t run_winter_window_day(World& w, const MlTables& t, int january_day, pes::competition::Xorshift128& rng,
                              std::vector<std::string>* agent_issues = nullptr, std::vector<AgentPlanEntry>* agent_plans = nullptr);
-size_t run_preseason_day(World& w, const MlTables& t, int day_index, pes::competition::Xorshift128& rng);
+size_t run_preseason_day(World& w, const DevelopmentTables& t, int day_index, pes::competition::Xorshift128& rng);
 
 }  // namespace pes::ml

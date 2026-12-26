@@ -121,7 +121,7 @@ std::optional<int> player_accept_base(const ChanceContext& c, uint32_t player, u
   if (pes::scout::transfer_fee_waived(w, c.cal, player, c.today, c.issues) && (pl.w13c & 0xF) != 1) v += 10;
   v += league_slot_term(w, buyer, club, false) + related_club_term(w, buyer, club, false);
   v = std::clamp(v, 0, 100);
-  if (offer_scouted(w, player)) v = scouted_floor(offer_rating13(w, c.t, player), v);
+  if (offer_scouted(w, player)) v = scouted_floor(offer_rating13(w, c.t.development, player), v);
   return v;
 }
 
@@ -150,7 +150,7 @@ int league_class(const World& w, uint32_t team) {
 std::optional<int> wage_bonus_term(const ChanceContext& c, const Contract& pc) {
   const World& w = c.w;
   const uint32_t player = pc.subject < w.players.size() ? uint32_t(pc.subject) : 0;
-  const int32_t ref = offer_wage(w, c.t, player, pc.buyer);  // 0x140EEDD80
+  const int32_t ref = offer_wage(w, c.t.development, player, pc.buyer);  // 0x140EEDD80
   if (ref == 0) return 0;
   int32_t b = 0;
   if (pc.options[0] > 0) {
@@ -199,7 +199,7 @@ std::optional<int> renewal_accept_base(const ChanceContext& c, const Contract& p
 }
 
 std::optional<int> renewal_wage_term(const ChanceContext& c, const Contract& pc) {
-  const int32_t ref = renewal_reference_wage(c.w, c.t, uint32_t(pc.subject), pc.buyer);
+  const int32_t ref = renewal_reference_wage(c.w, c.t.development, uint32_t(pc.subject), pc.buyer);
   if (ref == 0) return 0;
   if (pc.wage >= ref / 2) return wage_bonus_term(c, pc);
   return kRefusalTerm;
@@ -257,8 +257,8 @@ std::optional<int> offer_value_term(const ChanceContext& c, int base, const Cont
   return offer_value_body(base, a, *cap, m, offer_value(w, c.t, player, pc.buyer));
 }
 
-std::optional<int> squad_trait12_term(const World& w, const MlTables& t, uint32_t player) {
-  if (!t.development.boost.complete()) return std::nullopt;
+std::optional<int> squad_trait12_term(const World& w, const DevelopmentTables& t, uint32_t player) {
+  if (!t.boost.complete()) return std::nullopt;
   const Team* job = detail::club_job_team(w);  // EditData_FindTeamByKind(kind 0)
   if (!job) return 0;
   int s = 0;
@@ -266,7 +266,7 @@ std::optional<int> squad_trait12_term(const World& w, const MlTables& t, uint32_
     const int phase = w.dev[m].phase;
     if (phase == 0 || phase == 23) continue;
     if (phase < 0 || phase >= 23) return std::nullopt;  // outside ConditionBoost_PhaseTraits' 23 rows: not modelled
-    const auto& tr = t.development.boost.traits[size_t(phase)];
+    const auto& tr = t.boost.traits[size_t(phase)];
     if (std::find(tr.begin(), tr.end(), 12) == tr.end()) continue;  // value 16 (none) never equals 12
     if (m == player) continue;
     s += reg_position(w, m) == reg_position(w, player) ? -5 : 20;
@@ -288,7 +288,7 @@ std::optional<int> player_accept_chance(const ChanceContext& c, const Contract& 
   if (!ov) return std::nullopt;
   s = wrap_add(s, *ov);
   if (renewal) return std::clamp<int32_t>(wrap_add(s, *base), 0, 100);
-  const std::optional<int> tr = squad_trait12_term(c.w, c.t, player);
+  const std::optional<int> tr = squad_trait12_term(c.w, c.t.development, player);
   if (!tr) { c.issues.push_back("player chance: the phase-trait table is not loaded or a phase is outside it"); return std::nullopt; }
   s = wrap_add(s, *tr);
   return std::clamp<int32_t>(wrap_add(s, *base), 0, 100);
@@ -333,7 +333,7 @@ std::optional<int> club_accept_base(const ChanceContext& c, uint32_t player, uin
     else if (k == 1 && !loan) v -= 10;
   }
   v = std::clamp(v, 0, 100);
-  if (offer_scouted(w, player)) v = scouted_floor(offer_rating13(w, c.t, player), v);  // buyer is the user club here
+  if (offer_scouted(w, player)) v = scouted_floor(offer_rating13(w, c.t.development, player), v);  // buyer is the user club here
   return v;
 }
 
@@ -399,7 +399,7 @@ std::optional<int> seller_fee_term(const ChanceContext& c, const Contract& tc) {
     if (!v) return std::nullopt;
     ref = *v;
   } else {
-    ref = transfer_offer_fee(w, c.t, c.cal, tc.player, buyer, seller, loan, false, c.today, [&]() -> uint32_t {
+    ref = transfer_offer_fee(w, c.t.development, c.cal, tc.player, buyer, seller, loan, false, c.today, [&]() -> uint32_t {
       const Team* tm = w.team_of(seller);
       if (!tm) return 0;
       return pes::scout::plan_flags_of(w, c.t, pes::scout::club_plan(w, c.t, size_t(tm - w.teams.data())), tc.player);

@@ -29,7 +29,7 @@ int main(int argc, char** argv) {
     for (int64_t n = today; n < today + 365; ++n) {
       const uint32_t d = date_from_day_number(n);
       const int s = event_day_status(w, d, w.duty_from, w.august_start);
-      std::printf("status %u %x %d\n", stops, d, s != 2 && season_event_day(t, d) ? 1 : s);
+      std::printf("status %u %x %d\n", stops, d, s != 2 && season_event_day(t.competitions, d) ? 1 : s);
     }
   }
   for (int fw = 0; fw < 2; ++fw) {

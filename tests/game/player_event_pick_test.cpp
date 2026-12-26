@@ -95,7 +95,7 @@ struct Fixture {
     rng.s = {1, 2, 3, 4};
     rng.trace = &trace;
     rebuild_calendar();
-    tier = renewal_player_class_term(w, t, 0);
+    tier = renewal_player_class_term(w, t.development, 0);
   }
   void seed(Xorshift128 r) { r.trace = &trace; rng = r; }
   void rebuild_calendar() { cal = std::make_unique<pes::scout::DayCalendar>(w, false, issues); }
@@ -371,7 +371,7 @@ void candidates() {
     Fixture f;
     f.w.players[0].w13c = 1;  // state nibble 1: the class term does not read the user club's ranking byte
     f.w.dev[0].f[0x30] = 7;
-    f.tier = renewal_player_class_term(f.w, f.t, 0);
+    f.tier = renewal_player_class_term(f.w, f.t.development, 0);
     f.t.transfers.pe.rows[kType].gate = 0.2f;  // the valuation's draw gate stays closed: club0 is invalid, so its fee is 0 and the cap is positive
     const int p1 = f.tier;
     f.w.club_rank_byte[H(0)] = p1 - 1;
@@ -388,7 +388,7 @@ void candidates() {
     g.w.dev[0].f[0x30] = 7;
     g.w.club_rank_byte[H(0)] = 9;
     g.t.transfers.pe.rows[kType].gate = 0.2f;
-    const int p9 = renewal_player_class_term(g.w, g.t, 0);
+    const int p9 = renewal_player_class_term(g.w, g.t.development, 0);
     CHECK(p9 == 8);
     g.facts[H(1)] = {9, 0x04};  // 9: in
     for (uint32_t i = 2; i < 7; ++i) g.facts[H(i)] = {8, 0x04};  // below 9: out (ranking byte 9 needs tier >= 9)

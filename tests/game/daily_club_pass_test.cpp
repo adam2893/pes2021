@@ -174,19 +174,19 @@ int main() {
     for (size_t i = 0; i < ca.size(); ++i) {
       if (ca[i] < 0 || cb[i] == ca[i]) continue;
       const ml::Player& p = w.players[i];
-      const bool icc = ml::icc_eligible(w, t, w.teams[size_t(ca[i])].handle);
+      const bool icc = ml::icc_eligible(w, t.competitions, w.teams[size_t(ca[i])].handle);
       const bool ended = ml::date_before(ml::contract_date(p), today);
       ++n[std::string(cb[i] < 0 ? "to none" : "to club") + (p.w13c >> 26 & 1 ? " bit26" : "") + (icc ? " icc" : "") + (ended ? " ended" : "") +
           " state" + std::to_string(p.w13c & 0xF) + " B.state" + std::to_string(B.players[i].w13c & 0xF)];
     }
     for (const auto& [k, v] : n) std::printf("  left: %-40s %zu\n", k.c_str(), v);
     size_t f26 = 0, f26i = 0;
-    for (size_t i = 0; i < ca.size(); ++i) if (ca[i] >= 0 && (w.players[i].w13c >> 26 & 1)) { ++f26; f26i += ml::icc_eligible(w, t, w.teams[size_t(ca[i])].handle); }
+    for (size_t i = 0; i < ca.size(); ++i) if (ca[i] >= 0 && (w.players[i].w13c >> 26 & 1)) { ++f26; f26i += ml::icc_eligible(w, t.competitions, w.teams[size_t(ca[i])].handle); }
     std::printf("  at a club with bit 26: %zu (icc clubs %zu)\n", f26, f26i);
     std::map<std::string, size_t> m;
     for (size_t i = 0; i < ca.size(); ++i) {
       if (ca[i] < 0 || !(w.players[i].w13c >> 26 & 1)) continue;
-      const bool icc = ml::icc_eligible(w, t, w.teams[size_t(ca[i])].handle);
+      const bool icc = ml::icc_eligible(w, t.competitions, w.teams[size_t(ca[i])].handle);
       ++m[std::string(icc ? "icc" : "non-icc") + (B.players[i].age < w.players[i].age ? " reset" : " same age") + (cb[i] == ca[i] ? " same club" : " moved") +
           ((B.players[i].w13c >> 26 & 1) ? " still bit26" : "")];
     }
@@ -198,7 +198,7 @@ int main() {
   // 2 reach the logged sizes (105 and 419 rather than 57 and 0).
   size_t departed = 0;
   for (ml::Team& tm : w.teams) {
-      if (!ml::is_club_team(tm) || !ml::icc_eligible(w, t, tm.handle)) continue;
+      if (!ml::is_club_team(tm) || !ml::icc_eligible(w, t.competitions, tm.handle)) continue;
       std::vector<uint32_t> out;
       for (uint32_t i : tm.roster) if (w.players[i].w13c >> 26 & 1) out.push_back(i);
       for (uint32_t i : out) {
@@ -210,7 +210,7 @@ int main() {
     std::vector<uint8_t> at(w.players.size(), 0);
     for (const ml::Team& tm : w.teams) if (ml::is_club_team(tm)) for (uint32_t i : tm.roster) at[i] = 1;
     const ml::Team* ut = w.user_team();
-    const bool user_icc = ut && ml::icc_eligible(w, t, ut->handle);
+    const bool user_icc = ut && ml::icc_eligible(w, t.competitions, ut->handle);
     for (uint32_t i = 0; i < w.players.size(); ++i)
       if (user_icc && w.dev[i].present && !at[i] && (w.players[i].w13c >> 26 & 1)) { ml::player_leaves(w, i, SIZE_MAX, t.development.rating); ++departed; }
   }

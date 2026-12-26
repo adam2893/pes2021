@@ -51,9 +51,9 @@ int main() {
   {  // summer window
     World w = w0;
     size_t deals = 0;
-    for (int d = 181; d <= 242; ++d) deals += run_preseason_day(w, tab, d, rng);
-    const auto mv = pes::ml::transfer_metrics::moves(w0, w, tab);
-    const auto p0 = pes::ml::transfer_metrics::profile(w0, tab), p1 = pes::ml::transfer_metrics::profile(w, tab);
+    for (int d = 181; d <= 242; ++d) deals += run_preseason_day(w, tab.development, d, rng);
+    const auto mv = pes::ml::transfer_metrics::moves(w0, w, tab.development);
+    const auto p0 = pes::ml::transfer_metrics::profile(w0, tab.development), p1 = pes::ml::transfer_metrics::profile(w, tab.development);
     pes::ml::transfer_metrics::print("summer", mv);
     pes::ml::transfer_metrics::print("summer.end", p1);
     const double perm = get(mv, "perm"), loans = get(mv, "new_loan"), free_s = get(mv, "free_signing");
@@ -85,7 +85,7 @@ int main() {
     w.date = make_date(2023, 1, 2);
     size_t n = 0;
     for (int d = 2; d <= 31; ++d) n += run_winter_window_day(w, tab, d, rng);
-    const auto mv = pes::ml::transfer_metrics::moves(w0, w, tab);
+    const auto mv = pes::ml::transfer_metrics::moves(w0, w, tab.development);
     std::printf("winter window: %zu deals; permanent %.0f, new loans %.0f, free %.0f\n", n, get(mv, "perm"), get(mv, "new_loan"), get(mv, "free_signing"));
     CHECK(get(mv, "perm") >= 200 && get(mv, "perm") <= 300, "winter permanent %.0f", get(mv, "perm"));
     CHECK(get(mv, "new_loan") >= 160 && get(mv, "new_loan") <= 260, "winter loans %.0f", get(mv, "new_loan"));

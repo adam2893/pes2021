@@ -48,7 +48,7 @@ struct Ctx {
     std::vector<int> v;
     for (const auto& [id, n] : w.regs)
       if (const auto* r = reg_of(w, id); r && conf_of(*r) == conf && f(*r) &&
-          (key < 0 || regulation_zone(w, t, id) == zone_of(t.competitions.key_zone, key)))
+          (key < 0 || regulation_zone(w, t.competitions, id) == zone_of(t.competitions.key_zone, key)))
         v.push_back(id);
     return v;
   }
@@ -187,19 +187,19 @@ int league_of(const World& w, uint32_t team) {
 // FUN_1415774C0 -> the relocated body 0x144B20F40 (read 2026-11-28): the team's league regulation has a country index other than 0 and
 // 0x1D whose zone (Competition_Country_Zone, CompetitionTables::area_zone; regulation 99 counts as zone 0) is 1 or 2. shortcut: the body returns
 // false for every team when EditData +0x1787B58 == 0x56 (no World field; 0xFFFFFFFF in probes 58-60).
-bool reg106_eligible(const World& w, const MlTables& t, uint32_t team) {
+bool reg106_eligible(const World& w, const CompetitionTables& t, uint32_t team) {
   const int id = league_of(w, team);
   if (id < 0) return false;
   const int a = area_of(*reg_of(w, id));
   if (a == 0 || a == 0x1D) return false;
-  const auto z = t.competitions.area_zone.find(a);
-  const int zone = id == 99 ? 0 : z == t.competitions.area_zone.end() ? 5 : z->second;
+  const auto z = t.area_zone.find(a);
+  const int zone = id == 99 ? 0 : z == t.area_zone.end() ? 5 : z->second;
   return zone == 1 || zone == 2;
 }
 
 }  // namespace creation_detail
 
-bool fill_short_list(const World& w, const MlTables& t, std::vector<uint32_t>& out, size_t n, int mode) {
+bool fill_short_list(const World& w, const CompetitionTables& t, std::vector<uint32_t>& out, size_t n, int mode) {
   std::vector<uint32_t> cand;
   for (const auto& [id, rows] : w.regs) {
     const auto* r = reg_of(w, id);
@@ -229,7 +229,7 @@ std::vector<uint32_t> reg106_first_list(const World& w, const MlTables& t, const
   if (key >= 0x7B) key = 7;
   std::vector<uint32_t> pool = c.key_handles(key), l;
   const size_t n = size_t(r106->w30c & 0x7F);
-  if (user && reg106_eligible(w, t, user->handle))
+  if (user && reg106_eligible(w, t.competitions, user->handle))
     for (size_t i = 0; i < pool.size(); ++i)
       if ((pool[i] >> 14) == (user->handle >> 14)) {
         l.push_back(user->handle);
@@ -241,12 +241,12 @@ std::vector<uint32_t> reg106_first_list(const World& w, const MlTables& t, const
   for (uint32_t p : pool) {
     if (l.size() >= n) break;
     for (const Team& tm : w.teams)
-      if ((tm.handle >> 14) == (p >> 14) && reg106_eligible(w, t, tm.handle)) {
+      if ((tm.handle >> 14) == (p >> 14) && reg106_eligible(w, t.competitions, tm.handle)) {
         if (!contains(l, tm.handle)) l.push_back(tm.handle);
         break;
       }
   }
-  if (l.size() < n && !fill_short_list(w, t, l, n, 0)) return {};
+  if (l.size() < n && !fill_short_list(w, t.competitions, l, n, 0)) return {};
   return l;
 }
 
@@ -415,7 +415,7 @@ CreationEntrants creation_entrants(const World& w, const MlTables& t, pc::Xorshi
                                    const std::vector<int>& event_keys) {
   Ctx c(w, t);
   std::map<uint32_t, int> own;
-  if (!keys) { own = season_team_keys(w, t); keys = &own; }
+  if (!keys) { own = season_team_keys(w, t.development); keys = &own; }
   const Team* user = w.user_team();
 
   for (const int key : event_keys) {
@@ -448,7 +448,7 @@ CreationEntrants creation_entrants(const World& w, const MlTables& t, pc::Xorshi
     const auto* r105 = reg_of(w, 105);
     const auto* r107 = reg_of(w, 107);
     if (year == 2020 && r105 && r107 && !(r105->w304 >> 8 & 1) && !(r107->w304 >> 8 & 1)) {
-      auto eligible = [&](uint32_t h) { return icc_eligible(w, t, h); };
+      auto eligible = [&](uint32_t h) { return icc_eligible(w, t.competitions, h); };
       int key = c.entry_key(105);
       if (key >= 0x7B) key = 7;
       const std::vector<uint32_t> pool = c.key_handles(key);
@@ -458,7 +458,7 @@ CreationEntrants creation_entrants(const World& w, const MlTables& t, pc::Xorshi
       for (const Team& tm : w.teams) records.push_back(tm.handle);
       auto drawn = pc::draw_reg69_pool(pool, u, n, rng, eligible, &records);
       // FUN_1413624C0 (mode 1) when the pool is short; still short, the routine returns before the deal and stores nothing
-      if (drawn.size() < n && !fill_short_list(w, t, drawn, n, 1)) continue;
+      if (drawn.size() < n && !fill_short_list(w, t.competitions, drawn, n, 1)) continue;
       const auto dealt = pc::deal_by_association(drawn, 2, [&](uint32_t h) { const Team* tm = w.team_of(h); return int32_t(tm ? tm->country : -1); }, rng);
       std::vector<uint32_t> a, b;
       pc::store_reg69_groups(dealt, a, b);

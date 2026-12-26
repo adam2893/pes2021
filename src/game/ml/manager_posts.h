@@ -33,7 +33,7 @@ bool is_national_manager(const World& w, uint16_t coach);
 // His club dismisses him (0x141589B10, the effect of the scenes scene_dismisses names): he keeps the club on paper and loses a national team at once,
 // whose new coach is drawn (one draw). The club plays on without him: no scenes, no matches of his, no scouts, no days to stop at but the last ones on
 // which he can take a post. The next club ends it.
-void dismiss_manager(World& w, const MlTables& t, pes::competition::Xorshift128& rng);
+void dismiss_manager(World& w, const DevelopmentTables& t, pes::competition::Xorshift128& rng);
 
 // Today is a day on which a dismissed manager must have chosen a club that offers him a post (calendar events 24 and 25; menu step 0x140B85170): the
 // game does not go on without. Without an offer his career is over.

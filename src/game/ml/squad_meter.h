@@ -14,7 +14,7 @@
 namespace pes::ml {
 
 // FUN_14151C000: the (team, player) pair is one of DevelopmentTables::club_icons (the player id with bit 18 cleared and masked 0x8FFFFFFF).
-bool is_club_icon(const MlTables& t, uint32_t team_handle, uint32_t player_id);
+bool is_club_icon(const DevelopmentTables& t, uint32_t team_handle, uint32_t player_id);
 
 // Player_TeamImportance with its third argument 0 (the caller's): the player's standing in `team`'s formation. For each of the 11
 // formation slots (`positions`, TacticBlock_GetSlotPosition kind 0) the player can play (the position's playable flag), his rank among
@@ -22,7 +22,7 @@ bool is_club_icon(const MlTables& t, uint32_t team_handle, uint32_t player_id);
 // (stable); a position held by several slots divides the first entry's value by the count; the minimum value over the entries left,
 // / 100, divided by the number of entries at the minimum when there are several (plus minimum / 100 - 1 above 100); 3.0 when the
 // player can play no slot or the result x 10 is above 29; 5.0 for an invalid player or team. Single-precision float, as the game.
-float team_importance(const World& w, const MlTables& t, uint32_t player, const Team& team, const std::array<uint8_t, 11>& positions);
+float team_importance(const World& w, const DevelopmentTables& t, uint32_t player, const Team& team, const std::array<uint8_t, 11>& positions);
 
 // `icon_phase` below: per player, whether the setup's phase pass (ml/dev_pass) left him at phase 0x12, the club-icon phase.
 // A player's meter value at the user club (FUN_14156D0E0, inlined in the remap's second loop): 20 when his phase is 0x12 or his home

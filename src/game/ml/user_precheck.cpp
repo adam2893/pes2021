@@ -142,7 +142,7 @@ PrecheckResult offer_precheck(const World& w, const MlTables& t, int command, ui
       if (tc && !tc->members.empty()) return unsupported("accept offer: an incoming offer with exchange players is not covered");
       if (belongs) {  // LABEL_235
         if (tc && !is_invalid_date(tc->loan_date)) {  // v153
-          if (negative(wage_headroom(w), offer_wage(w, t, player, own->handle))) code = 5;  // sub_140EEC4F0(0, empty, player)
+          if (negative(wage_headroom(w), offer_wage(w, t.development, player, own->handle))) code = 5;  // sub_140EEC4F0(0, empty, player)
           if (own->roster.size() + 1 > 40 || squad_count_with_loans(w, *own, false, true) + 1 > 40) code = 3;
         }
         return result(code);
@@ -163,7 +163,7 @@ PrecheckResult offer_precheck(const World& w, const MlTables& t, int command, ui
       for (const ContractRef& ref : w.deals.loaned_in)
         if (const Contract* c = live(st, ref); c && c->player == player && c->buyout) value = c->buyout->value;
       if (negative(w.finance.transfer, value)) code = 4;
-      if (negative(wage_headroom(w), offer_wage(w, t, player, own->handle))) code = 5;  // sub_140EEC4F0(0, empty, player)
+      if (negative(wage_headroom(w), offer_wage(w, t.development, player, own->handle))) code = 5;  // sub_140EEC4F0(0, empty, player)
       return result(code);
     }
     case kCmdRenewalOffer: {

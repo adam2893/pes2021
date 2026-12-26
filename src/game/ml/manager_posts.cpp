@@ -135,7 +135,7 @@ void set_up_club(World& w, const MlTables& t, Team& club, uint32_t date, Xorshif
   for (uint32_t i = 0; i < w.players.size(); ++i)
     if ((w.players[i].w13c & 0xF) == 3 && !queued_deal_of(w.deals, i)) player_leaves(w, i, SIZE_MAX, t.development.rating);
   std::vector<std::string> unsupported;
-  detail::youth_list_intake(w, t, club, {}, waiting, rng, unsupported);
+  detail::youth_list_intake(w, t.development, club, {}, waiting, rng, unsupported);
   for (const std::string& s : unsupported) note(s);
 
   if (w.agents.layers_built) {
@@ -161,7 +161,7 @@ void join_club(World& w, const MlTables& t, Team& club, uint32_t from, uint32_t 
   m.date = date;
   post_message(w, m);
   scenes_reset_season(w, t.scenes);
-  const int type = calendar_type(w, t, first_league_regulation(w, club.handle));
+  const int type = calendar_type(w, t.competitions, first_league_regulation(w, club.handle));
   w.season_month = type == 0 || type == 3 ? 7 : 1;
   for (Player& p : w.players) p.w13c &= 0xE7FFFFFFu;
 
@@ -215,7 +215,7 @@ void manager_moved(World& w, const MlTables& t, uint16_t coach, uint32_t to, uin
   else join_club(w, t, *club, from, date, rng, issues);
 }
 
-void dismiss_manager(World& w, const MlTables& t, Xorshift128& rng) {
+void dismiss_manager(World& w, const DevelopmentTables& t, Xorshift128& rng) {
   w.job.dismissed = true;
   clear_objectives(w.objectives);
   constexpr uint32_t kObjectiveReplaced = 0x55;  // guess: no rule posts it in the port

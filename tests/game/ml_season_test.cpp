@@ -245,7 +245,7 @@ int main() {
         }
       }
       auto sw = pes::ml::run_season_switch_pre(v, tab, r2);  // the game's order (C2): the build between the two parts of the switch
-      const auto keys = pes::ml::season_team_keys(v, tab);   // the cup sort sees the squads after the step's moves, before the development
+      const auto keys = pes::ml::season_team_keys(v, tab.development);   // the cup sort sees the squads after the step's moves, before the development
       const auto br = pes::ml::run_season_build(v, tab, r2, &keys);
       pes::ml::run_season_switch_post(v, tab, r2, sw);
       std::printf("switch 1 July 2022: retired %zu, renewed %zu; build: %zu regulations touched, %zu lists, %zu regulations filed, %zu records filed "

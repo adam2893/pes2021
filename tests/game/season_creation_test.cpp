@@ -42,7 +42,7 @@ int main() {
   }
   const ml::World w = platform::load_ml_world(e);
   const auto t = platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  const auto got = ml::creation_build_regs(w, t);
+  const auto got = ml::creation_build_regs(w, t.competitions);
   std::printf("include vector: logged %zu, built %zu, %s\n", want.size(), got.size(), got == want ? "equal" : "DIFFERENT");
   CHECK(want.size() == 91 && got == want);
   if (got != want)

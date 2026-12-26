@@ -114,7 +114,7 @@ uint16_t draw_free_coach(const World& w, pes::competition::Xorshift128& rng) {
   return free.empty() ? kNoCoach : free[rng.below(uint32_t(free.size()))];
 }
 
-bool seat_coach(World& w, const MlTables& t, uint32_t team, uint16_t coach) {
+bool seat_coach(World& w, const DevelopmentTables& t, uint32_t team, uint16_t coach) {
   Team* to = w.team_of(team);
   if (!to || coach >= w.coaches.size() || to->coach == coach) return false;
   if (to->coach < w.coaches.size()) {
@@ -129,12 +129,12 @@ bool seat_coach(World& w, const MlTables& t, uint32_t team, uint16_t coach) {
     to->pos = c.pos, to->slots = c.slots, to->captain = c.captain;
   }
   to->coach = coach;
-  if (t.development.rating.complete()) rebuild_team_lineup(w, *to, t.development.rating, 0x17);
+  if (t.rating.complete()) rebuild_team_lineup(w, *to, t.rating, 0x17);
   return true;
 }
 
 void make_coach_move(World& w, const MlTables& t, const CoachMove& move, uint32_t date, pes::competition::Xorshift128& rng, std::vector<std::string>* issues) {
-  if (seat_coach(w, t, move.to, move.coach)) {
+  if (seat_coach(w, t.development, move.to, move.coach)) {
     if (w.recent_coaches.size() >= kRecentCoaches) w.recent_coaches.erase(w.recent_coaches.begin());
     w.recent_coaches.push_back(move.coach);
     World::Message m = new_message(msg::kCoachChanged);

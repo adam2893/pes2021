@@ -9,17 +9,17 @@
 
 namespace pes::ml {
 
-std::vector<int> creation_build_regs(const World& w, const MlTables& t, const std::vector<int>& keys) {
+std::vector<int> creation_build_regs(const World& w, const CompetitionTables& t, const std::vector<int>& keys) {
   std::vector<int> regs;
-  for (const auto& [r, key] : t.competitions.include_table)
+  for (const auto& [r, key] : t.include_table)
     if (std::find(keys.begin(), keys.end(), key) != keys.end() && w.reg_words.count(r) && std::find(regs.begin(), regs.end(), r) == regs.end())
       regs.push_back(r);
   return regs;
 }
 
-std::vector<int> creation_event_keys(const MlTables& t, int day, int year) {
+std::vector<int> creation_event_keys(const CompetitionTables& t, int day, int year) {
   std::vector<int> keys;
-  for (const auto& e : t.competitions.season_events)
+  for (const auto& e : t.season_events)
     if (e.day == day && (e.year < 0 || e.year == year)) keys.push_back(e.key);
   return keys;
 }
@@ -68,7 +68,7 @@ CreationBuildReport run_creation_build(World& w, const MlTables& t, pes::competi
     if (lt == w.reg_teams.end()) continue;
     // a 1 January creation builds the calendar-year regulations: their fixture days count from 1 January of the year (as the 1 January
     // build, run_year_build); the 1 July creation's from the season (season_date)
-    const auto recs = refile_regulation(w, t, r, lt->second, rng, true, &R.undated, w.day == 0 ? year : 0);
+    const auto recs = refile_regulation(w, t.competitions, r, lt->second, rng, true, &R.undated, w.day == 0 ? year : 0);
     std::set<int> rounds;
     for (const Match& m : w.matches) if (m.reg == r) rounds.insert(m.round);
     it->second.w300 = (it->second.w300 & ~(0x3Fu << 19)) | uint32_t(rounds.size() & 0x3F) << 19;

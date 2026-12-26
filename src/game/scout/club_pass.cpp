@@ -203,11 +203,11 @@ class Pass {
   }
 
   // MLSetup_PlayerWage (Finance_Player_WageValue) at the buyer.
-  int32_t player_wage(uint32_t p, uint32_t buyer) const { return ml::setup_player_wage(w_, t_, p, buyer); }
+  int32_t player_wage(uint32_t p, uint32_t buyer) const { return ml::setup_player_wage(w_, t_.development, p, buyer); }
 
   // ComAgent_ContractLength (0x140F2BB30): the contract offer's end (ml::contract_offer_end).
   uint32_t contract_length(uint32_t p, uint32_t buyer, pes::competition::Xorshift128& rng) {
-    const auto d = ml::contract_offer_end(w_, t_, p, buyer, today_, rng);
+    const auto d = ml::contract_offer_end(w_, t_.competitions, p, buyer, today_, rng);
     if (!d) { issue("calendar event 5 or 8, or the season month, missing: contract offer end not valid"); return ml::make_date(2020, 1, 1); }
     if (buyer == user_) issue("a contract offer from the user club: ContractLength's user rule (event 8) not applied");
     return *d;
@@ -222,7 +222,7 @@ class Pass {
   }
   int32_t fee(uint32_t p, uint32_t buyer, uint32_t seller, bool loan) {
     if (buyer == kNoTeam || seller == kNoTeam) return 0;
-    return ml::transfer_offer_fee(w_, t_, cal_, p, buyer, seller, loan, true, today_, [&] { return plan_flags(seller, p); }, rep_.issues);
+    return ml::transfer_offer_fee(w_, t_.development, cal_, p, buyer, seller, loan, true, today_, [&] { return plan_flags(seller, p); }, rep_.issues);
   }
 
   // ---- the offer check (FUN_140F2C750), game kind 9 with neither side the user club ----

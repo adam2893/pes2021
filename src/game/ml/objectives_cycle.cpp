@@ -40,7 +40,7 @@ uint32_t owner_rating_rank(const ObjectiveContext& c, int reg) {
     const Team* tm = c.w.team_of(h);
     // shortcut: a listed handle without a team record has no rating here (the game would read some record); never seen, no rank then.
     if (!tm) return 0;
-    ratings.push_back(team_rating_value(c.w, c.t, *tm));
+    ratings.push_back(team_rating_value(c.w, c.t.development, *tm));
     if (h == c.club) own = ratings.back();
   }
   if (own < 0) return 0;
@@ -258,7 +258,7 @@ const Match* block_record(const ObjectiveContext& c) {
 
 int team_rating(const ObjectiveContext& c, uint32_t handle) {  // Team_GetRatingValue type 6; 0 for no team
   const Team* tm = handle == pes::competition::kInvalidTeamHandle ? nullptr : c.w.team_of(handle);
-  return tm ? team_rating_value(c.w, c.t, *tm) : 0;
+  return tm ? team_rating_value(c.w, c.t.development, *tm) : 0;
 }
 
 // OwnerObjective_Cond_GetMatchContext (0x140EBE370): the managed club, its rating, whether it is the block's slot 0, and the other
@@ -676,7 +676,7 @@ ObjectiveClasses build_classes() {
 
 }  // namespace
 
-OwnerEvaluation owner_evaluation(const World& w, const MlTables& t) {
+OwnerEvaluation owner_evaluation(const World& w, const FinanceTables& t) {
   std::vector<int> ids, states;
   for (int id : objective_tier_list(w))
     if (const auto& r = w.objectives[size_t(id)]; id >= 0x37 && id <= 0x58 && r.flag == 0 && r.state >= 1 && r.state <= 3) {
@@ -688,12 +688,12 @@ OwnerEvaluation owner_evaluation(const World& w, const MlTables& t) {
   const auto count = [&](int state) { return size_t(std::count(states.begin(), states.end(), state)); };
   e.state = states.size() == 1 ? states[0] : count(2) == states.size() ? 2 : count(1) ? 1 : 3;
   const int a = ids[0], b = ids.size() > 1 ? ids[1] : 0;
-  for (const auto& row : t.finance.owner_pairs) {
+  for (const auto& row : t.owner_pairs) {
     const bool hit = b == 0 ? row.id1 == a : (row.id1 == a || row.id2 == a) && (row.id1 == b || row.id2 == b);
     if (hit) e.key = row.key;
   }
   if (e.key == 4 || e.key == 5)
-    for (const auto& row : t.finance.owner_pairs)
+    for (const auto& row : t.owner_pairs)
       if (const int first = row.id1 != 0 ? row.id1 : row.id2; row.key == e.key && first > 0) {  // FUN_140FB6070's first record
         if (first < int(w.objectives.size())) e.target = w.objectives[size_t(first)].news >> 6 & 0x3F;
         break;

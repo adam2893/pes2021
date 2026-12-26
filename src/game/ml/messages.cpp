@@ -188,7 +188,7 @@ bool deserves_better_terms(const World& w, const MlTables& t, uint32_t player, u
     for (const World::Award& e : a->second) if (e.kind >= award::kFirstOfEleven && e.kind <= award::kLastOfEleven && e.player == player) return true;
   if (const int* m = w.squad_meter.find(player); m && *m >= 100) return true;
   const Team* u = w.user_team();
-  if (!u || !in_relegation_zone(w, t, league, u->handle)) return false;
+  if (!u || !in_relegation_zone(w, t.competitions, league, u->handle)) return false;
   const auto rating = [&](uint32_t idx) {
     std::array<int32_t, pes::team::kGetters> g;
     std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
@@ -321,7 +321,7 @@ void messages_match_day(World& w) {
 }
 
 namespace {
-void treble_message(World& w, const MlTables& t) {
+void treble_message(World& w, const CompetitionTables& t) {
   const Team* u = w.user_team();
   if (w.treble_noted || !u) return;
   const int league = first_league_regulation(w, u->handle);
@@ -343,7 +343,7 @@ void treble_message(World& w, const MlTables& t) {
 }
 }  // namespace
 
-void messages_outer_day(World& w, const MlTables& t, bool stop_status_2) {
+void messages_outer_day(World& w, const CompetitionTables& t, bool stop_status_2) {
   if (calendar_has_event(w, 1, w.date)) w.treble_noted = false;
   if (w.messages.empty() || !stop_status_2) return;
   for (const auto& [reg, count] : w.regs) {

@@ -78,7 +78,7 @@ struct Manager {
   void scenes() {
     for (int id; (id = career_scene(c, t)) >= 0;) {
       std::optional<int> answer;
-      if (scene_asks(t, id)) {
+      if (scene_asks(t.scenes, id)) {
         answer = id % 3;
         typed.type(c.world, "answer " + std::to_string(*answer + 1));
         note("answer", true);

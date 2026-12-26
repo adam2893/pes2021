@@ -42,7 +42,7 @@ static void replay(const char* label, const World& a, const World& b, const MlTa
     const bool loan_a = a.players[i].f14a & 1, loan_b = b.players[i].f14a & 1;
     const Team& tm = b.teams[size_t(cb[i])];
     WageInput in;
-    in.rating = rm::rating(b, i, tab); in.f13c = b.players[i].f13c; in.f30 = b.dev[i].f[0x30]; in.f149 = b.players[i].f149; in.team_valid = true; in.tier = tm.tier;
+    in.rating = rm::rating(b, i, tab.development); in.f13c = b.players[i].f13c; in.f30 = b.dev[i].f[0x30]; in.f149 = b.players[i].f149; in.team_valid = true; in.tier = tm.tier;
     const auto it = b.club_rank_byte.find(tm.handle);
     in.rank_byte = it != b.club_rank_byte.end() ? it->second : 0;
     const bool rule = b.players[i].wage == player_value(in);

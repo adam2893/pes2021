@@ -40,7 +40,7 @@ uint32_t team_with_id(const World& w, uint32_t id) {
 
 bool exists(const World& w, uint32_t player) { return player < w.players.size() && w.players[player].id30 != 0 && w.dev[player].present; }
 
-PlayerView player_view(const World& w, const MlTables& t, uint32_t player) {
+PlayerView player_view(const World& w, const DevelopmentTables& t, uint32_t player) {
   const Player& p = w.players.at(player);
   PlayerView v;
   v.player = player;
@@ -56,7 +56,7 @@ PlayerView player_view(const World& w, const MlTables& t, uint32_t player) {
   if (on_loan(p)) v.loan = PlayerView::Loan{p.loan_owner, day_of(p.loan_end)};
   v.contract_until = day_of(contract_date(p));
   v.salary = p.wage;
-  v.value = record_value(w, t.development.rating, player);
+  v.value = record_value(w, t.rating, player);
   v.on_transfer_list = transfer_listed(p);
   v.on_loan_list = loan_listed(p);
   v.ends_career = ml::ends_career(p);
@@ -81,7 +81,7 @@ TeamView team_view(const World& w, uint32_t team) {
   return v;
 }
 
-std::vector<PlayerView> squad_view(const World& w, const MlTables& t, uint32_t team) {
+std::vector<PlayerView> squad_view(const World& w, const DevelopmentTables& t, uint32_t team) {
   std::vector<PlayerView> out;
   if (const Team* x = w.team_of(team)) for (const uint32_t p : x->roster) out.push_back(player_view(w, t, p));
   std::stable_sort(out.begin(), out.end(), [](const PlayerView& a, const PlayerView& b) { return a.position < b.position; });

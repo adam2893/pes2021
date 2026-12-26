@@ -17,18 +17,18 @@ namespace pes::ml {
 // (Competition_Country_Zone, CompetitionTables::area_zone) of the area of the first league-type regulation in table order whose team list holds
 // the user club (FUN_141543350; area 0x1D when none, and the default 1 when the area is 0), and for zone 5: 1 unless the user league
 // regulation is 99, then 0.
-int user_calendar_class(const World& w, const MlTables& t, uint32_t user_team);
+int user_calendar_class(const World& w, const CompetitionTables& t, uint32_t user_team);
 
 // The events of one date (Calendar_EventsForDate, game kind 9): every table row of the date's month and day whose class is 4 or
 // `user_class`, filtered by the setup flags (own_fake_slots: EditData +0x1789466), and in years with (year & 3) == 1 without types 0x15
 // and 0x16 in May and June; sorted by the row's value (MSVC std::sort; at most 32 rows is its stable insertion sort).
-std::vector<CompetitionTables::CalendarEvent> events_for_date(const MlTables& t, uint32_t date, int user_class, bool own_fake_slots);
+std::vector<CompetitionTables::CalendarEvent> events_for_date(const CompetitionTables& t, uint32_t date, int user_class, bool own_fake_slots);
 
 // The creation date and the fill. `august`: Calendar_IsAugustStart for the user league (creation_contract_setup): the date is 1 July 2020
 // (day 181) when true, else 1 January 2020 (day 0, the day index the setup finds). The fill walks the 365 rows from today's to the last,
 // then from the first to today's, the date one day later each row, and puts each date's first 9 events into the row's free slots.
 // World::events keeps the types of the current year per day (as the dump loader), World::event_first the date of each type's first slot
 // in row order (Date_FromMonthDay).
-void fill_creation_calendar(World& w, const MlTables& t, bool august, int user_class, bool own_fake_slots);
+void fill_creation_calendar(World& w, const CompetitionTables& t, bool august, int user_class, bool own_fake_slots);
 
 }  // namespace pes::ml

@@ -70,11 +70,11 @@ uint32_t creation_growth_word(const pes::team::DevSamplePlayer& d, int age, uint
   return ((uint32_t(cvtt64(dec100)) & 0xFF) | (pot & 0x7F) << 8) << 9 | (uint32_t(cvtt64(grow100)) & 0x1FF) | (adj & 0xF) << 24;
 }
 
-void creation_growth(World& w, const MlTables& t, pes::competition::Xorshift128& rng) {
+void creation_growth(World& w, const DevelopmentTables& t, pes::competition::Xorshift128& rng) {
   for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i) {
     Player& p = w.players[i];
     if (p.id30 == 0) continue;  // no valid ref: no draw
-    p.growth = creation_growth_word(w.dev[i], p.age, p.growth, t.development.rating, t.development.regen, t.development.growth, rng);
+    p.growth = creation_growth_word(w.dev[i], p.age, p.growth, t.rating, t.regen, t.growth, rng);
     const int v = int(p.growth >> 24 & 0xF);
     p.age_adj = v >= 8 ? v - 16 : v;
   }

@@ -510,7 +510,7 @@ static CommandReport run_renewal_offer(World& w, const MlTables& t, const UserCo
   // a3 = 0: an option is set when the current contract has that kind (base + 10); no draw.
   std::array<bool, 4> ui{};
   for (size_t k = 0; k < ui.size(); ++k) ui[k] = entry->options[k] != 0;
-  const std::optional<RenewalOffer> offer = create_renewal(w, t, *user, p, w.date, &ui, *rng);
+  const std::optional<RenewalOffer> offer = create_renewal(w, t.development, *user, p, w.date, &ui, *rng);
   if (!offer) return refuse(CommandResult::Unsupported, "renewal: the creator's end date needs event 5 and the season month (not held)");
   scout::DayCalendar cal(w, false, rep.issues);
   const std::optional<uint32_t> deadline = offer_round_deadline(w, cal, w.date, rep.issues);
@@ -718,7 +718,7 @@ std::optional<uint32_t> emergency_signing(World& w, const MlTables& t, uint32_t 
     for (uint32_t p = 0; p < w.players.size(); ++p) {
       const Player& pl = w.players[p];
       if (!pl.id30 || (pl.w13c & 0xF) != state || (pl.w13c & 0x30) || group(p) != group(leaver)) continue;
-      const int v = offer_rating13(w, t, p);
+      const int v = offer_rating13(w, t.development, p);
       if (v <= rating || negotiation_alive(w, 0, p)) continue;
       best = p;
       rating = v;

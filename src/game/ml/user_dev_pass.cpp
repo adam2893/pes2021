@@ -17,7 +17,7 @@ World::TrainingEntry* entry_of(World& w, uint32_t idx) { return const_cast<World
 // FUN_14150D990's result in 1..2 on `date`: a user-club match on the day (FUN_14151CC70; with flag 1 any match dated that day, with flag
 // 0 one not yet played) or the day's events (ml::event_day_status; the August-start flag only turns 2 into 1, so it does not matter here) or
 // a season-event day.
-bool window_status(const World& w, const MlTables& t, uint32_t date, bool flag) {
+bool window_status(const World& w, const CompetitionTables& t, uint32_t date, bool flag) {
   for (const Match& m : w.matches) {
     if (m.date != date || (!flag && m.played)) continue;
     const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
@@ -51,7 +51,7 @@ bool special_phase_excluded(const World& w, const pes::team::DevTables& t, uint3
 
 }  // namespace
 
-bool window_month_turn(const World& w, const MlTables& t) {
+bool window_month_turn(const World& w, const CompetitionTables& t) {
   if (!window_status(w, t, w.date, true)) return false;
   uint32_t d = w.date;
   for (int k = 0; k < 0x16D; ++k) {
@@ -90,7 +90,7 @@ UserDevPassReport user_dev_pass(World& w, const MlTables& t) {
   r.ran = true;
   const std::vector<uint32_t> roster = user->roster;  // the loop reads the squad as it stands; nothing here changes it
   r.hold = w.training_hold_key >> 32 == 0;  // shortcut: the invalid ref is taken as id 0 (SquadRef_Invalid's id word is 0 in every dump)
-  if (r.hold && (r.gate_a = window_month_turn(w, t))) {
+  if (r.hold && (r.gate_a = window_month_turn(w, t.competitions))) {
     struct Item { uint32_t idx; uint32_t v; };
     std::vector<Item> fame, rating;
     for (uint32_t idx : roster) {

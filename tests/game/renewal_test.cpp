@@ -269,7 +269,7 @@ int main() {
     World A = load(root + "probe48/edit48_5.bin");
     if (A.players.empty()) { std::printf("dump 5 missing: skipped\n"); return 77; }
     const uint32_t today = make_date(2022, 7, 1);
-    add_season_awards(A, tab);  // the best player of a league earns more (Finance_Player_StarTerms)
+    add_season_awards(A, tab.competitions);  // the best player of a league earns more (Finance_Player_StarTerms)
     const auto due = due_loans(A, today);
     CHECK(return_loans_first(A, today, tab.development.rating) == 406);
     const World B = load(root + "probe48/edit48_6.bin");
@@ -291,7 +291,7 @@ int main() {
   for (const Pair& p : pairs) {
     World A = load(root + p.a);
     if (A.players.empty()) { std::printf("%s: dump missing, skipped\n", p.name); continue; }
-    add_season_awards(A, tab);
+    add_season_awards(A, tab.competitions);
     const auto due = due_loans(A, p.today);
     CHECK(return_loans_first(A, p.today, tab.development.rating) >= 400);
     const World B = load(root + p.b);

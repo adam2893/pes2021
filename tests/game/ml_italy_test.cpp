@@ -98,7 +98,7 @@ int main() {
     World w = world(c.pts);
     const size_t n82 = w.matches.size();
     std::vector<uint32_t> recs;
-    CHECK(create_italy_playoff(w, t, recs));
+    CHECK(create_italy_playoff(w, t.competitions, recs));
     CHECK(w.reg_teams[85] == c.entrants);
     const auto got = records(w, 85);
     CHECK(got == c.want);
@@ -110,21 +110,21 @@ int main() {
     for (const Match& m : w.matches)  // lowest free records after reg 82's; the rules follow +0x304 (extra time, no penalties)
       if (m.reg == 85) CHECK(m.record >= n82 && m.rules.extra_time == (m.rules.leg != 0) && !m.rules.penalties);
     std::vector<uint32_t> again;
-    CHECK(!create_italy_playoff(w, t, again) && again.empty());  // reg 85 exists now: nothing more
+    CHECK(!create_italy_playoff(w, t.competitions, again) && again.empty());  // reg 85 exists now: nothing more
   }
   {  // an 11 point gap after 3rd (season 1): no entrants, no records
     World w = world({80, 75, 70, 59, 58, 50});
     std::vector<uint32_t> recs;
-    CHECK(!create_italy_playoff(w, t, recs) && recs.empty() && records(w, 85).empty() && !w.reg_teams.count(85));
+    CHECK(!create_italy_playoff(w, t.competitions, recs) && recs.empty() && records(w, 85).empty() && !w.reg_teams.count(85));
   }
   {  // the league's last match is not today, or one is still to play: nothing
     World w = world({80, 75, 70, 65, 50});
     w.matches.back().date = make_date(2021, 5, 29);
     std::vector<uint32_t> recs;
-    CHECK(!create_italy_playoff(w, t, recs));
+    CHECK(!create_italy_playoff(w, t.competitions, recs));
     w.matches.back().date = w.date;
     w.matches[0].played = false;
-    CHECK(!create_italy_playoff(w, t, recs) && records(w, 85).empty());
+    CHECK(!create_italy_playoff(w, t.competitions, recs) && records(w, 85).empty());
   }
   {  // without the date and bye tables only the entrants are chosen
     World w = world({80, 75, 70, 65, 50});

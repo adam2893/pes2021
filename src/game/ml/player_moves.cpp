@@ -49,7 +49,7 @@ namespace detail {
 
 // Club view for the transfer model: the sides that play as clubs (is_club_team: not national or special sides, not the exhibition sides, whose
 // squads are club players on loan to them), ratings from the squad's player ratings.
-pes::transfer::World transfer_world(const World& w, const MlTables& t) {
+pes::transfer::World transfer_world(const World& w, const DevelopmentTables& t) {
   pes::transfer::World tw;
   tw.use_budgets = w.cpu_club_budgets;
   tw.next_player_id = uint32_t(w.players.size());
@@ -124,12 +124,12 @@ void store_budgets(World& w, const pes::transfer::World& tw) {
 }
 // mark: summer-window deals set +0x13C bits 4 and 5 on the mover (probe 43: 41 of 41, 34 of 34, 51 of 51 movers; probe 47 preseason: 22 of 22, 28 of 28,
 // 40 of 40, 36 of 36). The 1 January moves do not (probe 45: 27 of 509 movers).
-size_t apply_deals(World& w, const MlTables& t, const std::vector<pes::transfer::Deal>& deals, bool mark) {
+size_t apply_deals(World& w, const DevelopmentTables& t, const std::vector<pes::transfer::Deal>& deals, bool mark) {
   for (const auto& d : deals) {
     if (d.from >= 0) {
-      roster_remove(w, w.teams[size_t(d.from)], d.player, t.development.rating);
+      roster_remove(w, w.teams[size_t(d.from)], d.player, t.rating);
     }
-    roster_add(w, w.teams[d.to], d.player, t.development.rating);
+    roster_add(w, w.teams[d.to], d.player, t.rating);
     Player& pl = w.players[d.player];
     if (d.kind == pes::transfer::DealKind::Free) {  // a free agent signs: placed (state 0)
       pl.w13c &= ~0xFu;
@@ -138,7 +138,7 @@ size_t apply_deals(World& w, const MlTables& t, const std::vector<pes::transfer:
     // A permanent move or a free signing sets the wage by the wage rule at the new club; a loan keeps it (probe 42, 8 July to 8 August 2021: 457 of 487
     // permanent movers hold the rule's value at the new club and the other 30 held it already, 0 of 238 loanees changed; free signings 148 of 159 changed to it
     // and the rest held it; probe 51, 2 to 29 January 2023: 186 of 214 and 71 of 72 equal it, 0 of 181 loanees changed).
-    if ((d.kind == pes::transfer::DealKind::Free || d.kind == pes::transfer::DealKind::Perm) && t.development.rating.complete())
+    if ((d.kind == pes::transfer::DealKind::Free || d.kind == pes::transfer::DealKind::Perm) && t.rating.complete())
       pl.wage = wage_rule(w, d.player, rating_of(w, d.player, t), int32_t(d.to));
     if (mark) pl.w13c |= 0x30u;
     pl.f14a &= ~6u;  // a deal ends the listing (probe 42: 24 of 24 listed movers)
@@ -344,7 +344,7 @@ void execute_buyout(World& w, const BuyoutMove& m) {
   pl.contract_month = date_month(m.contract_end);
 }
 
-size_t run_preseason_day(World& w, const MlTables& t, int day_index, Xorshift128& rng) {
+size_t run_preseason_day(World& w, const DevelopmentTables& t, int day_index, Xorshift128& rng) {
   auto tw = transfer_world(w, t);
   const auto deals = pes::transfer::run_preseason_day(tw, day_index, rng);
   store_budgets(w, tw);

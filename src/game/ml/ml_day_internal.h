@@ -22,7 +22,7 @@ namespace pes::ml::detail {
 int user_match_pass_ids(const World& w, const Match& m);
 
 // The player's rating from his abilities (team/rating.h player_rating over the world's dev fields).
-int rating_of(const World& w, uint32_t idx, const MlTables& t);
+int rating_of(const World& w, uint32_t idx, const DevelopmentTables& t);
 
 // Team_IsRival (0x14151D700): either team's id is among the first three handles at the other's record +0x630 (TeamSearchFields::link_b).
 bool is_rival(const World& w, uint32_t a, uint32_t b);
@@ -50,10 +50,10 @@ inline void set_age(World& w, uint32_t idx, int age) {
 }
 
 // The transfer model's view of the clubs, the budgets written back, and the deals applied to the world (player_moves.cpp).
-pes::transfer::World transfer_world(const World& w, const MlTables& t);
+pes::transfer::World transfer_world(const World& w, const DevelopmentTables& t);
 void store_budgets(World& w, const pes::transfer::World& tw);
 // mark: summer-window deals set +0x13C bits 4 and 5 on the mover.
-size_t apply_deals(World& w, const MlTables& t, const std::vector<pes::transfer::Deal>& deals, bool mark = true);
+size_t apply_deals(World& w, const DevelopmentTables& t, const std::vector<pes::transfer::Deal>& deals, bool mark = true);
 int club_contract_month(const World& w, uint32_t team);
 
 // EditData_FindTeamByKind(kind 3): the manager's club (World::manager_club), else the first user team.
@@ -80,7 +80,7 @@ int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team, int ag
 // The youth list of `club` (YouthManager_PostPlayerLeaves 0x140FABF10, at the season switch and at a change of club; youth_intake.h): which of
 // `youth` leave (the caller moves them) and which of the players `waiting` (record order) come in; these are new players on return.
 struct YouthListChange { std::vector<uint32_t> release, picks; };
-YouthListChange youth_list_intake(World& w, const MlTables& t, const Team& club, const std::vector<uint32_t>& youth, const std::vector<uint32_t>& waiting,
+YouthListChange youth_list_intake(World& w, const DevelopmentTables& t, const Team& club, const std::vector<uint32_t>& youth, const std::vector<uint32_t>& waiting,
                                   pes::competition::Xorshift128& rng, std::vector<std::string>& unsupported);
 
 // Retirement_YouthPath (0x140FD1A30) for the records `retirees` with the exe's tables: the user's youth intake, the reset to age 16 and the
@@ -112,7 +112,7 @@ void file_on_day(World& w, const Match& m);
 std::vector<Match*> todays_matches(World& w);
 // The calendar's international duty days between the last stop (World::duty_from) and the day before `date`: the latest (day of the year) and how many.
 struct DutyDays { int last = 0, count = 0; };
-std::optional<DutyDays> international_duty_days(const World& w, const MlTables& t, uint32_t date);
+std::optional<DutyDays> international_duty_days(const World& w, const CompetitionTables& t, uint32_t date);
 void set_rules(const World& w, Match& m, int leg);
 
 // Captures the bounds a block draws while forwarding them to a trace the caller may have set.
@@ -155,7 +155,7 @@ struct DayCtx {
     block(Block::Filing, uint32_t(item), [&] {
       for (uint32_t r : recs)
         for (auto it = w.matches.rbegin(); it != w.matches.rend(); ++it)
-          if (it->record == r) { file_match(w, t, *it, rng); break; }
+          if (it->record == r) { file_match(w, t.competitions, *it, rng); break; }
     });
   }
 };
@@ -178,7 +178,7 @@ void day_results(DayCtx& c);
 void day_playoffs(DayCtx& c);
 // Competition_Playoff_BuildEuropean (0x141346880): the clubs of the European play-off `reg`, from the slot table's places in finished leagues. A
 // club in `held` (it has a European place already) gives its slot to the best free club of the country's split league (period 11).
-std::vector<uint32_t> european_playoff_clubs(const World& w, const MlTables& t, int reg, const std::set<uint32_t>& held);
+std::vector<uint32_t> european_playoff_clubs(const World& w, const CompetitionTables& t, int reg, const std::set<uint32_t>& held);
 // In-season knockout draws (CL, EL, Libertadores, AFC): the next round from the winners of a two-legged round finished today.
 // ML_CompetitionFinishCheck (0x141348470): true when the finished second-leg round `round` of `reg` draws the next round.
 bool knockout_round_drawn(int reg, int round);
@@ -197,7 +197,7 @@ struct IccPicks {
   std::vector<uint32_t> fixed, candidates;
   size_t target = 0;
 };
-IccPicks icc_picks(const World& w, const MlTables& t);
+IccPicks icc_picks(const World& w, const CompetitionTables& t);
 // ICC entrants (event 0x32): returns whether new lists were stored (run_day files their fixtures after the transfer area).
 bool day_icc_entrants(DayCtx& c);
 // Season-end draw on the day of event 0x38: the reg 2 shuffle's draws only.

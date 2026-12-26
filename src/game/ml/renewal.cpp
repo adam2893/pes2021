@@ -13,10 +13,10 @@ namespace {
 
 uint64_t key(uint32_t d) { return uint64_t(d & 0xFFFF) << 16 | (d >> 16 & 0xFF) << 8 | d >> 24; }
 
-int rating_at(const World& w, const MlTables& t, uint32_t idx, int raw_pos) {
+int rating_at(const World& w, const DevelopmentTables& t, uint32_t idx, int raw_pos) {
   std::array<int32_t, pes::team::kGetters> g;
   std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
-  return pes::team::position_rating(g, t.development.rating, raw_pos, 2) & 0xFF;
+  return pes::team::position_rating(g, t.rating, raw_pos, 2) & 0xFF;
 }
 
 // The club's squad slots as player indices: the roster, which is the game's squad ref list in order (no null ref inside the count in seven
@@ -55,12 +55,12 @@ std::vector<uint8_t> club_plan_tiers(const World& w, const MlTables& t, size_t t
     e.idx = slots[s];
     e.live = true;
     for (size_t j = 0; j < 40 && s < 40; ++j) if (tm.slots[j] == s) { e.slot = int(j); break; }
-    e.rating = rating_at(w, t, e.idx, 0xD);
+    e.rating = rating_at(w, t.development, e.idx, 0xD);
     e.age = (w.players[e.idx].age + age_step) & 0xFF;
     if (e.slot < 11) {
       e.pos = tm.pos[size_t(e.slot)];
       if (e.pos < 13) {
-        const int r = rating_at(w, t, e.idx, e.pos);
+        const int r = rating_at(w, t.development, e.idx, e.pos);
         low[size_t(e.pos)] = std::min(low[size_t(e.pos)], r);
         sum += r;
         ++count;
@@ -128,7 +128,7 @@ RenewReport renew_contracts(World& w, const MlTables& t, uint32_t today, bool su
       int base = int(today & 0xFFFF);
       if ((end >> 16 & 0xFF) < (today >> 16 & 0xFF)) ++base;
       p.contract_year = base + add;
-      p.wage = detail::wage_rule(w, idx, idx < wage_rating.size() && wage_rating[idx] ? wage_rating[idx] : rating_at(w, t, idx, 0xD), int32_t(k), age_step);
+      p.wage = detail::wage_rule(w, idx, idx < wage_rating.size() && wage_rating[idx] ? wage_rating[idx] : rating_at(w, t.development, idx, 0xD), int32_t(k), age_step);
       ++rep.renewed;
       rep.order.push_back(idx);
     }

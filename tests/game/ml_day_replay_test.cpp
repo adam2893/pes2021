@@ -577,7 +577,7 @@ int main() {
       // probe 40; the user cases are set up on copies (unverified against a capture: no capture has a qualifying user club).
       using pes::ml::detail::icc_picks;
       const pes::ml::World w0 = pes::platform::load_ml_world(A);
-      const auto p0 = icc_picks(w0, tab);
+      const auto p0 = icc_picks(w0, tab.competitions);
       CHECK(p0.fixed == (std::vector<uint32_t>{0x19C00A, 0x1B002B, 0x1C804A, 0x1DC01B, 0x1FC1E7}));
       CHECK(p0.candidates.size() == 10 && p0.target == 8);
       // A club that is the champion of its own league (row +0x304 bits 30-31 = 01) and IccEligible goes first (a fixed
@@ -588,7 +588,7 @@ int main() {
         const uint32_t h = pes::ml::league_champion(w0, r);
         const auto* rr = pes::ml::reg_of(w0, r);
         if (h == 0x19C00A || pes::ml::first_league_regulation(w0, h) != r || !rr || (rr->w304 & 0xC0000000u) != 0x40000000u ||
-            !pes::ml::icc_eligible(w0, tab, h))
+            !pes::ml::icc_eligible(w0, tab.competitions, h))
           continue;
         lg = r;
         champ = h;
@@ -597,21 +597,21 @@ int main() {
       CHECK(lg >= 0);
       pes::ml::World wu = w0;
       for (auto& tm : wu.teams) tm.user = tm.handle == champ;
-      const auto pu = icc_picks(wu, tab);
+      const auto pu = icc_picks(wu, tab.competitions);
       CHECK(!pu.fixed.empty() && pu.fixed[0] == champ && pu.fixed[1] == 0x19C00A &&
             std::count(pu.fixed.begin(), pu.fixed.end(), champ) == 1);
       // The same club without bits 01 is not picked by the user branch; it still comes in through the fixed leagues.
       for (auto& [id, rw] : wu.reg_words) if (id == lg) rw.w304 &= ~0xC0000000u;
-      const auto pn = icc_picks(wu, tab);
+      const auto pn = icc_picks(wu, tab.competitions);
       CHECK(!pn.fixed.empty() && pn.fixed[0] == 0x19C00A && std::count(pn.fixed.begin(), pn.fixed.end(), champ) == 1);
       // A candidate already picked (the user club as a candidate league's champion) stays in the shuffle input.
       for (uint32_t h : p0.candidates) {
         if (h == pes::competition::kInvalidTeamHandle || pes::ml::first_league_regulation(w0, h) < 0) continue;
         const auto* rr = pes::ml::reg_of(w0, pes::ml::first_league_regulation(w0, h));
-        if (!rr || (rr->w304 & 0xC0000000u) != 0x40000000u || !pes::ml::icc_eligible(w0, tab, h)) continue;
+        if (!rr || (rr->w304 & 0xC0000000u) != 0x40000000u || !pes::ml::icc_eligible(w0, tab.competitions, h)) continue;
         pes::ml::World wc = w0;
         for (auto& tm : wc.teams) tm.user = tm.handle == h;
-        const auto pc = icc_picks(wc, tab);
+        const auto pc = icc_picks(wc, tab.competitions);
         CHECK(!pc.fixed.empty() && pc.fixed[0] == h && pc.candidates == p0.candidates);
         std::printf("ICC picks: user-as-candidate case run with %X\n", h);
         break;
@@ -878,7 +878,7 @@ int main() {
     rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
     const size_t before = w.players.size();
     const auto sw = pes::ml::run_season_switch(w, tab, rng);
-    const size_t pre = pes::ml::run_preseason_day(w, tab, 181, rng);
+    const size_t pre = pes::ml::run_preseason_day(w, tab.development, 181, rng);
     std::printf("season switch: developed %zu, retired %zu, deals %zu (players %zu -> %zu); preseason day 181: %zu deals\n",
                 sw.developed, sw.retired, sw.deals, before, w.players.size(), pre);
     CHECK(sw.developed > 10000 && sw.retired > 100 && sw.regens_placed > 100 && sw.loans_returned > 100 && sw.deals > 10 && pre > 0);

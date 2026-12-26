@@ -27,9 +27,9 @@ SeasonBuildReport build_regs(World& w, const MlTables& t, std::vector<int> regs,
                              const std::map<uint32_t, int>* keys, const std::map<int, std::vector<uint32_t>>& given) {
   SeasonBuildReport R;
   std::map<uint32_t, int> own;
-  if (!keys) { own = season_team_keys(w, t); keys = &own; }
+  if (!keys) { own = season_team_keys(w, t.development); keys = &own; }
   // The event keys whose leagues have not finished a season take their lists as at creation, drawn, and are filed in store order.
-  const CreationEntrants first = first_season_entrants(w, t, rng, *keys, calendar ? creation_event_keys(t, 0, calendar_year) : kCreationEventKeys);
+  const CreationEntrants first = first_season_entrants(w, t, rng, *keys, calendar ? creation_event_keys(t.competitions, 0, calendar_year) : kCreationEventKeys);
   auto final_lists = first.lists;
   for (const auto& [id, l] : given) if (calendar) final_lists[id] = l; else final_lists.erase(id);
   auto lists = lists_for(w, t, regs, calendar, rng, keys, given, final_lists);
@@ -62,7 +62,7 @@ SeasonBuildReport build_regs(World& w, const MlTables& t, std::vector<int> regs,
     if (stored_without_build(r)) {
       w.reg_teams[r] = list;
     } else if (rw.type == 1 || rw.type == 3) {
-      const auto recs = refile_regulation(w, t, r, list, rng, true, &R.undated, calendar_year);
+      const auto recs = refile_regulation(w, t.competitions, r, list, rng, true, &R.undated, calendar_year);
       R.regs_filed += !recs.empty();
       R.records_filed += recs.size();
     } else {
@@ -74,7 +74,7 @@ SeasonBuildReport build_regs(World& w, const MlTables& t, std::vector<int> regs,
         const int slot = k >> 10;
         if (r == 2 && slot >= 1 && list.size() >= size_t(2 * slot)) {
           const std::vector<uint32_t> pair{list[size_t(2 * slot - 2)], list[size_t(2 * slot - 1)]};
-          const auto recs = refile_regulation(w, t, k, pair, rng, true, &R.undated);
+          const auto recs = refile_regulation(w, t.competitions, k, pair, rng, true, &R.undated);
           ++R.regs_filed;
           R.records_filed += recs.size();
         } else release(k);
@@ -102,13 +102,13 @@ SeasonBuildReport run_season_build(World& w, const MlTables& t, Xorshift128& rng
 
 SeasonBuildReport run_year_build(World& w, const MlTables& t, int year, Xorshift128& rng, const std::map<uint32_t, int>* keys,
                                  const std::map<int, std::vector<uint32_t>>& given) {
-  return build_regs(w, t, calendar_build_regs(w, t), true, year, rng, keys, given);
+  return build_regs(w, t, calendar_build_regs(w, t.competitions), true, year, rng, keys, given);
 }
 
-size_t free_include_key(World& w, const MlTables& t, int key) {
+size_t free_include_key(World& w, const CompetitionTables& t, int key) {
   size_t n = 0;
-  const auto it = t.competitions.include_regs.find(key);
-  if (it == t.competitions.include_regs.end()) return 0;
+  const auto it = t.include_regs.find(key);
+  if (it == t.include_regs.end()) return 0;
   for (int r : it->second) {
     if (!reg_of(w, r)) continue;
     n += free_records(w, r).size();
@@ -204,17 +204,17 @@ WcBuildReport build_wc_qualifiers(World& w, const MlTables& t, int year, Xorshif
   return build_include_keys(w, t, {11}, year, rng, given);
 }
 
-int include_key_event_year(const MlTables& t, int key, int date_year) {
-  for (const auto& e : t.competitions.season_events)
+int include_key_event_year(const CompetitionTables& t, int key, int date_year) {
+  for (const auto& e : t.season_events)
     if (e.key == key && e.day == 216) return e.year < 0 ? -1 : e.year + (key == 13 && (date_year == 2020 || date_year == 2021) ? 1 : 0);
   return -1;
 }
 
-std::vector<uint32_t> national_friendlies(const World& w, const MlTables& t, int year, Xorshift128& rng) {
+std::vector<uint32_t> national_friendlies(const World& w, const CompetitionTables& t, int year, Xorshift128& rng) {
   const Team* own = w.team_of(w.national_job);
   if (!own) return {};
   int tournament = 0;  // the national tournament that begins on the same day: the first due event of the table
-  for (const auto& e : t.competitions.season_events)
+  for (const auto& e : t.season_events)
     if (e.key != 9 && e.day == 216 && !(e.key == 13 && year == 2021) && (year - include_key_event_year(t, e.key, year)) % 4 == 0) { tournament = e.key; break; }
   size_t want = 12;
   if (tournament == 10 || tournament == 12 || tournament == 13) want = 10;
@@ -273,12 +273,12 @@ WcBuildReport build_include_keys(World& w, const MlTables& t, const std::vector<
     if (std::find(regs.begin(), regs.end(), m) == regs.end()) continue;
     const auto g = given.find(m);
     if (m == kNationalFriendlies) {
-      if (auto l = national_friendlies(w, t, year, rng); !l.empty()) lists[m] = std::move(l);
+      if (auto l = national_friendlies(w, t.competitions, year, rng); !l.empty()) lists[m] = std::move(l);
       continue;
     }
     lists[m] = g != given.end() ? g->second : wc_qualifier_entrants(w, m, rng);
     if (g == given.end() && reg_of(w, m)->type == 3) {  // reg 0x2E: Competition_Season_DrawPots, as the national cups (team rating, pots of 4)
-      const auto team_keys = season_team_keys(w, t);
+      const auto team_keys = season_team_keys(w, t.development);
       pes::competition::sort_by_key_desc(lists[m], [&](uint32_t h) { const auto k = team_keys.find(h); return uint8_t(k == team_keys.end() ? 0 : k->second); });
       if (const auto tb = t.competitions.pot_tables.find(unsigned(lists[m].size())); tb != t.competitions.pot_tables.end()) pes::competition::draw_pots(lists[m], tb->second, rng);
     }
@@ -299,7 +299,7 @@ WcBuildReport build_include_keys(World& w, const MlTables& t, const std::vector<
     if (it == lists.end()) continue;
     ++R.lists_set;
     if (reg_of(w, r)->type == 1 || reg_of(w, r)->type == 3 || reg_of(w, r)->type == 4) {
-      const auto recs = refile_regulation(w, t, r, it->second, rng, true, &R.undated, year + 1, 216);
+      const auto recs = refile_regulation(w, t.competitions, r, it->second, rng, true, &R.undated, year + 1, 216);
       if (r == kNationalFriendlies) set_counts(w, r, it->second.size(), recs.size());
       R.regs_filed += !recs.empty();
       R.records_filed += recs.size();

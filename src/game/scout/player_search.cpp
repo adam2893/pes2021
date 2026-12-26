@@ -760,7 +760,7 @@ class Search {
   int team_value(uint32_t handle) {
     const auto [it, fresh] = team_ratings_.try_emplace(handle, 0);
     if (fresh) {
-      if (const ml::Team* team = w_.team_of(handle)) it->second = ml::team_rating_value(w_, t_, *team);
+      if (const ml::Team* team = w_.team_of(handle)) it->second = ml::team_rating_value(w_, t_.development, *team);
       else issue("a team rating of a team without a record");
     }
     return it->second;
@@ -945,7 +945,7 @@ class Search {
     if (!mw_) { issue("sale processes ran without a mutable World"); return; }
     for (const auto& [p, loan] : pr.sales) {
       ml::Player& pl = mw_->players[p];
-      if (pl.id30 == 0 || ml::is_club_icon(t_, plan.team, pl.id30)) continue;
+      if (pl.id30 == 0 || ml::is_club_icon(t_.development, plan.team, pl.id30)) continue;
       const uint32_t bits = loan ? 0x40000u : 0x20000u;
       pl.f14a |= bits >> 16;  // +0x148 bits 17 / 18 = +0x14A bits 1 / 2 (f14a, C26a)
     }

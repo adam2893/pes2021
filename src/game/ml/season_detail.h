@@ -17,7 +17,7 @@ using pes::competition::Xorshift128;
 // Removes every record of `reg` from the match table and the day table; returns their indices, ascending.
 std::vector<uint32_t> free_records(World& w, int reg);
 // Date list of a regulation (its master id picks the case, its own words the filters), nullopt when the case is not ported.
-std::optional<std::vector<pes::competition::RoundDate>> date_list(const World& w, const MlTables& t, int reg);
+std::optional<std::vector<pes::competition::RoundDate>> date_list(const World& w, const CompetitionTables& t, int reg);
 // Days of the season below 180 fall in the next calendar year (see season_refile.cpp).
 uint32_t season_date(const World& w, int day, int calendar_year = 0, int roll_day = 0);
 bool is_feeder(const World::RegWords& c);
@@ -29,7 +29,7 @@ bool contains(const std::vector<uint32_t>& v, uint32_t x);
 std::vector<int> fill_order(const World& w, const std::vector<int>& regs, bool calendar = false);
 void draw_lists(const World& w, const MlTables& t, std::map<int, std::vector<uint32_t>>& out, Xorshift128& rng, const std::map<uint32_t, int>* keys, bool calendar,
                 const std::map<int, std::vector<uint32_t>>* final_lists);
-std::vector<int> calendar_build_regs(const World& w, const MlTables& t);
+std::vector<int> calendar_build_regs(const World& w, const CompetitionTables& t);
 // The rules' new lists of `regs` before any draw (lists_for = derive_lists, then `given`, then `final_lists`, which are not drawn again, then draw_lists).
 // `before_playoffs`: regs 3, 2 and 5 hold only the slot rows' clubs and the holders, without the European play-offs' rows (european_place_holders).
 std::map<int, std::vector<uint32_t>> derive_lists(const World& w, const MlTables& t, const std::vector<int>& regs, std::vector<SlotTrace>* trace = nullptr,

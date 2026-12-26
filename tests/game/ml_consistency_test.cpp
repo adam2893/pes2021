@@ -71,7 +71,7 @@ static void note(const std::string& field, long mis, const std::string& ex, cons
 }
 
 static void compare_switch(const World& m, const World& g, const World& a0, const SwitchReport& sw, const Pair& p);
-static void check_build(const World& m, const World& g, const World& a0, const SeasonBuildReport& br, const MlTables& tab, const Pair& p);
+static void check_build(const World& m, const World& g, const World& a0, const SeasonBuildReport& br, const CompetitionTables& tab, const Pair& p);
 static SeasonBuildReport g_build;
 static const MlTables* g_tab = nullptr;
 
@@ -127,7 +127,7 @@ static std::optional<std::array<int, 2>> logged_finance_draws(const std::string&
 // The team ratings the build's cup sort saw: the squads after the step's transfers (the game's, dump after) with the records the end-of-step block
 // replaces still on their old club, the ratings of the dump before the step (the development comes after the build); players flagged to retire
 // do not count (season_team_keys). The model's own transfers differ from the game's, and the sort is sensitive to them.
-static std::map<uint32_t, int> build_time_keys(const World& A0, const World& F, const MlTables& tab) {
+static std::map<uint32_t, int> build_time_keys(const World& A0, const World& F, const DevelopmentTables& tab) {
   World X = A0;
   std::vector<char> replaced(A0.players.size(), 0);
   for (size_t i = 0; i < A0.players.size() && i < F.players.size(); ++i) replaced[i] = F.players[i].age == 16 && A0.players[i].age >= 20;
@@ -393,7 +393,7 @@ static void compare(const World& m, const World& g, const Pair& p, const World& 
     note("mover_bits45", movers - marked, "model movers without bits 4 and 5", p);
   }
   if (sw) compare_switch(m, g, a0, *sw, p);
-  if (sw && g_tab) check_build(m, g, a0, g_build, *g_tab, p);
+  if (sw && g_tab) check_build(m, g, a0, g_build, (*g_tab).competitions, p);
   if (p.probe == 47 && p.a == 11) check_p47_lists(g, a0, p);
   if (p.probe == 45 && p.a == 20) compare_winter(m, g, a0, p);
   // Per-team roster (as a set).
@@ -812,7 +812,7 @@ static void compare_switch(const World& m, const World& g, const World& a0, cons
 // The 1 July build against the game's dump after the switch: lists and records of the regulations the switch events touch (the
 // include-table entries and their children), by family. A list is `exact` (same order), `set` (same clubs, other order: a draw or a
 // tie-break) or `wrong`. A record is compared by index, regulation, round, leg and date; the sides separately (sides follow the list order).
-static void check_build(const World& m, const World& g, const World& a0, const SeasonBuildReport& br, const MlTables& tab, const Pair& p) {
+static void check_build(const World& m, const World& g, const World& a0, const SeasonBuildReport& br, const CompetitionTables& tab, const Pair& p) {
   auto family = [&](int id) -> std::string {
     const auto it = a0.reg_words.find(id);
     if (it == a0.reg_words.end()) return "other";
@@ -827,7 +827,7 @@ static void check_build(const World& m, const World& g, const World& a0, const S
     if (r.type == 2) return "continental";
     return "other";
   };
-  std::set<int> touched(tab.competitions.switch_regs.begin(), tab.competitions.switch_regs.end());
+  std::set<int> touched(tab.switch_regs.begin(), tab.switch_regs.end());
   for (const auto& [id, r] : a0.reg_words) if (r.w76 != -1 && touched.count(r.w76)) touched.insert(id);
   struct Cnt { int regs = 0, exact = 0, same_set = 0, wrong = 0, absent_ok = 0, absent_bad = 0; long rec_g = 0, rec_idx = 0, rec_fields = 0, rec_sides = 0, extra = 0; };
   std::map<std::string, Cnt> by;
@@ -980,7 +980,7 @@ static bool replay(const MlTables& tab, const std::string& dir, const Pair& p) {
     sw = run_season_switch_pre(w, tab, rng);  // the game's order (C2): loan returns, renewals, deals; the build; then the rest of the switch
     // The build's draws start at draw 148,665 of probe 48's step (after the CPU agents' block and the two Below(21)); they end before the
     // season development at 161,406 (the first 0x1412DD6E6 draw). The other pairs have no draw log, so their draws are not the game's.
-    const auto keys = build_time_keys(A0, F, tab);
+    const auto keys = build_time_keys(A0, F, tab.development);
     std::optional<std::array<uint32_t, 4>> end_state;
     World wg = w;  // probe 48: the same build with the lists the rules do not reproduce yet given (below)
     pes::competition::Xorshift128 rg = rng;

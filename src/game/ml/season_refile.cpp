@@ -33,11 +33,11 @@ std::vector<uint32_t> free_records(World& w, int reg) {
 }
 
 // Date list of a regulation (its master id picks the case, its own words the filters), nullopt when the case is not ported.
-std::optional<std::vector<pes::competition::RoundDate>> date_list(const World& w, const MlTables& t, int reg) {
+std::optional<std::vector<pes::competition::RoundDate>> date_list(const World& w, const CompetitionTables& t, int reg) {
   const World::RegWords* rw = reg_of(w, reg);
   const int master = reg & 0x3FF;
-  const auto format = t.competitions.formats.find(master);
-  if (!rw || format == t.competitions.formats.end() || format->second.lists.empty()) return std::nullopt;
+  const auto format = t.formats.find(master);
+  if (!rw || format == t.formats.end() || format->second.lists.empty()) return std::nullopt;
   pes::competition::DateRegulation dr;
   dr.mode = rw->w300 >> 29;
   dr.teams = rw->w308 >> 16 & 0x7F;
@@ -77,7 +77,7 @@ bool contains(const std::vector<uint32_t>& v, uint32_t x) { return std::find(v.b
 
 using namespace season_detail;
 
-std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, const std::vector<uint32_t>& list, Xorshift128& rng,
+std::vector<uint32_t> refile_regulation(World& w, const CompetitionTables& t, int reg, const std::vector<uint32_t>& list, Xorshift128& rng,
                                         bool file_draws, size_t* undated, int calendar_year, int roll_day) {
   const World::RegWords* rw = reg_of(w, reg);
   w.reg_teams[reg] = list;
@@ -126,8 +126,8 @@ std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, co
       }
     } else if (rw->type == 3) {
       std::vector<int32_t> none;
-      const auto by = t.competitions.bye_tables.find(uint32_t(list.size()));
-      const auto& bye = by != t.competitions.bye_tables.end() ? by->second : none;
+      const auto by = t.bye_tables.find(uint32_t(list.size()));
+      const auto& bye = by != t.bye_tables.end() ? by->second : none;
       const uint32_t type = uint32_t(rw->type), mode = rw->w300 >> 29, entrants = rw->w308 >> 16 & 0x7F;
       auto ties = pes::competition::knockout_matches(list, bye, [&](uint32_t rc) { return pes::competition::knockout_single_leg(type, mode, entrants, rc); });
       if (rw->w304 >> 9 & 1) ties.push_back({0x36, 2, pes::competition::kBye, pes::competition::kBye, 0});  // the third-place match (reg 46: probe 114)

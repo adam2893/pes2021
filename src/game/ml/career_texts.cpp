@@ -54,7 +54,7 @@ const Player* player_of(const World& w, uint64_t ref) {
 int32_t amount_of(const World::Message& m) { return int32_t(uint32_t(m.w28) | uint32_t(m.w2a) << 16); }
 
 // 0x1413B41C0: the day the injury ends, and the club of the first derby the injured player misses (variant 1).
-void injury(const World& w, const MlTables& t, const World::Message& m, Mail& out) {
+void injury(const World& w, const CompetitionTables& t, const World::Message& m, Mail& out) {
   const Player* p = player_of(w, m.a);
   const Team* user = w.user_team();
   if (!p || !user) return;
@@ -65,7 +65,7 @@ void injury(const World& w, const MlTables& t, const World::Message& m, Mail& ou
     if (x.home != user->handle && x.away != user->handle) continue;
     if (!date_before(w.date, x.date) || date_before(out.date, x.date) || (first != 0 && !date_before(x.date, first))) continue;
     const uint32_t other = x.home == user->handle ? x.away : x.home;
-    if (!pes::competition::get_relation(t.competitions.derbies, user->handle, other)) continue;
+    if (!pes::competition::get_relation(t.derbies, user->handle, other)) continue;
     first = x.date;
     out.variant = 1;
     out.team = other;
@@ -136,7 +136,7 @@ TextValue value(const TextTables& t, const SceneRecord& r, const std::array<uint
 
 }  // namespace
 
-std::optional<Mail> mail_of(const World& w, const MlTables& t, const World::Message& m) {
+std::optional<Mail> mail_of(const World& w, const CompetitionTables& t, const World::Message& m) {
   Mail out;
   const auto mail = [&](int row, int variant = 0) { out.mail = row; out.variant = variant; return out; };
   const auto of_player = [&](int row, int variant = 0) { out.players[0] = m.a; return mail(row, variant); };

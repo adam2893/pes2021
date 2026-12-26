@@ -370,12 +370,12 @@ std::vector<ScorerRow> scorer_table(const World& w, int reg, bool assists) {
   return rows;
 }
 
-bool gives_awards(const MlTables& t, int reg) {
-  const pes::competition::KickoffRow* row = t.competitions.kickoff.find(reg);
+bool gives_awards(const CompetitionTables& t, int reg) {
+  const pes::competition::KickoffRow* row = t.kickoff.find(reg);
   return reg == 99 || !row || row->awards;
 }
 
-std::vector<World::Award> season_awards(const World& w, const MlTables& t, int reg) {
+std::vector<World::Award> season_awards(const World& w, const CompetitionTables& t, int reg) {
   std::vector<World::Award> table;
   if (!reg_of(w, reg) || !gives_awards(t, reg) || !regulation_complete(w, reg)) return table;
   const World::RegWords& r = *reg_of(w, reg);
@@ -435,7 +435,7 @@ void awards_day(World& w, const MlTables& t) {
       if (const World::RegWords* o = reg_of(w, id); o && o->type == 6 && area_of(*o) == area_of(*r)) add_unique(finished, id);
   }
   for (const int reg : finished) {
-    std::vector<World::Award> table = season_awards(w, t, reg);
+    std::vector<World::Award> table = season_awards(w, t.competitions, reg);
     if (table.empty()) continue;
     for (const World::Award& a : table) {
       const uint32_t id = a.kind == award::kTopScorer ? msg::kTopScorer : a.kind == award::kTopAssists ? msg::kTopAssists : a.kind == award::kBestPlayer ? msg::kBestPlayer : 0;

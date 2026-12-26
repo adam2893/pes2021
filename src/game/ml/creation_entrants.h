@@ -65,7 +65,7 @@ CreationEntrants first_season_entrants(const World& w, const MlTables& t, pes::c
 // or 2 for mode 0 (the relocated ordinary body 0x144B20F40: reg 106); value = club-ranking position. Equal to the emulated function on
 // probe 40 (spec_short_list_fill.py). shortcut: the game passes every regulation in mode 1 and none in mode 0 when EditData +0x1787B58 ==
 // 0x56 (no World field; 0xFFFFFFFF in probes 58-60).
-bool fill_short_list(const World& w, const MlTables& t, std::vector<uint32_t>& out, size_t n, int mode);
+bool fill_short_list(const World& w, const CompetitionTables& t, std::vector<uint32_t>& out, size_t n, int mode);
 
 // Original Lineup (World::club_team_lineup clear): the regulations where the user club would take one of the first two places of the
 // entry key, which the game then refuses it (Helper54510 in StoreHoldersFromKey; the super cups' user check) and refills by an unread
@@ -80,7 +80,7 @@ std::vector<uint32_t> uefa_list(const World& w, const MlTables& t, int type, con
 // The extra lists of keys 2 (the Libertadores, reg 106 in 2020) and 4 (the AFC), stored into `out` in the game's order.
 void key2_continental(const World& w, const MlTables& t, int year, const Team* user, pes::competition::Xorshift128& rng, CreationEntrants& out);
 void key4_continental(const World& w, const MlTables& t, pes::competition::Xorshift128& rng, CreationEntrants& out);
-bool reg106_eligible(const World& w, const MlTables& t, uint32_t team);
+bool reg106_eligible(const World& w, const CompetitionTables& t, uint32_t team);
 // The winter tournament's (reg 106) clubs while it has never been held: drawn from its entry key (a shuffle), the user club first when it is in the key;
 // empty when too few clubs qualify.
 std::vector<uint32_t> reg106_first_list(const World& w, const MlTables& t, const Team* user, pes::competition::Xorshift128& rng);

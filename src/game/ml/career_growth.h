@@ -20,7 +20,7 @@ uint32_t creation_growth_word(const pes::team::DevSamplePlayer& d, int age, uint
                               const pes::team::RegenTables& regen, const GrowthTables& t, pes::competition::Xorshift128& rng);
 
 // Every record with a valid ref (Player::id30 != 0), in record order: Player::growth and Player::age_adj.
-void creation_growth(World& w, const MlTables& t, pes::competition::Xorshift128& rng);
+void creation_growth(World& w, const DevelopmentTables& t, pes::competition::Xorshift128& rng);
 
 // The rest of FUN_1412E2F50 in Master League: MLUser_Player_InitTraining(ref, 1) (0x1415305F0, ml::training_init) for the user club's
 // squad (roster order), then the records on loan (+0x14A bit 0) whose loan owner (+0x160) is the user club, then the records in state 3

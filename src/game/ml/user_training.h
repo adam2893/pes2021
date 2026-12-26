@@ -93,7 +93,7 @@ void drop_skill_targets(World& w);
 // Skill training in ML_UserClub_DailyStep (0x1412E0CC0 with 0x1412DCAE0): the first entry with a target whose player is not injured gains 10000 / sessions
 // for each of the step's days (the skill's sessions, 10 fewer when his team role has trait 2, 5 fewer when a player of his club has trait 3); a rest smaller than
 // one more day is given at once. At 10000 the player has the skill, kSkillLearned is posted and the target cleared.
-void skill_training_step(World& w, const MlTables& t, uint32_t days);
+void skill_training_step(World& w, const DevelopmentTables& t, uint32_t days);
 
 // ML_UserClub_DailyPointsRoll (0x1412DF260; called by ML_UserClub_DailyStep 0x1412E3500 with its day span `days`; decompile read
 // 2026-12-06, private-reference/b10b/notes_u9.md; probable). For each entry in slot order whose key's record exists and is at the user club

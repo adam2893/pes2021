@@ -51,7 +51,7 @@ int main() {
     const ml::World w = platform::load_ml_world(e);
     std::vector<int> regs;
     for (const auto& [id, n] : w.regs) regs.push_back(id);
-    const auto R = ml::fixture_records(w, t, regs);
+    const auto R = ml::fixture_records(w, t.competitions, regs);
     size_t same = 0, first_bad = SIZE_MAX;
     for (size_t k = 0; k < 2000; ++k) {
       const auto img = image(k < R.records.size() ? &R.records[k] : nullptr);

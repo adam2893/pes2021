@@ -59,17 +59,17 @@ int main(int argc, char**) {
     if (a.empty() || b.empty()) { std::printf("FAIL: %s or %s missing\n", c.before, c.after); return 1; }
     World w = pes::platform::load_ml_world(a);
     const World before = w, game = pes::platform::load_ml_world(b);
-    pes::test::make_awards(w, t, w.date);
+    pes::test::make_awards(w, t.competitions, w.date);
     for (const Older& o : c.older) {
       World then = w;
       const World people = pes::platform::load_ml_world(slurp(std::string(priv) + "/" + o.players));
       then.players = people.players;
       then.dev = people.dev;
       then.teams = people.teams;  // the national squads change on every call-up day
-      w.awards.at(o.reg) = pes::ml::season_awards(then, t, o.reg);
+      w.awards.at(o.reg) = pes::ml::season_awards(then, t.competitions, o.reg);
     }
     w.players_of_year = game.players_of_year;  // one of them is chosen on the day that gives him the award
-    pes::ml::popularity_awards_day(w, t);
+    pes::ml::popularity_awards_day(w, t.competitions);
     int changed = 0, wrong = 0, replaced = 0;
     std::map<int, int> off;
     for (size_t i = 0; i < w.players.size() && i < game.players.size(); ++i) {

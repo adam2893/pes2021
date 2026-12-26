@@ -81,7 +81,7 @@ namespace detail {
 size_t roll_retirement_flags(World& w, const MlTables& t, bool europe, Xorshift128& rng, std::vector<std::pair<uint32_t, int>>* drawn) {
   const Team* user = manager_team(w);
   const uint32_t uh = user ? user->handle : 0xFFFFFFFFu;
-  const bool bl_default = user && icc_eligible(w, t, uh);
+  const bool bl_default = user && icc_eligible(w, t.competitions, uh);
   const auto retires = [&](uint32_t idx) {
     Player& p = w.players[idx];
     p.w13c |= 1u << 26;
@@ -92,7 +92,7 @@ size_t roll_retirement_flags(World& w, const MlTables& t, bool europe, Xorshift1
     Player& p = w.players[idx];
     if (!w.dev[idx].present || (p.w13c >> 26 & 1)) continue;
     const Team* tm = p.team0 != 0xFFFFFFFFu ? w.team_of(p.team0) : nullptr;
-    const bool bl = tm ? icc_eligible(w, t, p.team0) : bl_default;
+    const bool bl = tm ? icc_eligible(w, t.competitions, p.team0) : bl_default;
     if ((p.w13c & 0xF) > 2 || p.age < 26 || bl != europe) continue;
     if (p.age >= 45) { retires(idx); continue; }
     if (p.f14a & 1) continue;
@@ -104,10 +104,10 @@ size_t roll_retirement_flags(World& w, const MlTables& t, bool europe, Xorshift1
         if (gks <= 2) continue;
       }
     }
-    int v = 2 * (2 * p.age + 20 - std::max(rating_of(w, idx, t), 70));
+    int v = 2 * (2 * p.age + 20 - std::max(rating_of(w, idx, t.development), 70));
     if (v < 1) continue;
     if ((p.team0 >> 14) == 0x10A9 && p.team0 != uh) v *= 5;
-    if (tm && p.team0 == uh) v += -30 - int(team_importance(w, t, idx, *tm, tm->pos) * -10.0f);
+    if (tm && p.team0 == uh) v += -30 - int(team_importance(w, t.development, idx, *tm, tm->pos) * -10.0f);
     ++draws;
     if (drawn) drawn->push_back({idx, v});
     if (v > int(rng.below(101))) retires(idx);
@@ -173,11 +173,11 @@ size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_
   // contract cleared, +0x160 the club left, the bits 29-30 countdown, days out, +0x149, the phase step), as in the summer. A flagged
   // record at no club is posted too, gated on the user club's IccEligible (Retirement_PostPlayerLeaves, as in the summer switch).
   const Team* ut = detail::manager_team(w);
-  const bool user_icc = ut && icc_eligible(w, t, ut->handle);
+  const bool user_icc = ut && icc_eligible(w, t.competitions, ut->handle);
   for (uint32_t idx = 0; idx < n; ++idx) {
     Player& p = w.players[idx];
     if (!w.dev[idx].present) continue;
-    const bool gate = club_of[idx] >= 0 ? icc_eligible(w, t, w.teams[size_t(club_of[idx])].handle) : user_icc;
+    const bool gate = club_of[idx] >= 0 ? icc_eligible(w, t.competitions, w.teams[size_t(club_of[idx])].handle) : user_icc;
     // The game's branch order (0x140FD0F20, read session 135): a state-3 record of age 20 or more is posted when the gate is 0 and no
     // mode-0 queued deal holds it (Transfer_PlayerHasQueuedDeal 0x140EE9F10), the summer's state-3 counterpart (season_switch.cpp);
     // any other record by bit 26.
@@ -215,20 +215,20 @@ size_t run_winter_switch(World& w, const MlTables& t, Xorshift128& rng, int new_
       int x = int(rng.below(uint32_t(tot))), add = 1;
       for (int j = 0; j < 5; ++j) { if (x < wt[j]) { add = j + 1; break; } x -= wt[j]; }
       p.contract_year += add;
-      if (p.wage > 0 && t.development.rating.complete()) p.wage = wage_rule(w, idx, rating_of(w, idx, t), int32_t(k), 1);  // same rule as the summer (not checked on a winter capture)
+      if (p.wage > 0 && t.development.rating.complete()) p.wage = wage_rule(w, idx, rating_of(w, idx, t.development), int32_t(k), 1);  // same rule as the summer (not checked on a winter capture)
     }
   }
   // 4. Moves. With agent_issues the CPU agents move players after the ageing instead (run_winter_agents), and winter_youth_path ends the step
   // (probe 51: the step's 462 deals are 27 agent deals, then the 435 placements in record order).
   if (agent_issues) return 0;
   // The behaviour model's moves: contracts stay as they were.
-  auto tw = transfer_world(w, t);
+  auto tw = transfer_world(w, t.development);
   if (tw.clubs.size() < 2) return 0;
   const auto deals = pes::transfer::run_winter_day(tw, rng);
   store_budgets(w, tw);
   std::vector<std::pair<uint32_t, std::pair<int, int>>> kept;
   for (const auto& d : deals) if (d.player < n && d.kind != pes::transfer::DealKind::Free) kept.push_back({d.player, {w.players[d.player].contract_year, w.players[d.player].contract_month}});
-  apply_deals(w, t, deals, false);
+  apply_deals(w, t.development, deals, false);
   for (const auto& [idx, c] : kept) { w.players[idx].contract_year = c.first; w.players[idx].contract_month = c.second; }
   return deals.size();
 }
@@ -249,8 +249,8 @@ size_t run_winter_agents(World& w, const MlTables& t, Xorshift128& rng, int new_
 // average by a rule not found (the model keeps them: they leave in the same step, state 4 here). The step's draws are not logged, so the order of
 // the draws against the step's other blocks is ours (test winter_development; the mean rating change by age equals the summer step's, see
 // docs/ml-audit-2026-11-16.md). Skipped as in the summer: states 3 (youth pool), 4, 5 and 6 and the user club's players.
-void winter_development(World& w, const MlTables& t, Xorshift128& rng) {
-  if (!t.development.season_dev.complete()) return;  // the fitted model is a per-year share: not applied twice
+void winter_development(World& w, const DevelopmentTables& t, Xorshift128& rng) {
+  if (!t.season_dev.complete()) return;  // the fitted model is a per-year share: not applied twice
   const size_t n = w.players.size();
   std::vector<uint8_t> user(n, 0);
   for (const Team& tm : w.teams) if (tm.user && is_club_team(tm)) for (uint32_t idx : tm.roster) if (idx < n) user[idx] = 1;
@@ -260,7 +260,7 @@ void winter_development(World& w, const MlTables& t, Xorshift128& rng) {
     if (state >= 3 && state <= 6) continue;
     auto d = to_dev(w, idx);
     const Player& pp = w.players[idx];
-    pes::team::apply_season_development_exact(d, t.development.season_dev, pp.age_adj, pp.growth, w.dev[idx].f[0xD] != 0, rng);
+    pes::team::apply_season_development_exact(d, t.season_dev, pp.age_adj, pp.growth, w.dev[idx].f[0xD] != 0, rng);
     from_dev(w, idx, d);
   }
 }
@@ -338,7 +338,7 @@ size_t winter_retirements(World& w, const MlTables& t, Xorshift128& rng) {
     }
     w.dev[idx].state = int(p.w13c & 0xF);
     if (t.development.rating.complete()) {
-      const int rating = rating_of(w, idx, t);
+      const int rating = rating_of(w, idx, t.development);
       p.f13c = signing_f13c(rating, w.dev[idx].f[0x30]);
       p.w13c = (p.w13c & ~(0xFFFu << 6)) | p.f13c << 6;
       p.wage = wage_rule(w, idx, rating, to == 0xFFFFFFFFu ? -1 : int32_t(to));
@@ -355,13 +355,13 @@ size_t run_winter_window_day(World& w, const MlTables& t, int january_day, Xorsh
   // "1st window transfers" Disabled: as in the summer (ml::run_until), only the club pass of a day the game stops on.
   const uint32_t date = make_date(int(w.date & 0xFFFF), 1, january_day);
   if (!first_window_open(w, date).value_or(true)) return date == w.date ? pes::scout::run_creation_club_pass(w, t, rng).deals.size() : 0;
-  auto tw = transfer_world(w, t);
+  auto tw = transfer_world(w, t.development);
   if (tw.clubs.size() < 2) return 0;
   const auto deals = pes::transfer::run_winter_window_day(tw, january_day, rng);
   store_budgets(w, tw);
   std::vector<std::pair<uint32_t, std::pair<int, int>>> kept;  // as the 1 January moves: contracts stay as they were
   for (const auto& d : deals) if (d.kind != pes::transfer::DealKind::Free) kept.push_back({d.player, {w.players[d.player].contract_year, w.players[d.player].contract_month}});
-  apply_deals(w, t, deals, false);
+  apply_deals(w, t.development, deals, false);
   for (const auto& [idx, c] : kept) { w.players[idx].contract_year = c.first; w.players[idx].contract_month = c.second; }
   return deals.size();
 }

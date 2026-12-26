@@ -51,7 +51,7 @@ int main() {
   pes::competition::Xorshift128 rng;
   rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
   size_t deals = 0;
-  for (int d = 181; d <= 211; ++d) deals += run_preseason_day(w, tab, d, rng);
+  for (int d = 181; d <= 211; ++d) deals += run_preseason_day(w, tab.development, d, rng);
   long long wage_sum = 0;
   size_t winter_contracts = 0, loaned_moved = 0, loans = 0, perms = 0, fresh = 0, owner_is_seller = 0, same_contract = 0;
   for (size_t i = 0; i < w.players.size(); ++i) {

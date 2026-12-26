@@ -48,7 +48,7 @@ int main() {
     ++stops;
     if (meeting < 0 && r.waiting_scene >= 7 && r.waiting_scene <= 15) meeting = r.waiting_scene, meeting_day = played.w.date;
     closed.push_back(r.waiting_scene);
-    CHECK(close_scene(played.w, t, scene_asks(t, r.waiting_scene) ? std::optional<int>(0) : std::nullopt, played.rng));
+    CHECK(close_scene(played.w, t, scene_asks(t.scenes, r.waiting_scene) ? std::optional<int>(0) : std::nullopt, played.rng));
   }
   CHECK(played.w.date == until && stops > 10 && meeting >= 0);
 
@@ -70,7 +70,7 @@ int main() {
     o.scene_answer = scripted_answers({{meeting, answer}});
     run_until(c.w, t, c.rng, after, o);
     CHECK(c.w.scenes[size_t(meeting)].answer == uint32_t(answer));
-    got.push_back(owner_evaluation(c.w, t));
+    got.push_back(owner_evaluation(c.w, t.finance));
   }
   const auto differ = [](const OwnerEvaluation& a, const OwnerEvaluation& b) { return a.key != b.key || a.target != b.target; };
   CHECK(differ(got[0], got[1]) && differ(got[1], got[2]) && differ(got[0], got[2]));

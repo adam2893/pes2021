@@ -192,7 +192,7 @@ int main() {
         std::string mode, n, pre, res;
         std::getline(ss, mode, '\t'); std::getline(ss, n, '\t'); std::getline(ss, pre, '\t'); std::getline(ss, res, '\t');
         auto out = hex_list(pre);
-        ml::fill_short_list(w, t, out, size_t(std::stoul(n)), std::stoi(mode));
+        ml::fill_short_list(w, t.competitions, out, size_t(std::stoul(n)), std::stoi(mode));
         CHECK(out == hex_list(res));
         if (out != hex_list(res)) std::printf("fill_short_list mode %s n %s: %zu clubs, game %zu\n", mode.c_str(), n.c_str(), out.size(), hex_list(res).size());
         ++cases;

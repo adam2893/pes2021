@@ -30,7 +30,7 @@ bool owner_reward_row_pays(int key, const FinanceTables::OwnerReward& row, bool 
   return row.f2 != league_bits01 || target < uint32_t(league_teams >> 1) || row.f1;
 }
 
-void credit_user_result(World& w, const MlTables& t, int32_t prize, int32_t bonus_amount, int rating) {
+void credit_user_result(World& w, const DevelopmentTables& t, int32_t prize, int32_t bonus_amount, int rating) {
   const Team* u = w.user_team();
   if (!w.finance.loaded || !u) return;
   auto& f = w.finance;
@@ -112,19 +112,19 @@ std::vector<int> finished_user_competitions(const World& w) {
   return out;
 }
 
-int linked_playoff(const World& w, const MlTables& t, int reg, int period) {
-  const auto* row = t.competitions.kickoff.find(reg);
+int linked_playoff(const World& w, const CompetitionTables& t, int reg, int period) {
+  const auto* row = t.kickoff.find(reg);
   if (!row || !reg_of(w, reg)) return -1;
   if (period_of(*reg_of(w, reg)) == period) return reg;
   for (int id : row->links)
-    if (const auto* linked = t.competitions.kickoff.find(id))
+    if (const auto* linked = t.kickoff.find(id))
       if (const World::RegWords* r = reg_of(w, linked->id); r && period_of(*r) == period) return linked->id;
   return -1;
 }
 
 namespace {
 
-bool goes_to_playoff(const World& w, const MlTables& t, int reg, uint32_t team) {
+bool goes_to_playoff(const World& w, const CompetitionTables& t, int reg, uint32_t team) {
   int playoff = linked_playoff(w, t, reg, 9);
   if (playoff == -1) playoff = linked_playoff(w, t, reg, 10);
   const auto it = w.reg_teams.find(playoff);
@@ -182,7 +182,7 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
   auto rate = [&] {
     if (rating < 0) {
       std::vector<uint8_t> r;
-      for (uint32_t idx : u->roster) r.push_back(uint8_t(rating_of(w, idx, t)));
+      for (uint32_t idx : u->roster) r.push_back(uint8_t(rating_of(w, idx, t.development)));
       rating = pes::team::team_rating(r);
     }
     return rating;
@@ -242,7 +242,7 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
   // (bits 6..11 of +0x20 of the first record named by the key's pair row, FUN_140FB6230 via FUN_140FB6070) is at least half the
   // league's team count (FUN_140ED65F0: row +0x30A & 0x7F) and byte +8 is clear; the next key-5 row is then tried.
   if (event_day >= 0 && t.finance.owner_pairs.size() == 17 && t.finance.owner_rewards.size() == 12 && calendar_has_event(w, 0x20, w.date)) {
-    const OwnerEvaluation season = owner_evaluation(w, t);
+    const OwnerEvaluation season = owner_evaluation(w, t.finance);
     const int key = season.key;
     if (season.state == OwnerObjective::Achieved && key != 0) {
       const int lr = first_league_regulation(w, u->handle);  // Competition_Team_GetLeagueRegulation mode 0
@@ -273,7 +273,7 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
     const int stage = competition_place(w, reg, u->handle);
     const auto* kr = t.competitions.kickoff.find(reg);
     const int32_t prize = kr ? prize_for_stage(kr->prizes, rw.type, rw.w304, rw.w308, stage) : 0;
-    if (prize != 0 && !goes_to_playoff(w, t, reg, u->handle)) { en.prize += prize; en.stage = stage; }
+    if (prize != 0 && !goes_to_playoff(w, t.competitions, reg, u->handle)) { en.prize += prize; en.stage = stage; }
     en.done = true;
     if (prize > 0) {
       const int32_t pay = prize_payout(prize, f.has_rank, f.rank_byte, rate(), f.level);

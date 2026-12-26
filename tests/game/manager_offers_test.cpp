@@ -61,7 +61,7 @@ std::string names(const std::vector<World::Message>& v) { std::string s; for (co
 
 struct Day { const char* capture; uint32_t date; std::vector<uint32_t> open; const char* log = nullptr; const char* step = nullptr; };  // open: team ids of offers still open
 
-void captured_day(const std::string& dir, const MlTables& t, const Day& d) {
+void captured_day(const std::string& dir, const CompetitionTables& t, const Day& d) {
   World w = load(dir + d.capture);
   const auto want = offers_of(w, d.date);
   for (auto& m : w.messages) if (m.id == msg::kClubOffer && m.date == d.date) m = new_message(0xFF);
@@ -96,7 +96,7 @@ void captured_day(const std::string& dir, const MlTables& t, const Day& d) {
   check(!want.empty() && seen, what + ": among what the rule gives" + s);
 }
 
-void rules(const std::string& dir, const MlTables& t) {
+void rules(const std::string& dir, const CompetitionTables& t) {
   World w = load(dir + "probe40/edit40_17.bin");
   Xorshift128 rng;
   rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
@@ -156,14 +156,14 @@ int main() {
   if (!std::ifstream(dir + "probe40/run40.log")) { std::printf("SKIP: probe 40 missing\n"); return 77; }
   MlTables t = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
   t.competitions.derbies = pes::platform::read_derbies(data);
-  captured_day(dir, t, {"probe40/edit40_7.bin", make_date(2021, 6, 13), {173}, "probe40/run40.log", "161"});
-  captured_day(dir, t, {"probe40/edit40_17.bin", make_date(2021, 6, 28), {173, 2069}, "probe40/run40.log", "177"});
+  captured_day(dir, t.competitions, {"probe40/edit40_7.bin", make_date(2021, 6, 13), {173}, "probe40/run40.log", "161"});
+  captured_day(dir, t.competitions, {"probe40/edit40_17.bin", make_date(2021, 6, 28), {173, 2069}, "probe40/run40.log", "177"});
   // The offer of 7 November is not in the capture (the mail goes with the next stop). Club 1207 can only be drawn while one club of his own league has
   // an open offer, whichever it is; 204 is one of the three that day's rule draws from.
-  captured_day(dir, t, {"probe45/edit45_12.bin", make_date(2021, 12, 12), {204}});
-  captured_day(dir, t, {"probe45/edit45_20.bin", make_date(2021, 12, 30), {204, 1207}});
-  captured_day(dir, t, {"probe47/edit47_9.bin", make_date(2022, 6, 28), {}});
-  rules(dir, t);
+  captured_day(dir, t.competitions, {"probe45/edit45_12.bin", make_date(2021, 12, 12), {204}});
+  captured_day(dir, t.competitions, {"probe45/edit45_20.bin", make_date(2021, 12, 30), {204, 1207}});
+  captured_day(dir, t.competitions, {"probe47/edit47_9.bin", make_date(2022, 6, 28), {}});
+  rules(dir, t.competitions);
   std::printf("%d bad\n", g_bad);
   return g_bad ? 1 : 0;
 }

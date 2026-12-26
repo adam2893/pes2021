@@ -55,16 +55,16 @@ std::map<int, std::vector<uint32_t>> european_next_lists(const World& w, const M
 std::set<uint32_t> european_place_holders(const World& w, const MlTables& t);
 
 // Team_GetRatingValue type 6 of one team (0x141519780): the best-11 average of its player ratings (40..99), over the whole roster.
-int team_rating_value(const World& w, const MlTables& t, const Team& tm);
+int team_rating_value(const World& w, const DevelopmentTables& t, const Team& tm);
 // Team handle -> the same average as the season's builds see it: the players flagged to retire (+0x13C bit 26) have left by then, so
 // they are left out here for a world whose switch has not moved them yet. Elsewhere use team_rating_value.
-std::map<uint32_t, int> season_team_keys(const World& w, const MlTables& t);
+std::map<uint32_t, int> season_team_keys(const World& w, const DevelopmentTables& t);
 
 // Files the fixtures of `reg` for `list` (type 1: league, type 3: knockout) at the lowest free record indices; the caller has freed the
 // regulation's old records (run_season_build frees all touched regulations first). Sets w.reg_teams[reg]. Returns the new record indices (file_match
 // draws are made in index order when `file_draws`). fidelity: exact for the record shape on probe 47 (sides where the list is the game's).
 // calendar_year != 0: dates count from 1 January of that year (calendar-year regulations); roll_day != 0: a day from that number on counts from 1 January of the year before.
-std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, const std::vector<uint32_t>& list,
+std::vector<uint32_t> refile_regulation(World& w, const CompetitionTables& t, int reg, const std::vector<uint32_t>& list,
                                         pes::competition::Xorshift128& rng, bool file_draws = true, size_t* undated = nullptr, int calendar_year = 0, int roll_day = 0);
 
 // Runs the whole build on the world (call once after run_day has reached 1 July, with run_season_switch).
@@ -109,7 +109,7 @@ WcBuildReport build_include_keys(World& w, const MlTables& t, const std::vector<
 // The year of an include key's day-216 season event on a day of `date_year` (Competition_Season_EventDriver compares its low 2 bits); -1 when
 // absent. The driver loads the event table for every step, and the loader adds 1 to key 13's year only while the date is in 2020 or 2021
 // (apply_loader_year_bump), so key 13 fires in 2020, 2023, 2027 ... Probe 114: reg 41 is drawn again on 5 August 2023, dated July 2024.
-int include_key_event_year(const MlTables& t, int key, int date_year);
+int include_key_event_year(const CompetitionTables& t, int key, int date_year);
 // The entrants of one regulation FUN_14135E760 builds (36 to 41, 44, 104) in group order (see above); empty when an entry key or the
 // regulation is missing.
 std::vector<uint32_t> wc_qualifier_entrants(const World& w, int reg, pes::competition::Xorshift128& rng);
@@ -119,9 +119,9 @@ std::vector<uint32_t> wc_qualifier_entrants(const World& w, int reg, pes::compet
 // come from the world ranking: the first 15, for a team below the 15th place those above it, at most 25; shuffled, taken from the back.
 // Empty without a national team: the old matches go all the same.
 inline constexpr int kNationalFriendlies = 56;
-std::vector<uint32_t> national_friendlies(const World& w, const MlTables& t, int year, pes::competition::Xorshift128& rng);
+std::vector<uint32_t> national_friendlies(const World& w, const CompetitionTables& t, int year, pes::competition::Xorshift128& rng);
 // ResetRegulation of every regulation of an include-table event key: frees their records and lists. Returns the records freed.
 // (Key 10: the World Cup's regs 34 and 35 and the eight group children, freed on 5 August of the year before the next tournament.)
-size_t free_include_key(World& w, const MlTables& t, int key);
+size_t free_include_key(World& w, const CompetitionTables& t, int key);
 
 }  // namespace pes::ml

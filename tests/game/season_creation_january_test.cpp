@@ -79,7 +79,7 @@ int main() {
     }
     ml::World w = platform::load_ml_world(bsd);
     const ml::World ret = platform::load_ml_world(rtd);
-    const auto keys = ml::creation_event_keys(t, w.day, int(w.year));
+    const auto keys = ml::creation_event_keys(t.competitions, w.day, int(w.year));
     std::printf("probe %s: day %d, keys", pn, w.day);
     for (int k : keys) std::printf(" %d", k);
     std::printf(" (logged");

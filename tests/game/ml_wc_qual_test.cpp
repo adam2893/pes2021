@@ -120,15 +120,15 @@ int main() {
     const auto r2 = build_wc_qualifiers(w, tab, 2024, rng);
     CHECK(r1.records_filed == r2.records_filed && r2.records_freed == r1.records_filed && w.matches.size() == n1 && r1.undated == 0);
     CHECK(r1.records_filed == 12 * 8 + 30 + 90 + 20 * 4);
-    CHECK(free_include_key(w, tab, 11) == r2.records_filed);
+    CHECK(free_include_key(w, tab.competitions, 11) == r2.records_filed);
     for (const Match& m : w.matches) CHECK((m.reg & 0x3FF) < 36 || (m.reg & 0x3FF) > 40);
   }
   {  // D: include key 13 (reg 41 and its group children, the 5 August 2020 step) with the game's list: records and lists as in A
     const auto inc13 = tab.competitions.include_regs.find(13);
     CHECK(inc13 != tab.competitions.include_regs.end());
-    CHECK(include_key_event_year(tab, 13, 2020) == 2020 && include_key_event_year(tab, 13, 2021) == 2020);
-    CHECK(include_key_event_year(tab, 13, 2023) == 2019 && include_key_event_year(tab, 13, 2024) == 2019);  // fires in 2023, not 2024 (probe 114)
-    CHECK(include_key_event_year(tab, 12, 2020) == 2019 && include_key_event_year(tab, 11, 2020) == 2016);
+    CHECK(include_key_event_year(tab.competitions, 13, 2020) == 2020 && include_key_event_year(tab.competitions, 13, 2021) == 2020);
+    CHECK(include_key_event_year(tab.competitions, 13, 2023) == 2019 && include_key_event_year(tab.competitions, 13, 2024) == 2019);  // fires in 2023, not 2024 (probe 114)
+    CHECK(include_key_event_year(tab.competitions, 12, 2020) == 2019 && include_key_event_year(tab.competitions, 11, 2020) == 2016);
     const std::vector<uint32_t> g41 = G.reg_teams.at(41);
     CHECK(g41.size() == 24);
     World w = G;
@@ -207,7 +207,7 @@ int main() {
     for (int m : {42, 43, 45}) CHECK((!w.reg_teams.count(m) || w.reg_teams.at(m).empty()) && recs_of(w, m).empty() && recs_of(after, m).empty());
     // Put back through the slot table, the game's list and ours are pots of 4 in team rating order (ties are random: the candidates are shuffled).
     const auto& slot = tab.competitions.pot_tables.at(14);
-    const auto rating = season_team_keys(before, tab);
+    const auto rating = season_team_keys(before, tab.development);
     for (const World* x : {&after, static_cast<const World*>(&w)}) {
       int lo[4] = {999, 999, 999, 999}, hi[4] = {-1, -1, -1, -1};
       const auto& l = x->reg_teams.at(46);

@@ -54,7 +54,7 @@ int main() {
     std::set<uint64_t> members;
     for (uint32_t i = 0; i < w.players.size(); ++i)
       if (pes::ml::in_user_club(w, i)) members.insert(uint64_t(w.players[i].id30) << 32 | i);
-    const pes::ml::UserGrowthReport r = pes::ml::user_growth_step(w, t, 1);
+    const pes::ml::UserGrowthReport r = pes::ml::user_growth_step(w, t.development, 1);
     int acc_bad = 0, acc_ok = 0, ab_bad = 0, ab_ok = 0, other_acc = 0, prog_bad = 0;
     for (size_t k = 0; k < w.training.size() && k < out.training.size(); ++k) {
       const auto &a = w.training[k], &b = out.training[k];

@@ -738,12 +738,18 @@ enum class Block { Match, Weekly, UserPoints, DevSample, MonthPass, Injury, Cond
                    UserMatchMorale, WinterSwitch, WinterDevelopment, WinterWindow, Agents, Coaches };
 const char* block_name(Block b);
 
-// The day the game stops at after `today` (day number): the next day with matches or with a calendar event, except
-// event types 0x24, 0x25 and 0x28 (seen not to stop). probe 38, 40, 42: 59 of 59 logged steps. probable: the ignore
-// set comes from three non-stopping days; the game's own rule is not read.
+// Whether a day counts: Calendar_TransferWindowStatus (0x14150D990) gives 1 or 2 on `date`, for a match of any two known teams on the day
+// (Calendar_DayMatches_Status 0x14151CC70: 1, and 2 when it is the manager's; with `today` any match in that day's row of the calendar, whatever
+// its year, else one of the date not yet played), for the day's events (event_day_status; the August-start flag only turns 2 into 1) or for a
+// season-event day. Equal to the original under emulation (spec_ml_settings.py, "turn").
+bool day_counts(const World& w, const MlTables& t, uint32_t date, bool today);
+// The day the game stops at after `today` (day number, the World's date): the first day that counts (Calendar_DaysToNextStop 0x1415120D0, which
+// ML_DayDriver asks after the day's matches). 282 captured steps: every one that has a capture at each stop, 29 November (a season-event day
+// without a match) among them.
+// shortcut: a match whose teams are not known yet counts too, because the World's knockout rounds are filled after this point of the day step.
 // While the August-start flag is set the next stop is the season start: the game passes July of a new career in one step (probe 115, three
 // careers, 1 July to 1 August: one accrual in finance item 1, no draw before the club pass, no message). confirmed (captures); its code is not read.
-int64_t next_stop_day(const World& w, int64_t today);
+int64_t next_stop_day(const World& w, const MlTables& t, int64_t today);
 // True for systems whose draws this driver reproduces (the others draw nothing here).
 constexpr bool block_modelled(Block b) {
   return b == Block::Match || b == Block::Weekly || b == Block::UserPoints || b == Block::DevSample || b == Block::Condition ||
@@ -757,7 +763,7 @@ struct MlOptions {
   bool user_match_morale = false;
   // Date word to advance to (must be after today). 0 = the next date that has matches. Probe 40 steps one day at a
   // time from day 174 although matches are dated later, so the stop date is the caller's (calendar) decision.
-  uint32_t stop_date = 0;  // 0 = next_stop_day() (the game's rule as observed)
+  uint32_t stop_date = 0;  // 0 = next_stop_day()
   // Generator state for the World Cup draw (reg 34). The draw runs on its own copy of the generator; replay tests set the
   // state the game had there (probe 43 and 44: found by search, see worldcup_draw.h).
   std::optional<std::array<uint32_t, 4>> world_cup_state;

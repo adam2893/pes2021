@@ -14,17 +14,6 @@ namespace {
 
 World::TrainingEntry* entry_of(World& w, uint32_t idx) { return const_cast<World::TrainingEntry*>(find_training_entry(w, idx)); }
 
-// Calendar_TransferWindowStatus (0x14150D990) gives 1 or 2 on `date`: a match of any two known teams on the day (Calendar_DayMatches_Status
-// 0x14151CC70: 1, and 2 when it is the manager's; with `today` any match in that day's row of the calendar, whatever its year, else one of
-// the date not yet played), or the day's events
-// (ml::event_day_status; the August-start flag only turns 2 into 1, so it does not matter here), or a season-event day.
-bool window_status(const World& w, const MlTables& t, uint32_t date, bool today) {
-  constexpr uint32_t kNone = pes::competition::kInvalidTeamHandle;
-  for (const Match& m : w.matches)
-    if ((today ? m.date >> 16 == date >> 16 : m.date == date && !m.played) && m.home != kNone && m.away != kNone) return true;
-  return event_day_status(w, date, w.duty_from, w.august_start) != 0 || season_event_day(t, date);
-}
-
 bool is_in_phase_elsewhere(const World& w, uint32_t idx, int phase) {
   const Team* team = w.team_of(w.players[idx].team0);
   if (!team) return true;
@@ -51,11 +40,11 @@ bool special_phase_excluded(const World& w, const pes::team::DevTables& t, uint3
 }  // namespace
 
 bool window_month_turn(const World& w, const MlTables& t) {
-  if (!window_status(w, t, w.date, true)) return false;
+  if (!day_counts(w, t, w.date, true)) return false;
   uint32_t d = w.date;
   for (int k = 0; k < 0x16D; ++k) {
     d = date_from_day_number(day_number(d) + 1);
-    if (window_status(w, t, d, false)) break;
+    if (day_counts(w, t, d, false)) break;
   }
   return date_month(d) != date_month(w.date);
 }

@@ -39,7 +39,7 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
     MlOptions o = opt;
     o.stop_date = 0;
     o.summer_days_follow = true;
-    const int64_t nx = next_stop_day(w, today);
+    const int64_t nx = next_stop_day(w, t, today);
     if (nx <= 0 || nx > cut) o.stop_date = date_from_day_number(cut);
     const uint32_t from = w.date;
     emit({RunStage::BeforeStep, from, o.stop_date});

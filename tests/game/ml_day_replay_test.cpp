@@ -19,6 +19,7 @@
 
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
+#include "ml/exhibition_sides.h"
 #include "ml/ml_day_internal.h"
 #include "ml/regulation_queries.h"
 
@@ -320,7 +321,7 @@ static void do_probe(const char* label, const std::string& dir, const std::strin
     }
     if (!B.empty()) {  // the driver's own stop rule against the next logged stop
       const auto w0 = pes::platform::load_ml_world(A);
-      const int64_t pred = pes::ml::next_stop_day(w0, pes::ml::day_number(today));
+      const int64_t pred = pes::ml::next_stop_day(w0, tab, pes::ml::day_number(today));
       ++T.stop_n;
       if (pred == pes::ml::day_number(stop)) ++T.stop_ok;
       else std::printf("  span %zu: next stop predicted %lld, logged %lld\n", n, (long long)pred, (long long)pes::ml::day_number(stop));
@@ -834,7 +835,7 @@ int main() {
   // from EditData +0x1789474, then the recovery of every player below 100), by group: players of national teams, of the
   // user club, of CPU clubs. The generator is arbitrary (the fatigue roll injures, it does not move stamina).
   {
-    long n_eq = 0, n_all = 0, u_eq = 0, u_all = 0, c_eq = 0, c_all = 0, from_eq = 0, from_all = 0;
+    long n_eq = 0, n_all = 0, u_eq = 0, u_all = 0, c_eq = 0, c_all = 0, from_eq = 0, from_all = 0, sides_eq = 0, sides_all = 0;
     for (const auto& [dir, pfx, last] : {std::tuple{std::string(priv) + "/probe38/", std::string("edit38_"), 5},
                                          std::tuple{p40, std::string("edit40_"), 19}})
       for (int n = 1; n < last; ++n) {
@@ -852,6 +853,11 @@ int main() {
         for (const auto& tm : w.teams) {
           long& e = tm.national ? n_eq : tm.user ? u_eq : c_eq;
           long& a = tm.national ? n_all : tm.user ? u_all : c_all;
+          if (tm.handle >> 14 == pes::ml::kOldBoys || tm.handle >> 14 == pes::ml::kWorldSelection) {  // their squads come and go on days of the calendar
+            const bool same = tm.roster.size() == F.team_of(tm.handle)->roster.size();
+            ++sides_all, sides_eq += same;
+            if (!same) std::printf("  %s%d: side %u has %zu players, game %zu\n", pfx.c_str(), n, tm.handle >> 14, tm.roster.size(), F.team_of(tm.handle)->roster.size());
+          }
           if (!tm.national && !tm.user && (tm.non_club || tm.kind == 0)) continue;
           for (uint32_t idx : tm.roster) {
             ++a; ++d_all; const bool ok = w.players[idx].stamina == F.players[idx].stamina; e += ok; d_eq += ok;
@@ -869,7 +875,10 @@ int main() {
     // slot 0 before). The remaining misses are the user-match opponent of edit38_3 (the opponent-stamina rule) and the same
     // players in their national rosters. Floors, and the stored date predicted on every step.
     CHECK(from_all == 22 && from_eq == from_all);
-    CHECK(n_eq >= 51608 && c_eq >= 353026 && u_eq == u_all);
+    // 27 December 2026: 23 fewer players are compared, those of the side that leaves the table on 29 June, as in the next dump; the misses stay eight.
+    std::printf("squads of the two exhibition sides: %ld of %ld as in the next dump\n", sides_eq, sides_all);
+    CHECK(sides_all == 44 && sides_eq == sides_all);
+    CHECK(n_eq >= 51608 && c_all - c_eq <= 8 && c_all >= 353011 && u_eq == u_all);
   }
   // Season switch and a preseason day (approximate systems): smoke only, from the last probe 40 dump.
   {

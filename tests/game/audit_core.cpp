@@ -509,7 +509,9 @@ static Inv check_counts(const World& w, const MlTables& t, const std::set<uint32
     if (done && m.home == m.away) ++c["record_home_equals_away"];
     if (teams) {
       const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
-      if (h->roster.size() < 11 || a->roster.size() < 11) {
+      // The two exhibition sides hold a squad for the weeks around their match only (ml/exhibition_sides.h), so an empty one says nothing once it is played.
+      const auto short_side = [&](const Team& x) { return x.roster.size() < 11 && !(done && (x.handle >> 14 == kOldBoys || x.handle >> 14 == kWorldSelection)); };
+      if (short_side(*h) || short_side(*a)) {
         ++c[done ? "played_record_with_a_side_below_11_players" : "unplayed_record_with_a_side_below_11_players"];
         c["reg_" + std::to_string(m.reg) + (done ? "_played_side_below_11" : "_unplayed_side_below_11")]++;
       }
@@ -1371,7 +1373,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
         const int year = int(w.date & 0xFFFF);
         const int64_t today = day_number(w.date);
         const int64_t j1 = day_number(make_date(year + (today >= day_number(make_date(year, 7, 1)) ? 1 : 0), 7, 1));
-        const int64_t nx = next_stop_day(w, today);
+        const int64_t nx = next_stop_day(w, tab, today);
         if (std::getenv("PES_AUDIT_STEPTRACE")) {  // per-step divergence attribution: generator state and players below 100 stamina
           size_t low = 0, low_cpu = 0;
           for (const Team& tm : w.teams)

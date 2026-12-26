@@ -94,15 +94,18 @@ bool weekly_due(int day, int days_passed) {
   return false;
 }
 
-int64_t next_stop_day(const World& w, int64_t today) {
+bool day_counts(const World& w, const MlTables& t, uint32_t date, bool today) {
+  constexpr uint32_t kNone = pes::competition::kInvalidTeamHandle;
+  for (const Match& m : w.matches)
+    if ((today ? m.date >> 16 == date >> 16 : m.date == date && !m.played) && m.home != kNone && m.away != kNone) return true;
+  return event_day_status(w, date, w.duty_from, w.august_start) != 0 || season_event_day(t, date);
+}
+
+int64_t next_stop_day(const World& w, const MlTables& t, int64_t today) {
   if (w.august_start && !is_invalid_date(w.season_start) && today < day_number(w.season_start)) return day_number(w.season_start);
   for (int64_t n = today + 1; n <= today + 366; ++n) {
     const uint32_t d = date_from_day_number(n);
-    for (const Match& m : w.matches)
-      if (m.date == d) return n;
-    for (uint16_t ty : calendar_day_events(w, d))
-        // 0x22 and 0x23 (10 December 2021, a day with no match): the game did not stop there, probe 45 dump 11 -> 12.
-        if (ty != 0x22 && ty != 0x23 && ty != 0x24 && ty != 0x25 && ty != 0x28) return n;
+    if (day_counts(w, t, d, false) || std::any_of(w.matches.begin(), w.matches.end(), [&](const Match& m) { return m.date == d; })) return n;
   }
   return 0;
 }

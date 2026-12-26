@@ -128,7 +128,7 @@ int main(int argc, char** argv) {
     for (int k = 0; k < 40 && day_number(w.date) < day_number(ref.date); ++k) {
       MlOptions opt;
       opt.user_match_morale = opt.objective_cycle = true;
-      const int64_t next = next_stop_day(w, day_number(w.date));
+      const int64_t next = next_stop_day(w, t, day_number(w.date));
       if (next == 0 || next > day_number(ref.date)) opt.stop_date = ref.date, forced = true;
       const uint32_t from = w.date;
       DayReport rep;

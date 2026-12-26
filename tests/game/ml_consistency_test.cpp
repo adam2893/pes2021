@@ -936,8 +936,7 @@ static bool replay(const MlTables& tab, const std::string& dir, const Pair& p) {
     MlOptions opt;
     opt.user_match_morale = !std::getenv("PES_NOMORALE");
     opt.world_cup_state = wc_state;
-    // The game stops on days the model's stop rule skips (probe 45 dump 5 -> 6: 29 November). The model then stops at the dump's date.
-    const int64_t nx = next_stop_day(w, day_number(w.date));
+    const int64_t nx = next_stop_day(w, tab, day_number(w.date));
     if (nx == 0 || nx > day_number(F.date)) { opt.stop_date = F.date; forced = true; }
     DayReport rep;
     run_day(w, tab, rng, &rep, opt);
@@ -1059,7 +1058,7 @@ static bool replay(const MlTables& tab, const std::string& dir, const Pair& p) {
 
 // The game's stop days (DAY lines of run45.log) against next_stop_day() on dump 1's world, from dump 1's date to 31 December.
 // Returns the number of steps and fills `bad` with the model's mismatches (event types of the first day the models stops on).
-static int stop_rule(const World& w, const std::string& log, std::vector<std::string>& bad) {
+static int stop_rule(World w, const MlTables& tab, const std::string& log, std::vector<std::string>& bad) {
   std::ifstream f(log);
   std::string line;
   std::vector<uint32_t> days;
@@ -1073,7 +1072,8 @@ static int stop_rule(const World& w, const std::string& log, std::vector<std::st
   }
   int n = 0;
   for (size_t i = 0; i + 1 < days.size(); ++i) {
-    const int64_t nx = next_stop_day(w, day_number(days[i]));
+    w.date = days[i];
+    const int64_t nx = next_stop_day(w, tab, day_number(days[i]));
     ++n;
     if (nx == day_number(days[i + 1])) continue;
     std::string s = "from " + std::to_string(days[i] >> 24) + "/" + std::to_string(days[i] >> 16 & 0xFF) + ": game " + std::to_string(days[i + 1] >> 24) + "/" + std::to_string(days[i + 1] >> 16 & 0xFF);
@@ -1103,9 +1103,9 @@ int main() {
   {
     std::vector<std::string> bad;
     const auto w1 = pes::platform::load_ml_world(slurp(std::string(priv) + "/probe45/edit45_1.bin"));
-    const int n = stop_rule(w1, std::string(priv) + "/probe45/run45.log", bad);
+    const int n = stop_rule(w1, tab, std::string(priv) + "/probe45/run45.log", bad);
     std::printf("stop days (probe 45 DAY lines, 2021): %d steps, model stop differs on %zu\n", n, bad.size());
-    CHECK(n == 20 && bad.size() <= 3);  // the rest: days with matches the game filed after dump 1 (28 -> 29 Nov, 12 -> 16 Dec, 16 -> 19 Dec)
+    CHECK(n == 20 && bad.size() <= 2);  // the rest: days with matches the game filed after dump 1 (12 -> 16 Dec, 16 -> 19 Dec)
     for (const auto& b : bad) std::printf("  %s\n", b.c_str());
   }
   const std::string dir = priv;

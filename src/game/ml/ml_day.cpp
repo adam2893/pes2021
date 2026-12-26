@@ -752,14 +752,14 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // The next stop day (matches or calendar events).
   const int64_t today = day_number(w.date);
-  int64_t next = next_stop_day(w, today);
+  int64_t next = next_stop_day(w, t, today);
   // Calendar correction: ML_DayDriver refills the day table when its day advance changes the year (1 January, day word 0), before that
   // date's events are read. The port's step may pass 1 January, so the refill runs as of 1 January when the step's range reaches it, and
   // the stop is recomputed (the fill only adds slots dated from 1 January on and prunes slots over 365 days old: earlier dates of the step
   // read the same slots; it is idempotent for the same date).
   if (const int64_t jan1 = day_number(make_date(date_year(w.date) + 1, 1, 1)); w.calendar.size() == kCalendarRows && (next <= 0 || next >= jan1)) {
     calendar_refill(w, t, date_from_day_number(jan1));
-    next = next_stop_day(w, today);
+    next = next_stop_day(w, t, today);
   }
   bool found = next > 0;
   uint32_t next_date = found ? date_from_day_number(next) : 0;

@@ -94,7 +94,7 @@ static void reference_run(World& w, const MlTables& tab, Xorshift128& rng, int s
     const int64_t today = day_number(w.date);
     const int64_t j1 = day_number(make_date(year + (today >= day_number(make_date(year, 7, 1)) ? 1 : 0), 7, 1));
     MlOptions o = opt;
-    const int64_t nx = next_stop_day(w, today);
+    const int64_t nx = next_stop_day(w, tab, today);
     if (nx <= 0 || nx > j1) o.stop_date = date_from_day_number(j1);
     if (switches_done >= seasons) {
       const int64_t oct1 = day_number(make_date(year, 10, 1));

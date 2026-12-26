@@ -75,10 +75,10 @@ Approximations are rules of ours. They have no milestone yet; the assessment pro
 
 | Id | Item | Kind |
 |---|---|---|
-| S1-A1 | **Morale of the user's squad at the turn of a month:** the original's code was not found; shares of matches played give +3 to -7, fitted to 100 observations | fit |
-| S1-A2 | Trigger of the monthly settlement: "the step reaches a new month" instead of `Calendar_IsWindowMonthTurn` 0x141577530; equal in every replayed month | behavioural |
-| S1-A3 | Squad of the world selection in the yearly exhibition match (reg 108): best-rated players, two goalkeepers | guess |
-| S1-A4 | The power function in the game's player value is not identified: last bit of 512 to 1,686 values per state; no compared value differs | numeric |
+| S1-A1 | **Morale of the manager's squad at the turn of a month:** shares of matches played give +3 to -7, fitted to 100 observations. The original's rules were found on 2026-12-27 (FINDINGS "S2 package E") and are ported on branch `s2-morale`; they change every reference, so the user decides | fit, replacement ready |
+| S1-A2 | Trigger of the monthly settlement: since 2026-12-27 the original's (`Calendar_IsWindowMonthTurn`: the last stop of a month) | closed |
+| S1-A3 | Squads of the two yearly exhibition matches (regulations 103 and 108): best-rated players, two goalkeepers. The original's rules were found on 2026-12-27, agree with the captures and are ported on branch `s2-morale`; the user decides | guess, replacement ready |
+| S1-A4 | The power function in the game's player value: since 2026-12-27 `powf` of the Windows C library (its SSE2 version). The library's second version differs in 43 of 156,271 possible inputs; which one a career runs is not established | closed, one rest |
 | S1-A5 | 90 declared shortcuts in `src/game/ml` (comments `shortcut:`), each with its limit; reviewed one by one in `docs/s1c-assumptions.tsv` | reasons kept |
 | S1-A6 | The older transfer model stays in the code only for the references without the search (`MlOptions{}`); a career does not use it | approximate, not in a career |
 | S1b-C1 | Accepted 2026-12-24, each stops with a report: the manager as seller asking for a player in exchange; a borrowed player bought with an exchange player; an exchange player with contract state 2 to 4 | not built |
@@ -92,7 +92,7 @@ Approximations are rules of ours. They have no milestone yet; the assessment pro
 
 ## 7. Optional research
 
-Taken up only with a concrete lead: PS4 cross-checks T7-A8-1-V1 (word +0x78 of a regulation), V5-1-V2 (stop schedule), A1-V2 (retirement path); who calls the match-triggered competition passes; readers of +0x1798BA0 / +0x1798B98; which players the original puts into the world selection (S1-A3). Tools: there is no procedure to rebuild the PS4 reference databases from nothing; the hand-curated tables are saved.
+Taken up only with a concrete lead: PS4 cross-checks T7-A8-1-V1 (word +0x78 of a regulation), V5-1-V2 (stop schedule), A1-V2 (retirement path); who calls the match-triggered competition passes; readers of +0x1798BA0 / +0x1798B98. Tools: there is no procedure to rebuild the PS4 reference databases from nothing; the hand-curated tables are saved.
 
 ## 8. Match engine: open cases of slice A (2026-12-25)
 

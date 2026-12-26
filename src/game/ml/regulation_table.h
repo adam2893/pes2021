@@ -50,6 +50,7 @@ struct Regulation {
   uint32_t w300 = 0, w304 = 0, w308 = 0, w30c = 0;  // packed words (bits per field in regulation_table.cpp)
   std::vector<uint32_t> teams;  // +0x170 handles; their count is w308 bits 16-22
 };
+inline int period_of(const Regulation& g) { return int(g.w308 >> 23 & 0x3F); }
 
 // Records in table order (ascending id). Competition.bin rows are found by id (byte 5; the last row of an id wins), CompetitionKind.bin
 // rows by id (byte 0).

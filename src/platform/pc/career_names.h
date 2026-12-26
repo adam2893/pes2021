@@ -10,11 +10,13 @@
 
 #include "formats/strtab/strtab.h"
 #include "ml/career_texts.h"
+#include "ml/career_view.h"
 #include "vfs/vfs.h"
 
 namespace pes::platform {
 
-std::string date_text(uint32_t date);     // "2021-08-31", "-" for none
+std::string date_text(pes::ml::view::Day day);  // "2021-08-31", "-" for none
+std::string date_text(uint32_t date);
 std::string money_text(int64_t hundreds);  // the game's money counts in units of 100: "1,234,500"
 
 class CareerNames {

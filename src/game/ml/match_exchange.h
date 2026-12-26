@@ -1,0 +1,23 @@
+// The career's side of match/match_interface.h: the only place that turns records of the career into a match's setup, and a match's report into records.
+#pragma once
+#include "match/match_day.h"
+#include "match/match_interface.h"
+#include "ml/ml_day.h"
+
+namespace pes::ml {
+
+// The setup of `m`, one of w.matches, as the career stands. A computer side comes with the eleven the original picks for it (Team_AutoSelectLineup on the
+// day of the manager's match), the manager's side as he left it. No draws.
+pes::match::Setup match_setup(const World& w, const MlTables& t, const Match& m, uint64_t seed);
+
+// What the simulation (match/match_day.h) decided, as a report. `home`, `away`: the teams it was given.
+pes::match::Report simulated_report(const pes::match::MatchGoalsOut& out, const Team& home, const Team& away);
+
+// The report of a match that is over; its players only when the record holds them.
+pes::match::Report match_report(const Match& m);
+
+// Writes a report into its match: score, elevens and the players' entries. The effects on the career are run_day's, in the original's order.
+// Throws std::invalid_argument for a player the career does not have or for more than 17 a side.
+void store_report(const World& w, Match& m, const pes::match::Report& r);
+
+}  // namespace pes::ml

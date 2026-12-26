@@ -60,6 +60,7 @@ add_library(pes_game STATIC
   src/game/ml/career_teams.cpp
   src/game/ml/career_texts.cpp
   src/game/ml/career_values.cpp
+  src/game/ml/career_view.cpp
   src/game/ml/club_rank_day.cpp
   src/game/ml/coaches.cpp
   src/game/ml/competition_rules.cpp
@@ -80,6 +81,7 @@ add_library(pes_game STATIC
   src/game/ml/manager_automation.cpp
   src/game/ml/manager_offers.cpp
   src/game/ml/manager_posts.cpp
+  src/game/ml/match_exchange.cpp
   src/game/ml/messages.cpp
   src/game/ml/ml_day.cpp
   src/game/ml/national_knockouts.cpp

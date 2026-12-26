@@ -62,6 +62,9 @@ namespace pes::ml {
 // handles +0x678, and the two handle triples +0x658 and +0x630.
 struct TeamSearchFields {
   uint32_t w63c = 0;
+  // The fields of Team.bin that +0x63C holds, by their first bit there. The last three are the club's transfer policy.
+  void set_policy(uint32_t b5, uint32_t b9, uint32_t b15, uint32_t b25, uint32_t b27, uint32_t b29) { w63c = b5 << 5 | b9 << 9 | b15 << 15 | b25 << 25 | b27 << 27 | b29 << 29; }
+  void clear_policy() { w63c = (w63c & 0xA8000000u) | 0x28000000u; }  // the manager's club when a career starts with its original line-up
   std::array<uint16_t, 3> region3{};
   std::array<uint32_t, 3> league_slot{0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};
   std::array<uint32_t, 3> league_value{0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};  // +0x66C: the league values the try kinds 11..13 match
@@ -176,6 +179,11 @@ struct Team {
 // clear (ML only), and the daily event roll, the budget squad and the dev pass read it too. C26a: f14a is its only store; the earlier
 // post_draw bool and f148 bit 16 copies went stale on the deal path (FINDINGS session 95).
 inline bool on_loan(const Player& p) { return (p.f14a & 1u) != 0; }
+inline bool transfer_listed(const Player& p) { return (p.f14a & 2u) != 0; }
+inline bool loan_listed(const Player& p) { return (p.f14a & 4u) != 0; }
+inline bool ends_career(const Player& p) { return (p.w13c >> 26 & 1) != 0; }  // set for the season after which he retires
+inline uint32_t popularity(const Player& p) { return p.f13c; }
+inline bool in_youth_pool(const Player& p) { return (p.w13c & 0xF) == 3; }
 // Record +0x144 bit 30 (Player::f147 bit 6), session 108 (scan private-reference/t7/a7/scan_bit30.py, asm). Writers: MLSetup_FlagPlayer at
 // creation (sets it); TransferManager_ExecuteDeal, MLTransfer_Player_AddToTeam and TransferManager_ExecuteDeal_B, each = (the move's
 // PlayerContract offer value, payload +0x10, > 0). Readers: Finance_Player_OfferValue's gate in the fee cap, the offer draft, the user

@@ -77,7 +77,7 @@ The plan is `pes-workflow-guide-v5.md` (section 18: status, gates, Mac-first rul
 
 ## Scope discipline
 
-- Distinguish mandatory milestone acceptance requirements from optional research, engineering improvements and future functionality. Do not expand an active milestone indefinitely through unrelated discoveries: record non-blocking obligations for the appropriate later milestone (`docs/s1b-obligations.md` classification M / O, guide 18 roadmap).
+- Distinguish mandatory milestone acceptance requirements from optional research, engineering improvements and future functionality. Do not expand an active milestone indefinitely through unrelated discoveries: record non-blocking obligations for the appropriate later milestone (`docs/s1b-obligations.md`, guide 18 roadmap).
 
 ## Autonomous execution
 
@@ -87,7 +87,7 @@ The plan is `pes-workflow-guide-v5.md` (section 18: status, gates, Mac-first rul
 ## Handoff maintenance (2026-12-15)
 
 - `docs/session-handoff.md` is a rolling operational snapshot (milestone, repo / branch / worktree state, baseline and save format, latest clean verification, work in progress, one prioritised queue, blockers, pending decisions, links), about 100-200 lines and at most about 5,000 tokens. Replace superseded text; remove completed tasks once recorded in their authoritative document; keep only the latest verification summary; never copy findings or permanent instructions into it.
-- Where things live: instructions here; specification and roadmap in the guide; evidence in FINDINGS.md; verification history in `docs/verification-log.tsv`; subsystem requirements in the criteria documents; dated binding decisions in `docs/user-decisions.md`; S1b obligations and limits of merged work in `docs/s1b-obligations.md`; runtime questions in `docs/vm-capture-queue.md`; history in git; recall in Hindsight.
+- Where things live: instructions here; specification and roadmap in the guide; evidence in FINDINGS.md; verification history in `docs/verification-log.tsv`; subsystem requirements in the criteria documents; dated binding decisions in `docs/user-decisions.md`; open obligations by milestone and accepted limits, all stages, in `docs/s1b-obligations.md` (finished and superseded ones only in `docs/s1b-obligations-archive.md`); runtime questions in `docs/vm-capture-queue.md`; history in git; recall in Hindsight.
 - Never report the handoff as updated until `python3 -I src/tools/handoff_check.py` prints `ok` (it warns above the size target) and sections 1-8 have been read against what the session changed (2026-12-11). Review its size at every session boundary.
 
 ## Reporting (guide section 17)

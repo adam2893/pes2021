@@ -9738,3 +9738,11 @@ Full account with the table of every change of post: `docs/s1e-inventory.md`. St
 - Fault counters: none rises. Scripted runs: `mixed` 33 counter-offers and 96 refusals before (38 and 97), `loan_buy` 20 and 59 (31 and 53).
 - **Careers with changes of post** on the same commit (`private-reference/s1e/runs`, suffixes `_e`, `_er`, `_e7`, `_er7`): two policies and two seeds, five seasons each, all to their end without a fault. "Every offer": ten changes of club and four national posts per run. A dismissal came in the two careers with the second seed: 28 October 2023 or 19 December 2022, by the scenes 151 and 153, with a new club taken afterwards; with the first seed the owner had no reason. All four were run a second time, saved and loaded after every step (4,369 times), and equal the uninterrupted ones to the end.
 - Cross-platform: not applicable, runs of the port only.
+
+## 2026-12-26: S1e integration 2 merged, S1e closed (session 149, after session 148)
+
+- Merge 332e03d (tree equal to c67ad29). Approved references: ag7, fd8, ia2ag7 from chain s148d, and mp1, four careers with changes of post; provenance in `private-reference/remediation/REFERENCE_PROVENANCE.md`. All 47 earlier reference sets unchanged.
+- **Chain s149a on master:** 197 of 197 tests, 0 skipped; main, idle, career defaults, resumed career and three scripted careers equal the references in every file; no missing competition; inputs unchanged. **The four careers with changes of post** (`posts.sh`, new): equal to mp1, and again with a reload after every step.
+- This is regression evidence: the merged code does what the approved code did. It adds nothing to the evidence against the original. **A dismissal and what follows it have not been seen in the running game** (S1E-6); that stays a runtime obligation.
+- The register of obligations is rebuilt: `docs/s1b-obligations.md` holds only what is open, by milestone; the old text is in `docs/s1b-obligations-archive.md` with a verdict for every line that still read as open.
+- Cross-platform: not applicable, no new reading.

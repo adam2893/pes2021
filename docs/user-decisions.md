@@ -2,6 +2,15 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 149, **S1e integration 2 approved, S1e closed** (2026-12-26, user; a pasted text beginning "I approve all five proposed decisions."):
+  - Private backup confirmed first, then merge of `s1e` up to c67ad29 into master and push (332e03d). References ag7, fd8, ia2ag7 and the four careers with changes of post (mp1); all previous references and their provenance stay.
+  - Save version 38 accepted. **Reading and converting older saves and save files on disk are mandatory obligations of S2** (HOST-2).
+  - Full chain on master; S1e is formally closed only if it equals the approved references. Condition met by chain s149a.
+  - Popularity awards (S1E-8) at once, before S2 is planned: checked against the original's functions and captured states, with what follows for popularity, fans and club finances; every change of a reference is attributed before a promotion is asked for.
+  - The dismissal and what follows it stay a runtime verification obligation; nothing is called runtime-confirmed where only emulator or static evidence exists.
+  - Manual choice of the national squad, the line-up setting, coaches' tactics, set-piece takers, the mails of offers and dismissal and other deferred functions stay assigned to their milestones.
+  - The register of obligations is reconciled with the closed milestones: history kept, superseded entries impossible to mistake for open work.
+  - After S1E-8 a consolidated assessment of the whole S1 implementation: gaps, kinds of evidence, dependencies on match engine and UI, proposed S2 roadmap. **No substantial S2 implementation before the user has reviewed the roadmap.**
 - Session 148, **S1e integration 1 approved** (2026-12-25, user; a pasted text beginning "Approved, all three steps."):
   - The results of chain s148a are the new references ag6 (main, idle), fd7 (career defaults) and ia2ag6 (scripted users); all previous references stay. Save version 37 accepted; reading and converting older saves stays with S2. Merge `s1e` up to d8a249b into master, push, update the dashboard, full chain after the merge with its results recorded.
   - The changes of the long-term career statistics are acceptable as long as they come from the intended rules of the game and no unexplained regression comes with them.

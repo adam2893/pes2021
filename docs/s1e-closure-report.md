@@ -1,6 +1,6 @@
-# S1e closing report (session 148)
+# S1e closing report (sessions 148 and 149)
 
-**Status: proposed, not closed.** The project owner decides on the merge of integration 2, on the references and on the closing. Evidence stays in FINDINGS (entries "S1e ..." of 25 and 26 December 2026) and the tables named here; this report collects it and claims nothing beyond.
+**Status: closed on 2026-12-26.** The project owner approved the merge of integration 2, the references, save version 38 and the closing on the condition that the full chain on master equals the approved references; it does (section 6). Evidence stays in FINDINGS (entries "S1e ..." of 25 and 26 December 2026) and the tables named here; this report collects it and claims nothing beyond.
 
 ## 1. What S1e delivers, in plain words
 
@@ -50,8 +50,8 @@ The project owner asked for particular attention to eight parts. The full table 
 
 The rows are in `docs/s1b-obligations.md`; nothing was dropped.
 
-- **Popularity awards (S1E-8).** Only the call-up day's part is in the port. In the game the awards at the end of a season and in early January raise the popularity of players, and with it the fans and the income of a season (Benfica on 1 July 2022: 161,985 fans in the game, 155,076 in the port). This is the only known limit that moves an ordinary career. It was found in S1e and does not belong to its criteria. Recommendation: the first item after S1e, before the S2 audit.
-- **No dismissal at runtime (S1E-6).** The routine equals the original in the emulator; what follows it is read only.
+- **Popularity awards (S1E-8): the first item after S1e, in work since the closing.** Only the call-up day's part is in the port. In the game the awards at the end of a season and in early January raise the popularity of players, and with it the fans and the income of a season (Benfica on 1 July 2022: 161,985 fans in the game, 155,076 in the port). This is the only known limit that moves an ordinary career. It was found in S1e and does not belong to its criteria.
+- **No dismissal at runtime (S1E-6).** The routine equals the original in the emulator; what follows it is read only. It stays a runtime verification obligation (user, 2026-12-26): no document may call it runtime-confirmed until it has been seen in the running game.
 - **Words that only screens read (S1E-2, S1E-3)** and the tactics of a coach (S1E-4) are not held.
 - **No command yet** for changes in the national squad (S1E-9) and for the line-up setting (S1E-10).
 - **Careers loaded from a memory capture** do not know open offers and agreed coach moves, because the game keeps them elsewhere (S1E-5). The port's own saves hold them.
@@ -69,12 +69,12 @@ The rows are in `docs/s1b-obligations.md`; nothing was dropped.
 - **Chain s148d on 27aff5d (branch `s1e`):** 197 of 197 tests, resumed career equal, no missing competition in seven runs, inputs unchanged. No "unsupported" report in the main, idle and career runs.
 - **The reference runs differ from ag6, fd7 and ia2ag6.** The plan had expected them to stay equal. Package E changes nothing in them. The differences come from the national squads of the call-up days, the international appearances in the wages (F) and from the faults named above (G). Each part was switched on alone; without all parts every step equals the commit before (FINDINGS "S1e packages E, F and G, full chain").
 - **Size:** five-season means move by at most 14 % in the main and idle runs, without a direction. One shift is systematic and explained: wages. The manager's club pays 8 to 22 % more from the second season on, the mean wage of all players is 1 to 5 % higher. Without the appearances part it returns to the old values. The appearances equal the game in 104 captured steps.
-- **Proposed references:** chain s148d as ag7 (main and idle), fd8 (career defaults) and ia2ag7 (scripted users); the four careers with changes of post as additional references. All older ones stay.
-- **After the merge:** one full chain on master; it must equal the new references.
+- **References since 2026-12-26 (approved):** chain s148d as ag7 (main and idle), fd8 (career defaults) and ia2ag7 (scripted users); the four careers with changes of post as mp1. All older ones stay.
+- **After the merge:** chain s149a on master 332e03d: 197 of 197 tests, none skipped; main, idle, career defaults, resumed and scripted careers identical to ag7, fd8 and ia2ag7; no missing competition; inputs unchanged. The four careers with changes of post, run again on the same build and once more with a reload after every step, identical to mp1.
 
-## 7. Decisions for the project owner
+## 7. Decisions of the project owner (2026-12-26)
 
-1. Merge of `s1e` (packages E, F and G) into master, with save version 38.
-2. The new references of section 6.
-3. Formal closing of S1e with the limits of section 5, if the chain on master is green.
-4. What comes next: the popularity awards (S1E-8, recommended) or directly the plan for S2.
+1. Merge of `s1e` with save version 38: approved, done (332e03d). Conversion of older saves and save files on disk stay mandatory obligations of S2 (HOST-2).
+2. The references of section 6: approved.
+3. Closing with the limits of section 5, if the chain on master equals the references: approved, condition met.
+4. Next: the popularity awards (S1E-8), then a consolidated assessment of the whole Master League work with a roadmap for S2. No substantial S2 work before the owner has reviewed that roadmap.

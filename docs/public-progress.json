@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-26",
-  "focus": "Management lifecycle (S1e): all parts are built. The manager can take a club or a national team, hold both posts, let a post end and be dismissed. The stage is checked as a whole before it is closed.",
+  "focus": "Popularity awards (S1E-8): the end of a season, the turn of the year and the players of the year raise players' popularity, and with it a club's fans and income. After it, an assessment of the whole Master League work and a plan for the architecture stage (S2).",
   "areas": [
     {
       "name": "Standard career creation",
@@ -433,10 +433,10 @@
   ],
   "left": [
     {
-      "group": "In work: management lifecycle (S1e)",
+      "group": "In work: popularity awards (S1E-8)",
       "items": [
-        "Formal closing of the stage.",
-        "Next, if chosen: the awards that raise players' popularity and with it the fans and the income of a season."
+        "The awards that raise players' popularity and with it the fans and the income of a season.",
+        "After that: an assessment of the whole Master League work and a proposed plan for the architecture stage."
       ]
     },
     {
@@ -856,6 +856,11 @@
       "date": "2026-12-26",
       "title": "The manager can change clubs and take a national team",
       "text": "The manager can now accept an offer and move: the new club has its own budget, objectives, training, scouts, youth list and kind of season, and what belonged to the old club ends there. He can manage a club and a national team at once, with the friendlies and squads of his nation, and an owner who has lost patience dismisses him. Recorded careers on the test machine and the game's own code in an emulator agree with the rebuilt rules; a dismissal has not been seen in a recorded game. Test careers of five seasons ran with ten changes of club, both posts at once and dismissals."
+    },
+    {
+      "date": "2026-12-26",
+      "title": "The manager's career is accepted",
+      "text": "The stage with offers, changes of club, national teams and dismissal is closed. All 197 tests pass on the main version, and eleven test careers of five seasons repeat exactly, four of them also when they are saved and loaded after every step. What a dismissal looks like in the running original stays to be checked."
     }
   ],
   "roadmap": [
@@ -902,8 +907,8 @@
     {
       "id": "S1e",
       "name": "Management lifecycle",
-      "status": "active",
-      "summary": "The manager's career works: offers from clubs and national teams, changes of club, both posts at once, the end of a post and dismissal, while the computer clubs' coaches change clubs and a coach of the year is chosen. Final checks before the stage is closed. The screens come with the interface stage.",
+      "status": "complete",
+      "summary": "Accepted on 26 December 2026: offers from clubs and national teams, changes of club, both posts at once, the end of a post and dismissal, while the computer clubs' coaches change clubs and a coach of the year is chosen. All comparison runs repeated exactly after the merge. A dismissal has not yet been seen in the running original. The screens come with the interface stage.",
       "reviewed_at": "2026-12-26",
       "track": "reconstruction"
     },

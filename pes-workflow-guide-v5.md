@@ -316,7 +316,7 @@ Rendering the original PES 2021 menus is required; the project does not replace 
 
 ### 10.8 Save/load and deterministic continuation (Gate E requirement)
 - The host has its own versioned native save of `ml::World` plus generator state, not the game's EditData. Two kinds: a career save (persistent state, fresh-process values for non-persistent layers) and a full session snapshot (everything).
-- Each persistent-state change raises the save version. **Older versions are refused; there is no migration yet** (a migration policy is an obligation before playable acceptance).
+- Each persistent-state change raises the save version. **Saves from version 38 on load in every later version** (S2 package A; the steps for a change of the format stand in `src/game/ml/world_save.h`, a stored sample of each version is a test); older ones are refused.
 - State-hash coverage: every World field enters the state hash (or is explicitly declared non-persistent); size guards fail the build when a struct changes.
 - Required tests: session-snapshot tests (save at day N, load, continue, compare the step trace and state with the uninterrupted run); career-restart tests; state-hash coverage tests; save inside a transactional scope once such scopes exist (10.7).
 - In-process career load and load-after-restart are different cases; each needs its own verification. Physical save-file integration and host boot seeding are open obligations (18.2, handoff).

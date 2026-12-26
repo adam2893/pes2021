@@ -10,7 +10,7 @@ Rules: an item gets a row when it is found and leaves this file, into the archiv
 
 | Id | Item | Effect | Evidence | State |
 |---|---|---|---|---|
-| (none) | S1 is closed (2026-12-26); S2 waits for the user's approval of its roadmap | | | |
+| S2-A | Save files (HOST-2, HOST-4) on branch `s2-saves` | a career can be kept and carried on after a restart | tests of the port; static reading for the load in the running program | implemented; the full pass and the merge close it |
 
 ## 2. S2: architecture, quality, host integration
 
@@ -114,4 +114,4 @@ Slice A (ball contacts and kicks) is accepted within its scope (`docs/me/slice-a
 
 ## 9. Save format: rules for new World fields
 
-Host save `src/game/ml/world_save.{h,cpp}`: `save_career` keeps the persistent state (a new process starts its generators, renewal table and search layers as after a restart), `save_session` keeps everything. A new World field needs three places: `world_state.h` (hash, size guards), the loader, `world_save.cpp` with `kWorldSaveVersion` raised and its line in the version history (`world_save.h`). Version 38 is accepted (user, 2026-12-26). Every other version is refused until HOST-2 is done; no player's save exists yet.
+Host save `src/game/ml/world_save.{h,cpp}`: `save_career` keeps the persistent state (a new process starts its generators, renewal table and search layers as after a restart), `save_session` keeps everything. A new World field needs three places: `world_state.h` (hash, size guards), the loader, `world_save.cpp` with `kWorldSaveVersion` raised and its line in the version history (`world_save.h`). Version 38 is accepted (user, 2026-12-26) and the oldest that loads. **From it on every version must load in every later one:** the four steps for a change of the format stand in `world_save.h`; `world_save_versions_test` and `career_samples_test` ask for a stored sample of every version. Files and slots: `src/game/ml/save_slots.h`.

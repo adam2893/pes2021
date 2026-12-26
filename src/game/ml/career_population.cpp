@@ -62,7 +62,7 @@ UserRegion user_region(const std::vector<Regulation>& regs, uint32_t user, int c
   };
   for (const Regulation& r : regs) {
     if (chosen >= 0) break;
-    if (r.id == -1 || !is_first_league_period(int(r.w308 >> 23 & 0x3F))) continue;
+    if (r.id == -1 || !is_first_league_period(period_of(r))) continue;
     if (std::any_of(r.teams.begin(), r.teams.end(), [&](uint32_t h) { return (h >> 14) == user; })) { u.user_league = r.id; break; }
   }
   const Regulation* l = find(u.user_league);

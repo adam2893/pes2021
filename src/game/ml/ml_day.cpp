@@ -716,7 +716,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       if (side->kind == 0x7B && side->roster.empty() && fill_exhibition_squad(w, t.development, *w.team_of(side->handle))) ++R.exhibition_squads_filled;
     block(Block::Match, m.record, [&] {
       const auto rw = w.reg_words.find(m.reg);  // 0x144ADC450
-      const bool et_away = m.rules.leg == 1 && rw != w.reg_words.end() && (rw->second.w304 >> 6 & 1) &&
+      const bool et_away = m.rules.leg == 1 && rw != w.reg_words.end() && rw->second.extra_time_away_goals() &&
                            !((m.reg == 10 || m.reg == 0x4E) && m.round == 0x35);
       // Lineup_IsTodaysUserMatch (0x1415042F0): the CPU side of the user club's match of the day searches with the user-match flag
       // (probe 67: equal to the emulated Team_AutoSelectLineup on both captured user matches and three perturbed lineups).

@@ -32,7 +32,7 @@ FixtureRecords fixture_records(const World& w, const CompetitionTables& t, const
     std::vector<int32_t> none;
     const auto by = t.bye_tables.find(uint32_t(lt->second.size()));
     const auto& bye = by != t.bye_tables.end() ? by->second : none;
-    const uint32_t type = uint32_t(rw->type), mode = rw->w300 >> 29, entrants = rw->w308 >> 16 & 0x7F;
+    const uint32_t type = uint32_t(rw->type), mode = rw->date_mode(), entrants = rw->live_teams();
     ko[r] = pes::competition::knockout_matches(lt->second, bye, [&](uint32_t rc) { return pes::competition::knockout_single_leg(type, mode, entrants, rc); });
   }
 

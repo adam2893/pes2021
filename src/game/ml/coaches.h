@@ -22,6 +22,7 @@
 namespace pes::ml {
 
 struct World;
+struct DevelopmentTables;
 struct MlTables;
 struct Team;
 

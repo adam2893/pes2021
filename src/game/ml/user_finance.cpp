@@ -198,7 +198,7 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
     const auto& rw = rw_it->second;
     entry_for(f, m.reg);  // the record the game opens for the match's regulation
     // Competition_Reg_IsPlainLeague (0x141547350) with its flag set: a league-type regulation (by its period) that is no child of another.
-    const bool league = rw.w76 == -1 && is_league_type(int(rw.w308 >> 23 & 0x3F));
+    const bool league = rw.w76 == -1 && is_league_type(int(rw.period()));
     const bool home = m.home == u->handle;
     const uint32_t opp = home ? m.away : m.home;
     pes::competition::VenueReg vr;  // Competition_Match_VenueNeeded: a neutral-venue match earns no gate
@@ -247,7 +247,7 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
     if (season.state == OwnerObjective::Achieved && key != 0) {
       const int lr = first_league_regulation(w, u->handle);  // Competition_Team_GetLeagueRegulation mode 0
       const auto* r = lr >= 0 ? reg_of(w, lr) : nullptr;
-      const bool bits01 = r && (r->w304 & 0xC0000000u) == 0x40000000u;
+      const bool bits01 = r && r->division() == 1;
       int teams = 0;
       for (auto [id, n] : w.regs) if (id == lr) teams = n & 0x7F;
       for (const auto& row : t.finance.owner_rewards) {

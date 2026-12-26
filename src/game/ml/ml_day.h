@@ -296,7 +296,30 @@ struct World {
   std::vector<std::vector<int>> day_matches;       // per day of year (366): match records in the day table's order
   int reg2_teams = 0;                              // regulation 2's row +0x30A (16 in probe 40; guess: team count)
   std::vector<std::pair<int, int>> regs;           // regulation table: (id, row +0x30A) in table order
-  struct RegWords { uint32_t w300 = 0, w304 = 0, w30c = 0, w308 = 0; int w76 = -1, kind = 0, type = 0, below = -1; uint32_t w230 = 0, w2f8 = 0; int next = -1; };  // next = row +0x78 (the next stage's regulation id, -1 = 0xFFFF: Competition_Season_ProgressionSwitch's knockout target); w2f8 = row +0x2F8 (the standings criteria mode, Competition_Standings_SetMode); w230 = row +0x230 (the pot draw's sort key: 1 = national ranking, 0 = club ranking); w76 = row +0x76 (parent id), kind = +0x80, type = +0x84, below = +0x7E (the division below, the relegation target; -1 none); regulation row words +0x300 (date mode bits 29-31), +0x304 (tie/flag bits) and +0x30C (tie-break bits 8-11; FINDINGS calls it the +0x308 word, but the 2/1/1 pattern of regs 19/79/17 is at +0x30C)
+  // A competition's row (EditData regulation record), as the original packs it (+0x300 to +0x30C), read by name below.
+  // next = row +0x78 (the next stage's regulation id, -1 = 0xFFFF: Competition_Season_ProgressionSwitch's knockout target); w2f8 = row +0x2F8 (the standings criteria mode, Competition_Standings_SetMode); w230 = row +0x230 (the pot draw's sort key: 1 = national ranking, 0 = club ranking); w76 = row +0x76 (parent id), kind = +0x80, type = +0x84, below = +0x7E (the division below, the relegation target; -1 none); regulation row words +0x300 (date mode bits 29-31), +0x304 (tie/flag bits) and +0x30C (tie-break bits 8-11; FINDINGS calls it the +0x308 word, but the 2/1/1 pattern of regs 19/79/17 is at +0x30C)
+  struct RegWords {
+    uint32_t w300 = 0, w304 = 0, w30c = 0, w308 = 0;
+    int w76 = -1, kind = 0, type = 0, below = -1;
+    uint32_t w230 = 0, w2f8 = 0;
+    int next = -1;
+    uint32_t date_mode() const { return w300 >> 29; }            // which rounds of the date list are kept (competition::apply_date_mode)
+    int conf() const { return int(w300 >> 25 & 0xF); }
+    uint32_t division() const { return w304 >> 30; }             // 1 the top division of a country, 2 the second
+    uint32_t groups() const { return w304 >> 24 & 0x3F; }
+    uint32_t places_through() const { return w304 >> 20 & 0xF; }  // places of a group that go through
+    bool third_place_match() const { return w304 >> 9 & 1; }
+    bool may_enter() const { return w304 >> 8 & 1; }
+    bool extra_time_away_goals() const { return w304 >> 6 & 1; }
+    bool away_goals() const { return w304 >> 5 & 1; }
+    bool extra_time() const { return w304 >> 4 & 1; }
+    bool penalties() const { return w304 >> 3 & 1; }
+    uint32_t legs() const { return w308 >> 29; }
+    int period() const { return int(w308 >> 23 & 0x3F); }        // the kind of competition (regulation_queries.h: league, cup, group round and so on)
+    uint32_t live_teams() const { return w308 >> 16 & 0x7F; }    // teams entered this season
+    int area() const { return int(w30c >> 7 & 0x3F); }           // country
+    uint32_t places() const { return w30c & 0x7F; }              // teams the competition is made for
+  };
   std::map<int, RegWords> reg_words;               // by regulation id
   pes::competition::VenueData venue;               // stadium ids (EditData +0x18378A0, 200 bytes each, id at +4) and the stadium / regulation-kind / weight table (+0x183B0F8)
   std::vector<std::pair<uint32_t, uint32_t>> nation_ranking;  // national ranking (edit+0x167348C): team handle, rank (1 = best)

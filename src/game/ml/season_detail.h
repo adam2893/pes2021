@@ -21,7 +21,6 @@ std::optional<std::vector<pes::competition::RoundDate>> date_list(const World& w
 // Days of the season below 180 fall in the next calendar year (see season_refile.cpp).
 uint32_t season_date(const World& w, int day, int calendar_year = 0, int roll_day = 0);
 bool is_feeder(const World::RegWords& c);
-void set_rules(const World& w, Match& m, int leg);
 std::vector<uint32_t> table_of(const World& w, int reg);
 bool contains(const std::vector<uint32_t>& v, uint32_t x);
 

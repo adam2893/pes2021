@@ -22,7 +22,7 @@ void squad(World& w, uint32_t team, int n) {
     for (const uint32_t idx : tm->roster) add_popularity(w.players[idx], n);
 }
 
-int tier_of(const World::RegWords& r) { return int(r.w304 >> 30); }
+int tier_of(const World::RegWords& r) { return int(r.division()); }
 bool first_half(int period) { return period == 7 || period == 9 || period == 16; }                             // Competition_Regulation_IsLinkTypeA
 bool half(int period) { return first_half(period) || period == 8 || period == 10 || period == 17; }            // or IsLinkTypeB
 

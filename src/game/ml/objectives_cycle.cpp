@@ -354,7 +354,7 @@ void request_derby_rival(const ObjectiveContext& c, RequestResult& res, uint32_t
 // FUN_140ED6F00: for a cup regulation with a table row, row +0x30A & 0x7F (+0x308 bits 16-22, the team count, guess); else 0.
 uint32_t cup_team_count(const World& w, int reg) {
   if (reg == 0xFFFF || !is_cup(w, reg)) return 0;
-  return reg_of(w, reg)->w308 >> 16 & 0x7F;
+  return reg_of(w, reg)->live_teams();
 }
 
 // Competition_Match_TeamOutcome of the block's match from the managed club's side; nullopt when not modelled.
@@ -883,7 +883,7 @@ int objective_tier(const World& w) {
       if (o && area_of(*o) == area && period_of(*o) == 23) return 3;
     }
   }
-  return (r->w30c & 0x7F) > 15 ? 1 : 2;  // FUN_140ED7B70: +0x30C & 0x7F (team count, guess)
+  return r->places() > 15 ? 1 : 2;  // FUN_140ED7B70: +0x30C & 0x7F (team count, guess)
 }
 
 std::vector<int> objective_tier_list(const World& w) {

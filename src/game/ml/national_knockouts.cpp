@@ -61,7 +61,7 @@ std::vector<uint32_t> national_knockout_entrants(const World& w, int groups) {
 
   if (n != (groups == 41 ? 6u : 3u)) return {};
   // The third-placed teams by the table over all groups, as many as the knockout has places left.
-  const size_t size = knockout->second.w30c & 0x7F;
+  const size_t size = knockout->second.places();
   std::string thirds;
   for (const auto& row : standings_table(w, groups))
     for (const auto& [group, table] : tables)

@@ -181,7 +181,7 @@ uint32_t league_champion(const World& w, int reg) {
 
 std::vector<uint32_t> pot1_cup_champions(const World& w) {
   using namespace pes::competition;
-  auto country_of = [&](const World::RegWords& rv) { return int(rv.w30c >> 7 & 0x3F); };
+  auto country_of = [&](const World::RegWords& rv) { return int(rv.area()); };
   std::vector<uint32_t> out;
   for (int32_t nation : kChampionCountryOrder) {
     uint32_t champ = kInvalidTeamHandle;
@@ -189,12 +189,12 @@ std::vector<uint32_t> pot1_cup_champions(const World& w) {
     for (const auto& [id, count] : w.regs) {
       const auto rv = w.reg_words.find(id);
       const auto list = w.reg_teams.find(id);
-      if (idx < 0 || rv == w.reg_words.end() || list == w.reg_teams.end() || (rv->second.w308 >> 23 & 0x3F) != 3 ||
+      if (idx < 0 || rv == w.reg_words.end() || list == w.reg_teams.end() || rv->second.period() != 3 ||
           country_of(rv->second) != idx)
         continue;
       const auto& l = list->second;
       size_t at = 0;
-      if ((rv->second.w300 & 0xE0000000u) == 0x40000000u && (rv->second.w308 & 0x7F0000u) > 0x1FFFFu && l.size() >= 2 &&
+      if (rv->second.date_mode() == 2 && rv->second.live_teams() > 1 && l.size() >= 2 &&
           ((l[0] & 0x3FFF) != 0 || (l[1] & 0x3FFF) != 0))
         at = 1;
       if (l.size() <= at) continue;
@@ -293,7 +293,7 @@ int competition_place(const World& w, int reg, uint32_t team) {
     if (type == 2) return kNoPlace;
   }
   const int parent = regulation_parent_or_self(w, at), period = period_of(*reg_of(w, at));
-  const uint32_t through = row->w304 >> 20 & 0xF;  // places that go through
+  const uint32_t through = row->places_through();  // places that go through
   const auto position = [&] {                      // 0x1415456F0: the table's position, -1 without a row
     for (const auto& r : standings_table(w, at)) if (r.team == team) return r.position;
     return -1;
@@ -320,14 +320,14 @@ int competition_place(const World& w, int reg, uint32_t team) {
   if (winner == team) return 0;
   if (period == 4 || period == 23) return 12;
   if (knockout_loser(w, at, 0x35) == team) return 1;
-  if (row->w304 >> 9 & 1) {  // a third place match
+  if (row->third_place_match()) {  // a third place match
     if (knockout_loser(w, at, 0x36) == team) return 3;
     for (const Match& m : w.matches)
       if (m.reg == at && m.round == 0x36 && (m.played || m.recorded) && final_winner(m) == team) return 2;
   }
   switch (last_round_of(w, at, team)) {
     case 0x2E: return 8;
-    case 0x2F: return (row->w308 & 0x7F0000u) <= 0x200000u ? 6 : 41;
+    case 0x2F: return (row->live_teams()) <= 0x20 ? 6 : 41;
     case 0x30: return 6;
     case 0x33: return 5;
     case 0x34: case 0x36: return 4;
@@ -384,7 +384,7 @@ bool regulation_complete(const World& w, int reg) {
       seen = true;
     }
   if (seen) return true;
-  return (r->w304 >> 8 & 1) && (r->w308 & 0x7F0000u) == 0x10000u;  // no match: a regulation that needs none
+  return r->may_enter() && r->live_teams() == 1;  // no match: a regulation that needs none
 }
 
 // Competition_Match_TieOutcome's two-leg path (0x141514CD0, flag set; read 2026-12-01). T1 is the first leg's home side (the second
@@ -406,7 +406,7 @@ static int two_leg_outcome(const World& w, const Match& l1, const Match& l2, uin
   if (g2.et_away != g2.et_home) return decide(g2.et_away, g2.et_home);
   const World::RegWords* r = reg_of(w, l2.reg);
   const bool special = (l2.reg == 10 || l2.reg == 0x4E) && l2.round == 0x35;
-  const bool et_away = r && (r->w304 >> 6 & 1) && !special;  // +4 bit 28 holds: leg 1
+  const bool et_away = r && r->extra_time_away_goals() && !special;  // +4 bit 28 holds: leg 1
   if (et_away && g2.et_away != 0) return side == 2 ? 3 : side;
   if (g2.pen_away == g2.pen_home) return level_is_drawn ? 2 : side == 2 ? 3 : side;
   return decide(g2.pen_away, g2.pen_home);
@@ -521,7 +521,7 @@ int32_t association_key(const World& w, uint32_t h) {
     const auto lt = w.reg_teams.find(id);
     if (rw == w.reg_words.end() || lt == w.reg_teams.end()) continue;
     if (is_league_type(period_of(rw->second)) && std::find(lt->second.begin(), lt->second.end(), h) != lt->second.end())
-      return pes::competition::continental_association(int32_t(rw->second.w30c >> 7 & 0x3F), tm ? tm->country : 0);
+      return pes::competition::continental_association(int32_t(rw->second.area()), tm ? tm->country : 0);
   }
   return tm ? tm->country : 0;
 }
@@ -547,7 +547,6 @@ bool create_continental_knockout(World& w, const CompetitionTables& t, int group
     return false;
   for (const Match& m : w.matches) if (m.reg == ko) return false;
   const auto rw = w.reg_words.find(ko);
-  const uint32_t w304 = rw != w.reg_words.end() ? rw->second.w304 : 0;
   std::vector<uint32_t> pairs;
   if (ko == 10 || ko == 16) {
     // Competition_Season_ProgressionSwitch cases 9 and 0xF -> FUN_141346180 (the top (+0x304 >> 20 & 0xF) = 2 of every
@@ -610,7 +609,7 @@ bool create_continental_knockout(World& w, const CompetitionTables& t, int group
     pairs = *p;
   }
   std::vector<pes::competition::RoundDate> dates;
-  if (ko == 10) dates = pes::competition::apply_date_mode(t.rounds(10), rw != w.reg_words.end() ? rw->second.w300 >> 29 : 2);
+  if (ko == 10) dates = pes::competition::apply_date_mode(t.rounds(10), rw != w.reg_words.end() ? rw->second.date_mode() : 2);
   else if (ko == 16) dates = t.rounds(16);  // date case 4, id 0x10: no mode filter (FUN_1415805B0)
   else {
     pes::competition::DateCaseData dc;
@@ -622,7 +621,7 @@ bool create_continental_knockout(World& w, const CompetitionTables& t, int group
   // and 0x36 one leg; no 0x36 is built), reg 16 mode 2 (every round two legs, the AFC final too).
   const auto km = pes::competition::knockout_matches(pairs, {}, [&](uint32_t round) {
     return rw != w.reg_words.end() &&
-           pes::competition::knockout_single_leg(uint32_t(rw->second.type), rw->second.w300 >> 29, rw->second.w308 >> 16 & 0x7F, round);
+           pes::competition::knockout_single_leg(uint32_t(rw->second.type), rw->second.date_mode(), rw->second.live_teams(), round);
   });
   std::set<uint32_t> used;
   for (const Match& m : w.matches) used.insert(m.record);
@@ -641,10 +640,7 @@ bool create_continental_knockout(World& w, const CompetitionTables& t, int group
       }
     m.home = lm.slot14 == pes::competition::kBye ? kInv : lm.slot14;
     m.away = lm.slot18 == pes::competition::kBye ? kInv : lm.slot18;
-    m.rules.leg = int(lm.kind);
-    m.rules.penalties = lm.kind != 0 && (w304 >> 3 & 1);
-    m.rules.extra_time = lm.kind != 0 && (w304 >> 4 & 1);
-    m.rules.away_goals = lm.kind == 1 && (w304 >> 5 & 1);
+    detail::set_rules(w, m, int(lm.kind));
     w.matches.push_back(m);
     if (created) created->push_back(m.record);
     detail::file_on_day(w, m);
@@ -711,19 +707,18 @@ std::vector<Match*> detail::todays_matches(World& w) {
 }
 
 void detail::set_rules(const World& w, Match& m, int leg) {
-  const auto rw = w.reg_words.find(m.reg);
-  const uint32_t w304 = rw != w.reg_words.end() ? rw->second.w304 : 0;
+  const World::RegWords* row = reg_of(w, m.reg);
   m.rules.leg = leg;
-  m.rules.penalties = leg != 0 && (w304 >> 3 & 1);
-  m.rules.extra_time = leg != 0 && (w304 >> 4 & 1);
-  m.rules.away_goals = leg == 1 && (w304 >> 5 & 1);
+  m.rules.penalties = row && leg != 0 && row->penalties();
+  m.rules.extra_time = row && leg != 0 && row->extra_time();
+  m.rules.away_goals = row && leg == 1 && row->away_goals();
 }
 
 // A group's matches as BuildLeague makes them: the fixed group tables (competition::group_builder_matches), else the round
 // table (legs = +0x308 >> 29, first leg row-home as for an ordinary league).
 std::vector<pes::competition::LeagueMatch> group_matches(const World& w, int id, const std::vector<uint32_t>& teams) {
   const auto rw = w.reg_words.find(id);
-  const uint32_t legs = rw != w.reg_words.end() ? rw->second.w308 >> 29 : 0;
+  const uint32_t legs = rw != w.reg_words.end() ? rw->second.legs() : 0;
   if (auto g = pes::competition::group_builder_matches(uint32_t(id), legs, teams)) return *g;
   return pes::competition::league_matches(pes::competition::league_round_table(uint32_t(teams.size()), legs, false), teams);
 }
@@ -812,7 +807,7 @@ bool create_italy_playoff(World& w, const CompetitionTables& t, std::vector<uint
   // regulation +0x304 bit 9, which reg 85 does not have, so it is not built. probable: no capture has an Italy playoff.
   const auto bye = t.bye_tables.find(uint32_t(e.size()));
   if (t.rounds(85).size() != 7 || bye == t.bye_tables.end()) return true;
-  const uint32_t mode = rw->second.w300 >> 29;
+  const uint32_t mode = rw->second.date_mode();
   const auto km = pes::competition::knockout_matches(e, bye->second, [&](uint32_t round) {
     return pes::competition::knockout_single_leg(uint32_t(rw->second.type), mode, uint32_t(e.size()), round);
   });
@@ -839,7 +834,7 @@ bool create_table_playoff(World& w, const CompetitionTables& t, int league, int 
   if (rw == w.reg_words.end() || rw->second.type != 3) return false;
   for (const Match& m : w.matches) if (m.reg == po) return false;
   const auto table = reg_table(w, league);
-  if ((rw->second.w30c & 0x7F) != 8 || table.size() < 8) return false;
+  if (rw->second.places() != 8 || table.size() < 8) return false;
   std::vector<uint32_t> list;
   for (size_t i : {0, 4, 3, 7, 1, 5, 2, 6}) list.push_back(table[i].team);
   size_t undated = 0;
@@ -858,20 +853,20 @@ std::map<int, std::vector<uint32_t>> split_stage_lists(const World& w, int leagu
   static constexpr int kSplitCases[] = {134, 135, 136, 147, 148, 152, 153, 154, 155, 156, 172, 175};
   const auto own = w.reg_words.find(league);
   if (own == w.reg_words.end() || std::find(std::begin(kSplitCases), std::end(kSplitCases), league) == std::end(kSplitCases) ||
-      (own->second.w308 >> 23 & 0x3F) != 12)
+      own->second.period() != 12)
     return {};
-  const uint32_t area = own->second.w30c >> 7 & 0x3F;
+  const uint32_t area = own->second.area();
   std::vector<int> children;
   for (uint32_t period : {13u, 14u, 15u})
     for (const auto& [reg, row] : w.regs) {
       const auto rw = w.reg_words.find(reg);
-      if (rw != w.reg_words.end() && (rw->second.w30c >> 7 & 0x3F) == area && (rw->second.w308 >> 23 & 0x3F) == period) children.push_back(reg);
+      if (rw != w.reg_words.end() && rw->second.area() == area && rw->second.period() == period) children.push_back(reg);
     }
   std::map<int, std::vector<uint32_t>> lists;
   size_t next = 0;
   for (int child : children) {
     if (next >= standings.size()) break;
-    const uint32_t n = w.reg_words.at(child).w30c & 0x7F;
+    const uint32_t n = w.reg_words.at(child).places();
     for (uint32_t k = 0; k < n && next < standings.size(); ++k) lists[child].push_back(standings[next++]);
   }
   return lists;

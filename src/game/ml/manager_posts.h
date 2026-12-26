@@ -19,6 +19,7 @@
 namespace pes::ml {
 
 struct World;
+struct DevelopmentTables;
 struct MlTables;
 
 // The coach `coach` has just moved from team `from` to team `to` (either may be invalid) on `date`: when he is the manager, his career follows.

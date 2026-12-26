@@ -142,7 +142,7 @@ List tiered(const Ctx& c, int type, List cands, size_t count, const List& list, 
 bool association_has_league(const Ctx& c, int32_t a) {
   for (const auto& [id, n] : c.w.regs) {
     const auto* r = reg_of(c.w, id);
-    if (r && is_league_type(period_of(*r)) && (r->w304 & 0xC0000000u) == 0x40000000u && pc::continental_association(area_of(*r), 0x10000) == a)
+    if (r && is_league_type(period_of(*r)) && r->division() == 1 && pc::continental_association(area_of(*r), 0x10000) == a)
       return true;
   }
   return false;
@@ -225,7 +225,7 @@ std::vector<uint32_t> libertadores_list(const World& w, const MlTables& t, int t
   // for every regulation, probe 59's empty runtime block), so each takes Helper57470.
   for (const auto& [id, n] : w.regs) {
     const auto* r = reg_of(w, id);
-    if (!r || !is_league_type(period_of(*r)) || (r->w304 & 0xC0000000u) != 0x40000000u || conf_of(*r) != 5 || !is_league(*r)) continue;
+    if (!r || !is_league_type(period_of(*r)) || r->division() != 1 || conf_of(*r) != 5 || !is_league(*r)) continue;
     const List got = unplayed_league_picks(w, t, id, type, step, list);
     list.insert(list.end(), got.begin(), got.end());
   }
@@ -358,7 +358,7 @@ std::vector<ContinentalList> creation_libertadores(const World& w, const MlTable
     if (type == 4) {  // DrawByRegulation: case 8 = ContinentalGroups_DealByAssociation, groups = +0x307 & 0x3F
       // shortcut: the game checks GameMode_GetCurrentManager kind 8/9/10 and FUN_140AF9A50; the probes show the deal, so it is taken as run.
       const auto* r = reg_of(w, 8);
-      cl.list = pc::deal_by_association(cl.list, r ? unsigned(r->w304 >> 24 & 0x3F) : 4u, [&](uint32_t h) { return association_key(w, h); }, rng);
+      cl.list = pc::deal_by_association(cl.list, r ? unsigned(r->groups()) : 4u, [&](uint32_t h) { return association_key(w, h); }, rng);
       cl.mode = true;
       cl.children = split_children(w, 8, cl.list);
     }
@@ -374,7 +374,7 @@ ContinentalList creation_afc(const World& w, const MlTables& t, pc::Xorshift128&
   // FUN_1413636C0: the leagues of confederation 2 (FUN_141361C30: +0x304 top bits 01), periods 1, 6, 11; Helper57470 per league (none complete)
   for (const auto& [id, n] : w.regs) {
     const auto* r = reg_of(w, id);
-    if (!r || !is_league_type(period_of(*r)) || (r->w304 & 0xC0000000u) != 0x40000000u || conf_of(*r) != 2 || !is_league(*r)) continue;
+    if (!r || !is_league_type(period_of(*r)) || r->division() != 1 || conf_of(*r) != 2 || !is_league(*r)) continue;
     // Helper57470: the league's slot-row count for qual type 7 (cup rows included), then TieredByRank with tier key 30. The cup rows
     // need no rule of their own at creation: the cup clubs are in key 30's tier (read 0x141357470, 0x141352830).
     const List got = unplayed_league_picks(w, t, id, 7, step, list);

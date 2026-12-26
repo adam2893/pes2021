@@ -10,9 +10,9 @@ const World::RegWords* reg_of(const World& w, int reg) {
   return it == w.reg_words.end() ? nullptr : &it->second;
 }
 
-int period_of(const World::RegWords& r) { return int(r.w308 >> 23 & 0x3F); }
-int area_of(const World::RegWords& r) { return int(r.w30c >> 7 & 0x3F); }
-int conf_of(const World::RegWords& r) { return int(r.w300 >> 25 & 0xF); }
+int period_of(const World::RegWords& r) { return int(r.period()); }
+int area_of(const World::RegWords& r) { return int(r.area()); }
+int conf_of(const World::RegWords& r) { return int(r.conf()); }
 
 int filed_rounds(const World& w, int reg) {
   uint64_t seen = 0;
@@ -87,13 +87,13 @@ int country_regulation(const World& w, int reg, int period) {
 
 int promotion_playoff(const World& w, int league) {
   const World::RegWords* r = reg_of(w, league);
-  return r && r->w304 >> 30 == 2 ? country_regulation(w, league, 4) : 0xFFFF;
+  return r && r->division() == 2 ? country_regulation(w, league, 4) : 0xFFFF;
 }
 
 bool is_promoted(const World& w, const CompetitionTables& t, int league, uint32_t team) {
   const World::RegWords* r = reg_of(w, league);
   const auto* row = t.kickoff.find(league);
-  if (!r || r->w304 >> 30 != 2) return false;
+  if (!r || r->division() != 2) return false;
   const int playoff = promotion_playoff(w, league);
   const uint32_t winner = playoff == 0xFFFF ? pes::competition::kInvalidTeamHandle : knockout_winner(w, playoff);
   if (winner != pes::competition::kInvalidTeamHandle && winner == team) return true;

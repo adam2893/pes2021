@@ -104,7 +104,7 @@ void switch_finance(World& w, const FinanceTables& t, const std::array<int, 2>* 
   if (f.month_settled && t.complete()) {
     int64_t sum = 0, wages = 0;
     for (uint32_t idx : u->roster) {
-      sum += player_monthly_income(t.finance, w.dev[idx].phase, w.dev[idx].bucket, w.players[idx].f13c, w.players[idx].wage);
+      sum += player_monthly_income(t, w.dev[idx].phase, w.dev[idx].bucket, w.players[idx].f13c, w.players[idx].wage);
       wages += w.players[idx].wage;
     }
     const int64_t delta = finance_clamp(sum) - finance_clamp(f.month_income);

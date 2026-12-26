@@ -326,7 +326,7 @@ void treble_message(World& w, const CompetitionTables& t) {
   if (w.treble_noted || !u) return;
   const int league = first_league_regulation(w, u->handle);
   const World::RegWords* l = league == -1 ? nullptr : reg_of(w, league);
-  if (!l || l->w304 >> 30 != 1) return;
+  if (!l || l->division() != 1) return;
   const auto won = [&](int reg) { return reg != -1 && regulation_complete(w, reg) && leader_or_winner(w, reg) == u->handle; };
   const int group = confederation_group(w, league);
   if (!won(group == 0 ? 4 : group == 1 ? 10 : group == 2 ? 16 : -1) || !won(national_cup(w, league)) || !regulation_complete(w, league)) return;

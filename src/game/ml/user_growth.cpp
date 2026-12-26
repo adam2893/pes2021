@@ -170,14 +170,14 @@ int growth_league_rounds(const World& w, uint32_t team) {
   if (!r) return 30;  // no league regulation, or none with a table row (FUN_140AF9A50): the default
   uint32_t n = 0;
   auto add = [&](int id, const World::RegWords& x) {  // +0x300 bits 19..24, less +0x308 bits 29..31 when +0x308 bit 16 and not more
-    const uint32_t k = uint32_t(filed_rounds(w, id)), sub = x.w308 >> 29;
+    const uint32_t k = uint32_t(filed_rounds(w, id)), sub = x.legs();
     n += k;
     if ((x.w308 >> 16 & 1) && sub <= k) n -= sub;
   };
   if (r->type == 6) {  // Competition_LeagueRegulationList filtered to the same country index (+0x30C bits 7..12) and periods 12-13
-    const uint32_t country = r->w30c >> 7 & 0x3F;
+    const uint32_t country = r->area();
     for (const auto& [id, x] : w.reg_words)
-      if (is_league_type(period_of(x)) && (x.w30c >> 7 & 0x3F) == country && unsigned(period_of(x) - 12) < 2) add(id, x);
+      if (is_league_type(period_of(x)) && x.area() == country && unsigned(period_of(x) - 12) < 2) add(id, x);
     return int(n);
   }
   bool children = false;  // Competition_Regulation_GetChildIds: the rows whose parent (+0x76) is the regulation

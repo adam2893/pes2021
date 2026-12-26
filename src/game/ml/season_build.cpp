@@ -161,7 +161,7 @@ std::vector<uint32_t> wc_qualifier_entrants(const World& w, int reg, Xorshift128
   const std::vector<int> ek = qualifier_entry_keys(reg);
   if (!rw || ek.empty()) return out;
   for (int k : ek) if (!w.entry_keys.count(k)) return out;
-  const size_t want = rw->w30c & 0x7F;
+  const size_t want = rw->places();
   // Candidates: the keys' team ids as team handles (keys in push order), teams with 11 or more squad players (team +0x424 bits 16-22; the
   // roster length stands in for it).
   std::vector<uint32_t> cand, user;
@@ -184,7 +184,7 @@ std::vector<uint32_t> wc_qualifier_entrants(const World& w, int reg, Xorshift128
     }
   // The pot draw (DrawByRegulation 0x24 to 0x28 -> FUN_1415299B0): +0x307 & 0x3F groups; the list sorted by ranking (+0x230 = 1), cut into pots of
   // that many, each pot shuffled; group g takes the g-th team of every pot; the groups follow each other.
-  const size_t groups = rw->w304 >> 24 & 0x3F;
+  const size_t groups = rw->groups();
   if (groups == 0 || out.size() % groups != 0) return out;
   sort_by_nation_rank(w, out);
   std::vector<uint32_t> flat;

@@ -111,7 +111,7 @@ std::vector<uint32_t> uefa_list(const World& w, const MlTables& t, int type, con
   const bool have_holders = holders.size() >= 2;
   // Competition_NextList_SlotPicks (0x1413561F0), confederation 1: leagues with +0x304 top bits 01, periods 1, 6, 11, table order. None is
   // complete at creation, so every league takes Helper57470.
-  for (int league : c.regs(1, -1, [](const World::RegWords& r) { return (r.w304 & 0xC0000000u) == 0x40000000u && is_league(r); })) {
+  for (int league : c.regs(1, -1, [](const World::RegWords& r) { return r.division() == 1 && is_league(r); })) {
     const auto lt = w.reg_teams.find(league);
     if (lt == w.reg_teams.end()) continue;
     const std::vector<uint32_t>& ent = lt->second;
@@ -228,7 +228,7 @@ std::vector<uint32_t> reg106_first_list(const World& w, const MlTables& t, const
   int key = c.entry_key(106);
   if (key >= 0x7B) key = 7;
   std::vector<uint32_t> pool = c.key_handles(key), l;
-  const size_t n = size_t(r106->w30c & 0x7F);
+  const size_t n = size_t(r106->places());
   if (user && reg106_eligible(w, t.competitions, user->handle))
     for (size_t i = 0; i < pool.size(); ++i)
       if ((pool[i] >> 14) == (user->handle >> 14)) {
@@ -256,7 +256,7 @@ void key2_continental(const World& w, const MlTables& t, int year, const Team* u
     for (const ContinentalList& cl : creation_libertadores(w, t, rng, &out.lists)) store_continental(cl, out);
   // Reg 106 (Competition_Season_Dec31StepA: 2020 in ML modes 0x13 and 0x14, when its +0x304 bit 8 is clear)
   const auto* r106 = reg_of(w, 106);
-  if (year != 2020 || !r106 || (r106->w304 >> 8 & 1)) return;
+  if (year != 2020 || !r106 || r106->may_enter()) return;
   auto l = reg106_first_list(w, t, user, rng);
   if (l.empty()) return;
   if (!out.lists.count(106)) out.order.push_back(106);
@@ -364,7 +364,7 @@ void store_domestic(Ctx& c, int conf, int key, const std::map<uint32_t, int>& ke
       l.push_back(found);
     }
     while (l.size() < 2) l.push_back(kInv);
-    if ((reg_of(w, r)->w300 & 0xE0000000u) == 0x40000000u) std::swap(l[0], l[1]);
+    if (reg_of(w, r)->date_mode() == 2) std::swap(l[0], l[1]);
     // Competition_SuperCup_FillFromRanked (0x14135D3C0): each invalid place takes the first club of its source's stored entrants, after
     // Competition_TeamList_SortByClubRank's exchange sort (ascending club-ranking position, clubs without one last), that is eligible and
     // not in the list yet; true when both places are valid
@@ -386,7 +386,7 @@ void store_domestic(Ctx& c, int conf, int key, const std::map<uint32_t, int>& ke
       // FixUpB: the first league-type regulation with +0x304 top bits 01 in the super cup's country, when the step has stored it
       int lg = -1;
       for (const auto& [id, n] : w.regs)
-        if (const auto* rr = reg_of(w, id); rr && is_league_type(period_of(*rr)) && (rr->w304 & 0xC0000000u) == 0x40000000u &&
+        if (const auto* rr = reg_of(w, id); rr && is_league_type(period_of(*rr)) && rr->division() == 1 &&
                                              area_of(*rr) == area_of(*reg_of(w, r))) { lg = id; break; }
       if (lg >= 0 && c.out.lists.count(lg)) { const int both[2] = {lg, lg}; ok = fill(both); }
     }
@@ -447,12 +447,12 @@ CreationEntrants creation_entrants(const World& w, const MlTables& t, pc::Xorshi
     // The ICC_SelectEntrants branch (0x144B39840: the regulations have runtime objects) does not apply at creation (probe 59: none).
     const auto* r105 = reg_of(w, 105);
     const auto* r107 = reg_of(w, 107);
-    if (year == 2020 && r105 && r107 && !(r105->w304 >> 8 & 1) && !(r107->w304 >> 8 & 1)) {
+    if (year == 2020 && r105 && r107 && !r105->may_enter() && !r107->may_enter()) {
       auto eligible = [&](uint32_t h) { return icc_eligible(w, t.competitions, h); };
       int key = c.entry_key(105);
       if (key >= 0x7B) key = 7;
       const std::vector<uint32_t> pool = c.key_handles(key);
-      const size_t n = size_t(r105->w30c & 0x7F) + size_t(r107->w30c & 0x7F);
+      const size_t n = size_t(r105->places()) + size_t(r107->places());
       const uint32_t u = user && eligible(user->handle) ? user->handle : kInv;
       std::vector<uint32_t> records;
       for (const Team& tm : w.teams) records.push_back(tm.handle);

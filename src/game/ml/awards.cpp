@@ -284,7 +284,7 @@ int month_over(World& w) {
     const World::RegWords* r = reg_of(w, m->reg);
     const World::RegWords* top = reg_of(w, regulation_parent_or_self(w, m->reg));
     if (!r || !top || !(is_league_type(period_of(*r)) || is_league_type(period_of(*top))) || !children_of(w, m->reg).empty()) continue;
-    if ((r->w308 & 0x7F0000u) == 0 || (r->w304 & 0x100u) == 0) continue;
+    if (r->live_teams() == 0 || !r->may_enter()) continue;
     const auto& teams = teams_of(w, m->reg);
     if (std::none_of(teams.begin(), teams.end(), [&](uint32_t h) { return is_user_team(w, h); })) continue;
     if (std::none_of(w.matches.begin(), w.matches.end(), [&](const Match& n) {

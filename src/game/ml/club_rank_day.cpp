@@ -20,7 +20,7 @@ bool place_is_position(const World::RegWords& r, int reg) {
   return r.type == 1 || r.type == 5 || r.type == 6 || reg == 9 || reg == 41 || reg == 77 || reg == 104;
 }
 
-int division_of(const World::RegWords& r) { return int(r.w304 >> 30); }
+int division_of(const World::RegWords& r) { return int(r.division()); }
 
 int position_in(const World& w, int reg, uint32_t team) {  // 0 without a row
   for (const auto& r : standings_table(w, reg)) if (r.team == team) return r.position;

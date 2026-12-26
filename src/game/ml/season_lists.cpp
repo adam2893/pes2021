@@ -205,7 +205,7 @@ std::map<int, std::vector<uint32_t>> derive_lists(const World& w, const MlTables
     if (l[0] == l[1]) l[1] = place(runner_up, 1);
     if (contains(l, kInv)) continue;
     // Competition_SuperCup_Build (0x14135C400): +0x300 & 0xE0000000 == 0x40000000 (reg 87, Spain) swaps the two places.
-    if (rw.w300 >> 29 == 2) std::swap(l[0], l[1]);
+    if (rw.date_mode() == 2) std::swap(l[0], l[1]);
     out[r] = l;
   }
   // The CL winner and the EL winner: reg 7 (super cup of the two), reg 1 (Club World Cup, alone until the cup is filed in November).

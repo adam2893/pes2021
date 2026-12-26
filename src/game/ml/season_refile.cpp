@@ -39,10 +39,10 @@ std::optional<std::vector<pes::competition::RoundDate>> date_list(const World& w
   const auto format = t.formats.find(master);
   if (!rw || format == t.formats.end() || format->second.lists.empty()) return std::nullopt;
   pes::competition::DateRegulation dr;
-  dr.mode = rw->w300 >> 29;
-  dr.teams = rw->w308 >> 16 & 0x7F;
+  dr.mode = rw->date_mode();
+  dr.teams = rw->live_teams();
   dr.period = uint32_t(period_of(*rw));
-  dr.legs = rw->w308 >> 29;
+  dr.legs = rw->legs();
   return pes::competition::fixture_dates(uint32_t(format->second.date_case), uint32_t(master), dr, format->second.date_data());
 }
 
@@ -55,16 +55,7 @@ uint32_t season_date(const World& w, int day, int calendar_year, int roll_day) {
 
 // A league whose final table feeds the national cup of its area and confederation: a plain or split league, or the aggregate (type 5, period 6)
 // of a two-part league (Apertura and Clausura).
-bool is_feeder(const World::RegWords& c) { return (c.type == 1 && (int(c.w308 >> 23 & 0x3F) == 1 || int(c.w308 >> 23 & 0x3F) == 12)) || (c.type == 5 && int(c.w308 >> 23 & 0x3F) == 6); }
-
-void set_rules(const World& w, Match& m, int leg) {
-  const World::RegWords* rw = reg_of(w, m.reg);
-  const uint32_t w304 = rw ? rw->w304 : 0;
-  m.rules.leg = leg;
-  m.rules.penalties = leg != 0 && (w304 >> 3 & 1);
-  m.rules.extra_time = leg != 0 && (w304 >> 4 & 1);
-  m.rules.away_goals = leg == 1 && (w304 >> 5 & 1);
-}
+bool is_feeder(const World::RegWords& c) { return (c.type == 1 && (int(c.period()) == 1 || int(c.period()) == 12)) || (c.type == 5 && int(c.period()) == 6); }
 
 std::vector<uint32_t> table_of(const World& w, int reg) {
   std::vector<uint32_t> v;
@@ -103,15 +94,15 @@ std::vector<uint32_t> refile_regulation(World& w, const CompetitionTables& t, in
         m.date = 0xFFFFFFFFu;
         if (const int d = day_of(uint32_t(m.round), 2); d >= 0) m.date = season_date(w, d, calendar_year, roll_day);
         else if (undated) ++*undated;
-        set_rules(w, m, 2);
+        detail::set_rules(w, m, 2);
         fresh.push_back(m);
       }
     } else if (rw->type == 1) {
       // The second part of a two-part league (period 8) has the first part's pairs with home and away swapped (probe 45, regs 166 / 167 and 168 / 169).
-      const auto table = pes::competition::league_round_table(uint32_t(list.size()), rw->w308 >> 29, period_of(*rw) == 8);
+      const auto table = pes::competition::league_round_table(uint32_t(list.size()), rw->legs(), period_of(*rw) == 8);
       // The fixed group tables of BuildLeague where they apply (competition::group_builder_matches; the AFC groups: probe 38's 16
       // groups and the 8 of the creation build of probes 62e to 62l equal its table record for record).
-      const auto special = pes::competition::group_builder_matches(uint32_t(reg), rw->w308 >> 29, list);
+      const auto special = pes::competition::group_builder_matches(uint32_t(reg), rw->legs(), list);
       for (const auto& lm : special ? *special : pes::competition::league_matches(table, list)) {
         Match m;
         m.reg = reg;
@@ -121,16 +112,16 @@ std::vector<uint32_t> refile_regulation(World& w, const CompetitionTables& t, in
         m.date = 0xFFFFFFFFu;
         if (const int d = day_of(lm.round, 2); d >= 0) m.date = season_date(w, d, calendar_year, roll_day);
         else if (undated) ++*undated;
-        set_rules(w, m, 2);
+        detail::set_rules(w, m, 2);
         fresh.push_back(m);
       }
     } else if (rw->type == 3) {
       std::vector<int32_t> none;
       const auto by = t.bye_tables.find(uint32_t(list.size()));
       const auto& bye = by != t.bye_tables.end() ? by->second : none;
-      const uint32_t type = uint32_t(rw->type), mode = rw->w300 >> 29, entrants = rw->w308 >> 16 & 0x7F;
+      const uint32_t type = uint32_t(rw->type), mode = rw->date_mode(), entrants = rw->live_teams();
       auto ties = pes::competition::knockout_matches(list, bye, [&](uint32_t rc) { return pes::competition::knockout_single_leg(type, mode, entrants, rc); });
-      if (rw->w304 >> 9 & 1) ties.push_back({0x36, 2, pes::competition::kBye, pes::competition::kBye, 0});  // the third-place match (reg 46: probe 114)
+      if (rw->third_place_match()) ties.push_back({0x36, 2, pes::competition::kBye, pes::competition::kBye, 0});  // the third-place match (reg 46: probe 114)
       for (const auto& km : ties) {
         Match m;
         m.reg = reg;
@@ -140,7 +131,7 @@ std::vector<uint32_t> refile_regulation(World& w, const CompetitionTables& t, in
         m.date = 0xFFFFFFFFu;
         if (const int d = day_of(km.round, km.kind); d >= 0) m.date = season_date(w, d, calendar_year, roll_day);
         else if (undated) ++*undated;
-        set_rules(w, m, int(km.kind));
+        detail::set_rules(w, m, int(km.kind));
         fresh.push_back(m);
       }
     }

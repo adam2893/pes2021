@@ -221,7 +221,7 @@ void decide_afc(World& w, pes::competition::Xorshift128& rng) {
 bool last_day_of_champions_league(const World& w, const CompetitionTables& t) {
   constexpr int kChampionsLeague = 4;
   const World::RegWords* r = reg_of(w, kChampionsLeague);
-  if (!r || (r->w304 & 0x100u) == 0) return false;
+  if (!r || !r->may_enter()) return false;
   return !t.rounds(4).empty() && t.rounds(4).back().day == calendar_row(w.date);
 }
 

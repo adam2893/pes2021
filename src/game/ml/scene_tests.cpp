@@ -45,9 +45,9 @@ struct Context : ObjectiveContext {
 
 bool event_today(const Context& c, int type) { return calendar_has_event(c.w, type, c.today); }
 bool league_in(const Context& c, int period) { return c.league_words && period_of(*c.league_words) == period; }
-uint32_t division(const Context& c) { return c.league_words ? c.league_words->w304 >> 30 : 0; }  // 1 the top division, 2 the second
+uint32_t division(const Context& c) { return c.league_words ? c.league_words->division() : 0; }  // 1 the top division, 2 the second
 bool has_division_below(const Context& c) { return c.league_words && c.league_words->below != -1; }
-uint32_t team_count(const Context& c) { return c.league_words ? c.league_words->w308 >> 16 & 0x7F : 0; }
+uint32_t team_count(const Context& c) { return c.league_words ? c.league_words->live_teams() : 0; }
 
 int rank_byte(const Context& c, uint32_t team) { return scout::ranking_byte(c.w, team); }
 // 0x140F43E50: the club-ranking byte in four bands, 0 the best.
@@ -88,9 +88,9 @@ uint32_t played_of(const World& w, int reg, uint32_t team) {
 // are stored.
 uint32_t matches_left(const World& w, int reg, uint32_t team) {
   const World::RegWords* r = reg_of(w, reg);
-  const uint32_t n = r ? r->w308 >> 16 & 0x7F : 0;
-  if (!r || !(r->w304 >> 8 & 1) || n == 0) return 0;
-  return (r->w308 >> 29) * (n - 1) - played_of(w, reg, team);
+  const uint32_t n = r ? r->live_teams() : 0;
+  if (!r || !r->may_enter() || n == 0) return 0;
+  return r->legs() * (n - 1) - played_of(w, reg, team);
 }
 // 0x14218E550: one of the last places, as many as the league relegates.
 bool in_last_places(const Context& c) {
@@ -158,7 +158,7 @@ bool has_promotion_playoff(const Context& c) { return country_regulation(c.w, c.
 // 0x14218EE20: the size of the upper half of a split league (the period-13 regulation's +0x30C bits 0-6); -1 without one.
 uint32_t upper_half_size(const Context& c) {
   const World::RegWords* r = reg_of(c.w, country_regulation(c.w, c.league, 13));
-  return r ? r->w30c & 0x7F : kNone;
+  return r ? r->places() : kNone;
 }
 
 // OwnerObjective key of the first active record (0x140FB6AB0): the season objective the manager has now.
@@ -600,7 +600,7 @@ bool rotation(const Context& c, int id, SceneOutcome& o) {
   const int64_t today = day_number(c.today);
   const auto soon = [&](const Match& m) { const int64_t d = has_date(m.date) ? day_number(m.date) - today : 0; return d >= 1 && d <= 7 && plays(m, c.club); };
   if (std::count_if(c.w.matches.begin(), c.w.matches.end(), soon) < 2) return false;  // 0x141585DD0
-  const int own = team_rating_value(c.w, c.t.development, (*t).development), other = team_rating_value(c.w, c.t.development, *opponent);
+  const int own = team_rating_value(c.w, c.t.development, *t), other = team_rating_value(c.w, c.t.development, *opponent);
   const bool derby = pes::competition::get_relation(c.t.competitions.derbies, c.club, opponent->handle).has_value();
   const auto available = [&](uint32_t p) { return c.w.players[p].days_out == 0; };
   uint32_t best = kNone;
@@ -700,7 +700,7 @@ uint32_t derby_rival(const Context& c) {
     const Team* t = c.w.team_of(other);
     if (!league_record(c.w, *m) || !t || !pes::competition::get_relation(c.t.competitions.derbies, c.club, other)) continue;
     if (pes::competition::rival_eligible(c.t.competitions.rivals, c.club, other)) return other;
-    if (const int r = team_rating_value(c.w, c.t.development, (*t).development); r > best_rating) best = other, best_rating = r;
+    if (const int r = team_rating_value(c.w, c.t.development, *t); r > best_rating) best = other, best_rating = r;
   }
   return best;
 }
@@ -760,7 +760,7 @@ bool derby_day(const Context& c, int id, SceneOutcome& o) {
 
 // 0x1421A0600: the club's league keeps its teams for a season of two rounds, and the derby has been played once.
 bool second_derby_ahead(const Context& c, uint32_t rival) {
-  return c.league_words && is_first_league_period(period_of(*c.league_words)) && c.league_words->w308 >> 29 == 2 && last_derby(c, rival) != 3;
+  return c.league_words && is_first_league_period(period_of(*c.league_words)) && c.league_words->legs() == 2 && last_derby(c, rival) != 3;
 }
 // 0x1421A06D0: the leader's lead is smaller than the number of matches the club has left.
 bool can_catch_leader(const Context& c, uint32_t team, int reg) {
@@ -995,7 +995,7 @@ bool locker_room(const Context& c, int id, SceneOutcome& o) {
       return true;
     }
     default: {  // 175-177: the second league match against a rival, by the first one
-      if (period != 1 || r->w308 >> 29 != 2 || !rivals(c, opponent)) return false;
+      if (period != 1 || r->legs() != 2 || !rivals(c, opponent)) return false;
       const auto met = earlier_rival_matches(c);
       const auto before = std::find_if(met.begin(), met.end(), [&](const Match* m) { return plays(*m, opponent); });
       if (before == met.end() || outcome_for(**before, c.club) != (id == 175 ? 1 : id == 176 ? 0 : 2)) return false;

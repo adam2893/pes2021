@@ -40,7 +40,7 @@ bool lists_club(const ObjectiveContext& c, int reg) {
 // value is 0xFF00 there, whose low byte is 0.
 static bool entrants_stored(const World& w, int reg) {
   const World::RegWords* r = reg == 0xFFFF ? nullptr : reg_of(w, reg);
-  return r && (r->w304 >> 8 & 1);
+  return r && r->may_enter();
 }
 
 // Competition_Team_IsInCategory (0x14151D440): a regulation of one of the kinds (+0x80) whose parent, or itself, lists the club.
@@ -235,8 +235,8 @@ Season season_of(const ObjectiveContext& c) {
   s.league = league_of(c);
   s.rank = owner_rating_rank(c, s.league);
   if (const World::RegWords* r = reg_of(c.w, s.league)) {
-    s.clubs = r->w308 >> 16 & 0x7F;
-    s.tier = r->w304 >> 30;
+    s.clubs = r->live_teams();
+    s.tier = r->division();
     s.europe = conf_of(*r) == 1;
     s.below = r->below;
   }
@@ -397,7 +397,7 @@ template <int last>
 void request_not_last(const ObjectiveContext& c, RequestResult& res, uint32_t&) {
   const int league = league_of(c);
   if (!regulation_complete(c.w, league)) return;
-  decide(res, int(position_of(c, league)) <= int(reg_of(c.w, league)->w308 >> 16 & 0x7F) - last);
+  decide(res, int(position_of(c, league)) <= int(reg_of(c.w, league)->live_teams()) - last);
 }
 // LeagueXXRank 0x140EDE860 (id 86): while record 86 is active, the position it asks for (+0x20 bits 6-11).
 void request_league_xx(const ObjectiveContext& c, RequestResult& res, uint32_t&) {

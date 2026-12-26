@@ -59,7 +59,7 @@ CreationBuildReport run_creation_build(World& w, const MlTables& t, pes::competi
   // knockout override path (Competition_Knockout_ApplyOverrides) are not read; neither is reached on probes 58-60.
   for (int r : R.entries) {
     const auto it = w.reg_words.find(r);
-    if (it == w.reg_words.end() || !(it->second.w304 >> 8 & 1)) continue;
+    if (it == w.reg_words.end() || !it->second.may_enter()) continue;
     const int type = it->second.type;
     if (type == 2 || type == 5 || type == 6) { R.entered.push_back(r); continue; }
     if (type != 1 && type != 3) continue;

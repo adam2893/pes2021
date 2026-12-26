@@ -111,7 +111,7 @@ void club_offers(World& w, const CompetitionTables& t, uint32_t date, Xorshift12
     std::vector<int> out;
     for (const auto& [id, n] : w.regs) {
       const World::RegWords* r = reg_of(w, id);
-      if (r && r->w304 >> 30 == reg_of(w, league)->w304 >> 30 && is_league_type(period_of(*r)) && regulation_parent_or_self(w, id) == id &&
+      if (r && r->division() == reg_of(w, league)->division() && is_league_type(period_of(*r)) && regulation_parent_or_self(w, id) == id &&
           confederation_group(w, id) == g)
         out.push_back(id);
     }
@@ -167,7 +167,7 @@ std::vector<uint32_t> world_cup_places(const World& w) {
       const World::RegWords* r = reg_of(w, id);
       if (!r || r->w76 != parent) continue;
       const auto table = held_standings_table(w, id);
-      for (size_t i = 0; i < table.size() && i < (r->w304 >> 20 & 0xF); ++i) if (table[i].team != kNoTeam) out.push_back(table[i].team);
+      for (size_t i = 0; i < table.size() && i < r->places_through(); ++i) if (table[i].team != kNoTeam) out.push_back(table[i].team);
     }
   return out;
 }

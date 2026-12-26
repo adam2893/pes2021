@@ -23,6 +23,7 @@
 namespace pes::ml {
 
 struct World;
+struct CompetitionTables;
 struct MlTables;
 
 inline constexpr uint16_t kNoCountry = 0x1FF;

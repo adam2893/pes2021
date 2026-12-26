@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "match/body_height.h"
+#include "match/clip_times.h"
 #include "match/player_dribble_rules.h"
 #include "match/trap_rules.h"
 #include "math/ramp.h"
@@ -14,37 +15,18 @@ namespace pes::match {
 namespace {
 
 constexpr int32_t kRunsOn = 2, kDribbles = 4;                       // actions
-constexpr int32_t kStrikes = 72, kFeints = 18, kDodges = 21;        // the ones the trap treats in their own way (names from the original's classes)
+constexpr int32_t kJostles = 72, kFeints = 18, kDodges = 21;        // the ones the trap treats in their own way (names from the original's classes)
 
-// The times of the clip that plays, in match frames, and what the match tells him.
-class TrapClip {
+// The clip that plays, with what makes the trap leave it.
+class TrapClip : public ClipTimes {
  public:
-  TrapClip(const TrapMemory& memory, const PlayerMovement& motion, const TrapView& view, int32_t clip)
-      : m(memory), p(motion), view(view), s(view.around), info(view.around.animation.info), clip(clip) {}
+  TrapClip(const TrapMemory& memory, const PlayerMovement& motion, const TrapView& view, int32_t clip) : ClipTimes(motion, view.around, clip), m(memory), view(view) {}
 
   const TrapMemory& m;
-  const PlayerMovement& p;
   const TrapView& view;
-  const MoveSituation& s;
-  const anim::MotionInfo& info;
-  int32_t clip;
 
-  float rate() const { return s.match.rate; }
-  int32_t frames(float of_60) const { return frames_of(of_60, rate()); }
-  int32_t frame_of(int32_t of_30) const { return anim::match_frames(of_30, 1.0f, rate()); }
-  int32_t played() const { return s.clip_frames; }
-  int32_t touches() const { return static_cast<int32_t>(info.touches.of(clip).size()); }
-  int32_t touch_frame(int32_t number) const { return frame_of(info.touches.at(clip, static_cast<size_t>(number)).frame); }
-  int32_t cancel_frame(size_t number) const { return frame_of(info.cancels.at(clip, number).frame); }
-  int32_t blend_out() const { return frame_of(info.ends.at(clip).blend_out); }
   int32_t jump_from() const { return frame_of(info.jumps.at(clip).from); }
   int32_t jump_to() const { return frame_of(info.jumps.at(clip).to); }
-  int32_t turn_from() const { return frame_of(info.turns.at(clip).from); }
-  int32_t turn_to() const { return frame_of(info.turns.at(clip).to); }
-  float turn_angle() const { return static_cast<float>(info.turns.at(clip).angle) * (p.mirrored ? -1.0f : 1.0f); }
-  bool owner() const { return s.match.ball_owner == s.player; }
-  Vec3 ball_in(int32_t match_frames) const { return s.ball.point(match_frames).position; }
-  Vec3 last_step() const { return p.position - p.position_before; }
 
   int32_t first_way_out() const;    // 0x140798390
   int32_t turned_by() const {       // when the clip's own turn is over
@@ -347,18 +329,9 @@ void Trapping::after_bad_touch() {
   if (!takes_again(reason, true)) leave_for(kDribbles);
 }
 
-// The ball lies a little to one side: he turns so that it comes to his foot, or away from an opponent close by.
 void Trapping::turn_to_ball() {
   const float later = rate() * 10.0f / 60.0f / rate();
-  const Vec3 ball = now.ball_in(1), predicted = plus(ball, later, s.ball.velocity);
-  float side = view.left_footed ? -0.15000001f : 0.15000001f;
-  if (const int32_t other = nearest_opponent(s, p.facing, 2.0f, 45.0f, 157.5f); other <= 21)
-    side = math::turn(p.facing, direction(p.position, s.players[static_cast<size_t>(other)].position)) < 0.0f ? -0.2f : 0.2f;
-  const Vec3 target = predicted + math::turned({side, 0.0f, 0.0f}, direction(ball, now.ball_in(2)));
-  const float way = direction(p.position, target), off = math::turn(p.facing, way), wide = std::fabs(off);
-  if (wide > 90.0f && std::fabs(math::turn(math::direction_degrees(now.last_step()), way)) > 90.0f) return;
-  const float most = 450.0f / rate() * 0.5f, usual = most - (most - 0.25f * most) * math::ramp_up(s.kmh, 10.0f, 21.0f);
-  result.facing = wide <= 5.0f ? way : math::wrapped_degrees(p.facing + (off >= 0.0f ? 1.0f : -1.0f) * std::min(wide, usual));
+  result.facing = facing_for_ball(now, view.left_footed, plus(now.ball_in(1), later, s.ball.velocity), 450.0f, 21.0f);
 }
 
 }  // namespace
@@ -386,7 +359,7 @@ void note_touch(TrapMemory& memory, const Vec3& mistake, float lost, float rate)
 }
 
 bool may_leave_trap(const TrapMemory& m, int32_t action, const PlayerMovement& motion, const TrapView& view) {
-  if (action == kStrikes ? m.kind == 4 : m.row == 2653 || m.row == 3005) return false;
+  if (action == kJostles ? m.kind == 4 : m.row == 2653 || m.row == 3005) return false;
   if (m.step_now != TrapStep::may_look_again && m.step_now != TrapStep::to_touch && m.step_now != TrapStep::going_on) return false;
   const TrapClip now(m, motion, view, motion.clip);
   const TrapConstants::Leaving& waits = view.constants.leaving;

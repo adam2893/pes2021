@@ -105,6 +105,8 @@ KickResult kick_frame(const KickOrder* order, KickMemory& memory, const PlayerMo
 int32_t end_kick(KickMemory& memory, const PlayerMovement& motion, const KickAround& around);
 // Whether the kick lets go of him when he is asked to move or to wait: not before the ball is gone and the movement has come to its last way out. 0x140724820
 bool may_leave_kick(const KickMemory& memory, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate);
+// The same for a skill move, which can also come out of the swing: a movement that only looks like a kick lets go until 6/60 s before its touch. 0x140724820
+bool may_leave_kick_for_skill(const KickMemory& memory, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate);
 // What the movement tells the shot.
 ShotStyle shot_style(const KickMemory& memory, int32_t action);  // 0x140723990
 

@@ -11,6 +11,7 @@
 
 namespace pes::match {
 
+inline float wrapped_sum(float a, float b) { return math::wrapped_degrees(math::wrapped_degrees(a) + b); }  // 0x140470D60
 inline float turn_between(float from, float to) { return math::turn(math::wrapped_degrees(from), math::wrapped_degrees(to)); }
 // From one direction towards another, by at most so many degrees; 0x140A92950, 0x140A928C0.
 inline float turned_towards(float from, float to, float most) {

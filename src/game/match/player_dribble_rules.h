@@ -11,6 +11,9 @@
 
 namespace pes::match {
 
+// The spin a touch gives follows from how far it turns the ball's way: the share of the most, when he plays it to a side. 0x1405C6560
+float spin_share(float off, float from = 11.25f, float full = 45.0f, float until = 135.0f, float to = 168.75f);
+
 inline constexpr float kBallAtFeet = 0.4f;  // of his height / 180 cm: higher up a step does not reach the ball
 
 class DribbleRules {
@@ -24,6 +27,18 @@ class DribbleRules {
   // Whether he could begin to dribble now, towards `aim`, out of an action he leaves at this class of speed: 0 when he can, else the reason. 0x1407BA840
   int32_t can_begin(float aim, int32_t speed_class, bool traps) const;
   bool ball_comes_to_him() const;     // 0x1406EBF90
+
+  // What a touch does to the ball.
+  struct BallTouch {
+    int32_t level = 0;                // 0 to 2 as a pace: the step it is meant for
+    float from = 0;                   // the ball's way seen from the step
+    float length = 0;                 // times the length of that step
+    float rise = 0;
+    float way = 0;
+    bool lifted = false, stops = false;
+  };
+  // The touch with which another action hands him over to the dribble. Reads of the memory: touch_place, play_speed, asked_way, way_before_step, turn_class.
+  KickRecord touch_for(const BallTouch& touch) { return kick_to(touch), *result.kick; }
 
  private:
   const DribbleOrder& order;
@@ -149,15 +164,6 @@ class DribbleRules {
   void turn_with_clip(int32_t touch, int32_t from, int32_t to, float angle);
   void touch_ball();                  // 0x1407A6F30
 
-  // What a touch does to the ball.
-  struct BallTouch {
-    int32_t level = 0;                // 0 to 2 as a pace: the step it is meant for
-    float from = 0;                   // the ball's way seen from the step
-    float length = 0;                 // times the length of that step
-    float rise = 0;
-    float way = 0;
-    bool lifted = false, stops = false;
-  };
   float touch_length(int32_t pace, float at_best) const;
   int32_t touch_spread(int32_t at_best) const;
   float running_length(int32_t level, bool room, bool turns) const;

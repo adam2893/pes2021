@@ -69,7 +69,11 @@ constexpr bool with_backspin(int clip_request) { return in(clip_request, 4, 6) |
 // Numbers of the player skills that kicks ask for, with the names that the game shows. From the community's list of the bits (found by editing one
 // skill at a time); the effects of all of them fit.
 enum class Skill : uint8_t {
+  ScissorsFeint = 0,
+  FlipFlap = 1,
   MarseilleTurn = 2,
+  Sombrero = 3,            // lifts the ball over an opponent
+  CutBehindAndTurn = 4,
   ScotchMove = 5,
   Heading = 6,
   LongRangeDrive = 7,
@@ -89,8 +93,11 @@ enum class Skill : uint8_t {
   NoLookPass = 28,
   PenaltySpecialist = 29,
   ChipShotControl = 31,    // clip request 11
+  StepOnSkillControl = 32,
   DippingShot = 33,
   RisingShot = 34,
+  DoubleTouch = 37,
+  CrossOverTurn = 38,
   LongRangeShooting = 39,
   ThroughPassing = 40,     // clip request 3 or 4
 };

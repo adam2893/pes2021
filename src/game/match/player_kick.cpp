@@ -650,6 +650,19 @@ bool may_leave_kick(const KickMemory& k, const anim::AnimationData& animation, i
   return !cancels.empty() && clip_frames >= std::max(anim::match_frames(cancels.back().frame, 1.0f, rate), k.plan.frames);
 }
 
+bool may_leave_kick_for_skill(const KickMemory& k, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate) {
+  if (k.step == KickStep::running_up || k.step == KickStep::looking_again) return true;
+  const int32_t type = k.type < 0 ? 39 : k.type, height = k.type < 0 ? 0 : k.height, technique = kick_type(type).technique;
+  if (one_of(clip, {1807, 1808, 1809, 1810, 1811, 1812, 1814, 1818, 1819, 1820, 1821, 1822, 1833, 1857, 1865}) || type == 26 || (type == 18 && height <= 5)) return false;
+  if (technique == 7 ? clip != 2393 : one_of(technique, {1, 5, 6})) return false;
+  if (type != 73 && type != 124 && !(type >= 135 && type <= 137)) return true;
+  const auto frame_of = [&](int32_t of_30) { return anim::match_frames(of_30, 1.0f, rate); };
+  const auto jumps = animation.info.jumps.of(clip);
+  const int32_t touch = frame_of(animation.info.touches.at(clip).frame);
+  const bool in_air = !jumps.empty() && frame_of(jumps.front().from) < touch && touch < frame_of(jumps.front().to);
+  return height < 2 && !in_air && frame_of(animation.info.cancels.at(clip).frame) > 0 && touch - clip_frames >= frames_of(6.0f, rate);
+}
+
 ShotStyle shot_style(const KickMemory& k, int32_t action) {
   if (action != kShot) return {};
   const bool foot = !header(k.type);   // a header keeps only the last one

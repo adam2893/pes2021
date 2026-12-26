@@ -95,6 +95,7 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
 // Match frames the present clip has played, as the rules count them (MoveSituation::clip_frames).
 int32_t frames_played(const PlayerBody& body, const Performer& performer);
 float seconds_played(const PlayerBody& body, const Performer& performer);  // of the present clip; of a run those of its stride
+float length_in_seconds(const PlayerBody& body, const Performer& performer);  // the present clip
 bool crossfades(const PlayerBody& body, const Performer& performer);       // the clip before still shows
 Vec3 mean_step(const PlayerBody& body, int32_t frames);                    // of his last frames, up to 10
 

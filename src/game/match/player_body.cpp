@@ -233,9 +233,11 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   body.stance = {size * way.stance.left_foot, size * way.stance.right_foot, size * way.stance.head, math::wrapped_degrees(motion.facing + way.stance.trunk)};
 }
 
+float length_in_seconds(const PlayerBody& body, const Performer& performer) { return body.now.clip < 0 ? 0 : seconds(performer.animation.clips.at(static_cast<size_t>(body.now.clip))); }
+
 float seconds_played(const PlayerBody& body, const Performer& performer) {
   if (body.now.clip < 0) return 0;
-  return body.now.run_set == RunSet::none ? body.now.time : body.now.time * seconds(performer.animation.clips.at(static_cast<size_t>(body.now.clip)));
+  return body.now.run_set == RunSet::none ? body.now.time : body.now.time * length_in_seconds(body, performer);
 }
 
 int32_t frames_played(const PlayerBody& body, const Performer& performer) { return static_cast<int32_t>(performer.rate * seconds_played(body, performer) + 0.5f); }

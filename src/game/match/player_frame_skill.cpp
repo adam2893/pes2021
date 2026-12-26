@@ -1,0 +1,77 @@
+#include "match/player_frame_skill.h"
+
+#include "anim/animation_data.h"
+#include "match/ball_reach.h"
+#include "match/pitch_math.h"
+
+namespace pes::match {
+namespace {
+constexpr int32_t kDribbles = 4, kSkill = 18;
+constexpr int32_t kKeptBall = 6;      // MoveMatch::touch_kind: the kind of the kick
+constexpr float kReachOfFoot = 0.4f;  // metres, 0x1407D8A60
+}  // namespace
+
+SkillFrame::SkillFrame(MatchState& state, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting)
+    : state_(state), traits_(traits), s_(around), setting_(setting), performer_{setting.animation, traits.runner.body, around.match.rate},
+      motion_(state.motion[static_cast<size_t>(around.player)]), body_(state.bodies[static_cast<size_t>(around.player)]), action_(state.actions[static_cast<size_t>(around.player)]),
+      random_(state.random[static_cast<size_t>(around.player)]), view_{.around = around, .constants = setting.skills} {
+  const DribbleAbilities& a = traits.with_ball;
+  view_.dribbling = a.dribbling, view_.tight_possession = a.tight_possession, view_.weak_foot_use = a.weak_foot_use, view_.left_footed = a.left_footed;
+  view_.trickster = traits.trickster, view_.skills = traits.kicking.skills, view_.number = traits.number, view_.controls = traits.skill_controls;
+  view_.to_goal = level(motion_.position, {s_.attack_side * s_.match.pitch.goal.line, 0, 0});
+  view_.column = action_.dribble.turn_class;
+  const auto touches = setting.animation.info.touches.of(motion_.clip);
+  if (const auto next = static_cast<size_t>(action_.touch); next < touches.size()) view_.touch = anim::match_frames(touches[next].frame, 1.0f, s_.match.rate);
+  if (body_.now.clip >= 0) view_.frames_left = static_cast<int32_t>((length_in_seconds(body_, performer_) - seconds_played(body_, performer_)) * s_.match.rate + 0.5f);
+  if (body_.glide.frame < body_.glide.frames) view_.glide_extra = body_.glide.extra;
+  if (action_.kind == kDribbles) view_.step = static_cast<int32_t>(action_.dribble.step), view_.dribble_class = dribble_class(action_.dribble.step, motion_, s_, view_.touch);
+  if (action_.kind == kSkill) view_.step = static_cast<int32_t>(action_.skill.step), view_.last_trick = action_.skill.trick;
+  if (is_open_play_kick(action_.kind)) view_.kick_technique = kick_type(action_.kick.type).technique;
+}
+
+bool SkillFrame::begins(const SkillOrder& order) {
+  const SkillDecision decision = decide(order);
+  if (!decision.choice) return false;
+  if (action_.kind == kSkill) action_.speed_class = end();
+  take_skill(*decision.choice, order.strength, action_.skill);
+  return true;
+}
+
+bool SkillFrame::may_leave(int32_t action) const { return may_leave_skill(action_.skill, action, motion_, s_); }
+
+int32_t SkillFrame::end() {
+  const int32_t speed_class = speed_class_after(action_.skill);
+  action_.skill = {};
+  return speed_class;
+}
+
+PlayerFrame SkillFrame::play(const DribbleSituation& dribbling, const DribbleOrder& next, bool asked_again, std::optional<int32_t>& leaves_for) {
+  const int32_t touch = action_.touch;
+  const SkillResult r = skill_frame(action_.skill, action_.dribble, motion_, {.view = view_, .dribbling = dribbling, .next = next, .asked_again = asked_again}, random_);
+  PlayerFrame out{.missing = r.missing};
+  leaves_for = r.leaves_for;
+  if (r.way) motion_.way = *r.way;
+  if (r.clip) motion_.clip = r.clip->clip, motion_.mirrored = r.clip->mirrored, motion_.play_speed = r.clip->speed;
+  if (leaves_for != kDribbles) {
+    move_body(body_, motion_, r, false, performer_);
+    if (r.meets && r.kick && reaches_ball(touch)) touch_ball(*r.kick), out.touches = true;
+    if (r.touch) action_.touch = *r.touch;
+  }
+  if (leaves_for) action_.speed_class = end();
+  return out;
+}
+
+bool SkillFrame::reaches_ball(int32_t touch) const {
+  const Vec3 there = motion_.position + math::turned(ball_from_body(s_.animation, motion_.clip, motion_.mirrored, touch, traits_.runner.body), action_.skill.touch_facing);
+  return length(there - s_.ball.point(1).position) < kReachOfFoot;
+}
+
+void SkillFrame::touch_ball(const KickRecord& planned) {
+  KickRecord& kick = state_.kicks[static_cast<size_t>(s_.player)] = skill_kick(planned, s_.player, motion_.position, s_.ball, s_.match.ball_way, s_.match.rate);
+  kick = as_given(kick, solve_kick(kick, {s_.ball, setting_.ball, setting_.world, traits_.height / 100.0f}));
+  kick.touches = true, kick.action = kSkill;
+  action_.skill.has_ball = true;
+  state_.control = {.owner = s_.player, .touch_player = s_.player, .touch_frame = s_.match.frame + 1, .touch_kind = kKeptBall};
+}
+
+}  // namespace pes::match

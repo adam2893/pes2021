@@ -31,6 +31,7 @@ Cancel cancel(Record r) { return {bits(r, 13, 10), {real(r, 8), 0, real(r, 4)}};
 BodyTurn body_turn(Record r) { return {bits(r, 13, 11) - 878, bits(r, 42, 10) - 517, bits(r, 32, 10) + 1}; }
 Step step(Record r) { return {bits(r, 13, 9), static_cast<uint8_t>(bits(r, 22, 2))}; }
 Follow follow(Record r) { return {bits(r, 13, 9), static_cast<uint8_t>(bits(r, 22, 4))}; }
+Pivot pivot(Record r) { return {bits(r, 19, 5)}; }
 BallWay ball_way(Record r) { return {real(r, 4), real(r, 12), real(r, 16), real(r, 8)}; }
 
 template <typename T>
@@ -70,7 +71,7 @@ MotionInfo read_motion_info(const std::function<std::vector<uint8_t>(std::string
           by_clip(file("SubHitData"), 32, 11, 97, 6, sub_touch), by_clip(file("JumpData"), 4, 13, 17, 2, jump),
           by_clip(file("CancelData"), 12, 13, 0, 5, cancel),   by_clip(file("RotData"), 8, 13, 0, 3, body_turn),
           by_clip(file("FootType"), 4, 13, 16, 20, step),        by_clip(file("DemoConnectData"), 4, 13, 85, 4, follow),
-          by_clip(file("BallData"), 20, 13, 0, 1, ball_way)};
+          by_clip(file("BallData"), 20, 13, 0, 1, ball_way),    by_clip(file("PivothitInfo"), 16, 12, 523, 1, pivot)};
 }
 
 }  // namespace pes::anim

@@ -64,6 +64,9 @@ struct Follow {  // DemoConnectData: here another movement may be joined on in t
   int frame = 0;
   uint8_t stride = 0;  // 0 to 15; the rules read so far ask for 2 to 4. Meaning of the numbers not established
 };
+struct Pivot {  // PivothitInfo: about the standing leg at the touch (name from the file)
+  int from = 0;
+};
 struct BallWay {  // BallData: where the ball may come from, degrees
   float level_least = 0, level_most = 0;    // to the sides; they change places, negated, in a mirrored clip
   float height_least = 0, height_most = 0;  // from below and from above (which is which is probable)
@@ -109,6 +112,7 @@ struct MotionInfo {
   ClipTable<Step> steps;
   ClipTable<Follow> follows;
   ClipTable<BallWay> ball_ways;
+  ClipTable<Pivot> pivots;
 };
 
 // `file(name)` gives the content of common/anime/Mbinfo/bin/<name>.bin. Throws Error when a size is no multiple of the record's.

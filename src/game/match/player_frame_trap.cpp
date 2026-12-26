@@ -10,7 +10,7 @@
 namespace pes::match {
 namespace {
 constexpr int32_t kDribbles = 4, kTraps = 7;
-constexpr int32_t kTrapped = 7;   // MoveMatch::touch_kind
+constexpr int32_t kTrapped = 7;   // MoveMatch::touch_kind: the kind of the kick
 constexpr float kBall = 0.10868593f, kReachUpwards = 0.3f;  // metres, 0x140799060
 constexpr float kMeets = 1.0f;    // km/h between him and the ball: below that it does not say from where the ball comes
 
@@ -42,20 +42,6 @@ uint8_t gait_of(const PlayerMovement& motion, float kmh) {
   return kGaits.at(static_cast<size_t>(motion.state));
 }
 
-// TrapView::dribble_class. 0x1407B3D70
-int32_t class_of(const PlayerAction& action, const MoveSituation& s, const PlayerMovement& motion, int32_t touch_frame) {
-  switch (static_cast<int32_t>(action.dribble.step)) {
-    case 1: case 2: case 11: case 18: return 1;
-    case 3: case 13: case 21: return 2;
-    case 10: return 5;
-    case 9: {
-      const bool turned = s.clip_frames > anim::match_frames(s.animation.info.turns.at(motion.clip).from, 1.0f, s.match.rate);
-      const float off = std::fabs(math::turn(motion.facing, math::direction_degrees(motion.position - motion.position_before)));
-      return s.clip_frames >= touch_frame || (turned && (off >= 22.5f || s.kmh <= 11.0f)) ? 5 : 3;
-    }
-    default: return 3;
-  }
-}
 }  // namespace
 
 TrapFrame::TrapFrame(MatchState& state, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting)
@@ -81,7 +67,7 @@ TrapFrame::TrapFrame(MatchState& state, const PlayerTraits& traits, const MoveSi
     const auto touches = setting.animation.info.touches.of(motion.clip);
     if (const auto next = static_cast<size_t>(state.actions[p].touch); next < touches.size()) him.touch = anim::match_frames(touches[next].frame, 1.0f, s_.match.rate);
   }
-  if (action_.kind == kDribbles) view_.dribble_class = class_of(action_, s_, motion_, view_.others[static_cast<size_t>(s_.player)].touch);
+  if (action_.kind == kDribbles) view_.dribble_class = dribble_class(action_.dribble.step, motion_, s_, view_.others[static_cast<size_t>(s_.player)].touch);
 }
 
 bool TrapFrame::begins(const TrapOrder& order) {

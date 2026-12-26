@@ -8,7 +8,6 @@
 
 namespace pes::match {
 
-inline float wrapped_sum(float a, float b) { return math::wrapped_degrees(math::wrapped_degrees(a) + b); }
 inline float squared(const Vec3& v) { return v.z * v.z + v.x * v.x; }  // over the ground
 inline float half_turn(float v) { return v > 180.0f ? v - 360.0f : v < -180.0f ? v + 360.0f : v; }
 inline int32_t mirrored_column(int32_t column) { return column == 18 ? 18 : straight(column) ? 9 : 17 - column; }  // 0x140856980

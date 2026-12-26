@@ -34,9 +34,8 @@ SkillPace SkillRules::carried(int32_t trick, SkillPace at, float slack) const {
   return SkillPace::standing;
 }
 
-int32_t SkillRules::scissors_row(int32_t trick, SkillPace at) const {
+int32_t SkillRules::scissors_row(int32_t trick, SkillPace at, size_t side) const {
   const auto& rows = trick >= 75 && trick <= 78 ? kOwnStepOver : kStepOver;
-  const size_t side = one_of(trick, {54, 74, 76, 78}) ? 1 : 0;
   const float kmh = ball_kmh();
   size_t step = kmh > 2.5f && at != SkillPace::standing ? kmh > 5.0f ? kmh > 11.0f ? 3 : 2 : 1 : 0;
   for (; step > 0; --step) {   // not one that carries him past the ball
@@ -59,8 +58,8 @@ int32_t SkillRules::row_for(int32_t trick, SkillPace at) const {
   switch (trick) {
     case 22: case 23:
       if (at == SkillPace::turning && view.column >= 3 && view.column <= 14) return kNoTrickRow;
-      return has(32) ? 1131 : trick_row(trick, at);
-    case 53: case 54: case 73: case 74: case 75: case 76: case 77: case 78: return at == SkillPace::turning ? trick_row(trick, at) : scissors_row(trick, at);
+      return has(Skill::StepOnSkillControl) ? 1131 : trick_row(trick, at);
+    case 53: case 54: case 73: case 74: case 75: case 76: case 77: case 78: return at == SkillPace::turning ? trick_row(trick, at) : scissors_row(trick, at, one_of(trick, {54, 74, 76, 78}) ? 1 : 0);
     case 55: case 56: case 57: case 58:
       if (at != SkillPace::turning) {
         if (ball_kmh() <= 5.0f) at = SkillPace::standing;
@@ -85,7 +84,7 @@ void SkillRules::aim_movement(int32_t trick, int32_t row) {
       else if (column == 14 || column == 15) column = 14, turn = at_most(turn, 112.5f);
       break;
     case 53: case 54: case 73: case 74:
-      if (has(0)) speed = play_speed(trick);
+      if (has(Skill::ScissorsFeint)) speed = play_speed(trick);
       break;
     case 59: case 60: speed = play_speed(trick); break;
     case 67: case 68: {
@@ -159,19 +158,19 @@ SkillRules::Skipped SkillRules::skipped_frames(int32_t trick, int32_t clip) cons
   return can;
 }
 
-float SkillRules::touch_facing(int32_t trick, int32_t clip, bool mirrored) const {
+float skill_touch_facing(const anim::AnimationData& animation, int32_t trick, SkillPace pace, int32_t clip, bool mirrored, float turn, float facing) {
   bool any_side = false;
   if (is_scissors(trick)) {
-    if (pace == SkillPace::turning) return p.facing;
-    any_side = stands();
+    if (pace == SkillPace::turning) return facing;
+    any_side = pace == SkillPace::standing;
   } else if (trick == 59 || trick == 60) {
-    if (!stands()) return p.facing;
+    if (pace != SkillPace::standing) return facing;
   } else if (trick >= 133 && trick <= 142) {
-    return p.facing;
+    return facing;
   } else {
     any_side = (trick >= 67 && trick <= 70) || (trick >= 107 && trick <= 110);
   }
-  const float to = rest_of_turn(static_cast<float>(animation.info.turns.at(clip).angle) * (mirrored ? -1.0f : 1.0f), turn, any_side) + p.facing;
+  const float to = rest_of_turn(static_cast<float>(animation.info.turns.at(clip).angle) * (mirrored ? -1.0f : 1.0f), turn, any_side) + facing;
   return to > 360.0f ? to - 360.0f : to < -360.0f ? to + 360.0f : to;
 }
 
@@ -246,7 +245,7 @@ SkillDecision SkillRules::decide() {
 
   turn = math::turn(p.facing, o.aim), column = turn_class(turn);
   if (o.number == 26 || one_of(o.number, {91, 92, 127, 128})) {     // straight back with the sole
-    const bool able = view.number == kDragsBack || view.number == kDragsBackToo || special() || (view.trickster && has(3) && has(28));
+    const bool able = view.number == kDragsBack || view.number == kDragsBackToo || special() || (view.trickster && has(Skill::Sombrero) && has(Skill::NoLookPass));
     const bool back = able && stands() && std::fabs(turn) > 112.5f;
     column = back ? 17 : 9, turn = back ? 180.0f : 0.0f;
   } else if (o.number == 38) {
@@ -314,7 +313,7 @@ SkillDecision SkillRules::decide() {
       d.reason = kSkillBlocked;
       continue;
     }
-    const float facing = touch_facing(trick, clip.clip, clip.mirrored);
+    const float facing = skill_touch_facing(animation, trick, pace, clip.clip, clip.mirrored, turn, p.facing);
     const ReachResult r = fits(trick, clip, ball, facing, in);
     if (r.reason != kSkillUntried) d.reason = r.reason;
     if (!r.reaches) continue;

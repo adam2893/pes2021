@@ -104,8 +104,8 @@ float SkillRules::play_speed(int32_t trick) const {
   const float v = static_cast<float>(ability), share = v > 40.0f ? v < 99.0f ? (v - 40.0f) / 59.0f : 1.0f : 0.0f;
   const float speed_now = (faster_when_small(s.runner.body) * (trick == 145 || trick == 146 ? 0.6f : 0.75f) + 0.99375f) + (share * share) * 0.1f;
   switch (trick) {
-    case 53: case 54: return has(0) ? speed_now + 0.025f : speed_now;
-    case 59: case 60: return has(38) ? speed_now + 0.025f : speed_now + -0.05f;
+    case 53: case 54: return has(Skill::ScissorsFeint) ? speed_now + 0.025f : speed_now;
+    case 59: case 60: return has(Skill::CrossOverTurn) ? speed_now + 0.025f : speed_now + -0.05f;
     case 109: case 110: return 1.0f;
     default: return speed_now;
   }
@@ -118,7 +118,7 @@ int32_t SkillRules::special_foot(int32_t number, bool side) {
   if (!(one_side && !view.left_footed) && !(other_side && view.left_footed)) return number;
   if (drawn >= 4) return number;
   if (side == one_side) return stands() && has(Skill::Rabona) ? 31 : number;
-  return has(1) ? 34 : number;
+  return has(Skill::FlipFlap) ? 34 : number;
 }
 
 void SkillRules::draw_combination() {
@@ -158,7 +158,7 @@ void SkillRules::draw_combination() {
         o.number = 20, o.other_side = column == 10;
         break;
       }
-      const bool turns = has(Skill::MarseilleTurn), cuts = has(38), wide = one_of(column, {1, 2, 15, 16});
+      const bool turns = has(Skill::MarseilleTurn), cuts = has(Skill::CrossOverTurn), wide = one_of(column, {1, 2, 15, 16});
       if (turns && !cuts) o.number = 20;
       else if ((!turns && (cuts || wide)) || pace == SkillPace::sprinting) o.number = 27;
       else o.number = pace == SkillPace::running ? 20 : pick({20, 27});
@@ -166,7 +166,7 @@ void SkillRules::draw_combination() {
       break;
     }
     case 3: case 4: {
-      const bool other = command == 3, elastic = has(1), flips = has(37);
+      const bool other = command == 3, elastic = has(Skill::FlipFlap), flips = has(Skill::DoubleTouch);
       const bool inside = other ? column == 5 || column == 6 : column == 11 || column == 12;
       if (!inside || (!elastic && flips && drawn <= 80)) o.number = 17;
       else if (elastic && !flips && drawn <= 80) o.number = other ? 28 : 29;
@@ -177,7 +177,7 @@ void SkillRules::draw_combination() {
     }
     case 5: o.number = column == 0 || column == 17 ? kNoTrick : 24; break;
     default:
-      o.number = has(0) ? pick({8, 10, 10, 10, 10, 10, 10}) : 11, o.other_side = command == 6;
+      o.number = has(Skill::ScissorsFeint) ? pick({8, 10, 10, 10, 10, 10, 10}) : 11, o.other_side = command == 6;
   }
   draw = {command, o.number, o.other_side, static_cast<int8_t>(column)};
 }
@@ -188,7 +188,7 @@ int32_t SkillRules::trick_for() {
     case 15: case 16: return better_trick(passing_trick());
     case 24: case 26: case 28: case 29: case 35: return better_trick(usual_trick(o.number, view.left_footed));
     case 31: return has(Skill::Rabona) ? (view.left_footed ? 90 : 89) : kNoTrick;
-    case 34: return has(1) ? (view.left_footed ? 88 : 87) : kNoTrick;
+    case 34: return has(Skill::FlipFlap) ? (view.left_footed ? 88 : 87) : kNoTrick;
     default: break;
   }
   int32_t trick = o.number;
@@ -237,7 +237,7 @@ int32_t SkillRules::turning_trick() {
     if (distance <= 1.25f && (near_side == 3 || near_side == 4) && col >= 3 && col <= 5 && has_clip(row_for(variant(93), pace), column)) trick = variant(93);
     else if ((listed(kShortTurn) || view.number == kQuickTurns[0] || view.number == kQuickTurns[1]) && (col == 3 || col == 4) && carries_and_has(variant(51))) trick = variant(51);
     else if (listed(kLongTurn) && carries_and_has(variant(103))) trick = variant(103);
-    else if (has(4) && pace != SkillPace::sprinting && carries_and_has(variant(49))) trick = variant(49);
+    else if (has(Skill::CutBehindAndTurn) && pace != SkillPace::sprinting && carries_and_has(variant(49))) trick = variant(49);
     if (pace == SkillPace::sprinting && (trick == 71 || trick == 72)) return column <= 3 ? 68 : column >= 14 ? 67 : trick;
     return trick;
   }
@@ -286,7 +286,7 @@ int32_t SkillRules::passing_trick() const {
 int32_t SkillRules::better_trick(int32_t trick) const {
   const float ahead = opponent_soon(30.0f).distance;
   const bool left = view.left_footed, runs = pace == SkillPace::running || pace == SkillPace::sprinting, turns = has(Skill::MarseilleTurn);
-  const auto drags = [&] { return stands() && (view.number == kDragsBack || (has(3) && turns && has(1))); };
+  const auto drags = [&] { return stands() && (view.number == kDragsBack || (has(Skill::Sombrero) && turns && has(Skill::FlipFlap))); };
   switch (trick) {
     case 22: return ahead < 9.0f || opponent_soon(180.0f).distance < 6.0f || view.to_goal < 30.0f ? 23 : 22;
     case 45:
@@ -302,31 +302,31 @@ int32_t SkillRules::better_trick(int32_t trick) const {
     case 73: return special() ? 77 : 73;
     case 74: return special() ? 78 : 74;
     case 63: case 64: {  // the same for both sides, the columns seen from the other one
-      const bool other = trick == 64, near = ahead <= 4.0f && has(32);
+      const bool other = trick == 64, near = ahead <= 4.0f && has(Skill::StepOnSkillControl);
       const int32_t col = other ? 17 - column : column;
-      const bool all = has(0) && has(4) && has(32);
-      if (has(37)) {
+      const bool all = has(Skill::ScissorsFeint) && has(Skill::CutBehindAndTurn) && has(Skill::StepOnSkillControl);
+      if (has(Skill::DoubleTouch)) {
         trick = other ? 130 : 129;
-        if (col != 11 && col != 12 && has(32) && has(1)) trick = other ? 132 : 131;
+        if (col != 11 && col != 12 && has(Skill::StepOnSkillControl) && has(Skill::FlipFlap)) trick = other ? 132 : 131;
       }
       if ((col == 11 || col == 12) && near) return other ? 132 : 131;
       if (stands() && (col == 13 || col == 14) && all && has(Skill::Rabona)) return other ? 116 : 115;
       if ((col == 5 || col == 6) && all) return col == 6 && has(Skill::Rabona) && left == other ? (other ? 120 : 119) : other ? 116 : 115;
       return trick;
     }
-    case 83: return view.number == kOwnElastico ? 147 : has(1) ? 81 : 83;
-    case 84: return view.number == kOwnElastico || view.constants.everyone_special ? 148 : has(1) ? 82 : 84;
-    case 85: return has(1) ? 79 : 85;
-    case 86: return has(1) ? 80 : 86;
+    case 83: return view.number == kOwnElastico ? 147 : has(Skill::FlipFlap) ? 81 : 83;
+    case 84: return view.number == kOwnElastico || view.constants.everyone_special ? 148 : has(Skill::FlipFlap) ? 82 : 84;
+    case 85: return has(Skill::FlipFlap) ? 79 : 85;
+    case 86: return has(Skill::FlipFlap) ? 80 : 86;
     case 91: return drags() ? 127 : 91;
     case 92: return drags() ? 128 : 92;
     case 97:
       if (listed(kBallRoulette) && ahead <= 4.0f && column >= 7 && column <= 10) return 105;
-      if (column >= 13 && has(4)) return 99;
+      if (column >= 13 && has(Skill::CutBehindAndTurn)) return 99;
       return column >= 6 && column <= 10 && has(Skill::ScotchMove) ? 95 : 97;
     case 98:
       if (listed(kBallRoulette) && ahead <= 4.0f && column >= 7 && column <= 10) return 106;
-      if (column <= 4 && has(4)) return 100;
+      if (column <= 4 && has(Skill::CutBehindAndTurn)) return 100;
       return column >= 7 && column <= 11 && has(Skill::ScotchMove) ? 96 : 98;
     default: return trick;
   }

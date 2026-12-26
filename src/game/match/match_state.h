@@ -14,6 +14,7 @@
 #include "match/player_command.h"
 #include "match/player_dribble.h"
 #include "match/player_kick.h"
+#include "match/player_skill.h"
 #include "match/player_trap.h"
 
 namespace pes::match {
@@ -44,13 +45,14 @@ struct BallControl {
 
 // The action a player is in, beside how he moves.
 struct PlayerAction {
-  int32_t kind = 2, before = 2;  // the original's numbers: 2 moves, 4 dribbles, 7 takes the ball, 8 to 10 kick (KickAction)
+  int32_t kind = 2, before = 2;  // the original's numbers: 2 moves, 4 dribbles, 7 takes the ball, 8 to 10 kick (KickAction), 18 does a skill move
   int32_t frames = 0;            // since it began, at most 255
   int32_t speed_class = 0;       // that the action before left him with (MoveSituation::speed_class)
   int32_t touch = 0;             // number of the next touch in the present clip
   DribbleMemory dribble;
   KickMemory kick;
   TrapMemory trap;
+  SkillMemory skill;
 };
 
 struct MatchState {
@@ -70,7 +72,7 @@ struct MatchState {
 };
 static_assert(std::is_trivially_copyable_v<MatchState>);
 static_assert(sizeof(MatchState) == sizeof(uint32_t) + sizeof(Ball) + sizeof(Vec3) + 2 * sizeof(int32_t) + sizeof(BallPlace) + 2 * (sizeof(BallPath) + sizeof(BallReport)) + kPlayers * (sizeof(KickRecord) + sizeof(MatchRandom) + sizeof(PlayerMovement) + sizeof(PlayerBody) + sizeof(CommandMemory) + sizeof(PlayerAction)) + sizeof(BallControl));
-static_assert(sizeof(BallControl) == 4 * sizeof(int32_t) && sizeof(PlayerAction) == 5 * sizeof(int32_t) + sizeof(DribbleMemory) + sizeof(KickMemory) + sizeof(TrapMemory));
+static_assert(sizeof(BallControl) == 4 * sizeof(int32_t) && sizeof(PlayerAction) == 5 * sizeof(int32_t) + sizeof(DribbleMemory) + sizeof(KickMemory) + sizeof(TrapMemory) + sizeof(SkillMemory));
 
 // 64-bit FNV-1a over the bytes of the state. Equal states give equal numbers; -0 and 0 count as different, as they are to the original.
 uint64_t checksum(const MatchState& state);

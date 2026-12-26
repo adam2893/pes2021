@@ -79,7 +79,7 @@ PlayerCommand command_from(const Pad& pad, bool with_ball, CommandMemory& memory
 }
 
 PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, CommandMemory& memory) {
-  const bool as_before = command.kicks() || command.kind == CommandKind::keep;   // until he can kick
+  const bool as_before = command.kicks() || command.kind == CommandKind::keep || command.kind == CommandKind::skill;   // until he can do it
   Pace pace = as_before ? Pace{} : pace_of(command);
   if (!player.with_ball) pace = unhindered(pace);
   if (as_before) {

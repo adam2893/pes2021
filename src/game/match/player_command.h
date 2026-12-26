@@ -2,7 +2,7 @@
 // place: a command, or an order of their own.
 // Source: PES2021.exe 1.01.00, the think units FreeMove (0x1408B6EF0, 0x1408B6660) and Dribble (0x1408B6BD0, 0x1408B6460, 0x1408B7160) in
 // 0x1408AC500, the message 0x140A66210, its reading 0x140519550, the way planner 0x140A76440 / 0x140A75C40 and the paces of 0x142106110.
-// fidelity: exact for moving with and without the ball (docs/me/slice-b.md, B4). The kick buttons: kick_buttons.h. The trap: trap_order.h. Not here yet: skills of the second stick.
+// fidelity: exact for moving with and without the ball (docs/me/slice-b.md, B4). The kick buttons: kick_buttons.h. The trap: trap_order.h. Skill moves: skill_gestures.h, skill_order.h.
 #pragma once
 
 #include <array>
@@ -11,6 +11,7 @@
 
 #include "match/kick_situation.h"
 #include "match/player_move.h"
+#include "match/skill_choice.h"
 #include "match/trap_choice.h"
 
 namespace pes::match {
@@ -40,7 +41,8 @@ enum class CommandKind : int32_t {
   walk_watching = 54, jog_watching = 55, run_watching = 56, sprint_watching = 57,  // eyes on the ball
   second_stick = 68,
   dribble = 70, dribble_sprint = 71, dribble_steady = 74,
-  long_pass = 80, short_pass = 82, through_pass = 83, shoot = 85, cross = 87, clear = 88
+  long_pass = 80, short_pass = 82, through_pass = 83, shoot = 85, cross = 87, clear = 88,
+  skill = 92
 };
 
 struct PlayerCommand {
@@ -49,7 +51,8 @@ struct PlayerCommand {
   int32_t strength = 0;  // 0 to 127
   int32_t close = false;
   int32_t power = 0, flags = 0;  // of a kick: 0 to 127, and KickFlag
-  bool kicks() const { return kind >= CommandKind::long_pass; }
+  int32_t skill = 0, other_side = false;  // of a skill move: SkillCommand
+  bool kicks() const { return kind >= CommandKind::long_pass && kind <= CommandKind::clear; }
   float share() const { return static_cast<float>(strength) / 127.0f; }
 };
 
@@ -82,8 +85,10 @@ struct CommandMemory {
   uint32_t buttons_before = 0;
   KickPress kick;
   PlayerCommand waiting;                 // the command to kick that he has not been able to follow yet
+  SkillOrder skill;                      // the same for a skill move: the last one, and for how many frames it has waited; -1: it does not
+  int32_t skill_waited = -1;
 };
-static_assert(sizeof(KickPress) == 12 * sizeof(int32_t) && sizeof(CommandMemory) == 8 * sizeof(int32_t) + sizeof(Vec3) + 3 * sizeof(float) + sizeof(KickPress) + 6 * sizeof(int32_t));
+static_assert(sizeof(KickPress) == 12 * sizeof(int32_t) && sizeof(CommandMemory) == 8 * sizeof(int32_t) + sizeof(Vec3) + 3 * sizeof(float) + sizeof(KickPress) + 8 * sizeof(int32_t) + sizeof(SkillOrder) + sizeof(int32_t));
 
 // The command that the sticks give to the player under the cursor in this frame.
 PlayerCommand command_from(const Pad& pad, bool with_ball, CommandMemory& memory);
@@ -101,7 +106,9 @@ struct PlayerOrder {
   int32_t action = 2;  // the original's number: 2 moves, 3 moves with his eyes on the ball, 4 dribbles, 5 dribbles steadily
   MoveOrder move;
   bool close = false;  // keeps the ball close (probable)
+  int32_t manner = 0;  // DribbleOrder::manner
   std::optional<KickOrder> kick;  // comes first; the rest counts while he cannot kick yet
+  std::optional<SkillOrder> skill;  // comes next; asked for in this frame only
   std::optional<TrapOrder> trap;  // he takes the ball as soon as he can, and this is what he wants from it; also while he does it
 };
 PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, CommandMemory& memory);

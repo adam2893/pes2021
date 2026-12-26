@@ -639,7 +639,7 @@ void run_skill(Blocks b) {
   const float extra_x = f.next<float>(), extra_z = f.next<float>();
   if (glides) view.glide_extra = Vec3{extra_x, 0.0f, extra_z};
   SkillOrder order;
-  order.command = whole(), order.number = whole(), order.other_side = whole() != 0, order.undirected = whole() != 0, order.aim = f.next<float>(), order.value_16 = f.next<float>();
+  order.command = whole(), order.number = whole(), order.other_side = whole() != 0, order.undirected = whole() != 0, order.aim = f.next<float>(), f.next<float>();  // the second: read by none of the rules
   order.strength = f.next<float>(), order.touch = whole(), order.skip_least = whole(), order.skip_most = whole();
   SkillDraw draw;
   Memory(b[11], false)(0, draw);
@@ -809,7 +809,8 @@ void run_follow(Blocks b) {
 
   const KickTuning kicking = kick_tuning(b[14]);
   const TrapConstants trapping = decode_trap_constants({b[16].data, b[16].size});
-  const PlayerSetting setting{data, moving, dribbling, trapping, constants, stadium.world, kicking, decode_kick_gauge({b[15].data, b[15].size})};
+  const SkillConstants skills = decode_skill_constants({b[17].data, b[17].size}, {b[11].data, b[11].size});
+  const PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[15].data, b[15].size})};
   constexpr size_t kCommand = 48;   // of a frame: by the buttons?, kind, degrees, strength, power, flags of the message; the controller; how much the game helps
   Row out(b[12]);
   for (size_t n = 0; n < b[6].size / kCommand; ++n, ++match.frame) {

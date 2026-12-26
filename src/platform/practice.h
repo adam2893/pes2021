@@ -77,6 +77,7 @@ class Practice {
   const MoveConstants moving_;
   const DribbleConstants dribbling_;
   const TrapConstants trapping_;
+  const SkillConstants skills_;
   const KickTuning kicking_;
   Ground ground_;
   const PlayerSetting setting_;

@@ -239,6 +239,12 @@ void DribbleRules::kick_to_stop() {
   d.pace = 0, d.touched = 0;
 }
 
+float spin_share(float off, float from, float full, float until, float to) {
+  if (off <= from || off >= to) return 0.0f;
+  if (off >= full && off <= until) return 1.0f;
+  return off < full ? (off - from) / (full - from) : (off - to) / (until - to);
+}
+
 KickRecord dribbled_kick(const KickRecord& planned, DribbleSeries series, int32_t player, const Vec3& place, const BallPath& ball, float ball_way, float rate) {
   KickRecord kick;
   kick.kind = kOwnRunRecord, kick.receiver = player;
@@ -256,21 +262,15 @@ KickRecord dribbled_kick(const KickRecord& planned, DribbleSeries series, int32_
   // The spin follows from how far he turns the ball's way.
   const float turn = turn_between(ball_way, direction(place, planned.note.aim)), off = std::fabs(turn), side = turn >= 0.0f ? 1.0f : -1.0f;
   const Vec3 step = ball.point(2).position - ball.point(1).position;
-  const float fast = ramp_up(kmh_from(std::sqrt(step.z * step.z + step.x * step.x), rate), 5.0f, 16.0f);
-  const auto across = [off](float from, float full, float until, float to) {   // most when he plays it to a side
-    if (off <= from || off >= to) return 0.0f;
-    if (off >= full && off <= until) return 1.0f;
-    return off < full ? (off - from) / (full - from) : (off - to) / (until - to);
-  };
-  const float loft = ramp_up(kick.rise, 1.0f, 20.0f);
+  const float fast = ramp_up(kmh_from(std::sqrt(step.z * step.z + step.x * step.x), rate), 5.0f, 16.0f), loft = ramp_up(kick.rise, 1.0f, 20.0f);
   kick.has_roll = kick.has_side_spin = true;
   kick.roll = planned.has_roll ? planned.roll : off >= 112.5f ? -1.5f - loft : 3.2f - loft * 3.0f;
   if (planned.has_side_spin) {
     kick.side_spin = planned.side_spin;
   } else {
-    const float share = across(11.25f, 45.0f, 135.0f, 168.75f);
+    const float share = spin_share(off);
     kick.side_spin = (share * (fast + 2.0f)) * side;
-    kick.spin_about_flight = (((series == DribbleSeries::short_touches ? across(5.625f, 11.25f, 135.0f, 174.375f) : share) * (fast * 1.5f + 1.5f)) * side) * -1.0f;
+    kick.spin_about_flight = (((series == DribbleSeries::short_touches ? spin_share(off, 5.625f, 11.25f, 135.0f, 174.375f) : share) * (fast * 1.5f + 1.5f)) * side) * -1.0f;
   }
   return kick;
 }

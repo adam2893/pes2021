@@ -4,6 +4,7 @@
 // fidelity: see docs/me/slice-b.md, B8.
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -30,12 +31,14 @@ struct SkillOrder {
   int32_t number = kNoTrick;     // to be done: a command or a trick
   bool other_side = false;
   bool undirected = false;       // no direction was given with it
+  std::array<uint8_t, 2> unused{};  // no padding: part of the match state
   float aim = 0;
-  float value_16 = 0;            // meaning not established
   float strength = 0.5f;
   int32_t touch = 0;             // match frames until the touch; 0: as the clip has it
   int32_t skip_least = 0, skip_most = 0;  // frames that the movement may leave out at its beginning; both 0: by the rules
 };
+
+static_assert(std::is_trivially_copyable_v<SkillOrder> && sizeof(SkillOrder) == 32);
 
 // How he moves when it begins; the row of the clip table goes by it.
 enum class SkillPace : int32_t { standing = 0, running = 1, sprinting = 2, turning = 3 };
@@ -91,7 +94,7 @@ struct SkillView {
   std::optional<HandOver> hand_over;
   std::optional<Vec3> glide_extra;     // DribbleSituation::glide_extra
 
-  bool has(int32_t skill) const { return (skills >> skill & 1) != 0; }
+  bool has(Skill skill) const { return (skills >> static_cast<int32_t>(skill) & 1) != 0; }
 };
 
 // Why there is none, numbered as in the original; from 3 on also the reasons of the fit (ReachResult).

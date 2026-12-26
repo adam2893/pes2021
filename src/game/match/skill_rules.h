@@ -18,15 +18,25 @@ inline bool is_scissors(int32_t trick) { return (trick >= 53 && trick <= 58) || 
 bool out_of_kick(int32_t trick);     // 0x1407DCA40: turns and fakes that may take over from the swing of a kick
 bool with_long_start(int32_t trick);  // 0x1407E1410
 int32_t trick_row(int32_t trick, SkillPace pace);  // table 0x1425EC290
+// His front at the touch without what the clip turns him until then; not wrapped. 0x1407D7A70
+float skill_touch_facing(const anim::AnimationData& animation, int32_t trick, SkillPace pace, int32_t clip, bool mirrored, float turn, float facing);
 
 class SkillRules {
  public:
   SkillRules(const SkillOrder& order, const PlayerMovement& motion, const SkillView& view, SkillDraw& draw, MatchRandom& random)
       : o(order), p(motion), view(view), s(view.around), animation(view.around.animation), draw(draw), random(random) {}
+  // For another movement of a skill move that is under way.
+  SkillRules(SkillPace at, int32_t column, float speed, const PlayerMovement& motion, const SkillView& view, SkillDraw& draw, MatchRandom& random)
+      : SkillRules(SkillOrder{}, motion, view, draw, random) { pace = at, this->column = column, this->speed = speed; }
 
   SkillDecision decide();             // 0x1407DDD10
 
   float play_speed(int32_t trick) const;  // 0x1407D72C0
+  float ball_kmh() const;             // over the ground; 0x140A57650
+  // The row of a step-over. `side`: 0 or 1, the foot. 0x1407DBA00
+  int32_t scissors_row(int32_t trick, SkillPace at, size_t side) const;
+  // Whether the movement meets the ball, `in` frames from now at `ball`. 0x1407DCE20
+  ReachResult fits(int32_t trick, anim::Choice clip, const Vec3& ball, float facing, int32_t in) const;
 
  private:
   SkillOrder o;
@@ -46,10 +56,8 @@ class SkillRules {
   float body() const { return s.height / 180.0f; }
   int32_t frames(float of_60, float at_speed) const { return frames_at(of_60, at_speed, rate()); }  // 0x1406E8320
   Vec3 ball_in(int32_t n) const { return s.ball.point(n).position; }
-  float ball_kmh() const;             // 0x140A57650
   bool owns_ball() const { return s.match.ball_owner == s.player; }  // 0x1406EC5F0
-  bool has(int32_t skill) const { return view.has(skill); }
-  bool has(Skill skill) const { return view.has(static_cast<int32_t>(skill)); }
+  bool has(Skill skill) const { return view.has(skill); }
   bool special() const { return view.number == kStrongPlayer || view.constants.everyone_special; }
   bool stands() const { return pace == SkillPace::standing; }
   int32_t touch_frame(int32_t clip) const { return anim::match_frames(animation.info.touches.at(clip).frame, 1.0f, rate()); }
@@ -71,7 +79,6 @@ class SkillRules {
 
   // Its movement.
   int32_t row_for(int32_t trick, SkillPace at) const;  // 0x1407D8A70
-  int32_t scissors_row(int32_t trick, SkillPace at) const;  // 0x1407DBA00
   int32_t stepping_row(int32_t trick) const;  // 0x1407DC650
   SkillPace carried(int32_t trick, SkillPace at, float slack) const;  // the pace whose movement does not carry him past the ball
   void aim_movement(int32_t trick, int32_t row);  // only some directions are possible for a trick
@@ -81,8 +88,6 @@ class SkillRules {
   struct Skipped { int32_t least = 0, most = 0; };
   Skipped skipped_frames(int32_t trick, int32_t clip) const;  // 0x1407D7BA0
   bool ball_too_high(int32_t touch) const;  // on its way to the touch, in front of him
-  float touch_facing(int32_t trick, int32_t clip, bool mirrored) const;  // 0x1407D7A70
-  ReachResult fits(int32_t trick, anim::Choice clip, const Vec3& ball, float facing, int32_t in) const;  // 0x1407DCE20
 };
 
 }  // namespace pes::match

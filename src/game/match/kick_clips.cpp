@@ -20,7 +20,7 @@ using math::ramp_up;
 constexpr int32_t kHeights = anim::KickRows::kHeights;
 
 float against(float degrees) { return math::wrapped_degrees(degrees * -1.0f); }
-float wrapped_sum(float a, float b) { return math::wrapped_degrees(a + b); }
+float wrapped_after_sum(float a, float b) { return math::wrapped_degrees(a + b); }
 Vec3 turned_by(const Vec3& v, float degrees) { return math::turned(v, math::wrapped_degrees(degrees)); }
 float clamped(float v, float most) { return v > most ? most : std::fmax(-most, v); }
 float side_of(bool left) { return left ? -1.0f : 1.0f; }
@@ -370,7 +370,7 @@ void KickRules::come_near(KickFit& found) const {
   if (metres != 0.0f && metres >= most) off = scaled(off, most / metres);
   found.place = off + end;
   const float body_angle = animation.info.touches.at(clip).body_angle;
-  found.facing = wrapped_sum(p.facing, left ? -body_angle : body_angle);
+  found.facing = wrapped_after_sum(p.facing, left ? -body_angle : body_angle);
 }
 
 // Whether the receiver runs beyond the opponents' last line. 0x1408386D0
@@ -550,7 +550,7 @@ void KickRules::find_way_to_ball(Search& f, const Meeting& m, bool left) const {
   }
   float turns = f.run_up_clip < 0 ? 0.0f : animation.clips.at(static_cast<size_t>(f.run_up_clip)).turn_at(static_cast<float>(f.run_up_frames) / rate() * anim::kFramesPerSecond);
   if (left) turns = turns * -1.0f;
-  f.facing = wrapped_sum(p.facing, turns);
+  f.facing = wrapped_after_sum(p.facing, turns);
 }
 
 // 0x140839270, 0x140839530: the same type with the movements of the other pace.
@@ -600,7 +600,7 @@ KickRules::Search KickRules::begin(int32_t type, KickFoot feet, KickFit& found, 
     }
   }
   if (type == 43 || type == 58 || type == 59) {
-    const float d = math::turn(k.direction, wrapped_sum(k.ball_way, 180.0f)), size = std::fabs(d);
+    const float d = math::turn(k.direction, wrapped_after_sum(k.ball_way, 180.0f)), size = std::fabs(d);
     const float share = size <= 45.0f || size >= 135.0f ? 0.0f : size < 65.0f ? (size - 45.0f) / 20.0f : size <= 115.0f ? 1.0f : (size - 135.0f) / -20.0f;
     for (float& c : f.curve) c = c + share * 20.0f * (d < 0.0f ? -1.0f : 1.0f);
   }
@@ -640,7 +640,7 @@ KickRules::Next KickRules::with_foot(Search& f, Meeting& m, bool left) const {
     const float past = math::turn(direction(m.ball, k.aim), math::wrapped_degrees(attacks * 90.0f));
     if (std::fabs(past) > 45.0f) m.aim = turned_by(k.aim - m.ball, (past < 0.0f ? -1.0f : 1.0f) * (std::fabs(past) - 45.0f)) + m.ball;
   }
-  const float way = wrapped_sum(direction(m.ball, m.aim), f.curve[left]);
+  const float way = wrapped_after_sum(direction(m.ball, m.aim), f.curve[left]);
   float turn = math::turn(f.facing, way);
   const auto zone = [&] { return static_cast<int32_t>(kick_zone(side_of(left) * turn, f.type, side_of(left) * k.ball_way_side)); };
   m.column = zone();
@@ -706,7 +706,7 @@ KickRules::Next KickRules::with_foot(Search& f, Meeting& m, bool left) const {
       const float pace = per_frame(*reach.steady_kmh, rate()), half = static_cast<float>(f.run_up) * 0.5f;
       places.end = plus(scaled(plus(place_by_clip(clip, from, animation), half, plus(last_step, pace, math::unit(last_step))), 0.5f), 0.5f, steady);
     }
-    places.need = place_for_ball(animation, m.clip, m.mirrored, 0, from, wrapped_sum(f.facing, limit), m.ball);
+    places.need = place_for_ball(animation, m.clip, m.mirrored, 0, from, wrapped_after_sum(f.facing, limit), m.ball);
   }
   const ReachResult r = reach_ball(reach, from, animation);
   f.reason = r.reason;
@@ -726,7 +726,7 @@ KickRules::Next KickRules::with_foot(Search& f, Meeting& m, bool left) const {
   const auto take = [&] {
     KickFit& c = f.found;
     c.column = m.column, c.height = m.height, c.in_run = k.in_run, c.frames = m.frames, c.skipped = m.skipped, c.steady = m.steady, c.mirrored = m.mirrored, c.second_touch = false;
-    c.place = r.place, c.aim = m.aim, c.facing = wrapped_sum(wrapped_sum(f.facing, m.mirrored ? -body_angle : body_angle), limit);
+    c.place = r.place, c.aim = m.aim, c.facing = wrapped_after_sum(wrapped_after_sum(f.facing, m.mirrored ? -body_angle : body_angle), limit);
   };
   if (float squared = 0; f.found.type == kNoKick && least_miss(m, f.found, r.reaches, f.chases && m.clip != 2113, escaping, r.place, squared))
     f.found.nearest_squared = squared, f.found.nearly = f.type, take();

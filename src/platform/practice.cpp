@@ -46,8 +46,9 @@ vfs::Vfs mounted(const std::string& data_dir) {
 Practice::Practice(const std::string& data_dir, const PlayerTraits& traits, uint32_t seed)
     : traits_(traits), files_(mounted(data_dir)), player_tuning_(files_, "constant_player"), match_tuning_(files_, "constant_match"),
       animation_(anim::load_animation_data(files_, read_clip_names(data_dir + "/../PES2021.exe"))), moving_(decode_move_constants(player_tuning_["freemove.o"])),
-      dribbling_(decode_dribble_constants(player_tuning_["dribble.o"])), trapping_(decode_trap_constants(player_tuning_["trap.o"])), kicking_(kick_tuning(match_tuning_, player_tuning_)),
-      ground_(files_, match_tuning_, kPitch), setting_{animation_, moving_, dribbling_, trapping_, ground_.ball, ground_.stadium.world, kicking_, decode_kick_gauge(match_tuning_["pes15Test.o"])},
+      dribbling_(decode_dribble_constants(player_tuning_["dribble.o"])), trapping_(decode_trap_constants(player_tuning_["trap.o"])),
+      skills_(decode_skill_constants(player_tuning_["feint.o"], player_tuning_["dribble.o"])), kicking_(kick_tuning(match_tuning_, player_tuning_)),
+      ground_(files_, match_tuning_, kPitch), setting_{animation_, moving_, dribbling_, trapping_, skills_, ground_.ball, ground_.stadium.world, kicking_, decode_kick_gauge(match_tuning_["pes15Test.o"])},
       match_{.pitch = kPitch, .rate = kRate}, state_(std::make_unique<MatchState>()) {
   state_->random[kPlayer] = MatchRandom{seed};
 }

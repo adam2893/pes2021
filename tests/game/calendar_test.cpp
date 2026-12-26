@@ -90,7 +90,7 @@ int main() {
     f.calendar.assign(kCalendarRows, CalendarRow{});
     f.calendar[size_t(calendar_row(make_date(2023, 9, 1)))][0] = {77, 0xFFE1, make_date(2023, 9, 1)};
     f.calendar[size_t(calendar_row(make_date(2023, 3, 1)))][0] = {78, 0xFFE1, make_date(2023, 3, 1)};
-    fill_calendar(f, MlTables{}, make_date(2023, 8, 1), calendar_row(make_date(2023, 8, 1)), 1, true);
+    fill_calendar(f, CompetitionTables{}, make_date(2023, 8, 1), calendar_row(make_date(2023, 8, 1)), 1, true);
     CHECK(f.calendar[size_t(calendar_row(make_date(2023, 9, 1)))][0].param == 0xFFE1);
     CHECK(f.calendar[size_t(calendar_row(make_date(2023, 3, 1)))][0].param == 0xFFFF);
     // A full row: nothing is added.
@@ -99,7 +99,7 @@ int main() {
     for (CalendarSlot& s : g.calendar[size_t(calendar_row(make_date(2023, 7, 1)))]) s = {90, 0, make_date(2023, 7, 1)};
     MlTables t1;
     t1.competitions.calendar_events = {ev(7, 1, 1)};
-    fill_calendar(g, t1, make_date(2023, 7, 1), calendar_row(make_date(2023, 7, 1)), 1, true);
+    fill_calendar(g, t1.competitions, make_date(2023, 7, 1), calendar_row(make_date(2023, 7, 1)), 1, true);
     CHECK(!calendar_has_event(g, 1, make_date(2023, 7, 1)));
 
     // CR-6: the dated table round-trips through both save kinds and is hashed.

@@ -670,7 +670,7 @@ static std::map<std::string, FamStat> family_stats(const World& w, const Competi
     const int64_t d = day_number(m.date);
     if (d < from || d >= to) continue;
     const int base = m.reg >= 1024 ? m.reg & 0x3FF : m.reg;
-    FamStat& f = out[family_of(w, t, base.competitions)];
+    FamStat& f = out[family_of(w, t, base)];
     const bool done = m.played || m.recorded || (treat_today && m.date == treat_today && w.team_of(m.home) && w.team_of(m.away));
     ++f.records;
     f.played += done;
@@ -678,7 +678,7 @@ static std::map<std::string, FamStat> family_stats(const World& w, const Competi
     const auto it = w.reg_words.find(base);
     if (it != w.reg_words.end() && it->second.type == 3) final_done[base] = final_done[base] || (m.round == 0x35 && done);
   }
-  for (const auto& [base, ok] : final_done) if (!ok) ++out[family_of(w, t, base.competitions)].finals_missing;
+  for (const auto& [base, ok] : final_done) if (!ok) ++out[family_of(w, t, base)].finals_missing;
   return out;
 }
 // Emits <pfx>.fam.<name>.{expected,records,played,finals_missing,status} and <pfx>.fam.failures; returns the failure count.

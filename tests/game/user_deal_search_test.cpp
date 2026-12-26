@@ -131,7 +131,7 @@ int main() {
 
   // ---- model: search_excluded is skipped exactly like on_loan ----
   if (!perms.empty()) {
-    transfer::World tw = detail::transfer_world(base.development, t.development), ta = tw, tb = tw;
+    transfer::World tw = detail::transfer_world(base, t.development), ta = tw, tb = tw;
     for (auto& c : ta.clubs) for (auto& q : c.squad) if (q.id == perms[0]) q.search_excluded = true;
     for (auto& c : tb.clubs) for (auto& q : c.squad) if (q.id == perms[0]) q.on_loan = true;
     Xorshift128 ga = seeded(), gb = seeded();

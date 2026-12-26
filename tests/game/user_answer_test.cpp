@@ -834,8 +834,8 @@ int main() {
         // fixed; the draw range is (lo, hi) = (1.0, 1.0) for chance >= 70: the wage is unchanged.
         const Team* club = base.user_team();
         const int last = base.dev[kDavies].f[0] <= 3 ? 3 : 2;
-        int kind = 0, low = renewal_option_chance(base.development, t.development, *club, kDavies, 0);
-        for (int k : {1, last}) if (const int c = renewal_option_chance(base.development, t.development, *club, kDavies, k); low > c) { low = c; kind = k; }
+        int kind = 0, low = renewal_option_chance(base, t.development, *club, kDavies, 0);
+        for (int k : {1, last}) if (const int c = renewal_option_chance(base, t.development, *club, kDavies, k); low > c) { low = c; kind = k; }
         const std::array<float, 4> factor = {0.002f, 0.003f, 0.004f, 0.004f};
         const int32_t value = std::max<int32_t>(5, int32_t(float(*ro.wage) * factor[size_t(kind)]));
         World w = base;

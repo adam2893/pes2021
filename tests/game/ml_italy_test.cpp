@@ -129,7 +129,7 @@ int main() {
   {  // without the date and bye tables only the entrants are chosen
     World w = world({80, 75, 70, 65, 50});
     std::vector<uint32_t> recs;
-    CHECK(create_italy_playoff(w, MlTables{}, recs) && recs.empty() && w.reg_teams[85].size() == 2);
+    CHECK(create_italy_playoff(w, CompetitionTables{}, recs) && recs.empty() && w.reg_teams[85].size() == 2);
   }
   const char* data = std::getenv("PES_DATA");
   if (data && *data) {  // the exe's tables have the shapes used above

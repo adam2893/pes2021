@@ -38,7 +38,7 @@ struct UserDevPassReport {
 
 // Calendar_IsWindowMonthTurn (0x141577530, disassembly read 2026-12-03) on today: today's window status (FUN_14150D990 with its first
 // flag 1) is 1 or 2, and the first day from tomorrow (up to 365 days) whose status (flag 0) is 1 or 2 lies in another month. The status
-// is ml::event_day_status's event part, ml::season_event_day or a user-club match on the day (flag 1: any match dated that day; flag 0: one not yet played).
+// is ml::event_day_status's event part, ml::season_event_day or a match of any two known teams on the day (flag 1: any match dated that day; flag 0: one not yet played).
 // FUN_14151CC70's side and national checks are not read: probable.
 bool window_month_turn(const World& w, const MlTables& t);
 

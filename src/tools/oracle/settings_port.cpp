@@ -11,6 +11,7 @@
 #include "ml/calendar.h"
 #include "ml/date.h"
 #include "ml/ml_day.h"
+#include "ml/user_dev_pass.h"
 #include "ml/user_renewal.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
@@ -24,6 +25,11 @@ int main(int argc, char** argv) {
   World w = pes::platform::load_ml_world(b);
   const MlTables t = pes::platform::read_ml_tables(argv[2]);
   const int64_t today = day_number(w.date);
+  for (int64_t n = today; n < today + 365; ++n) {
+    w.date = date_from_day_number(n);
+    std::printf("turn 0 %x %d\n", w.date, int(window_month_turn(w, t)));
+  }
+  w.date = date_from_day_number(today);
   for (uint32_t stops : {0u, 1u, 5u, 31u}) {
     w.transfer_stops = stops;
     for (int64_t n = today; n < today + 365; ++n) {

@@ -1,6 +1,6 @@
-# MD1: a match day through the interface and back (proposal, not approved)
+# MD1: a match day through the interface and back (approved)
 
-27 December 2026, written during S2. The stage begins after S2 is closed and this plan is approved (guide 18.2a, 18.15). Career side only; the match-engine session estimates its share when its slice B closes. Interface: `docs/ml-me-interface.md`.
+**Approved by the user on 27 December 2026, with the additions marked "approval".** The stage begins only after S2 is formally closed, which includes the user's play test of package B (guide 18.2a, 18.15). Career side only; the match-engine session estimates its share when its slice B closes. Interface: `docs/ml-me-interface.md`.
 
 ## What you can do afterwards
 
@@ -20,7 +20,7 @@ In a career played by typed commands you reach a match day, see both teams as th
 | 2. The stand-in, apart from the career | The reconstructed simulation behind that function, with random numbers of its own from the setup's seed. It gives the score, the scorers and the players' entries. It gives no minutes of goals, because the simulation knows none; the program says "minute unknown" |
 | 3. One path after the match | Whatever comes back goes the way of a played match, in the original's order: record, table, prize money, fitness, appearances, morale, growth, statistics, news. The two paths of today become one where the original has one |
 | 4. The match day in the program | `match` shows both teams, competition, ground and kick-off. `next` plays the match first and shows the report |
-| 5. Repeatable | The log keeps the seed and the whole report. A logged career can then be repeated after the match engine has changed |
+| 5. Repeatable | The log keeps the seed and the whole report, with the version of its format. A logged career can then be repeated after the match engine has changed. This protects against changes of the match engine only: when a rule of the career changes, an old log repeats exactly only in the build it was made with |
 | 6. A window on the match engine | The match engine's plain test view opens with the teams of the setup and shows what it can do by then. It does not decide the result. Share of the match-engine session |
 
 **Part 3 in detail.** What the original does after a match you played, from our readings (`ML_UserMatch_PostFlow` and what it calls; read, not all compared):
@@ -28,7 +28,7 @@ In a career played by typed commands you reach a match day, see both teams as th
 | Step | In the port |
 |---|---|
 | each player's entry in the match record: minutes, goals, assists, rating | yes (`store_report`) |
-| morale of both squads, one draw per player | with package E, after your decision |
+| morale of both squads, one draw per player | with package E; the order of the draws is open (register S1-A8) |
 | appearances; loss of stamina by minutes, your club only | yes, with 90 minutes for every starter; the report brings the real minutes |
 | injuries, drawn after the match, your club only | **missing**: the draws are located, the rule behind them is to be read |
 | the opponent's players rested again; the Old Boys leave | yes; the second with package E |
@@ -39,9 +39,22 @@ In a career played by typed commands you reach a match day, see both teams as th
 
 A stand-in's match counts as a played one, so the two missing steps belong to MD1. Cards and what the match itself does to a player wait for slice E.
 
+## Checks on a report before it is applied (approval)
+
+`store_report` refuses a report already today, before it writes anything, when the match was broken off, a player is unknown, a side has more than 17 players or the list of goals does not add up to the score. Added in MD1:
+
+- **Identity:** setup and report carry the match they belong to; a report for another match is refused.
+- **Version:** the report carries the version of its format; an unknown version is refused.
+- **Sides:** every player belongs to the side that names him, and nobody stands in it twice. The eleven the user chose reaches the match unchanged.
+- **Score:** the goals of a side's players fit its score; only own goals may explain a difference. Extra time and penalties appear only where the competition's rules have them, and a tie that needs a winner has one.
+- **Once only:** a match that has its result takes no second report.
+- **All or nothing:** every check comes before the first change of the career. After a refused, failed or interrupted match the career stands where it stood before the match.
+
+Each of these gets a test with a wrong report, which also shows that the career is unchanged.
+
 ## Accepted when
 
-1. **Automated correctness:** the same career with the same seed and commands gives the same result, also after save and load on a match day; every reference is unchanged.
+1. **Automated correctness:** the same career with the same seed and commands gives the same result, also after save and load on a match day; every reference is unchanged. The references are those after package E: ag9, fd10, ia2ag9, mp3.
 2. **Fidelity:** recorded matches of the original (probes 43 to 45 hold 56 matches of the manager) go in as reports, and the day after equals the recording as well as it does today or better. Every difference that stays is named.
 3. **Integration:** one career runs through a league match, a cup tie with extra time and penalties, a match of a national team and a final, each through the interface, with no data made up in between.
 4. **Play:** you do the task list (about 20 minutes, `docs/playtests.md`) and give your verdict.
@@ -59,9 +72,19 @@ Tactics and set-piece takers (S1E-4), cards and injuries from the match, weather
 
 ## Order and time
 
-- **Before it:** S2 closed. The decision on the three rules of package E comes first, because one of them is the morale after a match (part 3).
+- **Before it:** S2 closed. The three rules of package E are merged; one of them is the morale after a match (part 3).
 - **My time:** about 3 working hours and one full pass of half an hour. Measure: S2's packages were planned with 24 to 37 hours together and have taken about 12, computing included. Part 3 is the uncertain one: if the original does more after a played match than the port knows, I report it before I go on.
 
-## One question for you
+## Choosing the eleven by hand (approval)
 
-Should you be able to choose your eleven by hand before the match? The program cannot do it yet (S2-B-3), and a match day without it is thin. I recommend to include it: at most one hour more, and only if the original's rule for exchanging two places is readable at once.
+Included, with a condition: at most one hour, and only if the original's rule for exchanging two places is readable at once. If not, the work stops there, the choice stays out (S2-B-3), and the user is asked.
+
+## Three things that are kept apart
+
+| | What it is | What it decides |
+|---|---|---|
+| the simulation of matches between computer clubs | reconstructed and verified | those matches |
+| the stand-in for the user's match | the same simulation behind the match interface; its use there is ours (placeholder PH-1) | the user's result, until slice E of the match engine |
+| the window on the match engine | what the match engine can do by then, a demonstration | nothing |
+
+The program says each time which of them the user sees.

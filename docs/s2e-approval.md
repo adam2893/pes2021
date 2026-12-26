@@ -1,6 +1,6 @@
-# For your decision: three rules that now follow the original (S2 package E)
+# Three rules that now follow the original (S2 package E): approved
 
-27 December 2026. Branch `s2-morale2`, already joined with master as it stands (package C included); not merged. Evidence with addresses: FINDINGS "S2 package E".
+**Approved by the user on 27 December 2026.** Tested branch and commit: `s2-morale2`, `025d8381` (package C of master included), full pass s149j. The new references are ag9, fd10, ia2ag9 and mp3; ag8, fd9, ia2ag8 and mp2 stay as they are. Evidence with addresses: FINDINGS "S2 package E". The text below is the paper as it was decided on; "today" means the state before the merge.
 
 S1 left four rules that were only approximated. One, the calculation of player values, is replaced and on master: no reference changed. The other three are read, written and tested, but they change the course of every career. All four sets of references would be recorded anew, and that needs your approval.
 
@@ -29,7 +29,29 @@ S1 left four rules that were only approximated. One, the calculation of player v
 - **Long careers stay healthy.** Five and twenty seasons: no competition missing or unfinished under either rule set. Mean rating, age, goals, squad sizes and wages of the world stay together (mean rating differs by at most 0.17 in twenty seasons).
 - **Your club, automatic manager.** He never changes his team, so his reserves sink to a morale of 0 and leave when their contracts end: 17 refusals (in the ten other careers about 9 of 19 in two seasons), and from October 2024 on his squad is below 18 players (today only from 2038 on). He also signs nobody. This is a limit of the automatic manager, accepted in session 145, not of the rules; a person rotates and buys.
 - **Money.** Twelve settlements a season under both. In the reference career the wage budget is lower (984,340 instead of 1,134,497 after the first season), because the club finished lower and missed a reward of 130,000. The new rules use up other random numbers, so results fall differently. Ten more careers of two seasons with other random numbers show no clear difference: on average 974,000 instead of 997,000 after one season, with a scatter of 54,000 from career to career.
-- **How much of the records changes:** about half of the compared figures of each reference career (career 3,291 of 6,097). By rule: morale alone 3,028, with the exhibition teams 3,060, with stops and settlement 3,291. In the main career, which has no manager, morale changes nothing.
+- **How much of the records changes:** about half of the compared figures of each reference career. Counted are changed figures and new ones, against the number of figures in the old reference.
+
+| Reference career | Figures | Morale alone | and the exhibition teams | and stops with settlement (all three) |
+|---|---|---|---|---|
+| main (nobody manages) | 5,175 | 0 | 2,228 | 2,870 |
+| idle (a manager who does nothing) | 5,205 | 1,835 | 2,910 | 2,859 |
+| career defaults (automatic manager) | 6,097 | 3,028 | 3,060 | 3,291 |
+| scripted: mixed; mixed_retry | 6,263 each | not measured | not measured | 3,329 each |
+| scripted: loan_buy | 6,229 | not measured | not measured | 3,289 |
+| changes of post: every; every7 | 6,093; 6,087 | not measured | not measured | 3,245; 3,258 |
+| changes of post: dism; dism7 | 6,098; 6,097 | not measured | not measured | 3,290; 3,300 |
+
+The rules were added one after the other, so a column shows them together, not each alone. For the last seven careers only the sum was measured; the user agreed to that.
+
+- **Where a career first leaves its old course** (random numbers and days, step by step):
+
+| Rule | Main career | Career defaults | Reason |
+|---|---|---|---|
+| morale | never | 26 May 2021 | main has no manager. Morale itself moves after the first match, with draws that were made and dropped before, so the random numbers part only when something reads it |
+| exhibition teams | 13 June 2021 | 14 March 2021 | 13 June is the day the World Selection is picked; in March the first visible difference is one tired player more |
+| stops and settlement | 16 April 2021: no stop there any more | 29 November 2020: a new stop | the two days the rule names |
+
+- **The check itself changed in two places,** both because of the exhibition teams: a counter of filled exhibition squads is gone, and a team that has left after its match no longer counts as a side with too few players. Of the audit's error counters two rise: the manager's own squad below 18 players (above) and, in both directions, players whose contract names another club than the one they play for.
 
 ## Checked on the joined branch
 
@@ -39,9 +61,9 @@ Saves keep their format (version 38): a career you begin in the test build can b
 
 ## What stays open
 
-- The formation of the World Selection when its best eleven hold fewer than three forwards and wingers was not seen in a recording; the program reports it and keeps the formation it has. Its code lies in a moved function that I did not read.
-- The draws after your own match are made in the order of the squad; the original's order follows the match engine.
+- Register S1-A7: the formation of the World Selection when its best eleven hold fewer than three forwards and wingers was not seen in a recording; the program reports it and keeps the formation it has. Its code lies in a moved function that I did not read.
+- Register S1-A8: the draws after your own match are made in the order of the squad; the original's order follows the match engine.
 
-## If you approve
+## What was proposed, and approved
 
 I record the results of pass s149j as the new references (the old ones stay as they are), merge, and run the short checks on master. If program code on master changes before that, one more full pass of 40 minutes comes first. If you prefer to leave one rule out: the exhibition teams and morale can go in alone; the days and the settlement belong together, because the settlement of November would be lost under the old days.

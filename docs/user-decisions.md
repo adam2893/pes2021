@@ -2,6 +2,14 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 149, **S2 approved in full** (2026-12-26, user; the text beginning "I approve the S2 roadmap in full" with two added sentences, confirmed by "yes"): roadmap, order and acceptance criteria of `docs/s1-assessment-2026-12-26.md`, section 6; package A begins on a new branch.
+  - **Merges in S2:** each package is merged into master and pushed once the full pass is green and all references are unchanged. The user is asked first if a reference would change.
+  - Package E: all four approximations within the hard limit of five hours, squad morale first. About half an hour on the test machine for the morale rule if reading fails, agreed with the match-engine session.
+  - Three hours for a study of file formats and presentation when the UI stage begins.
+  - Saves go through a storage interface that does not depend on the platform; existing saves are protected against interrupted writes.
+  - Package B brings a command reference and instructions for starting the career in the terminal. **After B's verification: stop.** The user plays a career from its creation to the winter window; B closes with that test, not before it. While the user tests, only reading for package E goes on, no code changes.
+  - Dashboard per package: progress, working hours used, hours still estimated.
+  - Kept: independence from platforms, headless operation, the interface with the match engine, all evidence, references and open research obligations.
 - Session 149, **platforms and renderer, a future architectural requirement** (2026-12-26, user):
   - The finished game is meant for Windows, macOS, Linux, Steam Deck, Android and iOS; other platforms later.
   - bgfx for rendering with SDL3 for window, input, audio and platform services is being considered; the GPU API of SDL3 is the alternative for rendering. **Candidates, not decisions: no integration and no graphics development yet.** This replaces the guide's earlier choice of SDL3 for rendering.

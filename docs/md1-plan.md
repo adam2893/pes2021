@@ -23,6 +23,22 @@ In a career played by typed commands you reach a match day, see both teams as th
 | 5. Repeatable | The log keeps the seed and the whole report. A logged career can then be repeated after the match engine has changed |
 | 6. A window on the match engine | The match engine's plain test view opens with the teams of the setup and shows what it can do by then. It does not decide the result. Share of the match-engine session |
 
+**Part 3 in detail.** What the original does after a match you played, from our readings (`ML_UserMatch_PostFlow` and what it calls; read, not all compared):
+
+| Step | In the port |
+|---|---|
+| each player's entry in the match record: minutes, goals, assists, rating | yes (`store_report`) |
+| morale of both squads, one draw per player | with package E, after your decision |
+| appearances; loss of stamina by minutes, your club only | yes, with 90 minutes for every starter; the report brings the real minutes |
+| injuries, drawn after the match, your club only | **missing**: the draws are located, the rule behind them is to be read |
+| the opponent's players rested again; the Old Boys leave | yes; the second with package E |
+| training counters and progress of those who played, more after a win, more for the best rating | **missing** (register S1b-M1), read in part |
+| objectives, series of wins and defeats | yes |
+| gate receipts; the followers' total | yes |
+| statistics of the season per player | not needed: nothing in a career reads that table |
+
+A stand-in's match counts as a played one, so the two missing steps belong to MD1. Cards and what the match itself does to a player wait for slice E.
+
 ## Accepted when
 
 1. **Automated correctness:** the same career with the same seed and commands gives the same result, also after save and load on a match day; every reference is unchanged.

@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "math/crt_math.h"
 #include "ml/ml_day.h"
 #include "ml/x86_convert.h"
 
@@ -43,7 +44,7 @@ namespace {
 int32_t scaled_stored(int32_t stored, int rating, int stored_rating, int age, int stored_age) {
   const float ratio = static_cast<float>(rating & 0xFF) / static_cast<float>(stored_rating & 0xFF);
   const float expo = static_cast<float>(cvtt(std::fabs(static_cast<float>((age & 0xFF) - (stored_age & 0xFF)))));
-  const float f = (expo == 0.0f || ratio == 1.0f) ? 1.0f : std::pow(ratio, expo);
+  const float f = (expo == 0.0f || ratio == 1.0f) ? 1.0f : math::crt_pow(ratio, expo);
   return cvtt(f * static_cast<float>(stored));
 }
 

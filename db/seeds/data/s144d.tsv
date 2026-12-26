@@ -1,5 +1,5 @@
 # addr	kind	name	confidence	reviewed	evidence   (kind: global|const|table|string|site; site name = <function>@<what>)
-0x1415a17ce	site	Math_PowF@entry	guess	no	call target from Finance_Player_WageValue 0x1415682FF with xmm0 = rating / stored rating, xmm1 = float(trunc(|age - stored age|)); result times the stored wage (asm session 144); not a catalogued function start, body not read
+0x1415a17ce	site	Math_PowF@entry	confirmed	no	import thunk of powf (slot 0x142530290): called by Finance_Player_WageValue 0x1415682FF and Finance_Player_Value with rating / stored rating and float(trunc(|age - stored age|)); not a catalogued function start (27 Dec 2026; earlier: guess)
 0x141568278	site	Finance_Player_WageValue@stored_wage	probable	no	mov ebp, [rsi+170h]: the stored wage; > 0 with bytes +0x178 / +0x179 set -> the scaled branch to 0x14156830E (asm session 144)
 0x14156830e	site	Finance_Player_WageValue@scaled_mul	probable	no	mulss: Math_PowF result x float(stored wage) (asm session 144)
 0x1415682c0	site	Finance_Player_WageValue@ratio	probable	no	start of the ratio / exponent setup for Math_PowF (asm session 144)

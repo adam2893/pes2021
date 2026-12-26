@@ -1229,7 +1229,7 @@ Probe 28 logged the knockout drawer's four vectors just before `KnockoutDraw_Pai
 ### 2026-11-07: post-match morale, partly modelled (Track B)
 
 - `MatchSim_PostMatchDraw` (`0x141508690`, ML only) draws r = `Below(99)` per roster player. A player in the match squad gains 1 morale (+0x13C bits 18–24, capped at 100) when r < 20. Other players lose 1 when r ≤ 14, or r ≤ 29 when `Player_TeamImportance` (`0x14156FDB0`, not read) × 100 is below 101. `Player_AddAppearance` (`0x1415282A0`) adds 1 to +0x13C bits 6–17 for players who played. **probable** (read).
-- Check on probe 36 day 75 (`src/tools/analysis/morale36.py`): for players outside the squad, r ≤ 14 gives −1 for 48 of 51 (the rest are probably at 0), and 3 of 56 with r in 15–29 drop, matching the importance switch. For squad players, r < 20 gives +1. But 40 of 176 squad players gain another +1 from a source not found yet: it does not follow grade, goals or assists, and `0x141321110` is only the user team's month pass. **probable** for the draw rule; the extra gain is open.
+- Check on probe 36 day 75 (`src/tools/analysis/morale36.py`): for players outside the squad, r ≤ 14 gives −1 for 48 of 51 (the rest are probably at 0), and 3 of 56 with r in 15–29 drop, matching the importance switch. For squad players, r < 20 gives +1. But 40 of 176 squad players gain another +1 from a source not found yet: it does not follow grade, goals or assists, and `0x141321110` is only the user team's month pass. **probable** for the draw rule; the extra gain is open. (2026-12-27: that pass gives every club player +1 at the turn of a month and the manager's squad its shares; see "S2 package E".)
 
 ### 2026-11-07: probe 38, five matchdays in a row; match sim and condition hold across days (Track B)
 
@@ -1544,7 +1544,7 @@ The user chose an approximate model over an exact one: the exact path runs throu
 ### 2026-11-07: where the game stops between days (Track B and C)
 
 - **The ML day table** (EditData +0x16038A8, 0x2C4 bytes per day of year) holds 280 match-record ids (i16), the day's match count (u32 at +0x230) and the calendar events. Events are {u16 type, i16 param, u32 date} entries from +0x234, ending at type 0x3F, for both seasons. **confirmed**: the layout was read from the dumps, and the ids and counts agree with the match records.
-- **Stop rule.** The game stops (`MatchSim_RunDay`) on the next day that has matches or an event of the current year, except types 0x24, 0x25 and 0x28. `src/tools/analysis/nextstop.py` predicts 59 of 59 logged steps: probe 38 4 of 4, probe 40 18 of 18, probe 42 37 of 37 (the slot change aside). That covers both the match-day-only stepping of the season and the daily stepping from day 174: season-end events on days 174 to 180, then event 0x9 on every preseason day.
+- **Stop rule.** The game stops (`MatchSim_RunDay`) on the next day that has matches or an event of the current year, except types 0x24, 0x25 and 0x28. (Superseded 2026-12-27: the rule was read, "S2 package E", S1-A2.) `src/tools/analysis/nextstop.py` predicts 59 of 59 logged steps: probe 38 4 of 4, probe 40 18 of 18, probe 42 37 of 37 (the slot change aside). That covers both the match-day-only stepping of the season and the daily stepping from day 174: season-end events on days 174 to 180, then event 0x9 on every preseason day.
   - The ignore set comes from three days with events and no stop (day 77: types 0x24 and 0x25; day 147: 0x28). **probable**. The game's own rule is not read. `FUN_140F0F9C0` (the per-type event handler) treats 0x25 to 0x2C as no-ops, which may be the same set.
   - Of the year's event types, 50 appear only outside the logged windows, so their stopping behaviour is untested.
 - In the host: `pes::ml::next_stop_day` (`ml_day.cpp`), with the events loaded from the day table by `load_ml_world`. `ml_day_replay` checks it against each next logged stop: probe 38 3 of 3, probe 40 18 of 18. Free-running block order went from 6 to 9 of 19 probe 40 spans. **confirmed** (ctest).
@@ -1580,7 +1580,7 @@ The user chose an approximate model over an exact one: the exact path runs throu
 
 ### 2026-11-07: the "user team month pass" is a post-match morale pass for CPU sides (Track B and C)
 
-- `0x141321110`, now named `ML_PostMatch_MoralePass` (it was `ML_UserTeam_MonthPass`). Read in full, it is not a month pass and does not cover the user club. For today's matches, in the day table's order, it takes each side that is a club (team +0x420 & 0x1C000000 clear) and not the user club, and walks the 17 lineup entries of the match record (+0x24 + side × 0x110, 16 bytes each). It skips the user club's matches only for the user's own side.
+- `0x141321110`, now named `ML_PostMatch_MoralePass` (it was `ML_UserTeam_MonthPass`). Read in full, it is not a month pass and does not cover the user club. **Wrong, corrected 2026-12-27 ("S2 package E"): it is both; its first half is the month pass and covers the manager's club. What follows describes the second half.** For today's matches, in the day table's order, it takes each side that is a club (team +0x420 & 0x1C000000 clear) and not the user club, and walks the 17 lineup entries of the match record (+0x24 + side × 0x110, 16 bytes each). It skips the user club's matches only for the user's own side.
   - An entry with flag +0xC bit 22 set draws `Below(100)` at `0x141321A65`; below 20 adds 1 morale (+0x13C bits 18 to 24, capped at 100).
   - An unflagged entry whose player is available draws too; below 30 takes 1 morale away.
   - CPU lineups hold the final XI after substitutions (11 entries, all flagged).
@@ -9946,3 +9946,53 @@ Question: a career save leaves out what the original keeps for the life of its p
 - **Two faults of the tools corrected:** `same_inputs.py` no longer counts the name database, which is built from inputs that are hashed anyway; `handoff_check.py` leaves the branch name out in a worktree without a branch.
 - **Evidence:** a fresh copy of the repository, in an account without settings and without game data: built in 305 s without a warning; 208 tests, 63 passed, 145 skipped, 0 failed. Here, with game data: 205 of 205 passed (`ctest -LE 'audit|known_failure'`). The list of tests holds every name of before. Full pass: verification log, s149g.
 - **Not checked:** another computer or another system. Windows and Linux have not been tried; the code uses POSIX for atomic file writes (macOS, Linux).
+
+## 2026-12-27 (session 149): S2 package E, the four approximations of S1 (Track B readings, Track C)
+
+Windows only, ordinary code. Two decompilers and the assembly for everything called read below; notes and listings in `private-reference/s2e/`.
+
+### S1-A1, morale: the original's rules found (static, probable)
+
+- **Correction:** `ML_PostMatch_MoralePass` (0x141321110) is the month pass, and it covers the manager's club. The entry of 7 November 2026 ("not a month pass, does not cover the user club") read the second half only.
+- **Turn of a month** (last stop of a month, `Calendar_IsWindowMonthTurn` 0x141577530): every club player who is not on loan +1 (0x141320F70). Then, for each player of the manager's squad, his share of the club's matches of the month against what his importance to the team (0x14156FDB0) lets him expect: step = min(3, (share in % - min(80, (10 - I) / I * 10)) * I / 10), cut to a whole number. Matches of the stop's own day count for no month.
+  The rule fitted in 2026 to 100 observations gave +3 to -7; the original gives the same ends (first choice, all matches: +3; first choice, none: -8 + 1).
+- **After a match of today that decides a competition,** the whole squad of the winner or of the promoted club gains 1 to 10 by the kind of competition (table 0x1428E5020), the manager's club too. The port had two of these cases, for the manager's club, from two observations.
+- **After every match** (`MatchSim_PostMatchDraw`, 0x141508690) both squads are rolled, not only the manager's: played, 20 in 100: +1; not played, 30 (15 for a player the manager's club would need) in 100: -1. The port drew these numbers and dropped them. The squad meter moves with it, with a fault of the original kept: 0 - 1 becomes 100.
+- Not built: the second byte of a meter row for the manager's players on loan elsewhere; nothing the port has reads it.
+- Port: `src/game/ml/morale.{h,cpp}` on branch `s2-morale`; unit test `morale_unit`.
+
+### S1-A3, the two exhibition sides: the original's rules found (confirmed on captures)
+
+- Two sides, not one. **The Old Boys** (team 4971) play the manager's club **every year** (regulation 103); **the World Selection** (team 5129) plays only the winner of the club world cup (regulation 108). The port gave both the best players of the world (guess).
+- **Old Boys** (0x1415724E0): players at the end of their career from the clubs of the manager's continental zone, or without a club, the most famous first. Picked on the winter window's last day (calendar event 8) and again just before the match; the squad leaves after the match (0x1412FD680).
+- **World Selection** (0x141573090): the best available player for each place, without the manager's club and without the holder of the cup. Picked on calendar event 0x37 (13 June), emptied on event 0x36 (25 April).
+- Evidence: test `exhibition_sides`. Old Boys: 23 of 23 players in the captured order in eight captures from six recorded sessions, with line-up and captain where the capture shows the moment of the pick (four). World Selection: 23 of 23 in order on the day of the pick in two recorded sessions; later captures differ by one to three players, because ratings and injuries have moved on.
+- Not known: the formation the World Selection takes with fewer than three centre forwards and wingers among its best eleven (preset 3 of 0x141523430, whose body lies in relocated code that was not read). Every capture shows the other one. The port reports the case and keeps the formation.
+- Port: `src/game/ml/exhibition_sides.{h,cpp}` on branch `s2-morale`.
+
+### S1-A2, the monthly settlement and the days a career stops at (read; equal under emulation; one capture decides)
+
+- `ML_Finance_DailyUpdate` (0x14133DA00) settles when `Calendar_IsWindowMonthTurn` (0x141577530) accepts the date the step starts from: today counts, and the next day that counts lies in another month. The port settled when a step reached a new month.
+- **Which days count** (`Calendar_TransferWindowStatus` 0x14150D990 gives 1 or 2): `Calendar_DayMatches_Status` (0x14151CC70, read in full) accepts **a match of any two known teams** (1; 2 when it is the manager's), not only the manager's matches as the port had it. The same rule opens the monthly progress award of the manager's squad (`MLUser_DevPass`, gate A), so the port gave that award on wrong days or not at all.
+  With the correction the port's rule equals the original function on 1,095 of 1,095 days (three dumps, every date of a year as today; `spec_ml_settings.py`, kind "turn").
+- **Where the game stops** (`Calendar_DaysToNextStop` 0x1415120D0, asked by `ML_DayDriver` after the day's matches): the first day from tomorrow that counts. The port's rule of 7 November 2026 was deduced from 59 logged steps (any match or event but five types). They differ on a few days a year: the game stops on 29 November (a season-event day; the port went from 28 November to 1 December) and has no stop for events alone on 12 February or 16 April.
+  Captures: 281 pairs of neighbouring dumps; in 241 both rules name the next dump's day; probe 45 has a dump of **29 November 2021**, which only the original's rule names; in one the original's rule needs the day's results first (16 to 19 December); in 38 the dumps are further apart than one stop.
+- Consequence: with the old stops the settlement of November would be lost under the original's month rule, so the two belong together. They change the days of every career and with them every reference. Port: `day_counts`, `next_stop_day`, `run_day` on branch `s2-morale`; not merged before the user's approval.
+
+### S1-A4, the power function of the player's value (confirmed)
+
+- The call in `Finance_Player_Value` (0x141569090) and `Finance_Player_WageValue` goes through the thunk 0x1415A17CE and the slot 0x142530290 to `powf` of the Windows C library. The port has this function already, for the match (`math::crt_pow`, its SSE2 version).
+- The library also has an FMA3 version, which a processor of today may choose outside a match. For ratings of 30 to 100 and up to 30 years (156,271 inputs) both have to agree on all but 43: there the exact power lies halfway between two floats. `crt_pow` differs from exact rounding in 44 inputs, the Mac's own `powf` in 884 (`private-reference/s2e/powf_domain2.cpp`). Which of the two versions a career runs is not established.
+
+### Coverage
+
+- Cross-platform: `ps4ref.py win` has no pair for 0x141573090, 0x1415724E0, 0x141321110, 0x141508690 or 0x141577530; the Windows code is complete and the captures decide, so no targeted PS4 work.
+
+## 2026-12-27 (session 149): S2 package C, first part: views of a career and what passes to a match (Track C)
+
+- **Read-only views** (`src/game/ml/career_view.h`): day, player, club, squad, calendar, tables, the manager's posts, money, objectives, scouts and loans as plain values. The typed program (`src/platform/career_cli.cpp`) prints them and no longer takes the original's packed words apart; the other files outside the career follow. `src/tools/check_views.py` (test `career_views`) looks for such words in 81 files outside `src/game`: 0 uses. Exempt, with the reason in the script: the readers of captured memory and of the program file, and the research tools.
+- **One setup and one report for a match** (`src/game/match/match_interface.h`, `src/game/ml/match_exchange.h`), as agreed in `docs/ml-me-interface.md`. The career's own simulated matches already go through the report (`simulated_report`, `store_report`). What the career does not know yet (set-piece takers, weather, officials) is an empty optional. Cards and injuries have no field: where the original's match keeps them is not read.
+- **Evidence:** the report of each of the 17,871 matches recorded in three captures (probe 42, probe 51, the career of session 148), stored again, gives the same 34 entries, goals and penalties; for the 132 of them that hold a line-up (the loader keeps those of the manager's matches) also the same line-up; the setup of the manager's next match has 22 starters and two captains (`career_view_test`). The typed program's output on the scripted careers is the one of before (`career_program`, `career_typed`).
+- **The match-engine session confirms the shape for a whole match, by reading only** (27 December 2026); its eight additions are in: added time, finished or broken off, kind and place of a goal, rules for the shoot-out and the sum of the goals, length, level, substitutions; tactics are named as missing. A broken-off match and a list of goals that does not add up are refused (`store_report`).
+- **Not checked:** no match has been played through it; the match engine plays whole matches from its slice E on.
+- **Cross-platform note:** no reading of the executable in this part, so no PS4 mapping was tried.

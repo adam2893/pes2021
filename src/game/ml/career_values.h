@@ -34,7 +34,7 @@ int32_t creation_wage(uint32_t stored_wage, const WageInput& in);
 // while a stored byte is 0, else trunc(powf(rating / stored rating, |age - stored age|) x stored wage) clamped to 0..99,999,900. At creation
 // the bytes hold the current age and rating, so this equals creation_wage.
 // confirmed: 15 of 16 wage changes of the 29 stored-wage players on probe 114; all stored-wage renewals of probes 42, 47 and 48.
-// shortcut: std::pow for the game's powf import (as finance_player_value); the C library's last bit is not checked.
+// powf is the Windows library's own (math/crt_math.h; see finance_player_value).
 struct StoredWage { int32_t wage = 0; int age = 0; int stored_age = 0; int stored_rating = 0; };  // +0x170, field 0x2D, +0x178, +0x179
 int32_t finance_player_wage(const StoredWage& s, const WageInput& in);
 
@@ -55,13 +55,14 @@ struct ValueInput {
   float star_terms = 0.0f;     // Finance_Player_StarTerms (0 while the award lists are empty, as at creation)
 };
 // Stored branch: stored_value > 0 and both stored bytes set: trunc(f(rating / stored_rating, |age - stored_age|) x stored_value),
-// f called through a run-time pointer (guess powf); a result of 100 or less falls through to the formula. With either stored byte
+// f the import powf; a result of 100 or less falls through to the formula. With either stored byte
 // 0 the stored value is returned as is.
 // Formula: trunc(factor x ((27 / age)^2 x base)), base = Finance_Player_BaseValue, factor = Finance_Player_ValueFactor; age 0
 // returns the base. Results are clamped to [1, 99,999,900].
 // fidelity: the stored branch is exact while the exponent is 0 or the ratio 1 (always at creation: 56 of 56 probe 52 squad
 // values); the formula branch is provisional (read from the disassembly, 5 of 5 probe 52 values).
-// shortcut: f is std::pow when the exponent is not 0 and the ratio not 1; the game's function is not identified. Upgrade when it is.
+// powf is math::crt_pow, the library's SSE2 version. Outside a match the original may run its FMA3 version. For ratings of 30 to 100 and up to 30 years
+// both have to agree on all but 43 of 156,271 inputs, those whose exact power lies halfway between two floats; there the last bit is not established.
 int32_t finance_player_value(const ValueInput& in);
 
 struct World;

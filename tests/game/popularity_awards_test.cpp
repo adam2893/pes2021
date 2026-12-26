@@ -88,7 +88,7 @@ int main(int argc, char**) {
     const auto fans = [&](const World& popularity) {
       World g = game;
       for (size_t i = 0; i < g.players.size() && i < popularity.players.size(); ++i) g.players[i].f13c = popularity.players[i].f13c;
-      pes::ml::step_end_finance(g);
+      pes::ml::recount_fans(g);
       return g.finance.fans;
     };
     if (game.finance.loaded && game.user_team()) {

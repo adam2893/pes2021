@@ -90,24 +90,17 @@ int32_t wage_rule(const World& w, uint32_t idx, int rating, int32_t team, int ag
 }  // namespace detail
 
 namespace {
-// What the 1 July step does to the user's money after the squad has changed (FINDINGS 2026-11-13): the popularity counter, the item-1
-// accrual and the month's settlement are redone with the squad the switch leaves (the game books them after the switch: probe 42 and
+// What the 1 July step does to the user's money after the squad has changed (FINDINGS 2026-11-13): the item-1 accrual and the
+// month's settlement are redone and the fans counted with the squad the switch leaves (the game books them after the switch: probe 42 and
 // 48, the squad income equals the transfer budget's rise exactly), the season figures are reset (Finance_AccrueStepIncome's inline
 // block, two Below(21) draws), the per-competition records and the owner objectives are cleared.
 void switch_finance(World& w, const MlTables& t, const std::array<int, 2>* draws, Xorshift128 rng, bool keep_objectives) {
   auto& f = w.finance;
   const Team* u = w.user_team();
   if (!f.loaded || !u) return;
-  std::vector<uint32_t> fs;
-  for (uint32_t idx : u->roster) fs.push_back(w.players[idx].f13c);
-  // The step's accrual uses the counter of the step before with the new squad's factors (probe 48: 169 = 179 x 216,549 / 228,736).
-  const uint32_t fans_before = f.fans;
-  f.fans = fan_counter(f.has_rank, f.rank_byte, std::move(fs));
-  int64_t total = 0;
-  for (uint32_t idx : u->roster) total += player_step_income(fans_before, w.players[idx].f13c, f.level);
-  const int32_t add = std::max<int32_t>(step_income_to_item(int32_t(total)), 0);
-  f.items[1] = int32_t(std::clamp<int64_t>(int64_t(f.items[1]) - f.step_add + add, INT32_MIN, INT32_MAX));
-  f.step_add = add;
+  f.items[1] -= f.step_add;
+  accrue_step_income(w);  // the new squad's factors with the count of the step before (probe 48: 169 = 179 x 216,549 / 228,736)
+  recount_fans(w);
   if (f.month_settled && t.finance.complete()) {
     int64_t sum = 0, wages = 0;
     for (uint32_t idx : u->roster) {

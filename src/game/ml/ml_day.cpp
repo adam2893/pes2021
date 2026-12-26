@@ -1394,7 +1394,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   national_squads_day(w, t.rating, &R.unsupported);
   if (calendar_has_event(w, 0x20, w.date)) rebuild_club_ranking(w);
   if (calendar_has_event(w, 0x2F, w.date)) post_message(w, new_message(msg::kReviewDone));
-  step_end_finance(w);
+  accrue_step_income(w);
+  if (!season_switch_day(w.date)) recount_fans(w);
   w.day = day_of_year(w.date);
   w.year = int(w.date & 0xFFFF);
   // B7a: MLObjectives_DayStep (ML_DayStep_Outer) for every date the step reaches, and the day driver's Event19 / EvaluateFlagged for
@@ -1466,13 +1467,17 @@ int32_t wage_headroom(const World& w) {
   return int32_t(std::clamp<int64_t>(int64_t(w.finance.wage) - sum, INT32_MIN, INT32_MAX));
 }
 
-void step_end_finance(World& w) {
-  if (!w.finance.loaded) return;
+void recount_fans(World& w) {
   const Team* u = w.user_team();
-  if (!u) return;
+  if (!w.finance.loaded || !u) return;
   std::vector<uint32_t> fs;
   for (uint32_t idx : u->roster) fs.push_back(w.players[idx].f13c);
   w.finance.fans = fan_counter(w.finance.has_rank, w.finance.rank_byte, std::move(fs));
+}
+
+void accrue_step_income(World& w) {
+  const Team* u = w.user_team();
+  if (!w.finance.loaded || !u) return;
   int64_t total = 0;
   for (uint32_t idx : u->roster) total += player_step_income(w.finance.fans, w.players[idx].f13c, w.finance.level);
   const int32_t add = step_income_to_item(int32_t(total));

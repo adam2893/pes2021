@@ -108,7 +108,7 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
       e.preseason_deals = deals;
       emit(e);
     }
-    if ((w.date >> 16 & 0xFF) == 7 && (w.date >> 24) == 1) {
+    if (season_switch_day(w.date)) {
       emit({RunStage::SeasonEnd, w.date, w.date});
       SwitchReport sw = run_season_switch_pre(w, t, rng, opt.agent_transfers);
       detail::due_deals(w, t, w.date, rng, sw.user_deals, sw.unsupported);

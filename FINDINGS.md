@@ -9749,7 +9749,7 @@ Full account with the table of every change of post: `docs/s1e-inventory.md`. St
 
 ## 2026-12-26 (session 149): S1E-8, popularity from awards and titles (Tracks B and C, branch `s1e8`)
 
-- **What changed in the game:** a player who is best player, top scorer, best passer or in the eleven of a competition becomes more popular, and so do the squads of champions, cup winners, promoted clubs and clubs that enter a continental competition, the three regional players of the year, the world player, and everybody in a national team on a call-up day. Popularity (0 to 3,000) is read by the club's fans and with them the gate income, by values and wages, by the development and by the transfer rules. Before, players gained it by matches only and stayed too low from the first June on.
+- **What changed in the game:** a player who is best player, top scorer, best passer or in the eleven of a competition becomes more popular, and so do the squads of champions, cup winners, promoted clubs and clubs that enter a continental competition, the three regional players of the year, the world player, and everybody in a national team on a call-up day. Popularity (0 to 3,000) is read by the club's fans and with them the gate income, by values and wages, by the development and by the transfer rules. Before, players gained it by matches and call-ups only, so it stayed too low from the first award on (27 August 2020 in a new career: UEFA's player of the year, chosen by rating).
 - **The routine (probable, emulator and captures):** `ML_FameAwards_OnEvent` 0x141320710, run by `ML_DayDriver` just before the daily settlement; no random numbers. By the events of the day in the calendar:
 
 | Event | Day | Who gains | Points |
@@ -9757,7 +9757,7 @@ Full account with the table of every change of post: `docs/s1e-inventory.md`. St
 | 25 season end | 30 June | award tables of finished competitions (0x14131FAE0): best player, top scorer, most assists, eleven | 250, 200, 100, 50; second and third tier 100, 50, 30, 30; second halves of divided leagues 150, 100, 50, 25 |
 | | | squads of the winners (0x14131F430): cups by type (0x14131F0B0), champions (0x14131F290), promoted clubs (0x14131F370) | cups 0, 20, 50 or 100; champions 50; halves 25; promoted 25 |
 | | | squads of the clubs that enter a continental competition next season | 25 for the first competition, 10 for the second |
-| 6 first half ends | end of December | the same tables and winners, first halves of divided leagues | 150, 100, 50, 25; squads 25 |
+| 6 first half ends | 1 January | the same tables and winners, first halves of divided leagues | 150, 100, 50, 25; squads 25 |
 | 27 | 2 December | world player of the year (0x141320620) | 300 |
 | 28, 29, 30 | 27 August, 29 December | all three regional players of the year, on each of the three days (body 0x144796D50) | 300 |
 | call-up days | six a season | every player of a national team (0x14131F850) | 10 |
@@ -9782,6 +9782,9 @@ Full account with the table of every change of post: `docs/s1e-inventory.md`. St
   - **Fans** of the manager's club: equal to the capture on four days where the awards move them (209,509; 228,736; 231,703; 211,819). Without the awards the port gives 195,970; 216,549; 229,873; 211,528. In two captures the game had not counted the fans again yet, so they say nothing.
   - **Club finances:** the season income figure is drawn from 21 values around one that the fans set. The captured 1,910,725 (1 July 2021) and 2,130,416 (1 July 2022) are among the 21 values with the port's fans, and not among them without the awards. The draw itself is not compared here.
   - Wages, values and transfers read the same field by rules that were verified before; their change in long careers is attributed below, not compared with a capture.
+- **An older fault of the port found by it (corrected; confirmed, runtime and static):** the daily income in pending item 1 uses the fan count **the step before stored**, not the new one. `ML_DayStep_Outer` calls `Finance_AccrueStepIncome` (0x141300AB8) before the season's events and writes the new count at its end (0x141300D72). This corrects the entry of 2026-11-08 ("as they stand at the end of the step").
+  - Over all 173 captured pairs of single steps (`private-reference/s1e8/accrue.cpp`) the old count is right 173 times, the new one 169 times. The four that tell them apart: 1 July 2021 (143, not 152), 1 July 2022 twice (169, not 179) and 1 to 2 January 2023 (173, not 175). Everywhere else both round to the same number.
+  - The switch of 1 July had this right as a special case, because no award moved the count on 30 June. With the awards the port counted twice in that step, and `ml_consistency` failed (item 1 at 176, not 169). Now the step that reaches 1 July leaves the count to the switch, as the game counts once, at the end. The test is unchanged; the accrual test of `ml_finance` takes the stored count and has the step of January 2023 in addition.
 - **One rule in two places removed:** the regulation of a country, the promotion play-off and "is promoted" are now in `regulation_queries`, used by the objectives, the scenes and the awards.
 - Name corrected: 0x14151D840 is `Calendar_DayRow_HasEvent`.
 - Cross-platform: `ps4ref.py win` has no pair for these functions. Windows was used alone: the routine is short and ordinary, the original runs in the emulator, and the captures are of the Windows program.

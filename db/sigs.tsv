@@ -1602,6 +1602,7 @@ function	Competition_Match_TeamOutcome	0x141510f00	0x141510f00	48 89 5C 24 08 48
 function	Competition_Regulation_ConfederationGroup	0x141511070	0x141511070	48 89 5C 24 08 57 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 48 8B 78 48 E8 ?? ?? ?? ?? 33 D2
 function	Competition_Team_Confederation	0x1415111c0	0x1415111c0	40 56 57 41 56 48 83 EC 20 48 8B F1
 function	Competition_Regulation_NextStage	0x141511be0	0x141511be0	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 4C 8B 48 48 33 C0 45 8B 81 F4 BC D0 00 45 85 C0 74 ?? 44 0F B7 13 8B C8 48 69 D1 14 03 00 00 66 46 39 94 0A 9C 2E C1 00 74 ?? FF C0 41 3B C0 72 ?? B8 FF FF 00 00
+function	Calendar_DaysToNextStop	0x1415120d0	0x1415120d0	40 53 55 56 57 41 56 48 83 EC 40 4C 8B F2
 function	Competition_Regulation_ParentOrSelf	0x141512d00	0x141512d00	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 4C 8B 48 48 33 C0 45 8B 81 F4 BC D0 00 45 85 C0 74 ?? 44 0F B7 13 8B D0
 function	NationalTeam_GetDutyDate	0x141512d70	0x141512d70	40 55 56 57 41 56 41 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 70 4C 8B F1 E8 ?? ?? ?? ?? 48 8B 78 48
 function	Player_AgeClass3	0x141512f90	0x141512f90	48 89 4C 24 08 48 83 EC 28 E8 ?? ?? ?? ?? 48 8B 54 24 30 48 8B 48 48 E8 ?? ?? ?? ?? 4C 8D 44 24 38 C7 44 24 38 14 00 00 00 BA 2D 00 00 00 48 8B C8 E8 ?? ?? ?? ?? 8B 44 24 38
@@ -1646,6 +1647,7 @@ function	Player_BelongsToUserClub	0x14151f330	0x14151f330	40 53 48 83 EC 30 48 8
 function	Player_ListByKindInto	0x141520cb0	0x141520cb0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 F8 F9 FF FF 48 81 EC E0 06 00 00 48 C7 44 24 38 FE FF FF FF
 function	Competition_UserClub_ListCompetitions	0x141522010	0x141522010	48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 68 48 C7 45 D8 FE FF FF FF
 function	Competition_Regulation_SetEntrants	0x141522b50	0x141522b50	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 41 0F B6 E8 48 8B FA
+function	Tactic_ApplyFormationPreset	0x141523430	0x144ade780	48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 31 ED
 function	Player_UpdateDerivedState	0x1415234e0	0x1415234e0	48 85 C9 0F 84 ?? ?? ?? ?? 48 8B C4 55 57 41 57
 function	ML_UserMatch_Prepare	0x1415251e0	0x1415251e0	48 8B C4 55 41 54 41 55 41 56 41 57 48 8D A8 A8 F2 FF FF
 function	Team_SquadNumberFor	0x141527dc0	0x141527dc0	48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B F2 48 8B D9 E8 ?? ?? ?? ?? 48 8B 13
@@ -1827,6 +1829,20 @@ function	Finance_SetField16ECBFC	0x141569d90	0x141569d90	40 53 48 83 EC 20 48 8B
 function	Finance_SetLastFee	0x141569de0	0x141569de0	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 8B 0B 48 8B 50 48 85 C9 75 ?? 89 8A F8 CB 6E 01
 function	Finance_SetField16ECC00	0x141569e30	0x141569e30	40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 8B 0B 48 8B 50 48 85 C9 75 ?? 89 8A 00 CC 6E 01
 function	MLUser_SquadMeter_Insert	0x14156a130	0x14156a130	40 53 48 83 EC 20 8B 15 ?? ?? ?? ?? 48 8B D9 48 8B 01
+function	SquadSort_ByRatingAt01	0x14156a1f0	0x14156a1f0	48 89 5C 24 08 57 48 83 EC 20 48 8B FA C7 44 24 40 01 00 00 00
+function	SquadSort_ByRatingAt12	0x14156a250	0x14156a250	48 89 5C 24 08 57 48 83 EC 20 48 8B FA C7 44 24 40 0C 00 00 00
+function	SquadSort_ByRatingAt05	0x14156a2b0	0x14156a2b0	48 89 5C 24 08 57 48 83 EC 20 48 8B FA C7 44 24 40 05 00 00 00
+function	SquadSort_ByRatingAt04	0x14156a310	0x14156a310	48 89 5C 24 08 57 48 83 EC 20 48 8B FA C7 44 24 40 04 00 00 00
+function	SquadSort_ByRatingOwn	0x14156a370	0x14156a370	48 89 5C 24 08 57 48 83 EC 20 48 8B FA C7 44 24 40 0D 00 00 00 48 8D 54 24 40 41 B8 02 00 00 00 E8 ?? ?? ?? ?? 41 B8 02 00 00 00 0F B6 D8 48 8D 54 24 40 C7 44 24 40 0D 00 00 00 48 8B CF E8 ?? ?? ?? ?? 0F B6 C0 3B D8 48 8B 5C 24 30 0F 97 C0
+function	SquadSort_ByRatingAt00	0x14156a3d0	0x14156a3d0	48 89 5C 24 08 57 48 83 EC 20 48 8B FA C7 44 24 40 00 00 00 00 48 8D 54 24 40
+function	SquadSort_ByRatingAt06	0x14156a430	0x14156a430	48 89 5C 24 08 57 48 83 EC 20 48 8B FA C7 44 24 40 06 00 00 00
+function	SquadSort_ByRatingAt02	0x14156a490	0x14156a490	48 89 5C 24 08 57 48 83 EC 20 48 8B FA C7 44 24 40 02 00 00 00
+function	SquadSort_ByRatingAt09	0x14156a4f0	0x14156a4f0	48 89 5C 24 08 57 48 83 EC 20 48 8B FA C7 44 24 40 09 00 00 00
+function	SquadSort_ByRatingAt08	0x14156a550	0x14156a550	48 89 5C 24 08 57 48 83 EC 20 48 8B FA C7 44 24 40 08 00 00 00
+function	SquadSort_ByRatingAt07	0x14156a5b0	0x14156a5b0	48 89 5C 24 08 57 48 83 EC 20 48 8B FA C7 44 24 40 07 00 00 00
+function	SquadSort_ByRatingAt03	0x14156a610	0x14156a610	48 89 5C 24 08 57 48 83 EC 20 48 8B FA C7 44 24 40 03 00 00 00
+function	SquadSort_ByRatingAt10	0x14156a670	0x14156a670	48 89 5C 24 08 57 48 83 EC 20 48 8B FA C7 44 24 40 0A 00 00 00
+function	SquadSort_ByRatingAt11	0x14156a6d0	0x14156a6d0	48 89 5C 24 08 57 48 83 EC 20 48 8B FA C7 44 24 40 0B 00 00 00
 function	MLUser_SquadMeter_Remove	0x14156b920	0x14156b920	40 53 48 83 EC 20 48 8B D9 8B 0D ?? ?? ?? ?? 85 C9 75 ?? 39 4B 04 0F 94 C0 84 C0 75 ?? EB ?? 0F B7 05 ?? ?? ?? ?? 66 39 03 75 ?? 39 4B 04 74 ?? E8 ?? ?? ?? ?? 48 8B D3
 function	MLSetup_RemapContracts	0x14156b980	0x14156b980	40 55 56 41 54 41 56 41 57 48 8B EC
 function	MLDay_Players_ClearStatusBits45	0x14156be90	0x14156be90	48 83 EC 28 E8 ?? ?? ?? ?? 4C 8B 40 48 33 C0 41 39 80 E8 BC D0 00
@@ -2624,6 +2640,8 @@ site	SortRelatedByValue_JunkLoad	0x144adf8fb	0x144adf8fb	2A 15 ?? ?? ?? ?? 8B 08
 #none	function	0x141571050	0x141571050	Renewal_OptionChanceKind1
 #none	function	0x1415719d0	0x1415719d0	Team_IsParentPairInLeague19or80
 #none	function	0x141571ba0	0x141571ba0	Team_IsReservePairInLeague19or80
+#none	function	0x1415724e0	0x1415724e0	ExhibitionSide_PickOldBoys
+#none	function	0x141573090	0x141573090	ExhibitionSide_PickWorldSelection
 #none	function	0x1415752c0	0x1415752c0	Sort_CalendarEvents
 #none	function	0x141577a60	0x144b22560	Calendar_IsAugustStart
 #none	function	0x141577aa0	0x141577aa0	Date_HasCalendarEvent

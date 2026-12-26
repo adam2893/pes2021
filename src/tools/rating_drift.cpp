@@ -76,9 +76,9 @@ int main(int argc, char** argv) {
         if (!w.dev[i].present) continue;
         const Player& pl = w.players[i];
         if (club[i] && pl.contract_month != 8) continue;
-        if (!club[i] && (pl.w13c & 0xF) == 3) continue;  // youth pool
+        if (!club[i] && in_youth_pool(pl)) continue;  // youth pool
         Cell& c = cell[club[i] ? 0 : 1][std::min(std::max(pl.age, 0), 45)];
-        const bool fl = pl.w13c >> 26 & 1;
+        const bool fl = ends_career(pl);
         const double r = rm::rating(w, i, tab);
         ++c.n; c.f += fl; (fl ? c.rf : c.ru) += r;
       }
@@ -89,9 +89,9 @@ int main(int argc, char** argv) {
         for (uint32_t i = 0; i < w.players.size(); ++i) {
           if (!w.dev[i].present) continue;
           const Player& pl = w.players[i];
-          if ((club[i] && pl.contract_month != 8) || (!club[i] && (pl.w13c & 0xF) == 3) || pl.age < 27) continue;
+          if ((club[i] && pl.contract_month != 8) || (!club[i] && in_youth_pool(pl)) || pl.age < 27) continue;
           const int r = rm::rating(w, i, tab), a = pl.age <= 29 ? 0 : pl.age <= 32 ? 1 : pl.age <= 35 ? 2 : 3, b = r <= 64 ? 0 : r >= 75 ? 6 : (r - 63) / 2;
-          ++bn[a][b]; bf[a][b] += pl.w13c >> 26 & 1;
+          ++bn[a][b]; bf[a][b] += ends_career(pl);
         }
         for (int a = 0; a < 4; ++a)
           for (int b = 0; b < 7; ++b) std::printf("%s\tbin.%s.%s.n\t%zu\n%s\tbin.%s.%s.flagged\t%zu\n", label.c_str(), ab[a], rb[b], bn[a][b], label.c_str(), ab[a], rb[b], bf[a][b]);

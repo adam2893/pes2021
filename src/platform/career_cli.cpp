@@ -23,7 +23,7 @@
 #include "ml/calendar.h"
 #include "ml/career.h"
 #include "ml/career_texts.h"
-#include "ml/career_values.h"
+#include "ml/career_view.h"
 #include "ml/date.h"
 #include "ml/deadline_day.h"
 #include "ml/manager_offers.h"
@@ -47,10 +47,10 @@ namespace pes::platform {
 namespace {
 
 using namespace pes::ml;
+using view::kNoTeam;
 
 constexpr const char* kPositions[] = {"GK", "CB", "LB", "RB", "DMF", "CMF", "LMF", "RMF", "AMF", "LWF", "RWF", "SS", "CF"};
 constexpr uint32_t kFar = 1u << 24 | 1u << 16 | 9999u;  // 1 January 9999
-constexpr uint32_t kNoTeam = 0xFFFFFFFFu;
 
 // A line that cannot be carried out: the text is the answer to the person who typed it.
 struct Refused : std::runtime_error { using std::runtime_error::runtime_error; };
@@ -309,7 +309,7 @@ class Program {
     switch (it->names) {
       case Names::Own: case Names::Others: case Names::Everyone:
         for (uint32_t i = 0; i < w.players.size(); ++i) {
-          if (w.players[i].id30 == 0 || !w.dev[i].present) continue;
+          if (!view::exists(w, i)) continue;
           const bool own = club() && w.players[i].team0 == club()->handle;
           if (it->names == Names::Everyone || own == (it->names == Names::Own)) complete_name(out, player(i), name);
         }
@@ -356,7 +356,7 @@ class Program {
     std::vector<uint32_t> own, others;
     const World& w = world();
     for (uint32_t i = 0; i < w.players.size(); ++i) {
-      if (w.players[i].id30 == 0 || !w.dev[i].present || fold_name(player(i)).find(want) == std::string::npos) continue;
+      if (!view::exists(w, i) || fold_name(player(i)).find(want) == std::string::npos) continue;
       (club() && w.players[i].team0 == club()->handle ? own : others).push_back(i);
     }
     own.insert(own.end(), others.begin(), others.end());
@@ -371,30 +371,19 @@ class Program {
     const bool digits = std::all_of(s.begin(), s.end(), [](unsigned char c) { return std::isdigit(c); });
     for (const Team& t : w.teams) {
       const std::string name = fold_name(names_->team(t.handle));
-      if (digits ? t.handle >> 14 == uint32_t(number(s, "club")) : name == fold_name(s)) return t.handle;
+      if (digits ? view::team_id(t.handle) == uint32_t(number(s, "club")) : name == fold_name(s)) return t.handle;
       if (!digits && name.find(fold_name(s)) != std::string::npos) found.push_back(t.handle);
     }
     if (found.size() == 1) return found[0];
     if (found.empty()) throw Refused("no club or national team is called \"" + s + "\"");
     std::string list;
-    for (size_t i = 0; i < found.size() && i < 12; ++i) list += "\n  " + std::to_string(found[i] >> 14) + "  " + names_->team(found[i]);
+    for (size_t i = 0; i < found.size() && i < 12; ++i) list += "\n  " + std::to_string(view::team_id(found[i])) + "  " + names_->team(found[i]);
     throw Refused("more than one team is called so; take the number:" + list);
-  }
-
-  // The competitions of the manager's club, the one with the most matches (his league) first.
-  std::vector<int> own_competitions() {
-    std::map<int, int> n;
-    for (const Match& m : world().matches)
-      if (club() && (m.home == club()->handle || m.away == club()->handle)) ++n[m.reg];
-    std::vector<int> out;
-    for (const auto& [reg, _] : n) out.push_back(reg);
-    std::stable_sort(out.begin(), out.end(), [&](int a, int b) { return n[a] > n[b]; });
-    return out;
   }
 
   int competition_arg(const std::string& s) {
     if (s.empty()) {
-      const auto own = own_competitions();
+      const auto own = view::club_competitions(world());
       if (own.empty()) throw Refused("your club plays in no competition; name one");
       return own[0];
     }
@@ -414,34 +403,22 @@ class Program {
 
   // ---- what is shown
 
+  static const char* position(view::Position p) { return kPositions[size_t(p)]; }
+
   std::string player_line(uint32_t i) {
-    const World& w = world();
-    const Player& p = w.players[i];
-    const int pos = w.dev[i].f[0];
+    const view::PlayerView p = view::player_view(world(), tables_, i);
     char b[200];
-    std::snprintf(b, sizeof b, "#%-6u %-3s %-24s age %2d  rating %2d  ", i, pos >= 0 && pos < 13 ? kPositions[pos] : "?", player(i).c_str(), p.age & 0xFF,
-                  offer_rating13(w, tables_, i));
-    return b + (p.team0 == kNoTeam ? std::string("no club") : names_->team(p.team0));
+    std::snprintf(b, sizeof b, "#%-6u %-3s %-24s age %2d  rating %2d  ", i, position(p.position), player(i).c_str(), p.age, p.rating);
+    return b + (p.team == kNoTeam ? std::string("no club") : names_->team(p.team));
   }
 
-  std::string match_line(const Match& m) {
-    const bool over = m.played || m.recorded;
+  std::string match_line(const view::MatchView& m) {
     char score[16] = "-";
-    if (over && m.home_goals >= 0) std::snprintf(score, sizeof score, "%d:%d", m.home_goals, m.away_goals);
+    if (m.goals) std::snprintf(score, sizeof score, "%d:%d", m.goals->home, m.goals->away);
     char b[240];
-    std::snprintf(b, sizeof b, "%s  %-26s %5s  %-26s %s", date_text(m.date).c_str(), names_->team(m.home).c_str(), score, names_->team(m.away).c_str(),
-                  names_->competition(m.reg).c_str());
+    std::snprintf(b, sizeof b, "%s  %-26s %5s  %-26s %s", date_text(m.day).c_str(), names_->team(m.home).c_str(), score, names_->team(m.away).c_str(),
+                  names_->competition(m.competition).c_str());
     return b;
-  }
-
-  std::vector<const Match*> own_matches(bool over) {
-    std::vector<const Match*> out;
-    for (const Match& m : world().matches)
-      if (((m.home == world().manager_club || m.away == world().manager_club) || (world().national_job != kNoTeam && (m.home == world().national_job || m.away == world().national_job))) &&
-          (m.played || m.recorded) == over)
-        out.push_back(&m);
-    std::stable_sort(out.begin(), out.end(), [](const Match* a, const Match* b) { return day_number(a->date) < day_number(b->date); });
-    return out;
   }
 
   // The career keeps a message only for the stop that shows it; the mail of this session stays readable here.
@@ -458,79 +435,59 @@ class Program {
   }
   static std::vector<uint64_t> players_of(const Mail& m) {
     std::vector<uint64_t> out;
-    for (const uint64_t p : m.players) if (p >> 32) out.push_back(p);
+    for (const uint64_t p : m.players) if (view::player_of(p)) out.push_back(p);
     return out;
   }
 
   // ---- talks: list 0 purchases "b1", list 1 sales "s1", list 2 renewals "r1"
 
   static constexpr const char* kLists = "bsr";
-  struct Talk { size_t list = 0, slot = 0; };
-
-  Talk talk_arg(const Line& l) {
+  view::TalkView talk_arg(const Line& l) {
     const std::string s = l.words.empty() ? "" : lower(l.words[0]);
     const char* at = s.empty() ? nullptr : std::strchr(kLists, s[0]);
     if (!at || s.size() < 2) throw Refused("which talks? their number in \"offers\", such as b1, s1 or r1");
-    Talk t{size_t(at - kLists), 0};
+    const auto kind = view::TalkKind(at - kLists);
     const int64_t n = number(s.substr(1), "talks");
-    if (n < 1 || n > int64_t(world().deals.lists[t.list].size())) throw Refused("there are no talks " + s);
-    t.slot = size_t(n - 1);
-    return t;
+    if (n < 1 || n > int64_t(world().deals.lists[size_t(kind)].size())) throw Refused("there are no talks " + s);
+    return view::talk_view(world(), kind, size_t(n - 1));
   }
 
-  struct Term { const Contract* contract; const Round* round; };
-  std::vector<Term> last_terms(const TrackerSlot& s) {
-    std::vector<Term> out;
-    for (const Negotiation& n : s.negotiations)
-      if (!n.rounds.empty())
-        if (const Contract* c = find_contract(world().deals.station, n.rounds.back().contract)) out.push_back({c, &n.rounds.back()});
-    return out;
-  }
-
-  // What the original's menu lets him accept: terms the other side has agreed to or has put forward itself. The command does not look (static, probable).
-  static bool acceptable(const std::vector<Term>& all, size_t list) {
-    const uint8_t own_round = list == 1 ? 2 : 1;
-    return !all.empty() && std::all_of(all.begin(), all.end(), [&](const Term& x) { return x.contract->status == 3 || (x.contract->status == 1 && x.round->kind != own_round); });
-  }
-
-  std::string terms(const Contract& c) {
+  std::string terms(const view::TalkView::Terms& c) {
     std::string s;
-    if (c.kind == kContractTeam) {
-      s = is_invalid_date(c.loan_date) ? "fee " + money_text(c.fee) : "loan until " + date_text(c.loan_date) + ", fee " + money_text(c.fee);
-      for (const uint64_t m : c.members) s += ", with " + player(uint32_t(m & 0xFFFF)) + " in exchange";
-      if (c.buyout) s += ", option to buy for " + money_text(c.buyout->value);
-      if (c.resell) s += ", share of a resale " + std::to_string(c.resell->value);
+    if (!c.personal) {
+      s = c.loan_until ? "loan until " + date_text(c.loan_until) + ", fee " + money_text(c.fee) : "fee " + money_text(c.fee);
+      for (const uint32_t p : c.exchange) s += ", with " + player(p) + " in exchange";
+      if (c.option_to_buy) s += ", option to buy for " + money_text(*c.option_to_buy);
+      if (c.resale_share) s += ", share of a resale " + std::to_string(*c.resale_share);
       return s;
     }
-    s = "contract until " + date_text(c.end) + ", salary " + money_text(c.wage);
+    s = "contract until " + date_text(c.contract_until) + ", salary " + money_text(c.salary);
     static constexpr const char* kBonus[] = {"appearance", "win", "goal", "clean sheet"};
-    for (size_t k = 0; k < 4; ++k) if (c.options[k]) s += std::string(", ") + kBonus[k] + " bonus " + money_text(c.options[k]);
-    if (c.offer_value) s += ", release fee " + money_text(c.offer_value);
+    for (size_t k = 0; k < 4; ++k) if (c.bonuses[k]) s += std::string(", ") + kBonus[k] + " bonus " + money_text(c.bonuses[k]);
+    if (c.release_fee) s += ", release fee " + money_text(c.release_fee);
     return s;
   }
 
-  void show_talk(size_t list, size_t slot) {
-    const TrackerSlot& s = world().deals.lists[list][slot];
-    const auto subject = slot_subject(world().deals.station, s);
-    const uint8_t own_round = list == 1 ? 2 : 1;
-    const auto all = last_terms(s);
-    uint32_t until = kDateInvalid, from = kDateInvalid;
-    bool refused = false, agreed = true, final = true, mine = false, counter = false;
-    for (const auto& [c, round] : all) {
-      final = final && c->status >= 4;
-      if (!is_invalid_date(c->status_date)) from = c->status_date;
-      refused = refused || c->status == 2;
-      agreed = agreed && c->status >= 3;
-      if (c->status == 1) { (round->kind != own_round ? counter : mine) = true; until = round->date_b; }
-    }
-    const std::string state = all.empty() ? "over" : final ? "settled" + (is_invalid_date(from) ? "" : ", from " + date_text(from)) : refused ? "refused: \"counter\" or \"end\"" : agreed && list != 1 ? "agreed: \"accept\" makes it final" : agreed ? "accepted" :
-                              mine ? "your offer waits for an answer" : counter ? std::string(list == 1 ? "an offer for him" : "a counter-offer") + ": \"accept\", \"counter\" or \"end\"" : "open";
-    std::printf("  %c%zu  %s: %s%s\n", kLists[list], slot + 1, subject ? player(*subject).c_str() : "?", state.c_str(),
-                !is_invalid_date(until) ? (" (until " + date_text(until) + ")").c_str() : "");
-    for (const auto& [c, round] : all) {
-      const uint32_t other = list == 1 ? c->buyer : c->kind == kContractTeam ? uint32_t(c->subject) : kNoTeam;
-      const char* says = c->status == 2 ? "says no to " : c->status >= 3 ? "agrees to " : round->kind == own_round ? "" : list == 1 ? "offers " : "wants ";
-      std::printf("        %s: %s%s\n", other != kNoTeam ? names_->team(other).c_str() : "the player", says, terms(*c).c_str());
+  void show_talk(const view::TalkView& t) {
+    const bool sale = t.kind == view::TalkKind::Sale;
+    const auto state = [&]() -> std::string {
+      switch (t.state) {
+        case view::TalkState::Over: return "over";
+        case view::TalkState::Settled: return "settled" + (t.from ? ", from " + date_text(t.from) : "");
+        case view::TalkState::Refused: return "refused: \"counter\" or \"end\"";
+        case view::TalkState::Agreed: return sale ? "accepted" : "agreed: \"accept\" makes it final";
+        case view::TalkState::WaitsForAnswer: return "your offer waits for an answer";
+        case view::TalkState::WaitsForManager: return std::string(sale ? "an offer for him" : "a counter-offer") + ": \"accept\", \"counter\" or \"end\"";
+        case view::TalkState::Open: break;
+      }
+      return "open";
+    }();
+    std::printf("  %c%zu  %s: %s%s\n", kLists[size_t(t.kind)], t.slot + 1, t.player ? player(*t.player).c_str() : "?", state.c_str(),
+                t.until ? (" (until " + date_text(t.until) + ")").c_str() : "");
+    for (const auto& x : t.terms) {
+      using Says = view::TalkView::Terms::Says;
+      const char* says = x.says == Says::Refuses ? "says no to " : x.says == Says::Agrees ? "agrees to " : x.says == Says::Own ? "" : sale ? "offers " : "wants ";
+      std::printf("        %s: %s%s\n", x.other != kNoTeam ? names_->team(x.other).c_str() : "the player", says, terms(x).c_str());
     }
   }
 
@@ -562,43 +519,40 @@ class Program {
     if (w.deadline_hours) std::printf("Transfer deadline day: %u hours are left. Offers and answers take hours; \"next\" ends the day.\n", w.deadline_hours);
   }
 
-  std::set<std::pair<size_t, uint32_t>> talks() {
-    std::set<std::pair<size_t, uint32_t>> out;
-    for (size_t l = 0; l < 3; ++l)
-      for (const TrackerSlot& s : world().deals.lists[l])
-        if (const auto subject = slot_subject(world().deals.station, s)) out.insert({l, *subject});
+  std::vector<view::TalkView> all_talks() {
+    std::vector<view::TalkView> out;
+    for (const auto kind : {view::TalkKind::Purchase, view::TalkKind::Sale, view::TalkKind::Renewal})
+      for (auto& t : view::talks(world(), kind)) out.push_back(std::move(t));
     return out;
   }
 
-  void forget_talks() {
-    seen_.clear();
-    for (const Contract& c : world().deals.station.contracts) seen_[{c.id, c.serial}] = c.status;
-    talks_ = talks();
+  void remember_talks(const std::vector<view::TalkView>& all) {
+    seen_.clear(), talks_.clear();
+    for (const view::TalkView& t : all) {
+      for (const auto& x : t.terms) seen_.insert(x.mark);
+      if (t.player) talks_.insert({t.kind, *t.player});
+    }
   }
 
   // The talks in which the other side has moved since the last look, and those that are gone.
   bool new_answers(bool show) {
     bool any = false;
-    for (size_t l = 0; l < 3; ++l)
-      for (size_t s = 0; s < world().deals.lists[l].size(); ++s) {
-        bool fresh = false;
-        for (const auto& [c, round] : last_terms(world().deals.lists[l][s])) {
-          const auto it = seen_.find({c->id, c->serial});
-          fresh = fresh || it == seen_.end() || it->second != c->status;
-        }
-        if (fresh && show) show_talk(l, s);
-        any = any || fresh;
-      }
-    const auto open = talks();
-    for (const auto& talk : talks_)
-      if (show && !open.count(talk)) std::printf("  The talks about %s are over.\n", player(talk.second).c_str());
-    forget_talks();
+    const auto all = all_talks();
+    for (const view::TalkView& t : all) {
+      const bool fresh = std::any_of(t.terms.begin(), t.terms.end(), [&](const auto& x) { return !seen_.count(x.mark); });
+      if (fresh && show) show_talk(t);
+      any = any || fresh;
+    }
+    const auto before = talks_;
+    remember_talks(all);
+    for (const auto& talk : before)
+      if (show && !talks_.count(talk)) std::printf("  The talks about %s are over.\n", player(talk.second).c_str());
     return any;
   }
 
   // One step; false when nothing moved.
   bool step(uint32_t until) {
-    const uint32_t from = world().date;
+    const view::Day from = view::day_of(world().date);
     const std::vector<World::Message> before = world().messages;
     const uint32_t post = world().manager_club;
     const RunReport r = career_next(career_, tables_, until, [&](const RunEvent& e, const World&, const pes::competition::Xorshift128&) {
@@ -608,8 +562,8 @@ class Program {
     if (r.steps == 0) return false;
     unsaved_ = true;
     std::printf("\n%s\n", date_text(world().date).c_str());
-    for (const Match* m : own_matches(true))
-      if (day_number(m->date) >= day_number(from) && day_number(m->date) < day_number(world().date)) std::printf("  %s\n", match_line(*m).c_str());
+    for (const view::MatchView& m : view::manager_matches(world(), true))
+      if (m.day >= from && m.day < view::day_of(world().date)) std::printf("  %s\n", match_line(m).c_str());
     take_mail(before, true);
     if (world().manager_club != post) std::printf("  You now manage %s.\n", names_->team(world().manager_club).c_str());
     scenes();
@@ -735,7 +689,7 @@ class Program {
     letters_.clear();
     take_mail({}, false);
     career_loaded(world(), tables_, played_options(career_));  // before any command can change what the clubs' agents know of the players
-    forget_talks();
+    remember_talks(all_talks());
     status({});
     scenes();
     waits();
@@ -834,61 +788,49 @@ class Program {
 
   void status(const Line&) {
     const World& w = world();
-    std::printf("%s  %s, manager of %s\n", date_text(w.date).c_str(), manager_.c_str(), names_->team(w.manager_club).c_str());
-    if (w.national_job != kNoTeam) std::printf("  and of %s\n", names_->team(w.national_job).c_str());
+    const view::ManagerView m = view::manager_view(w);
+    std::printf("%s  %s, manager of %s\n", date_text(w.date).c_str(), manager_.c_str(), names_->team(m.club).c_str());
+    if (m.nation != kNoTeam) std::printf("  and of %s\n", names_->team(m.nation).c_str());
     if (!club()) return;
-    const auto own = own_competitions();
-    if (!own.empty()) {
-      const int place = competition_place(w, own[0], club()->handle);
-      std::printf("  %s%s\n", names_->competition(own[0]).c_str(), place >= 1 && place < kNoPlace ? (", place " + std::to_string(place)).c_str() : "");
-    }
-    std::printf("  transfer budget %s, salaries: %s free of %s\n", money_text(w.finance.transfer).c_str(), money_text(wage_headroom(w)).c_str(), money_text(w.finance.wage).c_str());
-    std::printf("  squad %zu players, transfer window %s, talks %zu\n", club()->roster.size(), window_open() ? "open" : "closed",
-                w.deals.lists[0].size() + w.deals.lists[1].size() + w.deals.lists[2].size());
-    const auto ahead = own_matches(false);
-    if (!ahead.empty()) std::printf("  next match: %s\n", match_line(*ahead.front()).c_str());
-  }
-
-  bool window_open() {
-    std::vector<std::string> issues;
-    return pes::scout::DayCalendar(world(), false, issues).window_open(world().date);
+    if (m.league) std::printf("  %s%s\n", names_->competition(*m.league).c_str(), m.place ? (", place " + std::to_string(*m.place)).c_str() : "");
+    const view::FinanceView f = view::finance_view(w);
+    std::printf("  transfer budget %s, salaries: %s free of %s\n", money_text(f.transfer_budget).c_str(), money_text(f.salary_free).c_str(), money_text(f.salary_budget).c_str());
+    std::printf("  squad %zu players, transfer window %s, talks %zu\n", club()->roster.size(), view::calendar_view(w).transfer_window ? "open" : "closed", all_talks().size());
+    const auto ahead = view::manager_matches(w, false);
+    if (!ahead.empty()) std::printf("  next match: %s\n", match_line(ahead.front()).c_str());
   }
 
   void squad(const Line& l) {
     const World& w = world();
     const Team* t = l.words.empty() ? club() : w.team_of(club_arg(l.text()));
     if (!t) throw Refused("you have no club; name one");
-    std::vector<uint32_t> men = t->roster;
-    std::stable_sort(men.begin(), men.end(), [&](uint32_t a, uint32_t b) { return w.dev[a].f[0] < w.dev[b].f[0]; });
+    const auto men = view::squad_view(w, tables_, t->handle);
     std::printf("%s, %zu players\n  number  pos name                     age rating cond stamina morale       salary  contract\n", names_->team(t->handle).c_str(), men.size());
-    for (const uint32_t i : men) {
-      const Player& p = w.players[i];
-      const int pos = w.dev[i].f[0];
+    for (const view::PlayerView& p : men) {
       std::string notes;
-      if (p.days_out) notes += "  injured " + std::to_string(p.days_out) + " days";
-      if (on_loan(p)) notes += "  on loan from " + names_->team(p.loan_owner) + " until " + date_text(p.loan_end);
-      if (p.f14a & 2) notes += "  transfer list";
-      if (p.f14a & 4) notes += "  loan list";
-      if (p.w13c >> 26 & 1) notes += "  retires";
-      std::printf("  #%-6u %-3s %-24s %3d %6d %4d %7d %6d %12s  %s%s\n", i, pos >= 0 && pos < 13 ? kPositions[pos] : "?", player(i).c_str(), p.age & 0xFF,
-                  offer_rating13(w, tables_, i), p.cond, p.stamina, p.morale, money_text(p.wage).c_str(), date_text(contract_date(p)).c_str(), notes.c_str());
+      if (p.days_injured) notes += "  injured " + std::to_string(p.days_injured) + " days";
+      if (p.loan) notes += "  on loan from " + names_->team(p.loan->owner) + " until " + date_text(p.loan->until);
+      if (p.on_transfer_list) notes += "  transfer list";
+      if (p.on_loan_list) notes += "  loan list";
+      if (p.ends_career) notes += "  retires";
+      std::printf("  #%-6u %-3s %-24s %3d %6d %4d %7d %6d %12s  %s%s\n", p.player, position(p.position), player(p.player).c_str(), p.age, p.rating, p.condition, p.stamina,
+                  p.morale, money_text(p.salary).c_str(), date_text(p.contract_until).c_str(), notes.c_str());
     }
     if (l.words.empty())
-      for (const ContractRef& r : w.deals.loaned_out)
-        if (const Contract* c = find_contract(w.deals.station, r.id); c && c->serial == r.serial)
-          std::printf("  lent: %s to %s until %s\n", player(c->player).c_str(), names_->team(c->buyer).c_str(), date_text(c->loan_date).c_str());
+      for (const view::LentView& v : view::lent_view(w))
+        std::printf("  lent: %s to %s until %s\n", player(v.player).c_str(), names_->team(v.to).c_str(), date_text(v.until).c_str());
   }
 
   void show_player(const Line& l) {
     const uint32_t i = player_arg(l.text());
     const World& w = world();
-    const Player& p = w.players[i];
+    const view::PlayerView p = view::player_view(w, tables_, i);
     std::printf("  %s\n", player_line(i).c_str());
-    std::printf("  value %s, salary %s, contract until %s%s\n", money_text(record_value(w, tables_.rating, i)).c_str(), money_text(p.wage).c_str(),
-                date_text(contract_date(p)).c_str(), on_loan(p) ? (", on loan from " + names_->team(p.loan_owner) + " until " + date_text(p.loan_end)).c_str() : "");
-    std::printf("  condition %d of 4, stamina %d, morale %d%s%s\n", p.cond, p.stamina, p.morale, p.days_out ? ", injured for " : "",
-                p.days_out ? (std::to_string(p.days_out) + " days").c_str() : "");
-    if (const World::TrainingEntry* e = find_training_entry(w, i); e && club() && p.team0 == club()->handle) {
+    std::printf("  value %s, salary %s, contract until %s%s\n", money_text(p.value).c_str(), money_text(p.salary).c_str(), date_text(p.contract_until).c_str(),
+                p.loan ? (", on loan from " + names_->team(p.loan->owner) + " until " + date_text(p.loan->until)).c_str() : "");
+    std::printf("  condition %d of 4, stamina %d, morale %d%s%s\n", p.condition, p.stamina, p.morale, p.days_injured ? ", injured for " : "",
+                p.days_injured ? (std::to_string(p.days_injured) + " days").c_str() : "");
+    if (const World::TrainingEntry* e = find_training_entry(w, i); e && club() && p.team == club()->handle) {
       std::string points;
       if (e->kind == kFocusedTraining)
         for (int a = 0; a < 7; ++a) if (e->weights[size_t(a)]) points += ", " + text({training_area_text(a), {}}) + " " + std::to_string(e->weights[size_t(a)]);
@@ -896,8 +838,10 @@ class Program {
                   e->skill != kNoSkill ? (", learns " + field(e->skill)).c_str() : "");
     }
     std::string abilities, skills;
-    for (int f = 14; f < 42; ++f) abilities += (abilities.empty() ? "" : (f - 14) % 6 ? ", " : ",\n             ") + field(f) + " " + std::to_string(w.dev[i].f[size_t(f)]);
-    for (int f = 60; f < kNoSkill; ++f) if (w.dev[i].f[size_t(f)]) skills += (skills.empty() ? "" : ", ") + field(f);
+    const int first = int(view::kFirstAbility);
+    for (int f = first; f <= int(view::kLastAbility); ++f)
+      abilities += (f == first ? "" : (f - first) % 6 ? ", " : ",\n             ") + field(f) + " " + std::to_string(p.fields[size_t(f)]);
+    for (int f = int(view::Field::FirstComputerStyle); f < kNoSkill; ++f) if (p.fields[size_t(f)]) skills += (skills.empty() ? "" : ", ") + field(f);
     std::printf("  abilities: %s\n  skills: %s\n", abilities.c_str(), skills.empty() ? "none" : skills.c_str());
   }
 
@@ -920,20 +864,20 @@ class Program {
   }
 
   void competitions(const Line&) {
-    for (const int reg : own_competitions()) std::printf("  %-6d %s\n", reg, names_->competition(reg).c_str());
+    for (const int reg : view::club_competitions(world())) std::printf("  %-6d %s\n", reg, names_->competition(reg).c_str());
   }
 
   void fixtures(const Line& l) {
     const size_t n = l.words.empty() ? 10 : size_t(std::max<int64_t>(1, number(l.words[0], "matches")));
-    const auto all = own_matches(false);
-    for (size_t i = 0; i < all.size() && i < n; ++i) std::printf("  %s\n", match_line(*all[i]).c_str());
+    const auto all = view::manager_matches(world(), false);
+    for (size_t i = 0; i < all.size() && i < n; ++i) std::printf("  %s\n", match_line(all[i]).c_str());
     if (all.empty()) std::printf("  none\n");
   }
 
   void results(const Line& l) {
     const size_t n = l.words.empty() ? 10 : size_t(std::max<int64_t>(1, number(l.words[0], "matches")));
-    const auto all = own_matches(true);
-    for (size_t i = all.size() > n ? all.size() - n : 0; i < all.size(); ++i) std::printf("  %s\n", match_line(*all[i]).c_str());
+    const auto all = view::manager_matches(world(), true);
+    for (size_t i = all.size() > n ? all.size() - n : 0; i < all.size(); ++i) std::printf("  %s\n", match_line(all[i]).c_str());
     if (all.empty()) std::printf("  none\n");
   }
 
@@ -950,36 +894,32 @@ class Program {
   }
 
   void finances(const Line&) {
-    const World& w = world();
-    const auto& f = w.finance;
-    std::printf("  transfer budget %s\n  salary budget   %s, of it free %s\n  followers       %u\n", money_text(f.transfer).c_str(), money_text(f.wage).c_str(),
-                money_text(wage_headroom(w)).c_str(), w.followers.total);
-    for (const auto& e : f.entries)
-      if (e.reg >= 0) std::printf("  %-32s prize %s, bonuses %s, gate %s\n", names_->competition(e.reg).c_str(), money_text(e.prize).c_str(), money_text(e.bonus).c_str(), money_text(e.gate).c_str());
-    for (const auto& e : f.ledger)
-      if (e.ref >> 32) std::printf("  transfer: %s %s\n", player(uint32_t(e.ref & 0xFFFF)).c_str(), money_text(e.amount).c_str());
+    const view::FinanceView f = view::finance_view(world());
+    std::printf("  transfer budget %s\n  salary budget   %s, of it free %s\n  followers       %u\n", money_text(f.transfer_budget).c_str(), money_text(f.salary_budget).c_str(),
+                money_text(f.salary_free).c_str(), f.followers);
+    for (const auto& c : f.competitions)
+      std::printf("  %-32s prize %s, bonuses %s, gate %s\n", names_->competition(c.competition).c_str(), money_text(c.prize).c_str(), money_text(c.bonuses).c_str(), money_text(c.gate).c_str());
+    for (const auto& t : f.transfers) std::printf("  transfer: %s %s\n", player(t.player).c_str(), money_text(t.amount).c_str());
   }
 
   void objectives(const Line&) {
     static constexpr const char* kStates[] = {"", "open", "reached", "missed"};
-    const World& w = world();
-    bool any = false;
-    for (size_t id = 0; id < objective_classes().judge.size(); ++id) {
-      const OwnerObjective& o = w.objectives[id];
-      if (o.state < 1 || o.state > 3) continue;
-      any = true;
-      const char* name = objective_classes().judge[id].name;
-      std::printf("  %-8s %s%s\n", kStates[o.state], name ? name : ("objective " + std::to_string(id)).c_str(), o.reg != 0xFFFF ? (", " + names_->competition(o.reg)).c_str() : "");
+    const auto all = view::objectives_view(world());
+    for (const view::ObjectiveView& o : all) {
+      const char* name = objective_classes().judge[size_t(o.objective)].name;
+      std::printf("  %-8s %s%s\n", kStates[int(o.state)], name ? name : ("objective " + std::to_string(o.objective)).c_str(),
+                  o.competition ? (", " + names_->competition(*o.competition)).c_str() : "");
     }
-    if (!any) std::printf("  none\n");
+    if (all.empty()) std::printf("  none\n");
   }
 
   void offers(const Line&) {
     static constexpr const char* kTitles[] = {"Players you want to sign", "Offers for your players", "Renewals"};
     for (size_t l = 0; l < 3; ++l) {
       std::printf("%s\n", kTitles[l]);
-      if (world().deals.lists[l].empty()) std::printf("  none\n");
-      for (size_t s = 0; s < world().deals.lists[l].size(); ++s) show_talk(l, s);
+      const auto all = view::talks(world(), view::TalkKind(l));
+      if (all.empty()) std::printf("  none\n");
+      for (const view::TalkView& t : all) show_talk(t);
     }
   }
 
@@ -1012,49 +952,49 @@ class Program {
   }
 
   void accept(const Line& l) {
-    const Talk t = talk_arg(l);
-    const auto lasts = last_terms(world().deals.lists[t.list][t.slot]);
-    if (lasts.empty()) throw Refused("these talks are over");
-    if (!acceptable(lasts, t.list)) throw Refused(std::all_of(lasts.begin(), lasts.end(), [](const Term& x) { return x.contract->status >= 4; }) ? "that is settled already" : "the other side has not agreed; \"offers\" shows what it says");
+    const view::TalkView t = talk_arg(l);
+    if (t.state == view::TalkState::Over) throw Refused("these talks are over");
+    if (!t.can_accept) throw Refused(t.state == view::TalkState::Settled ? "that is settled already" : "the other side has not agreed; \"offers\" shows what it says");
     UserCommand c;
-    c.id = t.list == 0 ? kCmdAcceptPurchase : t.list == 1 ? kCmdAcceptOffer : kCmdAcceptRenewal;
-    c.contract_a = lasts[0].contract->id;
-    c.contract_b = lasts.size() > 1 ? lasts[1].contract->id : kNoContract;
+    c.id = t.kind == view::TalkKind::Purchase ? kCmdAcceptPurchase : t.kind == view::TalkKind::Sale ? kCmdAcceptOffer : kCmdAcceptRenewal;
+    c.contract_a = t.terms[0].contract;
+    c.contract_b = t.terms.size() > 1 ? t.terms[1].contract : kNoContract;
     c.slot = uint32_t(t.slot);
     command(c);
   }
 
   // The terms a person may set, by the words of "counter" and "renew".
-  void contract_terms(const Line& l, std::optional<int32_t>& wage, std::optional<uint32_t>& end, std::optional<std::array<int32_t, 4>>& bonus, const Contract* now) {
+  void contract_terms(const Line& l, std::optional<int32_t>& wage, std::optional<uint32_t>& end, std::optional<std::array<int32_t, 4>>& bonus, const view::TalkView::Terms* now) {
     if (const std::string* v = l.option("salary")) wage = money(*v, "salary");
     if (const std::string* v = l.option("until")) end = date_of(*v);
     static constexpr const char* kKeys[] = {"appearance", "win", "goal", "cleansheet"};
     for (size_t k = 0; k < 4; ++k)
       if (const std::string* v = l.option(kKeys[k])) {
-        if (!bonus) bonus = now ? now->options : std::array<int32_t, 4>{};
+        if (!bonus) {
+          bonus.emplace();
+          if (now) std::copy(now->bonuses.begin(), now->bonuses.end(), bonus->begin());
+        }
         (*bonus)[k] = money(*v, kKeys[k]);
       }
   }
 
   void counter(const Line& l) {
-    const Talk t = talk_arg(l);
+    const view::TalkView t = talk_arg(l);
     ReOffer o;
-    o.list = int(t.list);
+    o.list = int(t.kind);
     o.slot = t.slot;
-    const auto lasts = last_terms(world().deals.lists[t.list][t.slot]);
-    const Contract* own = nullptr;
-    for (const auto& [c, round] : lasts) if (c->kind == kContractPlayer) own = c;
+    const view::TalkView::Terms* own = nullptr;
+    for (const auto& x : t.terms) if (x.personal) own = &x;
     contract_terms(l, o.wage, o.end, o.options, own);
     if (const std::string* v = l.option("fee")) o.fee = money(*v, "fee");
     if (const std::string* v = l.option("release")) o.offer_value = money(*v, "release");
     if (const std::string* v = l.option("exchange")) o.exchange = *v == "none" ? kNoExchange : player_arg(*v, true);
     if (const std::string* v = l.option("option")) { o.buyout = *v != "no"; if (*v != "no" && *v != "yes") o.buyout_value = money(*v, "option"); }
     if (const std::string* v = l.option("option-salary")) o.buyout_wage = money(*v, "option-salary");
-    const int id = t.list == 2 ? kCmdRenewalReOffer : kCmdReOffer;
-    const auto subject = slot_subject(world().deals.station, world().deals.lists[t.list][t.slot]);
-    if (!subject) throw Refused("these talks are over");
-    const PrecheckResult pre = offer_precheck(world(), tables_, id, *subject, world().deals.lists[t.list][t.slot]);
-    if (pre.kind != PrecheckResult::Kind::Allowed) refuse(id, *subject, pre);
+    const int id = t.kind == view::TalkKind::Renewal ? kCmdRenewalReOffer : kCmdReOffer;
+    if (!t.player) throw Refused("these talks are over");
+    const PrecheckResult pre = offer_precheck(world(), tables_, id, *t.player, world().deals.lists[size_t(t.kind)][t.slot]);
+    if (pre.kind != PrecheckResult::Kind::Allowed) refuse(id, *t.player, pre);
     const OfferReport r = run_user_reoffer(world(), tables_, o, nullptr, &career_.rng);
     if (r.result != OfferReport::Result::Done) throw Refused(reason(r.issues));
     std::printf("Your offer is on its way.\n");
@@ -1062,11 +1002,11 @@ class Program {
   }
 
   void end(const Line& l) {
-    const Talk t = talk_arg(l);
-    const CommandReport r = end_negotiations(world(), t.list, t.slot);
+    const view::TalkView t = talk_arg(l);
+    const CommandReport r = end_negotiations(world(), size_t(t.kind), t.slot);
     if (r.result != CommandResult::Done) throw Refused(reason(r.issues));
     unsaved_ = true;
-    forget_talks();
+    remember_talks(all_talks());
     std::printf("The talks are over.\n");
   }
 
@@ -1088,12 +1028,12 @@ class Program {
   }
 
   void refuse_talks(const Line& l) {
-    const Talk t = talk_arg(l);
-    if (t.list != 2) throw Refused("\"refuse\" is for renewals (r1); \"end\" closes other talks");
+    const view::TalkView t = talk_arg(l);
+    if (t.kind != view::TalkKind::Renewal) throw Refused("\"refuse\" is for renewals (r1); \"end\" closes other talks");
     const CommandReport r = refuse_renewal(world(), t.slot);
     if (r.result != CommandResult::Done) throw Refused(reason(r.issues));
     unsaved_ = true;
-    forget_talks();
+    remember_talks(all_talks());
     std::printf("His contract will not be renewed.\n");
   }
 
@@ -1152,14 +1092,14 @@ class Program {
                                            "europe", "brazil", "argentina", "chile", "colombia", "southamerica", "", "centralamerica", "china", "thailand", "asia", "africa"};
 
   void scouts(const Line&) {
-    if (!world().scout) throw Refused("this career has no scouts");
-    for (size_t k = 0; k < 3; ++k) {
-      const pes::scout::ScoutRecord& r = world().scout->records[k];
-      const uint32_t area = r.flags & 0xFF;
-      std::printf("  scout %zu %s  group=%s position=%s area=%s by=%s budget=%s\n", k + 1, uint8_t(r.w1c) ? "on " : "off", r.kind < 6 ? kGroups[r.kind] : "?",
-                  r.position < 13 ? kPositions[r.position] : "any", area < std::size(kRegions) ? kRegions[area] : "?", r.mode < 6 ? kModes[r.mode] : "?",
-                  r.flags & 0x300 ? "keep" : "ignore");
-      for (const auto& e : r.slots) if (pes::scout::ref_valid(e.ref)) std::printf("     found %s  %s\n", date_text(e.date).c_str(), player_line(uint32_t(e.ref & 0xFFFF)).c_str());
+    const auto all = view::scouts_view(world());
+    if (all.empty()) throw Refused("this career has no scouts");
+    for (size_t k = 0; k < all.size(); ++k) {
+      const view::ScoutView& v = all[k];
+      std::printf("  scout %zu %s  group=%s position=%s area=%s by=%s budget=%s\n", k + 1, v.active ? "on " : "off", v.group < 6 ? kGroups[v.group] : "?",
+                  v.position < 13 ? kPositions[v.position] : "any", v.region < std::size(kRegions) ? kRegions[v.region] : "?", v.mode < 6 ? kModes[v.mode] : "?",
+                  v.keeps_limits ? "keep" : "ignore");
+      for (const auto& f : v.found) std::printf("     found %s  %s\n", date_text(f.day).c_str(), player_line(f.player).c_str());
     }
   }
 
@@ -1210,7 +1150,8 @@ class Program {
     const uint32_t i = player_arg(who, true);
     if (!find_training_entry(world(), i) || world().players[i].team0 != club()->handle) throw Refused("he does not train with you");
     if (!chosen) {
-      for (int f = 60; f < kNoSkill; ++f) if (!world().dev[i].f[size_t(f)]) std::printf("  %3d  %s\n", f, field(f).c_str());
+      const auto now = view::player_view(world(), tables_, i).fields;
+      for (int f = int(view::Field::FirstComputerStyle); f < kNoSkill; ++f) if (!now[size_t(f)]) std::printf("  %3d  %s\n", f, field(f).c_str());
       return;
     }
     if (!set_skill_training(world(), i, number_of ? int(number(what, "skill")) : kNoSkill)) throw Refused("no such skill, or he has it already");
@@ -1219,13 +1160,11 @@ class Program {
   }
 
   void jobs(const Line&) {
-    const ManagerOffers& o = world().manager_offers;
-    for (const auto* list : {&o.clubs, &o.nations})
-      for (const PostOffer& p : *list)
-        std::printf("  %-6u %-26s until %s%s\n", p.team >> 14, names_->team(p.team).c_str(), date_text(p.answer_by).c_str(),
-                    p.team == o.chosen_club || p.team == o.chosen_nation ? "  chosen" : "");
-    if (o.clubs.empty() && o.nations.empty()) std::printf("  no offers\n");
-    if (o.request) std::printf("  you asked %s; the answer comes on %s\n", names_->team(o.request->club).c_str(), date_text(o.request->answer_on).c_str());
+    const view::PostsView v = view::posts_view(world());
+    for (const auto& o : v.offers)
+      std::printf("  %-6u %-26s until %s%s\n", view::team_id(o.team), names_->team(o.team).c_str(), date_text(o.until).c_str(), o.chosen ? "  chosen" : "");
+    if (v.offers.empty()) std::printf("  no offers\n");
+    if (v.request) std::printf("  you asked %s; the answer comes on %s\n", names_->team(v.request->club).c_str(), date_text(v.request->answer_on).c_str());
   }
 
   void take(const Line& l) {
@@ -1282,9 +1221,9 @@ class Program {
   std::string manager_;
   bool open_ = false, unsaved_ = false, done_ = false;
   int slot_ = 1, scene_ = -1, failed_checks_ = 0;
-  std::map<std::pair<uint16_t, uint32_t>, uint8_t> seen_;  // contracts of the talks and their status at the last look
+  std::set<uint64_t> seen_;                                      // the offers and answers shown at the last look (TalkView::Terms::mark)
   std::vector<Letter> letters_;                               // the newest first
-  std::set<std::pair<size_t, uint32_t>> talks_;               // the talks open then, by list and player
+  std::set<std::pair<view::TalkKind, uint32_t>> talks_;          // the talks open then, by kind and player
   std::set<std::string> unported_;                         // parts of the original met and not built
   std::mt19937 clock_;
   uint32_t chance_ = 0;

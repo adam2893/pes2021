@@ -1,0 +1,103 @@
+#include "ml/match_exchange.h"
+
+#include <algorithm>
+#include <stdexcept>
+#include <string>
+
+#include "ml/career_view.h"
+
+namespace pes::ml {
+namespace {
+
+pes::match::SetupSide setup_side(const World& w, const MlTables& t, uint32_t team) {
+  const view::TeamView v = view::team_view(w, team);
+  pes::match::SetupSide s;
+  s.team = v.team;
+  s.id = v.id;
+  s.managed = v.managed;
+  for (size_t k = 0; k < s.formation.size(); ++k) s.formation[k] = uint8_t(v.formation[k]);
+  s.places = v.places;
+  s.captain = v.captain;
+  for (const uint32_t p : v.squad) {
+    const view::PlayerView x = view::player_view(w, t, p);
+    s.squad.push_back({p, x.id, x.fields, x.condition, x.stamina, x.days_injured == 0});
+  }
+  if (const Team* computer = w.team_of(team); computer && !v.managed) {
+    auto sim = sim_team(w, *computer);
+    sim.user_match = true;
+    s.places = pes::match::auto_lineup_slots(sim, t.rating, 0x17);
+    s.captain = pes::match::lineup_captain(sim, s.places, v.captain);
+  }
+  return s;
+}
+
+}  // namespace
+
+pes::match::Setup match_setup(const World& w, const MlTables& t, const Match& m, uint64_t seed) {
+  pes::match::Setup s;
+  s.sides = {setup_side(w, t, m.home), setup_side(w, t, m.away)};
+  s.competition = m.reg;
+  s.round = m.round;
+  s.rules = m.rules;
+  s.hour = m.hour;
+  s.minute = m.minute;
+  s.stadium = m.venue;
+  s.night = m.night;
+  s.seed = seed;
+  return s;
+}
+
+pes::match::Report simulated_report(const pes::match::MatchGoalsOut& out, const Team& home, const Team& away) {
+  pes::match::Report r;
+  r.goals = out.goals;
+  const auto side = [](const Team& team, const std::vector<int>& eleven, const std::vector<pes::match::EntryStats>& stats) {
+    std::vector<pes::match::ReportPlayer> all;
+    for (size_t k = 0; k < eleven.size(); ++k)  // shortcut: those substituted off are not kept by the simulation, who ends the match has its 90 minutes
+      all.push_back({.player = team.roster[size_t(eleven[k])], .played = true, .minutes = 90, .goals = stats[k].goals, .assists = stats[k].assists,
+                     .rating = stats[k].rating, .role = stats[k].role});
+    return all;
+  };
+  r.players = {side(home, out.xi_home, out.stats_home), side(away, out.xi_away, out.stats_away)};
+  return r;
+}
+
+pes::match::Report match_report(const Match& m) {
+  pes::match::Report r;
+  r.goals = m.goals;
+  r.goals.home = m.home_goals;
+  r.goals.away = m.away_goals;
+  if (m.has_result)
+    for (size_t side = 0; side < 2; ++side)
+      for (const Match::ResultEntry& e : m.result[side])
+        if (const auto p = view::player_of(e.ref))
+          r.players[side].push_back({.player = *p, .played = e.played, .minutes = e.minutes, .goals = e.goals, .assists = e.assists, .rating = e.rating, .role = e.role});
+  return r;
+}
+
+void store_report(const World& w, Match& m, const pes::match::Report& r) {
+  if (!r.finished) throw std::invalid_argument("a match report of a match that was broken off");
+  if (r.goal_list) {
+    int home = 0, away = 0;
+    for (const auto& g : *r.goal_list) ++(g.side == 0 ? home : away);
+    if (home != r.goals.home + r.goals.et_home || away != r.goals.away + r.goals.et_away) throw std::invalid_argument("a match report whose goals do not add up to its score");
+  }
+  for (const auto& side : r.players) {
+    if (side.size() > pes::match::kReportPlayers) throw std::invalid_argument("a match report with " + std::to_string(side.size()) + " players for one side");
+    for (const auto& p : side) if (!view::exists(w, p.player)) throw std::invalid_argument("a match report names player " + std::to_string(p.player));
+  }
+  m.home_goals = r.goals.home;
+  m.away_goals = r.goals.away;
+  m.goals = r.goals;
+  for (size_t side = 0; side < 2; ++side) {
+    m.lineup[side].clear();
+    m.result[side] = {};
+    for (size_t k = 0; k < r.players[side].size(); ++k) {
+      const pes::match::ReportPlayer& p = r.players[side][k];
+      if (p.played) m.lineup[side].push_back(p.player);
+      m.result[side][k] = {uint64_t(w.players[p.player].id30) << 32 | p.player, p.minutes, p.rating, p.played, uint8_t(p.goals), uint8_t(p.assists), uint8_t(p.role)};
+    }
+  }
+  m.has_result = true;
+}
+
+}  // namespace pes::ml

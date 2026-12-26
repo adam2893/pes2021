@@ -319,7 +319,7 @@ int main() {
       W.players[r.idx].age = 16;
       pes::competition::Xorshift128 g{}, h = g;
       const uint32_t dummy = h.below(3);
-      const auto end = pes::ml::contract_offer_end(W, mt, uint32_t(r.idx), club, W.date, g);
+      const auto end = pes::ml::contract_offer_end(W, mt.competitions, uint32_t(r.idx), club, W.date, g);
       ++e_n;
       if (!end) continue;
       const uint32_t want = pes::ml::make_date(pes::ml::date_year(*end) - int(dummy) + int(roll3[k++]), pes::ml::date_month(*end), pes::ml::date_day(*end));

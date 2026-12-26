@@ -9,7 +9,7 @@
 namespace pes::ml {
 namespace {
 
-pes::match::SetupSide setup_side(const World& w, const MlTables& t, uint32_t team) {
+pes::match::SetupSide setup_side(const World& w, const DevelopmentTables& t, uint32_t team) {
   const view::TeamView v = view::team_view(w, team);
   pes::match::SetupSide s;
   s.team = v.team;
@@ -33,7 +33,7 @@ pes::match::SetupSide setup_side(const World& w, const MlTables& t, uint32_t tea
 
 }  // namespace
 
-pes::match::Setup match_setup(const World& w, const MlTables& t, const Match& m, uint64_t seed) {
+pes::match::Setup match_setup(const World& w, const DevelopmentTables& t, const Match& m, uint64_t seed) {
   pes::match::Setup s;
   s.sides = {setup_side(w, t, m.home), setup_side(w, t, m.away)};
   s.competition = m.reg;

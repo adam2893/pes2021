@@ -57,7 +57,7 @@ DivisionSwap swap_user_division(std::vector<Regulation>& regs, std::vector<Team>
   };
   Regulation* league = reg(user_league);
   const bool special_kind = user->kind == 0x45 || user->kind == 0x46 || user->kind == 0x49 || user->kind == 0x4B;
-  const bool has_below = league && (league->w304 & 0xC0000000u) == 0x40000000u && league->below != -1;
+  const bool has_below = league && league->w304 >> 30 == 1 && league->below != -1;
   // A club of a special kind (0x45, 0x46, 0x49, 0x4B) in ML mode 9, either start type (read 2026-11-28, 0x141262300): the lowest-valued
   // club (Competition_TeamList_CopySortedByValue, the last) of the division below the user league, or of the user league itself when it
   // has none, gives its slot to the user club; the user club takes that club's kind and country (+0x418, 1 when above 0x1FF; the kind

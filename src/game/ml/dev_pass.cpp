@@ -163,7 +163,7 @@ void set_special_phase(pes::team::DevSamplePlayer& d, const pes::team::DevTables
 
 void set_own_phase_special(pes::team::DevSamplePlayer& d, const pes::team::DevTables& t) { set_special_phase(d, t, d.phase, 1, true, true); }
 
-void assign_team_phase(World& w, const MlTables& t, const pes::team::DevTables& dev, uint32_t idx, uint32_t team) {
+void assign_team_phase(World& w, const DevelopmentTables& t, const pes::team::DevTables& dev, uint32_t idx, uint32_t team) {
   auto& d = w.dev[idx];
   const bool has_team = team != pes::competition::kInvalidTeamHandle;
   if (d.phase == 0x13) {
@@ -207,7 +207,7 @@ int phase16_pick(const std::vector<int>& ages, pes::competition::Xorshift128& rn
   return -1;
 }
 
-void creation_dev_pass(World& w, const MlTables& t, const pes::team::DevTables& dev, const pes::team::RatingTables& rating,
+void creation_dev_pass(World& w, const DevelopmentTables& t, const pes::team::DevTables& dev, const pes::team::RatingTables& rating,
                        bool original_lineup, pes::competition::Xorshift128* rng) {
   uint32_t all_max = 0, all_min = kNoMin;
   for (const Player& p : w.players) { all_max = std::max(all_max, p.f13c); all_min = std::min(all_min, p.f13c); }

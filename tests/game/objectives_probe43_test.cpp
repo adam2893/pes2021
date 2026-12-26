@@ -56,7 +56,7 @@ int main() {
   const char* data = std::getenv("PES_DATA");
   if (!data) { std::printf("PES_DATA needed, skipped\n"); return 77; }
   MlTables t = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");  // ratings and derbies: the rank and derby classes read them
-  t.derbies = pes::platform::read_derbies(data);
+  t.competitions.derbies = pes::platform::read_derbies(data);
   int run = 0;
 
   // Activations: (dump of the day, dump before it). 11 Aug id 5 (UEFA super cup), 16 Aug id 4 (domestic super cup), 22 Aug id 6.
@@ -197,7 +197,7 @@ int main() {
     const ObjectiveMatch m = objective_match_today(w);
     const uint32_t club = w.club_job;
     const int league = first_league_regulation(w, club);
-    const auto rating = [&](uint32_t h) { return team_rating_value(w, t, *w.team_of(h)); };
+    const auto rating = [&](uint32_t h) { return team_rating_value(w, t.development, *w.team_of(h)); };
     uint32_t rank = 1;
     for (uint32_t h : w.reg_teams.at(league)) rank += rating(h) > rating(club);
     for (int streak : {3, 6}) {

@@ -195,7 +195,7 @@ int main() {
   if (!data || !priv) { std::puts("skipped: PES_DATA / PES_PRIVATE not set"); return 77; }
   const std::string dir = std::string(priv) + "/";
   MlTables t;
-  t.rating = pes::platform::read_rating_tables(std::string(data) + "/../PES2021.exe");
+  t.development.rating = pes::platform::read_rating_tables(std::string(data) + "/../PES2021.exe");
   market_draw(dir, t);
   for (const Case& c : kCases) captured_move(dir, c, t);
   coach_of_year(dir);

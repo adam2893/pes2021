@@ -6,7 +6,7 @@
 
 namespace pes::test {
 
-inline void make_awards(pes::ml::World& w, const pes::ml::MlTables& t, uint32_t until) {
+inline void make_awards(pes::ml::World& w, const pes::ml::CompetitionTables& t, uint32_t until) {
   const uint32_t today = w.date;
   for (const auto& [reg, n] : w.regs) {
     if (!pes::ml::gives_awards(t, reg) || !pes::ml::regulation_complete(w, reg)) continue;

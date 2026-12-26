@@ -32,13 +32,13 @@ struct ScorerRow {
 std::vector<ScorerRow> scorer_table(const World& w, int reg, bool assists);
 
 // Whether the competition gives season awards (0x14157C580): domestic leagues and cups and the Club World Cup.
-bool gives_awards(const MlTables& t, int reg);
+bool gives_awards(const CompetitionTables& t, int reg);
 
 // The awards of a finished regulation (0x140FBFBE0), in the table's order. `eleven_complete` receives whether all eleven places are filled.
-std::vector<World::Award> season_awards(const World& w, const MlTables& t, int reg);
+std::vector<World::Award> season_awards(const World& w, const CompetitionTables& t, int reg);
 
 // The eleven of the month of `reg` on w.date (0x140FC4DC0).
-std::vector<World::Award> month_eleven(const World& w, const MlTables& t, int reg);
+std::vector<World::Award> month_eleven(const World& w, int reg);
 
 // The whole flow of the day being finished, after its matches: World::monthly_eleven, World::awards with their messages, the best player's effects.
 void awards_day(World& w, const MlTables& t);

@@ -69,14 +69,14 @@ void messages(const World& w, const MlTables& t, Texts& texts) {
         World::Message m = player_message(w, id, own);
         m.b = m.c = m.a;
         m.team = w.user_team()->handle; m.w28 = w28; m.w2a = w2a; m.w30 = 17;
-        const auto mail = mail_of(w, t, m);
+        const auto mail = mail_of(w, t.competitions, m);
         const std::string what = "message " + std::to_string(id) + " (" + std::to_string(w28) + ", " + std::to_string(w2a) + ")";
         if (!mail) { check(id == 0x39 && (w28 == 1 || w28 == 2), what + " has no mail"); continue; }
         texts.line(mail_title(t.texts, *mail), what);
         texts.line(mail_body(t.texts, *mail), what);
       }
   std::printf("messages without a mail:");
-  for (const uint32_t id : kNoMail) { check(!mail_of(w, t, player_message(w, id, own)), "message " + std::to_string(id) + " has a mail"); std::printf(" %02X", id); }
+  for (const uint32_t id : kNoMail) { check(!mail_of(w, t.competitions, player_message(w, id, own)), "message " + std::to_string(id) + " has a mail"); std::printf(" %02X", id); }
   std::printf("\n");
 }
 
@@ -124,7 +124,7 @@ std::vector<Mail> mailbox(const std::vector<uint8_t>& e, uint32_t date) {
   return out;
 }
 
-void captures(const std::string& priv, const MlTables& t) {
+void captures(const std::string& priv, const CompetitionTables& t) {
   std::array<std::array<int, 3>, 100> same{};
   int compared = 0, messages = 0;
   for (const char* c : kCaptures) {
@@ -170,8 +170,8 @@ int main() {
   if (!t.texts.complete()) { std::printf("FAIL: the text tables are not read\n"); return 1; }
   pes::vfs::Vfs vfs;
   vfs.mount_game(data);
-  t.derbies = pes::platform::read_derbies(data);
-  check(!t.derbies.empty(), "derbies read");
+  t.competitions.derbies = pes::platform::read_derbies(data);
+  check(!t.competitions.derbies.empty(), "derbies read");
   const World w = pes::platform::load_ml_world(slurp(std::string(priv) + "/probe77/cap/edit77_3.bin"));
   if (!w.user_team()) { std::printf("skip: no capture\n"); return 77; }
   for (const char* language : {"eng", "use", "nld", "rus"}) {
@@ -185,7 +185,7 @@ int main() {
     scenes(w, t, texts);
     std::printf("%s (%s): %zu texts, %zu used by messages and scenes\n", language, vfs.source(path).c_str(), table.size(), texts.used.size());
   }
-  captures(priv, t);
+  captures(priv, t.competitions);
   std::printf(fails ? "career_texts: %d failed\n" : "career_texts: ok\n", fails);
   return fails != 0;
 }

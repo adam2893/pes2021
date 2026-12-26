@@ -209,7 +209,7 @@ int main() {
         rng.s = ref.s = {seed, 2 * seed + 1, 3, 4};
         std::vector<uint32_t> trace;
         rng.trace = &trace;
-        const auto o = create_renewal(w, kTables, club, 0, kJan1, nullptr, rng);
+        const auto o = create_renewal(w, kTables.development, club, 0, kJan1, nullptr, rng);
         CHECK(o.has_value());
         size_t hits = 0;
         for (int kind : kRenewalOptionOrder) {
@@ -233,12 +233,12 @@ int main() {
     rng.s = {5, 6, 7, 8};
     const auto before = rng.s;
     const std::array<bool, 4> ui = {true, false, true, false};
-    const auto o = create_renewal(w, kTables, club, 0, kJan1, &ui, rng);
+    const auto o = create_renewal(w, kTables.development, club, 0, kJan1, &ui, rng);
     CHECK(o && rng.s == before && o->hit[0] && !o->hit[1] && o->hit[2] && !o->hit[3]);
     CHECK(o->options[0] == renewal_option_value(0, 10, o->wage) && o->options[2] == renewal_option_value(2, 10, o->wage) && o->options[1] == 0);
     World nev = make_world(1);
     calendar_remove_type(nev, 5);
-    CHECK(!create_renewal(nev, kTables, club, 0, kJan1, nullptr, rng) && rng.s == before);  // fails closed without a draw
+    CHECK(!create_renewal(nev, kTables.development, club, 0, kJan1, nullptr, rng) && rng.s == before);  // fails closed without a draw
   }
 
   // U4b. Ties: 5 and 40 players with repeated ages (20 to 23, in a fixed pattern), all other values equal. The expected ranks are the MSVC sort
@@ -267,7 +267,7 @@ int main() {
       for (uint32_t seed = 1; seed < 300; ++seed) {
         Xorshift128 rng, ref;
         rng.s = ref.s = {seed, 11, 12, 13};
-        const auto o = create_renewal(w, kTables, w.teams[0], k, kJan1, nullptr, rng);
+        const auto o = create_renewal(w, kTables.development, w.teams[0], k, kJan1, nullptr, rng);
         for (int kind : kRenewalOptionOrder) {
           const int ra = kind == 0 ? asc[k] : kind == 1 ? desc[k] : flat[k];  // kind 2: all Finishing equal, ties in roster order = flat
           const int pk = kind == 3 ? 0 : renewal_hit_chance(ra, flat[k]);
@@ -300,7 +300,7 @@ int main() {
     Xorshift128 draw_check = base;
     std::vector<uint32_t> tr;
     draw_check.trace = &tr;
-    for (uint32_t k : {0u, 1u}) create_renewal(w, kTables, w.teams[0], k, kJan1, nullptr, draw_check);
+    for (uint32_t k : {0u, 1u}) create_renewal(w, kTables.development, w.teams[0], k, kJan1, nullptr, draw_check);
     CHECK(rng.s == draw_check.s);  // the request, answer and commit take no draw beyond the creator's
     for (size_t k = 0; k < 2; ++k) {
       const Negotiation& n = w.deals.lists[2][k].negotiations[0];

@@ -155,7 +155,7 @@ void publish(World& w, Kind k) {  // 0x140FD30F0
 }
 
 // Every player of the region's leagues by rating and class (0x140FD41A0), when no season has been played.
-void decide_by_rating(World& w, const MlTables& t, Kind k, pes::competition::Xorshift128& rng) {
+void decide_by_rating(World& w, const DevelopmentTables& t, Kind k, pes::competition::Xorshift128& rng) {
   Candidates l;
   std::vector<bool> seen(w.players.size());
   for (const int reg : leagues(w, region_of(k)))
@@ -218,11 +218,11 @@ void decide_afc(World& w, pes::competition::Xorshift128& rng) {
 }
 
 // The last round day of the Champions League (0x140FC7080).
-bool last_day_of_champions_league(const World& w, const MlTables& t) {
+bool last_day_of_champions_league(const World& w, const CompetitionTables& t) {
   constexpr int kChampionsLeague = 4;
   const World::RegWords* r = reg_of(w, kChampionsLeague);
-  if (!r || (r->w304 & 0x100u) == 0) return false;
-  return !t.cl_ko_dates.empty() && t.cl_ko_dates.back().day == calendar_row(w.date);
+  if (!r || !r->may_enter()) return false;
+  return !t.rounds(4).empty() && t.rounds(4).back().day == calendar_row(w.date);
 }
 
 // One of the World's candidates with his matches since 1 September.
@@ -254,7 +254,7 @@ void count_matches(const World& w, std::vector<Star>& stars) {
 
 }  // namespace
 
-std::vector<YearCandidate> world_candidates(const World& w, const MlTables& t) {
+std::vector<YearCandidate> world_candidates(const World& w, const DevelopmentTables& t) {
   constexpr int kLeagueBonus = 3, kContinentalBonus = 2, kContinentalGroups = 3;
   std::vector<Star> stars, top;  // class 6 or more; the best rated, best first
   for (uint32_t idx = 0; idx < w.players.size(); ++idx) {
@@ -305,24 +305,24 @@ void players_of_year_day(World& w, const MlTables& t, pes::competition::Xorshift
   // The first award of a career goes by rating, unless the user's club is of the region's zone.
   const auto first_time = [&](Kind k) {
     const Team* user = w.user_team();
-    return !(user && creation_detail::reg106_eligible(w, t, user->handle)) && !record_of(w, k).published[0].valid();
+    return !(user && creation_detail::reg106_eligible(w, t.competitions, user->handle)) && !record_of(w, k).published[0].valid();
   };
 
-  if (last_day_of_champions_league(w, t)) by_leagues(Kind::Uefa);
+  if (last_day_of_champions_league(w, t.competitions)) by_leagues(Kind::Uefa);
   if (today(event::kUefa) && reg_of(w, 4)) {
     World::PlayerOfYear& r = record_of(w, Kind::Uefa);
     if (std::all_of(r.decided.begin(), r.decided.end(), [](const auto& p) { return p.valid(); })) publish(w, Kind::Uefa);
-    else decide_by_rating(w, t, Kind::Uefa, rng);
+    else decide_by_rating(w, t.development, Kind::Uefa, rng);
     r.year = year - 1;
   }
   if (today(event::kConmebolNote)) {  // leagues that begin their next season before December
     World::PlayerOfYear& r = record_of(w, Kind::Conmebol);
     const std::vector<int> regs = leagues(w, region_of(Kind::Conmebol));
-    for (const YearCandidate& c : best_of_leagues(w, regs, r.noted)) if (icc_zone(w, t, c.reg)) r.noted.push_back(c);
+    for (const YearCandidate& c : best_of_leagues(w, regs, r.noted)) if (icc_zone(w, t.competitions, c.reg)) r.noted.push_back(c);
   }
   for (const auto [type, k] : {std::pair{event::kConmebol, Kind::Conmebol}, std::pair{event::kAfc, Kind::Afc}}) {
     if (!today(type)) continue;
-    if (first_time(k)) decide_by_rating(w, t, k, rng);
+    if (first_time(k)) decide_by_rating(w, t.development, k, rng);
     else {
       if (k == Kind::Afc) decide_afc(w, rng); else by_leagues(k);
       publish(w, k);
@@ -331,7 +331,7 @@ void players_of_year_day(World& w, const MlTables& t, pes::competition::Xorshift
   }
   if (today(event::kWorldDecision)) {
     World::PlayerOfYear& r = record_of(w, Kind::World);
-    r.noted = world_candidates(w, t);  // not read again; the publishing clears them
+    r.noted = world_candidates(w, t.development);  // not read again; the publishing clears them
     decide(w, Kind::World, r.noted, false);
   }
   if (today(event::kWorld)) {

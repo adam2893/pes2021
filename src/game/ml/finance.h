@@ -7,11 +7,19 @@
 
 namespace pes::ml {
 
-// Per development phase (23 rows): the income class (byte 0 of the phase rows the condition boost also reads) and
-// the flag at byte 0x27 of the PlayerDev_Phases rows.
 struct FinanceTables {
+  // Per development phase (23 rows): the income class (byte 0 of the phase rows the condition boost also reads) and
+  // the flag at byte 0x27 of the PlayerDev_Phases rows.
   std::vector<int> income_class;
   std::vector<int> phase_flag;
+  std::array<float, 5> budget_level{};  // Finance_BudgetLevelFactor (0x14298A270): the starting budgets' factor by the setting "budget" (level); 0: not loaded
+  struct BonusRow { int reg = 0, stage = 0, amount = 0; };
+  std::vector<BonusRow> bonus_table;                        // Finance_MatchBonusAmount's 37 rows {reg, stage, amount} (0x14298A290)
+  struct OwnerPair { int key = 0, id1 = 0, id2 = 0; };      // FUN_140FB6C00's 17 rows (0x1427FD7C0): objective ids -> reward key
+  struct OwnerReward { int key = 0, amount = 0; bool f1 = false, f2 = false; };  // FUN_140FB62E0's 12 rows (0x1427FD890)
+  std::vector<OwnerPair> owner_pairs;
+  std::vector<OwnerReward> owner_rewards;
+  // The monthly income's tables only; the others are part of MlTables::complete().
   bool complete() const { return income_class.size() == 23 && phase_flag.size() == 23; }
 };
 

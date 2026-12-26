@@ -94,7 +94,7 @@ int main() {
   {
     const World w0 = platform::load_ml_world(dump);
     for (const Want& x : want) {
-      const int32_t v = record_value(w0, t.rating, x.player);
+      const int32_t v = record_value(w0, t.development.rating, x.player);
       const int db = offer_value_bonus(w0, t, x.player, w0.manager_club), ds = offer_value_bonus(w0, t, x.player, x.seller);
       const int32_t vb = offer_value(w0, t, x.player, w0.manager_club), vs = offer_value(w0, t, x.player, x.seller);
       std::printf("terms %x: w13c %08x morale %u age %d\n", x.player, w0.players[x.player].w13c, w0.players[x.player].w13c >> 18 & 0x7F,

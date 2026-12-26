@@ -177,13 +177,13 @@ void national(const std::string& dir, const MlTables& t) {
   check(posted && !missing, "messages of the day (" + std::to_string(posted) + ", " + std::to_string(missing) + " missing)");
 }
 
-World dismissed(const std::string& dir, const MlTables& t, Xorshift128& rng) {
+World dismissed(const std::string& dir, const DevelopmentTables& t, Xorshift128& rng) {
   World w = load(dir + "s1e/cap/r3_20221003.bin");
   dismiss_manager(w, t, rng);
   return w;
 }
 
-void dismissal(const std::string& dir, const MlTables& t) {
+void dismissal(const std::string& dir, const DevelopmentTables& t) {
   const World ref = load(dir + "s1e/emu/dismissed_r3.bin");
   Xorshift128 rng, end;
   rng.s = {1, 2, 3, 4};
@@ -200,7 +200,7 @@ void dismissal(const std::string& dir, const MlTables& t) {
 void after_dismissal(const std::string& dir, const MlTables& t) {
   Xorshift128 rng;
   rng.s = {1, 2, 3, 4};
-  World w = dismissed(dir, t, rng);
+  World w = dismissed(dir, t.development, rng);
   const uint32_t old = w.manager_club;
   MlOptions o = career_options(w);
   o.sim_user_matches = true;
@@ -295,7 +295,7 @@ int main() {
   one_step(std::string(priv) + "/", t, {"s1e/cap/r3_dec31.bin", "s1e/emu/leave_r3_star.bin", "s1e/cap/r3_20230101.bin", 0x2B400B,
                                         {0xD312AF69u, 0x72F35B07u, 0x250586D5u, 0xA61AD777u}, {0xB4EEBBF3u, 0xBA7E3597u, 0xD9257B1Bu, 0x79EE0079u}, "s1e/emu/leave_r3.scouts", 2});
   national(std::string(priv) + "/", t);
-  dismissal(std::string(priv) + "/", t);
+  dismissal(std::string(priv) + "/", t.development);
   after_dismissal(std::string(priv) + "/", t);
   new_season(std::string(priv) + "/", t);
   scripts(std::string(priv) + "/", t);

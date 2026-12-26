@@ -123,8 +123,8 @@ struct Table {
 int phase_two_matches(const World& w, int reg) {  // the matches a club of the upper half plays after the first phase
   const World::RegWords* r = reg_of(w, country_regulation(w, reg, 13));
   if (!r) return -1;
-  const int clubs = int(r->w30c & 0x7F);
-  return int(r->w308 >> 29) * (clubs + (clubs & 1) - 1);
+  const int clubs = int(r->places());
+  return int(r->legs()) * (clubs + (clubs & 1) - 1);
 }
 
 Table table_of(const World& w, int reg) {  // 0x14134E000 and 0x14134D9C0

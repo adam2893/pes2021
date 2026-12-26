@@ -56,7 +56,7 @@ int main() {
       }
     w.job.squad_nation = old.job.squad_nation;
     std::vector<std::string> issues;
-    national_squads_day(w, t.rating, &issues);
+    national_squads_day(w, t.development.rating, &issues);
     for (size_t i = 0; i < w.teams.size(); ++i) {
       const Team &a = w.teams[i], &b = ref.teams[i];
       if (!a.national) continue;
@@ -131,7 +131,7 @@ int main() {
       rng.s = state(before);
       std::vector<uint32_t> want;
       if (list != "-") for (std::stringstream s(list); std::getline(s, list, ',');) want.push_back(uint32_t(std::stoul(list, nullptr, 16)));
-      const auto got = national_friendlies(w, t, year, rng);
+      const auto got = national_friendlies(w, t.competitions, year, rng);
       ++cases, ++sizes[{year, want.size()}];
       if (got != want || rng.s != state(after)) if (++differ < 5) std::printf("   %d %s: %zu teams / %zu\n", year, nation.c_str(), got.size(), want.size());
     }
@@ -153,9 +153,9 @@ int main() {
       row >> std::hex >> handle >> std::dec;
       for (int& k : want) row >> k;
       const Team& team = *w.team_of(handle);
-      const auto got = pes::match::auto_lineup(sim_team(w, team), t.rating);
+      const auto got = pes::match::auto_lineup(sim_team(w, team), t.development.rating);
       ++teams, differ += !std::equal(want.begin(), want.end(), got.begin());
-      by_nation += got != pes::match::auto_lineup(sim_team(alone, team), t.rating);
+      by_nation += got != pes::match::auto_lineup(sim_team(alone, team), t.development.rating);
     }
     const bool ok = teams > 650 && !differ && by_nation >= 2;
     bad += !ok;

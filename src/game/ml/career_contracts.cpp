@@ -31,7 +31,7 @@ void clear_loan(Player& p) {
 
 }  // namespace
 
-ContractSetup creation_contract_setup(const World& w, const MlTables& t, uint32_t user_team, std::vector<std::string>* issues) {
+ContractSetup creation_contract_setup(const World& w, const CompetitionTables& t, uint32_t user_team, std::vector<std::string>* issues) {
   ContractSetup cs;
   cs.setting = user_calendar_type(w, t, user_team);
   if (const auto aug = august_start(cs.setting)) cs.season_start = *aug ? make_date(2020, 8, 1) : make_date(2020, 1, 1);
@@ -43,7 +43,7 @@ ContractSetup creation_contract_setup(const World& w, const MlTables& t, uint32_
   return cs;
 }
 
-int user_calendar_type(const World& w, const MlTables& t, uint32_t user_team) {
+int user_calendar_type(const World& w, const CompetitionTables& t, uint32_t user_team) {
   const int type = calendar_type(w, t, first_league_regulation(w, user_team));
   return type == 5 ? 1 : type;
 }
@@ -71,7 +71,7 @@ int contract_years(uint32_t contract, int age, const ContractSetup& s, pes::comp
   return days_between(end, s.season_start) / 365;
 }
 
-void remap_contracts(World& w, const std::vector<PlayerFile>& files, const MlTables& t, const ContractSetup& s,
+void remap_contracts(World& w, const std::vector<PlayerFile>& files, const CompetitionTables& t, const ContractSetup& s,
                      pes::competition::Xorshift128& rng, std::vector<uint32_t>* record_168) {
   const bool late_dates = s.setting == 0 || s.setting == 3;
   if (record_168) record_168->assign(w.players.size(), kDateInvalid);

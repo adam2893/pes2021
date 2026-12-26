@@ -131,8 +131,8 @@ class Program {
     vfs_.mount_game(data_);
     tables_ = read_ml_tables(data_ + "/../PES2021.exe");
     if (!tables_.complete()) throw std::runtime_error("PES2021.exe beside the Data folder is missing or not version 1.01.00");
-    tables_.derbies = read_derbies(data_);
-    read_scout_countries(vfs_, tables_.scout);
+    tables_.competitions.derbies = read_derbies(data_);
+    read_scout_countries(vfs_, tables_.transfers.scout);
     names_.emplace(vfs_, p.language);
     chance(std::random_device{}());
   }
@@ -406,7 +406,7 @@ class Program {
   static const char* position(view::Position p) { return kPositions[size_t(p)]; }
 
   std::string player_line(uint32_t i) {
-    const view::PlayerView p = view::player_view(world(), tables_, i);
+    const view::PlayerView p = view::player_view(world(), tables_.development, i);
     char b[200];
     std::snprintf(b, sizeof b, "#%-6u %-3s %-24s age %2d  rating %2d  ", i, position(p.position), player(i).c_str(), p.age, p.rating);
     return b + (p.team == kNoTeam ? std::string("no club") : names_->team(p.team));
@@ -427,7 +427,7 @@ class Program {
   void take_mail(const std::vector<World::Message>& before, bool show) {
     for (const World::Message& m : world().messages) {
       if (m.id == 0xFF || std::find(before.begin(), before.end(), m) != before.end()) continue;
-      const auto mail = mail_of(world(), tables_, m);
+      const auto mail = mail_of(world(), tables_.competitions, m);
       if (!mail) continue;
       letters_.insert(letters_.begin(), {date_text(m.date), text(mail_title(tables_.texts, *mail), players_of(*mail)), text(mail_body(tables_.texts, *mail), players_of(*mail))});
       if (show) std::printf("  Mail: %s\n", letters_.front().title.c_str());
@@ -498,7 +498,7 @@ class Program {
     while ((scene_ = career_scene(career_, tables_)) >= 0) {
       const SceneRecord& r = world().scenes[size_t(scene_)];
       const auto lines = scene_lines(world(), tables_, scene_, r);
-      const bool asks = scene_asks(tables_, scene_);
+      const bool asks = scene_asks(tables_.scenes, scene_);
       const auto say = [&](int n, const char* before) {
         for (const SceneLine& l : lines) if (l.line == n) std::printf("%s%s\n", before, text(l.text).c_str());
       };
@@ -804,7 +804,7 @@ class Program {
     const World& w = world();
     const Team* t = l.words.empty() ? club() : w.team_of(club_arg(l.text()));
     if (!t) throw Refused("you have no club; name one");
-    const auto men = view::squad_view(w, tables_, t->handle);
+    const auto men = view::squad_view(w, tables_.development, t->handle);
     std::printf("%s, %zu players\n  number  pos name                     age rating cond stamina morale       salary  contract\n", names_->team(t->handle).c_str(), men.size());
     for (const view::PlayerView& p : men) {
       std::string notes;
@@ -824,7 +824,7 @@ class Program {
   void show_player(const Line& l) {
     const uint32_t i = player_arg(l.text());
     const World& w = world();
-    const view::PlayerView p = view::player_view(w, tables_, i);
+    const view::PlayerView p = view::player_view(w, tables_.development, i);
     std::printf("  %s\n", player_line(i).c_str());
     std::printf("  value %s, salary %s, contract until %s%s\n", money_text(p.value).c_str(), money_text(p.salary).c_str(), date_text(p.contract_until).c_str(),
                 p.loan ? (", on loan from " + names_->team(p.loan->owner) + " until " + date_text(p.loan->until)).c_str() : "");
@@ -1076,11 +1076,11 @@ class Program {
     const uint32_t i = player_arg(who, true);
     if (!find_training_entry(world(), i) || world().players[i].team0 != club()->handle) throw Refused("he does not train with you");
     if (!focus && !kind) {
-      for (int k = 0; k <= 21; ++k) if (training_kind_allowed(world(), i, k, tables_.training)) std::printf("  %2d  %s\n", k, text({training_kind_text(k), {}}).c_str());
+      for (int k = 0; k <= 21; ++k) if (training_kind_allowed(world(), i, k, tables_.development.training)) std::printf("  %2d  %s\n", k, text({training_kind_text(k), {}}).c_str());
       std::printf("  or five points: train %u shooting=3 passing=2\n", i);
       return;
     }
-    if (focus ? !set_focused_training(world(), i, points) : !set_training_kind(world(), i, *kind, tables_.training))
+    if (focus ? !set_focused_training(world(), i, points) : !set_training_kind(world(), i, *kind, tables_.development.training))
       throw Refused(focus ? "there are five points to give" : "his positions do not allow that style; \"train " + std::to_string(i) + "\" lists what he can train");
     unsaved_ = true;
     std::printf("Done.\n");
@@ -1150,7 +1150,7 @@ class Program {
     const uint32_t i = player_arg(who, true);
     if (!find_training_entry(world(), i) || world().players[i].team0 != club()->handle) throw Refused("he does not train with you");
     if (!chosen) {
-      const auto now = view::player_view(world(), tables_, i).fields;
+      const auto now = view::player_view(world(), tables_.development, i).fields;
       for (int f = int(view::Field::FirstComputerStyle); f < kNoSkill; ++f) if (!now[size_t(f)]) std::printf("  %3d  %s\n", f, field(f).c_str());
       return;
     }

@@ -4,7 +4,7 @@
 // plan the club's agent keeps between squad changes. With the agents' search on it is that plan (scout/club_plan.h agent_club_plan): built from a
 // captured squad, 5,029 of 5,153, 3,062 of 3,176, 5,013 of 5,161 and 4,061 of 4,229 outcomes equal the game's (tests/game/renewal_test.cpp); the rest are
 // plans older than the capture. With the search off it is club_plan_tiers.
-// Needs MlTables::renew and MlTables::rating; without them the callers keep their fitted model.
+// Needs TransferTables::renew and DevelopmentTables::rating; without them the callers keep their fitted model.
 #pragma once
 #include <array>
 #include <cstdint>

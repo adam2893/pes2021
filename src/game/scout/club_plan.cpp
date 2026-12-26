@@ -70,7 +70,7 @@ ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team,
   std::array<int, 40> slot_of_roster;
   slot_of_roster.fill(-1);
   if (tm.user && !tm.roster.empty()) {
-    const auto s = pes::match::auto_lineup_slots(ml::sim_team(w, tm), t.rating, 0x17, 2);
+    const auto s = pes::match::auto_lineup_slots(ml::sim_team(w, tm), t.development.rating, 0x17, 2);
     for (size_t k = 0; k < 40; ++k) if (s[k] >= 0 && s[k] < 40 && slot_of_roster[size_t(s[k])] < 0) slot_of_roster[size_t(s[k])] = int(k);
   } else {
     for (size_t k = 0; k < 40; ++k) if (tm.slots[k] < 40 && slot_of_roster[tm.slots[k]] < 0) slot_of_roster[tm.slots[k]] = int(k);
@@ -83,7 +83,7 @@ ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team,
     e.player = idx;
     if (k < 40 && slot_of_roster[k] >= 0) e.slot = uint8_t(slot_of_roster[k]);
     const auto g = getters_of(w, idx);
-    e.rating = uint8_t(pes::team::position_rating(g, t.rating, 0xD, 2));
+    e.rating = uint8_t(pes::team::position_rating(g, t.development.rating, 0xD, 2));
     e.reg_pos = g[0];
     if (e.slot < 11) e.slot_pos = tm.pos[e.slot];
     e.age = (w.players[idx].age + age_step) & 0xFF;
@@ -98,13 +98,13 @@ ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team,
   uint32_t sum = 0, count = 0;
   for (const PlanEntry& e : p.squad) {
     if (e.slot >= 11) continue;
-    const int r = pes::team::position_rating(getters_of(w, e.player), t.rating, e.slot_pos, 2) & 0xFF;
+    const int r = pes::team::position_rating(getters_of(w, e.player), t.development.rating, e.slot_pos, 2) & 0xFF;
     if (e.slot_pos < 13) p.low[size_t(e.slot_pos)] = uint8_t(std::min<int>(p.low[size_t(e.slot_pos)], r));
     sum += uint32_t(r);
     ++count;
   }
   const size_t fb = size_t(p.tier) * 2;
-  p.average = count == 0 || sum < 0x28 ? (fb < t.renew.avg_fallback.size() ? t.renew.avg_fallback[fb] : 0) : uint8_t(sum / count);
+  p.average = count == 0 || sum < 0x28 ? (fb < t.transfers.renew.avg_fallback.size() ? t.transfers.renew.avg_fallback[fb] : 0) : uint8_t(sum / count);
   // FUN_140F5DF70 with FUN_140F5D030.
   for (PlanEntry& e : p.squad) {
     if (p.average + 5 <= e.rating) e.flags |= kAboveAverage;
@@ -119,7 +119,7 @@ ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team,
       uint32_t best = kSurplus;
       for (int pos = 0; pos < 13; ++pos) {
         if (p.low[size_t(pos)] >= 0x6D || pes::team::position_flag(g, pos) == 0) continue;
-        const int r = pes::team::position_rating(g, t.rating, pos, 2) & 0xFF;
+        const int r = pes::team::position_rating(g, t.development.rating, pos, 2) & 0xFF;
         const uint32_t c = r < p.low[size_t(pos)] ? under(r, p.low[size_t(pos)]) : kStarter;
         if (c <= best) { best = c; e.slot_pos = pos; }
       }
@@ -157,11 +157,11 @@ uint32_t plan_flags_of(const ml::World& w, const ml::MlTables& t, const ClubPlan
     if (e.player == player) return e.flags;
   // FUN_140F5D270 (the game's list search uses the ref; a player index names the same record).
   const auto g = getters_of(w, player);
-  const int rating = pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF;
+  const int rating = pes::team::position_rating(g, t.development.rating, 0xD, 2) & 0xFF;
   uint32_t above = rating < plan.average + 5 ? 0 : 2, place = 0x80, young = 0;
   for (int pos = 0; pos < 13; ++pos) {
     if (pes::team::position_flag(g, pos) == 0) continue;
-    const int r = pes::team::position_rating(g, t.rating, pos, 2) & 0xFF;
+    const int r = pes::team::position_rating(g, t.development.rating, pos, 2) & 0xFF;
     const int low = plan.low[size_t(pos)];
     const uint32_t c = r < low ? (r < low - 5 ? (low - 10 <= r ? kBelowCover : kSurplus) : kCover) : uint32_t(kStarter);
     place = std::min(place, c);

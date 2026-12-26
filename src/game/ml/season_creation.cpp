@@ -9,7 +9,7 @@
 
 namespace pes::ml {
 
-std::vector<int> creation_build_regs(const World& w, const MlTables& t, const std::vector<int>& keys) {
+std::vector<int> creation_build_regs(const World& w, const CompetitionTables& t, const std::vector<int>& keys) {
   std::vector<int> regs;
   for (const auto& [r, key] : t.include_table)
     if (std::find(keys.begin(), keys.end(), key) != keys.end() && w.reg_words.count(r) && std::find(regs.begin(), regs.end(), r) == regs.end())
@@ -17,7 +17,7 @@ std::vector<int> creation_build_regs(const World& w, const MlTables& t, const st
   return regs;
 }
 
-std::vector<int> creation_event_keys(const MlTables& t, int day, int year) {
+std::vector<int> creation_event_keys(const CompetitionTables& t, int day, int year) {
   std::vector<int> keys;
   for (const auto& e : t.season_events)
     if (e.day == day && (e.year < 0 || e.year == year)) keys.push_back(e.key);
@@ -59,7 +59,7 @@ CreationBuildReport run_creation_build(World& w, const MlTables& t, pes::competi
   // knockout override path (Competition_Knockout_ApplyOverrides) are not read; neither is reached on probes 58-60.
   for (int r : R.entries) {
     const auto it = w.reg_words.find(r);
-    if (it == w.reg_words.end() || !(it->second.w304 >> 8 & 1)) continue;
+    if (it == w.reg_words.end() || !it->second.may_enter()) continue;
     const int type = it->second.type;
     if (type == 2 || type == 5 || type == 6) { R.entered.push_back(r); continue; }
     if (type != 1 && type != 3) continue;
@@ -68,7 +68,7 @@ CreationBuildReport run_creation_build(World& w, const MlTables& t, pes::competi
     if (lt == w.reg_teams.end()) continue;
     // a 1 January creation builds the calendar-year regulations: their fixture days count from 1 January of the year (as the 1 January
     // build, run_year_build); the 1 July creation's from the season (season_date)
-    const auto recs = refile_regulation(w, t, r, lt->second, rng, true, &R.undated, w.day == 0 ? year : 0);
+    const auto recs = refile_regulation(w, t.competitions, r, lt->second, rng, true, &R.undated, w.day == 0 ? year : 0);
     std::set<int> rounds;
     for (const Match& m : w.matches) if (m.reg == r) rounds.insert(m.round);
     it->second.w300 = (it->second.w300 & ~(0x3Fu << 19)) | uint32_t(rounds.size() & 0x3F) << 19;

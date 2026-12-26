@@ -79,14 +79,14 @@ static void reference_run(World& w, const MlTables& tab, Xorshift128& rng, int s
       if (switches_done >= seasons) break;
       emit({RunStage::SeasonEnd, w.date, w.date});
       SwitchReport sw = run_season_switch_pre(w, tab, rng);  // the switch split around the build (correction C2, 2026-11-19)
-      const auto keys = season_team_keys(w, tab);
+      const auto keys = season_team_keys(w, tab.development);
       emit({RunStage::BeforeBuild, w.date, w.date});
       const SeasonBuildReport br = run_season_build(w, tab, rng, &keys);
       (void)br;
       emit({RunStage::AfterBuild, w.date, w.date});
       run_season_switch_post(w, tab, rng, sw);
       emit({RunStage::SwitchDone, w.date, w.date});
-      (void)run_preseason_day(w, tab, 181, rng);
+      (void)run_preseason_day(w, tab.development, 181, rng);
       emit({RunStage::SeasonStart, w.date, w.date});
       last_switch_year = year;
       ++switches_done;
@@ -109,8 +109,8 @@ static void reference_run(World& w, const MlTables& tab, Xorshift128& rng, int s
     emit({RunStage::AfterDay, from, w.date});
     const int64_t j = day_number(make_date(int(w.date & 0xFFFF), 7, 1));
     for (int64_t d = std::max<int64_t>(today + 1, j + 1); d <= day_number(w.date) && d <= j + 61 && last_switch_year == int(w.date & 0xFFFF); ++d) {
-      (void)run_preseason_day(w, tab, int(181 + (d - j)), rng);
-      manager_offers_day(w, tab, date_from_day_number(d), rng);  // S1e: the manager's offers and the coaches' moves follow the clubs' agents
+      (void)run_preseason_day(w, tab.development, int(181 + (d - j)), rng);
+      manager_offers_day(w, tab.competitions, date_from_day_number(d), rng);  // S1e: the manager's offers and the coaches' moves follow the clubs' agents
       coach_moves_day(w, tab, date_from_day_number(d), rng);
     }
     emit({RunStage::AfterStep, from, w.date});
@@ -130,7 +130,7 @@ int main() {
   const auto raw = slurp(std::string(priv) + "/probe38/edit38_1.bin");
   if (raw.empty()) { std::printf("probe 38 dump 1 missing: skipped\n"); return 77; }
   auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  tab.derbies = pes::platform::read_derbies(data);
+  tab.competitions.derbies = pes::platform::read_derbies(data);
   if (!tab.complete()) { std::printf("exe tables incomplete\n"); return 1; }
   g_full = std::getenv("PES_SEASON_RUN_FULL") && std::string(std::getenv("PES_SEASON_RUN_FULL")) == "1";
 
@@ -273,8 +273,8 @@ int main() {
       s0.scout = pes::platform::load_scout_block(blk);
       auto tab8 = tab;
       const auto st = pes::platform::load_scout_edit_tables(raw);
-      tab8.scout.country_region = st.country_region;
-      tab8.scout.first_country_region = st.first_country_region;
+      tab8.transfers.scout.country_region = st.country_region;
+      tab8.transfers.scout.first_country_region = st.first_country_region;
       MlOptions o8 = opt;
       o8.scout_day = true;
       pes::competition::XorshiftAlt alt_ref = pes::competition::XorshiftAlt::from_seed(0x2F3D2), alt_ld = alt_ref;

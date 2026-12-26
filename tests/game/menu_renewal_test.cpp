@@ -151,14 +151,14 @@ int main() {
   {
     World w = platform::load_ml_world(d110);
     CHECK(w.date == d29);
-    add_season_awards(w, t);  // Van Dijk is the English league's best player of 2021/22: 0.10 more in the wage factor
+    add_season_awards(w, t.competitions);  // Van Dijk is the English league's best player of 2021/22: 0.10 more in the wage factor
     compare(w, t, register_logged(w, kGomez), kGomez, "probe 110 Gomez");
     compare(w, t, register_logged(w, kVanDijk), kVanDijk, "probe 110 Van Dijk");
   }
   {
     World w = platform::load_ml_world(d111);
     CHECK(w.date == d29);
-    add_season_awards(w, t);
+    add_season_awards(w, t.competitions);
     compare(w, t, register_logged(w, kSalah), kSalah, "probe 111 Salah");
   }
 

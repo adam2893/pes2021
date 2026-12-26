@@ -25,7 +25,7 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
   std::ifstream f(dump_path, std::ios::binary);
   const std::vector<uint8_t> edit((std::istreambuf_iterator<char>(f)), {});
   auto tables = read_ml_tables(data_dir + "/../PES2021.exe");
-  tables.derbies = read_derbies(data_dir);  // Derby.bin: league ordering, gate receipts and the derby objectives read it
+  tables.competitions.derbies = read_derbies(data_dir);  // Derby.bin: league ordering, gate receipts and the derby objectives read it
   if (edit.empty() || !tables.complete()) {
     std::fprintf(stderr, "--ml-days: cannot read %s, or %s/../PES2021.exe is missing or not the pinned exe (FINDINGS section 1)\n", dump_path.c_str(), data_dir.c_str());
     return 2;
@@ -67,7 +67,7 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
     const char* np = std::getenv("PES_ML_LAYER_PASSES");
     const long passes = np && *np ? std::strtol(np, nullptr, 10) : 1;
     pes::competition::Xorshift128 lr = rng;
-    for (long k = 0; k < passes; ++k) for (auto& L : w.agents.layers) pes::scout::next_club_batch(L, tables.search, w.agents.difficulty, lr);
+    for (long k = 0; k < passes; ++k) for (auto& L : w.agents.layers) pes::scout::next_club_batch(L, tables.transfers.search, w.agents.difficulty, lr);
     std::printf("layers from %s: cursor/set/n", lp);
     for (const auto& L : w.agents.layers) std::printf(" %u/%d/%zu", L.cursor, L.set, L.clubs.size());
     std::printf("\n");
@@ -168,7 +168,7 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
             std::array<int32_t, pes::team::kGetters> g{};
             std::copy_n(x.dev[i].f.begin(), g.size(), g.begin());
             int best = 0;
-            for (int pos = 0; pos < 13; ++pos) best = std::max(best, pes::team::position_rating(g, tables.rating, pos, 2) & 0xFF);
+            for (int pos = 0; pos < 13; ++pos) best = std::max(best, pes::team::position_rating(g, tables.development.rating, pos, 2) & 0xFF);
             ++n[best >= 0x41 ? 2 : best >= 60 ? 1 : 0];
           }
         };
@@ -180,7 +180,7 @@ int run_ml_days(const std::string& data_dir, const std::string& dump_path, int d
             if (c0[i] >= 0 || c1[i] < 0 || age < 15 || age > 19) continue;
             std::array<int32_t, pes::team::kGetters> g{};
             std::copy_n(signed_from.dev[i].f.begin(), g.size(), g.begin());
-            ++hist[pes::team::position_rating(g, tables.rating, 0xD, 2) & 0xFF];
+            ++hist[pes::team::position_rating(g, tables.development.rating, 0xD, 2) & 0xFF];
           }
           std::printf("game signings aged 15-19 between the dumps, by 0xD rating:");
           for (const auto& [r, n] : hist) std::printf(" %d:%zu", r, n);

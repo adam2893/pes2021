@@ -55,7 +55,7 @@ struct PlayerView {
   int field(Field f) const { return fields[size_t(f)]; }
 };
 bool exists(const World& w, uint32_t player);
-PlayerView player_view(const World& w, const MlTables& t, uint32_t player);
+PlayerView player_view(const World& w, const DevelopmentTables& t, uint32_t player);
 
 struct TeamView {
   uint32_t team = kNoTeam, id = 0;
@@ -68,7 +68,7 @@ struct TeamView {
 };
 TeamView team_view(const World& w, uint32_t team);
 // The squad by position, as a list shows it.
-std::vector<PlayerView> squad_view(const World& w, const MlTables& t, uint32_t team);
+std::vector<PlayerView> squad_view(const World& w, const DevelopmentTables& t, uint32_t team);
 
 struct MatchView {
   uint32_t match = 0;

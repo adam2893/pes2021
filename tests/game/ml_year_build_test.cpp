@@ -98,9 +98,9 @@ int main() {
   const auto se = se_lists(std::string(priv) + "/probe45/run45.log");
   if (before.empty() || after.empty() || se.empty()) { std::printf("probe 45 / 46 files missing: skipped\n"); return 77; }
   auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  tab.derbies = pes::platform::read_derbies(data);
+  tab.competitions.derbies = pes::platform::read_derbies(data);
   CHECK(tab.complete());
-  CHECK(!tab.year_turn_regs.empty());
+  CHECK(!tab.competitions.year_turn_regs.empty());
   const World G = pes::platform::load_ml_world(after);
 
   // The regulations the build files: every SE reg except the continental families (regs 8, 9, 15 and their children).
@@ -209,7 +209,7 @@ int main() {
     w.reg_teams.erase(po);
     pes::competition::Xorshift128 rng;
     rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
-    const bool made = create_table_playoff(w, tab, league, po, rng);
+    const bool made = create_table_playoff(w, tab.competitions, league, po, rng);
     const size_t diff = differing(recs_of(w, po), game, by_slot);
     std::printf("playoff %d from %d (%s): filed %d, %zu records, %zu differ from the game's\n", po, league, file, int(made), recs_of(w, po).size(), diff);
     CHECK(made && game.size() == 14 && diff == 0);

@@ -67,13 +67,13 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
     const auto due_deals = [&](uint32_t date) { detail::due_deals(w, t, date, rng, day.deals, day.unsupported); };
     for (int64_t d = std::max<int64_t>(today + 1, j + 1); !august_step && d <= now && d <= j + 61; ++d) {
       const auto manager_day = [&] {  // after the clubs' agents of the day
-        manager_offers_day(w, t, date_from_day_number(d), rng);
+        manager_offers_day(w, t.competitions, date_from_day_number(d), rng);
         due_deals(date_from_day_number(d));
         coach_moves_day(w, t, date_from_day_number(d), rng);
       };
       if (!opt.agent_transfers) {
         // "1st window transfers" Disabled: the game's agents only fill short squads, on the days it stops for the user (probe 115, career 3).
-        if (first_window_open(w, date_from_day_number(d)).value_or(true)) deals += run_preseason_day(w, t, int(181 + (d - j)), rng);
+        if (first_window_open(w, date_from_day_number(d)).value_or(true)) deals += run_preseason_day(w, t.development, int(181 + (d - j)), rng);
         else if (d == now) deals += pes::scout::run_creation_club_pass(w, t, rng).deals.size();
         manager_day();
         continue;
@@ -112,7 +112,7 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
       emit({RunStage::SeasonEnd, w.date, w.date});
       SwitchReport sw = run_season_switch_pre(w, t, rng, opt.agent_transfers);
       detail::due_deals(w, t, w.date, rng, sw.user_deals, sw.unsupported);
-      const auto keys = season_team_keys(w, t);  // the cup sort sees the squads after the step's moves, before the development
+      const auto keys = season_team_keys(w, t.development);  // the cup sort sees the squads after the step's moves, before the development
       {
         RunEvent e{RunStage::BeforeBuild, w.date, w.date};
         e.keys = &keys;
@@ -135,7 +135,7 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
         emit(e);
       }
       // 1 July's agents ran inside run_season_switch_pre (MlOptions::agent_transfers); otherwise the model's first window day.
-      const size_t first = opt.agent_transfers ? sw.deals : run_preseason_day(w, t, 181, rng);  // 1 July is day index 181
+      const size_t first = opt.agent_transfers ? sw.deals : run_preseason_day(w, t.development, 181, rng);  // 1 July is day index 181
       ++rep.switches;
       rep.preseason_deals += first;
       RunEvent e{RunStage::SeasonStart, w.date, w.date};

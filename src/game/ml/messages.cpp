@@ -177,7 +177,7 @@ void big_transfer_message(World& w, uint32_t player, uint32_t from, uint32_t to,
 
 bool deserves_better_terms(const World& w, const MlTables& t, uint32_t player, uint32_t today) {
   const auto held = offer_fee_cap(w, t, player, w.manager_club);
-  if (!held || *held == 0 || float(*held) * 1.4f >= float(record_value(w, t.rating, player))) return false;
+  if (!held || *held == 0 || float(*held) * 1.4f >= float(record_value(w, t.development.rating, player))) return false;
   const int league = first_league_regulation(w, w.manager_club);
   std::vector<std::string> issues;  // DayCalendar's unreadable cases: the day's scouting reports the same ones
   if (scout::DayCalendar(w, false, issues).passed(8, today))
@@ -188,11 +188,11 @@ bool deserves_better_terms(const World& w, const MlTables& t, uint32_t player, u
     for (const World::Award& e : a->second) if (e.kind >= award::kFirstOfEleven && e.kind <= award::kLastOfEleven && e.player == player) return true;
   if (const int* m = w.squad_meter.find(player); m && *m >= 100) return true;
   const Team* u = w.user_team();
-  if (!u || !in_relegation_zone(w, t, league, u->handle)) return false;
+  if (!u || !in_relegation_zone(w, t.competitions, league, u->handle)) return false;
   const auto rating = [&](uint32_t idx) {
     std::array<int32_t, pes::team::kGetters> g;
     std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
-    return pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF;
+    return pes::team::position_rating(g, t.development.rating, 0xD, 2) & 0xFF;
   };
   const int own = rating(player);
   return std::count_if(u->roster.begin(), u->roster.end(), [&](uint32_t idx) { return rating(idx) >= own; }) < 8;  // above the eighth best
@@ -231,7 +231,7 @@ void user_tracker_day(World& w, const MlTables& t, uint32_t date, DealsReport& r
       post_message(w, m);
       w.deals.asked_better.insert(p);
     }
-    if (window_opens && n < 3 && c->offer_value > 0 && c->offer_value < record_value(w, t.rating, p)) *field[n++] = player_message(w, 0, p).a;
+    if (window_opens && n < 3 && c->offer_value > 0 && c->offer_value < record_value(w, t.development.rating, p)) *field[n++] = player_message(w, 0, p).a;
   }
   if (n) post_message(w, low);
 }
@@ -321,12 +321,12 @@ void messages_match_day(World& w) {
 }
 
 namespace {
-void treble_message(World& w, const MlTables& t) {
+void treble_message(World& w, const CompetitionTables& t) {
   const Team* u = w.user_team();
   if (w.treble_noted || !u) return;
   const int league = first_league_regulation(w, u->handle);
   const World::RegWords* l = league == -1 ? nullptr : reg_of(w, league);
-  if (!l || l->w304 >> 30 != 1) return;
+  if (!l || l->division() != 1) return;
   const auto won = [&](int reg) { return reg != -1 && regulation_complete(w, reg) && leader_or_winner(w, reg) == u->handle; };
   const int group = confederation_group(w, league);
   if (!won(group == 0 ? 4 : group == 1 ? 10 : group == 2 ? 16 : -1) || !won(national_cup(w, league)) || !regulation_complete(w, league)) return;
@@ -343,7 +343,7 @@ void treble_message(World& w, const MlTables& t) {
 }
 }  // namespace
 
-void messages_outer_day(World& w, const MlTables& t, bool stop_status_2) {
+void messages_outer_day(World& w, const CompetitionTables& t, bool stop_status_2) {
   if (calendar_has_event(w, 1, w.date)) w.treble_noted = false;
   if (w.messages.empty() || !stop_status_2) return;
   for (const auto& [reg, count] : w.regs) {

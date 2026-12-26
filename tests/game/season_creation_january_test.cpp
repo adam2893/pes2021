@@ -41,7 +41,7 @@ int main() {
   vfs::Vfs v;
   v.mount_game(data);
   const auto db = v.read("common/etc/pesdb/Derby.bin");
-  t.derbies = pesdb::parse_derbies(db.data(), db.size());
+  t.competitions.derbies = pesdb::parse_derbies(db.data(), db.size());
   size_t ran = 0, passed = 0, known = 0;
   for (const char* pn : {"62e", "62g", "62i", "62j", "62k", "62l", "62f", "62h"}) {
     const std::string dir = std::string(priv) + "/probe" + pn + "/";
@@ -79,7 +79,7 @@ int main() {
     }
     ml::World w = platform::load_ml_world(bsd);
     const ml::World ret = platform::load_ml_world(rtd);
-    const auto keys = ml::creation_event_keys(t, w.day, int(w.year));
+    const auto keys = ml::creation_event_keys(t.competitions, w.day, int(w.year));
     std::printf("probe %s: day %d, keys", pn, w.day);
     for (int k : keys) std::printf(" %d", k);
     std::printf(" (logged");

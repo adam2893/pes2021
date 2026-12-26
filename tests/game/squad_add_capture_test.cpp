@@ -31,7 +31,7 @@ int main() {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !priv) return 77;
   const auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  if (!tab.rating.complete()) { std::printf("rating tables incomplete\n"); return 1; }
+  if (!tab.development.rating.complete()) { std::printf("rating tables incomplete\n"); return 1; }
   size_t clubs = 0, port_ok = 0, control_ok = 0, adds = 0, manager_clubs = 0;
   std::vector<uint8_t> prev = read_file(std::string(priv) + "/probe47/edit47_12.bin");
   CHECK(!prev.empty(), "probe 47 dump 12 missing");
@@ -49,7 +49,7 @@ int main() {
       if (!std::equal(ta.roster.begin(), ta.roster.end(), tb.roster.begin())) continue;  // only appended players
       Team port = ta, control = ta;
       for (size_t i = ta.roster.size(); i < tb.roster.size(); ++i) {
-        add_and_rebuild(b, port, tb.roster[i], tab.rating);
+        add_and_rebuild(b, port, tb.roster[i], tab.development.rating);
         roster_add(control, tb.roster[i]);
         ++adds;
       }

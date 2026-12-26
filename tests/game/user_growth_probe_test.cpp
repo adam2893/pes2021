@@ -28,7 +28,7 @@ int main() {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !priv) { std::printf("PES_DATA and PES_PRIVATE needed, skipped\n"); return 77; }
   const pes::ml::MlTables t = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  if (!t.user_growth.loaded || !t.season_dev.complete()) { std::printf("tables not loaded\n"); return 1; }
+  if (!t.development.user_growth.loaded || !t.development.season_dev.complete()) { std::printf("tables not loaded\n"); return 1; }
   const std::string dir = std::string(priv) + "/probe81/out/";
   // GROW_IN refs per weekly step n (WS_IN n=<n> starts a step).
   std::vector<std::set<uint64_t>> grow(5);
@@ -42,8 +42,8 @@ int main() {
       else if (line.rfind("GROW_IN ref=", 0) == 0 && n >= 1 && n <= 4) grow[size_t(n)].insert(std::stoull(line.substr(12, 16), nullptr, 16));
     }
   }
-  std::vector<int> ids(t.season_dev.ids.begin(), t.season_dev.ids.end());
-  ids.insert(ids.end(), t.user_growth.extra_ids.begin(), t.user_growth.extra_ids.end());
+  std::vector<int> ids(t.development.season_dev.ids.begin(), t.development.season_dev.ids.end());
+  ids.insert(ids.end(), t.development.user_growth.extra_ids.begin(), t.development.user_growth.extra_ids.end());
   int fails = 0;
   for (int n = 1; n <= 4; ++n) {
     const auto ein = slurp(dir + "edit81b_" + std::to_string(n) + "_in.bin"), eout = slurp(dir + "edit81b_" + std::to_string(n) + "_out.bin");
@@ -54,7 +54,7 @@ int main() {
     std::set<uint64_t> members;
     for (uint32_t i = 0; i < w.players.size(); ++i)
       if (pes::ml::in_user_club(w, i)) members.insert(uint64_t(w.players[i].id30) << 32 | i);
-    const pes::ml::UserGrowthReport r = pes::ml::user_growth_step(w, t, 1);
+    const pes::ml::UserGrowthReport r = pes::ml::user_growth_step(w, t.development, 1);
     int acc_bad = 0, acc_ok = 0, ab_bad = 0, ab_ok = 0, other_acc = 0, prog_bad = 0;
     for (size_t k = 0; k < w.training.size() && k < out.training.size(); ++k) {
       const auto &a = w.training[k], &b = out.training[k];

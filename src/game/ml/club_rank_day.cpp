@@ -20,7 +20,7 @@ bool place_is_position(const World::RegWords& r, int reg) {
   return r.type == 1 || r.type == 5 || r.type == 6 || reg == 9 || reg == 41 || reg == 77 || reg == 104;
 }
 
-int division_of(const World::RegWords& r) { return int(r.w304 >> 30); }
+int division_of(const World::RegWords& r) { return int(r.division()); }
 
 int position_in(const World& w, int reg, uint32_t team) {  // 0 without a row
   for (const auto& r : standings_table(w, reg)) if (r.team == team) return r.position;
@@ -229,9 +229,7 @@ void rebuild_club_ranking(World& w) {
     w.club_rank_points[i] = sorted[i].points;
     w.club_rank_byte.emplace(sorted[i].handle, sorted[i].tier);
     if (u && sorted[i].handle == u->handle) {
-      w.finance.has_rank = true;
-      w.finance.rank_byte = sorted[i].tier;
-      w.finance.rank_pos = int32_t(i) + 1;
+      set_club_rank(w, sorted[i].tier, int32_t(i) + 1);
       World::Message m = new_message(msg::kClubRanking);
       m.team = u->handle;
       m.w28 = uint16_t(i + 1);

@@ -14,8 +14,8 @@ using namespace pes::ml;
 static int fails = 0;
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
 
-static MlTables::CalendarEvent ev(int m, int d, int type, uint32_t value = 0, int cls = 4) {
-  MlTables::CalendarEvent e;
+static CompetitionTables::CalendarEvent ev(int m, int d, int type, uint32_t value = 0, int cls = 4) {
+  CompetitionTables::CalendarEvent e;
   e.month = m; e.day = d; e.type = type; e.value = value; e.cls = cls;
   return e;
 }
@@ -61,13 +61,13 @@ int main() {
   // first 9 events of each date into free slots, param = the event's value low word, no duplicates on a second fill, the odd-year rule.
   {
     MlTables t;
-    t.calendar_events = {ev(1, 1, 6, 0x10006), ev(2, 28, 40), ev(3, 1, 41), ev(7, 1, 1), ev(5, 10, 0x15), ev(6, 10, 0x16), ev(5, 10, 42)};
+    t.competitions.calendar_events = {ev(1, 1, 6, 0x10006), ev(2, 28, 40), ev(3, 1, 41), ev(7, 1, 1), ev(5, 10, 0x15), ev(6, 10, 0x16), ev(5, 10, 42)};
     World w;
     w.season_month = 7;
     w.year = 2023;
     w.date = make_date(2023, 7, 1);
     w.day = calendar_row(w.date);
-    fill_calendar(w, t, w.date, w.day, 1, true);
+    fill_calendar(w, t.competitions, w.date, w.day, 1, true);
     CHECK(calendar_has_event(w, 1, make_date(2023, 7, 1)));
     CHECK(calendar_has_event(w, 6, make_date(2024, 1, 1)) && !calendar_has_event(w, 6, make_date(2023, 1, 1)));
     CHECK(calendar_has_event(w, 40, make_date(2024, 2, 28)) && calendar_has_event(w, 41, make_date(2024, 3, 1)));
@@ -76,12 +76,12 @@ int main() {
     // 2024 & 3 == 0: types 0x15 / 0x16 in May / June stay; 2025 & 3 == 1 drops them (a fill from 1 July 2024).
     CHECK(calendar_has_event(w, 0x15, make_date(2024, 5, 10)) && calendar_has_event(w, 0x16, make_date(2024, 6, 10)));
     const std::vector<CalendarRow> once = w.calendar;
-    fill_calendar(w, t, w.date, w.day, 1, true);
+    fill_calendar(w, t.competitions, w.date, w.day, 1, true);
     CHECK(w.calendar == once);  // idempotent for the same date
     World y = w;
     y.date = make_date(2024, 7, 1);
     y.day = calendar_row(y.date);
-    fill_calendar(y, t, y.date, y.day, 1, true);
+    fill_calendar(y, t.competitions, y.date, y.day, 1, true);
     CHECK(!calendar_has_event(y, 0x15, make_date(2025, 5, 10)) && calendar_has_event(y, 42, make_date(2025, 5, 10)));
     CHECK(calendar_has_event(y, 0x15, make_date(2024, 5, 10)));  // the old slot stays until it is over 365 days old
     // The 0xFFE1 fix: a slot outside today's season loses the marker; one inside keeps it.
@@ -90,7 +90,7 @@ int main() {
     f.calendar.assign(kCalendarRows, CalendarRow{});
     f.calendar[size_t(calendar_row(make_date(2023, 9, 1)))][0] = {77, 0xFFE1, make_date(2023, 9, 1)};
     f.calendar[size_t(calendar_row(make_date(2023, 3, 1)))][0] = {78, 0xFFE1, make_date(2023, 3, 1)};
-    fill_calendar(f, MlTables{}, make_date(2023, 8, 1), calendar_row(make_date(2023, 8, 1)), 1, true);
+    fill_calendar(f, CompetitionTables{}, make_date(2023, 8, 1), calendar_row(make_date(2023, 8, 1)), 1, true);
     CHECK(f.calendar[size_t(calendar_row(make_date(2023, 9, 1)))][0].param == 0xFFE1);
     CHECK(f.calendar[size_t(calendar_row(make_date(2023, 3, 1)))][0].param == 0xFFFF);
     // A full row: nothing is added.
@@ -98,8 +98,8 @@ int main() {
     g.calendar.assign(kCalendarRows, CalendarRow{});
     for (CalendarSlot& s : g.calendar[size_t(calendar_row(make_date(2023, 7, 1)))]) s = {90, 0, make_date(2023, 7, 1)};
     MlTables t1;
-    t1.calendar_events = {ev(7, 1, 1)};
-    fill_calendar(g, t1, make_date(2023, 7, 1), calendar_row(make_date(2023, 7, 1)), 1, true);
+    t1.competitions.calendar_events = {ev(7, 1, 1)};
+    fill_calendar(g, t1.competitions, make_date(2023, 7, 1), calendar_row(make_date(2023, 7, 1)), 1, true);
     CHECK(!calendar_has_event(g, 1, make_date(2023, 7, 1)));
 
     // CR-6: the dated table round-trips through both save kinds and is hashed.

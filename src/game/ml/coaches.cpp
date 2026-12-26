@@ -114,7 +114,7 @@ uint16_t draw_free_coach(const World& w, pes::competition::Xorshift128& rng) {
   return free.empty() ? kNoCoach : free[rng.below(uint32_t(free.size()))];
 }
 
-bool seat_coach(World& w, const MlTables& t, uint32_t team, uint16_t coach) {
+bool seat_coach(World& w, const DevelopmentTables& t, uint32_t team, uint16_t coach) {
   Team* to = w.team_of(team);
   if (!to || coach >= w.coaches.size() || to->coach == coach) return false;
   if (to->coach < w.coaches.size()) {
@@ -134,7 +134,7 @@ bool seat_coach(World& w, const MlTables& t, uint32_t team, uint16_t coach) {
 }
 
 void make_coach_move(World& w, const MlTables& t, const CoachMove& move, uint32_t date, pes::competition::Xorshift128& rng, std::vector<std::string>* issues) {
-  if (seat_coach(w, t, move.to, move.coach)) {
+  if (seat_coach(w, t.development, move.to, move.coach)) {
     if (w.recent_coaches.size() >= kRecentCoaches) w.recent_coaches.erase(w.recent_coaches.begin());
     w.recent_coaches.push_back(move.coach);
     World::Message m = new_message(msg::kCoachChanged);
@@ -188,6 +188,13 @@ void coach_market_day(World& w, const MlTables& t, const std::vector<std::vector
                       pes::competition::Xorshift128& rng) {
   draw_coach_moves(w, countries, date, rng);
   coach_moves_day(w, t, date, rng);
+}
+
+void agree_move(World& w, uint16_t manager, uint32_t to, uint32_t from, uint32_t date, pes::competition::Xorshift128& rng) {
+  w.coach_moves.push_back({manager, to, from, date});
+  if (const Team* t = w.team_of(to)) w.coach_moves.push_back({t->coach, pes::competition::kInvalidTeamHandle, to, date});
+  if (!w.team_of(from)) return;
+  if (const uint16_t next = draw_free_coach(w, rng); next != kNoCoach) w.coach_moves.push_back({next, from, pes::competition::kInvalidTeamHandle, date});
 }
 
 void coach_moves_day(World& w, const MlTables& t, uint32_t date, pes::competition::Xorshift128& rng, std::vector<std::string>* issues) {

@@ -71,7 +71,7 @@ int main() {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !priv) { std::printf("PES_DATA and PES_PRIVATE needed, skipped\n"); return 77; }
   const ml::MlTables t = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  if (!t.regen.complete() || !t.season_dev.complete() || !t.rating.complete()) { std::printf("tables not loaded\n"); return 1; }
+  if (!t.development.regen.complete() || !t.development.season_dev.complete() || !t.development.rating.complete()) { std::printf("tables not loaded\n"); return 1; }
   const auto r11 = slurp(std::string(priv) + "/probe47/edit47_11.bin");
   if (r11.empty()) { std::printf("probe 47 dump 11 missing, skipped\n"); return 77; }
   const ml::World a0 = pes::platform::load_ml_world(r11);
@@ -82,7 +82,7 @@ int main() {
   auto intake_rating = [&](const ml::World& w, uint32_t i) {
     std::array<int32_t, pes::team::kGetters> g;
     std::copy_n(w.dev[i].f.begin(), g.size(), g.begin());
-    return pes::team::position_rating(g, t.rating, 0xD, 2);
+    return pes::team::position_rating(g, t.development.rating, 0xD, 2);
   };
   std::vector<uint32_t> youth;
   uint32_t best = UINT32_MAX;
@@ -100,10 +100,10 @@ int main() {
   for (size_t k = 0; k < a.teams.size() && (icc < 0 || non < 0); ++k) {
     const ml::Team& tm = a.teams[k];
     if (!ml::is_club_team(tm) || tm.user) continue;
-    if (ml::icc_eligible(a, t, tm.handle)) { if (icc < 0) icc = int(k); } else if (non < 0) non = int(k);
+    if (ml::icc_eligible(a, t.competitions, tm.handle)) { if (icc < 0) icc = int(k); } else if (non < 0) non = int(k);
   }
   const ml::Team* ut = ml::detail::manager_team(a);
-  const bool user_icc = ut && ml::icc_eligible(a, t, ut->handle);
+  const bool user_icc = ut && ml::icc_eligible(a, t.competitions, ut->handle);
   std::printf("youth %zu, eligible club %d, ineligible club %d, manager's club eligible %d\n", youth.size(), icc, non, int(user_icc));
   CHECK(youth.size() == 4 && icc >= 0 && non >= 0);
   if (fails) return 1;

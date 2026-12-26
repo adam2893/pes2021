@@ -80,7 +80,7 @@ int main(int argc, char** argv) {
   const char *data = std::getenv("PES_DATA"), *priv = std::getenv("PES_PRIVATE");
   if (!data || !priv) return 77;
   MlTables t = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  t.derbies = pes::platform::read_derbies(data);
+  t.competitions.derbies = pes::platform::read_derbies(data);
   std::vector<std::string> stops;
   const std::string prefix = argc > 1 ? argv[1] : "r3_202";
   for (const auto& f : std::filesystem::directory_iterator(std::string(priv) + "/s1e/cap"))

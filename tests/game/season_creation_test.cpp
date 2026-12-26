@@ -42,7 +42,7 @@ int main() {
   }
   const ml::World w = platform::load_ml_world(e);
   const auto t = platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  const auto got = ml::creation_build_regs(w, t);
+  const auto got = ml::creation_build_regs(w, t.competitions);
   std::printf("include vector: logged %zu, built %zu, %s\n", want.size(), got.size(), got == want ? "equal" : "DIFFERENT");
   CHECK(want.size() == 91 && got == want);
   if (got != want)
@@ -51,7 +51,7 @@ int main() {
 
   // K6c: the whole build on probes 58 and 59 from S0, against the BuildSeason return dumps.
   auto t2 = platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  t2.derbies = platform::read_derbies(data);
+  t2.competitions.derbies = platform::read_derbies(data);
   for (int probe : {58, 59, 60}) {  // 60: another user club (K6d)
     const std::string dir = std::string(priv) + "/probe" + std::to_string(probe) + "/";
     auto slurp = [](const std::string& p) { std::ifstream f(p, std::ios::binary); return std::vector<uint8_t>((std::istreambuf_iterator<char>(f)), {}); };

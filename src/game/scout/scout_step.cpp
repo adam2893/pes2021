@@ -52,7 +52,7 @@ struct Step {
     std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
     return g;
   }
-  int rating(uint32_t idx, uint32_t pos) const { return pes::team::position_rating(getters(idx), t.rating, int(pos), 2) & 0xFF; }
+  int rating(uint32_t idx, uint32_t pos) const { return pes::team::position_rating(getters(idx), t.development.rating, int(pos), 2) & 0xFF; }
   int playable(uint32_t idx, uint32_t pos) const { return pes::team::position_flag(getters(idx), int(pos)); }  // Lineup_CriterionC1
   uint32_t index_of(uint64_t ref) const { return uint32_t(ref & 0xFFFF); }
 
@@ -95,7 +95,7 @@ struct Step {
   }
 
   // Finance_Player_Value(ref, 0) at the player's own club (ml::record_value).
-  int32_t player_value(uint32_t idx) const { return ml::record_value(w, t.rating, idx); }
+  int32_t player_value(uint32_t idx) const { return ml::record_value(w, t.development.rating, idx); }
 
   uint8_t region_of(uint32_t country) const {
     const auto it = st.country_region.find(country);
@@ -145,7 +145,7 @@ struct Step {
   // FUN_14158AD70: the number of skill fields (PlayerDev_SkillFieldId 0..0x28) equal to 1.
   int skills(uint32_t idx) const {
     int n = 0;
-    for (size_t j = 0; j < 0x29; ++j) n += w.dev[idx].f[size_t(t.dev.skill_ids[j]) % w.dev[idx].f.size()] == 1;
+    for (size_t j = 0; j < 0x29; ++j) n += w.dev[idx].f[size_t(t.development.dev.skill_ids[j]) % w.dev[idx].f.size()] == 1;
     return n;
   }
   // The number of positions 0..12 the player is playable at.
@@ -199,7 +199,7 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
   const ml::MlTables& t = *in.tables;
   if (index >= 3) { rep.issues.push_back("record index out of range (the game reads a null record)"); return rep; }
   const bool pick = in.mode != 0;  // the game tests the mode byte against 0 only
-  if (!t.rating.complete() || !t.dev.complete() || w.dev.size() != w.players.size()) { rep.issues.push_back("rating or development tables incomplete"); return rep; }
+  if (!t.development.rating.complete() || !t.development.dev.complete() || w.dev.size() != w.players.size()) { rep.issues.push_back("rating or development tables incomplete"); return rep; }
   if (w.players.size() > 0x7530) { rep.issues.push_back("more than 0x7530 player records (the game maps the rest to a dummy record)"); return rep; }
   const ml::Team* user = w.user_team();
   if (!user) return rep;  // EditData_FindTeamByKind(3) invalid: the step returns at once
@@ -360,7 +360,7 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
           take = std::max(block.ratings[code], block.ratings[14]) < uint32_t(rate);
           break;
         case 2:
-          take = ml::age_curve_class(t.pe, w.dev[i].f[0], p.age, p.age_adj) == 0;
+          take = ml::age_curve_class(t.transfers.pe, w.dev[i].f[0], p.age, p.age_adj) == 0;
           break;
         case 3: {
           const int n = s.positions(i);
@@ -434,12 +434,12 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
 void scout_update_ratings(const ml::World& w, const ml::MlTables& t, ScoutBlock& block) {
   const ml::Team* u = w.user_team();
   if (!u || u->roster.empty()) return;
-  const auto slots = pes::match::auto_lineup_slots(ml::sim_team(w, *u), t.rating, 0x17, 2);  // copy of the team, mode 2, match 0xFFFF
+  const auto slots = pes::match::auto_lineup_slots(ml::sim_team(w, *u), t.development.rating, 0x17, 2);  // copy of the team, mode 2, match 0xFFFF
   auto& r = block.ratings;
   const auto rating = [&](uint32_t player, int pos) {
     std::array<int32_t, pes::team::kGetters> g;
     std::copy_n(w.dev[player].f.begin(), g.size(), g.begin());
-    return uint32_t(pes::team::position_rating(g, t.rating, pos, 2) & 0xFF);
+    return uint32_t(pes::team::position_rating(g, t.development.rating, pos, 2) & 0xFF);
   };
   std::vector<int> seen;
   for (size_t k = 0; k < 11; ++k) {

@@ -46,7 +46,7 @@ struct FixtureRecords {
 };
 
 // The records of the regulations in `regs` (filing order), from w.matches and w.reg_teams.
-FixtureRecords fixture_records(const World& w, const MlTables& t, const std::vector<int>& regs);
+FixtureRecords fixture_records(const World& w, const CompetitionTables& t, const std::vector<int>& regs);
 
 // Competition_Season_OnCompetitionEntered's two competition lists, from its calls in order (`entered`, CreationBuildReport::entered) and
 // the live lists (read 2026-11-22):

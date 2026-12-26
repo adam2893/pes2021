@@ -39,7 +39,7 @@ int main(int argc, char** argv) {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
   auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  if (!tab.rating.complete()) { std::printf("rating tables incomplete\n"); return 1; }
+  if (!tab.development.rating.complete()) { std::printf("rating tables incomplete\n"); return 1; }
   auto load = [&](const std::string& rel) {
     const auto raw = slurp(std::string(priv) + "/" + rel);
     if (raw.empty()) { std::fprintf(stderr, "missing %s\n", rel.c_str()); std::exit(1); }
@@ -54,15 +54,15 @@ int main(int argc, char** argv) {
     if (!daily && parts.size() > 3) parts = {parts[0], parts[1], parts.back()};
     const std::string label = parts[0];
     World prev = load(parts[1]);
-    transfer_metrics::print(label + ".start", transfer_metrics::profile(prev, tab));
+    transfer_metrics::print(label + ".start", transfer_metrics::profile(prev, tab.development));
     transfer_metrics::print(label + ".start.pd", transfer_metrics::pool_detail(prev, tab));
     for (size_t k = 2; k < parts.size(); ++k) {
       World cur = load(parts[k]);
       const bool last = k + 1 == parts.size();
-      if (daily) transfer_metrics::print(label + ".d" + std::to_string(k - 1), transfer_metrics::moves(prev, cur, tab), true);
+      if (daily) transfer_metrics::print(label + ".d" + std::to_string(k - 1), transfer_metrics::moves(prev, cur, tab.development), true);
       if (last) {
-        if (!daily) transfer_metrics::print(label, transfer_metrics::moves(prev, cur, tab));
-        transfer_metrics::print(label + ".end", transfer_metrics::profile(cur, tab));
+        if (!daily) transfer_metrics::print(label, transfer_metrics::moves(prev, cur, tab.development));
+        transfer_metrics::print(label + ".end", transfer_metrics::profile(cur, tab.development));
         transfer_metrics::print(label + ".end.pd", transfer_metrics::pool_detail(cur, tab));
       }
       prev = std::move(cur);

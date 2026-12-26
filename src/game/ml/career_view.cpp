@@ -40,7 +40,7 @@ uint32_t team_with_id(const World& w, uint32_t id) {
 
 bool exists(const World& w, uint32_t player) { return player < w.players.size() && w.players[player].id30 != 0 && w.dev[player].present; }
 
-PlayerView player_view(const World& w, const MlTables& t, uint32_t player) {
+PlayerView player_view(const World& w, const DevelopmentTables& t, uint32_t player) {
   const Player& p = w.players.at(player);
   PlayerView v;
   v.player = player;
@@ -81,7 +81,7 @@ TeamView team_view(const World& w, uint32_t team) {
   return v;
 }
 
-std::vector<PlayerView> squad_view(const World& w, const MlTables& t, uint32_t team) {
+std::vector<PlayerView> squad_view(const World& w, const DevelopmentTables& t, uint32_t team) {
   std::vector<PlayerView> out;
   if (const Team* x = w.team_of(team)) for (const uint32_t p : x->roster) out.push_back(player_view(w, t, p));
   std::stable_sort(out.begin(), out.end(), [](const PlayerView& a, const PlayerView& b) { return a.position < b.position; });

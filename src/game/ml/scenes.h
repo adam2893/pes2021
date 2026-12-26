@@ -100,7 +100,7 @@ void scenes_reset_season(World& w, const SceneTables& t);
 // day of a career that starts in August, without records (World::scenes empty) or after a dismissal. A host calls it when the stop is reached.
 int next_scene(World& w, const MlTables& t, SceneReport& rep);
 // Whether the scene asks the manager for one of three answers; the others are only watched.
-bool scene_asks(const MlTables& t, int id);
+bool scene_asks(const SceneTables& t, int id);
 // The manager closes the scene he sees; its effect on the career comes now, as when the game's screen closes. False, and nothing changes, when no
 // scene is open or the answer does not fit: 0..2 for a scene that asks, none for one that does not. One draw when it dismisses a manager who has a national
 // team (ml/manager_posts.h).

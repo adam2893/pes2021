@@ -42,6 +42,7 @@ The engineering items of S2 are in the guide, 18.2a, and in the proposed roadmap
 | S131-3 | Setting for salary and currency display | display only |
 | S131-5 | The settings screen must leave the current day's stop as decided before the change | none until the screen exists |
 | UI-T1 | How the menus edit the terms of an offer, and which clubs the request menu lists (`menu::TeamSelectRequestML`): the rules behind the commands are in the port, the menus' own limits are not read | scripted users give terms directly |
+| UI-R1 | **Choice of the renderer (user, 2026-12-26):** a bounded technical evaluation of bgfx against the GPU API of SDL3, for Windows, macOS, Linux, Steam Deck, Android and iOS, before any graphics development. Until then only guide 10.2, rule 7 applies | none |
 | T7-L3 | No full career has been played by a person with the port | the first one in the host |
 
 ## 4. Match engine

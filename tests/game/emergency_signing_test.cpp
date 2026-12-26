@@ -136,7 +136,7 @@ int main() {
     const auto own = std::count_if(r.begin(), r.end(), [&](uint32_t p) { return !on_loan(start.players[p]); });
     if (own <= 12) break;
     const auto it = std::find_if(r.begin(), r.end(), [&](uint32_t p) { return !on_loan(start.players[p]); });
-    contract_expires(start, *it, size_t(start.user_team() - start.teams.data()), t.rating);
+    contract_expires(start, *it, size_t(start.user_team() - start.teams.data()), t.development.rating);
   }
   for (World::Message& m : start.messages) message_clear(m);
   const auto own_player = [&](const World& w) {

@@ -131,8 +131,8 @@ class Program {
     vfs_.mount_game(data_);
     tables_ = read_ml_tables(data_ + "/../PES2021.exe");
     if (!tables_.complete()) throw std::runtime_error("PES2021.exe beside the Data folder is missing or not version 1.01.00");
-    tables_.derbies = read_derbies(data_);
-    read_scout_countries(vfs_, tables_.scout);
+    tables_.competitions.derbies = read_derbies(data_);
+    read_scout_countries(vfs_, tables_.transfers.scout);
     names_.emplace(vfs_, p.language);
     chance(std::random_device{}());
   }
@@ -1076,11 +1076,11 @@ class Program {
     const uint32_t i = player_arg(who, true);
     if (!find_training_entry(world(), i) || world().players[i].team0 != club()->handle) throw Refused("he does not train with you");
     if (!focus && !kind) {
-      for (int k = 0; k <= 21; ++k) if (training_kind_allowed(world(), i, k, tables_.training)) std::printf("  %2d  %s\n", k, text({training_kind_text(k), {}}).c_str());
+      for (int k = 0; k <= 21; ++k) if (training_kind_allowed(world(), i, k, tables_.development.training)) std::printf("  %2d  %s\n", k, text({training_kind_text(k), {}}).c_str());
       std::printf("  or five points: train %u shooting=3 passing=2\n", i);
       return;
     }
-    if (focus ? !set_focused_training(world(), i, points) : !set_training_kind(world(), i, *kind, tables_.training))
+    if (focus ? !set_focused_training(world(), i, points) : !set_training_kind(world(), i, *kind, tables_.development.training))
       throw Refused(focus ? "there are five points to give" : "his positions do not allow that style; \"train " + std::to_string(i) + "\" lists what he can train");
     unsaved_ = true;
     std::printf("Done.\n");

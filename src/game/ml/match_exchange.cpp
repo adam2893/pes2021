@@ -25,7 +25,7 @@ pes::match::SetupSide setup_side(const World& w, const MlTables& t, uint32_t tea
   if (const Team* computer = w.team_of(team); computer && !v.managed) {
     auto sim = sim_team(w, *computer);
     sim.user_match = true;
-    s.places = pes::match::auto_lineup_slots(sim, t.rating, 0x17);
+    s.places = pes::match::auto_lineup_slots(sim, t.development.rating, 0x17);
     s.captain = pes::match::lineup_captain(sim, s.places, v.captain);
   }
   return s;

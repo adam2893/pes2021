@@ -14,9 +14,9 @@
 namespace pes::ml {
 
 // The event keys Competition_Season_EventDriver fires at creation (1 July 2020, day 181): 0 and 3 (probe 58's logged key vector). Unlike the
-// July switch (MlTables::switch_regs), key 14 (day -1: regs 1, 58, 103) is not among them. Observed, the driver's filter is not read.
+// July switch (CompetitionTables::switch_regs), key 14 (day -1: regs 1, 58, 103) is not among them. Observed, the driver's filter is not read.
 inline const std::vector<int> kCreationEventKeys = {0, 3};
-// The keys Competition_Season_EventDriver fires on a creation day: the season events (MlTables::season_events, table order) whose day is
+// The keys Competition_Season_EventDriver fires on a creation day: the season events (CompetitionTables::season_events, table order) whose day is
 // the creation day's index and whose year is any (-1) or the creation year. Day 181 gives 0 and 3 (probe 58), day 0 gives 1, 2 and 4
 // (probes 62e, 62g, 62i to 62l). The driver's own filter is not read; this is the table rule both creation days match.
 std::vector<int> creation_event_keys(const MlTables& t, int day, int year);

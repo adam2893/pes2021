@@ -58,7 +58,7 @@ int main() {
   const auto d95 = slurp(p95 + "edit95_create.bin"), d51 = slurp(p51 + "edit51_2.bin");
   if (d95.empty() || d51.empty()) { std::printf("probe 95 / 51 files missing: skipped\n"); return 77; }
   const MlTables t = platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  CHECK(t.rating.complete());
+  CHECK(t.development.rating.complete());
   const World w95 = platform::load_ml_world(d95), w51 = platform::load_ml_world(d51);
   CHECK(w95.date == make_date(2023, 1, 1) && w51.date == make_date(2023, 1, 1));
   print_date("probe 95 dump date", w95.date);

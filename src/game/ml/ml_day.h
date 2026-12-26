@@ -35,6 +35,7 @@
 #include "ml/manager_automation.h"
 #include "ml/manager_offers.h"
 #include "ml/finance.h"
+#include "ml/ml_tables.h"
 #include "ml/scenes.h"
 #include "ml/text_tables.h"
 #include "ml/title_race.h"
@@ -592,148 +593,6 @@ std::vector<uint32_t> make_playoff(World& w, const std::vector<uint32_t>& order,
 // the bracket order of SetEntrantsAndQueue; empty when there is no playoff. probable (read, no positive capture).
 std::vector<uint32_t> italy_playoff_entrants(const std::vector<PlayoffRow>& rows);
 
-// ComAgent_RenewContracts' tables (renewal.h): the new contract length by club tier * 3 + age class (0x1427EC4E0) and the squad
-// average a club falls back on (0x1427F5A68, one byte pair per club-ranking byte; the first byte of the pair is the value).
-struct RenewTables {
-  std::array<int32_t, 24> years{};
-  std::array<uint8_t, 32> avg_fallback{};
-  bool loaded = false;
-};
-
-// FUN_1412DBE20's tables (ml/career_growth.h): the age adjustments 0x1428C3530, the per-class weight rows 0x1428C3560 (key, then 11
-// percent weights of `adjust`; the code reads the weights at +4), the per-class potential bounds 0x1428C34D0 {minimum, cap from age 27,
-// cap below 27}.
-// The user-club daily growth (ml/user_growth.h, FUN_141535AE0): four table sets (0x142982A58 + 0x30 x set: default, param 3, loaned or
-// state 3, param 4), each three float[4] arrays {age t0, training t1, match t2} by band; the three extra ability ids of
-// MLUser_TrainingAbilityList (0x1429829E0, after the 25 of MLSeason_DevAbilityOrder); byte 2 of the 0x142984F60 phase rows (the
-// teammate class FUN_14153C6B0 reads).
-struct UserGrowthTables {
-  std::array<std::array<std::array<float, 4>, 3>, 4> terms{};
-  std::array<int32_t, 3> extra_ids{};
-  std::array<uint8_t, 23> teammate_class{};
-  std::array<std::array<int32_t, 3>, 23> captain_traits{};  // the ints at +4, +8, +0xC of the same rows (FUN_141538720, 10 = none)
-  bool loaded = false;
-};
-
-struct GrowthTables {
-  std::array<int32_t, 11> adjust{};
-  std::array<std::array<int32_t, 11>, 8> weights{};
-  std::array<std::array<uint32_t, 3>, 8> caps{};
-  bool loaded = false;
-};
-
-// The CPU player search's layers (scout/search_layers.h): one 7-byte row per layer, {club-ranking byte low, high, five batch sizes by
-// difficulty}, layers 0..3 (the exe's PlayerSearch_LayerRows).
-struct SearchLayerTables {
-  std::array<std::array<uint8_t, 7>, 4> rows{};
-  bool loaded = false;
-  // The creation-day club pass (scout/player_search.h): by plan tier byte the (minimum, maximum) rating pair (PlayerSearch_TierRatingBand
-  // 0x1427F5A68) and the class cap (PlayerSearch_TierFieldMax 0x1427F5A90); the layer-1 try kinds (PlayerSearch_Tries_L1 0x1427FD430).
-  std::array<uint8_t, 20> tier_band{};
-  std::array<uint8_t, 10> tier_field_max{};
-  std::array<int32_t, 4> tries_l1{};
-  // The other try tables (scout/player_search.cpp; each holds three kinds then a zero, FillPositionQuotas is given 3): PlayerSearch_Tries_L2
-  // 0x1427FD440, _L3 0x1427FD450, _L3Young 0x1427FD460, and the set-4 coin table 0x1427FD470 (six kinds), and the age-band pairs 0x1427FD688.
-  std::array<int32_t, 4> tries_l2{}, tries_l3{}, tries_l3young{};
-  std::array<int32_t, 6> tries_coin{};
-  std::array<uint8_t, 6> age_pairs{};
-  bool player_loaded = false;
-};
-
-struct MlTables {
-  SearchLayerTables search;
-  RenewTables renew;
-  GrowthTables growth;
-  UserGrowthTables user_growth;
-  pes::team::RatingTables rating;
-  pes::team::DevTables dev;
-  pes::team::TrainingTables training;     // the user training tables (ml/user_training.h)
-  pes::team::RegenTables regen;           // the regen reset's tables (regen.h); incomplete: the fitted regen model
-  pes::team::SeasonDevTables season_dev;  // the season development's ability ids and coefficients; incomplete: the fitted fallback
-  std::vector<pes::team::YoungRollRow> roll;
-  pes::team::BoostPhaseTable boost;
-  pes::scout::ScoutTables scout;  // the scout step's filter rows (exe) and country regions (EditData; filled by the host)
-  std::vector<pes::competition::RivalPair> rivals;
-  std::vector<pes::pesdb::Derby> derbies;                  // Derby.bin records (from the game's data, not the exe): the user league's related clubs
-  std::map<unsigned, std::vector<int32_t>> pot_tables;     // DrawPots slot tables by entrant count (national cup draws); empty when not loaded
-  PlayerEventTables pe;        // PlayerEvent_Roll's type rows and age curves (not part of complete())
-  std::vector<int> duty_days;  // national-team duty dates (day of year), the international calendar's round days
-  FinanceTables finance;
-  std::array<float, 5> budget_level{};  // Finance_BudgetLevelFactor (0x14298A270): the starting budgets' factor by the setting "budget" (Finance::level); 0: not loaded
-  struct OwnerPair { int key = 0, id1 = 0, id2 = 0; };      // FUN_140FB6C00's 17 rows (0x1427FD7C0): objective ids -> reward key
-  struct OwnerReward { int key = 0, amount = 0; bool f1 = false, f2 = false; };  // FUN_140FB62E0's 12 rows (0x1427FD890)
-  std::vector<OwnerPair> owner_pairs;
-  SceneTables scenes;  // the story scenes (ml/scenes.h); not part of complete()
-  TextTables texts;    // mails to text numbers (ml/career_texts.h); not part of complete()
-  std::vector<OwnerReward> owner_rewards;
-  struct BonusRow { int reg = 0, stage = 0, amount = 0; };
-  // Calendar_EventsForDate's static table (FUN_141575D40: 200 rows of 20 bytes at 0x14298A9E0): month, day, event type, flags +8 and +9,
-  // the slot parameter / sort key +0xC, the region class +0x10 (4 = every region).
-  struct CalendarEvent { int month = 0, day = 0, type = 0, flag8 = 0, flag9 = 0; uint32_t value = 0; int cls = 0; };
-  std::vector<CalendarEvent> calendar_events;
-  struct ClubIcon { int team = 0, player = 0; };
-  std::vector<ClubIcon> club_icons;                        // the 99 {team id, player id} pairs of FUN_14151C000 (0x1429809E0): development phase 0x12
-  std::vector<BonusRow> bonus_table;                       // Finance_MatchBonusAmount's 37 rows {reg, stage, amount} (0x14298A290)
-  std::vector<pes::competition::RoundDate> playoff_dates;  // date case 29 (regs 83, 84): {day of year, round, flags}
-  std::vector<pes::competition::RoundDate> group_dates;    // date case 1, ids 3 and 5 (CL and EL groups): 6 rounds
-  std::vector<pes::competition::RoundDate> cl_ko_dates;    // date case 1, id 4 (CL knockouts): 7 entries
-  std::vector<pes::competition::RoundDate> el_ko_dates;    // date case 1, id 6 (EL knockouts): 9 entries
-  std::vector<pes::competition::RoundDate> lib_ko_dates;   // Libertadores knockouts, reg 10 (0x14298E030): 10 entries before the mode filter
-  std::vector<pes::competition::RoundDate> afc_ko_dates;   // AFC Champions League knockouts, reg 16 (0x14298E110): 8 entries
-  std::vector<pes::competition::RoundDate> lib_group_dates;  // Libertadores group rounds (children of reg 9, 0x14298E0B0): 6 entries
-  std::vector<pes::competition::RoundDate> afc_group_dates;  // AFC group rounds (children of reg 15, 0x14298E170): 6 entries
-  std::vector<pes::competition::RoundDate> lib_playoff_dates;  // Libertadores playoff legs (children of reg 8, 0x14298E0F8): 2 entries
-  std::vector<pes::competition::RoundDate> cwc_dates;      // Club World Cup (reg 1, 0x14298DEA0): 6 entries, the flag 1 rows are the dates of the single-leg matches
-  // Qualification slot table (Competition_RegulationSlotTable_Unknown): the club at table row pos - 13 of regulation
-  // `reg` goes to the regulation `target` (-1 when the slot key maps to none). Entries in table order.
-  struct QualSlot { int reg = 0, pos = 0, target = -1, kind = 0; };  // kind: the slot key itself (1, 4, 7: the main continental cup)
-  std::vector<QualSlot> qual_slots;
-  // Date cases 52 and 55 (regs 151 and 159, the period-23 European play-offs), by regulation id.
-  std::map<int, std::vector<pes::competition::RoundDate>> euro_playoff_dates;
-  pes::competition::KickoffTable kickoff;                  // Competition_KickoffConfig_Table (165 rows) and its alias table
-  pes::competition::VenueFixed venue_fixed;                // FUN_14154e6c0 stadium pick tables
-  std::vector<pes::competition::RoundDate> italy_dates;    // date case 30 (reg 85, unfiltered): 7 entries at 0x14298FDE0
-  std::map<uint32_t, std::vector<int32_t>> bye_tables;     // Competition_Knockout_HasByeAfter's tables for 2 to 6 teams (bye after team i)
-  std::vector<pes::competition::RoundDate> icc_dates;      // date case 34 (regs 105 and 107, the International Champions Cup): 3 rounds
-  std::vector<pes::competition::RoundDate> wc_dates;       // World Cup group rounds (children of reg 34, 0x14298E288): 3 entries, 2022 dates
-  std::vector<pes::competition::RoundDate> reg108_dates;   // reg 108's one match (season event 8, 0x14298E7B0): {day 177, round 53, flags 2}
-  // Reg 103's one match (the user's yearly friendly, 0x141584290): the row of a club in the August-to-May zone (0x14298E740: day 179) and of the
-  // others (0x14298E750: day 356).
-  std::vector<pes::competition::RoundDate> reg103_dates;
-  std::vector<pes::competition::RoundDate> xmas_dates;     // reg 106's rounds (season event 7, 27 December, 0x14298E788): 3 entries
-  std::vector<int> switch_regs;                            // regulations of the season events due on day 181 (1 July; include table keys 0 and 3), table order: the 1 July build re-runs them
-  // Fixture-date lists of the date-switch cases (Competition_Calendar_GetRoundDates) and the byte per regulation id (id - 1) that picks the case.
-  struct DateCaseStore {
-    std::vector<std::vector<pes::competition::RoundDate>> rows;
-    std::vector<std::vector<int32_t>> drop;
-    pes::competition::DateCaseData view() const {
-      pes::competition::DateCaseData d;
-      for (size_t i = 0; i < rows.size() && i < d.rows.size(); ++i) d.rows[i] = rows[i];
-      for (size_t i = 0; i < drop.size() && i < d.drop.size(); ++i) d.drop[i] = drop[i];
-      return d;
-    }
-  };
-  std::vector<uint8_t> date_case_of;
-  std::map<uint32_t, DateCaseStore> date_cases;
-  std::map<int, std::vector<int>> include_regs;           // the include table (0x14298CB60) by event key: regulation ids in table order (key 10: the World Cup, key 11: its qualifiers)
-  std::vector<std::pair<int, int>> include_table;          // the same table in its own order: (regulation id, event key), 246 entries
-  // Season zones (FUN_14157F6F0, FUN_141576140): a season step's event key and a regulation's country (+0x30C area) map to a zone; a step
-  // builds only the leagues, cups and super cups of its zone (0 Europe, 3 Argentina's, 1 the calendar-year countries; 5 when absent).
-  std::map<int, int> key_zone, area_zone;
-  std::vector<int> year_turn_regs;                         // regulations of the season events due on day 0 (include table keys 1, 2 and 4): their records are freed on 1 January
-  // The season events (0x14298CA30, 15 x {key, day, year, day2, year2}; -1 = any year): Competition_Season_EventDriver fires a key on its day.
-  struct SeasonEvent { int key = 0, day = -1, year = -1, day2 = -1, year2 = -1; };
-  std::vector<SeasonEvent> season_events;
-  // Competition_SuperCup_SourceRegulations (0x141544680): super cup id -> the regulations whose stored entrants its two places come from
-  std::map<int, std::pair<int, int>> supercup_sources;
-  bool complete() const {
-    return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete() && duty_days.size() == 12 &&
-           playoff_dates.size() == 4 && group_dates.size() == 6 && cl_ko_dates.size() == 7 && el_ko_dates.size() == 9 && lib_ko_dates.size() == 10 && afc_ko_dates.size() == 8 && lib_group_dates.size() == 6 && afc_group_dates.size() == 6 && lib_playoff_dates.size() == 2 && cwc_dates.size() == 6 &&
-           qual_slots.size() == 0x70 && euro_playoff_dates.size() == 2 && kickoff.rows.size() == 165 && bonus_table.size() == 37 && owner_pairs.size() == 17 && owner_rewards.size() == 12 && kickoff.aliases.size() == 28 &&
-           venue_fixed.pick4.size() == 4 && venue_fixed.pick3.size() == 3 && icc_dates.size() == 3 && italy_dates.size() == 7 && bye_tables.size() >= 5;
-  }
-};
-
 // Italy's promotion playoff (reg 82 -> 85, Competition_Playoff_BuildItaly 0x141347590, then the knockout builder
 // Competition_FixtureBuilder_BuildKnockout 0x1413F49F0): on the day reg 82's last match is played, picks the entrants
 // (italy_playoff_entrants), stores them in w.reg_teams[85] and, when the tables hold date case 30 and the bye tables, adds
@@ -996,7 +855,7 @@ void credit_user_result(World& w, const MlTables& t, int32_t prize, int32_t bonu
 // FUN_140FB62E0's row test for the owner reward: the row's key must match; a key-5 row pays when its byte +9 (f2) differs from
 // "the user league's +0x304 top bits are 01", the objective's target position is below half the league's team count, or byte +8
 // (f1) is set (B6 F5, static read).
-bool owner_reward_row_pays(int key, const MlTables::OwnerReward& row, bool league_bits01, uint32_t target, int league_teams);
+bool owner_reward_row_pays(int key, const FinanceTables::OwnerReward& row, bool league_bits01, uint32_t target, int league_teams);
 
 // The user club's finance work of one day step (called by run_day; public for tests). Order as in the game: results of
 // the user's matches (gate receipts into item 0, the per-match bonus into item 2; Finance_UserGateReceipts

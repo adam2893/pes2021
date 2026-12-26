@@ -86,12 +86,12 @@ struct Fixture {
     const uint16_t id = register_contract(w.deals.station, pc, 5);
     w.deals.entries.push_back(reference(*find_contract(w.deals.station, id)));
     w.deals.entries_known = true;
-    t.pe.rows[kType].clubs = 1;
-    t.pe.rows[kType].mask_width = 2;
-    t.pe.rows[kType].lo = 1;
-    t.pe.rows[kType].hi = 5;
-    t.boost.cls.assign(23, 0);
-    t.boost.traits.assign(23, {16, 16, 16, 16, 16});
+    t.transfers.pe.rows[kType].clubs = 1;
+    t.transfers.pe.rows[kType].mask_width = 2;
+    t.transfers.pe.rows[kType].lo = 1;
+    t.transfers.pe.rows[kType].hi = 5;
+    t.development.boost.cls.assign(23, 0);
+    t.development.boost.traits.assign(23, {16, 16, 16, 16, 16});
     rng.s = {1, 2, 3, 4};
     rng.trace = &trace;
     rebuild_calendar();
@@ -142,7 +142,7 @@ using V = std::vector<uint32_t>;
 void passes() {
   {  // P1 pass A alone: two candidates hold the user club's id in league handle slot 0; draws only for them
     Fixture f;
-    f.t.pe.rows[kType].clubs = 2;
+    f.t.transfers.pe.rows[kType].clubs = 2;
     f.w.teams[1].search.league_slot[0] = H(0);
     f.w.teams[2].search.league_slot[0] = H(0);
     f.seed(rng_pattern({true, true}));
@@ -197,7 +197,7 @@ void passes() {
   {  // P2 the need check after each slot, duplicates across slots removed by Finish: need 2; club 1 holds the id in slots 0 and 1, club 2 in
      // slot 1, club 3 in slot 2. Slot 0: one draw (club 1); slot 1: two (clubs 1, 2) -> three picks >= need -> Finish; slot 2 never runs.
     Fixture f;
-    f.t.pe.rows[kType].clubs = 2;
+    f.t.transfers.pe.rows[kType].clubs = 2;
     f.w.teams[1].search.league_slot[0] = H(0);
     f.w.teams[1].search.league_slot[1] = H(0);
     f.w.teams[2].search.league_slot[1] = H(0);
@@ -228,7 +228,7 @@ void passes() {
   }
   {  // P3 the fill: no pass matches, need 2: two Below(|C|) draws, the picks index C in the all-clubs order
     Fixture f;
-    f.t.pe.rows[kType].clubs = 2;
+    f.t.transfers.pe.rows[kType].clubs = 2;
     Xorshift128 model = f.rng;
     model.trace = nullptr;
     const uint32_t i1 = model.below(6), i2 = model.below(6);
@@ -332,12 +332,12 @@ void candidates() {
     f.facts[H(2)] = {pt, 0x04};
     f.facts[H(3)] = {pt, 0x00};
     f.facts[H(4)] = {pt, 0x88 | 0x02};
-    f.t.pe.rows[kType].mask_width = 2;
+    f.t.transfers.pe.rows[kType].mask_width = 2;
     PickRecord r = f.record();
     PickContext c = f.ctx();
     CHECK(*pick_candidates(c, r) == (V{H(2), H(4), H(5), H(6)}));
     Fixture g;
-    g.t.pe.rows[kType].mask_width = 3;
+    g.t.transfers.pe.rows[kType].mask_width = 3;
     g.facts[H(1)] = {pt, 0x08};
     PickContext c2 = g.ctx();
     CHECK(pick_candidates(c2, r)->front() == H(1));
@@ -354,7 +354,7 @@ void candidates() {
     CHECK(*pick_candidates(c, r) == (V{H(1), H(3), H(6)}));
     for (const int type : {10, 13, 18}) {
       Fixture g;
-      g.t.pe.rows[type] = g.t.pe.rows[kType];
+      g.t.transfers.pe.rows[type] = g.t.transfers.pe.rows[kType];
       g.facts = f.facts;
       PickRecord rr = g.record();
       rr.type = type;
@@ -372,7 +372,7 @@ void candidates() {
     f.w.players[0].w13c = 1;  // state nibble 1: the class term does not read the user club's ranking byte
     f.w.dev[0].f[0x30] = 7;
     f.tier = renewal_player_class_term(f.w, f.t, 0);
-    f.t.pe.rows[kType].gate = 0.2f;  // the valuation's draw gate stays closed: club0 is invalid, so its fee is 0 and the cap is positive
+    f.t.transfers.pe.rows[kType].gate = 0.2f;  // the valuation's draw gate stays closed: club0 is invalid, so its fee is 0 and the cap is positive
     const int p1 = f.tier;
     f.w.club_rank_byte[H(0)] = p1 - 1;
     f.facts[H(1)] = {p1, 0x04};      // tier above the ranking byte: in
@@ -387,7 +387,7 @@ void candidates() {
     Fixture g;
     g.w.dev[0].f[0x30] = 7;
     g.w.club_rank_byte[H(0)] = 9;
-    g.t.pe.rows[kType].gate = 0.2f;
+    g.t.transfers.pe.rows[kType].gate = 0.2f;
     const int p9 = renewal_player_class_term(g.w, g.t, 0);
     CHECK(p9 == 8);
     g.facts[H(1)] = {9, 0x04};  // 9: in
@@ -397,7 +397,7 @@ void candidates() {
   }
   {  // C1 the fee limit: team +0x648 <= 0 or >= the valuation (club0 invalid: the stored value x the row factor, capped by the cap)
     Fixture f;
-    f.t.pe.rows[kType].value_factor = 1.0f;
+    f.t.transfers.pe.rows[kType].value_factor = 1.0f;
     PickRecord r = f.record();
     PickContext c0 = f.ctx();
     const int32_t value = *event_valuation(c0, r);
@@ -423,7 +423,7 @@ void valuation() {
   }
   {  // V1 club0 invalid, no draw gate: trunc(value x row factor), then the cap rule: the cap (400000) is below the value -> 0.9 x cap
     Fixture f;
-    f.t.pe.rows[kType].value_factor = 1.1f;
+    f.t.transfers.pe.rows[kType].value_factor = 1.1f;
     PickRecord r = f.record();
     PickContext c = f.ctx();
     CHECK(event_valuation(c, r) == int32_t(float(kCap) * 0.9f));
@@ -432,7 +432,7 @@ void valuation() {
   }
   {  // V1 the cap rule: a cap above the value leaves the value; a cap equal to it counts (<=)
     Fixture f;
-    f.t.pe.rows[kType].value_factor = 0.3f;
+    f.t.transfers.pe.rows[kType].value_factor = 0.3f;
     PickRecord r = f.record();
     PickContext c = f.ctx();
     const int32_t v = int32_t(float(base) * 0.3f);
@@ -445,7 +445,7 @@ void valuation() {
   }
   {  // V1 club0 valid: Transfer_OfferFee (flags 0x02 give g 1.5; the league and ranking terms are 1 / 0), x row factor
     Fixture f;
-    f.t.pe.rows[kType].value_factor = 1.0f;
+    f.t.transfers.pe.rows[kType].value_factor = 1.0f;
     f.w.deals.station.contracts[0].offer_value = 0;
     f.facts[H(0)] = {0, 0x02};
     PickRecord r = f.record();
@@ -454,13 +454,13 @@ void valuation() {
     CHECK(event_valuation(c, r) == int32_t(1.5f * float(base)));
     f.facts[H(0)] = {0, 0x00};  // no flags: g = 1
     CHECK(event_valuation(c, r) == base);
-    f.t.pe.rows[kType].fee_arg = true;  // the loan argument (types 4 and 20): x 0.3
+    f.t.transfers.pe.rows[kType].fee_arg = true;  // the loan argument (types 4 and 20): x 0.3
     CHECK(event_valuation(c, r) == int32_t(float(base) * 0.3f));
     CHECK(f.trace.empty());
   }
   {  // V1 the tracker-entry early exit: state != 0 and (event 8 passed or event 5 not passed) -> 0
     Fixture f(make_date(2022, 10, 10));  // season 2022-23: event 5 (31 Aug) passed, event 8 (31 Jan) not
-    f.t.pe.rows[kType].value_factor = 1.0f;
+    f.t.transfers.pe.rows[kType].value_factor = 1.0f;
     f.w.deals.station.contracts[0].offer_value = 0;
     f.w.deals.entry_state[0] = 1;
     PickRecord r = f.record();
@@ -477,27 +477,27 @@ void valuation() {
   }
   {  // V1 the trait factor: phase 3 holding trait 13 in its first five -> x 1.3f; no trait 13, phase 0 or phase 23 -> 1.0
     Fixture f;
-    f.t.pe.rows[kType].value_factor = 1.0f;
+    f.t.transfers.pe.rows[kType].value_factor = 1.0f;
     f.w.deals.station.contracts[0].offer_value = 0;
     f.w.dev[0].phase = 3;
-    f.t.boost.traits[3] = {16, 13, 16, 16, 16};
+    f.t.development.boost.traits[3] = {16, 13, 16, 16, 16};
     PickRecord r = f.record();
     PickContext c = f.ctx();
     CHECK(event_valuation(c, r) == int32_t(float(base) * 1.3f));
-    f.t.boost.traits[3] = {16, 12, 16, 16, 16};
+    f.t.development.boost.traits[3] = {16, 12, 16, 16, 16};
     CHECK(event_valuation(c, r) == base);
-    f.t.boost.traits[3] = {13, 13, 13, 13, 13};
+    f.t.development.boost.traits[3] = {13, 13, 13, 13, 13};
     f.w.dev[0].phase = 0;
     CHECK(event_valuation(c, r) == base);
     f.w.dev[0].phase = 23;
     CHECK(event_valuation(c, r) == base);
-    f.t.boost.traits.clear();  // not loaded: unsupported, reported
+    f.t.development.boost.traits.clear();  // not loaded: unsupported, reported
     f.issues.clear();
     CHECK(!event_valuation(c, r) && !f.issues.empty());
   }
   {  // V1 the draw gate: row +0x14 below 0.0001 -> no draw even when every other test holds
     Fixture f;
-    f.t.pe.rows[kType].gate = 0.00005f;
+    f.t.transfers.pe.rows[kType].gate = 0.00005f;
     f.w.club_rank_byte[H(2)] = 9;
     f.w.renewal_setting = 3;
     PickRecord r = f.record();
@@ -508,8 +508,8 @@ void valuation() {
   }
   {  // V1 the draw gate false on each remaining test: cap 0, fee below the cap, ranking, setting <= 2: no draw
     auto build = [](Fixture& f) {
-      f.t.pe.rows[kType].gate = 0.1f;
-      f.t.pe.rows[kType].value_factor = 1.0f;
+      f.t.transfers.pe.rows[kType].gate = 0.1f;
+      f.t.transfers.pe.rows[kType].value_factor = 1.0f;
       f.w.deals.station.contracts[0].offer_value = 5000;  // below the fee (stored value): the fee test holds
       f.w.club_rank_byte[H(2)] = 9;
       f.w.renewal_setting = 3;
@@ -533,8 +533,8 @@ void valuation() {
   }
   {  // V1 the draw gate true: one Below(10000) against trunc(0.1f x 10000) = 1000. Hit: min(record +36, cap); miss: the trait branch
     auto build = [](Fixture& f) {
-      f.t.pe.rows[kType].gate = 0.1f;
-      f.t.pe.rows[kType].value_factor = 1.0f;
+      f.t.transfers.pe.rows[kType].gate = 0.1f;
+      f.t.transfers.pe.rows[kType].value_factor = 1.0f;
       f.w.deals.station.contracts[0].offer_value = 5000;
       f.w.club_rank_byte[H(2)] = 9;
       f.w.renewal_setting = 3;
@@ -613,20 +613,20 @@ void valuation() {
 
 void validity() {
   Fixture f;
-  f.t.pe.rows[kType].value_factor = 1.0f;
+  f.t.transfers.pe.rows[kType].value_factor = 1.0f;
   PickRecord r = f.record();
   PickContext c = f.ctx();
   CHECK(event_valid(c, r) == true && f.trace.empty());  // no tracker byte: valid, no valuation
   // With the byte: valuation o (club0 invalid: min-capped value 0.9 x cap = 360000), v = the stored value 1000000, cap 400000.
   CHECK(event_valid(c, r, true) == false);  // o != 0, o != cap, v >= o: invalid
   f.w.players[0].stored_value = 100000;     // v = 100000 < o = 2 x 100000 (the cap 400000 does not bind): valid
-  f.t.pe.rows[kType].value_factor = 2.0f;
+  f.t.transfers.pe.rows[kType].value_factor = 2.0f;
   CHECK(event_valid(c, r, true) == true);
-  f.t.pe.rows[kType].value_factor = 1.0f;
+  f.t.transfers.pe.rows[kType].value_factor = 1.0f;
   f.w.players[0].stored_value = kStored;
   f.w.deals.station.contracts[0].offer_value = 0;  // cap 0, o = value = 1000000 = v: v >= o and o != cap: invalid
   CHECK(event_valid(c, r, true) == false);
-  f.t.pe.rows[kType].value_factor = 0.0f;  // o == 0: valid
+  f.t.transfers.pe.rows[kType].value_factor = 0.0f;  // o == 0: valid
   CHECK(event_valid(c, r, true) == true);
   f.w.deals.entries_known = false;         // undecidable
   CHECK(!event_valid(c, r, true));
@@ -639,7 +639,7 @@ void generator() {
   calendar_add(f.w, 3, make_date(2023, 7, 1));
   calendar_add(f.w, 6, make_date(2023, 1, 1));
   f.rebuild_calendar();
-  f.t.pe.rows[kType].offer_flag = 2;
+  f.t.transfers.pe.rows[kType].offer_flag = 2;
   PickRecord r = f.record();
   r.clubs[0] = H(1);
   {  // a transfer type: no OnMatured draw, the PlayerContract's end drawn by ContractLength (age 26: [3, 5] years -> Below(3))
@@ -655,7 +655,7 @@ void generator() {
     }
     CHECK(f.trace == std::vector<uint32_t>{3});
   }
-  f.t.pe.rows[kType].fee_arg = true;  // a loan type
+  f.t.transfers.pe.rows[kType].fee_arg = true;  // a loan type
   {  // no entry end: one Below(100), the loan end is v12 (30 June 2023) or v23
     f.trace.clear();
     PickContext c = f.ctx();
@@ -677,7 +677,7 @@ void generator() {
     const auto o = build_event_offer(c, r);
     CHECK(o && *o && (*o)->loan && (*o)->loan_end == make_date(2023, 6, 30) && !has_date((*o)->contract_end) && f.trace.empty());
   }
-  f.t.pe.rows[kType].fee_arg = false;
+  f.t.transfers.pe.rows[kType].fee_arg = false;
   {  // an unsignable player: refused (the record is dropped); the PlayerContract's draw still happens (built before its check)
     f.w.players[0].age = 45;
     f.trace.clear();
@@ -687,7 +687,7 @@ void generator() {
     f.w.players[0].age = 26;
   }
   {  // the entries unknown: not decidable for a loan type
-    f.t.pe.rows[kType].fee_arg = true;
+    f.t.transfers.pe.rows[kType].fee_arg = true;
     f.w.deals.entries_known = false;
     PickContext c = f.ctx();
     CHECK(!build_event_offer(c, r));

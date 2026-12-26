@@ -23,7 +23,7 @@ int policy_of(const World& w, uint32_t player) {
 }  // namespace
 
 CareerEventConditions::CareerEventConditions(const World& w, const MlTables& t, uint32_t date)
-    : w_(w), lists_(build_manager_lists(manager_input(w, t.rating))), window_(scout::transfer_window_date(date)), contract_bound_(kDateInvalid) {
+    : w_(w), lists_(build_manager_lists(manager_input(w, t.development.rating))), window_(scout::transfer_window_date(date)), contract_bound_(kDateInvalid) {
   const int league = first_league_regulation(w, w.manager_club);
   league_complete_ = regulation_complete(w, league);
   relegated_ = league_complete_ && in_relegation_zone(w, t, league, w.manager_club);

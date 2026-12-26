@@ -74,7 +74,7 @@ void creation_growth(World& w, const MlTables& t, pes::competition::Xorshift128&
   for (size_t i = 0; i < w.players.size() && i < w.dev.size(); ++i) {
     Player& p = w.players[i];
     if (p.id30 == 0) continue;  // no valid ref: no draw
-    p.growth = creation_growth_word(w.dev[i], p.age, p.growth, t.rating, t.regen, t.growth, rng);
+    p.growth = creation_growth_word(w.dev[i], p.age, p.growth, t.development.rating, t.development.regen, t.development.growth, rng);
     const int v = int(p.growth >> 24 & 0xF);
     p.age_adj = v >= 8 ? v - 16 : v;
   }

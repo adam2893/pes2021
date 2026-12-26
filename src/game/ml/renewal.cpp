@@ -16,7 +16,7 @@ uint64_t key(uint32_t d) { return uint64_t(d & 0xFFFF) << 16 | (d >> 16 & 0xFF) 
 int rating_at(const World& w, const MlTables& t, uint32_t idx, int raw_pos) {
   std::array<int32_t, pes::team::kGetters> g;
   std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
-  return pes::team::position_rating(g, t.rating, raw_pos, 2) & 0xFF;
+  return pes::team::position_rating(g, t.development.rating, raw_pos, 2) & 0xFF;
 }
 
 // The club's squad slots as player indices: the roster, which is the game's squad ref list in order (no null ref inside the count in seven
@@ -69,7 +69,7 @@ std::vector<uint8_t> club_plan_tiers(const World& w, const MlTables& t, size_t t
   }
   const auto rank = w.club_rank_byte.find(tm.handle);
   const size_t fb = size_t(rank != w.club_rank_byte.end() ? rank->second : 0) * 2;
-  const int avg = count == 0 || sum < 0x28 ? (fb < t.renew.avg_fallback.size() ? t.renew.avg_fallback[fb] : 0) : sum / count;
+  const int avg = count == 0 || sum < 0x28 ? (fb < t.transfers.renew.avg_fallback.size() ? t.transfers.renew.avg_fallback[fb] : 0) : sum / count;
   if (squad_average) *squad_average = avg;
   std::vector<uint8_t> tiers(n, 0);
   for (size_t s = 0; s < n; ++s) {
@@ -123,7 +123,7 @@ RenewReport renew_contracts(World& w, const MlTables& t, uint32_t today, bool su
       const int cls = age > 23 ? 1 + (age > 29) : 0;
       const size_t row = size_t(cls) + 3 * size_t(tier_of ? tier_of(k, s, idx) : kept ? pes::scout::tier_of(w, t, plan, idx) : tiers[s]);
       if (days > thr[row]) continue;
-      int add = t.renew.years[row];
+      int add = t.transfers.renew.years[row];
       if (add == 6) { add = 3 + int(rng.below(3)); ++rep.draws; }
       int base = int(today & 0xFFFF);
       if ((end >> 16 & 0xFF) < (today >> 16 & 0xFF)) ++base;

@@ -260,7 +260,7 @@ struct Snap {
 static int rating_of(const World& w, const MlTables& t, uint32_t idx) {
   std::array<int32_t, pes::team::kGetters> g;
   std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
-  return pes::team::player_rating(g, t.rating);
+  return pes::team::player_rating(g, t.development.rating);
 }
 
 // The competing clubs: club teams that appear in a match record of the start world.
@@ -630,7 +630,7 @@ static void print_families(const char* label, const World& w) {
 // Per season (records dated inside the season window): records created, all played, winner decided. Families are by base regulation id
 // (children (k << 10) | base count with their base). The named continental ids are from the regulation table facts of the start dump
 // (see PES_AUDIT_REGINFO and the report); the domestic split uses the regulation row's type (1 league, 3 knockout), its parent and
-// MlTables::year_turn_regs (calendar-year regulations). A family is EXPECTED in a season when it had records in the first season
+// CompetitionTables::year_turn_regs (calendar-year regulations). A family is EXPECTED in a season when it had records in the first season
 // window (the dump's own season), except the World Cup families, which follow the calendar. (inferred: the audit's own rule)
 struct FamStat { size_t records = 0, played = 0, finals_missing = 0; std::set<int> regs; };
 static std::string family_of(const World& w, const MlTables& t, int base) {
@@ -653,7 +653,7 @@ static std::string family_of(const World& w, const MlTables& t, int base) {
   const auto it = w.reg_words.find(base);
   if (it == w.reg_words.end()) return "other";
   const auto& r = it->second;
-  const bool cal = std::find(t.year_turn_regs.begin(), t.year_turn_regs.end(), base) != t.year_turn_regs.end();
+  const bool cal = std::find(t.competitions.year_turn_regs.begin(), t.competitions.year_turn_regs.end(), base) != t.competitions.year_turn_regs.end();
   if (r.type == 1) return r.w76 != -1 ? (cal ? "cal_playoff" : "playoff") : cal ? "cal_league" : "league";
   if (r.type == 3) return (r.w308 >> 23 & 0x3F) == 3 ? "super_cup_natl" : cal ? "cal_cup" : "cup";
   return "other";
@@ -921,7 +921,7 @@ int audit_main() {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
   auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  tab.derbies = pes::platform::read_derbies(data);
+  tab.competitions.derbies = pes::platform::read_derbies(data);
   if (!tab.complete()) { std::printf("exe tables incomplete: audit cannot run\n"); return 1; }
 
   if (const char* refs = std::getenv("PES_AUDIT_REFS")) {  // list mode: snapshots of the game's own dumps
@@ -1008,7 +1008,7 @@ int audit_main() {
     }
     char label[96];
     std::snprintf(label, sizeof label, "fresh:%u:0x%08X:%u:%d", club, seed, coach, level);
-    pes::platform::read_scout_countries(v, tab.scout);
+    pes::platform::read_scout_countries(v, tab.transfers.scout);
     AuditRun run{label, seasons, true, true};
     run.rng_state = c.rng.s;
     run.script = script_name;
@@ -1032,8 +1032,8 @@ int audit_main() {
     if (blk.empty()) { std::printf("scout fixture %s missing: the audit cannot run its baseline configuration\n", scout_rel.c_str()); return 1; }
     start.scout = pes::platform::load_scout_block(blk);
     const auto st = pes::platform::load_scout_edit_tables(raw);
-    tab.scout.country_region = st.country_region;
-    tab.scout.first_country_region = st.first_country_region;
+    tab.transfers.scout.country_region = st.country_region;
+    tab.transfers.scout.first_country_region = st.first_country_region;
   }
   return run_audit(std::move(start), tab, AuditRun{start_rel, seasons, idle, integrated});
 }
@@ -1050,8 +1050,8 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   std::printf("AUDIT start %s: date %s, day %d, %zu teams, %zu club teams competing, %zu players, %zu match records, user club policy: %s (%zu user team(s) in the dump), finance loaded %d\n",
               start_rel.c_str(), ds(w.date).c_str(), w.day, w.teams.size(), active.size(), w.players.size(), w.matches.size(), idle ? "idle (still the user club)" : "CPU (flag cleared)",
               user_teams, int(w.finance.loaded));
-  std::printf("tables: rating %d, dev %d, season_dev %d, regen %d, renewal %d, finance %d, player-event rows %d (hidden-fallback paths run when a table is missing)\n", int(tab.rating.complete()),
-              int(tab.dev.complete()), int(tab.season_dev.complete()), int(tab.regen.complete()), int(tab.renew.loaded), int(tab.finance.complete()), int(tab.pe.complete()));
+  std::printf("tables: rating %d, dev %d, season_dev %d, regen %d, renewal %d, finance %d, player-event rows %d (hidden-fallback paths run when a table is missing)\n", int(tab.development.rating.complete()),
+              int(tab.development.dev.complete()), int(tab.development.season_dev.complete()), int(tab.development.regen.complete()), int(tab.transfers.renew.loaded), int(tab.finance.complete()), int(tab.transfers.pe.complete()));
   if (std::getenv("PES_AUDIT_REGINFO")) {
     std::map<int, size_t> n;
     for (const Match& m : w.matches) ++n[m.reg >= 1024 ? m.reg & 0x3FF : m.reg];

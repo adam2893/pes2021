@@ -178,7 +178,7 @@ void execute_deal(World& w, const MlTables& t, const std::vector<uint16_t>& ids,
   }
   std::vector<uint8_t> states;
   for (const Move& m : moves) states.push_back(uint8_t(w.players[m.player].w13c & 0xF));
-  execute_moves(w, t.rating, moves, issues);
+  execute_moves(w, t.development.rating, moves, issues);
   for (size_t i = 0; i < moves.size(); ++i) after_user_move(w, t, moves[i], contracts[i], states[i], r, issues, rng);
 }
 
@@ -204,7 +204,7 @@ void after_user_move(World& w, const MlTables& t, const Move& m, uint16_t contra
     // nothing else drawn in the call. The order against the meter value inside FUN_140EF3DC0 is not read (neither reads the other).
     if (rng) {
       std::string issue;
-      training_init(w, m.player, t.season_dev, t.training, *rng, &issue);
+      training_init(w, m.player, t.development.season_dev, t.development.training, *rng, &issue);
       if (!issue.empty()) issues.push_back(issue);
     } else {
       issues.push_back("user join: no generator passed; MLUser_Player_InitTraining (the training entry, Below draws) not run");
@@ -455,7 +455,7 @@ static CommandReport run_accept_offer(World& w, const MlTables& t, const UserCom
     for (const Negotiation& n : s.negotiations) {
       const Contract* c = n.rounds.empty() ? nullptr : find_contract(d.station, n.rounds.back().contract);
       if (!c || c->kind != kContractTeam || c->player >= w.players.size()) continue;
-      const int32_t value = record_value(w, t.rating, c->player);
+      const int32_t value = record_value(w, t.development.rating, c->player);
       post_action(w, msg::kSaleAccepted, c->player, counter_rounds(s, 1), uint16_t(value > 0 ? int(float(c->fee_first) / float(value) * 100.0f) : 0));
       break;
     }

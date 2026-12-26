@@ -57,12 +57,12 @@ int confederation_group(const World& w, int reg);
 // Confederation group of a national team (Confederation_ByNationKind 0x142980250 by its kind): 0 Europe, 1 South America; 6 for any other team.
 int nation_group(const World& w, uint32_t team);
 
-// Calendar zone of a regulation: 0 for regulation 99, else the area's zone (MlTables::area_zone, 5 when absent).
+// Calendar zone of a regulation: 0 for regulation 99, else the area's zone (CompetitionTables::area_zone, 5 when absent).
 int regulation_zone(const World& w, const MlTables& t, int reg);
 // Calendar type of a regulation (0x1415762A0): its zone for league-type regulations and regulation 99, else 5.
 int calendar_type(const World& w, const MlTables& t, int reg);
 
-// Competition_Regulation_IccZone (0x141577380): the regulation has an area other than 0 and 0x1D whose zone (MlTables::area_zone, 5 when absent) is 0
+// Competition_Regulation_IccZone (0x141577380): the regulation has an area other than 0 and 0x1D whose zone (CompetitionTables::area_zone, 5 when absent) is 0
 // or 3. shortcut: as icc_eligible's.
 bool icc_zone(const World& w, const MlTables& t, int reg);
 

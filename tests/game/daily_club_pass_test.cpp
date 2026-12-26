@@ -78,7 +78,7 @@ int main() {
   CHECK(draws.size() > layers && layers > kPass);
 
   const ml::MlTables t = platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  CHECK(t.rating.complete() && t.renew.loaded && t.search.loaded && t.search.player_loaded);
+  CHECK(t.development.rating.complete() && t.transfers.renew.loaded && t.transfers.search.loaded && t.transfers.search.player_loaded);
   ml::World w = platform::load_ml_world(d5);
   const uint32_t today = ml::make_date(2022, 7, 1);
   w.date = today;
@@ -86,7 +86,7 @@ int main() {
   // ML_DayStep_Outer: MLDay_Players_ClearStatusBits45 (0x14156BE90) on a day with event 3 or 6, before the components.
   for (size_t i = 0; i < w.players.size(); ++i) if (w.dev[i].present) w.players[i].w13c &= ~0x30u;
   const ml::World W0 = w;
-  const size_t returned = ml::return_due_loans(w, t.rating);
+  const size_t returned = ml::return_due_loans(w, t.development.rating);
   if (std::getenv("PES_T7_DIAG")) {
     const ml::World B6 = platform::load_ml_world(slurp(root + "edit48_6.bin"));
     size_t n = 0, eq_owner = 0, eq_ours = 0;
@@ -150,7 +150,7 @@ int main() {
         if (!f10) continue;
         std::array<int32_t, team::kGetters> g{};
         std::copy_n(x.dev[i].f.begin(), g.size(), g.begin());
-        const int r = team::position_rating(g, t.rating, 0xD, 2) & 0xFF;
+        const int r = team::position_rating(g, t.development.rating, 0xD, 2) & 0xFF;
         if (r < 66 || r >= 72) continue;
         ++m[std::string(p.team0 == ml::kNoTeamSlot ? "noteam" : "team") + " st" + std::to_string(st)];
       }
@@ -202,7 +202,7 @@ int main() {
       std::vector<uint32_t> out;
       for (uint32_t i : tm.roster) if (w.players[i].w13c >> 26 & 1) out.push_back(i);
       for (uint32_t i : out) {
-        ml::player_leaves(w, i, size_t(&tm - w.teams.data()), t.rating);
+        ml::player_leaves(w, i, size_t(&tm - w.teams.data()), t.development.rating);
         ++departed;
       }
     }
@@ -212,14 +212,14 @@ int main() {
     const ml::Team* ut = w.user_team();
     const bool user_icc = ut && ml::icc_eligible(w, t, ut->handle);
     for (uint32_t i = 0; i < w.players.size(); ++i)
-      if (user_icc && w.dev[i].present && !at[i] && (w.players[i].w13c >> 26 & 1)) { ml::player_leaves(w, i, SIZE_MAX, t.rating); ++departed; }
+      if (user_icc && w.dev[i].present && !at[i] && (w.players[i].w13c >> 26 & 1)) { ml::player_leaves(w, i, SIZE_MAX, t.development.rating); ++departed; }
   }
   std::printf("departed %zu\n", departed);
   // The youth-list records (state 3, +0x148 bit 19, no club) of age 20 are freed before the pass (probe 68: the four state-3 records in
   // the game's pools are such; the code is not read, probable). Freed here as TransferManager_OnPlayerLeaves frees a record.
     for (uint32_t i = 0; i < w.players.size(); ++i)
       if (w.dev[i].present && (w.players[i].w13c & 0xF) == 3 && (w.players[i].f14a >> 3 & 1) && w.players[i].club164 == ml::kNoTeamSlot && w.players[i].age >= 20)
-        ml::player_leaves(w, i, SIZE_MAX, t.rating);
+        ml::player_leaves(w, i, SIZE_MAX, t.development.rating);
   if (std::getenv("PES_T7_YOUTH"))  // the youth-list records (state 3)
     for (uint32_t i = 0; i < w.players.size(); ++i)
       if (w.dev[i].present && (w.players[i].w13c & 0xF) == 3)
@@ -260,7 +260,7 @@ int main() {
         std::array<int32_t, team::kGetters> gg{};
         std::copy_n(w.dev[i].f.begin(), gg.size(), gg.begin());
         std::printf("    %s %u id %u team0 %08x state %u r %d contract %d-%d w13c %08x f14a %x f148 %x present %d\n", tag, i, p.id30, p.team0, p.w13c & 0xF,
-                    team::position_rating(gg, t.rating, 0xD, 2) & 0xFF, p.contract_year, p.contract_month, p.w13c, p.f14a, p.f148, int(w.dev[i].present));
+                    team::position_rating(gg, t.development.rating, 0xD, 2) & 0xFF, p.contract_year, p.contract_month, p.w13c, p.f14a, p.f148, int(w.dev[i].present));
       };
       for (size_t j = 0; j < og.size() && j < (std::getenv("PES_T7_ALL") ? og.size() : 6); ++j) show("game-only", og[j]);
       for (size_t j = 0; j < oo.size() && j < 6; ++j) show("ours-only", oo[j]);

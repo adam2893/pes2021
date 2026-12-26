@@ -212,12 +212,12 @@ int main() {
   {
     using namespace pes::ml;
     MlTables t;
-    t.boost.cls.assign(23, 0);
-    t.boost.traits.assign(23, {16, 16, 16, 16, 16});
-    t.boost.traits[2][0] = 2;
-    t.boost.traits[3][1] = 3;
-    t.training.skill_sessions[79 - 60] = 60;
-    t.training.skill_sessions[82 - 60] = 45;
+    t.development.boost.cls.assign(23, 0);
+    t.development.boost.traits.assign(23, {16, 16, 16, 16, 16});
+    t.development.boost.traits[2][0] = 2;
+    t.development.boost.traits[3][1] = 3;
+    t.development.training.skill_sessions[79 - 60] = 60;
+    t.development.training.skill_sessions[82 - 60] = 45;
     World w;
     w.teams.resize(2);
     w.teams[0].handle = 0x14000; w.teams[0].user = true; w.teams[0].roster = {0, 1};
@@ -253,13 +253,13 @@ int main() {
     CHECK(x.training[0].acc[79] == 0 && x.training[0].skill == 79);
     x = w;
     // The training menu: a style needs one of its positions, balanced none; the focused training has five points.
-    t.training.kind_positions = {{4, 1}, {16, 11}, {16, 12}};
+    t.development.training.kind_positions = {{4, 1}, {16, 11}, {16, 12}};
     x.dev[0].f[12] = 1;
-    CHECK(set_training_kind(x, 0, 16, t.training) && x.training[0].kind == 16 && !set_training_kind(x, 0, 4, t.training) && !set_training_kind(x, 3, 0, t.training));
-    CHECK(!set_training_kind(x, 0, 22, t.training) && !set_training_kind(x, 0, -1, t.training) && x.training[0].kind == 16);
+    CHECK(set_training_kind(x, 0, 16, t.development.training) && x.training[0].kind == 16 && !set_training_kind(x, 0, 4, t.development.training) && !set_training_kind(x, 3, 0, t.development.training));
+    CHECK(!set_training_kind(x, 0, 22, t.development.training) && !set_training_kind(x, 0, -1, t.development.training) && x.training[0].kind == 16);
     CHECK(set_focused_training(x, 0, {2, 0, 0, 0, 1, 0, 0}) && x.training[0].kind == kFocusedTraining && x.training[0].weights[0] == 2 && x.training[0].b103 == 2);
     CHECK(!set_focused_training(x, 0, {2, 0, 0, 0, 4, 0, 0}) && !set_focused_training(x, 0, {-1, 0, 0, 0, 0, 0, 0}) && x.training[0].weights[4] == 1);
-    CHECK(set_training_kind(x, 0, 0, t.training) && x.training[0].kind == 0);
+    CHECK(set_training_kind(x, 0, 0, t.development.training) && x.training[0].kind == 0);
     // The scouting menu: the position belongs to the group, the search starts its two weeks again.
     CHECK(!pes::scout::set_scout_order(x, 0, {}));
     x.date = make_date(2021, 9, 5);

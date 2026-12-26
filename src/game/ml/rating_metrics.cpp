@@ -13,7 +13,7 @@ namespace {
 int rating_of(const World& w, uint32_t idx, const MlTables& t) {
   std::array<int32_t, pes::team::kGetters> g;
   std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
-  return pes::team::player_rating(g, t.rating);
+  return pes::team::player_rating(g, t.development.rating);
 }
 
 struct Acc {
@@ -84,7 +84,7 @@ Rows population(const World& w, const MlTables& t, const std::set<uint32_t>* act
     s.pos = tm.pos;
     s.cpu = true;
     s.post_count = tm.roster.size();
-    for (int k : pes::match::auto_lineup(s, t.rating)) {
+    for (int k : pes::match::auto_lineup(s, t.development.rating)) {
       if (k < 0 || size_t(k) >= tm.roster.size() || !usable(w, tm.roster[size_t(k)])) continue;
       xi.add(rating_of(w, tm.roster[size_t(k)], t));
       xi_age.add(w.players[tm.roster[size_t(k)]].age);

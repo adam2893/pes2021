@@ -491,7 +491,7 @@ int main() {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
   auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  tab.derbies = pes::platform::read_derbies(data);
+  tab.competitions.derbies = pes::platform::read_derbies(data);
   CHECK(tab.complete());
   const std::string p38 = std::string(priv) + "/probe38/", p40 = std::string(priv) + "/probe40/";
   if (slurp(p38 + "edit38_2.bin").empty() || slurp(p40 + "edit40_1.bin").empty()) { std::printf("probe 38/40 dumps missing: skipped\n"); return 77; }
@@ -517,7 +517,7 @@ int main() {
         sa.user_match = sa.cpu && h->user;
         pes::competition::Xorshift128 rng;
         rng.s = c.s;
-        const auto out = pes::match::sim_cpu_match(sh, sa, m.rules, tab.rating, rng);
+        const auto out = pes::match::sim_cpu_match(sh, sa, m.rules, tab.development.rating, rng);
         const bool cpu_home = !h->user;
         auto recs = [&](const pes::ml::Team* t, const std::vector<int>& xi) {
           std::vector<uint32_t> r;

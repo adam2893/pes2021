@@ -20,12 +20,12 @@ using Rec = std::tuple<int, int, uint32_t, uint32_t, int>;  // round, leg, home,
 
 static MlTables tables() {
   MlTables t;
-  t.italy_dates = {{210, 46, 2}, {212, 46, 0}, {214, 46, 1}, {212, 52, 0}, {214, 52, 1}, {216, 53, 0}, {218, 53, 1}};
-  t.bye_tables[2] = {0, 0};
-  t.bye_tables[3] = {0, 0, 1, 0};
-  t.bye_tables[4] = {0, 0, 0, 0};
-  t.bye_tables[5] = {1, 0, 0, 1, 1, 0};
-  t.bye_tables[6] = {1, 0, 0, 0, 0, 1};
+  t.competitions.formats[85].lists = {{{210, 46, 2}, {212, 46, 0}, {214, 46, 1}, {212, 52, 0}, {214, 52, 1}, {216, 53, 0}, {218, 53, 1}}};
+  t.competitions.bye_tables[2] = {0, 0};
+  t.competitions.bye_tables[3] = {0, 0, 1, 0};
+  t.competitions.bye_tables[4] = {0, 0, 0, 0};
+  t.competitions.bye_tables[5] = {1, 0, 0, 1, 1, 0};
+  t.competitions.bye_tables[6] = {1, 0, 0, 0, 0, 1};
   return t;
 }
 
@@ -135,11 +135,11 @@ int main() {
   if (data && *data) {  // the exe's tables have the shapes used above
     const auto real = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
     const auto mine = tables();
-    CHECK(real.italy_dates.size() == 7);
-    for (const auto& [n, tab] : mine.bye_tables)  // the reader also loads the larger cups' tables; compare the 2-to-6-team ones used here
-      CHECK(real.bye_tables.count(n) && real.bye_tables.at(n) == tab);
-    for (size_t i = 0; i < real.italy_dates.size() && i < 7; ++i)  // same rounds and legs, other days
-      CHECK(real.italy_dates[i].round == mine.italy_dates[i].round && real.italy_dates[i].flags == mine.italy_dates[i].flags);
+    CHECK(real.competitions.rounds(85).size() == 7);
+    for (const auto& [n, tab] : mine.competitions.bye_tables)  // the reader also loads the larger cups' tables; compare the 2-to-6-team ones used here
+      CHECK(real.competitions.bye_tables.count(n) && real.competitions.bye_tables.at(n) == tab);
+    for (size_t i = 0; i < real.competitions.rounds(85).size() && i < 7; ++i)  // same rounds and legs, other days
+      CHECK(real.competitions.rounds(85)[i].round == mine.competitions.rounds(85)[i].round && real.competitions.rounds(85)[i].flags == mine.competitions.rounds(85)[i].flags);
   } else {
     std::printf("PES_DATA unset: exe table shapes not checked\n");
   }

@@ -61,7 +61,7 @@ int main() {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
   const auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  if (!tab.rating.complete()) { std::printf("rating tables incomplete: skipped\n"); return 77; }
+  if (!tab.development.rating.complete()) { std::printf("rating tables incomplete: skipped\n"); return 77; }
   const std::string p = std::string(priv) + "/";
   const char* cases[2][3] = {{"probe 42 July 2021", "probe42/edit42_8.bin", "probe42/edit42_39.bin"}, {"probe 51 January 2023", "probe51/edit51_3.bin", "probe51/edit51_7.bin"}};
   for (const auto& c : cases) {

@@ -36,7 +36,7 @@ static int best_eleven(const World& w, const MlTables& t, const Team& tm, bool w
     if (!with_leavers && (w.players[idx].w13c >> 26 & 1)) continue;
     std::array<int32_t, pes::team::kGetters> g;
     std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
-    r.push_back(uint8_t(pes::team::player_rating(g, t.rating)));
+    r.push_back(uint8_t(pes::team::player_rating(g, t.development.rating)));
   }
   return pes::team::team_rating(r);
 }
@@ -68,8 +68,8 @@ void draw_lists(const World& w, const MlTables& t, std::map<int, std::vector<uin
     if (rw.type == 1 && u && contains(l, u->handle) && !calendar) {
       pes::competition::LeagueOrderQueries q;
       q.is_cpu = [&](uint32_t h) { const Team* tm = w.team_of(h); return !(tm && tm->user); };
-      q.related = [&](uint32_t a, uint32_t b) { return pes::competition::is_related(t.derbies, a, b); };
-      q.rival_eligible = [&](uint32_t a, uint32_t b) { return pes::competition::rival_eligible(t.rivals, a, b); };
+      q.related = [&](uint32_t a, uint32_t b) { return pes::competition::is_related(t.competitions.derbies, a, b); };
+      q.rival_eligible = [&](uint32_t a, uint32_t b) { return pes::competition::rival_eligible(t.competitions.rivals, a, b); };
       pes::competition::order_user_league(l, q, rng);
     } else if (rw.type == 3 && period_of(rw) == 2) {
       // The entrants are the feeder lists as they stand now (the user's league is already ordered), joined in id order.
@@ -79,7 +79,7 @@ void draw_lists(const World& w, const MlTables& t, std::map<int, std::vector<uin
           joined.insert(joined.end(), out[id].begin(), out[id].end());
       if (!joined.empty()) l = joined;
       pes::competition::sort_by_key_desc(l, [&](uint32_t h) { const auto it = keys->find(h); return uint8_t(it == keys->end() ? 0 : it->second); });
-      if (const auto tb = t.pot_tables.find(unsigned(l.size())); tb != t.pot_tables.end()) pes::competition::draw_pots(l, tb->second, rng);
+      if (const auto tb = t.competitions.pot_tables.find(unsigned(l.size())); tb != t.competitions.pot_tables.end()) pes::competition::draw_pots(l, tb->second, rng);
     } else if (r == 2) {
       pes::competition::shuffle_teams(l, rng);
     }
@@ -90,7 +90,7 @@ void draw_lists(const World& w, const MlTables& t, std::map<int, std::vector<uin
 // children come from the 5 / 12 / 31 December lists).
 std::vector<int> calendar_build_regs(const World& w, const MlTables& t) {
   std::vector<int> regs;
-  for (int r : t.year_turn_regs) {
+  for (int r : t.competitions.year_turn_regs) {
     const int base = r & 0x3FF;
     if (base == 8 || base == 9 || base == 15 || !reg_of(w, r) || std::find(regs.begin(), regs.end(), r) != regs.end()) continue;
     regs.push_back(r);
@@ -256,7 +256,7 @@ std::map<int, std::vector<uint32_t>> lists_for(const World& w, const MlTables& t
 
 static std::map<int, std::vector<uint32_t>> european_lists(const World& w, const MlTables& t, bool before_playoffs) {
   std::vector<int> regs;
-  for (int r : t.switch_regs) if (reg_of(w, r) && std::find(regs.begin(), regs.end(), r) == regs.end()) regs.push_back(r);
+  for (int r : t.competitions.switch_regs) if (reg_of(w, r) && std::find(regs.begin(), regs.end(), r) == regs.end()) regs.push_back(r);
   auto all = derive_lists(w, t, regs, nullptr, before_playoffs);
   std::map<int, std::vector<uint32_t>> out;
   for (int r : {3, 2, 5}) if (const auto it = all.find(r); it != all.end()) out[r] = it->second;
@@ -274,7 +274,7 @@ std::set<uint32_t> european_place_holders(const World& w, const MlTables& t) {
 std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables& t, Xorshift128& rng, const std::map<uint32_t, int>* keys,
                                                   const std::map<int, std::vector<uint32_t>>& given, std::vector<SlotTrace>* trace) {
   std::vector<int> regs;
-  for (int r : t.switch_regs) if (reg_of(w, r) && std::find(regs.begin(), regs.end(), r) == regs.end()) regs.push_back(r);
+  for (int r : t.competitions.switch_regs) if (reg_of(w, r) && std::find(regs.begin(), regs.end(), r) == regs.end()) regs.push_back(r);
   return lists_for(w, t, regs, false, rng, keys, given, {}, trace);
 }
 

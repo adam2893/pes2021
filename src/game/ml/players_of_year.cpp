@@ -222,7 +222,7 @@ bool last_day_of_champions_league(const World& w, const MlTables& t) {
   constexpr int kChampionsLeague = 4;
   const World::RegWords* r = reg_of(w, kChampionsLeague);
   if (!r || (r->w304 & 0x100u) == 0) return false;
-  return !t.cl_ko_dates.empty() && t.cl_ko_dates.back().day == calendar_row(w.date);
+  return !t.competitions.rounds(4).empty() && t.competitions.rounds(4).back().day == calendar_row(w.date);
 }
 
 // One of the World's candidates with his matches since 1 September.

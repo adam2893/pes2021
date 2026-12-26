@@ -22,7 +22,7 @@ int32_t setup_player_wage(const World& w, const MlTables& t, uint32_t player, ui
   std::array<int32_t, pes::team::kGetters> g;
   std::copy_n(w.dev[player].f.begin(), g.size(), g.begin());
   const Team* tm = w.team_of(buyer);
-  return detail::wage_rule(w, player, pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF,  // code 0xD, condition 2
+  return detail::wage_rule(w, player, pes::team::position_rating(g, t.development.rating, 0xD, 2) & 0xFF,  // code 0xD, condition 2
                            tm ? int32_t(tm - w.teams.data()) : -1);
 }
 

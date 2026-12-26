@@ -371,7 +371,7 @@ std::vector<ScorerRow> scorer_table(const World& w, int reg, bool assists) {
 }
 
 bool gives_awards(const MlTables& t, int reg) {
-  const pes::competition::KickoffRow* row = t.kickoff.find(reg);
+  const pes::competition::KickoffRow* row = t.competitions.kickoff.find(reg);
   return reg == 99 || !row || row->awards;
 }
 
@@ -447,7 +447,7 @@ void awards_day(World& w, const MlTables& t) {
       }
       if (a.kind != award::kBestPlayer) continue;
       if (int* meter = w.squad_meter.find(a.player); meter && user_squad_holds(w, a.player) &&
-          age_curve_class(t.pe, w.dev[a.player].f[0], w.players[a.player].age, w.players[a.player].age_adj) != 2)
+          age_curve_class(t.transfers.pe, w.dev[a.player].f[0], w.players[a.player].age, w.players[a.player].age_adj) != 2)
         *meter = std::min(100, *meter + 3);
       if (w.scene_active) add_progress(w, a.player, 10);
     }

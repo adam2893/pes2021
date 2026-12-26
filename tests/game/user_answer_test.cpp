@@ -886,7 +886,7 @@ int main() {
     int32_t cheap_value = INT32_MAX;
     for (uint32_t p : own.roster) {
       if (on_loan(start.players[p]) || (start.players[p].w13c & 0xF) >= 2) continue;
-      const int32_t v = record_value(start, t.rating, p);
+      const int32_t v = record_value(start, t.development.rating, p);
       if (v > ex_value) { ex = p; ex_value = v; }
       if (v < cheap_value) { cheap = p; cheap_value = v; }
     }

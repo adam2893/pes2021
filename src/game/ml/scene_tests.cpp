@@ -94,7 +94,7 @@ uint32_t matches_left(const World& w, int reg, uint32_t team) {
 }
 // 0x14218E550: one of the last places, as many as the league relegates.
 bool in_last_places(const Context& c) {
-  const auto* row = c.t.kickoff.find(c.league);
+  const auto* row = c.t.competitions.kickoff.find(c.league);
   const auto table = reg_table(c.w, c.league);
   const size_t n = row ? size_t(std::max(row->relegated, 0)) : 0;
   for (size_t k = 0; k < n && k < table.size(); ++k)
@@ -147,7 +147,7 @@ bool any_cup_alive(const Context& c, SceneOutcome& o) {
 
 // 0x1415411E0: the clubs a league promotes without its play-offs (the period-4 regulations of its country); -1 when it promotes none.
 uint32_t promoted_directly(const Context& c) {
-  const auto* row = c.t.kickoff.find(c.league);
+  const auto* row = c.t.competitions.kickoff.find(c.league);
   if (!row || row->promoted == 0 || !c.league_words) return kNone;
   uint32_t n = uint32_t(row->promoted);
   for (const auto& [id, teams] : c.w.regs)
@@ -180,7 +180,7 @@ uint32_t continental_place(const Context& c) {
   const int conf = detail::confederation(c), kind = conf == 0 ? 1 : conf == 1 ? 4 : conf == 2 ? 7 : -1;
   uint32_t best = kNone;
   if (kind < 0 || division(c) != 1 || !is_league_type(period_of(*c.league_words))) return best;
-  for (const auto& s : c.t.qual_slots)
+  for (const auto& s : c.t.competitions.qual_slots)
     if (s.reg == c.league && s.kind == kind && s.pos >= 13 && s.pos <= 40 && (best == kNone || best < uint32_t(s.pos - 12))) best = uint32_t(s.pos - 12);
   return best;
 }
@@ -380,7 +380,7 @@ bool mid_season(const Context& c, int id, SceneOutcome& o) {
     case 23: return key == 8 && league_in(c, 11) && projected(c, Versus::Above, upper_half_size(c), 3);
     case 24: return key == 7;
     case 25: {
-      const auto* row = c.t.kickoff.find(c.league);
+      const auto* row = c.t.competitions.kickoff.find(c.league);
       return key == 10 && division(c) == 1 && has_division_below(c) &&
              projected(c, Versus::Above, team_count(c) - uint32_t(row ? row->relegated : 0), 0);
     }
@@ -502,7 +502,7 @@ bool tournament_end(const Context& c, int id, SceneOutcome& o) {
   int reg = 105;
   while (reg <= 107 && !detail::lists_club(c, reg)) ++reg;
   if (id == 40 || reg > 107 || !regulation_complete(c.w, reg)) return false;
-  const auto& dates = reg == 106 ? c.t.xmas_dates : c.t.icc_dates;
+  const auto& dates = reg == 106 ? c.t.competitions.rounds(106) : c.t.competitions.rounds(105);
   if (dates.empty() || day_of_year(c.w.duty_from) > dates.back().day || c.w.day <= dates.back().day) return false;
   const uint64_t player = shown_before(c, id).r.player;
   if (no_player(player)) return false;
@@ -601,7 +601,7 @@ bool rotation(const Context& c, int id, SceneOutcome& o) {
   const auto soon = [&](const Match& m) { const int64_t d = has_date(m.date) ? day_number(m.date) - today : 0; return d >= 1 && d <= 7 && plays(m, c.club); };
   if (std::count_if(c.w.matches.begin(), c.w.matches.end(), soon) < 2) return false;  // 0x141585DD0
   const int own = team_rating_value(c.w, c.t, *t), other = team_rating_value(c.w, c.t, *opponent);
-  const bool derby = pes::competition::get_relation(c.t.derbies, c.club, opponent->handle).has_value();
+  const bool derby = pes::competition::get_relation(c.t.competitions.derbies, c.club, opponent->handle).has_value();
   const auto available = [&](uint32_t p) { return c.w.players[p].days_out == 0; };
   uint32_t best = kNone;
   if (id == 60) {  // against an equal or a rival: the best of those who have played less than the eleven most used
@@ -649,7 +649,7 @@ bool earlier_this_season(const Context& c, const Match& m) {
 // 0x142198460: how the club's last league derby against `rival` before today ended for it, back to the season's first day (event 1); 3 none.
 int last_derby(const Context& c, uint32_t rival) {
   const Match* last = nullptr;
-  if (!pes::competition::get_relation(c.t.derbies, c.club, rival)) return 3;
+  if (!pes::competition::get_relation(c.t.competitions.derbies, c.club, rival)) return 3;
   for (const Match& m : c.w.matches) {
     const World::RegWords* r = reg_of(c.w, m.reg);
     if (!plays(m, c.club) || !plays(m, rival) || !r || !is_league_type(period_of(*r)) || !earlier_this_season(c, m)) continue;
@@ -683,7 +683,7 @@ struct DerbyAhead {
 };
 DerbyAhead derby_ahead(const Context& c, uint32_t rival, bool league_only) {
   DerbyAhead out;
-  const bool derby = pes::competition::get_relation(c.t.derbies, c.club, rival).has_value();
+  const bool derby = pes::competition::get_relation(c.t.competitions.derbies, c.club, rival).has_value();
   for (const Match* m : matches_ahead(c)) {
     const bool league = league_record(c.w, *m);
     if (league && derby && plays(*m, rival)) return {out.matches, m->date};
@@ -698,8 +698,8 @@ uint32_t derby_rival(const Context& c) {
   for (const Match* m : matches_ahead(c)) {
     const uint32_t other = other_side(*m, c.club);
     const Team* t = c.w.team_of(other);
-    if (!league_record(c.w, *m) || !t || !pes::competition::get_relation(c.t.derbies, c.club, other)) continue;
-    if (pes::competition::rival_eligible(c.t.rivals, c.club, other)) return other;
+    if (!league_record(c.w, *m) || !t || !pes::competition::get_relation(c.t.competitions.derbies, c.club, other)) continue;
+    if (pes::competition::rival_eligible(c.t.competitions.rivals, c.club, other)) return other;
     if (const int r = team_rating_value(c.w, c.t, *t); r > best_rating) best = other, best_rating = r;
   }
   return best;
@@ -936,7 +936,7 @@ bool title_race(const Context& c, int id, SceneOutcome& o) {
 
 constexpr int kFinal = 53, kSemiFinal = 52;
 
-bool rivals(const Context& c, uint32_t other) { return pes::competition::rival_eligible(c.t.rivals, c.club, other); }
+bool rivals(const Context& c, uint32_t other) { return pes::competition::rival_eligible(c.t.competitions.rivals, c.club, other); }
 
 // The club's league matches against rivals, latest first, as the conditions meet them: walking back through its day table (by day of the year) from
 // today to the season's first day. In a league that runs with the calendar year that takes the matches still to come after 1 July for earlier ones.

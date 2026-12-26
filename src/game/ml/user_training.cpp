@@ -217,15 +217,15 @@ void drop_skill_targets(World& w) {
 void skill_training_step(World& w, const MlTables& t, uint32_t days) {
   const auto has_trait = [&](uint32_t idx, int trait) {
     const int phase = w.dev[idx].phase;
-    if (!t.boost.complete() || phase <= 0 || phase >= 23) return false;
-    const auto& traits = t.boost.traits[size_t(phase)];
+    if (!t.development.boost.complete() || phase <= 0 || phase >= 23) return false;
+    const auto& traits = t.development.boost.traits[size_t(phase)];
     return std::find(traits.begin(), traits.end(), trait) != traits.end();
   };
   for (auto& e : w.training) {
     const uint32_t idx = uint32_t(e.ref & 0xFFFF);
     if ((e.ref >> 32) == 0 || e.skill < 60 || e.skill >= kNoSkill || idx >= w.players.size() || w.players[idx].days_out != 0) continue;
     const Team* club = w.team_of(w.players[idx].team0);
-    int sessions = t.training.skill_sessions[size_t(e.skill - 60)] - (has_trait(idx, 2) ? 10 : 0);
+    int sessions = t.development.training.skill_sessions[size_t(e.skill - 60)] - (has_trait(idx, 2) ? 10 : 0);
     if (club && std::any_of(club->roster.begin(), club->roster.end(), [&](uint32_t p) { return has_trait(p, 3); })) sessions -= 5;
     if (sessions <= 0) return;  // no skill of the table is that short
     int16_t& done = e.acc[size_t(e.skill)];

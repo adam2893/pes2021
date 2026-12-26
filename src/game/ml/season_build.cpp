@@ -88,7 +88,7 @@ SeasonBuildReport build_regs(World& w, const MlTables& t, std::vector<int> regs,
 SeasonBuildReport run_season_build(World& w, const MlTables& t, Xorshift128& rng, const std::map<uint32_t, int>* keys,
                                    const std::map<int, std::vector<uint32_t>>& given) {
   std::vector<int> regs;
-  for (int r : t.switch_regs) if (reg_of(w, r) && std::find(regs.begin(), regs.end(), r) == regs.end()) regs.push_back(r);
+  for (int r : t.competitions.switch_regs) if (reg_of(w, r) && std::find(regs.begin(), regs.end(), r) == regs.end()) regs.push_back(r);
   // The lists stored on the reg 83 final day (regs 3, 2, 5; reg 7's holders) are this build's input: Competition_NextList_Redraw
   // (0x1413564C0) draws reg 2 again from its stored order (probe 48: the build's input order equals dump 5's stored list) and the
   // fill makes them live; no stored list is left after the switch (probe 48 dump 6). A caller's `given` list takes precedence.
@@ -107,8 +107,8 @@ SeasonBuildReport run_year_build(World& w, const MlTables& t, int year, Xorshift
 
 size_t free_include_key(World& w, const MlTables& t, int key) {
   size_t n = 0;
-  const auto it = t.include_regs.find(key);
-  if (it == t.include_regs.end()) return 0;
+  const auto it = t.competitions.include_regs.find(key);
+  if (it == t.competitions.include_regs.end()) return 0;
   for (int r : it->second) {
     if (!reg_of(w, r)) continue;
     n += free_records(w, r).size();
@@ -205,7 +205,7 @@ WcBuildReport build_wc_qualifiers(World& w, const MlTables& t, int year, Xorshif
 }
 
 int include_key_event_year(const MlTables& t, int key, int date_year) {
-  for (const auto& e : t.season_events)
+  for (const auto& e : t.competitions.season_events)
     if (e.key == key && e.day == 216) return e.year < 0 ? -1 : e.year + (key == 13 && (date_year == 2020 || date_year == 2021) ? 1 : 0);
   return -1;
 }
@@ -214,7 +214,7 @@ std::vector<uint32_t> national_friendlies(const World& w, const MlTables& t, int
   const Team* own = w.team_of(w.national_job);
   if (!own) return {};
   int tournament = 0;  // the national tournament that begins on the same day: the first due event of the table
-  for (const auto& e : t.season_events)
+  for (const auto& e : t.competitions.season_events)
     if (e.key != 9 && e.day == 216 && !(e.key == 13 && year == 2021) && (year - include_key_event_year(t, e.key, year)) % 4 == 0) { tournament = e.key; break; }
   size_t want = 12;
   if (tournament == 10 || tournament == 12 || tournament == 13) want = 10;
@@ -255,8 +255,8 @@ WcBuildReport build_include_keys(World& w, const MlTables& t, const std::vector<
   WcBuildReport R;
   std::vector<int> regs, masters;
   for (int key : keys) {
-    const auto inc = t.include_regs.find(key);
-    if (inc == t.include_regs.end()) continue;
+    const auto inc = t.competitions.include_regs.find(key);
+    if (inc == t.competitions.include_regs.end()) continue;
     for (int r : inc->second) if (reg_of(w, r)) regs.push_back(r);
     for (int m : include_key_masters(key)) masters.push_back(m);
   }
@@ -280,7 +280,7 @@ WcBuildReport build_include_keys(World& w, const MlTables& t, const std::vector<
     if (g == given.end() && reg_of(w, m)->type == 3) {  // reg 0x2E: Competition_Season_DrawPots, as the national cups (team rating, pots of 4)
       const auto team_keys = season_team_keys(w, t);
       pes::competition::sort_by_key_desc(lists[m], [&](uint32_t h) { const auto k = team_keys.find(h); return uint8_t(k == team_keys.end() ? 0 : k->second); });
-      if (const auto tb = t.pot_tables.find(unsigned(lists[m].size())); tb != t.pot_tables.end()) pes::competition::draw_pots(lists[m], tb->second, rng);
+      if (const auto tb = t.competitions.pot_tables.find(unsigned(lists[m].size())); tb != t.competitions.pot_tables.end()) pes::competition::draw_pots(lists[m], tb->second, rng);
     }
     std::vector<int> kids;
     for (const auto& [id, c] : w.reg_words) if (id != m && c.w76 == m) kids.push_back(id);  // ascending ids, as the game's child order (probe 38: 1063, 2087)

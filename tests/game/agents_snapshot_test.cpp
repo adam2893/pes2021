@@ -77,7 +77,7 @@ static void index_counts(const World& w, const MlTables& t, size_t& stale, size_
       marked += e.flags == 0;
       std::array<int32_t, pes::team::kGetters> g{};
       std::copy_n(w.dev[e.player].f.begin(), g.size(), g.begin());
-      stale += size_t((pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF) - 0x28) != b;
+      stale += size_t((pes::team::position_rating(g, t.development.rating, 0xD, 2) & 0xFF) - 0x28) != b;
     }
 }
 

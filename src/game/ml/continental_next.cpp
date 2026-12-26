@@ -105,7 +105,7 @@ std::vector<Pick> picks_for(const World& w, const MlTables& t, int target, std::
     out.push_back({club, src});
   };
   std::set<int> unranked;  // Helper57470 serves all rows of their country at once
-  for (const auto& q : t.qual_slots) {
+  for (const auto& q : t.competitions.qual_slots) {
     if (q.target != target) continue;
     if (before_playoffs && period_of(w, q.reg) == 23) { note(q.reg, q.pos, kInv, "left out: the play-off is being set up"); continue; }
     const int home = area_league(w, q.reg, true);

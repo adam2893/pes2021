@@ -181,7 +181,7 @@ int main() {
     w.matches.push_back(m);
     CHECK(st(2023, 3) == 2);
     MlTables t;
-    t.season_events.push_back({13, calendar_row(make_date(2021, 8, 5)), 2021, 331, -1});
+    t.competitions.season_events.push_back({13, calendar_row(make_date(2021, 8, 5)), 2021, 331, -1});
     CHECK(season_event_day(t, make_date(2024, 8, 5)) && !season_event_day(t, make_date(2024, 8, 6)));
   }
   if (fails) { std::printf("wake_date: %d failures\n", fails); return 1; }

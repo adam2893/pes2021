@@ -56,7 +56,7 @@ int main() {
   const char* data = std::getenv("PES_DATA");
   if (!data) { std::printf("PES_DATA needed, skipped\n"); return 77; }
   MlTables t = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");  // ratings and derbies: the rank and derby classes read them
-  t.derbies = pes::platform::read_derbies(data);
+  t.competitions.derbies = pes::platform::read_derbies(data);
   int run = 0;
 
   // Activations: (dump of the day, dump before it). 11 Aug id 5 (UEFA super cup), 16 Aug id 4 (domestic super cup), 22 Aug id 6.

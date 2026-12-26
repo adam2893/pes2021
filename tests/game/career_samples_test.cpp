@@ -43,10 +43,10 @@ int main() {
     return 0;
   }
   MlTables t = platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  t.derbies = platform::read_derbies(data);
+  t.competitions.derbies = platform::read_derbies(data);
   vfs::Vfs v;
   v.mount_game(data);
-  platform::read_scout_countries(v, t.scout);
+  platform::read_scout_countries(v, t.transfers.scout);
   for (uint32_t version = kOldestWorldSave; version <= kWorldSaveVersion; ++version) {
     const fs::path sample = samples / ("career_v" + std::to_string(version) + ".sav");
     if (!fs::exists(sample)) { std::printf("FAIL no sample of version %u: %s\n", version, sample.c_str()); ++fails; continue; }

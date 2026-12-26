@@ -129,7 +129,7 @@ bool seat_coach(World& w, const MlTables& t, uint32_t team, uint16_t coach) {
     to->pos = c.pos, to->slots = c.slots, to->captain = c.captain;
   }
   to->coach = coach;
-  if (t.rating.complete()) rebuild_team_lineup(w, *to, t.rating, 0x17);
+  if (t.development.rating.complete()) rebuild_team_lineup(w, *to, t.development.rating, 0x17);
   return true;
 }
 

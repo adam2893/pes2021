@@ -36,15 +36,14 @@ std::vector<uint32_t> free_records(World& w, int reg) {
 std::optional<std::vector<pes::competition::RoundDate>> date_list(const World& w, const MlTables& t, int reg) {
   const World::RegWords* rw = reg_of(w, reg);
   const int master = reg & 0x3FF;
-  if (!rw || master < 1 || size_t(master) > t.date_case_of.size()) return std::nullopt;
-  const auto it = t.date_cases.find(t.date_case_of[size_t(master - 1)]);
-  if (it == t.date_cases.end()) return std::nullopt;
+  const auto format = t.competitions.formats.find(master);
+  if (!rw || format == t.competitions.formats.end() || format->second.lists.empty()) return std::nullopt;
   pes::competition::DateRegulation dr;
   dr.mode = rw->w300 >> 29;
   dr.teams = rw->w308 >> 16 & 0x7F;
   dr.period = uint32_t(period_of(*rw));
   dr.legs = rw->w308 >> 29;
-  return pes::competition::fixture_dates(t.date_case_of[size_t(master - 1)], uint32_t(master), dr, it->second.view());
+  return pes::competition::fixture_dates(uint32_t(format->second.date_case), uint32_t(master), dr, format->second.date_data());
 }
 
 // Days of the season below 180 fall in the next calendar year. calendar_year != 0: a calendar-year regulation, the day counts from 1 January of that year.
@@ -127,8 +126,8 @@ std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, co
       }
     } else if (rw->type == 3) {
       std::vector<int32_t> none;
-      const auto by = t.bye_tables.find(uint32_t(list.size()));
-      const auto& bye = by != t.bye_tables.end() ? by->second : none;
+      const auto by = t.competitions.bye_tables.find(uint32_t(list.size()));
+      const auto& bye = by != t.competitions.bye_tables.end() ? by->second : none;
       const uint32_t type = uint32_t(rw->type), mode = rw->w300 >> 29, entrants = rw->w308 >> 16 & 0x7F;
       auto ties = pes::competition::knockout_matches(list, bye, [&](uint32_t rc) { return pes::competition::knockout_single_leg(type, mode, entrants, rc); });
       if (rw->w304 >> 9 & 1) ties.push_back({0x36, 2, pes::competition::kBye, pes::competition::kBye, 0});  // the third-place match (reg 46: probe 114)

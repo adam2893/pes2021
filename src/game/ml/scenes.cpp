@@ -47,7 +47,7 @@ void assign_season(World& w, const MlTables& t, int key, uint32_t place = 0) {
       if (detail::in_category(c, {kind})) { reg = cup; break; }
   const std::vector<int> offered = objective_tier_list(w);
   const auto has = [&](int id) { return std::find(offered.begin(), offered.end(), id) != offered.end(); };
-  for (const auto& pair : t.owner_pairs) {
+  for (const auto& pair : t.finance.owner_pairs) {
     if (pair.key != key || !has(pair.id1) || (pair.id2 != 0 && !has(pair.id2))) continue;
     for (int id : {pair.id1, pair.id2}) {
       if (id <= 0 || size_t(id) >= w.objectives.size()) continue;

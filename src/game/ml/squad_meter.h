@@ -13,7 +13,7 @@
 
 namespace pes::ml {
 
-// FUN_14151C000: the (team, player) pair is one of MlTables::club_icons (the player id with bit 18 cleared and masked 0x8FFFFFFF).
+// FUN_14151C000: the (team, player) pair is one of DevelopmentTables::club_icons (the player id with bit 18 cleared and masked 0x8FFFFFFF).
 bool is_club_icon(const MlTables& t, uint32_t team_handle, uint32_t player_id);
 
 // Player_TeamImportance with its third argument 0 (the caller's): the player's standing in `team`'s formation. For each of the 11

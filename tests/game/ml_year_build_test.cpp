@@ -98,9 +98,9 @@ int main() {
   const auto se = se_lists(std::string(priv) + "/probe45/run45.log");
   if (before.empty() || after.empty() || se.empty()) { std::printf("probe 45 / 46 files missing: skipped\n"); return 77; }
   auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  tab.derbies = pes::platform::read_derbies(data);
+  tab.competitions.derbies = pes::platform::read_derbies(data);
   CHECK(tab.complete());
-  CHECK(!tab.year_turn_regs.empty());
+  CHECK(!tab.competitions.year_turn_regs.empty());
   const World G = pes::platform::load_ml_world(after);
 
   // The regulations the build files: every SE reg except the continental families (regs 8, 9, 15 and their children).

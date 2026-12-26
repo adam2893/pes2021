@@ -61,7 +61,7 @@ uint32_t pick_club(const World& w, int own_league, uint32_t own, const std::vect
 // has not begun.
 bool may_offer(const World& w, const MlTables& t, const pes::scout::DayCalendar& cal, uint32_t date, uint32_t own, uint32_t club) {
   if (club == kNoTeam) return false;
-  if (const auto derby = pes::competition::get_relation(t.derbies, own, club); derby && derby->kind <= 1) return false;
+  if (const auto derby = pes::competition::get_relation(t.competitions.derbies, own, club); derby && derby->kind <= 1) return false;
   if (detail::is_rival(w, own, club)) return false;
   return cal.started(kSummerWindow, date) || first_league_regulation(w, club) != first_league_regulation(w, own);
 }

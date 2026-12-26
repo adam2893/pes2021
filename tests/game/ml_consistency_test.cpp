@@ -481,7 +481,7 @@ static void compare(const World& m, const World& g, const Pair& p, const World& 
     if (p.probe == 45 && p.a == 20 && (y->date & 0xFFFF) >= 2022 && ((y->reg & 0x3FF) == 8 || (y->reg & 0x3FF) == 9 || (y->reg & 0x3FF) == 15)) continue;
     // The year build (run_year_build) files the other calendar-year regulations in the same step, after the 8th SetEntrants call of the snapshot: ml_year_build
     // checks those records against the dump of 21 February 2022.
-    if (p.probe == 45 && p.a == 20 && g_tab && std::find(g_tab->year_turn_regs.begin(), g_tab->year_turn_regs.end(), y->reg) != g_tab->year_turn_regs.end() && (y->date & 0xFFFF) >= 2022) continue;
+    if (p.probe == 45 && p.a == 20 && g_tab && std::find(g_tab->competitions.year_turn_regs.begin(), g_tab->competitions.year_turn_regs.end(), y->reg) != g_tab->competitions.year_turn_regs.end() && (y->date & 0xFFFF) >= 2022) continue;
     if (!extra++) eex = "record " + std::to_string(r) + " reg " + std::to_string(y->reg);
   }
   note("match_missing", missing, mex, p);
@@ -827,7 +827,7 @@ static void check_build(const World& m, const World& g, const World& a0, const S
     if (r.type == 2) return "continental";
     return "other";
   };
-  std::set<int> touched(tab.switch_regs.begin(), tab.switch_regs.end());
+  std::set<int> touched(tab.competitions.switch_regs.begin(), tab.competitions.switch_regs.end());
   for (const auto& [id, r] : a0.reg_words) if (r.w76 != -1 && touched.count(r.w76)) touched.insert(id);
   struct Cnt { int regs = 0, exact = 0, same_set = 0, wrong = 0, absent_ok = 0, absent_bad = 0; long rec_g = 0, rec_idx = 0, rec_fields = 0, rec_sides = 0, extra = 0; };
   std::map<std::string, Cnt> by;
@@ -1095,7 +1095,7 @@ int main() {
   }
   g_exe = std::string(data) + "/../PES2021.exe";
   auto tab = pes::platform::read_ml_tables(g_exe);
-  tab.derbies = pes::platform::read_derbies(data);
+  tab.competitions.derbies = pes::platform::read_derbies(data);
   if (!tab.complete()) { std::printf("tables incomplete\n"); return 1; }
   int done = 0;
   {

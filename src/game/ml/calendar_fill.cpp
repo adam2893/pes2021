@@ -19,16 +19,16 @@ int user_calendar_class(const World& w, const MlTables& t, uint32_t user_team) {
     if (lt != w.reg_teams.end() && std::find(lt->second.begin(), lt->second.end(), user_team) != lt->second.end()) { area = area_of(*r); break; }
   }
   if (area == 0) return 1;
-  const auto z = t.area_zone.find(area);
-  const int zone = z == t.area_zone.end() ? 5 : z->second;
+  const auto z = t.competitions.area_zone.find(area);
+  const int zone = z == t.competitions.area_zone.end() ? 5 : z->second;
   return zone == 5 ? (first_league_regulation(w, user_team) != 99 ? 1 : 0) : zone;
 }
 
-std::vector<MlTables::CalendarEvent> events_for_date(const MlTables& t, uint32_t date, int user_class, bool own_fake_slots) {
-  std::vector<MlTables::CalendarEvent> out;
+std::vector<CompetitionTables::CalendarEvent> events_for_date(const MlTables& t, uint32_t date, int user_class, bool own_fake_slots) {
+  std::vector<CompetitionTables::CalendarEvent> out;
   const int month = date_month(date), day = date_day(date);
   const bool odd_year = (date_year(date) & 3) == 1;  // the date's low year byte & 3, as the game tests it
-  for (const auto& e : t.calendar_events) {
+  for (const auto& e : t.competitions.calendar_events) {
     if (e.month != month || e.day != day || (e.cls != 4 && e.cls != user_class)) continue;
     if (!own_fake_slots && e.type == 0x1E) continue;
     // EditData +0x1787B58 is not 0x56 in every vanilla capture (the ICC branch, a recorded P2 row), so the 0x21-0x28 test always passes

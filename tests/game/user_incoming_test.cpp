@@ -219,7 +219,7 @@ int main() {
     Xorshift128 rng = rng0;
     w.messages.assign(8, new_message(0xFF));
     w.players[kTarget].stored_value = 0;
-    const int32_t value = record_value(w, t.rating, kTarget);
+    const int32_t value = record_value(w, t.development.rating, kTarget);
     const CommandReport c = run_user_command(w, t, cmd, &r, &rng);
     CHECK(c.result == CommandResult::Done && rng.s == rng0.s);
     CHECK(w.messages[0].id == msg::kSaleAccepted && uint32_t(w.messages[0].a) == kTarget && w.messages[0].w28 == 0 && value > 0 &&

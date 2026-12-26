@@ -283,12 +283,12 @@ MatchContext match_context(const ObjectiveContext& c) {
 }
 
 // OwnerObjective_NextMatch_GetDerbyRelation (0x140ED67C0): Team_FindDerby of the block's two sides, the record's kind (field 3); 4 when
-// the block is empty or the pair has no record. The game scans EditData +0x184B5E4; MlTables::derbies are the Derby.bin records it is
+// the block is empty or the pair has no record. The game scans EditData +0x184B5E4; CompetitionTables::derbies are the Derby.bin records it is
 // loaded from (probable: equal at run time, probe 17).
 uint32_t derby_relation(const ObjectiveContext& c) {
   const Match* m = block_record(c);
   if (!m) return 4;
-  const auto r = pes::competition::get_relation(c.t.derbies, m->home, m->away);
+  const auto r = pes::competition::get_relation(c.t.competitions.derbies, m->home, m->away);
   return r ? r->kind : 4;
 }
 
@@ -688,12 +688,12 @@ OwnerEvaluation owner_evaluation(const World& w, const MlTables& t) {
   const auto count = [&](int state) { return size_t(std::count(states.begin(), states.end(), state)); };
   e.state = states.size() == 1 ? states[0] : count(2) == states.size() ? 2 : count(1) ? 1 : 3;
   const int a = ids[0], b = ids.size() > 1 ? ids[1] : 0;
-  for (const auto& row : t.owner_pairs) {
+  for (const auto& row : t.finance.owner_pairs) {
     const bool hit = b == 0 ? row.id1 == a : (row.id1 == a || row.id2 == a) && (row.id1 == b || row.id2 == b);
     if (hit) e.key = row.key;
   }
   if (e.key == 4 || e.key == 5)
-    for (const auto& row : t.owner_pairs)
+    for (const auto& row : t.finance.owner_pairs)
       if (const int first = row.id1 != 0 ? row.id1 : row.id2; row.key == e.key && first > 0) {  // FUN_140FB6070's first record
         if (first < int(w.objectives.size())) e.target = w.objectives[size_t(first)].news >> 6 & 0x3F;
         break;

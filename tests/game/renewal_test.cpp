@@ -145,7 +145,7 @@ Stats check_pair(const char* name, const World& Araw, const World& B, const MlTa
     }
     for (int tier = first; tier < 8; ++tier) {
       const size_t row = size_t(cls + 3 * tier);
-      const int years = tab.renew.years[row];
+      const int years = tab.transfers.renew.years[row];
       if (renewed ? days <= thr[row] && (years == ext || (years == 6 && ext >= 3 && ext <= 5)) : days > thr[row]) return tier;
     }
     if (first == 1) ++st.no_tier;  // nothing explains it (a candidate left out of the draws is modified later in the step: not counted)
@@ -228,7 +228,7 @@ int main() {
   if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
   const std::string exe = std::string(data) + "/../PES2021.exe", root = std::string(priv) + "/";
   const MlTables tab = pes::platform::read_ml_tables(exe);
-  CHECK(tab.renew.loaded && tab.rating.complete());
+  CHECK(tab.transfers.renew.loaded && tab.development.rating.complete());
   CHECK(renew_thresholds(make_date(2022, 7, 1), make_date(2022, 8, 31), make_date(2023, 1, 1))[3] == 61 + 730);
   CHECK(days_between(make_date(2022, 8, 31), make_date(2022, 7, 1)) == 61);
   CHECK(days_between(make_date(2024, 8, 31), make_date(2022, 7, 1)) == 791);  // no leap day
@@ -271,7 +271,7 @@ int main() {
     const uint32_t today = make_date(2022, 7, 1);
     add_season_awards(A, tab);  // the best player of a league earns more (Finance_Player_StarTerms)
     const auto due = due_loans(A, today);
-    CHECK(return_loans_first(A, today, tab.rating) == 406);
+    CHECK(return_loans_first(A, today, tab.development.rating) == 406);
     const World B = load(root + "probe48/edit48_6.bin");
     const Stats s = check_pair("probe 48 (1 July 2022)", A, B, tab, today, true, values, rng, due);
     CHECK(s.no_tier == 0 && s.renewed >= 5000);
@@ -293,7 +293,7 @@ int main() {
     if (A.players.empty()) { std::printf("%s: dump missing, skipped\n", p.name); continue; }
     add_season_awards(A, tab);
     const auto due = due_loans(A, p.today);
-    CHECK(return_loans_first(A, p.today, tab.rating) >= 400);
+    CHECK(return_loans_first(A, p.today, tab.development.rating) >= 400);
     const World B = load(root + p.b);
     const Stats s = check_pair(p.name, A, B, tab, p.today, p.summer, {}, pes::competition::Xorshift128{}, due);
     CHECK(s.no_tier == 0);
@@ -326,9 +326,9 @@ int main() {
       CHECK(a != 0xFFFFFFFFu && b != 0xFFFFFFFFu);
       if (a != 0xFFFFFFFFu && b != 0xFFFFFFFFu) {
         World w = A0;
-        roster_remove(w, w.teams[club_of[b]], b, tab.rating);
-        roster_remove(w, w.teams[K], a, tab.rating);
-        roster_add(w, w.teams[K], b, tab.rating);
+        roster_remove(w, w.teams[club_of[b]], b, tab.development.rating);
+        roster_remove(w, w.teams[K], a, tab.development.rating);
+        roster_add(w, w.teams[K], b, tab.development.rating);
         CHECK(w.teams[K].roster.size() == A0.teams[K].roster.size());  // the case the old count test could not tell apart
         CHECK(club_plan_tiers(w, tab, K).size() == w.teams[K].roster.size());
         pes::competition::Xorshift128 r1{};

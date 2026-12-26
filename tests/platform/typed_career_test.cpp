@@ -203,10 +203,10 @@ struct Manager {
     typed.type(w, text);
     note(text, set_skill_training(w, listed, months % 5 == 4 ? kNoSkill : 60 + months));
     int kind = months % 22;
-    while (!training_kind_allowed(w, listed, kind, t.training)) kind = (kind + 1) % 22;
+    while (!training_kind_allowed(w, listed, kind, t.development.training)) kind = (kind + 1) % 22;
     text = "train " + std::to_string(listed) + " " + std::to_string(kind);
     typed.type(w, text);
-    note(text, set_training_kind(w, listed, kind, t.training));
+    note(text, set_training_kind(w, listed, kind, t.development.training));
     text = "train " + std::to_string(men.front()) + " shooting=2 speed=" + std::to_string(months % 5);
     typed.type(w, text);
     note(text, set_focused_training(w, men.front(), {2, 0, 0, 0, months % 5, 0, 0}));
@@ -259,8 +259,8 @@ int main(int argc, char** argv) {
   pes::vfs::Vfs vfs;
   vfs.mount_game(data);
   Manager one{{}, pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe"), TypedCommands(argv[1], kClub, kSeed, kSecondSeed, kManager, kBudget)};
-  one.t.derbies = pes::platform::read_derbies(data);
-  pes::platform::read_scout_countries(vfs, one.t.scout);
+  one.t.competitions.derbies = pes::platform::read_derbies(data);
+  pes::platform::read_scout_countries(vfs, one.t.transfers.scout);
   pes::platform::CareerSettings s;
   s.coach = kManager;
   s.budget_level = kBudget;

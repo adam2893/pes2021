@@ -362,78 +362,78 @@ bool exe_is_pinned(const std::string& exe) {
 pes::ml::MlTables read_ml_tables(const std::string& exe) {
   pes::ml::MlTables t;
   if (!exe_is_pinned(exe)) return t;
-  t.rating = read_rating_tables(exe);
-  read_scout_filter_rows(exe, t.scout);  // the scout step's filter rows (0x1427EA780); country regions come from EditData (the host)
+  t.development.rating = read_rating_tables(exe);
+  read_scout_filter_rows(exe, t.transfers.scout);  // the scout step's filter rows (0x1427EA780); country regions come from EditData (the host)
   {  // ComAgent_RenewContracts: contract years by tier * 3 + age class (0x1427EC4E0), squad-average fallback (0x1427F5A68)
     const std::string y = pe_read(exe, 0x1427EC4E0, 24 * 4), f = pe_read(exe, 0x1427F5A68, 32);
     if (y.size() == 24 * 4 && f.size() == 32) {
-      for (size_t i = 0; i < 24; ++i) t.renew.years[i] = int32_t(pe_u32(y, i * 4));
-      for (size_t i = 0; i < 32; ++i) t.renew.avg_fallback[i] = uint8_t(f[i]);
-      t.renew.loaded = true;
+      for (size_t i = 0; i < 24; ++i) t.transfers.renew.years[i] = int32_t(pe_u32(y, i * 4));
+      for (size_t i = 0; i < 32; ++i) t.transfers.renew.avg_fallback[i] = uint8_t(f[i]);
+      t.transfers.renew.loaded = true;
     }
   }
-  t.dev = read_dev_tables(exe);
-  t.training = read_training_tables(exe);
-  t.season_dev = read_season_dev_tables(exe);
+  t.development.dev = read_dev_tables(exe);
+  t.development.training = read_training_tables(exe);
+  t.development.season_dev = read_season_dev_tables(exe);
   {  // FUN_141535AE0's term tables, the three extra ability ids and the teammate class (ml/user_growth.h)
     const std::string terms = pe_read(exe, 0x142982A58, 4 * 3 * 16), ids = pe_read(exe, 0x1429829E0, 12), rows = pe_read(exe, 0x142984F60, 23 * 0x24);
     if (terms.size() == 4 * 3 * 16 && ids.size() == 12 && rows.size() == 23 * 0x24) {
-      static_assert(sizeof(t.user_growth.terms) == 4 * 3 * 16);
-      std::memcpy(t.user_growth.terms.data(), terms.data(), terms.size());
-      for (size_t k = 0; k < 3; ++k) t.user_growth.extra_ids[k] = int32_t(pe_u32(ids, 4 * k));
+      static_assert(sizeof(t.development.user_growth.terms) == 4 * 3 * 16);
+      std::memcpy(t.development.user_growth.terms.data(), terms.data(), terms.size());
+      for (size_t k = 0; k < 3; ++k) t.development.user_growth.extra_ids[k] = int32_t(pe_u32(ids, 4 * k));
       for (size_t i = 0; i < 23; ++i) {
-        t.user_growth.teammate_class[i] = uint8_t(rows[i * 0x24 + 2]);
-        for (size_t k = 0; k < 3; ++k) t.user_growth.captain_traits[i][k] = int32_t(pe_u32(rows, i * 0x24 + 4 + 4 * k));
+        t.development.user_growth.teammate_class[i] = uint8_t(rows[i * 0x24 + 2]);
+        for (size_t k = 0; k < 3; ++k) t.development.user_growth.captain_traits[i][k] = int32_t(pe_u32(rows, i * 0x24 + 4 + 4 * k));
       }
-      t.user_growth.loaded = true;
+      t.development.user_growth.loaded = true;
     }
   }
-  t.regen = read_regen_tables(exe);
+  t.development.regen = read_regen_tables(exe);
   {  // FUN_1412DBE20's tables (ml/career_growth.h)
     const std::string adj = pe_read(exe, 0x1428C3530, 11 * 4), rows = pe_read(exe, 0x1428C3560, 8 * 0x30), caps = pe_read(exe, 0x1428C34D0, 8 * 12);
     if (adj.size() == 11 * 4 && rows.size() == 8 * 0x30 && caps.size() == 8 * 12) {
-      for (size_t j = 0; j < 11; ++j) std::memcpy(&t.growth.adjust[j], adj.data() + 4 * j, 4);
+      for (size_t j = 0; j < 11; ++j) std::memcpy(&t.development.growth.adjust[j], adj.data() + 4 * j, 4);
       for (size_t c = 0; c < 8; ++c) {
-        for (size_t j = 0; j < 11; ++j) std::memcpy(&t.growth.weights[c][j], rows.data() + 0x30 * c + 4 + 4 * j, 4);
-        for (size_t j = 0; j < 3; ++j) std::memcpy(&t.growth.caps[c][j], caps.data() + 12 * c + 4 * j, 4);
+        for (size_t j = 0; j < 11; ++j) std::memcpy(&t.development.growth.weights[c][j], rows.data() + 0x30 * c + 4 + 4 * j, 4);
+        for (size_t j = 0; j < 3; ++j) std::memcpy(&t.development.growth.caps[c][j], caps.data() + 12 * c + 4 * j, 4);
       }
-      t.growth.loaded = true;
+      t.development.growth.loaded = true;
     }
   }
   {  // PlayerSearch_LayerRows (0x1427FA4B8): 4 rows of 7 bytes (scout/search_layers.h)
     const std::string r = pe_read(exe, 0x1427FA4B8, 4 * 7);
     if (r.size() == 4 * 7) {
-      for (size_t l = 0; l < 4; ++l) for (size_t j = 0; j < 7; ++j) t.search.rows[l][j] = uint8_t(r[7 * l + j]);
-      t.search.loaded = true;
+      for (size_t l = 0; l < 4; ++l) for (size_t j = 0; j < 7; ++j) t.transfers.search.rows[l][j] = uint8_t(r[7 * l + j]);
+      t.transfers.search.loaded = true;
     }
     const std::string band = pe_read(exe, 0x1427F5A68, 20), cap = pe_read(exe, 0x1427F5A90, 10), tries = pe_read(exe, 0x1427FD430, 16);
     if (band.size() == 20 && cap.size() == 10 && tries.size() == 16) {
-      for (size_t i = 0; i < 20; ++i) t.search.tier_band[i] = uint8_t(band[i]);
-      for (size_t i = 0; i < 10; ++i) t.search.tier_field_max[i] = uint8_t(cap[i]);
-      for (size_t i = 0; i < 4; ++i) t.search.tries_l1[i] = int32_t(pe_u32(tries, i * 4));
+      for (size_t i = 0; i < 20; ++i) t.transfers.search.tier_band[i] = uint8_t(band[i]);
+      for (size_t i = 0; i < 10; ++i) t.transfers.search.tier_field_max[i] = uint8_t(cap[i]);
+      for (size_t i = 0; i < 4; ++i) t.transfers.search.tries_l1[i] = int32_t(pe_u32(tries, i * 4));
       const std::string t2 = pe_read(exe, 0x1427FD440, 16), t3 = pe_read(exe, 0x1427FD450, 16), t3y = pe_read(exe, 0x1427FD460, 16),
                         tc = pe_read(exe, 0x1427FD470, 24), ap = pe_read(exe, 0x1427FD688, 6);
       if (t2.size() == 16 && t3.size() == 16 && t3y.size() == 16 && tc.size() == 24 && ap.size() == 6) {
         for (size_t i = 0; i < 4; ++i) {
-          t.search.tries_l2[i] = int32_t(pe_u32(t2, i * 4));
-          t.search.tries_l3[i] = int32_t(pe_u32(t3, i * 4));
-          t.search.tries_l3young[i] = int32_t(pe_u32(t3y, i * 4));
+          t.transfers.search.tries_l2[i] = int32_t(pe_u32(t2, i * 4));
+          t.transfers.search.tries_l3[i] = int32_t(pe_u32(t3, i * 4));
+          t.transfers.search.tries_l3young[i] = int32_t(pe_u32(t3y, i * 4));
         }
-        for (size_t i = 0; i < 6; ++i) { t.search.tries_coin[i] = int32_t(pe_u32(tc, i * 4)); t.search.age_pairs[i] = uint8_t(ap[i]); }
-        t.search.player_loaded = true;
+        for (size_t i = 0; i < 6; ++i) { t.transfers.search.tries_coin[i] = int32_t(pe_u32(tc, i * 4)); t.transfers.search.age_pairs[i] = uint8_t(ap[i]); }
+        t.transfers.search.player_loaded = true;
       }
     }
   }
-  t.roll = read_young_roll_table(exe);
-  t.pe = read_player_event_tables(exe);
-  t.boost = read_boost_phase_table(exe);
-  t.rivals = read_rival_pairs(exe);
+  t.development.roll = read_young_roll_table(exe);
+  t.transfers.pe = read_player_event_tables(exe);
+  t.development.boost = read_boost_phase_table(exe);
+  t.competitions.rivals = read_rival_pairs(exe);
   {  // Calendar_EventsForDate's table: 200 rows of 20 bytes (FUN_141575D40 copies them in order)
     const std::string c = pe_read(exe, 0x14298A9E0, 200 * 20);
     if (c.size() == 200 * 20)
       for (size_t i = 0; i < 200; ++i) {
         const size_t o = i * 20;
-        pes::ml::MlTables::CalendarEvent e;
+        pes::ml::CompetitionTables::CalendarEvent e;
         e.month = uint8_t(c[o]);
         e.day = int(uint8_t(c[o + 2]) | uint8_t(c[o + 3]) << 8);
         e.type = int(int32_t(pe_u32(c, o + 4)));
@@ -441,21 +441,21 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
         e.flag9 = uint8_t(c[o + 9]);
         e.value = pe_u32(c, o + 12);
         e.cls = int(int32_t(pe_u32(c, o + 16)));
-        t.calendar_events.push_back(e);
+        t.competitions.calendar_events.push_back(e);
       }
   }
   {  // FUN_14151C000: 99 {team id, player id} pairs (0x1429809E0, 8 bytes each)
     const std::string c = pe_read(exe, 0x1429809E0, 99 * 8);
     if (c.size() == 99 * 8)
-      for (size_t i = 0; i < 99; ++i) t.club_icons.push_back({int(int32_t(pe_u32(c, i * 8))), int(int32_t(pe_u32(c, i * 8 + 4)))});
+      for (size_t i = 0; i < 99; ++i) t.development.club_icons.push_back({int(int32_t(pe_u32(c, i * 8))), int(int32_t(pe_u32(c, i * 8 + 4)))});
   }
   for (unsigned n : {4u, 6u, 8u, 10u, 12u, 14u, 16u, 18u, 20u, 24u, 32u, 39u, 40u, 41u, 42u, 43u, 44u, 45u, 46u, 47u, 48u})
-    if (auto st = read_slot_table(exe, n); !st.empty()) t.pot_tables[n] = std::move(st);
+    if (auto st = read_slot_table(exe, n); !st.empty()) t.competitions.pot_tables[n] = std::move(st);
   // Competition_Calendar_GetRoundDates case 0x38 copies 12 entries {day of year, round, flags} from 0x14298E6B0;
   // NationalTeam_DutyStamina takes the latest of these days as the duty date.
   const std::string cal = pe_read(exe, 0x14298E6B0, 12 * 12);
   if (cal.size() == 12 * 12)
-    for (size_t i = 0; i < 12; ++i) t.duty_days.push_back(int(int32_t(pe_u32(cal, i * 12))));
+    for (size_t i = 0; i < 12; ++i) t.competitions.duty_days.push_back(int(int32_t(pe_u32(cal, i * 12))));
   // Finance_MonthlyIncomeOfPlayer's phase inputs: byte 0 of the 0x142984F60 rows (0x24 each) and byte 0x27 of the
   // PlayerDev_Phases rows at 0x1429848E0 (0x30 each).
   {
@@ -466,53 +466,18 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
         t.finance.phase_flag.push_back(uint8_t(b[i * 0x30 + 0x27]));
       }
   }
-  if (const std::string f = pe_read(exe, 0x14298A270, sizeof t.budget_level); f.size() == sizeof t.budget_level) std::memcpy(t.budget_level.data(), f.data(), f.size());
-  // Competition_Calendar_GetRoundDates case 29 (regs 83 and 84): 4 entries at 0x14298FDA8.
-  const std::string po = pe_read(exe, 0x14298FDA8, 4 * 12);
-  if (po.size() == 4 * 12)
-    for (size_t i = 0; i < 4; ++i)
-      t.playoff_dates.push_back({int32_t(pe_u32(po, i * 12)), int32_t(pe_u32(po, i * 12 + 4)), int32_t(pe_u32(po, i * 12 + 8))});
+  if (const std::string f = pe_read(exe, 0x14298A270, sizeof t.finance.budget_level); f.size() == sizeof t.finance.budget_level) std::memcpy(t.finance.budget_level.data(), f.data(), f.size());
   // Qualification slots: 0x70 entries {u16 reg, pad, u32 pos, u32 key} at 0x1434EECC0; the key maps to a target regulation
   // through 9 entries {u16 reg, pad, u32 key} at 0x143509750 (FUN_1415561c0; 0xFFFF when absent).
   {
     const std::string sl = pe_read(exe, 0x1434EECC0, 0x70 * 12), kt = pe_read(exe, 0x143509750, 9 * 8);
     if (sl.size() == 0x70 * 12 && kt.size() == 9 * 8)
       for (size_t i = 0; i < 0x70; ++i) {
-        pes::ml::MlTables::QualSlot q{int(pe_u32(sl, i * 12) & 0xFFFF), int(pe_u32(sl, i * 12 + 4)), -1, int(pe_u32(sl, i * 12 + 8))};
+        pes::ml::CompetitionTables::QualSlot q{int(pe_u32(sl, i * 12) & 0xFFFF), int(pe_u32(sl, i * 12 + 4)), -1, int(pe_u32(sl, i * 12 + 8))};
         for (size_t k = 0; k < 9; ++k)
           if (pe_u32(kt, k * 8 + 4) == pe_u32(sl, i * 12 + 8)) { q.target = int(pe_u32(kt, k * 8) & 0xFFFF); break; }
-        t.qual_slots.push_back(q);
+        t.competitions.qual_slots.push_back(q);
       }
-  }
-  // Date cases 52 (reg 151) and 55 (reg 159): 2 entries each at 0x14298F308 and 0x14298F168.
-  for (auto [id, va] : {std::pair<int, uint64_t>{151, 0x14298F308}, {159, 0x14298F168}}) {
-    const std::string r = pe_read(exe, va, 2 * 12);
-    if (r.size() == 2 * 12)
-      for (size_t i = 0; i < 2; ++i)
-        t.euro_playoff_dates[id].push_back({int32_t(pe_u32(r, i * 12)), int32_t(pe_u32(r, i * 12 + 4)), int32_t(pe_u32(r, i * 12 + 8))});
-  }
-  // Competition_Calendar_GetRoundDates case 1, ids 3 and 5: 6 entries at 0x14298DFD0 (CL / EL group rounds).
-  const std::string gr = pe_read(exe, 0x14298DFD0, 6 * 12);
-  if (gr.size() == 6 * 12)
-    for (size_t i = 0; i < 6; ++i)
-      t.group_dates.push_back({int32_t(pe_u32(gr, i * 12)), int32_t(pe_u32(gr, i * 12 + 4)), int32_t(pe_u32(gr, i * 12 + 8))});
-  // The same case's lists for id 4 (7 entries at 0x14298DF00) and id 6 (9 entries at 0x14298DF60): CL / EL knockouts.
-  for (auto [va, n, dst] : {std::tuple<uint64_t, size_t, std::vector<pes::competition::RoundDate>*>{0x14298DF00, 7, &t.cl_ko_dates},
-                            {0x14298DF60, 9, &t.el_ko_dates},
-                            // Date cases 3 (reg 10, 10 entries) and 4 (reg 16, 8 entries): FUN_141583980 / FUN_1415805B0.
-                            {0x14298E030, 10, &t.lib_ko_dates},
-                            {0x14298E110, 8, &t.afc_ko_dates},
-                            // Next-season Libertadores / AFC group rounds, the Libertadores playoff legs and the Club World Cup.
-                            {0x14298E0B0, 6, &t.lib_group_dates},
-                            {0x14298E170, 6, &t.afc_group_dates},
-                            {0x14298E0F8, 2, &t.lib_playoff_dates},
-                            {0x14298DEA0, 6, &t.cwc_dates},
-                            // Date case 30 (reg 85, the Italy promotion playoff), unfiltered.
-                            {0x14298FDE0, 7, &t.italy_dates}}) {
-    const std::string kr = pe_read(exe, va, n * 12);
-    if (kr.size() == n * 12)
-      for (size_t i = 0; i < n; ++i)
-        dst->push_back({int32_t(pe_u32(kr, i * 12)), int32_t(pe_u32(kr, i * 12 + 4)), int32_t(pe_u32(kr, i * 12 + 8))});
   }
   // Competition_Knockout_HasByeAfter's tables for 2 to 6 teams (reg 85's bracket): {team count, address, entries}.
   // The same function's tables for the larger cups (the 1 July build files them): 10 to 44 teams.
@@ -520,18 +485,17 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
                             {10, 0x142988E70, 10}, {12, 0x142988EC8, 12}, {14, 0x142988F30, 14}, {16, 0x142988FB0, 16}, {18, 0x142988FF0, 18}, {20, 0x142989040, 20}, {24, 0x142989090, 24},
                             {40, 0x142989300, 40}, {42, 0x142989450, 42}, {44, 0x1429895B0, 44}}) {
     const std::string r = pe_read(exe, va, cnt * 4);
-    if (r.size() == cnt * 4) for (size_t i = 0; i < cnt; ++i) t.bye_tables[n].push_back(int32_t(pe_u32(r, i * 4)));
+    if (r.size() == cnt * 4) for (size_t i = 0; i < cnt; ++i) t.competitions.bye_tables[n].push_back(int32_t(pe_u32(r, i * 4)));
   }
-  // Match filing: the kick-off table, the venue pick tables (FUN_14154e6c0: 4 entries at 0x142986F80, 3 at 0x142986F90)
-  // and date case 34 (ICC regs 105 and 107: 3 entries at 0x14298E760).
-  t.kickoff = read_kickoff_table(exe);
+  // Match filing: the kick-off table and the venue pick tables (FUN_14154e6c0: 4 entries at 0x142986F80, 3 at 0x142986F90).
+  t.competitions.kickoff = read_kickoff_table(exe);
   // Owner objective rewards: FUN_140FB6C00's 17 rows {key, id1, id2} at 0x1427FD7C0 and FUN_140FB62E0's 12 rows
   // {key, amount, flags} at 0x1427FD890.
   if (const std::string raw = pe_read(exe, 0x1427FD7C0, 17 * 12); raw.size() == 17 * 12)
-    for (size_t i = 0; i < 17; ++i) t.owner_pairs.push_back({int(pe_u32(raw, i * 12)), int(pe_u32(raw, i * 12 + 4)), int(pe_u32(raw, i * 12 + 8))});
+    for (size_t i = 0; i < 17; ++i) t.finance.owner_pairs.push_back({int(pe_u32(raw, i * 12)), int(pe_u32(raw, i * 12 + 4)), int(pe_u32(raw, i * 12 + 8))});
   if (const std::string raw = pe_read(exe, 0x1427FD890, 12 * 12); raw.size() == 12 * 12)
     for (size_t i = 0; i < 12; ++i)
-      t.owner_rewards.push_back({int(pe_u32(raw, i * 12)), int(int32_t(pe_u32(raw, i * 12 + 4))), uint8_t(raw[i * 12 + 8]) != 0, uint8_t(raw[i * 12 + 9]) != 0});
+      t.finance.owner_rewards.push_back({int(pe_u32(raw, i * 12)), int(int32_t(pe_u32(raw, i * 12 + 4))), uint8_t(raw[i * 12 + 8]) != 0, uint8_t(raw[i * 12 + 9]) != 0});
   // The story scenes (ml/scenes.h): schedule, effects, objective keys, points bands and follower factors.
   if (const std::string raw = pe_read(exe, 0x1427EE8A0, pes::ml::kSceneCount * 24); raw.size() == pes::ml::kSceneCount * 24)
     for (size_t i = 0; i < pes::ml::kSceneCount; ++i)
@@ -573,52 +537,35 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   // Finance_MatchBonusAmount's table (0x14298A290): 37 rows of {reg, stage code, amount}, 12 bytes each.
   if (const std::string raw = pe_read(exe, 0x14298A290, 37 * 12); raw.size() == 37 * 12)
     for (size_t i = 0; i < 37; ++i)
-      t.bonus_table.push_back({int(pe_u32(raw, i * 12) & 0xFFFF), int(pe_u32(raw, i * 12 + 4)), int(int32_t(pe_u32(raw, i * 12 + 8)))});
-  for (auto [va, n, dst] : {std::tuple<uint64_t, size_t, std::vector<int>*>{0x142986F80, 4, &t.venue_fixed.pick4}, {0x142986F90, 3, &t.venue_fixed.pick3}}) {
+      t.finance.bonus_table.push_back({int(pe_u32(raw, i * 12) & 0xFFFF), int(pe_u32(raw, i * 12 + 4)), int(int32_t(pe_u32(raw, i * 12 + 8)))});
+  for (auto [va, n, dst] : {std::tuple<uint64_t, size_t, std::vector<int>*>{0x142986F80, 4, &t.competitions.venue_fixed.pick4}, {0x142986F90, 3, &t.competitions.venue_fixed.pick3}}) {
     const std::string r = pe_read(exe, va, n * 4);
     if (r.size() == n * 4) for (size_t i = 0; i < n; ++i) dst->push_back(int(pe_u32(r, i * 4)));
   }
-  const std::string icc = pe_read(exe, 0x14298E760, 3 * 12);
-  if (icc.size() == 3 * 12)
-    for (size_t i = 0; i < 3; ++i)
-      t.icc_dates.push_back({int32_t(pe_u32(icc, i * 12)), int32_t(pe_u32(icc, i * 12 + 4)), int32_t(pe_u32(icc, i * 12 + 8))});
-  const std::string wc = pe_read(exe, 0x14298E288, 3 * 12);
-  if (wc.size() == 3 * 12)
-    for (size_t i = 0; i < 3; ++i)
-      t.wc_dates.push_back({int32_t(pe_u32(wc, i * 12)), int32_t(pe_u32(wc, i * 12 + 4)), int32_t(pe_u32(wc, i * 12 + 8))});
-  if (const std::string r108 = pe_read(exe, 0x14298E7B0, 12); r108.size() == 12)
-    t.reg108_dates.push_back({int32_t(pe_u32(r108, 0)), int32_t(pe_u32(r108, 4)), int32_t(pe_u32(r108, 8))});
-  for (const uint64_t row : {0x14298E740ull, 0x14298E750ull})
-    if (const std::string r103 = pe_read(exe, row, 12); r103.size() == 12)
-      t.reg103_dates.push_back({int32_t(pe_u32(r103, 0)), int32_t(pe_u32(r103, 4)), int32_t(pe_u32(r103, 8))});
-  const std::string xm = pe_read(exe, 0x14298E788, 3 * 12);
-  if (xm.size() == 3 * 12)
-    for (size_t i = 0; i < 3; ++i)
-      t.xmas_dates.push_back({int32_t(pe_u32(xm, i * 12)), int32_t(pe_u32(xm, i * 12 + 4)), int32_t(pe_u32(xm, i * 12 + 8))});
   // Season events (15 x {key, day, year, day2, year2}, 0x14298CA30) and the include table (246 x {u16 reg, ..., u32 key at +16},
   // 0x14298CB60): the regulations of the events that fire on day 0 (1 January) are rebuilt then, which frees their records.
   {
     const std::string ev = pe_read(exe, 0x14298CA30, 15 * 20), inc = pe_read(exe, 0x14298CB60, 246 * 20);
     if (ev.size() == 15 * 20 && inc.size() == 246 * 20) {
       for (size_t i = 0; i < 15; ++i)
-        t.season_events.push_back({int(int32_t(pe_u32(ev, i * 20))), int(int32_t(pe_u32(ev, i * 20 + 4))), int(int32_t(pe_u32(ev, i * 20 + 8))),
+        t.competitions.season_events.push_back({int(int32_t(pe_u32(ev, i * 20))), int(int32_t(pe_u32(ev, i * 20 + 4))), int(int32_t(pe_u32(ev, i * 20 + 8))),
                                    int(int32_t(pe_u32(ev, i * 20 + 12))), int(int32_t(pe_u32(ev, i * 20 + 16)))});
       std::vector<int32_t> keys;
       for (size_t i = 0; i < 15; ++i)
         if (int32_t(pe_u32(ev, i * 20 + 4)) == 0 || int32_t(pe_u32(ev, i * 20 + 12)) == 0) keys.push_back(int32_t(pe_u32(ev, i * 20)));
       for (size_t i = 0; i < 246; ++i)
         if (std::find(keys.begin(), keys.end(), int32_t(pe_u32(inc, i * 20 + 16))) != keys.end())
-          t.year_turn_regs.push_back(int(uint16_t(pe_u32(inc, i * 20))));
+          t.competitions.year_turn_regs.push_back(int(uint16_t(pe_u32(inc, i * 20))));
       for (size_t i = 0; i < 246; ++i) {
-        t.include_regs[int(pe_u32(inc, i * 20 + 16))].push_back(int(uint16_t(pe_u32(inc, i * 20))));
-        t.include_table.push_back({int(uint16_t(pe_u32(inc, i * 20))), int(pe_u32(inc, i * 20 + 16))});
+        t.competitions.include_regs[int(pe_u32(inc, i * 20 + 16))].push_back(int(uint16_t(pe_u32(inc, i * 20))));
+        t.competitions.include_table.push_back({int(uint16_t(pe_u32(inc, i * 20))), int(pe_u32(inc, i * 20 + 16))});
       }
     }
   }
   // Competition_SuperCup_SourceRegulations (0x141544680) builds its table from code immediates on the stack: transcribed here from a
   // run of the function under the oracle (pesemu, private-reference/k9/supercup_sources.py, 2026-11-28) for every period-3 regulation.
   // The pair is the record's +8 and +0x18 words, which Competition_Season_StoreSuperCupsFromKeys and the fix-ups read.
-  t.supercup_sources = {{86, {17, 23}}, {87, {19, 25}}, {88, {20, 26}}, {89, {18, 24}}, {90, {21, 27}}, {91, {22, 28}}, {92, {30, 59}},
+  t.competitions.supercup_sources = {{86, {17, 23}}, {87, {19, 25}}, {88, {20, 26}}, {89, {18, 24}}, {90, {21, 27}}, {91, {22, 28}}, {92, {30, 59}},
                         {95, {50, 53}}, {97, {52, 55}}, {128, {115, 122}}, {129, {116, 123}}, {130, {118, 125}}, {131, {168, 169}},
                         {132, {120, 127}}, {165, {162, 164}}};
   // Season zones (K6b): FUN_14157F6F0's 5 x {event key, zone} at 0x14298CA00, and FUN_141576140's country-index (regulation area) zones:
@@ -626,9 +573,9 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   {
     const std::string kz = pe_read(exe, 0x14298CA00, 5 * 8), az = pe_read(exe, 0x14298B9B0, 24 * 8);
     if (kz.size() == 5 * 8 && az.size() == 24 * 8) {
-      for (size_t i = 0; i < 5; ++i) t.key_zone[int32_t(pe_u32(kz, i * 8))] = int32_t(pe_u32(kz, i * 8 + 4));
-      for (size_t i = 0; i < 24; ++i) t.area_zone[int32_t(pe_u32(az, i * 8))] = int32_t(pe_u32(az, i * 8 + 4));
-      t.area_zone[0x18] = 1;
+      for (size_t i = 0; i < 5; ++i) t.competitions.key_zone[int32_t(pe_u32(kz, i * 8))] = int32_t(pe_u32(kz, i * 8 + 4));
+      for (size_t i = 0; i < 24; ++i) t.competitions.area_zone[int32_t(pe_u32(az, i * 8))] = int32_t(pe_u32(az, i * 8 + 4));
+      t.competitions.area_zone[0x18] = 1;
     }
   }
   // Season events due on day 181 (1 July): the 15 x {key, day, year, day2, year2} rows with day or day2 = 181 select the include
@@ -643,7 +590,7 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
           if (const int32_t d = int32_t(pe_u32(ev, i * 20 + size_t(off))); d == 181 || d == -1) { keys.push_back(int32_t(pe_u32(ev, i * 20))); break; }
       for (size_t i = 0; i < 246; ++i)
         if (std::find(keys.begin(), keys.end(), int32_t(pe_u32(inc, i * 20 + 16))) != keys.end())
-          t.switch_regs.push_back(int(uint16_t(pe_u32(inc, i * 20))));
+          t.competitions.switch_regs.push_back(int(uint16_t(pe_u32(inc, i * 20))));
     }
   }
   // Date-switch cases of the fixture dates (Competition_Calendar_GetRoundDates): the byte per regulation id (0x1415802E8) and the
@@ -680,17 +627,24 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       {56, {{0x142990B80, 8}}, {}},
       // The Libertadores (case 3: playoff legs, group rounds, knockout), the AFC Champions League (case 4: groups, knockout) and reg 106
       // (case 35), read 2026-11-28 from Competition_Calendar_DatesReg10 / DatesReg16 and case 0x6A of 0x14157F810
-      {3, {{0x14298E0F8, 2}, {0x14298E0B0, 6}, {0x14298E030, 10}}, {}}, {4, {{0x14298E170, 6}, {0x14298E110, 8}}, {}}, {35, {{0x14298E788, 3}}, {}}};
+      {3, {{0x14298E0F8, 2}, {0x14298E0B0, 6}, {0x14298E030, 10}}, {}}, {4, {{0x14298E170, 6}, {0x14298E110, 8}}, {}}, {35, {{0x14298E788, 3}}, {}},
+      // Lists only the competition's own builder takes (fixture_dates does not port these cases): the Club World Cup (reg 1; the flag 1 rows are the dates of the
+      // single-leg matches), the user's yearly friendly (reg 103, 0x141584290: a club of the August-to-May zone day 179, the others day 356), reg 108's
+      // one match (season event 8: day 177, round 53) and the European play-offs (regs 151 and 159).
+      {0, {{0x14298DEA0, 6}}, {}}, {26, {{0x14298E740, 1}, {0x14298E750, 1}}, {}}, {36, {{0x14298E7B0, 1}}, {}}, {52, {{0x14298F308, 2}}, {}}, {55, {{0x14298F168, 2}}, {}}};
+    // The continental competitions share a case: which of its lists is the competition's own (group rounds, knockout), and the World Cup's three group rounds.
+    const std::map<int, int> own = {{3, 1}, {4, 2}, {5, 1}, {6, 3}, {9, 1}, {10, 2}, {16, 1}, {34, 1}};
     bool ok = bt.size() == 175;
-    std::map<uint32_t, pes::ml::MlTables::DateCaseStore> cases;
+    std::map<uint32_t, pes::ml::CompetitionFormat> cases;
     for (const Spec& sp : specs) {
-      auto& st = cases[sp.kase];
+      pes::ml::CompetitionFormat& st = cases[sp.kase];
+      st.date_case = int(sp.kase);
       for (auto [va, n] : sp.rows) {
         const std::string r = pe_read(exe, va, size_t(n) * 12);
         ok = ok && r.size() == size_t(n) * 12;
         std::vector<pes::competition::RoundDate> v;
         for (size_t i = 0; i + 12 <= r.size(); i += 12) v.push_back({int32_t(pe_u32(r, i)), int32_t(pe_u32(r, i + 4)), int32_t(pe_u32(r, i + 8))});
-        st.rows.push_back(std::move(v));
+        st.lists.push_back(std::move(v));
       }
       for (auto [va, n] : sp.drop) {
         const std::string r = pe_read(exe, va, size_t(n) * 4);
@@ -701,8 +655,12 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       }
     }
     if (ok) {
-      for (char c : bt) t.date_case_of.push_back(uint8_t(c));
-      t.date_cases = std::move(cases);
+      for (int id = 1; id <= 175; ++id) {
+        const uint8_t date_case = uint8_t(bt[size_t(id - 1)]);
+        pes::ml::CompetitionFormat f = cases.count(date_case) ? cases[date_case] : pes::ml::CompetitionFormat{.date_case = date_case};
+        if (const auto o = own.find(id); o != own.end()) f.own = o->second;
+        t.competitions.formats.emplace(id, std::move(f));
+      }
     }
   }
   return t;

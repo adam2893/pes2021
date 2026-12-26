@@ -20,7 +20,7 @@ std::array<int32_t, pes::team::kGetters> getters(const World& w, uint32_t i) {
 bool is_club_icon(const MlTables& t, uint32_t team_handle, uint32_t player_id) {
   const int player = int(player_id & 0x8FFBFFFFu);  // Player_IdBaseMask, then Player_IdClearBit18
   const int team = team_handle == pes::competition::kInvalidTeamHandle ? 0x7FFF : int(team_handle >> 14 & 0x23FFF);  // Team_IdFromHandle
-  return std::any_of(t.club_icons.begin(), t.club_icons.end(), [&](const MlTables::ClubIcon& c) { return c.team == team && c.player == player; });
+  return std::any_of(t.development.club_icons.begin(), t.development.club_icons.end(), [&](const DevelopmentTables::ClubIcon& c) { return c.team == team && c.player == player; });
 }
 
 float team_importance(const World& w, const MlTables& t, uint32_t player, const Team& team, const std::array<uint8_t, 11>& positions) {
@@ -32,12 +32,12 @@ float team_importance(const World& w, const MlTables& t, uint32_t player, const 
     if (pes::team::position_flag(g, pos) != 0) e.push_back({int(pos), 0});
   if (e.empty()) return 3.0f;
   for (Entry& x : e) {
-    const uint32_t own = uint32_t(pes::team::position_rating(g, t.rating, x.pos, 2)) & 0xFF;
+    const uint32_t own = uint32_t(pes::team::position_rating(g, t.development.rating, x.pos, 2)) & 0xFF;
     uint32_t rank = 1;
     for (uint32_t o : team.roster) {
       if (o == player || o >= w.players.size()) continue;
       const auto go = getters(w, o);
-      if (pes::team::position_flag(go, x.pos) != 0 && (uint32_t(pes::team::position_rating(go, t.rating, x.pos, 2)) & 0xFF) > own) ++rank;
+      if (pes::team::position_flag(go, x.pos) != 0 && (uint32_t(pes::team::position_rating(go, t.development.rating, x.pos, 2)) & 0xFF) > own) ++rank;
     }
     x.value = rank * 100;
   }
@@ -72,7 +72,7 @@ int meter_value(const World& w, const MlTables& t, const std::vector<bool>& icon
                 const Team& user, const std::array<uint8_t, 11>& user_positions) {
   const Player& p = w.players[i];
   if (icon_phase[i] || (p.home_club >> 14) == (user.handle >> 14)) return 20;
-  const int cls = age_curve_class(t.pe, w.dev[i].f[0], p.age, p.age_adj);
+  const int cls = age_curve_class(t.transfers.pe, w.dev[i].f[0], p.age, p.age_adj);
   const bool important = int(team_importance(w, t, i, user, user_positions) * 100.0f) > 100;
   return std::min(cls == 0 ? (important ? 40 : 60) : cls == 1 ? (important ? 30 : 50) : 30, 100);
 }

@@ -5,7 +5,7 @@
 //
 // Rule (probable: one capture of each list; the read code is a deep helper tree, only its inputs and outputs were
 // matched):
-//  * Slot rows (MlTables::qual_slots, game table) for the target, in table order. Position 0 = the cup winner of the
+//  * Slot rows (CompetitionTables::qual_slots, game table) for the target, in table order. Position 0 = the cup winner of the
 //    source regulation; position 13 + n = place n + 1 of its league. A club already taken (earlier row, or a higher
 //    target) is replaced by the next place of the same league. A league that has played less than half of its matches
 //    contributes its live team list in stored order instead of a table (Argentina in December).

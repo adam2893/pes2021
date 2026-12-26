@@ -97,7 +97,7 @@ UserDevPassReport user_dev_pass(World& w, const MlTables& t) {
       fame.push_back({idx, w.players[idx].f13c});  // Player::f13c holds +0x13C >> 6 & 0xFFF
       std::array<int32_t, pes::team::kGetters> g;
       std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
-      rating.push_back({idx, uint32_t(pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF)});
+      rating.push_back({idx, uint32_t(pes::team::position_rating(g, t.development.rating, 0xD, 2) & 0xFF)});
     }
     auto greater = [](const Item& a, const Item& b) { return a.v > b.v; };
     pes::competition::msvc_sort(fame, greater);
@@ -113,14 +113,14 @@ UserDevPassReport user_dev_pass(World& w, const MlTables& t) {
   for (uint32_t idx : roster) {
     auto& d = w.dev[idx];
     if (r.hold) {
-      training_cap_pairs(d, t.dev, t.training);
-      training_apply(d, find_training_entry(w, idx), t.dev, t.training);
+      training_cap_pairs(d, t.development.dev, t.development.training);
+      training_apply(d, find_training_entry(w, idx), t.development.dev, t.development.training);
     }
     const int old = d.phase;
     const DevBytes b{d.phase, d.pairs, uint8_t(d.progress)};
-    const int n = next_phase(b, t.dev, [&](int ph) {
+    const int n = next_phase(b, t.development.dev, [&](int ph) {
       if (ph >= 14 && ph <= 17) return !is_in_phase_elsewhere(w, idx, ph);
-      if (special_phase_excluded(w, t.dev, idx, ph)) return false;
+      if (special_phase_excluded(w, t.development.dev, idx, ph)) return false;
       ++r.unsupported_gate[size_t(ph)];
       r.issues.push_back("user_dev_pass: special-phase gate " + std::to_string(ph) + " not ported (player " + std::to_string(idx) +
                          "); taken as false");
@@ -130,7 +130,7 @@ UserDevPassReport user_dev_pass(World& w, const MlTables& t) {
     if (old != 0 && e && e->since_phase <= 14) continue;  // locked
     if (n >= 1 && n <= 0x16) {
       d.phase = n;
-      d.bucket = phase_bucket_flag(t.dev, n) ? 1 : 0;
+      d.bucket = phase_bucket_flag(t.development.dev, n) ? 1 : 0;
       if (e) {
         e->since_phase = 0;
         World::Message m = player_message(w, msg::kRoleChanged, idx);
@@ -139,7 +139,7 @@ UserDevPassReport user_dev_pass(World& w, const MlTables& t) {
       }
       ++r.phase_changes;
     } else if (old >= 1 && old <= 0x16) {
-      const int nb = dev_bucket(DevBytes{d.phase, d.pairs, uint8_t(d.progress)}, t.dev);
+      const int nb = dev_bucket(DevBytes{d.phase, d.pairs, uint8_t(d.progress)}, t.development.dev);
       if (d.bucket < nb) {
         d.bucket = nb;
         if (e) e->since_phase = 0;

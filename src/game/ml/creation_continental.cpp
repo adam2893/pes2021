@@ -154,7 +154,7 @@ bool is_league(const World::RegWords& r) { const int p = period_of(r); return p 
 int rows_for(const Ctx& c, int league, int target) {
   int n = 0;
   const auto* lr = reg_of(c.w, league);
-  for (const auto& q : c.t.qual_slots)
+  for (const auto& q : c.t.competitions.qual_slots)
     if (const auto* sr = reg_of(c.w, q.reg); sr && q.target == target && area_of(*sr) == area_of(*lr)) ++n;
   return n;
 }

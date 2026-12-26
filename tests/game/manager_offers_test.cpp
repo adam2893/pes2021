@@ -155,7 +155,7 @@ int main() {
   const std::string dir = std::string(priv) + "/";
   if (!std::ifstream(dir + "probe40/run40.log")) { std::printf("SKIP: probe 40 missing\n"); return 77; }
   MlTables t = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  t.derbies = pes::platform::read_derbies(data);
+  t.competitions.derbies = pes::platform::read_derbies(data);
   captured_day(dir, t, {"probe40/edit40_7.bin", make_date(2021, 6, 13), {173}, "probe40/run40.log", "161"});
   captured_day(dir, t, {"probe40/edit40_17.bin", make_date(2021, 6, 28), {173, 2069}, "probe40/run40.log", "177"});
   // The offer of 7 November is not in the capture (the mail goes with the next stop). Club 1207 can only be drawn while one club of his own league has

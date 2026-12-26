@@ -499,7 +499,7 @@ void file_match(const World& w, const MlTables& t, Match& m, Xorshift128& rng) {
   using namespace pes::competition;
   const auto it = w.reg_words.find(m.reg);
   const World::RegWords rw = it != w.reg_words.end() ? it->second : World::RegWords{};
-  const Slot s = pick_match_slot(t.kickoff, m.reg, rw.type, m.round, rng);
+  const Slot s = pick_match_slot(t.competitions.kickoff, m.reg, rw.type, m.round, rng);
   m.hour = s.hour;
   m.minute = s.minute;
   m.night = s.night;
@@ -509,7 +509,7 @@ void file_match(const World& w, const MlTables& t, Match& m, Xorshift128& rng) {
     const Team* tm = h == kInvalidTeamHandle ? nullptr : w.team_of(h);
     return tm ? tm->stadium : -1;
   };
-  m.venue = pick_venue(w.venue, t.venue_fixed, vr, m.reg, m.round, m.home, m.away, stadium_of(m.home), stadium_of(m.away), rng);
+  m.venue = pick_venue(w.venue, t.competitions.venue_fixed, vr, m.reg, m.round, m.home, m.away, stadium_of(m.home), stadium_of(m.away), rng);
 }
 
 // Association key (Competition_Team_AssociationKey 0x141558B00, probable): the first league-type regulation that lists
@@ -542,8 +542,8 @@ bool create_continental_knockout(World& w, const MlTables& t, int group_reg, std
   constexpr uint32_t kInv = pes::competition::kInvalidTeamHandle;
   // DrawByRegulation (0x14155A600) picks its drawer by the target id (a switch in the exe): 4, 6, 10 and 0x10 are ported.
   const int ko = knockout_target(w, group_reg);
-  if ((ko != 4 && ko != 6 && ko != 10 && ko != 16) || t.cl_ko_dates.size() != 7 || t.el_ko_dates.size() != 9 ||
-      t.lib_ko_dates.size() != 10 || t.afc_ko_dates.size() != 8)
+  if ((ko != 4 && ko != 6 && ko != 10 && ko != 16) || t.competitions.rounds(4).size() != 7 || t.competitions.rounds(6).size() != 9 ||
+      t.competitions.rounds(10).size() != 10 || t.competitions.rounds(16).size() != 8)
     return false;
   for (const Match& m : w.matches) if (m.reg == ko) return false;
   const auto rw = w.reg_words.find(ko);
@@ -610,12 +610,12 @@ bool create_continental_knockout(World& w, const MlTables& t, int group_reg, std
     pairs = *p;
   }
   std::vector<pes::competition::RoundDate> dates;
-  if (ko == 10) dates = pes::competition::apply_date_mode(t.lib_ko_dates, rw != w.reg_words.end() ? rw->second.w300 >> 29 : 2);
-  else if (ko == 16) dates = t.afc_ko_dates;  // date case 4, id 0x10: no mode filter (FUN_1415805B0)
+  if (ko == 10) dates = pes::competition::apply_date_mode(t.competitions.rounds(10), rw != w.reg_words.end() ? rw->second.w300 >> 29 : 2);
+  else if (ko == 16) dates = t.competitions.rounds(16);  // date case 4, id 0x10: no mode filter (FUN_1415805B0)
   else {
     pes::competition::DateCaseData dc;
-    dc.rows[2] = t.cl_ko_dates;
-    dc.rows[3] = t.el_ko_dates;
+    dc.rows[2] = t.competitions.rounds(4);
+    dc.rows[3] = t.competitions.rounds(6);
     dates = pes::competition::fixture_dates(1, uint32_t(ko), {}, dc).value_or(std::vector<pes::competition::RoundDate>{});
   }
   // Competition_Regulation_IsSingleLegRound from the regulation row: regs 4, 6 and 10 are type 3 date mode 1 (rounds 0x35
@@ -810,8 +810,8 @@ bool create_italy_playoff(World& w, const MlTables& t, std::vector<uint32_t>& re
   // (top seeds), rounds are 0x2E / 0x34 / 0x35 by bracket size, and IsSingleLegRound (type 3, mode 3: round 0x2E single
   // for more than 4 entrants) the legs. Dates are date case 30 by (round, leg tag). The 0x36 third-place match needs
   // regulation +0x304 bit 9, which reg 85 does not have, so it is not built. probable: no capture has an Italy playoff.
-  const auto bye = t.bye_tables.find(uint32_t(e.size()));
-  if (t.italy_dates.size() != 7 || bye == t.bye_tables.end()) return true;
+  const auto bye = t.competitions.bye_tables.find(uint32_t(e.size()));
+  if (t.competitions.rounds(85).size() != 7 || bye == t.competitions.bye_tables.end()) return true;
   const uint32_t mode = rw->second.w300 >> 29;
   const auto km = pes::competition::knockout_matches(e, bye->second, [&](uint32_t round) {
     return pes::competition::knockout_single_leg(uint32_t(rw->second.type), mode, uint32_t(e.size()), round);
@@ -820,7 +820,7 @@ bool create_italy_playoff(World& w, const MlTables& t, std::vector<uint32_t>& re
     Match m;
     m.reg = 85;
     m.round = int(lm.round);
-    for (const auto& d : t.italy_dates)
+    for (const auto& d : t.competitions.rounds(85))
       if (uint32_t(d.round) == lm.round && uint32_t(d.flags) == lm.kind) { m.date = table_date(w, d.day); break; }
     m.home = lm.slot14 == pes::competition::kBye ? kInv : lm.slot14;
     m.away = lm.slot18 == pes::competition::kBye ? kInv : lm.slot18;

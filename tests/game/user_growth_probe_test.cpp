@@ -28,7 +28,7 @@ int main() {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !priv) { std::printf("PES_DATA and PES_PRIVATE needed, skipped\n"); return 77; }
   const pes::ml::MlTables t = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  if (!t.user_growth.loaded || !t.season_dev.complete()) { std::printf("tables not loaded\n"); return 1; }
+  if (!t.development.user_growth.loaded || !t.development.season_dev.complete()) { std::printf("tables not loaded\n"); return 1; }
   const std::string dir = std::string(priv) + "/probe81/out/";
   // GROW_IN refs per weekly step n (WS_IN n=<n> starts a step).
   std::vector<std::set<uint64_t>> grow(5);
@@ -42,8 +42,8 @@ int main() {
       else if (line.rfind("GROW_IN ref=", 0) == 0 && n >= 1 && n <= 4) grow[size_t(n)].insert(std::stoull(line.substr(12, 16), nullptr, 16));
     }
   }
-  std::vector<int> ids(t.season_dev.ids.begin(), t.season_dev.ids.end());
-  ids.insert(ids.end(), t.user_growth.extra_ids.begin(), t.user_growth.extra_ids.end());
+  std::vector<int> ids(t.development.season_dev.ids.begin(), t.development.season_dev.ids.end());
+  ids.insert(ids.end(), t.development.user_growth.extra_ids.begin(), t.development.user_growth.extra_ids.end());
   int fails = 0;
   for (int n = 1; n <= 4; ++n) {
     const auto ein = slurp(dir + "edit81b_" + std::to_string(n) + "_in.bin"), eout = slurp(dir + "edit81b_" + std::to_string(n) + "_out.bin");

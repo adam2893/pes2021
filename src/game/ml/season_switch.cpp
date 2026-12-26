@@ -178,11 +178,11 @@ SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng
   // 2026-11-19): the renewal prices a returnee at his owner's club. Probe 48 replay: 124 of 124 renewed returnees get the game's wage and
   // the 1,607 logged Below(3) draws all fall on the right players; with the renewals first, 0 of 8 and 1,564 of 1,600. confirmed.
   const auto user_leaver = detail::emergency_hook(w, t, rng, club_of, rep.unsupported);
-  rep.loans_returned += return_loans_with(w, club_of, w.date, t.rating, user_leaver);
+  rep.loans_returned += return_loans_with(w, club_of, w.date, t.development.rating, user_leaver);
   // 0. The CPU agents' renewals (ComAgent_RenewContracts, run from ComAgent_DailyWork on the day of event 3), the first draws of the
   // switch: exact rule and order (renewal.h; the club tiers are the one part a capture cannot check). Without the tables the fitted
   // model of step 5 runs instead.
-  const bool exact_renew = t.renew.loaded && t.rating.complete() && w.dev.size() == n;
+  const bool exact_renew = t.transfers.renew.loaded && t.development.rating.complete() && w.dev.size() == n;
   if (exact_renew) {
     const auto r = renew_contracts(w, t, make_date(int(w.date & 0xFFFF), 7, 1), true, {}, rng);
     rep.renewed += r.renewed;
@@ -216,7 +216,7 @@ SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng
       // countdown set), in both modes (C26b; before, option off removed the player only). The post-build decision takes the departures
       // from rep.departed and their month from departed_month.
       rep.departed_month.push_back(uint8_t(p.contract_month));
-      player_leaves(w, idx, club_of[idx] >= 0 ? size_t(club_of[idx]) : SIZE_MAX, t.rating);
+      player_leaves(w, idx, club_of[idx] >= 0 ? size_t(club_of[idx]) : SIZE_MAX, t.development.rating);
       club_of[idx] = -1;
       if (w.players[idx].loan_owner == w.manager_club) user_leaver(idx);
     }
@@ -244,11 +244,11 @@ void reset_record(World& w, const MlTables& t, Xorshift128& rng, uint32_t idx, b
   std::array<int32_t, pes::team::kGetters> g;
   std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
   Player& p = w.players[idx];
-  p.growth = pes::team::regen_reset(g, p.age, p.growth, t.season_dev, t.rating, t.regen, w.dev[idx].f[0x30], rng);
+  p.growth = pes::team::regen_reset(g, p.age, p.growth, t.development.season_dev, t.development.rating, t.development.regen, w.dev[idx].f[0x30], rng);
   if (is_youth) {  // YouthManager_DrawPotential: a row of the squad meter, then MLUser_Player_InitTraining, the new youth-list player's training entry
     w.squad_meter.insert(idx, 20);
     std::string issue;
-    training_init(w, idx, t.season_dev, t.training, rng, &issue);
+    training_init(w, idx, t.development.season_dev, t.development.training, rng, &issue);
     if (!issue.empty() && std::find(unsupported.begin(), unsupported.end(), issue) == unsupported.end()) unsupported.push_back(issue);
   }
   p.age_adj = int(int32_t(p.growth << 4) >> 28);
@@ -288,7 +288,7 @@ detail::YouthListChange detail::youth_list_intake(World& w, const MlTables& t, c
     std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
     pes::team::IntakePlayer q;
     q.id = idx;
-    q.rating = pes::team::position_rating(g, t.rating, 0xD, 2);
+    q.rating = pes::team::position_rating(g, t.development.rating, 0xD, 2);
     q.cls = std::min(7, w.dev[idx].f[0x30]);
     q.user_loan = w.players[idx].loan_owner == club.handle;
     q.same_region = w.players[idx].f144 == uint32_t(club.country);
@@ -329,7 +329,7 @@ detail::YouthPathResult detail::youth_path(World& w, const MlTables& t, Xorshift
   const size_t n = w.players.size();
   auto is_club = [](const Team& tm) { return is_club_team(tm); };
   auto erase_everywhere = [&](uint32_t idx) {
-    for (Team& tm : w.teams) if (is_club_team(tm)) roster_remove(w, tm, idx, t.rating);  // not the national squads (as run_season_switch_post)
+    for (Team& tm : w.teams) if (is_club_team(tm)) roster_remove(w, tm, idx, t.development.rating);  // not the national squads (as run_season_switch_post)
   };
   std::vector<uint8_t> regen(n, 0);
   for (uint32_t idx : retirees) regen[idx] = 1;
@@ -376,7 +376,7 @@ detail::YouthPathResult detail::youth_path(World& w, const MlTables& t, Xorshift
     club_of[idx] = stay ? from : -1;
     // A kept record is signed by its club unless its offer is refused (sign_kept_regen); a refused one is freed below.
     // +0x164 = the keeping club (probe 42, 30 June -> 1 July: 465 of 465 regens at a club; deals and loan returns leave it alone).
-    if (stay && !sign_kept_regen(w, w.teams[size_t(from)], idx, t.rating, offer_value(w, t, idx, w.teams[size_t(from)].handle))) {
+    if (stay && !sign_kept_regen(w, w.teams[size_t(from)], idx, t.development.rating, offer_value(w, t, idx, w.teams[size_t(from)].handle))) {
       refused[idx] = w.teams[size_t(from)].handle;
       club_of[idx] = -1;
     }
@@ -419,11 +419,11 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   for (const auto& [idx, club] : rep.departed)  // the departed players count at the clubs they left (the decision below, the regens' clubs)
     if (idx < n && club_of[idx] < 0) club_of[idx] = club;
   auto erase_everywhere = [&](uint32_t idx) {
-    for (Team& tm : w.teams) if (is_club_team(tm)) roster_remove(w, tm, idx, t.rating);  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
+    for (Team& tm : w.teams) if (is_club_team(tm)) roster_remove(w, tm, idx, t.development.rating);  // not the national squads: they keep their 23 records when a record is moved or reset (probes 38 to 49: 2,346 entries in every dump)
   };
   std::vector<uint8_t> on_loan = rep.on_loan_before;
   on_loan.resize(n, 0);
-  const bool exact_renew = t.renew.loaded && t.rating.complete() && w.dev.size() == n;
+  const bool exact_renew = t.transfers.renew.loaded && t.development.rating.complete() && w.dev.size() == n;
   // 2. Retirement. The game decides before the switch and keeps the decision in +0x13C bit 26; the departures (pre part) freed the flagged
   // records through the leave operation, which set the bits 29-30 countdown, and Retirement_YouthPath's loops below pick the records to
   // reset (C26b). Club players with a winter contract (month 1) get the flag on 30 June for the 1 February window: they do not leave now.
@@ -440,7 +440,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   // Retirement_PostPlayerLeaves(1)'s gate was applied by the departures before the build (run_season_switch_pre, rep.summer_gate).
   // Without flags the age model decides, weighted by rating (RetireScale: the game's flagged players are the lower-rated of their age; ours, calibrated).
   pes::team::RetireScale age_scale;
-  if (!flags && t.rating.complete())
+  if (!flags && t.development.rating.complete())
     for (uint32_t idx = 0; idx < n; ++idx) if (w.dev[idx].present && club_of[idx] >= 0 && w.players[idx].age >= 27) age_scale.add(w.players[idx].age, rating_of(w, idx, t));
   const Team* youth_ut = detail::manager_team(w);
   const bool youth_user_icc = youth_ut && icc_eligible(w, t, youth_ut->handle);
@@ -460,7 +460,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
         if (!retire && idx < dep_month.size() && dep_month[idx] >= 0) left.push_back(idx);  // freed by this switch, not replaced
       }
     } else {
-      retire = club_of[idx] >= 0 && pes::team::retires(p.age, rng, p.age >= 27 && t.rating.complete() ? age_scale.of(p.age, rating_of(w, idx, t)) : 1.0);
+      retire = club_of[idx] >= 0 && pes::team::retires(p.age, rng, p.age >= 27 && t.development.rating.complete() ? age_scale.of(p.age, rating_of(w, idx, t)) : 1.0);
     }
     // Retirement_PostPlayerLeaves(1) (0x140FD0F20, read session 135) also posts the leave message for a record in state 3 (+0x13C & 0xF)
     // of age 20 or more (9 of 9 on probe 42, all unrostered youth without contract): the youth pool's overage players. Only when the
@@ -479,10 +479,10 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   // With the exe's tables the game's rule runs (ML_Player_SeasonDevelop, 0x1412DD510, exact per player: season_development_test): every
   // record in use, in record order, except states 5 and 6 and the user club's players and unplaced state-3 records (which the game
   // skips unless they retire), retirees included since the game develops them before it replaces them. Without the tables: the fitted model.
-  const bool exact = t.season_dev.complete();
+  const bool exact = t.development.season_dev.complete();
   // The CPU agents re-sign contracts with the rating the abilities had before the season's development (probe 48: 5009 of 5029 wages).
   std::vector<uint8_t> pre_rating(n, 0);
-  if (t.rating.complete())
+  if (t.development.rating.complete())
     for (uint32_t idx = 0; idx < n; ++idx) if (w.dev[idx].present && club_of[idx] >= 0) pre_rating[idx] = uint8_t(rating_of(w, idx, t));
   for (uint32_t idx = 0; idx < n; ++idx) {
     if (!w.dev[idx].present) continue;
@@ -493,7 +493,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
       if (!skip) {
         auto d = to_dev(w, idx);
         const Player& pp = w.players[idx];
-        pes::team::apply_season_development_exact(d, t.season_dev, pp.age_adj, pp.growth, w.dev[idx].f[0xD] != 0, rng);
+        pes::team::apply_season_development_exact(d, t.development.season_dev, pp.age_adj, pp.growth, w.dev[idx].f[0xD] != 0, rng);
         from_dev(w, idx, d);
       }
     }
@@ -522,11 +522,11 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   if (!after_30_june) {
     pes::team::RetireScale winter_scale;  // by rating as the summer flag (see RetireScale)
     auto candidate = [&](uint32_t idx) { return w.dev[idx].present && !regen[idx] && club_of[idx] >= 0 && w.players[idx].contract_month == 1 && w.players[idx].age >= 26; };
-    if (t.rating.complete()) for (uint32_t idx = 0; idx < n; ++idx) if (candidate(idx)) winter_scale.add(w.players[idx].age, rating_of(w, idx, t));
+    if (t.development.rating.complete()) for (uint32_t idx = 0; idx < n; ++idx) if (candidate(idx)) winter_scale.add(w.players[idx].age, rating_of(w, idx, t));
     for (uint32_t idx = 0; idx < n; ++idx) {
       Player& p = w.players[idx];
       if (!candidate(idx)) continue;
-      const double sc = t.rating.complete() ? winter_scale.of(p.age, rating_of(w, idx, t)) : 1.0;
+      const double sc = t.development.rating.complete() ? winter_scale.of(p.age, rating_of(w, idx, t)) : 1.0;
       if (double(rng.below(1000)) < std::min(450, 35 * (p.age - 25)) * sc) p.w13c |= 1u << 26;
     }
   }
@@ -547,7 +547,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
       int x = tot ? int(rng.below(uint32_t(tot))) : 0, add = 1;
       for (int j = 0; j < 5; ++j) { if (x < wt[j]) { add = j + 1; break; } x -= wt[j]; }
       p.contract_year += add;
-      if (p.wage > 0 && t.rating.complete()) p.wage = wage_rule(w, idx, pre_rating[idx], club_of[idx]);  // the wage rule, probe 48: 5009 of 5029
+      if (p.wage > 0 && t.development.rating.complete()) p.wage = wage_rule(w, idx, pre_rating[idx], club_of[idx]);  // the wage rule, probe 48: 5009 of 5029
       ++rep.renewed;
     }
   }
@@ -559,7 +559,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
   // else 1). The record keeps the retiree's name and is reset to age 16 (regen_reset). Not modelled: the star pick of the intake (a class
   // 6 or 7 retiree), the few kept players the game turns into free ones.
   // Wage and f13c: the game's rule (finance.h player_value, signing_f13c). Without the tables nobody is replaced and the report says so.
-  const bool exact_regen = t.regen.complete() && t.season_dev.complete() && t.rating.complete();
+  const bool exact_regen = t.development.regen.complete() && t.development.season_dev.complete() && t.development.rating.complete();
   if (exact_regen) {
     // Retirement_YouthPath keeps a record at its +0x164 club, not the club it left (probe 42: 38 of 404 kept regens and probe 48: 54 of
     // 453 at a +0x164 that is not the club left, none at the club left otherwise; t7/scripts/summer164.py); none when +0x164 is invalid

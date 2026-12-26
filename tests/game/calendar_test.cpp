@@ -14,8 +14,8 @@ using namespace pes::ml;
 static int fails = 0;
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
 
-static MlTables::CalendarEvent ev(int m, int d, int type, uint32_t value = 0, int cls = 4) {
-  MlTables::CalendarEvent e;
+static CompetitionTables::CalendarEvent ev(int m, int d, int type, uint32_t value = 0, int cls = 4) {
+  CompetitionTables::CalendarEvent e;
   e.month = m; e.day = d; e.type = type; e.value = value; e.cls = cls;
   return e;
 }
@@ -61,7 +61,7 @@ int main() {
   // first 9 events of each date into free slots, param = the event's value low word, no duplicates on a second fill, the odd-year rule.
   {
     MlTables t;
-    t.calendar_events = {ev(1, 1, 6, 0x10006), ev(2, 28, 40), ev(3, 1, 41), ev(7, 1, 1), ev(5, 10, 0x15), ev(6, 10, 0x16), ev(5, 10, 42)};
+    t.competitions.calendar_events = {ev(1, 1, 6, 0x10006), ev(2, 28, 40), ev(3, 1, 41), ev(7, 1, 1), ev(5, 10, 0x15), ev(6, 10, 0x16), ev(5, 10, 42)};
     World w;
     w.season_month = 7;
     w.year = 2023;
@@ -98,7 +98,7 @@ int main() {
     g.calendar.assign(kCalendarRows, CalendarRow{});
     for (CalendarSlot& s : g.calendar[size_t(calendar_row(make_date(2023, 7, 1)))]) s = {90, 0, make_date(2023, 7, 1)};
     MlTables t1;
-    t1.calendar_events = {ev(7, 1, 1)};
+    t1.competitions.calendar_events = {ev(7, 1, 1)};
     fill_calendar(g, t1, make_date(2023, 7, 1), calendar_row(make_date(2023, 7, 1)), 1, true);
     CHECK(!calendar_has_event(g, 1, make_date(2023, 7, 1)));
 

@@ -41,7 +41,7 @@ int main() {
   vfs::Vfs v;
   v.mount_game(data);
   const auto db = v.read("common/etc/pesdb/Derby.bin");
-  t.derbies = pesdb::parse_derbies(db.data(), db.size());
+  t.competitions.derbies = pesdb::parse_derbies(db.data(), db.size());
   size_t ran = 0, passed = 0, known = 0;
   for (const char* pn : {"62e", "62g", "62i", "62j", "62k", "62l", "62f", "62h"}) {
     const std::string dir = std::string(priv) + "/probe" + pn + "/";

@@ -40,7 +40,7 @@ struct Ctx {
     const auto it = w.entry_keys.find(key);
     return it != w.entry_keys.end() && std::find(it->second.begin(), it->second.end(), h >> 14) != it->second.end();
   }
-  int entry_key(int reg) const { const auto* row = t.kickoff.find(reg); return row ? row->key : 0x7B; }  // Competition_Regulation_EntryKey
+  int entry_key(int reg) const { const auto* row = t.competitions.kickoff.find(reg); return row ? row->key : 0x7B; }  // Competition_Regulation_EntryKey
   static int zone_of(const std::map<int, int>& m, int k) { const auto it = m.find(k); return it == m.end() ? 5 : it->second; }
   // The regulation table's ids in table order that pass `f`, belong to confederation `conf` and lie in the zone of event key `key`
   // (FilterLeaguesByConfederation: FUN_141576140(CountryIndex) == FUN_14157F6F0(key); regulation 99 counts as zone 0); key < 0: any zone.
@@ -48,7 +48,7 @@ struct Ctx {
     std::vector<int> v;
     for (const auto& [id, n] : w.regs)
       if (const auto* r = reg_of(w, id); r && conf_of(*r) == conf && f(*r) &&
-          (key < 0 || regulation_zone(w, t, id) == zone_of(t.key_zone, key)))
+          (key < 0 || regulation_zone(w, t, id) == zone_of(t.competitions.key_zone, key)))
         v.push_back(id);
     return v;
   }
@@ -104,7 +104,7 @@ std::vector<uint32_t> uefa_list(const World& w, const MlTables& t, int type, con
   auto rows = [&](int league, int target_reg) {
     int n = 0;
     const auto* lr = reg_of(w, league);
-    for (const auto& q : t.qual_slots)
+    for (const auto& q : t.competitions.qual_slots)
       if (const auto* sr = reg_of(w, q.reg); sr && q.target == target_reg && area_of(*sr) == area_of(*lr)) ++n;
     return n;
   };
@@ -185,15 +185,15 @@ int league_of(const World& w, uint32_t team) {
 }
 
 // FUN_1415774C0 -> the relocated body 0x144B20F40 (read 2026-11-28): the team's league regulation has a country index other than 0 and
-// 0x1D whose zone (Competition_Country_Zone, MlTables::area_zone; regulation 99 counts as zone 0) is 1 or 2. shortcut: the body returns
+// 0x1D whose zone (Competition_Country_Zone, CompetitionTables::area_zone; regulation 99 counts as zone 0) is 1 or 2. shortcut: the body returns
 // false for every team when EditData +0x1787B58 == 0x56 (no World field; 0xFFFFFFFF in probes 58-60).
 bool reg106_eligible(const World& w, const MlTables& t, uint32_t team) {
   const int id = league_of(w, team);
   if (id < 0) return false;
   const int a = area_of(*reg_of(w, id));
   if (a == 0 || a == 0x1D) return false;
-  const auto z = t.area_zone.find(a);
-  const int zone = id == 99 ? 0 : z == t.area_zone.end() ? 5 : z->second;
+  const auto z = t.competitions.area_zone.find(a);
+  const int zone = id == 99 ? 0 : z == t.competitions.area_zone.end() ? 5 : z->second;
   return zone == 1 || zone == 2;
 }
 
@@ -310,8 +310,8 @@ void store_domestic(Ctx& c, int conf, int key, const std::map<uint32_t, int>& ke
     if (user && contains(l, user->handle)) {
       pc::LeagueOrderQueries q;
       q.is_cpu = [&](uint32_t h) { const Team* tm = w.team_of(h); return !(tm && tm->user); };
-      q.related = [&](uint32_t a, uint32_t b) { return pc::is_related(t.derbies, a, b); };
-      q.rival_eligible = [&](uint32_t a, uint32_t b) { return pc::rival_eligible(t.rivals, a, b); };
+      q.related = [&](uint32_t a, uint32_t b) { return pc::is_related(t.competitions.derbies, a, b); };
+      q.rival_eligible = [&](uint32_t a, uint32_t b) { return pc::rival_eligible(t.competitions.rivals, a, b); };
       pc::order_user_league(l, q, rng);
     }
     c.store(r, l);
@@ -342,18 +342,18 @@ void store_domestic(Ctx& c, int conf, int key, const std::map<uint32_t, int>& ke
     }
     if (l.empty()) continue;
     pc::sort_by_key_desc(l, [&](uint32_t h) { const auto k = keys.find(h); return uint8_t(k == keys.end() ? 0 : k->second); });
-    if (const auto tb = t.pot_tables.find(unsigned(l.size())); tb != t.pot_tables.end()) pc::draw_pots(l, tb->second, rng);
+    if (const auto tb = t.competitions.pot_tables.find(unsigned(l.size())); tb != t.competitions.pot_tables.end()) pc::draw_pots(l, tb->second, rng);
     c.store(cup, l);
   }
   // National super cups (Competition_Season_StoreSuperCupsFromKeys 0x14135C980, read 2026-11-28): each of the first two clubs of the
-  // regulation's entry key is kept when its source regulation's stored entrants (MlTables::supercup_sources; place 0 the league, place
+  // regulation's entry key is kept when its source regulation's stored entrants (CompetitionTables::supercup_sources; place 0 the league, place
   // 1 the cup) hold it and it is a CPU club (any club in Club Team Lineup), else the place is invalid; two places, reversed in +0x300
   // mode 2; then Competition_SuperCup_FixUpA (both sources valid) or FixUpB (the country's league, FUN_141543150, both places) fill an
   // invalid place through Competition_SuperCup_FillFromRanked; the list is stored (mode 1) only when one of them leaves both places valid.
   for (int r : c.regs(conf, key, [](const World::RegWords& rw) { return period_of(rw) == 3; })) {
     const auto keyl = c.key_handles(c.entry_key(r));
-    const auto src = t.supercup_sources.find(r);
-    if (src == t.supercup_sources.end()) { c.out.issues.push_back("super cup " + std::to_string(r) + ": no source regulations"); continue; }
+    const auto src = t.competitions.supercup_sources.find(r);
+    if (src == t.competitions.supercup_sources.end()) { c.out.issues.push_back("super cup " + std::to_string(r) + ": no source regulations"); continue; }
     const int srcs[2] = {src->second.first, src->second.second};
     auto eligible = [&](uint32_t h) { const Team* tm = w.team_of(h); return w.club_team_lineup || !(tm && tm->user); };
     std::vector<uint32_t> l;

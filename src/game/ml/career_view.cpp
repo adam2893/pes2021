@@ -56,7 +56,7 @@ PlayerView player_view(const World& w, const MlTables& t, uint32_t player) {
   if (on_loan(p)) v.loan = PlayerView::Loan{p.loan_owner, day_of(p.loan_end)};
   v.contract_until = day_of(contract_date(p));
   v.salary = p.wage;
-  v.value = record_value(w, t.rating, player);
+  v.value = record_value(w, t.development.rating, player);
   v.on_transfer_list = transfer_listed(p);
   v.on_loan_list = loan_listed(p);
   v.ends_career = ml::ends_career(p);

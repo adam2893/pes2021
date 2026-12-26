@@ -27,7 +27,7 @@ std::array<int32_t, pes::team::kGetters> getters(const World& w, uint32_t idx) {
 }
 
 int position_rating_of(const World& w, const MlTables& t, uint32_t idx) {
-  return pes::team::position_rating(getters(w, idx), t.rating, 0xD, 2) & 0xFF;  // registered position (code 0xD), condition 2
+  return pes::team::position_rating(getters(w, idx), t.development.rating, 0xD, 2) & 0xFF;  // registered position (code 0xD), condition 2
 }
 
 // The creator's option base by option kind, as read: kinds 0 to 3 give 10 / 20 / 30 / 30 (criteria 1.4).

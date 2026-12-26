@@ -71,7 +71,7 @@ int main() {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !priv) { std::printf("PES_DATA and PES_PRIVATE needed, skipped\n"); return 77; }
   const ml::MlTables t = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  if (!t.regen.complete() || !t.season_dev.complete() || !t.rating.complete()) { std::printf("tables not loaded\n"); return 1; }
+  if (!t.development.regen.complete() || !t.development.season_dev.complete() || !t.development.rating.complete()) { std::printf("tables not loaded\n"); return 1; }
   const auto r11 = slurp(std::string(priv) + "/probe47/edit47_11.bin");
   if (r11.empty()) { std::printf("probe 47 dump 11 missing, skipped\n"); return 77; }
   const ml::World a0 = pes::platform::load_ml_world(r11);
@@ -82,7 +82,7 @@ int main() {
   auto intake_rating = [&](const ml::World& w, uint32_t i) {
     std::array<int32_t, pes::team::kGetters> g;
     std::copy_n(w.dev[i].f.begin(), g.size(), g.begin());
-    return pes::team::position_rating(g, t.rating, 0xD, 2);
+    return pes::team::position_rating(g, t.development.rating, 0xD, 2);
   };
   std::vector<uint32_t> youth;
   uint32_t best = UINT32_MAX;

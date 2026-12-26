@@ -130,7 +130,7 @@ int main() {
   const auto raw = slurp(std::string(priv) + "/probe38/edit38_1.bin");
   if (raw.empty()) { std::printf("probe 38 dump 1 missing: skipped\n"); return 77; }
   auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  tab.derbies = pes::platform::read_derbies(data);
+  tab.competitions.derbies = pes::platform::read_derbies(data);
   if (!tab.complete()) { std::printf("exe tables incomplete\n"); return 1; }
   g_full = std::getenv("PES_SEASON_RUN_FULL") && std::string(std::getenv("PES_SEASON_RUN_FULL")) == "1";
 
@@ -273,8 +273,8 @@ int main() {
       s0.scout = pes::platform::load_scout_block(blk);
       auto tab8 = tab;
       const auto st = pes::platform::load_scout_edit_tables(raw);
-      tab8.scout.country_region = st.country_region;
-      tab8.scout.first_country_region = st.first_country_region;
+      tab8.transfers.scout.country_region = st.country_region;
+      tab8.transfers.scout.first_country_region = st.first_country_region;
       MlOptions o8 = opt;
       o8.scout_day = true;
       pes::competition::XorshiftAlt alt_ref = pes::competition::XorshiftAlt::from_seed(0x2F3D2), alt_ld = alt_ref;

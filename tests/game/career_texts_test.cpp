@@ -170,8 +170,8 @@ int main() {
   if (!t.texts.complete()) { std::printf("FAIL: the text tables are not read\n"); return 1; }
   pes::vfs::Vfs vfs;
   vfs.mount_game(data);
-  t.derbies = pes::platform::read_derbies(data);
-  check(!t.derbies.empty(), "derbies read");
+  t.competitions.derbies = pes::platform::read_derbies(data);
+  check(!t.competitions.derbies.empty(), "derbies read");
   const World w = pes::platform::load_ml_world(slurp(std::string(priv) + "/probe77/cap/edit77_3.bin"));
   if (!w.user_team()) { std::printf("skip: no capture\n"); return 77; }
   for (const char* language : {"eng", "use", "nld", "rus"}) {

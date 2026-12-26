@@ -17,7 +17,7 @@ constexpr const char* kKinds[] = {"perm", "new_loan", "loan_return", "free_signi
 int rating_of(const World& w, uint32_t idx, const MlTables& t) {
   std::array<int32_t, pes::team::kGetters> g;
   std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
-  return pes::team::player_rating(g, t.rating);
+  return pes::team::player_rating(g, t.development.rating);
 }
 
 // Club index per record (first club that holds him) and each club's team rating.
@@ -274,8 +274,8 @@ Rows pool_detail(const World& w, const MlTables& t) {
     std::array<int32_t, pes::team::kGetters> g;
     std::copy_n(w.dev[i].f.begin(), g.size(), g.begin());
     int best = 0;
-    for (int pos = 0; pos < 13; ++pos) best = std::max(best, pes::team::position_rating(g, t.rating, pos, 2) & 0xFF);
-    reg_r[a].push_back(pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF);
+    for (int pos = 0; pos < 13; ++pos) best = std::max(best, pes::team::position_rating(g, t.development.rating, pos, 2) & 0xFF);
+    reg_r[a].push_back(pes::team::position_rating(g, t.development.rating, 0xD, 2) & 0xFF);
     best_r[a].push_back(best);
   }
   for (const auto& [a, rs] : reg_r) {
@@ -311,7 +311,7 @@ Rows index_detail(const World& w, const MlTables& t) {
     const std::string k = std::string(p.age < 21 ? "u21" : "21p") + ".state_" + std::to_string(state);
     std::array<int32_t, pes::team::kGetters> g;
     std::copy_n(w.dev[i].f.begin(), g.size(), g.begin());
-    const int r = (pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF) - 0x28;
+    const int r = (pes::team::position_rating(g, t.development.rating, 0xD, 2) & 0xFF) - 0x28;
     ++n[k + ".n"];
     if (bucket[i] < 0) ++n[k + ".no_entry"];
     else if (flags[i] == 0) ++n[k + ".flags0"];

@@ -101,16 +101,16 @@ void set_up_club(World& w, const MlTables& t, Team& club, uint32_t date, Xorshif
   w.training.assign(w.training.size(), {});
   for (uint32_t p : squad) {
     std::string issue;
-    training_init(w, p, t.season_dev, t.training, rng, &issue);
+    training_init(w, p, t.development.season_dev, t.development.training, rng, &issue);
     if (!issue.empty()) note(issue);
   }
   std::vector<uint32_t> values, wages;
   for (uint32_t p : squad)
     if (!on_loan(w.players[p]) || w.players[p].loan_owner == club.handle) {
-      values.push_back(uint32_t(record_value(w, t.rating, p)));
+      values.push_back(uint32_t(record_value(w, t.development.rating, p)));
       wages.push_back(uint32_t(w.players[p].wage));
     }
-  const InitialBudgets b = initial_budgets(std::move(values), std::move(wages), club.search.preset_transfer, uint32_t(club.tier), t.budget_level[size_t(std::clamp(f.level, 0, 4))]);
+  const InitialBudgets b = initial_budgets(std::move(values), std::move(wages), club.search.preset_transfer, uint32_t(club.tier), t.finance.budget_level[size_t(std::clamp(f.level, 0, 4))]);
   f.transfer = b.transfer;
   f.wage = b.wage;
 
@@ -133,14 +133,14 @@ void set_up_club(World& w, const MlTables& t, Team& club, uint32_t date, Xorshif
   for (uint32_t i = 0; i < w.players.size(); ++i)
     if (w.dev[i].present && (w.players[i].w13c & 0x6000000F) == 4) waiting.push_back(i);
   for (uint32_t i = 0; i < w.players.size(); ++i)
-    if ((w.players[i].w13c & 0xF) == 3 && !queued_deal_of(w.deals, i)) player_leaves(w, i, SIZE_MAX, t.rating);
+    if ((w.players[i].w13c & 0xF) == 3 && !queued_deal_of(w.deals, i)) player_leaves(w, i, SIZE_MAX, t.development.rating);
   std::vector<std::string> unsupported;
   detail::youth_list_intake(w, t, club, {}, waiting, rng, unsupported);
   for (const std::string& s : unsupported) note(s);
 
   if (w.agents.layers_built) {
     pes::scout::Searcher(w, t, rng).rebuild_index();
-    w.agents.layers = pes::scout::build_search_layers(w, t.search, rng);
+    w.agents.layers = pes::scout::build_search_layers(w, t.transfers.search, rng);
   }
 }
 

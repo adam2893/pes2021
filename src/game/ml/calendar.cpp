@@ -91,7 +91,7 @@ void calendar_prune_row(CalendarRow& row, uint32_t today) {
 
 // Puts a date's events into its row where they are missing.
 static void add_events(CalendarRow& row, const MlTables& t, uint32_t date, int user_class, bool own_fake_slots) {
-  const std::vector<MlTables::CalendarEvent> list = events_for_date(t, date, user_class, own_fake_slots);
+  const std::vector<CompetitionTables::CalendarEvent> list = events_for_date(t, date, user_class, own_fake_slots);
   for (size_t k = 0; k < list.size() && k < 9; ++k) {
     const int type = list[k].type;
     if (type == kCalendarFreeSlot) continue;
@@ -127,7 +127,7 @@ void calendar_new_club(World& w, const MlTables& t) {
     const uint32_t date = august && date_month(day) <= 6 && date_month(w.date) >= 7 ? make_date(date_year(day) + 1, date_month(day), date_day(day)) : day;
     if (season != 5)
       for (CalendarSlot& s : row)
-        if (std::any_of(t.calendar_events.begin(), t.calendar_events.end(), [&](const MlTables::CalendarEvent& e) {
+        if (std::any_of(t.competitions.calendar_events.begin(), t.competitions.calendar_events.end(), [&](const CompetitionTables::CalendarEvent& e) {
               return e.cls != 4 && e.cls != season && e.type == s.type && e.month == date_month(s.date) && e.day == date_day(s.date);
             }))
           s = CalendarSlot{};

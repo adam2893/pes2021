@@ -177,7 +177,7 @@ void big_transfer_message(World& w, uint32_t player, uint32_t from, uint32_t to,
 
 bool deserves_better_terms(const World& w, const MlTables& t, uint32_t player, uint32_t today) {
   const auto held = offer_fee_cap(w, t, player, w.manager_club);
-  if (!held || *held == 0 || float(*held) * 1.4f >= float(record_value(w, t.rating, player))) return false;
+  if (!held || *held == 0 || float(*held) * 1.4f >= float(record_value(w, t.development.rating, player))) return false;
   const int league = first_league_regulation(w, w.manager_club);
   std::vector<std::string> issues;  // DayCalendar's unreadable cases: the day's scouting reports the same ones
   if (scout::DayCalendar(w, false, issues).passed(8, today))
@@ -192,7 +192,7 @@ bool deserves_better_terms(const World& w, const MlTables& t, uint32_t player, u
   const auto rating = [&](uint32_t idx) {
     std::array<int32_t, pes::team::kGetters> g;
     std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
-    return pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF;
+    return pes::team::position_rating(g, t.development.rating, 0xD, 2) & 0xFF;
   };
   const int own = rating(player);
   return std::count_if(u->roster.begin(), u->roster.end(), [&](uint32_t idx) { return rating(idx) >= own; }) < 8;  // above the eighth best
@@ -231,7 +231,7 @@ void user_tracker_day(World& w, const MlTables& t, uint32_t date, DealsReport& r
       post_message(w, m);
       w.deals.asked_better.insert(p);
     }
-    if (window_opens && n < 3 && c->offer_value > 0 && c->offer_value < record_value(w, t.rating, p)) *field[n++] = player_message(w, 0, p).a;
+    if (window_opens && n < 3 && c->offer_value > 0 && c->offer_value < record_value(w, t.development.rating, p)) *field[n++] = player_message(w, 0, p).a;
   }
   if (n) post_message(w, low);
 }

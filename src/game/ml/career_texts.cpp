@@ -65,7 +65,7 @@ void injury(const World& w, const MlTables& t, const World::Message& m, Mail& ou
     if (x.home != user->handle && x.away != user->handle) continue;
     if (!date_before(w.date, x.date) || date_before(out.date, x.date) || (first != 0 && !date_before(x.date, first))) continue;
     const uint32_t other = x.home == user->handle ? x.away : x.home;
-    if (!pes::competition::get_relation(t.derbies, user->handle, other)) continue;
+    if (!pes::competition::get_relation(t.competitions.derbies, user->handle, other)) continue;
     first = x.date;
     out.variant = 1;
     out.team = other;

@@ -61,7 +61,7 @@ void prune_draft_options(Contract& c) {
 int offer_rating13(const World& w, const MlTables& t, uint32_t p) {
   std::array<int32_t, pes::team::kGetters> g{};
   std::copy_n(w.dev[p].f.begin(), g.size(), g.begin());
-  return pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF;
+  return pes::team::position_rating(g, t.development.rating, 0xD, 2) & 0xFF;
 }
 
 float league_fee_factor(const World&, uint32_t) { return (100.0f + 100.0f) / 200.0f; }
@@ -85,7 +85,7 @@ int32_t transfer_offer_fee(const World& w, const MlTables& t, const pes::scout::
   g = float(pes::scout::ranking_byte(w, buyer) - pes::scout::ranking_byte(w, seller)) / 10.0f + 1.0f + g;
   if (days_between(contract_date(w.players[player]), today) < 0x16D) g = g + -0.2f;
   g = 0.65f < g ? g : 0.65f;
-  float v = float(record_value(w, t.rating, player));  // Finance_Player_Value(ref, 0) at the player's own club
+  float v = float(record_value(w, t.development.rating, player));  // Finance_Player_Value(ref, 0) at the player's own club
   v = v * league;
   int32_t f = int32_t(g * v);
   if (loan) f = int32_t(float(f) * 0.3f);
@@ -179,7 +179,7 @@ int offer_value_bonus(const World& w, const MlTables& t, uint32_t player, uint32
 }
 
 int32_t offer_value(const World& w, const MlTables& t, uint32_t player, uint32_t team) {
-  const int32_t v = record_value(w, t.rating, player);
+  const int32_t v = record_value(w, t.development.rating, player);
   const int d = offer_value_bonus(w, t, player, team);
   const float f = float(d) / 100.0f + 1.0f;
   float m = 1.0f;
@@ -218,7 +218,7 @@ std::optional<int32_t> offer_transfer_fee(const World& w, const MlTables& t, con
                                           uint32_t seller, bool loan, bool short_loan, uint32_t today, std::vector<std::string>& issues) {
   if (player >= w.players.size() || buyer == kNoTeam || seller == kNoTeam) return 0;
   if (scout::transfer_fee_waived(w, cal, player, today, issues)) return 0;
-  int32_t v = int32_t(float(record_value(w, t.rating, player)) * league_fee_factor(w, buyer));
+  int32_t v = int32_t(float(record_value(w, t.development.rating, player)) * league_fee_factor(w, buyer));
   const std::optional<int32_t> cap = offer_fee_cap(w, t, player, seller);
   if (!cap) return std::nullopt;
   const int32_t c = *cap;
@@ -267,7 +267,7 @@ bool set_team_fees(const World& w, const MlTables& t, Contract& tc, int32_t gros
   if (!cap) return false;
   tc.fee_first = gross;
   tc.fee = *cap > 0 ? std::min(gross, *cap) : gross;
-  if (!tc.members.empty()) tc.fee = std::max(0, tc.fee - record_value(w, t.rating, uint32_t(tc.members.back())));
+  if (!tc.members.empty()) tc.fee = std::max(0, tc.fee - record_value(w, t.development.rating, uint32_t(tc.members.back())));
   return true;
 }
 

@@ -1,5 +1,5 @@
 // The new-season build the game runs at the 1 July season switch (calendar events 0 and 3, day 181): the regulations of
-// those events (MlTables::switch_regs, the include-table entries) are reset, given their new entrant lists, and their
+// those events (CompetitionTables::switch_regs, the include-table entries) are reset, given their new entrant lists, and their
 // fixtures are filed again (Competition_Season_BuildSeason 0x1413156E0 -> RunMLSteps -> FillEntrantLists 0x14135BFF0,
 // ResetRegulation 0x141363040). Pure logic on the World; written from the data of probes 42 and 47 (FINDINGS 2026-11-13),
 // the list rules are fitted to one switch each (probe 47 is the test, probe 42 has no SE lines): fidelity probable.
@@ -71,7 +71,7 @@ std::vector<uint32_t> refile_regulation(World& w, const MlTables& t, int reg, co
 SeasonBuildReport run_season_build(World& w, const MlTables& t, pes::competition::Xorshift128& rng, const std::map<uint32_t, int>* keys = nullptr,
                                    const std::map<int, std::vector<uint32_t>>& given = {});
 
-// The 1 January build of the calendar-year regulations (the year-turn events' include entries, MlTables::year_turn_regs, except regs 8, 9, 15 and their
+// The 1 January build of the calendar-year regulations (the year-turn events' include entries, CompetitionTables::year_turn_regs, except regs 8, 9, 15 and their
 // children, which the continental builder files): the same steps as run_season_build with their own list rules. `year` is the new calendar year. Lists,
 // from the finished tables (probe 45, the 1 January 2022 step, SE log against the dump of 30 December 2021): the promotion pair 29 / 163 (4 clubs move, as the
 // July pairs); a league without movement: its final table; the aggregate (type 5, regs 51 and 119): the two parts' points added, both parts take that order;

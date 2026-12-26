@@ -170,10 +170,10 @@ int main() {
     {
       size_t k = 0;
       for (int id = 0x0E; id <= 0x26 && k < 20; ++id)
-        if (id != 0x10 && !(id >= 0x1C && id <= 0x1F)) tg.season_dev.ids[k++] = id;
+        if (id != 0x10 && !(id >= 0x1C && id <= 0x1F)) tg.development.season_dev.ids[k++] = id;
     }
-    tg.season_dev.ids[20] = 0x10;
-    for (int k = 0; k < 4; ++k) tg.season_dev.ids[size_t(21 + k)] = 0x1C + k;
+    tg.development.season_dev.ids[20] = 0x10;
+    for (int k = 0; k < 4; ++k) tg.development.season_dev.ids[size_t(21 + k)] = 0x1C + k;
     World w = make_world(make_date(2023, 1, 15));
     const Deal d = add_deal(w);
     Xorshift128 rng;

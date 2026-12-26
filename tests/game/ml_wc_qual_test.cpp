@@ -55,9 +55,9 @@ int main() {
   if (dump.empty()) { std::printf("probe 38 file missing: skipped\n"); return 77; }
   auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
   CHECK(tab.complete());
-  CHECK(tab.date_cases.count(12) && tab.date_cases.count(13) && tab.date_cases.count(14) && tab.date_cases.count(15));
-  const auto inc = tab.include_regs.find(11);
-  CHECK(inc != tab.include_regs.end() && inc->second.size() == 19);
+  CHECK(!tab.competitions.rounds(36).empty() && !tab.competitions.rounds(37).empty() && !tab.competitions.rounds(38).empty() && !tab.competitions.rounds(39).empty());
+  const auto inc = tab.competitions.include_regs.find(11);
+  CHECK(inc != tab.competitions.include_regs.end() && inc->second.size() == 19);
   const World G = pes::platform::load_ml_world(dump);
 
   std::map<int, std::vector<uint32_t>> game;  // the game's master lists
@@ -124,8 +124,8 @@ int main() {
     for (const Match& m : w.matches) CHECK((m.reg & 0x3FF) < 36 || (m.reg & 0x3FF) > 40);
   }
   {  // D: include key 13 (reg 41 and its group children, the 5 August 2020 step) with the game's list: records and lists as in A
-    const auto inc13 = tab.include_regs.find(13);
-    CHECK(inc13 != tab.include_regs.end());
+    const auto inc13 = tab.competitions.include_regs.find(13);
+    CHECK(inc13 != tab.competitions.include_regs.end());
     CHECK(include_key_event_year(tab, 13, 2020) == 2020 && include_key_event_year(tab, 13, 2021) == 2020);
     CHECK(include_key_event_year(tab, 13, 2023) == 2019 && include_key_event_year(tab, 13, 2024) == 2019);  // fires in 2023, not 2024 (probe 114)
     CHECK(include_key_event_year(tab, 12, 2020) == 2019 && include_key_event_year(tab, 11, 2020) == 2016);
@@ -174,8 +174,8 @@ int main() {
   if (d4.empty() || d7.empty()) std::printf("F: probe 114 dumps missing: part F skipped\n");
   else {  // F
     const World before = pes::platform::load_ml_world(d4), after = pes::platform::load_ml_world(d7);
-    std::vector<int> regs = tab.include_regs.at(12);
-    regs.insert(regs.end(), tab.include_regs.at(13).begin(), tab.include_regs.at(13).end());
+    std::vector<int> regs = tab.competitions.include_regs.at(12);
+    regs.insert(regs.end(), tab.competitions.include_regs.at(13).begin(), tab.competitions.include_regs.at(13).end());
     auto same_slots = [&](const World& w, bool sides) {
       size_t ok = 0, n = 0;
       for (int id : regs) {
@@ -206,7 +206,7 @@ int main() {
     for (int m : {41, 44, 46, 104}) CHECK(sorted(w.reg_teams.at(m)) == sorted(after.reg_teams.at(m)));
     for (int m : {42, 43, 45}) CHECK((!w.reg_teams.count(m) || w.reg_teams.at(m).empty()) && recs_of(w, m).empty() && recs_of(after, m).empty());
     // Put back through the slot table, the game's list and ours are pots of 4 in team rating order (ties are random: the candidates are shuffled).
-    const auto& slot = tab.pot_tables.at(14);
+    const auto& slot = tab.competitions.pot_tables.at(14);
     const auto rating = season_team_keys(before, tab);
     for (const World* x : {&after, static_cast<const World*>(&w)}) {
       int lo[4] = {999, 999, 999, 999}, hi[4] = {-1, -1, -1, -1};
@@ -231,8 +231,8 @@ int main() {
     for (int k = 0; k < 6397; ++k) rng.next();                 // to the draw's start (found by trying every position up to the 7 August state)
     build_include_keys(w, tab, {11, 13}, 2020, rng);
     size_t lists_ok = 0, recs_ok = 0, recs_n = 0, kick = 0;
-    std::vector<int> regs = tab.include_regs.at(11);
-    regs.insert(regs.end(), tab.include_regs.at(13).begin(), tab.include_regs.at(13).end());
+    std::vector<int> regs = tab.competitions.include_regs.at(11);
+    regs.insert(regs.end(), tab.competitions.include_regs.at(13).begin(), tab.competitions.include_regs.at(13).end());
     for (int m : {36, 37, 38, 39, 40, 41}) lists_ok += w.reg_teams[m] == after.reg_teams.at(m) && !after.reg_teams.at(m).empty();
     for (int id : regs) {
       const auto x = recs_of(w, id), y = recs_of(after, id);

@@ -39,7 +39,7 @@ int main(int argc, char** argv) {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
   auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  if (!tab.rating.complete()) { std::printf("rating tables incomplete\n"); return 1; }
+  if (!tab.development.rating.complete()) { std::printf("rating tables incomplete\n"); return 1; }
   auto load = [&](const std::string& rel) {
     const auto raw = slurp(std::string(priv) + "/" + rel);
     if (raw.empty()) { std::fprintf(stderr, "missing %s\n", rel.c_str()); std::exit(1); }

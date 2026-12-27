@@ -104,6 +104,7 @@ MatchView match_view(const Match& m) {
     v.goals->home = m.home_goals;
     v.goals->away = m.away_goals;
   }
+  v.extra_time = m.rules.extra_time;
   v.stadium = m.venue;
   v.night = m.night;
   return v;

@@ -431,17 +431,18 @@ class Program {
   }
 
   std::string match_line(const view::MatchView& m) {
-    char score[16] = "-";
-    if (m.goals) std::snprintf(score, sizeof score, "%d:%d", m.goals->home, m.goals->away);
     char b[240];
-    std::snprintf(b, sizeof b, "%s  %-26s %5s  %-26s %s", date_text(m.day).c_str(), names_->team(m.home).c_str(), score, names_->team(m.away).c_str(),
+    std::snprintf(b, sizeof b, "%s  %-26s %5s  %-26s %s", date_text(m.day).c_str(), names_->team(m.home).c_str(), m.goals ? final_score(*m.goals).c_str() : "-", names_->team(m.away).c_str(),
                   names_->competition(m.competition).c_str());
-    return b + (m.goals ? after_ninety(*m.goals) : "");
+    return b + (m.goals ? how_decided(*m.goals, m.extra_time, names_->team(m.home), names_->team(m.away)) : "");
   }
-  static std::string after_ninety(const pes::competition::MatchGoals& g) {
+  // The goals of the whole match, without the penalties.
+  static std::string final_score(const pes::competition::MatchGoals& g) { return std::to_string(g.home + g.et_home) + ":" + std::to_string(g.away + g.et_away); }
+  static std::string how_decided(const pes::competition::MatchGoals& g, bool extra_time, const std::string& home, const std::string& away) {
     std::string s;
-    if (g.et_home || g.et_away) s += ", " + std::to_string(g.home + g.et_home) + ":" + std::to_string(g.away + g.et_away) + " after extra time";
-    if (g.pen_home || g.pen_away) s += ", " + std::to_string(g.pen_home) + ":" + std::to_string(g.pen_away) + " on penalties";
+    const bool shoot_out = g.pen_home != g.pen_away;
+    if (g.et_home || g.et_away || (shoot_out && extra_time)) s += ", after extra time (" + std::to_string(g.home) + ":" + std::to_string(g.away) + " after 90 minutes)";
+    if (shoot_out) s += ", " + (g.pen_home > g.pen_away ? home : away) + " won " + std::to_string(std::max(g.pen_home, g.pen_away)) + ":" + std::to_string(std::min(g.pen_home, g.pen_away)) + " on penalties";
     return s;
   }
 
@@ -456,7 +457,7 @@ class Program {
     const bool from_log = it != logged_reports_.end();
     const pes::match::Report r = from_log ? report_from(it->second) : pes::match::stand_in_match(s, tables_.development.rating);
     log_.event("match", {{"date", date_text(s.match.date)}, {"home", names_->team(s.sides[0].team)}, {"away", names_->team(s.sides[1].team)},
-                         {"score", std::to_string(r.goals.home) + ":" + std::to_string(r.goals.away) + after_ninety(r.goals)}, {"seed", seed}, {"report", report_text(r)}});
+                         {"score", final_score(r.goals) + how_decided(r.goals, s.rules.extra_time, names_->team(s.sides[0].team), names_->team(s.sides[1].team))}, {"seed", seed}, {"report", report_text(r)}});
     played_.push_back({s, r, from_log});
     return r;
   }

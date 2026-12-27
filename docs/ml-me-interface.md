@@ -37,7 +37,7 @@ One record per match, the same for a played and a simulated one; the original ke
 | Whether the match was finished or broken off | our design; the original's rule for a broken-off match **?** | the career refuses a broken-off match until that rule is read |
 | Match statistics for reports and development phases 1, 2, 20, 21 | ? | S1b-M1, S1D-M |
 
-**In the code since 27 December 2026** (`src/game/match/match_interface.h`, checked by the match-engine session by reading: the shape serves a whole match). Without a field, because the career does not have them or nobody has read them: tactics (S1E-4), cards, statistics. With an optional field the career leaves empty: set-piece takers, weather, wet pitch, officials, length, level, substitutions and bench allowed.
+**In the code since 27 December 2026** (`src/game/match/match_interface.h`, checked by the match-engine session by reading: the shape serves a whole match). Without a field, because the career does not have them or nobody has read them: tactics (S1E-4), cards, statistics. With an optional field the career leaves empty: set-piece takers, weather, wet pitch, officials, length, level, substitutions and bench allowed. The manager's eleven holds nobody who is injured (the original repairs it on the day of the match). How many players a side names is known to the career (`lineup_cap`, 18 in most competitions, else 23) but has no field yet; `places` always fills all it can.
 
 **Used since MD1** (`src/game/ml/played_match.h`, tests `match_report`, `played_match`, `match_day_career`, `ml_consistency_played`). `Career::play_match` receives the setup and returns the report; a stand-in fills it today (placeholder PH-1).
 

@@ -78,6 +78,7 @@ struct MatchView {
   uint32_t home = kNoTeam, away = kNoTeam;
   bool over = false;
   std::optional<pes::competition::MatchGoals> goals;
+  bool extra_time = false;  // by the rules of the tie, before penalties
   int stadium = 0;
   bool night = false;
 };

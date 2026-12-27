@@ -6,8 +6,12 @@
 
 namespace pes::ml {
 
+// How many players a side names for this match, eleven and bench (LineupContext_SquadCap 0x1414C9800): the competition's number, 23 in the finals of 4 and 6.
+int lineup_cap(const World& w, const Match& m);
+
 // The setup of `m`, one of w.matches, as the career stands. A computer side comes with the eleven the original picks for it (Team_AutoSelectLineup on the
-// day of the manager's match), the manager's side as he left it. No draws.
+// day of the manager's match), the manager's side as he left it but for injured starters, whom
+// it replaces. No draws.
 pes::match::Setup match_setup(const World& w, const DevelopmentTables& t, const Match& m, uint64_t seed);
 
 // What the simulation (match/match_day.h) decided, as a report. `home`, `away`: the teams it was given.

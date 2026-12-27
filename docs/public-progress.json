@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-27",
-  "focus": "First match day end to end (MD1), in the project owner's test. On a match day a career now hands both teams to a match and takes the result back into table, news, fitness, morale, training and finances, in the order the original has. A clearly marked stand-in decides the match until the match engine can. A wrong report is refused before anything changes, and the session log can repeat a career match by match.",
+  "focus": "First match day end to end (MD1): the project owner's test is passed; the match engine's test view and the full check of the joined work remain. On a match day a career now hands both teams to a match and takes the result back into table, news, fitness, morale, training and finances, in the order the original has. A clearly marked stand-in decides the match until the match engine can. A wrong report is refused before anything changes, and the session log can repeat a career match by match.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -435,9 +435,8 @@
     {
       "group": "In work: first match day end to end (MD1)",
       "items": [
-        "The project owner's test of the match day, running since 27 December 2026.",
-        "The match engine's test view, which starts from the career's two teams.",
-        "Known gap: when a match is only simulated, the players do not get the training progress the original gives them. It is built with the next change of the reference careers.",
+        "The match engine's test view, which starts from the career's two teams, then the full check of the joined work.",
+        "Known gap: when a match is only simulated, the players do not get the training progress the original gives them, and an injured player can still start for the manager. Both are to be built with a later change of the reference careers.",
         "Later: serious injuries and cards from the match, a build on Windows and Linux, a recorded match on a ground that is not full.",
         "Choosing the eleven by hand comes with the original's match-plan screen (UI)."
       ]
@@ -938,6 +937,11 @@
       "date": "2026-12-27",
       "title": "A match day from both teams to the day after",
       "text": "On a match day a career now shows both elevens, the ground and what happens when it is level, hands the teams to a match and carries on with the report: table, money, stamina by minutes, morale, training and news in the original's order. A stand-in decides the match until the match engine can, and the program says so. Twenty-nine recorded matches of the original went in as reports, and the day after agrees with the recordings as well as before or better. Twelve kinds of wrong report are refused with the career unchanged. Looking at the new display showed a national team with eleven goalkeepers; the cause is repaired, and two of ten reference careers were replaced because of it. The recordings cover results and the day after; the rules for injuries, training progress and the order of the day are read from the game's code only."
+    },
+    {
+      "date": "2026-12-27",
+      "title": "The project owner's test of the match day is passed",
+      "text": "A cup tie decided on penalties, a cup final after extra time, an international and five match days of a new career: all seven tasks passed. The test found one fault: an injured player started. The original replaces whoever cannot play when the day of the manager's match begins, and in 652 recorded states of the original's careers no injured player of the manager stands in the eleven. The program does the same now for matches that are played; simulated careers follow later. Results after extra time and penalties are easier to read. A letter about a cup won was missed, but as far as the original's code shows it has none."
     }
   ],
   "roadmap": [
@@ -1003,7 +1007,7 @@
       "status": "active",
       "reviewed_at": "2026-12-27",
       "track": "reconstruction",
-      "summary": "Built and tested since 27 December 2026, now tested by the project owner: on a match day a career hands both teams to the match and takes the result back into table, news, fitness, training and finances. The match itself is a clearly marked placeholder at first and is replaced step by step. From then on every larger step brings something the project owner can play or watch, and faithfulness to the original stays the first standard."
+      "summary": "Built since 27 December 2026, and the project owner's test is passed; the match engine's test view and the full check of the joined work remain. On a match day a career hands both teams to the match and takes the result back into table, news, fitness, training and finances. The match itself is a clearly marked placeholder at first and is replaced step by step. From then on every larger step brings something the project owner can play or watch, and faithfulness to the original stays the first standard."
     },
     {
       "id": "UI",

@@ -19,13 +19,13 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 
 | # | Task | Look at |
 |---|---|---|
-| 1 | `load 11`, then `match`, then `next` (a cup tie) | both elevens make sense; competition, ground and kick-off; what happens when it is level at the end. After it: the score with extra time and penalties, scorers, ratings |
-| 2 | `squad`, `table`, `finances`, `news` | your starters lost stamina, the others did not; the news fit the result |
-| 3 | `load 11 sure=yes`, then `next` once more | exactly the same result: a match day can be saved and repeated |
+| 1 | `chance 38` as the first command, `load 11`, `match`, `next` (a cup tie) | both elevens make sense; competition, ground and kick-off; what happens when it is level at the end. After it: the score with what came after 90 minutes, scorers, ratings |
+| 2 | `squad`, `table`, `finances`, `news` | your starters lost stamina, the others did not; the news fit the result. The tie brings no gate: neutral ground, as in the original |
+| 3 | `load 11 sure=yes`, `next` | the career stands before the match again and plays it anew. **The result may be another one, as in the original:** a save holds no random numbers |
 | 4 | `load 12 sure=yes`, `match`, `next` (a cup final) | the final is called one, on its own ground; prize money in `finances`; the news after it |
 | 5 | `load 13 sure=yes`, `match`, `next` (your national team) | the eleven of the national team, one goalkeeper, sensible positions; the result does not enter the league table |
-| 6 | `new` with a club you like, then play five match days with `next` | the program tells you on a match day that there is a match; `match` always shows your next one; results, table, morale and stamina fit together |
-| 7 | On a match day before `next`: change something first (training, an offer), `save 1`, `match`, `next`, `load 1 sure=yes`, `next` | the same match again |
+| 6 | `exit sure=yes`, start again, repeat task 1 | the same match as the first time: `chance` fixes the random numbers of a session |
+| 7 | `new` with a club you like, then play five match days with `next` | the program tells you on a match day that there is a match; `match` always shows your next one; results, table, morale and stamina fit together. Save on one match day, go on, load it: career as before the match |
 
 - **Placeholders in it:** PH-1, a stand-in plays your matches. It knows no minutes of goals, no injuries, cards or substitutions, and starters play 90 minutes. The program says so. Tactics (S1E-4), shirt numbers and choosing the eleven by hand (S2-B-3) are not there. Followers change by scenes only (S1D-8).
 - **Verdict:** open.

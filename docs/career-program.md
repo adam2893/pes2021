@@ -195,7 +195,7 @@ As in the original:
 - Budgets move at the end of a month, when the income of the month is booked. On 1 July the lists of competitions and transfers in `finances` begin anew.
 - `gate` in `finances` is what your home matches took in the season. A share of 5 to 30 in 100 goes to the salary budget at the end of the month: most for a win
   against a club ranked above yours, less against a rival. How many people come depends on both teams' strength, how well known your players are and the seats of the ground.
-  A full ground is confirmed by recordings of the original. The number on a ground that stays partly empty is read from its code only, not seen running yet.
+  A full ground is confirmed by recordings of the original. The number on a ground that stays partly empty is read from its code only, not seen running yet. A match on a neutral ground brings nothing, also when you stand first (ties of the national cup, finals); `match` names the ground.
 
 **Training and scouts**
 
@@ -223,6 +223,9 @@ As in the original:
 
 A damaged or incomplete file is refused with its reason, and the save before it stays. While a scene waits for its answer nothing can be saved.
 `load`, `new` and `quit` (or `exit`) ask for `sure=yes` when the open career has changed since it was saved.
+
+A save holds the career but no random numbers, as in the original: a match played again after `load` may end differently. `chance <number>` as the first
+command of a session fixes them; the same commands then give the same session.
 
 ## When something goes wrong
 

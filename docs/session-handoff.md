@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (the names section 5 gives: ag10, fd11, ia2ag10, mp4; every earlier reference is kept as history). S1 and S2 are closed; MD1 is built and waits for the user's test and for new references of two careers. Then resume at section 1 "NEXT (session 149)" and the queue in section 2.
+Check the repo, branch, worktree state and the current baseline (the names section 5 gives: ag10, fd11, ia2ag10, mp5; every earlier reference is kept as history). S1 and S2 are closed; MD1 is built and in the user's play test. Then resume at section 1 "NEXT (session 149)" and the queue in section 2.
 
 Binding decisions: docs/user-decisions.md. Open obligations by milestone and limits: docs/s1b-obligations.md (its archive holds nothing open). Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
 
@@ -32,11 +32,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 149): MD1 is built, branch `md1`** (`docs/md1-plan.md`; evidence FINDINGS "MD1: what a played match does to a career"). A match day goes through the match interface and back (`Career::play_match`, `ml/played_match.h`, `match/stand_in.h`), the program shows it (`match`) and logs the report. Criteria 1 to 3 are tested. **Stopped for:**
-  1. the user's play test (`docs/playtests.md`, first entry, about 20 minutes; program and saves in `private-reference/playtest/md1`);
-  2. the user's word on new references for the careers `every` and `every7` (mp4 to mp5): the national team the manager takes had eleven goalkeepers (fault since S1e, repaired in a commit of its own). All other references are unchanged;
-  3. two questions: training counters after simulated matches (S1b-M2, would change every reference with a manager) and choosing the eleven by hand (S2-B-3, not readable at once).
-  Then merge to master (tell the match-engine session first), light checks, dashboard, and part 6 of the plan with that session.
+- **NEXT (session 149): MD1 is built, branch `md1`** (`docs/md1-plan.md`; evidence FINDINGS "MD1: what a played match does to a career"). A match day goes through the match interface and back (`Career::play_match`, `ml/played_match.h`, `match/stand_in.h`), the program shows it (`match`) and logs the report. Criteria 1 to 3 are tested. **The user is doing the play test** (`docs/playtests.md`, first entry; program and saves in `private-reference/playtest/md1`, build d14de197: leave that folder alone). Every finding is repeated, compared with the original, classed and recorded there.
+  **MD1 is closed only when** (user, 2026-12-27) the play test is accepted, the match engine's test view (part 6 of the plan, with that session) is complete, and all agreed gates have passed. Before the push to master: tell the match-engine session.
+  Decided on 2026-12-27: references mp5; training counters after simulated matches wait for the next change of references (S1b-M2, a known gap: training is not complete); the eleven by hand waits for the UI stage (UI-L1).
   After every merge: `src/tools/light_checks.sh <tree>`; the full pass again unless `src/tools/same_inputs.py compare` proves all inputs identical.
 - **S2 closed on 27 December 2026** (`docs/s2-closure-report.md`): save files, a career played by typed commands and tested by the user, four approximations replaced, gate receipts, structure for menus and match engine. A full ground is confirmed at runtime, a ground that is not full is static (register RV-5). The tested builds, saves and logs stay unchanged (`private-reference/playtest/s2b`, tag `s2b-playtest`; copies with checksums `private-reference/s2b/playtest-evidence-20261227` and `playtest-check-20261227`).
 - **Milestones closed:** S1a, S1b (2026-12-23, `docs/s1b-closure-report.md` section 9; reopen only for a finding that blocks acceptance), T7 (`docs/t7-checklist.md` sections 2 and 6), S1c (`docs/s1c-plan.md` section 7), S1d (`docs/s1d-closure-report.md`, scenes `docs/s1d-inventory.md`), S1e (`docs/s1e-closure-report.md`, `docs/s1e-inventory.md` section 7), S1E-8. Accepted limits stand in those reports, open items by milestone in `docs/s1b-obligations.md`.
@@ -47,7 +45,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **MD1**: the three open points of section 1, then the merge. Write to the match-engine session before every push to master and before a full pass; at most two heavy jobs over both sessions.
+1. **MD1**: the play test's findings, part 6 with the match-engine session, a full pass against mp5, the merge. Write to the match-engine session before every push to master and before a full pass; at most two heavy jobs over both sessions.
 2. **UI and modding stage** after MD1, beginning with the three-hour study of formats and presentation (`docs/presentation-plan.md`).
 3. **VM queue row 34** when the machine is free: an exchange deal both ways, a renewal of eight or more rounds, the purchase of a short-loaned player.
 4. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
@@ -69,14 +67,14 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- **MD1:** the play test's verdict; new references for `every` and `every7`; S1b-M2; the eleven by hand (section 1).
+- **MD1:** the play test's verdict.
 - **Match engine:** moving the name proposals and findings of `docs/me/` into `db/seeds` and FINDINGS.md; whether the classifier of relocated functions may admit `atan2f` and indirect jumps (two functions wait for it).
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
 
 - Save v39 on `md1` (adds how often a player's match rating was the best, `TrainingEntry::top_ratings`; v38 loads, samples stored); master has v38 (accepted by the user 2026-12-26). **From version 38 on every later version must load older saves** (rule and steps in `world_save.h`; stored samples of each version in `tests/golden/saves` and, for a real career, in private-reference); versions before 38 are refused with their reason. Slots on disk: `ml/save_slots.h` over `engine/storage/storage.h`. A career cannot be saved while a story scene waits.
-- **Current baselines (search on, the career default; approved 2026-12-27, chain s151a, read-only):** ag10 (main and idle audit), fd11 (career defaults), ia2ag10 (mixed, mixed_retry, loan_buy), mp4 (four careers with changes of post: every, every7, dism, **dism3** instead of dism7). Whole pass: `full_pass.sh <tag> ag10 fd11 ia2ag10 mp4` (section 8), one process at a time with `one_lane/full_pass.sh`. **Always name them.** `gates.sh` (default ag10) and `posts.sh` count as inputs of `same_inputs.py`; a pass against mp3 or older needs `posts.sh.before_ag10`. A scripted career by hand needs `PES_AUDIT_AGENTS=1`, as the full pass sets it; without it even an unchanged tree differs.
+- **Current baselines (search on, the career default; approved 2026-12-27, chain s151a, read-only):** ag10 (main and idle audit), fd11 (career defaults), ia2ag10 (mixed, mixed_retry, loan_buy), **mp5** (four careers with changes of post: every and every7 from s153a, approved 2026-12-27; dism and dism3 as in mp4, which stays; code before the national line-up repair needs mp4). Whole pass: `full_pass.sh <tag> ag10 fd11 ia2ag10 mp5` (section 8), one process at a time with `one_lane/full_pass.sh`. **Always name them.** `gates.sh` (default ag10) and `posts.sh` count as inputs of `same_inputs.py`; a pass against mp3 or older needs `posts.sh.before_ag10`. A scripted career by hand needs `PES_AUDIT_AGENTS=1`, as the full pass sets it; without it even an unchanged tree differs.
 - Earlier ones, search on, all read-only (chain: names): s149j: ag9, fd10, ia2ag9, mp3; s149c: ag8, fd9, ia2ag8, mp2; s148d: ag7, fd8, ia2ag7, mp1; s148a: ag6, fd7, ia2ag6; s147r: ag5, fd6, ia2ag5; s147p: ag4, fd5, ia2ag4; s147b: ag3, fd4, ia2ag3; s146b: ag2, fd3, ia2ag2.
 - History, search off (2026-12-23, from s145f*): c27k (`PES_AUDIT_AGENTS=0`); scouting-off c27koff (`c27k_refs.sha256`); fresh career fc1j (`fresh.sh <tag> <tree> build-opt fc1j`); career defaults fd1
   (search off: `PES_AUDIT_AGENTS=0 PES_AUDIT_DEFAULTS=1 sh fresh.sh <tag> <tree> build-opt fd1`); IA2 ia2s145f with mixed, mixed_retry and loan_buy (`private-reference/ia2b/ia2s145f_refs.sha256`). All read-only.
@@ -122,6 +120,6 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 8. Last clean verification (sessions 148, 149 and the match-engine session)
 
-- **MD1, chain s153a on d14de197 (branch `md1`, 2026-12-27, session 149, after session 148; one lane):** ctest 217/217, 0 skipped; main, idle, career defaults, resume and three scripted careers SAME as ag10, fd11, ia2ag10; dism and dism3 SAME as mp4; **every and every7 DIFF** as expected from the national line-up repair (with MD1 alone both were SAME); every reload equal, inputs unchanged. Commits after it change documents only. Candidates for mp5: `s153a_posts_every.*`, `s153a_posts_every7.*` in `private-reference/remediation`.
+- **MD1, chain s153a on d14de197 (branch `md1`, 2026-12-27, session 149, after session 148; one lane):** ctest 217/217, 0 skipped; main, idle, career defaults, resume and three scripted careers SAME as ag10, fd11, ia2ag10; dism and dism3 SAME as mp4; **every and every7 DIFF** as expected from the national line-up repair (with MD1 alone both were SAME); every reload equal, inputs unchanged. Commits after it change documents only. Both are now in mp5.
 - **S2 package G, chain s152a on cb62bf85 (2026-12-27, session 149, after session 148):** ctest 213/213, 0 skipped; all ten careers SAME as ag10, fd11, ia2ag10 and mp4, every reload equal, 0 missing competitions, inputs unchanged. What was merged differs from that commit in documents only (compared by hashes, `same_inputs.py`).
 - Whole pass: `same_inputs.py record <gate125> <remediation>/<tag>.before.json`, then `full_pass.sh <tag> <ag> <fd> <ia2ag> <mp>` in `private-reference/remediation` (about 30 minutes alone; copy `db/functions.sqlite` into `gate125` first).

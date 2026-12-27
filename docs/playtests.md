@@ -27,7 +27,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | 6 | `exit sure=yes`, start again, repeat task 1 | the same match as the first time: `chance` fixes the random numbers of a session |
 | 7 | `new` with a club you like, then play five match days with `next` | the program tells you on a match day that there is a match; `match` always shows your next one; results, table, morale and stamina fit together. Save on one match day, go on, load it: career as before the match |
 
-- **Placeholders in it:** PH-1, a stand-in plays your matches. It knows no minutes of goals, no injuries, cards or substitutions, and starters play 90 minutes. The program says so. Tactics (S1E-4), shirt numbers and choosing the eleven by hand (S2-B-3) are not there. Followers change by scenes only (S1D-8).
+- **Placeholders in it:** PH-1, a stand-in plays your matches. It knows no minutes of goals, no injuries, cards or substitutions, and starters play 90 minutes. The program says so. Tactics (S1E-4), shirt numbers (S2-B-3) and choosing the eleven by hand (UI-L1) are not there. Followers change by scenes only (S1D-8).
 - **Verdict:** open.
 
 ## S2 package B: check of the corrected program (27 December 2026)

@@ -58,5 +58,6 @@ Found by going through all logs and by repeating them:
 | 18 | The club stands last after 19 matches | chance: over 22 other seeds it takes as many points as clubs of the same strength | none |
 | 19 | "exit" is not known; mail older than the last 20 cannot be found | handling | repaired |
 
+- **Packages C, D and E:** the tested build is older than package E. None of the faults was repaired by these packages: master, with all three in it, still showed them before the repairs.
 - **Verdicts:** automated correctness: three faults of the engine (1, 10, 11), repaired with tests. Fidelity: 2, 5, 9 and 12 to 17 stay; gate receipts (3) were missing and are built since. Integration: career, saves and program worked together over seven months. Play: complete without help from the code.
 - **Acceptance: conditional** (project owner, 27 December 2026): package B is accepted when the blocking findings are resolved and the corrected program is verified.

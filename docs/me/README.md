@@ -14,6 +14,9 @@ primary project. Nothing here is merged until the user approves integration.
 | `docs/me/poc-ball-criteria.md` | ball proof of concept: criteria and what its result means |
 | `docs/me/f1-math-criteria.md` | exact Windows mathematics: criteria, results, rules for later ports |
 | `docs/me/animation.md` | animation files, root motion, how a clip is chosen, what is open |
+| `docs/me/slice-a.md`, `slice-a-report.md` | ball contacts and kicks: criteria, results, report |
+| `docs/me/slice-b.md`, `slice-b-report.md`, `slice-b-functions.tsv` | one player: packages, criteria, results, report, list of functions |
+| `docs/me/vm-lab.md` | the lab copy of the game: unattended matches, scripted player |
 | `docs/me/naming-proposals.tsv` | proposed function names, in seed format; moved to `db/seeds` only at integration |
 | `private-reference/me/` | everything derived from Konami binaries: outputs, decompiles, notes |
 

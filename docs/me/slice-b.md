@@ -1,7 +1,7 @@
 # Slice B: player movement and ball control (M3 in part, M4)
 
 Investigation of 2026-12-25 and plan. Track C. Base: decisions 37 to 44 in `README.md`. Goal: one player who walks, runs, turns, dribbles, traps and kicks on command, in portable code, together with the ball and the kicks of slice A.
-Status: **approved by the user on 2026-12-25 (decisions 45 to 55 in `README.md`), in work.** Words of confidence: confirmed (read and seen or run), probable, guess. Functions one by one: `slice-b-functions.tsv`.
+Status: **finished on 2026-12-27, waiting for the user's acceptance** (approved on 2026-12-25, decisions 45 to 55 in `README.md`; report: `slice-b-report.md`). Words of confidence: confirmed (read and seen or run), probable, guess. Functions one by one: `slice-b-functions.tsv`.
 
 ## How a steered player gets through a frame
 
@@ -63,7 +63,7 @@ Each function is counted once, in the first part that needs it.
 | Function | Size with callees | Switched off | Consequence |
 |---|---|---|---|
 | 0x1409F4D40, where the player looks | 6,970 | place of the look at once, positions from frame 2 | in slice B |
-| 0x1406F19F0, meaning not read | 14,838 | body values in frame 2, a position in frame 11 | in slice B, read early |
+| 0x1406F19F0, foot planting (see the end of this document) | 14,838 | body values in frame 2, a position in frame 11 | read early; stays out, presentation |
 | 0x1406F6790, notes and counters of the action | 3,179 | body values, positions from frame 2 | in slice B |
 | 0x1406EF340 and 0x1409F1E70, late part of the step | 990 and 8,410 | the ball in frame 1 | in slice B |
 | 0x1406CBC10, lean of a runner | 215 | positions from frame 5 | in slice B |
@@ -157,14 +157,14 @@ Implementation and confidence are kept apart: "exact" says that the code follows
 - Of the functions listed, eight lie in the relocated area. Seven are on the approved list. **0x1408B66B0** (one method of the button combination "super cancel") is not: it stays unread, and the combination is built from its visible effect or stops with an error.
 - **Both versions of the game:** Windows is the source for all of the above. Of the 40 largest functions of the list 22 have a strong match in the PS4 reference, 8 a candidate, 10 none. No PS4 code was read for this document, because nothing on Windows was unreadable; the matches serve as a
   second reading where a rule stays unclear. No difference between the versions was searched for.
-- Not a blocker, but the largest unknown: 0x1406F19F0 (own size 2,851 instructions) changes the match state although it looks like work on the feet; what it is for is not read.
+- 0x1406F19F0, the largest unknown at the start, is foot planting and stays out (last section).
 
 ## Captures and automation
 
 1. **Offline first.** Scripted messages on the steered image cover running, dribbling, passing and shooting. More steered images follow from step 2.
 2. **One unattended lab match with a live controller.** So far the lab plays computer against computer (Coach Mode on). With Coach Mode off one team has a controller. Two ways to steer it: timed keys, which the lab script already sends to the menus, or messages written at 0x1404294C0 as in
    `-Kicks`. The recorder saves the frames and an image before each new kind of action. A list of scenes: sprint and stop, turns of 45 to 180 degrees at three speeds, side steps, dribble at three paces, sharp cuts with the ball, traps of ground and high balls, shot, passes, each skill number.
-   **Probable**, not tried: that keys or messages reach the player there.
+   **Answered on 2026-12-27:** keys reach the player in Free Training (`vm-lab.md`, "A scripted player"). The right stick has no key.
 3. The virtual controller (a driver on the VM) is not needed for this and is not proposed.
 4. The VM and heavy runs are shared with the S1e session; the lab match runs at a time agreed with it, about 25 minutes per match.
 
@@ -204,8 +204,8 @@ spread over frames, and the way to a place that replaces a player's own steps (0
 - Some rules read where his feet and head are and where his trunk points. All four come from posing the bones of the clip on the game's own skeleton
   (`body_anim_skel.ask`, loaded through the virtual file system). The feet lie within 1 mm of the original's, the trunk within 0.015 degrees. **Behavioural** in three places:
   the head is 2 to 8 cm off (extra gestures and looks); during a touch the original pulls the foot to the ball, up to 20 cm, which is not modelled; and crossfades.
-- **Known differences:** a third clip that starts while two others still overlap (0.5 % of the steps, below 15 mm in all); a slow twist of the trunk in the original, up to
-  18 degrees and never more than 0.7 a frame, which follows nothing that was found; gestures of the upper body in a double crossfade (1 to 2 mm a frame).
+- **Trunk:** the clips alone left up to 18 degrees open. Two layers of the engine cause it, his lean and his look; both came with B9 (`animation.md`, "What turns the trunk").
+- **Known differences:** a third clip that starts while two others still overlap (0.5 % of the steps, below 15 mm in all); gestures of the upper body in a double crossfade (1 to 2 mm a frame).
 - **Not modelled:** players within 1 m of each other (slice C), the height of the body (a+1176), eased turns, body modes 2 and 3. (Slide and limit, 0x141EB38F0 and 0x141EB3AC0, came with B6.)
 
 ### B3 movement rules: done (2026-12-25)
@@ -249,7 +249,7 @@ The rules of action 4 (0x1425E2440: begin 0x1407BB320, choose 0x1407B37D0, end 0
   | run b | 219 commanded | 151 | 0.0 cm | 0.0 cm | asked to turn by 180.07 degrees; the clip for the other side is taken |
   | run c | 269 | 269 | 0.0 cm | 6.1 cm | does not part |
 
-  Started at every new step instead, the median number of frames with the same clips is 63, 83, 77.5 and 30 for the dribbles and 101.5, 42 and 139 for the runs. **The proposed limit of B-9 (5 seconds, 99 percent the
+  These were the numbers when B5 closed; the final ones are in B9. Started at every new step instead, the median number of frames with the same clips is 63, 83, 77.5 and 30 for the dribbles and 101.5, 42 and 139 for the runs. **The proposed limit of B-9 (5 seconds, 99 percent the
   same clips, 10 cm) is met by run c only; a dribble reaches 2.5 seconds.** The differences that were looked into came from
   things listed as not ported, with two exceptions: in dribble a 2 mm of the body grow through a bounce of the ball, and in run b the asked direction (180.07 degrees behind him) lies on the boundary between two
   clips, 43 and 55, and the port takes the other one.
@@ -267,7 +267,7 @@ The rules of action 4 (0x1425E2440: begin 0x1407BB320, choose 0x1407B37D0, end 0
 
 ### B6 kick by command
 
-One player dribbles, turns, shoots and scores by buttons, on portable code only: `pes_host --control docs/me/shoot-example.txt` (state `c7ff924b18c421c2`). The way is buttons, message, waiting order, aim, movement, touch, ball.
+One player dribbles, turns, shoots and scores by buttons, on portable code only: `pes_host --control docs/me/shoot-example.txt` (state `367cf7e87f7e0092`). The way is buttons, message, waiting order, aim, movement, touch, ball.
 
 **From the buttons to the order** (`kick_buttons.cpp`, `kick_order.cpp`)
 
@@ -275,7 +275,7 @@ One player dribbles, turns, shoots and scores by buttons, on portable code only:
   button that has the word. A fresh press of through pass takes over from a long pass or a shot that is still asked for (0x1408B20D0).
 - The gauge fills in 0.30 s for passes, 0.25 s for a shot and 0.12 s for a cross (`pes15Test.o`, read from the game's files). A clearance always carries full power, however short the press (0x1408B1490). Long pass becomes a cross near
   the opponents' goal line (0x1408BA240). In the own half the shot button clears the ball.
-- **An order waits** (0x140933450, 0x1409307C0): if he cannot follow a command to kick yet, it is kept, its aim is taken anew in each frame, and the kick begins by itself when he can (19 frames later in one scene). Until then he goes on the way of his present step (B8). It ends when another player
+- **An order waits** (0x140933450, 0x1409307C0): if he cannot follow a command to kick yet, it is kept, its aim is taken anew in each frame, and the kick begins by itself when he can (19 frames later in one scene). Until then he goes on the way of his present step (rule in B9). It ends when another player
   owns the ball. Through pass and cross are given again in every frame until the touch, so their aim follows the runner, and each time one random number is drawn.
 - Lengths without a receiver, with p the power: short pass 8 + 22 x ramp(p from 0.2 to 0.9) m, long pass 15 + 30 p m, cross 15 + 32 x ramp(0.2 to 1) m, through pass 5 + 20 p m from his own place and pulled inside the pitch.
 - **Exact:** 4,703 made-up frames of the original's own units, four seeds, 0 different (`command_check.py kicks`); 2,957 orders, 0 different within 0.1 mm (`command_check.py aims`). Passes and clearances are equal to the bit; the
@@ -398,7 +398,7 @@ A user's gestures become a skill move in five steps: gesture, command, waiting o
 - The command goes out as message 0x5C with way, strength, number and side, before the kick buttons are asked. A kick button pressed in the same frame loses its word.
 - An order he cannot follow at once waits, like one to kick. A user's order has no limit of time: it ends when a new order to kick comes, when another player has the ball, when the last touch of the ball was his own trap, and in some falls (0x1409323D0). The
   limit of 10 match frames (54 during a trap) that the first reading gave is for orders of the computer.
-- **While an order waits he goes on the way of his present step** at running pace, whatever the stick says, and changes no step before the touch (0x1409F72C0; request number 7, manner 2). The stick counts again when a high ball is at his feet, when the ball
+- **While an order waits he goes on the way of his present step**, whatever the stick says, and changes no step before the touch (0x1409F72C0; request number 7; how fast: B9). The stick counts again when a high ball is at his feet, when the ball
   rolls towards him, when he slows down facing elsewhere, and in a skill move. This holds for orders to kick (B6), too; no recording had shown it, because every kick in them began at once.
 - An order that waits is not changed by another one, with three exceptions: a through pass takes over from a long pass, a cross and a shot, a kick feint from any kick, and a kick from any skill move.
 - Number 14 is no movement of its own but a manner of dribbling: steps on the ball at sprinting pace, the way the stick points, until his next touch or until the stick is let go. Numbers 15 and 16 become the same when no opponent is there to be passed.
@@ -439,6 +439,64 @@ compared. What the second record of the touch log stands for (0x1806FC, asked by
 - Two of the actions a skill order can lead to: a slide with the ball (5, `SlideDribble`) and movements from the data-driven table (93, `AnimeDataDriven`). The port says so (`missing`) and he goes on dribbling.
 - Switches of `command.o` for the steps on the ball (off in the game's own file).
 - Opponents: tricks that go past one never find one here (slice C).
+
+### B9 integration (2026-12-27)
+
+The parts work together in one frame of one `MatchState`, are followed in the real game, and what the comparison showed was repaired in the rules. Commits 5c0a223b to 63e42474.
+
+**Rules that the followed players led to**
+
+- **A kick or a skill move that waits** (0x140933450, 0x1409F72C0, 0x140993CD0): he goes on in the direction of his present step to a point ahead of him. He sprints there if the step before was a sprint, otherwise he runs. A pressed kick button also sets the wish for the ball,
+  which holds until the order ends; then both are cleared together. The way he goes on is kept as one number for all three rules that read it.
+- **Trunk:** lean and look (`player_look.cpp`, `anim/rotation.h`; `animation.md`, "What turns the trunk"). What he looks at and what his steps keep in view are decisions of slice D; until then it is the ball (**placeholder**).
+- **A step and a turn in the same frame:** a turn that is asked for in the frame of a new step starts from the direction the step asks for. The error of the direction at such a step fell from 0.05 degrees to 0.
+- **Past the goals, not into them** (0x140516740, `kept_out_of_goals`): a steered player is led round a circle of 5 m radius behind each goal and no further than 1.5 m beyond the lines. **Exact:** 3,000 made-up places, 0 different (`command_check.py borders`).
+- **How he stands without the ball** (0x1409F3930, `style_at`): within 5 m of a ball that his team has he does not side-step. In 620 frames of the live game the original never used the most upright style near the ball. Not included: a defender in front of his own goal, a kick on its
+  way, a ball he is about to win (slices C and D).
+- **A boundary, not a fault:** one group of live starts parts at a step whose reach falls short by 1.5004 km/h against a limit of 1.501. A twentieth of a millimetre decides it.
+
+**In play, beside the original** (B-8, `move_live.py`, seven match images): MOVE_LIVE
+
+**Followed offline** (B-9; image s5, from the first frame, at most 270 frames = 5 s, the look known):
+
+| Recording | Frames with the same clips | Distance | Why it parts |
+|---|---|---|---|
+| dribble a | 143 | 0.1 cm after 2.5 s | 2 mm of the body grow through a bounce of the ball |
+| dribble b | 231, then no command | 0.0 cm after 2.5 s | the original's computer takes over |
+| dribble c | 194 | 0.0 cm after 2.5 s | action 93, not ported |
+| dribble d | 64 | 0.0 cm after 1 s | an opponent touches him (slice C) |
+| run a | 262 of 269 | 0.1 cm at the end | |
+| run b | 151 | 0.0 cm after 2.5 s | asked to turn by 180.07 degrees: the boundary between two clips |
+| run c | 269 of 269 | 0.0 cm while he is commanded (1.7 s), 12.4 cm at the end | afterwards nobody commands him |
+| clearance, long pass, through pass (manual) | 74 of 74, 84 of 84, 75 of 75 | 0.0, 0.1 and 7.2 cm | the 7.2 cm: movement after the kick |
+| short pass (manual) | 27, until the kick is over | 0.4 cm | then the original's computer moves him |
+| skill moves 1 and 2 | 80 of 80 each | 0.1 cm | |
+| short pass with help | not comparable | | the original picks a receiver (slice D) |
+
+**Followed in the running game** (B-12, B-9, B-9b; Free Training on the VM, a scripted player, 13,629 frames in 16 stretches, never used before B9). The port starts at every new step, gets the same commands and moves player and ball alone.
+
+| What he does at the start | Starts | Same clips, median | The same to the end (270 frames, or the end of the stretch) | Below 1 cm after 1 s | Below 1 cm after 2.5 s |
+|---|---|---|---|---|---|
+| has the ball | 148 | 112 frames (2.1 s); a quarter of them 181 or more | 18 | 103 of 139 | 60 of 132 (median 4.2 cm) |
+| runs without it | 36 | 34 frames | 9 | 12 of 32 | |
+| is led onto a pass by the game | 99 | 0 | | | |
+| is in a trap, a kick, a stagger or another action | 32 | 0 | | | |
+
+- **Led onto a pass:** a steered player who is to receive a pass is moved by the game itself towards the ball (request kind 5, 0x140514500 from 0x14094E0E0, seven strategies in 0x140945EC0). 130 functions with 18,079 instructions; about 8,150 ran in eight positions of the
+  stick. It is part of the decisions and not ported (**named gap**, register ME-B7). Eighty of the 99 starts part at once.
+- **In the middle of an action** the port cannot start exactly: the recording does not hold all of the action's memory. Offline the same happens. It is a limit of the comparison, not of the rules.
+- **Longer stretches, 1,000 frames = 18.5 s:** of the starts with the ball 56 have this length, and 4 of them end within 10 cm; five starts of one stretch stay within 0.1 cm all the way. The rest parts at a step that a small difference decides, and then goes another way: this is a
+  matter of chains of decisions, not of a slow drift.
+- **B-9 is therefore met in part only.** Five seconds with 99 percent the same clips and 10 cm are reached by few live starts with the ball: 18 of 148 keep the same clips to the end, 28 end within 10 cm. While the same clips run the place stays within millimetres. What stands in the way is known by kind: the look of the player, which the
+  recording does not show; the ball's bounces; being led onto a pass; other players.
+- Kick feints were played in the game by keys and followed. Skill moves of the right stick were not: no key reaches them (register ME-B5).
+
+**Open after B9:** one start in the goal mouth turns one frame later than the original; six frames of random kicks with seed 1 (one kick starts its touch otherwise); six frames of seed 7 (action 72); the first-time kick of a ball that is not his yet, whose order the port drops; what the
+second record of the touch log means.
+
+**Switched-off functions, tried again** (B-11b): SWITCH_OFF
+
+**Planted faults** (B-11): FAULTS
 
 ### Early question: 0x1406F19F0
 

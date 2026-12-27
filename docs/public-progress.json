@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "reviewed_at": "2026-12-26",
+  "reviewed_at": "2026-12-27",
   "focus": "Architecture stage (S2), approved in full on 26 December 2026. Done: save files, and a program in which a career is created and played by typed commands. The project owner has played seven months of a career with it; the faults this test found are being repaired. A fresh copy of the project now builds and tests itself without this computer's settings. The four rules that were only approximated now follow the original: the value of a player, the squad's morale, the days a career stops at with the monthly settlement, and the squads of two exhibition teams. The structure for the menus and the match engine is done as well: plain views of a career, one report for every match, and one owner for each part of a career's state. What remains are the verification of the corrected program, a decision on the missing gate receipts, and the closing.",
   "areas": [
     {
@@ -930,6 +930,11 @@
       "date": "2026-12-26",
       "title": "First career played by a person",
       "text": "The project owner played a career by typed commands from January to July 2020: a loan, a sale, new contracts, talks, training, scouts, saving and carrying on. The test showed that one player could be signed twice through two sets of talks; the original's menus prevent that, and now the program does too. Repeating the test brought two more faults to light: players without a club never answered an offer, and settled talks could be mixed up with new ones. All three are repaired and have tests. Several surprises turned out to be the original's own behaviour and stay. Gate receipts are still missing."
+    },
+    {
+      "date": "2026-12-27",
+      "title": "The first player that can be played",
+      "text": "One player now moves on the rebuilt engine by controller or keyboard: running, turning, dribbling, taking the ball, passing, shooting, feints and skill moves. His movements come from the installed game's own files, so edited files change them without a new build. A scripted player in the real game was recorded for four minutes, and the new code repeated his movements from the same commands: exactly at first, then drifting apart after about two seconds in the middle case. Nobody else is on the pitch yet; opponents, goalkeepers and team mates are the next parts."
     }
   ],
   "roadmap": [
@@ -1009,8 +1014,8 @@
       "id": "ME",
       "name": "Match engine",
       "status": "active",
-      "summary": "The ball and the kick are rebuilt: shots, passes, crosses, headers, free kicks, corners, penalties, goal kicks and throw-ins are computed from the player's abilities, and the ball flies, bounces and hits posts, net and boards as in the original. Players, goalkeepers and decisions still come from recordings, so nothing is playable yet. This first part is accepted; in work now: one player who runs, controls the ball and dribbles.",
-      "reviewed_at": "2026-12-25",
+      "summary": "The ball, every kind of kick and now one complete player are rebuilt. With a controller or keyboard he runs, sprints, turns, dribbles, takes the ball, passes, shoots, feints and does skill moves in a simple test view; all of it is computed from the animation and tuning files of the installed game. The rules equal the original where they were compared; followed in the running game, he makes the same movements for about two seconds in the middle case before small differences lead to another step. The second part is finished and waits for the project owner's own test. Next: a goalkeeper and an opponent. The computer's decisions, team play and the referee come after that.",
+      "reviewed_at": "2026-12-27",
       "track": "reconstruction"
     },
     {

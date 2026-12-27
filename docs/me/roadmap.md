@@ -121,7 +121,7 @@ Each one follows the same path: criteria, reading, oracle cases, port, deliberat
 Fidelity follows guide 18.5: on-pitch play is exact where the executable gives the rule. A subsystem may use a behavioural standard only
 with a written acceptance test. Rendering, commentary and camera are separate work.
 
-## Plan for M1 to M9 (approved 2026-12-24; slice A accepted 2026-12-25, slice B active)
+## Plan for M1 to M9 (approved 2026-12-24; slice A accepted 2026-12-25, slice B finished 2026-12-27, waiting for the user)
 
 Written on the user's request of 2026-12-24 and approved the same day. The table below shows the state before slice A.
 
@@ -187,7 +187,39 @@ The user asked for interaction and visible play step by step instead of a manual
 - **Each test** has a task list of 15 to 30 minutes and an entry in `docs/playtests.md`, with four separate verdicts: automated correctness, fidelity, integration, play. An impression starts a comparison with the original, never tuning.
 - **Repeating a problem:** the start state, the seeds and the controller message of every frame are written to a file that the engine without a window can play again. Snapshot, restore and replay of slice A are the base. A confirmed fault becomes a test from that file where practical.
 - **Placeholders** stand in `docs/s1b-obligations.md`, section 10. Every slice removes the ones it replaces before it closes.
-- Hours for V1 and for the match engine's share of MD1 are estimated when slice B closes.
+
+### Slices C to E in steps, with hours (2026-12-27)
+
+Hours are my own working time, without waiting for usage limits. Basis: the count of slice B followed 259,210 instructions and took HOURS_B hours with tests and documents, so about PACE instructions an hour. The counts below were made the same way (each function
+once, in the first part that needs it). They miss calls through tables of methods, so the upper end of each range is the more likely one.
+
+| Step | Content | Instructions | Hours | What the user can do after it |
+|---|---|---|---|---|
+| **V1** | test view with one player, recording and repeating of what was pressed | | done | steer one player: run, turn, dribble, take a ball, pass, shoot, skill moves |
+| **MD1** (match engine's share, after S2) | read the hand-over of both teams, take the players' abilities from it, give a result back in the agreed form | | 3 to 5 | reach a match day of a career, walk one of the career's own players in the test view, find the result in the career |
+| **C1** | two bodies meet: jostling, shoulder to shoulder, stagger, fall, dodge | about 25,000 | 4 to 6 | one player against a second one steered by a friend or standing in the way |
+| **C2** | defending: buttons without the ball, tackle, slide, block, dive for the ball, who wins it | about 27,000 | 4 to 6 | attack and defend, one against one |
+| **C3** | goalkeeper's movements: set, step, dive, catch, parry, throw and kick out | 64,930 | 7 to 10 | shots at a goalkeeper who is told where to go |
+| **C4** | what the goalkeeper and a defender are asked (their share of the decisions) | 76,300 | 8 to 12 | **one against one and penalties against a goalkeeper of his own mind** |
+| | **Slice C** | **193,000** | **25 to 36** with tests, gates and report | |
+| **D1** | one typical decision as a sample, then a recommendation: exact, mixed or behavioural (user, rule 39) | about 10,000 | 3 to 4 | nothing yet; a report |
+| **D2** | the player with the ball decides: pass, dribble, shoot, cross; receivers for the user's passes; change of the steered player | 67,907 | 8 to 12 | passes that find a team mate; two against two |
+| **D3** | players without the ball: positions, runs, support, marking, pressing | 258,331 with D4 | 18 to 28 | **watch two computer teams play and take over a player at any time** |
+| **D4** | team play: formation, tactics, advanced instructions | | 9 to 14 | the career's tactics show on the pitch |
+| | **Slice D** | **326,000** | **40 to 60** if exact; the sample may change this | |
+| **E1** | referee: fouls, cards, advantage, offside; records of events | 33,868 | 4 to 6 | a match with fouls and offside |
+| **E2** | restarts: kick-off, throw-in, corner, free kick with wall, goal kick, penalty | 19,890 | 3 to 5 | play on after every whistle |
+| **E3** | halves, added time, substitutions, injuries, result into the career | not counted | 5 to 9 | **play a complete match inside a career** |
+| | **Slice E** | **54,000 and more** | **14 to 22** with tests, gates and report | |
+
+What the plan rests on, and what could move it:
+
+- **C1 to C4 all use the action request of slice B** (rule 46). A goalkeeper or a defender is one more writer of the same request, not a second player engine.
+- **C3 is the largest uncertainty of slice C:** goalkeepers have their own classes for choosing a movement. If they turn out to share the search of the kick and the trap, the lower number holds.
+- **The opponent in C1 and C2 has no mind yet.** He is steered by a second pad or stands. This is a placeholder until D3 and gets its row in the register.
+- **D3 is where an exact port may be out of proportion.** D1 answers that with one decision before the rest is begun; the user decides then.
+- Every step closes with its own checks and, where the last column says so, a test of 15 to 30 minutes in `docs/playtests.md`.
+- MD1 belongs to both sessions. Its hours cover the match engine's part only.
 
 M5 and M7 are about 60 percent of the instructions counted below. They come late on purpose: by then every part below them can be swapped in and checked frame by frame. Until then the original's decisions can be taken from recordings and fed to the port.
 

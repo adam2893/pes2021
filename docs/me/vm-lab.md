@@ -10,11 +10,11 @@ edited practice data and unattended matches. The original installation and the l
 | Game copy | `C:\games\PES2021_lab` (29.8 GB: 12 program files, `Data`, `download`) |
 | Windows account | `peslab`, normal user, hidden on the sign-in screen; own documents, settings and temporary files under `C:\Users\peslab` |
 | Lab folder | `C:\games\me_lab`: scripts, `rec\` (recordings), `clean_saves\` (settings every match starts from), logs. Only administrators can read it |
-| Tasks | `me_lab_start` (starts the copy as `peslab`), `me_lab_run`, `me_lab_keys`, `me_lab_shot`, `me_lab_record` |
+| Tasks | `me_lab_start` (starts the copy as `peslab`), `me_lab_run`, `me_lab_keys`, `me_lab_shot`, `me_lab_record`, `me_lab_play` |
 | Firewall | the copy cannot reach the network: "PES lab copy offline (Inbound)", "(Outbound)", and two inbound block rules named "eFootball PES 2021" |
 | Password of the account | `private-reference/me/vmconfig/peslab.pw`; the VM holds it encrypted in `cred.xml` |
 
-Tools in the repository: `src/tools/vm/lab/`: `lab_run.ps1` (the loop), `lab_menu.txt` and `lab_match.txt` (the keys), `sd_*.txt` (seeds, through the debugger), `lab_start.ps1`, `lab_keys.ps1`, `lab_screen.ps1`; with the shared
+Tools in the repository: `src/tools/vm/lab/`: `lab_run.ps1` (the loop), `lab_menu.txt` and `lab_match.txt` (the keys), `sd_*.txt` (seeds, through the debugger), `lab_start.ps1`, `lab_keys.ps1`, `lab_screen.ps1`, `lab_play.ps1` with `lab_scene.txt` and `lab_feints.txt`; with the shared
 `me_record.ps1` and `replay_input.ps1`. Copy them with `PES_VM_PROBE_DIR=C:/games/me_lab src/tools/vm/push_probe.sh <dir>`.
 
 ## Isolation, checked
@@ -76,6 +76,20 @@ recorder, sends the keys and closes the copy. The result is one line in `me_lab\
   ENTER would open the replay control. So it acts only after 45 seconds without a new frame: half time, highlights, "Rematch".
 - A match takes about 20 minutes from start to end, 14 of them play, and 180 MB.
 - **Pictures:** `me_lab_shot` runs without a window of its own. A program that opens one takes the keyboard away from the game, and the keys stop after 30 seconds.
+
+## A scripted player (2026-12-27)
+
+The keyboard reaches the player in Free Training, so a scripted player needs neither a controller nor a driver. This answers point 2 of the captures in `slice-b.md`.
+
+- **Keys on the pitch:** arrows = left stick (all or nothing, eight directions), X short pass, W through pass, D long pass (a cross from the wing), A shot (a clearance near his own goal), E sprint, V training menu, Esc leaves it. D or A followed at once by X is
+  a kick feint. Q changes the player. The right stick has no key: **skill moves of the right stick cannot be played this way.**
+- **Way to the pitch** from the title: Enter, Enter, Enter, nine times down, Enter, down, Enter, home league and team Enter Enter, away league Enter, down, Enter, "Kick Off" Enter, in the training menu up and Enter. X takes the kick-off.
+- **Script:** `lab_scene.txt` (runs, turns, sprints, stops, passes, shots) and `lab_feints.txt` (dribbles at three paces, cuts, kick feints), in the grammar of `replay_input.ps1`: wait in milliseconds, then `key <name> 1|0` or `tap <name> <milliseconds>`.
+  The task `me_lab_play` runs `lab_play.ps1`, which brings the game to the front and plays one script. Its arguments name the script, the folder and the tag of the last scene; set them before each start.
+- **Recording:** `me_record.ps1 -Follow <players>` writes, besides the usual frames, everything that the port needs to start from any frame of these players. Use a new folder for each recording. `player_follow.py live <recording> cursor <output>` cuts it into
+  stretches in which one player keeps the cursor and no frame is missing. `player_follow.py compare` then lets the port follow him.
+- **Limits:** the recording has the commands the game made of the keys, not the keys; what a player looks at is not in it. Frames that were read while the game changed them end a stretch.
+- **Made so far:** `b12s` (12 stretches) and `b12t` (4), together 13,629 frames, about four minutes, in `private-reference/me/lab/`.
 
 ## Back to the clean state
 

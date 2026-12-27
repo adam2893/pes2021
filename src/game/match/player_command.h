@@ -97,12 +97,17 @@ static_assert(sizeof(KickPress) == 12 * sizeof(int32_t) && sizeof(CommandMemory)
 // The command that the sticks give to the player under the cursor in this frame.
 PlayerCommand command_from(const Pad& pad, bool with_ball, CommandMemory& memory);
 
+// Where a steered player gets when he is sent from one place to another in open play: past the goals, not into them, and no further than 1.5 m beyond the lines.
+// 0x140516740 without the players of the computer, who stay inside the pitch, and without restarts.
+Vec3 kept_out_of_goals(const Vec3& from, const Vec3& to, const PitchMeasures& pitch);
+
 // Around the player who gets a command.
 struct Commanded {
   Vec3 place;
   Vec3 in_view;
   bool with_ball = false;
   int32_t style = 0;  // MoveOrder::style, for a player without the ball
+  const PitchMeasures* pitch = nullptr;  // none: nothing keeps him from running on
 };
 
 // What a player is to do in a frame, whoever decides it.
@@ -132,9 +137,11 @@ struct WaitingOwner {
 // of the match, and restarts.
 bool goes_on_waiting(const WaitingOwner& player, const BallPath& ball, float rate);
 // ... and what he is asked to do then: `hurries` at a sprint. 0x1405141F0 with the parts of 0x1426307F0; the pace is 0x140993CD0.
-void ask_to_go_on(PlayerOrder& order, const Vec3& place, float way, bool hurries);
+void ask_to_go_on(PlayerOrder& order, const Vec3& place, float way, bool hurries, const PitchMeasures& pitch);
 
-// How a player stands and steps without the ball: more upright the further away it is. `before` is his style so far.
-int32_t style_at(float squared_to_ball, int32_t before);
+// How a steered player stands and steps without the ball: more upright the further away it is. `before` is his style so far, `deep`: he is close to his own goal.
+// 0x1409F3930 for open play while his own team had the ball last. Not included: a defender in front of his goal (4 to 6), a kick on its way (always 3), and the ball that
+// he is about to win.
+int32_t style_at(float squared_to_ball, int32_t before, bool deep);
 
 }  // namespace pes::match

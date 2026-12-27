@@ -87,10 +87,22 @@ void waiting() {
   CHECK(!goes_on_waiting(player, ball, 54));                         // a slow ball in the air beside him
 
   PlayerOrder order{.action = 2, .close = true, .manner = 2};        // on his way: 5 m along it, at a run or a sprint
-  ask_to_go_on(order, {1, 0, 2}, 90, false);
+  constexpr PitchMeasures kPitch{.goal = {.line = 52.5f, .half_width = 3.66f}, .half_width = 34};
+  ask_to_go_on(order, {1, 0, 2}, 90, false, kPitch);
   CHECK(order.action == 4 && !order.close && order.manner == 2 && order.move.speed == 3 && near(order.move.kmh, 16) && near(order.move.target.x, 6) && near(order.move.target.z, 2));
-  ask_to_go_on(order, {1, 0, 2}, 0, true);
+  ask_to_go_on(order, {1, 0, 2}, 0, true, kPitch);
   CHECK(order.move.speed == 4 && near(order.move.kmh, 28) && near(order.move.target.x, 1) && near(order.move.target.z, 7));
+
+  CHECK(style_at(4, 1, false) == 2 && style_at(82, 2, false) == 3 && style_at(82, 2, true) == 2 && style_at(50, 3, false) == 3 && style_at(50, 2, false) == 2);
+
+  // Into a goal and off the pitch. The circle behind a post reaches half a metre in front of the line.
+  const auto sent = [&](Vec3 from, float way) { Vec3 to = from; go(to, way, 5); return kept_out_of_goals(from, to, kPitch); };
+  const auto is = [](const Vec3& a, float x, float z) { return std::fabs(a.x - x) < 0.01f && std::fabs(a.z - z) < 0.01f; };
+  CHECK(is(sent({30, 0, 0}, 90), 35, 0) && is(sent({51, 0, 20}, 90), 54, 20) && is(sent({0, 0, -33}, 180), 0, -35.5f));
+  CHECK(is(sent({49, 0, 3.66f}, 90), 52, 3.66f) && is(sent({-49, 0, 3.66f}, 270), -52, 3.66f));   // straight at the middle of the circle: he stops at its edge
+  CHECK(is(sent({53, 0, 3.66f}, 90), 53, 3.66f));                    // inside it he goes no further,
+  CHECK(is(sent({53, 0, 3.66f}, 140), 53, -1.34f));                  // or along the line,
+  CHECK(is(sent({53, 0, 3.66f}, 270), 48, 3.66f));                   // or out of it
 
   CHECK(clip_of_run(RunSet::adjust, 0.2f) == 3144 && clip_of_run(RunSet::adjust, 0.3f) == 3145 && clip_of_run(RunSet::adjust, 0.9f) == 3133);
   CHECK(clip_of_run(RunSet::near_ball_sprint, 0.5f) == 2882 && clip_of_run(RunSet::near_ball_sprint, 1) == 3142 && clip_of_run(RunSet::normal, 0.5f) == 3077);

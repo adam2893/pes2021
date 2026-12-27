@@ -1008,6 +1008,16 @@ void run_orders(Blocks b) {
     Memory(b[1], true)(at, numbers), Memory(b[1], true)(at + 20, values);
   }
 }
+// Where he is and where he is sent, against where he gets; pitch.
+void run_borders(Blocks b) {
+  Packed in(b[0]);
+  const PitchMeasures pitch = pitch_measures(b[2]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(Vec3)) {
+    const Vec3 from = in.next<Vec3>();
+    Vec3 end = kept_out_of_goals(from, in.next<Vec3>(), pitch);
+    Memory(b[1], true)(at, end);
+  }
+}
 void run_throw_in(Blocks b) {  // pitch, command, section of the constants, thrower and long throw, frame rate, record
   KickCommand command;
   int32_t thrower = 0;
@@ -1178,6 +1188,7 @@ const std::map<std::string, Entry> kFunctions{
     {"kick_buttons", {4, run_kick_buttons}},
     {"kick_orders", {5, run_kick_orders}},
     {"orders", {2, run_orders}},
+    {"borders", {3, run_borders}},
     {"follow", {19, run_follow}},
     {"dribble", {11, run_dribble}},
     {"kick_situation", {13, run_kick_situation}},

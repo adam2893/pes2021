@@ -1,5 +1,12 @@
 #include "match/player_command.h"
 
+#include <algorithm>
+#include <cmath>
+
+#include "match/ball_contacts.h"
+#include "match/pitch_math.h"
+#include "math/angle.h"
+
 namespace pes::match {
 namespace {
 constexpr float kStickMoves = 0.1f, kSecondStickMoves = 0.3f, kFullPace = 0.7f;
@@ -78,6 +85,46 @@ PlayerCommand command_from(const Pad& pad, bool with_ball, CommandMemory& memory
   return command;
 }
 
+Vec3 kept_out_of_goals(const Vec3& from, const Vec3& to, const PitchMeasures& pitch) {
+  constexpr float kRadius = 5.0f, kBehind = 4.5f, kBeyond = 1.5f, kStraightAt = 30.0f, kAside = 90.0f, kHeadOn = 0.25f;
+  const float x = pitch.goal.line, z = pitch.goal.half_width;
+  Vec3 post;
+  float nearest = 1000.0f;
+  for (const Vec3& p : {Vec3{x, 0, z}, Vec3{x, 0, -z}, Vec3{-x, 0, z}, Vec3{-x, 0, -z}})
+    if (const float d = level(from, p); d < nearest) nearest = d, post = p;
+
+  // A circle behind the nearest post: he runs past it on its edge, stops there if he heads for its middle, and does not go further in.
+  Vec3 end = to;
+  const Vec3 middle{(post.x < 0.0f ? -1.0f : 1.0f) * kBehind + post.x, post.y, post.z};
+  const float length = level(from, to), away = level(from, middle);
+  if (length + kRadius > away) {
+    const float to_middle = direction(from, middle), way = direction(from, to);
+    const float off = math::turn(to_middle, way), side = off < 0.0f ? -1.0f : 1.0f;
+    const auto along = [&](float heading, float metres) { end = from, go(end, math::wrapped_degrees(heading), metres); };
+    if (away >= kRadius) {
+      Vec3 edge = from;
+      if (away > kRadius) {
+        const float at_middle = math::rough_atan2(std::sqrt(away * away - kRadius * kRadius), kRadius) * kDegrees;
+        edge = middle, go(edge, math::wrapped_degrees(direction(middle, from) - at_middle), kRadius);
+      }
+      const float half = std::fabs(math::turn(to_middle, direction(from, edge)));   // of the angle under which he sees the circle
+      if (half * kHeadOn > std::fabs(off)) {
+        const Crossing at = crossing(from, to, middle, kRadius);
+        if (const float share = std::min(at.first, at.second); share >= 0.0f && share < 1.0f) along(way, length * share);
+      } else if (half > std::fabs(off)) {
+        along(to_middle + side * half, length);
+      }
+    } else if (std::fabs(off) < kStraightAt) {
+      end = from;
+    } else if (std::fabs(off) < kAside) {
+      along(to_middle + side * kAside, length);
+    }
+  }
+  end.x = std::max(std::min(end.x, x + kBeyond), -x - kBeyond);
+  end.z = std::max(std::min(end.z, pitch.half_width + kBeyond), -pitch.half_width - kBeyond);
+  return end;
+}
+
 PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, CommandMemory& memory) {
   const bool as_before = command.kicks() || command.kind == CommandKind::keep || command.tricks();   // until he can do it
   Pace pace = as_before ? Pace{} : pace_of(command);
@@ -89,6 +136,7 @@ PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, Co
   } else {
     Vec3 target = player.place;
     go(target, math::wrapped_degrees(static_cast<float>(command.degrees)), kReach);
+    if (player.pitch) target = kept_out_of_goals(player.place, target, *player.pitch);
     if (!memory.has_way || level(memory.target, target) > kSameTarget) memory.target = target, memory.late = 0;
     memory.has_way = true, memory.speed = pace.speed, memory.kmh = pace.kmh;
   }
@@ -117,17 +165,15 @@ bool goes_on_waiting(const WaitingOwner& player, const BallPath& ball, float rat
   return !(std::fabs(from_ball.x) < kInItsWay && from_ball.z > 0.0f && from_ball.z < level(ball.point(static_cast<int>(rate)).position, now));
 }
 
-void ask_to_go_on(PlayerOrder& order, const Vec3& place, float way, bool hurries) {
+void ask_to_go_on(PlayerOrder& order, const Vec3& place, float way, bool hurries, const PitchMeasures& pitch) {
   const Pace pace = hurries ? Pace{4, 28.0f} : Pace{3, 16.0f};
   order.action = 4, order.close = false;
   order.move.look_elsewhere = false, order.move.speed = pace.speed, order.move.kmh = pace.kmh;
   order.move.target = place;
   go(order.move.target, way, kReach);
+  order.move.target = kept_out_of_goals(place, order.move.target, pitch);
 }
 
-int32_t style_at(float squared_to_ball, int32_t before) {
-  if (squared_to_ball <= (before >= 2 ? 16.0f : 36.0f)) return 1;
-  return squared_to_ball > (before >= 3 ? 49.0f : 81.0f) ? 3 : 2;
-}
+int32_t style_at(float squared_to_ball, int32_t before, bool deep) { return squared_to_ball > (before >= 3 ? 49.0f : 81.0f) + (deep ? 25.0f : 0.0f) ? 3 : 2; }
 
 }  // namespace pes::match

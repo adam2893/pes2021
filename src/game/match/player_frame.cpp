@@ -391,7 +391,7 @@ void go_on_or_not(const MatchState& state, int player, const PlayerCommand& comm
     who.slows_down = dribble_class(action.dribble.step, motion, situation(state, player, asked, traits, with_ball(match, state), setting), touch_frame(state, i, setting.animation, match.rate)) == kSlowsDown;
   if (goes_on_waiting(who, state.ball_path.published, match.rate)) {
     const bool only_runs = action.kind != kSkill && setting.animation.info.touches.of(motion.clip).empty();
-    ask_to_go_on(asked, motion.position, motion.way, only_runs || level(motion.position, state.ball.now.position) > kFar);
+    ask_to_go_on(asked, motion.position, motion.way, only_runs || level(motion.position, state.ball.now.position) > kFar, match.pitch);
   } else if (command.kicks() || command.tricks() || command.kind == CommandKind::keep) {
     asked.move.target = motion.position, asked.move.speed = 0, asked.move.kmh = 0;  // no way comes with it
   } else {
@@ -405,8 +405,10 @@ PlayerFrame command_player_frame(MatchState& state, int player, const PlayerComm
   const PlayerMovement& motion = state.motion[i];
   const Vec3 ball = state.ball.now.position;
   const Gaze& looks = state.gazes[i];
-  Commanded around{.place = motion.position, .in_view = looks.steps_kind == Gaze::place ? looks.steps_at : ball, .with_ball = state.control.owner == player};
-  around.style = style_at(level_squared(motion.position, ball), motion.memory.now.style);
+  Commanded around{.place = motion.position, .in_view = looks.steps_kind == Gaze::place ? looks.steps_at : ball, .with_ball = state.control.owner == player, .pitch = &match.pitch};
+  // A ball that a team mate has, or that is high in the air, counts as further away.
+  const bool mates = on_pitch(state.control.owner) && !around.with_ball && team_of(state.control.owner) == team_of(player), high = !on_pitch(state.control.owner) && ball.y > 3.0f;
+  around.style = style_at(level_squared(motion.position, ball) + (mates ? 25.0f : high ? 64.0f : 0.0f), motion.memory.now.style, side_of(player) * motion.position.x < 3.0f - match.pitch.penalty_area_x);
   PlayerOrder asked = order_from(command, around, state.commands[i]);
   bool missing = false;
   // 0x140933450: an order to kick waits until he can follow it, while the ball is his; the aim is taken anew in every frame.

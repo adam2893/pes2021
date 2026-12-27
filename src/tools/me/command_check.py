@@ -8,6 +8,8 @@ usage: command_check.py pads <library> <exe> <image> <ucrtbase.img> <runs> <seed
            the commands after a while, kicks and goes on
        command_check.py aims <library> <exe> <image> <ucrtbase.img> <player with the ball> <count> <seed> [<calls to write>]
            where a kick is to go: the original's 0x1409F8030 on made-up commands without a receiver, the player at made-up places
+       command_check.py borders <library> <exe> <image> <ucrtbase.img> <player> <count> <seed> [<calls to write>]
+           where he gets when he is sent into a goal or off the pitch: the original's 0x140516740 on made-up places
        command_check.py orders <library> <calls to write, or -> <traces of request_trace.py> ...
            the requests the movement rules got in the running game, against the port's orders for the same messages and places
        command_check.py traps <library> <exe> <image with a ball that comes> <ucrtbase.img> <player it comes to> <count> <seed> [<calls to write>]
@@ -38,6 +40,7 @@ from port_check import write_calls  # noqa: E402
 
 UNITS = {False: 0x14260E138, True: 0x14260E1D0}   # tables of the classes FreeMove and Dribble
 STEP, CLOSE, HISTORY = 0x1408AC500, 0x1408B7160, 0x140A64790
+KEEPS_OUT = 0x140516740
 NO_SKILL, SKILL_UNIT, SKILL_ORDER, USER_OF = 151, 0x1408B5400, 0x14094EA20, 0x14043B870
 MANAGER, MANAGER_SIZE, MESSAGE, TO_PITCH, REGISTRY = 0x1408B1CF0, 6144, 0, 0x1408ABB70, 0x1436F3DC8
 DIRECTION = 0x14046F230
@@ -388,6 +391,36 @@ def aims(library: str, exe: str, image: str, crt: str, player: str, count: str, 
     return compare(library, 'kick_orders', [frames], '<i3fi3ffif', '<6f', store, [ball, pitch, b''.join(path)], 4, 1e-4)
 
 
+def borders(library: str, exe: str, image: str, crt: str, player: str, count: str, seed: str, store: str | None = None) -> int:
+    m, who, r = MatchFrames(exe, image, crt), int(player), random.Random(int(seed))
+    m.messages[0] = struct.pack('<4BI', 0x34, 0, 0, 0, 90 | 127 << 9)
+
+    def cursor(e) -> None:
+        first = m.pointer(m.pointer(REGISTRY) + 384)
+        mine = next(first + 116 * i for i in range(24) if m.read(first + 116 * i + 13, 1)[0] == 0 and m.read(first + 116 * i + 32, 4)[0] <= 21)
+        m.write(mine + 32, struct.pack('<I', who))
+    m.on(0x1404294C0, cursor)
+    into_a_frame(m, KEEPS_OUT, lambda: struct.unpack('<i', m.read(m.reg('r8') + 4, 4))[0] == who)
+    maker, think, registry = m.reg('rcx'), m.reg('r8'), m.pointer(REGISTRY)
+    pesemu.STACK_SIZE //= 2                      # the calls start further down than the frame's own
+    print('phase of the match', m.read(m.pointer(registry + 624) + 4460, 1)[0], 'switches', m.read(think + 72, 1)[0], m.read(m.pointer(registry + 424) + 176, 1)[0])
+    pitch, his = m.read(m.pointer(registry + 10920), 72), m.pointer(registry + 40 * 0xBF + 40 * who) + 1372
+    at = m.synthetic('places', 32)
+    m.define(at, bytes(32), 'places', 'made-up places')
+    frames, seen = [], collections.Counter()
+    for _ in range(int(count)):
+        x, z = (r.uniform(-56, 56), r.uniform(-36, 36)) if r.random() < 0.3 else (r.choice((-1, 1)) * r.uniform(44, 56), r.uniform(-14, 14))
+        way, far = r.uniform(0, 2 * math.pi), r.choice((5.0, 5.0, r.uniform(0.5, 12)))
+        places = struct.pack('<6f', x, 0, z, x + far * math.sin(way), 0, z + far * math.cos(way))
+        m.write(his, places[:12]), m.write(at + 16, places[12:])
+        done = m.call(KEEPS_OUT, maker, at, think, at + 16, 0)
+        if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        frames.append((places, m.read(at, 12)))
+        seen['as asked' if frames[-1][1] == places[12:] else 'changed'] += 1
+    print(dict(seen))
+    return compare(library, 'borders', [frames], '<6f', '<3f', store, [pitch])
+
+
 TAKES, FINDS_TRAP, HOW, WHO = 0x1409F8220, 0x1409F8640, 0x1409F8A50, 0x140A62EA0
 TRAPS, TRAPPED = '<8i3f3ffif3ff6i', '<if5i'
 
@@ -469,4 +502,4 @@ def orders(library: str, store: str, *traces: str) -> int:
 
 if __name__ == '__main__':
     if len(sys.argv) < 4: sys.exit(__doc__)
-    sys.exit({'pads': pads, 'kicks': kicks, 'aims': aims, 'traps': traps, 'gestures': gestures, 'skills': skills, 'orders': orders}[sys.argv[1]](*sys.argv[2:]))
+    sys.exit({'pads': pads, 'kicks': kicks, 'aims': aims, 'traps': traps, 'gestures': gestures, 'skills': skills, 'borders': borders, 'orders': orders}[sys.argv[1]](*sys.argv[2:]))

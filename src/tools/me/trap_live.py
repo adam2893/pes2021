@@ -48,7 +48,7 @@ class Reader(Asked):
         for address in TOUCHES: m.on(address, lambda e: self.asked.update(touches=True) if m.reg('rdx') == action else None)
         # What follows in the same frame belongs to the action that takes over.
         def leaves(e) -> None:
-            if m.reg('rcx') == action: self.until_left = dict(self.asked, leaves=m.reg('rdx') & 0xffffffff)
+            if m.reg('rcx') == action: self.until_left = dict(self.asked, leaves=m.reg('rdx') & 0xffffffff, class_left_with=get(m.read(action, OBJECT), 9306, 'b'))
         self.until_left: dict | None = None
         m.on(0x1406EEBB0, leaves)
 
@@ -116,7 +116,9 @@ class TrapPlay(KickPlay):
         mine['meets'], begins, touch = struct.unpack_from('<3i', done[5], RESULT.size)
         mine['meets'] = mine['meets'] != 0
         theirs.setdefault('touches', False)
+        left_with = theirs.pop('class_left_with', None)
         of_the_body(theirs, mine, after, blocks[0])
+        if left_with is not None: theirs['speed class'] = left_with       # a dribble that begins in the same frame gives its own
         differs = {key: (theirs.get(key), mine.get(key)) for key in sorted(theirs.keys() | mine.keys()) if not alike(key, theirs.get(key), mine.get(key))}
         after_port = bytearray(done[0])
         if begins: after_port[9329] = touch

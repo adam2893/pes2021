@@ -86,7 +86,7 @@ int main(int argc, char**) {
         const uint32_t today = w.date;  // the awards are made on the day of the last match
         bool any = false;
         for (const auto& m : w.matches) if (m.reg == reg && (!any || pes::ml::date_before(w.date, m.date))) { w.date = m.date; any = true; }
-        const auto port = pes::ml::season_awards(w, t, reg);
+        const auto port = pes::ml::season_awards(w, t.competitions, reg);
         w.date = today;
         if (finished) { ++gates; gate_ok += game.empty() == port.empty(); if (verbose && game.empty() != port.empty()) std::printf("%d reg %d awards game %zu port %zu\n", n, reg, game.size(), port.size()); }
         if (game.empty()) continue;
@@ -102,7 +102,7 @@ int main(int argc, char**) {
     }
     if (w.monthly_eleven.reg >= 0) {
       w.date = w.monthly_eleven.date;
-      const auto port = pes::ml::month_eleven(w, t, w.monthly_eleven.reg);
+      const auto port = pes::ml::month_eleven(w, w.monthly_eleven.reg);
       ++months; months_ok += port == w.monthly_eleven.entries;
       if (verbose && port != w.monthly_eleven.entries)
         for (size_t i = 0; i < std::max(port.size(), w.monthly_eleven.entries.size()); ++i) {

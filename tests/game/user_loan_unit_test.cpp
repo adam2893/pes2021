@@ -305,7 +305,7 @@ int main() {
     Loan l;
     World w = loan_in_force(l);
     w.date = kLoanEnd;
-    CHECK(return_due_loans(w, t.rating) == 1);
+    CHECK(return_due_loans(w, t.development.rating) == 1);
     CHECK(C(w, l.pc) && C(w, l.pc)->status == 7 && in_roster(w, 1, kTarget) && !in_roster(w, 0, kTarget));
     station_daily_step(w.deals, w.date);
     CHECK(!C(w, l.pc) && C(w, l.tc));  // the loan TeamContract's own end is not read: it stays
@@ -315,7 +315,7 @@ int main() {
     World w = loan_in_force(l);
     for (Contract& c : w.deals.station.contracts) if (c.id == l.tc) c.buyout->byte_10 = 1;
     w.date = kLoanEnd;
-    return_due_loans(w, t.rating);
+    return_due_loans(w, t.development.rating);
     CHECK(C(w, l.pc) && C(w, l.pc)->status == 4);
   }
   std::printf(fails ? "user_loan_unit_test: FAILED (%d)\n" : "user_loan_unit_test: ok\n", fails);

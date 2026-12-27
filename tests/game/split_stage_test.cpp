@@ -71,13 +71,13 @@ int main(int argc, char** argv) {
     rng.s = {1u, 2u, 3u, 4u};
     std::vector<int> filed;
     if (e2e) {
-      filed = create_split_stage(w, tab, c.league, rng);
+      filed = create_split_stage(w, tab.competitions, c.league, rng);
     } else {
       const auto lists = split_stage_lists(w, c.league, game_order);
       size_t dealt = 0;
       for (const auto& [r, l] : lists) dealt += l.size();
       CHECK(dealt == game_order.size(), "%s: dealt %zu of the %zu clubs listed", c.dump, dealt, game_order.size());
-      filed = file_split_stage(w, tab, lists, rng);
+      filed = file_split_stage(w, tab.competitions, lists, rng);
     }
     CHECK(filed == c.children, "%s: filed %zu regulations", c.dump, filed.size());
     const auto ours = recs_of(w, c.children);

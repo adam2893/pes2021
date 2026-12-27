@@ -46,6 +46,7 @@
 
 #include "competition/standings.h"
 #include "ml/calendar.h"
+#include "ml/exhibition_sides.h"
 #include "ml/manager_automation.h"
 #include "ml/ml_day.h"
 #include "ml/objectives_cycle.h"
@@ -257,7 +258,7 @@ struct Snap {
   std::map<std::string, size_t> contract;  // club players of the active clubs by contract end: m<month>.y<year - date's year> (y9 = beyond), none
 };
 
-static int rating_of(const World& w, const MlTables& t, uint32_t idx) {
+static int rating_of(const World& w, const DevelopmentTables& t, uint32_t idx) {
   std::array<int32_t, pes::team::kGetters> g;
   std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
   return pes::team::player_rating(g, t.rating);
@@ -272,7 +273,7 @@ static std::set<uint32_t> competing_clubs(const World& w) {
   return s;
 }
 
-static Snap take(const World& w, const MlTables& t, const std::set<uint32_t>& active) {
+static Snap take(const World& w, const DevelopmentTables& t, const std::set<uint32_t>& active) {
   Snap s;
   s.date = w.date;
   s.slots = w.players.size();
@@ -509,7 +510,9 @@ static Inv check_counts(const World& w, const MlTables& t, const std::set<uint32
     if (done && m.home == m.away) ++c["record_home_equals_away"];
     if (teams) {
       const Team *h = w.team_of(m.home), *a = w.team_of(m.away);
-      if (h->roster.size() < 11 || a->roster.size() < 11) {
+      // The two exhibition sides hold a squad for the weeks around their match only (ml/exhibition_sides.h), so an empty one says nothing once it is played.
+      const auto short_side = [&](const Team& x) { return x.roster.size() < 11 && !(done && (x.handle >> 14 == kOldBoys || x.handle >> 14 == kWorldSelection)); };
+      if (short_side(*h) || short_side(*a)) {
         ++c[done ? "played_record_with_a_side_below_11_players" : "unplayed_record_with_a_side_below_11_players"];
         c["reg_" + std::to_string(m.reg) + (done ? "_played_side_below_11" : "_unplayed_side_below_11")]++;
       }
@@ -630,10 +633,10 @@ static void print_families(const char* label, const World& w) {
 // Per season (records dated inside the season window): records created, all played, winner decided. Families are by base regulation id
 // (children (k << 10) | base count with their base). The named continental ids are from the regulation table facts of the start dump
 // (see PES_AUDIT_REGINFO and the report); the domestic split uses the regulation row's type (1 league, 3 knockout), its parent and
-// MlTables::year_turn_regs (calendar-year regulations). A family is EXPECTED in a season when it had records in the first season
+// CompetitionTables::year_turn_regs (calendar-year regulations). A family is EXPECTED in a season when it had records in the first season
 // window (the dump's own season), except the World Cup families, which follow the calendar. (inferred: the audit's own rule)
 struct FamStat { size_t records = 0, played = 0, finals_missing = 0; std::set<int> regs; };
-static std::string family_of(const World& w, const MlTables& t, int base) {
+static std::string family_of(const World& w, const CompetitionTables& t, int base) {
   switch (base) {
     case 1: return "cwc";
     case 2: return "cl_qual";
@@ -662,7 +665,7 @@ static std::string family_of(const World& w, const MlTables& t, int base) {
 // year turn instead of at the season end (the model frees the old year's records at 1 January).
 static bool straddles(const std::string& f) { return f == "cal_league" || f == "cal_cup" || f == "cal_playoff" || f == "libertadores" || f == "afc"; }
 // treat_today: records dated that day with both clubs present count as played (the step that is about to run plays them).
-static std::map<std::string, FamStat> family_stats(const World& w, const MlTables& t, int64_t from, int64_t to, uint32_t treat_today = 0) {
+static std::map<std::string, FamStat> family_stats(const World& w, const CompetitionTables& t, int64_t from, int64_t to, uint32_t treat_today = 0) {
   std::map<std::string, FamStat> out;
   std::map<int, bool> final_done;  // base reg of type 3 -> a played final (round 0x35) exists
   for (const Match& m : w.matches) {
@@ -682,7 +685,7 @@ static std::map<std::string, FamStat> family_stats(const World& w, const MlTable
   return out;
 }
 // Emits <pfx>.fam.<name>.{expected,records,played,finals_missing,status} and <pfx>.fam.failures; returns the failure count.
-static size_t emit_families(const std::string& pfx, int season_end_year, bool calendar, const World& w, const MlTables& t, int64_t from, int64_t to,
+static size_t emit_families(const std::string& pfx, int season_end_year, bool calendar, const World& w, const CompetitionTables& t, int64_t from, int64_t to,
                             std::set<std::string>& expected_ever, uint32_t treat_today = 0) {
   static const char* const all[] = {"cwc", "cl_qual", "cl_groups", "cl_ko", "el_groups", "el_ko", "super_cup_eu", "libertadores", "afc", "world_cup", "world_cup_qual",
                                     "user_exhibition", "icc", "league", "cal_league", "cup", "cal_cup", "super_cup_natl", "playoff", "cal_playoff", "other"};
@@ -921,7 +924,7 @@ int audit_main() {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
   auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  tab.derbies = pes::platform::read_derbies(data);
+  tab.competitions.derbies = pes::platform::read_derbies(data);
   if (!tab.complete()) { std::printf("exe tables incomplete: audit cannot run\n"); return 1; }
 
   if (const char* refs = std::getenv("PES_AUDIT_REFS")) {  // list mode: snapshots of the game's own dumps
@@ -935,7 +938,7 @@ int audit_main() {
       const auto act = competing_clubs(g);
       S.user_handle = g.user_team() ? g.user_team()->handle : kInv;
       std::printf("== %s date %s day %d year %d, match records %zu\n", r.c_str(), ds(g.date).c_str(), g.day, g.year, g.matches.size());
-      const Snap gs = take(g, tab, act);
+      const Snap gs = take(g, tab.development, act);
       if (std::getenv("PES_AUDIT_SIZES"))  // per-club squad sizes of the dump: `SIZES <dump> <handle> <size> <tier>` (aggregate, no names)
         for (const Team& tm : g.teams) if (is_club(tm) && act.count(tm.handle)) std::printf("SIZES %s %u %zu %d\n", r.c_str(), tm.handle, tm.roster.size(), tm.tier);
       print_snap("game", gs);
@@ -1008,7 +1011,7 @@ int audit_main() {
     }
     char label[96];
     std::snprintf(label, sizeof label, "fresh:%u:0x%08X:%u:%d", club, seed, coach, level);
-    pes::platform::read_scout_countries(v, tab.scout);
+    pes::platform::read_scout_countries(v, tab.transfers.scout);
     AuditRun run{label, seasons, true, true};
     run.rng_state = c.rng.s;
     run.script = script_name;
@@ -1032,8 +1035,8 @@ int audit_main() {
     if (blk.empty()) { std::printf("scout fixture %s missing: the audit cannot run its baseline configuration\n", scout_rel.c_str()); return 1; }
     start.scout = pes::platform::load_scout_block(blk);
     const auto st = pes::platform::load_scout_edit_tables(raw);
-    tab.scout.country_region = st.country_region;
-    tab.scout.first_country_region = st.first_country_region;
+    tab.transfers.scout.country_region = st.country_region;
+    tab.transfers.scout.first_country_region = st.first_country_region;
   }
   return run_audit(std::move(start), tab, AuditRun{start_rel, seasons, idle, integrated});
 }
@@ -1050,8 +1053,8 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   std::printf("AUDIT start %s: date %s, day %d, %zu teams, %zu club teams competing, %zu players, %zu match records, user club policy: %s (%zu user team(s) in the dump), finance loaded %d\n",
               start_rel.c_str(), ds(w.date).c_str(), w.day, w.teams.size(), active.size(), w.players.size(), w.matches.size(), idle ? "idle (still the user club)" : "CPU (flag cleared)",
               user_teams, int(w.finance.loaded));
-  std::printf("tables: rating %d, dev %d, season_dev %d, regen %d, renewal %d, finance %d, player-event rows %d (hidden-fallback paths run when a table is missing)\n", int(tab.rating.complete()),
-              int(tab.dev.complete()), int(tab.season_dev.complete()), int(tab.regen.complete()), int(tab.renew.loaded), int(tab.finance.complete()), int(tab.pe.complete()));
+  std::printf("tables: rating %d, dev %d, season_dev %d, regen %d, renewal %d, finance %d, player-event rows %d (hidden-fallback paths run when a table is missing)\n", int(tab.development.rating.complete()),
+              int(tab.development.dev.complete()), int(tab.development.season_dev.complete()), int(tab.development.regen.complete()), int(tab.transfers.renew.loaded), int(tab.finance.complete()), int(tab.transfers.pe.complete()));
   if (std::getenv("PES_AUDIT_REGINFO")) {
     std::map<int, size_t> n;
     for (const Match& m : w.matches) ++n[m.reg >= 1024 ? m.reg & 0x3FF : m.reg];
@@ -1060,10 +1063,10 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   }
   mput("run.policy", run.events ? "integrated" : idle ? "idle" : "cpu");
   mput("run.start_dump", start_rel);
-  emit_snap("start", take(w, tab, active));
+  emit_snap("start", take(w, tab.development, active));
   S.run_mode = true;
   emit_inv("start", check(w, tab, active));
-  print_snap("start", take(w, tab, active));
+  print_snap("start", take(w, tab.development, active));
   print_inv("start", check(w, tab, active));
   print_families("start", w);
 
@@ -1152,7 +1155,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   Snap prev_oct;    // 1 October snapshot of the previous season
   bool have_end = false;
   std::map<int, bool> cp_done;  // checkpoint key (year * 100 + id)
-  struct SeasonCounters { size_t played = 0, playoffs = 0, groups = 0, kos = 0, lists = 0, euro = 0, builds = 0, cwc = 0, fills = 0, released = 0, ko_draws = 0, steps = 0, exhibition = 0; } sc;
+  struct SeasonCounters { size_t played = 0, playoffs = 0, groups = 0, kos = 0, lists = 0, euro = 0, builds = 0, cwc = 0, fills = 0, released = 0, ko_draws = 0, steps = 0; } sc;
   std::set<int> first_regs;
   Snap dec, feb;
   bool have_dec = false;
@@ -1178,7 +1181,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
   auto season_close = [&](int year) {
     // Called at 1 July `year`, before the switch: the season that ends.
     const int64_t j1 = day_number(make_date(year, 7, 1));
-    season_end = take(w, tab, active);
+    season_end = take(w, tab.development, active);
     end_world = w;
     have_end = true;
     std::printf("\n=== SEASON END %d (1 July %d, step %zu) ===\n", year - 1, year, steps);
@@ -1186,7 +1189,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
     const Inv c = check(w, tab, active, true);
     const std::string sp = "S" + std::to_string(year - 1) + ".end";
     emit_snap(sp, season_end);
-    emit_rows(sp + ".rt", pes::ml::rating_metrics::population(w, tab, &active));  // rating drift: population, bands, 22 to 28, starters
+    emit_rows(sp + ".rt", pes::ml::rating_metrics::population(w, tab.development, &active));  // rating drift: population, bands, 22 to 28, starters
     mput(sp + ".cap.min_free_slots", cap_min_free); cap_min_free = SIZE_MAX;
     S.ledger.step(w);
     for (const auto& kv : S.ledger.n) mput(sp + ".led." + kv.first, kv.second);
@@ -1202,7 +1205,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
     print_families("season end", w);
     note(c);
     const Comp cp = completion(w, j1 - 366, j1);
-    family_failures += emit_families(sp, year, false, w, tab, j1 - 366, j1, expected_families);
+    family_failures += emit_families(sp, year, false, w, tab.competitions, j1 - 366, j1, expected_families);
     mput(sp + ".window.records", cp.records); mput(sp + ".window.played", cp.played); mput(sp + ".window.unplayed", cp.unplayed);
     mput(sp + ".window.unfilled", cp.unfilled); mput(sp + ".window.undated", cp.undated); mput(sp + ".window.stale_unplayed", cp.stale);
     mput(sp + ".window.regs", cp.regs.size()); mput(sp + ".window.regs_incomplete", cp.regs_incomplete.size());
@@ -1219,7 +1222,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
     emit_mstat(sp + ".league_like", match_stats(w, j1 - 366, j1));
     mput(sp + ".ctr.steps", sc.steps); mput(sp + ".ctr.matches_played", sc.played); mput(sp + ".ctr.playoffs", sc.playoffs); mput(sp + ".ctr.group_stages", sc.groups);
     mput(sp + ".ctr.knockout_stages", sc.kos); mput(sp + ".ctr.ko_draws", sc.ko_draws); mput(sp + ".ctr.bracket_fills", sc.fills); mput(sp + ".ctr.next_lists", sc.lists); mput(sp + ".ctr.euro_next_lists", sc.euro);
-    mput(sp + ".ctr.continental_builds", sc.builds); mput(sp + ".ctr.cwc", sc.cwc); mput(sp + ".ctr.contracts_released", sc.released); mput(sp + ".ctr.exhibition_squads_filled", sc.exhibition);
+    mput(sp + ".ctr.continental_builds", sc.builds); mput(sp + ".ctr.cwc", sc.cwc); mput(sp + ".ctr.contracts_released", sc.released);
     std::printf("[season end] counters this season: steps %zu, matches played %zu, playoffs %zu, group stages %zu, knockout stages %zu, ko draws %zu, bracket fills %zu, next lists %zu, continental builds %zu, cwc %zu, contracts released %zu\n",
                 sc.steps, sc.played, sc.playoffs, sc.groups, sc.kos, sc.ko_draws, sc.fills, sc.lists, sc.builds, sc.cwc, sc.released);
     {
@@ -1303,19 +1306,19 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
         {
           // Rating drift (rating_metrics.h): the switch's retirees, regens and development by age against the 30 June world, the regens and the
           // development curve of the previous year, the population just after the switch.
-          emit_rows(bp + ".sw", pes::ml::rating_metrics::switch_flow(end_world, w, tab));
-          emit_rows(bp + ".jul1.rt", pes::ml::rating_metrics::population(w, tab, &active));
+          emit_rows(bp + ".sw", pes::ml::rating_metrics::switch_flow(end_world, w, tab.development));
+          emit_rows(bp + ".jul1.rt", pes::ml::rating_metrics::population(w, tab.development, &active));
           if (have_prev_post) {
-            emit_rows(bp + ".regen_year_later", pes::ml::rating_metrics::cohort_change(prev_post, end_world, prev_regens, tab, false));
-            emit_rows(bp + ".regen_year_post", pes::ml::rating_metrics::cohort_change(prev_post, w, prev_regens, tab, false));
-            emit_rows(bp + ".curve", pes::ml::rating_metrics::cohort_change(prev_post, w, pes::ml::rating_metrics::club_players(prev_post, &active), tab, true));
+            emit_rows(bp + ".regen_year_later", pes::ml::rating_metrics::cohort_change(prev_post, end_world, prev_regens, tab.development, false));
+            emit_rows(bp + ".regen_year_post", pes::ml::rating_metrics::cohort_change(prev_post, w, prev_regens, tab.development, false));
+            emit_rows(bp + ".curve", pes::ml::rating_metrics::cohort_change(prev_post, w, pes::ml::rating_metrics::club_players(prev_post, &active), tab.development, true));
           }
           prev_regens = pes::ml::rating_metrics::reset_records(end_world, w);
           prev_post = w;
           have_prev_post = true;
         }
         {
-          const Snap s1 = take(w, tab, active);  // right after the switch: contract years relative to its year, the free pool, rostered players
+          const Snap s1 = take(w, tab.development, active);  // right after the switch: contract years relative to its year, the free pool, rostered players
           for (const auto& kv : s1.contract) mput(bp + ".jul1.contract." + kv.first, kv.second);
           mput(bp + ".jul1.free_pool", s1.free_pool); mput(bp + ".jul1.rostered", s1.rostered);
         }
@@ -1371,7 +1374,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
         const int year = int(w.date & 0xFFFF);
         const int64_t today = day_number(w.date);
         const int64_t j1 = day_number(make_date(year + (today >= day_number(make_date(year, 7, 1)) ? 1 : 0), 7, 1));
-        const int64_t nx = next_stop_day(w, today);
+        const int64_t nx = next_stop_day(w, tab.competitions, today);
         if (std::getenv("PES_AUDIT_STEPTRACE")) {  // per-step divergence attribution: generator state and players below 100 stamina
           size_t low = 0, low_cpu = 0;
           for (const Team& tm : w.teams)
@@ -1428,7 +1431,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
         // Calendar-year families: the last step of the year plays today's records and then turns the year, which frees them.
         if (const int64_t step_to = nx > 0 && nx < j1 ? nx : j1; int(date_from_day_number(step_to) & 0xFFFF) > year && cal_checked_year != year) {
           cal_checked_year = year;
-          family_failures += emit_families("C" + std::to_string(year), year, true, w, tab, day_number(make_date(year, 1, 1)), day_number(make_date(year + 1, 1, 1)),
+          family_failures += emit_families("C" + std::to_string(year), year, true, w, tab.competitions, day_number(make_date(year, 1, 1)), day_number(make_date(year + 1, 1, 1)),
                                            expected_cal_families, w.date);
         }
         if (std::getenv("PES_AUDIT_FORCE_ABORT")) throw std::runtime_error("forced by PES_AUDIT_FORCE_ABORT");  // checks that an aborted run fails
@@ -1445,7 +1448,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
           cap_min_free = std::min(cap_min_free, w.players.size() - used);
         }
         sc.played += r.matches_played; sc.playoffs += r.playoffs_created; sc.groups += r.group_stages_created; sc.kos += r.knockouts_created;
-        sc.lists += r.next_lists_built; sc.builds += r.continental_builds; sc.cwc += r.cwc_created; sc.fills += r.bracket_fills; sc.released += r.contracts_released; sc.exhibition += r.exhibition_squads_filled;
+        sc.lists += r.next_lists_built; sc.builds += r.continental_builds; sc.cwc += r.cwc_created; sc.fills += r.bracket_fills; sc.released += r.contracts_released;
         sc.ko_draws += r.ko_draws; sc.euro += r.euro_lists_stored;
         for (int id : r.scenes.dismissals) {
           std::printf("DISMISSAL %s scene %d %s\n", ds(e.step_from).c_str(), id, opt.manager.carries_out_dismissal ? "carried out" : "reported only");
@@ -1456,7 +1459,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
           std::printf("NATION %s %u -> %u\n", ds(e.step_to).c_str(), nation_now, w.national_job), nation_now = w.national_job, ++post_events["nations"];
         if (std::getenv("PES_AUDIT_SCENES") && !r.scenes.shown.empty()) {
           for (int id : r.scenes.shown) std::printf("SCENE %s %d answer %u\n", ds(e.step_from).c_str(), id, w.scenes[size_t(id)].answer);
-          const OwnerEvaluation ev = owner_evaluation(w, tab);
+          const OwnerEvaluation ev = owner_evaluation(w, tab.finance);
           std::printf("AFTER %s objective %d state %d followers %u factor %d transfer %d wage %d\n", ds(e.step_to).c_str(), ev.key, ev.state, w.followers.total,
                       int(w.followers.point_factor), w.finance.transfer, w.finance.wage);
         }
@@ -1508,18 +1511,18 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
           fn();
         };
         cp(1, 10, 1, [&] {
-          const Snap oct = take(w, tab, active);
+          const Snap oct = take(w, tab.development, active);
           std::printf("\n--- 1 October %d (%s) ---\n", int(w.date & 0xFFFF), ds(w.date).c_str());
           print_snap("october", oct);
           const std::string op = "S" + std::to_string(int(w.date & 0xFFFF)) + ".oct";
           emit_snap(op, oct);
-          emit_rows(op + ".rt", pes::ml::rating_metrics::population(w, tab, &active));
+          emit_rows(op + ".rt", pes::ml::rating_metrics::population(w, tab.development, &active));
           if (have_end) emit_moves(op + ".moves", moves(season_end, oct));
-          if (have_end) emit_rows(op + ".tm", pes::ml::transfer_metrics::moves(end_world, w, tab));
-          if (have_end) emit_rows(op + ".tw", pes::ml::transfer_metrics::moves(start_world, w, tab));  // 1 July (after the switch) to 1 October
-          emit_rows(op + ".tp", pes::ml::transfer_metrics::profile(w, tab));
+          if (have_end) emit_rows(op + ".tm", pes::ml::transfer_metrics::moves(end_world, w, tab.development));
+          if (have_end) emit_rows(op + ".tw", pes::ml::transfer_metrics::moves(start_world, w, tab.development));  // 1 July (after the switch) to 1 October
+          emit_rows(op + ".tp", pes::ml::transfer_metrics::profile(w, tab.development));
           if (S.ledger.detail) emit_rows(op + ".pd", pes::ml::transfer_metrics::pool_detail(w, tab));
-          if (S.ledger.detail) emit_rows(op + ".ix", pes::ml::transfer_metrics::index_detail(w, tab));
+          if (S.ledger.detail) emit_rows(op + ".ix", pes::ml::transfer_metrics::index_detail(w, tab.development));
           mput(op + ".preseason_deals_driver", preseason_deals);
           if (have_end) print_moves("summer window (1 July step to October)", moves(season_end, oct));
           std::printf("[october] preseason deals counted from the driver: %zu (1 July to 31 August)\n", preseason_deals);
@@ -1538,7 +1541,7 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
           prev_oct = oct;
         });
         cp(2, 12, 20, [&] {
-          dec = take(w, tab, active);
+          dec = take(w, tab.development, active);
           dec_world = w;
           have_dec = true;
           // The next Libertadores and AFC lists as the 5 and 12 December builds see them (sizes needed: 28 groups, 8 playoff, 32 AFC): diagnostic for the continental builds.
@@ -1558,16 +1561,16 @@ int run_audit(World world, const MlTables& tab, const AuditRun& run) {  // `worl
           mput(dp + ".next_lib_groups", lib.groups.size()); mput(dp + ".next_lib_playoff", lib.playoff.size()); mput(dp + ".next_afc", afc.size());
         });
         cp(3, 2, 5, [&] {
-          feb = take(w, tab, active);
+          feb = take(w, tab.development, active);
           std::printf("\n--- 5 February %d (%s) ---\n", int(w.date & 0xFFFF), ds(w.date).c_str());
           print_snap("february", feb);
           const std::string fp = "S" + std::to_string(int(w.date & 0xFFFF) - 1) + ".feb";
           emit_snap(fp, feb);
           if (have_dec) emit_moves(fp + ".winter_moves", moves(dec, feb));
-          if (have_dec) emit_rows(fp + ".tm", pes::ml::transfer_metrics::moves(dec_world, w, tab));
-          emit_rows(fp + ".tp", pes::ml::transfer_metrics::profile(w, tab));
+          if (have_dec) emit_rows(fp + ".tm", pes::ml::transfer_metrics::moves(dec_world, w, tab.development));
+          emit_rows(fp + ".tp", pes::ml::transfer_metrics::profile(w, tab.development));
           if (S.ledger.detail) emit_rows(fp + ".pd", pes::ml::transfer_metrics::pool_detail(w, tab));
-          if (S.ledger.detail) emit_rows(fp + ".ix", pes::ml::transfer_metrics::index_detail(w, tab));
+          if (S.ledger.detail) emit_rows(fp + ".ix", pes::ml::transfer_metrics::index_detail(w, tab.development));
           if (have_dec) print_moves("winter window (20 December to 5 February)", moves(dec, feb));
           const Inv c = check(w, tab, active);
           emit_inv(fp, c);

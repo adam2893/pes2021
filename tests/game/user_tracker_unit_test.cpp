@@ -120,6 +120,18 @@ int main() {
     CHECK(b.world.deals.station.free_ids == (std::vector<uint16_t>{0, 2}));
     CHECK(reg(b.world.deals, 10, 1) == 0 && reg(b.world.deals, 11, 1) == 2 && reg(b.world.deals, 12, 1) == 3);
   }
+  // A released contract is dead for every round that named it, also once its number belongs to another contract (play test of 27 December
+  // 2026: settled talks with two rounds showed the name of the player of the next offer).
+  {
+    UserDeals d;
+    const uint16_t first = reg(d, 10, 1), last = reg(d, 10, 4), other = reg(d, 11, 1);
+    d.lists[0] = {{{neg({first, last})}}, {{neg({other})}}};
+    CHECK(slot_subject(d.station, d.lists[0][0]) == 10u);
+    CHECK(release_contract(d, first) && slot_subject(d.station, d.lists[0][0]) == 10u && reg(d, 12, 1) == first);
+    CHECK(slot_subject(d.station, d.lists[0][0]) == 10u && negotiation_identity(d.station, d.lists[0][0].negotiations[0])->id == last);
+    CHECK(slot_subject(d.station, d.lists[0][1]) == 11u && d.lists[0][1].negotiations[0].rounds[0].contract == other);
+    CHECK(close_slot(d, 0, 0, true, kToday) && find_contract(d.station, first) && !find_contract(d.station, last));  // the new contract stays
+  }
   // Slot closed: every round's contract, unique; now when the date is today or invalid, else deferred and fired on its date.
   {
     UserDeals d;

@@ -9959,7 +9959,7 @@ Windows only, ordinary code. Two decompilers and the assembly for everything cal
 - **After a match of today that decides a competition,** the whole squad of the winner or of the promoted club gains 1 to 10 by the kind of competition (table 0x1428E5020), the manager's club too. The port had two of these cases, for the manager's club, from two observations.
 - **After every match** (`MatchSim_PostMatchDraw`, 0x141508690) both squads are rolled, not only the manager's: played, 20 in 100: +1; not played, 30 (15 for a player the manager's club would need) in 100: -1. The port drew these numbers and dropped them. The squad meter moves with it, with a fault of the original kept: 0 - 1 becomes 100.
 - Not built: the second byte of a meter row for the manager's players on loan elsewhere; nothing the port has reads it.
-- Port: `src/game/ml/morale.{h,cpp}` on branch `s2-morale`; unit test `morale_unit`.
+- Port: `src/game/ml/morale.{h,cpp}`; unit test `morale_unit`.
 
 ### S1-A3, the two exhibition sides: the original's rules found (confirmed on captures)
 
@@ -9968,7 +9968,7 @@ Windows only, ordinary code. Two decompilers and the assembly for everything cal
 - **World Selection** (0x141573090): the best available player for each place, without the manager's club and without the holder of the cup. Picked on calendar event 0x37 (13 June), emptied on event 0x36 (25 April).
 - Evidence: test `exhibition_sides`. Old Boys: 23 of 23 players in the captured order in eight captures from six recorded sessions, with line-up and captain where the capture shows the moment of the pick (four). World Selection: 23 of 23 in order on the day of the pick in two recorded sessions; later captures differ by one to three players, because ratings and injuries have moved on.
 - Not known: the formation the World Selection takes with fewer than three centre forwards and wingers among its best eleven (preset 3 of 0x141523430, whose body lies in relocated code that was not read). Every capture shows the other one. The port reports the case and keeps the formation.
-- Port: `src/game/ml/exhibition_sides.{h,cpp}` on branch `s2-morale`.
+- Port: `src/game/ml/exhibition_sides.{h,cpp}`. The unread formation is register row S1-A7.
 
 ### S1-A2, the monthly settlement and the days a career stops at (read; equal under emulation; one capture decides)
 
@@ -9977,12 +9977,27 @@ Windows only, ordinary code. Two decompilers and the assembly for everything cal
   With the correction the port's rule equals the original function on 1,095 of 1,095 days (three dumps, every date of a year as today; `spec_ml_settings.py`, kind "turn").
 - **Where the game stops** (`Calendar_DaysToNextStop` 0x1415120D0, asked by `ML_DayDriver` after the day's matches): the first day from tomorrow that counts. The port's rule of 7 November 2026 was deduced from 59 logged steps (any match or event but five types). They differ on a few days a year: the game stops on 29 November (a season-event day; the port went from 28 November to 1 December) and has no stop for events alone on 12 February or 16 April.
   Captures: 281 pairs of neighbouring dumps; in 241 both rules name the next dump's day; probe 45 has a dump of **29 November 2021**, which only the original's rule names; in one the original's rule needs the day's results first (16 to 19 December); in 38 the dumps are further apart than one stop.
-- Consequence: with the old stops the settlement of November would be lost under the original's month rule, so the two belong together. They change the days of every career and with them every reference. Port: `day_counts`, `next_stop_day`, `run_day` on branch `s2-morale`; not merged before the user's approval.
+- Consequence: with the old stops the settlement of November would be lost under the original's month rule, so the two belong together. They change the days of every career and with them every reference. Port: `day_counts`, `next_stop_day`, `run_day`.
 
 ### S1-A4, the power function of the player's value (confirmed)
 
 - The call in `Finance_Player_Value` (0x141569090) and `Finance_Player_WageValue` goes through the thunk 0x1415A17CE and the slot 0x142530290 to `powf` of the Windows C library. The port has this function already, for the match (`math::crt_pow`, its SSE2 version).
 - The library also has an FMA3 version, which a processor of today may choose outside a match. For ratings of 30 to 100 and up to 30 years (156,271 inputs) both have to agree on all but 43: there the exact power lies halfway between two floats. `crt_pow` differs from exact rounding in 44 inputs, the Mac's own `powf` in 884 (`private-reference/s2e/powf_domain2.cpp`). Which of the two versions a career runs is not established.
+
+### The three rules together, measured (27 December 2026, joined branch `s2-morale2`)
+
+- **Against the captures** (`ml_consistency`, 99 pairs of dumps, 100 steps): morale of the manager's squad right within one point in 99 of 99 pairs (97 with the old rules); next stop 100 of 100 (99); players of the squad whose morale moved 308, in the game 307 (297). The squad meter, now kept day by day, is equal in 95 of 99; the four others lie in probe 47 (11 players).
+- **With the old rules the squad's morale never moved in a simulated career** (55.5 for five seasons): both rules, the rolls after a match and the fitted month rule, hung on the option `user_match_morale`, which only the comparisons with captures switch on (`ml_consistency`, `two_posts_replay`). No career ever had them, and S1's reports did not say so. Answers in scenes did change morale.
+- **Reference careers:** figures that differ from ag8 / fd9, by rule. Main 5,175 figures: morale 0, with the exhibition sides 2,228, with stops and settlement 2,870. Idle 5,205: 1,835 / 2,910 / 2,859. Career defaults 6,097: 3,028 / 3,060 / 3,291.
+- **Twenty seasons** under both rule sets: no family failure; mean rating of the world apart by at most 0.17, goals per match by at most 0.06.
+- **The automatic manager's squad** falls below 18 from October 2024 (old rules: 2038): he never rotates, so the reserves reach morale 0, and the renewal score, which reads morale, lets 17 of them decline. Accepted limit of a manager who signs nobody (session 145).
+- **Wage budget of the reference career** 984,340 instead of 1,134,497 after the first season: the club finished lower and missed the owner's reward of 130,000 on 28 June 2021 (step traces). Twelve settlements a season under both rule sets. Ten careers of two seasons with other seeds under each rule set: 974,300 against 996,900 after the first season (mean of the paired differences -22,600, standard deviation 54,400), 1,066,000 against 1,104,000 after the second (-37,900, 65,300); no clear difference. In these the automatic manager gets 9 refusals out of 19 renewals (old rules: none).
+- **Full pass s149j on the joined branch (025d838):** 212 of 212 tests, every reload equal, no family failure; its main, idle and default careers equal the measurement above byte for byte. All references differ, as expected; nothing is promoted.
+- **The other seven reference careers,** all three rules together (changed and new figures of the old reference's number): mixed and mixed_retry 3,329 of 6,263 each, loan_buy 3,289 of 6,229, every 3,245 of 6,093, every7 3,258 of 6,087, dism 3,290 of 6,098, dism7 3,300 of 6,097 (`private-reference/s2e/count_diffs.py`, which repeats the figures by rule above). By rule they were not measured.
+- **First step at which a career leaves its old course, by rule** (`first_step.py`, step traces). Morale: main never, career defaults 26 May 2021; the squad's morale itself moves from 2 August 2020, with draws the port made and dropped before. Exhibition sides: main 13 June 2021, the day the World Selection is picked; career defaults 14 March 2021. Stops: main 16 April 2021 (no stop there any more), career defaults 29 November 2020 (a new stop). Both dates are those the rule names.
+- **The audit changed with the exhibition sides:** the counter of filled exhibition squads is gone, and a side that has left after its match is no longer counted as one with too few players. Of the error counters two rise: the manager's squad below 18 (above) and, up in some careers and down in others, players whose contract names another club than the one they play for (`owner_field_not_current_club`).
+- **Approved on 27 December 2026:** the results of s149j are the references ag9, fd10, ia2ag9 and mp3; ag8, fd9, ia2ag8 and mp2 stay. The order of the draws after the manager's own match stays open (register S1-A8).
+- The commit b41d9d1 of the earlier branch `s2-morale` does not build the audit (an include is missing); the joined branch does.
 
 ### Coverage
 
@@ -9996,3 +10011,53 @@ Windows only, ordinary code. Two decompilers and the assembly for everything cal
 - **The match-engine session confirms the shape for a whole match, by reading only** (27 December 2026); its eight additions are in: added time, finished or broken off, kind and place of a goal, rules for the shoot-out and the sum of the goals, length, level, substitutions; tactics are named as missing. A broken-off match and a list of goals that does not add up are refused (`store_report`).
 - **Not checked:** no match has been played through it; the match engine plays whole matches from its slice E on.
 - **Cross-platform note:** no reading of the executable in this part, so no PS4 mapping was tried.
+
+## 2026-12-27 (session 149): S2 package C, second part: tables by owner, formats of competitions, one owner for each part of the state (Track C)
+
+- **The game's tables are split by owner** (`src/game/ml/ml_tables.h`): competitions, development of players, transfers, finance, scenes, texts. A function takes the part it needs: declarations and definitions that take the whole object fell from 423 to 226, in 76 files instead of 102. The day step, the two season switches and the builds keep it.
+- **A competition's dates stand behind one description** (`CompetitionFormat`: date case, lists of round dates, rounds left out by small leagues, the list its builder takes). 175 competitions have an entry; 17 separate date lists and two tables of date cases are gone. The former lists, read again from the program file, equal the new description entry by entry (0 of 17 differ). A competition that the original does not have can get its dates by an entry; none is built. Limits: `CompetitionTables::complete()` still asks for exactly the 175 of the original, and the pairings and the number of clubs come from the regulation row in the save, not from this description.
+- **The original's packed regulation row is read by name** (`World::RegWords`: division, legs, clubs, who may enter); the rules for a match's legs exist once (`detail::set_rules`).
+- **One writer for each part of the state:** date, money, the manager's posts and the club ranking are written in one place each. `src/tools/check_owners.py` (test `career_owners`) names the owner of each of the 68 parts of the World and reports every other writer: 0. Parts with several owners stand there with the reason: a player's record, for example, is changed by moves, by the day, by the two switches and by the manager's orders. Limit: the script reads the source text; a write through a reference taken before is not seen.
+- **No rule changed.** Evidence: the full pass named in `docs/verification-log.tsv` for this part, equal to every reference.
+- **Cross-platform note:** no reading of the executable in this part, so no PS4 mapping was tried.
+
+## 2026-12-27 (session 149): S2 package B: the play test of a person, its findings and two repairs of the engine (Tracks B and C)
+
+A career by typed commands from 1 January to 1 July 2020, played by the project owner with the build `s2b-playtest`. Every finding was repeated from the session's own log, then compared with the original. The table of all findings with their classes is in `docs/playtests.md`; saves, logs and the build are kept (`private-reference/s2b/playtest-evidence-20261227`).
+
+### One player, one set of talks
+
+- **Fault:** two loans of the same player ran side by side and both were carried out: he stood in the squad twice, two fees were paid, two notices came. Packages C, D and E do not touch it: master repeats it.
+- **The original never lets the second offer begin.** `UI_PlayerMenu_DropOfferItems` (0x140C73EA0) takes the offers (items 7 to 10 and 22) out of a player's menu when talks of list 0 are about him, whatever their state, when he is an exchange player of the last two rounds, when the talks ended today and the message about it is still there (`UserClub_NegotiationAlive` 0x140EE7440 = 7), when the first window is closed to transfers, when he is moving (record +0x13C bits 4-5), or from 45 years on. The settlement has no check of its own: it trusts the menu. (static, probable)
+- The menus around it: `UI_SaleTalks_BuildItems` (0x140B52DA0) offers nothing about a player whose purchase is agreed; `UI_PlayerList_OnChoose` (0x140C7AFD0, kind 11) turns down exchange players who retire, are moving, or are in other offers or open talks. The name of the second one was too narrow (skill training is one of its kinds) and is corrected.
+- **Repair:** `not_offered` in `src/game/ml/user_precheck.cpp`, asked by `run_validated_command` before the original's own pre-check, so every way of giving commands has it. Beside the menu's rule it refuses what the original's settlement could not carry out properly: an answer about a player whose move is agreed or done, an exchange player who has left, and a purchase beside a registered loan contract of the same two clubs. `exchange_refused` in `user_offer.cpp` follows the exchange list.
+- **Test:** `one_player_once` in `user_commands_unit_test` goes through loan and loan, purchase and purchase, loan and purchase in both orders, on a deadline day and with a move on 1 July, exchange players, and two bids for a player of one's own: one entry in the squad, one fee, one notice, refusals change nothing. With the rule taken out it fails at 50 places.
+
+### Players without a club could not be signed (found while repeating the test)
+
+- The club's part of an offer to a player without a club stayed without an answer in the port, so the talks lapsed. The original computes a chance there too: `ComAgent_ClubAcceptBase` (0x140F7EB40) with its terms (0x140F7CC70, 0x140F7D4D0, 0x140F7C100, 0x140F7C310) counts nothing for the missing club, and the fixed weight for a player in no plan. Ported in `club_accept_base`. (static, probable)
+
+### Numbers of released contracts (found while trying the repair)
+
+- **Fault:** a contract's number is given again as soon as it is free. Talks settled today still held the number of their first round, whose contract had been released; the next offer got that number, and the settled talks took the new player's contract for theirs. They showed his name, and closing them on the next day would have released his offer.
+- In the original a round holds a weak handle, which is dead once the contract is gone (`ContractStation_Unregister` 0x140F58730; `Negotiation_CollectContractIds` 0x140F779B0 skips dead ones). `release_contract` now clears the number in the rounds. The deferred list of `ContractStation_OnSlotClosed` (0x140F584A0) holds plain numbers in the original too and stays as it is.
+- **Test:** `user_tracker_unit_test`, two failures before the repair.
+
+### What the test found that is right
+
+- **A renewal that waits is accepted by itself** when the window closes (`UserClubTracker_AcceptRenewals` 0x140F04540, static). The program now says so on that day.
+- **A loan takes nothing from the salary budget**; the owner's club pays on. **Money on 1 July:** the month's income of the squad goes to the transfer budget, the followers' daily income to the salary budget; the lists of competitions and transfers begin anew (captured, probe 42).
+- **A well-known forward without a club:** his only row in the installed `PlayerAssignment.bin` is a national team; 776 of 18,452 players have no row at all.
+- **The club's last place** is chance, not a bias: 22 half seasons with other seeds give the manager's club 1.29 points a match with a squad of rating 72 (standard error 0.05), and other clubs of that rating 1.29 (0.04).
+
+### Gate receipts are missing (open, register S2-P2)
+
+- In a created career every match of the manager earns no gate: the port has the shares (`gate_receipt`) but not the number of spectators, which only captures supply. `docs/md1-plan.md` said otherwise and is corrected.
+- **Read:** `Match_ExpectedAttendance` (0x14154DA50): 5200 x max(63, team rating) - 322400 spectators; the home side counts 80 % of it, the visitors 20 %, at a neutral ground each a half; the manager's club at home adds a tenth of its followers; each part is capped by the same share of the ground's capacity (`Stadium_GetField` 0x1414E08B0, field 6; 90,000 without a ground). `Finance_UserGateReceipts` (0x14133DFC0) books the whole gate and the bonus in the competition's entry and the manager's share in the pending income. (static, probable)
+- Building it changes the money of every career with a manager, and so every reference; it is done apart from these repairs and put to the project owner with figures.
+
+### Checks and coverage
+
+- The scripted careers `mixed` and `loan_buy` equal ia2ag9 byte for byte with all repairs. The audit's scripted manager makes a few offers in each run that the menu's rule refuses; he keeps making them until the references change (register S2-P1), because with the rule he takes another course.
+- A comparison made without `PES_AUDIT_AGENTS=1`, which the full pass sets for these careers, differs for the unchanged master too; the first differences seen in this work were that and nothing else.
+- **Cross-platform note:** Windows is the clearer source here, since the port's names and callers exist there. `ps4ref.py win` has no pair for 0x140EF5DD0, 0x140EE7440, 0x140C77C70, 0x140EE61B0, 0x14154DA50 and 0x1415251E0; none was searched for by hand, as the bodies read are complete.

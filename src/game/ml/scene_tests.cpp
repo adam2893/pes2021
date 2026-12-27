@@ -45,9 +45,9 @@ struct Context : ObjectiveContext {
 
 bool event_today(const Context& c, int type) { return calendar_has_event(c.w, type, c.today); }
 bool league_in(const Context& c, int period) { return c.league_words && period_of(*c.league_words) == period; }
-uint32_t division(const Context& c) { return c.league_words ? c.league_words->w304 >> 30 : 0; }  // 1 the top division, 2 the second
+uint32_t division(const Context& c) { return c.league_words ? c.league_words->division() : 0; }  // 1 the top division, 2 the second
 bool has_division_below(const Context& c) { return c.league_words && c.league_words->below != -1; }
-uint32_t team_count(const Context& c) { return c.league_words ? c.league_words->w308 >> 16 & 0x7F : 0; }
+uint32_t team_count(const Context& c) { return c.league_words ? c.league_words->live_teams() : 0; }
 
 int rank_byte(const Context& c, uint32_t team) { return scout::ranking_byte(c.w, team); }
 // 0x140F43E50: the club-ranking byte in four bands, 0 the best.
@@ -88,13 +88,13 @@ uint32_t played_of(const World& w, int reg, uint32_t team) {
 // are stored.
 uint32_t matches_left(const World& w, int reg, uint32_t team) {
   const World::RegWords* r = reg_of(w, reg);
-  const uint32_t n = r ? r->w308 >> 16 & 0x7F : 0;
-  if (!r || !(r->w304 >> 8 & 1) || n == 0) return 0;
-  return (r->w308 >> 29) * (n - 1) - played_of(w, reg, team);
+  const uint32_t n = r ? r->live_teams() : 0;
+  if (!r || !r->may_enter() || n == 0) return 0;
+  return r->legs() * (n - 1) - played_of(w, reg, team);
 }
 // 0x14218E550: one of the last places, as many as the league relegates.
 bool in_last_places(const Context& c) {
-  const auto* row = c.t.kickoff.find(c.league);
+  const auto* row = c.t.competitions.kickoff.find(c.league);
   const auto table = reg_table(c.w, c.league);
   const size_t n = row ? size_t(std::max(row->relegated, 0)) : 0;
   for (size_t k = 0; k < n && k < table.size(); ++k)
@@ -147,7 +147,7 @@ bool any_cup_alive(const Context& c, SceneOutcome& o) {
 
 // 0x1415411E0: the clubs a league promotes without its play-offs (the period-4 regulations of its country); -1 when it promotes none.
 uint32_t promoted_directly(const Context& c) {
-  const auto* row = c.t.kickoff.find(c.league);
+  const auto* row = c.t.competitions.kickoff.find(c.league);
   if (!row || row->promoted == 0 || !c.league_words) return kNone;
   uint32_t n = uint32_t(row->promoted);
   for (const auto& [id, teams] : c.w.regs)
@@ -158,7 +158,7 @@ bool has_promotion_playoff(const Context& c) { return country_regulation(c.w, c.
 // 0x14218EE20: the size of the upper half of a split league (the period-13 regulation's +0x30C bits 0-6); -1 without one.
 uint32_t upper_half_size(const Context& c) {
   const World::RegWords* r = reg_of(c.w, country_regulation(c.w, c.league, 13));
-  return r ? r->w30c & 0x7F : kNone;
+  return r ? r->places() : kNone;
 }
 
 // OwnerObjective key of the first active record (0x140FB6AB0): the season objective the manager has now.
@@ -180,7 +180,7 @@ uint32_t continental_place(const Context& c) {
   const int conf = detail::confederation(c), kind = conf == 0 ? 1 : conf == 1 ? 4 : conf == 2 ? 7 : -1;
   uint32_t best = kNone;
   if (kind < 0 || division(c) != 1 || !is_league_type(period_of(*c.league_words))) return best;
-  for (const auto& s : c.t.qual_slots)
+  for (const auto& s : c.t.competitions.qual_slots)
     if (s.reg == c.league && s.kind == kind && s.pos >= 13 && s.pos <= 40 && (best == kNone || best < uint32_t(s.pos - 12))) best = uint32_t(s.pos - 12);
   return best;
 }
@@ -276,7 +276,7 @@ struct Season {
 };
 Season season_of(const Context& c, uint32_t team) {
   const int y = date_year(c.today);
-  if (!icc_eligible(c.w, c.t, team)) return {make_date(y, 1, 1), make_date(y, 12, 31)};
+  if (!icc_eligible(c.w, c.t.competitions, team)) return {make_date(y, 1, 1), make_date(y, 12, 31)};
   const int start = date_before(c.today, make_date(y, 7, 1)) ? y - 1 : y;
   return {make_date(start, 7, 1), make_date(start + 1, 6, 30)};
 }
@@ -344,7 +344,7 @@ bool season_objective(const Context& c, int id, SceneOutcome& o) {
 bool mid_season(const Context& c, int id, SceneOutcome& o) {
   if (!event_today(c, 6)) return false;
   if (id == 28) return true;
-  const OwnerEvaluation e = owner_evaluation(c.w, c.t);
+  const OwnerEvaluation e = owner_evaluation(c.w, c.t.finance);
   const int key = e.key;
   const auto last_or_place = [&](uint32_t last) {  // the place a changed objective asks for: just above the last ones, else today's
     const size_t rows = reg_table(c.w, c.league).size();
@@ -380,7 +380,7 @@ bool mid_season(const Context& c, int id, SceneOutcome& o) {
     case 23: return key == 8 && league_in(c, 11) && projected(c, Versus::Above, upper_half_size(c), 3);
     case 24: return key == 7;
     case 25: {
-      const auto* row = c.t.kickoff.find(c.league);
+      const auto* row = c.t.competitions.kickoff.find(c.league);
       return key == 10 && division(c) == 1 && has_division_below(c) &&
              projected(c, Versus::Above, team_count(c) - uint32_t(row ? row->relegated : 0), 0);
     }
@@ -397,7 +397,7 @@ bool mid_season(const Context& c, int id, SceneOutcome& o) {
 bool season_end(const Context& c, int id, SceneOutcome&) {
   if (!event_today(c, 0x20)) return false;
   if (shown_in(c, 2).r.objective_changed != (id == 30 || id >= 32)) return false;
-  const OwnerEvaluation e = owner_evaluation(c.w, c.t);
+  const OwnerEvaluation e = owner_evaluation(c.w, c.t.finance);
   switch (id) {
     case 29:
     case 30: return e.state == OwnerObjective::Achieved;
@@ -455,7 +455,7 @@ int continental_groups(const Context& c) {
 bool post_at_risk(const Context& c, int id, SceneOutcome& o) {
   if (id >= 152) {
     if (!two_weeks_before_winter(c)) return false;
-    const OwnerEvaluation e = owner_evaluation(c.w, c.t);
+    const OwnerEvaluation e = owner_evaluation(c.w, c.t.finance);
     if (id == 153) return e.key == 5 && place(c) > uint32_t(e.target) + 5;
     constexpr int kOutInTheGroup = 10;
     const int groups = e.key == 3 ? continental_groups(c) : -1;
@@ -487,7 +487,7 @@ bool tournament_start(const Context& c, int id, SceneOutcome& o) {
   for (size_t k = 0; k < t->roster.size(); ++k) {
     const uint32_t p = t->roster[k];
     if (starts(*t, k) || (c.w.players[p].age <= 21) != (id == 34)) continue;
-    const std::array<int, 3> key{player_class(c.w, p), detail::rating_of(c.w, p, c.t), c.w.players[p].age};
+    const std::array<int, 3> key{player_class(c.w, p), detail::rating_of(c.w, p, c.t.development), c.w.players[p].age};
     if (best == kNone || key > best_key) best = p, best_key = key;
   }
   if (best == kNone) return false;
@@ -502,7 +502,7 @@ bool tournament_end(const Context& c, int id, SceneOutcome& o) {
   int reg = 105;
   while (reg <= 107 && !detail::lists_club(c, reg)) ++reg;
   if (id == 40 || reg > 107 || !regulation_complete(c.w, reg)) return false;
-  const auto& dates = reg == 106 ? c.t.xmas_dates : c.t.icc_dates;
+  const auto& dates = reg == 106 ? c.t.competitions.rounds(106) : c.t.competitions.rounds(105);
   if (dates.empty() || day_of_year(c.w.duty_from) > dates.back().day || c.w.day <= dates.back().day) return false;
   const uint64_t player = shown_before(c, id).r.player;
   if (no_player(player)) return false;
@@ -600,8 +600,8 @@ bool rotation(const Context& c, int id, SceneOutcome& o) {
   const int64_t today = day_number(c.today);
   const auto soon = [&](const Match& m) { const int64_t d = has_date(m.date) ? day_number(m.date) - today : 0; return d >= 1 && d <= 7 && plays(m, c.club); };
   if (std::count_if(c.w.matches.begin(), c.w.matches.end(), soon) < 2) return false;  // 0x141585DD0
-  const int own = team_rating_value(c.w, c.t, *t), other = team_rating_value(c.w, c.t, *opponent);
-  const bool derby = pes::competition::get_relation(c.t.derbies, c.club, opponent->handle).has_value();
+  const int own = team_rating_value(c.w, c.t.development, *t), other = team_rating_value(c.w, c.t.development, *opponent);
+  const bool derby = pes::competition::get_relation(c.t.competitions.derbies, c.club, opponent->handle).has_value();
   const auto available = [&](uint32_t p) { return c.w.players[p].days_out == 0; };
   uint32_t best = kNone;
   if (id == 60) {  // against an equal or a rival: the best of those who have played less than the eleven most used
@@ -614,7 +614,7 @@ bool rotation(const Context& c, int id, SceneOutcome& o) {
     for (size_t k = 11; k < order.size(); ++k) {
       const uint32_t p = squad[order[k]];
       if (goalkeeper(c.w, p) || !available(p)) continue;
-      if (best == kNone || detail::rating_of(c.w, p, c.t) > detail::rating_of(c.w, best, c.t)) best = p;
+      if (best == kNone || detail::rating_of(c.w, p, c.t.development) > detail::rating_of(c.w, best, c.t.development)) best = p;
     }
     if (best == kNone) return false;
     o.record.players[0] = o.record.player = ref_of(c.w, best);
@@ -628,7 +628,7 @@ bool rotation(const Context& c, int id, SceneOutcome& o) {
     const int age = c.w.players[p].age;
     if (id == 59 && age < 22) return false;
     if ((id == 58 && age > 21) || !available(p)) continue;
-    if (best == kNone || (id == 58 ? detail::rating_of(c.w, p, c.t) > detail::rating_of(c.w, best, c.t) : age < c.w.players[best].age)) best = p;
+    if (best == kNone || (id == 58 ? detail::rating_of(c.w, p, c.t.development) > detail::rating_of(c.w, best, c.t.development) : age < c.w.players[best].age)) best = p;
   }
   if (best == kNone) return false;
   o.record.players[0] = o.record.player = ref_of(c.w, best);
@@ -649,7 +649,7 @@ bool earlier_this_season(const Context& c, const Match& m) {
 // 0x142198460: how the club's last league derby against `rival` before today ended for it, back to the season's first day (event 1); 3 none.
 int last_derby(const Context& c, uint32_t rival) {
   const Match* last = nullptr;
-  if (!pes::competition::get_relation(c.t.derbies, c.club, rival)) return 3;
+  if (!pes::competition::get_relation(c.t.competitions.derbies, c.club, rival)) return 3;
   for (const Match& m : c.w.matches) {
     const World::RegWords* r = reg_of(c.w, m.reg);
     if (!plays(m, c.club) || !plays(m, rival) || !r || !is_league_type(period_of(*r)) || !earlier_this_season(c, m)) continue;
@@ -683,7 +683,7 @@ struct DerbyAhead {
 };
 DerbyAhead derby_ahead(const Context& c, uint32_t rival, bool league_only) {
   DerbyAhead out;
-  const bool derby = pes::competition::get_relation(c.t.derbies, c.club, rival).has_value();
+  const bool derby = pes::competition::get_relation(c.t.competitions.derbies, c.club, rival).has_value();
   for (const Match* m : matches_ahead(c)) {
     const bool league = league_record(c.w, *m);
     if (league && derby && plays(*m, rival)) return {out.matches, m->date};
@@ -698,9 +698,9 @@ uint32_t derby_rival(const Context& c) {
   for (const Match* m : matches_ahead(c)) {
     const uint32_t other = other_side(*m, c.club);
     const Team* t = c.w.team_of(other);
-    if (!league_record(c.w, *m) || !t || !pes::competition::get_relation(c.t.derbies, c.club, other)) continue;
-    if (pes::competition::rival_eligible(c.t.rivals, c.club, other)) return other;
-    if (const int r = team_rating_value(c.w, c.t, *t); r > best_rating) best = other, best_rating = r;
+    if (!league_record(c.w, *m) || !t || !pes::competition::get_relation(c.t.competitions.derbies, c.club, other)) continue;
+    if (pes::competition::rival_eligible(c.t.competitions.rivals, c.club, other)) return other;
+    if (const int r = team_rating_value(c.w, c.t.development, *t); r > best_rating) best = other, best_rating = r;
   }
   return best;
 }
@@ -745,7 +745,7 @@ bool derby_day(const Context& c, int id, SceneOutcome& o) {
       const Team* rival = c.w.team_of(first.r.teams[0]);
       for (size_t k = 0; rival && opponent_today(c) == rival->handle && k < rival->roster.size(); ++k)
         if (starts(*rival, k) && !goalkeeper(c.w, rival->roster[k])) eleven.push_back(rival->roster[k]);
-      std::stable_sort(eleven.begin(), eleven.end(), [&](uint32_t a, uint32_t b) { return detail::rating_of(c.w, a, c.t) > detail::rating_of(c.w, b, c.t); });
+      std::stable_sort(eleven.begin(), eleven.end(), [&](uint32_t a, uint32_t b) { return detail::rating_of(c.w, a, c.t.development) > detail::rating_of(c.w, b, c.t.development); });
       name_players(o, c.w, eleven);
       break;
     }
@@ -760,7 +760,7 @@ bool derby_day(const Context& c, int id, SceneOutcome& o) {
 
 // 0x1421A0600: the club's league keeps its teams for a season of two rounds, and the derby has been played once.
 bool second_derby_ahead(const Context& c, uint32_t rival) {
-  return c.league_words && is_first_league_period(period_of(*c.league_words)) && c.league_words->w308 >> 29 == 2 && last_derby(c, rival) != 3;
+  return c.league_words && is_first_league_period(period_of(*c.league_words)) && c.league_words->legs() == 2 && last_derby(c, rival) != 3;
 }
 // 0x1421A06D0: the leader's lead is smaller than the number of matches the club has left.
 bool can_catch_leader(const Context& c, uint32_t team, int reg) {
@@ -936,7 +936,7 @@ bool title_race(const Context& c, int id, SceneOutcome& o) {
 
 constexpr int kFinal = 53, kSemiFinal = 52;
 
-bool rivals(const Context& c, uint32_t other) { return pes::competition::rival_eligible(c.t.rivals, c.club, other); }
+bool rivals(const Context& c, uint32_t other) { return pes::competition::rival_eligible(c.t.competitions.rivals, c.club, other); }
 
 // The club's league matches against rivals, latest first, as the conditions meet them: walking back through its day table (by day of the year) from
 // today to the season's first day. In a league that runs with the calendar year that takes the matches still to come after 1 July for earlier ones.
@@ -987,7 +987,7 @@ bool locker_room(const Context& c, int id, SceneOutcome& o) {
     case 167:
     case 168: {  // a continental final after the league, with the title or without it
       if (c.match.round != kFinal || (c.match.state != 1 && c.match.state != 2) || period != 22 || conf_of(*r) != 1) return false;
-      const int key = owner_evaluation(c.w, c.t).key;
+      const int key = owner_evaluation(c.w, c.t.finance).key;
       if (key < 1 || key > 3 || !regulation_complete(c.w, c.league)) return false;
       const auto table = reg_table(c.w, c.league);
       if ((!table.empty() && table.front().team == c.club) != (id == 167)) return false;
@@ -995,7 +995,7 @@ bool locker_room(const Context& c, int id, SceneOutcome& o) {
       return true;
     }
     default: {  // 175-177: the second league match against a rival, by the first one
-      if (period != 1 || r->w308 >> 29 != 2 || !rivals(c, opponent)) return false;
+      if (period != 1 || r->legs() != 2 || !rivals(c, opponent)) return false;
       const auto met = earlier_rival_matches(c);
       const auto before = std::find_if(met.begin(), met.end(), [&](const Match* m) { return plays(*m, opponent); });
       if (before == met.end() || outcome_for(**before, c.club) != (id == 175 ? 1 : id == 176 ? 0 : 2)) return false;
@@ -1033,7 +1033,7 @@ bool other_scene(const Context& c, int id, SceneOutcome& o) {
   if (id == 203) {  // the yearly friendly: the best of the players whose +0x13C bit 26 is set
     uint32_t best = kNone;
     for (uint32_t p : own && c.match.reg == 103 ? own->roster : std::vector<uint32_t>{})
-      if ((c.w.players[p].w13c >> 26 & 1) != 0 && (best == kNone || detail::rating_of(c.w, p, c.t) > detail::rating_of(c.w, best, c.t))) best = p;
+      if ((c.w.players[p].w13c >> 26 & 1) != 0 && (best == kNone || detail::rating_of(c.w, p, c.t.development) > detail::rating_of(c.w, best, c.t.development))) best = p;
     if (best == kNone) return false;
     o.record.player = o.record.players[0] = ref_of(c.w, best);
     return true;
@@ -1052,7 +1052,7 @@ bool other_scene(const Context& c, int id, SceneOutcome& o) {
     uint32_t best = kNone;
     for (size_t k = 0; t && k < t->roster.size(); ++k) {
       const uint32_t p = t->roster[k];
-      if (starts(*t, k) && c.w.players[p].days_out == 0 && (best == kNone || detail::rating_of(c.w, p, c.t) > detail::rating_of(c.w, best, c.t))) best = p;
+      if (starts(*t, k) && c.w.players[p].days_out == 0 && (best == kNone || detail::rating_of(c.w, p, c.t.development) > detail::rating_of(c.w, best, c.t.development))) best = p;
     }
     if (best != kNone) o.record.players[0] = ref_of(c.w, best);
   }

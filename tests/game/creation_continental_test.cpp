@@ -75,7 +75,7 @@ int main() {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
   auto t = platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  t.derbies = platform::read_derbies(data);
+  t.competitions.derbies = platform::read_derbies(data);
 
   for (const char p : {'e', 'g', 'i', 'j', 'k', 'l'}) {
     const std::string dir = std::string(priv) + "/probe62" + p + "/";

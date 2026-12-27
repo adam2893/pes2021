@@ -248,7 +248,7 @@ int main() {
     Contract in;
     in.kind = kContractTeam; in.subject = kUser; in.player = mine; in.buyer = kSeller; in.loan_date = make_date(2024, 6, 30);
     const TrackerSlot loan = slot_of({register_contract(w.deals.station, in, 1)});
-    const int32_t wage = offer_wage(w, t, mine, kUser);
+    const int32_t wage = offer_wage(w, t.development, mine, kUser);
     w.finance.wage += wage - wage_headroom(w);
     CHECK(wage_headroom(w) == wage);
     CHECK(offer_precheck(w, t, kCmdAcceptOffer, mine, loan).code == 3);  // 40 + 1 > 40 (wins over nothing: wage is exactly covered)

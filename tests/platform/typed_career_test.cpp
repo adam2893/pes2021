@@ -9,6 +9,7 @@
 
 #include "audit_script.h"
 #include "ml/career.h"
+#include "ml/career_view.h"
 #include "ml/date.h"
 #include "ml/manager_offers.h"
 #include "ml/manager_posts.h"
@@ -21,6 +22,7 @@
 #include "pc/construct_world.h"
 #include "pc/exe_tables.h"
 #include "scout/scout_day.h"
+#include "talk_numbers.h"
 #include "typed_commands.h"
 #include "vfs/vfs.h"
 
@@ -43,7 +45,11 @@ struct Manager {
 
   const Team& club() { return *c.world.user_team(); }
 
-  void note(const std::string& text, bool done) { auto& n = count[text.substr(0, text.find(' '))]; ++(done ? n.first : n.second); }
+  void note(const std::string& text, bool done) {
+    auto& n = count[text.substr(0, text.find(' '))];
+    ++(done ? n.first : n.second);
+    look();
+  }
 
   // A command of the dispatcher as the program runs it: pre-check, command, the deadline day's hours.
   bool command(const std::string& text, const UserCommand& u) {
@@ -58,6 +64,7 @@ struct Manager {
   void ran(int id) {
     if (const auto left = career_command_ran(c, t, id); left && *left == 0) {
       career_next(c, t, kFar);
+      look();
       typed.day_ended(c.world);
       day_over = true;
     }
@@ -65,10 +72,8 @@ struct Manager {
 
   bool counter(const std::string& text, const ReOffer& o) {
     typed.type(c.world, text);
-    const TrackerSlot slot = c.world.deals.lists[size_t(o.list)][o.slot];
     const int id = o.list == 2 ? kCmdRenewalReOffer : kCmdReOffer;
-    const auto subject = slot_subject(c.world.deals.station, slot);
-    const bool done = subject && offer_precheck(c.world, t, id, *subject, slot).kind == PrecheckResult::Kind::Allowed &&
+    const bool done = reoffer_precheck(c.world, t, o).kind == PrecheckResult::Kind::Allowed &&
                       run_user_reoffer(c.world, t, o, nullptr, &c.rng).result == OfferReport::Result::Done;
     note(text, done);
     if (done) ran(id);
@@ -78,7 +83,7 @@ struct Manager {
   void scenes() {
     for (int id; (id = career_scene(c, t)) >= 0;) {
       std::optional<int> answer;
-      if (scene_asks(t, id)) {
+      if (scene_asks(t.scenes, id)) {
         answer = id % 3;
         typed.type(c.world, "answer " + std::to_string(*answer + 1));
         note("answer", true);
@@ -87,7 +92,20 @@ struct Manager {
     }
   }
 
-  static std::string slot_name(size_t list, size_t slot) { return std::string(1, "bsr"[list]) + std::to_string(slot + 1); }
+  // The program looks at the talks after every command and stop, so this must too: a number depends on what was open at each look.
+  void look() {
+    open_talks.clear();
+    for (const auto kind : {view::TalkKind::Purchase, view::TalkKind::Sale, view::TalkKind::Renewal})
+      for (auto& x : view::talks(c.world, kind)) if (x.player && x.state != view::TalkState::Over) open_talks.push_back(std::move(x));
+    numbers.update(open_talks);
+  }
+  std::string slot_name(size_t list, size_t slot) const {
+    for (size_t i = 0; i < open_talks.size(); ++i)
+      if (size_t(open_talks[i].kind) == list && open_talks[i].slot == slot) return std::string(1, "bsr"[list]) + std::to_string(numbers.of(i));
+    return "no talks";
+  }
+  std::vector<view::TalkView> open_talks{};
+  pes::platform::TalkNumbers numbers{};
 
   // The audits' scripted buyer and seller, one action at a time because each can move the others.
   void trade(ia2::ScriptState& st) {
@@ -203,10 +221,10 @@ struct Manager {
     typed.type(w, text);
     note(text, set_skill_training(w, listed, months % 5 == 4 ? kNoSkill : 60 + months));
     int kind = months % 22;
-    while (!training_kind_allowed(w, listed, kind, t.training)) kind = (kind + 1) % 22;
+    while (!training_kind_allowed(w, listed, kind, t.development.training)) kind = (kind + 1) % 22;
     text = "train " + std::to_string(listed) + " " + std::to_string(kind);
     typed.type(w, text);
-    note(text, set_training_kind(w, listed, kind, t.training));
+    note(text, set_training_kind(w, listed, kind, t.development.training));
     text = "train " + std::to_string(men.front()) + " shooting=2 speed=" + std::to_string(months % 5);
     typed.type(w, text);
     note(text, set_focused_training(w, men.front(), {2, 0, 0, 0, months % 5, 0, 0}));
@@ -259,8 +277,8 @@ int main(int argc, char** argv) {
   pes::vfs::Vfs vfs;
   vfs.mount_game(data);
   Manager one{{}, pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe"), TypedCommands(argv[1], kClub, kSeed, kSecondSeed, kManager, kBudget)};
-  one.t.derbies = pes::platform::read_derbies(data);
-  pes::platform::read_scout_countries(vfs, one.t.scout);
+  one.t.competitions.derbies = pes::platform::read_derbies(data);
+  pes::platform::read_scout_countries(vfs, one.t.transfers.scout);
   pes::platform::CareerSettings s;
   s.coach = kManager;
   s.budget_level = kBudget;
@@ -286,6 +304,7 @@ int main(int argc, char** argv) {
     one.typed.check(one.c.world, one.c.rng, one.c.alt);
     ++stops;
     if (career_next(one.c, one.t, kFar).steps == 0) { std::printf("the career stands still\n"); return 1; }
+    one.look();
   }
   std::printf("typed career: %d stops to %02u.%02u.%u\n", stops, one.c.world.date >> 24, one.c.world.date >> 16 & 0xFF, one.c.world.date & 0xFFFF);
   for (const auto& [word, n] : one.count) std::printf("  %-10s %4d done %4d refused\n", word.c_str(), n.first, n.second);

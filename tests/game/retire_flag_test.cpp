@@ -109,13 +109,13 @@ int main() {
     const auto e7 = slurp(std::string(priv) + "/probe42/edit42_7.bin"), e8 = slurp(std::string(priv) + "/probe42/edit42_8.bin");
     const auto w7 = pes::platform::load_ml_world(e7), w8 = pes::platform::load_ml_world(e8);
     const auto* u = w7.user_team();
-    const bool uicc = u && pes::ml::icc_eligible(w7, tab, u->handle);
+    const bool uicc = u && pes::ml::icc_eligible(w7, tab.competitions, u->handle);
     size_t tab42[2][3][2] = {};  // [icc][month 8 / 1 / other or free][replaced]
     for (size_t i = 0; i < w7.players.size() && i < w8.players.size(); ++i) {
       const auto& p = w7.players[i];
       if (!w7.dev[i].present || !(p.w13c >> 26 & 1)) continue;
       const bool club = p.team0 != 0xFFFFFFFFu && w7.team_of(p.team0);
-      const int icc = club ? int(pes::ml::icc_eligible(w7, tab, p.team0)) : int(uicc);
+      const int icc = club ? int(pes::ml::icc_eligible(w7, tab.competitions, p.team0)) : int(uicc);
       const int m = !club ? 2 : p.contract_month == 8 ? 0 : p.contract_month == 1 ? 1 : 2;
       const bool replaced = w8.players[i].age == 16 && p.age != 16;
       ++tab42[icc][m][replaced];

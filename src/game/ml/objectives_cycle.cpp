@@ -40,7 +40,7 @@ uint32_t owner_rating_rank(const ObjectiveContext& c, int reg) {
     const Team* tm = c.w.team_of(h);
     // shortcut: a listed handle without a team record has no rating here (the game would read some record); never seen, no rank then.
     if (!tm) return 0;
-    ratings.push_back(team_rating_value(c.w, c.t, *tm));
+    ratings.push_back(team_rating_value(c.w, c.t.development, *tm));
     if (h == c.club) own = ratings.back();
   }
   if (own < 0) return 0;
@@ -258,7 +258,7 @@ const Match* block_record(const ObjectiveContext& c) {
 
 int team_rating(const ObjectiveContext& c, uint32_t handle) {  // Team_GetRatingValue type 6; 0 for no team
   const Team* tm = handle == pes::competition::kInvalidTeamHandle ? nullptr : c.w.team_of(handle);
-  return tm ? team_rating_value(c.w, c.t, *tm) : 0;
+  return tm ? team_rating_value(c.w, c.t.development, *tm) : 0;
 }
 
 // OwnerObjective_Cond_GetMatchContext (0x140EBE370): the managed club, its rating, whether it is the block's slot 0, and the other
@@ -283,12 +283,12 @@ MatchContext match_context(const ObjectiveContext& c) {
 }
 
 // OwnerObjective_NextMatch_GetDerbyRelation (0x140ED67C0): Team_FindDerby of the block's two sides, the record's kind (field 3); 4 when
-// the block is empty or the pair has no record. The game scans EditData +0x184B5E4; MlTables::derbies are the Derby.bin records it is
+// the block is empty or the pair has no record. The game scans EditData +0x184B5E4; CompetitionTables::derbies are the Derby.bin records it is
 // loaded from (probable: equal at run time, probe 17).
 uint32_t derby_relation(const ObjectiveContext& c) {
   const Match* m = block_record(c);
   if (!m) return 4;
-  const auto r = pes::competition::get_relation(c.t.derbies, m->home, m->away);
+  const auto r = pes::competition::get_relation(c.t.competitions.derbies, m->home, m->away);
   return r ? r->kind : 4;
 }
 
@@ -354,7 +354,7 @@ void request_derby_rival(const ObjectiveContext& c, RequestResult& res, uint32_t
 // FUN_140ED6F00: for a cup regulation with a table row, row +0x30A & 0x7F (+0x308 bits 16-22, the team count, guess); else 0.
 uint32_t cup_team_count(const World& w, int reg) {
   if (reg == 0xFFFF || !is_cup(w, reg)) return 0;
-  return reg_of(w, reg)->w308 >> 16 & 0x7F;
+  return reg_of(w, reg)->live_teams();
 }
 
 // Competition_Match_TeamOutcome of the block's match from the managed club's side; nullopt when not modelled.
@@ -676,7 +676,7 @@ ObjectiveClasses build_classes() {
 
 }  // namespace
 
-OwnerEvaluation owner_evaluation(const World& w, const MlTables& t) {
+OwnerEvaluation owner_evaluation(const World& w, const FinanceTables& t) {
   std::vector<int> ids, states;
   for (int id : objective_tier_list(w))
     if (const auto& r = w.objectives[size_t(id)]; id >= 0x37 && id <= 0x58 && r.flag == 0 && r.state >= 1 && r.state <= 3) {
@@ -883,7 +883,7 @@ int objective_tier(const World& w) {
       if (o && area_of(*o) == area && period_of(*o) == 23) return 3;
     }
   }
-  return (r->w30c & 0x7F) > 15 ? 1 : 2;  // FUN_140ED7B70: +0x30C & 0x7F (team count, guess)
+  return r->places() > 15 ? 1 : 2;  // FUN_140ED7B70: +0x30C & 0x7F (team count, guess)
 }
 
 std::vector<int> objective_tier_list(const World& w) {

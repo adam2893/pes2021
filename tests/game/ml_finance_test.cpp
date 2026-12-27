@@ -32,7 +32,7 @@ static void unit() {
   // B6 F5: owner reward rows (FUN_140FB62E0). Other keys pay on a key match; a key-5 row is skipped only when f2 equals the league
   // test, the target is in the bottom half (>= teams / 2) and f1 is clear.
   {
-    const MlTables::OwnerReward k1{1, 150000, false, false}, k5{5, 50000, false, true}, k5f1{5, 70000, true, true};
+    const FinanceTables::OwnerReward k1{1, 150000, false, false}, k5{5, 50000, false, true}, k5f1{5, 70000, true, true};
     CHECK(owner_reward_row_pays(1, k1, true, 0xFFFFFFFFu, 20));
     CHECK(!owner_reward_row_pays(2, k1, true, 0, 20));
     CHECK(!owner_reward_row_pays(5, k5, true, 10, 20));   // f2 == test, 10 >= 20 / 2, f1 clear: skipped
@@ -119,8 +119,8 @@ int main() {
     return fails ? 1 : 77;
   }
   auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  tab.derbies = pes::platform::read_derbies(data);
-  CHECK(!tab.derbies.empty());
+  tab.competitions.derbies = pes::platform::read_derbies(data);
+  CHECK(!tab.competitions.derbies.empty());
   if (!tab.complete()) { std::printf("tables incomplete\n"); return 1; }
   auto load = [&](const std::string& rel) { return slurp(std::string(priv) + "/" + rel); };
   auto rating_of_world = [&](const pes::ml::World& w) {
@@ -128,7 +128,7 @@ int main() {
     for (uint32_t i : w.user_team()->roster) {
       std::array<int32_t, pes::team::kGetters> g;
       std::copy_n(w.dev[i].f.begin(), g.size(), g.begin());
-      r.push_back(uint8_t(pes::team::player_rating(g, tab.rating)));
+      r.push_back(uint8_t(pes::team::player_rating(g, tab.development.rating)));
     }
     return pes::team::team_rating(r);
   };
@@ -217,7 +217,7 @@ int main() {
         std::array<int32_t, pes::team::kGetters> g0, g1;
         std::copy_n(w.dev[i].f.begin(), g0.size(), g0.begin());
         std::copy_n(F.dev[i].f.begin(), g1.size(), g1.begin());
-        const int r0 = pes::team::player_rating(g0, tab.rating), r1 = pes::team::player_rating(g1, tab.rating);
+        const int r0 = pes::team::player_rating(g0, tab.development.rating), r1 = pes::team::player_rating(g1, tab.development.rating);
         if (r0 != r1) { std::printf("  player %u rating %d -> %d; getters differ:", i, r0, r1); for (size_t k = 0; k < g0.size(); ++k) if (g0[k] != g1[k]) std::printf(" [%zu] %d->%d", k, g0[k], g1[k]); std::printf("\n"); }
       }
     }
@@ -225,7 +225,7 @@ int main() {
       for (const auto& [kind, want] : {std::pair{2u, 849}, {1u, 1273}}) {
         auto v = w;
         auto rel = tab;
-        for (const auto& team : v.teams) rel.derbies.push_back({.team_a = v.user_team()->handle >> 14, .team_b = team.handle >> 14, .kind = kind});
+        for (const auto& team : v.teams) rel.competitions.derbies.push_back({.team_a = v.user_team()->handle >> 14, .team_b = team.handle >> 14, .kind = kind});
         auto g = rng;
         while (pes::ml::day_number(v.date) < pes::ml::day_number(F.date)) pes::ml::run_day(v, rel, g, nullptr, opt);
         CHECK(v.finance.items[0] - (F.finance.items[0] - 1273) == want);
@@ -276,7 +276,7 @@ int main() {
           if (e == w.finance.entries.end()) { ++open_today; CHECK(last_date(reg) == today); continue; }
           const auto& rw = w.reg_words.at(reg);
           const int stage = pes::ml::competition_place(w, reg, w.user_team()->handle);
-          const auto* row = tab.kickoff.find(reg);
+          const auto* row = tab.competitions.kickoff.find(reg);
           CHECK(row && stage == e->stage && pes::ml::prize_for_stage(row->prizes, rw.type, rw.w304, rw.w308, stage) == e->prize);
           ++settled;
         }

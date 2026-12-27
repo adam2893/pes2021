@@ -30,7 +30,7 @@ static int group_of(const World& w, uint32_t p) {
   return pos == 0 ? 0 : pos <= 3 ? 1 : pos <= 8 ? 2 : 3;
 }
 // The rule written out again: the best rating of the group among the players of one state, the first of equals.
-static std::optional<uint32_t> best_of(const World& w, const MlTables& t, int group, uint32_t state, std::optional<uint32_t> without = {}) {
+static std::optional<uint32_t> best_of(const World& w, const DevelopmentTables& t, int group, uint32_t state, std::optional<uint32_t> without = {}) {
   std::optional<uint32_t> best;
   for (uint32_t p = 0; p < w.players.size(); ++p)
     if (w.players[p].id30 && (w.players[p].w13c & 0x3F) == state && group_of(w, p) == group && p != without &&
@@ -136,7 +136,7 @@ int main() {
     const auto own = std::count_if(r.begin(), r.end(), [&](uint32_t p) { return !on_loan(start.players[p]); });
     if (own <= 12) break;
     const auto it = std::find_if(r.begin(), r.end(), [&](uint32_t p) { return !on_loan(start.players[p]); });
-    contract_expires(start, *it, size_t(start.user_team() - start.teams.data()), t.rating);
+    contract_expires(start, *it, size_t(start.user_team() - start.teams.data()), t.development.rating);
   }
   for (World::Message& m : start.messages) message_clear(m);
   const auto own_player = [&](const World& w) {
@@ -157,11 +157,11 @@ int main() {
   }
   const uint32_t gone = own_player(start);
   const int group = group_of(start, gone);
-  const std::optional<uint32_t> youth = best_of(start, t, group, 3), released = best_of(start, t, group, 2);
+  const std::optional<uint32_t> youth = best_of(start, t.development, group, 3), released = best_of(start, t.development, group, 2);
   CHECK(youth && released);
   if (!youth || !released) return 1;
-  std::printf("group %d: youth %u (rating %d), released %u (rating %d)\n", group, *youth, offer_rating13(start, t, *youth), *released,
-              offer_rating13(start, t, *released));
+  std::printf("group %d: youth %u (rating %d), released %u (rating %d)\n", group, *youth, offer_rating13(start, t.development, *youth), *released,
+              offer_rating13(start, t.development, *released));
 
   World once;
   {  // ten left: the best youth player of the group signs today
@@ -173,7 +173,7 @@ int main() {
     sell(w, t, gone, buyer, rng, issues);
     CHECK(in_club(w, *youth) && w.user_team()->roster.size() == headcount);
     CHECK(w.players[*youth].team0 == w.manager_club && (w.players[*youth].w13c & 0xF) == 0 && w.players[*youth].contract_year > 2022);
-    CHECK(w.players[*youth].wage == offer_wage(start, t, *youth, w.manager_club));
+    CHECK(w.players[*youth].wage == offer_wage(start, t.development, *youth, w.manager_club));
     CHECK(w.finance.transfer == budget);  // no fee (the sale's was taken when it was agreed)
     CHECK(count_messages(w, msg::kEmergencySigning) == 1 && count_messages(w, msg::kPlayerJoined) == 0 && count_messages(w, msg::kNewSigning) == 0);
     CHECK(count_messages(w, msg::kPlayerJoinedNote) == 1);
@@ -186,7 +186,7 @@ int main() {
     World w = once;
     Xorshift128 rng = seed;
     const uint32_t next = own_player(w);
-    const std::optional<uint32_t> want = best_of(w, t, group_of(w, next), 3);
+    const std::optional<uint32_t> want = best_of(w, t.development, group_of(w, next), 3);
     sell(w, t, next, buyer, rng, issues);
     CHECK(want && in_club(w, *want) && count_messages(w, msg::kEmergencySigning) == 1);
   }
@@ -196,7 +196,7 @@ int main() {
     World::Message m = player_message(w, msg::kTalksClosed, *youth);
     post_message(w, m);  // w28 0: tracker list 0
     CHECK(negotiation_alive(w, 0, *youth) && !negotiation_alive(w, 1, *youth));
-    const std::optional<uint32_t> second = best_of(w, t, group, 3, youth);
+    const std::optional<uint32_t> second = best_of(w, t.development, group, 3, youth);
     CHECK(emergency_signing(w, t, gone, rng, issues) == std::nullopt);  // still eleven
     sell(w, t, gone, buyer, rng, issues);
     CHECK(second && in_club(w, *second) && !in_club(w, *youth));

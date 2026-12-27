@@ -36,11 +36,9 @@ struct UserDevPassReport {
   std::vector<std::string> issues;
 };
 
-// Calendar_IsWindowMonthTurn (0x141577530, disassembly read 2026-12-03) on today: today's window status (FUN_14150D990 with its first
-// flag 1) is 1 or 2, and the first day from tomorrow (up to 365 days) whose status (flag 0) is 1 or 2 lies in another month. The status
-// is ml::event_day_status's event part, ml::season_event_day or a user-club match on the day (flag 1: any match dated that day; flag 0: one not yet played).
-// FUN_14151CC70's side and national checks are not read: probable.
-bool window_month_turn(const World& w, const MlTables& t);
+// Calendar_IsWindowMonthTurn (0x141577530) on today: today counts (day_counts) and the next day that counts, up to 365 days ahead, lies in
+// another month: the last stop of a month. Equal to the original under emulation (spec_ml_settings.py, "turn").
+bool window_month_turn(const World& w, const CompetitionTables& t);
 
 // PlayerDev_AddProgress (0x141537040, decompile read): progress += delta (clamped at 0 below); a positive delta reaching 0xFF - delta
 // leaves 0xFF alone, else gives 0xFF to a player outside the manager's club (World::club_job) and, to one inside it, 0xFF only when his

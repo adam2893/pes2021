@@ -34,7 +34,7 @@ int main() {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
   auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  tab.derbies = pes::platform::read_derbies(data);
+  tab.competitions.derbies = pes::platform::read_derbies(data);
   std::ifstream f(std::string(priv) + "/probe38/edit38_1.bin", std::ios::binary);
   const std::vector<uint8_t> raw((std::istreambuf_iterator<char>(f)), {});
   if (raw.empty() || !tab.complete()) { std::printf("start dump or tables missing: skipped\n"); return 77; }
@@ -51,7 +51,7 @@ int main() {
   pes::competition::Xorshift128 rng;
   rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
   size_t deals = 0;
-  for (int d = 181; d <= 211; ++d) deals += run_preseason_day(w, tab, d, rng);
+  for (int d = 181; d <= 211; ++d) deals += run_preseason_day(w, tab.development, d, rng);
   long long wage_sum = 0;
   size_t winter_contracts = 0, loaned_moved = 0, loans = 0, perms = 0, fresh = 0, owner_is_seller = 0, same_contract = 0;
   for (size_t i = 0; i < w.players.size(); ++i) {
@@ -106,7 +106,7 @@ int main() {
     CHECK(over_40(w) == 0, "%zu clubs over 40 with their loanees after the window", over_40(w));
     World v = w;
     v.date = make_date(year + 5, 7, 1);
-    const size_t back = return_due_loans(v, tab.rating);
+    const size_t back = return_due_loans(v, tab.development.rating);
     size_t big = 0;
     for (const Team& t : v.teams) big += is_club_team(t) && t.roster.size() > 40;
     std::printf("loan returns after the window: %zu back, clubs over 40: %zu\n", back, big);
@@ -143,7 +143,7 @@ int main() {
       if ((v.players[i].loan_end & 0xFFFF) <= 2021) {  // ends in 2021 (the dump's loans end 2021-06 or 2021-12)
         ++due; ids.push_back(i); } else ++kept;
     }
-    const size_t back = return_due_loans(v, tab.rating);
+    const size_t back = return_due_loans(v, tab.development.rating);
     size_t overdue = 0, at_owner = 0;
     for (uint32_t i : ids) {
       overdue += v.players[i].loan_end != 0;

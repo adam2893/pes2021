@@ -29,13 +29,11 @@ FlushReport flush_agent_deals(World& w, const MlTables& t, uint32_t today, pes::
     size_t j = i;
     while (j < q.size() && !(user != 0xFFFFFFFFu && q[j].seller == user)) ++j;
     const std::vector<PassDeal> run(q.begin() + std::ptrdiff_t(i), q.begin() + std::ptrdiff_t(j));
-    const uint32_t saved_date = w.date;
-    const int saved_day = w.day;
-    w.date = today;
-    w.day = day_of_year(today);
-    scout::ClubPassReport f = scout::flush_deals(w, t, run);
-    w.date = saved_date;
-    w.day = saved_day;
+    scout::ClubPassReport f;
+    {
+      const OnDate on(w, today);
+      f = scout::flush_deals(w, t, run);
+    }
     rep.executed.insert(rep.executed.end(), f.deals.begin(), f.deals.end());
     rep.refused += f.refused;
     for (const std::string& s : f.issues) add_issue(s);

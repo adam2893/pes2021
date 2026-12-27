@@ -23,14 +23,14 @@ using detail::rating_of;
 
 namespace pes::ml {
 
-bool owner_reward_row_pays(int key, const MlTables::OwnerReward& row, bool league_bits01, uint32_t target, int league_teams) {
+bool owner_reward_row_pays(int key, const FinanceTables::OwnerReward& row, bool league_bits01, uint32_t target, int league_teams) {
   if (row.key != key) return false;
   if (key != 5) return true;
   // FUN_140FB62E0: byte +9 different from the league test, a target in the top half, or byte +8 set pays the row.
   return row.f2 != league_bits01 || target < uint32_t(league_teams >> 1) || row.f1;
 }
 
-void credit_user_result(World& w, const MlTables& t, int32_t prize, int32_t bonus_amount, int rating) {
+void credit_user_result(World& w, const DevelopmentTables& t, int32_t prize, int32_t bonus_amount, int rating) {
   const Team* u = w.user_team();
   if (!w.finance.loaded || !u) return;
   auto& f = w.finance;
@@ -112,7 +112,7 @@ std::vector<int> finished_user_competitions(const World& w) {
   return out;
 }
 
-int linked_playoff(const World& w, const MlTables& t, int reg, int period) {
+int linked_playoff(const World& w, const CompetitionTables& t, int reg, int period) {
   const auto* row = t.kickoff.find(reg);
   if (!row || !reg_of(w, reg)) return -1;
   if (period_of(*reg_of(w, reg)) == period) return reg;
@@ -124,7 +124,7 @@ int linked_playoff(const World& w, const MlTables& t, int reg, int period) {
 
 namespace {
 
-bool goes_to_playoff(const World& w, const MlTables& t, int reg, uint32_t team) {
+bool goes_to_playoff(const World& w, const CompetitionTables& t, int reg, uint32_t team) {
   int playoff = linked_playoff(w, t, reg, 9);
   if (playoff == -1) playoff = linked_playoff(w, t, reg, 10);
   const auto it = w.reg_teams.find(playoff);
@@ -182,7 +182,7 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
   auto rate = [&] {
     if (rating < 0) {
       std::vector<uint8_t> r;
-      for (uint32_t idx : u->roster) r.push_back(uint8_t(rating_of(w, idx, t)));
+      for (uint32_t idx : u->roster) r.push_back(uint8_t(rating_of(w, idx, t.development)));
       rating = pes::team::team_rating(r);
     }
     return rating;
@@ -198,7 +198,7 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
     const auto& rw = rw_it->second;
     entry_for(f, m.reg);  // the record the game opens for the match's regulation
     // Competition_Reg_IsPlainLeague (0x141547350) with its flag set: a league-type regulation (by its period) that is no child of another.
-    const bool league = rw.w76 == -1 && is_league_type(int(rw.w308 >> 23 & 0x3F));
+    const bool league = rw.w76 == -1 && is_league_type(int(rw.period()));
     const bool home = m.home == u->handle;
     const uint32_t opp = home ? m.away : m.home;
     pes::competition::VenueReg vr;  // Competition_Match_VenueNeeded: a neutral-venue match earns no gate
@@ -212,7 +212,7 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
       const auto ur = w.club_rank_byte.find(u->handle), orr = w.club_rank_byte.find(opp);
       const bool both = ur != w.club_rank_byte.end() && orr != w.club_rank_byte.end();
       // Team_GetRelation leaves the kind at 0 without a Derby.bin record, so only a record of kind 2 or more takes the raise away.
-      const auto relation = pes::competition::get_relation(t.derbies, m.home, m.away);
+      const auto relation = pes::competition::get_relation(t.competitions.derbies, m.home, m.away);
       const bool raised = !relation || relation->kind <= 1;
       const int32_t share = gate_receipt(gate, outcome, both, both ? ur->second : 0, both ? orr->second : 0, raised);
       if (share > 0) add_item(0, share);
@@ -226,7 +226,7 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
     if (reg == 1) continue;
     const int stage = m.round < 0x2E ? 0x37 : m.round;
     int amount = 0;
-    for (const auto& row : t.bonus_table) if (row.reg == reg && row.stage == stage) { amount = row.amount; break; }
+    for (const auto& row : t.finance.bonus_table) if (row.reg == reg && row.stage == stage) { amount = row.amount; break; }
     if (amount > 0) {
       const int32_t pay = match_bonus(amount, f.has_rank, f.rank_byte, rate(), f.level);
       if (pay > 0) add_item(2, pay);
@@ -241,16 +241,16 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
   // read 2026-12-03): a row is skipped only when its byte +9 equals "the user league's +0x304 top bits are 01", the target position
   // (bits 6..11 of +0x20 of the first record named by the key's pair row, FUN_140FB6230 via FUN_140FB6070) is at least half the
   // league's team count (FUN_140ED65F0: row +0x30A & 0x7F) and byte +8 is clear; the next key-5 row is then tried.
-  if (event_day >= 0 && t.owner_pairs.size() == 17 && t.owner_rewards.size() == 12 && calendar_has_event(w, 0x20, w.date)) {
-    const OwnerEvaluation season = owner_evaluation(w, t);
+  if (event_day >= 0 && t.finance.owner_pairs.size() == 17 && t.finance.owner_rewards.size() == 12 && calendar_has_event(w, 0x20, w.date)) {
+    const OwnerEvaluation season = owner_evaluation(w, t.finance);
     const int key = season.key;
     if (season.state == OwnerObjective::Achieved && key != 0) {
       const int lr = first_league_regulation(w, u->handle);  // Competition_Team_GetLeagueRegulation mode 0
       const auto* r = lr >= 0 ? reg_of(w, lr) : nullptr;
-      const bool bits01 = r && (r->w304 & 0xC0000000u) == 0x40000000u;
+      const bool bits01 = r && r->division() == 1;
       int teams = 0;
       for (auto [id, n] : w.regs) if (id == lr) teams = n & 0x7F;
-      for (const auto& row : t.owner_rewards) {
+      for (const auto& row : t.finance.owner_rewards) {
         if (row.key != key) continue;
         if (!owner_reward_row_pays(key, row, bits01, season.target, teams)) continue;
         add_item(3, row.amount);
@@ -271,9 +271,9 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
     // The game would take the place of an unfinished one from its runtime record.
     if (!regulation_complete(w, reg)) continue;
     const int stage = competition_place(w, reg, u->handle);
-    const auto* kr = t.kickoff.find(reg);
+    const auto* kr = t.competitions.kickoff.find(reg);
     const int32_t prize = kr ? prize_for_stage(kr->prizes, rw.type, rw.w304, rw.w308, stage) : 0;
-    if (prize != 0 && !goes_to_playoff(w, t, reg, u->handle)) { en.prize += prize; en.stage = stage; }
+    if (prize != 0 && !goes_to_playoff(w, t.competitions, reg, u->handle)) { en.prize += prize; en.stage = stage; }
     en.done = true;
     if (prize > 0) {
       const int32_t pay = prize_payout(prize, f.has_rank, f.rank_byte, rate(), f.level);
@@ -298,6 +298,30 @@ bool pending_signing_add(World& w, uint64_t ref, int32_t wage) {
   if (p.size() >= kPendingSlots) return false;
   p.push_back({ref, wage});
   return true;
+}
+
+void recount_fans(World& w) {
+  const Team* u = w.user_team();
+  if (!w.finance.loaded || !u) return;
+  std::vector<uint32_t> fs;
+  for (uint32_t idx : u->roster) fs.push_back(w.players[idx].f13c);
+  w.finance.fans = fan_counter(w.finance.has_rank, w.finance.rank_byte, std::move(fs));
+}
+
+void accrue_step_income(World& w) {
+  const Team* u = w.user_team();
+  if (!w.finance.loaded || !u) return;
+  int64_t total = 0;
+  for (uint32_t idx : u->roster) total += player_step_income(w.finance.fans, w.players[idx].f13c, w.finance.level);
+  const int32_t add = step_income_to_item(int32_t(total));
+  w.finance.step_add = add > 0 ? add : 0;
+  if (add > 0) w.finance.items[1] = int32_t(std::clamp<int64_t>(int64_t(w.finance.items[1]) + add, INT32_MIN, INT32_MAX));
+}
+
+void set_club_rank(World& w, uint8_t rank_byte, int32_t place) {
+  w.finance.has_rank = true;
+  w.finance.rank_byte = rank_byte;
+  w.finance.rank_pos = place;
 }
 
 void add_transfer_budget(World& w, int32_t amount) {

@@ -54,7 +54,7 @@ const Player* player_of(const World& w, uint64_t ref) {
 int32_t amount_of(const World::Message& m) { return int32_t(uint32_t(m.w28) | uint32_t(m.w2a) << 16); }
 
 // 0x1413B41C0: the day the injury ends, and the club of the first derby the injured player misses (variant 1).
-void injury(const World& w, const MlTables& t, const World::Message& m, Mail& out) {
+void injury(const World& w, const CompetitionTables& t, const World::Message& m, Mail& out) {
   const Player* p = player_of(w, m.a);
   const Team* user = w.user_team();
   if (!p || !user) return;
@@ -136,7 +136,7 @@ TextValue value(const TextTables& t, const SceneRecord& r, const std::array<uint
 
 }  // namespace
 
-std::optional<Mail> mail_of(const World& w, const MlTables& t, const World::Message& m) {
+std::optional<Mail> mail_of(const World& w, const CompetitionTables& t, const World::Message& m) {
   Mail out;
   const auto mail = [&](int row, int variant = 0) { out.mail = row; out.variant = variant; return out; };
   const auto of_player = [&](int row, int variant = 0) { out.players[0] = m.a; return mail(row, variant); };

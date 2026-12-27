@@ -8,7 +8,7 @@ namespace pes::ml {
 
 // The setup of `m`, one of w.matches, as the career stands. A computer side comes with the eleven the original picks for it (Team_AutoSelectLineup on the
 // day of the manager's match), the manager's side as he left it. No draws.
-pes::match::Setup match_setup(const World& w, const MlTables& t, const Match& m, uint64_t seed);
+pes::match::Setup match_setup(const World& w, const DevelopmentTables& t, const Match& m, uint64_t seed);
 
 // What the simulation (match/match_day.h) decided, as a report. `home`, `away`: the teams it was given.
 pes::match::Report simulated_report(const pes::match::MatchGoalsOut& out, const Team& home, const Team& away);

@@ -49,7 +49,7 @@ int main() {
   const auto ein = slurp(dir + "emu65b_31e50_in.bin"), eout = slurp(dir + "emu65b_ts_out.bin");
   if (ein.empty() || eout.empty()) { std::printf("probe 65b emulated EditData missing: skipped\n"); return 77; }
   const ml::MlTables t = platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  CHECK(t.rating.complete() && t.renew.loaded && t.search.loaded);
+  CHECK(t.development.rating.complete() && t.transfers.renew.loaded && t.transfers.search.loaded);
   const ml::World in = platform::load_ml_world(ein), out = platform::load_ml_world(eout);
 
   // FUN_140F32470: the listing bits.
@@ -96,8 +96,8 @@ int main() {
   } else {
     competition::Xorshift128 rng;
     rng.s = {0x3F982801, 0xBE7DCA10, 0x891376E2, 0x12B10FF2};
-    for (int l = 0; l < 4; ++l) CHECK(scout::layer_clubs(w, t.search, l) == game[size_t(l)].first);
-    const auto layers = scout::build_search_layers(w, t.search, rng);
+    for (int l = 0; l < 4; ++l) CHECK(scout::layer_clubs(w, t.transfers.search, l) == game[size_t(l)].first);
+    const auto layers = scout::build_search_layers(w, t.transfers.search, rng);
     for (int l = 0; l < 4; ++l) {
       std::printf("layer %d: %zu clubs\n", l, layers[size_t(l)].clubs.size());
       CHECK(layers[size_t(l)].clubs == game[size_t(l)].second);

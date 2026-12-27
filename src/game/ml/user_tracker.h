@@ -127,7 +127,7 @@ struct ContractStation {
 
 // One round of a negotiation. Round kind is carried, not interpreted.
 struct Round {
-  uint16_t contract = kNoContract;
+  uint16_t contract = kNoContract;  // kNoContract from the contract's release on (release_contract), as a weak handle of the game
   uint8_t kind = 0;
   uint32_t date_a = kDateInvalid;  // the closing test (status 2 and today after it)
   uint32_t date_b = kDateInvalid;  // the lapse test (today after it)

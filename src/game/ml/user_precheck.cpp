@@ -142,7 +142,7 @@ PrecheckResult offer_precheck(const World& w, const MlTables& t, int command, ui
       if (tc && !tc->members.empty()) return unsupported("accept offer: an incoming offer with exchange players is not covered");
       if (belongs) {  // LABEL_235
         if (tc && !is_invalid_date(tc->loan_date)) {  // v153
-          if (negative(wage_headroom(w), offer_wage(w, t, player, own->handle))) code = 5;  // sub_140EEC4F0(0, empty, player)
+          if (negative(wage_headroom(w), offer_wage(w, t.development, player, own->handle))) code = 5;  // sub_140EEC4F0(0, empty, player)
           if (own->roster.size() + 1 > 40 || squad_count_with_loans(w, *own, false, true) + 1 > 40) code = 3;
         }
         return result(code);
@@ -163,7 +163,7 @@ PrecheckResult offer_precheck(const World& w, const MlTables& t, int command, ui
       for (const ContractRef& ref : w.deals.loaned_in)
         if (const Contract* c = live(st, ref); c && c->player == player && c->buyout) value = c->buyout->value;
       if (negative(w.finance.transfer, value)) code = 4;
-      if (negative(wage_headroom(w), offer_wage(w, t, player, own->handle))) code = 5;  // sub_140EEC4F0(0, empty, player)
+      if (negative(wage_headroom(w), offer_wage(w, t.development, player, own->handle))) code = 5;  // sub_140EEC4F0(0, empty, player)
       return result(code);
     }
     case kCmdRenewalOffer: {
@@ -193,6 +193,61 @@ PrecheckResult offer_precheck(const World& w, const MlTables& t, int command, ui
     }
     default:
       return unsupported("command " + std::to_string(command) + ": its pre-check branch is not ported");
+  }
+}
+
+std::optional<std::string> not_offered(const World& w, int command, uint32_t player, const TrackerSlot& slot) {
+  if (player >= w.players.size()) return std::nullopt;  // the pre-check's code 0
+  const Player& p = w.players[player];
+  const ContractStation& st = w.deals.station;
+  const Team* own = w.user_team();
+  const auto ours = [own](uint64_t i) { return own && std::find(own->roster.begin(), own->roster.end(), i) != own->roster.end(); };
+  // Talks of the manager about him in this list, these included, that are agreed and wait for their day.
+  const auto agreed = [&](size_t list) {
+    return std::any_of(w.deals.lists[list].begin(), w.deals.lists[list].end(), [&](const TrackerSlot& s) {
+      if (slot_subject(st, s) != player) return false;
+      for (const int kind : {kContractTeam, kContractPlayer})
+        if (const Contract* c = slot_round_contract(st, s, kind, 0); c && c->status == 4 && (list != 0 || c->buyer == w.manager_club)) return true;
+      return false;
+    });
+  };
+  const Contract* tc = slot_round_contract(st, slot, kContractTeam, 0);
+  const bool sale = tc ? tc->buyer != w.manager_club : command == kCmdAcceptOffer;
+  switch (command) {
+    case kCmdOfferTransfer:
+    case kCmdOfferTransferB:
+    case kCmdOfferLoan:
+    case kCmdOfferShortLoan: {
+      const auto& buying = w.deals.lists[0];
+      if (std::any_of(buying.begin(), buying.end(), [&](const TrackerSlot& s) { return slot_subject(st, s) == player; })) return "talks about him are open already";
+      if (tracker_holds_player(w, player, 0) || tracker_holds_player(w, player, 1)) return "he is offered in exchange in other talks";
+      if (negotiation_alive(w, 0, player)) return "talks about him have only just ended; ask again after the next stop";
+      if (!first_window_open(w, w.date).value_or(true)) return "this career has no transfers in its first window";
+      if (p.w13c & 0x30) return "he has only just moved or is about to move";
+      if (p.age >= 45) return "he is too old for a new contract";
+      return std::nullopt;
+    }
+    case kCmdAcceptPurchase:
+    case kCmdAcceptOffer:
+    case kCmdReOffer:
+      if (sale) {
+        if (negotiation_agreed(w, 0, player)) return "his purchase is agreed and waits for its day";
+        if (!ours(player) && !in_youth_pool(p)) return "he is not your player any more";
+        if (agreed(1)) return "his move to another club is agreed already";
+        return std::nullopt;
+      }
+      if (ours(player) && (!on_loan(p) || (tc && !is_invalid_date(tc->loan_date)))) return "he plays for you already";
+      if (agreed(0)) return "his move to your club is agreed already";
+      // The deal's settlement takes a registered loan from the same club for his stay with us (run_user_command, ExecuteDeal_B): he would not come.
+      if (command == kCmdAcceptPurchase && tc && is_invalid_date(tc->loan_date) && !ours(player) &&
+          std::any_of(st.contracts.begin(), st.contracts.end(), [&](const Contract& c) {
+            return c.id != tc->id && c.kind == kContractTeam && !is_invalid_date(c.loan_date) && c.player == player && c.buyer == tc->buyer && c.subject == tc->subject;
+          }))
+        return "end the talks about borrowing him first; he can be bought from the next day on";
+      if (command == kCmdAcceptPurchase && tc && !std::all_of(tc->members.begin(), tc->members.end(), ours)) return "a player you give in exchange is not yours any more";
+      return std::nullopt;
+    default:
+      return std::nullopt;
   }
 }
 
@@ -229,6 +284,16 @@ std::vector<TextLine> precheck_message(const World& w, int command, uint32_t pla
   }
 }
 
+PrecheckResult reoffer_precheck(const World& w, const MlTables& t, const ReOffer& o) {
+  const int command = o.list == 2 ? kCmdRenewalReOffer : kCmdReOffer;
+  if (o.list < 0 || o.list > 2 || o.slot >= w.deals.lists[size_t(o.list)].size()) return unsupported("no UI argument: no such tracker slot");
+  const TrackerSlot& slot = w.deals.lists[size_t(o.list)][o.slot];
+  const std::optional<uint32_t> player = slot_subject(w.deals.station, slot);
+  if (!player) return unsupported("no UI argument: the slot has no subject player");
+  if (auto why = not_offered(w, command, *player, slot)) return {PrecheckResult::Kind::NotOffered, 0, std::move(*why)};
+  return offer_precheck(w, t, command, *player, slot);
+}
+
 ValidatedCommand run_validated_command(World& w, const MlTables& t, const UserCommand& cmd, DealsReport* r,
                                        pes::competition::Xorshift128* rng) {
   ValidatedCommand v;
@@ -263,8 +328,9 @@ ValidatedCommand run_validated_command(World& w, const MlTables& t, const UserCo
     player = c->player;  // the screen's player (UI object +0x100)
   }
   v.player = player;
-  v.precheck = offer_precheck(w, t, cmd.id, player, *slot);
-  if (v.precheck.kind == PrecheckResult::Kind::Code) v.kind = ValidatedCommand::Kind::Rejected;
+  if (auto why = not_offered(w, cmd.id, player, *slot)) v.precheck = {PrecheckResult::Kind::NotOffered, 0, std::move(*why)};
+  else v.precheck = offer_precheck(w, t, cmd.id, player, *slot);
+  if (v.precheck.kind != PrecheckResult::Kind::Unsupported) v.kind = ValidatedCommand::Kind::Rejected;
   if (v.precheck.kind != PrecheckResult::Kind::Allowed) return v;
   v.kind = ValidatedCommand::Kind::Validated;
   v.report = run_user_command(w, t, cmd, r, rng);

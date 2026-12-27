@@ -55,7 +55,7 @@ struct PlayerView {
   int field(Field f) const { return fields[size_t(f)]; }
 };
 bool exists(const World& w, uint32_t player);
-PlayerView player_view(const World& w, const MlTables& t, uint32_t player);
+PlayerView player_view(const World& w, const DevelopmentTables& t, uint32_t player);
 
 struct TeamView {
   uint32_t team = kNoTeam, id = 0;
@@ -68,7 +68,7 @@ struct TeamView {
 };
 TeamView team_view(const World& w, uint32_t team);
 // The squad by position, as a list shows it.
-std::vector<PlayerView> squad_view(const World& w, const MlTables& t, uint32_t team);
+std::vector<PlayerView> squad_view(const World& w, const DevelopmentTables& t, uint32_t team);
 
 struct MatchView {
   uint32_t match = 0;
@@ -91,6 +91,7 @@ std::vector<int> club_competitions(const World& w);
 struct CalendarView {
   Day today;
   bool transfer_window = false;
+  bool window_ends = false;     // today is a transfer window's last day
   uint32_t deadline_hours = 0;  // hours left of the transfer deadline day; 0 on any other day
   std::optional<MatchView> match;  // the manager's match of today, still to be played
 };
@@ -158,6 +159,7 @@ struct ObjectiveView {
   enum class State { Open = 1, Reached, Missed } state = State::Open;
   int objective = 0;
   std::optional<int> competition;
+  int target = 0;  // the last place that still counts, for objective 86
 };
 std::vector<ObjectiveView> objectives_view(const World& w);
 

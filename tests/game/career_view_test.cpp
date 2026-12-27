@@ -37,7 +37,7 @@ int main() {
     for (uint32_t i = 0; i < w.players.size(); i += 37) {
       if (!view::exists(w, i)) continue;
       ++players;
-      const view::PlayerView v = view::player_view(w, t, i);
+      const view::PlayerView v = view::player_view(w, t.development, i);
       const Player& p = w.players[i];
       expect(v.id == p.id30 && v.team == p.team0 && v.salary == p.wage && v.loan.has_value() == on_loan(p) && v.contract_until == view::day_of(contract_date(p)) &&
                  v.field(view::Field::Speed) == w.dev[i].f[33] && int(v.position) == w.dev[i].f[0],
@@ -45,7 +45,7 @@ int main() {
     }
     const view::TeamView club = view::team_view(w, w.manager_club);
     expect(club.managed && !club.national && !club.squad.empty() && view::team_with_id(w, club.id) == w.manager_club, at + "club");
-    expect(view::squad_view(w, t, w.manager_club).size() == club.squad.size(), at + "squad");
+    expect(view::squad_view(w, t.development, w.manager_club).size() == club.squad.size(), at + "squad");
 
     size_t reports = 0, elevens = 0;
     for (const Match& m : w.matches) {
@@ -65,7 +65,7 @@ int main() {
     size_t starters = 0;
     if (!ahead.empty()) {
       const auto m = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& x) { return x.record == ahead[0].match; });
-      const auto s = match_setup(w, t, *m, 1);
+      const auto s = match_setup(w, t.development, *m, 1);
       for (const auto& side : s.sides) {
         for (size_t k = 0; k < 11; ++k) starters += side.places[k] >= 0 && size_t(side.places[k]) < side.squad.size();
         expect(side.captain >= 0 && size_t(side.captain) < side.squad.size(), at + "captain");

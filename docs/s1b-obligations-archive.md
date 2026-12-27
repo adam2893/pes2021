@@ -22,6 +22,7 @@ Checked against the code and the closing reports on 2026-12-26 (S1b, T7, S1c, S1
 | Session 133: unported routines in the August-gated part of the day | awards: S1E-8, done; the transfer-deal scan came with T7; the messages with S1d |
 | Session 130: slot lookup, session 127: no rebuild procedure for the PS4 reference databases | merged; the second is a note on tools, register section 7 |
 | Session 145: which power function the game's player value calls | register row S1-A4 |
+| S1-A1 morale of the manager's squad, S1-A2 monthly settlement and the days a career stops at, S1-A3 the two exhibition sides (register rows until 2026-12-27) | done with S2 package E, approved 2026-12-27 (`docs/s2e-approval.md`, references ag9, fd10, ia2ag9, mp3). Two rests have rows of their own: S1-A7 and S1-A8 |
 | Section A: integrated verification, calendar correction, renewals, wage terms, row 33, `spec_transfersteps` | done |
 | Section A: management lifecycle | done with S1e; what stays is S1E-6 |
 | Section A: physical saves, restart, migration; load in a running program against load after a restart | done with S2 package A (2026-12-26, FINDINGS "S2 package A"): rows HOST-2 and HOST-4 closed; limits S2-L1 to S2-L3 in the register |

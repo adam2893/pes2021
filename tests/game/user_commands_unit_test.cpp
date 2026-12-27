@@ -11,6 +11,7 @@
 //       (c) the same command again on the same day: the static reading charges and moves again (no guard read; recorded, unverified).
 //   E6  the probe 99 vector (Bernat, 4 / 7 July 2022 saves): budget, ledger, pending and rosters before and after.
 //   E5  save and load before the command, after it (deal queued), and after the execution: the resumed run equals the straight run.
+#include <algorithm>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -18,6 +19,8 @@
 #include "ml/calendar.h"
 #include "ml/messages.h"
 #include "ml/user_commands.h"
+#include "ml/user_offer.h"
+#include "ml/user_precheck.h"
 #include "ml/user_renewal.h"
 #include "ml/world_save.h"
 #include "ml/world_state.h"
@@ -115,8 +118,139 @@ static std::string comp(const World& w, const std::string& name) {
   return "";
 }
 
+// Talks of the manager's club about the seller's player as their answers left them: a transfer (both contracts) or a loan (the club's alone).
+static UserCommand add_talks(World& w, bool loan, std::vector<uint64_t> exchange = {}) {
+  Contract tc;
+  tc.kind = kContractTeam; tc.subject = kSeller; tc.player = kTarget; tc.buyer = kUser; tc.fee = tc.fee_first = kFee; tc.members = std::move(exchange);
+  if (loan) tc.loan_date = make_date(2023, 6, 30);
+  TrackerSlot s;
+  const uint16_t club = register_contract(w.deals.station, tc, 3);
+  UserCommand c{kCmdAcceptPurchase, club, kNoContract, uint32_t(w.deals.lists[0].size())};
+  if (!loan) {
+    Contract pc;
+    pc.kind = kContractPlayer; pc.subject = kTarget; pc.buyer = kUser; pc.wage = kWage; pc.end = kEnd;
+    c.contract_a = register_contract(w.deals.station, pc, 3);
+    c.contract_b = club;
+    s.negotiations.push_back({{{c.contract_a, 1, kDateInvalid, kDateInvalid}, {c.contract_a, 2, kDateInvalid, kDateInvalid}}});
+  }
+  s.negotiations.push_back({{{club, 1, kDateInvalid, kDateInvalid}, {club, 2, kDateInvalid, kDateInvalid}}});
+  w.deals.lists[0].push_back(std::move(s));
+  return c;
+}
+// Another club's bid for the manager's player.
+static UserCommand add_bid(World& w, uint32_t player, uint32_t buyer) {
+  Contract tc;
+  tc.kind = kContractTeam; tc.subject = kUser; tc.player = player; tc.buyer = buyer; tc.fee = tc.fee_first = kFee;
+  const uint16_t id = register_contract(w.deals.station, tc, 1);
+  w.deals.lists[1].push_back({{{{{id, 1, kDateInvalid, kDateInvalid}}}}});
+  return {kCmdAcceptOffer, id, kNoContract, uint32_t(w.deals.lists[1].size() - 1)};
+}
+static UserCommand offer(int id, uint32_t player) {
+  UserCommand c;
+  c.id = id; c.player = player; c.player_id = 1000 + player; c.buyer = kUser; c.seller = kSeller;
+  return c;
+}
+static long entries_of(const World& w, uint32_t p) { return std::count(w.teams[0].roster.begin(), w.teams[0].roster.end(), p); }
+
+// Play test of 27 December 2026: one player signed twice through two talks. The original's menus keep a second offer away (not_offered); talks that stand side
+// by side in an older save must still settle once: one place in the squad, one fee, one newcomer's message.
+static void one_player_once(const MlTables& t) {
+  using K = ValidatedCommand::Kind;
+  using P = PrecheckResult::Kind;
+  Xorshift128 rng{{1, 2, 3, 4}};
+  const auto refused = [&](World& w, const UserCommand& c) {
+    const auto before = save_career(w);
+    const auto draws = rng.s;
+    const ValidatedCommand v = run_validated_command(w, t, c, nullptr, &rng);
+    return v.kind == K::Rejected && v.precheck.kind == P::NotOffered && !v.precheck.reason.empty() && save_career(w) == before && rng.s == draws;
+  };
+  const auto world = [](uint32_t day) {  // two players more at the seller, who must keep eleven
+    World w = make_world(day, 22);
+    for (const uint32_t p : {30u, 31u}) {
+      w.teams[0].roster.pop_back();
+      w.teams[1].roster.push_back(p);
+      w.players[p].team0 = kSeller;
+    }
+    return w;
+  };
+  const uint32_t deadline = make_date(2023, 1, 31), closed = make_date(2023, 3, 10);  // an agreement of today runs today, or waits for 1 July
+  for (const bool loan : {false, true}) {
+    World w = world(deadline);
+    add_talks(w, loan);
+    for (const int id : {kCmdOfferTransfer, kCmdOfferTransferB, kCmdOfferLoan, kCmdOfferShortLoan}) CHECK(refused(w, offer(id, kTarget)));
+  }
+  for (const bool first : {false, true})
+    for (const bool second : {false, true})
+      for (const uint32_t day : {deadline, closed}) {
+        World w = world(day);
+        w.messages.assign(20, new_message(0xFF));
+        w.scene_active = true;
+        const UserCommand a = add_talks(w, first), b = add_talks(w, second);
+        if (!first && second) {  // the settlement would take the loan talks for a stay with us: a fee and no player
+          CHECK(refused(w, a));
+          CHECK(end_negotiations(w, 0, b.slot).result == CommandResult::Done && refused(w, a));
+          station_daily_step(w.deals, date_from_day_number(day_number(w.date) + 1), nullptr, nullptr, nullptr);
+        }
+        const ValidatedCommand v = run_validated_command(w, t, a, nullptr, &rng);
+        CHECK(v.kind == K::Validated && v.report.result == CommandResult::Done && v.report.executed == (day == deadline));
+        CHECK((refused(w, b) || w.deals.lists[0][b.slot].negotiations.empty()) && refused(w, a));
+        if (day == closed) {
+          w.date = make_date(2023, 7, 1);
+          run_due_user_deals(w, t, w.date, nullptr, nullptr, &rng);
+          CHECK((refused(w, b) || w.deals.lists[0][b.slot].negotiations.empty()) && refused(w, a));
+        }
+        CHECK(entries_of(w, kTarget) == 1 && !in_roster(w, 1, kTarget));
+        CHECK(w.finance.transfer == 1000000 - kFee && w.finance.ledger.size() == 1);
+        CHECK(std::count_if(w.messages.begin(), w.messages.end(), [](const auto& m) { return m.id == msg::kNewSigning; }) == 1);
+      }
+  {  // Talks that ended leave a message until the next stop: no new offer before it goes.
+    World w = world(deadline);
+    w.messages.assign(20, new_message(0xFF));
+    add_talks(w, false);
+    CHECK(end_negotiations(w, 0, 0).result == CommandResult::Done);
+    CHECK(refused(w, offer(kCmdOfferTransfer, kTarget)));
+    messages_keep_only(w, kStopPurgeKeep);
+    CHECK(!not_offered(w, kCmdOfferTransfer, kTarget, {}));
+  }
+  {  // The other conditions of the player's menu, each alone.
+    const World base = world(deadline);
+    const auto kept = [&](auto&& change) { World w = base; change(w); return not_offered(w, kCmdOfferTransfer, kTarget, {}).has_value(); };
+    CHECK(!kept([](World&) {}));
+    CHECK(kept([](World& w) { w.players[kTarget].w13c |= 0x10; }) && kept([](World& w) { w.players[kTarget].w13c |= 0x20; }));
+    CHECK(kept([](World& w) { w.players[kTarget].age = 45; }) && !kept([](World& w) { w.players[kTarget].age = 44; }));
+  }
+  {  // An exchange player: no offer for him while he is in one, no agreement once he is gone.
+    World w = world(deadline);
+    const UserCommand a = add_talks(w, false, {7});
+    CHECK(tracker_holds_player(w, 7, 0));
+    World gone = w;
+    gone.teams[0].roster.erase(std::find(gone.teams[0].roster.begin(), gone.teams[0].roster.end(), 7u));
+    CHECK(refused(gone, a));
+  }
+  {  // One of the manager's players and two bids for him.
+    World w = world(closed);
+    add_bid(w, 3, kSeller);
+    const UserCommand b = add_bid(w, 3, kOther);
+    CHECK(!not_offered(w, kCmdAcceptOffer, 3, w.deals.lists[1][1]) && !not_offered(w, kCmdReOffer, 3, w.deals.lists[1][1]));
+    for (Contract& c : w.deals.station.contracts) if (c.buyer == kSeller) c.status = 4;
+    CHECK(refused(w, b) && not_offered(w, kCmdReOffer, 3, w.deals.lists[1][1]));
+    for (Contract& c : w.deals.station.contracts) c.status = 1;
+    w.teams[0].roster.erase(std::find(w.teams[0].roster.begin(), w.teams[0].roster.end(), 3u));
+    CHECK(refused(w, b));
+  }
+  {  // A renewal in force stays as it is beside talks about the same player (session 128): nothing here closes other talks.
+    World w = world(deadline);
+    const UserCommand a = add_talks(w, true);
+    add_talks(w, false);
+    const size_t before = w.deals.station.contracts.size();
+    CHECK(run_validated_command(w, t, a, nullptr, &rng).kind == K::Validated);
+    CHECK(w.deals.station.contracts.size() == before && w.deals.lists[0].size() == 2 && !w.deals.lists[0][1].negotiations.empty());
+  }
+}
+
 int main() {
   const MlTables t;
+  one_player_once(t);
   {  // E2: success on 31 January (event 8: D = today), window open
     World w = make_world(make_date(2023, 1, 31));
     const Deal d = add_deal(w);
@@ -170,10 +304,10 @@ int main() {
     {
       size_t k = 0;
       for (int id = 0x0E; id <= 0x26 && k < 20; ++id)
-        if (id != 0x10 && !(id >= 0x1C && id <= 0x1F)) tg.season_dev.ids[k++] = id;
+        if (id != 0x10 && !(id >= 0x1C && id <= 0x1F)) tg.development.season_dev.ids[k++] = id;
     }
-    tg.season_dev.ids[20] = 0x10;
-    for (int k = 0; k < 4; ++k) tg.season_dev.ids[size_t(21 + k)] = 0x1C + k;
+    tg.development.season_dev.ids[20] = 0x10;
+    for (int k = 0; k < 4; ++k) tg.development.season_dev.ids[size_t(21 + k)] = 0x1C + k;
     World w = make_world(make_date(2023, 1, 15));
     const Deal d = add_deal(w);
     Xorshift128 rng;

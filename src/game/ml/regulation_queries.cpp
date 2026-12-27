@@ -10,9 +10,9 @@ const World::RegWords* reg_of(const World& w, int reg) {
   return it == w.reg_words.end() ? nullptr : &it->second;
 }
 
-int period_of(const World::RegWords& r) { return int(r.w308 >> 23 & 0x3F); }
-int area_of(const World::RegWords& r) { return int(r.w30c >> 7 & 0x3F); }
-int conf_of(const World::RegWords& r) { return int(r.w300 >> 25 & 0xF); }
+int period_of(const World::RegWords& r) { return int(r.period()); }
+int area_of(const World::RegWords& r) { return int(r.area()); }
+int conf_of(const World::RegWords& r) { return int(r.conf()); }
 
 int filed_rounds(const World& w, int reg) {
   uint64_t seen = 0;
@@ -68,7 +68,7 @@ bool lists_team_competition(const World& w, int reg) {
   return !(rw->type == 4 && rw->w230 == 0);
 }
 
-bool in_relegation_zone(const World& w, const MlTables& t, int reg, uint32_t team) {
+bool in_relegation_zone(const World& w, const CompetitionTables& t, int reg, uint32_t team) {
   const World::RegWords* r = reg_of(w, reg);
   const auto* row = t.kickoff.find(reg);
   if (!r || r->below == -1 || !row) return false;
@@ -87,13 +87,13 @@ int country_regulation(const World& w, int reg, int period) {
 
 int promotion_playoff(const World& w, int league) {
   const World::RegWords* r = reg_of(w, league);
-  return r && r->w304 >> 30 == 2 ? country_regulation(w, league, 4) : 0xFFFF;
+  return r && r->division() == 2 ? country_regulation(w, league, 4) : 0xFFFF;
 }
 
-bool is_promoted(const World& w, const MlTables& t, int league, uint32_t team) {
+bool is_promoted(const World& w, const CompetitionTables& t, int league, uint32_t team) {
   const World::RegWords* r = reg_of(w, league);
   const auto* row = t.kickoff.find(league);
-  if (!r || r->w304 >> 30 != 2) return false;
+  if (!r || r->division() != 2) return false;
   const int playoff = promotion_playoff(w, league);
   const uint32_t winner = playoff == 0xFFFF ? pes::competition::kInvalidTeamHandle : knockout_winner(w, playoff);
   if (winner != pes::competition::kInvalidTeamHandle && winner == team) return true;
@@ -143,19 +143,19 @@ int nation_group(const World& w, uint32_t team) {
   return t && t->kind >= 0 && size_t(t->kind) < kGroup.size() ? kGroup[size_t(t->kind)] : 6;
 }
 
-int regulation_zone(const World& w, const MlTables& t, int reg) {
+int regulation_zone(const World& w, const CompetitionTables& t, int reg) {
   if (reg == 99) return 0;
   const auto* r = reg_of(w, reg);
   const auto z = r ? t.area_zone.find(area_of(*r)) : t.area_zone.end();
   return z == t.area_zone.end() ? 5 : z->second;
 }
 
-int calendar_type(const World& w, const MlTables& t, int reg) {
+int calendar_type(const World& w, const CompetitionTables& t, int reg) {
   const auto* r = reg_of(w, reg);
   return reg == 99 || (r && is_league_type(period_of(*r))) ? regulation_zone(w, t, reg) : 5;
 }
 
-bool icc_zone(const World& w, const MlTables& t, int reg) {
+bool icc_zone(const World& w, const CompetitionTables& t, int reg) {
   const World::RegWords* r = reg_of(w, reg);
   if (!r) return false;
   const int a = area_of(*r);
@@ -165,7 +165,7 @@ bool icc_zone(const World& w, const MlTables& t, int reg) {
   return zone == 0 || zone == 3;
 }
 
-bool icc_eligible(const World& w, const MlTables& t, uint32_t team) {
+bool icc_eligible(const World& w, const CompetitionTables& t, uint32_t team) {
   const int league = first_league_regulation(w, team);
   return league >= 0 && icc_zone(w, t, league);
 }

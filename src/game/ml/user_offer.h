@@ -56,11 +56,11 @@ float league_fee_factor(const World& w, uint32_t team);
 // player's entry flags in the seller's plan (FUN_140EE1AC0: `plan_flags`, asked only once the fee is not waived) and the ranking and contract
 // terms, x 0.3 for a loan, snapped to the buyer's +0x598 within 10 %, capped at 99,999,900. One implementation for the club pass
 // (scout/club_pass.cpp), the player event's valuation and draw gate (ml/player_event_pick.cpp) and the player event's offer (A7 I2b).
-int32_t transfer_offer_fee(const World& w, const MlTables& t, const pes::scout::DayCalendar& cal, uint32_t player, uint32_t buyer, uint32_t seller,
+int32_t transfer_offer_fee(const World& w, const DevelopmentTables& t, const pes::scout::DayCalendar& cal, uint32_t player, uint32_t buyer, uint32_t seller,
                            bool loan, bool check, uint32_t today, const std::function<uint32_t()>& plan_flags, std::vector<std::string>& issues);
 
 // Player_GetPositionRatingByRef(ref, 0xD, condition 2) as a byte (the offer value's C term, ComAgent_ScoutedFloor).
-int offer_rating13(const World& w, const MlTables& t, uint32_t player);
+int offer_rating13(const World& w, const DevelopmentTables& t, uint32_t player);
 
 // 0x140EE7740(player, 0) -> 0x140EE7870: state nibble 3 -> 2; age <= 23 -> 1, <= 29 -> 2, else 1.
 int offer_term_years(int age, int state_nibble);
@@ -84,7 +84,7 @@ int offer_value_bonus(const World& w, const MlTables& t, uint32_t player, uint32
 int32_t offer_value(const World& w, const MlTables& t, uint32_t player, uint32_t team);
 
 // The PlayerContract wage (0x140EEDD80): state nibble 6 -> the record's wage (+0x15C), else MLSetup_PlayerWage(player, buyer).
-int32_t offer_wage(const World& w, const MlTables& t, uint32_t player, uint32_t buyer);
+int32_t offer_wage(const World& w, const DevelopmentTables& t, uint32_t player, uint32_t buyer);
 
 // UserOffer_FeeCap (0x140EEBDC0) and UserOffer_TransferFee (0x140EEDDD0). A user-squad player not on loan: his live tracker entry's offer
 // value (A7 I2a-0), else the value branch; nullopt when the entries are unknown (a World loaded from a dump).

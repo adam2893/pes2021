@@ -89,7 +89,7 @@ int main() {
   x = w;
   const uint32_t star = *leaders.begin();
   const auto contract = std::find_if(x.deals.station.contracts.begin(), x.deals.station.contracts.end(), [&](const Contract& c) { return c.subject == star; });
-  const int32_t value = record_value(x, t.rating, star);
+  const int32_t value = record_value(x, t.development.rating, star);
   contract->offer_value = 0;
   CHECK(!asking(x, t).count(star));
   contract->offer_value = int32_t(float(value) / 1.4f) + 1;

@@ -47,7 +47,7 @@ int main() {
   if (slurp(a + "edit81a_1.bin").empty() || slurp(b + "edit86_1.bin").empty()) { std::printf("probe 81 / 86 files missing: skipped\n"); return 77; }
   const std::string exe = std::string(data) + "/../PES2021.exe";
   const ml::MlTables t = platform::read_ml_tables(exe);
-  CHECK(t.rating.complete() && t.dev.complete());
+  CHECK(t.development.rating.complete() && t.development.dev.complete());
 
   // L1. The logged tables: "B81A Lineup n=<n>" then cdb `db` lines.
   std::vector<std::vector<int>> logged(4);
@@ -73,7 +73,7 @@ int main() {
     const ml::Team* u = w.user_team();
     CHECK(u != nullptr && logged[size_t(n)].size() == 40);
     if (!u || logged[size_t(n)].size() != 40) continue;
-    const auto s = match::auto_lineup_slots(ml::sim_team(w, *u), t.rating, 0x17, 2);
+    const auto s = match::auto_lineup_slots(ml::sim_team(w, *u), t.development.rating, 0x17, 2);
     size_t ok = 0;
     for (size_t k = 0; k < 40; ++k) ok += s[k] == (logged[size_t(n)][k] == 0xFF ? -1 : logged[size_t(n)][k]);
     std::printf("L1 day %d: mode 2 lineup equals the logged table in %zu of 40 slots\n", n, ok);

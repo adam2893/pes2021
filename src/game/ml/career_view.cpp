@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <map>
 
+#include "ml/calendar.h"
 #include "ml/career_values.h"
 #include "ml/date.h"
 #include "ml/ml_day_internal.h"
@@ -40,7 +41,7 @@ uint32_t team_with_id(const World& w, uint32_t id) {
 
 bool exists(const World& w, uint32_t player) { return player < w.players.size() && w.players[player].id30 != 0 && w.dev[player].present; }
 
-PlayerView player_view(const World& w, const MlTables& t, uint32_t player) {
+PlayerView player_view(const World& w, const DevelopmentTables& t, uint32_t player) {
   const Player& p = w.players.at(player);
   PlayerView v;
   v.player = player;
@@ -81,7 +82,7 @@ TeamView team_view(const World& w, uint32_t team) {
   return v;
 }
 
-std::vector<PlayerView> squad_view(const World& w, const MlTables& t, uint32_t team) {
+std::vector<PlayerView> squad_view(const World& w, const DevelopmentTables& t, uint32_t team) {
   std::vector<PlayerView> out;
   if (const Team* x = w.team_of(team)) for (const uint32_t p : x->roster) out.push_back(player_view(w, t, p));
   std::stable_sort(out.begin(), out.end(), [](const PlayerView& a, const PlayerView& b) { return a.position < b.position; });
@@ -134,6 +135,7 @@ CalendarView calendar_view(const World& w) {
   v.today = day_of(w.date);
   std::vector<std::string> issues;
   v.transfer_window = pes::scout::DayCalendar(w, false, issues).window_open(w.date);
+  v.window_ends = calendar_has_event(w, 5, w.date) || calendar_has_event(w, 8, w.date);
   v.deadline_hours = w.deadline_hours;
   if (!w.job.dismissed)
     for (const MatchView& m : manager_matches(w, false)) if (m.day == v.today) { v.match = m; break; }
@@ -219,7 +221,7 @@ std::vector<ObjectiveView> objectives_view(const World& w) {
   for (size_t id = 0; id < objective_classes().judge.size(); ++id) {
     const OwnerObjective& o = w.objectives[id];
     if (o.state < OwnerObjective::Active || o.state > OwnerObjective::Failed) continue;
-    out.push_back({ObjectiveView::State(o.state), int(id), o.reg != 0xFFFF ? std::optional<int>(o.reg) : std::nullopt});
+    out.push_back({ObjectiveView::State(o.state), int(id), o.reg != 0xFFFF ? std::optional<int>(o.reg) : std::nullopt, int(o.news >> 6 & 0x3F)});
   }
   return out;
 }

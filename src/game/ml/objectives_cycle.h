@@ -103,7 +103,7 @@ struct OwnerEvaluation {
   int state = 0;
   uint32_t target = 0xFFFFFFFFu;
 };
-OwnerEvaluation owner_evaluation(const World& w, const MlTables& t);
+OwnerEvaluation owner_evaluation(const World& w, const FinanceTables& t);
 
 // MLObjectives_Event19 (0x14132DFB0, every ML_DayDriver pass in game kind 9): on a day with calendar event 0x19 every finished record
 // (2, 3, 5) and every record whose id has no Request object is reset; then MLObjectives_EvaluateFlagged (0x14132D4F0), every day.

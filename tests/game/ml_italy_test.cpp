@@ -20,12 +20,12 @@ using Rec = std::tuple<int, int, uint32_t, uint32_t, int>;  // round, leg, home,
 
 static MlTables tables() {
   MlTables t;
-  t.italy_dates = {{210, 46, 2}, {212, 46, 0}, {214, 46, 1}, {212, 52, 0}, {214, 52, 1}, {216, 53, 0}, {218, 53, 1}};
-  t.bye_tables[2] = {0, 0};
-  t.bye_tables[3] = {0, 0, 1, 0};
-  t.bye_tables[4] = {0, 0, 0, 0};
-  t.bye_tables[5] = {1, 0, 0, 1, 1, 0};
-  t.bye_tables[6] = {1, 0, 0, 0, 0, 1};
+  t.competitions.formats[85].lists = {{{210, 46, 2}, {212, 46, 0}, {214, 46, 1}, {212, 52, 0}, {214, 52, 1}, {216, 53, 0}, {218, 53, 1}}};
+  t.competitions.bye_tables[2] = {0, 0};
+  t.competitions.bye_tables[3] = {0, 0, 1, 0};
+  t.competitions.bye_tables[4] = {0, 0, 0, 0};
+  t.competitions.bye_tables[5] = {1, 0, 0, 1, 1, 0};
+  t.competitions.bye_tables[6] = {1, 0, 0, 0, 0, 1};
   return t;
 }
 
@@ -98,7 +98,7 @@ int main() {
     World w = world(c.pts);
     const size_t n82 = w.matches.size();
     std::vector<uint32_t> recs;
-    CHECK(create_italy_playoff(w, t, recs));
+    CHECK(create_italy_playoff(w, t.competitions, recs));
     CHECK(w.reg_teams[85] == c.entrants);
     const auto got = records(w, 85);
     CHECK(got == c.want);
@@ -110,36 +110,36 @@ int main() {
     for (const Match& m : w.matches)  // lowest free records after reg 82's; the rules follow +0x304 (extra time, no penalties)
       if (m.reg == 85) CHECK(m.record >= n82 && m.rules.extra_time == (m.rules.leg != 0) && !m.rules.penalties);
     std::vector<uint32_t> again;
-    CHECK(!create_italy_playoff(w, t, again) && again.empty());  // reg 85 exists now: nothing more
+    CHECK(!create_italy_playoff(w, t.competitions, again) && again.empty());  // reg 85 exists now: nothing more
   }
   {  // an 11 point gap after 3rd (season 1): no entrants, no records
     World w = world({80, 75, 70, 59, 58, 50});
     std::vector<uint32_t> recs;
-    CHECK(!create_italy_playoff(w, t, recs) && recs.empty() && records(w, 85).empty() && !w.reg_teams.count(85));
+    CHECK(!create_italy_playoff(w, t.competitions, recs) && recs.empty() && records(w, 85).empty() && !w.reg_teams.count(85));
   }
   {  // the league's last match is not today, or one is still to play: nothing
     World w = world({80, 75, 70, 65, 50});
     w.matches.back().date = make_date(2021, 5, 29);
     std::vector<uint32_t> recs;
-    CHECK(!create_italy_playoff(w, t, recs));
+    CHECK(!create_italy_playoff(w, t.competitions, recs));
     w.matches.back().date = w.date;
     w.matches[0].played = false;
-    CHECK(!create_italy_playoff(w, t, recs) && records(w, 85).empty());
+    CHECK(!create_italy_playoff(w, t.competitions, recs) && records(w, 85).empty());
   }
   {  // without the date and bye tables only the entrants are chosen
     World w = world({80, 75, 70, 65, 50});
     std::vector<uint32_t> recs;
-    CHECK(create_italy_playoff(w, MlTables{}, recs) && recs.empty() && w.reg_teams[85].size() == 2);
+    CHECK(create_italy_playoff(w, CompetitionTables{}, recs) && recs.empty() && w.reg_teams[85].size() == 2);
   }
   const char* data = std::getenv("PES_DATA");
   if (data && *data) {  // the exe's tables have the shapes used above
     const auto real = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
     const auto mine = tables();
-    CHECK(real.italy_dates.size() == 7);
-    for (const auto& [n, tab] : mine.bye_tables)  // the reader also loads the larger cups' tables; compare the 2-to-6-team ones used here
-      CHECK(real.bye_tables.count(n) && real.bye_tables.at(n) == tab);
-    for (size_t i = 0; i < real.italy_dates.size() && i < 7; ++i)  // same rounds and legs, other days
-      CHECK(real.italy_dates[i].round == mine.italy_dates[i].round && real.italy_dates[i].flags == mine.italy_dates[i].flags);
+    CHECK(real.competitions.rounds(85).size() == 7);
+    for (const auto& [n, tab] : mine.competitions.bye_tables)  // the reader also loads the larger cups' tables; compare the 2-to-6-team ones used here
+      CHECK(real.competitions.bye_tables.count(n) && real.competitions.bye_tables.at(n) == tab);
+    for (size_t i = 0; i < real.competitions.rounds(85).size() && i < 7; ++i)  // same rounds and legs, other days
+      CHECK(real.competitions.rounds(85)[i].round == mine.competitions.rounds(85)[i].round && real.competitions.rounds(85)[i].flags == mine.competitions.rounds(85)[i].flags);
   } else {
     std::printf("PES_DATA unset: exe table shapes not checked\n");
   }

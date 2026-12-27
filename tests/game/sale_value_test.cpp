@@ -47,14 +47,14 @@ int main() {
     const uint32_t idx = uint32_t(ref & 0xFFFF);
     if (idx >= w.players.size()) { CHECK(false); continue; }
     ++lines;
-    const long v = pes::ml::record_value(w, t.rating, idx);
+    const long v = pes::ml::record_value(w, t.development.rating, idx);
     equal_all += v == score;
     // Our development draws (not the game's) move the value's inputs rating (code 0xD, condition 2) and class (0x30); the age moves
     // deterministically. A line whose rating or class our switch moved is not comparable.
     auto rating = [&](const pes::ml::World& x) {
       std::array<int32_t, pes::team::kGetters> g;
       std::copy_n(x.dev[idx].f.begin(), g.size(), g.begin());
-      return pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF;
+      return pes::team::position_rating(g, t.development.rating, 0xD, 2) & 0xFF;
     };
     if (rating(w) != rating(pre) || w.dev[idx].f[0x30] != pre.dev[idx].f[0x30]) { miss_moved += v != score; continue; }
     ++unchanged;
@@ -86,7 +86,7 @@ int main() {
     if (bytes.empty() || !g) { std::printf("%s or its emulated values missing: skipped\n", dump); return 77; }
     const pes::ml::World s = pes::platform::load_ml_world(bytes);
     size_t players = 0, equal = 0;
-    for (int64_t v; g >> v; ++players) equal += players < s.players.size() && pes::ml::record_value(s, t.rating, uint32_t(players)) == v;
+    for (int64_t v; g >> v; ++players) equal += players < s.players.size() && pes::ml::record_value(s, t.development.rating, uint32_t(players)) == v;
     std::printf("%s: %zu of %zu values equal the game's function\n", name, equal, players);
     CHECK(players == s.players.size() && equal == players);
   }

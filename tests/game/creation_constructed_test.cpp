@@ -53,7 +53,7 @@ static bool check(const char* data, const char* priv, int probe, uint32_t club, 
   const ml::World base = platform::load_ml_world(bsd), ref = platform::load_ml_world(rtd);
   const std::string exe = std::string(data) + "/../PES2021.exe";
   auto t = platform::read_ml_tables(exe);
-  t.derbies = platform::read_derbies(data);
+  t.competitions.derbies = platform::read_derbies(data);
   vfs::Vfs v;
   v.mount_game(data);
   // the career's coach, a creation setting (EditData +0x17B54D4: index | id << 32; the constructor takes the id)

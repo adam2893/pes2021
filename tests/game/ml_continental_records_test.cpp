@@ -46,8 +46,8 @@ int main() {
   // Season 1's records, rebuilt.
   {
     auto w = pes::platform::load_ml_world(d38);
-    for (auto [base, groups, dates] : {std::tuple<int, int, const std::vector<pes::competition::RoundDate>*>{9, 8, &tab.lib_group_dates},
-                                       {15, 8, &tab.afc_group_dates}}) {
+    for (auto [base, groups, dates] : {std::tuple<int, int, const std::vector<pes::competition::RoundDate>*>{9, 8, &tab.competitions.rounds(9)},
+                                       {15, 8, &tab.competitions.rounds(15)}}) {
       const auto want = children(w, base, groups);
       std::vector<uint32_t> order;
       for (int k = 1; k <= groups; ++k) order.insert(order.end(), w.reg_teams[(k << 10) | base].begin(), w.reg_teams[(k << 10) | base].end());
@@ -68,7 +68,7 @@ int main() {
     std::vector<uint32_t> order;
     for (int k = 1; k <= 4; ++k) order.insert(order.end(), w.reg_teams[(k << 10) | 8].begin(), w.reg_teams[(k << 10) | 8].end());
     pes::ml::World v = w;
-    pes::ml::make_playoff(v, order, tab.lib_playoff_dates);
+    pes::ml::make_playoff(v, order, tab.competitions.rounds(8));
     const auto got = children(v, 8, 4);
     size_t eq = 0;
     for (size_t i = 0; i < got.size() && i < want.size(); ++i) eq += same(got[i], want[i]);

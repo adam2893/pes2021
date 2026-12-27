@@ -62,7 +62,7 @@ int main() {
     World w = A;
     w.date = date_from_day_number(day_number(p.today) - 1);
     const auto ca = clubs_of(A);
-    const size_t n = return_due_loans(w, tab.rating);
+    const size_t n = return_due_loans(w, tab.development.rating);
     const auto cw = clubs_of(w), cb = clubs_of(B);
     size_t back = 0, moved_on = 0, fields = 0, listed = 0, kept = 0, extended = 0;
     for (uint32_t i = 0; i < w.players.size(); ++i) {

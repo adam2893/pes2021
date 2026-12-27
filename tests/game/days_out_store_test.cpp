@@ -44,7 +44,7 @@ int main() {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !priv) { std::printf("PES_DATA and PES_PRIVATE needed, skipped\n"); return 77; }
   const pes::ml::MlTables t = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  if (!t.user_growth.loaded || !t.season_dev.complete()) { std::printf("tables not loaded\n"); return 1; }
+  if (!t.development.user_growth.loaded || !t.development.season_dev.complete()) { std::printf("tables not loaded\n"); return 1; }
   const auto ein = slurp(std::string(priv) + "/probe81/out/edit81b_1_in.bin");
   if (ein.empty()) { std::printf("missing edit81b_1_in.bin\n"); return 1; }
   constexpr size_t kPlayerSize = 0x17C;  // EditData player records from offset 0 (pc/editdata.cpp)
@@ -64,9 +64,9 @@ int main() {
   // 2. Injured later, against loaded injured and against uninjured.
   pes::ml::World later = clean, fit = clean;
   for (uint32_t i : members) later.players[i].days_out = 5;
-  const auto rl = pes::ml::user_growth_step(loaded, t, 1);
-  const auto rt = pes::ml::user_growth_step(later, t, 1);
-  const auto rf = pes::ml::user_growth_step(fit, t, 1);
+  const auto rl = pes::ml::user_growth_step(loaded, t.development, 1);
+  const auto rt = pes::ml::user_growth_step(later, t.development, 1);
+  const auto rf = pes::ml::user_growth_step(fit, t.development, 1);
   CHECK(rl.issues.empty() && rt.issues.empty() && rf.issues.empty());
   size_t acc_differ_fit = 0;
   for (size_t k = 0; k < later.training.size(); ++k) {
@@ -78,10 +78,10 @@ int main() {
 
   // 3. Departures clear days out.
   pes::ml::World gone = later;
-  pes::ml::player_leaves(gone, members[0], SIZE_MAX, t.rating);
+  pes::ml::player_leaves(gone, members[0], SIZE_MAX, t.development.rating);
   CHECK(gone.players[members[0]].days_out == 0);
   if (members.size() > 1) {
-    pes::ml::contract_expires(gone, members[1], SIZE_MAX, t.rating);
+    pes::ml::contract_expires(gone, members[1], SIZE_MAX, t.development.rating);
     CHECK(gone.players[members[1]].days_out == 0);
   }
 
@@ -104,7 +104,7 @@ int main() {
   auto entry_after = [&](const pes::ml::World& base, uint32_t idx, int out) {
     pes::ml::World c = base;
     c.players[idx].days_out = out;
-    (void)pes::ml::user_growth_step(c, t, 1);
+    (void)pes::ml::user_growth_step(c, t.development, 1);
     const auto* e = pes::ml::find_training_entry(c, idx);
     return e ? e->acc : decltype(e->acc){};
   };

@@ -284,7 +284,7 @@ int month_over(World& w) {
     const World::RegWords* r = reg_of(w, m->reg);
     const World::RegWords* top = reg_of(w, regulation_parent_or_self(w, m->reg));
     if (!r || !top || !(is_league_type(period_of(*r)) || is_league_type(period_of(*top))) || !children_of(w, m->reg).empty()) continue;
-    if ((r->w308 & 0x7F0000u) == 0 || (r->w304 & 0x100u) == 0) continue;
+    if (r->live_teams() == 0 || !r->may_enter()) continue;
     const auto& teams = teams_of(w, m->reg);
     if (std::none_of(teams.begin(), teams.end(), [&](uint32_t h) { return is_user_team(w, h); })) continue;
     if (std::none_of(w.matches.begin(), w.matches.end(), [&](const Match& n) {
@@ -370,12 +370,12 @@ std::vector<ScorerRow> scorer_table(const World& w, int reg, bool assists) {
   return rows;
 }
 
-bool gives_awards(const MlTables& t, int reg) {
+bool gives_awards(const CompetitionTables& t, int reg) {
   const pes::competition::KickoffRow* row = t.kickoff.find(reg);
   return reg == 99 || !row || row->awards;
 }
 
-std::vector<World::Award> season_awards(const World& w, const MlTables& t, int reg) {
+std::vector<World::Award> season_awards(const World& w, const CompetitionTables& t, int reg) {
   std::vector<World::Award> table;
   if (!reg_of(w, reg) || !gives_awards(t, reg) || !regulation_complete(w, reg)) return table;
   const World::RegWords& r = *reg_of(w, reg);
@@ -402,7 +402,7 @@ std::vector<World::Award> season_awards(const World& w, const MlTables& t, int r
   return table;
 }
 
-std::vector<World::Award> month_eleven(const World& w, const MlTables&, int reg) {
+std::vector<World::Award> month_eleven(const World& w, int reg) {
   std::vector<World::Award> table;
   const World::RegWords* r = reg_of(w, reg);
   if (!r) return table;
@@ -422,7 +422,7 @@ std::vector<World::Award> month_eleven(const World& w, const MlTables&, int reg)
 }
 
 void awards_day(World& w, const MlTables& t) {
-  if (const int reg = month_over(w); reg >= 0) w.monthly_eleven = {reg, w.date, month_eleven(w, t, reg)};
+  if (const int reg = month_over(w); reg >= 0) w.monthly_eleven = {reg, w.date, month_eleven(w, reg)};
 
   // FinishCheck and SplitCheck: today's regulations, then the league whose phases are all over. The parents the game puts in for groups and for
   // the parts of a two-part league give no awards.
@@ -435,7 +435,7 @@ void awards_day(World& w, const MlTables& t) {
       if (const World::RegWords* o = reg_of(w, id); o && o->type == 6 && area_of(*o) == area_of(*r)) add_unique(finished, id);
   }
   for (const int reg : finished) {
-    std::vector<World::Award> table = season_awards(w, t, reg);
+    std::vector<World::Award> table = season_awards(w, t.competitions, reg);
     if (table.empty()) continue;
     for (const World::Award& a : table) {
       const uint32_t id = a.kind == award::kTopScorer ? msg::kTopScorer : a.kind == award::kTopAssists ? msg::kTopAssists : a.kind == award::kBestPlayer ? msg::kBestPlayer : 0;
@@ -447,7 +447,7 @@ void awards_day(World& w, const MlTables& t) {
       }
       if (a.kind != award::kBestPlayer) continue;
       if (int* meter = w.squad_meter.find(a.player); meter && user_squad_holds(w, a.player) &&
-          age_curve_class(t.pe, w.dev[a.player].f[0], w.players[a.player].age, w.players[a.player].age_adj) != 2)
+          age_curve_class(t.transfers.pe, w.dev[a.player].f[0], w.players[a.player].age, w.players[a.player].age_adj) != 2)
         *meter = std::min(100, *meter + 3);
       if (w.scene_active) add_progress(w, a.player, 10);
     }

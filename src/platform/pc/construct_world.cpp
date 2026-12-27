@@ -203,12 +203,12 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   const auto tables = read_ml_tables(exe);
   uint32_t user_handle = pes::competition::kInvalidTeamHandle;
   for (const auto& t : w.teams) if (t.user) user_handle = t.handle;
-  const auto august = pes::ml::august_start(pes::ml::user_calendar_type(w, tables, user_handle));
+  const auto august = pes::ml::august_start(pes::ml::user_calendar_type(w, tables.competitions, user_handle));
   if (august)
-    pes::ml::fill_creation_calendar(w, tables, *august, pes::ml::user_calendar_class(w, tables, user_handle), own_fake_slots);
+    pes::ml::fill_creation_calendar(w, tables.competitions, *august, pes::ml::user_calendar_class(w, tables.competitions, user_handle), own_fake_slots);
   else
     c.issues.push_back("the user league's calendar type has no established season start: calendar not built");
-  const pes::ml::ContractSetup cs = pes::ml::creation_contract_setup(w, tables, user_handle, &c.issues);
+  const pes::ml::ContractSetup cs = pes::ml::creation_contract_setup(w, tables.competitions, user_handle, &c.issues);
   w.duty_from = cs.season_start;  // Competition_MLSetup_BuildRankings (0x1412697A0): +0x1789474 = +0x178946C
   w.august_start = august.value_or(false);  // +0x1795D25
   w.season_start = cs.season_start;         // +0x178946C (BuildRankings); ML_DayDriver clears the August-start flag on reaching it
@@ -248,12 +248,12 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   const auto dev_tables = read_dev_tables(exe);
   // the generator from the clock seed word (nothing draws before the phase pass; in Original Lineup the pass's 0x16 pick draws first)
   auto rng = pes::ml::creation_generator(uint32_t(seed));
-  if (dev_tables.complete()) pes::ml::creation_dev_pass(w, tables, dev_tables, rating, original_lineup, &rng);
+  if (dev_tables.complete()) pes::ml::creation_dev_pass(w, tables.development, dev_tables, rating, original_lineup, &rng);
   else c.issues.push_back("development tables incomplete: phase pass not run");
   // FUN_141321E30, the next step: every record's morale from its phase, team slot 0 and +0x14A bit 0 (ml::creation_morale)
   if (dev_tables.complete()) pes::ml::creation_morale(w);
   std::vector<uint32_t> record_168;  // record +0x168 per player, for the tracker setup pass below
-  pes::ml::remap_contracts(w, files, tables, cs, rng, &record_168);
+  pes::ml::remap_contracts(w, files, tables.competitions, cs, rng, &record_168);
   for (size_t i = 0; i < w.players.size(); ++i) w.players[i].joined = record_168[i];
   // the remap's second loop: the user club's squad meter, on the squads as the remap sees them (before the returns)
   std::vector<bool> icon_phase(w.dev.size());  // the phase the pass left: 0x12 is the club-icon phase the meter reads
@@ -263,10 +263,10 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   else c.issues.push_back("no formation positions for the user club: squad meter not built");
   pes::ml::normalize_loan_ends(w, cs);
   // FUN_1412E2F50 (the next step of Competition_MLSetup_BuildRankings): the growth word of every record, one draw each
-  if (tables.growth.loaded && tables.regen.complete()) pes::ml::creation_growth(w, tables, rng);
+  if (tables.development.growth.loaded && tables.development.regen.complete()) pes::ml::creation_growth(w, tables.development, rng);
   else c.issues.push_back("growth tables incomplete: growth words not built");
   std::string training_issue;
-  if (const size_t ev = pes::ml::creation_training(w, tables.season_dev, tables.training, rng, &training_issue))
+  if (const size_t ev = pes::ml::creation_training(w, tables.development.season_dev, tables.development.training, rng, &training_issue))
     c.notes.push_back(std::to_string(ev) + " training-table evictions (more than 82 players; the eviction is read, not checked by a capture)");
   c.rng_growth = rng;
   c.training_growth = w.training;
@@ -291,7 +291,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     for (uint32_t i : user_before)
       if (!holds(after, i)) pes::ml::training_remove(w, i);
     for (uint32_t i : after)
-      if (!holds(user_before, i)) pes::ml::training_init(w, i, tables.season_dev, tables.training, rng, &training_issue);
+      if (!holds(user_before, i)) pes::ml::training_init(w, i, tables.development.season_dev, tables.development.training, rng, &training_issue);
   }
   if (!training_issue.empty()) c.notes.push_back(training_issue);
 
@@ -329,10 +329,10 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   // MLSetup_TransferSteps_Run's last pass, FUN_140F31E50 (its first three passes draw nothing): the club plans' listing bits
   // (FUN_140F32470), the squad mixes (FUN_140F31EF0), then the player search's layer lists, each shuffled (FUN_140F31E80); its four
   // batches draw nothing and write no EditData.
-  if (tables.search.loaded && tables.renew.loaded) {
+  if (tables.transfers.search.loaded && tables.transfers.renew.loaded) {
     pes::scout::mark_listed_players(w, tables);
     pes::scout::build_squad_mixes(w);
-    w.agents.layers = pes::scout::build_search_layers(w, tables.search, rng);
+    w.agents.layers = pes::scout::build_search_layers(w, tables.transfers.search, rng);
     w.agents.layers_built = true;
   } else {
     c.issues.push_back("player-search tables incomplete: the scouting pass not run");
@@ -374,8 +374,8 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
     stand.erase(f);
   for (const auto& f : bt.provisional) stand.insert(f);
   for (const char* f : {"team.roster", "team.pos", "team.slots", "team.captain"}) stand.erase(f);
-  if (tables.growth.loaded && tables.regen.complete()) for (const char* f : {"player.growth", "player.age_adj"}) stand.erase(f);
-  if (tables.search.loaded && tables.renew.loaded) for (const char* f : {"player.f14a", "player.f148"}) stand.erase(f);  // load bit 3, loan flag, listing bits
+  if (tables.development.growth.loaded && tables.development.regen.complete()) for (const char* f : {"player.growth", "player.age_adj"}) stand.erase(f);
+  if (tables.transfers.search.loaded && tables.transfers.renew.loaded) for (const char* f : {"player.f14a", "player.f148"}) stand.erase(f);  // load bit 3, loan flag, listing bits
   if (dev_tables.complete())  // the development-phase pass (K8)
     for (const char* f : {"dev.phase", "dev.bucket", "dev.progress", "dev.pairs", "dev.phase_mark", "player.morale"}) stand.erase(f);
   const auto names = pes::ml::compare_worlds(base, base);  // the field list
@@ -514,13 +514,13 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   if (c.s0) {
     pes::ml::MlTables bt_tables = tables;
     const auto db = vfs.read("common/etc/pesdb/Derby.bin");
-    bt_tables.derbies = pes::pesdb::parse_derbies(db.data(), db.size());
+    bt_tables.competitions.derbies = pes::pesdb::parse_derbies(db.data(), db.size());
     w.matches.clear();
     w.day_matches.assign(366, {});  // the day table's 366 rows, every count 0
     for (int r : pes::ml::original_lineup_unported(w, bt_tables))
       c.issues.push_back("Original Lineup: the user club holds an entry place of regulation " + std::to_string(r) +
                          ", which the game refuses it and refills by an unread rule (not ported)");
-    const auto keys = pes::ml::creation_event_keys(bt_tables, w.day, int(w.year));
+    const auto keys = pes::ml::creation_event_keys(bt_tables.competitions, w.day, int(w.year));
     c.build = pes::ml::run_creation_build(w, bt_tables, rng, int(w.year), keys);
     for (const auto& s : c.build.issues) c.issues.push_back("creation build: " + s);
     c.rng = rng;

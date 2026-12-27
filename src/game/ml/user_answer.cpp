@@ -188,9 +188,9 @@ std::optional<Contract> build_counter(const World& w, const MlTables& t, const C
       }
       const int last = w.dev[p].f[0] <= 3 ? 3 : 2;  // Player_GetField(record, 0, 12): the registered position
       const std::array<int, 3> kinds = {0, 1, last};
-      int kind = kinds[0], low = renewal_option_chance(w, t, *club, p, kinds[0]);
+      int kind = kinds[0], low = renewal_option_chance(w, t.development, *club, p, kinds[0]);
       for (size_t i = 1; i < kinds.size(); ++i) {
-        const int ch = renewal_option_chance(w, t, *club, p, kinds[i]);
+        const int ch = renewal_option_chance(w, t.development, *club, p, kinds[i]);
         if (low > ch) { low = ch; kind = kinds[i]; }  // strict: the earlier candidate keeps a tie
       }
       found = n.options[size_t(kind)] != 0;  // 0x140F21930: an option of that kind (every kept option is non-zero)
@@ -267,14 +267,14 @@ bool settle_exchange(World& w, const MlTables& t, const Negotiation& n, const Co
       if (const Negotiation* old = exchange_negotiation(d, m, seller)) on_slot_closed(d, Negotiation(*old), today, today, r);
   for (uint64_t m : tc.members) {
     if (std::find(before.begin(), before.end(), m) != before.end()) continue;
-    const std::optional<uint32_t> end = contract_offer_end(w, t, uint32_t(m), seller, today, rng);
+    const std::optional<uint32_t> end = contract_offer_end(w, t.competitions, uint32_t(m), seller, today, rng);
     if (!end) return false;
     Contract pc;
     pc.kind = kContractPlayer;
     pc.buyer = seller;
     pc.subject = m;
     pc.end = *end;
-    pc.wage = setup_player_wage(w, t, uint32_t(m), seller);
+    pc.wage = setup_player_wage(w, t.development, uint32_t(m), seller);
     pc.offer_value = offer_value(w, t, uint32_t(m), seller);
     const uint16_t id = register_contract(d.station, std::move(pc), 3);
     const auto first = std::find_if(n.rounds.begin(), n.rounds.end(), [&](const Round& x) { return find_contract(d.station, x.contract); });

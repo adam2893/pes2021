@@ -33,7 +33,7 @@ int main() {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !priv) { std::printf("PES_DATA and PES_PRIVATE needed, skipped\n"); return 77; }
   const pes::ml::MlTables t = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  if (!t.regen.complete() || !t.season_dev.complete() || !t.rating.complete()) { std::printf("tables not loaded\n"); return 1; }
+  if (!t.development.regen.complete() || !t.development.season_dev.complete() || !t.development.rating.complete()) { std::printf("tables not loaded\n"); return 1; }
   const auto r11 = slurp(std::string(priv) + "/probe47/edit47_11.bin"), r12 = slurp(std::string(priv) + "/probe47/edit47_12.bin");
   if (r11.empty() || r12.empty()) { std::printf("probe 47 dumps 11 / 12 missing\n"); return 1; }
   const pes::ml::World a = pes::platform::load_ml_world(r11), g = pes::platform::load_ml_world(r12);

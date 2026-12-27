@@ -56,7 +56,7 @@ int main() {
   }
   const std::string exe = std::string(data) + "/../PES2021.exe";
   const ml::MlTables base = platform::read_ml_tables(exe);
-  CHECK(base.scout.filter_loaded, "the scout filter rows did not load from the exe");
+  CHECK(base.transfers.scout.filter_loaded, "the scout filter rows did not load from the exe");
   // Day 1's block: leg A's records, probe 92's tracked table (records equal apart from the entries' pad bytes).
   std::vector<uint8_t> blk(nat);
   std::copy(day1.begin(), day1.begin() + 3 * 0x1E4, blk.begin());
@@ -68,8 +68,8 @@ int main() {
     ml::World w = platform::load_ml_world(edit);
     ml::MlTables t = base;
     const auto st = platform::load_scout_edit_tables(edit);
-    t.scout.country_region = st.country_region;
-    t.scout.first_country_region = st.first_country_region;
+    t.transfers.scout.country_region = st.country_region;
+    t.transfers.scout.first_country_region = st.first_country_region;
     w.scout = block;
     competition::Xorshift128 rng;
     rng.s = entry[d];
@@ -162,9 +162,9 @@ int main() {
     ml::MlTables t = base;
     vfs::Vfs v;
     v.mount_game(data);
-    platform::read_scout_countries(v, t.scout);
+    platform::read_scout_countries(v, t.transfers.scout);
     const auto st = platform::load_scout_edit_tables(edit);
-    CHECK(!st.country_region.empty() && t.scout.country_region == st.country_region && t.scout.first_country_region == st.first_country_region, "Country.bin regions differ from the dump");
+    CHECK(!st.country_region.empty() && t.transfers.scout.country_region == st.country_region && t.transfers.scout.first_country_region == st.first_country_region, "Country.bin regions differ from the dump");
     std::vector<std::string> issues;
     w.scout = block;
     w.scout->found.assign(1, scout::ScoutEntry{});

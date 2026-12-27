@@ -17,7 +17,7 @@ constexpr std::array<std::array<uint8_t, 2>, 3> kContractYears = {{{1, 3}, {3, 5
 // the year of the ML season holding `today` (Calendar_SeasonStartOf: World::season_month), a year on when that date is before `today`.
 // Then min + Below(max - min + 1) years by the player's age class (23 or under, 24 to 29, 30 or over). nullopt, with no draw, when the
 // event date or the season month is not held by the World.
-std::optional<uint32_t> contract_offer_end(const World& w, const MlTables& t, uint32_t player, uint32_t buyer, uint32_t today,
+std::optional<uint32_t> contract_offer_end(const World& w, const CompetitionTables& t, uint32_t player, uint32_t buyer, uint32_t today,
                                            pes::competition::Xorshift128& rng);
 
 // The calendar event's month and day placed in the ML season holding `today` (Calendar_SeasonStartOf's year: World::season_month), the
@@ -26,6 +26,6 @@ std::optional<uint32_t> contract_offer_end(const World& w, const MlTables& t, ui
 std::optional<uint32_t> season_event_date(const World& w, int event, uint32_t today);
 
 // MLSetup_PlayerWage (0x1415683B0, Finance_Player_WageValue) for `player` at club `buyer` (a handle; invalid = no club term).
-int32_t setup_player_wage(const World& w, const MlTables& t, uint32_t player, uint32_t buyer);
+int32_t setup_player_wage(const World& w, const DevelopmentTables& t, uint32_t player, uint32_t buyer);
 
 }  // namespace pes::ml

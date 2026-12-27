@@ -90,8 +90,8 @@ void calendar_prune_row(CalendarRow& row, uint32_t today) {
 }
 
 // Puts a date's events into its row where they are missing.
-static void add_events(CalendarRow& row, const MlTables& t, uint32_t date, int user_class, bool own_fake_slots) {
-  const std::vector<MlTables::CalendarEvent> list = events_for_date(t, date, user_class, own_fake_slots);
+static void add_events(CalendarRow& row, const CompetitionTables& t, uint32_t date, int user_class, bool own_fake_slots) {
+  const std::vector<CompetitionTables::CalendarEvent> list = events_for_date(t, date, user_class, own_fake_slots);
   for (size_t k = 0; k < list.size() && k < 9; ++k) {
     const int type = list[k].type;
     if (type == kCalendarFreeSlot) continue;
@@ -102,7 +102,7 @@ static void add_events(CalendarRow& row, const MlTables& t, uint32_t date, int u
   }
 }
 
-void fill_calendar(World& w, const MlTables& t, uint32_t today, int start_row, int user_class, bool own_fake_slots) {
+void fill_calendar(World& w, const CompetitionTables& t, uint32_t today, int start_row, int user_class, bool own_fake_slots) {
   if (w.calendar.size() != kCalendarRows) w.calendar.assign(kCalendarRows, CalendarRow{});
   const int start = std::clamp(start_row, 0, int(kCalendarRows) - 1);
   uint32_t date = today;
@@ -117,7 +117,7 @@ void fill_calendar(World& w, const MlTables& t, uint32_t today, int start_row, i
   for (int r = 0; r < start; ++r) fill_row(w.calendar[size_t(r)]);
 }
 
-void calendar_new_club(World& w, const MlTables& t) {
+void calendar_new_club(World& w, const CompetitionTables& t) {
   const Team* club = w.team_of(w.manager_club);
   if (!club || w.calendar.size() != kCalendarRows) return;
   const int season = calendar_type(w, t, first_league_regulation(w, club->handle)), cls = user_calendar_class(w, t, club->handle);
@@ -127,7 +127,7 @@ void calendar_new_club(World& w, const MlTables& t) {
     const uint32_t date = august && date_month(day) <= 6 && date_month(w.date) >= 7 ? make_date(date_year(day) + 1, date_month(day), date_day(day)) : day;
     if (season != 5)
       for (CalendarSlot& s : row)
-        if (std::any_of(t.calendar_events.begin(), t.calendar_events.end(), [&](const MlTables::CalendarEvent& e) {
+        if (std::any_of(t.calendar_events.begin(), t.calendar_events.end(), [&](const CompetitionTables::CalendarEvent& e) {
               return e.cls != 4 && e.cls != season && e.type == s.type && e.month == date_month(s.date) && e.day == date_day(s.date);
             }))
           s = CalendarSlot{};
@@ -137,7 +137,7 @@ void calendar_new_club(World& w, const MlTables& t) {
   }
 }
 
-void calendar_refill(World& w, const MlTables& t, uint32_t today) {
+void calendar_refill(World& w, const CompetitionTables& t, uint32_t today) {
   if (w.calendar.size() != kCalendarRows) return;
   const Team* u = w.team_of(w.manager_club);
   if (!u) u = w.user_team();

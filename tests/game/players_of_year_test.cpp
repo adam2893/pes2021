@@ -56,7 +56,7 @@ int main(int argc, char**) {
     if (e.empty()) { std::printf("FAIL: %s missing\n", c.capture); return 1; }
     World start = pes::platform::load_ml_world(e);
     const World::PlayerOfYear game = start.players_of_year[size_t(c.kind)];
-    pes::test::make_awards(start, t, c.day);
+    pes::test::make_awards(start, t.competitions, c.day);
     start.date = c.day;
     auto& noted = start.players_of_year[size_t(c.kind)].noted;
     noted.clear();
@@ -92,7 +92,7 @@ int main(int argc, char**) {
     const auto game = w.players_of_year[size_t(Kind::World)].noted;
     w.date = day;
     std::map<uint32_t, int> port;
-    for (const auto& p : pes::ml::world_candidates(w, t)) port[p.player] = p.points;
+    for (const auto& p : pes::ml::world_candidates(w, t.development)) port[p.player] = p.points;
     int same = 0, three = 0, other = 0, missing = 0;
     for (const auto& g : game) {
       const auto it = port.find(g.player);

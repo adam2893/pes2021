@@ -49,7 +49,7 @@ namespace detail {
 
 // Club view for the transfer model: the sides that play as clubs (is_club_team: not national or special sides, not the exhibition sides, whose
 // squads are club players on loan to them), ratings from the squad's player ratings.
-pes::transfer::World transfer_world(const World& w, const MlTables& t) {
+pes::transfer::World transfer_world(const World& w, const DevelopmentTables& t) {
   pes::transfer::World tw;
   tw.use_budgets = w.cpu_club_budgets;
   tw.next_player_id = uint32_t(w.players.size());
@@ -124,7 +124,7 @@ void store_budgets(World& w, const pes::transfer::World& tw) {
 }
 // mark: summer-window deals set +0x13C bits 4 and 5 on the mover (probe 43: 41 of 41, 34 of 34, 51 of 51 movers; probe 47 preseason: 22 of 22, 28 of 28,
 // 40 of 40, 36 of 36). The 1 January moves do not (probe 45: 27 of 509 movers).
-size_t apply_deals(World& w, const MlTables& t, const std::vector<pes::transfer::Deal>& deals, bool mark) {
+size_t apply_deals(World& w, const DevelopmentTables& t, const std::vector<pes::transfer::Deal>& deals, bool mark) {
   for (const auto& d : deals) {
     if (d.from >= 0) {
       roster_remove(w, w.teams[size_t(d.from)], d.player, t.rating);
@@ -344,7 +344,7 @@ void execute_buyout(World& w, const BuyoutMove& m) {
   pl.contract_month = date_month(m.contract_end);
 }
 
-size_t run_preseason_day(World& w, const MlTables& t, int day_index, Xorshift128& rng) {
+size_t run_preseason_day(World& w, const DevelopmentTables& t, int day_index, Xorshift128& rng) {
   auto tw = transfer_world(w, t);
   const auto deals = pes::transfer::run_preseason_day(tw, day_index, rng);
   store_budgets(w, tw);

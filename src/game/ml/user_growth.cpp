@@ -24,7 +24,7 @@ std::array<int32_t, pes::team::kGetters> getters(const pes::team::DevSamplePlaye
 
 // FUN_14153C6B0's own term: the player's phase traits (0x142984F70 row, ids other than 16; none for phase 0 or 0x17) holding a trait 0
 // give 5, 10 or 20 by bucket (+0x140 >> 30; 2 when the PlayerDev_Phases row's byte 0x27 is 0).
-float own_phase_term(const pes::team::DevSamplePlayer& d, const MlTables& t) {
+float own_phase_term(const pes::team::DevSamplePlayer& d, const DevelopmentTables& t) {
   if (d.phase == 0 || d.phase == 0x17 || size_t(d.phase) >= t.boost.traits.size()) return 0.0f;
   const auto& tr = t.boost.traits[size_t(d.phase)];
   if (std::find(tr.begin(), tr.end(), 0) == tr.end()) return 0.0f;
@@ -34,7 +34,7 @@ float own_phase_term(const pes::team::DevSamplePlayer& d, const MlTables& t) {
 }
 
 // MLUser_TrainingAbilityList(list, 1).
-std::vector<int> ability_list(const MlTables& t) {
+std::vector<int> ability_list(const DevelopmentTables& t) {
   std::vector<int> v(t.season_dev.ids.begin(), t.season_dev.ids.end());
   v.insert(v.end(), t.user_growth.extra_ids.begin(), t.user_growth.extra_ids.end());
   return v;
@@ -88,7 +88,7 @@ bool in_user_club(const World& w, uint32_t idx) {
   return state == 3;
 }
 
-float growth_teammate_factor(const World& w, const MlTables& t, uint32_t idx, std::vector<std::string>* issues) {
+float growth_teammate_factor(const World& w, const DevelopmentTables& t, uint32_t idx, std::vector<std::string>* issues) {
   const Team* team = w.team_of(w.players[idx].team0);
   if (!team) return 0.0f;
   const int reg = w.dev[idx].f[0];
@@ -119,7 +119,7 @@ float growth_teammate_factor(const World& w, const MlTables& t, uint32_t idx, st
   return 1.0f < x ? 1.0f : x;  // minss(1.0, x)
 }
 
-float growth_rating_factor(const World& w, const MlTables& t, uint32_t idx) {
+float growth_rating_factor(const World& w, const DevelopmentTables& t, uint32_t idx) {
   const auto& d = w.dev[idx];
   if (w.players[idx].id30 == 0 || d.phase >= 0x17 || d.phase == 0) return 1.0f;
   const auto& tr = t.boost.traits[size_t(d.phase)];
@@ -135,7 +135,7 @@ const Match::ResultEntry* result_entry(const Match& m, uint64_t ref) {
   return nullptr;
 }
 
-float growth_squad_match_factor(const World& w, const MlTables& t, uint32_t team, const Match& m) {
+float growth_squad_match_factor(const World& w, const DevelopmentTables& t, uint32_t team, const Match& m) {
   const Team* tm = w.team_of(team);
   if (!tm) return 1.0f;
   float f = 1.0f;
@@ -170,14 +170,14 @@ int growth_league_rounds(const World& w, uint32_t team) {
   if (!r) return 30;  // no league regulation, or none with a table row (FUN_140AF9A50): the default
   uint32_t n = 0;
   auto add = [&](int id, const World::RegWords& x) {  // +0x300 bits 19..24, less +0x308 bits 29..31 when +0x308 bit 16 and not more
-    const uint32_t k = uint32_t(filed_rounds(w, id)), sub = x.w308 >> 29;
+    const uint32_t k = uint32_t(filed_rounds(w, id)), sub = x.legs();
     n += k;
     if ((x.w308 >> 16 & 1) && sub <= k) n -= sub;
   };
   if (r->type == 6) {  // Competition_LeagueRegulationList filtered to the same country index (+0x30C bits 7..12) and periods 12-13
-    const uint32_t country = r->w30c >> 7 & 0x3F;
+    const uint32_t country = r->area();
     for (const auto& [id, x] : w.reg_words)
-      if (is_league_type(period_of(x)) && (x.w30c >> 7 & 0x3F) == country && unsigned(period_of(x) - 12) < 2) add(id, x);
+      if (is_league_type(period_of(x)) && x.area() == country && unsigned(period_of(x) - 12) < 2) add(id, x);
     return int(n);
   }
   bool children = false;  // Competition_Regulation_GetChildIds: the rows whose parent (+0x76) is the regulation
@@ -191,7 +191,7 @@ namespace {
 
 // FUN_141535AE0(rec, &days, 0, 0, 0x1E) for game kind 9. `um` = the prepared user match (its result record), or nullptr. Returns the
 // ability carries.
-int grow_player(World& w, const MlTables& t, uint32_t idx, uint32_t days, const Match* um, std::vector<std::string>& issues) {
+int grow_player(World& w, const DevelopmentTables& t, uint32_t idx, uint32_t days, const Match* um, std::vector<std::string>& issues) {
   const Player& p = w.players[idx];
   auto& d = w.dev[idx];
   const Team* club = detail::manager_team(w);
@@ -279,7 +279,7 @@ int grow_player(World& w, const MlTables& t, uint32_t idx, uint32_t days, const 
 
 }  // namespace
 
-UserGrowthReport user_growth_step(World& w, const MlTables& t, uint32_t days) {
+UserGrowthReport user_growth_step(World& w, const DevelopmentTables& t, uint32_t days) {
   UserGrowthReport r;
   if (!t.user_growth.loaded || !t.season_dev.complete()) {
     r.issues.push_back("user growth: tables not loaded, step skipped");

@@ -191,7 +191,7 @@ class Search {
   std::vector<int32_t> sale_values_;
   int32_t sale_value(uint32_t p) {
     if (sale_values_.empty())
-      for (uint32_t i = 0; i < w_.players.size(); ++i) sale_values_.push_back(ml::record_value(w_, t_.rating, i));
+      for (uint32_t i = 0; i < w_.players.size(); ++i) sale_values_.push_back(ml::record_value(w_, t_.development.rating, i));
     return sale_values_[p];
   }
   void issue(const std::string& s) { if (std::find(issues_.begin(), issues_.end(), s) == issues_.end()) issues_.push_back(s); }
@@ -200,7 +200,7 @@ class Search {
     return *cal_;
   }
 
-  int rating_at(uint32_t p, int pos) const { return pes::team::position_rating(g_[p], t_.rating, pos, 2) & 0xFF; }
+  int rating_at(uint32_t p, int pos) const { return pes::team::position_rating(g_[p], t_.development.rating, pos, 2) & 0xFF; }
 
   const ClubPlan& plan_of(size_t team) {
     auto& slot = plans_[team];
@@ -437,7 +437,7 @@ class Search {
     }
     ctx_.pos_mask = mask;
     ctx_.check_pos = true;
-    fill_quotas(pr, t_.search.tries_l1.data(), 4);
+    fill_quotas(pr, t_.transfers.search.tries_l1.data(), 4);
   }
 
   void criteria_p2(Proc& pr, const ClubPlan& plan) {  // PlayerSearch_Criteria_QuotaSimilarRating 0x140FB1A30
@@ -450,7 +450,7 @@ class Search {
         ctx_.pos_mask |= 1u << i;
       }
     ctx_.check_pos = true;
-    fill_quotas(pr, t_.search.tries_l1.data(), 4);
+    fill_quotas(pr, t_.transfers.search.tries_l1.data(), 4);
   }
 
   // Slot 5 (0x140FB4D20 through the jump stub 0x140F9BEC0, then 0x140FB4DF0, 0x140FB4EB0, 0x140FB50B0): every list entry's score.
@@ -473,7 +473,7 @@ class Search {
         const int8_t d = int8_t(std::abs(int8_t(uint8_t(r - avg))));
         if (stage <= 1 && d <= 3) c.score += 3 - d;
         // FUN_140FB4DF0: inside the tier's rating band
-        if (stage <= 2 && t_.search.tier_band[tier * 2] <= r && r <= t_.search.tier_band[tier * 2 + 1]) ++c.score;
+        if (stage <= 2 && t_.transfers.search.tier_band[tier * 2] <= r && r <= t_.transfers.search.tier_band[tier * 2 + 1]) ++c.score;
         // FUN_140FB4EB0: the total list rates him at his registered position
         const int pos = int(k) == kTotalList ? g_[p][0] : int(k);
         const int r2 = int(k) == kTotalList ? rating_at(p, pos) : r;
@@ -502,7 +502,7 @@ class Search {
         const int cls = std::min<int>(w_.dev[p].f[0x30] & 0xFF, 7);
         const int band = age <= 23 ? 0 : age < 29 ? 1 : 2;  // FUN_141512F90
         if (size_t(band) == best_age) ++c.score;
-        if (cap_ok && cls <= t_.search.tier_field_max[tier]) ++c.score;
+        if (cap_ok && cls <= t_.transfers.search.tier_field_max[tier]) ++c.score;
       }
   }
 
@@ -528,8 +528,8 @@ class Search {
 
   // ---- the layer processes of sets 2 and 3 (ids 3..16, vtables 0x1427FAAC0..0x1427FADC0) ----
   static bool is_sale(uint8_t id) { return id == 5 || id == 6 || id == 7 || (id >= 13 && id <= 16) || id >= 21; }
-  uint8_t band_lo(const ClubPlan& p) const { return t_.search.tier_band[std::min<size_t>(p.tier, 9) * 2]; }
-  uint8_t band_hi(const ClubPlan& p) const { return t_.search.tier_band[std::min<size_t>(p.tier, 9) * 2 + 1]; }
+  uint8_t band_lo(const ClubPlan& p) const { return t_.transfers.search.tier_band[std::min<size_t>(p.tier, 9) * 2]; }
+  uint8_t band_hi(const ClubPlan& p) const { return t_.transfers.search.tier_band[std::min<size_t>(p.tier, 9) * 2 + 1]; }
   static uint8_t clamp_lo(uint8_t v) { return v > 0x28 ? v : 0x28; }  // the criteria clamp every range written to 0x28..0x6D, as bytes
   static uint8_t clamp_hi(uint8_t v) { return v < 0x6D ? v : 0x6D; }
   void range(size_t i, uint8_t lo, uint8_t hi) {
@@ -697,16 +697,16 @@ class Search {
       for (size_t i = first; i < 13; ++i)
         if (pr.quota[i] != 0) range(i, lo_of(i), hi_of(i));
     };
-    const int32_t* tries = t_.search.tries_l3.data();
+    const int32_t* tries = t_.transfers.search.tries_l3.data();
     switch (pr.id) {
       case 3:  // QuotaTierBand 0x140FB1AF0
         quota_ranges([&](size_t) { return clamp_lo(blo); }, [&](size_t) { return clamp_hi(bhi); }, 0);
         ctx_.check_pos = true;
-        tries = t_.search.tries_l2.data();
+        tries = t_.transfers.search.tries_l2.data();
         break;
       case 4:  // GoalkeeperTierBand 0x140FB1BB0
         range(0, clamp_lo(blo), clamp_hi(bhi));
-        tries = t_.search.tries_l2.data();
+        tries = t_.transfers.search.tries_l2.data();
         break;
       case 8:  // QuotaNearWeakest 0x140FB1F20
         ctx_.age_lo = 0x0F;
@@ -730,7 +730,7 @@ class Search {
         ctx_.age_hi = 0x1B;
         quota_ranges([&](size_t) { return clamp_lo(blo); }, [&](size_t) { return clamp_hi(bhi); }, 1);
         tier_window(plan, -2, -1);
-        tries = t_.search.tries_l3young.data();
+        tries = t_.transfers.search.tries_l3young.data();
         break;
       case 12: {  // FormationYoungHigh 0x140FB1E10
         const uint8_t lo = clamp_lo(std::max<uint8_t>(0x41, blo)), hi = clamp_hi(bhi);
@@ -760,7 +760,7 @@ class Search {
   int team_value(uint32_t handle) {
     const auto [it, fresh] = team_ratings_.try_emplace(handle, 0);
     if (fresh) {
-      if (const ml::Team* team = w_.team_of(handle)) it->second = ml::team_rating_value(w_, t_, *team);
+      if (const ml::Team* team = w_.team_of(handle)) it->second = ml::team_rating_value(w_, t_.development, *team);
       else issue("a team rating of a team without a record");
     }
     return it->second;
@@ -851,7 +851,7 @@ class Search {
           int excess = int(count[k]) - int(float(int(pct) * int(n)) / 100.0f);
           for (size_t j = plan.by_rating.size(); j > 0 && excess != 0;) {
             const uint32_t i = plan.by_rating[--j];
-            const uint8_t a = t_.search.age_pairs[2 * k], b = t_.search.age_pairs[2 * k + 1];
+            const uint8_t a = t_.transfers.search.age_pairs[2 * k], b = t_.transfers.search.age_pairs[2 * k + 1];
             if (a <= plan.squad[i].age && plan.squad[i].age <= b) { sell(pr, plan, i, false); --excess; }
           }
         }
@@ -889,7 +889,7 @@ class Search {
   bool criteria_set4(Proc& pr, const ClubPlan& plan) {
     const ml::Team& club = *w_.team_of(plan.team);
     const uint8_t blo = band_lo(plan), bhi = band_hi(plan);
-    const uint8_t fmax = t_.search.tier_field_max[std::min<size_t>(plan.tier, 9)];
+    const uint8_t fmax = t_.transfers.search.tier_field_max[std::min<size_t>(plan.tier, 9)];
     uint32_t starters_mask = 0;
     for (size_t i = 0; i < 13; ++i) if (plan.starters_at[i] != 0) starters_mask |= 1u << i;
     const auto class_range = [&] {  // [fmax-1, fmax > 6 ? fmax-1 : fmax]
@@ -936,7 +936,7 @@ class Search {
       default: issue("process id " + std::to_string(pr.id) + " has no criteria port"); return false;
     }
     (void)club;
-    fill_quotas(pr, t_.search.tries_coin.data(), 6);
+    fill_quotas(pr, t_.transfers.search.tries_coin.data(), 6);
     return true;
   }
 
@@ -945,7 +945,7 @@ class Search {
     if (!mw_) { issue("sale processes ran without a mutable World"); return; }
     for (const auto& [p, loan] : pr.sales) {
       ml::Player& pl = mw_->players[p];
-      if (pl.id30 == 0 || ml::is_club_icon(t_, plan.team, pl.id30)) continue;
+      if (pl.id30 == 0 || ml::is_club_icon(t_.development, plan.team, pl.id30)) continue;
       const uint32_t bits = loan ? 0x40000u : 0x20000u;
       pl.f14a |= bits >> 16;  // +0x148 bits 17 / 18 = +0x14A bits 1 / 2 (f14a, C26a)
     }

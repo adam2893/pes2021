@@ -118,7 +118,7 @@ int main(int argc, char** argv) {
       const bool noted = w.treble_noted, step = !outer_pending(e, w.date) && ml::event_day_status(w, w.date, w.duty_from, w.august_start) == 2;
       w.treble_noted = false;
       for (Message& m : w.messages) ml::message_clear(m);
-      ml::messages_outer_day(w, t, true);
+      ml::messages_outer_day(w, t.competitions, true);
       const auto n = std::count_if(w.messages.begin(), w.messages.end(), [](const Message& m) { return m.id == ml::msg::kTreble; });
       held += w.treble_noted;
       asked += w.treble_noted && step;

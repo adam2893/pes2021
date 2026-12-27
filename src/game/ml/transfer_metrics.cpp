@@ -14,7 +14,7 @@ namespace {
 
 constexpr const char* kKinds[] = {"perm", "new_loan", "loan_return", "free_signing", "release"};
 
-int rating_of(const World& w, uint32_t idx, const MlTables& t) {
+int rating_of(const World& w, uint32_t idx, const DevelopmentTables& t) {
   std::array<int32_t, pes::team::kGetters> g;
   std::copy_n(w.dev[idx].f.begin(), g.size(), g.begin());
   return pes::team::player_rating(g, t.rating);
@@ -25,7 +25,7 @@ struct View {
   std::vector<int32_t> club_of;
   std::vector<int> team_rating;  // per team index, 0 when not a club
 };
-View view(const World& w, const MlTables& t) {
+View view(const World& w, const DevelopmentTables& t) {
   View v;
   v.club_of.assign(w.players.size(), -1);
   v.team_rating.assign(w.teams.size(), 0);
@@ -58,7 +58,7 @@ double get(const Rows& rows, const std::string& key, double missing) {
   return missing;
 }
 
-Rows moves(const World& a, const World& b, const MlTables& t) {
+Rows moves(const World& a, const World& b, const DevelopmentTables& t) {
   Rows out;
   const View va = view(a, t), vb = view(b, t);
   struct Acc { size_t n = 0, month1 = 0, owner_synced = 0, owner_changed = 0, loaned_to_owner = 0, was_on_loan = 0; std::map<std::string, size_t> age; std::map<int, size_t> tier; std::vector<int> rating_vs_buyer, buyer_vs_seller; std::set<int32_t> buyers, sellers; };
@@ -127,7 +127,7 @@ Rows moves(const World& a, const World& b, const MlTables& t) {
   return out;
 }
 
-Rows profile(const World& w, const MlTables& t) {
+Rows profile(const World& w, const DevelopmentTables& t) {
   Rows out;
   const View v = view(w, t);
   std::set<uint32_t> active;
@@ -231,7 +231,7 @@ void print(const std::string& label, const Rows& rows, bool one_line) {
 
 Rows pool_detail(const World& w, const MlTables& t) {
   Rows out;
-  const View v = view(w, t);
+  const View v = view(w, t.development);
   std::vector<int> club_r;
   for (size_t k = 0; k < w.teams.size(); ++k) if (is_club_team(w.teams[k]) && !w.teams[k].roster.empty()) club_r.push_back(v.team_rating[k]);
   const int c10 = int(pct(club_r, 0.1)), c50 = int(pct(club_r, 0.5)), c90 = int(pct(club_r, 0.9));
@@ -243,7 +243,7 @@ Rows pool_detail(const World& w, const MlTables& t) {
     const int state = int(p.w13c & 0xF);
     if (state == 3) continue;  // the youth pool
     const std::string band = age_band(p.age);
-    const int r = rating_of(w, uint32_t(i), t);
+    const int r = rating_of(w, uint32_t(i), t.development);
     rating[band].push_back(r);
     if (p.age < 21) {
       ++n["u21.age_" + std::to_string(p.age < 16 ? 15 : int(p.age))];
@@ -274,8 +274,8 @@ Rows pool_detail(const World& w, const MlTables& t) {
     std::array<int32_t, pes::team::kGetters> g;
     std::copy_n(w.dev[i].f.begin(), g.size(), g.begin());
     int best = 0;
-    for (int pos = 0; pos < 13; ++pos) best = std::max(best, pes::team::position_rating(g, t.rating, pos, 2) & 0xFF);
-    reg_r[a].push_back(pes::team::position_rating(g, t.rating, 0xD, 2) & 0xFF);
+    for (int pos = 0; pos < 13; ++pos) best = std::max(best, pes::team::position_rating(g, t.development.rating, pos, 2) & 0xFF);
+    reg_r[a].push_back(pes::team::position_rating(g, t.development.rating, 0xD, 2) & 0xFF);
     best_r[a].push_back(best);
   }
   for (const auto& [a, rs] : reg_r) {
@@ -293,7 +293,7 @@ Rows pool_detail(const World& w, const MlTables& t) {
   return out;
 }
 
-Rows index_detail(const World& w, const MlTables& t) {
+Rows index_detail(const World& w, const DevelopmentTables& t) {
   Rows out;
   if (!w.agents.index.built) return out;
   const View v = view(w, t);

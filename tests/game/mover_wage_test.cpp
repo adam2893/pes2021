@@ -42,7 +42,7 @@ static void replay(const char* label, const World& a, const World& b, const MlTa
     const bool loan_a = a.players[i].f14a & 1, loan_b = b.players[i].f14a & 1;
     const Team& tm = b.teams[size_t(cb[i])];
     WageInput in;
-    in.rating = rm::rating(b, i, tab); in.f13c = b.players[i].f13c; in.f30 = b.dev[i].f[0x30]; in.f149 = b.players[i].f149; in.team_valid = true; in.tier = tm.tier;
+    in.rating = rm::rating(b, i, tab.development); in.f13c = b.players[i].f13c; in.f30 = b.dev[i].f[0x30]; in.f149 = b.players[i].f149; in.team_valid = true; in.tier = tm.tier;
     const auto it = b.club_rank_byte.find(tm.handle);
     in.rank_byte = it != b.club_rank_byte.end() ? it->second : 0;
     const bool rule = b.players[i].wage == player_value(in);
@@ -61,7 +61,7 @@ int main() {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
   const auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  if (!tab.rating.complete()) { std::printf("rating tables incomplete: skipped\n"); return 77; }
+  if (!tab.development.rating.complete()) { std::printf("rating tables incomplete: skipped\n"); return 77; }
   const std::string p = std::string(priv) + "/";
   const char* cases[2][3] = {{"probe 42 July 2021", "probe42/edit42_8.bin", "probe42/edit42_39.bin"}, {"probe 51 January 2023", "probe51/edit51_3.bin", "probe51/edit51_7.bin"}};
   for (const auto& c : cases) {

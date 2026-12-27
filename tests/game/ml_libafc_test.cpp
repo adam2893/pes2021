@@ -80,7 +80,7 @@ int main() {
       World m = w;
       m.reg_words.at(9).next = 16;
       CHECK(pes::ml::knockout_target(m, 9) == 16);
-      CHECK(pes::ml::create_continental_knockout(m, tab, 9));
+      CHECK(pes::ml::create_continental_knockout(m, tab.competitions, 9));
       std::vector<uint32_t> got = m.reg_teams.at(16), want = G.reg_teams.at(10);
       std::sort(got.begin(), got.end());
       std::sort(want.begin(), want.end());
@@ -89,10 +89,10 @@ int main() {
       for (const Match& x : m.matches) n16 += x.reg == 16;
       CHECK(n16 > 0);
     }
-    CHECK(!pes::ml::create_continental_knockout(w, tab, 7));
-    CHECK(pes::ml::create_continental_knockout(w, tab, 15));
-    CHECK(!pes::ml::create_continental_knockout(w, tab, 15));
-    CHECK(pes::ml::create_continental_knockout(w, tab, 9));
+    CHECK(!pes::ml::create_continental_knockout(w, tab.competitions, 7));
+    CHECK(pes::ml::create_continental_knockout(w, tab.competitions, 15));
+    CHECK(!pes::ml::create_continental_knockout(w, tab.competitions, 15));
+    CHECK(pes::ml::create_continental_knockout(w, tab.competitions, 9));
     CHECK(w.reg_teams.at(16) == G.reg_teams.at(16));
     CHECK(w.reg_teams.at(10) == G.reg_teams.at(10));
     compare_stage(w, G, 16, 30, false);

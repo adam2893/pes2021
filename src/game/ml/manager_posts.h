@@ -19,6 +19,7 @@
 namespace pes::ml {
 
 struct World;
+struct DevelopmentTables;
 struct MlTables;
 
 // The coach `coach` has just moved from team `from` to team `to` (either may be invalid) on `date`: when he is the manager, his career follows.
@@ -33,7 +34,7 @@ bool is_national_manager(const World& w, uint16_t coach);
 // His club dismisses him (0x141589B10, the effect of the scenes scene_dismisses names): he keeps the club on paper and loses a national team at once,
 // whose new coach is drawn (one draw). The club plays on without him: no scenes, no matches of his, no scouts, no days to stop at but the last ones on
 // which he can take a post. The next club ends it.
-void dismiss_manager(World& w, const MlTables& t, pes::competition::Xorshift128& rng);
+void dismiss_manager(World& w, const DevelopmentTables& t, pes::competition::Xorshift128& rng);
 
 // Today is a day on which a dismissed manager must have chosen a club that offers him a post (calendar events 24 and 25; menu step 0x140B85170): the
 // game does not go on without. Without an offer his career is over.
@@ -42,5 +43,15 @@ bool must_choose_club(const World& w);
 // His match of today, for the club or the national team, is played (ML_UserMatch_PostFlow): World::Job::last_match, and with `count` also counted in the
 // row of the post he had it in (first part of MLObjectives_UserMatchPost 0x14132E2A0). Nothing without one, or when he is dismissed.
 void manager_match_played(World& w, bool count);
+
+// What a day step does to World::Job, in its order.
+// The step begins: a post taken before it is no longer new (still set on 1 July: captured set at that stop, and without its effects in the step after it).
+void manager_step_begins(World& w);
+// The manager goes on from a stop (0x1412FD300): his last match is forgotten; a stop the game passes by itself keeps it.
+void manager_goes_on(World& w);
+// The new day is there (0x140FCD130): a new entry of his history on 1 July, and on the day he has another club than the last entry names.
+void manager_day_reached(World& w);
+// The stop of the new day is reached (MLScene_ProceedStatus); 1 July's stop comes another way.
+void manager_stop_reached(World& w);
 
 }  // namespace pes::ml

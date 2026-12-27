@@ -15,6 +15,6 @@ namespace pes::ml {
 void add_popularity(Player& p, int n);  // Player_AddFame (0x141508630)
 
 // The awards of the day w.date, after the day's competition awards and players of the year.
-void popularity_awards_day(World& w, const MlTables& t);
+void popularity_awards_day(World& w, const CompetitionTables& t);
 
 }  // namespace pes::ml

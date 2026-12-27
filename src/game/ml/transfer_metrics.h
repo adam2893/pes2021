@@ -15,11 +15,11 @@ using Rows = std::vector<std::pair<std::string, double>>;
 //   perm / new_loan / loan_return / free_signing / release / reset (a record reset to a younger age: a retiree's regen, not a move);
 //   per kind: age bands, buyer tier, player rating minus the buyer's team rating (p10, p50, p90), buyer minus seller team rating (p50);
 //   buyers / sellers: distinct clubs.
-Rows moves(const World& a, const World& b, const MlTables& t);
+Rows moves(const World& a, const World& b, const DevelopmentTables& t);
 
 // State of one world: squad sizes of the clubs that have a match record, rostered and free players, the free pool's ages, loans (and overdue
 // ones), and how many clubs hold fewer than the search's per-position minimums (squad_quota.h).
-Rows profile(const World& w, const MlTables& t);
+Rows profile(const World& w, const DevelopmentTables& t);
 
 // The free pool's young end (A7 item 3 accounting, diagnostic): pool records by age year (16 to 20) and +0x13C state, rating
 // percentiles per age band, the clubs' team ratings (p10 / p50 / p90) and how many pool records rate at least a given club percentile
@@ -29,7 +29,7 @@ Rows pool_detail(const World& w, const MlTables& t);
 // records with no entry, with an entry whose flags are 0 (dropped by Refresh or handed out), and with a live entry whose bucket (the
 // 0xD rating at the last rebuild) differs from today's 0xD rating by more than 3 (a record reset after the rebuild). Empty when the
 // index is not built.
-Rows index_detail(const World& w, const MlTables& t);
+Rows index_detail(const World& w, const DevelopmentTables& t);
 void print(const std::string& label, const Rows& rows, bool one_line = false);
 double get(const Rows& rows, const std::string& key, double missing = 0);
 

@@ -88,8 +88,8 @@ static World make_world(uint32_t today) {
 
 static MlTables make_tables() {
   MlTables t;
-  t.boost.cls.assign(23, 0);
-  t.boost.traits.assign(23, {16, 16, 16, 16, 16});
+  t.development.boost.cls.assign(23, 0);
+  t.development.boost.traits.assign(23, {16, 16, 16, 16, 16});
   return t;
 }
 
@@ -376,14 +376,14 @@ int main() {
       CHECK(chance(w, tp, *C(w, in.team), &rng, &iss) == 50 && trace.empty());
       std::vector<std::string> iss2;  // no generator: the valuation may draw, so nullopt
       CHECK(!chance(w, tp, *C(w, in.team), nullptr, &iss2) && has_issue(iss2, "valuation"));
-      tp.pe.rows[kType].value_factor = 0.5f;  // ref 500,000: fee 1,500,000 -> t2 trunc((3 - 1) x -100) = -200 -> 0
+      tp.transfers.pe.rows[kType].value_factor = 0.5f;  // ref 500,000: fee 1,500,000 -> t2 trunc((3 - 1) x -100) = -200 -> 0
       CHECK(chance(w, tp, *C(w, in.team), &rng, &iss) == 0);
     }
     // gate holds (row gate 0.1, club0 the buyer ranked 9, setting 3, cap 5000 <= the fee): one Below(10000) against 1000 first
     auto gated = [&](int32_t fee, bool hit, int want_chance, int32_t rec_value) {
       World w = make_world(jul4);
       MlTables tp = make_tables();
-      tp.pe.rows[kType].gate = 0.1f;
+      tp.transfers.pe.rows[kType].gate = 0.1f;
       w.club_rank_byte[kBuyer] = 9;
       w.renewal_setting = 3;
       add_entry(w, 5000);
@@ -407,7 +407,7 @@ int main() {
     CHECK(r.dr.answers.size() == 1 && r.dr.answers[0].chance == 75 && r.dr.answers[0].drew && r.dr.answers[0].outcome == 1);
     World g = make_world(jul4);
     MlTables tp = make_tables();
-    tp.pe.rows[kType].gate = 0.1f;
+    tp.transfers.pe.rows[kType].gate = 0.1f;
     g.club_rank_byte[kBuyer] = 9;
     g.renewal_setting = 3;
     add_entry(g, 5000);

@@ -58,7 +58,7 @@ int main() {
   const auto d95 = slurp(p95 + "edit95_create.bin"), d51 = slurp(p51 + "edit51_2.bin");
   if (d95.empty() || d51.empty()) { std::printf("probe 95 / 51 files missing: skipped\n"); return 77; }
   const MlTables t = platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  CHECK(t.rating.complete());
+  CHECK(t.development.rating.complete());
   const World w95 = platform::load_ml_world(d95), w51 = platform::load_ml_world(d51);
   CHECK(w95.date == make_date(2023, 1, 1) && w51.date == make_date(2023, 1, 1));
   print_date("probe 95 dump date", w95.date);
@@ -88,7 +88,7 @@ int main() {
       rng.s = creates[k];
       std::vector<uint32_t> trace;
       rng.trace = &trace;
-      const auto offer = create_renewal(w95, t, *w95.user_team(), order95[k], w95.date, nullptr, rng);
+      const auto offer = create_renewal(w95, t.development, *w95.user_team(), order95[k], w95.date, nullptr, rng);
       CHECK(offer.has_value());
       std::printf("V1 p%u: %zu draws (game %zu), state %s, wage %d, options %d %d %d %d\n", order95[k], trace.size(), draws95[k],
                   rng.s == commits[k] ? "equal to COMMIT" : "DIFFERS", offer ? offer->wage : 0, offer ? offer->options[0] : 0,
@@ -122,7 +122,7 @@ int main() {
         rng.s = entry[k];
         std::vector<uint32_t> trace;
         rng.trace = &trace;
-        create_renewal(w97, t, *w97.user_team(), order95[k], make_date(2023, 1, 1), nullptr, rng);
+        create_renewal(w97, t.development, *w97.user_team(), order95[k], make_date(2023, 1, 1), nullptr, rng);
         const bool end_ok = k == 3 || rng.s == entry[k + 1];
         std::printf("V1b p%u: %zu draws (game %zu), end state %s\n", order95[k], trace.size(), draws97[k], end_ok ? "equal to the next entry" : "DIFFERS");
         CHECK(trace.size() == draws97[k]);

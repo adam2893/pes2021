@@ -106,7 +106,7 @@ int main() {
   if (slurp(dir + "edit66f_1.bin").empty()) { std::printf("probe 66f dumps missing: skipped\n"); return 77; }
   const std::string exe = std::string(data) + "/../PES2021.exe";
   const ml::MlTables t = platform::read_ml_tables(exe);
-  CHECK(t.rating.complete() && t.dev.complete());
+  CHECK(t.development.rating.complete() && t.development.dev.complete());
   const auto log = parse_log(dir + "run66f.log");
   CHECK(log.size() == 3);
   const size_t expect_next[4] = {0, 13, 4, 12};
@@ -233,7 +233,7 @@ int main() {
         const uint32_t pi = uint32_t(e.ref & 0xFFFF);
         const auto& f = w.dev[pi].f;
         int sk = 0, pos = 0;
-        for (size_t j = 0; j < 0x29; ++j) sk += f[size_t(t.dev.skill_ids[j]) % f.size()] == 1;
+        for (size_t j = 0; j < 0x29; ++j) sk += f[size_t(t.development.dev.skill_ids[j]) % f.size()] == 1;
         std::array<int32_t, team::kGetters> g;
         std::copy_n(f.begin(), g.size(), g.begin());
         for (int j = 0; j < 13; ++j) pos += team::position_flag(g, j) != 0;
@@ -275,7 +275,7 @@ int main() {
         const uint32_t pi = uint32_t(e.ref & 0xFFFF);
         std::array<int32_t, team::kGetters> g;
         std::copy_n(w.dev[pi].f.begin(), g.size(), g.begin());
-        const uint32_t rate = uint32_t(team::position_rating(g, t.rating, 0xD, 2) & 0xFF);
+        const uint32_t rate = uint32_t(team::position_rating(g, t.development.rating, 0xD, 2) & 0xFF);
         CHECK(rate > std::max(b2.ratings[e.code], b2.ratings[14]));
       }
       scout::ScoutBlock bz, bd;

@@ -168,7 +168,7 @@ int main() {
   Log log;
   if (!parse_log(root + "run69.log", log)) { std::printf("probe 69 log missing or incomplete: skipped\n"); return 77; }
   const ml::MlTables t = platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  CHECK(t.search.loaded);
+  CHECK(t.transfers.search.loaded);
   std::printf("log: %zu clubs; layers cursor/set/n: ", log.clubs.size());
   for (const auto& l : log.layers) std::printf("%u/%u/%u(%zu) ", l.cursor, l.set, l.n, l.clubs.size());
   std::printf("\n");
@@ -194,7 +194,7 @@ int main() {
     rng.s = log.s_layers;
     size_t at = 0, ok = 0;
     for (int k = 0; k < 4; ++k) {
-      const scout::ClubBatch b = scout::next_club_batch(layers[size_t(k)], t.search, difficulty, rng);
+      const scout::ClubBatch b = scout::next_club_batch(layers[size_t(k)], t.transfers.search, difficulty, rng);
       for (uint32_t club : b.clubs) {
         if (at < log.clubs.size()) {
           const LogClub& lc = log.clubs[at];

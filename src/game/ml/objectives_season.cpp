@@ -40,7 +40,7 @@ bool lists_club(const ObjectiveContext& c, int reg) {
 // value is 0xFF00 there, whose low byte is 0.
 static bool entrants_stored(const World& w, int reg) {
   const World::RegWords* r = reg == 0xFFFF ? nullptr : reg_of(w, reg);
-  return r && (r->w304 >> 8 & 1);
+  return r && r->may_enter();
 }
 
 // Competition_Team_IsInCategory (0x14151D440): a regulation of one of the kinds (+0x80) whose parent, or itself, lists the club.
@@ -235,8 +235,8 @@ Season season_of(const ObjectiveContext& c) {
   s.league = league_of(c);
   s.rank = owner_rating_rank(c, s.league);
   if (const World::RegWords* r = reg_of(c.w, s.league)) {
-    s.clubs = r->w308 >> 16 & 0x7F;
-    s.tier = r->w304 >> 30;
+    s.clubs = r->live_teams();
+    s.tier = r->division();
     s.europe = conf_of(*r) == 1;
     s.below = r->below;
   }
@@ -244,7 +244,7 @@ Season season_of(const ObjectiveContext& c) {
 }
 // The setup's calendar type (EditData +0x1795D20). It is stored once, from the club's league; the club keeps its country, so the type of
 // its league today is the same value.
-int setup_calendar(const ObjectiveContext& c) { return user_calendar_type(c.w, c.t, c.club); }
+int setup_calendar(const ObjectiveContext& c) { return user_calendar_type(c.w, c.t.competitions, c.club); }
 
 void fire(JudgeResult& out, int reg, uint32_t news = 0) {
   out.fires = true;
@@ -360,7 +360,7 @@ void judge_d_lower(const ObjectiveContext& c, JudgeResult& out) {
 // OwnerObjective_Cond_MonthGateIcc6Else12 (0x140ED6630): the day of calendar event 0x20 in June for an August-to-May club
 // (Competition_Team_IccEligible), in December for the others.
 bool month_gate(const ObjectiveContext& c) {
-  return calendar_has_event(c.w, 0x20, c.w.date) && int(c.w.date >> 16 & 0xFF) == (icc_eligible(c.w, c.t, c.club) ? 6 : 12);
+  return calendar_has_event(c.w, 0x20, c.w.date) && int(c.w.date >> 16 & 0xFF) == (icc_eligible(c.w, c.t.competitions, c.club) ? 6 : 12);
 }
 // The club is stored as an entrant of a regulation for next season. The game reads the club's four entries (team +0x428), which hold
 // the regulations whose stored list has the club (547 captures, all clubs: equal but during the 1 January build).
@@ -397,7 +397,7 @@ template <int last>
 void request_not_last(const ObjectiveContext& c, RequestResult& res, uint32_t&) {
   const int league = league_of(c);
   if (!regulation_complete(c.w, league)) return;
-  decide(res, int(position_of(c, league)) <= int(reg_of(c.w, league)->w308 >> 16 & 0x7F) - last);
+  decide(res, int(position_of(c, league)) <= int(reg_of(c.w, league)->live_teams()) - last);
 }
 // LeagueXXRank 0x140EDE860 (id 86): while record 86 is active, the position it asks for (+0x20 bits 6-11).
 void request_league_xx(const ObjectiveContext& c, RequestResult& res, uint32_t&) {
@@ -409,14 +409,14 @@ void request_league_xx(const ObjectiveContext& c, RequestResult& res, uint32_t&)
 void request_demotion(const ObjectiveContext& c, RequestResult& res, uint32_t&) {
   const int league = league_of(c);
   if (!regulation_complete(c.w, league)) return;
-  decide(res, !in_relegation_zone(c.w, c.t, league, c.club));
+  decide(res, !in_relegation_zone(c.w, c.t.competitions, league, c.club));
 }
 // StepUp 0x140EDEDC0: the league's promotion play-off (Competition_Regulation_FindPromotionPlayoff 0x1415437A0: period 4, same country, for a
 // second division) is complete, or the league itself when it has none.
 void request_step_up(const ObjectiveContext& c, RequestResult& res, uint32_t&) {
   const int league = league_of(c);
   const int playoff = promotion_playoff(c.w, league);
-  if (regulation_complete(c.w, playoff != 0xFFFF ? playoff : league)) decide(res, is_promoted(c.w, c.t, league, c.club));
+  if (regulation_complete(c.w, playoff != 0xFFFF ? playoff : league)) decide(res, is_promoted(c.w, c.t.competitions, league, c.club));
 }
 // ElEntryToPlayoff 0x140EDE0F0: a place in the country's period-23 play-off achieves it; on the month gate's day the continental places
 // decide alone (a play-off place without one then fails).

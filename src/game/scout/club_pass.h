@@ -37,7 +37,7 @@ struct ClubPassReport {
 };
 
 // The pass on the World at the end of the creation job (today's date w.date), drawing from `rng` as the game does, then the deals
-// executed on `w` in queue order. Rating tables from t.rating.
+// executed on `w` in queue order. Rating tables from t.development.rating.
 ClubPassReport run_creation_club_pass(ml::World& w, const ml::MlTables& t, pes::competition::Xorshift128& rng);
 
 // ComAgent_DailyWork's club pass (0x140F2E190, on an in-season day with calendar event 3 or 6, after ComAgent_RenewContracts): the

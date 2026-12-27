@@ -26,7 +26,7 @@ std::array<int32_t, pes::team::kGetters> getters(const World& w, uint32_t idx) {
   return g;
 }
 
-int position_rating_of(const World& w, const MlTables& t, uint32_t idx) {
+int position_rating_of(const World& w, const DevelopmentTables& t, uint32_t idx) {
   return pes::team::position_rating(getters(w, idx), t.rating, 0xD, 2) & 0xFF;  // registered position (code 0xD), condition 2
 }
 
@@ -67,7 +67,7 @@ bool holds_status(const UserDeals& d, uint32_t player, std::initializer_list<int
   return false;
 }
 
-int player_class_term(const World& w, const MlTables& t, uint32_t idx) {
+int player_class_term(const World& w, const DevelopmentTables& t, uint32_t idx) {
   // 0x14156FC10 (clamp 0..9 of the class, club and position terms; 0 for a state-6 record).
   const Player& p = w.players[idx];
   const int nibble = int(p.w13c & 0xF);
@@ -84,7 +84,7 @@ int player_class_term(const World& w, const MlTables& t, uint32_t idx) {
 
 }  // namespace
 
-int renewal_player_class_term(const World& w, const MlTables& t, uint32_t idx) { return player_class_term(w, t, idx); }
+int renewal_player_class_term(const World& w, const DevelopmentTables& t, uint32_t idx) { return player_class_term(w, t, idx); }
 
 int renewal_term(int age, int nibble) {
   if (nibble == 3) return 2;
@@ -171,11 +171,11 @@ int renewal_score(const World& w, const MlTables& t, const pes::scout::ClubPlan&
   score += pes::scout::plan_flag_weight(pes::scout::plan_flags_of(w, t, plan, player));
   score += -20 * int(w.renewal_setting);
   const int club_rank = pes::scout::ranking_byte(w, club.handle);
-  score += 2 * ((p.age & 0xFF) + 5 * (club_rank - player_class_term(w, t, player) - 1));
+  score += 2 * ((p.age & 0xFF) + 5 * (club_rank - player_class_term(w, t.development, player) - 1));
   return score;
 }
 
-int renewal_option_chance(const World& w, const MlTables& t, const Team& club, uint32_t player, int kind) {
+int renewal_option_chance(const World& w, const DevelopmentTables& t, const Team& club, uint32_t player, int kind) {
   // The squad (the club's roster, the player appended when absent), and the two orders it is ranked in.
   std::vector<uint32_t> squad;
   for (uint32_t i : club.roster) if (i < w.players.size()) squad.push_back(i);
@@ -196,12 +196,12 @@ int renewal_option_chance(const World& w, const MlTables& t, const Team& club, u
   return p;
 }
 
-int32_t renewal_reference_wage(const World& w, const MlTables& t, uint32_t player, uint32_t club) {
+int32_t renewal_reference_wage(const World& w, const DevelopmentTables& t, uint32_t player, uint32_t club) {
   // 0x140EEDD80: a state-6 record keeps its stored wage, else MLSetup_PlayerWage at the club.
   return (w.players[player].w13c & 0xF) == 6 ? w.players[player].wage : setup_player_wage(w, t, player, club);
 }
 
-std::optional<RenewalOffer> create_renewal(const World& w, const MlTables& t, const Team& club, uint32_t player, uint32_t today,
+std::optional<RenewalOffer> create_renewal(const World& w, const DevelopmentTables& t, const Team& club, uint32_t player, uint32_t today,
                                            const std::array<bool, 4>* ui_options, pes::competition::Xorshift128& rng) {
   const std::optional<uint32_t> end = renewal_end_date(w, player, today);
   if (!end) return std::nullopt;
@@ -275,7 +275,7 @@ void renewal_daily_first(World& w, const MlTables& t, uint32_t today, pes::compe
       if (stats) stats->scores.push_back({idx, *score});
     }
     if (small || *score > kRenewalScoreOpen) {
-      const std::optional<RenewalOffer> offer = create_renewal(w, t, *user, idx, today, nullptr, rng);
+      const std::optional<RenewalOffer> offer = create_renewal(w, t.development, *user, idx, today, nullptr, rng);
       if (!offer) {
         if (issues) issues->push_back("renewal creator: event 5 or the season month missing; the candidate was skipped");
         continue;

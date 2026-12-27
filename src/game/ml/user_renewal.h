@@ -51,7 +51,7 @@ struct RenewalOffer {
 
 // sub_14156FC10 (probable): the player's class, club and position terms clamped to 0..9, 0 for a state-6 record. The renewal score's term; the
 // player-event club pick (ml/player_event_pick.h) compares it with the club plan's tier.
-int renewal_player_class_term(const World& w, const MlTables& t, uint32_t idx);
+int renewal_player_class_term(const World& w, const DevelopmentTables& t, uint32_t idx);
 // 0x140EE7740(player, 2) with 0x140EE77D0: the preferred contract term in years.
 int renewal_term(int age, int state_nibble);
 // p = max(0, 5 x (18 - rA - rB)): the option's chance (percent) from the player's two ranks in the squad.
@@ -83,12 +83,12 @@ int renewal_score(const World& w, const MlTables& t, const pes::scout::ClubPlan&
 // The renewal option probability of one option kind (0x14156BFD0 / 0x141571050 / 0x14156D1D0 / 0x14156C620 for kinds 0 / 1 / 2 / 3):
 // p = max(0, 5 x (18 - rA - rB)) ranked inside `club`'s roster (the player appended when absent), with the kind-2 line and kind-3 position
 // gates. No draw. Shared by the renewal creator and the CPU counter's bonus choice (ml/user_answer, sub_140F31280).
-int renewal_option_chance(const World& w, const MlTables& t, const Team& club, uint32_t player, int kind);
+int renewal_option_chance(const World& w, const DevelopmentTables& t, const Team& club, uint32_t player, int kind);
 
 // UserClubTracker renewal creator 0x140EFFCD0. `ui_options` null: automatic (a3 = 1): one Below(100) per option in kRenewalOptionOrder,
 // unconditional, and a Below(10) after each hit. Non-null: the UI path (a3 = 0): no draw, an option hits when the entry is set, base + 10.
 // nullopt, with no draw, when the end date is not computable.
-std::optional<RenewalOffer> create_renewal(const World& w, const MlTables& t, const Team& club, uint32_t player, uint32_t today,
+std::optional<RenewalOffer> create_renewal(const World& w, const DevelopmentTables& t, const Team& club, uint32_t player, uint32_t today,
                                            const std::array<bool, 4>* ui_options, pes::competition::Xorshift128& rng);
 
 struct RenewalStats {
@@ -107,7 +107,7 @@ void renewal_daily_first(World& w, const MlTables& t, uint32_t today, pes::compe
                          std::vector<std::string>* issues, RenewalStats* stats = nullptr);
 // 0x140EEDD80 (the creator's wage and ComAgent_RenewalWageTerm's reference): a state-6 record's stored wage, else MLSetup_PlayerWage(player,
 // club).
-int32_t renewal_reference_wage(const World& w, const MlTables& t, uint32_t player, uint32_t club);
+int32_t renewal_reference_wage(const World& w, const DevelopmentTables& t, uint32_t player, uint32_t club);
 // A registered PlayerContract of a player with a tracker entry (entries not known: of a player of the user squad): what accept_renewal_contract takes.
 bool renewal_acceptable(const World& w, uint16_t id);
 // One accepted renewal contract: UserClub_AnswerNegotiation(id, list 2) and SdComponent_PostDeal_B(2) as the automatic acceptance runs

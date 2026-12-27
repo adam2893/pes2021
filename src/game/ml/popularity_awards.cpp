@@ -22,7 +22,7 @@ void squad(World& w, uint32_t team, int n) {
     for (const uint32_t idx : tm->roster) add_popularity(w.players[idx], n);
 }
 
-int tier_of(const World::RegWords& r) { return int(r.w304 >> 30); }
+int tier_of(const World::RegWords& r) { return int(r.division()); }
 bool first_half(int period) { return period == 7 || period == 9 || period == 16; }                             // Competition_Regulation_IsLinkTypeA
 bool half(int period) { return first_half(period) || period == 8 || period == 10 || period == 17; }            // or IsLinkTypeB
 
@@ -54,7 +54,7 @@ int cup_amount(int period) {
 }
 
 // ML_FameAwards_Winners (0x14131F430): the squads of the winners of all complete competitions, without those of first halves unless asked for.
-void winners(World& w, const MlTables& t, bool with_first_halves) {
+void winners(World& w, const CompetitionTables& t, bool with_first_halves) {
   for (const auto& [reg, n] : w.regs) {
     const World::RegWords* r = reg_of(w, reg);
     if (!r || !regulation_complete(w, reg)) continue;
@@ -100,7 +100,7 @@ void add_popularity(Player& p, int n) {
   p.w13c = (p.w13c & ~(0xFFFu << 6)) | p.f13c << 6;
 }
 
-void popularity_awards_day(World& w, const MlTables& t) {
+void popularity_awards_day(World& w, const CompetitionTables& t) {
   using Kind = World::PlayerOfYear::Kind;
   const auto today = [&](int type) { return calendar_has_event(w, type, w.date); };
   if (today(event::kWorldPlayer)) player_of_year(w, Kind::World);

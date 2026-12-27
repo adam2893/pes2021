@@ -30,7 +30,7 @@ constexpr Pair kPairs[] = {{17, 79, 3, 83}, {18, 82, 3, 85}, {19, 80, 3, 84}, {2
 namespace season_detail {
 }  // namespace season_detail
 
-static int best_eleven(const World& w, const MlTables& t, const Team& tm, bool with_leavers) {
+static int best_eleven(const World& w, const DevelopmentTables& t, const Team& tm, bool with_leavers) {
   std::vector<uint8_t> r;
   for (uint32_t idx : tm.roster) {
     if (!with_leavers && (w.players[idx].w13c >> 26 & 1)) continue;
@@ -41,9 +41,9 @@ static int best_eleven(const World& w, const MlTables& t, const Team& tm, bool w
   return pes::team::team_rating(r);
 }
 
-int team_rating_value(const World& w, const MlTables& t, const Team& tm) { return best_eleven(w, t, tm, true); }
+int team_rating_value(const World& w, const DevelopmentTables& t, const Team& tm) { return best_eleven(w, t, tm, true); }
 
-std::map<uint32_t, int> season_team_keys(const World& w, const MlTables& t) {
+std::map<uint32_t, int> season_team_keys(const World& w, const DevelopmentTables& t) {
   std::map<uint32_t, int> keys;
   for (const Team& tm : w.teams) keys[tm.handle] = best_eleven(w, t, tm, false);  // probe 48: 13 of 13 cup sorts with this, 3 with everyone
   return keys;
@@ -56,7 +56,7 @@ namespace season_detail {
 void draw_lists(const World& w, const MlTables& t, std::map<int, std::vector<uint32_t>>& out, Xorshift128& rng, const std::map<uint32_t, int>* keys, bool calendar,
                 const std::map<int, std::vector<uint32_t>>* final_lists) {
   std::map<uint32_t, int> own;
-  if (!keys) { own = season_team_keys(w, t); keys = &own; }
+  if (!keys) { own = season_team_keys(w, t.development); keys = &own; }
   std::vector<int> ids;
   for (const auto& [id, l] : out) ids.push_back(id);
   const Team* u = w.user_team();
@@ -68,8 +68,8 @@ void draw_lists(const World& w, const MlTables& t, std::map<int, std::vector<uin
     if (rw.type == 1 && u && contains(l, u->handle) && !calendar) {
       pes::competition::LeagueOrderQueries q;
       q.is_cpu = [&](uint32_t h) { const Team* tm = w.team_of(h); return !(tm && tm->user); };
-      q.related = [&](uint32_t a, uint32_t b) { return pes::competition::is_related(t.derbies, a, b); };
-      q.rival_eligible = [&](uint32_t a, uint32_t b) { return pes::competition::rival_eligible(t.rivals, a, b); };
+      q.related = [&](uint32_t a, uint32_t b) { return pes::competition::is_related(t.competitions.derbies, a, b); };
+      q.rival_eligible = [&](uint32_t a, uint32_t b) { return pes::competition::rival_eligible(t.competitions.rivals, a, b); };
       pes::competition::order_user_league(l, q, rng);
     } else if (rw.type == 3 && period_of(rw) == 2) {
       // The entrants are the feeder lists as they stand now (the user's league is already ordered), joined in id order.
@@ -79,7 +79,7 @@ void draw_lists(const World& w, const MlTables& t, std::map<int, std::vector<uin
           joined.insert(joined.end(), out[id].begin(), out[id].end());
       if (!joined.empty()) l = joined;
       pes::competition::sort_by_key_desc(l, [&](uint32_t h) { const auto it = keys->find(h); return uint8_t(it == keys->end() ? 0 : it->second); });
-      if (const auto tb = t.pot_tables.find(unsigned(l.size())); tb != t.pot_tables.end()) pes::competition::draw_pots(l, tb->second, rng);
+      if (const auto tb = t.competitions.pot_tables.find(unsigned(l.size())); tb != t.competitions.pot_tables.end()) pes::competition::draw_pots(l, tb->second, rng);
     } else if (r == 2) {
       pes::competition::shuffle_teams(l, rng);
     }
@@ -88,7 +88,7 @@ void draw_lists(const World& w, const MlTables& t, std::map<int, std::vector<uin
 
 // The regulations of the 1 January build: the year-turn events' include entries that the continental builder does not file (regs 8, 9, 15 and their
 // children come from the 5 / 12 / 31 December lists).
-std::vector<int> calendar_build_regs(const World& w, const MlTables& t) {
+std::vector<int> calendar_build_regs(const World& w, const CompetitionTables& t) {
   std::vector<int> regs;
   for (int r : t.year_turn_regs) {
     const int base = r & 0x3FF;
@@ -205,7 +205,7 @@ std::map<int, std::vector<uint32_t>> derive_lists(const World& w, const MlTables
     if (l[0] == l[1]) l[1] = place(runner_up, 1);
     if (contains(l, kInv)) continue;
     // Competition_SuperCup_Build (0x14135C400): +0x300 & 0xE0000000 == 0x40000000 (reg 87, Spain) swaps the two places.
-    if (rw.w300 >> 29 == 2) std::swap(l[0], l[1]);
+    if (rw.date_mode() == 2) std::swap(l[0], l[1]);
     out[r] = l;
   }
   // The CL winner and the EL winner: reg 7 (super cup of the two), reg 1 (Club World Cup, alone until the cup is filed in November).
@@ -256,7 +256,7 @@ std::map<int, std::vector<uint32_t>> lists_for(const World& w, const MlTables& t
 
 static std::map<int, std::vector<uint32_t>> european_lists(const World& w, const MlTables& t, bool before_playoffs) {
   std::vector<int> regs;
-  for (int r : t.switch_regs) if (reg_of(w, r) && std::find(regs.begin(), regs.end(), r) == regs.end()) regs.push_back(r);
+  for (int r : t.competitions.switch_regs) if (reg_of(w, r) && std::find(regs.begin(), regs.end(), r) == regs.end()) regs.push_back(r);
   auto all = derive_lists(w, t, regs, nullptr, before_playoffs);
   std::map<int, std::vector<uint32_t>> out;
   for (int r : {3, 2, 5}) if (const auto it = all.find(r); it != all.end()) out[r] = it->second;
@@ -274,7 +274,7 @@ std::set<uint32_t> european_place_holders(const World& w, const MlTables& t) {
 std::map<int, std::vector<uint32_t>> season_lists(const World& w, const MlTables& t, Xorshift128& rng, const std::map<uint32_t, int>* keys,
                                                   const std::map<int, std::vector<uint32_t>>& given, std::vector<SlotTrace>* trace) {
   std::vector<int> regs;
-  for (int r : t.switch_regs) if (reg_of(w, r) && std::find(regs.begin(), regs.end(), r) == regs.end()) regs.push_back(r);
+  for (int r : t.competitions.switch_regs) if (reg_of(w, r) && std::find(regs.begin(), regs.end(), r) == regs.end()) regs.push_back(r);
   return lists_for(w, t, regs, false, rng, keys, given, {}, trace);
 }
 

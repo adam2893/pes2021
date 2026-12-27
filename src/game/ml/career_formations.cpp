@@ -27,10 +27,10 @@ uint8_t load_captain(const Team& t, const std::vector<Player>& players, const st
   return squad_detail::kEmpty;
 }
 
-void rebuild_team_lineup(const World& w, Team& t, const pes::team::RatingTables& rating, int cap) {
+void rebuild_team_lineup(const World& w, Team& t, const pes::team::RatingTables& rating, int cap, int mode) {
   if (t.roster.empty()) return;
   const auto sim = sim_team(w, t);
-  const auto s = pes::match::auto_lineup_slots(sim, rating, cap);
+  const auto s = pes::match::auto_lineup_slots(sim, rating, cap, mode);
   for (size_t k = 0; k < 40; ++k) t.slots[k] = s[k] < 0 ? squad_detail::kEmpty : uint8_t(s[k]);
   const int c = pes::match::lineup_captain(sim, s, t.captain == squad_detail::kEmpty ? -1 : int(t.captain));
   t.captain = c < 0 ? squad_detail::kEmpty : uint8_t(c);

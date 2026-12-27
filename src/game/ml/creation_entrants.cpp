@@ -40,7 +40,7 @@ struct Ctx {
     const auto it = w.entry_keys.find(key);
     return it != w.entry_keys.end() && std::find(it->second.begin(), it->second.end(), h >> 14) != it->second.end();
   }
-  int entry_key(int reg) const { const auto* row = t.kickoff.find(reg); return row ? row->key : 0x7B; }  // Competition_Regulation_EntryKey
+  int entry_key(int reg) const { const auto* row = t.competitions.kickoff.find(reg); return row ? row->key : 0x7B; }  // Competition_Regulation_EntryKey
   static int zone_of(const std::map<int, int>& m, int k) { const auto it = m.find(k); return it == m.end() ? 5 : it->second; }
   // The regulation table's ids in table order that pass `f`, belong to confederation `conf` and lie in the zone of event key `key`
   // (FilterLeaguesByConfederation: FUN_141576140(CountryIndex) == FUN_14157F6F0(key); regulation 99 counts as zone 0); key < 0: any zone.
@@ -48,7 +48,7 @@ struct Ctx {
     std::vector<int> v;
     for (const auto& [id, n] : w.regs)
       if (const auto* r = reg_of(w, id); r && conf_of(*r) == conf && f(*r) &&
-          (key < 0 || regulation_zone(w, t, id) == zone_of(t.key_zone, key)))
+          (key < 0 || regulation_zone(w, t.competitions, id) == zone_of(t.competitions.key_zone, key)))
         v.push_back(id);
     return v;
   }
@@ -104,14 +104,14 @@ std::vector<uint32_t> uefa_list(const World& w, const MlTables& t, int type, con
   auto rows = [&](int league, int target_reg) {
     int n = 0;
     const auto* lr = reg_of(w, league);
-    for (const auto& q : t.qual_slots)
+    for (const auto& q : t.competitions.qual_slots)
       if (const auto* sr = reg_of(w, q.reg); sr && q.target == target_reg && area_of(*sr) == area_of(*lr)) ++n;
     return n;
   };
   const bool have_holders = holders.size() >= 2;
   // Competition_NextList_SlotPicks (0x1413561F0), confederation 1: leagues with +0x304 top bits 01, periods 1, 6, 11, table order. None is
   // complete at creation, so every league takes Helper57470.
-  for (int league : c.regs(1, -1, [](const World::RegWords& r) { return (r.w304 & 0xC0000000u) == 0x40000000u && is_league(r); })) {
+  for (int league : c.regs(1, -1, [](const World::RegWords& r) { return r.division() == 1 && is_league(r); })) {
     const auto lt = w.reg_teams.find(league);
     if (lt == w.reg_teams.end()) continue;
     const std::vector<uint32_t>& ent = lt->second;
@@ -185,9 +185,9 @@ int league_of(const World& w, uint32_t team) {
 }
 
 // FUN_1415774C0 -> the relocated body 0x144B20F40 (read 2026-11-28): the team's league regulation has a country index other than 0 and
-// 0x1D whose zone (Competition_Country_Zone, MlTables::area_zone; regulation 99 counts as zone 0) is 1 or 2. shortcut: the body returns
+// 0x1D whose zone (Competition_Country_Zone, CompetitionTables::area_zone; regulation 99 counts as zone 0) is 1 or 2. shortcut: the body returns
 // false for every team when EditData +0x1787B58 == 0x56 (no World field; 0xFFFFFFFF in probes 58-60).
-bool reg106_eligible(const World& w, const MlTables& t, uint32_t team) {
+bool reg106_eligible(const World& w, const CompetitionTables& t, uint32_t team) {
   const int id = league_of(w, team);
   if (id < 0) return false;
   const int a = area_of(*reg_of(w, id));
@@ -199,7 +199,7 @@ bool reg106_eligible(const World& w, const MlTables& t, uint32_t team) {
 
 }  // namespace creation_detail
 
-bool fill_short_list(const World& w, const MlTables& t, std::vector<uint32_t>& out, size_t n, int mode) {
+bool fill_short_list(const World& w, const CompetitionTables& t, std::vector<uint32_t>& out, size_t n, int mode) {
   std::vector<uint32_t> cand;
   for (const auto& [id, rows] : w.regs) {
     const auto* r = reg_of(w, id);
@@ -228,8 +228,8 @@ std::vector<uint32_t> reg106_first_list(const World& w, const MlTables& t, const
   int key = c.entry_key(106);
   if (key >= 0x7B) key = 7;
   std::vector<uint32_t> pool = c.key_handles(key), l;
-  const size_t n = size_t(r106->w30c & 0x7F);
-  if (user && reg106_eligible(w, t, user->handle))
+  const size_t n = size_t(r106->places());
+  if (user && reg106_eligible(w, t.competitions, user->handle))
     for (size_t i = 0; i < pool.size(); ++i)
       if ((pool[i] >> 14) == (user->handle >> 14)) {
         l.push_back(user->handle);
@@ -241,12 +241,12 @@ std::vector<uint32_t> reg106_first_list(const World& w, const MlTables& t, const
   for (uint32_t p : pool) {
     if (l.size() >= n) break;
     for (const Team& tm : w.teams)
-      if ((tm.handle >> 14) == (p >> 14) && reg106_eligible(w, t, tm.handle)) {
+      if ((tm.handle >> 14) == (p >> 14) && reg106_eligible(w, t.competitions, tm.handle)) {
         if (!contains(l, tm.handle)) l.push_back(tm.handle);
         break;
       }
   }
-  if (l.size() < n && !fill_short_list(w, t, l, n, 0)) return {};
+  if (l.size() < n && !fill_short_list(w, t.competitions, l, n, 0)) return {};
   return l;
 }
 
@@ -256,7 +256,7 @@ void key2_continental(const World& w, const MlTables& t, int year, const Team* u
     for (const ContinentalList& cl : creation_libertadores(w, t, rng, &out.lists)) store_continental(cl, out);
   // Reg 106 (Competition_Season_Dec31StepA: 2020 in ML modes 0x13 and 0x14, when its +0x304 bit 8 is clear)
   const auto* r106 = reg_of(w, 106);
-  if (year != 2020 || !r106 || (r106->w304 >> 8 & 1)) return;
+  if (year != 2020 || !r106 || r106->may_enter()) return;
   auto l = reg106_first_list(w, t, user, rng);
   if (l.empty()) return;
   if (!out.lists.count(106)) out.order.push_back(106);
@@ -310,8 +310,8 @@ void store_domestic(Ctx& c, int conf, int key, const std::map<uint32_t, int>& ke
     if (user && contains(l, user->handle)) {
       pc::LeagueOrderQueries q;
       q.is_cpu = [&](uint32_t h) { const Team* tm = w.team_of(h); return !(tm && tm->user); };
-      q.related = [&](uint32_t a, uint32_t b) { return pc::is_related(t.derbies, a, b); };
-      q.rival_eligible = [&](uint32_t a, uint32_t b) { return pc::rival_eligible(t.rivals, a, b); };
+      q.related = [&](uint32_t a, uint32_t b) { return pc::is_related(t.competitions.derbies, a, b); };
+      q.rival_eligible = [&](uint32_t a, uint32_t b) { return pc::rival_eligible(t.competitions.rivals, a, b); };
       pc::order_user_league(l, q, rng);
     }
     c.store(r, l);
@@ -342,18 +342,18 @@ void store_domestic(Ctx& c, int conf, int key, const std::map<uint32_t, int>& ke
     }
     if (l.empty()) continue;
     pc::sort_by_key_desc(l, [&](uint32_t h) { const auto k = keys.find(h); return uint8_t(k == keys.end() ? 0 : k->second); });
-    if (const auto tb = t.pot_tables.find(unsigned(l.size())); tb != t.pot_tables.end()) pc::draw_pots(l, tb->second, rng);
+    if (const auto tb = t.competitions.pot_tables.find(unsigned(l.size())); tb != t.competitions.pot_tables.end()) pc::draw_pots(l, tb->second, rng);
     c.store(cup, l);
   }
   // National super cups (Competition_Season_StoreSuperCupsFromKeys 0x14135C980, read 2026-11-28): each of the first two clubs of the
-  // regulation's entry key is kept when its source regulation's stored entrants (MlTables::supercup_sources; place 0 the league, place
+  // regulation's entry key is kept when its source regulation's stored entrants (CompetitionTables::supercup_sources; place 0 the league, place
   // 1 the cup) hold it and it is a CPU club (any club in Club Team Lineup), else the place is invalid; two places, reversed in +0x300
   // mode 2; then Competition_SuperCup_FixUpA (both sources valid) or FixUpB (the country's league, FUN_141543150, both places) fill an
   // invalid place through Competition_SuperCup_FillFromRanked; the list is stored (mode 1) only when one of them leaves both places valid.
   for (int r : c.regs(conf, key, [](const World::RegWords& rw) { return period_of(rw) == 3; })) {
     const auto keyl = c.key_handles(c.entry_key(r));
-    const auto src = t.supercup_sources.find(r);
-    if (src == t.supercup_sources.end()) { c.out.issues.push_back("super cup " + std::to_string(r) + ": no source regulations"); continue; }
+    const auto src = t.competitions.supercup_sources.find(r);
+    if (src == t.competitions.supercup_sources.end()) { c.out.issues.push_back("super cup " + std::to_string(r) + ": no source regulations"); continue; }
     const int srcs[2] = {src->second.first, src->second.second};
     auto eligible = [&](uint32_t h) { const Team* tm = w.team_of(h); return w.club_team_lineup || !(tm && tm->user); };
     std::vector<uint32_t> l;
@@ -364,7 +364,7 @@ void store_domestic(Ctx& c, int conf, int key, const std::map<uint32_t, int>& ke
       l.push_back(found);
     }
     while (l.size() < 2) l.push_back(kInv);
-    if ((reg_of(w, r)->w300 & 0xE0000000u) == 0x40000000u) std::swap(l[0], l[1]);
+    if (reg_of(w, r)->date_mode() == 2) std::swap(l[0], l[1]);
     // Competition_SuperCup_FillFromRanked (0x14135D3C0): each invalid place takes the first club of its source's stored entrants, after
     // Competition_TeamList_SortByClubRank's exchange sort (ascending club-ranking position, clubs without one last), that is eligible and
     // not in the list yet; true when both places are valid
@@ -386,7 +386,7 @@ void store_domestic(Ctx& c, int conf, int key, const std::map<uint32_t, int>& ke
       // FixUpB: the first league-type regulation with +0x304 top bits 01 in the super cup's country, when the step has stored it
       int lg = -1;
       for (const auto& [id, n] : w.regs)
-        if (const auto* rr = reg_of(w, id); rr && is_league_type(period_of(*rr)) && (rr->w304 & 0xC0000000u) == 0x40000000u &&
+        if (const auto* rr = reg_of(w, id); rr && is_league_type(period_of(*rr)) && rr->division() == 1 &&
                                              area_of(*rr) == area_of(*reg_of(w, r))) { lg = id; break; }
       if (lg >= 0 && c.out.lists.count(lg)) { const int both[2] = {lg, lg}; ok = fill(both); }
     }
@@ -415,7 +415,7 @@ CreationEntrants creation_entrants(const World& w, const MlTables& t, pc::Xorshi
                                    const std::vector<int>& event_keys) {
   Ctx c(w, t);
   std::map<uint32_t, int> own;
-  if (!keys) { own = season_team_keys(w, t); keys = &own; }
+  if (!keys) { own = season_team_keys(w, t.development); keys = &own; }
   const Team* user = w.user_team();
 
   for (const int key : event_keys) {
@@ -447,18 +447,18 @@ CreationEntrants creation_entrants(const World& w, const MlTables& t, pc::Xorshi
     // The ICC_SelectEntrants branch (0x144B39840: the regulations have runtime objects) does not apply at creation (probe 59: none).
     const auto* r105 = reg_of(w, 105);
     const auto* r107 = reg_of(w, 107);
-    if (year == 2020 && r105 && r107 && !(r105->w304 >> 8 & 1) && !(r107->w304 >> 8 & 1)) {
-      auto eligible = [&](uint32_t h) { return icc_eligible(w, t, h); };
+    if (year == 2020 && r105 && r107 && !r105->may_enter() && !r107->may_enter()) {
+      auto eligible = [&](uint32_t h) { return icc_eligible(w, t.competitions, h); };
       int key = c.entry_key(105);
       if (key >= 0x7B) key = 7;
       const std::vector<uint32_t> pool = c.key_handles(key);
-      const size_t n = size_t(r105->w30c & 0x7F) + size_t(r107->w30c & 0x7F);
+      const size_t n = size_t(r105->places()) + size_t(r107->places());
       const uint32_t u = user && eligible(user->handle) ? user->handle : kInv;
       std::vector<uint32_t> records;
       for (const Team& tm : w.teams) records.push_back(tm.handle);
       auto drawn = pc::draw_reg69_pool(pool, u, n, rng, eligible, &records);
       // FUN_1413624C0 (mode 1) when the pool is short; still short, the routine returns before the deal and stores nothing
-      if (drawn.size() < n && !fill_short_list(w, t, drawn, n, 1)) continue;
+      if (drawn.size() < n && !fill_short_list(w, t.competitions, drawn, n, 1)) continue;
       const auto dealt = pc::deal_by_association(drawn, 2, [&](uint32_t h) { const Team* tm = w.team_of(h); return int32_t(tm ? tm->country : -1); }, rng);
       std::vector<uint32_t> a, b;
       pc::store_reg69_groups(dealt, a, b);

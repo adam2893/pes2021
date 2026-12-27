@@ -214,7 +214,7 @@ void drop_skill_targets(World& w) {
   }
 }
 
-void skill_training_step(World& w, const MlTables& t, uint32_t days) {
+void skill_training_step(World& w, const DevelopmentTables& t, uint32_t days) {
   const auto has_trait = [&](uint32_t idx, int trait) {
     const int phase = w.dev[idx].phase;
     if (!t.boost.complete() || phase <= 0 || phase >= 23) return false;

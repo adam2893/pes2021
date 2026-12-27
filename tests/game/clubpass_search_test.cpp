@@ -74,7 +74,7 @@ int main() {
   CHECK(want.size() == 18);
 
   const ml::MlTables t = platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  CHECK(t.rating.complete() && t.renew.loaded && t.search.loaded && t.search.player_loaded);
+  CHECK(t.development.rating.complete() && t.transfers.renew.loaded && t.transfers.search.loaded && t.transfers.search.player_loaded);
   ml::World w = platform::load_ml_world(mr);
   const ml::World ref = platform::load_ml_world(bs);
   std::printf("world: %zu teams, %zu players, date %08x, ML month %d\n", w.teams.size(), w.players.size(), w.date, w.season_month);

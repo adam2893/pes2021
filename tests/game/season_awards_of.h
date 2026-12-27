@@ -4,7 +4,7 @@
 #include "ml/awards.h"
 #include "ml/regulation_queries.h"
 
-inline void add_season_awards(pes::ml::World& w, const pes::ml::MlTables& t) {
+inline void add_season_awards(pes::ml::World& w, const pes::ml::CompetitionTables& t) {
   for (const auto& [reg, teams] : w.regs)
     if (pes::ml::gives_awards(t, reg) && pes::ml::regulation_complete(w, reg)) w.awards[reg] = pes::ml::season_awards(w, t, reg);
 }

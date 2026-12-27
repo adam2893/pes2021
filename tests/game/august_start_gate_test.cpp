@@ -45,7 +45,7 @@ int main() {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
   auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  tab.derbies = pes::platform::read_derbies(data);
+  tab.competitions.derbies = pes::platform::read_derbies(data);
   std::ifstream f(std::string(priv) + "/probe52/run1_edit52_dd.bin", std::ios::binary);
   std::vector<uint8_t> e((std::istreambuf_iterator<char>(f)), {});
   if (e.empty() || !tab.complete()) { std::printf("probe 52 dump or exe tables missing: skipped\n"); return 77; }

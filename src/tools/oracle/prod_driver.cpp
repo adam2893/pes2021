@@ -125,7 +125,7 @@ int ranking(const char* edit, const char* user) {
 int boost(char** a) {
   using namespace pes::ml;
   auto t = pes::platform::read_ml_tables(a[0]);
-  t.derbies = pes::platform::read_derbies((std::filesystem::path(a[0]).parent_path() / "Data").string());
+  t.competitions.derbies = pes::platform::read_derbies((std::filesystem::path(a[0]).parent_path() / "Data").string());
   auto w = pes::platform::load_ml_world(read_file(a[1]));
   const Team* u = w.user_team();
   const auto m = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& x) { return int(x.record) == std::atoi(a[2]); });
@@ -147,7 +147,7 @@ int boost(char** a) {
 int objectives(const char* exe) {
   using namespace pes::ml;
   auto t = pes::platform::read_ml_tables(exe);
-  t.derbies = pes::platform::read_derbies((std::filesystem::path(exe).parent_path() / "Data").string());
+  t.competitions.derbies = pes::platform::read_derbies((std::filesystem::path(exe).parent_path() / "Data").string());
   std::vector<uint8_t> edit;
   std::string line;
   while (std::getline(std::cin, line)) {
@@ -171,7 +171,7 @@ int objectives(const char* exe) {
         if (is_first_league_period(period_of(r)))
           for (uint32_t h : w.reg_teams.at(id)) {
             const Team* tm = w.team_of(h);
-            std::printf("C %u %d %d %u %d %d\n", h, id, period_of(r), r.w304 >> 30, area_of(r), tm ? team_rating_value(w, t, *tm) : -1);
+            std::printf("C %u %d %d %u %d %d\n", h, id, period_of(r), r.w304 >> 30, area_of(r), tm ? team_rating_value(w, t.development, *tm) : -1);
           }
     } else if (cmd == "matches") {
       uint32_t h = 0;
@@ -183,14 +183,14 @@ int objectives(const char* exe) {
       const World w = pes::platform::load_ml_world(edit);
       for (int reg : finished_user_competitions(w)) {
         const auto& r = w.reg_words.at(reg);
-        const auto* row = t.kickoff.find(reg);
+        const auto* row = t.competitions.kickoff.find(reg);
         const int stage = competition_place(w, reg, w.user_team()->handle);
         std::printf("P %d %d %d\n", reg, stage, row ? prize_for_stage(row->prizes, r.type, r.w304, r.w308, stage) : 0);
       }
-      for (const auto& [id, n] : w.regs) std::printf("L %d %d %d\n", id, linked_playoff(w, t, id, 9), linked_playoff(w, t, id, 10));
+      for (const auto& [id, n] : w.regs) std::printf("L %d %d %d\n", id, linked_playoff(w, t.competitions, id, 9), linked_playoff(w, t.competitions, id, 10));
     } else if (cmd == "treble") {  // T <message id, 0: none> <noted>: the once-a-season message of a club that has won everything (ml::messages_outer_day)
       World w = pes::platform::load_ml_world(edit);
-      messages_outer_day(w, t, true);
+      messages_outer_day(w, t.competitions, true);
       uint32_t id = 0;
       for (const auto& m : w.messages) if (m.id == msg::kTreble || m.id == msg::kTrebleBothHalves) id = m.id;
       std::printf("T %u %d\n", id, int(w.treble_noted));
@@ -429,7 +429,7 @@ int deps(const char* edit, const char* envp, const char* exe, const char* data) 
   std::printf("league regulation: %zu of %zu equal; confederation: %zu of %zu equal\n", reg_ok, env->team.size(), conf_ok, env->team.size());
   size_t cal_ok = 0;
   for (const auto& [r, c] : env->calendar) {
-    const int got = pes::ml::calendar_type(w, tables, r);
+    const int got = pes::ml::calendar_type(w, tables.competitions, r);
     cal_ok += got == c;
     if (got != c) std::printf("calendar %d: game %d, research %d\n", r, c, got);
   }
@@ -490,7 +490,7 @@ std::unique_ptr<TypedEnv> typed_env(const std::vector<uint8_t>& e, const char* e
   auto u32 = [&](size_t o) { return uint32_t(e[o]) | uint32_t(e[o + 1]) << 8 | uint32_t(e[o + 2]) << 16 | uint32_t(e[o + 3]) << 24; };
   t->w = pes::platform::load_ml_world(e);
   t->tables = pes::platform::read_ml_tables(exe);
-  t->rating = pes::platform::read_rating_tables(exe);
+  t->development.rating = pes::platform::read_rating_tables(exe);
   for (size_t k = 0, n = u32(0x184B5E0); k < n; ++k) {
     const uint32_t v = u32(0x1843F20 + 0x4C * k + 0x48);
     t->country_group.emplace(int(v & 0x1FF), int(v >> 22 & 7));
@@ -525,7 +525,7 @@ std::unique_ptr<TypedEnv> typed_env(const std::vector<uint8_t>& e, const char* e
     return team == 0xFFFFFFFFu ? 6u : uint32_t(pes::research::k7::team_confederation(p->w, p->country_group, team));
   };
   env.league_regulation = [p](uint32_t team) { return team == 0xFFFFFFFFu ? -1 : pes::ml::first_league_regulation(p->w, team); };
-  env.calendar_type = [p](int reg) { return pes::ml::calendar_type(p->w, p->tables, reg); };
+  env.calendar_type = [p](int reg) { return pes::ml::calendar_type(p->w, p->tables.competitions, reg); };
   env.event_date = [p](int type) { return pes::ml::calendar_event_date(p->w, type).value(); };
   return t;
 }
@@ -709,10 +709,10 @@ int importance(const char* edit, const char* exe, const char* pairs) {
   for (std::string a, b; in >> a >> b;) {
     const uint32_t i = uint32_t(std::stoul(a)), h = uint32_t(std::stoul(b, nullptr, 16));
     const pes::ml::Team* tm = w.team_of(h);
-    const float f = tm ? pes::ml::team_importance(w, t, i, *tm, tm->pos) : 5.0f;
+    const float f = tm ? pes::ml::team_importance(w, t.development, i, *tm, tm->pos) : 5.0f;
     uint32_t bits;
     std::memcpy(&bits, &f, 4);
-    std::printf("%08x %x\n", bits, unsigned(pes::ml::age_curve_class(t.pe, w.dev[i].f[0], w.players[i].age, w.players[i].age_adj)));
+    std::printf("%08x %x\n", bits, unsigned(pes::ml::age_curve_class(t.transfers.pe, w.dev[i].f[0], w.players[i].age, w.players[i].age_adj)));
   }
   return 0;
 }
@@ -744,7 +744,7 @@ int devphase(const char* exe, const char* cases) {
     d.phase = byte(0);
     for (size_t k = 0; k < 4; ++k) d.pair[k] = int8_t(byte(1 + k));
     d.progress = byte(5);
-    std::printf("%d %d\n", pes::ml::next_phase(d, t.dev), pes::ml::dev_bucket(d, t.dev));
+    std::printf("%d %d\n", pes::ml::next_phase(d, t.development.dev), pes::ml::dev_bucket(d, t.development.dev));
   }
   return 0;
 }
@@ -761,7 +761,7 @@ int devstep(const char* exe, const char* cases) {
     for (size_t k = 0; k < 4; ++k) d.pairs[k] = int8_t(byte(1 + k));
     d.progress = byte(5);
     d.bucket = byte(6);
-    pes::ml::phase_after_step(d, t.dev);
+    pes::ml::phase_after_step(d, t.development.dev);
     std::printf("%d %d\n", d.phase, d.bucket);
   }
   return 0;
@@ -781,12 +781,12 @@ int training(const char* exe, const char* edit, const char* cases) {
     pes::ml::World::TrainingEntry e = held ? *held : pes::ml::World::TrainingEntry{};
     e.kind = kind;
     for (auto& x : e.weights) { int v; in >> v; x = int8_t(v); }
-    for (int a = 0; a < 64; ++a) std::printf("%d ", pes::ml::training_amount(&e, a, 0x1E, false, t.training));
+    for (int a = 0; a < 64; ++a) std::printf("%d ", pes::ml::training_amount(&e, a, 0x1E, false, t.development.training));
     auto d = w.dev[idx];
-    pes::ml::training_cap_pairs(d, t.dev, t.training);
+    pes::ml::training_cap_pairs(d, t.development.dev, t.development.training);
     for (int8_t v : d.pairs) std::printf("%d ", v);
     d = w.dev[idx];
-    pes::ml::training_apply(d, held ? &e : nullptr, t.dev, t.training);
+    pes::ml::training_apply(d, held ? &e : nullptr, t.development.dev, t.development.training);
     for (int8_t v : d.pairs) std::printf("%d ", v);
     std::printf("\n");
   }
@@ -803,7 +803,7 @@ int training(const char* exe, const char* edit, const char* cases) {
 int scenes(const char* exe) {
   using namespace pes::ml;
   auto t = pes::platform::read_ml_tables(exe);
-  t.derbies = pes::platform::read_derbies((std::filesystem::path(exe).parent_path() / "Data").string());
+  t.competitions.derbies = pes::platform::read_derbies((std::filesystem::path(exe).parent_path() / "Data").string());
   std::vector<uint8_t> edit;
   std::vector<SceneRecord> records(kSceneCount);
   const auto bytes_of = [](const std::string& hex) {
@@ -839,7 +839,7 @@ int scenes(const char* exe) {
       const World w = pes::platform::load_ml_world(edit);
       for (const Match& m : w.matches)
         if (const auto r = w.reg_words.find(m.reg); r != w.reg_words.end() && is_league_type(period_of(r->second))) {
-          const bool derby = pes::competition::get_relation(t.derbies, m.home, m.away).has_value(), rival = pes::competition::rival_eligible(t.rivals, m.home, m.away);
+          const bool derby = pes::competition::get_relation(t.competitions.derbies, m.home, m.away).has_value(), rival = pes::competition::rival_eligible(t.competitions.rivals, m.home, m.away);
           if (derby || rival) std::printf("%u %d %d\n", m.record, derby, rival);
         }
     } else if (cmd == "titles") {  // the title races after today's match of the club
@@ -920,7 +920,7 @@ int dayrules(const char* edit, const char* exe) {
   ml::World world = platform::load_ml_world(read_file(edit));
   // The awards of finished competitions are not in EditData; a career has made them by then (ml::awards_day), so make the league's here.
   if (const int league = ml::first_league_regulation(world, world.manager_club); ml::regulation_complete(world, league))
-    world.awards[league] = ml::season_awards(world, t, league);
+    world.awards[league] = ml::season_awards(world, t.competitions, league);
   std::string cmd;
   while (std::cin >> cmd) {
     ml::World w = world;
@@ -934,7 +934,7 @@ int dayrules(const char* edit, const char* exe) {
       e.skill = field;
       e.acc.at(size_t(field)) = int16_t(done);
       for (auto& m : w.messages) ml::message_clear(m);
-      ml::skill_training_step(w, t, days);
+      ml::skill_training_step(w, t.development, days);
       int posted = 0;
       uint64_t who = 0;
       int what = 0;
@@ -977,13 +977,13 @@ int dayrules(const char* edit, const char* exe) {
       std::vector<ml::World::Award> rows;
       if (cmd == "month") {
         w.date = w.monthly_eleven.date;
-        rows = ml::month_eleven(w, t, reg);
-      } else if (ml::gives_awards(t, reg)) {
+        rows = ml::month_eleven(w, reg);
+      } else if (ml::gives_awards(t.competitions, reg)) {
         bool any = false;
         const uint32_t today = w.date;
         for (const auto& m : w.matches) if (m.reg == reg && (!any || ml::date_before(w.date, m.date))) { w.date = m.date; any = true; }
         if (!any) w.date = today;
-        rows = ml::season_awards(w, t, reg);
+        rows = ml::season_awards(w, t.competitions, reg);
       }
       std::printf("%c", cmd == "month" ? 'M' : 'A');
       for (const auto& r : rows) std::printf(" %d %u %u %d %d", r.kind, r.player, r.team, int(r.year), int(r.value));
@@ -1023,7 +1023,7 @@ int dayrules(const char* edit, const char* exe) {
       w.awards.clear();
       ml::World::Award award;
       for (std::cin >> n; n > 0 && std::cin >> reg >> award.kind >> award.player; --n) w.awards[reg].push_back(award);
-      ml::popularity_awards_day(w, t);
+      ml::popularity_awards_day(w, t.competitions);
       std::printf("P");
       for (const auto& p : w.players) std::printf(" %u", p.f13c);
       std::printf("\n");
@@ -1224,7 +1224,7 @@ int devpass(const char* exe, const char* edit) {
   const std::vector<uint8_t> e((std::istreambuf_iterator<char>(f)), {});
   pes::ml::World w = pes::platform::load_ml_world(e);
   const auto t = pes::platform::read_ml_tables(exe);
-  pes::ml::creation_dev_pass(w, t, t.dev, t.rating);
+  pes::ml::creation_dev_pass(w, t.development, t.development.dev, t.development.rating);
   for (const auto& d : w.dev)
     std::printf("%d %d %d %d %d %d %d %d\n", d.phase, d.bucket, d.progress, d.pairs[0], d.pairs[1], d.pairs[2], d.pairs[3], d.phase_mark);
   return 0;
@@ -1236,7 +1236,7 @@ int devpass(const char* exe, const char* edit) {
 int nations(const char* exe, const char* edit, int groups, const char* cases) {
   auto w = pes::platform::load_ml_world(read_file(edit));
   const auto t = pes::platform::read_ml_tables(exe);
-  const auto dates = pes::ml::season_detail::date_list(w, t, w.reg_words.at(groups).next).value();
+  const auto dates = pes::ml::season_detail::date_list(w, t.competitions, w.reg_words.at(groups).next).value();
   for (const auto& d : dates) std::printf("%d:%x:%d ", int(d.day), unsigned(d.round), int(d.flags));
   std::printf("\n");
   std::vector<int> children;
@@ -1292,7 +1292,7 @@ int euplayoff(const char* exe, const char* edit, int reg, const char* cases) {
       slot.reg = uint16_t(league);
       slot.points = points--;
     }
-    for (uint32_t h : detail::european_playoff_clubs(w, t, reg, held)) std::printf("%x ", h);
+    for (uint32_t h : detail::european_playoff_clubs(w, t.competitions, reg, held)) std::printf("%x ", h);
     std::printf("\n");
   }
   return 0;

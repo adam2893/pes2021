@@ -66,7 +66,7 @@ void scout_post_day(ml::World& w, const ml::MlTables& t, uint32_t today, std::ve
     if (special->grade == 6) m.w2a = uint16_t(dev.phase);
     if (special->grade == 7)
       for (size_t j = 0; j < 0x29; ++j)
-        if (dev.f[size_t(t.dev.skill_ids[j]) % dev.f.size()] == 1) m.w2a = uint16_t(j);
+        if (dev.f[size_t(t.development.dev.skill_ids[j]) % dev.f.size()] == 1) m.w2a = uint16_t(j);
     ml::post_message(w, m);
   } else if (!found.empty()) {
     ml::World::Message m = ml::new_message(ml::msg::kScoutedPlayers);
@@ -121,7 +121,7 @@ ScoutDayReport scout_day(ml::World& w, const ml::MlTables& t, bool stop_status_2
     const ClubPlan plan = agent_club_plan(w, t, size_t(user - w.teams.data()));  // FUN_140EE1920's copy
     ScoutStepInput in;
     in.tables = &t;
-    in.scout = &t.scout;
+    in.scout = &t.transfers.scout;
     in.plan = &plan;
     in.mode = mode;
     const ScoutStepReport r = scout_step(w, b, i, in, rng);

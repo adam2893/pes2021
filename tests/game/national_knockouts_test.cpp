@@ -39,7 +39,7 @@ int main() {
     CHECK(entrants == game.reg_teams.at(c.knockout), "%s", c.file);
     if (entrants.empty()) continue;
     pes::competition::Xorshift128 rng;
-    refile_regulation(w, t, c.knockout, entrants, rng, false, nullptr, w.year);
+    refile_regulation(w, t.competitions, c.knockout, entrants, rng, false, nullptr, w.year);
     std::vector<Match> a, b;
     for (const Match& m : game.matches) if (m.reg == c.knockout) a.push_back(m);
     for (const Match& m : w.matches) if (m.reg == c.knockout) b.push_back(m);

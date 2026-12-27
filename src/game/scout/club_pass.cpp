@@ -46,7 +46,7 @@ void add_issue(std::vector<std::string>& issues, const std::string& s) {
 void execute_deal(ml::World& w, const ml::MlTables& t, const PassDeal& d, std::vector<std::string>& issues) {
   ml::Move m{d.player, d.seller, d.buyer, d.loan, d.loan_end, d.contract_end, d.wage, std::nullopt};
   if (!d.loan) m.offer_value = d.offer_value;
-  ml::execute_moves(w, t.rating, {m}, issues);
+  ml::execute_moves(w, t.development.rating, {m}, issues);
 }
 
 class Pass {
@@ -136,7 +136,7 @@ class Pass {
     return tm ? &tm->search : nullptr;
   }
   int age(uint32_t p) const { return w_.players[p].age & 0xFF; }
-  int rating(uint32_t p) const { return pes::team::position_rating(g_[p], t_.rating, 0xD, 2) & 0xFF; }  // code 0xD, condition 2
+  int rating(uint32_t p) const { return pes::team::position_rating(g_[p], t_.development.rating, 0xD, 2) & 0xFF; }  // code 0xD, condition 2
 
   // ---- calendar queries over the day table (scout/day_calendar.h; FUN_141571AE0, FUN_14156F080 / FUN_14156F330 below) ----
   bool passed(int type, uint32_t d) const { return cal_.passed(type, d); }
@@ -203,11 +203,11 @@ class Pass {
   }
 
   // MLSetup_PlayerWage (Finance_Player_WageValue) at the buyer.
-  int32_t player_wage(uint32_t p, uint32_t buyer) const { return ml::setup_player_wage(w_, t_, p, buyer); }
+  int32_t player_wage(uint32_t p, uint32_t buyer) const { return ml::setup_player_wage(w_, t_.development, p, buyer); }
 
   // ComAgent_ContractLength (0x140F2BB30): the contract offer's end (ml::contract_offer_end).
   uint32_t contract_length(uint32_t p, uint32_t buyer, pes::competition::Xorshift128& rng) {
-    const auto d = ml::contract_offer_end(w_, t_, p, buyer, today_, rng);
+    const auto d = ml::contract_offer_end(w_, t_.competitions, p, buyer, today_, rng);
     if (!d) { issue("calendar event 5 or 8, or the season month, missing: contract offer end not valid"); return ml::make_date(2020, 1, 1); }
     if (buyer == user_) issue("a contract offer from the user club: ContractLength's user rule (event 8) not applied");
     return *d;
@@ -222,7 +222,7 @@ class Pass {
   }
   int32_t fee(uint32_t p, uint32_t buyer, uint32_t seller, bool loan) {
     if (buyer == kNoTeam || seller == kNoTeam) return 0;
-    return ml::transfer_offer_fee(w_, t_, cal_, p, buyer, seller, loan, true, today_, [&] { return plan_flags(seller, p); }, rep_.issues);
+    return ml::transfer_offer_fee(w_, t_.development, cal_, p, buyer, seller, loan, true, today_, [&] { return plan_flags(seller, p); }, rep_.issues);
   }
 
   // ---- the offer check (FUN_140F2C750), game kind 9 with neither side the user club ----
@@ -306,7 +306,7 @@ ClubPassReport run_layer_pass(ml::World& w, const ml::MlTables& t, pes::competit
   search.prepare();
   for (uint32_t p : used) search.mark_used(p);
   for (SearchLayer& layer : layers) {
-    const ClubBatch batch = next_club_batch(layer, t.search, difficulty, rng);
+    const ClubBatch batch = next_club_batch(layer, t.transfers.search, difficulty, rng);
     const int plan_kind = batch.set == 1 ? 2 : batch.set == 2 ? 1 : 0;
     for (uint32_t club : batch.clubs) {
       const LayerClubEvent ev{layer.layer, batch.set, club};
@@ -380,14 +380,11 @@ AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competit
     return rep;
   }
   rep.ran = true;
-  const uint32_t saved_date = w.date;
-  const int saved_day = w.day;
-  w.date = date;
-  w.day = ml::day_of_year(date);
+  const ml::OnDate on(w, date);
   if (*open && !w.agents.layers_built) {
     // shortcut: the game builds the layers at the setup (construct_world does) and saves them; a World loaded from a dump has none, so they are built
     // here at first use from today's World. Upgrade when a capture of the agent's layer objects at the run's start exists.
-    w.agents.layers = build_search_layers(w, t.search, rng);
+    w.agents.layers = build_search_layers(w, t.transfers.search, rng);
     w.agents.layers_built = true;
     add_issue(rep.issues, "search layers built at the first window day, not at the setup (World loaded from a dump)");
   }
@@ -414,8 +411,6 @@ AgentDayReport run_agents_day(ml::World& w, const ml::MlTables& t, pes::competit
   std::vector<PassDeal> queued = std::move(rep.deals);
   rep.deals.clear();
   daily_club_pass_component(w, t, rng, date, ml::stops_for_manager(w, date), std::move(queued), rep);
-  w.date = saved_date;
-  w.day = saved_day;
   return rep;
 }
 

@@ -49,7 +49,7 @@ int option_term(const World& w, int base, const Contract& pc, int k, const Contr
 std::optional<int> offer_value_term(const ChanceContext& c, int base, const Contract& pc);
 int offer_value_body(int base, int32_t value, int32_t cap, int meter, int32_t reference);
 // ComAgent_PlayerSquadTrait12Term (0x141538E10 = PS4 0x1B806D0). nullopt when the phase-trait table is not loaded.
-std::optional<int> squad_trait12_term(const World& w, const MlTables& t, uint32_t player);
+std::optional<int> squad_trait12_term(const World& w, const DevelopmentTables& t, uint32_t player);
 // ---- the renewal variant (session 143, docs/a7-menu-renewal-criteria-2026-12-21.md; IDA decompile, probable) ----
 // ComAgent_IsUserRenewal (0x140F80B60): a PlayerContract the user club buys for a player of its own.
 bool is_user_renewal(const World& w, const Contract& pc);

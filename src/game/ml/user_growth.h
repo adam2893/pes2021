@@ -24,7 +24,7 @@ int growth_accumulate(int16_t& acc, int id, int n);
 bool in_user_club(const World& w, uint32_t idx);
 
 // FUN_14153C6B0: the training term's teammate factor of player `idx` (0..1).
-float growth_teammate_factor(const World& w, const MlTables& t, uint32_t idx, std::vector<std::string>* issues = nullptr);
+float growth_teammate_factor(const World& w, const DevelopmentTables& t, uint32_t idx, std::vector<std::string>* issues = nullptr);
 
 struct UserGrowthReport {
   int players = 0;     // records grown
@@ -34,10 +34,10 @@ struct UserGrowthReport {
 };
 
 // FUN_141538430: the match term's factor from the player's phase trait 1 (by bucket: 1.05, 1.1, 1.2; else 1).
-float growth_rating_factor(const World& w, const MlTables& t, uint32_t idx);
+float growth_rating_factor(const World& w, const DevelopmentTables& t, uint32_t idx);
 // FUN_141538720: the match term's squad factor of `team` for the match: the captain's traits 3 / 4 / 5 (row ints +4..+0xC) and each
 // member whose first trait 8 player appears in the match, by his match rating.
-float growth_squad_match_factor(const World& w, const MlTables& t, uint32_t team, const Match& m);
+float growth_squad_match_factor(const World& w, const DevelopmentTables& t, uint32_t team, const Match& m);
 // The league weight of FUN_141535AE0: the rounds of the team's first league regulation (Competition_Team_FirstLeagueReg); type 6 sums the
 // same-country league regulations of periods 12-13, a regulation with children sums them. 30 when the team has no league regulation or
 // it has no table row; 0 (the caller then turns the match term off) when the rounds sum to 0.
@@ -45,6 +45,6 @@ int growth_league_rounds(const World& w, uint32_t team);
 
 // One growth pass over `days` days. The user club's match of today (ML_UserMatch_Prepare's id) supplies the match term through its result
 // record; a match without one is reported and leaves the term off.
-UserGrowthReport user_growth_step(World& w, const MlTables& t, uint32_t days);
+UserGrowthReport user_growth_step(World& w, const DevelopmentTables& t, uint32_t days);
 
 }  // namespace pes::ml

@@ -19,6 +19,7 @@
 
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
+#include "ml/exhibition_sides.h"
 #include "ml/ml_day_internal.h"
 #include "ml/regulation_queries.h"
 
@@ -320,7 +321,7 @@ static void do_probe(const char* label, const std::string& dir, const std::strin
     }
     if (!B.empty()) {  // the driver's own stop rule against the next logged stop
       const auto w0 = pes::platform::load_ml_world(A);
-      const int64_t pred = pes::ml::next_stop_day(w0, pes::ml::day_number(today));
+      const int64_t pred = pes::ml::next_stop_day(w0, tab.competitions, pes::ml::day_number(today));
       ++T.stop_n;
       if (pred == pes::ml::day_number(stop)) ++T.stop_ok;
       else std::printf("  span %zu: next stop predicted %lld, logged %lld\n", n, (long long)pred, (long long)pes::ml::day_number(stop));
@@ -491,7 +492,7 @@ int main() {
   const char* priv = std::getenv("PES_PRIVATE");
   if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
   auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
-  tab.derbies = pes::platform::read_derbies(data);
+  tab.competitions.derbies = pes::platform::read_derbies(data);
   CHECK(tab.complete());
   const std::string p38 = std::string(priv) + "/probe38/", p40 = std::string(priv) + "/probe40/";
   if (slurp(p38 + "edit38_2.bin").empty() || slurp(p40 + "edit40_1.bin").empty()) { std::printf("probe 38/40 dumps missing: skipped\n"); return 77; }
@@ -517,7 +518,7 @@ int main() {
         sa.user_match = sa.cpu && h->user;
         pes::competition::Xorshift128 rng;
         rng.s = c.s;
-        const auto out = pes::match::sim_cpu_match(sh, sa, m.rules, tab.rating, rng);
+        const auto out = pes::match::sim_cpu_match(sh, sa, m.rules, tab.development.rating, rng);
         const bool cpu_home = !h->user;
         auto recs = [&](const pes::ml::Team* t, const std::vector<int>& xi) {
           std::vector<uint32_t> r;
@@ -577,7 +578,7 @@ int main() {
       // probe 40; the user cases are set up on copies (unverified against a capture: no capture has a qualifying user club).
       using pes::ml::detail::icc_picks;
       const pes::ml::World w0 = pes::platform::load_ml_world(A);
-      const auto p0 = icc_picks(w0, tab);
+      const auto p0 = icc_picks(w0, tab.competitions);
       CHECK(p0.fixed == (std::vector<uint32_t>{0x19C00A, 0x1B002B, 0x1C804A, 0x1DC01B, 0x1FC1E7}));
       CHECK(p0.candidates.size() == 10 && p0.target == 8);
       // A club that is the champion of its own league (row +0x304 bits 30-31 = 01) and IccEligible goes first (a fixed
@@ -588,7 +589,7 @@ int main() {
         const uint32_t h = pes::ml::league_champion(w0, r);
         const auto* rr = pes::ml::reg_of(w0, r);
         if (h == 0x19C00A || pes::ml::first_league_regulation(w0, h) != r || !rr || (rr->w304 & 0xC0000000u) != 0x40000000u ||
-            !pes::ml::icc_eligible(w0, tab, h))
+            !pes::ml::icc_eligible(w0, tab.competitions, h))
           continue;
         lg = r;
         champ = h;
@@ -597,21 +598,21 @@ int main() {
       CHECK(lg >= 0);
       pes::ml::World wu = w0;
       for (auto& tm : wu.teams) tm.user = tm.handle == champ;
-      const auto pu = icc_picks(wu, tab);
+      const auto pu = icc_picks(wu, tab.competitions);
       CHECK(!pu.fixed.empty() && pu.fixed[0] == champ && pu.fixed[1] == 0x19C00A &&
             std::count(pu.fixed.begin(), pu.fixed.end(), champ) == 1);
       // The same club without bits 01 is not picked by the user branch; it still comes in through the fixed leagues.
       for (auto& [id, rw] : wu.reg_words) if (id == lg) rw.w304 &= ~0xC0000000u;
-      const auto pn = icc_picks(wu, tab);
+      const auto pn = icc_picks(wu, tab.competitions);
       CHECK(!pn.fixed.empty() && pn.fixed[0] == 0x19C00A && std::count(pn.fixed.begin(), pn.fixed.end(), champ) == 1);
       // A candidate already picked (the user club as a candidate league's champion) stays in the shuffle input.
       for (uint32_t h : p0.candidates) {
         if (h == pes::competition::kInvalidTeamHandle || pes::ml::first_league_regulation(w0, h) < 0) continue;
         const auto* rr = pes::ml::reg_of(w0, pes::ml::first_league_regulation(w0, h));
-        if (!rr || (rr->w304 & 0xC0000000u) != 0x40000000u || !pes::ml::icc_eligible(w0, tab, h)) continue;
+        if (!rr || (rr->w304 & 0xC0000000u) != 0x40000000u || !pes::ml::icc_eligible(w0, tab.competitions, h)) continue;
         pes::ml::World wc = w0;
         for (auto& tm : wc.teams) tm.user = tm.handle == h;
-        const auto pc = icc_picks(wc, tab);
+        const auto pc = icc_picks(wc, tab.competitions);
         CHECK(!pc.fixed.empty() && pc.fixed[0] == h && pc.candidates == p0.candidates);
         std::printf("ICC picks: user-as-candidate case run with %X\n", h);
         break;
@@ -834,7 +835,7 @@ int main() {
   // from EditData +0x1789474, then the recovery of every player below 100), by group: players of national teams, of the
   // user club, of CPU clubs. The generator is arbitrary (the fatigue roll injures, it does not move stamina).
   {
-    long n_eq = 0, n_all = 0, u_eq = 0, u_all = 0, c_eq = 0, c_all = 0, from_eq = 0, from_all = 0;
+    long n_eq = 0, n_all = 0, u_eq = 0, u_all = 0, c_eq = 0, c_all = 0, from_eq = 0, from_all = 0, sides_eq = 0, sides_all = 0;
     for (const auto& [dir, pfx, last] : {std::tuple{std::string(priv) + "/probe38/", std::string("edit38_"), 5},
                                          std::tuple{p40, std::string("edit40_"), 19}})
       for (int n = 1; n < last; ++n) {
@@ -852,6 +853,11 @@ int main() {
         for (const auto& tm : w.teams) {
           long& e = tm.national ? n_eq : tm.user ? u_eq : c_eq;
           long& a = tm.national ? n_all : tm.user ? u_all : c_all;
+          if (tm.handle >> 14 == pes::ml::kOldBoys || tm.handle >> 14 == pes::ml::kWorldSelection) {  // their squads come and go on days of the calendar
+            const bool same = tm.roster.size() == F.team_of(tm.handle)->roster.size();
+            ++sides_all, sides_eq += same;
+            if (!same) std::printf("  %s%d: side %u has %zu players, game %zu\n", pfx.c_str(), n, tm.handle >> 14, tm.roster.size(), F.team_of(tm.handle)->roster.size());
+          }
           if (!tm.national && !tm.user && (tm.non_club || tm.kind == 0)) continue;
           for (uint32_t idx : tm.roster) {
             ++a; ++d_all; const bool ok = w.players[idx].stamina == F.players[idx].stamina; e += ok; d_eq += ok;
@@ -869,7 +875,10 @@ int main() {
     // slot 0 before). The remaining misses are the user-match opponent of edit38_3 (the opponent-stamina rule) and the same
     // players in their national rosters. Floors, and the stored date predicted on every step.
     CHECK(from_all == 22 && from_eq == from_all);
-    CHECK(n_eq >= 51608 && c_eq >= 353026 && u_eq == u_all);
+    // 27 December 2026: 23 fewer players are compared, those of the side that leaves the table on 29 June, as in the next dump; the misses stay eight.
+    std::printf("squads of the two exhibition sides: %ld of %ld as in the next dump\n", sides_eq, sides_all);
+    CHECK(sides_all == 44 && sides_eq == sides_all);
+    CHECK(n_eq >= 51608 && c_all - c_eq <= 8 && c_all >= 353011 && u_eq == u_all);
   }
   // Season switch and a preseason day (approximate systems): smoke only, from the last probe 40 dump.
   {
@@ -878,7 +887,7 @@ int main() {
     rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
     const size_t before = w.players.size();
     const auto sw = pes::ml::run_season_switch(w, tab, rng);
-    const size_t pre = pes::ml::run_preseason_day(w, tab, 181, rng);
+    const size_t pre = pes::ml::run_preseason_day(w, tab.development, 181, rng);
     std::printf("season switch: developed %zu, retired %zu, deals %zu (players %zu -> %zu); preseason day 181: %zu deals\n",
                 sw.developed, sw.retired, sw.deals, before, w.players.size(), pre);
     CHECK(sw.developed > 10000 && sw.retired > 100 && sw.regens_placed > 100 && sw.loans_returned > 100 && sw.deals > 10 && pre > 0);

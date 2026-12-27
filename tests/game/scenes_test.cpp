@@ -126,7 +126,7 @@ int main() {
     CHECK(ml::scenes_waiting(played) && played.followers == dump.followers && same_objectives(played, dump));
     CHECK(played.scenes[4].answer == ml::SceneRecord::kNoAnswer);
     const ml::World open = played;
-    CHECK(ml::scene_asks(t, 4) && ml::scene_asks(t, 11));
+    CHECK(ml::scene_asks(t.scenes, 4) && ml::scene_asks(t.scenes, 11));
     for (std::optional<int> wrong : {std::optional<int>{}, std::optional<int>{-1}, std::optional<int>{3}}) CHECK(!ml::close_scene(played, t, wrong, rng));
     CHECK(throws([&] { ml::save_career(played); }));
     const auto drawn = rng.s;
@@ -153,14 +153,14 @@ int main() {
     ml::scenes_reset_season(other, t.scenes);
     ml::SceneReport r2;
     ml::run_stop_scenes(other, t, ml::scripted_answers({}, 2), false, rng, r2);
-    const ml::OwnerEvaluation e = ml::owner_evaluation(other, t);
+    const ml::OwnerEvaluation e = ml::owner_evaluation(other, t.finance);
     CHECK(other.scenes[9].answer == 2 && e.key == 5 && e.target == other.scenes[9].places[1]);
   }
   {  // every answer of every scene that asks, on the state of the capture: the table's column of that answer, or its season objective
     size_t effects = 0, choices = 0;
     const int league = ml::first_league_regulation(after, after.manager_club);
     for (int id = 0; id < int(ml::kSceneCount); ++id) {
-      if (!ml::scene_ported(id) || !ml::scene_asks(t, id)) continue;
+      if (!ml::scene_ported(id) || !ml::scene_asks(t.scenes, id)) continue;
       const auto& e = t.scenes.effects[size_t(id)];
       std::vector<std::pair<int, uint32_t>> keys;
       for (int answer : {0, 1, 2}) {
@@ -185,7 +185,7 @@ int main() {
           CHECK(int(x.players[star].morale) == std::clamp(50 + e.morale[size_t(answer)], 0, 100));
           ++effects;
         } else if (id >= 7 && id <= 15) {
-          const ml::OwnerEvaluation got = ml::owner_evaluation(x, t);
+          const ml::OwnerEvaluation got = ml::owner_evaluation(x, t.finance);
           keys.push_back({got.key, got.key == 4 || got.key == 5 ? got.target : 0});
         }
       }

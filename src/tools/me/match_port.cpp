@@ -21,6 +21,7 @@
 #include "match/kick_buttons.h"
 #include "match/kick_order.h"
 #include "match/player_command.h"
+#include "match/body_push.h"
 #include "match/through_pass.h"
 #include "match/kick_choice.h"
 #include "match/kick_error.h"
@@ -1018,6 +1019,38 @@ void run_borders(Blocks b) {
     Memory(b[1], true)(at, end);
   }
 }
+// Two players in contact and the frame rate, against the share of the push that the first one takes.
+void next_body(Packed& in, BodyInContact& p) {
+  int32_t n[10];
+  for (int32_t& v : n) v = in.next<int32_t>();
+  p = {static_cast<Footing>(n[0]), n[1], n[2], n[3], n[4] != 0, n[5] != 0, n[6] != 0, n[7] != 0, n[8] != 0, n[9] != 0};
+  p.radius = in.next<float>();
+  p.step.x = in.next<float>(), p.step.z = in.next<float>(), p.shifted.x = in.next<float>(), p.shifted.z = in.next<float>();
+  p.expected = p.step;
+}
+void run_shares(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(float)) {
+    BodyInContact own, other;
+    next_body(in, own), next_body(in, other);
+    float share = share_of_push(own, other, in.next<float>());
+    Memory(b[1], true)(at, share);
+  }
+}
+void run_pushes(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(Vec3)) {
+    BodyInContact own;
+    next_body(in, own);
+    std::array<TrunkContact, 3> contacts;
+    const auto count = static_cast<size_t>(in.next<int32_t>());
+    const bool early = in.next<int32_t>() != 0;
+    const float rate = in.next<float>();
+    for (auto& [other, with] : contacts) next_body(in, other), with.depth = in.next<float>(), with.away.x = in.next<float>(), with.away.y = in.next<float>(), with.away.z = in.next<float>();
+    Vec3 push = pushed_by(own, std::span(contacts).first(count), early, rate).value_or(Vec3{});
+    Memory(b[1], true)(at, push);
+  }
+}
 void run_throw_in(Blocks b) {  // pitch, command, section of the constants, thrower and long throw, frame rate, record
   KickCommand command;
   int32_t thrower = 0;
@@ -1189,6 +1222,8 @@ const std::map<std::string, Entry> kFunctions{
     {"kick_orders", {5, run_kick_orders}},
     {"orders", {2, run_orders}},
     {"borders", {3, run_borders}},
+    {"shares", {2, run_shares}},
+    {"pushes", {2, run_pushes}},
     {"follow", {19, run_follow}},
     {"dribble", {11, run_dribble}},
     {"kick_situation", {13, run_kick_situation}},

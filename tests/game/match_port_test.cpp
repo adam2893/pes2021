@@ -102,9 +102,9 @@ void replay(const std::string& path, std::map<std::string, Count>& counts) {
 
 int main(int argc, char** argv) try {
   std::vector<std::string> files(argv + 1, argv + argc);
-  // port-b: calls of functions that master's older test does not know (slice B)
+  // port-b, port-c: calls of functions that master's older test does not know (slices B and C)
   if (const char* folder = std::getenv("PES_PRIVATE"); folder && files.empty())
-    for (const char* part : {"/me/port", "/me/port-b"})
+    for (const char* part : {"/me/port", "/me/port-b", "/me/port-c"})
       if (std::filesystem::is_directory(std::string(folder) + part))
         for (const auto& f : std::filesystem::directory_iterator(std::string(folder) + part))
           if (f.path().extension() == ".bin") files.push_back(f.path().string());

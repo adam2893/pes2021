@@ -11,6 +11,7 @@ pes_test(match_day tests/game/match_day_test.cpp DATA)
 pes_test(ball_motion tests/game/ball_motion_test.cpp)
 pes_test(match_state tests/game/match_state_test.cpp)
 pes_test(player_body tests/game/player_body_test.cpp)
+pes_test(body_push tests/game/body_push_test.cpp)
 pes_test(player_command tests/game/player_command_test.cpp)
 # The steered player of the test view: snapshot, other moves, put back, the same bits.
 pes_test(practice tests/platform/practice_test.cpp src/platform/match_cli.cpp src/platform/practice.cpp DATA)

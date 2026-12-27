@@ -1,6 +1,6 @@
 # Slice C: an opponent and a goalkeeper (contacts of M3, M6, tackles of M8)
 
-Draft of 2026-12-27, written while the last checks of slice B ran. Track C. Goal: one player against one defender, and a goalkeeper in goal, in portable code. Nothing here is ported yet. Sizes and hours: `roadmap.md`, "Slices C to E in steps, with hours".
+Draft of 2026-12-27, written while the last checks of slice B ran. Track C. Goal: one player against one defender, and a goalkeeper in goal, in portable code. Ported so far: the overlap of two trunks and the push (`src/game/match/body_push.*`, branch `worktree-me-slice-c`). Sizes and hours: `roadmap.md`, "Slices C to E in steps, with hours".
 
 ## What slice B taught for the order of work
 
@@ -16,9 +16,10 @@ Scene: image s5, player 5 dribbles, opponent 21 comes from the side.
 
 - **The push** is 0x1408C48C0, late in a player's step, after his own movement and before his place is published. Its parts: fixed things such as goals, nets and boards (0x1408C2760), other players (0x1408C31C0), contacts of his limbs (0x1408C3D10). **Confirmed** by reading.
 - The physics engine only finds overlaps. **The trunk of each player is one capsule** at one joint. A push follows when two trunks overlap by more than a limit; limbs against a trunk set marks and do not push. **Confirmed** for the frames seen: overlap 0.29 m gave no push, 0.355 m gave 2.9 cm to each of the two.
-- **Who gives way** (0x140A6D670): a table of seven by seven states; where it has no answer, a share is computed from both players' Physical Contact, their speeds between 5 and 13.5 km/h, whether one stands behind the other, and marks of their actions. When one of the two owns the ball, the
-  share is the other's strength divided by the sum of both strengths. **Confirmed** by reading, not recomputed.
-- The direction of the push is turned to one side when the ball's owner is hit from the front half. How far, and in which cases, is **not settled**.
+- **Who gives way** (0x140A6D670): a table of seven by seven states; where it has no answer, a share is computed from both players' Physical Contact, their speeds between 5 and 13.5 km/h, and marks of their actions. (A further rule, for one player close behind the other, has two conditions that exclude each other; it never counts.) When one of the two owns the ball, the
+  share is the other's strength divided by the sum of both strengths. **Confirmed**: the port gives the same bits in 3,000 made-up pairs.
+- The direction of a push between opponents turns when it comes from the front half. With the ball's owner in it, a little to one side: at most 22.5 degrees, for a push that comes 45 degrees off. In the first five seconds of play, or in one phase of the match without a
+  name yet, straight against the player's own run, or along with the other's. **Confirmed**: room, turning, share and the mean over up to three contacts give the same bits in 1,649 made-up situations (`contact_check.py pushes`).
 - A push of one frame is at most the depth of the overlap minus 0.46 m, but never less than 10 km/h allow.
 - In the scene the opponent begins a tackle (action 13) at 0.95 m, the first push comes at 0.55 m between the two places, and the player on the ball staggers (action 16) one frame later.
 - The record of the contact (whom, which part, how deep, when) is kept for this frame and the one before and published with the player. The rules for staggering, falling, tackles and duels read it there.

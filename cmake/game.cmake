@@ -21,6 +21,7 @@ add_library(pes_game STATIC
   src/game/match/ball_motion.cpp
   src/game/match/ball_path.cpp
   src/game/match/ball_reach.cpp
+  src/game/match/body_push.cpp
   src/game/match/clip_times.cpp
   src/game/match/foot_contact.cpp
   src/game/match/goal_net.cpp

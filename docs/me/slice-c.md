@@ -76,6 +76,10 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 
 - The buttons become messages through one class each: slide 1, tackle 2, press 4 (with the sprint button as a mark), call a team mate to press 6 and 7, get in the way 17 to 19. Common condition: the ball is at most 1 m high and within 15 m.
 - **Tackle** (0x140971990): request kind 49, action 13. He aims at the place the ball will have after as many frames as the chosen movement needs. If its owner touches it before that, he aims at the touch and on the way the owner will play it.
+  **Which movement** (0x140791870, ported as `tackle_choice.h`): the state of the two decides which of eight kinds may be tried (holding on, shoulder, short shoulder, stepping in, from
+  behind, usual, close by), each has its rows of the clip table for standing, walking and running, and the first movement that brings him to the ball in time is taken. None that does: the
+  one that came closest is played and misses. Limits from the game's `tackle.o` section. 30,000 made-up pairs equal the original (`tackle_check.py`; places to 0.02 mm). Not covered: the
+  variant without a request of the player (0x14078A640 with its last flag off).
 - **Slide** (0x140973570): action 11 or 12. Against a shot, pass or cross he aims at the point where the ball's line and his own meet, if it is 1 to 3 m away.
 - A tackle that would come from behind is refused by the angle to the owner's front: 95 degrees and less the nearer he is, 135 or 157.5 with the matching skill or team instruction (0x1407902C0).
 - After it he leaves by the clip's own first cancel; the ball's new speed follows from the clip's step and his own speed (0x14078B860).

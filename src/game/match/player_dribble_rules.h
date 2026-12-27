@@ -95,6 +95,7 @@ class DribbleRules {
     if (result.glide && result.glide->frames > 1) return start_glide(*result.glide, p.position).extra;
     return result.glide || result.ends_glide ? std::nullopt : s.glide_extra;
   }
+  bool gliding() const { return result.glide || (s.glide_extra && !result.ends_glide); }   // 0x141EB3320; a way ordered earlier in the same frame counts
   Vec3 from_body(const Vec3& place) const { return math::turned(place - p.position, p.facing * -1.0f); }
   Vec3 last_step() const { return p.position - p.position_before; }
   float ahead_kmh() const;            // of the last frames, in his direction

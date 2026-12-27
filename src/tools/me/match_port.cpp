@@ -26,6 +26,7 @@
 #include "match/contact_reach.h"
 #include "match/stagger_end.h"
 #include "match/stagger_start.h"
+#include "match/tackle_choice.h"
 #include "match/through_pass.h"
 #include "match/kick_choice.h"
 #include "match/kick_error.h"
@@ -1141,6 +1142,37 @@ void run_balance(Blocks b) {
     Memory(b[1], true)(at, after);
   }
 }
+TackleBody next_tackle_body(Packed& in) {
+  TackleBody b{.action = in.next<int32_t>(), .frame = in.next<int32_t>(), .touch = in.next<int32_t>()};
+  b.clip = in.next<int32_t>(), b.gait = in.next<int32_t>(), b.work = in.next<int32_t>();
+  b.facing = in.next<float>(), b.way = in.next<float>(), b.kmh = in.next<float>(), b.second_way = in.next<float>(), b.kick_way = in.next<float>();
+  b.place = in.next<Vec3>(), b.step = in.next<Vec3>(), b.expected = in.next<Vec3>();
+  return b;
+}
+struct TackleResult {
+  int32_t found, row, column, mirrored, frames, cut, who, distance, kind, reason;
+  float turn, play_speed, spare;
+  Vec3 ball, tried, ball_step, place, change;
+};
+void run_tackle(Blocks b) {
+  Packed in(b[0]);
+  const TackleConstants constants = decode_tackle_constants({b[2].data, b[2].size});
+  for (size_t at = 0; at < b[1].size; at += sizeof(TackleResult)) {
+    BallPath ball;
+    TackleSituation s{.animation = animation(), .ball = ball, .constants = constants, .own = next_tackle_body(in), .other = next_tackle_body(in)};
+    s.who = in.next<int32_t>(), s.owner = in.next<int32_t>(), s.kind = in.next<int32_t>(), s.pressing = in.next<int32_t>() != 0, s.charges = in.next<int32_t>() != 0;
+    s.owner_place = in.next<Vec3>();
+    if (s.owner > 21) s.owner_place.reset();
+    s.body = in.next<float>(), s.rate = in.next<float>(), s.ball_way = in.next<float>(), s.ball_moves = in.next<int32_t>() != 0;
+    s.frame = in.next<int32_t>(), s.last_touch = in.next<int32_t>(), s.tackling = static_cast<uint8_t>(in.next<int32_t>()), s.quickness = static_cast<uint8_t>(in.next<int32_t>());
+    s.aggressive = in.next<int32_t>(), s.steered = in.next<int32_t>() != 0, s.pace = in.next<int32_t>();
+    for (size_t i = 0; i < 40; ++i) ball.points[i].position = in.next<Vec3>();
+    Tackle t;
+    const bool found = choose_tackle(s, t);
+    TackleResult r{found, t.row, t.column, t.mirrored, t.frames, t.cut, t.who, t.distance, t.kind, t.reason, t.turn, t.play_speed, t.spare, t.ball, t.tried, t.ball_step, t.place, t.change};
+    Memory(b[1], true)(at, r);
+  }
+}
 void run_judge(Blocks b) {
   Packed in(b[0]);
   const ContactLimits limits = decode_contact_limits({b[2].data, b[2].size});
@@ -1365,6 +1397,7 @@ const std::map<std::string, Entry> kFunctions{
     {"pushes", {2, run_pushes}},
     {"stances", {2, run_stances}},
     {"judge", {3, run_judge}},
+    {"tackle", {3, run_tackle}},
     {"reach", {2, run_reach}},
     {"balance", {2, run_balance}},
     {"stagger", {2, run_stagger}},

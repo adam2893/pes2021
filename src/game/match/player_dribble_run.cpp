@@ -646,7 +646,7 @@ bool DribbleRules::ball_is_close(float distance, float limit, float ball_speed) 
     if (w.shields && distance >= 0.3f && seen.y <= 0.3f) near = 0.2f, straightens = false, followed = 16.0f;
   }
   const bool runs_away = speed * 1.2f < ball_speed && (distance >= 0.5f || speed < ball_speed);
-  if (runs_away || (at_once >= 90.0f && !high) || (next <= 80.0f && then <= 80.0f && limit < distance && near < by_mean && near < by_last) || glide_extra()) return near + 0.05f > by_mean;
+  if (runs_away || (at_once >= 90.0f && !high) || (next <= 80.0f && then <= 80.0f && limit < distance && near < by_mean && near < by_last) || gliding()) return near + 0.05f > by_mean;
 
   if (series_is(d.series, {0, 9})) {
     float to = pace;

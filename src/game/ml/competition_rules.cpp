@@ -46,6 +46,11 @@ using pes::competition::Xorshift128;
 
 // Winner of a decided tie from its last leg: aggregate with the first-leg goals (rules.first_*), then away goals
 // when the rules use them, then penalties.
+bool detail::extra_time_away_goals(const World& w, const Match& m) {
+  const auto r = w.reg_words.find(m.reg);
+  return m.rules.leg == 1 && r != w.reg_words.end() && r->second.extra_time_away_goals() && !((m.reg == 10 || m.reg == 0x4E) && m.round == 0x35);
+}
+
 uint32_t detail::tie_winner(const Match& m) {
   const auto& g = m.goals;
   const int ah = g.home + g.et_home + m.rules.first_home, aa = g.away + g.et_away + m.rules.first_away;

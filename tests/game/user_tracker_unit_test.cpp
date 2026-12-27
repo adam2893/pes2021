@@ -448,7 +448,7 @@ int main() {
       CHECK(!released.empty() && only(st_s, kMsgUnregistered) == released && sparse.deals.station.deferred.empty());
     }
     std::vector<uint8_t> old = save_career(w);
-    old[8] = uint8_t(kWorldSaveVersion - 1);  // the version word follows the 8-byte magic
+    old[8] = uint8_t(kOldestWorldSave - 1);  // the version word follows the 8-byte magic
     bool refused = false;
     try { (void)load_world(old); } catch (const std::runtime_error&) { refused = true; }
     CHECK(refused);

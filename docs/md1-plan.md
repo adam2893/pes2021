@@ -1,5 +1,7 @@
 # MD1: a match day through the interface and back (approved)
 
+**State, 27 December 2026:** parts 1 to 5 are built, criteria 1 to 3 are tested on branch `md1` (`FINDINGS.md`, "MD1: what a played match does to a career"). References since: ag10, fd11, ia2ag10 and **mp5** (approved the same day). **Closed only when** the user has accepted the play test (criterion 4), the match engine's test view (part 6) is complete, and all agreed gates have passed (user, 27 December 2026). "How it is today" below describes the state before MD1.
+
 **Approved by the user on 27 December 2026, with the additions marked "approval".** The stage begins only after S2 is formally closed, which includes the user's play test of package B (guide 18.2a, 18.15). Career side only; the match-engine session estimates its share when its slice B closes. Interface: `docs/ml-me-interface.md`.
 
 ## What you can do afterwards
@@ -55,8 +57,8 @@ Each of these gets a test with a wrong report, which also shows that the career 
 
 ## Accepted when
 
-1. **Automated correctness:** the same career with the same seed and commands gives the same result, also after save and load on a match day; every reference is unchanged. The references are those after the gate receipts: ag10, fd11, ia2ag10, mp4.
-2. **Fidelity:** recorded matches of the original (probes 43 to 45 hold 56 matches of the manager) go in as reports, and the day after equals the recording as well as it does today or better. Every difference that stays is named.
+1. **Automated correctness:** the same career with the same seed and commands gives the same result, also after save and load on a match day (the random numbers kept along; an ordinary save holds none, as in the original, so a reloaded match may end differently); every reference is unchanged. The references are those after the gate receipts: ag10, fd11, ia2ag10, mp4. Result: all unchanged by MD1; two of mp4 were then replaced (mp5) because of a fault found on the way, a national team without a line-up.
+2. **Fidelity:** recorded matches of the original (probes 43 to 45 and 47: 29 matches of the manager with a recording before and after; this plan first said 56, which was a wrong count) go in as reports, and the day after equals the recording as well as it does today or better. Every difference that stays is named.
 3. **Integration:** one career runs through a league match, a cup tie with extra time and penalties, a match of a national team and a final, each through the interface, with no data made up in between.
 4. **Play:** you do the task list (about 20 minutes, `docs/playtests.md`) and give your verdict.
 
@@ -79,6 +81,8 @@ Tactics and set-piece takers (S1E-4), cards and injuries from the match, weather
 ## Choosing the eleven by hand (approval)
 
 Included, with a condition: at most one hour, and only if the original's rule for exchanging two places is readable at once. If not, the work stops there, the choice stays out (S2-B-3), and the user is asked.
+
+**Result:** the rule is not readable at once. It sits in the original's match plan screen, and no ordinary function that exchanges two places of a team was found. The choice stays out until that screen is investigated in the UI stage (UI-L1, user, 27 December 2026).
 
 ## Three things that are kept apart
 

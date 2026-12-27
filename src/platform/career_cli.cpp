@@ -19,8 +19,10 @@
 #include "file_storage.h"
 #include "build_info.h"
 #include "line_input.h"
+#include "match_log.h"
 #include "session_log.h"
 #include "talk_numbers.h"
+#include "match/stand_in.h"
 #include "ml/calendar.h"
 #include "ml/career.h"
 #include "ml/career_texts.h"
@@ -29,7 +31,9 @@
 #include "ml/deadline_day.h"
 #include "ml/manager_offers.h"
 #include "ml/manager_posts.h"
+#include "ml/match_exchange.h"
 #include "ml/objectives_cycle.h"
+#include "ml/played_match.h"
 #include "ml/save_slots.h"
 #include "ml/scenes.h"
 #include "ml/user_commands.h"
@@ -136,6 +140,7 @@ class Program {
     tables_.competitions.grounds = read_grounds(data_);
     read_scout_countries(vfs_, tables_.transfers.scout);
     names_.emplace(vfs_, p.language);
+    career_.play_match = [this](const pes::match::Setup& s) { return play(s); };
     chance(std::random_device{}());
   }
 
@@ -149,7 +154,12 @@ class Program {
   }
 
   int run(std::istream& script) {
-    for (std::string raw; !done_ && std::getline(script, raw);) {
+    std::vector<std::string> lines;
+    for (std::string raw; std::getline(script, raw);) lines.push_back(raw);
+    for (const std::string& raw : lines)  // a log holds the report of a match after the command that played it
+      if (raw.rfind("#{\"event\":\"match\"", 0) == 0) logged_reports_[logged(raw, "seed")] = logged(raw, "report");
+    for (const std::string& raw : lines) {
+      if (done_) break;
       std::printf("> %s\n", raw.c_str());
       line(raw);
       std::fflush(stdout);
@@ -232,6 +242,13 @@ class Program {
     log_.event("content", {{"program_file", SessionLog::object({{"size", size}, {"header", hex(fnv(head.data(), head.size()))}})}, {"archives", archives},
                            {"files", int64_t(vfs_.file_count())}, {"replaced", int64_t(vfs_.duplicate_count())}, {"database", SessionLog::object(database)}});
     log_.command("chance " + std::to_string(chance_));
+  }
+
+  // The text a log line gives for `key`; only for values without quotation marks of their own.
+  static std::string logged(const std::string& line, const std::string& key) {
+    const std::string mark = "\"" + key + "\":\"";
+    const size_t at = line.find(mark);
+    return at == std::string::npos ? "" : line.substr(at + mark.size(), line.find('"', at + mark.size()) - at - mark.size());
   }
 
   // After a command that can change the career: what it met that is not built, and the fingerprint a replay has to reach.
@@ -419,7 +436,89 @@ class Program {
     char b[240];
     std::snprintf(b, sizeof b, "%s  %-26s %5s  %-26s %s", date_text(m.day).c_str(), names_->team(m.home).c_str(), score, names_->team(m.away).c_str(),
                   names_->competition(m.competition).c_str());
-    return b;
+    return b + (m.goals ? after_ninety(*m.goals) : "");
+  }
+  static std::string after_ninety(const pes::competition::MatchGoals& g) {
+    std::string s;
+    if (g.et_home || g.et_away) s += ", " + std::to_string(g.home + g.et_home) + ":" + std::to_string(g.away + g.et_away) + " after extra time";
+    if (g.pen_home || g.pen_away) s += ", " + std::to_string(g.pen_home) + ":" + std::to_string(g.pen_away) + " on penalties";
+    return s;
+  }
+
+  // ---- the manager's matches
+
+  struct PlayedHere { pes::match::Setup setup; pes::match::Report report; bool from_log; };
+
+  // Career::play_match. The stand-in plays, or the log that is repeated brings the report it had.
+  pes::match::Report play(const pes::match::Setup& s) {
+    const std::string seed = hex(s.seed);
+    const auto it = logged_reports_.find(seed);
+    const bool from_log = it != logged_reports_.end();
+    const pes::match::Report r = from_log ? report_from(it->second) : pes::match::stand_in_match(s, tables_.development.rating);
+    log_.event("match", {{"date", date_text(s.match.date)}, {"home", names_->team(s.sides[0].team)}, {"away", names_->team(s.sides[1].team)},
+                         {"score", std::to_string(r.goals.home) + ":" + std::to_string(r.goals.away) + after_ninety(r.goals)}, {"seed", seed}, {"report", report_text(r)}});
+    played_.push_back({s, r, from_log});
+    return r;
+  }
+
+  void show_report(const PlayedHere& p) {
+    std::printf("    %s\n", p.from_log ? "The log that is repeated gave this result." : "A stand-in played it, not the match engine; it does not know the minutes of the goals.");
+    for (size_t side = 0; side < 2; ++side) {
+      const auto& players = p.report.players[side];
+      std::string goals, assists, ratings;
+      const auto add = [&](std::string& to, uint32_t who, const std::string& n) { to += (to.empty() ? "" : ", ") + player(who) + n; };
+      const auto times = [](int n) { return n > 1 ? " " + std::to_string(n) : std::string(); };
+      if (p.report.goal_list) {
+        for (const auto& g : *p.report.goal_list) if (size_t(g.side) == side)
+          add(goals, g.scorer, " " + std::to_string(g.minute.minute) + (g.minute.added ? "+" + std::to_string(g.minute.added) : "") + "'" + (g.own_goal ? " (own goal)" : ""));
+      } else {
+        for (const auto& x : players) if (x.goals) add(goals, x.player, times(x.goals));
+        if (!goals.empty()) goals += " (minute unknown)";
+      }
+      for (const auto& x : players) {
+        if (x.assists) add(assists, x.player, times(x.assists));
+        if (x.played) add(ratings, x.player, " " + std::to_string(x.rating / 10) + "." + std::to_string(x.rating % 10));
+      }
+      std::printf("    %s: %s%s%s\n", names_->team(p.setup.sides[side].team).c_str(), goals.empty() ? "no goal" : ("goals " + goals).c_str(), assists.empty() ? "" : "; assists ", assists.c_str());
+      if (p.setup.sides[side].managed) std::printf("      ratings: %s\n", ratings.c_str());
+    }
+  }
+
+  // What the next match would be given if it kicked off now.
+  void match(const Line&) {
+    const World& w = world();
+    const Match* m = match_of_today(w);
+    const bool today = m != nullptr;
+    if (!today) {
+      const auto ahead = view::manager_matches(w, false);
+      if (!ahead.empty()) for (const Match& x : w.matches) if (x.record == ahead.front().match && view::day_of(x.date) == ahead.front().day) { m = &x; break; }
+    }
+    if (!m) throw Refused("no match of yours is fixed");
+    const pes::match::Setup s = match_setup(w, tables_.development, *m, 0);
+    char kick_off[24] = "";
+    if (s.hour >= 0) std::snprintf(kick_off, sizeof kick_off, ", kick-off %d:%02d", s.hour, std::max(s.minute, 0));
+    const char* round = s.round == 0x33 ? " quarter-final" : s.round == 0x34 ? " semi-final" : s.round == 0x35 ? " final" : "";  // competition/fixtures.h
+    std::printf("%s - %s\n  %s%s, %s%s, %s\n", names_->team(s.sides[0].team).c_str(), names_->team(s.sides[1].team).c_str(), names_->competition(s.competition).c_str(), round,
+                date_text(m->date).c_str(), kick_off, s.stadium ? names_->stadium(s.stadium).c_str() : "the ground is not chosen yet");
+    if (s.rules.leg == 1) std::printf("  Second leg. The first ended %d:%d, seen from the home side of this one.\n", s.rules.first_home, s.rules.first_away);
+    if (s.rules.leg != 0 && (s.rules.extra_time || s.rules.penalties))
+      std::printf("  If it is level at the end: %s.\n", !s.rules.penalties ? "extra time" : s.rules.extra_time ? "extra time, then penalties" : "penalties");
+    if (!today) std::printf("  Not today: both teams as they stand now.\n");
+    for (const auto& side : s.sides) {
+      if (side.squad.empty()) { std::printf("%s: the squad comes on the day of the match.\n", names_->team(side.team).c_str()); continue; }
+      std::printf("%s%s\n  pos name                     rating cond stamina\n", names_->team(side.team).c_str(), side.managed ? " (yours)" : "");
+      std::string bench;
+      for (size_t k = 0; k < 23; ++k) {  // eleven places, then the twelve the original's line-up fills
+        if (side.places[k] < 0) { if (k < 11) std::printf("  %-3s nobody\n", kPositions[side.formation[k]]); continue; }
+        const pes::match::SetupPlayer& p = side.squad[size_t(side.places[k])];
+        if (k >= 11) { bench += (bench.empty() ? "" : ", ") + player(p.player); continue; }
+        std::printf("  %-3s %-24s %6d %4d %7d%s%s\n", kPositions[side.formation[k]], player(p.player).c_str(), view::player_view(w, tables_.development, p.player).rating, p.form, p.fitness,
+                    side.places[k] == side.captain ? "  captain" : "", p.available ? "" : "  injured");
+      }
+      if (side.managed) std::printf("  bench: %s\n", bench.empty() ? "nobody" : bench.c_str());
+    }
+    std::printf("\"next\" plays it. A stand-in decides it, not the match engine: these two elevens, by the rules the original has for matches between computer clubs.\n"
+                "Tactics, substitutions, set-piece takers, weather, referees, cards and injuries are not in it.\n");
   }
 
   // The career keeps a message only for the stop that shows it; the mail of this session stays readable here.
@@ -520,6 +619,8 @@ class Program {
     if (scene_ >= 0) return;
     const World& w = world();
     if (w.job.dismissed) std::printf("You have been dismissed. Clubs may offer you a post: \"jobs\".\n");
+    if (const Match* m = match_of_today(w))
+      std::printf("Match today: %s - %s. \"match\" shows it, \"next\" plays it.\n", names_->team(m->home).c_str(), names_->team(m->away).c_str());
     if (must_choose_club(w)) std::printf("Today you have to choose a club: \"jobs\", then \"take\".\n");
     if (w.deadline_hours) std::printf("Transfer deadline day: %u hours are left. Offers and answers take hours; \"next\" ends the day.\n", w.deadline_hours);
     if (view::calendar_view(w).window_ends) {
@@ -581,6 +682,7 @@ class Program {
     const view::Day from = view::day_of(world().date);
     const std::vector<World::Message> before = world().messages;
     const uint32_t post = world().manager_club;
+    played_.clear();
     const RunReport r = career_next(career_, tables_, until, [&](const RunEvent& e, const World&, const pes::competition::Xorshift128&) {
       if (e.stage == RunStage::AfterStep) for (const auto* list : {&e.day->unsupported, &e.day->agent_issues}) for (const std::string& s : *list) unported_.insert(s);
     });
@@ -589,7 +691,10 @@ class Program {
     unsaved_ = true;
     std::printf("\n%s\n", date_text(world().date).c_str());
     for (const view::MatchView& m : view::manager_matches(world(), true))
-      if (m.day >= from && m.day < view::day_of(world().date)) std::printf("  %s\n", match_line(m).c_str());
+      if (m.day >= from && m.day < view::day_of(world().date)) {
+        std::printf("  %s\n", match_line(m).c_str());
+        for (const PlayedHere& p : played_) if (p.setup.match.record == m.match && view::day_of(p.setup.match.date) == m.day) show_report(p);
+      }
     take_mail(before, true);
     if (world().manager_club != post) std::printf("  You now manage %s.\n", names_->team(world().manager_club).c_str());
     scenes();
@@ -1278,6 +1383,8 @@ class Program {
   uint32_t chance_ = 0;
   SessionLog log_;
   std::set<std::string> logged_unported_;
+  std::vector<PlayedHere> played_;                         // his matches of the last step
+  std::map<std::string, std::string> logged_reports_;      // of the log that is repeated: seed of the match, report
 };
 
 const std::vector<Program::Command>& Program::commands() {
@@ -1302,6 +1409,7 @@ const std::vector<Program::Command>& Program::commands() {
       {"find", "find <part of a name>", "players of every club", &P::find, true, true, Names::Everyone},
       {"table", "table [competition]", "a league's table", &P::table, true, true, Names::Competitions},
       {"competitions", "competitions", "your club's competitions", &P::competitions, true, true},
+      {"match", "match", "your next match: both teams, competition, ground, kick-off", &P::match, true, true},
       {"fixtures", "fixtures [n]", "your next matches", &P::fixtures, true, true},
       {"results", "results [n]", "your last matches", &P::results, true, true},
       {"news", "news [number]", "your mail, or one mail", &P::news, true, true},

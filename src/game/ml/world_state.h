@@ -142,6 +142,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     for (const auto& t : W.training) {
       w.i(int64_t(t.ref)); w.i(t.kind); w.arr_i(t.weights); w.i(t.b103); w.i(t.b104); w.i(t.appearances); w.i(t.since_phase); w.arr_i(t.acc);
       w.i(t.style); w.i(t.style_progress); w.i(t.style_progress0); w.i(t.skill);
+      if (t.top_ratings) w.i(t.top_ratings);  // only a career whose matches are played has them
     }
     w.i(int64_t(W.training_hold_key));
   }

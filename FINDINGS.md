@@ -10090,3 +10090,50 @@ Verification only; no reading of either binary, so no cross-platform note applie
 - **Dismissals are frequent for the unattended manager of club 101:** starting numbers 2, 9, 10 and 11 bring one to three in five seasons each. He neither buys nor rotates; whether a person is dismissed as often is not measured.
 - **Twenty seasons** (career defaults, `s2g/g1/long.tsv`): every competition complete. World at the end of the last season against the run before the gates: mean rating 70.63 (70.55), age 26.07 (26.05), team rating 75.40 (75.38), mean wage 8,385 (8,789). The manager's salary budget 2,836,306 (2,387,909); his squad has 11 players, as before (the unattended manager signs nobody).
 - **Saved in one process, carried on in another** (`s2g/trail.sh`, `s2g/r1/result.txt`): the ten reference careers at all 10,542 stops, 0 different; the writing runs equal ag10, fd11, ia2ag10 and mp4.
+
+## 2026-12-27 (session 149): MD1: what a played match does to a career (Tracks B and C)
+
+A career's match day through the match interface and back (`docs/md1-plan.md`). Read in the Windows executable (IDA decompiles, the injury rule also in the machine code); static only, unless a line says otherwise.
+
+### The order of the day (probable)
+
+- `MatchSim_RunDay` (0x141333AD0) goes through the day's matches. It leaves the manager's match open unless he lets it be simulated (EditData +0x17893FC). The other matches run first, then the purge of the day's messages, then `ML_UserMatch_PostFlow` (0x1412FD680) with the played match. The port has this order since MD1 (`run_day`, step 1a); a match without the interface is simulated in its place as before.
+- **Corrected:** 0x141331D60 is not the path of a played match, as noted on 7 November 2026. `MatchSim_StoreWalkover` writes a 3:0 when a side has fewer than 7 players who can play (`Team_AvailablePlayersTooFew` 0x14152C730). Not in the port (S1b-M1).
+
+### The injury draw (probable; whole rule read)
+
+`MatchSim_UserMatchPost` (0x14134AA50), manager's club only, for each player who was on the pitch. The match engine leaves marks at the player's slot; the career draws. R is his injury resistance (1 to 3), B(n) a number from 0 to n-1.
+
+| Mark in the slot | Injured when | Days out | Message beside 0x04 |
+|---|---|---|---|
+| +0x1B70 hurt, kind (+0x1B74) 3 | B(100) < 10 x (9 - R) | 7 + B(13) | 0x07, type 4 below 14 days, else 5 |
+| +0x1B70 hurt, another kind | always | 7 to 239 from a bell curve (`Random_BellCurveBetween` 0x141587180) | not built: such a report is refused |
+| +0x1B78 | B(100) < 10 x (9 - R) | 7 + B(6) | 0x05 |
+| +0x1B79 | B(100) < 10 x (3 - R) | 7 + B(6) | 0x05 |
+| +0x1B81 | B(100) < 10 x (3 - R) | 7 + B(6) | 0x06 |
+| none, strain +0x1B7C | B(100) < 50 x strain - 10 x R - 3 x others injured | 7 + B(6) | 0x05 |
+
+What the marks stand for is a guess; one of their last writers is `Match_Player_UpdateInjuryMarks` (0x140A23C10), for the match-engine side. `MatchDigest_StoreInjury` (0x141588270) keeps the injury for the screen after the match (UI).
+
+### What else follows a match
+
+- **Training counters** (`MLUser_MatchPost_TrainingCounters` 0x14132ADD0): one appearance more for who played, one step of progress after a win, and the best rating among players without a role counts towards development phase 2, which wants exactly ten (+0x138). **The original runs this after a simulated match of the manager too**, with one extra step for one of the best rated after a win. The port runs it after a match through the interface only; the rest would change every reference (S1b-M2).
+- **Abilities raised by what a player did:** `MLUser_MatchPost_RaiseByMatchActions` (0x14132B550) compares 21 counts of the match engine with the team's average. Needs the match engine (S1b-M1).
+- **After every match, played or simulated:** `MatchPost_DisciplineUpdate` (0x141341B00; nothing without cards), `MatchPost_TieUpdate` (0x141349300; in the port). `MLUser_MatchPost_TacticsStep` (0x14131D8C0) every 15th match, for tactics the port does not hold (S1E-4).
+- **For screens only:** `MatchDigest_BuildRecord` (0x1413365D0), `MatchDigest_BuildPlayers` (0x14134F3F0), `MatchPost_StoreLastMatchSummary` (0x141349580). `MatchPost_AbandonedGroupCase` (0x141349D30) is a case of groups that were given up.
+- **Ground of a match** (`Match_GetGroundId` 0x14154ED60): the one filed with the match, or the home team's own. The match interface gave no ground for league matches; repaired.
+
+### His national team had eleven goalkeepers (fault since S1e; repaired; confirmed)
+
+- **Found** by looking at the program's `match` command for Uruguay on 2 September 2021: 23 goalkeepers in the squad, eleven on the pitch. A national team's squad is picked by its positions, and the team he had taken had none (all 0, goalkeeper).
+- **Cause:** a coach brings his line-up along. The manager's record as national coach (the last coach record) is filled by no file. The original starts every tactic record with default positions (`TacticBlock_SetDefaults` 0x1414C6410, table 0x1429798B0: 0 1 1 3 2 4 4 7 6 8 12); 80 of 80 captured careers hold them there, with every slot its own number and captain 0. The port left the record empty.
+- **Repair:** `seat_coach` puts the default in when the record is empty. That also covers saved careers, and careers without a national team keep their state unchanged. Test on the capture in which he takes Germany (`manager_posts_test`): the positions equal the game's twelve days later, from an empty record as from the captured one. `match_day_career_test` now asks for exactly one goalkeeper on each side of every match.
+- **Reach:** any career in which the manager took a national team. That includes the reference careers `every` and `every7` of mp4. Both were run twice: with MD1 and without the repair they equal mp4 to the last value; with the repair they differ from the first national team on (5 August 2021) and nothing before it does. In `every7` the manager is dismissed on 28 October 2023, which ends his national post (rule of S1e), so its later course is another one. The other eight reference careers are unchanged (full pass s153a, `docs/verification-log.tsv`). Approved by the user as reference set mp5 on 27 December 2026; mp4 stays.
+
+### Evidence, kept apart
+
+- **Recorded matches of the original (replay of captured days, `ml_consistency_test played`):** the manager's matches of probes 43 to 45 and 47 go in as reports and the career's next day is compared with the next capture. 29 matches, 100 of 100 pairs of days inside every limit. Against the way used before no field has fewer equal pairs; better are days out (probe 45), finance (43 and 44) and match records (45, 41 differences to 29). **Correction of the plan:** it named 56 matches; the three probes hold 49 results, and only 27 of them have a capture of the day before and after (10, 4 and 13), with 2 more in probe 47.
+- **Automated, no comparison with the original:** 12 kinds of wrong report are refused with the career unchanged; the same result after a save and load on the match day, with the random numbers kept along (an ordinary career save holds none, as in the original: a reloaded match may end differently); one career with a league match, a tie decided by penalties (1:1, 1:1, 5:4), a European final and a match of a national team, all through the interface (`played_match_test`, `match_report_test`, `match_day_career_test`).
+- **Static only, not verified by the 29 matches:** the injury table (the recordings do not tell what the match did to a player, so no injury was drawn), the training counters, the walkover and the order of the day. **Known gap:** the counters after a simulated match (S1b-M2), so the training system is not complete.
+- **Cross-platform:** Windows only. The PS4 reference has no project pair for 0x14134AA50, 0x14132ADD0 or 0x1412FD680, and the Windows bodies are ordinary and readable, so no PS4 pass was made.
+

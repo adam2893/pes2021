@@ -2,6 +2,7 @@
 // the step, the deadline day's hours, the scenes, then the manager's commands. No screen, file or clock is known here.
 #pragma once
 #include <cstdint>
+#include <functional>
 #include <optional>
 
 #include "competition/league_order.h"
@@ -16,14 +17,15 @@ struct Career {
   // Both belong to the running program, not to the career: a career loaded in it goes on with them (keep_process_state, ml/world_save.h).
   pes::competition::Xorshift128 rng;
   pes::competition::XorshiftAlt alt;
+  // Who plays his matches (MlOptions::play_match). Empty: the day step simulates them.
+  std::function<pes::match::Report(const pes::match::Setup&)> play_match;
 };
 
-// The options of a played career: career_options, his own matches simulated.
-// shortcut: until the match engine plays them (docs/ml-me-interface.md).
+// The options of a played career: career_options, his own matches played by Career::play_match.
 MlOptions played_options(Career& c);
 
 // On to the next stop, at the latest to `until`. Nothing happens while a scene waits (RunReport::waiting_scene) or a dismissed manager has to choose
-// a club (must_choose_club). At the new stop a deadline day's hours begin and its first scene is judged: waiting_scene is that of the new stop.
+// a club (must_choose_club). A match of his that fails or whose report is refused comes out as an exception, and the career stands as before the call. At the new stop a deadline day's hours begin and its first scene is judged: waiting_scene is that of the new stop.
 RunReport career_next(Career& c, const MlTables& t, uint32_t until, const RunObserver& observe = {});
 
 // The scene that waits at this stop, -1 for none. Scenes are judged once per date, so asking again changes nothing.

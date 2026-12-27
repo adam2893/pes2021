@@ -101,6 +101,8 @@ std::function<void(uint32_t)> emergency_hook(World& w, const MlTables& t, pes::c
 // leg, one group child's table (complete when every record is played), dropping regulations' records (before_year: only records dated
 // earlier), a season-table day's date, adding a record at the lowest free index, and a record's leg rules from its regulation.
 uint32_t tie_winner(const Match& m);
+bool extra_time_away_goals(const World& w, const Match& m);  // 0x144ADC450: a goal of the away side in extra time decides a level tie
+inline void add_cap(Player& p, int n = 1) { p.f149 = (p.f149 + n) & 0xFF; }  // record byte +0x149: international appearances
 std::vector<uint32_t> group_order(const World& w, int id, bool& complete);
 void drop_regs(World& w, const std::vector<int>& regs, int before_year = 0);
 uint32_t table_date(const World& w, int day);

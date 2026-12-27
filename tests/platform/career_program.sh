@@ -21,6 +21,7 @@ find silva
 table
 competitions
 fixtures 3
+match
 results
 news
 finances
@@ -64,6 +65,9 @@ has "$W/first.out" '^Refused: no command "flutter"'
 has "$W/first.out" '^Refused: that day is over'
 has "$W/first.out" 'is no date; write it as'
 has "$W/first.out" '^Saved in slot 3'
+has "$W/first.out" 'kick-off [0-9]+:[0-9][0-9], [A-Z]'
+has "$W/first.out" '^  GK  .* [0-9]+ +[0-4] +[0-9]+'
+has "$W/first.out" 'A stand-in decides it, not the match engine'
 not "$W/first.out" '^Failed:|\[text |team [0-9]+ |player [0-9]+ '
 
 # Another process: the same career, the same fingerprint of the part a save keeps, and the old save after a second one.
@@ -185,7 +189,7 @@ done
 # The log of a typed session, here through a pipe: the career begins by chance, a second session carries on, and both logs typed in again give the same.
 T="$W/typed"; mkdir -p "$T"
 typed() { "$HOST" --data "$DATA" --career --saves "$T" > "$1" 2>&1; }
-printf '%s\n' 'chance 7' 'new 101 name="A. Person"' '# a note of the player' 'next 3' 'answer 1' 'answer 1' "list $MAN transfer" 'accept b1' 'nonsense' 'save 2' 'next' | typed "$W/typed1.out" || { echo "typed session 1 failed"; fails=$((fails + 1)); }
+printf '%s\n' 'chance 7' 'new 101 name="A. Person"' '# a note of the player' 'next 3' 'answer 1' 'answer 1' "list $MAN transfer" 'accept b1' 'nonsense' 'next 2' 'save 2' 'next' | typed "$W/typed1.out" || { echo "typed session 1 failed"; fails=$((fails + 1)); }
 printf '%s\n' 'load 2' 'next 2' 'save' 'quit' | typed "$W/typed2.out" || { echo "typed session 2 failed"; fails=$((fails + 1)); }
 set -- "$T"/log_*.txt
 [ $# = 2 ] || { echo "$# logs instead of 2"; fails=$((fails + 1)); }
@@ -204,6 +208,14 @@ has "$1" '^#\{"event":"save","slot":2,'
 has "$2" '^#\{"event":"load","slot":2,'
 has "$2" '^#\{"event":"end","saved":true\}'
 has "$2" '^check [0-9a-f]{16}$'
+# His match: played by the stand-in when typed; the repeated log brings the report it had, and a report of another version is refused before anything changes.
+has "$W/typed1.out" 'A stand-in played it, not the match engine'
+has "$1" '^#\{"event":"match","date":"[-0-9]+","home":"[^"]+","away":"[^"]+","score":"[0-9]+:[0-9]+[^"]*","seed":"[0-9a-f]{16}","report":"1 [0-9]+ '
+has "$W/again1.out" 'The log that is repeated gave this result'
+not "$W/again1.out" 'A stand-in played it'
+sed 's/"report":"1 /"report":"2 /' "$1" > "$W/version.txt"
+"$HOST" --data "$DATA" --career --saves "$W/version" --script "$W/version.txt" > "$W/version.out" 2>&1
+has "$W/version.out" '^Failed: a match report of version 2; this program reads version 1'
 sed 's/^chance .*/chance 1/' "$1" > "$W/other.txt"
 "$HOST" --data "$DATA" --career --saves "$W/other" --script "$W/other.txt" > "$W/other.out" 2>&1; [ $? = 2 ] || { echo "a changed log was not noticed"; fails=$((fails + 1)); }
 [ $fails = 0 ] && echo "career program: ok"; exit $fails

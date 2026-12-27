@@ -103,7 +103,6 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - Session 149 (after session 148): branch **`s2-powf`** (S1-A4 and package C part 1) in worktree `.claude/worktrees/winter-order`; `s2-structure2` (package C part 2) in `.claude/worktrees/s2-structure`, both merged; `s2-morale2` (package E, merged 2026-12-27) in `.claude/worktrees/s2-morale` (both worktrees created 2026-12-27, each with a build folder). `s2-build`, `s2-structure`, `s2-program`, `s2-saves` and `s1-close` are merged; `s2-approx` and the older `s2-morale` are contained in `s2-morale2`.
 - Branch `worktree-match-engine` (worktree `.claude/worktrees/match-engine`, the match-engine session's own): groundwork merged on 2026-12-24, slice A merged on 2026-12-25; it goes on with slice B. Leave the worktree to that session.
 - Branch `s1d-catalogue` is merged into master (2026-12-25, merge 2e3f97a). `gate125` is the gate worktree (detached, clean, copy `db/functions.sqlite` into it first).
-  Commit 235da79 carries an unasked line "Claude-Session: ..." in its message; it is pushed and stays.
 - Worktrees `reoffer`, `s140`, `s141` were removed. New worktrees need an `eFootball-PES-2021`
   symlink, `db/functions.sqlite` and a `build-opt` configure (`-DCMAKE_BUILD_TYPE=RelWithDebInfo
   -DCMAKE_CXX_FLAGS_RELWITHDEBINFO='-O2 -g'`) before gates.sh. The main tree and `ia2` have no build folder since 2026-12-23 (disk cleanup): configure one before use.
@@ -123,6 +122,6 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 8. Last clean verification (sessions 148, 149 and the match-engine session)
 
+- **MD1, chain s153a on d14de197 (branch `md1`, 2026-12-27, session 149, after session 148; one lane):** ctest 217/217, 0 skipped; main, idle, career defaults, resume and three scripted careers SAME as ag10, fd11, ia2ag10; dism and dism3 SAME as mp4; **every and every7 DIFF** as expected from the national line-up repair (with MD1 alone both were SAME); every reload equal, inputs unchanged. Commits after it change documents only. Candidates for mp5: `s153a_posts_every.*`, `s153a_posts_every7.*` in `private-reference/remediation`.
 - **S2 package G, chain s152a on cb62bf85 (2026-12-27, session 149, after session 148):** ctest 213/213, 0 skipped; all ten careers SAME as ag10, fd11, ia2ag10 and mp4, every reload equal, 0 missing competitions, inputs unchanged. What was merged differs from that commit in documents only (compared by hashes, `same_inputs.py`).
-- **Branch `worktree-match-engine` with slice A and master 75dd5a3, gate me3 on afd5070 (2026-12-25):** ctest 190/190, 0 skipped; main and idle SAME as ag5, career defaults and resume SAME as fd6, inputs unchanged. Scripted runs not repeated: the branch changes no code that a career uses.
 - Whole pass: `same_inputs.py record <gate125> <remediation>/<tag>.before.json`, then `full_pass.sh <tag> <ag> <fd> <ia2ag> <mp>` in `private-reference/remediation` (about 30 minutes alone; copy `db/functions.sqlite` into `gate125` first).

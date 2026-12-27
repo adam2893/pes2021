@@ -2,6 +2,11 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 149, **play test of package B done, acceptance conditional** (2026-12-27, user):
+  - The initial test is complete. Package B is accepted when the blocking findings are resolved and the corrected program is verified; then S2 goes on to its closing, and MD1 follows as planned.
+  - Two talks about one player is a confirmed defect: find where it starts, compare with the original, cover purchases, loans, exchanges and several talks, with tests that squad, money and settlement happen once.
+  - Every other finding gets a class (fault of the engine, handling, limit of presentation, placeholder, as in the original), and the logs are read for more. What is unusual but original stays.
+  - The tested build, its saves and logs are kept as evidence, unchanged.
 - Session 149, **package E and the MD1 plan approved** (2026-12-27, user; a pasted text with the assistant's five amendments, then "Approved with all your amendments."):
   - The three rules of `docs/s2e-approval.md`; the results of pass s149j (commit 025d8381) become the references ag9, fd10, ia2ag9 and mp3, the old ones stay. Effects by rule are recorded for three careers, together for the other seven. The two open points are in the register (S1-A7, S1-A8). The full pass after the merge is left out only on the proof by hashes.
   - MD1 as in `docs/md1-plan.md`: choice of the eleven within one hour, only if the original's rule is readable at once; a report carries its match and its version, and is checked for sides, score and being applied twice before anything changes. Verified against the references after package E. It begins only after S2 is formally closed, with the user's test of package B.

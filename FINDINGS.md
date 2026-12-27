@@ -10020,3 +10020,44 @@ Windows only, ordinary code. Two decompilers and the assembly for everything cal
 - **One writer for each part of the state:** date, money, the manager's posts and the club ranking are written in one place each. `src/tools/check_owners.py` (test `career_owners`) names the owner of each of the 68 parts of the World and reports every other writer: 0. Parts with several owners stand there with the reason: a player's record, for example, is changed by moves, by the day, by the two switches and by the manager's orders. Limit: the script reads the source text; a write through a reference taken before is not seen.
 - **No rule changed.** Evidence: the full pass named in `docs/verification-log.tsv` for this part, equal to every reference.
 - **Cross-platform note:** no reading of the executable in this part, so no PS4 mapping was tried.
+
+## 2026-12-27 (session 149): S2 package B: the play test of a person, its findings and two repairs of the engine (Tracks B and C)
+
+A career by typed commands from 1 January to 1 July 2020, played by the project owner with the build `s2b-playtest`. Every finding was repeated from the session's own log, then compared with the original. The table of all findings with their classes is in `docs/playtests.md`; saves, logs and the build are kept (`private-reference/s2b/playtest-evidence-20261227`).
+
+### One player, one set of talks
+
+- **Fault:** two loans of the same player ran side by side and both were carried out: he stood in the squad twice, two fees were paid, two notices came. Packages C, D and E do not touch it: master repeats it.
+- **The original never lets the second offer begin.** `UI_PlayerMenu_DropOfferItems` (0x140C73EA0) takes the offers (items 7 to 10 and 22) out of a player's menu when talks of list 0 are about him, whatever their state, when he is an exchange player of the last two rounds, when the talks ended today and the message about it is still there (`UserClub_NegotiationAlive` 0x140EE7440 = 7), when the first window is closed to transfers, when he is moving (record +0x13C bits 4-5), or from 45 years on. The settlement has no check of its own: it trusts the menu. (static, probable)
+- The menus around it: `UI_SaleTalks_BuildItems` (0x140B52DA0) offers nothing about a player whose purchase is agreed; `UI_PlayerList_OnChoose` (0x140C7AFD0, kind 11) turns down exchange players who retire, are moving, or are in other offers or open talks. The name of the second one was too narrow (skill training is one of its kinds) and is corrected.
+- **Repair:** `not_offered` in `src/game/ml/user_precheck.cpp`, asked by `run_validated_command` before the original's own pre-check, so every way of giving commands has it. Beside the menu's rule it refuses what the original's settlement could not carry out properly: an answer about a player whose move is agreed or done, an exchange player who has left, and a purchase beside a registered loan contract of the same two clubs. `exchange_refused` in `user_offer.cpp` follows the exchange list.
+- **Test:** `one_player_once` in `user_commands_unit_test` goes through loan and loan, purchase and purchase, loan and purchase in both orders, on a deadline day and with a move on 1 July, exchange players, and two bids for a player of one's own: one entry in the squad, one fee, one notice, refusals change nothing. With the rule taken out it fails at 50 places.
+
+### Players without a club could not be signed (found while repeating the test)
+
+- The club's part of an offer to a player without a club stayed without an answer in the port, so the talks lapsed. The original computes a chance there too: `ComAgent_ClubAcceptBase` (0x140F7EB40) with its terms (0x140F7CC70, 0x140F7D4D0, 0x140F7C100, 0x140F7C310) counts nothing for the missing club, and the fixed weight for a player in no plan. Ported in `club_accept_base`. (static, probable)
+
+### Numbers of released contracts (found while trying the repair)
+
+- **Fault:** a contract's number is given again as soon as it is free. Talks settled today still held the number of their first round, whose contract had been released; the next offer got that number, and the settled talks took the new player's contract for theirs. They showed his name, and closing them on the next day would have released his offer.
+- In the original a round holds a weak handle, which is dead once the contract is gone (`ContractStation_Unregister` 0x140F58730; `Negotiation_CollectContractIds` 0x140F779B0 skips dead ones). `release_contract` now clears the number in the rounds. The deferred list of `ContractStation_OnSlotClosed` (0x140F584A0) holds plain numbers in the original too and stays as it is.
+- **Test:** `user_tracker_unit_test`, two failures before the repair.
+
+### What the test found that is right
+
+- **A renewal that waits is accepted by itself** when the window closes (`UserClubTracker_AcceptRenewals` 0x140F04540, static). The program now says so on that day.
+- **A loan takes nothing from the salary budget**; the owner's club pays on. **Money on 1 July:** the month's income of the squad goes to the transfer budget, the followers' daily income to the salary budget; the lists of competitions and transfers begin anew (captured, probe 42).
+- **A well-known forward without a club:** his only row in the installed `PlayerAssignment.bin` is a national team; 776 of 18,452 players have no row at all.
+- **The club's last place** is chance, not a bias: 22 half seasons with other seeds give the manager's club 1.29 points a match with a squad of rating 72 (standard error 0.05), and other clubs of that rating 1.29 (0.04).
+
+### Gate receipts are missing (open, register S2-P2)
+
+- In a created career every match of the manager earns no gate: the port has the shares (`gate_receipt`) but not the number of spectators, which only captures supply. `docs/md1-plan.md` said otherwise and is corrected.
+- **Read:** `Match_ExpectedAttendance` (0x14154DA50): 5200 x max(63, team rating) - 322400 spectators; the home side counts 80 % of it, the visitors 20 %, at a neutral ground each a half; the manager's club at home adds a tenth of its followers; each part is capped by the same share of the ground's capacity (`Stadium_GetField` 0x1414E08B0, field 6; 90,000 without a ground). `Finance_UserGateReceipts` (0x14133DFC0) books the whole gate and the bonus in the competition's entry and the manager's share in the pending income. (static, probable)
+- Building it changes the money of every career with a manager, and so every reference; it is done apart from these repairs and put to the project owner with figures.
+
+### Checks and coverage
+
+- The scripted careers `mixed` and `loan_buy` equal ia2ag9 byte for byte with all repairs. The audit's scripted manager makes a few offers in each run that the menu's rule refuses; he keeps making them until the references change (register S2-P1), because with the rule he takes another course.
+- A comparison made without `PES_AUDIT_AGENTS=1`, which the full pass sets for these careers, differs for the unchanged master too; the first differences seen in this work were that and nothing else.
+- **Cross-platform note:** Windows is the clearer source here, since the port's names and callers exist there. `ps4ref.py win` has no pair for 0x140EF5DD0, 0x140EE7440, 0x140C77C70, 0x140EE61B0, 0x14154DA50 and 0x1415251E0; none was searched for by hand, as the bodies read are complete.

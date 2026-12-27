@@ -20,7 +20,7 @@
 0x14153b020	SkillTraining_SquadBonus	probable	no	0x14153B360 (own trait 2: -10) + 0x14153B050 (club has a player with trait 3: -5) (decompile)
 0x14153b050	SkillTraining_ClubTraitBonus	probable	no	-5 when a player of the club has trait 3 in his role's row (decompile)
 0x14153b360	SkillTraining_OwnTraitBonus	probable	no	-10 when the player's role has trait 2 (decompile)
-0x140c7afd0	Menu_SkillTraining_SetTarget	probable	no	clears every target of the user table, then sets the chosen one (decompile)
+0x140c7afd0	UI_PlayerList_OnChoose	probable	no	(list): what choosing a player does, by the list's kind (+0x90): skill training clears every target of the user table and sets the chosen one; kind 11 (exchange player) turns down who retires, is moving, is in other offers or in open talks (decompile, both read in session 149 and before; the other kinds not)
 0x140bad520	Menu_SkillTraining_SetTargetB	probable	no	the same from a second screen (decompile)
 0x140f786e0	AppearanceBonusOption_IsDue	probable	no	the current match is played, the player's club is in it and his entry has the played bit (disassembly; probes 51 and 114: 13 payments)
 0x140f795e0	GoalBonusOption_IsDue	probable	no	as the appearance option for an entry with a goal or more; not on loan (disassembly; probes 51 and 114)

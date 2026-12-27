@@ -159,6 +159,11 @@ bool negotiation_agreed(const World& w, size_t list, uint32_t player) {
   return t && (t->status == 4 || (t->status == 3 && t->own_round));
 }
 
+bool in_open_talks(const World& w, size_t list, uint32_t player) {
+  const auto t = talks_status(w, list, player);
+  return t && (t->status == 1 || t->status == 3 || t->status == 4);
+}
+
 bool negotiation_alive(const World& w, size_t list, uint32_t player) {
   if (const auto t = talks_status(w, list, player)) return t->status != 0 && t->status != 5 && (t->status <= 4 || t->own_round);
   const uint64_t ref = player_message(w, 0, player).a;

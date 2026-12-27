@@ -164,8 +164,8 @@ On a transfer deadline day you have 12 hours. Offers and answers take hours, and
 | `table [competition]`, `competitions` | a league's table; your competitions |
 | `fixtures [n]`, `results [n]` | your next and your last matches |
 | `news [number]` | your mail; with a number, the whole text |
-| `finances`, `objectives` | budgets and income; what the owner wants, by the original's internal names (`A_Div1Top`: win the league) |
-| `offers` | all talks about players: `b1` you buy, `s1` you sell, `r1` a renewal |
+| `finances`, `objectives` | budgets and income; what the owner wants, in our own words |
+| `offers` | all talks about players: `b1` you buy, `s1` you sell, `r1` a renewal. Talks keep their number until they end; after `load` they are numbered afresh |
 | `scouts`, `jobs` | your scouts and what they found; who offers you a post |
 
 **Players**
@@ -184,6 +184,14 @@ On a transfer deadline day you have 12 hours. Offers and answers take hours, and
 
 A purchase has two steps, as in the original: the offer goes out, the answer comes some days later, and `accept b1` makes it final. After a refusal you have
 that day for a better offer; then the talks are over. Talks end without you when their day (`until`) passes.
+
+As in the original:
+
+- There is one set of talks about a player you want. While it is open no second offer for him goes out; change your terms with `counter`. After you broke
+  talks off, or his club did, he cannot be asked again before the next stop.
+- A renewal that waits for you is accepted by itself, on the player's terms, when the transfer window closes. The program says so on that day; `end` prevents it.
+- A player on loan costs his fee, and nothing of your salary budget: his club goes on paying him.
+- Budgets move at the end of a month, when the income of the month is booked. On 1 July the lists of competitions and transfers in `finances` begin anew.
 
 **Training and scouts**
 
@@ -210,7 +218,7 @@ that day for a better offer; then the talks are over. Talks end without you when
 | `delete <slot> sure=yes` | removes a slot for good |
 
 A damaged or incomplete file is refused with its reason, and the save before it stays. While a scene waits for its answer nothing can be saved.
-`load`, `new` and `quit` ask for `sure=yes` when the open career has changed since it was saved.
+`load`, `new` and `quit` (or `exit`) ask for `sure=yes` when the open career has changed since it was saved.
 
 ## When something goes wrong
 
@@ -236,5 +244,5 @@ does not know, or something the original's menus would not offer. `not possible 
 
 ## Not in it
 
-Releasing a player, the emergency list, squad numbers and line-ups by hand, a played match, and the menus. Your matches are simulated with the line-up the
+Gate receipts, followers won or lost by results, releasing a player, the emergency list, squad numbers and line-ups by hand, a played match, and the menus. Your matches are simulated with the line-up the
 game picks.

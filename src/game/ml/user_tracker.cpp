@@ -180,7 +180,14 @@ bool release_contract(UserDeals& d, uint16_t id, DealsReport* r) {
   if (!c) return false;
   const Contract copy = *c;
   agent_on_unregistered(d, copy, r);
-  return unregister_contract(d.station, id, r);
+  if (!unregister_contract(d.station, id, r)) return false;
+  // The game's rounds hold weak handles, dead from here on; the port's hold the number, which the next contract gets. (The agent's lists dropped theirs above.)
+  for (auto& list : d.lists)
+    for (TrackerSlot& slot : list)
+      for (Negotiation& n : slot.negotiations)
+        for (Round& rd : n.rounds)
+          if (rd.contract == id) rd.contract = kNoContract;
+  return true;
 }
 
 std::vector<uint16_t> superseded_contracts(const UserDeals& d, const std::vector<Negotiation>& negotiations) {

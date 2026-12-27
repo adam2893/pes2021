@@ -34,7 +34,7 @@ inline constexpr int kFirstCareerYear = 2020;  // the game's constant, not a set
 struct Coach {
   uint32_t id = 0;        // Coach.bin id
   bool favoured = false;  // +0x38 bit 14 = Team.bin bit 672: ten places better in the first year's award; guess: a coach with his real name
-  // The line-up of a coach without a team; meaningless while a team has him.
+  // The line-up of a coach without a team; meaningless while a team has him. Empty: the first line-up of a record no file fills (seat_coach).
   std::array<uint8_t, 11> pos{};
   std::array<uint8_t, 40> slots{};
   uint8_t captain = 0xFF;

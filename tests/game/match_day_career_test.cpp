@@ -79,6 +79,8 @@ int main(int argc, char** argv) {
                         m->goals.pen_home == g.pen_home && m->goals.pen_away == g.pen_away && m->lineup[0].size() == 11 && m->lineup[1].size() == 11;
       if (!same) ++bad, std::printf("FAIL the record says something else: %s\n", line);
       if (p.setup.sides[0].managed == p.setup.sides[1].managed) ++bad, std::printf("FAIL not one side is his: %s\n", line);
+      for (const auto& side : p.setup.sides)
+        if (std::count(side.formation.begin(), side.formation.end(), 0) != 1) ++bad, std::printf("FAIL team %u has not one goalkeeper: %s\n", side.team >> 14, line);
       if (view::manager_view(c.world).league == p.setup.competition) first.emplace("league", line);
       if (g.pen_home || g.pen_away) first.emplace("penalties", line);
       if (p.setup.round == kFinal && p.setup.rules.leg == 2) first.emplace("final", line);

@@ -10123,6 +10123,13 @@ What the marks stand for is a guess; one of their last writers is `Match_Player_
 - **For screens only:** `MatchDigest_BuildRecord` (0x1413365D0), `MatchDigest_BuildPlayers` (0x14134F3F0), `MatchPost_StoreLastMatchSummary` (0x141349580). `MatchPost_AbandonedGroupCase` (0x141349D30) is a case of groups that were given up.
 - **Ground of a match** (`Match_GetGroundId` 0x14154ED60): the one filed with the match, or the home team's own. The match interface gave no ground for league matches; repaired.
 
+### His national team had eleven goalkeepers (fault since S1e; repaired; confirmed)
+
+- **Found** by looking at the program's `match` command for Uruguay on 2 September 2021: 23 goalkeepers in the squad, eleven on the pitch. A national team's squad is picked by its positions, and the team he had taken had none (all 0, goalkeeper).
+- **Cause:** a coach brings his line-up along. The manager's record as national coach (the last coach record) is filled by no file. The original starts every tactic record with default positions (`TacticBlock_SetDefaults` 0x1414C6410, table 0x1429798B0: 0 1 1 3 2 4 4 7 6 8 12); 80 of 80 captured careers hold them there, with every slot its own number and captain 0. The port left the record empty.
+- **Repair:** `seat_coach` puts the default in when the record is empty. That also covers saved careers, and careers without a national team keep their state unchanged. Test on the capture in which he takes Germany (`manager_posts_test`): the positions equal the game's twelve days later, from an empty record as from the captured one. `match_day_career_test` now asks for exactly one goalkeeper on each side of every match.
+- **Reach:** any career in which the manager took a national team. That includes the reference careers `every` and `every7` of mp4.
+
 ### Evidence, kept apart
 
 - **Recorded matches of the original (replay of captured days, `ml_consistency_test played`):** the manager's matches of probes 43 to 45 and 47 go in as reports and the career's next day is compared with the next capture. 29 matches, 100 of 100 pairs of days inside every limit. Against the way used before no field has fewer equal pairs; better are days out (probe 45), finance (43 and 44) and match records (45, 41 differences to 29). **Correction of the plan:** it named 56 matches; the three probes hold 49 results, and only 27 of them have a capture of the day before and after (10, 4 and 13), with 2 more in probe 47.

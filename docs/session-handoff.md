@@ -11,7 +11,7 @@ Continue the PES 2021 portable reconstruction.
 
 Read CLAUDE.md and docs/session-handoff.md first. pes-workflow-guide-v5.md is the authoritative specification; read only the sections a task needs.
 
-Check the repo, branch, worktree state and the current baseline (the names section 5 gives: ag9, fd10, ia2ag9, mp3; every earlier reference is kept as history). S1 is closed; S2 is approved in full (order A, B, D, E, C, G) and under way. Then resume at section 1 "NEXT (session 149)" and the queue in section 2.
+Check the repo, branch, worktree state and the current baseline (the names section 5 gives: ag10, fd11, ia2ag10, mp4; every earlier reference is kept as history). S1 is closed; S2 is approved in full (order A, B, D, E, C, G) and under way. Then resume at section 1 "NEXT (session 149)" and the queue in section 2.
 
 Binding decisions: docs/user-decisions.md. Open obligations by milestone and limits: docs/s1b-obligations.md (its archive holds nothing open). Runtime questions: docs/vm-capture-queue.md. Evidence: FINDINGS.md (never read whole: `python3 -I src/tools/findings_index.py <regex>` then `--show <line>`).
 
@@ -35,8 +35,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - **NEXT (session 149):** **S2 is approved in full (2026-12-26)**: packages A, B, D, E, C, G with the acceptance criteria of `docs/s1-assessment-2026-12-26.md` section 6; the conditions stand in `docs/user-decisions.md`.
   **Done and merged:** A (save files, chain s149e), E (four approximations replaced by the original's rules, chains s149h and s149j, approved 2026-12-27, `docs/s2e-approval.md`), B (a career played by typed commands, chain s149f), D (build and tests on another computer, chain s149g), and with chain s149h package C part 1 (read-only views `ml/career_view.h`, match interface `match/match_interface.h`, confirmed by the match-engine session by reading); with chain s149i package C part 2 (tables by owner, competition formats, one owner per state part), which completes C. Evidence: FINDINGS "S2 package A" to "E".
   **Package B: the user's play test is done (27 December, `docs/playtests.md`, 19 findings with classes); accepted the same day after the user's check of the corrected program.** Three faults of the engine are repaired and on master (one player, one set of talks; clubless players answered; contracts closed and their number used again), with tests (chain s150f). The tested build, its saves and logs stay unchanged (`private-reference/playtest/s2b`, tag `s2b-playtest`; copy with checksums `private-reference/s2b/playtest-evidence-20261227`).
-  **Gate receipts** (finding 3, register S2-P2) are built on branch `s2-gate-receipts`, equal to the captures, together with the scripted manager's keeping to the menus (S2-P1). They change every career with a manager: candidate chain s151a, decision paper `docs/s2-gate-approval.md`; the user decides on new references (ag10, fd11, ia2ag10, mp4).
-  What is left of S2: the decision on the gate receipts, then G (runs prepared in `private-reference/s2g`).
+  **Gate receipts** (finding 3) and the scripted manager's keeping to the menus: built on `s2-gate-receipts`, approved on 27 December with new references (`docs/s2-gate-approval.md`). A full ground is confirmed at runtime, a ground that is not full is static (register RV-5).
+  What is left of S2: package G (`docs/s2-closure-report.md`; runs in `private-reference/s2g`), then merge, push, closing.
   Each package is merged and pushed without asking when the full pass is green and every reference is unchanged; a change of a reference needs the user's approval first.
   After every merge: `src/tools/light_checks.sh <tree>`; the full pass again unless `src/tools/same_inputs.py compare` proves all inputs identical.
 - **Milestones closed:** S1a, S1b (2026-12-23, `docs/s1b-closure-report.md` section 9; reopen only for a finding that blocks acceptance), T7 (`docs/t7-checklist.md` sections 2 and 6), S1c (`docs/s1c-plan.md` section 7), S1d (`docs/s1d-closure-report.md`, scenes `docs/s1d-inventory.md`), S1e (`docs/s1e-closure-report.md`, `docs/s1e-inventory.md` section 7), S1E-8. Accepted limits stand in those reports, open items by milestone in `docs/s1b-obligations.md`.
@@ -47,8 +47,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **Gate receipts:** decision of the user on `docs/s2-gate-approval.md`; then references, gates.sh default, dashboard, merge, push, `light_checks.sh`, `same_inputs.py compare`. The user's check of the corrected program is done and package B accepted (`docs/playtests.md`).
-2. **S2 package G** after it. Then, when S2 is formally closed, **MD1** (`docs/md1-plan.md`, approved 2026-12-27), a career's match day through the match interface and back (guide 18.2a, 18.15). Write to the match-engine session before every push to master and before a full pass; at most two heavy jobs over both sessions.
+1. **S2 package G:** typed careers and twenty seasons (`private-reference/s2g/g1/result.txt`), then the final full pass on `s2-gate-receipts` against ag10 fd11 ia2ag10 mp4; if green: merge, push, `light_checks.sh`, `same_inputs.py compare`, dashboard, S2 closed (approved in advance).
+2. Then **MD1** (`docs/md1-plan.md`, approved 2026-12-27), a career's match day through the match interface and back (guide 18.2a, 18.15). Write to the match-engine session before every push to master and before a full pass; at most two heavy jobs over both sessions.
 3. **VM queue row 34** when the machine is free: an exchange deal both ways, a renewal of eight or more rounds, the purchase of a short-loaned player.
 4. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
 
@@ -69,15 +69,15 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- **Gate receipts:** the new references and the exchange of one reference career, `dism3` for `dism7` (`docs/s2-gate-approval.md`, branch `s2-gate-receipts`).
+- None for S2. **MD1:** stop for the user's test when it is ready.
 - **Match engine:** moving the name proposals and findings of `docs/me/` into `db/seeds` and FINDINGS.md; whether the classifier of relocated functions may admit `atan2f` and indirect jumps (two functions wait for it).
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
 ## 5. Baseline and save format
 
 - Save v38 on master (accepted by the user 2026-12-26). **From version 38 on every later version must load older saves** (rule and steps in `world_save.h`; stored samples of each version in `tests/golden/saves` and, for a real career, in private-reference); versions before 38 are refused with their reason. Slots on disk: `ml/save_slots.h` over `engine/storage/storage.h`. A career cannot be saved while a story scene waits.
-- **Current baselines (search on, the career default; approved 2026-12-27, chain s149j, read-only):** ag9 (main and idle audit), fd10 (career defaults), ia2ag9 (mixed, mixed_retry, loan_buy), mp3 (four careers with changes of post). Whole pass: `full_pass.sh <tag> ag9 fd10 ia2ag9 mp3` (section 8). **Always name them.** The default inside `gates.sh` is ag9; that file counts as an input of `same_inputs.py`, so change it only right before a full pass. A scripted career by hand needs `PES_AUDIT_AGENTS=1`, as the full pass sets it; without it even an unchanged tree differs.
-- Earlier ones, search on, all read-only (chain: names): s149c: ag8, fd9, ia2ag8, mp2; s148d: ag7, fd8, ia2ag7, mp1; s148a: ag6, fd7, ia2ag6; s147r: ag5, fd6, ia2ag5; s147p: ag4, fd5, ia2ag4; s147b: ag3, fd4, ia2ag3; s146b: ag2, fd3, ia2ag2.
+- **Current baselines (search on, the career default; approved 2026-12-27, chain s151a, read-only):** ag10 (main and idle audit), fd11 (career defaults), ia2ag10 (mixed, mixed_retry, loan_buy), mp4 (four careers with changes of post: every, every7, dism, **dism3** instead of dism7). Whole pass: `full_pass.sh <tag> ag10 fd11 ia2ag10 mp4` (section 8), one process at a time with `one_lane/full_pass.sh`. **Always name them.** `gates.sh` (default ag10) and `posts.sh` count as inputs of `same_inputs.py`; a pass against mp3 or older needs `posts.sh.before_ag10`. A scripted career by hand needs `PES_AUDIT_AGENTS=1`, as the full pass sets it; without it even an unchanged tree differs.
+- Earlier ones, search on, all read-only (chain: names): s149j: ag9, fd10, ia2ag9, mp3; s149c: ag8, fd9, ia2ag8, mp2; s148d: ag7, fd8, ia2ag7, mp1; s148a: ag6, fd7, ia2ag6; s147r: ag5, fd6, ia2ag5; s147p: ag4, fd5, ia2ag4; s147b: ag3, fd4, ia2ag3; s146b: ag2, fd3, ia2ag2.
 - History, search off (2026-12-23, from s145f*): c27k (`PES_AUDIT_AGENTS=0`); scouting-off c27koff (`c27k_refs.sha256`); fresh career fc1j (`fresh.sh <tag> <tree> build-opt fc1j`); career defaults fd1
   (search off: `PES_AUDIT_AGENTS=0 PES_AUDIT_DEFAULTS=1 sh fresh.sh <tag> <tree> build-opt fd1`); IA2 ia2s145f with mixed, mixed_retry and loan_buy (`private-reference/ia2b/ia2s145f_refs.sha256`). All read-only.
   Previous c27j / c27joff / fc1i / ia2s145 and c27i / c27ioff / fc1h / ia2s141 kept.
@@ -99,7 +99,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Session 149 (after session 148): **`s2-gate-receipts`** (gate receipts and the scripted manager's menus, waits for the user) in `.claude/worktrees/s2-morale`; `s2-playtest-fixes` (merged 2026-12-27) in `.claude/worktrees/s2-structure`.
+- Session 149 (after session 148): **`s2-gate-receipts`** (gate receipts and the scripted manager's menus, approved, being verified) in `.claude/worktrees/s2-morale`; `s2-playtest-fixes` (merged 2026-12-27) in `.claude/worktrees/s2-structure`.
 - Session 149 (after session 148): branch **`s2-powf`** (S1-A4 and package C part 1) in worktree `.claude/worktrees/winter-order`; `s2-structure2` (package C part 2) in `.claude/worktrees/s2-structure`, both merged; `s2-morale2` (package E, merged 2026-12-27) in `.claude/worktrees/s2-morale` (both worktrees created 2026-12-27, each with a build folder). `s2-build`, `s2-structure`, `s2-program`, `s2-saves` and `s1-close` are merged; `s2-approx` and the older `s2-morale` are contained in `s2-morale2`.
 - Branch `worktree-match-engine` (worktree `.claude/worktrees/match-engine`, the match-engine session's own): groundwork merged on 2026-12-24, slice A merged on 2026-12-25; it goes on with slice B. Leave the worktree to that session.
 - Branch `s1d-catalogue` is merged into master (2026-12-25, merge 2e3f97a). `gate125` is the gate worktree (detached, clean, copy `db/functions.sqlite` into it first).

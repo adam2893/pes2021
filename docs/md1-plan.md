@@ -55,7 +55,7 @@ Each of these gets a test with a wrong report, which also shows that the career 
 
 ## Accepted when
 
-1. **Automated correctness:** the same career with the same seed and commands gives the same result, also after save and load on a match day; every reference is unchanged. The references are those after package E: ag9, fd10, ia2ag9, mp3.
+1. **Automated correctness:** the same career with the same seed and commands gives the same result, also after save and load on a match day; every reference is unchanged. The references are those after the gate receipts: ag10, fd11, ia2ag10, mp4.
 2. **Fidelity:** recorded matches of the original (probes 43 to 45 hold 56 matches of the manager) go in as reports, and the day after equals the recording as well as it does today or better. Every difference that stays is named.
 3. **Integration:** one career runs through a league match, a cup tie with extra time and penalties, a match of a national team and a final, each through the interface, with no data made up in between.
 4. **Play:** you do the task list (about 20 minutes, `docs/playtests.md`) and give your verdict.

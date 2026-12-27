@@ -1,6 +1,8 @@
-# Gate receipts and the scripted manager (S2, after the play test): for decision
+# Gate receipts and the scripted manager (S2, after the play test): approved
 
-Tested branch and commit: `s2-gate-receipts`, `b86d336c` (master b6d40d7c included), careers s151a. Evidence with addresses: FINDINGS "gate receipts". Nothing of this is on master.
+**Approved by the user on 27 December 2026**, on condition that full grounds (confirmed by recordings) and grounds that are not full (read from the code) stay apart in the documents (register RV-5), and that every earlier record and the evidence of the dismissals is kept.
+
+Tested branch and commit: `s2-gate-receipts`, `b86d336c` (master b6d40d7c included), careers s151a. Evidence with addresses: FINDINGS "gate receipts". 
 
 Your play test found that home matches earn nothing. That was a part never built: the share of a gate was there, the number of spectators was not. It is built now after the original. Every career with a manager gets more money, so the records of these careers would be taken anew, and that needs your approval.
 
@@ -60,7 +62,7 @@ Saves keep their format (version 38). The saves of your play test load in the ne
 - **Followers** still change by scenes only (register S1D-8). The gate does not depend on them: it counts the fans of the players in the squad.
 - **A borrowed player bought for the day after his loan ends** is paid for and does not come. Read so in the original, not seen running (register RV-4, queue row 38).
 
-## What I propose
+## What was proposed, and approved
 
 1. The results of s151a become the new references: ag10, fd11, ia2ag10, mp4, with `dism3` in place of `dism7`. The old ones stay as they are.
 2. The branch goes into master and is pushed, followed by the short checks. If program code on master has changed by then, a full pass comes first.

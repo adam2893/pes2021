@@ -68,7 +68,8 @@ int32_t gate_base(int attendance_sum, bool league_type, uint32_t w304, int kind)
 // side's team rating above 62 (63 at least); four fifths of them for the home side, with a tenth of the user club's fans (fan_counter) on top, one fifth
 // for the visitors, and never more than that share of the ground. `full`: regulations 105 to 107 fill the ground. On neutral ground the game
 // halves both; no gate is paid there, so that case is not modelled. Rating 87 on ground 42 (35,362 seats) gives 28,289 + 7,072 = 35,361, the sum
-// the captured receipts need.
+// the captured receipts need. Runtime evidence exists for full grounds only (that one, every recorded home match); the number on a ground that stays
+// partly empty is static, two readings of the function (docs/s1b-obligations.md RV-5).
 int32_t expected_spectators(int team_rating, uint32_t capacity, bool home, uint32_t fans, bool full);
 
 // Finance_AddToItem (0x141568950): the share of the gate booked in item 0. outcome: 0 the user won, 1 lost, 2 drew,

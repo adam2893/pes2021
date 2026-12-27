@@ -1079,7 +1079,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     // 0x144AEB2C0 draws Below(3) (game kinds 9-10; 0x144AEB2F5); both only fill the match's presentation settings (read 2026-11-28).
     // Before these draws ML_UserMatch_Prepare repairs the line-up of the manager's side (Team_AutoSelectLineup with the mode of formation byte +0x257, 0 as 1:
     // only who cannot play is replaced; read 2026-12-27). It stays so in the career: who was replaced is on the bench when he is back.
-    // shortcut: only where his matches are played; the simulated careers of the references lack it (register row S1b-M3), built with their next change.
+    // shortcut: only where his matches are played; the simulated careers of the references lack it, a tracked defect (register row S1b-M3); without this condition in their next migration.
     if (user_match && opt.play_match)
       for (const uint32_t h : {user_match->home, user_match->away})
         if (Team* side = w.team_of(h); side && side->user) repair_team_lineup(w, *side, t.development.rating, lineup_cap(w, *user_match));

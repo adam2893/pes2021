@@ -436,7 +436,7 @@
       "group": "In work: first match day end to end (MD1)",
       "items": [
         "The match engine's test view, which starts from the career's two teams, then the full check of the joined work.",
-        "Known gap: when a match is only simulated, the players do not get the training progress the original gives them, and an injured player can still start for the manager. Both are to be built with a later change of the reference careers.",
+        "Known faults: when a match is only simulated, the players do not get the training progress the original gives them, and an injured player can still start for the manager. Both must be repaired with the next change of the reference careers.",
         "Later: serious injuries and cards from the match, a build on Windows and Linux, a recorded match on a ground that is not full.",
         "Choosing the eleven by hand comes with the original's match-plan screen (UI)."
       ]

@@ -33,8 +33,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 1. Current state
 
 - **NEXT (session 149): MD1 is built, branch `md1`, and the user's play test is passed (2026-12-27); MD1 stays open** (`docs/md1-plan.md`; FINDINGS "MD1: what a played match does to a career"; results and findings `docs/playtests.md`). A match day goes through the match interface and back (`Career::play_match`, `ml/played_match.h`, `match/stand_in.h`), the program shows it (`match`) and logs the report.
-  The test's one fault, an injured starter in the manager's eleven, is repaired for played matches (`run_day`, `match_setup`); simulated careers keep the gap (S1b-M3). **Still to do:** the match engine's test view (part 6, branch `md1-view`), a full pass of the joined work against mp5, the user's word for merges and closing. Before the push to master: tell the match-engine session. The test folder `private-reference/playtest/md1` stays as it is; evidence copy `private-reference/s2g/md1-playtest-20261227`.
-  Decided on 2026-12-27: references mp5; training counters after simulated matches wait for the next change of references (S1b-M2, a known gap); the eleven by hand waits for the UI stage (UI-L1).
+  The test's one fault, an injured starter in the manager's eleven, is repaired for played matches (`run_day`, `match_setup`); simulated careers keep the fault (S1b-M3). **Still to do:** join `md1` into `md1-view`, a full pass of it against mp5, a new build for the user's 15-minute test of the view, then the user's word for merges and closing. Before the push to master: tell the match-engine session. The test folder `private-reference/playtest/md1` stays as it is; evidence copy `private-reference/s2g/md1-playtest-20261227`.
+  Decided on 2026-12-27: references mp5; two tracked defects of simulated careers, training counters (S1b-M2) and injured starter (S1b-M3), **must be in the next migration of the references** (list: register, end of section 4); the eleven by hand waits for the UI stage (UI-L1).
   After every merge: `src/tools/light_checks.sh <tree>`; the full pass again unless `src/tools/same_inputs.py compare` proves all inputs identical.
 - **S2 closed on 27 December 2026** (`docs/s2-closure-report.md`): save files, a career played by typed commands and tested by the user, four approximations replaced, gate receipts, structure for menus and match engine. A full ground is confirmed at runtime, a ground that is not full is static (register RV-5). The tested builds, saves and logs stay unchanged (`private-reference/playtest/s2b`, tag `s2b-playtest`; copies with checksums `private-reference/s2b/playtest-evidence-20261227` and `playtest-check-20261227`).
 - **Milestones closed:** S1a, S1b (2026-12-23, `docs/s1b-closure-report.md` section 9; reopen only for a finding that blocks acceptance), T7 (`docs/t7-checklist.md` sections 2 and 6), S1c (`docs/s1c-plan.md` section 7), S1d (`docs/s1d-closure-report.md`, scenes `docs/s1d-inventory.md`), S1e (`docs/s1e-closure-report.md`, `docs/s1e-inventory.md` section 7), S1E-8. Accepted limits stand in those reports, open items by milestone in `docs/s1b-obligations.md`.
@@ -67,8 +67,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- **S1b-M3:** build the line-up repair of simulated careers together with S1b-M2 at the next change of the references (recommended), or sooner.
-- **MD1:** after the full pass: the merges and the formal closing.
+- **MD1:** after the full pass and the user's test of the view: the merges and the formal closing.
 - **Match engine:** moving the name proposals and findings of `docs/me/` into `db/seeds` and FINDINGS.md; whether the classifier of relocated functions may admit `atan2f` and indirect jumps (two functions wait for it).
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 

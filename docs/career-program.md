@@ -255,7 +255,7 @@ does not know, or something the original's menus would not offer. `not possible 
 
 ## Not in it
 
-Known gaps in careers whose matches are simulated (none you play here): the players miss the training progress a match gives, and an injured player can start. What your players do in
+Known faults in careers whose matches are simulated (none you play here): the players miss the training progress a match gives, and an injured player can start. What your players do in
 a match does not raise abilities yet.
 
 Followers won or lost by results, releasing a player, the emergency list, squad numbers and line-ups by hand, a match you play yourself, and the menus.

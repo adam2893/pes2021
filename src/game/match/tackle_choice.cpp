@@ -100,7 +100,7 @@ class Search {
   float ball_kmh() const { return kmh_from(math::length(ball_in(2) - ball_in(1)), s_.rate); }
   float to_other() const { return direction(own_.place, other_.place); }
   float side_of(float way) const { return turn(own_.facing, way); }
-  float skill() const { return math::ramp_up(static_cast<float>(s_.tackling), 40.0f, 99.0f); }
+  float skill() const { return math::ramp_up(static_cast<float>(s_.ball_winning), 40.0f, 99.0f); }
   float speed_ahead() const { return kmh_from(std::max(seen_from(own_.facing, own_.step).z, 0.0f), s_.rate); }
   bool runs() const { return own_.kmh >= c_.enter_speed; }
 
@@ -197,7 +197,7 @@ uint32_t Search::kinds(bool beside, bool side, bool slow, bool holds) const {
 // How far a movement may go, one bit for each distance. 0x14078F290
 uint32_t Search::distances(int32_t kind) const {
   if (!s_.pressing || kind == 5 || kind == 6) return ~0u;
-  const bool close = has_other() && math::ramp_down(static_cast<float>(s_.quickness), 40.0f, 99.0f) + 0.8f > level(other_.place + other_.step, ball_in(1));  // the ball is near the opponent
+  const bool close = has_other() && math::ramp_down(static_cast<float>(s_.aggression), 40.0f, 99.0f) + 0.8f > level(other_.place + other_.step, ball_in(1));  // the ball is near the opponent
   const bool marks = within(own_.work, 52, 53);
   if (s_.charges) return 1u | 2u | (marks && !close && c_.steps_far ? 4u : 0u);
   if (marks) return 1u | 2u | (close ? 0u : 4u);
@@ -209,7 +209,7 @@ int32_t Search::cut_of(const Row& row) const {
   if (close_by(row.row)) return 0;
   if (shoulder(row.row) || short_shoulder(row.row)) return c_.shoulder_cut;
   if (hold(row.row)) return 4;
-  if (row.row == 2432) return s_.tackling < 65 ? 0 : s_.tackling >= 85 ? 2 : 1;
+  if (row.row == 2432) return s_.ball_winning < 65 ? 0 : s_.ball_winning >= 85 ? 2 : 1;
   if (step_in(row.row)) return 0;
   return row.distance == 0 ? c_.near_cut : row.distance == 1 ? c_.middle_cut : c_.far_cut;
 }
@@ -320,7 +320,7 @@ bool Search::try_row(const Row& row, int32_t speed, int32_t kind) {
   bool good = !odd;
   if (s_.pressing && !shoulder(final_row)) {
     const float distance = level(to, own_.place);
-    if (distance > math::ramp_up(static_cast<float>(s_.quickness), 60.0f, 95.0f) * 3.0f + 1.5f || distance > 2.0f) good = false;
+    if (distance > math::ramp_up(static_cast<float>(s_.aggression), 60.0f, 95.0f) * 3.0f + 1.5f || distance > 2.0f) good = false;
   }
   if (!fits(final_row, to, off, runs_ahead)) good = false;
   if (!good) return fail();
@@ -479,22 +479,27 @@ bool Search::run() {
 
 TackleConstants decode_tackle_constants(std::span<const uint8_t> section) {
   TackleConstants c;
-  if (section.size() < 148) return c;
-  const auto number = [&](size_t at) {
+  // The values for the movements are a block of their own, "anime"; its offset comes first.
+  uint32_t anime = 0;
+  if (section.size() < 28) return c;
+  std::memcpy(&anime, section.data(), 4);
+  if (anime > section.size() || section.size() - anime < 100) return c;
+  const std::span<const uint8_t> movements = section.subspan(anime);
+  const auto number = [](std::span<const uint8_t> from, size_t at) {
     float v;
-    std::memcpy(&v, section.data() + at - 8, 4);
+    std::memcpy(&v, from.data() + at, 4);
     return v;
   };
   const auto whole = [&](size_t at) {
     int32_t v;
-    std::memcpy(&v, section.data() + at - 8, 4);
+    std::memcpy(&v, movements.data() + at, 4);
     return v;
   };
-  const auto flag = [&](size_t at) { return section[at - 8] != 0; };
-  c.back_limit = number(8), c.limit_idle = number(12), c.limit_move = number(16), c.turn_idle = number(20), c.turn_move = number(24);
-  c.shoulder_computer = flag(28), c.step_in_computer = flag(29), c.step_in_steered = flag(30), c.shoulder_steered = flag(31);
-  c.enter_speed = number(36), c.far_cut = whole(40), c.holds = flag(44), c.middle_cut = whole(48), c.near_cut = whole(52), c.shoulder_cut = whole(88);
-  c.step_in_slide = number(92), c.shoulder_only = flag(96), c.steps_far = flag(104), c.touch_seen = number(128);
+  const auto flag = [&](size_t at) { return movements[at] != 0; };
+  c.back_limit = number(movements, 0), c.limit_idle = number(movements, 4), c.limit_move = number(movements, 8), c.turn_idle = number(movements, 12), c.turn_move = number(movements, 16);
+  c.shoulder_computer = flag(20), c.step_in_computer = flag(21), c.step_in_steered = flag(22), c.shoulder_steered = flag(23);
+  c.enter_speed = number(movements, 28), c.far_cut = whole(32), c.holds = flag(36), c.middle_cut = whole(40), c.near_cut = whole(44), c.shoulder_cut = whole(80);
+  c.step_in_slide = number(movements, 84), c.shoulder_only = flag(88), c.steps_far = flag(96), c.touch_seen = number(section, 24);
   return c;
 }
 

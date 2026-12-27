@@ -110,10 +110,11 @@ void StaggerFrame::play(const PlayerOrder& order, std::optional<int32_t>& next) 
   move_body(body_, motion_, asked_, false, performer_);
 }
 
-// By his speed straight ahead. 0x14081E340
-int32_t StaggerFrame::end() const {
-  const Vec3 step = motion_.position - motion_.position_before;
-  const float ahead = kmh_from(math::turned(step, -motion_.facing).z, s_.match.rate);
+int32_t StaggerFrame::end() const { return speed_class_ahead(motion_, s_.match.rate); }
+
+int32_t speed_class_ahead(const PlayerMovement& motion, float rate) {
+  const Vec3 step = motion.position - motion.position_before;
+  const float ahead = kmh_from(math::turned(step, -motion.facing).z, rate);
   return ahead <= 3.5f ? 0 : ahead <= 8.0f ? 1 : ahead <= 13.5f ? 2 : ahead <= 22.0f ? 3 : 4;
 }
 

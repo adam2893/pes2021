@@ -163,7 +163,7 @@ Controlled parse_control(const std::string& path) {
   const auto stick = [&](size_t n) { return [&, n] { line >> pad.sticks[n].direction >> pad.sticks[n].strength, c.pads[frame] = pad; }; };
   const auto button = [&](bool down) {
     return [&, down] {
-      static const std::map<std::string, Pad::Button> names{{"steady", Pad::steady}, {"modifier", Pad::modifier}, {"sprint", Pad::sprint}, {"close", Pad::close},
+      static const std::map<std::string, Pad::Button> names{{"steady", Pad::steady}, {"modifier", Pad::modifier}, {"sprint", Pad::sprint}, {"press", Pad::press}, {"close", Pad::close},
                                                              {"manual", Pad::manual}, {"short_pass", Pad::short_pass}, {"long_pass", Pad::long_pass}, {"through_pass", Pad::through_pass}, {"shoot", Pad::shoot}};
       std::string name;
       line >> name;

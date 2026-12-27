@@ -27,6 +27,7 @@
 #include "match/stagger_end.h"
 #include "match/stagger_start.h"
 #include "match/tackle_choice.h"
+#include "match/tackle_touch.h"
 #include "match/through_pass.h"
 #include "match/kick_choice.h"
 #include "match/kick_error.h"
@@ -237,7 +238,7 @@ PitchMeasures pitch_measures(const PortBlock& b) {
   const Memory m(b, false);
   m(0, p.goal.line), m(4, p.half_width), m(8, p.goal.half_width), m(12, p.goal.height), m(16, p.goal_area_x), m(20, p.goal_area_half_width);
   m(24, p.penalty_area_x), m(28, p.penalty_area_half_width), m(36, p.net_height), m(52, p.net_back_at_top), m(56, p.net_back_at_ground);
-  m(60, p.goal.bar_thickness), m(64, p.goal.post_thickness), m(68, p.middle);
+  m(60, p.goal.bar_thickness), m(64, p.goal.post_thickness), m(68, p.middle), m(32, p.penalty_mark_x);
   return p;
 }
 
@@ -1164,12 +1165,28 @@ void run_tackle(Blocks b) {
     s.owner_place = in.next<Vec3>();
     if (s.owner > 21) s.owner_place.reset();
     s.body = in.next<float>(), s.rate = in.next<float>(), s.ball_way = in.next<float>(), s.ball_moves = in.next<int32_t>() != 0;
-    s.frame = in.next<int32_t>(), s.last_touch = in.next<int32_t>(), s.tackling = static_cast<uint8_t>(in.next<int32_t>()), s.quickness = static_cast<uint8_t>(in.next<int32_t>());
+    s.frame = in.next<int32_t>(), s.last_touch = in.next<int32_t>(), s.ball_winning = static_cast<uint8_t>(in.next<int32_t>()), s.aggression = static_cast<uint8_t>(in.next<int32_t>());
     s.aggressive = in.next<int32_t>(), s.steered = in.next<int32_t>() != 0, s.pace = in.next<int32_t>();
     for (size_t i = 0; i < 40; ++i) ball.points[i].position = in.next<Vec3>();
     Tackle t;
     const bool found = choose_tackle(s, t);
     TackleResult r{found, t.row, t.column, t.mirrored, t.frames, t.cut, t.who, t.distance, t.kind, t.reason, t.turn, t.play_speed, t.spare, t.ball, t.tried, t.ball_step, t.place, t.change};
+    Memory(b[1], true)(at, r);
+  }
+}
+void run_tackle_touch(Blocks b) {
+  Packed in(b[0]);
+  const PitchMeasures pitch = pitch_measures(b[2]);
+  struct Result { int32_t kept, frames; Vec3 value; };
+  for (size_t at = 0; at < b[1].size; at += sizeof(Result)) {
+    TackleTouchSituation s{.animation = animation(), .pitch = pitch, .clip = in.next<int32_t>(), .mirrored = in.next<int32_t>() != 0};
+    const bool other = in.next<int32_t>() != 0;
+    s.body = in.next<float>(), s.rate = in.next<float>(), s.place = in.next<Vec3>(), s.facing = in.next<float>(), s.way = in.next<float>(), s.facing_at_start = in.next<float>();
+    s.step_at_start = in.next<Vec3>(), s.own_goal = in.next<float>(), s.ball = in.next<Vec3>(), s.ball_next = in.next<Vec3>();
+    const TackleVictim victim{.place = in.next<Vec3>(), .way = in.next<float>(), .feet = {in.next<Vec3>(), in.next<Vec3>()}};
+    if (other) s.victim = victim;
+    const TackleTouch t = touch_by_tackle(s);
+    Result r = t.kept ? Result{1, t.kept->frames, t.kept->to} : Result{0, 0, t.velocity};
     Memory(b[1], true)(at, r);
   }
 }
@@ -1398,6 +1415,7 @@ const std::map<std::string, Entry> kFunctions{
     {"stances", {2, run_stances}},
     {"judge", {3, run_judge}},
     {"tackle", {3, run_tackle}},
+    {"tackle_touch", {3, run_tackle_touch}},
     {"reach", {2, run_reach}},
     {"balance", {2, run_balance}},
     {"stagger", {2, run_stagger}},
@@ -1405,7 +1423,7 @@ const std::map<std::string, Entry> kFunctions{
     {"upset", {2, run_upset}},
     {"notice", {2, run_notice}},
     {"follow", {19, run_follow}},
-    {"contact_follow", {14, run_contact_follow}},
+    {"contact_follow", {15, run_contact_follow}},
     {"dribble", {11, run_dribble}},
     {"kick_situation", {13, run_kick_situation}},
     {"kick_fit", {23, run_kick_fit}},

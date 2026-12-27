@@ -23,7 +23,7 @@ float waits(const LooseBall& b) {
   const MoveMatch& match = b.around.match;
   const TrapConstants::Waiting& c = b.constants.waiting;
   const bool pass = of_pass(match.touch_kind);
-  const float quick = math::ramp_up(static_cast<float>(b.alertness), 40.0f, 99.0f), less = quick * quick * 0.1f;
+  const float quick = math::ramp_up(static_cast<float>(b.ball_winning), 40.0f, 99.0f), less = quick * quick * 0.1f;
   float wait = c.after_mate;
   if (!pass || team_of(match.touch_player) != team_of(b.around.player)) wait = 0.1f - less + c.after_others;
   if (match.touch_kind == 5 || (match.touch_kind == 3 && b.around.ball.peak_height > 0.75f)) wait = 0.1f - less + (3.6f * level(b.around.ball.velocity, {}) > 80.0f ? c.after_fast_shot : c.after_shot);

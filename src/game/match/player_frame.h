@@ -16,6 +16,7 @@
 #include "match/player_skill.h"
 #include "match/player_trap.h"
 #include "match/stagger_start.h"
+#include "match/tackle_choice.h"
 
 namespace pes::match {
 
@@ -32,6 +33,7 @@ struct PlayerSetting {
   KickGauge gauge;
   const SkillGestures& gestures;
   const ContactLimits& contacts;
+  TackleConstants tackling{};
 };
 
 // A player as his data and condition have him in this frame.
@@ -47,7 +49,8 @@ struct PlayerTraits {
   uint8_t place_kicking = 0;    // ability
   uint8_t usual_dribbling = 0, usual_possession = 0;  // these three: TrapView
   bool trickster = false;
-  uint8_t alertness = 40;       // LooseBall
+  uint8_t ball_winning = 40;    // ability 30
+  uint8_t aggression = 40;      // ability 31
   uint8_t balance = 40;         // ability 41 (name from its use, probable)
   int32_t skill_controls = -1;  // SkillView::controls
 };

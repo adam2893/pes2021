@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""The choice of a standing tackle: the port (tackle_choice.h) against 0x140791870, with made-up pairs inside a frame of a match. Research tool (docs/me/slice-c.md).
+"""A standing tackle: the port against the original with made-up pairs inside a frame of a match. Research tool (docs/me/slice-c.md).
 
-usage: tackle_check.py <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
+usage: tackle_check.py choice|touch <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
+
+choice: tackle_choice.h against 0x140791870; touch: tackle_touch.h against 0x14078B860
 """
 from __future__ import annotations
 
@@ -11,13 +13,14 @@ import random
 import struct
 import sys
 
-from unicorn.x86_const import UC_X86_REG_XMM2
+from unicorn.x86_const import UC_X86_REG_XMM1, UC_X86_REG_XMM2
 
 from command_check import REGISTRY, MatchFrames, compare, into_a_frame, pesemu
 from contact_check import ABILITY, Bodies
 from match_frames import PLAYERS
 
 SEARCH, WAY, SPEED, EXPECTED, POINT = 0x140791870, 0x140458740, 0x140477130, 0x140A6C8F0, 0x140A6CF70
+TOUCH = 0x14078B860
 BODY, POINTS = '6i5f9f', 40
 RESULT = '10i3f15f'
 
@@ -39,10 +42,11 @@ def tackle(library: str, exe: str, image: str, crt: str, count: str, seed: str, 
     m.replace(m.pointer(m.pointer(info) + 0x28), lambda e: m.reg('rax', made['pace']))
     m.mu.ctl_flush_tb()
     row = m.call(0x141E5CA20, m.pointer(0x1437F4808), 60).rax
-    limits = m.read(row + 8, 148)                # section tackle.o of constant_player.bin
+    limits = m.read(row + 8, 148)                # section tackle.o of constant_player.bin; the file has the first 100 bytes last, their offset in front
+    limits = struct.pack('<I', 64) + limits[100:].ljust(60, b'\0') + limits[:100]
 
     def number(function: int, *arguments: int, share: float = 0.0) -> float:
-        m.mu.reg_write(UC_X86_REG_XMM2, struct.unpack('<I', struct.pack('<f', share))[0])
+        m.mu.reg_write(UC_X86_REG_XMM1, struct.unpack('<I', struct.pack('<f', share))[0])
         done = m.call(function, *arguments)
         if not done.ok: sys.exit('the original stopped: ' + done.stop)
         return struct.unpack('<f', struct.pack('<I', done.xmm0 & 0xFFFFFFFF))[0]
@@ -87,7 +91,7 @@ def tackle(library: str, exe: str, image: str, crt: str, count: str, seed: str, 
             m.mu.reg_write(UC_X86_REG_XMM2, struct.unpack('<I', struct.pack('<f', share))[0])
             m.call(EXPECTED, his, vector)
             expected = floats(vector, 3)
-            given += struct.pack('<' + BODY, action, frame, touch, clip, gait, work, heading, number(WAY, his), number(SPEED, his), second, kick, *place, *step, *expected)
+            given += struct.pack('<' + BODY, action, frame, touch, clip, gait, work, heading, number(WAY, his, share=0.69444442 / rate), number(SPEED, his), second, kick, *place, *step, *expected)
         # the ball: at the opponent's feet or loose, on a straight way
         go, size = math.radians(facing + r.uniform(-1, 1) * pick((30, 90, 180))), pick((0, 0.02, 0.06, 0.1, 0.25))
         at = [f32(v + r.uniform(-0.6, 0.6)) for v in (places[1] if r.random() < 0.7 else places[0])]
@@ -119,6 +123,62 @@ def tackle(library: str, exe: str, image: str, crt: str, count: str, seed: str, 
     return compare(library, 'tackle', [frames], '<' + 2 * BODY + '5i3f3f8i' + '%df' % (3 * POINTS), '<' + RESULT, store, [limits], near=2e-5)
 
 
+CLIPS = (79, 3269, 3270, 3271, 3272, 3276, 3277, 3277, 3278, 3280, 3284, 3285, 3286, 3288, 3290, 3291, 3293, 3295, 3295, 3296, 3304, 3309, 3310, 3311, 3313, 3314, 3825, 3943, 4339, 4340)
+
+
+def touch(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
+    m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
+    into_a_frame(m)
+    pesemu.STACK_SIZE //= 2
+    bodies, frames, seen = Bodies(m, r), [], collections.Counter()
+    put, pick, rate = bodies.put, r.choice, bodies.rate
+    f32 = lambda v: struct.unpack('<f', struct.pack('<f', v))[0]
+    work, record, vector = (m.synthetic(name, 1024) for name in ('tackle', 'record', 'vector'))
+    for at in (work, record, vector): m.define(at, bytes(1024), 'made up', 'made up')
+    ball, pitch = m.pointer(bodies.registry + 64), m.read(m.pointer(bodies.registry + 10920), 72)
+    points = [m.call(POINT, ball, n).rax for n in range(2)]
+    LINE, WIDE = 52.56, 34.06
+    for _ in range(int(count)):
+        a = r.randrange(1, 11) + pick((0, 11))
+        b = r.randrange(1, 11) + (0 if a > 10 else 11)
+        clip, mirrored, other, side = pick(CLIPS), r.random() < 0.5, r.random() < 0.85, pick((1, -1))
+        # half of the time near his own goal or a side line there
+        near = pick((0, 0, 1, 2))
+        place = tuple(map(f32, (r.uniform(-LINE, LINE), 0, r.uniform(-WIDE, WIDE)) if near == 0 else (-side * r.uniform(36, LINE), 0, r.uniform(-12, 12)) if near == 1 else (-side * r.uniform(5, LINE), 0, pick((-1, 1)) * r.uniform(18, WIDE))))
+        facing = f32(r.uniform(0, 360))
+        way, start = f32((facing + r.uniform(-1, 1) * pick((5, 40, 180))) % 360), f32((facing + r.uniform(-1, 1) * pick((5, 40))) % 360)
+        around = lambda metres, height=0.0: tuple(map(f32, (place[0] + r.uniform(-metres, metres), height, place[2] + r.uniform(-metres, metres))))
+        victim, body = around(pick((0.6, 1.5))), f32(r.uniform(0.86, 1.13))
+        go, fast = math.radians(start + r.uniform(-30, 30)), pick((0, 3, 9, 17, 24, 31)) / 3.6 / rate
+        step = tuple(map(f32, (math.sin(go) * fast, 0, math.cos(go) * fast)))
+        go, fast = r.uniform(0, 2 * math.pi), pick((0, 3, 6, 12, 25)) / 3.6 / rate
+        his_step = tuple(map(f32, (math.sin(go) * fast, 0, math.cos(go) * fast)))
+        now = around(0.8, pick((0.11, 0.11, 0.4)))
+        then = tuple(map(f32, (now[0] + r.uniform(-0.2, 0.2), now[1], now[2] + r.uniform(-0.2, 0.2))))
+        feet = [tuple(map(f32, (victim[0] + r.uniform(-0.6, 0.6), r.uniform(0, 0.2), victim[2] + r.uniform(-0.6, 0.6)))) for _ in 'ab']
+        of = lambda table, p: m.pointer(bodies.registry + table + 40 * p)
+        object_ = m.pointer(m.pointer(PLAYERS + 8 * a) + 2008)
+        put(object_ + 8, '3f', *place), put(object_ + 32, 'f', facing), put(object_ + 2784, 'H', clip), put(object_ + 3044, 'f', way), put(object_ + 9330, 'B', mirrored)
+        put(object_ + 9340, 'f', start), put(object_ + 9344, '3f', *step), put(object_ + 15128, 'f', body)
+        his, act = of(40 * 0xBF, b), of(6600, b)
+        put(his + 1372, '3f', *victim), put(his + 1396, '3f', *his_step), put(act + 148, '3f', *feet[0]), put(act + 160, '3f', *feet[1])
+        put(m.pointer(bodies.registry + 40 * (161 + (a > 10))) + 596, 'b', side)
+        put(points[0], '3f', *now), put(points[1], '3f', *then)
+        put(work, '128x'), put(work + 28, 'i', b if other else 255), put(record, '512x')
+        m.mu.reg_write(UC_X86_REG_XMM1, struct.unpack('<I', struct.pack('<f', 0.69444442 / rate))[0])
+        done = m.call(WAY, his)
+        his_way = struct.unpack('<f', struct.pack('<I', done.xmm0 & 0xFFFFFFFF))[0]
+        done = m.call(TOUCH, work, object_, record, ball)
+        if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        kept = clip == 3277
+        given = struct.pack('<3i', clip, mirrored, other) + struct.pack('<28f', body, rate, *place, facing, way, start, *step, -side, *now, *then, *victim, his_way, *feet[0], *feet[1])
+        want = struct.pack('<2i', kept, struct.unpack('<i', m.read(record + 100, 4))[0] if kept else 0) + m.read(record + (32 if kept else 156), 12)
+        frames.append((given, want))
+        seen[clip] += 1
+    print(dict(seen.most_common(40)))
+    return compare(library, 'tackle_touch', [frames], '<3i28f', '<2i3f', store, [pitch], near=1e-6)
+
+
 if __name__ == '__main__':
-    if len(sys.argv) not in (7, 8): sys.exit(__doc__)
-    sys.exit(tackle(*sys.argv[1:]))
+    if len(sys.argv) not in (8, 9) or sys.argv[1] not in ('choice', 'touch'): sys.exit(__doc__)
+    sys.exit((tackle if sys.argv[1] == 'choice' else touch)(*sys.argv[2:]))

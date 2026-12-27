@@ -84,6 +84,25 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 - A tackle that would come from behind is refused by the angle to the owner's front: 95 degrees and less the nearer he is, 135 or 157.5 with the matching skill or team instruction (0x1407902C0).
 - After it he leaves by the clip's own first cancel; the ball's new speed follows from the clip's step and his own speed (0x14078B860).
 
+## What is ported of C2: the standing tackle by button
+
+| Part | Where | Checked against the original |
+|---|---|---|
+| The choice of a movement | `tackle_choice.h` | 36,000 made-up pairs, 0 different within 0.02 mm (about 0.3 percent in the last digit) |
+| What the foot gives the ball | `tackle_touch.h` | 12,000 made-up touches, 0 different |
+| The movement itself: way to the ball, touch or miss, how he comes out of it | `player_frame_tackle.h` | beside the original in running frames, one missed tackle of 58 frames: same clip, same steps, the miss in the same frame, at most 0.5 cm and 0.0 degrees apart |
+| The button: pressed twice within 12 frames | `player_frame.cpp` | read only |
+
+- A tackle by button always begins at once, even when no movement brings him to the ball; then he misses. Nothing he asks for ends it, only a stagger or a fall does. While the
+  buttons are pressed again a new tackle begins one frame after the last one.
+- `practice_test` plays 32 tackles (four sides, four distances, against a standing and a running player). 7 win the ball, the rest miss or end in a collision; every scene goes on
+  bit for bit after it was put back in the middle of the tackle.
+- **Unverified:** a tackle that meets the ball, beside the original. That nobody owns the ball afterwards (as after a kick) is an assumption until then.
+- **Known differences, marked `shortcut:` in the code:** with a loose ball the opponent is the nearest one, the original keeps a list of its own; "won" does not look at the last
+  three touches; the axis for the ball's spin goes from his place to the ball instead of from the shin.
+- **Not there:** tackles out of pressing (button held), limbs that meet the ball or the opponent by themselves, and the answers of the player on the ball: he dodges (action 21) or
+  goes shoulder to shoulder (action 72). Without them he keeps running where the original's jumps or leans in.
+
 ## Steps
 
 | Step | Content | First question |

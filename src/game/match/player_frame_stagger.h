@@ -12,6 +12,9 @@ namespace pes::match {
 
 constexpr bool staggers_or_falls(int32_t action) { return action == 16 || action == 17; }
 
+// PlayerAction::speed_class by his speed straight ahead. 0x14081E340
+int32_t speed_class_ahead(const PlayerMovement& motion, float rate);
+
 class StaggerFrame {
  public:
   StaggerFrame(MatchState& state, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting);

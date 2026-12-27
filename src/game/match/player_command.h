@@ -22,10 +22,11 @@ struct Stick {
   float strength = 0;   // 0 to 1
 };
 struct Pad {
-  // The original's numbers; names of 8, 10 and 21 probable.
+  // The original's numbers; names of 8, 10, 18 and 21 probable.
   enum Button : uint32_t {
     manual = 1u << 8, steady = 1u << 9, modifier = 1u << 10, sprint = 1u << 11,
     through_pass = 1u << 12, long_pass = 1u << 13, short_pass = 1u << 14, shoot = 1u << 15,
+    press = 1u << 18,   // on the defence
     close = 1u << 21
   };
   uint32_t buttons = 0;
@@ -36,6 +37,7 @@ struct Pad {
 // Kinds of commands, numbered as in the original. Those a user cannot give come from the computer's decisions.
 enum class CommandKind : int32_t {
   none = 0,
+  tackle = 2,
   keep = 9,  // goes on as he was told before
   walk = 50, jog = 51, run = 52, sprint = 53,
   walk_watching = 54, jog_watching = 55, run_watching = 56, sprint_watching = 57,  // eyes on the ball
@@ -120,6 +122,7 @@ struct PlayerOrder {
   bool covers = false; // the one his team's plan names to cover (its entry 58); the computer's own, until then nobody covers
   std::optional<KickOrder> kick;  // comes first; the rest counts while he cannot kick yet
   std::optional<SkillOrder> skill;  // comes next; asked for in this frame only
+  bool tackles = false;  // he goes for the ball of an opponent; in this frame only, and as soon as what he does lets him
   std::optional<TrapOrder> trap;  // he takes the ball as soon as he can, and this is what he wants from it; also while he does it
 };
 PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, CommandMemory& memory);

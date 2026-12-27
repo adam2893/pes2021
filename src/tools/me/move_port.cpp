@@ -15,6 +15,7 @@
 #include "match/match_frame.h"
 #include "match/move_tables.h"
 #include "match/player_frame.h"
+#include "match/player_frame_tackle.h"
 #include "match/player_kick.h"
 #include "match/player_move.h"
 #include "match/player_move_rules.h"
@@ -801,7 +802,7 @@ void run_trap_orders(Blocks b) {
     MoveSituation s{animation(), MoveConstants{}, match, path};
     s.player = player, s.action = action, s.attack_side = player < 11 ? 1.0f : -1.0f;
     LooseBall ball{.around = s, .motion = motion, .command = command, .asked = asked, .constants = constants, .frames_to_touch = to_touch, .way_speed = way_speed};
-    ball.alertness = static_cast<uint8_t>(in.next<int32_t>()), ball.nearest_of_team = in.next<int32_t>() != 0;
+    ball.ball_winning = static_cast<uint8_t>(in.next<int32_t>()), ball.nearest_of_team = in.next<int32_t>() != 0;
     const TrapOrder order = trap_order(ball);
     out.put<int32_t>(may_take_ball(ball)), out.put(order.aim), out.put(order.pace_after);
     out.put<int32_t>(order.settled), out.put<int32_t>(order.steady), out.put<int32_t>(order.aimed), out.put<int32_t>(order.keeps);
@@ -848,7 +849,7 @@ PlayerTraits taken_over(MatchState& state, size_t i, const Memory& object, const
   abilities.as<uint8_t>(52, with_ball.left_footed), abilities.bit(64, 3, with_ball.lifts);
   KickAbilities& kicks = traits.kicking;
   const std::pair<size_t, uint8_t*> of_kicks[] = {{26, &kicks.finishing}, {27, &kicks.low_pass}, {28, &kicks.lofted_pass}, {29, &kicks.heading}, {33, &kicks.curl}, {38, &kicks.weak_foot},
-                                                  {40, &kicks.strength}, {42, &kicks.kicking_power}, {44, &traits.jump}, {32, &traits.place_kicking}, {30, &traits.alertness}};
+                                                  {40, &kicks.strength}, {42, &kicks.kicking_power}, {44, &traits.jump}, {32, &traits.place_kicking}, {30, &traits.ball_winning}, {31, &traits.aggression}};
   for (const auto& [at, value] : of_kicks) abilities(at, *value);
   traits.usual_dribbling = with_ball.dribbling, traits.usual_possession = with_ball.tight_possession;   // without his form: not recorded
   abilities.as<uint8_t>(52, kicks.left_footed), abilities(64, kicks.skills), abilities.as<uint8_t>(14, traits.free_kick_style);
@@ -949,7 +950,7 @@ void run_follow(Blocks b) {
 
 // Two players followed at once, who may run into each other: each does what the original asked of him. Blocks: the match before each frame (facts, ball, path, pitch, 22
 // players; the first frame's counts), the two of them (contact_follow.py, HIS) with one frame more, facts (who they are, their last ten steps), the results, the sections "ball.o",
-// "freemove.o", "dribble.o", those of the kicks, "pes15Test.o", "trap.o", "feint.o", "feintCommand.o", "contact.o".
+// "freemove.o", "dribble.o", those of the kicks, "pes15Test.o", "trap.o", "feint.o", "feintCommand.o", "contact.o", "tackle.o".
 void run_contact_follow(Blocks b) {
   constexpr size_t kFacts = 24, kPitch = 72, kMatch = kFacts + kBallObject + kBallPath + kPitch + kPlayers * kOther;
   constexpr size_t kObject = 15360, kOwn = 1024, kAnimated = 1024, kAbilities = 96, kLook = 76, kTrunk = 28, kContact = 84, kState = 104, kRequest = 2400;
@@ -999,7 +1000,7 @@ void run_contact_follow(Blocks b) {
   const SkillConstants skills = decode_skill_constants({b[11].data, b[11].size}, {b[7].data, b[7].size});
   const SkillGestures gestures = decode_skill_gestures({b[12].data, b[12].size}, match.rate);
   const ContactLimits limits = decode_contact_limits({b[13].data, b[13].size});
-  const PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[9].data, b[9].size}), gestures, limits};
+  const PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[9].data, b[9].size}), gestures, limits, decode_tackle_constants({b[14].data, b[14].size})};
   Row out(b[4]);
   for (size_t n = 0; n < b[0].size / kMatch; ++n) {
     take_match(n);
@@ -1019,6 +1020,8 @@ void run_contact_follow(Blocks b) {
       state->gazes[i].kind = static_cast<Kind>(nothing == 11 ? 2 : 1), state->gazes[i].steps_kind = static_cast<Kind>(steps_see != 0);
       PlayerOrder order{.move = move_order(request)};
       order.action = order.move.kind == 3 || state->control.owner == both[k] ? 4 : 2, request(100, order.manner), request.as<uint8_t>(1476, order.chases);
+      int32_t asked = 0;
+      request(4, asked), order.tackles = asked == kTackles;
       int32_t covering = 0;  // of his team
       part(b[0], n, kMatch, 16, 8)(i < kPlayers / 2 ? 0 : 4, covering), order.covers = covering == both[k];
       const std::optional<StaggerSituation> hit = contacts.judge(both[k]);
@@ -1033,7 +1036,7 @@ void run_contact_follow(Blocks b) {
       const PlayerAction& a = state->actions[i];
       const ContactMemory& met = state->contacts[i];
       out.put(m.position.x), out.put(m.position.z), out.put(m.facing), out.put(a.kind);
-      out.put(a.kind == 16 || a.kind == 17 ? a.stagger.step : a.kind == 4 ? static_cast<int32_t>(a.dribble.step) : static_cast<int32_t>(m.state)), out.put(m.clip), out.put(int32_t{m.mirrored});
+      out.put(a.kind == 16 || a.kind == 17 ? a.stagger.step : a.kind == kTackles ? a.tackle.step : a.kind == 4 ? static_cast<int32_t>(a.dribble.step) : static_cast<int32_t>(m.state)), out.put(m.clip), out.put(int32_t{m.mirrored});
       out.put(met.pushed), out.put(met.other), out.put(met.depth), out.put(met.shift.x), out.put(met.shift.z), out.put(state->bodies[i].capsule.middle);
       out.put(seconds_played(state->bodies[i], m.clip, {data, traits[i].runner.body, match.rate})), out.put(m.play_speed);
     }

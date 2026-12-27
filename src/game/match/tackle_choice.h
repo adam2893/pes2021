@@ -54,7 +54,7 @@ struct TackleSituation {
   float ball_way = 0;                        // direction of its flight
   bool ball_moves = true;
   int32_t frame = 0, last_touch = 0;         // of the match
-  uint8_t tackling = 0, quickness = 0;       // abilities 30 and 31 (names probable)
+  uint8_t ball_winning = 0, aggression = 0;  // abilities 30 and 31 (names probable)
   int32_t aggressive = 0;                    // 0 to 2
   bool steered = false;
   int32_t pace = 0;                          // that he is asked for; meaning of the numbers not established

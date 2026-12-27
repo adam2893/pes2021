@@ -98,6 +98,51 @@ void meeting(const std::string& data, float from, bool fast, bool with_ball) {
   std::printf("meeting from %.0f degrees, %s, %s: %d frames equal, bodies touch in %d, somebody is off his feet in %d%s\n", from, fast ? "sprinting" : "running", with_ball ? "with the ball" : "no ball", equal, touching, off_feet, one_falls ? ", one falls" : "");
   CHECK(equal == kFrames && touching > 3 && uneven == 0 && (off_feet > 20) == with_ball);
 }
+
+// The opponent runs up to the player, who has the ball, and presses twice `apart` metres before him. The movement either brings his foot to the ball, which then leaves the
+// player, or he misses it, or runs into a player who comes towards him and falls; afterwards he goes on. Put back in the middle of the tackle the scene goes on bit for bit.
+bool tackle(const std::string& data, float from, float apart, bool dribbles) {
+  const Controlled c;
+  Practice first(data, c.traits, c.seed), second(data, c.traits, c.seed);
+  for (Practice* p : {&first, &second}) {
+    p->place_player({}, 0);
+    Vec3 there;
+    go(there, from, 9.0f);
+    p->place_opponent(there, from + 180.0f, c.traits);
+    p->place_ball({0, 0.11f, 0.4f}, true);
+  }
+  auto snapshot = std::make_unique<MatchState>();
+  int equal = 0, tackling = 0, won = 0, pressed = 0, after = 0, fell = 0;
+  constexpr int kFrames = 300;
+  for (int frame = 0; frame < kFrames; ++frame) {
+    const MatchState& s = first.state();
+    const Vec3 &me = s.motion[Practice::kPlayer].position, &he = s.motion[Practice::kOpponent].position;
+    const int32_t kind = s.actions[Practice::kOpponent].kind;
+    if (pressed == 0 && level(me, he) < apart) pressed = 1;
+    Pad mine, his;
+    if (dribbles) mine.sticks[0] = {from, 0.6f};
+    if (tackling == 0) his.sticks[0] = {direction(he, s.ball.now.position), 1.0f};
+    if (pressed != 0 && pressed < 6) his.buttons = pressed++ % 3 != 0 ? static_cast<uint32_t>(Pad::press) : 0u;
+    if (kind == 13 && ++tackling == 8) {
+      *snapshot = second.state();
+      for (int i = 0; i < kAstray; ++i) second.frame(his, nullptr, mine);
+      CHECK(checksum(second.state()) != checksum(*snapshot));
+      second.restore(*snapshot);
+    }
+    const bool down = kind == 16 || kind == 17;
+    after += tackling > 0 && kind != 13 && !down, fell += down;
+    first.frame(mine, nullptr, his), second.frame(mine, nullptr, his);
+    equal += checksum(first.state()) == checksum(second.state());
+    if (first.state().control.touch_kind == 12 && won == 0) {
+      won = frame;
+      CHECK(first.state().control.owner != Practice::kPlayer && first.state().control.touch_player == Practice::kOpponent && length(first.state().ball.now.velocity) > 0.05f);
+    }
+  }
+  std::printf("tackle from %.0f degrees, %.1f m, %s: %d frames equal, %d in the tackle, ball %s, then %d frames on his way, %d off his feet\n", from, apart, dribbles ? "dribbled at" : "standing", equal, tackling,
+              won != 0 ? "won" : "missed", after, fell);
+  CHECK(equal == kFrames && (tackling > 15 || fell > 0) && after + fell > 20);
+  return won != 0;
+}
 }  // namespace
 
 int main() {
@@ -106,6 +151,11 @@ int main() {
   for (const char* name : {"control", "dribble", "trap", "shoot", "skill"}) scene(data, name);
   for (const bool with_ball : {false, true}) meeting(data, 0, false, with_ball), meeting(data, 0, true, with_ball);
   meeting(data, 90, true, false);
+  int won = 0, tackles = 0;
+  for (const float from : {0.0f, 45.0f, 90.0f, 180.0f})
+    for (const float apart : {1.2f, 1.6f, 2.0f, 2.6f}) won += tackle(data, from, apart, false) + tackle(data, from, apart, true), tackles += 2;
+  std::printf("%d of %d tackles win the ball\n", won, tackles);
+  CHECK(won > 0 && won < tackles);
   std::printf("practice: %s\n", fails ? "FAILED" : "passed");
   return fails != 0;
 }

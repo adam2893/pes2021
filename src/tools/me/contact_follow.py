@@ -21,17 +21,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, '..', 'oracle')]
 
 ENTRY = 116      # of the table of users
+NAMED = ('1', '2', '3', '4')   # commands to slide, to tackle, to tackle hard (probable) and to press
 REGISTRY, PLAYERS, OBJECTS, STATES, ABILITIES, TEAMS = 0x1436F3DC8, 0x1436F3FC0, 40 * 0xBF, 6600, 40 * 0xF3, 40 * 0xA1
 # Of the match before a frame, then of each of the two; the request is the one he got in that frame.
 MATCH = {'facts': 24, 'ball': 704, 'path': 10608, 'pitch': 72, 'players': 22 * 56}
 HIS = {'object': 15360, 'own': 1024, 'animation': 1024, 'abilities': 96, 'look': 76, 'trunk': 28, 'contact': 84, 'state': 104, 'request': 2400}
 RECORD = sum(MATCH.values()) + 2 * sum(HIS.values())
-LIMITS = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_player.raw'), 'rb').read()[77104:77184]   # contact.o
+PLAYER = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_player.raw'), 'rb').read()
+LIMITS, TACKLE = PLAYER[77104:77184], PLAYER[81120:81296]   # contact.o, tackle.o
 OUT = struct.Struct('<3f6i8f')   # as match_port's contact_follow writes it, for each of the two
 
 
 def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cases: str) -> None:
-    from match_frames import MatchFrames
+    from match_frames import MatchFrames, kick
     from player_follow import LOOK_KIND, LOOK_LAYER, ASKED, look_block
     m, both = MatchFrames(exe, image, crt), (int(one), int(two))
     actions = [m.pointer(m.pointer(PLAYERS + 8 * p) + 2008) for p in both]
@@ -82,7 +84,8 @@ def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cas
                 if degrees[:2] == 'at':
                     here, there = (struct.unpack('<3f', m.read(m.pointer(m.pointer(PLAYERS + 8 * p) + 2008) + 8, 12)) for p in (both[user], int(degrees[2:])))
                     degrees = math.degrees(math.atan2(there[0] - here[0], there[2] - here[2])) % 360
-                if kind != 'none': m.messages[user] = struct.pack('<4BI8x', int(kind, 16), 0, 0, 0, round(float(degrees)) % 360 | int(strength) << 9)
+                if kind in NAMED: m.messages[user] = kick(int(kind), both[user], round(float(degrees)) % 360, 0)   # he answers only when it names him
+                elif kind != 'none': m.messages[user] = struct.pack('<4BI8x', int(kind, 16), 0, 0, 0, round(float(degrees)) % 360 | int(strength) << 9)
             known['done'] = False
             requests.clear()
             if (end := m.frame()) != 'returned': sys.exit('the original stopped: ' + end)
@@ -118,7 +121,7 @@ def compare(library: str, path: str, *options: str) -> None:
     sections = PASS_SECTION, LOFT_SECTION, CROSS_SECTION, THROUGH_SECTION, SHOT_SECTION, PENALTY_SECTION, THROW_SECTION
     ball_section = bytes(first_call(os.path.join(os.environ['PES_PRIVATE'], 'me/follow/squads.bin'))[0])
     blocks = [b''.join(b''.join(f[0].values()) for f in run[:-1]), *(b''.join(b''.join(f[who].values()) for f in run) for who in (1, 2)), struct.pack('<2i', *both) + steps, bytes(2 * OUT.size * (len(run) - 1)),
-              ball_section, CONSTANTS, DRIBBLE, b''.join(struct.pack('<I', len(x)) + x for x in sections), GAUGE, TRAP, FEINT, GESTURES, LIMITS]
+              ball_section, CONSTANTS, DRIBBLE, b''.join(struct.pack('<I', len(x)) + x for x in sections), GAUGE, TRAP, FEINT, GESTURES, LIMITS, TACKLE]
     class Block(ctypes.Structure): _fields_ = [('data', ctypes.c_void_p), ('size', ctypes.c_size_t)]
     lib = ctypes.CDLL(os.path.abspath(library))
     lib.match_port_call.restype = ctypes.c_char_p

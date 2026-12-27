@@ -51,6 +51,12 @@ Vec3 whole_way(const anim::AnimationData& animation, int32_t clip, bool mirrored
   return scaled(sided(metres(animation.info.ends.at(clip).way_at_blend_out), mirrored), clip_stride(body));
 }
 
+Vec3 way_after_touch(const anim::AnimationData& animation, int32_t clip, bool mirrored, float body) {
+  const auto touches = animation.info.touches.of(clip);
+  if (touches.empty()) return {};
+  return sided(scaled(metres(animation.info.ends.at(clip).way_at_blend_out) - metres(touches.back().way), clip_stride(body)), mirrored);
+}
+
 Vec3 way_to_next_touch(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t touch, float body) {
   const auto ball = [&](int32_t n) { return metres(animation.info.touches.at(clip, static_cast<size_t>(n)).ball); };
   return sided(scaled(ball(touch + 1) - ball(touch), clip_stride(body)), mirrored);

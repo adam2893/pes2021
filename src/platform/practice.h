@@ -30,7 +30,7 @@ class Tuning {
 };
 
 // The game's measures of a pitch of 105 by 68 metres (seen in a running match; where it keeps them is not established).
-inline constexpr PitchMeasures kPitch{{52.56f, 3.66f, 2.44f, 0.12f, 0.12f}, 34.06f, 47.06f, 9.16f, 36.14f, 20.12f, 2.5f, 54.32031f, 54.43359f, 9.15f};
+inline constexpr PitchMeasures kPitch{{52.56f, 3.66f, 2.44f, 0.12f, 0.12f}, 34.06f, 47.06f, 9.16f, 36.14f, 20.12f, 2.5f, 54.32031f, 54.43359f, 9.15f, 41.56f};
 
 KickTuning kick_tuning(const Tuning& match, const Tuning& player);
 

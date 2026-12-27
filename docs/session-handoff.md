@@ -88,7 +88,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
 - Session 149, after session 148 (2026-12-27): **play test of MD1 passed**, all seven tasks; the test view and the full verification are not waived; gaps put off stay put off; no wider scope.
-- Session 149, after session 148 (2026-12-27): **package B accepted** after the user's play test and check of the corrected program; next the references of the gate receipts, G, the closing of S2, then MD1. No further long test by hand without a new fault of weight.
+- Session 149, after session 148 (2026-12-27): **package B accepted**; no further long test by hand without a new fault of weight.
 - Session 149, after session 148 (2026-12-26, night): **progressive playable integration and human tests** as a rule of the project (guide 18.15, `docs/playtests.md`, placeholders in the register section 10); MD1 right after S2; the match engine's roadmap brings visible play per slice. History, line editing and Tab in package B; no FTXUI, the original menus directly after S2.
 - Session 149, after session 148 (2026-12-26, evening): **S2 approved in full**, with rules for merging, the stop after package B, five hours at most for package E, a three-hour feasibility study of assets and presentation when the UI stage begins, a storage interface without platform types, and a command reference for the playable career.
 - Session 149, after session 148 (2026-12-26, evening): **platforms and renderer:** Windows, macOS, Linux, Steam Deck, Android, iOS; bgfx or SDL3 GPU chosen later by a bounded evaluation; no work on it now.
@@ -120,7 +120,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 8. Last clean verification (sessions 148, 149 and the match-engine session)
 
-- **MD1, repair of the injured starter (branch `md1`, 2026-12-27, session 149, after session 148):** ctest 218/218, 0 skipped, on the working tree (the full pass counts one of them in another step). **No full pass yet**: it follows on `md1-view` after the merge, against ag10, fd11, ia2ag10, mp5, all expected SAME.
+- **MD1, repair of the injured starter (branch `md1`, 2026-12-27, session 149, after session 148):** ctest 217/217 and `audit_five_seasons`, 0 skipped, on the working tree. **No full pass yet**: it follows on `md1-view` after the merge, against ag10, fd11, ia2ag10, mp5, all expected SAME.
 - **MD1, chain s153a on d14de197 (branch `md1`, 2026-12-27, session 149, after session 148; one lane):** ctest 217/217, 0 skipped; main, idle, career defaults, resume and three scripted careers SAME as ag10, fd11, ia2ag10; dism and dism3 SAME as mp4; **every and every7 DIFF** as expected from the national line-up repair (with MD1 alone both were SAME); every reload equal, inputs unchanged.  Both are now in mp5.
 - **S2 package G, chain s152a on cb62bf85 (2026-12-27, session 149, after session 148):** ctest 213/213, 0 skipped; all ten careers SAME as ag10, fd11, ia2ag10 and mp4, every reload equal, 0 missing competitions, inputs unchanged. What was merged differs from that commit in documents only (compared by hashes, `same_inputs.py`).
 - Whole pass: `same_inputs.py record <gate125> <remediation>/<tag>.before.json`, then `full_pass.sh <tag> <ag> <fd> <ia2ag> <mp>` in `private-reference/remediation` (about 30 minutes alone; copy `db/functions.sqlite` into `gate125` first).

@@ -1,7 +1,7 @@
 {
   "schema": 3,
-  "reviewed_at": "2026-12-26",
-  "focus": "Architecture stage (S2), approved in full on 26 December 2026. Done: save files, and a program in which a career is created and played by typed commands. The project owner has played seven months of a career with it; the faults this test found are being repaired. A fresh copy of the project now builds and tests itself without this computer's settings. The four rules that were only approximated now follow the original: the value of a player, the squad's morale, the days a career stops at with the monthly settlement, and the squads of two exhibition teams. The structure for the menus and the match engine is done as well: plain views of a career, one report for every match, and one owner for each part of a career's state. What remains are the verification of the corrected program, a decision on the missing gate receipts, and the closing.",
+  "reviewed_at": "2026-12-27",
+  "focus": "First match day end to end (MD1). The architecture stage (S2) is closed since 27 December 2026: a career is created and played by typed commands, saved and carried on; the project owner has played seven months of one and checked the corrected program; the approximations of that stage follow the original's rules, home matches bring money, and the structure for menus and match engine stands. Next, a career hands both teams to a match on a match day and takes the result back into table, news, fitness and finances. The match itself is a clearly marked stand-in at first.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -433,15 +433,13 @@
   ],
   "left": [
     {
-      "group": "In work: architecture stage (S2)",
+      "group": "In work: first match day end to end (MD1)",
       "items": [
-        "Done: save files (about 2 working hours; planned were 4 to 6).",
-        "Played by the project owner: a career by typed commands, from January to July 2020 (about 2 working hours to build; planned were 6 to 9). The test found three faults of the engine, now repaired with tests; the corrected program is to be verified before this part is accepted.",
-        "Done: a fresh copy of the project builds and runs its tests in an empty account on a Mac (about 1.5 working hours; planned were 3 to 5). Windows and Linux are not tried yet.",
-        "Done: four approximations replaced by the original's rules (about 3 working hours; planned were 3 to 5): the calculation of player values, squad morale, the days a career stops at with the monthly settlement, and the squads of two exhibition teams. The recorded results changed with the last three; the project owner approved that.",
-        "Done: the structure for menus and match engine (about 3 working hours; planned were 8 to 12): plain views of a career, one report for a played and a simulated match, competitions described in one place, one owner for each part of the state.",
-        "Open: gate receipts, found missing by the test; then the closing (2 to 3).",
-        "Estimate for the rest of the stage: 3 to 5 working hours."
+        "A match day through the interface: both teams out, a report back, with a stand-in for the match (about 3 working hours).",
+        "What the original does after a played match and the career does not do yet: injuries, and training progress of those who played.",
+        "Checks that refuse a wrong report before anything in the career changes.",
+        "Then a test by the project owner, about 20 minutes.",
+        "Later: a build on Windows and Linux; a recorded match on a ground that is not full."
       ]
     },
     {
@@ -461,7 +459,7 @@
     {
       "group": "Playable mode and beyond",
       "items": [
-        "Architecture audit and career creation in the program (S2), then the original menus and screens (UI).",
+        "The original menus and screens (UI).",
         "Match engine reconstruction (ME)."
       ]
     },
@@ -929,7 +927,12 @@
     {
       "date": "2026-12-26",
       "title": "First career played by a person",
-      "text": "The project owner played a career by typed commands from January to July 2020: a loan, a sale, new contracts, talks, training, scouts, saving and carrying on. The test showed that one player could be signed twice through two sets of talks; the original's menus prevent that, and now the program does too. Repeating the test brought two more faults to light: players without a club never answered an offer, and settled talks could be mixed up with new ones. All three are repaired and have tests. Several surprises turned out to be the original's own behaviour and stay. Gate receipts are still missing."
+      "text": "The project owner played a career by typed commands from January to July 2020: a loan, a sale, new contracts, talks, training, scouts, saving and carrying on. The test showed that one player could be signed twice through two sets of talks; the original's menus prevent that, and now the program does too. Repeating the test brought two more faults to light: players without a club never answered an offer, and settled talks could be mixed up with new ones. All three are repaired and have tests. Several surprises turned out to be the original's own behaviour and stay."
+    },
+    {
+      "date": "2026-12-27",
+      "title": "Home matches bring money, and the architecture stage is closed",
+      "text": "Gate receipts were missing, as the first test by a person showed. Now the spectators of a home match follow from both teams' strength, the club's fans and the seats of the ground, and the club's share goes to the salary budget. For a full ground this equals recordings of the original; a ground that is not full is read from the game's code and not yet seen running. More money changes the course of every career with a manager, so the project owner approved new reference careers; the old ones are kept. The project owner checked the corrected program, and the last checks of the stage passed: five seasons typed into the program equal the tested ones, and twenty seasons stay sound."
     }
   ],
   "roadmap": [
@@ -984,18 +987,18 @@
     {
       "id": "S2",
       "name": "Architecture and integration",
-      "status": "active",
-      "summary": "Approved on 26 December 2026. Done: save files. Played by a person and being corrected: a career that is created and played by typed commands. A fresh copy of the project builds and tests itself. Four approximations are replaced by the original's rules. The structure for the menus and the match engine is done.",
-      "reviewed_at": "2026-12-26",
+      "status": "complete",
+      "summary": "Accepted on 27 December 2026: save files, a career played by typed commands and tested by a person, a build that runs on another account, four approximations replaced by the original's rules, gate receipts, and the structure for menus and match engine. Five typed seasons equal the tested ones, twenty seasons stay sound. Gate receipts of a full ground are confirmed by recordings; a ground that is not full is so far only read from the game's code. A build on Windows and Linux is not tried yet.",
+      "reviewed_at": "2026-12-27",
       "track": "reconstruction"
     },
     {
       "id": "MD1",
       "name": "First match day end to end",
-      "status": "pending",
-      "reviewed_at": "2026-12-26",
+      "status": "active",
+      "reviewed_at": "2026-12-27",
       "track": "reconstruction",
-      "summary": "Plan approved; it begins when the architecture stage is closed: a career hands both teams to the match engine on a match day and takes the result back into table, news, fitness and finances. The match itself is a clearly marked placeholder at first and is replaced step by step. From then on every larger step brings something the project owner can play or watch, and faithfulness to the original stays the first standard."
+      "summary": "In work since 27 December 2026: a career hands both teams to the match engine on a match day and takes the result back into table, news, fitness and finances. The match itself is a clearly marked placeholder at first and is replaced step by step. From then on every larger step brings something the project owner can play or watch, and faithfulness to the original stays the first standard."
     },
     {
       "id": "UI",

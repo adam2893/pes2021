@@ -16,18 +16,9 @@ Rules: an item gets a row when it is found and leaves this file, into the archiv
 
 ## 2. S2: architecture, quality, host integration
 
-Before the interface stage; packages and acceptance: `docs/s1-assessment-2026-12-26.md` section 6. Package A (HOST-2, HOST-4) is done; the limits it leaves are the rows S2-L1 to S2-L3 in section 6.
+Closed on 27 December 2026 (`docs/s2-closure-report.md`); nothing is owed here. Its last two rows, S1E-3 and FL27-1, belong to section 3, the limits of package A are the rows S2-L1 to S2-L3 in section 6. Not tried yet: a build on Windows and Linux.
 
-| Id | Item | Effect today |
-|---|---|---|
-| FL27-1 | Formats of community databases that the original has no dates or draw for (Football Life 2027: regs 3 and 5 as one group of 36, reg 34 with 12 groups, regs 30, 54, 115, 122, 166, 167); reported in `DayReport::unsupported` | those competitions are not played; needs an extension layer |
-| S1E-3 | At a change of club the original changes records of the profile outside the career (S2) and clears the store of a digest screen, EditData +0x1836AB8 (UI) | none in the career |
-
-Packages B and D are built too; the two tool faults that stood here (name database in `same_inputs.py`, branch name in `handoff_check.py`) are corrected (package D). Not tried yet: a build on Windows and Linux.
-
-The engineering items of S2 are in the guide, 18.2a, and in the proposed roadmap of `docs/s1-assessment-2026-12-26.md`.
-
-## 3. UI milestone
+## 3. UI and modding stage
 
 | Id | Item | Effect today |
 |---|---|---|
@@ -46,6 +37,8 @@ The engineering items of S2 are in the guide, 18.2a, and in the proposed roadmap
 | UI-R1 | **Choice of the renderer (user, 2026-12-26):** a bounded technical evaluation of bgfx against the GPU API of SDL3, for Windows, macOS, Linux, Steam Deck, Android and iOS, before any graphics development. Until then only guide 10.2, rule 7 applies. The comparison includes whether the shaders of the user's own game files can be translated at run time | none |
 | UI-R2 | **Study of the original's graphics (user, 2026-12-26):** rules, tools, verification and the first capture test in `docs/presentation-plan.md` | none; planning only |
 | T7-L3 | No full career has been played by a person with the port | the first one in the host |
+| S1E-3 | At a change of club the original changes records of the profile outside the career (S2) and clears the store of a digest screen, EditData +0x1836AB8 (UI) | none in the career |
+| FL27-1 | Formats of community databases that the original has no dates or draw for (Football Life 2027: regs 3 and 5 as one group of 36, reg 34 with 12 groups, regs 30, 54, 115, 122, 166, 167); reported in `DayReport::unsupported` | those competitions are not played; needs an extension layer |
 
 ## 4. Match engine
 

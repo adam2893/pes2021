@@ -71,6 +71,7 @@ None blocks a milestone. Until a capture exists, no document may call these runt
 | RV-1 | User wake date's four writers (row 26): with a scout's find 5 of 8 captured stops agree, in all 15 of 17 (accepted, decision D5); no close of other negotiations after a user purchase (row 27) | wake date: runtime, partly; row 27: static, probable |
 | RV-2 | The extra stops of the calendar in 2023 and 2024 (those of 2022 are captured) | static |
 | RV-3 | Gate bytes EditData +0x1787A4D and +0x1787A4E, set in every capture; who clears them is not read (row 3) | taken as set |
+| **RV-4** | **A borrowed player bought for the day after his loan ends:** agreed while the window is closed, loan until 30 June, purchase from 1 July. The loan sends him home first; the purchase then pays and writes the contract, but nobody moves him: the manager has paid and does not have the player, and the contract stays in his list (a second one beside it if he buys the player again later through a loan's buy-out). Read so in the original (FINDINGS "One orphaned contract entry", session 126), queue row 38 | static, probable |
 
 ## 6. Approximations and accepted limits in the career
 

@@ -34,8 +34,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 - **NEXT (session 149):** **S2 is approved in full (2026-12-26)**: packages A, B, D, E, C, G with the acceptance criteria of `docs/s1-assessment-2026-12-26.md` section 6; the conditions stand in `docs/user-decisions.md`.
   **Done and merged:** A (save files, chain s149e), E (four approximations replaced by the original's rules, chains s149h and s149j, approved 2026-12-27, `docs/s2e-approval.md`), B (a career played by typed commands, chain s149f), D (build and tests on another computer, chain s149g), and with chain s149h package C part 1 (read-only views `ml/career_view.h`, match interface `match/match_interface.h`, confirmed by the match-engine session by reading); with chain s149i package C part 2 (tables by owner, competition formats, one owner per state part), which completes C. Evidence: FINDINGS "S2 package A" to "E".
-  **Package B: the user's play test is done (27 December, `docs/playtests.md`, 19 findings with classes); acceptance is conditional** on the repairs and on a check of the corrected program by the user. Three faults of the engine are repaired (one player, one set of talks; clubless players answered; contracts closed and their number used again), with tests (chain s150f). The tested build, its saves and logs stay unchanged (`private-reference/playtest/s2b`, tag `s2b-playtest`; copy with checksums `private-reference/s2b/playtest-evidence-20261227`).
-  **Gate receipts** (finding 3, register S2-P2) are built on branch `s2-gate-receipts`, equal to the captures, together with the scripted manager's keeping to the menus (S2-P1). They change every career with a manager: run the candidates, then ask the user for new references.
+  **Package B: the user's play test is done (27 December, `docs/playtests.md`, 19 findings with classes); acceptance is conditional** on a check of the corrected program by the user. Three faults of the engine are repaired and on master (one player, one set of talks; clubless players answered; contracts closed and their number used again), with tests (chain s150f). The tested build, its saves and logs stay unchanged (`private-reference/playtest/s2b`, tag `s2b-playtest`; copy with checksums `private-reference/s2b/playtest-evidence-20261227`).
+  **Gate receipts** (finding 3, register S2-P2) are built on branch `s2-gate-receipts`, equal to the captures, together with the scripted manager's keeping to the menus (S2-P1). They change every career with a manager: candidate chain s151a, decision paper `docs/s2-gate-approval.md`; the user decides on new references (ag10, fd11, ia2ag10, mp4).
   What is left of S2: the user's check of the corrected program, the decision on the gate receipts, then G.
   Each package is merged and pushed without asking when the full pass is green and every reference is unchanged; a change of a reference needs the user's approval first.
   After every merge: `src/tools/light_checks.sh <tree>`; the full pass again unless `src/tools/same_inputs.py compare` proves all inputs identical.
@@ -47,7 +47,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **Gate receipts:** candidates for new references on `s2-gate-receipts`, decision of the user; a check of **the corrected program** by the user (short task list in `docs/playtests.md`).
+1. **Gate receipts:** decision of the user on `docs/s2-gate-approval.md`; then references, gates.sh default, dashboard, merge, push, `light_checks.sh`, `same_inputs.py compare`. **The user's check of the corrected program** (`sh private-reference/playtest/s2b-fixed/play.sh`, task list in `docs/playtests.md`, about 15 minutes).
 2. **S2 package G** after both. Then, when S2 is formally closed, **MD1** (`docs/md1-plan.md`, approved 2026-12-27), a career's match day through the match interface and back (guide 18.2a, 18.15). Write to the match-engine session before every push to master and before a full pass; at most two heavy jobs over both sessions.
 3. **VM queue row 34** when the machine is free: an exchange deal both ways, a renewal of eight or more rounds, the purchase of a short-loaned player.
 4. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
@@ -80,8 +80,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - History, search off (2026-12-23, from s145f*): c27k (`PES_AUDIT_AGENTS=0`); scouting-off c27koff (`c27k_refs.sha256`); fresh career fc1j (`fresh.sh <tag> <tree> build-opt fc1j`); career defaults fd1
   (search off: `PES_AUDIT_AGENTS=0 PES_AUDIT_DEFAULTS=1 sh fresh.sh <tag> <tree> build-opt fd1`); IA2 ia2s145f with mixed, mixed_retry and loan_buy (`private-reference/ia2b/ia2s145f_refs.sha256`). All read-only.
   Previous c27j / c27joff / fc1i / ia2s145 and c27i / c27ioff / fc1h / ia2s141 kept.
-  c27h / c27hoff / fc1g / c27g / c27goff / c27f / c27foff / fc1c / fc1d / fc1e / fc1f / ia2s131 / ia2s132 kept as previous references
-  (provenance: `private-reference/remediation/REFERENCE_PROVENANCE.md`).
+  Older ones: `private-reference/remediation/REFERENCE_PROVENANCE.md`.
 - Before package B, search on (approved 2026-12-23, from chain s145t, read-only): fd2 (career defaults: `PES_AUDIT_DEFAULTS=1 sh fresh.sh <tag> <tree> build-opt fd2`), ag1 (main and idle audit with `PES_AUDIT_AGENTS=1`), ia2ag1 (mixed, mixed_retry, loan_buy).
   The search-off references above stay as they are; fd1 is reproduced with `PES_AUDIT_AGENTS=0 PES_AUDIT_DEFAULTS=1`.
 - Persistence rules for new World fields: `docs/s1b-obligations.md` section 9.
@@ -96,11 +95,10 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - Session 149, after session 148 (2026-12-26, evening): **S1E-8 approved** (ag8, fd9, ia2ag8, mp2; merge; S1 closes if the full pass on master is green); a second full pass only left out on proof by hashes; shared specification between Master League and match engine; short original quotes allowed in public; preliminary positions on S2, which begins only after approval.
 - Session 149, after session 148 (2026-12-26): **S1e integration 2 approved and S1e closed**: ag7, fd8, ia2ag7, mp1; save v38; HOST-2 mandatory in S2; S1E-8 at once; register reconciled; then the assessment; no substantial S2 work before its review.
 - Session 148 (2026-12-25): **S1e integration 1 approved** (references ag6, fd7, ia2ag6; save v37; merge); packages E, F and G without further approval between them; requirements for integration 2 and the closing report in the register.
-- Session 147 (2026-12-25): **S1d integration 2 approved**: references ag5, fd6, ia2ag5; merge; first answer to scenes as a policy of automatic runs only; save v36; accounting of the 205 scenes; closing of S1d if the chain on master is green; then the plan for S1e, automation first.
 
 ## 7. Repository, branch, worktrees
 
-- Session 149 (after session 148): **`s2-playtest-fixes`** (repairs after the play test, merged 2026-12-27) in `.claude/worktrees/s2-structure`; **`s2-gate-receipts`** (gate receipts and the scripted manager's menus, not merged, waits for the user) in `.claude/worktrees/s2-morale`.
+- Session 149 (after session 148): **`s2-gate-receipts`** (gate receipts and the scripted manager's menus, waits for the user) in `.claude/worktrees/s2-morale`; `s2-playtest-fixes` (merged 2026-12-27) in `.claude/worktrees/s2-structure`.
 - Session 149 (after session 148): branch **`s2-powf`** (S1-A4 and package C part 1) in worktree `.claude/worktrees/winter-order`; `s2-structure2` (package C part 2) in `.claude/worktrees/s2-structure`, both merged; `s2-morale2` (package E, merged 2026-12-27) in `.claude/worktrees/s2-morale` (both worktrees created 2026-12-27, each with a build folder). `s2-build`, `s2-structure`, `s2-program`, `s2-saves` and `s1-close` are merged; `s2-approx` and the older `s2-morale` are contained in `s2-morale2`.
 - Branch `worktree-match-engine` (worktree `.claude/worktrees/match-engine`, the match-engine session's own): groundwork merged on 2026-12-24, slice A merged on 2026-12-25; it goes on with slice B. Leave the worktree to that session.
 - Branch `s1d-catalogue` is merged into master (2026-12-25, merge 2e3f97a). `gate125` is the gate worktree (detached, clean, copy `db/functions.sqlite` into it first).

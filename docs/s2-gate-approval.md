@@ -18,3 +18,27 @@ Your play test found that home matches earn nothing. That was a part never built
 ## The second change: the audit's scripted manager
 
 It concerns the three scripted reference careers only, no career of yours. He made a few offers the original's menus would not hold, such as for a player who has only just moved. Since the repair of the double signing a person cannot do that; now he cannot either. It was left out of the repairs because it changes the same records; doing both at once saves one renewal.
+
+## What it does to our records
+
+- **The world stays healthy.** Every competition is complete in all careers. After five seasons of the career-default run the mean rating is 68.80 (before 68.81), the mean age 26.16 (26.09), the mean team rating 72.34 (72.30).
+- **The manager has more to spend.** Salary budget at the end of the season, career defaults: 1,032,279 instead of 984,340 after the first, 1,659,774 instead of 1,413,174 after the fifth.
+- **How many figures change** (changed and new ones, against the number of figures in today's reference):
+
+| Reference career | Figures | Menus alone | Menus and gates |
+|---|---|---|---|
+| main (nobody manages) | 5,178 | none | 0 |
+| idle (a manager who does nothing) | 5,187 | none | 5: his salary budget at each season's end |
+| career defaults (automatic manager) | 6,105 | none | 3,073 |
+| scripted: mixed; mixed_retry | 6,258 each | 2,959; not run apart | 3,050 each |
+| scripted: loan_buy | 6,237 | 2,951 | 3,272 |
+| changes of post: every; every7 | 6,085; 6,080 | none | 0; 3,263 |
+| changes of post: dism; dism7 | 6,107; 6,096 | none | 3,187; 3,305 |
+
+"None" follows from the code: only the scripted manager uses the menu rule. About half of the figures change as soon as one other decision is made, because all later random numbers fall differently; that was so with package E too.
+
+- **Where they part:** the money from October 2020 on; the world by February 2021, in "mixed" by June 2021. The menu rule alone parts only in autumn 2021.
+- **Squads below 18 players:** the scripted manager of loan_buy ends with 15 players from October 2024 on (before 19); the automatic manager of dism no longer falls to 14 (now 20). Both managers never look after the size of their squad; a limit accepted in session 145, not of the rules.
+- **One leftover contract** appears twice in the list of "mixed" from October 2023 on. The gates do not cause it: the same career without them has one as well. It comes from buying a borrowed player for the day after his loan ends. The original's code does the same as far as it is read; register RV-4, with a check in the running game in the queue.
+
+*Still to be added: the career with an October dismissal, what stays open, the proposal.*

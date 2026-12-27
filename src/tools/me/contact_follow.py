@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Two players of the real game who run into each other, followed in portable code: the port starts from a frame of the original, gets the same requests for both and
+moves, pushes and trips them by itself; the ball and the other players are where they were recorded. Research tool (docs/me/slice-c.md).
+
+usage: contact_follow.py record <exe> <image>[+<state>] <ucrtbase.img> <player> <other player> <output.gz> <case> [<case of the other player>]
+       contact_follow.py compare <match_port library> <recording.gz> [from=<frame>] [frames=<n>] [lines=<every n-th>] [more]
+A case is as in request_trace.py: <type, hex>:<degrees>:<strength>*<frames>,... for the player the first controller steers, or none:0:0*<frames>. With a case
+of his own the other player gets a second controller; <degrees> can be a player instead: at<number>, towards where he is.
+Reads $PES_PRIVATE/gameplay/constant for the tuning values and $PES_DATA for the animation data.
+"""
+from __future__ import annotations
+
+import ctypes
+import gzip
+import math
+import os
+import struct
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.join(HERE, '..', 'oracle')]
+
+ENTRY = 116      # of the table of users
+REGISTRY, PLAYERS, OBJECTS, STATES, ABILITIES, TEAMS = 0x1436F3DC8, 0x1436F3FC0, 40 * 0xBF, 6600, 40 * 0xF3, 40 * 0xA1
+# Of the match before a frame, then of each of the two; the request is the one he got in that frame.
+MATCH = {'facts': 24, 'ball': 704, 'path': 10608, 'pitch': 72, 'players': 22 * 56}
+HIS = {'object': 15360, 'own': 1024, 'animation': 1024, 'abilities': 96, 'look': 76, 'trunk': 28, 'contact': 84, 'state': 104, 'request': 2400}
+RECORD = sum(MATCH.values()) + 2 * sum(HIS.values())
+LIMITS = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_player.raw'), 'rb').read()[77104:77184]   # contact.o
+OUT = struct.Struct('<3f6i8f')   # as match_port's contact_follow writes it, for each of the two
+
+
+def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cases: str) -> None:
+    from match_frames import MatchFrames
+    from player_follow import LOOK_KIND, LOOK_LAYER, ASKED, look_block
+    m, both = MatchFrames(exe, image, crt), (int(one), int(two))
+    actions = [m.pointer(m.pointer(PLAYERS + 8 * p) + 2008) for p in both]
+    known: dict = {}
+    requests: dict[int, bytes] = {}
+    frames: list[list[bytes]] = []
+
+    def state(p: int, a: int, registry: int) -> dict[str, bytes]:
+        player, animated = m.pointer(PLAYERS + 8 * p), m.pointer(a + 2568)
+        shape = m.pointer(m.pointer(m.pointer(m.pointer(player + 2040) + 8) + 16))
+        look = look_block(m.read(player + ASKED, 60), m.read(player + LOOK_KIND, 1)[0], m.read(m.pointer(m.pointer(animated + 280) + LOOK_LAYER), 232))
+        return {'object': m.read(a, HIS['object']), 'own': m.read(known[p], HIS['own']), 'animation': m.read(animated, 1020) + m.read(m.pointer(animated + 240) + 192, 4),
+                'abilities': m.read(m.pointer(registry + ABILITIES + 40 * p) + 0x70, HIS['abilities']), 'look': look, 'trunk': m.read(shape + 60, 12) + m.read(shape + 84, 16),
+                'contact': m.read(m.pointer(registry + OBJECTS + 40 * p) + 1552, HIS['contact']), 'state': m.read(m.pointer(registry + STATES + 40 * p), HIS['state'])}
+
+    def begins(e) -> None:
+        first = m.pointer(m.pointer(REGISTRY) + 384)
+        if len(cases) > 1 and m.read(first + ENTRY, 1)[0]:     # a second user, made like the first, for the other team
+            m.write(first + ENTRY, b'\0\1\1' + m.read(first + 3, 13) + b'\1' + m.read(first + 17, 15) + struct.pack('<I', both[1]) + m.read(first + 36, ENTRY - 36))
+        for at, p in zip((first, first + ENTRY)[:len(cases)], both):
+            if m.read(at + 32, 4) != struct.pack('<I', p): m.write(at + 32, struct.pack('<I', p))
+        if known.get('done', True): return
+        known['done'] = True
+        registry = m.pointer(REGISTRY)
+        shared = m.pointer(actions[0] + 2744 + 0x3008)
+        others = b''.join(m.read(m.pointer(registry + OBJECTS + 40 * i) + 1364, 48) + struct.pack('<2i', m.read(act + 1, 1)[0], *struct.unpack('<H', m.read(act + 24, 2)))
+                          for i in range(22) for act in [m.pointer(registry + STATES + 40 * i)])
+        plans = [struct.unpack('<11i', m.read(m.pointer(registry + TEAMS + 40 * team) + 0xA2A0, 44)) for team in (0, 1)]
+        covering = struct.pack('<2i', *(11 * team + plan.index(58) if 58 in plan else 255 for team, plan in enumerate(plans)))   # 0x140A62960
+        match = {'facts': m.read(m.pointer(registry + 624) + 4504, 4) + m.read(m.pointer(shared + 224) + 1574552 + 16, 8) + m.read(m.pointer(shared + 24) + 155676, 4) + covering,
+                 'ball': m.read(known['ball'], MATCH['ball']), 'path': m.read(m.pointer(registry + 64), MATCH['path']), 'pitch': m.read(m.pointer(registry + 10920), MATCH['pitch']), 'players': others}
+        frames.append([match[k] for k in MATCH] + [state(p, a, registry) for p, a in zip(both, actions)])
+
+    classes = {m.pointer(a + 3136 + 8 * k + 5416): p for p, a in zip(both, actions) for k in range(94)}
+    def asked(e) -> None:
+        if (p := classes.get(m.reg('rcx'))) is not None: requests.setdefault(p, m.read(m.pointer(m.reg('r8')), HIS['request']))
+    for method in {m.pointer(m.pointer(c) + 32) for c in classes if c}: m.on(method, asked)
+    m.on(0x1404294C0, begins)
+    m.on(0x140871DA0, lambda e: known.update(ball=m.reg('rcx')))
+    m.mu.ctl_flush_tb()
+    m.frame()   # to learn where the ball is
+    for p, a in zip(both, actions): known[p] = m.call(0x1406D9010, a + 3136, 4).rax
+    m.rewind()
+    with gzip.open(output, 'wb', 4) as out:
+        for now in zip(*([part.split('*')[0] for part in case.split(',') for _ in range(int(part.split('*')[1]))] for case in cases)):
+            for user, one in enumerate(now):
+                kind, degrees, strength = one.split(':')
+                if degrees[:2] == 'at':
+                    here, there = (struct.unpack('<3f', m.read(m.pointer(m.pointer(PLAYERS + 8 * p) + 2008) + 8, 12)) for p in (both[user], int(degrees[2:])))
+                    degrees = math.degrees(math.atan2(there[0] - here[0], there[2] - here[2])) % 360
+                if kind != 'none': m.messages[user] = struct.pack('<4BI8x', int(kind, 16), 0, 0, 0, round(float(degrees)) % 360 | int(strength) << 9)
+            known['done'] = False
+            requests.clear()
+            if (end := m.frame()) != 'returned': sys.exit('the original stopped: ' + end)
+            *match, first, second = frames.pop()
+            for p, his in zip(both, (first, second)): his['request'] = requests.get(p, bytes(HIS['request']))
+            out.write(b''.join(match) + b''.join(his[k] for his in (first, second) for k in HIS))
+
+
+def number(data: bytes, at: int, kind: str = 'i'): return struct.unpack_from('<' + kind, data, at)[0]
+
+
+def compare(library: str, path: str, *options: str) -> None:
+    more, options = 'more' in options, [x for x in options if '=' in x]
+    from ball_follow import first_call
+    from dribble_check import CONSTANTS, DRIBBLE
+    from player_follow import FEINT, GAUGE, GESTURES
+    from port_check import CROSS_SECTION, LOFT_SECTION, PASS_SECTION, PENALTY_SECTION, SHOT_SECTION, THROUGH_SECTION, THROW_SECTION
+    from trap_check import TRAP
+    choice = dict(x.split('=', 1) for x in options)
+    data = gzip.open(path, 'rb').read()
+    frames = []
+    for at in range(0, len(data) - RECORD + 1, RECORD):
+        parts = []
+        for sizes in (MATCH, HIS, HIS):
+            parts.append(one := {})
+            for name, size in sizes.items(): one[name], at = data[at:at + size], at + size
+        frames.append(parts)
+    start = int(choice.get('from', 10))
+    run = frames[start:start + int(choice.get('frames', len(frames))) + 1]
+    place = lambda f, who: struct.unpack_from('<3f', f[who]['object'], 8)
+    steps = b''.join(struct.pack('<3f', *(x - y for x, y in zip(place(frames[start - i], who), place(frames[start - i - 1], who)))) for who in (1, 2) for i in range(10))
+    both = [next(p for p in range(22) if f[0]['players'][56 * p + 8:56 * p + 20] == struct.pack('<3f', *place(f, who))) for f in (run[0],) for who in (1, 2)]
+    sections = PASS_SECTION, LOFT_SECTION, CROSS_SECTION, THROUGH_SECTION, SHOT_SECTION, PENALTY_SECTION, THROW_SECTION
+    ball_section = bytes(first_call(os.path.join(os.environ['PES_PRIVATE'], 'me/follow/squads.bin'))[0])
+    blocks = [b''.join(b''.join(f[0].values()) for f in run[:-1]), *(b''.join(b''.join(f[who].values()) for f in run) for who in (1, 2)), struct.pack('<2i', *both) + steps, bytes(2 * OUT.size * (len(run) - 1)),
+              ball_section, CONSTANTS, DRIBBLE, b''.join(struct.pack('<I', len(x)) + x for x in sections), GAUGE, TRAP, FEINT, GESTURES, LIMITS]
+    class Block(ctypes.Structure): _fields_ = [('data', ctypes.c_void_p), ('size', ctypes.c_size_t)]
+    lib = ctypes.CDLL(os.path.abspath(library))
+    lib.match_port_call.restype = ctypes.c_char_p
+    memory = [ctypes.create_string_buffer(x, len(x)) for x in blocks]
+    if wrong := lib.match_port_call(b'contact_follow', (Block * len(memory))(*(Block(ctypes.addressof(p), len(p)) for p in memory)), len(memory)): sys.exit(wrong.decode())
+    print('players', *both, 'from', start)
+    for n, f in enumerate(run[1:]):
+        for k, who in enumerate((1, 2)):
+            x, z, facing, action, step, clip, mirrored, pushed, other, depth, sx, sz, cx, cy, cz, seconds, speed = OUT.unpack_from(memory[4], (2 * n + k) * OUT.size)
+            his, record = f[who]['object'], f[who]['contact']
+            at, trunk, shift = place(f, who), struct.unpack_from('<3f', f[who]['trunk']), struct.unpack_from('<3f', record, 60)
+            theirs = (his[2761], number(his, 9308, 'b'), number(his, 2784, 'h'), his[9330])
+            if n % int(choice.get('lines', 1)) == 0 or theirs[0] != action:
+                print(f'{n:4d} p{both[k]:<2d} off {100 * math.dist((x, z), (at[0], at[2])):6.1f} cm {abs((facing - number(his, 32, "f") + 180) % 360 - 180):6.1f} deg trunk {100 * math.dist((cx, cy, cz), trunk):5.1f} | original {theirs[0]:2d}/{theirs[1]} {theirs[2]:4d}{"m" * theirs[3]:1s}'
+                      f' contact {record[81]} {number(record, 0, "h") if record[81] else -1:3d} {number(record, 44, "f") if record[81] else 0:.3f} {100 * shift[0] * record[81]:5.1f} {100 * shift[2] * record[81]:5.1f} | port {action:2d}/{step} {clip:4d}{"m" * mirrored:1s} contact {pushed} {other if pushed else -1:3d} {depth * pushed:.3f} {100 * sx * pushed:5.1f} {100 * sz * pushed:5.1f}' + (f' | faces {number(his, 32, "f"):.2f} port {facing:.2f}, at {at[0]:.4f} {at[2]:.4f} port {x:.4f} {z:.4f}, clip {next((number(his, 860 + 20 * row, "f") for row in range(min(number(his, 1056), 10)) if number(his, 852 + 20 * row) == theirs[2]), 0):.4f} s at {number(his, 9320, "f"):.4f} port {seconds:.4f} at {speed:.4f}' if more else ''))
+
+
+if __name__ == '__main__':
+    if len(sys.argv) < 4: sys.exit(__doc__)
+    {'record': record, 'compare': compare}[sys.argv[1]](*sys.argv[2:])

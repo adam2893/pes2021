@@ -187,17 +187,20 @@ int32_t turn_class(float turn) {
   return 9;
 }
 
-int32_t nearest_column(const anim::ClipChoices& choices, int32_t row, float side) {
-  int32_t column = turn_class(side);
-  if (choices.at(row, column).clip >= 0) return column;
+int32_t closest_column(const anim::ClipChoices& choices, int32_t row, float side) {
   float nearest = 360.0f;
-  column = 9;
+  int32_t column = 9;
   for (int32_t i = 0; i < 18; ++i) {
     if (choices.at(row, i).clip < 0) continue;
     const float way = i == 8 ? -0.001f : i == 9 ? 0.001f : static_cast<float>(i <= 8 ? i : i - 1) * 22.5f - 180.0f;
     if (const float off = std::fabs(side - way); nearest > off) column = i, nearest = off;
   }
   return column;
+}
+
+int32_t nearest_column(const anim::ClipChoices& choices, int32_t row, float side) {
+  const int32_t column = turn_class(side);
+  return choices.at(row, column).clip >= 0 ? column : closest_column(choices, row, side);
 }
 
 int32_t column_beside(const anim::ClipChoices& choices, int32_t row, int32_t from) {

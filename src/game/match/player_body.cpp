@@ -20,16 +20,25 @@ constexpr float kLookFade = 0.1f;         // seconds
 constexpr float kMostTurn = 112.5f, kTurnStep = 3.0f;  // degrees; the second in a frame, whatever the rate
 constexpr float kWaistPart = 0.3f;
 
+template <typename Change>
+Stance changed(const Stance& a, const Stance& b, const Change& change) {
+  return {change(a.left_foot, b.left_foot), change(a.right_foot, b.right_foot), change(a.head, b.head), change(a.pelvis, b.pelvis),
+          change(a.belly, b.belly), change(a.chest, b.chest), change(a.left_knee, b.left_knee), change(a.right_knee, b.right_knee),
+          change(a.left_hand, b.left_hand), change(a.right_hand, b.right_hand)};
+}
+Stance operator+(const Stance& a, const Stance& b) { return changed(a, b, [](const Vec3& p, const Vec3& q) { return p + q; }); }
+Stance operator*(float f, const Stance& s) { return changed(s, s, [f](const Vec3& p, const Vec3&) { return f * p; }); }
+
 BodyStep operator+(const BodyStep& a, const BodyStep& b) {
   const auto sum = [](const anim::Rotation& p, const anim::Rotation& q) { return anim::Rotation{p.x + q.x, p.y + q.y, p.z + q.z, p.w + q.w}; };
   return {a.side + b.side, a.ahead + b.ahead, a.turn + b.turn,
-          {a.stance.left_foot + b.stance.left_foot, a.stance.right_foot + b.stance.right_foot, a.stance.head + b.stance.head},
+          a.stance + b.stance,
           {anim::sum(a.spine.hips_at, b.spine.hips_at), sum(a.spine.hips, b.spine.hips), sum(a.spine.belly, b.spine.belly)}};
 }
 BodyStep operator*(float f, const BodyStep& s) {
   const auto part = [f](const anim::Rotation& r) { return anim::Rotation{f * r.x, f * r.y, f * r.z, f * r.w}; };
   const anim::Point& at = s.spine.hips_at;
-  return {f * s.side, f * s.ahead, f * s.turn, {f * s.stance.left_foot, f * s.stance.right_foot, f * s.stance.head},
+  return {f * s.side, f * s.ahead, f * s.turn, f * s.stance,
           {{f * at.x, f * at.y, f * at.z}, part(s.spine.hips), part(s.spine.belly)}};
 }
 BodyStep mixed(const BodyStep& old, const BodyStep& fresh, float share) { return old + share * (fresh + -1.0f * old); }
@@ -57,7 +66,9 @@ float length_of(const Mix& mix, const anim::AnimationData& animation) {
 
 Stance stance_of(const anim::Stance& s, bool mirrored) {
   const auto place = [&](const anim::Point& p) { return Vec3{mirrored ? -p.x : p.x, p.y, p.z}; };
-  return {place(mirrored ? s.right_foot : s.left_foot), place(mirrored ? s.left_foot : s.right_foot), place(s.head)};
+  return {place(mirrored ? s.right_foot : s.left_foot), place(mirrored ? s.left_foot : s.right_foot), place(s.head), place(s.pelvis), place(s.belly), place(s.chest),
+          place(mirrored ? s.right_knee : s.left_knee), place(mirrored ? s.left_knee : s.right_knee),
+          place(mirrored ? s.right_hand : s.left_hand), place(mirrored ? s.left_hand : s.right_hand)};
 }
 
 anim::Spine spine_of(const anim::Spine& s, bool mirrored) {
@@ -254,6 +265,7 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   const float facing = motion.facing / kDegrees, c = std::cos(facing), s = std::sin(facing);
   const float size = std::clamp(performer.body, 0.9167f, 1.0833f);
   const Vec3 step = glide(body.glide, {size * (way.side * c + way.ahead * s), 0, size * (way.ahead * c - way.side * s)}, performer.rate);
+  body.pelvis_before = motion.position + math::turned(body.stance.pelvis, motion.facing);
   motion.position_before = motion.position;
   motion.position = {motion.position.x + step.x, motion.position.y, motion.position.z + step.z};
   body.step = (body.step + 1) % static_cast<int32_t>(body.steps.size());
@@ -265,7 +277,7 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
     motion.facing = math::wrapped_degrees(motion.facing + way.turn);
   }
   motion.spins = body.spin_frame < body.spin_frames;
-  body.stance = {size * way.stance.left_foot, size * way.stance.right_foot, size * way.stance.head};
+  body.stance = performer.body * way.stance;
 
   anim::Spine spine = way.spine;
   spine.belly = anim::after(around(0, 0, 1, motion.lean[1]), spine.belly);  // HumanSlantIk, 0x141B29550; the other angle leans pelvis and legs

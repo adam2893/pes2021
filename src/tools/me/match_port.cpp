@@ -22,6 +22,10 @@
 #include "match/kick_order.h"
 #include "match/player_command.h"
 #include "match/body_push.h"
+#include "match/contact_judge.h"
+#include "match/contact_reach.h"
+#include "match/stagger_end.h"
+#include "match/stagger_start.h"
 #include "match/through_pass.h"
 #include "match/kick_choice.h"
 #include "match/kick_error.h"
@@ -1037,6 +1041,128 @@ void run_shares(Blocks b) {
     Memory(b[1], true)(at, share);
   }
 }
+// Two players who run into each other: own, other, the meeting, his pose, frame rate, against the result.
+Collider next_collider(Packed& in) {
+  int32_t n[24];
+  for (int32_t& v : n) v = in.next<int32_t>();
+  Collider c{.action = n[0], .action_before = n[1], .clip = n[2], .frame = n[3], .touch = n[4], .last_touch = n[5], .jumps_from = n[6], .lands = n[7], .limb = n[8], .phase = n[9], .duel_frames = n[10], .duel_form = n[11],
+             .brought_down_by = n[12], .stagger_side = n[13], .work = n[14], .strength = n[15], .reaches = n[16] != 0, .lunges = n[17] != 0, .let_go = n[18] != 0, .held = n[19] != 0, .in_air = n[20] != 0, .still_mixing = n[21] != 0,
+             .keeper = n[22] != 0, .owns_ball = n[23] != 0};
+  c.facing = in.next<float>(), c.speed = in.next<float>(), c.head = in.next<float>();
+  c.place = in.next<Vec3>(), c.run = in.next<Vec3>(), c.reaches_to = in.next<Vec3>();
+  return c;
+}
+void run_notice(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += 4) {
+    const Collider other = next_collider(in);
+    Collision met{.depth = in.next<float>()};
+    met.touched = in.next<int32_t>() != 0, met.pushed = in.next<int32_t>() != 0, met.shift = in.next<Vec3>();
+    met.bent[0] = in.next<float>(), met.bent[3] = in.next<float>();
+    int32_t result = notices_collision(other, met, in.next<int32_t>() != 0);
+    Memory(b[1], true)(at, result);
+  }
+}
+void run_reach(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += 8) {
+    const Collider own = next_collider(in), other = next_collider(in);
+    Reach r{.hands = {in.next<Vec3>(), in.next<Vec3>()}};
+    r.tackles = in.next<int32_t>() != 0, r.pulls = in.next<int32_t>() != 0, r.nimble = in.next<int32_t>() != 0, r.with_ball_since = in.next<int32_t>(), r.own_speed = in.next<float>();
+    for (Vec3* v : {&r.foot_3, &r.foot_6, &r.belly, &r.chest, &r.head, &r.step, &r.ball_next, &r.ball_later}) *v = in.next<Vec3>();
+    const Upset upset = reached_by(own, other, r, in.next<float>());
+    int32_t kind = upset.kind == Upset::Kind::kNone ? 0 : upset.kind == Upset::Kind::kStagger ? 88 : 89, cause = upset.cause;
+    Memory(b[1], true)(at, kind), Memory(b[1], true)(at + 4, cause);
+  }
+}
+void run_stagger(Blocks b) {
+  Packed in(b[0]);
+  Memory out(b[1], true);
+  const auto flag = [&] { return in.next<int32_t>() != 0; };
+  for (size_t at = 0; at < b[1].size; at += 84) {
+    StaggerSituation s{.own = next_collider(in), .other = next_collider(in)};
+    s.has_other = flag(), s.falls = flag(), s.cause = in.next<int32_t>();
+    s.met.own_part = in.next<int32_t>(), s.met.shin_3 = flag(), s.met.shin_6 = flag(), s.met.pushed = flag(), s.met.place = in.next<Vec3>(), s.met.towards_other = in.next<float>();
+    for (Vec3* v : {&s.from, &s.shift, &s.last_step, &s.earlier_step, &s.other_step, &s.other_head, &s.centre, &s.other_centre, &s.foot_3, &s.foot_6, &s.head}) *v = in.next<Vec3>();
+    s.size = in.next<float>(), s.gait = in.next<int32_t>(), s.frames_moving = in.next<int32_t>(), s.clip_touch = in.next<int32_t>();
+    s.other_swapped = flag(), s.other_marked = flag(), s.other_near_ground = flag(), s.other_touched = in.next<int32_t>(), s.other_speed = in.next<float>();
+    s.ball_kind = in.next<int32_t>(), s.ball_way = in.next<float>(), s.ball_near = flag(), s.ball_at_leg = {flag(), flag()}, s.last_other_duels = flag(), s.recovery = in.next<int32_t>();
+    s.slow_fade = in.next<float>(), s.low = flag(), s.marked_60 = flag(), s.blocks_with_14 = flag(), s.match_frame = in.next<int32_t>(), s.rate = in.next<float>();
+    MatchRandom random{in.next<uint32_t>()};
+    StaggerStart start = begin_stagger(s, animation(), random);
+    int32_t mirrored = start.mirrored, turns = start.turns ? frames_of(12, s.rate) : 0;
+    out(at, start.row), out(at + 4, start.clip), out(at + 8, mirrored), out(at + 12, start.speed), out(at + 16, start.fade), out(at + 20, turns), out(at + 24, start.turns_to), out(at + 28, random.state);
+    Blow& blow = start.blow;
+    int32_t by_ball = blow.by_ball;
+    out(at + 32, blow.speed_class), out(at + 36, blow.place), out(at + 40, by_ball), out(at + 44, blow.how), out(at + 48, blow.closing_speed), out(at + 52, blow.relative), out(at + 56, blow.cause);
+    out(at + 60, blow.side), out(at + 64, blow.height), out(at + 68, blow.own_speed), out(at + 72, blow.draw), out(at + 76, start.side), out(at + 80, start.lands);
+  }
+}
+void run_upset(Blocks b) {
+  Packed in(b[0]);
+  Memory out(b[1], true);
+  const auto flag = [&] { return in.next<int32_t>() != 0; };
+  for (size_t at = 0; at < b[1].size; at += 4) {
+    KickMemory kick;
+    Interrupted now{.action = in.next<int32_t>(), .clip = in.next<int32_t>(), .frame = in.next<int32_t>(), .step = in.next<int32_t>(), .kick = &kick};
+    kick.step = static_cast<KickStep>(now.step), kick.type = static_cast<int16_t>(in.next<int32_t>()), kick.height = static_cast<int8_t>(in.next<int32_t>());
+    now.shields = flag(), now.settled = flag(), now.reaches_with = in.next<int32_t>(), now.marked_60 = flag(), now.marked_100 = flag(), now.held = flag(), now.free_from = in.next<int32_t>();
+    const bool falls = flag();
+    now.pushed_depth = in.next<float>(), now.head = in.next<float>(), now.size = in.next<float>();
+    const float rate = in.next<float>();
+    int32_t may = may_be_upset(now, falls, animation().info, rate);
+    out(at, may);
+  }
+}
+void run_recovery(Blocks b) {
+  Packed in(b[0]);
+  Memory out(b[1], true);
+  const auto flag = [&] { return in.next<int32_t>() != 0; };
+  for (size_t at = 0; at < b[1].size; at += 8) {
+    Recovery r{.falls = flag(), .clip = in.next<int32_t>(), .frame = in.next<int32_t>(), .by_player = flag(), .place = in.next<int32_t>(), .play_stopped = flag(), .pushed_depth = in.next<float>()};
+    r.at = in.next<Vec3>(), r.target = in.next<Vec3>(), r.ball_soon = in.next<Vec3>(), r.facing = in.next<float>(), r.way_from_ball = in.next<float>(), r.other_owns_ball = flag();
+    r.recovery = in.next<int32_t>(), r.work = in.next<int32_t>(), r.near_ground = flag(), r.knees = {in.next<float>(), in.next<float>()}, r.size = in.next<float>();
+    const float rate = in.next<float>();
+    int32_t leaves = r.falls ? may_leave_fall(r, animation().info, rate) : may_leave_stagger(r, animation().info, rate);
+    const int32_t step = in.next<int32_t>(), action = in.next<int32_t>();
+    int32_t gives_way = gives_way_to({r.falls, step == 2, r.clip, r.frame}, action, animation().info, rate);
+    out(at, leaves), out(at + 4, gives_way);
+  }
+}
+void run_balance(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += 4) {
+    const Collider own{.action = in.next<int32_t>(), .strength = in.next<int32_t>(), .facing = in.next<float>()}, other{.action = in.next<int32_t>(), .strength = in.next<int32_t>(), .facing = in.next<float>()};
+    Collision met{.pushed = in.next<int32_t>() != 0};
+    met.towards_other = in.next<float>(), met.from_other = in.next<float>();
+    const Vec3 own_step = in.next<Vec3>(), other_step = in.next<Vec3>();
+    const auto before = in.next<int32_t>();
+    int32_t after = next_balance(before, own, other, met, own_step, other_step, in.next<float>());
+    Memory(b[1], true)(at, after);
+  }
+}
+void run_judge(Blocks b) {
+  Packed in(b[0]);
+  const ContactLimits limits = decode_contact_limits({b[2].data, b[2].size});
+  for (size_t at = 0; at < b[1].size; at += 4) {
+    const Collider own = next_collider(in), other = next_collider(in);
+    Collision met{.other = in.next<int32_t>(), .own_part = in.next<int32_t>()};
+    met.other_part = in.next<int32_t>(), met.shin_3 = in.next<int32_t>() != 0, met.shin_6 = in.next<int32_t>() != 0;
+    met.depth = in.next<float>(), met.place = in.next<Vec3>(), met.pushed = in.next<int32_t>() != 0;
+    for (float& v : met.bent) v = in.next<float>();
+    met.towards_other = in.next<float>(), met.from_other = in.next<float>();
+    ColliderPose pose{.size = in.next<float>()};
+    pose.head = in.next<float>(), pose.pelvis = in.next<float>();
+    Vec3 foot_3, foot_6;
+    foot_3.y = in.next<float>(), foot_3.z = in.next<float>(), foot_6.y = in.next<float>(), foot_6.z = in.next<float>();
+    for (float& v : pose.standing) v = in.next<float>();
+    foot_3.x = in.next<float>(), foot_6.x = in.next<float>();
+    pose.foot_3 = foot_3.y, pose.foot_6 = foot_6.y;
+    pose.foot_3_ahead = pes::math::turned(foot_3 - own.place, -1.0f * own.facing).z, pose.foot_6_ahead = pes::math::turned(foot_6 - own.place, -1.0f * own.facing).z;
+    int32_t result = collision_result(own, other, met, pose, limits, in.next<float>());
+    Memory(b[1], true)(at, result);
+  }
+}
 void run_stances(Blocks b) {
   Packed in(b[0]);
   for (size_t at = 0; at < b[1].size; at += 8) {
@@ -1238,7 +1364,15 @@ const std::map<std::string, Entry> kFunctions{
     {"shares", {2, run_shares}},
     {"pushes", {2, run_pushes}},
     {"stances", {2, run_stances}},
+    {"judge", {3, run_judge}},
+    {"reach", {2, run_reach}},
+    {"balance", {2, run_balance}},
+    {"stagger", {2, run_stagger}},
+    {"recovery", {2, run_recovery}},
+    {"upset", {2, run_upset}},
+    {"notice", {2, run_notice}},
     {"follow", {19, run_follow}},
+    {"contact_follow", {14, run_contact_follow}},
     {"dribble", {11, run_dribble}},
     {"kick_situation", {13, run_kick_situation}},
     {"kick_fit", {23, run_kick_fit}},

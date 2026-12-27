@@ -323,7 +323,7 @@ void DribbleRules::stepping() {
   }
   if (angle_of_clip != 0.0f && now < to && d.step != DribbleStep::stopping_ball && angle(d.goal_way, w.asked_way) < 22.5f && (w.pace != 2 || d.pace == 2) && !one_of(p.clip, {550, 587, 544, 548})) next = false;
 
-  if (now >= leave && !(p.clip >= 741 && p.clip <= 749) && !(p.clip >= 4023 && p.clip <= 4026)) adapt_clip_speed();
+  if (now >= leave && !(p.clip >= 741 && p.clip <= 749) && !(p.clip >= 4023 && p.clip <= 4026) && held_back()) return;
   const bool anew = wants_new_step();
   if (now >= out) {
     if (d.step == DribbleStep::stopping_ball || d.series == DribbleSeries::halt_and_face) d.looks = 3;

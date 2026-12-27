@@ -23,6 +23,8 @@ add_library(pes_game STATIC
   src/game/match/ball_reach.cpp
   src/game/match/body_push.cpp
   src/game/match/clip_times.cpp
+  src/game/match/contact_judge.cpp
+  src/game/match/contact_reach.cpp
   src/game/match/foot_contact.cpp
   src/game/match/goal_net.cpp
   src/game/match/ground_pass.cpp
@@ -51,6 +53,7 @@ add_library(pes_game STATIC
   src/game/match/player_body.cpp
   src/game/match/player_look.cpp
   src/game/match/player_command.cpp
+  src/game/match/player_contacts.cpp
   src/game/match/player_dribble.cpp
   src/game/match/player_dribble_clips.cpp
   src/game/match/player_dribble_run.cpp
@@ -59,6 +62,7 @@ add_library(pes_game STATIC
   src/game/match/player_frame.cpp
   src/game/match/player_frame_kick.cpp
   src/game/match/player_frame_skill.cpp
+  src/game/match/player_frame_stagger.cpp
   src/game/match/player_frame_trap.cpp
   src/game/match/player_kick.cpp
   src/game/match/player_move.cpp
@@ -70,6 +74,7 @@ add_library(pes_game STATIC
   src/game/match/player_pace.cpp
   src/game/match/player_skill.cpp
   src/game/match/player_skill_touch.cpp
+  src/game/match/player_step_on.cpp
   src/game/match/player_trap.cpp
   src/game/match/restart_aim.cpp
   src/game/match/restart_kicks.cpp
@@ -79,6 +84,8 @@ add_library(pes_game STATIC
   src/game/match/skill_fit.cpp
   src/game/match/skill_gestures.cpp
   src/game/match/skill_order.cpp
+  src/game/match/stagger_end.cpp
+  src/game/match/stagger_start.cpp
   src/game/match/through_pass.cpp
   src/game/match/trap.cpp
   src/game/match/trap_again.cpp

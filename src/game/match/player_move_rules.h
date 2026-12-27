@@ -47,7 +47,8 @@ float faster_when_small(float body);  // small players play their clips faster; 
 
 // The column of the clip table for a turn, and the nearest one of a row that has a clip. 0x1406EB100, 0x1406DE990
 int32_t turn_class(float turn);
-int32_t nearest_column(const anim::ClipChoices& choices, int32_t row, float side);
+int32_t closest_column(const anim::ClipChoices& choices, int32_t row, float side);  // of those with a clip, the one whose angle is closest (0x1406DE990)
+int32_t nearest_column(const anim::ClipChoices& choices, int32_t row, float side);  // the column of the side, or the closest one
 inline float column_angle(int32_t column) { return straight(column) ? 0.0f : static_cast<float>(column < 9 ? column : column - 1) * 22.5f - 180.0f; }  // 0x1406E6640
 
 // The nearest column of a row that has a clip, to both sides in turn; 9 without one. 0x1406EA840

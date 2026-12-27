@@ -1,0 +1,31 @@
+// What a player keeps of his contacts with others from frame to frame. No padding: parts of MatchState.
+#pragma once
+
+#include <array>
+#include <cstdint>
+
+#include "match/ball_path.h"
+#include "match/contact_reach.h"
+
+namespace pes::match {
+
+struct ContactMemory {
+  int32_t other = kNoPlayer;   // whom he met last. This and the next five stay until he meets the next one
+  int32_t pushed = 0;          // 1: in the last frame
+  float depth = 0;             // how deep the bodies were in each other, metres
+  Vec3 place;                  // between them
+  Vec3 shift;                  // what it moved him, metres; y is kept for the rules, he stays on the ground
+  float room = 0.25f;          // room_of
+  int32_t balance = kFullBalance;
+};
+static_assert(sizeof(ContactMemory) == 5 * sizeof(int32_t) + 2 * sizeof(Vec3));
+
+struct StaggerMemory {
+  int32_t step = 0;            // 1 he staggers or falls, 2 he goes on in prepared steps or gets up
+  int32_t by_player = 0;       // 0: the ball hit him
+  int32_t place = 0;           // Blow::place
+  std::array<int32_t, 2> by{kNoPlayer, kNoPlayer};  // who made him stagger the last time, and who brought him down
+};
+static_assert(sizeof(StaggerMemory) == 5 * sizeof(int32_t));
+
+}  // namespace pes::match

@@ -1,6 +1,7 @@
-// What a match needs from the game's files, and the smallest match there is: one player on an empty pitch with a ball.
+// What a match needs from the game's files, and the smallest match there is: one player with a ball, and an opponent if one is asked for.
 #pragma once
 
+#include <array>
 #include <map>
 #include <memory>
 #include <span>
@@ -9,6 +10,7 @@
 
 #include "anim/animation_data.h"
 #include "match/match_frame.h"
+#include "match/player_contacts.h"
 #include "match/player_frame.h"
 #include "vfs/vfs.h"
 
@@ -53,10 +55,11 @@ class Ground {
   AroundBall around;
 };
 
-// One player whom a user steers. Nobody else, no referee: a ball that leaves the pitch rolls on until somebody places it again.
+// One player whom a user steers, and perhaps an opponent. No referee: a ball that leaves the pitch rolls on until somebody places it again.
+// placeholder: the opponent decides nothing. He stands, or goes where `opponent` of frame() steers him, until the computer players come (slice D).
 class Practice {
  public:
-  static constexpr int kPlayer = 7;
+  static constexpr int kPlayer = 7, kOpponent = 18;
   static constexpr float kRate = 54.0f;   // frames per second, as in every match seen so far
 
   Practice(const std::string& data_dir, const PlayerTraits& traits, uint32_t seed);
@@ -64,14 +67,17 @@ class Practice {
   Practice& operator=(const Practice&) = delete;
 
   void place_player(const Vec3& place, float facing);   // standing
+  void place_opponent(const Vec3& place, float facing, const PlayerTraits& traits);
   void place_ball(const Vec3& place, bool his = false);
-  PlayerFrame frame(const Pad& pad, PlayerOrder* order = nullptr);
+  PlayerFrame frame(const Pad& pad, PlayerOrder* order = nullptr, const Pad& opponent = {});
   const MatchState& state() const { return *state_; }
   void restore(const MatchState& state) { *state_ = state; }
   const Ground& ground() const { return ground_; }
 
  private:
-  const PlayerTraits traits_;
+  void place(int player, const Vec3& place, float facing);
+
+  std::array<PlayerTraits, kPlayers> traits_;
   vfs::Vfs files_;
   const Tuning player_tuning_, match_tuning_;
   const anim::AnimationData animation_;
@@ -81,10 +87,13 @@ class Practice {
   const SkillConstants skills_;
   const SkillGestures gestures_;
   const KickTuning kicking_;
+  const ContactLimits contacts_;
   Ground ground_;
   const PlayerSetting setting_;
   const MoveMatch match_;                 // what never changes; the frame is the state's
   const std::unique_ptr<MatchState> state_;
+  const std::unique_ptr<MatchState> published_;  // as everybody sees it during a frame
+  bool opponent_ = false;
 };
 
 }  // namespace pes::platform

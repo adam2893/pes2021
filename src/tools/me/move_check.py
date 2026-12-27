@@ -222,6 +222,7 @@ class Makers:
         c, r = self.c, self.r
         c.made = {'energy': self.some(100, 60, 19, 3), 'short': self.some(100, 60, 19, 8, 0), 'elapsed': r.randrange(0, 90), 'may_run': r.random() < 0.3, 'takes': r.random() < 0.2,
                   'covers': self.some(i, 255) if i < 22 else 255, 'team_frames': self.some(0, 100, 500), 'wet': r.random() < 0.3, 'staged': r.random() < 0.05, 'gets_pass': r.random() < 0.3, 'number': self.some(115894, *[7] * 15)}
+        self.put(self.a + 15128, 'f', random.Random(str(c.made)).uniform(0.86, 1.13))   # his size, 155 to 203 cm; from its own numbers, so that the other values of a seed stay as they were
         now = c.i(c.info + 4504)
         self.put(c.info + 4460, 'i', self.some(1, 1, 1, 1, 1, 2, 3))
         self.put(c.info + 4516, 'i', self.some(5, 100, 400))

@@ -23,6 +23,7 @@ Trunk trunk_at(const anim::Joint& belly, float size, const Vec3& place, float fa
 struct Overlap {
   float depth = 0;  // metres
   Vec3 away;        // from the other one, length 1
+  Vec3 place;       // in the middle between the two lines of the trunks
 };
 std::optional<Overlap> overlap(const Trunk& own, const Trunk& other);
 

@@ -6,12 +6,16 @@
 // touch. The original also lets the feet touch the ball by themselves, before or after that frame; not ported.
 #pragma once
 
+#include <array>
+#include <optional>
+
 #include "match/kick_buttons.h"
 #include "match/kick_choice.h"
 #include "match/match_state.h"
 #include "match/player_command.h"
 #include "match/player_skill.h"
 #include "match/player_trap.h"
+#include "match/stagger_start.h"
 
 namespace pes::match {
 
@@ -27,6 +31,7 @@ struct PlayerSetting {
   const KickTuning& kicking;
   KickGauge gauge;
   const SkillGestures& gestures;
+  const ContactLimits& contacts;
 };
 
 // A player as his data and condition have him in this frame.
@@ -43,6 +48,7 @@ struct PlayerTraits {
   uint8_t usual_dribbling = 0, usual_possession = 0;  // these three: TrapView
   bool trickster = false;
   uint8_t alertness = 40;       // LooseBall
+  uint8_t balance = 40;         // ability 41 (name from its use, probable)
   int32_t skill_controls = -1;  // SkillView::controls
 };
 
@@ -53,17 +59,31 @@ struct PlayerFrame {
 };
 
 // Moves the player as `order` asks, with or without the ball. `match`: the state of play and the pitch; what concerns the ball is taken from the state.
-PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& order, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting);
+// `hit`: another player makes him stagger or fall (PlayerContacts::judge); then the rest of the order waits, if his action lets that happen.
+PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& order, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting,
+                              const StaggerSituation* hit = nullptr);
 
 // What every touch that keeps the ball leaves (0x1406E47A0): whose it is, and the foot drawn anew, which takes two random numbers.
 void keep_ball(MatchState& state, const MoveSituation& s, const PlayerTraits& traits, int32_t touch_kind);
 
+// While the players act one after the other, everybody sees the others as the last frame left them: what one has done waits here until all have acted.
+class PlayersInTurn {
+ public:
+  explicit PlayersInTurn(MatchState& state) : state_(state) {}
+  void acted(int player, const MatchState& published);  // after each player's frame
+  void all_acted();
+ private:
+  struct Done { PlayerMovement motion; PlayerBody body; PlayerAction action; };
+  MatchState& state_;
+  std::array<std::optional<Done>, kPlayers> done_;
+};
+
 // The same as move_player_frame for a player who is given a command, by a user or by the computer; `order` receives what `order_from` makes of it.
 PlayerFrame command_player_frame(MatchState& state, int player, const PlayerCommand& command, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting,
-                                 PlayerOrder* order = nullptr);
+                                 PlayerOrder* order = nullptr, const StaggerSituation* hit = nullptr);
 
 // The same for a player whom a user steers with a controller.
 PlayerFrame steer_player_frame(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting,
-                               PlayerOrder* order = nullptr);
+                               PlayerOrder* order = nullptr, const StaggerSituation* hit = nullptr);
 
 }  // namespace pes::match

@@ -14,8 +14,8 @@ namespace {
 constexpr float kUnitsPerMetre = 128.0f;
 constexpr size_t kMotion = 0x90;
 constexpr int kTurnChannel = 0, kWayChannel = 1, kHipsChannel = 3;  // the same in every clip of the game (body_skel.frig)
-constexpr std::array<int, kBones> kBoneChannels{2, 4, 6, 7, -1, 10, 11, -1, 13, 14, 15, -1};
-constexpr size_t kHips = 0, kLeftFoot = 4, kRightFoot = 7, kBelly = 8, kHead = 11;
+constexpr std::array<int, kBones> kBoneChannels{2, 4, 6, 7, -1, 10, 11, -1, 13, 14, 15, -1, 17, 19, 20, -1, 22, 24, 25, -1};
+constexpr size_t kHips = 0, kLeftFoot = 4, kRightFoot = 7, kBelly = 8, kHead = 11, kLeftHand = 15, kRightHand = 19;
 constexpr Point kTrunkForward{0, -0.083f, 0.997f};  // of the waist joint at rest, from recorded joints
 
 float half(uint16_t h) {
@@ -144,7 +144,8 @@ Stance Clip::stance_at(float frame, const Skeleton& skeleton) const {
     const Rotation r = rotation_at(bones[bone], frame);
     return r.w < 0 ? Rotation{-r.x, -r.y, -r.z, -r.w} : r;
   };
-  return {places[kLeftFoot], places[kRightFoot], places[kHead], {places[kHips], own(kHips), own(kBelly)}};
+  return {places[kLeftFoot], places[kRightFoot], places[kHead], places[kHips + 1], places[kBelly], places[kBelly + 1], places[kLeftFoot - 1], places[kRightFoot - 1],
+          places[kLeftHand], places[kRightHand], {places[kHips], own(kHips), own(kBelly)}};
 }
 
 Joint belly_of(const Spine& spine, const Skeleton& skeleton) {

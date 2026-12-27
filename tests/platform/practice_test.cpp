@@ -1,6 +1,7 @@
 // The match with a steered player is one state (criterion B-10 of docs/me/slice-b.md): put back in the middle of a dribble, a trap, a kick or a skill move,
 // it goes on bit for bit, whatever was played in between. The scenes are the examples in docs/me. Needs PES_DATA (the game's Data folder); 77 without it.
 #include <array>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
@@ -53,12 +54,58 @@ void scene(const std::string& data, const std::string& name) {
   changed->motion[Practice::kPlayer].position.x += 1e-5f;   // the check can fail
   CHECK(checksum(*changed) != checksum(first.state()));
 }
+
+// An opponent (a placeholder, steered like the player) runs into him. The bodies push each other apart. If he has the ball, one of them loses his balance and is on his
+// feet again at the end; without a ball two runners only push (a rule of the original). The scene goes on bit for bit after it was put back in the middle of the contact.
+void meeting(const std::string& data, float from, bool fast, bool with_ball) {
+  const Controlled c;
+  Practice first(data, c.traits, c.seed), second(data, c.traits, c.seed);
+  const auto place = [&](Practice& p) {
+    p.place_player({}, 0);
+    Vec3 there;
+    go(there, from, 6.0f);
+    p.place_opponent(there, from + 180.0f, c.traits);
+    p.place_ball({0, 0.11f, 0.4f}, with_ball);
+  };
+  place(first), place(second);
+  auto snapshot = std::make_unique<MatchState>();
+  int touching = 0, equal = 0, off_feet = 0, uneven = 0;
+  bool one_falls = false;
+  constexpr int kFrames = 400, kRunUntil = 120;
+  for (int frame = 0; frame < kFrames; ++frame) {
+    const MatchState& s = first.state();
+    const float run = frame < kRunUntil ? 1.0f : 0.0f;
+    const auto pad = [&](int from_player, int to_player) {
+      const float way = direction(s.motion[static_cast<size_t>(from_player)].position, s.motion[static_cast<size_t>(to_player)].position);
+      return Pad{fast ? static_cast<uint32_t>(Pad::sprint) : 0u, {Stick{way, run}, Stick{}}};
+    };
+    const Pad mine = pad(Practice::kPlayer, Practice::kOpponent), his = pad(Practice::kOpponent, Practice::kPlayer);
+    if (const auto& met = s.contacts[Practice::kPlayer]; met.pushed != 0 && touching == 3) {
+      *snapshot = second.state();
+      for (int i = 0; i < kAstray; ++i) second.frame(his, nullptr, mine);
+      CHECK(checksum(second.state()) != checksum(*snapshot));
+      second.restore(*snapshot);
+    }
+    first.frame(mine, nullptr, his), second.frame(mine, nullptr, his);
+    equal += checksum(first.state()) == checksum(second.state());
+    const auto &a = s.contacts[Practice::kPlayer], &b = s.contacts[Practice::kOpponent];
+    touching += a.pushed, uneven += a.pushed != b.pushed || (a.pushed != 0 && std::fabs(a.depth - b.depth) > 1e-5f);
+    const auto down = [&](int player) { const int32_t kind = s.actions[static_cast<size_t>(player)].kind; return one_falls |= kind == 17, kind == 16 || kind == 17; };
+    const bool he = down(Practice::kPlayer), other = down(Practice::kOpponent);
+    off_feet += he || other;
+    if (frame == kFrames - 1) CHECK(!he && !other);
+  }
+  std::printf("meeting from %.0f degrees, %s, %s: %d frames equal, bodies touch in %d, somebody is off his feet in %d%s\n", from, fast ? "sprinting" : "running", with_ball ? "with the ball" : "no ball", equal, touching, off_feet, one_falls ? ", one falls" : "");
+  CHECK(equal == kFrames && touching > 3 && uneven == 0 && (off_feet > 20) == with_ball);
+}
 }  // namespace
 
 int main() {
   const char* data = std::getenv("PES_DATA");
   if (data == nullptr) return std::puts("skipped: PES_DATA is not set"), 77;
   for (const char* name : {"control", "dribble", "trap", "shoot", "skill"}) scene(data, name);
+  for (const bool with_ball : {false, true}) meeting(data, 0, false, with_ball), meeting(data, 0, true, with_ball);
+  meeting(data, 90, true, false);
   std::printf("practice: %s\n", fails ? "FAILED" : "passed");
   return fails != 0;
 }

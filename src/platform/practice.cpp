@@ -44,22 +44,34 @@ vfs::Vfs mounted(const std::string& data_dir) {
 }  // namespace
 
 Practice::Practice(const std::string& data_dir, const PlayerTraits& traits, uint32_t seed)
-    : traits_(traits), files_(mounted(data_dir)), player_tuning_(files_, "constant_player"), match_tuning_(files_, "constant_match"),
+    : files_(mounted(data_dir)), player_tuning_(files_, "constant_player"), match_tuning_(files_, "constant_match"),
       animation_(anim::load_animation_data(files_, read_clip_names(data_dir + "/../PES2021.exe"))), moving_(decode_move_constants(player_tuning_["freemove.o"])),
       dribbling_(decode_dribble_constants(player_tuning_["dribble.o"])), trapping_(decode_trap_constants(player_tuning_["trap.o"])),
       skills_(decode_skill_constants(player_tuning_["feint.o"], player_tuning_["dribble.o"])),
       gestures_(decode_skill_gestures(match_tuning_["feintCommand.o"], kRate)), kicking_(kick_tuning(match_tuning_, player_tuning_)),
-      ground_(files_, match_tuning_, kPitch), setting_{animation_, moving_, dribbling_, trapping_, skills_, ground_.ball, ground_.stadium.world, kicking_, decode_kick_gauge(match_tuning_["pes15Test.o"]), gestures_},
-      match_{.pitch = kPitch, .rate = kRate}, state_(std::make_unique<MatchState>()) {
-  state_->random[kPlayer] = MatchRandom{seed};
+      contacts_(decode_contact_limits(player_tuning_["contact.o"])),
+      ground_(files_, match_tuning_, kPitch), setting_{animation_, moving_, dribbling_, trapping_, skills_, ground_.ball, ground_.stadium.world, kicking_, decode_kick_gauge(match_tuning_["pes15Test.o"]), gestures_, contacts_},
+      match_{.pitch = kPitch, .rate = kRate}, state_(std::make_unique<MatchState>()), published_(std::make_unique<MatchState>()) {
+  traits_[kPlayer] = traits;
+  state_->random[kPlayer] = MatchRandom{seed}, state_->random[kOpponent] = MatchRandom{seed + 1};
 }
 
-void Practice::place_player(const Vec3& place, float facing) {
-  PlayerMovement& motion = state_->motion[kPlayer] = {};
-  state_->bodies[kPlayer] = {}, state_->actions[kPlayer] = {}, state_->commands[kPlayer] = {};
+void Practice::place(int player, const Vec3& place, float facing) {
+  const size_t i = static_cast<size_t>(player);
+  PlayerMovement& motion = state_->motion[i] = {};
+  state_->bodies[i] = {}, state_->actions[i] = {}, state_->commands[i] = {}, state_->contacts[i] = {};
   motion.position = motion.position_before = place, motion.facing = motion.body_facing = motion.way = facing;
   motion.state = MoveState::standing;
+}
+
+void Practice::place_player(const Vec3& where, float facing) {
+  place(kPlayer, where, facing);
   state_->users = {};
+}
+
+void Practice::place_opponent(const Vec3& where, float facing, const PlayerTraits& traits) {
+  traits_[kOpponent] = traits, opponent_ = true;
+  place(kOpponent, where, facing);
 }
 
 void Practice::place_ball(const Vec3& place, bool his) {
@@ -68,13 +80,29 @@ void Practice::place_ball(const Vec3& place, bool his) {
   ground_.place_ball(*state_, place);
 }
 
-PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order) {
+PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad& opponent) {
   begin_frame(*state_);
   MoveMatch match = match_;
   match.frame = static_cast<int32_t>(state_->frame);
-  const PlayerFrame played = steer_player_frame(*state_, kPlayer, pad, traits_, match, setting_, order);
-  const PlayerMovement& motion = state_->motion[kPlayer];
-  ground_.around.players[kPlayer] = {.may_touch = true, .x = motion.position.x, .z = motion.position.z, .height = traits_.height / 100.0f, .action = static_cast<uint8_t>(state_->actions[kPlayer].kind)};
+  *published_ = *state_;
+  const PlayerContacts contacts(*published_, traits_, match, setting_);
+  PlayersInTurn turns(*state_);
+  PlayerFrame played;
+  for (const int player : {kPlayer, kOpponent}) {
+    if (player == kOpponent && !opponent_) continue;
+    const size_t i = static_cast<size_t>(player);
+    const std::optional<StaggerSituation> hit = contacts.judge(player);
+    const PlayerFrame out = steer_player_frame(*state_, player, player == kPlayer ? pad : opponent, traits_[i], match, setting_, player == kPlayer ? order : nullptr, hit ? &*hit : nullptr);
+    if (player == kPlayer) played = out;
+    turns.acted(player, *published_);
+  }
+  turns.all_acted();
+  contacts.push(*state_);
+  for (const int player : {kPlayer, kOpponent}) {
+    const size_t i = static_cast<size_t>(player);
+    const PlayerMovement& motion = state_->motion[i];
+    ground_.around.players[i] = {.may_touch = player == kPlayer || opponent_, .x = motion.position.x, .z = motion.position.z, .height = traits_[i].height / 100.0f, .action = static_cast<uint8_t>(state_->actions[i].kind)};
+  }
   finish_ball_frame(*state_, ground_.stadium, ground_.around);
   return played;
 }

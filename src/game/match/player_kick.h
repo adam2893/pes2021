@@ -107,6 +107,8 @@ int32_t end_kick(KickMemory& memory, const PlayerMovement& motion, const KickAro
 bool may_leave_kick(const KickMemory& memory, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate);
 // The same for a skill move, which can also come out of the swing: a movement that only looks like a kick lets go until 6/60 s before its touch. 0x140724820
 bool may_leave_kick_for_skill(const KickMemory& memory, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate);
+// Whether a stagger or a fall may interrupt it. shields: ContactStance::shields. 0x140724820
+bool may_stagger_in_kick(const KickMemory& memory, int32_t clip, bool shields);
 // What the movement tells the shot.
 ShotStyle shot_style(const KickMemory& memory, int32_t action);  // 0x140723990
 

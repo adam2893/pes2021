@@ -117,6 +117,7 @@ struct PlayerOrder {
   bool close = false;  // keeps the ball close (probable)
   int32_t manner = 0;  // DribbleOrder::manner
   bool chases = false; // DribbleOrder::chases
+  bool covers = false; // the one his team's plan names to cover (its entry 58); the computer's own, until then nobody covers
   std::optional<KickOrder> kick;  // comes first; the rest counts while he cannot kick yet
   std::optional<SkillOrder> skill;  // comes next; asked for in this frame only
   std::optional<TrapOrder> trap;  // he takes the ball as soon as he can, and this is what he wants from it; also while he does it

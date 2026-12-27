@@ -142,3 +142,5 @@ Parts that stand in for something not yet reconstructed (guide 18.15). They are 
 | PH-2 | The view of the match engine's demonstration: a pitch from above, plain shapes, no body and no animation | a picture of the match | the renderer; the view itself stays as a test view |
 | PH-3 | Nobody else is on the pitch in the demonstration: no opponent, team mate, goalkeeper or referee; a ball that goes out rolls on until it is called back | the other players and the rules | match engine: C (opponent, goalkeeper), D (teams), E (rules) |
 | PH-4 | What a player looks at, and what his steps keep in view, is always the ball | two decisions (0x1409F4D40, 0x140515610) | match engine, D |
+| PH-5 | The opponent of the contact scenes has no mind of his own: he is steered or runs on | the decisions of a defender | match engine, C4 for one defender, D for all |
+| PH-6 | "Who of his team goes for the ball" is the nearest one; nobody covers | the team's plan (entries 58 and 120 of its data) | match engine, D |

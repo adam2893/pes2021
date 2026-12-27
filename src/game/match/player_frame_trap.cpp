@@ -34,6 +34,8 @@ Vec3 corrected(int32_t clip) {
   }
 }
 
+}  // namespace
+
 // TrapView::gait of a player who moves. 0x1406D8BF0, table 0x14344E1F0
 uint8_t gait_of(const PlayerMovement& motion, float kmh) {
   static constexpr std::array<uint8_t, 24> kGaits{1, 1, 1, 3, 4, 4, 5, 2, 5, 3, 3, 2, 3, 3, 3, 3, 4, 1, 3, 4, 1, 1, 4, 1};
@@ -41,8 +43,6 @@ uint8_t gait_of(const PlayerMovement& motion, float kmh) {
   if (motion.state == MoveState::standing && motion.memory.limit > motion.memory.time) return 4;
   return kGaits.at(static_cast<size_t>(motion.state));
 }
-
-}  // namespace
 
 TrapFrame::TrapFrame(MatchState& state, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting)
     : state_(state), traits_(traits), s_(around), setting_(setting), performer_{setting.animation, traits.runner.body, around.match.rate},

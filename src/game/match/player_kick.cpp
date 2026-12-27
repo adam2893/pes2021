@@ -7,6 +7,7 @@
 #include "match/kick_choice.h"
 #include "match/kick_clip_rules.h"
 #include "match/player_move_rules.h"
+#include "match/player_step_on.h"
 #include "math/ramp.h"
 
 #pragma STDC FP_CONTRACT OFF
@@ -19,7 +20,6 @@ using math::ramp_up;
 constexpr int32_t kNoRunUp = 4389;       // KickFit::run_up_clip
 
 bool header(int32_t type) { return kick_type(type).technique <= 1; }
-float sign(float v) { return v >= 0.0f ? 1.0f : -1.0f; }
 
 class Kicking {
  public:
@@ -70,8 +70,9 @@ class Kicking {
   void go_on();                           // 0x14071B350
   void meet_ball();
   int32_t may_go_from(int32_t leave, int32_t out) const;  // 0x14071CAC0
-  bool step_on();                         // 0x1406DEED0
-  void stepping_on();                     // 0x1406DE380
+  StepOn steps() const { return {s, p, around.next, around.clip_seconds, around.clip_speed, view.help.by_user}; }
+  bool step_on();
+  void stepping_on();
   int32_t clip() const;
 };
 
@@ -500,7 +501,7 @@ bool Kicking::accept(const KickOrder& asked_for) {
 
 // From this frame on he may leave the movement: a run goes on to the clip's end when it leads where he wants to go anyway.
 int32_t Kicking::may_go_from(int32_t leave, int32_t out) const {
-  if (s.match.phase == 2) return out;
+  if (s.match.phase == 2 || s.match.ball_dead) return out;
   // Not included: a shot of his that somebody else has touched within the last 8/60 s counts as well.
   if (s.action == kShot && s.match.touch_player == s.player && s.match.touch_kind == 5 && kmh_from(length(s.ball.step(0, rate())), rate()) >= 35.0f) return out;
   if (!k.in_run || !one_of(around.work, {0, 1, 17}) || around.next.speed == 4) return leave;
@@ -520,7 +521,8 @@ void Kicking::go_on() {
   }
   const auto cancels = animation.info.cancels.of(p.clip);
   const auto follows = animation.info.follows.of(p.clip);
-  if (around.next.speed != 0 && s.match.phase != 2) {
+  // Not included: he does not step on either while the ball rests with somebody (0x140A53F90; a restart or a goalkeeper, probable).
+  if (around.next.speed != 0 && s.match.phase != 2 && !s.match.ball_dead) {
     std::optional<int32_t> steps_at;
     if (header(k.type)) {
       if (cancels.size() >= 2) steps_at = frame_of(cancels[0].frame);
@@ -548,59 +550,16 @@ void Kicking::meet_ball() {
 }
 
 bool Kicking::step_on() {
-  const int32_t stride = animation.info.follows.at(p.clip).stride;
-  if (stride < 2 || stride > 4) return false;
-  Vec3 target = around.next.target;
-  const Vec3 ball = ball_in(frames(20));
-  float near = 1.5f;
-  if (!view.help.by_user && s.match.ball_owner == s.player && level(p.position, ball) < 5.0f) {
-    target = ball;
-    if (level(p.position, ball_in(frames(60))) > 1.5f) near = 0.75f;
-  }
-  bool to_ball = false;
-  if (around.next.look_elsewhere && !around.next.steers_back && around.next.speed != 4 && std::fabs(turn_between(direction(p.position, target), direction(p.position, ball))) > 67.5f)
-    to_ball = true, target = ball;
-  const int32_t row = (near > level(p.position, target) || to_ball ? 2325 : 2328) + stride - 2;
-  const float way = direction(p.position, target);
-  const anim::Choice next = animation.choices.at(row, nearest_column(animation.choices, row, math::turn(p.facing, way)));
-  result.way = way;
-  result.clip = ClipStart{.clip = next.clip, .mirrored = next.mirrored, .fade = 0.3f};
-  const Vec3 step = last_step();
-  result.glide = {.to = p.position + step, .frames = 1, .first = step, .last = step, .slide = frames(6), .drag = 0.9f, .settle = frames(6)};
-  return true;
+  const std::optional<float> way = steps().begin(result, 0.3f, 1.0f);
+  if (way) result.way = way;
+  return way.has_value();
 }
 
 void Kicking::stepping_on() {
-  const auto short_steps = [&] { return one_of(p.clip, {2981, 2982, 2983, 2987, 2988, 2989, 2993, 2994, 2995}); };  // 0x1406DEE50
-  const int32_t now = played();
-  if (now >= frame_of(animation.info.ends.at(p.clip).blend_out)) {
-    leave_for(2);
-    result.speed_class = short_steps() ? 0 : 3;
-    return;
-  }
-  const Vec3& target = around.next.target;
-  const float off = math::turn(p.facing, direction(p.position, target)), wide = std::fabs(off);
-  const float most = ramp_up(level(p.position, target), 1.0f, 3.0f) * 45.0f + 67.5f;
-  if (const auto turns = animation.info.turns.of(p.clip); !turns.empty()) {
-    const int32_t from = frame_of(turns[0].from), to = frame_of(turns[0].to);
-    const float by = static_cast<float>(turns[0].angle) * (p.mirrored ? -1.0f : 1.0f);
-    if (passes(from + 1)) {
-      const float rest = math::turn(p.facing, p.way);
-      spin(p.way, to - from, std::fabs(by) > 90.0f && sign(by) != sign(rest) && std::fabs(rest) > 90.0f);
-    }
-    if (now >= to && wide > 2.8125f && most > wide) result.facing = p.facing + limited(off, -180.0f / rate(), 180.0f / rate());
-  }
-  const auto cancels = animation.info.cancels.of(p.clip);
-  if (cancels.empty()) return;
-  if (now < frame_of(cancels[s.match.phase != 1 && cancels.size() > 1 ? 1 : 0].frame)) return;
-  const bool low = head_below(6);
-  if (s.match.phase != 1 && low) return;
-  if (level_squared(target, {}) > 0.0f && level_squared(target, p.position) > 0.0f && short_steps()) {
-    leave_for(2);
-    result.speed_class = 0;
-  } else if (wide >= most || (around.next.look_elsewhere && !around.next.steers_back && std::fabs(math::turn(p.facing, direction(p.position, around.next.look_at))) > 45.0f && !low)) {
-    leave_for(2);
-  }
+  const StepOn::End end = steps().go_on(result);
+  if (!end.now) return;
+  leave_for(2);
+  if (end.speed_class) result.speed_class = end.speed_class;
 }
 }  // namespace
 
@@ -661,6 +620,15 @@ bool may_leave_kick_for_skill(const KickMemory& k, const anim::AnimationData& an
   const int32_t touch = frame_of(animation.info.touches.at(clip).frame);
   const bool in_air = !jumps.empty() && frame_of(jumps.front().from) < touch && touch < frame_of(jumps.front().to);
   return height < 2 && !in_air && frame_of(animation.info.cancels.at(clip).frame) > 0 && touch - clip_frames >= frames_of(6.0f, rate);
+}
+
+bool may_stagger_in_kick(const KickMemory& k, int32_t clip, bool shields) {
+  if (k.step == KickStep::running_up || k.step == KickStep::looking_again) return true;
+  const int32_t type = k.type < 0 ? 39 : k.type, height = k.type < 0 ? 0 : k.height, technique = kick_type(type).technique;
+  if (one_of(clip, {1808, 1810, 1814, 1819, 1821, 1833, 1865}) || type == 26 || (type == 18 && height <= 5)) return false;
+  if (technique == 7 ? clip != 2393 : one_of(technique, {1, 5, 6})) return false;
+  if (type == 73 || type == 124 || (type >= 135 && type <= 137)) return false;
+  return technique <= 1 || !shields;
 }
 
 ShotStyle shot_style(const KickMemory& k, int32_t action) {

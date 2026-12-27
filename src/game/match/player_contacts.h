@@ -1,0 +1,49 @@
+// The players of a match meet: who is pushed how far, and who staggers or falls from it.
+// Source: PES2021.exe 1.01.00, 0x140933AD0 with 0x140844CB0 (asked before the players act), 0x1406F9B70 (balance), 0x1408C48C0 (the push after they have moved).
+// A frame: everybody is judged by the contact that the last frame left and acts; then the bodies that overlap in their new poses push each other.
+// fidelity: the rules as their headers say. Behavioural here: how far the joints are carried off counts as the push itself (the original's physics adds up to
+// half of it in the frames after the first). Not ported: legs and arms that touch another player's body (0x1408C3D10), so only bodies meet;
+// a ball that hits a player (0x140843E60); referee, goal frame and boards.
+#pragma once
+
+#include <optional>
+#include <span>
+
+#include "match/player_frame.h"
+#include "match/stagger_start.h"
+
+namespace pes::match {
+
+class PlayerContacts {
+ public:
+  // `published`: a copy of the state before anybody acts in this frame.
+  PlayerContacts(const MatchState& published, std::span<const PlayerTraits, kPlayers> traits, const MoveMatch& match, const PlayerSetting& setting)
+      : state_(published), traits_(traits), match_(match), setting_(setting) {}
+
+  // What the last contact does to him; for move_player_frame. What only his own rules know (gait, fade) is filled in there.
+  std::optional<StaggerSituation> judge(int player) const;
+  // After everybody has moved.
+  void push(MatchState& state) const;
+
+ private:
+  bool plays(size_t player) const { return state_.bodies[player].now.clip >= 0; }
+  Vec3 step(size_t player) const { return state_.motion[player].position - state_.motion[player].position_before; }
+  Vec3 joint(size_t player, const Vec3& in_body) const;
+  int32_t frame(size_t player) const;
+  Collider collider(size_t player) const;
+  Collision collision(size_t player) const;
+  Reach reach(size_t player, size_t other) const;
+  ContactStance stance(const MatchState& state, size_t player) const;
+  BodyInContact body(size_t player) const;
+  bool nearest_to_ball(size_t player) const;
+
+  const MatchState& state_;
+  std::span<const PlayerTraits, kPlayers> traits_;
+  const MoveMatch& match_;
+  const PlayerSetting& setting_;
+};
+
+// Mark 2 of an action's state: he lies or crouches (0x1406F6CE0).
+bool near_ground(const PlayerMovement& motion, const PlayerBody& body, float size);
+
+}  // namespace pes::match

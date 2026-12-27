@@ -84,7 +84,8 @@ std::optional<Overlap> overlap(const Trunk& own, const Trunk& other) {
   const Vec3 way = plus(plus(between, s, a), -t, b);
   const float distance = std::sqrt(dot(way, way)), depth = 2 * kTrunkRadius - distance;
   if (depth <= 0 || distance == 0) return {};
-  return Overlap{depth, scaled(way, 1 / distance)};
+  const Vec3 nearest = plus(own.middle, s, a);
+  return Overlap{depth, scaled(way, 1 / distance), plus(nearest, -0.5f, way)};
 }
 
 Footing footing_of(const ContactStance& s, float rate) {

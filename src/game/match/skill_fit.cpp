@@ -27,7 +27,7 @@ SkillPace SkillRules::carried(int32_t trick, SkillPace at, float slack) const {
   if (const int32_t clip = clip_at(static_cast<int32_t>(at)); clip < 0 || !animation.info.ends.at(clip).derived) return at;
   for (int32_t of = static_cast<int32_t>(at); of > 0; --of) {
     const int32_t clip = clip_at(of);
-    const Vec3 way = whole_way(animation, clip, false, body());
+    const Vec3 way = whole_way(animation, clip, false, 1.0f);   // his size does not count here, in the original either
     const int32_t end = anim::match_frames(animation.info.ends.at(clip).blend_out, 1.0f, rate());
     if (level(p.position, ball_in(end)) + slack > std::sqrt(way.z * way.z + way.x * way.x)) return static_cast<SkillPace>(of);
   }
@@ -40,7 +40,7 @@ int32_t SkillRules::scissors_row(int32_t trick, SkillPace at, size_t side) const
   size_t step = kmh > 2.5f && at != SkillPace::standing ? kmh > 5.0f ? kmh > 11.0f ? 3 : 2 : 1 : 0;
   for (; step > 0; --step) {   // not one that carries him past the ball
     const int32_t clip = animation.choices.at(rows[side + 2 * step], 9).clip;
-    const Vec3 way = whole_way(animation, clip, false, body());
+    const Vec3 way = whole_way(animation, clip, false, 1.0f);
     const int32_t end = anim::match_frames(animation.info.ends.at(clip).blend_out, 1.0f, rate());
     if (level(ball_in(end), ball_in(1)) > std::sqrt(way.z * way.z + way.x * way.x)) break;
   }

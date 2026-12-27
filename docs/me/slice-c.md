@@ -1,6 +1,6 @@
 # Slice C: an opponent and a goalkeeper (contacts of M3, M6, tackles of M8)
 
-Draft of 2026-12-27, written while the last checks of slice B ran. Track C. Goal: one player against one defender, and a goalkeeper in goal, in portable code. Ported so far: the overlap of two trunks and the push (`src/game/match/body_push.*`, branch `worktree-me-slice-c`). Sizes and hours: `roadmap.md`, "Slices C to E in steps, with hours".
+Draft of 2026-12-27, written while the last checks of slice B ran. Track C. Goal: one player against one defender, and a goalkeeper in goal, in portable code. Ported so far, on branch `worktree-me-slice-c`: the overlap of two trunks and the push, who staggers or falls and how, and what follows until he is on his feet again ("What is ported of C1"). Sizes and hours: `roadmap.md`, "Slices C to E in steps, with hours".
 
 ## What slice B taught for the order of work
 
@@ -14,7 +14,8 @@ Most of the last differences of slice B were decisions of the computer that act 
 
 Scene: image s5, player 5 dribbles, opponent 21 comes from the side.
 
-- **The push** is 0x1408C48C0, late in a player's step, after his own movement and before his place is published. Its parts: fixed things such as goals, nets and boards (0x1408C2760), other players (0x1408C31C0), contacts of his limbs (0x1408C3D10). **Confirmed** by reading.
+- **Order of a frame:** the records of the last frame are copied; everybody is judged by them; everybody acts and is posed; the physics finds the overlaps of the new poses; everybody is pushed; places are published.
+- **The push** is 0x1408C48C0, after all players' own movement and before their places are published. Its parts: fixed things such as goals, nets and boards (0x1408C2760), other players (0x1408C31C0), contacts of his limbs (0x1408C3D10). **Confirmed** by reading.
 - The physics engine only finds overlaps. **The trunk of each player is one capsule** at one joint. A push follows when two trunks overlap by more than a limit; limbs against a trunk set marks and do not push. **Confirmed** for the frames seen: overlap 0.29 m gave no push, 0.355 m gave 2.9 cm to each of the two.
 - **Who gives way** (0x140A6D670): a table of seven by seven states; where it has no answer, a share is computed from both players' Physical Contact, their speeds between 5 and 13.5 km/h, and marks of their actions. (A further rule, for one player close behind the other, has two conditions that exclude each other; it never counts.) When one of the two owns the ball, the
   share is the other's strength divided by the sum of both strengths. **Confirmed**: the port gives the same bits in 3,000 made-up pairs.
@@ -33,6 +34,51 @@ of the scene all ten records of the two trunks agree within 0.1 mm (`ov.py`). **
 10 mm to the side or ahead, never in height. The cause of that shift is not known (probably one of the engine's layers for the lower body). Where he turns to see something the direction is off by up to 4.9 degrees, as slice B measured. This is **behavioural**; C-1 is not met yet in changes of clip. The arms and legs are capsules of the same kind (radius 4.75 to 9.5 cm).
 
 **What this means for the port:** the general physics engine is not needed for contacts between players, only this small calculation and the place of the belly's joint.
+
+## What is ported of C1
+
+| Part | Original | Port | Fidelity | Made-up cases compared, 0 different |
+|---|---|---|---|---|
+| who gives way, how far | 0x140A6D670, 0x1408C31C0, 0x1408C48C0 | `body_push` | exact | 3,000 and 1,649 |
+| how firmly he stands, how much room he takes | 0x1406F6CE0 | `body_push` (`footing_of`, `room_of`) | exact | 2,419 rows of seven scenes |
+| does he notice a collision; nothing, stagger or fall: by the depth, the closing speed and nine rules that cancel it | 0x1408440F0, 0x140842D20 | `contact_judge` | exact | 46,500, of them 17,500 for "does he notice" |
+| a hand, hold or leg of the nearest opponent without a collision | 0x140844CB0 | `contact_reach` | exact | 15,000 |
+| what running shoulder to shoulder takes from his balance | 0x1406F9B70 | `contact_reach` | exact | 8,000 |
+| which movement he staggers or falls with, how fast, where he turns to | 0x14072F3B0 | `stagger_start` | exact | 11,000 |
+| whether what he does can be interrupted by it | 0x14072E840 with the kick's and slide's own rules | `player_move`, `player_kick` | exact | 15,000 |
+| when he has recovered; leaving for a kick or a trap | 0x14072DD90, 0x14072DBD0, 0x14072E450 | `stagger_end` | exact | 15,000 |
+| getting up, going on in prepared steps | 0x1406DE380, 0x1406DEED0, 0x14072C5C0 | `player_step_on`, `player_frame_stagger` | read only; the steps are shared with the kick, which was compared | not compared by itself |
+| an opponent's hand in front of the belly slows the dribble; a runner close behind makes him stumble | 0x1407A5CC0, 0x1407B05F0, 0x1406F4E60 | `player_dribble_run` (`held_back`) | read only | not compared yet |
+| the frame: everybody is judged by the last contact, acts, is pushed | 0x140933AD0, 0x1408C48C0 | `player_contacts` | behavioural (below) | two players followed, below |
+
+Behavioural or left out:
+
+- How far the joints of a player who is hit are carried off counts as the push itself. In the original the physics adds up to half of it in the frames after the first.
+- Only trunks meet. Arms and legs that touch another body (0x1408C3D10), the ball that hits a player (0x140843E60), referee and goal frame: not ported.
+- **Arms.** The original lays a second clip over the arms when an opponent is near (`layer_jostle_*`, chosen by 0x140809070, about 4,500 instructions): he reaches for him, holds him off. Not ported. The hands in the port swing with the running clip, so they are 4 to 10 cm off without such a layer and 50 cm with one, and what follows from hands (held back, pulled, shoved) comes too seldom.
+- Dodge, duel (action 72), and all of tackling: not ported.
+
+Placeholders in this part (register, section 10): the opponent has no mind of his own; "who of his team goes for the ball" is the nearest one; nobody is the player whom the team's plan names to cover (its entry 58), who gives way less.
+
+**How often it matters.** 308 minutes of recorded open play hold 1,255 staggers and 145 falls, about 4.5 a minute. In at least a quarter of the staggers the nearest opponent staggers in the same moment.
+
+**Two players followed at once** (`src/tools/me/contact_follow.py`; image s5, state s5_c60): the original gets a second user, so both players can be steered at each other; the port starts from its memory and gets the same requests.
+
+| Scene | Dribbler | Opponent | Why it ends |
+|---|---|---|---|
+| c60 | 0.0 cm over 28 frames | 0.0 cm | the original begins a duel (not ported) |
+| b | 0.0 cm over 85 frames, 2.1 cm at 91 | 0.1 to 0.2 cm over 91 frames, through a contact of 12 frames whose depth agrees within 8 mm | end of the recording |
+| a | at most 0.9 cm for 30 frames | 0.1 cm over 72 frames | the original stops with a trick (action 93, gap of slice B) |
+
+A stagger that comes from the trunks alone has not been seen in a recorded scene yet; the scene test has them (300 random meetings: 170 touch, 1.7 seconds off the feet in the mean).
+
+## From a defending button to an action (read, probable; for C2)
+
+- The buttons become messages through one class each: slide 1, tackle 2, press 4 (with the sprint button as a mark), call a team mate to press 6 and 7, get in the way 17 to 19. Common condition: the ball is at most 1 m high and within 15 m.
+- **Tackle** (0x140971990): request kind 49, action 13. He aims at the place the ball will have after as many frames as the chosen movement needs. If its owner touches it before that, he aims at the touch and on the way the owner will play it.
+- **Slide** (0x140973570): action 11 or 12. Against a shot, pass or cross he aims at the point where the ball's line and his own meet, if it is 1 to 3 m away.
+- A tackle that would come from behind is refused by the angle to the owner's front: 95 degrees and less the nearer he is, 135 or 157.5 with the matching skill or team instruction (0x1407902C0).
+- After it he leaves by the clip's own first cancel; the ball's new speed follows from the clip's step and his own speed (0x14078B860).
 
 ## Steps
 

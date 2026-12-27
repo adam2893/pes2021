@@ -194,7 +194,7 @@ class DribbleRules {
   float run_fade(float fade) const { return slow_fade(p, s.around, s.frames_since, fade); }
   bool catch_up(bool any_way);        // 0x1407C1F40
   void catching_up();                 // 0x1407A5CC0
-  void adapt_clip_speed();
+  bool held_back();  // whether he stumbles over it
   void running_after();               // 0x1407ACED0
   void closing_in();                  // 0x1407B2450
   void near_ball(bool low);           // 0x1407A68D0

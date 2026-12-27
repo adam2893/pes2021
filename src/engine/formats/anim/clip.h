@@ -32,8 +32,9 @@ using Track = std::vector<Key<T>>;  // never empty; the first key is at frame 0
 
 inline constexpr int kFramesPerSecond = 30;
 
-// The bones up to the head without the arms, in the order of the file: hips, pelvis, three of the left and three of the right leg, belly, chest, neck, head.
-inline constexpr size_t kBones = 12;
+// The bones in the order of the file: hips, pelvis, three of the left and three of the right leg, belly, chest, neck, head, four of the left and four of the
+// right arm (collar, upper arm, forearm, hand).
+inline constexpr size_t kBones = 20;
 struct Bone {
   int on = -1;  // the bone it hangs on, always an earlier one
   Point at;     // its place there, metres
@@ -49,6 +50,7 @@ struct Spine {
 // Places seen from the root, metres for a body of normal size; x to the side, y up, z ahead.
 struct Stance {
   Point left_foot, right_foot, head;
+  Point pelvis, belly, chest, left_knee, right_knee, left_hand, right_hand;
   Spine spine;
 };
 
@@ -61,14 +63,14 @@ float trunk_way(const Spine& spine);  // where the belly points around the verti
 // By how many degrees the belly would have to turn on the hips to face a place, -180 to 180.
 float waist_turn_to(const Spine& spine, const Skeleton& skeleton, const Point& place);
 
-// One clip as far as the movement on the pitch needs it: the way and the turn of the root and the bones of a Skeleton. The arms stay in the file.
+// One clip as far as the movement on the pitch needs it: the way and the turn of the root and the bones of a Skeleton.
 struct Clip {
   uint32_t key = 0;  // strcode32 of the name
   int frames = 0;
   Track<Point> way;       // metres; x to the side, z ahead
   Track<Rotation> turn;
   Track<Point> hips = Track<Point>(1);  // how far they are from their place at rest
-  std::array<Track<Rotation>, kBones> bones = resting();  // each against the one it hangs on; of feet and head only the places count, so they rest
+  std::array<Track<Rotation>, kBones> bones = resting();  // each against the one it hangs on; of feet, hands and head only the places count, so they rest
 
 
   // `frame` may lie between two keys (a straight line, for the turn the shorter way); outside it is held at the ends.

@@ -15,9 +15,10 @@
 namespace pes::match {
 
 // How he holds himself after a frame, seen from his place and facing: x to his side, y up, z ahead, metres.
-// shortcut: feet and head as the clips have them, without the lean and the turn of the waist; matters for headers in a duel (slice C).
+// shortcut: the joints as the clips have them, without the lean and the turn of the waist; matters for headers in a duel (slice C).
 struct Stance {
   Vec3 left_foot, right_foot, head;
+  Vec3 pelvis, belly, chest, left_knee, right_knee, left_hand, right_hand;
 };
 
 // What the body does in one frame, in the player's own axes before the frame.
@@ -69,6 +70,7 @@ struct PlayerBody {
     float drag = 1.0f, most_change = 0;
   } glide;
   Stance stance;                   // after the last frame
+  Vec3 pelvis_before;              // its place on the pitch one frame earlier
   Trunk capsule;                   // his trunk as others run into it
   float trunk = 0;                 // where the lower trunk points over the pitch; the rules see it a frame later (PlayerMovement::body_facing)
   struct Look {                    // how far he has turned to BodyOrder::turns_to_see
@@ -82,7 +84,7 @@ struct PlayerBody {
 static_assert(std::is_trivially_copyable_v<PlayerBody>);
 static_assert(sizeof(PlayingClip) == 5 * sizeof(float) + sizeof(Fade) + sizeof(BodyStep));
 static_assert(sizeof(BodyStep) == 3 * sizeof(float) + sizeof(Stance) + sizeof(anim::Spine) && sizeof(anim::Spine) == 11 * sizeof(float));
-static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 8 * sizeof(float) + sizeof(Stance) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + 10 * sizeof(Vec3));
+static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 8 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + 10 * sizeof(Vec3));
 static_assert(sizeof(PlayerBody::Glide) == 5 * sizeof(Vec3) + 7 * sizeof(int32_t));
 
 struct Performer {

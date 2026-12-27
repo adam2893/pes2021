@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "match/contact_judge.h"
 #include "match/player_dribble_rules.h"
 #include "math/ramp.h"
 
@@ -511,7 +512,7 @@ void DribbleRules::catching_up() {
     steer_after_ball();
   }
   const float ahead = last_kmh_ahead();
-  adapt_clip_speed();
+  if (held_back()) return;
   const Vec3 ball = ball_in(frames(20) + 1), there = static_cast<float>(frames(12)) * last_step() + p.position;
   const float distance = level(there, ball), side = std::fabs(math::turn(p.facing, direction(there, ball)));
   bool runs = now >= last;
@@ -528,12 +529,27 @@ void DribbleRules::catching_up() {
   enter(DribbleStep::running_after);
 }
 
-// A clip that runs slower than his steps should gets a little faster in every frame. An opponent who touches him slows it down or makes him stumble
-// (clips 4377 and 4379): not ported, it belongs to the duels.
-void DribbleRules::adapt_clip_speed() {
-  if (d.play_speed <= s.clip_speed) return;
-  const float next = s.clip_speed * 1.005f;
-  result.clip_speed = next > d.play_speed ? d.play_speed : std::max(0.7f, next);
+// An opponent's hand at his belly makes his clip a little slower in every frame, and when that opponent runs along behind him he can stumble. Without a hand
+// there the clip comes back to the speed his steps should have.
+bool DribbleRules::held_back() {
+  const int32_t by = opponent(1.5f, 0.0f, 135.0f);
+  if (by > 21 || !(s.around.players[static_cast<size_t>(by)].hand_to_belly < 0.5f)) {
+    if (d.play_speed <= s.clip_speed) return false;
+    const float next = s.clip_speed * 1.005f;
+    result.clip_speed = next > d.play_speed ? d.play_speed : std::max(0.7f, next);
+    return false;
+  }
+  const float next = s.clip_speed * 0.995f;
+  result.clip_speed = next > d.play_speed ? d.play_speed : std::max(0.8f, next);
+  if (stumbles(p.clip)) return false;
+  const MoveNeighbour& he = s.around.players[static_cast<size_t>(by)];
+  const Vec3 ball = from_body(ball_in(1)), him = from_body(he.position);
+  if (!(ball.z > 0.3f) || !(std::fabs(ball.x) < 0.5f)) return false;
+  if (!(angle(p.facing, he.facing) < 90.0f) || !(he.kmh > 8.0f) || !(angle(p.facing, he.way) < 90.0f)) return false;
+  if (!(angle(p.facing, direction(ball_in(1), ball_in(2))) < 67.5f) || !(him.z < -0.1f)) return false;
+  start({last_kmh_ahead() < 11.0f ? 4377 : 4379, him.x < 0.0f, 0.15f, 1.0f, 0.0f});
+  enter(DribbleStep::catching_up);
+  return true;
 }
 
 void DribbleRules::running_after() {

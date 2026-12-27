@@ -127,6 +127,7 @@ struct MoveNeighbour {
   std::optional<int32_t> kicks_in;  // of a kick he is in: match frames until its touch, less one
   bool before_touch = false;    // his clip has not come to its touch of the ball yet
   uint8_t ball_use = 13;        // +60 of his action: 0 a touch is to come, 13 none (probable)
+  float hand_to_belly = 100.0f; // metres from the nearer of his hands (joints 14 and 18) to the belly (7) of the player who looks
 
   static constexpr float kStandingKmh = 2.5f;
   // The step others expect of him: of somebody who stands, a small one the way he faces. 0x140A6C6D0
@@ -138,7 +139,7 @@ struct MoveOpponent {
   int32_t player = 255;
   float distance_squared = 0;
   float way = 0;                // direction to him
-  bool down = false;            // probable
+  bool down = false;            // staggers or falls
 };
 
 // The push of another body in this frame.
@@ -156,7 +157,7 @@ struct MoveMatch {
   int32_t scene = 0;
   bool restart_waits = false;
   bool wet = false;
-  bool ball_dead = false;     // flag of the match; meaning probable
+  bool ball_dead = false;     // the ball is out of play (probable)
   int32_t dead_until = 0;     // frame (probable)
   bool staged = false;        // a staged scene runs
   int32_t relaxed_except = -1;  // outside of play everybody runs relaxed, except this player

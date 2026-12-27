@@ -64,6 +64,13 @@ int32_t prize_for_stage(const std::vector<int>& list, int reg_type, uint32_t w30
 // kind (+0x80): 1, 6, 7, 0x5B -> 2; 2, 4, 8 -> 5; 3, 5, 0x30 -> 4; otherwise 1. probe 43: kind 9 league 2 x 6365; CL kind 2 5 x 6365.
 int32_t gate_base(int attendance_sum, bool league_type, uint32_t w304, int kind);
 
+// Match_ExpectedAttendance (0x14154DA50): how many of a side's followers come to a match on the home side's ground. 5200 for each point of the
+// side's team rating above 62 (63 at least); four fifths of them for the home side, with a tenth of the user club's fans (fan_counter) on top, one fifth
+// for the visitors, and never more than that share of the ground. `full`: regulations 105 to 107 fill the ground. On neutral ground the game
+// halves both; no gate is paid there, so that case is not modelled. Rating 87 on ground 42 (35,362 seats) gives 28,289 + 7,072 = 35,361, the sum
+// the captured receipts need.
+int32_t expected_spectators(int team_rating, uint32_t capacity, bool home, uint32_t fans, bool full);
+
 // Finance_AddToItem (0x141568950): the share of the gate booked in item 0. outcome: 0 the user won, 1 lost, 2 drew,
 // 3 no result (FUN_1414E19B0 on the match's goal bytes). Share 0.05; a win with both clubs in the ranking table gives
 // 0.2 when the opponent's rank byte is above the user's and 0.1 otherwise; a draw gives 0.1 when the user's rank byte is

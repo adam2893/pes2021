@@ -3,6 +3,7 @@
 #include "ml/entry_table.h"
 #include "ml/regulation_table.h"
 #include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -79,6 +80,9 @@ pes::competition::KickoffTable read_kickoff_table(const std::string& exe);
 
 // Derby.bin records through the game's archives (needed for CompetitionTables::derbies); empty when the data cannot be read.
 std::vector<pes::pesdb::Derby> read_derbies(const std::string& data_dir);
+
+// The seats of each ground from Stadium.bin (needed for CompetitionTables::grounds: gate receipts).
+std::map<int, uint32_t> read_grounds(const std::string& data_dir);
 
 // The scout step's filter rows (0x1427EA780, 25 rows of 4 words: key, league area, two regions) into t.filter_rows; false on a failed read.
 bool read_scout_filter_rows(const std::string& exe, pes::scout::ScoutTables& t);

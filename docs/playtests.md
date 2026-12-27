@@ -22,7 +22,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 |---|---|---|---|
 | 1 | A player on loan could be signed twice through two talks: twice in the squad, two fees, two notices | **fault** | repaired: the original's menu rule stands before every offer; same for purchases, exchanges and offers with a later start; test `user_commands_unit` |
 | 2 | A renewal was accepted on the last day of the window without the manager's word | as in the original (static) | the program says so on that day |
-| 3 | Gate receipts stay at zero | **fault**: a part that is not built and was not in the register | register S2-P2, with a measurement and a decision of its own, as every career's money changes. The bonus is rightly zero in the league |
+| 3 | Gate receipts stay at zero | **fault**: a part that was not built and was not in the register | built and measured apart from the repairs (register S2-P2): the receipts equal the captures; every career with a manager has more money for salaries. The bonus is rightly zero in the league |
 | 4 | Followers stay the same for months | known gap, S1D-8 | the program says so in `finances` |
 | 5 | A loan leaves the free salary budget as it was | as in the original: the owner's club pays on (static) | explained in the manual |
 | 6 | Numbers of talks change when others end | handling | repaired: a number stays until its talks end |
@@ -45,5 +45,5 @@ Found by going through all logs and by repeating them:
 | 18 | The club stands last after 19 matches | chance: over 22 other seeds it takes as many points as clubs of the same strength | none |
 | 19 | "exit" is not known; mail older than the last 20 cannot be found | handling | repaired |
 
-- **Verdicts:** automated correctness: three faults of the engine (1, 10, 11), repaired with tests. Fidelity: 2, 5, 9 and 12 to 17 stay; gate receipts (3) are missing and open. Integration: career, saves and program worked together over seven months. Play: complete without help from the code.
+- **Verdicts:** automated correctness: three faults of the engine (1, 10, 11), repaired with tests. Fidelity: 2, 5, 9 and 12 to 17 stay; gate receipts (3) were missing and are built since. Integration: career, saves and program worked together over seven months. Play: complete without help from the code.
 - **Acceptance: conditional** (project owner, 27 December 2026): package B is accepted when the blocking findings are resolved and the corrected program is verified.

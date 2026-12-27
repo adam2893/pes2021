@@ -116,6 +116,12 @@ int32_t gate_base(int attendance_sum, bool league_type, uint32_t w304, int kind)
   return int32_t(float(uint32_t(mult * attendance_sum)) * 0.12f);
 }
 
+int32_t expected_spectators(int team_rating, uint32_t capacity, bool home, uint32_t fans, bool full) {
+  const uint32_t interested = full ? capacity : uint32_t(5200 * std::max(team_rating, 63) - 322400);
+  const auto part = [&](float share) { return uint32_t(int64_t(float(float(interested) * share) + 0.5f)); };
+  return int32_t(home ? std::min(part(0.8f) + fans / 10, 4 * capacity / 5) : std::min(part(0.2f), capacity / 5));
+}
+
 int32_t gate_receipt(int32_t gate, int outcome, bool both_ranked, int user_rank, int opp_rank, bool raised) {
   if (gate == 0) return 0;
   float f = 0.05f;

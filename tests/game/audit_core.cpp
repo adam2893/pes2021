@@ -925,6 +925,7 @@ int audit_main() {
   if (!data || !*data || !priv || !*priv) { std::printf("PES_DATA or PES_PRIVATE unset: skipped\n"); return 77; }
   auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
   tab.competitions.derbies = pes::platform::read_derbies(data);
+  tab.competitions.grounds = pes::platform::read_grounds(data);
   if (!tab.complete()) { std::printf("exe tables incomplete: audit cannot run\n"); return 1; }
 
   if (const char* refs = std::getenv("PES_AUDIT_REFS")) {  // list mode: snapshots of the game's own dumps

@@ -278,6 +278,7 @@ int main(int argc, char** argv) {
   vfs.mount_game(data);
   Manager one{{}, pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe"), TypedCommands(argv[1], kClub, kSeed, kSecondSeed, kManager, kBudget)};
   one.t.competitions.derbies = pes::platform::read_derbies(data);
+  one.t.competitions.grounds = pes::platform::read_grounds(data);
   pes::platform::read_scout_countries(vfs, one.t.transfers.scout);
   pes::platform::CareerSettings s;
   s.coach = kManager;

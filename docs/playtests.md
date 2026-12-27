@@ -11,18 +11,33 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
-## S2 package B: check of the corrected program (open)
+## S2 package B: check of the corrected program (27 December 2026)
 
-- **Purpose:** closes package B. About 15 minutes; not a second play test, only what was repaired. Commands: `docs/career-program.md`.
-- **Tasks:** begin a career or load a copy of an old save (saves of the first test load), then
-  1. offer a loan for a player, and at once a second offer for him: it must be refused with a reason; go on until the first is settled: he stands in the squad once, one fee is paid;
-  2. offer a contract to a player without a club: an answer must come within the next stops;
-  3. keep two or more talks open, let one end: the others keep their numbers, the ended one is told once and is gone from `offers`;
-  4. `objectives` and `finances`: goals in plain words, and what is not built is said;
-  5. `news 21` for older mail, `exit` to leave.
-  6. go on past a home match: `finances` shows its gate, and the salary budget grows at the end of the month (with the gate receipts, `docs/s2-gate-approval.md`).
-- **Placeholders met:** followers change by scenes only (S1D-8); matches are simulated with the line-up the game picks.
-- **Verdict:** open.
+- **Purpose:** closes package B; only what was repaired. Commands: `docs/career-program.md`.
+- **Build:** commit `fde4a2a1`, with the gate receipts. Its saves, log and program are kept with checksums (`private-reference/s2b/playtest-check-20261227`); typed in again, the log gives the same career at every command.
+- **Played by the project owner:** a new career from 1 January to 25 March 2020.
+
+| Check | Result |
+|---|---|
+| A second loan offer for a player under negotiation | refused with its reason |
+| An offer to a player without a club | answered on the day announced |
+| One of two talks ended | the other kept its number; ended and settled talks left the list |
+| A loan carried out | once: squad 23 to 24, fee 1,162,400 taken once; a further offer for him refused |
+| `objectives`, and what `finances` says is not built | in plain words |
+| Gate of the first home match | 894,600 |
+| Salary budget on 1 February | 79,500 more. Recomputed: 67,100 are the share of the gate (7.5 % after a defeat), 12,400 the daily income from the squad's fans in January |
+| Save and leave | worked |
+| Mail older than the last 20 | not reached by 25 March; now an automated test (`career_program`): 39 mails in half a season, the 19 older ones open in the right order, a number beyond the last is refused |
+
+Looked into afterwards:
+
+| # | Finding | Class | What became of it |
+|---|---|---|---|
+| 1 | Scene 43 showed three answers, but a later `answer 1` was refused: "no scene waits for an answer" | handling; the state was right | the first `answer 1` had been taken: the manager's reply was shown, and the next scene of the day followed, a team talk (scene 154) that asks nothing. After `objectives` a second `answer 1` found nothing to answer. The refusal now says that a scene without answers to choose from needs none |
+| 2 | `offersnext`, refused as an unknown command (also in the first test) | handling of any command line | the arrow key brings `offers` back, and `next` typed after it is added to it. Pasted and quickly typed line ends all arrive (tried) |
+
+- **Placeholders met:** PH-1, your matches are simulated; followers change by scenes only (S1D-8).
+- **Verdict (project owner, 27 December 2026):** satisfied, on condition that finding 1 is explained and older mail verified. Both are done, so **package B is accepted**. No further long test of the career by hand unless a new fault of weight calls for one.
 
 ## S2 package B: a career by typed commands (27 December 2026)
 
@@ -60,4 +75,4 @@ Found by going through all logs and by repeating them:
 
 - **Packages C, D and E:** the tested build is older than package E. None of the faults was repaired by these packages: master, with all three in it, still showed them before the repairs.
 - **Verdicts:** automated correctness: three faults of the engine (1, 10, 11), repaired with tests. Fidelity: 2, 5, 9 and 12 to 17 stay; gate receipts (3) were missing and are built since. Integration: career, saves and program worked together over seven months. Play: complete without help from the code.
-- **Acceptance: conditional** (project owner, 27 December 2026): package B is accepted when the blocking findings are resolved and the corrected program is verified.
+- **Acceptance: conditional** (project owner, 27 December 2026): package B is accepted when the blocking findings are resolved and the corrected program is verified. Met the same day by the check above.

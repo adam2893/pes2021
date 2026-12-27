@@ -34,9 +34,9 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 - **NEXT (session 149):** **S2 is approved in full (2026-12-26)**: packages A, B, D, E, C, G with the acceptance criteria of `docs/s1-assessment-2026-12-26.md` section 6; the conditions stand in `docs/user-decisions.md`.
   **Done and merged:** A (save files, chain s149e), E (four approximations replaced by the original's rules, chains s149h and s149j, approved 2026-12-27, `docs/s2e-approval.md`), B (a career played by typed commands, chain s149f), D (build and tests on another computer, chain s149g), and with chain s149h package C part 1 (read-only views `ml/career_view.h`, match interface `match/match_interface.h`, confirmed by the match-engine session by reading); with chain s149i package C part 2 (tables by owner, competition formats, one owner per state part), which completes C. Evidence: FINDINGS "S2 package A" to "E".
-  **Package B: the user's play test is done (27 December, `docs/playtests.md`, 19 findings with classes); acceptance is conditional** on a check of the corrected program by the user. Three faults of the engine are repaired and on master (one player, one set of talks; clubless players answered; contracts closed and their number used again), with tests (chain s150f). The tested build, its saves and logs stay unchanged (`private-reference/playtest/s2b`, tag `s2b-playtest`; copy with checksums `private-reference/s2b/playtest-evidence-20261227`).
+  **Package B: the user's play test is done (27 December, `docs/playtests.md`, 19 findings with classes); accepted the same day after the user's check of the corrected program.** Three faults of the engine are repaired and on master (one player, one set of talks; clubless players answered; contracts closed and their number used again), with tests (chain s150f). The tested build, its saves and logs stay unchanged (`private-reference/playtest/s2b`, tag `s2b-playtest`; copy with checksums `private-reference/s2b/playtest-evidence-20261227`).
   **Gate receipts** (finding 3, register S2-P2) are built on branch `s2-gate-receipts`, equal to the captures, together with the scripted manager's keeping to the menus (S2-P1). They change every career with a manager: candidate chain s151a, decision paper `docs/s2-gate-approval.md`; the user decides on new references (ag10, fd11, ia2ag10, mp4).
-  What is left of S2: the user's check of the corrected program, the decision on the gate receipts, then G.
+  What is left of S2: the decision on the gate receipts, then G (runs prepared in `private-reference/s2g`).
   Each package is merged and pushed without asking when the full pass is green and every reference is unchanged; a change of a reference needs the user's approval first.
   After every merge: `src/tools/light_checks.sh <tree>`; the full pass again unless `src/tools/same_inputs.py compare` proves all inputs identical.
 - **Milestones closed:** S1a, S1b (2026-12-23, `docs/s1b-closure-report.md` section 9; reopen only for a finding that blocks acceptance), T7 (`docs/t7-checklist.md` sections 2 and 6), S1c (`docs/s1c-plan.md` section 7), S1d (`docs/s1d-closure-report.md`, scenes `docs/s1d-inventory.md`), S1e (`docs/s1e-closure-report.md`, `docs/s1e-inventory.md` section 7), S1E-8. Accepted limits stand in those reports, open items by milestone in `docs/s1b-obligations.md`.
@@ -47,8 +47,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **Gate receipts:** decision of the user on `docs/s2-gate-approval.md`; then references, gates.sh default, dashboard, merge, push, `light_checks.sh`, `same_inputs.py compare`. **The user's check of the corrected program** (`sh private-reference/playtest/s2b-fixed/play.sh`, task list in `docs/playtests.md`, about 15 minutes).
-2. **S2 package G** after both. Then, when S2 is formally closed, **MD1** (`docs/md1-plan.md`, approved 2026-12-27), a career's match day through the match interface and back (guide 18.2a, 18.15). Write to the match-engine session before every push to master and before a full pass; at most two heavy jobs over both sessions.
+1. **Gate receipts:** decision of the user on `docs/s2-gate-approval.md`; then references, gates.sh default, dashboard, merge, push, `light_checks.sh`, `same_inputs.py compare`. The user's check of the corrected program is done and package B accepted (`docs/playtests.md`).
+2. **S2 package G** after it. Then, when S2 is formally closed, **MD1** (`docs/md1-plan.md`, approved 2026-12-27), a career's match day through the match interface and back (guide 18.2a, 18.15). Write to the match-engine session before every push to master and before a full pass; at most two heavy jobs over both sessions.
 3. **VM queue row 34** when the machine is free: an exchange deal both ways, a renewal of eight or more rounds, the purchase of a short-loaned player.
 4. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
 
@@ -64,11 +64,12 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 - **Inbox close:** unported; never reintroduce the old broad same-player close. **Wake date:** menu writer unported, Flag4 taken as clear.
 - **Transfer search:** on by default. `PES_ML_AGENTS=0` and `PES_AUDIT_AGENTS=0` give the old behaviour model (no transfer frequency setting); the audits run it unless told otherwise, because the older references need it. Explicit limits: `docs/s1b-obligations.md` section 6.
 - **Exchange players:** three deals stay refused with a report (accepted; `docs/s1c-plan.md` section 7, items 1 to 3). **Formats of community databases** without dates or draw in the original program are reported and not built (FL27-1, extension layer in S2).
+- **Test `career_terminal` can hang on macOS** (seen once in 14 and once in 10 runs, fails after about 35 s): the test stops reading the terminal before the program ends. A fault of the test, repaired on the match-engine branch, comes with its merge; until then run it again and say so.
 - Hindsight: refreshed 2026-12-27 (session 149).
 
 ## 4. Outstanding user decisions
 
-- **S2 package B:** the check of the corrected program (`docs/playtests.md`), and the gate receipts with their new references (branch `s2-gate-receipts`).
+- **Gate receipts:** the new references and the exchange of one reference career, `dism3` for `dism7` (`docs/s2-gate-approval.md`, branch `s2-gate-receipts`).
 - **Match engine:** moving the name proposals and findings of `docs/me/` into `db/seeds` and FINDINGS.md; whether the classifier of relocated functions may admit `atan2f` and indirect jumps (two functions wait for it).
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
@@ -87,7 +88,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
-- Session 149, after session 148 (2026-12-27, morning): **the play test of package B is done, acceptance conditional** on repaired blocking findings and a verified corrected program; every finding gets a class, original behaviour stays.
+- Session 149, after session 148 (2026-12-27): **package B accepted** after the user's play test and check of the corrected program; next the references of the gate receipts, G, the closing of S2, then MD1. No further long test by hand without a new fault of weight.
 - Session 149, after session 148 (2026-12-27): **package E approved** with new references, and **the MD1 plan approved** with checks on the match report and the choice of the eleven within one hour, if the original's rule is readable at once.
 - Session 149, after session 148 (2026-12-26, night): **progressive playable integration and human tests** as a rule of the project (guide 18.15, `docs/playtests.md`, placeholders in the register section 10); MD1 right after S2; the match engine's roadmap brings visible play per slice. History, line editing and Tab in package B; no FTXUI, the original menus directly after S2.
 - Session 149, after session 148 (2026-12-26, evening): **S2 approved in full**, with rules for merging, the stop after package B, five hours at most for package E, a three-hour feasibility study of assets and presentation when the UI stage begins, a storage interface without platform types, and a command reference for the playable career.

@@ -2,7 +2,11 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
-- Session 149, **play test of package B done, acceptance conditional** (2026-12-27, user):
+- Session 149, **check of the corrected program done, package B accepted under two conditions, both met** (2026-12-27, user; a pasted text):
+  - Satisfied with the check, if the behaviour of scene 43 is explained or repaired and older mail is verified by an automated test instead of by hand. Both done the same day (`docs/playtests.md`).
+  - Next: finish the approval of the gate receipts' references, keep the evidence of the historical dismissals, then package G and the closing of S2 once every approval and every gate is there; then MD1 as planned, agreed with the match-engine session and within the present limits of the machine.
+  - No wider scope, and no further long test of the career by hand unless a new fault of weight calls for one.
+- Session 149, **play test of package B done, acceptance conditional** (met, see above) (2026-12-27, user):
   - The initial test is complete. Package B is accepted when the blocking findings are resolved and the corrected program is verified; then S2 goes on to its closing, and MD1 follows as planned.
   - Two talks about one player is a confirmed defect: find where it starts, compare with the original, cover purchases, loans, exchanges and several talks, with tests that squad, money and settlement happen once.
   - Every other finding gets a class (fault of the engine, handling, limit of presentation, placeholder, as in the original), and the logs are read for more. What is unusual but original stays.

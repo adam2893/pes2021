@@ -41,4 +41,27 @@ It concerns the three scripted reference careers only, no career of yours. He ma
 - **Squads below 18 players:** the scripted manager of loan_buy ends with 15 players from October 2024 on (before 19); the automatic manager of dism no longer falls to 14 (now 20). Both managers never look after the size of their squad; a limit accepted in session 145, not of the rules.
 - **One leftover contract** appears twice in the list of "mixed" from October 2023 on. The gates do not cause it: the same career without them has one as well. It comes from buying a borrowed player for the day after his loan ends. The original's code does the same as far as it is read; register RV-4, with a check in the running game in the queue.
 
-*Still to be added: the career with an October dismissal, what stays open, the proposal.*
+## One reference career has to be exchanged
+
+`dism7` was there to cover a manager who is dismissed during the season, in October. With the gates the matches fall differently and he is never dismissed, so this career no longer checks what it is for. I tried the starting numbers 1 to 6: number 3 brings the dismissal back, on 28 October 2021. I propose `dism3` in place of `dism7`, with the same test and the same length. `dism` still covers the dismissal at the end of a season.
+
+It is played already, with the program of the full pass: five seasons complete, no competition missing, and the career with a reload at every step equals the one without.
+
+## Checked on the branch
+
+Full pass s151a, 27 December 2026, commit `b86d336c`: 213 of 213 tests; every saved and reloaded career equals the uninterrupted one; no competition missing or unfinished. The run ended with "different" only because the careers differ from today's references, as they must. The new results are kept as candidates. Since then only the wording of one refusal in the career program, a test for older mail and documents have changed, nothing the careers read.
+
+Saves keep their format (version 38). The saves of your play test load in the new program and carry on.
+
+## What stays open
+
+- **A ground that is not full** was not seen in a recording: every recorded club fills its ground. Queue row 37, a small club on a large ground.
+- **The two latest notices of the finance screen,** such as by how many percent star players raised the month's gate, are not shown. The money is right. Register S2-P3, for the UI stage.
+- **Followers** still change by scenes only (register S1D-8). The gate does not depend on them: it counts the fans of the players in the squad.
+- **A borrowed player bought for the day after his loan ends** is paid for and does not come. Read so in the original, not seen running (register RV-4, queue row 38).
+
+## What I propose
+
+1. The results of s151a become the new references: ag10, fd11, ia2ag10, mp4, with `dism3` in place of `dism7`. The old ones stay as they are.
+2. The branch goes into master and is pushed, followed by the short checks. If program code on master has changed by then, a full pass comes first.
+3. Package G follows: the closing runs on the final code against the new references, among them one full pass.

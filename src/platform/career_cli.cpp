@@ -798,7 +798,7 @@ class Program {
   }
 
   void answer(const Line& l) {
-    if (scene_ < 0) throw Refused("no scene waits for an answer");
+    if (scene_ < 0) throw Refused("no scene waits for an answer; one that shows no answers to choose from needs none");
     const int64_t n = l.words.empty() ? 0 : number(l.words[0], "answer");
     if (n < 1 || n > 3) throw Refused("answer 1, 2 or 3");
     const int id = scene_;

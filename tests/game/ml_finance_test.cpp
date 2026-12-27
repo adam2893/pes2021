@@ -67,6 +67,11 @@ static void unit() {
   CHECK(gate_base(35361, true, kSecond, 9) == 4243);  // a second division is not doubled
   CHECK(gate_receipt(gate_base(35361, false, kTop, 2), 2, true, 9, 8, true) == 1591 && gate_receipt(gate_base(35361, false, kTop, 2), 0, true, 9, 8, true) == 3182);
   CHECK(gate_receipt(gate_base(35361, false, kTop, 97), 1, false, 0, 0, true) == 318 && gate_receipt(8486, 0, true, 5, 9, true) == 2546);
+  // Spectators: rating 87 against 87 on a ground of 35,362 fills both shares; a small club on a large ground: its own followers and a tenth of its fans.
+  CHECK(expected_spectators(87, 35362, true, 228736, false) == 28289 && expected_spectators(87, 35362, false, 0, false) == 7072);
+  CHECK(expected_spectators(72, 90000, true, 55508, false) == 41600 + 5550 && expected_spectators(72, 90000, false, 0, false) == 10400);
+  CHECK(expected_spectators(40, 90000, true, 0, false) == 4160 && expected_spectators(63, 90000, false, 0, false) == 1040);  // 63 at least
+  CHECK(expected_spectators(63, 50000, true, 0, true) == 40000 && expected_spectators(63, 50000, false, 0, true) == 10000);
   CHECK(fan_counter(true, 9, {2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 50}) == 140000 + 22000 * 32 / 11);
   // pending transfer money: a sale goes to item 4, a purchase to the expense.
   { pes::ml::World w; w.finance.loaded = true; pes::ml::post_transfer_money(w, 5000); pes::ml::post_transfer_money(w, -3000); pes::ml::post_transfer_money(w, 0);
@@ -120,7 +125,8 @@ int main() {
   }
   auto tab = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
   tab.competitions.derbies = pes::platform::read_derbies(data);
-  CHECK(!tab.competitions.derbies.empty());
+  tab.competitions.grounds = pes::platform::read_grounds(data);
+  CHECK(!tab.competitions.derbies.empty() && !tab.competitions.grounds.empty());
   if (!tab.complete()) { std::printf("tables incomplete\n"); return 1; }
   auto load = [&](const std::string& rel) { return slurp(std::string(priv) + "/" + rel); };
   auto rating_of_world = [&](const pes::ml::World& w) {
@@ -175,7 +181,7 @@ int main() {
       {"gate: unranked friendly 318", "probe40/edit40_16.bin", "probe40/edit40_17.bin", 0, 318, true, 0},
       {"gate: unranked friendly 318 (2)", "probe40/edit40_18.bin", "probe40/edit40_19.bin", 0, 318, true, 0},
   };
-  int ok = 0, n = 0;
+  int ok = 0, n = 0, sum_equal = 0, sum_spans = 0;
   for (const Case& c : cases) {
     const auto A = load(c.a), B = load(c.b);
     if (A.empty() || B.empty()) continue;
@@ -204,7 +210,6 @@ int main() {
           const auto rw = w.reg_words.count(m.reg) ? w.reg_words.at(m.reg) : pes::ml::World::RegWords{};
           std::printf("  user match rec %u reg %d round %d type %d kind %d parent %d leg %d\n", m.record, m.reg, m.round, rw.type, rw.kind, rw.w76, m.rules.leg);
         }
-    w.finance.attendance = 35361;
     pes::competition::Xorshift128 rng;
     rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
     pes::ml::MlOptions opt;
@@ -245,7 +250,17 @@ int main() {
                 c.tag, w.finance.wage, F.finance.wage, w.finance.transfer, F.finance.transfer, w.finance.items[1], F.finance.items[1],
                 w.finance.items[0], F.finance.items[0], host_rating, rating_of_world(w), rating_of_world(F), w.finance.fans, F.finance.fans, good ? "" : " DIFFERENT");
     ++n; ok += good;
+    CHECK(c.want_item0 < 0 || w.finance.attendance == 35361);  // counted by the day step from Stadium.bin and the two squads
+    // The season's sums of gates and match bonuses, one record for each competition.
+    std::map<int, std::pair<int, int>> sums, game;
+    for (const auto& e : w.finance.entries) if (e.reg >= 0) sums[e.reg] = {e.gate, e.bonus};
+    for (const auto& e : F.finance.entries) if (e.reg >= 0) game[e.reg] = {e.gate, e.bonus};
+    if (sums != game)
+      for (const auto& [reg, v] : game) std::printf("  sums of regulation %d: gate %d (game %d), bonus %d (game %d)\n", reg, sums[reg].first, v.first, sums[reg].second, v.second);
+    ++sum_spans; sum_equal += sums == game;
   }
+  std::printf("season sums of gates and bonuses: %d of %d spans equal\n", sum_equal, sum_spans);
+  CHECK(sum_equal == sum_spans);
   CHECK(n == int(sizeof cases / sizeof cases[0]) && ok == n);
 
   // 3. The popularity counter from the squad's +0x13C factors equals the dump's in every dump of probes 38 to 44.

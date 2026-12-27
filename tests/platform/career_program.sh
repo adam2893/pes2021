@@ -165,6 +165,18 @@ not "$W/talks.out" '\?: |DummyJudge|no command "exit"'
 has "$W/talks.out" '^Refused: .* makes you no offer'
 not "$W/talks.out" '\[text |competition 65535|Chapter $'
 
+# Mail older than the last 20 (play test of 27 December 2026: nothing said how to open it): half a year by "go", then every older letter by its number,
+# in the order the mails came, and none beyond the last.
+{ printf '%s\n' 'chance 1' 'new 101 seed=1 seed2=7'; i=0; while [ $i -lt 45 ]; do printf '%s\n' 'go 2021-01-15' 'answer 1'; i=$((i + 1)); done
+  echo news; i=21; while [ $i -le 80 ]; do echo "news $i"; i=$((i + 1)); done; echo 'exit sure=yes'; } > "$W/mail.txt"
+play "$W/mail.txt" "$W/mail.out"; [ $? = 0 ] || { echo "the session with much mail failed"; fails=$((fails + 1)); }
+N=$(sed -n 's/^  [0-9]* older ones: "news 21" to "news \([0-9]*\)"$/\1/p' "$W/mail.out")
+[ "${N:-0}" -gt 20 ] && [ "$N" -lt 80 ] || { echo "no older mail to test with: ${N:-none}"; fails=$((fails + 1)); N=20; }
+sed -n 's/^  Mail: //p' "$W/mail.out" | awk '{t[NR]=$0} END {for (i = NR - 20; i > 0; --i) print t[i]}' > "$W/mail.want"
+awk '/^> news [0-9]/ {getline; if (!/^Refused/) {sub(/^[-0-9]*  /, ""); print}}' "$W/mail.out" > "$W/mail.got"
+cmp -s "$W/mail.want" "$W/mail.got" || { echo "older mail differs from the mails as they came: $W/mail.want, $W/mail.got"; fails=$((fails + 1)); }
+[ "$(grep -c '^Refused: there is no mail' "$W/mail.out")" = $((80 - N)) ] || { echo "a letter beyond the last was not refused"; fails=$((fails + 1)); }
+
 # No command of the list is left out of these scripts.
 for c in $(sed -n '/^> help/,/^> status/s/^  \([a-z][a-z]*\) .*/\1/p' "$W/first.out"); do
   grep -qE "^$c( |$)" "$W"/*.txt || { echo "no script types \"$c\""; fails=$((fails + 1)); }

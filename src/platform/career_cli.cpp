@@ -133,6 +133,7 @@ class Program {
     tables_ = read_ml_tables(data_ + "/../PES2021.exe");
     if (!tables_.complete()) throw std::runtime_error("PES2021.exe beside the Data folder is missing or not version 1.01.00");
     tables_.competitions.derbies = read_derbies(data_);
+    tables_.competitions.grounds = read_grounds(data_);
     read_scout_countries(vfs_, tables_.transfers.scout);
     names_.emplace(vfs_, p.language);
     chance(std::random_device{}());
@@ -797,7 +798,7 @@ class Program {
   }
 
   void answer(const Line& l) {
-    if (scene_ < 0) throw Refused("no scene waits for an answer");
+    if (scene_ < 0) throw Refused("no scene waits for an answer; one that shows no answers to choose from needs none");
     const int64_t n = l.words.empty() ? 0 : number(l.words[0], "answer");
     if (n < 1 || n > 3) throw Refused("answer 1, 2 or 3");
     const int id = scene_;
@@ -928,7 +929,7 @@ class Program {
     for (const auto& c : f.competitions)
       std::printf("  %-32s prize %s, bonuses %s, gate %s\n", names_->competition(c.competition).c_str(), money_text(c.prize).c_str(), money_text(c.bonuses).c_str(), money_text(c.gate).c_str());
     for (const auto& t : f.transfers) std::printf("  transfer: %s %s\n", player(t.player).c_str(), money_text(t.amount).c_str());
-    std::printf("  Not built yet: gate receipts, and followers won or lost by results (only scenes change their number).\n");  // S2-P2, S1D-8 in docs/s1b-obligations.md
+    std::printf("  Not built yet: followers won or lost by results (only scenes change their number).\n");  // S1D-8 in docs/s1b-obligations.md
   }
 
   // What the owner asks for, in our own words (the original's line for each goal is not read), by the class that judges it (ml/objectives_cycle.h).

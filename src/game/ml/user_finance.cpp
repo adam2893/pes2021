@@ -15,6 +15,7 @@
 #include "ml/ml_day_internal.h"
 #include "ml/objectives_cycle.h"
 #include "ml/regulation_queries.h"
+#include "ml/season_build.h"
 #include "ml/standings_world.h"
 
 namespace pes::ml {
@@ -174,6 +175,25 @@ void pay_bonus_clauses(World& w, uint32_t date, std::vector<std::string>* issues
   }
 }
 
+namespace {
+// Club_FanCount (0x14150E950) for the user club, from the squad as it stands.
+uint32_t squad_fans(const World& w, const Team& club) {
+  std::vector<uint32_t> fame;
+  for (uint32_t idx : club.roster) fame.push_back(w.players[idx].f13c);
+  return fan_counter(w.finance.has_rank, w.finance.rank_byte, std::move(fame));
+}
+}  // namespace
+
+int32_t match_spectators(const World& w, const MlTables& t, const Match& m) {
+  const Team *home = w.team_of(m.home), *away = w.team_of(m.away);
+  if (!home || !away || t.competitions.grounds.empty()) return 0;
+  const auto ground = t.competitions.grounds.find(home->stadium);
+  const uint32_t seats = ground != t.competitions.grounds.end() ? ground->second : 90000;  // the game's figure for a ground it does not find
+  const bool full = m.reg >= 105 && m.reg <= 107;
+  return expected_spectators(team_rating_value(w, t.development, *home), seats, true, home->user ? squad_fans(w, *home) : 0, full) +
+         expected_spectators(team_rating_value(w, t.development, *away), seats, false, 0, full);
+}
+
 void settle_user_finance(World& w, const MlTables& t, int event_day, int rating) {
   const Team* u = w.user_team();
   if (!w.finance.loaded || !u) return;
@@ -196,7 +216,8 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
     const auto rw_it = w.reg_words.find(m.reg);
     if (rw_it == w.reg_words.end()) continue;
     const auto& rw = rw_it->second;
-    entry_for(f, m.reg);  // the record the game opens for the match's regulation
+    // The record the game opens for the match's regulation; none with this word set (friendlies: probe 40, 27 -> 28 June), whose gate is paid all the same.
+    World::Finance::Entry* const season = rw.w230 == 0 ? &entry_for(f, m.reg) : nullptr;
     // Competition_Reg_IsPlainLeague (0x141547350) with its flag set: a league-type regulation (by its period) that is no child of another.
     const bool league = rw.w76 == -1 && is_league_type(int(rw.period()));
     const bool home = m.home == u->handle;
@@ -205,6 +226,7 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
     vr.found = true; vr.type = rw.type; vr.kind = rw.kind; vr.parent = rw.w76;
     if (home && f.attendance > 0 && !pes::competition::venue_needed(vr, m.round, m.rules.leg)) {
       const int32_t gate = gate_base(f.attendance, league, rw.w304, rw.kind);
+      if (season) season->gate += gate;
       const int outcome = [&] {
         const int c = result_code(m);
         return c == 3 ? 2 : (c == 1) == home ? 0 : 1;
@@ -228,6 +250,7 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
     int amount = 0;
     for (const auto& row : t.finance.bonus_table) if (row.reg == reg && row.stage == stage) { amount = row.amount; break; }
     if (amount > 0) {
+      if (season) season->bonus += amount;
       const int32_t pay = match_bonus(amount, f.has_rank, f.rank_byte, rate(), f.level);
       if (pay > 0) add_item(2, pay);
     }
@@ -303,9 +326,7 @@ bool pending_signing_add(World& w, uint64_t ref, int32_t wage) {
 void recount_fans(World& w) {
   const Team* u = w.user_team();
   if (!w.finance.loaded || !u) return;
-  std::vector<uint32_t> fs;
-  for (uint32_t idx : u->roster) fs.push_back(w.players[idx].f13c);
-  w.finance.fans = fan_counter(w.finance.has_rank, w.finance.rank_byte, std::move(fs));
+  w.finance.fans = squad_fans(w, *u);
 }
 
 void accrue_step_income(World& w) {

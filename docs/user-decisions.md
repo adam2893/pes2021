@@ -2,7 +2,17 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
-- Session 149, **play test of package B done, acceptance conditional** (2026-12-27, user):
+- Session 149, **gate receipts approved, S2 to be closed when green, then MD1** (2026-12-27, user; a pasted text beginning "Approved."):
+  - The results of pass s151a become the references ag10, fd11, ia2ag10 and mp4, with `dism3` in place of `dism7`. All earlier references and the evidence of the dismissals stay.
+  - Gate receipts of a full ground (confirmed at runtime) and of a ground that is not full (static) are kept apart in the documents (register RV-5).
+  - The careers of five seasons, the twenty seasons and the final full pass of package G; if all is green: merge of `s2-gate-receipts` into master, push, public dashboard, S2 formally closed.
+  - The acceptance of package B stands; no further test by hand unless the last verification finds a fault of weight.
+  - Then directly MD1 by its plan, agreed with the match-engine session, at most two heavy jobs at once; stop for the user's test once MD1 is ready.
+- Session 149, **check of the corrected program done, package B accepted under two conditions, both met** (2026-12-27, user; a pasted text):
+  - Satisfied with the check, if the behaviour of scene 43 is explained or repaired and older mail is verified by an automated test instead of by hand. Both done the same day (`docs/playtests.md`).
+  - Next: finish the approval of the gate receipts' references, keep the evidence of the historical dismissals, then package G and the closing of S2 once every approval and every gate is there; then MD1 as planned, agreed with the match-engine session and within the present limits of the machine.
+  - No wider scope, and no further long test of the career by hand unless a new fault of weight calls for one.
+- Session 149, **play test of package B done, acceptance conditional** (met, see above) (2026-12-27, user):
   - The initial test is complete. Package B is accepted when the blocking findings are resolved and the corrected program is verified; then S2 goes on to its closing, and MD1 follows as planned.
   - Two talks about one player is a confirmed defect: find where it starts, compare with the original, cover purchases, loans, exchanges and several talks, with tests that squad, money and settlement happen once.
   - Every other finding gets a class (fault of the engine, handling, limit of presentation, placeholder, as in the original), and the logs are read for more. What is unusual but original stays.

@@ -212,7 +212,7 @@ struct MoveSituation {
   bool gets_pass = false;       // the ball's owner is about to pass to him, in a way numbered 3 (probable)
   float to_line = 0;            // direction to the goal he attacks, as the match keeps it for him
   float own_goal = 0, other_goal = 0;  // directions of the two ends of the pitch
-  int32_t frames_since_ball = 0;  // since his last touch or movement for the ball (probable)
+  int32_t action_frames = 0;    // since the present action began (PlayerAction::frames)
   uint8_t physical = 0;         // ability 40 (name probable)
   uint8_t balance = 0;          // ability 41 (a guess)
   Vec3 heads_for;               // the end of the way his decision has planned

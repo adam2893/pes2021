@@ -56,7 +56,7 @@ Checks of the original game and checks of the new code are kept apart. All lines
 
 **Followed in the running game.** A scripted player played four minutes of Free Training in the lab copy. The port starts from one frame of it, gets the same commands and moves player and ball alone.
 
-- With the ball (148 starts): the same clips for 2.1 seconds in the middle case, a quarter of the starts for 3.4 seconds or more. As long as the clips are the same, the place agrees within millimetres. Five starts agree for 18.5 seconds within a millimetre.
+- With the ball (148 starts): the same clips for 2.1 seconds in the middle case, a quarter of the starts for 3.7 seconds or more. As long as the clips are the same, the place agrees within millimetres. Four starts agree for 18.5 seconds within a millimetre.
 - After that the port usually takes another step than the original, one that a very small difference decides, and goes on by the same rules from there.
 - Not comparable: a player whom the game itself leads onto a pass (99 starts), and starts in the middle of a kick or trap (32).
 
@@ -82,7 +82,7 @@ Checks of the original game and checks of the new code are kept apart. All lines
 | B-4, B-5, B-6 dribble, trap, skill move | met at function level | dribbling: 7 of 1,764 differ in the last digit; the one difference in the live frames of traps was a fault of the check (it read a value after the next dribble had begun); repaired and repeated, equal |
 | B-7 commands | met | super cancel is not supported (protected area); receivers of passes belong to slice D |
 | B-8 swap test | met in another form | the port decides beside the original in each frame instead of taking its place: movement, dribble, kick, trap |
-| B-9 followed for five seconds | **partly met** | offline no run reaches both numbers over the whole 5 seconds: one keeps 97 % of the clips and ends 0.1 cm off, one keeps all clips and ends 12.4 cm off because nobody commands him after 1.7 seconds, and in the others an opponent, the computer or a missing action comes first. In the running game 18 of 148 starts keep the same clips to the end, 28 end within 10 cm. Causes by kind in `slice-b.md`, B9 |
+| B-9 followed for five seconds | **partly met** | offline no run reaches both numbers over the whole 5 seconds: one keeps 97 % of the clips and ends 0.1 cm off, one keeps all clips and ends 12.4 cm off because nobody commands him after 1.7 seconds, and in the others an opponent, the computer or a missing action comes first. In the running game 20 of 148 starts keep the same clips to the end, 36 end within 10 cm. Causes by kind in `slice-b.md`, B9 |
 | B-9b longer stretches | reported | 18.5 seconds; no 60 seconds, because no stretch of the material is that long with one player in command |
 | B-10 one state | met | tests `match_state`, `practice` |
 | B-11 planted faults | not finished | the numbers of the files of dribble, trap and skill moves still run |

@@ -646,11 +646,6 @@ KickResult kick_frame(const KickOrder* order, KickMemory& memory, const PlayerMo
   return kicking.result;
 }
 
-bool may_leave_kick(const KickMemory& k, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate) {
-  const auto cancels = animation.info.cancels.of(clip);
-  return !cancels.empty() && clip_frames >= std::max(anim::match_frames(cancels.back().frame, 1.0f, rate), k.plan.frames);
-}
-
 bool may_leave_kick_for_skill(const KickMemory& k, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate) {
   if (k.step == KickStep::running_up || k.step == KickStep::looking_again) return true;
   const int32_t type = k.type < 0 ? 39 : k.type, height = k.type < 0 ? 0 : k.height, technique = kick_type(type).technique;

@@ -43,6 +43,7 @@ struct PlayerTraits {
   uint8_t usual_dribbling = 0, usual_possession = 0;  // these three: TrapView
   bool trickster = false;
   uint8_t alertness = 40;       // LooseBall
+  uint8_t balance = 40;         // ability 41 (name from its use, probable)
   int32_t skill_controls = -1;  // SkillView::controls
 };
 

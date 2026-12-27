@@ -452,6 +452,9 @@ The parts work together in one frame of one `MatchState`, are followed in the re
 - **Past the goals, not into them** (0x140516740, `kept_out_of_goals`): a steered player is led round a circle of 5 m radius behind each goal and no further than 1.5 m beyond the lines. **Exact:** 3,000 made-up places, 0 different (`command_check.py borders`).
 - **How he stands without the ball** (0x1409F3930, `style_at`): within 5 m of a ball that his team has he does not side-step. In 620 frames of the live game the original never used the most upright style near the ball. Not included: a defender in front of his own goal, a kick on its
   way, a ball he is about to win (slices C and D).
+- **An order to move never ends a kick** (0x140782660: movement begins only out of movement). The kick ends by itself (0x14071CAC0), after a hard shot not before the end of its clip. Until 2026-12-27, evening, the port had a rule of its own that let him go at the clip's last way out, up to 20 frames too early.
+- **What an action leaves behind** (0x1406EEBB0, 0x1406EB440): the foot that is next and the frames since the present action began. The rules of running read both, and his balance and Physical Contact; until 2026-12-27, evening, the live game gave them zeros. In 27,000 frames of the followed recordings the first two
+  now equal the original's memory in all but 12, and in those the original was in action 93 or a stagger, which are not ported here (`player_follow.py`, last line).
 - **A boundary, not a fault:** one group of live starts parts at a step whose reach falls short by 1.5004 km/h against a limit of 1.501. A twentieth of a millimetre decides it.
 
 **In play, beside the original** (B-8, `move_live.py`, seven match images): **6,017 steps in nine runs, 0 different.** 18 of the 24 states of movement occur in them. Dribbling beside the original (`dribble_live.py`, 65 frames): 41 equal, 0 different, in 23 the original chooses no clip, in 1 he leaves the ball before the choice. Traps (`trap_live.py`): 877 frames in
@@ -477,7 +480,7 @@ The parts work together in one frame of one `MatchState`, are followed in the re
 
 | What he does at the start | Starts | Same clips, median | The same to the end (270 frames, or the end of the stretch) | Below 1 cm after 1 s | Below 1 cm after 2.5 s |
 |---|---|---|---|---|---|
-| has the ball | 148 | 112 frames (2.1 s); a quarter of them 181 or more | 18 | 103 of 139 | 60 of 132 (median 4.2 cm) |
+| has the ball | 148 | 116 frames (2.1 s); a quarter of them 200 or more | 20 | 103 of 139 | 60 of 132 (median 4.2 cm) |
 | runs without it | 36 | 34 frames | 9 | 12 of 32 | |
 | is led onto a pass by the game | 99 | 0 | | | |
 | is in a trap, a kick, a stagger or another action | 32 | 0 | | | |
@@ -485,9 +488,9 @@ The parts work together in one frame of one `MatchState`, are followed in the re
 - **Led onto a pass:** a steered player who is to receive a pass is moved by the game itself towards the ball (request kind 5, 0x140514500 from 0x14094E0E0, seven strategies in 0x140945EC0). 130 functions with 18,079 instructions; about 8,150 ran in eight positions of the
   stick. It is part of the decisions and not ported (**named gap**, register ME-B7). Eighty of the 99 starts part at once.
 - **In the middle of an action** the port cannot start exactly: the recording does not hold all of the action's memory. Offline the same happens. It is a limit of the comparison, not of the rules.
-- **Longer stretches, 1,000 frames = 18.5 s:** of the starts with the ball 56 have this length, and 4 of them end within 10 cm; five starts of one stretch stay within 0.1 cm all the way. The rest parts at a step that a small difference decides, and then goes another way: this is a
+- **Longer stretches, 1,000 frames = 18.5 s:** of the starts with the ball 46 have this length; 4 of them, all in one stretch, keep the same clips and stay within 0.1 cm all the way. The rest parts at a step that a small difference decides, and then goes another way: this is a
   matter of chains of decisions, not of a slow drift.
-- **B-9 is therefore met in part only.** Five seconds with 99 percent the same clips and 10 cm are reached by few live starts with the ball: 18 of 148 keep the same clips to the end, 28 end within 10 cm. While the same clips run the place stays within millimetres. What stands in the way is known by kind: the look of the player, which the
+- **B-9 is therefore met in part only.** Five seconds with 99 percent the same clips and 10 cm are reached by few live starts with the ball: 20 of 148 keep the same clips to the end, 36 end within 10 cm. While the same clips run the place stays within millimetres. What stands in the way is known by kind: the look of the player, which the
   recording does not show; the ball's bounces; being led onto a pass; other players.
 - Kick feints were played in the game by keys and followed. Skill moves of the right stick were not: no key reaches them (register ME-B5).
 

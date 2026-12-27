@@ -125,6 +125,7 @@ struct CompetitionTables {
     return i < f->second.lists.size() ? f->second.lists[i] : none;
   }
   std::vector<pes::competition::RivalPair> rivals;
+  std::map<int, uint32_t> grounds;                       // seats of each ground (Stadium.bin, ml/venue_table.h): the user club's gate; empty = no gate receipts
   std::vector<pes::pesdb::Derby> derbies;                // Derby.bin records (from the game's data, not the exe): the user league's related clubs
   std::map<unsigned, std::vector<int32_t>> pot_tables;   // DrawPots slot tables by entrant count (national cup draws); empty when not loaded
   std::vector<int> duty_days;                            // national-team duty dates (day of year), the international calendar's round days

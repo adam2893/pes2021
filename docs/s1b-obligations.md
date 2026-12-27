@@ -10,44 +10,35 @@ Rules: an item gets a row when it is found and leaves this file, into the archiv
 
 | Id | Item | Effect | Evidence | State |
 |---|---|---|---|---|
-| S2-B | A career played by typed commands | the first career a person can play in the program | played by the project owner on 27 December 2026; 19 findings with their classes in `docs/playtests.md` | three faults of the engine repaired; accepted when the corrected program is verified |
-| S2-P1 | The audit's scripted manager makes a few offers in each run that the original's menus would not hold (`offer_past_the_menus`, `tests/game/audit_script.cpp`) | none in a career: the rule holds for every command of a person; only the scripted references contain such offers | tests of the port | goes with the next approved change of the references |
-| S2-P2 | **Gate receipts:** the number of spectators is not computed, so the manager's matches earn nothing; the gate and the bonuses of cup matches are not shown per competition either | less money in every career with a manager | static: the whole rule is read (FINDINGS "S2 package B: the play test"); the shares agree with captures | to be built and measured apart from the repairs; changes every reference, so the project owner decides |
 | S2-B-1 | The second question of the first press conference (scenes 0 to 5): which answer the record keeps, and whether the other one changes anything | 30 points for the first of the three answers at most | static: texts and the effect table; the screen is not read | UI milestone; the program names the question and takes no answer |
 | S2-B-2 | An offer made on 1 July 2020 in a career that starts in August lapses before anyone answers it, without a mail | an offer on the first day is lost | tests of the port; the original skips the whole transfer step while its August-start flag is set (static, S1b), a first day with an offer was never captured | runtime question, queue row 36 |
 | S2-B-3 | Commands of the original without a function in the career code: releasing a player (1), and 8, 0xA, 0xE, 0x11; squad numbers and line-ups by hand; which skills the training menu leaves out; the sentences of the owner's objectives | not possible in the program, or shown by internal names | the dispatcher's list (static) | UI milestone, with the menus that hold them |
 
 ## 2. S2: architecture, quality, host integration
 
-Before the interface stage; packages and acceptance: `docs/s1-assessment-2026-12-26.md` section 6. Package A (HOST-2, HOST-4) is done; the limits it leaves are the rows S2-L1 to S2-L3 in section 6.
+Closed on 27 December 2026 (`docs/s2-closure-report.md`); nothing is owed here. Its last two rows, S1E-3 and FL27-1, belong to section 3, the limits of package A are the rows S2-L1 to S2-L3 in section 6. Not tried yet: a build on Windows and Linux.
 
-| Id | Item | Effect today |
-|---|---|---|
-| FL27-1 | Formats of community databases that the original has no dates or draw for (Football Life 2027: regs 3 and 5 as one group of 36, reg 34 with 12 groups, regs 30, 54, 115, 122, 166, 167); reported in `DayReport::unsupported` | those competitions are not played; needs an extension layer |
-| S1E-3 | At a change of club the original changes records of the profile outside the career (S2) and clears the store of a digest screen, EditData +0x1836AB8 (UI) | none in the career |
-
-Packages B and D are built too; the two tool faults that stood here (name database in `same_inputs.py`, branch name in `handoff_check.py`) are corrected (package D). Not tried yet: a build on Windows and Linux.
-
-The engineering items of S2 are in the guide, 18.2a, and in the proposed roadmap of `docs/s1-assessment-2026-12-26.md`.
-
-## 3. UI milestone
+## 3. UI and modding stage
 
 | Id | Item | Effect today |
 |---|---|---|
 | **S1E-9** | **Manual choice of the national squad:** the squad menu's command. The original's replacement of injured players (message 0x03) is in a branch the game never reaches and is reported if it ever is | the squad is always the automatic one |
 | **S1E-10** | **Line-up setting of the user's club** (formation +0x257): the port knows 0, which every new career has. With 2 the original orders the reserves differently after a player joins; who writes the setting is not read | none until the menu exists |
-| **S1D-10** | **Mails:** the text functions exist (`ml/career_texts.h`), nothing in the career calls them. Open: the pass that sends mails at a stop (0x14133B1B0), the mailbox of 128 (EditData +0x181ED6C) and its place in the save, mail 5, the 24 mails that tell a state and no message, **the three mails of the manager's career: offers of clubs, offers of nations, the dismissal with the last day for a new club**; the draws of scenes 180, 181 and 184 | no mail is shown |
+| **S1D-10** | **Mails:** the career program writes a mail for each message of the day with the original's texts (`ml/career_texts.h`); it forgets them when it ends. Open: the pass that sends mails at a stop (0x14133B1B0), the mailbox of 128 (EditData +0x181ED6C) and its place in the save, mail 5, the 24 mails that tell a state and no message, **the three mails of the manager's career: offers of clubs, offers of nations, the dismissal with the last day for a new club**; the draws of scenes 180, 181 and 184 | mails of the day only, in the program |
 | S1D-7 | Message 0x3A follows a mark the manager sets on a player in a menu (0x140AC7170, 80 entries at +0x1719B84) | message missing |
+| S2-P3 | The finance screen's two latest notices (0x1415692B0, EditData +0x16F0ADC, also written at a change of club): the bonus of a match, and by how many percent star players raised the month's gate | not shown; the money itself is right |
 | S1D-8 | The report of a stop (0x141275C80) and the followers its entries bring (0x1421847A0) | the shown total of followers grows by scenes only |
 | S1D-9 | Mail 16 about the coach of the year, call 0x132 of 0x1412F7180 when the manager wins (not read), a winner's marks in squad history and development entries (0x140FCD3E0), two news lists of scenes 196 to 199 (0x144B264D0), a split season's last part | none in the simulation |
 | S1D-11 | 18 story scenes without effect stay closed (`docs/s1d-scenes.tsv`); 16 need a capture with an open negotiation | optional |
-| S1E-2 | Words the original writes at a change of club and no ported rule reads: +0x181C1A0, +0x181C1A8, +0x16F0ADC, +0x1872AA4, +0x1824474, +0x1798AC0 / +0x1798AC4, +0x181ED2C, the 40-row and 80-entry tables of the club set-up | none known |
+| S1E-2 | Words the original writes at a change of club and no ported rule reads: +0x181C1A0, +0x181C1A8, +0x1872AA4, +0x1824474, +0x1798AC0 / +0x1798AC4, +0x181ED2C, the 40-row and 80-entry tables of the club set-up | none known |
 | S131-3 | Setting for salary and currency display | display only |
 | S131-5 | The settings screen must leave the current day's stop as decided before the change | none until the screen exists |
 | UI-T1 | How the menus edit the terms of an offer, and which clubs the request menu lists (`menu::TeamSelectRequestML`): the rules behind the commands are in the port, the menus' own limits are not read | scripted users give terms directly |
 | UI-R1 | **Choice of the renderer (user, 2026-12-26):** a bounded technical evaluation of bgfx against the GPU API of SDL3, for Windows, macOS, Linux, Steam Deck, Android and iOS, before any graphics development. Until then only guide 10.2, rule 7 applies. The comparison includes whether the shaders of the user's own game files can be translated at run time | none |
 | UI-R2 | **Study of the original's graphics (user, 2026-12-26):** rules, tools, verification and the first capture test in `docs/presentation-plan.md` | none; planning only |
 | T7-L3 | No full career has been played by a person with the port | the first one in the host |
+| S1E-3 | At a change of club the original changes records of the profile outside the career (S2) and clears the store of a digest screen, EditData +0x1836AB8 (UI) | none in the career |
+| FL27-1 | Formats of community databases that the original has no dates or draw for (Football Life 2027: regs 3 and 5 as one group of 36, reg 34 with 12 groups, regs 30, 54, 115, 122, 166, 167); reported in `DayReport::unsupported` | those competitions are not played; needs an extension layer |
 
 ## 4. Match engine
 
@@ -70,10 +61,12 @@ None blocks a milestone. Until a capture exists, no document may call these runt
 | RV-1 | User wake date's four writers (row 26): with a scout's find 5 of 8 captured stops agree, in all 15 of 17 (accepted, decision D5); no close of other negotiations after a user purchase (row 27) | wake date: runtime, partly; row 27: static, probable |
 | RV-2 | The extra stops of the calendar in 2023 and 2024 (those of 2022 are captured) | static |
 | RV-3 | Gate bytes EditData +0x1787A4D and +0x1787A4E, set in every capture; who clears them is not read (row 3) | taken as set |
+| **RV-4** | **A borrowed player bought for the day after his loan ends:** agreed while the window is closed, loan until 30 June, purchase from 1 July. The loan sends him home first; the purchase then pays and writes the contract, but nobody moves him: the manager has paid and does not have the player, and the contract stays in his list (a second one beside it if he buys the player again later through a loan's buy-out). Read so in the original (FINDINGS "One orphaned contract entry", session 126), queue row 38 | static, probable |
+| **RV-5** | **Spectators on a ground that is not full.** The gate of the manager's home match (`expected_spectators`) follows from both teams' ratings, the fans of the squad and the seats. Every recorded home match with a gate filled its ground, so the captures confirm the cap by the seats, the receipts, the shares and the season sums, **not** the number of people below the cap. Queue row 37 | full ground: **runtime** (15 of 15 spans, 20 of 21 season sums, the last explained); below the seats: **static**, two readings of 0x14154DA50, probable |
 
 ## 6. Approximations and accepted limits in the career
 
-Approximations are rules of ours. They have no milestone yet; the assessment proposes one.
+Approximations are rules of ours. S2 replaced the four that touched every career (package E); what is left is kept with its reason.
 
 | Id | Item | Kind |
 |---|---|---|

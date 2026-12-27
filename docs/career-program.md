@@ -192,6 +192,9 @@ As in the original:
 - A renewal that waits for you is accepted by itself, on the player's terms, when the transfer window closes. The program says so on that day; `end` prevents it.
 - A player on loan costs his fee, and nothing of your salary budget: his club goes on paying him.
 - Budgets move at the end of a month, when the income of the month is booked. On 1 July the lists of competitions and transfers in `finances` begin anew.
+- `gate` in `finances` is what your home matches took in the season. A share of 5 to 30 in 100 goes to the salary budget at the end of the month: most for a win
+  against a club ranked above yours, less against a rival. How many people come depends on both teams' strength, how well known your players are and the seats of the ground.
+  A full ground is confirmed by recordings of the original. The number on a ground that stays partly empty is read from its code only, not seen running yet.
 
 **Training and scouts**
 
@@ -244,5 +247,5 @@ does not know, or something the original's menus would not offer. `not possible 
 
 ## Not in it
 
-Gate receipts, followers won or lost by results, releasing a player, the emergency list, squad numbers and line-ups by hand, a played match, and the menus. Your matches are simulated with the line-up the
+Followers won or lost by results, releasing a player, the emergency list, squad numbers and line-ups by hand, a played match, and the menus. Your matches are simulated with the line-up the
 game picks.

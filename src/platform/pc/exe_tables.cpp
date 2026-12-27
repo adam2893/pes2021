@@ -7,6 +7,7 @@
 #include <iterator>
 #include <tuple>
 
+#include "ml/venue_table.h"
 #include "pc/pe_read.h"
 #include "vfs/vfs.h"
 
@@ -358,6 +359,13 @@ std::vector<pes::pesdb::Derby> read_derbies(const std::string& data_dir) {
   vfs.mount_game(data_dir);
   const auto b = vfs.read("common/etc/pesdb/Derby.bin");
   return pes::pesdb::parse_derbies(b.data(), b.size());
+}
+
+std::map<int, uint32_t> read_grounds(const std::string& data_dir) {
+  pes::vfs::Vfs vfs;
+  vfs.mount_game(data_dir);
+  const auto b = vfs.read("common/etc/pesdb/Stadium.bin");
+  return pes::ml::ground_capacities(pes::pesdb::unwrap(b.data(), b.size()));
 }
 
 bool exe_is_pinned(const std::string& exe) {

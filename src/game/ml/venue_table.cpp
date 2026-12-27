@@ -4,9 +4,20 @@
 
 namespace pes::ml {
 
+namespace {
+constexpr size_t kStadium = 0x188;
+}
+
+std::map<int, uint32_t> ground_capacities(const std::vector<uint8_t>& stadium) {
+  std::map<int, uint32_t> seats;
+  for (size_t o = 0; o + kStadium <= stadium.size(); o += kStadium)
+    seats[stadium[o + 4] | stadium[o + 5] << 8] = stadium[o] | uint32_t(stadium[o + 1]) << 8 | uint32_t(stadium[o + 2] & 0xF) << 16;
+  return seats;
+}
+
 pes::competition::VenueData build_venue_table(const std::vector<uint8_t>& stadium, const std::vector<uint8_t>& weight,
                                               const std::optional<std::set<uint16_t>>& available) {
-  constexpr size_t kStadium = 0x188, kWeight = 8, kMaxPairs = 500;
+  constexpr size_t kWeight = 8, kMaxPairs = 500;
   pes::competition::VenueData v;
   for (size_t o = 0; o + kStadium <= stadium.size(); o += kStadium) {
     const uint16_t id = uint16_t(stadium[o + 4] | stadium[o + 5] << 8);

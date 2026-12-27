@@ -635,6 +635,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     // A dismissed manager's club plays as a computer club's matches do (MatchSim_RunDay 0x141333B49): nothing of a match of his follows.
     const bool his_match = (h->user || a->user) && !w.job.dismissed;
     if (his_match) exhibition_side_match(w, t, m, &R.unsupported);
+    if (his_match && h->user && !t.competitions.grounds.empty()) w.finance.attendance = match_spectators(w, t, m);
     // After the user's match (0x1412FD680, sim thread) the CPU opponent's stamina is back at 100: probe 44 days 214,
     // 216 and 219, every opponent player below 100 the day before is at 100 the day after.
     // In a match of his national team the opponent's players who belong to his club are left out (0x1412FD680, static).
@@ -1257,9 +1258,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // user squad's Finance monthly income (0x14153A010), every pending item goes to its budget and is reset, the
   // transfer budget is snapshotted and the wage headroom stored. probe 40/42/43: transfer budget exact on 3 of 3
   // replayed month starts, wage budget exact on probe 114 (31 December 2023 to 1 January 2024), where the pending expense +0x16EF2B4 is
-  // not 0: it is the payout of the players' bonus clauses (pay_bonus_clauses). shortcut: item 0's scaling
-  // (FUN_14153BFF0, read: 1 + 0.1 x lineup appearances of trait-9 players this month; ported below, unverified: the World has no
-  // appearances). The headroom is wage_headroom (loans and pending signings, B6 F2); prize money is credit_user_result.
+  // not 0: it is the payout of the players' bonus clauses (pay_bonus_clauses). Item 0 is scaled first
+  // (Finance_GateScale, below). The headroom is wage_headroom (loans and pending signings, B6 F2); prize money is credit_user_result.
   w.finance.month_settled = false;
   if (w.finance.loaded && !august_step && !w.job.took_over && month_turn && t.finance.complete())
     if (const Team* u = w.user_team()) {
@@ -1273,9 +1273,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       f.month_income = sum;
       f.month_wages = wages;
       f.items[5] = finance_clamp(int64_t(f.items[5]) + finance_clamp(sum));
-      // Finance_GateScale (0x14153BFF0, read in part): item 0 x (1 + 0.1 x appearances of the squad's trait-9 players in the
-      // user's matches of the month that ends). The dumps' squads hold no trait-9 player, so the factor was always 1.
-      // shortcut: the appearance count is the number of (match, played XI player) pairs; its exact rule is unverified.
+      // Finance_GateScale (0x14153BFF0): item 0 x (1 + 0.1 for each time a squad player with trait 9 played in a match of the club from the 1st of the
+      // month to today, whichever side the club was). The dumps' squads hold no such player, so the factor was always 1 there.
+      // shortcut: a simulated match knows its eleven at the end only (simulated_report), players substituted off are not counted.
       if (f.items[0] != 0 && t.development.boost.complete()) {
         int n = 0;
         for (const Match& m : w.matches) {

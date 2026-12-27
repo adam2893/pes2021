@@ -34,7 +34,7 @@ In a career played by typed commands you reach a match day, see both teams as th
 | the opponent's players rested again; the Old Boys leave | yes; the second with package E |
 | training counters and progress of those who played, more after a win, more for the best rating | **missing** (register S1b-M1), read in part |
 | objectives, series of wins and defeats | yes |
-| gate receipts and bonuses of cup matches | the shares yes; **missing**: the number of spectators, so a match earns nothing (register S2-P2) |
+| gate receipts and bonuses of cup matches | yes: spectators are counted before the match, the money is booked after it |
 | the followers' total | **missing**: grows by scenes only (register S1D-8) |
 | statistics of the season per player | not needed: nothing in a career reads that table |
 
@@ -55,7 +55,7 @@ Each of these gets a test with a wrong report, which also shows that the career 
 
 ## Accepted when
 
-1. **Automated correctness:** the same career with the same seed and commands gives the same result, also after save and load on a match day; every reference is unchanged. The references are those after package E: ag9, fd10, ia2ag9, mp3.
+1. **Automated correctness:** the same career with the same seed and commands gives the same result, also after save and load on a match day; every reference is unchanged. The references are those after the gate receipts: ag10, fd11, ia2ag10, mp4.
 2. **Fidelity:** recorded matches of the original (probes 43 to 45 hold 56 matches of the manager) go in as reports, and the day after equals the recording as well as it does today or better. Every difference that stays is named.
 3. **Integration:** one career runs through a league match, a cup tie with extra time and penalties, a match of a national team and a final, each through the interface, with no data made up in between.
 4. **Play:** you do the task list (about 20 minutes, `docs/playtests.md`) and give your verdict.

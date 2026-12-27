@@ -13,6 +13,7 @@
 // +0x183ABF4 (StadiumOrder.bin, StadiumOrderInConfederation.bin); the filing code does not read them.
 #pragma once
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <set>
 #include <vector>
@@ -24,5 +25,8 @@ namespace pes::ml {
 // stadium: unwrapped Stadium.bin; weight: unwrapped StadiumWeight.bin.
 pes::competition::VenueData build_venue_table(const std::vector<uint8_t>& stadium, const std::vector<uint8_t>& weight,
                                               const std::optional<std::set<uint16_t>>& available = std::nullopt);
+
+// The seats of each ground: bits 0-19 of the row's first dword (Stadium_GetField 0x1414E08B0, field 6).
+std::map<int, uint32_t> ground_capacities(const std::vector<uint8_t>& stadium);
 
 }  // namespace pes::ml

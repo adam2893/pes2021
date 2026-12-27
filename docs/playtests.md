@@ -11,6 +11,18 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## S2 package B: check of the corrected program (open)
+
+- **Purpose:** closes package B. About 15 minutes; not a second play test, only what was repaired. Commands: `docs/career-program.md`.
+- **Tasks:** begin a career or load a copy of an old save (saves of the first test load), then
+  1. offer a loan for a player, and at once a second offer for him: it must be refused with a reason; go on until the first is settled: he stands in the squad once, one fee is paid;
+  2. offer a contract to a player without a club: an answer must come within the next stops;
+  3. keep two or more talks open, let one end: the others keep their numbers, the ended one is told once and is gone from `offers`;
+  4. `objectives` and `finances`: goals in plain words, and what is not built is said;
+  5. `news 21` for older mail, `exit` to leave.
+- **Placeholders met:** followers change by scenes only (S1D-8); matches are simulated with the line-up the game picks.
+- **Verdict:** open.
+
 ## S2 package B: a career by typed commands (27 December 2026)
 
 - **Milestone:** closes with this test (`docs/s1-assessment-2026-12-26.md` 6.2, B, criterion 3). Commands: `docs/career-program.md`.

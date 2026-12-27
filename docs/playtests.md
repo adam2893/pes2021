@@ -11,6 +11,25 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## MD1: a match day from both teams to the day after (prepared 27 December 2026, not played yet)
+
+- **Purpose:** criterion 4 of `docs/md1-plan.md`. You go through match days and judge what the program shows before, at and after a match. The match itself is decided by a stand-in, so its result is not under test.
+- **Build:** `private-reference/playtest/md1`, started with `sh play.sh`. Three saved match days are in it. Commands: `docs/career-program.md`.
+- **Time:** about 20 minutes. Write down anything that looks wrong, also when you are not sure.
+
+| # | Task | Look at |
+|---|---|---|
+| 1 | `load 11`, then `match`, then `next` (a cup tie) | both elevens make sense; competition, ground and kick-off; what happens when it is level at the end. After it: the score with extra time and penalties, scorers, ratings |
+| 2 | `squad`, `table`, `finances`, `news` | your starters lost stamina, the others did not; the news fit the result |
+| 3 | `load 11 sure=yes`, then `next` once more | exactly the same result: a match day can be saved and repeated |
+| 4 | `load 12 sure=yes`, `match`, `next` (a cup final) | the final is called one, on its own ground; prize money in `finances`; the news after it |
+| 5 | `load 13 sure=yes`, `match`, `next` (your national team) | the eleven of the national team, one goalkeeper, sensible positions; the result does not enter the league table |
+| 6 | `new` with a club you like, then play five match days with `next` | the program tells you on a match day that there is a match; `match` always shows your next one; results, table, morale and stamina fit together |
+| 7 | On a match day before `next`: change something first (training, an offer), `save 1`, `match`, `next`, `load 1 sure=yes`, `next` | the same match again |
+
+- **Placeholders in it:** PH-1, a stand-in plays your matches. It knows no minutes of goals, no injuries, cards or substitutions, and starters play 90 minutes. The program says so. Tactics (S1E-4), shirt numbers and choosing the eleven by hand (S2-B-3) are not there. Followers change by scenes only (S1D-8).
+- **Verdict:** open.
+
 ## S2 package B: check of the corrected program (27 December 2026)
 
 - **Purpose:** closes package B; only what was repaired. Commands: `docs/career-program.md`.

@@ -38,7 +38,7 @@ std::optional<MatchInjury> match_injury(const pes::match::Harm& h, int resistanc
 
 // MLUser_MatchPost_TrainingCounters (0x14132ADD0), a match of the manager's club: who played has one appearance more and, after a win, one step of development
 // progress; the best rating among the players without a role counts for role 2. In the original it follows a simulated match of his as well, with one
-// step more for one of the best rated after a win; the day step does not do that yet (S1b-M1).
+// step more for one of the best rated after a win; the day step does not do that yet (S1b-M2).
 void training_after_match(World& w, const Match& m, std::vector<std::string>* issues = nullptr);
 
 }  // namespace pes::ml

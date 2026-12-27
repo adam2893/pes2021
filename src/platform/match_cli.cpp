@@ -176,7 +176,7 @@ Controlled parse_control(const std::string& path) {
   Words words{{"player", [&] { vec(c.place); }}, {"facing", [&] { line >> c.facing; }}, {"ball", [&] { vec(c.ball); }}, {"seed", [&] { line >> c.seed; }},
                           {"height", [&] { line >> c.traits.height, r.body = c.traits.height / 180.0f; }}, {"speed", [&] { small(r.speed), a.speed = r.speed; }},
                           {"acceleration", [&] { small(r.acceleration), a.acceleration = r.acceleration; }}, {"with_ball", [&] { c.with_ball = true; }},
-                          {"dribbling", [&] { small(a.dribbling); }}, {"tight_possession", [&] { small(a.tight_possession); }}, {"ball_control", [&] { small(a.control); }},
+                          {"dribbling", [&] { small(a.dribbling); }}, {"ball_control", [&] { small(a.ball_control); }}, {"tight_possession", [&] { small(a.tight_possession); }},
                           {"weak_foot", [&] { small(a.weak_foot), kicking.weak_foot = a.weak_foot; }}, {"weak_foot_use", [&] { small(a.weak_foot_use); }}, {"left_footed", [&] { a.left_footed = kicking.left_footed = true; }}, {"energy", [&] { small(r.energy), r.short_energy = r.energy; }}, {"simple_skill_moves", [&] { c.traits.skill_controls = 1; }},
                           {"at", [&] { line >> frame; }}, {"stick", stick(0)}, {"second_stick", stick(1)}, {"reset", [&] { c.resets.insert(frame); }}, {"hold", button(true)}, {"release", button(false)},
                           {"frames", [&] { line >> c.frames; }}};

@@ -271,7 +271,7 @@ namespace {
 void more_of_dribble(Packed& f, Given& g, DribbleSituation& s) {
   const auto whole = [&] { return f.next<int32_t>(); };
   DribbleAbilities& a = s.abilities;
-  for (uint8_t* v : {&a.dribbling, &a.tight_possession, &a.control, &a.speed, &a.acceleration, &a.physical, &a.weak_foot_use, &a.weak_foot}) *v = static_cast<uint8_t>(whole());
+  for (uint8_t* v : {&a.dribbling, &a.ball_control, &a.tight_possession, &a.speed, &a.acceleration, &a.physical, &a.weak_foot_use, &a.weak_foot}) *v = static_cast<uint8_t>(whole());
   a.left_footed = whole() != 0, a.style = static_cast<uint8_t>(whole()), a.lifts = whole() != 0;
   for (int n = 0; n < 3; ++n) f.next<Vec3>();  // his last step and its means, which the port takes from elsewhere
   s.clip_seconds = f.next<float>(), s.touch = whole(), s.touch_counts = whole() != 0, s.pace = f.next<float>(), s.to_goal = f.next<float>(), s.action_frames = whole();
@@ -449,9 +449,9 @@ void trap_choice(const Memory& m, TrapChoice& c) {
 }
 void more_of_trap(Packed& f, TrapView& view) {
   const auto whole = [&] { return f.next<int32_t>(); };
-  view.tight_possession = static_cast<uint8_t>(whole()), view.weak_foot_use = static_cast<uint8_t>(whole()), view.left_footed = whole() != 0, view.skills = f.next<uint64_t>();
+  view.ball_control = static_cast<uint8_t>(whole()), view.weak_foot_use = static_cast<uint8_t>(whole()), view.left_footed = whole() != 0, view.skills = f.next<uint64_t>();
   view.number = static_cast<uint32_t>(whole()), view.gait = static_cast<uint8_t>(whole()), view.dribble_class = whole();
-  view.usual_dribbling = static_cast<uint8_t>(whole()), view.usual_possession = static_cast<uint8_t>(whole()), view.trickster = whole() != 0, view.touch = whole(), view.steered = whole() != 0;
+  view.usual_dribbling = static_cast<uint8_t>(whole()), view.usual_control = static_cast<uint8_t>(whole()), view.trickster = whole() != 0, view.touch = whole(), view.steered = whole() != 0;
   view.request_mode = whole(), view.clip_seconds = f.next<float>(), view.task = whole(), view.task_variant = whole();
   const bool glides = whole() != 0;
   const float extra_x = f.next<float>(), extra_z = f.next<float>();
@@ -626,7 +626,7 @@ void run_trap(Blocks b) {
 namespace {
 void more_of_skill(Packed& f, SkillView& view) {
   const auto whole = [&] { return f.next<int32_t>(); };
-  view.dribbling = static_cast<uint8_t>(whole()), view.tight_possession = static_cast<uint8_t>(whole()), view.weak_foot_use = static_cast<uint8_t>(whole()), view.left_footed = whole() != 0;
+  view.dribbling = static_cast<uint8_t>(whole()), view.ball_control = static_cast<uint8_t>(whole()), view.weak_foot_use = static_cast<uint8_t>(whole()), view.left_footed = whole() != 0;
   view.trickster = whole() != 0, view.skills = f.next<uint64_t>(), view.number = static_cast<uint32_t>(whole()), view.to_goal = f.next<float>(), view.controls = whole();
   view.column = whole(), view.step = whole(), view.touch = whole(), view.frames_left = whole(), view.dribble_class = whole(), view.kick_technique = whole(), view.last_trick = whole();
   const bool handed_over = whole() != 0, stands_still = whole() != 0, turns = whole() != 0;
@@ -797,7 +797,7 @@ void run_trap_orders(Blocks b) {
     MoveSituation s{animation(), MoveConstants{}, match, path};
     s.player = player, s.action = action, s.attack_side = player < 11 ? 1.0f : -1.0f;
     LooseBall ball{.around = s, .motion = motion, .command = command, .asked = asked, .constants = constants, .frames_to_touch = to_touch, .way_speed = way_speed};
-    ball.alertness = static_cast<uint8_t>(in.next<int32_t>()), ball.nearest_of_team = in.next<int32_t>() != 0;
+    ball.ball_winning = static_cast<uint8_t>(in.next<int32_t>()), ball.nearest_of_team = in.next<int32_t>() != 0;
     const TrapOrder order = trap_order(ball);
     out.put<int32_t>(may_take_ball(ball)), out.put(order.aim), out.put(order.pace_after);
     out.put<int32_t>(order.settled), out.put<int32_t>(order.steady), out.put<int32_t>(order.aimed), out.put<int32_t>(order.keeps);
@@ -858,15 +858,15 @@ void run_follow(Blocks b) {
     move_body(seen, held, {}, false, {data, r.body, match.rate});
     body.look.turn = std::clamp(pes::math::turn(pes::math::turn(held.facing, seen.trunk), pes::math::turn(moves.facing, moves.body_facing)) / 0.3f, -112.5f, 112.5f), body.look.share = 1.0f;
   }
-  const std::pair<size_t, uint8_t*> values[] = {{23, &with_ball.dribbling}, {24, &with_ball.tight_possession}, {25, &with_ball.control}, {39, &with_ball.speed}, {43, &with_ball.acceleration},
+  const std::pair<size_t, uint8_t*> values[] = {{23, &with_ball.dribbling}, {24, &with_ball.ball_control}, {25, &with_ball.tight_possession}, {39, &with_ball.speed}, {43, &with_ball.acceleration},
                                                 {40, &with_ball.physical}, {53, &with_ball.weak_foot_use}, {38, &with_ball.weak_foot}, {16, &with_ball.style}};
   for (const auto& [at, value] : values) abilities(at, *value);
   abilities.as<uint8_t>(52, with_ball.left_footed), abilities.bit(64, 3, with_ball.lifts);
   KickAbilities& kicks = traits.kicking;
   const std::pair<size_t, uint8_t*> of_kicks[] = {{26, &kicks.finishing}, {27, &kicks.low_pass}, {28, &kicks.lofted_pass}, {29, &kicks.heading}, {33, &kicks.curl}, {38, &kicks.weak_foot},
-                                                  {40, &kicks.strength}, {42, &kicks.kicking_power}, {44, &traits.jump}, {32, &traits.place_kicking}, {30, &traits.alertness}, {41, &traits.balance}};
+                                                  {40, &kicks.strength}, {42, &kicks.kicking_power}, {44, &traits.jump}, {32, &traits.place_kicking}, {30, &traits.ball_winning}, {41, &traits.balance}};
   for (const auto& [at, value] : of_kicks) abilities(at, *value);
-  traits.usual_dribbling = with_ball.dribbling, traits.usual_possession = with_ball.tight_possession;   // without his form: not recorded
+  traits.usual_dribbling = with_ball.dribbling, traits.usual_control = with_ball.ball_control;   // without his form: not recorded
   abilities.as<uint8_t>(52, kicks.left_footed), abilities(64, kicks.skills), abilities.as<uint8_t>(14, traits.free_kick_style);
 
   const bool recorded = b[3].size > kBallObject;

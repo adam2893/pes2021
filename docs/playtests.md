@@ -40,6 +40,21 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 - **Known limits:** `docs/me/slice-b.md`, "Not ported" under B6 to B8.
 - **Verdict:** open.
 
+## MD1, part 6: the match engine's window beside the career (prepared 27 December 2026, not played yet)
+
+- **Purpose:** you see your own next match in the match engine's window and steer your own players in it, with the abilities they have in the career.
+- **Build:** `private-reference/playtest/md1-view`, started with `sh play.sh`; the same saved match days as MD1. About 15 minutes.
+
+| # | Task | Look at |
+|---|---|---|
+| 1 | `load 11`, `match`, then `view` | the same two elevens in both; every player stands where his position belongs |
+| 2 | Steer your forward: run, sprint, dribble, turn, shoot, pass | as in the V1 test: does he do what you press |
+| 3 | `N` through the whole eleven, sprint and dribble with a quick winger, a centre back and the goalkeeper | the difference between them is there, and fits what you know of them from PES 2021 |
+| 4 | Close the window with Esc, then `next` | the career goes on as if there had been no window; the result comes from the stand-in, and the program says so |
+
+- **Placeholders in it:** PH-2 to PH-5 (plain picture; the others only stand there; what a player looks at; places by position).
+- **Verdict:** open.
+
 ## MD1: a match day from both teams to the day after (prepared 27 December 2026, not played yet)
 
 - **Purpose:** criterion 4 of `docs/md1-plan.md`. You go through match days and judge what the program shows before, at and after a match. The match itself is decided by a stand-in, so its result is not under test.

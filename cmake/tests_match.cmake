@@ -14,6 +14,7 @@ pes_test(player_body tests/game/player_body_test.cpp)
 pes_test(player_command tests/game/player_command_test.cpp)
 # The steered player of the test view: snapshot, other moves, put back, the same bits.
 pes_test(practice tests/platform/practice_test.cpp src/platform/match_cli.cpp src/platform/practice.cpp DATA)
+pes_test(match_view tests/platform/match_view_test.cpp src/platform/match_view.cpp src/platform/practice.cpp)
 # The animation data against the original's own readers, and a changed table in a later archive.
 pes_test(motion_data tests/game/motion_data_test.cpp DATA)
 pes_test(ball_motion_replay tests/game/ball_motion_replay_test.cpp DATA)

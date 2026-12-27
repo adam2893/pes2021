@@ -63,6 +63,7 @@ class Practice {
   Practice(const Practice&) = delete;
   Practice& operator=(const Practice&) = delete;
 
+  void set_player(const PlayerTraits& traits) { traits_ = traits; }
   void place_player(const Vec3& place, float facing);   // standing
   void place_ball(const Vec3& place, bool his = false);
   PlayerFrame frame(const Pad& pad, PlayerOrder* order = nullptr);
@@ -72,7 +73,7 @@ class Practice {
   const anim::AnimationData& animation() const { return animation_; }
 
  private:
-  const PlayerTraits traits_;
+  PlayerTraits traits_;
   vfs::Vfs files_;
   const Tuning player_tuning_, match_tuning_;
   const anim::AnimationData animation_;

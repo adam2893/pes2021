@@ -8,8 +8,8 @@ height 182
 speed 85
 acceleration 80
 dribbling 85
-ball_control 85
-tight_possession 80
+ball_control 80
+tight_possession 85
 weak_foot 2
 weak_foot_use 1
 energy 100

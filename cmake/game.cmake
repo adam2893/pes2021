@@ -74,6 +74,7 @@ add_library(pes_game STATIC
   src/game/match/restart_aim.cpp
   src/game/match/restart_kicks.cpp
   src/game/match/set_piece.cpp
+  src/game/match/setup_traits.cpp
   src/game/match/shot.cpp
   src/game/match/skill_choice.cpp
   src/game/match/skill_fit.cpp

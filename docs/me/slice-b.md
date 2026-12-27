@@ -366,7 +366,7 @@ One image, one player. In 144 of 1,200 situations of the last row he comes out o
 rules (fit 2,351, clip 4,000, fill 1,500). A longer run of the whole decision found four faults that the shorter ones had not: a whole number read as a fraction, the case of a ball about to leave the pitch, and two in the checker.
 
 **Whether a steered player may take a loose ball, and how he wants to go on** (`trap_order.cpp`, 0x1409F8220): 2,100 made-up situations equal. A kick on its way is finished first, his own last touch and a pass that has just left him do not count,
-and after a deflection he needs a moment, less with good alertness. "Go on" follows the pace of the way he is on, not his own speed.
+and after a deflection he needs a moment, less with good ball winning. "Go on" follows the pace of the way he is on, not his own speed.
 
 **The movement in play** (`player_trap.cpp`, 0x140797CD0): he is drawn to the place of the touch, may look once more for a better movement before it, turns with the ball, and leaves for a dribble or a run as soon as the movement lets him.
 
@@ -413,11 +413,11 @@ A user's gestures become a skill move in five steps: gesture, command, waiting o
 
 **How it is played** (`player_frame_skill.cpp`; 0x1407D2630)
 
-- A touch before the last one plays the ball to where the next one meets it. The last one plays it to the next step of the dribble, with a length by trick, tight possession and chance.
+- A touch before the last one plays the ball to where the next one meets it. The last one plays it to the next step of the dribble, with a length by trick, ball control and chance.
 - Step overs can be repeated and may be left before the touch. In the frame he leaves a trick the next action has begun.
 - While the ball is his the stick does not end a movement with several touches; it runs to its own end or until he can begin to dribble. Without the ball the stick takes him away at each later way out.
 - When somebody else touched the ball less than 20/60 s ago, a movement with one touch only passes the ball: his foot goes there, the ball rolls on.
-- A trick straight at a ball that somebody else touched (numbers 12, 49, 50, 67, 68, 71, 72, 93, 94, 103, 104, 107 to 114) is met less well the faster the ball comes; tight possession and the skill for steps on the ball help. If it is much too
+- A trick straight at a ball that somebody else touched (numbers 12, 49, 50, 67, 68, 71, 72, 93, 94, 103, 104, 107 to 114) is met less well the faster the ball comes; ball control and the skill for steps on the ball help. If it is much too
   fast the touch counts as a bad one (0x1407D6DA0).
 - **Every touch of a player** draws his next foot anew, with two random numbers (0x1406E47A0). The port did this for the dribble only; it now holds for traps and skill moves, too (`keep_ball`).
 

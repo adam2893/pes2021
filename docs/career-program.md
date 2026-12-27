@@ -163,6 +163,7 @@ On a transfer deadline day you have 12 hours. Offers and answers take hours, and
 | `player <player>`, `find <part of a name>` | one player with abilities, skills and training; players of every club |
 | `table [competition]`, `competitions` | a league's table; your competitions |
 | `match` | your next match: both teams with their elevens, competition, ground, kick-off, and what happens when it is level |
+| `view` | the match engine's test view of that match, in a window; decides nothing (see below) |
 | `fixtures [n]`, `results [n]` | your next and your last matches |
 | `news [number]` | your mail; with a number, the whole text |
 | `finances`, `objectives` | budgets and income; what the owner wants, in our own words |
@@ -226,6 +227,20 @@ A damaged or incomplete file is refused with its reason, and the save before it 
 
 A save holds the career but no random numbers, as in the original: a match played again after `load` may end differently. `chance <number>` as the first
 command of a session fixes them; the same commands then give the same session.
+
+
+## The test view of a match
+
+`view` opens a window beside the career with your next match as the match engine can show it by now. Both elevens stand on the pitch where their positions
+lie. You steer one of your own players with a ball, with the abilities he has in the career; `N` or the cross to the right gives you the next one.
+
+- **It decides nothing.** `next` plays the match as before, with the stand-in. What the view reports back is a match that was broken off, and the career
+  does not take such a report. The career, its random numbers and its saves stay as they were.
+- **What is missing:** the other players only stand there, the ball passes them; no opponents, goalkeepers, referee, clock or goals. Where they stand is one plain
+  place for each position, not the formation of the tactics. Form and stamina do not change the abilities there yet. Kits, names and pictures are plain.
+- **Controls:** as in the window's lowest lines. The keyboard works without a controller.
+- For checks without a window: `view frames=54` lets each of your eleven sprint for so many frames (54 are a second) and prints the metres;
+  `view picture=file.bmp` writes the first picture. A session from a file (`--script`) passes over a plain `view`.
 
 ## When something goes wrong
 

@@ -3,6 +3,8 @@
 #pragma once
 #include <string>
 
+#include "match_view.h"
+
 namespace pes::platform {
 
 struct PracticeOptions {
@@ -12,5 +14,10 @@ struct PracticeOptions {
   long frames = -1;       // no window: so many frames, then the end. For checks without a person
 };
 int run_practice(const std::string& data_dir, const PracticeOptions& options);
+
+// The same window for a match of a career, until the user closes it. Returns the seconds that were played; throws std::runtime_error without a window.
+double run_match_view(const std::string& data_dir, const ViewedMatch& match);
+// The first picture of that window as BMP, without opening it.
+void save_match_view(const std::string& data_dir, const ViewedMatch& match, const std::string& path);
 
 }  // namespace pes::platform

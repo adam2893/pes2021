@@ -20,6 +20,7 @@
 #include "build_info.h"
 #include "line_input.h"
 #include "match_log.h"
+#include "practice_view.h"
 #include "session_log.h"
 #include "talk_numbers.h"
 #include "match/stand_in.h"
@@ -154,6 +155,7 @@ class Program {
   }
 
   int run(std::istream& script) {
+    scripted_ = true;
     std::vector<std::string> lines;
     for (std::string raw; std::getline(script, raw);) lines.push_back(raw);
     for (const std::string& raw : lines)  // a log holds the report of a match after the command that played it
@@ -484,16 +486,23 @@ class Program {
     }
   }
 
-  // What the next match would be given if it kicked off now.
-  void match(const Line&) {
+  // His match of today, or else the next one.
+  const Match& next_match() {
     const World& w = world();
     const Match* m = match_of_today(w);
-    const bool today = m != nullptr;
-    if (!today) {
+    if (!m) {
       const auto ahead = view::manager_matches(w, false);
       if (!ahead.empty()) for (const Match& x : w.matches) if (x.record == ahead.front().match && view::day_of(x.date) == ahead.front().day) { m = &x; break; }
     }
     if (!m) throw Refused("no match of yours is fixed");
+    return *m;
+  }
+
+  // What the next match would be given if it kicked off now.
+  void match(const Line&) {
+    const World& w = world();
+    const Match* m = &next_match();
+    const bool today = m == match_of_today(w);
     const pes::match::Setup s = match_setup(w, tables_.development, *m, 0);
     char kick_off[24] = "";
     if (s.hour >= 0) std::snprintf(kick_off, sizeof kick_off, ", kick-off %d:%02d", s.hour, std::max(s.minute, 0));
@@ -519,6 +528,40 @@ class Program {
     }
     std::printf("\"next\" plays it. A stand-in decides it, not the match engine: these two elevens, by the rules the original has for matches between computer clubs.\n"
                 "Tactics, substitutions, set-piece takers, weather, referees, cards and injuries are not in it.\n");
+  }
+
+  // The match engine's test view of that match, beside the career: it changes nothing here, and its report goes no further than the screen.
+  void view_match(const Line& l) {
+    const std::string *frames = l.option("frames"), *picture = l.option("picture");
+    if (scripted_ && !frames && !picture) {
+      std::printf("The test view needs somebody at the window; a session from a file passes it over.\n");
+      return;
+    }
+    const int64_t n = frames ? number(*frames, "frames") : 0;
+    if (frames && (n < 1 || n > 1000)) throw Refused("frames: 1 to 1000");
+    const pes::match::Setup s = match_setup(world(), tables_.development, next_match(), 0);
+    if (s.sides[0].squad.empty() && s.sides[1].squad.empty()) throw Refused("both squads come on the day of the match");
+    const ViewedMatch v = viewed_match(s, [&](const auto& side) { return names_->team(side.team); }, [&](const auto& p) { return player(p.player); });
+    std::printf("Test view of %s - %s. It decides nothing: \"next\" plays the match as before.\n", v.teams[0].c_str(), v.teams[1].c_str());
+    for (size_t side = 0; side < 2; ++side) {
+      std::printf("%s%s\n", v.teams[side].c_str(), side == v.user ? " (yours; plays to the right)" : v.sides[side].empty() ? ": the squad comes on the day of the match" : "");
+      for (const ViewedPlayer& p : v.sides[side]) std::printf("  %-3s %s\n", kPositions[p.position], p.name.c_str());
+    }
+    std::printf("Abilities as they stand in the career; form and stamina change nothing there yet. The others only stand where their position lies: this is no line-up of the tactics.\n");
+    std::fflush(stdout);
+    if (picture) return save_match_view(data_, v, *picture);
+    double seconds = 0;
+    if (frames) {
+      const auto practice = std::make_unique<Practice>(data_, v.eleven().front().traits, 1);
+      const std::vector<float> metres = sprint_of_each(*practice, v, int(n));
+      for (size_t i = 0; i < metres.size(); ++i)
+        std::printf("  %s, speed %d, acceleration %d: %.2f m in %d frames\n", v.eleven()[i].name.c_str(), v.eleven()[i].traits.runner.speed, v.eleven()[i].traits.runner.acceleration, double(metres[i]), int(n));
+      seconds = double(n * int64_t(metres.size())) / double(Practice::kRate);
+    } else {
+      seconds = run_match_view(data_, v);
+    }
+    log_.event("view", {{"date", date_text(s.match.date)}, {"home", v.teams[0]}, {"away", v.teams[1]}, {"seconds", int64_t(seconds)}});
+    std::printf("Left after %d seconds. Its report is not used: %s.\n", int(seconds), pes::match::report_fault(s, pes::platform::left_match(s, seconds)).c_str());
   }
 
   // The career keeps a message only for the stop that shows it; the mail of this session stays readable here.
@@ -1372,7 +1415,7 @@ class Program {
   std::optional<CareerNames> names_;
   Career career_;
   std::string manager_;
-  bool open_ = false, unsaved_ = false, done_ = false;
+  bool open_ = false, unsaved_ = false, done_ = false, scripted_ = false;
   int slot_ = 1, scene_ = -1, failed_checks_ = 0;
   std::set<uint64_t> seen_;                                      // the offers and answers shown at the last look (TalkView::Terms::mark)
   std::vector<Letter> letters_;                               // the newest first
@@ -1410,6 +1453,7 @@ const std::vector<Program::Command>& Program::commands() {
       {"table", "table [competition]", "a league's table", &P::table, true, true, Names::Competitions},
       {"competitions", "competitions", "your club's competitions", &P::competitions, true, true},
       {"match", "match", "your next match: both teams, competition, ground, kick-off", &P::match, true, true},
+      {"view", "view", "the match engine's test view of that match; decides nothing", &P::view_match, true, true, Names::None, "frames= picture="},
       {"fixtures", "fixtures [n]", "your next matches", &P::fixtures, true, true},
       {"results", "results [n]", "your last matches", &P::results, true, true},
       {"news", "news [number]", "your mail, or one mail", &P::news, true, true},

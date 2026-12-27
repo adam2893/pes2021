@@ -23,7 +23,7 @@ KickRecord SkillPlay::given(float way, float metres) const {
 }
 
 std::optional<KickRecord> SkillPlay::rolled() {
-  const int32_t lacks = 99 - view.tight_possession;
+  const int32_t lacks = 99 - view.ball_control;
   switch (m.trick) {
     case 15: case 16: {
       const float far = static_cast<float>(random.below(lacks / 2 + 30)) / 100.0f + (static_cast<float>(lacks) * 0.004f + 1.0f);
@@ -31,7 +31,7 @@ std::optional<KickRecord> SkillPlay::rolled() {
     }
     case 101: case 102: {
       const float drawn = static_cast<float>(random.below(lacks / 2 + 30)) / 1000.0f;
-      return given(p.way, per_frame(drawn + (math::ramp_up(static_cast<float>(view.tight_possession), 40.0f, 99.0f) * 0.1f + 12.0f), rate()));
+      return given(p.way, per_frame(drawn + (math::ramp_up(static_cast<float>(view.ball_control), 40.0f, 99.0f) * 0.1f + 12.0f), rate()));
     }
     case 67: case 68: case 107: case 108: case 111: case 112: {
       if (m.row == 1119 || m.row == 1120) return given(wrapped_sum(p.facing, p.mirrored ? -45.0f : 45.0f), per_frame(3.456f, rate()));
@@ -92,7 +92,7 @@ KickRecord SkillPlay::touch_on() {
   Touch touch = length_of_touch(stick);
   if (out_of_kick(m.trick)) touch.length = touch.length + math::ramp_up(m.strength, 0.4f, 0.9f) * (stick >= 1.0f ? 0.075f : 0.25f);
   if (stick >= 0.7f) touch.spread = 5;
-  const int32_t lacks = 99 - view.tight_possession;
+  const int32_t lacks = 99 - view.ball_control;
   float length = static_cast<float>(lacks) * 0.004f + touch.length;
   if (length >= touch.length) length = length + static_cast<float>(random.below(touch.spread + lacks / 2)) / 100.0f;
   return hand_over(place, stick, length, touch.rise + static_cast<float>(random.below(touch.rise_spread)));
@@ -168,14 +168,14 @@ KickRecord SkillPlay::last_touch() {
   d.asked_way = p.way;
   float stick = std::max(0.56f, next.speed);
   Touch touch = length_of_last_touch(stick);
-  const int32_t lacks = 99 - view.tight_possession;
+  const int32_t lacks = 99 - view.ball_control;
   float length = static_cast<float>(lacks) * 0.004f + touch.length;
   int32_t spread = touch.spread + lacks / 2;
   const bool lifted = m.trick == 91 || m.trick == 92 || m.trick == 127 || m.trick == 128;
   if (lifted) {                       // over an opponent: it does not always go where it should
     const bool behind = m.trick <= 92;
     stick = 0.55f;
-    int32_t skill = view.tight_possession, base = 10;
+    int32_t skill = view.ball_control, base = 10;
     if (view.has(Skill::Sombrero)) skill = limited(skill + 10, 40, 99), base = 5;
     float off = static_cast<float>(random.below(base + lacks / 2)) * 2.0f;
     if (!random.chance(50)) off = -off;
@@ -230,7 +230,7 @@ bool meet_foreign_ball(Kick& kick, const SkillView& view, const PlayerMovement& 
   constexpr int32_t kStepsOnBall = 1155;
   const MoveSituation& s = view.around;
   if ((std::find(kInto.begin(), kInto.end(), trick) == kInto.end() && (trick < 107 || trick > 114)) || last_toucher == s.player) return false;
-  const float rate = s.match.rate, skill = math::ramp_up(static_cast<float>(view.tight_possession), 40.0f, 99.0f), good = skill * skill;
+  const float rate = s.match.rate, skill = math::ramp_up(static_cast<float>(view.ball_control), 40.0f, 99.0f), good = skill * skill;
   const bool sure = motion.clip == kStepsOnBall && view.has(Skill::StepOnSkillControl);
   const Vec3 ball = s.ball.step(0, rate);
   const Vec3 comes = ball - math::turned(first_step(s.animation, motion.clip, motion.mirrored, clip_speed, s.height / 180.0f, rate), way_before_step);

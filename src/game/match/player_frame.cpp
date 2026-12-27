@@ -442,7 +442,7 @@ PlayerFrame command_player_frame(MatchState& state, int player, const PlayerComm
     const MoveMatch with_control = with_ball(match, state);
     const MoveSituation s = situation(state, player, asked, traits, with_control, setting);
     const LooseBall loose{.around = s, .motion = motion, .command = command, .asked = asked, .constants = setting.trapping, .frames_to_touch = touch_frame(state, i, setting.animation, match.rate) - s.clip_frames,
-                          .way_speed = state.commands[i].has_way ? state.commands[i].speed : 0, .alertness = traits.alertness, .nearest_of_team = nearest_of_team(state, player)};
+                          .way_speed = state.commands[i].has_way ? state.commands[i].speed : 0, .ball_winning = traits.ball_winning, .nearest_of_team = nearest_of_team(state, player)};
     if (traps || may_take_ball(loose)) asked.trap = trap_order(loose);
   }
   if (order) *order = asked;

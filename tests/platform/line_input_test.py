@@ -45,6 +45,11 @@ class Terminal:
                 seen += more
         return seen.decode(errors="replace")
 
+    def ends(self, seconds):
+        """Its exit code. Reads on meanwhile: on macOS a program cannot end while its terminal holds unread text."""
+        self.until("\0", seconds)
+        return self.p.wait(seconds)
+
     def type(self, keys, text, seconds=60):
         os.write(self.master, keys.encode())
         seen = self.until(text, seconds)
@@ -73,7 +78,7 @@ if len(sys.argv) == 2:
     t.type("Gr\u00fc\u00dfe\n", "got [Gr\u00fc\u00dfe]")
     t.type("nothing" + TAB + "\n", "got [nothing]")
     t.type(END, "end")
-    check("it ends", t.p.wait(10) == 0)
+    check("it ends", t.ends(10) == 0)
 else:
     host, data, saves = sys.argv[1:4]
     t = Terminal(host, "--data", data, "--career", "--saves", saves)
@@ -87,6 +92,6 @@ else:
     t.type("nex" + TAB + "\n", "next")
     t.type(END, "has changed since it was saved")  # leaving by accident keeps the career
     t.type("quit su" + TAB + "\n", "sure=yes")
-    check("it ends", t.p.wait(30) == 0)
+    check("it ends", t.ends(30) == 0)
 print("line input: " + (f"{fails} failures" if fails else "ok"))
 sys.exit(1 if fails else 0)

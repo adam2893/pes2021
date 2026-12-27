@@ -84,6 +84,7 @@ PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad& oppon
   begin_frame(*state_);
   MoveMatch match = match_;
   match.frame = static_cast<int32_t>(state_->frame);
+  settle_possession(*state_, match, setting_);
   *published_ = *state_;
   const PlayerContacts contacts(*published_, traits_, match, setting_);
   PlayersInTurn turns(*state_);

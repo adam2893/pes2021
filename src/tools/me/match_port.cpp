@@ -31,6 +31,7 @@
 #include "match/through_pass.h"
 #include "match/kick_choice.h"
 #include "match/kick_error.h"
+#include "match/possession.h"
 #include "match/restart_aim.h"
 #include "match/restart_kicks.h"
 #include "match/set_piece.h"
@@ -1212,6 +1213,22 @@ void run_judge(Blocks b) {
     Memory(b[1], true)(at, result);
   }
 }
+void run_possession(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += 4) {
+    BallOwner o{.action = in.next<int32_t>(), .frame = in.next<int32_t>(), .touch = in.next<int32_t>(), .lets_go = in.next<int32_t>() != 0, .facing = in.next<float>(), .way = in.next<float>()};
+    for (Vec3* v : {&o.place, &o.step, &o.ball, &o.ball_next}) *v = in.next<Vec3>();
+    o.touched_last = in.next<int32_t>() != 0, o.by_tackle = in.next<int32_t>() != 0;
+    std::array<BallRival, 2> rivals;
+    for (size_t i = 0; i < rivals.size(); ++i) {
+      const bool there = in.next<int32_t>() != 0;
+      rivals[i] = {.place = in.next<Vec3>(), .facing = in.next<float>(), .action = in.next<int32_t>()};
+      if (there) (i ? o.at_ball : o.beside) = &rivals[i];
+    }
+    int32_t loses = loses_ball(o, in.next<float>());
+    Memory(b[1], true)(at, loses);
+  }
+}
 void run_stances(Blocks b) {
   Packed in(b[0]);
   for (size_t at = 0; at < b[1].size; at += 8) {
@@ -1413,6 +1430,7 @@ const std::map<std::string, Entry> kFunctions{
     {"shares", {2, run_shares}},
     {"pushes", {2, run_pushes}},
     {"stances", {2, run_stances}},
+    {"possession", {2, run_possession}},
     {"judge", {3, run_judge}},
     {"tackle", {3, run_tackle}},
     {"tackle_touch", {3, run_tackle_touch}},

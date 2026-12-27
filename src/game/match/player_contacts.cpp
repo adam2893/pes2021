@@ -6,12 +6,13 @@
 
 #include "match/body_height.h"
 #include "match/player_frame_kick.h"
+#include "match/player_frame_tackle.h"
 #include "match/player_move_rules.h"
 
 namespace pes::match {
 namespace {
 
-constexpr int32_t kStaggers = 16, kFalls = 17, kDodges = 21, kTrunkPart = 7;
+constexpr int32_t kStaggers = 16, kFalls = 17, kDodges = 21, kTrunkPart = 7, kNoLimb = 19;
 constexpr int32_t kNoPart = 20;           // of a blow that did not push him
 constexpr float kFreeDepth = 0.46f;       // bodies this deep in each other come apart at once
 constexpr float kPushSpeed = 10.0f;       // km/h, else
@@ -41,9 +42,15 @@ Collider PlayerContacts::collider(size_t player) const {
   Collider c{.action = action.kind, .action_before = action.before, .clip = motion.clip, .frame = frame(player)};
   const anim::MotionInfo& info = setting_.animation.info;
   if (const auto touches = info.touches.of(motion.clip); !touches.empty()) {
-    c.last_touch = frame_of(touches.back().frame);
-    if (const auto next = static_cast<size_t>(action.touch); next < touches.size()) c.touch = frame_of(touches[next].frame);
+    const anim::Touch& next = touches[std::min(static_cast<size_t>(action.touch), touches.size() - 1)];   // the last one stays when it is over
+    c.last_touch = frame_of(touches.back().frame), c.touch = frame_of(next.frame);
+    c.limb = motion.mirrored ? anim::mirrored_part(next.part) : next.part;
+  } else {
+    c.limb = kNoLimb;
   }
+  if (const auto danger = info.dangers.of(motion.clip); !danger.empty()) c.reaches = c.frame >= frame_of(danger.front().from) && c.frame <= frame_of(danger.front().to);
+  c.lunges = action.since_tackle < frames_of(12, match_.rate), c.held = action.since_ball_action < frames_of(12, match_.rate);
+  if (action.kind == kTackles) c.phase = action.tackle.kind, c.let_go = action.tackle.missed != 0, c.reaches_to = action.tackle.aim;
   if (const auto jumps = info.jumps.of(motion.clip); !jumps.empty()) c.jumps_from = frame_of(jumps.front().from), c.lands = frame_of(jumps.front().to);
   if (action.kind == kStaggers || action.kind == kFalls) c.brought_down_by = action.stagger.by[action.kind == kFalls];
   c.strength = traits_[player].with_ball.physical;
@@ -144,8 +151,9 @@ ContactStance PlayerContacts::stance(const MatchState& state, size_t player) con
   const PlayerAction& action = state.actions[player];
   const Collider c = PlayerContacts(state, traits_, match_, setting_).collider(player);
   const BallControl& ball = state.control;
-  return {.action = action.kind, .frame = c.frame, .last_touch = c.last_touch, .jumps_from = c.jumps_from, .lands = c.lands, .since_ball_touched = match_.frame - ball.touch_frame,
-          .play = match_.phase, .touched_last = ball.touch_player == static_cast<int32_t>(player), .only_feint = action.kick.step == KickStep::broken_off, .owns_ball = c.owns_ball};
+  return {.action = action.kind, .frame = c.frame, .last_touch = c.last_touch, .jumps_from = c.jumps_from, .lands = c.lands, .since_tackle = action.since_tackle, .since_ball_touched = match_.frame - ball.touch_frame,
+          .play = match_.phase, .touched_last = ball.touch_player == static_cast<int32_t>(player), .only_feint = action.kick.step == KickStep::broken_off, .owns_ball = c.owns_ball,
+          .stands_tackle = action.kind == kTackles && action.tackle.kind == 2};
 }
 
 BodyInContact PlayerContacts::body(size_t player) const {

@@ -22,7 +22,7 @@
 
 namespace pes::match {
 namespace {
-constexpr int32_t kMoves = 2, kWatches = 3, kDribbles = 4, kDribblesSteadily = 5, kTraps = 7, kStaggers = 16, kFalls = 17, kSkill = 18;
+constexpr int32_t kMoves = 2, kWatches = 3, kDribbles = 4, kDribblesSteadily = 5, kTraps = 7, kStaggers = 16, kFalls = 17, kSkill = 18, kDuels = 72;
 constexpr int32_t kMostFrames = 255;  // of an action, as the original counts them
 constexpr int32_t kDribbled = 6;      // MoveMatch::touch_kind
 constexpr float kReachOfFoot = 0.4f, kReachOfChangedStep = 0.62f, kReachUpwards = 0.5f;  // metres
@@ -100,6 +100,7 @@ void look_around(MoveSituation& s, const MatchState& state) {
 
 void tell_action(MoveSituation& s, const PlayerAction& action) {
   s.action = action.kind, s.last_action = action.before, s.action_frames = action.frames, s.speed_class = action.speed_class, s.foot = action.foot;
+  s.blends_slowly = action.since_stagger < 20 || action.since_duel < 20;
 }
 
 MoveSituation situation(const MatchState& state, int player, const PlayerOrder& order, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting) {
@@ -128,8 +129,17 @@ MoveSituation situation(const MatchState& state, int player, const PlayerOrder& 
   return s;
 }
 
+// 0x1406EB440
+void count_from_here(PlayerAction& left) {
+  if (left.kind == kDuels) left.since_duel = 0;
+  else if (left.kind == kTackles) left.since_tackle = 0;
+  else if (left.kind == kStaggers || (left.kind == kDribbles && static_cast<int32_t>(left.dribble.step) == 12)) left.since_stagger = 0;
+  else if (left.kind == kTraps || is_open_play_kick(left.kind)) left.since_ball_action = 0;
+}
+
 void begin_action(PlayerAction& action, int32_t kind, PlayerMovement& motion, const MoveSituation& s) {
   if (kind != action.kind) {   // 0x1406EEBB0: an action that begins anew has not been left
+    count_from_here(action);
     action.before = action.kind, action.kind = kind, action.frames = 0;
     action.foot = foot_after(s.animation, motion.clip, motion.mirrored, s.clip_frames, s.match.rate);
   }
@@ -265,7 +275,7 @@ DribbleSituation dribbling_view(const MatchState& state, const PlayerTraits& tra
   DribbleSituation d{.around = s, .constants = setting.dribbling, .abilities = traits.with_ball};
   d.clip_seconds = seconds_played(body, motion.clip, performer), d.clip_speed = body.now.speed, d.touch = action.touch, d.pace = s.playing_pace;
   d.to_goal = level(motion.position, {s.attack_side * s.match.pitch.goal.line, 0, 0});
-  d.action_frames = action.frames, d.frames_since = {kMostFrames, kMostFrames};
+  d.action_frames = action.frames, d.frames_since = {action.since_stagger, action.since_duel};
   d.crossfades = crossfades(body, performer);
   if (body.glide.frame < body.glide.frames) d.glide_extra = body.glide.extra;
   return d;
@@ -374,7 +384,7 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
     r.turns_to_see = turns_moving(gaze(state, i), motion);
     move_body(state.bodies[i], motion, r, true, {setting.animation, traits.runner.body, match.rate});
   }
-  action.frames = std::min(action.frames + 1, kMostFrames);
+  for (int32_t* count : {&action.frames, &action.since_stagger, &action.since_duel, &action.since_tackle, &action.since_ball_action}) *count = std::min(*count + 1, kMostFrames);
   if (action.dribble.long_touch_rest != 0) --action.dribble.long_touch_rest;
   out.kick_taken = kick_taken;
   return out;

@@ -20,6 +20,7 @@
 #include "match/player_move.h"
 #include "match/player_move_rules.h"
 #include "match/player_trap.h"
+#include "match/possession.h"
 #include "match/skill_choice.h"
 #include "match/trap_order.h"
 #include "match/trap_rules.h"
@@ -822,8 +823,15 @@ PlayerTraits taken_over(MatchState& state, size_t i, const Memory& object, const
   motion(object, moves);
   object(13008 + 16, state.random[i].state);
   object.as<uint8_t>(2761, action.kind), object.as<uint8_t>(2763, action.before), object.as<uint8_t>(10266, action.frames), object.as<uint8_t>(9307, action.foot), object.as<int8_t>(9306, action.speed_class), object.as<uint8_t>(9329, action.touch);
+  object.as<uint8_t>(10260, action.since_stagger), object.as<uint8_t>(10262, action.since_duel), object.as<uint8_t>(10263, action.since_tackle), object.as<uint8_t>(10265, action.since_ball_action);
   dribble_memory(own, object, action.dribble);
   body_in_play(object, animated, moves, body, data);
+  Stance& stance = body.stance;
+  for (const auto& [at, joint] : {std::pair{2872, &stance.belly}, {2884, &stance.left_knee}, {2896, &stance.right_knee}, {2908, &stance.left_foot}, {2920, &stance.right_foot}, {2932, &stance.left_hand},
+                                  {2944, &stance.right_hand}, {2956, &stance.head}, {2968, &stance.chest}}) {
+    object(static_cast<size_t>(at), *joint);
+    *joint = pes::math::turned(*joint - moves.position, -moves.facing);
+  }
   for (size_t n = 0; n < body.steps.size(); ++n) body.steps[(body.steps.size() - n) % body.steps.size()] = facts.next<Vec3>();
   if (PlayerBody::Glide& g = body.glide; g.frames == 0 && g.settling > 0) {  // the game has cleared the glide: its last step is one of the last ten
     const size_t ago = std::min(static_cast<size_t>(g.settle - g.settling), body.steps.size() - 1);
@@ -930,6 +938,7 @@ void run_follow(Blocks b) {
     if (recorded) take_ball(n);
     place_others(*state, b[13].data + n * state->motion.size() * kOther, [&](size_t p) { return p == i; });
     begin_frame(*state);
+    settle_possession(*state, match, setting);
     if (n == 0 && steered) state->commands[i].buttons_before = pad.buttons, state->users[player < 11 ? 0 : 1].held.add(pad);
     PlayerOrder order;
     const PlayerFrame played = steered ? steer_player_frame(*state, player, pad, traits, match, setting, &order) : command_player_frame(*state, player, command, traits, match, setting, &order);
@@ -945,7 +954,7 @@ void run_follow(Blocks b) {
     out.put(order.kick ? order.kick->aim_kind : 0), out.put(order.kick ? order.kick->command.power : 0.0f), out.put(order.kick ? order.kick->command.direction : 0.0f), out.put(press.phase), out.put(press.gauge);
     const KickCommand asked = order.kick ? order.kick->command : KickCommand{};
     out.put<int32_t>(asked.wish.receiver), out.put(asked.wish.note.aim), out.put(asked.wish.note.second), out.put<int32_t>(is_open_play_kick(action.kind) ? action.kick.type : -1);
-    out.put(action.foot), out.put(action.frames);
+    for (const int32_t v : {action.foot, action.frames, action.since_stagger, action.since_duel, action.since_tackle, action.since_ball_action}) out.put(v);
   }
 }
 

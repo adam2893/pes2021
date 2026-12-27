@@ -2,7 +2,7 @@
 """Two players in contact: the port (body_push.h) against the original's functions, with made-up pairs inside a frame of a match. Research tool (docs/me/slice-c.md).
 
 usage: contact_check.py stances <library> <exe> <ucrtbase.img> <calls to write or -> <frames> <image[@message]>...
-       contact_check.py shares|pushes|judge|reach|balance|stagger|recovery|upset <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
+       contact_check.py shares|pushes|judge|reach|balance|stagger|recovery|upset|possession <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
 stances: how each player stands and how much room he takes (0x1406F6CE0), in running frames. message: type:degrees:strength of the first user
 shares: who gives way (0x140A6D670)
 judge: whether he notices a collision (0x1408440F0); nothing, stagger or fall (0x140842D20)
@@ -11,6 +11,7 @@ stagger: how a stagger or fall begins (0x14072F3B0): row, clip, side, speed, cro
 recovery: when a stagger or fall may be left (0x14072DD90, 0x14072DBD0)
 upset: whether what he does can be interrupted by them (0x14072E840)
 balance: what running shoulder to shoulder takes from him (0x1406F9B70)
+possession: whether the owner of the ball loses it when nobody touches it (0x140A19290)
 pushes: how far one to three trunk contacts move a player (0x1408C31C0); needs a state in which a player touches another one
 """
 from __future__ import annotations
@@ -26,7 +27,7 @@ from unicorn.x86_const import UC_X86_REG_R14, UC_X86_REG_RSI, UC_X86_REG_XMM0, U
 from command_check import REGISTRY, MatchFrames, compare, into_a_frame, pesemu
 from match_frames import PLAYERS
 
-SHARE, PUSH, STANCE, JUDGE, NOTICE, BALL_HITS, OUTER, BEGIN, CANCEL = 0x140A6D670, 0x1408C31C0, 0x1406F6CE0, 0x140842D20, 0x1408440F0, 0x140843E60, 0x140844CB0, 0x14072F3B0, 0x1406AF8E0
+SHARE, PUSH, STANCE, JUDGE, NOTICE, BALL_HITS, OUTER, BEGIN, CANCEL, POSSESSION = 0x140A6D670, 0x1408C31C0, 0x1406F6CE0, 0x140842D20, 0x1408440F0, 0x140843E60, 0x140844CB0, 0x14072F3B0, 0x1406AF8E0, 0x140A19290
 ACTIONS = (2, 2, 4, 4, 7, 9, 13, 15, 16, 17, 21, 72, 52)
 BODY = '10i5f'
 ABILITY = 0x1406E6660
@@ -569,6 +570,68 @@ def balance(library: str, exe: str, image: str, crt: str, count: str, seed: str,
     return compare(library, 'balance', [frames], '<2if2ifi2f6fif', '<i', store)
 
 
+def possession(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
+    """0x140A19290 while the match runs, with a made-up owner, two opponents and a ball. No opponent is on his way to the ball: that rule is not ported."""
+    m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
+    into_a_frame(m, POSSESSION)
+    me, world, records = m.reg('rcx'), *struct.unpack('<2Q', m.read(m.reg('r8'), 16))
+    pesemu.STACK_SIZE //= 2
+    bodies, frames, seen = Bodies(m, r), [], collections.Counter()
+    put, pick, f32 = bodies.put, r.choice, (lambda v: struct.unpack('<f', struct.pack('<f', v))[0])
+    given_to, order, info, lists = m.synthetic('order', 64), m.synthetic('who loses it', 16), m.pointer(bodies.registry + 624), m.pointer(world + 24)
+    m.define(given_to, struct.pack('<2Q', world, records) + bytes(48), 'order', 'as in the frame'), m.define(order, bytes(16), 'answer', 'made up')
+    ball, touch = m.pointer(bodies.registry + 64), m.pointer(world + 224) + 1574552
+    put(info + 4460, 'i', 1), put(info + 5960, '22B', *[1] * 22), put(bodies.registry + 1024, 'Q', 0)
+    for p in range(22): put(m.pointer(bodies.registry + 40 * 0xBF + 40 * p) + 1488, 'i', 0)
+    ids = [struct.pack('<Q', m.call(0x140A62FE0, world, p).rax) for p in range(22)]
+    square = lambda v: f32(v * v)
+    away = lambda a, b: f32(square(f32(a[2] - b[2])) + square(f32(a[0] - b[0])))
+    for _ in range(int(count)):
+        p = r.randrange(22)
+        rivals = r.sample([q for q in range(22) if (q < 11) != (p < 11)], 2)
+        action, off_balance = pick((2, 3, 4, 4, 4, 5, 5, 6, 7, 8, 9, 10, 13, 15, 16, 16, 16, 17, 18, 21, 21, 72)), False
+        facing, frame = f32(r.uniform(0, 360)), r.randrange(0, 60)
+        way, touches = pick((facing, f32(r.uniform(0, 360)))), pick((0, max(1, frame + r.randint(-9, 4))))
+        place = tuple(map(f32, (r.uniform(-40, 40), 0, r.uniform(-25, 25))))
+        at, far = math.radians(facing + pick((0, 0, 180)) + r.uniform(-100, 100) * r.random()), pick((r.uniform(0.1, 1.7), r.uniform(0.5, 4.5), r.uniform(1, 7), r.uniform(29, 31)))
+        now = tuple(map(f32, (place[0] + math.sin(at) * far, 0.11, place[2] + math.cos(at) * far)))
+        after = tuple(map(f32, (now[0] + r.uniform(-0.2, 0.2), 0.11, now[2] + r.uniform(-0.2, 0.2))))
+        go, speed = math.radians(facing + pick((0, 0, 0, 1)) * r.uniform(-180, 180) + r.uniform(-20, 20)), r.uniform(0.03, 0.16)
+        step = tuple(map(f32, (math.sin(go) * speed, 0, math.cos(go) * speed)))
+        others = []
+        for n in range(2):      # beside him; at the ball
+            if n == 0 and far < 1.7 and r.random() < 0.7:
+                share, turned = r.uniform(0.2, 1.1), math.radians(r.uniform(-20, 20))
+                where, heading = tuple(map(f32, (place[0] + math.sin(at + turned) * far * share, 0, place[2] + math.cos(at + turned) * far * share))), f32((facing + r.uniform(-75, 75)) % 360)
+                if r.random() < 0.6: at_ = math.radians(heading); after = tuple(map(f32, (where[0] + math.sin(at_) * r.uniform(-0.1, 1.1) + r.uniform(-0.2, 0.2), 0.11, where[2] + math.cos(at_) * 0.5)))
+            else:
+                turned, heading = r.uniform(0, 6.3), f32(r.uniform(0, 360))
+                gap = max(0.05, math.dist((place[0], place[2]), (after[0], after[2])) + r.uniform(-2, 1))
+                where = tuple(map(f32, (after[0] + math.sin(turned) * gap, 0, after[2] + math.cos(turned) * gap)))
+            others.append((r.random() < 0.95, where, heading, pick((2, 7, 7, 9, 13))))
+        by, kind = pick((p, p, p, rivals[0], (p + 1) % 11 + 11 * (p > 10))), pick((6, 6, 7, 12, 3))
+        if by != p and kind == 12: kind = 6                                          # that would have ended it before
+        for q, (_, where, heading, act) in zip((p, *rivals), ((True, place, facing, action), *others)):
+            his, state = m.pointer(bodies.registry + 40 * 0xBF + 40 * q), m.pointer(bodies.registry + 6600 + 40 * q)
+            put(his + 1364, 'f', heading), put(his + 1372, '3f', *where), put(his + 1396, '3f', *(step if q == p else (0, 0, 0))), put(his + 1456, 'i', 0)
+            put(state + 1, 'B', act), put(state + 8, 'Q', 0), put(state + 41, 'B', 0), put(state + 52, 'I', 0)
+        lets_go = r.random() < 0.1
+        put(state := m.pointer(bodies.registry + 6600 + 40 * p), 'B', m.read(state, 1)[0]), put(state + 8, 'Q', 0x200 * lets_go), put(state + 26, 'h', frame), put(state + 28, 'h', touches), put(state + 284, 'f', way)
+        put(ball + 136, '3f', *now), put(ball + 176, '3f', *after), put(ball + 10568, '3f', *(f32((b - a) * 54) for a, b in zip(now, after)))
+        put(bodies.holder, 'i', p), put(touch, 'i', kind), m.write(touch + 4, ids[by])
+        put(lists + 149438 + p, 'B', 0), put(lists + 149264 + 88 * (p > 10), 'f', away(place, now))
+        for there, q, where in ((others[0][0], rivals[0], lists + 142924 + 200 * p + 88 * (p < 11)), (others[1][0], rivals[1], lists + 149260 + 88 * (p < 11))): put(where, 'i', q if there else 255)
+        done = m.call(POSSESSION, me, order, given_to)
+        if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        lost = struct.unpack('<i', m.read(order, 4))[0] == 255
+        given = struct.pack('<4i2f', action, frame, touches, lets_go, facing, way) + b''.join(struct.pack('<3f', *v) for v in (place, step, now, after)) + struct.pack('<2i', by == p, by == p and kind == 12)
+        given += b''.join(struct.pack('<i3ffi', there, *where, heading, act) for there, where, heading, act in others) + struct.pack('<f', bodies.rate)
+        frames.append((given, struct.pack('<i', lost)))
+        seen[action, lost] += 1
+    print(dict(sorted(seen.items())))
+    return compare(library, 'possession', [frames], '<4i14f2i' + 2 * 'i4fi' + 'f', '<i', store)
+
+
 def stances(library: str, exe: str, crt: str, store: str, count: str, *images: str) -> int:
     sequences, seen = [], collections.Counter()
     for image in images:
@@ -612,4 +675,4 @@ def stances(library: str, exe: str, crt: str, store: str, count: str, *images: s
 
 if __name__ == '__main__':
     if len(sys.argv) < 8: sys.exit(__doc__)
-    sys.exit({'shares': shares, 'pushes': pushes, 'judge': judge, 'reach': reach, 'stagger': stagger, 'recovery': recovery, 'upset': upset, 'balance': balance, 'stances': stances}[sys.argv[1]](*sys.argv[2:]))
+    sys.exit({'shares': shares, 'pushes': pushes, 'judge': judge, 'reach': reach, 'stagger': stagger, 'recovery': recovery, 'upset': upset, 'balance': balance, 'possession': possession, 'stances': stances}[sys.argv[1]](*sys.argv[2:]))

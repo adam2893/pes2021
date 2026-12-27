@@ -87,10 +87,9 @@ bool KickFrame::begins(const KickOrder& order) {
 }
 
 KickAround KickFrame::around(const MoveOrder& next, int32_t work) const {
-  constexpr int32_t kLongAgo = 255;
   const size_t kept = body_.steps.size(), ago = static_cast<size_t>(frames_of(3.0f, s_.match.rate));
   return {.view = view_, .next = next, .work = work, .clip_seconds = seconds_played(body_, motion_.clip, performer_), .clip_speed = body_.now.speed,
-          .earlier_step = body_.steps[(static_cast<size_t>(body_.step) + kept - ago) % kept], .frames_since = {kLongAgo, kLongAgo}};
+          .earlier_step = body_.steps[(static_cast<size_t>(body_.step) + kept - ago) % kept], .frames_since = {action_.since_stagger, action_.since_duel}};
 }
 
 int32_t KickFrame::end() { return end_kick(action_.kick, motion_, around({}, 2)); }

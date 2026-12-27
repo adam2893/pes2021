@@ -97,11 +97,27 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
   buttons are pressed again a new tackle begins one frame after the last one.
 - `practice_test` plays 32 tackles (four sides, four distances, against a standing and a running player). 7 win the ball, the rest miss or end in a collision; every scene goes on
   bit for bit after it was put back in the middle of the tackle.
-- **Unverified:** a tackle that meets the ball, beside the original. That nobody owns the ball afterwards (as after a kick) is an assumption until then.
+- Who has the ball after a tackle that met it: nobody, except after a short shoulder charge (kind 3), which gives it to the tackler (0x140A18810).
+- **Unverified:** a tackle that meets the ball, beside the original in running frames.
 - **Known differences, marked `shortcut:` in the code:** with a loose ball the opponent is the nearest one, the original keeps a list of its own; "won" does not look at the last
   three touches; the axis for the ball's spin goes from his place to the ball instead of from the shin.
 - **Not there:** tackles out of pressing (button held), limbs that meet the ball or the opponent by themselves, and the answers of the player on the ball: he dodges (action 21) or
   goes shoulder to shoulder (action 72). Without them he keeps running where the original's jumps or leans in.
+
+## Who has the ball
+
+Two rules of the original, one or the other in every frame: what a touch does (0x140A18810) and how the owner loses the ball without a touch (0x140A19290, `possession.h`).
+
+- A dribble's touch and a taken ball make him the owner, a kick and a deflection make it nobody's.
+- Without a touch he loses it when he falls, when a kick is broken off or has missed the ball for 0.1 s, when an opponent right in front of him takes it, when it lies behind him and
+  is too far (4 m to the side, falling to 1 m right behind him), or when it is more than 30 m away. Off balance he loses it as soon as an opponent is clearly nearer.
+- **Checked:** 44,000 made-up cases beside the original's function, 0 different. In 11,334 recorded frames of the game in which somebody had the ball and nobody touched it the original
+  took it away once, the port too, in the same frame.
+- **Not there:** an opponent who will be at the ball 0.2 s earlier (needs the forecast of the decisions, slice D); skill moves in step 26; restarts.
+
+How long ago he left a stagger, a duel, a tackle or an action with the ball is counted as in the original (0x1406EB440). It makes crossfades slower for 20 frames after a stagger and keeps a
+tackler's marks for 11 frames. The counts equal the game's memory in 28,893 followed frames except 10, all of them of an action that is not ported (93).
+When a limb reaches out for the ball is read from the game's own table (`DangerData.bin`); for every clip it equals the original's reader.
 
 ## Steps
 

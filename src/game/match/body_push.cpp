@@ -98,7 +98,7 @@ Footing footing_of(const ContactStance& s, float rate) {
     return s.touched_last || s.since_ball_touched > s.last_touch ? Footing::plays_ball : Footing::usual;
   }
   if (s.shields) return s.owns_ball ? Footing::usual : Footing::shields;
-  if (in(s.action, 11, 13) || in(s.action, 56, 61) || s.action == 69 || static_cast<float>(s.since_tackle) < rate * 12.0f / 60.0f + 0.5f) return Footing::tackles;
+  if (in(s.action, 11, 13) || in(s.action, 56, 61) || s.action == 69 || s.since_tackle < frames_of(12, rate)) return Footing::tackles;
   return Footing::usual;
 }
 

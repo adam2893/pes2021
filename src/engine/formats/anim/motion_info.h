@@ -48,6 +48,9 @@ struct SubTouch {  // SubHitData: another point of the same movement at which th
 struct Jump {
   int from = 0, to = 2;
 };
+struct Danger {  // DangerData: he reaches out with a limb from `from` to `to`
+  int from = 0, to = 8;
+};
 struct Cancel {  // the movement may be left for another one here
   int frame = 0;
   Point way;
@@ -107,6 +110,7 @@ struct MotionInfo {
   ClipTable<Touch> touches;
   ClipTable<SubTouch> sub_touches;
   ClipTable<Jump> jumps;
+  ClipTable<Danger> dangers;
   ClipTable<Cancel> cancels;
   ClipTable<BodyTurn> turns;
   ClipTable<Step> steps;

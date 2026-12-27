@@ -43,7 +43,7 @@ void StaggerFrame::begin(const StaggerSituation& hit) {
   } else {
     s.gait = gait_of(motion_, s_.kmh);
   }
-  s.slow_fade = slow_fade(motion_, s_, {255, 255}, 0.2f);
+  s.slow_fade = slow_fade(motion_, s_, {action_.since_stagger, action_.since_duel}, 0.2f);
   const StaggerStart start = begin_stagger(s, setting_.animation, state_.random[static_cast<size_t>(s_.player)]);
   action_.stagger.step = 1, action_.stagger.by_player = s.has_other, action_.stagger.place = start.blow.place, action_.stagger.by[s.falls] = s.has_other ? s.met.other : kNoPlayer;
   action_.touch = 0;

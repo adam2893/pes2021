@@ -43,7 +43,7 @@ ASKED, LOOK_KIND, NOTHING, LOOK_LAYER = 1688, 50968, 11, 192   # of the player o
 MARK, OLD_MARK = b'PAD3', b'PAD1'     # in front of all others, where it is the message (16), buttons and two sticks (20) and how much the game helps him (4)
 HISTORY, TO_PITCH, SKILL_UNIT, BUTTONS = 0x140A64790, 0x1408ABB70, 0x1408B5400, {'s': 14, 'l': 13, 't': 12, 'x': 15, 'r': 11, 'm': 10, 'y': 9, 'a': 8, 'c': 21}
 REGISTRY, ENTRY, ENTRIES = 0x1436F3DC8, 116, 24
-OUT = struct.Struct('<3f4i2i3ff3f3f3f3fi2fifi3f3fi2i')   # per frame, as match_port's follow writes it
+OUT = struct.Struct('<3f4i2i3ff3f3f3f3fi2fifi3f3fi6i')   # per frame, as match_port's follow writes it
 KICKED = 660       # of the ball object
 DRIBBLES = 4       # number of the action
 TASKS = {0x50: 18, 0x52: 22, 0x53: 24, 0x55: 25, 0x57: 19, 0x58: 21}   # of the commands to kick
@@ -239,13 +239,13 @@ def compare(library: str, path: str, *options: str) -> None:
         most, touches = 0.0, [[], []]
         off: list[float] = []
         for n, f in enumerate(run[1:]):
-            x, z, facing, action, step, clip, mirrored, touch, left_out, *at, speed, vx, vy, vz, sx, sy, sz, ax, ay, az, pace, trunk, seconds, aimed, power, way, phase, gauge, receiver, a1, a2, a3, b1, b2, b3, kicks, foot, since = OUT.unpack_from(parts[12].raw, OUT.size * n)
+            x, z, facing, action, step, clip, mirrored, touch, left_out, *at, speed, vx, vy, vz, sx, sy, sz, ax, ay, az, pace, trunk, seconds, aimed, power, way, phase, gauge, receiver, a1, a2, a3, b1, b2, b3, kicks, foot, since, stagger, duel, tackle, ball_action = OUT.unpack_from(parts[12].raw, OUT.size * n)
             off.append(math.dist((x, z), (f.place[0], f.place[2])))
             ball_off = math.dist(at, f.ball)
             same += clip == f.clip and mirrored == f.mirrored
             if reached is None and (clip, mirrored) != (f.clip, f.mirrored): reached = n
             if left_out and missing is None: missing = n
-            if reached is None and missing is None: memory[0] += 1; memory[1] += (foot, since) != (f.data['object'][9307], f.data['object'][10266])
+            if reached is None and missing is None: memory[0] += 1; memory[1] += [foot, since, stagger, duel, tackle, ball_action] != [f.data['object'][at] for at in (9307, 10266, 10260, 10262, 10263, 10265)]
             for who, touched in enumerate((touch, f.touch)):
                 if touched: touches[who].append(n)
             if every and (n % every == every - 1 or touch != f.touch):
@@ -263,7 +263,7 @@ def compare(library: str, path: str, *options: str) -> None:
               + ', '.join(f'{off[n] * 100:.1f}' if n < len(off) else '-' for n in (26, 53, 134, len(off) - 1)) + f' cm; touches original {touches[1][:9]} port {touches[0][:9]}')
         results.append((len(run) - 1 if reached is None else reached, off))
     if len(results) > 1: print('median of the frames with the same clips from the start:', statistics.median(r[0] for r in results))
-    print(f'next foot after his last action, and frames since: {memory[0]} frames compared, {memory[1]} differ')
+    print(f'next foot after his last action, and frames since that, a stagger, a duel, a tackle and an action with the ball: {memory[0]} frames compared, {memory[1]} differ')
 
 
 if __name__ == '__main__':

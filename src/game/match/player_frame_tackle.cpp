@@ -83,7 +83,7 @@ void TackleFrame::begin() {
   const Tackle found = choose();
   const float rate = s_.match.rate;
   const Vec3 step = motion_.position - motion_.position_before;
-  tackle_ = {.step = 1, .began = s_.match.frame, .victim = found.who, .missed = found.reason != 0, .touched = tackle_.touched, .facing_at_start = motion_.facing, .step_at_start = step};
+  tackle_ = {.step = 1, .began = s_.match.frame, .victim = found.who, .missed = found.reason != 0, .touched = tackle_.touched, .kind = found.kind, .facing_at_start = motion_.facing, .step_at_start = step, .aim = found.ball};
   action_.touch = 0;
   if (found.clip < 0) return;   // no movement at all was tried; he goes on in the one he is in
 
@@ -195,7 +195,7 @@ void TackleFrame::touch_ball(PlayerFrame& out) {
   kick = as_given(kick, solve_kick(kick, {s_.ball, setting_.ball, setting_.world, traits_.height / 100.0f}));
   kick.touches = true;
   state_.kicks[static_cast<size_t>(s_.player)] = kick;
-  state_.control = {.touch_player = s_.player, .touch_frame = s_.match.frame + 1, .touch_kind = kTackled};
+  state_.control = {.owner = tackle_.kind == 3 ? s_.player : kNoPlayer, .touch_player = s_.player, .touch_frame = s_.match.frame + 1, .touch_kind = kTackled};
   tackle_.step = 2, tackle_.missed = false, tackle_.touched = s_.match.frame + 1;
   out.touches = true;
 }

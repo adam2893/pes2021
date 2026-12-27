@@ -26,6 +26,7 @@ Touch touch(Record r) {
 SubTouch sub_touch(Record r) {
   return {bits(r, 11, 4) + 1, static_cast<uint8_t>(bits(r, 15, 1)), {real(r, 20), real(r, 4), real(r, 12)}, {real(r, 8), 0, real(r, 16)}};
 }
+Danger danger(Record r) { return {bits(r, 19, 4), bits(r, 13, 6) + 8}; }
 Jump jump(Record r) { return {bits(r, 21, 8), static_cast<uint8_t>(bits(r, 13, 8) + 2)}; }
 Cancel cancel(Record r) { return {bits(r, 13, 10), {real(r, 8), 0, real(r, 4)}}; }
 BodyTurn body_turn(Record r) { return {bits(r, 13, 11) - 878, bits(r, 42, 10) - 517, bits(r, 32, 10) + 1}; }
@@ -69,6 +70,7 @@ MotionInfo read_motion_info(const std::function<std::vector<uint8_t>(std::string
   rest_on_shoulder(touches[kStandingRestClip], kStandingRest);
   return {by_clip(file("Animation"), 36, 13, 0, 1, clip_end),  touches,
           by_clip(file("SubHitData"), 32, 11, 97, 6, sub_touch), by_clip(file("JumpData"), 4, 13, 17, 2, jump),
+          by_clip(file("DangerData"), 4, 13, 79, 1, danger),
           by_clip(file("CancelData"), 12, 13, 0, 5, cancel),   by_clip(file("RotData"), 8, 13, 0, 3, body_turn),
           by_clip(file("FootType"), 4, 13, 16, 20, step),        by_clip(file("DemoConnectData"), 4, 13, 85, 4, follow),
           by_clip(file("BallData"), 20, 13, 0, 1, ball_way),    by_clip(file("PivothitInfo"), 16, 12, 523, 1, pivot)};

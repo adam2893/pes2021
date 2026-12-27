@@ -35,7 +35,7 @@ struct ContactStance {
   int32_t action = 2, frame = 0;       // his action and the frame of its clip
   int32_t last_touch = -1;             // frame of the clip's last touch of the ball; -1: none
   int32_t jumps_from = -1, lands = -1; // frames of the clip's jump; -1: none
-  int32_t since_tackle = 255;          // frames since he last began action 13
+  int32_t since_tackle = 255;          // PlayerAction::since_tackle
   int32_t since_ball_touched = 0;      // frames since anybody touched the ball
   int32_t work = 0;                    // PlayerPace::work
   int32_t play = 1;                    // PitchSituation::play
@@ -46,7 +46,7 @@ struct ContactStance {
   bool scripted = false;               // led by a scene (the marks 0x60 of the action object, probable)
   bool wrestles = false;               // action 20, or 21 with one of its kinds 5 to 10
   bool wrestled_with = false;          // somebody in such an action pushed him in the frame before
-  bool stands_tackle = false;          // action 13: the kind that takes more room (2 of the action object's +2828)
+  bool stands_tackle = false;          // action 13 of Tackle::kind 2, with the shoulder
   bool takes_room = false;             // 3, 4, 8 or 9 of the action object's +10215. Meaning not established
 };
 Footing footing_of(const ContactStance& s, float rate);  // of a player, not of an official

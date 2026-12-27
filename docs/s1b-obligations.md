@@ -36,13 +36,13 @@ The engineering items of S2 are in the guide, 18.2a, and in the proposed roadmap
 |---|---|---|
 | **S1E-9** | **Manual choice of the national squad:** the squad menu's command. The original's replacement of injured players (message 0x03) is in a branch the game never reaches and is reported if it ever is | the squad is always the automatic one |
 | **S1E-10** | **Line-up setting of the user's club** (formation +0x257): the port knows 0, which every new career has. With 2 the original orders the reserves differently after a player joins; who writes the setting is not read | none until the menu exists |
-| **S1D-10** | **Mails:** the text functions exist (`ml/career_texts.h`), nothing in the career calls them. Open: the pass that sends mails at a stop (0x14133B1B0), the mailbox of 128 (EditData +0x181ED6C) and its place in the save, mail 5, the 24 mails that tell a state and no message, **the three mails of the manager's career: offers of clubs, offers of nations, the dismissal with the last day for a new club**; the draws of scenes 180, 181 and 184 | no mail is shown |
+| **S1D-10** | **Mails:** the career program writes a mail for each message of the day with the original's texts (`ml/career_texts.h`); it forgets them when it ends. Open: the pass that sends mails at a stop (0x14133B1B0), the mailbox of 128 (EditData +0x181ED6C) and its place in the save, mail 5, the 24 mails that tell a state and no message, **the three mails of the manager's career: offers of clubs, offers of nations, the dismissal with the last day for a new club**; the draws of scenes 180, 181 and 184 | mails of the day only, in the program |
 | S1D-7 | Message 0x3A follows a mark the manager sets on a player in a menu (0x140AC7170, 80 entries at +0x1719B84) | message missing |
-| S2-P3 | The finance screen's two latest notices (0x1415692B0): the bonus of a match, and by how many percent star players raised the month's gate | not shown; the money itself is right |
+| S2-P3 | The finance screen's two latest notices (0x1415692B0, EditData +0x16F0ADC, also written at a change of club): the bonus of a match, and by how many percent star players raised the month's gate | not shown; the money itself is right |
 | S1D-8 | The report of a stop (0x141275C80) and the followers its entries bring (0x1421847A0) | the shown total of followers grows by scenes only |
 | S1D-9 | Mail 16 about the coach of the year, call 0x132 of 0x1412F7180 when the manager wins (not read), a winner's marks in squad history and development entries (0x140FCD3E0), two news lists of scenes 196 to 199 (0x144B264D0), a split season's last part | none in the simulation |
 | S1D-11 | 18 story scenes without effect stay closed (`docs/s1d-scenes.tsv`); 16 need a capture with an open negotiation | optional |
-| S1E-2 | Words the original writes at a change of club and no ported rule reads: +0x181C1A0, +0x181C1A8, +0x16F0ADC, +0x1872AA4, +0x1824474, +0x1798AC0 / +0x1798AC4, +0x181ED2C, the 40-row and 80-entry tables of the club set-up | none known |
+| S1E-2 | Words the original writes at a change of club and no ported rule reads: +0x181C1A0, +0x181C1A8, +0x1872AA4, +0x1824474, +0x1798AC0 / +0x1798AC4, +0x181ED2C, the 40-row and 80-entry tables of the club set-up | none known |
 | S131-3 | Setting for salary and currency display | display only |
 | S131-5 | The settings screen must leave the current day's stop as decided before the change | none until the screen exists |
 | UI-T1 | How the menus edit the terms of an offer, and which clubs the request menu lists (`menu::TeamSelectRequestML`): the rules behind the commands are in the port, the menus' own limits are not read | scripted users give terms directly |
@@ -74,7 +74,7 @@ None blocks a milestone. Until a capture exists, no document may call these runt
 
 ## 6. Approximations and accepted limits in the career
 
-Approximations are rules of ours. They have no milestone yet; the assessment proposes one.
+Approximations are rules of ours. S2 replaced the four that touched every career (package E); what is left is kept with its reason.
 
 | Id | Item | Kind |
 |---|---|---|

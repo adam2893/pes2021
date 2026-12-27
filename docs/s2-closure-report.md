@@ -10,7 +10,7 @@ Begun on 27 December 2026. Package G is done after the user's play test of packa
 | A2 each stored sample loads and carries on; A3 a damaged or too new file is refused, the old one survives | met: tests in every full pass |
 | B1 a career typed into the program equals the same career run by the tests | met for five seasons before package E (1,076 and 1,096 fingerprints, 0 different); the short form is a test and runs in every pass; the long form is **to be repeated under the new rules** |
 | B2 every command reachable, refusals with their reason | met; one rule of `accept` is a guess (when the original's menu offers it) |
-| B3 the user plays from the start of a season to the winter window | **open: the test is under way** (`docs/playtests.md`) |
+| B3 the user plays from the start of a season to the winter window | played on 27 December 2026, 1 January to 1 July 2020, the career's mid-season window; **accepted on condition** that the repairs hold and the corrected program is checked (`docs/playtests.md`) |
 | C no packed words outside the career code; one owner for each part of the state; saves of version 38 load; references identical | met: checked by tests, chains s149h and s149i |
 | C the match-engine session confirms the result record | met by reading only; no match has gone through it (MD1) |
 | D a fresh copy builds and runs its tests in an empty account; none lost | met on macOS; Windows and Linux not tried |
@@ -19,9 +19,9 @@ Begun on 27 December 2026. Package G is done after the user's play test of packa
 
 ## 2. What package G still has to do
 
-1. Faults from the play test: repaired, each with a test where practical.
+1. Faults from the play test: three of the engine repaired, with tests, on master (chain s150f). Gate receipts are built and wait for a decision (`docs/s2-gate-approval.md`). Then the check of the corrected program.
 2. The five typed seasons again (B1) and the ten careers across two processes (A1), under the rules of package E.
 3. Twenty seasons on the final code. A run of the joined branch exists (27 December, no competition missing or unfinished); it counts only if the program code is still the same.
-4. One full pass on the final code against ag9, fd10, ia2ag9 and mp3.
-5. The register read once from end to end: every rest with its milestone (section 6 names none today).
+4. One full pass on the final code against the references then in force.
+5. The register was read from end to end on 27 December; stale lines are corrected. Two rows of its section 2 are no criterion of S2 and need another owner, proposed here: S1E-3 (records of the profile, the store of a digest screen) goes to the UI milestone, FL27-1 (formats of community databases that the original cannot play) to the extension layer for mods. The accepted limits of section 6 stay as they are.
 6. Verdicts of the four dimensions (automated correctness, fidelity, integration, play), dashboard, handoff; then the user's word that S2 is closed.

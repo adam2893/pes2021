@@ -20,6 +20,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
   3. keep two or more talks open, let one end: the others keep their numbers, the ended one is told once and is gone from `offers`;
   4. `objectives` and `finances`: goals in plain words, and what is not built is said;
   5. `news 21` for older mail, `exit` to leave.
+  6. go on past a home match: `finances` shows its gate, and the salary budget grows at the end of the month (with the gate receipts, `docs/s2-gate-approval.md`).
 - **Placeholders met:** followers change by scenes only (S1D-8); matches are simulated with the line-up the game picks.
 - **Verdict:** open.
 

@@ -134,7 +134,7 @@ void plan_purchases(const World& w, const MlTables& t, Scenario sc, const Script
     for (uint32_t idx : tm->roster) {
       const Player& pl = w.players[idx];
       if (pl.id30 == 0 || on_loan(pl) || pl.age < kMinSeniorAge) continue;
-      if (offer_precheck(w, t, cmd, idx, {}).kind != PrecheckResult::Kind::Allowed) continue;  // the UI would refuse to start it
+      if (not_offered(w, cmd, idx, {}) || offer_precheck(w, t, cmd, idx, {}).kind != PrecheckResult::Kind::Allowed) continue;  // the menus do not hold it, or refuse to start it
       const std::optional<int32_t> fee = offer_transfer_fee(w, t, cal, idx, w.manager_club, club, false, false, w.date, issues);
       if (!fee || *fee <= 0 || *fee > w.finance.transfer) continue;
       if (!best || *fee < best_fee || (*fee == best_fee && idx < *best)) { best = idx; best_fee = *fee; }
@@ -344,20 +344,6 @@ void trace_deadline(const World& w, const std::vector<std::string>& issues) {
               user_ahead ? ymd(first_ahead).c_str() : "-", ev2_raw, first_raw.empty() ? "-" : first_raw.c_str(), ev2);
 }
 
-// A new offer without the menus' own rule (not_offered): a few of the scripted manager's offers in every run are ones the original would not hold, such as for a
-// player who has only just moved, and the references contain them. shortcut: he follows the rule with the next approved change of the references (S2-P1 in
-// docs/s1b-obligations.md).
-ValidatedCommand offer_past_the_menus(World& w, const MlTables& t, const UserCommand& c, DealsReport* r, pes::competition::Xorshift128* rng) {
-  ValidatedCommand v;
-  v.player = c.player;
-  v.precheck = offer_precheck(w, t, c.id, c.player, {});
-  if (v.precheck.kind == PrecheckResult::Kind::Code) v.kind = ValidatedCommand::Kind::Rejected;
-  if (v.precheck.kind != PrecheckResult::Kind::Allowed) return v;
-  v.kind = ValidatedCommand::Kind::Validated;
-  v.report = run_user_command(w, t, c, r, rng);
-  return v;
-}
-
 const char* offer_kind(int cmd) { return cmd == kCmdOfferLoan ? "loan" : cmd == kCmdOfferShortLoan ? "short_loan" : "transfer"; }
 
 void apply(World& w, const MlTables& t, pes::competition::Xorshift128& gen, const std::vector<Action>& acts, ScriptState& st, ScriptWatch& watch) {
@@ -409,7 +395,7 @@ void apply(World& w, const MlTables& t, pes::competition::Xorshift128& gen, cons
       // The UI's order (run_validated_command, UP2): the pre-check with the UI's arguments, then the unchanged dispatcher. A refusal (a
       // message code) or an uncovered branch (Unsupported) means the user cannot start it: nothing runs.
       watch.counts.add("cmd." + kind + ".attempted");
-      const ValidatedCommand vc = a.kind == Action::Kind::Offer ? offer_past_the_menus(w, t, c, &dr, &gen) : run_validated_command(w, t, c, &dr, &gen);
+      const ValidatedCommand vc = run_validated_command(w, t, c, &dr, &gen);
       const PrecheckResult& pre = vc.precheck;
       if (vc.kind == ValidatedCommand::Kind::Rejected) {
         watch.counts.add("cmd." + kind + ".precheck_refused");

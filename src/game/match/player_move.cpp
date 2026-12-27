@@ -267,7 +267,7 @@ MoveRules::MoveRules(const MoveOrder& o, PlayerMovement& motion, const MoveSitua
   const bool changing = p.state == MoveState::walking && p.state_before == MoveState::changing_walk && p.memory.limit > p.memory.time;
   running = math::wrapped_degrees(kDirectionAngle[static_cast<size_t>((changing ? p.memory.before : p.memory.now).direction)] + facing);
   switch (p.state) {
-    case MoveState::running: if (s.frames_since_ball < frames(12.0f)) running = moves; break;
+    case MoveState::running: if (s.action_frames < frames(12.0f)) running = moves; break;
     case MoveState::entering: case MoveState::stopping_run: case MoveState::stopping_walk: case MoveState::walk_to_run: case MoveState::run_to_side_steps:
     case MoveState::other_side_steps: case MoveState::changing_walk: case MoveState::falling: case MoveState::starting: case MoveState::sharp_turn: case MoveState::speeding_up:
     case MoveState::slowing_down: running = moves; break;

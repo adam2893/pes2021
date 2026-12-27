@@ -73,6 +73,7 @@ class Practice {
   const MatchState& state() const { return *state_; }
   void restore(const MatchState& state) { *state_ = state; }
   const Ground& ground() const { return ground_; }
+  const anim::AnimationData& animation() const { return animation_; }
 
  private:
   void place(int player, const Vec3& place, float facing);

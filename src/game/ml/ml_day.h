@@ -391,9 +391,8 @@ struct World {
     // posted (+8), match bonuses (+0xC), gate receipts (+0x10), processed flag (+0x14).
     struct Entry { int reg = -1; int32_t stage = 0, prize = 0, bonus = 0, gate = 0; bool done = false; };
     std::vector<Entry> entries;
-    // Sum of the two sides' attendances of the user's home matches (the live match object, not in the dump); 0 = gate
-    // receipts not modelled. probe 40 / 43 / 38: 35361 gives 318, 1273, 1591 and 3182 exactly (Liverpool; 35350 to
-    // 35361 fit).
+    // Spectators of both sides at the user club's last home match (match_spectators, ML_UserMatch_Prepare 0x1415251E0 writes them into the
+    // live match object, which no dump holds); 0 = none, or no table of grounds: no gate receipts.
     int32_t attendance = 0;
     // Season figures (+0x16ECC20 and +0x16ECC24, reset on the 1 July step by an inline block of Finance_AccrueStepIncome 0x14133D5A0), the
     // user club's position in the club-ranking table (entry +4; -1 = no entry) and the date word at +0x16F0724.
@@ -907,6 +906,8 @@ bool owner_reward_row_pays(int key, const FinanceTables::OwnerReward& row, bool 
 // (`event_day` = the day word the step starts from), the prize of every competition of the user that ended
 // (stage via Competition_Regulation_PlaceOfTeam 0x1415794C0, prize via Finance_PrizeForStage), and the same-day payment.
 // rating < 0: rate the user squad as it stands.
+// Followers of both sides who come to a match on the home side's ground (expected_spectators of each); 0 without the table of grounds.
+int32_t match_spectators(const World& w, const MlTables& t, const Match& m);
 void settle_user_finance(World& w, const MlTables& t, int event_day, int rating = -1);
 
 // Competition_UserClub_ListCompetitions (0x141522010): the regulations the user's club is in (a competition slot or the live list; not a

@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "anim/animation_data.h"
 #include "match_cli.h"
 #include "practice.h"
 
@@ -17,6 +18,7 @@ static int fails = 0;
 
 namespace {
 constexpr int kEvery = 45, kAstray = 20;
+constexpr int32_t kShot = 10;   // PlayerAction::kind
 
 void scene(const std::string& data, const std::string& name) {
   const Controlled c = parse_control(std::string(SOURCE_DIR) + "/docs/me/" + name + "-example.txt");
@@ -30,7 +32,7 @@ void scene(const std::string& data, const std::string& name) {
   set_up(first, c), set_up(second, c);
   std::array<int, 32> frames_in{};
   size_t frame = 0, equal = 0;
-  int apart = 0, restored = 0, wants = 0;
+  int apart = 0, restored = 0, wants = 0, shots = 0, played = 1;
   for (const Pad& now : pads) {
     if (frame % kEvery == kEvery - 1) {
       const auto snapshot = std::make_unique<MatchState>(second.state());
@@ -39,7 +41,14 @@ void scene(const std::string& data, const std::string& name) {
       apart += checksum(second.state()) != checksum(*snapshot);
       second.restore(*snapshot), ++restored;
     }
+    const int32_t action = first.state().actions[Practice::kPlayer].kind, clip = first.state().motion[Practice::kPlayer].clip;
     first.frame(now), second.frame(now);
+    // A hard shot keeps him to the end of its movement (0x14071CAC0), whatever the stick asks for.
+    if (action == kShot && first.state().actions[Practice::kPlayer].kind != kShot) {
+      CHECK(played >= pes::anim::match_frames(first.animation().info.ends.at(clip).blend_out, 1.0f, Practice::kRate));
+      ++shots;
+    }
+    played = first.state().motion[Practice::kPlayer].clip == clip ? played + 1 : 1;
     equal += checksum(first.state()) == checksum(second.state()), ++frame;
     wants += first.state().commands[Practice::kPlayer].wants_ball != 0;
     ++frames_in[static_cast<size_t>(first.state().actions[Practice::kPlayer].kind) % frames_in.size()];
@@ -50,6 +59,7 @@ void scene(const std::string& data, const std::string& name) {
   // From the first frame of a kick button until the kick is done he wants the ball; not after it, and not without a button.
   std::printf("  wants the ball for %d frames\n", wants);
   CHECK((wants > 0) == (name == "shoot") && first.state().commands[Practice::kPlayer].wants_ball == 0);
+  CHECK((shots > 0) == (name == "shoot"));
   auto changed = std::make_unique<MatchState>(first.state());
   changed->motion[Practice::kPlayer].position.x += 1e-5f;   // the check can fail
   CHECK(checksum(*changed) != checksum(first.state()));

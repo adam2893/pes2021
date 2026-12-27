@@ -38,24 +38,25 @@ Checks of the original game and checks of the new code are kept apart. All lines
 |---|---|
 | Data: every clip, record and table cell against the original's readers | 315,438 answers, 0 different |
 | Movement rules, made-up situations | 10,200 equal, 0 different |
-| Movement rules beside the original in running matches (seven images) | FINAL_MOVE |
-| Buttons and sticks to messages, messages to orders | 8,640 frames of movement, 9,500 of kicks and feints, 5,693 of gestures, 2,957 aims, 1,500 orders for skill moves: 0 different |
+| Movement rules beside the original in running matches (seven images) | 6,017 steps in nine runs, 18 of the 24 states: 0 different |
+| Buttons and sticks to messages, messages to orders | 8,640 frames of movement, 9,500 of kicks and feints, 5,693 of gestures, 2,957 aims, 1,500 orders for skill moves: 1 differs by 0.00003 degrees, the others are equal |
 | Dribbling, made-up situations | 1,757 equal, 7 different in the last digit, 236 enter something not ported |
 | Kicks: which movement | 9,697 situations equal, 1 with another number of random draws |
-| Kicks in running play | FINAL_KICK |
-| Traps: decision and touch | 4,300 situations equal, 0 different; in running play FINAL_TRAP |
-| Skill moves: choice and frames | 7,400 and 5,915 equal, 0 different |
+| Kicks in running play | 45 random kicks, 2,469 frames: 2,455 equal at first, 12 different, 2 with an opponent in the way. A missing question (is the ball out of play?) explained 11 of the 12; it was added and the two kicks repeated, equal. 1 frame stays open |
+| Traps: decision and touch | 4,300 situations equal; of 96 with a second touch 1 differs, in a note that nobody reads yet (ME-B13); in running play 877 frames of 24 traps, 0 different |
+| Skill moves: choice and frames | 7,400 and 5,915 equal. A last run found 1 choice that depends on the height of the player; repaired. |
+| All of these rules once more with players of 155 to 203 cm | 1,000 movements, 200 kick choices, 900 skill choices, 319 skill moves, 1,668 situations of traps and 800 of the dribble. Two more small faults of the dribble: the first step after taking the ball along began too late in its clip when the ball rolled fast, and a short step beside the ball was off by 2 mm. Both repaired. Now 4 differ in the last digit and 1 in the known note (ME-B13) |
 | Way past the goals and lines | 3,000 places, 0 different |
 | Place and direction carried on for 120 frames without the original | place within 0.1 mm in 99.7 % of 2,751 steps, direction within 0.05 degrees in all |
 | Followed offline, first second | 0.1 cm or less in every recording that can be compared |
 | Followed in the running game (never used while developing) | see below |
 | Copy, restore and repeat of the state | equal bits (`match_state`, `practice`) |
-| Planted faults | FINAL_FAULTS |
-| Full gates on the merged branch | FINAL_GATE |
+| Planted faults | not finished: 20 files are left (see B-11 below) |
+| Full gates on the merged branch | all ten careers equal to the references, uninterrupted and reloaded; 218 of 218 tests. In the first pass one test of the text menu failed: it stopped reading the terminal before the program had ended. The test is repaired and was repeated 110 times |
 
 **Followed in the running game.** A scripted player played four minutes of Free Training in the lab copy. The port starts from one frame of it, gets the same commands and moves player and ball alone.
 
-- With the ball (148 starts): the same clips for 2.1 seconds in the middle case, a quarter of the starts for 3.4 seconds or more. As long as the clips are the same, the place agrees within millimetres. Five starts agree for 18.5 seconds within a millimetre.
+- With the ball (148 starts): the same clips for 2.1 seconds in the middle case, a quarter of the starts for 3.7 seconds or more. As long as the clips are the same, the place agrees within millimetres. Four starts agree for 18.5 seconds within a millimetre.
 - After that the port usually takes another step than the original, one that a very small difference decides, and goes on by the same rules from there.
 - Not comparable: a player whom the game itself leads onto a pass (99 starts), and starts in the middle of a kick or trap (32).
 
@@ -78,14 +79,14 @@ Checks of the original game and checks of the new code are kept apart. All lines
 | B-1 data | met | `motion_data`; an edited table in an archive changes the clip without a new build |
 | B-2 movement rules | met | all 24 states |
 | B-3 place and direction | **99.7 instead of 99.9 % for the place, 100 % for the direction** | the rest are steps with three clips at once, below 15 mm |
-| B-4, B-5, B-6 dribble, trap, skill move | met at function level | dribbling: 7 of 1,764 differ in the last digit; one difference in 617 live frames of traps is a fault of the checker (probable) |
+| B-4, B-5, B-6 dribble, trap, skill move | met at function level | dribbling: 7 of 1,764 differ in the last digit; the one difference in the live frames of traps was a fault of the check (it read a value after the next dribble had begun); repaired and repeated, equal |
 | B-7 commands | met | super cancel is not supported (protected area); receivers of passes belong to slice D |
 | B-8 swap test | met in another form | the port decides beside the original in each frame instead of taking its place: movement, dribble, kick, trap |
-| B-9 followed for five seconds | **partly met** | offline no run reaches both numbers over the whole 5 seconds: one keeps 97 % of the clips and ends 0.1 cm off, one keeps all clips and ends 12.4 cm off because nobody commands him after 1.7 seconds, and in the others an opponent, the computer or a missing action comes first. In the running game 18 of 148 starts keep the same clips to the end, 28 end within 10 cm. Causes by kind in `slice-b.md`, B9 |
+| B-9 followed for five seconds | **partly met** | offline no run reaches both numbers over the whole 5 seconds: one keeps 97 % of the clips and ends 0.1 cm off, one keeps all clips and ends 12.4 cm off because nobody commands him after 1.7 seconds, and in the others an opponent, the computer or a missing action comes first. In the running game 20 of 148 starts keep the same clips to the end, 36 end within 10 cm. Causes by kind in `slice-b.md`, B9 |
 | B-9b longer stretches | reported | 18.5 seconds; no 60 seconds, because no stretch of the material is that long with one player in command |
 | B-10 one state | met | tests `match_state`, `practice` |
-| B-11 planted faults | FINAL_B11 | |
-| B-11b functions left out | FINAL_B11B | |
+| B-11 planted faults | not finished | the numbers of the files of dribble, trap and skill moves still run |
+| B-11b functions left out | not finished | the four scenes still run |
 | B-12 scripted scenes of the game | **met except for skill moves** | runs, turns, sprints, dribbles, passes, shots, traps and kick feints; the right stick has no key |
 | B-13 demonstration | met | `pes_host --control`, and the same with a window (`--practice`) |
 | B-14 production rules | met | standard headers only, no addresses as data, tuning values from the game's files |
@@ -109,7 +110,7 @@ Checks of the original game and checks of the new code are kept apart. All lines
 
 ## What slice B taught about size and pace
 
-- **Time: HOURS_B hours of work** against 47 to 58 estimated, without waiting for usage limits.
+- **Time: about 35 hours of work** against 47 to 58 estimated, without waiting for usage limits.
 - The count of all called functions before the start was right this time in size, but it missed the clip of a kick, which is reached through tables of methods.
 - Comparing whole frames and following the running game found what function tests had not: a flag that was never cleared, a run that kept its old label, a turn from the wrong start, the way past the goals.
 - Most of the last discrepancies were not faults of the rules but decisions of the computer that act on a steered player, too. In slices C and D they come first.

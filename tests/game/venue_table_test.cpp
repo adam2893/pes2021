@@ -44,8 +44,11 @@ int main() {
     if (!ok && pbad < 3) std::printf("  pair %zu differs\n", k);
     pbad += !ok;
   }
-  std::printf("stadiums differing %d, pairs differing %d\n", sbad, pbad);
-  CHECK(sbad == 0 && pbad == 0);
+  const auto seats = ml::ground_capacities(su);
+  int cbad = 0;
+  for (size_t k = 0; k < ns; ++k) cbad += !seats.count(int(u16(0x18378A0 + 200 * k + 4))) || (u32(0x18378A0 + 200 * k) & 0xFFFFF) != seats.at(int(u16(0x18378A0 + 200 * k + 4)));
+  std::printf("stadiums differing %d, pairs differing %d, seats differing %d\n", sbad, pbad, cbad);
+  CHECK(sbad == 0 && pbad == 0 && cbad == 0 && ns > 0);
   std::printf(fails ? "FAILED\n" : "venue_table ok\n");
   return fails ? 1 : 0;
 }

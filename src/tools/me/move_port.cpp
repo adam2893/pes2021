@@ -116,7 +116,7 @@ Given::Given(Blocks b) {
   s.player = whole(), s.runner = runner(f), s.runner.energy = static_cast<uint8_t>(whole()), s.height = number(), s.action = whole(), s.clip_frames = whole(), s.speed_class = whole(), s.playing_pace = number();
   s.takes_kick = flag(), s.covers = flag(), s.settled = flag(), s.active = flag(), s.runs_on = flag(), s.last_action = whole(), s.foot = whole(), s.blends_slowly = flag();
   s.kmh = number(), s.frames_left = number(), s.attack_side = number(), s.last_line = number(), s.team_defends = flag(), s.gets_pass = flag(), s.to_line = number(), s.own_goal = number(), s.other_goal = number();
-  s.frames_since_ball = whole(), s.physical = static_cast<uint8_t>(whole()), s.balance = static_cast<uint8_t>(whole());
+  s.action_frames = whole(), s.physical = static_cast<uint8_t>(whole()), s.balance = static_cast<uint8_t>(whole());
   s.heads_for = f.next<Vec3>(), s.recent_step = f.next<Vec3>(), s.left_foot = f.next<Vec3>(), s.right_foot = f.next<Vec3>(), s.head = f.next<Vec3>();
   for (MoveNeighbour& n : s.players) {
     n.position = f.next<Vec3>(), n.step = f.next<Vec3>(), n.facing = number(), n.way = number(), n.kmh = number(), n.work = whole(), n.action = whole(), n.clip = whole();
@@ -821,7 +821,7 @@ PlayerTraits taken_over(MatchState& state, size_t i, const Memory& object, const
   PlayerAction& action = state.actions[i];
   motion(object, moves);
   object(13008 + 16, state.random[i].state);
-  object.as<uint8_t>(2761, action.kind), object.as<uint8_t>(2763, action.before), object.as<uint8_t>(10266, action.frames), object.as<int8_t>(9306, action.speed_class), object.as<uint8_t>(9329, action.touch);
+  object.as<uint8_t>(2761, action.kind), object.as<uint8_t>(2763, action.before), object.as<uint8_t>(10266, action.frames), object.as<uint8_t>(9307, action.foot), object.as<int8_t>(9306, action.speed_class), object.as<uint8_t>(9329, action.touch);
   dribble_memory(own, object, action.dribble);
   body_in_play(object, animated, moves, body, data);
   for (size_t n = 0; n < body.steps.size(); ++n) body.steps[(body.steps.size() - n) % body.steps.size()] = facts.next<Vec3>();
@@ -849,7 +849,7 @@ PlayerTraits taken_over(MatchState& state, size_t i, const Memory& object, const
   abilities.as<uint8_t>(52, with_ball.left_footed), abilities.bit(64, 3, with_ball.lifts);
   KickAbilities& kicks = traits.kicking;
   const std::pair<size_t, uint8_t*> of_kicks[] = {{26, &kicks.finishing}, {27, &kicks.low_pass}, {28, &kicks.lofted_pass}, {29, &kicks.heading}, {33, &kicks.curl}, {38, &kicks.weak_foot},
-                                                  {40, &kicks.strength}, {42, &kicks.kicking_power}, {44, &traits.jump}, {32, &traits.place_kicking}, {30, &traits.ball_winning}, {31, &traits.aggression}};
+                                                  {40, &kicks.strength}, {42, &kicks.kicking_power}, {44, &traits.jump}, {32, &traits.place_kicking}, {41, &traits.balance}, {30, &traits.ball_winning}, {31, &traits.aggression}};
   for (const auto& [at, value] : of_kicks) abilities(at, *value);
   traits.usual_dribbling = with_ball.dribbling, traits.usual_possession = with_ball.tight_possession;   // without his form: not recorded
   abilities.as<uint8_t>(52, kicks.left_footed), abilities(64, kicks.skills), abilities.as<uint8_t>(14, traits.free_kick_style);
@@ -945,6 +945,7 @@ void run_follow(Blocks b) {
     out.put(order.kick ? order.kick->aim_kind : 0), out.put(order.kick ? order.kick->command.power : 0.0f), out.put(order.kick ? order.kick->command.direction : 0.0f), out.put(press.phase), out.put(press.gauge);
     const KickCommand asked = order.kick ? order.kick->command : KickCommand{};
     out.put<int32_t>(asked.wish.receiver), out.put(asked.wish.note.aim), out.put(asked.wish.note.second), out.put<int32_t>(is_open_play_kick(action.kind) ? action.kick.type : -1);
+    out.put(action.foot), out.put(action.frames);
   }
 }
 
@@ -983,7 +984,6 @@ void run_contact_follow(Blocks b) {
     std::memcpy(earlier.data(), steps.data(), sizeof steps), std::memcpy(earlier.data() + sizeof steps, his.data + (kObject + kOwn + kAnimated + kAbilities) + 64, 12);
     Packed known(PortBlock{earlier.data(), earlier.size()});
     traits[i] = taken_over(*state, i, object, own, animated, abilities, known, match.rate);
-    abilities(41, traits[i].balance);
     Trunk& body = state->bodies[i].capsule;
     trunk(0, body.middle), trunk(12, body.turned);
     ContactMemory& met = state->contacts[i];

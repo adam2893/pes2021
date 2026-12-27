@@ -190,7 +190,7 @@ The user asked for interaction and visible play step by step instead of a manual
 
 ### Slices C to E in steps, with hours (2026-12-27)
 
-Hours are my own working time, without waiting for usage limits. Basis: the count of slice B followed 259,210 instructions and took HOURS_B hours with tests and documents, so about PACE instructions an hour. The counts below were made the same way (each function
+Hours are my own working time, without waiting for usage limits. Basis: the count of slice B followed 259,210 instructions and took about 35 hours with tests and documents, so about 7,400 instructions an hour. The counts below were made the same way (each function
 once, in the first part that needs it). They miss calls through tables of methods, so the upper end of each range is the more likely one.
 
 | Step | Content | Instructions | Hours | What the user can do after it |

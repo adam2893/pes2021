@@ -339,8 +339,7 @@ One image, one player; about a quarter of the situations end with a movement, an
 **Planted faults** in the search for a movement (every sixth number changed, 900 situations): noticed 92 of 326. Most of the others are limits of types that the situations never reach.
 The same with every number of the other kick files: kick buttons 34 of 65 noticed, kick order 57 of 104, the kick's movement (every fifth number) 16 of 79. The checks of the buttons and the movement are the weak ones.
 
-**Random kicks in running play** (`kick_live.py`, `then=<seed>:<kicks>`): seed 2, nine kicks: 441 frames equal, one different (an opponent in the way, slice C). Seed 7: 466 equal, six different (frames 67 to 72 of one
-kick: the player is asked for action 72 while the ball leaves, see "Not ported"). Seeds 1 and 5 were run with an earlier version only.
+**Random kicks in running play** (`kick_live.py`, `then=<seed>:<kicks>`): five seeds with nine kicks each, results under B9.
 
 ### B7 receiving and trapping
 
@@ -455,7 +454,8 @@ The parts work together in one frame of one `MatchState`, are followed in the re
   way, a ball he is about to win (slices C and D).
 - **A boundary, not a fault:** one group of live starts parts at a step whose reach falls short by 1.5004 km/h against a limit of 1.501. A twentieth of a millimetre decides it.
 
-**In play, beside the original** (B-8, `move_live.py`, seven match images): MOVE_LIVE
+**In play, beside the original** (B-8, `move_live.py`, seven match images): **6,017 steps in nine runs, 0 different.** 18 of the 24 states of movement occur in them. Dribbling beside the original (`dribble_live.py`, 65 frames): 41 equal, 0 different, in 23 the original chooses no clip, in 1 he leaves the ball before the choice. Traps (`trap_live.py`): 877 frames in
+24 traps, 0 different. Kicks (`kick_live.py`, five seeds, 45 random kicks): 2,455 frames equal, 12 different, and two where an opponent stands in the way. After the correction in point 1 below the two kicks that held 11 of the 12 were repeated: 71 of 71 frames equal in both. One frame stays open (seed 1, kick 7; register ME-B12).
 
 **Followed offline** (B-9; image s5, from the first frame, at most 270 frames = 5 s, the look known):
 
@@ -491,12 +491,19 @@ The parts work together in one frame of one `MatchState`, are followed in the re
   recording does not show; the ball's bounces; being led onto a pass; other players.
 - Kick feints were played in the game by keys and followed. Skill moves of the right stick were not: no key reaches them (register ME-B5).
 
-**Open after B9:** one start in the goal mouth turns one frame later than the original; six frames of random kicks with seed 1 (one kick starts its touch otherwise); six frames of seed 7 (action 72); the first-time kick of a ball that is not his yet, whose order the port drops; what the
-second record of the touch log means.
+**Open after B9:** one start in the goal mouth turns one frame later than the original; one frame of random kicks with seed 1 (the original begins the next kick in the same frame); the first-time kick of a ball that is not his yet, whose order the port drops; what the
+second record of the touch log means; the aim that is noted at the first of two touches in a trap (register ME-B13).
 
-**Switched-off functions, tried again** (B-11b): SWITCH_OFF
+**Found by the last comparison.** (1) The rules of the kick did not ask whether the ball is out of play. The original then lets him finish the movement and does not let him step on early (0x14071B350, 0x14071CAC0). The mark is part of the port's state and was used by the movement rules already; the kick rules read it now.
+(2) Step-overs and skill moves that carry the ball were measured for the player's own size; the original measures their way for a body of 180 cm (0x1407DA3C0, 0x1407D8A70, 0x1407DBA00). One of 300 choices differed for that reason; repaired, equal. The made-up cases had never varied the
+height of the player. They do now, from 155 to 203 cm (`move_check.py`, used by all of them), and every rule was tried again: 1,000 movements, 200 kick choices and 900 skill
+choices, commands and tricks without a difference; 1,667 situations of traps equal, 1 with the known note of the aim (5); 318 of 319 skill moves equal, the other different in the last digit. The dribble showed two more faults: (3) a player who has just taken the ball with him begins his next step at frame 6 of the clip when the ball
+rolls faster than 22 km/h **and** lies more than 2.5 m ahead in the direction he runs (0x1407AD7CA to 0x1407AD8F5); the port did so for every fast ball. Seen in 1 of 300 made-up steps, repaired. And when
+the rule for a ball close by runs twice in one frame, the original counts the short step it has just ordered as under way (0x141EB3AE0) and leaves it; the port ordered it anew, 2 mm beside it. Seen in 1 of 500, repaired. Then 800 cases: 700 equal, 3 different in the last digit, 97 enter something not ported. (4) In 1 of 1,500 made-up skill orders the point in front of him is 0.00003 degrees off, just above the limit of the comparison. (5) A trap whose movement has two touches had come up only as made-up case; 1 of 96 touches differs, in the note of the aim, not in the ball's speed.
 
-**Planted faults** (B-11): FAULTS
+**Switched-off functions, tried again** (B-11b): runs after the full pass; the result comes with the next change of this document.
+
+**Planted faults** (B-11): the numbers of the 20 files of B5, B7 and B8 run after the full pass; the result comes with the next change of this document.
 
 ### Early question: 0x1406F19F0
 

@@ -52,9 +52,12 @@ bool DribbleRules::new_step(bool stay, bool enters) {
   if (column == 7 || column == 10) {
     start += 2;
   } else if (straight(column)) {
-    if (w.pace != 2 && std::fabs(turn) < 3.0f && ball_kmh() > 22.0f) {
-      const float off = turn_between(math::direction_degrees(last_step()), direction(ball_in(1), ball_in(2)));
-      if (std::fabs(off) < 5.625f && level(ball_in(frames(20) + 1), p.position) > 2.5f) looks_for_start = false;
+    const auto runs_after_it = [&] {   // the ball rolls away from him in the direction he runs
+      return w.pace != 2 && std::fabs(turn) < 3.0f && ball_kmh() > 22.0f &&
+             std::fabs(turn_between(math::direction_degrees(last_step()), direction(ball_in(1), ball_in(2)))) < 5.625f && level(ball_in(frames(20) + 1), p.position) > 2.5f;
+    };
+    if (runs_after_it()) {
+      looks_for_start = false;
       start = 6;
     } else if (d.step == DribbleStep::received_moving) {
       start = 6;

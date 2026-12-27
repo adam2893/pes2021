@@ -500,7 +500,7 @@ bool Kicking::accept(const KickOrder& asked_for) {
 
 // From this frame on he may leave the movement: a run goes on to the clip's end when it leads where he wants to go anyway.
 int32_t Kicking::may_go_from(int32_t leave, int32_t out) const {
-  if (s.match.phase == 2) return out;
+  if (s.match.phase == 2 || s.match.ball_dead) return out;
   // Not included: a shot of his that somebody else has touched within the last 8/60 s counts as well.
   if (s.action == kShot && s.match.touch_player == s.player && s.match.touch_kind == 5 && kmh_from(length(s.ball.step(0, rate())), rate()) >= 35.0f) return out;
   if (!k.in_run || !one_of(around.work, {0, 1, 17}) || around.next.speed == 4) return leave;
@@ -520,7 +520,8 @@ void Kicking::go_on() {
   }
   const auto cancels = animation.info.cancels.of(p.clip);
   const auto follows = animation.info.follows.of(p.clip);
-  if (around.next.speed != 0 && s.match.phase != 2) {
+  // Not included: he does not step on either while the ball rests with somebody (0x140A53F90; a restart or a goalkeeper, probable).
+  if (around.next.speed != 0 && s.match.phase != 2 && !s.match.ball_dead) {
     std::optional<int32_t> steps_at;
     if (header(k.type)) {
       if (cancels.size() >= 2) steps_at = frame_of(cancels[0].frame);

@@ -100,7 +100,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Beside sessions 148 and 149: branch `worktree-match-engine` (worktree `.claude/worktrees/match-engine`, the match-engine session's own): slice B with master b6d40d7c, not merged, waits for the user; `worktree-me-slice-c` in the same worktree is the start of slice C. Leave the worktree to that session.
+- Beside session 148 and session 149: branch `worktree-match-engine` (worktree `.claude/worktrees/match-engine`, the match-engine session's own): slice B with master b6d40d7c, not merged, waits for the user; `worktree-me-slice-c` in the same worktree is the start of slice C. Leave the worktree to that session.
 - Session 149 (after session 148): **`s2-playtest-fixes`** (repairs after the play test, merged 2026-12-27) in `.claude/worktrees/s2-structure`; **`s2-gate-receipts`** (gate receipts and the scripted manager's menus, not merged, waits for the user) in `.claude/worktrees/s2-morale`.
 - Session 149 (after session 148): branch **`s2-powf`** (S1-A4 and package C part 1) in worktree `.claude/worktrees/winter-order`; `s2-structure2` (package C part 2) in `.claude/worktrees/s2-structure`, both merged; `s2-morale2` (package E, merged 2026-12-27) in `.claude/worktrees/s2-morale` (both worktrees created 2026-12-27, each with a build folder). `s2-build`, `s2-structure`, `s2-program`, `s2-saves` and `s1-close` are merged; `s2-approx` and the older `s2-morale` are contained in `s2-morale2`.
 - Branch `s1d-catalogue` is merged into master (2026-12-25, merge 2e3f97a). `gate125` is the gate worktree (detached, clean, copy `db/functions.sqlite` into it first).
@@ -124,7 +124,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 8. Last clean verification (sessions 148, 149 and the match-engine session)
 
+- **Branch `worktree-match-engine` with slice B and master b6d40d7c, whole pass me4 on b09caae3 (2026-12-27, beside session 148):** all ten careers SAME as ag9, fd10, ia2ag9 and mp3, inputs unchanged; ctest 218/218, 0 skipped, on b7f9e1b8 (one test repaired after the pass, no program code changed).
 - **S2 package B after its play test, chain s150f on ad65ae31 (2026-12-27, session 149, after session 148):** ctest 213/213, 0 skipped; all ten careers SAME as ag9, fd10, ia2ag9 and mp3, every reload equal, 0 missing competitions, inputs unchanged. What was merged differs from that commit in documents only (compared by hashes, `same_inputs.py`).
 - Before it package E, chain s149j on 025d838: ctest 212/212; its ten careers are the references in force.
-- **Branch `worktree-match-engine` with slice A and master 75dd5a3, gate me3 on afd5070 (2026-12-25):** ctest 190/190, 0 skipped; main and idle SAME as ag5, career defaults and resume SAME as fd6, inputs unchanged. Scripted runs not repeated: the branch changes no code that a career uses.
 - Whole pass: `same_inputs.py record <gate125> <remediation>/<tag>.before.json`, then `full_pass.sh <tag> <ag> <fd> <ia2ag> <mp>` in `private-reference/remediation` (about 30 minutes alone; copy `db/functions.sqlite` into `gate125` first).

@@ -156,7 +156,7 @@ struct MoveMatch {
   int32_t scene = 0;
   bool restart_waits = false;
   bool wet = false;
-  bool ball_dead = false;     // flag of the match; meaning probable
+  bool ball_dead = false;     // the ball is out of play (probable)
   int32_t dead_until = 0;     // frame (probable)
   bool staged = false;        // a staged scene runs
   int32_t relaxed_except = -1;  // outside of play everybody runs relaxed, except this player

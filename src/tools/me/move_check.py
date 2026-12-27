@@ -55,6 +55,9 @@ KEPT = ((10096, 'f', 'turn_rest'), (10100, 'f', 'goal'), (10104, 'f', 'drift'), 
         (14156, 'f', 'steer'), (14160, 'f', 'turn_scale'), (9308, 'b', 'state'), (9309, 'b', 'state before'), (2784, 'h', 'clip'), (9330, 'B', 'mirrored'), (9320, 'f', 'play speed'), (3052, 'f', 'way'))
 
 
+single = lambda v: struct.unpack('<f', struct.pack('<f', v))[0]
+SIZES = [single(cm / 180) for cm in range(155, 204) if single(single(cm / 180) * 180) == cm]   # of a body; whole centimetres that come back the same from the port's height
+
 class CBlock(ctypes.Structure): _fields_ = [('data', ctypes.c_char_p), ('size', ctypes.c_size_t)]
 
 
@@ -222,6 +225,9 @@ class Makers:
         c, r = self.c, self.r
         c.made = {'energy': self.some(100, 60, 19, 3), 'short': self.some(100, 60, 19, 8, 0), 'elapsed': r.randrange(0, 90), 'may_run': r.random() < 0.3, 'takes': r.random() < 0.2,
                   'covers': self.some(i, 255) if i < 22 else 255, 'team_frames': self.some(0, 100, 500), 'wet': r.random() < 0.3, 'staged': r.random() < 0.05, 'gets_pass': r.random() < 0.3, 'number': self.some(115894, *[7] * 15)}
+        size = random.Random(str(c.made)).choice(SIZES)   # 155 to 203 cm; from its own numbers, so that the other values of a seed stay as they were
+        self.put(self.a + 15128, 'f', size)
+        if i < 22: self.put(c.abilities(i) + 49, 'B', round(size * 180))
         now = c.i(c.info + 4504)
         self.put(c.info + 4460, 'i', self.some(1, 1, 1, 1, 1, 2, 3))
         self.put(c.info + 4516, 'i', self.some(5, 100, 400))

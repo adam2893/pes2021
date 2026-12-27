@@ -120,13 +120,14 @@ Slice A (ball contacts and kicks) is accepted within its scope (`docs/me/slice-a
 | ME-B3 | One method of the "super cancel" (0x1408B66B0) lies in the relocated area and is not on the approved list. The combination is not supported: the port ignores it | blocked | when the user decides about it |
 | ME-B4 | The mixing of clips is planned as behavioural (0.1 mm per step); the original uses its general animation engine | accepted limit (user, 2026-12-25: behavioural animation mixing) | B |
 | ME-B5 | Skill moves of the right stick were never seen in the running game: no key of the scripted player reaches that stick, and the recordings hold 60 of 315 skill move clips. Compared are single frames and two whole moves offline | gap in the material | the user's play test V1, then C with a pad |
-| ME-B6 | Functions left out because nothing changed when they were switched off | SWITCHOFF_ROW |
+| ME-B6 | Functions left out because nothing changed when they were switched off | being tried again in four scenes (B-11b) | the end of slice B |
 | ME-B7 | A steered player who is to receive a pass is led onto the ball by the original (request kind 5, 0x140514500 from 0x14094E0E0, seven strategies in 0x140945EC0; 18,079 instructions). The port moves him by the stick only | open | C4 or D2, with the first decisions |
 | ME-B8 | With help on, a pass or cross looks for a team mate. The port plays the length and direction of a pass without a receiver | open | D2 |
 | ME-B9 | How a player stands without the ball: a defender in front of his goal, a kick on its way and a ball he is about to win are not in `style_at` | open | C2 |
 | ME-B10 | A steered player followed in the running game keeps the same clips for 2 seconds in the middle case, not for 5 (B-9). Causes by kind in `docs/me/slice-b.md`, B9 | accepted with the slice, if the user agrees | C, D: look, bodies, being led |
 | ME-B11 | Slide with the ball (action 5), movements of the data-driven table (action 93), dribble step 14, shielding, duels: the port says so and he goes on dribbling | open | C1, C2 |
-| ME-B12 | One situation of 5,000 in the search of a kick draws one random number more or less (seed 60, case 3519); six frames of random kicks with seed 1 | open | when the search is touched again |
+| ME-B12 | One situation of 5,000 in the search of a kick draws one random number more or less (seed 60, case 3519); one frame of random kicks with seed 1 (kick 7, frame 39: the original begins the next kick in the same frame) | open | when the search is touched again |
+| ME-B13 | The first of two touches in a trap notes as its aim the ball's present place plus the way to the next touch; the original starts from the place planned for the touch. The ball's new speed is the same, only the note differs, and nobody reads it yet | open | D, where others read the aim of a kick |
 
 ## 9. Save format: rules for new World fields
 

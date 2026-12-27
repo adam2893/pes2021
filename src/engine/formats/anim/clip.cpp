@@ -147,10 +147,17 @@ Stance Clip::stance_at(float frame, const Skeleton& skeleton) const {
   return {places[kLeftFoot], places[kRightFoot], places[kHead], {places[kHips], own(kHips), own(kBelly)}};
 }
 
+Joint belly_of(const Spine& spine, const Skeleton& skeleton) {
+  const Point chest = skeleton[kBelly + 1].at;
+  const float half = std::atan2(chest.z, chest.y) / 2;
+  const Rotation at_rest = after({std::sin(half), 0, 0, std::cos(half)}, {0.5f, 0.5f, -0.5f, -0.5f});
+  return {sum(spine.hips_at, turned(spine.hips, skeleton[kBelly].at)), after(after(spine.hips, spine.belly), at_rest)};
+}
+
 float trunk_way(const Spine& spine) { return way_of(turned(after(spine.hips, spine.belly), kTrunkForward)); }
 
 float waist_turn_to(const Spine& spine, const Skeleton& skeleton, const Point& place) {
-  const Point belly_at = sum(spine.hips_at, turned(spine.hips, skeleton[kBelly].at));
+  const Point belly_at = belly_of(spine, skeleton).at;
   const Point there = turned(inverse(spine.hips), {place.x - belly_at.x, place.y - belly_at.y, place.z - belly_at.z});
   return std::remainder(way_of(there) - way_of(turned(spine.belly, {0, 0, 1})), 360.0f);
 }

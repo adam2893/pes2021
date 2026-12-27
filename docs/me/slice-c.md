@@ -24,8 +24,13 @@ Scene: image s5, player 5 dribbles, opponent 21 comes from the side.
 - In the scene the opponent begins a tackle (action 13) at 0.95 m, the first push comes at 0.55 m between the two places, and the player on the ball staggers (action 16) one frame later.
 - The record of the contact (whom, which part, how deep, when) is kept for this frame and the one before and published with the player. The rules for staggering, falling, tackles and duels read it there.
 
+- **How firmly a player stands and how much room he takes** (0x1406F6CE0) follow from his action: 0.25 m when he moves, 0.3 m when his task is one of four, 0.225 m with the ball, 0.175 m when he shields it, 0.405 m in a scene or a goalkeeper's action. Room is given up at once
+  and comes back by 0.48 m a second. The seven kinds of standing are: usual, immovable, goalkeeper behind his line, official, plays the ball, tackles, shields. **Confirmed** (`contact_check.py stances`): 2,403 of 2,419 rows in seven scenes gave the same bits; the other 16 were one number
+  written a hair too large, corrected since and repeated in the two scenes that had them (691 rows, 0 different).
+
 **The overlap is recomputed.** The trunk is a capsule of 0.405 m radius around a line of 0.6 m, fixed to the belly's joint (offset 11.2, -0.5 and 0 cm, own rotation; the table is in the program). The overlap of two players is twice the radius minus the distance between the two lines. In five frames
-of the scene all ten records of the two trunks agree within 0.1 mm (`ov.py`). **Confirmed** for this scene; place and direction of the capsules were taken from the original, not yet from the pose of slice B. The arms and legs are capsules of the same kind (radius 4.75 to 9.5 cm).
+of the scene all ten records of the two trunks agree within 0.1 mm (`ov.py`). **Confirmed** for this scene; place and direction of the capsules were taken from the original there. The port now places the capsule itself, from the clips (`trunk_at`): 194 rows of 40 frames, eight players. The joint is within 0.2 mm in 82 of 111 rows while one clip plays, at most 2.9 mm; during a change of clip up to
+10 mm to the side or ahead, never in height. The cause of that shift is not known (probably one of the engine's layers for the lower body). Where he turns to see something the direction is off by up to 4.9 degrees, as slice B measured. This is **behavioural**; C-1 is not met yet in changes of clip. The arms and legs are capsules of the same kind (radius 4.75 to 9.5 cm).
 
 **What this means for the port:** the general physics engine is not needed for contacts between players, only this small calculation and the place of the belly's joint.
 

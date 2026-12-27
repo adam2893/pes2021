@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 
+#include "match/kick_motion.h"
 #include "match/player_move_rules.h"
 
 namespace pes::match {
@@ -62,6 +63,15 @@ Vec3 turned_early(const Vec3& push, const BodyInContact& own, const BodyInContac
 
 }  // namespace
 
+Trunk trunk_at(const anim::Joint& belly, float size, const Vec3& place, float facing) {
+  // The capsule on its joint. 0x1437F1D00, metres.
+  constexpr anim::Point kOffset{0.11207391738891602f, -0.004964900016784668f, 0};
+  constexpr anim::Rotation kTurned{-0.4695180058479309f, -0.5287280082702637f, -0.4695180058479309f, 0.5287280082702637f};
+  const anim::Point at = anim::turned(belly.turned, kOffset);
+  const float half = facing / kDegrees / 2;
+  return {place + math::turned({size * belly.at.x + at.x, size * belly.at.y + at.y, size * belly.at.z + at.z}, facing), anim::after({0, std::sin(half), 0, std::cos(half)}, anim::after(belly.turned, kTurned))};
+}
+
 std::optional<Overlap> overlap(const Trunk& own, const Trunk& other) {
   const Vec3 a = half_line(own), b = half_line(other), between = own.middle - other.middle;
   const float aa = dot(a, a), ab = dot(a, b), bb = dot(b, b), am = dot(a, between), bm = dot(b, between);
@@ -77,14 +87,43 @@ std::optional<Overlap> overlap(const Trunk& own, const Trunk& other) {
   return Overlap{depth, scaled(way, 1 / distance)};
 }
 
+Footing footing_of(const ContactStance& s, float rate) {
+  const bool before_touch = s.frame < s.last_touch;
+  if ((s.play == 3 && s.keeper) || s.scripted || in(s.action, 26, 54) || s.action == 65 || s.action == 90 || s.action == 92) return Footing::immovable;
+  if (before_touch && (in(s.action, 56, 61) || s.action == 69)) return Footing::immovable;
+  if (s.keeper && s.behind_own_line) return Footing::keeper_in_goal;
+  if (before_touch && (in(s.action, 4, 10) || s.action == 18)) {
+    if (in(s.action, 8, 10) && s.only_feint) return Footing::usual;
+    return s.touched_last || s.since_ball_touched > s.last_touch ? Footing::plays_ball : Footing::usual;
+  }
+  if (s.shields) return s.owns_ball ? Footing::usual : Footing::shields;
+  if (in(s.action, 11, 13) || in(s.action, 56, 61) || s.action == 69 || static_cast<float>(s.since_tackle) < rate * 12.0f / 60.0f + 0.5f) return Footing::tackles;
+  return Footing::usual;
+}
+
+float room_of(const ContactStance& s, float before, float rate) {
+  const auto room = [&] {
+    if (s.action == 72) return 0.14999999f;  // as the original has it
+    if (in(s.action, 26, 54) || s.action == 65 || in(s.action, 73, 76) || in(s.action, 79, 89)) return kTrunkRadius;
+    if (s.wrestles || s.wrestled_with) return 0.3f;
+    if (s.shields) return 0.175f;
+    if (s.work == 1 || s.work == 30 || s.work == 37 || s.work == 63 || s.takes_room) return 0.3f;
+    if (s.action == 13) return s.stands_tackle ? 0.215f : 0.195f;
+    if (s.action == 16 || s.action == 17) return 0.275f;
+    if (s.action == 7 && s.jumps_from >= 0 && s.frame >= s.jumps_from && s.frame <= s.lands) return 0.195f;
+    return s.action == 0 || s.action == 2 || s.action == 3 ? 0.25f : 0.225f;
+  }();
+  return before < room ? before + std::min(room - before, 0.48f / rate) : room;
+}
+
 // The original has one more rule, for one player close behind the other; its two conditions exclude each other, so it never counts.
 float share_of_push(const BodyInContact& own, const BodyInContact& other, float rate) {
   const float fixed = kShares[static_cast<size_t>(own.footing)][static_cast<size_t>(other.footing)];
-  if (fixed >= 0) return static_cast<int32_t>(own.footing) == 1 && static_cast<int32_t>(other.footing) == 1 && other.gives_no_way ? 1.0f : fixed;
+  if (fixed >= 0) return own.footing == Footing::immovable && other.footing == Footing::immovable && other.gives_no_way ? 1.0f : fixed;
   const bool mates = own.team == other.team;
   if (mates && own.footing == Footing::shields && other.footing == Footing::usual) return 0;
   if (mates && own.footing == Footing::usual && other.footing == Footing::shields) return 1;
-  if (own.footing == Footing::unsteady && other.footing == Footing::unsteady) {
+  if (own.footing == Footing::plays_ball && other.footing == Footing::plays_ball) {
     const auto done = [&](const BodyInContact& b) { return !b.in_touch && b.frame >= 4 * static_cast<int32_t>(rate) / 10; };
     if (done(own) != done(other)) return done(own) ? 0.0f : 1.0f;
   }

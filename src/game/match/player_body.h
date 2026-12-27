@@ -9,6 +9,7 @@
 #include <type_traits>
 
 #include "formats/anim/clip.h"
+#include "match/body_push.h"
 #include "match/player_move.h"
 
 namespace pes::match {
@@ -68,6 +69,7 @@ struct PlayerBody {
     float drag = 1.0f, most_change = 0;
   } glide;
   Stance stance;                   // after the last frame
+  Trunk capsule;                   // his trunk as others run into it
   float trunk = 0;                 // where the lower trunk points over the pitch; the rules see it a frame later (PlayerMovement::body_facing)
   struct Look {                    // how far he has turned to BodyOrder::turns_to_see
     Vec3 at;
@@ -80,7 +82,7 @@ struct PlayerBody {
 static_assert(std::is_trivially_copyable_v<PlayerBody>);
 static_assert(sizeof(PlayingClip) == 5 * sizeof(float) + sizeof(Fade) + sizeof(BodyStep));
 static_assert(sizeof(BodyStep) == 3 * sizeof(float) + sizeof(Stance) + sizeof(anim::Spine) && sizeof(anim::Spine) == 11 * sizeof(float));
-static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 8 * sizeof(float) + sizeof(Stance) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + 10 * sizeof(Vec3));
+static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 8 * sizeof(float) + sizeof(Stance) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + 10 * sizeof(Vec3));
 static_assert(sizeof(PlayerBody::Glide) == 5 * sizeof(Vec3) + 7 * sizeof(int32_t));
 
 struct Performer {

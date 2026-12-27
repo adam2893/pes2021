@@ -271,6 +271,7 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   spine.belly = anim::after(around(0, 0, 1, motion.lean[1]), spine.belly);  // HumanSlantIk, 0x141B29550; the other angle leans pelvis and legs
   if (asked.turns_to_see) body.look.at = *asked.turns_to_see;
   turn_to_see(body.look, spine, performer.animation.skeleton, 1.0f / size * math::turned(body.look.at - motion.position, -motion.facing), asked.turns_to_see.has_value(), performer.rate);
+  body.capsule = trunk_at(anim::belly_of(spine, performer.animation.skeleton), performer.body, motion.position, motion.facing);
   motion.body_facing = body.trunk;
   body.trunk = math::wrapped_degrees(motion.facing + anim::trunk_way(spine));
 }

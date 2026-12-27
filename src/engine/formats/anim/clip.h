@@ -52,6 +52,11 @@ struct Stance {
   Spine spine;
 };
 
+struct Joint {
+  Point at;
+  Rotation turned;
+};
+Joint belly_of(const Spine& spine, const Skeleton& skeleton);  // seen from the root; its x goes along the bone to the chest, y to his back
 float trunk_way(const Spine& spine);  // where the belly points around the vertical, degrees, -180 to 180
 // By how many degrees the belly would have to turn on the hips to face a place, -180 to 180.
 float waist_turn_to(const Spine& spine, const Skeleton& skeleton, const Point& place);

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Two players in contact: the port (body_push.h) against the original's functions, with made-up pairs inside a frame of a match. Research tool (docs/me/slice-c.md).
 
-usage: contact_check.py shares|pushes <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
+usage: contact_check.py stances <library> <exe> <ucrtbase.img> <calls to write or -> <frames> <image[@message]>...
+       contact_check.py shares|pushes <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
+stances: how each player stands and how much room he takes (0x1406F6CE0), in running frames. message: type:degrees:strength of the first user
 shares: who gives way (0x140A6D670)
 pushes: how far one to three trunk contacts move a player (0x1408C31C0); needs a state in which a player touches another one
 """
@@ -16,7 +18,7 @@ import sys
 from command_check import REGISTRY, MatchFrames, compare, into_a_frame, pesemu
 from match_frames import PLAYERS
 
-SHARE, PUSH = 0x140A6D670, 0x1408C31C0
+SHARE, PUSH, STANCE = 0x140A6D670, 0x1408C31C0, 0x1406F6CE0
 ACTIONS = (2, 2, 4, 4, 7, 9, 13, 15, 16, 17, 21, 72, 52)
 BODY = '10i5f'
 
@@ -115,6 +117,47 @@ def pushes(library: str, exe: str, image: str, crt: str, count: str, seed: str, 
     return compare(library, 'pushes', [frames], '<' + BODY + '2if' + 3 * (BODY + '4f'), '<3f', store)
 
 
+def stances(library: str, exe: str, crt: str, store: str, count: str, *images: str) -> int:
+    sequences, seen = [], collections.Counter()
+    for image in images:
+        image, _, message = image.partition('@')
+        m, frames, now = MatchFrames(exe, image, crt), [], {}
+        i32, flt, byte = (lambda at: struct.unpack('<i', m.read(at, 4))[0]), (lambda at: struct.unpack('<f', m.read(at, 4))[0]), (lambda at: m.read(at, 1)[0])
+        eax = lambda e: struct.unpack('<i', struct.pack('<I', m.reg('rax') & 0xFFFFFFFF))[0]
+        players = {}
+        def begins(e) -> None:
+            a = m.reg('rcx')
+            if not players: players.update({m.pointer(m.pointer(PLAYERS + 8 * p) + 2008): p for p in range(22) if m.pointer(PLAYERS + 8 * p)})
+            now.clear(), now.update(a=a, player=players.get(a, 255), before=flt(a + 2852), last=-1, by=255, jump=-1, lands=-1)
+        def ends(e) -> None:
+            a, p = now['a'], now['player']
+            if p > 21: return
+            registry, shared = m.pointer(REGISTRY), m.pointer(m.pointer(PLAYERS + 8 * p) + 2016)
+            his, info, touch = m.pointer(registry + 40 * 0xBF + 40 * p), m.pointer(registry + 624), m.pointer(shared + 224) + 1574552
+            if flt(m.pointer(shared + 184) + 4 * p) <= 0: return    # without a body
+            half_line, half_area = flt(m.pointer(registry + 10920)), flt(m.pointer(registry + 10920) + 20)
+            wrestles = lambda state: byte(state + 1) == 20 or byte(state + 1) == 21 and 5 <= byte(state + 57) <= 10
+            state, by = (lambda q: m.pointer(registry + 6600 + 40 * q)), i32(his + 1552)
+            team = m.pointer(registry + 40 * (161 + p // 11))
+            keeper = next((q for q in range(11) if byte(info + 5960 + 11 * (p // 11) + q) and not i32(team + 19456 + 4 * q)), 255)
+            given = (byte(a + 2761), struct.unpack('<h', m.read(a + 2786, 2))[0], now['last'], now['jump'], now['lands'], byte(a + 10263), i32(info + 4504) - i32(touch + 16), i32(his + 1488), i32(info + 4460), now['by'] == p,
+                     now.get('kind', 0) == 15, i32(m.pointer(shared + 24) + 155676) == p, bool(i32(a + 9312) & 0x800), keeper == p % 11, (1 if p < 11 else -1) * flt(a + 8) > half_line and abs(flt(a + 16)) < half_area,
+                     bool(i32(a + 9312) & 0x60), wrestles(state(p)), bool(byte(his + 1633)) and by < 22 and by >= 0 and wrestles(state(by)), byte(a + 2828), byte(a + 10215) in (3, 4, 8, 9), now['before'], 54.0)
+            frames.append((struct.pack('<20i2f', *given), struct.pack('<if', byte(a + 2823), flt(a + 2852))))
+            seen[byte(a + 2823), round(flt(a + 2852), 3)] += 1
+        m.on(STANCE, begins), m.on(0x1406F7E0E, ends)
+        for at, name in ((0x1406F777F, 'last'), (0x1406F7853, 'last'), (0x1406F7943, 'by'), (0x1406F7CF9, 'jump'), (0x1406F7D1E, 'lands')): m.on(at, lambda e, name=name: now.update({name: eax(e)}))
+        m.mu.ctl_flush_tb()
+        for _ in range(int(count)):
+            if message:
+                kind, degrees, strength = message.split(':')
+                m.messages[0] = struct.pack('<4BI8x', int(kind, 16), 0, 0, 0, int(degrees) | int(strength) << 9)
+            if (end := m.frame()) != 'returned': sys.exit(f'{image}: {end}')
+        sequences.append(frames)
+    print(dict(sorted(seen.items())))
+    return compare(library, 'stances', sequences, '<20i2f', '<if', None if store == '-' else store)
+
+
 if __name__ == '__main__':
     if len(sys.argv) < 8: sys.exit(__doc__)
-    sys.exit({'shares': shares, 'pushes': pushes}[sys.argv[1]](*sys.argv[2:]))
+    sys.exit({'shares': shares, 'pushes': pushes, 'stances': stances}[sys.argv[1]](*sys.argv[2:]))

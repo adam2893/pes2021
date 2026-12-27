@@ -7,7 +7,7 @@
 #include <optional>
 #include <span>
 
-#include "formats/anim/rotation.h"
+#include "formats/anim/clip.h"
 #include "match/pitch_math.h"
 
 namespace pes::match {
@@ -18,14 +18,40 @@ struct Trunk {
   Vec3 middle;
   anim::Rotation turned;  // its long way is y
 };
+// belly: the joint seen from the root, of a body of normal size.
+Trunk trunk_at(const anim::Joint& belly, float size, const Vec3& place, float facing);
 struct Overlap {
   float depth = 0;  // metres
   Vec3 away;        // from the other one, length 1
 };
 std::optional<Overlap> overlap(const Trunk& own, const Trunk& other);
 
-// How he stands in a contact, and what counts in it. The numbers are the original's (0x1406F6CE0); names are given where the meaning is read.
-enum class Footing : int32_t { usual = 0, unsteady = 4, begins_run = 5, shields = 6 };  // 1 to 3 without a name
+// How he stands in a contact. The numbers are the original's. immovable: scenes, set pieces, a goalkeeper with the ball in his hands (probable). official: referee and linesmen.
+enum class Footing : int32_t { usual = 0, immovable = 1, keeper_in_goal = 2, official = 3, plays_ball = 4, tackles = 5, shields = 6 };
+
+// What of a player's action decides how he stands and how much room he takes. 0x1406F6CE0
+struct ContactStance {
+  int32_t action = 2, frame = 0;       // his action and the frame of its clip
+  int32_t last_touch = -1;             // frame of the clip's last touch of the ball; -1: none
+  int32_t jumps_from = -1, lands = -1; // frames of the clip's jump; -1: none
+  int32_t since_tackle = 255;          // frames since he last began action 13
+  int32_t since_ball_touched = 0;      // frames since anybody touched the ball
+  int32_t work = 0;                    // PlayerPace::work
+  int32_t play = 1;                    // PitchSituation::play
+  bool touched_last = false;           // he was the last to touch the ball
+  bool only_feint = false;             // of a kick (kind 15 of what was asked)
+  bool owns_ball = false, shields = false, keeper = false;
+  bool behind_own_line = false;        // his own goal line, less than half the goal area's width from the middle
+  bool scripted = false;               // led by a scene (the marks 0x60 of the action object, probable)
+  bool wrestles = false;               // action 20, or 21 with one of its kinds 5 to 10
+  bool wrestled_with = false;          // somebody in such an action pushed him in the frame before
+  bool stands_tackle = false;          // action 13: the kind that takes more room (2 of the action object's +2828)
+  bool takes_room = false;             // 3, 4, 8 or 9 of the action object's +10215. Meaning not established
+};
+Footing footing_of(const ContactStance& s, float rate);  // of a player, not of an official
+// How much room he takes now, metres: gives way at once, comes back by 0.48 m a second. The original has more cases for players without a body in a scene; none was seen in play.
+float room_of(const ContactStance& s, float before, float rate);
+
 struct BodyInContact {
   Footing footing = Footing::usual;
   int32_t team = 0;

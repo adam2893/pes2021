@@ -1037,6 +1037,19 @@ void run_shares(Blocks b) {
     Memory(b[1], true)(at, share);
   }
 }
+void run_stances(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += 8) {
+    int32_t n[19];
+    for (int32_t& v : n) v = in.next<int32_t>();
+    const ContactStance s{.action = n[0], .frame = n[1], .last_touch = n[2], .jumps_from = n[3], .lands = n[4], .since_tackle = n[5], .since_ball_touched = n[6], .work = n[7], .play = n[8], .touched_last = n[9] != 0, .only_feint = n[10] != 0,
+                   .owns_ball = n[11] != 0, .shields = n[12] != 0, .keeper = n[13] != 0, .behind_own_line = n[14] != 0, .scripted = n[15] != 0, .wrestles = n[16] != 0, .wrestled_with = n[17] != 0, .stands_tackle = n[18] == 2, .takes_room = in.next<int32_t>() != 0};
+    const float before = in.next<float>(), rate = in.next<float>();
+    auto footing = static_cast<int32_t>(footing_of(s, rate));
+    float room = room_of(s, before, rate);
+    Memory(b[1], true)(at, footing), Memory(b[1], true)(at + 4, room);
+  }
+}
 void run_pushes(Blocks b) {
   Packed in(b[0]);
   for (size_t at = 0; at < b[1].size; at += sizeof(Vec3)) {
@@ -1224,6 +1237,7 @@ const std::map<std::string, Entry> kFunctions{
     {"borders", {3, run_borders}},
     {"shares", {2, run_shares}},
     {"pushes", {2, run_pushes}},
+    {"stances", {2, run_stances}},
     {"follow", {19, run_follow}},
     {"dribble", {11, run_dribble}},
     {"kick_situation", {13, run_kick_situation}},

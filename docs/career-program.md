@@ -1,7 +1,7 @@
 # The career program: how to start it and its commands
 
 A Master League career you play by typing. It uses your installed PES 2021 (version 1.01.00) for all names, texts and data and changes nothing in it.
-Matches are simulated; there is no played match, no menu, picture or sound yet.
+Your matches are decided by a stand-in, not by a match engine, and the program says so each time; there is no menu, picture or sound yet.
 
 ## Start
 
@@ -162,6 +162,7 @@ On a transfer deadline day you have 12 hours. Offers and answers take hours, and
 | `squad [club]` | the players of your club or another one |
 | `player <player>`, `find <part of a name>` | one player with abilities, skills and training; players of every club |
 | `table [competition]`, `competitions` | a league's table; your competitions |
+| `match` | your next match: both teams with their elevens, competition, ground, kick-off, and what happens when it is level |
 | `fixtures [n]`, `results [n]` | your next and your last matches |
 | `news [number]` | your mail; with a number, the whole text |
 | `finances`, `objectives` | budgets and income; what the owner wants, in our own words |
@@ -235,6 +236,10 @@ every line you typed, saves and loads, refusals, errors and rules that are not b
   folder: `./build/pes_host --data ... --career --saves <empty folder> --script <log>`. After every command the log holds a fingerprint of the career; the
   program ends with an error at the first one that differs.
 
+Every match of yours stands in the log with its start number and its whole report. A repeated log uses these reports and does not play the matches again, so
+an old session can still be repeated when the match engine has changed. That holds for the match only: when a rule of the career changes, an old log repeats
+exactly only in the build that wrote it.
+
 The log is a script: commands as typed, and lines `#{...}` with one JSON object each for everything else.
 
 **For tests**: `check` prints the career's fingerprint (`check <fingerprint>` ends the program with an error when it differs); `unported` lists the parts
@@ -247,5 +252,7 @@ does not know, or something the original's menus would not offer. `not possible 
 
 ## Not in it
 
-Followers won or lost by results, releasing a player, the emergency list, squad numbers and line-ups by hand, a played match, and the menus. Your matches are simulated with the line-up the
-game picks.
+Followers won or lost by results, releasing a player, the emergency list, squad numbers and line-ups by hand, a match you play yourself, and the menus.
+
+Your matches are decided by a stand-in with the line-up the game picks: the rules the original has for matches between two computer clubs, without tactics,
+substitutions, set-piece takers, weather, referees, cards and injuries, and without the minutes of the goals.

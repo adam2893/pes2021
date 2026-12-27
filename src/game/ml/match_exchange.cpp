@@ -5,6 +5,7 @@
 #include <string>
 
 #include "ml/career_view.h"
+#include "ml/ml_day_internal.h"
 
 namespace pes::ml {
 namespace {
@@ -35,13 +36,18 @@ pes::match::SetupSide setup_side(const World& w, const DevelopmentTables& t, uin
 
 pes::match::Setup match_setup(const World& w, const DevelopmentTables& t, const Match& m, uint64_t seed) {
   pes::match::Setup s;
+  s.match = {m.record, m.date};
   s.sides = {setup_side(w, t, m.home), setup_side(w, t, m.away)};
   s.competition = m.reg;
   s.round = m.round;
   s.rules = m.rules;
+  s.extra_time_away_goals = detail::extra_time_away_goals(w, m);
   s.hour = m.hour;
   s.minute = m.minute;
-  s.stadium = m.venue;
+  // Drawn when the match was filed, or the home team's own (0x14154ED60, read). The original draws one there as well when the home team's does not exist;
+  // here every team has one that does (career_teams.cpp).
+  const Team* host = w.team_of(m.home);
+  s.stadium = match_venue_needed(w, m) || !host ? m.venue : host->stadium;
   s.night = m.night;
   s.seed = seed;
   return s;
@@ -63,6 +69,7 @@ pes::match::Report simulated_report(const pes::match::MatchGoalsOut& out, const 
 
 pes::match::Report match_report(const Match& m) {
   pes::match::Report r;
+  r.match = {m.record, m.date};
   r.goals = m.goals;
   r.goals.home = m.home_goals;
   r.goals.away = m.away_goals;

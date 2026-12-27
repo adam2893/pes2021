@@ -12,7 +12,7 @@ Rules: an item gets a row when it is found and leaves this file, into the archiv
 |---|---|---|---|---|
 | S2-B-1 | The second question of the first press conference (scenes 0 to 5): which answer the record keeps, and whether the other one changes anything | 30 points for the first of the three answers at most | static: texts and the effect table; the screen is not read | UI milestone; the program names the question and takes no answer |
 | S2-B-2 | An offer made on 1 July 2020 in a career that starts in August lapses before anyone answers it, without a mail | an offer on the first day is lost | tests of the port; the original skips the whole transfer step while its August-start flag is set (static, S1b), a first day with an offer was never captured | runtime question, queue row 36 |
-| S2-B-3 | Commands of the original without a function in the career code: releasing a player (1), and 8, 0xA, 0xE, 0x11; squad numbers and line-ups by hand; which skills the training menu leaves out; the sentences of the owner's objectives | not possible in the program, or shown by internal names | the dispatcher's list (static) | UI milestone, with the menus that hold them |
+| S2-B-3 | Commands of the original without a function in the career code: releasing a player (1), and 8, 0xA, 0xE, 0x11; squad numbers and line-ups by hand (looked at for MD1 on 27 December 2026: the exchange of two places is part of the original's match-plan screen and was not readable at once); which skills the training menu leaves out; the sentences of the owner's objectives | not possible in the program, or shown by internal names | the dispatcher's list (static) | UI milestone, with the menus that hold them |
 
 ## 2. S2: architecture, quality, host integration
 
@@ -44,7 +44,8 @@ Closed on 27 December 2026 (`docs/s2-closure-report.md`); nothing is owed here. 
 
 | Id | Item | Effect today |
 |---|---|---|
-| S1b-M1 | What a played match gives the career: development phases 1, 2, 20 and 21, the match part of growth, training progress below 40 (entry bytes +8 to +0x15), morale after matches, injuries, bookings and substitutes, minutes | simulated matches stand in; starters play 90 minutes, no substitutes |
+| S1b-M1 | What a played match gives the career. **Built with MD1:** minutes, appearances, stamina by minutes, morale, progress after a win, the count of best ratings (phase 2), the injury draw of the lighter kind and from marks. **Open:** which blow sets which mark; the length of a serious injury (a bell curve, 0x141587180, read); 21 counts of the engine that raise abilities (0x14132B550); development phases 1, 20 and 21; cards and suspensions (0x141341B00); substitutes; a walkover when a side has fewer than 7 players (0x141331D60); the texts of messages 5 to 7 | the stand-in reports no harm, so no injury comes from a match; starters play 90 minutes |
+| S1b-M2 | **Training counters after a match that is simulated** (0x14132ADD0): the original runs them there too, with one extra step for one of the best rated after a win. The port runs them after a match through the interface only. Building it changes every reference with a manager | careers without a person at the keyboard only; a typed career has them since MD1. Needs the project owner's word, because references change |
 | **S1E-4** | **A coach's tactics (three blocks with coordinates and sliders) and the six set-piece takers:** the port keeps positions, the 40 slots and the captain; a change of coach must then carry the rest | none until matches are played |
 | S131-4 | Settings Match Level and Match Time | none until matches are played |
 | S1D-M | Four messages and six scenes that need a real match | not shown |
@@ -72,7 +73,7 @@ Approximations are rules of ours. S2 replaced the four that touched every career
 |---|---|---|
 | S1-A4 | The power function in the game's player value: since 2026-12-27 `powf` of the Windows C library (its SSE2 version). The library's second version differs in 43 of 156,271 possible inputs; which one a career runs is not established | closed, one rest |
 | S1-A7 | **Formation of the World Selection** when its best eleven hold fewer than three centre forwards and wingers: the original then takes another preset (number 3), which no recording shows and whose routine lies in relocated code that was not read. The program reports the case and keeps the formation it has. Effect: places of one exhibition side, once a year at most | unknown, reported by the program |
-| S1-A8 | **Order of the random draws after the manager's own match** (morale of both squads): the port goes through the squad in its order; the original goes through the places of the match engine. Same chances, other players hit by the same numbers. To be settled with the match report: MD1 looks at it, slice E of the match engine brings the order of places | order of ours, chances as in the original |
+| S1-A8 | **Order of the random draws after the manager's own match** (morale of both squads): the port goes through the squad in its order; the original goes through the places of the match engine. Same chances, other players hit by the same numbers. MD1 looked at it: the places are the engine's own, a report does not hold them; slice E of the match engine brings them | order of ours, chances as in the original |
 | S1-A5 | 90 declared shortcuts in `src/game/ml` (comments `shortcut:`), each with its limit; reviewed one by one in `docs/s1c-assumptions.tsv` | reasons kept |
 | S1-A6 | The older transfer model stays in the code only for the references without the search (`MlOptions{}`); a career does not use it | approximate, not in a career |
 | S1b-C1 | Accepted 2026-12-24, each stops with a report: the manager as seller asking for a player in exchange; a borrowed player bought with an exchange player; an exchange player with contract state 2 to 4 | not built |
@@ -119,4 +120,4 @@ Parts that stand in for something not yet reconstructed (guide 18.15). They are 
 
 | Id | Placeholder | Stands in for | Removed by |
 |---|---|---|---|
-| PH-1 | The manager's own matches are decided by the reconstructed simulation of results, as between two computer clubs; the simulation itself is verified, its use for the manager's matches is ours | a played match | match engine, slice E; from MD1 on step by step |
+| PH-1 | A stand-in plays the manager's matches (`src/game/match/stand_in.h`): the reconstructed simulation of results between two computer clubs, behind the match interface, with random numbers of its own. The simulation is verified for those matches; its use for the manager's is ours. It knows no minutes of goals, energy, injuries or substitutions, and the program says so each time | a played match | match engine, slice E |

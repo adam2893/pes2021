@@ -33,6 +33,7 @@ add_library(pes_game STATIC
   src/game/match/kick_spin.cpp
   src/game/match/lofted_pass.cpp
   src/game/match/match_day.cpp
+  src/game/match/match_interface.cpp
   src/game/match/match_frame.cpp
   src/game/match/match_random.cpp
   src/game/match/match_state.cpp
@@ -41,6 +42,7 @@ add_library(pes_game STATIC
   src/game/match/restart_kicks.cpp
   src/game/match/set_piece.cpp
   src/game/match/shot.cpp
+  src/game/match/stand_in.cpp
   src/game/match/through_pass.cpp
   src/game/math/angle.cpp
   src/game/math/crt_math.cpp
@@ -89,6 +91,7 @@ add_library(pes_game STATIC
   src/game/ml/national_squads.cpp
   src/game/ml/objectives_cycle.cpp
   src/game/ml/objectives_season.cpp
+  src/game/ml/played_match.cpp
   src/game/ml/player_event.cpp
   src/game/ml/player_event_career.cpp
   src/game/ml/player_event_pick.cpp

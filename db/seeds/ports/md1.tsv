@@ -1,0 +1,4 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x1412fd680	reimplemented	behavioural	src/game/ml/ml_day.cpp run_day 1a	order after the other matches and the purge; the parts of the table in FINDINGS "MD1: what a played match does to a career"
+0x14134aa50	reimplemented	behavioural	src/game/ml/played_match.cpp apply_played_match, match_injury	record, morale, caps, stamina by minutes, injury draw; draws in squad order, not by the engine's places (S1-A8); long injuries refused; played_match_test, ml_consistency_played
+0x14132add0	reimplemented	behavioural	src/game/ml/played_match.cpp training_after_match	played matches only; the shuffle after a simulated win and simulated matches as a whole are missing (S1b-M1)

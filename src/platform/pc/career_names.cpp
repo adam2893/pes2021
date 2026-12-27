@@ -7,6 +7,7 @@
 #include "formats/pesdb/pesdb.h"
 #include "ml/date.h"
 #include "ml/ml_day.h"
+#include "ml/venue_table.h"
 
 namespace pes::platform {
 
@@ -78,6 +79,10 @@ CareerNames::CareerNames(const pes::vfs::Vfs& vfs, const std::string& language) 
     const auto b = file("CompetitionRegulation.bin");
     for (auto& r : pes::pesdb::parse_regulations(b.data(), b.size())) competitions_.emplace(r.id, r.name_en.empty() ? r.code : r.name_en);
   }
+  {
+    const auto raw = file("Stadium.bin");
+    stadiums_ = pes::ml::ground_names(pes::pesdb::unwrap(raw.data(), raw.size()));
+  }
   const auto b = vfs.read(language + "/string/all.str");
   texts_.add(b.data(), b.size());
 }
@@ -100,6 +105,11 @@ std::string CareerNames::team(uint32_t handle) const {
 std::string CareerNames::competition(int reg) const {
   const auto it = competitions_.find(uint32_t(reg));
   return it == competitions_.end() || it->second.empty() ? "competition " + std::to_string(reg) : it->second;
+}
+
+std::string CareerNames::stadium(int id) const {
+  const auto it = stadiums_.find(id);
+  return it == stadiums_.end() || it->second.empty() ? "stadium " + std::to_string(id) : it->second;
 }
 
 std::vector<std::pair<uint32_t, std::string>> CareerNames::find_clubs(const std::string& part) const {

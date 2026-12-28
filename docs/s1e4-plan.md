@@ -79,5 +79,7 @@ places, so it stays. Samples of versions 38 and 39: three loads give the same ca
 | of these the game files | 3cdd80e30268f13303aca68fbb951c1f9d517b0f2f53c4532a4257770330f0fa |
 | name records | a1416f77b68dec5fcfafa643571656ccb702b84cf2beb83fbebc0ecc25635b28 |
 
+**Merge.** Master commit 3762c8111b46016d53548a3e705cf5fd08c0ab29 (29 December 2026). Program inputs identical to pass s157b by hashes, of the name records only FINDINGS.md differs; light checks 78 of 78, so the full pass was not repeated (rule of 2026-12-26).
+
 **The sample file added during s156a** (UI-1, commit 970e5b53, 28 December 2026, AEDT): inputs recorded 22:50:39; tests ended 23:04:00; the sample of version 40 written 23:26:19; inputs recorded again 23:47:55 with one file more. Without that file both
 records are identical, program and names. The number of tests was fixed when the pass was built, and the test that opens such samples asks for the versions the program knows, at that commit 38 and 39. The later pass s157b had the file from its beginning.

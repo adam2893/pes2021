@@ -118,7 +118,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 8. Last clean verification (sessions 148, 149 and the match-engine session)
 
-- **UI-1 with S1E-4, chain s157b on 39152321 (branch `s1e4`, 2026-12-29, session 149, after session 148):** ctest 225/225, 0 skipped; all ten careers SAME as ag10, fd11, ia2ag10 and mp5, every reload equal, inputs unchanged.
+- **UI-1 with S1E-4, chain s157b on 39152321 (branch `s1e4`, 2026-12-29, session 149, after session 148):** ctest 225/225, 0 skipped; all ten careers SAME as ag10, fd11, ia2ag10 and mp5, every reload equal, inputs unchanged. Merged as 3762c811: inputs identical by hashes, light checks 78 of 78.
 - **MD1 joined with master and the test view, chain s155a on 15203987 (branch `md1-view`, 2026-12-28, session 149, after session 148):** ctest 224/224, 0 skipped; all ten careers SAME as ag10, fd11, ia2ag10, mp5, every reload equal, inputs unchanged. Merged into master as 4cebcd50: inputs identical by hashes, light checks green (78 of 78). Later commits: documents only.
 - **master 56d3c9c5 (slice B merged), whole pass me8 (2026-12-28, beside session 148 and session 149):** all ten careers SAME as ag10, fd11, ia2ag10 and mp4, inputs unchanged; ctest 218/218, 0 skipped. Later commits change documents only.
 - Whole pass: `same_inputs.py record <gate125> <remediation>/<tag>.before.json`, then `full_pass.sh <tag> <ag> <fd> <ia2ag> <mp>` in `private-reference/remediation` (about 30 minutes alone; copy `db/functions.sqlite` into `gate125` first).

@@ -35,6 +35,7 @@ ViewedMatch viewed_match(const Setup& setup, const std::function<std::string(con
       const float beside = (static_cast<float>(so_far[position]++) - static_cast<float>(all[position] - 1) / 2) * kBeside;
       if (s.places[k] < 0) continue;
       const SetupPlayer& p = s.squad.at(static_cast<size_t>(s.places[k]));
+      if (traits_of(p).height == 0) throw std::runtime_error("the height of " + player_name(p) + " is not known: the player data of the game does not fit this career");
       const float way = side == v.user ? 1.0f : -1.0f;
       v.sides[side].push_back({.player = p.player, .position = position, .name = player_name(p), .traits = traits_of(p),
                                .place = {way * kPlaces[position][0], 0, way * (kPlaces[position][1] + beside)}, .facing = way * kAhead});

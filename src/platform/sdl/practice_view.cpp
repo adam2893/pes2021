@@ -146,14 +146,16 @@ void Picture::others() const {
 }
 
 void Picture::words() const {
+  const Vec3& ball = practice.state().ball.now.position;
+  if (std::abs(ball.x) > pitch.goal.line || std::abs(ball.z) > pitch.half_width) text(16, 86, 2, kWarning, "%s", "The ball is out. Backspace or Start brings it back.");
   if (!match) {
     text(16, kHeight - 60, 1.5f, kText, "%s", "Test view: one player, no opponents, no referee.");
   } else {
     const ViewedPlayer& p = match->eleven()[who];
-    text(16, kHeight - 104, 2, kText, "%s  %s   (next player: N or cross right)", kPositions[p.position], fold_name(p.name).c_str());
+    text(16, kHeight - 104, 2, kText, "%s  %s   (N or cross right: start again with the next player)", kPositions[p.position], fold_name(p.name).c_str());
     text(16, kHeight - 80, 1.5f, kText, "speed %d  acceleration %d  dribbling %d  ball control %d  low pass %d  finishing %d  kicking power %d", p.traits.with_ball.speed, p.traits.with_ball.acceleration,
          p.traits.with_ball.dribbling, p.traits.with_ball.ball_control, p.traits.kicking.low_pass, p.traits.kicking.finishing, p.traits.kicking.kicking_power);
-    text(16, kHeight - 60, 1.5f, kWarning, "%s", "Test view, decides nothing. The others only stand there: no opponents, goalkeepers, referee or clock.");
+    text(16, kHeight - 60, 1.5f, kWarning, "%s", "You play alone. The others are only marks: nobody receives a pass or takes the ball. Run after it.");
   }
   text(16, kHeight - 40, 1.5f, kText, "%s", "Move: left stick/WASD  Sprint: RB/Shift  Slow: RT/Space  Pass A/K  Through Y/I  Long B/L  Shoot X/J");
   text(16, kHeight - 20, 1.5f, kText, "%s", "Skill moves: right stick/arrows   Ball back: Start/Backspace   View: Back/Tab   Pause: P   End: Esc");

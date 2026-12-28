@@ -140,6 +140,7 @@ class Program {
     tables_.competitions.derbies = read_derbies(data_);
     tables_.competitions.grounds = read_grounds(data_);
     read_scout_countries(vfs_, tables_.transfers.scout);
+    read_fixed_fields(vfs_, tables_.development);
     names_.emplace(vfs_, p.language);
     career_.play_match = [this](const pes::match::Setup& s) { return play(s); };
     chance(std::random_device{}());

@@ -40,10 +40,10 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 - **Known limits:** `docs/me/slice-b.md`, "Not ported" under B6 to B8.
 - **Verdict:** open.
 
-## MD1, part 6: the match engine's window beside the career (prepared 27 December 2026, not played yet)
+## MD1, part 6: the match engine's window beside the career (prepared 27 December 2026, first try 28 December 2026: fault found and repaired, test still open)
 
 - **Purpose:** you see your own next match in the match engine's window and steer your own players in it, with the abilities they have in the career.
-- **Build:** `private-reference/playtest/md1-view`, started with `sh play.sh`: the joined branch `md1-view` (test view, one player with a ball, and MD1 with the repairs after its play test). The same saved match days as MD1; slot 11 is the prepared cup tie again. About 15 minutes.
+- **Build:** `private-reference/playtest/md1-view-fixed` (the first try used `md1-view`), started with `sh play.sh`: the joined branch `md1-view` (test view, one player with a ball, and MD1 with the repairs after its play test). The same saved match days as MD1; slot 11 is the prepared cup tie again. About 15 minutes.
 
 | # | Task | Look at |
 |---|---|---|
@@ -53,6 +53,10 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | 4 | Close the window with Esc, then `next` | the career goes on as if there had been no window; the result comes from the stand-in, and the program says so |
 
 - **Placeholders in it:** PH-2 to PH-5 (plain picture; the others only stand there; what a player looks at; places by position).
+- **First try (project owner, 28 December 2026):** not passed. A player taken over with `N` stood still until he kicked; after that he ran through the ball and never got it back. No pass to a team mate was possible.
+  - *Stood still, ran through the ball:* **a fault of ours.** The career handed the match a height of 0 cm for every player (also no left foot, weight, or way of running and kicking), so every ball counted as too high to play. Repeated without a window on a captured career: 1,320 of 1,320 tries stood still, 0 of 132 balls won back. Repaired: 0 stand still; 109 balls won back, 21 were out of play, 2 were circled by the crude steering of the check (eight directions, corrected twice a second). Existing saves work. Regression test `match_view_career`.
+  - *No pass to a team mate; `N` starts again:* not a fault but the placeholder PH-3: one player alone with a ball, the others are marks. The text in the window now says so, and says when the ball is out.
+  - *Why no check found it:* the view's own test set the height by hand, and the steering had not been tried with players of a career before the build was handed over.
 - **Verdict:** open.
 
 ## MD1: a match day from both teams to the day after (27 December 2026)

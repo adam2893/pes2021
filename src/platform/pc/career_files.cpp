@@ -200,6 +200,20 @@ void read_scout_countries(const pes::vfs::Vfs& vfs, pes::scout::ScoutTables& out
   if (!out.country_region.empty()) out.first_country_region = out.country_region.begin()->second;  // EditData's table is in id order
 }
 
+void read_fixed_fields(const pes::vfs::Vfs& vfs, pes::ml::DevelopmentTables& out) {
+  // First bit, width and lowest value of each of kFixedFields in a record. Each is the only place equal to the captured records of the probe 52 creation,
+  // for 17,289 of 17,289 players (2026-12-28); Pesdb_LoadPlayerRecord was not read for them.
+  struct Place { size_t bit; unsigned width; uint8_t lowest; };
+  static constexpr std::array<Place, pes::ml::DevelopmentTables::kFixedFields.size()> kPlaces{{
+      {514, 1, 0}, {509, 1, 0}, {216, 7, 100}, {256, 7, 30}, {382, 2, 0}, {480, 2, 0}, {441, 3, 0}, {426, 4, 0}, {448, 3, 0}, {430, 4, 0}, {123, 5, 0}, {444, 3, 0}, {422, 4, 0}, {242, 8, 0}}};
+  const auto pb = vfs.read("common/etc/pesdb/Player.bin");
+  out.fixed_fields.clear();
+  for (const auto& p : pesdb::parse_players(pb.data(), pb.size())) {
+    auto& fields = out.fixed_fields[p.id];
+    for (size_t k = 0; k < kPlaces.size(); ++k) fields[k] = uint8_t(pesdb::bit_field(p.raw.data(), pesdb::kPlayerSize, kPlaces[k].bit, kPlaces[k].width) + kPlaces[k].lowest);
+  }
+}
+
 std::vector<pes::ml::Regulation> career_load_regulations(const pes::vfs::Vfs& vfs, const std::string& exe) {
   auto rd = [&](const char* n) { return vfs.read(std::string("common/etc/pesdb/") + n); };
   const auto rb = rd("CompetitionRegulation.bin"), cb = rd("Competition.bin"), kb = rd("CompetitionKind.bin"), eb = rd("CompetitionEntry.bin");

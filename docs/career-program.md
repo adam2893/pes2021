@@ -232,7 +232,9 @@ command of a session fixes them; the same commands then give the same session.
 ## The test view of a match
 
 `view` opens a window beside the career with your next match as the match engine can show it by now. Both elevens stand on the pitch where their positions
-lie. You steer one of your own players with a ball, with the abilities he has in the career; `N` or the cross to the right gives you the next one.
+lie. You steer one of your own players with a ball, with the abilities he has in the career. You are alone with it: the others are marks, nobody receives a
+pass. After a pass run after the ball yourself. `N` or the cross to the right starts again with the next player and the ball at his feet; `Backspace` or Start
+brings the ball back, also when it has left the pitch.
 
 - **It decides nothing.** `next` plays the match as before, with the stand-in. What the view reports back is a match that was broken off, and the career
   does not take such a report. The career, its random numbers and its saves stay as they were.

@@ -10151,3 +10151,12 @@ The user missed a letter after a cup won and a final lost. The original has 86 c
 - **Static only, not verified by the 29 matches:** the injury table (the recordings do not tell what the match did to a player, so no injury was drawn), the training counters, the walkover and the order of the day. **Known defect:** the counters after a simulated match (S1b-M2), so the training system is not complete.
 - **Cross-platform:** Windows only. The PS4 reference has no project pair for 0x14134AA50, 0x14132ADD0 or 0x1412FD680, and the Windows bodies are ordinary and readable, so no PS4 pass was made.
 
+## 2026-12-28: what a career never changes about a player, and where Player.bin keeps it (play test of the match view)
+
+The World held 0 in 14 of the 108 fields of Player_GetField (0x1414C66C0): 42 stronger foot, 43, 46 height, 47 weight, 49 to 57 ways of running and kicking, 58 celebration. No rule of the career reads them, so no career test noticed; the match needs them.
+
+**Places in a Player.bin record (confirmed as data):** field: first bit, width. 42: 514, 1. 43: 509, 1. 46: 216, 7, plus 100. 47: 256, 7, plus 30. 49: 382, 2. 50: 480, 2. 51: 441, 3. 52: 426, 4. 53: 448, 3. 54: 430, 4. 55: 123, 5. 56: 444, 3. 57: 422, 4. 58: 242, 8. Every bit equals the captured record of the career's creation (probe 52) for 17,289 of 17,289 players, and no other bit of the record does. The test `match_view_career` compares all players of a second capture (probe 42). The function that loads the record was not read for them.
+
+**In the port:** read from Player.bin by the player's id (`DevelopmentTables::fixed_fields`), not stored in the World, so saves and reference careers stay as they are. shortcut: a player whose data in a save differ from the installed Player.bin (edited in the original) gets the file's values.
+
+**Cross-platform:** Windows only; the values were settled by comparing Windows data with Windows data, and no PS4 pass was needed.

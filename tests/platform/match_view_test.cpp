@@ -41,7 +41,7 @@ Setup two_teams(bool away_is_his) {
     t.team = uint32_t(side), t.managed = away_is_his == (side == 1);
     t.formation = {0, 1, 1, 2, 3, 5, 5, 8, 9, 10, 12};
     t.places.fill(-1);
-    for (int k = 0; k < 14; ++k) t.squad.push_back({.player = uint32_t(100 * side) + uint32_t(k)});
+    for (int k = 0; k < 14; ++k) t.squad.push_back({.player = uint32_t(100 * side) + uint32_t(k)}), t.squad.back().fields[46] = 180;
     for (int k = 0; k < 11; ++k) t.places[size_t(k)] = 13 - k;   // not the squad's order
   }
   return s;
@@ -83,6 +83,11 @@ void report() {
   nobody.sides[0].places.fill(-1);
   bool refused = false;
   try { view_of(nobody); } catch (const std::runtime_error&) { refused = true; }
+  CHECK(refused);
+  Setup no_height = s;
+  no_height.sides[0].squad[13].fields[46] = 0;
+  refused = false;
+  try { view_of(no_height); } catch (const std::runtime_error&) { refused = true; }
   CHECK(refused);
 }
 

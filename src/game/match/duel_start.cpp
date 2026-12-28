@@ -50,7 +50,7 @@ class Start {
   int32_t second() const { return static_cast<int32_t>(s.rate); }
   bool is_ahead() const;
   float ahead_kmh(const DuelBody& b) const { return kmh_from(seen(b.step, b.facing).z, s.rate); }
-  static float moves_off(const DuelBody& b) { return math::turn(b.facing, b.moves); }
+  static float pushed_off(const DuelBody& b) { return math::turn(b.facing, b.pushed_way); }
   float to_target() const { return level_squared(own.place, s.wanted); }
   float side_of_target() const;                      // least angle between the way to his target and the ways to the other's body
   bool still_on_the_way() const;                     // 0x140781650
@@ -67,7 +67,7 @@ class Start {
 };
 
 bool Start::is_ahead() const {                       // 0x1407791A0
-  if (shields_or_waits(other) && !(own.upright && angle(own.facing, own.moves) < 60.0f)) return false;
+  if (shields_or_waits(other) && !(own.in_contact && angle(own.facing, own.pushed_way) < 60.0f)) return false;
   return seen(other.place - own.place, own.facing).z < 0.0f;
 }
 
@@ -96,7 +96,7 @@ bool Start::shields() const {
 }
 
 bool Start::side_by_side() const {
-  if (!own.upright || !other.upright) return false;
+  if (!own.in_contact || !other.in_contact) return false;
   if (std::fabs(math::turn(own.facing, other.facing)) > (meets(other) ? 100.0f : 80.0f)) return false;
   const bool ahead = is_ahead();
   const DuelBody &front = ahead ? own : other, &rear = ahead ? other : own;
@@ -105,7 +105,7 @@ bool Start::side_by_side() const {
     if (speed > 0.0f && (speed >= 8.0f || front.gait == 2) && !shields_or_waits(other) && (!runs_with_ball(front.action) || speed >= 18.0f)) return false;
   }
   if (!ahead && !traps(own.action) && seen(s.wanted - other.place, other.facing).z < 0.0f) return false;
-  if (!meets(front) && (std::fabs(moves_off(front)) > 80.0f || std::fabs(moves_off(rear)) < 100.0f)) return false;
+  if (!meets(front) && (std::fabs(pushed_off(front)) > 80.0f || std::fabs(pushed_off(rear)) < 100.0f)) return false;
   if (s.owner == own.player || runs_with_ball(own.action) || is_bound(own.action) || own.work == kChasesOwnBall || (!traps(own.action) && side_of_target() > 60.0f && to_target() > 1.0f) || other.falls) return false;
 
   if (front.work == kPresses || front.first_at_ball) {      // the ball comes from ahead of him
@@ -121,11 +121,11 @@ bool Start::side_by_side() const {
 }
 
 bool Start::wait_for_high_ball() const {
-  if (!own.upright || !other.upright || std::fabs(math::turn(own.facing, other.facing)) > 80.0f || own.work != kPresses || other.work != kPresses) return false;
+  if (!own.in_contact || !other.in_contact || std::fabs(math::turn(own.facing, other.facing)) > 80.0f || own.work != kPresses || other.work != kPresses) return false;
   if (ahead_kmh(own) > 8.0f || ahead_kmh(other) > 8.0f || ball(0).y < 2.0f || ball(frames_of(36.0f, s.rate)).y < 2.0f) return false;
   const bool ahead = is_ahead();
   const DuelBody &front = ahead ? own : other, &rear = ahead ? other : own;
-  return std::fabs(moves_off(front)) <= 70.0f && std::fabs(moves_off(rear)) >= 110.0f && to_target() <= 16.0f && (side_of_target() <= 60.0f || !still_on_the_way());
+  return std::fabs(pushed_off(front)) <= 70.0f && std::fabs(pushed_off(rear)) >= 110.0f && to_target() <= 16.0f && (side_of_target() <= 60.0f || !still_on_the_way());
 }
 
 bool Start::can_shield(int32_t& chosen) const {
@@ -226,7 +226,7 @@ bool Start::can_lean() const {
   }
   const Vec3 to = seen((other.step + other.place) - (own.step + own.place), own.body_facing);
   const float side = std::fabs(to.x);
-  if (to.z < 0.0f || (side > 0.3f && std::fabs(math::turn(0.0f, math::direction_degrees(to))) > 45.0f) || (to.z > 0.8f && !own.upright)) return false;
+  if (to.z < 0.0f || (side > 0.3f && std::fabs(math::turn(0.0f, math::direction_degrees(to))) > 45.0f) || (to.z > 0.8f && !own.in_contact)) return false;
   if (kmh_from(seen(other.step, own.body_facing).z, s.rate) > 8.0f || !(s.rate * 0.5f > static_cast<float>(other.closed_frames)) || (tackles(own.action) && own.wants == kDuel)) return false;
   if (!(other.action == kDuel && (other.duel_step == 6 || (other.duel_step >= 11 && other.duel_step <= 15)))) {
     if ((!traps(other.action) && !kicks(other.action)) || angle(own.body_facing, other.body_facing) >= 90.0f || angle(own.facing, direction(own.place, other.place)) >= 70.0f || side >= 0.75f) return false;

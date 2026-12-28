@@ -184,7 +184,7 @@ void PlayerContacts::push(MatchState& state) const {
       const std::optional<Overlap> with = overlap(state.bodies[me].capsule, state.bodies[p].capsule);
       if (!with) continue;
       contacts[met++] = {body(p), *with};
-      if (with->depth > deepest) deepest = with->depth, memory.other = static_cast<int32_t>(p), memory.depth = deepest, memory.place = with->place;
+      if (with->depth > deepest) deepest = with->depth, memory.other = static_cast<int32_t>(p), memory.depth = deepest, memory.place = with->place, memory.away = with->away;
     }
     memory.pushed = met != 0;
     if (met != 0) {

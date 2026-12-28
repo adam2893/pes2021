@@ -1180,8 +1180,8 @@ void run_tackle(Blocks b) {
 DuelBody next_duel_body(Packed& in) {
   DuelBody b;
   for (int32_t* v : {&b.player, &b.action, &b.duel_step, &b.kind, &b.work, &b.clip, &b.frame, &b.touch, &b.gait, &b.ball_use, &b.asked, &b.wants, &b.closed_frames, &b.contact, &b.close_frames, &b.physical_contact}) *v = in.next<int32_t>();
-  for (bool* v : {&b.upright, &b.chest_up, &b.falls, &b.nearest, &b.first_at_ball, &b.mirrored}) *v = in.next<int32_t>() != 0;
-  for (float* v : {&b.facing, &b.body_facing, &b.moves, &b.ball_way, &b.ball_distance, &b.way}) *v = in.next<float>();
+  for (bool* v : {&b.in_contact, &b.chest_up, &b.falls, &b.nearest, &b.first_at_ball, &b.mirrored}) *v = in.next<int32_t>() != 0;
+  for (float* v : {&b.facing, &b.body_facing, &b.pushed_way, &b.ball_way, &b.ball_distance, &b.way}) *v = in.next<float>();
   for (Vec3* v : {&b.place, &b.step, &b.right_foot, &b.left_foot, &b.hand, &b.other_hand, &b.belly, &b.expected, &b.target}) *v = in.next<Vec3>();
   return b;
 }
@@ -1249,7 +1249,7 @@ void run_duel_run(Blocks b) {
     if (duel.s.other.action != 16 && duel.s.other.action != 17) now.standing = duel.s.other;
     if (duel.s.own.contact == duel.s.other.player) now.touched = duel.s.other;
     DuelRuns r{};
-    const DuelFrame f = run_duel(duel.s, now, animation(), random, [&](const Vec3& to, const std::optional<DuelMove>&) { r.led = 1, r.to = to; return goes; });
+    const DuelOutcome f = run_duel(duel.s, now, animation(), random, [&](const Vec3& to, const std::optional<DuelMove>&) { r.led = 1, r.to = to; return goes; });
     r.over = f.over;
     if (f.starts) r.step = static_cast<int32_t>(f.starts->step), r.clip = f.starts->clip, r.mirrored = f.starts->mirrored, r.speed = f.starts->play_speed, r.fade = f.starts->fade;
     r.turns = f.facing.has_value(), r.facing = f.facing.value_or(0.0f), r.missed = f.missed, r.random = random.state;
@@ -1540,7 +1540,7 @@ const std::map<std::string, Entry> kFunctions{
     {"upset", {2, run_upset}},
     {"notice", {2, run_notice}},
     {"follow", {19, run_follow}},
-    {"contact_follow", {15, run_contact_follow}},
+    {"contact_follow", {16, run_contact_follow}},
     {"dribble", {11, run_dribble}},
     {"kick_situation", {13, run_kick_situation}},
     {"kick_fit", {23, run_kick_fit}},

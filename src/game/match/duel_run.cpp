@@ -26,7 +26,7 @@ class Run {
  public:
   Run(const DuelSituation& situation, const DuelNow& now, const anim::AnimationData& animation, MatchRandom& random, const Led& led)
       : s(situation), now(now), info(animation.info), animation(animation), random(random), led(led), speed(now.play_speed) {}
-  DuelFrame frame();
+  DuelOutcome frame();
 
  private:
   DuelSituation s;
@@ -35,7 +35,7 @@ class Run {
   const anim::AnimationData& animation;
   MatchRandom& random;
   const Led& led;
-  DuelFrame out;
+  DuelOutcome out;
   DuelBody& own = s.own;
   float speed;
 
@@ -79,7 +79,7 @@ bool Run::may_touch() const {
 
 bool Run::leaner_lets_go() const {                   // 0x14077B1F0
   const DuelBody& him = now.touched;
-  if (!own.upright || !now.in_play || him.player > 21) return true;
+  if (!own.in_contact || !now.in_play || him.player > 21) return true;
   const float way = direction(own.place, s.wanted);
   float least = 360.0f;
   for (const Vec3* part : {&him.place, &him.right_foot, &him.left_foot, &him.hand, &him.other_hand}) least = std::min(least, std::fabs(math::turn(way, direction(own.place, *part))));
@@ -96,7 +96,7 @@ bool Run::owner_lets_go(const Vec3& place) const {   // 0x1407788E0
   again.wanted = place, again.pressed = false, again.hurries = false;
   if (int32_t way = 0; first_duel_step(again, way) != DuelStep::none) return false;
   const DuelBody& him = now.touched;
-  if (!own.upright || him.player > 21) return true;
+  if (!own.in_contact || him.player > 21) return true;
   const bool leaned_on = own.work == 5 && him.action == kDuel && (within(him.duel_step, 1, 2) || within(him.duel_step, 7, 8));
   if (!may_touch() && !leaned_on && still_on_the_way(own, place) && angle(direction(own.place, place), direction(own.place, him.place)) > 45.0f) return true;
   const Vec3 to = seen(him.place - own.place, own.facing);
@@ -161,7 +161,7 @@ void Run::leans(bool on_owner) {
 // Each of the two who lean on each other pushes where he wants to go; the stronger one has his way.
 Vec3 Run::pushed_along() const {
   const DuelBody& him = now.touched;
-  if (!own.upright || him.player > 21 || him.action != kDuel || !within(him.duel_step, 1, 2)) return s.wanted;
+  if (!own.in_contact || him.player > 21 || him.action != kDuel || !within(him.duel_step, 1, 2)) return s.wanted;
   const auto pushes = [](const DuelBody& who, const Vec3& to, const DuelBody& against) {
     return still_on_the_way(who, to) && std::fabs(math::turn(direction(who.place, to), direction(who.place, against.place))) < 60.0f;
   };
@@ -290,7 +290,7 @@ void Run::breaks_away() {
   else shields_again();
 }
 
-DuelFrame Run::frame() {
+DuelOutcome Run::frame() {
   switch (static_cast<DuelStep>(own.duel_step)) {
     case DuelStep::leans: case DuelStep::leans_running: leans(false); break;
     case DuelStep::ahead: case DuelStep::ahead_running: ahead(); break;
@@ -306,7 +306,7 @@ DuelFrame Run::frame() {
 
 }  // namespace
 
-DuelFrame run_duel(const DuelSituation& situation, const DuelNow& now, const anim::AnimationData& animation, MatchRandom& random, const Led& led) {
+DuelOutcome run_duel(const DuelSituation& situation, const DuelNow& now, const anim::AnimationData& animation, MatchRandom& random, const Led& led) {
   return Run(situation, now, animation, random, led).frame();
 }
 

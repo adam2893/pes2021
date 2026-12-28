@@ -49,7 +49,7 @@ PitchView see(const MatchState& state, float rate) {
 
 int32_t ball_use(const PlayerAction& action) {
   if (is_open_play_kick(action.kind)) return kick_type(action.kick.type).technique;
-  return action.kind == 4 ? 1 : 13;
+  return 13;  // also for one who dribbles: so in every recorded frame
 }
 
 KickFrame::KickFrame(MatchState& state, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting)

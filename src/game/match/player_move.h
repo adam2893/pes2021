@@ -44,7 +44,7 @@ struct Gait {
 
 // What the decision asks for: the action request, the same for a player with a controller and for one the computer plays.
 struct MoveOrder {
-  int32_t kind = 0;             // of action; the movement rules single some out
+  int32_t kind = 0;             // of the task his decision gives him, not of the action: 2 goes somewhere, 3 has the ball; the rules single some out
   Vec3 target;
   Vec3 look_at;
   bool look_elsewhere = false;  // keep the look point in view instead of turning into the run
@@ -244,6 +244,7 @@ struct BodyOrder {
   };
   std::optional<Glide> glide;
   bool ends_glide = false;
+  std::optional<Vec3> step;        // of this frame, in the place of the clips' own and of a glide
   std::optional<Vec3> turns_to_see;  // he turns his upper body to this place, slowly
 };
 

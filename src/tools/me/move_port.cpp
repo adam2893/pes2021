@@ -960,7 +960,7 @@ void run_follow(Blocks b) {
 
 // Two players followed at once, who may run into each other: each does what the original asked of him. Blocks: the match before each frame (facts, ball, path, pitch, 22
 // players; the first frame's counts), the two of them (contact_follow.py, HIS) with one frame more, facts (who they are, their last ten steps), the results, the sections "ball.o",
-// "freemove.o", "dribble.o", those of the kicks, "pes15Test.o", "trap.o", "feint.o", "feintCommand.o", "contact.o", "tackle.o".
+// "freemove.o", "dribble.o", those of the kicks, "pes15Test.o", "trap.o", "feint.o", "feintCommand.o", "contact.o", "tackle.o", "pairAnime.o".
 void run_contact_follow(Blocks b) {
   constexpr size_t kFacts = 24, kPitch = 72, kMatch = kFacts + kBallObject + kBallPath + kPitch + kPlayers * kOther;
   constexpr size_t kObject = 15360, kOwn = 1024, kAnimated = 1024, kAbilities = 96, kLook = 76, kTrunk = 28, kContact = 84, kState = 104, kRequest = 2400;
@@ -996,7 +996,7 @@ void run_contact_follow(Blocks b) {
     Trunk& body = state->bodies[i].capsule;
     trunk(0, body.middle), trunk(12, body.turned);
     ContactMemory& met = state->contacts[i];
-    contact.as<int16_t>(0, met.other), contact.as<uint8_t>(81, met.pushed), contact(4, met.place), contact(44, met.depth), contact(60, met.shift), acts(92, met.room), object(0x2820, met.balance);
+    contact.as<int16_t>(0, met.other), contact.as<uint8_t>(81, met.pushed), contact(4, met.place), contact(44, met.depth), contact(48, met.away), contact(60, met.shift), acts(92, met.room), object(0x2820, met.balance);
     state->bodies[i].pelvis_before = state->motion[i].position;
   }
   const BallConstants constants = decode_ball_constants({b[5].data, b[5].size});
@@ -1009,7 +1009,9 @@ void run_contact_follow(Blocks b) {
   const SkillConstants skills = decode_skill_constants({b[11].data, b[11].size}, {b[7].data, b[7].size});
   const SkillGestures gestures = decode_skill_gestures({b[12].data, b[12].size}, match.rate);
   const ContactLimits limits = decode_contact_limits({b[13].data, b[13].size});
-  const PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[9].data, b[9].size}), gestures, limits, decode_tackle_constants({b[14].data, b[14].size})};
+  std::array<PlayerSetting::Build, kPlayers> builds;   // of the two; the others are not known here
+  for (const int32_t who : both) builds[static_cast<size_t>(who)] = build_of(traits[static_cast<size_t>(who)]);
+  const PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[9].data, b[9].size}), gestures, limits, decode_tackle_constants({b[14].data, b[14].size}), decode_duel_constants({b[15].data, b[15].size}), builds};
   Row out(b[4]);
   for (size_t n = 0; n < b[0].size / kMatch; ++n) {
     take_match(n);
@@ -1045,7 +1047,7 @@ void run_contact_follow(Blocks b) {
       const PlayerAction& a = state->actions[i];
       const ContactMemory& met = state->contacts[i];
       out.put(m.position.x), out.put(m.position.z), out.put(m.facing), out.put(a.kind);
-      out.put(a.kind == 16 || a.kind == 17 ? a.stagger.step : a.kind == kTackles ? a.tackle.step : a.kind == 4 ? static_cast<int32_t>(a.dribble.step) : static_cast<int32_t>(m.state)), out.put(m.clip), out.put(int32_t{m.mirrored});
+      out.put(a.kind == 16 || a.kind == 17 ? a.stagger.step : a.kind == kTackles ? a.tackle.step : a.kind == kDuel ? a.duel.step : a.kind == 4 ? static_cast<int32_t>(a.dribble.step) : static_cast<int32_t>(m.state)), out.put(m.clip), out.put(int32_t{m.mirrored});
       out.put(met.pushed), out.put(met.other), out.put(met.depth), out.put(met.shift.x), out.put(met.shift.z), out.put(state->bodies[i].capsule.middle);
       out.put(seconds_played(state->bodies[i], m.clip, {data, traits[i].runner.body, match.rate})), out.put(m.play_speed);
     }

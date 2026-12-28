@@ -16,6 +16,7 @@
 #include "match/player_move_rules.h"
 #include "match/player_frame_skill.h"
 #include "match/player_frame_stagger.h"
+#include "match/player_frame_duel.h"
 #include "match/player_frame_tackle.h"
 #include "match/player_frame_trap.h"
 #include "match/trap_order.h"
@@ -70,7 +71,7 @@ MoveMatch with_ball(MoveMatch match, const MatchState& state) {
 }
 
 // The players as the rules of one of them see them, his nearest opponent first. Who plays no clip is not on the pitch. Left at their defaults: what the
-// decisions and duels of the others say (work, holds_up, lunges).
+// decisions and duels of the others say (holds_up, lunges).
 void look_around(MoveSituation& s, const MatchState& state) {
   const size_t me = static_cast<size_t>(s.player);
   const Vec3 belly = state.motion[me].position + math::turned(state.bodies[me].stance.belly, state.motion[me].facing);
@@ -82,7 +83,7 @@ void look_around(MoveSituation& s, const MatchState& state) {
     n.position = motion.position, n.step = motion.position - motion.position_before, n.facing = motion.facing;
     n.kmh = std::max(kmh_from(length(n.step), s.match.rate), MoveNeighbour::kStandingKmh);
     n.way = direction({}, n.expected_step(s.match.rate));
-    n.action = state.actions[p].kind, n.clip = motion.clip;
+    n.action = state.actions[p].kind, n.work = state.actions[p].task, n.clip = motion.clip;
     n.ball_use = static_cast<uint8_t>(ball_use(state.actions[p]));
     for (const Vec3& hand : {state.bodies[p].stance.left_hand, state.bodies[p].stance.right_hand})
       n.hand_to_belly = std::min(n.hand_to_belly, length(motion.position + math::turned(hand, motion.facing) - belly));
@@ -110,7 +111,7 @@ MoveSituation situation(const MatchState& state, int player, const PlayerOrder& 
   MoveSituation s{setting.animation, setting.moving, match, state.ball_path.published};
   s.player = player, s.runner = traits.runner, s.height = traits.height;
   tell_action(s, action);
-  s.runner.work = order.action, s.covers = order.covers, s.physical = traits.with_ball.physical, s.balance = traits.balance;
+  s.runner.work = order.move.kind, s.covers = order.covers, s.physical = traits.with_ball.physical, s.balance = traits.balance;
   const Performer performer{setting.animation, traits.runner.body, match.rate};
   s.clip_frames = frames_played(body, motion.clip, performer);
   if (body.now.run_set != RunSet::none) {
@@ -145,6 +146,7 @@ void begin_action(PlayerAction& action, int32_t kind, PlayerMovement& motion, co
   }
   if (kind == kDribbles) action.dribble.step = DribbleStep::entering;
   else if (kind == kTackles) action.tackle.step = 0;
+  else if (kind == kDuel) action.duel.step = 0;
   else if (kind == kTraps) action.kick.facing_before = motion.facing;
   else if (!is_open_play_kick(kind) && kind != kSkill) motion.state = MoveState::entering;
 }
@@ -157,12 +159,14 @@ struct Parts {
     if (order.skill || s.action == kSkill) skill.emplace(state, traits, s, setting);
     if (hit || staggers_or_falls(s.action)) stagger.emplace(state, traits, s, setting);
     if (order.tackles || s.action == kTackles) tackle.emplace(state, traits, s, setting);
+    if (setting.dueling.any()) duel.emplace(state, order, traits, s, setting);
   }
   std::optional<KickFrame> kick;
   std::optional<TrapFrame> trap;
   std::optional<SkillFrame> skill;
   std::optional<StaggerFrame> stagger;
   std::optional<TackleFrame> tackle;
+  std::optional<DuelFrame> duel;
 };
 
 // The class of his speed when the present action ends because another one begins.
@@ -173,6 +177,7 @@ void end_action(PlayerAction& action, const PlayerMovement& motion, const MoveSi
   else if (is_open_play_kick(action.kind)) action.speed_class = parts.kick->end();
   else if (staggers_or_falls(action.kind)) action.speed_class = parts.stagger->end();
   else if (action.kind == kTackles) action.speed_class = parts.tackle->end();
+  else if (action.kind == kDuel) action.speed_class = parts.duel->end();
 }
 
 // Whether the present action lets him begin a skill move. 0x1407DF500
@@ -233,14 +238,6 @@ bool take_action(PlayerAction& action, const PlayerOrder& order, PlayerMovement&
     action.before = action.kind, action.kind = asked;
   }
   return false;
-}
-
-bool nearest_of_team(const MatchState& state, int32_t player) {
-  const Vec3& ball = state.ball_path.published.point(0).position;
-  const float mine = level_squared(state.motion[static_cast<size_t>(player)].position, ball);
-  for (size_t p = 0; p < state.motion.size(); ++p)
-    if (static_cast<int32_t>(p) != player && team_of(static_cast<int32_t>(p)) == team_of(player) && state.bodies[p].now.clip >= 0 && level_squared(state.motion[p].position, ball) < mine) return false;
-  return true;
 }
 
 std::optional<Vec3> gaze(const MatchState& state, size_t player) {
@@ -326,6 +323,14 @@ PlayerFrame dribble_frame(MatchState& state, const PlayerOrder& asked, const Pla
 }
 }  // namespace
 
+bool nearest_of_team(const MatchState& state, int32_t player) {
+  const Vec3& ball = state.ball_path.published.point(0).position;
+  const float mine = level_squared(state.motion[static_cast<size_t>(player)].position, ball);
+  for (size_t p = 0; p < state.motion.size(); ++p)
+    if (static_cast<int32_t>(p) != player && team_of(static_cast<int32_t>(p)) == team_of(player) && state.bodies[p].now.clip >= 0 && level_squared(state.motion[p].position, ball) < mine) return false;
+  return true;
+}
+
 void keep_ball(MatchState& state, const MoveSituation& s, const PlayerTraits& traits, int32_t touch_kind) {
   // The original dates the touch when the ball has taken it.
   state.control = {.owner = s.player, .touch_player = s.player, .touch_frame = s.match.frame + 1, .touch_kind = touch_kind};
@@ -339,17 +344,28 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
   const MoveMatch match = with_ball(around_ball, state);
   MoveSituation s = situation(state, player, order, traits, match, setting);
   Parts parts(state, order, traits, s, setting, hit != nullptr);
+  action.task = order.move.kind, action.target = order.move.target;
   const bool begins = hit && parts.stagger->may_begin(hit->falls);
   if (begins) {
     end_action(action, motion, s, parts);
     begin_action(action, hit->falls ? kFalls : kStaggers, motion, s);
   }
-  const bool kick_taken = take_action(action, order, motion, s, parts);
+  const bool struggles = !begins && parts.duel && action.kind != kDuel && parts.duel->begins();
+  if (struggles) {
+    end_action(action, motion, s, parts);
+    begin_action(action, kDuel, motion, s);
+  }
+  const bool kick_taken = action.kind != kDuel && take_action(action, order, motion, s, parts);
   tell_action(s, action);
 
   PlayerFrame out;
   if (begins) {
     parts.stagger->begin(*hit);
+  } else if (action.kind == kDuel) {
+    std::optional<int32_t> next;
+    if (struggles) parts.duel->begin();
+    else out = parts.duel->play(next);
+    if (next) action.duel.step = 0, begin_action(action, *next, motion, s);
   } else if (staggers_or_falls(action.kind)) {
     std::optional<int32_t> next;
     parts.stagger->play(order, next);
@@ -365,7 +381,7 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
     if (next) begin_action(action, *next, motion, s);
   } else if (is_open_play_kick(action.kind)) {
     std::optional<int32_t> next;
-    out = parts.kick->play(order.kick && order.kick->action == action.kind ? &*order.kick : nullptr, order.move, order.action, next);
+    out = parts.kick->play(order.kick && order.kick->action == action.kind ? &*order.kick : nullptr, order.move, order.move.kind, next);
     if (next) begin_action(action, *next, motion, s);
   } else if (action.kind == kTraps || action.kind == kSkill) {
     std::optional<int32_t> next;

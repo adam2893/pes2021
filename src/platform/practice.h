@@ -81,7 +81,7 @@ class Practice {
 
   std::array<PlayerTraits, kPlayers> traits_;
   vfs::Vfs files_;
-  const Tuning player_tuning_, match_tuning_;
+  const Tuning player_tuning_, match_tuning_, team_tuning_;
   const anim::AnimationData animation_;
   const MoveConstants moving_;
   const DribbleConstants dribbling_;
@@ -91,7 +91,7 @@ class Practice {
   const KickTuning kicking_;
   const ContactLimits contacts_;
   Ground ground_;
-  const PlayerSetting setting_;
+  PlayerSetting setting_;                 // its builds change with the players
   const MoveMatch match_;                 // what never changes; the frame is the state's
   const std::unique_ptr<MatchState> state_;
   const std::unique_ptr<MatchState> published_;  // as everybody sees it during a frame

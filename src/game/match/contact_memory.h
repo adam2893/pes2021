@@ -10,15 +10,16 @@
 namespace pes::match {
 
 struct ContactMemory {
-  int32_t other = kNoPlayer;   // whom he met last. This and the next five stay until he meets the next one
+  int32_t other = kNoPlayer;   // whom he met last. This, the depth, the place and the way stay until he meets the next one
   int32_t pushed = 0;          // 1: in the last frame
   float depth = 0;             // how deep the bodies were in each other, metres
   Vec3 place;                  // between them
+  Vec3 away;                   // from the other one, the way he is pushed; length 1
   Vec3 shift;                  // what it moved him, metres; y is kept for the rules, he stays on the ground
   float room = 0.25f;          // room_of
   int32_t balance = kFullBalance;
 };
-static_assert(sizeof(ContactMemory) == 5 * sizeof(int32_t) + 2 * sizeof(Vec3));
+static_assert(sizeof(ContactMemory) == 5 * sizeof(int32_t) + 3 * sizeof(Vec3));
 
 struct StaggerMemory {
   int32_t step = 0;            // 1 he staggers or falls, 2 he goes on in prepared steps or gets up

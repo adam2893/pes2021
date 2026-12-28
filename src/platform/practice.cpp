@@ -44,15 +44,15 @@ vfs::Vfs mounted(const std::string& data_dir) {
 }  // namespace
 
 Practice::Practice(const std::string& data_dir, const PlayerTraits& traits, uint32_t seed)
-    : files_(mounted(data_dir)), player_tuning_(files_, "constant_player"), match_tuning_(files_, "constant_match"),
+    : files_(mounted(data_dir)), player_tuning_(files_, "constant_player"), match_tuning_(files_, "constant_match"), team_tuning_(files_, "constant_team"),
       animation_(anim::load_animation_data(files_, read_clip_names(data_dir + "/../PES2021.exe"))), moving_(decode_move_constants(player_tuning_["freemove.o"])),
       dribbling_(decode_dribble_constants(player_tuning_["dribble.o"])), trapping_(decode_trap_constants(player_tuning_["trap.o"])),
       skills_(decode_skill_constants(player_tuning_["feint.o"], player_tuning_["dribble.o"])),
       gestures_(decode_skill_gestures(match_tuning_["feintCommand.o"], kRate)), kicking_(kick_tuning(match_tuning_, player_tuning_)),
       contacts_(decode_contact_limits(player_tuning_["contact.o"])),
-      ground_(files_, match_tuning_, kPitch), setting_{animation_, moving_, dribbling_, trapping_, skills_, ground_.ball, ground_.stadium.world, kicking_, decode_kick_gauge(match_tuning_["pes15Test.o"]), gestures_, contacts_, decode_tackle_constants(player_tuning_["tackle.o"])},
+      ground_(files_, match_tuning_, kPitch), setting_{animation_, moving_, dribbling_, trapping_, skills_, ground_.ball, ground_.stadium.world, kicking_, decode_kick_gauge(match_tuning_["pes15Test.o"]), gestures_, contacts_, decode_tackle_constants(player_tuning_["tackle.o"]), decode_duel_constants(team_tuning_["pairAnime.o"])},
       match_{.pitch = kPitch, .rate = kRate}, state_(std::make_unique<MatchState>()), published_(std::make_unique<MatchState>()) {
-  traits_[kPlayer] = traits;
+  traits_[kPlayer] = traits, setting_.builds[kPlayer] = build_of(traits);
   state_->random[kPlayer] = MatchRandom{seed}, state_->random[kOpponent] = MatchRandom{seed + 1};
 }
 
@@ -70,7 +70,7 @@ void Practice::place_player(const Vec3& where, float facing) {
 }
 
 void Practice::place_opponent(const Vec3& where, float facing, const PlayerTraits& traits) {
-  traits_[kOpponent] = traits, opponent_ = true;
+  traits_[kOpponent] = traits, setting_.builds[kOpponent] = build_of(traits), opponent_ = true;
   place(kOpponent, where, facing);
 }
 

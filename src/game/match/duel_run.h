@@ -23,7 +23,7 @@ struct DuelNow {
   bool in_play = true;
 };
 
-struct DuelFrame {
+struct DuelOutcome {
   bool over = false;
   std::optional<DuelMove> starts;   // a clip begins, with the step he is in from now on
   std::optional<float> facing;      // at once
@@ -33,6 +33,6 @@ struct DuelFrame {
 // His steps bent towards a place, in the clip that has just begun or goes on: returns the step he makes.
 using Led = std::function<Vec3(const Vec3& place, const std::optional<DuelMove>& starts)>;
 
-DuelFrame run_duel(const DuelSituation& situation, const DuelNow& now, const anim::AnimationData& animation, MatchRandom& random, const Led& led);
+DuelOutcome run_duel(const DuelSituation& situation, const DuelNow& now, const anim::AnimationData& animation, MatchRandom& random, const Led& led);
 
 }  // namespace pes::match

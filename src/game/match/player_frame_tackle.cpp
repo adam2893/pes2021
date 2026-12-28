@@ -48,18 +48,18 @@ int32_t TackleFrame::opponent() const {
   return nearest;
 }
 
-TackleBody TackleFrame::body_of(int32_t player) const {
+TackleBody tackle_body(const MatchState& state, const MoveSituation& around, const PlayerSetting& setting, int32_t player) {
   const size_t p = static_cast<size_t>(player);
-  const MoveNeighbour& seen = s_.players[p];
-  const PlayerMovement& motion = state_.motion[p];
-  const PlayerAction& action = state_.actions[p];
-  TackleBody out{.action = seen.action, .frame = frames_played(state_.bodies[p], motion.clip, {setting_.animation, 1.0f, s_.match.rate}), .clip = motion.clip, .work = seen.work,
+  const MoveNeighbour& seen = around.players[p];
+  const PlayerMovement& motion = state.motion[p];
+  const PlayerAction& action = state.actions[p];
+  TackleBody out{.action = seen.action, .frame = frames_played(state.bodies[p], motion.clip, {setting.animation, 1.0f, around.match.rate}), .clip = motion.clip, .work = seen.work,
                  .facing = seen.facing, .way = seen.way, .kmh = seen.kmh, .second_way = motion.body_facing, .kick_way = motion.way, .place = seen.position, .step = seen.step,
-                 .expected = seen.expected_step(s_.match.rate)};
-  const auto touches = setting_.animation.info.touches.of(motion.clip);
-  if (const auto next = static_cast<size_t>(action.touch); next < touches.size()) out.touch = frame_of(touches[next].frame);
+                 .expected = seen.expected_step(around.match.rate)};
+  const auto touches = setting.animation.info.touches.of(motion.clip);
+  if (const auto next = static_cast<size_t>(action.touch); next < touches.size()) out.touch = anim::match_frames(touches[next].frame, 1.0f, around.match.rate);
   if (seen.action == kDribbles) {
-    MoveSituation his = s_;
+    MoveSituation his = around;
     his.clip_frames = out.frame, his.kmh = seen.kmh;
     out.gait = dribble_class(action.dribble.step, motion, his, out.touch);
   }

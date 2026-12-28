@@ -21,6 +21,7 @@ struct DuelConstants {
   std::array<bool, 5> by_itself{};  // protectAuto 1 to 5
   bool by_button = false;           // he shields while a button is held: off in the game's file and not supported here
   int32_t touches = 0;              // that the one who shields may make: protectDribbleTouchNum
+  bool any() const { return by_itself != std::array<bool, 5>{}; }
 };
 DuelConstants decode_duel_constants(std::span<const uint8_t> section);
 
@@ -32,15 +33,15 @@ struct DuelBody : TackleBody {
   int32_t ball_use = 13;             // as MoveNeighbour
   int32_t asked = 0;                 // the action his decision asks for (probable)
   int32_t wants = 0;                 // the action that waits to follow his present one (probable)
-  int32_t closed_frames = 0;         // for how long he has been close to an opponent, since the last duel (probable)
-  int32_t close_frames = 0;          // and the same without that end (probable)
+  int32_t closed_frames = 0;         // for how long he held an opponent off in his last duel, less the frames since it ended (probable)
+  int32_t close_frames = 0;          // for how long he has held him off in this duel, or in the last one (probable)
   int32_t physical_contact = 0;      // his ability
   bool mirrored = false;
-  bool upright = true;               // he can be pushed: on his feet, in the match
+  bool in_contact = true;            // his body was in another one's in the last frame (PlayerData +1633)
   bool chest_up = true;              // not lying or bent low
   bool falls = false;                // or is about to
   float body_facing = 0;
-  float moves = 0;                   // the way his step goes
+  float pushed_way = 0;              // the way his last contact with another player pushed him (PlayerData +1600)
   float ball_way = 0;                // from the ball to him
   float ball_distance = 0;           // squared, as the match orders the players by it
   bool nearest = false;              // of his team, to the ball

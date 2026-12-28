@@ -103,6 +103,9 @@ void start_clip(PlayerBody& body, const ClipStart& start, float pace, const Perf
 BodyStep play_clips(PlayerBody& body, float pace, const Performer& performer);
 
 // One frame: starts what the rules or his action ask for, plays, and moves and turns the player. `steers`: his action steers him (MoveMemory::steer).
+// The step the newest clip alone makes in the next frame, in the player's own axes, for a body of normal size.
+Vec3 step_of_clip(const PlayerBody& body, const Performer& performer);
+
 void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked, bool steers, const Performer& performer);
 
 // How long a clip has played, in match frames as the rules count them (MoveSituation::clip_frames) and in seconds. Of a run its two clips play; any other

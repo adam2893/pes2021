@@ -61,7 +61,7 @@ bool StaggerFrame::may_leave(const PlayerOrder& order) const {
   const Recovery r{.falls = action_.kind == kFalls, .clip = motion_.clip, .frame = s_.clip_frames, .by_player = action_.stagger.by_player != 0, .place = action_.stagger.place,
                    .play_stopped = s_.match.phase == 2 || s_.match.ball_dead, .pushed_depth = contact_.pushed != 0 ? contact_.depth : 0.0f,
                    .at = motion_.position, .target = order.move.target, .ball_soon = s_.ball.point(frames_of(10, s_.match.rate)).position, .facing = motion_.facing,
-                   .way_from_ball = direction(ball, motion_.position), .other_owns_ball = on_pitch(owner) && owner != s_.player, .recovery = traits_.balance, .work = order.action,
+                   .way_from_ball = direction(ball, motion_.position), .other_owns_ball = on_pitch(owner) && owner != s_.player, .recovery = traits_.balance, .work = order.move.kind,
                    .near_ground = near_ground(motion_, body_, traits_.runner.body), .knees = {motion_.position.y + body_.stance.left_knee.y, motion_.position.y + body_.stance.right_knee.y},
                    .size = traits_.runner.body};
   return r.falls ? may_leave_fall(r, setting_.animation.info, s_.match.rate) : may_leave_stagger(r, setting_.animation.info, s_.match.rate);

@@ -9,6 +9,7 @@
 #include <array>
 #include <optional>
 
+#include "match/duel_start.h"
 #include "match/kick_buttons.h"
 #include "match/kick_choice.h"
 #include "match/match_state.h"
@@ -34,6 +35,9 @@ struct PlayerSetting {
   const SkillGestures& gestures;
   const ContactLimits& contacts;
   TackleConstants tackling{};
+  DuelConstants dueling{};      // nobody begins a duel with these
+  struct Build { uint8_t physical = 0; float size = 1.0f; };   // ability 40; height / 180 cm
+  std::array<Build, kPlayers> builds{};   // of all players, as the others see them
 };
 
 // A player as his data and condition have him in this frame.
@@ -54,6 +58,7 @@ struct PlayerTraits {
   uint8_t balance = 40;         // ability 41 (name from its use, probable)
   int32_t skill_controls = -1;  // SkillView::controls
 };
+inline PlayerSetting::Build build_of(const PlayerTraits& traits) { return {traits.kicking.strength, traits.height / 180.0f}; }
 
 struct PlayerFrame {
   bool touches = false;   // his touch went to the ball: MatchState::kicks has it
@@ -68,6 +73,8 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
 
 // What every touch that keeps the ball leaves (0x1406E47A0): whose it is, and the foot drawn anew, which takes two random numbers.
 void keep_ball(MatchState& state, const MoveSituation& s, const PlayerTraits& traits, int32_t touch_kind);
+
+bool nearest_of_team(const MatchState& state, int32_t player);   // to the ball
 
 // While the players act one after the other, everybody sees the others as the last frame left them: what one has done waits here until all have acted.
 class PlayersInTurn {

@@ -56,7 +56,14 @@ Behavioural or left out:
 - How far the joints of a player who is hit are carried off counts as the push itself. In the original the physics adds up to half of it in the frames after the first.
 - Only trunks meet. Arms and legs that touch another body (0x1408C3D10), the ball that hits a player (0x140843E60), referee and goal frame: not ported.
 - **Arms.** The original lays a second clip over the arms when an opponent is near (`layer_jostle_*`, chosen by 0x140809070, about 4,500 instructions): he reaches for him, holds him off. Not ported. The hands in the port swing with the running clip, so they are 4 to 10 cm off without such a layer and 50 cm with one, and what follows from hands (held back, pulled, shoved) comes too seldom.
-- Dodge, duel (action 72), and all of tackling: not ported.
+- Dodge: not ported. Tackling and the duel (action 72): see their own parts.
+- **A duel in a player's frame (28 December).** Compared with a recorded shove (`du_a`, two duels of player 21, started from the original's state in the frame before each): the duel begins in the same frame with the same step and ends in the same frame, both times.
+  The first has another number of the same leaning clip (3841 for 3843; the draw differs). In the second his first step is 5.1 cm longer than the original's; the cause is not known yet. What the comparison corrected:
+  - what a rule calls his *work* is the number of the task his decision gives him, not the number of his action. The original's published value equals the first number of the order for all 22 players in four frames. For a steered player both numbers lead to the same rules, so slice B is not affected;
+  - the direction kept with a player at +1600 is the way his last contact pushed him, and the mark at +1633 says that he was in contact in the last frame. The rules compared by `duel_check.py` were right, their names were not;
+  - the ball use (+60) of a player who dribbles is 13, as of one without the ball, in every recorded frame.
+- **Missing beside it:** the dribbler of that shove staggers in the original in the same frame, pulled by the opponent's arm (cause 5). It needs the arm that reaches for an opponent (state 3, 4, 8 or 9 at +10215 of the action object, 0x14080D210 and
+  0x140809070), which is not ported. It also widens the room between two bodies. It comes next.
 
 Placeholders in this part (register, section 10): the opponent has no mind of his own; "who of his team goes for the ball" is the nearest one; nobody is the player whom the team's plan names to cover (its entry 58), who gives way less.
 

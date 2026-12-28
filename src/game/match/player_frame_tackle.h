@@ -13,6 +13,9 @@ namespace pes::match {
 
 constexpr int32_t kTackles = 13;   // PlayerAction::kind
 
+// Another player, or himself, as the rules of tackles and duels see him.
+TackleBody tackle_body(const MatchState& state, const MoveSituation& around, const PlayerSetting& setting, int32_t player);
+
 class TackleFrame {
  public:
   TackleFrame(MatchState& state, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting);
@@ -25,7 +28,7 @@ class TackleFrame {
 
  private:
   int32_t opponent() const;
-  TackleBody body_of(int32_t player) const;
+  TackleBody body_of(int32_t player) const { return tackle_body(state_, s_, setting_, player); }
   Tackle choose() const;
   int32_t touch() const { return frame_of(setting_.animation.info.touches.at(motion_.clip).frame); }
   int32_t frame_of(int32_t of_30) const { return anim::match_frames(of_30, 1.0f, s_.match.rate); }

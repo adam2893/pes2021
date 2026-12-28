@@ -242,6 +242,13 @@ BodyStep play_clips(PlayerBody& body, float pace, const Performer& performer) {
   return mixed(under, body.now.step, share);
 }
 
+Vec3 step_of_clip(const PlayerBody& body, const Performer& performer) {
+  if (body.now.clip < 0) return {};
+  PlayingClip clip = body.now;
+  const BodyStep step = play(clip, 1.0f / (performer.rate * shared_stride(body, performer.animation, performer.rate)), performer.animation);
+  return {step.side, 0, step.ahead};
+}
+
 void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked, bool steers, const Performer& performer) {
   const auto turn_to = [&](float from, float to, int32_t frames, bool long_way) {
     float turn = math::turn(math::wrapped_degrees(from), math::wrapped_degrees(to));
@@ -264,7 +271,8 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   const BodyStep way = play_clips(body, motion.memory.pace, performer);
   const float facing = motion.facing / kDegrees, c = std::cos(facing), s = std::sin(facing);
   const float size = std::clamp(performer.body, 0.9167f, 1.0833f);
-  const Vec3 step = glide(body.glide, {size * (way.side * c + way.ahead * s), 0, size * (way.ahead * c - way.side * s)}, performer.rate);
+  const Vec3 clips = glide(body.glide, {size * (way.side * c + way.ahead * s), 0, size * (way.ahead * c - way.side * s)}, performer.rate);
+  const Vec3 step = asked.step.value_or(clips);
   body.pelvis_before = motion.position + math::turned(body.stance.pelvis, motion.facing);
   motion.position_before = motion.position;
   motion.position = {motion.position.x + step.x, motion.position.y, motion.position.z + step.z};

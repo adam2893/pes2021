@@ -370,7 +370,17 @@ void DribbleRules::begin(const Plan& plan, float way, int32_t column, float turn
   if (seconds <= fade) fade = std::max(least, seconds);
   start({plan.clip, plan.mirrored, fade, d.play_speed, static_cast<float>(plan.start) / rate()});
   result.touch = 0;
+  lead_feet(plan, facing);
   d.touch_place = any_side ? plan.ball : plan.place, d.way_before_step = p.facing;
+}
+
+void DribbleRules::lead_feet(const Plan& plan, float facing) {
+  FeetOrder& feet = result.feet = {.stands = FeetOrder::Stand{math::wrapped_degrees(facing), FeetOrder::Stand::Turn::with_clip_and_rest}, .lets_go = true};
+  const anim::Touch touch = animation.info.touches.at(plan.clip);
+  const int32_t reaches = reach_from(touch), meets = touch_frame(plan.clip);
+  if (touch.reach_to == 0 || reaches <= 0 || meets <= reaches) return;
+  feet.meets = {.ball = plan.ball, .facing = math::wrapped_degrees(plan.way), .takes_spot = true};
+  if (meets - 4 < plan.start) feet.starts = {.at = static_cast<float>(plan.start) / rate()};
 }
 
 DribbleConstants decode_dribble_constants(std::span<const uint8_t> section) {

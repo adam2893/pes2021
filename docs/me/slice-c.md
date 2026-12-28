@@ -65,7 +65,7 @@ Behavioural or left out:
   | head | 10.0 cm | 4.0 cm | 8.6 cm | 4.7 cm |
   | hands | 10.6 and 11.2 cm | 5.0 and 5.4 cm | 10.8 and 12.3 cm | 4.7 and 4.8 cm |
 
-  Known causes of the rest: the looks of neck and head and the share of the pelvis are not ported, and neither is the running form (next point). The layer is laid over bone by bone, as in the original (29 December; see animation.md, rule 5).
+  Known causes of the rest: the looks of neck and head are not ported (the share of the pelvis is, since 29 December), and neither is the running form (next point). The layer is laid over bone by bone, as in the original (29 December; see animation.md, rule 5).
 - **Running form (open, found 28 December).** The original adds whole degrees to trunk and arms in front of the clip, chosen by the player's own form of running and dribbling (hunching, right arm, left arm): layer `AnimModifyPlugin` (0x141B17910), filled by
   0x1406F6450, 0x1406F0660 and 0x1406F4E80, which are called from 0x1406F52C0. The tables lie in the program (from 0x1425E3810) and change at 13.5 and 22 km/h. **Confirmed** as the source (writes traced in the emulator; four such layers had angles in one frame).
   For the player followed most (21, clip 2237) it tilts the belly by +4 to -3 and the chest by +2 to -6 degrees, which moves chest and hands by a few centimetres. That a form is the choice of the player's edit data is **probable**: the field was not followed.
@@ -192,10 +192,54 @@ The slider's leg brings the man with the ball down; so does a tackler's, and run
 - A leg on a leg counts 0.46 m deeper than it is, a leg on a trunk 0.23 m. The last contact asked nearly always stays, however deep: the original compares with the bare depth of the one before
   (kept as it is). The order is that of its lists: other trunks first, then pairs of legs, right ones before left ones, feet before shins. **Probable** for more than two players.
 - For trunks the record keeps the push after it was turned aside, as the original does; the port kept the unturned way until now.
-- **Why the victim falls a frame early:** his running legs are 7 to 25 cm away from the original's from the first frame of a dribble step on, until his foot has touched the ball. Before that step
-  they are the same within 1 mm. The original leads his legs to the ball there (point ME-B6, next). On the original's poses the first contact comes in the original's frame.
+- **Why the victim fell a frame early:** his running legs were 7 to 25 cm away from the original's from the first frame of a dribble step on, until his foot had touched the ball. The original
+  leads his feet there; the port does so now, see "Feet that are led". In scene d he now falls in the
+  original's frame and plays its clips in all 89 frames.
+- **Legs do not push each other away.** In the original a leg that meets another is held off by the ragdoll: the left foot of a man brought down stays 12 to 13 cm from the shin of the slider for
+  20 frames, which is twice the radius of the two capsules, while the port's follows the clip and is up to 35 cm lower. **Confirmed** by measurement in scene d. It shows, and it can change the depth
+  of a later contact of the same leg; the first contact is not touched by it. Not ported (register, ME-C4).
 - **Not there:** only three players at a time have the finer body in the original, the others meet with shins 7.5 cm thick (`shortcut:`, matters in a crowd); chests and shoulders of two finer
   bodies; that the radius might follow the size of the body (both players of the scenes are of normal size).
+
+## Feet that are led
+
+No clip fits a moving ball exactly. The original hides that by bending the legs: the standing foot goes to a fixed place on the pitch, and the foot that meets the ball goes to the ball. This was
+point ME-B6 of slice B, and part of what slice C has to deliver.
+
+| Part | Where | Source |
+|---|---|---|
+| A leg bent so that a point of its foot comes to a place | `formats/anim/leg.h` | 0x141B27F20, 0x1415C50E0 |
+| When a foot is led, where to, how much of it shows | `foot_lead.h` | 0x1406FD740 (standing foot), 0x1406FB580, 0x1406FB8A0, 0x1406FA880, 0x1406FF2E0 (foot at the ball), 0x1406FA7C0, 0x1406FAAF0 (letting go) |
+| Who asks for it | dribble, trap, kick, skill moves (`FeetOrder`) | 0x1407965E0 and others; 0x1407A1310 for traps |
+
+- **The standing foot** has a place in the clip (`PivothitInfo`) for one frame of it. Where he will be in that frame, and how he will face, gives the place on the pitch. The foot travels there on a
+  smooth path at least 13 cm high and no faster than 20 km/h, stays, may roll onto its toes, and is let go when the clip says so, when he has gone 0.43 of his height past it or when the leg would be stretched.
+- **The foot at the ball** is led from the frame the clip gives (`HitData`) to the place where the ball will be, in a straight line or on an arc around the hip, and back into the clip afterwards.
+- Which facing is foretold depends on the action: kicks and dribbles take the turn under way, traps add the clip's own turn, skill moves the turn that is left. Kept as it is: without a
+  turn under way the foretold facing is 0 degrees, whatever way he faces.
+- Skill moves lead the standing foot alone. An earlier note here had taken the slide dribble's code (action 5) for theirs.
+- **Checked:** scene d, 20 frames beside the original: the goals, shares and ages of both leads equal the game's leg objects number for number.
+- **How far the feet are off now**, for the player with the ball, in the frames in which both play the same clip and nobody has touched him yet (29 December; the original runs beside the port, both from one state):
+
+  | Scene | Frames | nine of ten within | most |
+  |---|---|---|---|
+  | b, dribble with a turn of 95 degrees | 113 | 0.2 cm | 2.3 cm |
+  | c, dribble | 89 | 0.2 cm | 0.5 cm |
+  | tk_a and cx_a, dribble with an opponent near | 35 and 41 | 0.2 cm | 0.9 cm |
+  | trap in the run, the foot goes to the ball | 49 | 0.4 cm | 1.3 cm |
+  | trap while standing | 49 | 0.7 cm | 0.7 cm |
+
+  Before, the feet were 7 to 25 cm off for most of a dribble step. The man himself is 0.0 cm off in all these frames. The 2.3 cm come from
+  the planting below: in five frames it moves the foot itself, and in four it has set the foot's share to 0 before the next lead begins, where the port still has 1.
+- **The bend** turns thigh and shin about one hinge, the knee's own axis; the hinge stays square to the plane of the clip's leg and to the way to the goal. A goal out of reach stretches the leg and no more.
+  Compared with the original function (0x1415C0390, run alone) on 700 made-up legs: 0.2 mm apart in the middle case, 7.5 mm at most.
+- **The look takes the pelvis along** (a quarter of its turn), and both ankles stay where they are (0x141B2AE20). Without that the feet were still 2 to 6 cm off while he looked to the side.
+- **Two sizes of a player.** The original knows his height / 180 cm (action object +15128) and the scale of his model (0x141AF3180), which differ by up to 1.1 percent. The scale counts only for his pose, for how
+  far a clip carries him, and for his paces and clip speeds. Every rule about distances and heights takes the height. The port had handed the scale to about twenty of those rules where the parts are joined;
+  the comparisons of single functions could not see it, because each got its number from the original. Found by the running comparison: a foot had 9 frames for its way instead of 8, because its speed came out at
+  20.04 instead of 19.99 km/h with a limit of 20. With the right size the tackler's place, 0.2 to 1.2 cm off before in the middle frame of six tackle and slide scenes, is 0.0 cm off in five and 0.2 in one.
+- **Not there:** hands led to the ball; feet that stand while clips blend or he glides (0x1406F19F0, about 1,200 lines of pseudocode); set pieces. For a player who changes his way with the ball
+  far away it matters most: the defender's foot is up to 17 cm off for a quarter of a second after such a step. Goalkeepers need it (register, ME-B2); it is the next larger piece of the legs.
 
 ## Who has the ball
 

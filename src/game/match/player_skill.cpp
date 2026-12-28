@@ -32,7 +32,7 @@ float once_around(float v) { return v > 360.0f ? v - 360.0f : v < -360.0f ? v + 
 
 void SkillPlay::leave_for(int32_t action) {
   if (action == kSlideDribbles) action = kDribbles, result.missing = true;
-  result.leaves_for = action;
+  result.leaves_for = action, result.feet.lets_go = true;
 }
 
 void SkillPlay::frame() {
@@ -77,6 +77,7 @@ void SkillPlay::start(anim::Choice clip, int32_t begins, int32_t in, const Vec3&
   result.clip = ClipStart{.clip = clip.clip, .mirrored = clip.mirrored, .fade = seconds <= 0.16666667f ? std::max(0.1f, seconds) : 0.16666667f, .speed = m.play_speed,
                           .from = static_cast<float>(begins) / rate()};
   result.touch = 0;
+  result.feet.stands = {.facing = math::wrapped_degrees(m.facing_after), .turn = FeetOrder::Stand::Turn::with_clip_and_rest};
 }
 
 void SkillPlay::begin() {

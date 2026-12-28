@@ -5,6 +5,7 @@
 #include <cstring>
 #include <vector>
 
+#include "formats/anim/leg.h"
 #include "formats/anim/motion_info.h"
 #include "formats/anim/selection.h"
 #include "formats/strcode/strcode.h"
@@ -81,6 +82,33 @@ int main() {
   CHECK(no_mask(rig, "UBod") && no_mask(rig, "UBodyLArm") && no_mask(Buf(rig.begin(), rig.end() - 1), "UBody"));
   put(rig, 12, 14);
   CHECK(no_mask(rig, "UBody"));
+
+  // Legs of 40 and 42 cm with knees a little bent: the foot comes to its place, a place out of reach only stretches the leg, and a pelvis turns over standing feet.
+  a::Skeleton bones{};
+  bones[0].at = {0, 1, 0}, bones[2].at = {0.1f, -0.05f, 0}, bones[5].at = {-0.1f, -0.05f, 0};
+  for (const size_t shin : {3u, 6u}) bones[shin].at = {0, -0.4f, 0}, bones[shin + 1].at = {0, -0.42f, 0};
+  a::Pose stands{};
+  for (a::Rotation& turn : stands.turns) turn = {0, 0, 0, 1};
+  for (const size_t thigh : {2u, 5u}) stands.turns[thigh] = {std::sin(-0.15f), 0, 0, std::cos(-0.15f)}, stands.turns[thigh + 1] = {std::sin(0.3f), 0, 0, std::cos(0.3f)};
+  const auto apart = [](const a::Point& p, const a::Point& q) { return std::hypot(p.x - q.x, p.y - q.y, p.z - q.z); };
+  const auto ankle = [&](const a::Pose& pose, bool left) { return a::foot_point(pose, bones, left, {}); };
+  const a::Point before = ankle(stands, true), other = ankle(stands, false), hip = a::hip_of(stands, bones, true);
+  for (const a::Point& off : {a::Point{0.05f, 0.1f, 0.1f}, a::Point{-0.08f, 0.05f, -0.1f}}) {
+    const a::Point there{before.x + off.x, before.y + off.y, before.z + off.z};
+    a::Pose led = stands;
+    a::lead_foot(led, bones, true, there, {}, 1.0f);
+    CHECK(apart(ankle(led, true), there) < 0.01f && apart(ankle(led, false), other) == 0);
+    a::Pose none = stands;
+    a::lead_foot(none, bones, true, there, {}, 0.0f);
+    CHECK(apart(ankle(none, true), before) < 1e-6f);
+  }
+  a::Pose reaches = stands;
+  a::lead_foot(reaches, bones, true, {hip.x, hip.y - 1.2f, hip.z + 0.9f}, {}, 1.0f);
+  const a::Point end = ankle(reaches, true);
+  CHECK(apart(end, hip) < 0.8201f && apart(end, hip) > 0.81f && std::fabs((end.z - hip.z) / (hip.y - end.y) - 0.75f) < 0.02f);
+  a::Pose turned = stands;
+  a::turn_pelvis(turned, bones, 0.3f);
+  CHECK(apart(ankle(turned, true), before) < 0.01f && apart(ankle(turned, false), other) < 0.01f && apart(a::hip_of(turned, bones, true), hip) > 0.02f);
 
   CHECK(pes::strcode32("run_2_0") == 1914981404u && pes::strcode32("kick_long_4_0_inside_y0_000_punch") == 1649381241u);
   std::printf("anim: %d failures\n", failures);

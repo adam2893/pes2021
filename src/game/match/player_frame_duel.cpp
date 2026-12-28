@@ -29,7 +29,7 @@ Vec3 at_most(const Vec3& v, float most) {
 }  // namespace
 
 DuelFrame::DuelFrame(MatchState& state, const PlayerOrder& order, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting)
-    : state_(state), order_(order), traits_(traits), s_(around), setting_(setting), performer_{setting.animation, traits.runner.body, around.match.rate},
+    : state_(state), order_(order), traits_(traits), s_(around), setting_(setting), performer_(traits.performer(setting.animation, around.match.rate)),
       motion_(state.motion[static_cast<size_t>(around.player)]), body_(state.bodies[static_cast<size_t>(around.player)]), action_(state.actions[static_cast<size_t>(around.player)]),
       duel_(action_.duel), situation_{.ball = around.ball, .constants = setting.dueling} {
   for (const MoveOpponent& him : s_.opponents)
@@ -42,7 +42,7 @@ DuelFrame::DuelFrame(MatchState& state, const PlayerOrder& order, const PlayerTr
   situation_.last_touch = on_pitch(s_.match.touch_player) ? s_.match.touch_player : 255;
   situation_.hurries = order_.move.speed == 4;
   situation_.since_duel = action_.since_duel;
-  situation_.body = traits_.runner.body, situation_.rate = s_.match.rate;
+  situation_.body = traits_.size(), situation_.rate = s_.match.rate;
   situation_.half_length = s_.match.pitch.goal.line, situation_.half_width = s_.match.pitch.half_width, situation_.half_goal = s_.match.pitch.goal.half_width;
 }
 
@@ -118,7 +118,7 @@ Vec3 DuelFrame::lead(const Vec3& place, const std::optional<DuelMove>& starts) {
 void DuelFrame::break_away() {
   Vec3 own = motion_.position - motion_.position_before;
   own.y = 0;
-  const Breakaway away = breakaway(setting_.animation, motion_.clip, motion_.mirrored, {motion_.position, motion_.facing, own, traits_.runner.body, s_.match.rate}, s_.ball);
+  const Breakaway away = breakaway(setting_.animation, motion_.clip, motion_.mirrored, {motion_.position, motion_.facing, own, traits_.size(), s_.match.rate}, s_.ball);
   asked_.glide = away.glide, asked_.spin = away.spin, action_.dribble.asked_way = away.way;
   ++duel_.touches;
 }
@@ -128,7 +128,7 @@ bool DuelFrame::reaches_ball() const {
   if (held.held && held.player != s_.player) return false;
   const float before = motion_.facing - setting_.animation.info.touches.at(motion_.clip).body_angle * (motion_.mirrored ? -1.0f : 1.0f);
   // shortcut: the original measures from the foot as it is, this from where the clip has it; matters when the clip still fades in at the touch.
-  const Vec3 there = motion_.position + math::turned(ball_from_body(setting_.animation, motion_.clip, motion_.mirrored, 0, traits_.runner.body), before);
+  const Vec3 there = motion_.position + math::turned(ball_from_body(setting_.animation, motion_.clip, motion_.mirrored, 0, traits_.size()), before);
   return math::length(there - s_.ball.point(1).position) < kReachOfFoot;
 }
 

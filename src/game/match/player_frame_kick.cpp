@@ -53,7 +53,7 @@ int32_t ball_use(const PlayerAction& action) {
 }
 
 KickFrame::KickFrame(MatchState& state, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting)
-    : state_(state), traits_(traits), s_(around), setting_(setting), performer_{setting.animation, traits.runner.body, around.match.rate},
+    : state_(state), traits_(traits), s_(around), setting_(setting), performer_(traits.performer(setting.animation, around.match.rate)),
       motion_(state.motion[static_cast<size_t>(around.player)]), body_(state.bodies[static_cast<size_t>(around.player)]), action_(state.actions[static_cast<size_t>(around.player)]),
       random_(state.random[static_cast<size_t>(around.player)]), pitch_(see(state, around.match.rate)),
       view_{.around = around, .ground = setting.kicking.ground, .lofted = setting.kicking.lofted, .shot = setting.kicking.shot} {
@@ -136,7 +136,7 @@ bool KickFrame::meets_ball() const {
   const KickMemory& k = action_.kick;
   const size_t touch = k.plan.second_touch ? 1 : 0;
   const float turned = s_.animation.info.touches.at(motion_.clip, touch).body_angle * (motion_.mirrored ? -1.0f : 1.0f);
-  const Vec3 there = motion_.position + math::turned(ball_from_body(s_.animation, motion_.clip, motion_.mirrored, static_cast<int32_t>(touch), traits_.runner.body), motion_.facing - turned);
+  const Vec3 there = motion_.position + math::turned(ball_from_body(s_.animation, motion_.clip, motion_.mirrored, static_cast<int32_t>(touch), traits_.size()), motion_.facing - turned);
   const Vec3 ball = s_.ball.point(1).position;
   return level(there, ball) < (k.plan.second_touch ? kReachOfSecondTouch : kReach) && std::fabs(there.y - ball.y) < (k.plan.second_touch || k.type == 130 ? kReachOfSecondTouch : kReach);
 }

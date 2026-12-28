@@ -511,6 +511,6 @@ the rule for a ball close by runs twice in one frame, the original counts the sh
 ### Early question: 0x1406F19F0
 
 It is **foot planting**: it follows both feet (joints 3 and 6), pins the one that stands to a point on the ground (height 0.12 x body size) and draws the legs there by inverse
-kinematics; a second part (0x1406FD740) does the same for the standing foot of a kick. **Confirmed** by reading. Switched off for 60 frames in three match images: no player chose another action and the ball stayed equal. Differences: one outfield player
+kinematics; a second part (0x1406FD740) does the same for the standing foot beside the ball, of dribbles, traps, kicks and skill moves (ported in slice C, `foot_lead.h`). **Confirmed** by reading. Switched off for 60 frames in three match images: no player chose another action and the ball stayed equal. Differences: one outfield player
 up to 1.7 cm and the goalkeeper up to 0.9 cm in two images; in the third the goalkeeper up to 95 cm and one more player below 1 cm. All others stayed equal to the last bit (`src/tools/me/drift.py`). The part for the
 standing foot of a kick alone (0x1406FD740) changed nothing in 60 frames. So the movement of outfield players does not depend on it; goalkeeper work (a later slice) will need it. It stays out of slice B as a presentation part with a small known effect; the test is repeated in dribbling, trapping and skill scenes (B-11b).

@@ -65,7 +65,7 @@ found by comparing records with the named values in `anim_infos.json`: **confirm
 | FootType | 4 | 14,455 | 16 | 13-21 frame, 22-23 type |
 | DangerData | 4 | 119 | 79 | 13-18 end + 8, 19-22 start |
 | PivotInfo | 8 | 1,895 | 26 | 13-21 end, 22-29 start, 30 left or right, 31 end state, 32 start state |
-| PivothitInfo | 16 | 1,516 | 523 (12 bits) | 12-17 end + 1, start above (place not settled), 24-28 start state, 29 left or right, 30 end state; position y +4, x +8, z +12. In the port `Pivot`; only the start is used |
+| PivothitInfo | 16 | 1,516 | 523 (12 bits) | 12-18 end + 1, 19-23 start, 24-28 frame in which the place is meant, 29 right, 30 on the toes; place y +4, x +8, z +12. In the port `Pivot` |
 | BallData | 20 | 4,345 | 0 | ball angle limits: level min +4, height max +8, level max +12, height min +16 |
 | JointPosInfo | 16 | 748 | 190 (11 bits) | 11-17 frame, 18-21 joint + 3; position y +4, x +8, z +12 |
 | CameraPickupInfo | 4 | 245 | 238 | 13-21 end, 24-28 start (offsets not settled) |
@@ -191,7 +191,7 @@ were written down. Then the step was computed again from the clip files only and
    mirrored. Clip frame = 30 x time, counted from 0; between two keys the root moves in a straight line. At the end of a loop the rest and the beginning are added.
 2. **Direction:** the step is turned by the player's facing before the frame minus the clip's own turn (yaw of its root rotation) at that time.
 3. **Size:** the step is multiplied by the player's body factor at player +1684, kept between 0.9167 and 1.0833 (copies at action object +2560 and +13564). It is near height / 180
-   but not equal: three players of 178 cm have 0.9885, 0.9961 and 0.9986. How it is made is not read (**guess:** leg length).
+   but not equal: three players of 178 cm have 0.9885, 0.9961 and 0.9986. Rules about distances and heights take height / 180 itself (action object +15128), see `slice-c.md`, "Two sizes of a player". How it is made is not read (**guess:** leg length).
 4. **Running mixes two paces.** A run is a set of six clips (probably from slow to fast); two neighbours have a weight above 0, for example 22 % `run_3_3` and 78 % `run_4_4`. The
    steps are added with these weights. The clips run at different rates so that their strides stay together: both share one phase (time / length), which
    advances per frame by (1/54) / (weighted mean of the two lengths), with the weights of the same frame (**confirmed**: 3,117 recorded steps, median error 4e-7).
@@ -332,7 +332,7 @@ The clips alone do not give the direction of a player's trunk. Two layers of the
 - **Lean** (layer `HumanSlantIk`, +184 of the layers' object): the belly is tilted sideways by the lean of a runner (0x1406CBC10), in front of its own rotation.
 - **Look** (layer `HumanLookAtIk` for the waist, +192; 0x141B2AE20): the angle from the belly to the thing he looks at is limited to 112.5 degrees on either side of the hips. Each frame closes a part of what is left: (left / 90 degrees) squared, between
   0.5 and 1, times a tenth, and never more than 3 degrees. Three tenths of the angle reached turn the belly, a quarter each the chest and the pelvis, and minus four tenths both collars, so that the arms stay behind (read from the live layers, 28 December). The layer fades in and out within 0.1 s.
-  Two more layers of the same class turn only the neck (+200) and only the head (+208). The port has the shares of belly, chest and collars.
+  Two more layers of the same class turn only the neck (+200) and only the head (+208). The port has the shares of belly, chest, collars and pelvis; the pelvis turns while both ankles stay (`anim::turn_pelvis`).
 - **Second clip over the upper body** (arms that reach for an opponent, gestures): which parts it moves is a mask of the rig file `body_skel.frig` (15 parts; number of parts at +12, way to the masks at +28). `UBody` has 0.3 for the belly and 1 from the chest to the hands;
   `UBodyLArm` and `UBodyRArm` are its versions for one arm. It is laid on before lean and look.
 - **Running form** (layer `AnimModifyPlugin`): whole degrees in front of the clip's own rotations, by the player's form of running and by his speed; see `slice-c.md`, "Running form". Not ported.

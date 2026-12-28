@@ -59,8 +59,10 @@ struct PlayerTraits {
   uint8_t aggression = 40;      // ability 31
   uint8_t balance = 40;         // ability 41 (name from its use, probable)
   int32_t skill_controls = -1;  // SkillView::controls
+  float size() const { return height / 180.0f; }   // in every rule about distances and heights; Runner::body only where his clips carry him and how fast they play
+  Performer performer(const anim::AnimationData& animation, float rate) const { return {animation, runner.body, rate, size()}; }
 };
-inline PlayerSetting::Build build_of(const PlayerTraits& traits) { return {traits.kicking.strength, traits.height / 180.0f}; }
+inline PlayerSetting::Build build_of(const PlayerTraits& traits) { return {traits.kicking.strength, traits.size()}; }
 
 struct PlayerFrame {
   bool touches = false;   // his touch went to the ball: MatchState::kicks has it

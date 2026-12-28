@@ -32,7 +32,7 @@ Cancel cancel(Record r) { return {bits(r, 13, 10), {real(r, 8), 0, real(r, 4)}};
 BodyTurn body_turn(Record r) { return {bits(r, 13, 11) - 878, bits(r, 42, 10) - 517, bits(r, 32, 10) + 1}; }
 Step step(Record r) { return {bits(r, 13, 9), static_cast<uint8_t>(bits(r, 22, 2))}; }
 Follow follow(Record r) { return {bits(r, 13, 9), static_cast<uint8_t>(bits(r, 22, 4))}; }
-Pivot pivot(Record r) { return {bits(r, 19, 5)}; }
+Pivot pivot(Record r) { return {bits(r, 19, 5), bits(r, 12, 7) + 1, bits(r, 24, 5), bits(r, 29, 1) != 0, bits(r, 30, 1) != 0, {real(r, 8), real(r, 4), real(r, 12)}}; }
 BallWay ball_way(Record r) { return {real(r, 4), real(r, 12), real(r, 16), real(r, 8)}; }
 
 template <typename T>
@@ -56,6 +56,15 @@ void rest_on_shoulder(std::vector<Touch>& touches, const std::array<Rest, N>& re
   for (size_t i = 0; i < N; ++i) touches[i].frame = rests[i].frame, touches[i].ball = rests[i].ball, touches[i].part = kShoulder;
 }
 
+// Four clips whose records the executable replaces (0x1406B1930).
+std::vector<std::vector<Pivot>> with_own_pivots(std::vector<std::vector<Pivot>> clips) {
+  clips[2100] = {{8, 17, 10, false, true, {36.87409f, 11.71774f, 9.798225f}}};
+  clips[2114] = {{9, 15, 12, false, true, {22.36837f, 10.06676f, 7.381887f}}};
+  clips[2123] = {{12, 20, 16, false, true, {25.3126f, 12.48204f, 11.03081f}}};
+  clips[2124] = {{4, 12, 8, false, true, {10.371f, 13.84647f, 0.7736325f}}};
+  return clips;
+}
+
 }  // namespace
 
 uint8_t mirrored_part(uint8_t part) {
@@ -73,7 +82,7 @@ MotionInfo read_motion_info(const std::function<std::vector<uint8_t>(std::string
           by_clip(file("DangerData"), 4, 13, 79, 1, danger),
           by_clip(file("CancelData"), 12, 13, 0, 5, cancel),   by_clip(file("RotData"), 8, 13, 0, 3, body_turn),
           by_clip(file("FootType"), 4, 13, 16, 20, step),        by_clip(file("DemoConnectData"), 4, 13, 85, 4, follow),
-          by_clip(file("BallData"), 20, 13, 0, 1, ball_way),    by_clip(file("PivothitInfo"), 16, 12, 523, 1, pivot)};
+          by_clip(file("BallData"), 20, 13, 0, 1, ball_way),    with_own_pivots(by_clip(file("PivothitInfo"), 16, 12, 523, 1, pivot))};
 }
 
 }  // namespace pes::anim

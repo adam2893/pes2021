@@ -25,7 +25,7 @@ constexpr float kKeptHeight = 0.1087f;    // metres: the ball he keeps rolls on
 }  // namespace
 
 SlideFrame::SlideFrame(MatchState& state, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting)
-    : state_(state), traits_(traits), s_(around), setting_(setting), performer_{setting.animation, traits.runner.body, around.match.rate},
+    : state_(state), traits_(traits), s_(around), setting_(setting), performer_(traits.performer(setting.animation, around.match.rate)),
       motion_(state.motion[static_cast<size_t>(around.player)]), body_(state.bodies[static_cast<size_t>(around.player)]), action_(state.actions[static_cast<size_t>(around.player)]),
       slide_(action_.slide) {}
 
@@ -74,14 +74,14 @@ void SlideFrame::begin() {
                    .owner = s_.match.ball_owner, .action = action_.kind, .keeps_ball = slide_.keeps_ball != 0, .aim = slide_.aim, .target = s_.heads_for, .ball = s_.ball.point(0).position,
                    .ball_velocity = s_.match.ball_velocity, .ball_velocity_before = s_.match.ball_velocity, .ball_way = s_.match.ball_way};
   if (on_pitch(who)) t.other_action = s_.players[static_cast<size_t>(who)].action, t.other_goal_way = s_.players[static_cast<size_t>(who)].action_way;
-  t.left_footed = traits_.kicking.left_footed, t.ball_winning = traits_.ball_winning, t.body = traits_.runner.body, t.rate = rate;
+  t.left_footed = traits_.kicking.left_footed, t.ball_winning = traits_.ball_winning, t.body = traits_.size(), t.rate = rate;
   const Slide found = choose_slide(t);
 
   const anim::MotionInfo& info = setting_.animation.info;
   const float side = found.mirrored ? -1.0f : 1.0f, facing = math::wrapped_degrees(motion_.facing + info.touches.at(found.clip).body_angle * side + found.turn);
   const Vec3 step = motion_.position - motion_.position_before;
   slide_ = {.step = 1, .missed = found.reason != 0, .keeps_ball = found.keeps_ball || slide_.keeps_ball,
-            .aim = found.place + math::turned(ball_from_body(setting_.animation, found.clip, found.mirrored, 0, traits_.runner.body), motion_.facing + found.turn)};
+            .aim = found.place + math::turned(ball_from_body(setting_.animation, found.clip, found.mirrored, 0, traits_.size()), motion_.facing + found.turn)};
   action_.touch = 0;
   motion_.clip = found.clip, motion_.mirrored = found.mirrored, motion_.play_speed = found.play_speed;
   motion_.way = math::wrapped_degrees(facing + static_cast<float>(info.turns.at(found.clip).angle) * side);
@@ -91,7 +91,7 @@ void SlideFrame::begin() {
   const int32_t rest = 1 - frame_of(info.touches.at(found.clip).frame) + frame_of(info.cancels.at(found.clip, 0).frame);
   // shortcut: on some pitches (0x140A3F560, probably wet ones) he slides on for the whole rest; the pitch's state is not known here yet.
   BodyOrder::Glide glide{.to = found.place, .frames = found.frames + 1, .first = step};
-  glide.last = found.play_speed * math::turned(step_at_touch(setting_.animation, found.clip, found.mirrored, 0, 1.0f, traits_.runner.body, rate), facing);
+  glide.last = found.play_speed * math::turned(step_at_touch(setting_.animation, found.clip, found.mirrored, 0, 1.0f, traits_.size(), rate), facing);
   glide.settle = std::clamp(static_cast<int32_t>(static_cast<float>(rest) * kSettles), frames_of(2, rate), frames_of(30, rate));
   asked_.glide = glide;
   move_body(body_, motion_, asked_, false, performer_);
@@ -136,7 +136,7 @@ PlayerFrame SlideFrame::play(const PlayerOrder& order, std::optional<int32_t>& n
     slide_.step = 3, touches = !state_.held_ball.held || state_.held_ball.player == s_.player;
   }
   move_body(body_, motion_, asked_, false, performer_);
-  if (touches && foot_meets_ball(motion_, body_.stance, s_.ball.point(1).position, performer_)) touch_ball(out);
+  if (touches && foot_meets_ball(motion_, body_.feet, s_.ball.point(1).position, performer_)) touch_ball(out);
   return out;
 }
 

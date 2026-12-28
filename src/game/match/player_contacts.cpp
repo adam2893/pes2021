@@ -40,7 +40,7 @@ Vec3 PlayerContacts::joint(size_t player, const Vec3& in_body) const {
 }
 
 int32_t PlayerContacts::frame(size_t player) const {
-  return frames_played(state_.bodies[player], state_.motion[player].clip, {setting_.animation, traits_[player].runner.body, match_.rate});
+  return frames_played(state_.bodies[player], state_.motion[player].clip, traits_[player].performer(setting_.animation, match_.rate));
 }
 
 Collider PlayerContacts::collider(size_t player) const {
@@ -67,7 +67,7 @@ Collider PlayerContacts::collider(size_t player) const {
   if (const auto jumps = info.jumps.of(motion.clip); !jumps.empty()) c.jumps_from = frame_of(jumps.front().from), c.lands = frame_of(jumps.front().to);
   if (action.kind == kStaggers || action.kind == kFalls) c.brought_down_by = action.stagger.by[action.kind == kFalls];
   c.strength = traits_[player].with_ball.physical;
-  c.still_mixing = crossfades(state_.bodies[player], {setting_.animation, traits_[player].runner.body, match_.rate});
+  c.still_mixing = crossfades(state_.bodies[player], traits_[player].performer(setting_.animation, match_.rate));
   c.owns_ball = state_.control.owner == static_cast<int32_t>(player);
   c.facing = motion.facing, c.place = motion.position, c.run = step(player);
   c.speed = kmh_from(level(motion.position, motion.position_before), match_.rate);
@@ -104,7 +104,7 @@ std::optional<StaggerSituation> PlayerContacts::judge(int player) const {
   if (match_.phase != 1 || !plays(me) || action.kind == 15 || action.kind == kFalls) return {};
   const Collider own = collider(me);
   const Collision met = collision(me);
-  const float rate = match_.rate, size = traits_[me].runner.body;
+  const float rate = match_.rate, size = traits_[me].size();
   const Stance& stance = state_.bodies[me].stance;
   Upset upset;
   if (on_pitch(met.other) && notices_collision(collider(static_cast<size_t>(met.other)), met, team_of(met.other) == team_of(player))) {
@@ -144,7 +144,7 @@ std::optional<StaggerSituation> PlayerContacts::judge(int player) const {
   s.foot_3 = joint(me, stance.left_foot), s.foot_6 = joint(me, stance.right_foot), s.head = joint(me, stance.head);
   s.size = size, s.frames_moving = action.frames;
   if (const auto touches = setting_.animation.info.touches.of(own.clip); !touches.empty()) s.clip_touch = anim::match_frames(touches.front().frame, 1.0f, rate);
-  s.other_swapped = his.mirrored, s.other_near_ground = near_ground(his, his_body, traits_[by].runner.body);
+  s.other_swapped = his.mirrored, s.other_near_ground = near_ground(his, his_body, traits_[by].size());
   s.other_touched = ball_use(state_.actions[by]);
   const int32_t last = action.stagger.by[s.falls];
   s.last_other_duels = on_pitch(last) && state_.actions[static_cast<size_t>(last)].kind == 72;

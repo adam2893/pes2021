@@ -46,7 +46,8 @@ struct TrapMemory {
   uint8_t looks_again = true;  // he may take another movement before the touch; from the request with which it began (+29),
   uint8_t undecided = false;   // and so this: he neither goes anywhere nor stops (+33)
   uint8_t bad_touch = false;   // the ball has got away from him to the side
-  std::array<uint8_t, 3> unused{};  // no padding: part of the match state
+  uint8_t leads_foot = false;  // to the ball, as soon as the clip lets him
+  std::array<uint8_t, 2> unused{};  // no padding: part of the match state
 };
 static_assert(std::is_trivially_copyable_v<TrapMemory>);
 static_assert(sizeof(TrapMemory) == 12 * sizeof(int32_t) + 10 * sizeof(float) + 3 * sizeof(Vec3) + 16);

@@ -98,12 +98,13 @@ class Trapping {
   DribbleMemory dribble_copy = around.dribble;
   DribbleRules dribbling() { return {around.next, dribble_copy, p, around.dribbling, random}; }
   void enter(TrapStep step) { m.step_before = m.step_now, m.step_now = step; }
-  void leave_for(int32_t action) { result.leaves_for = action; }
+  void leave_for(int32_t action) { result.leaves_for = action, result.feet.lets_go = true; }
 
   void begin();                     // 0x140795A40
   void take_movement();             // 0x140795AB0
   bool look_again();                // 0x1407A0410
   void turn_body();                 // 0x14079CB50
+  void lead_foot();                 // 0x1407A1310
   void touch();                     // 0x14079DD40
   void go_on();                     // 0x140796CE0
   bool asks(bool may_go, bool past);                                 // 0x14079EB70
@@ -122,6 +123,7 @@ void Trapping::frame() {
       if (view.ball_diverted) enter(TrapStep::to_touch);
       if (m.looks_left != 0) --m.looks_left;
       if (m.looks_left != 0 && m.step_now == TrapStep::may_look_again && look_again()) return;
+      lead_foot();
       turn_body();
       [[fallthrough]];
     case TrapStep::to_touch:
@@ -154,8 +156,9 @@ void Trapping::take_movement() {
   const int32_t touch_60 = anim::match_frames(meets.frame, 1.0f, 60.0f), in = rules.frames_to_touch(clip, m.skipped, m.play_speed);
   const float from = (static_cast<float>(touch_60) - static_cast<float>(in) * 60.0f * m.play_speed / rate()) / 60.0f;
 
+  const Vec3 ball = now.ball_in(in + 1);
   Vec3 place = m.place;
-  if (!m.placed) place = place_for_ball(s.animation, clip, chosen.mirrored, 0, {p.position, p.facing, now.last_step(), body, rate()}, math::wrapped_degrees(m.touch_way), now.ball_in(in + 1));
+  if (!m.placed) place = place_for_ball(s.animation, clip, chosen.mirrored, 0, {p.position, p.facing, now.last_step(), body, rate()}, math::wrapped_degrees(m.touch_way), ball);
   m.placed = false;
   const Vec3 step = math::turned(step_at_touch(s.animation, clip, chosen.mirrored, 0, m.play_speed, body, rate()), wrapped_sum(m.turns_from, m.turn)), off = m.step - step;
   const float change = kmh_from(std::sqrt(off.x * off.x + off.y * off.y + off.z * off.z), rate());
@@ -178,9 +181,14 @@ void Trapping::take_movement() {
   result.clip = ClipStart{.clip = clip, .mirrored = chosen.mirrored, .fade = fade, .speed = m.play_speed, .from = from};
   result.touch = 0, result.way = math::wrapped_degrees(m.way_after);
   if (clip == 3298) m.touches = false;
-  // 0x14079D830: the original aims the foot at the ball here, with three random numbers that come to nothing. What they decide is only seen.
-  if ((!constants.judges_juggling || constants.always_reaches || m.touches) && rules.stretched(clip) && meets.reach_to > 0)
+  // 0x14079D830, with three random numbers that come to nothing.
+  const float front = math::wrapped_degrees(m.touch_way + meets.body_angle * (chosen.mirrored ? -1.0f : 1.0f));
+  result.feet = {.stands = FeetOrder::Stand{front, FeetOrder::Stand::Turn::with_spin_and_clip}, .lets_go = true};
+  m.leads_foot = (!constants.judges_juggling || constants.always_reaches || m.touches) && rules.stretched(clip) && meets.reach_to > 0;
+  if (m.leads_foot) {
     for (int n = 0; n < 3; ++n) random.below(2426579);
+    result.feet.meets = {.ball = ball, .facing = front};
+  }
   enter(m.looks_again ? TrapStep::may_look_again : TrapStep::to_touch);
   m.looks_left = static_cast<int32_t>(rate() / 60.0f * static_cast<float>(touch_60));
 }
@@ -195,6 +203,14 @@ bool Trapping::look_again() {
   take_movement();
   m.aim_at_begin = m.aim;
   return true;
+}
+
+void Trapping::lead_foot() {
+  if (!m.leads_foot) return;
+  const float from = now.clip == 645 ? rate() * 0.125f : now.clip == 741 ? rate() * 0.354f : static_cast<float>(anim::match_frames(s.animation.info.touches.at(now.clip, static_cast<size_t>(view.touch)).reach_from, 1.0f, rate()));
+  if (static_cast<float>(now.played()) < from) return;
+  result.feet.starts = {.spot = m.contact};
+  m.leads_foot = false;
 }
 
 void Trapping::turn_body() {

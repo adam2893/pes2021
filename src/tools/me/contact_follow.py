@@ -26,7 +26,7 @@ NAMED = ('1', '2', '3', '4')   # commands to slide, to tackle, to tackle hard (p
 REGISTRY, PLAYERS, OBJECTS, STATES, ABILITIES, TEAMS = 0x1436F3DC8, 0x1436F3FC0, 40 * 0xBF, 6600, 40 * 0xF3, 40 * 0xA1
 # Of the match before a frame, then of each of the two; the request is the one he got in that frame.
 MATCH = {'facts': 24, 'ball': 704, 'path': 10608, 'pitch': 72, 'players': 22 * 56}
-HIS = {'object': 15360, 'own': 1024, 'animation': 1024, 'abilities': 96, 'look': 76, 'trunk': 28, 'contact': 84, 'state': 104, 'request': 2400}
+HIS = {'object': 15360, 'own': 1024, 'animation': 1024, 'abilities': 96, 'look': 76, 'trunk': 28, 'contact': 84, 'state': 104, 'legs': 640, 'request': 2400}
 RECORD = sum(MATCH.values()) + 2 * sum(HIS.values())
 PLAYER = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_player.raw'), 'rb').read()
 LIMITS, TACKLE, SLIDE = PLAYER[77104:77184], PLAYER[81120:81296], PLAYER[81088:81120]   # contact.o, tackle.o, sliding.o
@@ -65,7 +65,8 @@ def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cas
         look = look_block(m.read(player + ASKED, 60), m.read(player + LOOK_KIND, 1)[0], m.read(m.pointer(m.pointer(animated + 280) + LOOK_LAYER), 232))
         return {'object': m.read(a, HIS['object']), 'own': m.read(known[p], HIS['own']), 'animation': m.read(animated, 1020) + m.read(m.pointer(animated + 240) + 192, 4),
                 'abilities': m.read(m.pointer(registry + ABILITIES + 40 * p) + 0x70, HIS['abilities']), 'look': look, 'trunk': m.read(shape + 60, 12) + m.read(shape + 84, 16),
-                'contact': m.read(m.pointer(registry + OBJECTS + 40 * p) + 1552, HIS['contact']), 'state': m.read(m.pointer(registry + STATES + 40 * p), HIS['state'])}
+                'contact': m.read(m.pointer(registry + OBJECTS + 40 * p) + 1552, HIS['contact']), 'state': m.read(m.pointer(registry + STATES + 40 * p), HIS['state']),
+                'legs': b''.join(m.read(m.pointer(m.pointer(animated + 280) + leg), HIS['legs'] // 2) for leg in (240, 232))}   # HumanLegIk: left, right
 
     def begins(e) -> None:
         first = m.pointer(m.pointer(REGISTRY) + 384)
@@ -113,7 +114,7 @@ def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cas
             requests.clear()
             if (end := m.frame()) != 'returned': sys.exit('the original stopped: ' + end)
             *match, first, second = frames.pop()
-            for p, his, asks in zip(both, (first, second), now):
+            for p, his, asks in zip(both, (first, second), (*now, '')):
                 his['request'] = requests.get(p, bytes(HIS['request']))
                 if asks[:5] == 'slide': his['request'] = his['request'][:4] + struct.pack('<i', his['object'][2761]) + his['request'][8:]   # nobody asked for it
             out.write(b''.join(match) + b''.join(his[k] for his in (first, second) for k in HIS))
@@ -141,7 +142,7 @@ def compare(library: str, path: str, *options: str) -> None:
     start = int(choice.get('from', 10))
     run = frames[start:start + int(choice.get('frames', len(frames))) + 1]
     place = lambda f, who: struct.unpack_from('<3f', f[who]['object'], 8)
-    steps = b''.join(struct.pack('<3f', *(x - y for x, y in zip(place(frames[start - i], who), place(frames[start - i - 1], who)))) for who in (1, 2) for i in range(10))
+    steps = b''.join(run[0][who]['object'][44:164] for who in (1, 2))   # his last ten, the newest first
     both = [next(p for p in range(22) if f[0]['players'][56 * p + 8:56 * p + 20] == struct.pack('<3f', *place(f, who))) for f in (run[0],) for who in (1, 2)]
     sections = PASS_SECTION, LOFT_SECTION, CROSS_SECTION, THROUGH_SECTION, SHOT_SECTION, PENALTY_SECTION, THROW_SECTION
     ball_section = bytes(first_call(os.path.join(os.environ['PES_PRIVATE'], 'me/follow/squads.bin'))[0])

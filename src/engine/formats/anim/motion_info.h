@@ -38,7 +38,7 @@ struct Touch {  // HitData: a touch of the ball that the movement is made for
   Point way_step;                    // of the root in the frame of the touch
   float body_angle = 0;
   std::array<float, 6> margins{};    // how far the ball may be off: to the sides (0, 1; they change places in a mirrored clip), then not established
-  Point offset;                      // meaning not established
+  Point offset;                      // from the ankle to the point of the foot that meets the ball, in the axes of foot_point (leg.h)
 };
 struct SubTouch {  // SubHitData: another point of the same movement at which the ball may be met
   int frame = 1;
@@ -67,8 +67,11 @@ struct Follow {  // DemoConnectData: here another movement may be joined on in t
   int frame = 0;
   uint8_t stride = 0;  // 0 to 15; the rules read so far ask for 2 to 4. Meaning of the numbers not established
 };
-struct Pivot {  // PivothitInfo: about the standing leg at the touch (name from the file)
-  int from = 0;
+struct Pivot {  // PivothitInfo: the foot that stands beside the ball at the touch
+  int from = 0, to = 1;    // it comes down, and goes up again
+  int planned = 0;         // frame in which `place` is meant
+  bool right = false, on_toes = false;
+  Point place;             // of the ankle, from the root
 };
 struct BallWay {  // BallData: where the ball may come from, degrees
   float level_least = 0, level_most = 0;    // to the sides; they change places, negated, in a mirrored clip

@@ -313,6 +313,8 @@ void DribbleRules::stepping() {
   if (order.long_touch && !w.stops) return missing();
   if (order.manner != 2 && now <= touch && d.series != DribbleSeries::series_17 && change_step()) return;
   if (result.missing) return;
+  if (const anim::Touch meets = animation.info.touches.at(p.clip, static_cast<size_t>(s.touch)); meets.reach_to != 0 && now >= reach_from(meets) && reach_from(meets) > 0 && touch > reach_from(meets) + frames(2))
+    result.feet.starts.emplace();
 
   turn_with_clip(touch, from, to, angle_of_clip);
   if (passes(touch) && s.touch_counts) d.pace = d.next_pace, touch_ball();

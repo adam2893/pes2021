@@ -12,7 +12,7 @@ constexpr float kReachOfFoot = 0.4f;  // metres, 0x1407D8A60
 }  // namespace
 
 SkillFrame::SkillFrame(MatchState& state, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting)
-    : state_(state), traits_(traits), s_(around), setting_(setting), performer_{setting.animation, traits.runner.body, around.match.rate},
+    : state_(state), traits_(traits), s_(around), setting_(setting), performer_(traits.performer(setting.animation, around.match.rate)),
       motion_(state.motion[static_cast<size_t>(around.player)]), body_(state.bodies[static_cast<size_t>(around.player)]), action_(state.actions[static_cast<size_t>(around.player)]),
       random_(state.random[static_cast<size_t>(around.player)]), view_{.around = around, .constants = setting.skills} {
   const DribbleAbilities& a = traits.with_ball;
@@ -62,7 +62,7 @@ PlayerFrame SkillFrame::play(const DribbleSituation& dribbling, const DribbleOrd
 }
 
 bool SkillFrame::reaches_ball(int32_t touch) const {
-  const Vec3 there = motion_.position + math::turned(ball_from_body(s_.animation, motion_.clip, motion_.mirrored, touch, traits_.runner.body), action_.skill.touch_facing);
+  const Vec3 there = motion_.position + math::turned(ball_from_body(s_.animation, motion_.clip, motion_.mirrored, touch, traits_.size()), action_.skill.touch_facing);
   return length(there - s_.ball.point(1).position) < kReachOfFoot;
 }
 

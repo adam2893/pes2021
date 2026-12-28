@@ -10,12 +10,13 @@
 
 #include "formats/anim/clip.h"
 #include "match/body_push.h"
+#include "match/foot_lead.h"
 #include "match/player_move.h"
 
 namespace pes::match {
 
 // How he holds himself after a frame, seen from his place and facing: x to his side, y up, z ahead, metres.
-// Lean and look carry the upper body; what they do to pelvis and legs is not ported.
+// Lean and look are in it, but for the part of the lean that tilts pelvis and legs.
 struct Stance {
   Vec3 left_foot, right_foot, head;
   Vec3 pelvis, belly, chest, left_knee, right_knee, left_hand, right_hand;
@@ -84,23 +85,26 @@ struct PlayerBody {
     float time = 0;                // seconds
     float share = 0, change = 0;   // how much of it shows, 0 to 1, and by how much more in a second
   } arms;
+  FootLeads feet;
   std::array<Vec3, 10> steps{};    // over the pitch, the newest at `step`
   int32_t step = 0;
 };
 static_assert(std::is_trivially_copyable_v<PlayerBody>);
 static_assert(sizeof(PlayingClip) == 5 * sizeof(float) + sizeof(Fade) + sizeof(BodyStep));
 static_assert(sizeof(BodyStep) == 3 * sizeof(float) + sizeof(anim::Pose) && sizeof(anim::Pose) == (3 + 4 * anim::kBones) * sizeof(float));
-static_assert(sizeof(PlayerBody) == sizeof(PlayerBody::Arms) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 8 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + 10 * sizeof(Vec3));
+static_assert(sizeof(PlayerBody) == sizeof(PlayerBody::Arms) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 8 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + sizeof(FootLeads) + 10 * sizeof(Vec3));
 static_assert(sizeof(PlayerBody::Glide) == 5 * sizeof(Vec3) + 7 * sizeof(int32_t));
 
 struct Performer {
   const anim::AnimationData& animation;
-  float body = 1.0f;  // Runner::body
+  float body = 1.0f;  // Runner::body: of his model
   float rate = 54.0f; // frames of the match per second
+  float size = 1.0f;  // PlayerTraits::size: what the rules count with. Near `body`, not equal
 };
 
 // The way over the pitch that begins at `from`.
 PlayerBody::Glide start_glide(const BodyOrder::Glide& order, const Vec3& from);
+Vec3 way_on_glide(PlayerBody::Glide glide, int32_t frames);  // how far it leads in so many frames, at most to its end; 0x141EB2950
 
 // Starts a clip over the ones that play. `pace`: of this frame, which a run that is left still takes.
 void start_clip(PlayerBody& body, const ClipStart& start, float pace, const Performer& performer);
@@ -127,6 +131,6 @@ bool crossfades(const PlayerBody& body, const Performer& performer);       // th
 Vec3 mean_step(const PlayerBody& body, int32_t frames);                    // of his last frames, up to 10
 
 // Whether the part of his body that the clip's first touch is made with is at the ball: less than 22 cm from it. For tackles and slides. 0x140787C00
-bool foot_meets_ball(const PlayerMovement& motion, const Stance& stance, const Vec3& ball, const Performer& performer);
+bool foot_meets_ball(const PlayerMovement& motion, const FootLeads& feet, const Vec3& ball, const Performer& performer);
 
 }  // namespace pes::match

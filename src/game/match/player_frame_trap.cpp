@@ -45,7 +45,7 @@ uint8_t gait_of(const PlayerMovement& motion, float kmh) {
 }
 
 TrapFrame::TrapFrame(MatchState& state, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting)
-    : state_(state), traits_(traits), s_(around), setting_(setting), performer_{setting.animation, traits.runner.body, around.match.rate},
+    : state_(state), traits_(traits), s_(around), setting_(setting), performer_(traits.performer(setting.animation, around.match.rate)),
       motion_(state.motion[static_cast<size_t>(around.player)]), body_(state.bodies[static_cast<size_t>(around.player)]), action_(state.actions[static_cast<size_t>(around.player)]),
       random_(state.random[static_cast<size_t>(around.player)]), view_{.around = around, .constants = setting.trapping} {
   const DribbleAbilities& a = traits.with_ball;
@@ -101,7 +101,7 @@ PlayerFrame TrapFrame::play(const DribbleSituation& dribbling, const DribbleOrde
 bool TrapFrame::reaches_ball(int32_t touch) const {
   const anim::Touch meets = s_.animation.info.touches.at(motion_.clip, static_cast<size_t>(touch));
   const float before = motion_.facing - meets.body_angle * (motion_.mirrored ? -1.0f : 1.0f);
-  const Vec3 there = motion_.position + math::turned(ball_from_body(s_.animation, motion_.clip, motion_.mirrored, touch, traits_.runner.body), before) + math::turned(corrected(motion_.clip), motion_.facing);
+  const Vec3 there = motion_.position + math::turned(ball_from_body(s_.animation, motion_.clip, motion_.mirrored, touch, traits_.size()), before) + math::turned(corrected(motion_.clip), motion_.facing);
   const Vec3 ball = s_.ball.point(1).position;
   return level(there, ball) < reach_of(meets.part) && std::fabs(there.y - ball.y) < kReachUpwards;
 }

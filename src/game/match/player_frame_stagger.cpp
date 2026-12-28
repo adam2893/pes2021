@@ -18,13 +18,13 @@ constexpr int32_t kGetsUp = 1724, kGetsUpAfterBlock = 1748;  // rows of the clip
 }  // namespace
 
 StaggerFrame::StaggerFrame(MatchState& state, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting)
-    : state_(state), traits_(traits), s_(around), setting_(setting), performer_{setting.animation, traits.runner.body, around.match.rate},
+    : state_(state), traits_(traits), s_(around), setting_(setting), performer_(traits.performer(setting.animation, around.match.rate)),
       motion_(state.motion[static_cast<size_t>(around.player)]), body_(state.bodies[static_cast<size_t>(around.player)]), action_(state.actions[static_cast<size_t>(around.player)]),
       contact_(state.contacts[static_cast<size_t>(around.player)]) {}
 
 bool StaggerFrame::may_begin(bool falls) const {
   const Interrupted now{.action = action_.kind, .clip = motion_.clip, .frame = s_.clip_frames, .step = action_.stagger.step, .kick = &action_.kick,
-                        .pushed_depth = contact_.pushed != 0 ? contact_.depth : 0.0f, .head = s_.head.y, .size = traits_.runner.body};
+                        .pushed_depth = contact_.pushed != 0 ? contact_.depth : 0.0f, .head = s_.head.y, .size = traits_.size()};
   return may_be_upset(now, falls, setting_.animation.info, s_.match.rate);
 }
 
@@ -62,8 +62,8 @@ bool StaggerFrame::may_leave(const PlayerOrder& order) const {
                    .play_stopped = s_.match.phase == 2 || s_.match.ball_dead, .pushed_depth = contact_.pushed != 0 ? contact_.depth : 0.0f,
                    .at = motion_.position, .target = order.move.target, .ball_soon = s_.ball.point(frames_of(10, s_.match.rate)).position, .facing = motion_.facing,
                    .way_from_ball = direction(ball, motion_.position), .other_owns_ball = on_pitch(owner) && owner != s_.player, .recovery = traits_.balance, .work = order.move.kind,
-                   .near_ground = near_ground(motion_, body_, traits_.runner.body), .knees = {motion_.position.y + body_.stance.left_knee.y, motion_.position.y + body_.stance.right_knee.y},
-                   .size = traits_.runner.body};
+                   .near_ground = near_ground(motion_, body_, traits_.size()), .knees = {motion_.position.y + body_.stance.left_knee.y, motion_.position.y + body_.stance.right_knee.y},
+                   .size = traits_.size()};
   return r.falls ? may_leave_fall(r, setting_.animation.info, s_.match.rate) : may_leave_stagger(r, setting_.animation.info, s_.match.rate);
 }
 
@@ -96,7 +96,7 @@ void StaggerFrame::play(const PlayerOrder& order, std::optional<int32_t>& next) 
       next = kMoves, action_.speed_class = end.speed_class.value_or(this->end());
     }
   } else if (ended()) {
-    if (near_ground(motion_, body_, traits_.runner.body)) get_up(order);
+    if (near_ground(motion_, body_, traits_.size())) get_up(order);
     else next = kMoves;
   } else {
     const float strong = math::ramp_up(static_cast<float>(traits_.balance), 40.0f, 100.0f);

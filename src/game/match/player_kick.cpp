@@ -53,7 +53,7 @@ class Kicking {
   bool head_below(int32_t part) const { return s.head.y <= s.height / 180.0f * kBodyHeights[static_cast<size_t>(part)]; }
 
   void enter(KickStep step) { k.step_before = k.step, k.step = step; }
-  void leave_for(int32_t action) { result.leaves_for = action; }
+  void leave_for(int32_t action) { result.leaves_for = action, result.feet.lets_go = true; }
   float direction_of_kick(int32_t match_frames) const {
     return k.command.wish.note.aim.y >= 0.0f ? direction(ball_in(match_frames), k.command.wish.note.aim) : math::wrapped_degrees(k.command.direction);
   }
@@ -69,6 +69,7 @@ class Kicking {
   void choose_manner();                   // 0x1407205F0
   void go_on();                           // 0x14071B350
   void meet_ball();
+  void lead_foot();
   int32_t may_go_from(int32_t leave, int32_t out) const;  // 0x14071CAC0
   StepOn steps() const { return {s, p, around.next, around.clip_seconds, around.clip_speed, view.help.by_user}; }
   bool step_on();
@@ -269,6 +270,8 @@ void Kicking::draw_to_ball(bool enters) {
   const float turns = math::turn(0.0f, math::wrapped_degrees(animation.info.touches.at(chosen).body_angle * (plan.mirrored ? -1.0f : 1.0f)));
   const float rest = math::turn(p.facing, plan.facing);
   spin(plan.facing, plan.frames + 1, turns * rest < 0.0f && std::fabs(turns - rest) > 90.0f);
+  result.feet.stands = {.facing = plan.facing, .turn = FeetOrder::Stand::Turn::with_spin};
+  result.feet.meets = {.ball = ball_in(plan.frames + 1), .facing = plan.facing};
 }
 
 // 0x1407205F0
@@ -476,6 +479,7 @@ bool Kicking::accept(const KickOrder& asked_for) {
       take_plan(found, chosen, k, p, view);
       if (!running_up() || k.run_up_frames <= 0) {
         draw_to_ball(false);
+        result.feet.lets_go = true, result.feet.meets->takes_spot = true;
         enter(KickStep::changed);
         k.next = controlled(k.type);
         k.direction = direction(ball_in(k.plan.frames + 1), k.aim);
@@ -538,7 +542,20 @@ void Kicking::go_on() {
   if (taken) k.command.wish.note.aim = k.aim;
   const int32_t leave = std::max(cancels.empty() ? out : frame_of(cancels.back().frame), k.plan.frames);
   if (now >= may_go_from(leave, out)) leave_for(s.match.ball_owner == s.player ? 4 : 2);
+  lead_foot();
   meet_ball();
+}
+
+// His foot goes to the ball, which may still come another way than he thought.
+void Kicking::lead_foot() {
+  const auto touches = animation.info.touches.of(p.clip);
+  const anim::Touch meets = animation.info.touches.at(p.clip);
+  const int32_t now = played(), touch = touches.size() == 2 ? touch_frame(p.clip) : view.touch_frame;
+  if (k.plan.second_touch || meets.reach_to <= 0 || now > touch) return;
+  const bool backheel = in(p.clip, 2764, 2767);  // a guess: four clips that take another point of the foot
+  if (touches.size() != 2 && frame_of(meets.reach_from) <= now + 1)
+    result.feet.starts = {.swings = true, .spot = backheel && one_of(k.type, {2, 4, 6, 7}) ? 2 : backheel && one_of(k.type, {11, 13, 15}) ? 0 : 10};
+  result.feet.ball_moves = ball_in(touch - now);
 }
 
 // The touch counts unless the ball has been touched since the kick began; a movement with two touches goes on with his own first one.

@@ -395,6 +395,7 @@ void DribbleRules::run_after() {
   if (running) phase = phase + 2.0f / rate();
   end_spin();
   result.ends_glide = true, result.glide.reset();
+  result.feet = {.lets_go = true};
   d.series = DribbleSeries::normal, d.spin_at = 0, d.new_facing = p.facing;
   float fade = d.pace == 2 ? 0.3f : 0.25f;
   const float across = std::fabs(math::turn(p.facing, p.body_facing));

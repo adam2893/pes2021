@@ -29,7 +29,7 @@ constexpr bool recovers_fast(int32_t clip) { return within(clip, 3269, 3270) || 
 }  // namespace
 
 TackleFrame::TackleFrame(MatchState& state, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting)
-    : state_(state), traits_(traits), s_(around), setting_(setting), performer_{setting.animation, traits.runner.body, around.match.rate},
+    : state_(state), traits_(traits), s_(around), setting_(setting), performer_(traits.performer(setting.animation, around.match.rate)),
       motion_(state.motion[static_cast<size_t>(around.player)]), body_(state.bodies[static_cast<size_t>(around.player)]), action_(state.actions[static_cast<size_t>(around.player)]),
       tackle_(action_.tackle), contact_(state.contacts[static_cast<size_t>(around.player)]) {}
 
@@ -75,7 +75,7 @@ Tackle TackleFrame::choose() const {
                     .who = who, .owner = owner};
   t.own.work = s_.runner.work;
   if (on_pitch(owner)) t.owner_place = s_.players[static_cast<size_t>(owner)].position;
-  t.body = traits_.runner.body, t.rate = s_.match.rate, t.ball_way = s_.match.ball_way, t.ball_moves = math::length(s_.match.ball_velocity) != 0.0f;
+  t.body = traits_.size(), t.rate = s_.match.rate, t.ball_way = s_.match.ball_way, t.ball_moves = math::length(s_.match.ball_velocity) != 0.0f;
   t.frame = s_.match.frame, t.last_touch = s_.match.touch_frame, t.ball_winning = traits_.ball_winning, t.aggression = traits_.aggression, t.steered = traits_.help.by_user;
   Tackle found;
   choose_tackle(t, found);
@@ -104,7 +104,7 @@ void TackleFrame::begin() {
 
   asked_.spin = {.to = facing, .frames = found.frames + 1};
   BodyOrder::Glide glide{.to = found.place, .frames = found.frames + 1, .first = step};
-  glide.last = math::turned(step_at_touch(setting_.animation, found.clip, found.mirrored, 0, 1.0f, traits_.runner.body, rate), facing);
+  glide.last = math::turned(step_at_touch(setting_.animation, found.clip, found.mirrored, 0, 1.0f, traits_.size(), rate), facing);
   glide.settle = within(found.row, 2445, 2456) ? frames_of(20, rate) : within(found.row, 2435, 2438) ? frames_of(12, rate) : 0;
   asked_.glide = glide;
   move_body(body_, motion_, asked_, false, performer_);
@@ -169,13 +169,13 @@ PlayerFrame TackleFrame::play(std::optional<int32_t>& next) {
     else next = s_.match.ball_owner == s_.player ? kDribbles : kMoves, action_.speed_class = speed_class_ahead(motion_, s_.match.rate);
   }
   move_body(body_, motion_, asked_, false, performer_);
-  if (touches && foot_meets_ball(motion_, body_.stance, s_.ball.point(1).position, performer_)) touch_ball(out);
+  if (touches && foot_meets_ball(motion_, body_.feet, s_.ball.point(1).position, performer_)) touch_ball(out);
   return out;
 }
 
 void TackleFrame::touch_ball(PlayerFrame& out) {
   const Vec3 ball = s_.ball.point(1).position, own = motion_.position - motion_.position_before;
-  TackleTouchSituation t{.animation = setting_.animation, .pitch = s_.match.pitch, .clip = motion_.clip, .mirrored = motion_.mirrored, .body = traits_.runner.body, .rate = s_.match.rate,
+  TackleTouchSituation t{.animation = setting_.animation, .pitch = s_.match.pitch, .clip = motion_.clip, .mirrored = motion_.mirrored, .body = traits_.size(), .rate = s_.match.rate,
                          .place = motion_.position, .facing = motion_.facing, .way = motion_.way, .facing_at_start = tackle_.facing_at_start, .step_at_start = tackle_.step_at_start,
                          .own_goal = -s_.attack_side, .ball = s_.ball.point(0).position, .ball_next = ball};
   if (on_pitch(tackle_.victim)) {

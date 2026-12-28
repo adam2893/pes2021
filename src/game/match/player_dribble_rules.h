@@ -192,6 +192,8 @@ class DribbleRules {
   void turn_to_ball(float side, float distance, float play_speed);
   float running_pace(int32_t asked) const;  // 0x1407B6140
   void run_after();                   // 0x1407BEC50
+  void lead_feet(const Plan& plan, float facing);                     // the end of 0x1407C2AE0 and 0x1407C3690
+  int32_t reach_from(const anim::Touch& touch) const { return touch.reach_from != 0 ? frame_of(touch.reach_from) : frames(12); }  // from then on his foot goes to the ball
   float run_fade(float fade) const { return slow_fade(p, s.around, s.frames_since, fade); }
   bool catch_up(bool any_way);        // 0x1407C1F40
   void catching_up();                 // 0x1407A5CC0

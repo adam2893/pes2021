@@ -10,6 +10,7 @@
 #include <span>
 
 #include "match/ball_path.h"
+#include "match/foot_lead.h"
 #include "match/match_random.h"
 #include "match/move_tables.h"
 #include "match/pitch_math.h"
@@ -247,6 +248,7 @@ struct BodyOrder {
   bool ends_glide = false;
   std::optional<Vec3> step;        // of this frame, in the place of the clips' own and of a glide
   std::optional<Vec3> turns_to_see;  // he turns his upper body to this place, slowly
+  FeetOrder feet;
 };
 
 struct MoveResult : BodyOrder {

@@ -19,7 +19,7 @@ using Mix = std::array<Weighted, 2>;
 
 constexpr float kLookFade = 0.1f;         // seconds
 constexpr float kMostTurn = 112.5f, kTurnStep = 3.0f;  // degrees; the second in a frame, whatever the rate
-constexpr float kWaistPart = 0.3f, kChestPart = 0.25f, kCollarPart = -0.4f;
+constexpr float kWaistPart = 0.3f, kPelvisPart = 0.25f, kChestPart = 0.25f, kCollarPart = -0.4f;
 
 BodyStep mixed(const BodyStep& old, const BodyStep& fresh, float share) {
   const auto between = [share](float a, float b) { return a + share * (b - a); };
@@ -143,7 +143,8 @@ anim::Rotation around(float x, float y, float z, float degrees) {
 }
 
 // HumanLookAtIk of the waist, 0x141B2AE20: he follows a place with his upper body, faster when it is far off, and the waist takes a part of the turn. `to`: the
-// place seen from his own and his facing. The chest takes a part more, the collars turn back; a part for pelvis and legs is not ported.
+// place seen from his own and his facing. Pelvis and chest take a part each and the collars
+// turn back; his feet stay where they are.
 void turn_to_see(PlayerBody::Look& look, anim::Pose& pose, const anim::Skeleton& skeleton, const Vec3& to, bool on, float rate) {
   if (on && look.share <= 0) look.turn = 0;
   const float change = 1.0f / (kLookFade * rate);
@@ -152,8 +153,11 @@ void turn_to_see(PlayerBody::Look& look, anim::Pose& pose, const anim::Skeleton&
   const float off = std::clamp(anim::waist_turn_to(pose, skeleton, {to.x, to.y, to.z}), -kMostTurn, kMostTurn) - look.turn;
   const float eagerness = std::clamp(square(off / 90.0f), 0.5f, 1.0f);
   look.turn += std::clamp(eagerness * off * 0.1f, -kTurnStep, kTurnStep);
-  const auto turn = [&](size_t bone, float part) { pose.turns[bone] = anim::after(around(0, 1, 0, part * look.turn * look.share), pose.turns[bone]); };
+  anim::Pose turned = pose;
+  const auto turn = [&](size_t bone, float part) { turned.turns[bone] = anim::after(around(0, 1, 0, part * look.turn), turned.turns[bone]); };
+  anim::turn_pelvis(turned, skeleton, kPelvisPart * look.turn / kDegrees);
   turn(anim::kBelly, kWaistPart), turn(anim::kChest, kChestPart), turn(anim::kLeftCollar, kCollarPart), turn(anim::kRightCollar, kCollarPart);
+  pose = anim::mixed(pose, turned, look.share);
 }
 
 // Lays the clip of his arms over the others.
@@ -179,6 +183,12 @@ PlayerBody::Glide start_glide(const BodyOrder::Glide& order, const Vec3& from) {
   const Vec3 reached = even + (middle - 0.5f) * (n - 1.0f) * 0.5f * change;
   return {.first = order.first, .middle = order.last + middle * change, .last = order.last, .extra = 1.0f / n * (way - reached), .now = {}, .frames = order.frames,
           .slide = order.slide, .settle = order.settle, .drag = order.drag, .most_change = order.most_change};
+}
+
+Vec3 way_on_glide(PlayerBody::Glide g, int32_t frames) {
+  Vec3 way;
+  while (frames-- > 0 && g.frame < g.frames) way = way + glide(g, {}, 0);
+  return way;
 }
 
 void start_clip(PlayerBody& body, const ClipStart& start, float pace, const Performer& performer) {
@@ -261,14 +271,16 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   if (asked.ends_glide) body.glide = {};
   if (asked.glide) body.glide = start_glide(*asked.glide, motion.position);
   if (asked.clip_speed) body.now.speed = *asked.clip_speed;
+  lead_feet(body, motion, asked, performer);
   if (asked.clip) start_clip(body, *asked.clip, motion.memory.pace, performer);
 
   BodyStep way = play_clips(body, motion.memory.pace, performer);
   play_arms(body.arms, way.pose, performer);
   const float facing = motion.facing / kDegrees, c = std::cos(facing), s = std::sin(facing);
   const float size = std::clamp(performer.body, 0.9167f, 1.0833f);
-  const Vec3 clips = glide(body.glide, {size * (way.side * c + way.ahead * s), 0, size * (way.ahead * c - way.side * s)}, performer.rate);
-  const Vec3 step = asked.step.value_or(clips);
+  const Vec3 clips{size * (way.side * c + way.ahead * s), 0, size * (way.ahead * c - way.side * s)};
+  const bool led = asked.step || body.glide.frame < body.glide.frames;
+  const Vec3 glides = glide(body.glide, clips, performer.rate), step = asked.step.value_or(glides);
   body.pelvis_before = motion.position + math::turned(body.stance.pelvis, motion.facing);
   motion.position_before = motion.position;
   motion.position = {motion.position.x + step.x, motion.position.y, motion.position.z + step.z};
@@ -282,11 +294,14 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   }
   motion.spins = body.spin_frame < body.spin_frames;
 
+  // While a glide runs out the clips move him first and the rest comes after his legs are bent and his trunk is placed (0x141EB3BD0, +92).
+  const Vec3 posed_at = led ? motion.position : motion.position - (step - clips);
   way.pose.turns[anim::kBelly] = anim::after(around(0, 0, 1, motion.lean[1]), way.pose.turns[anim::kBelly]);  // HumanSlantIk, 0x141B29550; the other angle leans pelvis and legs
   if (asked.turns_to_see) body.look.at = *asked.turns_to_see;
-  turn_to_see(body.look, way.pose, performer.animation.skeleton, 1.0f / size * math::turned(body.look.at - motion.position, -motion.facing), asked.turns_to_see.has_value(), performer.rate);
+  turn_to_see(body.look, way.pose, performer.animation.skeleton, 1.0f / size * math::turned(body.look.at - posed_at, -motion.facing), asked.turns_to_see.has_value(), performer.rate);
+  show_leads(body.feet, way.pose, motion, posed_at, performer);
   body.stance = performer.body * places_of(way.pose, performer.animation.skeleton);
-  body.capsule = trunk_at(anim::belly_of(way.pose, performer.animation.skeleton), performer.body, motion.position, motion.facing);
+  body.capsule = trunk_at(anim::belly_of(way.pose, performer.animation.skeleton), performer.body, posed_at, motion.facing);
   motion.body_facing = body.trunk;
   body.trunk = math::wrapped_degrees(motion.facing + anim::trunk_way(way.pose));
 }
@@ -310,18 +325,16 @@ float seconds_played(const PlayerBody& body, int32_t clip, const Performer& perf
 
 int32_t frames_played(const PlayerBody& body, int32_t clip, const Performer& performer) { return static_cast<int32_t>(performer.rate * seconds_played(body, clip, performer) + 0.5f); }
 
-// shortcut: the original turns the clip's way from the joint to the ball with the joint, half of which is still open; here it ends halfway between the joint and the ball's
-// place in the clip, and at that place for other parts than feet and hands. Matters when he is not quite in the clip's pose.
-bool foot_meets_ball(const PlayerMovement& motion, const Stance& stance, const Vec3& ball, const Performer& performer) {
+// shortcut: a knee counts as being where the ball is in the clip; one tackle (clip 4168) meets it so, all others and the slides with a foot. Upgrade: the turn of the shin.
+bool foot_meets_ball(const PlayerMovement& motion, const FootLeads& feet, const Vec3& ball, const Performer& performer) {
   constexpr float kNearSquared = 0.047250528f;
   const auto touches = performer.animation.info.touches.of(motion.clip);
   if (touches.empty()) return false;
-  const float before = motion.facing - touches[0].body_angle * (motion.mirrored ? -1.0f : 1.0f);
-  Vec3 meets = motion.position + math::turned(ball_from_body(performer.animation, motion.clip, motion.mirrored, 0, performer.body), before);
   const int32_t part = motion.mirrored ? anim::mirrored_part(touches[0].part) : touches[0].part;
-  if (const Vec3* joint = part == 3 ? &stance.left_foot : part == 6 ? &stance.right_foot : part == 14 ? &stance.left_hand : part == 18 ? &stance.right_hand : nullptr)
-    meets = 0.5f * (meets + motion.position + math::turned(*joint, motion.facing));
-  const Vec3 off = ball - meets;
+  const bool foot = part == 3 || part == 6;
+  const float before = motion.facing - touches[0].body_angle * (motion.mirrored ? -1.0f : 1.0f);
+  const Vec3 off = ball - motion.position - (foot ? math::turned(feet.legs[part == 3 ? 0 : 1].strikes, motion.facing)
+                                                  : math::turned(ball_from_body(performer.animation, motion.clip, motion.mirrored, 0, performer.size), before));
   return off.x * off.x + off.y * off.y + off.z * off.z < kNearSquared;
 }
 

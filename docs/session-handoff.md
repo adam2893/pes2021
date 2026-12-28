@@ -94,7 +94,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Session 149 (after session 148): **`ui-study`** (active; documents and names only, not merged) in `.claude/worktrees/s2-morale` since 2026-12-28, from master dd9eda71. `md1-view` was there before and is merged (2026-12-28).
+- Session 149 (after session 148): **`ui-study`** (active; documents and names only, not merged) in `.claude/worktrees/s2-morale` since 2026-12-28, from master dd9eda71.
+- Session 149 (after session 148): `md1-view`, before in the same worktree, is merged into master (2026-12-28).
 - Beside session 148 and session 149: worktree `.claude/worktrees/match-engine` belongs to the match-engine session (branch `worktree-match-engine`, slice B, merged 2026-12-28; `worktree-me-slice-c` is slice C in work). Leave it to that session.
 - Session 149 (after session 148): **`md1`** is contained in `md1-view` (7a020b9d). `s2-gate-receipts` (gate receipts and closing of S2) is merged (2026-12-27); `s2-playtest-fixes` (merged 2026-12-27) in `.claude/worktrees/s2-structure`.
 - Session 149 (after session 148): branch **`s2-powf`** (S1-A4 and package C part 1) in worktree `.claude/worktrees/winter-order`; `s2-structure2` (package C part 2) in `.claude/worktrees/s2-structure`, both merged; `s2-morale2` (package E, merged 2026-12-27) in `.claude/worktrees/s2-morale` (both worktrees created 2026-12-27, each with a build folder). `s2-build`, `s2-structure`, `s2-program`, `s2-saves` and `s1-close` are merged; `s2-approx` and the older `s2-morale` are contained in `s2-morale2`.

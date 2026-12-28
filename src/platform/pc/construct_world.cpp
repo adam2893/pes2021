@@ -380,7 +380,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
                         "player.contract_year", "player.contract_month", "player.joined"})
     stand.erase(f);
   for (const auto& f : bt.provisional) stand.insert(f);
-  for (const char* f : {"team.roster", "team.pos", "team.slots", "team.captain"}) stand.erase(f);
+  for (const char* f : {"team.roster", "team.pos", "team.tactics", "team.takers", "team.slots", "team.captain"}) stand.erase(f);
   if (tables.development.growth.loaded && tables.development.regen.complete()) for (const char* f : {"player.growth", "player.age_adj"}) stand.erase(f);
   if (tables.transfers.search.loaded && tables.transfers.renew.loaded) for (const char* f : {"player.f14a", "player.f148"}) stand.erase(f);  // load bit 3, loan flag, listing bits
   if (dev_tables.complete())  // the development-phase pass (K8)

@@ -1,6 +1,6 @@
 # MD1: a match day through the interface and back (approved)
 
-**State, 27 December 2026:** parts 1 to 5 are built, criteria 1 to 3 are tested on branch `md1` (`FINDINGS.md`, "MD1: what a played match does to a career"), and **criterion 4, the play test, is passed** (user, `docs/playtests.md`; its one fault, an injured starter, is repaired). References: ag10, fd11, ia2ag10 and **mp5**. Part 6 is joined (branch `md1-view`), and the full pass s154a on it is green (28 December 2026). **Still open:** the user's test of the view, then the user's word for merges and closing. "How it is today" below describes the state before MD1.
+**Closed on 28 December 2026 with the user's approval**; what that covers and what stays open: section "Closing" at the end. References: ag10, fd11, ia2ag10 and **mp5**. "How it is today" below describes the state before MD1.
 
 **Approved by the user on 27 December 2026, with the additions marked "approval".** The stage begins only after S2 is formally closed, which includes the user's play test of package B (guide 18.2a, 18.15). Career side only; the match-engine session estimates its share when its slice B closes. Interface: `docs/ml-me-interface.md`.
 
@@ -93,3 +93,32 @@ Included, with a condition: at most one hour, and only if the original's rule fo
 | the window on the match engine | what the match engine can do by then, a demonstration | nothing |
 
 The program says each time which of them the user sees.
+
+## Closing (28 December 2026)
+
+**What the closing means (user):** acceptance of the interface between career and match and of its present integration. It is **not** acceptance of a complete or faithful simulation of a match.
+
+| Criterion | Result |
+|---|---|
+| 1 Automated correctness | full pass s155a on 15203987, the merged content: 224 of 224 tests, 0 skipped; all ten careers equal to ag10, fd11, ia2ag10 and mp5, also saved and reloaded |
+| 2 Fidelity | 29 recorded matches of the original go in as reports; the next day agrees as well as before or better (`FINDINGS.md`, "MD1: what a played match does to a career") |
+| 3 Integration | league match, cup tie with extra time and penalties, national team and a final, each through the interface |
+| 4 Play | seven tasks passed on 27 December; the test view accepted on 28 December after a repair (`docs/playtests.md`) |
+
+**Stays open and tracked** (`docs/s1b-obligations.md`):
+
+- **PH-1:** a stand-in decides the manager's match. The match engine must replace it (slice E).
+- **S1b-M2, S1b-M3:** in simulated careers players miss the training progress of a match, and an injured player can start. Known fidelity defects, not accepted approximations; the next migration of the reference careers must repair both.
+- **RV-7:** which rules of MD1 the recordings confirm and which are known from the code only.
+- **ME-P1:** whether the single players feel like themselves is not assessed. It needs animations and the play around them.
+
+**Inputs of the full pass** (`src/tools/same_inputs.py`; equal before and after the pass and in the merged content). One digest over the list of every file with its own hash for each group (the first two SHA-256, the others the tool's own); the lists are kept privately as `s155a.before.json` and `s155a.after.json`:
+
+| Group | Files | Digest |
+|---|---|---|
+| program and tests, with the two digests below | 1,594 | `8db3948e6249f2db9929010cb3fbb02d7eb49fadded6db32a57362bc92a3c610` |
+| name records | 247 | `8ca520b1e980ef1720bc0599069cf87085cc8cf165583373245a6025af1323cd` |
+| captures | 8,653 | `af72df29074108d1540115824ec77c0176df8eca9a52dac34da33030784cb72a` |
+| files of the installed game | 54 | `3cdd80e30268f13303aca68fbb951c1f9d517b0f2f53c4532a4257770330f0fa` |
+
+**Merge:** the commit and the checks after it are recorded here by the commit that follows the merge.

@@ -26,6 +26,7 @@
 #include "match/contact_reach.h"
 #include "match/stagger_end.h"
 #include "match/stagger_start.h"
+#include "match/duel_start.h"
 #include "match/tackle_choice.h"
 #include "match/tackle_touch.h"
 #include "match/through_pass.h"
@@ -1175,6 +1176,80 @@ void run_tackle(Blocks b) {
     Memory(b[1], true)(at, r);
   }
 }
+DuelBody next_duel_body(Packed& in) {
+  DuelBody b;
+  for (int32_t* v : {&b.player, &b.action, &b.duel_step, &b.kind, &b.work, &b.clip, &b.frame, &b.touch, &b.gait, &b.ball_use, &b.asked, &b.wants, &b.closed_frames, &b.contact, &b.close_frames, &b.physical_contact}) *v = in.next<int32_t>();
+  for (bool* v : {&b.upright, &b.chest_up, &b.falls, &b.nearest, &b.first_at_ball, &b.mirrored}) *v = in.next<int32_t>() != 0;
+  for (float* v : {&b.facing, &b.body_facing, &b.moves, &b.ball_way, &b.ball_distance, &b.way}) *v = in.next<float>();
+  for (Vec3* v : {&b.place, &b.step, &b.right_foot, &b.left_foot, &b.hand, &b.other_hand, &b.belly, &b.target}) *v = in.next<Vec3>();
+  return b;
+}
+// A made-up duel: the two, the ball's path and the opponents around.
+struct MadeUpDuel {
+  BallPath ball;
+  DuelConstants constants;
+  std::array<DuelBody, 11> others;
+  DuelSituation s{.ball = ball, .constants = constants};
+  explicit MadeUpDuel(Packed& in) {
+    for (bool& v : constants.by_itself) v = in.next<int32_t>() != 0;
+    constants.touches = 1;
+    s.wanted = in.next<Vec3>();
+    s.own = next_duel_body(in), s.other = next_duel_body(in);
+    for (DuelBody& o : others) o.player = in.next<int32_t>(), o.ball_way = in.next<float>(), o.place = in.next<Vec3>(), o.step = in.next<Vec3>();
+    s.others = others;
+    s.owner = in.next<int32_t>(), s.last_touch = in.next<int32_t>(), s.pressed = in.next<int32_t>() != 0, s.hurries = in.next<int32_t>() != 0;
+    s.since_duel = in.next<int32_t>(), s.body = in.next<float>();
+    s.rate = in.next<float>(), s.half_length = in.next<float>(), s.half_width = in.next<float>(), s.half_goal = in.next<float>();
+    ball.velocity = in.next<Vec3>(), ball.drops.frames[0] = in.next<int32_t>(), ball.drops.position[0] = in.next<Vec3>();
+    for (BallPoint& p : ball.points) p.position = in.next<Vec3>();
+  }
+};
+void run_duel_start(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += 8) {
+    const MadeUpDuel duel(in);
+    int32_t way = 0;
+    auto step = static_cast<int32_t>(first_duel_step(duel.s, way));
+    Memory(b[1], true)(at, step), Memory(b[1], true)(at + 4, way);
+  }
+}
+struct DuelMoveResult { int32_t step, clip, mirrored; float fade; int32_t flag; uint32_t random; Vec3 place; };
+// which: 0 leaning in at the beginning, 1 while he does it, 2 getting between or shielding in this step.
+void run_duel_move(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(DuelMoveResult)) {
+    const auto which = in.next<int32_t>(), step = in.next<int32_t>(), frames = in.next<int32_t>();
+    MatchRandom random{in.next<uint32_t>()};
+    const MadeUpDuel duel(in);
+    bool flag = false;
+    Vec3 place;
+    DuelMove move;
+    if (which < 2) {
+      place = leaning_place(duel.s, flag);
+      move = leaning_move(duel.s, place, which == 0, random);
+    } else {
+      bool there = false;
+      place = step == 6 ? place_between(duel.s, frames, there) : place_shielding(duel.s, frames, there);
+      move = shielding_move(duel.s, animation(), place, static_cast<DuelStep>(step), flag);
+    }
+    DuelMoveResult r{static_cast<int32_t>(move.step), move.clip, move.mirrored, move.fade, flag, random.state, place};
+    Memory(b[1], true)(at, r);
+  }
+}
+struct DuelBegins { int32_t step, way, clip, mirrored; float speed, fade; uint32_t random; };
+void run_duel_begin(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(DuelBegins)) {
+    const auto destination = in.next<Vec3>();
+    MatchRandom random{in.next<uint32_t>()};
+    const MadeUpDuel duel(in);
+    int32_t way = 0;
+    first_duel_step(duel.s, way);
+    const DuelMove move = begin_duel(duel.s, destination, animation(), random);
+    DuelBegins r{static_cast<int32_t>(move.step), way, move.clip, move.mirrored, move.play_speed, move.fade, random.state};
+    Memory(b[1], true)(at, r);
+  }
+}
 void run_tackle_touch(Blocks b) {
   Packed in(b[0]);
   const PitchMeasures pitch = pitch_measures(b[2]);
@@ -1434,6 +1509,9 @@ const std::map<std::string, Entry> kFunctions{
     {"judge", {3, run_judge}},
     {"tackle", {3, run_tackle}},
     {"tackle_touch", {3, run_tackle_touch}},
+    {"duel_start", {2, run_duel_start}},
+    {"duel_move", {2, run_duel_move}},
+    {"duel_begin", {2, run_duel_begin}},
     {"reach", {2, run_reach}},
     {"balance", {2, run_balance}},
     {"stagger", {2, run_stagger}},

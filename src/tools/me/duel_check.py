@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""A duel (duel_start.h) against the original's functions, with two made-up players, a ball and opponents inside a frame of a match: who begins one and
+how (start), the places and clips of leaning in and of getting between (move), and the whole beginning (begin). Research tool.
+
+usage: duel_check.py start|move|begin <library> <exe> <image> <ucrtbase.img> <cases> <seed> [store=<file>]
+"""
+from __future__ import annotations
+
+import collections
+import math
+import random
+import struct
+import sys
+
+from unicorn.x86_const import UC_X86_REG_XMM2
+
+from command_check import MatchFrames, compare, into_a_frame, pesemu
+from contact_check import ABILITY, Bodies
+from match_frames import PLAYERS
+from move_check import GENERATOR
+
+FIRST_STEP, EXPECTED_STEP, SECTION = 0x140776BF0, 0x140A6C6D0, 0x141E5CA20
+BEGIN, START_CLIP, FORGET = 0x140780870, 0x1406F0F70, 0x1406EBC10
+LEANING_PLACE, LEANS_AT_FIRST, LEANS_ON = 0x1407780D0, 0x140777B60, 0x140777E00
+BETWEEN, SHIELDING, CLIP_BETWEEN = 0x140776570, 0x140777740, 0x140776E10
+BODY = '16i6i6f24f'
+COMMON = '5i3f' + 2 * BODY + 11 * 'if6f' + '5if4f3fi3f750f'
+MISSES, SINCE, STEP, SHIELDS, MIRRORED, SIZE, CLIP = 9316, 10262, 9308, 9312, 9330, 15128, 2784   # of the player's action object
+f32 = lambda v: struct.unpack('<f', struct.pack('<f', v))[0]
+three = lambda *v: tuple(map(f32, v))
+around = lambda p, way, far: three(p[0] + math.sin(math.radians(way)) * far, 0, p[2] + math.cos(math.radians(way)) * far)
+heading = lambda a, b: math.degrees(math.atan2(b[0] - a[0], b[2] - a[2])) % 360
+
+
+def path(r: random.Random, start: tuple, way: float, kmh: float, height: float, rate: float) -> list[tuple]:
+    """a ball that slows down on the ground or comes down from a height"""
+    x, y, z = start[0], height, start[2]
+    out, fall, metres = [], r.uniform(-0.05, 0.1) if height > 0.3 else 0.0, kmh / 3.6 / rate
+    for _ in range(250):
+        out.append(three(x, y, z))
+        x, z, metres = x + math.sin(math.radians(way)) * metres, z + math.cos(math.radians(way)) * metres, metres * 0.992
+        if height > 0.3:
+            fall -= 9.81 / rate / rate
+            y += fall
+            if y < 0.11: y, fall = 0.11, -fall * 0.5
+    return out
+
+
+def main() -> None:
+    mode, library, exe, image, crt, count, seed = sys.argv[1:8]
+    store = next((x[6:] for x in sys.argv if x.startswith('store=')), None)
+    m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
+    into_a_frame(m)
+    pesemu.STACK_SIZE //= 2                      # the calls start further down than the frame's own
+    bodies, frames, seen = Bodies(m, r), [], collections.Counter()
+    put, pick, rate, registry = bodies.put, r.choice, bodies.rate, bodies.registry
+    world = bodies.shared                        # what the function is given first: the match as a player sees it
+    lists, ball, info = m.pointer(world + 24), m.pointer(registry + 64), m.pointer(registry + 624)
+    pitch = struct.unpack('<6f', m.read(m.pointer(registry + 10920), 24))
+    switches = m.call(SECTION, m.pointer(0x1437F4808), 192).rax + 85
+    touch = m.pointer(world + 224) + 1574552
+    ids = [struct.pack('<Q', m.call(0x140A62FE0, world, p).rax) for p in range(22)]
+    target, out, vector, place_at = (m.synthetic(name, 64) for name in ('target', 'answers', 'vector', 'place'))
+    order, asks, holds = m.synthetic('order', 2048), m.synthetic('asks', 8), m.synthetic('duel', 64)
+    for at, size in ((target, 64), (out, 64), (vector, 64), (place_at, 64), (order, 2048), (holds, 64)): m.define(at, bytes(size), 'made up', 'made up')
+    m.define(asks, struct.pack('<Q', order), 'made up', 'made up')
+
+    def call(function: int, *arguments: int) -> int:
+        done = m.call(function, *arguments)
+        if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        return done.rax
+
+    whole = lambda at: struct.unpack('<i', m.read(at, 4))[0]
+    put(info + 4460, 'i', 1)
+    played = [0]                                 # frames of the clip he is in
+    m.replace(0x1406E6960, lambda e: m.reg('rax', played[0]))
+    started = [b'']                              # the clip that begins: number, mirrored, speed, fade
+    if mode == 'begin': m.replace(START_CLIP, lambda e: started.__setitem__(0, struct.pack('<2i', m.reg('rdx') & 0xFFFF, m.reg('r9') & 0xFF) + m.read(m.reg('rsp') + 0x28, 4) + m.read(m.reg('rsp') + 0x30, 4))), m.replace(FORGET, lambda e: None)
+    m.mu.ctl_flush_tb()
+
+    for _ in range(int(count)):
+        which = r.choice((0, 1, 2, 2, 2)) if mode == 'move' else 0 if mode == 'begin' else None
+        a = r.randrange(1, 11) + pick((0, 11))
+        b = r.randrange(1, 11) + (0 if a > 10 else 11)
+        facing, first = r.uniform(0, 360), three(r.uniform(-45, 45), 0, r.uniform(-28, 28))
+        scene = pick(('any', 'shields', 'between', 'high', 'beside'))
+        apart = around(first, facing + pick((0, 180, 180, r.uniform(-180, 180))) + r.uniform(-40, 40), pick((r.uniform(0.3, 1), r.uniform(0.5, 2.5))))
+        rolls, kmh = (facing + pick((0, 180, 180, r.uniform(-180, 180))) + r.uniform(-30, 30)) % 360, pick((0, r.uniform(0, 12), r.uniform(8, 45), r.uniform(20, 90)))
+        begins = around(pick((first, apart)), pick((facing, rolls + 180, r.uniform(0, 360))) + r.uniform(-30, 30), pick((r.uniform(0.2, 1.5), r.uniform(0.5, 5), kmh / 3.6 * r.uniform(0.2, 2))))
+        if scene == 'shields': rolls, kmh, begins = (facing + r.uniform(-60, 60)) % 360, r.uniform(1, 14), around(first, facing + r.uniform(-90, 90), r.uniform(0.2, 1.6))
+        if scene == 'between': rolls, kmh = (facing + 180 + r.uniform(-30, 30)) % 360, r.uniform(9, 46)
+        if scene == 'between': begins = around(first, rolls + 180 + r.uniform(-15, 15), kmh / 3.6 * r.uniform(0.2, 0.8))
+        if scene in ('shields', 'between') and r.random() < 0.8: apart = around(first, heading(first, begins) + 180 + r.uniform(-80, 80), r.uniform(0.4, 1.6))
+        if scene == 'between' and r.random() < 0.5: rolls = (rolls + 180) % 360
+        points = path(r, begins, rolls, kmh, r.uniform(1.5, 6) if scene == 'high' else pick((0.11, 0.11, 0.11, r.uniform(1, 5))), rate)
+        velocity = three(*((q - p) * rate for p, q in zip(points[0], points[1])))
+        for n, p in enumerate(points): put(ball + 136 + 40 * n, '3f', *p)
+        lands = pick((0, 0, r.randrange(1, 90)))
+        drop = points[lands]
+        put(ball + 10568, '3f', *velocity), put(ball + 116, 'i', lands), put(ball + 80, '3f', *drop)
+        owner = pick((a, a, b, b, b, 255, 255))
+        put(bodies.holder, 'i', owner)
+        by = pick((a, b))
+        put(touch, 'i', 6), m.write(touch + 4, ids[by])
+        on = [int(r.random() < 0.85) for _ in range(5)]
+        put(switches, '5B', *on)
+
+        given, near = b'', [pick((a, b, 255)), pick((a, b, 255))]
+        for team, player in zip(bodies.teams, near): put(team + 120, 'i', player)
+        others = r.sample([p for p in range(22) if (p < 11) != (a < 11) and p != b], 10)
+        others.insert(0, b)                      # the nearest one is his opponent
+        for p, place in ((a, first), (b, apart)):
+            of = lambda table: m.pointer(registry + table + 40 * p)
+            his, act, live = of(40 * 0xBF), of(6600), of(40 * 0xF3)
+            action = pick((2, 3, 3, 3, 4, 7, 7, 8, 9, 13, 13, 72)) if p == a else pick((2, 3, 4, 4, 4, 5, 7, 7, 8, 10, 13, 15, 16, 72, 72, 72))
+            if r.random() < 0.02: action = r.randrange(94)
+            if which in (0, 1) and p == b and action in (16, 17): action = 15      # nobody leans on a man on the ground: the original takes the next one
+            step_no, kind, work = pick((1, 4, 5, 6, 6, 7, 11, 12, 13, 13, 15, 16)), pick((0, 0, 1, 3, 5, 7, 8)), pick((0, 2, 5, 5, 5, 5, 17, 37, 43, 52))
+            if scene == 'shields' and p == a: action = pick((4, 4, 7, 7, 72))
+            if scene in ('between', 'high'): work = pick((5, 5, 5, 2))
+            if scene == 'between': action = pick((3, 3, 3, 2, 7))
+            frame = r.randrange(30)
+            meets, clip = pick((0, max(0, frame + r.randint(-9, 20)))), pick((r.randrange(1, 4389), 1219))
+            gait, use, asked, wants, since = pick((0, 1, 1, 2, 3, 5)), pick((0, 1, 2, 5, 13, 13)), pick((3, 8, 72)), pick((0, 3, 72)), r.randrange(0, 20)
+            closed = min(255, since + pick((0, r.randrange(26), r.randrange(60))))
+            if scene == 'shields': closed = min(closed, since + r.randrange(28))
+            upright, falls, size = r.random() < 0.96, r.random() < 0.03, r.uniform(0.9, 1.1)
+            chest, near_way = r.random() < 0.97, scene in ('high', 'between', 'shields') and r.random() < 0.8
+            faces = f32((facing + r.uniform(-1, 1) * (70 if near_way else pick((5, 60, 100, 180))) if p == b else facing) % 360)
+            turned = f32((faces + r.uniform(-1, 1) * pick((5, 40))) % 360)
+            goes, speed = (faces + pick((0, 0, 180, r.uniform(-180, 180))) + r.uniform(-20, 20)) % 360, pick((0, r.uniform(0, 8), r.uniform(0, 8 if near_way else 26))) / 3.6 / rate
+            step, moves = three(math.sin(math.radians(goes)) * speed, 0, math.cos(math.radians(goes)) * speed), three(*(lambda w: (math.sin(w), 0, math.cos(w)))(math.radians(pick((goes, faces, faces + 180)) + r.uniform(-20, 20))))
+            wanted = around(place, pick((faces, heading(place, begins), r.uniform(0, 360))) + r.uniform(-30, 30), pick((r.uniform(0, 1), r.uniform(0, 4), r.uniform(2, 9))))
+            limbs = [three(place[0] + r.uniform(-0.5, 0.5), r.uniform(0, 1.2), place[2] + r.uniform(-0.5, 0.5)) for _ in 'rlhH'] + [three(place[0] + r.uniform(-0.1, 0.1), size * (0.6 if chest else 0.4), place[2] + r.uniform(-0.1, 0.1))]
+            contact = pick((255, a + b - p))
+            if p == a: own_target = wanted
+            put(his + 1364, 'f', faces), put(his + 1368, 'f', turned), put(his + 1372, '3f', *place), put(his + 1396, '3f', *step), put(his + 1488, 'i', work), put(his + 1552, 'i', contact)
+            put(his + 1600, '3f', *moves), put(his + 1633, 'B', upright), put(his + 4, 'i', 0), put(his + 8, '3f', *wanted), put(his + 1456, 'i', 0), put(his + 1612, '3f', 0, 0, 0)
+            put(act + 1, 'B', action), put(act + 3, 'B', wants), put(act + 8, 'Q', 0x2000 * falls), put(act + 24, '3H', clip, frame, meets), put(act + 44, 'B', since), put(act + 46, 'B', closed)
+            put(act + 48, 'B', step_no), put(act + 60, 'B', use), put(act + 64, 'B', gait), put(act + 68, 'B', kind), put(act + 88, 'f', size)
+            put(act + 196, '3f', 0, size * 1.6, 0)
+            for at, limb in zip((160, 148, 184, 172, 112), limbs): put(act + at, '3f', *limb)
+            put(live + 20, 'i', asked), put(live + 0x70 + 40, 'B', r.randint(40, 99))
+            object_, mirrored = m.pointer(m.pointer(PLAYERS + 8 * p) + 2008), r.random() < 0.5
+            put(object_ + 8, '3f', *place), put(object_ + 20, '3f', *(q - v for q, v in zip(place, step))), put(object_ + 32, 'f', faces), put(object_ + 40, 'f', turned)
+            put(object_ + CLIP, 'H', clip), put(object_ + STEP, 'B', step_no if action == 72 else 0), put(object_ + MIRRORED, 'B', mirrored)
+            strong = m.call(ABILITY, object_, 40).rax & 0xFF
+            if p == a: object_a, played[0], action_a = object_, frame, action
+            # the lists the decisions keep: how far from the ball, which way it is, and who is nearest
+            far = f32(r.uniform(0, 30))
+            rank = r.randrange(1, 5)
+            nearest = r.random() < 0.5
+            put(lists + 149438 + p, 'B', rank), put(lists + 149264 + 8 * (11 * (p > 10) + rank), 'f', far), put(lists + 149260 + 88 * (p > 10), 'i', p if nearest else 99)
+            to_ball = f32((heading(place, begins) + r.uniform(-1, 1) * pick((0, 30))) % 360)
+            if scene == 'between' and r.random() < 0.8: to_ball = f32((rolls + r.uniform(-50, 50)) % 360)
+            put(lists + 149460 + 4 * p, 'f', to_ball)
+            put(lists + 141524 + 88 * p + 4 * (a + b - p) + 5800, 'f', heading(place, apart if p == a else first))
+            m.mu.reg_write(UC_X86_REG_XMM2, struct.unpack('<I', struct.pack('<f', f32(0.6944444) / rate))[0])
+            m.call(EXPECTED_STEP, his, vector)
+            way = heading((0, 0, 0), struct.unpack('<3f', m.read(vector, 12)))
+            moving = math.degrees(math.atan2(moves[0], moves[2])) % 360
+            given += struct.pack('<16i', p, action, step_no, kind, work, clip, frame, meets, gait, use, asked, wants, closed - since, contact, closed, strong)
+            given += struct.pack('<6i6f', upright, chest, falls or action in (15, 16, 17), nearest, near[p > 10] == p, mirrored, faces, turned, moving, to_ball, far, way) + b''.join(struct.pack('<3f', *v) for v in (place, step, *limbs, wanted))
+        wanted, destination = (own_target if r.random() < 0.4 else around(first, pick((heading(first, begins), heading(first, apart), r.uniform(0, 360))) + r.uniform(-40, 40), pick((r.uniform(0, 1), r.uniform(0, 4), r.uniform(2, 9)))) for _ in 'wd')
+        put(target, '3f', *wanted)
+        for n, q in enumerate(others):
+            put(lists + 142924 + 200 * a + 8 * ((11 if a < 11 else 0) + n), 'if', q, n * 1.0)
+            if q == b:
+                given += struct.pack('<if6f', b, to_ball, *apart, *step)
+                continue
+            his, stands, runs, turns = m.pointer(registry + 40 * 0xBF + 40 * q), around(begins, r.uniform(0, 360), r.uniform(1, 8) if r.random() < 0.05 else r.uniform(8, 40)), three(r.uniform(-0.1, 0.1), 0, r.uniform(-0.1, 0.1)), f32(r.uniform(0, 360))
+            put(his + 1372, '3f', *stands), put(his + 1396, '3f', *runs), put(lists + 149460 + 4 * q, 'f', turns)
+            given += struct.pack('<if6f', q, turns, *stands, *runs)
+        pressed, hurries, since_duel, size = r.random() < 0.3, r.random() < 0.08, pick((r.randrange(54), r.randrange(256))), f32(r.uniform(0.86, 1.13))
+        put(object_a + SINCE, 'B', since_duel), put(object_a + SIZE, 'f', size), put(object_a + SHIELDS, 'I', 0x10000000 * pressed)
+        given = struct.pack('<5i3f', *on, *wanted) + given + struct.pack('<5i5f', owner, by, pressed, hurries, since_duel, size, rate, pitch[0], pitch[1], pitch[5]) + struct.pack('<3fi3f', *velocity, lands, *drop) + b''.join(struct.pack('<3f', *p) for p in points)
+        put(out, '4if', -1, 0, 0, 0, 0)
+        if mode == 'begin':
+            seed_now = r.randrange(2**31)
+            given = struct.pack('<3fI', *destination, seed_now) + given
+            put(object_a + GENERATOR, 'I', seed_now), put(object_a + STEP, 'B', 0)
+            put(order + 32, '3f', *destination), put(order + 60, '3f', *wanted), put(order + 92, 'i', 4 if hurries else pick((0, 1, 2, 3))), put(order + 1848, 'B', 0x40 * pressed)
+            put(holds + 8, 'i', 0), call(BEGIN, holds, object_a, asks)
+            step, way = m.read(object_a + STEP, 1)[0], whole(holds + 8)
+            answer = struct.pack('<2i', step, way) + started[0] + m.read(object_a + GENERATOR, 4)
+            if step == 16: continue              # none begins
+            seen[step, *struct.unpack('<2i', started[0][:8])] += 1
+        elif mode == 'start':
+            answer = struct.pack('<2i', call(FIRST_STEP, world, a, target, int(pressed), int(hurries), out) & 0xFF, whole(out))
+            seen[struct.unpack('<2i', answer)] += 1
+        else:
+            seed_now = r.randrange(2**31)
+            step, frames_on = (0, 0) if which < 2 else pick(((6, 21), (11, 7), (12, 7), (12, 21)))
+            given = struct.pack('<3iI', which, step, frames_on, seed_now) + given
+            put(object_a + GENERATOR, 'I', seed_now), put(object_a + MISSES, 'i', 0), put(place_at, '3f', *wanted)
+            if which < 2:
+                call(LEANING_PLACE, place_at, object_a, target, out + 12)
+                flag = m.read(out + 12, 1)[0]
+                call((LEANS_AT_FIRST, LEANS_ON)[which], object_a, place_at, *((target,) if which == 0 else ()), out, out + 4, out + 8)
+            else:
+                call(BETWEEN if step == 6 else SHIELDING, place_at, world, a, b, *((target,) if step == 6 else ()), frames_on, out + 12)
+                put(out + 8, 'i', step)
+                call(CLIP_BETWEEN, object_a, target, place_at, out, out + 4, out + 8, out + 16)
+                flag = whole(object_a + MISSES)
+            clip, new_step = whole(out), whole(out + 8)
+            fade = m.read(out + 16, 4) if which == 2 else struct.pack('<f', 0.2)
+            if clip == -1: new_step, fade = 16, struct.pack('<f', 0.2)
+            answer = struct.pack('<3i', new_step, clip, m.read(out + 4, 1)[0]) + fade + struct.pack('<i', flag) + m.read(object_a + GENERATOR, 4) + m.read(place_at, 12)
+            seen[which, step, new_step, clip] += 1
+        frames.append((given, answer))
+    print(dict(sorted(seen.items())))
+    if mode == 'start': return compare(library, 'duel_start', [frames], '<' + COMMON, '<2i', store)
+    if mode == 'begin': return compare(library, 'duel_begin', [frames], '<3fI' + COMMON, '<4i2fI', store)
+    return compare(library, 'duel_move', [frames], '<3iI' + COMMON, '<3ifiI3f', store)
+
+
+if __name__ == '__main__': main()

@@ -88,6 +88,8 @@ add_library(pes_game STATIC
   src/game/match/stagger_end.cpp
   src/game/match/stagger_start.cpp
   src/game/match/tackle_choice.cpp
+  src/game/match/duel_move.cpp
+  src/game/match/duel_start.cpp
   src/game/match/tackle_touch.cpp
   src/game/match/through_pass.cpp
   src/game/match/trap.cpp

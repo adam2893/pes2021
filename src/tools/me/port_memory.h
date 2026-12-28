@@ -1,0 +1,97 @@
+// Reads and writes the original game's structures for the ports. Tools only.
+#pragma once
+#include <cstdint>
+#include <cstring>
+#include <span>
+#include <stdexcept>
+#include <type_traits>
+
+#include "match/ball_path.h"
+#include "match/kick_choice.h"
+#include "match/kick_command.h"
+#include "match/kick_situation.h"
+#include "match/kick_solver.h"
+#include "match/pitch_measures.h"
+#include "match/pitch_view.h"
+#include "match_port.h"
+
+// One description of a structure of the original serves both directions.
+class Memory {
+ public:
+  Memory(const PortBlock& block, bool store, size_t base = 0) : block_(block), store_(store), base_(base) {}
+  Memory at(size_t offset) const { return {block_, store_, base_ + offset}; }
+  bool stores() const { return store_; }
+
+  template <typename T>
+  void operator()(size_t offset, T& value) const {
+    static_assert(std::is_trivially_copyable_v<T>);
+    if (base_ + offset + sizeof value > block_.size) throw std::runtime_error("block too small");
+    if (store_) std::memcpy(block_.data + base_ + offset, &value, sizeof value);
+    else std::memcpy(&value, block_.data + base_ + offset, sizeof value);
+  }
+  // A value that the original keeps in another integer type.
+  template <typename Original, typename T>
+  void as(size_t offset, T& value) const {
+    Original o = static_cast<Original>(value);
+    (*this)(offset, o);
+    if (!store_) value = static_cast<T>(o);
+  }
+  void bit(size_t offset, int number, bool& value) const {
+    uint32_t all = 0;
+    at(0).read(offset, all);
+    if (store_) (*this)(offset, all = (all & ~(1u << number)) | static_cast<uint32_t>(value) << number);
+    else value = (all >> number & 1) != 0;
+  }
+  template <typename T>
+  void read(size_t offset, T& value) const { Memory(block_, false, base_)(offset, value); }
+
+ private:
+  PortBlock block_;
+  bool store_;
+  size_t base_;
+};
+
+void kick_record(const Memory& m, pes::match::KickRecord& r);
+void kick_command(const Memory& c, pes::match::KickCommand& command);
+void ball(const Memory& m, pes::match::Ball& b);
+void ball_path(const Memory& m, pes::match::BallPath& p);
+pes::match::PitchMeasures pitch_measures(const PortBlock& b);
+pes::match::KickTuning kick_tuning(const PortBlock& block);
+
+// Values packed one after the other by the tool that calls the port.
+class Packed {
+ public:
+  explicit Packed(const PortBlock& block) : memory_(block, false), size_(block.size) {}
+  size_t left() const { return size_ - at_; }
+  template <typename T>
+  T next() {
+    T value{};
+    memory_(at_, value);
+    at_ += sizeof(T);
+    return value;
+  }
+
+ private:
+  Memory memory_;
+  size_t size_, at_ = 0;
+};
+
+// The movement ports (move_port.cpp).
+void run_move(std::span<const PortBlock> blocks);
+void run_move_frame(std::span<const PortBlock> blocks);
+void run_follow(std::span<const PortBlock> blocks);
+void run_dribble(std::span<const PortBlock> blocks);
+void run_kick_situation(std::span<const PortBlock> blocks);
+void run_kick_fit(std::span<const PortBlock> blocks);
+void run_kick_choice(std::span<const PortBlock> blocks);
+void run_kick_action(std::span<const PortBlock> blocks);
+void run_trap(std::span<const PortBlock> blocks);
+void run_trap_action(std::span<const PortBlock> blocks);
+void run_skill_action(std::span<const PortBlock> blocks);
+void run_trap_touch(std::span<const PortBlock> blocks);
+void run_trap_orders(std::span<const PortBlock> blocks);
+void run_skill(std::span<const PortBlock> blocks);
+// The kick a player is in or has behind him, out of the eight blocks of an open kick; with what the spin of the next one takes from outside.
+void present_kick(std::span<const PortBlock> blocks, pes::match::KickView& view);
+// The other players as port_check.py packs them.
+pes::match::PitchView pitch_view(const PortBlock& block);

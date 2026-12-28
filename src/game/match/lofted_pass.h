@@ -23,6 +23,7 @@ struct LoftedPassConstants {
   struct {
     float dist_min = 0, dist_max = 0, near = 0, far = 0;
   } high;
+  bool gauge_manual_test = false;
   float gauge_max = 0, gauge_min = 0, gauge_curve = 0;                        // metres for full and for the least power
   std::array<float, 4> manual_rate_max{}, manual_rate_strong{}, manual_rate_weak{};  // the gauge's share in the pass, by help level
   float manual_para_max_add = 0, manual_threshold = 0;

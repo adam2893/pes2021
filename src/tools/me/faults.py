@@ -9,7 +9,7 @@ usage (from the repository root): faults.py ball <cases.bin> <scratch directory>
                                   faults.py search|follow recorded <scratch directory>
                                   faults.py numbers:<source file> <calls.bin of port_check.py> <scratch directory> [<earlier output>]
 numbers: changes every number in the source, one at a time, and lists the changes that no recorded call notices. With an earlier output of the
-same source only the changes that it lists are tried again, on other calls.
+same source only the changes that it lists are tried again, on other calls. 'numbers:<source file>/every 7' tries every seventh.
 """
 from __future__ import annotations
 
@@ -365,7 +365,7 @@ AIM_FAULTS = [
 ]
 NET, FRAME = 'src/game/match/goal_net.cpp', 'src/game/match/ball_frame.cpp'
 WHOLE, SEARCH, MESH = 'src/game/match/match_frame.cpp', 'src/game/match/ball_collision.cpp', 'src/engine/formats/geom/geom.cpp'
-PORT_TEST = ('tests/game/match_port_test.cpp', 'src/tools/me/match_port.cpp', PATH, LAUNCH, KICK, CONTROL, CONTACTS, SET_PIECE, RANDOM, *OPEN_KICK, NET, FRAME, WHOLE, SEARCH, MESH, MOTION, DECODER, CRT, ANGLE)
+PORT_TEST = ('tests/game/match_port_test.cpp', 'src/tools/me/match_port.cpp', 'src/tools/me/move_port.cpp', 'src/platform/pc/exe_tables.cpp', PATH, LAUNCH, KICK, CONTROL, CONTACTS, SET_PIECE, RANDOM, *OPEN_KICK, NET, FRAME, WHOLE, SEARCH, MESH, MOTION, DECODER, CRT, ANGLE)
 FRAME_FAULTS = [
     ('none (must pass)', NET, '', ''),
     ('net of the other end not turned around', NET, '!(ball.position.x >= 0.0f)', 'false'),
@@ -452,7 +452,7 @@ WHOLE_FAULTS = [f for f in FOLLOW_FAULTS if 'obstacles' not in f[0]] + [
     ('rounded on its new place', WHOLE, 'around.play_step != kBallAtNewPlace && ', ''),
     ('rounded without the end of the frame', WHOLE, '  }\n}\n\n}  // namespace', '  } else ball.now.rotation = normalised(ball.now.rotation);\n}\n\n}  // namespace'),
 ]
-# suite: sources of the test, faults, start of the test's command line
+# suite: sources of the test (the rest comes from the built libraries), faults, start of the test's command line
 SUITES = {'ball': ((MOTION, DECODER, 'tests/game/ball_motion_replay_test.cpp', CRT), BALL_FAULTS, []),
           'path': (PORT_TEST, PATH_FAULTS, []),
           'launch': (PORT_TEST, LAUNCH_FAULTS, []),
@@ -467,7 +467,8 @@ SUITES = {'ball': ((MOTION, DECODER, 'tests/game/ball_motion_replay_test.cpp', C
           'choice': (PORT_TEST, CHOICE_FAULTS, []),
           'aim': (PORT_TEST, AIM_FAULTS, []),
           'math': ((CRT, ANGLE, 'src/tools/me/crt_check.cpp'), MATH_FAULTS, ['verify'])}
-COMPILE = ['c++', '-std=c++20', '-O2', '-ffp-contract=off', '-Isrc/engine']
+COMPILE = ['c++', '-std=c++20', '-O2', '-ffp-contract=off', '-Isrc/engine', '-Isrc/platform']
+LIBRARIES = ['build-opt/libpes_game.a', 'build-opt/libpes_engine.a', '-lz']  # what the changed sources do not hold themselves; build it before
 
 
 def compiled(source: str, to: str, include: str) -> str:
@@ -507,7 +508,7 @@ def run(suite: str, i: int, cases: str, scratch: str) -> tuple[str, bool, str]:
         if error := compiled(changed, changed + '.o', os.path.dirname(path)): return name, False, 'does not compile: ' + error
     exe = os.path.join(d, 'replay')
     whole = suite == 'follow'                           # the test is a script that loads the port
-    b = subprocess.run(['c++', *(['-shared'] if whole else []), *objects, '-o', exe], capture_output=True, text=True)
+    b = subprocess.run(['c++', *(['-shared'] if whole else []), *objects, *LIBRARIES, '-o', exe], capture_output=True, text=True)
     if b.returncode: return name, False, 'does not link: ' + b.stderr[:300]
     r = subprocess.run([*command, exe] if whole else [exe, *command, *cases.split(',')], capture_output=True, text=True, timeout=300)
     if whole: return name, (r.returncode == 0) == (i == 0) and r.returncode in (0, 1), ' '.join(' '.join(l.split()) for l in r.stdout.splitlines() if 'DIFFERENT' in l)
@@ -518,7 +519,10 @@ def run(suite: str, i: int, cases: str, scratch: str) -> tuple[str, bool, str]:
 
 def main() -> None:
     suite, cases, scratch = sys.argv[1:4]
-    if suite.startswith('numbers:'): SUITES[suite] = (PORT_TEST, number_faults(suite[8:]), [])
+    if suite.startswith('numbers:'):
+        source, _, nth = suite[8:].partition('/every ')
+        faults = number_faults(source)
+        SUITES[suite] = (PORT_TEST if source in PORT_TEST else (*PORT_TEST[:4], source), faults[:1] + faults[1::int(nth or 1)], [])
     sources, faults, _ = SUITES[suite]
     if len(sys.argv) > 4:
         again = {re.sub(r'\s+', '', l[4:])[:60] for l in open(sys.argv[4], encoding='utf-8') if l.startswith('BAD')}

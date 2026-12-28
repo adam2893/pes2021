@@ -62,10 +62,8 @@ const Quaternion* limb_rotation(const Contact& c, const std::array<Limbs, kPlaye
   return &bone;
 }
 
-// Where on the way from `from` to `to` (0 to 1) the ball is `reach` away from a line through `centre`: twice, or never.
-struct Crossing {
-  float first = kNever, second = kNever;
-};
+}  // namespace
+
 Crossing crossing(const Vec3& from, const Vec3& to, const Vec3& centre, float reach) {
   // The original leaves the height out of this length. For the bar that is wrong: only the way across the goal line counts.
   const float way = (from.z - to.z) * (from.z - to.z) + (from.x - to.x) * (from.x - to.x);
@@ -78,6 +76,8 @@ Crossing crossing(const Vec3& from, const Vec3& to, const Vec3& centre, float re
   const float root = std::sqrt(inside);
   return {(-b - root) / way, (root - b) / way};
 }
+
+namespace {
 
 struct Surface {
   Vec3 place, normal;

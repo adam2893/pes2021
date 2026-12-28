@@ -72,6 +72,8 @@ def master_first(jobs: list[Job]) -> list[Job]:
 
 class MatchFrames(MatchImage):
     def __init__(self, exe: str, dump: str, library: str) -> None:
+        """dump: an image, or <image>+<file of save()>, a later moment that the emulator has reached from that image."""
+        dump, _, state = dump.partition('+')
         super().__init__(exe, dump, library)
         for name in ('EnterCriticalSection', 'LeaveCriticalSection', 'AcquireSRWLockShared', 'ReleaseSRWLockShared', 'Sleep'): self.import_handlers[name] = lambda e: None
         for name in ('memcpy', 'memmove'):          # a copy of 0 bytes reads nothing, also from a null pointer
@@ -96,6 +98,9 @@ class MatchFrames(MatchImage):
         self.done: list[Job] = []
         self.skipped: dict[int, int] = {}           # listener -> its table
         self._queue: list[Job] | None = None
+        if state: self.ticks, = self.load_state(state)
+
+    def save(self, path: str) -> None: self.save_state(path, (self.ticks,))
 
     def _give_messages(self, uc, address, size, user) -> None:
         first = self.pointer(self.pointer(uc.reg_read(UC_X86_REG_RCX) + NODE) + 16) + 4

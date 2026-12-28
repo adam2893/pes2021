@@ -18,14 +18,15 @@
 #include "group_cli.h"
 #include "match_cli.h"
 #include "ml_cli.h"
+#include "practice_view.h"
 #include "season_cli.h"
 #include "vfs/vfs.h"
 #include "window.h"
 
 int main(int argc, char** argv) {
     long max_frames = -1;
-    const char *data_dir = nullptr, *show = nullptr, *snap_path = nullptr, *season = nullptr, *keys = nullptr, *groups = nullptr, *records = nullptr, *knockouts = nullptr, *continental = nullptr, *kick = nullptr, *saves = nullptr, *script = nullptr, *language = nullptr;
-    bool career = false;
+    const char *data_dir = nullptr, *show = nullptr, *snap_path = nullptr, *season = nullptr, *keys = nullptr, *groups = nullptr, *records = nullptr, *knockouts = nullptr, *continental = nullptr, *kick = nullptr, *control = nullptr, *start = nullptr, *record = nullptr, *saves = nullptr, *script = nullptr, *language = nullptr;
+    bool career = false, practice = false;
     for (int i = 1; i + 1 < argc; ++i) {
         if (std::strcmp(argv[i], "--frames") == 0) max_frames = std::strtol(argv[i + 1], nullptr, 10);
         if (std::strcmp(argv[i], "--data") == 0) data_dir = argv[i + 1];
@@ -38,11 +39,17 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--knockouts") == 0) knockouts = argv[i + 1];
         if (std::strcmp(argv[i], "--continental") == 0) continental = argv[i + 1];
         if (std::strcmp(argv[i], "--kick") == 0) kick = argv[i + 1];
+        if (std::strcmp(argv[i], "--control") == 0) control = argv[i + 1];
+        if (std::strcmp(argv[i], "--start") == 0) start = argv[i + 1];
+        if (std::strcmp(argv[i], "--record") == 0) record = argv[i + 1];
         if (std::strcmp(argv[i], "--saves") == 0) saves = argv[i + 1];
         if (std::strcmp(argv[i], "--script") == 0) script = argv[i + 1];
         if (std::strcmp(argv[i], "--language") == 0) language = argv[i + 1];
     }
-    for (int i = 1; i < argc; ++i) career = career || std::strcmp(argv[i], "--career") == 0;
+    for (int i = 1; i < argc; ++i) {
+        career = career || std::strcmp(argv[i], "--career") == 0;
+        practice = practice || std::strcmp(argv[i], "--practice") == 0;
+    }
     if (career) {  // a career in the terminal (docs/career-program.md): no window
         if (!data_dir) {
             std::fprintf(stderr, "--career needs --data <dir>, the Data folder of the installed game\n");
@@ -86,12 +93,19 @@ int main(int argc, char** argv) {
         }
         return pes::platform::run_season(data_dir, season, keys ? keys : "");
     }
-    if (kick) {  // no window
+    if (practice) {  // --data <dir> --practice [--start <control file>] [--record <control file>]; with --frames <n> no window, optional --snapshot <bmp>
         if (!data_dir) {
-            std::fprintf(stderr, "--kick needs --data <dir>\n");
+            std::fprintf(stderr, "--practice needs --data <dir>\n");
             return 2;
         }
-        return pes::platform::run_kick(data_dir, kick);
+        return pes::platform::run_practice(data_dir, {start ? start : "", record ? record : "", snap_path ? snap_path : "", max_frames});
+    }
+    if (kick || control) {  // no window
+        if (!data_dir) {
+            std::fprintf(stderr, "%s needs --data <dir>\n", kick ? "--kick" : "--control");
+            return 2;
+        }
+        return kick ? pes::platform::run_kick(data_dir, kick) : pes::platform::run_control(data_dir, control);
     }
     if (continental) {  // no window
         if (!data_dir) {

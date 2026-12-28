@@ -1,0 +1,34 @@
+# The match engine's second scripted scene: dribbles at three paces with cuts, and kick feints (a kick button, then the pass button) (docs/me/vm-lab.md, "A scripted player")
+max_runtime 300
+max_events 600
+1000 key ARROWRIGHT 1
+2000 tap D 60
+40 tap X 60
+1500 key ARROWUP 1
+500 key ARROWRIGHT 0
+1800 tap A 60
+40 tap X 60
+1500 key ARROWLEFT 1
+400 key ARROWUP 0
+1500 key E 1
+2000 key ARROWDOWN 1
+300 key ARROWLEFT 0
+1500 key E 0
+800 tap D 60
+40 tap X 60
+1200 key ARROWDOWN 0
+1500 key ARROWRIGHT 1
+800 key ARROWDOWN 1
+800 key ARROWRIGHT 0
+800 key ARROWRIGHT 1
+800 key ARROWDOWN 0
+1500 tap D 60
+40 tap X 60
+800 key ARROWRIGHT 0
+1500 key ARROWLEFT 1
+2500 key ARROWLEFT 0
+1500 key ARROWRIGHT 1
+4000 key E 1
+2500 tap D 250
+3000 key E 0
+500 key ARROWRIGHT 0

@@ -10,6 +10,12 @@ pes_test(match_day tests/game/match_day_test.cpp DATA)
 # The ball between two contacts: made-up constants, and the original functions' recorded results (skips without PES_PRIVATE).
 pes_test(ball_motion tests/game/ball_motion_test.cpp)
 pes_test(match_state tests/game/match_state_test.cpp)
+pes_test(player_body tests/game/player_body_test.cpp)
+pes_test(player_command tests/game/player_command_test.cpp)
+# The steered player of the test view: snapshot, other moves, put back, the same bits.
+pes_test(practice tests/platform/practice_test.cpp src/platform/match_cli.cpp src/platform/practice.cpp DATA)
+# The animation data against the original's own readers, and a changed table in a later archive.
+pes_test(motion_data tests/game/motion_data_test.cpp DATA)
 pes_test(ball_motion_replay tests/game/ball_motion_replay_test.cpp DATA)
 pes_command_test(crt_math TIMEOUT 300 COMMAND crt_check verify ${CMAKE_SOURCE_DIR}/tests/game/crt_math.txt)
 pes_command_test(ball_capture DATA COMMAND ball_capture_check)

@@ -1,0 +1,498 @@
+#include "match/player_frame.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <vector>
+
+#include "anim/animation_data.h"
+#include "match/ball_reach.h"
+#include "match/kick_choice.h"
+#include "match/kick_order.h"
+#include "match/pitch_math.h"
+#include "match/skill_order.h"
+#include "match/player_frame_kick.h"
+#include "match/player_look.h"
+#include "match/player_move_rules.h"
+#include "match/player_frame_skill.h"
+#include "match/player_frame_trap.h"
+#include "match/trap_order.h"
+
+namespace pes::match {
+namespace {
+constexpr int32_t kMoves = 2, kWatches = 3, kDribbles = 4, kDribblesSteadily = 5, kTraps = 7, kSkill = 18;
+constexpr int32_t kMostFrames = 255;  // of an action, as the original counts them
+constexpr int32_t kDribbled = 6;      // MoveMatch::touch_kind
+constexpr float kReachOfFoot = 0.4f, kReachOfChangedStep = 0.62f, kReachUpwards = 0.5f;  // metres
+constexpr float kNearBall = 30.0f;    // metres along the pitch: further away the kick buttons do nothing
+constexpr float kAheadInSkill = 5.0f;  // metres to the target of an order for a skill move
+constexpr float kSoon = 0.22f;        // KickSide::Opponent::soon
+
+// 0x1434A2E10: a share of the highest pace for each class of MoveOrder::speed.
+constexpr std::array<float, 5> kSpeeds = {0.0f, 0.3f, 0.3f, 0.6f, 1.0f};
+
+float side_of(int32_t player) { return team_of(player) == 0 ? 1.0f : -1.0f; }
+
+// The match frame of his clip in which his next touch comes, 0 without one.
+int32_t touch_frame(const MatchState& state, size_t player, const anim::AnimationData& animation, float rate) {
+  const auto touches = animation.info.touches.of(state.motion[player].clip);
+  const size_t next = static_cast<size_t>(state.actions[player].touch);
+  return next < touches.size() ? anim::match_frames(touches[next].frame, 1.0f, rate) : 0;
+}
+
+int32_t kick_task(CommandKind kind) {
+  switch (kind) {
+    case CommandKind::long_pass: return kTaskLongPass;
+    case CommandKind::through_pass: return kTaskThroughPass;
+    case CommandKind::shoot: return kTaskShot;
+    case CommandKind::cross: return kTaskCross;
+    case CommandKind::clear: return kTaskClearance;
+    default: return kTaskShortPass;
+  }
+}
+
+// An order that waits stays when one for another kick comes; only a through pass takes over, from a long pass, a cross and a shot. 0x1409323D0
+bool replaces(const PlayerCommand& waiting, const PlayerCommand& next) {
+  if (!waiting.kicks()) return true;
+  const int32_t before = kick_task(waiting.kind), now = kick_task(next.kind);
+  return before == now || (now == kTaskThroughPass && (before == kTaskLongPass || before == kTaskCross || before == kTaskShot));
+}
+
+// The state of play with what the ball does in this frame.
+MoveMatch with_ball(MoveMatch match, const MatchState& state) {
+  match.ball_velocity = state.ball_path.published.velocity;
+  match.ball_way = direction({}, match.ball_velocity);
+  match.ball_owner = state.control.owner;
+  match.touch_player = state.control.touch_player, match.touch_frame = state.control.touch_frame, match.touch_kind = state.control.touch_kind;
+  return match;
+}
+
+// The players as the rules of one of them see them, his nearest opponent first. Who plays no clip is not on the pitch. Left at their defaults: what the
+// decisions and duels of the others say (work, holds_up, lunges, down).
+void look_around(MoveSituation& s, const MatchState& state) {
+  const size_t me = static_cast<size_t>(s.player);
+  size_t seen = 0;
+  for (size_t p = 0; p < s.players.size(); ++p) {
+    if (state.bodies[p].now.clip < 0) continue;
+    const PlayerMovement& motion = state.motion[p];
+    MoveNeighbour& n = s.players[p];
+    n.position = motion.position, n.step = motion.position - motion.position_before, n.facing = motion.facing;
+    n.kmh = std::max(kmh_from(length(n.step), s.match.rate), MoveNeighbour::kStandingKmh);
+    n.way = direction({}, n.expected_step(s.match.rate));
+    n.action = state.actions[p].kind, n.clip = motion.clip;
+    n.ball_use = static_cast<uint8_t>(ball_use(state.actions[p]));
+    if (const int32_t touch = touch_frame(state, p, s.animation, s.match.rate); touch != 0) {
+      const int32_t left = touch - frames_played(state.bodies[p], state.motion[p].clip, {s.animation, 1.0f, s.match.rate});
+      n.before_touch = left > 0;
+      if (is_open_play_kick(n.action) && n.ball_use == 0) n.kicks_in = left - 1;
+    }
+    if ((p < s.opponents.size()) != (me < s.opponents.size()))
+      s.opponents[seen++] = {.player = static_cast<int32_t>(p), .distance_squared = level_squared(state.motion[me].position, n.position), .way = direction(state.motion[me].position, n.position)};
+  }
+  std::sort(s.opponents.begin(), s.opponents.begin() + static_cast<std::ptrdiff_t>(seen), [](const MoveOpponent& a, const MoveOpponent& b) { return a.distance_squared < b.distance_squared; });
+}
+
+void tell_action(MoveSituation& s, const PlayerAction& action) {
+  s.action = action.kind, s.last_action = action.before, s.action_frames = action.frames, s.speed_class = action.speed_class, s.foot = action.foot;
+}
+
+MoveSituation situation(const MatchState& state, int player, const PlayerOrder& order, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting) {
+  const PlayerMovement& motion = state.motion[static_cast<size_t>(player)];
+  const PlayerBody& body = state.bodies[static_cast<size_t>(player)];
+  const PlayerAction& action = state.actions[static_cast<size_t>(player)];
+  MoveSituation s{setting.animation, setting.moving, match, state.ball_path.published};
+  s.player = player, s.runner = traits.runner, s.height = traits.height;
+  tell_action(s, action);
+  s.runner.work = order.action, s.physical = traits.with_ball.physical, s.balance = traits.balance;
+  const Performer performer{setting.animation, traits.runner.body, match.rate};
+  s.clip_frames = frames_played(body, motion.clip, performer);
+  if (body.now.run_set != RunSet::none) {
+    s.playing_pace = motion.memory.pace;
+    for (size_t i = 0; i < s.run_frames.size(); ++i) s.run_frames[i] = frames_played(body, kRunClips[static_cast<size_t>(motion.memory.run_set)][i], performer);
+  }
+  s.kmh = kmh_from(level(mean_step(body, 1), {}), match.rate);
+  s.attack_side = side_of(player);
+  s.other_goal = direction(motion.position, {s.attack_side * match.pitch.goal.line, 0, 0}), s.own_goal = direction(motion.position, {-s.attack_side * match.pitch.goal.line, 0, 0});
+  s.to_line = s.other_goal;
+  s.heads_for = order.move.target;
+  s.recent_step = mean_step(body, 10);
+  const auto placed = [&](const Vec3& joint) { return motion.position + math::turned(joint, motion.facing); };
+  s.left_foot = placed(body.stance.left_foot), s.right_foot = placed(body.stance.right_foot), s.head = placed(body.stance.head);
+  look_around(s, state);
+  return s;
+}
+
+void begin_action(PlayerAction& action, int32_t kind, PlayerMovement& motion, const MoveSituation& s) {
+  if (kind != action.kind) {   // 0x1406EEBB0: an action that begins anew has not been left
+    action.before = action.kind, action.kind = kind, action.frames = 0;
+    action.foot = foot_after(s.animation, motion.clip, motion.mirrored, s.clip_frames, s.match.rate);
+  }
+  if (kind == kDribbles) action.dribble.step = DribbleStep::entering;
+  else if (kind == kTraps) action.kick.facing_before = motion.facing;
+  else if (!is_open_play_kick(kind) && kind != kSkill) motion.state = MoveState::entering;
+}
+
+// The parts of a frame that he needs in this one.
+struct Parts {
+  Parts(MatchState& state, const PlayerOrder& order, const PlayerTraits& traits, const MoveSituation& s, const PlayerSetting& setting) {
+    if (order.kick || is_open_play_kick(s.action)) kick.emplace(state, traits, s, setting);
+    if (order.trap || s.action == kTraps) trap.emplace(state, traits, s, setting);
+    if (order.skill || s.action == kSkill) skill.emplace(state, traits, s, setting);
+  }
+  std::optional<KickFrame> kick;
+  std::optional<TrapFrame> trap;
+  std::optional<SkillFrame> skill;
+};
+
+// The class of his speed when the present action ends because another one begins.
+void end_action(PlayerAction& action, const PlayerMovement& motion, const MoveSituation& s, Parts& parts) {
+  if (action.kind == kTraps) action.speed_class = parts.trap->end();
+  else if (action.kind == kSkill) action.speed_class = parts.skill->end();
+  else if (action.kind == kDribbles) action.speed_class = speed_class_after(action.dribble, s.animation, motion.clip, s.clip_frames, s.kmh, s.match.rate);
+  else if (is_open_play_kick(action.kind)) action.speed_class = parts.kick->end();
+}
+
+// Whether the present action lets him begin a skill move. 0x1407DF500
+bool lets_go_for_skill(const PlayerAction& action, const PlayerMovement& motion, const MoveSituation& s, const Parts& parts) {
+  switch (action.kind) {
+    case kMoves: case kWatches: return may_leave_movement(s.animation, motion.clip, s.clip_frames, s.match.rate);
+    case kDribbles: return may_kick_out_of_dribble(action.dribble.step, s.animation, motion.clip, s.clip_frames, s.match.rate);
+    case kTraps: return parts.trap->may_leave(kSkill);
+    case kSkill: return parts.skill->may_leave(kSkill);
+    default: return is_open_play_kick(action.kind) && may_leave_kick_for_skill(action.kick, s.animation, motion.clip, s.clip_frames, s.match.rate);
+  }
+}
+
+// What he is asked to do takes over when the present action lets go of him. Only the owner of the ball dribbles, and he ends that by himself. Returns
+// whether a kick he is asked for is under way.
+bool take_action(PlayerAction& action, const PlayerOrder& order, PlayerMovement& motion, const MoveSituation& s, Parts& parts) {
+  int32_t asked = order.action;
+  if (order.kick) {
+    const int32_t kicks = order.kick->action;
+    if (parts.kick->goes_on(*order.kick)) return true;
+    if ((action.kind != kTraps || parts.trap->may_leave(kicks)) && (action.kind != kSkill || parts.skill->may_leave(kicks)) && parts.kick->begins(*order.kick)) {
+      end_action(action, motion, s, parts);
+      begin_action(action, order.kick->action, motion, s);
+      return true;
+    }
+  }
+  if (order.skill && lets_go_for_skill(action, motion, s, parts)) {
+    const int32_t before = action.kind;
+    if (parts.skill->begins(*order.skill)) {
+      if (before != kSkill) end_action(action, motion, s, parts);   // its own end is part of a new beginning
+      begin_action(action, kSkill, motion, s);
+      return false;
+    }
+  }
+  if (asked == kSkill) return false;
+  // A way to go begins only out of another one (0x140782660): the actions with the ball end by themselves.
+  if (is_open_play_kick(action.kind) || action.kind == kDribbles || action.kind == kTraps || action.kind == kSkill) return false;
+  if (order.trap && may_leave_movement(s.animation, motion.clip, s.clip_frames, s.match.rate) && parts.trap->begins(*order.trap)) {
+    begin_action(action, kTraps, motion, s);
+    return false;
+  }
+  if (asked == kDribbles || asked == kDribblesSteadily) {
+    if (s.match.ball_owner == s.player && may_leave_movement(s.animation, motion.clip, s.clip_frames, s.match.rate)) begin_action(action, kDribbles, motion, s);
+  } else if (asked != action.kind) {   // the ways to move pass into each other
+    action.before = action.kind, action.kind = asked;
+  }
+  return false;
+}
+
+bool nearest_of_team(const MatchState& state, int32_t player) {
+  const Vec3& ball = state.ball_path.published.point(0).position;
+  const float mine = level_squared(state.motion[static_cast<size_t>(player)].position, ball);
+  for (size_t p = 0; p < state.motion.size(); ++p)
+    if (static_cast<int32_t>(p) != player && team_of(static_cast<int32_t>(p)) == team_of(player) && state.bodies[p].now.clip >= 0 && level_squared(state.motion[p].position, ball) < mine) return false;
+  return true;
+}
+
+std::optional<Vec3> gaze(const MatchState& state, size_t player) {
+  const Gaze& looks = state.gazes[player];
+  if (looks.kind == Gaze::nothing) return {};
+  return looks.kind == Gaze::place ? looks.at : state.ball.now.position;
+}
+
+DribbleOrder dribble_order(const PlayerOrder& order) {
+  return {.target = order.move.target, .look_at = order.move.look_at, .speed = kSpeeds.at(static_cast<size_t>(order.move.speed)), .manner = order.manner, .work = order.action, .kind = kDribbles, .chases = order.chases};
+}
+
+// The foot meets the ball where it is at the end of this frame.
+bool reaches_ball(const PlayerMovement& motion, const PlayerAction& action, int32_t touch, const MoveSituation& s) {
+  const Vec3 there = motion.position + math::turned(ball_from_body(s.animation, motion.clip, motion.mirrored, touch, s.runner.body), action.dribble.step_way);
+  const Vec3 ball = s.ball.point(1).position;
+  return level(there, ball) < (action.dribble.step == DribbleStep::changed_step ? kReachOfChangedStep : kReachOfFoot) && std::fabs(there.y - ball.y) < kReachUpwards;
+}
+
+// Whether somebody in this action is thought to go on as he moves now (0x140A6E3F0, the flags 0x610003B of 0x1426484F0).
+bool runs_on(int32_t action) {
+  static constexpr std::array<uint8_t, 23> kOthers{0, 16, 18, 20, 21, 22, 23, 24, 26, 30, 34, 40, 52, 53, 55, 62, 67, 70, 71, 73, 74, 91, 109};
+  return in(action, 2, 7) || in(action, 44, 49) || in(action, 87, 89) || in(action, 94, 105) || std::find(kOthers.begin(), kOthers.end(), action) != kOthers.end();
+}
+
+DribbleSituation dribbling_view(const MatchState& state, const PlayerTraits& traits, const MoveSituation& s, const PlayerSetting& setting) {
+  const size_t i = static_cast<size_t>(s.player);
+  const PlayerMovement& motion = state.motion[i];
+  const PlayerBody& body = state.bodies[i];
+  const PlayerAction& action = state.actions[i];
+  const Performer performer{setting.animation, traits.runner.body, s.match.rate};
+  DribbleSituation d{.around = s, .constants = setting.dribbling, .abilities = traits.with_ball};
+  d.clip_seconds = seconds_played(body, motion.clip, performer), d.clip_speed = body.now.speed, d.touch = action.touch, d.pace = s.playing_pace;
+  d.to_goal = level(motion.position, {s.attack_side * s.match.pitch.goal.line, 0, 0});
+  d.action_frames = action.frames, d.frames_since = {kMostFrames, kMostFrames};
+  d.crossfades = crossfades(body, performer);
+  if (body.glide.frame < body.glide.frames) d.glide_extra = body.glide.extra;
+  return d;
+}
+
+PlayerFrame dribble_frame(MatchState& state, const PlayerOrder& asked, const PlayerTraits& traits, const MoveSituation& s, const PlayerSetting& setting) {
+  const size_t i = static_cast<size_t>(s.player);
+  const float rate = s.match.rate;
+  PlayerMovement& motion = state.motion[i];
+  PlayerBody& body = state.bodies[i];
+  PlayerAction& action = state.actions[i];
+  const Performer performer{setting.animation, traits.runner.body, rate};
+
+  const DribbleOrder order = dribble_order(asked);
+  const DribbleSituation d = dribbling_view(state, traits, s, setting);
+  const int32_t touch = action.touch;
+  action.dribble.goal_way = motion.way;   // one value in the original (+3052 of the action), whatever he does
+  DribbleResult r = dribble(order, action.dribble, motion, d, state.random[i]);
+  motion.way = action.dribble.goal_way;
+  PlayerFrame out{.missing = r.missing};
+  if (r.leaves_for) {
+    action.speed_class = speed_class_after(action.dribble, setting.animation, motion.clip, s.clip_frames, s.kmh, rate);
+    begin_action(action, *r.leaves_for, motion, s);
+  }
+  if (r.pace) motion.memory.pace = *r.pace;
+  if (r.pace && !r.clip && !r.leaves_for && (action.dribble.step == DribbleStep::running_after || action.dribble.step == DribbleStep::closing_in))
+    r.shown_clip = clip_of_run(motion.memory.run_set, *r.pace);
+  if (r.clip) {
+    motion.clip = r.clip->clip, motion.mirrored = r.clip->mirrored, motion.play_speed = r.clip->speed, action.touch = 0;
+    if (r.clip->run_set != RunSet::none) motion.memory.run_set = r.clip->run_set;
+  }
+  if (r.shown_clip) motion.clip = *r.shown_clip;
+  if (r.touch) action.touch = *r.touch;
+  r.turns_to_see = turns_dribbling(gaze(state, i), motion, action.dribble.step, r.clip ? 0 : s.clip_frames, s);
+  move_body(body, motion, r, false, performer);
+
+  if (r.meets && r.kick && reaches_ball(motion, action, touch, s)) {
+    const BallPath& path = s.ball;
+    KickRecord kick = dribbled_kick(*r.kick, action.dribble.series, s.player, motion.position, path, s.match.ball_way, rate);
+    kick = as_given(kick, solve_kick(kick, {path, setting.ball, setting.world, traits.height / 100.0f}));
+    kick.touches = true, kick.action = kDribbles;
+    action.dribble.touched = 1;
+    state.kicks[i] = kick;
+    keep_ball(state, s, traits, kDribbled);
+    out.touches = true;
+  }
+  return out;
+}
+}  // namespace
+
+void keep_ball(MatchState& state, const MoveSituation& s, const PlayerTraits& traits, int32_t touch_kind) {
+  // The original dates the touch when the ball has taken it.
+  state.control = {.owner = s.player, .touch_player = s.player, .touch_frame = s.match.frame + 1, .touch_kind = touch_kind};
+  draw_next_foot(traits.with_ball.weak_foot_use, traits.with_ball.left_footed, state.random[static_cast<size_t>(s.player)]);
+}
+
+PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& order, const PlayerTraits& traits, const MoveMatch& around_ball, const PlayerSetting& setting) {
+  const size_t i = static_cast<size_t>(player);
+  PlayerMovement& motion = state.motion[i];
+  PlayerAction& action = state.actions[i];
+  const MoveMatch match = with_ball(around_ball, state);
+  MoveSituation s = situation(state, player, order, traits, match, setting);
+  Parts parts(state, order, traits, s, setting);
+  const bool kick_taken = take_action(action, order, motion, s, parts);
+  tell_action(s, action);
+
+  PlayerFrame out;
+  if (is_open_play_kick(action.kind)) {
+    std::optional<int32_t> next;
+    out = parts.kick->play(order.kick && order.kick->action == action.kind ? &*order.kick : nullptr, order.move, order.action, next);
+    if (next) begin_action(action, *next, motion, s);
+  } else if (action.kind == kTraps || action.kind == kSkill) {
+    std::optional<int32_t> next;
+    const DribbleSituation dribbling = dribbling_view(state, traits, s, setting);
+    out = action.kind == kTraps ? parts.trap->play(dribbling, dribble_order(order), order.trap.value_or(TrapOrder{}), next) : parts.skill->play(dribbling, dribble_order(order), order.skill.has_value() || state.commands[static_cast<size_t>(player)].skill_waits, next);
+    if (next) begin_action(action, *next, motion, s);
+    if (next == kDribbles) {
+      tell_action(s, action);
+      const bool missing = out.missing;
+      out = dribble_frame(state, order, traits, s, setting), out.missing |= missing;
+    }
+  } else if (action.kind == kDribbles) {
+    out = dribble_frame(state, order, traits, s, setting);
+  } else {
+    MoveResult r = move_player(order.move, motion, s, state.random[i]);
+    r.turns_to_see = turns_moving(gaze(state, i), motion);
+    move_body(state.bodies[i], motion, r, true, {setting.animation, traits.runner.body, match.rate});
+  }
+  action.frames = std::min(action.frames + 1, kMostFrames);
+  if (action.dribble.long_touch_rest != 0) --action.dribble.long_touch_rest;
+  out.kick_taken = kick_taken;
+  return out;
+}
+
+// 0x140933450 and 0x140931360: an order for a skill move waits, too. Tells in `asked` what comes of it in this frame.
+SkillAnswer ask_for_skill(MatchState& state, int player, const PlayerCommand& command, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting, PlayerOrder& asked) {
+  const size_t i = static_cast<size_t>(player);
+  CommandMemory& memory = state.commands[i];
+  const PlayerMovement& motion = state.motion[i];
+  const PlayerAction& action = state.actions[i];
+  const int32_t owner = state.control.owner;
+  const bool feint = command.kind == CommandKind::kick_feint;   // 0x14094E6F0
+  if (command.tricks() && (feint || !memory.waiting.kicks())) {
+    SkillAsker who{.place = motion.position, .facing = motion.facing, .goal = {side_of(player) * match.pitch.goal.line, 0, 0}, .controls = traits.skill_controls, .frame = match.frame};
+    if (memory.on_way) who.on_way_to = memory.way_end;
+    memory.skill = skill_order({feint ? kKickFeint : command.skill, command.other_side != 0, static_cast<float>(command.degrees), command.share()}, who);
+    if (feint) memory.skill.strength = static_cast<float>(command.power) / 127.0f;
+    memory.skill_waits = true, memory.waiting = {};
+  } else if (memory.skill_waits) {
+    const BallControl& ball = state.control;
+    const bool own = ball.touch_player == player, goes = asked.move.speed != 0 && !command.tricks();
+    const WaitingSkill now{.action = action.kind, .trick = action.skill.trick, .own_touch = own && ball.touch_frame == match.frame, .own_trap = own && ball.touch_kind == kTraps,
+                           .walks_on = goes, .steadily = command.kind == CommandKind::dribble_steady};
+    if (memory.waiting.kicks() || (on_pitch(owner) && owner != player) || skill_order_ends(memory.skill, now)) memory.skill_waits = false;
+    // These follow the stick.
+    if (steps_on_ball(memory.skill.number) && goes) memory.skill.aim = direction(motion.position, asked.move.target);
+    if (memory.skill.number == kKickFeint && !command.tricks()) memory.skill.undirected = !goes, memory.skill.aim = goes ? direction(motion.position, asked.move.target) : math::wrapped_degrees(motion.facing);
+  }
+  if (!memory.skill_waits) return SkillAnswer::dropped;
+  asked.skill = memory.skill;
+  const MoveMatch now = with_ball(match, state);
+  const MoveSituation s = situation(state, player, asked, traits, now, setting);
+  Parts parts(state, asked, traits, s, setting);
+  std::optional<SkillDecision> decision;
+  if (lets_go_for_skill(action, motion, s, parts)) decision = parts.skill->decide(memory.skill);
+  const SkillAnswer answer = answer_skill(memory.skill, decision, action.kind, owner == player);
+  if (answer != SkillAnswer::begins) asked.skill.reset();
+  if (answer == SkillAnswer::begins || answer == SkillAnswer::steps_on) {
+    const bool begins = answer == SkillAnswer::begins;
+    asked.action = begins ? kSkill : kDribbles, asked.close = false, asked.manner = begins ? 0 : 1;
+    asked.move.speed = begins ? 0 : 4, asked.move.kmh = begins ? 0.0f : 28.0f, asked.move.look_elsewhere = false;
+    asked.move.target = motion.position;
+    go(asked.move.target, memory.skill.aim, kAheadInSkill);
+  }
+  if (answer == SkillAnswer::steps_on) memory.skill.number = kStepOnBall;
+  else if (answer != SkillAnswer::waits) memory.skill_waits = false;
+  return answer;
+}
+
+// What the owner of the ball does while his order to kick or for a skill move waits, and in the frame before a new order to kick comes (CommandKind::keep).
+void go_on_or_not(const MatchState& state, int player, const PlayerCommand& command, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting, PlayerOrder& asked) {
+  constexpr int32_t kSlowsDown = 5;
+  constexpr float kFar = 2.0f;
+  const size_t i = static_cast<size_t>(player);
+  const PlayerMovement& motion = state.motion[i];
+  const PlayerAction& action = state.actions[i];
+  WaitingOwner who{.place = motion.position, .step = motion.position - motion.position_before, .facing = motion.facing, .height = traits.height / 100.0f, .in_skill_move = action.kind == kSkill,
+                   .on_way = state.commands[i].on_way != 0};
+  if (action.kind == kDribbles)
+    who.slows_down = dribble_class(action.dribble.step, motion, situation(state, player, asked, traits, with_ball(match, state), setting), touch_frame(state, i, setting.animation, match.rate)) == kSlowsDown;
+  if (goes_on_waiting(who, state.ball_path.published, match.rate)) {
+    const bool only_runs = action.kind != kSkill && setting.animation.info.touches.of(motion.clip).empty();
+    ask_to_go_on(asked, motion.position, motion.way, only_runs || level(motion.position, state.ball.now.position) > kFar, match.pitch);
+  } else if (command.kicks() || command.tricks() || command.kind == CommandKind::keep) {
+    asked.move.target = motion.position, asked.move.speed = 0, asked.move.kmh = 0;  // no way comes with it
+  } else {
+    return;
+  }
+  asked.manner = command.kind == CommandKind::keep ? 0 : 2;
+}
+
+PlayerFrame command_player_frame(MatchState& state, int player, const PlayerCommand& command, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting, PlayerOrder* order) {
+  const size_t i = static_cast<size_t>(player);
+  const PlayerMovement& motion = state.motion[i];
+  const Vec3 ball = state.ball.now.position;
+  const Gaze& looks = state.gazes[i];
+  Commanded around{.place = motion.position, .in_view = looks.steps_kind == Gaze::place ? looks.steps_at : ball, .with_ball = state.control.owner == player, .pitch = &match.pitch};
+  // A ball that a team mate has, or that is high in the air, counts as further away.
+  const bool mates = on_pitch(state.control.owner) && !around.with_ball && team_of(state.control.owner) == team_of(player), high = !on_pitch(state.control.owner) && ball.y > 3.0f;
+  around.style = style_at(level_squared(motion.position, ball) + (mates ? 25.0f : high ? 64.0f : 0.0f), motion.memory.now.style, side_of(player) * motion.position.x < 3.0f - match.pitch.penalty_area_x);
+  PlayerOrder asked = order_from(command, around, state.commands[i]);
+  bool missing = false;
+  // 0x140933450: an order to kick waits until he can follow it, while the ball is his; the aim is taken anew in every frame.
+  PlayerCommand& waiting = state.commands[i].waiting;
+  if (command.kicks() && replaces(waiting, command)) waiting = command;
+  if (waiting.kicks()) {
+    const float side = side_of(player);
+    std::vector<KickSide::Opponent> opponents;
+    for (size_t p = 0; p < state.motion.size(); ++p) {
+      if (team_of(static_cast<int32_t>(p)) == team_of(player) || state.bodies[p].now.clip < 0) continue;
+      const PlayerMovement& him = state.motion[p];
+      const float ahead = runs_on(state.actions[p].kind) ? static_cast<float>(frames_of(kSoon, match.rate)) : 0.0f;
+      opponents.push_back({him.position, plus(him.position, ahead, him.position - him.position_before)});
+    }
+    const OrderedKick kick = order_kick({.task = kick_task(waiting.kind), .direction = math::wrapped_degrees(static_cast<float>(waiting.degrees)), .stick = waiting.share(),
+                                         .power = static_cast<float>(waiting.power) / 127.0f, .flags = waiting.flags},
+                                        {.place = motion.position, .ball = ball, .facing = motion.facing, .owner = around.with_ball, .side = side, .pitch = match.pitch, .opponents = opponents});
+    asked.kick = kick.order, missing = kick.missing;
+  }
+  const bool skill_waits = ask_for_skill(state, player, command, traits, match, setting, asked) == SkillAnswer::waits;
+  // 0x140933450: whoever wants to kick goes for the ball at once, from the first frame of the button until the order has ended.
+  CommandMemory& memory = state.commands[i];
+  if (command.kind == CommandKind::keep || command.kind == CommandKind::clear || (command.kind == CommandKind::none && waiting.kicks())) memory.wants_ball = true;
+  asked.chases = memory.wants_ball != 0;
+  if (around.with_ball && (waiting.kicks() || skill_waits || command.kind == CommandKind::keep)) go_on_or_not(state, player, command, traits, match, setting, asked);
+  state.commands[i].on_way = asked.move.speed != 0, state.commands[i].way_end = asked.move.target;
+  // He takes the ball that is nobody's; while he does, he may still change his mind about where to go with it.
+  const bool traps = state.actions[i].kind == kTraps;
+  if (traps || !on_pitch(state.control.owner)) {
+    const MoveMatch with_control = with_ball(match, state);
+    const MoveSituation s = situation(state, player, asked, traits, with_control, setting);
+    const LooseBall loose{.around = s, .motion = motion, .command = command, .asked = asked, .constants = setting.trapping, .frames_to_touch = touch_frame(state, i, setting.animation, match.rate) - s.clip_frames,
+                          .way_speed = state.commands[i].has_way ? state.commands[i].speed : 0, .alertness = traits.alertness, .nearest_of_team = nearest_of_team(state, player)};
+    if (traps || may_take_ball(loose)) asked.trap = trap_order(loose);
+  }
+  if (order) *order = asked;
+  // 0x140932010: with the kick begun the order is done, but those of a through pass and a cross are given again until he meets the ball.
+  const bool again = (waiting.kind == CommandKind::through_pass || waiting.kind == CommandKind::cross) &&
+                     (!is_open_play_kick(state.actions[i].kind) || frames_played(state.bodies[i], state.motion[i].clip, {setting.animation, traits.runner.body, match.rate}) < touch_frame(state, i, setting.animation, match.rate));
+  PlayerFrame out = move_player_frame(state, player, asked, traits, match, setting);
+  out.missing |= missing;
+  if (out.kick_taken ? !again : !around.with_ball) waiting = {}, memory.wants_ball = false;
+  if (state.actions[i].kind == kSkill) memory.wants_ball = false;
+  return out;
+}
+
+namespace {
+// 0x1408B5080: the ball is his, lies still or comes to him. 0x1408B5250: he stands (by his speed here, by the original's kind of gait there: probable).
+SkillMoment skill_moment(const MatchState& state, int player, const PlayerTraits& traits, const MoveMatch& match) {
+  constexpr float kAhead = 30.0f, kStill = 0.05f;
+  const PlayerMovement& motion = state.motion[static_cast<size_t>(player)];
+  const Vec3 &speed = state.ball.now.velocity, &ball = state.ball.now.position;
+  SkillMoment out{.facing = motion.facing, .left_footed = traits.kicking.left_footed, .one_stick = traits.skill_controls == 1, .action = state.actions[static_cast<size_t>(player)].kind,
+                  .frames_since_touch = match.frame - state.control.touch_frame};
+  out.ball_near = state.control.owner == player || level_squared(speed, {}) == 0.0f || angle(math::direction_degrees(speed), direction(motion.position, ball)) < kAhead;  // 0x1408B5080
+  out.stands = kmh_from(level(motion.position, motion.position_before), match.rate) < kStill;
+  return out;
+}
+}  // namespace
+
+PlayerFrame steer_player_frame(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting, PlayerOrder* order) {
+  const size_t i = static_cast<size_t>(player);
+  CommandMemory& memory = state.commands[i];
+  const PlayerMovement& motion = state.motion[i];
+  const BallControl& control = state.control;
+  const bool owner = control.owner == player, loose = !on_pitch(control.owner), ours = on_pitch(control.touch_player) && team_of(control.touch_player) == team_of(player);
+  const Vec3& ball = state.ball.now.position;
+  KickMoment moment{.owner = owner, .forward = side_of(player) * motion.position.x, .crosses = crosses_from(owner ? motion.position : ball, side_of(player), match.pitch), .facing = motion.facing};
+  moment.may_kick = owner || ((loose || team_of(control.owner) == team_of(player)) && (memory.kick.kick != CommandKind::none || std::fabs(ball.x - motion.position.x) < kNearBall));
+  moment.action = state.actions[i].kind, moment.clip_frames = frames_played(state.bodies[i], state.motion[i].clip, {setting.animation, traits.runner.body, match.rate});
+  moment.touch_frame = touch_frame(state, i, setting.animation, match.rate);
+  moment.pretends = moment.action == kSkillMove && state.actions[i].skill.number == kKickFeint;
+  moment.waits = memory.waiting.kicks() || memory.skill_waits;
+  moment.other_touched = control.touch_player != player && control.touch_frame == match.frame && match.frame != 0;
+  moment.team_touch_kind = loose && ours ? control.touch_kind : 0, moment.frames_since_touch = match.frame - control.touch_frame;
+  UserInput& user = state.users[static_cast<size_t>(team_of(player))];
+  user.held.add(pad);
+  const std::optional<PlayerCommand> skill = skill_command_from(user.held, setting.gestures, skill_moment(state, player, traits, match), setting.skills, user.search);
+  if (skill && memory.kick.order == KickPress::not_sent) memory.kick = {};  // 0x1408B35A0: it takes a kick button's word away
+  const PlayerCommand kick = kick_command_from(pad, moment, setting.gauge, match.rate, memory.kick, memory.buttons_before), way = command_from(pad, owner, memory);
+  memory.buttons_before = pad.buttons;
+  const PlayerCommand& command = skill ? *skill : kick.kind != CommandKind::none ? kick : way;
+  return command_player_frame(state, player, command, traits, match, setting, order);
+}
+
+}  // namespace pes::match

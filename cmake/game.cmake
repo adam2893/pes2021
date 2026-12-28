@@ -20,14 +20,24 @@ add_library(pes_game STATIC
   src/game/match/ball_launch.cpp
   src/game/match/ball_motion.cpp
   src/game/match/ball_path.cpp
+  src/game/match/ball_reach.cpp
+  src/game/match/clip_times.cpp
   src/game/match/foot_contact.cpp
   src/game/match/goal_net.cpp
   src/game/match/ground_pass.cpp
   src/game/match/kick_ability.cpp
+  src/game/match/kick_buttons.cpp
   src/game/match/kick_choice.cpp
+  src/game/match/kick_clips.cpp
   src/game/match/kick_error.cpp
   src/game/match/kick_error_size.cpp
   src/game/match/kick_motion.cpp
+  src/game/match/kick_order.cpp
+  src/game/match/kick_search.cpp
+  src/game/match/kick_search_pass.cpp
+  src/game/match/kick_search_shot.cpp
+  src/game/match/kick_search_volley.cpp
+  src/game/match/kick_situation.cpp
   src/game/match/kick_solver.cpp
   src/game/match/kick_speed.cpp
   src/game/match/kick_spin.cpp
@@ -37,11 +47,47 @@ add_library(pes_game STATIC
   src/game/match/match_random.cpp
   src/game/match/match_state.cpp
   src/game/match/passing_lanes.cpp
+  src/game/match/player_body.cpp
+  src/game/match/player_look.cpp
+  src/game/match/player_command.cpp
+  src/game/match/player_dribble.cpp
+  src/game/match/player_dribble_clips.cpp
+  src/game/match/player_dribble_run.cpp
+  src/game/match/player_dribble_step.cpp
+  src/game/match/player_dribble_touch.cpp
+  src/game/match/player_frame.cpp
+  src/game/match/player_frame_kick.cpp
+  src/game/match/player_frame_skill.cpp
+  src/game/match/player_frame_trap.cpp
+  src/game/match/player_kick.cpp
+  src/game/match/player_move.cpp
+  src/game/match/player_move_change.cpp
+  src/game/match/player_move_frame.cpp
+  src/game/match/player_move_run.cpp
+  src/game/match/player_move_stand.cpp
+  src/game/match/player_move_walk.cpp
+  src/game/match/player_pace.cpp
+  src/game/match/player_skill.cpp
+  src/game/match/player_skill_touch.cpp
+  src/game/match/player_trap.cpp
   src/game/match/restart_aim.cpp
   src/game/match/restart_kicks.cpp
   src/game/match/set_piece.cpp
   src/game/match/shot.cpp
+  src/game/match/skill_choice.cpp
+  src/game/match/skill_fit.cpp
+  src/game/match/skill_gestures.cpp
+  src/game/match/skill_order.cpp
   src/game/match/through_pass.cpp
+  src/game/match/trap.cpp
+  src/game/match/trap_again.cpp
+  src/game/match/trap_choice.cpp
+  src/game/match/trap_clips.cpp
+  src/game/match/trap_fit.cpp
+  src/game/match/trap_order.cpp
+  src/game/match/trap_search.cpp
+  src/game/match/trap_tables.cpp
+  src/game/match/trap_touch.cpp
   src/game/math/angle.cpp
   src/game/math/crt_math.cpp
   src/game/ml/accept_chance.cpp

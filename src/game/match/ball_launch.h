@@ -27,6 +27,9 @@ struct Rebound {
 Rebound rebound(const Vec3& body_normal, const Vec3& contact_normal, const Vec3& ball_velocity, const Vec3& body_velocity, float slide,
                 float bounce, float push, float spin_kept, const Vec3& ball_spin);
 
+// The spin a bounce off the body gives the ball that leaves with `velocity` (metres per second): radians per second, at most eight revolutions. 0x140875A10
+Vec3 spin_off_body(const Vec3& velocity, const BodyContact& contact, const BallPath& path, const BallWorld& world, float spin_kept = 0.2f);
+
 // The state at the start of a flight. `spin` in revolutions per second, relative to the direction of the flight: x forward roll, y to the
 // side, z about the direction of flight. `real`: the kick happens; false when the match tries out what a kick would do.
 BallState launch_ball(const Vec3& from, const Vec3& velocity, const Vec3& spin, const BodyContact* contact, bool real, const BallPath& path,

@@ -31,6 +31,9 @@ struct GroundPassConstants {
 // Throws std::runtime_error on a truncated section.
 GroundPassConstants decode_ground_pass_constants(std::span<const uint8_t> section);
 
+// Where a pass of this direction and power goes without help. 0x14080ECE0
+Vec3 gauge_point(const Vec3& from, float power, float heading, const GroundPassConstants& constants);
+
 // The rise of a pass over the distances `near` and `far`, in between in proportion.
 struct PassRise {
   float near = 0, far = 0;              // metres

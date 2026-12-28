@@ -60,12 +60,12 @@ found by comparing records with the named values in `anim_infos.json`: **confirm
 | JumpData | 4 | 772 | 17 | 13-20 end + 2, 21-28 start |
 | CancelData | 12 | 4,819 | 0 | 13-22 frame; root z +4, x +8 |
 | RotData | 8 | 4,345 | 0 | 13-23 angle + 878, 32-41 end + 1, 42-51 start + 517 |
-| DemoConnectData | 4 | 919 | 85 | 13-21 frame, 22-25 state |
+| DemoConnectData | 4 | 919 | 85 | 13-21 frame, 22-25 state. In the port `Follow`: another movement may be joined on here in the middle of a stride |
 | PersonalizedData | 4 | 71 | 588 (12 bits) | 13 body parts |
 | FootType | 4 | 14,455 | 16 | 13-21 frame, 22-23 type |
 | DangerData | 4 | 119 | 79 | 13-18 end + 8, 19-22 start |
 | PivotInfo | 8 | 1,895 | 26 | 13-21 end, 22-29 start, 30 left or right, 31 end state, 32 start state |
-| PivothitInfo | 16 | 1,516 | 523 (12 bits) | 12-17 end + 1, start above (place not settled), 24-28 start state, 29 left or right, 30 end state; position y +4, x +8, z +12 |
+| PivothitInfo | 16 | 1,516 | 523 (12 bits) | 12-17 end + 1, start above (place not settled), 24-28 start state, 29 left or right, 30 end state; position y +4, x +8, z +12. In the port `Pivot`; only the start is used |
 | BallData | 20 | 4,345 | 0 | ball angle limits: level min +4, height max +8, level max +12, height min +16 |
 | JointPosInfo | 16 | 748 | 190 (11 bits) | 11-17 frame, 18-21 joint + 3; position y +4, x +8, z +12 |
 | CameraPickupInfo | 4 | 245 | 238 | 13-21 end, 24-28 start (offsets not settled) |
@@ -94,10 +94,16 @@ rows and most fields is open.
 | Freemove | 3,874 records of 12 bytes: value A 23 bits, flag at bit 23; value B 23 bits + 200; clip number 12 bits + 34 |
 | Freemoveoption | 105 records of 8 bytes: key 26 bits + 590,001, flag at bit 26; clip number 12 bits + 31 |
 | Slidedribble | 24,899 records of 28 bytes: decimal-coded key in 20 bits, clip number 12 bits + 525, angle as (15 bits - 9,050) / 100, small fields, four floats |
-| Kickinfo, Idletable, Movetable | 151 rows each (16, 20 and 20 bytes), read by one parser (0x1406AA590) into parallel arrays; **guess:** one row per kicking or movement style |
+| Kickinfo, Idletable, Movetable | 151 rows each (16, 20 and 20 bytes), read by one parser (0x1406AA590) into parallel arrays. **Confirmed:** one row per type of kick (1 to 150). Idletable (standing) and Movetable (in a run) say which row of Animetable holds the movements, by the height at which the ball is met; all 3,624 cells equal the original's reader |
 | Parametricblendtable | 449 records of 8 bytes: clip number 12 bits + 1,312, group 7 bits, weight as float |
 
 ## Game side, as far as read
+
+**The 94 actions of a player** and their classes (`match::anime::action::...`; numbers and names from the type information of the objects that 0x1406D9010 hands out, **confirmed**):
+0, 1, 55, 77, 78 standing (ResetIdle); 2 Move; 3 StepMove; 4 Dribble; 5 SlideDribble; 6 DribbleStepMove; 7 Trap; 8 to 10 Kick; 11, 12 Sliding; 13 Tackle; 14 Block; 15 Dive; 16 Stagger; 17 FallDown;
+18 Feint; 19, 20 Reaction; 21 Dodge; 22 KickoffKickerLoop; 23 KickoffReceiver; 24 KickoffOther; 25 KickoffKicker; 26 ThrowinLoop; 27 ThrowinNormal; 28 ThrowinLong; 29 SeamlessThrowin; 30 to 39 FreeKick...; 40 to 43 QuickRestart...;
+44 to 48 Wall...; 49 to 51 CornerKick...; 52 PostManLoop; 53, 54 PenaltyKick...; 56 to 61 the goalkeeper's Catch, Punch, Deflect, SnapUnder, ScoopOut, Block; 62 to 64 GoalKick...; 65 PuntKick; 66 Throw; 67 SeeOff; 68 DropBall;
+69 PickupBall; 70 BodyFeint; 71 PreSaving; 72 Jostle; 73 GoalMove; 74 to 76 Demo...; 79 OutofPlay; 80 to 83 InplayDemo...; 84 to 86 GoalEvent...; 87 Injury; 88 ComeBack; 89 PKDemo; 90 to 92 linesmen and referee; 93 AnimeDataDriven.
 
 **Choosing a clip.** Read in the pseudocode; not run and not seen in a match.
 
@@ -187,7 +193,8 @@ were written down. Then the step was computed again from the clip files only and
 3. **Size:** the step is multiplied by the player's body factor at player +1684, kept between 0.9167 and 1.0833 (copies at action object +2560 and +13564). It is near height / 180
    but not equal: three players of 178 cm have 0.9885, 0.9961 and 0.9986. How it is made is not read (**guess:** leg length).
 4. **Running mixes two paces.** A run is a set of six clips (probably from slow to fast); two neighbours have a weight above 0, for example 22 % `run_3_3` and 78 % `run_4_4`. The
-   steps are added with these weights. The clips run at different rates so that their strides stay together, so their time step is not frame time x speed.
+   steps are added with these weights. The clips run at different rates so that their strides stay together: both share one phase (time / length), which
+   advances per frame by (1/54) / (weighted mean of the two lengths), with the weights of the same frame (**confirmed**: 3,117 recorded steps, median error 4e-7).
 5. **A change of clip is a straight crossfade.** Share of the new clip in frame k = k / (length x 54), k = 1 in the first frame. Lengths seen: 4, 5, 6 and 9 thirtieths of
    a second (20, 38, 34 and 2 times). In its first frame the new clip itself adds no step.
 6. **A change inside a change:** only the two newest clips go on playing. An older clip stays as its last own step, which turns with the player, and all fades go on.
@@ -238,7 +245,8 @@ What the abilities are worth, from these rules (body factor 1.0, fresh):
 
 So Speed is worth little below 60 and much above 80, Acceleration works mostly through quicker steps outside the straight run (up to 10 %), and body size hardly changes the top speed.
 
-**Not known:** what the team flag +597 means (**guess:** possession; 0x1404FE9C0 sets it). It was set for one team and not for the other in the frames.
+**The team flag +597 is possession** (**confirmed** by reading 0x1404FE9C0 and 0x140A428D0): it is set for the team of the player who owns the ball; without an owner for the team of the last kicker, for a sixth of a second after the kick; after that
+for the team of the nearest player. It was set for one team and not for the other in the frames.
 
 **Two kinds of energy.** 0x140A58550 gives the total energy in percent. 0x140A581C0 gives a second, short-term value relative to it. What lowers and refills them is read and checked: `findings.md`, "energy of the players".
 
@@ -312,8 +320,22 @@ gives the clip; clips and pace give the position. Pace, steering and position ar
 
 - the conditions of the other states, and which row each of them takes;
 - how contact with the ball and other players, and inverse kinematics, move the root; one goalkeeper's own movement;
-- who reads `Freemove`, `Freemoveoption` and the three 151-row tables. No reader was found next to a call of the table accessor 0x1406ABBA0. `Slidedribble` has
+- who reads `Freemove` and `Freemoveoption`. No reader was found next to a call of the table accessor 0x1406ABBA0. `Slidedribble` has
   six readers through 0x1406ABDA0.
+
+### What turns the trunk (2026-12-27)
+
+The clips alone do not give the direction of a player's trunk. Two layers of the engine turn it further, after the clips are mixed (**confirmed** by reading, and by recomputing every frame of the runs below):
+
+- **Lean** (layer `HumanSlantIk`, +184 of the layers' object): the belly is tilted sideways by the lean of a runner (0x1406CBC10), in front of its own rotation.
+- **Look** (layer `HumanLookAtIk` for the waist, +192; 0x141B2AE20): the angle from the belly to the thing he looks at is limited to 112.5 degrees on either side of the hips. Each frame closes a part of what is left: (left / 90 degrees) squared, between
+  0.5 and 1, times a tenth, and never more than 3 degrees. Three tenths of the angle reached turn the belly. The layer fades in and out within 0.1 s.
+- The action object keeps the direction of the trunk (+40) one frame late.
+- **When he looks:** while moving (0x1406F0C20) and while dribbling (0x1407C1AD0) under conditions on pace, step and clip; not in a trap (0x14079C130), a kick (0x140726C80), a feint (0x1407E06D0) or a dodge (0x14073DD10).
+- **What he looks at** is a decision: 22 kinds, 0x1409F4D40 and 0x140A01BE0. What his steps keep in view is another one (0x140515610). Both belong to slice D; until then the port gives the ball for both.
+
+This was the "slow twist" of up to 18 degrees that slice B first listed without a cause. It matters for the match: rules for turns with the ball and for skill moves read the direction of the trunk. Recomputed over chained frames of three moments, the
+direction of the trunk is off by 0.035 degrees in the middle case, by less than 0.6 in nine of ten frames, by less than 2.2 in 99 of 100 and at most by 3.7 (crossfades of three clips).
 
 ## What this changes in the plan
 

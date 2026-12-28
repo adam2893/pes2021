@@ -1,0 +1,45 @@
+# Skill moves by the second stick. The steady button is not held; the second stick is held to one side and the first one pushed: a double touch; then both to
+# opposite sides: a flip; then the second stick back and the first one pushed: he drags the ball back. pes_host --data <Data folder> --control docs/me/skill-example.txt
+player -20 0 0
+facing 90
+ball -19.5 0.11 0
+with_ball
+height 182
+speed 85
+acceleration 85
+dribbling 92
+ball_control 92
+tight_possession 92
+weak_foot 3
+weak_foot_use 2
+energy 100
+seed 1
+frames 420
+
+at 10
+stick 90 0.7
+at 90
+stick 90 0          # the first stick has to come from rest
+at 100
+second_stick 180 1  # to his left
+at 106
+stick 180 1
+at 112
+second_stick 0 0
+stick 90 0.7
+at 200
+stick 90 0
+at 206
+second_stick 135 1
+at 212
+stick 45 1
+at 220
+second_stick 0 0
+at 290
+stick 0 0
+at 300
+second_stick 270 1
+at 306
+stick 90 1
+at 312
+second_stick 0 0

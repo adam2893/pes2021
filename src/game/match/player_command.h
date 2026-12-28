@@ -1,0 +1,147 @@
+// From the buttons and sticks of a controller to what a player is to do: pad -> command -> order. The computer's decisions enter at the same
+// place: a command, or an order of their own.
+// Source: PES2021.exe 1.01.00, the think units FreeMove (0x1408B6EF0, 0x1408B6660) and Dribble (0x1408B6BD0, 0x1408B6460, 0x1408B7160) in
+// 0x1408AC500, the message 0x140A66210, its reading 0x140519550, the way planner 0x140A76440 / 0x140A75C40 and the paces of 0x142106110.
+// fidelity: exact for moving with and without the ball (docs/me/slice-b.md, B4). The kick buttons: kick_buttons.h. The trap: trap_order.h. Skill moves: skill_gestures.h, skill_order.h.
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <optional>
+
+#include "match/kick_situation.h"
+#include "match/player_move.h"
+#include "match/skill_choice.h"
+#include "match/trap_choice.h"
+
+namespace pes::match {
+
+// What a user holds in one frame, as plain values: no device and no camera.
+struct Stick {
+  float direction = 0;  // on the pitch, degrees: 0 along z, 90 along x
+  float strength = 0;   // 0 to 1
+};
+struct Pad {
+  // The original's numbers; names of 8, 10 and 21 probable.
+  enum Button : uint32_t {
+    manual = 1u << 8, steady = 1u << 9, modifier = 1u << 10, sprint = 1u << 11,
+    through_pass = 1u << 12, long_pass = 1u << 13, short_pass = 1u << 14, shoot = 1u << 15,
+    close = 1u << 21
+  };
+  uint32_t buttons = 0;
+  std::array<Stick, 2> sticks;
+  bool holds(Button b) const { return (buttons & b) != 0; }
+};
+
+// Kinds of commands, numbered as in the original. Those a user cannot give come from the computer's decisions.
+enum class CommandKind : int32_t {
+  none = 0,
+  keep = 9,  // goes on as he was told before
+  walk = 50, jog = 51, run = 52, sprint = 53,
+  walk_watching = 54, jog_watching = 55, run_watching = 56, sprint_watching = 57,  // eyes on the ball
+  second_stick = 68,
+  dribble = 70, dribble_sprint = 71, dribble_steady = 74,
+  long_pass = 80, short_pass = 82, through_pass = 83, shoot = 85, cross = 87, clear = 88,
+  kick_feint = 91, skill = 92
+};
+
+struct PlayerCommand {
+  CommandKind kind = CommandKind::none;
+  int32_t degrees = 0;   // whole ones
+  int32_t strength = 0;  // 0 to 127
+  int32_t close = false;
+  int32_t power = 0, flags = 0;  // of a kick: 0 to 127, and KickFlag
+  int32_t skill = 0, other_side = false;  // of a skill move: SkillCommand
+  bool kicks() const { return kind >= CommandKind::long_pass && kind <= CommandKind::clear; }
+  bool tricks() const { return kind == CommandKind::kick_feint || kind == CommandKind::skill; }
+  float share() const { return static_cast<float>(strength) / 127.0f; }
+};
+
+// The kick button a user is on, from its press until the kick is played (kick_buttons.h).
+struct KickPress {
+  enum Order : int32_t { not_sent, sent, taken };
+  CommandKind kick = CommandKind::none;   // what the button stands for; none: no button
+  int32_t phase = 0;                      // 0 up, 1 pressed in this frame, 2 held, 3 let go in this frame
+  int32_t presses = 0;
+  float gauge = 0;                        // the power so far, 0 to 1
+  int32_t flags = 0;                      // KickFlag
+  int32_t cross = false;                  // the long pass has become a cross
+  Order order = not_sent;
+  CommandKind given = CommandKind::none;  // the command that went out, and with what
+  float sent_power = 0;
+  int32_t sent_flags = 0, sent_degrees = 0, sent_strength = 0;
+};
+
+// What stays of a user's commands from frame to frame.
+struct CommandMemory {
+  int32_t with_ball = false, stick = 0;  // stick: 0 at rest, 1 just moved, 2 held, 3 let go
+  int32_t second_only = false;
+  std::array<float, 2> strength_before{};
+  int32_t has_way = false;               // the player is on a way given by the commands before
+  int32_t late = 0;                      // frames he has gone on without a command
+  Vec3 target;
+  int32_t speed = 0;
+  float kmh = 0;
+  int32_t action = 2;                    // of the last command to move
+  uint32_t buttons_before = 0;
+  KickPress kick;
+  PlayerCommand waiting;                 // the command to kick that he has not been able to follow yet
+  SkillOrder skill;                      // the same for a skill move: the last one,
+  int32_t skill_waits = false;           // and whether it still waits
+  int32_t on_way = false;                // what he was asked to do in the frame before led him somewhere,
+  Vec3 way_end;                          // to here
+  int32_t wants_ball = false;            // a kick button was pressed and its order has not ended yet (DribbleOrder::chases)
+};
+static_assert(sizeof(KickPress) == 12 * sizeof(int32_t) && sizeof(CommandMemory) == 10 * sizeof(int32_t) + 2 * sizeof(Vec3) + 3 * sizeof(float) + sizeof(KickPress) + 9 * sizeof(int32_t) + sizeof(SkillOrder));
+
+// The command that the sticks give to the player under the cursor in this frame.
+PlayerCommand command_from(const Pad& pad, bool with_ball, CommandMemory& memory);
+
+// Where a steered player gets when he is sent from one place to another in open play: past the goals, not into them, and no further than 1.5 m beyond the lines.
+// 0x140516740 without the players of the computer, who stay inside the pitch, and without restarts.
+Vec3 kept_out_of_goals(const Vec3& from, const Vec3& to, const PitchMeasures& pitch);
+
+// Around the player who gets a command.
+struct Commanded {
+  Vec3 place;
+  Vec3 in_view;
+  bool with_ball = false;
+  int32_t style = 0;  // MoveOrder::style, for a player without the ball
+  const PitchMeasures* pitch = nullptr;  // none: nothing keeps him from running on
+};
+
+// What a player is to do in a frame, whoever decides it.
+struct PlayerOrder {
+  int32_t action = 2;  // the original's number: 2 moves, 3 moves with his eyes on the ball, 4 dribbles, 5 dribbles steadily
+  MoveOrder move;
+  bool close = false;  // keeps the ball close (probable)
+  int32_t manner = 0;  // DribbleOrder::manner
+  bool chases = false; // DribbleOrder::chases
+  std::optional<KickOrder> kick;  // comes first; the rest counts while he cannot kick yet
+  std::optional<SkillOrder> skill;  // comes next; asked for in this frame only
+  std::optional<TrapOrder> trap;  // he takes the ball as soon as he can, and this is what he wants from it; also while he does it
+};
+PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, CommandMemory& memory);
+
+// The owner of the ball while an order to kick or for a skill move waits.
+struct WaitingOwner {
+  Vec3 place;
+  Vec3 step;                  // of the frame before
+  float facing = 0;
+  float height = 0;           // metres
+  bool in_skill_move = false;
+  bool slows_down = false;    // dribble_class() is 5
+  bool on_way = false;        // CommandMemory::on_way
+};
+// Whether he then goes on the way of his present step, whatever the sticks say; otherwise they count. 0x1409F72C0. Not included: a ball that lies still by a rule
+// of the match, and restarts.
+bool goes_on_waiting(const WaitingOwner& player, const BallPath& ball, float rate);
+// ... and what he is asked to do then: `hurries` at a sprint. 0x1405141F0 with the parts of 0x1426307F0; the pace is 0x140993CD0.
+void ask_to_go_on(PlayerOrder& order, const Vec3& place, float way, bool hurries, const PitchMeasures& pitch);
+
+// How a steered player stands and steps without the ball: more upright the further away it is. `before` is his style so far, `deep`: he is close to his own goal.
+// 0x1409F3930 for open play while his own team had the ball last. Not included: a defender in front of his goal (4 to 6), a kick on its way (always 3), and the ball that
+// he is about to win.
+int32_t style_at(float squared_to_ball, int32_t before, bool deep);
+
+}  // namespace pes::match

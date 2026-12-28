@@ -1,0 +1,70 @@
+// One frame of one outfield player: what he is to do becomes steps on the pitch and touches of the ball.
+// Source: the order of the parts in PES2021.exe 1.01.00 is in docs/me/slice-b.md ("Path of a steered player"); the change of the action is 0x1406EEA90,
+// 0x1406EEBB0 and the tests of the two actions here (0x140782660, 0x1407BB320), the contact 0x1406EDCE0 and 0x1407B7720.
+// fidelity: the parts as their headers say. Behavioural here, because the engine does not pose skeletons: the feet, which only decide on which side
+// some turns begin, are taken as beside each other; and whether a foot reaches the ball is judged from the place where the clip has the ball at its
+// touch. The original also lets the feet touch the ball by themselves, before or after that frame; not ported.
+#pragma once
+
+#include "match/kick_buttons.h"
+#include "match/kick_choice.h"
+#include "match/match_state.h"
+#include "match/player_command.h"
+#include "match/player_skill.h"
+#include "match/player_trap.h"
+
+namespace pes::match {
+
+// What stays the same during a match.
+struct PlayerSetting {
+  const anim::AnimationData& animation;
+  const MoveConstants& moving;
+  const DribbleConstants& dribbling;
+  const TrapConstants& trapping;
+  const SkillConstants& skills;
+  const BallConstants& ball;
+  BallWorld world;
+  const KickTuning& kicking;
+  KickGauge gauge;
+  const SkillGestures& gestures;
+};
+
+// A player as his data and condition have him in this frame.
+struct PlayerTraits {
+  Runner runner;
+  float height = 180.0f;  // cm
+  DribbleAbilities with_ball;
+  KickAbilities kicking;
+  uint8_t jump = 0;             // these four: KickView
+  uint32_t number = 0;
+  int32_t free_kick_style = 0;
+  PassHelp help;
+  uint8_t place_kicking = 0;    // ability
+  uint8_t usual_dribbling = 0, usual_possession = 0;  // these three: TrapView
+  bool trickster = false;
+  uint8_t alertness = 40;       // LooseBall
+  uint8_t balance = 40;         // ability 41 (name from its use, probable)
+  int32_t skill_controls = -1;  // SkillView::controls
+};
+
+struct PlayerFrame {
+  bool touches = false;   // his touch went to the ball: MatchState::kicks has it
+  bool missing = false;   // the original does something here that is not ported; he goes on as he was
+  bool kick_taken = false;  // he has begun the kick he was asked for, or goes on with it
+};
+
+// Moves the player as `order` asks, with or without the ball. `match`: the state of play and the pitch; what concerns the ball is taken from the state.
+PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& order, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting);
+
+// What every touch that keeps the ball leaves (0x1406E47A0): whose it is, and the foot drawn anew, which takes two random numbers.
+void keep_ball(MatchState& state, const MoveSituation& s, const PlayerTraits& traits, int32_t touch_kind);
+
+// The same as move_player_frame for a player who is given a command, by a user or by the computer; `order` receives what `order_from` makes of it.
+PlayerFrame command_player_frame(MatchState& state, int player, const PlayerCommand& command, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting,
+                                 PlayerOrder* order = nullptr);
+
+// The same for a player whom a user steers with a controller.
+PlayerFrame steer_player_frame(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting,
+                               PlayerOrder* order = nullptr);
+
+}  // namespace pes::match

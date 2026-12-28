@@ -1,0 +1,112 @@
+// From body clips to the pitch: plays a player's clips, mixes them, and moves and turns him as far as they carry him.
+// Source: PES2021.exe 1.01.00, the rules found in the animation engine (docs/me/animation.md, "From clips to the pitch"; 0x141EB4650, 0x141B109C0,
+// 0x141AEE290, 0x141AEE840, 0x141EB1A50, 0x141EB1BF0) and checked against recorded matches (body_check).
+// fidelity: behavioural. The engine's own mixing of whole skeletons is not reproduced, only what it does to place and direction of the player.
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <type_traits>
+
+#include "formats/anim/clip.h"
+#include "match/player_move.h"
+
+namespace pes::match {
+
+// How he holds himself after a frame, seen from his place and facing: x to his side, y up, z ahead, metres.
+// shortcut: feet and head as the clips have them, without the lean and the turn of the waist; matters for headers in a duel (slice C).
+struct Stance {
+  Vec3 left_foot, right_foot, head;
+};
+
+// What the body does in one frame, in the player's own axes before the frame.
+struct BodyStep {
+  float side = 0, ahead = 0;  // metres
+  float turn = 0;             // degrees
+  Stance stance;              // these two for a body of normal size
+  anim::Spine spine;
+};
+
+// How a clip takes over from the ones before it.
+struct Fade {
+  float seconds = 0;  // until it plays alone
+  int32_t age = 0;    // frames since it was started; 0: before its first
+};
+
+// One clip that plays, or a run: two neighbours of a set of clips that stay in step.
+struct PlayingClip {
+  int32_t clip = -1;            // -1: none
+  RunSet run_set = RunSet::none;
+  bool mirrored = false;
+  bool in_step = false;         // until it plays alone it shares the stride of the clip before
+  uint8_t unused = 0;           // no padding
+  float time = 0;               // seconds; of a run the phase, 0 to 1 of its stride
+  float speed = 1.0f;
+  float pace = 0;               // of a run
+  Fade fade;
+  BodyStep step;                // of the last frame
+};
+
+// The newest two clips go on. What is older only repeats its last step until the fades above it are through.
+struct LeftClip {
+  Fade fade;
+  BodyStep step;
+};
+
+struct PlayerBody {
+  PlayingClip now, before;
+  std::array<LeftClip, 6> left{};  // the oldest first
+  int32_t left_count = 0;
+  float old_stride = 1.0f;         // seconds of the stride of `before` when `now` started
+  float spin_from = 0, spin_turn = 0;  // a turn to a fixed direction, evenly in so many frames; it replaces the turn of the clips
+  int32_t spin_frames = 0, spin_frame = 0;
+  struct Glide {                       // BodyOrder::Glide while it goes on
+    Vec3 first, middle, last, extra;   // steps; `extra` is added to each, so that he arrives
+    Vec3 now;                          // the last step he has made on it
+    int32_t frames = 0, frame = 0;
+    int32_t slide = 0, settle = 0, settling = 0;  // slide counts down
+    float drag = 1.0f, most_change = 0;
+  } glide;
+  Stance stance;                   // after the last frame
+  float trunk = 0;                 // where the lower trunk points over the pitch; the rules see it a frame later (PlayerMovement::body_facing)
+  struct Look {                    // how far he has turned to BodyOrder::turns_to_see
+    Vec3 at;
+    float turn = 0;                // degrees; his waist takes a part of it
+    float share = 0;               // of it that shows, 0 to 1, while that begins or ends
+  } look;
+  std::array<Vec3, 10> steps{};    // over the pitch, the newest at `step`
+  int32_t step = 0;
+};
+static_assert(std::is_trivially_copyable_v<PlayerBody>);
+static_assert(sizeof(PlayingClip) == 5 * sizeof(float) + sizeof(Fade) + sizeof(BodyStep));
+static_assert(sizeof(BodyStep) == 3 * sizeof(float) + sizeof(Stance) + sizeof(anim::Spine) && sizeof(anim::Spine) == 11 * sizeof(float));
+static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 8 * sizeof(float) + sizeof(Stance) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + 10 * sizeof(Vec3));
+static_assert(sizeof(PlayerBody::Glide) == 5 * sizeof(Vec3) + 7 * sizeof(int32_t));
+
+struct Performer {
+  const anim::AnimationData& animation;
+  float body = 1.0f;  // Runner::body
+  float rate = 54.0f; // frames of the match per second
+};
+
+// The way over the pitch that begins at `from`.
+PlayerBody::Glide start_glide(const BodyOrder::Glide& order, const Vec3& from);
+
+// Starts a clip over the ones that play. `pace`: of this frame, which a run that is left still takes.
+void start_clip(PlayerBody& body, const ClipStart& start, float pace, const Performer& performer);
+
+// Plays one frame of the clips. `pace` is for a run.
+BodyStep play_clips(PlayerBody& body, float pace, const Performer& performer);
+
+// One frame: starts what the rules or his action ask for, plays, and moves and turns the player. `steers`: his action steers him (MoveMemory::steer).
+void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked, bool steers, const Performer& performer);
+
+// How long a clip has played, in match frames as the rules count them (MoveSituation::clip_frames) and in seconds. Of a run its two clips play; any other
+// clip gives 0, also one that stands for the run (0x1406E68C0).
+int32_t frames_played(const PlayerBody& body, int32_t clip, const Performer& performer);
+float seconds_played(const PlayerBody& body, int32_t clip, const Performer& performer);
+float length_in_seconds(const PlayerBody& body, const Performer& performer);  // the present clip
+bool crossfades(const PlayerBody& body, const Performer& performer);       // the clip before still shows
+Vec3 mean_step(const PlayerBody& body, int32_t frames);                    // of his last frames, up to 10
+
+}  // namespace pes::match

@@ -11,6 +11,35 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## Match engine V1: one player with a ball (open)
+
+- **Milestone:** first step after slice B of the match engine (`docs/me/roadmap.md`). About 20 minutes. It does not hold up other work.
+- **Build:** start with `sh ~/Documents/pes2021/private-reference/playtest/me-v1/play.sh`. It stays as it is while the project goes on. A controller may be connected before or during the test; the keyboard works too.
+- **What it is:** a pitch from above, plain shapes, one player, one ball. Everything that moves is computed by our own engine from the data of your installed game: movements, touches of the ball, kicks, flight of the ball. No recording is played.
+
+| | Controller | Keyboard |
+|---|---|---|
+| move | left stick | W A S D |
+| sprint / slow, steady | RB / RT | left Shift / Space |
+| short pass, through pass, long pass, shot | A, Y, B, X | K, I, L, J (hold: more power) |
+| manual pass or shot, modifier | LT, LB | E, Q |
+| press of the right stick | right stick in | C |
+| skill moves | right stick | arrow keys |
+| ball back to the start, near or whole view | Start, Back | Backspace, Tab |
+| pause, end | | P, Esc |
+
+- **Task:**
+  1. Without the ball: walk, run, sprint, stop, turn sharply in both directions. (3 minutes)
+  2. Run to the ball, take it along, dribble slowly and at a sprint, turn with it, let go of the stick. (4 minutes)
+  3. Short pass, through pass, long pass, shot, each with little and with full power, while standing and while running; shoot at the goal from 20 and from 11 metres. (5 minutes)
+  4. Run after your own pass and take the ball while it still rolls or bounces. (3 minutes)
+  5. Skill moves: they start from the right stick, as in your own game (command setting "simple"). Hold it ahead of the player, to their left, to their right or behind them, and push the left stick within a quarter of a second. Hold RT, push the right stick shortly to one side and let it go: a feint without touching the ball. Tap RB twice while moving. Press the right stick in twice while the left one is pushed: the ball goes up over the opponent. Try each while standing, dribbling and sprinting. (4 minutes)
+  6. Anything that looks wrong: remember roughly when it was. Everything pressed is written to `recordings/` beside the program and can be played again exactly.
+- **Look at:** does the player do what you press, and when; do speed, turning and first touch feel like PES 2021; do passes and shots have the right pace and height.
+- **Placeholder in it:** the view (plain shapes, no animation of the body); no opponent, goalkeeper, team mates or referee; a ball that leaves the pitch rolls on until you call it back. Passes go in the direction of the stick, because nobody is there to receive them.
+- **Known limits:** `docs/me/slice-b.md`, "Not ported" under B6 to B8.
+- **Verdict:** open.
+
 ## S2 package B: check of the corrected program (27 December 2026)
 
 - **Purpose:** closes package B; only what was repaired. Commands: `docs/career-program.md`.

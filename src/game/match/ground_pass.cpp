@@ -46,12 +46,15 @@ float hard_to_control(const Kicker& k, int type, int technique, const KickSpeedS
 }
 
 // Where a pass of this direction and power goes without help.
+}  // namespace
+
 Vec3 gauge_point(const Vec3& from, float power, float heading, const GroundPassConstants& c) {
   Vec3 place = from;
   go(place, math::wrapped_degrees(heading), between(c.gauge_min, c.gauge_max, ramp_up(power, 0.2f, 1.0f) * 100.0f));
   return place;
 }
 
+namespace {
 // Between these two the receiver can take the ball: near him, and as far as he gets while the ball is on its way.
 struct Reach {
   Vec3 near, far;

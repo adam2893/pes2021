@@ -91,9 +91,12 @@ struct UnsupportedKick : std::runtime_error {
 struct ChosenKick {
   KickChoice kick;
   bool request_done = false;    // the pass to the nearest mate has taken place: to_nearest_mate ends
-  bool with_left_next = false;  // drawn anew at every kick from the stronger foot and the use of the weak one. What it is for is not established
+  bool with_left_next = false;  // see draw_next_foot
 };
 ChosenKick choose_kick(const KickScene& scene, MatchRandom& random);
+
+// Every touch of a player draws anew from his stronger foot and the use of the weak one: true is the left foot. What it is for is not established.
+bool draw_next_foot(uint8_t weak_foot_use, bool left_footed, MatchRandom& random);
 
 struct PlayedKick {
   KickRecord record;               // the result as a given velocity, ready for the ball (take_touches)

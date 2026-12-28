@@ -73,6 +73,15 @@ KickChoice shoot(const Kicker& kicker, const ShotSetting& setting, MatchRandom& 
 // High over the goalkeeper: 28 degrees up, mixed with a lob that comes down at half the goal's height.
 KickChoice chip_shot(const Kicker& kicker, const ShotSetting& setting, MatchRandom& random);
 
+// The speed in km/h that a power gives a shot, before the movement limits it. 0x1406D9540
+struct ShotGauge {
+  bool controlled = false;
+  std::optional<float> keeper_distance;
+  bool long_range_drive = false;
+  uint8_t kicking_power = 0;
+};
+float shot_gauge(const ShotConstants& tuning, const ShotGauge& shot, const Vec3& ball, float goal_x, float power);
+
 // The parts, for the comparison with the original.
 float shot_speed(const Kicker& kicker, const ShotSetting& setting, float power, MatchRandom& random, bool& with_the_ball);  // metres per frame
 // 0 for a free way to `aim` to 1 for a blocked one.

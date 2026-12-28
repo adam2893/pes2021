@@ -88,9 +88,9 @@ Approximations are rules of ours. S2 replaced the four that touched every career
 
 Taken up only with a concrete lead: PS4 cross-checks T7-A8-1-V1 (word +0x78 of a regulation), V5-1-V2 (stop schedule), A1-V2 (retirement path); who calls the match-triggered competition passes; readers of +0x1798BA0 / +0x1798B98. Tools: there is no procedure to rebuild the PS4 reference databases from nothing; the hand-curated tables are saved.
 
-## 8. Match engine: open cases of slice A (2026-12-25)
+## 8. Match engine: open cases of slices A and B (2026-12-27)
 
-Slice A (ball contacts and kicks) is accepted within its scope (`docs/me/slice-a-report.md`). Slices: `docs/me/roadmap.md`. None of these reopens slice A; each is looked at again only when its slice needs it.
+Slice A (ball contacts and kicks) is accepted within its scope (`docs/me/slice-a-report.md`). Slices: `docs/me/roadmap.md`. None of these reopens slice A; each is looked at again only when its slice needs it. ME-B: slice B (`docs/me/slice-b.md`, `docs/me/slice-b-report.md`).
 
 | Id | Item | Kind | Slice |
 |---|---|---|---|
@@ -99,15 +99,32 @@ Slice A (ball contacts and kicks) is accepted within its scope (`docs/me/slice-a
 | ME-A3 | One planted fault of 368 goes unnoticed: another height of the receiver in the choice of a pass (`kick_choice`, `solving(s, record.receiver)`). The port follows the machine code; no recorded call tells the two apart | gap in the check | D, when passes to a chosen receiver are compared |
 | ME-A4 | Numbers whose change no recorded call notices, listed per part in `docs/me/slice-a.md` (starting values, limits at 0, rarely hit net faces, three real cases) | gap in the check | none |
 | ME-A5 | Contacts of the ball with bodies and corner flags are answered by the port but not found by it | open | B for the player on the ball, C for the others and the flags |
-| ME-A6 | A shot, pass and free kick by a player whom a user steers, against the original | runtime check | B |
+| ME-A6 | A shot, pass and free kick by a player whom a user steers, against the original | **partly done** (2026-12-27): shots, clearances, manual passes and kick feints of a steered player offline and in the running game; no free kick | E, with the restarts |
 | ME-A7 | A real penalty with its image, shot and goalkeeper together (`-Options pk` in the lab gives a shoot-out) | runtime check | C |
 | ME-A8 | The ball touched by a goalkeeper, a slide tackle, a tackle | runtime check | C |
-| ME-A9 | The flag that decides which team's touch counts first (+597 of the team data): read, meaning a guess | open meaning | C |
+| ME-A9 | The flag that decides which team's touch counts first (+597 of the team data) | **answered** (2026-12-27): possession, read in 0x1404FE9C0 and 0x140A428D0 | none |
 | ME-A10 | Aim kinds 27, 28, 49 and 97 to 99; how the computer chooses target, power, curl and lift | open | D |
 | ME-A11 | The level of a team in the error of set pieces (+41620): what sets it | open meaning | D |
 | ME-A12 | The steps of a match (restart, new place, stop) and the scenes that place the ball are inputs | open | E |
 | ME-A13 | Which goals, boards and stands belong to a stadium | open | E, with the host |
 | ME-A14 | Two relocated functions stay unread, one calls `atan2f`, one holds an indirect jump (0x144046290, 0x143F56560); the offline free kick stops there after 164 frames | blocked, decision of the user | when a slice needs them |
+| ME-B1 | A skill move by script offline | **solved** (2026-12-26): the message names the player it is meant for; both followed skill moves equal the original | none |
+| ME-B2 | 0x1406F19F0 (2,851 instructions of its own) | **answered** (2026-12-25): it plants the feet; stays out of the outfield players' rules | C, for goalkeepers |
+| ME-B3 | One method of the "super cancel" (0x1408B66B0) lies in the relocated area and is not on the approved list. The combination is not supported: the port ignores it | blocked | when the user decides about it |
+| ME-B4 | The mixing of clips is planned as behavioural (0.1 mm per step); the original uses its general animation engine | accepted limit (user, 2026-12-25: behavioural animation mixing) | B |
+| ME-B5 | Skill moves of the right stick were never seen in the running game: no key of the scripted player reaches that stick, and the recordings hold 60 of 315 skill move clips. Compared are single frames and two whole moves offline | **verification outstanding** until shown against the running original (user, 2026-12-28) | C: first the input set through the debugger in the lab copy; a virtual controller needs a driver and the user's word |
+| ME-B6 | Bringing a limb to the ball in a trap (0x1408C42B0, 0x1406FF2E0) and foot planting (0x1406F19F0) are not ported. Switched off in the original they move the ball by about 3 cm when a pass is taken, and computer players may then act differently (B-11b). Five other left-out functions changed nothing in four scenes: a finding bounded by these scenes, no proof that they are never needed | **required in slice C** (user, 2026-12-28) | C: the foot meets the ball where it does in the original, checked against it; how the port gets there is open |
+| ME-B7 | A steered player who is to receive a pass is led onto the ball by the original (request kind 5, 0x140514500 from 0x14094E0E0, seven strategies in 0x140945EC0; 18,079 instructions). The port moves him by the stick only | open | C4 or D2, with the first decisions |
+| ME-B8 | With help on, a pass or cross looks for a team mate. The port plays the length and direction of a pass without a receiver | open | D2 |
+| ME-B9 | How a player stands without the ball: a defender in front of his goal, a kick on its way and a ball he is about to win are not in `style_at` | open | C2 |
+| ME-B10 | A steered player followed in the running game keeps the same clips for 2 seconds in the middle case, not for 5 (B-9). Causes by kind in `docs/me/slice-b.md`, B9 | **open, target not met** (user, 2026-12-28: no accepted approximation) | measured again after C and after D; then what is left and its cause goes to the user |
+| ME-B11 | Slide with the ball (action 5), movements of the data-driven table (action 93), dribble step 14, shielding, duels: the port says so and he goes on dribbling | open | C1, C2 |
+| ME-B12 | One situation of 5,000 in the search of a kick draws one random number more or less (seed 60, case 3519); one frame of random kicks with seed 1 (kick 7, frame 39: the original begins the next kick in the same frame) | open | when the search is touched again |
+| ME-B13 | The first of two touches in a trap notes as its aim the ball's present place plus the way to the next touch; the original starts from the place planned for the touch. The ball's new speed is the same, only the note differs, and nobody reads it yet | open | D, where others read the aim of a kick |
+| ME-B14 | Two of 1,500 new made-up dribbles differ (`dribble_check.py`, seed 41): in case 87 (step 13) the original begins a new step, step 6 with clip 558, and the port goes on; in case 702 (step 7) the original draws one random number more or less | open | C1, with the next change of the dribble |
+| ME-B15 | Numbers without backing: 3.456 in `player_skill_touch.cpp` (rows 1119 and 1120) and the clips 3665 and 3666 in `trap_touch.cpp`. No recording reaches them, and they were not found in the original's constants. The second touch of a trap (`trap_again.cpp`) has thin evidence: 5 of 32 changed numbers noticed | open | C1, with the next change of traps and skill moves |
+| ME-B16 | Planted faults: 309 of 558 numbers changed grossly in dribble, trap and skill moves go unnoticed (B-11). Sort them by program first (does the line run, does a situation come near the limit, is the change without effect), by hand only where play is affected, and add situations there | **verification limit, open** (user, 2026-12-28) | C, beside the work on the same files |
+| ME-B17 | The user's own test of the V1 view (`docs/playtests.md`) | open | the user |
 
 ## 9. Save format: rules for new World fields
 
@@ -120,3 +137,6 @@ Parts that stand in for something not yet reconstructed (guide 18.15). They are 
 | Id | Placeholder | Stands in for | Removed by |
 |---|---|---|---|
 | PH-1 | The manager's own matches are decided by the reconstructed simulation of results, as between two computer clubs; the simulation itself is verified, its use for the manager's matches is ours | a played match | match engine, slice E; from MD1 on step by step |
+| PH-2 | The view of the match engine's demonstration: a pitch from above, plain shapes, no body and no animation | a picture of the match | the renderer; the view itself stays as a test view |
+| PH-3 | Nobody else is on the pitch in the demonstration: no opponent, team mate, goalkeeper or referee; a ball that goes out rolls on until it is called back | the other players and the rules | match engine: C (opponent, goalkeeper), D (teams), E (rules) |
+| PH-4 | What a player looks at, and what his steps keep in view, is always the ball | two decisions (0x1409F4D40, 0x140515610) | match engine, D |

@@ -20,11 +20,12 @@ add_executable(pes_host MACOSX_BUNDLE
   src/platform/group_cli.cpp
   src/platform/match_cli.cpp
   src/platform/ml_cli.cpp
+  src/platform/practice.cpp
   src/platform/season_cli.cpp
   src/platform/session_log.cpp)
 target_link_libraries(pes_host PRIVATE pes_platform line_input)
 if(PES_WINDOW AND TARGET SDL3::SDL3)
-  target_sources(pes_host PRIVATE src/platform/sdl/window.cpp)
+  target_sources(pes_host PRIVATE src/platform/sdl/window.cpp src/platform/sdl/practice_view.cpp)
   target_compile_definitions(pes_host PRIVATE PES_WINDOW)
   target_link_libraries(pes_host PRIVATE SDL3::SDL3)
 else()

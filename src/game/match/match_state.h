@@ -1,5 +1,5 @@
 // The state of a running match: plain values without pointers, so a copy is a snapshot, an assignment puts it back, and one number per frame
-// tells two runs apart. Every module of the match adds its part here (ball and kicks now; players, motion, goalkeepers, team AI and referee
+// tells two runs apart. Every module of the match adds its part here (ball, kicks and the players' movement now; goalkeepers, team AI and referee
 // later). Tuning values, player data and other things that never change during a match are no state: they are passed in separately.
 //
 // A part has no padding (the static_asserts below each part's definition list the size of its fields), so its bytes are its value.
@@ -10,6 +10,13 @@
 
 #include "match/ball_frame.h"
 #include "match/match_random.h"
+#include "match/player_body.h"
+#include "match/player_command.h"
+#include "match/player_dribble.h"
+#include "match/player_kick.h"
+#include "match/player_skill.h"
+#include "match/player_trap.h"
+#include "match/skill_gestures.h"
 
 namespace pes::match {
 
@@ -29,6 +36,43 @@ struct HeldBall {
   BallPlace place;
 };
 
+// Who has the ball at his feet, and the last touch of it.
+struct BallControl {
+  int32_t owner = kNoPlayer;
+  int32_t touch_player = kNoPlayer;
+  int32_t touch_frame = 0;
+  int32_t touch_kind = 0;    // the original's numbers: MoveMatch::touch_kind
+};
+
+// The action a player is in, beside how he moves.
+struct PlayerAction {
+  int32_t kind = 2, before = 2;  // the original's numbers: 2 moves, 4 dribbles, 7 takes the ball, 8 to 10 kick (KickAction), 18 does a skill move
+  int32_t frames = 0;            // since it began, at most 255
+  int32_t speed_class = 0;       // that the action before left him with (MoveSituation::speed_class)
+  int32_t foot = 0;              // the foot that was next when the action before ended (MoveSituation::foot)
+  int32_t touch = 0;             // number of the next touch in the present clip
+  DribbleMemory dribble;
+  KickMemory kick;
+  TrapMemory trap;
+  SkillMemory skill;
+};
+
+// What a user has pressed lately, for commands that take more than one frame.
+struct UserInput {
+  PadHistory held;
+  SkillSearch search;
+};
+
+// What a player looks at, and what he keeps in view when he steps and stops without the ball (MoveOrder::look_at). The original chooses among 22 kinds of
+// things for the first (0x1409F4D40) and by the state of the attack for the second (0x140515610); both belong to the decisions (slice D).
+// placeholder: until then it is the ball for everybody for whom nothing is chosen.
+struct Gaze {
+  enum Kind : int32_t { ball, place, nothing } kind = ball;
+  Vec3 at;
+  Kind steps_kind = ball;
+  Vec3 steps_at;
+};
+
 struct MatchState {
   uint32_t frame = 0;
   Ball ball;
@@ -38,9 +82,18 @@ struct MatchState {
   Shared<BallReport> ball_report;
   std::array<KickRecord, kPlayers> kicks;    // of this frame; empty ones for players who do not touch the ball
   std::array<MatchRandom, kPlayers> random;  // each player's own generator
+  std::array<PlayerMovement, kPlayers> motion;
+  std::array<PlayerBody, kPlayers> bodies;
+  std::array<CommandMemory, kPlayers> commands;
+  std::array<PlayerAction, kPlayers> actions;
+  std::array<Gaze, kPlayers> gazes;
+  std::array<UserInput, 2> users;            // shortcut: one user a side; more when several play together (milestone E)
+  BallControl control;
 };
 static_assert(std::is_trivially_copyable_v<MatchState>);
-static_assert(sizeof(MatchState) == sizeof(uint32_t) + sizeof(Ball) + sizeof(Vec3) + 2 * sizeof(int32_t) + sizeof(BallPlace) + 2 * (sizeof(BallPath) + sizeof(BallReport)) + kPlayers * (sizeof(KickRecord) + sizeof(MatchRandom)));
+static_assert(sizeof(MatchState) == sizeof(uint32_t) + sizeof(Ball) + sizeof(Vec3) + 2 * sizeof(int32_t) + sizeof(BallPlace) + 2 * (sizeof(BallPath) + sizeof(BallReport)) + kPlayers * (sizeof(KickRecord) + sizeof(MatchRandom) + sizeof(PlayerMovement) + sizeof(PlayerBody) + sizeof(CommandMemory) + sizeof(PlayerAction) + sizeof(Gaze)) + 2 * sizeof(UserInput) + sizeof(BallControl));
+static_assert(sizeof(UserInput) == PadHistory::kFrames * (sizeof(uint32_t) + 4 * sizeof(float)) + 3 * sizeof(int32_t));
+static_assert(sizeof(Gaze) == 2 * (sizeof(int32_t) + sizeof(Vec3)) && sizeof(BallControl) == 4 * sizeof(int32_t) && sizeof(PlayerAction) == 6 * sizeof(int32_t) + sizeof(DribbleMemory) + sizeof(KickMemory) + sizeof(TrapMemory) + sizeof(SkillMemory));
 
 // 64-bit FNV-1a over the bytes of the state. Equal states give equal numbers; -0 and 0 count as different, as they are to the original.
 uint64_t checksum(const MatchState& state);

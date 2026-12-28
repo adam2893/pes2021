@@ -24,6 +24,14 @@ class SectionReader {
     if (values.at_ == 0) throw std::runtime_error("tuning section: missing array");
     for (T& v : out) values.read(v);
   }
+  // A structure inside the section, stored like an array: a reader for it.
+  SectionReader part() {
+    SectionReader inner(bytes_);
+    inner.at_ = next();
+    if (inner.at_ == 0) throw std::runtime_error("tuning section: missing structure");
+    return inner;
+  }
+  void skip(size_t fields) { at_ += 4 * fields; }
   // The two flags share one 4-byte field.
   void read_flags(bool& first, bool& second) {
     const uint32_t word = next();

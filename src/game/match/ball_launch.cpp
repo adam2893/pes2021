@@ -49,15 +49,15 @@ Vec3 deflected(const Vec3& velocity, const BodyContact& contact, const BallPath&
   return scaled(turned, (off_speed + wanted_speed) * 0.5f);
 }
 
-// The spin a bounce off the body gives the ball, at most eight revolutions per second.
-Vec3 spin_off_body(const Vec3& velocity, const BodyContact& contact, const BallPath& path, const BallWorld& world) {
+}  // namespace
+
+Vec3 spin_off_body(const Vec3& velocity, const BodyContact& contact, const BallPath& path, const BallWorld& world, float spin_kept) {
   const Arrival in = arrival(contact, path, world);
   const Vec3 change = unit(velocity) + scaled(unit(path.step(0, world.steps_per_second)), -1.0f);
-  const Vec3 spin = rebound(contact.body_normal, unit(change), in.ball_velocity, in.body_velocity, 0.8f, 0.5f, 0.8f, 0.2f, in.spin).spin;
+  const Vec3 spin = rebound(contact.body_normal, unit(change), in.ball_velocity, in.body_velocity, 0.8f, 0.5f, 0.8f, spin_kept, in.spin).spin;
   const float revolutions = length(spin) * 0.5f / kPi;
   return revolutions > kMostSpinTransfer ? scaled(spin, kMostSpinTransfer / revolutions) : spin;
 }
-}  // namespace
 
 Rebound rebound(const Vec3& body_normal, const Vec3& contact_normal, const Vec3& ball_velocity, const Vec3& body_velocity, float slide,
                 float bounce, float push, float spin_kept, const Vec3& ball_spin) {

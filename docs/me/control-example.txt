@@ -1,0 +1,29 @@
+# One player on an empty pitch, steered like with a controller. Run: pes_host --data <the game's Data folder> --control docs/me/control-example.txt
+# Metres: x along the pitch (0 is the middle, the goals at -52.5 and 52.5), z across it, y up. Directions in degrees: 0 along z, 90 along x.
+player -20 0 0
+facing 90
+ball 0 0.11 0
+height 182
+speed 85            # abilities, 40 to 99
+acceleration 80
+energy 100          # percent
+seed 1
+frames 594          # 54 per second
+
+at 27
+stick 90 1          # direction, strength 0 to 1: runs
+at 108
+hold sprint         # buttons: sprint, steady (eyes on the ball), modifier, close
+at 216
+stick 0 1           # a sharp turn at full speed
+at 297
+release sprint
+stick 300 0.5       # half the stick: jogs
+at 378
+stick 270 1
+hold steady
+at 459
+release steady
+stick 180 1
+at 513
+stick 180 0         # lets go: he stops

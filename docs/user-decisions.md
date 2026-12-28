@@ -2,6 +2,7 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Match-engine session, **slice B merged with open points** (2026-12-28, user; a pasted text beginning "I approve merging Slice B", with the assistant's five adjustments, then "ok"): integration and further work are approved, not every fidelity criterion. Open: planted faults, five-second target, right stick, the foot at the ball (required in slice C), the user's own test. Decisions 63 to 68 in `docs/me/README.md`. MD1 and md1-view each need an approval of their own.
 - Session 149, **gate receipts approved, S2 to be closed when green, then MD1** (2026-12-27, user; a pasted text beginning "Approved."):
   - The results of pass s151a become the references ag10, fd11, ia2ag10 and mp4, with `dism3` in place of `dism7`. All earlier references and the evidence of the dismissals stay.
   - Gate receipts of a full ground (confirmed at runtime) and of a ground that is not full (static) are kept apart in the documents (register RV-5).
@@ -90,6 +91,9 @@ Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.
   - Runtime-confirmed, emulator-confirmed and static-only stay apart. Unreadable code, approximations and remaining differences are recorded as exact-fidelity obligations; no invented substitute, no weaker criteria.
   - Saving while a scene waits is refused today: tracked under S2, and to be established whether the original differs.
   - S1e is not widened beyond its agreed scope. After package A: revised estimate, findings, technical blockers, runtime needs and only the decisions that need the user.
+- Match-engine session, **plan of slice B approved** (2026-12-25, user; "Approved." and a pasted text). Full list: `docs/me/README.md` 45 to 55.
+  - Nine packages, criteria, estimate and the behavioural mixing of clips are approved; work goes on without further approval except for a significant architectural decision, a technical blocker or a change of scope. Added: longer followed stretches, repeated switch-off tests, early work on 0x1406F19F0 and on the refused skill command, demonstrations after B1 to B4 and B1 to B6.
+  - One unattended lab session, agreed with the S1e session; a person with a controller only if the automatic ways fail. Merging into master still needs approval.
 - Match-engine session, **slice A accepted, slice B starts, fidelity policy** (2026-12-25, user; "Approved." and a pasted text). Full list: `docs/me/README.md` 37 to 44.
   - Merge `worktree-match-engine` into master, push, dashboard, checks after the merge. Slice A is accepted within its scope and limits; open cases go to later slices (`docs/s1b-obligations.md`, section "Match engine").
   - **Fidelity policy for the project:** a faithful, working, playable and extendable reconstruction comes first. Exact reconstruction is preferred where practical and in proportion, but no general acceptance requirement; behavioural and mixed parts are allowed where exactness would cost far too much and the play is checked

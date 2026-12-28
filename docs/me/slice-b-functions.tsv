@@ -1,0 +1,2435 @@
+# address	instructions	ran	part	state	name
+0x14020ff59	0	0	3 clip to pitch	identified	
+0x140227920	0	0	1 data	identified	
+0x140227930	0	0	2 movement	identified	
+0x140228c00	21	0	1 data	identified	
+0x14022c3f0	173	104	2 movement	identified	
+0x14022c630	27	27	2 movement	identified	
+0x14022c690	62	0	2 movement	identified	
+0x14022c760	0	0	2 movement	identified	
+0x14022c980	8	0	2 movement	identified	
+0x14022d100	79	0	1 data	identified	
+0x14022d3c0	18	0	1 data	identified	
+0x14022dfa0	0	0	1 data	identified	
+0x14022dfc0	38	0	1 data	identified	
+0x14022e280	78	0	1 data	identified	
+0x14022e390	85	0	1 data	identified	
+0x14022e4c0	94	0	1 data	identified	
+0x14023d200	32	28	2 movement	identified	
+0x1402417f0	0	0	8 actions: move, dribble, skill	identified	
+0x140243580	32	0	2 movement	identified	
+0x1402647d0	32	0	3 clip to pitch	identified	
+0x14028bf70	191	0	3 clip to pitch	identified	
+0x1402913c0	24	0	1 data	identified	
+0x140298060	42	0	1 data	identified	
+0x1402983d0	37	0	1 data	identified	
+0x140298b50	44	0	1 data	identified	
+0x14029c450	0	0	3 clip to pitch	identified	
+0x14029d370	27	18	3 clip to pitch	identified	
+0x14029d3e0	6	6	3 clip to pitch	identified	
+0x1402a51c0	0	6	3 clip to pitch	identified	
+0x1402d4530	31	31	2 movement	identified	
+0x14032a0c0	28	0	1 data	identified	
+0x1403434d0	31	26	3 clip to pitch	identified	
+0x140343540	38	0	3 clip to pitch	identified	
+0x1403435d0	76	0	3 clip to pitch	identified	
+0x1403436d0	128	0	3 clip to pitch	identified	
+0x1403438a0	96	28	3 clip to pitch	identified	
+0x140343a00	41	0	3 clip to pitch	identified	
+0x140343a80	21	0	3 clip to pitch	identified	
+0x140343ad0	50	0	3 clip to pitch	identified	
+0x140373fd0	81	0	1 data	identified	
+0x14037c9d0	21	0	1 data	identified	
+0x14037ca20	15	0	1 data	identified	
+0x14037cb00	0	0	1 data	identified	
+0x14037cb60	0	0	1 data	identified	
+0x14037e550	88	0	1 data	identified	
+0x14037e660	32	0	1 data	identified	
+0x14037e6e0	30	0	1 data	identified	
+0x14037e7f0	39	0	1 data	identified	
+0x14037e8d0	41	0	1 data	identified	
+0x14037e9b0	35	0	1 data	identified	
+0x14037ea40	45	0	1 data	identified	
+0x14037eae0	35	0	1 data	identified	
+0x14037eb70	28	0	1 data	identified	
+0x14037ebe0	35	0	1 data	identified	
+0x14037ec70	48	0	1 data	identified	
+0x14037ed10	35	0	1 data	identified	
+0x14037eda0	47	0	1 data	identified	
+0x14037ee50	35	0	1 data	identified	
+0x14037eee0	46	0	1 data	identified	
+0x14037ef90	0	0	1 data	identified	
+0x14037efb0	0	0	1 data	identified	
+0x14037f060	50	0	1 data	identified	
+0x14037f0e0	39	0	1 data	identified	
+0x14037f160	18	0	1 data	identified	
+0x14037f1c0	11	0	1 data	identified	
+0x14037f290	11	0	1 data	identified	
+0x14037f2b0	57	0	1 data	identified	
+0x14037f390	57	0	1 data	identified	
+0x14037f460	54	0	1 data	identified	
+0x14037f5a0	21	0	1 data	identified	
+0x14037fa20	37	0	1 data	identified	
+0x14037fd90	0	0	1 data	identified	
+0x14037fdb0	0	1	1 data	identified	
+0x1403865c0	98	0	1 data	identified	
+0x1403a97d0	0	0	8 actions: move, dribble, skill	identified	
+0x1403b6f80	24	0	1 data	identified	
+0x1403b7140	59	0	1 data	identified	
+0x1403b72e0	280	0	1 data	identified	
+0x1403b7750	23	0	1 data	identified	
+0x1403b7860	44	0	1 data	identified	
+0x1403b7bf0	67	0	1 data	identified	
+0x1403b7ce0	67	0	1 data	identified	
+0x1403b7dd0	188	0	1 data	identified	
+0x1403b8090	57	0	1 data	identified	
+0x1403b8170	75	0	1 data	identified	
+0x1403b82a0	55	0	1 data	identified	
+0x1403b8450	30	0	1 data	identified	
+0x1403b84d0	82	0	1 data	identified	
+0x1403b8760	89	0	1 data	identified	
+0x1403b8a70	31	0	1 data	identified	
+0x1403b8b00	37	0	1 data	identified	
+0x1403b8ba0	30	0	1 data	identified	
+0x1403b8c10	27	0	1 data	identified	
+0x1403b8c80	31	0	1 data	identified	
+0x1403b8d00	40	0	1 data	identified	
+0x1403b8db0	27	0	1 data	identified	
+0x1403b8e20	31	0	1 data	identified	
+0x1403b8ea0	27	0	1 data	identified	
+0x1403b8fb0	25	0	1 data	identified	
+0x1403b9050	47	0	1 data	identified	
+0x1403b9190	8	0	1 data	identified	
+0x1403b91b0	0	0	1 data	identified	
+0x1403b9240	15	0	1 data	identified	
+0x1403b9280	12	0	1 data	identified	
+0x1403b93d0	152	0	1 data	identified	
+0x1403b95e0	47	0	1 data	identified	
+0x1403b9790	45	0	1 data	identified	
+0x1403b9930	45	0	1 data	identified	
+0x1403b9a00	45	0	1 data	identified	
+0x1403b9ad0	45	0	1 data	identified	
+0x1403b9ba0	9	0	1 data	identified	
+0x1403b9c90	8	0	1 data	identified	
+0x1403b9cb0	0	0	1 data	identified	
+0x1403b9cc0	8	0	1 data	identified	
+0x1403b9ce0	23	0	1 data	identified	
+0x1403b9d30	0	0	1 data	identified	
+0x1403b9d50	31	0	1 data	identified	
+0x1403b9de0	0	0	1 data	identified	
+0x1403b9e10	380	0	1 data	identified	
+0x1403ba430	81	0	1 data	identified	
+0x1403ba570	38	0	1 data	identified	
+0x1403ba610	38	0	1 data	identified	
+0x1403ba6b0	98	0	1 data	identified	
+0x1403ba940	14	0	1 data	identified	
+0x1403ba9a0	18	0	1 data	identified	
+0x1403baa20	14	0	1 data	identified	
+0x1403baa50	0	0	1 data	identified	
+0x1403baa60	40	0	1 data	identified	
+0x1403bac60	41	0	1 data	identified	
+0x1403bad50	19	0	1 data	identified	
+0x1403badb0	18	0	1 data	identified	
+0x1403bae00	18	0	1 data	identified	
+0x1403baf80	79	0	1 data	identified	
+0x1403bb5a0	50	0	1 data	identified	
+0x1403bb6c0	43	0	1 data	identified	
+0x1403bed80	74	0	1 data	identified	
+0x1403bf730	78	0	1 data	identified	
+0x1403bf9b0	7	0	1 data	identified	
+0x1403bf9d0	7	0	1 data	identified	
+0x1403bfe20	126	0	1 data	identified	
+0x1403c03e0	42	0	1 data	identified	
+0x1403c0490	133	0	1 data	identified	
+0x1403c0700	42	0	1 data	identified	
+0x1403c07b0	133	0	1 data	identified	
+0x1403c0990	133	0	1 data	identified	
+0x1403c0e40	48	0	1 data	identified	
+0x1403c0f00	98	0	1 data	identified	
+0x1403c1050	73	0	1 data	identified	
+0x1403c1200	21	0	1 data	identified	
+0x1403c1250	21	0	1 data	identified	
+0x1403c29b0	16	0	1 data	identified	
+0x1403c2ae0	0	0	1 data	identified	
+0x1403c3710	0	0	1 data	identified	
+0x1403c4250	67	0	1 data	identified	
+0x1403c4360	0	0	1 data	identified	
+0x1403c4370	103	0	1 data	identified	
+0x1403c4500	41	0	1 data	identified	
+0x1403c5320	26	0	1 data	identified	
+0x1403c5380	35	0	1 data	identified	
+0x1403c5510	45	0	1 data	identified	
+0x1403c55b0	0	0	1 data	identified	
+0x1403c55d0	8	0	1 data	identified	
+0x1403c55f0	14	0	1 data	identified	
+0x1403c5620	16	0	1 data	identified	
+0x1403c5660	149	0	1 data	identified	
+0x1403c5860	23	0	1 data	identified	
+0x1403c5920	39	0	1 data	identified	
+0x1403c59d0	39	0	1 data	identified	
+0x1403c5a80	39	0	1 data	identified	
+0x1403c5b30	39	0	1 data	identified	
+0x1403c5be0	39	0	1 data	identified	
+0x1403c5ce0	0	0	1 data	identified	
+0x1403c5d00	13	0	1 data	identified	
+0x1403c5d30	40	0	1 data	identified	
+0x1403c5da0	64	0	1 data	identified	
+0x1403c5fc0	57	0	1 data	identified	
+0x1403c62d0	205	0	1 data	identified	
+0x1403c65b0	214	0	1 data	identified	
+0x1403c68f0	155	0	1 data	identified	
+0x1403c6bc0	9	0	1 data	identified	
+0x1403c6c00	9	0	1 data	identified	
+0x1403c6c20	108	0	1 data	identified	
+0x1403c6dc0	88	0	1 data	identified	
+0x1403c6f10	482	0	1 data	identified	
+0x1403c7860	9	0	1 data	identified	
+0x1403c7880	54	0	1 data	identified	
+0x1403c7c90	0	0	1 data	identified	
+0x1403caaa0	51	0	1 data	identified	
+0x1403cab60	0	0	1 data	identified	
+0x1403cab80	324	0	1 data	identified	
+0x1403cf690	12	0	1 data	identified	
+0x1403cf740	0	0	1 data	identified	
+0x1403cf760	0	0	1 data	identified	
+0x1403cf770	0	2	1 data	identified	
+0x1403cf7d0	0	0	3 clip to pitch	identified	
+0x1403cf910	31	0	1 data	identified	
+0x1403cf980	29	0	1 data	identified	
+0x1403cf9f0	34	0	1 data	identified	
+0x1403cfb40	16	0	1 data	identified	
+0x1403cfd20	26	0	1 data	identified	
+0x1403cfd80	14	0	1 data	identified	
+0x1403cfe70	19	0	1 data	identified	
+0x1403cfeb0	14	0	1 data	identified	
+0x1403cfee0	23	0	1 data	identified	
+0x1403cff60	0	0	1 data	identified	
+0x1403cffd0	0	0	1 data	identified	
+0x1403cffe0	19	0	1 data	identified	
+0x1403d0030	16	0	1 data	identified	
+0x1403d0070	25	0	1 data	identified	
+0x1403d00d0	11	0	1 data	identified	
+0x1403d0100	20	0	1 data	identified	
+0x1403d0140	19	0	1 data	identified	
+0x1403d0220	19	0	1 data	identified	
+0x1403d0260	0	0	1 data	identified	
+0x1403d0280	0	0	1 data	identified	
+0x1403d02d0	25	0	1 data	identified	
+0x1403d03f0	0	0	1 data	identified	
+0x1403d05b0	99	0	1 data	identified	
+0x1403d08b0	0	0	1 data	identified	
+0x1403d0940	12	0	1 data	identified	
+0x1403d0970	46	0	1 data	identified	
+0x1403d0e40	36	0	1 data	identified	
+0x1403d0ed0	63	0	1 data	identified	
+0x1403d0fb0	37	0	1 data	identified	
+0x1403d1090	80	0	1 data	identified	
+0x1403d11b0	82	0	1 data	identified	
+0x1403d12e0	104	0	1 data	identified	
+0x1403d1440	88	0	1 data	identified	
+0x1403d1580	100	0	1 data	identified	
+0x1403d1770	100	0	1 data	identified	
+0x1403d18e0	140	0	1 data	identified	
+0x1403d2240	43	0	2 movement	identified	
+0x1403d23f0	71	0	2 movement	identified	
+0x1403d25a0	26	0	2 movement	identified	
+0x1403d26e0	62	0	2 movement	identified	
+0x1403d27d0	0	0	2 movement	identified	
+0x1403d2940	41	0	2 movement	identified	
+0x1403d2a90	77	0	2 movement	identified	
+0x1403d2bb0	28	0	2 movement	identified	
+0x1403d2e80	58	0	2 movement	identified	
+0x1403d2f60	65	0	2 movement	identified	
+0x1403d3600	0	0	3 clip to pitch	identified	
+0x1403d5170	0	0	1 data	identified	
+0x1403d5180	0	0	1 data	identified	
+0x1403db1f0	0	0	2 movement	identified	
+0x1403db210	0	3	1 data	identified	
+0x1403db240	0	0	1 data	identified	
+0x1403db250	0	0	1 data	identified	
+0x1403db280	0	3	1 data	identified	
+0x1403db290	0	0	3 clip to pitch	identified	
+0x1403db2c0	32	13	1 data	identified	
+0x1403db3b0	23	0	2 movement	identified	
+0x1403db410	5	5	1 data	identified	
+0x1403db4b0	32	0	2 movement	identified	
+0x1403db520	32	0	2 movement	identified	
+0x1403db590	17	13	1 data	identified	
+0x1403db680	27	0	2 movement	identified	
+0x1403db6e0	12	0	2 movement	identified	
+0x1403dc850	8	0	3 clip to pitch	identified	
+0x1403dc890	8	0	3 clip to pitch	identified	
+0x1403e1b80	13	0	1 data	identified	
+0x1403e1c40	33	0	1 data	identified	
+0x1403e1db0	0	0	1 data	identified	
+0x1403e1de0	83	0	1 data	identified	
+0x1403e1f50	90	0	1 data	identified	
+0x1403e2080	39	0	1 data	identified	
+0x1403e2120	76	0	1 data	identified	
+0x1403e2230	62	0	1 data	identified	
+0x1403e8800	21	0	3 clip to pitch	identified	
+0x1403e8870	0	0	3 clip to pitch	identified	
+0x1403e9a00	22	0	2 movement	identified	
+0x1403e9ae0	178	0	2 movement	identified	
+0x1403e9d40	0	0	2 movement	identified	
+0x1403e9e40	44	0	2 movement	identified	
+0x1403ea080	33	0	2 movement	identified	
+0x1403efdf0	0	18	3 clip to pitch	identified	
+0x1403eff50	0	1	3 clip to pitch	identified	
+0x1403f33f0	65	0	1 data	identified	
+0x1403f3af0	9	0	3 clip to pitch	identified	
+0x1403f3b30	8	0	3 clip to pitch	identified	
+0x1403f7dc0	97	0	3 clip to pitch	identified	
+0x1403f7f40	54	0	3 clip to pitch	identified	
+0x1403f7fe0	58	0	3 clip to pitch	identified	
+0x1403fb410	62	17	1 data	identified	Memory_AllocFrom
+0x1403fb5b0	0	4	1 data	identified	Memory_FreeTo
+0x1403fb710	0	0	3 clip to pitch	identified	
+0x1403fb730	0	0	3 clip to pitch	identified	
+0x1403fb860	21	0	1 data	identified	
+0x1403ff3e0	13	0	1 data	identified	
+0x1403ff430	10	7	1 data	identified	
+0x1403ff490	10	7	1 data	identified	
+0x140401ee0	81	0	1 data	identified	
+0x140402240	85	0	1 data	identified	
+0x140402370	94	0	1 data	identified	
+0x1404024a0	62	0	1 data	identified	
+0x140402f40	81	0	1 data	identified	
+0x140403060	98	0	1 data	identified	
+0x140414640	198	198	2 movement	identified	
+0x1404148f0	0	12	2 movement	identified	
+0x14041b6b0	32	0	7 commands	identified	
+0x14041b930	46	0	7 commands	identified	
+0x14041bab0	46	0	7 commands	identified	
+0x14041bc30	46	0	7 commands	identified	
+0x14041f010	46	0	7 commands	identified	
+0x140421f40	0	2	1 data	identified	
+0x140424f00	32	15	3 clip to pitch	identified	
+0x1404258b0	46	0	3 clip to pitch	identified	
+0x140426950	32	0	7 commands	identified	
+0x1404269c0	46	0	7 commands	identified	
+0x140427b00	46	0	7 commands	identified	
+0x140429450	27	0	7 commands	identified	
+0x1404294c0	919	206	7 commands	noted	Command_ReadControllerMessages
+0x14042a660	32	15	7 commands	identified	
+0x14042a6d0	32	0	7 commands	identified	
+0x14042a740	32	15	7 commands	identified	
+0x14042a7b0	32	0	7 commands	identified	
+0x14042aa70	46	0	7 commands	identified	
+0x14042ab30	46	0	7 commands	identified	
+0x14042abf0	46	0	7 commands	identified	
+0x14042d470	11	11	2 movement	identified	
+0x1404309c0	0	27	3 clip to pitch	identified	
+0x1404313c0	0	7	3 clip to pitch	identified	
+0x140431dc0	179	179	3 clip to pitch	noted	
+0x140433ab0	46	0	3 clip to pitch	identified	
+0x140439e50	44	31	2 movement	identified	
+0x140439ef0	24	18	2 movement	identified	AngleBetweenPositions
+0x140439f50	0	0	3 clip to pitch	identified	
+0x140439f90	19	0	2 movement	identified	
+0x140439fe0	0	0	3 clip to pitch	identified	
+0x14043a020	0	4	2 movement	identified	
+0x14043a0a0	0	4	2 movement	identified	ShortestAngleDifference
+0x14043b870	0	4	7 commands	identified	
+0x14043b8b0	0	2	3 clip to pitch	identified	
+0x14043c410	0	3	7 commands	identified	
+0x14043c430	11	0	7 commands	identified	
+0x14044e020	0	3	2 movement	identified	
+0x14044e0d0	0	3	3 clip to pitch	identified	
+0x1404567e0	0	0	8 actions: shot, pass	identified	
+0x140456ea0	0	0	3 clip to pitch	identified	
+0x1404583b0	0	8	2 movement	identified	AbsAngleDifference
+0x140458740	26	19	2 movement	identified	PlayerFacingAngle
+0x1404587d0	0	0	7 commands	identified	
+0x140458a60	46	0	7 commands	identified	
+0x140463db0	43	41	7 commands	identified	
+0x140463e80	115	115	7 commands	identified	
+0x140464080	32	15	7 commands	identified	
+0x1404640f0	46	0	7 commands	identified	
+0x1404641b0	204	157	7 commands	identified	
+0x1404644d0	106	104	7 commands	identified	
+0x14046d690	0	14	5 trapping	identified	
+0x14046f260	43	35	3 clip to pitch	identified	
+0x140470d00	0	6	3 clip to pitch	identified	
+0x140470d60	0	6	2 movement	identified	
+0x140470eb0	20	12	3 clip to pitch	identified	
+0x140474c40	14	14	3 clip to pitch	identified	
+0x140476c00	0	4	3 clip to pitch	identified	
+0x140477130	37	37	3 clip to pitch	identified	
+0x140479470	0	4	2 movement	identified	
+0x140481b00	0	4	3 clip to pitch	identified	
+0x1404a53e0	44	26	3 clip to pitch	identified	
+0x1404ab8e0	11	0	8 actions: receive	identified	
+0x1404b6390	0	4	3 clip to pitch	identified	
+0x1404bcad0	44	43	2 movement	noted	
+0x1404bef30	0	6	3 clip to pitch	identified	
+0x1404bef90	0	0	4 dribbling	identified	
+0x1404c8dc0	11	11	3 clip to pitch	identified	
+0x1404c8e00	24	0	4 dribbling	identified	
+0x1404c8e60	0	3	3 clip to pitch	identified	
+0x1404c8ea0	0	0	3 clip to pitch	identified	
+0x1404dc3f0	32	15	7 commands	identified	
+0x1404f6700	0	3	8 actions: shot, pass	identified	
+0x140507740	0	2	3 clip to pitch	identified	
+0x140508280	6	0	7 commands	identified	
+0x1405082a0	7	0	7 commands	identified	
+0x140508600	630	0	7 commands	identified	
+0x140509890	95	0	8 actions: shot, pass	identified	
+0x140512ca0	0	0	7 commands	identified	
+0x140512cd0	507	166	7 commands	identified	EvaluateFatigueThreshold
+0x140513bf0	306	0	8 actions: shot, pass	identified	
+0x1405140e0	75	55	7 commands	identified	
+0x1405141f0	496	320	7 commands	identified	ActionEvaluator
+0x140514940	267	70	7 commands	identified	
+0x140514dc0	0	0	8 actions: move, dribble, skill	identified	
+0x140514de0	0	0	8 actions: move, dribble, skill	identified	
+0x140514e10	378	0	7 commands	identified	
+0x140515460	23	0	7 commands	identified	
+0x140515550	51	0	8 actions: shot, pass	identified	
+0x140515610	1018	0	8 actions: move, dribble, skill	identified	
+0x140516740	427	0	8 actions: move, dribble, skill	identified	
+0x140517cf0	154	0	8 actions: move, dribble, skill	identified	
+0x140517fb0	198	0	8 actions: shot, pass	identified	
+0x140518330	0	0	8 actions: move, dribble, skill	identified	
+0x140518340	0	0	8 actions: move, dribble, skill	identified	
+0x140518350	14	0	8 actions: move, dribble, skill	identified	
+0x140518390	161	0	8 actions: shot, pass	identified	
+0x140518640	189	0	7 commands	identified	
+0x140518a60	148	0	8 actions: move, dribble, skill	identified	
+0x140518dd0	13	0	8 actions: move, dribble, skill	identified	
+0x140518e20	120	56	8 actions: move, dribble, skill	identified	
+0x140518fe0	330	0	8 actions: shot, pass	identified	
+0x140519550	902	41	8 actions: move, dribble, skill	identified	
+0x14051a550	77	0	8 actions: shot, pass	identified	
+0x14051a670	137	0	7 commands	identified	
+0x14051a930	53	36	7 commands	identified	
+0x140525150	0	5	8 actions: move, dribble, skill	identified	
+0x140581a40	36	0	4 dribbling	identified	
+0x140581b70	0	61	2 movement	identified	
+0x140581ce0	0	6	2 movement	identified	
+0x140581d40	910	0	7 commands	identified	
+0x140582cb0	88	0	7 commands	identified	
+0x140587e20	19	0	3 clip to pitch	identified	
+0x1405887e0	224	0	7 commands	identified	
+0x14058bbe0	57	0	7 commands	identified	
+0x14058bd90	522	0	7 commands	identified	
+0x1405912d0	471	0	7 commands	identified	
+0x140591a10	35	35	2 movement	identified	
+0x1405a4790	0	0	3 clip to pitch	identified	
+0x1405a4830	65	0	3 clip to pitch	identified	
+0x1405aef10	0	7	2 movement	identified	
+0x1405b02f0	34	34	3 clip to pitch	identified	
+0x1405bb110	28	22	7 commands	identified	
+0x1405bb170	0	4	4 dribbling	identified	
+0x1405bbbf0	0	8	7 commands	identified	
+0x1405be1b0	53	0	7 commands	identified	
+0x1405be2e0	516	0	7 commands	identified	
+0x1405c0150	281	0	7 commands	identified	
+0x1405c10b0	105	0	7 commands	identified	
+0x1405c5140	1121	0	8 actions: shot, pass	identified	
+0x1405c6530	0	0	8 actions: shot, pass	identified	
+0x1405c6560	0	3	4 dribbling	identified	
+0x1405c65c0	0	0	3 clip to pitch	identified	
+0x1405c6620	0	0	8 actions: shot, pass	identified	
+0x1405c66d0	35	0	8 actions: shot, pass	identified	
+0x1405c6a30	1166	0	8 actions: shot, pass	identified	
+0x1405c7e70	0	0	8 actions: shot, pass	identified	
+0x1405c7e90	108	0	8 actions: shot, pass	identified	
+0x1405c8070	2883	0	8 actions: shot, pass	identified	
+0x1405cb830	41	0	8 actions: shot, pass	identified	
+0x1405cb900	85	0	8 actions: shot, pass	identified	
+0x1405cba80	285	0	8 actions: shot, pass	identified	
+0x1405cbfa0	47	0	8 actions: shot, pass	identified	
+0x1405ce4e0	0	3	2 movement	identified	Debug_PrintfStub
+0x1405d06c0	0	0	2 movement	identified	
+0x140638fb0	81	0	8 actions: move, dribble, skill	identified	
+0x140639100	286	0	8 actions: move, dribble, skill	identified	
+0x140647d00	165	159	8 actions: shot, pass	identified	
+0x140647fe0	430	0	8 actions: shot, pass	identified	
+0x1406486d0	930	113	8 actions: shot, pass	identified	
+0x1406496c0	132	0	8 actions: shot, pass	identified	
+0x1406498e0	159	0	8 actions: shot, pass	identified	
+0x140649ba0	115	0	8 actions: shot, pass	identified	
+0x140649da0	360	0	8 actions: shot, pass	identified	
+0x14064a3e0	168	0	8 actions: shot, pass	identified	
+0x14064dc50	124	101	8 actions: shot, pass	identified	
+0x14064de60	378	235	8 actions: shot, pass	identified	
+0x14064e4b0	1698	88	8 actions: shot, pass	identified	
+0x140653480	60	52	8 actions: shot, pass	identified	
+0x140653ba0	108	95	8 actions: shot, pass	identified	
+0x140654de0	30	0	8 actions: shot, pass	identified	
+0x140654e60	440	423	8 actions: shot, pass	identified	
+0x140655660	58	0	8 actions: shot, pass	identified	
+0x140655dc0	287	187	8 actions: shot, pass	identified	
+0x1406588f0	201	0	8 actions: shot, pass	identified	
+0x14065ab70	256	35	8 actions: shot, pass	identified	
+0x14065af80	108	0	8 actions: shot, pass	identified	
+0x14065b410	343	0	8 actions: shot, pass	identified	
+0x14065dab0	345	215	8 actions: shot, pass	identified	
+0x14065e000	248	158	8 actions: shot, pass	identified	
+0x14065e3f0	490	72	8 actions: shot, pass	identified	
+0x14065ec30	128	19	8 actions: shot, pass	identified	
+0x140678800	43	40	8 actions: receive	identified	
+0x1406788b0	42	42	8 actions: receive	identified	
+0x14067a0d0	80	0	8 actions: shot, pass	identified	
+0x14067a220	160	0	8 actions: shot, pass	identified	
+0x14067a490	53	0	8 actions: shot, pass	identified	
+0x14067a570	374	0	8 actions: shot, pass	identified	
+0x140697050	308	0	8 actions: move, dribble, skill	identified	
+0x140697560	260	0	8 actions: move, dribble, skill	identified	
+0x14069cd40	219	0	8 actions: shot, pass	identified	
+0x1406a9d50	19	0	1 data	identified	
+0x1406a9db0	19	0	1 data	identified	
+0x1406a9e10	21	0	1 data	identified	
+0x1406a9e80	39	0	1 data	identified	
+0x1406a9f20	28	0	1 data	identified	
+0x1406abb30	0	5	2 movement	noted	AnimeTable_GetClip
+0x1406abba0	0	2	2 movement	noted	AnimeTable_Get
+0x1406abd60	0	4	2 movement	noted	AnimeTable_IsMirrored
+0x1406abdc0	0	0	1 data	identified	
+0x1406abdd0	0	4	2 movement	noted	AnimeTable_HasClip
+0x1406abe40	267	0	1 data	noted	AnimeTable_Load
+0x1406af620	44	38	2 movement	noted	MotionInfo_BlendOutFrame
+0x1406af6d0	0	2	4 dribbling	identified	
+0x1406af720	0	2	2 movement	identified	
+0x1406af8e0	47	41	2 movement	noted	MotionInfo_HitFrame
+0x1406afa00	0	3	5 trapping	identified	
+0x1406afbc0	0	3	2 movement	identified	
+0x1406afcf0	0	3	2 movement	identified	
+0x1406afdd0	0	2	4 dribbling	identified	
+0x1406afe20	0	3	2 movement	identified	
+0x1406afe70	47	41	2 movement	identified	
+0x1406aff30	25	22	3 clip to pitch	identified	
+0x1406aff90	74	34	3 clip to pitch	identified	
+0x1406b00d0	0	3	3 clip to pitch	identified	
+0x1406b0180	0	4	2 movement	identified	
+0x1406b0250	0	3	2 movement	identified	
+0x1406b02b0	0	0	4 dribbling	identified	
+0x1406b0540	0	3	2 movement	identified	
+0x1406b05e0	0	6	3 clip to pitch	identified	
+0x1406b0680	0	0	4 dribbling	identified	
+0x1406b0720	0	3	3 clip to pitch	identified	
+0x1406b0840	0	3	2 movement	identified	
+0x1406b0950	0	3	3 clip to pitch	identified	
+0x1406b0a60	66	42	3 clip to pitch	identified	
+0x1406b0b60	0	0	4 dribbling	identified	
+0x1406b0c00	124	0	4 dribbling	identified	
+0x1406b0dd0	65	41	4 dribbling	identified	
+0x1406b0f30	0	0	6 skill moves	identified	
+0x1406b10d0	46	41	2 movement	identified	
+0x1406b11e0	45	40	3 clip to pitch	identified	
+0x1406b12f0	0	3	3 clip to pitch	identified	
+0x1406b1340	9	9	3 clip to pitch	identified	
+0x1406b1360	40	33	3 clip to pitch	identified	
+0x1406b1400	59	48	3 clip to pitch	identified	
+0x1406b14f0	59	46	3 clip to pitch	identified	
+0x1406b15e0	52	41	3 clip to pitch	identified	
+0x1406b16b0	57	46	3 clip to pitch	identified	
+0x1406b17a0	0	3	3 clip to pitch	identified	
+0x1406b17e0	57	0	3 clip to pitch	identified	
+0x1406b18c0	0	0	3 clip to pitch	identified	
+0x1406b1930	0	0	3 clip to pitch	identified	
+0x1406b1990	0	0	3 clip to pitch	identified	
+0x1406b1a70	56	0	3 clip to pitch	identified	
+0x1406b1b50	0	0	3 clip to pitch	identified	
+0x1406b1bd0	0	3	3 clip to pitch	identified	
+0x1406b1c20	0	3	3 clip to pitch	identified	
+0x1406b1c70	0	3	2 movement	identified	
+0x1406b1d00	47	41	2 movement	identified	
+0x1406b1e20	56	0	5 trapping	identified	
+0x1406b1f00	49	43	2 movement	identified	
+0x1406b2030	0	3	3 clip to pitch	identified	
+0x1406b2080	0	2	6 skill moves	identified	
+0x1406b20e0	77	0	1 data	noted	MotionInfo_Load
+0x1406b2da0	0	8	2 movement	identified	
+0x1406b2dc0	0	2	2 movement	identified	
+0x1406b2dd0	0	5	2 movement	identified	
+0x1406b2de0	0	8	2 movement	identified	
+0x1406b2e00	0	8	2 movement	identified	
+0x1406b3560	150	0	6 skill moves	identified	
+0x1406b3910	0	0	4 dribbling	identified	
+0x1406b3920	0	0	4 dribbling	identified	
+0x1406b3c50	0	22	2 movement	identified	
+0x1406b3cb0	45	43	8 actions: receive	identified	
+0x1406b3d60	22	17	8 actions: receive	identified	
+0x1406b4580	19	19	2 movement	identified	
+0x1406b45d0	377	0	7 commands	identified	
+0x1406b4e70	0	2	2 movement	identified	
+0x1406b4ea0	20	6	2 movement	identified	
+0x1406b68d0	80	80	2 movement	identified	MovementRequest_Init
+0x1406b6a90	0	3	2 movement	identified	
+0x1406b6bb0	215	127	2 movement	identified	
+0x1406b6ea0	0	0	2 movement	identified	
+0x1406b6ee0	119	42	2 movement	identified	
+0x1406b70d0	275	112	2 movement	noted	
+0x1406b7560	839	637	2 movement	noted	AnimePlayer_BuildMovementRequest
+0x1406b8340	573	256	2 movement	noted	AnimePlayer_StepMotion
+0x1406b8da0	0	3	2 movement	identified	
+0x1406b9270	62	61	8 actions: receive	identified	
+0x1406b93a0	260	133	2 movement	noted	AnimePlayer_ChooseStanding
+0x1406b97d0	0	4	2 movement	identified	
+0x1406b9e80	80	78	2 movement	noted	AnimePlayer_SpeedToPace
+0x1406b9ff0	0	4	2 movement	identified	
+0x1406ba070	19	15	2 movement	noted	AnimePlayer_GetStartPlaybackSpeed
+0x1406ba2f0	178	93	2 movement	identified	
+0x1406ba5e0	57	0	2 movement	identified	
+0x1406ba6c0	33	0	2 movement	identified	
+0x1406ba7d0	84	78	2 movement	noted	AnimePlayer_IsReactingToTouch
+0x1406ba900	722	102	2 movement	noted	AnimePlayer_StepMovement
+0x1406bb570	1408	616	2 movement	noted	
+0x1406bcd20	996	0	2 movement	noted	
+0x1406bdd70	95	0	2 movement	identified	
+0x1406bdf10	1128	596	2 movement	noted	
+0x1406bf0c0	422	169	2 movement	noted	
+0x1406bf7f0	221	76	2 movement	identified	
+0x1406bfb70	102	0	2 movement	identified	
+0x1406bfd10	84	0	2 movement	identified	
+0x1406bfe70	192	0	2 movement	identified	
+0x1406c0170	888	311	2 movement	noted	
+0x1406c1070	249	0	2 movement	identified	
+0x1406c14c0	1604	0	2 movement	noted	
+0x1406c2f80	298	0	2 movement	identified	
+0x1406c3470	1429	331	2 movement	noted	
+0x1406c4c10	1509	795	2 movement	noted	
+0x1406c6480	637	261	2 movement	noted	
+0x1406c6f80	246	78	2 movement	identified	
+0x1406c7400	1429	531	2 movement	noted	
+0x1406c8d80	1020	0	2 movement	noted	
+0x1406c9e20	523	0	2 movement	noted	
+0x1406ca6b0	283	0	2 movement	identified	
+0x1406cab20	856	0	2 movement	noted	AnimePlayer_ChooseMovement
+0x1406cba60	49	0	2 movement	noted	AnimePlayer_PlaySlipSound
+0x1406cbb00	0	3	2 movement	identified	
+0x1406cbb40	55	35	2 movement	identified	
+0x1406cbc10	193	176	2 movement	noted	AnimePlayer_UpdateLean
+0x1406cbf70	816	532	2 movement	noted	AnimePlayer_UpdatePace
+0x1406ccd00	795	203	2 movement	identified	
+0x1406cdaf0	617	113	2 movement	identified	
+0x1406ce550	172	32	2 movement	identified	
+0x1406ce820	1536	502	2 movement	noted	AnimePlayer_ChooseStart
+0x1406d01d0	985	0	2 movement	identified	
+0x1406d1170	121	0	2 movement	identified	
+0x1406d1390	221	0	2 movement	identified	
+0x1406d1760	521	497	2 movement	identified	
+0x1406d2590	677	0	2 movement	noted	
+0x1406d2f60	574	87	2 movement	noted	AnimePlayer_ChooseRunToSideBack
+0x1406d38d0	2174	291	2 movement	noted	AnimePlayer_ChooseBackToRun
+0x1406d5d60	316	0	2 movement	identified	
+0x1406d6290	287	192	2 movement	identified	
+0x1406d6780	1816	0	2 movement	noted	AnimePlayer_ChooseRunTurn
+0x1406d8730	285	0	2 movement	identified	
+0x1406d8ee0	0	0	1 data	identified	
+0x1406d8f00	0	0	1 data	identified	
+0x1406d8f50	0	0	1 data	identified	
+0x1406d8fc0	0	0	1 data	identified	
+0x1406d9010	0	2	2 movement	identified	
+0x1406de270	0	0	2 movement	identified	
+0x1406de280	13	0	2 movement	identified	
+0x1406de380	355	0	2 movement	identified	
+0x1406de990	79	0	2 movement	identified	
+0x1406deb20	0	0	2 movement	identified	
+0x1406deb30	0	0	2 movement	identified	
+0x1406deb60	0	0	2 movement	identified	
+0x1406deb80	8	0	4 dribbling	identified	
+0x1406debb0	167	0	2 movement	identified	
+0x1406dee40	0	2	2 movement	identified	
+0x1406dee50	43	0	2 movement	identified	
+0x1406deed0	441	0	2 movement	identified	
+0x1406e0020	0	82	4 dribbling	identified	
+0x1406e1d60	79	79	3 clip to pitch	identified	
+0x1406e1eb0	71	0	3 clip to pitch	identified	
+0x1406e22c0	18	0	4 dribbling	identified	
+0x1406e2300	18	0	4 dribbling	identified	
+0x1406e2380	18	0	6 skill moves	identified	
+0x1406e2740	16	0	2 movement	identified	
+0x1406e2940	18	0	2 movement	identified	
+0x1406e29c0	18	0	4 dribbling	identified	
+0x1406e2ac0	18	0	5 trapping	identified	
+0x1406e2b40	50	0	4 dribbling	identified	
+0x1406e2c30	37	32	2 movement	identified	
+0x1406e2cd0	171	0	4 dribbling	identified	
+0x1406e3d80	267	228	3 clip to pitch	identified	
+0x1406e4230	0	7	4 dribbling	identified	
+0x1406e5f70	16	16	2 movement	identified	
+0x1406e5fc0	360	267	3 clip to pitch	noted	
+0x1406e6620	0	3	4 dribbling	identified	
+0x1406e6640	0	0	4 dribbling	identified	
+0x1406e66d0	70	68	2 movement	noted	AnimePlayer_StepPace
+0x1406e6800	45	0	4 dribbling	identified	
+0x1406e6990	20	0	6 skill moves	identified	
+0x1406e69f0	21	21	4 dribbling	identified	
+0x1406e6a40	0	3	5 trapping	identified	
+0x1406e6a60	0	0	2 movement	identified	
+0x1406e6ab0	59	59	4 dribbling	identified	
+0x1406e6c40	0	5	3 clip to pitch	identified	
+0x1406e6cb0	11	11	3 clip to pitch	identified	
+0x1406e6ce0	0	13	4 dribbling	identified	
+0x1406e7120	61	0	5 trapping	identified	
+0x1406e7220	30	0	6 skill moves	identified	
+0x1406e7380	0	3	2 movement	identified	
+0x1406e73a0	0	2	3 clip to pitch	identified	
+0x1406e79f0	0	2	2 movement	identified	
+0x1406e7a60	40	33	3 clip to pitch	identified	
+0x1406e7af0	49	0	4 dribbling	identified	
+0x1406e7bc0	0	3	4 dribbling	identified	
+0x1406e7c30	40	0	4 dribbling	identified	
+0x1406e7ce0	96	0	4 dribbling	identified	
+0x1406e8320	25	24	4 dribbling	identified	
+0x1406e8390	58	0	4 dribbling	identified	
+0x1406e8480	63	0	4 dribbling	identified	
+0x1406e85b0	45	45	4 dribbling	identified	
+0x1406e8790	91	0	4 dribbling	identified	
+0x1406e8b70	70	70	3 clip to pitch	identified	
+0x1406e8da0	42	0	4 dribbling	identified	
+0x1406e8e60	119	112	4 dribbling	identified	
+0x1406e9050	150	145	4 dribbling	identified	
+0x1406e9310	40	0	5 trapping	identified	
+0x1406e93c0	236	0	5 trapping	identified	
+0x1406e9800	89	87	4 dribbling	identified	
+0x1406e9ac0	243	0	5 trapping	identified	
+0x1406ea1a0	29	0	5 trapping	identified	
+0x1406ea290	45	0	5 trapping	identified	
+0x1406ea5a0	0	0	4 dribbling	identified	
+0x1406ea7b0	28	23	4 dribbling	identified	
+0x1406ea820	8	0	4 dribbling	identified	
+0x1406ea840	78	0	4 dribbling	identified	
+0x1406eaa00	0	2	3 clip to pitch	identified	
+0x1406ead40	28	23	4 dribbling	identified	AnimePlayer_HasSkill
+0x1406eae00	28	22	3 clip to pitch	noted	AnimePlayer_GetBodyPaceLimit
+0x1406eae80	0	0	3 clip to pitch	identified	
+0x1406eaeb0	97	0	3 clip to pitch	identified	
+0x1406eb100	0	6	4 dribbling	identified	
+0x1406eb140	25	25	7 commands	identified	
+0x1406eb440	135	0	2 movement	identified	
+0x1406ebc10	48	0	4 dribbling	identified	
+0x1406ebd00	48	0	4 dribbling	identified	
+0x1406ebdf0	49	0	5 trapping	identified	
+0x1406ebee0	0	6	3 clip to pitch	identified	
+0x1406ebf80	0	3	2 movement	identified	
+0x1406ebf90	127	0	4 dribbling	identified	
+0x1406ec200	22	22	2 movement	identified	
+0x1406ec260	17	17	2 movement	identified	
+0x1406ec2a0	95	92	2 movement	identified	
+0x1406ec5f0	26	0	4 dribbling	identified	
+0x1406ec660	48	40	2 movement	identified	
+0x1406ec710	111	101	5 trapping	identified	
+0x1406ecbb0	965	475	4 dribbling	identified	
+0x1406edc10	25	0	6 skill moves	identified	
+0x1406edce0	434	238	3 clip to pitch	noted	AnimePlayer_ContactStep
+0x1406ee640	23	0	5 trapping	identified	
+0x1406eea90	75	43	3 clip to pitch	identified	
+0x1406eebb0	143	84	2 movement	identified	
+0x1406ef340	348	243	3 clip to pitch	noted	
+0x1406ef970	166	0	4 dribbling	identified	
+0x1406efc20	0	2	3 clip to pitch	identified	
+0x1406effb0	138	137	3 clip to pitch	identified	
+0x1406f02f0	24	0	2 movement	identified	
+0x1406f0590	0	5	3 clip to pitch	identified	
+0x1406f0660	273	222	3 clip to pitch	identified	
+0x1406f0c20	224	179	3 clip to pitch	identified	
+0x1406f0f70	163	157	2 movement	noted	AnimePlayer_SetMotion
+0x1406f14e0	297	247	2 movement	identified	AnimePlayer_StartRun
+0x1406f19f0	2851	1812	3 clip to pitch	noted	
+0x1406f4e60	0	0	4 dribbling	identified	
+0x1406f4e80	273	219	3 clip to pitch	identified	
+0x1406f52c0	861	504	3 clip to pitch	identified	
+0x1406f6450	213	167	3 clip to pitch	identified	
+0x1406f6790	255	184	3 clip to pitch	noted	
+0x1406f8060	175	86	3 clip to pitch	noted	
+0x1406f87b0	214	0	3 clip to pitch	identified	
+0x1406f8b20	42	42	3 clip to pitch	noted	
+0x1406f8bc0	460	317	3 clip to pitch	identified	
+0x1406f9240	67	54	3 clip to pitch	identified	
+0x1406f99f0	89	83	3 clip to pitch	noted	AnimePlayer_UpdateMaxPace
+0x1406f9b70	709	497	3 clip to pitch	identified	
+0x1406fa7c0	45	0	2 movement	identified	
+0x1406fa930	55	44	3 clip to pitch	identified	
+0x1406fa9f0	44	40	3 clip to pitch	identified	
+0x1406faaa0	0	6	3 clip to pitch	identified	
+0x1406faaf0	41	0	3 clip to pitch	identified	
+0x1406fab90	0	5	2 movement	identified	
+0x1406fabb0	142	0	3 clip to pitch	identified	
+0x1406fadb0	27	0	3 clip to pitch	identified	
+0x1406fae00	0	5	2 movement	identified	
+0x1406fae20	0	0	3 clip to pitch	identified	
+0x1406fae50	0	4	3 clip to pitch	identified	
+0x1406fb020	0	4	3 clip to pitch	identified	
+0x1406fb0a0	49	49	3 clip to pitch	identified	
+0x1406fb170	92	46	4 dribbling	identified	
+0x1406fb2d0	0	6	3 clip to pitch	identified	
+0x1406fb340	0	15	3 clip to pitch	identified	
+0x1406fb3b0	30	30	3 clip to pitch	identified	
+0x1406fb440	0	5	3 clip to pitch	identified	
+0x1406fb4c0	35	28	2 movement	identified	
+0x1406fb580	159	0	4 dribbling	identified	
+0x1406fb820	35	20	2 movement	identified	
+0x1406fb8a0	300	0	4 dribbling	identified	
+0x1406fd740	1200	99	3 clip to pitch	identified	
+0x1406fed10	301	0	3 clip to pitch	identified	
+0x1406ff2e0	505	17	3 clip to pitch	noted	
+0x140700010	138	0	8 actions: receive	identified	
+0x1407001f0	208	0	8 actions: receive	identified	
+0x1407005d0	0	0	8 actions: receive	identified	
+0x140700600	0	0	8 actions: receive	identified	
+0x140700610	36	0	8 actions: receive	identified	
+0x1407006b0	72	0	8 actions: receive	identified	
+0x1407007b0	91	0	8 actions: receive	identified	
+0x140700970	784	0	8 actions: receive	identified	
+0x1407014f0	212	0	8 actions: receive	identified	
+0x140701d60	0	0	8 actions: receive	identified	
+0x140701db0	104	0	8 actions: receive	identified	
+0x140701f30	0	0	8 actions: receive	identified	
+0x140701f90	71	0	8 actions: receive	identified	
+0x140702180	55	0	8 actions: receive	identified	
+0x140702270	158	0	8 actions: receive	identified	
+0x1407024a0	126	0	8 actions: receive	identified	
+0x1407028a0	0	0	8 actions: receive	identified	
+0x1407028f0	44	0	8 actions: receive	identified	
+0x140703540	0	0	2 movement	identified	
+0x140703550	0	0	8 actions: receive	identified	
+0x140705250	389	262	8 actions: receive	identified	
+0x1407057f0	238	218	8 actions: receive	identified	
+0x140705bf0	205	140	8 actions: receive	identified	
+0x140705f50	237	22	8 actions: receive	identified	
+0x140706350	1632	315	8 actions: receive	identified	
+0x140707ee0	222	209	8 actions: receive	identified	
+0x140708290	74	72	8 actions: receive	identified	
+0x140708380	50	45	8 actions: receive	identified	
+0x140708440	41	41	8 actions: receive	identified	
+0x1407177a0	41	30	3 clip to pitch	identified	
+0x140717ed0	431	138	3 clip to pitch	identified	
+0x14071e4b0	29	0	6 skill moves	identified	
+0x14071e520	17	12	3 clip to pitch	identified	
+0x140723c90	95	74	3 clip to pitch	identified	
+0x140731bb0	0	2	5 trapping	identified	
+0x1407733e0	0	0	4 dribbling	identified	
+0x1407824a0	47	38	2 movement	identified	
+0x140782570	70	31	2 movement	identified	
+0x140782660	38	24	2 movement	identified	
+0x140785b20	0	0	2 movement	identified	
+0x140789dd0	33	29	2 movement	identified	
+0x140789e60	61	22	2 movement	identified	
+0x140789f30	14	11	2 movement	identified	
+0x140789f60	0	2	2 movement	identified	
+0x140795400	0	0	5 trapping	identified	
+0x140795710	0	0	5 trapping	identified	
+0x140795a40	35	0	5 trapping	identified	
+0x140795ab0	63	0	5 trapping	identified	
+0x140795bc0	489	0	5 trapping	identified	
+0x1407964a0	63	0	5 trapping	identified	
+0x1407965e0	245	0	5 trapping	identified	
+0x140796a40	53	0	5 trapping	identified	
+0x140796b30	107	0	5 trapping	identified	
+0x140796ce0	206	0	5 trapping	identified	
+0x140796ff0	422	0	5 trapping	identified	
+0x1407976d0	105	0	5 trapping	identified	
+0x140797840	21	0	5 trapping	identified	
+0x140797890	43	0	5 trapping	identified	
+0x140797930	30	0	5 trapping	identified	
+0x1407979e0	0	0	5 trapping	identified	
+0x1407979f0	157	0	5 trapping	identified	
+0x140797c90	14	0	5 trapping	identified	
+0x140797cd0	149	0	5 trapping	identified	
+0x140797ee0	175	164	5 trapping	identified	
+0x1407981e0	0	4	5 trapping	identified	
+0x1407981f0	18	18	5 trapping	identified	
+0x140798240	32	0	5 trapping	identified	
+0x1407982e0	46	0	5 trapping	identified	
+0x140798390	92	0	5 trapping	identified	
+0x140798500	22	0	5 trapping	identified	
+0x140798560	64	0	5 trapping	identified	
+0x140798650	116	0	5 trapping	identified	
+0x1407987f0	62	57	5 trapping	identified	
+0x140798900	86	66	5 trapping	identified	
+0x140798a70	191	114	5 trapping	identified	
+0x140798d50	183	0	5 trapping	identified	
+0x140799060	235	0	5 trapping	identified	
+0x140799440	48	0	5 trapping	identified	
+0x1407994e0	71	59	5 trapping	identified	
+0x1407995d0	285	0	5 trapping	identified	
+0x1407999f0	0	1	5 trapping	identified	
+0x140799a00	134	0	5 trapping	identified	
+0x140799c30	84	0	5 trapping	identified	
+0x140799db0	326	0	5 trapping	identified	
+0x14079a310	75	0	5 trapping	identified	
+0x14079a470	400	114	5 trapping	identified	
+0x14079aae0	300	0	5 trapping	identified	
+0x14079afd0	240	0	5 trapping	identified	
+0x14079b3d0	308	0	5 trapping	identified	
+0x14079b950	144	0	5 trapping	identified	
+0x14079bbe0	99	37	5 trapping	identified	
+0x14079bd10	220	0	5 trapping	identified	
+0x14079c0e0	19	0	5 trapping	identified	
+0x14079c130	109	0	5 trapping	identified	
+0x14079c2d0	476	0	5 trapping	identified	
+0x14079cb50	217	0	5 trapping	identified	
+0x14079cf40	40	0	5 trapping	identified	
+0x14079cfd0	190	0	5 trapping	identified	
+0x14079d310	119	0	5 trapping	identified	
+0x14079d4b0	199	0	5 trapping	identified	
+0x14079d830	72	0	5 trapping	identified	
+0x14079d940	131	0	5 trapping	identified	
+0x14079dbb0	103	0	5 trapping	identified	
+0x14079dd40	236	0	5 trapping	identified	
+0x14079e0b0	242	0	5 trapping	identified	
+0x14079e530	43	0	5 trapping	identified	
+0x14079e5c0	230	0	5 trapping	identified	
+0x14079e990	108	0	5 trapping	identified	
+0x14079eb30	15	0	5 trapping	identified	
+0x14079eb70	97	0	5 trapping	identified	
+0x14079ed20	89	0	5 trapping	identified	
+0x14079ee70	301	0	5 trapping	identified	
+0x14079f360	66	0	5 trapping	identified	
+0x14079f440	71	0	5 trapping	identified	
+0x14079f560	58	0	5 trapping	identified	
+0x14079f660	30	0	5 trapping	identified	
+0x14079f6e0	33	0	5 trapping	identified	
+0x14079f760	43	0	5 trapping	identified	
+0x14079f800	78	0	5 trapping	identified	
+0x14079f920	151	0	5 trapping	identified	
+0x14079fbc0	319	0	5 trapping	identified	
+0x1407a01c0	127	52	5 trapping	identified	
+0x1407a0410	923	0	5 trapping	identified	
+0x1407a1310	57	0	5 trapping	identified	
+0x1407a1400	32	0	5 trapping	identified	
+0x1407a3490	0	0	4 dribbling	identified	
+0x1407a3850	0	0	4 dribbling	identified	
+0x1407a38e0	81	0	4 dribbling	identified	
+0x1407a3a30	573	0	4 dribbling	identified	
+0x1407a43a0	520	0	4 dribbling	identified	
+0x1407a4d30	608	0	4 dribbling	identified	
+0x1407a5650	347	238	4 dribbling	identified	
+0x1407a5cc0	705	0	4 dribbling	identified	
+0x1407a68d0	375	0	4 dribbling	identified	
+0x1407a6f30	322	0	4 dribbling	identified	
+0x1407a7460	285	0	4 dribbling	identified	
+0x1407a7940	297	0	4 dribbling	identified	
+0x1407a7e40	557	0	4 dribbling	identified	
+0x1407a8790	445	0	4 dribbling	identified	
+0x1407a8f60	895	0	4 dribbling	identified	
+0x1407a9ec0	380	0	4 dribbling	identified	
+0x1407aa4e0	1431	0	4 dribbling	identified	
+0x1407abbf0	860	0	4 dribbling	identified	
+0x1407acb70	138	0	4 dribbling	identified	
+0x1407acd70	78	0	4 dribbling	identified	
+0x1407aced0	146	0	4 dribbling	identified	
+0x1407ad150	873	0	4 dribbling	identified	
+0x1407adfd0	1488	0	4 dribbling	identified	
+0x1407af9b0	503	0	4 dribbling	identified	
+0x1407b01e0	260	0	4 dribbling	identified	
+0x1407b05f0	1860	0	4 dribbling	identified	
+0x1407b2450	170	0	4 dribbling	identified	
+0x1407b26b0	212	0	4 dribbling	identified	
+0x1407b2a10	211	0	4 dribbling	identified	
+0x1407b2d60	385	0	4 dribbling	identified	
+0x1407b3470	107	0	4 dribbling	identified	
+0x1407b3650	107	0	4 dribbling	identified	
+0x1407b37d0	326	0	4 dribbling	identified	
+0x1407b3cb0	55	0	4 dribbling	identified	
+0x1407b3d70	118	28	4 dribbling	identified	
+0x1407b3f30	23	0	4 dribbling	identified	
+0x1407b3f90	324	0	4 dribbling	identified	
+0x1407b4510	101	0	4 dribbling	identified	
+0x1407b46a0	28	0	4 dribbling	identified	
+0x1407b4710	66	0	4 dribbling	identified	
+0x1407b4810	111	0	4 dribbling	identified	
+0x1407b4a60	125	0	4 dribbling	identified	
+0x1407b4c50	324	0	4 dribbling	identified	
+0x1407b5200	494	0	4 dribbling	identified	
+0x1407b5ae0	269	0	4 dribbling	identified	
+0x1407b5fe0	0	0	4 dribbling	identified	
+0x1407b5ff0	34	0	4 dribbling	identified	
+0x1407b6080	50	0	4 dribbling	identified	
+0x1407b6140	173	0	4 dribbling	identified	
+0x1407b6440	0	0	4 dribbling	identified	
+0x1407b6470	240	0	4 dribbling	identified	
+0x1407b68b0	149	0	4 dribbling	identified	
+0x1407b6b50	131	0	4 dribbling	identified	
+0x1407b6d80	132	0	4 dribbling	identified	
+0x1407b6fd0	121	0	4 dribbling	identified	
+0x1407b71d0	109	0	4 dribbling	identified	
+0x1407b73b0	0	0	4 dribbling	identified	
+0x1407b73d0	196	0	4 dribbling	identified	
+0x1407b7720	216	188	4 dribbling	identified	
+0x1407b7aa0	326	0	4 dribbling	identified	
+0x1407b8060	113	0	4 dribbling	identified	
+0x1407b8240	126	0	4 dribbling	identified	
+0x1407b8420	366	0	4 dribbling	identified	
+0x1407b8aa0	78	0	4 dribbling	identified	
+0x1407b8bb0	334	0	4 dribbling	identified	
+0x1407b9030	124	0	4 dribbling	identified	
+0x1407b9270	0	0	4 dribbling	identified	
+0x1407b9280	293	143	4 dribbling	identified	
+0x1407b96a0	936	0	4 dribbling	identified	
+0x1407ba780	44	0	4 dribbling	identified	
+0x1407ba840	473	0	4 dribbling	identified	
+0x1407bb030	79	0	4 dribbling	identified	
+0x1407bb140	103	0	4 dribbling	identified	
+0x1407bb320	35	0	4 dribbling	identified	
+0x1407bb400	94	0	4 dribbling	identified	
+0x1407bb560	227	0	4 dribbling	identified	
+0x1407bb950	430	0	4 dribbling	identified	
+0x1407bc050	1186	0	4 dribbling	identified	
+0x1407bd3f0	0	0	4 dribbling	identified	
+0x1407bd430	350	0	4 dribbling	identified	
+0x1407bdaa0	419	0	4 dribbling	identified	
+0x1407be200	616	0	4 dribbling	identified	
+0x1407bec50	444	0	4 dribbling	identified	
+0x1407bf3f0	266	0	4 dribbling	identified	
+0x1407bf870	482	0	4 dribbling	identified	
+0x1407c00f0	619	0	4 dribbling	identified	
+0x1407c0be0	379	0	4 dribbling	identified	
+0x1407c1290	342	0	4 dribbling	identified	
+0x1407c18a0	0	0	4 dribbling	identified	
+0x1407c18b0	118	0	4 dribbling	identified	
+0x1407c1ad0	289	0	4 dribbling	identified	
+0x1407c1f40	630	0	4 dribbling	identified	
+0x1407c2ae0	663	0	4 dribbling	identified	
+0x1407c3690	815	0	4 dribbling	identified	
+0x1407c44a0	255	0	4 dribbling	identified	
+0x1407c4890	386	0	4 dribbling	identified	
+0x1407c4fa0	29	28	4 dribbling	identified	
+0x1407c5010	68	0	4 dribbling	identified	
+0x1407c5140	175	0	4 dribbling	identified	
+0x1407c5430	0	0	4 dribbling	identified	
+0x1407c5450	105	0	4 dribbling	identified	
+0x1407c5660	91	0	4 dribbling	identified	
+0x1407c57d0	146	0	4 dribbling	identified	
+0x1407c5a40	17	0	4 dribbling	identified	
+0x1407c5a80	37	0	4 dribbling	identified	
+0x1407c5b20	0	0	4 dribbling	identified	
+0x1407c5cc0	290	0	4 dribbling	identified	
+0x1407c60d0	149	0	4 dribbling	identified	
+0x1407c6330	247	0	4 dribbling	identified	
+0x1407c6670	45	0	4 dribbling	identified	
+0x1407c6730	309	0	4 dribbling	identified	
+0x1407c6bf0	106	0	4 dribbling	identified	
+0x1407c6db0	38	0	4 dribbling	identified	
+0x1407c6e50	0	0	4 dribbling	identified	
+0x1407c6e60	58	0	4 dribbling	identified	
+0x1407c6f40	246	0	4 dribbling	identified	
+0x1407c7290	131	0	4 dribbling	identified	
+0x1407c74d0	451	0	4 dribbling	identified	
+0x1407c7c90	658	0	4 dribbling	identified	
+0x1407c8750	0	0	4 dribbling	identified	
+0x1407c87f0	0	0	4 dribbling	identified	
+0x1407c8830	42	0	4 dribbling	identified	
+0x1407c88d0	27	0	4 dribbling	identified	
+0x1407c8930	438	0	4 dribbling	identified	
+0x1407c9080	47	0	4 dribbling	identified	
+0x1407c9150	495	0	4 dribbling	identified	
+0x1407c9a10	1037	0	4 dribbling	identified	
+0x1407cac20	556	0	4 dribbling	identified	
+0x1407cb5f0	827	0	4 dribbling	identified	
+0x1407cc3d0	183	0	4 dribbling	identified	
+0x1407cc760	609	0	4 dribbling	identified	
+0x1407cd200	167	0	4 dribbling	identified	
+0x1407cd4f0	389	0	4 dribbling	identified	
+0x1407cdb00	667	0	4 dribbling	identified	
+0x1407ce5b0	1535	0	4 dribbling	identified	
+0x1407cfe80	273	0	4 dribbling	identified	
+0x1407d0390	1443	0	4 dribbling	identified	
+0x1407d1b60	149	0	4 dribbling	identified	
+0x1407d1dc0	22	0	4 dribbling	identified	
+0x1407d1e60	322	0	4 dribbling	identified	
+0x1407d2420	86	0	4 dribbling	identified	
+0x1407d25b0	15	0	4 dribbling	identified	
+0x1407d25e0	0	0	6 skill moves	identified	
+0x1407d2630	282	0	6 skill moves	identified	
+0x1407d29a0	1199	0	6 skill moves	identified	
+0x1407d3e30	921	0	6 skill moves	identified	
+0x1407d4d00	686	0	6 skill moves	identified	
+0x1407d5810	199	0	6 skill moves	identified	
+0x1407d5ae0	230	0	6 skill moves	identified	
+0x1407d5eb0	619	0	6 skill moves	identified	
+0x1407d6910	278	0	6 skill moves	identified	
+0x1407d6da0	275	0	6 skill moves	noted	
+0x1407d72c0	96	0	6 skill moves	identified	
+0x1407d74a0	198	0	6 skill moves	noted	
+0x1407d7860	98	0	6 skill moves	identified	
+0x1407d79a0	54	0	6 skill moves	identified	
+0x1407d7a70	105	0	6 skill moves	identified	
+0x1407d7ba0	153	0	6 skill moves	identified	
+0x1407d7dc0	205	0	6 skill moves	identified	
+0x1407d80c0	60	0	6 skill moves	identified	
+0x1407d81a0	70	0	6 skill moves	identified	
+0x1407d8290	413	0	6 skill moves	identified	
+0x1407d8a60	0	0	6 skill moves	identified	
+0x1407d8a70	215	0	6 skill moves	identified	
+0x1407d8e20	241	0	6 skill moves	identified	
+0x1407d9210	217	0	6 skill moves	identified	
+0x1407d9570	627	0	6 skill moves	identified	
+0x1407d9f90	294	0	6 skill moves	identified	
+0x1407da3c0	1367	0	6 skill moves	identified	
+0x1407dba00	213	0	6 skill moves	identified	
+0x1407dbde0	50	0	6 skill moves	identified	
+0x1407dbe90	251	0	6 skill moves	identified	
+0x1407dc280	81	0	6 skill moves	identified	
+0x1407dc3b0	199	0	6 skill moves	identified	
+0x1407dc650	48	0	6 skill moves	identified	
+0x1407dc720	35	0	6 skill moves	identified	
+0x1407dc7c0	165	0	6 skill moves	identified	
+0x1407dca40	0	0	6 skill moves	identified	
+0x1407dcae0	248	0	6 skill moves	identified	
+0x1407dce20	456	0	6 skill moves	identified	
+0x1407dd700	106	0	6 skill moves	identified	
+0x1407dd8d0	301	0	6 skill moves	identified	
+0x1407ddd10	1426	0	6 skill moves	identified	
+0x1407df500	81	0	6 skill moves	identified	
+0x1407df5e0	143	0	6 skill moves	identified	
+0x1407df840	146	0	6 skill moves	identified	
+0x1407dfac0	656	0	6 skill moves	identified	
+0x1407e06d0	157	0	6 skill moves	identified	
+0x1407e0970	537	0	6 skill moves	identified	
+0x1407e11b0	99	0	6 skill moves	identified	
+0x1407e13b0	23	0	6 skill moves	identified	
+0x1407e1410	0	0	6 skill moves	identified	
+0x1407e1490	0	0	6 skill moves	identified	
+0x1407f9d10	32	0	4 dribbling	identified	
+0x1407f9ed0	63	0	4 dribbling	identified	
+0x1407f9fc0	70	0	4 dribbling	identified	
+0x1407fadb0	94	0	4 dribbling	identified	
+0x1407fd550	0	0	4 dribbling	identified	
+0x1407fd580	28	0	4 dribbling	identified	
+0x1407fd5e0	0	0	4 dribbling	identified	
+0x140808ef0	0	3	3 clip to pitch	identified	
+0x140808f00	0	3	3 clip to pitch	identified	
+0x14080ece0	55	49	3 clip to pitch	identified	
+0x14080edd0	0	0	5 trapping	identified	
+0x14081d8b0	0	2	3 clip to pitch	identified	
+0x14081d8e0	0	3	3 clip to pitch	identified	
+0x14081d8f0	0	2	3 clip to pitch	identified	
+0x14081d900	0	2	3 clip to pitch	identified	
+0x14081d920	0	0	2 movement	identified	
+0x14081d930	25	0	2 movement	identified	
+0x14081da00	0	0	2 movement	identified	
+0x14081da10	0	4	3 clip to pitch	identified	
+0x14081e1e0	25	0	4 dribbling	identified	
+0x14081e340	73	0	2 movement	identified	
+0x140846490	0	5	2 movement	identified	
+0x1408464a0	0	0	5 trapping	identified	
+0x1408464c0	0	3	5 trapping	identified	
+0x1408464f0	0	2	5 trapping	identified	
+0x140846510	0	3	5 trapping	identified	
+0x140846540	0	3	5 trapping	identified	
+0x140846610	60	36	5 trapping	identified	
+0x140846b20	0	0	5 trapping	identified	
+0x140846b30	13	0	5 trapping	identified	
+0x140846b60	10	0	5 trapping	identified	
+0x140846b90	13	0	5 trapping	identified	
+0x140846bd0	10	0	5 trapping	identified	
+0x140846c00	10	0	5 trapping	identified	
+0x140846c30	12	0	5 trapping	identified	
+0x140846c70	63	63	5 trapping	identified	
+0x140846ed0	30	0	5 trapping	identified	
+0x140846f30	113	0	5 trapping	identified	
+0x140847090	33	0	5 trapping	identified	
+0x140847100	25	0	5 trapping	identified	
+0x140847170	42	0	5 trapping	identified	
+0x140847390	49	0	5 trapping	identified	
+0x140847440	57	0	5 trapping	identified	
+0x140847e60	66	0	5 trapping	identified	
+0x140847f40	22	0	5 trapping	identified	
+0x140847f80	31	0	5 trapping	identified	
+0x1408488d0	0	0	5 trapping	identified	
+0x140848900	25	18	5 trapping	identified	
+0x140848960	7	0	5 trapping	identified	
+0x140848980	21	0	5 trapping	identified	
+0x140848af0	0	0	5 trapping	identified	
+0x140848d30	0	0	5 trapping	identified	
+0x140849010	0	0	5 trapping	identified	
+0x140849020	0	0	5 trapping	identified	
+0x140849040	0	0	5 trapping	identified	
+0x140849060	71	0	5 trapping	identified	
+0x140849140	0	0	5 trapping	identified	
+0x140849150	0	0	5 trapping	identified	
+0x140849260	18	0	5 trapping	identified	
+0x1408492a0	34	0	5 trapping	identified	
+0x140849330	40	0	5 trapping	identified	
+0x1408493f0	0	0	5 trapping	identified	
+0x140849400	0	0	5 trapping	identified	
+0x140849410	0	0	5 trapping	identified	
+0x140849420	0	0	5 trapping	identified	
+0x140849450	102	82	5 trapping	identified	
+0x1408495b0	245	0	5 trapping	identified	
+0x14084b2a0	17	0	5 trapping	identified	
+0x14084b2d0	19	0	5 trapping	identified	
+0x14084b310	51	38	5 trapping	identified	
+0x14084b3d0	0	0	5 trapping	identified	
+0x14084b3e0	29	0	5 trapping	identified	
+0x14084b440	6	0	5 trapping	identified	
+0x14084b460	0	0	5 trapping	identified	
+0x14084b4a0	122	0	5 trapping	identified	
+0x14084b650	70	0	5 trapping	identified	
+0x14084b760	16	0	5 trapping	identified	
+0x14084b7a0	31	0	5 trapping	identified	
+0x14084b810	46	0	5 trapping	identified	
+0x14084b8b0	32	0	5 trapping	identified	
+0x14084b9c0	34	0	5 trapping	identified	
+0x14084ba30	34	0	5 trapping	identified	
+0x14084bad0	0	3	5 trapping	identified	
+0x14084bae0	0	0	5 trapping	identified	
+0x14084bbd0	54	0	5 trapping	identified	
+0x14084bca0	59	14	5 trapping	identified	
+0x14084bd70	169	78	5 trapping	identified	
+0x14084c020	237	0	5 trapping	identified	
+0x14084c420	0	2	5 trapping	identified	
+0x14084c440	471	0	5 trapping	identified	
+0x14084cc60	85	68	5 trapping	identified	
+0x14084cdb0	0	0	5 trapping	identified	
+0x14084cdc0	0	0	5 trapping	identified	
+0x14084cde0	34	0	5 trapping	identified	
+0x14084ce60	16	0	5 trapping	identified	
+0x14084cea0	13	0	5 trapping	identified	
+0x14084cee0	33	25	5 trapping	identified	
+0x14084cfa0	122	0	5 trapping	identified	
+0x14084d180	217	0	5 trapping	identified	
+0x14084d500	155	155	5 trapping	identified	
+0x14084d7f0	186	0	5 trapping	identified	
+0x14084db00	46	0	5 trapping	identified	
+0x14084dbc0	213	0	5 trapping	identified	
+0x14084df20	193	0	5 trapping	identified	
+0x14084e210	130	0	5 trapping	identified	
+0x14084e3d0	288	0	5 trapping	identified	
+0x14084e910	0	0	5 trapping	identified	
+0x14084e930	211	177	5 trapping	identified	
+0x14084eca0	41	0	5 trapping	identified	
+0x14084ed60	0	0	5 trapping	identified	
+0x14084ed90	24	0	5 trapping	identified	
+0x14084f080	0	0	5 trapping	identified	
+0x14084f170	104	0	5 trapping	identified	
+0x14084f300	0	4	5 trapping	identified	
+0x14084f380	122	0	5 trapping	identified	
+0x14084f550	0	0	5 trapping	identified	
+0x1408514c0	27	0	5 trapping	identified	
+0x140851520	0	4	5 trapping	identified	
+0x1408525b0	75	0	5 trapping	identified	
+0x1408527c0	39	0	5 trapping	identified	
+0x140852850	0	2	5 trapping	identified	
+0x140852c00	0	0	5 trapping	identified	
+0x1408531e1	0	0	5 trapping	identified	
+0x140854880	73	32	5 trapping	identified	
+0x140854d40	29	29	5 trapping	identified	
+0x140854f80	32	30	5 trapping	identified	
+0x140854ff0	44	32	5 trapping	identified	
+0x1408550a0	41	29	5 trapping	identified	
+0x140855150	57	0	5 trapping	identified	
+0x140855230	424	0	5 trapping	identified	
+0x140855b30	77	0	5 trapping	identified	
+0x140855c50	0	0	5 trapping	identified	
+0x140855d10	26	0	5 trapping	identified	
+0x140855d70	205	0	5 trapping	identified	
+0x1408560f0	130	0	5 trapping	identified	
+0x140856310	21	0	5 trapping	identified	
+0x140856370	149	0	5 trapping	identified	
+0x1408565d0	105	0	5 trapping	identified	
+0x1408568f0	33	0	5 trapping	identified	
+0x140856980	0	0	5 trapping	identified	
+0x140856aa0	154	116	5 trapping	identified	
+0x140856f40	44	42	5 trapping	identified	
+0x140857010	103	68	5 trapping	identified	
+0x1408571c0	14	0	5 trapping	identified	
+0x1408571f0	14	0	5 trapping	identified	
+0x140857220	14	0	5 trapping	identified	
+0x140857250	13	0	5 trapping	identified	
+0x140857280	361	0	5 trapping	identified	
+0x140857840	65	0	5 trapping	identified	
+0x140857930	102	0	5 trapping	identified	
+0x140857af0	102	0	5 trapping	identified	
+0x140857cb0	102	0	5 trapping	identified	
+0x140857e70	113	0	5 trapping	identified	
+0x140858020	68	0	5 trapping	identified	
+0x140858140	68	0	5 trapping	identified	
+0x140858260	68	0	5 trapping	identified	
+0x140858380	100	0	5 trapping	identified	
+0x140858510	100	0	5 trapping	identified	
+0x1408586a0	100	0	5 trapping	identified	
+0x140858830	100	0	5 trapping	identified	
+0x1408589e0	100	0	5 trapping	identified	
+0x140858b90	100	0	5 trapping	identified	
+0x140858d40	714	0	5 trapping	identified	
+0x140859940	734	0	5 trapping	identified	
+0x14085a580	734	0	5 trapping	identified	
+0x14085b1c0	57	0	5 trapping	identified	
+0x14085b2d0	57	0	5 trapping	identified	
+0x14085b3e0	57	0	5 trapping	identified	
+0x14085b4f0	149	0	5 trapping	identified	
+0x14085b700	63	0	5 trapping	identified	
+0x14085b800	63	0	5 trapping	identified	
+0x14085b900	63	0	5 trapping	identified	
+0x14085ba00	95	0	5 trapping	identified	
+0x14085bb50	100	0	5 trapping	identified	
+0x14085bcb0	0	0	5 trapping	identified	
+0x14085bd00	0	0	5 trapping	identified	
+0x14085bda0	0	0	5 trapping	identified	
+0x14085bdc0	57	0	5 trapping	identified	
+0x14085beb0	57	0	5 trapping	identified	
+0x14085bfa0	0	0	5 trapping	identified	
+0x14085bfc0	0	0	5 trapping	identified	
+0x14085c030	0	0	5 trapping	identified	
+0x14085c050	0	0	5 trapping	identified	
+0x14085c070	0	0	5 trapping	identified	
+0x14085c0e0	51	0	5 trapping	identified	
+0x14085c1b0	50	0	5 trapping	identified	
+0x14085c280	0	0	5 trapping	identified	
+0x14085c290	169	0	5 trapping	identified	
+0x14085c550	366	0	5 trapping	identified	
+0x14085cbd0	43	0	5 trapping	identified	
+0x14085cc60	1392	0	5 trapping	identified	
+0x14085e1c0	48	0	5 trapping	identified	
+0x14085e270	96	0	5 trapping	identified	
+0x14085e3c0	740	0	5 trapping	identified	
+0x14085f150	66	0	5 trapping	identified	
+0x14085f240	127	0	5 trapping	identified	
+0x14085f460	0	0	5 trapping	identified	
+0x14085f4e0	66	0	5 trapping	identified	
+0x14085f5c0	0	0	5 trapping	identified	
+0x14085f630	0	0	5 trapping	identified	
+0x14085fc90	288	0	5 trapping	identified	
+0x140860130	0	0	5 trapping	identified	
+0x140860170	50	0	5 trapping	identified	
+0x140860240	187	0	5 trapping	identified	
+0x140860620	93	0	5 trapping	identified	
+0x140860780	244	0	5 trapping	identified	
+0x140860b30	103	0	5 trapping	identified	
+0x140860d00	0	0	5 trapping	identified	
+0x140860fd0	39	0	5 trapping	identified	
+0x140861060	34	0	5 trapping	identified	
+0x1408610e0	36	0	5 trapping	identified	
+0x140861170	202	0	5 trapping	identified	
+0x1408614c0	815	0	5 trapping	identified	
+0x140862370	48	0	5 trapping	identified	
+0x140862440	45	0	5 trapping	identified	
+0x140862530	107	0	5 trapping	identified	
+0x1408626d0	225	0	5 trapping	identified	
+0x140862ae0	114	0	5 trapping	identified	
+0x140862ce0	246	0	5 trapping	identified	
+0x140863180	323	0	5 trapping	identified	
+0x1408636f0	300	0	5 trapping	identified	
+0x140863c40	338	0	5 trapping	identified	
+0x1408641f0	343	0	5 trapping	identified	
+0x140864720	0	0	5 trapping	identified	
+0x1408653e0	234	0	5 trapping	identified	
+0x1408656b0	96	0	5 trapping	identified	
+0x140865840	137	0	5 trapping	identified	
+0x140865a30	64	0	5 trapping	identified	
+0x14086d210	68	68	2 movement	identified	
+0x140871cc0	32	0	7 commands	identified	
+0x140871ff0	46	0	3 clip to pitch	identified	
+0x140874820	13	10	5 trapping	identified	
+0x140875710	123	0	5 trapping	identified	
+0x14087b3d0	32	15	7 commands	identified	
+0x1408ab9e0	78	0	7 commands	identified	
+0x1408abb30	17	0	7 commands	identified	
+0x1408abb70	51	0	7 commands	identified	
+0x1408abc30	181	0	7 commands	identified	
+0x1408abf50	348	0	7 commands	identified	
+0x1408ac500	182	0	7 commands	identified	
+0x1408ac7a0	61	0	7 commands	identified	
+0x1408ac860	67	0	7 commands	identified	
+0x1408ac960	35	0	7 commands	identified	
+0x1408ac9d0	103	0	7 commands	identified	
+0x1408aed80	13	0	7 commands	identified	
+0x1408aedb0	13	0	7 commands	identified	
+0x1408aede0	13	0	7 commands	identified	
+0x1408aee10	13	0	7 commands	identified	
+0x1408aee40	13	0	7 commands	identified	
+0x1408aeed0	0	0	7 commands	identified	
+0x1408aeee0	0	0	7 commands	identified	
+0x1408aef70	11	0	7 commands	identified	
+0x1408aefd0	6	0	7 commands	identified	
+0x1408af010	6	0	7 commands	identified	
+0x1408af070	0	0	7 commands	identified	
+0x1408af0b0	0	0	7 commands	identified	
+0x1408af110	0	0	7 commands	identified	
+0x1408af1f0	0	0	7 commands	identified	
+0x1408af2f0	0	0	7 commands	identified	
+0x1408af300	0	0	7 commands	identified	
+0x1408af310	0	0	7 commands	identified	
+0x1408af320	0	0	7 commands	identified	
+0x1408af330	0	0	7 commands	identified	
+0x1408af370	0	0	7 commands	identified	
+0x1408b5020	0	0	7 commands	identified	
+0x1408b52f0	83	0	7 commands	identified	
+0x1408b5400	274	0	7 commands	identified	
+0x1408b58a0	0	0	7 commands	identified	
+0x1408b6440	0	0	7 commands	identified	
+0x1408b6460	129	0	7 commands	identified	
+0x1408b6660	25	0	7 commands	identified	
+0x1408b66b0	0	0	7 commands	noted	
+0x1408b67e0	0	0	7 commands	identified	
+0x1408b6810	228	0	7 commands	identified	
+0x1408b6b50	35	0	7 commands	identified	
+0x1408b6bd0	207	0	7 commands	identified	
+0x1408b6ef0	48	0	7 commands	identified	
+0x1408b7100	30	0	7 commands	identified	
+0x1408b7160	23	0	7 commands	identified	
+0x1408b93b0	19	0	7 commands	identified	
+0x1408b93f0	65	0	7 commands	identified	
+0x1408b94e0	165	0	7 commands	identified	
+0x1408b9a90	8	0	7 commands	identified	
+0x1408b9ab0	15	0	7 commands	identified	
+0x1408b9af0	6	0	7 commands	identified	
+0x1408b9b10	58	0	7 commands	identified	
+0x1408b9bf0	39	0	7 commands	identified	
+0x1408b9c80	46	0	7 commands	identified	
+0x1408b9d40	12	0	7 commands	identified	
+0x1408b9d70	30	0	7 commands	identified	
+0x1408b9de0	124	0	7 commands	identified	
+0x1408b9fd0	65	0	7 commands	identified	
+0x1408ba0d0	77	0	7 commands	identified	
+0x1408ba200	15	0	7 commands	identified	
+0x1408ba240	132	0	7 commands	identified	
+0x1408ba460	0	0	7 commands	identified	
+0x1408ba480	0	0	7 commands	identified	
+0x1408ba8f0	58	0	7 commands	identified	
+0x1408ba9d0	34	0	7 commands	identified	
+0x1408baa50	0	0	7 commands	identified	
+0x1408baa70	31	0	7 commands	identified	
+0x1408baae0	51	0	7 commands	identified	
+0x1408bab90	65	0	7 commands	identified	
+0x1408bac70	48	0	7 commands	identified	
+0x1408bad20	50	0	7 commands	identified	
+0x1408badd0	169	0	7 commands	identified	
+0x1408bb0d0	55	0	7 commands	identified	
+0x1408bb1b0	22	0	7 commands	identified	
+0x1408bc8b0	0	0	8 actions: move, dribble, skill	identified	
+0x1408bce20	38	0	7 commands	identified	
+0x1408be100	81	76	3 clip to pitch	identified	
+0x1408bfd80	359	348	3 clip to pitch	identified	
+0x1408c0460	1953	700	3 clip to pitch	identified	
+0x1408c26d0	42	38	3 clip to pitch	identified	
+0x1408c2760	559	189	3 clip to pitch	identified	
+0x1408c31c0	632	347	3 clip to pitch	identified	
+0x1408c3d10	150	104	3 clip to pitch	identified	
+0x1408c3fa0	201	25	3 clip to pitch	identified	
+0x1408c42b0	240	212	3 clip to pitch	noted	
+0x1408c48c0	244	179	3 clip to pitch	noted	
+0x1408c5020	0	2	7 commands	identified	
+0x1408c505d	0	0	3 clip to pitch	identified	
+0x1408c8220	26	0	8 actions: shot, pass	identified	
+0x1408caf60	0	2	3 clip to pitch	identified	GetStatClampBounds
+0x1408caf90	0	2	7 commands	identified	ReadByte_0x3C
+0x1408d4a60	0	0	4 dribbling	identified	
+0x140920ae0	13	0	8 actions: move, dribble, skill	identified	
+0x140920b40	13	0	8 actions: move, dribble, skill	identified	
+0x140920cf0	27	0	8 actions: receive	identified	
+0x140920e60	13	0	8 actions: move, dribble, skill	identified	
+0x140920ec0	13	0	8 actions: move, dribble, skill	identified	
+0x140921d30	40	0	8 actions: receive	identified	
+0x140923200	46	0	7 commands	identified	
+0x140923690	0	25	7 commands	identified	
+0x140923a90	0	0	7 commands	identified	
+0x140930700	41	16	7 commands	identified	
+0x1409307c0	497	197	7 commands	noted	
+0x140930fa0	162	90	7 commands	identified	
+0x1409311e0	85	48	7 commands	identified	
+0x140931360	209	30	7 commands	identified	
+0x1409316e0	148	131	7 commands	identified	
+0x1409319a0	83	29	7 commands	identified	
+0x140931af0	98	65	7 commands	identified	
+0x140931c60	213	156	7 commands	identified	PES15_PreEngageFilter
+0x140931f90	26	0	7 commands	identified	
+0x140932010	173	7	7 commands	identified	
+0x1409322d0	59	59	7 commands	identified	
+0x1409323d0	988	277	7 commands	identified	
+0x1409333f0	0	0	7 commands	identified	
+0x140933450	417	200	7 commands	identified	
+0x140934220	60	32	8 actions: receive	identified	
+0x1409344b0	272	0	8 actions: receive	identified	
+0x140934900	64	32	8 actions: receive	identified	
+0x140934a30	0	0	8 actions: receive	identified	
+0x140934ab0	33	33	8 actions: receive	identified	
+0x140934b40	56	35	8 actions: receive	identified	
+0x140934c10	43	43	8 actions: receive	identified	
+0x140934d40	28	28	8 actions: receive	identified	
+0x140934da0	24	24	8 actions: receive	identified	
+0x140934e90	90	0	8 actions: receive	identified	
+0x140935150	179	0	8 actions: receive	identified	
+0x140935740	30	0	8 actions: receive	identified	
+0x1409360e0	79	57	8 actions: receive	identified	
+0x140936300	99	0	8 actions: receive	identified	
+0x140936530	670	0	8 actions: receive	identified	
+0x140939c60	16	0	8 actions: receive	identified	
+0x14093cbd0	1361	696	8 actions: receive	identified	
+0x14093eb10	0	0	8 actions: move, dribble, skill	identified	
+0x14093eb50	231	186	8 actions: receive	identified	
+0x140941e10	0	0	8 actions: receive	identified	
+0x140944c90	32	12	8 actions: receive	identified	
+0x140944d10	192	99	8 actions: receive	identified	
+0x1409450c0	17	0	8 actions: receive	identified	
+0x140945100	0	0	8 actions: receive	identified	
+0x140945110	107	75	8 actions: receive	identified	
+0x1409452b0	361	0	8 actions: receive	identified	
+0x140945970	79	0	8 actions: receive	identified	
+0x140945ab0	247	164	8 actions: receive	identified	
+0x140945ec0	424	246	8 actions: receive	identified	
+0x140946620	230	154	8 actions: receive	identified	
+0x1409469b0	226	0	8 actions: receive	identified	
+0x140946d70	129	45	8 actions: receive	identified	
+0x140946fb0	487	82	8 actions: receive	identified	
+0x140947800	120	17	8 actions: receive	identified	
+0x140947a00	1226	372	8 actions: receive	identified	
+0x140948fd0	821	324	8 actions: receive	identified	
+0x140949e00	56	0	8 actions: receive	identified	
+0x140949ed0	25	0	8 actions: receive	identified	
+0x140949f40	98	0	8 actions: receive	identified	
+0x14094a0e0	192	0	8 actions: receive	identified	
+0x14094a3e0	0	0	8 actions: receive	identified	
+0x14094a460	50	26	8 actions: receive	identified	
+0x14094a510	33	0	8 actions: receive	identified	
+0x14094a570	45	0	8 actions: receive	identified	
+0x14094a620	42	12	8 actions: receive	identified	
+0x14094a690	66	0	8 actions: receive	identified	
+0x14094a790	133	32	8 actions: receive	identified	
+0x14094a9d0	36	0	8 actions: receive	identified	
+0x14094aa50	42	0	8 actions: receive	identified	
+0x14094aaf0	70	66	8 actions: receive	identified	
+0x14094ac00	57	0	8 actions: receive	identified	
+0x14094acd0	28	0	8 actions: receive	identified	
+0x14094ad30	28	0	8 actions: receive	identified	
+0x14094ad90	69	0	8 actions: receive	identified	
+0x14094ae80	89	85	8 actions: receive	identified	
+0x14094afd0	46	0	8 actions: receive	identified	
+0x14094b070	45	0	8 actions: receive	identified	
+0x14094b120	138	0	8 actions: receive	identified	
+0x14094b370	140	0	8 actions: receive	identified	
+0x14094b5a0	0	0	8 actions: receive	identified	
+0x14094b5e0	190	0	8 actions: receive	identified	
+0x14094b8d0	281	0	8 actions: receive	identified	
+0x14094bd20	640	0	8 actions: receive	identified	
+0x14094c850	951	0	8 actions: receive	identified	
+0x14094d840	60	0	8 actions: receive	identified	
+0x14094d950	32	0	8 actions: receive	identified	
+0x14094d9d0	67	0	8 actions: receive	identified	
+0x14094dad0	264	0	8 actions: receive	identified	
+0x14094df40	45	0	8 actions: receive	identified	
+0x14094e010	20	0	8 actions: receive	identified	
+0x14094e060	32	20	8 actions: receive	identified	
+0x14094e0d7	0	0	8 actions: receive	identified	
+0x14094e0e0	153	105	8 actions: receive	identified	
+0x14094e380	0	3	8 actions: receive	identified	
+0x14094e3a0	92	48	8 actions: receive	identified	
+0x14094e530	0	3	8 actions: receive	identified	
+0x14094e550	33	29	8 actions: receive	identified	
+0x14094e5e0	0	6	8 actions: receive	identified	
+0x14094e600	0	2	8 actions: receive	identified	
+0x14094e610	24	0	8 actions: receive	identified	
+0x14094e680	16	16	8 actions: receive	identified	
+0x14094e6d0	0	11	8 actions: receive	identified	
+0x14094ea20	50	0	8 actions: move, dribble, skill	identified	
+0x14094eae0	401	0	8 actions: move, dribble, skill	identified	
+0x14094f1a0	45	0	8 actions: move, dribble, skill	identified	
+0x14094f260	87	0	8 actions: move, dribble, skill	identified	
+0x14094f3d0	121	0	8 actions: move, dribble, skill	identified	
+0x14094f610	59	0	8 actions: move, dribble, skill	identified	
+0x14094f6f0	0	0	8 actions: move, dribble, skill	identified	
+0x14094f760	0	0	8 actions: move, dribble, skill	identified	
+0x14094f780	0	0	8 actions: move, dribble, skill	identified	
+0x14094f790	542	0	8 actions: move, dribble, skill	identified	
+0x140950080	11	0	8 actions: move, dribble, skill	identified	
+0x1409500a0	12	0	8 actions: move, dribble, skill	identified	
+0x1409500d0	111	0	8 actions: move, dribble, skill	identified	
+0x140950290	20	0	8 actions: move, dribble, skill	identified	
+0x140964bf0	110	0	8 actions: move, dribble, skill	identified	
+0x140966400	1083	0	8 actions: move, dribble, skill	identified	
+0x140974090	47	0	8 actions: shot, pass	identified	
+0x140976c10	565	0	8 actions: shot, pass	identified	
+0x140977610	57	0	8 actions: shot, pass	identified	
+0x1409778b0	648	0	8 actions: shot, pass	identified	
+0x140979170	422	0	8 actions: shot, pass	identified	
+0x140993a10	54	0	8 actions: move, dribble, skill	identified	
+0x140993ae0	127	0	8 actions: move, dribble, skill	identified	
+0x140993cd0	87	0	8 actions: move, dribble, skill	identified	
+0x1409bd900	0	0	8 actions: shot, pass	identified	
+0x1409e46b0	0	0	8 actions: move, dribble, skill	identified	
+0x1409e70d0	0	0	8 actions: move, dribble, skill	identified	
+0x1409f1640	290	247	3 clip to pitch	noted	MatchPlayer_LateUpdate
+0x1409f1ae0	32	15	3 clip to pitch	identified	
+0x1409f1e70	46	46	3 clip to pitch	noted	
+0x1409f4d40	25	0	3 clip to pitch	noted	
+0x1409f4db0	293	169	7 commands	noted	
+0x1409f6780	54	0	7 commands	identified	
+0x1409f6870	61	10	7 commands	identified	
+0x1409f6960	88	58	7 commands	identified	
+0x1409f6a80	406	18	7 commands	identified	
+0x1409f71e0	64	0	7 commands	identified	
+0x1409f72c0	598	167	7 commands	identified	
+0x1409f7cf0	207	110	7 commands	identified	
+0x1409f7ff0	0	4	7 commands	identified	
+0x1409f8010	6	6	7 commands	identified	
+0x1409f8030	0	5	7 commands	identified	
+0x140a00a30	72	0	3 clip to pitch	identified	
+0x140a00b70	0	0	3 clip to pitch	identified	
+0x140a00b90	106	0	3 clip to pitch	identified	
+0x140a00d40	54	0	3 clip to pitch	identified	
+0x140a00e00	419	0	3 clip to pitch	identified	
+0x140a01470	457	0	3 clip to pitch	identified	
+0x140a01ba0	0	0	3 clip to pitch	identified	
+0x140a01be0	132	0	3 clip to pitch	identified	
+0x140a01dd0	735	0	3 clip to pitch	identified	
+0x140a02a40	71	0	3 clip to pitch	identified	
+0x140a02b40	284	0	3 clip to pitch	identified	
+0x140a03030	208	0	3 clip to pitch	identified	
+0x140a03390	481	0	3 clip to pitch	identified	
+0x140a03be0	987	0	3 clip to pitch	identified	
+0x140a04cc0	807	0	3 clip to pitch	identified	
+0x140a05ab0	590	0	3 clip to pitch	identified	
+0x140a064c0	385	0	3 clip to pitch	identified	
+0x140a06b50	168	0	3 clip to pitch	identified	
+0x140a06dd0	139	107	7 commands	identified	
+0x140a06fd0	78	55	7 commands	identified	
+0x140a39cb0	0	0	8 actions: move, dribble, skill	identified	
+0x140a3aee0	0	4	3 clip to pitch	identified	
+0x140a3af90	0	4	4 dribbling	identified	
+0x140a3b000	0	0	3 clip to pitch	identified	
+0x140a3b140	0	4	7 commands	identified	GetPlayerDataBlock_B
+0x140a3b320	0	3	2 movement	identified	
+0x140a3bdf0	5	5	3 clip to pitch	identified	
+0x140a3be10	5	5	3 clip to pitch	identified	
+0x140a3c020	0	2	7 commands	identified	
+0x140a3c050	8	0	8 actions: shot, pass	identified	
+0x140a3c070	69	0	8 actions: shot, pass	identified	
+0x140a3c8f0	0	5	3 clip to pitch	identified	
+0x140a3c950	0	3	7 commands	identified	
+0x140a3c9b0	0	0	3 clip to pitch	identified	
+0x140a3d4f0	0	3	3 clip to pitch	identified	
+0x140a3e150	0	2	8 actions: shot, pass	identified	
+0x140a3e190	0	2	2 movement	identified	
+0x140a3e5d0	51	36	3 clip to pitch	identified	
+0x140a3e6d0	0	0	3 clip to pitch	identified	
+0x140a3e7d0	29	20	2 movement	identified	
+0x140a3e840	0	2	8 actions: move, dribble, skill	identified	
+0x140a3e880	0	2	3 clip to pitch	identified	
+0x140a3e890	0	2	2 movement	identified	
+0x140a3e8a0	0	0	8 actions: shot, pass	identified	
+0x140a3e900	21	13	3 clip to pitch	identified	
+0x140a3e940	0	0	3 clip to pitch	identified	
+0x140a3f530	0	4	3 clip to pitch	identified	
+0x140a3f560	0	2	2 movement	identified	
+0x140a401c0	0	4	7 commands	identified	
+0x140a41190	0	0	8 actions: move, dribble, skill	identified	
+0x140a43020	0	0	8 actions: shot, pass	identified	
+0x140a43070	0	0	3 clip to pitch	identified	
+0x140a43180	0	0	6 skill moves	identified	
+0x140a432d0	107	0	8 actions: shot, pass	identified	
+0x140a44070	0	0	8 actions: receive	identified	
+0x140a484f0	0	3	7 commands	identified	
+0x140a48910	0	2	2 movement	noted	GetActionState
+0x140a489a0	0	2	3 clip to pitch	identified	
+0x140a489d0	0	2	2 movement	identified	GetTeamRosterData
+0x140a489f0	0	2	2 movement	identified	GetActionState_B
+0x140a48a10	0	2	2 movement	identified	Match_World_GetPlayerData
+0x140a48a30	0	2	2 movement	identified	Match_World_GetTeamData
+0x140a48ef0	32	0	7 commands	identified	
+0x140a49040	32	0	7 commands	identified	
+0x140a49c50	122	41	7 commands	identified	
+0x140a4c2b0	46	0	3 clip to pitch	identified	
+0x140a4c350	58	39	3 clip to pitch	identified	
+0x140a4c4e0	0	0	8 actions: shot, pass	identified	
+0x140a4c720	0	14	3 clip to pitch	identified	
+0x140a4c7a0	38	0	8 actions: move, dribble, skill	identified	
+0x140a4c820	48	0	8 actions: move, dribble, skill	identified	
+0x140a4c9a0	47	0	7 commands	identified	CheckBeyondDefLine
+0x140a4d340	0	3	5 trapping	identified	
+0x140a4d350	189	137	3 clip to pitch	identified	
+0x140a4db20	0	4	8 actions: move, dribble, skill	identified	
+0x140a4ddc0	167	0	8 actions: shot, pass	identified	
+0x140a4e7c0	162	0	8 actions: shot, pass	identified	
+0x140a4eaf0	32	0	8 actions: shot, pass	identified	
+0x140a4eb80	103	37	5 trapping	identified	
+0x140a4ecf0	63	0	7 commands	identified	
+0x140a4edf0	0	4	5 trapping	identified	
+0x140a4ee40	7	0	8 actions: shot, pass	identified	
+0x140a4ee60	32	0	8 actions: shot, pass	identified	
+0x140a4f1e0	0	7	7 commands	identified	
+0x140a4f210	0	0	7 commands	identified	
+0x140a4f720	80	0	8 actions: shot, pass	identified	
+0x140a4fbc0	169	152	8 actions: shot, pass	identified	
+0x140a4fea0	25	21	8 actions: shot, pass	identified	
+0x140a51320	33	28	8 actions: receive	identified	
+0x140a53690	177	0	7 commands	identified	
+0x140a53d30	23	0	8 actions: shot, pass	identified	
+0x140a53da0	18	0	7 commands	identified	
+0x140a53df0	46	0	7 commands	identified	
+0x140a53f90	73	19	7 commands	identified	
+0x140a54130	69	12	2 movement	identified	
+0x140a54db0	51	0	7 commands	identified	
+0x140a556c0	82	0	2 movement	identified	
+0x140a55b00	0	2	7 commands	identified	
+0x140a55d40	60	35	7 commands	identified	
+0x140a55f60	0	3	7 commands	identified	
+0x140a57180	0	0	7 commands	identified	
+0x140a57450	48	48	4 dribbling	identified	
+0x140a57520	68	0	8 actions: receive	identified	
+0x140a57650	47	47	2 movement	identified	
+0x140a57710	0	2	2 movement	identified	
+0x140a57720	0	2	2 movement	identified	
+0x140a57800	0	2	3 clip to pitch	identified	
+0x140a57930	0	4	5 trapping	identified	
+0x140a57940	0	0	8 actions: move, dribble, skill	identified	
+0x140a57950	0	0	5 trapping	identified	
+0x140a57960	0	0	5 trapping	identified	
+0x140a580a0	0	0	3 clip to pitch	identified	
+0x140a581c0	86	78	2 movement	noted	MatchPlayer_GetShortEnergy
+0x140a58320	0	3	3 clip to pitch	identified	
+0x140a58350	65	61	7 commands	identified	ActionStateB_GetEnergyValue
+0x140a58450	65	61	7 commands	identified	ActionStateB_GetEnergyCapacity
+0x140a58550	198	180	2 movement	noted	MatchPlayer_GetEnergy
+0x140a5b4a0	34	0	3 clip to pitch	identified	
+0x140a5bdc0	34	0	3 clip to pitch	identified	
+0x140a5cc50	16	0	7 commands	identified	
+0x140a5cc80	216	0	7 commands	identified	
+0x140a5cff0	16	0	7 commands	identified	
+0x140a5d020	103	0	7 commands	identified	
+0x140a5d1e0	31	0	7 commands	identified	
+0x140a5d250	0	0	7 commands	identified	
+0x140a5d2e0	41	0	7 commands	identified	
+0x140a5d3e0	34	0	7 commands	identified	
+0x140a5f290	100	0	7 commands	identified	
+0x140a5f430	37	0	7 commands	identified	
+0x140a5f4f0	18	0	7 commands	identified	
+0x140a5f5b0	154	0	7 commands	identified	
+0x140a5f850	87	0	7 commands	identified	
+0x140a5f9c0	551	0	7 commands	identified	
+0x140a60300	0	3	3 clip to pitch	identified	
+0x140a60320	0	0	3 clip to pitch	identified	
+0x140a60500	0	0	2 movement	identified	
+0x140a60520	0	3	7 commands	identified	
+0x140a60530	0	2	2 movement	identified	
+0x140a606c0	0	2	3 clip to pitch	identified	
+0x140a606e0	0	2	3 clip to pitch	identified	
+0x140a60a50	0	0	8 actions: shot, pass	identified	
+0x140a60b80	0	0	8 actions: shot, pass	identified	
+0x140a60f00	0	0	8 actions: receive	identified	
+0x140a61b70	0	0	8 actions: shot, pass	identified	
+0x140a61e00	24	20	8 actions: shot, pass	identified	
+0x140a61ed0	25	25	3 clip to pitch	identified	
+0x140a621d0	0	0	8 actions: move, dribble, skill	identified	
+0x140a62780	22	22	4 dribbling	identified	
+0x140a627e0	28	25	2 movement	identified	
+0x140a62850	62	0	8 actions: shot, pass	identified	
+0x140a62960	27	27	2 movement	identified	
+0x140a62ac0	34	0	8 actions: shot, pass	identified	
+0x140a62d20	37	28	8 actions: move, dribble, skill	identified	
+0x140a62e40	23	19	2 movement	identified	
+0x140a62e90	0	0	3 clip to pitch	identified	
+0x140a62ea0	16	16	2 movement	identified	
+0x140a62f20	36	27	3 clip to pitch	identified	
+0x140a62fe0	20	17	3 clip to pitch	identified	
+0x140a630b0	40	40	3 clip to pitch	identified	
+0x140a63140	47	41	3 clip to pitch	identified	
+0x140a63f80	16	12	7 commands	identified	
+0x140a641d0	27	0	4 dribbling	identified	
+0x140a64790	0	0	7 commands	identified	
+0x140a65870	0	0	7 commands	identified	
+0x140a658a0	0	0	8 actions: move, dribble, skill	identified	
+0x140a65900	0	0	8 actions: move, dribble, skill	identified	
+0x140a65990	0	0	8 actions: move, dribble, skill	identified	
+0x140a65a00	0	0	7 commands	noted	ControllerMessage_DecodeKick
+0x140a65a90	0	0	7 commands	identified	
+0x140a65b30	0	0	7 commands	identified	
+0x140a65b80	0	0	8 actions: move, dribble, skill	identified	
+0x140a65c10	0	0	8 actions: shot, pass	identified	
+0x140a65c80	0	0	7 commands	identified	
+0x140a65cc0	0	0	8 actions: shot, pass	identified	
+0x140a65db0	0	0	7 commands	identified	
+0x140a66ff0	0	2	7 commands	identified	ControllerMessages_Get
+0x140a67820	0	0	7 commands	identified	
+0x140a67880	0	0	7 commands	identified	
+0x140a67a50	0	0	7 commands	identified	ScreenEffect_Get
+0x140a67b50	19	0	7 commands	identified	
+0x140a67ba0	0	0	7 commands	identified	ScreenEffect_RequestSkip
+0x140a6a959	0	0	8 actions: shot, pass	identified	
+0x140a6bd60	0	0	8 actions: shot, pass	identified	
+0x140a6c6d0	42	42	2 movement	identified	GetVelocityVector_B
+0x140a6c8f0	38	0	8 actions: receive	identified	fouledVel
+0x140a6c990	30	0	8 actions: shot, pass	identified	
+0x140a6cbd0	0	18	2 movement	identified	
+0x140a6cc60	0	4	7 commands	identified	
+0x140a6cd70	31	31	7 commands	identified	
+0x140a6ce00	0	5	2 movement	identified	
+0x140a6cef0	0	0	3 clip to pitch	identified	
+0x140a6cf10	0	2	5 trapping	identified	
+0x140a6cf30	0	0	8 actions: move, dribble, skill	identified	
+0x140a6cf70	0	2	2 movement	noted	BallPath_GetSample
+0x140a6d120	153	0	7 commands	identified	
+0x140a6d380	0	8	4 dribbling	identified	
+0x140a6d400	0	5	2 movement	identified	
+0x140a6d420	82	42	7 commands	identified	
+0x140a6d670	395	303	3 clip to pitch	identified	
+0x140a6de20	0	6	5 trapping	identified	
+0x140a6df70	25	0	5 trapping	identified	
+0x140a6e050	0	2	3 clip to pitch	identified	
+0x140a6e070	0	0	3 clip to pitch	identified	
+0x140a6e090	0	2	3 clip to pitch	identified	
+0x140a6e0b0	0	0	3 clip to pitch	identified	
+0x140a6e0d0	0	2	7 commands	identified	
+0x140a6e0f0	0	0	7 commands	identified	
+0x140a6e130	0	2	3 clip to pitch	identified	
+0x140a6e150	0	2	3 clip to pitch	identified	
+0x140a6e170	0	7	4 dribbling	identified	
+0x140a6e190	0	0	4 dribbling	identified	
+0x140a6e1c0	0	2	3 clip to pitch	identified	
+0x140a6e1e0	0	2	3 clip to pitch	identified	
+0x140a6e200	0	0	3 clip to pitch	identified	
+0x140a6e260	0	3	2 movement	identified	
+0x140a6e290	0	3	2 movement	identified	
+0x140a6e2e0	0	3	2 movement	identified	
+0x140a6e300	0	0	2 movement	identified	
+0x140a6e320	0	2	6 skill moves	identified	IsKickAction
+0x140a6e340	0	2	2 movement	identified	
+0x140a6e3c0	0	4	7 commands	identified	
+0x140a6e3f0	0	2	3 clip to pitch	identified	
+0x140a6e410	0	2	7 commands	identified	
+0x140a6e430	0	2	7 commands	identified	
+0x140a6e450	0	2	3 clip to pitch	identified	
+0x140a6e470	0	2	7 commands	identified	
+0x140a6e4b0	0	2	2 movement	identified	
+0x140a6e4d0	0	3	2 movement	identified	
+0x140a6e4f0	0	0	2 movement	identified	
+0x140a6e540	0	2	3 clip to pitch	identified	
+0x140a6e580	0	2	2 movement	identified	
+0x140a6e5a0	0	2	3 clip to pitch	identified	
+0x140a6e5e0	0	2	2 movement	identified	
+0x140a6e600	0	3	2 movement	identified	
+0x140a6e6b0	0	2	2 movement	identified	
+0x140a71220	0	0	3 clip to pitch	identified	
+0x140a71240	0	0	8 actions: move, dribble, skill	identified	
+0x140a71260	0	3	2 movement	identified	
+0x140a71440	0	0	3 clip to pitch	identified	
+0x140a71460	0	0	8 actions: shot, pass	identified	
+0x140a714a0	0	0	3 clip to pitch	identified	
+0x140a714e0	0	0	3 clip to pitch	identified	
+0x140a71500	0	3	3 clip to pitch	identified	
+0x140a71520	0	2	2 movement	identified	
+0x140a71540	0	0	2 movement	identified	
+0x140a73e20	0	2	2 movement	identified	
+0x140a73e40	0	0	3 clip to pitch	identified	
+0x140a74000	0	2	3 clip to pitch	identified	
+0x140a74160	0	2	3 clip to pitch	identified	
+0x140a74f00	0	12	2 movement	identified	
+0x140a75030	25	0	7 commands	identified	
+0x140a750a0	354	0	7 commands	identified	
+0x140a75720	0	2	8 actions: move, dribble, skill	identified	
+0x140a75740	219	194	8 actions: shot, pass	identified	
+0x140a75be0	0	2	3 clip to pitch	identified	PlayerData_GetSpeedClass
+0x140a76020	0	0	7 commands	identified	
+0x140a76070	0	2	2 movement	noted	TierToFloat
+0x140a760e0	76	70	3 clip to pitch	identified	
+0x140a76210	0	2	7 commands	identified	
+0x140a76240	0	3	2 movement	identified	
+0x140a76270	0	19	2 movement	identified	
+0x140a78480	51	0	8 actions: shot, pass	identified	
+0x140a78530	69	0	8 actions: shot, pass	identified	
+0x140a78640	54	0	8 actions: shot, pass	identified	
+0x140a78700	115	0	8 actions: shot, pass	identified	
+0x140a788c0	166	0	8 actions: shot, pass	identified	
+0x140a78bb0	116	0	8 actions: shot, pass	identified	
+0x140a78d80	103	0	8 actions: shot, pass	identified	
+0x140a78ee0	88	0	8 actions: shot, pass	identified	
+0x140a79050	57	57	8 actions: shot, pass	identified	
+0x140a79120	0	0	8 actions: shot, pass	identified	
+0x140a79180	56	0	8 actions: shot, pass	identified	
+0x140a79240	66	16	8 actions: shot, pass	identified	
+0x140a79340	0	0	8 actions: shot, pass	identified	
+0x140a793a0	42	0	8 actions: shot, pass	identified	
+0x140a79440	32	0	8 actions: shot, pass	identified	
+0x140a794c0	90	0	8 actions: shot, pass	identified	
+0x140a79640	319	182	8 actions: shot, pass	identified	
+0x140a79b90	30	0	8 actions: shot, pass	identified	
+0x140a7a7b0	60	0	7 commands	identified	
+0x140a84f20	0	2	7 commands	identified	
+0x140a85820	92	92	7 commands	identified	
+0x140a85a40	11	0	7 commands	identified	
+0x140a85a70	11	11	4 dribbling	identified	
+0x140a8f7c0	23	23	2 movement	identified	
+0x140a8f820	0	0	4 dribbling	identified	
+0x140a8f860	0	8	2 movement	identified	
+0x140a8f890	0	8	7 commands	identified	
+0x140a8f8f0	38	38	3 clip to pitch	identified	
+0x140a8f990	64	0	4 dribbling	identified	
+0x140a8fc50	58	0	3 clip to pitch	identified	
+0x140a8fd50	53	0	8 actions: shot, pass	identified	
+0x140a8fe30	54	0	8 actions: shot, pass	identified	
+0x140a8ff10	39	0	5 trapping	identified	
+0x140a900e0	59	59	5 trapping	identified	
+0x140a902d0	99	0	8 actions: move, dribble, skill	identified	
+0x140a90c20	51	0	8 actions: shot, pass	identified	
+0x140a90d30	23	23	5 trapping	identified	
+0x140a90d80	76	74	5 trapping	identified	
+0x140a90fd0	79	53	8 actions: move, dribble, skill	identified	
+0x140a91120	43	0	4 dribbling	identified	
+0x140a91ac0	45	0	3 clip to pitch	identified	
+0x140a91b80	36	36	3 clip to pitch	identified	
+0x140a91ca0	95	95	3 clip to pitch	identified	
+0x140a91e60	82	0	5 trapping	identified	
+0x140a923a0	0	4	3 clip to pitch	identified	
+0x140a92430	0	3	8 actions: receive	identified	Random_LcgSet_Destroy
+0x140a924e0	0	16	3 clip to pitch	noted	Random_LcgSet_Range
+0x140a92880	0	8	3 clip to pitch	noted	Random_LcgSet_Step
+0x140a928c0	0	0	4 dribbling	identified	
+0x140a92950	41	30	2 movement	identified	
+0x140a92c00	0	0	3 clip to pitch	identified	
+0x140a92c80	0	5	2 movement	noted	Math_TableSine
+0x140a92d40	32	32	2 movement	noted	Math_RoughAtan2
+0x140a92dc0	0	6	2 movement	noted	
+0x140a93070	41	41	2 movement	identified	
+0x140a94060	237	0	3 clip to pitch	identified	
+0x140a94460	51	0	3 clip to pitch	identified	
+0x140a94540	130	0	3 clip to pitch	identified	
+0x140a94770	63	0	3 clip to pitch	identified	
+0x140a948a0	43	0	3 clip to pitch	identified	
+0x140a94950	159	0	3 clip to pitch	identified	
+0x140a94c30	82	0	3 clip to pitch	identified	
+0x140a94da0	57	0	7 commands	identified	
+0x140a94e90	0	0	3 clip to pitch	identified	
+0x140a94f30	165	0	3 clip to pitch	identified	
+0x140aeaad0	33	0	3 clip to pitch	identified	
+0x140bf6460	0	0	5 trapping	identified	
+0x140c0b9a0	0	0	7 commands	identified	
+0x140c0f420	0	0	7 commands	identified	
+0x140c6a100	15	15	3 clip to pitch	identified	
+0x140ca1a50	0	2	2 movement	identified	
+0x140dd1510	0	0	1 data	identified	
+0x140e23890	0	0	3 clip to pitch	identified	
+0x140e60d30	0	2	3 clip to pitch	identified	
+0x140f46bc0	0	0	7 commands	identified	
+0x140f47260	0	0	7 commands	identified	
+0x14103d730	0	0	1 data	identified	
+0x14104b64c	0	0	5 trapping	identified	
+0x14106099f	0	0	2 movement	identified	
+0x1410e7350	0	0	6 skill moves	identified	
+0x141122710	0	0	6 skill moves	identified	
+0x141147540	47	0	1 data	identified	
+0x14124dad0	0	2	2 movement	identified	GetLiveStatOutput
+0x1414131c0	54	0	1 data	identified	
+0x14149a470	0	2	3 clip to pitch	identified	GameMode_GetCurrentManager
+0x14149a5a0	14	0	1 data	identified	
+0x14149ab50	0	0	1 data	identified	
+0x14149af60	28	0	1 data	identified	
+0x14149f4f0	0	8	7 commands	identified	GameMode_GetKind
+0x14149f650	0	0	7 commands	identified	
+0x1414a22e0	69	0	1 data	identified	
+0x1414a3530	0	0	1 data	identified	
+0x1414a3540	0	0	1 data	identified	
+0x1414a3800	22	0	3 clip to pitch	identified	
+0x1414a3850	199	0	3 clip to pitch	identified	
+0x1414a3b20	163	0	3 clip to pitch	identified	
+0x1414a3d90	101	0	3 clip to pitch	identified	
+0x1414a3ef0	17	0	3 clip to pitch	identified	
+0x1414a3f30	17	17	3 clip to pitch	identified	
+0x1414a4100	115	71	3 clip to pitch	identified	
+0x1414a4340	66	52	3 clip to pitch	noted	
+0x1414a4960	29	0	3 clip to pitch	identified	
+0x1414a49d0	22	0	3 clip to pitch	identified	
+0x1414a8790	60	0	1 data	identified	
+0x1414a8d60	107	0	1 data	identified	
+0x1414a9570	13	0	1 data	identified	
+0x1414a9680	47	0	1 data	identified	
+0x1414b06c0	38	0	1 data	identified	
+0x1414b0850	0	0	1 data	identified	
+0x1414b0e80	0	0	1 data	identified	
+0x1414c0d60	0	2	8 actions: receive	identified	
+0x14159eff8	35	35	3 clip to pitch	identified	
+0x14159f3e0	8	6	1 data	identified	
+0x14159f670	23	0	1 data	identified	
+0x14159f6c0	8	0	1 data	identified	
+0x14159f850	20	0	1 data	identified	
+0x14159f8b0	24	0	1 data	identified	
+0x14159f918	22	0	1 data	identified	
+0x14159f974	38	0	1 data	identified	
+0x14159fa0c	36	36	7 commands	identified	
+0x14159fb70	19	14	3 clip to pitch	identified	
+0x14159fbc4	13	0	1 data	identified	
+0x14159fbf8	38	0	1 data	identified	
+0x14159fccc	5	0	3 clip to pitch	identified	
+0x14159fce0	30	0	3 clip to pitch	identified	
+0x14159fd7c	27	0	3 clip to pitch	identified	
+0x14159fdec	33	0	1 data	identified	
+0x1415a01dc	0	1	1 data	identified	
+0x1415a1708	0	1	1 data	identified	
+0x1415a1714	0	0	2 movement	identified	
+0x1415a1720	0	1	1 data	identified	
+0x1415a1726	0	0	1 data	identified	
+0x1415a172c	0	0	1 data	identified	
+0x1415a174a	0	0	2 movement	identified	
+0x1415a1750	0	0	1 data	identified	
+0x1415a1756	0	0	1 data	identified	
+0x1415a175c	0	0	1 data	identified	
+0x1415a1780	0	1	2 movement	identified	
+0x1415a178c	0	1	3 clip to pitch	identified	
+0x1415a1792	0	1	3 clip to pitch	identified	
+0x1415a1798	0	1	3 clip to pitch	identified	
+0x1415a17a4	0	1	3 clip to pitch	identified	
+0x1415a17ce	0	1	3 clip to pitch	identified	
+0x1415a18f4	0	0	1 data	identified	
+0x1415a18fa	0	0	1 data	identified	
+0x1415a1a68	7	0	1 data	identified	
+0x1415a1a84	6	0	1 data	identified	
+0x1415a1ad4	58	0	1 data	identified	
+0x1415a1bb0	60	0	1 data	identified	
+0x1415a1ea0	8	0	1 data	identified	
+0x1415a1ec0	8	0	1 data	identified	
+0x1415a1ed8	7	0	1 data	identified	
+0x1415a1ef4	0	0	1 data	identified	
+0x1415a1f2c	14	0	1 data	identified	
+0x1415a1f7c	14	0	1 data	identified	
+0x1415a204c	26	0	1 data	identified	
+0x1415a20a4	22	0	1 data	identified	
+0x1415a24d4	35	0	1 data	identified	
+0x1415a2894	43	0	1 data	identified	
+0x1415a29c4	117	0	1 data	identified	
+0x1415a2b44	164	0	1 data	identified	
+0x1415a2db4	47	0	1 data	identified	
+0x1415a2e50	13	0	1 data	identified	
+0x1415a2e80	13	0	1 data	identified	
+0x1415a2f98	13	0	1 data	identified	
+0x1415a2fc8	0	0	1 data	identified	
+0x1415a3128	0	0	1 data	identified	
+0x1415a372c	30	0	1 data	identified	
+0x1415a378c	34	0	1 data	identified	
+0x1415a3e68	47	0	1 data	identified	
+0x1415a4008	83	0	1 data	identified	
+0x1415a43e0	11	0	1 data	identified	
+0x1415a4b60	269	0	1 data	identified	
+0x1415a4f70	0	0	1 data	identified	
+0x1415a4fbc	65	0	1 data	identified	
+0x1415a50c0	159	0	1 data	identified	
+0x1415a5300	29	0	1 data	identified	
+0x1415a5358	93	0	1 data	identified	
+0x1415a56e8	19	0	1 data	identified	
+0x1415a572c	76	0	1 data	identified	
+0x1415a5844	41	0	1 data	identified	
+0x1415a62a0	5	0	1 data	identified	
+0x1415a647c	0	0	1 data	identified	
+0x1415a6ca8	0	0	1 data	identified	
+0x1415a6cbc	81	0	1 data	identified	
+0x1415a6eb0	23	0	1 data	identified	
+0x1415a6fe8	58	0	1 data	identified	
+0x1415a70b4	24	0	1 data	identified	
+0x1415a71b8	34	0	1 data	identified	
+0x1415a7230	30	0	1 data	identified	
+0x1415a7334	0	0	1 data	identified	
+0x1415a7340	0	0	1 data	identified	
+0x1415a7420	40	0	1 data	identified	
+0x1415a7524	21	0	1 data	identified	
+0x1415a76d4	16	0	1 data	identified	
+0x1415a7714	86	0	1 data	identified	
+0x1415a7860	42	0	1 data	identified	
+0x1415a78f8	31	0	1 data	identified	
+0x1415a7bb0	209	0	1 data	identified	
+0x1415a7f24	202	0	1 data	identified	
+0x1415a827c	62	0	1 data	identified	
+0x1415a8380	133	0	1 data	identified	
+0x1415a8584	0	0	1 data	identified	
+0x1415a8598	11	0	1 data	identified	
+0x1415a85b8	0	0	1 data	identified	
+0x1415a8654	12	0	1 data	identified	
+0x1415a867c	12	0	1 data	identified	
+0x1415a8790	0	0	1 data	identified	
+0x1415a87d0	17	0	1 data	identified	
+0x1415a8800	27	0	1 data	identified	
+0x1415a8890	65	0	1 data	identified	
+0x1415a896c	0	0	1 data	identified	
+0x1415a89d8	0	0	1 data	identified	
+0x1415a8a0c	70	0	1 data	identified	
+0x1415a8ae0	25	0	1 data	identified	
+0x1415a8b30	0	0	1 data	identified	
+0x1415a8b74	0	0	1 data	identified	
+0x1415a8dd0	0	0	1 data	identified	
+0x1415a8ef0	95	0	1 data	identified	
+0x1415a9008	0	0	1 data	identified	
+0x1415a97b4	90	0	1 data	identified	
+0x1415a98d0	34	0	1 data	identified	
+0x1415a9944	101	0	1 data	identified	
+0x1415a9ab0	16	0	1 data	identified	
+0x1415a9b08	109	0	1 data	identified	
+0x1415a9c54	28	0	1 data	identified	
+0x1415a9d44	57	0	1 data	identified	
+0x1415a9de8	139	0	1 data	identified	
+0x1415a9fb0	0	0	1 data	identified	
+0x1415aa02c	0	0	1 data	identified	
+0x1415aa80c	82	0	1 data	identified	
+0x1415aa934	68	0	1 data	identified	
+0x1415aa9fc	53	0	1 data	identified	
+0x1415aac08	11	0	1 data	identified	
+0x1415aad80	299	0	1 data	identified	
+0x1415ab7bc	40	0	1 data	identified	
+0x1415ab84c	0	0	1 data	identified	
+0x1415ab85c	34	0	1 data	identified	
+0x1415ab8d8	61	0	1 data	identified	
+0x1415ab9b4	67	0	1 data	identified	
+0x1415abaa4	0	0	1 data	identified	
+0x1415abc2c	17	0	1 data	identified	
+0x1415abc80	35	0	1 data	identified	
+0x1415abe24	12	0	1 data	identified	
+0x1415abe4c	12	0	1 data	identified	
+0x1415aca64	51	0	1 data	identified	
+0x1415ae39c	71	0	1 data	identified	
+0x1415ae670	20	0	1 data	identified	
+0x1415ae9a0	0	0	1 data	identified	
+0x1415aea44	22	0	1 data	identified	
+0x1415aea9c	0	0	1 data	identified	
+0x1415aecb0	20	0	1 data	identified	
+0x1415aecf4	96	0	1 data	identified	
+0x1415aee74	0	0	1 data	identified	
+0x1415aee8c	111	0	1 data	identified	
+0x1415af060	0	0	1 data	identified	
+0x1415af098	0	0	1 data	identified	
+0x1415af0b8	11	0	1 data	identified	
+0x1415af0f4	0	0	1 data	identified	
+0x1415af130	62	0	1 data	identified	
+0x1415af238	55	0	1 data	identified	
+0x1415af300	81	0	1 data	identified	
+0x1415af458	142	0	1 data	identified	
+0x1415af66c	31	0	1 data	identified	
+0x1415af9d4	56	0	1 data	identified	
+0x1415b0d04	0	0	1 data	identified	
+0x1415b0d78	22	0	1 data	identified	
+0x1415bb730	52	40	2 movement	identified	
+0x1415bb7d0	0	2	2 movement	identified	
+0x1415bba50	42	42	2 movement	identified	
+0x1415be150	0	0	2 movement	identified	
+0x1415cec30	48	0	1 data	identified	
+0x1415d0440	0	0	1 data	identified	
+0x1415d0460	0	0	1 data	identified	
+0x1415d1980	0	0	1 data	identified	
+0x1415ddde0	41	0	1 data	identified	
+0x14164b7f0	18	0	3 clip to pitch	identified	
+0x14164b8c0	191	0	3 clip to pitch	identified	
+0x14164bb70	161	0	3 clip to pitch	identified	
+0x14164bdd0	100	0	3 clip to pitch	identified	
+0x14164efd0	0	0	3 clip to pitch	identified	
+0x14164f110	88	0	3 clip to pitch	identified	
+0x14164f230	0	0	3 clip to pitch	identified	
+0x1416510f0	27	0	3 clip to pitch	identified	
+0x1416c287c	0	0	2 movement	identified	
+0x1416e7150	44	0	8 actions: shot, pass	identified	
+0x141752fc0	0	0	5 trapping	identified	
+0x141794410	0	1	2 movement	identified	Common_EmptyFunction_Retn0
+0x1417cb680	0	0	1 data	identified	
+0x14185d5b0	32	0	3 clip to pitch	identified	
+0x14185e000	0	0	3 clip to pitch	identified	
+0x14185e4e0	34	0	3 clip to pitch	identified	
+0x14185e630	14	0	3 clip to pitch	identified	
+0x14185ee20	53	0	3 clip to pitch	identified	
+0x141860d90	69	0	3 clip to pitch	identified	
+0x141861d60	0	0	3 clip to pitch	identified	
+0x141861d70	32	0	3 clip to pitch	identified	
+0x141862300	71	0	3 clip to pitch	identified	
+0x141863350	0	2	2 movement	identified	ReturnFalse_141863350
+0x141874280	52	0	3 clip to pitch	identified	
+0x141874a50	0	0	3 clip to pitch	identified	
+0x141874e20	221	0	3 clip to pitch	identified	
+0x141875540	0	3	3 clip to pitch	identified	
+0x141875550	0	4	3 clip to pitch	identified	
+0x1418756c0	60	10	3 clip to pitch	identified	
+0x141875ea0	0	3	3 clip to pitch	identified	
+0x141875f00	102	0	3 clip to pitch	identified	
+0x141876230	56	0	3 clip to pitch	identified	
+0x1418763e0	63	0	3 clip to pitch	identified	
+0x141876560	29	0	3 clip to pitch	identified	
+0x1418765d0	120	0	3 clip to pitch	identified	
+0x141876790	24	0	3 clip to pitch	identified	
+0x1418768d0	0	0	3 clip to pitch	identified	
+0x1418780d0	132	0	3 clip to pitch	identified	
+0x141878bd0	32	0	3 clip to pitch	identified	
+0x141878c60	32	0	3 clip to pitch	identified	
+0x141878cf0	32	0	3 clip to pitch	identified	
+0x141878e20	131	0	3 clip to pitch	identified	
+0x141878ff0	23	0	3 clip to pitch	identified	
+0x141879040	23	0	3 clip to pitch	identified	
+0x141879090	23	0	3 clip to pitch	identified	
+0x1418790e0	62	0	3 clip to pitch	identified	
+0x14187a5a0	25	0	3 clip to pitch	identified	
+0x14187a910	123	0	3 clip to pitch	identified	
+0x14187add0	132	0	3 clip to pitch	identified	
+0x14187b530	83	0	3 clip to pitch	identified	
+0x14187b660	22	22	3 clip to pitch	identified	
+0x14187b6b0	39	23	3 clip to pitch	identified	
+0x14187b790	86	0	3 clip to pitch	identified	
+0x14187b8c0	23	4	3 clip to pitch	identified	
+0x14187b900	17	9	3 clip to pitch	identified	
+0x14187bc90	84	0	3 clip to pitch	identified	
+0x1418801f0	0	0	3 clip to pitch	identified	
+0x141880240	178	0	3 clip to pitch	identified	
+0x141880500	8	0	3 clip to pitch	identified	
+0x141880520	148	0	3 clip to pitch	identified	
+0x141880790	58	0	3 clip to pitch	identified	
+0x141880860	57	0	3 clip to pitch	identified	
+0x141880940	92	0	3 clip to pitch	identified	
+0x141880ad0	71	0	3 clip to pitch	identified	
+0x141880bf0	116	0	3 clip to pitch	identified	
+0x141880dd0	130	0	3 clip to pitch	identified	
+0x1418810b0	25	0	3 clip to pitch	identified	
+0x141882550	0	3	3 clip to pitch	identified	
+0x141882960	60	0	3 clip to pitch	identified	
+0x141882b70	110	0	3 clip to pitch	identified	
+0x141883580	230	0	3 clip to pitch	identified	
+0x141883b80	10	0	3 clip to pitch	identified	
+0x141883ba0	26	0	3 clip to pitch	identified	
+0x141883cc0	0	0	3 clip to pitch	identified	
+0x141883ea0	39	0	3 clip to pitch	identified	
+0x141889570	118	0	3 clip to pitch	identified	
+0x14194f5f0	0	0	5 trapping	identified	
+0x141957c50	0	1	3 clip to pitch	identified	
+0x141a465a0	34	34	3 clip to pitch	identified	
+0x141ae8950	0	4	3 clip to pitch	identified	
+0x141aebc10	0	2	2 movement	identified	
+0x141aebc20	10	10	3 clip to pitch	identified	
+0x141aebe00	10	10	3 clip to pitch	identified	
+0x141aebe30	10	10	3 clip to pitch	identified	
+0x141aebe60	10	10	3 clip to pitch	identified	
+0x141aecf80	18	0	3 clip to pitch	identified	
+0x141aed010	161	0	3 clip to pitch	identified	
+0x141aed270	100	0	3 clip to pitch	identified	
+0x141aee290	384	140	2 movement	identified	
+0x141aee840	384	121	2 movement	noted	AnimeObject_CalcPaceWeights
+0x141aef890	2478	0	3 clip to pitch	noted	
+0x141af28f0	30	14	2 movement	identified	
+0x141af2980	121	116	3 clip to pitch	identified	
+0x141af2c20	339	193	3 clip to pitch	identified	AnimeObject_FindClip
+0x141af3070	40	35	3 clip to pitch	identified	
+0x141af3100	35	31	3 clip to pitch	noted	AnimeObject_GetClipTime
+0x141af3180	0	3	2 movement	identified	AnimeObject_GetBodyFactor
+0x141af3190	87	68	3 clip to pitch	identified	
+0x141af32e0	0	2	4 dribbling	identified	
+0x141af3330	50	42	3 clip to pitch	noted	AnimeObject_GetClipSpeed
+0x141af34b0	469	304	3 clip to pitch	identified	AnimeObject_CountClips
+0x141af3af0	96	19	3 clip to pitch	identified	
+0x141af3ca0	0	2	3 clip to pitch	noted	
+0x141af3e20	50	34	3 clip to pitch	identified	
+0x141af4120	20	20	3 clip to pitch	identified	
+0x141af4160	53	44	3 clip to pitch	identified	
+0x141af4230	72	53	3 clip to pitch	identified	
+0x141af4eb0	0	0	2 movement	identified	
+0x141af4ec0	0	4	3 clip to pitch	identified	
+0x141af5100	94	93	2 movement	noted	AnimeObject_SetPace
+0x141af70f0	26	24	3 clip to pitch	identified	
+0x141af7150	31	26	3 clip to pitch	identified	
+0x141af71d0	0	3	3 clip to pitch	identified	
+0x141af73e0	34	26	3 clip to pitch	identified	
+0x141af7460	34	26	3 clip to pitch	identified	
+0x141af74e0	221	0	2 movement	identified	
+0x141af7880	43	32	3 clip to pitch	noted	
+0x141afc6a0	0	3	3 clip to pitch	identified	
+0x141afc700	212	23	3 clip to pitch	identified	
+0x141afcf10	27	0	3 clip to pitch	identified	
+0x141afe750	39	0	2 movement	identified	
+0x141afe810	192	0	2 movement	identified	
+0x141aff770	0	0	2 movement	identified	
+0x141b034b0	0	2	2 movement	identified	
+0x141b03660	60	41	2 movement	identified	
+0x141b03730	58	52	2 movement	identified	
+0x141b0b740	0	3	2 movement	identified	
+0x141b0f790	97	24	2 movement	identified	
+0x141b0f8f0	322	231	2 movement	identified	
+0x141b0fe20	722	0	2 movement	identified	
+0x141b111e0	42	0	2 movement	identified	
+0x141b11280	0	3	2 movement	identified	
+0x141b18940	0	2	3 clip to pitch	identified	
+0x141b34aa0	0	1	3 clip to pitch	identified	Time_GetTicks
+0x141b37e50	11	0	1 data	identified	
+0x141b38980	22	0	1 data	identified	
+0x141b38a10	21	0	1 data	identified	SemaphoreLock_Release
+0x141b3bd50	0	0	7 commands	identified	
+0x141b4b560	35	35	7 commands	identified	
+0x141b52380	0	3	2 movement	identified	
+0x141b55730	72	0	3 clip to pitch	identified	
+0x141b55830	8	8	3 clip to pitch	identified	Registry_Get
+0x141b55850	45	0	3 clip to pitch	identified	
+0x141b558f0	22	0	3 clip to pitch	identified	
+0x141b55f40	0	2	3 clip to pitch	identified	
+0x141b59e20	0	2	4 dribbling	identified	
+0x141b86cd0	0	0	1 data	identified	BallPlayer_TierReader
+0x141b985e0	0	2	3 clip to pitch	identified	
+0x141b994e0	0	3	2 movement	identified	
+0x141b995d0	0	0	2 movement	identified	
+0x141e532c0	0	0	8 actions: receive	noted	FixDemo_GetFrameRate
+0x141e532d0	0	2	2 movement	noted	Match_FrameRate
+0x141e532e0	0	2	2 movement	identified	
+0x141e53330	0	0	7 commands	identified	
+0x141e534f0	0	2	7 commands	identified	
+0x141e53520	0	4	7 commands	identified	
+0x141e53540	147	147	7 commands	identified	
+0x141e53860	0	2	3 clip to pitch	identified	
+0x141e5ca20	22	17	2 movement	identified	
+0x141e5ca70	20	15	5 trapping	identified	
+0x141e5d4c0	0	3	7 commands	identified	ReadGameplayOFile
+0x141e5de80	0	2	2 movement	identified	
+0x141ea2f60	0	0	5 trapping	identified	
+0x141eaaf40	42	0	3 clip to pitch	identified	
+0x141eaafe0	42	42	3 clip to pitch	identified	
+0x141eb19f0	0	0	4 dribbling	identified	
+0x141eb26f0	0	0	2 movement	identified	
+0x141eb2730	0	0	5 trapping	identified	
+0x141eb27b0	109	0	3 clip to pitch	identified	
+0x141eb2950	404	0	3 clip to pitch	identified	
+0x141eb30c0	72	0	2 movement	identified	
+0x141eb3220	58	5	2 movement	identified	
+0x141eb3320	0	3	2 movement	identified	
+0x141eb3330	0	2	4 dribbling	identified	
+0x141eb35a0	79	60	2 movement	identified	
+0x141eb36e0	53	0	4 dribbling	identified	
+0x141eb37b0	33	33	3 clip to pitch	identified	
+0x141eb38f0	0	0	2 movement	identified	
+0x141eb3900	0	0	2 movement	identified	
+0x141eb3910	43	0	2 movement	identified	
+0x141eb39a0	74	0	2 movement	identified	
+0x141eb3ae0	0	2	2 movement	identified	
+0x141eb3bd0	336	101	3 clip to pitch	identified	
+0x141eb4650	183	183	3 clip to pitch	noted	AnimePlayer_UpdateFrame
+0x141eb49b0	329	329	3 clip to pitch	identified	
+0x141eb50b0	0	4	2 movement	identified	
+0x141eb5170	10	10	3 clip to pitch	noted	
+0x141eb51a0	0	5	2 movement	identified	
+0x141eb51f0	0	8	2 movement	identified	
+0x141eb54d0	0	2	2 movement	identified	
+0x141eb54f0	0	3	3 clip to pitch	identified	
+0x141eb56d0	32	22	2 movement	identified	AnimeBase_SetFacing
+0x141eb5760	40	0	2 movement	identified	
+0x141eb5b30	26	26	3 clip to pitch	noted	
+0x141eb5f00	29	21	4 dribbling	identified	
+0x141eb6080	535	364	3 clip to pitch	identified	
+0x141eb84c0	0	2	3 clip to pitch	identified	
+0x141ebc4d0	38	17	2 movement	identified	
+0x141ebc930	0	7	3 clip to pitch	identified	
+0x141ebe280	53	49	3 clip to pitch	identified	
+0x141ebea60	13	13	3 clip to pitch	identified	
+0x141ebf630	0	2	3 clip to pitch	identified	
+0x141ebf640	0	14	3 clip to pitch	identified	
+0x141ebf930	0	2	3 clip to pitch	identified	
+0x141ebfb50	0	2	3 clip to pitch	identified	
+0x141ebfc10	0	2	3 clip to pitch	identified	
+0x141ebfc20	0	14	3 clip to pitch	identified	
+0x141ebfc70	0	14	3 clip to pitch	identified	
+0x141f91980	0	4	3 clip to pitch	identified	
+0x141f9c3b0	0	2	2 movement	identified	
+0x141fed090	0	0	1 data	identified	
+0x14210d240	54	0	7 commands	identified	
+0x14213d1b0	0	0	7 commands	identified	
+0x1421b7d40	0	0	5 trapping	identified	
+0x1421f8690	0	0	1 data	identified	
+0x1422931b8	0	0	1 data	identified	
+0x142293c38	0	0	1 data	identified	
+0x1422b3350	0	0	2 movement	identified	
+0x1422d2470	45	0	1 data	noted	
+0x1422d272c	0	0	1 data	identified	
+0x1422d2768	0	0	1 data	identified	
+0x1422d2800	0	0	3 clip to pitch	identified	
+0x1422d282c	0	0	1 data	identified	
+0x1422d2a78	8	0	1 data	identified	
+0x1422d2b38	11	0	1 data	identified	
+0x1422d2b64	35	0	1 data	identified	
+0x1422d3354	31	0	1 data	identified	
+0x1422d3a70	0	0	1 data	identified	
+0x1422d3ab0	0	0	1 data	identified	
+0x1422d3b50	0	0	1 data	identified	
+0x1422d3bec	0	0	1 data	identified	
+0x1422d3ca0	0	0	1 data	identified	
+0x1422d3ed4	0	0	1 data	identified	
+0x14233e530	0	0	7 commands	identified	
+0x142348f80	0	2	2 movement	identified	
+0x14234e8e0	0	2	8 actions: shot, pass	identified	
+0x142398690	0	4	2 movement	identified	
+0x14239d210	0	0	2 movement	identified	
+0x14239e420	23	18	2 movement	identified	
+0x14239f110	0	3	2 movement	identified	
+0x14239fb50	26	26	2 movement	identified	
+0x1423a0c90	0	12	2 movement	identified	
+0x1423a0d00	0	12	2 movement	identified	
+0x1423a0da0	0	3	2 movement	identified	
+0x1423a0dc0	0	8	2 movement	identified	
+0x1423a25e0	0	6	2 movement	identified	
+0x1423a2a90	57	57	2 movement	identified	
+0x1423a2bc4	0	0	2 movement	identified	
+0x1423a2c00	0	1	2 movement	identified	
+0x1423b11e0	0	4	2 movement	identified	
+0x1423b2860	38	37	2 movement	identified	
+0x1423cc110	61	49	3 clip to pitch	identified	
+0x1423d3810	37	37	3 clip to pitch	identified	
+0x1423d38b0	62	0	3 clip to pitch	identified	
+0x1423d39c0	9	9	3 clip to pitch	identified	
+0x1423d90e0	30	0	1 data	identified	SemaphoreLock_Acquire
+0x1423e7fd0	0	2	2 movement	identified	ReadSceneNodeFlag
+0x1424d9905	0	0	7 commands	identified	
+0x1424d9a2d	0	0	7 commands	identified	
+0x1424e3742	0	0	3 clip to pitch	identified	
+0x1425174ef	0	0	2 movement	identified	
+0x1425361b6	0	0	2 movement	identified	
+0x1425a2e81	0	0	5 trapping	identified	
+0x14263efc9	0	0	2 movement	identified	
+0x14264608b	0	0	8 actions: shot, pass	identified	
+0x14264e11f	0	0	2 movement	identified	
+0x142650e39	0	0	2 movement	identified	
+0x1426575e0	0	0	2 movement	identified	
+0x142658792	0	0	2 movement	identified	
+0x142658eef	0	0	2 movement	identified	
+0x14266b6ec	0	0	2 movement	identified	
+0x1426acdb0	0	0	3 clip to pitch	identified	
+0x142736bf8	0	0	4 dribbling	identified	
+0x142736fb3	0	0	4 dribbling	identified	
+0x142737216	0	0	4 dribbling	identified	
+0x14273a19d	0	0	4 dribbling	identified	
+0x142748ad1	0	0	4 dribbling	identified	
+0x14274c16d	0	0	4 dribbling	identified	
+0x14275642f	0	0	4 dribbling	identified	
+0x14275d75b	0	0	6 skill moves	identified	
+0x14276008d	0	0	6 skill moves	identified	
+0x1427cf1ea	0	0	5 trapping	identified	
+0x1427d7588	0	0	5 trapping	identified	
+0x1427eac9d	0	0	5 trapping	identified	
+0x14280a986	0	0	2 movement	identified	
+0x142848c48	0	0	3 clip to pitch	identified	
+0x142848dde	0	0	3 clip to pitch	identified	
+0x142848dec	0	0	3 clip to pitch	identified	
+0x142885527	0	0	7 commands	identified	
+0x142885956	0	0	3 clip to pitch	identified	
+0x14288599a	0	0	3 clip to pitch	identified	
+0x1428cd746	0	0	3 clip to pitch	identified	
+0x14290ffb3	0	0	8 actions: shot, pass	identified	
+0x14294671f	0	0	8 actions: receive	identified	
+0x142980207	0	0	7 commands	identified	
+0x14298e4dd	0	0	3 clip to pitch	identified	
+0x142ab38a4	0	0	4 dribbling	identified	
+0x142f63704	0	0	6 skill moves	identified	
+0x143160288	0	0	2 movement	identified	
+0x143312de4	0	0	2 movement	identified	
+0x1434ab22a	0	0	7 commands	identified	
+0x1434d0bad	0	0	2 movement	identified	
+0x1434ddfb7	0	0	7 commands	identified	
+0x14364f481	0	0	2 movement	identified	
+0x14367a398	0	0	3 clip to pitch	identified	
+0x1436f45f0	0	0	3 clip to pitch	identified	
+0x143743330	0	0	4 dribbling	identified	
+0x143764882	0	0	4 dribbling	identified	
+0x14385051d	0	0	2 movement	identified	
+0x1438b97da	0	0	7 commands	identified	
+0x143907c1e	0	0	5 trapping	identified	
+0x14394692d	0	0	8 actions: receive	identified	
+0x1439f8553	0	0	8 actions: receive	identified	
+0x1439f8bcd	0	0	8 actions: receive	identified	
+0x143a18bee	0	0	7 commands	identified	
+0x143b9e1ef	0	0	6 skill moves	identified	
+0x143d6258c	0	0	7 commands	identified	
+0x143d62746	0	0	7 commands	identified	
+0x143e36dff	0	0	8 actions: shot, pass	identified	
+0x143f808f3	0	0	2 movement	identified	
+0x143feb792	0	0	3 clip to pitch	identified	
+0x14465d596	0	0	3 clip to pitch	identified	
+0x14465d771	0	0	3 clip to pitch	identified	
+0x14465d846	0	0	3 clip to pitch	identified	
+0x1446694ee	0	0	2 movement	identified	
+0x1446c427c	0	0	7 commands	identified	
+0x144750b40	0	0	4 dribbling	identified	
+0x14475fb42	0	0	4 dribbling	identified	
+0x1447daa13	0	0	5 trapping	identified	
+0x1448ec079	0	0	5 trapping	identified	
+0x14497ad49	0	0	2 movement	identified	
+0x14497ae90	0	0	2 movement	identified	
+0x1449b6304	0	0	7 commands	identified	
+0x144b39e7c	0	0	8 actions: receive	identified	
+0x144bf0947	0	0	6 skill moves	identified	
+0x144c36bc9	0	0	3 clip to pitch	identified	
+0x144e563cd	0	0	8 actions: receive	identified	

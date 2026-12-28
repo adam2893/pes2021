@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cmath>
+#include <cstdint>
 #include <optional>
 
 #include "math/angle.h"
@@ -15,6 +16,8 @@ inline constexpr float kDegrees = 57.295776f;  // of a radian
 inline float square(float v) { return v * v; }
 inline Vec3 scaled(const Vec3& v, float s) { return {v.x * s, v.y * s, v.z * s}; }
 inline Vec3 plus(const Vec3& a, float s, const Vec3& b) { return {a.x + b.x * s, a.y + b.y * s, a.z + b.z * s}; }
+
+inline int32_t frames_of(float of_60, float rate) { return static_cast<int32_t>(rate * of_60 / 60.0f + 0.5f); }  // 0x141E532D0 in most of its uses
 
 // Over the ground, without the height.
 inline float level_squared(const Vec3& a, const Vec3& b) { return square(a.z - b.z) + square(a.x - b.x); }

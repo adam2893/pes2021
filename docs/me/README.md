@@ -14,6 +14,9 @@ primary project. Nothing here is merged until the user approves integration.
 | `docs/me/poc-ball-criteria.md` | ball proof of concept: criteria and what its result means |
 | `docs/me/f1-math-criteria.md` | exact Windows mathematics: criteria, results, rules for later ports |
 | `docs/me/animation.md` | animation files, root motion, how a clip is chosen, what is open |
+| `docs/me/slice-a.md`, `slice-a-report.md` | ball contacts and kicks: criteria, results, report |
+| `docs/me/slice-b.md`, `slice-b-report.md`, `slice-b-functions.tsv` | one player: packages, criteria, results, report, list of functions |
+| `docs/me/vm-lab.md` | the lab copy of the game: unattended matches, scripted player |
 | `docs/me/naming-proposals.tsv` | proposed function names, in seed format; moved to `db/seeds` only at integration |
 | `private-reference/me/` | everything derived from Konami binaries: outputs, decompiles, notes |
 
@@ -98,6 +101,45 @@ The user approved a revised plan with these terms:
 42. Automation first: scripted input and repeatable scenes in the lab copy (movement, dribbling, trapping, shots, skill moves). Manual play is the last resort, in as few sessions as possible.
 43. Result of slice B: a demonstration without a window in which one player moves, controls the ball, dribbles and kicks with portable code only, together with slice A.
 44. Related work in groups, focused tests while developing, few full chains. The test machine, the emulator and long runs are agreed with the S1e session.
+
+### Seventh message (user, 2026-12-25, plan of slice B approved)
+
+45. Slice B is approved as planned in `slice-b.md`: nine packages, criteria, estimate, behavioural mixing of clips, automation first. Work goes on through all packages without further approval; the user is asked only for a significant architectural decision, a technical blocker or a change of scope.
+46. The action request is the shared boundary between players steered by a person and the later computer decisions. It must stay one interface.
+47. Early, before the movement architecture is final: what 0x1406F19F0 does to play. Early enough for B8: why a scripted skill command is refused.
+48. A function is left out only after the switch-off test has been repeated in movement, dribbling, trapping and skill scenes.
+49. Besides the five-second test, longer stretches are followed to see how position drifts and whether the mixing of clips changes play.
+50. Timing of clips, contact of the feet, choice of clips and transitions are kept as far as play depends on them. Cosmetic differences are acceptable.
+51. The "super cancel" is rebuilt from its visible effect if that is practical, otherwise documented as unsupported.
+52. Data are loaded at run time and later mod archives win. `MatchState`, snapshot, restore and replay are extended.
+53. Exact, behavioural, unsupported and unverified are kept apart. No effort on small numerical differences out of proportion to their effect on play.
+54. One unattended lab session is approved, at a time agreed with the S1e session. A person with a controller only if the automatic ways fail.
+55. Demonstrations in between, after B1 to B4 and after B1 to B6. Focused checks while developing, the full chain before and after the merge. Merging into master still needs approval.
+
+### Eighth message (user, 2026-12-26, playable steps for the whole project)
+
+The full text is in `docs/user-decisions.md` and in the guide, 18.15.
+
+56. Each large step ends, where practical, with something the user can play, watch or operate, joined to the parts that exist. This is planned for slices C to E; slice B keeps its plan and gets the test view as a small step after it.
+57. Four verdicts, each on its own: automated correctness, fidelity, integration, play. An impression from play starts a comparison with the original, never tuning.
+58. Tests by a person have a written task list of 15 to 30 minutes and an entry in `docs/playtests.md`. What went wrong can be played again from a file; a confirmed fault becomes a test where practical.
+59. Placeholders are named as such in program and documents, stand in `docs/s1b-obligations.md`, section 10, and go before the slice that replaces them closes.
+
+### Ninth message (user, 2026-12-26, night of 26 to 27 December)
+
+60. Work goes on without the user: rest of slice B, open differences, the approved checks. If slice B passes: its verified commit is kept, documents and the text of the public progress page are brought up to date, slices C to E are planned again with playable steps and hours, and the test view is
+    built, with instructions, a short task list and a program that stays runnable.
+61. The user's own test does not hold up independent work. Slice C may begin on a branch of its own; slice B's verified state stays as it is.
+62. No weaker standards, no arbitrary approximations to pass a test, no quiet change of a reference. A blocker that needs the user is written down, and other work goes on.
+
+### Tenth message (user, 2026-12-28, slice B merged)
+
+63. Slice B is merged into master, pushed and shown on the public page. This approves the integration and further work, **not** every fidelity criterion.
+64. Open and named as such: planted faults that go unnoticed (ME-B16, sorted by program first), the five-second target (ME-B10, measured again after slices C and D), the right stick in the running game (ME-B5), the user's own test (ME-B17). No test and no criterion is weakened.
+65. The foot meeting the ball as in the original is a requirement of slice C (ME-B6). The effect is required, not a copy of the two functions.
+66. The five functions without effect are a finding for four scenes, not a proof.
+67. Slice C goes on without a break. Duels need longer recordings of the original and a comparison of whole joined frames, not only of single functions.
+68. The public page keeps built, integrated, verified and remaining fidelity work apart.
 
 ## Validation classes
 

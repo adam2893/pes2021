@@ -97,8 +97,8 @@ LoftedPassConstants decode_lofted_pass_constants(std::span<const uint8_t> sectio
   std::array<float, 4> attack_side, defence_side;
   std::array<float, 12> h;
   std::array<float, 3> manual;
-  bool unused = false, gauge_test = false;
-  in.read(attack_side), in.read(defence_side), in.read_flags(gauge_test, unused), in.read(h), in.read(manual);
+  bool unused = false;
+  in.read(attack_side), in.read(defence_side), in.read_flags(c.gauge_manual_test, unused), in.read(h), in.read(manual);
   in.read(c.manual_rate_max), in.read(c.manual_rate_strong), in.read(c.manual_rate_weak);
   in.read(c.manual_para_max_add), in.read(c.manual_threshold), in.read(c.assist_level);
   c.usual = {.dist_min = h[2], .dist_max = h[0], .near_good = h[8], .near_poor = h[9], .far_good = h[4], .far_poor = h[5]};

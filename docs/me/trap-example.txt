@@ -1,0 +1,17 @@
+# A ball that lies there for nobody: he runs to it, takes it on the way, dribbles on, turns and shoots. pes_host --data <Data folder> --control docs/me/trap-example.txt
+player -20 0 0
+facing 90
+ball -12 0.11 1.5
+height 182
+speed 80
+acceleration 80
+seed 1
+frames 400
+at 10
+stick 80 1
+at 200
+stick 0 1
+at 260
+hold shoot
+at 280
+release shoot

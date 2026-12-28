@@ -1,9 +1,11 @@
 # Match engine handoff
 
-Updated 2026-12-25. Scope, decisions and criteria: `docs/me/README.md`. Evidence: `docs/me/findings.md`, `docs/me/animation.md`.
+Updated 2026-12-27. Scope, decisions and criteria: `docs/me/README.md`. Evidence: `docs/me/findings.md`, `docs/me/animation.md`.
 
 ## State
 
+- **Slice B, state (2026-12-27):** one player is played with controller or keyboard on portable code: he runs, turns, dribbles, traps, kicks and does skill moves. Rules equal the original in made-up and running frames; followed in the running game he keeps the same clips for two
+  seconds in the middle case. Report: `slice-b-report.md`; details and named gaps: `slice-b.md` (B9 last). Demonstration: `pes_host --data <dir> --practice`, packed for the user in `private-reference/playtest/me-v1`. Merge into master waits for the user.
 - **Slice A, state:** contacts, kicks and the whole frame of the ball are portable C++ (`src/game/match/`). In running matches from six images the port took the place of the original for 514 frames without a difference. From the recorded kicks alone it carried the ball
   through 38 recorded matches, 1,232,990 frames equal in every byte. `pes_host --data <dir> --kick <file>` plays one kick without the original. Players, their decisions and their animations are inputs until slices B to D.
 - **F2 done: the original match engine runs offline.** From one memory image the game's own code computes the following frames on the Mac, equal to the recorded
@@ -38,9 +40,9 @@ Updated 2026-12-25. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 
 ## Next
 
-Slice A (ball contacts and kicks) is accepted and merged (2026-12-25): `slice-a-report.md`, criteria and results `slice-a.md`, open items `docs/s1b-obligations.md` (section "Match engine"). **Slice B is active** (decisions 37 to 44 in `README.md`).
-
-Slice B begins with a count of everything the functions of M3 and M4 call, because the count of slice A was too small by a factor of 3.6. Then: animation files read at run time, running and turning, dribbling and trapping, kick by controller.
+1. The user's answer to the report on slice B (merge into master) and the user's test V1 (`docs/playtests.md`). A finding is repeated from its recording, then compared with the original.
+2. MD1 with the Master League session after S2 (`docs/md1-plan.md`): the match engine's part takes 3 to 5 hours.
+3. Slice C in steps C1 to C4 (`roadmap.md`, "Slices C to E in steps, with hours"), on a branch of its own. First: criteria, and which decisions act on a steered player too (being led onto a pass, what he looks at), because they caused most of the last differences of slice B.
 
 Later:
 

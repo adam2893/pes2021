@@ -1,7 +1,7 @@
 {
   "schema": 3,
-  "reviewed_at": "2026-12-27",
-  "focus": "First match day end to end (MD1): the project owner's test is passed; the match engine's test view is joined and the full check is green; the owner's short test of that view remains. On a match day a career now hands both teams to a match and takes the result back into table, news, fitness, morale, training and finances, in the order the original has. A clearly marked stand-in decides the match until the match engine can. A wrong report is refused before anything changes, and the session log can repeat a career match by match.",
+  "reviewed_at": "2026-12-28",
+  "focus": "First match day end to end (MD1): built, and both tests of the project owner are accepted: seven match days in the career, and the match engine's window with the players of the career. What remains is the full check of the joined program and the owner's word for the merge. On a match day a career now hands both teams to a match and takes the result back into table, news, fitness, morale, training and finances, in the order the original has. A clearly marked stand-in decides the match until the match engine can.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -947,6 +947,16 @@
       "date": "2026-12-27",
       "title": "The project owner's test of the match day is passed",
       "text": "A cup tie decided on penalties, a cup final after extra time, an international and five match days of a new career: all seven tasks passed. The test found one fault: an injured player started. The original replaces whoever cannot play when the day of the manager's match begins, and in 652 recorded states of the original's careers no injured player of the manager stands in the eleven. The program does the same now for matches that are played; simulated careers follow later. Results after extra time and penalties are easier to read. A letter about a cup won was missed, but as far as the original's code shows it has none."
+    },
+    {
+      "date": "2026-12-28",
+      "title": "One steered player joined to the main program",
+      "text": "The second part of the match engine is integrated: one player who moves, dribbles, takes the ball, kicks and does skill moves. All 218 tests pass and ten careers are unchanged. Fidelity work remains, and the project owner's own test is open."
+    },
+    {
+      "date": "2026-12-28",
+      "title": "The players of a career in the match engine's window",
+      "text": "From a career the owner can open his next match in the match engine's test view and steer each of his eleven, alone with a ball. The first try found a fault: the career gave the match no height for its players, so nobody could play the ball. Height, weight, stronger foot and ways of running and kicking now come from the game's player file, equal for all 17,289 players of a recorded career. The second try is accepted. How true the players feel waits for a view with animations."
     }
   ],
   "roadmap": [
@@ -1026,8 +1036,8 @@
       "id": "ME",
       "name": "Match engine",
       "status": "active",
-      "summary": "The ball, every kind of kick and now one complete player are rebuilt. With a controller or keyboard he runs, sprints, turns, dribbles, takes the ball, passes, shoots, feints and does skill moves in a simple test view; all of it is computed from the animation and tuning files of the installed game. The rules equal the original where they were compared; followed in the running game, he makes the same movements for about two seconds in the middle case before small differences lead to another step. The second part is finished and waits for the project owner's own test. Next: a goalkeeper and an opponent. The computer's decisions, team play and the referee come after that.",
-      "reviewed_at": "2026-12-27",
+      "summary": "The ball, every kind of kick and one complete player are rebuilt and joined to the main program. With a controller or keyboard he runs, sprints, turns, dribbles, takes the ball, passes, shoots, feints and does skill moves in a simple test view, computed from the animation and tuning files of the installed game. This part is built and integrated, but verified only in part, and it is not a complete copy of the original yet. The rules equal the original in the situations compared. Still open: followed in the running game he makes the same movements for about two seconds in the middle case, where the aim is five; the foot does not meet the ball exactly as in the original; skill moves of the right stick were not compared in the running game; fewer than half of the faults planted on purpose were noticed by the checks; and the project owner's own test is still to come. Next: opponents, defending and goalkeepers. The computer's decisions, team play and the referee come after that.",
+      "reviewed_at": "2026-12-28",
       "track": "reconstruction"
     },
     {

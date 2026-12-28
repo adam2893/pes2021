@@ -504,13 +504,41 @@ choices, commands and tricks without a difference; 1,667 situations of traps equ
 rolls faster than 22 km/h **and** lies more than 2.5 m ahead in the direction he runs (0x1407AD7CA to 0x1407AD8F5); the port did so for every fast ball. Seen in 1 of 300 made-up steps, repaired. And when
 the rule for a ball close by runs twice in one frame, the original counts the short step it has just ordered as under way (0x141EB3AE0) and leaves it; the port ordered it anew, 2 mm beside it. Seen in 1 of 500, repaired. Then 800 cases: 700 equal, 3 different in the last digit, 97 enter something not ported. (4) In 1 of 1,500 made-up skill orders the point in front of him is 0.00003 degrees off, just above the limit of the comparison. (5) A trap whose movement has two touches had come up only as made-up case; 1 of 96 touches differs, in the note of the aim, not in the ball's speed.
 
-**Switched-off functions, tried again** (B-11b): runs after the full pass; the result comes with the next change of this document.
+**Switched-off functions, tried again** (B-11b). The original ran four scenes from match images offline, a steered player in the first three, untouched and with functions returning at once: movement with a pass that a computer player takes, dribbling, a skill move (60 frames each) and a trap (45 frames).
+Every function was called in every scene. Largest differences of place:
 
-**Planted faults** (B-11): the numbers of the 20 files of B5, B7 and B8 run after the full pass; the result comes with the next change of this document.
+| Switched off | Dribbling, skill move, trap | Movement with a pass |
+|---|---|---|
+| 0x1406FBE30, 0x14092F390, 0x14092BBB0, 0x1406F8060, 0x1408C48C0 | 0 | 0 |
+| 0x1408C42B0 or 0x1406FF2E0, the same result for either: while a ball is being taken a limb is brought to it (**probable**, one reading) | 0 | from frame 39; ball 3.4 cm, the player who takes it 1.7 cm; then a computer player (10) chooses another action and is up to 40 cm off |
+| 0x1406F19F0, foot planting | ball 0; outfield players up to 5.2 cm; the goalkeeper 87 cm | ball 3.1 cm; outfield players up to 1.37 m (6) and 13 cm (0); other actions of 6 and 10 |
+| 0x1406FD740, its part for a kick | 0 | ball 3.1 cm, players up to 1.2 cm |
+
+So five functions stay left out. The other two mechanisms are **not** without effect, as this document said before: they move the point where a limb meets the ball by about 3 cm when a pass is taken or kicked, and the computer's players answer to that. The port judges that point from the clip (behavioural);
+it stays a limit of slice B (ME-B6) and belongs to the contacts of the limbs in slice C. The push between bodies (0x1408C48C0) changed nothing here because nobody met; it is ported in slice C.
+
+**Planted faults** (B-11), the 20 files of B5, B7 and B8. One number at a time is changed in the port, and the stored recordings of the original are compared again. The unchanged code passes all of them.
+
+| Package | Numbers tried | Noticed after a small change (+2 % or 1) | Noticed after a gross change (x 1.5 or +3) |
+|---|---|---|---|
+| Dribble (5 files) | 137 | 29 | 34 |
+| Skill moves (6 files) | 224 | 120 | 129 |
+| Traps (9 files) | 197 | 61 | 86 |
+| Together | 558 | 210 | 249 |
+
+So fewer than half of the changed numbers are noticed, even when the change is gross. The equal comparisons above show that the rules agree in the situations tried; they do not show that every limit in the code is right. Most of the lines do run (87 to 100 % in most files; the lowest are
+`player_dribble_touch` 65 %, `skill_order` 69 %, `player_trap` 75 %, `player_dribble_clips` 79 %), but few situations lie close enough to a limit to turn out differently.
+
+What stands behind the unnoticed numbers instead: 2,642 decimal numbers and 1,480 whole numbers from 100 up in these files were looked for among the constants of about 1,000 functions of the original. All but 60 were found there. The 107 rows of skill moves and the first two paces of all sets of dribble clips equal the tables of the
+executable. The rest was found by a search or is noticed by a recording, with three exceptions that nothing backs: 3.456 in `player_skill_touch.cpp` (rows 1119 and 1120, reached by no recording) and the clips 3665 and 3666 in `trap_touch.cpp`. A number that occurs in the original is evidence for the reading, not proof that it stands in the right place.
+
+**Thin evidence:** the second touch of a trap (`trap_again.cpp`): 0 of 9 changes noticed in the first sample, 5 of 32 in a denser one; only the frames of running play reach it.
+
+**More made-up dribbles.** 1,500 new situations (seed 41) with the final code: 2 real differences and 2 in the last digit, besides those that enter something not ported. In case 87 the original begins a new step (step 6, clip 558) where the port goes on with the present one; in case 702 it draws one random number more or less. Both are open (ME-B14).
 
 ### Early question: 0x1406F19F0
 
 It is **foot planting**: it follows both feet (joints 3 and 6), pins the one that stands to a point on the ground (height 0.12 x body size) and draws the legs there by inverse
 kinematics; a second part (0x1406FD740) does the same for the standing foot of a kick. **Confirmed** by reading. Switched off for 60 frames in three match images: no player chose another action and the ball stayed equal. Differences: one outfield player
 up to 1.7 cm and the goalkeeper up to 0.9 cm in two images; in the third the goalkeeper up to 95 cm and one more player below 1 cm. All others stayed equal to the last bit (`src/tools/me/drift.py`). The part for the
-standing foot of a kick alone (0x1406FD740) changed nothing in 60 frames. So the movement of outfield players does not depend on it; goalkeeper work (a later slice) will need it. It stays out of slice B as a presentation part with a small known effect; the test is repeated in dribbling, trapping and skill scenes (B-11b).
+standing foot of a kick alone (0x1406FD740) changed nothing in 60 frames. Longer scenes (B-11b, above) show more: outfield players up to 5 cm off beside a dribble or skill move, and 1.37 m in one case after the ball had met a foot 3 cm elsewhere. It stays out of slice B as a known limit (ME-B6); goalkeepers and the contacts of the limbs will need it.

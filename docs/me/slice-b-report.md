@@ -51,8 +51,8 @@ Checks of the original game and checks of the new code are kept apart. All lines
 | Followed offline, first second | 0.1 cm or less in every recording that can be compared |
 | Followed in the running game (never used while developing) | see below |
 | Copy, restore and repeat of the state | equal bits (`match_state`, `practice`) |
-| Planted faults | not finished: 20 files are left (see B-11 below) |
-| Full gates on the merged branch | all ten careers equal to the references, uninterrupted and reloaded; 218 of 218 tests. In the first pass one test of the text menu failed: it stopped reading the terminal before the program had ended. The test is repaired and was repeated 110 times |
+| Planted faults in dribble, trap and skill moves (20 files) | 249 of 558 numbers changed grossly are noticed, 210 after a small change. What stands behind the others: `slice-b.md`, B-11 |
+| Full gates on the merged branch | all ten careers equal to the references, uninterrupted and reloaded; 218 of 218 tests. In the first pass one test of the text menu failed: it stopped reading the terminal before the program had ended. The test is repaired and was repeated 110 times. The last pass (me7, commit e2fdd2e9) has two more repairs in it, what an action leaves behind and when a kick ends, and had no failure |
 
 **Followed in the running game.** A scripted player played four minutes of Free Training in the lab copy. The port starts from one frame of it, gets the same commands and moves player and ball alone.
 
@@ -85,8 +85,8 @@ Checks of the original game and checks of the new code are kept apart. All lines
 | B-9 followed for five seconds | **partly met** | offline no run reaches both numbers over the whole 5 seconds: one keeps 97 % of the clips and ends 0.1 cm off, one keeps all clips and ends 12.4 cm off because nobody commands him after 1.7 seconds, and in the others an opponent, the computer or a missing action comes first. In the running game 20 of 148 starts keep the same clips to the end, 36 end within 10 cm. Causes by kind in `slice-b.md`, B9 |
 | B-9b longer stretches | reported | 18.5 seconds; no 60 seconds, because no stretch of the material is that long with one player in command |
 | B-10 one state | met | tests `match_state`, `practice` |
-| B-11 planted faults | not finished | the numbers of the files of dribble, trap and skill moves still run |
-| B-11b functions left out | not finished | the four scenes still run |
+| B-11 planted faults | met as a record; **the checks are weak at limits** | fewer than half of the changed numbers are noticed. All but 60 of 4,122 numbers occur in the original's functions; three have nothing behind them (`slice-b.md`, B-11) |
+| B-11b functions left out | done; **two mechanisms are not without effect** | five functions change nothing in four scenes. Bringing a limb to the ball in a trap, and foot planting, move the ball by about 3 cm when a pass is taken; computer players answer to that and may then act differently. Left as a limit for slice C (ME-B6) |
 | B-12 scripted scenes of the game | **met except for skill moves** | runs, turns, sprints, dribbles, passes, shots, traps and kick feints; the right stick has no key |
 | B-13 demonstration | met | `pes_host --control`, and the same with a window (`--practice`) |
 | B-14 production rules | met | standard headers only, no addresses as data, tuning values from the game's files |
@@ -96,6 +96,7 @@ Checks of the original game and checks of the new code are kept apart. All lines
 - **Steps decided by tiny differences.** The original's animation engine is replaced by own mixing. The difference is far below what can be seen, but over seconds it can decide between two clips that both fit.
 - **Being led onto a pass, receivers of passes and crosses, what a player looks at:** decisions of the computer, slices C and D.
 - **Not ported and reported by the program:** a slide with the ball, movements from the data-driven table, shielding, duels, dribble step 14, kinds of traps other than the usual one.
+- **Feet and ball.** The original bends a leg so that the foot meets the ball and stands firm on the ground. The port takes the clip as it is; the point of contact differs by about 3 cm. Slice C.
 - **Not seen in the running game:** skill moves of the right stick.
 - **Weak spots of the checks:** planted faults in limits that no situation reaches go unnoticed; one or two match moments carry most of the made-up situations.
 - Open single cases: `slice-b.md`, end of B9, and the register `docs/s1b-obligations.md`, section 8.

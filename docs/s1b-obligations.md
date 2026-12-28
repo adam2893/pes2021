@@ -113,7 +113,7 @@ Slice A (ball contacts and kicks) is accepted within its scope (`docs/me/slice-a
 | ME-B3 | One method of the "super cancel" (0x1408B66B0) lies in the relocated area and is not on the approved list. The combination is not supported: the port ignores it | blocked | when the user decides about it |
 | ME-B4 | The mixing of clips is planned as behavioural (0.1 mm per step); the original uses its general animation engine | accepted limit (user, 2026-12-25: behavioural animation mixing) | B |
 | ME-B5 | Skill moves of the right stick were never seen in the running game: no key of the scripted player reaches that stick, and the recordings hold 60 of 315 skill move clips. Compared are single frames and two whole moves offline | gap in the material | the user's play test V1, then C with a pad |
-| ME-B6 | Functions left out because nothing changed when they were switched off | being tried again in four scenes (B-11b) | the end of slice B |
+| ME-B6 | Bringing a limb to the ball in a trap (0x1408C42B0, 0x1406FF2E0) and foot planting (0x1406F19F0) are not ported. Switched off in the original they move the ball by about 3 cm when a pass is taken, and computer players may then act differently (B-11b). Five other left-out functions changed nothing in four scenes | open, limit of slice B | C, contacts of the limbs |
 | ME-B7 | A steered player who is to receive a pass is led onto the ball by the original (request kind 5, 0x140514500 from 0x14094E0E0, seven strategies in 0x140945EC0; 18,079 instructions). The port moves him by the stick only | open | C4 or D2, with the first decisions |
 | ME-B8 | With help on, a pass or cross looks for a team mate. The port plays the length and direction of a pass without a receiver | open | D2 |
 | ME-B9 | How a player stands without the ball: a defender in front of his goal, a kick on its way and a ball he is about to win are not in `style_at` | open | C2 |
@@ -121,6 +121,8 @@ Slice A (ball contacts and kicks) is accepted within its scope (`docs/me/slice-a
 | ME-B11 | Slide with the ball (action 5), movements of the data-driven table (action 93), dribble step 14, shielding, duels: the port says so and he goes on dribbling | open | C1, C2 |
 | ME-B12 | One situation of 5,000 in the search of a kick draws one random number more or less (seed 60, case 3519); one frame of random kicks with seed 1 (kick 7, frame 39: the original begins the next kick in the same frame) | open | when the search is touched again |
 | ME-B13 | The first of two touches in a trap notes as its aim the ball's present place plus the way to the next touch; the original starts from the place planned for the touch. The ball's new speed is the same, only the note differs, and nobody reads it yet | open | D, where others read the aim of a kick |
+| ME-B14 | Two of 1,500 new made-up dribbles differ (`dribble_check.py`, seed 41): in case 87 (step 13) the original begins a new step, step 6 with clip 558, and the port goes on; in case 702 (step 7) the original draws one random number more or less | open | C1, with the next change of the dribble |
+| ME-B15 | Numbers without backing: 3.456 in `player_skill_touch.cpp` (rows 1119 and 1120) and the clips 3665 and 3666 in `trap_touch.cpp`. No recording reaches them, and they were not found in the original's constants. The second touch of a trap (`trap_again.cpp`) has thin evidence: 5 of 32 changed numbers noticed | open | C1, with the next change of traps and skill moves |
 
 ## 9. Save format: rules for new World fields
 

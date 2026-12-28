@@ -39,6 +39,12 @@ std::array<int32_t, pes::team::kGetters> getters(const std::vector<uint8_t>& e, 
   g[0x28] = int32_t(d(5) >> 28 & 7);
   return g;
 }
+pes::team::Tactics read_tactics(const std::vector<uint8_t>& e, size_t f) {  // of the coach's record at f
+  pes::team::Tactics t;
+  for (size_t i = 0; i < t.blocks.size(); ++i) std::copy_n(&e[f + 0x40 + i * t.blocks[i].kSize], t.blocks[i].kSize, t.blocks[i].bytes.begin());
+  std::copy_n(&e[f + 0x248], t.takers.size(), t.takers.begin());
+  return t;
+}
 }  // namespace
 
 pes::match::SimTeam load_sim_team(const std::vector<uint8_t>& e, uint32_t handle) {
@@ -215,7 +221,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     }
     if (u32(e, t + 0x290) != 0) tm.coach = u16(e, t + 0x28C);
     const size_t f = kFormations + u16(e, t + 0x28C) * kFormationSize;
-    for (size_t k = 0; k < 11; ++k) tm.pos[k] = e[f + 0x40 + k];
+    tm.tactics = read_tactics(e, f);
     for (size_t k = 0; k < 40; ++k) tm.slots[k] = e[f + 0x220 + k];
     tm.captain = e[f + 0x251];
     for (size_t k = 0, n = u32(e, t + 0x424) >> 16 & 0x7F; k < n; ++k) {
@@ -238,7 +244,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     c.id = u32(e, f + 4);
     c.favoured = (u32(e, f + 0x38) >> 14 & 1) != 0;
     if (!pes::ml::team_of_coach(w, uint16_t(i))) {  // else the line-up is the team's
-      std::copy_n(&e[f + 0x40], c.pos.size(), c.pos.begin());
+      c.tactics = read_tactics(e, f);
       std::copy_n(&e[f + 0x220], c.slots.size(), c.slots.begin());
       c.captain = e[f + 0x251];
     }

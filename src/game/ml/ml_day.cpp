@@ -171,7 +171,7 @@ pes::match::SimTeam sim_team(const World& w, const Team& t) {
     sp.captain_score = pes::match::captain_score(w.players[idx].age, f[0x27], f[0x30], f[0x5C], f[0x5E]);
     s.roster.push_back(sp);
   }
-  s.pos = t.pos;
+  s.pos = t.tactics.positions();
   std::copy_n(t.slots.begin(), 11, s.slots.begin());
   s.cpu = !t.user;
   s.post_count = t.roster.size();
@@ -236,6 +236,7 @@ void add_and_rebuild(const World& w, Team& t, uint32_t player, const pes::team::
   // shortcut: a CPU club of 10 or fewer players keeps the slot roster_add gives the new player (the game leaves the map as it was);
   // upgrade when a capture shows a club of 10 or fewer gaining a player.
   if (manager) t.slots = kept;
+  t.tactics.takers.fill(pes::team::kNoTaker);
   if (t.roster.size() <= 10) return;
   // Context mode: the manager's club, formation +0x257 (1 when 0); every other team, 3.
   // shortcut: +0x257 is taken as 0 (mode 1): 0 on every team at Run entry and through creation (probes 52, 57, 58, 60); no in-season writer read.
@@ -718,10 +719,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
                             std::pair<Team*, const std::array<int, 11>*>{w.team_of(m.away), &out.start_away}})
         if (tm && !tm->user) {
           set_starters(*tm, *st);
-          std::array<int, 40> map;  // then its Lineup_FinaliseA on that XI
-          for (size_t s = 0; s < 40; ++s) map[s] = tm->slots[s] == squad_detail::kEmpty ? -1 : int(tm->slots[s]);
-          const int c = pes::match::lineup_captain(sim_team(w, *tm), map, tm->captain == squad_detail::kEmpty ? -1 : int(tm->captain));
-          tm->captain = c < 0 ? squad_detail::kEmpty : uint8_t(c);
+          finalise_lineup(w, *tm, sim_team(w, *tm), t.development.rating);
         }
     });
     if (his_match) rest_opponent(m);

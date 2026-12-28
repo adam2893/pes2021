@@ -8,6 +8,7 @@
 #include "ml/career_view.h"
 #include "ml/ml_day_internal.h"
 #include "ml/regulation_queries.h"
+#include "ml/squad.h"
 
 namespace pes::ml {
 namespace {
@@ -24,18 +25,23 @@ pes::match::SetupSide setup_side(const World& w, const DevelopmentTables& t, uin
     s.squad.push_back({p, x.id, x.fields, x.condition, x.stamina, x.days_injured == 0});
   }
   const Team* record = w.team_of(team);
-  if (record && v.managed) {
+  if (!record) return s;
+  Team side = *record;
+  if (v.managed) {
     // The day step repaired his line-up when this day began (run_day); a career saved before it did so may still hold an injured starter.
-    Team repaired = *record;
-    repair_team_lineup(w, repaired, t.rating, cap);
-    for (size_t k = 0; k < s.places.size(); ++k) s.places[k] = repaired.slots[k] < repaired.roster.size() ? repaired.slots[k] : -1;
-    s.captain = repaired.captain < repaired.roster.size() ? repaired.captain : -1;
-  } else if (record) {
-    auto sim = sim_team(w, *record);
+    repair_team_lineup(w, side, t.rating, cap);
+  } else {
+    auto sim = sim_team(w, side);
     sim.user_match = true;
-    s.places = pes::match::auto_lineup_slots(sim, t.rating, cap);
-    s.captain = pes::match::lineup_captain(sim, s.places, v.captain);
+    const auto places = pes::match::auto_lineup_slots(sim, t.rating, cap);
+    std::transform(places.begin(), places.end(), side.slots.begin(), [](int k) { return k < 0 ? squad_detail::kEmpty : uint8_t(k); });
+    finalise_lineup(w, side, sim, t.rating);
   }
+  const auto in_squad = [&](uint8_t k) { return k < side.roster.size() ? int(k) : -1; };
+  std::transform(side.slots.begin(), side.slots.end(), s.places.begin(), in_squad);
+  s.captain = in_squad(side.captain);
+  std::transform(side.tactics.takers.begin(), side.tactics.takers.end(), s.takers.emplace().begin(), in_squad);
+  s.tactics = side.tactics.blocks;
   return s;
 }
 

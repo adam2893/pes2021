@@ -4,12 +4,19 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <span>
 #include <vector>
 
 namespace pes::team {
 
 constexpr size_t kGetters = 0x29;
+
+struct StatTerm {  // a row of the table of the composite ratings (0x14297FB80, 59 rows)
+  int32_t stat = 0, field = 0;
+  bool added = false;  // else averaged with the stat's other rows
+  float weight = 0;
+};
 
 struct RatingTables {
   std::vector<int32_t> pairs;         // 0x27 (getter id, slot) pairs, flat
@@ -21,8 +28,9 @@ struct RatingTables {
   std::vector<int32_t> bonus_nopos;   // 13, off position with flag >= 2 (or no flag slot)
   std::vector<int32_t> slots22;       // 22
   std::vector<int32_t> table;         // 100
+  std::vector<StatTerm> stat_terms;   // 59
   bool complete() const {
-    return pairs.size() == 0x27 * 2 && positions.size() == 13 && slots.size() == 23 && weights.size() == 23 * 13 &&
+    return stat_terms.size() == 59 && pairs.size() == 0x27 * 2 && positions.size() == 13 && slots.size() == 23 && weights.size() == 23 * 13 &&
            bonus_natural.size() == 13 && bonus_canplay.size() == 13 && bonus_nopos.size() == 13 &&
            slots22.size() == 22 && table.size() == 100;
   }
@@ -46,6 +54,10 @@ int position_rating(const std::array<int32_t, kGetters>& getters, const RatingTa
 int position_field(int raw_pos);
 // The playable flag of a raw position (0..12): the getter position_field names; 0 for any other code.
 int position_flag(const std::array<int32_t, kGetters>& getters, int raw_pos);
+
+// Lineup_RoleScore (0x14150FD00) of set-piece role 0..5: Player_StatRating (0x1415092B0) of the role's composite stat, 40..99. `value` gives a
+// Player_GetField id. The two stats with a rule of their own (8 and 18) are no role's.
+int taker_score(int role, const std::function<int32_t(int field)>& value, const RatingTables& t);
 
 // Sum of the 11 highest (list padded with zeros to 40) / 11, clamped to 40..99.
 int team_rating(std::span<const uint8_t> player_ratings);

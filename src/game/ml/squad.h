@@ -34,15 +34,18 @@ namespace squad_detail {
 inline constexpr uint8_t kEmpty = 0xFF;
 // Team_Squad_RemovePlayer's slot walk with the transfer flag (disassembly 0x141572200-0x1415722E9, 2026-11-26): over the 40 slot bytes,
 // the slot holding the removed index k becomes 0xFF; an entry v above k becomes v - 1, and the captain byte (+0x251) equal to v is lowered
-// with it, once. A captain equal to k is left as it is (it then names the next player; the repair's Lineup_FinaliseA decides). The six role
-// bytes are renumbered the same way (not modelled: the World does not hold the roles).
+// with it, once. A captain equal to k is left as it is (it then names the next player; the repair's Lineup_FinaliseA decides). The six
+// set-piece takers (+0x248) are renumbered the same way.
 inline void renumber_after_removal(Team& t, size_t k) {
   bool captain_done = false;
+  std::array<bool, pes::team::kTakers> taker_done{};
   for (uint8_t& s : t.slots) {
     if (s == kEmpty) continue;
     if (s == k) { s = kEmpty; continue; }
     if (s < k) continue;
     if (!captain_done && t.captain == s) { t.captain = uint8_t(s - 1); captain_done = true; }
+    for (size_t i = 0; i < taker_done.size(); ++i)
+      if (uint8_t& taker = t.tactics.takers[i]; !taker_done[i] && taker == s) { taker = uint8_t(s - 1); taker_done[i] = true; }
     --s;
   }
 }
@@ -157,7 +160,6 @@ inline bool roster_remove(World& w, Team& t, uint32_t player, const pes::team::R
 // clears formation +0x248..+0x24D, then with more than 10 players Team_AutoSelectLineup with match id 0xFFFF (Lineup_IsTodaysUserMatch is
 // false for it in Master League) and cap 0x17: context mode 3 (the full rebuild, rebuild_team_lineup) for every team but the manager's
 // club (EditData_FindTeamByKind kind 3, detail::manager_team), whose mode is formation +0x257 (1 when 0: the mode 1 repair of its kept map).
-// The +0x248..+0x24D bytes (read by Team_AutoSelectLineup next to the captain +0x251) are not in Team; their consumer is the match engine.
 void add_and_rebuild(const World& w, Team& t, uint32_t player, const pes::team::RatingTables& rating);
 
 inline void roster_add(World& w, Team& t, uint32_t player, const pes::team::RatingTables& rating) {

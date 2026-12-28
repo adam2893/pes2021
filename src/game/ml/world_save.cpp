@@ -19,7 +19,7 @@ static_assert(sizeof(int) == 4, "the save writes int fields as 4 bytes");
 // Completeness guards (as world_state.h's): a field added to a saved struct changes its size and stops the build here until the field is in
 // its io function below and kWorldSaveVersion is raised. Partial: a same-size replacement or padding that absorbs a small field passes.
 static_assert(sizeof(Player) == 104, "Player changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(Team) == 520, "Team changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(Team) == 1000, "Team changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(TeamSearchFields) == 84, "TeamSearchFields changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Match) == 960, "Match changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(pes::competition::TieRules) == 16, "TieRules changed: save the new field and raise kWorldSaveVersion");
@@ -30,7 +30,7 @@ static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new fie
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World) == 12648, "World changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(Coach) == 60, "Coach changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(Coach) == 532, "Coach changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachMove) == 16, "CoachMove changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachOfYear) == 40, "CoachOfYear changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance) == 224, "Finance changed: save the new field and raise kWorldSaveVersion");
@@ -159,9 +159,21 @@ template <class A> void f(A& a, TeamSearchFields& s) {
 template <class A> void f(A& a, pes::competition::CompetitionSlot& c) {
   fields(a, c.reg, c.points, c.played, c.wins, c.draws, c.losses, c.away_wins, c.goals_for, c.goals_against, c.away_goals);
 }
+template <class A> void f(A& a, pes::team::TacticBlock& b) { f(a, b.bytes); }
+// Before version 40 only the first formation's positions were saved; ml::complete_tactics fills in the rest.
+template <class A> void f(A& a, pes::team::Tactics& t) {
+  if constexpr (A::reading)
+    if (a.version < 40) {
+      std::array<uint8_t, 11> positions{};
+      f(a, positions);
+      t.set_positions(positions);
+      return;
+    }
+  fields(a, t.blocks, t.takers);
+}
 template <class A> void f(A& a, Team& t) {
   fields(a, t.handle, t.kind, t.user, t.roll_skipped, t.national, t.non_club, t.pool_first, t.country, t.parent, t.tier, t.stadium, t.coach, t.cpu_budget,
-         t.roster, t.pos, t.slots, t.captain, t.mix_region, t.mix_region_share, t.mix_age_share, t.search, t.competitions);
+         t.roster, t.tactics, t.slots, t.captain, t.mix_region, t.mix_region_share, t.mix_age_share, t.search, t.competitions);
 }
 template <class A> void f(A& a, pes::competition::TieRules& r) { fields(a, r.leg, r.extra_time, r.penalties, r.away_goals, r.first_home, r.first_away); }
 template <class A> void f(A& a, pes::competition::MatchGoals& g) { fields(a, g.home, g.away, g.et_home, g.et_away, g.pen_home, g.pen_away); }
@@ -170,7 +182,7 @@ template <class A> void f(A& a, World::Award& e) { fields(a, e.kind, e.player, e
 template <class A> void f(A& a, World::PlayerOfYear::Place& e) { fields(a, e.player, e.team, e.votes); }
 template <class A> void f(A& a, World::PlayerOfYear::Candidate& e) { fields(a, e.player, e.points, e.reg); }
 template <class A> void f(A& a, World::PlayerOfYear& e) { fields(a, e.year, e.published, e.decided, e.noted); }
-template <class A> void f(A& a, Coach& c) { fields(a, c.id, c.favoured, c.pos, c.slots, c.captain); }
+template <class A> void f(A& a, Coach& c) { fields(a, c.id, c.favoured, c.tactics, c.slots, c.captain); }
 template <class A> void f(A& a, SquadMeter::Row& r) { fields(a, r.player, r.value); }
 template <class A> void f(A& a, SquadMeter& m) { f(a, m.rows); }
 template <class A> void f(A& a, CoachMove& m) { fields(a, m.coach, m.to, m.from, m.date); }

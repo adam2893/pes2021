@@ -27,7 +27,7 @@ void after_match_morale(World& w, const MlTables& t, uint32_t player, bool playe
     if (roll < 20) add(p, 1);
   } else if (roll < 30) {
     const Team* club = detail::manager_team(w);
-    const bool wanted = roll < 15 || int((club ? team_importance(w, t.development, player, *club, club->pos) : 5.0f) * 100.0f) <= 100;
+    const bool wanted = roll < 15 || int((club ? team_importance(w, t.development, player, *club, club->tactics.positions()) : 5.0f) * 100.0f) <= 100;
     if (wanted) add(p, -1);
   }
   if (int* meter = w.squad_meter.find(player)) {
@@ -72,7 +72,7 @@ void month_turn_morale(World& w, const MlTables& t) {
   if (matches == 0) return;
   for (uint32_t p : club->roster) {
     const auto it = appearances.find(p);
-    add(w.players[p], month_morale_step(it == appearances.end() ? 0 : it->second, matches, team_importance(w, t.development, p, *club, club->pos)));
+    add(w.players[p], month_morale_step(it == appearances.end() ? 0 : it->second, matches, team_importance(w, t.development, p, *club, club->tactics.positions())));
   }
 }
 

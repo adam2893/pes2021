@@ -78,7 +78,7 @@ TeamView team_view(const World& w, uint32_t team) {
   v.country = t->country;
   v.stadium = t->stadium;
   v.squad = t->roster;
-  for (size_t k = 0; k < v.formation.size(); ++k) v.formation[k] = position_of(t->pos[k]);
+  for (size_t k = 0; k < v.formation.size(); ++k) v.formation[k] = position_of(t->tactics.blocks[0].position(0, k));
   for (size_t k = 0; k < v.places.size(); ++k) v.places[k] = t->slots[k] < t->roster.size() ? t->slots[k] : -1;
   v.captain = t->captain < t->roster.size() ? t->captain : -1;
   return v;

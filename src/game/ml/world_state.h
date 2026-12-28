@@ -29,7 +29,9 @@ namespace world_state {
 // World::objective_latch (process state) form the "objectives" component; World::club_job (+0x1798AB0) and World::scene_active
 // (EditData +0x178947C), saved management fields, form "management"; B7a streaks: World::streaks (manager record +0x2B0/+0x2B4) joins it.
 static_assert(sizeof(pes::ml::Player) == 104, "Player changed: serialise the new field in put(Player) and update this size");
-static_assert(sizeof(pes::ml::Team) == 520, "Team changed: serialise the new field in put(Team) and update this size");
+// S1E-4: of Team::tactics and Coach::tactics only the positions are written here, as before, so that the reference careers stay comparable; places, settings and
+// set-piece takers belong in a component of their own at the next migration of the references. A save holds them, and career_formations_test compares them.
+static_assert(sizeof(pes::ml::Team) == 1000, "Team changed: serialise the new field in put(Team) and update this size");
 // S1d D: Match::result / has_result (the lineup entries' goals, assists and ratings) form "match_results"; World::awards, monthly_eleven and players_of_year form "awards".
 static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new field in put(Match) and update this size");
 // S1d E/F: World::scenes, followers and job form "scenes", Player::joined "player_joined".  S1e E: the rows of his posts join "scenes" once he has changed a post; World::manager_offers and national_job form "manager_offers".
@@ -83,7 +85,7 @@ inline void put_dev_bytes(Writer& w, const pes::team::DevSamplePlayer& d) { w.ar
 // the competition slots in put_competitions (competition_slots). team_squad is the squad refs formed from the roster (squad_ref, the compact form the loader used to keep).
 inline void put(Writer& w, const pes::ml::Team& t) {
   w.i(t.handle); w.i(t.kind); w.i(t.user); w.i(t.roll_skipped); w.i(t.national); w.i(t.non_club); w.i(t.country); w.i(t.parent); w.i(t.tier);
-  w.i(t.stadium); w.i(t.cpu_budget); w.vec_i(t.roster); w.arr_i(t.pos); w.arr_i(t.slots);
+  w.i(t.stadium); w.i(t.cpu_budget); w.vec_i(t.roster); w.arr_i(t.tactics.positions()); w.arr_i(t.slots);
 }
 inline void put_captain(Writer& w, const pes::ml::Team& t) { w.i(t.captain); }
 inline void put_competitions(Writer& w, const pes::ml::Team& t) {
@@ -237,7 +239,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
   if (!W.coaches.empty()) {
     Writer& w = comp("coaches");
     for (const auto& t : W.teams) w.i(t.coach);
-    for (const auto& x : W.coaches) { w.i(x.id); w.i(x.favoured); w.arr_i(x.pos); w.arr_i(x.slots); w.i(x.captain); }
+    for (const auto& x : W.coaches) { w.i(x.id); w.i(x.favoured); w.arr_i(x.tactics.positions()); w.arr_i(x.slots); w.i(x.captain); }
     w.vec_i(W.recent_coaches);
     for (const auto& m : W.coach_moves) { w.i(m.coach); w.i(m.to); w.i(m.from); w.i(m.date); }
     const auto& y = W.coach_of_year;

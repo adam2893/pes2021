@@ -235,7 +235,7 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
   for (size_t sl = 0; sl < 11; ++sl) {
     const uint32_t ri = user->slots[sl];
     const uint64_t ref = ri < user->roster.size() ? native_ref(w, user->roster[ri]) : kInvalidRef;
-    lineup.push_back({ref, user->pos[sl]});
+    lineup.push_back({ref, user->tactics.blocks[0].position(0, sl)});
   }
   std::vector<uint32_t> C;
   auto add_distinct = [&](uint32_t c) {
@@ -443,7 +443,7 @@ void scout_update_ratings(const ml::World& w, const ml::MlTables& t, ScoutBlock&
   };
   std::vector<int> seen;
   for (size_t k = 0; k < 11; ++k) {
-    const int pos = u->pos[k];  // TacticBlock_GetSlotPosition
+    const int pos = u->tactics.blocks[0].position(0, k);  // TacticBlock_GetSlotPosition
     if (pos == 13) continue;
     const int i = slots[k];
     if (i < 0 || size_t(i) >= u->roster.size() || u->roster[size_t(i)] >= w.players.size()) continue;

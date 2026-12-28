@@ -40,6 +40,7 @@ Setup two_teams(bool away_is_his) {
     SetupSide& t = s.sides[side];
     t.team = uint32_t(side), t.managed = away_is_his == (side == 1);
     t.formation = {0, 1, 1, 2, 3, 5, 5, 8, 9, 10, 12};
+    for (size_t k = 0; k < 11; ++k) t.tactics[0].set_slot(0, k, t.formation[k], uint8_t(3 + 4 * k), uint8_t(k == 0 ? 52 : k % 2 ? 20 : 84));
     t.places.fill(-1);
     for (int k = 0; k < 14; ++k) t.squad.push_back({.player = uint32_t(100 * side) + uint32_t(k)}), t.squad.back().fields[46] = 180;
     for (int k = 0; k < 11; ++k) t.places[size_t(k)] = 13 - k;   // not the squad's order
@@ -67,6 +68,7 @@ void elevens(bool away_is_his) {
     }
     CHECK(places.size() == n);   // nobody stands on another
     CHECK((v.sides[side][0].place.x < 0) == (side == v.user));   // the user's goalkeeper at the left end
+    CHECK((v.sides[side][1].place.z < 0) == (side == v.user));   // y below 52 is the team's left
   }
   CHECK(v.eleven()[v.first()].position == 12);
 }

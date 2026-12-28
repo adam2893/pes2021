@@ -5,6 +5,8 @@
 //  2. Loaded as after a restart (fresh generators), it runs ten steps with the options of a running career: the date moves on in each, matches
 //     are played, nothing is reported as unsupported. The same load twice gives the same career.
 //  3. Saved again it loads as the same career.
+//  4. A sample from before version 40 gets its tactics (complete_tactics, as the terminal does): the positions stay, no record that has positions is left
+//     without tactics, and completing it again changes nothing.
 // Needs PES_DATA and PES_PRIVATE (77 without them). PES_WRITE_SAMPLE=<slot file of a session snapshot> writes the sample of this version from it.
 #include <unistd.h>
 
@@ -14,6 +16,7 @@
 #include <vector>
 
 #include "file_storage.h"
+#include "ml/career_formations.h"
 #include "ml/save_slots.h"
 #include "ml/season_run.h"
 #include "ml/scene_automation.h"
@@ -47,6 +50,8 @@ int main() {
   vfs::Vfs v;
   v.mount_game(data);
   platform::read_scout_countries(v, t.transfers.scout);
+  const auto tactics = platform::career_tactics(v, std::string(data) + "/../PES2021.exe");
+  const auto coach_teams = platform::teams_of_coaches(v);
   for (uint32_t version = kOldestWorldSave; version <= kWorldSaveVersion; ++version) {
     const fs::path sample = samples / ("career_v" + std::to_string(version) + ".sav");
     if (!fs::exists(sample)) { std::printf("FAIL no sample of version %u: %s\n", version, sample.c_str()); ++fails; continue; }
@@ -57,6 +62,20 @@ int main() {
       WorldSave s = load_slot(slots, 1, SlotFile::Current, &info);
       World& w = s.world;
       CHECK(info.world_version == version && s.kind == SaveKind::Career && !s.rng && info.date == w.date && info.club == w.manager_club);
+      if (version < 40) {
+        const World before = w;
+        const auto notes = complete_tactics(w, tactics, coach_teams, t.development.rating);
+        size_t bad = 0;
+        for (size_t i = 0; i < w.teams.size(); ++i) {
+          const auto p = w.teams[i].tactics.positions();
+          bad += p != before.teams[i].tactics.positions() || (p != std::array<uint8_t, 11>{} && w.teams[i].tactics.blocks[1].slider(0) == 0);
+        }
+        for (size_t i = 0; i < w.coaches.size(); ++i) bad += w.coaches[i].tactics.positions() != before.coaches[i].tactics.positions();
+        CHECK(!notes.empty() && bad == 0);
+        const auto saved = save_career(w);
+        CHECK(complete_tactics(w, tactics, coach_teams, t.development.rating).empty() && save_career(w) == saved);
+        if (&end == ended) for (const std::string& n : notes) std::printf("version %u: %s\n", version, n.c_str());
+      }
       save_slot(slots, 2, w, "again", 0);
       CHECK(save_career(load_slot(slots, 2).world) == save_career(w));
       competition::Xorshift128 rng;

@@ -68,12 +68,19 @@ std::vector<pes::ml::Regulation> career_load_regulations(const pes::vfs::Vfs& vf
 // four flag nibbles are not used by the availability test). nullopt when the file is absent.
 std::optional<std::set<uint16_t>> stadium_list(const pes::vfs::Vfs& vfs);
 
-// Team.bin id -> formation positions (ml::formation_positions over Tactics.bin and TacticsFormation.bin). Empty when a table is absent.
-std::map<uint32_t, std::array<uint8_t, 11>> career_formation_positions(const pes::vfs::Vfs& vfs);
+// Team.bin id -> the tactics blocks of its coach (ml::load_tactics over Tactics.bin, TacticsFormation.bin and the exe's options). Empty when a table is absent.
+std::map<uint32_t, pes::team::TacticBlocks> career_tactics(const pes::vfs::Vfs& vfs, const std::string& exe);
 
-// Team.bin id -> (PlayerAssignment roster in squad order, the first captain-flagged player id or 0), for every team of the file (career_clubs
-// keeps only the ranked clubs). The national squad pick starts from the load's captain index (ml/national_squads.h).
-std::map<uint32_t, std::pair<std::vector<uint32_t>, uint32_t>> career_assignments(const pes::vfs::Vfs& vfs);
+// Coach.bin id -> the Team.bin id he coaches in the files (Team.bin; the first of several).
+std::map<uint32_t, uint32_t> teams_of_coaches(const pes::vfs::Vfs& vfs);
+
+// PlayerAssignment.bin by Team.bin id, for every team of the file (career_clubs keeps only the ranked clubs).
+struct FileSquad {
+  std::vector<uint32_t> roster;  // player ids in squad order
+  uint8_t captain = 0xFF;        // the index in it of the first row with the flag; so the six set-piece takers
+  std::array<uint8_t, 6> takers{0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+};
+std::map<uint32_t, FileSquad> career_assignments(const pes::vfs::Vfs& vfs);
 
 // The user-club inputs of the player collection (ml::PopulationInput::special_state and newface_region), from ml::user_region
 // (construct_world). The defaults are an English user club's (region 1, newface list 0), for callers that construct an Arsenal career.

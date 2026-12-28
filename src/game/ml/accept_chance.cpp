@@ -253,7 +253,7 @@ std::optional<int> offer_value_term(const ChanceContext& c, int base, const Cont
   if (!user) { c.issues.push_back("offer-value term: no user club for MLSquadMeter_Value"); return std::nullopt; }
   std::vector<bool> icon(w.players.size());
   for (size_t i = 0; i < icon.size() && i < w.dev.size(); ++i) icon[i] = w.dev[i].phase == 0x12;
-  const int m = meter_value(w, c.t, icon, player, *user, user->pos);
+  const int m = meter_value(w, c.t, icon, player, *user, user->tactics.positions());
   return offer_value_body(base, a, *cap, m, offer_value(w, c.t, player, pc.buyer));
 }
 

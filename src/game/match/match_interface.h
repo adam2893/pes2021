@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "team/tactics.h"
 #include "competition/match_sim.h"
 
 namespace pes::match {
@@ -37,8 +38,8 @@ struct SetupSide {
   std::array<uint8_t, 11> formation{}; // position code per place (0 GK to 12 CF)
   std::array<int, 40> places{};        // index in `squad` per place, -1 empty: eleven starters, then the bench
   int captain = -1;                    // index in `squad`
-  std::optional<std::array<int, 6>> takers;  // set pieces, index in `squad`; not in the career yet (register row S1E-4)
-  // The tactics (three blocks in the original) have no field: they are not in the career yet (S1E-4). A match uses a fixed plan and says so.
+  std::optional<std::array<int, 6>> takers;  // set pieces, index in `squad`, by the original's role number; -1 nobody
+  pes::team::TacticBlocks tactics{};   // the coach's, as the original holds them (team/tactics.h); block 0 holds `formation` and its places on the pitch
 };
 
 struct Setup {

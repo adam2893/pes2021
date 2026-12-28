@@ -54,25 +54,36 @@ std::map<uint32_t, pes::ml::CareerClub> career_clubs(const pes::vfs::Vfs& vfs, c
   return clubs;
 }
 
-std::map<uint32_t, std::pair<std::vector<uint32_t>, uint32_t>> career_assignments(const pes::vfs::Vfs& vfs) {
+std::map<uint32_t, FileSquad> career_assignments(const pes::vfs::Vfs& vfs) {
   const auto ab = vfs.read("common/etc/pesdb/PlayerAssignment.bin");
   auto rows = pesdb::parse_assignments(ab.data(), ab.size());
   std::stable_sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) { return a.order < b.order; });  // squad order within a team
-  std::map<uint32_t, std::pair<std::vector<uint32_t>, uint32_t>> out;
+  std::map<uint32_t, FileSquad> out;
   for (const auto& r : rows) {
-    auto& t = out[r.team_id];
-    t.first.push_back(r.player_id);
-    if (r.captain && t.second == 0) t.second = r.player_id;
+    FileSquad& t = out[r.team_id];
+    const uint8_t index = uint8_t(std::min<size_t>(t.roster.size(), 0xFF));
+    t.roster.push_back(r.player_id);
+    if (r.captain && t.captain == 0xFF) t.captain = index;
+    for (size_t role = 0; role < t.takers.size(); ++role)
+      if ((r.takes >> role & 1) != 0 && t.takers[role] == 0xFF) t.takers[role] = index;
   }
   return out;
 }
 
-std::map<uint32_t, std::array<uint8_t, 11>> career_formation_positions(const pes::vfs::Vfs& vfs) {
+std::map<uint32_t, uint32_t> teams_of_coaches(const pes::vfs::Vfs& vfs) {
+  const auto tb = vfs.read("common/etc/pesdb/Team.bin");
+  std::map<uint32_t, uint32_t> out;
+  for (const auto& t : pesdb::parse_teams(tb.data(), tb.size()))
+    if (t.coach != 0) out.emplace(t.coach, t.id);
+  return out;
+}
+
+std::map<uint32_t, pes::team::TacticBlocks> career_tactics(const pes::vfs::Vfs& vfs, const std::string& exe) {
   const char* kTactics = "common/etc/pesdb/Tactics.bin";
   const char* kSlots = "common/etc/pesdb/TacticsFormation.bin";
   if (!vfs.exists(kTactics) || !vfs.exists(kSlots)) return {};
   const auto tb = vfs.read(kTactics), sb = vfs.read(kSlots);
-  return pes::ml::formation_positions(pesdb::parse_tactics(tb.data(), tb.size()), pesdb::parse_tactic_slots(sb.data(), sb.size()));
+  return pes::ml::load_tactics(pesdb::parse_tactics(tb.data(), tb.size()), pesdb::parse_tactic_slots(sb.data(), sb.size()), read_tactic_options(exe));
 }
 
 std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, const std::string& exe, const std::map<uint32_t, pes::ml::CareerClub>& clubs,

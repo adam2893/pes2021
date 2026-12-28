@@ -2,6 +2,7 @@
 #pragma once
 #include "ml/entry_table.h"
 #include "ml/regulation_table.h"
+#include <array>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -54,6 +55,10 @@ pes::ml::EntryRules read_entry_rules(const std::string& exe);
 pes::ml::RegulationRules read_regulation_rules(const std::string& exe, const pes::vfs::Vfs& vfs);
 
 // Team rating tables (player value weights etc.); complete() is false on failure.
+// Team.bin id -> the four option codes the load gives his coach's tactics (0x1414F89B0 builds its 459 rows of two dwords with stores of constants, so
+// they are read from its instructions). Empty for an exe with other code there.
+std::map<uint32_t, std::array<uint8_t, 4>> read_tactic_options(const std::string& exe);
+
 pes::team::RatingTables read_rating_tables(const std::string& exe);
 
 // Young-player weekly roll percent table (22 rows of {age byte, XI byte, pad, float} at 0x1428C3A80); empty on failure.

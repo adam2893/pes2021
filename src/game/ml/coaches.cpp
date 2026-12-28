@@ -99,10 +99,8 @@ void decide_by_titles(World& w) {
   y.winners = {};
 }
 
-// The positions every tactic record starts with (0x1414C6410, table 0x1429798B0). No file fills the manager's record as national coach, so it holds them,
+// No file fills the manager's record as national coach, so it holds them,
 // every slot its own number and captain 0, until he first takes a national team (80 of 80 captured careers). The World leaves that record empty.
-constexpr std::array<uint8_t, 11> kFirstPositions = {0, 1, 1, 3, 2, 4, 4, 7, 6, 8, 12};
-
 }  // namespace
 
 const Team* team_of_coach(const World& w, uint16_t coach) {
@@ -124,16 +122,18 @@ bool seat_coach(World& w, const DevelopmentTables& t, uint32_t team, uint16_t co
   if (!to || coach >= w.coaches.size() || to->coach == coach) return false;
   if (to->coach < w.coaches.size()) {
     Coach& old = w.coaches[to->coach];
-    old.pos = to->pos, old.slots = to->slots, old.captain = to->captain;
+    old.tactics = to->tactics, old.slots = to->slots, old.captain = to->captain;
   }
   if (Team* from = team_of_coach(w, coach)) {
-    to->pos = from->pos, to->slots = from->slots, to->captain = from->captain;
+    to->tactics = from->tactics, to->slots = from->slots, to->captain = from->captain;
     from->coach = kNoCoach;
   } else {
     const Coach& c = w.coaches[coach];
-    to->pos = c.pos, to->slots = c.slots, to->captain = c.captain;
-    if (to->pos == std::array<uint8_t, 11>{}) {
-      to->pos = kFirstPositions, to->captain = 0;
+    to->tactics = c.tactics, to->slots = c.slots, to->captain = c.captain;
+    if (to->tactics.positions() == std::array<uint8_t, 11>{}) {
+      to->tactics = {}, to->captain = 0;
+      to->tactics.blocks.fill(pes::team::first_block());
+      to->tactics.takers.fill(9);  // captured in the same record; its writer has not been read
       std::iota(to->slots.begin(), to->slots.end(), uint8_t{0});
     }
   }

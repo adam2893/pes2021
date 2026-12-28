@@ -529,7 +529,7 @@ class Program {
       if (side.managed) std::printf("  bench: %s\n", bench.empty() ? "nobody" : bench.c_str());
     }
     std::printf("\"next\" plays it. A stand-in decides it, not the match engine: these two elevens, by the rules the original has for matches between computer clubs.\n"
-                "Tactics, substitutions, set-piece takers, weather, referees, cards and injuries are not in it.\n");
+                "Substitutions, weather, referees, cards and injuries are not in it; tactics and set-piece takers (\"tactics\") do not change it.\n");
   }
 
   // The match engine's test view of that match, beside the career: it changes nothing here, and its report goes no further than the screen.
@@ -549,7 +549,7 @@ class Program {
       std::printf("%s%s\n", v.teams[side].c_str(), side == v.user ? " (yours; plays to the right)" : v.sides[side].empty() ? ": the squad comes on the day of the match" : "");
       for (const ViewedPlayer& p : v.sides[side]) std::printf("  %-3s %s\n", kPositions[p.position], p.name.c_str());
     }
-    std::printf("Abilities as they stand in the career; form and stamina change nothing there yet. The others only stand where their position lies: this is no line-up of the tactics.\n");
+    std::printf("Abilities as they stand in the career; form and stamina change nothing there yet. The others only stand, where the coach's formation puts them; the distances are ours.\n");
     std::fflush(stdout);
     if (picture) return save_match_view(data_, v, *picture);
     double seconds = 0;
@@ -902,6 +902,9 @@ class Program {
     world() = std::move(s.world);
     if (s.rng) career_.rng.s = s.rng->s;  // a session snapshot brings its own
     if (s.alt) career_.alt = *s.alt;
+    if (info.world_version < 40)
+      for (const std::string& note : complete_tactics(world(), career_tactics(vfs_, data_ + "/../PES2021.exe"), teams_of_coaches(vfs_), tables_.development.rating))
+        std::printf("From an older save: %s.\n", note.c_str());
     slot_ = slot;
     manager_ = info.title;
     log_.event("load", {{"slot", slot}, {"previous", previous}, {"date", date_text(info.date)}, {"version", info.world_version}});
@@ -997,6 +1000,38 @@ class Program {
     if (l.words.empty())
       for (const view::LentView& v : view::lent_view(w))
         std::printf("  lent: %s to %s until %s\n", player(v.player).c_str(), names_->team(v.to).c_str(), date_text(v.until).c_str());
+  }
+
+  // The numbers as the original's records hold them: what its sliders, switches and options are called and do on the pitch has not been read.
+  void tactics(const Line& l) {
+    const World& w = world();
+    const Team* t = l.words.empty() ? club() : w.team_of(club_arg(l.text()));
+    if (!t) throw Refused("you have no club; name one");
+    std::printf("%s, tactics of the coach. They do not change a match yet.\n", names_->team(t->handle).c_str());
+    for (size_t b = 0; b < 2; ++b) {
+      const pes::team::TacticBlock& block = t->tactics.blocks[b];
+      std::printf("  set %zu\n", b + 1);
+      for (size_t f = 0; f < block.kFormations; ++f) {
+        std::printf("    formation %zu:", f + 1);
+        for (size_t s = 0; s < 11; ++s) {
+          const auto place = block.place(f, s);
+          const uint8_t code = block.position(f, s);
+          std::printf(" %s %d/%d%s", code < std::size(kPositions) ? kPositions[code] : "?", place[0], place[1], s < 10 ? "," : "\n");
+        }
+      }
+      std::printf("    sliders");
+      for (size_t i = 0; i < block.kSliders; ++i) std::printf(" %d", block.slider(i));
+      std::printf(", switches");
+      for (size_t i = 0; i < block.kFlags; ++i) std::printf(" %d", block.flag(i));
+      std::printf(", options");
+      for (size_t i = 0; i < block.kOptions; ++i) std::printf(" %d", block.option(i));
+      std::printf("\n");
+    }
+    std::printf("  set pieces\n");
+    for (size_t role = 0; role < t->tactics.takers.size(); ++role) {
+      const uint8_t k = t->tactics.takers[role];
+      std::printf("    role %zu: %s\n", role + 1, k < t->roster.size() ? player(t->roster[k]).c_str() : "nobody");
+    }
   }
 
   void show_player(const Line& l) {
@@ -1450,6 +1485,7 @@ const std::vector<Program::Command>& Program::commands() {
       {"answer", "answer <1|2|3>", "answer the scene that waits", &P::answer, true, true},
       {"status", "status", "date, club, money, next match", &P::status, true, true},
       {"squad", "squad [club]", "the players", &P::squad, true, true, Names::Teams},
+      {"tactics", "tactics [club]", "formations, their settings and the set-piece takers, as numbers", &P::tactics, true, true, Names::Teams},
       {"player", "player <player>", "one player", &P::show_player, true, true, Names::Everyone},
       {"find", "find <part of a name>", "players of every club", &P::find, true, true, Names::Everyone},
       {"table", "table [competition]", "a league's table", &P::table, true, true, Names::Competitions},

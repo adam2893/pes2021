@@ -109,6 +109,7 @@ struct PlayerAssignment {  // PlayerAssignment.bin record, 16 bytes: one player 
   uint32_t shirt = 0;      // dword at +0xC bits 0-9
   uint32_t order = 0;      // dword at +0xC bits 10-15 (squad order; first 11 start)
   bool captain = false;    // dword at +0xC bit 21: the team's captain (the team loader makes the first such row of a team the captain)
+  uint8_t takes = 0;       // bit i: set-piece role i (PlayerAssignment_GetRoleFlag 0x1414F06A0); the first such row of a team as with the captain
 };
 
 // SpecialPlayerAssignment.bin record, 16 bytes: one player on one special list. The kinds are named in SpecialPlayerAssignmentKind.bin
@@ -130,6 +131,7 @@ struct Tactic {
   uint32_t team_id = 0;  // +4
   uint32_t bits = 0;     // +8: bit 24 the block; sliders (each stored + 1): bits 4-7, 19-20, 8-11, 0-3, 21-22 (more flags, not used here)
   int block() const { return int(bits >> 24 & 1); }
+  uint32_t field(int shift, int width) const { return bits >> shift & ((1u << width) - 1); }
 };
 
 // TacticsFormation.bin record, 12 bytes: one formation slot of one tactic (66 per team in vanilla: 3 kinds x 11 slots x 2 blocks).

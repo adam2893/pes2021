@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -92,11 +93,13 @@ void captured_move(const std::string& dir, const Case& c, const MlTables& t) {
   if (ref.recent_coaches.size() < 3) return check(false, name + ": recent coaches");
   const std::vector<uint16_t> order(ref.recent_coaches.end() - 3, ref.recent_coaches.end());
   std::vector<uint32_t> clubs;
+  std::map<uint32_t, bool> origin_kept;  // club -> the squad his new coach had is the same in the later capture (a sale there changes the takers he brings)
   for (const uint16_t coach : order) {
     const Team* from = team_of_coach(w, coach);
     const Team* to = team_of_coach(ref, coach);
     if (!from || !to || from->handle == to->handle) return check(false, name + ": the recent coaches moved");
     clubs.push_back(from->handle);
+    origin_kept[to->handle] = from->roster == ref.team_of(from->handle)->roster;
     w.coach_moves.push_back({coach, to->handle, from->handle, w.date});
   }
   check(w.coach_moves[1].to == clubs[0] && w.coach_moves[2].to == clubs[1] && w.coach_moves[0].to == clubs[2], name + ": every move fills the club of the one before");
@@ -114,18 +117,20 @@ void captured_move(const std::string& dir, const Case& c, const MlTables& t) {
       listed += size_t(std::count_if(country.begin(), country.end(), [&](uint32_t h) { return std::count(clubs.begin(), clubs.end(), h) != 0; }));
     check(listed == 3, name + ": " + std::to_string(listed) + " of 3 clubs among the last three of their leagues");
   }
-  size_t coaches = 0, positions = 0, squads = 0, lineups = 0;
+  size_t coaches = 0, tactics = 0, squads = 0, lineups = 0, brought = 0, takers = 0;
   for (const uint32_t h : clubs) {
     const Team &a = *w.team_of(h), &b = *ref.team_of(h);
     coaches += a.coach == b.coach;
-    positions += a.pos == b.pos;
+    tactics += a.tactics.blocks == b.tactics.blocks;  // all 160 bytes of each
     std::vector<uint32_t> x = a.roster, y = b.roster;
     if (!one_day || x != y) continue;  // the squad changed too
     ++squads;
     lineups += a.slots == b.slots && a.captain == b.captain;
+    if (origin_kept[h]) ++brought, takers += a.tactics.takers == b.tactics.takers;
   }
-  check(coaches == 3 && positions == 3, name + ": coaches and positions of 3 clubs");
+  check(coaches == 3 && tactics == 3, name + ": coaches and tactics of 3 clubs");
   if (squads) check(lineups == squads, name + ": slots and captain of " + std::to_string(lineups) + " of " + std::to_string(squads) + " clubs with the same squad");
+  if (brought) check(takers == brought, name + ": set-piece takers of " + std::to_string(takers) + " of " + std::to_string(brought) + " of them, whose coach left an unchanged squad");
   size_t others = 0;
   for (const Team& t : ref.teams) others += t.coach != w.team_of(t.handle)->coach;
   check(others == 0, name + ": every other coach stays");

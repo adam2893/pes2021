@@ -1,0 +1,8 @@
+# addr	kind	name	confidence	reviewed	evidence   (kind: global|const|table|string|site; site name = <function>@<what>)
+0x1434a65e0	table	UIScreen_FactoryTable_Main	probable	no	records of 40 bytes: creating function, its name as text, flow name, 1, 0; up to 0x1434AAA18; bytes read from the pinned exe (28 Dec 2026)
+0x1434a88c0	table	UIScreen_FactoryEntry_MLMainManu	probable	no	entry of the career's main menu in UIScreen_FactoryTable_Main
+0x1434aaa18	table	UIScreen_FactoryTable_MainEnd	probable	no	end of the read part of UIScreen_FactoryTable_Main
+0x1434b1f50	table	UIScreen_FactoryTable_2	probable	no	further table of the same kind (place where it was found, start not proved)
+0x1434d67a0	table	UIScreen_FactoryTable_3	probable	no	as UIScreen_FactoryTable_2
+0x1434d8250	table	UIScreen_FactoryTable_4	probable	no	as UIScreen_FactoryTable_2
+0x1434efd80	table	UIScreen_FactoryTable_5	probable	no	as UIScreen_FactoryTable_2

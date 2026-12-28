@@ -2,6 +2,11 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 149, **interface and graphics study started, S1E-4 brought forward** (2026-12-28, user; a pasted text beginning "Proceed with the approved three-hour interface and graphics format study."):
+  - Three hours at most. Interface, drawing and simulation stay logically apart; no early commitment to a renderer or platform.
+  - S1E-4 (tactics and set-piece takers) is planned beside the interface work, without touching the match engine's use of the emulator.
+  - The two faults of simulated careers (S1b-M2, S1b-M3) stay tied to the next migration of the references.
+  - No wider scope and no major interface work before the user has reviewed the study and its roadmap.
 - Session 149, **MD1 merged and closed** (2026-12-28, user; a pasted text beginning "I approve merging md1-view"): merge of `md1-view` into master, push, public status page and formal closing approved.
   - The closing accepts the interface between career and match and its present integration, **not** a complete or faithful simulation of a match.
   - Stay explicitly tracked: the stand-in must be replaced by the match engine (PH-1); training progress and injured starters in simulated careers are fidelity defects with mandatory repair at the next migration of the references (S1b-M2, S1b-M3); runtime-confirmed and static findings stay apart (RV-6, RV-7); how true single players feel is unassessed until animations and the play around them exist (ME-P1).

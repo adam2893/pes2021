@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-28",
-  "focus": "Three original menu screens are built from the player's own game files and match pictures of the running original to within a tenth of a pixel; they can be looked at but not operated. The career now also knows every coach's tactics and who takes the set pieces. Both joined the main program; the project owner's own tests of them are still to come. Next, two graphics libraries are compared in more depth before one is chosen, then the first menu gets a window with keyboard and controller. Beside it the match engine goes on with an opponent on the pitch.",
+  "focus": "The original's main menu runs in a real window on the Mac: built from the player's own game files, drawn by the graphics card at 60 pictures a second, and operated with keyboard or controller. The drawing library was chosen after a comparison of two. The project owner's own tests are still to come. Next come the first career screens, so that a month can be played without typed commands. Beside it the match engine goes on with an opponent on the pitch.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -95,14 +95,14 @@
     {
       "name": "Original menu runtime",
       "status": "mixed",
-      "text": "A layout player builds original menu screens from the player's own files: plates, pictures, fonts, texts, masks and movements. Three screens match the original. Navigation, input and a window are not implemented.",
-      "why": "The rules for placing and stretching the parts of a screen and for setting text are reconstructed and measured on three screens. Other screens may need rules that are still missing, and nothing can be operated.",
-      "implemented": "Layouts, plates, pictures, fonts, texts, masks and movements of three original screens, drawn by a software drawer.",
+      "text": "A layout player builds original menu screens from the player's own files. The main menu runs in a window, drawn by the graphics card, and is operated with keyboard or controller. Two more screens can only be looked at.",
+      "why": "The rules for placing the parts of a screen, for text and for moving between choices are reconstructed and measured on three screens. Other screens may need rules that are still missing, and no screen does anything beyond the menu itself yet.",
+      "implemented": "Layouts, plates, pictures, fonts, texts, masks and movements of three original screens; focus and pages of the main menu; a window with keyboard, controller and scaling.",
       "static": "Formats and rules read from the original files and program.",
-      "runtime": "Every piece of three recorded menu pictures has its counterpart in ours, at most 0.08 pixel away; more than 99 percent of the pixels are practically equal.",
-      "uncertainties": "Texts too wide for their box, most button pictures, blur and outlines, the program's choices on the main menu, input and focus.",
+      "runtime": "Every piece of three recorded menu pictures has its counterpart in ours, at most 0.08 pixel away; more than 99 percent of the pixels are practically equal. 26 recorded steps of the focus agree with the running original.",
+      "uncertainties": "Texts too wide for their box, most button pictures, blur and outlines, which button the original uses for what, windows of another shape than 16:9.",
       "blocked": "",
-      "next": "A window with keyboard and controller, after a comparison of two drawing libraries.",
+      "next": "The first career screens: starting, continuing and loading a career, mail, schedule, tables and squad.",
       "verification": [
         "runtime",
         "static"
@@ -983,6 +983,11 @@
       "date": "2026-12-28",
       "title": "First menu screens and coaches' tactics joined the main program",
       "text": "All 225 checks passed and ten long comparison careers stayed exactly the same. The project owner's own tests are still to come. Known limit: a career saved by an older version gets its tactics back, but who takes the set pieces is chosen anew, because old saves do not hold it."
+    },
+    {
+      "date": "2026-12-28",
+      "title": "The original's main menu comes to life",
+      "text": "The main menu now runs in a window of its own on the Mac, with keyboard, controller and any window size, at 60 pictures a second. Two drawing libraries were compared on a Mac and a Windows machine before one was chosen, SDL3 GPU. The menu needs a little more than half the memory of the first try, because pictures stay compressed as in the game's files. The modes behind the choices are not there yet, and the project owner's own test is still to come."
     }
   ],
   "roadmap": [
@@ -1054,7 +1059,7 @@
       "id": "UI",
       "name": "Original interface",
       "status": "active",
-      "summary": "First of seven stages joined the main program: three original menu screens are built from the player's own game files and match the original to within a tenth of a pixel. Still open there: long texts are cut off, the blur behind panels is missing, and the project owner's own test is still to come. No screen can be operated yet.",
+      "summary": "Second of seven stages: the original's main menu runs in a window and can be operated with keyboard and controller. Its choices lead nowhere yet, because the screens behind them come with the next stage. Still open: long texts are cut off, the blur behind panels and all sounds are missing, and the project owner's own tests are still to come.",
       "reviewed_at": "2026-12-28",
       "track": "reconstruction"
     },

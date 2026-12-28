@@ -1,105 +1,174 @@
 # Which library should draw the game: bgfx or SDL3 GPU (stage UI-2, 29 December 2026)
 
-A paper for the user's decision (register UI-R1). **Nothing is chosen yet.** The recommendation is at the end.
+A paper for the user's decision (register UI-R1). **Nothing is chosen yet.** The recommendation is at the end. This is the extended version: it adds the original's shaders in real
+drawing, compressed textures, a 3D test scene, clean times and memory, and the question of ray tracing, HDR, upscaling and frame generation.
+
+Every statement belongs to one of four kinds, and each section says which:
+**measured** (we ran it), **documented** (the maker says so), **untested** (offered, but not tried here), **assumption** (our judgement).
 
 ## In short
 
-Both libraries draw the original's menus correctly, on the Mac and on Windows, and both are fast enough by a wide margin. The picture does not decide this. What decides it is how
-each one deals with the original's own shaders (the small programs in the game files that tell the graphics card how to draw), what each one adds to the project, and how well each one
-serves Android.
+1. **The picture does not decide.** Both libraries draw the same thing: a 3D test scene came out identical to the last byte on the Mac, menus within 2 of 255 of the reference.
+2. **Speed does not decide.** Both are equally fast. SDL needs somewhat less memory and processor time.
+3. **The original's shaders favour SDL.** It takes the translated shaders as they are. bgfx takes them only through a trick that its maker does not document.
+4. **Future extras favour bgfx.** bgfx hands out the graphics device, SDL does not and has declined to. Neither offers ray tracing, upscaling or frame generation by itself.
 
-## What was compared
+## Measured
 
-Three real menus of the original (main menu, career main menu, line-up), built from the user's own game files by the layout player of UI-1. Each library got the same list of triangles
-and pictures. The result was read back from the graphics card and compared, pixel by pixel, with the project's own software drawer, which is the reference.
+Machines: this Mac (MacBook Air, M1, Metal) and the Windows test machine (Intel Arc B580). SDL 3.4.22, bgfx with interface version 178.
 
-One small trial program per library: `src/tools/ui_trial/sdl_trial.cpp` and `bgfx_trial.cpp`. They are not part of the game or of the normal build.
+### The original's own shaders, really run
 
-## Tested
+The game's files hold 1,219 different shaders (962 for pixels, 257 for corners). Each was given the same made-up input. The untouched original in Direct3D 11 on the Arc card is the
+reference. "Equal" means within 1 of 255 in at least 99 % of the places.
 
-Machines: this Mac (Metal), and the Windows test machine with an Intel Arc B580. Versions: SDL 3.4.22, bgfx 1.178 (interface version 178).
+| Run | Shaders that ran | Equal to the reference |
+|---|---|---|
+| Pixels: Microsoft's software version of Direct3D 11 (a check of the method) | 958 | 933 |
+| Pixels: SDL, Vulkan, same Arc card | 921 | **921** |
+| Pixels: SDL, Metal on the M1 | 957 | 929 |
+| Pixels: bgfx, Metal on the M1 | 957 | 928 |
+| Corners: Microsoft's software version | 257 | 256 |
+| Corners: SDL, Metal on the M1 | 257 | 235 |
+
+- **The translation is sound:** on the same card all 921 agree. What differs on the M1 differs for SDL and bgfx alike (their 957 results agree with each other), so it comes from the
+  arithmetic of that graphics card. 21 of SDL's 28 also differ in Microsoft's own software version.
+- Of the 22 corner shaders, 20 differ where the made-up input divides by zero, which the real game should not do. 12 differ in 2 to 38 of 1,024 places.
+- **Left out:** four pixel shaders that write no colour and, for SDL and bgfx, one that writes whole numbers. 37 shaders with five constant blocks did not run on SDL's Vulkan, because the
+  trial did not rewrite them; on Metal they ran. The corner shaders were not run through bgfx or through SDL's Vulkan.
+- These are made-up inputs. That a whole match picture looks right is not shown by this.
+
+**What each library needed for it:**
 
 | | SDL3 GPU | bgfx |
 |---|---|---|
-| Mac, Metal: largest difference in any pixel | 2 of 255 | 2 of 255 |
-| Windows, Direct3D 11 | not offered | 2 of 255 |
-| Windows, Direct3D 12 | 2 of 255 | 2 of 255 |
-| Windows, Vulkan | 2 of 255 | 2 of 255 |
-| Mac: one picture of the main menu / line-up on the screen, without waiting for the screen | 1.7 / 1.5 ms | 3.0 / 1.3 ms |
-| Windows: the same, Direct3D 11 | not offered | 1.8 / 0.7 ms |
-| Windows: the same, Direct3D 12 | 1.4 / 0.9 ms | 2.2 / 1.6 ms |
-| Windows: the same, Vulkan | 1.2 / 0.5 ms | 1.0 / 0.5 ms |
-| Windows: start until the first picture of the main menu, first run / second run, Direct3D 12 | 4.0 / 2.5 s | 1.5 / 0.9 s |
-| Windows: the same, Vulkan | 0.7 / 0.4 s | 0.7 / 0.7 s |
+| Way in | the translated shader is handed over | the text inside a file of bgfx's own format is exchanged by hand; not documented |
+| Constant blocks in one shader | at most 4; 43 of 1,219 shaders use more, their fifth was passed as a storage buffer | one; 781 of the 957 pixel shaders needed their blocks merged by rewriting the text |
+| When a shader is faulty | an error the program can handle | the program ends |
 
-- Sixty pictures a second leave 16.7 ms for each. Every value is far below it. With the screen's rhythm both hold it in the median on Windows; about one picture in a hundred took two
-  steps of the screen with both, so this comes from the machine and not from the library.
-- Main menu and line-up were compared on Windows; the career main menu only on the Mac.
-- The differences of 1 and 2 of 255 are rounding at the edges of scaled pictures.
-- **The times are rough.** The Mac was running the project's full test pass at the same time. The slow start of SDL on Direct3D 12 comes partly from the trial itself, which makes a separate
-  buffer for every picture; how much was not measured.
+### Textures, masks, targets, post-processing
 
-### The original's own shaders
+26 original textures (BC1, BC3, BC5, BC7 and uncompressed) were loaded still compressed and read back in two sizes each, 50 pictures in all: **identical** between the two libraries on
+each machine. Between Mac and Windows 36 of 50 are equal everywhere, the other 14 in at least 99 % of the places.
 
-The four shader files of the game hold 2,128 shaders, 1,219 of them different (962 for pixels, 257 for corners). All are in the format of Direct3D 11.
+The test scene uses what a match picture needs: 25 bodies moved by 64 bones each, a shadow, 20,000 repeated objects, original compressed textures, two targets at once (one with floating
+point), a stencil mask, blending, a bright pass, a blur and a tone curve. The load is **made up** (about one million triangles); it is not a measurement of the original's match.
 
-| Step | Result |
+| Scene, compared with | Result |
 |---|---|
-| translated to the common format of Vulkan (SPIR-V) | 1,219 of 1,219 |
-| from there to Metal, and accepted by the Mac's compiler | 1,219 of 1,219 |
-| from there to the text form for Direct3D 12 | 1,219 of 1,219 written, 1,214 accepted by Windows' own compiler |
-| all translations together | a few seconds of the user's machine, once |
+| Mac: SDL and bgfx | identical to the last byte |
+| Windows: SDL Vulkan with bgfx Vulkan and bgfx Direct3D 11 | at most 1 of 255 apart |
+| Windows: Direct3D 12 with Vulkan, either library | 0.003 % of the values differ by more than 1 of 255 |
+| Mac with Windows | 2.8 % of the values differ by more than 1 of 255, the same for both libraries |
 
-The five that Windows refused fail for two reasons: packed inputs whose name is used twice (three shaders), and a fault inside that compiler (two shaders). Microsoft's newer compiler was not tried.
-**Accepted does not mean correct:** only one of these shaders was used for drawing.
+The post-processing in the scene is our own short code. The original's own post-processing shaders ran only one by one, in the test above.
 
-That one is the original's menu shader. It drew the line-up in each library, and the result equals the reference (never more than 1 of 255 on the Mac and 2 on Windows):
+### Time and memory
+
+The programs took turns. On the Mac a browser and another project were also working, on the processor; no full test pass ran. Seven rounds on the Mac, four on Windows; the range is given.
+
+| 3D scene, 1920 x 1080 | Time for a picture | Processor time for a picture | Memory (program + graphics card) |
+|---|---|---|---|
+| Mac, SDL | 1.69 to 1.86 ms | 0.14 to 0.43 ms | 231 to 236 MB together |
+| Mac, bgfx | 1.66 to 1.92 ms | 0.20 to 0.70 ms | 258 to 269 MB together |
+| Windows, SDL, Vulkan | 0.38 to 0.43 ms | 0.15 to 0.28 ms | 324 + 177 MB |
+| Windows, bgfx, Vulkan | 0.40 to 0.42 ms | 0.24 to 0.28 ms | 479 to 480 + 292 MB |
+| Windows, SDL, Direct3D 12 | 0.61 to 0.63 ms | 0.17 to 0.30 ms | 347 to 348 + 140 MB |
+| Windows, bgfx, Direct3D 12 | 1.02 to 1.29 ms | 0.41 to 0.70 ms | 526 to 537 + 210 MB |
+| Windows, bgfx, Direct3D 11 | 0.41 to 0.52 ms | 0.38 to 0.55 ms | 416 to 465 + 206 to 212 MB |
+
+SDL can keep spare copies of its targets. That brought no speed here and costs 64 MB on Windows and about 150 to 190 MB on the Mac.
+
+| Menus, picture drawn, finished and read back | Main menu, SDL / bgfx | Line-up, SDL / bgfx |
+|---|---|---|
+| Mac, two rounds | 5.8 and 7.4 / 7.6 and 8.5 ms | 4.6 and 4.6 / 5.3 and 5.6 ms |
+| Windows, Vulkan | 18.6 / 17.3 ms | 14.3 / 15.6 ms |
+
+Much of this time is the reading back, which the game does not do. Drawing alone takes SDL 3.7 ms (main menu) and 1.8 to 1.9 ms (line-up) on the Mac; bgfx cannot be timed that way
+without a window. Highest memory on the Mac: main menu 687 to 690 MB with SDL and 507 to 518 MB with bgfx, line-up 208 to 210 and 186 to 187 MB. **Here bgfx is the smaller one.** Both trials
+hold the pictures unpacked and in several copies, so the game itself should need less.
+
+Sixty pictures a second leave 16.7 ms. On the screen, both libraries stayed far below that in the first version of this paper (main menu 1.0 to 3.0 ms, line-up 0.5 to 1.6 ms). The Mac's
+share of those numbers was taken during a full test pass, so the table above replaces it.
+
+### Faults met
+
+- **SDL, Direct3D 12 only:** (1) after a change of the drawing state it keeps an old setting for vertex data, so that repeated objects vanish; another order avoids it, and SDL's main branch
+  has the correction. (2) The smallest levels of compressed textures are refused unless the program rounds their size up. **Vulkan and Metal have neither fault.**
+- **bgfx:** none in the library. Two rules cost time: the number of texture levels must be given when a chain stops early, as the original's do at 4 x 4, or the missing ones stay empty
+  without a message; and repeated objects need special names in the shaders for Direct3D.
+
+## Documented, not tested here
 
 | | SDL3 GPU | bgfx |
 |---|---|---|
-| Mac | the translated text is handed over as it is | only after exchanging the text inside a file of bgfx's own format by hand |
-| Windows | translated, for Direct3D 12 and for Vulkan. The original's code as it is does not fit SDL's documented numbering of resources | the original's code without any translation, for Direct3D 11 and 12, again by exchanging the content of such a file |
-
-bgfx documents one way only: its own shader language and its own compiler, used before the game is shipped. The exchange works today, but nothing promises that it works after an update.
-SDL documents that it takes the finished formats directly, and offers a library for translating on the user's machine.
-
-This matters because the shaders must never be shipped with the project: they have to come from the user's game files, and mods may bring their own.
-
-## Only read in the documentation, not tested
-
-| | SDL3 GPU | bgfx |
-|---|---|---|
-| Windows | 10 or newer, with Direct3D 12 or Vulkan | 7 or newer, with Direct3D 11 or 12, Vulkan or OpenGL |
+| Windows | 10 or newer, Direct3D 12 or Vulkan | 7 or newer, Direct3D 11 or 12, Vulkan or OpenGL |
 | macOS | 10.14 or newer | 13 or newer |
 | Linux, Steam Deck | Vulkan | Vulkan or OpenGL |
 | iPhone, iPad | iOS 13 or newer, not in the simulator | iOS 16 or newer |
 | Android | Vulkan only, "limited support" in SDL's own words | Vulkan and OpenGL ES 3.0: more devices |
+| Tools for finding faults | checks of the system, RenderDoc, Xcode | the same, and built-in time counters; SDL gets these with version 3.6, now in preview |
+| Shader tools | SDL_shadercross, also on the user's machine | shaderc, its own language, before shipping |
 | Licence | zlib | BSD, 2 clauses |
+| Upkeep | several main authors | one author wrote about 95 % of the changes of the five busiest |
 
-No test was made on Linux, Steam Deck, iPhone, iPad or Android. The Vulkan result on Windows makes Linux and Steam Deck likely, no more.
+## Future extras
 
-## What each one means for the project
+Nothing of this was built. The question is only whether a choice made now would block it.
+
+**Measured:** the M1 reports ray tracing, and Apple's upscalers for single pictures and for sequences. Apple's frame generation is not present in this macOS version. bgfx really hands out
+its device: the question about ray tracing was asked through it. It hands out a device on every backend, and a queue on Metal and Direct3D 12.
+
+| Feature | SDL3 GPU | bgfx | What it means |
+|---|---|---|---|
+| HDR output | offered (two kinds) | offered (HDR10, wide colour) | possible with both; **untested** |
+| Better light and shadow, more post-processing | normal shaders | normal shaders | possible with both; the scene shows the parts |
+| Simple upscaling (one picture, our own or FSR 1 style shader) | possible | possible | an ordinary post-processing step; **assumption** |
+| Upscaling by the maker (MetalFX, DLSS, FSR, XeSS over time) | no access to the device or its textures; request **closed as "not planned" on 25 December 2026** | device access is documented, textures of the program can be taken in | bgfx: an extension beside it. SDL: a changed copy of SDL, or an own backend |
+| Ray tracing | not offered; "unlikely" to come soon, in SDL's own words | not offered; its source contains nothing for it | own code for each system in both cases; bgfx makes the joining easier |
+| Frame generation | as above, and it must also control the showing of pictures | as above | the hardest one for both; **assumption** |
+
+Also needed for the last three: every moving thing must report its movement from picture to picture. That is work in our own drawing code, with either library.
+
+**Assumption, and the main point:** these three features differ so much between Metal, Direct3D 12 and Vulkan that they need own code for each system anyway. The way that keeps them
+possible is a narrow layer of our own, over which the game speaks to *any* library. An own backend, for one system only, could then stand beside the library for users who want the extras.
+SDL's licence also allows a changed copy that gives out the device; the maker warns that joining in this way is fragile, because the library tracks the state of its textures itself.
+
+## Cost of changing later
 
 | | SDL3 GPU | bgfx |
 |---|---|---|
-| New parts | none: SDL is already used for window and input, and the practice view of the match draws with it | three more libraries (bgfx, bx, bimg) beside SDL |
-| Changes of the interface | stable since SDL 3.2 | its documentation showed functions that the current version has renamed |
-| Size of the trial for Windows | 1.6 MB and SDL's own library | 4.3 MB and SDL's own library |
-| Kinds of shader the game uses (pixels, corners) | supported | supported |
+| Trial for the menus | about 290 lines | about 170 lines |
+| Trial for the 3D scene | 275 lines | 180 lines |
+| New parts in the project | none, SDL is already used for window, input and the practice view | bgfx, bx, bimg |
+| Program for Windows | 1.5 MB and SDL's own 5.4 MB | 4.2 MB |
+
+The interface hands over only a list of triangles, so for the menus a change stays small. For the 3D match it is larger: textures, targets, drawing states and the preparation of about
+1,200 shaders. **Assumption:** with the narrow layer this stays bounded; without it, it does not.
+
+## Not known
+
+- No test ran on Linux, Steam Deck, iPhone, iPad, Android, or a weaker Windows computer. The Vulkan results make Linux and Steam Deck likely, no more.
+- Many phones cannot read the original's compressed texture formats. They would need converting on the device, with either library (**assumption** from general knowledge).
+- No complete original match picture was drawn.
+- HDR output was not tried.
 
 ## Recommendation
 
-**SDL3 GPU.** It draws the same picture, is already part of the project, and it is the only one of the two with a documented way to use translated shaders of the user's own files.
+**SDL3 GPU, behind a narrow drawing layer of our own, with Vulkan as the first choice on Windows and Metal on the Mac.**
 
-What speaks against it, plainly:
-1. **Android.** If many or older Android devices are an important target, bgfx is the safer choice.
-2. **Old Windows computers** without Direct3D 12 and Vulkan are not served.
-3. On Direct3D 12 the original's shaders need one more step, and five of them need a repair or the newer compiler. Vulkan on Windows does not need that step.
+1. The first aim is the original's own picture, from shaders in the user's files. SDL has a documented way for that. With bgfx we would rest on an undocumented trick for every shader.
+2. It adds no new part, and in the 3D scene it needed less memory and processor time.
+3. What it lacks, the device for ray tracing and the makers' upscalers, needs own code for each system in either case.
 
-The decision can be changed later at a bounded price for the menus: the interface hands over only a list of triangles, and the whole drawing part of a trial is about 170 lines (bgfx) and
-290 lines (SDL). For the stadium and the players, a change would cost more, so it should be made before that work begins.
+**What speaks against it:** SDL has clearly said no to device access; its Direct3D 12 part showed two faults in one small scene, bgfx none; on Android it reaches fewer devices; and Windows computers
+without Direct3D 12 or Vulkan are not served.
+
+**Choose bgfx instead** if one of these matters more than the ease of using the original's shaders: many Android devices, old Windows computers, or upscaling by the graphics-card makers
+as an early goal.
 
 ## Evidence
 
-Private files (nothing of it is published): lists of triangles, translated shaders, both programs, `ui2/windows-results.txt`, `ui2/notes.md` with the sources of the documentation.
-Tools read or used: dxbc-spirv (MIT), SPIRV-Cross (Apache 2.0), Windows' own Direct3D compiler, llvm-mingw for building.
+Programs: `src/tools/ui_trial/` (not part of the game or of the normal build). Private files: `ui2/ext` (shader runs), `ui2/scene` (textures, scene, times), `ui2/notes.md`.
+Sources read: SDL's headers and Direct3D 12 and Metal parts (3.4.22 and main), SDL's wiki (GPU category, FAQ, "How to report bugs"), SDL's issues 10876, 12094 and 15017; bgfx's
+documentation and source. Tools: dxbc-spirv (MIT), SPIRV-Cross (Apache 2.0), Windows' own Direct3D compiler, llvm-mingw.

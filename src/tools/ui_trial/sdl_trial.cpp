@@ -258,6 +258,9 @@ int main(int argc, char** argv) {
       one.stop();
     }
     one.print("one picture, drawn and finished by the graphics card");
+    Times back;
+    for (int i = 0; i < frames && !in_window; ++i) { back.start(); t.picture(); back.stop(); }   // what bgfx_trial can measure
+    back.print("one picture, drawn, finished by the graphics card and read back");
     if (in_window) {
       SDL_Window* w = need(SDL_CreateWindow("UI-2 trial: SDL GPU", 1280, 720, SDL_WINDOW_HIGH_PIXEL_DENSITY), "window");
       if (!SDL_ClaimWindowForGPUDevice(t.gpu, w)) fail("window for the device");

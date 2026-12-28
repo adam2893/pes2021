@@ -121,4 +121,4 @@ The program says each time which of them the user sees.
 | captures | 8,653 | `af72df29074108d1540115824ec77c0176df8eca9a52dac34da33030784cb72a` |
 | files of the installed game | 54 | `3cdd80e30268f13303aca68fbb951c1f9d517b0f2f53c4532a4257770330f0fa` |
 
-**Merge:** the commit and the checks after it are recorded here by the commit that follows the merge.
+**Merge:** commit `4cebcd50c005bbea7bf09fbc1e251f7444a5905b` on master (28 December 2026). After it: `same_inputs.py compare` against the green pass: program and names identical, all four digests as above, so the full pass was not repeated. Light checks on the merged commit: build, 78 of 78 unit and naming tests, names, dashboard and handoff green. The status page was published from this commit.

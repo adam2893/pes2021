@@ -57,6 +57,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
   - *Stood still, ran through the ball:* **a fault of ours.** The career handed the match a height of 0 cm for every player (also no left foot, weight, or way of running and kicking), so every ball counted as too high to play. Repeated without a window on a captured career: 1,320 of 1,320 tries stood still, 0 of 132 balls won back. Repaired: 0 stand still; 109 balls won back, 21 were out of play, 2 were circled by the crude steering of the check (eight directions, corrected twice a second). Existing saves work. Regression test `match_view_career`.
   - *No pass to a team mate; `N` starts again:* not a fault but the placeholder PH-3: one player alone with a ball, the others are marks. The text in the window now says so, and says when the ball is out.
   - *Why no check found it:* the view's own test set the height by hand, and the steering had not been tried with players of a career before the build was handed over.
+- **Second try (project owner, 28 December 2026, `md1-view-fixed`):** no fault reported. The movements have weight and physics behind them; the forward is noticeably faster than the goalkeeper, by how much is hard to say. Whether the players feel like themselves in PES 2021 cannot be judged from above without animations: that question goes to a later view with animated players, it is neither passed nor failed here.
 - **Verdict:** open.
 
 ## MD1: a match day from both teams to the day after (27 December 2026)

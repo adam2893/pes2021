@@ -1,0 +1,82 @@
+#include "menu_input.h"
+
+#include <cstdlib>
+#include <utility>
+
+namespace pes::platform {
+namespace {
+using ui::Direction;
+constexpr int kStickOn = 32767 / 2, kStickOff = 32767 / 3;   // apart, so that a stick held near the edge does not press again and again
+}  // namespace
+
+MenuButtons::~MenuButtons() {
+  if (controller_) SDL_CloseGamepad(controller_);
+}
+
+void MenuButtons::press(Source& from, Direction d, bool down) {
+  bool& held = from.held[size_t(d)];
+  if (down && !held) pressed_[size_t(d)] = true;
+  held = down;
+}
+
+void MenuButtons::take(const SDL_Event& e) {
+  const bool down = e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+  switch (e.type) {
+    case SDL_EVENT_KEY_DOWN:
+    case SDL_EVENT_KEY_UP:
+      if (e.key.repeat) break;   // the original's own rhythm counts, not the system's
+      switch (e.key.scancode) {
+        case SDL_SCANCODE_UP: press(keys_, Direction::up, down); break;
+        case SDL_SCANCODE_DOWN: press(keys_, Direction::down, down); break;
+        case SDL_SCANCODE_LEFT: press(keys_, Direction::left, down); break;
+        case SDL_SCANCODE_RIGHT: press(keys_, Direction::right, down); break;
+        case SDL_SCANCODE_RETURN:
+        case SDL_SCANCODE_KP_ENTER:
+        case SDL_SCANCODE_SPACE: confirm_ |= down; break;
+        case SDL_SCANCODE_ESCAPE:
+        case SDL_SCANCODE_BACKSPACE: back_ |= down; break;
+        default: break;
+      }
+      break;
+    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+    case SDL_EVENT_GAMEPAD_BUTTON_UP:
+      switch (e.gbutton.button) {
+        case SDL_GAMEPAD_BUTTON_DPAD_UP: press(cross_, Direction::up, down); break;
+        case SDL_GAMEPAD_BUTTON_DPAD_DOWN: press(cross_, Direction::down, down); break;
+        case SDL_GAMEPAD_BUTTON_DPAD_LEFT: press(cross_, Direction::left, down); break;
+        case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: press(cross_, Direction::right, down); break;
+        case SDL_GAMEPAD_BUTTON_SOUTH: confirm_ |= down; break;
+        case SDL_GAMEPAD_BUTTON_EAST: back_ |= down; break;
+        default: break;
+      }
+      break;
+    case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
+      if (e.gaxis.axis != SDL_GAMEPAD_AXIS_LEFTX && e.gaxis.axis != SDL_GAMEPAD_AXIS_LEFTY) break;
+      const bool level = e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFTX;
+      const Direction less = level ? Direction::left : Direction::up, more = level ? Direction::right : Direction::down;
+      const auto beyond = [&](Direction d, int value) { return value > (stick_.held[size_t(d)] ? kStickOff : kStickOn); };
+      press(stick_, less, beyond(less, -int(e.gaxis.value)));
+      press(stick_, more, beyond(more, int(e.gaxis.value)));
+      break;
+    }
+    case SDL_EVENT_GAMEPAD_ADDED:
+      if (!controller_) controller_ = SDL_OpenGamepad(e.gdevice.which);
+      break;
+    case SDL_EVENT_GAMEPAD_REMOVED:
+      if (controller_ && SDL_GetGamepadID(controller_) == e.gdevice.which) SDL_CloseGamepad(std::exchange(controller_, nullptr));
+      cross_ = stick_ = {};   // nothing stays pressed
+      break;
+    case SDL_EVENT_WINDOW_FOCUS_LOST: keys_ = {}; break;   // the releases go to another window
+    default: break;
+  }
+}
+
+MenuInput MenuButtons::next(uint64_t now_ms) {
+  ui::DirectionRepeat::Buttons held;
+  for (size_t i = 0; i < held.size(); ++i) held[i] = keys_.held[i] || cross_.held[i] || stick_.held[i] || pressed_[i];   // a short tap counts too
+  MenuInput in{repeat_.step(now_ms, held, pressed_), std::exchange(confirm_, false), std::exchange(back_, false)};
+  pressed_ = {};
+  return in;
+}
+
+}  // namespace pes::platform

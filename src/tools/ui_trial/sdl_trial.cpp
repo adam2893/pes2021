@@ -170,7 +170,7 @@ struct Trial {
     upload(pass, &white, 4, textures[0], 1, 1);
     for (const Image* m : images) {
       textures.push_back(texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL_GPU_TEXTUREUSAGE_SAMPLER, uint32_t(m->width), uint32_t(m->height)));
-      upload(pass, m->rgba.data(), m->rgba.size(), textures.back(), uint32_t(m->width), uint32_t(m->height));
+      upload(pass, m->bytes.data(), m->bytes.size(), textures.back(), uint32_t(m->width), uint32_t(m->height));
     }
     SDL_EndGPUCopyPass(pass);
     if (!SDL_SubmitGPUCommandBuffer(cmd)) fail("upload");

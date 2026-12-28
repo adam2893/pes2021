@@ -31,7 +31,7 @@ inline void write_list(const std::string& path, const DrawList& list) {
   File o(path, "wb");
   o.put("PUL1", 4);
   o.put_u32(uint32_t(images.size()));
-  for (const Image* i : images) { o.put_u32(uint32_t(i->width)); o.put_u32(uint32_t(i->height)); o.put(i->rgba.data(), i->rgba.size()); }
+  for (const Image* i : images) { o.put_u32(uint32_t(i->width)); o.put_u32(uint32_t(i->height)); const auto rgba = pixels(*i); o.put(rgba.data(), rgba.size()); }
   o.put_u32(uint32_t(list.size()));
   for (const Draw& d : list) {
     o.put_u32(d.image ? at.at(d.image.get()) + 1 : 0);
@@ -51,8 +51,8 @@ inline DrawList read_list(const std::string& path) {
   for (auto& p : images) {
     auto m = std::make_shared<Image>();
     m->width = int(i.u32(16384)); m->height = int(i.u32(16384));
-    m->rgba.resize(size_t(m->width) * size_t(m->height) * 4);
-    i.get(m->rgba.data(), m->rgba.size());
+    m->bytes.resize(size_t(m->width) * size_t(m->height) * 4);
+    i.get(m->bytes.data(), m->bytes.size());
     p = m;
   }
   DrawList list(i.u32(1000000));

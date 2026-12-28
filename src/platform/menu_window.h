@@ -1,0 +1,39 @@
+// A window with one live screen of the original's menus: what the user presses goes in, a list of triangles comes out. No type of a graphics
+// or input library: sdl/menu_window.cpp, or no_window.cpp in a build without SDL3.
+#pragma once
+#include <cstdint>
+#include <functional>
+#include <optional>
+#include <string>
+
+#include "ui/draw_list.h"
+#include "ui/focus.h"
+
+namespace pes::platform {
+
+struct MenuInput {
+  std::optional<ui::Step> step;
+  bool confirm = false, back = false;
+};
+
+struct MenuWindow {
+  // Called once for every shown picture, in this order. `now`: pictures at 60 a second since the window opened, whatever the screen's own rhythm is.
+  std::function<bool(const MenuInput&, uint32_t now)> act;   // false: the window closes
+  std::function<ui::DrawList(uint32_t now)> draw;
+  std::function<std::string()> title;                        // the window's title, asked after `act`
+  long frames = -1;                                          // closes after so many pictures; -1: when the user closes it
+  std::string snapshot;                                      // file for the last picture as a BMP
+};
+// The program's exit code. Prints how many pictures a second were shown and how long one took. Throws std::runtime_error.
+int run_menu_window(const MenuWindow& w);
+
+// Counts pictures at 60 a second from a clock. A screen that shows about 60 a second gets every number once, however unevenly the calls come.
+class PictureClock {
+ public:
+  uint32_t at(double seconds);   // since the start, never earlier than before
+
+ private:
+  uint32_t now_ = 0;
+};
+
+}  // namespace pes::platform

@@ -12,7 +12,7 @@ What is said below about tools comes from general knowledge and has not been tri
 2. **Shaders and captures belong to Konami.** Captures, exports and translated shaders stay in `private-reference/`. The program either has shaders of its own, written from what was learned, or translates the shaders of the user's own game files on the user's machine.
 3. **Menus first,** then camera, pitch and players; crowd, grass and post-processing last.
 4. **Original material definitions,** shader parameters and the role of every texture are kept as in the game's files wherever practical, so that mods of textures, models and materials for PES 2021 and Football Life can work. Slot numbers of a graphics library stay outside the core. Mods that hook into Direct3D itself cannot carry over. Compatibility is claimed only after a test.
-5. Nothing here chooses the renderer (guide 10.2 rule 7, register UI-R1).
+5. The renderer was chosen on 2026-12-29: SDL3 GPU (guide 10.2, register UI-R1).
 
 ## Tools to be tried, in this order
 

@@ -55,7 +55,7 @@ struct Trial {
       if (d.image) {
         const auto [it, added] = at.emplace(d.image.get(), uint32_t(textures.size()));
         if (added) textures.push_back(bgfx::createTexture2D(uint16_t(d.image->width), uint16_t(d.image->height), false, 1, bgfx::TextureFormat::RGBA8, kSampler,
-                                                            bgfx::copy(d.image->rgba.data(), uint32_t(d.image->rgba.size()))));
+                                                            bgfx::copy(d.image->bytes.data(), uint32_t(d.image->bytes.size()))));
         c.texture = it->second;
       }
       std::copy_n(d.mul, 4, c.rule); std::copy_n(d.add, 4, c.rule + 4);

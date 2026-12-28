@@ -10235,3 +10235,15 @@ Windows executable, IDA decompiles; checked against 26 steps in the running orig
 - **All 805 layouts of the menus carry the same number in the header, 0xF000 = 60 x 1024** (probable: 60 frames a second, as the game draws).
 - **Not read or not carried over:** the bar beside a longer list, moving by a page, mouse and stick, long texts that move in their place (UI-P1), the pages below the main menu, back on the first page, sounds, the size of the screen used when going round (1280 x 720 and 1920 x 1080 give the same steps on these screens); scripts of other kinds than the three above are reported when a clip comes to them.
 - **Cross-platform:** the screen object, the choices and the layout player were clear in the Windows program and the running game decides; no PS4 pass was made.
+
+## 2026-12-29: the original's main menu in a window (stage UI-2, Track C)
+
+Code: `src/platform/sdl/menu_renderer.cpp`, `menu_input.cpp`, `menu_window.cpp`, `src/platform/menu_cli.cpp`; tests `menu_renderer`, `menu_input`, `layers`. Started with `pes_host --data <dir> --menu`.
+
+- **It equals the reference drawer (measured):** main menu at rest and in movement, a page behind it and made-up masks, in six window sizes from 1111 x 707 to 2560 x 1440, among them 4:3 and very wide ones: at most 0.0003 % of the pixels differ by more than 2 of 255, none by more than 3. On Windows (Vulkan, Intel Arc) and on the Mac (Metal) the main menu and "Choose Lineup Type" at 1920 x 1080 differ by at most 2.
+- **It keeps 60 pictures a second on the Mac (measured, M1, 2560 x 1440 pixels):** 16.7 ms from one picture to the next in the middle, 99 of 100 below 18.6 ms; our own work for one 1.8 ms.
+- **Memory: the cause was unpacked pictures, held twice (confirmed).** The main menu shows 75 pictures of 185 MB when unpacked; the program held them once for the card and once for itself, 546 MB in all. The game's files hold most of them as BC3 blocks, a quarter of the size, and now they stay so: 63 MB on the card, 303 MB in all. The larger number of the SDL trial against the bgfx trial (690 to 510 MB) came from the trial, which put all pictures into upload buffers at once; the program sends 16 MB at a time.
+- **Our unpacker of BC3 cut fractions off (fault, repaired):** nearly every pixel was 1 of 255 darker than the graphics card shows it, some 2. With rounding 83 to 86 % are equal and the rest 1 apart (three textures, M1). Only the software drawer used it; no layout, no career and no stored reference depends on it.
+- **How a direction and a button go together (probable, Windows, one reading):** the wait of 333 ms runs on until no direction is held, so a second direction pressed during it is not seen (0x140E3C280); in a picture in which the focus moves, the other buttons are not looked at (0x140E3C050). Both are taken over.
+- **Ours, not read in the original:** which key or button confirms and goes back, when a stick counts as pressed, black beside the 16:9 stage in windows of another shape. See the register, UI-P5 and UI-P6.
+- **Cross-platform:** no new static question, so no PS4 pass.

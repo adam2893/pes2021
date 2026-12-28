@@ -115,7 +115,7 @@ int main() {
 
   // Raster: a 2 x 1 picture, half transparent on the right, over nothing and over itself; cut at the canvas' edge.
   auto picture = std::make_shared<Image>();
-  picture->width = 2; picture->height = 1; picture->rgba = {255, 0, 0, 255, 0, 255, 0, 128};
+  picture->width = 2; picture->height = 1; picture->bytes = {255, 0, 0, 255, 0, 255, 0, 128};
   const auto quad = [](std::shared_ptr<const Image> i, float x, float y, float w, float h, Mask m = Mask::none) {
     Draw d;
     d.image = std::move(i); d.mask = m;

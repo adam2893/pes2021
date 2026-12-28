@@ -2,11 +2,16 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
+
+#include "formats/afp/afp.h"
 
 namespace pes::ui {
 namespace {
 
-void sample(const Image& t, double u, double v, double out[4]) {
+struct Pixels { int width, height; std::vector<uint8_t> rgba; };
+
+void sample(const Pixels& t, double u, double v, double out[4]) {
   const double fx = std::clamp(u * t.width - 0.5, 0.0, t.width - 1.0), fy = std::clamp(v * t.height - 0.5, 0.0, t.height - 1.0);
   const int x0 = int(fx), y0 = int(fy), x1 = std::min(x0 + 1, t.width - 1), y1 = std::min(y0 + 1, t.height - 1);
   const double ax = fx - x0, ay = fy - y0;
@@ -52,6 +57,13 @@ template <class F> void triangle(const Vertex* t, float s, const Canvas& cv, F&&
 
 }  // namespace
 
+std::vector<uint8_t> pixels(const Image& i) {
+  if (i.form == Image::Form::rgba) return i.bytes;
+  std::vector<uint8_t> stored = i.bytes;
+  afp::exchange_bytes(stored);
+  return afp::bc3_to_rgba(stored.data(), stored.size(), uint32_t(i.width), uint32_t(i.height));
+}
+
 std::vector<uint8_t> Canvas::rgba8() const {
   std::vector<uint8_t> o(rgba.size());
   for (size_t i = 0; i < o.size(); ++i) o[i] = uint8_t(std::lround(std::clamp(rgba[i], 0.f, 1.f) * 255));
@@ -60,7 +72,14 @@ std::vector<uint8_t> Canvas::rgba8() const {
 
 void rasterise(const DrawList& list, Canvas& cv, float scale) {
   std::vector<uint8_t> mask(size_t(cv.width) * cv.height);
+  std::map<const Image*, Pixels> pictures;
   for (const Draw& d : list) {
+    const Pixels* picture = nullptr;
+    if (d.image) {
+      auto& p = pictures[d.image.get()];
+      if (p.rgba.empty()) p = {d.image->width, d.image->height, pixels(*d.image)};
+      picture = &p;
+    }
     if (d.mask == Mask::close) { std::fill(mask.begin(), mask.end(), uint8_t(0)); continue; }
     for (size_t i = 0; i + 2 < d.vertices.size(); i += 3) {
       const Vertex* t = &d.vertices[i];
@@ -68,7 +87,7 @@ void rasterise(const DrawList& list, Canvas& cv, float scale) {
         if (d.mask == Mask::open) { mask[at] = 1; return; }
         if (d.mask == Mask::inside && !mask[at]) return;
         double c[4] = {1, 1, 1, 1};
-        if (d.image) sample(*d.image, w[0] * t[0].u + w[1] * t[1].u + w[2] * t[2].u, w[0] * t[0].v + w[1] * t[1].v + w[2] * t[2].v, c);
+        if (picture) sample(*picture, w[0] * t[0].u + w[1] * t[1].u + w[2] * t[2].u, w[0] * t[0].v + w[1] * t[1].v + w[2] * t[2].v, c);
         for (int k = 0; k < 4; ++k)
           c[k] = c[k] * (w[0] * t[0].colour[k] + w[1] * t[1].colour[k] + w[2] * t[2].colour[k]) / 255.0 * d.mul[k] + d.add[k];
         blend(&cv.rgba[at * 4], c);

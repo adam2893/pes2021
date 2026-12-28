@@ -10,6 +10,11 @@ pes_command_test(construct_host DATA COMMAND sh -c "[ -n \"$PES_DATA\" ] && [ -n
 pes_test(career_players tests/game/career_players_test.cpp DATA)
 pes_test(main_menu_unit tests/game/main_menu_unit_test.cpp)
 pes_test(main_menu_view_golden tests/game/main_menu_view_golden_test.cpp LIBS pes_screens DATA TIMEOUT 600)
+if(TARGET menu_drawing)   # with SDL3
+  pes_test(menu_input tests/platform/menu_input_test.cpp LIBS menu_drawing)
+  pes_test(menu_renderer tests/platform/menu_renderer_test.cpp LIBS menu_drawing pes_screens DATA TIMEOUT 600)
+endif()
+pes_command_test(layers SKIPS COMMAND ${PYTHON} -I ${CMAKE_SOURCE_DIR}/src/tools/check_layers.py)
 pes_test(career_teams tests/game/career_teams_test.cpp DATA)
 pes_test(career_population tests/game/career_population_test.cpp)
 pes_test(career_squads tests/game/career_squads_test.cpp DATA)

@@ -1,0 +1,34 @@
+// Keyboard and controller as a menu's neutral actions. Fed with SDL's events, so that a test can press the buttons.
+// Which button confirms and which goes back is our own choice: how the original assigns them is not read (register UI-P6).
+#pragma once
+#include <SDL3/SDL_events.h>
+#include <SDL3/SDL_gamepad.h>
+
+#include <array>
+
+#include "../menu_window.h"
+
+namespace pes::platform {
+
+class MenuButtons {
+ public:
+  MenuButtons() = default;
+  ~MenuButtons();
+  MenuButtons(const MenuButtons&) = delete;
+  MenuButtons& operator=(const MenuButtons&) = delete;
+
+  void take(const SDL_Event& e);          // opens and closes controllers as they come and go
+  MenuInput next(uint64_t now_ms);        // what counts for the next picture
+
+ private:
+  struct Source { ui::DirectionRepeat::Buttons held{}; };   // keyboard, cross and stick each hold their own directions
+  void press(Source& from, ui::Direction d, bool down);
+
+  Source keys_, cross_, stick_;
+  ui::DirectionRepeat::Buttons pressed_{};                  // since the last picture
+  bool confirm_ = false, back_ = false;
+  ui::DirectionRepeat repeat_;
+  SDL_Gamepad* controller_ = nullptr;
+};
+
+}  // namespace pes::platform

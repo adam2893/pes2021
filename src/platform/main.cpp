@@ -17,6 +17,7 @@
 #include "formats/ftex/ftex.h"
 #include "group_cli.h"
 #include "match_cli.h"
+#include "menu_cli.h"
 #include "ml_cli.h"
 #include "practice_view.h"
 #include "season_cli.h"
@@ -26,7 +27,7 @@
 int main(int argc, char** argv) {
     long max_frames = -1;
     const char *data_dir = nullptr, *show = nullptr, *snap_path = nullptr, *season = nullptr, *keys = nullptr, *groups = nullptr, *records = nullptr, *knockouts = nullptr, *continental = nullptr, *kick = nullptr, *control = nullptr, *start = nullptr, *record = nullptr, *saves = nullptr, *script = nullptr, *language = nullptr;
-    bool career = false, practice = false;
+    bool career = false, practice = false, menu = false;
     for (int i = 1; i + 1 < argc; ++i) {
         if (std::strcmp(argv[i], "--frames") == 0) max_frames = std::strtol(argv[i + 1], nullptr, 10);
         if (std::strcmp(argv[i], "--data") == 0) data_dir = argv[i + 1];
@@ -49,6 +50,14 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         career = career || std::strcmp(argv[i], "--career") == 0;
         practice = practice || std::strcmp(argv[i], "--practice") == 0;
+        menu = menu || std::strcmp(argv[i], "--menu") == 0;
+    }
+    if (menu) {  // the original's main menu in a window: --data <dir> --menu [--language <folder>]; for checks --frames <n> and --snapshot <bmp>
+        if (!data_dir) {
+            std::fprintf(stderr, "--menu needs --data <dir>, the Data folder of the installed game\n");
+            return 2;
+        }
+        return pes::platform::run_menu({data_dir, language ? language : "eng", max_frames, snap_path ? snap_path : ""});
     }
     if (career) {  // a career in the terminal (docs/career-program.md): no window
         if (!data_dir) {

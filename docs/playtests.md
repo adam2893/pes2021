@@ -11,6 +11,27 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## UI-2: the original's main menu, live (prepared 29 December 2026)
+
+- **Milestone:** UI-2, window, input and renderer (`docs/ui-study-2026-12-28.md` section 7). About 15 minutes.
+- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-2/play.sh`. It stays as it is while the project goes on.
+- **What it is:** the main menu of PES 2021, built from your own game files and drawn by the graphics card. A controller may be connected before or during the test.
+- **Buttons:** arrow keys, or cross and left stick. Confirm: Enter, Space, or the lower controller button. Back: Escape, Backspace, or the right controller button. These are our choice (UI-P6).
+
+| # | Task | Expected |
+|---|---|---|
+| 1 | Move over the seven round pictures, slowly and with a held key | the title and its words slide in for each; the glow follows; it stops at the edges, as in the original |
+| 2 | Open Kick Off and go down to the last choice and up again | ten choices in five places, the list moves on by one |
+| 3 | Open Master League and go back | "Continue" cannot be taken, because there is no automatic save here |
+| 4 | Confirm a mode, for example Master League, "New" | the window's title says that it is not available yet (our own message, PH-6) |
+| 5 | Do the same with a controller; pull it out and connect it again | the same; nothing stays pressed |
+| 6 | Make the window small, very wide, very high, full screen | the menu stays sharp and keeps its shape; black at the sides or above and below |
+| 7 | Watch the movements: do they run evenly? | 60 pictures a second; when the window closes, the terminal shows the measured times |
+| 8 | Choose Settings, then the choice that leaves the game | the program ends at once; the original asks first (UI-P6) |
+
+- **Known limits:** no sound; no blur behind the lower panel (UI-P4); no bar beside the list of Kick Off; the footballer changes from start to start.
+- **Verdict:** open.
+
 ## S1E-4: tactics and set-piece takers (prepared, 28 December 2026)
 
 - **Purpose:** a career shows the coach's tactics and who takes set pieces, and an older save gets them. Nothing on the pitch changes yet; there is nothing to set, so 5 to 10 minutes are enough.

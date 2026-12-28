@@ -1,7 +1,7 @@
 # Which library should draw the game: bgfx or SDL3 GPU (stage UI-2, 29 December 2026)
 
-A paper for the user's decision (register UI-R1). **Nothing is chosen yet.** The recommendation is at the end. This is the extended version: it adds the original's shaders in real
-drawing, compressed textures, a 3D test scene, clean times and memory, and the question of ray tracing, HDR, upscaling and frame generation.
+**Decided on 29 December 2026 by the user: SDL3 GPU, behind a narrow layer of our own** (`docs/user-decisions.md`). This paper is the evidence for it (register UI-R1) and stays for a
+second look, should a substantial limit appear. Open matters have rows of their own, each with a stage: UI-R3 to UI-R9. This is the extended version: it adds the original's shaders in real drawing, compressed textures, a 3D test scene, clean times and memory, and the question of ray tracing, HDR, upscaling and frame generation.
 
 Every statement belongs to one of four kinds, and each section says which:
 **measured** (we ran it), **documented** (the maker says so), **untested** (offered, but not tried here), **assumption** (our judgement).
@@ -31,8 +31,10 @@ reference. "Equal" means within 1 of 255 in at least 99 % of the places.
 | Corners: Microsoft's software version | 257 | 256 |
 | Corners: SDL, Metal on the M1 | 257 | 235 |
 
-- **The translation is sound:** on the same card all 921 agree. What differs on the M1 differs for SDL and bgfx alike (their 957 results agree with each other), so it comes from the
-  arithmetic of that graphics card. 21 of SDL's 28 also differ in Microsoft's own software version.
+- **The translation as far as Vulkan's form is sound:** on the same card all 921 agree.
+- **Why the M1 differs is open** (corrected on 29 December; an earlier wording blamed the graphics card). SDL and bgfx agree with each other there, but both ran the same Metal text. So
+  the cause can be the last translation step (to Metal's language), Apple's compiler or the card itself. 21 of SDL's 28 also differ in Microsoft's own software version, which makes
+  ordinary differences in arithmetic **likely** for those, not certain (UI-R3).
 - Of the 22 corner shaders, 20 differ where the made-up input divides by zero, which the real game should not do. 12 differ in 2 to 38 of 1,024 places.
 - **Left out:** four pixel shaders that write no colour and, for SDL and bgfx, one that writes whole numbers. 37 shaders with five constant blocks did not run on SDL's Vulkan, because the
   trial did not rewrite them; on Metal they ran. The corner shaders were not run through bgfx or through SDL's Vulkan.

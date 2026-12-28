@@ -244,7 +244,7 @@ Closer to the league goals; FootballLife research is a lead only. The list of co
 ## 10. Track C: the portable engine host
 
 ### 10.1 Platform choices
-C++20 and CMake, one tree. **SDL3** for window, input, audio device and platform services is the present candidate and in use in the host. **The renderer is not chosen** (user, 2026-12-26): candidates are bgfx and the GPU API of SDL3, decided by a bounded technical evaluation at the presentation milestone; until then neither is integrated and no graphics development begins. Shaders written once and cross-compiled. Plain Lua 5.4 for mods (no LuaJIT in portable code; iOS forbids JIT). Platform order: **macOS now**; others after a playable Mac release. Only macOS builds are mandatory; optional cross-compile checks never block Mac milestones.
+C++20 and CMake, one tree. **SDL3** for window, input, audio device and platform services is in use in the host. **The renderer is the GPU API of SDL3** (user, 2026-12-29, after a comparison with bgfx: `docs/ui-renderer-comparison.md`), behind a narrow interface of our own that names no library (`src/tools/check_layers.py` checks it); Metal on macOS, Vulkan as the first choice on Windows; conditions in `docs/user-decisions.md`. Shaders written once and cross-compiled. Plain Lua 5.4 for mods (no LuaJIT in portable code; iOS forbids JIT). Platform order: **macOS now**; others after a playable Mac release. Only macOS builds are mandatory; optional cross-compile checks never block Mac milestones.
 
 ### 10.2 Layering and the portability contract
 ```
@@ -265,7 +265,7 @@ Rules:
 4. No game data in the repo; the host takes an install path and mounts it through the VFS. File handling, paths, threading, data representation and endian handling are portable; platform storage, graphics and packaging live in adapters.
 5. Executable-derived tables are read from the owner's pinned exe as a file (never executed), only after the hash check; any other exe (including a patched one) yields incomplete tables and fails closed. Values are never copied into `src/`.
 6. No platform work (iPad provisioning, simulator errors, Android packaging, Linux/Windows graphics) is spent before milestone 13.
-7. **Room for the later choice of renderer (user, 2026-12-26):** Master League and match engine know no rendering, window, input or audio library and run headless. They hand out plain data (state, events, positions, times), never handles, colours, shaders or draw calls. No type of a candidate library appears outside `src/platform/`, and nothing in S2 or in the match engine may assume one graphics interface, a desktop, a mouse, a screen size or a writable folder beside the program.
+7. **Room for another renderer (user, 2026-12-26 and 2026-12-29):** Master League and match engine know no rendering, window, input or audio library and run headless. They hand out plain data (state, events, positions, times), never handles, colours, shaders or draw calls. No type of a candidate library appears outside `src/platform/`, and nothing in S2 or in the match engine may assume one graphics interface, a desktop, a mouse, a screen size or a writable folder beside the program.
 
 ### 10.3 Data formats (shared with Track A)
 | Format | Starting point | Status |

@@ -1,0 +1,95 @@
+// What a user presses, as a menu gets it: keyboard and controller events in, steps and actions out; and the count of pictures from a clock.
+#include <cstdio>
+
+#include "menu_window.h"
+#include "sdl/menu_input.h"
+
+using namespace pes;
+using platform::MenuButtons;
+using ui::Direction;
+static int failures = 0;
+#define CHECK(c) do { if (!(c)) { std::printf("FAIL line %d: %s\n", __LINE__, #c); ++failures; } } while (0)
+
+static SDL_Event key(SDL_Scancode k, bool down, bool repeat = false) {
+  SDL_Event e{};
+  e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+  e.key.scancode = k; e.key.down = down; e.key.repeat = repeat;
+  return e;
+}
+static SDL_Event button(SDL_GamepadButton b, bool down) {
+  SDL_Event e{};
+  e.type = down ? SDL_EVENT_GAMEPAD_BUTTON_DOWN : SDL_EVENT_GAMEPAD_BUTTON_UP;
+  e.gbutton.button = Uint8(b); e.gbutton.down = down;
+  return e;
+}
+static SDL_Event stick(SDL_GamepadAxis a, int value) {
+  SDL_Event e{};
+  e.type = SDL_EVENT_GAMEPAD_AXIS_MOTION;
+  e.gaxis.axis = Uint8(a); e.gaxis.value = Sint16(value);
+  return e;
+}
+static bool is(const platform::MenuInput& in, Direction d, bool fresh) { return in.step && in.step->direction == d && in.step->fresh == fresh; }
+
+int main() {
+  {  // a tap shorter than a picture counts once; a held key repeats by the original's rhythm, whatever the system repeats
+    MenuButtons b;
+    b.take(key(SDL_SCANCODE_DOWN, true)), b.take(key(SDL_SCANCODE_DOWN, false));
+    CHECK(is(b.next(0), Direction::down, true) && !b.next(16).step);
+    b.take(key(SDL_SCANCODE_RIGHT, true));
+    CHECK(is(b.next(100), Direction::right, true));
+    for (uint64_t t = 116; t < 430; t += 16) { b.take(key(SDL_SCANCODE_RIGHT, true, true)); CHECK(!b.next(t).step); }
+    CHECK(is(b.next(434), Direction::right, false) && !b.next(450).step && is(b.next(501), Direction::right, false));
+    b.take(key(SDL_SCANCODE_RIGHT, false));
+    CHECK(!b.next(700).step);
+  }
+  {  // confirm and back: once for each press
+    MenuButtons b;
+    b.take(key(SDL_SCANCODE_RETURN, true)), b.take(button(SDL_GAMEPAD_BUTTON_EAST, true));
+    const auto in = b.next(0);
+    CHECK(in.confirm && in.back && !in.step);
+    b.take(key(SDL_SCANCODE_RETURN, true, true));
+    CHECK(!b.next(16).confirm && !b.next(32).back);
+    b.take(button(SDL_GAMEPAD_BUTTON_SOUTH, true));
+    CHECK(b.next(48).confirm);
+  }
+  {  // the cross, and the stick: half way counts, and it has to come well back before it counts anew
+    MenuButtons b;
+    b.take(button(SDL_GAMEPAD_BUTTON_DPAD_LEFT, true));
+    CHECK(is(b.next(0), Direction::left, true));
+    b.take(button(SDL_GAMEPAD_BUTTON_DPAD_LEFT, false));
+    CHECK(!b.next(16).step);
+    b.take(stick(SDL_GAMEPAD_AXIS_LEFTY, 9000));
+    CHECK(!b.next(32).step);
+    b.take(stick(SDL_GAMEPAD_AXIS_LEFTY, 20000));
+    CHECK(is(b.next(48), Direction::down, true));
+    b.take(stick(SDL_GAMEPAD_AXIS_LEFTY, 15000)), b.take(stick(SDL_GAMEPAD_AXIS_LEFTY, 17000));
+    CHECK(!b.next(64).step);
+    b.take(stick(SDL_GAMEPAD_AXIS_LEFTY, -32768));
+    CHECK(!b.next(80).step && is(b.next(400), Direction::up, false));   // as the original: its wait ends only when no direction is held
+    b.take(stick(SDL_GAMEPAD_AXIS_RIGHTX, 32767));   // the other stick moves nothing
+    b.take(stick(SDL_GAMEPAD_AXIS_LEFTY, 0));
+    CHECK(!b.next(500).step);
+  }
+  {  // a controller that is pulled out and a window that loses the keyboard leave nothing pressed
+    MenuButtons b;
+    b.take(button(SDL_GAMEPAD_BUTTON_DPAD_UP, true)), b.take(key(SDL_SCANCODE_LEFT, true));
+    CHECK(is(b.next(0), Direction::up, true));
+    SDL_Event e{};
+    e.type = SDL_EVENT_GAMEPAD_REMOVED, b.take(e);
+    CHECK(is(b.next(400), Direction::left, false));
+    e = {}, e.type = SDL_EVENT_WINDOW_FOCUS_LOST, b.take(e);
+    CHECK(!b.next(800).step);
+  }
+  {  // 60 a second: every number once on a screen of that rhythm, though the calls are up to 8 ms off; half the calls on a faster one; none lost after a pause
+    platform::PictureClock even;
+    bool each = true;
+    for (uint32_t i = 1; i <= 600; ++i) each = each && even.at((i + (i % 3 == 0 ? 0.45 : i % 3 == 1 ? -0.45 : 0)) / 60) == i;
+    CHECK(each);
+    platform::PictureClock fast;
+    uint32_t last = 0;
+    for (int i = 1; i <= 288; ++i) { const uint32_t n = fast.at(i / 144.0); CHECK(n == last || n == last + 1); last = n; }
+    CHECK(last == 120 && fast.at(5) == 300 && fast.at(4.9) == 300);
+  }
+  std::printf(failures ? "menu input: FAILED\n" : "menu input: ok\n");
+  return failures ? 1 : 0;
+}

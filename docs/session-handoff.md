@@ -1,6 +1,6 @@
 # Session handoff (rolling operational snapshot)
 
-Updated 2026-12-28, session 149 (after session 148). Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
+Updated 2026-12-29, session 149 (after session 148). Replace superseded text; do not append history (CLAUDE.md "Handoff maintenance"). The previous
 long-form handoff (sessions up to 128, all NEXT blocks, gate histories) is `git show 8947b77:docs/session-handoff.md`; older ones are
 `git show 8f033a4:docs/session-handoff.md` and `git show f37a691:docs/session-handoff.md`. Hindsight bank `pes2021` holds them for recall.
 
@@ -32,7 +32,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 149): UI-2** (window, input; bounded comparison of bgfx and SDL3 GPU, the user chooses; first notes `private-reference/ui2/notes.md`). **Built on branch `s1e4`, which contains `ui-1`, and waiting for the user's word on the merge:** UI-1, the layout player: three original screens from the game files, all pieces within 0.08 pixel (`docs/ui-study-2026-12-28.md` section 9; limits UI-P1, UI-P2); S1E-4, a coach's tactics and set-piece takers with save version 40 (`docs/s1e4-plan.md`, "Result"; register S1E-4, PH-5). Short tests of both: `docs/playtests.md`. Then UI-3, review of the pace, UI-4 to UI-7.
+- **NEXT (session 149): UI-2** on branch `ui-2` (contains `s1e4`): the comparison of bgfx and SDL3 GPU is finished (`docs/ui-renderer-comparison.md` there) and waits for the user's choice; the main menu works as a live screen without a window (`src/screens/`). **Built on branch `s1e4`, which contains `ui-1`, full pass s157b green, waiting for the user's word on the merge:** UI-1, the layout player: three original screens from the game files, all pieces within 0.08 pixel (`docs/ui-study-2026-12-28.md` section 9; limits UI-P1, UI-P2); S1E-4, a coach's tactics and set-piece takers with save version 40 (`docs/s1e4-plan.md`, "Result"; register S1E-4, PH-5). Short tests of both: `docs/playtests.md`. Then UI-3, review of the pace, UI-4 to UI-7.
   Working files `private-reference/ui-study-20261228/`; on the VM the own folder `C:\games\ui_capture` with the tasks `ui_capture`, `ui_key`, `ui_export` (captures: convert, never replay). Joint points with the match engine: slice D4 (needs S1E-4) and slice E3 (removes PH-1).
 - **MD1 closed on 28 December 2026** (`docs/md1-plan.md`, "Closing"; tests `docs/playtests.md`): the interface between career and match and its integration are accepted, not the fidelity of a simulated match. A match day goes through `Career::play_match` (`ml/played_match.h`, `match/stand_in.h`) and back; `match`, `next`, `view` show it. Tracked: the stand-in (PH-1), two fidelity defects of simulated careers that **must be in the next migration of the references** (S1b-M2, S1b-M3; list at the end of register section 4), static against runtime (RV-6, RV-7), how true players feel (ME-P1). Test folders `private-reference/playtest/md1`, `md1-view`, `md1-view-fixed` stay as they are.
   After every merge: `src/tools/light_checks.sh <tree>`; the full pass again unless `src/tools/same_inputs.py compare` proves all inputs identical.
@@ -117,8 +117,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 8. Last clean verification (sessions 148, 149 and the match-engine session)
 
-- **UI-1, chain s156a on 970e5b53 (branch `ui-1`, 2026-12-28, session 149, after session 148):** ctest 225/225, 0 skipped; all ten careers SAME as ag10, fd11, ia2ag10 and mp5, every reload equal. The input check reported one file, a save sample added while the pass ran; without it all inputs are identical (`docs/verification-log.tsv`).
+- **UI-1 with S1E-4, chain s157b on 39152321 (branch `s1e4`, 2026-12-29, session 149, after session 148):** ctest 225/225, 0 skipped; all ten careers SAME as ag10, fd11, ia2ag10 and mp5, every reload equal, inputs unchanged. The first try, s157a, failed two tests (own omissions, repaired).
 - **MD1 joined with master and the test view, chain s155a on 15203987 (branch `md1-view`, 2026-12-28, session 149, after session 148):** ctest 224/224, 0 skipped; all ten careers SAME as ag10, fd11, ia2ag10, mp5, every reload equal, inputs unchanged. Merged into master as 4cebcd50: inputs identical by hashes, light checks green (78 of 78). Later commits: documents only.
 - **master 56d3c9c5 (slice B merged), whole pass me8 (2026-12-28, beside session 148 and session 149):** all ten careers SAME as ag10, fd11, ia2ag10 and mp4, inputs unchanged; ctest 218/218, 0 skipped. Later commits change documents only.
-- **S2 package G, chain s152a on cb62bf85 (2026-12-27, session 149, after session 148):** ctest 213/213, 0 skipped; all ten careers SAME as ag10, fd11, ia2ag10 and mp4, every reload equal, 0 missing competitions, inputs unchanged. What was merged differs from that commit in documents only (compared by hashes, `same_inputs.py`).
 - Whole pass: `same_inputs.py record <gate125> <remediation>/<tag>.before.json`, then `full_pass.sh <tag> <ag> <fd> <ia2ag> <mp>` in `private-reference/remediation` (about 30 minutes alone; copy `db/functions.sqlite` into `gate125` first).

@@ -117,8 +117,8 @@ struct MoveNeighbour {
   int32_t work = 0;             // what his decision has him do
   int32_t action = 0;           // kind
   int32_t clip = 0;             // that his action plays (probable)
-  float action_value = 0;       // +200 of his action; meaning not established
-  float action_way = 0;         // +292 of it, a direction
+  float head = 0;               // how high it is, metres
+  float action_way = 0;         // the direction his action takes him
   float asked_way = 0;          // +284 of it: the way he is asked to go with the ball
   bool action_counts = true;    // his action is of a kind that others move around
   uint8_t physical = 0;         // ability 40 (name probable)
@@ -128,7 +128,7 @@ struct MoveNeighbour {
   std::optional<int32_t> kicks_in;  // of a kick he is in: match frames until its touch, less one
   bool before_touch = false;    // his clip has not come to its touch of the ball yet
   uint8_t ball_use = 13;        // +60 of his action: 0 a touch is to come, 13 none (probable)
-  float hand_to_belly = 100.0f; // metres from the nearer of his hands (joints 14 and 18) to the belly (7) of the player who looks
+  float hand_to_belly = 100.0f; // metres over the ground from the nearer of his hands (joints 14 and 18) to the belly (7) of the player who looks
 
   static constexpr float kStandingKmh = 2.5f;
   // The step others expect of him: of somebody who stands, a small one the way he faces. 0x140A6C6D0

@@ -30,7 +30,7 @@ RECORD = sum(MATCH.values()) + 2 * sum(HIS.values())
 PLAYER = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_player.raw'), 'rb').read()
 LIMITS, TACKLE = PLAYER[77104:77184], PLAYER[81120:81296]   # contact.o, tackle.o
 DUEL = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_team.raw'), 'rb').read()[2384:2608]   # pairAnime.o
-OUT = struct.Struct('<3f6i8f')   # as match_port's contact_follow writes it, for each of the two
+OUT = struct.Struct('<3f6i35f2i')   # as match_port's contact_follow writes it, for each of the two
 
 
 def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cases: str) -> None:
@@ -131,13 +131,14 @@ def compare(library: str, path: str, *options: str) -> None:
     print('players', *both, 'from', start)
     for n, f in enumerate(run[1:]):
         for k, who in enumerate((1, 2)):
-            x, z, facing, action, step, clip, mirrored, pushed, other, depth, sx, sz, cx, cy, cz, seconds, speed = OUT.unpack_from(memory[4], (2 * n + k) * OUT.size)
+            x, z, facing, action, step, clip, mirrored, pushed, other, depth, sx, sz, cx, cy, cz, seconds, speed, *hands, arm, arm_clip = OUT.unpack_from(memory[4], (2 * n + k) * OUT.size)
             his, record = f[who]['object'], f[who]['contact']
             at, trunk, shift = place(f, who), struct.unpack_from('<3f', f[who]['trunk']), struct.unpack_from('<3f', record, 60)
+            off = [100 * math.dist([a - b for a, b in zip(hands[3 * h:3 * h + 3], (x, 0, z))], [a - b for a, b in zip(struct.unpack_from('<3f', his, joint), (at[0], 0, at[2]))]) for h, joint in enumerate((2932, 2944, 2968, 2956, 2872, 2884, 2896, 2908, 2920))]   # beside the difference of the place
             theirs = (his[2761], number(his, 9308, 'b'), number(his, 2784, 'h'), his[9330])
             if n % int(choice.get('lines', 1)) == 0 or theirs[0] != action:
                 print(f'{n:4d} p{both[k]:<2d} off {100 * math.dist((x, z), (at[0], at[2])):6.1f} cm {abs((facing - number(his, 32, "f") + 180) % 360 - 180):6.1f} deg trunk {100 * math.dist((cx, cy, cz), trunk):5.1f} | original {theirs[0]:2d}/{theirs[1]} {theirs[2]:4d}{"m" * theirs[3]:1s}'
-                      f' contact {record[81]} {number(record, 0, "h") if record[81] else -1:3d} {number(record, 44, "f") if record[81] else 0:.3f} {100 * shift[0] * record[81]:5.1f} {100 * shift[2] * record[81]:5.1f} | port {action:2d}/{step} {clip:4d}{"m" * mirrored:1s} contact {pushed} {other if pushed else -1:3d} {depth * pushed:.3f} {100 * sx * pushed:5.1f} {100 * sz * pushed:5.1f}' + (f' | faces {number(his, 32, "f"):.2f} port {facing:.2f}, at {at[0]:.4f} {at[2]:.4f} port {x:.4f} {z:.4f}, clip {next((number(his, 860 + 20 * row, "f") for row in range(min(number(his, 1056), 10)) if number(his, 852 + 20 * row) == theirs[2]), 0):.4f} s at {number(his, 9320, "f"):.4f} port {seconds:.4f} at {speed:.4f}' if more else ''))
+                      f' contact {record[81]} {number(record, 0, "h") if record[81] else -1:3d} {number(record, 44, "f") if record[81] else 0:.3f} {100 * shift[0] * record[81]:5.1f} {100 * shift[2] * record[81]:5.1f} | port {action:2d}/{step} {clip:4d}{"m" * mirrored:1s} contact {pushed} {other if pushed else -1:3d} {depth * pushed:.3f} {100 * sx * pushed:5.1f} {100 * sz * pushed:5.1f} | arm {his[10215]:2d} {number(his, 10212, "h"):4d} port {arm:2d} {arm_clip:4d} feet off {off[7]:.1f} {off[8]:.1f} belly, chest, head {off[4]:.1f} {off[2]:.1f} {off[3]:.1f} hands off {off[0]:5.1f} {off[1]:5.1f}' + (f' | faces {number(his, 32, "f"):.2f} port {facing:.2f}, at {at[0]:.4f} {at[2]:.4f} port {x:.4f} {z:.4f}, clip {next((number(his, 860 + 20 * row, "f") for row in range(min(number(his, 1056), 10)) if number(his, 852 + 20 * row) == theirs[2]), 0):.4f} s at {number(his, 9320, "f"):.4f} port {seconds:.4f} at {speed:.4f}' if more else ''))
 
 
 if __name__ == '__main__':

@@ -18,7 +18,7 @@ using Mix = std::array<Weighted, 2>;
 
 constexpr float kLookFade = 0.1f;         // seconds
 constexpr float kMostTurn = 112.5f, kTurnStep = 3.0f;  // degrees; the second in a frame, whatever the rate
-constexpr float kWaistPart = 0.3f;
+constexpr float kWaistPart = 0.3f, kChestPart = 0.25f, kCollarPart = -0.4f;
 
 template <typename Change>
 Stance changed(const Stance& a, const Stance& b, const Change& change) {
@@ -33,13 +33,13 @@ BodyStep operator+(const BodyStep& a, const BodyStep& b) {
   const auto sum = [](const anim::Rotation& p, const anim::Rotation& q) { return anim::Rotation{p.x + q.x, p.y + q.y, p.z + q.z, p.w + q.w}; };
   return {a.side + b.side, a.ahead + b.ahead, a.turn + b.turn,
           a.stance + b.stance,
-          {anim::sum(a.spine.hips_at, b.spine.hips_at), sum(a.spine.hips, b.spine.hips), sum(a.spine.belly, b.spine.belly)}};
+          {anim::sum(a.spine.hips_at, b.spine.hips_at), sum(a.spine.hips, b.spine.hips), sum(a.spine.belly, b.spine.belly), sum(a.spine.chest, b.spine.chest)}};
 }
 BodyStep operator*(float f, const BodyStep& s) {
   const auto part = [f](const anim::Rotation& r) { return anim::Rotation{f * r.x, f * r.y, f * r.z, f * r.w}; };
   const anim::Point& at = s.spine.hips_at;
   return {f * s.side, f * s.ahead, f * s.turn, f * s.stance,
-          {{f * at.x, f * at.y, f * at.z}, part(s.spine.hips), part(s.spine.belly)}};
+          {{f * at.x, f * at.y, f * at.z}, part(s.spine.hips), part(s.spine.belly), part(s.spine.chest)}};
 }
 BodyStep mixed(const BodyStep& old, const BodyStep& fresh, float share) { return old + share * (fresh + -1.0f * old); }
 
@@ -71,10 +71,11 @@ Stance stance_of(const anim::Stance& s, bool mirrored) {
           place(mirrored ? s.right_hand : s.left_hand), place(mirrored ? s.left_hand : s.right_hand)};
 }
 
+anim::Rotation other_side(const anim::Rotation& r) { return {r.x, -r.y, -r.z, r.w}; }
+
 anim::Spine spine_of(const anim::Spine& s, bool mirrored) {
   if (!mirrored) return s;
-  const auto other_side = [](const anim::Rotation& r) { return anim::Rotation{r.x, -r.y, -r.z, r.w}; };
-  return {{-s.hips_at.x, s.hips_at.y, s.hips_at.z}, other_side(s.hips), other_side(s.belly)};
+  return {{-s.hips_at.x, s.hips_at.y, s.hips_at.z}, other_side(s.hips), other_side(s.belly), other_side(s.chest)};
 }
 
 // How a clip moves its root between two times, `to` perhaps beyond its end; there it begins again.
@@ -160,7 +161,7 @@ anim::Rotation around(float x, float y, float z, float degrees) {
 }
 
 // HumanLookAtIk of the waist, 0x141B2AE20: he follows a place with his upper body, faster when it is far off, and the waist takes a part of the turn. `to`: the
-// place seen from his own and his facing. The other parts turn chest, shoulders and pelvis, which no rule reads.
+// place seen from his own and his facing. The chest takes a part more, the collars turn back; a part for pelvis and legs is not ported.
 void turn_to_see(PlayerBody::Look& look, anim::Spine& spine, const anim::Skeleton& skeleton, const Vec3& to, bool on, float rate) {
   if (on && look.share <= 0) look.turn = 0;
   const float change = 1.0f / (kLookFade * rate);
@@ -170,6 +171,76 @@ void turn_to_see(PlayerBody::Look& look, anim::Spine& spine, const anim::Skeleto
   const float eagerness = std::clamp(square(off / 90.0f), 0.5f, 1.0f);
   look.turn += std::clamp(eagerness * off * 0.1f, -kTurnStep, kTurnStep);
   spine.belly = anim::after(around(0, 1, 0, kWaistPart * look.turn * look.share), spine.belly);
+  spine.chest = anim::after(around(0, 1, 0, kChestPart * look.turn * look.share), spine.chest);
+}
+
+Vec3 turned(const anim::Rotation& r, const Vec3& p) {
+  const anim::Point q = anim::turned(r, {p.x, p.y, p.z});
+  return {q.x, q.y, q.z};
+}
+
+// A hand seen from the chest when the collar turns with the look; `collar`: its place there.
+Vec3 with_collar(const PlayerBody& body, const Vec3& hand, const Vec3& collar) {
+  return collar + turned(around(0, 1, 0, kCollarPart * body.look.turn * body.look.share), hand - collar);
+}
+
+anim::Rotation mixed(const anim::Rotation& a, const anim::Rotation& b, float share) {
+  const float q = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w < 0 ? -share : share, p = 1.0f - share;
+  return {p * a.x + q * b.x, p * a.y + q * b.y, p * a.z + q * b.z, p * a.w + q * b.w};
+}
+
+struct Collars { Vec3 left, right; };
+Collars collars(const Performer& performer) {
+  const auto at = [&](size_t bone) { return performer.body * Vec3{performer.animation.skeleton[bone].at.x, performer.animation.skeleton[bone].at.y, performer.animation.skeleton[bone].at.z}; };
+  return {at(anim::kLeftCollar), at(anim::kRightCollar)};
+}
+
+// Chest, head and hands follow the belly that lean and look have turned; `before`: as the clips have them.
+void carry_upper_body(PlayerBody& body, const anim::Spine& before, const anim::Spine& after, const Performer& performer) {
+  Stance& s = body.stance;
+  const anim::Rotation old = anim::inverse(anim::chest_way(before)), now = anim::chest_way(after);
+  const Vec3 chest = s.belly + turned(anim::belly_way(after), turned(anim::inverse(anim::belly_way(before)), s.chest - s.belly));
+  const auto [left, right] = collars(performer);
+  s.head = chest + turned(now, turned(old, s.head - s.chest));
+  s.left_hand = chest + turned(now, with_collar(body, turned(old, s.left_hand - s.chest), left));
+  s.right_hand = chest + turned(now, with_collar(body, turned(old, s.right_hand - s.chest), right));
+  s.chest = chest;
+}
+
+// Lays the clip of his arms over the others.
+void play_arms(PlayerBody::Arms& arms, BodyStep& way, const Performer& performer) {
+  if (arms.clip < 0) return;
+  const anim::Skeleton& skeleton = performer.animation.skeleton;
+  anim::UpperBody clip = performer.animation.clips.at(static_cast<size_t>(arms.clip)).upper_body_at(arms.time * anim::kFramesPerSecond, skeleton);
+  if (arms.mirrored) {
+    std::swap(clip.left_hand, clip.right_hand);
+    for (anim::Point* p : {&clip.head, &clip.left_hand, &clip.right_hand}) p->x = -p->x;
+    clip.belly = other_side(clip.belly), clip.chest = other_side(clip.chest);
+  }
+  const auto& masks = performer.animation.masks;
+  const anim::Mask& mask = arms.one_arm == 0 ? masks.both_arms : arms.mirrored ? masks.left_arm : masks.right_arm;
+  Stance& s = way.stance;
+  const anim::Rotation old = anim::inverse(anim::chest_way(way.spine));
+  way.spine.belly = mixed(way.spine.belly, clip.belly, mask.belly() * arms.share);
+  way.spine.chest = mixed(way.spine.chest, clip.chest, mask.chest() * arms.share);
+  const anim::Rotation now = anim::chest_way(way.spine);
+  const anim::Point& at = skeleton[anim::kChest].at;
+  const Vec3 chest = s.belly + turned(anim::belly_way(way.spine), Vec3{at.x, at.y, at.z});
+  // shortcut: on an arc around the joint it hangs on, where the original mixes the turn of each bone; up to 5 cm off while a clip comes or goes. Matters if a
+  // rule needs a hand more exactly.
+  const auto lay = [&](Vec3& joint, const anim::Point& to, float weight, size_t root) {
+    const anim::Point& on = skeleton[root].at;
+    const Vec3 pivot{on.x, on.y, on.z}, here = turned(old, joint - s.chest) - pivot, there = Vec3{to.x, to.y, to.z} - pivot;
+    const float share = weight * arms.share, from = length(here), goal = length(there);
+    const float angle = std::acos(std::clamp((here.x * there.x + here.y * there.y + here.z * there.z) / (from * goal), -1.0f, 1.0f)), side = std::sin(angle);
+    const bool near = side < 1e-3f;
+    const float p = near ? 1.0f - share : std::sin((1.0f - share) * angle) / side, q = near ? share : std::sin(share * angle) / side;
+    joint = chest + turned(now, pivot + (from + share * (goal - from)) * (p / from * here + q / goal * there));
+  };
+  lay(s.head, clip.head, mask.neck(), anim::kChest + 1), lay(s.left_hand, clip.left_hand, mask.left_arm(), anim::kLeftCollar), lay(s.right_hand, clip.right_hand, mask.right_arm(), anim::kRightCollar);
+  s.chest = chest;
+  arms.time += 1.0f / performer.rate, arms.share = std::min(arms.share + arms.change / performer.rate, 1.0f);
+  if (arms.share <= 0) arms = {};
 }
 
 }  // namespace
@@ -268,7 +339,8 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   if (asked.clip_speed) body.now.speed = *asked.clip_speed;
   if (asked.clip) start_clip(body, *asked.clip, motion.memory.pace, performer);
 
-  const BodyStep way = play_clips(body, motion.memory.pace, performer);
+  BodyStep way = play_clips(body, motion.memory.pace, performer);
+  play_arms(body.arms, way, performer);
   const float facing = motion.facing / kDegrees, c = std::cos(facing), s = std::sin(facing);
   const float size = std::clamp(performer.body, 0.9167f, 1.0833f);
   const Vec3 clips = glide(body.glide, {size * (way.side * c + way.ahead * s), 0, size * (way.ahead * c - way.side * s)}, performer.rate);
@@ -291,9 +363,17 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   spine.belly = anim::after(around(0, 0, 1, motion.lean[1]), spine.belly);  // HumanSlantIk, 0x141B29550; the other angle leans pelvis and legs
   if (asked.turns_to_see) body.look.at = *asked.turns_to_see;
   turn_to_see(body.look, spine, performer.animation.skeleton, 1.0f / size * math::turned(body.look.at - motion.position, -motion.facing), asked.turns_to_see.has_value(), performer.rate);
+  carry_upper_body(body, way.spine, spine, performer);
   body.capsule = trunk_at(anim::belly_of(spine, performer.animation.skeleton), performer.body, motion.position, motion.facing);
   motion.body_facing = body.trunk;
   body.trunk = math::wrapped_degrees(motion.facing + anim::trunk_way(spine));
+}
+
+void start_arms(PlayerBody& body, int32_t clip, bool mirrored, bool one_arm, float fade, float rate) { body.arms = {clip, mirrored, one_arm, 1.0f / rate, 1.0f / (fade * rate), 1.0f / fade}; }
+
+void end_arms(PlayerBody& body, float fade, float rate) {
+  body.arms.change = -body.arms.share / fade;
+  body.arms.share += body.arms.change / rate;
 }
 
 float length_in_seconds(const PlayerBody& body, const Performer& performer) { return body.now.clip < 0 ? 0 : seconds(performer.animation.clips.at(static_cast<size_t>(body.now.clip))); }

@@ -67,6 +67,21 @@ int main() {
   const a::DribbleClips d(dribbles);
   CHECK(d.group(0, 0, false, 0).size() == 1 && d.group(0, 0, false, 1).size() == 1 && d.group(0, 0, true, 1).empty() && d.group(13, 0, false, 0).empty());  // the last record is not counted
 
+  // A rig file with one mask: parts at 12, way to the masks at 28; a mask is a hash, its name and one share per part.
+  Buf rig(32 + 12 + 16 + 15 * 4);
+  put(rig, 12, 15), put(rig, 28, 32), put(rig, 32, 15), put(rig, 36, 1), put(rig, 40, 12);
+  std::memcpy(&rig[48], "UBody", 5);
+  for (size_t part = 0; part < 15; ++part) put(rig, 60 + 4 * part, std::bit_cast<uint32_t>(float(part) / 8));
+  const a::Mask mask = a::read_mask(rig, "UBody");
+  for (size_t part = 0; part < 15; ++part) CHECK(mask.parts[part] == float(part) / 8);
+  const auto no_mask = [](const Buf& b, std::string_view name) {
+    try { a::read_mask(b, name); } catch (const a::Error&) { return true; }
+    return false;
+  };
+  CHECK(no_mask(rig, "UBod") && no_mask(rig, "UBodyLArm") && no_mask(Buf(rig.begin(), rig.end() - 1), "UBody"));
+  put(rig, 12, 14);
+  CHECK(no_mask(rig, "UBody"));
+
   CHECK(pes::strcode32("run_2_0") == 1914981404u && pes::strcode32("kick_long_4_0_inside_y0_000_punch") == 1649381241u);
   std::printf("anim: %d failures\n", failures);
   return failures != 0;

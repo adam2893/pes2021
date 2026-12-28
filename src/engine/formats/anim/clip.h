@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <span>
 #include <stdexcept>
+#include <string_view>
 #include <vector>
 
 #include "formats/anim/rotation.h"
@@ -34,7 +35,7 @@ inline constexpr int kFramesPerSecond = 30;
 
 // The bones in the order of the file: hips, pelvis, three of the left and three of the right leg, belly, chest, neck, head, four of the left and four of the
 // right arm (collar, upper arm, forearm, hand).
-inline constexpr size_t kBones = 20;
+inline constexpr size_t kBones = 20, kBelly = 8, kChest = 9, kLeftCollar = 12, kRightCollar = 16;
 struct Bone {
   int on = -1;  // the bone it hangs on, always an earlier one
   Point at;     // its place there, metres
@@ -44,7 +45,26 @@ using Skeleton = std::array<Bone, kBones>;
 // The bones that decide where the trunk points. The rotations are each against the bone before, with w >= 0, so that clips can be mixed part by part.
 struct Spine {
   Point hips_at;
-  Rotation hips, belly;
+  Rotation hips, belly, chest;
+};
+Rotation belly_way(const Spine& spine);  // how belly and chest are turned, seen from the root
+Rotation chest_way(const Spine& spine);
+
+// What a clip that plays above the hips alone gives: head and hands seen from the chest, belly and chest each against the bone before.
+struct UpperBody {
+  Point head, left_hand, right_hand;
+  Rotation belly, chest;
+};
+
+// Parts of the body a clip is laid over: how much of it shows on each of the 15 parts of the rig (body_skel.frig). 0 to 2: root and hips, 3 to 6: legs and feet,
+// then belly, chest, neck, head, left arm and hand, right arm and hand.
+struct Mask {
+  std::array<float, 15> parts{};
+  float belly() const { return parts[7]; }
+  float chest() const { return parts[8]; }
+  float neck() const { return parts[9]; }
+  float left_arm() const { return parts[11]; }
+  float right_arm() const { return parts[13]; }
 };
 
 // Places seen from the root, metres for a body of normal size; x to the side, y up, z ahead.
@@ -77,6 +97,7 @@ struct Clip {
   Point way_at(float frame) const;
   float turn_at(float frame) const;  // around the vertical, degrees, -180 to 180
   Stance stance_at(float frame, const Skeleton& skeleton) const;
+  UpperBody upper_body_at(float frame, const Skeleton& skeleton) const;
 
  private:
   static std::array<Track<Rotation>, kBones> resting() {
@@ -88,6 +109,9 @@ struct Clip {
 
 // Clips in the order of their data. Throws Error on anything out of range.
 std::vector<Clip> read_clips(std::span<const uint8_t> archive);
+// A mask of the rig by its name. The rig: +12 u32 parts, +28 u32 way to the masks; there u32 parts, u32 masks, then a u32 way to each, counted from there. A mask:
+// u32 key of the name, 12 characters of the name, a float for each part.
+Mask read_mask(std::span<const uint8_t> rig, std::string_view name);
 Skeleton read_skeleton(std::span<const uint8_t> file);
 
 }  // namespace pes::anim

@@ -1073,7 +1073,7 @@ void run_reach(Blocks b) {
   for (size_t at = 0; at < b[1].size; at += 8) {
     const Collider own = next_collider(in), other = next_collider(in);
     Reach r{.hands = {in.next<Vec3>(), in.next<Vec3>()}};
-    r.tackles = in.next<int32_t>() != 0, r.pulls = in.next<int32_t>() != 0, r.nimble = in.next<int32_t>() != 0, r.with_ball_since = in.next<int32_t>(), r.own_speed = in.next<float>();
+    r.tackles = in.next<int32_t>() != 0, r.pulls = in.next<int32_t>() != 0, r.nimble = in.next<int32_t>() != 0, r.since_stagger = in.next<int32_t>(), r.own_speed = in.next<float>();
     for (Vec3* v : {&r.foot_3, &r.foot_6, &r.belly, &r.chest, &r.head, &r.step, &r.ball_next, &r.ball_later}) *v = in.next<Vec3>();
     const Upset upset = reached_by(own, other, r, in.next<float>());
     int32_t kind = upset.kind == Upset::Kind::kNone ? 0 : upset.kind == Upset::Kind::kStagger ? 88 : 89, cause = upset.cause;

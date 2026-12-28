@@ -5,6 +5,7 @@
 #include <bit>
 #include <cmath>
 #include <numbers>
+#include <string>
 
 #include "formats/anim/bytes.h"
 
@@ -15,7 +16,7 @@ constexpr float kUnitsPerMetre = 128.0f;
 constexpr size_t kMotion = 0x90;
 constexpr int kTurnChannel = 0, kWayChannel = 1, kHipsChannel = 3;  // the same in every clip of the game (body_skel.frig)
 constexpr std::array<int, kBones> kBoneChannels{2, 4, 6, 7, -1, 10, 11, -1, 13, 14, 15, -1, 17, 19, 20, -1, 22, 24, 25, -1};
-constexpr size_t kHips = 0, kLeftFoot = 4, kRightFoot = 7, kBelly = 8, kHead = 11, kLeftHand = 15, kRightHand = 19;
+constexpr size_t kHips = 0, kLeftFoot = 4, kRightFoot = 7, kHead = 11, kLeftHand = 15, kRightHand = 19;
 constexpr Point kTrunkForward{0, -0.083f, 0.997f};  // of the waist joint at rest, from recorded joints
 
 float half(uint16_t h) {
@@ -115,6 +116,14 @@ Point point_at(const Track<Point>& track, float frame) {
   return {mix(a.x, b.x, share), mix(a.y, b.y, share), mix(a.z, b.z, share)};
 }
 
+// Of the two ways to write it the one with w >= 0.
+Rotation one_way(const Rotation& r) { return r.w < 0 ? Rotation{-r.x, -r.y, -r.z, -r.w} : r; }
+
+Rotation of_length_one(const Rotation& r) {
+  const float length = std::sqrt(r.x * r.x + r.y * r.y + r.z * r.z + r.w * r.w);
+  return {r.x / length, r.y / length, r.z / length, r.w / length};
+}
+
 float way_of(const Point& p) { return std::atan2(p.x, p.z) * 180 / std::numbers::pi_v<float>; }
 
 }  // namespace
@@ -140,13 +149,22 @@ Stance Clip::stance_at(float frame, const Skeleton& skeleton) const {
     const size_t on = static_cast<size_t>(bone.on);
     ways[i] = after(ways[on], own), places[i] = sum(places[on], turned(ways[on], bone.at));
   }
-  const auto own = [&](size_t bone) {
-    const Rotation r = rotation_at(bones[bone], frame);
-    return r.w < 0 ? Rotation{-r.x, -r.y, -r.z, -r.w} : r;
-  };
+  const auto own = [&](size_t bone) { return one_way(rotation_at(bones[bone], frame)); };
   return {places[kLeftFoot], places[kRightFoot], places[kHead], places[kHips + 1], places[kBelly], places[kBelly + 1], places[kLeftFoot - 1], places[kRightFoot - 1],
-          places[kLeftHand], places[kRightHand], {places[kHips], own(kHips), own(kBelly)}};
+          places[kLeftHand], places[kRightHand], {places[kHips], own(kHips), own(kBelly), own(kChest)}};
 }
+
+UpperBody Clip::upper_body_at(float frame, const Skeleton& skeleton) const {
+  const auto from_chest = [&](size_t bone) {   // along the bones that hang on it
+    Point at;
+    for (; bone != kChest; bone = static_cast<size_t>(skeleton[bone].on)) at = sum(skeleton[bone].at, turned(kBoneChannels[bone] < 0 ? Rotation{} : rotation_at(bones[bone], frame), at));
+    return at;
+  };
+  return {from_chest(kHead), from_chest(kLeftHand), from_chest(kRightHand), one_way(rotation_at(bones[kBelly], frame)), one_way(rotation_at(bones[kChest], frame))};
+}
+
+Rotation belly_way(const Spine& spine) { return of_length_one(after(spine.hips, spine.belly)); }
+Rotation chest_way(const Spine& spine) { return of_length_one(after(after(spine.hips, spine.belly), spine.chest)); }
 
 Joint belly_of(const Spine& spine, const Skeleton& skeleton) {
   const Point chest = skeleton[kBelly + 1].at;
@@ -194,6 +212,23 @@ std::vector<Clip> read_clips(std::span<const uint8_t> archive) {
   return clips;
 }
 
+Mask read_mask(std::span<const uint8_t> rig, std::string_view name) {
+  Mask mask;
+  const size_t masks = u32(rig, 28);
+  if (u32(rig, 12) != mask.parts.size() || u32(rig, masks) != mask.parts.size()) throw Error("rig: another number of parts");
+  const uint32_t count = u32(rig, masks + 4);
+  if (count > 256) throw Error("rig: too many masks");
+  for (uint32_t i = 0; i < count; ++i) {
+    const size_t at = masks + u32(rig, masks + 8 + 4 * i);
+    std::string its;
+    for (size_t c = 0; c < 12 && u8(rig, at + 4 + c) != 0; ++c) its += static_cast<char>(u8(rig, at + 4 + c));
+    if (its != name) continue;
+    for (size_t part = 0; part < mask.parts.size(); ++part) mask.parts[part] = std::bit_cast<float>(u32(rig, at + 16 + 4 * part));
+    return mask;
+  }
+  throw Error("rig: no mask " + std::string(name));
+}
+
 Skeleton read_skeleton(std::span<const uint8_t> file) {
   if (u32(file, 4) < kBones) throw Error("skeleton: too few bones");
   const auto number = [&](size_t at) { return std::bit_cast<float>(u32(file, at)); };
@@ -203,7 +238,11 @@ Skeleton read_skeleton(std::span<const uint8_t> file) {
     skeleton[i] = {static_cast<int>(u32(file, at + 8)), {number(at + 12), number(at + 16), number(at + 20)}};
     if (skeleton[i].on >= static_cast<int>(i)) throw Error("skeleton: a bone before the one it hangs on");
   }
-  if (skeleton[kBelly].on != static_cast<int>(kHips)) throw Error("skeleton: the trunk hangs on other bones");
+  if (skeleton[kBelly].on != static_cast<int>(kHips) || skeleton[kChest].on != static_cast<int>(kBelly)) throw Error("skeleton: the trunk hangs on other bones");
+  for (size_t bone : {kHead, kLeftHand, kRightHand}) {
+    while (bone > kChest) bone = static_cast<size_t>(std::max(skeleton[bone].on, 0));
+    if (bone != kChest) throw Error("skeleton: head or arms do not hang on the chest");
+  }
   return skeleton;
 }
 

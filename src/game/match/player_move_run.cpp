@@ -91,7 +91,7 @@ anim::Choice MoveRules::quick_start_clip(bool swapped, bool low) {
 anim::Choice MoveRules::around_a_neighbour(int32_t row, int32_t column, anim::Choice clip) const {
   if (s.player > 21 || !one_of(column, {0, 2, 4, 13, 15, 17}) || !(one_of(row, {1389, 1390, 1393}) || (row >= 1375 && row <= 1380)) || s.opponents[0].player > 21) return clip;
   const MoveNeighbour& other = s.players[static_cast<size_t>(s.opponents[0].player)];
-  if (other.action == 17 || other.action_value <= 0.7f || !other.action_counts) return clip;
+  if (other.action == 17 || other.head <= 0.7f || !other.action_counts) return clip;
   const float away = level(p.position, other.position);
   const Vec3 from = from_body(other.position);
   if (!(from.z > 0.0f) || std::fabs(turn_between(to_target, other.action_way)) >= 67.5f || other.kmh >= 16.0f) return clip;

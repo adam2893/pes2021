@@ -77,8 +77,9 @@ Collision PlayerContacts::collision(size_t player) const {
 Reach PlayerContacts::reach(size_t player, size_t other) const {
   const Stance &own = state_.bodies[player].stance, &his = state_.bodies[other].stance;
   const BallPath& ball = state_.ball_path.published;
-  // Not filled in: what a tackle or a hold needs, for which there are no actions yet.
-  return {.hands = {joint(other, his.left_hand), joint(other, his.right_hand)}, .own_speed = kmh_from(length(step(player)), match_.rate),
+  // shortcut: whether he goes for the ball is told by his action; for a team steered with little help the original asks a mark of his order (+308), not known here.
+  return {.hands = {joint(other, his.left_hand), joint(other, his.right_hand)}, .tackles = state_.actions[other].kind == kTackles, .pulls = reaches(state_.actions[other].arm.use),
+          .nimble = (traits_[player].kicking.skills >> 21 & 1) != 0, .since_stagger = state_.actions[player].since_stagger, .own_speed = kmh_from(length(step(player)), match_.rate),
           .foot_3 = joint(player, own.left_foot), .foot_6 = joint(player, own.right_foot), .belly = joint(player, own.belly), .chest = joint(player, own.chest),
           .head = joint(player, own.head), .step = step(player), .ball_next = ball.point(1).position, .ball_later = ball.point(frames_of(8, match_.rate) + 1).position};
 }
@@ -153,7 +154,7 @@ ContactStance PlayerContacts::stance(const MatchState& state, size_t player) con
   const BallControl& ball = state.control;
   return {.action = action.kind, .frame = c.frame, .last_touch = c.last_touch, .jumps_from = c.jumps_from, .lands = c.lands, .since_tackle = action.since_tackle, .since_ball_touched = match_.frame - ball.touch_frame,
           .play = match_.phase, .touched_last = ball.touch_player == static_cast<int32_t>(player), .only_feint = action.kick.step == KickStep::broken_off, .owns_ball = c.owns_ball,
-          .stands_tackle = action.kind == kTackles && action.tackle.kind == 2};
+          .stands_tackle = action.kind == kTackles && action.tackle.kind == 2, .takes_room = reaches(action.arm.use)};
 }
 
 BodyInContact PlayerContacts::body(size_t player) const {

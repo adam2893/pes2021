@@ -44,7 +44,7 @@ bool pulled_back(const Collider& own, const Reach& r, float turn, float rate) {
   const auto frames = static_cast<float>(frames_of(8, rate) + 1);
   const Vec3 later{r.step.x * frames + own.place.x, 0, r.step.z * frames + own.place.z};
   if (!(flat(own.place, r.ball_next) > 0.8f) || !(flat(later, r.ball_later) > 0.7f)) return false;
-  if (r.with_ball_since <= frames_of(10, rate) || own.frame <= own.touch + 1 || !(turn < 45.0f)) return false;
+  if (r.since_stagger <= frames_of(10, rate) || own.frame <= own.touch + 1 || !(turn < 45.0f)) return false;
   if (!(std::fabs(math::turned(r.ball_next - own.place, -1.0f * own.facing).x) < 0.7f)) return false;
   if (!(far(r.foot_6, r.ball_next) > 0.35f) || !(far(r.foot_3, r.ball_next) > 0.35f)) return false;
   const float limit = weakness(own.strength) * 0.2f + 0.3f;

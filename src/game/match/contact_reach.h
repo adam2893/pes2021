@@ -28,7 +28,7 @@ struct Reach {
   bool tackles = false;                                // the opponent does
   bool pulls = false;                                  // the opponent; mark 28
   bool nimble = false;                                 // own skill 21 (probable): a hand counts from further away
-  int32_t with_ball_since = 0;                         // frames
+  int32_t since_stagger = 255;                         // own: PlayerAction::since_stagger
   float own_speed = 0;                                 // km/h
   Vec3 foot_3, foot_6, belly, chest, head;        // own joints 3, 6, 7, 8 and 10
   Vec3 step;                                           // own, metres in this frame

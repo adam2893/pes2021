@@ -122,7 +122,7 @@ Given::Given(Blocks b) {
   s.heads_for = f.next<Vec3>(), s.recent_step = f.next<Vec3>(), s.left_foot = f.next<Vec3>(), s.right_foot = f.next<Vec3>(), s.head = f.next<Vec3>();
   for (MoveNeighbour& n : s.players) {
     n.position = f.next<Vec3>(), n.step = f.next<Vec3>(), n.facing = number(), n.way = number(), n.kmh = number(), n.work = whole(), n.action = whole(), n.clip = whole();
-    n.action_value = number(), n.action_way = number(), n.action_counts = flag(), n.physical = static_cast<uint8_t>(whole()), n.holds_up = flag();
+    n.head = number(), n.action_way = number(), n.action_counts = flag(), n.physical = static_cast<uint8_t>(whole()), n.holds_up = flag();
   }
   for (MoveOpponent& n : s.opponents) n.player = whole(), n.distance_squared = number(), n.way = number(), n.down = flag();
   s.contact.player = whole(), s.contact.push = f.next<Vec3>(), s.contact.pushes = flag();
@@ -848,6 +848,9 @@ PlayerTraits taken_over(MatchState& state, size_t i, const Memory& object, const
   object.as<uint8_t>(10260, action.since_stagger), object.as<uint8_t>(10262, action.since_duel), object.as<uint8_t>(10263, action.since_tackle), object.as<uint8_t>(10265, action.since_ball_action);
   dribble_memory(own, object, action.dribble);
   body_in_play(object, animated, moves, body, data);
+  ArmReach& arm = action.arm;
+  object(10200, arm.seconds), object(10204, arm.until), object.as<int16_t>(10212, arm.clip), object.as<uint8_t>(10214, arm.mirrored), object.as<uint8_t>(10215, arm.use);
+  if (arm.clip >= 0) body.arms = {arm.clip, arm.mirrored, arm.use == ArmUse::idles, arm.seconds + 1.0f / rate, std::min((arm.seconds + 1.0f / rate) / 0.25f, 1.0f), 4.0f};   // one that ends is not taken over
   Stance& stance = body.stance;
   for (const auto& [at, joint] : {std::pair{2872, &stance.belly}, {2884, &stance.left_knee}, {2896, &stance.right_knee}, {2908, &stance.left_foot}, {2920, &stance.right_foot}, {2932, &stance.left_hand},
                                   {2944, &stance.right_hand}, {2956, &stance.head}, {2968, &stance.chest}}) {
@@ -1072,6 +1075,9 @@ void run_contact_follow(Blocks b) {
       out.put(a.kind == 16 || a.kind == 17 ? a.stagger.step : a.kind == kTackles ? a.tackle.step : a.kind == kDuel ? a.duel.step : a.kind == 4 ? static_cast<int32_t>(a.dribble.step) : static_cast<int32_t>(m.state)), out.put(m.clip), out.put(int32_t{m.mirrored});
       out.put(met.pushed), out.put(met.other), out.put(met.depth), out.put(met.shift.x), out.put(met.shift.z), out.put(state->bodies[i].capsule.middle);
       out.put(seconds_played(state->bodies[i], m.clip, {data, traits[i].runner.body, match.rate})), out.put(m.play_speed);
+      const Stance& stance = state->bodies[i].stance;
+      for (const Vec3& joint : {stance.left_hand, stance.right_hand, stance.chest, stance.head, stance.belly, stance.left_knee, stance.right_knee, stance.left_foot, stance.right_foot}) out.put(m.position + pes::math::turned(joint, m.facing));
+      out.put(static_cast<int32_t>(a.arm.use)), out.put(a.arm.clip);
     }
   }
 }

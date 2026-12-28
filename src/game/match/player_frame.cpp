@@ -85,8 +85,10 @@ void look_around(MoveSituation& s, const MatchState& state) {
     n.way = direction({}, n.expected_step(s.match.rate));
     n.action = state.actions[p].kind, n.work = state.actions[p].task, n.clip = motion.clip;
     n.ball_use = static_cast<uint8_t>(ball_use(state.actions[p]));
+    n.head = motion.position.y + state.bodies[p].stance.head.y, n.action_counts = n.action != 11 && n.action != 12;
+    n.asked_way = state.actions[p].dribble.asked_way, n.action_way = n.action == kDribbles ? state.actions[p].dribble.goal_way : motion.way;
     for (const Vec3& hand : {state.bodies[p].stance.left_hand, state.bodies[p].stance.right_hand})
-      n.hand_to_belly = std::min(n.hand_to_belly, length(motion.position + math::turned(hand, motion.facing) - belly));
+      n.hand_to_belly = std::min(n.hand_to_belly, level(motion.position + math::turned(hand, motion.facing), belly));
     if (const int32_t touch = touch_frame(state, p, s.animation, s.match.rate); touch != 0) {
       const int32_t left = touch - frames_played(state.bodies[p], state.motion[p].clip, {s.animation, 1.0f, s.match.rate});
       n.before_touch = left > 0;
@@ -337,12 +339,33 @@ void keep_ball(MatchState& state, const MoveSituation& s, const PlayerTraits& tr
   draw_next_foot(traits.with_ball.weak_foot_use, traits.with_ball.left_footed, state.random[static_cast<size_t>(s.player)]);
 }
 
+namespace {
+// 0x1406E6521: after his action, which has chosen the clip of this frame, and before that moves him; `before`: where he was then.
+void reach_for_opponent(MatchState& state, const PlayerOrder& order, MoveSituation& s, const PlayerMovement& before, const Vec3& last_step) {
+  const size_t i = static_cast<size_t>(s.player);
+  PlayerAction& action = state.actions[i];
+  PlayerBody& body = state.bodies[i];
+  const PlayerMovement& motion = state.motion[i];
+  tell_action(s, action);
+  const ArmStep step = reach_with_arm(action.arm,
+                                      {.around = s, .place = before.position, .step = last_step, .facing = before.facing, .way = action.dribble.asked_way, .state = motion.state,
+                                       .run_set = motion.memory.run_set, .clip = motion.clip, .mirrored = motion.mirrored, .touch = action.touch, .ball_use = ball_use(action),
+                                       .style = order.move.style, .head = s.head.y},
+                                      state.random[i]);
+  const bool idles = action.arm.use == ArmUse::idles;
+  if (step.begins) start_arms(body, action.arm.clip, action.arm.mirrored != 0, idles, idles ? 0.2f : 0.25f, s.match.rate);
+  if (step.ends_in >= 0) end_arms(body, step.ends_in, s.match.rate);
+}
+}  // namespace
+
 PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& order, const PlayerTraits& traits, const MoveMatch& around_ball, const PlayerSetting& setting, const StaggerSituation* hit) {
   const size_t i = static_cast<size_t>(player);
   PlayerMovement& motion = state.motion[i];
   PlayerAction& action = state.actions[i];
   const MoveMatch match = with_ball(around_ball, state);
   MoveSituation s = situation(state, player, order, traits, match, setting);
+  const PlayerMovement before = motion;
+  const Vec3 last_step = mean_step(state.bodies[i], 1);
   Parts parts(state, order, traits, s, setting, hit != nullptr);
   action.task = order.move.kind, action.target = order.move.target;
   const bool begins = hit && parts.stagger->may_begin(hit->falls);
@@ -400,6 +423,7 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
     r.turns_to_see = turns_moving(gaze(state, i), motion);
     move_body(state.bodies[i], motion, r, true, {setting.animation, traits.runner.body, match.rate});
   }
+  reach_for_opponent(state, order, s, before, last_step);
   for (int32_t* count : {&action.frames, &action.since_stagger, &action.since_duel, &action.since_tackle, &action.since_ball_action}) *count = std::min(*count + 1, kMostFrames);
   if (action.dribble.long_touch_rest != 0) --action.dribble.long_touch_rest;
   out.kick_taken = kick_taken;

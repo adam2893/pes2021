@@ -329,7 +329,11 @@ The clips alone do not give the direction of a player's trunk. Two layers of the
 
 - **Lean** (layer `HumanSlantIk`, +184 of the layers' object): the belly is tilted sideways by the lean of a runner (0x1406CBC10), in front of its own rotation.
 - **Look** (layer `HumanLookAtIk` for the waist, +192; 0x141B2AE20): the angle from the belly to the thing he looks at is limited to 112.5 degrees on either side of the hips. Each frame closes a part of what is left: (left / 90 degrees) squared, between
-  0.5 and 1, times a tenth, and never more than 3 degrees. Three tenths of the angle reached turn the belly. The layer fades in and out within 0.1 s.
+  0.5 and 1, times a tenth, and never more than 3 degrees. Three tenths of the angle reached turn the belly, a quarter each the chest and the pelvis, and minus four tenths both collars, so that the arms stay behind (read from the live layers, 28 December). The layer fades in and out within 0.1 s.
+  Two more layers of the same class turn only the neck (+200) and only the head (+208). The port has the shares of belly, chest and collars.
+- **Second clip over the upper body** (arms that reach for an opponent, gestures): which parts it moves is a mask of the rig file `body_skel.frig` (15 parts; number of parts at +12, way to the masks at +28). `UBody` has 0.3 for the belly and 1 from the chest to the hands;
+  `UBodyLArm` and `UBodyRArm` are its versions for one arm. It is laid on before lean and look.
+- **Running form** (layer `AnimModifyPlugin`): whole degrees in front of the clip's own rotations, by the player's form of running and by his speed; see `slice-c.md`, "Running form". Not ported.
 - The action object keeps the direction of the trunk (+40) one frame late.
 - **When he looks:** while moving (0x1406F0C20) and while dribbling (0x1407C1AD0) under conditions on pace, step and clip; not in a trap (0x14079C130), a kick (0x140726C80), a feint (0x1407E06D0) or a dodge (0x14073DD10).
 - **What he looks at** is a decision: 22 kinds, 0x1409F4D40 and 0x140A01BE0. What his steps keep in view is another one (0x140515610). Both belong to slice D; until then the port gives the ball for both.

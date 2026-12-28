@@ -15,7 +15,7 @@
 namespace pes::match {
 
 // How he holds himself after a frame, seen from his place and facing: x to his side, y up, z ahead, metres.
-// shortcut: the joints as the clips have them, without the lean and the turn of the waist; matters for headers in a duel (slice C).
+// Lean and look carry the upper body; what they do to pelvis and legs is not ported.
 struct Stance {
   Vec3 left_foot, right_foot, head;
   Vec3 pelvis, belly, chest, left_knee, right_knee, left_hand, right_hand;
@@ -78,13 +78,19 @@ struct PlayerBody {
     float turn = 0;                // degrees; his waist takes a part of it
     float share = 0;               // of it that shows, 0 to 1, while that begins or ends
   } look;
+  struct Arms {                    // a second clip that plays above the hips alone (ArmReach)
+    int32_t clip = -1, mirrored = 0;
+    int32_t one_arm = 0;           // the right one, mirrored the left one
+    float time = 0;                // seconds
+    float share = 0, change = 0;   // how much of it shows, 0 to 1, and by how much more in a second
+  } arms;
   std::array<Vec3, 10> steps{};    // over the pitch, the newest at `step`
   int32_t step = 0;
 };
 static_assert(std::is_trivially_copyable_v<PlayerBody>);
 static_assert(sizeof(PlayingClip) == 5 * sizeof(float) + sizeof(Fade) + sizeof(BodyStep));
-static_assert(sizeof(BodyStep) == 3 * sizeof(float) + sizeof(Stance) + sizeof(anim::Spine) && sizeof(anim::Spine) == 11 * sizeof(float));
-static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 8 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + 10 * sizeof(Vec3));
+static_assert(sizeof(BodyStep) == 3 * sizeof(float) + sizeof(Stance) + sizeof(anim::Spine) && sizeof(anim::Spine) == 15 * sizeof(float));
+static_assert(sizeof(PlayerBody) == sizeof(PlayerBody::Arms) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 8 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + 10 * sizeof(Vec3));
 static_assert(sizeof(PlayerBody::Glide) == 5 * sizeof(Vec3) + 7 * sizeof(int32_t));
 
 struct Performer {
@@ -107,6 +113,10 @@ BodyStep play_clips(PlayerBody& body, float pace, const Performer& performer);
 Vec3 step_of_clip(const PlayerBody& body, const Performer& performer);
 
 void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked, bool steers, const Performer& performer);
+
+// The clip over his arms: shows fully after `fade` seconds, or goes in so many. Its first frame shows nothing, so it may be told after move_body.
+void start_arms(PlayerBody& body, int32_t clip, bool mirrored, bool one_arm, float fade, float rate);
+void end_arms(PlayerBody& body, float fade, float rate);
 
 // How long a clip has played, in match frames as the rules count them (MoveSituation::clip_frames) and in seconds. Of a run its two clips play; any other
 // clip gives 0, also one that stands for the run (0x1406E68C0).

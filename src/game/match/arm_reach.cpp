@@ -81,7 +81,7 @@ std::optional<Arm::Other> Arm::nearest() const {
   Other him{.player = s_.opponents[0].player};
   if (him.player > 21) return {};
   him.body = &s_.players[static_cast<size_t>(him.player)];
-  if (him.body->action == kFalls || !(him.body->action_value > 1.0f) || !him.body->action_counts) return {};
+  if (him.body->action == kFalls || !(him.body->head > 1.0f) || !him.body->action_counts) return {};
   const float ahead = static_cast<float>(static_cast<int32_t>(s_.match.rate * 6.0f / 60.0f + 0.5f));
   const Vec3 step = him.body->expected_step(s_.match.rate), his = plus(him.body->position, ahead, step);
   him.mine = plus(a_.place, ahead, a_.step);

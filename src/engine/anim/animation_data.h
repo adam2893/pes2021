@@ -24,6 +24,7 @@ struct AnimationData {
   KickRows kick_rows;
   PersonalClips personal;
   PersonalTricks personal_tricks;
+  struct Masks { Mask both_arms, left_arm, right_arm; } masks;  // for a clip laid over the upper body
 };
 
 // `names`: the name of each clip number, as the game's executable lists them (platform::read_clip_names). The archives know a clip by its name only, so an

@@ -47,7 +47,7 @@ struct ContactStance {
   bool wrestles = false;               // action 20, or 21 with one of its kinds 5 to 10
   bool wrestled_with = false;          // somebody in such an action pushed him in the frame before
   bool stands_tackle = false;          // action 13 of Tackle::kind 2, with the shoulder
-  bool takes_room = false;             // 3, 4, 8 or 9 of the action object's +10215. Meaning not established
+  bool takes_room = false;             // an arm of his reaches for an opponent
 };
 Footing footing_of(const ContactStance& s, float rate);  // of a player, not of an official
 // How much room he takes now, metres: gives way at once, comes back by 0.48 m a second. The original has more cases for players without a body in a scene; none was seen in play.

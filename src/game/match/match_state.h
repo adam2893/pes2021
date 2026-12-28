@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <type_traits>
 
+#include "match/arm_reach.h"
 #include "match/ball_frame.h"
 #include "match/contact_memory.h"
 #include "match/match_random.h"
@@ -65,6 +66,7 @@ struct DuelMemory {
   int32_t touches = 0;      // DuelNow::touches
   int32_t held_frames = 0;  // of the last duel: in his place between ball and opponent while the opponent was still on the way to his
 };
+static_assert(sizeof(ArmReach) == 5 * sizeof(int32_t));
 static_assert(sizeof(DuelMemory) == 3 * sizeof(int32_t));
 
 // The action a player is in, beside how he moves.
@@ -83,6 +85,7 @@ struct PlayerAction {
   StaggerMemory stagger;
   TackleMemory tackle;
   DuelMemory duel;
+  ArmReach arm;
   int32_t task = 0;  // what his decision had him do last (MoveOrder::kind), and where it sent him; the others see both
   Vec3 target;
 };
@@ -124,7 +127,7 @@ struct MatchState {
 static_assert(std::is_trivially_copyable_v<MatchState>);
 static_assert(sizeof(MatchState) == sizeof(uint32_t) + sizeof(Ball) + sizeof(Vec3) + 2 * sizeof(int32_t) + sizeof(BallPlace) + 2 * (sizeof(BallPath) + sizeof(BallReport)) + kPlayers * (sizeof(KickRecord) + sizeof(MatchRandom) + sizeof(PlayerMovement) + sizeof(PlayerBody) + sizeof(CommandMemory) + sizeof(PlayerAction) + sizeof(ContactMemory) + sizeof(Gaze)) + 2 * sizeof(UserInput) + sizeof(BallControl));
 static_assert(sizeof(UserInput) == PadHistory::kFrames * (sizeof(uint32_t) + 4 * sizeof(float)) + 3 * sizeof(int32_t));
-static_assert(sizeof(Gaze) == 2 * (sizeof(int32_t) + sizeof(Vec3)) && sizeof(BallControl) == 4 * sizeof(int32_t) && sizeof(PlayerAction) == 11 * sizeof(int32_t) + sizeof(Vec3) + sizeof(DribbleMemory) + sizeof(KickMemory) + sizeof(TrapMemory) + sizeof(SkillMemory) + sizeof(StaggerMemory) + sizeof(TackleMemory) + sizeof(DuelMemory));
+static_assert(sizeof(Gaze) == 2 * (sizeof(int32_t) + sizeof(Vec3)) && sizeof(BallControl) == 4 * sizeof(int32_t) && sizeof(PlayerAction) == sizeof(ArmReach) + 11 * sizeof(int32_t) + sizeof(Vec3) + sizeof(DribbleMemory) + sizeof(KickMemory) + sizeof(TrapMemory) + sizeof(SkillMemory) + sizeof(StaggerMemory) + sizeof(TackleMemory) + sizeof(DuelMemory));
 
 // 64-bit FNV-1a over the bytes of the state. Equal states give equal numbers; -0 and 0 count as different, as they are to the original.
 uint64_t checksum(const MatchState& state);

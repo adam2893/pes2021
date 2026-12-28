@@ -55,15 +55,33 @@ Behavioural or left out:
 
 - How far the joints of a player who is hit are carried off counts as the push itself. In the original the physics adds up to half of it in the frames after the first.
 - Only trunks meet. Arms and legs that touch another body (0x1408C3D10), the ball that hits a player (0x140843E60), referee and goal frame: not ported.
-- **Arms.** The original lays a second clip over the arms when an opponent is near (`layer_jostle_*`, chosen by 0x140809070, about 4,500 instructions): he reaches for him, holds him off. The rule that begins, chooses and ends that clip is ported (`arm_reach.h`; 0x14080D210) and equals the original in all 23,308 frames compared of 24,000 made up ones (`arm_check.py`, seeds 1 and 2): clip, side, seconds, end and random draws. The others are goalkeepers and cases the rule does not cover: a goalkeeper's own clips, gestures a decision asks for and the call after a long ball are not ported. The clip does not move the arms of the body yet and nothing calls the rule in a frame. The hands in the port swing with the running clip, so they are 4 to 10 cm off without such a layer and 50 cm with one, and what follows from hands (held back, pulled, shoved) comes too seldom.
+- **Arms.** The original lays a second clip over the arms when an opponent is near (`layer_jostle_*`, chosen by 0x140809070, about 4,500 instructions): he reaches for him, holds him off. The rule that begins, chooses and ends that clip is ported (`arm_reach.h`; 0x14080D210) and equals the original in all 23,308 frames compared of 24,000 made up ones (`arm_check.py`, seeds 1 and 2): clip, side, seconds, end and random draws; after the package of 28 December another 1,940 of 2,000 did. The others are goalkeepers and cases the rule does not cover: a goalkeeper's own clips, gestures a decision asks for and the call after a long ball are not ported. 
+  Since 28 December the rule runs in every player's frame and its clip moves the body: the belly by three tenths, chest, neck, head and arms entirely, as the mask `UBody` of the rig file says (`UBodyLArm`, `UBodyRArm` for one arm). In two recorded shoves
+  (`du_a`, `an_a`) the arm begins in the same frame with the same clip as in the original. Mean distance from the original's joints, in 596 frames of six recordings in which the player's place is right (416 without and 180 with such a clip):
+
+  | Joint | without, before | without, now | with, before | with, now |
+  |---|---|---|---|---|
+  | chest | 2.4 cm | 1.4 cm | 2.1 cm | 1.4 cm |
+  | head | 10.0 cm | 4.0 cm | 8.6 cm | 4.7 cm |
+  | hands | 10.6 and 11.2 cm | 5.0 and 5.4 cm | 10.8 and 12.3 cm | 4.7 and 4.8 cm |
+
+  Known causes of the rest: the looks of neck and head and the share of the pelvis are not ported, and neither is the running form (next point). While the layer fades, the hands go on an arc around the collar; the original mixes rotations of the arm's joints.
+- **Running form (open, found 28 December).** The original adds whole degrees to trunk and arms in front of the clip, chosen by the player's own form of running and dribbling (hunching, right arm, left arm): layer `AnimModifyPlugin` (0x141B17910), filled by
+  0x1406F6450, 0x1406F0660 and 0x1406F4E80, which are called from 0x1406F52C0. The tables lie in the program (from 0x1425E3810) and change at 13.5 and 22 km/h. **Confirmed** as the source (writes traced in the emulator; four such layers had angles in one frame).
+  For the player followed most (21, clip 2237) it tilts the belly by +4 to -3 and the chest by +2 to -6 degrees, which moves chest and hands by a few centimetres. That a form is the choice of the player's edit data is **probable**: the field was not followed.
+  Not ported: 0x1406F52C0 decides by the number of the clip in dozens of cases. It is visible in play (each player's own way of running) and decides close cases of the rules that measure hands.
 - Dodge: not ported. Tackling and the duel (action 72): see their own parts.
 - **A duel in a player's frame (28 December).** Compared with a recorded shove (`du_a`, two duels of player 21, started from the original's state in the frame before each): the duel begins in the same frame with the same step and ends in the same frame, both times.
   The first has another number of the same leaning clip (3841 for 3843; the draw differs). In the second his first step is 5.1 cm longer than the original's; the cause is not known yet. What the comparison corrected:
   - what a rule calls his *work* is the number of the task his decision gives him, not the number of his action. The original's published value equals the first number of the order for all 22 players in four frames. For a steered player both numbers lead to the same rules, so slice B is not affected;
   - the direction kept with a player at +1600 is the way his last contact pushed him, and the mark at +1633 says that he was in contact in the last frame. The rules compared by `duel_check.py` were right, their names were not;
   - the ball use (+60) of a player who dribbles is 13, as of one without the ball, in every recorded frame.
-- **Missing beside it:** the dribbler of that shove staggers in the original in the same frame, pulled by the opponent's arm (cause 5). It needs the arm that reaches for an opponent (state 3, 4, 8 or 9 at +10215 of the action object, 0x14080D210 and
-  0x140809070), which is not ported. It also widens the room between two bodies. It comes next.
+- **Missing beside it:** the dribbler of that shove staggers in the original in the same frame, pulled by the opponent's arm (cause 5). The arm is there now, but the pull does not come: from hand to chest it may be 0.39 m, the original has 0.36 and the port 0.43.
+  The running form above is the known part of that difference. The stumble before it comes one frame late (frame 13 for 12).
+- **Two inputs corrected (28 December).** What the rule for a contact without a collision called "time with the ball" are the frames since his last stagger; it was never filled, so no pull could happen. And the hand before the belly is measured over the ground
+  (0x140A8F860), not in space.
+- **Longer runs beside recordings (28 December).** Of 408 starts in 31 recordings of a steered player, 73 match the original's run to its end (44 at the end of slice B). 37 last longer than with slice B, 4 shorter (`scene_34592`, starts 65, 66, 112 and 113;
+  they were already shorter before the arms).
 
 **The duel's rules alone** (`src/tools/me/duel_check.py`, made-up pairs inside a frame of a match, after the last correction; in each row the last seeds):
 

@@ -176,6 +176,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   //     (before the calendar, SetFame, the phase pass and the remap), then Competition_Ranking_Build's national loop over the picked squads.
   const auto rating = read_rating_tables(exe);
   const auto tactics = career_tactics(vfs, exe);
+  if (!tactics.empty() && read_tactic_options(exe).empty()) c.issues.push_back("the options of the coaches' tactics were not found in the executable");
   auto assign = career_assignments(vfs);
   if (rating.complete()) {
     std::map<uint32_t, uint32_t> record;
@@ -192,10 +193,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
       if (!t.national) continue;
       if (const auto p = tactics.find(view::team_id(t.handle)); p != tactics.end()) t.tactics.blocks = p->second;
       else c.issues.push_back("national team " + std::to_string(view::team_id(t.handle)) + " has no formation positions");
-      if (const auto a = assign.find(view::team_id(t.handle)); a != assign.end()) {
-        load_captains[t.handle] = a->second.captain;
-        t.tactics.takers = a->second.takers;  // like the captain not reset by the pick
-      }
+      if (const auto a = assign.find(view::team_id(t.handle)); a != assign.end()) load_captains[t.handle] = a->second.captain;
     }
     c.national = pes::ml::pick_national_squads(w, rating, load_captains);
     w.nation_ranking = pes::ml::build_nation_ranking(pes::ml::national_strengths(w, rating));

@@ -11,6 +11,22 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## S1E-4: tactics and set-piece takers (prepared, 28 December 2026)
+
+- **Purpose:** a career shows the coach's tactics and who takes set pieces, and an older save gets them. Nothing on the pitch changes yet; there is nothing to set, so 5 to 10 minutes are enough.
+- **Build and folder:** `private-reference/playtest/s1e4/`, started with `sh play.sh`. It has a career saved by the version before this one in slot 1.
+
+| # | Task | Expected |
+|---|---|---|
+| 1 | `load 1` | the career opens and says that the tactics come from the game's files and the manager's by a rule |
+| 2 | `tactics` | two sets of three formations, settings as numbers, six takers by name. Compare the positions and the takers with a new Arsenal career in the original, if you like |
+| 3 | `tactics` with the number of another club (`clubs`) | that club's coach has other settings |
+| 4 | `save 2`, `next` until a match is played, `save 3`, `load 2`, `tactics` | the same tactics as before |
+| 5 | `view` on a match day | the players stand in the coach's formation |
+
+- **Known limits:** settings and roles have numbers instead of names, because the original's names have not been read. A match is still decided by a stand-in (PH-1), so tactics change nothing.
+- **Verdict:** open.
+
 ## UI-1: three original menu screens beside ours (prepared 28 December 2026, open)
 
 - **Milestone:** UI-1, the layout player (`docs/ui-study-2026-12-28.md` section 7). About 5 minutes; there is nothing to operate yet, the first test with a controller comes with UI-2.

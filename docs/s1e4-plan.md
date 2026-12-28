@@ -29,3 +29,20 @@ Together **4 to 6 hours**, with documents; the full test pass (about 50 minutes 
 - A version 39 save does not tell which tactics a coach brought from a former club. Rule proposed: the coach's current team decides, stated in the load report.
 - Not contained: changing tactics by the user (UI-5); the original's step on tactics after every 15th match of the manager's club (read in part, `MLUser_MatchPost_TacticsStep`), which changes careers and
   therefore joins the next migration of the references if it is confirmed; what a slider does on the pitch (D4).
+
+## Result (28 December 2026, branch `s1e4`)
+
+| Acceptance | Result |
+|---|---|
+| A: all bytes of the blocks, 659 of 659 teams | met: all bytes except the three of each option that the original never sets and leaves as chance has them (54 bytes in 659 teams) |
+| B: a change of coach carries them; save and load equal; version 39 loads | met: nine captured changes of coach; careers saved by versions 38 and 39 get their tactics, play on and give the same after saving and loading again |
+| C: takers equal, no random number drawn | met: 555 of 555 clubs and 102 of 102 nations of a captured new career; the code draws none, the full pass shows the careers |
+| D: interface, command, test view | `SetupSide::takers` and `SetupSide::tactics` filled; command `tactics`; in the test view players stand by the coach's formation, the scale in metres is still ours (PH-5) |
+
+**Better than the approved rule for old saves.** The plan let a coach's present club decide. Captures show that a computer's coach never changes his tactics (616 memory images, 11,727 records of coaches who had moved), so an old
+save gets the original's own tactics for each of them, by the first team the files give him. A rule is needed only for the manager's records: his club's tactics if its positions are the saved ones, otherwise the first set
+of the files with them. The load says so. On captures whose tactics were taken away it gives all 657 computer coaches and both records of the manager back, without one byte that the original sets on his first match day.
+Takers cannot be got back from an old save; they are chosen anew from the eleven, which gives the captured ones for 377 to 474 of 657 coaches.
+
+**Placeholders and gaps** (`docs/s1b-obligations.md`, S1E-4 and PH-5): what switches, sliders, options and roles are called and do; the preset of the exhibition's world selection beyond its positions; two numbers at +0x3C of
+a coach's record; the byte of the manager's first match day; the state files of the reference careers do not hold tactics until the next migration.

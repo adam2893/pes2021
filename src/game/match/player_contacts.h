@@ -21,6 +21,11 @@
 
 namespace pes::match {
 
+// The part of him that is to touch the ball in his clip, the last one stays when it is over; 19: none.
+int32_t limb_at_ball(const anim::MotionInfo& info, const PlayerMovement& motion, int32_t touch);
+// He reaches out with a leg that brings others down. `frame`: of his clip.
+bool reaches_out(const anim::MotionInfo& info, const PlayerMovement& motion, const PlayerAction& action, int32_t frame, float rate);
+
 class PlayerContacts {
  public:
   // `published`: a copy of the state before anybody acts in this frame.

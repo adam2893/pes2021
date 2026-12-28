@@ -135,6 +135,7 @@ bool may_begin(const PlayerMovement& p, const KickView& view, const KickMemory& 
     case 2: case 3: case 6: return may_leave_movement(s.animation, p.clip, s.clip_frames, rate);
     case 4: case 5: return !view.dribble_holds;
     case kAirPass: case kGroundPass: case kShot: return k.step == KickStep::running_up || k.step == KickStep::looking_again;
+    case 7: case 16: case 17: case 18: case 21: return true;   // the trap, the stagger, the fall, the skill move and the dodge were asked before (`take_action`)
     default: return false;   // actions that are not ported
   }
 }
@@ -355,7 +356,7 @@ void Kicking::run_up(const KickOrder* order) {
   if (starts) {
     k.run_up_clip = kNoRunUp, k.run_up_frames = 0;
     k.enters = false;
-    start(order ? *order : KickOrder{.action = s.action, .aim_kind = k.aim_kind, .command = k.command, .look_at = {}});
+    start(order ? *order : KickOrder{.action = 0});   // without a command in this frame his step is none of the kicks' while the manner is chosen
     k.enters = true;
     enter(k.next);
   }

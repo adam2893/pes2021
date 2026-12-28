@@ -118,7 +118,7 @@ Given::Given(Blocks b) {
   match.ball_owner = whole(), match.ball_way = number(), match.touch_kind = whole(), match.touch_player = whole(), match.touch_frame = whole(), match.dead_until = whole(), match.ball_velocity = f.next<Vec3>(), match.touch_velocity = f.next<Vec3>();
   s.player = whole(), s.runner = runner(f), s.runner.energy = static_cast<uint8_t>(whole()), s.height = number(), s.action = whole(), s.clip_frames = whole(), s.speed_class = whole(), s.playing_pace = number();
   s.takes_kick = flag(), s.covers = flag(), s.settled = flag(), s.active = flag(), s.runs_on = flag(), s.last_action = whole(), s.foot = whole(), s.blends_slowly = flag();
-  s.kmh = number(), s.frames_left = number(), s.attack_side = number(), s.last_line = number(), s.team_defends = flag(), s.gets_pass = flag(), s.to_line = number(), s.own_goal = number(), s.other_goal = number();
+  s.kmh = number(), s.frames_left = number(), s.attack_side = number(), s.last_line = number(), s.team_has_ball = flag(), s.gets_pass = flag(), s.to_line = number(), s.own_goal = number(), s.other_goal = number();
   s.action_frames = whole(), s.physical = static_cast<uint8_t>(whole()), s.balance = static_cast<uint8_t>(whole());
   s.heads_for = f.next<Vec3>(), s.recent_step = f.next<Vec3>(), s.left_foot = f.next<Vec3>(), s.right_foot = f.next<Vec3>(), s.head = f.next<Vec3>();
   for (MoveNeighbour& n : s.players) {
@@ -853,6 +853,7 @@ PlayerTraits taken_over(MatchState& state, size_t i, const Memory& object, const
   object.as<uint8_t>(2761, action.kind), object.as<uint8_t>(2763, action.before), object.as<uint8_t>(10266, action.frames), object.as<uint8_t>(9307, action.foot), object.as<int8_t>(9306, action.speed_class), object.as<uint8_t>(9329, action.touch);
   object.as<uint8_t>(10260, action.since_stagger), object.as<uint8_t>(10262, action.since_duel), object.as<uint8_t>(10263, action.since_tackle), object.as<uint8_t>(10265, action.since_ball_action);
   dribble_memory(own, object, action.dribble);
+  action.kick.since_change = 255;   // the recordings leave it out: as after an earlier kick
   body_in_play(object, animated, moves, body, data);
   for (size_t p = 0; p < 19; ++p) {   // how the parts of his body stand to the ball
     int32_t stands = 0;
@@ -999,6 +1000,7 @@ void run_follow(Blocks b) {
   auto state = std::make_unique<MatchState>();
   Packed facts(b[7]);
   MoveMatch match{.frame = facts.next<int32_t>(), .rate = 54.0f};
+  match.goalkeepers = {0, 11};   // of the recorded matches
   state->control.touch_frame = facts.next<int32_t>(), state->control.owner = facts.next<int32_t>();
   const int32_t player = facts.next<int32_t>();
   const size_t i = static_cast<size_t>(player);
@@ -1016,6 +1018,7 @@ void run_follow(Blocks b) {
   take_ball(0);
   state->ball_body = state->ball.now.position;
   state->control.touch_player = state->ball.last_player;
+  if (on_pitch(state->control.touch_player)) state->history.side = team_of(state->control.touch_player);
   match.pitch = pitch_measures(b[8]);
   const BallConstants constants = decode_ball_constants({b[9].data, b[9].size});
   const MoveConstants moving = decode_move_constants({b[10].data, b[10].size});
@@ -1035,6 +1038,12 @@ void run_follow(Blocks b) {
   // Of a frame: by the buttons?, kind, degrees, strength, power, flags of the message; the controller; how much the game helps; what he looks at; what his steps keep in view.
   constexpr size_t kCommand = 80;
   Row out(b[12]);
+  // The recordings do not tell how his limbs moved. Near the ball they are followed from the first frame on, which begins with a leap: a foot counts as swinging.
+  const auto everybody = std::make_unique<std::array<PlayerTraits, kPlayers>>();
+  (*everybody)[i] = traits;
+  const Cast cast{*everybody, data, match.rate};
+  state->limbs[i].ball_squared = level_squared(moves.position, state->ball.now.position), state->limbs[i].followed = state->limbs[i].ball_squared < 14.848f;
+  follow_limbs(*state, match, cast);
   for (size_t n = 0; n < b[6].size / kCommand; ++n, ++match.frame) {
     PlayerCommand command;
     Pad pad;
@@ -1052,6 +1061,7 @@ void run_follow(Blocks b) {
     if (n == 0 && steered) state->commands[i].buttons_before = pad.buttons, state->users[player < 11 ? 0 : 1].held.add(pad);
     PlayerOrder order;
     const PlayerFrame played = steered ? steer_player_frame(*state, player, pad, traits, match, setting, &order) : command_player_frame(*state, player, command, traits, match, setting, &order);
+    follow_limbs(*state, match, cast);
     if (!recorded) {
       around.players[i] = {.may_touch = true, .x = moves.position.x, .z = moves.position.z, .height = traits.height / 100.0f, .action = static_cast<uint8_t>(action.kind)};
       finish_ball_frame(*state, stadium, around);
@@ -1084,12 +1094,12 @@ void run_contact_follow(Blocks b) {
   const std::array<int32_t, 2> both = facts.next<std::array<int32_t, 2>>();
   const bool own_ball = b[3].size > sizeof both + both.size() * 10 * sizeof(Vec3);
   MoveMatch match{.rate = 54.0f};
+  match.goalkeepers = {0, 11};   // of the recorded matches
   const auto take_match = [&](size_t n) {
-    int32_t kind = 0;
     const Memory m = part(b[0], n, kMatch, 0, kFacts);
     m(0, match.frame);
     if (n == 0 || !own_ball) {
-      m(4, state->control.touch_frame), m(8, kind), m(12, state->control.owner);
+      m(4, state->control.touch_frame), m(8, state->control.touch_kind), m(12, state->control.owner);
       ball(part(b[0], n, kMatch, kFacts, kBallObject), state->ball), ball_path(part(b[0], n, kMatch, kFacts + kBallObject, kBallPath), state->ball_path.next);
       state->control.touch_player = state->ball.last_player, state->ball_body = state->ball.now.position;
     }
@@ -1127,7 +1137,7 @@ void run_contact_follow(Blocks b) {
   const ContactLimits limits = decode_contact_limits({b[13].data, b[13].size});
   std::array<PlayerSetting::Build, kPlayers> builds;   // of the two; the others are not known here
   for (const int32_t who : both) builds[static_cast<size_t>(who)] = build_of(traits[static_cast<size_t>(who)]);
-  const PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[9].data, b[9].size}), gestures, limits, decode_tackle_constants({b[14].data, b[14].size}), decode_slide_constants({b[16].data, b[16].size}), decode_duel_constants({b[15].data, b[15].size}), builds};
+  const PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[9].data, b[9].size}), gestures, limits, decode_tackle_constants({b[14].data, b[14].size}), decode_slide_constants({b[16].data, b[16].size}), decode_duel_constants({b[15].data, b[15].size}), decode_dodge_constants({b[14].data, b[14].size}, {b[9].data, b[9].size}), builds};
   AroundBall around;
   around.situation = {match.pitch.goal.line, match.pitch.half_width, 1, 1, 0};
   for (PlayerAtBall& p : around.players) p.may_touch = false;
@@ -1137,6 +1147,7 @@ void run_contact_follow(Blocks b) {
     match.phase_frames = 1000;
     begin_frame(*state);
     if (own_ball) settle_possession(*state, match, setting);
+    else remember_ball(*state, match);
     *published = *state;
     for (size_t p = 0; p < kPlayers; ++p)   // the others have no bodies here
       if (static_cast<int32_t>(p) != both[0] && static_cast<int32_t>(p) != both[1]) published->bodies[p].now.clip = -1;

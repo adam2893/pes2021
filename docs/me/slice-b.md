@@ -267,7 +267,7 @@ The rules of action 4 (0x1425E2440: begin 0x1407BB320, choose 0x1407B37D0, end 0
 
 ### B6 kick by command
 
-One player dribbles, turns, shoots and scores by buttons, on portable code only: `pes_host --control docs/me/shoot-example.txt` (state `367cf7e87f7e0092`). The way is buttons, message, waiting order, aim, movement, touch, ball.
+One player dribbles, turns, shoots and scores by buttons, on portable code only: `pes_host --control docs/me/shoot-example.txt`. The way is buttons, message, waiting order, aim, movement, touch, ball.
 
 **From the buttons to the order** (`kick_buttons.cpp`, `kick_order.cpp`)
 
@@ -275,8 +275,8 @@ One player dribbles, turns, shoots and scores by buttons, on portable code only:
   button that has the word. A fresh press of through pass takes over from a long pass or a shot that is still asked for (0x1408B20D0).
 - The gauge fills in 0.30 s for passes, 0.25 s for a shot and 0.12 s for a cross (`pes15Test.o`, read from the game's files). A clearance always carries full power, however short the press (0x1408B1490). Long pass becomes a cross near
   the opponents' goal line (0x1408BA240). In the own half the shot button clears the ball.
-- **An order waits** (0x140933450, 0x1409307C0): if he cannot follow a command to kick yet, it is kept, its aim is taken anew in each frame, and the kick begins by itself when he can (19 frames later in one scene). Until then he goes on the way of his present step (rule in B9). It ends when another player
-  owns the ball. Through pass and cross are given again in every frame until the touch, so their aim follows the runner, and each time one random number is drawn.
+- **An order waits** (0x140933450, 0x1409307C0): if he cannot follow a command to kick yet, it is kept, its aim is taken anew in each frame, and the kick begins by itself when he can (19 frames later in one scene). Until then he goes on the way of his present step (rule in B9). When it
+  ends: slice-c.md, "Shots at a ball that comes". Through pass and cross are given again in every frame until the touch, so their aim follows the runner, and each time one random number is drawn.
 - Lengths without a receiver, with p the power: short pass 8 + 22 x ramp(p from 0.2 to 0.9) m, long pass 15 + 30 p m, cross 15 + 32 x ramp(0.2 to 1) m, through pass 5 + 20 p m from his own place and pulled inside the pitch.
 - **Exact:** 4,703 made-up frames of the original's own units, four seeds, 0 different (`command_check.py kicks`); 2,957 orders, 0 different within 0.1 mm (`command_check.py aims`). Passes and clearances are equal to the bit; the
   aim of a shot differs in the last digit in about one of seven orders (at most 0.015 mm).
@@ -331,7 +331,7 @@ One image, one player; about a quarter of the situations end with a movement, an
 
 - **Opponents** (slice C): one who breaks the kick off (0x140718950) or stands in its way (0x14082C5D0, 0x140824CE0), and the strength of the nearest challenger within 2 m at the touch (0x1406EA340).
 - **Receivers** (slice D): with help on, the original looks for a team mate. The port gives the lengths above.
-- **Trap after a kick** (B7): a steered player who is still near the ball after his kick is asked for action 72. A kick at a ball that has yet to arrive waits for B7 as well.
+- **Trap after a kick** (B7): a steered player who is still near the ball after his kick is asked for action 72. A kick at a ball that has yet to arrive is ported since 2026-12-29 (slice-c.md).
 - **Super cancel** (0x1408B66B0) lies in the protected area and is not on the approved list. It is reached by a plain press of sprint, so the comparison of the buttons leaves sprint out.
 - Manual shot and manual through pass as user settings; the pause of 0.1 and 0.2 s before kick buttons open after a change; the body's height in jumps; movements with two touches.
 - **Behavioural:** the speed of the foot at the touch is 20 m/s instead of the joint's own (0x1406E6D10). It only counts for a moving ball while the foot is slower than 20 km/h against the body.
@@ -397,8 +397,8 @@ A user's gestures become a skill move in five steps: gesture, command, waiting o
 - The command goes out as message 0x5C with way, strength, number and side, before the kick buttons are asked. A kick button pressed in the same frame loses its word.
 - An order he cannot follow at once waits, like one to kick. A user's order has no limit of time: it ends when a new order to kick comes, when another player has the ball, when the last touch of the ball was his own trap, and in some falls (0x1409323D0). The
   limit of 10 match frames (54 during a trap) that the first reading gave is for orders of the computer.
-- **While an order waits he goes on the way of his present step**, whatever the stick says, and changes no step before the touch (0x1409F72C0; request number 7; how fast: B9). The stick counts again when a high ball is at his feet, when the ball
-  rolls towards him, when he slows down facing elsewhere, and in a skill move. This holds for orders to kick (B6), too; no recording had shown it, because every kick in them began at once.
+- **While an order waits he goes on the way of his present step**, whatever the stick says, and changes no step before the touch (0x1409F72C0; request number 7; how fast: B9). He stays where he is instead when a high ball is at his feet, when the ball
+  rolls towards him, when he slows down facing elsewhere, and in a skill move (corrected 2026-12-29: the stick does not count then either; seen running for kicks, read for skill moves). This holds for orders to kick (B6), too; no recording had shown it, because every kick in them began at once.
 - An order that waits is not changed by another one, with three exceptions: a through pass takes over from a long pass, a cross and a shot, a kick feint from any kick, and a kick from any skill move.
 - Number 14 is no movement of its own but a manner of dribbling: steps on the ball at sprinting pace, the way the stick points, until his next touch or until the stick is let go. Numbers 15 and 16 become the same when no opponent is there to be passed.
 - **Feinting a kick:** short pass, pressed anew while another kick has the word, sends message 0x5B (`ThinkUnitKickFeint`). The order is skill move 12, with the power of the kick as its strength; the kick's order ends. A fresh press of any kick button may take

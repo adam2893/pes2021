@@ -9,6 +9,7 @@
 #include <array>
 #include <optional>
 
+#include "match/dodge_choice.h"
 #include "match/duel_start.h"
 #include "match/kick_buttons.h"
 #include "match/kick_choice.h"
@@ -38,6 +39,7 @@ struct PlayerSetting {
   TackleConstants tackling{};
   SlideConstants sliding{};
   DuelConstants dueling{};      // nobody begins a duel with these
+  DodgeConstants dodging{};     // nor a dodge
   struct Build { uint8_t physical = 0; float size = 1.0f; };   // ability 40; height / 180 cm
   std::array<Build, kPlayers> builds{};   // of all players, as the others see them
 };
@@ -79,6 +81,7 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
 void keep_ball(MatchState& state, const MoveSituation& s, const PlayerTraits& traits, int32_t touch_kind);
 
 bool nearest_of_team(const MatchState& state, int32_t player);   // to the ball
+bool runs_on(int32_t action);   // somebody in this action is thought to go on as he moves now
 
 // While the players act one after the other, everybody sees the others as the last frame left them: what one has done waits here until all have acted.
 class PlayersInTurn {

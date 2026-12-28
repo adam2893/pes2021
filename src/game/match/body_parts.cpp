@@ -118,6 +118,36 @@ void share_finer_bodies(MatchState& state, const Cast& cast) {
   }
 }
 
+void follow_limbs(MatchState& state, const MoveMatch& match, const Cast& cast) {
+  constexpr float kFollows = 14.848f, kLeaves = 16.0f;                       // square metres
+  constexpr float kTooHigh = 4.5f, kLowEnough = 4.34f, kForKeepers = 0.3f;   // metres: the ball
+  if (match.frame % 3 == 2)
+    for (size_t p = 0; p < kPlayers; ++p) state.limbs[p].ball_squared = level_squared(state.motion[p].position_before, state.ball.now.position);
+  for (size_t p = 0; p < kPlayers; ++p) {
+    LimbMotion& limbs = state.limbs[p];
+    if (!plays(state, p)) continue;
+    if (limbs.followed) {
+      const PlayerBody& body = state.bodies[p];
+      const Joints joints = anim::joints_of(body.shown.pose, cast.performer(p).skeleton());
+      for (size_t i = 0; i < kPlain.size(); ++i) {
+        const Vec3 at = place_of(kPlain[i], joints, body.shown, cast.performer(p).body).middle;
+        limbs.parts[i] = {.at = at, .step = at - limbs.parts[i].at};
+      }
+    }
+    int nearer = 0;
+    for (size_t other = 0; other < kPlayers; ++other) nearer += other != p && plays(state, other) && state.limbs[other].ball_squared < limbs.ball_squared;
+    const bool keeper = std::ranges::count(match.goalkeepers, static_cast<int32_t>(p)) > 0;
+    const float height = state.ball.now.position.y - (keeper ? kForKeepers : 0.0f), far = limbs.ball_squared;
+    if (nearer >= kNeighbours || height >= kTooHigh || (height < kLowEnough && (far == 0 || far >= kLeaves))) limbs.followed = false;
+    else if (height < kLowEnough && far < kFollows) limbs.followed = true;
+  }
+}
+
+Vec3 limb_step(const LimbMotion& limbs, int32_t part) {
+  const auto rod = std::ranges::find(kPlain, part, &BoneRod::part);
+  return rod == kPlain.end() ? Vec3{} : limbs.parts[static_cast<size_t>(rod - kPlain.begin())].step;
+}
+
 std::vector<BodyPart> rods_at_ball(const MatchState& state, const std::array<float, kPlayers>& finer_before, const Cast& cast, int holder) {
   std::vector<BodyPart> rods;
   for (size_t p = 0; p < kPlayers; ++p) {

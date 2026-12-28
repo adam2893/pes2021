@@ -44,7 +44,7 @@ float MoveRules::usable_pace() const {
     const float tired = weariness(s.runner.energy) * 100.0f;
     if (s.match.ball_owner == s.player || s.runs_on || s.covers || s.runner.work == 50 || s.wanted) {
       share = 1.0f - tired * 0.040000021f / 100.0f;
-    } else if (!s.team_defends) {
+    } else if (!s.team_has_ball) {
       const float careless = ramp_down(static_cast<float>(s.runner.defence), 55.0f, 65.0f) * 100.0f;
       share = share - careless * 0.050000012f / 100.0f;
       share = share + tired * (0.88f - share) / 100.0f;

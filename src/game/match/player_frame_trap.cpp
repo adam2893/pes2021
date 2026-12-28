@@ -94,6 +94,7 @@ PlayerFrame TrapFrame::play(const DribbleSituation& dribbling, const DribbleOrde
   if (leaves_for == kDribbles) return out;
   if (r.clip) switch_at_start(action_.parts, {.action = kTraps});
   r.feet.with_ball = !leaves_for, r.feet.at_rest = !leaves_for && !s_.goalkeeper && action_.trap.pace_after == 0;   // his gait in a trap: 0x14079DBB0
+  if (leaves_for) r.ends_action();
   move_body(body_, motion_, r, false, performer_);
   if (r.meets && reaches_ball(touch)) touch_ball(around, out);
   if (r.touch) action_.touch = *r.touch;

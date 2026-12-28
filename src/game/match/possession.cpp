@@ -55,7 +55,43 @@ bool loses_ball(const BallOwner& o, float rate) {
   return far > kFarthest;
 }
 
-void settle_possession(MatchState& state, const MoveMatch& match, const PlayerSetting& setting) {
+namespace {
+// 0x1404FE9C0.
+// shortcut: the other side gets it only by having the ball or kicking it. In the original it does so already when its first player will be at the ball half a second to a
+// second before all of theirs (0x1404F4BE0); port that with the times of arrival, which the decisions work out (slice D).
+int32_t side_with_ball(const MatchState& state, const MoveMatch& match) {
+  const BallControl& control = state.control;
+  if (on_pitch(control.owner)) return team_of(control.owner);
+  const bool kicked = (control.touch_kind >= 1 && control.touch_kind <= 3) || control.touch_kind == 16;
+  if (kicked && on_pitch(control.touch_player) && match.frame - control.touch_frame < static_cast<int32_t>(match.rate) / 6) return team_of(control.touch_player);
+  if (state.history.side <= 1) return state.history.side;
+  const Vec3& ball = state.ball_path.published.point(0).position;
+  int32_t nearest = 0;
+  for (int32_t p = 1; p < kPlayers; ++p)
+    if (level_squared(state.motion[static_cast<size_t>(p)].position, ball) < level_squared(state.motion[static_cast<size_t>(nearest)].position, ball)) nearest = p;
+  return team_of(nearest);
+}
+}  // namespace
+
+void remember_ball(MatchState& state, const MoveMatch& match) {
+  const BallControl& control = state.control;
+  auto& [touches, runs, side] = state.history;
+  side = side_with_ball(state, match);
+  if (on_pitch(control.touch_player) && (touches[0].player != control.touch_player || touches[0].frame != control.touch_frame)) {
+    std::copy_backward(touches.begin(), touches.end() - 1, touches.end());
+    touches[0] = {control.touch_player, control.touch_frame, control.touch_kind};
+  }
+  const int32_t kind = control.touch_kind;
+  const bool counts = on_pitch(control.owner) || kind == 6 || kind == 7 || (kind >= 9 && kind <= 14);
+  if (runs[0].owner != control.owner) {
+    std::copy_backward(runs.begin(), runs.end() - 1, runs.end());
+    runs[0] = {control.owner, 0};
+  }
+  runs[0].frames = counts ? runs[0].frames + 1 : 1;
+}
+
+namespace {
+void take_from_owner(MatchState& state, const MoveMatch& match, const PlayerSetting& setting) {
   BallControl& control = state.control;
   if (!on_pitch(control.owner) || match.phase != 1 || control.touch_frame == match.frame) return;
   const size_t i = static_cast<size_t>(control.owner);
@@ -79,6 +115,12 @@ void settle_possession(MatchState& state, const MoveMatch& match, const PlayerSe
     if (!o.at_ball || to_ball < nearest_to_ball) at_ball = him, nearest_to_ball = to_ball, o.at_ball = &at_ball;
   }
   if (loses_ball(o, match.rate)) control.owner = kNoPlayer;
+}
+}  // namespace
+
+void settle_possession(MatchState& state, const MoveMatch& match, const PlayerSetting& setting) {
+  take_from_owner(state, match, setting);
+  remember_ball(state, match);
 }
 
 }  // namespace pes::match

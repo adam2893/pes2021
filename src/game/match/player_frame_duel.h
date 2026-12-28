@@ -11,17 +11,20 @@
 
 namespace pes::match {
 
+// A player as his opponent in a duel sees him; `around`: of the one who acts, `order`: his.
+DuelBody duel_body(const MatchState& state, const PlayerOrder& order, const MoveSituation& around, const PlayerSetting& setting, int32_t player);
+
 class DuelFrame {
  public:
   DuelFrame(MatchState& state, const PlayerOrder& order, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting);
 
-  bool begins() const;             // the situation calls for a duel, whatever he is asked for
+  bool begins(bool leaves_dodge) const;   // the situation calls for a duel, whatever he is asked for. `leaves_dodge`: he is in a dodge that lets go of him
   void begin();
   PlayerFrame play(std::optional<int32_t>& next);
   int32_t end() const;             // PlayerAction::speed_class
 
  private:
-  DuelBody body_of(int32_t player) const;
+  DuelBody body_of(int32_t player) const { return duel_body(state_, order_, s_, setting_, player); }
   bool on_ground(int32_t player) const;
   Vec3 lead(const Vec3& place, const std::optional<DuelMove>& starts);
   void start(const DuelMove& move);

@@ -2,7 +2,7 @@
 // fidelity: behavioural where the original looks at the posed body: whether the foot reaches the ball is judged from the place where the clip has the ball
 // at its touch, and a foot counts as too fast to leave the ball its own spin.
 // Not included, because they need the other players' decisions and data: opponents in the way of the kick and of its movement, and the strength of one who
-// presses him. Not ported: a movement that touches the ball twice (`missing`), and the loss of balance after a badly met ball.
+// presses him. Not ported: a movement that touches the ball twice (`missing`).
 #pragma once
 
 #include "match/kick_choice.h"
@@ -33,6 +33,7 @@ class KickFrame {
   Kicker kicker() const;
   Vec3 limb() const;
   bool meets_ball() const;
+  std::optional<Stumble> stumble(Mishit mishit) const;   // whether a badly met ball costs him his balance, and how he goes on
   void touch_ball();
 
   MatchState& state_;

@@ -89,17 +89,18 @@ struct CommandMemory {
   int32_t action = 2;                    // of the last command to move
   uint32_t buttons_before = 0;
   KickPress kick;
-  PlayerCommand waiting;                 // the command to kick that he has not been able to follow yet
+  PlayerCommand waiting;                 // the command to kick that he has not been able to follow yet,
+  int32_t waits_since = 0;               // and the frame of the match in which it came
   SkillOrder skill;                      // the same for a skill move: the last one,
   int32_t skill_waits = false;           // and whether it still waits
   int32_t on_way = false;                // what he was asked to do in the frame before led him somewhere,
   Vec3 way_end;                          // to here
   int32_t wants_ball = false;            // a kick button was pressed and its order has not ended yet (DribbleOrder::chases)
 };
-static_assert(sizeof(KickPress) == 12 * sizeof(int32_t) && sizeof(CommandMemory) == 10 * sizeof(int32_t) + 2 * sizeof(Vec3) + 3 * sizeof(float) + sizeof(KickPress) + 9 * sizeof(int32_t) + sizeof(SkillOrder));
+static_assert(sizeof(KickPress) == 12 * sizeof(int32_t) && sizeof(CommandMemory) == 10 * sizeof(int32_t) + 2 * sizeof(Vec3) + 3 * sizeof(float) + sizeof(KickPress) + 10 * sizeof(int32_t) + sizeof(SkillOrder));
 
 // The command that the sticks give to the player under the cursor in this frame.
-PlayerCommand command_from(const Pad& pad, bool with_ball, CommandMemory& memory);
+PlayerCommand command_from(const Pad& pad, bool side_has_ball, CommandMemory& memory);
 
 // Where a steered player gets when he is sent from one place to another in open play: past the goals, not into them, and no further than 1.5 m beyond the lines.
 // 0x140516740 without the players of the computer, who stay inside the pitch, and without restarts.
@@ -140,7 +141,7 @@ struct WaitingOwner {
   bool slows_down = false;    // dribble_class() is 5
   bool on_way = false;        // CommandMemory::on_way
 };
-// Whether he then goes on the way of his present step, whatever the sticks say; otherwise they count. 0x1409F72C0. Not included: a ball that lies still by a rule
+// Whether he then goes on the way of his present step, whatever the sticks say; otherwise he stays at the ball. 0x1409F72C0. Not included: a ball that lies still by a rule
 // of the match, and restarts.
 bool goes_on_waiting(const WaitingOwner& player, const BallPath& ball, float rate);
 // ... and what he is asked to do then: `hurries` at a sprint. 0x1405141F0 with the parts of 0x1426307F0; the pace is 0x140993CD0.

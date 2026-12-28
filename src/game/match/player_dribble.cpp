@@ -438,6 +438,12 @@ bool may_kick_out_of_dribble(DribbleStep step, const anim::AnimationData& animat
   }
 }
 
+bool may_dodge_out_of_dribble(const DribbleMemory& d, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate) {
+  const bool steps = one_of(static_cast<int32_t>(d.step), {static_cast<int32_t>(DribbleStep::first_step), static_cast<int32_t>(DribbleStep::stepping), static_cast<int32_t>(DribbleStep::changed_step),
+                                                           static_cast<int32_t>(DribbleStep::faster_step), 12, 20, 21, 24});
+  return may_kick_out_of_dribble(d.step, animation, clip, clip_frames, rate) || (steps && d.series != DribbleSeries::dodge && clip_frames > frames_of(20, rate));
+}
+
 int32_t speed_class_after(const DribbleMemory& d, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float kmh, float rate) {
   const bool touched = clip_frames >= anim::match_frames(animation.info.touches.at(clip, 0).frame, 1.0f, rate);
   switch (d.step) {

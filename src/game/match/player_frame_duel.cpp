@@ -46,42 +46,42 @@ DuelFrame::DuelFrame(MatchState& state, const PlayerOrder& order, const PlayerTr
   situation_.half_length = s_.match.pitch.goal.line, situation_.half_width = s_.match.pitch.half_width, situation_.half_goal = s_.match.pitch.goal.half_width;
 }
 
-DuelBody DuelFrame::body_of(int32_t player) const {
+DuelBody duel_body(const MatchState& state, const PlayerOrder& order, const MoveSituation& around, const PlayerSetting& setting, int32_t player) {
   const size_t p = static_cast<size_t>(player);
-  const MoveNeighbour& seen = s_.players[p];
-  const PlayerMovement& motion = state_.motion[p];
-  const PlayerAction& action = state_.actions[p];
-  const PlayerBody& body = state_.bodies[p];
-  const Vec3& ball = s_.ball.point(0).position;
+  const PlayerMovement& motion = state.motion[p];
+  const PlayerAction& action = state.actions[p];
+  const PlayerBody& body = state.bodies[p];
+  const ContactMemory& contact = state.contacts[p];
+  const Vec3& ball = around.ball.point(0).position;
   DuelBody b;
-  static_cast<TackleBody&>(b) = tackle_body(state_, s_, setting_, player);
-  if (player == s_.player) b.work = order_.move.kind;
+  static_cast<TackleBody&>(b) = tackle_body(state, around, setting, player);
+  if (player == around.player) b.work = order.move.kind;
   b.player = player, b.duel_step = action.duel.step, b.kind = action.kind == kTackles ? action.tackle.kind : 0;
-  b.ball_use = seen.ball_use;
+  b.ball_use = around.players[p].ball_use;
   b.closed_frames = action.duel.held_frames - action.since_duel, b.close_frames = action.duel.held_frames;
-  b.physical_contact = setting_.builds[p].physical;
+  b.physical_contact = setting.builds[p].physical;
   b.mirrored = motion.mirrored;
-  const float size = setting_.builds[p].size;
+  const float size = setting.builds[p].size;
   b.falls = staggers_or_falls(action.kind);
   b.chest_up = body.stance.head.y > size && body.stance.belly.y > size * 0.5f;
-  b.in_contact = state_.contacts[p].pushed != 0;
-  b.body_facing = motion.body_facing, b.pushed_way = direction({}, state_.contacts[p].away);
+  b.in_contact = contact.pushed != 0;
+  b.body_facing = motion.body_facing, b.pushed_way = direction({}, contact.away);
   b.ball_way = direction(ball, b.place), b.ball_distance = level_squared(ball, b.place);
-  b.nearest = b.first_at_ball = nearest_of_team(state_, player);   // shortcut: the original works the second one out ahead (team data +120)
-  b.contact = on_pitch(state_.contacts[p].other) ? state_.contacts[p].other : 255;
+  b.nearest = b.first_at_ball = nearest_of_team(state, player);   // shortcut: the original works the second one out ahead (team data +120)
+  b.contact = on_pitch(contact.other) ? contact.other : 255;
   const auto joint = [&](const Vec3& in_body) { return motion.position + math::turned(in_body, motion.facing); };
   b.right_foot = joint(body.stance.right_foot), b.left_foot = joint(body.stance.left_foot), b.hand = joint(body.stance.right_hand), b.other_hand = joint(body.stance.left_hand);
   b.belly = joint(body.stance.belly);
-  b.target = player == s_.player ? order_.move.target : action.target;
+  b.target = player == around.player ? order.move.target : action.target;
   return b;
 }
 
 bool DuelFrame::on_ground(int32_t player) const { return staggers_or_falls(state_.actions[static_cast<size_t>(player)].kind); }
 
 // He begins out of his steps, with or without the ball. shortcut: 0x14077C310 also lets a kick, a trap and a tackle end in a duel; the port keeps him in them.
-bool DuelFrame::begins() const {
+bool DuelFrame::begins(bool leaves_dodge) const {
   if (near_ == 0 || s_.match.phase != 1) return false;
-  const bool lets_go = action_.kind == kMoves || action_.kind == kWatches ||
+  const bool lets_go = leaves_dodge || action_.kind == kMoves || action_.kind == kWatches ||
                        (action_.kind == kDribbles && may_kick_out_of_dribble(action_.dribble.step, setting_.animation, motion_.clip, s_.clip_frames, s_.match.rate));
   int32_t way = 0;
   return lets_go && first_duel_step(situation_, way) != DuelStep::none;
@@ -156,7 +156,7 @@ PlayerFrame DuelFrame::play(std::optional<int32_t>& next) {
   const DuelOutcome done = run_duel(situation_, now, setting_.animation, state_.random[static_cast<size_t>(s_.player)], led);
   duel_.touches += done.missed;
   if (done.over) {
-    asked_ = {};
+    asked_ = {}, asked_.ends_action();
     action_.speed_class = end();
     next = s_.match.ball_owner == s_.player ? kDribbles : kMoves;
     move_body(body_, motion_, asked_, false, performer_);   // the clip goes on for this frame

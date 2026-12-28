@@ -135,6 +135,7 @@ PlayerFrame SlideFrame::play(const PlayerOrder& order, std::optional<int32_t>& n
   } else if (comes_past(frame_of(setting_.animation.info.touches.at(motion_.clip).frame))) {
     slide_.step = 3, touches = !state_.held_ball.held || state_.held_ball.player == s_.player;
   }
+  if (next) asked_.ends_action();
   move_body(body_, motion_, asked_, false, performer_);
   if (touches && foot_meets_ball(motion_, body_.feet, s_.ball.point(1).position, performer_)) touch_ball(out);
   return out;

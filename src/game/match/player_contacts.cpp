@@ -34,6 +34,19 @@ bool near_ground(const PlayerMovement& motion, const PlayerBody& body, float siz
   return (knee >= belly && knee >= head) || low >= belly || low >= head;
 }
 
+int32_t limb_at_ball(const anim::MotionInfo& info, const PlayerMovement& motion, int32_t touch) {
+  const auto touches = info.touches.of(motion.clip);
+  if (touches.empty()) return kNoLimb;
+  const int32_t part = touches[std::min(static_cast<size_t>(touch), touches.size() - 1)].part;
+  return motion.mirrored ? anim::mirrored_part(part) : part;
+}
+
+bool reaches_out(const anim::MotionInfo& info, const PlayerMovement& motion, const PlayerAction& action, int32_t frame, float rate) {
+  if (slides(action.kind) && action.slide.step == 4) return frame < frames_of(6, rate);   // 0x140789D00
+  const auto danger = info.dangers.of(motion.clip);
+  return !danger.empty() && frame >= anim::match_frames(danger.front().from, 1.0f, rate) && frame <= anim::match_frames(danger.front().to, 1.0f, rate);
+}
+
 Vec3 PlayerContacts::joint(size_t player, const Vec3& in_body) const {
   const PlayerMovement& motion = state_.motion[player];
   return motion.position + math::turned(in_body, motion.facing);
@@ -53,17 +66,11 @@ Collider PlayerContacts::collider(size_t player) const {
   if (const auto touches = info.touches.of(motion.clip); !touches.empty()) {
     const anim::Touch& next = touches[std::min(static_cast<size_t>(action.touch), touches.size() - 1)];   // the last one stays when it is over
     c.last_touch = frame_of(touches.back().frame), c.touch = frame_of(next.frame);
-    c.limb = motion.mirrored ? anim::mirrored_part(next.part) : next.part;
-  } else {
-    c.limb = kNoLimb;
   }
-  if (const auto danger = info.dangers.of(motion.clip); !danger.empty()) c.reaches = c.frame >= frame_of(danger.front().from) && c.frame <= frame_of(danger.front().to);
+  c.limb = limb_at_ball(info, motion, action.touch), c.reaches = reaches_out(info, motion, action, c.frame, match_.rate);
   c.lunges = action.since_tackle < frames_of(12, match_.rate), c.held = action.since_ball_action < frames_of(12, match_.rate);
   if (action.kind == kTackles) c.phase = action.tackle.kind, c.let_go = action.tackle.missed != 0, c.reaches_to = action.tackle.aim;
-  if (slides(action.kind)) {
-    c.let_go = action.slide.missed != 0, c.reaches_to = action.slide.aim;
-    if (action.slide.step == 4) c.reaches = c.frame < frames_of(6, match_.rate);   // 0x140789D00
-  }
+  if (slides(action.kind)) c.let_go = action.slide.missed != 0, c.reaches_to = action.slide.aim;
   if (const auto jumps = info.jumps.of(motion.clip); !jumps.empty()) c.jumps_from = frame_of(jumps.front().from), c.lands = frame_of(jumps.front().to);
   if (action.kind == kStaggers || action.kind == kFalls) c.brought_down_by = action.stagger.by[action.kind == kFalls];
   c.strength = traits_[player].with_ball.physical;
@@ -234,6 +241,7 @@ ContactRecord PlayerContacts::meet(const MatchState& state, size_t me, std::span
 std::vector<BodyPart> PlayerContacts::rods(MatchState& state, int holder) const {
   const Cast cast{traits_, setting_.animation, match_.rate};
   share_finer_bodies(state, cast);
+  follow_limbs(state, match_, cast);
   return rods_at_ball(state, state_.finer_body, cast, holder);
 }
 

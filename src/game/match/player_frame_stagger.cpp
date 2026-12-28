@@ -110,6 +110,7 @@ void StaggerFrame::play(const PlayerOrder& order, std::optional<int32_t>& next) 
   }
   if (next && action_.stagger.step != 2) action_.speed_class = end();
   if (next == kDribbles) return;   // the dribble moves him in this frame
+  if (next) asked_.ends_action();
   if (asked_.clip) motion_.clip = asked_.clip->clip, motion_.mirrored = asked_.clip->mirrored, motion_.play_speed = asked_.clip->speed;
   move_body(body_, motion_, asked_, false, performer_);
 }

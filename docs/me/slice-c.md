@@ -70,7 +70,7 @@ Behavioural or left out:
   0x1406F6450, 0x1406F0660 and 0x1406F4E80, which are called from 0x1406F52C0. The tables lie in the program (from 0x1425E3810) and change at 13.5 and 22 km/h. **Confirmed** as the source (writes traced in the emulator; four such layers had angles in one frame).
   For the player followed most (21, clip 2237) it tilts the belly by +4 to -3 and the chest by +2 to -6 degrees, which moves chest and hands by a few centimetres. That a form is the choice of the player's edit data is **probable**: the field was not followed.
   Not ported: 0x1406F52C0 decides by the number of the clip in dozens of cases. It is visible in play (each player's own way of running) and decides close cases of the rules that measure hands.
-- Dodge: not ported. Tackling and the duel (action 72): see their own parts.
+- The dodge, tackling and the duel (action 72): see their own parts.
 - **A duel in a player's frame (28 December).** Compared with a recorded shove (`du_a`, two duels of player 21, started from the original's state in the frame before each): the duel begins in the same frame with the same step and ends in the same frame, both times.
   The first has another number of the same leaning clip (3841 for 3843; the draw differs). In the second his first step is 5.1 cm longer than the original's; the cause is not known yet. What the comparison corrected:
   - what a rule calls his *work* is the number of the task his decision gives him, not the number of his action. The original's published value equals the first number of the order for all 22 players in four frames. For a steered player both numbers lead to the same rules, so slice B is not affected;
@@ -144,8 +144,8 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 - **Unverified:** a tackle that meets the ball, beside the original in running frames.
 - **Known differences, marked `shortcut:` in the code:** with a loose ball the opponent is the nearest one, the original keeps a list of its own; "won" does not look at the last
   three touches; the axis for the ball's spin goes from his place to the ball instead of from the shin.
-- **Not there:** tackles out of pressing (button held), limbs that meet the ball or the opponent by themselves, and the answers of the player on the ball: he dodges (action 21) or
-  goes shoulder to shoulder (action 72). Without them he keeps running where the original's jumps or leans in.
+- **Not there:** tackles out of pressing (button held), limbs that meet the ball or the opponent by themselves, and, of the answers of the player on the ball, going
+  shoulder to shoulder (action 72). Without it he keeps running where the original's leans in.
 
 ## What is ported of C2: the slide by button
 
@@ -222,16 +222,61 @@ Until now the ball went through every player and only the touches of a movement 
   | a tackle (tk_a) | 59 | 58 |
   | crossing ways with the ball (cx_a) | 99 | first 60: then the known difference in the dribbler's step |
   | crossing ways, pushed (cx_b) | - | first 41 |
-  | a slide at a dribbler (sl_a, sl_b) | - | first 14 to 17: the dribbler's reaction is not ported |
-  | a tackle at a dribbler (tk_b) | - | first 17: he dodges in the original |
+  | a slide at a dribbler (sl_a, sl_b) | - | first 10 to 16: the dribbler's step when he is slid at is not ported |
+  | a tackle at a dribbler (tk_b) | 99 | all, since he dodges (see below) |
 
   In a second trap (trap_a) the ball stays within 30 cm in all frames.
-- **Random numbers** are now counted beside the original, too, for each player and frame. They are equal in every frame of trap_a, sl_c and sl_d. All other differences come from the rule of the dodge (action 21, next package), from the
+- **Random numbers** are now counted beside the original, too, for each player and frame. They are equal in every frame of trap_a, tk_a, tk_b, sl_c and sl_d. The other differences come from the
   step differences above, or from one action that is not ported (83).
 - **Seen in the practice scenes:** fewer tackles and slides win the ball: 4 of 32 and 3 of 32 (4 and 6 before). A slide's leg now sometimes knocks the ball a few frames before the touch of its movement. The original's
   leg is solid in those frames, but this has **not** been seen in a running original yet.
 - **Not there:** a player who staggers because the ball hits him; the finer shape for legs that meet legs; the wet ball. Open: the grazes above; leg bones 0.1 percent longer and a chest 1 to 1.8 cm nearer than in the original
   (probable cause: proportions of a player's own from his appearance data). The second one causes the one place where a planted foot differs by more than a few millimetres: player 21, frames 13 to 26, up to 17 cm.
+
+## Getting out of the way: the dodge
+
+A player who is tackled, slid at or run into may hop over the leg, swerve, or squeeze past, by himself: nobody presses a button for it (action 21; `dodge_choice.h`, `player_frame_dodge.h`).
+
+- **When.** In every frame he looks at the nearest opponent, then at the nearest team mate, each only within 3 m. A hit that makes him stagger comes before the dodge, a duel after it, his own orders last. Whether he
+  evades a standing tackle is a draw: a player with better balance fails less often.
+- **What it looks like.** 24 movements for swerving to either side, jumping over a slide or a man on the ground, and passing an opponent who runs with the ball. At the start he turns and glides so that the clip leads him
+  past. Afterwards he goes on dribbling or running as soon as the clip lets go of him.
+- **Checked, choice:** 48,000 made-up situations beside the original's function (0x140735E10): row, side, style and random numbers equal in all.
+- **Checked, together:** tk_b beside the running original from one start, both players and the ball moved by the port: two dodges, each followed by a dribble. Place, facing, clip, ball, random numbers and the solid
+  parts are equal in all 99 frames (places within 1 cm). In tk_a the same for 59 frames.
+- **Four faults that this comparison found and no comparison of a single function could see:** a tackle that misses aims at where the ball will be, not at where it was (10 cm off, and with it another movement of the
+  dodge); every change of action ends the glide and the turn of the body that were going on (up to 20 cm off); his facing is held in every frame after the turn at the start; in the frame in which he
+  goes back to the dribble his arms already let the ball through.
+- **Seen in the practice scenes:** one dodge in 64 tackles and slides against a player who stands or runs; the slides come at the ball, not at his legs. The scene list in `practice_test` counts them.
+- **Not there:** the three other occasions of the original, out of the way of the ball (0x140A070E0), at a line (0x140A07DD0) and 0x140A08340; that a player with an arm on his opponent does not dodge.
+
+**What may follow what.** A kick ordered during a trap, a skill move, a stagger or a dodge begins as soon as that movement lets go of him, as in the original (0x1407266B0). Until 29 December the port never let it
+begin and the button was lost. A tackle or slide may follow a dodge as well.
+
+## Shots at a ball that comes, and orders that wait
+
+The shoot button may be pressed long before the ball arrives. Four shots by a steered player at a pass to him were played by the port from buttons alone, the ball moved by the port as well, and compared with the running
+original frame by frame (`player_follow.py compare … alone`; 29 December 2026).
+
+| Shot | Frames | Same clip | Touch | Player at the end | Ball at the end |
+|---|---|---|---|---|---|
+| first time, along the pitch | 59 | 59 | same frame | 0.0 cm | 0.0 cm |
+| first time, across | 59 | 59 | same frame | 0.0 cm | 0.0 cm |
+| button during the trap | 49 | 49 | same frames | 1.2 cm | 1.1 cm |
+| button after the trap | 69 | 69 | same frames | 1.4 cm | 1.2 cm |
+
+In the two first-time shots the player's random numbers are the same in every frame. The other two start in the middle of a trap (frame 20), where the recording does not tell everything about his body.
+
+- **An order waits also while the ball is nobody's** (0x140933450). It ends when another player owns the ball, when he begins to fall, when the ball has been played or deflected since (kinds 11 and 12 at once, other kinds
+  above 8 when it is more than 4 m from him), and at the kick's own touch (0x1409F7CF0, 0x1409323D0).
+- **While it waits the stick shows him no way** (0x1409F72C0): he stays where he is, or, with the ball at his feet, goes on the way of his present step. That decides which kicks he may choose: with a moving ball a shot
+  counts as free only when he is not on his way elsewhere (part of 0x140833CD0).
+- **Off balance after a badly met ball** (part of 0x1408397A0): the clip of the kick is left for a stumble. Ported with the draw.
+- **How fast the foot moves** (0x1406E6D10) is taken from his real limbs. They are followed only while he is among the four nearest to the ball and within about 3.9 m; before that the last movement stays. This decides how much of
+  the ball's own spin is left after the kick, and with it the curve and the choice of the movement. Until 29 December the port used 20 m/s for everybody.
+- **Not there:** an opponent who spoils the kick before the touch (0x140718950).
+
+After a pass the original gives the cursor to the receiver at once, before the ball has left the foot; what the user presses then is meant for that player. The port has one steered player and keeps him (slice D).
 
 ## Feet that are led
 
@@ -298,6 +343,10 @@ Two rules of the original, one or the other in every frame: what a touch does (0
 - **Checked:** 44,000 made-up cases beside the original's function, 0 different. In 11,334 recorded frames of the game in which somebody had the ball and nobody touched it the original
   took it away once, the port too, in the same frame.
 - **Not there:** an opponent who will be at the ball 0.2 s earlier (needs the forecast of the decisions, slice D); skill moves in step 26; restarts.
+- **The side that has the ball** (0x1404FE9C0, `BallHistory::side`) stays known while nobody owns it. It decides whether the sticks make commands to dribble or to run (0x1408AF750), and how fast a man without the ball may
+  get. Followed beside the original for 44 frames after a pass: 0.0 cm. **Shortcut:** the other side gets it only with the ball itself; in the original also when its first player will be there half a second to a second
+  earlier, which needs the times of arrival (slice D).
+- **The opponents' last line** is the place of their rearmost outfield player (seen in three images); the rules that ask for it got the halfway line until 29 December.
 
 How long ago he left a stagger, a duel, a tackle or an action with the ball is counted as in the original (0x1406EB440). It makes crossfades slower for 20 frames after a stagger and keeps a
 tackler's marks for 11 frames. The counts equal the game's memory in 28,893 followed frames except 10, all of them of an action that is not ported (93).

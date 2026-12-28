@@ -55,10 +55,10 @@ Pace unhindered(Pace p) {
 }
 }  // namespace
 
-PlayerCommand command_from(const Pad& pad, bool with_ball, CommandMemory& memory) {
-  if ((memory.with_ball != 0) != with_ball) memory.with_ball = with_ball, memory.stick = 0, memory.second_only = false;
+PlayerCommand command_from(const Pad& pad, bool side_has_ball, CommandMemory& memory) {
+  if ((memory.with_ball != 0) != side_has_ball) memory.with_ball = side_has_ball, memory.stick = 0, memory.second_only = false;
   const bool moves = pad.sticks[0].strength >= kStickMoves, starts = moves && memory.strength_before[0] < kStickMoves;
-  const bool second = with_ball && !pad.holds(Pad::steady) && !pad.holds(Pad::modifier) && pad.sticks[1].strength >= kSecondStickMoves;
+  const bool second = side_has_ball && !pad.holds(Pad::steady) && !pad.holds(Pad::modifier) && pad.sticks[1].strength >= kSecondStickMoves;
   const bool flick = second && memory.strength_before[1] < kSecondStickMoves;
   memory.strength_before = {pad.sticks[0].strength, pad.sticks[1].strength};
   if (memory.stick == 3) memory.stick = 0, memory.second_only = false;
@@ -72,11 +72,11 @@ PlayerCommand command_from(const Pad& pad, bool with_ball, CommandMemory& memory
     else if (second && !moves) memory.second_only = true;
   }
   if (flick) memory.stick = 1, memory.second_only = true;
-  if (memory.stick == 0 || memory.stick == 3 || (with_ball && memory.stick == 1 && !flick)) return {};
+  if (memory.stick == 0 || memory.stick == 3 || (side_has_ball && memory.stick == 1 && !flick)) return {};
 
   const Stick& stick = pad.sticks[memory.second_only ? 1 : 0];
   PlayerCommand command{.degrees = static_cast<int32_t>(stick.direction) & 0x1FF, .strength = static_cast<int32_t>(stick.strength * 127.0f) & 0x7F};
-  if (!with_ball) {
+  if (!side_has_ball) {
     command.kind = pad.holds(Pad::sprint) ? CommandKind::sprint : pad.holds(Pad::steady) ? CommandKind::jog_watching : CommandKind::run;
   } else {
     command.kind = memory.second_only ? CommandKind::dribble_steady : pad.holds(Pad::sprint) ? CommandKind::dribble_sprint : CommandKind::dribble;

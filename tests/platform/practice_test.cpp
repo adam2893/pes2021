@@ -121,8 +121,30 @@ void ball_in_the_way(const std::string& data) {
   CHECK(frames > 5 && frames < 60 && p.state().ball.now.velocity.z > 0 && p.state().control.touch_player == kNoPlayer);
 }
 
+// The shoot button while he takes a ball: the trap lets go of him for the kick, which strikes the ball. Before the ball is there it may take until then.
+void shot_out_of_a_trap(const std::string& data, int press) {
+  const Controlled c;
+  Practice p(data, c.traits, c.seed);
+  p.place_player({20, 0, 0}, 90), p.place_ball({28, 0.11f, 0}, false);
+  int trapping = 0, before = 0, out_of = 0, struck = -1;
+  for (int frame = 0; frame < 400 && struck < 0; ++frame) {
+    const MatchState& s = p.state();
+    const bool pressed = trapping > press && trapping <= press + 3;
+    p.frame(Pad{pressed ? static_cast<uint32_t>(Pad::shoot) : 0u, {Stick{90, 1.0f}, Stick{}}});
+    const int32_t kind = s.actions[Practice::kPlayer].kind;
+    trapping += trapping > 0 || kind == 7;
+    if (kind == kShot && before != kShot) out_of = before;
+    if (out_of != 0 && length(s.ball.now.velocity) > 15.0f) struck = frame;
+    before = kind;
+  }
+  std::printf("shot ordered %d frames after the beginning of a trap: begins out of action %d, ball away: %s\n", press, out_of, struck > 0 ? "yes" : "no");
+  CHECK(out_of == 7 && struck > 0);
+}
+
 // The opponent runs up to the player, who has the ball, and presses twice `apart` metres before him, or once for a slide. The movement either brings his foot to the ball, which then leaves the
-// player, or he misses it, or runs into a player who comes towards him and falls; afterwards he goes on. Put back in the middle of the tackle the scene goes on bit for bit.
+// player, or he misses it, or runs into a player who comes towards him and falls; afterwards he goes on. The player may get out of his way. Put back in the middle of the tackle the scene goes on
+// bit for bit.
+int dodges = 0;   // begun in all of them
 bool tackle(Practice& first, Practice& second, const MatchState& fresh, float from, float apart, bool dribbles, bool slides) {
   const Controlled c;
   for (Practice* p : {&first, &second}) {
@@ -134,7 +156,7 @@ bool tackle(Practice& first, Practice& second, const MatchState& fresh, float fr
     p->place_ball({0, 0.11f, 0.4f}, true);
   }
   auto snapshot = std::make_unique<MatchState>();
-  int equal = 0, tackling = 0, won = 0, pressed = 0, after = 0, fell = 0;
+  int equal = 0, tackling = 0, won = 0, pressed = 0, after = 0, fell = 0, dodging = 0;
   constexpr int kFrames = 360;
   for (int frame = 0; frame < kFrames; ++frame) {
     const MatchState& s = first.state();
@@ -154,6 +176,9 @@ bool tackle(Practice& first, Practice& second, const MatchState& fresh, float fr
     }
     const bool down = kind == 16 || kind == 17;
     after += tackling > 0 && !in_it && !down, fell += down;
+    const PlayerAction& own = s.actions[Practice::kPlayer];
+    dodging += own.kind == kDodge, dodges += own.kind == kDodge && own.frames == 1;
+    if (own.kind == kDodge && own.frames > 60) dodging = kFrames;   // he does not get out of it
     first.frame(mine, nullptr, his), second.frame(mine, nullptr, his);
     equal += checksum(first.state()) == checksum(second.state());
     if (first.state().control.touch_kind == (slides ? 11 : 12) && won == 0) {
@@ -161,8 +186,9 @@ bool tackle(Practice& first, Practice& second, const MatchState& fresh, float fr
       CHECK(first.state().control.owner != Practice::kPlayer && first.state().control.touch_player == Practice::kOpponent && length(first.state().ball.now.velocity) > 0.05f);
     }
   }
-  std::printf("%s from %.0f degrees, %.1f m, %s: %d frames equal, %d in the tackle, ball %s, then %d frames on his way, %d off his feet\n", slides ? "slide" : "tackle", from, apart, dribbles ? "dribbled at" : "standing", equal, tackling,
-              won != 0 ? "won" : "missed", after, fell);
+  std::printf("%s from %.0f degrees, %.1f m, %s: %d frames equal, %d in the tackle, ball %s, then %d frames on his way, %d off his feet, the other one %d in a dodge\n", slides ? "slide" : "tackle", from, apart, dribbles ? "dribbled at" : "standing", equal, tackling,
+              won != 0 ? "won" : "missed", after, fell, dodging);
+  CHECK(dodging < kFrames);
   CHECK(equal == kFrames && (tackling > 15 || fell > 0) && after + fell > 20);
   return won != 0;
 }
@@ -175,6 +201,7 @@ int main() {
   for (const bool with_ball : {false, true}) meeting(data, 0, false, with_ball), meeting(data, 0, true, with_ball);
   meeting(data, 90, true, false);
   ball_in_the_way(data);
+  shot_out_of_a_trap(data, 0), shot_out_of_a_trap(data, 24);
   const Controlled c;   // loading the game's data takes longer than the scenes
   Practice first(data, c.traits, c.seed), second(data, c.traits, c.seed);
   const auto fresh = std::make_unique<MatchState>(first.state());
@@ -185,6 +212,8 @@ int main() {
     std::printf("%d of %d %s win the ball\n", won, tackles, slides ? "slides" : "tackles");
     CHECK(won > 0 && won < tackles);
   }
+  std::printf("%d dodges\n", dodges);
+  CHECK(dodges > 0);
   std::printf("practice: %s\n", fails ? "FAILED" : "passed");
   return fails != 0;
 }

@@ -103,7 +103,7 @@ struct PlayedKick {
   bool with_the_ball = false;      // see kick_speed.h
   std::optional<FootKick> foot;    // of a kick in open play: what went wrong
 };
-// `stumble`: see add_kick_error.
-PlayedKick play_kick(const KickScene& scene, const KickChoice& choice, const Touch& touch, const std::optional<Stumble>& stumble, MatchRandom& random);
+// `balance`: see add_kick_error.
+PlayedKick play_kick(const KickScene& scene, const KickChoice& choice, const Touch& touch, const LosesBalance& balance, MatchRandom& random);
 
 }  // namespace pes::match

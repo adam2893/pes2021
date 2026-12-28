@@ -22,7 +22,7 @@ namespace pes::match {
 enum class KickStep : uint8_t {
   entering = 0,
   knuckle_shot = 12, rising_shot = 13, past_keeper = 14,  // manners of a shot, drawn when it begins (names probable)
-  broken_off = 15,
+  broken_off = 15,   // also: out of balance after a badly met ball (KickFrame::stumble)
   running_up = 16,
   stepping_on = 17,   // the ball is gone, the first step of his next way
   changed = 18,       // another movement has just replaced the one before

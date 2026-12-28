@@ -139,6 +139,8 @@ DribbleResult dribble(const DribbleOrder& order, DribbleMemory& memory, const Pl
 
 // Whether a kick may take over from this step: not between the step's own touch and the point where its clip may be left. 0x1407B9280
 bool may_kick_out_of_dribble(DribbleStep step, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate);
+// The same for a dodge: in the steps with the ball also when the clip has gone on for a third of a second.
+bool may_dodge_out_of_dribble(const DribbleMemory& d, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate);
 // How fast he leaves the action, as the class with which his next one begins (MoveSituation::speed_class). `clip_frames`: match frames the clip has
 // played. 0x1407B3650
 int32_t speed_class_after(const DribbleMemory& memory, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float kmh, float rate);

@@ -126,7 +126,7 @@ int play(const std::string& data_dir, const std::string& kick_path) {
                   .pitch = players, .set_piece = set_piece, .tuning = tuning, .distance_to_goal = to_goal};
   if (w.receiver) scene.receiver_distance_squared = players.distance_squared(kicker, mate);
   const ChosenKick chosen = choose_kick(scene, state->random[kicker]);
-  const PlayedKick played = play_kick(scene, chosen.kick, {}, Stumble{}, state->random[kicker]);
+  const PlayedKick played = play_kick(scene, chosen.kick, {}, {}, state->random[kicker]);
   state->kicks[kicker] = played.record;
   finish_ball_frame(*state, stadium, around);
 

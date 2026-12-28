@@ -5,14 +5,17 @@
 #include <vector>
 
 #include "match/ball_reach.h"
+#include "match/body_parts.h"
+#include "match/duel_start.h"
 #include "match/kick_clip_rules.h"
 #include "match/kick_order.h"
 #include "match/pitch_math.h"
+#include "match/player_contacts.h"
+#include "match/player_move_rules.h"
 
 namespace pes::match {
 namespace {
 constexpr float kReach = 0.1630289f, kReachOfSecondTouch = 0.21737187f;  // metres, 0x140724210
-constexpr float kFootSpeed = 20.0f;                                      // metres per second: any value far above the ball's
 
 Vec3 goal_of(const MoveSituation& s) { return {s.attack_side * s.match.pitch.goal.line, 0, 0}; }
 
@@ -108,6 +111,7 @@ PlayerFrame KickFrame::play(const KickOrder* order, const MoveOrder& next, int32
   if (r.speed_class) action_.speed_class = *r.speed_class;
   leaves_for = r.leaves_for;
   r.feet.with_ball = !leaves_for;
+  if (leaves_for) r.ends_action();
   move_body(body_, motion_, r, false, performer_);
   if (r.meets && meets_ball()) touch_ball(), out.touches = true;
   return out;
@@ -126,14 +130,8 @@ Kicker KickFrame::kicker() const {
   return out;
 }
 
-// The part of the body that meets the ball: a head goes along with the body, a foot swings.
-Vec3 KickFrame::limb() const {
-  const Vec3 own = motion_.position - motion_.position_before;
-  if (kick_type(action_.kick.type).technique <= 1) return own;
-  Vec3 swing;
-  go(swing, action_.kick.direction, kFootSpeed / s_.match.rate);
-  return own + swing;
-}
+// The part of the body that meets the ball in his clip. 0x1406E6D10
+Vec3 KickFrame::limb() const { return limb_step(state_.limbs[static_cast<size_t>(s_.player)], limb_at_ball(s_.animation.info, motion_, 0)); }
 
 bool KickFrame::meets_ball() const {
   const KickMemory& k = action_.kick;
@@ -142,6 +140,38 @@ bool KickFrame::meets_ball() const {
   const Vec3 there = motion_.position + math::turned(ball_from_body(s_.animation, motion_.clip, motion_.mirrored, static_cast<int32_t>(touch), traits_.size()), motion_.facing - turned);
   const Vec3 ball = s_.ball.point(1).position;
   return level(there, ball) < (k.plan.second_touch ? kReachOfSecondTouch : kReach) && std::fabs(there.y - ball.y) < (k.plan.second_touch || k.type == 130 ? kReachOfSecondTouch : kReach);
+}
+
+// 0x1408397A0. The original also asks for a flag of his that no recording has shown (bit 29 of the object's +9312).
+std::optional<Stumble> KickFrame::stumble(Mishit mishit) const {
+  constexpr int32_t kFalters = 2254, kFaltersMore = 2256;   // rows of the clip table, each with the next one for a faster player
+  constexpr int32_t kNoStumble = 1807, kStaysOnFeet = 2537;   // clips
+  const KickMemory& k = action_.kick;
+  const int32_t group = kick_type(k.type).contact_group, clip = motion_.clip;
+  const bool to_side = one_of(k.column, {0, 2, 15, 17});
+  const MoveOpponent& near = s_.opponents.front();
+  const bool jostled = on_pitch(near.player) && near.distance_squared < 1.0f && state_.actions[static_cast<size_t>(near.player)].kind == kDuel;
+  const float turned = s_.animation.info.touches.at(clip).body_angle;
+  if (!(one_of(k.type, {55, 63}) && jostled && setting_.builds[static_cast<size_t>(near.player)].physical > setting_.builds[static_cast<size_t>(s_.player)].physical)) {
+    if (k.height > 4 || !may_stagger_in_kick(k, clip, false) || std::fabs(turned) <= 45.0f) return {};
+    switch (mishit) {
+      case Mishit::BallTooFast: if (group == 0 || group == 3 || !to_side) return {}; break;
+      case Mishit::AcrossTheRun: if (!(group == 1 && to_side) && !(group == 2 && (to_side || one_of(k.column, {4, 13})))) return {}; break;
+      case Mishit::BehindTheBody: if (group == 0 || group == 3) return {}; break;
+      case Mishit::None: return {};
+    }
+  }
+  const float kmh = kmh_from(level(motion_.position, motion_.position_before), s_.match.rate), body = traits_.size();
+  const bool more = (kmh > 20.0f && ((k.type >= 10 && k.type <= 13) || (k.type >= 121 && k.type <= 134))) || (k.type == 55 && jostled);
+  const int32_t row = (more ? kFaltersMore : kFalters) + (kmh >= 13.5f);
+  const float way = math::direction_degrees(math::turned(whole_way(s_.animation, clip, false, body) - ball_from_start(s_.animation, clip, false, 0, body), -turned));
+  const KickSituation nothing;
+  const KickRules rules(nothing, motion_, view_, random_);
+  const int32_t column = clip == 2358 ? 4 : closest_column(s_.animation.choices, row, way > 180.0f ? way - 360.0f : way);
+  if (!rules.has_clip(row, column) || clip == kStaysOnFeet) return {};
+  const int32_t next = rules.clip_of(row, column, motion_.mirrored);
+  if (next == kNoStumble) return {};
+  return Stumble{.clip = static_cast<uint16_t>(next), .clip_known = true, .clip_touches = static_cast<uint8_t>(s_.animation.info.touches.of(next).size()), .pace = kmh};
 }
 
 void KickFrame::touch_ball() {
@@ -185,7 +215,13 @@ void KickFrame::touch_ball() {
   if (const int32_t receiver = command.wish.receiver; on_pitch(receiver)) scene.receiver_distance_squared = level_squared(s_.ball.point(0).position, pitch_.players[static_cast<size_t>(receiver)].position);
 
   const ChosenKick chosen = choose_kick(scene, random_);
-  state_.kicks[static_cast<size_t>(s_.player)] = play_kick(scene, chosen.kick, {}, std::nullopt, random_).record;
+  const PlayedKick played = play_kick(scene, chosen.kick, {}, [this](Mishit mishit) { return stumble(mishit); }, random_);
+  state_.kicks[static_cast<size_t>(s_.player)] = played.record;
+  if (played.foot && played.foot->kick.stumble) {
+    motion_.clip = played.foot->kick.stumble->clip, motion_.play_speed = 1.0f, action_.touch = 0;
+    start_clip(body_, {.clip = motion_.clip, .mirrored = motion_.mirrored != 0, .fade = 0.4f}, motion_.memory.pace, performer_);
+    action_.kick.step_before = action_.kick.step, action_.kick.step = KickStep::broken_off;
+  }
   // The ball is nobody's until somebody takes it.
   const int32_t of_pass = k.aim_kind == kTaskThroughPass ? 2 : 1, through_air = k.aim_kind == kTaskClearance ? 4 : 3;
   state_.control = {.touch_player = s_.player, .touch_frame = s_.match.frame + 1, .touch_kind = action_.kind == kShot ? 5 : action_.kind == kGroundPass ? of_pass : through_air};

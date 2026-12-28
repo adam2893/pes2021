@@ -129,7 +129,7 @@ bool draw_next_foot(uint8_t weak_foot_use, bool left_footed, MatchRandom& random
   return weak > static_cast<float>(random.either_way(50)) ? !left_footed : left_footed;
 }
 
-PlayedKick play_kick(const KickScene& s, const KickChoice& choice, const Touch& touch, const std::optional<Stumble>& stumble, MatchRandom& random) {
+PlayedKick play_kick(const KickScene& s, const KickChoice& choice, const Touch& touch, const LosesBalance& balance, MatchRandom& random) {
   PlayedKick out{choice.record, choice.with_the_ball};
   KickRecord& record = out.record;
   Kick kick = solve_kick(record, solving(s, record.receiver));
@@ -140,7 +140,7 @@ PlayedKick play_kick(const KickScene& s, const KickChoice& choice, const Touch& 
     case kShot: {
       Kicker kicker = s.kicker;
       kicker.with_the_ball = choice.with_the_ball;
-      out.foot = kick_with_foot(kicker, {kick.velocity, kick.spin, record.note.aim, record.no_spin_kind != KickRecord::kUsualSpin}, s.error, touch, stumble, random);
+      out.foot = kick_with_foot(kicker, {kick.velocity, kick.spin, record.note.aim, record.no_spin_kind != KickRecord::kUsualSpin}, s.error, touch, balance, random);
       kick = {out.foot->kick.velocity, out.foot->kick.spin};
       if (out.foot->spoiled) {
         if (!out.foot->kick.no_spin) record.no_spin_kind = KickRecord::kUsualSpin;

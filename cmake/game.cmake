@@ -68,6 +68,7 @@ add_library(pes_game STATIC
   src/game/match/player_frame_stagger.cpp
   src/game/match/player_frame_tackle.cpp
   src/game/match/player_frame_slide.cpp
+  src/game/match/player_frame_dodge.cpp
   src/game/match/player_frame_duel.cpp
   src/game/match/player_frame_trap.cpp
   src/game/match/player_kick.cpp
@@ -99,6 +100,7 @@ add_library(pes_game STATIC
   src/game/match/arm_reach.cpp
   src/game/match/duel_move.cpp
   src/game/match/duel_run.cpp
+  src/game/match/dodge_choice.cpp
   src/game/match/duel_start.cpp
   src/game/match/foot_lead.cpp
   src/game/match/tackle_touch.cpp

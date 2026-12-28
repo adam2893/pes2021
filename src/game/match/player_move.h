@@ -211,7 +211,7 @@ struct MoveSituation {
   float frames_left = 0;        // of the match's table for him; until he is needed (probable)
   float attack_side = 1;        // 1 or -1 along the pitch
   float last_line = 0;          // where the opponents' last line stands (probable)
-  bool team_defends = false;    // flag +597 of the team's data (meaning probable)
+  bool team_has_ball = false;   // BallHistory::side is his (+597 of the team's data)
   bool gets_pass = false;       // the ball's owner is about to pass to him, in a way numbered 3 (probable)
   float to_line = 0;            // direction to the goal he attacks, as the match keeps it for him
   float own_goal = 0, other_goal = 0;  // directions of the two ends of the pitch
@@ -249,6 +249,9 @@ struct BodyOrder {
   std::optional<Vec3> step;        // of this frame, in the place of the clips' own and of a glide
   std::optional<Vec3> turns_to_see;  // he turns his upper body to this place, slowly
   FeetOrder feet;
+
+  // Nothing of an action that is over goes on, neither a turn nor a way of its own. 0x1406EB440
+  void ends_action() { ends_spin = ends_glide = true; }
 };
 
 struct MoveResult : BodyOrder {

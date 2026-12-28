@@ -60,7 +60,7 @@ TackleBody tackle_body(const MatchState& state, const MoveSituation& around, con
                  .facing = seen.facing, .way = seen.way, .kmh = seen.kmh, .second_way = motion.body_facing, .kick_way = motion.way, .place = seen.position, .step = seen.step,
                  .expected = seen.expected_step(around.match.rate)};
   const auto touches = setting.animation.info.touches.of(motion.clip);
-  if (const auto next = static_cast<size_t>(action.touch); next < touches.size()) out.touch = anim::match_frames(touches[next].frame, 1.0f, around.match.rate);
+  if (!touches.empty()) out.touch = anim::match_frames(touches[std::min(static_cast<size_t>(action.touch), touches.size() - 1)].frame, 1.0f, around.match.rate);   // the last one stays when it is over
   if (seen.action == kDribbles) {
     MoveSituation his = around;
     his.clip_frames = out.frame, his.kmh = seen.kmh;
@@ -89,6 +89,8 @@ void TackleFrame::begin() {
   tackle_ = {.step = 1, .began = s_.match.frame, .victim = found.who, .missed = found.reason != 0, .touched = tackle_.touched, .kind = found.kind, .facing_at_start = motion_.facing, .step_at_start = step, .aim = found.ball};
   action_.touch = 0;
   if (found.clip < 0) return;   // no movement at all was tried; he goes on in the one he is in
+  if (tackle_.missed)   // 0x140791260: where the ball would have to be for the movement he makes
+    tackle_.aim = found.place + math::turned(ball_from_body(setting_.animation, found.clip, found.mirrored, 0, traits_.size()), math::wrapped_degrees(motion_.facing + found.turn));
 
   motion_.clip = found.clip, motion_.mirrored = found.mirrored, motion_.play_speed = found.play_speed;
   asked_.clip = ClipStart{.clip = found.clip, .mirrored = found.mirrored, .fade = static_cast<float>(std::clamp(found.frames, 1, frames_of(10, rate))) / rate, .speed = found.play_speed,
@@ -168,6 +170,7 @@ PlayerFrame TackleFrame::play(std::optional<int32_t>& next) {
     if (ran_into_nobody()) pull_up();
     else next = s_.match.ball_owner == s_.player ? kDribbles : kMoves, action_.speed_class = speed_class_ahead(motion_, s_.match.rate);
   }
+  if (next) asked_.ends_action();
   move_body(body_, motion_, asked_, false, performer_);
   if (touches && foot_meets_ball(motion_, body_.feet, s_.ball.point(1).position, performer_)) touch_ball(out);
   return out;

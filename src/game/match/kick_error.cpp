@@ -185,7 +185,7 @@ float straightness(const Vec3& ball_velocity, const Vec3& velocity, const BallPa
 void lose_balance(Kicker& k, const Stumble& stumble) { k.clip = stumble.clip, k.clip_known = stumble.clip_known, k.clip_request = 15; }
 }  // namespace
 
-SpoiledKick add_kick_error(Kicker k, const PlannedKick& plan, KickErrorSetting s, const std::optional<Stumble>& stumble, MatchRandom& random) {
+SpoiledKick add_kick_error(Kicker k, const PlannedKick& plan, KickErrorSetting s, const LosesBalance& balance, MatchRandom& random) {
   Spoiling e{k, s, plan, kick_error_size(k, plan.velocity, s, random), random};
   SpoiledKick out{.spin = plan.spin, .with_the_ball = e.size.with_the_ball};
   k.with_the_ball = k.with_the_ball || out.with_the_ball;
@@ -196,7 +196,8 @@ SpoiledKick add_kick_error(Kicker k, const PlannedKick& plan, KickErrorSetting s
   out.mishit = e.size.mishit;
 
   uint8_t clip_touches = s.kick.clip_touches;
-  if (stumble) lose_balance(k, *stumble), clip_touches = stumble->clip_touches, s.pace = stumble->pace;
+  if (balance) out.stumble = balance(out.mishit);
+  if (const auto& stumble = out.stumble) lose_balance(k, *stumble), clip_touches = stumble->clip_touches, s.pace = stumble->pace;
 
   out.velocity = flight(e.heading, e.rise, e.speed);
   const bool low = in(k.clip_request, 1, 3) || k.clip_request == 7 || k.clip_request == 14;
@@ -321,15 +322,15 @@ LimitedKick limit_spoiled_kick(const Kicker& k, const Vec3& velocity, const Kick
   return out;
 }
 
-FootKick kick_with_foot(const Kicker& kicker, const PlannedKick& plan, const KickErrorSetting& s, const Touch& touch, const std::optional<Stumble>& stumble,
+FootKick kick_with_foot(const Kicker& kicker, const PlannedKick& plan, const KickErrorSetting& s, const Touch& touch, const LosesBalance& balance,
                         MatchRandom& random) {
   FootKick out{.kick = {.velocity = plan.velocity, .spin = plan.spin, .no_spin = plan.no_spin}};
   int touches = s.kick.clip_touches;
   if (kicker.action == kPunt ? !touch.exempt : touches - 1 == touch.number) {
     out.spoiled = true;
-    out.kick = add_kick_error(kicker, plan, s, stumble, random);
+    out.kick = add_kick_error(kicker, plan, s, balance, random);
     Kicker k = kicker;
-    if (stumble) lose_balance(k, *stumble), touches = stumble->clip_touches;
+    if (const auto& stumble = out.kick.stumble) lose_balance(k, *stumble), touches = stumble->clip_touches;
     k.with_the_ball = k.with_the_ball || out.kick.with_the_ball;
     const LimitedKick limited = limit_spoiled_kick(k, out.kick.velocity, s, random);
     out.kick.velocity = limited.velocity, out.kick.with_the_ball = out.kick.with_the_ball || limited.with_the_ball;

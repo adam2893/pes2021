@@ -31,7 +31,9 @@ struct BallOwner {
 };
 bool loses_ball(const BallOwner& owner, float rate);
 
-// For the frame that has just begun (begin_frame).
+// The log of the touches and of who had the ball (0x140A179C0), and the side that has it (0x1404FE9C0), once a frame after that.
+void remember_ball(MatchState& state, const MoveMatch& match);
+// For the frame that has just begun (begin_frame); remembers it, too.
 void settle_possession(MatchState& state, const MoveMatch& match, const PlayerSetting& setting);
 
 }  // namespace pes::match

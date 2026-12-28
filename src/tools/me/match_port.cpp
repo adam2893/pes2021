@@ -27,6 +27,7 @@
 #include "match/contact_reach.h"
 #include "match/stagger_end.h"
 #include "match/stagger_start.h"
+#include "match/dodge_choice.h"
 #include "match/duel_run.h"
 #include "match/duel_start.h"
 #include "match/tackle_choice.h"
@@ -608,7 +609,7 @@ void spoil(Blocks b, bool wrapped) {  // open kick, error facts, record, velocit
   uint8_t no_spin_kind = 3;
   Memory(b[9], false)(57, no_spin_kind), Memory(b[10], false)(0, plan.velocity), Memory(b[11], false)(0, plan.spin), Memory(b[12], false)(0, plan.aim);
   plan.no_spin = no_spin_kind != 3;
-  const std::optional<Stumble> stumbles = stumble({b[b.size() - 1], false});
+  const LosesBalance stumbles = [stumbled = stumble({b[b.size() - 1], false})](Mishit) { return stumbled; };
   FootKick foot;
   foot.spoiled = true;
   const Memory r(b[9], true);
@@ -1358,6 +1359,35 @@ void run_duel_begin(Blocks b) {
     Memory(b[1], true)(at, r);
   }
 }
+DodgeBody next_dodge_body(Packed& in) {
+  DodgeBody b;
+  for (int32_t* v : {&b.player, &b.action, &b.work, &b.frame, &b.touch, &b.may_leave, &b.gait, &b.ball_use, &b.limb}) *v = in.next<int32_t>();
+  for (bool* v : {&b.near_ground, &b.falls, &b.reaches_out, &b.nearest, &b.first_at_ball}) *v = in.next<int32_t>() != 0;
+  for (float* v : {&b.facing, &b.kick_way, &b.way, &b.kmh, &b.ball_distance}) *v = in.next<float>();
+  for (Vec3* v : {&b.place, &b.step, &b.expected, &b.target, &b.belly, &b.head, &b.right_foot, &b.left_foot, &b.aim}) *v = in.next<Vec3>();
+  return b;
+}
+struct DodgeResult { int32_t row, mirrored, style; uint32_t random; };
+void run_dodge(Blocks b) {
+  Packed in(b[0]);
+  const DodgeConstants constants = decode_dodge_constants({b[2].data, b[2].size}, {b[3].data, b[3].size});
+  for (size_t at = 0; at < b[1].size; at += sizeof(DodgeResult)) {
+    BallPath ball;
+    DodgeSituation s{.animation = animation(), .ball = ball, .constants = constants, .own = next_dodge_body(in), .other = next_dodge_body(in)};
+    ContactMemory& c = s.contact;
+    c.other = in.next<int32_t>(), c.pushed = in.next<int32_t>(), c.part = in.next<int32_t>(), c.other_part = in.next<int32_t>(), c.depth = in.next<float>(), c.place = in.next<Vec3>(), c.away = in.next<Vec3>();
+    s.owner = in.next<int32_t>(), s.turns_sharply = in.next<int32_t>() != 0, s.loses_ball = in.next<int32_t>() != 0, s.fastest = in.next<int32_t>() != 0;
+    s.goes = in.next<float>(), s.half_length = in.next<float>(), s.balance = static_cast<uint8_t>(in.next<int32_t>()), s.side = in.next<int32_t>();
+    s.body = in.next<float>(), s.rate = in.next<float>(), in.next<float>(), s.frame = in.next<int32_t>();
+    MatchRandom random{in.next<uint32_t>()};
+    ball.velocity = in.next<Vec3>();
+    for (BallPoint& p : ball.points) p.position = in.next<Vec3>();
+    const Dodge d = choose_dodge(s, random);
+    DodgeResult r{d.row, d.mirrored, d.style, random.state};
+    if (d.row == kNoDodgeRow) r.mirrored = r.style = 0;
+    Memory(b[1], true)(at, r);
+  }
+}
 void run_tackle_touch(Blocks b) {
   Packed in(b[0]);
   const PitchMeasures pitch = pitch_measures(b[2]);
@@ -1557,7 +1587,7 @@ void run_play_kick(Blocks b) {
   kick_record({b[18], false}, record);
   uint8_t number = 0;
   Memory(b[19], false)(0, number);
-  PlayedKick played = play_kick(s.scene, {record, s.kicker.with_the_ball}, {number, (s.flags & 0x80) != 0}, stumble({b[20], false}), s.random);
+  PlayedKick played = play_kick(s.scene, {record, s.kicker.with_the_ball}, {number, (s.flags & 0x80) != 0}, [stumbled = stumble({b[20], false})](Mishit) { return stumbled; }, s.random);
   if (played.foot) number = static_cast<uint8_t>(played.foot->next_touch);
   s.finish(b, played.with_the_ball), kick_record({b[18], true}, played.record), Memory(b[19], true)(0, number);
 }
@@ -1653,6 +1683,7 @@ const std::map<std::string, Entry> kFunctions{
     {"slide_aim", {2, run_slide_aim}},
     {"tackle_touch", {3, run_tackle_touch}},
     {"slide_touch", {2, run_slide_touch}},
+    {"dodge", {4, run_dodge}},
     {"duel_start", {2, run_duel_start}},
     {"duel_move", {2, run_duel_move}},
     {"duel_begin", {2, run_duel_begin}},

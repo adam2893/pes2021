@@ -197,6 +197,8 @@ were written down. Then the step was computed again from the clip files only and
    advances per frame by (1/54) / (weighted mean of the two lengths), with the weights of the same frame (**confirmed**: 3,117 recorded steps, median error 4e-7).
 5. **A change of clip is a straight crossfade.** Share of the new clip in frame k = k / (length x 54), k = 1 in the first frame. Lengths seen: 4, 5, 6 and 9 thirtieths of
    a second (20, 38, 34 and 2 times). In its first frame the new clip itself adds no step.
+   The bodies are mixed **bone by bone**, each bone turning on the shorter arc by that share, and the length counts in seconds, not in whole frames (0.2333 s = 12.6 frames). **Confirmed** (29 December) on
+   the change from clip 675 to 672 in slide scene d: both ankles within 2 mm of the original in all 12 frames. Mixing the places of the joints instead, as the port did before, was up to 12 cm off.
 6. **A change inside a change:** only the two newest clips go on playing. An older clip stays as its last own step, which turns with the player, and all fades go on.
 7. **Upper-body clips** (`layer_...`) run beside the others and never move the player.
 

@@ -42,47 +42,37 @@ struct Bone {
 };
 using Skeleton = std::array<Bone, kBones>;
 
-// The bones that decide where the trunk points. The rotations are each against the bone before, with w >= 0, so that clips can be mixed part by part.
-struct Spine {
-  Point hips_at;
-  Rotation hips, belly, chest;
+// How the bones are turned, each against the one it hangs on.
+struct Pose {
+  Point hips;  // how far they are from their place at rest, metres
+  std::array<Rotation, kBones> turns;
 };
-Rotation belly_way(const Spine& spine);  // how belly and chest are turned, seen from the root
-Rotation chest_way(const Spine& spine);
-
-// What a clip that plays above the hips alone gives: head and hands seen from the chest, belly and chest each against the bone before.
-struct UpperBody {
-  Point head, left_hand, right_hand;
-  Rotation belly, chest;
-};
+Pose other_side(const Pose& pose);                      // left and right change places
+Pose mixed(const Pose& a, const Pose& b, float share);  // bone by bone, each on an arc, as the game mixes clips
 
 // Parts of the body a clip is laid over: how much of it shows on each of the 15 parts of the rig (body_skel.frig). 0 to 2: root and hips, 3 to 6: legs and feet,
 // then belly, chest, neck, head, left arm and hand, right arm and hand.
 struct Mask {
   std::array<float, 15> parts{};
-  float belly() const { return parts[7]; }
-  float chest() const { return parts[8]; }
-  float neck() const { return parts[9]; }
-  float left_arm() const { return parts[11]; }
-  float right_arm() const { return parts[13]; }
 };
+Pose laid_over(const Pose& under, const Pose& over, const Mask& mask, float share);
 
 // Places seen from the root, metres for a body of normal size; x to the side, y up, z ahead.
 struct Stance {
   Point left_foot, right_foot, head;
   Point pelvis, belly, chest, left_knee, right_knee, left_hand, right_hand;
   Point left_heel, left_toes, right_heel, right_toes;  // the ends of the line that the foot is drawn round when it meets another leg
-  Spine spine;
 };
+Stance stance_of(const Pose& pose, const Skeleton& skeleton);
 
 struct Joint {
   Point at;
   Rotation turned;
 };
-Joint belly_of(const Spine& spine, const Skeleton& skeleton);  // seen from the root; its x goes along the bone to the chest, y to his back
-float trunk_way(const Spine& spine);  // where the belly points around the vertical, degrees, -180 to 180
+Joint belly_of(const Pose& pose, const Skeleton& skeleton);  // seen from the root; its x goes along the bone to the chest, y to his back
+float trunk_way(const Pose& pose);  // where the belly points around the vertical, degrees, -180 to 180
 // By how many degrees the belly would have to turn on the hips to face a place, -180 to 180.
-float waist_turn_to(const Spine& spine, const Skeleton& skeleton, const Point& place);
+float waist_turn_to(const Pose& pose, const Skeleton& skeleton, const Point& place);
 
 // One clip as far as the movement on the pitch needs it: the way and the turn of the root and the bones of a Skeleton.
 struct Clip {
@@ -96,8 +86,7 @@ struct Clip {
   // `frame` may lie between two keys (a straight line, for the turn the shorter way); outside it is held at the ends.
   Point way_at(float frame) const;
   float turn_at(float frame) const;  // around the vertical, degrees, -180 to 180
-  Stance stance_at(float frame, const Skeleton& skeleton) const;
-  UpperBody upper_body_at(float frame, const Skeleton& skeleton) const;
+  Pose pose_at(float frame) const;
 
  private:
   static std::array<Track<Rotation>, kBones> resting() {

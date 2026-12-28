@@ -102,8 +102,8 @@ Between<T> between(const Track<T>& track, float frame) {
 }
 float mix(float a, float b, float share) { return a + (b - a) * share; }
 
-Rotation rotation_at(const Track<Rotation>& track, float frame) {
-  const auto [a, b, share] = between(track, frame);
+// The shorter way round, at an even pace.
+Rotation mixed(const Rotation& a, const Rotation& b, float share) {
   const float cosine = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w, side = cosine < 0 ? -1.0f : 1.0f;
   const float angle = std::acos(std::min(1.0f, std::fabs(cosine)));
   const bool near = angle < 1e-4f;
@@ -111,17 +111,14 @@ Rotation rotation_at(const Track<Rotation>& track, float frame) {
   return {a.x * p + b.x * q, a.y * p + b.y * q, a.z * p + b.z * q, a.w * p + b.w * q};
 }
 
+Rotation rotation_at(const Track<Rotation>& track, float frame) {
+  const auto [a, b, share] = between(track, frame);
+  return mixed(a, b, share);
+}
+
 Point point_at(const Track<Point>& track, float frame) {
   const auto [a, b, share] = between(track, frame);
   return {mix(a.x, b.x, share), mix(a.y, b.y, share), mix(a.z, b.z, share)};
-}
-
-// Of the two ways to write it the one with w >= 0.
-Rotation one_way(const Rotation& r) { return r.w < 0 ? Rotation{-r.x, -r.y, -r.z, -r.w} : r; }
-
-Rotation of_length_one(const Rotation& r) {
-  const float length = std::sqrt(r.x * r.x + r.y * r.y + r.z * r.z + r.w * r.w);
-  return {r.x / length, r.y / length, r.z / length, r.w / length};
 }
 
 float way_of(const Point& p) { return std::atan2(p.x, p.z) * 180 / std::numbers::pi_v<float>; }
@@ -135,54 +132,69 @@ float Clip::turn_at(float frame) const {
   return std::atan2(2 * (r.x * r.z + r.w * r.y), 1 - 2 * (r.x * r.x + r.y * r.y)) * 180 / std::numbers::pi_v<float>;
 }
 
-Stance Clip::stance_at(float frame, const Skeleton& skeleton) const {
+Pose Clip::pose_at(float frame) const {
+  Pose pose{point_at(hips, frame), {}};
+  for (size_t i = 0; i < kBones; ++i)
+    if (kBoneChannels[i] >= 0) pose.turns[i] = rotation_at(bones[i], frame);
+  return pose;
+}
+
+Pose other_side(const Pose& pose) {
+  constexpr std::array<size_t, kBones> kOther{0, 1, 5, 6, 7, 2, 3, 4, 8, 9, 10, 11, 16, 17, 18, 19, 12, 13, 14, 15};
+  Pose other{{-pose.hips.x, pose.hips.y, pose.hips.z}, {}};
+  for (size_t i = 0; i < kBones; ++i) {
+    const Rotation& r = pose.turns[kOther[i]];
+    other.turns[i] = {r.x, -r.y, -r.z, r.w};
+  }
+  return other;
+}
+
+Pose mixed(const Pose& a, const Pose& b, float share) {
+  Pose pose{{mix(a.hips.x, b.hips.x, share), mix(a.hips.y, b.hips.y, share), mix(a.hips.z, b.hips.z, share)}, {}};
+  for (size_t i = 0; i < kBones; ++i) pose.turns[i] = mixed(a.turns[i], b.turns[i], share);
+  return pose;
+}
+
+Pose laid_over(const Pose& under, const Pose& over, const Mask& mask, float share) {
+  constexpr std::array<size_t, kBones> kParts{2, 2, 3, 3, 4, 5, 5, 6, 7, 8, 9, 10, 11, 11, 11, 12, 13, 13, 13, 14};
+  Pose pose = under;
+  for (size_t i = 0; i < kBones; ++i)
+    if (const float part = mask.parts[kParts[i]] * share; part > 0) pose.turns[i] = mixed(under.turns[i], over.turns[i], part);
+  return pose;
+}
+
+Stance stance_of(const Pose& pose, const Skeleton& skeleton) {
   std::array<Rotation, kBones> ways;
   std::array<Point, kBones> places;
   for (size_t i = 0; i < kBones; ++i) {
     const Bone& bone = skeleton[i];
-    const Rotation own = kBoneChannels[i] < 0 ? Rotation{} : rotation_at(bones[i], frame);
     if (bone.on < 0) {
-      ways[i] = own, places[i] = bone.at;
-      if (i == kHips) places[i] = sum(places[i], point_at(hips, frame));
+      ways[i] = pose.turns[i], places[i] = i == kHips ? sum(bone.at, pose.hips) : bone.at;
       continue;
     }
     const size_t on = static_cast<size_t>(bone.on);
-    ways[i] = after(ways[on], own), places[i] = sum(places[on], turned(ways[on], bone.at));
+    ways[i] = after(ways[on], pose.turns[i]), places[i] = sum(places[on], turned(ways[on], bone.at));
   }
   // From the ankle, by the foot's body in the game's ragdoll (as it is loaded in the running original).
   constexpr Point kHeel{0, -0.0177f, 0.0333f}, kToes{0, -0.0177f, 0.2013f};
   const auto on_foot = [&](size_t foot, const Point& at) { return sum(places[foot], turned(ways[foot], at)); };
-  const auto own = [&](size_t bone) { return one_way(rotation_at(bones[bone], frame)); };
   return {places[kLeftFoot], places[kRightFoot], places[kHead], places[kHips + 1], places[kBelly], places[kBelly + 1], places[kLeftFoot - 1], places[kRightFoot - 1],
-          places[kLeftHand], places[kRightHand], on_foot(kLeftFoot, kHeel), on_foot(kLeftFoot, kToes), on_foot(kRightFoot, kHeel), on_foot(kRightFoot, kToes),
-          {places[kHips], own(kHips), own(kBelly), own(kChest)}};
+          places[kLeftHand], places[kRightHand], on_foot(kLeftFoot, kHeel), on_foot(kLeftFoot, kToes), on_foot(kRightFoot, kHeel), on_foot(kRightFoot, kToes)};
 }
 
-UpperBody Clip::upper_body_at(float frame, const Skeleton& skeleton) const {
-  const auto from_chest = [&](size_t bone) {   // along the bones that hang on it
-    Point at;
-    for (; bone != kChest; bone = static_cast<size_t>(skeleton[bone].on)) at = sum(skeleton[bone].at, turned(kBoneChannels[bone] < 0 ? Rotation{} : rotation_at(bones[bone], frame), at));
-    return at;
-  };
-  return {from_chest(kHead), from_chest(kLeftHand), from_chest(kRightHand), one_way(rotation_at(bones[kBelly], frame)), one_way(rotation_at(bones[kChest], frame))};
-}
-
-Rotation belly_way(const Spine& spine) { return of_length_one(after(spine.hips, spine.belly)); }
-Rotation chest_way(const Spine& spine) { return of_length_one(after(after(spine.hips, spine.belly), spine.chest)); }
-
-Joint belly_of(const Spine& spine, const Skeleton& skeleton) {
+Joint belly_of(const Pose& pose, const Skeleton& skeleton) {
   const Point chest = skeleton[kBelly + 1].at;
   const float half = std::atan2(chest.z, chest.y) / 2;
   const Rotation at_rest = after({std::sin(half), 0, 0, std::cos(half)}, {0.5f, 0.5f, -0.5f, -0.5f});
-  return {sum(spine.hips_at, turned(spine.hips, skeleton[kBelly].at)), after(after(spine.hips, spine.belly), at_rest)};
+  return {sum(sum(skeleton[kHips].at, pose.hips), turned(pose.turns[kHips], skeleton[kBelly].at)), after(after(pose.turns[kHips], pose.turns[kBelly]), at_rest)};
 }
 
-float trunk_way(const Spine& spine) { return way_of(turned(after(spine.hips, spine.belly), kTrunkForward)); }
+float trunk_way(const Pose& pose) { return way_of(turned(after(pose.turns[kHips], pose.turns[kBelly]), kTrunkForward)); }
 
-float waist_turn_to(const Spine& spine, const Skeleton& skeleton, const Point& place) {
-  const Point belly_at = belly_of(spine, skeleton).at;
-  const Point there = turned(inverse(spine.hips), {place.x - belly_at.x, place.y - belly_at.y, place.z - belly_at.z});
-  return std::remainder(way_of(there) - way_of(turned(spine.belly, {0, 0, 1})), 360.0f);
+float waist_turn_to(const Pose& pose, const Skeleton& skeleton, const Point& place) {
+  const Point belly_at = belly_of(pose, skeleton).at;
+  const Point there = turned(inverse(pose.turns[kHips]), {place.x - belly_at.x, place.y - belly_at.y, place.z - belly_at.z});
+  return std::remainder(way_of(there) - way_of(turned(pose.turns[kBelly], {0, 0, 1})), 360.0f);
 }
 
 std::vector<Clip> read_clips(std::span<const uint8_t> archive) {

@@ -26,8 +26,7 @@ struct Stance {
 struct BodyStep {
   float side = 0, ahead = 0;  // metres
   float turn = 0;             // degrees
-  Stance stance;              // these two for a body of normal size
-  anim::Spine spine;
+  anim::Pose pose;
 };
 
 // How a clip takes over from the ones before it.
@@ -90,7 +89,7 @@ struct PlayerBody {
 };
 static_assert(std::is_trivially_copyable_v<PlayerBody>);
 static_assert(sizeof(PlayingClip) == 5 * sizeof(float) + sizeof(Fade) + sizeof(BodyStep));
-static_assert(sizeof(BodyStep) == 3 * sizeof(float) + sizeof(Stance) + sizeof(anim::Spine) && sizeof(anim::Spine) == 15 * sizeof(float));
+static_assert(sizeof(BodyStep) == 3 * sizeof(float) + sizeof(anim::Pose) && sizeof(anim::Pose) == (3 + 4 * anim::kBones) * sizeof(float));
 static_assert(sizeof(PlayerBody) == sizeof(PlayerBody::Arms) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 8 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + 10 * sizeof(Vec3));
 static_assert(sizeof(PlayerBody::Glide) == 5 * sizeof(Vec3) + 7 * sizeof(int32_t));
 

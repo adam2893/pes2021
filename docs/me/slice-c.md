@@ -65,7 +65,7 @@ Behavioural or left out:
   | head | 10.0 cm | 4.0 cm | 8.6 cm | 4.7 cm |
   | hands | 10.6 and 11.2 cm | 5.0 and 5.4 cm | 10.8 and 12.3 cm | 4.7 and 4.8 cm |
 
-  Known causes of the rest: the looks of neck and head and the share of the pelvis are not ported, and neither is the running form (next point). While the layer fades, the hands go on an arc around the collar; the original mixes rotations of the arm's joints.
+  Known causes of the rest: the looks of neck and head and the share of the pelvis are not ported, and neither is the running form (next point). The layer is laid over bone by bone, as in the original (29 December; see animation.md, rule 5).
 - **Running form (open, found 28 December).** The original adds whole degrees to trunk and arms in front of the clip, chosen by the player's own form of running and dribbling (hunching, right arm, left arm): layer `AnimModifyPlugin` (0x141B17910), filled by
   0x1406F6450, 0x1406F0660 and 0x1406F4E80, which are called from 0x1406F52C0. The tables lie in the program (from 0x1425E3810) and change at 13.5 and 22 km/h. **Confirmed** as the source (writes traced in the emulator; four such layers had angles in one frame).
   For the player followed most (21, clip 2237) it tilts the belly by +4 to -3 and the chest by +2 to -6 degrees, which moves chest and hands by a few centimetres. That a form is the choice of the player's edit data is **probable**: the field was not followed.

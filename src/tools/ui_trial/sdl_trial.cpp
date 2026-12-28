@@ -1,6 +1,6 @@
 // Stage UI-2, trial of SDL's GPU API: draws a menu's list (ui_screen --list) into a picture, compares it with the software drawer and measures the time.
 // A trial for the choice of the renderer (UI-R1), not part of the game.   usage: ui_trial_sdl <list.pul> [--frames N] [--window] [--free] [--driver name] [--shaders dir]
-//   [--original fs.metal: the original's own menu pixel shader, translated on this machine]
+//   [--original: the original's own menu pixel shader, translated on this machine: the .metal file, elsewhere a folder with ui.vert and ui.frag as .spv or .dxbc]
 #include <SDL3/SDL.h>
 
 #include <cstring>
@@ -54,13 +54,12 @@ SDL_GPUShader* shader(SDL_GPUDevice* gpu, SDL_GPUShaderStage stage, const std::s
   std::string code = kMsl;
   i.format = SDL_GPU_SHADERFORMAT_MSL;
   i.entrypoint = vertex ? "vs" : "fs";
-  if (!original.empty()) code = vertex ? kVertexForOriginal : read_all(original), i.entrypoint = vertex ? "vs" : "main0";
-  else if (!(has & SDL_GPU_SHADERFORMAT_MSL)) {
+  if (!(has & SDL_GPU_SHADERFORMAT_MSL)) {
     const bool spirv = has & SDL_GPU_SHADERFORMAT_SPIRV;
-    i.format = spirv ? SDL_GPU_SHADERFORMAT_SPIRV : SDL_GPU_SHADERFORMAT_DXIL;
+    i.format = spirv ? SDL_GPU_SHADERFORMAT_SPIRV : SDL_GPU_SHADERFORMAT_DXBC;
     i.entrypoint = "main";
-    code = read_all(dir + (vertex ? "/ui.vert" : "/ui.frag") + (spirv ? ".spv" : ".dxil"));
-  }
+    code = read_all((original.empty() ? dir : original) + (vertex ? "/ui.vert" : "/ui.frag") + (spirv ? ".spv" : ".dxbc"));
+  } else if (!original.empty()) code = vertex ? kVertexForOriginal : read_all(original), i.entrypoint = vertex ? "vs" : "main0";
   i.code = reinterpret_cast<const Uint8*>(code.data());
   i.code_size = code.size();
   i.stage = stage;
@@ -244,7 +243,7 @@ int main(int argc, char** argv) {
     Trial t;
     Times begin, one, shown;
     begin.start();
-    t.gpu = need(SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_MSL | SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_DXIL, false, driver.empty() ? nullptr : driver.c_str()), "device");
+    t.gpu = need(SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_MSL | SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_DXBC, false, driver.empty() ? nullptr : driver.c_str()), "device");
     t.build(list, shaders, original);
     const auto got = t.picture();
     begin.stop();

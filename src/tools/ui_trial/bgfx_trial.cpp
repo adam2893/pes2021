@@ -34,6 +34,7 @@ struct Trial {
   std::vector<bgfx::TextureHandle> textures;   // 0 = white
   struct Call { uint32_t first, count, texture; Mask mask; float rule[8]; };
   std::vector<Call> calls;
+  bool original = false;
 
   void build(const DrawList& list, const std::string& shaders) {
     program = bgfx::createProgram(shader(shaders + "/vs_ui.bin"), shader(shaders + "/fs_ui.bin"), true);
@@ -82,6 +83,7 @@ struct Trial {
                          BGFX_STENCIL_FUNC_REF(c.mask == Mask::close ? 0 : 1) | BGFX_STENCIL_FUNC_RMASK(0xFF) | BGFX_STENCIL_OP_FAIL_S_KEEP | BGFX_STENCIL_OP_FAIL_Z_KEEP);
       bgfx::setVertexBuffer(0, vertices, c.first, c.count);
       bgfx::setTexture(0, picture_slot, textures[c.texture]);
+      if (original) bgfx::setTexture(8, picture_slot, textures[c.texture]);   // the place the original's own Direct3D code reads
       bgfx::setUniform(rule, c.rule, 2);
       bgfx::submit(view, program);
     }
@@ -141,6 +143,7 @@ int main(int argc, char** argv) {
     init.reset = waits ? BGFX_RESET_VSYNC : BGFX_RESET_NONE;
     if (!bgfx::init(init)) throw std::runtime_error("bgfx does not start");
     Trial t;
+    t.original = quarter;
     t.build(list, shaders);
     const auto got = t.picture();
     begin.stop();

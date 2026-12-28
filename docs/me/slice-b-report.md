@@ -74,6 +74,8 @@ Checks of the original game and checks of the new code are kept apart. All lines
 
 ## Acceptance criteria against the final evidence
 
+**Merged on 2026-12-28 with open points** (user): the merge approves integration and further work, not every criterion below. B-9 stays an unmet target, B-11 a limit of the checks, the right stick and the user's test V1 are outstanding (register ME-B5, B6, B10, B16, B17).
+
 | Criterion | State | Evidence and rest |
 |---|---|---|
 | B-1 data | met | `motion_data`; an edited table in an archive changes the clip without a new build |

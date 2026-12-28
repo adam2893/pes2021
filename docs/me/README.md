@@ -132,6 +132,15 @@ The full text is in `docs/user-decisions.md` and in the guide, 18.15.
 61. The user's own test does not hold up independent work. Slice C may begin on a branch of its own; slice B's verified state stays as it is.
 62. No weaker standards, no arbitrary approximations to pass a test, no quiet change of a reference. A blocker that needs the user is written down, and other work goes on.
 
+### Tenth message (user, 2026-12-28, slice B merged)
+
+63. Slice B is merged into master, pushed and shown on the public page. This approves the integration and further work, **not** every fidelity criterion.
+64. Open and named as such: planted faults that go unnoticed (ME-B16, sorted by program first), the five-second target (ME-B10, measured again after slices C and D), the right stick in the running game (ME-B5), the user's own test (ME-B17). No test and no criterion is weakened.
+65. The foot meeting the ball as in the original is a requirement of slice C (ME-B6). The effect is required, not a copy of the two functions.
+66. The five functions without effect are a finding for four scenes, not a proof.
+67. Slice C goes on without a break. Duels need longer recordings of the original and a comparison of whole joined frames, not only of single functions.
+68. The public page keeps built, integrated, verified and remaining fidelity work apart.
+
 ## Validation classes
 
 Every result names the class it has reached. A higher class is never implied by a lower one.

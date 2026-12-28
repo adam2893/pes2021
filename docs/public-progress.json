@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "reviewed_at": "2026-12-27",
+  "reviewed_at": "2026-12-28",
   "focus": "First match day end to end (MD1). The architecture stage (S2) is closed since 27 December 2026: a career is created and played by typed commands, saved and carried on; the project owner has played seven months of one and checked the corrected program; the approximations of that stage follow the original's rules, home matches bring money, and the structure for menus and match engine stands. Next, a career hands both teams to a match on a match day and takes the result back into table, news, fitness and finances. The match itself is a clearly marked stand-in at first.",
   "areas": [
     {
@@ -938,6 +938,11 @@
       "date": "2026-12-27",
       "title": "The first player that can be played",
       "text": "One player now moves on the rebuilt engine by controller or keyboard: running, turning, dribbling, taking the ball, passing, shooting, feints and skill moves. His movements come from the installed game's own files, so edited files change them without a new build. A scripted player in the real game was recorded for four minutes, and the new code repeated his movements from the same commands: exactly at first, then drifting apart after about two seconds in the middle case. Nobody else is on the pitch yet; opponents, goalkeepers and team mates are the next parts."
+    },
+    {
+      "date": "2026-12-28",
+      "title": "One steered player joined to the main program",
+      "text": "The second part of the match engine is integrated: one player who moves, dribbles, takes the ball, kicks and does skill moves. All 218 tests pass and ten careers are unchanged. Fidelity work remains, and the project owner's own test is open."
     }
   ],
   "roadmap": [
@@ -1017,8 +1022,8 @@
       "id": "ME",
       "name": "Match engine",
       "status": "active",
-      "summary": "The ball, every kind of kick and now one complete player are rebuilt. With a controller or keyboard he runs, sprints, turns, dribbles, takes the ball, passes, shoots, feints and does skill moves in a simple test view; all of it is computed from the animation and tuning files of the installed game. The rules equal the original where they were compared; followed in the running game, he makes the same movements for about two seconds in the middle case before small differences lead to another step. The second part is finished and waits for the project owner's own test. Next: a goalkeeper and an opponent. The computer's decisions, team play and the referee come after that.",
-      "reviewed_at": "2026-12-27",
+      "summary": "The ball, every kind of kick and one complete player are rebuilt and joined to the main program. With a controller or keyboard he runs, sprints, turns, dribbles, takes the ball, passes, shoots, feints and does skill moves in a simple test view, computed from the animation and tuning files of the installed game. This part is built and integrated, but verified only in part, and it is not a complete copy of the original yet. The rules equal the original in the situations compared. Still open: followed in the running game he makes the same movements for about two seconds in the middle case, where the aim is five; the foot does not meet the ball exactly as in the original; skill moves of the right stick were not compared in the running game; fewer than half of the faults planted on purpose were noticed by the checks; and the project owner's own test is still to come. Next: opponents, defending and goalkeepers. The computer's decisions, team play and the referee come after that.",
+      "reviewed_at": "2026-12-28",
       "track": "reconstruction"
     },
     {

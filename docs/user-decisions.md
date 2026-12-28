@@ -2,6 +2,7 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Match-engine session, **slice B merged with open points** (2026-12-28, user; a pasted text beginning "I approve merging Slice B", with the assistant's five adjustments, then "ok"): integration and further work are approved, not every fidelity criterion. Open: planted faults, five-second target, right stick, the foot at the ball (required in slice C), the user's own test. Decisions 63 to 68 in `docs/me/README.md`. MD1 and md1-view each need an approval of their own.
 - Session 149, **gate receipts approved, S2 to be closed when green, then MD1** (2026-12-27, user; a pasted text beginning "Approved."):
   - The results of pass s151a become the references ag10, fd11, ia2ag10 and mp4, with `dism3` in place of `dism7`. All earlier references and the evidence of the dismissals stay.
   - Gate receipts of a full ground (confirmed at runtime) and of a ground that is not full (static) are kept apart in the documents (register RV-5).

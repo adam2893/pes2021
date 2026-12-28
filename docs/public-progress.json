@@ -1020,9 +1020,9 @@
       "id": "MD1",
       "name": "First match day end to end",
       "status": "active",
-      "reviewed_at": "2026-12-27",
+      "reviewed_at": "2026-12-28",
       "track": "reconstruction",
-      "summary": "Built since 27 December 2026, and the project owner's test is passed; the match engine's test view is joined and the full check is green; the owner's short test of that view remains. On a match day a career hands both teams to the match and takes the result back into table, news, fitness, training and finances. The match itself is a clearly marked placeholder at first and is replaced step by step. From then on every larger step brings something the project owner can play or watch, and faithfulness to the original stays the first standard."
+      "summary": "Built since 27 December 2026, and both tests of the project owner are accepted, the match day and the match engine's test view; the full check of the joined program and the owner's word for the merge remain. On a match day a career hands both teams to the match and takes the result back into table, news, fitness, training and finances. The match itself is a clearly marked placeholder at first and is replaced step by step. From then on every larger step brings something the project owner can play or watch, and faithfulness to the original stays the first standard."
     },
     {
       "id": "UI",

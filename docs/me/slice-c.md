@@ -78,6 +78,11 @@ Behavioural or left out:
   - the ball use (+60) of a player who dribbles is 13, as of one without the ball, in every recorded frame.
 - **Missing beside it:** the dribbler of that shove staggers in the original in the same frame, pulled by the opponent's arm (cause 5). The arm is there now, but the pull does not come: from hand to chest it may be 0.39 m, the original has 0.36 and the port 0.43.
   The running form above is the known part of that difference. The stumble before it comes one frame late (frame 13 for 12).
+- **Breaking away with the ball (28 December).** A player who shields the ball and has the way free plays it past the opponent (step 15, clips 753, 775 and 796: ahead, half and square to the side). Ported from 0x140780560 and 0x140776000 (a relocated ordinary body
+  on the approved list): he goes to where the clip meets the ball and turns as he then stands; the ball leaves at 10 km/h that way, bent by up to 10 degrees towards the place he wants to go to. **Confirmed**: way, turn, last step and ball equal the original in
+  4,500 made-up cases (`duel_check.py away`, seeds 1 to 3; the ball compared to 0.02 mm a frame, no difference). In 360 made-up meetings 82 breakaways begin and 70 reach the ball, which has to be within 0.3 m of the foot (0x1406DEB20). Not compared: a breakaway
+  in a running match of the original; none is recorded. The port measures from where the clip has the foot, the original from the foot itself.
+- The touch of a tackle now draws the player's next foot anew, as every touch does (0x1406E47A0).
 - **Two inputs corrected (28 December).** What the rule for a contact without a collision called "time with the ball" are the frames since his last stagger; it was never filled, so no pull could happen. And the hand before the belly is measured over the ground
   (0x140A8F860), not in space.
 - **Longer runs beside recordings (28 December).** Of 408 starts in 31 recordings of a steered player, 73 match the original's run to its end (44 at the end of slice B). 37 last longer than with slice B, 4 shorter (`scene_34592`, starts 65, 66, 112 and 113;

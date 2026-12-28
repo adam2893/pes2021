@@ -25,6 +25,9 @@ class DuelFrame {
   bool on_ground(int32_t player) const;
   Vec3 lead(const Vec3& place, const std::optional<DuelMove>& starts);
   void start(const DuelMove& move);
+  void break_away();
+  bool reaches_ball() const;
+  void touch_ball(PlayerFrame& out);
 
   MatchState& state_;
   const PlayerOrder& order_;

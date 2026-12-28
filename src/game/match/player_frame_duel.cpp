@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "anim/animation_data.h"
+#include "match/clip_times.h"
 #include "match/pitch_math.h"
 #include "match/player_contacts.h"
 #include "match/player_frame_stagger.h"
@@ -15,6 +16,8 @@ namespace {
 constexpr int32_t kMoves = 2, kWatches = 3, kDribbles = 4;
 constexpr int32_t kMostFrames = 255, kPushesAside = 3309;
 constexpr float kMostBend = 20.0f;                                               // degrees
+constexpr int32_t kKickedAhead = 6;                                              // KickRecord::kind and MoveMatch::touch_kind
+constexpr float kReachOfFoot = 0.3f;                                             // metres, 0x1406DEB20
 constexpr float kMostChange = 2.0f, kMostCorrection = 1.5f, kMostOfBoth = 2.5f;  // km/h in a frame
 
 constexpr bool within(int32_t v, int32_t from, int32_t to) { return v >= from && v <= to; }
@@ -112,6 +115,34 @@ Vec3 DuelFrame::lead(const Vec3& place, const std::optional<DuelMove>& starts) {
   return *asked_.step;
 }
 
+void DuelFrame::break_away() {
+  Vec3 own = motion_.position - motion_.position_before;
+  own.y = 0;
+  const Breakaway away = breakaway(setting_.animation, motion_.clip, motion_.mirrored, {motion_.position, motion_.facing, own, traits_.runner.body, s_.match.rate}, s_.ball);
+  asked_.glide = away.glide, asked_.spin = away.spin, action_.dribble.asked_way = away.way;
+  ++duel_.touches;
+}
+
+bool DuelFrame::reaches_ball() const {
+  const HeldBall& held = state_.held_ball;
+  if (held.held && held.player != s_.player) return false;
+  const float before = motion_.facing - setting_.animation.info.touches.at(motion_.clip).body_angle * (motion_.mirrored ? -1.0f : 1.0f);
+  // shortcut: the original measures from the foot as it is, this from where the clip has it; matters when the clip still fades in at the touch.
+  const Vec3 there = motion_.position + math::turned(ball_from_body(setting_.animation, motion_.clip, motion_.mirrored, 0, traits_.runner.body), before);
+  return math::length(there - s_.ball.point(1).position) < kReachOfFoot;
+}
+
+void DuelFrame::touch_ball(PlayerFrame& out) {
+  KickRecord kick;
+  kick.kind = kKickedAhead, kick.action = kDuel, kick.method = KickMethod::Given;
+  kick.given_velocity = breakaway_touch(action_.dribble.asked_way, motion_.position, s_.ball.point(1).position, situation_.own.target, s_.match.rate);
+  kick = as_given(kick, solve_kick(kick, {s_.ball, setting_.ball, setting_.world, traits_.height / 100.0f}));
+  kick.touches = true;
+  state_.kicks[static_cast<size_t>(s_.player)] = kick;
+  keep_ball(state_, s_, traits_, kKickedAhead);
+  out.touches = true;
+}
+
 PlayerFrame DuelFrame::play(std::optional<int32_t>& next) {
   PlayerFrame out;
   DuelNow now{.touches = duel_.touches, .since_touch = s_.match.frame - s_.match.touch_frame, .touch_kind = s_.match.touch_kind, .play_speed = motion_.play_speed, .in_play = s_.match.phase == 1};
@@ -119,22 +150,26 @@ PlayerFrame DuelFrame::play(std::optional<int32_t>& next) {
     if (!on_ground(opponents_[i].player)) now.standing = opponents_[i];
   if (situation_.own.contact != 255) now.touched = body_of(situation_.own.contact);
   const Led led = [&](const Vec3& place, const std::optional<DuelMove>& starts) { return lead(place, starts); };
+  const bool touches = duel_.step == static_cast<int32_t>(DuelStep::breaks_away) &&
+                       comes_past(anim::match_frames(setting_.animation.info.touches.at(motion_.clip).frame, 1.0f, s_.match.rate), seconds_played(body_, motion_.clip, performer_), motion_.play_speed, s_.match.rate);
   const DuelOutcome done = run_duel(situation_, now, setting_.animation, state_.random[static_cast<size_t>(s_.player)], led);
   duel_.touches += done.missed;
-  const bool breaks_away = done.starts && done.starts->step == DuelStep::breaks_away;
-  if (done.over || breaks_away) {
-    out.missing = breaks_away;
+  if (done.over) {
     asked_ = {};
     action_.speed_class = end();
     next = s_.match.ball_owner == s_.player ? kDribbles : kMoves;
     move_body(body_, motion_, asked_, false, performer_);   // the clip goes on for this frame
     return out;
   }
-  if (done.starts) start(*done.starts), duel_.step = static_cast<int32_t>(done.starts->step);
+  if (done.starts) {
+    start(*done.starts), duel_.step = static_cast<int32_t>(done.starts->step);
+    if (done.starts->step == DuelStep::breaks_away) break_away();
+  }
   asked_.facing = done.facing;
   if (within(duel_.step, 11, 13) && situation_.own.in_contact && now.touched.player <= 21 && !still_on_the_way(situation_.own, situation_.own.target) && still_on_the_way(now.touched, now.touched.target))
     duel_.held_frames = std::min(duel_.held_frames + 1, kMostFrames);
   move_body(body_, motion_, asked_, false, performer_);
+  if (touches && reaches_ball()) touch_ball(out);
   return out;
 }
 

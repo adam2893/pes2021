@@ -310,4 +310,21 @@ DuelOutcome run_duel(const DuelSituation& situation, const DuelNow& now, const a
   return Run(situation, now, animation, random, led).frame();
 }
 
+Breakaway breakaway(const anim::AnimationData& animation, int32_t clip, bool mirrored, const ReachStart& from, const BallPath& ball) {
+  const anim::Touch touch = animation.info.touches.at(clip);
+  const int32_t frames = anim::match_frames(touch.frame, 1.0f, from.rate) + 1;
+  const float side = mirrored ? -1.0f : 1.0f;
+  return {.glide = {.to = place_for_ball(animation, clip, mirrored, 0, from, from.facing, ball.point(frames).position), .frames = frames, .first = from.step,
+                    .last = math::turned(step_at_touch(animation, clip, mirrored, 0, 1.0f, from.body, from.rate), from.facing)},
+          .spin = {.to = math::wrapped_degrees(from.facing + touch.body_angle * side), .frames = frames},
+          .way = math::wrapped_degrees(from.facing + side * (clip == 775 ? 45.0f : clip == 796 ? 90.0f : 0.0f))};
+}
+
+Vec3 breakaway_touch(float way, const Vec3& place, const Vec3& ball, const Vec3& wanted, float rate) {
+  const Vec3 goes = math::turned({0.0f, 0.0f, per_frame(10.0f, rate)}, way);
+  if (level_squared(place, wanted) <= 1.0f) return goes;
+  const float off = math::turn(math::direction_degrees(goes), direction(ball, wanted));
+  return std::fabs(off) < 90.0f ? math::turned(goes, std::clamp(off, -10.0f, 10.0f)) : goes;
+}
+
 }  // namespace pes::match

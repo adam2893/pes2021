@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """A duel (duel_start.h) against the original's functions, with two made-up players, a ball and opponents inside a frame of a match: who begins one and
-how (start), the places and clips of leaning in and of getting between (move), the whole beginning (begin), and a frame of a running duel (run). Research tool.
+how (start), the places and clips of leaning in and of getting between (move), the whole beginning (begin), a frame of a running duel (run), and how he meets the ball
+when he breaks away from it (away). Research tool.
 
-usage: duel_check.py start|move|begin|run <library> <exe> <image> <ucrtbase.img> <cases> <seed> [store=<file>]
+usage: duel_check.py start|move|begin|run|away <library> <exe> <image> <ucrtbase.img> <cases> <seed> [store=<file>]
 """
 from __future__ import annotations
 
@@ -12,7 +13,7 @@ import random
 import struct
 import sys
 
-from unicorn.x86_const import UC_X86_REG_XMM2
+from unicorn.x86_const import UC_X86_REG_XMM2, UC_X86_REG_XMM3
 
 from command_check import MatchFrames, compare, into_a_frame, pesemu
 from contact_check import ABILITY, Bodies
@@ -52,6 +53,45 @@ def path(r: random.Random, start: tuple, way: float, kmh: float, height: float, 
     return out
 
 
+def away(m: MatchFrames, r: random.Random, bodies: Bodies, library: str, count: int, call, store: str | None) -> int:
+    """the way to the ball, the turn and the touch, with the ball anywhere near him"""
+    put, frames, given_step, seen = bodies.put, [], [b''], {}
+    ball, record = m.pointer(bodies.registry + 64), m.synthetic('record', 512)
+    m.define(record, bytes(512), 'made up', 'made up')
+    def own_step(e) -> None: m.write(m.reg('rdx'), given_step[0]); m.reg('rax', m.reg('rdx'))
+    def glides(e) -> None:
+        first, last = m.pointer(m.reg('rsp') + 0x28), m.pointer(m.reg('rsp') + 0x30)
+        seen['glide'] = m.read(m.reg('rdx'), 12) + struct.pack('<i', m.reg('r9') & 0xFFFFFFFF) + m.read(first, 12) + m.read(last, 12)
+    m.replace(0x141EB50B0, own_step), m.replace(0x141EB39A0, glides), m.replace(0x141EB3AE0, lambda e: None)
+    m.replace(0x141EB34B0, lambda e: seen.update(spin=m.read(m.reg('r8'), 4) + struct.pack('<i', m.reg('r9') & 0xFFFFFFFF)))
+    m.mu.ctl_flush_tb()
+    bent = collections.Counter()
+    for _ in range(count):
+        p, clip, mirrored = r.randrange(22), r.choice((753, 775, 796)), r.random() < 0.5
+        his, object_ = m.pointer(bodies.registry + 40 * 0xBF + 40 * p), m.pointer(m.pointer(PLAYERS + 8 * p) + 2008)
+        place, facing, way = three(r.uniform(-45, 45), 0, r.uniform(-28, 28)), f32(r.uniform(0, 360)), f32(r.uniform(0, 360))
+        step, size = three(r.uniform(-0.15, 0.15), 0, r.uniform(-0.15, 0.15)), f32(r.uniform(0.86, 1.13))
+        points = path(r, around(place, r.uniform(0, 360), r.uniform(0, 1.5)), r.uniform(0, 360), r.uniform(0, 30), 0.11, bodies.rate)[:64]
+        wanted = around(r.choice((place, points[1])), r.choice((r.uniform(0, 360), way + r.uniform(-20, 20))), r.choice((r.uniform(0, 2), r.uniform(0, 12))))
+        for n, q in enumerate(points): put(ball + 136 + 40 * n, '3f', *q)
+        put(object_ + 8, '3f', *place), put(object_ + 32, 'f', facing), put(object_ + SIZE, 'f', size), put(object_ + CLIP, 'H', clip), put(object_ + MIRRORED, 'B', mirrored)
+        put(object_ + STEP, 'B', 15), put(object_ + 9329, 'B', 0), put(his + 4, 'i', 0), put(his + 8, '3f', *wanted)
+        given_step[0] = struct.pack('<3f', *step)
+        m.mu.reg_write(UC_X86_REG_XMM3, 0)
+        call(BREAKS_AWAY, object_, clip, int(mirrored))
+        answer = seen['glide'] + seen['spin'] + m.read(object_ + 3044, 4)
+        put(object_ + 3044, 'f', way), m.write(record, bytes(512))
+        if not call(0x140776000, 0, object_, record, ball) & 0xFF: sys.exit('no touch')
+        if m.read(record, 4) != struct.pack('<i', 6) or m.read(record + 88, 4) != struct.pack('<i', 4): sys.exit('another kind of touch')
+        velocity = m.read(record + 156, 12)
+        off = (heading((0, 0, 0), struct.unpack('<3f', velocity)) - way + 180) % 360 - 180
+        bent['straight' if abs(off) < 0.01 else 'at most' if abs(off) > 9.99 else 'between'] += 1
+        flat = [v for q in points for v in q]
+        frames.append((struct.pack('<2i3f f3f2f', clip, mirrored, *place, facing, *step, size, bodies.rate) + struct.pack('<192f3ff', *flat, *wanted, way), answer + velocity))
+    print(dict(bent))
+    return compare(library, 'duel_away', [frames], '<2i9f192f4f', '<3fi6ffif3f', store, near=2e-5)
+
+
 def main() -> None:
     mode, library, exe, image, crt, count, seed = sys.argv[1:8]
     store = next((x[6:] for x in sys.argv if x.startswith('store=')), None)
@@ -76,6 +116,7 @@ def main() -> None:
         if not done.ok: sys.exit('the original stopped: ' + done.stop)
         return done.rax
 
+    if mode == 'away': return away(m, r, bodies, library, int(count), call, store)
     whole = lambda at: struct.unpack('<i', m.read(at, 4))[0]
     put(info + 4460, 'i', 1)
     played = [0]                                 # frames of the clip he is in

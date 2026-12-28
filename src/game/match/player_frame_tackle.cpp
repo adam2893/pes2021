@@ -196,6 +196,7 @@ void TackleFrame::touch_ball(PlayerFrame& out) {
   kick.touches = true;
   state_.kicks[static_cast<size_t>(s_.player)] = kick;
   state_.control = {.owner = tackle_.kind == 3 ? s_.player : kNoPlayer, .touch_player = s_.player, .touch_frame = s_.match.frame + 1, .touch_kind = kTackled};
+  draw_next_foot(traits_.with_ball.weak_foot_use, traits_.with_ball.left_footed, state_.random[static_cast<size_t>(s_.player)]);
   tackle_.step = 2, tackle_.missed = false, tackle_.touched = s_.match.frame + 1;
   out.touches = true;
 }

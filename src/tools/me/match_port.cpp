@@ -1256,6 +1256,23 @@ void run_duel_run(Blocks b) {
     Memory(b[1], true)(at, r);
   }
 }
+struct DuelAway { Vec3 to; int32_t frames; Vec3 first, last; float turned; int32_t turns_for; float way; Vec3 ball; };
+void run_duel_away(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(DuelAway)) {
+    const int32_t clip = in.next<int32_t>();
+    const bool mirrored = in.next<int32_t>() != 0;
+    ReachStart from;
+    from.position = in.next<Vec3>(), from.facing = in.next<float>(), from.step = in.next<Vec3>(), from.body = in.next<float>(), from.rate = in.next<float>();
+    BallPath path{};
+    for (size_t n = 0; n < 64; ++n) path.points[n].position = in.next<Vec3>();
+    const auto wanted = in.next<Vec3>();
+    const float way = in.next<float>();
+    const Breakaway r = breakaway(animation(), clip, mirrored, from, path);
+    DuelAway out{r.glide.to, r.glide.frames, r.glide.first, r.glide.last, r.spin.to, r.spin.frames, r.way, breakaway_touch(way, from.position, path.point(1).position, wanted, from.rate)};
+    Memory(b[1], true)(at, out);
+  }
+}
 struct DuelBegins { int32_t step, way, clip, mirrored; float speed, fade; uint32_t random; };
 void run_duel_begin(Blocks b) {
   Packed in(b[0]);
@@ -1534,6 +1551,7 @@ const std::map<std::string, Entry> kFunctions{
     {"duel_move", {2, run_duel_move}},
     {"duel_begin", {2, run_duel_begin}},
     {"duel_run", {2, run_duel_run}},
+    {"duel_away", {2, run_duel_away}},
     {"reach", {2, run_reach}},
     {"balance", {2, run_balance}},
     {"stagger", {2, run_stagger}},

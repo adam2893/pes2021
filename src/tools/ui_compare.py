@@ -3,7 +3,7 @@
 
 usage: ui_compare.py <ours.jsonl (ui_screen --jsonl)> <capture.jsonl> [--limit PX] [--all] [--group]
 Every visible quadrilateral of the capture is paired with ours of the same kind: letters with letters in reading order,
-pictures and plates by the nearest corners. Nothing is dropped silently: what has no partner on either side is listed.
+pictures and plates by the nearest corners. Masks around nothing visible do not count. Nothing else is dropped silently: what has no partner on either side is listed.
 Reported per part: largest distance of a corner in pixels, largest difference of the texture rectangle in texels,
 largest difference of a colour factor in steps of 1/127. Exit 0 = every corner within the limit (1 pixel) and no
 quadrilateral without a partner.
@@ -71,6 +71,11 @@ def load_ours(path):
     return out
 
 
+def used_masks(items):
+    """leaves out masks around nothing visible (parts of the screen that are off the picture)"""
+    return [o for i, o in enumerate(items) if o['kind'] != 'mask' or (i + 1 < len(items) and items[i + 1]['inside'])]
+
+
 def distance(a, b):
     if len(a['q']) != len(b['q']):
         return 1e9
@@ -86,7 +91,7 @@ def main():
     limit = float(sys.argv[sys.argv.index('--limit') + 1]) if '--limit' in sys.argv else 1.0
     if '--limit' in sys.argv:
         args.remove(sys.argv[sys.argv.index('--limit') + 1])
-    ours, theirs = load_ours(args[0]), load_capture(args[1])
+    ours, theirs = used_masks(load_ours(args[0])), used_masks(load_capture(args[1]))
     free = collections.defaultdict(list)
     for o in ours:
         free[o['kind']].append(o)

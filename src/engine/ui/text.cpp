@@ -32,6 +32,23 @@ constexpr uint32_t kPalette[] = {   // 0xAABBGGRR
 
 constexpr int kFontColours[] = {0, 43, 61, 42, 1, 9, 17, 25, 33, 45, 73, 74, 75, 76};
 
+// Codes in a text: 0x11 and a letter. 'c' and eight hexadecimal digits (red, green, blue, alpha; small letters) set the
+// colour, 's' ends it (probable). The original has twelve more (pictures of buttons, spaces, sizes): not supported, false.
+constexpr char kCode = 0x11;
+bool read_code(std::string_view s, size_t& i, std::optional<Colour>& colour) {
+  const char kind = i + 1 < s.size() ? s[i + 1] : '\0';
+  i += 2;
+  if (kind == 's') { colour.reset(); return true; }
+  if (kind != 'c' || i + 8 > s.size()) return false;
+  uint8_t v[4] = {};
+  for (size_t k = 0; k < 8; ++k, ++i) {
+    const char c = s[i];
+    v[k / 2] = uint8_t(v[k / 2] << 4 | (c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : 0));
+  }
+  colour = Colour{v[0], v[1], v[2], v[3]};
+  return true;
+}
+
 // Next code point; returns 0xFFFFFFFF for an invalid sequence (one byte consumed).
 char32_t next_cp(std::string_view s, size_t& i) {
   const auto b = [&](size_t k) { return uint8_t(s[k]); };
@@ -68,7 +85,8 @@ TextLayout layout_text(std::string_view s, float x, float y, float width, const 
   TextLayout out;
   const FontInfo* info = font_info(st.font);
   if (!info || !(st.scale > 0)) return out;
-  struct Letter { const wfnt::Glyph* g; int font; bool space; };
+  struct Letter { const wfnt::Glyph* g; int font; bool space; std::optional<Colour> colour; };
+  std::optional<Colour> colour;   // from a code in the text
   std::vector<std::vector<Letter>> lines(1);
   std::vector<int> widths(1, 0);
   const int limit = width > 0 ? int(width / st.scale) - 1 : 0;   // the original lays out in whole font units, one short
@@ -83,9 +101,13 @@ TextLayout layout_text(std::string_view s, float x, float y, float width, const 
     word_width = 0;
   };
   for (size_t i = 0; i < s.size();) {
+    if (s[i] == kCode) {
+      if (!read_code(s, i, colour)) ++out.missing;
+      continue;
+    }
     const char32_t cp = next_cp(s, i);
     if (cp == '\n') { flush(); new_line(); continue; }
-    Letter l{nullptr, st.font, cp == ' '};
+    Letter l{nullptr, st.font, cp == ' ', colour};
     for (int hops = 0; cp != 0xFFFFFFFF && l.font >= 0 && hops < 4; ++hops) {
       if (const wfnt::Font* f = fonts(l.font); f && (l.g = f->find(cp))) break;
       l.font = font_info(l.font)->fallback;
@@ -97,22 +119,26 @@ TextLayout layout_text(std::string_view s, float x, float y, float width, const 
   }
   flush();
 
-  float baseline = y + float(info->baseline) * st.scale;
-  for (size_t n = 0; n < lines.size(); ++n, baseline += float(info->pitch) * st.scale) {
+  // Whole font units, scaled once: the original's order of arithmetic decides ties (75 units at 0.78 = 58.499996).
+  // Heights are rounded within the text, not on the screen.
+  const int pitch = st.pitch ? st.pitch : info->pitch;
+  for (size_t n = 0; n < lines.size(); ++n) {
     const float line = float(widths[n]) * st.scale;
     out.line_width.push_back(line);
     out.too_wide |= limit > 0 && widths[n] > limit;
-    float pen = x;
-    if (st.align == 1) pen += (width - float(limit) * st.scale) / 2 + std::floor(float(limit - widths[n]) / 2) * st.scale;
-    if (st.align == 2) pen += width - line;
+    float left = x;
+    if (st.align == 1) left += (width - float(limit) * st.scale) / 2 + std::floor(float(limit - widths[n]) / 2) * st.scale;
+    if (st.align == 2) left += width - line;
+    const int baseline = info->baseline + int(n) * pitch;
+    int pen = 0;
     for (const Letter& l : lines[n]) {
       const wfnt::Glyph& g = *l.g;
       if (g.w && g.h) {
-        const float top = baseline - float(g.bearing_y + st.margin) * st.scale;
-        out.glyphs.push_back({l.g, l.font, pen + float(g.bearing_x - st.margin) * st.scale, round_pixel(top),
-                              round_pixel(top + float(g.h + 2 * st.margin) * st.scale), float(letter_width(g, st.margin)) * st.scale});
+        const int top = baseline - g.bearing_y - st.margin;
+        out.glyphs.push_back({l.g, l.font, left + float(pen + g.bearing_x - st.margin) * st.scale, y + round_pixel(float(top) * st.scale),
+                              y + round_pixel(float(top + g.h + 2 * st.margin) * st.scale), float(letter_width(g, st.margin)) * st.scale, l.colour});
       }
-      pen += float(g.advance) * st.scale;
+      pen += g.advance;
     }
   }
   return out;

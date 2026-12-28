@@ -64,7 +64,8 @@ class Player {
     uint16_t masked_until = 0;
     for (const auto& [depth, placed] : list) {
       if (masked_until && depth > masked_until) { close_mask(path); masked_until = 0; }
-      const uint32_t child_age = c.labels.empty() ? f - placed.born : own - std::min<uint32_t>(own, placed.born);
+      // What is there from the first frame on lives through every round of a repeating clip.
+      const uint32_t child_age = c.labels.empty() && placed.born ? f - placed.born : own - std::min<uint32_t>(own, placed.born);
       if (const uint16_t until = placed.state.mask_until(); until && mask_ == Mask::none) {
         mask_ = Mask::open;
         place(l, id, placed.state, m, t, child_age, path, stretch);
@@ -103,8 +104,8 @@ class Player {
       const auto cls = l.script.classes.find(s.char_id);
       const std::string type = cls == l.script.classes.end() ? std::string() : cls->second;
       const afp::Settings* set = l.script.of(parent, name);
-      const Size size{std::hypot(m.a, m.b) * kPart, std::hypot(m.c, m.d) * kPart};
-      const Mat at{1, 0, 0, 1, m.e, m.f};   // what fills a part keeps its own scale
+      const Size size{std::hypot(s.sx, s.rb) * kPart, std::hypot(s.rc, s.sy) * kPart};
+      const Mat at{pm.a, pm.b, pm.c, pm.d, m.e, m.f};   // what fills a part does not take the part's own scale
       if (type == "uirText") { text(set, p, at, size, t, path); return; }
       if (p && !p->picture.empty()) { picture(*l.package, p->picture, m, t, path); return; }
       std::string fill = p ? p->movie : std::string();
@@ -229,22 +230,28 @@ class Player {
     static const afp::Settings none;
     const afp::Settings& s = set ? *set : none;
     TextStyle st;
-    st.font = int(afp::number(s, "Font", 0));
+    st.font = p->font ? p->font : int(afp::number(s, "Font", 0));
     if (st.font == 0) st.font = kDefaultFont;
-    st.scale = float(afp::number(s, "FontScale", 1));
+    const float outer = float(std::hypot(m.a, m.b));
+    st.scale = float(afp::number(s, "FontScale", 1)) * outer;
     st.align = int(afp::number(s, "AlignH", 0));
     st.wrap = afp::number(s, "WidthOver", 0) == 1;
+    if (afp::number(s, "FontPitch", 0) == 1) st.pitch = 42;
     st.margin = afp::number(s, "Decoration", 0) == 2 ? 2 : 1;
-    const TextLayout lay = layout_text(*p->text, float(m.e), float(m.f), float(size.w), st, [&](int n) { return lib_.font(n); });
+    const TextLayout lay = layout_text(*p->text, float(m.e), float(m.f), float(size.w) * outer, st, [&](int n) { return lib_.font(n); });
     if (lay.too_wide) rep_.too_wide.push_back(path);
     rep_.missing_letters += lay.missing;
     const Colour c = palette(p->text_colour ? *p->text_colour : font_colour_id(int(afp::number(s, "FontColor", 0))));
     Tone letters = t, pictures = t;   // letters that are little pictures keep their own colours, only the alpha counts
-    const uint8_t rgba[4] = {c.r, c.g, c.b, c.a};
-    for (int i = 0; i < 4; ++i) letters.mul[i] *= rgba[i] / 255.0;
+    const auto dye = [](Tone tone, const Colour& by) {
+      const uint8_t rgba[4] = {by.r, by.g, by.b, by.a};
+      for (int i = 0; i < 4; ++i) tone.mul[i] *= rgba[i] / 255.0;
+      return tone;
+    };
+    letters = dye(t, c);
     pictures.mul[3] = letters.mul[3];
     for (const PlacedGlyph& g : lay.glyphs) {
-      Draw d = start(lib_.font(g.font)->bpp() == 32 ? pictures : letters, path);
+      Draw d = start(lib_.font(g.font)->bpp() == 32 ? pictures : g.colour ? dye(t, *g.colour) : letters, path);
       d.image = lib_.glyph(g.font, *g.glyph, st.margin);
       const auto at = [&](float x, float y, float u, float v) { return Vertex{x, y, u, v, {255, 255, 255, 255}}; };
       const Vertex a = at(g.x, g.y0, 0, 0), b = at(g.x + g.width, g.y0, 1, 0), e = at(g.x, g.y1, 0, 1), f = at(g.x + g.width, g.y1, 1, 1);

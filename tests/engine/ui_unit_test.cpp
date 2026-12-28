@@ -59,6 +59,17 @@ int main() {
   auto d1 = afp::display_list(clip, 1);
   CHECK(d1.size() == 1 && d1[1].state.x == 5 && d1[1].state.y == 10 && d1[1].state.mul[3] == 255 && d1[1].state.add[1] == 0x20);
   CHECK(afp::display_list(clip, 2).size() == 1 && afp::display_list(clip, 3).empty() && afp::display_list(clip, 9).empty());
+  // The last step of a movement carries only bit 2: position and scale are back to neutral. Without the bit they stay.
+  Buf m2; be32(m2, 0x4 | 0x100 | 0x400); be16(m2, 1); be16(m2, 3); be32(m2, 512); be32(m2, 512); be32(m2, 100); be32(m2, 200);
+  Buf m3; be32(m3, 0x8); be16(m3, 1); be16(m3, 3);
+  Buf m4; be32(m4, 0x4 | 0x8); be16(m4, 1); be16(m4, 3);
+  for (Buf* b : {&p0, &m2, &m3, &m4}) (*b)[7] = 9;   // depth 1 lives to frame 9
+  clip.frames = {{16, 0}, {16, 1}, {16, 2}, {16, 3}};
+  clip.children = {{0x7f, p0}, {0x7f, m2}, {0x7f, m3}, {0x7f, m4}};
+  for (const uint32_t frame : {1u, 2u, 3u}) {
+    const auto state = afp::display_list(clip, frame).at(1).state;
+    CHECK(state.x == (frame < 3 ? 5 : 0) && state.y == (frame < 3 ? 10 : 0) && state.sx == (frame < 3 ? 0.5 : 1));
+  }
 
   // Labels: a 10-frame clip with "in" at 1 and "wait" at 6. A segment ends on the frame before the next label.
   afp::Clip lc;
@@ -92,6 +103,9 @@ int main() {
   t = layout_text("AA\nA", 0, 0, 0, st, fonts);
   CHECK(t.line_width.size() == 2 && t.glyphs[2].x == 0 && t.glyphs[2].y0 - t.glyphs[0].y0 == float(info.pitch));
   CHECK(layout_text("AAAA", 0, 0, 12, st, fonts).too_wide && !layout_text("AA", 0, 0, 12, st, fonts).too_wide);
+  t = layout_text("A\x11" "cf08833ffA\x11" "sA\x11" "qA", 0, 0, 0, st, fonts);   // colour codes take no room; 'q' is no code
+  CHECK(t.glyphs.size() == 4 && t.missing == 1 && t.glyphs[1].x == 5 && t.line_width[0] == 20);
+  CHECK(!t.glyphs[0].colour && t.glyphs[1].colour && t.glyphs[1].colour->r == 0xf0 && t.glyphs[1].colour->b == 0x33 && !t.glyphs[2].colour);
 
   // Raster: a 2 x 1 picture, half transparent on the right, over nothing and over itself; cut at the canvas' edge.
   auto picture = std::make_shared<Image>();

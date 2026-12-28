@@ -46,9 +46,9 @@ std::vector<std::string> read_namp(const std::vector<uint8_t>& b, size_t o, uint
 struct Rgb { int r, g, b; };
 Rgb c565(unsigned c) { return {int((c >> 11 & 31) * 255 / 31), int((c >> 5 & 63) * 255 / 63), int((c & 31) * 255 / 31)}; }
 
-// Colour block: 4 pixels' palette from two big-endian 565 endpoints and a little-endian index word.
+// Colour block of the usual order: two little-endian 565 endpoints, then the index word.
 void bc1_block(const uint8_t* b, bool four_colour, Rgb out[16]) {
-  const unsigned c0 = be16(b), c1 = be16(b + 2);
+  const unsigned c0 = b[0] | b[1] << 8, c1 = b[2] | b[3] << 8;
   const uint32_t bits = le32(b + 4);
   const Rgb a = c565(c0), d = c565(c1);
   Rgb p[4] = {a, d, {}, {}};
@@ -78,7 +78,8 @@ std::vector<uint8_t> bc_to_rgba(const uint8_t* data, size_t size, uint32_t w, ui
   std::vector<uint8_t> out(size_t(w) * h * 4);
   for (size_t by = 0; by < bh; ++by)
     for (size_t bx = 0; bx < bw; ++bx) {
-      const uint8_t* blk = data + (by * bw + bx) * bs;
+      uint8_t blk[16];   // stored with the bytes of every 16-bit word exchanged
+      for (size_t i = 0; i < bs; ++i) blk[i] = data[((by * bw + bx) * bs + i) ^ 1];
       Rgb c[16];
       uint8_t al[16];
       if (bc3) { bc4_block(blk, al); bc1_block(blk + 8, true, c); }

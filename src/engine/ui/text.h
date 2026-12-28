@@ -10,6 +10,7 @@
 #pragma once
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -35,13 +36,14 @@ constexpr int kFocusedText = 74;              // palette id of the text of a foc
 // such letter of the captures; the code that rounds has not been read).
 inline int letter_width(const wfnt::Glyph& g, int margin) { const int w = g.w + 2 * margin; return margin == 2 ? w + (w & 1) : w; }
 
-struct PlacedGlyph { const wfnt::Glyph* glyph; int font; float x, y0, y1, width; };   // x, y0 = the letter box's corner
+struct PlacedGlyph { const wfnt::Glyph* glyph; int font; float x, y0, y1, width; std::optional<Colour> colour; };   // x, y0 = the letter box's corner
 
 struct TextStyle {
   int font = kDefaultFont;
   float scale = 1;
   int align = 0;        // 0 left, 1 centre, 2 right
   bool wrap = false;
+  int pitch = 0;        // units from line to line, 0 = the font's; the layouts' FontPitch 1 = 42
   int margin = 1;       // empty pixels around a letter's picture: 1, or 2 for the layouts' Decoration 2
 };
 struct TextLayout {

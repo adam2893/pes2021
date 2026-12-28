@@ -24,6 +24,7 @@ namespace pes::ui {
 struct Part {
   std::optional<std::string> text;
   std::optional<int> text_colour;       // palette id, instead of the layout's
+  int font = 0;                         // font number, instead of the layout's (0 = the layout's)
   std::string movie;                    // a layout drawn in the part's place
   std::string picture;                  // a named plate stretched over the part
   std::string label;                    // what the part (or the movie in it) plays, from frame `since` on

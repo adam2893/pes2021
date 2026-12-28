@@ -31,8 +31,9 @@ std::vector<ContainerEntry> parse_container(const std::vector<uint8_t>& data);
 // 1 = literal, 0 = two-byte match with absolute ring position). Output is not length-capped.
 std::vector<uint8_t> lzss_decode(const uint8_t* src, size_t n);
 
-// BC1 (8-byte blocks) and BC3 (16-byte blocks: BC4-style alpha, then colour) to RGBA8. Colour
-// endpoints are big-endian RGB565, index words little-endian. BC1 three-colour index 3 is opaque
+// BC1 (8-byte blocks) and BC3 (16-byte blocks: BC4-style alpha, then colour) to RGBA8. The
+// files hold the usual blocks with the bytes of every 16-bit word exchanged (BC3: equal to the original's textures on
+// the graphics card; BC1 by analogy, in no capture so far). BC1 three-colour index 3 is opaque
 // black (as in the prototype; not verified against the game). Throws if data is short.
 std::vector<uint8_t> bc1_to_rgba(const uint8_t* data, size_t size, uint32_t w, uint32_t h);
 std::vector<uint8_t> bc3_to_rgba(const uint8_t* data, size_t size, uint32_t w, uint32_t h);

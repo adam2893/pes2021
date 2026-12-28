@@ -55,9 +55,11 @@ Command parse_command(std::span<const uint8_t> pl) {
 }
 
 void merge_modify(Command& s, const Command& m) {
-  if (m.has(8) || m.has(18)) { s.sx = m.sx; s.sy = m.sy; }
-  if (m.has(9) || m.has(19)) { s.rb = m.rb; s.rc = m.rc; }
-  if (m.has(10)) { s.x = m.x; s.y = m.y; }
+  // bit 2: transform present, absent terms go back to neutral: the last step of a movement to 0 or of a scaling to 1
+  // has the bit and no number (..., 1.15, 0.30, none).
+  if (m.has(2) || m.has(8) || m.has(18)) { s.sx = m.sx; s.sy = m.sy; }
+  if (m.has(2) || m.has(9) || m.has(19)) { s.rb = m.rb; s.rc = m.rc; }
+  if (m.has(2) || m.has(10)) { s.x = m.x; s.y = m.y; }
   // bit 3: colour transform present, absent terms reset to identity (probable). Without bit 3 keep the terms.
   if (m.has(3) || m.has(13)) std::memcpy(s.mul, m.mul, 4);
   if (m.has(3) || m.has(14)) std::memcpy(s.add, m.add, 4);

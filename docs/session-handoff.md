@@ -33,7 +33,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 ## 1. Current state
 
 - **NEXT (session 149): MD1 is built, branch `md1`, and the user's play test is passed (2026-12-27); MD1 stays open** (`docs/md1-plan.md`; FINDINGS "MD1: what a played match does to a career"; results and findings `docs/playtests.md`). A match day goes through the match interface and back (`Career::play_match`, `ml/played_match.h`, `match/stand_in.h`), the program shows it (`match`) and logs the report.
-  The test's one fault, an injured starter in the manager's eleven, is repaired for played matches (`run_day`, `match_setup`); simulated careers keep the fault (S1b-M3). **Still to do:** join `md1` into `md1-view`, a full pass of it against mp5, a new build for the user's 15-minute test of the view, then the user's word for merges and closing. Before the push to master: tell the match-engine session. The test folder `private-reference/playtest/md1` stays as it is; evidence copy `private-reference/s2g/md1-playtest-20261227`.
+  The test's one fault, an injured starter in the manager's eleven, is repaired for played matches (`run_day`, `match_setup`); simulated careers keep the fault (S1b-M3). **Still to do:** the user's 15-minute test of the view (`private-reference/playtest/md1-view`, build 5bcaf11a), then the user's word for merges and closing. `md1` is joined into `md1-view`, full pass s154a green. Before the push to master: tell the match-engine session. The test folder `private-reference/playtest/md1` stays as it is; evidence copy `private-reference/s2g/md1-playtest-20261227`.
   Decided on 2026-12-27: references mp5; two tracked defects of simulated careers, training counters (S1b-M2) and injured starter (S1b-M3), **must be in the next migration of the references** (list: register, end of section 4); the eleven by hand waits for the UI stage (UI-L1).
   After every merge: `src/tools/light_checks.sh <tree>`; the full pass again unless `src/tools/same_inputs.py compare` proves all inputs identical.
 - **S2 closed on 27 December 2026** (`docs/s2-closure-report.md`): save files, a career played by typed commands and tested by the user, four approximations replaced, gate receipts, structure for menus and match engine. A full ground is confirmed at runtime, a ground that is not full is static (register RV-5). The tested builds, saves and logs stay unchanged (`private-reference/playtest/s2b`, tag `s2b-playtest`; copies with checksums `private-reference/s2b/playtest-evidence-20261227` and `playtest-check-20261227`).
@@ -45,7 +45,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **MD1**: part 6 with the match-engine session, a full pass against mp5, the merges, the formal closing. Write to the match-engine session before every push to master and before a full pass; at most two heavy jobs over both sessions.
+1. **MD1**: the user's test of the view, the merges, the formal closing. Write to the match-engine session before every push to master and before a full pass; at most two heavy jobs over both sessions.
 2. **UI and modding stage** after MD1, beginning with the three-hour study of formats and presentation (`docs/presentation-plan.md`).
 3. **VM queue row 34** when the machine is free: an exchange deal both ways, a renewal of eight or more rounds, the purchase of a short-loaned player.
 4. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
@@ -67,7 +67,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 4. Outstanding user decisions
 
-- **MD1:** after the full pass and the user's test of the view: the merges and the formal closing.
+- **MD1:** after the user's test of the view: the merges and the formal closing.
 - **Match engine:** moving the name proposals and findings of `docs/me/` into `db/seeds` and FINDINGS.md; whether the classifier of relocated functions may admit `atan2f` and indirect jumps (two functions wait for it).
 - Decisions in force and their conditions: `docs/user-decisions.md` (newest first).
 
@@ -119,7 +119,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 8. Last clean verification (sessions 148, 149 and the match-engine session)
 
-- **MD1, repair of the injured starter (branch `md1`, 2026-12-27, session 149, after session 148):** ctest 217/217 and `audit_five_seasons`, 0 skipped, on the working tree. **No full pass yet**: it follows on `md1-view` after the merge, against ag10, fd11, ia2ag10, mp5, all expected SAME.
+- **MD1 joined with the test view, chain s154a on 5bcaf11a (branch `md1-view`, 2026-12-28, session 149, after session 148):** ctest 223/223, 0 skipped; all ten careers SAME as ag10, fd11, ia2ag10, mp5, every reload equal, inputs unchanged. Later commits: documents only.
 - **MD1, chain s153a on d14de197 (branch `md1`, 2026-12-27, session 149, after session 148; one lane):** ctest 217/217, 0 skipped; main, idle, career defaults, resume and three scripted careers SAME as ag10, fd11, ia2ag10; dism and dism3 SAME as mp4; **every and every7 DIFF** as expected from the national line-up repair (with MD1 alone both were SAME); every reload equal, inputs unchanged.  Both are now in mp5.
 - **S2 package G, chain s152a on cb62bf85 (2026-12-27, session 149, after session 148):** ctest 213/213, 0 skipped; all ten careers SAME as ag10, fd11, ia2ag10 and mp4, every reload equal, 0 missing competitions, inputs unchanged. What was merged differs from that commit in documents only (compared by hashes, `same_inputs.py`).
 - Whole pass: `same_inputs.py record <gate125> <remediation>/<tag>.before.json`, then `full_pass.sh <tag> <ag> <fd> <ia2ag> <mp>` in `private-reference/remediation` (about 30 minutes alone; copy `db/functions.sqlite` into `gate125` first).

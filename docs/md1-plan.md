@@ -1,6 +1,6 @@
 # MD1: a match day through the interface and back (approved)
 
-**State, 27 December 2026:** parts 1 to 5 are built, criteria 1 to 3 are tested on branch `md1` (`FINDINGS.md`, "MD1: what a played match does to a career"), and **criterion 4, the play test, is passed** (user, `docs/playtests.md`; its one fault, an injured starter, is repaired). References: ag10, fd11, ia2ag10 and **mp5**. **Still open:** the match engine's test view (part 6) and the full verification of the joined branches; closed only by the user's word after both. "How it is today" below describes the state before MD1.
+**State, 27 December 2026:** parts 1 to 5 are built, criteria 1 to 3 are tested on branch `md1` (`FINDINGS.md`, "MD1: what a played match does to a career"), and **criterion 4, the play test, is passed** (user, `docs/playtests.md`; its one fault, an injured starter, is repaired). References: ag10, fd11, ia2ag10 and **mp5**. Part 6 is joined (branch `md1-view`), and the full pass s154a on it is green (28 December 2026). **Still open:** the user's test of the view, then the user's word for merges and closing. "How it is today" below describes the state before MD1.
 
 **Approved by the user on 27 December 2026, with the additions marked "approval".** The stage begins only after S2 is formally closed, which includes the user's play test of package B (guide 18.2a, 18.15). Career side only; the match-engine session estimates its share when its slice B closes. Interface: `docs/ml-me-interface.md`.
 

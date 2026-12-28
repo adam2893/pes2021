@@ -43,11 +43,11 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 ## MD1, part 6: the match engine's window beside the career (prepared 27 December 2026, not played yet)
 
 - **Purpose:** you see your own next match in the match engine's window and steer your own players in it, with the abilities they have in the career.
-- **Build:** `private-reference/playtest/md1-view`, started with `sh play.sh`; the same saved match days as MD1. About 15 minutes.
+- **Build:** `private-reference/playtest/md1-view`, started with `sh play.sh`: the joined branch `md1-view` (test view, one player with a ball, and MD1 with the repairs after its play test). The same saved match days as MD1; slot 11 is the prepared cup tie again. About 15 minutes.
 
 | # | Task | Look at |
 |---|---|---|
-| 1 | `load 11`, `match`, then `view` | the same two elevens in both; every player stands where his position belongs |
+| 1 | `load 11`, `match`, then `view` | the same two elevens in both, with Mkhitaryan for the injured Saka; every player stands where his position belongs |
 | 2 | Steer your forward: run, sprint, dribble, turn, shoot, pass | as in the V1 test: does he do what you press |
 | 3 | `N` through the whole eleven, sprint and dribble with a quick winger, a centre back and the goalkeeper | the difference between them is there, and fits what you know of them from PES 2021 |
 | 4 | Close the window with Esc, then `next` | the career goes on as if there had been no window; the result comes from the stand-in, and the program says so |
@@ -89,7 +89,7 @@ Looked into afterwards:
 | 2 | Results after extra time and penalties are hard to read | handling | the final score stands first now: "2:0 ..., after extra time (0:0 after 90 minutes)", "..., Arsenal won 5:4 on penalties" |
 | 3 | No mail about a cup won or a final lost | as in the original (static, probable) | none of its 86 kinds of mail and none of its 205 story scenes tells of a single cup won or lost. It has messages without a mail for the quarter-final, semi-final and final of the day, and for league and both cups won together; best player and top scorer of a competition get a mail |
 | 4 | The table was not compared before and after the international | observation | now a check in `match_day_career`: his club's row is the same before and after a match of his national team |
-| 5 | Slot 11 was overwritten after task 6 | handling | the prepared save is kept in the evidence folder and will be in the next test folder. In the test folder `load 11 previous` still opens it. Slots 21 and 22 hold the new career before and after the last match |
+| 5 | Slot 11 was overwritten after task 6 | handling | the prepared save is kept in the evidence folder and is slot 11 of the test folder of part 6. In the test folder `load 11 previous` still opens it. Slots 21 and 22 hold the new career before and after the last match |
 
 - **Not shown by this test:** exact numbers of money, morale, stamina and growth. For them the comparisons with recordings and references stay in force (`FINDINGS.md`, "Evidence, kept apart").
 - **Placeholders met:** PH-1, a stand-in plays the matches: no minutes of goals, no injuries, cards or substitutions, 90 minutes for every starter. Tactics (S1E-4), shirt numbers (S2-B-3) and the eleven by hand (UI-L1) are not there. Followers change by scenes only (S1D-8). Training counters after simulated matches are a known gap (S1b-M2).

@@ -13,6 +13,7 @@ namespace pes::match {
 namespace {
 
 constexpr int32_t kFalls = 17, kDribbles = 4, kMoves = 2;
+constexpr int32_t kHitBody = 13;                             // MoveMatch::touch_kind
 constexpr int32_t kGetsUp = 1724, kGetsUpAfterBlock = 1748;  // rows of the clip table
 
 }  // namespace
@@ -46,6 +47,9 @@ void StaggerFrame::begin(const StaggerSituation& hit) {
   s.slow_fade = slow_fade(motion_, s_, {action_.since_stagger, action_.since_duel}, 0.2f);
   const StaggerStart start = begin_stagger(s, setting_.animation, state_.random[static_cast<size_t>(s_.player)]);
   action_.stagger.step = 1, action_.stagger.by_player = s.has_other, action_.stagger.place = start.blow.place, action_.stagger.by[s.falls] = s.has_other ? s.met.other : kNoPlayer;
+  // 0x1407302B0: the ball gets past him when the one he has met has played it last. shortcut: the original also lets it pass for some tackles that have not (a flag of
+  // the action, not established); add it when a recording shows the case.
+  if (const BallControl& control = state_.control; s.has_other && control.touch_player == s.met.other && control.touch_kind != kHitBody) action_.parts.let_through(BallParts::kLegs);
   action_.touch = 0;
   motion_.clip = start.clip, motion_.mirrored = start.mirrored, motion_.play_speed = start.speed;
   asked_.clip = ClipStart{.clip = start.clip, .mirrored = start.mirrored, .fade = start.fade, .speed = start.speed};

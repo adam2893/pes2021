@@ -1,0 +1,168 @@
+#include "match/body_parts.h"
+
+#include <algorithm>
+#include <cmath>
+
+#include "match/pitch_math.h"
+
+namespace pes::match {
+namespace {
+constexpr int kNeighbours = 4;          // so many players have a plain body for the ball. That it has to be nearer than 3.85 m needs no rule: no ball gets there in a frame
+constexpr int kMostFiner = 3;
+constexpr float kFinerWithin = 1.7f, kTeamMatesApart = 1.5625f;  // metres; the second one is added to the square
+constexpr float kLater = 0.08f;         // seconds: how far ahead the distances are taken
+constexpr float kComes = 0.1f, kGoes = 0.075f;  // how much of the finer body, each frame
+
+struct BoneRod {
+  uint8_t part;
+  uint8_t bone;
+  float radius, half;                  // metres
+  Vec3 middle;                         // from the bone
+  anim::Rotation turned;
+};
+
+// The plain body; the same for a tall and a short player. The original's list begins with the last number, too, until some parts have been off for a while.
+constexpr std::array<BoneRod, 11> kPlain = {{
+    {16, 17, 0.055f, 0.145f, {-0.1443f, 0, -0.0139f}, {0, -0.0339f, -0.7063f, 0.7063f}},
+    {12, 13, 0.055f, 0.145f, {0.1443f, 0, -0.0139f}, {0, 0.0339f, 0.7063f, 0.7063f}},
+    {10, 11, 0.095f, 0.075f, {0, 0.0499f, 0.0181f}, {}},
+    {8, 9, 0.16f, 0.1f, {0, 0.1076f, 0.0391f}, {}},
+    {7, 8, 0.16f, 0.115f, {0, -0.0311f, 0.0533f}, {}},
+    {6, 7, 0.0475f, 0.075f, {-0.0095f, -0.0514f, 0.0855f}, {-0.6725f, -0.0072f, 0.0051f, 0.7401f}},
+    {5, 6, 0.06f, 0.1625f, {-0.0177f, -0.2407f, -0.041f}, {0.026f, 0.0033f, 0, 0.9997f}},
+    {4, 5, 0.095f, 0.195f, {0.0091f, -0.2127f, 0.0305f}, {0, 0.003f, 0, 1}},
+    {3, 4, 0.0475f, 0.075f, {0.0095f, -0.0513f, 0.0854f}, {-0.6723f, -0.0023f, -0.0022f, 0.7403f}},
+    {2, 3, 0.06f, 0.1625f, {0.0178f, -0.2406f, -0.041f}, {0.0263f, -0.0033f, 0, 0.9997f}},
+    {1, 2, 0.095f, 0.195f, {-0.0091f, -0.2126f, 0.0305f}, {0, -0.003f, 0, 1}},
+}};
+
+// The finer one. Its middles are the same for everybody, too; `half` grows with him.
+constexpr std::array<BoneRod, 16> kFiner = {{
+    {0, 0, 0.12f, 0.05f, {0, -0.052f, -0.0092f}, {0.0617f, 0.0617f, -0.7044f, 0.7044f}},
+    {7, 8, 0.127f, 0.1399f, {0, 0.1311f, 0.0395f}, {0.0295f, -0.7065f, -0.0295f, 0.7065f}},
+    {11, 12, 0.075f, 0.0302f, {-0.0246f, -0.0108f, 0}, {0.5f, -0.5f, 0.5f, 0.5f}},
+    {12, 13, 0.0635f, 0.1179f, {0.1443f, 0, -0.0139f}, {0.5236f, -0.4752f, 0.4752f, 0.5236f}},
+    {13, 14, 0.0508f, 0.1298f, {0.143f, 0, 0.024f}, {0.4569f, -0.5397f, 0.5397f, 0.4569f}},
+    {15, 16, 0.075f, 0.0302f, {0.0246f, -0.0108f, 0}, {-0.5f, -0.5f, -0.5f, 0.5f}},
+    {16, 17, 0.0635f, 0.1179f, {-0.1443f, 0, -0.0139f}, {-0.4752f, -0.5236f, -0.5236f, 0.4752f}},
+    {17, 18, 0.0508f, 0.1298f, {-0.143f, 0, 0.024f}, {-0.5397f, -0.4569f, -0.4569f, 0.5397f}},
+    {9, 10, 0.0571f, 0.0103f, {0, 0.054f, 0.0105f}, {-0.7071f, 0, 0.7071f, 0}},
+    {10, 11, 0.0952f, 0.0424f, {0, 0.05f, 0}, {-0.7071f, 0, 0.7071f, 0}},
+    {1, 2, 0.0952f, 0.1653f, {0, -0.2099f, 0.0176f}, {-0.0295f, -0.7065f, 0.0295f, 0.7065f}},
+    {2, 3, 0.0635f, 0.2094f, {0, -0.2197f, -0.023f}, {0.0375f, -0.7061f, -0.0375f, 0.7061f}},
+    {3, 4, 0.0635f, 0.0843f, {0, -0.0166f, 0.1175f}, {-0.5f, -0.5f, 0.5f, 0.5f}},
+    {4, 5, 0.0952f, 0.1653f, {0, -0.2099f, 0.0176f}, {-0.0295f, -0.7065f, 0.0295f, 0.7065f}},
+    {5, 6, 0.0635f, 0.2094f, {0, -0.2197f, -0.023f}, {0.0375f, -0.7061f, -0.0375f, 0.7061f}},
+    {6, 7, 0.0635f, 0.0843f, {0, -0.0166f, 0.1175f}, {-0.5f, -0.5f, 0.5f, 0.5f}},
+}};
+constexpr uint8_t kChestPart = 8;      // of the plain body: it stays beside the finer one
+constexpr uint8_t kThrough = 3, kTakes = 1, kFoot = 5, kFootTakes = 6;  // Contact::state
+
+using Joints = std::array<anim::Joint, anim::kBones>;
+
+anim::Rotation yaw(float facing) {
+  const float half = facing / kDegrees / 2;
+  return {0, std::sin(half), 0, std::cos(half)};
+}
+
+BodyPart::Place place_of(const BoneRod& rod, const Joints& joints, const PlayerBody::Shown& shown, float size) {
+  const anim::Joint& bone = joints[rod.bone];
+  const anim::Point at = anim::turned(bone.turned, {rod.middle.x, rod.middle.y, rod.middle.z});
+  const anim::Rotation r = anim::after(yaw(shown.facing), anim::after(bone.turned, rod.turned));
+  const float n = 1.0f / std::sqrt(r.x * r.x + r.y * r.y + r.z * r.z + r.w * r.w);
+  return {shown.at + math::turned(Vec3{size * bone.at.x + at.x, size * bone.at.y + at.y, size * bone.at.z + at.z}, shown.facing), {n * r.x, n * r.y, n * r.z, n * r.w}};
+}
+
+bool plays(const MatchState& state, size_t player) { return state.bodies[player].now.clip >= 0; }
+
+float to_ball(const MatchState& state, size_t player) { return level_squared(state.motion[player].position, state.ball.now.position); }
+
+// The flags 0x1FC0400 of 0x1426484F0; those of goalkeepers are missing.
+bool never_finer(int32_t action) { return (action >= 26 && action <= 54) || action == 65; }
+
+}  // namespace
+
+Performer Cast::performer(size_t player) const { return traits[player].performer(animation, rate); }
+
+void share_finer_bodies(MatchState& state, const Cast& cast) {
+  struct Candidate {
+    size_t player = 0;
+    bool near = false;                 // somebody
+    float order = 0;
+  };
+  std::array<Vec3, kPlayers> hips;     // where they soon will be
+  for (size_t p = 0; p < kPlayers; ++p) {
+    if (!plays(state, p)) continue;
+    const PlayerBody::Shown& shown = state.bodies[p].shown;
+    const anim::Point at = anim::sum(cast.animation.skeleton[0].at, shown.pose.hips);
+    const float frames = cast.rate * kLater;
+    hips[p] = shown.at + math::turned(cast.performer(p).body * Vec3{at.x, at.y, at.z}, shown.facing) + frames * (state.motion[p].position - state.motion[p].position_before);
+  }
+  std::array<Candidate, kPlayers> all;
+  for (size_t p = 0; p < kPlayers; ++p) {
+    // shortcut: whose turn comes first is told by how far he is from the ball; the original asks how soon he can be there (slice D). Matters when more
+    // than three are close to an opponent.
+    all[p] = {.player = p, .order = to_ball(state, p)};
+    if (!plays(state, p) || never_finer(state.actions[p].kind)) continue;
+    for (size_t other = 0; other < kPlayers && !all[p].near; ++other)
+      all[p].near = other != p && plays(state, other) &&
+                    level_squared(hips[p], hips[other]) + (team_of(static_cast<int>(p)) == team_of(static_cast<int>(other)) ? kTeamMatesApart : 0.0f) < kFinerWithin * kFinerWithin;
+  }
+  std::ranges::stable_sort(all, [](const Candidate& a, const Candidate& b) { return a.near != b.near ? a.near : a.order < b.order; });
+  auto free = kMostFiner - std::ranges::count_if(state.finer_body, [](float share) { return share > 0; });
+  for (size_t i = 0; i < all.size(); ++i) {
+    float& finer = state.finer_body[all[i].player];
+    if (!all[i].near || i >= static_cast<size_t>(kMostFiner)) finer = std::max(finer - kGoes, 0.0f);
+    else if (finer > 0) finer = std::min(finer + kComes, 1.0f);
+    else if (free > 0) finer = 1.0f, --free;
+  }
+}
+
+std::vector<BodyPart> rods_at_ball(const MatchState& state, const std::array<float, kPlayers>& finer_before, const Cast& cast, int holder) {
+  std::vector<BodyPart> rods;
+  for (size_t p = 0; p < kPlayers; ++p) {
+    if (!plays(state, p)) continue;
+    int nearer = 0;
+    for (size_t other = 0; other < kPlayers; ++other) nearer += other != p && plays(state, other) && to_ball(state, other) < to_ball(state, p);
+    const bool plain = nearer < kNeighbours, finer = state.finer_body[p] > 0;
+    if (!plain && !finer) continue;
+    const PlayerBody& body = state.bodies[p];
+    const BallParts& parts = state.actions[p].parts;
+    const float size = cast.performer(p).body;
+    const anim::Skeleton skeleton = cast.performer(p).skeleton();
+    const Joints now = anim::joints_of(body.shown.pose, skeleton), before = anim::joints_of(body.shown_before.pose, skeleton);
+    const bool others = holder != kNoPlayer && holder != static_cast<int>(p);
+    const auto add = [&](const BoneRod& rod, ContactKind kind, uint8_t state_of_part, float half, bool new_here) {
+      if (others || (parts.through >> rod.part & 1) != 0) state_of_part = kThrough;
+      BodyPart& r = rods.emplace_back(BodyPart{.kind = kind, .part = rod.part, .state = state_of_part, .player = static_cast<int16_t>(p), .radius = rod.radius, .half = half});
+      r.now = place_of(rod, now, body.shown, size);
+      r.before = new_here ? r.now : place_of(rod, before, body.shown_before, size);
+    };
+    const auto takes = [&](const BoneRod& rod) { return (parts.takes >> rod.part & 1) != 0; };
+    if (plain)
+      for (const BoneRod& rod : kPlain)
+        if (!finer || rod.part == kChestPart) add(rod, ContactKind::Body, takes(rod) ? kTakes : uint8_t{0}, rod.half, false);
+    if (finer)
+      for (const BoneRod& rod : kFiner) {
+        const bool foot = rod.part == 3 || rod.part == 6, plain_too = std::ranges::any_of(kPlain, [&](const BoneRod& other) { return other.part == rod.part; });
+        const bool plays_it = plain_too && takes(rod);
+        add(rod, ContactKind::OtherBody, foot ? (plays_it ? kFootTakes : kFoot) : plays_it ? kTakes : uint8_t{0}, rod.part == 0 ? rod.half : size * rod.half, finer_before[p] <= 0);
+      }
+  }
+  return rods;
+}
+
+Limbs limbs_of(const PlayerBody& body) {
+  // Belly and chest: x along the bone, y to his back; the feet in the axes of their own bones. Measured on the original's poses.
+  constexpr anim::Rotation kBellyAxes{-0.4782f, -0.5196f, 0.4796f, 0.5208f}, kLeftFootAxes{-0.1874f, 0.6841f, 0.1879f, -0.6794f}, kRightFootAxes{0.1877f, -0.6819f, -0.1875f, 0.6817f};
+  const anim::Pose& pose = body.shown.pose;
+  const auto chain = [&](std::initializer_list<size_t> bones, const anim::Rotation& axes) {
+    anim::Rotation r = yaw(body.shown.facing);
+    for (const size_t bone : bones) r = anim::after(r, pose.turns[bone]);
+    r = anim::after(r, axes);
+    return Quaternion{r.x, r.y, r.z, r.w};
+  };
+  return {.part3 = chain({0, 1, 2, 3, 4}, kLeftFootAxes), .part6 = chain({0, 1, 5, 6, 7}, kRightFootAxes), .part7 = chain({0, 8}, kBellyAxes), .part8 = chain({0, 8, 9}, kBellyAxes)};
+}
+
+}  // namespace pes::match

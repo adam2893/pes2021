@@ -9,6 +9,7 @@
 #include <optional>
 #include <span>
 
+#include "match/ball_parts.h"
 #include "match/kick_motion.h"
 #include "match/player_move.h"
 #include "match/trap_tables.h"
@@ -35,6 +36,7 @@ struct TrapConstants {
     int32_t later = 0, latest = 0;     // added at most, and the latest after the touch
     int32_t to = 0, from = 0;          // abilities: with the first one nothing is added, with the second one all of it
   };
+  TrapRelease release;
   float fade = 0, fade_share = 0;      // of the time to the touch: the crossfade into long movements and into the others,
   int32_t fixed_fade = 0;              // if this is set
   Leaving leaving;

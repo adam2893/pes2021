@@ -163,23 +163,28 @@ Pose laid_over(const Pose& under, const Pose& over, const Mask& mask, float shar
   return pose;
 }
 
-Stance stance_of(const Pose& pose, const Skeleton& skeleton) {
-  std::array<Rotation, kBones> ways;
-  std::array<Point, kBones> places;
+std::array<Joint, kBones> joints_of(const Pose& pose, const Skeleton& skeleton) {
+  std::array<Joint, kBones> joints;
   for (size_t i = 0; i < kBones; ++i) {
     const Bone& bone = skeleton[i];
     if (bone.on < 0) {
-      ways[i] = pose.turns[i], places[i] = i == kHips ? sum(bone.at, pose.hips) : bone.at;
+      joints[i] = {i == kHips ? sum(bone.at, pose.hips) : bone.at, pose.turns[i]};
       continue;
     }
-    const size_t on = static_cast<size_t>(bone.on);
-    ways[i] = after(ways[on], pose.turns[i]), places[i] = sum(places[on], turned(ways[on], bone.at));
+    const Joint& on = joints[static_cast<size_t>(bone.on)];
+    joints[i] = {sum(on.at, turned(on.turned, bone.at)), after(on.turned, pose.turns[i])};
   }
+  return joints;
+}
+
+Stance stance_of(const Pose& pose, const Skeleton& skeleton) {
+  const std::array<Joint, kBones> joints = joints_of(pose, skeleton);
+  const auto place = [&](size_t bone) { return joints[bone].at; };
   // From the ankle, by the foot's body in the game's ragdoll (as it is loaded in the running original).
   constexpr Point kHeel{0, -0.0177f, 0.0333f}, kToes{0, -0.0177f, 0.2013f};
-  const auto on_foot = [&](size_t foot, const Point& at) { return sum(places[foot], turned(ways[foot], at)); };
-  return {places[kLeftFoot], places[kRightFoot], places[kHead], places[kHips + 1], places[kBelly], places[kBelly + 1], places[kLeftFoot - 1], places[kRightFoot - 1],
-          places[kLeftHand], places[kRightHand], on_foot(kLeftFoot, kHeel), on_foot(kLeftFoot, kToes), on_foot(kRightFoot, kHeel), on_foot(kRightFoot, kToes)};
+  const auto on_foot = [&](size_t foot, const Point& at) { return sum(place(foot), turned(joints[foot].turned, at)); };
+  return {place(kLeftFoot), place(kRightFoot), place(kHead), place(kPelvis), place(kBelly), place(kBelly + 1), place(kLeftFoot - 1), place(kRightFoot - 1),
+          place(kLeftHand), place(kRightHand), on_foot(kLeftFoot, kHeel), on_foot(kLeftFoot, kToes), on_foot(kRightFoot, kHeel), on_foot(kRightFoot, kToes)};
 }
 
 Joint belly_of(const Pose& pose, const Skeleton& skeleton) {

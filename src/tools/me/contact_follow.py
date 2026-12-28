@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Two players of the real game who run into each other, followed in portable code: the port starts from a frame of the original, gets the same requests for both and
-moves, pushes and trips them by itself; the ball and the other players are where they were recorded. Research tool (docs/me/slice-c.md).
+moves, pushes and trips them by itself; the other players are where they were recorded, and so is the ball, unless `ball=own`. Research tool (docs/me/slice-c.md).
 
 usage: contact_follow.py record <exe> <image>[+<state>] <ucrtbase.img> <player> <other player> <output.gz> <case> [<case of the other player>]
-       contact_follow.py compare <match_port library> <recording.gz> [from=<frame>] [frames=<n>] [lines=<every n-th>] [more]
+       contact_follow.py compare <match_port library> <recording.gz> [from=<frame>] [frames=<n>] [lines=<every n-th>] [ball=own] [more]
 A case is as in request_trace.py: <type, hex>:<degrees>:<strength>*<frames>,... for the player the first controller steers, or none:0:0*<frames>. With a case
 of his own the other player gets a second controller; <degrees> can be a player instead: at<number>, towards where he is. The part slide:0:0*1 starts a slide with
 the game's own setter of actions and the aim its own rule gives: the rule whether he may begin (0x140788070) lies in relocated code that is not run here.
@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, '..', 'oracle')]
 
 ENTRY = 116      # of the table of users
+GENERATOR = 13008 + 16   # in the action object
 NAMED = ('1', '2', '3', '4')   # commands to slide, to tackle, to tackle hard (probable) and to press
 REGISTRY, PLAYERS, OBJECTS, STATES, ABILITIES, TEAMS = 0x1436F3DC8, 0x1436F3FC0, 40 * 0xBF, 6600, 40 * 0xF3, 40 * 0xA1
 # Of the match before a frame, then of each of the two; the request is the one he got in that frame.
@@ -31,7 +32,7 @@ RECORD = sum(MATCH.values()) + 2 * sum(HIS.values())
 PLAYER = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_player.raw'), 'rb').read()
 LIMITS, TACKLE, SLIDE = PLAYER[77104:77184], PLAYER[81120:81296], PLAYER[81088:81120]   # contact.o, tackle.o, sliding.o
 DUEL = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_team.raw'), 'rb').read()[2384:2608]   # pairAnime.o
-OUT = struct.Struct('<3f6i35f2i')   # as match_port's contact_follow writes it, for each of the two
+OUT = struct.Struct('<3f6i35f2i2I3fI')   # as match_port's contact_follow writes it, for each of the two
 
 
 def slide_begins(m, player: int, action: int) -> bytes:
@@ -120,6 +121,13 @@ def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cas
             out.write(b''.join(match) + b''.join(his[k] for his in (first, second) for k in HIS))
 
 
+def drawn_between(before: int, after: int) -> int:   # match_random.cpp
+    for n in range(1000):
+        if before == after: return n
+        before = (before * 0xD2DD4D1D + 0x4513) & 0x7FFFFFFF
+    return -1
+
+
 def number(data: bytes, at: int, kind: str = 'i'): return struct.unpack_from('<' + kind, data, at)[0]
 
 
@@ -127,7 +135,7 @@ def compare(library: str, path: str, *options: str) -> None:
     more, options = 'more' in options, [x for x in options if '=' in x]
     from ball_follow import first_call
     from dribble_check import CONSTANTS, DRIBBLE
-    from player_follow import FEINT, GAUGE, GESTURES
+    from player_follow import FEINT, GAUGE, GESTURES, stands_to_ball
     from port_check import CROSS_SECTION, LOFT_SECTION, PASS_SECTION, PENALTY_SECTION, SHOT_SECTION, THROUGH_SECTION, THROW_SECTION
     from trap_check import TRAP
     choice = dict(x.split('=', 1) for x in options)
@@ -146,7 +154,7 @@ def compare(library: str, path: str, *options: str) -> None:
     both = [next(p for p in range(22) if f[0]['players'][56 * p + 8:56 * p + 20] == struct.pack('<3f', *place(f, who))) for f in (run[0],) for who in (1, 2)]
     sections = PASS_SECTION, LOFT_SECTION, CROSS_SECTION, THROUGH_SECTION, SHOT_SECTION, PENALTY_SECTION, THROW_SECTION
     ball_section = bytes(first_call(os.path.join(os.environ['PES_PRIVATE'], 'me/follow/squads.bin'))[0])
-    blocks = [b''.join(b''.join(f[0].values()) for f in run[:-1]), *(b''.join(b''.join(f[who].values()) for f in run) for who in (1, 2)), struct.pack('<2i', *both) + steps, bytes(2 * OUT.size * (len(run) - 1)),
+    blocks = [b''.join(b''.join(f[0].values()) for f in run[:-1]), *(b''.join(b''.join(f[who].values()) for f in run) for who in (1, 2)), struct.pack('<2i', *both) + steps + (b'own.' if (own := choice.get('ball') == 'own') else b''), bytes(2 * OUT.size * (len(run) - 1)),
               ball_section, CONSTANTS, DRIBBLE, b''.join(struct.pack('<I', len(x)) + x for x in sections), GAUGE, TRAP, FEINT, GESTURES, LIMITS, TACKLE, DUEL, SLIDE]
     class Block(ctypes.Structure): _fields_ = [('data', ctypes.c_void_p), ('size', ctypes.c_size_t)]
     lib = ctypes.CDLL(os.path.abspath(library))
@@ -154,16 +162,29 @@ def compare(library: str, path: str, *options: str) -> None:
     memory = [ctypes.create_string_buffer(x, len(x)) for x in blocks]
     if wrong := lib.match_port_call(b'contact_follow', (Block * len(memory))(*(Block(ctypes.addressof(p), len(p)) for p in memory)), len(memory)): sys.exit(wrong.decode())
     print('players', *both, 'from', start)
+    stands: dict[int, list] = {p: [] for p in both}
+    draws = {p: [(number(run[0][who]['object'], GENERATOR, 'I'),) * 2] for p, who in zip(both, (1, 2))}   # his random numbers, the original's and the port's
     for n, f in enumerate(run[1:]):
         for k, who in enumerate((1, 2)):
-            x, z, facing, action, step, clip, mirrored, pushed, other, depth, sx, sz, cx, cy, cz, seconds, speed, *hands, arm, arm_clip = OUT.unpack_from(memory[4], (2 * n + k) * OUT.size)
+            x, z, facing, action, step, clip, mirrored, pushed, other, depth, sx, sz, cx, cy, cz, seconds, speed, *hands, arm, arm_clip, through, takes, bx, by, bz, drawn = OUT.unpack_from(memory[4], (2 * n + k) * OUT.size)
             his, record = f[who]['object'], f[who]['contact']
+            stands[both[k]].append((stands_to_ball(his), [through, takes]))
+            draws[both[k]].append((number(his, GENERATOR, 'I'), drawn))
             at, trunk, shift = place(f, who), struct.unpack_from('<3f', f[who]['trunk']), struct.unpack_from('<3f', record, 60)
             off = [100 * math.dist([a - b for a, b in zip(hands[3 * h:3 * h + 3], (x, 0, z))], [a - b for a, b in zip(struct.unpack_from('<3f', his, joint), (at[0], 0, at[2]))]) for h, joint in enumerate((2932, 2944, 2968, 2956, 2872, 2884, 2896, 2908, 2920))]   # beside the difference of the place
             theirs = (his[2761], number(his, 9308, 'b'), number(his, 2784, 'h'), his[9330])
+            if own and k == 0:
+                balls = [struct.unpack_from('<3f', g[0]['ball'], 100) for g in (f, run[n])]
+                print(f'{n:4d} ball off {100 * math.dist((bx, by, bz), balls[0]):6.1f} cm, original {balls[0][0]:.2f} {balls[0][1]:.2f} {balls[0][2]:.2f} at {54 * math.dist(*balls):.1f} m/s, port {bx:.2f} {by:.2f} {bz:.2f}')
             if n % int(choice.get('lines', 1)) == 0 or theirs[0] != action:
                 print(f'{n:4d} p{both[k]:<2d} off {100 * math.dist((x, z), (at[0], at[2])):6.1f} cm {abs((facing - number(his, 32, "f") + 180) % 360 - 180):6.1f} deg trunk {100 * math.dist((cx, cy, cz), trunk):5.1f} | original {theirs[0]:2d}/{theirs[1]} {theirs[2]:4d}{"m" * theirs[3]:1s}'
                       f' contact {record[81]} {number(record, 0, "h") if record[81] else -1:3d} {number(record, 44, "f") if record[81] else 0:.3f} {100 * shift[0] * record[81]:5.1f} {100 * shift[2] * record[81]:5.1f} | port {action:2d}/{step} {clip:4d}{"m" * mirrored:1s} contact {pushed} {other if pushed else -1:3d} {depth * pushed:.3f} {100 * sx * pushed:5.1f} {100 * sz * pushed:5.1f} | arm {his[10215]:2d} {number(his, 10212, "h"):4d} port {arm:2d} {arm_clip:4d} feet off {off[7]:.1f} {off[8]:.1f} belly, chest, head {off[4]:.1f} {off[2]:.1f} {off[3]:.1f} hands off {off[0]:5.1f} {off[1]:5.1f}' + (f' | faces {number(his, 32, "f"):.2f} port {facing:.2f}, at {at[0]:.4f} {at[2]:.4f} port {x:.4f} {z:.4f}, clip {next((number(his, 860 + 20 * row, "f") for row in range(min(number(his, 1056), 10)) if number(his, 852 + 20 * row) == theirs[2]), 0):.4f} s at {number(his, 9320, "f"):.4f} port {seconds:.4f} at {speed:.4f}' if more else ''))
+
+    for p, rows in draws.items():
+        taken = [[drawn_between(a, b) for a, b in zip(rows[n], rows[n + 1])] for n in range(len(rows) - 1)]
+        print(f'p{p} random numbers: {sum(a == b for a, b in taken)} of {len(taken)} frames take as many;', *(f'{n}: {a} port {b}' for n, (a, b) in enumerate(taken) if a != b))
+    for p, rows in stands.items():
+        print(f'p{p} parts to the ball: {sum(a == b for a, b in rows)} of {len(rows)} frames alike;', *(f'{n}: {a[0]:x}/{a[1]:x} port {b[0]:x}/{b[1]:x}' for n, (a, b) in enumerate(rows) if a != b and (n == 0 or rows[n - 1] != (a, b))))
 
 
 if __name__ == '__main__':

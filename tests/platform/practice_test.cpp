@@ -75,7 +75,7 @@ void meeting(const std::string& data, float from, bool fast, bool with_ball) {
     Vec3 there;
     go(there, from, 6.0f);
     p.place_opponent(there, from + 180.0f, c.traits);
-    p.place_ball({0, 0.11f, 0.4f}, with_ball);
+    p.place_ball(with_ball ? Vec3{0, 0.11f, 0.4f} : Vec3{20, 0.11f, 20}, with_ball);   // not in their way: a runner knocks it along and takes it
   };
   place(first), place(second);
   auto snapshot = std::make_unique<MatchState>();
@@ -108,6 +108,17 @@ void meeting(const std::string& data, float from, bool fast, bool with_ball) {
   }
   std::printf("meeting from %.0f degrees, %s, %s: %d frames equal, bodies touch in %d, somebody is off his feet in %d%s\n", from, fast ? "sprinting" : "running", with_ball ? "with the ball" : "no ball", equal, touching, off_feet, one_falls ? ", one falls" : "");
   CHECK(equal == kFrames && touching > 3 && uneven == 0 && (off_feet > 20) == with_ball);
+}
+
+// A ball that nobody has lies where he runs: his legs knock it away before he can play it, and it is not a touch of his.
+void ball_in_the_way(const std::string& data) {
+  const Controlled c;
+  Practice p(data, c.traits, c.seed);
+  p.place_player({}, 0), p.place_ball({0, 0.11f, 0.4f}, false);
+  int frames = 0;
+  while (length(p.state().ball.now.velocity) < 0.5f && ++frames < 60) p.frame(Pad{0, {Stick{0, 1.0f}, Stick{}}});
+  std::printf("ball in his way: moves after %d frames at %.1f m/s\n", frames, length(p.state().ball.now.velocity));
+  CHECK(frames > 5 && frames < 60 && p.state().ball.now.velocity.z > 0 && p.state().control.touch_player == kNoPlayer);
 }
 
 // The opponent runs up to the player, who has the ball, and presses twice `apart` metres before him, or once for a slide. The movement either brings his foot to the ball, which then leaves the
@@ -163,6 +174,7 @@ int main() {
   for (const char* name : {"control", "dribble", "trap", "shoot", "skill"}) scene(data, name);
   for (const bool with_ball : {false, true}) meeting(data, 0, false, with_ball), meeting(data, 0, true, with_ball);
   meeting(data, 90, true, false);
+  ball_in_the_way(data);
   const Controlled c;   // loading the game's data takes longer than the scenes
   Practice first(data, c.traits, c.seed), second(data, c.traits, c.seed);
   const auto fresh = std::make_unique<MatchState>(first.state());

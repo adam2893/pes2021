@@ -88,6 +88,7 @@ bool DuelFrame::begins() const {
 }
 
 void DuelFrame::start(const DuelMove& move) {
+  if (move.step >= DuelStep::shields_still && move.step <= DuelStep::breaks_away) action_.parts.let_through(BallParts::kLegs);
   motion_.clip = move.clip, motion_.mirrored = move.mirrored, motion_.play_speed = move.play_speed, action_.touch = 0;
   asked_.clip = ClipStart{.clip = move.clip, .mirrored = move.mirrored, .fade = move.fade, .speed = move.play_speed};
 }
@@ -166,6 +167,10 @@ PlayerFrame DuelFrame::play(std::optional<int32_t>& next) {
     if (done.starts->step == DuelStep::breaks_away) break_away();
   }
   asked_.facing = done.facing;
+  if (duel_.step == static_cast<int32_t>(DuelStep::shields_still) || duel_.step == static_cast<int32_t>(DuelStep::shields)) {   // he is where he wants to be
+    const float near = situation_.own.work == 52 ? 0.25f : 1.0f;
+    if (level_squared(situation_.own.place + situation_.own.step, situation_.wanted) <= near) action_.parts = {};
+  }
   if (within(duel_.step, 11, 13) && situation_.own.in_contact && now.touched.player <= 21 && !still_on_the_way(situation_.own, situation_.own.target) && still_on_the_way(now.touched, now.touched.target))
     duel_.held_frames = std::min(duel_.held_frames + 1, kMostFrames);
   move_body(body_, motion_, asked_, false, performer_);

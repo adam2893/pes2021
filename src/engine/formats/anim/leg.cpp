@@ -7,7 +7,7 @@
 namespace pes::anim {
 namespace {
 
-constexpr size_t kPelvis = 1, kLeftThigh = 2, kRightThigh = 5;  // shin and foot follow
+constexpr size_t kLeftThigh = 2, kRightThigh = 5;  // shin and foot follow
 constexpr Point kHinge{1, 0, 0};  // of either knee, in the axes of thigh and shin
 constexpr float kFootSine = 0.509f, kFootCosine = 0.861f;  // the foot joint against the foot's bone, the same on both sides; from recorded joints
 

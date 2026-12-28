@@ -298,10 +298,13 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   const Vec3 posed_at = led ? motion.position : motion.position - (step - clips);
   way.pose.turns[anim::kBelly] = anim::after(around(0, 0, 1, motion.lean[1]), way.pose.turns[anim::kBelly]);  // HumanSlantIk, 0x141B29550; the other angle leans pelvis and legs
   if (asked.turns_to_see) body.look.at = *asked.turns_to_see;
-  turn_to_see(body.look, way.pose, performer.animation.skeleton, 1.0f / size * math::turned(body.look.at - posed_at, -motion.facing), asked.turns_to_see.has_value(), performer.rate);
+  const anim::Skeleton skeleton = performer.skeleton();
+  turn_to_see(body.look, way.pose, skeleton, 1.0f / size * math::turned(body.look.at - posed_at, -motion.facing), asked.turns_to_see.has_value(), performer.rate);
   show_leads(body.feet, way.pose, motion, posed_at, performer);
-  body.stance = performer.body * places_of(way.pose, performer.animation.skeleton);
-  body.capsule = trunk_at(anim::belly_of(way.pose, performer.animation.skeleton), performer.body, posed_at, motion.facing);
+  const PlayerBody::Shown shown{way.pose, posed_at, motion.facing, 1};
+  body.shown_before = body.shown.seen != 0 ? body.shown : shown, body.shown = shown;
+  body.stance = performer.body * places_of(way.pose, skeleton);
+  body.capsule = trunk_at(anim::belly_of(way.pose, skeleton), performer.body, posed_at, motion.facing);
   motion.body_facing = body.trunk;
   body.trunk = math::wrapped_degrees(motion.facing + anim::trunk_way(way.pose));
 }
@@ -311,6 +314,13 @@ void start_arms(PlayerBody& body, int32_t clip, bool mirrored, bool one_arm, flo
 void end_arms(PlayerBody& body, float fade, float rate) {
   body.arms.change = -body.arms.share / fade;
   body.arms.share += body.arms.change / rate;
+}
+
+anim::Skeleton Performer::skeleton() const {
+  anim::Skeleton bones = animation.skeleton;
+  anim::Point& pelvis = bones[anim::kPelvis].at;
+  pelvis = {pelvis.x / body, pelvis.y / body, pelvis.z / body};
+  return bones;
 }
 
 float length_in_seconds(const PlayerBody& body, const Performer& performer) { return body.now.clip < 0 ? 0 : seconds(performer.animation.clips.at(static_cast<size_t>(body.now.clip))); }

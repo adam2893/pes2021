@@ -555,7 +555,7 @@ void lead_feet(PlayerBody& body, const PlayerMovement& motion, const BodyOrder& 
 }
 
 void show_leads(FootLeads& feet, anim::Pose& pose, const PlayerMovement& motion, const Vec3& place, const Performer& performer) {
-  const anim::Skeleton& skeleton = performer.animation.skeleton;
+  const anim::Skeleton skeleton = performer.skeleton();
   Vec3 strikes = 0.5f * kCentimetre * from(performer.animation.info.touches.at(motion.clip).offset);
   if (motion.mirrored) strikes.z = -strikes.z;
   for (size_t i = 0; i < feet.legs.size(); ++i) {

@@ -231,6 +231,12 @@ ContactRecord PlayerContacts::meet(const MatchState& state, size_t me, std::span
   return record;
 }
 
+std::vector<BodyPart> PlayerContacts::rods(MatchState& state, int holder) const {
+  const Cast cast{traits_, setting_.animation, match_.rate};
+  share_finer_bodies(state, cast);
+  return rods_at_ball(state, state_.finer_body, cast, holder);
+}
+
 void PlayerContacts::push(MatchState& state) const {
   const float rate = match_.rate;
   const bool early = match_.phase == 3 || static_cast<float>(match_.phase_frames) < rate * 5.0f;

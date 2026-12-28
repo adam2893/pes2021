@@ -12,7 +12,9 @@
 #include <array>
 #include <optional>
 #include <span>
+#include <vector>
 
+#include "match/body_parts.h"
 #include "match/contact_record.h"
 #include "match/player_frame.h"
 #include "match/stagger_start.h"
@@ -29,6 +31,8 @@ class PlayerContacts {
   std::optional<StaggerSituation> judge(int player) const;
   // After everybody has moved.
   void push(MatchState& state) const;
+  // The rods the ball can meet, for AroundBall::rods. Last of all. `holder`: rods_at_ball.
+  std::vector<BodyPart> rods(MatchState& state, int holder = kNoPlayer) const;
 
  private:
   bool plays(size_t player) const { return state_.bodies[player].now.clip >= 0; }

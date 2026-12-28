@@ -201,6 +201,38 @@ The slider's leg brings the man with the ball down; so does a tackler's, and run
 - **Not there:** only three players at a time have the finer body in the original, the others meet with shins 7.5 cm thick (`shortcut:`, matters in a crowd); chests and shoulders of two finer
   bodies; that the radius might follow the size of the body (both players of the scenes are of normal size).
 
+## The ball meets bodies
+
+Until now the ball went through every player and only the touches of a movement changed its way. Now the bodies are solid for it, as in the original (`ball_collision.h`, `body_parts.h`, `ball_parts.h`).
+
+- **Shape.** Most players near the ball have a coarse body of capsules; up to three within 1.7 m have a finer one. A part is met with the speed it has in this frame, so a swinging leg hits harder than a standing one.
+- **Which parts count.** Every one of the 19 parts of a player is solid, lets the ball through, or plays it. The rules follow his action: the leg that is about to play the ball does not knock it away first, a
+  tackler's leg is solid from the frame the original makes it solid, a player who has just touched the ball lets it through for a moment.
+- **First frame.** A player who has not been shown yet has no earlier pose, so his parts have not moved. Without this rule they flew in from the origin and hit the ball in frame 0.
+- **Checked, contacts:** 480 throws at four recorded bodies, two of them with the finer shape: 473 give the same contacts as the original, gaps within 0.1 mm except one of 4 mm. The 7 others differ by a graze of 1 to
+  4 mm beside a stronger contact, all with the finer shape (`ball_on_bodies`, which fails when an eighth appears).
+- **Checked, rules:** the states of all 19 parts are equal in every frame of the scenes used (runs, traps, kicks, dribbles, slides).
+- **Checked, together:** the port moves both players and the ball by itself beside the running original from one common start (`contact_follow.py … ball=own`). Frames in which the ball is within 3 cm:
+
+  | Scene | Frames followed | Within 3 cm |
+  |---|---|---|
+  | two slides (sl_c, sl_d) | 74, 60 | all |
+  | a trap with an opponent near (trap_b) | 49 | all |
+  | a duel (du_a) | 89 | 86 |
+  | a tackle (tk_a) | 59 | 58 |
+  | crossing ways with the ball (cx_a) | 99 | first 60: then the known difference in the dribbler's step |
+  | crossing ways, pushed (cx_b) | - | first 41 |
+  | a slide at a dribbler (sl_a, sl_b) | - | first 14 to 17: the dribbler's reaction is not ported |
+  | a tackle at a dribbler (tk_b) | - | first 17: he dodges in the original |
+
+  In a second trap (trap_a) the ball stays within 30 cm in all frames.
+- **Random numbers** are now counted beside the original, too, for each player and frame. They are equal in every frame of trap_a, sl_c and sl_d. All other differences come from the rule of the dodge (action 21, next package), from the
+  step differences above, or from one action that is not ported (83).
+- **Seen in the practice scenes:** fewer tackles and slides win the ball: 4 of 32 and 3 of 32 (4 and 6 before). A slide's leg now sometimes knocks the ball a few frames before the touch of its movement. The original's
+  leg is solid in those frames, but this has **not** been seen in a running original yet.
+- **Not there:** a player who staggers because the ball hits him; the finer shape for legs that meet legs; the wet ball. Open: the grazes above; leg bones 0.1 percent longer and a chest 1 to 1.8 cm nearer than in the original
+  (probable cause: proportions of a player's own from his appearance data). The second one causes the one place where a planted foot differs by more than a few millimetres: player 21, frames 13 to 26, up to 17 cm.
+
 ## Feet that are led
 
 No clip fits a moving ball exactly. The original hides that by bending the legs: the standing foot goes to a fixed place on the pitch, and the foot that meets the ball goes to the ball. This was

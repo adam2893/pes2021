@@ -101,6 +101,8 @@ PlayerFrame KickFrame::play(const KickOrder* order, const MoveOrder& next, int32
   if (r.clip) {
     motion_.clip = r.clip->clip, motion_.mirrored = r.clip->mirrored, motion_.play_speed = r.clip->speed, action_.touch = 0;
     out.missing |= s_.animation.info.touches.of(motion_.clip).size() > 1;
+    switch_at_start(action_.parts, {.action = action_.kind, .type = action_.kick.type, .technique = ball_use(action_), .runs_up = action_.kick.step == KickStep::running_up,
+                                    .has_ball = s_.match.ball_owner == s_.player});
   }
   if (r.way) motion_.way = *r.way;
   if (r.speed_class) action_.speed_class = *r.speed_class;

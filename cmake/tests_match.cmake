@@ -23,3 +23,6 @@ pes_command_test(ball_capture DATA COMMAND ball_capture_check)
 pes_test(match_port tests/game/match_port_test.cpp LIBS match_port DATA)
 pes_command_test(ball_follow DATA COMMAND ${PYTHON} ${CMAKE_SOURCE_DIR}/src/tools/me/ball_follow.py $<TARGET_FILE:match_port>)
 pes_test(ball_collision tests/game/ball_collision_test.cpp DATA)
+pes_test(ball_parts tests/game/ball_parts_test.cpp)
+# 480 throws at players of the original: the contacts of its physics against the port's.
+pes_command_test(ball_on_bodies DATA COMMAND ${PYTHON} ${CMAKE_SOURCE_DIR}/src/tools/me/body_ball_check.py $<TARGET_FILE:match_port>)

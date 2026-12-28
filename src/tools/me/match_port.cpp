@@ -333,6 +333,28 @@ std::vector<Contact> contacts(const PortBlock& b) {  // 60 bytes each
   return out;
 }
 
+// The ball's way and the frame rate, parts of bodies (whole numbers kind, part, player; radius, half the length, place and rotation before and now),
+// and the contacts found (their number, then 60 bytes each).
+void run_body_contacts(Blocks b) {
+  Packed way(b[0]), given(b[1]);
+  const Vec3 from = way.next<Vec3>(), to = way.next<Vec3>();
+  const float rate = way.next<float>();
+  std::vector<BodyPart> parts(b[1].size / 80);
+  for (BodyPart& p : parts) {
+    p.kind = static_cast<ContactKind>(given.next<int32_t>()), p.part = static_cast<uint8_t>(given.next<int32_t>()), p.player = static_cast<int16_t>(given.next<int32_t>());
+    p.state = static_cast<uint8_t>(given.next<int32_t>());
+    p.radius = given.next<float>(), p.half = given.next<float>(), p.before = given.next<BodyPart::Place>(), p.now = given.next<BodyPart::Place>();
+  }
+  std::vector<Contact> met = find_body_contacts(from, to, parts, rate);
+  int32_t count = static_cast<int32_t>(met.size());
+  Memory(b[2], true)(0, count);
+  for (size_t i = 0; i < met.size(); ++i) {
+    const Memory m(b[2], true, 4 + 60 * i);
+    Contact& c = met[i];
+    m(2, c.player), m(4, c.kind), m(5, c.part), m(6, c.state), m(8, c.gap), m(12, c.place), m(24, c.normal), m(36, c.object_place), m(48, c.velocity);
+  }
+}
+
 std::array<Limbs, kPlayers> limbs(const PortBlock& b) {  // of 22 players (parts 7, 8, 3, 6)
   std::array<Limbs, kPlayers> out;
   for (size_t i = 0; i < out.size(); ++i) {
@@ -1612,6 +1634,7 @@ const std::map<std::string, Entry> kFunctions{
     {"move_frame", {7, run_move_frame}},
     {"arm", {10, run_arm}},
     {"planting", {3, run_planting}},
+    {"body_contacts", {3, run_body_contacts}},
     {"commands", {2, run_commands}},
     {"skill_gestures", {5, run_gestures}},
     {"skill_orders", {2, run_skill_orders}},

@@ -35,7 +35,7 @@ inline constexpr int kFramesPerSecond = 30;
 
 // The bones in the order of the file: hips, pelvis, three of the left and three of the right leg, belly, chest, neck, head, four of the left and four of the
 // right arm (collar, upper arm, forearm, hand).
-inline constexpr size_t kBones = 20, kBelly = 8, kChest = 9, kLeftCollar = 12, kRightCollar = 16;
+inline constexpr size_t kBones = 20, kPelvis = 1, kBelly = 8, kChest = 9, kLeftCollar = 12, kRightCollar = 16;
 struct Bone {
   int on = -1;  // the bone it hangs on, always an earlier one
   Point at;     // its place there, metres
@@ -69,6 +69,7 @@ struct Joint {
   Point at;
   Rotation turned;
 };
+std::array<Joint, kBones> joints_of(const Pose& pose, const Skeleton& skeleton);  // the bones as the file has their axes, seen from the root
 Joint belly_of(const Pose& pose, const Skeleton& skeleton);  // seen from the root; its x goes along the bone to the chest, y to his back
 float trunk_way(const Pose& pose);  // where the belly points around the vertical, degrees, -180 to 180
 // By how many degrees the belly would have to turn on the hips to face a place, -180 to 180.

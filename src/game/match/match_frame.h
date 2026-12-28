@@ -26,7 +26,8 @@ struct AroundBall {
   PitchSituation situation;
   std::array<PlayerAtBall, kPlayers> players;
   std::array<Limbs, kPlayers> limbs;
-  std::span<const Contact> bodies;    // contacts with players and corner flags, the newest first
+  std::span<const BodyPart> rods;     // of the players near the ball (rods_at_ball), the newest last
+  std::span<const Contact> bodies;    // contacts found elsewhere, with players and corner flags, the newest first
   int holder = kNoPlayer;             // the first player whose action holds the ball
   LastTouch last_touch;
   int first_team = 0;                 // see TouchSetting

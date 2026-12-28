@@ -70,7 +70,13 @@ struct PlayerBody {
     int32_t slide = 0, settle = 0, settling = 0;  // slide counts down
     float drag = 1.0f, most_change = 0;
   } glide;
-  Stance stance;                   // after the last frame
+  struct Shown {                   // the whole pose, and where he shows it
+    anim::Pose pose;
+    Vec3 at;
+    float facing = 0;
+    int32_t seen = 0;              // 0 until his first frame: he has not moved here from anywhere
+  } shown, shown_before;           // after the last frame and after the one before
+  Stance stance;                   // of `shown`
   Vec3 pelvis_before;              // its place on the pitch one frame earlier
   Trunk capsule;                   // his trunk as others run into it
   float trunk = 0;                 // where the lower trunk points over the pitch; the rules see it a frame later (PlayerMovement::body_facing)
@@ -92,7 +98,8 @@ struct PlayerBody {
 static_assert(std::is_trivially_copyable_v<PlayerBody>);
 static_assert(sizeof(PlayingClip) == 5 * sizeof(float) + sizeof(Fade) + sizeof(BodyStep));
 static_assert(sizeof(BodyStep) == 3 * sizeof(float) + sizeof(anim::Pose) && sizeof(anim::Pose) == (3 + 4 * anim::kBones) * sizeof(float));
-static_assert(sizeof(PlayerBody) == sizeof(PlayerBody::Arms) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 8 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + sizeof(FootLeads) + 10 * sizeof(Vec3));
+static_assert(sizeof(PlayerBody::Shown) == sizeof(anim::Pose) + sizeof(Vec3) + sizeof(float) + sizeof(int32_t));
+static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayerBody::Shown) + sizeof(PlayerBody::Arms) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 8 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + sizeof(FootLeads) + 10 * sizeof(Vec3));
 static_assert(sizeof(PlayerBody::Glide) == 5 * sizeof(Vec3) + 7 * sizeof(int32_t));
 
 struct Performer {
@@ -100,6 +107,9 @@ struct Performer {
   float body = 1.0f;  // Runner::body: of his model
   float rate = 54.0f; // frames of the match per second
   float size = 1.0f;  // PlayerTraits::size: what the rules count with. Near `body`, not equal
+
+  // His bones, still to be multiplied by `body`: only the pelvis is as far below the hips in a tall player as in a short one.
+  anim::Skeleton skeleton() const;
 };
 
 // The way over the pitch that begins at `from`.

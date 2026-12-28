@@ -146,10 +146,10 @@ void begin_action(PlayerAction& action, int32_t kind, PlayerMovement& motion, Pl
   if (kind != action.kind) {   // 0x1406EEBB0: an action that begins anew has not been left
     count_from_here(action);
     let_go(body.feet, s.match.rate);
-    action.before = action.kind, action.kind = kind, action.frames = 0;
+    action.before = action.kind, action.kind = kind, action.frames = 0, action.parts = {};
     action.foot = foot_after(s.animation, motion.clip, motion.mirrored, s.clip_frames, s.match.rate);
   }
-  if (kind == kDribbles) action.dribble.step = DribbleStep::entering;
+  if (kind == kDribbles) action.dribble.step = DribbleStep::entering, action.parts.let_through(BallParts::kLegs);
   else if (kind == kTackles) action.tackle.step = 0;
   else if (slides(kind)) action.slide.step = 0;
   else if (kind == kDuel) action.duel.step = 0;
@@ -379,6 +379,7 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
   MoveSituation s = situation(state, player, order, traits, match, setting);
   const PlayerMovement before = motion;
   const Vec3 last_step = mean_step(body, 1);
+  const Performer performer = traits.performer(setting.animation, match.rate);
   Parts parts(state, order, traits, s, setting, hit != nullptr);
   action.task = order.move.kind, action.target = order.move.target;
   const bool begins = hit && parts.stagger->may_begin(hit->falls);
@@ -393,6 +394,12 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
   }
   const bool kick_taken = action.kind != kDuel && take_action(action, order, motion, body, s, parts);
   tell_action(s, action);
+  switch_at_touches(action.parts,
+                    {.action = action.kind, .on_the_way = action.kind == kTackles ? action.tackle.step <= 1 : action.slide.step <= 1, .technique = ball_use(action),
+                     .too_late = state.control.touch_player != player && state.control.touch_frame > match.frame - s.clip_frames},
+                    {.clip = action.frames > 0 ? motion.clip : -1, .mirrored = motion.mirrored, .touch = action.touch, .seconds = seconds_played(body, motion.clip, performer),
+                     .speed = motion.play_speed, .rate = match.rate},
+                    setting.trapping.release, setting.animation.info);
 
   PlayerFrame out;
   if (begins) {
@@ -440,8 +447,9 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
     MoveResult r = move_player(order.move, motion, s, state.random[i]);
     r.turns_to_see = turns_moving(gaze(state, i), motion);
     r.feet.at_rest = !s.goalkeeper && gait_stands(gait_of(motion, s.kmh));
-    move_body(body, motion, r, true, traits.performer(setting.animation, match.rate));
+    move_body(body, motion, r, true, performer);
   }
+  forget_after_touch(action.parts, player, action.kind, match);
   reach_for_opponent(state, order, s, before, last_step);
   for (int32_t* count : {&action.frames, &action.since_stagger, &action.since_duel, &action.since_tackle, &action.since_ball_action}) *count = std::min(*count + 1, kMostFrames);
   if (action.dribble.long_touch_rest != 0) --action.dribble.long_touch_rest;

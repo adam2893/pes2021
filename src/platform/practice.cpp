@@ -99,12 +99,16 @@ PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad& oppon
   }
   turns.all_acted();
   contacts.push(*state_);
+  const std::vector<BodyPart> rods = contacts.rods(*state_);
+  ground_.around.rods = rods;
   for (const int player : {kPlayer, kOpponent}) {
     const size_t i = static_cast<size_t>(player);
     const PlayerMovement& motion = state_->motion[i];
     ground_.around.players[i] = {.may_touch = player == kPlayer || opponent_, .x = motion.position.x, .z = motion.position.z, .height = traits_[i].height / 100.0f, .action = static_cast<uint8_t>(state_->actions[i].kind)};
+    ground_.around.limbs[i] = limbs_of(state_->bodies[i]);
   }
   finish_ball_frame(*state_, ground_.stadium, ground_.around);
+  ground_.around.rods = {};
   return played;
 }
 

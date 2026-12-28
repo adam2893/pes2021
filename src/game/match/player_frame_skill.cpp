@@ -53,6 +53,7 @@ PlayerFrame SkillFrame::play(const DribbleSituation& dribbling, const DribbleOrd
   if (r.way) motion_.way = *r.way;
   if (r.clip) motion_.clip = r.clip->clip, motion_.mirrored = r.clip->mirrored, motion_.play_speed = r.clip->speed;
   if (leaves_for != kDribbles) {
+    if (r.clip) switch_at_start(action_.parts, {.action = kSkill});
     r.feet.with_ball = !leaves_for;
     move_body(body_, motion_, r, false, performer_);
     if (r.meets && r.kick && reaches_ball(touch)) touch_ball(*r.kick), out.touches = true;

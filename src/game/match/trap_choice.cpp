@@ -15,7 +15,9 @@ namespace pes::match {
 TrapConstants decode_trap_constants(std::span<const uint8_t> section) {
   TrapConstants c;
   SectionReader root(section);
-  root.skip(1);
+  SectionReader release = root.part();
+  release.read(c.release.after_touch);
+  release.part().read_flags(c.release.feet, c.release.shins, c.release.thighs);
   SectionReader fades = root.part(), leaving = root.part();
   fades.read(c.fade), fades.read(c.fade_share), fades.read(c.fixed_fade);
   leaving.read(c.leaving.from_touch), leaving.read(c.leaving.kicks), leaving.read(c.leaving.others), leaving.read(c.leaving.applies);

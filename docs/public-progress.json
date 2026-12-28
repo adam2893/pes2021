@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-28",
-  "focus": "The short study of the original interface is finished (28 December 2026): menu layouts, screen order, fonts, texts and pictures can be read from the player's own game files, and three original menu pictures were redrawn on a Mac from recorded drawing data. A roadmap in seven stages waits for the project owner's review; no menu can be used yet. Beside it the match engine goes on with an opponent on the pitch.",
+  "focus": "The short study of the original interface is finished (28 December 2026): menu layouts, screen order, fonts, texts and pictures can be read from the player's own game files, and three original menu pictures were redrawn on a Mac from recorded drawing data. A roadmap in seven stages is approved, and work on the first, a player for the original layouts, begins; no menu can be used yet. Beside it the match engine goes on with an opponent on the pitch.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -102,7 +102,7 @@
       "runtime": "Three menu pictures of the running game were recorded and redrawn from the recorded drawing data; seven textures it loaded equal ours exactly. The project's own menu code is not compared yet.",
       "uncertainties": "Text placement, input, focus, the look of single components, and a known scale fault in the layout reader.",
       "blocked": "",
-      "next": "The project owner reviews the roadmap; then the layout player, the first of seven stages.",
+      "next": "The layout player, the first of seven approved stages.",
       "verification": [
         "static"
       ],
@@ -1036,8 +1036,8 @@
     {
       "id": "UI",
       "name": "Original interface",
-      "status": "partial",
-      "summary": "Study finished on 28 December 2026: how the original's screens are built, drawn and joined is understood in outline, and a roadmap in seven stages waits for review. No screen can be used yet.",
+      "status": "active",
+      "summary": "Study finished on 28 December 2026: how the original's screens are built, drawn and joined is understood in outline, and a roadmap in seven stages is approved. No screen can be used yet.",
       "reviewed_at": "2026-12-28",
       "track": "reconstruction"
     },

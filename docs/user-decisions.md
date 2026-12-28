@@ -2,6 +2,14 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 149, **interface roadmap and S1E-4 plan approved** (2026-12-28, user; a pasted text beginning "I approve the seven-stage interface roadmap", with the assistant's four clarifications, then "yes"):
+  - Order: UI-1, S1E-4, UI-2, UI-3, review, UI-4 to UI-7. Merge of `ui-study` into master, push and public dashboard approved; UI-1 starts after it. No scope beyond the roadmap.
+  - **UI-1:** screens are built from the original files; no captured pictures and no positions by hand. Pixel differences are measured, the captures stay as independent references. Clarified: positions within 1 pixel; the picture need not be identical (edge smoothing, pulsing, blur), every difference is reported with its cause or as unknown. The user's test is a short look side by side.
+  - **UI-2:** bounded comparison of bgfx and SDL3 GPU on evidence for Windows, Linux, macOS, iOS, Android and Steam Deck; what was tested and what is only documented stay apart. No renderer without the user's approval.
+  - **S1E-4:** all 160 bytes of each tactics block are kept, unread options without an invented meaning. Deterministic step from save version 39 to 40, reconstructed values documented and labelled, save and reload verified. Career results of the references stay unchanged (the save files themselves change with the version); a difference stops the integration until the user approves.
+  - **After UI-3:** the remaining hours are estimated again from the measured pace. Screens are counted as fully working, partly supported, placeholder or unsupported; a documented omission is not finished functionality.
+  - Interface, renderer, career and match engine stay apart; no rule twice, no platform assumption in the interface. All fidelity obligations stay, S1b-M2 and S1b-M3 included.
+  - Every stage hands over evidence, automated results, a play test, open limits and a proposal for the merge.
 - Session 149, **interface and graphics study started, S1E-4 brought forward** (2026-12-28, user; a pasted text beginning "Proceed with the approved three-hour interface and graphics format study."):
   - Three hours at most. Interface, drawing and simulation stay logically apart; no early commitment to a renderer or platform.
   - S1E-4 (tactics and set-piece takers) is planned beside the interface work, without touching the match engine's use of the emulator.

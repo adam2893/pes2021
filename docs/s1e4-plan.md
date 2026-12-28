@@ -1,6 +1,6 @@
 # S1E-4: tactics and set-piece takers in the career (plan)
 
-Brought forward by the user on 2026-12-28, because the match engine's slice D4 depends on it. Plan only; work starts after the review of the interface roadmap.
+Brought forward by the user on 2026-12-28, because the match engine's slice D4 depends on it. Approved by the user on 2026-12-28 with conditions (`docs/user-decisions.md`); work starts after UI-1.
 **It needs neither the VM nor the emulator**, so it does not touch the match-engine session: memory images of earlier probes (52, 58, 60, 61) hold the original's result for 659 teams.
 
 ## What is missing

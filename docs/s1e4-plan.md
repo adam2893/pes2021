@@ -1,0 +1,31 @@
+# S1E-4: tactics and set-piece takers in the career (plan)
+
+Brought forward by the user on 2026-12-28, because the match engine's slice D4 depends on it. Approved by the user on 2026-12-28 with conditions (`docs/user-decisions.md`); work starts after UI-1.
+**It needs neither the VM nor the emulator**, so it does not touch the match-engine session: memory images of earlier probes (52, 58, 60, 61) hold the original's result for 659 teams.
+
+## What is missing
+
+The career keeps positions, the 40 places of the line-up and the captain. The original's record of a coach (600 bytes) also holds:
+
+| Part | Content | Known |
+|---|---|---|
+| three tactics blocks of 160 bytes | per block three formations (with the ball, without, at kick-off: which is which is not settled) of 11 positions with coordinates, five sliders, further options | positions, coordinates and sliders equal the data files for 659 of 659 teams (confirmed, probe 52); the options' bytes are copied by the original, meaning partly unread |
+| six takers | place in the squad per role | rule read on 2026-11-24, not ported: a taker in the eleven stays, otherwise the best available by role rating; the rating's table is located, one helper unread |
+
+## Packages
+
+| Part | Delivers | Accepted when | Hours |
+|---|---|---|---|
+| A. Data | the blocks of every team from the user's files, all 160 bytes, unread options kept as numbers with a name that says so | equal to the images for 659 of 659 teams, all bytes; differences named | 1 to 1.5 |
+| B. Career | blocks and takers live with the coach: change of club, free coaches, the manager's two teams, national teams; save version 40, version 39 loads | a change of coach carries them; save, load and continue equal; a stored version 39 career loads and gets its tactics by a written rule | 1.5 to 2 |
+| C. Takers | role rating and choice, at the places where the original makes them | equal to the images for all teams with a complete line-up; no random number drawn | 1 to 1.5 |
+| D. Connection | both go through the match interface; command `tactics` shows them; the test view uses the formation's coordinates and placeholder PH-5 ends | interface test with a real career; test view by the user together with UI-5 or D4 | 0.5 to 1 |
+
+Together **4 to 6 hours**, with documents; the full test pass (about 50 minutes of computer time) comes on top.
+
+## Bounds and risks
+
+- **Reference careers must stay identical.** By reading, none of these steps draws a random number. If one changes a reference career, the work stops there and the user is asked.
+- A version 39 save does not tell which tactics a coach brought from a former club. Rule proposed: the coach's current team decides, stated in the load report.
+- Not contained: changing tactics by the user (UI-5); the original's step on tactics after every 15th match of the manager's club (read in part, `MLUser_MatchPost_TacticsStep`), which changes careers and
+  therefore joins the next migration of the references if it is confirmed; what a slider does on the pitch (D4).

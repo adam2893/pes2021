@@ -32,7 +32,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 149): the UI and modding stage, first the three-hour study (`docs/presentation-plan.md`).** Joint points with the match engine after MD1: slice D4 (the career's tactics on the pitch, needs S1E-4) and slice E3 (a complete match inside a career, removes PH-1).
+- **NEXT (session 149): UI-1, the layout player** (`docs/ui-study-2026-12-28.md` section 7, approved 2026-12-28 with conditions, `docs/user-decisions.md`), on branch `ui-1`; then S1E-4 (`docs/s1e4-plan.md`), UI-2, UI-3, review of the pace, UI-4 to UI-7.
+  Working files `private-reference/ui-study-20261228/`; on the VM the own folder `C:\games\ui_capture` with the tasks `ui_capture`, `ui_key`, `ui_export` (captures: convert, never replay). Joint points with the match engine: slice D4 (needs S1E-4) and slice E3 (removes PH-1).
 - **MD1 closed on 28 December 2026** (`docs/md1-plan.md`, "Closing"; tests `docs/playtests.md`): the interface between career and match and its integration are accepted, not the fidelity of a simulated match. A match day goes through `Career::play_match` (`ml/played_match.h`, `match/stand_in.h`) and back; `match`, `next`, `view` show it. Tracked: the stand-in (PH-1), two fidelity defects of simulated careers that **must be in the next migration of the references** (S1b-M2, S1b-M3; list at the end of register section 4), static against runtime (RV-6, RV-7), how true players feel (ME-P1). Test folders `private-reference/playtest/md1`, `md1-view`, `md1-view-fixed` stay as they are.
   After every merge: `src/tools/light_checks.sh <tree>`; the full pass again unless `src/tools/same_inputs.py compare` proves all inputs identical.
 - **S2 closed on 27 December 2026** (`docs/s2-closure-report.md`): save files, a career played by typed commands and tested by the user, four approximations replaced, gate receipts, structure for menus and match engine. A full ground is confirmed at runtime, a ground that is not full is static (register RV-5). The tested builds, saves and logs stay unchanged (`private-reference/playtest/s2b`, tag `s2b-playtest`; copies with checksums `private-reference/s2b/playtest-evidence-20261227` and `playtest-check-20261227`).
@@ -44,7 +45,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **UI and modding stage**, beginning with the three-hour study of formats and presentation (`docs/presentation-plan.md`). Write to the match-engine session before every push to master and before a full pass; at most two heavy jobs over both sessions.
+1. **UI-1** (first the fault UI-D1), then **S1E-4**, then UI-2 (the user chooses the renderer). Write to the match-engine session before every push to master and before a full pass; at most two heavy jobs over both sessions.
 2. **VM queue row 34** when the machine is free: an exchange deal both ways, a renewal of eight or more rounds, the purchase of a short-loaned player.
 3. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
 
@@ -92,7 +93,8 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Session 149 (after session 148): **`md1-view`** (active) `.claude/worktrees/s2-morale` since the merge of `md1` on 2026-12-27; merged into master on 2026-12-28. The view opens beside the career and never decides a result.
+- Session 149 (after session 148): **`ui-1`** (active) in `.claude/worktrees/s2-morale` since 2026-12-28. `ui-study` (documents and names) is merged (2026-12-28).
+- Session 149 (after session 148): `md1-view`, before in the same worktree, is merged into master (2026-12-28).
 - Beside session 148 and session 149: worktree `.claude/worktrees/match-engine` belongs to the match-engine session (branch `worktree-match-engine`, slice B, merged 2026-12-28; `worktree-me-slice-c` is slice C in work). Leave it to that session.
 - Session 149 (after session 148): **`md1`** is contained in `md1-view` (7a020b9d). `s2-gate-receipts` (gate receipts and closing of S2) is merged (2026-12-27); `s2-playtest-fixes` (merged 2026-12-27) in `.claude/worktrees/s2-structure`.
 - Session 149 (after session 148): branch **`s2-powf`** (S1-A4 and package C part 1) in worktree `.claude/worktrees/winter-order`; `s2-structure2` (package C part 2) in `.claude/worktrees/s2-structure`, both merged; `s2-morale2` (package E, merged 2026-12-27) in `.claude/worktrees/s2-morale` (both worktrees created 2026-12-27, each with a build folder). `s2-build`, `s2-structure`, `s2-program`, `s2-saves` and `s1-close` are merged; `s2-approx` and the older `s2-morale` are contained in `s2-morale2`.

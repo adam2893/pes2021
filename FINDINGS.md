@@ -10160,3 +10160,21 @@ The World held 0 in 14 of the 108 fields of Player_GetField (0x1414C66C0): 42 st
 **In the port:** read from Player.bin by the player's id (`DevelopmentTables::fixed_fields`), not stored in the World, so saves and reference careers stay as they are. shortcut: a player whose data in a save differ from the installed Player.bin (edited in the original) gets the file's values.
 
 **Cross-platform:** Windows only; the values were settled by comparing Windows data with Windows data, and no PS4 pass was needed.
+
+## 2026-12-28: how the original's menus are built (interface study, Tracks B and C)
+
+Report and roadmap: `docs/ui-study-2026-12-28.md`. Static readings are IDA decompiles, one reading each (probable). Captures: RenderDoc 1.47 on the lab copy of the game, five menu pictures and one 3D scene.
+
+- **Screens are listed in tables (confirmed as data):** records of 40 bytes with creating function, its name as text and the flow name; main table 0x1434A65E0 to 0x1434AAA18, further ones at 0x1434B1F50, 0x1434D67A0, 0x1434D8250, 0x1434EFD80. 1,509 flow names, 1,145 creators; 88 names with 79 creators belong to the career.
+  Example: `ML/MLMainManu` (0x1434A88C0), creator 0x140B869C0, constructor 0x140B84DF0, base 0x140CD11A0.
+- **A constructor names its layout files** through 0x140E3EF30 and the uppermost movie through 0x140E3F0E0. Followed from the creators, five calls deep: 61 of 88 career screens, 235 of 601 offline screens (probable).
+- **A screen fills named rectangles (probable; the mailbox read):** 0x140B439E0 creates it, 0x140B43B10 starts, 0x140B43C10 collects up to 128 mails, 0x140B443A0 fills a row (`subject_value`, `from_value`, `date_value`, label `newIcon_on` / `newIcon_off`), 0x140B44520 the right side.
+  Shared: 0x141496CA0 (text by number), 0x140EA3AB0 (text into a named node), 0x140E504C0 (child by name).
+- **Fault in our layout reader (confirmed for one screen by a capture; not repaired, register UI-D1):** `formats/afp/movie.cpp` divides offsets by 10; they are twentieths of a pixel. With 20, the 9 filled rectangles of the career start screen lie within 2 pixels of the original's draws.
+- **Flow files (confirmed as data):** 2,158 of 2,158 read strictly, 5,374 exits, 29 without a target.
+- **Drawing (confirmed by eye on three captured screens):** three shader pairs, one blend rule, stencil masks, design size 1920 x 1080; colour = texture x vertex colour x multiply + add. Redrawn on the Mac from converted captures. Not covered: the blur under panels; one highlighted tile is brighter than in the screenshot (cause not checked).
+- **Textures:** 7 loaded by the original equal our decoder's output byte for byte (confirmed for the 32-bit kind).
+- **Shaders (confirmed as data):** `shaders/dx11/*.fsop`, every byte XOR 0x9C, 2,128 Direct3D 11 shaders; 32 of 32 captured ones found by checksum.
+- **Package and model:** `foxfpk` entries of 48 bytes; the ball's model has 812 points, all 0.110 m from the centre, and 1,200 triangles with valid indices.
+- **Capture limits:** replay of a capture fails on the VM's graphics card; the plain conversion works. The game stood still after the 3D capture while an export ran beside it (cause not known). The copy protection did not object; nothing was bypassed.
+- **Cross-platform:** the PS4 EBOOT holds the same creator names and layout paths (`ModeMailBox::CreateObject`, `modeMainMenuFl.bin`), found as texts only, no function pairs made. Windows was used because the captures come from it and its class names were clearer.

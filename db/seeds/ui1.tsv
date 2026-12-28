@@ -1,0 +1,14 @@
+# pc_addr	name	confidence	reviewed	evidence (session 149, interface study of 28 December 2026; docs/ui-study-2026-12-28.md; IDA decompile unless said otherwise)
+0x140b869c0	MainMenuML_CreateObject	probable	no	creating function of flow ML/MLMainManu in the screen table (entry 0x1434A88C0, text MainMenuML::CreateObjectMainMenuML); allocates and calls 0x140B84DF0
+0x140b84df0	MainMenuML_Construct	probable	no	constructor of the career's main menu; hands general/modeMainMenuFl.bin and two parts files to UIScreen_AddLayoutFile
+0x140cd11a0	UIScreen_ConstructBase	guess	no	base constructor called by MainMenuML_Construct; own content not read
+0x140b439e0	ModeMailBox_CreateObject	probable	no	creating function of flow ML/MLMailBox in the screen table (text ModeMailBox::CreateObject)
+0x140b43b10	ModeMailBox_Start	probable	no	start of the mailbox screen, calls the collection of mails and the first filling
+0x140b43c10	ModeMailBox_CollectMails	probable	no	up to 128 mails from EditData +25292140 into rows of 144 bytes
+0x140b443a0	ModeMailBox_FillRow	probable	no	texts subject_value, from_value, date_value and label newIcon_on / newIcon_off of one row
+0x140b44520	ModeMailBox_FillDetail	probable	no	right side of the mailbox: headline_right, p_info, schedule_*
+0x140e3ef30	UIScreen_AddLayoutFile	probable	no	(screen, file name): called by the screens' constructors with the names of menu files
+0x140e3f0e0	UIScreen_SetTopMovie	probable	no	(screen, movie name): called after UIScreen_AddLayoutFile with the name of the uppermost movie
+0x141496ca0	UIText_FormatByNumber	probable	no	text of the language tables by number, with inserted values
+0x140ea3ab0	UINode_SetTextByName	probable	no	sets the text of the node with the given name (mailbox rows)
+0x140e504c0	UINode_FindChild	probable	no	child node by name

@@ -34,7 +34,7 @@ int main() {
   be16(c1, 7); be16(c1, 0x20); be32(c1, 0x08000000); be32(c1, 19200); be32(c1, uint32_t(-10800)); be16(c1, 16384); be16(c1, uint16_t(-16384));
   auto k = afp::parse_command(c1);
   CHECK(k.place() && k.depth == 3 && k.end == 10 && k.char_id == 7 && k.name_off == 0x20 && k.raw_word == 0x08000000);
-  CHECK(k.x == 1920 && k.y == -1080 && k.sx == 0.5 && k.sy == -0.5 && k.trailing == 0);
+  CHECK(k.x == 960 && k.y == -540 && k.sx == 0.5 && k.sy == -0.5 && k.trailing == 0);
   // Bit 4 without bit 5: no shared word (the night-1 481 mismatches). Q10 scale.
   Buf c2; be32(c2, 0x2 | 0x10 | 0x100); be16(c2, 1); be16(c2, 1); be16(c2, 9); be16(c2, 0); be32(c2, 2048); be32(c2, 512);
   k = afp::parse_command(c2);
@@ -55,7 +55,7 @@ int main() {
   auto d0 = afp::display_list(clip, 0);
   CHECK(d0.size() == 1 && d0[1].state.mul[0] == 0x80 && d0[1].state.x == 0 && d0[1].born == 0);
   auto d1 = afp::display_list(clip, 1);
-  CHECK(d1.size() == 1 && d1[1].state.x == 10 && d1[1].state.y == 20 && d1[1].state.mul[3] == 255 && d1[1].state.add[1] == 0x20);
+  CHECK(d1.size() == 1 && d1[1].state.x == 5 && d1[1].state.y == 10 && d1[1].state.mul[3] == 255 && d1[1].state.add[1] == 0x20);
   CHECK(afp::display_list(clip, 2).size() == 1 && afp::display_list(clip, 3).empty() && afp::display_list(clip, 9).empty());
 
   // Label stops: a 10-frame clip with labels "in" at 1 and "wait" at 6 (stop scripts at frames 0, 5 and 9).

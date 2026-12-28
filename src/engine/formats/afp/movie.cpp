@@ -44,7 +44,7 @@ Command parse_command(std::span<const uint8_t> pl) {
   if (c.has(5) && (c.has(4) || c.has(6) || c.has(17))) c.raw_word = be32(take(4));
   if (c.has(8)) { auto p = take(8); c.sx = bes32(p) / kQ10; c.sy = bes32(p + 4) / kQ10; }
   if (c.has(9)) { auto p = take(8); c.rb = bes32(p) / kQ10; c.rc = bes32(p + 4) / kQ10; }
-  if (c.has(10)) { auto p = take(8); c.x = bes32(p) / 10.0; c.y = bes32(p + 4) / 10.0; }
+  if (c.has(10)) { auto p = take(8); c.x = bes32(p) / 20.0; c.y = bes32(p + 4) / 20.0; }
   if (c.has(12)) { auto p = take(8); c.raw12[0] = be32(p); c.raw12[1] = be32(p + 4); }
   if (c.has(13)) std::memcpy(c.mul, take(4), 4);
   if (c.has(14)) std::memcpy(c.add, take(4), 4);

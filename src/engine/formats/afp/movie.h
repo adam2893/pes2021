@@ -20,7 +20,7 @@ namespace pes::afp {
 //                  267,868 of 267,868 dt11 root and clip commands, 2026-11-29; meaning unknown)
 //   bit 8  8  i32 sx, sy, Q10 (value/1024; confirmed by the 1920x1080 background)
 //   bit 9  8  i32 rb, rc (matrix b and c terms), Q10 (probable)
-//   bit 10 8  i32 x, y in tenths of a pixel (confirmed)
+//   bit 10 8  i32 x, y in twentieths of a pixel (confirmed: rectangles of the career start screen against a capture of the original, 2026-12-28)
 //   bit 12 8  unknown raw
 //   bit 13 4  colour multiply R, G, B, A bytes (probable)
 //   bit 14 4  colour add R, G, B, (A) bytes (probable)

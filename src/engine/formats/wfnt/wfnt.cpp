@@ -57,6 +57,18 @@ std::vector<uint8_t> Font::alpha(const Glyph& g) const {
   return out;
 }
 
+std::vector<uint8_t> Font::rgba(const Glyph& g) const {
+  const size_t n = size_t(g.w) * g.h;
+  std::vector<uint8_t> out(n * 4, 255);
+  if (bpp_ == 4) {
+    const auto a = alpha(g);
+    for (size_t i = 0; i < n; ++i) out[i * 4 + 3] = a[i];
+    return out;
+  }
+  std::memcpy(out.data(), &blob_[g.data_offset], n * 4);   // red, green, blue, alpha; in range: checked by the constructor
+  return out;
+}
+
 std::vector<Font> parse_file(const uint8_t* data, size_t size) {
   std::vector<Font> fonts;
   if (size >= 4 && std::memcmp(data, "WFNT", 4) == 0) { fonts.emplace_back(std::vector<uint8_t>(data, data + size)); return fonts; }

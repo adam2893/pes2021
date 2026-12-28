@@ -32,6 +32,8 @@ class Font {
   const Glyph* find(char32_t code_point) const;  // nullptr if absent
   // w*h alpha bytes (row-major). Throws Error for bpp != 4.
   std::vector<uint8_t> alpha(const Glyph& g) const;
+  // w*h straight-alpha RGBA: white letters for 4-bit fonts, the stored colours for 32-bit ones (button pictures).
+  std::vector<uint8_t> rgba(const Glyph& g) const;
  private:
   std::vector<uint8_t> blob_;
   unsigned bpp_ = 0;

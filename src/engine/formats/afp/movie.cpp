@@ -140,12 +140,12 @@ std::map<uint16_t, Placed> display_list(const Clip& c, uint32_t f) {
   return dl;
 }
 
-std::map<uint32_t, ShapeGeom> decode_shapes(const Package& pkg) {
+std::map<uint32_t, ShapeGeom> decode_shapes(const Package& pkg, const std::string& movie) {
   std::map<uint32_t, ShapeGeom> out;
+  const std::string prefix = movie + "_shape";
   for (const auto& s : pkg.shapes) {
-    const auto pos = s.name.rfind("_shape");
-    if (pos == std::string::npos) continue;
-    const uint32_t n = uint32_t(std::stoul(s.name.substr(pos + 6)));
+    if (s.name.rfind(prefix, 0) != 0) continue;
+    const uint32_t n = uint32_t(std::stoul(s.name.substr(prefix.size())));
     const auto b = pkg.span(s.offset, s.size);
     need(b.size(), 0, 0x34, "shape header");
     ShapeGeom g;

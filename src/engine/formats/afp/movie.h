@@ -17,7 +17,8 @@ namespace pes::afp {
 // Field table (sizes confirmed on every dt11 command; meanings as labelled):
 //   bit 1  4 bytes  u16 char id, u16 name offset into the movie's name blob (probable; the name is valid with bit 5)
 //   bits 4, 6, 17  one shared 4-byte word, present only when bit 5 is also set (size rule confirmed on
-//                  267,868 of 267,868 dt11 root and clip commands, 2026-11-29; meaning unknown)
+//                  267,868 of 267,868 dt11 root and clip commands, 2026-11-29); with bit 6 its upper half is the last masked
+//                  depth (mask_until), the rest is unknown
 //   bit 8  8  i32 sx, sy, Q10 (value/1024; confirmed by the 1920x1080 background)
 //   bit 9  8  i32 rb, rc (matrix b and c terms), Q10 (probable)
 //   bit 10 8  i32 x, y in twentieths of a pixel (confirmed: rectangles of the career start screen against a capture of the original, 2026-12-28)
@@ -40,6 +41,9 @@ struct Command {
   bool has(uint32_t bit) const { return flags >> bit & 1; }
   bool place() const { return has(1); }
   bool layout_rect() const { return has(21); }
+  // Bit 6: this placement is a mask for every depth above its own up to this one (0 = no mask: 433 of the
+  // 478 dt11 placements with the bit; the other 45 all name a later depth). Confirmed against the stencil draws of a capture of the original's main menu, 2026-12-28.
+  uint16_t mask_until() const { return has(5) && has(6) ? uint16_t(raw_word >> 16) : 0; }
 };
 // Throws Error if the gated fields overrun the payload.
 Command parse_command(std::span<const uint8_t> payload);
@@ -90,8 +94,9 @@ struct ShapeGeom {                      // GE2D shape (night-1/2 prototype layou
   uint32_t colour = 0;                  // RGBA, alpha in the low byte (alpha 0 = invisible layout shape)
   std::vector<uint32_t> vertex_colour;  // RGBA per vertex, empty if none
 };
-// Shape number N (suffix of "<pkg>_shapeN") -> geometry for every shape of the package.
-std::map<uint32_t, ShapeGeom> decode_shapes(const Package& pkg);
+// Character id -> geometry for the shapes of one movie, which are named "<movie>_shape<id>". Every movie numbers its own:
+// 2026-12-28; the reading before took the number for one of the package and mixed the movies' shapes up.
+std::map<uint32_t, ShapeGeom> decode_shapes(const Package& pkg, const std::string& movie);
 
 // Plate index by name, '-' replaced by '_' (0x83 names use '_'; confirmed 32 of 32 for external packages).
 std::map<std::string, size_t> plate_index(const Package& pkg);

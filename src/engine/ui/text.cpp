@@ -1,7 +1,36 @@
 #include "ui/text.h"
 
+#include <cmath>
+#include <iterator>
+
 namespace pes::ui {
 namespace {
+
+// Tables of the original (values read 2026-12-28; where they lie is recorded in db/seeds/data/ui1.tsv).
+constexpr FontInfo kFonts[] = {
+    {"wkm", -1, 31, 45}, {"ext", -1, 31, 45}, {"e00", -1, 0, 0}, {"e01", -1, 0, 0},
+    {"e02", -1, 0, 0}, {"e03", -1, 0, 0}, {"e04", -1, 0, 0}, {"e05", -1, 0, 0},
+    {"e06", -1, 0, 0}, {"e07", -1, 0, 0}, {"e08", -1, 0, 0}, {"e09", -1, 0, 0},
+    {"psm", 1, 31, 45}, {"clm", 1, 31, 45}, {"elm", 1, 31, 45}, {"scm", 1, 31, 45},
+    {"psm30p", 1, 0, 0}, {"alphabetLarge", 1, 31, 45}, {"matchBold", -1, 0, 0}, {"langsel", -1, 31, 45},
+    {"plname", -1, 77, 45}, {"LPsm", 1, 42, 45}, {"LUcl", 1, 42, 45}, {"LUel", 1, 42, 45},
+    {"LUsc", 1, 42, 45}, {"numMid", -1, 62, 45}, {"numExt", -1, 62, 45}, {"numSml", -1, 31, 45},
+    {"numCard", -1, 30, 45}, {"numXl", -1, 78, 45}, {"matchBoldUcl", -1, 31, 45}, {"matchBoldUel", -1, 31, 45},
+    {"matchBoldUsc", -1, 31, 45}, {"numMatch", -1, 78, 45}, {"numMatchUcl", -1, 78, 45}, {"numMatchUel", -1, 78, 45},
+    {"numMatchUsc", -1, 78, 45}, {"match", 1, 78, 45}, {"matchUcl", 1, 78, 45}, {"matchUel", 1, 78, 45},
+    {"matchUsc", 1, 78, 45}, {"XLPsm", -1, 78, 45}};
+
+constexpr uint32_t kPalette[] = {   // 0xAABBGGRR
+    0xff101010, 0xffffffff, 0xff934400, 0xff0c5bef, 0xffa65000, 0xfffff00a, 0xfffff00a, 0xfffff00a, 0xffffffff, 0xffffffff,
+    0xffa5f201, 0xffa5f201, 0xffa5f201, 0xffa5f201, 0xffa5f201, 0xffa5f201, 0xffffffff, 0xff101010, 0xff6c6500, 0xff6c6500,
+    0xff6c6500, 0xff6c6500, 0xff6c6500, 0xff6c6500, 0xff101010, 0xffffffff, 0xfffff00a, 0xfffff00a, 0xfffff00a, 0xfffff00a,
+    0xfffff00a, 0xfffff00a, 0xffffffff, 0xff101010, 0xffada300, 0xffada300, 0xffada300, 0xff4747cc, 0xff5c43cb, 0xff1a64bb,
+    0xff101010, 0xff707070, 0xffffffff, 0xff101010, 0xff251e76, 0xff101010, 0xffc2ff00, 0xff00ffae, 0xff00b0ff, 0xff303bff,
+    0xff019fe5, 0xff353dd3, 0xffffffff, 0x50828282, 0xffffa800, 0xffffa800, 0xffffa800, 0xffffa800, 0xffffa800, 0xff0000ff,
+    0xff00ffff, 0xffffffff, 0xff00ff00, 0xffff0000, 0xffff00ff, 0xffffff00, 0xff000000, 0xff00bfff, 0xff003a8c, 0xffcacc00,
+    0xffff7f00, 0xfff5963c, 0xff1e1ed2, 0xff938e8e, 0xff8caa00, 0xff8caa00, 0xffffffff, 0xff8caa00, 0xff8caa00, 0x66240e1a};
+
+constexpr int kFontColours[] = {0, 43, 61, 42, 1, 9, 17, 25, 33, 45, 73, 74, 75, 76};
 
 // Next code point; returns 0xFFFFFFFF for an invalid sequence (one byte consumed).
 char32_t next_cp(std::string_view s, size_t& i) {
@@ -18,38 +47,75 @@ char32_t next_cp(std::string_view s, size_t& i) {
   return cp;
 }
 
-TextRun run(const wfnt::Font& f, std::string_view s, int x, int base, uint32_t col, uint8_t* dst, int w, int h) {
-  TextRun r;
-  const unsigned cr = col >> 24, cg = col >> 16 & 255, cb = col >> 8 & 255, ca = col & 255;
-  for (size_t i = 0; i < s.size();) {
-    const char32_t cp = next_cp(s, i);
-    const wfnt::Glyph* g = cp == 0xFFFFFFFF ? nullptr : f.find(cp);
-    if (!g) { ++r.missing; continue; }
-    if (dst && g->w && g->h) {
-      const auto a = f.alpha(*g);
-      const int gx = x + r.width + g->bearing_x, gy = base - g->bearing_y;
-      for (int yy = 0; yy < g->h; ++yy)
-        for (int xx = 0; xx < g->w; ++xx) {
-          const int px = gx + xx, py = gy + yy;
-          if (px < 0 || py < 0 || px >= w || py >= h) continue;
-          const unsigned sa = a[size_t(yy) * g->w + xx] * ca / 255;
-          if (!sa) continue;
-          uint8_t* d = dst + (size_t(py) * w + px) * 4;
-          const unsigned da = d[3], oa = sa + da * (255 - sa) / 255;
-          const auto mix = [&](unsigned sc, unsigned dc) { return uint8_t((sc * sa + dc * da * (255 - sa) / 255) / oa); };
-          d[0] = mix(cr, d[0]); d[1] = mix(cg, d[1]); d[2] = mix(cb, d[2]); d[3] = uint8_t(oa);
-        }
-    }
-    r.width += g->advance;
-  }
-  return r;
-}
+float round_pixel(float v) { return std::floor(v + 0.5f); }
 
 }  // namespace
 
-TextRun draw_text(const wfnt::Font& f, std::string_view s, int x, int base, uint32_t col, uint8_t* dst, int w, int h) {
-  return run(f, s, x, base, col, dst, w, h);
+const FontInfo* font_info(int number) { return number >= 0 && number < int(std::size(kFonts)) ? &kFonts[number] : nullptr; }
+
+Colour palette(int id) {
+  if (id < 0 || id >= int(std::size(kPalette))) return {255, 255, 255, 255};
+  const uint32_t c = kPalette[id];
+  return {uint8_t(c), uint8_t(c >> 8), uint8_t(c >> 16), uint8_t(c >> 24)};
 }
-TextRun measure_text(const wfnt::Font& f, std::string_view s) { return run(f, s, 0, 0, 0, nullptr, 0, 0); }
+
+int font_colour_id(int v) {
+  const int id = v >= 0 && v < int(std::size(kFontColours)) ? kFontColours[v] : 0;
+  return id == 33 ? 37 : id;   // 33 depends on the colour theme; 37 is the standard theme's (the only one modelled)
+}
+
+TextLayout layout_text(std::string_view s, float x, float y, float width, const TextStyle& st, const FontSource& fonts) {
+  TextLayout out;
+  const FontInfo* info = font_info(st.font);
+  if (!info || !(st.scale > 0)) return out;
+  struct Letter { const wfnt::Glyph* g; int font; bool space; };
+  std::vector<std::vector<Letter>> lines(1);
+  std::vector<int> widths(1, 0);
+  const int limit = width > 0 ? int(width / st.scale) - 1 : 0;   // the original lays out in whole font units, one short
+  std::vector<Letter> word;
+  int word_width = 0;
+  const auto new_line = [&] { lines.emplace_back(); widths.push_back(0); };
+  const auto flush = [&] {
+    if (st.wrap && limit > 0 && widths.back() > 0 && widths.back() + word_width > limit) new_line();
+    lines.back().insert(lines.back().end(), word.begin(), word.end());
+    widths.back() += word_width;
+    word.clear();
+    word_width = 0;
+  };
+  for (size_t i = 0; i < s.size();) {
+    const char32_t cp = next_cp(s, i);
+    if (cp == '\n') { flush(); new_line(); continue; }
+    Letter l{nullptr, st.font, cp == ' '};
+    for (int hops = 0; cp != 0xFFFFFFFF && l.font >= 0 && hops < 4; ++hops) {
+      if (const wfnt::Font* f = fonts(l.font); f && (l.g = f->find(cp))) break;
+      l.font = font_info(l.font)->fallback;
+    }
+    if (!l.g) { ++out.missing; continue; }
+    word.push_back(l);   // a word is measured with the space after it
+    word_width += l.g->advance;
+    if (l.space) flush();
+  }
+  flush();
+
+  float baseline = y + float(info->baseline) * st.scale;
+  for (size_t n = 0; n < lines.size(); ++n, baseline += float(info->pitch) * st.scale) {
+    const float line = float(widths[n]) * st.scale;
+    out.line_width.push_back(line);
+    out.too_wide |= limit > 0 && widths[n] > limit;
+    float pen = x;
+    if (st.align == 1) pen += (width - float(limit) * st.scale) / 2 + std::floor(float(limit - widths[n]) / 2) * st.scale;
+    if (st.align == 2) pen += width - line;
+    for (const Letter& l : lines[n]) {
+      const wfnt::Glyph& g = *l.g;
+      if (g.w && g.h) {
+        const float top = baseline - float(g.bearing_y + st.margin) * st.scale;
+        out.glyphs.push_back({l.g, l.font, pen + float(g.bearing_x - st.margin) * st.scale, round_pixel(top),
+                              round_pixel(top + float(g.h + 2 * st.margin) * st.scale), float(letter_width(g, st.margin)) * st.scale});
+      }
+      pen += float(g.advance) * st.scale;
+    }
+  }
+  return out;
+}
 
 }  // namespace pes::ui

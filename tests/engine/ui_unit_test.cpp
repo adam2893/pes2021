@@ -1,11 +1,13 @@
 // Synthetic tests (no game data): AFP 0x7f command parsing (field order, Q10/Q15, shared word, bit 3), display list
-// place/modify/lifetime, the label-stop segment rule, and the WFNT text blitter (bearing, advance, UTF-8, missing glyphs, clipping).
+// place/modify/lifetime, the label segment rule, text layout (bearing, advance, UTF-8, missing letters, alignment, line
+// break, margins) and the software raster (pixel centres, blending, clipping, masks).
 #include <cstdio>
 #include <vector>
 
 #include "formats/afp/movie.h"
 #include "formats/wfnt/wfnt.h"
-#include "ui/compositor.h"
+#include "ui/raster.h"
+#include "ui/scene.h"
 #include "ui/text.h"
 
 using Buf = std::vector<uint8_t>;
@@ -58,29 +60,62 @@ int main() {
   CHECK(d1.size() == 1 && d1[1].state.x == 5 && d1[1].state.y == 10 && d1[1].state.mul[3] == 255 && d1[1].state.add[1] == 0x20);
   CHECK(afp::display_list(clip, 2).size() == 1 && afp::display_list(clip, 3).empty() && afp::display_list(clip, 9).empty());
 
-  // Label stops: a 10-frame clip with labels "in" at 1 and "wait" at 6 (stop scripts at frames 0, 5 and 9).
+  // Labels: a 10-frame clip with "in" at 1 and "wait" at 6. A segment ends on the frame before the next label.
   afp::Clip lc;
   lc.frames.resize(10);
   lc.labels = {{1, 0, "in"}, {6, 0, "wait"}};
-  using pes::ui::label_segment_frame;
-  CHECK(label_segment_frame(lc, 0, {}) == 0 && label_segment_frame(lc, 7, {}) == 0);          // frame 0's segment holds
-  CHECK(label_segment_frame(lc, 0, {"in"}) == 1 && label_segment_frame(lc, 3, {"in"}) == 4);
-  CHECK(label_segment_frame(lc, 50, {"in"}) == 5);                                              // held before "wait"
-  CHECK(label_segment_frame(lc, 2, {"wait"}) == 8 && label_segment_frame(lc, 50, {"wait"}) == 9);
-  CHECK(label_segment_frame(lc, 50, {"other", "wait", "in"}) == 5);                             // the clip's first listed label
+  using pes::ui::segment_frame;
+  CHECK(segment_frame(lc, 0, "") == 0 && segment_frame(lc, 7, "") == 0);
+  CHECK(segment_frame(lc, 0, "in") == 1 && segment_frame(lc, 3, "in") == 4 && segment_frame(lc, 50, "in") == 5);
+  CHECK(segment_frame(lc, 2, "wait") == 8 && segment_frame(lc, 50, "wait") == 9);
+  CHECK(segment_frame(lc, 50, "other") == 0);
 
-  // Text: "A" + U+00E9 + 'B' (missing) + invalid byte, white opaque, origin x 0, baseline 4, into 8 x 6.
-  pes::wfnt::Font f(font_blob());
-  Buf img(8 * 6 * 4, 0);
-  auto r = pes::ui::draw_text(f, "A\xC3\xA9" "B\xFF", 0, 4, 0xFFFFFFFF, img.data(), 8, 6);
-  CHECK(r.width == 8 && r.missing == 2);
-  auto A = [&](int x, int y) { return img[(size_t(y) * 8 + x) * 4 + 3]; };
-  CHECK(A(1, 0) == 17 && A(2, 0) == 255 && A(3, 0) == 34 && A(3, 1) == 170 && A(0, 0) == 0);
-  CHECK(A(5, 3) == 136 && A(6, 3) == 255 && img[(3 * 8 + 6) * 4] == 255);
-  CHECK(pes::ui::measure_text(f, "AA").width == 10);
-  Buf small(2 * 2 * 4, 0);
-  pes::ui::draw_text(f, "A", -1, 4, 0xFF0000FF, small.data(), 2, 2);   // third column clipped, no out-of-bounds write
-  CHECK(small[3] == 17 && small[0] == 255 && small[7] == 255 && small[11] == 0);
+  // Text: "A" + U+00E9 + 'B' (missing) + an invalid byte.
+  using namespace pes::ui;
+  const pes::wfnt::Font f(font_blob());
+  const FontSource fonts = [&](int) { return &f; };
+  const FontInfo& info = *font_info(kDefaultFont);
+  TextStyle st;
+  TextLayout t = layout_text("A\xC3\xA9" "B\xFF", 10, 0, 0, st, fonts);
+  CHECK(t.missing == 2 && t.glyphs.size() == 2 && t.line_width.size() == 1 && t.line_width[0] == 8);
+  CHECK(t.glyphs[0].x == 10 && t.glyphs[0].width == 5 && t.glyphs[1].x == 14 && t.glyphs[1].width == 4);   // bearing - margin
+  CHECK(t.glyphs[0].y0 == float(info.baseline) - 5 && t.glyphs[0].y1 == float(info.baseline) - 1);
+  st.margin = 2;   // the wide margin: 3 + 4 = 7 becomes 8
+  t = layout_text("A", 10, 0, 0, st, fonts);
+  CHECK(t.glyphs[0].x == 9 && t.glyphs[0].width == 8);
+  st = {};
+  st.align = 2;
+  CHECK(layout_text("AA", 0, 0, 100, st, fonts).glyphs[0].x == 90);
+  st.align = 1;    // 99 units to lay out in, 10 used: 44 whole units on the left, and half of the unit left over
+  CHECK(layout_text("AA", 0, 0, 100, st, fonts).glyphs[0].x == 44.5f);
+  st = {};
+  t = layout_text("AA\nA", 0, 0, 0, st, fonts);
+  CHECK(t.line_width.size() == 2 && t.glyphs[2].x == 0 && t.glyphs[2].y0 - t.glyphs[0].y0 == float(info.pitch));
+  CHECK(layout_text("AAAA", 0, 0, 12, st, fonts).too_wide && !layout_text("AA", 0, 0, 12, st, fonts).too_wide);
+
+  // Raster: a 2 x 1 picture, half transparent on the right, over nothing and over itself; cut at the canvas' edge.
+  auto picture = std::make_shared<Image>();
+  picture->width = 2; picture->height = 1; picture->rgba = {255, 0, 0, 255, 0, 255, 0, 128};
+  const auto quad = [](std::shared_ptr<const Image> i, float x, float y, float w, float h, Mask m = Mask::none) {
+    Draw d;
+    d.image = std::move(i); d.mask = m;
+    const Vertex a{x, y, 0, 0, {255, 255, 255, 255}}, b{x + w, y, 1, 0, {255, 255, 255, 255}},
+        c{x, y + h, 0, 1, {255, 255, 255, 255}}, e{x + w, y + h, 1, 1, {255, 255, 255, 255}};
+    d.vertices = {a, b, c, c, b, e};
+    return d;
+  };
+  Canvas c(4, 2);
+  rasterise({quad(picture, 1, 0, 2, 1), quad(picture, 3, 1, 2, 1)}, c);
+  auto px = c.rgba8();
+  const auto at = [&](int x, int y, int k) { return int(px[size_t(y * 4 + x) * 4 + size_t(k)]); };
+  CHECK(at(0, 0, 3) == 0 && at(1, 0, 0) == 255 && at(1, 0, 3) == 255 && at(2, 0, 1) == 255 && at(2, 0, 3) == 128 && at(3, 0, 3) == 0);
+  CHECK(at(3, 1, 0) == 255 && at(0, 1, 3) == 0);
+  // A mask of 2 x 2 on the left: what is inside is drawn there only, and the mask itself is not seen.
+  Canvas m(4, 2);
+  rasterise({quad(nullptr, 0, 0, 2, 2, Mask::open), quad(nullptr, 1, 0, 3, 1, Mask::inside), quad(nullptr, 0, 0, 2, 2, Mask::close),
+             quad(nullptr, 3, 1, 1, 1)}, m);
+  px = m.rgba8();
+  CHECK(at(0, 0, 3) == 0 && at(1, 0, 3) == 255 && at(2, 0, 3) == 0 && at(3, 1, 3) == 255 && at(0, 1, 3) == 0);
   std::printf(failures ? "ui unit: FAILED\n" : "ui unit: ok\n");
   return failures ? 1 : 0;
 }

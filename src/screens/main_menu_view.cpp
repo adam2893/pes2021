@@ -1,0 +1,168 @@
+#include "screens/main_menu_view.h"
+
+#include <algorithm>
+#include <iterator>
+#include <stdexcept>
+#include <string>
+
+namespace pes::screens {
+namespace {
+
+constexpr int kTitleFont = 41;             // the program's choice, not the layout's
+constexpr uint32_t kBelowTitle = 0x12C027C, kBelowText = 0xC80198;   // what lies below the menu without a connection
+constexpr float kCannotBeTaken = 0.4f;     // strength of such a choice; measured in a capture
+const std::string kWindow = "main/window/dmm_main", kTop = kWindow + "/p_topMenu", kSub = kWindow + "/p_subMenu";
+
+ui::Library& with_packages(ui::Library& lib) {
+  for (const char* p : {"", "Bg", "Bg_0_tex"}) lib.open("common/menu/general/topModeSelectDMM" + std::string(p) + ".bin");
+  return lib;
+}
+
+}  // namespace
+
+MainMenuView::MainMenuView(ui::Library& lib, menu::MainMenu& menu, int footballer, uint32_t now, std::optional<Notice> notice)
+    : lib_(with_packages(lib)), menu_(menu), notice_(notice), menu_scene_(lib, "topModeSelectDMM"), below_(lib, "topModeSelectDMM_belowMenu") {
+  play("main/base/bg_vi/bg_vi/dmmBg_vi", "vi_0_1", now);
+  play("main/base/bg_vi/bg_vi/dmmBg_vi/vi_1", "dmmIn", now);
+  const std::string n = std::to_string(footballer), stand = "main/base/bg_player/anime_player/playerLayout_" + n;
+  play("main/base/bg_player/anime_player", ("playerLayout_" + n).c_str(), now);
+  play(stand, "dmmIn", now);
+  play(stand + "/bg_player_" + n + "/dmmBg_player_" + n, ("player_0_" + n).c_str(), now);
+  menu_scene_.part("main/window/dmmFooterSet").visible = false;
+  for (size_t i = 0; i < 8; ++i) menu_scene_.part(kTop + "/choiceGroup_topMenu/c_topMenu_" + std::to_string(i) + "/topMenuIcon/topMenuIcon").label = "topMenuIcon_" + std::to_string(i);
+  below_.part("window/pageGroup_0_4/iconNewAlert").visible = false;
+  const std::string page = "window/pageGroup_0_4/p_belowMenu_0";
+  below_.part(page).label = "belowMenu_offline";
+  below_.part(page + "/headLine").font = kTitleFont;
+  below_.part(page + "/headLine").text = text(kBelowTitle);
+  below_.part(page + "/belowMenu_offline/description_offline").text = text(kBelowText);
+
+  play(kWindow, menu_.in_submenu() ? "menu_sub" : "menu_top", now);
+  play(menu_.in_submenu() ? kSub : kTop, menu_.in_submenu() ? "subMenu_frameInProceed" : "topMenu_frameInReturn", now);
+  show_title(now);
+  open_page(now);
+}
+
+size_t MainMenuView::places() const { return menu_.in_submenu() ? 5 : 8; }
+std::string MainMenuView::choice(size_t place) const {
+  return (menu_.in_submenu() ? kSub + "/choiceGroup_tileSub/c_tileSub_" : kTop + "/choiceGroup_topMenu/c_topMenu_") + std::to_string(place);
+}
+
+std::string MainMenuView::text(uint32_t number) const {
+  const auto t = lib_.text(number);
+  if (!t) throw std::runtime_error("no text " + std::to_string(number));
+  return std::string(*t);
+}
+
+void MainMenuView::play(const std::string& part, const char* label, uint32_t now) {
+  menu_scene_.part(part).label = label;
+  menu_scene_.part(part).since = now;
+}
+
+// The words beside the menu belong to the choice of the first page, also while a page behind it is open.
+void MainMenuView::show_title(uint32_t now) {
+  const menu::MainChoice* c = menu_.in_submenu() ? menu_.submenu() : menu_.page().at(menu_.focus());
+  while (c->parent != menu::kFirstPage)
+    c = &*std::ranges::find(menu::main_choices(), c->parent, &menu::MainChoice::id);   // every parent is in the table (main_menu_unit)
+  const bool news = notice_ && notice_->choice == c->id;
+  auto& title = menu_scene_.part(kWindow + "/textGroup/text_item");
+  title.font = kTitleFont;
+  title.text = text(news ? notice_->title : c->text);
+  menu_scene_.part(kWindow + "/textGroup/text_value").text =
+      news ? text(notice_->text) + "\n\x11" "cf08833ff" + text(notice_->hint) : text(c->description);
+  play(kWindow + "/textGroup", "text_in", now);
+}
+
+void MainMenuView::open_page(uint32_t now) {
+  first_ = menu_.focus() < places() ? 0 : menu_.focus() - places() + 1;
+  show_choices(now);
+  show_focus(now, true);
+}
+
+void MainMenuView::show_choices(uint32_t now) {
+  const auto page = menu_.page();
+  for (size_t place = 0; place < places(); ++place) {
+    const std::string c = choice(place);
+    const size_t i = first_ + place;
+    menu_scene_.part(c).visible = i < page.size();
+    if (i >= page.size()) continue;
+    if (menu_.in_submenu()) {
+      menu_scene_.part(c + "/tileSubChoice/textGroup/textGroup_parts/text").text = text(page[i]->text);
+      menu_scene_.part(c + "/tileSubChoice").alpha = menu_.available(*page[i]) ? 1 : kCannotBeTaken;
+    } else {
+      play(c + "/alertIcon", notice_ && notice_->choice == page[i]->id ? "icon_on" : "icon_off", now);
+    }
+  }
+}
+
+void MainMenuView::show_focus(uint32_t now, bool entering) {
+  for (size_t place = 0; place < places(); ++place) {
+    const char* label = first_ + place == menu_.focus() ? "cursorOver" : "cursorOut";
+    const std::string c = choice(place) + (menu_.in_submenu() ? "/tileSubChoice" : "/topMenuIcon");
+    for (const std::string& p : menu_.in_submenu() ? std::vector{c, c + "/textGroup"} : std::vector{c})
+      if (entering || menu_scene_.part(p).label != label) play(p, label, now);
+  }
+}
+
+bool MainMenuView::move(ui::Step step, uint32_t now) {
+  const auto page = menu_.page();
+  const auto parts = menu_scene_.boxes(now);
+  std::vector<ui::Box> boxes;
+  std::vector<size_t> which;   // the original looks only at choices that can be taken
+  size_t from = 0;
+  for (size_t i = first_; i < std::min(page.size(), first_ + places()); ++i) {
+    if (!menu_.available(*page[i]) && i != menu_.focus()) continue;
+    if (i == menu_.focus()) from = boxes.size();
+    boxes.push_back(parts.at(choice(i - first_)));
+    which.push_back(i);
+  }
+  size_t to = menu_.focus();
+  if (const auto next = ui::next_choice(boxes, from, step, false)) to = which[*next];   // this menu does not go round
+  else if (step.direction == ui::Direction::up && to == first_ && first_ > 0) --to;     // a longer page moves by one choice
+  else if (step.direction == ui::Direction::down && to + 1 == first_ + places() && to + 1 < page.size()) ++to;
+  if (to == menu_.focus()) return false;
+  menu_.set_focus(to);
+  if (menu_.focus() != to) return false;
+  if (to < first_ || to >= first_ + places()) {
+    first_ = to < first_ ? to : to - places() + 1;
+    show_choices(now);
+  }
+  if (!menu_.in_submenu()) show_title(now);
+  show_focus(now, false);
+  return true;
+}
+
+const menu::MainChoice* MainMenuView::confirm(uint32_t now) {
+  const bool from_first = !menu_.in_submenu();
+  const menu::MainChoice* before = menu_.submenu();
+  const menu::MainChoice* taken = menu_.confirm();
+  if (taken || menu_.submenu() == before) return taken;
+  if (from_first) {
+    play(kWindow, "menu_sub", now);
+    play(kTop, "topMenu_frameOutProceed", now);
+  }
+  play(kSub, "subMenu_frameInProceed", now);
+  open_page(now);
+  return nullptr;
+}
+
+bool MainMenuView::back(uint32_t now) {
+  if (!menu_.back()) return false;
+  if (menu_.in_submenu()) {
+    play(kSub, "subMenu_frameInReturn", now);
+  } else {
+    play(kWindow, "menu_top", now);
+    play(kTop, "topMenu_frameInReturn", now);
+    play(kSub, "subMenu_frameOutReturn", now);
+  }
+  open_page(now);
+  return true;
+}
+
+ui::DrawList MainMenuView::draw(uint32_t now, ui::SceneReport* report) const {
+  ui::DrawList out = menu_scene_.draw(now, report), below = below_.draw(now, report);
+  out.insert(out.end(), std::make_move_iterator(below.begin()), std::make_move_iterator(below.end()));
+  return out;
+}
+
+}  // namespace pes::screens

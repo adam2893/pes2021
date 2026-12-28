@@ -30,8 +30,8 @@ std::span<const MainChoice> main_choices();   // in the original's order
 
 class MainMenu {
  public:
-  // `available`: whether a choice can be taken now (a mode that this program does not have, or "Continue" without an automatic save).
-  // Choices that cannot be taken are listed, but the focus does not go there.
+  // `available`: whether a choice can be taken now; in the original only "Continue" without an automatic save cannot. The focus does not go to
+  // such a choice. A mode that this program does not have is still a choice: the caller says so when it is taken.
   using Available = std::function<bool(const MainChoice&)>;
   explicit MainMenu(Available available);
 

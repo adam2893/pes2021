@@ -40,3 +40,11 @@
 0x1400c0580	Afp_ClipParam_Height	probable	no	lower minus upper edge of the clip's rectangle
 0x14002e950	Afp_ClipRect	probable	no	rectangle around everything the clip holds, taken through its own matrix
 0x14003f270	Afp_CharacterRect	probable	no	joins the rectangles of a character's parts, children included (source text: afp_play_work_character_check_rect)
+0x140aaf590	TopModeSelect_OnFocus	probable	no	keeps the choice and the place per level; on the first page a new choice sets the title again and starts text_in; behind it only the long text of the tile
+0x140ab1360	TopModeSelect_BuildTopPage	probable	no	pictures, notice signs and visibility of the eight tiles of the first page
+0x140ab3000	TopModeSelect_StartTileText	probable	no	starts or stops the text of a tile of the second page (a long one moves)
+0x140e3b170	UIFocus_Apply	probable	no	takes the found choice, or moves a longer list by one row or page
+0x140e3b4c0	UIFocus_MoveInList	probable	no	only for a group with more choices than places; moves the list's place through 0x140E7E140
+0x140e7e140	UIScroll_Move	probable	no	+188 the row in focus, +192 / +196 first and last row shown, +180 rows, +184 places; the window moves when the row leaves it
+0x140e41fe0	UIFocus_SetRowCount	probable	no	rows and places of a group; scroll_on when there are more rows than places
+0x140e3f730	UIFocus_RefillRows	probable	no	fills every place from the row it now shows

@@ -1,7 +1,7 @@
 // Builds a menu screen of the original from the player's own game files and writes what it draws (offline tool; output
 // stays in private-reference). usage:
 //   ui_screen <screen> [--frame N (frames since the focus came)] [--png out.png] [--scale S] [--jsonl out.jsonl] [--list out.pul] [--boxes] [--set path=text ...]
-//     screens: lineup (Choose Lineup Type), main (main menu), ml (its Master League page)
+//     screens: lineup (Choose Lineup Type), main (main menu), ml (its Master League page), kickoff (its Kick Off page)
 //   ui_screen movie <package path[,path...]> <movie> [same options] [--play path=label ...]
 // $PES_DATA = the game's Data folder. The .jsonl has one draw per line in the form of the captures' files, for
 // src/tools/ui_compare.py. Texts and pictures that the game's program chooses are set here and nowhere else.
@@ -15,6 +15,7 @@
 #include <string>
 #include <vector>
 
+#include "screens/main_menu_view.h"
 #include "ui/raster.h"
 #include "ui/scene.h"
 #include "ui/shared_parts.h"
@@ -35,6 +36,11 @@ std::string text_of(Library& lib, uint32_t number) {
   return std::string(*t);
 }
 
+constexpr uint32_t kAtRest = 1000;   // a frame at which every movement in has ended
+// The same for the main menu, at the start of a round of the glow: 6 pictures from "cursorOver" to "loopStart", then rounds of 84;
+// on a page behind it the rounds are 90 and begin at "cursorOver" itself.
+constexpr uint32_t kTopGlow = 6 + 12 * 84, kSubGlow = 12 * 90;
+
 // The moving background of most menus, and its picture packages.
 void background(Library& lib, Layers& out) {
   lib.open("common/menu/system/systemBgAnime.bin");
@@ -47,8 +53,7 @@ void background(Library& lib, Layers& out) {
 // The game's name at the top left (cmnHeader): shown by itself, without a club's badge.
 void header(Library& lib, Layers& out) {
   Scene s(lib, "cmnHeader");
-  s.part("main/titleLogo").label = "title_pes";
-  out.push_back({std::move(s), 0});
+  out.push_back({std::move(s), kAtRest});
 }
 
 void lineup(Library& lib, Layers& out, uint32_t frame) {
@@ -71,74 +76,23 @@ void lineup(Library& lib, Layers& out, uint32_t frame) {
   header(lib, out);
   Scene foot(lib, "cmnFooter");
   footer_hints(foot, lib, {{0x670003, text_of(lib, 0x6C0023)}, {0x670004, text_of(lib, 0x6C0029)}});   // confirm, return
-  out.push_back({std::move(foot), 0});
+  out.push_back({std::move(foot), kAtRest});
 }
 
-// The main menu (topModeSelectDMM): the round pictures of its top page, or the choices of one of them. The labels are
-// those the original's program plays; at kAtRest every movement has ended, and the glow of the focus has run for
-// `glow` frames. `man` = one of the footballers of the background, each with a place of their own; the original draws lots.
-constexpr uint32_t kAtRest = 1000;
-constexpr int kNone = -1, kTitleFont = 41;   // the program's choice: the layout gives titles the same settings as other texts
-
-void main_menu(Library& lib, Layers& out, bool sub, const std::string& title, const std::string& body, const std::vector<std::string>& choices,
-               int focus, int disabled, int man, uint32_t glow) {
-  const std::string dir = "common/menu/general/topModeSelectDMM", m = "topModeSelectDMM";
-  lib.open(dir + ".bin");
-  lib.open(dir + "Bg.bin");
-  lib.open(dir + "Bg_0_tex.bin");
-  Scene s(lib, m);
-  s.part("main/base/bg_vi").label = "dmmMain";
-  s.part("main/base/bg_vi/bg_vi/dmmBg_vi").label = "vi_0_1";
-  s.part("main/base/bg_vi/bg_vi/dmmBg_vi/vi_1").label = "dmmIn";
-  s.part("main/base/bg_player").label = "dmmMain";
-  s.part("main/base/bg_player/anime_player").label = "playerLayout_" + std::to_string(man);
-  const std::string n = std::to_string(man), stand = "main/base/bg_player/anime_player/playerLayout_" + n;
-  s.part(stand).label = "dmmIn";
-  s.part(stand + "/bg_player_" + n + "/dmmBg_player_" + n).label = "player_0_" + std::to_string(man);
-  s.part("main/window").label = "dmmMain";
-  const std::string w = "main/window/dmm_main";
-  s.part(w).label = sub ? "menu_sub" : "menu_top";
-  s.part(w + "/textGroup").label = "text_in";
-  s.part(w + "/textGroup/text_item").text = title;
-  s.part(w + "/textGroup/text_item").font = kTitleFont;
-  s.part(w + "/textGroup/text_value").text = body;
-  s.part("main/window/dmmFooterSet").visible = false;
+// The main menu as the captures show it: at rest, the glow of the focus running for `glow` pictures (0 = the glow's first).
+// `main`: the first visit with its news; `ml`: the page of Master League with nothing to continue; `kickoff`: the page of Kick Off (no capture).
+DrawList main_menu(Library& lib, const std::string& which, uint32_t glow, SceneReport& report) {
+  const bool sub = which != "main";
+  pes::menu::MainMenu menu([](const pes::menu::MainChoice& c) { return c.kind != pes::menu::MainChoice::Kind::mode_from || c.from != pes::menu::MainChoice::From::automatic_save; });
   if (sub) {
-    s.part(w + "/p_subMenu").label = "subMenu_frameInProceed";
-    for (int i = 0; i < 5; ++i) {
-      const std::string c = w + "/p_subMenu/choiceGroup_tileSub/c_tileSub_" + std::to_string(i);
-      if (i >= int(choices.size())) { s.part(c).visible = false; continue; }
-      const std::string t = c + "/tileSubChoice";
-      for (const std::string& q : {t, t + "/textGroup"}) {
-        s.part(q).label = i == focus ? "cursorOver" : "cursorOut";
-        s.part(q).since = kAtRest;
-      }
-      s.part(t + "/textGroup/textGroup_parts/text").text = choices[size_t(i)];
-      if (i == disabled) s.part(t).alpha = 0.4f;
-    }
-  } else {
-    s.part(w + "/p_topMenu").label = "topMenu_frameInReturn";
-    for (int i = 0; i < 8; ++i) {
-      const std::string c = w + "/p_topMenu/choiceGroup_topMenu/c_topMenu_" + std::to_string(i);
-      if (i == 7) { s.part(c).visible = false; continue; }
-      s.part(c + "/topMenuIcon").label = i == focus ? "loopStart" : "cursorOut";
-      s.part(c + "/topMenuIcon").since = kAtRest;
-      s.part(c + "/topMenuIcon/topMenuIcon").label = "topMenuIcon_" + std::to_string(i);
-      s.part(c + "/alertIcon").label = i == 0 ? "icon_on" : "icon_off";
-    }
+    const auto page = menu.page();
+    for (size_t i = 0; i < page.size(); ++i) if (which == "ml" && page[i]->text == 60948637) menu.set_focus(i);   // Master League
+    menu.confirm();
   }
-  out.push_back({std::move(s), kAtRest + glow});
-
-  // What lies below the menu; without a connection each page shows four pictures and a text.
-  Scene below(lib, m + "_belowMenu");
-  below.part("window").label = "dmmMain";
-  below.part("window/pageGroup_0_4/iconNewAlert").visible = false;
-  const std::string page = "window/pageGroup_0_4/p_belowMenu_0";
-  below.part(page).label = "belowMenu_offline";
-  below.part(page + "/headLine").font = kTitleFont;
-  below.part(page + "/headLine").text = text_of(lib, 0x12C027C);
-  below.part(page + "/belowMenu_offline/description_offline").text = text_of(lib, 0xC80198);
-  out.push_back({std::move(below), kAtRest});
+  std::optional<pes::screens::MainMenuView::Notice> news;
+  if (!sub) news = {0, 0x3A20119, 0xC80189, 0xC8018C};
+  const pes::screens::MainMenuView view(lib, menu, sub ? 2 : 0, 0, news);
+  return view.draw((sub ? kSubGlow : kTopGlow) + glow, &report);
 }
 
 void write_png(const std::string& path, const Canvas& c) {
@@ -217,20 +171,22 @@ int main(int argc, char** argv) {
     }
 
     Layers layers;
+    SceneReport report;
+    std::optional<DrawList> made;   // by a screen of the program itself
     if (a[0] == "movie") { std::stringstream paths(a.at(1));
       for (std::string p; std::getline(paths, p, ',');) lib.open(p);
       layers.push_back({Scene(lib, a.at(2)), frame}); }
     else if (a[0] == "lineup") lineup(lib, layers, frame);
-    else if (a[0] == "main") main_menu(lib, layers, false, text_of(lib, 0x3A20119), text_of(lib, 0xC80189) + "\n\x11" "cf08833ff" + text_of(lib, 0xC8018C), {}, 0, kNone, 0, frame);
-    else if (a[0] == "ml") main_menu(lib, layers, true, text_of(lib, 0x780025), text_of(lib, 0xC80141), {text_of(lib, 0x350117), text_of(lib, 0x3500A8), text_of(lib, 0x350020)}, 1, 0, 2, frame);
+    else if (a[0] == "main" || a[0] == "ml" || a[0] == "kickoff") made = main_menu(lib, a[0], frame, report);
     else throw std::runtime_error("unknown screen " + a[0]);
+    if (made && !(texts.empty() && plays.empty() && !boxes)) throw std::runtime_error("this screen takes no --set, --play or --boxes");
     for (const auto& [p, t] : texts) layers.back().scene.part(p).text = t;
     for (const auto& [p, l] : plays) layers.back().scene.part(p).label = l;
 
-    SceneReport report;
     DrawList all;
     std::ofstream out;
     if (!jsonl.empty()) out.open(jsonl);
+    if (made) { if (out.is_open()) write_draws(out, *made, 0); all = std::move(*made); }
     for (size_t n = 0; n < layers.size(); ++n) {
       DrawList d = layers[n].scene.draw(layers[n].frame, &report);
       if (out.is_open()) write_draws(out, d, n);

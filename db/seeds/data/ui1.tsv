@@ -6,3 +6,13 @@
 0x1434d67a0	table	UIScreen_FactoryTable_3	probable	no	as UIScreen_FactoryTable_2
 0x1434d8250	table	UIScreen_FactoryTable_4	probable	no	as UIScreen_FactoryTable_2
 0x1434efd80	table	UIScreen_FactoryTable_5	probable	no	as UIScreen_FactoryTable_2
+0x1427d0688	table	UIPlate_ComponentTypes	probable	no	component kinds with their names (cmnPlateChoiceArea 43 ... cmnPlateBlur 61); bytes read from the pinned exe (stage UI-1)
+0x1427d0b88	table	UIPlate_NormalVtable	probable	no	functions of menu::NodeRectPlateNormal; bytes read from the pinned exe (stage UI-1)
+0x1427b2268	table	UIFooter_ButtonTexts	probable	no	text numbers of the button pictures (0x670003 confirm, 0x670004 return, ...); bytes read from the pinned exe (stage UI-1)
+0x1434c0668	table	UIText_PictureLetters	probable	no	button codes of texts -> letters U+E000 ... of the button font; bytes read from the pinned exe (stage UI-1)
+0x1434c0a20	table	UITextLayout_Handlers	probable	no	handler of each kind of text piece (letters 0x140E2A920, space 0x140E29B30, line break 0x140E29A60, line offset 0x140E29AB0); bytes read from the pinned exe (stage UI-1)
+0x1434c08d0	table	UIText_Palette	probable	no	80 interface colours, ported as kPalette in ui/text.cpp; bytes read from the pinned exe (stage UI-1)
+0x1427b5108	table	UIText_FontColours	probable	no	layout value FontColor -> palette number, ported as kFontColours; bytes read from the pinned exe (stage UI-1)
+0x1427af650	table	UIFont_Table	probable	no	42 fonts: file, substitute, baseline, pitch; ported as kFonts; bytes read from the pinned exe (stage UI-1)
+0x1427afda8	table	UIFont_Margins	probable	no	empty pixels around a letter by decoration; bytes read from the pinned exe (stage UI-1)
+0x14266cdb8	string	MainMenu_HintColour	probable	no	f08833ff, the orange of the main menu's hint; stands among the texts of that screen's program, equal to the captured colour (240, 136, 51)

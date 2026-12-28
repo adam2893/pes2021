@@ -11,6 +11,14 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## UI-1: three original menu screens beside ours (prepared 28 December 2026, open)
+
+- **Milestone:** UI-1, the layout player (`docs/ui-study-2026-12-28.md` section 7). About 5 minutes; there is nothing to operate yet, the first test with a controller comes with UI-2.
+- **Where:** folder `~/Documents/pes2021/private-reference/playtest/ui-1/`. For each screen `a_original` (picture taken from the original), `b_ours` (drawn by our program from your game files, nothing taken from the captured picture) and `c_difference_x4` (four times enlarged difference; black = equal).
+- **Tasks:** (1) open 1a and 1b (main menu), change between them with the arrow keys and say whether anything moves or changes colour; (2) the same with 2a and 2b (Master League page); (3) the same with 3a and 3b (Choose Lineup Type).
+- **Known differences, please ignore:** the original blurs the footballer behind the lower panel of the main menu; a thin dark outline around "Confirm" and "Return"; very slightly different edges of small letters.
+- **Verdicts:** automated correctness: see `docs/ui-study-2026-12-28.md` section 9. Fidelity: measured, same place. Integration: none yet (a tool draws the pictures). Play: open.
+
 ## Match engine V1: one player with a ball (open)
 
 - **Milestone:** first step after slice B of the match engine (`docs/me/roadmap.md`). About 20 minutes. It does not hold up other work.

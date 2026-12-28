@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-28",
-  "focus": "The short study of the original interface is finished (28 December 2026): menu layouts, screen order, fonts, texts and pictures can be read from the player's own game files, and three original menu pictures were redrawn on a Mac from recorded drawing data. A roadmap in seven stages is approved, and work on the first, a player for the original layouts, begins; no menu can be used yet. Beside it the match engine goes on with an opponent on the pitch.",
+  "focus": "Three original menu screens are now built from the player's own game files and match pictures of the running original to within a tenth of a pixel (28 December 2026). They can be looked at but not operated. Next come a coach's tactics in the career, then a window with keyboard and controller for the first menu. Beside it the match engine goes on with an opponent on the pitch.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -95,15 +95,16 @@
     {
       "name": "Original menu runtime",
       "status": "mixed",
-      "text": "Menu animation and font formats are decoded and a first background renders from original resources; how a screen is laid out, filled and drawn has been studied; text binding and navigation are not implemented.",
-      "why": "Original animation and font resources can be decoded and an initial background rendered. This demonstrates resource handling, not a complete menu engine. Layout, dynamic text binding, input and navigation remain unfinished.",
-      "implemented": "Menu animation and font formats are decoded; a first background renders from the user's original resources.",
-      "static": "Menu animation and font formats are decoded from the original files.",
-      "runtime": "Three menu pictures of the running game were recorded and redrawn from the recorded drawing data; seven textures it loaded equal ours exactly. The project's own menu code is not compared yet.",
-      "uncertainties": "Text placement, input, focus, the look of single components, and a known scale fault in the layout reader.",
+      "text": "A layout player builds original menu screens from the player's own files: plates, pictures, fonts, texts, masks and movements. Three screens match the original. Navigation, input and a window are not implemented.",
+      "why": "The rules for placing and stretching the parts of a screen and for setting text are reconstructed and measured on three screens. Other screens may need rules that are still missing, and nothing can be operated.",
+      "implemented": "Layouts, plates, pictures, fonts, texts, masks and movements of three original screens, drawn by a software drawer.",
+      "static": "Formats and rules read from the original files and program.",
+      "runtime": "Every piece of three recorded menu pictures has its counterpart in ours, at most 0.08 pixel away; more than 99 percent of the pixels are practically equal.",
+      "uncertainties": "Texts too wide for their box, most button pictures, blur and outlines, the program's choices on the main menu, input and focus.",
       "blocked": "",
-      "next": "The layout player, the first of seven approved stages.",
+      "next": "A window with keyboard and controller, after a comparison of two drawing libraries.",
       "verification": [
+        "runtime",
         "static"
       ],
       "reviewed_at": "2026-12-28"
@@ -966,6 +967,11 @@
       "date": "2026-12-28",
       "title": "How the original menus work",
       "text": "A three-hour study looked at the original interface. Its screens consist of files with named rectangles, a plan of which screen follows which, texts, fonts and pictures, and program code that fills them in. Three original menu pictures were redrawn from recorded drawing data and looked the same beside the screenshots, except for a blur effect and one brighter tile. A scale fault in the project's own layout reader was found and will be repaired in the first stage. Nothing can be operated yet."
+    },
+    {
+      "date": "2026-12-28",
+      "title": "Three original menu screens, built from the game files",
+      "text": "The main menu, its Master League page and the choice of the line-up type are now put together by the project's own code from the player's game files. Measured against pictures of the running original, every piece sits at most 0.08 pixel from its place. On the way four mistakes in the project's own file readers were found and repaired. The screens can be looked at, not used; blur, thin outlines and some text rules are still missing."
     }
   ],
   "roadmap": [
@@ -1037,7 +1043,7 @@
       "id": "UI",
       "name": "Original interface",
       "status": "active",
-      "summary": "Study finished on 28 December 2026: how the original's screens are built, drawn and joined is understood in outline, and a roadmap in seven stages is approved. No screen can be used yet.",
+      "summary": "First of seven stages finished on 28 December 2026: three original menu screens are built from the player's own game files and match the original to within a tenth of a pixel. No screen can be operated yet.",
       "reviewed_at": "2026-12-28",
       "track": "reconstruction"
     },

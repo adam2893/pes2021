@@ -32,7 +32,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 149): UI-1, the layout player** (`docs/ui-study-2026-12-28.md` section 7, approved 2026-12-28 with conditions, `docs/user-decisions.md`), on branch `ui-1`; then S1E-4 (`docs/s1e4-plan.md`), UI-2, UI-3, review of the pace, UI-4 to UI-7.
+- **NEXT (session 149): S1E-4** (`docs/s1e4-plan.md`, save version 40), after the merge of UI-1. **UI-1, the layout player, is finished on branch `ui-1`** and waits for the user's word on the merge: three original screens built from the game files, all pieces within 0.08 pixel (`docs/ui-study-2026-12-28.md` section 9; short comparison test in `docs/playtests.md`; limits UI-P1, UI-P2). Then UI-2, UI-3, review of the pace, UI-4 to UI-7.
   Working files `private-reference/ui-study-20261228/`; on the VM the own folder `C:\games\ui_capture` with the tasks `ui_capture`, `ui_key`, `ui_export` (captures: convert, never replay). Joint points with the match engine: slice D4 (needs S1E-4) and slice E3 (removes PH-1).
 - **MD1 closed on 28 December 2026** (`docs/md1-plan.md`, "Closing"; tests `docs/playtests.md`): the interface between career and match and its integration are accepted, not the fidelity of a simulated match. A match day goes through `Career::play_match` (`ml/played_match.h`, `match/stand_in.h`) and back; `match`, `next`, `view` show it. Tracked: the stand-in (PH-1), two fidelity defects of simulated careers that **must be in the next migration of the references** (S1b-M2, S1b-M3; list at the end of register section 4), static against runtime (RV-6, RV-7), how true players feel (ME-P1). Test folders `private-reference/playtest/md1`, `md1-view`, `md1-view-fixed` stay as they are.
   After every merge: `src/tools/light_checks.sh <tree>`; the full pass again unless `src/tools/same_inputs.py compare` proves all inputs identical.
@@ -45,7 +45,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **UI-1** (first the fault UI-D1), then **S1E-4**, then UI-2 (the user chooses the renderer). Write to the match-engine session before every push to master and before a full pass; at most two heavy jobs over both sessions.
+1. Merge of **UI-1** after the user's word, then **S1E-4**, then UI-2 (the user chooses the renderer). Write to the match-engine session before every push to master and before a full pass; at most two heavy jobs over both sessions.
 2. **VM queue row 34** when the machine is free: an exchange deal both ways, a renewal of eight or more rounds, the purchase of a short-loaned player.
 3. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
 

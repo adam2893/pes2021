@@ -40,7 +40,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 - **Known limits:** `docs/me/slice-b.md`, "Not ported" under B6 to B8.
 - **Verdict:** open.
 
-## MD1, part 6: the match engine's window beside the career (prepared 27 December 2026, first try 28 December 2026: fault found and repaired, test still open)
+## MD1, part 6: the match engine's window beside the career (prepared 27 December 2026, accepted 28 December 2026 after a repair)
 
 - **Purpose:** you see your own next match in the match engine's window and steer your own players in it, with the abilities they have in the career.
 - **Build:** `private-reference/playtest/md1-view-fixed` (the first try used `md1-view`), started with `sh play.sh`: the joined branch `md1-view` (test view, one player with a ball, and MD1 with the repairs after its play test). The same saved match days as MD1; slot 11 is the prepared cup tie again. About 15 minutes.
@@ -58,7 +58,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
   - *No pass to a team mate; `N` starts again:* not a fault but the placeholder PH-3: one player alone with a ball, the others are marks. The text in the window now says so, and says when the ball is out.
   - *Why no check found it:* the view's own test set the height by hand, and the steering had not been tried with players of a career before the build was handed over.
 - **Second try (project owner, 28 December 2026, `md1-view-fixed`):** no fault reported. The movements have weight and physics behind them; the forward is noticeably faster than the goalkeeper, by how much is hard to say. Whether the players feel like themselves in PES 2021 cannot be judged from above without animations: that question goes to a later view with animated players, it is neither passed nor failed here.
-- **Verdict:** open.
+- **Verdict: accepted (project owner, 28 December 2026).** Task 4 (`next` after the window) is not in the log of the second try; checked by script with the same build instead: with and without the view before it, `next` gives the same match and the same career.
 
 ## MD1: a match day from both teams to the day after (27 December 2026)
 

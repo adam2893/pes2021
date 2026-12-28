@@ -15,6 +15,7 @@ add_library(pes_engine STATIC
   src/engine/formats/strcode/strcode.cpp
   src/engine/formats/strtab/strtab.cpp
   src/engine/formats/wfnt/wfnt.cpp
+  src/engine/ui/focus.cpp
   src/engine/ui/library.cpp
   src/engine/ui/raster.cpp
   src/engine/ui/scene.cpp

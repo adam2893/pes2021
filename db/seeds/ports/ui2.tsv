@@ -1,0 +1,11 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x140e3a7a0	reimplemented	behavioural	src/engine/ui/focus.cpp next_choice	single choices of one group; paged lists, the second search (data+13) and choices of several groups are not in it; 26 steps equal to the running game (stage UI-2)
+0x140e457d0	reimplemented	behavioural	src/engine/ui/focus.cpp next_choice	slack and starting places of going round; the size of the screen is a parameter, the game's own number was not read (stage UI-2)
+0x140e45e90	reimplemented	behavioural	src/engine/ui/focus.cpp distance	overlap test and distance (stage UI-2)
+0x140e45f60	reimplemented	behavioural	src/engine/ui/focus.cpp distance	overlap test and distance (stage UI-2)
+0x140e45460	reimplemented	behavioural	src/engine/ui/focus.cpp distance	weight 1, the default (stage UI-2)
+0x140e3c280	reimplemented	behavioural	src/engine/ui/focus.cpp DirectionRepeat	one set of four buttons; which are held is the caller's word (stage UI-2)
+0x140e85f60	reimplemented	behavioural	src/engine/ui/scene.cpp Scene::boxes	extent of what the part holds in its first frame (stage UI-2)
+0x1401c7fb0	reimplemented	behavioural	src/game/menu/main_menu.cpp	the 48 choices (stage UI-2)
+0x140ab03f0	reimplemented	behavioural	src/game/menu/main_menu.cpp MainMenu::confirm	which page or mode; no sounds, no notices (stage UI-2)
+0x140ab02e0	reimplemented	behavioural	src/game/menu/main_menu.cpp MainMenu::back	the first page's own back is not read (stage UI-2)

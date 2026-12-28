@@ -93,6 +93,7 @@ add_library(pes_game STATIC
   src/game/match/trap_touch.cpp
   src/game/math/angle.cpp
   src/game/math/crt_math.cpp
+  src/game/menu/main_menu.cpp
   src/game/ml/accept_chance.cpp
   src/game/ml/agent_queue.cpp
   src/game/ml/awards.cpp

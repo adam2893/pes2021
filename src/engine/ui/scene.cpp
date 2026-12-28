@@ -97,8 +97,10 @@ class Player {
     Mat m = pm * of(s);
     Tone t = pt.inner(s);
     if (p) { m = Mat{1, 0, 0, 1, p->move.first, p->move.second} * m; t.mul[3] *= p->alpha; }
-    if (boxes_ && !name.empty())
-      (*boxes_)[path] = {float(m.e), float(m.f), float(m.e + m.a * kPart + m.c * kPart), float(m.f + m.b * kPart + m.d * kPart)};
+    if (boxes_ && !name.empty()) {
+      const Size size = content(l, s.char_id, of(s));
+      (*boxes_)[path] = {float(m.e), float(m.f), float(m.e + size.w), float(m.f + size.h)};
+    }
 
     if (!name.empty()) {
       const auto cls = l.script.classes.find(s.char_id);
@@ -170,10 +172,10 @@ class Player {
   }
   static void shrink(double& scale, double width, double by) { if (width > 0) scale = std::max(0.0, (width + by) / width); }
 
-  // Unscaled size of a character: the extent of everything in its first frame, visible or not.
-  Size content(const Layout& l, uint16_t id) {
+  // Size of a character (unscaled, or as placed by `m`): the extent of everything in its first frame, visible or not.
+  Size content(const Layout& l, uint16_t id, const Mat& m = {}) {
     Extent e;
-    extent(l, id, Mat{}, e, 0);
+    extent(l, id, m, e, 0);
     return e.empty() ? Size{} : Size{e.x1 - e.x0, e.y1 - e.y0};
   }
   void extent(const Layout& l, uint16_t id, const Mat& m, Extent& e, int depth) {

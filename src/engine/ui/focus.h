@@ -1,0 +1,34 @@
+// How the original's menus move the focus: when a held direction counts, and which choice it leads to.
+// Evidence: FINDINGS 2026-12-29 (moving through a menu), 26 steps in the running original. Not covered: lists longer than the screen (pages, scrolling), the mouse, the free direction of a stick.
+#pragma once
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <span>
+
+#include "ui/scene.h"
+
+namespace pes::ui {
+
+enum class Direction { up, down, left, right };
+
+struct Step { Direction direction; bool fresh; };   // fresh = pressed just now, not held
+
+// Turns held direction buttons into steps: at once, again after more than 333 ms, then after more than 66 ms each.
+class DirectionRepeat {
+ public:
+  using Buttons = std::array<bool, 4>;   // by Direction
+  // Called once per picture. Of several held directions the first in the order of `Direction` counts.
+  std::optional<Step> step(uint64_t now_ms, const Buttons& held, const Buttons& pressed);
+
+ private:
+  std::optional<uint64_t> last_;
+  bool repeating_ = false;
+};
+
+// The choice that the focus goes to from `choices[from]`, or nothing if it stays. `choices` are the visible ones that can be chosen; of equally near ones
+// the first counts. `goes_round`: the screen's own setting (the main menu does not, most others do): a fresh step, not a held one, then leads from
+// one edge of the screen to the other.
+std::optional<size_t> next_choice(std::span<const Box> choices, size_t from, Step step, bool goes_round, float screen_width = 1920, float screen_height = 1080);
+
+}  // namespace pes::ui

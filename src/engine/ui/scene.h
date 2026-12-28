@@ -48,7 +48,7 @@ class Scene {
   // The caller's say over a part, by its path of names from the movie's root. Unknown paths have no effect.
   Part& part(const std::string& path) { return parts_[path]; }
   DrawList draw(uint32_t frame, SceneReport* report = nullptr) const;
-  // Where the named parts lie at a frame (100 x 100 units of the part), by path.
+  // Where the named parts lie at a frame, by path: the part's point on the screen and the size of what it holds in its first frame.
   std::map<std::string, Box> boxes(uint32_t frame) const;
 
  private:

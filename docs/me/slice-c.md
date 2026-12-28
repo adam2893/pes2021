@@ -65,6 +65,18 @@ Behavioural or left out:
 - **Missing beside it:** the dribbler of that shove staggers in the original in the same frame, pulled by the opponent's arm (cause 5). It needs the arm that reaches for an opponent (state 3, 4, 8 or 9 at +10215 of the action object, 0x14080D210 and
   0x140809070), which is not ported. It also widens the room between two bodies. It comes next.
 
+**The duel's rules alone** (`src/tools/me/duel_check.py`, made-up pairs inside a frame of a match, after the last correction; in each row the last seeds):
+
+| Mode | What | Compared | Different |
+|---|---|---|---|
+| `start` | may a duel begin | 1,200 | 0 |
+| `begin` | with which step and movement | 1,698 (seeds 81 and 82) | 0 |
+| `move` | the movement of a step | 700 | 0 |
+| `run` | a frame of a running duel | 1,500 | 0 |
+
+`begin` compares only the pairs in which somebody begins a duel: 40,000 tries gave those 1,698. The messages of the commits cf345523 and 2b4bbed3 name 3,000 and 1,200, which are tries; compared were 128 and 60.
+The larger number found one fault: a ball that falls straight down. For the present frame the original measures the ball's speed in space, for later frames over the ground (0x140A57650).
+
 Placeholders in this part (register, section 10): the opponent has no mind of his own; "who of his team goes for the ball" is the nearest one; nobody is the player whom the team's plan names to cover (its entry 58), who gives way less.
 
 **How often it matters.** 308 minutes of recorded open play hold 1,255 staggers and 145 falls, about 4.5 a minute. In at least a quarter of the staggers the nearest opponent staggers in the same moment.
@@ -95,7 +107,7 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 
 | Part | Where | Checked against the original |
 |---|---|---|
-| The choice of a movement | `tackle_choice.h` | 36,000 made-up pairs, 0 different within 0.02 mm (about 0.3 percent in the last digit) |
+| The choice of a movement | `tackle_choice.h` | 36,000 made-up pairs with a ball that stays level, 0 different within 0.02 mm (about 0.3 percent in the last digit). With balls that rise and fall about 10 percent differed: the speed of the ball counts over the ground only. Corrected on 28 December; 6,000 such pairs, 0 different |
 | What the foot gives the ball | `tackle_touch.h` | 12,000 made-up touches, 0 different |
 | The movement itself: way to the ball, touch or miss, how he comes out of it | `player_frame_tackle.h` | beside the original in running frames, one missed tackle of 58 frames: same clip, same steps, the miss in the same frame, at most 0.5 cm and 0.0 degrees apart |
 | The button: pressed twice within 12 frames | `player_frame.cpp` | read only |

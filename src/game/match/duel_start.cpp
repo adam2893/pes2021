@@ -45,7 +45,10 @@ class Start {
   const DuelBody &own, &other;
 
   const Vec3& ball(int32_t frames) const { return s.ball.point(frames).position; }
-  float ball_kmh(int32_t frame) const { return kmh_from(level({}, s.ball.step(frame ? frame + 1 : 0, s.rate)), s.rate); }
+  // Now (frame 0) in space, height included; later over the ground only. 0x140A57650
+  float ball_kmh(int32_t frame) const {
+    return kmh_from(frame ? level({}, s.ball.step(frame + 1, s.rate)) : math::length(s.ball.step(0, s.rate)), s.rate);
+  }
   float ball_heads() const { return math::direction_degrees(s.ball.step(1, s.rate)); }
   int32_t second() const { return static_cast<int32_t>(s.rate); }
   bool is_ahead() const;

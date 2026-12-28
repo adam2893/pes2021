@@ -97,7 +97,7 @@ class Search {
   int32_t frames(float of_60) const { return frames_of(of_60, s_.rate); }
   int32_t part_of_second(float share) const { return static_cast<int32_t>(static_cast<float>(static_cast<int32_t>(s_.rate)) * share); }
   const Vec3& ball_in(int32_t frames) const { return s_.ball.point(frames).position; }
-  float ball_kmh() const { return kmh_from(math::length(ball_in(2) - ball_in(1)), s_.rate); }
+  float ball_kmh() const { return kmh_from(level(ball_in(2), ball_in(1)), s_.rate); }  // over the ground; 0x140A57650
   float to_other() const { return direction(own_.place, other_.place); }
   float side_of(float way) const { return turn(own_.facing, way); }
   float skill() const { return math::ramp_up(static_cast<float>(s_.ball_winning), 40.0f, 99.0f); }

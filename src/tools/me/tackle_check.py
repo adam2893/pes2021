@@ -92,11 +92,11 @@ def tackle(library: str, exe: str, image: str, crt: str, count: str, seed: str, 
             m.call(EXPECTED, his, vector)
             expected = floats(vector, 3)
             given += struct.pack('<' + BODY, action, frame, touch, clip, gait, work, heading, number(WAY, his, share=0.69444442 / rate), number(SPEED, his), second, kick, *place, *step, *expected)
-        # the ball: at the opponent's feet or loose, on a straight way
+        # the ball: at the opponent's feet or loose, on a straight way, level, rising or falling
         go, size = math.radians(facing + r.uniform(-1, 1) * pick((30, 90, 180))), pick((0, 0.02, 0.06, 0.1, 0.25))
         at = [f32(v + r.uniform(-0.6, 0.6)) for v in (places[1] if r.random() < 0.7 else places[0])]
-        height = pick((0.11, 0.11, 0.5))
-        path = [(f32(at[0] + math.sin(go) * size * n), height, f32(at[2] + math.cos(go) * size * n)) for n in range(POINTS)]
+        height, rise = pick((0.11, 0.11, 0.5)), pick((0, 0, 0.05, 0.2, -0.05))
+        path = [(f32(at[0] + math.sin(go) * size * n), f32(max(0.11, height + rise * n)), f32(at[2] + math.cos(go) * size * n)) for n in range(POINTS)]
         for where, point in zip(points, path): put(where, '3f', *point)
         moves = r.random() < 0.9
         ball_way = f32(math.degrees(go) % 360)

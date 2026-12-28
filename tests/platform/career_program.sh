@@ -197,6 +197,16 @@ awk '/^> view frames=54$/ {f = 1; next} /^Abilities as/ {exit} f && /^  [A-Z]+ /
 sed -n 's/^  .*, speed \([0-9]*\), acceleration \([0-9]*\): \([0-9.]*\) m in 54 frames$/\1 \2 \3/p' "$W/view.out" |
   awk '{s = $1 + $2} NR == 1 || s > hi {hi = s; far = $3} NR == 1 || s < lo {lo = s; near = $3} END {exit !(NR == 11 && hi > lo && far > near)}' || { echo "the abilities do not reach the players"; fails=$((fails + 1)); }
 
+# Tactics: two sets of three formations with eleven places, six takers who belong to the squad; looking changes nothing.
+printf '%s\n' 'new 101 seed=5 seed2=6' check squad tactics 'tactics united' check 'exit sure=yes' > "$W/tactics.txt"
+play "$W/tactics.txt" "$W/tactics.out"; [ $? = 0 ] || { echo "the session with the tactics failed"; fails=$((fails + 1)); }
+awk '/^> tactics$/ {f = 1; next} /^> / {f = 0} f' "$W/tactics.out" > "$W/tactics.own"
+[ "$(grep -cE '^    formation [1-3]:( [A-Z]+ [0-9]+/[0-9]+,?){11}$' "$W/tactics.own")" = 6 ] || { echo "not six formations of eleven places: $W/tactics.own"; fails=$((fails + 1)); }
+[ "$(grep -cE '^    role [1-6]: ' "$W/tactics.own")" = 6 ] && not "$W/tactics.own" '^    role [1-6]: nobody'
+sed -n 's/^    role [1-6]: //p' "$W/tactics.own" | while read -r who; do awk '/^> squad$/ {f = 1; next} /^> / {f = 0} f' "$W/tactics.out" | grep -qF -- "$who" || echo "$who"; done > "$W/tactics.strangers"
+[ ! -s "$W/tactics.strangers" ] || { echo "a taker is not in the squad: $W/tactics.strangers"; fails=$((fails + 1)); }
+[ "$(grep -cE '^[0-9a-f]{16}$' "$W/tactics.out")" = 2 ] && [ "$(grep -E '^[0-9a-f]{16}$' "$W/tactics.out" | uniq | wc -l)" -eq 1 ] || { echo "looking at the tactics changed the career"; fails=$((fails + 1)); }
+
 # No command of the list is left out of these scripts.
 for c in $(sed -n '/^> help/,/^> status/s/^  \([a-z][a-z]*\) .*/\1/p' "$W/first.out"); do
   grep -qE "^$c( |$)" "$W"/*.txt || { echo "no script types \"$c\""; fails=$((fails + 1)); }

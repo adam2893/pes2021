@@ -27,14 +27,17 @@ int main() {
     const uint8_t t[] = {0x01, 'X', 0x00};
     CHECK((afp::lzss_decode(t, sizeof t) == Buf{'X'}));
   }
-  // BC1 4x4: endpoints red / blue (big-endian 565), index word little-endian 0xE4 e4 e4 e4 -> pixels 0,1,2,3 per row.
+  // Blocks are stored with the bytes of every 16-bit word exchanged (equal to the textures the original gives its
+  // graphics card, capture of 28 December 2026).
+  // BC1 4x4: endpoints red / blue; rows 0, 2 and 3 have the pixels 0,1,2,3, row 1 (stored first) only 0.
   {
-    const uint8_t b[8] = {0xF8, 0x00, 0x00, 0x1F, 0xE4, 0xE4, 0xE4, 0xE4};
+    const uint8_t b[8] = {0xF8, 0x00, 0x00, 0x1F, 0x00, 0xE4, 0xE4, 0xE4};
     Buf o = afp::bc1_to_rgba(b, 8, 4, 4);
     CHECK(o.size() == 64);
     const uint8_t want[4][4] = {{255, 0, 0, 255}, {0, 0, 255, 255}, {170, 0, 85, 255}, {85, 0, 170, 255}};
     for (int x = 0; x < 4; ++x) CHECK(std::memcmp(&o[4 * x], want[x], 4) == 0);
-    CHECK(std::memcmp(&o[4 * 4 * 3 + 4 * 2], want[2], 4) == 0);  // last row repeats
+    for (int x = 0; x < 4; ++x) CHECK(std::memcmp(&o[4 * (4 + x)], want[0], 4) == 0);
+    CHECK(std::memcmp(&o[4 * 4 * 3 + 4 * 2], want[2], 4) == 0);  // the last row is like the first
     bool threw = false;
     try { afp::bc1_to_rgba(b, 7, 4, 4); } catch (const afp::Error&) { threw = true; }
     CHECK(threw);
@@ -45,13 +48,12 @@ int main() {
     CHECK(std::memcmp(&p[8], mid, 4) == 0);
     CHECK(std::memcmp(&p[12], blk, 4) == 0);
   }
-  // BC3 4x4: alpha a0=255 a1=0 all index 1 (=a1 -> 0) except pixel 0 index 0; colour red.
+  // BC3 4x4: alpha a0=255 a1=0, pixel 1 has index 1 (= a1), the others 0; colour red.
   {
-    uint8_t b[16] = {255, 0, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00};  // 3-bit idx: px0=0, px1=7, px2=... see below
-    // bits = 0x38: px0 idx0, px1 idx 1 = a1 = 0.
+    uint8_t b[16] = {0, 255, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00};
     b[8] = 0xF8; b[9] = 0x00; b[10] = 0xF8; b[11] = 0x00; b[12] = b[13] = b[14] = b[15] = 0;
     Buf o = afp::bc3_to_rgba(b, 16, 4, 4);
-    CHECK(o[3] == 255 && o[7] == 0 && o[0] == 255 && o[1] == 0);
+    CHECK(o[3] == 255 && o[7] == 0 && o[11] == 255 && o[0] == 255 && o[1] == 0);
   }
   // Wrapper + container + package-magic rejection.
   {

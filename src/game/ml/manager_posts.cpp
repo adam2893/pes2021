@@ -120,7 +120,7 @@ void set_up_club(World& w, const MlTables& t, Team& club, uint32_t date, Xorshif
   create_setup_entries(w, t, status_dates, issues);
   std::vector<bool> icon;
   for (const auto& d : w.dev) icon.push_back(d.phase == 0x12);
-  w.squad_meter = creation_squad_meter(w, t, icon, club.pos);
+  w.squad_meter = creation_squad_meter(w, t, icon, club.tactics.positions());
 
   if (w.scout) {  // no scout is at work until he sends one
     *w.scout = {};

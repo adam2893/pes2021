@@ -44,7 +44,7 @@ Command parse_command(std::span<const uint8_t> pl) {
   if (c.has(5) && (c.has(4) || c.has(6) || c.has(17))) c.raw_word = be32(take(4));
   if (c.has(8)) { auto p = take(8); c.sx = bes32(p) / kQ10; c.sy = bes32(p + 4) / kQ10; }
   if (c.has(9)) { auto p = take(8); c.rb = bes32(p) / kQ10; c.rc = bes32(p + 4) / kQ10; }
-  if (c.has(10)) { auto p = take(8); c.x = bes32(p) / 10.0; c.y = bes32(p + 4) / 10.0; }
+  if (c.has(10)) { auto p = take(8); c.x = bes32(p) / 20.0; c.y = bes32(p + 4) / 20.0; }
   if (c.has(12)) { auto p = take(8); c.raw12[0] = be32(p); c.raw12[1] = be32(p + 4); }
   if (c.has(13)) std::memcpy(c.mul, take(4), 4);
   if (c.has(14)) std::memcpy(c.add, take(4), 4);
@@ -55,9 +55,11 @@ Command parse_command(std::span<const uint8_t> pl) {
 }
 
 void merge_modify(Command& s, const Command& m) {
-  if (m.has(8) || m.has(18)) { s.sx = m.sx; s.sy = m.sy; }
-  if (m.has(9) || m.has(19)) { s.rb = m.rb; s.rc = m.rc; }
-  if (m.has(10)) { s.x = m.x; s.y = m.y; }
+  // bit 2: transform present, absent terms go back to neutral: the last step of a movement to 0 or of a scaling to 1
+  // has the bit and no number (..., 1.15, 0.30, none).
+  if (m.has(2) || m.has(8) || m.has(18)) { s.sx = m.sx; s.sy = m.sy; }
+  if (m.has(2) || m.has(9) || m.has(19)) { s.rb = m.rb; s.rc = m.rc; }
+  if (m.has(2) || m.has(10)) { s.x = m.x; s.y = m.y; }
   // bit 3: colour transform present, absent terms reset to identity (probable). Without bit 3 keep the terms.
   if (m.has(3) || m.has(13)) std::memcpy(s.mul, m.mul, 4);
   if (m.has(3) || m.has(14)) std::memcpy(s.add, m.add, 4);
@@ -140,12 +142,12 @@ std::map<uint16_t, Placed> display_list(const Clip& c, uint32_t f) {
   return dl;
 }
 
-std::map<uint32_t, ShapeGeom> decode_shapes(const Package& pkg) {
+std::map<uint32_t, ShapeGeom> decode_shapes(const Package& pkg, const std::string& movie) {
   std::map<uint32_t, ShapeGeom> out;
+  const std::string prefix = movie + "_shape";
   for (const auto& s : pkg.shapes) {
-    const auto pos = s.name.rfind("_shape");
-    if (pos == std::string::npos) continue;
-    const uint32_t n = uint32_t(std::stoul(s.name.substr(pos + 6)));
+    if (s.name.rfind(prefix, 0) != 0) continue;
+    const uint32_t n = uint32_t(std::stoul(s.name.substr(prefix.size())));
     const auto b = pkg.span(s.offset, s.size);
     need(b.size(), 0, 0x34, "shape header");
     ShapeGeom g;

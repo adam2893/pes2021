@@ -55,6 +55,7 @@
 #include "team/development.h"
 #include "team/regen.h"
 #include "team/rating.h"
+#include "team/tactics.h"
 #include "team/weekly_roll.h"
 
 namespace pes::ml {
@@ -160,7 +161,7 @@ struct Team {
   int64_t cpu_budget = -1;          // transfer model's budget of a CPU club (transfer/club_money.h, ours; the game's CPU clubs have none); -1 = not set yet
   std::vector<uint32_t> roster;     // player indices, team order: the game's squad refs (team +0x14C, count +0x424 bits 16..22), whose order and
                                     // positions they keep (no null ref inside the count in seven dumps); squad_ref() forms the compact ref
-  std::array<uint8_t, 11> pos{};    // formation: raw position code per starting slot
+  pes::team::Tactics tactics;       // his coach's: formations, options and set-piece takers; positions() is the formation the career reads
   std::array<uint8_t, 40> slots{};  // formation: roster index per slot (first 11 start)
   uint8_t captain = 0xFF;           // formation +0x251: the captain's roster index (0xFF = none). Set by the team loader from PlayerAssignment
                                     // (career_squads.h file_captain), renumbered by a removal like the slots, re-picked by every lineup select

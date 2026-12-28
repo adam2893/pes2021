@@ -21,8 +21,10 @@ int main() {
     slots.push_back({1, 99, 0, 0, s, 1});                 // kind 1: ignored
     slots.push_back({2, uint32_t(20 + s), 0, 0, s, 0});  // block 1: ignored
   }
-  const auto pos = ml::formation_positions(tactics, slots);
-  CHECK(pos.size() == 1 && pos.count(7) && pos.at(7)[0] == 1 && pos.at(7)[10] == 11);
+  const auto loaded = ml::load_tactics(tactics, slots, {});
+  CHECK(loaded.size() == 1 && loaded.count(7));  // team 8's tactic has no formation rows
+  CHECK(loaded.at(7)[0].position(0, 0) == 1 && loaded.at(7)[0].position(0, 10) == 11 && loaded.at(7)[0].position(1, 0) == 99);
+  CHECK(loaded.at(7)[1].position(0, 0) == 20 && loaded.at(7)[2] == loaded.at(7)[0]);
 
   // a 12-player squad, every player able to play every position: with slots 0-9 kept, only slot 10 is picked and it is a player not kept
   match::SimTeam t;
@@ -181,7 +183,7 @@ int main() {
     for (int k = 0; k < size; ++k) w.dev[size_t(k)].f[size_t(kField[k % 11])] = 2;
     ml::Team t;
     for (int k = 0; k < size; ++k) t.roster.push_back(uint32_t(k));
-    for (int k = 0; k < 11; ++k) t.pos[size_t(k)] = uint8_t(k);
+    t.tactics.set_positions({0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10});
     t.slots.fill(0xFF);
     for (int k = 0; k < size; ++k) t.slots[size_t(k)] = uint8_t(k);
     CHECK(ml::remove_and_repair(w, t, 4, rt));
@@ -192,6 +194,44 @@ int main() {
     }
   }
   CHECK(!ml::remove_and_repair(ml::World{}, *std::make_unique<ml::Team>(), 1, rt));
+
+  {  // the set-piece takers: a holder in the eleven stays, role 2 never doubles role 1, else the best available one; a goalkeeper's slot counts 1
+    match::SimTeam team;
+    team.pos = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+    team.roster.resize(12);
+    team.roster[9].available = false;
+    std::array<int, 40> places;
+    places.fill(-1);
+    for (int k = 0; k < 12; ++k) places[size_t(k)] = k;
+    const auto score = [](int role, int k) { return k == 0 ? 99 : k == 9 ? 95 : role == 5 && k == 3 ? 90 : k == 7 ? 80 : k == 8 ? 79 : 50; };
+    CHECK((match::lineup_takers(team, places, {-1, -1, -1, -1, -1, -1}, score) == std::array<int, 6>{0, 7, 8, 7, 7, 3}));
+    CHECK((match::lineup_takers(team, places, {4, 5, 5, 11, 9, 6}, score) == std::array<int, 6>{4, 5, 7, 7, 9, 6}));  // 11 is on the bench; 9 stays though injured
+    for (auto& p : team.roster) p.available = false;
+    CHECK(match::lineup_takers(team, places, {-1, -1, -1, -1, -1, -1}, score)[3] == 0);  // nobody available: the first place
+  }
+  {  // a removal renumbers the takers with the slots; one that leaves keeps his number until the choice
+    ml::Team t;
+    t.slots.fill(0xFF);
+    for (int k = 0; k < 12; ++k) t.slots[size_t(k)] = uint8_t(k);
+    t.tactics.takers = {3, 4, 5, 11, 0xFF, 0};
+    ml::squad_detail::renumber_after_removal(t, 4);
+    CHECK((t.tactics.takers == std::array<uint8_t, 6>{3, 4, 4, 10, 0xFF, 0}));
+  }
+  {  // the score of a role: averaged terms, then the added ones; truncated and kept within 40 to 99
+    team::RatingTables terms;
+    terms.stat_terms = {{13, 1, false, 1.5f}, {13, 2, false, 0.5f}, {13, 3, true, 5.0f}, {22, 1, false, 9.0f}};
+    const auto value = [](int field) { return field == 1 ? 80 : field == 2 ? 71 : 1; };
+    CHECK(team::taker_score(0, value, terms) == 83);  // (120 + 35.5) / 2 + 5 + 0.5
+    CHECK(team::taker_score(1, value, terms) == 40);
+  }
+  {  // an option needs its positions in the second or third formation
+    team::TacticBlock b = team::first_block();
+    CHECK(team::option_allowed(b, 3) && team::option_allowed(b, 9) && team::option_allowed(b, 16) && team::option_allowed(b, 12));
+    for (size_t k = 0; k < 11; ++k) b.set_slot(1, k, 1, 0, 0), b.set_slot(2, k, 6, 0, 0);
+    CHECK(!team::option_allowed(b, 4) && !team::option_allowed(b, 9) && team::option_allowed(b, 16));
+    for (size_t k = 0; k < 5; ++k) b.set_slot(2, k, 1, 0, 0);
+    CHECK(!team::option_allowed(b, 16));
+  }
 
   // The in-season entry (ml::roster_remove on the World, MLTransfer_Player_RemoveFromTeam): the twin squad as World records, XI 0-10,
   // bench 11-21. Starter 3 leaves; his twin 14 is injured (days_out, player +0x148), so the slot takes another player, 14 is not taken
@@ -206,7 +246,7 @@ int main() {
     t.kind = 7;
     t.handle = 0x4000;
     for (int k = 0; k < 22; ++k) t.roster.push_back(uint32_t(k));
-    for (int k = 0; k < 11; ++k) t.pos[size_t(k)] = uint8_t(k);
+    t.tactics.set_positions({0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10});
     t.slots.fill(0xFF);
     for (int k = 0; k < 22; ++k) t.slots[size_t(k)] = uint8_t(k);
     w.teams.push_back(t);

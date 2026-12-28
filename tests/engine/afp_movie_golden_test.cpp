@@ -9,10 +9,12 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 #include <string>
 
 #include "formats/afp/afp.h"
 #include "formats/afp/movie.h"
+#include "formats/afp/script.h"
 #include "formats/cpk/cpk.h"
 
 int main() {
@@ -22,6 +24,8 @@ int main() {
   long cmds = 0, exact = 0, b1819 = 0, both = 0, only18 = 0, only19 = 0, size19 = 0, b9_18 = 0, errors = 0;
   long colour_no3 = 0, b21 = 0, movies = 0, root_eq = 0, shapes = 0, lists = 0, names = 0, names_ok = 0;
   long frames = 0, frames_ok = 0, root_frames = 0, root_ok = 0, root_labels = 0, root_labels_ok = 0, clip_labels = 0, clip_labels_ok = 0, at0 = 0;
+  long settings = 0, attributes = 0, settings_placed = 0, classes = 0, masks = 0, masks_ok = 0, shown = 0, package_shapes = 0, shapes_free = 0;
+  std::map<std::string, long> builtin;
   auto owned = [](const afp::Clip& c, long& n, long& ok) {   // frame word == 16 x tags the frame owns (definitions included at the root)
     for (size_t g = 0; g < c.frames.size(); ++g) {
       const size_t lo = c.frames[g].first_child, hi = g + 1 < c.frames.size() ? c.frames[g + 1].first_child : c.children.size();
@@ -38,10 +42,31 @@ int main() {
       for (const auto& ce : afp::parse_container(un)) {
         if (ce.size < 4 || std::memcmp(&un[ce.offset], "TXP2", 4) != 0) continue;
         afp::Package pk(std::vector<uint8_t>(un.begin() + ce.offset, un.begin() + ce.offset + ce.size));
-        shapes += long(afp::decode_shapes(pk).size());
+        package_shapes += long(pk.shapes.size());
         for (const auto& m : pk.movies) {
           ++movies;
           const auto t = afp::load_timeline(pk, m);
+          const auto own = afp::decode_shapes(pk, m.name);
+          shapes += long(own.size());
+          for (const auto& [id, g] : own) shapes_free += !t.clips.count(uint16_t(id)) && !t.char_names.count(uint16_t(id));
+          // Component settings: each named child they talk about is placed in the clip that has the class.
+          const auto sc = afp::load_script(pk, m);
+          classes += long(sc.classes.size());
+          for (const auto& [cls, kids] : sc.children)
+            for (const auto& [kid, set] : kids) {
+              ++settings; attributes += long(set.size());
+              bool placed = false;
+              auto look = [&](const afp::Clip& c) {
+                for (const auto& ch : c.children)
+                  if (ch.tag == 0x7f) { const auto cmd = afp::parse_command(ch.payload); if (cmd.place() && cmd.has(5) && t.name_at(cmd.name_off) == kid) placed = true; }
+              };
+              bool known = false;
+              for (const auto& [id, n] : sc.classes) if (n == cls) { known = true; if (!id) look(t.root_clip); else if (t.clips.count(id)) look(t.clips.at(id)); }
+              if (!known) look(t.root_clip);
+              settings_placed += placed;
+              if (!placed && kid[0] != '#' && shown++ < 5) std::printf("%s: %s.%s has settings and no placement\n", m.name.c_str(), cls.c_str(), kid.c_str());
+              if (kid[0] == '#') ++builtin[kid];
+            }
           uint16_t maxb = 0;
           for (const auto& r : t.root) maxb = std::max(maxb, r.end);
           root_eq += t.root_frames == maxb;
@@ -65,6 +90,7 @@ int main() {
                 if (s18 && cmd.has(9)) ++b9_18;
                 colour_no3 += (cmd.has(13) || cmd.has(14)) && !cmd.has(3);
                 b21 += cmd.layout_rect();
+                if (cmd.mask_until()) { ++masks; masks_ok += cmd.mask_until() > cmd.depth; }
               } catch (const std::exception& ex) { if (errors++ < 5) std::printf("%s: %s\n", p.c_str(), ex.what()); }
             }
             for (uint32_t f = 0; f < c.frames.size(); ++f) { afp::display_list(c, f); ++lists; }
@@ -76,14 +102,19 @@ int main() {
   std::printf("movies %ld root_frames==max root B %ld; commands %ld exact %ld errors %ld\n", movies, root_eq, cmds, exact, errors);
   std::printf("b18/b19 %ld (both %ld, b18 only %ld, b19 only %ld, size+b19 %ld, b9+b18 %ld); colour w/o bit3 %ld; bit21 %ld\n",
               b1819, both, only18, only19, size19, b9_18, colour_no3, b21);
-  std::printf("display lists %ld; shapes %ld; 0x83 names %ld resolved %ld\n", lists, shapes, names, names_ok);
+  std::printf("display lists %ld; shapes %ld of %ld with a number of their own %ld; 0x83 names %ld resolved %ld\n", lists, shapes, package_shapes, shapes_free, names, names_ok);
   std::printf("frame word == 16 x owned tags: clips %ld of %ld, root %ld of %ld\n", frames_ok, frames, root_ok, root_frames);
   std::printf("labels resolved: clips %ld of %ld, root %ld of %ld; at frame 0: %ld\n", clip_labels_ok, clip_labels, root_labels_ok, root_labels, at0);
+  std::printf("settings %ld (attributes %ld, child placed %ld); classes %ld; masks %ld with a later last depth %ld\n", settings, attributes, settings_placed, classes, masks, masks_ok);
+  for (const auto& [k, n] : builtin) std::printf(" unnamed built-in %s x%ld", k.c_str(), n);
+  std::printf("\n");
   const bool ok = errors == 0 && cmds == 262898 && exact == cmds && b1819 == 57510 && both == 37224 && only18 == 11110 &&
                   only19 == 9176 && size19 == 8681 && b9_18 == 524 && movies == 805 && root_eq == 800 && b21 == 1935 &&
                   names == 2740 && names_ok == 2740 && colour_no3 == 0 && frames == 113029 && frames_ok == frames &&
                   root_frames == 6525 && root_ok == root_frames && clip_labels == 7296 && clip_labels_ok == clip_labels &&
-                  root_labels == 490 && root_labels_ok == root_labels && at0 == 9;
+                  root_labels == 490 && root_labels_ok == root_labels && at0 == 9 &&
+                  settings == 5382 && attributes == 64443 && settings_placed == 5333 && shown == 0 && masks == 45 && masks_ok == masks &&
+                  shapes == package_shapes && shapes_free == shapes;
   std::printf("afp movie golden: %s\n", ok ? "ok" : "FAILED");
   return ok ? 0 : 1;
 }

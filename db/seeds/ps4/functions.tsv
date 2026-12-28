@@ -221,3 +221,6 @@
 0x2d30460	ScenarioJudge_Other_23_Test	probable	0x142192930	probable	guess	2026-12-24: judge of scene 204 in the PS4 task table (24-byte rows) and in the Windows type information; same id order for all 205
 0x133fc70	EventSpecialTitleListener_DayStep	probable	0x140fc6cb0	probable	probable	2026-12-24: same events, order and slots as the Windows day step; its inlined test for publishing UEFA (all three decided places hold a player) stands for the Windows call that is not read
 0x13403f0	EventSpecialTitleListener_Construct	probable	0x140fc69f0	probable	probable	2026-12-24: five sets, three places, factor 0.9, class table 0x48EA260 for UEFA
+0x1158f80	UIFooter_Layout	probable	0x140e35750	probable	probable	2026-12-28: part "size", picture width + 6, label width + 12, at most seven hints, as in the Windows function
+0x113b250	UIText_ReadSettings	probable	0x140e494f0	probable	probable	2026-12-28: same names of settings in the same order; a scroll kind other than 0 sets WidthOver to 1
+0x112f170	UIHeadline_ReadSettings	probable	0x140e54430	probable	probable	2026-12-28: same names of settings (m_type, m_emblemType, m_mainTextName, ...) in the same order

@@ -1,0 +1,6 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x1414f89b0	reimplemented	exact	src/platform/pc/exe_tables.cpp read_tactic_options (the rows, read from the user's executable) and src/game/ml/career_formations.cpp load_tactics	S1E-4: 659 of 659 teams of probe 52, all bytes of both blocks except the three of each option the game never sets
+0x1414f6ae0	reimplemented	exact	src/game/team/tactics.cpp option_allowed	S1E-4: 1,318 of 1,318 captured blocks; whole body read
+0x1414c6410	reimplemented	exact	src/game/team/tactics.cpp first_block	S1E-4: 140 of 140 captured records of the manager as national coach; the unset bytes are 0
+0x141500d30	reimplemented	exact	src/game/match/match_day.cpp lineup_takers, called by src/game/ml/career_formations.cpp finalise_lineup	S1E-4: whole body read; compared with probe 52's teams in career_formations_test
+0x141504360	reimplemented	exact	src/game/ml/career_formations.cpp load_third_taker, called by src/platform/pc/construct_world.cpp for every team's file squad	S1E-4: 555 of 555 clubs of probe 52; the availability of a player is not asked, as in the original

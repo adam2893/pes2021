@@ -1,0 +1,63 @@
+// One menu screen: a layout of the game, what the game puts into it, and what that draws at a moment.
+//
+// The layout names its parts (main/window/page/choice_0/item); a part whose class is a menu component is filled from
+// the shared layouts: uirText with a text, uirPlate... with a nine-slice plate stretched to the part's size,
+// uirHeadline with the headline, and a part with the setting SwfName with the movie of that name. Everything else about
+// a screen (which text, which picture, what has the focus) is the caller's and goes into part().
+// Rules and their evidence: FINDINGS 2026-12-28 (interface).
+//
+// Placement: x' = sx*u + rc*v + x, y' = rb*u + sy*v + y, inner transform first. Colour: c*mul + add, inner first,
+// the result cut to n/127 as in the original's draws.
+// Time: every clip has its own clock from its birth. A clip with labels plays the segment of the label it was given and
+// stays on its last frame; without one it stays in the segment at frame 0. A clip without labels repeats.
+#pragma once
+#include <map>
+#include <optional>
+#include <string>
+#include <utility>
+
+#include "ui/draw_list.h"
+#include "ui/library.h"
+
+namespace pes::ui {
+
+struct Part {
+  std::optional<std::string> text;
+  std::optional<int> text_colour;       // palette id, instead of the layout's
+  int font = 0;                         // font number, instead of the layout's (0 = the layout's)
+  std::string movie;                    // a layout drawn in the part's place
+  std::string picture;                  // a named plate stretched over the part
+  std::string label;                    // what the part (or the movie in it) plays, from frame `since` on
+  uint32_t since = 0;
+  std::pair<float, float> move{0, 0};   // added to the layout's position
+  float alpha = 1;
+  bool visible = true;
+};
+
+struct Box { float x0 = 0, y0 = 0, x1 = 0, y1 = 0; };
+
+struct SceneReport {
+  std::vector<std::string> unresolved;   // parts whose movie, plate or picture no opened package has
+  std::vector<std::string> too_wide;     // texts that do not fit (see ui/text.h)
+  int missing_letters = 0;
+};
+
+class Scene {
+ public:
+  Scene(Library& library, std::string movie);   // throws std::runtime_error if no opened package has the movie
+  // The caller's say over a part, by its path of names from the movie's root. Unknown paths have no effect.
+  Part& part(const std::string& path) { return parts_[path]; }
+  DrawList draw(uint32_t frame, SceneReport* report = nullptr) const;
+  // Where the named parts lie at a frame (100 x 100 units of the part), by path.
+  std::map<std::string, Box> boxes(uint32_t frame) const;
+
+ private:
+  Library& library_;
+  std::string movie_;
+  std::map<std::string, Part> parts_;
+};
+
+// The frame a clip shows `age` frames after it started `label` ("" or a label it does not have = the segment at frame 0).
+uint32_t segment_frame(const afp::Clip& c, uint32_t age, const std::string& label);
+
+}  // namespace pes::ui

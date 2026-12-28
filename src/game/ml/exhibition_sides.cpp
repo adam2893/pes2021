@@ -57,8 +57,9 @@ void pick_old_boys(World& w, const MlTables& t, Team& team) {
   for (size_t k = 0; k < others.size() && squad.size() < kSquad; ++k) squad.push_back(others[k]);
   pes::competition::msvc_sort(squad, higher);
 
-  std::vector<int> places(team.pos.begin(), team.pos.begin() + kEleven);
-  places.insert(places.end(), team.pos.begin(), team.pos.begin() + kEleven);
+  const auto formation = team.tactics.positions();
+  std::vector<int> places(formation.begin(), formation.end());
+  places.insert(places.end(), formation.begin(), formation.end());
   places.push_back(0);
   std::vector<int64_t> taken(kSquad, -1);
   const auto take = [&](size_t place, std::vector<Candidate>::iterator it) { taken[place] = it->player, squad.erase(it); };
@@ -93,10 +94,11 @@ bool pick_world_selection(World& w, const DevelopmentTables& t, Team& team) {
   size_t forwards = 0;
   for (size_t k = 0; k < kEleven && k < left.size(); ++k) forwards += of[left[k].player][0] == 9 || of[left[k].player][0] == 10 || of[left[k].player][0] == 12;
   const bool known = forwards >= 3;
-  static constexpr uint8_t kFormation[kEleven] = {0, 1, 1, 3, 2, 4, 8, 8, 10, 9, 12};  // captured (probes 40, 42, 47)
-  if (known) std::copy(std::begin(kFormation), std::end(kFormation), team.pos.begin());
+  static constexpr std::array<uint8_t, kEleven> kFormation = {0, 1, 1, 3, 2, 4, 8, 8, 10, 9, 12};  // captured (probes 40, 42, 47)
+  if (known) team.tactics.set_positions(kFormation);
 
-  std::vector<int> places(team.pos.begin(), team.pos.begin() + kEleven), again;
+  const auto formation = team.tactics.positions();
+  std::vector<int> places(formation.begin(), formation.end()), again;
   for (int p = 0; p < kPositions; ++p)
     if (!holds(places, p)) again.push_back(p);
   std::vector<int> once;

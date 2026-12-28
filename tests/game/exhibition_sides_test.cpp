@@ -57,7 +57,7 @@ int main() {
     for (size_t k = 0; k < team.roster.size() && k < ref.roster.size(); ++k) same += team.roster[k] == ref.roster[k];
     std::printf("%s team %u: %zu of %zu players at their place%s\n", file, id, same, ref.roster.size(), team.slots == ref.slots ? ", line-up equal" : "");
     expect(ref.roster.size() == 23 && team.roster == ref.roster, std::string(file) + ": squad");
-    expect(team.pos == ref.pos, std::string(file) + ": positions");
+    expect(team.tactics.positions() == ref.tactics.positions(), std::string(file) + ": positions");
     if (at_pick) expect(team.slots == ref.slots && team.captain == ref.captain, std::string(file) + ": line-up");
   }
 

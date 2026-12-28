@@ -54,6 +54,33 @@ std::vector<pes::competition::RivalPair> read_rival_pairs(const std::string& exe
   return p;
 }
 
+std::map<uint32_t, std::array<uint8_t, 4>> read_tactic_options(const std::string& exe) {
+  constexpr size_t kRows = 459;
+  static constexpr struct { uint64_t va; size_t stores; } kRuns[] = {{0x1414F89DC, 890}, {0x1414FABCF, 2}, {0x1414FABE8, 26}};  // between them: other code
+  std::vector<uint32_t> values;
+  for (const auto& run : kRuns) {
+    const std::string code = pe_read(exe, run.va, run.stores * 10);  // the longest form
+    size_t at = 0;
+    for (size_t i = 0; i < run.stores && at + 10 <= code.size(); ++i) {
+      if (uint8_t(code[at]) != 0xC7) return {};
+      size_t length = 0;  // mov dword [rsp + disp8], [rbp + disp8] or [rbp + disp32], imm32
+      switch (uint8_t(code[at + 1])) {
+        case 0x44: length = 8; break;
+        case 0x45: length = 7; break;
+        case 0x85: length = 10; break;
+        default: return {};
+      }
+      values.push_back(pe_u32(code, at + length - 4));
+      at += length;
+    }
+  }
+  if (values.size() != 2 * kRows) return {};
+  std::map<uint32_t, std::array<uint8_t, 4>> out;
+  for (size_t i = 0; i < values.size(); i += 2)
+    out[values[i]] = {uint8_t(values[i + 1]), uint8_t(values[i + 1] >> 8), uint8_t(values[i + 1] >> 16), uint8_t(values[i + 1] >> 24)};
+  return out;
+}
+
 pes::team::RatingTables read_rating_tables(const std::string& exe) {
   auto ints = [&](uint64_t va, size_t n) {
     std::vector<int32_t> v;
@@ -71,6 +98,8 @@ pes::team::RatingTables read_rating_tables(const std::string& exe) {
   t.bonus_nopos = ints(0x142B48058, 13);
   t.slots22 = ints(0x142B480D0, 22);
   t.table = ints(0x142B48130, 100);
+  const auto stats = ints(0x14297FB80, 59 * 4);
+  for (size_t i = 0; i + 4 <= stats.size(); i += 4) t.stat_terms.push_back({stats[i], stats[i + 1], (stats[i + 2] & 0xFF) == 1, std::bit_cast<float>(stats[i + 3])});
   return t;
 }
 

@@ -8,6 +8,7 @@ pes_test(afp_golden tests/engine/afp_golden_test.cpp LIBS pes_engine DATA TIMEOU
 pes_test(afp_movie_golden tests/engine/afp_movie_golden_test.cpp LIBS pes_engine DATA TIMEOUT 600)
 pes_test(ui_unit tests/engine/ui_unit_test.cpp LIBS pes_engine)
 pes_test(ui_render_golden tests/engine/ui_render_golden_test.cpp LIBS pes_engine DATA TIMEOUT 600)
+pes_command_test(ui_screens_golden DATA TIMEOUT 600 COMMAND ${PYTHON} -I ${CMAKE_SOURCE_DIR}/tests/engine/ui_screens_golden.py $<TARGET_FILE:ui_screen>)
 pes_test(wfnt_unit tests/engine/wfnt_unit_test.cpp LIBS pes_engine)
 pes_test(strtab_unit tests/engine/strtab_unit_test.cpp LIBS pes_engine)
 pes_test(wfnt_golden tests/engine/wfnt_golden_test.cpp LIBS pes_engine DATA TIMEOUT 600)

@@ -27,6 +27,7 @@
 #include <cstdint>
 #include <map>
 #include <set>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -36,12 +37,17 @@
 
 namespace pes::ml {
 
-// Team.bin id -> Team::pos (kind 0, block 0 of its tactics). A team without tactics rows is absent. With several block 0 tactics the
-// last row wins, as the loader's sequential writes (the vanilla files hold one per block).
-std::map<uint32_t, std::array<uint8_t, 11>> formation_positions(const std::vector<pesdb::Tactic>& tactics, const std::vector<pesdb::TacticSlot>& slots);
+using pes::team::TacticBlocks;
+// The four option codes of a team, from the table inside the exe's code (platform read_tactic_options).
+using TacticOptions = std::map<uint32_t, std::array<uint8_t, 4>>;
+
+// Team.bin id -> the tactics blocks the load gives its coach: Pesdb_LoadTeams 0x1414F5120 (formations, flags and sliders of blocks 0 and 1, block 2 a copy
+// of 0), then 0x1414F89B0 (the options a block's formations allow). A team without tactics rows is absent; a later row of the same block wins.
+std::map<uint32_t, TacticBlocks> load_tactics(const std::vector<pesdb::Tactic>& tactics, const std::vector<pesdb::TacticSlot>& slots, const TacticOptions& options);
 
 struct FormationInput {
-  std::map<uint32_t, std::array<uint8_t, 11>> positions;   // formation_positions
+  std::map<uint32_t, TacticBlocks> tactics;                // load_tactics
+  std::map<uint32_t, std::array<uint8_t, 6>> file_takers;  // Team.bin id -> the load's set-piece takers (index of the row in the file's squad)
   std::map<uint32_t, std::vector<uint32_t>> file_rosters;  // Team.bin id -> player ids in PlayerAssignment squad order (the load's squads)
   std::map<uint32_t, uint32_t> file_captains;              // Team.bin id -> player id of the load's captain (CareerClub::captain)
   // Team.bin id -> the load's captain byte where the squad was replaced after the load (the Original Lineup user club: the byte is the
@@ -53,7 +59,7 @@ struct FormationInput {
   // calendar type, career_contracts.h).
   bool user_league_august_start = true;
   // Master League Original Lineup: MLSetup_Run runs Team_AutoSelectLineup on the user team (mode 3, Lineup_Context_Init's cap 0x17) after
-  // the loan loader and before BuildRankings, with its tactic's six role bytes cleared (not modelled)
+  // the loan loader and before BuildRankings, with its tactic's six role bytes cleared
   bool user_rebuild_at_load = false;
   pes::team::RatingTables rating;
 };
@@ -76,6 +82,19 @@ uint8_t load_captain(const Team& t, const std::vector<Player>& players, const st
 // all-0xFF slots and no captain.
 FormationReport build_creation_formations(World& w, const FormationInput& in);
 
+// Completes a career saved before version 40, which held only the positions of the first formation. A computer's coach never changes his tactics, so he has
+// those of the team the files give him (exact). The manager's, whose first club such a save does not name, are chosen by rule: the tactics of his club
+// if its positions are the saved ones, else of the first team in the files' order with them, else the first block with the saved positions; as national
+// coach, whose record no file fills, the first block comes first. Takers: chosen anew from the eleven, as for a team without any.
+// Records that have their tactics stay as they are. Returns one note per rule applied, for the report of the load.
+std::vector<std::string> complete_tactics(World& w, const std::map<uint32_t, TacticBlocks>& of_team, const std::map<uint32_t, uint32_t>& team_of_coach_id,
+                                          const pes::team::RatingTables& rating);
+// The load's last word on role 2 (0x141504360, for every team after Pesdb_LoadTeams): the file has no flag of its own for it, so of the first eleven rows,
+// without the holders of roles 0 and 1, the player with the highest score takes it (the first maximum; a goalkeeper by his own position counts 1).
+// `roster`: record index per row of the file's squad, one past the end for a row without a player record.
+uint8_t load_third_taker(const World& w, const std::vector<uint32_t>& roster, const std::array<uint8_t, 6>& takers, const pes::team::RatingTables& rating);
+// What every line-up selection ends with (Lineup_FinaliseA and Lineup_FinaliseB): the captain and the set-piece takers for the slots of `t`. `sim`: sim_team(w, t).
+void finalise_lineup(const World& w, Team& t, const pes::match::SimTeam& sim, const pes::team::RatingTables& rating);
 // Team_AutoSelectLineup in context mode `mode` on `t` (all 40 slots, match::auto_lineup_slots with context cap `cap`), then Lineup_FinaliseA from its
 // current captain (match::lineup_captain). An empty roster is left as it is.
 void rebuild_team_lineup(const World& w, Team& t, const pes::team::RatingTables& rating, int cap, int mode = pes::match::kLineupRebuild);

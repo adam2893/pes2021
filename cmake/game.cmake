@@ -198,6 +198,7 @@ add_library(pes_game STATIC
   src/game/team/development.cpp
   src/game/team/ml_squads.cpp
   src/game/team/rating.cpp
+  src/game/team/tactics.cpp
   src/game/team/regen.cpp
   src/game/team/weekly_roll.cpp
   src/game/team/youth_intake.cpp

@@ -429,6 +429,23 @@ int lineup_captain(const SimTeam& team, const std::array<int, 40>& slots, int ca
   return best < 0 || size_t(best) >= team.roster.size() ? -1 : best;
 }
 
+std::array<int, 6> lineup_takers(const SimTeam& team, const std::array<int, 40>& slots, std::array<int, 6> takers, const std::function<int(int, int)>& score) {
+  for (int role = 0; role < 6; ++role) {
+    int& taker = takers[size_t(role)];
+    const bool starts = taker >= 0 && std::find(slots.begin(), slots.begin() + 11, taker) != slots.begin() + 11;
+    if (starts && (role != 2 || taker != takers[1])) continue;
+    int best = slots[0], top = 0;
+    for (size_t k = 0; k < 11; ++k) {
+      const int x = slots[k];
+      if (x < 0 || size_t(x) >= team.roster.size() || !team.roster[size_t(x)].available || (role == 2 && x == takers[1])) continue;
+      const int value = team.pos[k] == 0 && role != 0 ? 1 : score(role, x);
+      if (value > top) best = x, top = value;
+    }
+    taker = best;
+  }
+  return takers;
+}
+
 std::array<int, 40> auto_lineup_slots(const SimTeam& team, const RatingTables& t, int cap, int mode) {
   std::array<int, 11> none;
   none.fill(-1);

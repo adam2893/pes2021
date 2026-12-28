@@ -8,6 +8,7 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <vector>
 
 #include "competition/league_order.h"
@@ -77,6 +78,11 @@ std::array<int, 40> repair_lineup_slots(const SimTeam& team, const pes::team::Ra
 // player with the highest captain_score takes it (the first maximum in slot order), and with no available XI player the first XI entry.
 // Returns the roster index, or -1 when that first entry is empty.
 int lineup_captain(const SimTeam& team, const std::array<int, 40>& slots, int captain);
+
+// Lineup_FinaliseB (0x141500D30), the step after it: a set-piece taker in the XI stays, also when he is not available, but role 2 is chosen anew when it
+// has the player of role 1. Otherwise the available XI player with the highest score takes the role (the first maximum; for roles 1 to 5 a goalkeeper's
+// slot counts 1), and with no available one the first XI entry. Roster indices, -1 = none. `score(role, roster index)`: team::taker_score.
+std::array<int, 6> lineup_takers(const SimTeam& team, const std::array<int, 40>& slots, std::array<int, 6> takers, const std::function<int(int, int)>& score);
 
 // The two mode-dependent steps of the lineup search, for unit tests: the candidate list order of one position (Lineup_ScoreCandidates
 // and its sort) and Lineup_VariantBetter (true when `b` replaces the best so far, `a`).

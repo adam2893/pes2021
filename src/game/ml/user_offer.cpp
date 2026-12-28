@@ -163,7 +163,7 @@ int offer_value_bonus(const World& w, const MlTables& t, uint32_t player, uint32
   int b = 0;
   if (team != kNoTeam) {
     const Team* tm = w.team_of(team);
-    const float imp = tm ? team_importance(w, t.development, player, *tm, tm->pos) : 5.0f;  // 5.0 for an invalid team (Player_TeamImportance)
+    const float imp = tm ? team_importance(w, t.development, player, *tm, tm->tactics.positions()) : 5.0f;  // 5.0 for an invalid team (Player_TeamImportance)
     b = 35 - int(float(int(imp)) * 15.0f);
   }
   int s = 50;
@@ -173,7 +173,7 @@ int offer_value_bonus(const World& w, const MlTables& t, uint32_t player, uint32
     } else if (const Team* u = detail::manager_team(w)) {
       std::vector<bool> icon(w.players.size());
       for (size_t i = 0; i < icon.size() && i < w.dev.size(); ++i) icon[i] = w.dev[i].phase == 0x12;
-      s = meter_value(w, t, icon, player, *u, u->pos);  // MLSquadMeter_Value(player, kind-3 team)
+      s = meter_value(w, t, icon, player, *u, u->tactics.positions());  // MLSquadMeter_Value(player, kind-3 team)
     }
   }
   const int r = a + b - 4 * s / 10 + c + 20;

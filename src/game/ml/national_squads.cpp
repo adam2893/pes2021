@@ -56,7 +56,7 @@ void pick_squad(World& w, const pes::team::RatingTables& t, Team& team, National
     if (state != 5 && state != 6 && int(w.players[i].f144) == team.country) cand.push_back(i);
   }
   std::array<int, kSquad> pos{};
-  for (size_t k = 0; k < 11; ++k) pos[k] = pos[11 + k] = team.pos[k];
+  for (size_t k = 0; k < 11; ++k) pos[k] = pos[11 + k] = team.tactics.blocks[0].position(0, k);
   pos[22] = 0;
   std::array<uint32_t, kSquad> ref;
   ref.fill(kNone);
@@ -75,6 +75,7 @@ void pick_squad(World& w, const pes::team::RatingTables& t, Team& team, National
     }
   // Team_AutoSelectLineup mode 3 (cap 0x17), then Lineup_FinaliseA
   team.slots.fill(squad_detail::kEmpty);
+  team.tactics.takers.fill(pes::team::kNoTaker);
   if (team.roster.empty()) { team.captain = squad_detail::kEmpty; return; }
   rebuild_team_lineup(w, team, t, 0x17);
 }

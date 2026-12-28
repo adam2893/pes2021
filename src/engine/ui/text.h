@@ -1,25 +1,59 @@
-// WFNT text blitter: UTF-8 string -> glyph alpha coverage composited into a caller RGBA8 buffer.
-// Glyph metrics from private-reference/ui/night2_2026-11-28/report.md section 3 (confirmed): the glyph's top-left is
-// (pen + bearing_x, baseline - bearing_y), the pen advances by `advance`. No kerning (none found in the format).
+// Text of the menus: which font and colour a layout's number means, and where each letter stands.
+// Rules read from the program and fitted to captures of the original (2026-12-28, FINDINGS):
+//   letter box = (bearing_x - m, -(bearing_y + m), w + 2m, h + 2m) x scale from the pen on the baseline, m = the empty
+//   margin around the letter; the pen moves by advance x scale; first baseline = top + baseline x scale; next line + pitch x
+//   scale; the letter box's top and bottom are rounded to whole pixels, left and right are not; a word is measured
+//   with the space after it; the width to fill is one font unit less than the box, and a centred line is centred in it
+//   in whole units.
+// shortcut: a text wider than its box is not squeezed or scrolled (the original does one of the two for WidthOver 0 and
+// 2); layout_text reports it, so no caller takes the result as the original's. Upgrade when a screen needs it (UI-2).
 #pragma once
 #include <cstdint>
+#include <functional>
+#include <optional>
+#include <string>
 #include <string_view>
+#include <vector>
 
 #include "formats/wfnt/wfnt.h"
 
 namespace pes::ui {
 
-struct TextRun {
-  int width = 0;     // pen advance in pixels
-  int missing = 0;   // code points with no glyph (skipped, no advance)
+struct FontInfo {
+  const char* file;   // name inside the font package, without the language ending
+  int fallback;       // font asked for letters this one does not have, -1 = none
+  int baseline, pitch;
 };
+constexpr int kDefaultFont = 12;              // layout number 0 means the language's default font
+const FontInfo* font_info(int number);        // nullptr for a number the original does not have
 
-// Decodes UTF-8 (invalid bytes count as missing). dst: w*h*4 bytes, straight-alpha RGBA, row-major.
-// colour: 0xRRGGBBAA. Source-over compositing; pixels outside the buffer are clipped.
-TextRun draw_text(const wfnt::Font& font, std::string_view utf8, int x, int baseline, uint32_t colour,
-                  uint8_t* dst, int w, int h);
+struct Colour { uint8_t r = 0, g = 0, b = 0, a = 255; };
+Colour palette(int id);                       // the original's list of interface colours; white if out of range
+int font_colour_id(int layout_value);         // FontColor of a layout -> palette id
+constexpr int kFocusedText = 74;              // palette id of the text of a focused choice
 
-// Pen advance of the string without drawing.
-TextRun measure_text(const wfnt::Font& font, std::string_view utf8);
+// The box of a letter: its picture and the margin on both sides. With the wide margin the width is even (seen on every
+// such letter of the captures; the code that rounds has not been read).
+inline int letter_width(const wfnt::Glyph& g, int margin) { const int w = g.w + 2 * margin; return margin == 2 ? w + (w & 1) : w; }
+
+struct PlacedGlyph { const wfnt::Glyph* glyph; int font; float x, y0, y1, width; std::optional<Colour> colour; };   // x, y0 = the letter box's corner
+
+struct TextStyle {
+  int font = kDefaultFont;
+  float scale = 1;
+  int align = 0;        // 0 left, 1 centre, 2 right
+  bool wrap = false;
+  int pitch = 0;        // units from line to line, 0 = the font's; the layouts' FontPitch 1 = 42
+  int margin = 1;       // empty pixels around a letter's picture: 1, or 2 for the layouts' Decoration 2
+};
+struct TextLayout {
+  std::vector<PlacedGlyph> glyphs;   // also the blank ones the fonts have a picture for, as the original draws them
+  std::vector<float> line_width;     // stage pixels
+  int missing = 0;                   // code points no font of the chain has
+  bool too_wide = false;             // a line does not fit its box (see the shortcut above)
+};
+using FontSource = std::function<const wfnt::Font*(int number)>;   // nullptr = not available
+// Lays out UTF-8 text in a box whose top left is (x, y); width <= 0 = no limit. '\n' starts a new line.
+TextLayout layout_text(std::string_view utf8, float x, float y, float width, const TextStyle& style, const FontSource& fonts);
 
 }  // namespace pes::ui

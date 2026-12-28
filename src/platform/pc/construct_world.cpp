@@ -175,21 +175,25 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   // 3b. K4: Competition_MLSetup_BuildRankings' first step, MLSetup_PickNationalSquads (ml/national_squads.h), on the players as loaded
   //     (before the calendar, SetFame, the phase pass and the remap), then Competition_Ranking_Build's national loop over the picked squads.
   const auto rating = read_rating_tables(exe);
-  const auto positions = career_formation_positions(vfs);
+  const auto tactics = career_tactics(vfs, exe);
+  if (!tactics.empty() && read_tactic_options(exe).empty()) c.issues.push_back("the options of the coaches' tactics were not found in the executable");
+  auto assign = career_assignments(vfs);
   if (rating.complete()) {
-    const auto assign = career_assignments(vfs);
+    std::map<uint32_t, uint32_t> record;
+    for (size_t i = 0; i < w.players.size(); ++i) record.emplace(w.players[i].id30, uint32_t(i));
+    for (auto& [team, squad] : assign) {
+      std::vector<uint32_t> rows;
+      for (uint32_t id : squad.roster) { const auto r = record.find(id); rows.push_back(r != record.end() ? r->second : uint32_t(w.players.size())); }
+      squad.takers[2] = pes::ml::load_third_taker(w, rows, squad.takers, rating);
+    }
     // the load's captain (formation +0x251, Pesdb_LoadTeams): the flagged row's position in the team's PlayerAssignment rows in squad order,
     // counting every row (also rows whose player has no record in the career; probe 57: 102 of 102 captains with it, 86 when those are skipped)
     std::map<uint32_t, uint8_t> load_captains;
     for (pes::ml::Team& t : w.teams) {
       if (!t.national) continue;
-      if (const auto p = positions.find(view::team_id(t.handle)); p != positions.end()) t.pos = p->second;
+      if (const auto p = tactics.find(view::team_id(t.handle)); p != tactics.end()) t.tactics.blocks = p->second;
       else c.issues.push_back("national team " + std::to_string(view::team_id(t.handle)) + " has no formation positions");
-      uint8_t cap = 0xFF;
-      if (const auto a = assign.find(view::team_id(t.handle)); a != assign.end() && a->second.second)
-        for (size_t k = 0; k < a->second.first.size(); ++k)
-          if (a->second.first[k] == a->second.second) { cap = uint8_t(k); break; }
-      load_captains[t.handle] = cap;
+      if (const auto a = assign.find(view::team_id(t.handle)); a != assign.end()) load_captains[t.handle] = a->second.captain;
     }
     c.national = pes::ml::pick_national_squads(w, rating, load_captains);
     w.nation_ranking = pes::ml::build_nation_ranking(pes::ml::national_strengths(w, rating));
@@ -230,7 +234,8 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   for (size_t i = 0; i < w.teams.size(); ++i)
     if (w.teams[i].user) {
       pes::ml::Coach& own = w.coaches[i];
-      if (const auto p = positions.find(club); p != positions.end()) own.pos = p->second;
+      if (const auto p = tactics.find(club); p != tactics.end()) own.tactics.blocks = p->second;
+      if (const auto a = assign.find(club); a != assign.end()) own.tactics.takers = a->second.takers;
       for (size_t k = 0; k < own.slots.size(); ++k) own.slots[k] = uint8_t(k);
       own.captain = file_captain_byte;
     }
@@ -240,7 +245,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
       if (t.user) {
         t.captain = user_captain_byte;
         // the load's formation positions and map (without positions the lineup rebuild has no slot to fill)
-        if (const auto p = positions.find(view::team_id(t.handle)); p != positions.end()) t.pos = p->second;
+        if (const auto p = tactics.find(view::team_id(t.handle)); p != tactics.end()) t.tactics.blocks = p->second;
         else { c.issues.push_back("no formation positions for the user club: Original Lineup lineup not built"); break; }
         for (size_t k = 0; k < t.slots.size(); ++k) t.slots[k] = uint8_t(k);
         pes::ml::rebuild_team_lineup(w, t, rating, 0x17);
@@ -258,8 +263,8 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   // the remap's second loop: the user club's squad meter, on the squads as the remap sees them (before the returns)
   std::vector<bool> icon_phase(w.dev.size());  // the phase the pass left: 0x12 is the club-icon phase the meter reads
   for (size_t i = 0; i < w.dev.size(); ++i) icon_phase[i] = w.dev[i].phase == 0x12;
-  const auto up = positions.find(club);
-  if (up != positions.end()) w.squad_meter = pes::ml::creation_squad_meter(w, tables, icon_phase, up->second);
+  const auto up = tactics.find(club);
+  if (up != tactics.end()) w.squad_meter = pes::ml::creation_squad_meter(w, tables, icon_phase, up->second[0].positions());
   else c.issues.push_back("no formation positions for the user club: squad meter not built");
   pes::ml::normalize_loan_ends(w, cs);
   // FUN_1412E2F50 (the next step of Competition_MLSetup_BuildRankings): the growth word of every record, one draw each
@@ -282,7 +287,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   // the user club's join and leave handlers for the moves of the returns (MLTransfer_Player_Move posts them, FUN_140F16FA0); delivered
   // after the moves, so a joiner's phase is the one after his move
   for (size_t i = 0; i < w.dev.size(); ++i) icon_phase[i] = w.dev[i].phase == 0x12;
-  if (up != positions.end()) pes::ml::update_meter_after_returns(w, tables, icon_phase, user_before, up->second);
+  if (up != tactics.end()) pes::ml::update_meter_after_returns(w, tables, icon_phase, user_before, up->second[0].positions());
   // The same handlers' training-table steps: MLUser_OnPlayerLeaves removes a leaver's entry (ml::training_remove), MLUser_OnPlayerJoins
   // runs MLUser_Player_InitTraining(ref, 0) for a joiner (probe 65b: 66 entries before the returns, 63 at BuildSeason entry)
   if (const pes::ml::Team* u = w.user_team()) {
@@ -296,7 +301,9 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   if (!training_issue.empty()) c.notes.push_back(training_issue);
 
   pes::ml::FormationInput fin;
-  fin.positions = positions;
+  fin.tactics = tactics;
+  for (const auto& [id, squad] : assign)
+    if (!original_lineup || id != club) fin.file_takers[id] = squad.takers;  // the drawn squad starts without takers
   fin.file_rosters = rosters;
   fin.file_captains = file_captains;
   if (original_lineup) fin.captain_bytes[club] = user_captain_byte;
@@ -373,7 +380,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
                         "player.contract_year", "player.contract_month", "player.joined"})
     stand.erase(f);
   for (const auto& f : bt.provisional) stand.insert(f);
-  for (const char* f : {"team.roster", "team.pos", "team.slots", "team.captain"}) stand.erase(f);
+  for (const char* f : {"team.roster", "team.pos", "team.tactics", "team.takers", "team.slots", "team.captain"}) stand.erase(f);
   if (tables.development.growth.loaded && tables.development.regen.complete()) for (const char* f : {"player.growth", "player.age_adj"}) stand.erase(f);
   if (tables.transfers.search.loaded && tables.transfers.renew.loaded) for (const char* f : {"player.f14a", "player.f148"}) stand.erase(f);  // load bit 3, loan flag, listing bits
   if (dev_tables.complete())  // the development-phase pass (K8)

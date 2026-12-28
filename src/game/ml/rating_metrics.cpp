@@ -81,7 +81,7 @@ Rows population(const World& w, const DevelopmentTables& t, const std::set<uint3
       sp.cond = 2;  // every player fit and at the neutral condition, so the lineup depends on the abilities only
       s.roster.push_back(sp);
     }
-    s.pos = tm.pos;
+    s.pos = tm.tactics.positions();
     s.cpu = true;
     s.post_count = tm.roster.size();
     for (int k : pes::match::auto_lineup(s, t.rating)) {

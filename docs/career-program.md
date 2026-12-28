@@ -160,6 +160,7 @@ On a transfer deadline day you have 12 hours. Offers and answers take hours, and
 |---|---|
 | `status` | date, club, money, next match |
 | `squad [club]` | the players of your club or another one |
+| `tactics [club]` | the coach's two sets of three formations with their settings, and the six set-piece takers. Settings and roles are numbers: what the original calls them has not been read. They cannot be changed yet and do not change a match |
 | `player <player>`, `find <part of a name>` | one player with abilities, skills and training; players of every club |
 | `table [competition]`, `competitions` | a league's table; your competitions |
 | `match` | your next match: both teams with their elevens, competition, ground, kick-off, and what happens when it is level. Who is injured on the day of the match is replaced in your eleven; he does not come back into it by himself, as in the original |

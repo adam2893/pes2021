@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-28",
-  "focus": "Three original menu screens are now built from the player's own game files and match pictures of the running original to within a tenth of a pixel (28 December 2026). They can be looked at but not operated. The career now also knows every coach's tactics and who takes the set pieces. Next comes a window with keyboard and controller for the first menu. Beside it the match engine goes on with an opponent on the pitch.",
+  "focus": "Three original menu screens are built from the player's own game files and match pictures of the running original to within a tenth of a pixel; they can be looked at but not operated. The career now also knows every coach's tactics and who takes the set pieces. Both joined the main program; the project owner's own tests of them are still to come. Next, two graphics libraries are compared in more depth before one is chosen, then the first menu gets a window with keyboard and controller. Beside it the match engine goes on with an opponent on the pitch.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -438,7 +438,8 @@
       "items": [
         "Known faults: when a match is only simulated, the players do not get the training progress the original gives them, and an injured player can still start for the manager. Both must be repaired with the next change of the reference careers.",
         "Later: serious injuries and cards from the match, a build on Windows and Linux, a recorded match on a ground that is not full.",
-        "Choosing the eleven by hand comes with the original's match-plan screen (UI)."
+        "Choosing the eleven by hand comes with the original's match-plan screen (UI).",
+        "In careers saved before version 40 the set-piece takers can differ from the original's: such saves do not hold them."
       ]
     },
     {
@@ -977,6 +978,11 @@
       "date": "2026-12-28",
       "title": "Coaches' tactics and set-piece takers",
       "text": "A career now holds what the original keeps for every coach: two sets of three formations with their settings, and who takes the set pieces, in six roles. Compared with recorded careers, all 659 teams and all takers agree. A coach who changes clubs takes his tactics along. Saves of earlier versions get them when loaded. What the settings and the roles are called, and what they do on the pitch, has not been read, and matches do not use them yet."
+    },
+    {
+      "date": "2026-12-28",
+      "title": "First menu screens and coaches' tactics joined the main program",
+      "text": "All 225 checks passed and ten long comparison careers stayed exactly the same. The project owner's own tests are still to come. Known limit: a career saved by an older version gets its tactics back, but who takes the set pieces is chosen anew, because old saves do not hold it."
     }
   ],
   "roadmap": [
@@ -1048,7 +1054,7 @@
       "id": "UI",
       "name": "Original interface",
       "status": "active",
-      "summary": "First of seven stages finished on 28 December 2026: three original menu screens are built from the player's own game files and match the original to within a tenth of a pixel. No screen can be operated yet.",
+      "summary": "First of seven stages joined the main program: three original menu screens are built from the player's own game files and match the original to within a tenth of a pixel. Still open there: long texts are cut off, the blur behind panels is missing, and the project owner's own test is still to come. No screen can be operated yet.",
       "reviewed_at": "2026-12-28",
       "track": "reconstruction"
     },

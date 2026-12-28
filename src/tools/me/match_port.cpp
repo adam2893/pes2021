@@ -23,6 +23,7 @@
 #include "match/player_command.h"
 #include "match/body_push.h"
 #include "match/contact_judge.h"
+#include "match/contact_record.h"
 #include "match/contact_reach.h"
 #include "match/stagger_end.h"
 #include "match/stagger_start.h"
@@ -1422,9 +1423,27 @@ void run_pushes(Blocks b) {
     const auto count = static_cast<size_t>(in.next<int32_t>());
     const bool early = in.next<int32_t>() != 0;
     const float rate = in.next<float>();
-    for (auto& [other, with] : contacts) next_body(in, other), with.depth = in.next<float>(), with.away.x = in.next<float>(), with.away.y = in.next<float>(), with.away.z = in.next<float>();
+    for (auto& [other, with, player] : contacts) next_body(in, other), with.depth = in.next<float>(), with.away.x = in.next<float>(), with.away.y = in.next<float>(), with.away.z = in.next<float>();
     Vec3 push = pushed_by(own, std::span(contacts).first(count), early, rate).value_or(Vec3{});
     Memory(b[1], true)(at, push);
+  }
+}
+void run_record(Blocks b) {  // what touches him: first his trunk, then his legs
+  Packed in(b[0]);
+  constexpr size_t kOut = 11 * 4;
+  for (size_t at = 0; at < b[1].size; at += kOut) {
+    ContactRecord record(in.next<int32_t>() != 0);
+    const auto on_trunk = in.next<int32_t>(), all = in.next<int32_t>();
+    for (int32_t i = 0; i < 8; ++i) {
+      BodyTouch t{.other = in.next<int32_t>(), .own_part = in.next<int32_t>(), .other_part = in.next<int32_t>()};
+      t.other_reaches = in.next<int32_t>() != 0, t.other_slides = in.next<int32_t>() != 0;
+      t.with.depth = in.next<float>(), t.with.place = in.next<Vec3>(), t.with.away = in.next<Vec3>();
+      if (i < on_trunk) record.on_trunk(t);
+      else if (i < all) record.on_leg(t);
+    }
+    ContactMemory met = record.met();
+    Memory out(b[1], true);
+    out(at, met.other), out(at + 4, met.part), out(at + 8, met.other_part), out(at + 12, met.legs), out(at + 16, met.depth), out(at + 20, met.place), out(at + 32, met.away);
   }
 }
 void run_throw_in(Blocks b) {  // pitch, command, section of the constants, thrower and long throw, frame rate, record
@@ -1601,6 +1620,7 @@ const std::map<std::string, Entry> kFunctions{
     {"borders", {3, run_borders}},
     {"shares", {2, run_shares}},
     {"pushes", {2, run_pushes}},
+    {"record", {2, run_record}},
     {"stances", {2, run_stances}},
     {"possession", {2, run_possession}},
     {"judge", {3, run_judge}},

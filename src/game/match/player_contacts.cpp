@@ -13,10 +13,18 @@
 namespace pes::match {
 namespace {
 
-constexpr int32_t kStaggers = 16, kFalls = 17, kDodges = 21, kTrunkPart = 7, kNoLimb = 19;
+constexpr int32_t kStaggers = 16, kFalls = 17, kDodges = 21, kNoLimb = 19;
 constexpr int32_t kNoPart = 20;           // of a blow that did not push him
 constexpr float kFreeDepth = 0.46f;       // bodies this deep in each other come apart at once
 constexpr float kPushSpeed = 10.0f;       // km/h, else
+constexpr std::array<int32_t, 4> kLegParts{2, 3, 5, 6};  // left shin and foot, right shin and foot
+constexpr float kLegRadius = 0.0635f;     // metres, of shins and feet
+constexpr float kLegsMeet = 1.7f, kTeamMatesApart = 1.5625f;  // metres between two places, and square metres more for one of his own; 0x140463DB0, 0x140463E80
+
+bool legs_meet(const MatchState& state, size_t a, size_t b) {
+  const bool same = team_of(static_cast<int32_t>(a)) == team_of(static_cast<int32_t>(b));
+  return level_squared(state.motion[a].position, state.motion[b].position) + (same ? kTeamMatesApart : 0) < kLegsMeet * kLegsMeet;
+}
 
 }  // namespace
 
@@ -70,7 +78,8 @@ Collider PlayerContacts::collider(size_t player) const {
 
 Collision PlayerContacts::collision(size_t player) const {
   const ContactMemory& contact = state_.contacts[player];
-  Collision met{.other = contact.other, .own_part = kTrunkPart, .other_part = kTrunkPart, .depth = contact.depth, .place = contact.place, .pushed = contact.pushed != 0};
+  Collision met{.other = contact.other, .own_part = contact.part, .other_part = contact.other_part, .shin_3 = (contact.legs & 2) != 0, .shin_6 = (contact.legs & 4) != 0,
+                .depth = contact.depth, .place = contact.place, .touched = (contact.legs & 1) != 0, .pushed = contact.pushed != 0};
   if (met.pushed) met.shift = contact.shift, met.bent.fill(length(contact.shift));
   if (on_pitch(met.other)) {
     const Vec3 &own = state_.motion[player].position, &other = state_.motion[static_cast<size_t>(met.other)].position;
@@ -176,36 +185,86 @@ BodyInContact PlayerContacts::body(size_t player) const {
   return b;
 }
 
+// Shins and feet over the pitch at the end of the last frame, before he was pushed.
+std::array<Rod, 4> PlayerContacts::legs(size_t player) const {
+  constexpr float kFromKnee = 0.0346f, kToAnkle = 0.9785f;  // how far a shin reaches from knee to ankle
+  const Stance& s = state_.bodies[player].stance;
+  const ContactMemory& contact = state_.contacts[player];
+  const Vec3 pushed = contact.pushed ? Vec3{contact.shift.x, 0, contact.shift.z} : Vec3{};
+  const auto line = [&](const Vec3& from, const Vec3& to) { return Rod{joint(player, from) - pushed, joint(player, to) - pushed, kLegRadius}; };
+  const auto shin = [&](const Vec3& knee, const Vec3& ankle) { return line(knee + kFromKnee * (ankle - knee), knee + kToAnkle * (ankle - knee)); };
+  return {shin(s.left_knee, s.left_foot), line(s.left_heel, s.left_toes), shin(s.right_knee, s.right_foot), line(s.right_heel, s.right_toes)};
+}
+
+// Whatever of the others touches him, in the original's order.
+ContactRecord PlayerContacts::meet(const MatchState& state, size_t me, std::span<const TrunkContact> trunks) const {
+  ContactRecord record(collider(me).reaches);
+  const Rod own_trunk = rod(state.bodies[me].capsule);
+  for (const TrunkContact& c : trunks) {
+    const size_t p = static_cast<size_t>(c.player);
+    record.on_trunk({c.player, kTrunkPart, kTrunkPart, c.with, collider(p).reaches, slides(state_.actions[p].kind)});
+  }
+  std::array<bool, kPlayers> near{};
+  std::array<std::array<Rod, 4>, kPlayers> leg{};
+  const auto touch = [&](size_t p, int32_t own_part, int32_t part, const Rod& own, const Rod& his) -> std::optional<BodyTouch> {
+    const std::optional<Overlap> with = overlap(own, his);
+    if (!with) return {};
+    return BodyTouch{static_cast<int32_t>(p), own_part, part, *with, collider(p).reaches, slides(state_.actions[p].kind)};
+  };
+  for (size_t p = 0; p < kPlayers; ++p) {
+    near[p] = p != me && plays(p) && legs_meet(state, me, p);
+    if (!near[p]) continue;
+    leg[p] = legs(p);
+    for (size_t limb = 0; limb < kLegParts.size(); ++limb)
+      if (const auto met = touch(p, kTrunkPart, kLegParts[limb], own_trunk, leg[p][limb])) record.on_trunk(*met);
+  }
+  const std::array<Rod, 4> own = legs(me);
+  for (size_t p = kPlayers; p-- > 0;)
+    for (size_t limb = own.size(); near[p] && limb-- > 0;)
+      if (const auto met = touch(p, kLegParts[limb], kTrunkPart, own[limb], rod(state.bodies[p].capsule))) record.on_leg(*met);
+  // Pairs of legs from the last to the first, by those of the one with the lower number and then the other's.
+  for (size_t p = kPlayers; p-- > 0;)
+    for (size_t pair = own.size() * own.size(); near[p] && pair-- > 0;) {
+      const size_t lower = pair / own.size(), higher = pair % own.size(), mine = me < p ? lower : higher, theirs = me < p ? higher : lower;
+      if (const auto met = touch(p, kLegParts[mine], kLegParts[theirs], own[mine], leg[p][theirs])) record.on_leg(*met);
+    }
+  return record;
+}
+
 void PlayerContacts::push(MatchState& state) const {
   const float rate = match_.rate;
   const bool early = match_.phase == 3 || static_cast<float>(match_.phase_frames) < rate * 5.0f;
   for (size_t me = 0; me < kPlayers; ++me) {
     if (!plays(me)) continue;
     std::array<TrunkContact, kPlayers> contacts;
-    size_t met = 0;
+    size_t trunks = 0;
     ContactMemory& memory = state.contacts[me];
-    float deepest = 0;
     for (size_t p = 0; p < kPlayers; ++p) {
       if (p == me || !plays(p)) continue;
-      const std::optional<Overlap> with = overlap(state.bodies[me].capsule, state.bodies[p].capsule);
-      if (!with) continue;
-      contacts[met++] = {body(p), *with};
-      if (with->depth > deepest) deepest = with->depth, memory.other = static_cast<int32_t>(p), memory.depth = deepest, memory.place = with->place, memory.away = with->away;
+      if (const std::optional<Overlap> with = overlap(rod(state.bodies[me].capsule), rod(state.bodies[p].capsule))) contacts[trunks++] = {body(p), *with, static_cast<int32_t>(p)};
     }
-    memory.pushed = met != 0;
-    if (met != 0) {
-      const BodyInContact own = body(me);
-      Vec3 shift = pushed_by(own, {contacts.data(), met}, early, rate).value_or(Vec3{});
-      const bool gives_all_way = std::any_of(contacts.begin(), contacts.begin() + static_cast<std::ptrdiff_t>(met),
+    const BodyInContact own = trunks != 0 ? body(me) : BodyInContact{};
+    std::array<TrunkContact, kPlayers> pushes = contacts;
+    for (size_t i = 0; i < trunks; ++i) pushes[i].with.away = way_of_push(own, contacts[i], early);
+    ContactMemory met = meet(state, me, {pushes.data(), trunks}).met();
+    if (trunks != 0) {
+      Vec3 shift = pushed_by(own, {contacts.data(), trunks}, early, rate).value_or(Vec3{});
+      const bool gives_all_way = std::any_of(contacts.begin(), contacts.begin() + static_cast<std::ptrdiff_t>(trunks),
                                              [&](const TrunkContact& c) { return c.other.team != own.team && share_of_push(own, c.other, rate) == 1.0f; });
       if (!gives_all_way) {
-        const float most = std::max(deepest - kFreeDepth, kPushSpeed * 1000.0f / (rate * 3600.0f));
+        const float most = std::max(met.depth - kFreeDepth, kPushSpeed * 1000.0f / (rate * 3600.0f));
         shift.x = std::clamp(shift.x, -most, most), shift.z = std::clamp(shift.z, -most, most);
       }
       shift.y = std::max(shift.y, 0.0f);
-      memory.shift = shift;
+      met.shift = shift;
       Vec3& place = state.motion[me].position;
       place.x += shift.x, place.z += shift.z;
+    }
+    if (met.other != kNoPlayer) {
+      met.pushed = 1, met.room = memory.room, met.balance = memory.balance;
+      memory = met;
+    } else {
+      memory.pushed = 0;   // the rest stays until he meets the next one
     }
     if (const ContactMemory& before = state_.contacts[me]; before.pushed && on_pitch(before.other)) {
       Collider own = collider(me);

@@ -128,6 +128,56 @@ def pushes(library: str, exe: str, image: str, crt: str, count: str, seed: str, 
     return compare(library, 'pushes', [frames], '<' + BODY + '2if' + 3 * (BODY + '4f'), '<3f', store)
 
 
+TOUCH = '5i7f'
+
+
+def record(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
+    """What he keeps of all that touches his trunk and his legs in a frame: made-up lists of contacts, both functions after each other."""
+    m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
+    into_a_frame(m)
+    pesemu.STACK_SIZE //= 2
+    bodies, frames, seen = Bodies(m, r), [], collections.Counter()
+    own, put = 5, bodies.put
+    player = m.pointer(PLAYERS + 8 * own)
+    trunk, legs = m.pointer(m.pointer(m.pointer(m.pointer(player + 2040) + 8) + 16)) + 32, m.pointer(m.pointer(player + 2008) + 15008) + 32
+    lists, out, about, flag = (m.synthetic(name, 2048) for name in ('contacts', 'push', 'record', 'gives way'))
+    for at in (lists, out, about, flag): m.define(at, bytes(2048), 'made-up contacts', 'made-up contacts of his trunk and legs and the room for the result')
+    match = m.pointer(bodies.registry + 624)
+    put(m.pointer(bodies.shared + 184), '22f', *(0.0,) * 22)   # everybody near has the finer body
+    others = [p for p in range(22) if p % 11 and p != own]
+    for _ in range(int(count)):
+        met, on_trunk, on_legs = r.sample(others, 3), r.choice((0, 0, 1, 2, 3)), r.choice((0, 1, 2, 3, 5))
+        put(bodies.holder, 'i', 255), put(match + 4460, 'i', 1), put(match + 4508, 'i', 4000)   # so that no push is turned aside; `pushes` covers that
+        bodies.body(own, 0, player + 200)
+        marks = {p: (r.random() < 0.3, r.random() < 0.4) for p in (own, *met)}
+        for p, (reaches, slides) in marks.items():
+            if p != own: bodies.body(p, 0)
+            act = m.pointer(bodies.registry + 6600 + 40 * p)
+            put(act + 1, 'B', 11 + (p & 1) if slides else r.choice((2, 4, 13, 16))), put(act + 8, 'Q', 0x8000 * reaches)
+        given, heads = struct.pack('<3i', marks[own][0], on_trunk, on_trunk + on_legs), [0, 0]
+        for i in range(8):
+            leg, p = i >= on_trunk, r.choice(met)
+            mine, his = r.choice((2, 3, 5, 6)) if leg else 7, r.choice((7, 2, 3, 5, 6))
+            depth, place, away = struct.unpack('<f', struct.pack('<f', r.choice((r.uniform(0, 0.05), r.uniform(0, 0.3), r.uniform(0.2, 0.6)))))[0], [r.uniform(-1, 1) for _ in 'xyz'], [r.uniform(-1, 1) for _ in 'xyz']
+            given += struct.pack('<' + TOUCH, p, mine, his, *marks[p], depth, *place, *away)
+            if i >= on_trunk + on_legs: continue
+            node, contact = lists + 128 * i, lists + 128 * i + 32
+            last = i + 1 == (on_trunk + on_legs if leg else on_trunk)
+            m.write(node, struct.pack('<QQQ', contact, 0, 0 if last else node + 128)), m.write(contact, struct.pack('<hh4Bf3f3f', own, p, 5 if his == 7 else 7, his, 0, 9 + mine if leg else 0, depth, *place, *away))
+            heads[leg] = heads[leg] or node
+        put(trunk, 'Q', heads[0]), put(legs, 'Q', heads[1])
+        m.write(out, bytes(12)), m.write(about, struct.pack('<i16xi52xi8x', 255, 20, 20)), m.write(flag, bytes(1))
+        for done in (m.call(PUSH, player, out, about, flag), m.call(0x1408C3D10, player, about)):
+            if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        a = m.read(about, 88)
+        i32, touched = lambda at: struct.unpack_from('<i', a, at)[0], a[16] | 2 * a[26] | 4 * a[29]
+        nobody = i32(0) > 21
+        frames.append((given, struct.pack('<i', i32(0)) + (struct.pack('<ii', 7, 7) if nobody else struct.pack('<ii', i32(20), i32(76))) + struct.pack('<i', touched) + a[44:48] + a[4:16] + a[48:60]))
+        seen['nobody' if nobody else 'trunk' if i32(20) == 7 else 'leg on trunk' if i32(76) == 7 else 'leg on leg'] += 1
+    print(dict(seen))
+    return compare(library, 'record', [frames], '<3i' + 8 * TOUCH, '<4i7f', store)
+
+
 SIDE, MEETING, NOTICED = '24i3f3f3f3f', '5if3fi4f2f', '<f2i3f2fi'
 JOINTS = (0, 3, 6, 10)
 
@@ -675,4 +725,4 @@ def stances(library: str, exe: str, crt: str, store: str, count: str, *images: s
 
 if __name__ == '__main__':
     if len(sys.argv) < 8: sys.exit(__doc__)
-    sys.exit({'shares': shares, 'pushes': pushes, 'judge': judge, 'reach': reach, 'stagger': stagger, 'recovery': recovery, 'upset': upset, 'balance': balance, 'possession': possession, 'stances': stances}[sys.argv[1]](*sys.argv[2:]))
+    sys.exit({'shares': shares, 'pushes': pushes, 'record': record, 'judge': judge, 'reach': reach, 'stagger': stagger, 'recovery': recovery, 'upset': upset, 'balance': balance, 'possession': possession, 'stances': stances}[sys.argv[1]](*sys.argv[2:]))

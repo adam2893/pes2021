@@ -1,8 +1,9 @@
-// Two players run into each other, with made-up places: how deep their trunks overlap and how far one is pushed. No game data; the original's own results are in match_port.
+// Two players run into each other, with made-up places: how deep their trunks overlap, how far one is pushed, and which contact of a leg he keeps. No game data; the original's own results are in match_port.
 #include <cmath>
 #include <cstdio>
 
 #include "match/body_push.h"
+#include "match/contact_record.h"
 
 using namespace pes::match;
 static int fails = 0;
@@ -15,15 +16,15 @@ const pes::anim::Rotation kUpright{}, kAlongX{0, 0, -kHalf, kHalf};
 }  // namespace
 
 int main() {
-  const Trunk him{{0, 1, 0}, kUpright};
-  const auto side = overlap({{0.5f, 1.1f, 0}, kUpright}, him);
+  const Rod him = rod({{0, 1, 0}, kUpright});
+  const auto side = overlap(rod({{0.5f, 1.1f, 0}, kUpright}), him);
   CHECK(side && near(side->depth, 0.31f) && near(side->away.x, 1) && near(side->away.y, 0) && near(side->away.z, 0));
-  CHECK(!overlap({{0.9f, 1, 0}, kUpright}, him));
+  CHECK(!overlap(rod({{0.9f, 1, 0}, kUpright}), him));
   // One stands over the other: the ends of the lines count.
-  const auto over = overlap({{0, 2.2f, 0}, kUpright}, him);
+  const auto over = overlap(rod({{0, 2.2f, 0}, kUpright}), him);
   CHECK(over && near(over->depth, 0.21f) && near(over->away.y, 1));
   // One lies across: his line, 0.3 to each side, passes the other's at 0.6.
-  const auto across = overlap({{0.2f, 1, 0.6f}, kAlongX}, him);
+  const auto across = overlap(rod({{0.2f, 1, 0.6f}, kAlongX}), him);
   CHECK(across && near(across->depth, 0.21f) && near(across->away.z, 1));
 
   BodyInContact own, other;
@@ -36,6 +37,18 @@ int main() {
   const auto pushed = pushed_by(own, std::span(&opponent, 1), false, 60);
   CHECK(pushed && near(pushed->x, 0.05f));  // 0.31 of it is allowed
   CHECK(!pushed_by(own, std::span(&light, 1), false, 60));
+
+  // A leg that brushes his does not count, a slider's does; the foot is told as its shin, and the last one stays although the first is deeper.
+  const auto leg = [](int32_t own_part, int32_t other_part, float depth, bool reaches) { return BodyTouch{4, own_part, other_part, {depth, {}, {}}, reaches, reaches}; };
+  ContactRecord legs(false);
+  legs.on_leg(leg(2, 3, 0.005f, false));
+  CHECK(legs.met().other == kNoPlayer && legs.met().legs == 0);
+  legs.on_leg(leg(3, 6, 0.05f, true)), legs.on_leg(leg(5, 2, 0.005f, true));
+  CHECK(legs.met().other == 4 && legs.met().part == 5 && legs.met().other_part == 2 && legs.met().legs == 5 && near(legs.met().depth, 0.465f));
+  // Trunks that press on each other leave no room for legs.
+  ContactRecord press(false);
+  press.on_trunk({4, kTrunkPart, kTrunkPart, {0.5f, {}, {}}}), press.on_leg(leg(2, 2, 0.2f, false));
+  CHECK(press.met().part == kTrunkPart && near(press.met().depth, 0.5f));
   std::printf("%s\n", fails ? "FAILED" : "ok");
   return fails != 0;
 }

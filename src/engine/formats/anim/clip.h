@@ -71,6 +71,7 @@ struct Mask {
 struct Stance {
   Point left_foot, right_foot, head;
   Point pelvis, belly, chest, left_knee, right_knee, left_hand, right_hand;
+  Point left_heel, left_toes, right_heel, right_toes;  // the ends of the line that the foot is drawn round when it meets another leg
   Spine spine;
 };
 
@@ -90,8 +91,7 @@ struct Clip {
   Track<Point> way;       // metres; x to the side, z ahead
   Track<Rotation> turn;
   Track<Point> hips = Track<Point>(1);  // how far they are from their place at rest
-  std::array<Track<Rotation>, kBones> bones = resting();  // each against the one it hangs on; of feet, hands and head only the places count, so they rest
-
+  std::array<Track<Rotation>, kBones> bones = resting();  // each against the one it hangs on; of hands and head only the places count, so they rest
 
   // `frame` may lie between two keys (a straight line, for the turn the shorter way); outside it is held at the ends.
   Point way_at(float frame) const;

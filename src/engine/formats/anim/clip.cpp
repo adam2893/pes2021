@@ -15,7 +15,7 @@ namespace {
 constexpr float kUnitsPerMetre = 128.0f;
 constexpr size_t kMotion = 0x90;
 constexpr int kTurnChannel = 0, kWayChannel = 1, kHipsChannel = 3;  // the same in every clip of the game (body_skel.frig)
-constexpr std::array<int, kBones> kBoneChannels{2, 4, 6, 7, -1, 10, 11, -1, 13, 14, 15, -1, 17, 19, 20, -1, 22, 24, 25, -1};
+constexpr std::array<int, kBones> kBoneChannels{2, 4, 6, 7, 8, 10, 11, 12, 13, 14, 15, -1, 17, 19, 20, -1, 22, 24, 25, -1};
 constexpr size_t kHips = 0, kLeftFoot = 4, kRightFoot = 7, kHead = 11, kLeftHand = 15, kRightHand = 19;
 constexpr Point kTrunkForward{0, -0.083f, 0.997f};  // of the waist joint at rest, from recorded joints
 
@@ -149,9 +149,13 @@ Stance Clip::stance_at(float frame, const Skeleton& skeleton) const {
     const size_t on = static_cast<size_t>(bone.on);
     ways[i] = after(ways[on], own), places[i] = sum(places[on], turned(ways[on], bone.at));
   }
+  // From the ankle, by the foot's body in the game's ragdoll (as it is loaded in the running original).
+  constexpr Point kHeel{0, -0.0177f, 0.0333f}, kToes{0, -0.0177f, 0.2013f};
+  const auto on_foot = [&](size_t foot, const Point& at) { return sum(places[foot], turned(ways[foot], at)); };
   const auto own = [&](size_t bone) { return one_way(rotation_at(bones[bone], frame)); };
   return {places[kLeftFoot], places[kRightFoot], places[kHead], places[kHips + 1], places[kBelly], places[kBelly + 1], places[kLeftFoot - 1], places[kRightFoot - 1],
-          places[kLeftHand], places[kRightHand], {places[kHips], own(kHips), own(kBelly), own(kChest)}};
+          places[kLeftHand], places[kRightHand], on_foot(kLeftFoot, kHeel), on_foot(kLeftFoot, kToes), on_foot(kRightFoot, kHeel), on_foot(kRightFoot, kToes),
+          {places[kHips], own(kHips), own(kBelly), own(kChest)}};
 }
 
 UpperBody Clip::upper_body_at(float frame, const Skeleton& skeleton) const {

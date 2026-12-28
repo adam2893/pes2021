@@ -169,14 +169,33 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
   | Scene | Slide | Result |
   |---|---|---|
   | a | 3206, 20 frames | same clip, at most 0.8 cm, 0.0 degrees |
-  | b | 3206, up into 2997, 74 frames | same clips and steps in the same frames, at most 1.4 cm, 0.1 degrees; the victim falls in the original only |
+  | b | 3206, up into 2997, 74 frames | same clips and steps in the same frames, at most 1.4 cm, 0.1 degrees; the victim falls a frame early, into the same clip (3965 mirrored) |
   | c | 3206, up into 2998, 74 frames | the same, at most 1.3 cm |
-  | d | 3208, up into 2996, 60 frames | at most 2.4 cm until the legs meet in frame 25; the victim falls in the original only and pushes the slider |
+  | d | 3208, up into 2996, 60 frames | the victim falls a frame early (24 instead of 25), into the same clip; 118 of 120 player frames the same movement |
 
-- **Known difference, matters in play:** in b and d the slider's leg brings the man with the ball down. The port knows only trunks that meet and hands, so he runs on. Legs that hit legs are next.
-- In 600 random scenes with a runner 421 slides began, 99 met the ball and every one of them ended. All values stayed finite.
+- In 600 random scenes with a runner 423 slides began, 90 met the ball, 290 brought the runner down and every one of them ended. All values stayed finite.
 - **Unverified:** a slide that meets the ball, beside the original in running frames; slides that nobody asked for with a button (0x1407876C0's other callers), goalkeepers, a second slide
   straight after the first, wet pitches.
+
+## Legs that meet
+
+The slider's leg brings the man with the ball down; so does a tackler's, and runners stumble over each other's feet. Without this only trunks met.
+
+| Part | Where | Checked against the original |
+|---|---|---|
+| Which of the contacts of a frame counts, how deep, which part of whom | `contact_record.h` | 12,000 made-up lists of trunk and leg contacts, 0 different |
+| Where shins and feet are, how deep they overlap | `player_contacts.cpp`, `clip.cpp` | the geometry on the original's own poses: all 11 contacts of legs in scenes b and d, no missed and no extra one, depth within 3 mm |
+
+- Whoever has an opponent within 1.7 m gets a finer body from the original (0x1404644D0): the 16 capsules of a ragdoll. Its legs are shins (radius 6.35 cm, from 3 to 98 percent of the way from
+  knee to ankle) and feet (radius 6.35 cm, 16.8 cm long, 1.8 cm under the ankle). Nothing of a physics simulation is needed for the contacts: they are the plain overlap of the capsules.
+- The legs hold the pose of the frame before. They meet the other's legs in that same pose and his trunk in the new one.
+- A leg on a leg counts 0.46 m deeper than it is, a leg on a trunk 0.23 m. The last contact asked nearly always stays, however deep: the original compares with the bare depth of the one before
+  (kept as it is). The order is that of its lists: other trunks first, then pairs of legs, right ones before left ones, feet before shins. **Probable** for more than two players.
+- For trunks the record keeps the push after it was turned aside, as the original does; the port kept the unturned way until now.
+- **Why the victim falls a frame early:** his running legs are 7 to 25 cm away from the original's from the first frame of a dribble step on, until his foot has touched the ball. Before that step
+  they are the same within 1 mm. The original leads his legs to the ball there (point ME-B6, next). On the original's poses the first contact comes in the original's frame.
+- **Not there:** only three players at a time have the finer body in the original, the others meet with shins 7.5 cm thick (`shortcut:`, matters in a crowd); chests and shoulders of two finer
+  bodies; that the radius might follow the size of the body (both players of the scenes are of normal size).
 
 ## Who has the ball
 

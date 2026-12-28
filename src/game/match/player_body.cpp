@@ -25,7 +25,8 @@ template <typename Change>
 Stance changed(const Stance& a, const Stance& b, const Change& change) {
   return {change(a.left_foot, b.left_foot), change(a.right_foot, b.right_foot), change(a.head, b.head), change(a.pelvis, b.pelvis),
           change(a.belly, b.belly), change(a.chest, b.chest), change(a.left_knee, b.left_knee), change(a.right_knee, b.right_knee),
-          change(a.left_hand, b.left_hand), change(a.right_hand, b.right_hand)};
+          change(a.left_hand, b.left_hand), change(a.right_hand, b.right_hand), change(a.left_heel, b.left_heel), change(a.left_toes, b.left_toes),
+          change(a.right_heel, b.right_heel), change(a.right_toes, b.right_toes)};
 }
 Stance operator+(const Stance& a, const Stance& b) { return changed(a, b, [](const Vec3& p, const Vec3& q) { return p + q; }); }
 Stance operator*(float f, const Stance& s) { return changed(s, s, [f](const Vec3& p, const Vec3&) { return f * p; }); }
@@ -69,7 +70,9 @@ Stance stance_of(const anim::Stance& s, bool mirrored) {
   const auto place = [&](const anim::Point& p) { return Vec3{mirrored ? -p.x : p.x, p.y, p.z}; };
   return {place(mirrored ? s.right_foot : s.left_foot), place(mirrored ? s.left_foot : s.right_foot), place(s.head), place(s.pelvis), place(s.belly), place(s.chest),
           place(mirrored ? s.right_knee : s.left_knee), place(mirrored ? s.left_knee : s.right_knee),
-          place(mirrored ? s.right_hand : s.left_hand), place(mirrored ? s.left_hand : s.right_hand)};
+          place(mirrored ? s.right_hand : s.left_hand), place(mirrored ? s.left_hand : s.right_hand),
+          place(mirrored ? s.right_heel : s.left_heel), place(mirrored ? s.right_toes : s.left_toes),
+          place(mirrored ? s.left_heel : s.right_heel), place(mirrored ? s.left_toes : s.right_toes)};
 }
 
 anim::Rotation other_side(const anim::Rotation& r) { return {r.x, -r.y, -r.z, r.w}; }

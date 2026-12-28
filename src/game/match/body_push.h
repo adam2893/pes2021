@@ -20,12 +20,18 @@ struct Trunk {
 };
 // belly: the joint seen from the root, of a body of normal size.
 Trunk trunk_at(const anim::Joint& belly, float size, const Vec3& place, float facing);
+// Something round about a straight line: a trunk, a shin or a foot.
+struct Rod {
+  Vec3 from, to;
+  float radius = 0;  // metres
+};
+Rod rod(const Trunk& trunk);
 struct Overlap {
   float depth = 0;  // metres
   Vec3 away;        // from the other one, length 1
-  Vec3 place;       // in the middle between the two lines of the trunks
+  Vec3 place;       // in the middle between the two lines
 };
-std::optional<Overlap> overlap(const Trunk& own, const Trunk& other);
+std::optional<Overlap> overlap(const Rod& own, const Rod& other);
 
 // How he stands in a contact. The numbers are the original's. immovable: scenes, set pieces, a goalkeeper with the ball in his hands (probable). official: referee and linesmen.
 enum class Footing : int32_t { usual = 0, immovable = 1, keeper_in_goal = 2, official = 3, plays_ball = 4, tackles = 5, shields = 6 };
@@ -75,7 +81,10 @@ float share_of_push(const BodyInContact& own, const BodyInContact& other, float 
 struct TrunkContact {
   BodyInContact other;
   Overlap with;
+  int32_t player = 0;  // his number
 };
+// Where this contact pushes him: from the other one, turned aside if one of the two has the ball or play has just begun. `early` as below.
+Vec3 way_of_push(const BodyInContact& own, const TrunkContact& contact, bool early);
 // How far all contacts of this frame together push him. `early`: in the first five seconds of play, or in phase 3 of the match (without a name yet).
 std::optional<Vec3> pushed_by(const BodyInContact& own, std::span<const TrunkContact> contacts, bool early, float rate);
 

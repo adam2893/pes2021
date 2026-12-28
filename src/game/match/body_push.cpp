@@ -22,11 +22,6 @@ constexpr std::array<std::array<float, 7>, 7> kShares{{{kComputed, 1.0f, 0.8f, 0
 
 float dot(const Vec3& a, const Vec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
-Vec3 half_line(const Trunk& t) {
-  const anim::Point p = anim::turned(t.turned, {0, kTrunkLength / 2, 0});
-  return {p.x, p.y, p.z};
-}
-
 // 0 at 5 km/h, 1 at 13.5.
 float hurry(const Vec3& step, float rate) {
   const float kmh = rate * 60.0f * 60.0f / 1000.0f * std::sqrt(step.z * step.z + step.x * step.x);
@@ -38,6 +33,11 @@ float strength_of(const BodyInContact& b) {
   float s = static_cast<float>(b.strength);
   s += b.dodges ? -20.0f : b.off_balance ? -15.0f : 0.0f;
   return b.footing == Footing::shields ? s + -15.0f : s;
+}
+
+// How deep two trunks may be in each other before one pushes.
+float room_between(const BodyInContact& own, const BodyInContact& other) {
+  return own.team == other.team ? 0.0f : (kTrunkRadius - other.radius) + (kTrunkRadius - own.radius);
 }
 
 // From the way of the push to another way, -180 to 180.
@@ -72,8 +72,14 @@ Trunk trunk_at(const anim::Joint& belly, float size, const Vec3& place, float fa
   return {place + math::turned({size * belly.at.x + at.x, size * belly.at.y + at.y, size * belly.at.z + at.z}, facing), anim::after({0, std::sin(half), 0, std::cos(half)}, anim::after(belly.turned, kTurned))};
 }
 
-std::optional<Overlap> overlap(const Trunk& own, const Trunk& other) {
-  const Vec3 a = half_line(own), b = half_line(other), between = own.middle - other.middle;
+Rod rod(const Trunk& trunk) {
+  const anim::Point p = anim::turned(trunk.turned, {0, kTrunkLength / 2, 0});
+  const Vec3 half{p.x, p.y, p.z};
+  return {trunk.middle - half, trunk.middle + half, kTrunkRadius};
+}
+
+std::optional<Overlap> overlap(const Rod& own, const Rod& other) {
+  const Vec3 a = 0.5f * (own.to - own.from), b = 0.5f * (other.to - other.from), middle = 0.5f * (own.from + own.to), between = middle - 0.5f * (other.from + other.to);
   const float aa = dot(a, a), ab = dot(a, b), bb = dot(b, b), am = dot(a, between), bm = dot(b, between);
   const auto within = [](float v) { return std::clamp(v, -1.0f, 1.0f); };
   // Nearest points of the two lines, in halves of their length from the middle.
@@ -82,9 +88,9 @@ std::optional<Overlap> overlap(const Trunk& own, const Trunk& other) {
   const float t = within((ab * s + bm) / bb);
   s = within((ab * t - am) / aa);
   const Vec3 way = plus(plus(between, s, a), -t, b);
-  const float distance = std::sqrt(dot(way, way)), depth = 2 * kTrunkRadius - distance;
+  const float distance = std::sqrt(dot(way, way)), depth = own.radius + other.radius - distance;
   if (depth <= 0 || distance == 0) return {};
-  const Vec3 nearest = plus(own.middle, s, a);
+  const Vec3 nearest = plus(middle, s, a);
   return Overlap{depth, scaled(way, 1 / distance), plus(nearest, -0.5f, way)};
 }
 
@@ -135,18 +141,21 @@ float share_of_push(const BodyInContact& own, const BodyInContact& other, float 
   return 0.5f - slower * 0.35f - (1.0f - std::fabs(slower) * 0.5f) * 0.3f * better;
 }
 
+Vec3 way_of_push(const BodyInContact& own, const TrunkContact& contact, bool early) {
+  const Vec3& away = contact.with.away;
+  if (own.team == contact.other.team || !(contact.with.depth > room_between(own, contact.other))) return away;
+  if (own.owns_ball || contact.other.owns_ball) return turned_for_owner(away, own, contact.other);
+  return early ? turned_early(away, own, contact.other) : away;
+}
+
 std::optional<Vec3> pushed_by(const BodyInContact& own, std::span<const TrunkContact> contacts, bool early, float rate) {
   Vec3 sum{};
   int32_t count = 0;
-  for (const auto& [other, with] : contacts) {
-    const bool mates = own.team == other.team;
-    const float room = mates ? 0.0f : (kTrunkRadius - other.radius) + (kTrunkRadius - own.radius);
-    if (with.depth <= room) continue;
-    const Vec3 way = mates                                ? with.away
-                     : own.owns_ball || other.owns_ball ? turned_for_owner(with.away, own, other)
-                     : early                              ? turned_early(with.away, own, other)
-                                                          : with.away;
-    const float by = with.depth - room, share = share_of_push(own, other, rate);
+  for (const TrunkContact& contact : contacts) {
+    const float room = room_between(own, contact.other);
+    if (contact.with.depth <= room) continue;
+    const Vec3 way = way_of_push(own, contact, early);
+    const float by = contact.with.depth - room, share = share_of_push(own, contact.other, rate);
     sum = {sum.x + way.x * by * share, sum.y + way.y * by * share, sum.z + way.z * by * share};
     ++count;
   }

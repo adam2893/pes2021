@@ -19,6 +19,7 @@ namespace pes::match {
 struct Stance {
   Vec3 left_foot, right_foot, head;
   Vec3 pelvis, belly, chest, left_knee, right_knee, left_hand, right_hand;
+  Vec3 left_heel, left_toes, right_heel, right_toes;
 };
 
 // What the body does in one frame, in the player's own axes before the frame.

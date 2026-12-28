@@ -66,7 +66,7 @@ void scene(const std::string& data, const std::string& name) {
 }
 
 // An opponent (a placeholder, steered like the player) runs into him. The bodies push each other apart. If he has the ball, one of them loses his balance and is on his
-// feet again at the end; without a ball two runners only push (a rule of the original). The scene goes on bit for bit after it was put back in the middle of the contact.
+// feet again at the end; without a ball two runners only push (a rule of the original). Two trunks press equally on both; a leg on a leg or trunk need not (docs/me/slice-c.md). The scene goes on bit for bit after it was put back in the middle of the contact.
 void meeting(const std::string& data, float from, bool fast, bool with_ball) {
   const Controlled c;
   Practice first(data, c.traits, c.seed), second(data, c.traits, c.seed);
@@ -81,6 +81,7 @@ void meeting(const std::string& data, float from, bool fast, bool with_ball) {
   auto snapshot = std::make_unique<MatchState>();
   int touching = 0, equal = 0, off_feet = 0, uneven = 0;
   bool one_falls = false;
+  const auto trunks = [](const ContactMemory& c) { return c.pushed != 0 && c.part == 7 && c.other_part == 7; };
   constexpr int kFrames = 400, kRunUntil = 120;
   for (int frame = 0; frame < kFrames; ++frame) {
     const MatchState& s = first.state();
@@ -99,7 +100,7 @@ void meeting(const std::string& data, float from, bool fast, bool with_ball) {
     first.frame(mine, nullptr, his), second.frame(mine, nullptr, his);
     equal += checksum(first.state()) == checksum(second.state());
     const auto &a = s.contacts[Practice::kPlayer], &b = s.contacts[Practice::kOpponent];
-    touching += a.pushed, uneven += a.pushed != b.pushed || (a.pushed != 0 && std::fabs(a.depth - b.depth) > 1e-5f);
+    touching += a.pushed, uneven += trunks(a) && trunks(b) && std::fabs(a.depth - b.depth) > 1e-5f;
     const auto down = [&](int player) { const int32_t kind = s.actions[static_cast<size_t>(player)].kind; return one_falls |= kind == 17, kind == 16 || kind == 17; };
     const bool he = down(Practice::kPlayer), other = down(Practice::kOpponent);
     off_feet += he || other;

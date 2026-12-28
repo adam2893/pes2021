@@ -1077,6 +1077,12 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     // any competition (probe 38 days 74, 76, 83; probe 40 days 176, 178). shortcut: draw only, the rest not read.
     // Then ML_UserMatch_Prepare's FUN_141551080 shuffles its id list (detail::user_match_pass_ids: length - 1 Next, 0x14475D985) and
     // 0x144AEB2C0 draws Below(3) (game kinds 9-10; 0x144AEB2F5); both only fill the match's presentation settings (read 2026-11-28).
+    // Before these draws ML_UserMatch_Prepare repairs the line-up of the manager's side (Team_AutoSelectLineup with the mode of formation byte +0x257, 0 as 1:
+    // only who cannot play is replaced; read 2026-12-27). It stays so in the career: who was replaced is on the bench when he is back.
+    // shortcut: only where his matches are played; the simulated careers of the references lack it, a tracked defect (register row S1b-M3); without this condition in their next migration.
+    if (user_match && opt.play_match)
+      for (const uint32_t h : {user_match->home, user_match->away})
+        if (Team* side = w.team_of(h); side && side->user) repair_team_lineup(w, *side, t.development.rating, lineup_cap(w, *user_match));
     if (user_match) block(Block::UserMatchRoll, 0, [&] {
       rng.below(100);
       std::vector<uint32_t> ids(size_t(detail::user_match_pass_ids(w, *user_match)));

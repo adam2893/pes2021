@@ -2,6 +2,16 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 149, **injured starter in simulated careers put off, content of the next migration of the references fixed** (2026-12-27, user; a pasted text beginning "Approved. Defer the simulated-career injured-starter repair"):
+  - S1b-M3 waits for the next migration of the references, together with the training counters (S1b-M2). **Both stay tracked fidelity defects, not accepted approximations.** That migration must contain both and verify what follows from them (list in `docs/s1b-obligations.md`, end of section 4).
+  - Two kinds of evidence stay apart: that no injured player starts (agrees with captures), and who replaces him (not confirmed by captures; RV-6).
+  - Go on with `md1-view`: merge, documents, full verification of the joined branch. The user then plays the 15-minute test of the view on the joined build.
+  - MD1's formal closing and every merge to master wait for those results and the user's final approval.
+- Session 149, **play test of MD1 passed** (2026-12-27, user; a pasted text beginning "MD1 manual playtesting is complete."):
+  - All seven tasks passed at the level of integration; the part of MD1's acceptance played by hand is approved. The other technical gates are not waived.
+  - The observations are compared with the original and classed (fault, as in the original, presentation). Exact numbers of finance, morale, stamina and growth are not shown by the test: the checks against recordings and references stay as they are.
+  - The gaps put off earlier stay put off (training after simulated matches, the eleven by hand). MD1 gets no wider scope.
+  - Next: the match engine's test view and the full verification, then the request for the formal closing of MD1.
 - Session 149, **three decisions on MD1, closing conditions** (2026-12-27, user; a pasted text beginning "I approve all three decisions."):
   - **References mp5:** `every` and `every7` from the full pass s153a, `dism` and `dism3` unchanged from mp4. mp4 stays. The repair of the national team's default line-up and its evidence are documented (FINDINGS "His national team had eleven goalkeepers", `REFERENCE_PROVENANCE.md`).
   - **Training counters after simulated matches** wait for the next change of the references that is due anyway. They stay in the register as a known fidelity gap (S1b-M2); the training system is not called complete.

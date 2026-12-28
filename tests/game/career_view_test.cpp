@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "ml/career_formations.h"
 #include "ml/career_view.h"
 #include "ml/match_exchange.h"
 #include "pc/editdata.h"
@@ -73,6 +74,24 @@ int main() {
       }
       expect(starters == 22, at + "elevens of the setup");
       expect(s.sides[0].managed != s.sides[1].managed, at + "the manager's side");
+
+      // The repair of his line-up on the day of a match: the captured one, already repaired by the game, stays as it is; a starter who is injured is replaced,
+      // the ten others keep their places, and once he is back he stays on the bench.
+      const auto& his = s.sides[s.sides[0].managed ? 0 : 1];
+      expect(his.places == view::team_view(w, his.team).places, at + "the repair changed a line-up of the game");
+      for (size_t hurt = 0; hurt < 11; ++hurt) {
+        World x = w;
+        Team& team = *x.team_of(his.team);
+        const uint8_t man = team.slots[hurt];
+        x.players[team.roster[man]].days_out = 8;
+        const auto y = match_setup(x, t.development, *m, 1);
+        const auto& places = y.sides[s.sides[0].managed ? 0 : 1].places;
+        for (size_t k = 0; k < 11; ++k) expect((places[k] == his.places[k]) == (k != hurt) && places[k] != man && places[k] >= 0, at + "place " + std::to_string(k) + " with an injured man in place " + std::to_string(hurt));
+        repair_team_lineup(x, team, t.development.rating);
+        expect(view::team_view(x, his.team).places == places, at + "the setup and the career repair alike");
+        x.players[team.roster[man]].days_out = 0;
+        expect(match_setup(x, t.development, *m, 1).sides[s.sides[0].managed ? 0 : 1].places == places, at + "back from his injury he takes his place again");
+      }
     }
     std::printf("%s%zu players, %zu reports (%zu with line-ups), %zu starters\n", at.c_str(), players, reports, elevens, starters);
     expect(players > 100 && reports > 100 && elevens > 10, at + "too little to compare");

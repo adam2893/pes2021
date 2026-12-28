@@ -3,9 +3,11 @@
 // from the game's files, only its two start numbers are chosen so that all four come early. After each match its record says what the report said.
 //   match_day_career_test [<seed> <seasons at most>]      skips (77) without PES_DATA
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -48,24 +50,46 @@ int main(int argc, char** argv) {
   c.rng.s = built.rng.s;
   c.alt = pes::competition::XorshiftAlt::from_seed(seed);
 
-  int bad = 0, matches = 0;
+  int bad = 0, matches = 0, injured = 0, tables = 0;
   struct Played { pes::match::Setup setup; pes::match::Report report; };
   std::vector<Played> today;
   std::map<std::string, std::string> first;  // kind, the first match of it
   c.play_match = [&](const pes::match::Setup& s) {
+    for (const auto& side : s.sides) {
+      if (!side.managed) continue;
+      // The original repairs his line-up when the day of his match begins: nobody injured starts, and the career itself holds that line-up.
+      for (size_t k = 0; k < 11; ++k)
+        if (!side.squad.at(size_t(side.places[k])).available) ++bad, std::printf("FAIL player %u starts injured\n", side.squad[size_t(side.places[k])].id);
+      if (side.places != view::team_view(c.world, side.team).places) ++bad, std::printf("FAIL the career holds another line-up than the match of %08x\n", s.match.date);
+      injured += int(std::count_if(side.squad.begin(), side.squad.end(), [](const auto& man) { return !man.available; }));
+    }
     today.push_back({s, pes::match::stand_in_match(s, t.development.rating)});
     return today.back().report;
   };
   career_loaded(c.world, t, played_options(c));
   const uint32_t begun = c.world.date;
   const auto complete = [&] { return first.count("league") && first.count("final") && first.count("nation") && first.count("penalties"); };
+  // His club's row of its league, which a match of his national team leaves alone.
+  const auto row = [&]() -> std::optional<std::array<int, 4>> {
+    const auto league = view::manager_view(c.world).league;
+    if (league) for (const auto& r : reg_table(c.world, *league)) if (r.team == c.world.manager_club) return std::array{r.played, r.points, r.goals_for, r.goals_against};
+    return std::nullopt;
+  };
   while (!complete() && day_number(c.world.date) < day_number(begun) + 366 * seasons) {
     for (int id; (id = career_scene(c, t)) >= 0;) close_scene(c.world, t, scene_asks(t.scenes, id) ? std::optional<int>(0) : std::nullopt, c.rng);
     const auto& o = c.world.manager_offers;
     if (!o.nations.empty() && o.chosen_nation == view::kNoTeam && c.world.national_job == view::kNoTeam) choose_offer(c.world, o.nations.front().team);
     if (must_choose_club(c.world)) { if (o.clubs.empty()) break; choose_offer(c.world, o.clubs.front().team); }
     today.clear();
+    const auto row_before = row();
     if (career_next(c, t, kFar).steps == 0) { std::printf("FAIL the career stands still on %08x\n", c.world.date); return 1; }
+    // His club had no match of its own: only his national team (or nobody) played, and the club's row is as it was. The day's matches are those of one day.
+    const auto club_played = [&](const Played& p) { return p.setup.sides[0].team == c.world.manager_club || p.setup.sides[1].team == c.world.manager_club; };
+    if (!today.empty() && row_before && std::none_of(today.begin(), today.end(), club_played)) {
+      const auto after = row();
+      if (after) ++tables;
+      if (after && *after != *row_before) ++bad, std::printf("FAIL a match of the national team changed the club's row of the league\n");
+    }
     for (const Played& p : today) {
       ++matches;
       const auto m = std::find_if(c.world.matches.begin(), c.world.matches.end(), [&](const Match& x) { return x.record == p.setup.match.record && x.date == p.setup.match.date; });
@@ -90,6 +114,7 @@ int main(int argc, char** argv) {
   }
   for (const auto& [kind, line] : first) std::printf("  %-10s %s\n", kind.c_str(), line.c_str());
   const view::Day d = view::day_of(c.world.date);
-  std::printf("seed %u: %d matches to %04d-%02d-%02d, %s\n", seed, matches, d.year, d.month, d.day, complete() ? "all four kinds" : "not all four kinds");
-  return bad || !complete() ? 1 : 0;
+  std::printf("seed %u: %d matches to %04d-%02d-%02d, %d injured men of his left out, the club's row compared after %d matches of the national team, %s\n", seed, matches, d.year, d.month, d.day, injured, tables, complete() ? "all four kinds" : "not all four kinds");
+  if (!injured || !tables) std::printf("FAIL nothing was compared\n");
+  return bad || !complete() || !injured || !tables ? 1 : 0;
 }

@@ -55,11 +55,11 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 - **Placeholders in it:** PH-2 to PH-5 (plain picture; the others only stand there; what a player looks at; places by position).
 - **Verdict:** open.
 
-## MD1: a match day from both teams to the day after (prepared 27 December 2026, not played yet)
+## MD1: a match day from both teams to the day after (27 December 2026)
 
-- **Purpose:** criterion 4 of `docs/md1-plan.md`. You go through match days and judge what the program shows before, at and after a match. The match itself is decided by a stand-in, so its result is not under test.
-- **Build:** `private-reference/playtest/md1`, started with `sh play.sh`. Three saved match days are in it. Commands: `docs/career-program.md`.
-- **Time:** about 20 minutes. Write down anything that looks wrong, also when you are not sure.
+- **Purpose:** criterion 4 of `docs/md1-plan.md`: match days as the user goes through them. A stand-in decides the match, so its result was not under test.
+- **Build:** commit `d14de197` (`private-reference/playtest/md1`). Its saves and logs are kept with checksums (`private-reference/s2g/md1-playtest-20261227`). Both logs were repeated with the tested build: all 39 career checks in them came out the same.
+- **Played by the project owner:** the seven tasks, two sessions.
 
 | # | Task | Look at |
 |---|---|---|
@@ -71,8 +71,29 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | 6 | `exit sure=yes`, start again, repeat task 1 | the same match as the first time: `chance` fixes the random numbers of a session |
 | 7 | `new` with a club you like, then play five match days with `next` | the program tells you on a match day that there is a match; `match` always shows your next one; results, table, morale and stamina fit together. Save on one match day, go on, load it: career as before the match |
 
-- **Placeholders in it:** PH-1, a stand-in plays your matches. It knows no minutes of goals, no injuries, cards or substitutions, and starters play 90 minutes. The program says so. Tactics (S1E-4), shirt numbers (S2-B-3) and choosing the eleven by hand (UI-L1) are not there. Followers change by scenes only (S1D-8).
-- **Verdict:** open.
+| # | Result (project owner) |
+|---|---|
+| 1 | passed: Arsenal and Bristol R 1:1 after extra time, 5:4 on penalties; result, scorers, ratings and progress to the next round shown |
+| 2 | passed: only the players who took part lost stamina; the tie left the league table alone; no gate on neutral ground |
+| 3 | passed: the career stood before the match again; played anew it ended 3:1, as a save holds no random numbers |
+| 4 | passed: Manchester B and Arsenal 0:0, 2:0 after extra time; prize money added, no gate on neutral ground |
+| 5 | passed: Uruguay and Italy 0:0, one goalkeeper a side, players in their positions, mail about tired internationals |
+| 6 | passed: after a new start with `chance 38` the same line-ups, result, scorers and ratings as in task 1 |
+| 7 | passed: a new Arsenal career, two friendly defeats (0:3, 0:3), then 2:0, 2:0 in the league and 0:1 in a friendly; first in the table with 2 played, 6 points and 3:0 goals; preseason prize 2,000,000, gate of a league match 1,434,800; saved, went on, loaded: date, results, table and money as before |
+
+Looked into afterwards:
+
+| # | Finding | Class | What became of it |
+|---|---|---|---|
+| 1 | Saka started the cup tie although injured for eight days | **fault** | repeated. The original repairs the manager's line-up when the day of his match begins: whoever cannot play is replaced, the others stay, and he is on the bench when he is back. No injured player of a manager starts in any captured state (652). Repaired, for saves of the tested build too; tests `match_day_career`, `career_view`. Who replaces him follows the code and an emulation, not yet a capture (RV-6). **Careers whose matches are simulated still have the fault** (register S1b-M3; repaired with the next migration of the references) |
+| 2 | Results after extra time and penalties are hard to read | handling | the final score stands first now: "2:0 ..., after extra time (0:0 after 90 minutes)", "..., Arsenal won 5:4 on penalties" |
+| 3 | No mail about a cup won or a final lost | as in the original (static, probable) | none of its 86 kinds of mail and none of its 205 story scenes tells of a single cup won or lost. It has messages without a mail for the quarter-final, semi-final and final of the day, and for league and both cups won together; best player and top scorer of a competition get a mail |
+| 4 | The table was not compared before and after the international | observation | now a check in `match_day_career`: his club's row is the same before and after a match of his national team |
+| 5 | Slot 11 was overwritten after task 6 | handling | the prepared save is kept in the evidence folder and will be in the next test folder. In the test folder `load 11 previous` still opens it. Slots 21 and 22 hold the new career before and after the last match |
+
+- **Not shown by this test:** exact numbers of money, morale, stamina and growth. For them the comparisons with recordings and references stay in force (`FINDINGS.md`, "Evidence, kept apart").
+- **Placeholders met:** PH-1, a stand-in plays the matches: no minutes of goals, no injuries, cards or substitutions, 90 minutes for every starter. Tactics (S1E-4), shirt numbers (S2-B-3) and the eleven by hand (UI-L1) are not there. Followers change by scenes only (S1D-8). Training counters after simulated matches are a known gap (S1b-M2).
+- **Verdict (project owner, 27 December 2026):** all seven tasks passed; **the part of MD1's acceptance played by hand is approved.** MD1 stays open until the match engine's test view is joined and the full verification has passed.
 
 ## S2 package B: check of the corrected program (27 December 2026)
 

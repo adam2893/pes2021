@@ -162,7 +162,7 @@ On a transfer deadline day you have 12 hours. Offers and answers take hours, and
 | `squad [club]` | the players of your club or another one |
 | `player <player>`, `find <part of a name>` | one player with abilities, skills and training; players of every club |
 | `table [competition]`, `competitions` | a league's table; your competitions |
-| `match` | your next match: both teams with their elevens, competition, ground, kick-off, and what happens when it is level |
+| `match` | your next match: both teams with their elevens, competition, ground, kick-off, and what happens when it is level. Who is injured on the day of the match is replaced in your eleven; he does not come back into it by himself, as in the original |
 | `view` | the match engine's test view of that match, in a window; decides nothing (see below) |
 | `fixtures [n]`, `results [n]` | your next and your last matches |
 | `news [number]` | your mail; with a number, the whole text |
@@ -270,7 +270,7 @@ does not know, or something the original's menus would not offer. `not possible 
 
 ## Not in it
 
-Known gap in training: in careers whose matches are simulated (none you play here) the players miss the progress a match gives. What your players do in
+Known faults in careers whose matches are simulated (none you play here): the players miss the training progress a match gives, and an injured player can start. What your players do in
 a match does not raise abilities yet.
 
 Followers won or lost by results, releasing a player, the emergency list, squad numbers and line-ups by hand, a match you play yourself, and the menus.

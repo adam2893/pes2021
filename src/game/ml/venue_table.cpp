@@ -1,5 +1,7 @@
 #include "ml/venue_table.h"
 
+#include <algorithm>
+
 #include "competition/club_ranking.h"
 
 namespace pes::ml {
@@ -13,6 +15,16 @@ std::map<int, uint32_t> ground_capacities(const std::vector<uint8_t>& stadium) {
   for (size_t o = 0; o + kStadium <= stadium.size(); o += kStadium)
     seats[stadium[o + 4] | stadium[o + 5] << 8] = stadium[o] | uint32_t(stadium[o + 1]) << 8 | uint32_t(stadium[o + 2] & 0xF) << 16;
   return seats;
+}
+
+std::map<int, std::string> ground_names(const std::vector<uint8_t>& stadium) {
+  constexpr size_t kName = 0xBD, kLength = 181;
+  std::map<int, std::string> names;
+  for (size_t o = 0; o + kStadium <= stadium.size(); o += kStadium) {
+    const auto text = stadium.begin() + std::ptrdiff_t(o + kName);
+    names[stadium[o + 4] | stadium[o + 5] << 8] = std::string(text, std::find(text, text + kLength, uint8_t(0)));
+  }
+  return names;
 }
 
 pes::competition::VenueData build_venue_table(const std::vector<uint8_t>& stadium, const std::vector<uint8_t>& weight,

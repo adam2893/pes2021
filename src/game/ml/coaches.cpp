@@ -1,6 +1,7 @@
 #include "ml/coaches.h"
 
 #include <algorithm>
+#include <numeric>
 #include <utility>
 
 #include "ml/calendar.h"
@@ -98,6 +99,10 @@ void decide_by_titles(World& w) {
   y.winners = {};
 }
 
+// The positions every tactic record starts with (0x1414C6410, table 0x1429798B0). No file fills the manager's record as national coach, so it holds them,
+// every slot its own number and captain 0, until he first takes a national team (80 of 80 captured careers). The World leaves that record empty.
+constexpr std::array<uint8_t, 11> kFirstPositions = {0, 1, 1, 3, 2, 4, 4, 7, 6, 8, 12};
+
 }  // namespace
 
 const Team* team_of_coach(const World& w, uint16_t coach) {
@@ -127,6 +132,10 @@ bool seat_coach(World& w, const DevelopmentTables& t, uint32_t team, uint16_t co
   } else {
     const Coach& c = w.coaches[coach];
     to->pos = c.pos, to->slots = c.slots, to->captain = c.captain;
+    if (to->pos == std::array<uint8_t, 11>{}) {
+      to->pos = kFirstPositions, to->captain = 0;
+      std::iota(to->slots.begin(), to->slots.end(), uint8_t{0});
+    }
   }
   to->coach = coach;
   if (t.rating.complete()) rebuild_team_lineup(w, *to, t.rating, 0x17);

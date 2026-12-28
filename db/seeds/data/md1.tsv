@@ -1,0 +1,2 @@
+0x1429798b0	table	TacticBlock_DefaultPositions	confirmed	no	11 position codes as int32: 0 1 1 3 2 4 4 7 6 8 12 (read from the file; read by TacticBlock_SetDefaults alone; found in 80 of 80 captured careers; 27 Dec 2026)
+0x1434fde88	table	TacticBlock_DefaultPlaces	probable	no	11 byte pairs x, y of the default positions; its reader TacticBlock_SetDefaults read, the values not compared (27 Dec 2026)

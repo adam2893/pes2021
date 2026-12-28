@@ -8,6 +8,7 @@
 #include <string>
 
 #include "audit_script.h"
+#include "match/stand_in.h"
 #include "ml/career.h"
 #include "ml/career_view.h"
 #include "ml/date.h"
@@ -288,6 +289,7 @@ int main(int argc, char** argv) {
   one.c.world = built.world;
   one.c.rng.s = built.rng.s;
   one.c.alt = pes::competition::XorshiftAlt::from_seed(kSecondSeed);
+  one.c.play_match = [&](const pes::match::Setup& x) { return pes::match::stand_in_match(x, one.t.development.rating); };  // as the program has it
   career_loaded(one.c.world, one.t, played_options(one.c));
 
   ia2::ScriptState st;

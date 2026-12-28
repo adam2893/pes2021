@@ -19,6 +19,7 @@ add_executable(pes_host MACOSX_BUNDLE
   src/platform/construct_cli.cpp
   src/platform/group_cli.cpp
   src/platform/match_cli.cpp
+  src/platform/match_view.cpp
   src/platform/ml_cli.cpp
   src/platform/practice.cpp
   src/platform/season_cli.cpp

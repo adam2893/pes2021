@@ -40,6 +40,66 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 - **Known limits:** `docs/me/slice-b.md`, "Not ported" under B6 to B8.
 - **Verdict:** open.
 
+## MD1, part 6: the match engine's window beside the career (prepared 27 December 2026, accepted 28 December 2026 after a repair)
+
+- **Purpose:** you see your own next match in the match engine's window and steer your own players in it, with the abilities they have in the career.
+- **Build:** `private-reference/playtest/md1-view-fixed` (the first try used `md1-view`), started with `sh play.sh`: the joined branch `md1-view` (test view, one player with a ball, and MD1 with the repairs after its play test). The same saved match days as MD1; slot 11 is the prepared cup tie again. About 15 minutes.
+
+| # | Task | Look at |
+|---|---|---|
+| 1 | `load 11`, `match`, then `view` | the same two elevens in both, with Mkhitaryan for the injured Saka; every player stands where his position belongs |
+| 2 | Steer your forward: run, sprint, dribble, turn, shoot, pass | as in the V1 test: does he do what you press |
+| 3 | `N` through the whole eleven, sprint and dribble with a quick winger, a centre back and the goalkeeper | the difference between them is there, and fits what you know of them from PES 2021 |
+| 4 | Close the window with Esc, then `next` | the career goes on as if there had been no window; the result comes from the stand-in, and the program says so |
+
+- **Placeholders in it:** PH-2 to PH-5 (plain picture; the others only stand there; what a player looks at; places by position).
+- **First try (project owner, 28 December 2026):** not passed. A player taken over with `N` stood still until he kicked; after that he ran through the ball and never got it back. No pass to a team mate was possible.
+  - *Stood still, ran through the ball:* **a fault of ours.** The career handed the match a height of 0 cm for every player (also no left foot, weight, or way of running and kicking), so every ball counted as too high to play. Repeated without a window on a captured career: 1,320 of 1,320 tries stood still, 0 of 132 balls won back. Repaired: 0 stand still; 109 balls won back, 21 were out of play, 2 were circled by the crude steering of the check (eight directions, corrected twice a second). Existing saves work. Regression test `match_view_career`.
+  - *No pass to a team mate; `N` starts again:* not a fault but the placeholder PH-3: one player alone with a ball, the others are marks. The text in the window now says so, and says when the ball is out.
+  - *Why no check found it:* the view's own test set the height by hand, and the steering had not been tried with players of a career before the build was handed over.
+- **Second try (project owner, 28 December 2026, `md1-view-fixed`):** no fault reported. The movements have weight and physics behind them; the forward is noticeably faster than the goalkeeper, by how much is hard to say. Whether the players feel like themselves in PES 2021 cannot be judged from above without animations: that question goes to a later view with animated players, it is neither passed nor failed here.
+- **Verdict: accepted (project owner, 28 December 2026).** Task 4 (`next` after the window) is not in the log of the second try; checked by script with the same build instead: with and without the view before it, `next` gives the same match and the same career.
+
+## MD1: a match day from both teams to the day after (27 December 2026)
+
+- **Purpose:** criterion 4 of `docs/md1-plan.md`: match days as the user goes through them. A stand-in decides the match, so its result was not under test.
+- **Build:** commit `d14de197` (`private-reference/playtest/md1`). Its saves and logs are kept with checksums (`private-reference/s2g/md1-playtest-20261227`). Both logs were repeated with the tested build: all 39 career checks in them came out the same.
+- **Played by the project owner:** the seven tasks, two sessions.
+
+| # | Task | Look at |
+|---|---|---|
+| 1 | `chance 38` as the first command, `load 11`, `match`, `next` (a cup tie) | both elevens make sense; competition, ground and kick-off; what happens when it is level at the end. After it: the score with what came after 90 minutes, scorers, ratings |
+| 2 | `squad`, `table`, `finances`, `news` | your starters lost stamina, the others did not; the news fit the result. The tie brings no gate: neutral ground, as in the original |
+| 3 | `load 11 sure=yes`, `next` | the career stands before the match again and plays it anew. **The result may be another one, as in the original:** a save holds no random numbers |
+| 4 | `load 12 sure=yes`, `match`, `next` (a cup final) | the final is called one, on its own ground; prize money in `finances`; the news after it |
+| 5 | `load 13 sure=yes`, `match`, `next` (your national team) | the eleven of the national team, one goalkeeper, sensible positions; the result does not enter the league table |
+| 6 | `exit sure=yes`, start again, repeat task 1 | the same match as the first time: `chance` fixes the random numbers of a session |
+| 7 | `new` with a club you like, then play five match days with `next` | the program tells you on a match day that there is a match; `match` always shows your next one; results, table, morale and stamina fit together. Save on one match day, go on, load it: career as before the match |
+
+| # | Result (project owner) |
+|---|---|
+| 1 | passed: Arsenal and Bristol R 1:1 after extra time, 5:4 on penalties; result, scorers, ratings and progress to the next round shown |
+| 2 | passed: only the players who took part lost stamina; the tie left the league table alone; no gate on neutral ground |
+| 3 | passed: the career stood before the match again; played anew it ended 3:1, as a save holds no random numbers |
+| 4 | passed: Manchester B and Arsenal 0:0, 2:0 after extra time; prize money added, no gate on neutral ground |
+| 5 | passed: Uruguay and Italy 0:0, one goalkeeper a side, players in their positions, mail about tired internationals |
+| 6 | passed: after a new start with `chance 38` the same line-ups, result, scorers and ratings as in task 1 |
+| 7 | passed: a new Arsenal career, two friendly defeats (0:3, 0:3), then 2:0, 2:0 in the league and 0:1 in a friendly; first in the table with 2 played, 6 points and 3:0 goals; preseason prize 2,000,000, gate of a league match 1,434,800; saved, went on, loaded: date, results, table and money as before |
+
+Looked into afterwards:
+
+| # | Finding | Class | What became of it |
+|---|---|---|---|
+| 1 | Saka started the cup tie although injured for eight days | **fault** | repeated. The original repairs the manager's line-up when the day of his match begins: whoever cannot play is replaced, the others stay, and he is on the bench when he is back. No injured player of a manager starts in any captured state (652). Repaired, for saves of the tested build too; tests `match_day_career`, `career_view`. Who replaces him follows the code and an emulation, not yet a capture (RV-6). **Careers whose matches are simulated still have the fault** (register S1b-M3; repaired with the next migration of the references) |
+| 2 | Results after extra time and penalties are hard to read | handling | the final score stands first now: "2:0 ..., after extra time (0:0 after 90 minutes)", "..., Arsenal won 5:4 on penalties" |
+| 3 | No mail about a cup won or a final lost | as in the original (static, probable) | none of its 86 kinds of mail and none of its 205 story scenes tells of a single cup won or lost. It has messages without a mail for the quarter-final, semi-final and final of the day, and for league and both cups won together; best player and top scorer of a competition get a mail |
+| 4 | The table was not compared before and after the international | observation | now a check in `match_day_career`: his club's row is the same before and after a match of his national team |
+| 5 | Slot 11 was overwritten after task 6 | handling | the prepared save is kept in the evidence folder and is slot 11 of the test folder of part 6. In the test folder `load 11 previous` still opens it. Slots 21 and 22 hold the new career before and after the last match |
+
+- **Not shown by this test:** exact numbers of money, morale, stamina and growth. For them the comparisons with recordings and references stay in force (`FINDINGS.md`, "Evidence, kept apart").
+- **Placeholders met:** PH-1, a stand-in plays the matches: no minutes of goals, no injuries, cards or substitutions, 90 minutes for every starter. Tactics (S1E-4), shirt numbers (S2-B-3) and the eleven by hand (UI-L1) are not there. Followers change by scenes only (S1D-8). Training counters after simulated matches are a known gap (S1b-M2).
+- **Verdict (project owner, 27 December 2026):** all seven tasks passed; **the part of MD1's acceptance played by hand is approved.** MD1 stays open until the match engine's test view is joined and the full verification has passed.
+
 ## S2 package B: check of the corrected program (27 December 2026)
 
 - **Purpose:** closes package B; only what was repaired. Commands: `docs/career-program.md`.

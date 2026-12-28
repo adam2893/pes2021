@@ -295,6 +295,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       t.b104 = e[o + 0x104];
       t.appearances = int32_t(u32(e, o + 0x10C));
       t.since_phase = int32_t(u32(e, o + 0x110));
+      t.top_ratings = int32_t(u32(e, o + 0x138));
       t.style = int32_t(u32(e, o + 0x158));
       t.style_progress = int32_t(u32(e, o + 0x15C));
       t.style_progress0 = int32_t(u32(e, o + 0x160));

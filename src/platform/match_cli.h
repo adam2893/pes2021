@@ -23,7 +23,7 @@ struct Controlled {
   float facing = 0;
   bool with_ball = false;
   PlayerTraits traits{.runner = {.speed = 75, .acceleration = 75, .defence = 60},
-                      .with_ball = {.dribbling = 75, .tight_possession = 75, .control = 75, .speed = 75, .acceleration = 75, .physical = 70, .weak_foot_use = 1, .weak_foot = 1},
+                      .with_ball = {.dribbling = 75, .ball_control = 75, .tight_possession = 75, .speed = 75, .acceleration = 75, .physical = 70, .weak_foot_use = 1, .weak_foot = 1},
                       .balance = 70};
   uint32_t seed = 1;
   int32_t frames = 0;

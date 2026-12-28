@@ -142,7 +142,7 @@ bool SkillRules::ball_too_high(int32_t touch) const {
 }
 
 SkillRules::Skipped SkillRules::skipped_frames(int32_t trick, int32_t clip) const {
-  const float v = static_cast<float>(view.tight_possession), ramp = v > 40.0f ? v < 100.0f ? (v - 40.0f) / 60.0f : 1.0f : 0.0f;
+  const float v = static_cast<float>(view.ball_control), ramp = v > 40.0f ? v < 100.0f ? (v - 40.0f) / 60.0f : 1.0f : 0.0f;
   const int32_t skilled = std::min(static_cast<int32_t>((ramp * ramp) * 4.0f), 2);
   Skipped can{0, frames(static_cast<float>((with_long_start(trick) ? 0 : 4) + skilled), 1.0f)};
   if (pace == SkillPace::sprinting) can.most = skilled;

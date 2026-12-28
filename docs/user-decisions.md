@@ -2,7 +2,28 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 149, **MD1 merged and closed** (2026-12-28, user; a pasted text beginning "I approve merging md1-view"): merge of `md1-view` into master, push, public status page and formal closing approved.
+  - The closing accepts the interface between career and match and its present integration, **not** a complete or faithful simulation of a match.
+  - Stay explicitly tracked: the stand-in must be replaced by the match engine (PH-1); training progress and injured starters in simulated careers are fidelity defects with mandatory repair at the next migration of the references (S1b-M2, S1b-M3); runtime-confirmed and static findings stay apart (RV-6, RV-7); how true single players feel is unassessed until animations and the play around them exist (ME-P1).
+  - No unplanned scope after it.
+- Session 149, **test of the match view accepted** (2026-12-28, user: "i accept"): after the repair of the missing height. Whether players feel like those of PES 2021 waits for a view with animations. The full verification, the merges and the formal closing of MD1 stay open.
 - Match-engine session, **slice B merged with open points** (2026-12-28, user; a pasted text beginning "I approve merging Slice B", with the assistant's five adjustments, then "ok"): integration and further work are approved, not every fidelity criterion. Open: planted faults, five-second target, right stick, the foot at the ball (required in slice C), the user's own test. Decisions 63 to 68 in `docs/me/README.md`. MD1 and md1-view each need an approval of their own.
+- Session 149, **injured starter in simulated careers put off, content of the next migration of the references fixed** (2026-12-27, user; a pasted text beginning "Approved. Defer the simulated-career injured-starter repair"):
+  - S1b-M3 waits for the next migration of the references, together with the training counters (S1b-M2). **Both stay tracked fidelity defects, not accepted approximations.** That migration must contain both and verify what follows from them (list in `docs/s1b-obligations.md`, end of section 4).
+  - Two kinds of evidence stay apart: that no injured player starts (agrees with captures), and who replaces him (not confirmed by captures; RV-6).
+  - Go on with `md1-view`: merge, documents, full verification of the joined branch. The user then plays the 15-minute test of the view on the joined build.
+  - MD1's formal closing and every merge to master wait for those results and the user's final approval.
+- Session 149, **play test of MD1 passed** (2026-12-27, user; a pasted text beginning "MD1 manual playtesting is complete."):
+  - All seven tasks passed at the level of integration; the part of MD1's acceptance played by hand is approved. The other technical gates are not waived.
+  - The observations are compared with the original and classed (fault, as in the original, presentation). Exact numbers of finance, morale, stamina and growth are not shown by the test: the checks against recordings and references stay as they are.
+  - The gaps put off earlier stay put off (training after simulated matches, the eleven by hand). MD1 gets no wider scope.
+  - Next: the match engine's test view and the full verification, then the request for the formal closing of MD1.
+- Session 149, **three decisions on MD1, closing conditions** (2026-12-27, user; a pasted text beginning "I approve all three decisions."):
+  - **References mp5:** `every` and `every7` from the full pass s153a, `dism` and `dism3` unchanged from mp4. mp4 stays. The repair of the national team's default line-up and its evidence are documented (FINDINGS "His national team had eleven goalkeepers", `REFERENCE_PROVENANCE.md`).
+  - **Training counters after simulated matches** wait for the next change of the references that is due anyway. They stay in the register as a known fidelity gap (S1b-M2); the training system is not called complete.
+  - **Choosing the eleven by hand** waits until the original's match-plan screen is investigated in the UI stage (UI-L1).
+  - The 29 matches verified against recordings and the rules known from the code only are kept apart in every document.
+  - The user now does the play test. **MD1 is closed only when** the user has accepted the play test, the match engine's test view (part 6) is complete, and all agreed gates of integration and verification have passed.
 - Session 149, **gate receipts approved, S2 to be closed when green, then MD1** (2026-12-27, user; a pasted text beginning "Approved."):
   - The results of pass s151a become the references ag10, fd11, ia2ag10 and mp4, with `dism3` in place of `dism7`. All earlier references and the evidence of the dismissals stay.
   - Gate receipts of a full ground (confirmed at runtime) and of a ground that is not full (static) are kept apart in the documents (register RV-5).

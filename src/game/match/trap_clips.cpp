@@ -86,17 +86,17 @@ bool TrapRules::clip_wants(const TrapChoice& c, anim::Choice clip) const {
     case 1055: return skill(0) && !alone && 0.5f > c.opponent.seconds;
     case 1231: return goes_past(c, clip.mirrored ? 160.0f : 200.0f);
     case 1232: return c.stops && goes_past(c, clip.mirrored ? 240.0f : 120.0f);
-    case 1798: case 1802: return view.usual_possession >= 84 && !c.opponent.near(0.69999999f);
-    case 1799: return view.usual_possession >= 84;
-    case 1800: return !c.opponent.near(0.5f) && view.usual_possession >= 84 && c.since_touch <= 0.75f;
+    case 1798: case 1802: return view.usual_control >= 84 && !c.opponent.near(0.69999999f);
+    case 1799: return view.usual_control >= 84;
+    case 1800: return !c.opponent.near(0.5f) && view.usual_control >= 84 && c.since_touch <= 0.75f;
     case 3298: return c.since_touch <= 1.0f && !c.own_touch && view.steered && level >= 69.444458f;
     case 3347: return !c.opponent.near(0.34999999f) || !(80.0f > std::fabs(math::turn(180.0f, c.opponent.side)));
     case 3377: case 3576: return view.has(Skill::MarseilleTurn);
     case 3392: case 3410: case 3440: return !opponent_ahead(1.0f);
     case 3407: return c.own_touch && s.ball.peak.y <= 0.5f;
-    case 3436: return view.usual_possession >= 79;
+    case 3436: return view.usual_control >= 79;
     case 3513: return view.request_mode != 5;
-    case 3579: return view.usual_possession >= 86;
+    case 3579: return view.usual_control >= 86;
     case 3559: case 3580: case 3587: case 3597: case 3869: case 3870: case 3871: case 3872: case 3873: {
       if (level < 1.9290125f || !c.steady) return false;
       if (c.row == 2642) return true;
@@ -159,7 +159,7 @@ bool TrapRules::row_allows(const TrapChoice& c, anim::Choice clip) const {
   switch (c.row) {
     case 2526: return clip.mirrored ? !(side > 45.0f) : !(side < -45.0f);
     case 2592: return clip.mirrored ? !(side < -45.0f) : !(side > 45.0f);
-    case 2528: case 2608: return view.has(Skill::MarseilleTurn) && view.usual_possession >= 85;
+    case 2528: case 2608: return view.has(Skill::MarseilleTurn) && view.usual_control >= 85;
     case 2532: return level <= 37.345684f;
     case 2536: case 2562: case 2678: case 2709:
       if (!skill(32)) return false;

@@ -2,6 +2,7 @@
 // Nothing is kept here of the files' content beyond the running program.
 #pragma once
 #include <cstdint>
+#include <map>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -28,6 +29,7 @@ class CareerNames {
   std::string player_by_id(uint32_t id) const;  // Player.bin id; a manager is one too
   std::string team(uint32_t handle) const;
   std::string competition(int reg) const;
+  std::string stadium(int id) const;
   // The clubs whose number is `part` or whose name contains it, by name; one that is called exactly so stands alone.
   std::vector<std::pair<uint32_t, std::string>> find_clubs(const std::string& part) const;
 
@@ -37,6 +39,7 @@ class CareerNames {
  private:
   std::string value(const pes::ml::World& w, const pes::ml::TextValue& v, const std::string& manager, const std::vector<uint64_t>& players) const;
   std::unordered_map<uint32_t, std::string> players_, teams_, competitions_;
+  std::map<int, std::string> stadiums_;
   std::vector<std::pair<uint32_t, std::string>> clubs_;
   pes::strtab::TextTable texts_;
 };

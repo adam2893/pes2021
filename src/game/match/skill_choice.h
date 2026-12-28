@@ -70,7 +70,7 @@ struct SkillView {
   const MoveSituation& around;
   const SkillConstants& constants;
   uint8_t dribbling = 0;               // ability 23
-  uint8_t tight_possession = 0;        // 24
+  uint8_t ball_control = 0;            // 24
   uint8_t weak_foot_use = 0;           // 53, 0 to 3
   bool left_footed = false;            // 52
   bool trickster = false;              // a playing style of his data (name probable)

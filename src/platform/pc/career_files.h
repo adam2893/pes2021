@@ -14,6 +14,7 @@
 #include "ml/creation_job.h"
 #include "ml/career_players.h"
 #include "ml/career_teams.h"
+#include "ml/ml_tables.h"
 #include "ml/regulation_table.h"
 #include "scout/player_search.h"
 #include "scout/scout_block.h"
@@ -59,6 +60,8 @@ pes::ml::CoachPool career_coach_pool(const pes::vfs::Vfs& vfs);
 
 // The country regions the scout step reads (Country.bin byte 4), into `out`; equal to the EditData country table of a dump (scout_day_test).
 void read_scout_countries(const pes::vfs::Vfs& vfs, pes::scout::ScoutTables& out);
+// The fields of every player of Player.bin that a career never changes (ml::DevelopmentTables::fixed_fields).
+void read_fixed_fields(const pes::vfs::Vfs& vfs, pes::ml::DevelopmentTables& out);
 std::vector<pes::ml::Regulation> career_load_regulations(const pes::vfs::Vfs& vfs, const std::string& exe);
 
 // The stadium ids Stadium_BuildAvailableSet (0x1414FEB50) reads from common/etc/data_st_list.bin: bits 0-15 of each u32 entry (the

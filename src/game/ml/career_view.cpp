@@ -62,6 +62,8 @@ PlayerView player_view(const World& w, const DevelopmentTables& t, uint32_t play
   v.on_loan_list = loan_listed(p);
   v.ends_career = ml::ends_career(p);
   std::copy_n(w.dev[player].f.begin(), v.fields.size(), v.fields.begin());
+  if (const auto fixed = t.fixed_fields.find(v.id); fixed != t.fixed_fields.end())
+    for (size_t k = 0; k < t.kFixedFields.size(); ++k) v.fields[t.kFixedFields[k]] = fixed->second[k];
   return v;
 }
 
@@ -104,6 +106,7 @@ MatchView match_view(const Match& m) {
     v.goals->home = m.home_goals;
     v.goals->away = m.away_goals;
   }
+  v.extra_time = m.rules.extra_time;
   v.stadium = m.venue;
   v.night = m.night;
   return v;

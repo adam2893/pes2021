@@ -16,6 +16,9 @@ namespace pes::ml {
 namespace msg {
 inline constexpr uint32_t kRetirement = 0x01;          // a: player
 inline constexpr uint32_t kInjury = 0x04;              // a: player, team: his club, w28: injury type, w2c: today; every club's players
+inline constexpr uint32_t kInjuryMatch = 0x05;         // as kInjury with w30: the competition; hurt in the manager's match (0x14134AA50), beside a kInjury
+inline constexpr uint32_t kInjuryMatchSecond = 0x06;   // the same, from the second mark of the match
+inline constexpr uint32_t kInjuryMatchLight = 0x07;    // the same, the lighter kind. The texts of the three are not read
 inline constexpr uint32_t kInjuryUser = 0x08;          // as kInjury, the user club's players only
 inline constexpr uint32_t kInjuryHealed = 0x09;        // a: player
 inline constexpr uint32_t kScoutedNobody = 0x0B;       // no payload; a scout record that holds nobody, once until its next find

@@ -40,6 +40,7 @@
 #include "ml/text_tables.h"
 #include "ml/title_race.h"
 #include "ml/objectives.h"
+#include "match/match_interface.h"
 #include "ml/player_event.h"
 #include "scout/club_plan_types.h"
 #include "scout/scout_block.h"
@@ -439,6 +440,7 @@ struct World {
     // +0x16 + 2 x id (id < 0x6C): the int16 growth accumulators FUN_1412DB3A0 keeps per Player_GetField id (ml/user_growth.h). The daily
     // growth uses ids 14..41 (0..9999, a carry of +-10000 moves the ability by one); ids 1..13 and 60..107 have other rules.
     std::array<int16_t, 0x6C> acc{};
+    int32_t top_ratings = 0;        // +0x138: the club's matches in which he, without a role, had the best rating of those without one; role 2 wants ten
     int32_t skill = 0x6C;           // +0x154: the skill field (60..107) the manager has him learn, 0x6C = none; one player of the squad at a time
   };
   std::vector<TrainingEntry> training;  // empty when the dump has no table
@@ -660,6 +662,10 @@ constexpr bool block_modelled(Block b) {
 }
 
 struct MlOptions {
+  // Who plays the manager's match: setup in, report out (match/match_interface.h). It is asked before the step changes anything, and what the match gives is
+  // applied after the day's other matches (ml/played_match.h). Throws: the match is not played; a report the career cannot take throws std::invalid_argument
+  // out of run_day. Empty: the step decides the match itself, as the next option says.
+  std::function<pes::match::Report(const pes::match::Setup&)> play_match;
   bool sim_user_matches = false;
   // A skipped user match (sim_user_matches off) rolls the morale of the user squad after it (after_match_morale): draws the logged replays do not
   // count, so off by default.

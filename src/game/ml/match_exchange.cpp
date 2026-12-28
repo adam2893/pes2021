@@ -4,28 +4,36 @@
 #include <stdexcept>
 #include <string>
 
+#include "ml/career_formations.h"
 #include "ml/career_view.h"
+#include "ml/ml_day_internal.h"
+#include "ml/regulation_queries.h"
 
 namespace pes::ml {
 namespace {
 
-pes::match::SetupSide setup_side(const World& w, const DevelopmentTables& t, uint32_t team) {
+pes::match::SetupSide setup_side(const World& w, const DevelopmentTables& t, uint32_t team, int cap) {
   const view::TeamView v = view::team_view(w, team);
   pes::match::SetupSide s;
   s.team = v.team;
   s.id = v.id;
   s.managed = v.managed;
   for (size_t k = 0; k < s.formation.size(); ++k) s.formation[k] = uint8_t(v.formation[k]);
-  s.places = v.places;
-  s.captain = v.captain;
   for (const uint32_t p : v.squad) {
     const view::PlayerView x = view::player_view(w, t, p);
     s.squad.push_back({p, x.id, x.fields, x.condition, x.stamina, x.days_injured == 0});
   }
-  if (const Team* computer = w.team_of(team); computer && !v.managed) {
-    auto sim = sim_team(w, *computer);
+  const Team* record = w.team_of(team);
+  if (record && v.managed) {
+    // The day step repaired his line-up when this day began (run_day); a career saved before it did so may still hold an injured starter.
+    Team repaired = *record;
+    repair_team_lineup(w, repaired, t.rating, cap);
+    for (size_t k = 0; k < s.places.size(); ++k) s.places[k] = repaired.slots[k] < repaired.roster.size() ? repaired.slots[k] : -1;
+    s.captain = repaired.captain < repaired.roster.size() ? repaired.captain : -1;
+  } else if (record) {
+    auto sim = sim_team(w, *record);
     sim.user_match = true;
-    s.places = pes::match::auto_lineup_slots(sim, t.rating, 0x17);
+    s.places = pes::match::auto_lineup_slots(sim, t.rating, cap);
     s.captain = pes::match::lineup_captain(sim, s.places, v.captain);
   }
   return s;
@@ -33,15 +41,26 @@ pes::match::SetupSide setup_side(const World& w, const DevelopmentTables& t, uin
 
 }  // namespace
 
+int lineup_cap(const World& w, const Match& m) {
+  constexpr int kFinal = 0x35;
+  const World::RegWords* reg = reg_of(w, m.reg);
+  return !reg || ((m.reg == 4 || m.reg == 6) && m.round == kFinal) ? 0x17 : int(reg->w304 >> 10 & 0x1F);
+}
+
 pes::match::Setup match_setup(const World& w, const DevelopmentTables& t, const Match& m, uint64_t seed) {
   pes::match::Setup s;
-  s.sides = {setup_side(w, t, m.home), setup_side(w, t, m.away)};
+  s.match = {m.record, m.date};
+  s.sides = {setup_side(w, t, m.home, lineup_cap(w, m)), setup_side(w, t, m.away, lineup_cap(w, m))};
   s.competition = m.reg;
   s.round = m.round;
   s.rules = m.rules;
+  s.extra_time_away_goals = detail::extra_time_away_goals(w, m);
   s.hour = m.hour;
   s.minute = m.minute;
-  s.stadium = m.venue;
+  // Drawn when the match was filed, or the home team's own (0x14154ED60, read). The original draws one there as well when the home team's does not exist;
+  // here every team has one that does (career_teams.cpp).
+  const Team* host = w.team_of(m.home);
+  s.stadium = match_venue_needed(w, m) || !host ? m.venue : host->stadium;
   s.night = m.night;
   s.seed = seed;
   return s;
@@ -63,6 +82,7 @@ pes::match::Report simulated_report(const pes::match::MatchGoalsOut& out, const 
 
 pes::match::Report match_report(const Match& m) {
   pes::match::Report r;
+  r.match = {m.record, m.date};
   r.goals = m.goals;
   r.goals.home = m.home_goals;
   r.goals.away = m.away_goals;

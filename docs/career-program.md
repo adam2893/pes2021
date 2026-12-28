@@ -1,7 +1,7 @@
 # The career program: how to start it and its commands
 
 A Master League career you play by typing. It uses your installed PES 2021 (version 1.01.00) for all names, texts and data and changes nothing in it.
-Matches are simulated; there is no played match, no menu, picture or sound yet.
+Your matches are decided by a stand-in, not by a match engine, and the program says so each time; there is no menu, picture or sound yet.
 
 ## Start
 
@@ -162,6 +162,8 @@ On a transfer deadline day you have 12 hours. Offers and answers take hours, and
 | `squad [club]` | the players of your club or another one |
 | `player <player>`, `find <part of a name>` | one player with abilities, skills and training; players of every club |
 | `table [competition]`, `competitions` | a league's table; your competitions |
+| `match` | your next match: both teams with their elevens, competition, ground, kick-off, and what happens when it is level. Who is injured on the day of the match is replaced in your eleven; he does not come back into it by himself, as in the original |
+| `view` | the match engine's test view of that match, in a window; decides nothing (see below) |
 | `fixtures [n]`, `results [n]` | your next and your last matches |
 | `news [number]` | your mail; with a number, the whole text |
 | `finances`, `objectives` | budgets and income; what the owner wants, in our own words |
@@ -194,7 +196,7 @@ As in the original:
 - Budgets move at the end of a month, when the income of the month is booked. On 1 July the lists of competitions and transfers in `finances` begin anew.
 - `gate` in `finances` is what your home matches took in the season. A share of 5 to 30 in 100 goes to the salary budget at the end of the month: most for a win
   against a club ranked above yours, less against a rival. How many people come depends on both teams' strength, how well known your players are and the seats of the ground.
-  A full ground is confirmed by recordings of the original. The number on a ground that stays partly empty is read from its code only, not seen running yet.
+  A full ground is confirmed by recordings of the original. The number on a ground that stays partly empty is read from its code only, not seen running yet. A match on a neutral ground brings nothing, also when you stand first (ties of the national cup, finals); `match` names the ground.
 
 **Training and scouts**
 
@@ -223,6 +225,25 @@ As in the original:
 A damaged or incomplete file is refused with its reason, and the save before it stays. While a scene waits for its answer nothing can be saved.
 `load`, `new` and `quit` (or `exit`) ask for `sure=yes` when the open career has changed since it was saved.
 
+A save holds the career but no random numbers, as in the original: a match played again after `load` may end differently. `chance <number>` as the first
+command of a session fixes them; the same commands then give the same session.
+
+
+## The test view of a match
+
+`view` opens a window beside the career with your next match as the match engine can show it by now. Both elevens stand on the pitch where their positions
+lie. You steer one of your own players with a ball, with the abilities he has in the career. You are alone with it: the others are marks, nobody receives a
+pass. After a pass run after the ball yourself. `N` or the cross to the right starts again with the next player and the ball at his feet; `Backspace` or Start
+brings the ball back, also when it has left the pitch.
+
+- **It decides nothing.** `next` plays the match as before, with the stand-in. What the view reports back is a match that was broken off, and the career
+  does not take such a report. The career, its random numbers and its saves stay as they were.
+- **What is missing:** the other players only stand there, the ball passes them; no opponents, goalkeepers, referee, clock or goals. Where they stand is one plain
+  place for each position, not the formation of the tactics. Form and stamina do not change the abilities there yet. Kits, names and pictures are plain.
+- **Controls:** as in the window's lowest lines. The keyboard works without a controller.
+- For checks without a window: `view frames=54` lets each of your eleven sprint for so many frames (54 are a second) and prints the metres;
+  `view picture=file.bmp` writes the first picture. A session from a file (`--script`) passes over a plain `view`.
+
 ## When something goes wrong
 
 Every typed session writes a log into the folder of the saves (`log_<date>_<time>.txt`; its name is shown at the start). It holds what is needed to repeat
@@ -234,6 +255,10 @@ every line you typed, saves and loads, refusals, errors and rules that are not b
 - **To repeat a session,** give the log back as a script, with an empty folder for the saves; several logs one after the other, oldest first, into the same
   folder: `./build/pes_host --data ... --career --saves <empty folder> --script <log>`. After every command the log holds a fingerprint of the career; the
   program ends with an error at the first one that differs.
+
+Every match of yours stands in the log with its start number and its whole report. A repeated log uses these reports and does not play the matches again, so
+an old session can still be repeated when the match engine has changed. That holds for the match only: when a rule of the career changes, an old log repeats
+exactly only in the build that wrote it.
 
 The log is a script: commands as typed, and lines `#{...}` with one JSON object each for everything else.
 
@@ -247,5 +272,10 @@ does not know, or something the original's menus would not offer. `not possible 
 
 ## Not in it
 
-Followers won or lost by results, releasing a player, the emergency list, squad numbers and line-ups by hand, a played match, and the menus. Your matches are simulated with the line-up the
-game picks.
+Known faults in careers whose matches are simulated (none you play here): the players miss the training progress a match gives, and an injured player can start. What your players do in
+a match does not raise abilities yet.
+
+Followers won or lost by results, releasing a player, the emergency list, squad numbers and line-ups by hand, a match you play yourself, and the menus.
+
+Your matches are decided by a stand-in with the line-up the game picks: the rules the original has for matches between two computer clubs, without tactics,
+substitutions, set-piece takers, weather, referees, cards and injuries, and without the minutes of the goals.

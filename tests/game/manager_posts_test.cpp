@@ -156,6 +156,16 @@ void one_step(const std::string& dir, const MlTables& t, const Move& m) {
 void national(const std::string& dir, const MlTables& t) {
   World w = load(dir + "s1e/cap/r1_o.bin");
   const World ref = load(dir + "s1e/cap/r1_p.bin");
+  {  // his record as national coach: the game's default line-up, which a career built from the files leaves empty; both give the team the same
+    const uint16_t record = uint16_t(w.coaches.size() - 1);
+    World captured = w, built = w;
+    built.coaches[record] = {kManagerCoachId};
+    check(seat_coach(captured, t.development, 0xB4278, record) && seat_coach(built, t.development, 0xB4278, record), "he takes the national team");
+    const Team &a = *captured.team_of(0xB4278), &b = *built.team_of(0xB4278), &game = *ref.team_of(0xB4278);
+    check(b.pos == game.pos, "the line-up he brings is the game's");
+    check(std::count(b.pos.begin(), b.pos.end(), 0) == 1, "with one goalkeeper");
+    check(a.pos == b.pos && a.slots == b.slots && a.captain == b.captain, "from an empty record as from the captured one");
+  }
   Xorshift128 rng;
   const Xorshift128 start = rng;
   constexpr uint32_t kGermany = 0xB4278;

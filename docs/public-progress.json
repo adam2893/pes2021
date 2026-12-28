@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2026-12-28",
-  "focus": "First match day end to end (MD1). The architecture stage (S2) is closed since 27 December 2026: a career is created and played by typed commands, saved and carried on; the project owner has played seven months of one and checked the corrected program; the approximations of that stage follow the original's rules, home matches bring money, and the structure for menus and match engine stands. Next, a career hands both teams to a match on a match day and takes the result back into table, news, fitness and finances. The match itself is a clearly marked stand-in at first.",
+  "focus": "The first match day end to end (MD1) is closed since 28 December 2026: a career hands both teams to a match and takes the result back into table, news, fitness, morale, training and finances. The closing accepts this connection, not a faithful simulation of the match: a clearly marked stand-in still decides it until the match engine can. Next for the career is the original's interface, beginning with a short study of its formats and graphics; beside it the match engine goes on with an opponent and a goalkeeper.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -81,7 +81,7 @@
       "status": "exact",
       "text": "National squads and their captains match recorded careers, both at the start of a career and on the call-up days during it.",
       "why": "The squads of a new career match tested reference careers. On ten recorded call-up days every national squad, line-up and captain agrees with the game. The exact label covers these; the rules for the special years of big tournaments follow the game's code only.",
-      "implemented": "Squad and captain selection at the start and on the six call-up days of a year, the manager's own national team, and its yearly friendlies.",
+      "implemented": "Squad and captain selection at the start and on the six call-up days of a year, the manager's own national team, and its yearly friendlies. Repaired on 27 December 2026: a national team the manager took in a career of our own fielded eleven goalkeepers, because he brought an empty line-up along; he now brings the one the original gives him.",
       "static": "Selection, call-up days and the special rules of tournament years follow the game's code.",
       "runtime": "Tested reference careers and ten recorded call-up days match, among them six with a manager who has a national team.",
       "uncertainties": "Call-ups in the special years; the manager's own changes to his national squad need the original menus.",
@@ -90,7 +90,7 @@
       "verification": [
         "runtime"
       ],
-      "reviewed_at": "2026-12-26"
+      "reviewed_at": "2026-12-27"
     },
     {
       "name": "Original menu runtime",
@@ -130,7 +130,7 @@
       "status": "mixed",
       "text": "Core condition rules match recorded checks, and the squad's morale now follows the original's rules after matches and at the end of a month.",
       "why": "Stamina, form, injury countdowns and fatigue-related injury rolls have strong reference agreement, including 20,329 of 20,329 condition levels in the recorded off-season checks. The squad's morale is right within one point in 99 of 99 compared pairs of recorded days. The order of its random draws after the manager's own match belongs to the match engine and is still ours, so the combined subsystem stays mixed.",
-      "implemented": "Stamina, form, injury countdowns, fatigue injuries and the squad's morale.",
+      "implemented": "Stamina, form, injury countdowns, fatigue injuries and the squad's morale. After a match through the match interface stamina is lost by the minutes played, and injuries follow the original's draw when the match reports a blow (the stand-in reports none).",
       "static": "Stamina, form, injury countdown, fatigue injury and morale rules are read from the executable.",
       "runtime": "20,329 of 20,329 condition levels matched in the recorded off-season checks.",
       "uncertainties": "The order of the morale draws after the manager's own match is ours until the match engine brings its own.",
@@ -140,7 +140,7 @@
         "runtime",
         "regression"
       ],
-      "reviewed_at": "2026-12-26"
+      "reviewed_at": "2026-12-27"
     },
     {
       "name": "Competition calendar",
@@ -169,14 +169,14 @@
       "implemented": "Loan returns, renewals, youth intake, development at the season switch and on 1 January, retirement replacement.",
       "static": "Loan returns, renewals and their processing order, youth intake, development and retirement replacement follow the game's code.",
       "runtime": "16,646 of 16,668 players fit the January development rule; 775 of 775 retirements identified at a recorded season switch. With the original transfer search on, 17,165 of 17,719 contract renewal decisions at four recorded season switches equal the game's.",
-      "uncertainties": "Which players choose to retire is still an approximation in general.",
+      "uncertainties": "Which players choose to retire is still an approximation in general. Training is not complete: after a match that is only simulated the original gives players some training progress, the career does not yet. What a player does in a match does not raise his abilities yet either.",
       "blocked": "",
-      "next": "The choice of retiring players, in a later stage.",
+      "next": "Training progress after simulated matches, with the next change of the reference careers; the choice of retiring players, in a later stage.",
       "verification": [
         "runtime",
         "regression"
       ],
-      "reviewed_at": "2026-12-25"
+      "reviewed_at": "2026-12-27"
     },
     {
       "name": "Computer-club transfers",
@@ -435,11 +435,10 @@
     {
       "group": "In work: first match day end to end (MD1)",
       "items": [
-        "A match day through the interface: both teams out, a report back, with a stand-in for the match (about 3 working hours).",
-        "What the original does after a played match and the career does not do yet: injuries, and training progress of those who played.",
-        "Checks that refuse a wrong report before anything in the career changes.",
-        "Then a test by the project owner, about 20 minutes.",
-        "Later: a build on Windows and Linux; a recorded match on a ground that is not full."
+        "The project owner's short test of the match engine's view, which starts from the career's two teams.",
+        "Known faults: when a match is only simulated, the players do not get the training progress the original gives them, and an injured player can still start for the manager. Both must be repaired with the next change of the reference careers.",
+        "Later: serious injuries and cards from the match, a build on Windows and Linux, a recorded match on a ground that is not full.",
+        "Choosing the eleven by hand comes with the original's match-plan screen (UI)."
       ]
     },
     {
@@ -940,9 +939,29 @@
       "text": "One player now moves on the rebuilt engine by controller or keyboard: running, turning, dribbling, taking the ball, passing, shooting, feints and skill moves. His movements come from the installed game's own files, so edited files change them without a new build. A scripted player in the real game was recorded for four minutes, and the new code repeated his movements from the same commands: exactly at first, then drifting apart after about two seconds in the middle case. Nobody else is on the pitch yet; opponents, goalkeepers and team mates are the next parts."
     },
     {
+      "date": "2026-12-27",
+      "title": "A match day from both teams to the day after",
+      "text": "On a match day a career now shows both elevens, the ground and what happens when it is level, hands the teams to a match and carries on with the report: table, money, stamina by minutes, morale, training and news in the original's order. A stand-in decides the match until the match engine can, and the program says so. Twenty-nine recorded matches of the original went in as reports, and the day after agrees with the recordings as well as before or better. Twelve kinds of wrong report are refused with the career unchanged. Looking at the new display showed a national team with eleven goalkeepers; the cause is repaired, and two of ten reference careers were replaced because of it. The recordings cover results and the day after; the rules for injuries, training progress and the order of the day are read from the game's code only."
+    },
+    {
+      "date": "2026-12-27",
+      "title": "The project owner's test of the match day is passed",
+      "text": "A cup tie decided on penalties, a cup final after extra time, an international and five match days of a new career: all seven tasks passed. The test found one fault: an injured player started. The original replaces whoever cannot play when the day of the manager's match begins, and in 652 recorded states of the original's careers no injured player of the manager stands in the eleven. The program does the same now for matches that are played; simulated careers follow later. Results after extra time and penalties are easier to read. A letter about a cup won was missed, but as far as the original's code shows it has none."
+    },
+    {
       "date": "2026-12-28",
       "title": "One steered player joined to the main program",
       "text": "The second part of the match engine is integrated: one player who moves, dribbles, takes the ball, kicks and does skill moves. All 218 tests pass and ten careers are unchanged. Fidelity work remains, and the project owner's own test is open."
+    },
+    {
+      "date": "2026-12-28",
+      "title": "The players of a career in the match engine's window",
+      "text": "From a career the owner can open his next match in the match engine's test view and steer each of his eleven, alone with a ball. The first try found a fault: the career gave the match no height for its players, so nobody could play the ball. Height, weight, stronger foot and ways of running and kicking now come from the game's player file, equal for all 17,289 players of a recorded career. The second try is accepted. How true the players feel waits for a view with animations."
+    },
+    {
+      "date": "2026-12-28",
+      "title": "Stage MD1 is closed",
+      "text": "Career and match are joined, and the owner has accepted that connection. All 224 tests pass, and ten reference careers are unchanged. It is not a claim that matches are simulated faithfully: the match engine still has to replace the stand-in, and two known faults of simulated careers stay on the list."
     }
   ],
   "roadmap": [
@@ -1005,10 +1024,10 @@
     {
       "id": "MD1",
       "name": "First match day end to end",
-      "status": "active",
-      "reviewed_at": "2026-12-27",
+      "status": "complete",
+      "reviewed_at": "2026-12-28",
       "track": "reconstruction",
-      "summary": "In work since 27 December 2026: a career hands both teams to the match engine on a match day and takes the result back into table, news, fitness and finances. The match itself is a clearly marked placeholder at first and is replaced step by step. From then on every larger step brings something the project owner can play or watch, and faithfulness to the original stays the first standard."
+      "summary": "Accepted on 28 December 2026: the connection between career and match and its present integration, not a complete or faithful simulation of a match. On a match day a career hands both teams to the match and takes the result back into table, news, fitness, training and finances; the owner can steer his own players in a test view. Still open and tracked: a stand-in decides the match until the match engine replaces it; in simulated careers players miss the training progress of a match and an injured player can start, both to be repaired with the next change of the reference careers; some rules are known from the code only, not from recordings; how true single players feel cannot be judged before there are animations."
     },
     {
       "id": "UI",

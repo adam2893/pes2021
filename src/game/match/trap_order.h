@@ -20,7 +20,7 @@ struct LooseBall {
   const TrapConstants& constants;
   int32_t frames_to_touch = 0;        // of his present clip, less than 0 after it
   int32_t way_speed = 0;              // of the way he is on (CommandMemory::speed); 0 without one
-  uint8_t alertness = 40;             // ability 30, name from its use here
+  uint8_t ball_winning = 40;             // ability 30
   bool nearest_of_team = true;
 };
 

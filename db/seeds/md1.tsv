@@ -1,0 +1,14 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-27 session 149, MD1: what follows the manager's match; IDA decompiles and disassembly, Windows; FINDINGS "MD1: what a played match does to a career")
+0x14152c730	Team_AvailablePlayersTooFew	probable	no	(team, context): true when a side has fewer than 7 players who can play; MatchSim_RunDay then gives the other side a walkover (decompile, whole body)
+0x141587180	Random_BellCurveBetween	guess	no	one draw from a truncated normal curve, called with 233 for the days out of a serious injury in a played match (MatchSim_UserMatchPost); read through its helpers 0x141587540, 0x141587740, 0x141587370, 0x141587480, not rebuilt
+0x141588270	MatchDigest_StoreInjury	guess	no	keeps an injury of the manager's match for the screen after it (0x1414D87D0 finds the place); no reader in the day step (decompile)
+0x140a23c10	Match_Player_UpdateInjuryMarks	guess	no	one of the last writers of the marks at player slot +0x1B70 to +0x1B81 that MatchSim_UserMatchPost reads; only those writes read
+0x14132b550	MLUser_MatchPost_RaiseByMatchActions	probable	no	after the manager's match: 21 counts a player keeps in the match engine are compared with the team's average; one above it can raise a category of abilities by 10 (PlayerDev_RaiseCategoryCapped) (decompile, read in part: the counts are not named)
+0x141341b00	MatchPost_DisciplineUpdate	probable	no	after every match: cards and suspensions of the players in the record; does nothing without cards (decompile; reached through 0x1413427D0)
+0x141349300	MatchPost_TieUpdate	probable	no	after every match of a tie with two legs: the first leg's goals for the second (decompile; reached through 0x1413494D0)
+0x14131d8c0	MLUser_MatchPost_TacticsStep	guess	no	every 15th match of the manager's club a step on tactics and squad; needs the tactics the port does not hold (read in part)
+0x1413365d0	MatchDigest_BuildRecord	guess	no	the facts of the manager's match for the screen after it; not read by the day step (read in part)
+0x14134f3f0	MatchDigest_BuildPlayers	guess	no	the same for the players (read in part)
+0x141349580	MatchPost_StoreLastMatchSummary	guess	no	a summary of the manager's last match for the menus (read in part)
+0x141349d30	MatchPost_AbandonedGroupCase	guess	no	a group whose match was given up (read in part)
+0x1414c6410	TacticBlock_SetDefaults	confirmed	no	clears one 0xA0 tactic block and gives it the first positions (table 0x1429798B0) in all three kinds, their places (0x1434FDE88) and sliders 5 2 5 5 2 (IDA decompile, whole body); the positions, with every slot its own number and captain 0, stand in the free last coach record (the manager as national coach) of 80 of 80 captured careers

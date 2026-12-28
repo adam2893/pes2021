@@ -21,6 +21,7 @@ find silva
 table
 competitions
 fixtures 3
+match
 results
 news
 finances
@@ -64,6 +65,9 @@ has "$W/first.out" '^Refused: no command "flutter"'
 has "$W/first.out" '^Refused: that day is over'
 has "$W/first.out" 'is no date; write it as'
 has "$W/first.out" '^Saved in slot 3'
+has "$W/first.out" 'kick-off [0-9]+:[0-9][0-9], [A-Z]'
+has "$W/first.out" '^  GK  .* [0-9]+ +[0-4] +[0-9]+'
+has "$W/first.out" 'A stand-in decides it, not the match engine'
 not "$W/first.out" '^Failed:|\[text |team [0-9]+ |player [0-9]+ '
 
 # Another process: the same career, the same fingerprint of the part a save keeps, and the old save after a second one.
@@ -177,6 +181,22 @@ awk '/^> news [0-9]/ {getline; if (!/^Refused/) {sub(/^[-0-9]*  /, ""); print}}'
 cmp -s "$W/mail.want" "$W/mail.got" || { echo "older mail differs from the mails as they came: $W/mail.want, $W/mail.got"; fails=$((fails + 1)); }
 [ "$(grep -c '^Refused: there is no mail' "$W/mail.out")" = $((80 - N)) ] || { echo "a letter beyond the last was not refused"; fails=$((fails + 1)); }
 
+# The test view of the next match: it shows the elevens "match" shows, gives each player his own abilities, leaves the career alone, and a script passes
+# over it when nobody is at the window.
+printf '%s\n' 'chance 3' 'new 101 seed=5 seed2=6' check match view 'view frames=0' 'view frames=54' check 'exit sure=yes' > "$W/view.txt"
+play "$W/view.txt" "$W/view.out"; [ $? = 0 ] || { echo "the session with the test view failed"; fails=$((fails + 1)); }
+has "$W/view.out" '^The test view needs somebody at the window'
+has "$W/view.out" '^Refused: frames: 1 to 1000'
+has "$W/view.out" 'It decides nothing: "next" plays the match as before'
+has "$W/view.out" '^Left after 11 seconds. Its report is not used: a match that was broken off'
+[ "$(grep -cE '^[0-9a-f]{16}$' "$W/view.out")" = 2 ] && [ "$(grep -E '^[0-9a-f]{16}$' "$W/view.out" | uniq | wc -l)" -eq 1 ] || { echo "the test view changed the career"; fails=$((fails + 1)); }
+awk '/^> view$/ {exit} /^  [A-Z]+ +.* +[0-9]+ +[0-4] +[0-9]+( |$)/ {sub(/ +[0-9]+ +[0-4] +[0-9]+( .*)?$/, ""); print}' "$W/view.out" > "$W/match.eleven"
+awk '/^> view frames=54$/ {f = 1; next} /^Abilities as/ {exit} f && /^  [A-Z]+ /' "$W/view.out" > "$W/view.eleven"
+[ "$(wc -l < "$W/match.eleven")" -ge 11 ] && cmp -s "$W/match.eleven" "$W/view.eleven" || { echo "the test view shows other elevens than match: $W/match.eleven, $W/view.eleven"; fails=$((fails + 1)); }
+# "  NAME, speed 78, acceleration 81: 7.02 m in 54 frames": the fastest gets farther than the slowest.
+sed -n 's/^  .*, speed \([0-9]*\), acceleration \([0-9]*\): \([0-9.]*\) m in 54 frames$/\1 \2 \3/p' "$W/view.out" |
+  awk '{s = $1 + $2} NR == 1 || s > hi {hi = s; far = $3} NR == 1 || s < lo {lo = s; near = $3} END {exit !(NR == 11 && hi > lo && far > near)}' || { echo "the abilities do not reach the players"; fails=$((fails + 1)); }
+
 # No command of the list is left out of these scripts.
 for c in $(sed -n '/^> help/,/^> status/s/^  \([a-z][a-z]*\) .*/\1/p' "$W/first.out"); do
   grep -qE "^$c( |$)" "$W"/*.txt || { echo "no script types \"$c\""; fails=$((fails + 1)); }
@@ -185,7 +205,7 @@ done
 # The log of a typed session, here through a pipe: the career begins by chance, a second session carries on, and both logs typed in again give the same.
 T="$W/typed"; mkdir -p "$T"
 typed() { "$HOST" --data "$DATA" --career --saves "$T" > "$1" 2>&1; }
-printf '%s\n' 'chance 7' 'new 101 name="A. Person"' '# a note of the player' 'next 3' 'answer 1' 'answer 1' "list $MAN transfer" 'accept b1' 'nonsense' 'save 2' 'next' | typed "$W/typed1.out" || { echo "typed session 1 failed"; fails=$((fails + 1)); }
+printf '%s\n' 'chance 7' 'new 101 name="A. Person"' '# a note of the player' 'next 3' 'answer 1' 'answer 1' 'view frames=5' "list $MAN transfer" 'accept b1' 'nonsense' 'next 2' 'save 2' 'next' | typed "$W/typed1.out" || { echo "typed session 1 failed"; fails=$((fails + 1)); }
 printf '%s\n' 'load 2' 'next 2' 'save' 'quit' | typed "$W/typed2.out" || { echo "typed session 2 failed"; fails=$((fails + 1)); }
 set -- "$T"/log_*.txt
 [ $# = 2 ] || { echo "$# logs instead of 2"; fails=$((fails + 1)); }
@@ -201,9 +221,18 @@ has "$1" '^#\{"event":"career","club":101,"seed":[0-9]+'
 has "$1" '^# a note of the player$'
 has "$1" '^#\{"event":"refused","text":"there are no talks b1"\}'
 has "$1" '^#\{"event":"save","slot":2,'
+has "$1" '^#\{"event":"view","date":"'
 has "$2" '^#\{"event":"load","slot":2,'
 has "$2" '^#\{"event":"end","saved":true\}'
 has "$2" '^check [0-9a-f]{16}$'
+# His match: played by the stand-in when typed; the repeated log brings the report it had, and a report of another version is refused before anything changes.
+has "$W/typed1.out" 'A stand-in played it, not the match engine'
+has "$1" '^#\{"event":"match","date":"[-0-9]+","home":"[^"]+","away":"[^"]+","score":"[0-9]+:[0-9]+[^"]*","seed":"[0-9a-f]{16}","report":"1 [0-9]+ '
+has "$W/again1.out" 'The log that is repeated gave this result'
+not "$W/again1.out" 'A stand-in played it'
+sed 's/"report":"1 /"report":"2 /' "$1" > "$W/version.txt"
+"$HOST" --data "$DATA" --career --saves "$W/version" --script "$W/version.txt" > "$W/version.out" 2>&1
+has "$W/version.out" '^Failed: a match report of version 2; this program reads version 1'
 sed 's/^chance .*/chance 1/' "$1" > "$W/other.txt"
 "$HOST" --data "$DATA" --career --saves "$W/other" --script "$W/other.txt" > "$W/other.out" 2>&1; [ $? = 2 ] || { echo "a changed log was not noticed"; fails=$((fails + 1)); }
 [ $fails = 0 ] && echo "career program: ok"; exit $fails

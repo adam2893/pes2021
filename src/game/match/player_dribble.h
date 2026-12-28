@@ -91,11 +91,11 @@ struct DribbleOrder {
 
 struct DribbleAbilities {   // live ones, 0 to 99 unless noted
   uint8_t dribbling = 0;    // 23
-  uint8_t tight_possession = 0;  // 24 (name probable)
-  uint8_t control = 0;      // 25 (name probable)
+  uint8_t ball_control = 0; // 24
+  uint8_t tight_possession = 0;  // 25
   uint8_t speed = 0;        // 39
   uint8_t acceleration = 0; // 43
-  uint8_t physical = 0;     // 40 (name probable)
+  uint8_t physical = 0;     // 40
   uint8_t weak_foot_use = 0, weak_foot = 0;  // 53, 38; 0 to 3
   bool left_footed = false; // 52 (which value is which foot is probable)
   uint8_t style = 0;        // 16: 1 and 2 have steps of their own

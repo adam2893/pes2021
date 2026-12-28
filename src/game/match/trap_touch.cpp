@@ -366,7 +366,7 @@ Vec3 Touching::spin_of(const Vec3& velocity, float direction, float kept) const 
 }
 
 float Touching::control() const {
-  int32_t skill = (view.tight_possession + view.usual_possession) / 2;
+  int32_t skill = (view.ball_control + view.usual_control) / 2;
   const int32_t leg = part();
   if ((leg >= 1 && leg <= 3 && !view.left_footed) || (leg >= 4 && leg <= 6 && view.left_footed))
     skill -= std::min(skill, static_cast<int32_t>((1.0f - math::ramp_up(static_cast<float>(around.weak_foot_accuracy), 0.0f, 3.0f)) * constants.weak_foot_loss));

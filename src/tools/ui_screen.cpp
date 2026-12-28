@@ -1,6 +1,6 @@
 // Builds a menu screen of the original from the player's own game files and writes what it draws (offline tool; output
 // stays in private-reference). usage:
-//   ui_screen <screen> [--frame N (frames since the focus came)] [--png out.png] [--scale S] [--jsonl out.jsonl] [--boxes] [--set path=text ...]
+//   ui_screen <screen> [--frame N (frames since the focus came)] [--png out.png] [--scale S] [--jsonl out.jsonl] [--list out.pul] [--boxes] [--set path=text ...]
 //     screens: lineup (Choose Lineup Type), main (main menu), ml (its Master League page)
 //   ui_screen movie <package path[,path...]> <movie> [same options] [--play path=label ...]
 // $PES_DATA = the game's Data folder. The .jsonl has one draw per line in the form of the captures' files, for
@@ -20,6 +20,7 @@
 #include "ui/shared_parts.h"
 #include "ui/text.h"
 #include "vfs/vfs.h"
+#include "ui_trial/list_file.h"
 
 using namespace pes::ui;
 
@@ -196,7 +197,7 @@ int main(int argc, char** argv) {
       lib.open("common/menu/system/" + std::string(p) + ".bin");
 
     uint32_t frame = 0;
-    std::string png, jsonl;
+    std::string png, jsonl, list;
     float scale = 1;   // of the picture; the captured window is 2/3 of 1920 x 1080
     bool boxes = false;
     std::vector<std::pair<std::string, std::string>> texts, plays;
@@ -208,6 +209,7 @@ int main(int argc, char** argv) {
       else if (a[i] == "--png") png = next();
       else if (a[i] == "--scale") scale = std::stof(next());
       else if (a[i] == "--jsonl") jsonl = next();
+      else if (a[i] == "--list") list = next();   // for the renderer trials (src/tools/ui_trial)
       else if (a[i] == "--boxes") boxes = true;
       else if (a[i] == "--set") texts.push_back(pair());
       else if (a[i] == "--play") plays.push_back(pair());
@@ -238,6 +240,7 @@ int main(int argc, char** argv) {
     std::printf("draws %zu, unresolved %zu, too wide %zu, missing letters %d\n", all.size(), report.unresolved.size(), report.too_wide.size(), report.missing_letters);
     for (const auto& u : report.unresolved) std::printf("  unresolved %s\n", u.c_str());
     for (const auto& u : report.too_wide) std::printf("  too wide %s\n", u.c_str());
+    if (!list.empty()) trial::write_list(list, all);
     if (!png.empty()) { Canvas c(int(1920 * scale + 0.5f), int(1080 * scale + 0.5f)); for (size_t k = 3; k < c.rgba.size(); k += 4) c.rgba[k] = 1; rasterise(all, c, scale); write_png(png, c); }
     return 0;
   } catch (const std::exception& e) { std::fprintf(stderr, "ui_screen: %s\n", e.what()); return 1; }

@@ -210,6 +210,7 @@ point ME-B6 of slice B, and part of what slice C has to deliver.
 |---|---|---|
 | A leg bent so that a point of its foot comes to a place | `formats/anim/leg.h` | 0x141B27F20, 0x1415C50E0 |
 | When a foot is led, where to, how much of it shows | `foot_lead.h` | 0x1406FD740 (standing foot), 0x1406FB580, 0x1406FB8A0, 0x1406FA880, 0x1406FF2E0 (foot at the ball), 0x1406FA7C0, 0x1406FAAF0 (letting go) |
+| Feet that stand while clips change, he waits or he glides (planting) | `foot_lead.h`, `anim::Stand` (`PivotInfo`) | 0x1406F19F0 |
 | Who asks for it | dribble, trap, kick, skill moves (`FeetOrder`) | 0x1407965E0 and others; 0x1407A1310 for traps |
 
 - **The standing foot** has a place in the clip (`PivothitInfo`) for one frame of it. Where he will be in that frame, and how he will face, gives the place on the pitch. The foot travels there on a
@@ -223,14 +224,29 @@ point ME-B6 of slice B, and part of what slice C has to deliver.
 
   | Scene | Frames | nine of ten within | most |
   |---|---|---|---|
-  | b, dribble with a turn of 95 degrees | 113 | 0.2 cm | 2.3 cm |
+  | b, dribble with a turn of 95 degrees | 113 | 0.2 cm | 0.4 cm |
   | c, dribble | 89 | 0.2 cm | 0.5 cm |
   | tk_a and cx_a, dribble with an opponent near | 35 and 41 | 0.2 cm | 0.9 cm |
-  | trap in the run, the foot goes to the ball | 49 | 0.4 cm | 1.3 cm |
-  | trap while standing | 49 | 0.7 cm | 0.7 cm |
+  | trap in the run, the foot goes to the ball | 49 | 0.1 cm | 0.1 cm |
+  | trap while standing | 49 | 0.7 cm | 0.8 cm |
 
-  Before, the feet were 7 to 25 cm off for most of a dribble step. The man himself is 0.0 cm off in all these frames. The 2.3 cm come from
-  the planting below: in five frames it moves the foot itself, and in four it has set the foot's share to 0 before the next lead begins, where the port still has 1.
+  Before, the feet were 7 to 25 cm off for most of a dribble step. The man himself is 0.0 cm off in all these frames.
+- **Planting.** While nothing else leads his feet, a foot that is on the ground in the clip (`PivotInfo`) is led too: it stays where the clip has it and gets the height of an ankle that stands. When he waits, it is
+  lifted and set down again as soon as the clips draw it more than 1.5 mm along in one frame (0.75 mm with a stretched leg). When he moves, a foot that a change of clips takes 10 cm away in one frame steps there
+  through the air instead of jumping. Three oddities are kept as they are: a right foot that lands puts the left ankle into the left foot's record; the test for a stretched leg looks to the same side for both feet;
+  the left leg's reach counts for both.
+- **Checked:** 6,000 made-up bodies beside the original function: state, frame count, share, place and target of both feet, 0 different (`plant_check.py`). Beside the running original, for the
+  player who runs after the ball and changes his way all the time, in the frames before a contact (a defender's foot is what planting changes most):
+
+  | Scene | nine of ten within, before | now | most, before | now |
+  |---|---|---|---|---|
+  | b, defender of the dribble with a turn | 2.9 cm | 0.5 cm | 17.0 cm | 3.8 cm |
+  | c | 1.3 cm | 1.2 cm | 6.8 cm | 2.0 cm |
+  | tk_a, before a tackle | 2.2 cm | 0.5 cm | 16.4 cm | 5.0 cm |
+  | cx_a | 4.3 cm | 0.5 cm | 16.4 cm | 5.2 cm |
+
+  What is left: the 0.5 cm of every frame is the running form (a layer over the clips, not ported); it also lets one step begin a frame late (3.8 cm). The 5.0 cm and up to 16 cm in three other scenes begin when legs
+  touch, which the port does not have yet (cause **probable**).
 - **The bend** turns thigh and shin about one hinge, the knee's own axis; the hinge stays square to the plane of the clip's leg and to the way to the goal. A goal out of reach stretches the leg and no more.
   Compared with the original function (0x1415C0390, run alone) on 700 made-up legs: 0.2 mm apart in the middle case, 7.5 mm at most.
 - **The look takes the pelvis along** (a quarter of its turn), and both ankles stay where they are (0x141B2AE20). Without that the feet were still 2 to 6 cm off while he looked to the side.
@@ -238,8 +254,7 @@ point ME-B6 of slice B, and part of what slice C has to deliver.
   far a clip carries him, and for his paces and clip speeds. Every rule about distances and heights takes the height. The port had handed the scale to about twenty of those rules where the parts are joined;
   the comparisons of single functions could not see it, because each got its number from the original. Found by the running comparison: a foot had 9 frames for its way instead of 8, because its speed came out at
   20.04 instead of 19.99 km/h with a limit of 20. With the right size the tackler's place, 0.2 to 1.2 cm off before in the middle frame of six tackle and slide scenes, is 0.0 cm off in five and 0.2 in one.
-- **Not there:** hands led to the ball; feet that stand while clips blend or he glides (0x1406F19F0, about 1,200 lines of pseudocode); set pieces. For a player who changes his way with the ball
-  far away it matters most: the defender's foot is up to 17 cm off for a quarter of a second after such a step. Goalkeepers need it (register, ME-B2); it is the next larger piece of the legs.
+- **Not there:** hands led to the ball; planting of jumps and of the goalkeeper's own actions (three more ways of 0x1406F19F0, with C3); set pieces.
 
 ## Who has the ball
 

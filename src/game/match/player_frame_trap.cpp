@@ -85,13 +85,14 @@ int32_t TrapFrame::end() const { return speed_class_after(action_.trap, motion_,
 PlayerFrame TrapFrame::play(const DribbleSituation& dribbling, const DribbleOrder& next, const TrapOrder& order, std::optional<int32_t>& leaves_for) {
   const TrapAround around{.view = view_, .dribbling = dribbling, .dribble = action_.dribble, .next = next, .order = order};
   const int32_t touch = action_.touch;
-  const TrapResult r = trap_frame(action_.trap, motion_, around, random_);
+  TrapResult r = trap_frame(action_.trap, motion_, around, random_);
   PlayerFrame out{.missing = r.missing};
   leaves_for = r.leaves_for;
   if (r.speed_class) action_.speed_class = *r.speed_class;
   if (r.way) motion_.way = *r.way;
   if (r.clip) motion_.clip = r.clip->clip, motion_.mirrored = r.clip->mirrored, motion_.play_speed = r.clip->speed;
   if (leaves_for == kDribbles) return out;
+  r.feet.with_ball = !leaves_for, r.feet.at_rest = !leaves_for && !s_.goalkeeper && action_.trap.pace_after == 0;   // his gait in a trap: 0x14079DBB0
   move_body(body_, motion_, r, false, performer_);
   if (r.meets && reaches_ball(touch)) touch_ball(around, out);
   if (r.touch) action_.touch = *r.touch;

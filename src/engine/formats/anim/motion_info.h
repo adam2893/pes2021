@@ -73,6 +73,11 @@ struct Pivot {  // PivothitInfo: the foot that stands beside the ball at the tou
   bool right = false, on_toes = false;
   Point place;             // of the ankle, from the root
 };
+struct Stand {  // PivotInfo: a foot is on the ground
+  int from = 0, to = 0;
+  bool right = false;      // of the clip as it is stored
+  bool as_shown = false;   // the clip's own height of the ankle is kept
+};
 struct BallWay {  // BallData: where the ball may come from, degrees
   float level_least = 0, level_most = 0;    // to the sides; they change places, negated, in a mirrored clip
   float height_least = 0, height_most = 0;  // from below and from above (which is which is probable)
@@ -120,6 +125,7 @@ struct MotionInfo {
   ClipTable<Follow> follows;
   ClipTable<BallWay> ball_ways;
   ClipTable<Pivot> pivots;
+  ClipTable<Stand> stands;
 };
 
 // `file(name)` gives the content of common/anime/Mbinfo/bin/<name>.bin. Throws Error when a size is no multiple of the record's.

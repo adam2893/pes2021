@@ -47,12 +47,13 @@ int32_t SkillFrame::end() {
 
 PlayerFrame SkillFrame::play(const DribbleSituation& dribbling, const DribbleOrder& next, bool asked_again, std::optional<int32_t>& leaves_for) {
   const int32_t touch = action_.touch;
-  const SkillResult r = skill_frame(action_.skill, action_.dribble, motion_, {.view = view_, .dribbling = dribbling, .next = next, .asked_again = asked_again}, random_);
+  SkillResult r = skill_frame(action_.skill, action_.dribble, motion_, {.view = view_, .dribbling = dribbling, .next = next, .asked_again = asked_again}, random_);
   PlayerFrame out{.missing = r.missing};
   leaves_for = r.leaves_for;
   if (r.way) motion_.way = *r.way;
   if (r.clip) motion_.clip = r.clip->clip, motion_.mirrored = r.clip->mirrored, motion_.play_speed = r.clip->speed;
   if (leaves_for != kDribbles) {
+    r.feet.with_ball = !leaves_for;
     move_body(body_, motion_, r, false, performer_);
     if (r.meets && r.kick && reaches_ball(touch)) touch_ball(*r.kick), out.touches = true;
     if (r.touch) action_.touch = *r.touch;

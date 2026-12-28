@@ -54,6 +54,13 @@ int main() {
   CHECK(none.turns.of(7).empty() && none.turns.at(7).angle == -878 && none.turns.of(a::kNoClip).size() == 1 && none.ends.of(-1).empty() && none.touches.of(3650).size() == 34);
   const auto too_many = [](std::string_view name) { Buf b(name == "HitData" ? 7 * 108 : 0); return b; };  // seven touches of clip 17
   CHECK(a::read_motion_info(too_many).touches.of(17).size() == 5);
+  const auto one_stand = [](std::string_view name) {  // clip 28: a right foot from frame 3 to 40, at the height it has
+    Buf b(name == "PivotInfo" ? 8 : 0);
+    if (!b.empty()) put(b, 0, 2 | 40 << 13 | 3 << 22 | 1 << 30), put(b, 4, 1);
+    return b;
+  };
+  const a::Stand stand = a::read_motion_info(one_stand).stands.at(28);
+  CHECK(stand.from == 3 && stand.to == 40 && stand.right && stand.as_shown && none.stands.of(28).empty());
   const auto cut = [](std::string_view name) { return Buf(name == "RotData" ? 9 : 0); };
   try { a::read_motion_info(cut); CHECK(false); } catch (const a::Error&) {}
   CHECK(a::match_frames(10, 1, 54) == 18 && a::match_frames(10, 0, 60) == 20 && a::match_frames(3, 1.07f, 54) == 5);

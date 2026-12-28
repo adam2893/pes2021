@@ -127,6 +127,7 @@ void end_arms(PlayerBody& body, float fade, float rate);
 int32_t frames_played(const PlayerBody& body, int32_t clip, const Performer& performer);
 float seconds_played(const PlayerBody& body, int32_t clip, const Performer& performer);
 float length_in_seconds(const PlayerBody& body, const Performer& performer);  // the present clip
+bool plays(const PlayerBody& body, int32_t clip, const Performer& performer);  // shows at all, also while it goes out; 0x1406EBEE0
 bool crossfades(const PlayerBody& body, const Performer& performer);       // the clip before still shows
 Vec3 mean_step(const PlayerBody& body, int32_t frames);                    // of his last frames, up to 10
 

@@ -896,9 +896,20 @@ PlayerTraits taken_over(MatchState& state, size_t i, const Memory& object, const
   return traits;
 }
 
-// How his feet are led in the middle of a step: `legs` are both HumanLegIk, left and right; `next`: the action object a frame later. What moves the legs outside a lead is
-// the planting (0x1406F19F0), which is not ported: that counts only when a lead takes the foot over at once.
-void feet_led(const Memory& a, const Memory& legs, const Memory& next, const PlayerMovement& m, float size, float rate, FootLeads& feet) {
+void planted(const Memory& a, FootLeads::Planting& s) {
+  using Way = FootLeads::Planting::Way;
+  int32_t mode = static_cast<int32_t>(s.way) + (s.way == Way::none ? 0 : 7);
+  a(13076, mode);
+  if (!a.stores()) s.way = mode >= 8 && mode <= 10 ? static_cast<Way>(mode - 7) : Way::none;
+  for (size_t n = 0; n < s.feet.size(); ++n) {
+    FootLeads::Planting::Foot& foot = s.feet[n];
+    a.as<int16_t>(13112 + 2 * n, foot.state), a.as<int16_t>(13116 + 2 * n, foot.frames), a.as<uint8_t>(13120 + n, foot.steps), a(13104 + 4 * n, foot.share);
+    a(13092 - 12 * n, foot.place), a(13124 + 24 * n, foot.ankle);
+  }
+}
+
+// How his feet are led in the middle of a step: `legs` are both HumanLegIk, left and right.
+void feet_led(const Memory& a, const Memory& legs, const PlayerMovement& m, float size, float rate, FootLeads& feet) {
   for (size_t n = 0; n < feet.legs.size(); ++n) {
     FootLead& leg = feet.legs[n];
     const Memory at = legs.at(320 * n);
@@ -916,11 +927,47 @@ void feet_led(const Memory& a, const Memory& legs, const Memory& next, const Pla
   FootLeads::AtBall& b = feet.at_ball;
   a(10384, part), a.as<int8_t>(10296, b.touch), a.as<uint8_t>(10380, b.swings), a(10388, b.spot), a(10372, b.begins), a(10376, b.weight);
   b.leg = (flags & 0x20000) != 0 && part < 2 ? 1 - part : -1;  // 2 and 3: his hands
-  int32_t taken_over = 0;
-  next.as<uint8_t>(10392, taken_over);
-  if (!s.led && b.leg < 0 && !taken_over) feet.legs = {};
   a(10300, b.from), a(10312, b.middle), a(10324, b.goal), a(10336, b.next_goal), a(10348, b.after), a(10360, b.next_after);
+  planted(a, feet.planting);
 }
+
+}  // namespace
+
+// The feet that nothing leads (plant_check.py). Blocks: 0 the action object, 1 both HumanLegIk, left and right; both are changed; 2 what the port takes from elsewhere.
+void run_planting(Blocks b) {
+  const Memory object(b[0], false), legs(b[1], false);
+  Packed f(b[2]);
+  const auto whole = [&] { return f.next<int32_t>(); };
+  const float rate = f.next<float>(), model = f.next<float>(), size = f.next<float>();
+  const Performer performer{animation(), model, rate, size};
+  PlayerMovement moves;
+  motion(object, moves);
+  PlayerBody body;
+  feet_led(object, legs, moves, model, rate, body.feet);
+  const bool plays = whole() != 0, fades = whole() != 0, glides = whole() != 0, turns = whole() != 0;
+  body.now = {.clip = plays ? moves.clip : whole(), .time = f.next<float>(), .speed = f.next<float>(), .fade = {.seconds = 0.2f, .age = fades ? 1 : 100}};
+  if (fades) body.before = {.clip = body.now.clip == 1 ? 2 : 1, .fade = {.age = 100}};
+  body.glide.frames = glides, body.spin_frames = turns;
+  const auto seen = [&](size_t joint) {
+    Vec3 at;
+    object(1336 + 12 * joint, at);
+    return pes::math::turned(at - moves.position, -moves.facing);
+  };
+  body.stance.pelvis = seen(0), body.stance.left_foot = seen(3), body.stance.right_foot = seen(6);
+  object(764, body.steps[0]);
+  body.steps.fill(body.steps[0]);
+  BodyOrder asked;
+  asked.feet.at_rest = whole() != 0, asked.feet.with_ball = whole() != 0;
+  lead_feet(body, moves, asked, performer);
+  planted(Memory(b[0], true), body.feet.planting);
+  for (size_t n = 0; n < 2; ++n) {
+    FootLead& leg = body.feet.legs[n];
+    const Memory at = Memory(b[1], true).at(320 * n);
+    at(148, leg.state), at(152, leg.weight), at(224, leg.target), at(272, leg.spot);
+  }
+}
+
+namespace {
 
 // The other players of one frame, where they were recorded; `is` tells who runs by himself.
 void place_others(MatchState& state, const uint8_t* frame, const auto& is) {
@@ -1050,7 +1097,7 @@ void run_contact_follow(Blocks b) {
     std::memcpy(earlier.data(), steps.data(), sizeof steps), std::memcpy(earlier.data() + sizeof steps, his.data + (kObject + kOwn + kAnimated + kAbilities) + 64, 12);
     Packed known(PortBlock{earlier.data(), earlier.size()});
     traits[i] = taken_over(*state, i, object, own, animated, abilities, known, match.rate);
-    feet_led(object, legs, part(b[1 + k], 1, kHis, 0, kObject), state->motion[i], traits[i].runner.body, match.rate, state->bodies[i].feet);
+    feet_led(object, legs, state->motion[i], traits[i].runner.body, match.rate, state->bodies[i].feet);
     Trunk& body = state->bodies[i].capsule;
     trunk(0, body.middle), trunk(12, body.turned);
     ContactMemory& met = state->contacts[i];

@@ -316,6 +316,11 @@ PlayerFrame dribble_frame(MatchState& state, const PlayerOrder& asked, const Pla
   if (r.shown_clip) motion.clip = *r.shown_clip;
   if (r.touch) action.touch = *r.touch;
   r.turns_to_see = turns_dribbling(gaze(state, i), motion, action.dribble.step, r.clip ? 0 : s.clip_frames, s);
+  if (action.kind == kDribbles) {
+    const bool begins_to_stop = r.clip && action.dribble.step == DribbleStep::stopping_ball;   // dribble_class would take the frames of the clip before
+    r.feet.with_ball = true;
+    r.feet.at_rest = !s.goalkeeper && !begins_to_stop && gait_stands(dribble_class(action.dribble.step, motion, s, touch_frame(state, i, setting.animation, rate)));
+  }
   move_body(body, motion, r, false, performer);
 
   if (r.meets && r.kick && reaches_ball(motion, action, touch, s)) {
@@ -434,6 +439,7 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
   } else {
     MoveResult r = move_player(order.move, motion, s, state.random[i]);
     r.turns_to_see = turns_moving(gaze(state, i), motion);
+    r.feet.at_rest = !s.goalkeeper && gait_stands(gait_of(motion, s.kmh));
     move_body(body, motion, r, true, traits.performer(setting.animation, match.rate));
   }
   reach_for_opponent(state, order, s, before, last_step);

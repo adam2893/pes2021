@@ -64,7 +64,7 @@ found by comparing records with the named values in `anim_infos.json`: **confirm
 | PersonalizedData | 4 | 71 | 588 (12 bits) | 13 body parts |
 | FootType | 4 | 14,455 | 16 | 13-21 frame, 22-23 type |
 | DangerData | 4 | 119 | 79 | 13-18 end + 8, 19-22 start |
-| PivotInfo | 8 | 1,895 | 26 | 13-21 end, 22-29 start, 30 left or right, 31 end state, 32 start state |
+| PivotInfo | 8 | 1,895 | 26 | 13-21 end, 22-29 start, 30 right, 32 the ankle keeps the height it has in the clip; 31 unread. In the port `Stand`: the foot is on the ground |
 | PivothitInfo | 16 | 1,516 | 523 (12 bits) | 12-18 end + 1, 19-23 start, 24-28 frame in which the place is meant, 29 right, 30 on the toes; place y +4, x +8, z +12. In the port `Pivot` |
 | BallData | 20 | 4,345 | 0 | ball angle limits: level min +4, height max +8, level max +12, height min +16 |
 | JointPosInfo | 16 | 748 | 190 (11 bits) | 11-17 frame, 18-21 joint + 3; position y +4, x +8, z +12 |

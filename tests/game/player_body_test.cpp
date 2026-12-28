@@ -29,6 +29,11 @@ anim::AnimationData made_up() {
   const float half = std::sqrt(0.5f);
   turning.turn = {{0, {}}, {30, {0, half, 0, half}}};
   a.clips.push_back(turning);
+  a.info = anim::read_motion_info([](std::string_view name) {  // in clip 26 the left foot stands for ten seconds
+    std::vector<uint8_t> file(name == "PivotInfo" ? 8 : 0);
+    if (const uint32_t stands = 300 << 13; !file.empty()) std::memcpy(file.data(), &stands, 4);
+    return file;
+  });
   a.blends.resize(94);
   a.blends[80] = {{0, 0.0f}, {1, 1.0f}};
   return a;
@@ -148,6 +153,30 @@ int main() {
   CHECK(near(watcher.look.turn, 112.5f, 0.1f));
   for (int i = 0; i < 8; ++i) move_body(watcher, still, {}, false, kPlayer);
   CHECK(watcher.look.share == 0 && near(still.body_facing, straight_on));
+
+  // His left foot stands in the clip: it is held where it is, at the height of one that stands, until the clip has drawn it 2 cm away; then it steps after it.
+  PlayerBody waits;
+  PlayerMovement where;
+  waits.now = {.clip = 26, .time = 0.1f}, where.clip = 26;
+  waits.stance = {.pelvis = {0, 0.9f, 0}, .left_foot = {0.15f, 0.125f, 0}, .right_foot = {-0.15f, 0.3f, 0}};
+  BodyOrder rests;
+  rests.feet.at_rest = true;
+  const auto& foot = waits.feet.planting.feet[0];
+  using Foot = FootLeads::Planting::Foot::State;
+  const auto drawn = [&](float x) { waits.stance.left_foot.x += x, lead_feet(waits, where, rests, kPlayer); };
+  drawn(0), drawn(0.01f);
+  CHECK(waits.feet.planting.way == FootLeads::Planting::Way::stands && foot.state == Foot::rests && near(foot.share, 0.99f) && near(foot.place.y, 0.125f) && waits.feet.legs[0].leads());
+  CHECK(waits.feet.planting.feet[1].state == Foot::loose && !waits.feet.legs[1].leads());  // the other one is in the air
+  drawn(0);
+  CHECK(foot.state == Foot::settled);
+  drawn(0);
+  CHECK(foot.share == 0 && !waits.feet.legs[0].leads());
+  drawn(0.04f), drawn(0.01f), drawn(0.01f);
+  CHECK(foot.state == Foot::lifts);
+  drawn(0);
+  CHECK(foot.state == Foot::in_air && near(foot.share, 0.7f) && near(foot.place.y, 0.155f));
+  for (int i = 0; i < 20 && foot.state != Foot::settled && foot.state != Foot::rests; ++i) drawn(0);
+  CHECK(foot.share < 0.2f && near(foot.place.x, 0.22f));
 
   // The state of the match holds all of it: a copy goes on in the same way.
   MatchState state;

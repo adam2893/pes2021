@@ -323,6 +323,15 @@ float seconds_played(const PlayerBody& body, int32_t clip, const Performer& perf
   return 0;
 }
 
+bool plays(const PlayerBody& body, int32_t clip, const Performer& performer) {
+  const auto part_of = [&](const PlayingClip& playing) {
+    if (clip < 0 || playing.run_set == RunSet::none) return clip >= 0 && playing.clip == clip;
+    const Mix mix = mix_of_run(playing, performer.animation);
+    return std::any_of(mix.begin(), mix.end(), [&](const Weighted& part) { return part.weight > 0 && part.clip == clip; });
+  };
+  return part_of(body.now) || (crossfades(body, performer) && part_of(body.before));
+}
+
 int32_t frames_played(const PlayerBody& body, int32_t clip, const Performer& performer) { return static_cast<int32_t>(performer.rate * seconds_played(body, clip, performer) + 0.5f); }
 
 // shortcut: a knee counts as being where the ball is in the clip; one tackle (clip 4168) meets it so, all others and the slides with a foot. Upgrade: the turn of the shin.

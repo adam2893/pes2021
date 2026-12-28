@@ -122,7 +122,7 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
   behind, usual, close by), each has its rows of the clip table for standing, walking and running, and the first movement that brings him to the ball in time is taken. None that does: the
   one that came closest is played and misses. Limits from the game's `tackle.o` section. 30,000 made-up pairs equal the original (`tackle_check.py`; places to 0.02 mm). Not covered: the
   variant without a request of the player (0x14078A640 with its last flag off).
-- **Slide** (0x140973570): action 11 or 12. Against a shot, pass or cross he aims at the point where the ball's line and his own meet, if it is 1 to 3 m away.
+- **Slide** (0x140973570, ported as `slide_aim.h` and `slide_choice.h`): action 11 or 12. Against a shot, pass or cross he aims at the point where the ball's line and his own meet, if it is 1 to 3 m away.
 - A tackle that would come from behind is refused by the angle to the owner's front: 95 degrees and less the nearer he is, 135 or 157.5 with the matching skill or team instruction (0x1407902C0).
 - After it he leaves by the clip's own first cancel; the ball's new speed follows from the clip's step and his own speed (0x14078B860).
 
@@ -137,14 +137,46 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 
 - A tackle by button always begins at once, even when no movement brings him to the ball; then he misses. Nothing he asks for ends it, only a stagger or a fall does. While the
   buttons are pressed again a new tackle begins one frame after the last one.
-- `practice_test` plays 32 tackles (four sides, four distances, against a standing and a running player). 7 win the ball, the rest miss or end in a collision; every scene goes on
-  bit for bit after it was put back in the middle of the tackle.
+- `practice_test` plays 32 tackles (four sides, four distances, against a standing and a running player). 4 win the ball, the rest miss or end in a collision; every scene goes on
+  bit for bit after it was put back in the middle of the tackle. (Until 28 December it was 7: the port did not ask whether the foot is at the ball, the original does, 0x140787C00.
+  The three were movements that hold on to the opponent with a hand.)
 - Who has the ball after a tackle that met it: nobody, except after a short shoulder charge (kind 3), which gives it to the tackler (0x140A18810).
 - **Unverified:** a tackle that meets the ball, beside the original in running frames.
 - **Known differences, marked `shortcut:` in the code:** with a loose ball the opponent is the nearest one, the original keeps a list of its own; "won" does not look at the last
   three touches; the axis for the ball's spin goes from his place to the ball instead of from the shin.
 - **Not there:** tackles out of pressing (button held), limbs that meet the ball or the opponent by themselves, and the answers of the player on the ball: he dodges (action 21) or
   goes shoulder to shoulder (action 72). Without them he keeps running where the original's jumps or leans in.
+
+## What is ported of C2: the slide by button
+
+| Part | Where | Checked against the original |
+|---|---|---|
+| Which slide: kind, movement, turn, place | `slide_choice.h` | 5,600 made-up pairs, 0 different within 0.02 mm |
+| Where to, whether an opponent is at the ball, whether he means to keep it | `slide_aim.h` | 4,500 made-up situations, 0 different within 0.03 mm |
+| What the foot gives the ball | `slide_touch.h` | 2,100 made-up touches, 0 different |
+| The slide itself: way, touch or miss, getting up, straight on into steps | `player_frame_slide.h` | beside the original in running frames, four slides, 247 frames: see below |
+| The button (17): one press, ball at most 1 m high and within 15 m | `player_frame.cpp` | read only |
+
+- A slide by button always begins, as a tackle does. Action 12 instead of 11 means that he slides towards his own goal with no opponent at the ball and wants to keep it. The ball is
+  nobody's after either (0x140A18810).
+- The touch counts when the foot is within 22 cm of the ball. For that the port takes the point halfway between the foot and the clip's place of the ball, because half of the clip's
+  offset is what the original adds to the joint; the offset's turn with the joint is missing (`shortcut:` in `player_body.cpp`).
+- He gets up at the first point where the movement can be left if he is sent on, into the same prepared steps as after a kick; otherwise at the last one. One movement (4014) lasts 3.5 s.
+- **Beside the original** (`contact_follow.py`, player 21 slides at player 5, who has the ball). The recorder starts the slide with the game's own setter of actions and the aim the
+  game's own rule gives. The rule whether he may begin (0x140788070) ends in a relocated body that is not on the list of ordinary ones (`indirect_jmp`), so it is neither read nor run.
+  The port uses the tackle's rule there: **probable**.
+
+  | Scene | Slide | Result |
+  |---|---|---|
+  | a | 3206, 20 frames | same clip, at most 0.8 cm, 0.0 degrees |
+  | b | 3206, up into 2997, 74 frames | same clips and steps in the same frames, at most 1.4 cm, 0.1 degrees; the victim falls in the original only |
+  | c | 3206, up into 2998, 74 frames | the same, at most 1.3 cm |
+  | d | 3208, up into 2996, 60 frames | at most 2.4 cm until the legs meet in frame 25; the victim falls in the original only and pushes the slider |
+
+- **Known difference, matters in play:** in b and d the slider's leg brings the man with the ball down. The port knows only trunks that meet and hands, so he runs on. Legs that hit legs are next.
+- In 600 random scenes with a runner 421 slides began, 99 met the ball and every one of them ended. All values stayed finite.
+- **Unverified:** a slide that meets the ball, beside the original in running frames; slides that nobody asked for with a button (0x1407876C0's other callers), goalkeepers, a second slide
+  straight after the first, wet pitches.
 
 ## Who has the ball
 

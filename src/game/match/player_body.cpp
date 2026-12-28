@@ -5,6 +5,7 @@
 #include <span>
 
 #include "anim/animation_data.h"
+#include "match/ball_reach.h"
 #include "match/pitch_math.h"
 
 namespace pes::match {
@@ -387,6 +388,21 @@ float seconds_played(const PlayerBody& body, int32_t clip, const Performer& perf
 }
 
 int32_t frames_played(const PlayerBody& body, int32_t clip, const Performer& performer) { return static_cast<int32_t>(performer.rate * seconds_played(body, clip, performer) + 0.5f); }
+
+// shortcut: the original turns the clip's way from the joint to the ball with the joint, half of which is still open; here it ends halfway between the joint and the ball's
+// place in the clip, and at that place for other parts than feet and hands. Matters when he is not quite in the clip's pose.
+bool foot_meets_ball(const PlayerMovement& motion, const Stance& stance, const Vec3& ball, const Performer& performer) {
+  constexpr float kNearSquared = 0.047250528f;
+  const auto touches = performer.animation.info.touches.of(motion.clip);
+  if (touches.empty()) return false;
+  const float before = motion.facing - touches[0].body_angle * (motion.mirrored ? -1.0f : 1.0f);
+  Vec3 meets = motion.position + math::turned(ball_from_body(performer.animation, motion.clip, motion.mirrored, 0, performer.body), before);
+  const int32_t part = motion.mirrored ? anim::mirrored_part(touches[0].part) : touches[0].part;
+  if (const Vec3* joint = part == 3 ? &stance.left_foot : part == 6 ? &stance.right_foot : part == 14 ? &stance.left_hand : part == 18 ? &stance.right_hand : nullptr)
+    meets = 0.5f * (meets + motion.position + math::turned(*joint, motion.facing));
+  const Vec3 off = ball - meets;
+  return off.x * off.x + off.y * off.y + off.z * off.z < kNearSquared;
+}
 
 bool crossfades(const PlayerBody& body, const Performer& performer) {
   return body.now.clip >= 0 && body.before.clip >= 0 && share_of(body.now.fade, performer.rate) < 1.0f;

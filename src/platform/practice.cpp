@@ -50,7 +50,7 @@ Practice::Practice(const std::string& data_dir, const PlayerTraits& traits, uint
       skills_(decode_skill_constants(player_tuning_["feint.o"], player_tuning_["dribble.o"])),
       gestures_(decode_skill_gestures(match_tuning_["feintCommand.o"], kRate)), kicking_(kick_tuning(match_tuning_, player_tuning_)),
       contacts_(decode_contact_limits(player_tuning_["contact.o"])),
-      ground_(files_, match_tuning_, kPitch), setting_{animation_, moving_, dribbling_, trapping_, skills_, ground_.ball, ground_.stadium.world, kicking_, decode_kick_gauge(match_tuning_["pes15Test.o"]), gestures_, contacts_, decode_tackle_constants(player_tuning_["tackle.o"]), decode_duel_constants(team_tuning_["pairAnime.o"])},
+      ground_(files_, match_tuning_, kPitch), setting_{animation_, moving_, dribbling_, trapping_, skills_, ground_.ball, ground_.stadium.world, kicking_, decode_kick_gauge(match_tuning_["pes15Test.o"]), gestures_, contacts_, decode_tackle_constants(player_tuning_["tackle.o"]), decode_slide_constants(player_tuning_["sliding.o"]), decode_duel_constants(team_tuning_["pairAnime.o"])},
       match_{.pitch = kPitch, .rate = kRate}, state_(std::make_unique<MatchState>()), published_(std::make_unique<MatchState>()) {
   traits_[kPlayer] = traits, setting_.builds[kPlayer] = build_of(traits);
   state_->random[kPlayer] = MatchRandom{seed}, state_->random[kOpponent] = MatchRandom{seed + 1};

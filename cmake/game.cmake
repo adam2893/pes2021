@@ -64,6 +64,7 @@ add_library(pes_game STATIC
   src/game/match/player_frame_skill.cpp
   src/game/match/player_frame_stagger.cpp
   src/game/match/player_frame_tackle.cpp
+  src/game/match/player_frame_slide.cpp
   src/game/match/player_frame_duel.cpp
   src/game/match/player_frame_trap.cpp
   src/game/match/player_kick.cpp
@@ -78,6 +79,7 @@ add_library(pes_game STATIC
   src/game/match/player_skill_touch.cpp
   src/game/match/player_step_on.cpp
   src/game/match/player_trap.cpp
+  src/game/match/possession.cpp
   src/game/match/restart_aim.cpp
   src/game/match/restart_kicks.cpp
   src/game/match/set_piece.cpp
@@ -88,6 +90,8 @@ add_library(pes_game STATIC
   src/game/match/skill_order.cpp
   src/game/match/stagger_end.cpp
   src/game/match/stagger_start.cpp
+  src/game/match/slide_aim.cpp
+  src/game/match/slide_choice.cpp src/game/match/slide_touch.cpp
   src/game/match/tackle_choice.cpp
   src/game/match/arm_reach.cpp
   src/game/match/duel_move.cpp

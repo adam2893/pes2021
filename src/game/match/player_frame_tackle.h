@@ -16,6 +16,9 @@ constexpr int32_t kTackles = 13;   // PlayerAction::kind
 // Another player, or himself, as the rules of tackles and duels see him.
 TackleBody tackle_body(const MatchState& state, const MoveSituation& around, const PlayerSetting& setting, int32_t player);
 
+// 255 without one.
+int32_t nearest_opponent_to_ball(const MoveSituation& around);
+
 class TackleFrame {
  public:
   TackleFrame(MatchState& state, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting);

@@ -16,6 +16,7 @@
 #include "match/match_frame.h"
 #include "match/move_tables.h"
 #include "match/player_frame.h"
+#include "match/player_frame_slide.h"
 #include "match/player_frame_tackle.h"
 #include "match/player_kick.h"
 #include "match/player_move.h"
@@ -1036,7 +1037,7 @@ void run_contact_follow(Blocks b) {
   const ContactLimits limits = decode_contact_limits({b[13].data, b[13].size});
   std::array<PlayerSetting::Build, kPlayers> builds;   // of the two; the others are not known here
   for (const int32_t who : both) builds[static_cast<size_t>(who)] = build_of(traits[static_cast<size_t>(who)]);
-  const PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[9].data, b[9].size}), gestures, limits, decode_tackle_constants({b[14].data, b[14].size}), decode_duel_constants({b[15].data, b[15].size}), builds};
+  const PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[9].data, b[9].size}), gestures, limits, decode_tackle_constants({b[14].data, b[14].size}), decode_slide_constants({b[16].data, b[16].size}), decode_duel_constants({b[15].data, b[15].size}), builds};
   Row out(b[4]);
   for (size_t n = 0; n < b[0].size / kMatch; ++n) {
     take_match(n);
@@ -1057,7 +1058,7 @@ void run_contact_follow(Blocks b) {
       PlayerOrder order{.move = move_order(request)};
       order.action = order.move.kind == 3 || state->control.owner == both[k] ? 4 : 2, request(100, order.manner), request.as<uint8_t>(1476, order.chases);
       int32_t asked = 0;
-      request(4, asked), order.tackles = asked == kTackles;
+      request(4, asked), order.tackles = asked == kTackles, order.slides = pes::match::slides(asked);
       int32_t covering = 0;  // of his team
       part(b[0], n, kMatch, 16, 8)(i < kPlayers / 2 ? 0 : 4, covering), order.covers = covering == both[k];
       const std::optional<StaggerSituation> hit = contacts.judge(both[k]);
@@ -1072,7 +1073,7 @@ void run_contact_follow(Blocks b) {
       const PlayerAction& a = state->actions[i];
       const ContactMemory& met = state->contacts[i];
       out.put(m.position.x), out.put(m.position.z), out.put(m.facing), out.put(a.kind);
-      out.put(a.kind == 16 || a.kind == 17 ? a.stagger.step : a.kind == kTackles ? a.tackle.step : a.kind == kDuel ? a.duel.step : a.kind == 4 ? static_cast<int32_t>(a.dribble.step) : static_cast<int32_t>(m.state)), out.put(m.clip), out.put(int32_t{m.mirrored});
+      out.put(a.kind == 16 || a.kind == 17 ? a.stagger.step : a.kind == kTackles ? a.tackle.step : pes::match::slides(a.kind) ? a.slide.step : a.kind == kDuel ? a.duel.step : a.kind == 4 ? static_cast<int32_t>(a.dribble.step) : static_cast<int32_t>(m.state)), out.put(m.clip), out.put(int32_t{m.mirrored});
       out.put(met.pushed), out.put(met.other), out.put(met.depth), out.put(met.shift.x), out.put(met.shift.z), out.put(state->bodies[i].capsule.middle);
       out.put(seconds_played(state->bodies[i], m.clip, {data, traits[i].runner.body, match.rate})), out.put(m.play_speed);
       const Stance& stance = state->bodies[i].stance;

@@ -39,6 +39,9 @@
 #include "match/set_piece.h"
 #include "match/shot.h"
 #include "match/skill_order.h"
+#include "match/slide_aim.h"
+#include "match/slide_choice.h"
+#include "match/slide_touch.h"
 
 namespace {
 using namespace pes::match;
@@ -1177,6 +1180,51 @@ void run_tackle(Blocks b) {
     Memory(b[1], true)(at, r);
   }
 }
+struct SlideResult {
+  int32_t row, column, clip, mirrored, frames, keeps_ball, reason;
+  float play_speed, turn, turn_limit;
+  Vec3 aim, place, change;
+};
+void run_slide(Blocks b) {
+  Packed in(b[0]);
+  const SlideConstants constants = decode_slide_constants({b[2].data, b[2].size});
+  for (size_t at = 0; at < b[1].size; at += sizeof(SlideResult)) {
+    SlideSituation s{.animation = animation(), .constants = constants};
+    for (int32_t* v : {&s.who, &s.owner, &s.action, &s.other_action}) *v = in.next<int32_t>();
+    s.keeps_ball = in.next<int32_t>() != 0, s.left_footed = in.next<int32_t>() != 0, s.ball_winning = static_cast<uint8_t>(in.next<int32_t>());
+    for (float* v : {&s.body, &s.rate, &s.ball_way, &s.other_goal_way}) *v = in.next<float>();
+    for (SlideBody* p : {&s.own, &s.other}) p->facing = in.next<float>(), p->way = in.next<float>(), p->place = in.next<Vec3>(), p->step = in.next<Vec3>();
+    for (Vec3* v : {&s.aim, &s.target, &s.ball, &s.ball_velocity, &s.ball_velocity_before}) *v = in.next<Vec3>();
+    const Slide f = choose_slide(s);
+    SlideResult r{f.row, f.column, f.clip, f.mirrored, f.frames, f.keeps_ball, f.reason, f.play_speed, f.turn, f.turn_limit, f.aim, f.place, f.change};
+    Memory(b[1], true)(at, r);
+  }
+}
+void run_slide_aim(Blocks b) {
+  struct Result {
+    int32_t at_ball, keeps;
+    Vec3 aim;
+  };
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(Result)) {
+    BallPath ball;
+    SlideAimSituation s{.animation = animation(), .ball = ball};
+    SlideOpponent him;
+    for (int32_t* v : {&him.action, &him.frame, &him.touch}) *v = in.next<int32_t>();
+    him.asked_way = in.next<float>(), him.goal_way = in.next<float>(), him.place = in.next<Vec3>(), him.step = in.next<Vec3>();
+    const bool present = in.next<int32_t>() != 0, owns = in.next<int32_t>() != 0;
+    const auto work = in.next<int32_t>();
+    s.ball_moves = in.next<int32_t>() != 0, s.moves = in.next<int32_t>() != 0, s.runs = in.next<int32_t>() != 0, s.ball_winning = static_cast<uint8_t>(in.next<int32_t>());
+    s.ball_way = in.next<float>(), s.own_goal_way = in.next<float>(), s.touch_seen = in.next<float>(), s.rate = in.next<float>();
+    s.place = in.next<Vec3>(), s.target = in.next<Vec3>();
+    for (size_t i = 0; i < 40; ++i) ball.points[i].position = in.next<Vec3>();
+    const bool there = present && is_at_ball(him, s.place, work, ball, s.rate);
+    s.player = present ? &him : nullptr, s.opponent = owns || there ? s.player : nullptr, s.nobody = !there;
+    const SlideAim aim = aim_slide(s);
+    Result r{there, aim.keeps_ball, aim.place};
+    Memory(b[1], true)(at, r);
+  }
+}
 DuelBody next_duel_body(Packed& in) {
   DuelBody b;
   for (int32_t* v : {&b.player, &b.action, &b.duel_step, &b.kind, &b.work, &b.clip, &b.frame, &b.touch, &b.gait, &b.ball_use, &b.asked, &b.wants, &b.closed_frames, &b.contact, &b.close_frames, &b.physical_contact}) *v = in.next<int32_t>();
@@ -1300,6 +1348,17 @@ void run_tackle_touch(Blocks b) {
     if (other) s.victim = victim;
     const TackleTouch t = touch_by_tackle(s);
     Result r = t.kept ? Result{1, t.kept->frames, t.kept->to} : Result{0, 0, t.velocity};
+    Memory(b[1], true)(at, r);
+  }
+}
+void run_slide_touch(Blocks b) {
+  Packed in(b[0]);
+  struct Result { int32_t kept, frames, real_kick_only; Vec3 value; };
+  for (size_t at = 0; at < b[1].size; at += sizeof(Result)) {
+    SlideTouchSituation s{.animation = animation(), .clip = in.next<int32_t>(), .mirrored = in.next<int32_t>() != 0, .keeps_ball = in.next<int32_t>() != 0};
+    s.facing = in.next<float>(), s.goal_way = in.next<float>(), s.ball_way = in.next<float>(), s.ball = in.next<Vec3>(), s.rate = in.next<float>();
+    const SlideTouch t = touch_by_slide(s);
+    Result r = t.kept ? Result{1, t.kept->frames, 0, t.kept->to} : Result{0, 0, t.real_kick_only, t.velocity};
     Memory(b[1], true)(at, r);
   }
 }
@@ -1546,7 +1605,10 @@ const std::map<std::string, Entry> kFunctions{
     {"possession", {2, run_possession}},
     {"judge", {3, run_judge}},
     {"tackle", {3, run_tackle}},
+    {"slide", {3, run_slide}},
+    {"slide_aim", {2, run_slide_aim}},
     {"tackle_touch", {3, run_tackle_touch}},
+    {"slide_touch", {2, run_slide_touch}},
     {"duel_start", {2, run_duel_start}},
     {"duel_move", {2, run_duel_move}},
     {"duel_begin", {2, run_duel_begin}},
@@ -1559,7 +1621,7 @@ const std::map<std::string, Entry> kFunctions{
     {"upset", {2, run_upset}},
     {"notice", {2, run_notice}},
     {"follow", {19, run_follow}},
-    {"contact_follow", {16, run_contact_follow}},
+    {"contact_follow", {17, run_contact_follow}},
     {"dribble", {11, run_dribble}},
     {"kick_situation", {13, run_kick_situation}},
     {"kick_fit", {23, run_kick_fit}},

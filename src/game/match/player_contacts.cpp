@@ -6,6 +6,7 @@
 
 #include "match/body_height.h"
 #include "match/player_frame_kick.h"
+#include "match/player_frame_slide.h"
 #include "match/player_frame_tackle.h"
 #include "match/player_move_rules.h"
 
@@ -51,6 +52,10 @@ Collider PlayerContacts::collider(size_t player) const {
   if (const auto danger = info.dangers.of(motion.clip); !danger.empty()) c.reaches = c.frame >= frame_of(danger.front().from) && c.frame <= frame_of(danger.front().to);
   c.lunges = action.since_tackle < frames_of(12, match_.rate), c.held = action.since_ball_action < frames_of(12, match_.rate);
   if (action.kind == kTackles) c.phase = action.tackle.kind, c.let_go = action.tackle.missed != 0, c.reaches_to = action.tackle.aim;
+  if (slides(action.kind)) {
+    c.let_go = action.slide.missed != 0, c.reaches_to = action.slide.aim;
+    if (action.slide.step == 4) c.reaches = c.frame < frames_of(6, match_.rate);   // 0x140789D00
+  }
   if (const auto jumps = info.jumps.of(motion.clip); !jumps.empty()) c.jumps_from = frame_of(jumps.front().from), c.lands = frame_of(jumps.front().to);
   if (action.kind == kStaggers || action.kind == kFalls) c.brought_down_by = action.stagger.by[action.kind == kFalls];
   c.strength = traits_[player].with_ball.physical;

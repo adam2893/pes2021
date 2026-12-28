@@ -17,6 +17,7 @@
 #include "match/player_skill.h"
 #include "match/player_trap.h"
 #include "match/stagger_start.h"
+#include "match/slide_choice.h"
 #include "match/tackle_choice.h"
 
 namespace pes::match {
@@ -35,6 +36,7 @@ struct PlayerSetting {
   const SkillGestures& gestures;
   const ContactLimits& contacts;
   TackleConstants tackling{};
+  SlideConstants sliding{};
   DuelConstants dueling{};      // nobody begins a duel with these
   struct Build { uint8_t physical = 0; float size = 1.0f; };   // ability 40; height / 180 cm
   std::array<Build, kPlayers> builds{};   // of all players, as the others see them

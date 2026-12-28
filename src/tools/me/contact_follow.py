@@ -5,7 +5,8 @@ moves, pushes and trips them by itself; the ball and the other players are where
 usage: contact_follow.py record <exe> <image>[+<state>] <ucrtbase.img> <player> <other player> <output.gz> <case> [<case of the other player>]
        contact_follow.py compare <match_port library> <recording.gz> [from=<frame>] [frames=<n>] [lines=<every n-th>] [more]
 A case is as in request_trace.py: <type, hex>:<degrees>:<strength>*<frames>,... for the player the first controller steers, or none:0:0*<frames>. With a case
-of his own the other player gets a second controller; <degrees> can be a player instead: at<number>, towards where he is.
+of his own the other player gets a second controller; <degrees> can be a player instead: at<number>, towards where he is. The part slide:0:0*1 starts a slide with
+the game's own setter of actions and the aim its own rule gives: the rule whether he may begin (0x140788070) lies in relocated code that is not run here.
 Reads $PES_PRIVATE/gameplay/constant for the tuning values and $PES_DATA for the animation data.
 """
 from __future__ import annotations
@@ -28,9 +29,25 @@ MATCH = {'facts': 24, 'ball': 704, 'path': 10608, 'pitch': 72, 'players': 22 * 5
 HIS = {'object': 15360, 'own': 1024, 'animation': 1024, 'abilities': 96, 'look': 76, 'trunk': 28, 'contact': 84, 'state': 104, 'request': 2400}
 RECORD = sum(MATCH.values()) + 2 * sum(HIS.values())
 PLAYER = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_player.raw'), 'rb').read()
-LIMITS, TACKLE = PLAYER[77104:77184], PLAYER[81120:81296]   # contact.o, tackle.o
+LIMITS, TACKLE, SLIDE = PLAYER[77104:77184], PLAYER[81120:81296], PLAYER[81088:81120]   # contact.o, tackle.o, sliding.o
 DUEL = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_team.raw'), 'rb').read()[2384:2608]   # pairAnime.o
 OUT = struct.Struct('<3f6i35f2i')   # as match_port's contact_follow writes it, for each of the two
+
+
+def slide_begins(m, player: int, action: int) -> bytes:
+    from move_check import into_a_frame
+    m.checkpoint(), into_a_frame(m)   # the rule needs the surroundings of a running frame, which is then taken back
+    unit, order = (m.synthetic(name, 4096) for name in ('unit', 'order'))
+    for at in (unit, order): m.define(at, bytes(4096), 'made up', 'made up')
+    m.write(unit + 4, struct.pack('<i', player)), m.write(unit + 56, struct.pack('<2Q', m.pointer(action + 2744 + 0x3008), action))
+    done = m.call(0x140973570, unit, order)
+    if not done.ok: sys.exit('no aim: ' + done.stop)
+    keeps = struct.unpack('<i', m.read(order + 4 * 542, 4))[0] == 12
+    aim = m.read(order + 4 * 556, 12) + struct.pack('<i', keeps)
+    m.rewind()
+    done = m.call(0x1406EEBB0, action, 11 + keeps, 94)
+    if not done.ok: sys.exit('no start: ' + done.stop)
+    return aim
 
 
 def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cases: str) -> None:
@@ -72,6 +89,10 @@ def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cas
     def asked(e) -> None:
         if (p := classes.get(m.reg('rcx'))) is not None: requests.setdefault(p, m.read(m.pointer(m.reg('r8')), HIS['request']))
     for method in {m.pointer(m.pointer(c) + 32) for c in classes if c}: m.on(method, asked)
+    slides: dict[int, bytes] = {}
+    def slides_to(e) -> None:   # the request a sliding player gets says where to and whether with the ball
+        if aim := slides.pop(m.reg('rdx'), None): m.write(m.reg('r8') + 60, aim[:12]), m.write(m.reg('r8') + 1880, aim[12:])
+    m.on(0x140789A70, slides_to)
     m.on(0x1404294C0, begins)
     m.on(0x140871DA0, lambda e: known.update(ball=m.reg('rcx')))
     m.mu.ctl_flush_tb()
@@ -85,13 +106,16 @@ def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cas
                 if degrees[:2] == 'at':
                     here, there = (struct.unpack('<3f', m.read(m.pointer(m.pointer(PLAYERS + 8 * p) + 2008) + 8, 12)) for p in (both[user], int(degrees[2:])))
                     degrees = math.degrees(math.atan2(there[0] - here[0], there[2] - here[2])) % 360
+                if kind == 'slide': slides[actions[user]] = slide_begins(m, both[user], actions[user]); continue
                 if kind in NAMED: m.messages[user] = kick(int(kind), both[user], round(float(degrees)) % 360, 0)   # he answers only when it names him
                 elif kind != 'none': m.messages[user] = struct.pack('<4BI8x', int(kind, 16), 0, 0, 0, round(float(degrees)) % 360 | int(strength) << 9)
             known['done'] = False
             requests.clear()
             if (end := m.frame()) != 'returned': sys.exit('the original stopped: ' + end)
             *match, first, second = frames.pop()
-            for p, his in zip(both, (first, second)): his['request'] = requests.get(p, bytes(HIS['request']))
+            for p, his, asks in zip(both, (first, second), now):
+                his['request'] = requests.get(p, bytes(HIS['request']))
+                if asks[:5] == 'slide': his['request'] = his['request'][:4] + struct.pack('<i', his['object'][2761]) + his['request'][8:]   # nobody asked for it
             out.write(b''.join(match) + b''.join(his[k] for his in (first, second) for k in HIS))
 
 
@@ -122,7 +146,7 @@ def compare(library: str, path: str, *options: str) -> None:
     sections = PASS_SECTION, LOFT_SECTION, CROSS_SECTION, THROUGH_SECTION, SHOT_SECTION, PENALTY_SECTION, THROW_SECTION
     ball_section = bytes(first_call(os.path.join(os.environ['PES_PRIVATE'], 'me/follow/squads.bin'))[0])
     blocks = [b''.join(b''.join(f[0].values()) for f in run[:-1]), *(b''.join(b''.join(f[who].values()) for f in run) for who in (1, 2)), struct.pack('<2i', *both) + steps, bytes(2 * OUT.size * (len(run) - 1)),
-              ball_section, CONSTANTS, DRIBBLE, b''.join(struct.pack('<I', len(x)) + x for x in sections), GAUGE, TRAP, FEINT, GESTURES, LIMITS, TACKLE, DUEL]
+              ball_section, CONSTANTS, DRIBBLE, b''.join(struct.pack('<I', len(x)) + x for x in sections), GAUGE, TRAP, FEINT, GESTURES, LIMITS, TACKLE, DUEL, SLIDE]
     class Block(ctypes.Structure): _fields_ = [('data', ctypes.c_void_p), ('size', ctypes.c_size_t)]
     lib = ctypes.CDLL(os.path.abspath(library))
     lib.match_port_call.restype = ctypes.c_char_p

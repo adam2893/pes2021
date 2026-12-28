@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""A standing tackle: the port against the original with made-up pairs inside a frame of a match. Research tool (docs/me/slice-c.md).
+"""Standing and sliding tackles: the port against the original with made-up pairs inside a frame of a match. Research tool (docs/me/slice-c.md).
 
-usage: tackle_check.py choice|touch <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
+usage: tackle_check.py choice|touch|slide|slide_touch|aim <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
 
-choice: tackle_choice.h against 0x140791870; touch: tackle_touch.h against 0x14078B860
+choice: tackle_choice.h against 0x140791870; touch: tackle_touch.h against 0x14078B860; slide: slide_choice.h against 0x140788DA0;
+slide_touch: slide_touch.h against 0x1407860C0; aim: slide_aim.h against 0x140973570 and 0x140A50E00
 """
 from __future__ import annotations
 
@@ -22,6 +23,8 @@ from match_frames import PLAYERS
 SEARCH, WAY, SPEED, EXPECTED, POINT = 0x140791870, 0x140458740, 0x140477130, 0x140A6C8F0, 0x140A6CF70
 TOUCH = 0x14078B860
 BODY, POINTS = '6i5f9f', 40
+SLIDE, OPPONENT, BETWEEN, AIM = 0x140788DA0, 0x140A50E00, 0x140439E50, 0x140973570
+SLIDE_TOUCH, SLIDES = 0x1407860C0, (3204, 3205, 3206, 3207, 3208, 3209, 3210, 3211, 3212, 3213, 3214, 3215, 3216, 3217, 4066, 4067, 4070, 4071, 4072, 4073)
 RESULT = '10i3f15f'
 
 
@@ -179,6 +182,181 @@ def touch(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
     return compare(library, 'tackle_touch', [frames], '<3i28f', '<2i3f', store, [pitch], near=1e-6)
 
 
+def slide(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
+    m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
+    into_a_frame(m)
+    pesemu.STACK_SIZE //= 2
+    bodies, frames, seen, made = Bodies(m, r), [], collections.Counter(), {}
+    put, pick, rate = bodies.put, r.choice, bodies.rate
+    f32 = lambda v: struct.unpack('<f', struct.pack('<f', v))[0]
+    around = lambda at, off: f32((at + r.uniform(-1, 1) * pick(off)) % 360)
+    order, out, vector, ends = (m.synthetic(name, 1024) for name in ('order', 'slide', 'vector', 'two places'))
+    for at in (order, out, vector, ends): m.define(at, bytes(1024), 'made up', 'made up')
+    ball, lists = m.pointer(bodies.registry + 64), m.pointer(bodies.shared + 24)
+    now = m.call(POINT, ball, 0).rax
+    m.replace(OPPONENT, lambda e: m.reg('rax', made['who'])), m.mu.ctl_flush_tb()
+    limits = m.read(m.call(0x141E5CA20, m.pointer(0x1437F4808), 59).rax + 8, 32)   # section sliding.o of constant_player.bin
+
+    def direction(a: tuple, b: tuple) -> float:
+        put(ends, '6f', *a, *b), m.call(BETWEEN, vector, ends, ends + 12)
+        return struct.unpack('<f', m.read(vector, 4))[0]
+
+    def step_of(way: float, kmh: float) -> tuple:
+        size = kmh / 3.6 / rate
+        return f32(math.sin(math.radians(way)) * size), 0.0, f32(math.cos(math.radians(way)) * size)
+
+    for _ in range(int(count)):
+        a = r.randrange(1, 11) + pick((0, 11))
+        b = r.randrange(1, 11) + (0 if a > 10 else 11)
+        made['who'] = who = pick((b, b, b, b, 255))
+        owner = pick((b, b, b, 255)) if who == b else pick((255, a))
+        put(bodies.holder, 'i', owner)
+        facing, fast, along = f32(r.uniform(0, 360)), pick((0, 4, 9, 12, 15, 18, 21, 24, 27, 30)), r.random() < 0.5
+        place = tuple(map(f32, (r.uniform(-20, 20), 0, r.uniform(-20, 20))))
+        near = lambda at, way, metres, height=0.0: (f32(at[0] + math.sin(math.radians(way)) * metres), f32(height), f32(at[2] + math.cos(math.radians(way)) * metres))
+        aim = near(place, around(facing, (10, 30, 60, 180)), r.uniform(0.4, pick((2, 3, 4.5))), 0.11)
+        his = near(aim, r.uniform(0, 360), r.uniform(0.2, 1.2)) if r.random() < 0.7 else near(place, r.uniform(0, 360), r.uniform(0.4, 1.6))
+        given, of = b'', lambda table, p: m.pointer(bodies.registry + table + 40 * p)
+        other_facing = around(facing, (15, 40, 80, 180))
+        for p, at, front, kmh in ((a, place, facing, fast), (b, his, other_facing, pick((0, 8, 16, 25)))):
+            data, act, object_ = of(40 * 0xBF, p), of(6600, p), m.pointer(m.pointer(PLAYERS + 8 * p) + 2008)
+            before = tuple(f32(v - d) for v, d in zip(at, step_of(around(front, (5, 20, 60, 180)), max(0, kmh + r.uniform(-1.5, 1.5)))))
+            step = tuple(f32(v - w) for v, w in zip(at, before))
+            put(object_ + 8, '3f', *at), put(object_ + 20, '3f', *before), put(object_ + 32, 'f', front)
+            put(data + 1364, 'f', front), put(data + 1372, '3f', *at), put(data + 1396, '3f', *step), put(data + 1456, 'i', 0)
+            m.mu.reg_write(UC_X86_REG_XMM1, struct.unpack('<I', struct.pack('<f', 0.69444442 / rate))[0])
+            way = struct.unpack('<f', struct.pack('<I', m.call(WAY, data).xmm0 & 0xFFFFFFFF))[0]
+            given += struct.pack('<8f', front, way, *at, *step)
+        action, other_action, goal = pick((2, 2, 2, 3, 4, 11, 12)), pick((2, 4, 4, 9, 13)), around(other_facing, (10, 40, 180))
+        mine, live, data = m.pointer(m.pointer(PLAYERS + 8 * a) + 2008), of(40 * 0xF3, a), of(40 * 0xBF, a)
+        put(mine + 2761, 'B', action), put(of(6600, b) + 1, 'B', other_action), put(of(6600, b) + 292, 'f', goal)
+        target = near(place, r.uniform(0, 360), r.uniform(1, 9))
+        put(data + 4, 'B', 0), put(data + 8, '3f', *target)
+        put(live + 0x70 + 30, 'B', r.randint(35, 99)), put(live + 0x70 + 52, 'B', pick((0, 1)))
+        winning, left = (m.call(ABILITY, mine, n).rax & 0xFF for n in (30, 52))
+        put(mine + 15128, 'f', body := f32(r.uniform(0.9, 1.1)))
+        here = near(aim, r.uniform(0, 360), pick((0, 0.5, 2)), 0.11)
+        ball_way, kmh = around(facing if along else other_facing, (10, 20, 50, 180)), pick((0, 6, 14, 25, 60))
+        flies, flew = [tuple(f32(v * rate) for v in step_of(w, kmh)) for w in (ball_way, around(ball_way, (0, 5)))]
+        put(now, '3f', *here), put(ball + 10564, 'f', ball_way), put(ball + 10568, '3f', *flies), put(ball + 10592, '3f', *flew)
+        put(lists + 141524 + 5800 + 88 * a + 4 * b, 'f', direction(place, his)), put(lists + 0x247D4 + 4 * a, 'f', direction(here, place))
+        cuts = r.random() < 0.25
+        put(order, '256x'), put(order + 124, '3fi', *aim, cuts)
+        put(out, '128x'), put(out + 4, '2i', 3045, 18), put(out + 20, 'f', 1.0)
+        done = m.call(SLIDE, out, mine, order, 1)
+        if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        given = struct.pack('<7i4f', who, owner, action, other_action, cuts, left == 1, winning, body, rate, ball_way, goal) + given + struct.pack('<15f', *aim, *target, *here, *flies, *flew)
+        w = m.read(out, 76)
+        whole, real = (lambda n: struct.unpack_from('<i', w, n)[0]), (lambda n, k=1: struct.unpack_from('<%df' % k, w, n))
+        want = struct.pack('<7i12f', whole(4), whole(8), struct.unpack_from('<h', w, 12)[0], w[24], whole(16), whole(0), whole(72), *real(20), *real(28), *real(32), *real(36, 3), *real(48, 3), *real(60, 3))
+        frames.append((given, want))
+        seen[whole(4), struct.unpack_from('<h', w, 12)[0], whole(72)] += 1
+    print(dict(seen.most_common(40)))
+    return compare(library, 'slide', [frames], '<7i4f16f15f', '<7i12f', store, [limits], near=2e-5)
+
+
+def slide_touch(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
+    m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
+    into_a_frame(m)
+    bodies, frames, seen = Bodies(m, r), [], collections.Counter()
+    put, rate = bodies.put, bodies.rate
+    f32 = lambda v: struct.unpack('<f', struct.pack('<f', v))[0]
+    work, record = (m.synthetic(name, 1024) for name in ('slide', 'record'))
+    for at in (work, record): m.define(at, bytes(1024), 'made up', 'made up')
+    ball = m.pointer(bodies.registry + 64)
+    points = [m.call(POINT, ball, n).rax for n in range(2)]
+    for _ in range(int(count)):
+        clip, mirrored, keeps = r.choice(SLIDES), r.random() < 0.5, r.random() < 0.3
+        facing = f32(r.uniform(0, 360))
+        goal, ball_way = (f32((facing + r.uniform(-1, 1) * r.choice((20, 60, 180))) % 360) for _ in 'ab')
+        now = tuple(map(f32, (r.uniform(-50, 50), 0.11, r.uniform(-30, 30))))
+        object_ = m.pointer(m.pointer(PLAYERS + 8 * r.randrange(1, 11)) + 2008)
+        put(object_ + 32, 'f', facing), put(object_ + 2784, 'H', clip), put(object_ + 3052, 'f', goal), put(object_ + 9330, 'B', mirrored)
+        put(points[0], '3f', *now), put(points[1], '3f', now[0] + 0.1, now[1], now[2]), put(ball + 10564, 'f', ball_way)
+        put(work, '128x'), put(work + 20, 'i', keeps), put(record, '512x')
+        done = m.call(SLIDE_TOUCH, work, object_, record, ball)
+        if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        whole = lambda n: struct.unpack('<i', m.read(record + n, 4))[0]
+        if whole(0) != 11 or keeps and struct.unpack('<2f', m.read(record + 88, 8))[0] != 1.0 and not seen: print('record', whole(0), m.read(record, 280).hex())
+        frames.append((struct.pack('<3i7f', clip, mirrored, keeps, facing, goal, ball_way, *now, rate),
+                       struct.pack('<3i', keeps, whole(100) if keeps else 0, 0 if keeps else whole(268) & 0xFF) + m.read(record + (32 if keeps else 156), 12)))
+        seen[clip] += 1
+    print(dict(seen.most_common(40)))
+    return compare(library, 'slide_touch', [frames], '<3i7f', '<3i3f', store, near=1e-6)
+
+
+def aim(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
+    m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
+    into_a_frame(m)
+    pesemu.STACK_SIZE //= 2
+    bodies, frames, seen = Bodies(m, r), [], collections.Counter()
+    put, pick, rate = bodies.put, r.choice, bodies.rate
+    f32 = lambda v: struct.unpack('<f', struct.pack('<f', v))[0]
+    around = lambda at, off: f32((at + r.uniform(-1, 1) * pick(off)) % 360)
+    unit, order, vector, ends = (m.synthetic(name, 4096) for name in ('unit', 'order', 'vector', 'two places'))
+    for at in (unit, order, vector, ends): m.define(at, bytes(4096), 'made up', 'made up')
+    ball, lists = m.pointer(bodies.registry + 64), m.pointer(bodies.shared + 24)
+    points = [m.call(POINT, ball, n).rax for n in range(POINTS)]
+    touch_seen = struct.unpack('<f', m.read(m.call(0x141E5CA20, m.pointer(0x1437F4808), 60).rax + 128, 4))[0]
+    runs_from = struct.unpack('<f', m.read(m.call(0x141E5CA20, m.pointer(0x1437F4808), 59).rax + 16, 4))[0]
+    near = lambda at, way, metres, height=0.0: (f32(at[0] + math.sin(math.radians(way)) * metres), f32(height), f32(at[2] + math.cos(math.radians(way)) * metres))
+    toucher = m.call(0x140A3E880, m.pointer(bodies.shared + 224)).rax
+
+    def step_of(way: float, kmh: float) -> tuple:
+        return near((0, 0, 0), way, kmh / 3.6 / rate)
+
+    for _ in range(int(count)):
+        a = r.randrange(1, 11) + pick((0, 11))
+        b = r.randrange(1, 11) + (0 if a > 10 else 11)
+        present, owns, work, winning = r.random() < 0.85, r.random() < 0.6, pick((0, 5, 52)), r.randint(35, 99)
+        owns = owns and present
+        put(bodies.holder, 'i', b if owns else 255), [put(team + 120, 'i', b if present else 255) for team in bodies.teams], put(toucher, 'i', b // 11)
+        place, facing, fast = tuple(map(f32, (r.uniform(-20, 20), 0, r.uniform(-20, 20)))), f32(r.uniform(0, 360)), pick((0, 8, 13, 20, 28))
+        here = near(place, r.uniform(0, 360), r.uniform(0.3, pick((2, 5, 9))), pick((0.11, 0.11, 0.5)))
+        his, his_facing = near(here, r.uniform(0, 360), pick((0.5, 1, 3, 6)) * r.random()), f32(r.uniform(0, 360))
+        action, frame, touch = pick((2, 4, 4, 5, 6, 7, 8, 9, 10, 13)), r.randrange(0, 30), 0
+        if r.random() < 0.85: touch = max(0, frame + r.randint(-3, 20))
+        side, ball_way, kmh = pick((1, -1)), f32(r.uniform(0, 360)), pick((0, 5, 15, 40, 90))
+        asked, goal = -1.0 if r.random() < 0.1 else around(ball_way, (10, 40, 180)), around(ball_way, (10, 40, 180))
+        for p, at, front, speed in ((a, place, facing, fast), (b, his, his_facing, pick((0, 8, 16, 25)))):
+            data, act, object_ = m.pointer(bodies.registry + 40 * 0xBF + 40 * p), m.pointer(bodies.registry + 6600 + 40 * p), m.pointer(m.pointer(PLAYERS + 8 * p) + 2008)
+            step = step_of(around(front, (5, 40)), max(0, speed + r.uniform(-1.5, 1.5)))
+            before = tuple(f32(v - d) for v, d in zip(at, step))
+            step = tuple(f32(v - w) for v, w in zip(at, before))
+            put(object_ + 8, '3f', *at), put(object_ + 20, '3f', *before), put(object_ + 32, 'f', front)
+            put(data + 1364, 'f', front), put(data + 1372, '3f', *at), put(data + 1396, '3f', *step), put(data + 1456, 'i', 0)
+            if p == b:
+                put(act + 1, 'B', action), put(act + 26, 'HH', frame, touch), put(act + 284, 'f', asked), put(act + 292, 'f', goal)
+                his_step = step
+            else:
+                runs, moves, way_to_go = math.cos(math.radians(front)) * step[2] + math.sin(math.radians(front)) * step[0], pick((2, 2, 2, 4)), r.random() < 0.8
+                runs = runs * rate * 3.6 >= runs_from
+                target = near(place, r.uniform(0, 360), r.uniform(1, 9))
+                put(act + 1, 'B', moves), put(data + 1488, 'i', work), put(data + 3, '2B', 0, way_to_go), put(data + 8, '3f', *((0, 0, 0) if way_to_go else target)), put(data + 24, '3f', *target)
+                put(m.pointer(bodies.registry + 40 * 0xF3 + 40 * p) + 0x70 + 30, 'B', winning)
+                mine = object_
+        winning = m.call(ABILITY, mine, 30).rax & 0xFF
+        flight = step_of(ball_way, kmh)
+        path = [(f32(here[0] + flight[0] * n), here[1], f32(here[2] + flight[2] * n)) for n in range(POINTS)]
+        for where, point in zip(points, path): put(where, '3f', *point)
+        put(ball + 10564, 'f', ball_way), put(ball + 10568, '3f', *(v * rate for v in flight))
+        put(ends, '6f', *here, *place), m.call(BETWEEN, vector, ends, ends + 12)
+        put(lists + 0x247D4 + 4 * a, 'f', struct.unpack('<f', m.read(vector, 4))[0])
+        put(m.pointer(bodies.registry + 40 * (161 + (a > 10))) + 596, 'b', side)
+        put(unit, '256x'), put(unit + 4, 'i', a), put(unit + 56, 'QQ', bodies.shared, mine), put(order, '4096x')
+        at_ball = m.call(OPPONENT, bodies.shared, a).rax & 0xFF
+        done = m.call(AIM, unit, order)
+        if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        given = struct.pack('<3i2f6f7i4f6f', action, frame, touch, asked, goal, *his, *his_step, present, owns, work, kmh != 0, moves == 2 and way_to_go, runs, winning, ball_way, 270 if side == 1 else 90, touch_seen, rate, *place, *target)
+        kind = struct.unpack('<i', m.read(order + 4 * 542, 4))[0]
+        want = struct.pack('<2i', at_ball <= 21, kind == 12) + m.read(order + 4 * 556, 12)
+        frames.append((given + b''.join(struct.pack('<3f', *p) for p in path), want))
+        seen[action, at_ball <= 21, kind] += 1
+    print(dict(seen.most_common(30)))
+    return compare(library, 'slide_aim', [frames], '<3i2f6f7i4f6f%df' % (3 * POINTS), '<2i3f', store, near=3e-5)
+
+
 if __name__ == '__main__':
-    if len(sys.argv) not in (8, 9) or sys.argv[1] not in ('choice', 'touch'): sys.exit(__doc__)
-    sys.exit((tackle if sys.argv[1] == 'choice' else touch)(*sys.argv[2:]))
+    MODES = {'choice': tackle, 'touch': touch, 'slide': slide, 'slide_touch': slide_touch, 'aim': aim}
+    if len(sys.argv) not in (8, 9) or sys.argv[1] not in MODES: sys.exit(__doc__)
+    sys.exit(MODES[sys.argv[1]](*sys.argv[2:]))

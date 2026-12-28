@@ -126,4 +126,7 @@ float length_in_seconds(const PlayerBody& body, const Performer& performer);  //
 bool crossfades(const PlayerBody& body, const Performer& performer);       // the clip before still shows
 Vec3 mean_step(const PlayerBody& body, int32_t frames);                    // of his last frames, up to 10
 
+// Whether the part of his body that the clip's first touch is made with is at the ball: less than 22 cm from it. For tackles and slides. 0x140787C00
+bool foot_meets_ball(const PlayerMovement& motion, const Stance& stance, const Vec3& ball, const Performer& performer);
+
 }  // namespace pes::match

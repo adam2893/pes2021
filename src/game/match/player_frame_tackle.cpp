@@ -33,19 +33,22 @@ TackleFrame::TackleFrame(MatchState& state, const PlayerTraits& traits, const Mo
       motion_(state.motion[static_cast<size_t>(around.player)]), body_(state.bodies[static_cast<size_t>(around.player)]), action_(state.actions[static_cast<size_t>(around.player)]),
       tackle_(action_.tackle), contact_(state.contacts[static_cast<size_t>(around.player)]) {}
 
+int32_t nearest_opponent_to_ball(const MoveSituation& around) {
+  const Vec3& ball = around.ball.point(0).position;
+  int32_t nearest = kNoPlayer;
+  for (const MoveOpponent& him : around.opponents) {
+    if (!on_pitch(him.player)) continue;
+    const auto squared = [&](int32_t p) { return level_squared(around.players[static_cast<size_t>(p)].position, ball); };
+    if (nearest == kNoPlayer || squared(him.player) < squared(nearest)) nearest = him.player;
+  }
+  return nearest;
+}
+
 // 0x1407916D0. shortcut: with a ball that is nobody's the original asks a list of its own (team data +120) for the other team's player at the ball; here it is the nearest one.
 int32_t TackleFrame::opponent() const {
   const int32_t owner = s_.match.ball_owner, last = s_.match.touch_player;
   if (on_pitch(owner)) return team_of(owner) != team_of(s_.player) ? owner : kNoPlayer;
-  if (!on_pitch(last) || team_of(last) == team_of(s_.player)) return kNoPlayer;
-  const Vec3& ball = s_.ball.point(0).position;
-  int32_t nearest = kNoPlayer;
-  for (const MoveOpponent& him : s_.opponents) {
-    if (!on_pitch(him.player)) continue;
-    const auto squared = [&](int32_t p) { return level_squared(s_.players[static_cast<size_t>(p)].position, ball); };
-    if (nearest == kNoPlayer || squared(him.player) < squared(nearest)) nearest = him.player;
-  }
-  return nearest;
+  return !on_pitch(last) || team_of(last) == team_of(s_.player) ? kNoPlayer : nearest_opponent_to_ball(s_);
 }
 
 TackleBody tackle_body(const MatchState& state, const MoveSituation& around, const PlayerSetting& setting, int32_t player) {
@@ -166,7 +169,7 @@ PlayerFrame TackleFrame::play(std::optional<int32_t>& next) {
     else next = s_.match.ball_owner == s_.player ? kDribbles : kMoves, action_.speed_class = speed_class_ahead(motion_, s_.match.rate);
   }
   move_body(body_, motion_, asked_, false, performer_);
-  if (touches) touch_ball(out);
+  if (touches && foot_meets_ball(motion_, body_.stance, s_.ball.point(1).position, performer_)) touch_ball(out);
   return out;
 }
 

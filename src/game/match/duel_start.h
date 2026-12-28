@@ -41,7 +41,7 @@ struct DuelBody : TackleBody {
   bool falls = false;                // or is about to
   float body_facing = 0;
   float moves = 0;                   // the way his step goes
-  float ball_way = 0;                // from him to the ball
+  float ball_way = 0;                // from the ball to him
   float ball_distance = 0;           // squared, as the match orders the players by it
   bool nearest = false;              // of his team, to the ball
   bool first_at_ball = false;        // of his team, as the decisions work it out (probable)
@@ -94,5 +94,11 @@ DuelMove leaning_move(const DuelSituation& situation, const Vec3& place, bool be
 DuelMove shielding_move(const DuelSituation& situation, const anim::AnimationData& animation, const Vec3& place, DuelStep step, bool& missed);
 // `destination`: the place of his order; `wanted` is another one while he works on something else.
 DuelMove begin_duel(const DuelSituation& situation, const Vec3& destination, const anim::AnimationData& animation, MatchRandom& random);
+
+// Some clips of leaning in are the same movement in several versions; a new round of it takes any of them. Other clips stay what they are.
+int32_t any_version(int32_t clip, MatchRandom& random);
+
+// He is further from the place than a metre, or a quarter of that when his work ends there.
+bool still_on_the_way(const DuelBody& body, const Vec3& place);
 
 }  // namespace pes::match

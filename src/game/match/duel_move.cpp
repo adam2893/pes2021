@@ -17,18 +17,20 @@ constexpr bool has_ball(const DuelBody& b) { return (b.action >= 4 && b.action <
 constexpr bool kicks(const DuelBody& b) { return b.action >= 8 && b.action <= 10; }
 Vec3 seen(const Vec3& v, float facing) { return math::turned(v, math::wrapped_degrees(facing * -1.0f)); }
 
-bool still_on_the_way(const DuelBody& b, const Vec3& target) {     // 0x140781650
-  const float far = level_squared(b.step + b.place, target);
+}  // namespace
+
+bool still_on_the_way(const DuelBody& b, const Vec3& place) {     // 0x140781650
+  const float far = level_squared(b.step + b.place, place);
   return far > 1.0f || (b.work == 52 && far > 0.25f);
 }
 
 // 0x1407787A0
-int32_t variant(int32_t clip, MatchRandom& random) {
-  if (clip == kLeansStraight) return random.below(9), 3842;          // the original draws among nine of the same
-  return random.below(2) == 0 ? kRunsBeside : 3843;
+int32_t any_version(int32_t clip, MatchRandom& random) {
+  if (clip == kRunsBeside || clip == 3843) return random.below(2) == 0 ? kRunsBeside : 3843;
+  if (clip == 2291 || (clip >= 3846 && clip <= 3850)) return std::array{2291, 3850, 3846, 3847, 3848, 3849}[static_cast<size_t>(random.below(6))];
+  if (clip == kLeansStraight || clip == 2286 || (clip >= 3836 && clip <= 3842) || clip == 3845) return random.below(9), 3842;   // the original draws among nine of the same
+  return clip;
 }
-
-}  // namespace
 
 Vec3 leaning_place(const DuelSituation& s, bool& runs_on) {
   const DuelBody &own = s.own, &other = s.other;
@@ -84,10 +86,10 @@ DuelMove leaning_move(const DuelSituation& s, const Vec3& place, bool begins, Ma
   if (off > 135.0f) {
     move.clip = 2268;
   } else if (off > 45.0f) {
-    move.clip = std::array{2291, 3850, 3846, 3847, 3848, 3849}[static_cast<size_t>(random.below(6))];
+    move.clip = any_version(2291, random);
   } else {
     const bool along = other.player > 21 || (angle(own.facing, other.facing) < 10.0f && angle(own.facing, direction(own.place, other.place)) < 10.0f);
-    move.clip = variant(along ? kLeansStraight : kRunsBeside, random);
+    move.clip = any_version(along ? kLeansStraight : kRunsBeside, random);
   }
   if (begins && move.clip == kRunsBeside && other.player <= 21) move.mirrored = side > 0.0f;
   return move;
@@ -146,9 +148,11 @@ DuelMove shielding_move(const DuelSituation& s, const anim::AnimationData& anima
   return {.step = DuelStep::shields, .clip = off > 135.0f ? 2267 : off > 45.0f ? 2290 : 2279, .mirrored = off > 45.0f && off <= 135.0f && to < 0.0f};
 }
 
-DuelMove begin_duel(const DuelSituation& s, const Vec3& destination, const anim::AnimationData& animation, MatchRandom& random) {
+DuelMove begin_duel(const DuelSituation& situation, const Vec3& destination, const anim::AnimationData& animation, MatchRandom& random) {
   int32_t way = 0;
-  const DuelStep first = first_duel_step(s, way);
+  const DuelStep first = first_duel_step(situation, way);
+  DuelSituation s = situation;
+  s.own.duel_step = 0;                               // the match may still show the end of his last duel
   bool there = false, missed = false, runs_on = false;
   DuelMove move{.step = first};
   switch (first) {

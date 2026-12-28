@@ -119,6 +119,7 @@ struct MoveNeighbour {
   int32_t clip = 0;             // that his action plays (probable)
   float action_value = 0;       // +200 of his action; meaning not established
   float action_way = 0;         // +292 of it, a direction
+  float asked_way = 0;          // +284 of it: the way he is asked to go with the ball
   bool action_counts = true;    // his action is of a kind that others move around
   uint8_t physical = 0;         // ability 40 (name probable)
   bool holds_up = false;        // bit 27 of his action's flags: slows an opponent who runs into him (meaning probable)

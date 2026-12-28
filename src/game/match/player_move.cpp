@@ -147,11 +147,11 @@ Vec3 MoveNeighbour::expected_step(float rate) const {
   return {math::table_sine(facing, length), 0.0f, math::table_sine(facing + 90.0f, length)};
 }
 
-int32_t nearest_opponent(const MoveSituation& situation, float facing, float metres, float from, float to) {
+int32_t nearest_opponent(const MoveSituation& situation, float facing, float metres, float from, float to, bool on_ground) {
   for (const MoveOpponent& o : situation.opponents) {
     if (o.player > 21) continue;
     if (o.distance_squared > metres * metres && metres > 0.0f) return 255;
-    if (o.down) continue;
+    if (o.down && !on_ground) continue;
     const float side = std::fabs(math::turn(facing, math::wrapped_degrees(o.way)));
     if (from <= side && side <= to) return o.player;
   }

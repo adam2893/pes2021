@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "anim/animation_data.h"
+#include "match/arm_reach.h"
 #include "match/kick_clips.h"
 #include "match/kick_situation.h"
 #include "match/player_contacts.h"
@@ -269,6 +270,27 @@ void run_move_frame(Blocks b) {
   requests(Memory(b[5], true), move_player(g.order, g.before, g.s, g.random));
   motion(Memory(b[0], true), g.before);
   Memory(b[5], true)(308, g.before.lean);
+  Memory(b[4], true)(0, g.random.state);
+}
+
+// The arm that reaches for an opponent. Beside the blocks of a movement: what the facts leave out, the memory of the arm, what it asks of the body.
+void run_arm(Blocks b) {
+  Given g(b);
+  Packed f(b[7]);
+  ArmSituation a{.around = g.s, .place = g.before.position, .step = f.next<Vec3>(), .facing = g.before.facing, .way = f.next<float>(), .state = g.before.state, .run_set = g.before.memory.run_set,
+                 .clip = g.before.clip, .mirrored = g.before.mirrored};
+  a.touch = f.next<int32_t>(), a.ball_use = f.next<int32_t>(), a.style = f.next<int32_t>(), a.head = f.next<int32_t>() != 0 ? 0.5f : 1.8f;
+  g.s.goalkeeper = f.next<int32_t>() != 0;
+  const bool keeper = f.next<int32_t>() != 0;
+  const int32_t other = f.next<int32_t>();
+  if (keeper) g.match.goalkeepers[0] = other;
+  for (MoveNeighbour& n : g.s.players) n.asked_way = f.next<float>();
+  ArmReach arm;
+  const Memory m(b[8], true);
+  Memory(b[8], false).as<int32_t>(0, arm.use), Memory(b[8], false)(4, arm.clip), Memory(b[8], false)(8, arm.mirrored), Memory(b[8], false)(12, arm.seconds), Memory(b[8], false)(16, arm.until);
+  ArmStep step = reach_with_arm(arm, a, g.random);
+  m.as<int32_t>(0, arm.use), m(4, arm.clip), m(8, arm.mirrored), m(12, arm.seconds), m(16, arm.until);
+  Memory(b[9], true).as<int32_t>(0, step.begins), Memory(b[9], true)(4, step.ends_in);
   Memory(b[4], true)(0, g.random.state);
 }
 

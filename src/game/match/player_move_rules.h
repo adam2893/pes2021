@@ -31,8 +31,8 @@ inline constexpr std::array<uint8_t, kDirections> kWalkFoot = {1, 1, 1, 1, 1, 0,
 // The same after a start in this direction, and after a quick start (0x1425DD930, 0x1425DD940).
 inline constexpr std::array<uint8_t, kDirections> kFootAfterStart = {0, 0, 0, 0, 0, 1, 1, 1, 1, 1}, kFootAfterQuickStart = {0, 1, 1, 1, 1, 1, 0, 0, 0, 0};
 
-// The nearest opponent between these angles to his front; 255: none. 0x1406EA340
-int32_t nearest_opponent(const MoveSituation& situation, float facing, float metres, float from, float to);
+// The nearest opponent between these angles to his front; 255: none. `on_ground`: also who staggers or falls. 0x1406EA340
+int32_t nearest_opponent(const MoveSituation& situation, float facing, float metres, float from, float to, bool on_ground = false);
 
 // The foot that comes down next, 0 to 3; 0x1406E80B0
 int32_t foot_after(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t frames, float rate);

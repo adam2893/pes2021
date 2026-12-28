@@ -1515,6 +1515,7 @@ const std::map<std::string, Entry> kFunctions{
     {"push", {4, run_push}},
     {"move", {7, run_move}},
     {"move_frame", {7, run_move_frame}},
+    {"arm", {10, run_arm}},
     {"commands", {2, run_commands}},
     {"skill_gestures", {5, run_gestures}},
     {"skill_orders", {2, run_skill_orders}},

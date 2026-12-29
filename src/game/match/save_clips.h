@@ -3,6 +3,7 @@
 // fidelity: exact against the original function run in the emulation oracle, with made-up places.
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -25,6 +26,7 @@ struct SaveClip {
   uint8_t group;                       // 1 to 52: what kind of save. Only the numbers are known
   uint8_t reach, height, depth;        // as SaveClass
   float near_x, near_z, far_x, far_z;  // where the ball may be, metres in his axes for a player of 180 cm
+  std::array<int8_t, 3> hands_apart;   // from his other hand to the one the movement means, 1/80 metre in his axes, not mirrored
   uint8_t ends;                        // how it ends, 0 to 8: SaveFrame::ending. Read by 0x14081FC20
 };
 std::span<const SaveClip> save_clips();

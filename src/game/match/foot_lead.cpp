@@ -5,7 +5,7 @@
 #include <optional>
 
 #include "anim/animation_data.h"
-#include "formats/anim/leg.h"
+#include "formats/anim/limb.h"
 #include "match/ball_reach.h"
 #include "match/player_body.h"
 #include "match/player_move.h"
@@ -90,32 +90,12 @@ class Path {
   }
 };
 
-// The state of a lead.
-void begin(FootLead& leg, float seconds, float rate) {
-  if (seconds <= 0) {
-    leg.state = FootLead::State::on;
-    return;
-  }
-  const float shown = leg.state == FootLead::State::going ? 1.0f - std::clamp(leg.age / leg.length, 0.0f, 1.0f) : 0.0f;
-  leg.length = std::max(seconds * rate, rate / 300.0f);
-  leg.age = shown * leg.length, leg.state = FootLead::State::coming;
-}
-void end(FootLead& leg, float seconds, float rate) {
-  if (seconds <= 0) {
-    leg.state = FootLead::State::off;
-    return;
-  }
-  const float hidden = leg.state == FootLead::State::coming ? 1.0f - std::clamp(leg.age / leg.length, 0.0f, 1.0f) : 0.0f;
-  leg.length = std::max(seconds * rate, rate / 300.0f);
-  leg.age = hidden * leg.length, leg.state = FootLead::State::going;
-}
-
 }  // namespace
 
 void let_go(FootLeads& feet, float rate) {
   FootLeads::AtBall& b = feet.at_ball;
   if (b.leg >= 0)
-    if (FootLead& leg = feet.legs[static_cast<size_t>(b.leg)]; leg.leads()) end(leg, kLetsGoIn, rate);
+    if (FootLead& leg = feet.legs[static_cast<size_t>(b.leg)]; leg.leads()) leg.end(kLetsGoIn, rate);
   b.leg = -1, b.spot = 10;
 }
 
@@ -162,13 +142,13 @@ class Leading {
 
     const float now = seconds + step;
     if (b.begins >= touch) {
-      end(leg, 0, rate), leg.weight = 1.0f;
+      leg.end(0, rate), leg.weight = 1.0f;
       return let_go(feet, rate);
     }
     if (b.begins > now) return;
-    if (!leg.leads()) begin(leg, 0, rate);
+    if (!leg.leads()) leg.begin(0, rate);
     if (now > ends) {
-      end(leg, 0, rate), leg.weight = 1.0f;
+      leg.end(0, rate), leg.weight = 1.0f;
       b.leg = -1, b.spot = 10;
       return;
     }
@@ -250,7 +230,7 @@ class Leading {
     if (s.way == Way::none) {
       for (size_t i = 0; i < 2; ++i) {
         s.feet[i].state = State::loose;
-        if (FootLead& leg = feet.legs[i]; leg.leads()) end(leg, kLetsGoIn, rate), leg.spot = {};
+        if (FootLead& leg = feet.legs[i]; leg.leads()) leg.end(kLetsGoIn, rate), leg.spot = {};
       }
       return;
     }
@@ -261,10 +241,10 @@ class Leading {
       if (s.way == Way::stands) foot.place.y = std::max(kLowestAnkle * performer.size, foot.place.y);
       foot.share = std::clamp(foot.share, 0.0f, 1.0f);
       if (foot.share > 0) {
-        if (!leg.leads()) begin(leg, kLetsGoIn, rate);
+        if (!leg.leads()) leg.begin(kLetsGoIn, rate);
         leg.spot = {}, leg.target = foot.place, leg.weight = foot.share;
       } else if (leg.leads()) {
-        end(leg, kLetsGoIn, rate);
+        leg.end(kLetsGoIn, rate);
       }
     }
   }
@@ -429,7 +409,7 @@ class Leading {
 
   void end_both() {  // 0x1406FAAF0
     for (size_t i = 0; i < feet.legs.size(); ++i)
-      if (feet.legs[i].leads() && feet.at_ball.leg != static_cast<int32_t>(i)) end(feet.legs[i], kLetsGoIn, rate);
+      if (feet.legs[i].leads() && feet.at_ball.leg != static_cast<int32_t>(i)) feet.legs[i].end(kLetsGoIn, rate);
   }
 
   // 0x1406FB580
@@ -514,11 +494,11 @@ class Leading {
     if (far / time * 3.6f > kFastestFoot) frames = static_cast<int32_t>(rate * (far / (kFastestFoot / 3.6f)) + 0.5f);
     frames = std::max(frames, 4);
     s.step = s.done = 1.0f / static_cast<float>(frames), s.dip = 0;
-    if (!leg.leads()) begin(leg, static_cast<float>(frames) / rate * (s.hurries ? 0.5f : 1.0f), rate);
+    if (!leg.leads()) leg.begin(static_cast<float>(frames) / rate * (s.hurries ? 0.5f : 1.0f), rate);
     leg.target = path().at(s.done), leg.spot = {};
     leg.weight = std::min(1.0f, 2.0f * s.step + leg.weight);
     s.led = 1, s.waits = 0;
-    if (FootLead& other = feet.legs[1 - right]; other.leads()) end(other, kStandsUpIn / rate, rate);
+    if (FootLead& other = feet.legs[1 - right]; other.leads()) other.end(kStandsUpIn / rate, rate);
   }
 
   void go_on(FootLead& leg) {
@@ -534,13 +514,13 @@ class Leading {
   void stay(FootLead& leg, size_t right, bool has_place, bool on_toes, const Times& t) {
     if (has_place && t.from < t.touch) {
       if (const Vec3 toes = on_pitch(leg.toes); on_toes && length(leg.spot) == 0 && toes.y < 0.05f) leg.target = {toes.x, std::min(toes.y, 0.04f), toes.z}, leg.spot = kToes;
-      if (t.to > 0 && played + 1 >= t.to) end(leg, kStandsUpIn / rate, rate);
+      if (t.to > 0 && played + 1 >= t.to) leg.end(kStandsUpIn / rate, rate);
     }
     if (played < t.touch) return;
     const Vec3 step = mean_step(body, 1), goal = feet.standing.way[2];
-    if (math::turned(goal - on_pitch(body.stance.pelvis) - step, -p.body_facing).z < -kFootBehind * performer.size) end(leg, kStandsUpIn / rate, rate);
+    if (math::turned(goal - on_pitch(body.stance.pelvis) - step, -p.body_facing).z < -kFootBehind * performer.size) leg.end(kStandsUpIn / rate, rate);
     // From the hip of the other leg, as the original has it (kept as it is).
-    if (length(goal - on_pitch(feet.legs[1 - right].hip) - step) / performer.size > kLongestLeg) end(leg, kStandsUpIn / rate, rate);
+    if (length(goal - on_pitch(feet.legs[1 - right].hip) - step) / performer.size > kLongestLeg) leg.end(kStandsUpIn / rate, rate);
   }
 };
 
@@ -562,16 +542,7 @@ void show_leads(FootLeads& feet, anim::Pose& pose, const PlayerMovement& motion,
     FootLead& leg = feet.legs[i];
     const bool left = i == 0;
     leg.clip_ankle = performer.body * from(anim::foot_point(pose, skeleton, left, {}));
-    // What has come or gone completely is still on its way until the next frame.
-    if (leg.state == FootLead::State::coming && leg.age >= leg.length) leg.state = FootLead::State::on;
-    if (leg.state == FootLead::State::going && leg.age >= leg.length) leg.state = FootLead::State::off;
-    float shown = leg.state == FootLead::State::off ? 0.0f : 1.0f;
-    if (leg.state == FootLead::State::coming || leg.state == FootLead::State::going) {
-      leg.age = std::min(leg.age + 1.0f, leg.length);
-      const float share = leg.age / leg.length;
-      shown = leg.state == FootLead::State::coming ? share : 1.0f - share;
-    }
-    if (const float share = shown * leg.weight; share > 0)
+    if (const float share = leg.next_share(); share > 0)
       anim::lead_foot(pose, skeleton, left, point(1.0f / performer.body * math::turned(leg.target - place, -motion.facing)), point(1.0f / performer.body * leg.spot), share);
     const auto seen = [&](const Vec3& spot) { return performer.body * from(anim::foot_point(pose, skeleton, left, point(1.0f / performer.body * spot))); };
     leg.hip = performer.body * from(anim::hip_of(pose, skeleton, left));

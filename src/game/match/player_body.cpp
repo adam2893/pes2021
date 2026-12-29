@@ -217,6 +217,24 @@ void start_clip(PlayerBody& body, const ClipStart& start, float pace, const Perf
   body.now = next;
 }
 
+// Brings his wrists to where the order has them. 0x1406FA930, 0x1406FB0A0, 0x1406FB020
+void show_hands(std::array<LimbLead, 2>& hands, anim::Pose& pose, const std::optional<HandsOrder>& order, const PlayerMovement& motion, const Vec3& place, const Performer& performer) {
+  const anim::Skeleton skeleton = performer.skeleton();
+  for (size_t i = 0; i < hands.size(); ++i) {
+    LimbLead& hand = hands[i];
+    if (order && order->leads) {
+      if (!hand.leads()) hand.begin(order->fade, performer.rate);
+      hand.target = order->targets[i], hand.weight = order->weights[i];
+    } else if (order && hand.leads()) {
+      hand.end(order->fade, performer.rate);
+    }
+    if (const float share = hand.next_share(); share > 0) {
+      const Vec3 target = 1.0f / performer.body * math::turned(hand.target - place, -motion.facing);
+      anim::lead_hand(pose, skeleton, i == 0, {target.x, target.y, target.z}, share);
+    }
+  }
+}
+
 BodyStep play_clips(PlayerBody& body, float pace, const Performer& performer) {
   if (body.now.clip < 0) return {};
   const anim::AnimationData& animation = performer.animation;
@@ -285,6 +303,7 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   if (asked.clip) start_clip(body, *asked.clip, motion.memory.pace, performer);
 
   BodyStep way = play_clips(body, motion.memory.pace, performer);
+  way.pose = anim::bent(way.pose, performer.animation.skeleton, asked.bends);
   play_arms(body.arms, way.pose, performer);
   const float facing = motion.facing / kDegrees, c = std::cos(facing), s = std::sin(facing);
   const float size = std::clamp(performer.body, 0.9167f, 1.0833f);
@@ -313,6 +332,7 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   const anim::Skeleton skeleton = performer.skeleton();
   turn_to_see(body.look, way.pose, skeleton, 1.0f / size * math::turned(body.look.at - posed_at, -motion.facing), asked.turns_to_see.has_value(), performer.rate);
   show_leads(body.feet, way.pose, motion, posed_at, performer);
+  show_hands(body.hands, way.pose, asked.hands, motion, posed_at, performer);
   const PlayerBody::Shown shown{way.pose, posed_at, motion.facing, 1};
   body.shown_before = body.shown.seen != 0 ? body.shown : shown, body.shown = shown;
   body.stance = performer.body * places_of(way.pose, skeleton);

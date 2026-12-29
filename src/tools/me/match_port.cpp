@@ -47,6 +47,7 @@
 #include "match/save_choice.h"
 #include "match/save_start.h"
 #include "match/save_clips.h"
+#include "match/save_hands.h"
 #include "match/save_step.h"
 #include "match/slide_choice.h"
 #include "match/slide_touch.h"
@@ -1656,6 +1657,35 @@ void run_save_rules(Blocks b) {
     Memory(b[1], true)(at, r);
   }
 }
+struct SaveHandsResult { int32_t leads, begun, as_in_clip, at_chest; float fade, share, change, most; std::array<Vec3, 2> targets; std::array<float, 2> weights; };
+void run_save_hands(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(SaveHandsResult)) {
+    KeeperCall call;
+    next_save_situation(in, call);
+    const SaveSituation& of = call.s;
+    const auto number = [&] { return in.next<int32_t>(); };
+    RecoilSituation save{.kind = of.kind, .clip = number()};
+    HandsSituation s{.save = save, .ball = of.ball, .mirrored = number() != 0, .place = of.place, .facing = of.facing, .meets = of.meets};
+    save.wanted = in.next<SaveClass>(), save.manner = number();
+    s.step = number(), s.since = number(), s.until = number(), s.planned = number(), s.touched = number() != 0, s.arms_way = in.next<SaveRecoil::Arms>();
+    SaveHands h;
+    h.begun = number(), h.as_in_clip = number(), h.at_chest = number(), h.share = in.next<float>(), h.change = in.next<float>(), h.most = in.next<float>(), h.misjudged = in.next<float>();
+    const pes::anim::Touch touch = animation().info.touches.at(save.clip);
+    save.part = s.mirrored ? pes::anim::mirrored_part(touch.part) : touch.part, save.penalty = of.penalty, save.size = of.body, save.rate = of.rate;
+    s.touch = static_cast<float>(touch.frame) / 30.0f, save.to_touch = s.touch - in.next<float>();
+    save.ball_kmh = kmh_from(pes::math::length(of.ball.step(0, of.rate)), of.rate);
+    for (Vec3* v : {&s.hands_then, &s.hands[0], &s.hands[1], &s.chest}) *v = in.next<Vec3>();
+    const auto palms = in.next<std::array<float, 4>>();
+    const auto holds = in.next<std::array<Vec3, 2>>();
+    if (const size_t right = save.part >= 16; (save.part >= 12 && save.part <= 14) || (right && save.part <= 18)) s.palm_above = palms[right], s.holds = holds[right];
+    begin_hands(h, s);
+    const HandsOrder order = lead_hands(h, s);
+    SaveHandsResult r{order.leads, h.begun, h.as_in_clip, h.at_chest, order.fade, h.share, h.change, h.most, {}, {}};
+    if (order.leads) r.targets = order.targets, r.weights = order.weights;
+    Memory(b[1], true)(at, r);
+  }
+}
 PressBody next_press_body(Packed& in) {
   PressBody b;
   for (int32_t* v : {&b.action, &b.frame, &b.touch, &b.gait, &b.work, &b.pace}) *v = in.next<int32_t>();
@@ -1990,6 +2020,7 @@ const std::map<std::string, Entry> kFunctions{
     {"save_step", {2, run_save_step}},
     {"save_flags", {3, run_save_flags}},
     {"save_rules", {3, run_save_rules}},
+    {"save_hands", {2, run_save_hands}},
     {"save_search", {3, run_save_search}},
     {"save_start", {3, run_save_start}},
     {"press", {4, run_press}},

@@ -3,8 +3,9 @@ add_library(pes_engine STATIC
   src/engine/anim/animation_data.cpp
   src/engine/formats/afp/afp.cpp
   src/engine/formats/afp/movie.cpp
+  src/engine/formats/anim/bends.cpp
   src/engine/formats/anim/clip.cpp
-  src/engine/formats/anim/leg.cpp
+  src/engine/formats/anim/limb.cpp
   src/engine/formats/anim/motion_info.cpp
   src/engine/formats/anim/selection.cpp
   src/engine/formats/cpk/cpk.cpp

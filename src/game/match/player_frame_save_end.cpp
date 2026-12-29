@@ -109,9 +109,13 @@ void SaveFrame::after_touch(std::optional<int32_t>& next) {
     until = cancel(clip, 0);
     if (cancels > 1 && now > until + 1) until = cancel(clip, cancels - 1);
   }
+  const RecoilSituation gives = recoil();
+  move_trunk(save_.recoil, gives);
   slides_on((late && cancels > 0 ? cancel(clip, 0) : until) - now);
   int32_t left = until - now;
   if (((!holds && one_of(clip, {1380, 1382, 1384, 1386, 1393, 1408})) || (clip == 1483 && cancels < 2)) && left != 0) left -= static_cast<int32_t>(rate_ * 0.2f + 0.5f);
+
+  move_arms(save_.recoil, gives, state_.random[static_cast<size_t>(s_.player)]);
 
   const int32_t end = ending();
   const bool on_feet = holds && end >= 5 && !late;
@@ -122,6 +126,7 @@ void SaveFrame::after_touch(std::optional<int32_t>& next) {
     if (left > 0 && (end == 4 || ((end == 2 || end >= 5) && !(save_.hurries && on_feet)))) over = false;
   }
   if (end >= 5 && !falls && !late) over = true;
+  trunk_comes_back(save_.recoil, gives, left, over);
   if (end == 1 && holds) over = false;
   if (end == 0 && !holds && !one_of(clip, {1332, 1563, 1591, 1632}) && blend_out(clip) > now && !save_.long_dive && !nearest_of_team(state_, s_.player) && opponent_time() > 2 * static_cast<int32_t>(rate_)) over = false;
   if (falls) {

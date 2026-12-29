@@ -1,8 +1,8 @@
 // How his feet are led to places on the pitch while a clip plays: the standing foot to its place beside the ball, the foot that meets the ball to the ball, and both
 // to where they stand while clips change or he glides. Between a clip and the pitch this is what hides that no clip fits exactly.
 // Source: PES2021.exe 1.01.00, 0x1406FD740 (the standing foot), 0x1406FB580, 0x1406FB8A0, 0x1406FA880 and 0x1406FF2E0 (the foot at the ball), 0x1406F19F0 (feet that stand), 0x140A94C30 (the path), and
-// HumanLegIk: 0x141B25030, 0x141B25090, 0x141B20860 (fades), 0x141B27F20 (the leg, anim::lead_foot).
-// fidelity: behavioural; docs/me/slice-c.md, "Feet that are led". Not included: hands led to the ball, the standing feet of jumps and of
+// HumanLegIk: 0x141B27F20 (the leg, anim::lead_foot); how a lead comes and goes: limb_lead.h.
+// fidelity: behavioural; docs/me/slice-c.md, "Feet that are led". Not included: the standing feet of jumps and of
 // goalkeepers' own actions (modes 4 to 6 of 0x1406F19F0) and what set pieces leave out.
 #pragma once
 
@@ -11,7 +11,8 @@
 #include <optional>
 #include <type_traits>
 
-#include "formats/anim/leg.h"
+#include "formats/anim/limb.h"
+#include "match/limb_lead.h"
 #include "match/pitch_math.h"
 
 namespace pes::match {
@@ -50,20 +51,13 @@ struct FeetOrder {
 };
 
 // A leg while its foot is led.
-struct FootLead {
-  enum class State : int32_t { off, coming, on, going };
-  State state = State::off;
-  float age = 0, length = 0;  // frames, while it comes or goes
-  float weight = 1.0f;        // how much of the lead shows, beside that
-  Vec3 target;                // on the pitch
+struct FootLead : LimbLead {
   Vec3 spot;                  // the point of the foot that is led there (anim::lead_foot)
   // Seen from his place and facing after the last frame.
   Vec3 clip_ankle;            // as the clips alone have it
   Vec3 hip, toes;             // hip: where the leg begins; toes: the ball of the foot
   Vec3 strikes;               // halfway from the ankle to the point that meets the ball in the clip's first touch
   float sole = 0;             // height of the lower of two points under the foot
-
-  bool leads() const { return state == State::coming || state == State::on; }
 };
 
 struct FootLeads {

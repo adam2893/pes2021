@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """A goalkeeper's save against the original's functions, with made-up situations inside a frame of a match. Research tool (docs/me/slice-c.md).
 
-usage: save_check.py clips|step|flags|rules|search <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
+usage: save_check.py clips|step|flags|rules|search|start|hands <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
 clips: which movement of a group fits the place of the ball (save_clips.h against 0x14081FF70)
 step: what he does before the dive (save_step.h against 0x14075E300)
 flags: what the rules find out about the save, and where he turns to (save_choice.h against 0x14074D000 and 0x140751C70)
 rules: how far, how high, to which side and in which manner, each rule by itself (save_choice.h against the methods 232, 288 and 344 of the six kinds, 0x1407515C0, 0x140752A40 and 0x140751000)
 search: the whole choice, both looks (save_choice.h, find_save against 0x140769640)
 start: how the chosen movement begins (save_start.h, start_save against 0x1407601D0 and 0x140759DC0)
+hands: how his hands are drawn to the ball (save_hands.h against 0x140763D40 and 0x14074E290)
 """
 from __future__ import annotations
 
@@ -29,6 +30,9 @@ PICK, LAST_TOUCH, TABLE, STEP, SKILL, WORLD = 0x14081FF70, 0x140A3E190, 0x14348D
 FLAGS_OF, TURN_OF, HEIGHT_OF, REACH_OF, SETTLE = 0x14074D000, 0x140751C70, 0x1407515C0, 0x140752A40, 0x140751000
 PLAYED, ABILITY, ON_LIST, NUMBER, SPECIAL_SKILL = 0x1406E6960, 0x1406E6660, 0x1406B3920, 0x1406EA7B0, 0x1406EAD40
 NO_MOVEMENT, MOVEMENT, BEGINS = 0x14074A5B0, 0x1407601D0, 0x140759DC0
+HANDS_BEGIN, HANDS, HOLD_OF, INFO, TURN_OF_JOINT, TURNED, PALM = 0x140763D40, 0x14074E290, 0x1406B0950, 0x1406B0ED0, 0x141EB51F0, 0x140A93070, 0x1406EAEB0
+LEAD, LEADS, LEAD_TO, LEAD_WEIGHT = 0x1406FA930, 0x1406FAE50, 0x1406FB0A0, 0x1406FB020
+NO_LOWERING = 0x1406EB1E0, 0x1406F6C80, 0x1406F6CC0, 0x1406FB2D0
 FLAGS = 3, 18, 36, 37
 HEIGHTS = 0.15, 0.335, 0.56, 0.785, 1.01, 1.235, 1.46, 1.685, 1.91, 2.135, 2.36, 2.585   # of the parts of the body
 SECTION = os.path.join(os.environ.get('PES_PRIVATE', ''), 'gameplay/constant/constant_player.raw')
@@ -380,5 +384,77 @@ def rules(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
     return compare(library, 'save_rules', [frames], KEEPER + '5i2I2i15f', '<8i2I', store, [open(SECTION, 'rb').read()[77664:77792]])
 
 
+def hands(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
+    m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
+    into_a_frame(m)
+    k, frames, seen, lead = Keeper(m, r), [], collections.Counter(), {}
+    put, his = k.bodies.put, k.his
+    xmm = lambda register: struct.unpack('<f', struct.pack('<I', m.mu.reg_read(register) & 0xFFFFFFFF))[0]
+    kind_of = lambda: m.reg('rdx') & 0xFF
+    # What he asks of his arms is kept instead of done; the lowering of his body stays out.
+    m.replace(LEAD, lambda e: lead.update({('on', m.reg('r8') & 0xFF): m.reg('rdx') & 0xFF, 'fade': xmm(UC_X86_REG_XMM3)}) or m.reg('rax', 0))
+    m.replace(LEADS, lambda e: m.reg('rax', 1))
+    m.replace(LEAD_TO, lambda e: lead.update({('to', kind_of()): m.read(m.reg('r8'), 12)}) or m.reg('rax', 0))
+    m.replace(LEAD_WEIGHT, lambda e: lead.update({('weight', kind_of()): xmm(UC_X86_REG_XMM2)}) or m.reg('rax', 0))
+    for at in NO_LOWERING: m.replace(at, lambda e: m.reg('rax', 0))
+    m.mu.ctl_flush_tb()
+    rows = [struct.unpack('<h', m.read(TABLE + 28 * n, 2))[0] for n in range(m.call(0x140845BD0).rax & 0xFFFF)]
+    info = m.call(INFO).rax
+
+    def ask(function: int, *arguments: int) -> int:
+        done = m.call(function, *arguments)
+        if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        return done.rax
+
+    for _ in range(int(count)):
+        s = k.make()
+        pick, flip = r.choice, lambda p: r.random() < p
+        near = lambda p, w: three(*(v + r.uniform(-w, w) for v in p))
+        meets, place, now = struct.unpack('<3f', m.read(k.order + 68, 12)), s['place'], struct.unpack('<i', m.read(k.info + 4504, 4))[0]
+        clip, mirrored, step, arms = pick(rows), flip(0.5), pick((2, 2, 3, 4)), pick((0, 0, 1, 2, 3))
+        wanted = r.randrange(0, 6), pick_height(r), r.randrange(0, 4)
+        planned, manner = r.randrange(5, 60), pick((0, 1, 3, 5))
+        since, until = planned - r.randrange(-3, 14), planned + r.randrange(-6, 7)
+        begun, inside, held = flip(0.7), flip(0.2), flip(0.1)
+        share = change = most = 0.0
+        if begun: most = pick((0.0, 0.5, 0.7, 0.8, 1.0)); share, change = pick((0.0, r.uniform(0, 1), r.uniform(0, 1))), r.uniform(0.05, 0.3) if most else pick((-0.15, -0.2, -0.3, -0.51))   # it goes back only once `most` is 0
+        share, change, most, misjudged, seconds = map(f32, (share, change, most, pick((0, r.uniform(-0.1, 0.1))), r.uniform(0, 1.2)))
+        then = near(meets, pick((0.05, 0.4)))
+        left, right = near(then, pick((0.02, 0.4))), near(then, pick((0.02, 0.4)))
+        if flip(0.4): right = near(left, 0.12)
+        chest = near((place[0], 1.0, place[2]), 0.4) if flip(0.5) else near(left, 0.4)
+        own, fresh = flip(0.5), flip(0.25)
+        put(k.log, '4i', pick((8, 10, 1)), 0, 0 if own else 5, 0), put(k.log + 16, 'i', now if fresh else now - r.randrange(1, 50))
+        put(his + 14208, '512x'), put(his + 14208, 'I', 8 * s['penalty']), put(his + 14216, '3f', *meets), put(his + 14232, 'f', misjudged), put(his + 14272, 'i', now - since)
+        put(his + 14280, 'i', wanted[0]), put(his + 14284, 'i', wanted[2]), put(his + 14360, 'i', 0), put(his + 14364, 'i', until), put(his + 14512, 'i', manner)
+        put(his + 14416, '4B', arms, 0, inside, held), put(his + 14424, 'B', begun), put(his + 14428, '3f', share, change, most)
+        put(his + 14864, 'i', planned), put(his + 14908, '3f', *then), put(his + 14136, 'i', 0)
+        put(his + 2784, 'H', clip), put(his + 2761, 'B', s['kind']), put(his + 9308, 'i', step), put(his + 9329, '2B', 0, mirrored), put(his + 9336, '2B', 0, mirrored)
+        put(his + 1056, 'i', 1), put(his + 852, 'i', clip), put(his + 860, 'f', seconds)
+        for joint, at in ((14, left), (18, right), (8, chest)):
+            q = [r.gauss(0, 1) for _ in range(4)]
+            size = math.sqrt(sum(v * v for v in q))
+            put(his + 1336 + 12 * joint, '3f', *at), put(his + 1792 + 16 * joint, '4f', *(v / size for v in q))
+        # Of the hand at the ball: how the movement holds it, and where its palm is.
+        ask(HOLD_OF, info, k.out, clip, 0)
+        hold = [v * 0.01 * s['body'] for v in struct.unpack('<3f', m.read(k.out, 12))]
+        holds, palm = {}, {}
+        for joint, at in ((14, left), (18, right)):
+            ask(TURN_OF_JOINT, his, k.out + 64, joint, 0), put(k.out + 96, '3f', hold[0], hold[1], -hold[2] if mirrored else hold[2])
+            holds[joint] = m.read(ask(TURNED, k.out + 64, k.out + 128, k.out + 96), 12)
+            ask(PALM, his, k.out + 160, 9, joint == 14)
+            palm[joint] = f32(struct.unpack('<f', m.read(k.out + 164, 4))[0] - at[1])
+        lead.clear()
+        ask(HANDS_BEGIN, his), ask(HANDS, k.unit, his)
+        after, on = m.read(his + 14416, 24), lead['on', 3]
+        frames.append((s['given'] + struct.pack('<15i21f', clip, mirrored, *wanted, manner, step, since, until, planned, own and fresh, arms, begun, inside, held, share, change, most, misjudged, seconds,
+                                                *then, *left, *right, *chest, palm[14], palm[18], 0, 0) + holds[14] + holds[18],
+                       struct.pack('<4if', on, after[8], after[2], after[3], lead['fade']) + after[12:24]
+                       + (lead['to', 3] + lead['to', 2] + struct.pack('<2f', *(min(max(lead['weight', n], 0.0), 1.0) for n in (3, 2))) if on else bytes(32))))
+        seen['led' if on else 'not led', 'begins' if after[8] and not begun else '', 'as in the clip' if after[2] and not inside else '', 'chest' if after[3] and not held else ''] += 1
+    print(dict(seen))
+    return compare(library, 'save_hands', [frames], KEEPER + '15i27f', '<4i12f', store, near=2e-5)
+
+
 if __name__ == '__main__':
-    sys.exit({'clips': clips, 'step': step, 'flags': flags, 'rules': rules, 'search': search, 'start': start}[sys.argv[1]](*sys.argv[2:]))
+    sys.exit({'clips': clips, 'step': step, 'flags': flags, 'rules': rules, 'search': search, 'start': start, 'hands': hands}[sys.argv[1]](*sys.argv[2:]))

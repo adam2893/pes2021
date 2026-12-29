@@ -3,9 +3,11 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <utility>
 #include <vector>
 
-#include "formats/anim/leg.h"
+#include "formats/anim/bends.h"
+#include "formats/anim/limb.h"
 #include "formats/anim/motion_info.h"
 #include "formats/anim/selection.h"
 #include "formats/strcode/strcode.h"
@@ -93,6 +95,7 @@ int main() {
   // Legs of 40 and 42 cm with knees a little bent: the foot comes to its place, a place out of reach only stretches the leg, and a pelvis turns over standing feet.
   a::Skeleton bones{};
   bones[0].at = {0, 1, 0}, bones[2].at = {0.1f, -0.05f, 0}, bones[5].at = {-0.1f, -0.05f, 0};
+  for (const auto [bone, on] : {std::pair<size_t, int>{1, 0}, {2, 1}, {3, 2}, {4, 3}, {5, 1}, {6, 5}, {7, 6}}) bones[bone].on = on;
   for (const size_t shin : {3u, 6u}) bones[shin].at = {0, -0.4f, 0}, bones[shin + 1].at = {0, -0.42f, 0};
   a::Pose stands{};
   for (a::Rotation& turn : stands.turns) turn = {0, 0, 0, 1};
@@ -116,6 +119,37 @@ int main() {
   a::Pose turned = stands;
   a::turn_pelvis(turned, bones, 0.3f);
   CHECK(apart(ankle(turned, true), before) < 0.01f && apart(ankle(turned, false), other) < 0.01f && apart(a::hip_of(turned, bones, true), hip) > 0.02f);
+
+  // Arms that hang to the sides, elbows a little bent: a hand comes to its place without the other one, and parts turned by hand go the way their names say.
+  for (const auto [bone, on] : {std::pair<size_t, int>{8, 0}, {9, 8}, {12, 9}, {13, 12}, {14, 13}, {15, 14}, {16, 9}, {17, 16}, {18, 17}, {19, 18}}) bones[bone].on = on;
+  bones[8].at = {0, 0.1f, 0}, bones[9].at = {0, 0.2f, 0};
+  for (const auto [collar, side] : {std::pair<size_t, float>{12, 1.0f}, {16, -1.0f}}) {
+    bones[collar].at = {0.05f * side, 0.2f, 0}, bones[collar + 1].at = {0.12f * side, 0, 0}, bones[collar + 2].at = {0.28f * side, 0, 0}, bones[collar + 3].at = {0.26f * side, 0, 0};
+    stands.turns[collar + 2] = {0, -side * std::sin(0.2f), 0, std::cos(0.2f)};
+  }
+  const auto joint = [&](const a::Pose& pose, size_t bone) { return a::joints_of(pose, bones)[bone].at; };
+  for (const bool left : {true, false}) {
+    const size_t mine = left ? a::kLeftHand : a::kRightHand, his = left ? a::kRightHand : a::kLeftHand;
+    const a::Point from = joint(stands, mine);
+    a::Pose led = stands;
+    a::lead_hand(led, bones, left, {from.x * 0.8f, from.y + 0.15f, from.z + 0.1f}, 1.0f);
+    CHECK(apart(joint(led, mine), {from.x * 0.8f, from.y + 0.15f, from.z + 0.1f}) < 0.01f && apart(joint(led, his), joint(stands, his)) == 0);
+    a::lead_hand(led = stands, bones, left, {0, 0, 0}, 0.0f);
+    CHECK(apart(joint(led, mine), from) < 1e-6f);
+
+    const auto arm = [&](const a::Bends::Arm& bends) {
+      a::Bends all;
+      all.arms[left ? 0 : 1] = bends;
+      const a::Pose pose = a::bent(stands, bones, all);
+      CHECK(apart(joint(pose, his), joint(stands, his)) == 0);
+      return std::pair{joint(pose, mine), apart(joint(pose, mine), joint(pose, mine - 2))};
+    };
+    const float long_way = apart(from, joint(stands, mine - 2));
+    CHECK(arm({.ahead = 20}).first.z > from.z + 0.1f && arm({.up = 10}).first.y > from.y + 0.05f && std::fabs(arm({.ahead = 20}).second - long_way) < 1e-5f);
+    CHECK(arm({.closed = 45}).second < long_way - 0.05f && std::fabs(arm({.closed = -90}).second - 0.54f) < 1e-5f);   // straight, and no farther
+  }
+  const a::Pose leans = a::bent(stands, bones, {.hips_back = 5, .belly_back = 15, .chest_back = 15});
+  CHECK(joint(leans, a::kLeftHand).z < joint(stands, a::kLeftHand).z - 0.1f && apart(ankle(leans, true), before) < 1e-5f);
 
   CHECK(pes::strcode32("run_2_0") == 1914981404u && pes::strcode32("kick_long_4_0_inside_y0_000_punch") == 1649381241u);
   std::printf("anim: %d failures\n", failures);

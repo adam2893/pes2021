@@ -56,7 +56,7 @@ found by comparing records with the named values in `anim_infos.json`: **confirm
 | Animation | 36 | 4,345 | 0 | 13-22 last frame, 29-30 emotional value, 31 has derivations, 42-51 blend-out frame; root at blend-out z +8, x +12; root at frame 1 x +20, z +24; cancel speed +28; end move angle +32 |
 | HitData | 108 | 2,925 | 17 | 13-20 **hit frame**, 21-26 IK end, 27-31 bone + 1, 32-36 IK start; IK target z +12, x +16, y +20; joint z +24, x +28, y +32; **ball z +36, y +40, x +44**; **root x +48, z +56**; root step x +60, z +64; body angle +68; offset z +84, x +88, y +92; root at IK end x +100, z +104; IK margins +8, +52, +72, +76, +80, +96 |
 | SubHitData | 32 | 44 | 97 | 11-14 hit frame + 1; ball y +4, z +12, x +20; root x +8, z +16; root step z +24, x +28 |
-| HoldData | 16 | 242 | 99 | 13-20 end + 4, 21-26 start, bone above (place not settled); offset z +4, y +8, x +12 |
+| HoldData | 16 | 242 | 99 | 13-20 end + 4, 21-26 start, 27-30 body part + 8 (0x1406B0840); offset z +4, y +8, x +12: from the wrist to the ball. In the port `Hold` |
 | JumpData | 4 | 772 | 17 | 13-20 end + 2, 21-28 start |
 | CancelData | 12 | 4,819 | 0 | 13-22 frame; root z +4, x +8 |
 | RotData | 8 | 4,345 | 0 | 13-23 angle + 878, 32-41 end + 1, 42-51 start + 517 |
@@ -341,7 +341,9 @@ The clips alone do not give the direction of a player's trunk. Two layers of the
   Two more layers of the same class turn only the neck (+200) and only the head (+208). The port has the shares of belly, chest, collars and pelvis; the pelvis turns while both ankles stay (`anim::turn_pelvis`).
 - **Second clip over the upper body** (arms that reach for an opponent, gestures): which parts it moves is a mask of the rig file `body_skel.frig` (15 parts; number of parts at +12, way to the masks at +28). `UBody` has 0.3 for the belly and 1 from the chest to the hands;
   `UBodyLArm` and `UBodyRArm` are its versions for one arm. It is laid on before lean and look.
-- **Running form** (layer `AnimModifyPlugin`): whole degrees in front of the clip's own rotations, by the player's form of running and by his speed; see `slice-c.md`, "Running form". Not ported.
+- **Running form** (layer `AnimModifyPlugin`): whole degrees in front of the clip's own rotations, by the player's form of running and by his speed; see `slice-c.md`, "Running form". The bend itself is ported (`anim::bent`, 0x141B17960) for hips, belly, chest and
+  both arms, because saves use it; each angle turns its part about an axis at rest, after the clip's rotation: hips, belly and chest about x, upper arm and elbow about the vertical, the lift of the arm about the axis across its bone. An elbow never opens
+  beyond the straight arm, and the legs do not follow leaning hips. The choice of the angles for running is not ported.
 - The action object keeps the direction of the trunk (+40) one frame late.
 - **When he looks:** while moving (0x1406F0C20) and while dribbling (0x1407C1AD0) under conditions on pace, step and clip; not in a trap (0x14079C130), a kick (0x140726C80), a feint (0x1407E06D0) or a dodge (0x14073DD10).
 - **What he looks at** is a decision: 22 kinds, 0x1409F4D40 and 0x140A01BE0. What his steps keep in view is another one (0x140515610). Both belong to slice D; until then the port gives the ball for both.

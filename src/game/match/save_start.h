@@ -6,6 +6,8 @@
 #include <cstdint>
 
 #include "match/save_choice.h"
+#include "match/save_hands.h"
+#include "match/save_recoil.h"
 
 namespace pes::match {
 
@@ -54,8 +56,12 @@ struct SaveMemory {
   float later = 0;                    // seconds: where the movement he gets up with goes on from
   float turn_to = 0;                  // where that movement ends up facing, by a turn on top of its own,
   int32_t turn_frames = 0;            // in so many frames; 0: by its own alone
+  int32_t manner = 0;                 // SaveChoice::manner
+  int32_t until = 0;                  // SaveOrder::until
+  SaveRecoil recoil;
+  SaveHands hands;
 };
-static_assert(sizeof(SaveMemory) == 24 * sizeof(int32_t) + sizeof(Vec3) + sizeof(SaveClass) + sizeof(FirstStep) + sizeof(SaveStart));
+static_assert(sizeof(SaveMemory) == 26 * sizeof(int32_t) + sizeof(SaveRecoil) + sizeof(SaveHands) + sizeof(Vec3) + sizeof(SaveClass) + sizeof(FirstStep) + sizeof(SaveStart));
 static_assert(sizeof(FirstStep) == 7 * sizeof(int32_t) + sizeof(Vec3) && sizeof(SaveStart) == 11 * sizeof(int32_t) + 4 * sizeof(Vec3));
 
 }  // namespace pes::match

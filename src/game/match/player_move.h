@@ -9,8 +9,10 @@
 #include <optional>
 #include <span>
 
+#include "formats/anim/bends.h"
 #include "match/ball_path.h"
 #include "match/foot_lead.h"
+#include "match/limb_lead.h"
 #include "match/match_random.h"
 #include "match/move_tables.h"
 #include "match/pitch_math.h"
@@ -247,6 +249,8 @@ struct BodyOrder {
   std::optional<Vec3> step;        // of this frame, in the place of the clips' own and of a glide
   std::optional<Vec3> turns_to_see;  // he turns his upper body to this place, slowly
   FeetOrder feet;
+  anim::Bends bends;               // of this frame
+  std::optional<HandsOrder> hands;
 
   // Nothing of an action that is over goes on, neither a turn nor a way of its own. 0x1406EB440
   void ends_action() { ends_spin = ends_glide = true; }

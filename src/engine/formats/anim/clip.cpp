@@ -15,8 +15,8 @@ namespace {
 constexpr float kUnitsPerMetre = 128.0f;
 constexpr size_t kMotion = 0x90;
 constexpr int kTurnChannel = 0, kWayChannel = 1, kHipsChannel = 3;  // the same in every clip of the game (body_skel.frig)
-constexpr std::array<int, kBones> kBoneChannels{2, 4, 6, 7, 8, 10, 11, 12, 13, 14, 15, -1, 17, 19, 20, -1, 22, 24, 25, -1};
-constexpr size_t kHips = 0, kLeftFoot = 4, kRightFoot = 7, kHead = 11, kLeftHand = 15, kRightHand = 19;
+constexpr std::array<int, kBones> kBoneChannels{2, 4, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 24, 25, 26};
+constexpr size_t kHips = 0, kLeftFoot = 4, kRightFoot = 7, kHead = 11;
 constexpr Point kTrunkForward{0, -0.083f, 0.997f};  // of the waist joint at rest, from recorded joints
 
 float half(uint16_t h) {
@@ -134,8 +134,7 @@ float Clip::turn_at(float frame) const {
 
 Pose Clip::pose_at(float frame) const {
   Pose pose{point_at(hips, frame), {}};
-  for (size_t i = 0; i < kBones; ++i)
-    if (kBoneChannels[i] >= 0) pose.turns[i] = rotation_at(bones[i], frame);
+  for (size_t i = 0; i < kBones; ++i) pose.turns[i] = rotation_at(bones[i], frame);
   return pose;
 }
 
@@ -223,7 +222,6 @@ std::vector<Clip> read_clips(std::span<const uint8_t> archive) {
     const Channel hips = channel(data, kHipsChannel);
     clip.hips = hips.bits == 0 ? Track<Point>{{0, {}}} : positions(hips, last);
     for (size_t i = 0; i < kBones; ++i) {
-      if (kBoneChannels[i] < 0) continue;
       Channel turns = channel(data, kBoneChannels[i]);
       if (turns.bits == 16) turns = channel(data, kBoneChannels[i] - 1);  // 28 clips: a leg's unused position lies between its two rotations, not before them
       clip.bones[i] = turns.bits == 0 ? Track<Rotation>{{0, {}}} : rotations(turns, last);

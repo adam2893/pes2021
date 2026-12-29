@@ -98,6 +98,7 @@ struct PlayerBody {
     float share = 0, change = 0;   // how much of it shows, 0 to 1, and by how much more in a second
   } arms;
   FootLeads feet;
+  std::array<LimbLead, 2> hands;   // left, right
   std::array<Vec3, 10> steps{};    // over the pitch, the newest at `step`
   int32_t step = 0;
 };
@@ -105,7 +106,8 @@ static_assert(std::is_trivially_copyable_v<PlayerBody>);
 static_assert(sizeof(PlayingClip) == 6 * sizeof(float) + sizeof(Fade) + sizeof(BodyStep));
 static_assert(sizeof(BodyStep) == 3 * sizeof(float) + sizeof(anim::Pose) && sizeof(anim::Pose) == (3 + 4 * anim::kBones) * sizeof(float));
 static_assert(sizeof(PlayerBody::Shown) == sizeof(anim::Pose) + sizeof(Vec3) + sizeof(float) + sizeof(int32_t));
-static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayerBody::Shown) + sizeof(PlayerBody::Arms) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 9 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + sizeof(FootLeads) + 11 * sizeof(Vec3));
+static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayerBody::Shown) + sizeof(PlayerBody::Arms) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 9 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + sizeof(FootLeads) + 2 * sizeof(LimbLead) + 11 * sizeof(Vec3));
+static_assert(sizeof(LimbLead) == sizeof(int32_t) + 3 * sizeof(float) + sizeof(Vec3));
 static_assert(sizeof(PlayerBody::Glide) == 5 * sizeof(Vec3) + 7 * sizeof(int32_t));
 
 struct Performer {

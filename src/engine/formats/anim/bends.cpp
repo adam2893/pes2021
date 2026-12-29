@@ -1,0 +1,42 @@
+#include "formats/anim/bends.h"
+
+#include <cmath>
+#include <numbers>
+
+namespace pes::anim {
+namespace {
+
+Rotation about(const Point& axis, float degrees) {
+  const float half = degrees * std::numbers::pi_v<float> / 360.0f, s = std::sin(half);
+  return {s * axis.x, s * axis.y, s * axis.z, std::cos(half)};
+}
+
+}  // namespace
+
+Pose bent(Pose pose, const Skeleton& skeleton, const Bends& bends) {
+  constexpr Point kBack{-1, 0, 0};
+  const auto turn = [&](size_t bone, const Point& axis, float degrees) {
+    if (degrees != 0) pose.turns[bone] = after(about(axis, degrees), pose.turns[bone]);
+  };
+  const Rotation hips = pose.turns[0];
+  turn(0, kBack, bends.hips_back);
+  if (bends.hips_back != 0) pose.turns[kPelvis] = after(after(inverse(pose.turns[0]), hips), pose.turns[kPelvis]);
+  turn(kBelly, kBack, bends.belly_back);
+  turn(kChest, kBack, bends.chest_back);
+  for (const bool left : {true, false}) {
+    const Bends::Arm& arm = bends.arms[left ? 0 : 1];
+    const size_t upper = (left ? kLeftCollar : kRightCollar) + 1, fore = upper + 1;
+    const float side = left ? -1.0f : 1.0f;
+    const Point bone = skeleton[fore].at, ahead{0, side, 0};  // the arms hang to the sides at rest
+    const float length = std::hypot(bone.x, bone.z);
+    turn(upper, ahead, arm.ahead);
+    turn(upper, {-bone.z / length, 0, bone.x / length}, arm.up);
+    if (arm.closed == 0) continue;
+    turn(fore, ahead, arm.closed);
+    Rotation& elbow = pose.turns[fore];
+    if (side * (elbow.w < 0 ? -elbow.y : elbow.y) < 0) elbow = {};
+  }
+  return pose;
+}
+
+}  // namespace pes::anim

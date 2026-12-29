@@ -19,7 +19,7 @@ using math::turned;
 using math::wrapped_degrees;
 
 constexpr int32_t kMoves = 2, kWatches = 3;
-constexpr int32_t kCaught = 8;                        // MoveMatch::touch_kind
+constexpr int32_t kCaught = 8, kParried = 10;         // MoveMatch::touch_kind
 constexpr uint32_t kSpecialKeeper = 33185;            // the one player that the original treats apart
 constexpr float sign(float v) { return v >= 0.0f ? 1.0f : -1.0f; }
 constexpr bool within(int32_t v, int32_t from, int32_t to) { return v >= from && v <= to; }
@@ -184,7 +184,7 @@ void SaveFrame::begin(std::optional<int32_t>& next) {
     stops(next);
     return finish(next);
   }
-  save_.wanted = c.wanted, save_.before = c.step, save_.start = start_save(s, c), save_.skill = save_skill(s, 0);
+  save_.wanted = c.wanted, save_.before = c.step, save_.start = start_save(s, c), save_.skill = save_skill(s, 0), save_.manner = c.manner, save_.until = wanted.until;
   save_.found = has(c.flags, SaveFlag::found), save_.at_feet = has(c.flags, SaveFlag::at_feet), save_.out_of_run = has(c.flags, SaveFlag::out_of_run);
   save_.from_ground = has(c.flags, SaveFlag::from_ground), save_.close = has(c.flags, SaveFlag::close), save_.no_time = has(c.flags, SaveFlag::no_time);
   save_.may_give_up = ((wanted.kind == SaveKind::runs_out || c.wanted.reach != 0 || c.wanted.depth <= 1) && !has(c.flags, SaveFlag::close) && !save_.out_of_run && !save_.at_feet &&
@@ -195,6 +195,8 @@ void SaveFrame::begin(std::optional<int32_t>& next) {
   if (steps > 0) save_.fade = std::max(0.2f, static_cast<float>(blend_out(c.step.clip)) / rate_);
   save_.fade = std::min(motion_.clip == 3896 ? 0.3f : std::min(save_.fade, 0.3f), c.wanted.reach == 5 && wanted.kind != SaveKind::parries ? 0.1f : 0.2f);
   save_.left = static_cast<int32_t>(static_cast<float>(save_.start.touch) - (rate_ * save_.cut - 0.00001f));
+  save_.hands.misjudged = misjudged_height(wanted.kind, wanted.penalty, state_.ball_report.published.kick.no_spin_kind, c.wanted.reach, save_.start.touch + steps - c.until, save_.found != 0, rate_,
+                                           state_.random[static_cast<size_t>(s_.player)]);
 
   if ((save_.out_of_run || save_.at_feet) && !has(c.flags, SaveFlag::runs_across)) {
     save_.step = 2;
@@ -392,6 +394,51 @@ bool SaveFrame::leaves_ball() const {
   return !holds_ball() && new_touch() && match.touch_frame > save_.began && match.touch_player != s_.player && std::ranges::find(kOnTheGround, motion_.clip) != kOnTheGround.end();
 }
 
+// shortcut: a touch in which he catches or parries the ball counts as one with the hand that his movement means; the parts are told apart once he takes the ball himself.
+RecoilSituation SaveFrame::recoil() const {
+  const MoveMatch& match = s_.match;
+  const anim::Touch touch = info_.touches.at(motion_.clip);
+  const int32_t steps = save_.penalty ? 0 : save_.before.frames;
+  const PitchMeasures& pitch = match.pitch;
+  const Vec3 post{sign(motion_.position.x) * pitch.goal.line, 0.0f, sign(motion_.position.z) * pitch.goal.half_width}, step = mean_step(body_, 1);
+  RecoilSituation r{.kind = static_cast<SaveKind>(action_.kind), .wanted = save_.wanted, .clip = motion_.clip, .part = motion_.mirrored ? anim::mirrored_part(touch.part) : touch.part,
+                    .manner = save_.manner, .penalty = save_.penalty != 0, .to_touch = static_cast<float>(touch.frame) / 30.0f - seconds(),
+                    .planned = static_cast<float>(steps + save_.start.touch - (match.frame - save_.began - 2)) / rate_ / motion_.play_speed, .higher = save_.start.place.y, .head = s_.head,
+                    .belly = on_pitch_at(body_.stance.belly), .to_post = level(s_.head, post), .behind_line = std::fabs(s_.head.x) > pitch.goal.line,
+                    .meets = turned(save_.meets - motion_.position, -motion_.facing), .ball_height = s_.ball.point(0).position.y,
+                    .ball_kmh = kmh_from(math::length(s_.ball.step(0, rate_)), rate_),
+                    .ball_goes_along = angle(math::direction_degrees(step), math::direction_degrees(s_.ball.step(0, rate_))) < 45.0f, .size = size_, .rate = rate_};
+  if (match.touch_player == s_.player && within(match.touch_kind, kCaught, kParried)) r.since_touch = match.frame - match.touch_frame;
+  const bool left = r.part == 14;
+  const anim::Joint hand = anim::joints_of(body_.shown.pose, performer_.skeleton())[left ? anim::kLeftHand : anim::kRightHand];
+  const anim::Point palm = anim::turned(hand.turned, {left ? 0.2f : -0.2f, -0.05f, 0.0f});
+  const Vec3 at = body_.shown.at + turned(performer_.body * Vec3{hand.at.x, hand.at.y, hand.at.z} + Vec3{palm.x, palm.y, palm.z}, body_.shown.facing);
+  r.off_palm = turned(s_.ball.point(1).position - at, -motion_.facing);
+  return r;
+}
+
+HandsSituation SaveFrame::hands(const RecoilSituation& save) const {
+  const MoveMatch& match = s_.match;
+  const PlayerBody::Shown& shown = body_.shown;
+  const auto on_pitch = [&](const Vec3& of_body) { return shown.at + turned(of_body, shown.facing); };
+  HandsSituation h{.save = save, .ball = s_.ball, .step = save_.step, .since = match.frame - save_.began, .until = save_.until, .planned = save_.before.frames + save_.start.touch,
+                   .touched = match.touch_player == s_.player && match.touch_frame == match.frame, .mirrored = motion_.mirrored != 0,
+                   .touch = static_cast<float>(info_.touches.at(motion_.clip).frame) / 30.0f, .arms_way = save_.recoil.arms_way, .place = motion_.position, .facing = motion_.facing, .meets = save_.meets,
+                   .hands_then = save_.start.hands, .hands = {on_pitch(body_.stance.left_hand), on_pitch(body_.stance.right_hand)}, .chest = on_pitch(body_.stance.chest)};
+  const bool left = within(save.part, 12, 14);
+  if (!left && !within(save.part, 16, 18)) return h;
+  const anim::Rotation wrist = anim::joints_of(shown.pose, performer_.skeleton())[left ? anim::kLeftHand : anim::kRightHand].turned;
+  // The original's axes of a hand: x to the fingers, z out of its back, for the left one into the palm.
+  const auto of_hand = [&](const Vec3& v) {
+    const anim::Point p = anim::turned(wrist, left ? anim::Point{v.x, -v.z, v.y} : anim::Point{-v.x, v.z, v.y});
+    return turned({p.x, p.y, p.z}, shown.facing);
+  };
+  const anim::Point offset = info_.holds.at(motion_.clip).offset;   // centimetres
+  h.holds = of_hand(0.01f * size_ * Vec3{offset.x, offset.y, motion_.mirrored ? -offset.z : offset.z});
+  h.palm_above = of_hand({0.2f, 0.0f, left ? 0.05f : -0.05f}).y;
+  return h;
+}
+
 void SaveFrame::movement(std::optional<int32_t>& next) {
   const Stance& stance = body_.stance;
   const int32_t steps = save_.before.frames, reach = save_.wanted.reach;
@@ -399,6 +446,8 @@ void SaveFrame::movement(std::optional<int32_t>& next) {
       level(stance.head, stance.right_foot) <= size_ * 0.8f)
     return stops(next);
   steer();
+  const RecoilSituation gives = recoil();
+  move_trunk(save_.recoil, gives), begin_hands(save_.hands, hands(gives)), move_arms(save_.recoil, gives, state_.random[static_cast<size_t>(s_.player)]);
   const float now = seconds(), touch = static_cast<float>(info_.touches.at(motion_.clip).frame) / 30.0f, last_step = std::fmax(0.0f, body_.now.went_on);
   if (now > (s_.match.touch_frame == s_.match.frame ? 0.0f : last_step) + touch || save_.hurries) {
     save_.step = 3;
@@ -420,9 +469,11 @@ void SaveFrame::play(std::optional<int32_t>& next) {
 }
 
 void SaveFrame::finish(std::optional<int32_t>& next) {
-  if (next) asked_.ends_action();
+  if (!next) asked_.bends = next_bends(save_.recoil, motion_.clip);
   if (asked_.clip) motion_.clip = asked_.clip->clip, motion_.mirrored = asked_.clip->mirrored, motion_.play_speed = asked_.clip->speed;
   else if (asked_.clip_speed) motion_.play_speed = *asked_.clip_speed;
+  if (next) asked_.ends_action(), asked_.hands = HandsOrder{};
+  else asked_.hands = lead_hands(save_.hands, hands(recoil()));
   move_body(body_, motion_, asked_, false, performer_);
 }
 

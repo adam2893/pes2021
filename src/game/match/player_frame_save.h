@@ -67,6 +67,8 @@ class SaveFrame {
   bool rests_at_post(const Vec3& post, bool left);
   bool slides_backwards() const;
   bool gives_up(bool only_away) const;         // `only_away`: only when the ball flies away from his goal
+  RecoilSituation recoil() const;
+  HandsSituation hands(const RecoilSituation& save) const;
   bool leaves_ball() const;                    // another player has played it, and his movement has no more to do
   int32_t ending() const;                      // how the present movement ends, 0 to 5
   std::optional<float> way_to_go() const;      // where he is sent, not back past the goal; none: nowhere

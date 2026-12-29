@@ -33,8 +33,8 @@ def number(v: float) -> str:
 
 rows = []
 for i in range(ROWS):
-    clip, group, reach, height, depth, *box, ends = struct.unpack_from("<i4B4f3xB", data, SIZE * i)
-    rows.append("{%d, %d, %d, %d, %d, %s, %d}" % (clip, group, reach, height, depth, ", ".join(map(number, box)), ends))
+    clip, group, reach, height, depth, *box, x, y, z, ends = struct.unpack_from("<i4B4f3bB", data, SIZE * i)
+    rows.append("{%d, %d, %d, %d, %d, %s, {%d, %d, %d}, %d}" % (clip, group, reach, height, depth, ", ".join(map(number, box)), x, y, z, ends))
 steps = []
 data = read(sys.argv[1], STEPS, 48 * 84)
 for i in range(48):

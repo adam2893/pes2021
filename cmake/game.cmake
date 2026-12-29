@@ -97,6 +97,8 @@ add_library(pes_game STATIC
   src/game/match/player_frame_save_up.cpp
   src/game/match/save_clips.cpp
   src/game/match/save_flags.cpp
+  src/game/match/save_hands.cpp
+  src/game/match/save_recoil.cpp
   src/game/match/save_rules.cpp
   src/game/match/save_search.cpp
   src/game/match/save_start.cpp
@@ -119,6 +121,7 @@ add_library(pes_game STATIC
   src/game/match/dodge_choice.cpp
   src/game/match/duel_start.cpp
   src/game/match/foot_lead.cpp
+  src/game/match/limb_lead.cpp
   src/game/match/tackle_touch.cpp
   src/game/match/through_pass.cpp
   src/game/match/trap.cpp

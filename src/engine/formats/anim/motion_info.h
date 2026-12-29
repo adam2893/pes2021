@@ -38,12 +38,17 @@ struct Touch {  // HitData: a touch of the ball that the movement is made for
   Point way_step;                    // of the root in the frame of the touch
   float body_angle = 0;
   std::array<float, 6> margins{};    // how far the ball may be off: to the sides (0, 1; they change places in a mirrored clip), then not established
-  Point offset;                      // from the ankle to the point of the foot that meets the ball, in the axes of foot_point (leg.h)
+  Point offset;                      // from the ankle to the point of the foot that meets the ball, in the axes of foot_point (limb.h)
 };
 struct SubTouch {  // SubHitData: another point of the same movement at which the ball may be met
   int frame = 1;
   uint8_t touch = 0;  // the Touch it belongs to
   Point ball, way;
+};
+struct Hold {  // HoldData: the ball is in his hands from `from` to `to`
+  int from = 0, to = 4;
+  uint8_t part = 8;  // the hand that it is fixed to, as in Touch
+  Point offset;      // from the wrist to the ball, in the original's axes of a hand
 };
 struct Jump {
   int from = 0, to = 2;
@@ -117,6 +122,7 @@ struct MotionInfo {
   ClipTable<ClipEnd> ends;
   ClipTable<Touch> touches;
   ClipTable<SubTouch> sub_touches;
+  ClipTable<Hold> holds;
   ClipTable<Jump> jumps;
   ClipTable<Danger> dangers;
   ClipTable<Cancel> cancels;

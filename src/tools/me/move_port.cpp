@@ -1116,7 +1116,10 @@ void run_contact_follow(Blocks b) {
     if (n == 0 || !own_ball) {
       m(4, state->control.touch_frame), m(8, state->control.touch_kind), m(12, state->control.owner);
       ball(part(b[0], n, kMatch, kFacts, kBallObject), state->ball), ball_path(part(b[0], n, kMatch, kFacts + kBallObject, kBallPath), state->ball_path.next);
-      state->control.touch_player = state->ball.last_player, state->ball_body = state->ball.now.position;
+      // The ball keeps its last kicker while it is held: whoever caught it owns it from the same frame on.
+      constexpr int32_t kCaught = 8;
+      state->control.touch_player = state->control.touch_kind == kCaught && on_pitch(state->control.owner) ? state->control.owner : state->ball.last_player;
+      state->ball_body = state->ball.now.position;
     }
     place_others(*state, b[0].data + n * kMatch + kMatch - kPlayers * kOther, [&](size_t p) { return static_cast<int32_t>(p) == both[0] || static_cast<int32_t>(p) == both[1]; });
   };

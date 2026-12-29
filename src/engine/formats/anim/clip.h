@@ -35,7 +35,7 @@ inline constexpr int kFramesPerSecond = 30;
 
 // The bones in the order of the file: hips, pelvis, three of the left and three of the right leg, belly, chest, neck, head, four of the left and four of the
 // right arm (collar, upper arm, forearm, hand).
-inline constexpr size_t kBones = 20, kPelvis = 1, kBelly = 8, kChest = 9, kLeftCollar = 12, kRightCollar = 16;
+inline constexpr size_t kBones = 20, kPelvis = 1, kBelly = 8, kChest = 9, kLeftCollar = 12, kLeftHand = 15, kRightCollar = 16, kRightHand = 19;
 struct Bone {
   int on = -1;  // the bone it hangs on, always an earlier one
   Point at;     // its place there, metres
@@ -82,7 +82,7 @@ struct Clip {
   Track<Point> way;       // metres; x to the side, z ahead
   Track<Rotation> turn;
   Track<Point> hips = Track<Point>(1);  // how far they are from their place at rest
-  std::array<Track<Rotation>, kBones> bones = resting();  // each against the one it hangs on; of hands and head only the places count, so they rest
+  std::array<Track<Rotation>, kBones> bones = resting();  // each against the one it hangs on
 
   // `frame` may lie between two keys (a straight line, for the turn the shorter way); outside it is held at the ends.
   Point way_at(float frame) const;

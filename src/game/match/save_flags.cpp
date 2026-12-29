@@ -19,7 +19,7 @@ struct Rules {
   bool is(SaveKind kind) const { return s.kind == kind; }
   int32_t whole_rate() const { return static_cast<int32_t>(s.rate); }
   float kmh() const { return kmh_from(level({}, s.step), s.rate); }
-  float to_ball() const { return direction(s.place, s.meets); }
+  float to_ball() const { return direction(s.begins, s.meets); }
 
   // 0x1407554D0
   bool still_down() const {
@@ -164,7 +164,7 @@ float save_facing(const SaveSituation& s) {
   } else {
     // Towards where the ball comes from, but never so far that the post on his side would be ahead of him.
     facing = wrapped_sum(s.ball_flight, 180.0f);
-    const Vec3 post = math::turned({sign(s.place.x) * s.half_length - s.place.x, 0.0f - s.place.y, sign(s.place.z) * s.goal_half - s.place.z}, -facing);
+    const Vec3 post = math::turned({sign(s.begins.x) * s.half_length - s.begins.x, 0.0f - s.begins.y, sign(s.begins.z) * s.goal_half - s.begins.z}, -facing);
     if (post.z > 0.0f) facing = wrapped_sum(facing, turn_between(post.x < 0.0f ? 270.0f : 90.0f, math::direction_degrees(post)));
   }
   if (!s.own_touch) return facing;
@@ -183,7 +183,7 @@ SaveTurn save_turn(const SaveSituation& s, const Vec3& ball, uint64_t flags, boo
   if (has(flags, SaveFlag::from_ground) && (!has(flags, SaveFlag::turns_away) || s.kind == SaveKind::catches)) return {wrapped_degrees(s.facing), 0.0f};
   float facing = wrapped_degrees(save_facing(s));
   if (s.penalty) {
-    const float to = direction(s.place, s.meets), off = std::fabs(turn(facing, to)) - 90.0f;
+    const float to = direction(s.begins, s.meets), off = std::fabs(turn(facing, to)) - 90.0f;
     if (off > 0.0f && std::fabs(ball.x) > 1.0f) facing = turned_towards(facing, to, off > 30.0f ? 30.0f : off);
   }
   return {facing, turn(s.facing, facing)};

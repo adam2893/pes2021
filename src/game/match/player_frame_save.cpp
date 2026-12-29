@@ -55,7 +55,7 @@ float SaveFrame::ball_flight() const {
 void SaveFrame::look(SaveSituation& s, const MoveNeighbour*& owner) const {
   const MoveMatch& match = s_.match;
   const Vec3 ball = s_.ball.point(0).position, own_goal{-s_.attack_side * match.pitch.goal.line, 0.0f, 0.0f}, other_goal{-own_goal.x, 0.0f, 0.0f};
-  s.place = motion_.position, s.step = motion_.position - motion_.position_before, s.facing = motion_.facing, s.body_facing = motion_.body_facing, s.body = size_;
+  s.place = s.begins = motion_.position, s.step = motion_.position - motion_.position_before, s.facing = motion_.facing, s.body_facing = motion_.body_facing, s.body = size_;
   s.clip = motion_.clip, s.frame = s_.clip_frames, s.mirrored = motion_.mirrored, s.clip_seconds = seconds(), s.recent_step = mean_step(body_, 10);
   s.no_steps = match.staged, s.saving = was_saving(action_.before);
   const KeeperAbilities& able = traits_.keeping;

@@ -333,15 +333,21 @@ The movements themselves are those of C3; new are the try without doing it, and 
 | whether somebody else is in the way or at the ball first | 0x140508600 | the same |
 | where the ball is, seen from him, and what forbids the hands there | 0x1406F9350 | the same |
 | which of the ways he takes, or whether he clears, blocks, tackles, picks up or sees off | 0x142112A50, 0x142113390 (somebody has the ball), 0x1421139A0 (nobody has it) | `save_decision.cpp` |
+| the single questions: a catch planned for a little later, tackling the ball, a fast ball, holding on to it, which kind of taking it suits, snapping under it, scooping up a loose ball, letting it run out | 0x14058BD90, 0x140587F40, 0x14058F220, 0x14058F430, 0x140586A10, 0x14058EC10, 0x140587A60, 0x140506BA0 | `save_ways.cpp`, the first two in `save_judge.cpp` |
 
 - **Confirmed, rules alone** (`save_check.py trial`, `save_judge_check.py`): 9,000 made-up tries, 0 different; 12,000 made-up looks along a flight (each about 60 to 200 tries), 1 different. He could catch in 1,900 of the looks, parry in 1,000, punch in 220, and somebody else was there first in 5,200.
 - **Confirmed, the choice alone** (`save_decision_check.py`): 18,000 made-up situations with made-up answers to the questions that he asks, 0 different. Every one of the 14 outcomes comes up, the rarest (picks the ball up) 22 times.
+- **Confirmed, the single questions** (`save_ways_check.py`): 14,000 made-up situations, 0 different. How often the answer was yes: holds on to it 10,000, a catch later 1,700, scoops up 250, a fast ball 200, snaps under it 90, tackles 60, lets it run out 40.
+  The last three are rare although some of the made-up scenes aim at them, so rules that only matter close to a yes are covered less there.
+- **Where a save begins is not always where he is.** A catch that he plans for later is tried from the place he will have reached by then. The original takes some things from there (the way to the ball, the distance to the post) and others from where he is now (what he sees, where his head is,
+  how near the ball is to him). The port had one place for both; it was found because 2 of 1,400 made-up situations came out different. `SaveSituation::begins` is the second place, and `save_check.py` now moves it away from him in every third case (search 4,000, tries 7,000, beginnings 6,500: 0 different).
+- **A catch planned for later asks for more:** the movement has to meet the ball at nearly the pace it was recorded with (`SaveOrder::at_pace`). An earlier note called that mark unused.
 - **The one that differs:** the ball is exactly straight ahead of him after his step. Which fist-side the original plays it to hangs on the last bit of a rounding; the port has the other side, 24 degrees off.
 - **A mistake that better made-up cases found.** Punches hardly ever came about in the first cases (3 in 5,000), so the agreement said nothing about them. With crosses that fly through a point above his head they do, and the port was wrong: a punch is refused when the ball
   lands before it, and only landings after the ball has been one metre high count (`BallPath::drops`), not all landings.
 - **Kept from the original although it looks unintended:** the mark that a movement is awkward is never taken back within one look, so an awkward catch lets a later parry count as awkward, too.
 - **Left out, because the shipped game cannot get there:** the rule for four movements that only a debugging component turns on, and a rule behind a flag that nothing sets.
-- **Not there yet:** of the questions he asks only catch, parry and punch have real answers so far. Open: snapping under the ball, scooping up a loose ball, tackling, blocking early and late, clearing, the makeshift kick, seeing the ball out, picking it up, a catch a little later.
+- **Not there yet:** blocking early and late, clearing, the makeshift kick and picking the ball up. `KeeperWays` answers "no" to them and says so (`asked_missing()`). Which laws forbid him his hands is an input so far (0x1404AEB60).
   Then the decision around it (0x142104C90) and the behaviours that carry it out.
 - **Not there yet:** the times of arrival of all players come with slice D; until then the running match uses the simple ones. The second save out of a save (`shortcut:` in `save_trial.cpp`).
 

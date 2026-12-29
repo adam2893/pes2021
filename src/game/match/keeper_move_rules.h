@@ -5,6 +5,7 @@
 #include "match/ball_reach.h"
 #include "match/keeper_move.h"
 #include "match/keeper_move_tables.h"
+#include "match/next_play.h"
 #include "match/player_move_rules.h"
 
 namespace pes::match {
@@ -123,7 +124,6 @@ class KeeperRules {
   void turn_body(float clip_way);
   void step_on(float clip_way);
   float turn_per_frame();
-  int32_t ball_passes(const Vec3& place) const;   // 0x140A4D350
 };
 
 }  // namespace pes::match

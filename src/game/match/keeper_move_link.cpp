@@ -96,7 +96,7 @@ bool KeeperRules::find_link(bool closed) {
     if (closed && frames > 2 * second() / 3) continue;
     if (v.ball_distance < 20.0f && !loose && frames > second() / 2) continue;
     if (order.kind == 5) {
-      const int32_t passes = ball_passes(target);
+      const int32_t passes = frames_to_pass(s.ball, target);
       if (!(frames < passes + second() / 4 && (std::fabs(turn) > 50.0f || passes >= second()))) continue;
     }
     if (order.kind == 77 && static_cast<float>(frames) >= s.frames_left - static_cast<float>(second()) * 0.35f) continue;

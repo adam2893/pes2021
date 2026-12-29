@@ -143,6 +143,7 @@ class Keeper:
     """A goalkeeper in front of his goal, a ball that he is to meet, and up to three opponents, written over the match of a frame."""
 
     scenes = 0.3   # how often one of SCENES
+    elsewhere = 0.3   # and how often the save begins somewhere else than where he is
 
     def __init__(self, m: MatchFrames, r: random.Random) -> None:
         self.m, self.r, self.bodies = m, r, Bodies(m, r)
@@ -216,7 +217,9 @@ class Keeper:
         put(his + 8, '6f', *place, *before), put(his + 32, '3f', facing, facing, heads), put(his + 1456, '3f', *head), put(his + 1324, '3f', *head), put(his + 2784, 'H', clip), put(his + 15128, 'f', body)
         put(his + 2761, 'B', 2), put(his + 2768, 'B', self.m.read(his + 2768, 1)[0] & ~4 | near_ground << 2)
         self.frame, self.able[37], self.listed, self.number = frame, pick((60, 84, 85, 95)), r.random() < 0.1, 33185 if r.random() < 0.03 else 7
-        put(order, '512x'), put(order + 68, '10f', *meets, *place, *moves, facing), put(order + 108, '2h', 0, until), put(order + 112, '2B', close, other), put(order + 115, 'B', penalty), put(order + 120, 'B', low)
+        begins = place   # where the save would begin: a catch planned for later begins further on
+        if r.random() < self.elsewhere: begins = three(*(v + r.uniform(-1, 1) * w for v, w in zip(place, (pick((0.3, 1.5)), 0, pick((0.3, 1.5))))))
+        put(order, '512x'), put(order + 68, '10f', *meets, *begins, *moves, facing), put(order + 108, '2h', 0, until), put(order + 112, '2B', close, other), put(order + 115, 'B', penalty), put(order + 120, 'B', low)
         flight = way(points[1], points[2]) if r.random() < 0.9 else around(0, (180,))
         put(his + 15152, 'f', flight)
         own = moves[0] * math.cos(seen_from) - moves[2] * math.sin(seen_from), moves[0] * math.sin(seen_from) + moves[2] * math.cos(seen_from)
@@ -241,7 +244,7 @@ class Keeper:
         put(self.log, '4i', touch, 0 if by_himself else 1, 0 if by_himself else others[0][1] - 11, 0), put(self.log + 16, 'i', now - since), put(self.log + 28, '2i', restart, touch)
         touched_at = tuple(int(16 * (v + r.uniform(-1, 1) * w)) / 16 for v, w in zip(place, (pick((4, 25)), 0, pick((4, 25)))))
         put(self.log + 80, '3h', *(int(16 * v) for v in touched_at))
-        s = dict(scene=scene, first=first, other_goal=other_goal, kind=kind, until=until, clip=clip, frame=frame, close=close, other=other, penalty=penalty, low=low, near_ground=near_ground, saving=saving, facing=facing, place=place, entry=entry, flight=flight, kmh=kmh, body=body,
+        s = dict(begins=begins, scene=scene, first=first, other_goal=other_goal, kind=kind, until=until, clip=clip, frame=frame, close=close, other=other, penalty=penalty, low=low, near_ground=near_ground, saving=saving, facing=facing, place=place, entry=entry, flight=flight, kmh=kmh, body=body,
                  moves=moves, side=side, from_goal=from_goal, touched_at=touched_at, others=[p for _, p, _ in others], near=others[0][0])
         s['given'] = struct.pack(KEEPER, kind, until, close, other, penalty, low, clip, frame, near_ground, saving, self.able[37], self.listed | (self.number == 33185) << 1, entry[0], entry[4], entry[5], now, since, touch, restart, by_himself,
                                  *meets, *place, *moves, facing, heads, head[1], body, flight, from_ball, from_goal, goal[0], long, post, self.bodies.rate, head[0], *entry[1:4],
@@ -290,7 +293,7 @@ class Keeper:
         post = struct.unpack('<f', m.read(m.pointer(m.pointer(WORLD) + 0x2AA8) + 64, 4))[0]
         root = lambda v: f32(math.sqrt(v))
         return struct.pack('<' + MORE, now, free, more, plain, able[35], able[36], able[44], able[34], waits, mirrored, self.goals[0] > self.goals[1], int(their_time), int(own_time), owner != 255, 1, self.stops, attacker is not None, self.bounce, other_goal, *(attacker or (0.0,) * 3),
-                           root(square), root(their), root(near), root(far), faces, to_goal, post, seconds, *recent) + struct.pack('<3f', *before)
+                           root(square), root(their), root(near), root(far), faces, to_goal, post, seconds, *recent) + struct.pack('<6f', *before, *s['begins'])
 
 
 def search(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
@@ -322,7 +325,7 @@ def trial(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
                        struct.pack('<13i', done.rax & 0xFF, i(0), i(4), i(32), i(24, 'h'), i(26, 'h'), i(28, 'h'), i(60), i(64), i(16), got[56], i(48), got[84]) + got[36:48] + got[68:80] + got[20:24] + got[52:56]))
     print(*(f'{n}: {seen[n]}' for n in sorted(seen, key=str)))
     sections = [open(SECTION, 'rb').read()[77664:77792], m.read(m.pointer(m.pointer(WORLD) + 0x2AA8), 88)]
-    return compare(library, 'save_trial', [frames], KEEPER + MORE + '3f' + 'f3i', '<13i8f', store, sections)
+    return compare(library, 'save_trial', [frames], KEEPER + MORE + '6f' + 'f3i', '<13i8f', store, sections)
 
 
 def start(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
@@ -363,7 +366,7 @@ def whole(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
         frames.append((s['given'] + more + struct.pack('<2i', runs_out, commits), result))
     print(len(seen) - 1, 'different movements,', seen[4389], 'times none', *(f'{n}: {reaches[n]}' for n in sorted(reaches, key=str)))
     section = [open(SECTION, 'rb').read()[77664:77792]]
-    return compare(library, 'save_start' if begins else 'save_search', [frames], KEEPER + MORE + '3f2i', '<7i15f' if begins else '<20i26f', store, section)
+    return compare(library, 'save_start' if begins else 'save_search', [frames], KEEPER + MORE + '6f2i', '<7i15f' if begins else '<20i26f', store, section)
 
 
 def flags(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
@@ -607,7 +610,6 @@ def kick(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
 
 def states(m: MatchFrames, his: int) -> bytes:
     """What the ball flies through and what plays it, a bit for each part."""
-    scenes = 0.3   # how often one of SCENES
     parts = struct.unpack('<19i', m.read(his + 9988, 76))
     return struct.pack('<2I', *(sum(1 << n for n, state in enumerate(parts) if state == wanted) for wanted in (12, 2)))
 

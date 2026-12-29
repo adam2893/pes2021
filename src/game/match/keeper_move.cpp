@@ -118,27 +118,6 @@ void KeeperRules::begin() {
   k.changed = -1;
 }
 
-int32_t KeeperRules::ball_passes(const Vec3& place) const {
-  const auto way = [&](const Vec3& to) { return level_squared(s.ball.point(0).position, to); };
-  int32_t last = BallPath::kPoints - 1;
-  float whole = way(s.ball.point(last).position);
-  const float there = way(place);
-  if (const int32_t down = s.ball.drops.frames[0]; there > whole && down != 0) {
-    if (const float drop = way(s.ball.point(down).position); drop > there) whole = drop, last = down;
-  }
-  if (there == whole && math::length(s.ball.velocity) == 0.0f) return 0;
-  if (std::fabs(math::turn(math::direction_degrees(s.ball.velocity), match::direction(s.ball.point(0).position, place))) > 160.0f || whole <= there) return last;
-  int32_t first = 0;
-  do {
-    const int32_t middle = first + (last - first) / 2;
-    (way(s.ball.point(middle).position) <= there ? first : last) = middle;
-  } while (std::abs(first - last) >= 5);
-  for (; first <= last; ++first) {
-    if (way(s.ball.point(first).position) >= there) return first;
-  }
-  return 0;
-}
-
 void KeeperRules::prepare() {
   const PitchMeasures& pitch = s.match.pitch;
   k.last_frame = s.match.frame;
@@ -175,7 +154,7 @@ void KeeperRules::prepare() {
   }
 
   if (order.kind == 5 && gait != 0) {   // in time for the ball
-    const auto frames = static_cast<float>(std::max(1, ball_passes(target)));
+    const auto frames = static_cast<float>(std::max(1, frames_to_pass(s.ball, target)));
     const float x = (target.x - p.position.x) / frames, z = (target.z - p.position.z) / frames, needed = kmh_from(std::sqrt(z * z + x * x), rate());
     if (needed > 15.0f) gait = std::max(gait, 3);
     else if (needed > 10.0f) gait = std::max(gait, 2);
@@ -354,7 +333,7 @@ void KeeperRules::step_on(float clip_way) {
     const bool timed = order.kind == 5;
     float in_time = 0.0f;
     if (timed) {
-      const auto frames = static_cast<float>(std::max(1, ball_passes(target) - second() / 3 - second() / 6));
+      const auto frames = static_cast<float>(std::max(1, frames_to_pass(s.ball, target) - second() / 3 - second() / 6));
       const float x = (target.x - p.position.x) / frames, z = (target.z - p.position.z) / frames;
       in_time = kmh_from(std::sqrt(z * z + x * x), rate());
     }

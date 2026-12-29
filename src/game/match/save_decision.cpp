@@ -249,7 +249,7 @@ class Decision {
     int32_t frame = plan.catching.frame;
     if (timing.suits == KeeperTask::catches && (plan.catching.settled || frame > 0)) return catches_or_punches(plan);
     if (timing.suits == KeeperTask::catches || timing.suits == KeeperTask::punches) {
-      const auto snap = ways.snaps();
+      const auto snap = ways.snaps(passes);
       if (snap.can) {
         take(KeeperTask::snaps_under, snap.frame);
         d.weighed = true;
@@ -267,7 +267,7 @@ class Decision {
       frame = later.frame, beaten = later.beaten;
       if (later.can || (plan.catching.settled && plan.catching.frame > rate / 2)) return frame;
     }
-    const auto snap = ways.snaps();
+    const auto snap = ways.snaps(passes);
     if (snap.can) {
       take(KeeperTask::snaps_under, snap.frame);
       return snap.frame;
@@ -289,9 +289,9 @@ class Decision {
         return or_kept();
       }
       if (passes && !presses()) return or_kept();
-      const auto snap = ways.snaps();
+      const auto snap = ways.snaps(passes);
       frame = snap.frame;
-      if (snap.can && snap.depth <= 1) {
+      if (snap.can && snap.reach <= 1) {
         take(KeeperTask::snaps_under, frame);
         return or_kept();
       }

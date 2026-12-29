@@ -1,0 +1,59 @@
+// What a goalkeeper can do about the ball: the answers that his decision (save_decision.h) asks for.
+// Source: PES2021.exe 1.01.00, 0x14058F220 (fast ball), 0x14058F430 (holds it), 0x140586A10 (timing), 0x14058EC10 (snaps), 0x140587A60 (loose ball), 0x140506BA0 (sees it off).
+// fidelity: exact against the original functions run in the emulation oracle, with made-up situations (save_ways_check.py). Not ported yet, and answered with "no": blocks, clearances,
+// makeshift saves and picking up a ball that lies still.
+#pragma once
+
+#include <optional>
+
+#include "match/save_decision.h"
+
+namespace pes::match {
+
+class KeeperWays final : public SaveWays {
+ public:
+  // All of the same frame.
+  KeeperWays(const SaveSituation& situation, const SaveJudgeView& look, const SaveDecisionView& decision);
+
+  const SavePlan& plan(int32_t last, bool thorough) override;
+  bool planned() const override { return plan_.has_value(); }
+  Later later_catch(int32_t waits, int32_t last, bool thorough) override;
+  bool catches_fast(int32_t frame) override;
+  bool keeps_hold(int32_t frame) override;
+  Timing timing(int32_t frame) override;
+  Snap snaps(bool passes) override;
+  Way scoops_loose() override;
+  Way tackles() override;
+  bool blocks() override { return missing(); }
+  Late blocks_late() override { return missing(), Late{}; }
+  Clearance clears(int32_t) override { return missing(), Clearance{}; }
+  bool makeshift(int32_t) override { return missing(); }
+  bool sees_off(bool late, int32_t frame) override;
+  bool picks_up() override { return missing(); }
+
+  bool asked_missing() const { return asked_missing_; }   // one of the answers above was a placeholder
+
+ private:
+  bool missing() { return asked_missing_ = true, false; }
+  const Vec3& ball(int32_t n) const { return s.ball.point(n).position; }
+  float kmh_at(int32_t n) const { return ball_kmh(s, n); }
+  float off(float way) const;                            // from his front, 0 to 180 degrees
+  float ability_34(float from) const;                    // 0 to 1 at 99
+  bool below_reach(const Vec3& place) const { return static_cast<float>(he.height_cm) * 0.01f * 0.9f > place.y; }
+  SaveSituation without_order() const;
+  SaveTrial ask(SaveSituation& of, SaveKind kind, int32_t n) const;
+
+  const SaveSituation& s;
+  const SaveJudgeView& v;
+  const SaveDecisionView& d;
+  const MatchBoard& b;
+  const BoardPlayer& he;
+  const std::array<Arrival, 11>& opponents;
+  const int32_t rate, first, last;                       // frames: a second, and those he looks at
+  const float to_ball;                                   // direction, at the beginning of the frame
+  std::optional<SavePlan> plan_;
+  std::optional<Snap> snap_;
+  bool asked_missing_ = false;
+};
+
+}  // namespace pes::match

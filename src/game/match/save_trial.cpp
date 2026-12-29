@@ -48,7 +48,7 @@ class Suits {
     const bool beside = depth_ == 1 && (catches || s.kind == SaveKind::deflects || s.kind == SaveKind::scoops_out), ahead = depth_ == 2 && catches && !s.close;
     if ((beside || ahead) && ball_.z > (reach_ > 0 ? 3.0f : ahead ? 2.8f : 2.5f)) return false;
     if (!s.penalty && !reacts && pace.wanted > pace.most + 0.6f) return false;
-    if (down_ || (catches && s.other_close)) {
+    if (down_ || (catches && (s.other_close || s.at_pace))) {
       const float more = reacts ? 0.4f : 0.2f;
       if (pace.least - more > pace.wanted || pace.wanted > more + pace.most) return false;
     }
@@ -287,7 +287,7 @@ bool breaks_off_run(const SaveSituation& s) {
   if (!(aside >= 8.0f) && !(s.penalty && ahead >= 13.5f)) return false;
   const float way = math::direction_degrees(s.step), across = std::fabs(math::turn(s.facing, way));
   if (!(across < 135.0f) || !(across > (s.penalty ? 40.0f : 45.0f))) return false;
-  return angle(way, direction(s.place, s.meets)) >= (ahead > 13.5f ? 90.0f : 105.0f);
+  return angle(way, direction(s.begins, s.meets)) >= (ahead > 13.5f ? 90.0f : 105.0f);
 }
 
 SaveTrial try_save(const SaveSituation& s, const SaveTrialView& v) {

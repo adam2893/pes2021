@@ -61,5 +61,10 @@ inline Vec3 expected_step(const Vec3& step, float facing, int32_t gait, float ra
   if (gait != kGaitStands && (gait != kGaitSlows || square(least) <= square(step.z) + square(step.x))) return step;
   return {math::table_sine(facing, least), 0.0f, math::table_sine(facing + 90.0f, least)};
 }
+// His step, but none of such a one. 0x140A6C990
+inline Vec3 step_if_moves(const Vec3& step, int32_t gait, float rate) {
+  const bool stands = gait == kGaitStands || (gait == kGaitSlows && square(0.69444442f / rate) > square(step.z) + square(step.x));
+  return stands ? Vec3{} : step;
+}
 
 }  // namespace pes::match

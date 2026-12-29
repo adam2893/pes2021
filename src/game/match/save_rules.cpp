@@ -55,7 +55,7 @@ bool parries_to_left(const SaveSituation& s, const SaveChoice& c, const Vec3& ba
   if (c.wanted.reach != 0) return left;
   if (c.manner == 5 && c.wanted.depth <= 1) {
     const float to = wrapped_sum(s.facing, c.turn), one = std::fabs(turn(to, 0.0f)), other = std::fabs(turn(to, 180.0f));
-    const bool right_half = s.place.x >= 0.0f;
+    const bool right_half = s.begins.x >= 0.0f;
     if (one < 45.0f) left = !right_half;
     if (other < 45.0f) left = right_half;
   }

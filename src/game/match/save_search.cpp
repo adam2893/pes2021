@@ -37,7 +37,7 @@ struct Look {
 Look look_at(const SaveSituation& s, bool runs_out, bool commits) {
   Look look;
   const bool exactly = commits || s.kind == SaveKind::blocks || s.penalty;
-  look.ball = exactly ? in_his_axes(s.meets - s.place, s.facing) : s.seen.place;
+  look.ball = exactly ? in_his_axes(s.meets - s.begins, s.facing) : s.seen.place;
   look.height = exactly ? save_height(look.ball.y, s.body) : s.seen.part;
   look.step = in_his_axes(s.step, s.facing);
   look.from_flight = turn(s.facing, s.ball_flight);
@@ -50,7 +50,7 @@ Look look_at(const SaveSituation& s, bool runs_out, bool commits) {
   look.may_step = !down || has(look.flags, turns_away);
   if (!down && s.kind == SaveKind::scoops_out && !has(look.flags, turns_first)) look.at_ball = look.ball.z > s.body * 0.5f;
   if (!down && s.kind == SaveKind::deflects && (s.penalty || s.until < static_cast<int32_t>(s.rate) / 3))
-    look.at_ball = look.ball.z > s.body * 1.2f && s.body * 1.5f > std::fabs(look.ball.x) && std::fabs(s.meets.x) + 0.5f > std::fabs(s.place.x);
+    look.at_ball = look.ball.z > s.body * 1.2f && s.body * 1.5f > std::fabs(look.ball.x) && std::fabs(s.meets.x) + 0.5f > std::fabs(s.begins.x);
   if (s.close || (s.kind == SaveKind::punches && look.ball.z > s.body)) look.at_ball = true;
   if (s.other_close && !down && (s.kind == SaveKind::catches || s.penalty)) look.at_ball = true;
   look.turn = save_turn(s, look.ball, look.flags, look.at_ball);
@@ -112,7 +112,7 @@ class Search {
 };
 
 StepSituation Search::step_situation() const {
-  return {.animation = s.animation, .kind = s.kind, .no_steps = s.no_steps, .place = s.place, .step = s.step, .ball = s.meets, .head = s.head_at, .facing = s.facing, .body_facing = s.body_facing,
+  return {.animation = s.animation, .kind = s.kind, .no_steps = s.no_steps, .place = s.place, .begins = s.begins, .step = s.step, .ball = s.meets, .head = s.head_at, .facing = s.facing, .body_facing = s.body_facing,
           .recent_step = s.recent_step, .ahead_kmh = c.ahead_kmh, .aside_kmh = c.aside_kmh, .clip = s.clip, .body = s.body, .skill = save_skill(s, s.penalty ? 1 : 0), .half_length = s.half_length, .frames = s.until,
           .close = s.close, .other_close = s.other_close, .rate = s.rate, .wanted = c.wanted, .flags = c.flags, .turn = c.turn, .new_facing = c.wanted_facing,
           .from_start = c.ball_from_start, .from_turned = c.ball_turned};
@@ -178,7 +178,7 @@ void Search::straighten_class() {
   if (s.close || look_.at_ball) clear(no_time), wanted_.reach = 0, wanted_.depth = 2;
   if (wanted_.reach == 0) {
     if (one_of(code_, {24, 35, 37, 38})) wanted_.reach = 1;
-    else if (wanted_.depth >= 1 && std::fabs(turn(s.facing, direction(s.place, s.ball.point(s.now + 1).position))) < 45.0f && std::fabs(turn(s.facing, s.ball_flight)) < 45.0f) clear(turns_first);
+    else if (wanted_.depth >= 1 && std::fabs(turn(s.facing, direction(s.begins, s.ball.point(s.now + 1).position))) < 45.0f && std::fabs(turn(s.facing, s.ball_flight)) < 45.0f) clear(turns_first);
   }
   if (s.clip == 2013 && wanted_.reach == 0) wanted_.reach = wanted_.depth <= 1;
 }

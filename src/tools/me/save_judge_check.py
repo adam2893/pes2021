@@ -12,19 +12,20 @@ import random
 import struct
 import sys
 
-from unicorn.x86_const import UC_X86_REG_XMM0 as XMM0
-
 from command_check import MatchFrames, compare, into_a_frame
 from save_check import GOALS, KEEPER, LIVE, LIVE_OF, MORE, PER_TEAM, SECTION, WORLD, Keeper, f32
 
 JUDGE, SEES, MAY_SAVE, DIRECTION = 0x140582E10, 0x1406F9350, 0x1407556C0, 0x14046F230
-VIEW = '22i5f12f' + 12 * '7i11f' + 11 * '3f3f1f1i'   # next_judge_view of match_port.cpp
+BOARD = '4i3f' + 22 * '10f11i' + 22 * 'if'   # BoardCall of match_port.cpp
+VIEW = '18i9f'                                # next_judge_view
 
 
 class Judge(Keeper):
     """And everything that the look along the flight asks for: when everybody is at the ball, what all do, and what he has decided before."""
 
     scenes = 0.6
+    elsewhere = 0.0
+    alone = False   # nobody but one opponent is anywhere near
 
     def __init__(self, m: MatchFrames, r: random.Random) -> None:
         super().__init__(m, r)
@@ -41,6 +42,10 @@ class Judge(Keeper):
         put(self.circumstances + 4, 'i', 0), put(self.circumstances + 56, 'Q', self.bodies.shared), put(self.circumstances + 64, 'Q', self.his)
         self.users = m.pointer(registry + 384)
 
+    def away(self, place: tuple) -> tuple:
+        far, way = self.r.uniform(13.5, 40), self.r.uniform(0, 2 * math.pi)
+        return tuple(f32(v) for v in (place[0] + far * math.sin(way), 0, place[2] + far * math.cos(way)))
+
     def data(self, p: int) -> int: return self.table(40 * 0xBF, p)
 
     def view(self, s: dict) -> tuple[bytes, float]:
@@ -54,13 +59,14 @@ class Judge(Keeper):
         last, thorough = pick((0, r.randrange(0, 70), until, until + 1)), flip(0.7)
         # everybody: he is 0, his side to 10; the opponents that he sees are near
         near, tall = s['others'], r.randrange(170, 206)
-        racers, opponents, sent = {}, [], pick((0.05, 0.3))
+        players, sent = [], pick((0.05, 0.3))
         for p in range(22):
             if p == 0: at, step = place, s['moves']
             elif p in near: at, step = (struct.unpack('<3f', m.read(self.data(p) + k, 12)) for k in (1372, 1396))
             else:
                 about, wide = ball(r.randrange(0, 60)), 40 if s['scene'] == 'cross' else pick((1, 3, 10, 40))
                 at = tuple(f32(v) for v in (about[0] + r.uniform(-wide, wide), 0, about[2] + r.uniform(-wide, wide)))
+                if self.alone: at = self.away(place)
                 step = tuple(f32(v) for v in (r.uniform(-0.14, 0.14), 0, r.uniform(-0.14, 0.14)))
             data, state, mind, stat = self.data(p), self.table(6600, p), self.minds[p], self.stats[p]
             action = m.read(state + 1, 1)[0] if p == 0 or p in near else pick((2, 2, 2, 5, 7, 7, 8, 9, 10, 21, 16))
@@ -74,22 +80,20 @@ class Judge(Keeper):
             if p: put(data + 1488, 'i', goes)
             facing = f32(r.uniform(0, 360)) if p else s['facing']
             put(data + 1364, 'f', facing)
-            racers[p] = [p, goes == 5, action, played, touch, touched, action == 21 and lies], (height, jump), at, step, aim, gait, facing
-            if p > 10: opponents.append((*at, *step, facing, gait))
+            players.append([*at, *step, *aim, facing, action, 0, 0, played, touch, touched, action == 21 and lies, goes, gait, height, jump])
         # who is at the ball first
         rows = {}
         for team in (0, 1):
             order = list(range(11 * team, 11 * team + 11))
             r.shuffle(order)
-            fast = pick((10, 40, 100, 250))
-            frames = sorted(f32(r.uniform(0, fast)) for _ in order)
+            fast, least = pick((10, 40, 100, 250)), pick((15, 60)) if self.alone else 0
+            frames = sorted(f32(least + r.uniform(0, fast)) for _ in order)
             rows[team] = list(zip(order, frames))
             if flip(0.03): rows[team] = rows[team][:3] + [(255, 250.0)] * 8
             for i, (p, t) in enumerate(rows[team]):
                 put(lists + 149568 + 88 * team + 8 * i, 'if', p, t)
                 if p != 255: put(lists + 149568 + 178 + p, 'B', i)
         if 0 not in dict(rows[0]): rows[0][0] = (0, rows[0][0][1]); put(lists + 149568, 'i', 0), put(lists + 149568 + 178, 'B', 0)
-        own = dict(rows[0])[0]
         squared = f32(pick((r.uniform(0, 4), r.uniform(0, 900))))
         nearest = rows[1][0][0]
         put(lists + 149438 + nearest, 'B', 5), put(lists + 149264 + 8 * 16, 'f', squared)
@@ -113,7 +117,7 @@ class Judge(Keeper):
         pelvis, number, mark, dead = f32(r.uniform(0.2, 1.0)), pick((0, 0, 0, 1)), pick((0, 0, 0, 0, 0x20, 0x40)), flip(0.05)
         saving = s['saving']
         put(his + 1336 + 12 * 7, '3f', 0, pelvis, 0), put(his + 9312, 'I', mark), put(his + 9305, 'B', 2), put(his + 9329, 'B', number), put(his + 9308, 'i', 1)
-        put(his + 2761, 'B', racers[0][0][2] if saving else 2), put(self.info + 4520, 'i', dead)
+        put(his + 2761, 'B', players[0][10] if saving else 2), put(self.info + 4520, 'i', dead)
         behind = pick((0, 0, 0, 0, 1, 2))
         put(his + 2836, 'B', behind)
         self.may = int(flip(0.9))
@@ -123,31 +127,14 @@ class Judge(Keeper):
         done = m.call(SEES, his)
         if not done.ok: sys.exit('the original stopped: ' + done.stop)
         m.write(his + 15152, kept)
-        own_state = racers[0][0]
+        players[0][17] = work
         way = struct.unpack('<f', m.read(lists + 141524 + 5800 + 4 * near[0], 4))[0]
         touch_side = struct.unpack('<i', m.read(self.log + 4, 4))[0]
         put(self.last, 'i', last), put(self.flag, 'B', thorough)
-        view = struct.pack('<22i5f12f', last, thorough, reaction, touch_side == 0, side_stays, work == 62, work == 67 or own_state[2] == 56, steered, gait, own_state[3], own_state[4], lets_come, low and wait > 0,
-                           high and wait > 0, holds, self.may, behind, number, mark != 0, dead, racers[0][5], 0, side, tall, own, way, pelvis, *play, *s['moves'], *looks, *met)
-        nobody = [255, 0, 0, 0, 0, 0, 0], (180, 40), (0,) * 3, (0,) * 3, (0,) * 3, 0, 0
-        for team in (0, 1):
-            for p, t in rows[team][:6]:
-                who, (height, jump), at, step, aim, *_ = racers.get(p, nobody)
-                view += struct.pack('<7i11f', *who, t, self.reach(height, jump), *at, *step, *aim)
-        for o in opponents: view += struct.pack('<7fi', *o)
+        board = struct.pack('<' + BOARD, 255, 255, 1, 0, *play, *(v for p in players for v in p), *(v for team in (0, 1) for row in rows[team] for v in row))
+        view = struct.pack('<' + VIEW, 0, last, thorough, reaction, touch_side == 0, side_stays, steered, gait, lets_come, wait, low, high, holds, self.may, behind, number, mark != 0, dead, side, way, pelvis, *looks, *met)
         self.first_times, self.first_metres = (rows[1][0][1], rows[0][0][1]), f32(math.sqrt(squared))
-        return view, f32(tall / 180)
-
-    def reach(self, height: int, jump: int) -> float:
-        """0x140A4EB80 for part 7, asked of the goalkeeper's own record."""
-        mind, stat, m = self.minds[21], self.stats[21], self.m
-        kept = m.read(mind + 4775, 1), m.read(stat + 49, 1), m.read(stat + 44, 1)
-        m.write(mind + 4775, bytes([height])), m.write(stat + 49, bytes([height])), m.write(stat + 44, bytes([jump]))
-        self.bodies.put(self.vector + 32, 'i', 7)
-        m.call(0x140A4EB80, mind, self.vector + 32)
-        value = struct.unpack('<f', struct.pack('<I', m.mu.reg_read(XMM0) & 0xFFFFFFFF))[0]
-        m.write(mind + 4775, kept[0]), m.write(stat + 49, kept[1]), m.write(stat + 44, kept[2])
-        return value
+        return board + view, f32(tall / 180)
 
 
 def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
@@ -175,7 +162,7 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
         frames.append((bytes(given) + bytes(more) + view, struct.pack('<16i', *out)))
     print(dict(seen))
     sections = [open(SECTION, 'rb').read()[77664:77792], m.read(m.pointer(m.pointer(WORLD) + 0x2AA8), 88)]
-    return compare(library, 'save_judge', [frames], KEEPER + MORE + '3f' + VIEW, '<16i', store, sections)
+    return compare(library, 'save_judge', [frames], KEEPER + MORE + '6f' + BOARD + VIEW, '<16i', store, sections)
 
 
 if __name__ == '__main__':

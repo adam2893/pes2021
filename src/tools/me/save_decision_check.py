@@ -22,7 +22,7 @@ SNAPS, TACKLES, BLOCKS_LATE, LOOSE, BLOCKS, CLEARS, MAKESHIFT, SEES_OFF, TRIAL =
 FAST, KEEPS, TIMING, LATER = 0x14058F220, 0x14058F430, 0x140586A10, 0x14058BD90
 POINTS, TABLE = 80, 8
 MEMORY = '13i'
-GIVEN = '<' + MEMORY + '13i2f' + '9f3f' + '2i' + 66 * 'i' + 22 * 'if' + '13i' + '3i2i2i5i3f2i' + f'{2 * TABLE}i{TABLE}i{2 * TABLE}ii{3 * TABLE}i{TABLE}i{TABLE}i{2 * TABLE}i' + f'{3 * POINTS}f'
+GIVEN = '<' + MEMORY + '13i2f' + '9f3f' + '2i' + 66 * 'i' + 22 * 'if' + '13i' + '6i2i2i5i3f2i' + f'{2 * TABLE}i{TABLE}i{2 * TABLE}ii{3 * TABLE}i{TABLE}i{TABLE}i{2 * TABLE}i' + f'{3 * POINTS}f'
 
 
 class Decides(Judge):
@@ -42,7 +42,7 @@ class Decides(Judge):
             self.looked = whole(reg('rcx')), m.read(reg('rdx'), 1)[0]
             put(mind + 4868, '3i', self.now, a[0], a[1]), put(mind + 4880, '3B', a[2], a[3], a[4]), put(mind + 4892, 'i3B', *a[5:9]), put(mind + 4900, 'iB', *a[9:11]), put(mind + 4905, 'B', a[11]), put(mind + 4908, 'i', a[12])
 
-        def snaps(e) -> None: a = self.answers['snap']; put(reg('rcx'), 'i', a[1]), put(reg('rdx'), 'h', a[2]), reg('rax', a[0])
+        def snaps(e) -> None: a = self.answers['snap'][3 * m.read(reg('r9'), 1)[0]:]; put(reg('rcx'), 'i', a[1]), put(reg('rdx'), 'h', a[2]), reg('rax', a[0])
         def tackles(e) -> None: a = self.answers['tackle']; put(reg('rcx'), 'i', a[1]), reg('rax', a[0])
         def loose(e) -> None:
             a = self.answers['loose']
@@ -70,7 +70,7 @@ class Decides(Judge):
         frame = lambda: pick((-1, 0, 0, r.randrange(1, 60), r.randrange(60, 100)))
         self.answers = {
             'plan': (pick((-1, frame(), 28, 82)), r.randrange(0, 60), flip(0.2), flip(often), flip(0.2), frame(), flip(0.3), flip(often), flip(0.3), frame(), flip(often), flip(0.2), r.randrange(0, 250)),
-            'snap': (flip(often), frame(), r.randrange(0, 3)), 'loose': (flip(often), r.randrange(1, 28)), 'tackle': (flip(often / 2), frame()),
+            'snap': [v for _ in '01' for v in (flip(often), frame(), r.randrange(0, 3))], 'loose': (flip(often), r.randrange(1, 28)), 'tackle': (flip(often / 2), frame()),
             'late': (flip(often / 2), frame(), flip(0.5), flip(0.5), flip(0.5), *(f32(r.uniform(-50, 50)) for _ in '012')), 'blocks': (flip(often / 2),),
             'picks up': (flip(0.3),), 'clears': [v for _ in range(TABLE) for v in (flip(often / 2), flip(0.5))], 'makeshift': [flip(often / 2) for _ in range(TABLE)],
             'sees off': [flip(often / 2) for _ in range(2 * TABLE)], 'later': [v for _ in range(TABLE) for v in (flip(often), frame(), flip(0.3))],

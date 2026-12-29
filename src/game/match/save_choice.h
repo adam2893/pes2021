@@ -43,6 +43,7 @@ struct SaveSituation : SaveOrder {
   const SaveConstants& constants;
   // Him.
   Vec3 place, step;                          // on the pitch; of the last frame
+  Vec3 begins;                               // where the save begins: `place`, except for a catch that he plans for later
   float facing = 0, body_facing = 0;
   float body = 1.0f;                         // height / 180 cm
   int32_t clip = 0, frame = 0;               // he plays now

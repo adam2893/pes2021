@@ -267,7 +267,7 @@ void Step::set_way(FirstStep& r) const {
     way.x = way.x >= 0.0f ? std::max(least, x) : std::min(least, x);
   }
   way = turned(way, s.facing);
-  if ((r.clip == 1897 || r.clip == 1908) && s.half_length > std::fabs(s.place.x) && std::fabs(way.x + s.place.x) > s.half_length - 0.21737187f) way.x *= 0.2f;
+  if ((r.clip == 1897 || r.clip == 1908) && s.half_length > std::fabs(s.begins.x) && std::fabs(way.x + s.begins.x) > s.half_length - 0.21737187f) way.x *= 0.2f;
   r.way = way;
 }
 
@@ -275,7 +275,7 @@ FirstStep Step::run() {
   FirstStep r;
   if (std::ranges::none_of(std::array{SaveFlag::on_his_way, SaveFlag::sidesteps, SaveFlag::runs_across, SaveFlag::turns_first, SaveFlag::slow_aside, SaveFlag::turns_away}, [&](SaveFlag f) { return has(s.flags, f); })) return r;
   limit_turn();
-  const Vec3 to_ball = s.ball - s.place;
+  const Vec3 to_ball = s.ball - s.begins;
   const float ball_way = math::direction_degrees(to_ball);
   const float from_step = std::fabs(turn(math::direction_degrees(s.recent_step), ball_way));
   against_way_ = from_step > 120.0f && std::fabs(s.aside_kmh) > 5.0f;
@@ -308,7 +308,7 @@ FirstStep Step::run() {
     r.facing = wrapped_degrees(wrapped_degrees(s.facing) + static_cast<float>(r.frames) * each);
   }
   set_way(r);
-  if (code == 44 || code == 45) r.facing = turned_towards(r.facing, direction(r.way + s.place, s.ball), 10.0f);
+  if (code == 44 || code == 45) r.facing = turned_towards(r.facing, direction(r.way + s.begins, s.ball), 10.0f);
   return r;
 }
 

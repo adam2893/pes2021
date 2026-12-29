@@ -24,7 +24,7 @@ class Start {
  public:
   Start(const SaveSituation& situation, const SaveChoice& choice)
       : s(situation), c(choice), data_(s.animation), left_(has(c.flags, mirrored)), steps_(c.step.frames > 0), facing_(steps_ ? c.step.facing : s.facing),
-        from_(steps_ ? s.place + c.step.way : s.place), meets_(c.manner == 8 ? c.target : s.meets),
+        from_(steps_ ? s.begins + c.step.way : s.begins), meets_(c.manner == 8 ? c.target : s.meets),
         ball_from_start_(ball_from_start(data_, c.clip, left_, 0, s.body)), ball_from_body_(ball_from_body(data_, c.clip, left_, 0, s.body)) {}
 
   SaveStart run();
@@ -188,7 +188,7 @@ SaveStart Start::run() {
   const Vec3 end = place_by_way(way, reach, {from_, facing_, s.step, s.body, s.rate}, data_);
   reach.places = {.end = end, .need = {meets_.x - ball.x, 0.0f, meets_.z - ball.z}};
   const ReachResult reached = reach_ball(reach, {from_, steps_ && has(c.flags, turns_first) ? c.step.facing : s.facing, s.step, s.body, s.rate}, data_);
-  r.own_place = turned(way, facing) + s.place + c.step.way;
+  r.own_place = turned(way, facing) + s.begins + c.step.way;
 
   r.place = reached.place, r.reason = reached.reason, r.reaches = reached.reaches;
   if (s.penalty && c.wanted.height >= 3 && c.wanted.reach >= 1) {

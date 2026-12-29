@@ -25,9 +25,9 @@ struct LateBlock {
 // The ways to deal with the ball besides those of the look along its flight, each a question of its own. He asks only as far as he has to, and in one frame always gets the same answer.
 class SaveWays {
  public:
-  struct Way { bool can = false; int32_t frame = 0; };   // frame: as SavePlan::Way::frame. Also set when he cannot
-  struct Snap : Way { int32_t depth = 0; };              // SaveClass::depth
-  struct Later : Way { bool beaten = false; };           // SavePlan::beaten, by then
+  using Way = SaveChance;
+  using Later = LaterCatch;
+  struct Snap : Way { int32_t reach = 0; };              // SaveClass::reach
   struct Late : Way { bool close = false; LateBlock block; };
   struct Timing { KeeperTask suits = KeeperTask::none; int32_t waits = 0; };   // catches, punches or deflects; match frames after which he could do better, 0: none
   struct Clearance { bool can = false; bool ahead_of_other = false; };         // meaning of the second probable
@@ -40,7 +40,7 @@ class SaveWays {
   virtual bool catches_fast(int32_t frame) = 0;            // he takes a ball at 60 to 80 km/h at once although it is not at his body
   virtual bool keeps_hold(int32_t frame) = 0;              // nobody is so near that he had better not try to hold it
   virtual Timing timing(int32_t frame) = 0;                // which save suits the speed of the ball there
-  virtual Snap snaps() = 0;
+  virtual Snap snaps(bool passes) = 0;                     // passes: the ball goes past the goal
   virtual Way scoops_loose() = 0;                          // no frame when he cannot
   virtual Way tackles() = 0;
   virtual bool blocks() = 0;

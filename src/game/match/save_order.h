@@ -23,6 +23,7 @@ struct SaveOrder {
   bool more_ways = false;                    // meaning not established. A parry that finds nothing tries the movements of a dive
   bool may_hold = false;                     // a ball that his hands meet stays in them
   bool plain = false;                        // meaning not established. Only the simplest movements at the body
+  bool at_pace = false;                      // only a movement that meets the ball at nearly the pace it was recorded with; other_close asks for that, too
   int32_t now = 0;                           // 0 in all that was seen
 };
 

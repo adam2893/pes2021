@@ -98,7 +98,7 @@ uint64_t save_flags(const SaveSituation& s, const SaveClass& wanted, const SaveL
   const auto set = [&](SaveFlag f, bool on = true) { flags = on ? flags | bit(f) : flags & ~bit(f); };
   const Vec3 &ball = look.place, &next = s.seen.place;
   const int32_t rate = r.whole_rate();
-  if (std::fabs(turn(s.facing, s.way)) > 60.0f) set(looks_away);
+  if (std::fabs(turn(s.facing, s.body_facing)) > 60.0f) set(looks_away);
   if (angle(s.facing, wrapped_degrees(s.from_own_goal + 180.0f)) < 60.0f) set(faces_own_goal);
   const bool low = s.head_at.y * s.body <= 1.0f;
   if (r.still_down()) {
@@ -146,7 +146,7 @@ uint64_t save_flags(const SaveSituation& s, const SaveClass& wanted, const SaveL
 // 0x140752220
 float save_facing(const SaveSituation& s) {
   const Rules r{s};
-  const float front = s.clip == kSidewaysRun ? s.way : s.facing;
+  const float front = s.clip == kSidewaysRun ? s.body_facing : s.facing;
   if (s.clip == kDown) return front;
   const float to = r.to_ball();
   if (s.other_close || s.close) return to;

@@ -201,8 +201,8 @@ int chained(const anim::AnimationData& animation, std::span<char*> names) {
         if (detail) {
           const float f = facing_before / kDegrees, c = std::cos(f), n = std::sin(f), dx = row.x - old.x, dz = row.z - old.z;
           std::printf("    he goes %.1f %.1f (to his side, ahead; mm); clips: now %.1f %.1f turn %.2f (mirrored %d, time %.3f), before %.1f %.1f turn %.2f (mirrored %d, time %.3f, age %d of %.1f), older %d, oldest %.1f %.1f; facing %.2f to %.2f\n",
-                      1000 * (dx * c - dz * n), 1000 * (dx * n + dz * c), 1000 * k.body.now.step.side, 1000 * k.body.now.step.ahead, k.body.now.step.turn, k.body.now.mirrored, k.body.now.time, 1000 * k.body.before.step.side,
-                      1000 * k.body.before.step.ahead, k.body.before.step.turn, k.body.before.mirrored, k.body.before.time, k.body.before.fade.age, k.body.before.fade.seconds * row.rate, k.body.left_count,
+                      1000 * (dx * c - dz * n), 1000 * (dx * n + dz * c), 1000 * k.body.now.step.side, 1000 * k.body.now.step.ahead, k.body.now.step.turn, k.body.now.mirrored, k.body.now.seconds(), 1000 * k.body.before.step.side,
+                      1000 * k.body.before.step.ahead, k.body.before.step.turn, k.body.before.mirrored, k.body.before.seconds(), k.body.before.fade.age, k.body.before.fade.seconds * row.rate, k.body.left_count,
                       1000 * k.body.left[0].step.side, 1000 * k.body.left[0].step.ahead, old.facing, row.facing);
         }
       }
@@ -324,8 +324,8 @@ int main(int argc, char** argv) {
           std::printf("  real %.2f %.2f | now %.2f %.2f before age %d fade %.2f step %.2f %.2f left %d\n", 1000 * (rx * c - rz * s), 1000 * (rx * s + rz * c), 1000 * k.body.now.step.side, 1000 * k.body.now.step.ahead,
                       k.body.before.fade.age, k.body.before.fade.seconds * 54, 1000 * k.body.before.step.side, 1000 * k.body.before.step.ahead, k.body.left_count);
         }
-        std::printf("%u %2u %-16s clip %u age %d time %.4f (%.4f) old %d %.4f (%.4f) error %.2f mm turn %.3f (%.3f) moved %.1f side %.1f ahead %.1f nearest %.2f pace %.3f\n", row.frame, row.player, what, row.clip, k.body.now.fade.age, k.body.now.time,
-                    first.time, k.body.before.clip, k.body.before.time, row.count > 1 ? row.clips[1].time : 0, 1000 * error, way.turn, math::turn(math::wrapped_degrees(old.facing), math::wrapped_degrees(row.facing)),
+        std::printf("%u %2u %-16s clip %u age %d time %.4f (%.4f) old %d %.4f (%.4f) error %.2f mm turn %.3f (%.3f) moved %.1f side %.1f ahead %.1f nearest %.2f pace %.3f\n", row.frame, row.player, what, row.clip, k.body.now.fade.age, k.body.now.seconds(),
+                    first.time, k.body.before.clip, k.body.before.seconds(), row.count > 1 ? row.clips[1].time : 0, 1000 * error, way.turn, math::turn(math::wrapped_degrees(old.facing), math::wrapped_degrees(row.facing)),
                     1000 * std::hypot(row.position[0] - old.position[0], row.position[2] - old.position[2]), 1000 * way.side, 1000 * way.ahead, nearest, at<float>(row.move, 68));
       }
     }

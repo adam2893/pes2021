@@ -199,6 +199,12 @@ were written down. Then the step was computed again from the clip files only and
    a second (20, 38, 34 and 2 times). In its first frame the new clip itself adds no step.
    The bodies are mixed **bone by bone**, each bone turning on the shorter arc by that share, and the length counts in seconds, not in whole frames (0.2333 s = 12.6 frames). **Confirmed** (29 December) on
    the change from clip 675 to 672 in slide scene d: both ankles within 2 mm of the original in all 12 frames. Mixing the places of the joints instead, as the port did before, was up to 12 cm off.
+   **Speeds in a crossfade.** A new clip brings its own play speed and the old one keeps its own. A rule that sets the play speed (0x1406F4E60, or a slow change to it) sets it for all clips that play at that moment, also for the one that fades
+   (0x141AF6E40). **Confirmed** on the starts in ten recorded saves.
+   **The clock of a clip** counts in ticks of 1/4800 second and is rounded to whole ones; rules that ask whether a frame of the clip has just been passed compare with the difference of the last two rounded times, not with play speed / rate. **Confirmed**: 175 of
+   175 recorded times equal bit by bit.
+   **Turns.** A rule turns the player in one of three ways: evenly, in place of the clip's turn (0x141EB34B0 with 5th argument 0); evenly, on top of it (argument 1: getting up, the tackle after the touch); or at once, before the clip's turn of the same
+   frame is added (0x141EB56D0 with argument 0).
 6. **A change inside a change:** only the two newest clips go on playing. An older clip stays as its last own step, which turns with the player, and all fades go on.
 7. **Upper-body clips** (`layer_...`) run beside the others and never move the player.
 

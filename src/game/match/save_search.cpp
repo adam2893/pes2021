@@ -112,7 +112,7 @@ class Search {
 };
 
 StepSituation Search::step_situation() const {
-  return {.animation = s.animation, .kind = s.kind, .no_steps = s.no_steps, .place = s.place, .step = s.step, .ball = s.meets, .head = s.head_at, .facing = s.facing, .way = s.way,
+  return {.animation = s.animation, .kind = s.kind, .no_steps = s.no_steps, .place = s.place, .step = s.step, .ball = s.meets, .head = s.head_at, .facing = s.facing, .body_facing = s.body_facing,
           .recent_step = s.recent_step, .ahead_kmh = c.ahead_kmh, .aside_kmh = c.aside_kmh, .clip = s.clip, .body = s.body, .skill = save_skill(s, s.penalty ? 1 : 0), .half_length = s.half_length, .frames = s.until,
           .close = s.close, .other_close = s.other_close, .rate = s.rate, .wanted = c.wanted, .flags = c.flags, .turn = c.turn, .new_facing = c.wanted_facing,
           .from_start = c.ball_from_start, .from_turned = c.ball_turned};

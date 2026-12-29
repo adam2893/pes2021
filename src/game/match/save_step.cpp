@@ -165,7 +165,7 @@ int32_t Step::enough_time(int32_t code) const {
 void Step::set_facing(FirstStep& r) const {
   float angle = static_cast<float>(info.turns.at(r.clip).angle);
   r.mirrored = angle * turn_ < 0.0f;
-  const float to_way = turn(s.facing, s.way);
+  const float to_way = turn(s.facing, s.body_facing);
   if (std::fabs(angle) > 135.0f && r.clip == 1927 && std::fabs(to_way) > 45.0f) {
     angle = with_sign(angle, 180.0f);
     r.mirrored = to_way * angle < 0.0f;

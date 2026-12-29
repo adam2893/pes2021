@@ -19,6 +19,7 @@
 #include "match/player_skill.h"
 #include "match/player_trap.h"
 #include "match/press.h"
+#include "match/save_choice.h"
 #include "match/stagger_start.h"
 #include "match/slide_choice.h"
 #include "match/tackle_choice.h"
@@ -44,8 +45,15 @@ struct PlayerSetting {
   DodgeConstants dodging{};     // nor a dodge
   PressConstants pressing{};
   BlockConstants blocking{};    // nobody gets into the way of a kick with these
+  SaveConstants saving{};       // nor saves one
   struct Build { uint8_t physical = 0; float size = 1.0f; };   // ability 40; height / 180 cm
   std::array<Build, kPlayers> builds{};   // of all players, as the others see them
+};
+
+// What a goalkeeper is good at, 40 to 99: SaveSituation has the names.
+struct KeeperAbilities {
+  uint8_t ability_22 = 40, ability_34 = 40, ability_35 = 40, sure = 40, quick = 40;   // 22: he gets up faster
+  bool stops_penalties = false;
 };
 
 // A player as his data and condition have him in this frame.
@@ -65,6 +73,7 @@ struct PlayerTraits {
   uint8_t aggression = 40;      // ability 31
   uint8_t balance = 40;         // ability 41 (name from its use, probable)
   uint8_t reaction = 40;        // ability 21 (name from its use; probably his defensive awareness)
+  KeeperAbilities keeping;
   int32_t skill_controls = -1;  // SkillView::controls
   float size() const { return height / 180.0f; }   // in every rule about distances and heights; Runner::body only where his clips carry him and how fast they play
   Performer performer(const anim::AnimationData& animation, float rate) const { return {animation, runner.body, rate, size()}; }

@@ -12,6 +12,7 @@
 #include "match/kick_situation.h"
 #include "match/player_move.h"
 #include "match/press.h"
+#include "match/save_order.h"
 #include "match/skill_choice.h"
 #include "match/trap_choice.h"
 
@@ -131,6 +132,8 @@ struct PlayerOrder {
   bool tackles = false;  // he goes for the ball of an opponent; in this frame only, and as soon as what he does lets him
   bool slides = false;   // the same with a slide
   std::optional<TrapOrder> trap;  // he takes the ball as soon as he can, and this is what he wants from it; also while he does it
+  std::optional<SaveOrder> save;  // a goalkeeper: he saves the ball as soon as he can; also while he does it
+  bool leaves_save = false;       // he is to give up the save he is in, if it can still be done
 };
 PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, CommandMemory& memory);
 

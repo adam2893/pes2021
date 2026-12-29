@@ -234,7 +234,7 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 | duel `du_a` | 89 | 39 | 49 | the stumble one frame late |
 | traps `trap_a`, `trap_b` | 49, 49 | 49, 49 | 0, 16 | the second player's start (3.8 cm in the first frames); his own orders |
 
-## What is ported of C3: the goalkeeper's save (in work, nothing of it in play yet)
+## What is ported of C3: the goalkeeper's save (in work: he saves when he is told to, nobody tells him yet)
 
 | Part | Original | Where | Made-up cases compared, 0 different |
 |---|---|---|---|
@@ -246,10 +246,23 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 | which side he dives to; whether he holds the ball, parries it or only touches it | 0x1407518C0 and four sisters; 0x140750B50, 0x140772350 | `save_rules.cpp` | the same cases |
 | the whole search: looks once where he stands and once more after the step, tries the movements of his kind of save in the original's order, sets target, side and turn | 0x140769640, 0x140769FE0 | `save_search.cpp`, `save_choice.h` | 35,000, about 280 different movements in each 5,000; 60 in 100 cases end without one, in both; 99 lines in 100 of the search reached |
 | how the chosen movement begins: play speed so that hands and ball meet, how far he turns in it, where that brings him, how far his hands are led up or down, whether he gets there and if not why; his skill for this kind of save | 0x1407601D0, 0x140759DC0, 0x140752C10, 0x140751FF0, 0x140752980 | `save_start.cpp`, `ball_reach.cpp` | 16,040 starts in seven seeds, 0 different; every line reached; about 45 in 100 reach the ball, in both |
+| the save as an action, frame by frame: begin, step before the dive, movement, after the touch, getting up with the ball or without it, end | 0x14076ECB0, 0x14074AD00, 0x140755C50, 0x140757FB0, 0x14074DD30, 0x1407706A0, 0x140763560, 0x140761890, 0x14081FC20 | `player_frame_save.h` and its three files | not module by module: ten recorded shots, below |
 
 - The names of the six ways to save (`SaveKind`) and of some flags (`SaveFlag`) are **probable**: read from how the rules use them.
 - Left out, marked in the code: one switch of the constants (section 78, +48) that is 0 in the game's data and would leave out two groups of dives.
-- To come: when he begins a save; the list of where the ball is for him in each coming frame; the dive itself, the hands on the ball; then his own way of moving (C4).
+- **The whole save against the running original (29 December).** Ten made-up shots at the goalkeeper of `s5_c60` and its neighbours were recorded in the emulator from the shot to the frame in which he is on his feet again
+  (`gs_*` in `port-c/scenes`): straight at him, low, far, near, high, hard, slow, wide, a lob and a cross. The port gets the original's state one frame before the save begins and then runs by itself on the original's ball.
+  **Confirmed:** in all 557 frames of the ten saves his action, its step and his movement are the original's, so are play speed and the clip's time. His place differs by at most 3.4 cm (four shots stay below 1 cm, `far` and `cross` below 1 mm),
+  his facing by at most 2.4 degrees. Joints, mean and greatest difference: after the touch (300 frames) belly 0 and 0 cm, chest 0.2 and 3.6, feet 0.5 and 7, head 2.8 and 23, hands 1.6 and 35; in flight (189 frames) belly 0.4 and 10, chest 0.5 and 10,
+  feet 4.8 and 18, head 2.0 and 13, hands 6.3 and 28. Three causes are known and open: the hands are not yet led to the ball (`near` alone has the 35 cm, at the touch), the head does not follow the ball, and the ways a goalkeeper's feet are planted are
+  missing (ME-B2; the 3 cm of his place come from there too). After the save (`hard`, `high`, `slow`) he stands and walks differently: that is his own way of moving (0x140714AD0), which is not ported.
+- **What the comparison found that the checks of single modules could not** (they set the inputs themselves): "the way he goes" in the search is the direction of his trunk (+40), not of his next step; the "mean step" (0x141EB50B0) is the last step
+  or the mean of the last ten, never of two; the last step of the glide before a dive is always half (the original tests the reach of the save *before* this one, which is empty; its own bug, kept); a speed that a rule sets holds for both clips of
+  a crossfade; the turn to his target comes on top of the clip's own turn in the same frame; after the glide of getting up he passes into the clip's own steps in 6 sixtieths of a second.
+- **Not there yet,** marked `shortcut:` in the code: a second save out of the first (0x140753AD0, 0x140766520), an opponent who challenges him while he holds the ball (0x140764AF0), getting up faster for a loose ball (0x140764FA0), being run into while
+  he lies (0x14075C320), the way around the post with movement 358, aiming anew in flight (0x1407682E0), hands and feet led to the ball (0x140763FE0, 0x1407606F0, 0x1407615E0), the extra height of a jump, playing for time (needs the score,
+  slice E), the penalty shoot-out (slice E). Who is first at the ball goes by distance until the times of arrival exist (slice D).
+- To come: which parts of his body take the ball, holding and parrying; then his own way of moving, and when he begins a save (C4).
 
 ## What players do most, and the order of the rest of C2
 

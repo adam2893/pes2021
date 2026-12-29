@@ -14,7 +14,7 @@ int32_t save_skill(const SaveSituation& s, int32_t manner);
 
 struct SaveStart {
   int32_t clip = anim::kNoClip;
-  bool mirrored = false;
+  int32_t mirrored = false;
   float play_speed = 1.0f;
   // Frames of the match.
   int32_t touch = 0;                  // from the beginning of the movement until his hands are at the ball
@@ -26,11 +26,36 @@ struct SaveStart {
   Vec3 hands;                         // on the pitch
   Vec3 own_place;                     // where the movement alone would bring him
   Vec3 last_step;                     // of that frame, metres, in the axes he has at the beginning of the movement
-  bool reaches = false;
+  int32_t reaches = false;
   int32_t reason = 0;                 // why not: ReachResult::reason, or 8 too high or too low for him
 };
 
 // `c`: with a movement; the step before it is SaveChoice::step.
 SaveStart start_save(const SaveSituation& s, const SaveChoice& c);
+
+// What he keeps of a save from frame to frame.
+struct SaveMemory {
+  int32_t step = 0;                   // 1 the step before it, 2 the movement, 3 the ball has come, 4 gets up with it, 6 lets the movement end
+  int32_t began = 0, touched = 0;     // match frames: the save, and the last touch of the ball before it
+  Vec3 meets;                         // where he means to have the ball
+  SaveClass wanted;
+  FirstStep before;
+  SaveStart start;
+  float cut = 0, fade = 0.2f;         // seconds: left out of the movement's beginning; until it shows fully
+  int32_t left = 0;                   // frames of the movement until the touch, without what is cut
+  int32_t waits = 0;                  // frames until the movement he gets up with goes on; below 0: it does
+  // Of the search (SaveFlag), and what has happened since.
+  int32_t penalty = false, found = false, at_feet = false, out_of_run = false;
+  int32_t may_give_up = false, shows = false, slides = false, hurries = false;
+  int32_t long_dive = false;
+  int32_t from_ground = false, close = false, no_time = false;
+  int32_t late = false;               // after the touch he stays down to the end of the movement
+  int32_t skill = 40;                 // save_skill()
+  float later = 0;                    // seconds: where the movement he gets up with goes on from
+  float turn_to = 0;                  // where that movement ends up facing, by a turn on top of its own,
+  int32_t turn_frames = 0;            // in so many frames; 0: by its own alone
+};
+static_assert(sizeof(SaveMemory) == 24 * sizeof(int32_t) + sizeof(Vec3) + sizeof(SaveClass) + sizeof(FirstStep) + sizeof(SaveStart));
+static_assert(sizeof(FirstStep) == 7 * sizeof(int32_t) + sizeof(Vec3) && sizeof(SaveStart) == 11 * sizeof(int32_t) + 4 * sizeof(Vec3));
 
 }  // namespace pes::match

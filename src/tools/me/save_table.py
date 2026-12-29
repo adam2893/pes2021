@@ -1,6 +1,6 @@
 """Writes src/game/match/save_table.cpp: the movements of a goalkeeper's save and where each of them reaches, and how far the steps before a dive carry him.
 save_table.py <exe> <out.cpp>
-Read from the executable: table 0x14348DAC0, 448 rows of 28 bytes, whose last word the original does not read, and table 0x14348CB00, 48 rows of 21 numbers."""
+Read from the executable: table 0x14348DAC0, 448 rows of 28 bytes, and table 0x14348CB00, 48 rows of 21 numbers."""
 import struct
 import sys
 
@@ -33,8 +33,8 @@ def number(v: float) -> str:
 
 rows = []
 for i in range(ROWS):
-    clip, group, reach, height, depth, *box = struct.unpack_from("<i4B4f", data, SIZE * i)
-    rows.append("{%d, %d, %d, %d, %d, %s}" % (clip, group, reach, height, depth, ", ".join(map(number, box))))
+    clip, group, reach, height, depth, *box, ends = struct.unpack_from("<i4B4f3xB", data, SIZE * i)
+    rows.append("{%d, %d, %d, %d, %d, %s, %d}" % (clip, group, reach, height, depth, ", ".join(map(number, box)), ends))
 steps = []
 data = read(sys.argv[1], STEPS, 48 * 84)
 for i in range(48):

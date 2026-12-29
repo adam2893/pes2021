@@ -10,11 +10,9 @@
 
 #include "anim/animation_data.h"
 #include "match/save_clips.h"
+#include "match/save_order.h"
 
 namespace pes::match {
-
-// The original's numbers of the ways to save, which are its action numbers too.
-enum class SaveKind : int32_t { catches = 56, runs_out = 57, dives = 58, falls = 59, parries = 60, reacts = 61 };   // names probable
 
 struct StepSituation {
   const anim::AnimationData& animation;
@@ -22,7 +20,7 @@ struct StepSituation {
   bool no_steps = false;          // the match waits for a penalty, or a scene runs: he stays where he is
   // The keeper, and the ball where he meets it, on the pitch.
   Vec3 place, step, ball, head;   // step: of the last frame, metres
-  float facing = 0, way = 0;      // way: as PlayerMovement
+  float facing = 0, body_facing = 0;
   Vec3 recent_step;               // of the last two frames
   float ahead_kmh = 0, aside_kmh = 0;  // his speed to his front and to his right
   int32_t clip = 0;               // he plays now

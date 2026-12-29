@@ -219,7 +219,8 @@ bool Arm::goes_on() const {
     case ArmUse::kicking:
       return own_kmh_level() >= 5.0f && (moves(s_.action) || has_ball(s_.action) || kicked) && somebody_within(1.75f);
     case ArmUse::idles: return own_kmh() <= 11.0f && a_.style == 3 && about();
-    default: return true;
+    case ArmUse::rests: return true;
+    default: return moves(s_.action);   // a gesture that nothing here begins, but a restored state may show
   }
 }
 

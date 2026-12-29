@@ -25,6 +25,7 @@ struct SaveClip {
   uint8_t group;                       // 1 to 52: what kind of save. Only the numbers are known
   uint8_t reach, height, depth;        // as SaveClass
   float near_x, near_z, far_x, far_z;  // where the ball may be, metres in his axes for a player of 180 cm
+  uint8_t ends;                        // how it ends, 0 to 8: SaveFrame::ending. Read by 0x14081FC20
 };
 std::span<const SaveClip> save_clips();
 const SaveClip* save_clip(int32_t clip);  // its first row
@@ -58,7 +59,7 @@ enum class SaveFlag : int32_t {
   no_time = 29,
   ball_behind = 31,
   turns_away = 33,     // there is time to turn first
-  looks_away = 34,     // means to go more than 60 degrees away from his front
+  looks_away = 34,     // his trunk is turned more than 60 degrees away from his front
   found = 35,
   faces_own_goal = 36,
   slow_ball = 37,      // below 40 km/h

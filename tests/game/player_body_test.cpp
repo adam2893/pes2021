@@ -72,10 +72,10 @@ int main() {
     play_clips(walker, 0, kPlayer);
     start_clip(walker, {.clip = 1, .mirrored = mirrored, .fade = 0.2f, .start = 2}, 0, kPlayer);
     const float phase = 0.25f + 1 / kRate + (mirrored ? 0.5f : 0.0f);
-    CHECK(near(walker.now.time, phase * 0.5f));
+    CHECK(near(walker.now.seconds(), phase * 0.5f));
     play_clips(walker, 0, kPlayer), play_clips(walker, 0, kPlayer);  // both now share a stride between 1 s and 0.5 s
-    CHECK(near(walker.now.time / 0.5f, phase + 1 / (kRate * (1 - 0.5f / 10.8f))));
-    CHECK(near(walker.before.time, walker.now.time / 0.5f - (mirrored ? 0.5f : 0.0f)));
+    CHECK(near(walker.now.seconds() / 0.5f, phase + 1 / (kRate * (1 - 0.5f / 10.8f))));
+    CHECK(near(walker.before.seconds(), walker.now.seconds() / 0.5f - (mirrored ? 0.5f : 0.0f)));
   }
 
   // A run between two clips: half of each step, one stride of 0.75 s for both.
@@ -135,6 +135,20 @@ int main() {
   move_body(tall, motion, asked, false, giant), move_body(tall, motion, {}, false, giant);
   CHECK(near(motion.position.x, 1.0833f / kRate) && near(motion.position.z, 0) && near(mean_step(tall, 10).x, motion.position.x / 10));
 
+  // A new clip leaves the one that fades its own speed; a speed that a rule sets holds for both.
+  PlayerBody fades;
+  PlayerMovement there;
+  asked = {};
+  asked.clip = ClipStart{.clip = 0, .speed = 0.5f};
+  move_body(fades, there, asked, false, kPlayer), move_body(fades, there, {}, false, kPlayer);
+  asked.clip = ClipStart{.clip = 3, .fade = 0.5f, .speed = 0.1f};
+  move_body(fades, there, asked, false, kPlayer);
+  CHECK(fades.before.speed == 0.5f && fades.now.speed == 0.1f);
+  asked = {};
+  asked.clip_speed = 0.8f;
+  move_body(fades, there, asked, false, kPlayer);
+  CHECK(fades.before.speed == 0.8f && fades.now.speed == 0.8f);
+
   // He turns his upper body to see something: at most 3 degrees in a frame and 112.5 in all, the waist takes 0.3 of it. The rules see it a frame later.
   PlayerBody watcher;
   PlayerMovement still;
@@ -157,7 +171,7 @@ int main() {
   // His left foot stands in the clip: it is held where it is, at the height of one that stands, until the clip has drawn it 2 cm away; then it steps after it.
   PlayerBody waits;
   PlayerMovement where;
-  waits.now = {.clip = 26, .time = 0.1f}, where.clip = 26;
+  waits.now = {.clip = 26, .time = 0.1f * PlayingClip::kTicks}, where.clip = 26;
   waits.stance = {.pelvis = {0, 0.9f, 0}, .left_foot = {0.15f, 0.125f, 0}, .right_foot = {-0.15f, 0.3f, 0}};
   BodyOrder rests;
   rests.feet.at_rest = true;

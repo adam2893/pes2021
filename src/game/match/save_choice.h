@@ -37,24 +37,13 @@ struct SeenBall {
 struct Rival { Vec3 place, step; };
 struct SeenOwner { float far = 0, facing = 0; };  // metres from the goalkeeper; where he faces
 
-struct SaveSituation {
+struct SaveSituation : SaveOrder {
   const anim::AnimationData& animation;
   const BallPath& ball;
   const SaveConstants& constants;
-  SaveKind kind = SaveKind::dives;
-  // What he was asked for: where and when he meets the ball.
-  Vec3 meets;
-  int32_t until = 0;                         // frames of the match
-  bool close = false, other_close = false;   // two cases of a ball that he has to take at once
-  bool penalty = false;                      // the order of kind 72 (name probable)
-  bool low_parry = false;                    // +120 of the order: meaning not established. Only parries of low balls look at it
-  bool penalty_free = false;                 // +116 of the order: meaning not established. The limits of a penalty do not hold
-  bool more_ways = false;                    // +118 of the order: meaning not established. A parry that finds nothing tries the movements of a dive
-  bool plain = false;                        // +119 of the order: meaning not established. Only the simplest movements at the body
-  int32_t now = 0;                           // +108 of the order, 0 in all that was seen
   // Him.
   Vec3 place, step;                          // on the pitch; of the last frame
-  float facing = 0, way = 0;                 // way: as PlayerMovement
+  float facing = 0, body_facing = 0;
   float body = 1.0f;                         // height / 180 cm
   int32_t clip = 0, frame = 0;               // he plays now
   bool near_ground = false;                  // mark 2 of that movement in this frame

@@ -92,6 +92,9 @@ add_library(pes_game STATIC
   src/game/match/block_choice.cpp
   src/game/match/restart_aim.cpp
   src/game/match/restart_kicks.cpp
+  src/game/match/player_frame_save.cpp
+  src/game/match/player_frame_save_end.cpp
+  src/game/match/player_frame_save_up.cpp
   src/game/match/save_clips.cpp
   src/game/match/save_flags.cpp
   src/game/match/save_rules.cpp

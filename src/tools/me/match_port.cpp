@@ -1518,7 +1518,7 @@ StepSituation next_step_situation(Packed& in) {
   for (int32_t* v : {&s.wanted.reach, &s.wanted.height, &s.wanted.depth}) *v = in.next<int32_t>();
   s.flags = in.next<uint32_t>(), s.flags |= static_cast<uint64_t>(in.next<uint32_t>()) << 32;
   for (Vec3* v : {&s.place, &s.step, &s.ball, &s.head, &s.recent_step, &s.from_start, &s.from_turned}) *v = in.next<Vec3>();
-  for (float* v : {&s.facing, &s.way, &s.ahead_kmh, &s.aside_kmh, &s.body, &s.half_length, &s.rate, &s.turn, &s.new_facing}) *v = in.next<float>();
+  for (float* v : {&s.facing, &s.body_facing, &s.ahead_kmh, &s.aside_kmh, &s.body, &s.half_length, &s.rate, &s.turn, &s.new_facing}) *v = in.next<float>();
   return s;
 }
 void run_save_step(Blocks b) {
@@ -1547,7 +1547,7 @@ void next_save_situation(Packed& in, KeeperCall& call) {
   call.seen.why_not = number(), call.seen.part = number(), call.seen.marked = number() != 0;
   s.match_frames = number(), s.since_touch = number(), s.touch_kind = number(), s.restart = number(), s.own_touch = number() != 0;
   for (Vec3* v : {&s.meets, &s.place, &s.step}) *v = in.next<Vec3>();
-  for (float* v : {&s.facing, &s.way, &s.head_at.y, &s.body, &s.ball_flight, &s.from_ball, &s.from_own_goal, &s.own_goal, &s.half_length, &s.goal_half, &s.rate}) *v = in.next<float>();
+  for (float* v : {&s.facing, &s.body_facing, &s.head_at.y, &s.body, &s.ball_flight, &s.from_ball, &s.from_own_goal, &s.own_goal, &s.half_length, &s.goal_half, &s.rate}) *v = in.next<float>();
   s.head_at.x = in.next<float>(), call.seen.place = in.next<Vec3>();
   const bool rival = in.next<float>() != 0.0f;
   s.head_at.z = in.next<float>();
@@ -2010,7 +2010,7 @@ const std::map<std::string, Entry> kFunctions{
     {"upset", {2, run_upset}},
     {"notice", {2, run_notice}},
     {"follow", {19, run_follow}},
-    {"contact_follow", {18, run_contact_follow}},
+    {"contact_follow", {19, run_contact_follow}},
     {"dribble", {11, run_dribble}},
     {"kick_situation", {13, run_kick_situation}},
     {"kick_fit", {23, run_kick_fit}},

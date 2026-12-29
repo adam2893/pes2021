@@ -35,7 +35,7 @@ bool dives_to_left(const SaveSituation& s, const SaveChoice& c, const Vec3& ball
     if (c.wanted.reach != 0) return left;
     if (c.wanted.depth == 2) {
       const float x = left_of(s).x;
-      left = std::fabs(x - s.place.x) < 1.0f ? turn(s.facing, s.way) >= 0.0f : std::fabs(x) > std::fabs(s.place.x);
+      left = std::fabs(x - s.place.x) < 1.0f ? turn(s.facing, s.body_facing) >= 0.0f : std::fabs(x) > std::fabs(s.place.x);
       if (c.clip == kLyingTurn) left = !left;
     }
   }

@@ -135,7 +135,7 @@ bool TackleFrame::go_on_the_way() {
     if (within(motion_.clip, 3309, 3310) && ran_into_nobody()) pull_up();
   } else if (comes_past(meets - 2) && turns_after_touch(motion_.clip)) {
     const float turn = static_cast<float>(setting_.animation.info.turns.at(motion_.clip).angle) * (motion_.mirrored ? -1.0f : 1.0f);
-    asked_.spin = {.to = math::wrapped_degrees(motion_.facing + turn), .frames = frame_of(setting_.animation.info.cancels.at(motion_.clip, 0).frame) - meets};
+    asked_.spin = {.to = wrapped_sum(motion_.facing, turn >= 0.0f ? 45.0f : -45.0f), .frames = frame_of(setting_.animation.info.cancels.at(motion_.clip, 0).frame) - meets, .with_clip = true};
   }
   return touches;
 }

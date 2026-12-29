@@ -1,0 +1,94 @@
+// One frame of a goalkeeper who saves: the step before it, the movement with its steering to the ball, what follows the touch, and how he gets up with the ball.
+// Source: PES2021.exe 1.01.00, 0x14076ECB0 (begins) with 0x1407550E0, 0x14075C7C0 and 0x140747210; 0x14074AD00 (first step), 0x140755C50 (movement), 0x140757FB0 with
+// 0x14081FC20 and 0x140763560 (after the touch), 0x14074DD30 with 0x140759970 (gets up), 0x140754C20 (gives up); 0x1407556C0 (may begin).
+// fidelity: the choice as save_choice.h says; the rest is behavioural, compared with recorded saves (docs/me/slice-c.md). What is not ported is listed there and marked below.
+#pragma once
+
+#include <optional>
+
+#include "match/player_frame.h"
+#include "match/save_choice.h"
+
+namespace pes::match {
+
+class SaveFrame {
+ public:
+  SaveFrame(MatchState& state, const PlayerOrder& order, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting);
+
+  bool begins() const;                         // whether his present action lets go of him for what he is asked
+  void begin(std::optional<int32_t>& next);
+  void play(std::optional<int32_t>& next);
+  bool holds_ball() const;                     // in his hands
+  // Match frames until the first opponent has the ball.
+  // shortcut: not known before the decisions work out their times of arrival (slice D); nobody comes.
+  int32_t opponent_time() const { return BallPath::kPoints; }
+
+ private:
+  int32_t frame_of(int32_t of_30) const { return anim::match_frames(of_30, 1.0f, rate_); }
+  int32_t frames(float of_60) const { return frames_of(of_60, rate_); }
+  int32_t part_of_second(int32_t part) const { return static_cast<int32_t>(rate_) / part; }
+  float seconds() const { return seconds_played(body_, motion_.clip, performer_); }
+  int32_t blend_out(int32_t clip) const { return frame_of(info_.ends.at(clip).blend_out); }
+  float clip_turn(int32_t clip, bool mirrored) const { return static_cast<float>(info_.turns.at(clip).angle) * (mirrored ? -1.0f : 1.0f); }
+  Vec3 on_pitch_at(const Vec3& of_body) const { return motion_.position + math::turned(of_body, motion_.facing); }
+  float to(const Vec3& place) const { return direction(motion_.position, place); }
+  bool new_touch() const { return s_.match.touch_frame > save_.touched; }
+
+  // The first frame.
+  SeenBall seen_ball(int32_t frame, float& flight) const;
+  void look(SaveSituation& s, const MoveNeighbour*& owner) const;
+  bool breaks_off_run(const SaveSituation& s) const;
+  float cut(const SaveChoice& c, bool out_of_step_1886) const;
+  void start_step();
+  void turn_with_step(const SaveChoice& c);
+  void turn_without_step();
+  void start_movement(float speed);
+  // Later ones.
+  void first_step(std::optional<int32_t>& next);
+  void movement(std::optional<int32_t>& next);
+  void steer();
+  void follow_through();
+  void after_touch(std::optional<int32_t>& next);
+  void gets_up(int32_t ending);
+  void up_with_ball(std::optional<int32_t>& next);
+  void lies(std::optional<int32_t>& next);
+  void lets_own_touch_pass();
+  void slides_on(int32_t frames);
+  Vec3 slows_to(float kmh, int32_t frames) const;   // where he comes to when he goes over to that speed in so many frames
+  void restart();                              // the movement he gets up with
+  void plays_at(float speed, int32_t frames);  // goes over to it
+  void turn_to_target(int32_t frames);
+  void plays_on(int32_t last, int32_t left);
+  struct BallOut { bool leaves = false, calm = false; };   // it leaves the pitch within half a second and nobody has to stop it; he watches it go
+  BallOut ball_runs_out() const;
+  bool ball_meets_frame(int32_t frames) const;
+  void gets_up_without_ball(int32_t ending, const BallOut& out);
+  int32_t stays_down(const Vec3& post, bool left, float& slides);
+  bool rests_at_post(const Vec3& post, bool left);
+  bool slides_backwards() const;
+  bool gives_up(bool only_away) const;         // `only_away`: only when the ball flies away from his goal
+  bool leaves_ball() const;                    // another player has played it, and his movement has no more to do
+  int32_t ending() const;                      // how the present movement ends, 0 to 5
+  std::optional<float> way_to_go() const;      // where he is sent, not back past the goal; none: nowhere
+  float out_of_goal() const { return direction({motion_.position.x, 0.0f, 0.0f}, {}); }
+  bool head_to_left() const;
+  int32_t cancel(int32_t clip, size_t n) const { return frame_of(info_.cancels.of(clip)[n].frame); }
+  void stops(std::optional<int32_t>& next);
+  void finish(std::optional<int32_t>& next);
+
+  MatchState& state_;
+  const PlayerOrder& order_;
+  const PlayerTraits& traits_;
+  const MoveSituation& s_;
+  const PlayerSetting& setting_;
+  const anim::MotionInfo& info_;
+  const Performer performer_;
+  const float rate_, size_;
+  PlayerMovement& motion_;
+  PlayerBody& body_;
+  PlayerAction& action_;
+  SaveMemory& save_;
+  BodyOrder asked_;
+};
+
+}  // namespace pes::match

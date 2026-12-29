@@ -43,11 +43,15 @@ struct PlayingClip {
   bool mirrored = false;
   bool in_step = false;         // until it plays alone it shares the stride of the clip before
   uint8_t unused = 0;           // no padding
-  float time = 0;               // seconds; of a run the phase, 0 to 1 of its stride
+  float time = 0;               // ticks, kTicks a second: the original counts in them, and rounds; of a run the phase, 0 to 1 of its stride
+  float went_on = 0;            // in the last frame, as the difference of the two rounded seconds(); not of a run
   float speed = 1.0f;
   float pace = 0;               // of a run
   Fade fade;
   BodyStep step;                // of the last frame
+
+  static constexpr float kTicks = 4800.0f;
+  float seconds() const { return time * (1.0f / kTicks); }   // not of a run
 };
 
 // The newest two clips go on. What is older only repeats its last step until the fades above it are through.
@@ -61,7 +65,8 @@ struct PlayerBody {
   std::array<LeftClip, 6> left{};  // the oldest first
   int32_t left_count = 0;
   float old_stride = 1.0f;         // seconds of the stride of `before` when `now` started
-  float spin_from = 0, spin_turn = 0;  // a turn to a fixed direction, evenly in so many frames; it replaces the turn of the clips
+  float spin_from = 0, spin_turn = 0;  // a turn to a fixed direction, evenly in so many frames; it replaces the turn of the clips,
+  int32_t spin_with_clip = false;      // or adds to it
   int32_t spin_frames = 0, spin_frame = 0;
   struct Glide {                       // BodyOrder::Glide while it goes on
     Vec3 first, middle, last, extra;   // steps; `extra` is added to each, so that he arrives
@@ -97,10 +102,10 @@ struct PlayerBody {
   int32_t step = 0;
 };
 static_assert(std::is_trivially_copyable_v<PlayerBody>);
-static_assert(sizeof(PlayingClip) == 5 * sizeof(float) + sizeof(Fade) + sizeof(BodyStep));
+static_assert(sizeof(PlayingClip) == 6 * sizeof(float) + sizeof(Fade) + sizeof(BodyStep));
 static_assert(sizeof(BodyStep) == 3 * sizeof(float) + sizeof(anim::Pose) && sizeof(anim::Pose) == (3 + 4 * anim::kBones) * sizeof(float));
 static_assert(sizeof(PlayerBody::Shown) == sizeof(anim::Pose) + sizeof(Vec3) + sizeof(float) + sizeof(int32_t));
-static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayerBody::Shown) + sizeof(PlayerBody::Arms) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 8 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + sizeof(FootLeads) + 11 * sizeof(Vec3));
+static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayerBody::Shown) + sizeof(PlayerBody::Arms) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 9 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + sizeof(FootLeads) + 11 * sizeof(Vec3));
 static_assert(sizeof(PlayerBody::Glide) == 5 * sizeof(Vec3) + 7 * sizeof(int32_t));
 
 struct Performer {
@@ -140,7 +145,7 @@ float seconds_played(const PlayerBody& body, int32_t clip, const Performer& perf
 float length_in_seconds(const PlayerBody& body, const Performer& performer);  // the present clip
 bool plays(const PlayerBody& body, int32_t clip, const Performer& performer);  // shows at all, also while it goes out; 0x1406EBEE0
 bool crossfades(const PlayerBody& body, const Performer& performer);       // the clip before still shows
-Vec3 mean_step(const PlayerBody& body, int32_t frames);                    // of his last frames, up to 10
+Vec3 mean_step(const PlayerBody& body, int32_t frames);                    // of his last frames, up to 10. 0x141EB50B0 (its argument 2 to 19 means ten frames)
 
 // Whether the part of his body that the clip's first touch is made with is at the ball: less than 22 cm from it. For tackles and slides. 0x140787C00
 bool foot_meets_ball(const PlayerMovement& motion, const FootLeads& feet, const Vec3& ball, const Performer& performer);

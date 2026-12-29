@@ -33,7 +33,7 @@ HIS = {'object': 15360, 'own': 1024, 'animation': 1024, 'abilities': 96, 'look':
 PRESS = 52
 RECORD = sum(MATCH.values()) + 2 * sum(HIS.values())
 PLAYER = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_player.raw'), 'rb').read()
-LIMITS, TACKLE, SLIDE, BLOCK = PLAYER[77104:77184], PLAYER[81120:81296], PLAYER[81088:81120], PLAYER[76864:76944]   # contact.o, tackle.o, sliding.o, block.o
+LIMITS, TACKLE, SLIDE, BLOCK, KEEPER = PLAYER[77104:77184], PLAYER[81120:81296], PLAYER[81088:81120], PLAYER[76864:76944], PLAYER[77664:77792]   # contact.o, tackle.o, sliding.o, block.o, gk.o
 DUEL = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_team.raw'), 'rb').read()[2384:2608]   # pairAnime.o
 OUT = struct.Struct('<3f6i35f2i2I3fI2i3f2i3f3i')   # as match_port's contact_follow writes it, for each of the two
 
@@ -167,7 +167,7 @@ def compare(library: str, path: str, *options: str) -> None:
     sections = PASS_SECTION, LOFT_SECTION, CROSS_SECTION, THROUGH_SECTION, SHOT_SECTION, PENALTY_SECTION, THROW_SECTION
     ball_section = bytes(first_call(os.path.join(os.environ['PES_PRIVATE'], 'me/follow/squads.bin'))[0])
     blocks = [b''.join(b''.join(f[0].values()) for f in run[:-1]), *(b''.join(b''.join(f[who].values()) for f in run) for who in (1, 2)), struct.pack('<5i', *both, own := choice.get('ball') == 'own', ('', 'own', 'fast').index(choice.get('press', '')), int(choice.get('recorded', 0))) + steps, bytes(2 * OUT.size * (len(run) - 1)),
-              ball_section, CONSTANTS, DRIBBLE, b''.join(struct.pack('<I', len(x)) + x for x in sections), GAUGE, TRAP, FEINT, GESTURES, LIMITS, TACKLE, DUEL, SLIDE, BLOCK]
+              ball_section, CONSTANTS, DRIBBLE, b''.join(struct.pack('<I', len(x)) + x for x in sections), GAUGE, TRAP, FEINT, GESTURES, LIMITS, TACKLE, DUEL, SLIDE, BLOCK, KEEPER]
     class Block(ctypes.Structure): _fields_ = [('data', ctypes.c_void_p), ('size', ctypes.c_size_t)]
     lib = ctypes.CDLL(os.path.abspath(library))
     lib.match_port_call.restype = ctypes.c_char_p

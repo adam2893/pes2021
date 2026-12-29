@@ -125,10 +125,10 @@ float Start::most_turn(float wanted) const {
   }
   if (s.penalty && c.wanted.reach == 0 && c.wanted.depth == 1) most = std::max(most, 90.0f);
   if (!has(c.flags, from_ground)) {
-    const float trunk = turn(facing_, s.way);
+    const float trunk = turn(facing_, s.body_facing);
     if (sign(wanted) == sign(trunk)) {
       if (std::fabs(trunk) > std::fabs(most)) most += std::fabs(trunk);
-    } else if (!steps_ && most > std::fabs(turn(wrapped_sum(facing_, wanted), s.way))) {
+    } else if (!steps_ && most > std::fabs(turn(wrapped_sum(facing_, wanted), s.body_facing))) {
       most = 180.0f;
     }
   }

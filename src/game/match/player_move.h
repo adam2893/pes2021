@@ -226,10 +226,10 @@ struct MoveSituation {
 
 // What the rules and the actions ask of a player's body in one frame (carried out by move_body).
 struct BodyOrder {
-  std::optional<float> clip_speed;  // the present clip goes on at this speed
+  std::optional<float> clip_speed;  // the clips that play now go on at this speed, also while they fade under a new one. 0x141AF6E40
   std::optional<ClipStart> clip;
   std::optional<float> facing;     // at once
-  struct Spin { float to = 0; int32_t frames = 0; bool long_way = false; };
+  struct Spin { float to = 0; int32_t frames = 0; bool long_way = false, with_clip = false; };   // with_clip: on top of the turn of the clips, else instead of it
   std::optional<Spin> spin;        // the body turns to this direction in so many frames
   bool ends_spin = false;
   // A way over the pitch that replaces the clips' own: to a place in so many frames, with a given first and last step (metres per frame).

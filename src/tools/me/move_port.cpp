@@ -761,16 +761,16 @@ namespace {
 // goes on is not known here.
 void body_in_play(const Memory& a, const Memory& animated, PlayerMovement& motion, PlayerBody& body, const pes::anim::AnimationData& data) {
   int32_t runs = 0, runs_too = 0, rows = 0, turn_frames = 0, turned = 0, glides = 0, glided = 0;
-  uint8_t mixes = 0;
-  float played = 0, share = 0;
+  uint8_t mixes = 0, with_clip = 0;
+  float played = 0, went_on = 0, share = 0;
   animated(400, runs), animated(404, runs_too), animated(434, mixes), a(1056, rows);
   for (int32_t row = 0, clip = 0; row < rows; ++row)
     if (const Memory at = a.at(852 + 20 * static_cast<size_t>(row)); at(0, clip), clip == motion.clip) {
-      at(8, played);
+      at(8, played), at(12, went_on);
       break;
     }
   PlayingClip& now = body.now;
-  now = {.clip = motion.clip, .mirrored = motion.mirrored, .time = played, .speed = motion.play_speed, .fade = {.age = 100}};
+  now = {.clip = motion.clip, .mirrored = motion.mirrored, .time = played * PlayingClip::kTicks, .went_on = went_on, .speed = motion.play_speed, .fade = {.age = 100}};
   if ((runs | runs_too) != 0 && mixes != 0) {
     animated(436, motion.memory.pace);
     now.pace = motion.memory.pace, now.speed = 1.0f;
@@ -791,7 +791,7 @@ void body_in_play(const Memory& a, const Memory& animated, PlayerMovement& motio
   body.stance = {seen(3), seen(6), seen(10)};
   body.trunk = motion.body_facing;
   const Memory turn = a.at(1232), way = a.at(1064);
-  turn.as<int16_t>(12, turned), turn.as<int16_t>(16, turn_frames), turn(40, body.spin_turn);
+  turn.as<int16_t>(12, turned), turn.as<int16_t>(16, turn_frames), turn.as<uint8_t>(36, with_clip), turn(40, body.spin_turn), body.spin_with_clip = with_clip;
   if (turned <= turn_frames && turn_frames > 0) {
     body.spin_frames = turn_frames, body.spin_frame = turned - 1;
     body.spin_from = motion.facing - static_cast<float>(body.spin_frame) * body.spin_turn / static_cast<float>(turn_frames);  // the original counts from where he is
@@ -898,6 +898,8 @@ PlayerTraits taken_over(MatchState& state, size_t i, const Memory& object, const
   const std::pair<size_t, uint8_t*> of_kicks[] = {{26, &kicks.finishing}, {27, &kicks.low_pass}, {28, &kicks.lofted_pass}, {29, &kicks.heading}, {33, &kicks.curl}, {38, &kicks.weak_foot},
                                                   {40, &kicks.strength}, {42, &kicks.kicking_power}, {44, &traits.jump}, {32, &traits.place_kicking}, {41, &traits.balance}, {30, &traits.ball_winning}, {31, &traits.aggression}, {21, &traits.reaction}};
   for (const auto& [at, value] : of_kicks) abilities(at, *value);
+  KeeperAbilities& saves = traits.keeping;
+  abilities(22, saves.ability_22), abilities(34, saves.ability_34), abilities(35, saves.ability_35), abilities(36, saves.sure), abilities(37, saves.quick), abilities.bit(64, 30, saves.stops_penalties);
   traits.usual_dribbling = with_ball.dribbling, traits.usual_possession = with_ball.tight_possession;   // without his form: not recorded
   abilities.as<uint8_t>(52, kicks.left_footed), abilities(64, kicks.skills), abilities.as<uint8_t>(14, traits.free_kick_style);
 
@@ -1081,9 +1083,18 @@ void run_follow(Blocks b) {
   }
 }
 
+// What the original's request says of a save.
+void save_order(const Memory& request, int32_t asked, SaveOrder& save) {
+  int32_t kind = 0;
+  save.kind = static_cast<SaveKind>(asked);
+  request(0, kind), request(60, save.meets), request.as<uint8_t>(1906, save.until), request(1897, save.close), request(1898, save.other_close), request(1900, save.penalty_free);
+  request(1902, save.more_ways), request(1903, save.plain), request(1904, save.low_parry);
+  save.penalty = kind == 72;
+}
+
 // Two players followed at once, who may run into each other: each does what the original asked of him. Blocks: the match before each frame (facts, ball, path, pitch, 22
 // players; the first frame's counts), the two of them (contact_follow.py, HIS) with one frame more, facts (who they are, their last ten steps, whether the port moves the ball, too), the results, the sections "ball.o",
-// "freemove.o", "dribble.o", those of the kicks, "pes15Test.o", "trap.o", "feint.o", "feintCommand.o", "contact.o", "tackle.o", "pairAnime.o", "sliding.o", "block.o".
+// "freemove.o", "dribble.o", those of the kicks, "pes15Test.o", "trap.o", "feint.o", "feintCommand.o", "contact.o", "tackle.o", "pairAnime.o", "sliding.o", "block.o", "gk.o".
 void run_contact_follow(Blocks b) {
   constexpr size_t kFacts = 24, kPitch = 72, kMatch = kFacts + kBallObject + kBallPath + kPitch + kPlayers * kOther;
   constexpr size_t kObject = 15360, kOwn = 1024, kAnimated = 1024, kAbilities = 96, kLook = 76, kTrunk = 28, kContact = 84, kState = 104, kLegs = 640, kRequest = 2400;
@@ -1143,7 +1154,7 @@ void run_contact_follow(Blocks b) {
   const ContactLimits limits = decode_contact_limits({b[13].data, b[13].size});
   std::array<PlayerSetting::Build, kPlayers> builds;   // of the two; the others are not known here
   for (const int32_t who : both) builds[static_cast<size_t>(who)] = build_of(traits[static_cast<size_t>(who)]);
-  const PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[9].data, b[9].size}), gestures, limits, decode_tackle_constants({b[14].data, b[14].size}), decode_slide_constants({b[16].data, b[16].size}), decode_duel_constants({b[15].data, b[15].size}), decode_dodge_constants({b[14].data, b[14].size}, {b[9].data, b[9].size}), decode_press_constants({b[9].data, b[9].size}), decode_block_constants({b[17].data, b[17].size}), builds};
+  const PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[9].data, b[9].size}), gestures, limits, decode_tackle_constants({b[14].data, b[14].size}), decode_slide_constants({b[16].data, b[16].size}), decode_duel_constants({b[15].data, b[15].size}), decode_dodge_constants({b[14].data, b[14].size}, {b[9].data, b[9].size}), decode_press_constants({b[9].data, b[9].size}), decode_block_constants({b[17].data, b[17].size}), decode_save_constants({b[18].data, b[18].size}), builds};
   AroundBall around;
   around.situation = {match.pitch.goal.line, match.pitch.half_width, 1, 1, 0};
   for (PlayerAtBall& p : around.players) p.may_touch = false;
@@ -1188,6 +1199,9 @@ void run_contact_follow(Blocks b) {
         part(b[1 + k], n, kHis, 0, kObject)(32, faced);
         if (order.trap->aim == faced) order.trap->aim = state->motion[i].facing;  // his own front, which here has gone its own way in the last digits
       }
+      if (saves(asked)) save_order(request, asked, order.save.emplace());
+      bool gives_up = false, leaves = false;
+      request(1893, gives_up), request(2148, leaves), order.leaves_save = gives_up || leaves;
       if (asked == 3 && order.action == 2) order.action = 3;
       int32_t covering = 0;  // of his team
       part(b[0], n, kMatch, 16, 8)(i < kPlayers / 2 ? 0 : 4, covering), order.covers = covering == both[k];
@@ -1217,7 +1231,7 @@ void run_contact_follow(Blocks b) {
       const PlayerAction& a = state->actions[i];
       const ContactMemory& met = state->contacts[i];
       out.put(m.position.x), out.put(m.position.z), out.put(m.facing), out.put(a.kind);
-      out.put(a.kind == 16 || a.kind == 17 ? a.stagger.step : a.kind == kTackles ? a.tackle.step : pes::match::slides(a.kind) ? a.slide.step : a.kind == kDuel ? a.duel.step : a.kind == 4 ? static_cast<int32_t>(a.dribble.step) : a.kind == 7 ? static_cast<int32_t>(a.trap.step_now) : static_cast<int32_t>(m.state)), out.put(m.clip), out.put(int32_t{m.mirrored});
+      out.put(a.kind == 16 || a.kind == 17 ? a.stagger.step : a.kind == kTackles ? a.tackle.step : pes::match::slides(a.kind) ? a.slide.step : a.kind == kDuel ? a.duel.step : saves(a.kind) ? a.save.step : a.kind == 4 ? static_cast<int32_t>(a.dribble.step) : a.kind == 7 ? static_cast<int32_t>(a.trap.step_now) : static_cast<int32_t>(m.state)), out.put(m.clip), out.put(int32_t{m.mirrored});
       out.put(met.pushed), out.put(met.other), out.put(met.depth), out.put(met.shift.x), out.put(met.shift.z), out.put(state->bodies[i].capsule.middle);
       out.put(seconds_played(state->bodies[i], m.clip, {data, traits[i].runner.body, match.rate})), out.put(m.play_speed);
       const Stance& stance = state->bodies[i].stance;

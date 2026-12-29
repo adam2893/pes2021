@@ -20,6 +20,7 @@
 #include "match/player_frame_stagger.h"
 #include "match/player_frame_block.h"
 #include "match/player_frame_dodge.h"
+#include "match/player_frame_save.h"
 #include "match/player_frame_duel.h"
 #include "match/player_frame_slide.h"
 #include "match/player_frame_tackle.h"
@@ -175,8 +176,9 @@ void begin_action(PlayerAction& action, int32_t kind, PlayerMovement& motion, Pl
   else if (kind == kTackles) action.tackle.step = 0;
   else if (slides(kind)) action.slide.step = 0;
   else if (kind == kDuel) action.duel.step = 0;
+  else if (saves(kind)) action.save.step = 0;
   else if (kind == kTraps) action.kick.facing_before = motion.facing;
-  else if (!is_open_play_kick(kind) && kind != kSkill && kind != kDodge && kind != kBlock) motion.state = MoveState::entering;
+  else if (!is_open_play_kick(kind) && kind != kSkill && kind != kDodge && kind != kBlock && !saves(kind)) motion.state = MoveState::entering;
 }
 
 // The parts of a frame that he needs in this one.
@@ -191,6 +193,7 @@ struct Parts {
     if (setting.dueling.any()) duel.emplace(state, order, traits, s, setting);
     dodge.emplace(state, order, traits, s, setting);
     if (setting.blocking.on) block.emplace(state, order, traits, s, setting);
+    if (saves(s.action) || (order.save && setting.saving.given)) save.emplace(state, order, traits, s, setting);
   }
   std::optional<KickFrame> kick;
   std::optional<TrapFrame> trap;
@@ -201,6 +204,7 @@ struct Parts {
   std::optional<DuelFrame> duel;
   std::optional<DodgeFrame> dodge;
   std::optional<BlockFrame> block;
+  std::optional<SaveFrame> save;
 };
 
 // The class of his speed when the present action ends because another one begins.
@@ -268,7 +272,12 @@ bool lets_go_for_duel(const PlayerAction& action, const PlayerMovement& motion, 
 bool take_action(PlayerAction& action, const PlayerOrder& order, PlayerMovement& motion, PlayerBody& body, const MoveSituation& s, Parts& parts) {
   int32_t asked = order.action;
   const bool off_feet = staggers_or_falls(action.kind);
-  if (action.kind == kTackles || slides(action.kind)) return false;
+  if (action.kind == kTackles || slides(action.kind) || saves(action.kind)) return false;
+  if (order.save && parts.save && parts.save->begins()) {
+    end_action(action, motion, s, parts);
+    begin_action(action, static_cast<int32_t>(order.save->kind), motion, body, s);
+    return false;
+  }
   if (order.kick) {
     const int32_t kicks = order.kick->action;
     if (parts.kick->goes_on(*order.kick)) return true;
@@ -513,6 +522,11 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
     std::optional<int32_t> next;
     if (action.slide.step == 0) parts.slide->begin();
     else out = parts.slide->play(order, next);
+    if (next) begin_action(action, *next, motion, body, s);
+  } else if (saves(action.kind)) {
+    std::optional<int32_t> next;
+    if (action.save.step == 0) parts.save->begin(next);
+    else parts.save->play(next);
     if (next) begin_action(action, *next, motion, body, s);
   } else if (is_open_play_kick(action.kind)) {
     std::optional<int32_t> next;

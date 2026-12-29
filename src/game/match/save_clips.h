@@ -28,22 +28,38 @@ struct SaveClip {
 };
 std::span<const SaveClip> save_clips();
 const SaveClip* save_clip(int32_t clip);  // its first row
+bool is_down_clip(int32_t clip);          // a movement on the ground or up from it (probable). 0x14081FEE0
 
 // What the search has found out about the save (save_choice.h). The numbers are the original's bits; the names say how the rules use them.
 enum class SaveFlag : int32_t {
-  penalty = 3,        // the order of kind 72 (name probable)
-  mirrored = 10,      // the dive goes to his left
-  on_his_way = 15,    // hardly turns
+  penalty = 3,         // the order of kind 72 (name probable)
+  moves = 4,           // faster than 8 km/h
+  special = 5,         // a hardly moving high ball early in the match, or one certain player. Meaning not established
+  quick_ball = 6,      // low, at the body and quicker than the limit of the game's constants
+  very_slow_ball = 7,  // below 20 km/h
+  opponent_near = 8,   // when he meets the ball
+  mirrored = 10,       // the dive goes to his left
+  marked = 11,         // SeenBall::marked
+  at_his_feet = 12,    // the ball has just been played, straight at him
+  on_list = 13,
+  on_his_way = 15,     // hardly turns
   sidesteps = 16,
-  runs_across = 17,   // fast to one side
-  turns_first = 18,   // to a new facing. Such a dive is never of the longest kind
+  runs_across = 17,    // fast to one side
+  turns_first = 18,    // to a new facing. Such a dive is never of the longest kind
   slow_aside = 19,
-  close = 28,         // the ball is to be taken at once
+  slanting = 20,       // the ball comes from ahead but is met between 30 and 60 degrees off his front
+  at_feet = 21,        // breaks off a run to throw himself at the ball
+  out_of_run = 22,     // breaks off a run for the save
+  parries_low = 24,    // only from the ground, SaveSituation::low_parry
+  from_ground = 25,    // he is still down after something else
+  close = 28,          // the ball is to be taken at once
+  no_time = 29,
   ball_behind = 31,
-  turns_away = 33,    // turns his back
-  looks_away = 34,    // means to go more than 60 degrees away from his front
-  faces_goal_line = 36,  // name open: his front is within 60 degrees of one of two directions that the match keeps for his side
-  slow_ball = 37,     // below 40 km/h
+  turns_away = 33,     // there is time to turn first
+  looks_away = 34,     // means to go more than 60 degrees away from his front
+  found = 35,
+  faces_own_goal = 36,
+  slow_ball = 37,      // below 40 km/h
 };
 constexpr bool has(uint64_t flags, SaveFlag f) { return flags >> static_cast<int32_t>(f) & 1; }
 

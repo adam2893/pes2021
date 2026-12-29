@@ -44,6 +44,7 @@
 #include "match/shot.h"
 #include "match/skill_order.h"
 #include "match/slide_aim.h"
+#include "match/save_choice.h"
 #include "match/save_clips.h"
 #include "match/save_step.h"
 #include "match/slide_choice.h"
@@ -1528,6 +1529,73 @@ void run_save_step(Blocks b) {
     Memory(b[1], true)(at, r);
   }
 }
+// What a keeper's situation is made of in the calls of save_check.py. The facts that point elsewhere live here.
+struct KeeperCall {
+  BallPath ball{};
+  SaveConstants constants;
+  SeenBall seen;
+  SaveSituation s{.animation = animation(), .ball = ball, .constants = constants, .seen = seen};
+};
+void next_save_situation(Packed& in, KeeperCall& call) {
+  SaveSituation& s = call.s;
+  const auto number = [&] { return in.next<int32_t>(); };
+  s.kind = static_cast<SaveKind>(number()), s.until = number(), s.close = number() != 0, s.other_close = number() != 0, s.penalty = number() != 0, s.low_parry = number() != 0;
+  s.clip = number(), s.frame = number(), s.near_ground = number() != 0, s.saving = number() != 0, s.quick = number();
+  const int32_t marks = number();
+  s.on_list = (marks & 1) != 0, s.special = (marks & 2) != 0;
+  call.seen.why_not = number(), call.seen.part = number(), call.seen.marked = number() != 0;
+  s.match_frames = number(), s.since_touch = number(), s.touch_kind = number(), s.restart = number(), s.own_touch = number() != 0;
+  for (Vec3* v : {&s.meets, &s.place, &s.step}) *v = in.next<Vec3>();
+  for (float* v : {&s.facing, &s.way, &s.head_at.y, &s.body, &s.ball_flight, &s.from_ball, &s.from_own_goal, &s.own_goal, &s.half_length, &s.goal_half, &s.rate}) *v = in.next<float>();
+  s.head_at.x = in.next<float>(), call.seen.place = in.next<Vec3>();
+  const bool rival = in.next<float>() != 0.0f;
+  s.head_at.z = in.next<float>();
+  const auto runs = in.next<Rival>();
+  if (rival) s.rival = runs;
+  call.ball.velocity = in.next<Vec3>(), s.touch_place = in.next<Vec3>();
+  for (size_t i = 0; i < 80; ++i) call.ball.points[i].position = in.next<Vec3>();
+}
+struct SaveFlagsResult { uint32_t low, high; float facing, turn; };
+void run_save_flags(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(SaveFlagsResult)) {
+    KeeperCall call;
+    call.constants = decode_save_constants({b[2].data, b[2].size});
+    next_save_situation(in, call);
+    const auto wanted = in.next<SaveClass>();
+    SaveLook look;
+    look.from_flight = in.next<float>(), look.ball_kmh = in.next<float>(), look.aside_kmh = in.next<float>(), look.place = in.next<Vec3>();
+    const auto marks = in.next<int32_t>();
+    look.runs_out = (marks & 1) != 0;
+    const uint64_t flags = save_flags(call.s, wanted, look);
+    const SaveTurn turn = save_turn(call.s, look.place, flags, (marks & 2) != 0);
+    SaveFlagsResult r{static_cast<uint32_t>(flags), static_cast<uint32_t>(flags >> 32), turn.facing, turn.turn};
+    Memory(b[1], true)(at, r);
+  }
+}
+struct SaveRulesResult { int32_t height, reach, depth, left, manner; SaveClass settled; uint32_t low, high; };
+void run_save_rules(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(SaveRulesResult)) {
+    KeeperCall call;
+    call.constants = decode_save_constants({b[2].data, b[2].size});
+    next_save_situation(in, call);
+    SaveChoice c;
+    c.wanted = in.next<SaveClass>(), c.manner = in.next<int32_t>(), c.clip = in.next<int32_t>();
+    c.flags = in.next<uint32_t>(), c.flags |= static_cast<uint64_t>(in.next<uint32_t>()) << 32;
+    const auto free_and_now = in.next<int32_t>();
+    call.s.penalty_free = (free_and_now & 1) != 0, call.s.now = free_and_now >> 1, call.s.sure = in.next<int32_t>();
+    c.from_flight = in.next<float>(), c.turn = in.next<float>();
+    for (Vec3* v : {&c.target, &c.ball_from_start, &c.ball_turned}) *v = in.next<Vec3>();
+    const auto ball = in.next<Vec3>();
+    const auto kmh = in.next<float>();
+    SaveRulesResult r{save_height(ball.y, call.s.body), save_reach(call.s.kind, std::fabs(ball.x), call.s.body, has(c.flags, SaveFlag::slow_aside), has(c.flags, SaveFlag::penalty)),
+                      save_depth(call.s.kind, ball.z, c.wanted.height, kmh, call.s.body, c.flags), save_to_left(call.s, c, ball), save_manner(call.s, c.wanted, kmh, c.flags), c.wanted, 0, 0};
+    settle_class(call.s, ball, r.settled, c.flags);
+    r.low = static_cast<uint32_t>(c.flags), r.high = static_cast<uint32_t>(c.flags >> 32);
+    Memory(b[1], true)(at, r);
+  }
+}
 PressBody next_press_body(Packed& in) {
   PressBody b;
   for (int32_t* v : {&b.action, &b.frame, &b.touch, &b.gait, &b.work, &b.pace}) *v = in.next<int32_t>();
@@ -1860,6 +1928,8 @@ const std::map<std::string, Entry> kFunctions{
     {"block", {4, run_block}},
     {"save_clip", {2, run_save_clip}},
     {"save_step", {2, run_save_step}},
+    {"save_flags", {3, run_save_flags}},
+    {"save_rules", {3, run_save_rules}},
     {"press", {4, run_press}},
     {"duel_start", {2, run_duel_start}},
     {"duel_may", {2, run_duel_may}},

@@ -5,6 +5,7 @@
 #include <initializer_list>
 
 #include "match/ball_reach.h"
+#include "match/player_move_rules.h"
 
 namespace pes::match {
 namespace {
@@ -17,12 +18,7 @@ constexpr bool among(int32_t v, std::initializer_list<int32_t> list) { return st
 float sign(float v) { return 0.0f > v ? -1.0f : 1.0f; }
 float with_sign(float v, float size) { return sign(v) * size; }
 
-// From one direction towards another, `most` degrees at most. 0x140A928C0
-float turned_towards(float from, float to, float most) {
-  const float by = turn(from, to), side = sign(by);
-  return wrapped_degrees(std::fmin(by * side, most) * side + from);
-}
-// The same on the side that `by` says, also when that is the long way round. 0x140A92AB0
+// As turned_towards, but on the side that `by` says, also when that is the long way round. 0x140A92AB0
 float turned_by(float from, float to, float by) {
   float left = turn(from, to);
   if (left * by < 0.0f) left -= sign(left) * 360.0f;

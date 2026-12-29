@@ -240,9 +240,13 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 |---|---|---|---|
 | which movement fits a place of the ball, and how far his hands then stay from it | 0x14081FF70, table 0x14348DAC0 (448 rows) | `save_clips.h`, `save_table.cpp` | 36,000, 428 different movements |
 | what he does before the dive: a step, a hop, a turn or nothing; how long and how far | 0x140745050, 0x14075E300, table 0x14348CB00 (48 rows) | `save_step.h` | 24,000, 41 different steps |
+| 37 facts about the situation that the search asks for: how the ball comes, whether he has time, an opponent near him, a run to break off | 0x14074D000, 0x140753030 | `save_flags.cpp` | 19,500, 819 different sets of facts in 1,500 |
+| where he turns to for the save, and by how much | 0x140752220, 0x140751C70 | `save_flags.cpp` | the same cases |
+| how far to the side, how high and how far ahead the ball is, in the steps of the table | 0x1407515C0, 0x140752A40, 0x140771700 and its five sisters, 0x140751000 | `save_rules.cpp` | 11,000 |
+| which side he dives to; whether he holds the ball, parries it or only touches it | 0x1407518C0 and four sisters; 0x140750B50, 0x140772350 | `save_rules.cpp` | the same cases |
 
 - The names of the six ways to save (`SaveKind`) and of some flags (`SaveFlag`) are **probable**: read from how the rules use them.
-- To come: the rules that find the flags, the reach and the turn; the search over the kinds of save; the dive itself, the hands on the ball; then his own way of moving (C4).
+- To come: the search over the kinds of save, which uses all of these; the list of where the ball is for him in each coming frame; the dive itself, the hands on the ball; then his own way of moving (C4).
 
 ## What players do most, and the order of the rest of C2
 

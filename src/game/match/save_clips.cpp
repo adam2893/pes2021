@@ -55,6 +55,12 @@ const SaveClip* save_clip(int32_t clip) {
   return row == rows.end() ? nullptr : &*row;
 }
 
+bool is_down_clip(int32_t clip) {
+  static constexpr std::array<int16_t, 18> kOthers{2987, 2993, 1738, 2013, 390, 391, 392, 393, 394, 395, 396, 397, 399, 3729, 3896, 3988, 3996, 3997};
+  if (clip >= 1966 && clip <= 2011) return clip != 1981;
+  return std::ranges::find(kOthers, clip) != kOthers.end();
+}
+
 SavePick pick_save(const SaveQuery& q) {
   SavePick pick;
   Vec3 at{q.place.x / q.body, q.place.y / q.body, q.place.z / q.body};
@@ -81,7 +87,7 @@ SavePick pick_save(const SaveQuery& q) {
       if (!has(q.flags, SaveFlag::slow_ball) && among(row.clip, {1627, 1628})) continue;
       if (q.frames <= whole_rate / 3 && among(row.clip, {3954, 3955, 3956, 3878, 3670, 4354})) continue;
     }
-    if (q.group == 34 && has(q.flags, SaveFlag::faces_goal_line) && among(row.clip, {1510, 1512, 1513})) continue;
+    if (q.group == 34 && has(q.flags, SaveFlag::faces_own_goal) && among(row.clip, {1510, 1512, 1513})) continue;
     if (row.clip == 1633 || (among(row.clip, {1658, 1632, 3878}) && at.y > hands.y)) reaches_up = true;
     const bool below_arms = q.wanted.height < 10 || row.height < 10;
     const float limit = (below_arms || row.clip == 1375) && !reaches_up ? step * 1.15f : step + step;

@@ -1,25 +1,37 @@
 #!/usr/bin/env python3
 """A goalkeeper's save against the original's functions, with made-up situations inside a frame of a match. Research tool (docs/me/slice-c.md).
 
-usage: save_check.py clips|step <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
+usage: save_check.py clips|step|flags|rules <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
 clips: which movement of a group fits the place of the ball (save_clips.h against 0x14081FF70)
 step: what he does before the dive (save_step.h against 0x14075E300)
+flags: what the rules find out about the save, and where he turns to (save_choice.h against 0x14074D000 and 0x140751C70)
+rules: how far, how high, to which side and in which manner, each rule by itself (save_choice.h against the methods 232, 288 and 344 of the six kinds, 0x1407515C0, 0x140752A40 and 0x140751000)
 """
 from __future__ import annotations
 
 import collections
 import math
+import os
 import random
 import struct
 import sys
 
+from unicorn.x86_const import UC_X86_REG_XMM1, UC_X86_REG_XMM2, UC_X86_REG_XMM3
+
 from command_check import MatchFrames, compare, into_a_frame
 from contact_check import Bodies
+from duel_check import path, three
 from match_frames import PLAYERS
 
 PICK, LAST_TOUCH, TABLE, STEP, SKILL, WORLD = 0x14081FF70, 0x140A3E190, 0x14348DAC0, 0x14075E300, 0x140751FF0, 0x1436F3DC8
+FLAGS_OF, TURN_OF, HEIGHT_OF, REACH_OF, SETTLE = 0x14074D000, 0x140751C70, 0x1407515C0, 0x140752A40, 0x140751000
+PLAYED, ABILITY, ON_LIST, NUMBER = 0x1406E6960, 0x1406E6660, 0x1406B3920, 0x1406EA7B0
 FLAGS = 3, 18, 36, 37
 HEIGHTS = 0.15, 0.335, 0.56, 0.785, 1.01, 1.235, 1.46, 1.685, 1.91, 2.135, 2.36, 2.585   # of the parts of the body
+SECTION = os.path.join(os.environ.get('PES_PRIVATE', ''), 'gameplay/constant/constant_player.raw')
+DOWN = 1970, 1975, 1978, 1979, 1980, 1985, 1996, 2004, 2009, 2013, 390, 396, 3996
+KEEPER = '<20i24f8f6f240f'   # next_save_situation of match_port.cpp
+POINTS = 80
 f32 = lambda v: struct.unpack('<f', struct.pack('<f', v))[0]
 
 
@@ -104,5 +116,162 @@ def step(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
     return compare(library, 'save_step', [frames], '<10i2I30f2i', '<i4f5i', store)
 
 
+def pick_height(r: random.Random) -> int: return r.choice((0, 0, 1, 1, r.randrange(0, 13)))
+
+
+class Keeper:
+    """A goalkeeper in front of his goal, a ball that he is to meet, and up to three opponents, written over the match of a frame."""
+
+    def __init__(self, m: MatchFrames, r: random.Random) -> None:
+        self.m, self.r, self.bodies = m, r, Bodies(m, r)
+        shared, registry = self.bodies.shared, self.bodies.registry
+        self.lists, self.ball, self.info = m.pointer(shared + 24), m.pointer(registry + 64), m.pointer(registry + 624)
+        self.log = m.call(LAST_TOUCH, m.pointer(shared + 224), 0).rax
+        self.half = struct.unpack('<f4xf', m.read(m.pointer(m.pointer(WORLD) + 0x2AA8), 12))   # half the length of the pitch, half the goal
+        self.his = m.pointer(m.pointer(PLAYERS) + 2008)
+        self.unit, self.order, self.choice, self.out = (m.synthetic(name, 512) for name in ('unit', 'order', 'choice', 'out'))
+        for at in (self.unit, self.order, self.choice, self.out): m.define(at, bytes(512), 'made up', 'made up')
+        self.squad = [m.pointer(registry + 40 * (161 + team)) for team in (0, 1)]
+        self.able, self.listed, self.number, self.frame = {}, False, 0, 0
+        m.replace(ABILITY, lambda e: m.reg('rax', self.able.get(m.reg('rdx') & 0xFF, 60))), m.replace(ON_LIST, lambda e: m.reg('rax', int(self.listed)))
+        m.replace(NUMBER, lambda e: m.reg('rax', self.number)), m.replace(PLAYED, lambda e: m.reg('rax', self.frame)), m.mu.ctl_flush_tb()
+        self.methods = {kind: table for kind, table in ((61, 0x1425E7AB8), (56, 0x1425E7DC8), (58, 0x1425E8088), (60, 0x1425E8348), (57, 0x1425E8608), (59, 0x1425E8C98))}
+
+    def table(self, at: int, p: int) -> int: return self.m.pointer(self.bodies.registry + at + 40 * p)
+
+    def make(self) -> dict:
+        r, put, pick, rate, his, order = self.r, self.bodies.put, self.r.choice, self.bodies.rate, self.his, self.order
+        around = lambda at, off: f32((at + r.uniform(-1, 1) * pick(off)) % 360)
+        way = lambda p, q: f32(math.degrees(math.atan2(q[0] - p[0], q[2] - p[2])) % 360)
+        side, long, post = pick((1, -1)), *self.half
+        goal, ahead = (-side * long, 0.0, 0.0), 90 if side > 0 else 270
+        place = three(-side * (long + pick((0.3, -0.5, -r.uniform(0, 6), -r.uniform(0, 20)))), 0, r.uniform(-1, 1) * pick((2, 4, 16)))
+        until, kind = pick((r.randrange(0, 60), r.randrange(4, 30))), pick((56, 57, 58, 58, 58, 59, 60, 61))
+        facing = around(ahead, (10, 40, 90, 180))
+        # He meets the ball there, seen from his front; before and after that it flies on.
+        x, y, z = r.uniform(-1, 1) * pick((0.25, 0.6, 1.5, 4)), pick((0.11, r.uniform(0.11, 0.6), r.uniform(0.11, 2.7))), pick((r.uniform(0.2, 1.5), r.uniform(-1, 3)))
+        seen_from = math.radians(facing)
+        meets = three(place[0] + z * math.sin(seen_from) + x * math.cos(seen_from), y, place[2] + z * math.cos(seen_from) - x * math.sin(seen_from))
+        flies, kmh = around(facing + 180, (20, 60, 180)), pick((0, r.uniform(0, 12), r.uniform(8, 45), r.uniform(30, 120), r.uniform(60, 130)))
+        points = path(r, (0.0, y, 0.0), flies, kmh, y, rate)[:POINTS]
+        while len(points) < 250: points.append(points[-1])
+        shift = [meets[i] - points[until][i] for i in (0, 2)]
+        points = [three(p[0] + shift[0], p[1], p[2] + shift[1]) for p in points]
+        velocity = three(*((b - a) * rate for a, b in zip(points[0], points[1])))
+        for n, p in enumerate(points): put(self.ball + 136 + 40 * n, '3f', *p)
+        put(self.ball + 10568, '3f', *velocity)
+        goes, fast = around(facing, (30, 180)), pick((0, 0, 3, 7, 10, 14, 20, 28)) * r.random() / 3.6 / rate
+        moves = three(math.sin(math.radians(goes)) * fast, 0, math.cos(math.radians(goes)) * fast)
+        before = three(*(a - b for a, b in zip(place, moves)))
+        moves = three(*(a - b for a, b in zip(place, before)))
+        heads = around(facing, (20, 60, 180))
+        head = three(place[0] + r.uniform(-0.6, 0.6), pick((r.uniform(0.3, 1.1), r.uniform(1.3, 1.9))), place[2] + r.uniform(-0.6, 0.6))
+        body, near_ground = f32(r.uniform(0.95, 1.15)), r.random() < 0.7
+        clip, frame = pick((*DOWN, 1845, 1894, 2233, 2013, 1931) if r.random() < 0.4 else (1845, 1894, 2233, 1366, 12)), r.randrange(0, 60)
+        index = until + 1 if until + 1 < 250 else 0
+        def seen(p, spread): return three(*(v + r.uniform(-spread, spread) for v in ((p[0] - place[0]) * math.cos(seen_from) - (p[2] - place[2]) * math.sin(seen_from), p[1], (p[0] - place[0]) * math.sin(seen_from) + (p[2] - place[2]) * math.cos(seen_from))))
+        entry = pick((0, 0, 0, 1, 2, 8, 9)), *seen(points[index], 0.01), r.randrange(0, 13), r.random() < 0.4
+        self.log_at = self.m.pointer(his + 15144)
+        put(self.log_at + 4, '3f', *seen(points[0], 0.0)), put(self.log_at + 24 * index, 'i3fiB', *entry)
+        close, other, penalty, low = r.random() < 0.12, r.random() < 0.12, r.random() < 0.15, r.random() < 0.3
+        put(self.unit, 'Q', self.methods[kind]), put(self.unit + 8, 'i', kind)
+        put(his + 8, '6f', *place, *before), put(his + 32, '3f', facing, facing, heads), put(his + 1456, '3f', *head), put(his + 1324, '3f', *head), put(his + 2784, 'H', clip), put(his + 15128, 'f', body)
+        put(his + 2761, 'B', 2), put(his + 2768, 'B', self.m.read(his + 2768, 1)[0] & ~4 | near_ground << 2)
+        self.frame, self.able[37], self.listed, self.number = frame, pick((60, 84, 85, 95)), r.random() < 0.1, 33185 if r.random() < 0.03 else 7
+        put(order, '512x'), put(order + 68, '10f', *meets, *place, *moves, facing), put(order + 108, '2h', 0, until), put(order + 112, '2B', close, other), put(order + 115, 'B', penalty), put(order + 120, 'B', low)
+        flight = way(points[1], points[2]) if r.random() < 0.9 else around(0, (180,))
+        put(his + 15152, 'f', flight)
+        own = moves[0] * math.cos(seen_from) - moves[2] * math.sin(seen_from), moves[0] * math.sin(seen_from) + moves[2] * math.cos(seen_from)
+        put(his + 15156, '3f', f32(own[0]), 0, f32(own[1]))
+        from_ball, from_goal = way(points[0], place), way(goal, place)
+        put(self.lists + 149460, 'f', from_ball), put(self.lists + (141948 if side > 0 else 142436), 'f', from_goal), put(self.lists + (142436 if side > 0 else 141948), 'f', around(0, (180,)))
+        for team, s in zip(self.squad, (side, -side)): put(team + 596, 'b', s)
+        saving = r.random() < 0.1
+        put(self.table(6600, 0) + 1, 'B', pick((56, 58, 61, 69)) if saving else pick((2, 3, 1)))
+        # opponents, the nearest first
+        others = sorted(([f32((q[0] - place[0]) ** 2 + (q[2] - place[2]) ** 2), p, q] for p, q in zip(r.sample(range(12, 22), 3), [three(meets[0] + r.uniform(-1, 1) * w, 0, meets[2] + r.uniform(-1, 1) * w) for w in (pick((1, 3)), 8, 8)])), key=lambda o: o[0])
+        rival = None
+        for n in range(11): put(self.lists + 142924 + 88 + 8 * n, 'if', 255, 0)
+        for n, (far, p, q) in enumerate(others):
+            runs, falls = three(r.uniform(-0.12, 0.12), 0, r.uniform(-0.12, 0.12)), r.random() < 0.15
+            put(self.lists + 142924 + 88 + 8 * n, 'if', p, far), put(self.lists + 141524 + 5800 + 4 * p, 'f', way(place, q)), put(self.table(6600, p) + 1, 'B', 16 if falls else 2)
+            put(self.table(40 * 0xBF, p) + 1372, '3f', *q), put(self.table(40 * 0xBF, p) + 1396, '3f', *runs)
+            if rival is None and not falls and abs((way(place, q) - facing + 180) % 360 - 180) <= 45: rival = (*q, *runs)
+        now, since, touch, restart, by_himself = r.randrange(1, 4000), pick((r.randrange(0, 12), r.randrange(0, 90))), pick((1, 5, 10)), pick((0, 0, 0, 6)), r.random() < 0.1
+        put(self.info + 4504, 'i', now), put(self.info + 4456, 'i', 0)
+        put(self.log, '4i', touch, 0 if by_himself else 1, 0 if by_himself else others[0][1] - 11, 0), put(self.log + 16, 'i', now - since), put(self.log + 28, '2i', restart, touch)
+        touched_at = tuple(int(16 * (v + r.uniform(-1, 1) * w)) / 16 for v, w in zip(place, (pick((4, 25)), 0, pick((4, 25)))))
+        put(self.log + 80, '3h', *(int(16 * v) for v in touched_at))
+        s = dict(kind=kind, until=until, clip=clip, frame=frame, close=close, other=other, penalty=penalty, low=low, near_ground=near_ground, saving=saving, facing=facing, place=place, entry=entry, flight=flight, kmh=kmh, body=body)
+        s['given'] = struct.pack(KEEPER, kind, until, close, other, penalty, low, clip, frame, near_ground, saving, self.able[37], self.listed | (self.number == 33185) << 1, entry[0], entry[4], entry[5], now, since, touch, restart, by_himself,
+                                 *meets, *place, *moves, facing, heads, head[1], body, flight, from_ball, from_goal, goal[0], long, post, self.bodies.rate, head[0], *entry[1:4],
+                                 float(rival is not None), head[2], *(rival or (0.0,) * 6), *velocity, *touched_at, *(v for p in points[:POINTS] for v in p))
+        return s
+
+
+def flags(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
+    m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
+    into_a_frame(m)
+    k, frames, seen, bits = Keeper(m, r), [], collections.Counter(), collections.Counter()
+    put, u = k.bodies.put, lambda v: struct.unpack('<I', struct.pack('<f', v))[0]
+    for _ in range(int(count)):
+        s = k.make()
+        wanted = r.randrange(0, 6), pick_height(r), r.randrange(0, 3)
+        off, kmh, aside, out = f32(abs((s['flight'] - s['facing'] + 180) % 360 - 180)), f32(s['kmh']), f32(r.uniform(-1, 1) * r.choice((3, 9, 20))), r.random() < 0.15
+        place, at_ball = s['entry'][1:4], r.random() < 0.1
+        put(k.choice, '512x'), put(k.choice, '3h', *wanted), put(k.out + 64, '3f', *place)
+        done = m.call(FLAGS_OF, k.unit, k.out, k.his, k.choice, k.order, u(off), u(kmh), out, k.out + 64, u(aside))
+        if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        found = m.read(k.out, 8)
+        put(k.choice + 20, '8s', found), put(k.choice + 48, '3f', *place)
+        done = m.call(TURN_OF, k.unit, k.his, k.order, k.choice, k.out + 32, at_ball)
+        if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        frames.append((s['given'] + struct.pack('<3i6fi', *wanted, off, kmh, aside, *place, out | at_ball << 1), found + m.read(k.out + 32, 4) + struct.pack('<I', done.xmm0 & 0xFFFFFFFF)))
+        value = struct.unpack('<Q', found)[0]
+        for b in range(40): bits[b] += value >> b & 1
+        seen[value] += 1
+    print(len(seen), 'different sets of flags; how often each:', dict((b, n) for b, n in sorted(bits.items()) if n))
+    return compare(library, 'save_flags', [frames], KEEPER + '3i6fi', '<2I2f', store, [open(SECTION, 'rb').read()[77664:77792]])   # gk.o
+
+
+def rules(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
+    m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
+    into_a_frame(m)
+    k, frames, seen = Keeper(m, r), [], collections.Counter()
+    put, u = k.bodies.put, lambda v: struct.unpack('<I', struct.pack('<f', v))[0]
+
+    def ask(function: int, *arguments: int, one: float = 0.0, two: float = 0.0, three_: float = 0.0) -> int:
+        for register, v in ((UC_X86_REG_XMM1, one), (UC_X86_REG_XMM2, two), (UC_X86_REG_XMM3, three_)): m.mu.reg_write(register, u(v))
+        done = m.call(function, k.unit, *arguments)
+        if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        return done.rax
+
+    for _ in range(int(count)):
+        s = k.make()
+        pick, kind, body = r.choice, s['kind'], s['body']
+        method = lambda at: m.pointer(k.methods[kind] + at)
+        wanted = pick((0, 0, r.randrange(0, 6))), pick_height(r), r.randrange(0, 3)
+        flags = sum(1 << f for f in (3, 8, 12, 15, 17, 18, 19, 22, 25, 28, 29, 33) if r.random() < (0.3 if f in (3, 25, 33) else 0.12))
+        manner, clip, free, now, k.able[36] = pick((0, 1, 5, 5, 3)), pick((4389, 1630, 1603, 1938, 1500)), r.random() < 0.3, pick((0, 0, 0, 7)), pick((40, r.randrange(40, 100), 99))
+        side = lambda: three(r.uniform(-1, 1) * pick((0.005, 0.5, 1.5, 4)), pick((r.uniform(0, 0.6), r.uniform(0, 3.4))), r.uniform(-1.2, 1) * pick((0.5, 2.5)))
+        start, turned, ball = side(), side(), side()
+        target = three(s['place'][0] + r.uniform(-3, 3), 0, s['place'][2] + r.uniform(-3, 3))
+        flight, turn, kmh = f32(r.uniform(-180, 180)), f32(r.uniform(-1, 1) * pick((0, 40, 180))), f32(pick((r.uniform(0, 30), r.uniform(0, 130))))
+        put(k.order + 108, 'h', now), put(k.order + 116, 'B', free)
+        put(k.choice, '512x'), put(k.choice, '3h', *wanted), put(k.choice + 16, 'f', flight), put(k.choice + 20, 'Q', flags), put(k.choice + 36, '3f', *target)
+        put(k.choice + 48, '6f', *start, *turned), put(k.choice + 84, 'i', manner), put(k.choice + 140, 'fi', turn, clip), put(k.out + 32, '3f', *ball), put(k.out + 48, 'Q', flags)
+        at_class, at_ball, at_flags = k.out, k.out + 32, k.out + 48
+        found = [ask(HEIGHT_OF, k.his, two=ball[1]) & 0xFFFF, ask(REACH_OF, 0, 0, flags >> 19 & 1, flags >> 3 & 1, one=abs(ball[0]), two=body) & 0xFFFF,
+                 ask(method(288), 0, wanted[1], 0, u(body), at_flags, one=ball[2], three_=kmh) & 0xFFFF, ask(method(232), k.his, k.order, k.choice, 0, at_ball) & 0xFF,
+                 ask(method(344), k.his, k.bodies.shared, kind, k.choice, u(kmh), now, at_flags, s['until']) & 0xFFFFFFFF]
+        put(at_class, '3h', *wanted)
+        ask(SETTLE, at_class, k.his, k.order, at_flags, at_ball)
+        frames.append((s['given'] + struct.pack('<5i2I2i15f', *wanted, manner, clip, flags & 0xFFFFFFFF, flags >> 32, free | now << 1, k.able[36], flight, turn, *target, *start, *turned, *ball, kmh),
+                       struct.pack('<8i', *found, *struct.unpack('<3h', m.read(at_class, 6))) + m.read(at_flags, 8)))
+        seen[kind, found[4]] += 1
+    print('manners by kind:', dict(sorted(seen.items())))
+    return compare(library, 'save_rules', [frames], KEEPER + '5i2I2i15f', '<8i2I', store, [open(SECTION, 'rb').read()[77664:77792]])
+
+
 if __name__ == '__main__':
-    sys.exit({'clips': clips, 'step': step}[sys.argv[1]](*sys.argv[2:]))
+    sys.exit({'clips': clips, 'step': step, 'flags': flags, 'rules': rules}[sys.argv[1]](*sys.argv[2:]))

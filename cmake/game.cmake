@@ -114,6 +114,7 @@ add_library(pes_game STATIC
   src/game/ml/career_values.cpp
   src/game/ml/career_view.cpp
   src/game/ml/career_view_schedule.cpp
+  src/game/ml/player_card.cpp
   src/game/ml/competition_view.cpp
   src/game/ml/club_rank_day.cpp
   src/game/ml/coaches.cpp
@@ -213,6 +214,6 @@ target_include_directories(pes_game PUBLIC src/game src/engine)
 target_link_libraries(pes_game PUBLIC ZLIB::ZLIB)  # the save files (ml/save_slots.cpp)
 
 # The original's screens: the interface's drawing (pes_engine) joined to what a menu means (pes_game). No renderer, no window.
-add_library(pes_screens STATIC src/screens/career_menu_view.cpp src/screens/dialog_view.cpp src/screens/emblems.cpp src/screens/mail_view.cpp src/screens/main_menu_view.cpp src/screens/save_list_view.cpp src/screens/schedule_view.cpp src/screens/competition_lists.cpp src/screens/competition_pages.cpp)
+add_library(pes_screens STATIC src/screens/career_menu_view.cpp src/screens/dialog_view.cpp src/screens/emblems.cpp src/screens/mail_view.cpp src/screens/main_menu_view.cpp src/screens/save_list_view.cpp src/screens/schedule_view.cpp src/screens/competition_lists.cpp src/screens/competition_pages.cpp src/screens/player_list_view.cpp src/screens/player_panel_view.cpp src/screens/sort_dialog_view.cpp)
 target_include_directories(pes_screens PUBLIC src)
 target_link_libraries(pes_screens PUBLIC pes_game pes_engine)

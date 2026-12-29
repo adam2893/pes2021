@@ -8,8 +8,8 @@
 //     mail (the mailbox on the first day), schedule, schedule_match (the season by day, on 1 August and on the first match day), fixtures (that round before it is played)
 //     categories, competitions (the lists of competitions), competitions_question, competitions_league (the second with its question),
 //     results (a round's matches), table, table_before (the league's table after the round and before it)
-//   ui_screen walk <saves folder> <keys> [same options]: the menu program itself, operated by keys (up, down, left, right, take, back, y, turn, separated by commas,
-//     one a second from the second one on); the picture is of --frame pictures after the last key
+//   ui_screen walk <saves folder> <keys> [same options]: the menu program itself, operated by keys (up, down, left, right, take, back, y, x, turn, trigger, separated by commas,
+//     one a second from the second one on); the picture is of --frame pictures after the last key; =<file> among the keys writes the draws of that moment
 //   ui_screen movie <package path[,path...]> <movie> [same options] [--play path=label ...]
 //     --tree: the parts of the layout with their classes, settings and labels (length: label@frame)
 // $PES_DATA = the game's Data folder. The .jsonl has one draw per line in the form of the captures' files, for
@@ -283,16 +283,21 @@ DrawList competitions_page(Library& lib, const std::string& what, uint32_t frame
   return made;
 }
 
+void write_draws(std::ofstream& f, const DrawList& list, size_t layer);
+
 DrawList walk(const char* data, const std::string& saves, const std::string& keys, uint32_t frame) {
   pes::platform::MenuApp app({data, saves, "use", {}, 1});
   uint32_t now = 60;
   std::stringstream all(keys);
   for (std::string k; std::getline(all, k, ','); now += 60) {
+    if (k[0] == '=') { std::ofstream out(k.substr(1)); write_draws(out, app.draw(now - 60 + frame), 0); now -= 60; continue; }
     pes::platform::MenuInput in;
     if (k == "take") in.confirm = true;
     else if (k == "back") in.back = true;
     else if (k == "y") in.y = true;
     else if (k == "turn") in.turn = 1;
+    else if (k == "trigger") in.trigger = 1;
+    else if (k == "x") in.x = true;
     else in.step = Step{k == "up" ? Direction::up : k == "down" ? Direction::down : k == "left" ? Direction::left : k == "right" ? Direction::right : throw std::runtime_error("no such key: " + k), true};
     if (!app.act(in, now)) throw std::runtime_error("the program has ended at: " + k);
   }

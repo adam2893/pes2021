@@ -15,6 +15,7 @@
 #include "ml/career_view.h"
 #include "ml/competition_view.h"
 #include "ml/match_exchange.h"
+#include "ml/player_card.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 
@@ -49,6 +50,31 @@ int main() {
     const view::TeamView club = view::team_view(w, w.manager_club);
     expect(club.managed && !club.national && !club.squad.empty() && view::team_with_id(w, club.id) == w.manager_club, at + "club");
     expect(view::squad_view(w, t.development, w.manager_club).size() == club.squad.size(), at + "squad");
+
+    // The cards of the squad: every player once, the eleven first, every value in its range; every order holds, both ways, and equal players follow by rating.
+    const auto cards = view::squad_cards(w, t, w.manager_club);
+    expect(cards.size() == club.squad.size() && !cards.empty(), at + "cards");
+    for (size_t i = 0; i < std::min<size_t>(11, cards.size()); ++i)
+      expect(cards[i].player.player == w.team_of(w.manager_club)->roster[w.team_of(w.manager_club)->slots[i]], at + "the eleven come first");
+    for (const auto& c : cards) {
+      const auto within = [](const auto& values, int least, int most) { return std::all_of(values.begin(), values.end(), [&](int v) { return v >= least && v <= most; }); };
+      expect(within(c.positions, 0, 2) && within(c.mastery, 0, view::kMostProgress) && within(c.progress, 0, view::kMostProgress) && within(c.personality, -100, 100) &&
+                 within(view::ability_graph(t.development, c.player), 0, 100) && c.impact >= 0 && c.impact <= view::kMostImpact && c.role_level >= 0 && c.role_level <= 3 &&
+                 c.positions[size_t(c.player.position)] == 2 && c.playing_style && c.role,
+             at + "card of player " + std::to_string(c.player.player));
+    }
+    const auto name = [&](uint32_t p) { return std::to_string(p % 7); };
+    for (const bool up : {false, true}) {
+      auto list = cards;
+      view::sort_squad(list, view::SquadOrder::position, up, name);
+      for (size_t i = 1; i < list.size(); ++i) {
+        const auto &a = list[i - 1].player, &b = list[i].player;
+        expect(a.position != b.position ? (a.position < b.position) == up : a.rating != b.rating ? a.rating > b.rating : a.player < b.player, at + "order by position");
+      }
+      view::sort_squad(list, view::SquadOrder::name, up, name);
+      for (size_t i = 1; i < list.size(); ++i) expect(up ? name(list[i - 1].player.player) <= name(list[i].player.player) : name(list[i - 1].player.player) >= name(list[i].player.player), at + "order by name");
+      expect(list.size() == cards.size(), at + "nobody is lost");
+    }
 
     // Competitions: each stands once in a category, has clubs of this career, and the table of the manager's league is found through its page.
     std::set<std::pair<int, bool>> listed;

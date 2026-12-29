@@ -65,8 +65,8 @@ See `docs/session-handoff.md` for the current step. Counted on 29 December 2026:
 | 4 | Schedule and the round of a match | working; some coming cup days empty (UI-P13) | 3 captures |
 | 5 | Competitions | working: categories, competitions, teams, the question; of its entries only "Rankings" opens a page (UI-P15) | 4 captures |
 | 6 | Table | working after a match and from the competitions; groups not built (UI-P12) | 2 captures |
-| 7 | Squad | not begun | |
-| 8 | Player | not begun | |
+| 7 | Squad | working: seven lists, sort dialog, player's menu, comparison; "Add to Listed Players" missing (UI-P16) | 5 captures |
+| 8 | Player | partly: six of nine pages work; both tactic pages and the development sheet are placeholders (UI-P16) | 11 captures |
 | 9 | Going on, match day, result | working, deadline day too; scenes as plain questions (PH-7), staff's report as a dialog (PH-8) | question and results page: 2 captures |
 | 10 | Save | working | 2 captures |
 

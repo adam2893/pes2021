@@ -15,6 +15,7 @@ namespace pes::screens {
 
 // The head of such a page: the competition's emblem (its number) and a name, instead of the game's own.
 ui::Scene competition_header(ui::Library& lib, uint32_t competition, std::string name);
+ui::Scene team_header(ui::Library& lib, uint32_t team, std::string name);
 
 class ResultsView {
  public:

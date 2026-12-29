@@ -33,6 +33,7 @@ struct Colour { uint8_t r = 0, g = 0, b = 0, a = 255; };
 Colour palette(int id);                       // the original's list of interface colours; white if out of range
 int font_colour_id(int layout_value);         // FontColor of a layout -> palette id
 constexpr int kFocusedText = 74;              // palette id of the text of a focused choice
+constexpr int kDialogTitle = 33;              // of a dialog's title: black in every capture; the layouts' own number gives this one or, by the colour theme, another
 
 // The box of a letter: its picture and the margin on both sides. With the wide margin the width is even (seen on every
 // such letter of the captures; the code that rounds has not been read).

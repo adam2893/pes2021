@@ -71,10 +71,10 @@ Scene moving_background(Library& lib) {
 
 Scene header(Library& lib) { return Scene(lib, "cmnHeader"); }   // shown by itself, without a club's badge
 
-constexpr float kHeadWidth = 1421.92f;
+constexpr float kHeadWidth = 1421.92f, kTitle = 1374.21f;   // the layout's own headline and its title
 
 void headline(Scene& s, const std::string& part, std::string title, float width, bool centred) {
-  constexpr float kWidth = kHeadWidth, kTitle = 1374.21f, kBeside = 48.58f;   // beside the title: 24 on each side, and the window is 0.58 less than its plate
+  constexpr float kWidth = kHeadWidth, kBeside = 48.58f;   // beside the title: 24 on each side, and the window is 0.58 less than its plate
   s.part(part + "/plate").widen = width / kWidth;
   Part& t = s.part(part + "/title");
   t.text = std::move(title);
@@ -82,22 +82,28 @@ void headline(Scene& s, const std::string& part, std::string title, float width,
   if (centred) t.align = 1;
 }
 
-void page_switch(Scene& s, const std::string& part, float width, size_t page, size_t pages) {
+void page_switch(Scene& s, const std::string& part, float width, size_t page, size_t pages, bool triggers) {
   const std::string lr = part + "/lr";
+  // With a switch the title is 186 narrower (cmnHeadline.refresh, its lrMargin and lrWidth; measured, "Skills/Playing Styles"); one in the middle keeps as much free on its other side.
+  constexpr float kRoom = 186;
+  Part& title = s.part(part + "/title");
+  const bool centred = title.align == 1;
+  title.widen -= (centred ? 2 : 1) * kRoom / kTitle;
+  if (centred) title.move.first = kRoom;
   s.part(lr).movie = "cmnLRSwitch";
   s.part(lr).move.first = width - std::round(kHeadWidth);
-  s.part(lr + "/main/LR_left").text = "\xEE\x83\x98";    // the letters that are pictures of the two buttons (texts 0x67008F and 0x670090)
-  s.part(lr + "/main/LR_right").text = "\xEE\x83\x99";
+  s.part(lr + "/main/LR_left").text = triggers ? "\xEE\x83\x9A" : "\xEE\x83\x98";    // the letters that are pictures of the buttons (texts 0x67008F to 0x670092)
+  s.part(lr + "/main/LR_right").text = triggers ? "\xEE\x83\x9B" : "\xEE\x83\x99";
   s.part(lr + "/main/page_current").text = std::to_string(page);
   s.part(lr + "/main/slash").text = "/";
   s.part(lr + "/main/page_all").text = std::to_string(pages);
 }
 
-void choice_plates(Scene& s, const std::string& page, int count, int columns, const std::string& choice) {
+void choice_plates(Scene& s, const std::string& page, int count, int columns, const std::string& choice, size_t first) {
   for (int i = 0; i < count; ++i)
     for (int k = 0; k < 9; ++k)
       s.part(page + "/" + choice + std::to_string(i) + "/plate/plate_slice_/plate_slice_" + std::to_string(k)).label =
-          (i / columns + i % columns) % 2 ? "color_1" : "color_0";
+          (first + size_t(i / columns + i % columns)) % 2 ? "color_1" : "color_0";
 }
 
 void focus_choice(Scene& s, const std::string& choice, const std::vector<std::string>& texts, uint32_t since) {

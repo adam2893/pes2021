@@ -14,6 +14,7 @@
 #include "round_pages.h"
 #include "save_pages.h"
 #include "schedule_page.h"
+#include "squad_page.h"
 
 namespace pes::platform {
 namespace {
@@ -92,6 +93,7 @@ class CareerPage : public Page {
         pages_.ask({"", pages_.text(kSkipQuestion), {{pages_.text(kReturn)}, {pages_.text(kSkipMatch)}}}, [this](size_t answer, uint32_t then) { if (answer == 1) go_on(then); }, 0, now);
         return;
       case CareerEntry::schedule: open_schedule(pages_, s_, contents_); return;
+      case CareerEntry::squad_list: open_squad_list(pages_, s_, contents_, now); return;
       case CareerEntry::competition_info: open_competitions(pages_, s_, contents_, now); return;
       case CareerEntry::save: open_save_page(pages_, s_, now); return;
       default: break;

@@ -26,11 +26,12 @@ Scene header(Library& lib);
 // The head of a window, `width` stage pixels wide: its layout is 1422 wide and only the plate and the title's room follow the window.
 void headline(Scene& s, const std::string& part, std::string title, float width, bool centred = false);
 
-// At the right end of such a head: the buttons that turn the pages, and which of them this is (from 1).
-void page_switch(Scene& s, const std::string& part, float width, size_t page, size_t pages);
+// At the right end of such a head: the buttons that turn the pages, and which of them this is (from 1). triggers: the lower pair of
+// shoulder buttons turns them.
+void page_switch(Scene& s, const std::string& part, float width, size_t page, size_t pages, bool triggers = false);
 
 // Neighbouring choices of a page have two slightly different plates, like a chess board. `choice`: how the layout calls them, before their number.
-void choice_plates(Scene& s, const std::string& page, int count, int columns, const std::string& choice = "choice_");
+void choice_plates(Scene& s, const std::string& page, int count, int columns, const std::string& choice = "choice_", size_t first = 0);
 
 // The focus on a choice: its plate glows and its texts turn green.
 void focus_choice(Scene& s, const std::string& choice, const std::vector<std::string>& texts, uint32_t since = 0);

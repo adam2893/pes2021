@@ -34,11 +34,6 @@ constexpr int32_t kFeeCeiling = 99999900;  // 0x5F5E09C, unsigned compare (cmova
 uint32_t add_days(uint32_t d, int n) { return date_from_day_number(day_number(d) + n); }
 uint64_t ref_of(const World& w, uint32_t idx) { return uint64_t(idx) | uint64_t(w.players[idx].id30) << 32; }
 
-// UserClub_SquadHoldsPlayer(ref, 0, 0): the manager's club (kind 3) squad holds the player.
-bool squad_holds(const World& w, uint32_t p) {
-  const Team* u = detail::manager_team(w);
-  return u && std::find(u->roster.begin(), u->roster.end(), p) != u->roster.end();
-}
 // UserClubTracker_OfferTableFind (0x140F02600) for a valid ref: the first entry with that ref.
 const OfferEntry* find_offer(const UserDeals& d, uint64_t ref) {
   for (const OfferEntry& e : d.offers)
@@ -167,7 +162,7 @@ int offer_value_bonus(const World& w, const MlTables& t, uint32_t player, uint32
     b = 35 - int(float(int(imp)) * 15.0f);
   }
   int s = 50;
-  if (squad_holds(w, player) && !on_loan(pl)) {
+  if (detail::squad_holds(w, player) && !on_loan(pl)) {
     if (const int* meter = w.squad_meter.find(player)) {
       s = *meter;
     } else if (const Team* u = detail::manager_team(w)) {
@@ -185,7 +180,7 @@ int32_t offer_value(const World& w, const MlTables& t, uint32_t player, uint32_t
   const int d = offer_value_bonus(w, t, player, team);
   const float f = float(d) / 100.0f + 1.0f;
   float m = 1.0f;
-  if (float(d) > 0.0f && !squad_holds(w, player)) {
+  if (float(d) > 0.0f && !detail::squad_holds(w, player)) {
     const Player& pl = w.players[player];
     const float A = float(int(pl.w13c >> 18 & 0x7F)) * 0.001f - 1.0f;
     const float B = float(int(uint8_t(w.dev[player].f[0x30]))) * 0.5f - 2.0f;
@@ -204,7 +199,7 @@ int32_t offer_wage(const World& w, const DevelopmentTables& t, uint32_t player, 
 
 std::optional<int32_t> offer_fee_cap(const World& w, const MlTables& t, uint32_t player, uint32_t team) {
   const Player& pl = w.players[player];
-  if (squad_holds(w, player) && !on_loan(pl)) {
+  if (detail::squad_holds(w, player) && !on_loan(pl)) {
     // The tracker entry's PlayerContract: its offer value (payload +0x10); no live entry -> the value branch, skipping the five-entry
     // table (A7 I2a-0). Entries unknown (a World loaded from a dump): not decidable (nullopt; the callers report it).
     if (!w.deals.entries_known) return std::nullopt;
@@ -278,7 +273,7 @@ bool set_team_fees(const World& w, const MlTables& t, Contract& tc, int32_t gros
 // Whom the exchange list (0x140C7AFD0, kind 11) turns down: retiring, no renewal wanted, in an offer of the last two rounds as an exchange player, moving,
 // in talks with another club, or with a contract about to run out or in dispute.
 const char* exchange_refused(const World& w, const scout::DayCalendar& cal, uint32_t player, std::vector<std::string>& issues) {
-  if (!squad_holds(w, player) || on_loan(w.players[player])) return "offer: the exchange player is not a player of the user club";
+  if (!detail::squad_holds(w, player) || on_loan(w.players[player])) return "offer: the exchange player is not a player of the user club";
   const Player& p = w.players[player];
   if (const uint32_t state = p.w13c & 0xF; state >= 2 && state <= 4) return "offer: an exchange player with a signed contract or about to leave (states 2 to 4) is not covered";
   const auto entry = w.deals.entry_state.find(player);
@@ -408,7 +403,7 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
   for (const Contract& c : draft) {
     if (c.kind == kContractTeam) { list = c.buyer == team0 ? 0 : 1; break; }
     if (c.buyer != team0) { if (c.buyer == kNoTeam) { list = 1; break; } continue; }
-    if (squad_holds(w, p)) return refuse(R::Unsupported, "offer: a tracker entry exists for the player (list 2 from a transfer command, not read)");
+    if (detail::squad_holds(w, p)) return refuse(R::Unsupported, "offer: a tracker entry exists for the player (list 2 from a transfer command, not read)");
     if (scout::transfer_fee_waived(w, cal, p, today, rep.issues)) { list = 0; break; }
   }
   rep.list = list;

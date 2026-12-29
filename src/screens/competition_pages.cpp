@@ -36,6 +36,14 @@ ui::Scene competition_header(ui::Library& lib, uint32_t competition, std::string
   return s;
 }
 
+ui::Scene team_header(ui::Library& lib, uint32_t team, std::string name) {
+  ui::Scene s(lib, "cmnHeader");
+  for (const char* p : {"main", "main/info"}) s.part(p).label = "headerSwitch_emblemTeam";
+  s.part("main/info/emblem").file = team_emblem(lib, team, kHeaderEmblem);
+  s.part("main/info/text").text = std::move(name);
+  return s;
+}
+
 ResultsView::ResultsView(ui::Library& lib, std::string title, const std::vector<Match>& matches, std::optional<Turned> turned) : scene_(with(lib, "matchList"), "matchList") {
   const size_t n = std::min(matches.size(), kMost);
   ui::headline(scene_, "main/window/headline", std::move(title), kWidth, true);

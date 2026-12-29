@@ -70,7 +70,10 @@ CareerNames::CareerNames(const pes::vfs::Vfs& vfs, const std::string& language) 
   const auto file = [&](const char* name) { return vfs.read(std::string("common/etc/pesdb/") + name); };
   {
     const auto b = file("Player.bin");
-    for (auto& p : pes::pesdb::parse_players(b.data(), b.size())) players_.emplace(p.id, std::move(p.names[2].empty() ? p.names[0] : p.names[2]));
+    for (auto& p : pes::pesdb::parse_players(b.data(), b.size())) {
+      listed_players_.emplace(p.id, std::move(p.names[3]));
+      players_.emplace(p.id, std::move(p.names[2].empty() ? p.names[0] : p.names[2]));
+    }
   }
   {
     const auto b = file("Team.bin");
@@ -111,6 +114,11 @@ std::string CareerNames::player_by_id(uint32_t id) const {
 
 std::string CareerNames::player(const pes::ml::World& w, uint32_t index) const {
   return index < w.players.size() ? player_by_id(w.players[index].id30) : "-";
+}
+
+std::string CareerNames::listed_player(const pes::ml::World& w, uint32_t index) const {
+  const auto it = index < w.players.size() ? listed_players_.find(w.players[index].id30) : listed_players_.end();
+  return it == listed_players_.end() || it->second.empty() ? player(w, index) : it->second;
 }
 
 std::string CareerNames::team(uint32_t handle) const {

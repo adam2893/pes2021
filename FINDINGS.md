@@ -10469,3 +10469,38 @@ emblems have another grey than ours, which their shader does not read (known). A
 **Not there.** The question asks one more test before it offers tables of scorers (0x1414CFE10 with 0x1414CFE40). The second was not read, so we do not know which competitions have no such table; register UI-P15 has the other limits.
 
 **Cross-platform coverage.** Windows only: the pages, their tables and the captures are from there and were clear. `ps4ref` was not needed for a pairing; no PS4 mapping was tried.
+
+## 2026-12-29: the squad list and the player's pages (stage UI-3, Tracks B and C)
+
+**What it is.** "Squad List" of the career's menu through the original's screens: the club's players with one of seven values, beside them the player with the focus on nine pages, the sort dialog, the player's menu and the comparison of two players.
+`ml/player_card.h` holds the values and the orders, `src/screens/player_list_view`, `player_panel_view` and `sort_dialog_view` draw, `src/platform/player_screens` and `squad_page` join them. It only reads the career.
+
+**The list (0x140AC4E90, 0x140ACABF0, 0x140C7CB00; read in part).** The players stand by the places of the club's line-up, not by the squad's record: all 14 captured rows agree with that and not with the other. The shade of a row goes with the player, not with the place on the
+screen. The columns: rating (0x140AC9150), market value (0x140AC8380), salary (0x140AC9470, "-" in contract states 2 and 4), release fee (0x140AC7EB0), contract end (0x140AC7FF0: "-", a date, or "The final season" below 365 days), absence (0x140AC9280 with
+0x14150F630: days below 7, whole weeks below 31, else months of 31 days, rounded; injuries only) and affection (0x140AC8280 with 0x14156BEF0: ten blocks). `probable`; all values of the 14 captured rows are equal but those that each new career draws.
+
+**Order (0x140CCE740; read; the order by position is equal to 19 captured rows).** Eight kinds, two directions, sixteen comparators (0x140EA48B0, 0x140EA4930, 0x141564B50, 0x140EA49B0, 0x140EA4230, 0x140EA42B0, 0x140EA3FF0, 0x140EA40B0, 0x140EA3E10, 0x140EA3F00,
+0x140EA4170, 0x140EA41D0, 0x140F34570, 0x140F346A0, and for the rating 0x140EA4330, 0x141564A80). **Equal players follow each other by rating, the best first, in both directions**, then by record number; names are compared byte by byte (0x1414C0280). A contract that is agreed but
+waits for its day counts with its new end (0x140EE1E50, until now a guess). Callers: 0x140C7E7B0, 0x140CCE5D0.
+
+**The player's pages (0x140C72660, 0x140CCB180).**
+
+- Abilities (0x140CCA6A0, 0x140CCBA10): 17 and 12 in the order of the ability table, then age, height, weight, stronger leg. The four that count from 0 (use and accuracy of the weaker foot, condition, resistance to injuries) are **written one higher, and the colour is chosen by
+  the written number** (0x140E5B050, 0x140E5B060, limits 0x1434C3320). The bar is the training towards the next point.
+- Two players (0x140CCAA00, 0x140CCB8C0, 0x140CCB2F0): the player with the focus stands at the right; the arrow says whether that player is higher or lower; the leg has none.
+- Skills (0x140CC9A60, 0x1414C0260, 0x140EA67F0, 0x140EA6790): in the order of table 0x142979100, not of the record's fields; dashes up to ten, then seven styles.
+- Player Info: the graph (0x141513120, 0x141513640, 0x14297FAD0), three things a player inspires (0x141513A50), foot (0x140EA33F0), the pitch (0x140EA3320), style (0x1427D3500).
+- Team role (0x140DD8BF0, 0x14153AD60, 0x141539FF0, 0x142985C10) and mastery of the positions (0x140DD94F0, 0x141508D40, colours 0x142795DA0).
+
+**Layout scripts ported as they are.** `cmnSlider` (blocks of whole pixels, the rest carried on in single precision; the ends stand 3 pixels out of the part), `cmnHeadline.refresh` (a title ends before the page switch: "Skills/Playing Styles" is narrowed for that), the graph, the scale and the impact
+bar. A text that the program never sets is the one its layout names. A script's `ColorTransform.color` adds the colour where the layout's own factor multiplies.
+
+**Two mistakes of ours that the captures showed.** Skills stood in the order of the record; the colour of the four small abilities was chosen by the stored number.
+
+**Checked with captures.** 16 states of the original, reached in our program by its buttons in a new career (`squad_list_golden`): every part of ours has its partner within 0.05 pixel, except the invisible blank of one button's name (2 pixels wide of it) and what is drawn at random for a new career: experience of the
+abilities, the release fee of one player and the contract end of another (the rule of 2026-11-26, `contract_years`). `menu_career_test` opens the list during the weeks it plays: the career stays equal, byte for byte, to the typed one.
+
+**Not there (register UI-P16).** The pages "Offensive Tactic" and "Defensive Tactic" (0x140CC8D50, 0x140CC93A0) show how used a player is to the club's tactics, which the career does not keep. "Development Sheet" (0x140CCC5D0, 0x1415336B0) needs a forecast that is not ported. Both kinds show their frame, title and
+number, and the program says that they are missing. The dialog "Team Role Effect" (0x140DDA830, 0x14153A3E0, 0x1415377A0) and "Add to Listed Players" are missing too, and so is the 3D player at the right. The marker for the influence on the day a player joined (0x141589420) and the affection of players on loan are not kept by the career.
+
+**Cross-platform coverage.** Windows only: the captures, the layouts' scripts and the comparators are from there and were clear. No PS4 mapping was tried.

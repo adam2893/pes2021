@@ -11,7 +11,6 @@ namespace {
 
 const std::string kPage = "main/window/pageGroup", kLines = kPage + "/switch_text/text_str", kAnswers = kPage + "/switch_dialog";
 constexpr size_t kMostLines = 8, kMostAnswers = 13;
-constexpr int kTitleColour = 33;          // black in both captures; the layout's own number gives this one or, by the colour theme, another
 constexpr float kCannotBeTaken = 0.4f;   // strength of such an answer, as in the menus
 // The script's numbers.
 constexpr float kMargin = 54, kLinePitch = 45, kTextToAnswers = 18, kWideAnswer = 87, kTitle = 87, kAnswerPitch = 51, kAnswerGap = 9;
@@ -63,7 +62,7 @@ DialogView::DialogView(ui::Library& lib, Question question, uint32_t now)
   scene_.part(kPage + "/headline").visible = below;
   if (below) {
     put(kPage + "/headline/btnV_headline", q_.title);
-    scene_.part(kPage + "/headline/btnV_headline").text_colour = kTitleColour;
+    scene_.part(kPage + "/headline/btnV_headline").text_colour = ui::kDialogTitle;
   }
   const std::string wide = kAnswers + "/p_btnH", narrow = kAnswers + "/p_btnV", how_many = "btnH_" + std::to_string(q_.answers.size());
   play(kAnswers, q_.answers.empty() ? "dialog_text" : below ? "dialog_btnV" : "dialog_btnH");

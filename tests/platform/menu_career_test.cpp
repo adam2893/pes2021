@@ -24,7 +24,7 @@ using pes::ui::Direction;
 namespace {
 
 constexpr size_t kCareer = 2;   // pages: the main menu and the career's over it
-enum class Key { down, right, left, take, back, messages };
+enum class Key { down, right, left, take, back, messages, sort, list, page };
 
 struct Player {
   MenuApp app;
@@ -38,6 +38,9 @@ struct Player {
       if (k == Key::take) in.confirm = true;
       else if (k == Key::back) in.back = true;
       else if (k == Key::messages) in.y = true;
+      else if (k == Key::sort) in.x = true;
+      else if (k == Key::list) in.trigger = 1;
+      else if (k == Key::page) in.turn = 1;
       else in.step = pes::ui::Step{k == Key::down ? Direction::down : k == Key::right ? Direction::right : Direction::left, true};
       if (!app.act(in, now)) throw std::runtime_error("the program has ended");
       now += 60;
@@ -100,6 +103,24 @@ struct Player {
     ++competitions;
   }
   int competitions = 0;
+
+  // Squad List: all its lists and all pages of a player, put in another order, two players compared, and back to the career's page.
+  void look_at_squad() {
+    press({Key::right, Key::right, Key::take, Key::down, Key::take});
+    if (app.depth() != kCareer + 1) throw std::runtime_error("the squad list was not opened");
+    for (int n = 0; n < 9; ++n) press({Key::list, Key::page, Key::down});
+    press({Key::sort, Key::right, Key::down, Key::right, Key::down, Key::take});   // by rating, the lowest first
+    if (app.depth() != kCareer + 1) throw std::runtime_error("the squad was not sorted");
+    press({Key::take});
+    if (app.depth() != kCareer + 2) throw std::runtime_error("the player's menu was not opened");
+    press({Key::down, Key::down, Key::down, Key::take, Key::down});
+    for (int n = 0; n < 9; ++n) press({Key::page});
+    press({Key::back, Key::back, Key::left, Key::left});
+    if (app.depth() != kCareer) throw std::runtime_error("the squad list was not left");
+    check();
+    ++squads;
+  }
+  int squads = 0;
 
   // The two newest mails: the mailbox marks them as read, as the command does that shows one.
   void read_mails() {
@@ -188,6 +209,7 @@ int main(int argc, char** argv) {
     }
     if (stops % 8 == 0) p.look_at_schedule();
     if (stops % 8 == 0) p.look_at_competitions();
+    if (stops % 8 == 4) p.look_at_squad();
     if (stops % 5 == 0) p.read_mails();
     if (pes::ml::view::calendar_view(p.career().world).match) {
       const int64_t today = day(p);
@@ -207,5 +229,5 @@ int main(int argc, char** argv) {
     if (++stops > 400) { std::printf("the career stands still\n"); return 1; }
   }
   std::printf("by buttons: %d days, %d stops, %d matches, %d answers, %d looks at the schedule, %d at the competitions, %d at the mailbox, saved and loaded: %s, %d pictures\n", int(day(p) - first), stops, matches, p.answers, p.looks, p.competitions, p.letters, kept ? "yes" : "no", p.drawn);
-  return matches > 0 && p.answers > 0 && p.letters > 0 && kept ? 0 : 1;
+  return matches > 0 && p.answers > 0 && p.letters > 0 && p.squads > 0 && kept ? 0 : 1;
 }

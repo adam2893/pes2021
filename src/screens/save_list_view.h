@@ -24,7 +24,7 @@ class SaveListView {
   SaveListView(ui::Library& lib, std::string title, std::vector<SaveRow> rows, size_t focus, uint32_t now);
 
   bool move(ui::Step step, uint32_t now);   // whether the focus went to another row
-  size_t focus() const { return focus_; }
+  size_t focus() const { return at_.focus; }
   std::vector<ui::ButtonHint> hints() const;
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const { return scene_.draw(now, report); }
 
@@ -34,7 +34,7 @@ class SaveListView {
 
   ui::Library& lib_;
   std::vector<SaveRow> rows_;
-  size_t focus_, first_ = 0;
+  ui::ListFocus at_;
   ui::Scene scene_;
 };
 

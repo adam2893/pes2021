@@ -35,6 +35,7 @@ void MenuButtons::take(const SDL_Event& e) {
         case SDL_SCANCODE_SPACE: confirm_ |= down; break;
         case SDL_SCANCODE_ESCAPE:
         case SDL_SCANCODE_BACKSPACE: back_ |= down; break;
+        case SDL_SCANCODE_M: y_ |= down; break;
         case SDL_SCANCODE_PAGEUP: if (down) turn_ = -1; break;
         case SDL_SCANCODE_PAGEDOWN: if (down) turn_ = 1; break;
         default: break;
@@ -49,6 +50,7 @@ void MenuButtons::take(const SDL_Event& e) {
         case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: press(cross_, Direction::right, down); break;
         case SDL_GAMEPAD_BUTTON_SOUTH: confirm_ |= down; break;
         case SDL_GAMEPAD_BUTTON_EAST: back_ |= down; break;
+        case SDL_GAMEPAD_BUTTON_NORTH: y_ |= down; break;
         case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: if (down) turn_ = -1; break;
         case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: if (down) turn_ = 1; break;
         default: break;
@@ -78,7 +80,7 @@ void MenuButtons::take(const SDL_Event& e) {
 MenuInput MenuButtons::next(uint64_t now_ms) {
   ui::DirectionRepeat::Buttons held;
   for (size_t i = 0; i < held.size(); ++i) held[i] = keys_.held[i] || cross_.held[i] || stick_.held[i] || pressed_[i];   // a short tap counts too
-  MenuInput in{repeat_.step(now_ms, held, pressed_), std::exchange(confirm_, false), std::exchange(back_, false), std::exchange(turn_, 0)};
+  MenuInput in{repeat_.step(now_ms, held, pressed_), std::exchange(confirm_, false), std::exchange(back_, false), std::exchange(y_, false), std::exchange(turn_, 0)};
   pressed_ = {};
   return in;
 }

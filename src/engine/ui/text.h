@@ -2,11 +2,12 @@
 // Rules read from the program and fitted to captures of the original (2026-12-28, FINDINGS):
 //   letter box = (bearing_x - m, -(bearing_y + m), w + 2m, h + 2m) x scale from the pen on the baseline, m = the empty
 //   margin around the letter; the pen moves by advance x scale; first baseline = top + baseline x scale; next line + pitch x
-//   scale; the letter box's top and bottom are rounded to whole pixels, left and right are not; a word is measured
-//   with the space after it; the width to fill is one font unit less than the box, and a centred line is centred in it
-//   in whole units.
-// A single line that is too wide is squeezed sideways: by (whole units of the box + 1) / its own width, around the middle of the box for a
-// centred text (fitted to a capture of 2026-12-29, 30 letters within 0.005 pixel) and around the edge it stands at for the others (assumed).
+//   scale; the letter box's top and bottom are rounded to whole pixels, left and right are not. The room of a line is the
+//   box's width in font units, rounded up; a centred line is centred in it in whole units.
+// Lines are broken as the original does it for languages with blanks between words (0x140E2A920, 0x140E29B30; the rules for Japanese and Chinese are
+// not here). A text with a line that is still too wide is made narrower as a whole, by room / its widest line: around the middle of the box for a
+// centred text (fitted to a capture of 2026-12-29, 30 letters within 0.005 pixel), around the left edge for one that begins there (a capture of the
+// mailbox, 360 letters), and around the right edge for the others (assumed).
 // shortcut: the layouts' WidthOver 2 (the last line that fits ends in "...") is not there; layout_text reports such a text. Upgrade when a screen needs it.
 #pragma once
 #include <cstdint>
@@ -44,7 +45,7 @@ struct TextStyle {
   float scale = 1;
   int align = 0;        // 0 left, 1 centre, 2 right
   bool wrap = false;
-  bool squeeze = false; // a line that is too wide is made to fit
+  bool squeeze = false; // a line that is too wide makes the text narrower; always so with wrap
   int pitch = 0;        // units from line to line, 0 = the font's; the layouts' FontPitch 1 = 42
   int margin = 1;       // empty pixels around a letter's picture: 1, or 2 for the layouts' Decoration 2
 };

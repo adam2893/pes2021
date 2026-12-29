@@ -33,5 +33,6 @@ std::vector<TextLine> month_entry_text(const World& w, const MonthEntry& e);
 // shortcut: the original's sort leaves the order of equal ones open beyond 32 mails; stable here.
 std::vector<size_t> mailbox_order(const World& w);
 TextLine mail_sender(const TextTables& t, const Mail& m);
+std::vector<uint64_t> mail_players(const Mail& m);   // whom its texts name
 
 }  // namespace pes::ml

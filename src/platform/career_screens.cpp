@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "ml/career_view.h"
+#include "ml/mailbox.h"
 
 namespace pes::platform {
 namespace {
@@ -12,7 +13,7 @@ using view::kNoTeam;
 
 // Numbers in the game's text files.
 constexpr uint32_t kJanuary = 1638812, kRank = 1638552;
-constexpr uint32_t kDate = 7078092, kTime = 7078117, kHashtag = 3342528;
+constexpr uint32_t kDate = 7078092, kMonthDay = 7078093, kMonthList = 17694856, kTime = 7078117, kHashtag = 3342528;
 
 std::string grouped(uint64_t n) {   // 385,479
   std::string s = std::to_string(n);
@@ -147,6 +148,33 @@ std::vector<pes::screens::ScheduleDay> CareerScreens::schedule(const std::vector
     }
   }
   return out;
+}
+
+std::vector<pes::screens::MailRow> CareerScreens::mails(const std::vector<size_t>& box) const {
+  std::vector<pes::screens::MailRow> out;
+  for (const size_t at : box) {
+    const pes::ml::MailboxItem& i = world().mailbox[at];
+    const auto line = [&](const pes::ml::TextLine& l) { return s_.names.line(world(), l, s_.manager, mail_players(i.mail)); };
+    out.push_back({line(mail_title(s_.tables.texts, i.mail)), line(mail_sender(s_.tables.texts, i.mail)), date(view::day_of(i.sent)), i.unread});
+  }
+  return out;
+}
+
+pes::screens::MailBody CareerScreens::mail(size_t position) const {
+  const pes::ml::MailboxItem& i = world().mailbox[position];
+  pes::screens::MailBody b;
+  if (i.month.empty()) {
+    b.text = s_.names.line(world(), mail_body(s_.tables.texts, i.mail), s_.manager, mail_players(i.mail));
+    return b;
+  }
+  b.month = s_.names.text(kMonthList, {s_.names.text(kJanuary + uint32_t(view::day_of(i.sent).month) - 1)});
+  for (const pes::ml::MonthEntry& e : i.month) {
+    const view::Day d = view::day_of(e.date);
+    std::string words;
+    for (const pes::ml::TextLine& t : month_entry_text(world(), e)) words += (words.empty() ? "" : " ") + s_.names.line(world(), t, s_.manager);
+    b.days.emplace_back(s_.names.text(kMonthDay, {std::to_string(d.month), std::to_string(d.day)}), words);
+  }
+  return b;
 }
 
 pes::screens::Opponent CareerScreens::opponent(const view::MatchView& match) const {

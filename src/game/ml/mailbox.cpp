@@ -249,4 +249,10 @@ TextLine mail_sender(const TextTables& t, const Mail& m) {
   return mail_line(t, m, t.senders.at(size_t(sender)));
 }
 
+std::vector<uint64_t> mail_players(const Mail& m) {
+  std::vector<uint64_t> out;
+  for (const uint64_t p : m.players) if (view::player_of(p)) out.push_back(p);
+  return out;
+}
+
 }  // namespace pes::ml

@@ -22,7 +22,7 @@ using pes::ui::Direction;
 namespace {
 
 constexpr size_t kCareer = 2;   // pages: the main menu and the career's over it
-enum class Key { down, right, left, take, back };
+enum class Key { down, right, left, take, back, messages };
 
 struct Player {
   MenuApp app;
@@ -35,6 +35,7 @@ struct Player {
       MenuInput in;
       if (k == Key::take) in.confirm = true;
       else if (k == Key::back) in.back = true;
+      else if (k == Key::messages) in.y = true;
       else in.step = pes::ui::Step{k == Key::down ? Direction::down : k == Key::right ? Direction::right : Direction::left, true};
       if (!app.act(in, now)) throw std::runtime_error("the program has ended");
       now += 60;
@@ -83,6 +84,21 @@ struct Player {
     ++looks;
   }
   int looks = 0;
+
+  // The two newest mails: the mailbox marks them as read, as the command does that shows one.
+  void read_mails() {
+    const size_t mails = career().world.mailbox.size();
+    if (!mails) return;
+    press({Key::messages});
+    if (app.depth() != kCareer + 1) throw std::runtime_error("the mailbox was not opened");
+    typed << "news 1\n";
+    if (mails > 1) { press({Key::down}); typed << "news 2\n"; }
+    press({Key::back});
+    if (app.depth() != kCareer) throw std::runtime_error("the mailbox was not left");
+    check();
+    ++letters;
+  }
+  int letters = 0;
 };
 
 // The schedule's contents for this new career, against the captured pages of the original for the same club (1 and 22 August 2020).
@@ -129,6 +145,7 @@ int main(int argc, char** argv) {
       kept = true;
     }
     if (stops % 8 == 0) p.look_at_schedule();
+    if (stops % 5 == 0) p.read_mails();
     if (pes::ml::view::calendar_view(p.career().world).match) {
       const int64_t today = day(p);
       p.press({take, down, down, down, take});   // Skip Match
@@ -146,6 +163,6 @@ int main(int argc, char** argv) {
     p.go_through();
     if (++stops > 400) { std::printf("the career stands still\n"); return 1; }
   }
-  std::printf("by buttons: %d days, %d stops, %d matches, %d answers, %d looks at the schedule, saved and loaded: %s, %d pictures\n", int(day(p) - first), stops, matches, p.answers, p.looks, kept ? "yes" : "no", p.drawn);
-  return matches > 0 && p.answers > 0 && kept ? 0 : 1;
+  std::printf("by buttons: %d days, %d stops, %d matches, %d answers, %d looks at the schedule, %d at the mailbox, saved and loaded: %s, %d pictures\n", int(day(p) - first), stops, matches, p.answers, p.looks, p.letters, kept ? "yes" : "no", p.drawn);
+  return matches > 0 && p.answers > 0 && p.letters > 0 && kept ? 0 : 1;
 }

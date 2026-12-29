@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "career_screens.h"
+#include "mail_page.h"
 #include "ml/career_texts.h"
 #include "ml/career_view.h"
 #include "ml/deadline_day.h"
@@ -28,6 +29,7 @@ class CareerPage : public Page {
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step && view_->move(*in.step, now)) return;
+    if (in.y) { open_mailbox(pages_, s_, contents_, now); return; }
     if (in.back && !view_->back(now)) { leave(now); return; }
     if (!in.confirm) return;
     if (const auto taken = view_->confirm(now)) take(*taken, now);

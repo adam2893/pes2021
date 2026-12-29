@@ -61,7 +61,7 @@ See `docs/session-handoff.md` for the current step. Counted on 29 December 2026:
 |---|---|---|---|
 | 1 | Continue and Load | working; "Continue" takes the newest save (PH-6) | list compared with 1 capture |
 | 2 | Career menu | working; diary, news and marks empty (UI-P11) | 2 captures |
-| 3 | Mailbox | not begun | |
+| 3 | Mailbox | working; 13 of the original's mails are not sent yet (S1D-10, UI-P14) | 1 capture; mails of 87 captured days |
 | 4 | Schedule and the round of a match | working; some coming cup days empty (UI-P13) | 3 captures |
 | 5 | Competitions | not begun | |
 | 6 | Table | working after a match; from the menu not yet; groups not built (UI-P12) | 2 captures |
@@ -70,4 +70,4 @@ See `docs/session-handoff.md` for the current step. Counted on 29 December 2026:
 | 9 | Going on, match day, result | working, deadline day too; scenes as plain questions (PH-7), staff's report as a dialog (PH-8) | question and results page: 2 captures |
 | 10 | Save | working | 2 captures |
 
-**Acceptance 2 is met for these parts:** `menu_career` plays 82 days by the buttons (5 matches, saved and loaded once, one hour of the deadline day) and the typed program repeats them; 43 of 43 fingerprints are equal.
+**Acceptance 2 is met for these parts:** `menu_career` plays 82 days by the buttons (5 matches, 7 looks at the mailbox, saved and loaded once, one hour of the deadline day) and the typed program repeats them; 50 of 50 fingerprints are equal.

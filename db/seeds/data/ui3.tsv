@@ -7,3 +7,6 @@
 0x14268bda8	table	Schedule_Vtable	probable	no	set by the constructor 0x140B05320 (stage UI-3)
 0x14297fb78	table	Rating_LineCounts	probable	no	bytes 4 5 2 0 1 1 1 0: players of a line that count, as a sum of two rows; read from the pinned exe (stage UI-3)
 0x1434bad00	table	CalendarPage_EventIconLabels	probable	no	names of the small pictures by number, used by 0x140CB0A80 (stage UI-3)
+0x1427e5660	table	Mail_SenderTexts	probable	no	senders of the mails, 9 rows, used by 0x140ED50D0 (stage UI-3)
+0x1426a0b40	table	ModeMailBox_DetailLabels	probable	no	labels info_text and info_schedule of the right side, by the kind of a mail; used by 0x140B44520 (stage UI-3)
+0x1427af030	table	UIText_NoLineStartLetters	probable	no	26 letters that may not begin a line, as UTF-8 numbers, ended by 0 (stage UI-3)

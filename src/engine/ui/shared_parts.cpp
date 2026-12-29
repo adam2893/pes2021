@@ -113,19 +113,22 @@ void scroll_bar(Scene& s, const std::string& part, size_t total, size_t visible,
   if (total <= visible) return;
   s.part(part).movie = "cmnScrollV";
   s.part(part).label = "scrollBar_show";
+  const std::string bar_part = part + "/scroll/scroll_bar/scroll_bar", grip_part = part + "/scroll/scroll_pinch/scroll_pinch";
+  for (const std::string& p : {bar_part, grip_part}) s.part(p + "_1").stretch = 1;   // measured as the layout draws them
   const auto boxes = s.boxes(0);
   const Box& place = boxes.at(part);
   const float bar = place.y1 - place.y0;
   // Both are three pieces: an end above, a middle that is stretched, an end below. Units of the layout, the middle's own height is 88.
   constexpr float kMiddle = 88, kBarEnds = 12, kGripEnds = 18, kGripLeast = kMiddle + kGripEnds;
   const auto stretch = [&](const std::string& what, float middle, float down) {
-    s.part(what + "_1").stretch = middle / kMiddle;
+    const Box& drawn = boxes.at(what + "_1");
+    s.part(what + "_1").stretch = middle / (drawn.y1 - drawn.y0);
     for (const char* piece : {"_0", "_1"}) s.part(what + piece).move.second = down;
     s.part(what + "_2").move.second = down + middle - kMiddle;
   };
   const float grip = std::max(kGripLeast, bar * float(visible) / float(total));
-  stretch(part + "/scroll/scroll_bar/scroll_bar", bar - kBarEnds, 0);
-  stretch(part + "/scroll/scroll_pinch/scroll_pinch", grip - kGripEnds, (bar - grip) * float(first) / float(total - visible));
+  stretch(bar_part, bar - kBarEnds, 0);
+  stretch(grip_part, grip - kGripEnds, (bar - grip) * float(first) / float(total - visible));
 }
 
 Draw veil() {

@@ -10393,3 +10393,48 @@ goes to the right ends at the box's edge; a letter that is a picture keeps its w
 
 **Not verified.** The order of month and year in other languages; the schedule of a manager with a national team; the events 40, 54 and 55; a round with four matches or fewer; what the shoulder buttons do on the schedule itself; how the list moves from day to day
 (it changes at once here, the original scrolls).
+
+
+## 2026-12-29: the mailbox (stage UI-3, Tracks B and C)
+
+**What it is.** The career now sends its manager the mails of each stop as the original does, keeps them (save version 41), and shows them on the original's page, opened by "Messages (Y)" in the career's menu. `ml/mailbox.h` sends and sorts,
+`src/screens/mail_view` draws, `src/platform/mail_page` joins the two.
+
+**The pass (0x14133B1B0, read; probable).** At a stop the 100 conditions `process::mail::*` run in the order of their numbers, each only in its mode (0x14133B0E0). A condition fills a record of 80 bytes; the pass writes today's date, the mark "unread" (+0x10 bit 0) and, on
+a transfer deadline day, the hours left (+0x14), and puts it into a ring of 128 (0x1414DA700). Mail 92 also has a list of the month (0x1414DA750), mail 91 one of the players' growth (0x1414DA5E0).
+
+**The conditions that are ported (read; 0 to 4, 6, 7, 11, 22, 26, 28, 29, 30, 42, 92 and 93 also agree with captures, 5, 17, 18, 23 and 44 were never on a captured day).**
+
+- 0 to 4 on the first stop of a career only (0x1413AF350, flag 0x1413AF330); 0 only for a club in a summer cup. In a career that begins in August that stop is 1 August, not 1 July.
+- 5 (0x1413AE7A0); 6 or 7, one mail for all newcomers, naming the first of class 6 and more, else the last (0x1413AFEF0); 11, one mail (0x1413AFB60); 17 and 18, injuries from a match and others (0x1413AEC90, 0x1413AE970, 0x1413B41C0).
+- 22 and 23, own players called up (0x1413B3660, 0x141521B10); 26 (0x1413B3410).
+- 28 and 29, one mail for each offer to the manager (0x1413B1850), open until the month ends, those of May and November a month longer; 30 for offers of nations (0x1413B1EF0).
+- 42 before a farewell match (0x1413B28E0, 0x141508B40); 44 at a dismissal, with the day by which a new club has to be found (0x1413B25B0); 92 (0x1413B2D90); 93 (0x1413AD800).
+
+**The month's list (0x1412E7110, 0x1412E72D0; read, 57 captured lists equal: confirmed for them).** From the day to the month's end: the first and last match of the league, cup matches except the last round, derbies and matches with a rival, the nation's
+matches, eight kinds of events; at most 16. 0x140EBD8E0 writes an entry.
+
+**Checked with captures.** Every mail of the day a capture was taken on, in all 508 of them (87 days have one): what our pass sends is equal in every field, both ways, for all mails that can be judged from the capture. Left out is one capture that was taken after the
+day's match. `mailbox_test` keeps 20 of them with 11 lists. A new career of the program with the captured club begins with the same titles in the same order as the captured page.
+
+**The page (ModeMailBox, 0x140B43290 to 0x140B44950; read).** It takes the box, sorts it (0x140B43C10, 0x140B44340: newest day first, then the fewest hours left), writes the heads (0x140B440E0) and rows (0x140B443A0, the sender by 0x140ED50D0 from table 0x1427E5660). When a mail
+gets the focus (0x140B43AD0) the right side shows it (0x140B44520, labels 0x1426A0B40, month and day 0x140EA2100) and the record loses its mark "unread" (0x140B44950); the dot in the open list stays until the page is opened again. The right side has 14 rows for
+a month; what goes beyond them is not shown. **All 647 parts of the capture 41971 have their partner within 0.02 pixel** (`ui_screens_golden_test`, screen `mail`).
+
+**Text: how lines are broken (correction; read and equal to a capture).** Our reading of 28 December was an approximation. The original (0x140E27DB0) takes the box's width in font units, rounded up (`ceilf`, by its import), cuts the text into words, blanks
+and line breaks (0x140E29130, handlers 0x1434C0A20), and then:
+
+1. a word that does not fit goes to the next line (0x140E2A920, 0x140E28770), **except the last one before a line break or the end, or one that begins with a sign that may not begin a line** (0x140E2B300, list 0x1427AF030): it may stand out by a tenth;
+2. a blank that does not fit takes the word before it along to the next line, if another blank stands in the last 35 % of the line; else the line ends there (0x140E29B30);
+3. **one line that is too long makes the whole text narrower** (0x140E295D0 keeps the smallest room / width, 0x140E28110 applies it), not that line alone. In the captured mail all five lines are 1.5 % narrower because of the word "regimes.".
+
+The letters that are pictures should be left out of that ratio (0x140E286A0); we do not do that yet. Runs from the right (0x140E2A220) and the rules for Japanese and Chinese are not ported. All 16 screens compared before still agree. The unit test had
+taken the room as "one more than the whole units", which is the same for every width that is not whole; two expectations with whole widths were made up by us and now follow the import.
+
+**Scroll bar.** The original sets the height of the two stretched pieces; the layout draws them a little smaller than 88 units, so our factor is now taken from the drawn height (0.11 pixel before, 0.01 now).
+
+**Cross-platform coverage.** Windows only: the captured mailboxes and the page are from there. `ps4ref` has no pair for the pass or the page; no other PS4 mapping was tried.
+
+**Not verified or not there.** Mails 10, 13, 14, 16, 21, 24, 27, 83, 86 to 89 and 91 are not sent (S1D-10); 22 for a manager with a national team names the friendlies' competition always (0x141516C90 is not modelled for him); that the first mail counts as read as soon as the page opens is
+a guess; the order of mails of one day beyond 32 of them; the page of another language; a mail with players' names in a list was not captured. The original's functions for the mails not sent are named, not ported: 0x1413B09F0 (not read), 0x1413AD500, 0x1413AD640, 0x1413AD0C0, 0x1413B3B20,
+0x1413B3980, 0x1413AFD50 with 0x140ED51B0, 0x1413ADF90, 0x1413ADCF0, 0x1413ADE40, 0x1413ADB60, 0x1413AF800 with 0x140ED5C90.

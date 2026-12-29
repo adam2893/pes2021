@@ -168,7 +168,7 @@ hour pass without doing anything, `next` ends the day.
 | `match` | your next match: both teams with their elevens, competition, ground, kick-off, and what happens when it is level. Who is injured on the day of the match is replaced in your eleven; he does not come back into it by himself, as in the original |
 | `view` | the match engine's test view of that match, in a window; decides nothing (see below) |
 | `fixtures [n]`, `results [n]` | your next and your last matches |
-| `news [number]` | your mail; with a number, the whole text |
+| `news [number]` | your mail, newest first, `*` = not read yet; with a number, the whole text (it counts as read then). The box keeps 128 mails and is saved |
 | `finances`, `objectives` | budgets and income; what the owner wants, in our own words |
 | `offers` | all talks about players: `b1` you buy, `s1` you sell, `r1` a renewal. Talks keep their number until they end; after `load` they are numbered afresh |
 | `scouts`, `jobs` | your scouts and what they found; who offers you a post |

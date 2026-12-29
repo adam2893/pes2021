@@ -28,11 +28,11 @@ const char* file_of(SaveRow::Picture p) {
 }  // namespace
 
 SaveListView::SaveListView(ui::Library& lib, std::string title, std::vector<SaveRow> rows, size_t focus, uint32_t now)
-    : lib_(with_packages(lib)), rows_(std::move(rows)), focus_(focus), scene_(lib, "saveDataSelect") {
+    : lib_(with_packages(lib)), rows_(std::move(rows)), at_{focus}, scene_(lib, "saveDataSelect") {
   scene_.part("main/window/headline/title").text = std::move(title);
   scene_.part("main/window/plate").label = "numChoices_0";
   ui::choice_plates(scene_, kPage, int(kPlaces), 1);
-  if (focus_ >= kPlaces) first_ = focus_ - kPlaces + 1;
+  at_.show(kPlaces);
   show_rows();
   show_focus(now);
 }
@@ -40,21 +40,21 @@ SaveListView::SaveListView(ui::Library& lib, std::string title, std::vector<Save
 void SaveListView::show_rows() {
   for (size_t i = 0; i < kPlaces; ++i) {
     const std::string c = place(i);
-    const bool there = first_ + i < rows_.size();
+    const bool there = at_.first + i < rows_.size();
     scene_.part(c).visible = there;
     if (!there) continue;
-    const SaveRow& r = rows_[first_ + i];
+    const SaveRow& r = rows_[at_.first + i];
     scene_.part(c + "/loaderTex").file = std::string("common/menu/saveicon/pes/saveicon_pes_") + file_of(r.picture) + ".png";
-    scene_.part(c + "/loaderSwf_num/main/thumbailNumber").text = std::to_string(first_ + i + 1);
+    scene_.part(c + "/loaderSwf_num/main/thumbailNumber").text = std::to_string(at_.first + i + 1);
     scene_.part(c).label = r.lines.size() == 1 ? "1line" : std::to_string(r.lines.size()) + "lines";
     for (size_t k = 0; k < kMostLines; ++k) scene_.part(c + "/text_" + std::to_string(k)).text = k < r.lines.size() ? std::optional(r.lines[k]) : std::nullopt;
   }
-  ui::scroll_bar(scene_, kPage + "/scroll", rows_.size(), kPlaces, first_);
+  ui::scroll_bar(scene_, kPage + "/scroll", rows_.size(), kPlaces, at_.first);
 }
 
 void SaveListView::show_focus(uint32_t now) {
   for (size_t i = 0; i < kPlaces; ++i) {
-    const bool here = first_ + i == focus_;
+    const bool here = at_.first + i == at_.focus;
     const std::string plate = place(i) + "/plate", label = here ? "cursorOver" : "cursorOut";
     for (size_t k = 0; k < kMostLines; ++k) scene_.part(place(i) + "/text_" + std::to_string(k)).text_colour = here ? std::optional(ui::kFocusedText) : std::nullopt;
     if (scene_.part(plate).label == label) continue;
@@ -64,13 +64,7 @@ void SaveListView::show_focus(uint32_t now) {
 }
 
 bool SaveListView::move(ui::Step step, uint32_t now) {
-  const bool down = step.direction == ui::Direction::down;
-  if (!down && step.direction != ui::Direction::up) return false;
-  if (down ? focus_ + 1 < rows_.size() : focus_ > 0) focus_ += down ? 1 : size_t(-1);
-  else if (step.fresh) focus_ = down ? 0 : rows_.size() - 1;   // round, as in the original's other menus
-  else return false;
-  if (focus_ < first_) first_ = focus_;
-  if (focus_ >= first_ + kPlaces) first_ = focus_ - kPlaces + 1;
+  if (!at_.move(step, rows_.size(), kPlaces)) return false;
   show_rows();
   show_focus(now);
   return true;

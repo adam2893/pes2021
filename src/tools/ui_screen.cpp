@@ -5,9 +5,9 @@
 //     below (what lies under the main menu; --frame counts from the press of the button), career (the main menu of a career, before the
 //     first match), career_list (the same with the first tab's list open),
 //     career_question (the question that "Skip Match" asks), load, save, save_again (the lists of saves),
-//     schedule, schedule_match (the season by day, on 1 August and on the first match day), fixtures (that round before it is played)
+//     mail (the mailbox on the first day), schedule, schedule_match (the season by day, on 1 August and on the first match day), fixtures (that round before it is played)
 //     results (a round's matches), table, table_before (the league's table after the round and before it)
-//   ui_screen walk <saves folder> <keys> [same options]: the menu program itself, operated by keys (up, down, left, right, take, back, separated by commas,
+//   ui_screen walk <saves folder> <keys> [same options]: the menu program itself, operated by keys (up, down, left, right, take, back, y, turn, separated by commas,
 //     one a second from the second one on); the picture is of --frame pictures after the last key
 //   ui_screen movie <package path[,path...]> <movie> [same options] [--play path=label ...]
 //     --tree: the parts of the layout with their classes, settings and labels (length: label@frame)
@@ -31,6 +31,7 @@
 #include "screens/career_menu_view.h"
 #include "screens/competition_pages.h"
 #include "screens/dialog_view.h"
+#include "screens/mail_view.h"
 #include "screens/main_menu_view.h"
 #include "screens/save_list_view.h"
 #include "screens/schedule_view.h"
@@ -224,6 +225,21 @@ DrawList schedule_page(Library& lib, bool match_day, uint32_t frame, SceneReport
   return made;
 }
 
+// The mailbox of the captured career on its first day: five of the six mails, all of them new, and the text of the first.
+DrawList mail_page(Library& lib, uint32_t frame, SceneReport& report) {
+  std::vector<pes::screens::MailRow> rows{{"Training Regimes", "Assistant Coach"}, {"Scouting Activities", "Scout"}, {"Managing the Budget", "Executive Officer"},
+                                          {"Your Managerial Career", "Agent"}, {"The main schedule for August", "Associate"}, {"", ""}};
+  for (auto& r : rows) r.date = "8/1/2020", r.unread = true;
+  pes::screens::MailView view(lib, rows, 0);
+  view.body({.text = text_of(lib, 0xE2038C)});
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  add(header(lib).draw(kAtRest, &report));
+  add(view.draw(kSubGlow + frame, &report));
+  add(footer(lib, {{pes::ui::kReturnButton, text_of(lib, 0x6C0029)}}, &report));
+  return made;
+}
+
 DrawList walk(const char* data, const std::string& saves, const std::string& keys, uint32_t frame) {
   pes::platform::MenuApp app({data, saves, "use", {}, 1});
   uint32_t now = 60;
@@ -232,6 +248,7 @@ DrawList walk(const char* data, const std::string& saves, const std::string& key
     pes::platform::MenuInput in;
     if (k == "take") in.confirm = true;
     else if (k == "back") in.back = true;
+    else if (k == "y") in.y = true;
     else if (k == "turn") in.turn = 1;
     else in.step = Step{k == "up" ? Direction::up : k == "down" ? Direction::down : k == "left" ? Direction::left : k == "right" ? Direction::right : throw std::runtime_error("no such key: " + k), true};
     if (!app.act(in, now)) throw std::runtime_error("the program has ended at: " + k);
@@ -363,6 +380,7 @@ int main(int argc, char** argv) {
     else if (a[0].rfind("career", 0) == 0) career_menu(lib, frame, a[0], made.emplace(), report);
     else if (a[0] == "load" || a[0] == "save" || a[0] == "save_again") made = saves(lib, a[0], frame, report);
     else if (a[0] == "results" || a[0] == "fixtures" || a[0] == "table" || a[0] == "table_before") made = round_page(lib, a[0], frame, report);
+    else if (a[0] == "mail") made = mail_page(lib, frame, report);
     else if (a[0] == "schedule" || a[0] == "schedule_match") made = schedule_page(lib, a[0] == "schedule_match", frame, report);
     else if (a[0] == "walk") made = walk(data, a.at(1), a.at(2), frame);
     else throw std::runtime_error("unknown screen " + a[0]);

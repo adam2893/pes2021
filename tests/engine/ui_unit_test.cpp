@@ -102,13 +102,21 @@ int main() {
   CHECK(t.glyphs[0].x == 9 && t.glyphs[0].width == 8);
   st = {};
   st.align = 2;
-  CHECK(layout_text("AA", 0, 0, 100, st, fonts).glyphs[0].x == 90);
-  st.align = 1;    // 99 units to lay out in, 10 used: 44 whole units on the left, and half of the unit left over
-  CHECK(layout_text("AA", 0, 0, 100, st, fonts).glyphs[0].x == 44.5f);
+  // Whole units, counted from the box's left edge (captured: a digit of 13 ends 1 beyond a box of 55.05; two titles in a box of 351.04).
+  CHECK(layout_text("AA", 0, 0, 100.05f, st, fonts).glyphs[0].x == 91);
+  st.align = 1;
+  CHECK(layout_text("AA", 0, 0, 100.05f, st, fonts).glyphs[0].x == 45);
+  st.scale = 0.5f;   // another size than the font's own: around the middle of the box, 201 units of room, 95 whole units on the left
+  CHECK(layout_text("AA", 0, 0, 100, st, fonts).glyphs[0].x == -0.25f + 95 * 0.5f);
   st = {};
   t = layout_text("AA\nA", 0, 0, 0, st, fonts);
   CHECK(t.line_width.size() == 2 && t.glyphs[2].x == 0 && t.glyphs[2].y0 - t.glyphs[0].y0 == float(info.pitch));
   CHECK(layout_text("AAAA", 0, 0, 12, st, fonts).too_wide && !layout_text("AA", 0, 0, 12, st, fonts).too_wide);
+  st.squeeze = true;   // 20 units into 12 whole ones and one more: everything narrower by 13 / 20
+  t = layout_text("AAAA", 0, 0, 12, st, fonts);
+  CHECK(!t.too_wide && t.glyphs[2].x == 10 * (13.0f / 20) && t.glyphs[2].width == 5 * (13.0f / 20));
+  st = {};
+  CHECK((wrapped_lines("AA\nA", 100, st, fonts) == std::vector<std::string>{"AA", "A"}));
   t = layout_text("A\x11" "cf08833ffA\x11" "sA\x11" "qA", 0, 0, 0, st, fonts);   // colour codes take no room; 'q' is no code
   CHECK(t.glyphs.size() == 4 && t.missing == 1 && t.glyphs[1].x == 5 && t.line_width[0] == 20);
   CHECK(!t.glyphs[0].colour && t.glyphs[1].colour && t.glyphs[1].colour->r == 0xf0 && t.glyphs[1].colour->b == 0x33 && !t.glyphs[2].colour);

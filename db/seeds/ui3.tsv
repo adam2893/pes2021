@@ -1,0 +1,48 @@
+# pc_addr	name	confidence	reviewed	evidence (stage UI-3, session of 29 December 2026; IDA decompile unless said otherwise; FINDINGS 2026-12-29 the career's main menu)
+0x140b869c0	MainMenuML_CreateObject	probable	no	makes the screen object of the career's main menu; reached from its entry in UIScreen_FactoryTable_Main
+0x140cd4110	MainMenuInfo_CreateObject	probable	no	makes the object of the menu's lower part (diary, news, matches, followers)
+0x140cd28a0	MainMenuML_FillTabs	probable	no	sets each tab's text, active / inactive label and mark of something new (choiceState_*, newIcon_*)
+0x140cd3690	MainMenuML_FillList	probable	no	fills the open tab's list (p_subDeep_3, subDeepLocate_*, loaderSwf_new); entries that cannot be taken are grey and passed over
+0x140f0f9c0	MainMenuML_CanTake	probable	no	whether an entry can be taken now, by its number; most entries of the team and office tabs need a job
+0x140f10980	MainMenuML_IsNew	probable	no	whether an entry carries the mark of something new, by its number
+0x140cd3260	MainMenuML_SetTextsRunning	probable	no	lets the ranking's long names run only while the ranking has the focus
+0x140cd5330	MainMenuML_ShowFollowers	probable	no	followers, hashtag, partners and the dyed ground of the emblem; checked against a capture
+0x140cd56d0	MainMenuML_ShowDiary	probable	no	five lines of the diary and its picture: a stored snapshot of a 3D scene, a small one, or the empty place
+0x140cd6220	MainMenuML_ShowNews	guess	no	news picture or film; decompiled, not read through
+0x140cd76a0	MainMenuML_ChooseNewsPicture	guess	no	uses the table of news picture packages 0x1434BBE80; not read through
+0x140b85170	MainMenuML_AskBeforeNext_1	guess	no	one of the questions before time goes on; seen as such, not read through
+0x140b871b0	MainMenuML_AskBeforeNext_2	guess	no	one of the questions before time goes on; seen as such, not read through
+0x140b85a50	MainMenuML_AskBeforeNext_3	guess	no	one of the questions before time goes on; seen as such, not read through
+0x140b87470	MainMenuML_AskBeforeNext_4	guess	no	one of the questions before time goes on; seen as such, not read through
+0x14157b300	Calendar_GetFourMatches	probable	no	from the manager's matches, starting at the first on the given date, held back so that four are given; equal to a capture
+0x14157a820	Calendar_GetFirstMatchDate	guess	no	gives the date Calendar_GetFourMatches starts at
+0x140eba4f0	ScenarioPicture_Exists	probable	no	whether a snapshot is stored in one of two lists
+0x140eba780	ScenarioPicture_GetName	probable	no	name of the first stored snapshot of a list, empty if none
+0x140eba610	ScenarioPicture_BuildName	probable	no	ScenarioPictureName_<list>_<number>
+0x140e73f70	Emblem_TeamFileName	probable	no	e_<six digits>_<r|f>[_b|_w]<size>; 21 of 21 emblems of a capture are the files so named
+0x140e73660	Emblem_CompetitionFileName	probable	no	emb_<four digits>[_w]<size>; 4 of 4 in a capture
+0x140e73c00	Emblem_CountryFileName	probable	no	flag_<three digits>; not in a capture
+0x140e72fc0	Emblem_CoachFileName	guess	no	the same for a coach; not read through
+0x140e77290	Emblem_ChooseGround	probable	no	picks the version of an emblem for a light or a dark ground
+0x140e5cda0	UIEmblem_LoadTeam	probable	no	gives a part the picture of Emblem_TeamFileName
+0x140e5cb30	UIEmblem_LoadCompetition	probable	no	gives a part the picture of Emblem_CompetitionFileName
+0x140e5d000	UIEmblem_LoadCountry	probable	no	gives a part the picture of Emblem_CountryFileName
+0x140ea2210	ClubColour_IsLight	probable	no	brightness of the club colour over one half
+0x140ea2e90	UIPart_SetClubColour	probable	no	calls setColor of a part with the three bytes of the team's record (+0x444) over 255; assembly read; three channels of a capture
+0x140de2490	Partner_PictureName_1	probable	no	name of a partner's picture; three pictures of a capture
+0x140de2660	Partner_PictureName_2	guess	no	second step of the partner's picture name
+0x140ece9b0	Partner_GetNumbers	guess	no	gives the partners' numbers of a team
+0x140e27f80	UIText_AlignLine	confirmed	no	shifts a line by the whole units left over, half of them for the middle; assembly read; 60 lines of a capture
+0x140e28110	UIText_Squeeze	probable	no	narrows a line that is too long; 30 letters of a capture within 0.005 pixel
+0x140e273b0	UIText_CutWithDots	guess	no	three dots at the end of a line that is too long
+0x140e49bb0	UIText_StepRunning	probable	no	moves a running text; speed and waiting time from the layout
+0x140e2ab10	UIText_ReadCode	probable	no	codes after 0x11 in a text: c colour, s end, j and k buttons
+0x140e2b050	UIText_ReadButtonCode	probable	no	letter after j or k to a button's picture
+0x140b439e0	Mailbox_CreateObject	guess	no	creating function by its entry in the screen table; constructor 0x140B43290
+0x140b05690	Schedule_CreateObject	guess	no	creating function by its entry in the screen table; constructor 0x140B05320
+0x140af4e90	Standings_CreateObject	guess	no	creating function by its entry in the screen table
+0x140aff640	CompeInfoMenu_CreateObject	guess	no	creating function by its entry in the screen table
+0x140b0ec50	SaveIdle_CreateObject	guess	no	creating function by its entry in the screen table
+0x140af1710	LoadIdle_CreateObject	guess	no	creating function by its entry in the screen table
+0x140ac6260	SquadList_CreateObject	guess	no	creating function by its entry in the screen table
+0x140b35d60	PlayerState_CreateObject	guess	no	creating function by its entry in the screen table

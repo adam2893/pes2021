@@ -44,6 +44,8 @@ def load_capture(path):
         done = 0
         while True:                          # a text is drawn letter by letter from one growing vertex buffer
             v = rows[i]['v'][done:]
+            if rows[i]['top'] == 'TRIANGLELIST' and len(rows[i]['ix']) != len(rows[i]['v']):   # corners shared by triangles
+                v = [rows[i]['v'][k] for k in rows[i]['ix']]
             for q, c in quads(v, rows[i]['top'] == 'TRIANGLESTRIP'):
                 if mask or visible(q, c, d['mul']):
                     out.append({'kind': 'mask' if mask else 'letter' if letters else 'picture', 'q': q, 'mul': d['mul'], 'add': d['add'],
@@ -83,7 +85,8 @@ def distance(a, b):
 
 
 def same_texture(a, b):
-    return a['kind'] != 'picture' or (a['tex'] or [0, 0])[:2] == (b['tex'] or [0, 0])[:2]
+    plain = lambda t: [0, 0] if not t or t[:2] == [4, 4] else t[:2]      # one colour is drawn with a white picture of 4 x 4
+    return a['kind'] != 'picture' or plain(a['tex']) == plain(b['tex'])
 
 
 def main():

@@ -39,6 +39,8 @@ class Library {
   const wfnt::Font* font(int number);                 // nullptr if the language has no such font
   std::shared_ptr<const Image> glyph(int font, const wfnt::Glyph& g, int margin);   // a letter with empty pixels around it
   std::optional<std::string_view> text(uint32_t number);
+  // A picture that is a file of its own (club emblems, logos), by its path in the game's files; nullptr if there is none or it cannot be read.
+  std::shared_ptr<const Image> file(const std::string& path);
 
  private:
   struct Pack {
@@ -54,6 +56,7 @@ class Library {
   std::map<std::string, std::unique_ptr<Layout>> layouts_;
   std::map<int, std::unique_ptr<wfnt::Font>> fonts_;
   std::map<std::pair<const wfnt::Glyph*, int>, std::shared_ptr<const Image>> glyphs_;
+  std::map<std::string, std::shared_ptr<const Image>> files_;
   std::optional<strtab::TextTable> texts_;
 };
 

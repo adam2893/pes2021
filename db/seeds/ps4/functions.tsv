@@ -224,3 +224,9 @@
 0x1158f80	UIFooter_Layout	probable	0x140e35750	probable	probable	2026-12-28: part "size", picture width + 6, label width + 12, at most seven hints, as in the Windows function
 0x113b250	UIText_ReadSettings	probable	0x140e494f0	probable	probable	2026-12-28: same names of settings in the same order; a scroll kind other than 0 sets WidthOver to 1
 0x112f170	UIHeadline_ReadSettings	probable	0x140e54430	probable	probable	2026-12-28: same names of settings (m_type, m_emblemType, m_mainTextName, ...) in the same order
+0xd54700	MainMenuML_FillTabs	probable	0x140cd28a0	probable	probable	2026-12-29: same labels (choiceState, newIcon, p_menu)
+0xd53080	MainMenuML_FillList	probable	0x140cd3690	probable	probable	2026-12-29: same part names (p_subDeep_3, subDeepLocate_, loaderSwf_new)
+0xd596d0	MainMenuML_ShowFollowers	probable	0x140cd5330	probable	probable	2026-12-29: same parts and emblem colour labels
+0xd57bc0	MainMenuML_ShowDiary	probable	0x140cd56d0	probable	probable	2026-12-29: same five lines and three labels of the picture
+0x1142de0	Emblem_TeamFileName	probable	0x140e73f70	probable	probable	2026-12-29: same format and the same two versions by ground
+0x1144540	Emblem_CompetitionFileName	probable	0x140e73660	probable	guess	2026-12-29: same number format; body not compared

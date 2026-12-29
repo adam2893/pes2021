@@ -1,0 +1,5 @@
+# addr	kind	name	confidence	reviewed	evidence   (kind: global|const|table|string|site; site name = <function>@<what>)
+0x1434c5b80	table	Partner_PictureNames	probable	no	names of the partners' pictures; bytes read from the pinned exe (stage UI-3)
+0x1434bbe80	table	MainMenuML_NewsPicturePackages	probable	no	names of five picture packages beside the menu's layout; used at 0x140CD77D2 and 0x140CD7B8B (stage UI-3)
+0x1427ae3b8	table	UIText_ButtonCodes	probable	no	letters of the button codes; bytes read from the pinned exe (stage UI-3)
+0x1434c0660	table	UIText_ButtonLetters	probable	no	letters of the picture font by button; bytes read from the pinned exe (stage UI-3)

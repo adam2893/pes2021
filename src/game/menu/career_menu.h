@@ -1,0 +1,66 @@
+// The original's main menu of a Master League career: its six tabs, what stands behind each on a given day, and moving in and out.
+// No drawing, no input device, no career: what can be taken and what is new comes from the caller.
+// The rows and groups are the original's own tables; evidence: FINDINGS 2026-12-29 (the career's main menu).
+#pragma once
+#include <cstdint>
+#include <functional>
+#include <optional>
+#include <vector>
+
+namespace pes::menu {
+
+struct CareerEntry {
+  // The numbers are the original's. Named are those this program can carry out.
+  enum Id : uint8_t {
+    to_next_match = 9, next = 12, skip_match = 13, next_season = 14, squad_list = 38, schedule = 39, player_status = 40, messages = 59, competition_info = 60, save = 64
+  };
+  uint8_t id;
+  uint32_t text;   // number in the game's text files
+};
+
+struct CareerTab { CareerEntry title; std::vector<CareerEntry> entries; };
+
+struct CareerDay {
+  enum class Kind : uint8_t { ordinary, match_day, season_end } kind = Kind::ordinary;
+  bool transfer_deadline = false;   // the day whose last hours can be skipped one by one
+  bool nation_only = false;         // the manager has a national team and no club
+};
+
+std::vector<CareerTab> career_tabs(const CareerDay& day);   // in the original's order
+
+class CareerMenu {
+ public:
+  using Of = std::function<bool(uint8_t id)>;
+  enum class Panel : uint8_t { diary, news, ranking };   // the three pictures below the tabs
+  static constexpr size_t kPanels = 3;
+  struct Taken { std::optional<Panel> panel; uint8_t entry = 0; };   // a panel, or an entry's id
+
+  // `available`: whether an entry can be taken now; the focus does not go to the others. `is_new`: whether it has the mark of something new.
+  CareerMenu(const CareerDay& day, Of available, Of is_new);
+
+  const std::vector<CareerTab>& tabs() const { return tabs_; }
+  bool available(const CareerTab& t) const;      // one of its entries is
+  bool available(const CareerEntry& e) const { return available_(e.id); }
+  bool is_new(const CareerTab& t) const;
+  bool is_new(const CareerEntry& e) const { return is_new_(e.id); }
+
+  // The focus stands on a tab or on a panel, or on an entry of the tab that is open.
+  size_t tab() const { return tab_; }
+  std::optional<Panel> panel() const { return panel_; }
+  std::optional<size_t> entry() const { return entry_; }
+
+  void focus_tab(size_t tab);                    // each ignored for what cannot be taken; not while a tab is open
+  void focus_panel(Panel panel);
+  void focus_entry(size_t entry);                // only while a tab is open
+  std::optional<Taken> confirm();                // opens the tab in focus and gives nothing, or gives what the caller is to carry out
+  bool back();                                   // closes the open tab; false if none is
+
+ private:
+  std::vector<CareerTab> tabs_;
+  Of available_, is_new_;
+  size_t tab_ = 0;
+  std::optional<Panel> panel_;
+  std::optional<size_t> entry_;
+};
+
+}  // namespace pes::menu

@@ -2,7 +2,8 @@
 // stays in private-reference). usage:
 //   ui_screen <screen> [--frame N (frames since the focus came)] [--png out.png] [--scale S] [--jsonl out.jsonl] [--list out.pul] [--boxes] [--set path=text ...]
 //     screens: lineup (Choose Lineup Type), main (main menu), ml (its Master League page), kickoff (its Kick Off page),
-//     below (what lies under the main menu; --frame counts from the press of the button)
+//     below (what lies under the main menu; --frame counts from the press of the button), career (the main menu of a career, before the
+//     first match), career_list (the same with the first tab's list open)
 //   ui_screen movie <package path[,path...]> <movie> [same options] [--play path=label ...]
 // $PES_DATA = the game's Data folder. The .jsonl has one draw per line in the form of the captures' files, for
 // src/tools/ui_compare.py. Texts and pictures that the game's program chooses are set here and nowhere else.
@@ -16,6 +17,7 @@
 #include <string>
 #include <vector>
 
+#include "screens/career_menu_view.h"
 #include "screens/main_menu_view.h"
 #include "ui/raster.h"
 #include "ui/scene.h"
@@ -40,6 +42,7 @@ std::string text_of(Library& lib, uint32_t number) {
 constexpr uint32_t kAtRest = 1000;   // a frame at which every movement in has ended
 // The same for the main menu, at the start of a round of the glow: 6 pictures from "cursorOver" to "loopStart", then rounds of 84;
 // on a page behind it the rounds are 90 and begin at "cursorOver" itself.
+constexpr uint32_t kAnderlecht = 174, kGent = 1196, kCharleroi = 2010, kLeague = 111, kCup = 112, kCupClub = 5193;   // clubs, and the emblem numbers of the competitions
 constexpr uint32_t kTopGlow = 6 + 12 * 84, kSubGlow = 12 * 90;
 
 // The moving background of most menus, and its picture packages.
@@ -76,7 +79,7 @@ void lineup(Library& lib, Layers& out, uint32_t frame) {
   out.push_back({std::move(s), frame});
   header(lib, out);
   Scene foot(lib, "cmnFooter");
-  footer_hints(foot, lib, {{0x670003, text_of(lib, 0x6C0023)}, {0x670004, text_of(lib, 0x6C0029)}});   // confirm, return
+  footer_hints(foot, lib, {{kConfirmButton, text_of(lib, 0x6C0023)}, {kReturnButton, text_of(lib, 0x6C0029)}});
   out.push_back({std::move(foot), kAtRest});
 }
 
@@ -98,6 +101,43 @@ DrawList main_menu(Library& lib, const std::string& which, uint32_t glow, SceneR
     if (!view.is_below()) throw std::runtime_error("no way down");
   }
   return view.draw((sub ? kSubGlow : kTopGlow) + glow, &report);
+}
+
+// The career's main menu with what stood on it when the original was captured (22 August 2020 of a career with Anderlecht).
+void career_menu(Library& lib, Layers& out, uint32_t frame, const std::string& which, DrawList& made, SceneReport& report) {
+  using pes::menu::CareerMenu;
+  const bool list = which == "career_list";
+  pes::menu::CareerDay day;
+  day.kind = pes::menu::CareerDay::Kind::match_day;
+  CareerMenu menu(day, [](uint8_t) { return true; }, [](uint8_t id) { return id == 6 || id == pes::menu::CareerEntry::messages; });
+  if (!list) menu.focus_panel(CareerMenu::Panel::diary);
+  pes::screens::CareerMenuContent c;
+  c.team = kAnderlecht;
+  c.colour = {80, 48, 142};
+  c.hashtag = "#ANDERLECHT";
+  c.followers = "385,479";
+  c.diary = "Manager GUARDIOLA Certain, \"Title Is Ours\"";
+  c.news_title = "Looking Forward to the Match Against GENT";
+  c.news = "ANDERLECHT's M. KANA made a few comments ahead of the match against GENT:  \"We've been training really well. I think we're going to do well.\"";
+  for (const auto& [team, name] : std::initializer_list<std::pair<uint32_t, const char*>>{{kAnderlecht, "ANDERLECHT"}, {kGent, "GENT"}, {kCharleroi, "SPORTING CHARLEROI"},
+           {5194, "SINT-TRUIDEN"}, {5195, "WAASLAND-BEVEREN"}, {5191, "ANTWERP"}, {5192, "KV OOSTENDE"}, {1197, "STANDARD LI\u00c8GE"}, {2013, "KORTRIJK"}, {2019, "ZULTE-WAREGEM"}})
+    c.ranking.push_back({"-", team, name, "0"});
+  c.matches = {{kLeague, kAnderlecht, kGent, "17:00", "Rose Park Stadium", "8/22/2020", {}, true},
+               {kLeague, kCharleroi, kAnderlecht, "18:00", "Rose Park Stadium", "8/29/2020", {}, false},
+               {kCup, kCupClub, kAnderlecht, "19:00", "Village Road", "9/9/2020", {}, false},
+               {kCup, kAnderlecht, kCupClub, "20:00", "Rose Park Stadium", "9/12/2020", {}, false}};
+  background(lib, out);
+  for (const Layer& l : out) { DrawList d = l.scene.draw(l.frame, &report); made.insert(made.end(), d.begin(), d.end()); }
+  out.clear();
+  pes::screens::CareerMenuView view(lib, menu, c, 0);
+  if (list) { view.confirm(0); for (int i = 0; i < 3; ++i) view.move({Direction::down, true}, 72); }   // the focus moved 72 pictures after the list opened
+  DrawList d = view.draw(kSubGlow + frame, &report);
+  made.insert(made.end(), d.begin(), d.end());
+  Scene foot(lib, "cmnFooter");
+  if (list) footer_hints(foot, lib, {{kConfirmButton, text_of(lib, 0x6C0023)}, {kReturnButton, text_of(lib, 0x6C0029)}});
+  else footer_hints(foot, lib, {{kHelpButton, text_of(lib, 0x6C0030)}, {kConfirmButton, text_of(lib, 0x6C0023)}, {kReturnButton, text_of(lib, 0x6C0029)}, {kYButton, text_of(lib, 0x330088)}});
+  d = foot.draw(kAtRest, &report);
+  made.insert(made.end(), d.begin(), d.end());
 }
 
 void write_png(const std::string& path, const Canvas& c) {
@@ -183,6 +223,7 @@ int main(int argc, char** argv) {
       layers.push_back({Scene(lib, a.at(2)), frame}); }
     else if (a[0] == "lineup") lineup(lib, layers, frame);
     else if (a[0] == "main" || a[0] == "ml" || a[0] == "kickoff" || a[0] == "below") made = main_menu(lib, a[0], frame, report);
+    else if (a[0] == "career" || a[0] == "career_list") career_menu(lib, layers, frame, a[0], made.emplace(), report);
     else throw std::runtime_error("unknown screen " + a[0]);
     if (made && !(texts.empty() && plays.empty() && !boxes)) throw std::runtime_error("this screen takes no --set, --play or --boxes");
     for (const auto& [p, t] : texts) layers.back().scene.part(p).text = t;

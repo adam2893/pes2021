@@ -1,0 +1,23 @@
+// Which picture file of the game shows a club, a national team or a competition: the original's own rules for the name, the size and the version for
+// a dark or a light ground. A picture that a mod adds under the same name is found the same way.
+// Evidence: FINDINGS 2026-12-29 (the career's main menu).
+#pragma once
+#include <cstdint>
+#include <string>
+
+#include "ui/library.h"
+
+namespace pes::screens {
+
+enum class Ground : uint8_t { dark, light };   // what the emblem stands on
+
+// `team`: the number in the game's files, 0 = none. `width`: of the part it fills, in stage pixels.
+std::string team_emblem(ui::Library& lib, uint32_t team, float width, Ground ground = Ground::dark);
+// `competition`: the emblem's number (of the competition's record), 0 = none.
+std::string competition_emblem(ui::Library& lib, uint32_t competition, float width, Ground ground = Ground::dark);
+
+// Whether a club's colour is so light that what stands on it has to be black.
+struct ClubColour { uint8_t r = 0, g = 0, b = 0; };
+Ground ground_of(ClubColour c);
+
+}  // namespace pes::screens

@@ -1,17 +1,31 @@
 #include "ui/shared_parts.h"
 
+#include <span>
 #include <stdexcept>
+#include <string_view>
 
 #include "ui/text.h"
 
 namespace pes::ui {
 namespace {
 
-// The texts hold a code for the button; the program turns it into a letter of the picture font.
-std::string pad_picture(std::string_view code) {
-  if (code == "\x11ja") return "\xEE\x80\x81";   // confirm: A
-  if (code == "\x11jb") return "\xEE\x80\x80";   // return: B
-  throw std::runtime_error("no picture known for this button code");
+// The texts hold codes for buttons, which the program turns into letters of the picture font: "j" and "k" with a letter, by two tables
+// of the original (the pictures are those of an Xbox controller). Other texts hold the pictures' letters themselves.
+std::string pad_pictures(std::string_view s) {
+  static constexpr std::string_view kJ[] = {"\xEE\x80\x89", "\xEE\x80\x88", "\xEE\x80\x82", "\xEE\x80\x80", "\xEE\x80\x81", "\xEE\x80\x83",    // view, menu, Y, B, A, X
+                                            "\xEE\x80\x86", "\xEE\x80\x84", "\xEE\x80\x87", "\xEE\x80\x85"};                       // LB, RB, LT, RT
+  static constexpr std::string_view kK[] = {"\xEE\x80\x81", "\xEE\x80\x80"};                                                    // confirm = A, return = B
+  std::string out;
+  for (size_t i = 0; i < s.size(); ++i) {
+    if (s[i] != '\x11') { out += s[i]; continue; }
+    const std::span<const std::string_view> table = i + 2 >= s.size() ? std::span<const std::string_view>{} : s[i + 1] == 'j' ? std::span<const std::string_view>(kJ)
+        : s[i + 1] == 'k' ? std::span<const std::string_view>(kK) : std::span<const std::string_view>{};
+    const size_t which = table.empty() ? 0 : size_t(uint8_t(s[i + 2]) - 'a');
+    if (which >= table.size()) throw std::runtime_error("no picture known for this button code");
+    out += table[which];
+    i += 2;
+  }
+  return out;
 }
 
 }  // namespace
@@ -27,7 +41,7 @@ void footer_hints(Scene& s, Library& lib, const std::vector<ButtonHint>& hints) 
   for (size_t i = 0; i < hints.size() && i < 7; ++i) {
     const auto code = lib.text(hints[i].button_text);
     if (!code) throw std::runtime_error("no text for the button hint");
-    const std::string picture = pad_picture(*code);
+    const std::string picture = pad_pictures(*code);
     const float first = width(picture) + 6, second = width(hints[i].label) + 12;
     if (at + first + second > room) break;
     const std::string b = "footer/button_" + std::to_string(i);
@@ -52,6 +66,15 @@ void focus_choice(Scene& s, const std::string& choice, const std::vector<std::st
     s.part(p).since = since;
   }
   for (const auto& t : texts) s.part(choice + "/" + t).text_colour = kFocusedText;
+}
+
+Draw veil() {
+  Draw d;
+  d.node = "veil";
+  const auto at = [](float x, float y) { return Vertex{x, y, 0, 0, {0, 0, 0, 102}}; };
+  const Vertex a = at(-10, -10), b = at(1930, -10), c = at(-10, 1090), e = at(1930, 1090);
+  d.vertices = {a, b, c, c, b, e};
+  return d;
 }
 
 }  // namespace pes::ui

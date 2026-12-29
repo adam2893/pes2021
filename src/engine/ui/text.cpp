@@ -1,5 +1,6 @@
 #include "ui/text.h"
 
+#include <algorithm>
 #include <cmath>
 #include <iterator>
 
@@ -89,24 +90,27 @@ TextLayout layout_text(std::string_view s, float x, float y, float width, const 
   std::optional<Colour> colour;   // from a code in the text
   std::vector<std::vector<Letter>> lines(1);
   std::vector<int> widths(1, 0);
+  out.line_start.push_back(0);
   const int limit = width > 0 ? int(width / st.scale) - 1 : 0;   // the original lays out in whole font units, one short
   std::vector<Letter> word;
   int word_width = 0;
-  const auto new_line = [&] { lines.emplace_back(); widths.push_back(0); };
+  size_t word_start = 0;
+  const auto new_line = [&](size_t start) { lines.emplace_back(); widths.push_back(0); out.line_start.push_back(start); };
   const auto flush = [&] {
-    if (st.wrap && limit > 0 && widths.back() > 0 && widths.back() + word_width > limit) new_line();
+    if (st.wrap && limit > 0 && widths.back() > 0 && widths.back() + word_width > limit) new_line(word_start);
     lines.back().insert(lines.back().end(), word.begin(), word.end());
     widths.back() += word_width;
     word.clear();
     word_width = 0;
   };
   for (size_t i = 0; i < s.size();) {
+    if (word.empty()) word_start = i;
     if (s[i] == kCode) {
       if (!read_code(s, i, colour)) ++out.missing;
       continue;
     }
     const char32_t cp = next_cp(s, i);
-    if (cp == '\n') { flush(); new_line(); continue; }
+    if (cp == '\n') { flush(); new_line(i); continue; }
     Letter l{nullptr, st.font, cp == ' ', colour};
     for (int hops = 0; cp != 0xFFFFFFFF && l.font >= 0 && hops < 4; ++hops) {
       if (const wfnt::Font* f = fonts(l.font); f && (l.g = f->find(cp))) break;
@@ -125,21 +129,41 @@ TextLayout layout_text(std::string_view s, float x, float y, float width, const 
   for (size_t n = 0; n < lines.size(); ++n) {
     const float line = float(widths[n]) * st.scale;
     out.line_width.push_back(line);
-    out.too_wide |= limit > 0 && widths[n] > limit;
+    const bool over = limit > 0 && widths[n] > limit;
+    out.too_wide |= over && !st.squeeze;
     float left = x;
-    if (st.align == 1) left += (width - float(limit) * st.scale) / 2 + std::floor(float(limit - widths[n]) / 2) * st.scale;
-    if (st.align == 2) left += width - line;
+    // The shift within the line is whole units (0x140E27F80). A line of another size than the font's own lies around the middle of the
+    // box, one of the font's size at its left edge (measured: 0.48 pixel apart in a box of 351.04).
+    const int room = limit + 2;
+    const float narrow = over && st.squeeze ? std::min(1.0f, float(room) / float(widths[n])) : 1;
+    if (st.align == 1 || st.align == 2) {
+      if (st.scale * narrow != 1) left += (width - float(room) * st.scale) / 2;
+      left += (st.align == 1 ? std::floor(float(room - widths[n]) / 2) : float(room - widths[n])) * st.scale;
+    }
+    const float fixed = st.align == 1 ? x + width / 2 : st.align == 2 ? x + width : x;   // what stays in its place
     const int baseline = info->baseline + int(n) * pitch;
     int pen = 0;
     for (const Letter& l : lines[n]) {
       const wfnt::Glyph& g = *l.g;
       if (g.w && g.h) {
         const int top = baseline - g.bearing_y - st.margin;
-        out.glyphs.push_back({l.g, l.font, left + float(pen + g.bearing_x - st.margin) * st.scale, y + round_pixel(float(top) * st.scale),
-                              y + round_pixel(float(top + g.h + 2 * st.margin) * st.scale), float(letter_width(g, st.margin)) * st.scale, l.colour});
+        out.glyphs.push_back({l.g, l.font, fixed + (left + float(pen + g.bearing_x - st.margin) * st.scale - fixed) * narrow, y + round_pixel(float(top) * st.scale),
+                              y + round_pixel(float(top + g.h + 2 * st.margin) * st.scale), float(letter_width(g, st.margin)) * st.scale * narrow, l.colour});
       }
       pen += g.advance;
     }
+  }
+  return out;
+}
+
+std::vector<std::string> wrapped_lines(std::string_view s, float width, TextStyle st, const FontSource& fonts) {
+  st.wrap = true;
+  const auto starts = layout_text(s, 0, 0, width, st, fonts).line_start;
+  std::vector<std::string> out;
+  for (size_t i = 0; i < starts.size(); ++i) {
+    std::string_view line = s.substr(starts[i], (i + 1 < starts.size() ? starts[i + 1] : s.size()) - starts[i]);
+    if (line.ends_with('\n')) line.remove_suffix(1);
+    out.emplace_back(line);
   }
   return out;
 }

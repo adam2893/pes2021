@@ -5,8 +5,9 @@
 //   scale; the letter box's top and bottom are rounded to whole pixels, left and right are not; a word is measured
 //   with the space after it; the width to fill is one font unit less than the box, and a centred line is centred in it
 //   in whole units.
-// shortcut: a text wider than its box is not squeezed or scrolled (the original does one of the two for WidthOver 0 and
-// 2); layout_text reports it, so no caller takes the result as the original's. Upgrade when a screen needs it (UI-2).
+// A single line that is too wide is squeezed sideways: by (whole units of the box + 1) / its own width, around the middle of the box for a
+// centred text (fitted to a capture of 2026-12-29, 30 letters within 0.005 pixel) and around the edge it stands at for the others (assumed).
+// shortcut: the layouts' WidthOver 2 (the last line that fits ends in "...") is not there; layout_text reports such a text. Upgrade when a screen needs it.
 #pragma once
 #include <cstdint>
 #include <functional>
@@ -43,17 +44,22 @@ struct TextStyle {
   float scale = 1;
   int align = 0;        // 0 left, 1 centre, 2 right
   bool wrap = false;
+  bool squeeze = false; // a line that is too wide is made to fit
   int pitch = 0;        // units from line to line, 0 = the font's; the layouts' FontPitch 1 = 42
   int margin = 1;       // empty pixels around a letter's picture: 1, or 2 for the layouts' Decoration 2
 };
 struct TextLayout {
   std::vector<PlacedGlyph> glyphs;   // also the blank ones the fonts have a picture for, as the original draws them
-  std::vector<float> line_width;     // stage pixels
+  std::vector<float> line_width;     // stage pixels, before squeezing
+  std::vector<size_t> line_start;    // where each line begins in the text, in bytes
   int missing = 0;                   // code points no font of the chain has
   bool too_wide = false;             // a line does not fit its box (see the shortcut above)
 };
 using FontSource = std::function<const wfnt::Font*(int number)>;   // nullptr = not available
 // Lays out UTF-8 text in a box whose top left is (x, y); width <= 0 = no limit. '\n' starts a new line.
 TextLayout layout_text(std::string_view utf8, float x, float y, float width, const TextStyle& style, const FontSource& fonts);
+
+// The lines a text falls into in a box of that width, for the screens that keep one part for each line.
+std::vector<std::string> wrapped_lines(std::string_view utf8, float width, TextStyle style, const FontSource& fonts);
 
 }  // namespace pes::ui

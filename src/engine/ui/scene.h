@@ -18,6 +18,7 @@
 
 #include "ui/draw_list.h"
 #include "ui/library.h"
+#include "ui/text.h"
 
 namespace pes::ui {
 
@@ -27,8 +28,11 @@ struct Part {
   int font = 0;                         // font number, instead of the layout's (0 = the layout's)
   std::string movie;                    // a layout drawn in the part's place
   std::string picture;                  // a named plate stretched over the part
+  std::string file;                     // a picture file stretched over the part (Library::file)
+  std::optional<uint32_t> scroll_since; // a text of the running kind that is too long begins to run at this frame; without it, it stands
   std::string label;                    // what the part (or the movie in it) plays, from frame `since` of its life on
   uint32_t since = 0;
+  std::optional<Colour> tint;           // instead of the layout's own colour factor (a club's colour)
   std::pair<float, float> move{0, 0};   // added to the layout's position
   float alpha = 1;
   bool visible = true;

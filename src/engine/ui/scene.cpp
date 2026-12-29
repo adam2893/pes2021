@@ -10,6 +10,7 @@
 namespace pes::ui {
 namespace {
 
+constexpr const char* kRunGap = "\x11s     \x11s";   // after each copy of a running text
 constexpr double kPart = 100;   // a part's own size in its units: the layouts scale a 100 x 100 square
 
 struct Mat { double a = 1, b = 0, c = 0, d = 1, e = 0, f = 0; };   // x' = a*u + c*v + e ; y' = b*u + d*v + f
@@ -38,8 +39,8 @@ struct Size { double w = 0, h = 0; };
 
 class Player {
  public:
-  Player(Library& lib, const std::map<std::string, Part>& parts, DrawList* out, std::map<std::string, Box>* boxes, SceneReport& rep)
-      : lib_(lib), parts_(parts), out_(out), boxes_(boxes), rep_(rep) {}
+  Player(Library& lib, const std::map<std::string, Part>& parts, DrawList* out, std::map<std::string, Box>* boxes, SceneReport& rep, uint32_t now)
+      : lib_(lib), parts_(parts), out_(out), boxes_(boxes), rep_(rep), now_(now) {}
 
   // `stretch`: the size a plate movie is stretched to.
   void movie(const Layout& l, const Mat& m, const Tone& t, uint32_t age, const std::string& path, const Size* stretch = nullptr) {
@@ -99,6 +100,10 @@ class Player {
     Mat m = pm * of(s);
     Tone t = pt.inner(s);
     if (p) { m = Mat{1, 0, 0, 1, p->move.first, p->move.second} * m; t.mul[3] *= p->alpha; }
+    if (p && p->tint) {
+      const uint8_t rgb[3] = {p->tint->r, p->tint->g, p->tint->b};
+      for (int i = 0; i < 3; ++i) { t.mul[i] = pt.mul[i] * (rgb[i] >> 1) / 127.0; t.add[i] = pt.add[i]; }   // halved: 80 48 142 is drawn as 40 24 71 of 127
+    }
     if (boxes_ && !name.empty()) {
       const Size size = content(l, s.char_id, of(s));
       (*boxes_)[path] = {float(m.e), float(m.f), float(m.e + size.w), float(m.f + size.h)};
@@ -111,6 +116,14 @@ class Player {
       const Size size{std::hypot(s.sx, s.rb) * kPart, std::hypot(s.rc, s.sy) * kPart};
       const Mat at{pm.a, pm.b, pm.c, pm.d, m.e, m.f};   // what fills a part does not take the part's own scale
       if (type == "uirText") { text(set, p, at, size, t, path); return; }
+      if (p && !p->file.empty()) {
+        // An emblem is a square of whole pixels (measured: a part of 40 x 39.999 gets one of 39); another picture fills its part.
+        const double side = std::floor(std::min(size.w, size.h) + 1e-4);
+        const bool emblem = type.rfind("uirEmblem", 0) == 0 && side > 0;
+        if (const auto img = lib_.file(p->file)) quad({img, kPart, kPart, 0, 0, 1, 1}, m, emblem ? kPart * side / size.w : kPart, emblem ? kPart * side / size.h : kPart, t, path);
+        else rep_.unresolved.push_back(path + " <- file " + p->file);
+        return;
+      }
       if (p && !p->picture.empty()) { picture(*l.package, p->picture, m, t, path); return; }
       std::string fill = p ? p->movie : std::string();
       if (fill.empty() && set) fill = afp::text(*set, "SwfName");
@@ -240,10 +253,29 @@ class Player {
     st.scale = float(afp::number(s, "FontScale", 1)) * outer;
     st.align = int(afp::number(s, "AlignH", 0));
     st.wrap = afp::number(s, "WidthOver", 0) == 1;
+    st.squeeze = afp::number(s, "WidthOver", 0) == 0;
     if (afp::number(s, "FontPitch", 0) == 1) st.pitch = 42;
     st.margin = afp::number(s, "Decoration", 0) == 2 ? 2 : 1;
-    const TextLayout lay = layout_text(*p->text, float(m.e), float(m.f), float(size.w) * outer, st, [&](int n) { return lib_.font(n); });
-    if (lay.too_wide) rep_.too_wide.push_back(path);
+    const float left = float(m.e), room = float(size.w) * outer;
+    const auto lay_out = [&](const std::string& what, float x, float width) { return layout_text(what, x, float(m.f), width, st, [&](int n) { return lib_.font(n); }); };
+    TextLayout lay;
+    const bool runs = afp::number(s, "ScrollType", 0) != 0;
+    if (runs) {
+      // One line; the layout has a mask around such a part. A text that does not fit is there twice, five spaces after each, and runs to the
+      // left when it is told to.
+      st.wrap = false;
+      lay = lay_out(*p->text, left, room);
+      if (lay.line_width.at(0) >= room) {
+        const std::string twice = *p->text + kRunGap + *p->text + kRunGap;
+        const float half = lay_out(twice, 0, 0).line_width.at(0) / 2;
+        const double seconds = p->scroll_since && now_ > *p->scroll_since ? (now_ - *p->scroll_since) / 60.0 - afp::number(s, "TimeUntilStartScroll", 0) : 0;
+        st.align = 0;
+        lay = lay_out(twice, left - std::fmod(float(std::max(0.0, seconds) * afp::number(s, "ScrollSpeed", 0)), half), 0);
+      }
+    } else {
+      lay = lay_out(*p->text, left, room);
+    }
+    if (lay.too_wide && !runs) rep_.too_wide.push_back(path);
     rep_.missing_letters += lay.missing;
     const Colour c = palette(p->text_colour ? *p->text_colour : font_colour_id(int(afp::number(s, "FontColor", 0))));
     Tone letters = t, pictures = t;   // letters that are little pictures keep their own colours, only the alpha counts
@@ -269,6 +301,7 @@ class Player {
   DrawList* out_;
   std::map<std::string, Box>* boxes_;
   SceneReport& rep_;
+  uint32_t now_;                        // the scene's frame
   Mask mask_ = Mask::none;
   int nesting_ = 0, depth_ = 0;
 };
@@ -326,14 +359,14 @@ Scene::Scene(Library& library, std::string movie) : library_(library), movie_(st
 DrawList Scene::draw(uint32_t frame, SceneReport* report) const {
   DrawList out;
   SceneReport local;
-  Player(library_, parts_, &out, nullptr, report ? *report : local).movie(*library_.layout(movie_), Mat{}, Tone{}, frame, "");
+  Player(library_, parts_, &out, nullptr, report ? *report : local, frame).movie(*library_.layout(movie_), Mat{}, Tone{}, frame, "");
   return out;
 }
 
 std::map<std::string, Box> Scene::boxes(uint32_t frame) const {
   std::map<std::string, Box> out;
   SceneReport local;
-  Player(library_, parts_, nullptr, &out, local).movie(*library_.layout(movie_), Mat{}, Tone{}, frame, "");
+  Player(library_, parts_, nullptr, &out, local, frame).movie(*library_.layout(movie_), Mat{}, Tone{}, frame, "");
   return out;
 }
 

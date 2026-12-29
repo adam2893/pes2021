@@ -90,7 +90,7 @@ int main() {
                 if (s18 && cmd.has(9)) ++b9_18;
                 colour_no3 += (cmd.has(13) || cmd.has(14)) && !cmd.has(3);
                 b21 += cmd.layout_rect();
-                if (cmd.mask_until()) { ++masks; masks_ok += cmd.mask_until() > cmd.depth; }
+                if (cmd.has(6)) { ++masks; masks_ok += cmd.mask_until() > cmd.depth; }   // 45 with a name, 433 whose depth stands in the name's place
               } catch (const std::exception& ex) { if (errors++ < 5) std::printf("%s: %s\n", p.c_str(), ex.what()); }
             }
             for (uint32_t f = 0; f < c.frames.size(); ++f) { afp::display_list(c, f); ++lists; }
@@ -113,7 +113,7 @@ int main() {
                   names == 2740 && names_ok == 2740 && colour_no3 == 0 && frames == 113029 && frames_ok == frames &&
                   root_frames == 6525 && root_ok == root_frames && clip_labels == 7296 && clip_labels_ok == clip_labels &&
                   root_labels == 490 && root_labels_ok == root_labels && at0 == 9 &&
-                  settings == 5382 && attributes == 64443 && settings_placed == 5333 && shown == 0 && masks == 45 && masks_ok == masks &&
+                  settings == 5382 && attributes == 64443 && settings_placed == 5333 && shown == 0 && masks == 478 && masks_ok == masks &&
                   shapes == package_shapes && shapes_free == shapes;
   std::printf("afp movie golden: %s\n", ok ? "ok" : "FAILED");
   return ok ? 0 : 1;

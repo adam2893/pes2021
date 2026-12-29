@@ -41,9 +41,10 @@ struct Command {
   bool has(uint32_t bit) const { return flags >> bit & 1; }
   bool place() const { return has(1); }
   bool layout_rect() const { return has(21); }
-  // Bit 6: this placement is a mask for every depth above its own up to this one (0 = no mask: 433 of the
-  // 478 dt11 placements with the bit; the other 45 all name a later depth). Confirmed against the stencil draws of a capture of the original's main menu, 2026-12-28.
-  uint16_t mask_until() const { return has(5) && has(6) ? uint16_t(raw_word >> 16) : 0; }
+  // Bit 6: this placement is a mask for every depth above its own up to this one (0 = no mask). All 478 dt11 placements with the bit name a
+  // later depth: 45 beside their name, 433 without a name (bit 5) in the place of the name's offset. Both confirmed against the stencil
+  // draws of captures: the original's main menu (28 December 2026) and the career's main menu (29 December 2026).
+  uint16_t mask_until() const { return !has(6) ? 0 : has(5) ? uint16_t(raw_word >> 16) : name_off; }
 };
 // Throws Error if the gated fields overrun the payload.
 Command parse_command(std::span<const uint8_t> payload);

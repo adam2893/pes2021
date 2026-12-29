@@ -1,0 +1,66 @@
+// The original's main menu of a career as a picture that can be moved through: the tabs with their lists, the diary, the news, the ranking, four
+// matches, followers and partners. It draws the state of menu::CareerMenu and changes it, and it shows the content it is given; it knows no career,
+// no window, no input device and no renderer.
+// Not there yet, and left empty: the diary's picture and the news' film or picture, the points for more than one piece of news, sounds.
+// Evidence: FINDINGS 2026-12-29 (the career's main menu).
+#pragma once
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "menu/career_menu.h"
+#include "screens/emblems.h"
+#include "ui/focus.h"
+#include "ui/scene.h"
+
+namespace pes::screens {
+
+// What stands on the page. Teams and competitions by their emblems' numbers.
+struct CareerMenuContent {
+  uint32_t team = 0;                       // the manager's club, or his national team
+  ClubColour colour;
+  std::string hashtag, followers;          // "" = none of the two
+  bool national = false;                   // decides the partners' logos
+  std::string diary, news_title, news;
+  struct Rank { std::string place; uint32_t team = 0; std::string name, points; };
+  std::vector<Rank> ranking;               // at most ten; see ranking_window
+  struct Match {
+    uint32_t competition = 0, home = 0, away = 0;
+    std::string time, stadium, date;
+    struct Score { std::string home, away; std::optional<std::array<std::string, 2>> penalties; };
+    std::optional<Score> score;            // of a match that is over
+    bool next = false;
+  };
+  std::vector<Match> matches;              // at most four
+};
+
+// Which rows of a table of `teams` the page shows, for the club in row `own`: the first of them. The original's own rule.
+constexpr size_t kRankingRows = 10;
+size_t ranking_window(size_t teams, size_t own);
+
+class CareerMenuView {
+ public:
+  // Times are pictures at 60 a second. Opens the menu's packages; the shared ones (cmn...) must be open. Throws std::runtime_error if something is missing.
+  CareerMenuView(ui::Library& lib, menu::CareerMenu& menu, CareerMenuContent content, uint32_t now);
+
+  bool move(ui::Step step, uint32_t now);   // whether the focus went elsewhere
+  std::optional<menu::CareerMenu::Taken> confirm(uint32_t now);   // as menu::CareerMenu
+  bool back(uint32_t now);
+  ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const;
+
+ private:
+  std::string text(uint32_t number) const;
+  void fill_page();
+  void show_focus(uint32_t now);
+  void show_list(uint32_t now, bool open);
+
+  ui::Library& lib_;
+  menu::CareerMenu& menu_;
+  CareerMenuContent content_;
+  ui::Scene info_, bar_, list_;
+  bool list_seen_ = false;                 // the list has been open: it may still be going out
+};
+
+}  // namespace pes::screens

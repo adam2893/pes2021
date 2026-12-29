@@ -7,6 +7,7 @@
 #include <limits>
 
 #include "anim/animation_data.h"
+#include "match/action_groups.h"
 #include "match/ball_reach.h"
 #include "match/body_height.h"
 #include "match/next_play.h"
@@ -30,12 +31,6 @@ constexpr int32_t kStandsStill = 239, kAside = 249, kAsideRunning = 265, kStretc
 constexpr float kMostMissed = 0.869487464f, kMissed = 0.760801554f;                    // metres of height between the ball and the part of him that is to meet it
 
 constexpr bool within(int32_t v, int32_t from, int32_t to) { return v >= from && v <= to; }
-constexpr bool open_kick(int32_t action) { return within(action, 8, 10); }   // 0x140A6E340
-// Also those of a restart and of goalkeepers. 0x140A6E320
-constexpr bool kicks(int32_t action) {
-  return open_kick(action) || action == 25 || action == 27 || action == 28 || within(action, 31, 33) || within(action, 36, 39) || within(action, 41, 43) || action == 50 || action == 51 || action == 54 ||
-         within(action, 56, 61) || within(action, 63, 66) || action == 68;
-}
 constexpr bool out_of_hand(int32_t action) { return within(action, 56, 61) || action == 69 || within(action, 26, 29); }   // 0x140A6E450, 0x140A6E5C0: what these are is a guess
 constexpr bool plain_touch(int32_t kind) { return kind == 6 || kind == 7 || within(kind, 9, 14); }  // a touch that is no kick; 0x140A6CE10
 float sign_of(float v) { return 0.0f > v ? -1.0f : 1.0f; }
@@ -121,14 +116,14 @@ int32_t Defender::kicker() const {
   const auto swings = [](const BlockPlayer& him, bool feint) { return him.touch != 0 && him.frame >= him.touch >> 1 && him.frame <= him.touch - (feint ? 1 : 0); };
   if (on_pitch(s_.owner)) {
     const BlockPlayer& him = of(s_.owner);
-    if (!kicks(him.action) && (s_.work != kPresses || !him.feints)) return 255;
-    return swings(him, !kicks(him.action)) ? s_.owner : 255;
+    if (!sends_ball(him.action) && (s_.work != kPresses || !him.feints)) return 255;
+    return swings(him, !sends_ball(him.action)) ? s_.owner : 255;
   }
   bool feint = false;
   for (const int32_t p : s_.opponents) {
     if (!on_pitch(p)) continue;
     const BlockPlayer& him = of(p);
-    if (!kicks(him.action)) {
+    if (!sends_ball(him.action)) {
       if (!him.feints) continue;
       feint = true;   // stays so for those after him, as in the original
     }
@@ -164,7 +159,7 @@ bool Defender::sees_kick(const BlockPlayer& him, bool& hard) const {
   }
   if (level(own_.place, him.place) > limit) return false;
   if (him.let_go || out_of_hand(him.action)) return false;
-  if (open_kick(him.action) && (him.ball_use == 0 || him.ball_use == 1 || him.ball_use == 8 || him.ball_use == 11)) return false;
+  if (kicks_in_play(him.action) && (him.ball_use == 0 || him.ball_use == 1 || him.ball_use == 8 || him.ball_use == 11)) return false;
   if (him.action == kPass && him.touch != 0 && static_cast<float>(him.touch) * 0.8f > static_cast<float>(him.frame)) return false;
   if (!him.feints) return true;
   if (90.0f > angle(own_.facing, him.facing)) return false;
@@ -372,7 +367,7 @@ View Defender::view(const Block& block) const {
   float way = direction_degrees(v.flight);
   if (on_pitch(s_.owner)) {
     const BlockPlayer& him = of(s_.owner);
-    if (open_kick(him.action)) {
+    if (kicks_in_play(him.action)) {
       v.reacts = reacts_to(him);
       Vec3 kicked;
       go(kicked, him.kick_way, 1.0f), way = direction_degrees(kicked);
@@ -387,7 +382,7 @@ View Defender::view(const Block& block) const {
       if (v.kind == kShotAt || v.kind == kLongKicked) break;
       if (!on_pitch(p)) continue;
       const BlockPlayer& him = of(p);
-      if (!open_kick(him.action)) continue;   // a feint of his is not seen here, as in the original
+      if (!kicks_in_play(him.action)) continue;   // a feint of his is not seen here, as in the original
       v.reacts = reacts_to(him), kind_of(him);
     }
   }

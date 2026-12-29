@@ -53,6 +53,18 @@ struct SaveKickSituation {
 
 // The way that the movement turns the ball: to the side of his front and up, degrees, and how much of its speed it keeps.
 struct SaveWay { float side = 0, lift = 0, power = 0; };
+struct SaveWayQuery {
+  const BallPath& ball;
+  const PitchMeasures& pitch;
+  SaveKind kind = SaveKind::deflects;
+  int32_t clip = 0;
+  bool early = false;            // the ball has come before the touch of the movement he is in
+  Vec3 place;                    // of the keeper
+  float facing = 0, to_own_goal = 0, to_other_goal = 0;
+  int32_t ability_35 = 40;
+  float rate = 54.0f;
+};
+SaveWay way_of_save(const SaveWayQuery& s);
 SaveWay way_of_save(const SaveKickSituation& s);
 
 KickRecord save_kick(const SaveKickSituation& s);

@@ -122,6 +122,9 @@ add_library(pes_game STATIC
   src/game/match/save_step.cpp
   src/game/match/save_table.cpp
   src/game/match/save_touch.cpp
+  src/game/match/save_trial.cpp
+  src/game/match/save_decision.cpp
+  src/game/match/save_judge.cpp
   src/game/match/set_piece.cpp
   src/game/match/shot.cpp
   src/game/match/skill_choice.cpp

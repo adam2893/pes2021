@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "math/angle.h"
+#include "match/action_groups.h"
 
 namespace pes::match {
 namespace {
@@ -14,14 +15,9 @@ template <int32_t... kActions>
 constexpr bool one_of(int32_t action) { return ((action == kActions) || ...); }
 // Groups of actions, table 0x1426484F0.
 constexpr bool moves(int32_t a) { return one_of<0, 2, 3>(a); }
-constexpr bool kicks(int32_t a) { return one_of<8, 9, 10>(a); }
 constexpr bool slides(int32_t a) { return one_of<11, 12>(a); }
-constexpr bool blocks(int32_t a) { return one_of<56, 57, 58, 59, 60, 61, 69>(a); }
-constexpr bool defends(int32_t a) { return slides(a) || a == 13 || blocks(a); }
+constexpr bool defends(int32_t a) { return slides(a) || a == 13 || saves_or_picks_up(a); }
 constexpr bool off_feet(int32_t a) { return one_of<16, 17>(a); }  // staggers or falls
-constexpr bool on_ball(int32_t a) {
-  return (a >= 4 && a <= 14) || (a >= 35 && a <= 39) || (a >= 41 && a <= 43) || (a >= 56 && a <= 61) || one_of<25, 27, 28, 31, 32, 33, 50, 51, 54, 63, 64, 65, 66, 68, 69>(a);
-}
 constexpr bool harmless(int32_t a) {
   return (a >= 2 && a <= 7) || (a >= 20 && a <= 24) || (a >= 44 && a <= 49) || (a >= 87 && a <= 89) || one_of<0, 16, 18, 26, 30, 34, 40, 52, 53, 55, 62, 67, 70, 71, 73, 74, 91>(a);
 }
@@ -61,7 +57,7 @@ bool ready_for_it(const Collider& own, const Collider& other, int32_t hit) {
   if (other.action == kDodge && !other.lunges) return true;
   if (own.action == kDodge) return !tackles(other) || other.let_go;
   if ((own.action == kDuel || other.action == kDuel) && hit == 0) return true;
-  return kicks(own.action) && own.frame < own.touch;
+  return kicks_in_play(own.action) && own.frame < own.touch;
 }
 
 // Clips of a standing tackle that take him along when both run the same way. 0x140A6E360
@@ -101,7 +97,7 @@ bool falls_at_once(const Collider& own, const Collider& other, const Collision& 
       return slides_in(other) || (other.reaches && apart(direction(other.place, other.reaches_to), met.from_other) < 45.0f);
     }
     if (own.stagger_side == 2 || own_leg != 2 || hand(met.own_part)) return false;
-    return !hand(met.other_part) || blocks(other.action);
+    return !hand(met.other_part) || saves_or_picks_up(other.action);
   }
   if (own_leg == 2 || harmless(other.action) || off_feet(other.action) || ((tackles(own) || own.action == kBlocks) && !own.in_air)) return false;
   if (!(apart(other.facing, met.from_other) < 60.0f) || !met.shin_3 || !met.shin_6) return false;
@@ -111,23 +107,23 @@ bool falls_at_once(const Collider& own, const Collider& other, const Collision& 
 // The rules that let a collision pass without a stagger, in the original's order.
 bool only_brushed(const Collider& own, const Collider& other, const Collision& met, const ColliderPose& pose) {  // 0x140842950
   if (hand(met.own_part)) return true;
-  if (hand(met.other_part)) return !blocks(other.action) && !own.in_air && !(met.shin_3 && met.shin_6);
-  if (!leg(met.other_part) || off_feet(own.action)) return own.keeper && !blocks(own.action) && moves(own.action);
-  if (!kicks(other.action) && !tackles(other) && other.action != kTrap && other.action != kDuel && !other.held && leg(met.own_part)) return true;
+  if (hand(met.other_part)) return !saves_or_picks_up(other.action) && !own.in_air && !(met.shin_3 && met.shin_6);
+  if (!leg(met.other_part) || off_feet(own.action)) return own.keeper && !saves_or_picks_up(own.action) && moves(own.action);
+  if (!kicks_in_play(other.action) && !tackles(other) && other.action != kTrap && other.action != kDuel && !other.held && leg(met.own_part)) return true;
   if (own.speed < 13.5f) return false;
   return pose.size * -0.25f > (leg_of(met.own_part) == 1 ? pose.foot_3_ahead : pose.foot_6_ahead);
 }
 bool still_on_ball(const Collider& own, const Collider& other, const Collision& met) {  // 0x140842150
   if (other.action == 66 || other.action == 65) return true;
-  if ((on_ball(own.action) || tackles(own)) && !on_ball(other.action) && !tackles(other)) return own.action != 4 && own.action != kTrap && own.last_touch >= 0 && own.frame <= own.last_touch && !own.let_go && !own.in_air;
+  if ((at_the_ball(own.action) || tackles(own)) && !at_the_ball(other.action) && !tackles(other)) return own.action != 4 && own.action != kTrap && own.last_touch >= 0 && own.frame <= own.last_touch && !own.let_go && !own.in_air;
   return apart(own.facing, met.towards_other) > 45.0f && own.action == kDodge && (!tackles(other) || other.let_go);
 }
 bool still_recovers(const Collider& own) { return own.action == kFall || (moves(own.action) && off_feet(own.action_before) && own.still_mixing); }  // 0x1408428A0
 bool not_reached_yet(const Collider& own, const Collider& other, const Collision& met) {  // 0x140841AC0
-  if (own.touch != 0 && own.frame < own.touch && blocks(own.action)) return true;
+  if (own.touch != 0 && own.frame < own.touch && saves_or_picks_up(own.action)) return true;
   if (other.touch == 0 || met.pushed) return false;
   bool early = false;
-  if (!other.reaches && leg(met.own_part) && (kicks(other.action) || defends(other.action) || other.action == kBlocks) && other.touch >> 1 != 0 && leg(met.other_part)) {
+  if (!other.reaches && leg(met.own_part) && (kicks_in_play(other.action) || defends(other.action) || other.action == kBlocks) && other.touch >> 1 != 0 && leg(met.other_part)) {
     const int32_t with = leg_of(other.limb);
     early = (!tackles(other) && (with == 2 || with != leg_of(met.other_part))) || other.frame < other.touch >> 1;
   }
@@ -137,8 +133,8 @@ bool not_reached_yet(const Collider& own, const Collider& other, const Collision
   return early || apart(direction(other.place, other.reaches_to), direction(other.place, met.place)) > 45.0f;
 }
 bool in_his_jump(const Collider& own, const Collider& other, const Collision& met, const ColliderPose& pose, float rate) {  // 0x140841DC0
-  if ((!kicks(own.action) && own.action != kTrap && !blocks(own.action)) || !jumps(own)) return false;
-  if ((kicks(own.action) && own.frame < own.jumps_from) || own.frame < own.touch) return true;
+  if ((!kicks_in_play(own.action) && own.action != kTrap && !saves_or_picks_up(own.action)) || !jumps(own)) return false;
+  if ((kicks_in_play(own.action) && own.frame < own.jumps_from) || own.frame < own.touch) return true;
   if (own.frame < own.jumps_from || own.frame >= own.lands - frames_of(2, rate)) return false;
   if (leg(met.own_part) && leg(met.other_part) && leg_of(met.other_part) != leg_of(other.limb) && !met.pushed) return true;
   if (!(pose.standing[7] * 0.5f + pose.standing[8] * 0.5f > pose.head) || !(pose.standing[4] * 0.5f + pose.standing[5] * 0.5f > pose.pelvis)) return false;
@@ -146,14 +142,14 @@ bool in_his_jump(const Collider& own, const Collider& other, const Collision& me
 }
 bool dodges_it(const Collider& own, const Collider& other) { return own.action == kDodge && (!tackles(other) || other.let_go); }  // 0x140841960
 bool runs_away(const Collider& own, const Collider& other, const Collision& met, float rate) {  // 0x140842330
-  return !on_ball(other.action) && !own.in_air && apart(way(other.run), met.from_other) > 112.5f && kmh(rate) * std::sqrt(other.run.z * other.run.z + other.run.x * other.run.x) > 13.5f;
+  return !at_the_ball(other.action) && !own.in_air && apart(way(other.run), met.from_other) > 112.5f && kmh(rate) * std::sqrt(other.run.z * other.run.z + other.run.x * other.run.x) > 13.5f;
 }
 bool both_only_run(const Collider& own, const Collider& other) {  // 0x1408419E0
   if (!moves(own.action)) return false;
   return moves(other.action) || (other.action != 56 && other.last_touch >= 0 && other.frame >= other.last_touch);
 }
 bool same_pace(const Collider& own, const Collider& other, float rate) {  // 0x1408424C0
-  if (tackles(other) || kicks(other.action) || other.action == kDuel) return false;
+  if (tackles(other) || kicks_in_play(other.action) || other.action == kDuel) return false;
   const Vec3 d = own.run - other.run;
   const float relative = kmh(rate) * std::sqrt(d.y * d.y + d.x * d.x + d.z * d.z);
   float more = 0;
@@ -217,7 +213,7 @@ int32_t collision_result(const Collider& own, const Collider& other, const Colli
   const auto scale = [&](float by) { stagger *= by, rush += rush * by, fall *= by, stagger_speed *= by, fall_speed *= by; };
   if (hit != 2 && ready_for_it(own, other, hit)) scale(1.25f);
   if (stumbling(own, rate)) scale(1.5f);
-  if (other.action == kDuel && own.owns_ball && !(kicks(own.action) && own.frame <= own.touch)) {
+  if (other.action == kDuel && own.owns_ball && !(kicks_in_play(own.action) && own.frame <= own.touch)) {
     const float lasts = share(static_cast<float>(own.strength + 60) - static_cast<float>(other.strength), 20.0f, 80.0f) * 120.0f + 120.0f;
     if (other.duel_frames > frames_of(lasts, rate)) stagger *= 0.005f, stagger_speed = -3.0f, rush += rush * 0.5f, fall *= 0.5f, fall_speed *= 0.5f;
   }
@@ -233,7 +229,7 @@ int32_t collision_result(const Collider& own, const Collider& other, const Colli
       result = speed > holds + (before_touch ? 25.0f : 7.0f) ? 3 : speed > (before_touch ? holds + 22.0f : holds - 6.0f) ? 2 : 0;
     }
   }
-  if (kicks(own.action) && own.work == 17 && result == 0 && body && own.frame > own.touch && own.frame < frames_of(12, rate) + own.touch) result = 2;
+  if (kicks_in_play(own.action) && own.work == 17 && result == 0 && body && own.frame > own.touch && own.frame < frames_of(12, rate) + own.touch) result = 2;
   if (falls_at_once(own, other, met, pose, c, result, speed, rate)) return 3;
 
   const auto tackled_in_time = [&] {
@@ -242,7 +238,7 @@ int32_t collision_result(const Collider& own, const Collider& other, const Colli
   };
   const auto headed_over = [&] {
     const int32_t middle = (other.lands + other.jumps_from) / 2;
-    return pose.standing[7] > pose.head && other.head > pose.standing[7] && kicks(other.action) && middle > frames_of(6, rate) && other.frame > middle - 2 && other.frame < middle + 2 && !kicks(own.action);
+    return pose.standing[7] > pose.head && other.head > pose.standing[7] && kicks_in_play(other.action) && middle > frames_of(6, rate) && other.frame > middle - 2 && other.frame < middle + 2 && !kicks_in_play(own.action);
   };
   if (tackled_in_time() || headed_over()) result = std::max(result, 1);
   else if (apart(own.facing, other.facing) < 112.5f && own.speed > 13.5f && own.owns_ball) result = std::min(result, 2);
@@ -271,7 +267,7 @@ bool staggers_from_ball(const Collider& own, const BallBlow& ball) {
   const float speed = least * 0.2777778f;
   if (speed * speed > (ball.velocity.y * ball.velocity.y + ball.velocity.x * ball.velocity.x) + ball.velocity.z * ball.velocity.z) return false;
   const bool in_his_jump = own.jumps_from > 0 && own.lands > 0 && own.jumps_from <= own.frame && own.frame <= own.lands;
-  return !(kicks(own.action) && ball.ball_use == 0 && in_his_jump);  // he heads it
+  return !(kicks_in_play(own.action) && ball.ball_use == 0 && in_his_jump);  // he heads it
 }
 
 }  // namespace pes::match

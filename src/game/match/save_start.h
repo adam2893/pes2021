@@ -32,6 +32,10 @@ struct SaveStart {
   int32_t reason = 0;                 // why not: ReachResult::reason, or 8 too high or too low for him
 };
 
+// How fast the movement has to play for the touch to come when the ball does, and how fast and slow he can play it. 1: as recorded.
+struct SavePace { float wanted = 1, least = 1, most = 1; };
+SavePace save_pace(const SaveSituation& s, const SaveChoice& c);
+
 // `c`: with a movement; the step before it is SaveChoice::step.
 SaveStart start_save(const SaveSituation& s, const SaveChoice& c);
 

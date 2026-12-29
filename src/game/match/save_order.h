@@ -18,7 +18,7 @@ struct SaveOrder {
   int32_t until = 0;                         // frames of the match
   bool close = false, other_close = false;   // two cases of a ball that he has to take at once
   bool penalty = false;                      // the order of kind 72 (name probable)
-  bool low_parry = false;                    // meaning not established. Only parries of low balls look at it
+  bool low_parry = false;                    // an opponent can have the ball within a second. Only parries of low balls look at it
   bool penalty_free = false;                 // meaning not established. The limits of a penalty do not hold
   bool more_ways = false;                    // meaning not established. A parry that finds nothing tries the movements of a dive
   bool may_hold = false;                     // a ball that his hands meet stays in them

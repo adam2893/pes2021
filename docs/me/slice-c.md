@@ -320,6 +320,31 @@ the first rule below says in which frames he moves like everybody else instead. 
 - **Not there yet,** marked `shortcut:` in `player_frame_keeper.cpp`: when an opponent will reach the ball (slice D), a planned way of more than one point, who takes a restart (slice E). Without a mark in the code, because it belongs to other parts: how his feet are planted while he moves
   (0x1407132D0 and the ways 12 and 17 of 0x1406CBB40, with ME-B2), gestures of the upper body.
 
+## What is ported of C4: which saves are possible, and which one he chooses (30 December, in work: nobody asks yet)
+
+Before a goalkeeper decides, the original tries every kind of save against every point of the ball's flight, once per frame: would he get there, with which movement, is somebody else there first, and is it better to wait.
+The movements themselves are those of C3; new are the try without doing it, and the judge that runs the tries.
+
+| Part | Original | Where |
+|---|---|---|
+| one save tried at one point of the flight: possible or not and why, frames to spare, where the ball would go | 0x140753FC0 | `save_trial.cpp` |
+| the look along the flight: catch, parry or scoop out, punch | 0x140582E10 with 0x140581D40, 0x140583EB0, 0x140584480, 0x140587100 | `save_judge.cpp` |
+| which points are not worth a try | 0x1405912D0 | the same |
+| whether somebody else is in the way or at the ball first | 0x140508600 | the same |
+| where the ball is, seen from him, and what forbids the hands there | 0x1406F9350 | the same |
+| which of the ways he takes, or whether he clears, blocks, tackles, picks up or sees off | 0x142112A50, 0x142113390 (somebody has the ball), 0x1421139A0 (nobody has it) | `save_decision.cpp` |
+
+- **Confirmed, rules alone** (`save_check.py trial`, `save_judge_check.py`): 9,000 made-up tries, 0 different; 12,000 made-up looks along a flight (each about 60 to 200 tries), 1 different. He could catch in 1,900 of the looks, parry in 1,000, punch in 220, and somebody else was there first in 5,200.
+- **Confirmed, the choice alone** (`save_decision_check.py`): 18,000 made-up situations with made-up answers to the questions that he asks, 0 different. Every one of the 14 outcomes comes up, the rarest (picks the ball up) 22 times.
+- **The one that differs:** the ball is exactly straight ahead of him after his step. Which fist-side the original plays it to hangs on the last bit of a rounding; the port has the other side, 24 degrees off.
+- **A mistake that better made-up cases found.** Punches hardly ever came about in the first cases (3 in 5,000), so the agreement said nothing about them. With crosses that fly through a point above his head they do, and the port was wrong: a punch is refused when the ball
+  lands before it, and only landings after the ball has been one metre high count (`BallPath::drops`), not all landings.
+- **Kept from the original although it looks unintended:** the mark that a movement is awkward is never taken back within one look, so an awkward catch lets a later parry count as awkward, too.
+- **Left out, because the shipped game cannot get there:** the rule for four movements that only a debugging component turns on, and a rule behind a flag that nothing sets.
+- **Not there yet:** of the questions he asks only catch, parry and punch have real answers so far. Open: snapping under the ball, scooping up a loose ball, tackling, blocking early and late, clearing, the makeshift kick, seeing the ball out, picking it up, a catch a little later.
+  Then the decision around it (0x142104C90) and the behaviours that carry it out.
+- **Not there yet:** the times of arrival of all players come with slice D; until then the running match uses the simple ones. The second save out of a save (`shortcut:` in `save_trial.cpp`).
+
 ## What players do most, and the order of the rest of C2
 
 Counted in the recorded matches, for each minute of open play: dribbles 32.7, traps 16.5, kicks 15.9, clips of holding off and shoving 20.7, staggers 4.1, headers 3.9 (headed clips 5.7), blocks 1.9, tackles 1.0, falls 0.5, dodges 0.4; of the goalkeeper steps 43 and

@@ -6,6 +6,7 @@
 #include <cstring>
 #include <optional>
 
+#include "match/action_groups.h"
 #include "match/pitch_lines.h"
 #include "match/pitch_math.h"
 #include "match/player_frame.h"
@@ -29,12 +30,6 @@ float hill(float v, float from, float full, float until, float to) {
   if (from >= v || v >= to) return 0.0f;
   if (v >= full && until >= v) return 1.0f;
   return full > v ? (v - from) / (full - from) : (v - to) / (until - to);
-}
-
-// The actions that have to do with the ball, the ones of a goalkeeper among them. 0x140A6E050
-bool at_the_ball(int32_t action) {
-  constexpr std::array<int8_t, 40> kThem{4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 25, 27, 28, 31, 32, 33, 35, 36, 37, 38, 39, 41, 42, 43, 50, 51, 54, 56, 57, 58, 59, 60, 61, 63, 64, 65, 66, 68, 69};
-  return std::ranges::binary_search(kThem, action);
 }
 
 struct Search {

@@ -37,9 +37,8 @@ class SaveFrame {
   bool new_touch() const { return s_.match.touch_frame > save_.touched; }
 
   // The first frame.
-  SeenBall seen_ball(int32_t frame, float& flight) const;
+  float ball_flight() const;
   void look(SaveSituation& s, const MoveNeighbour*& owner) const;
-  bool breaks_off_run(const SaveSituation& s) const;
   float cut(const SaveChoice& c, bool out_of_step_1886) const;
   void start_step();
   void turn_with_step(const SaveChoice& c);

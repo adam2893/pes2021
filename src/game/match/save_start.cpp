@@ -18,7 +18,6 @@ using enum SaveFlag;
 
 constexpr float kLess = 0.10868593f, kMore = 0.3260578f;   // metres by which his hands may be led up or down
 constexpr float sign(float v) { return 0.0f > v ? -1.0f : 1.0f; }
-constexpr bool one_of(int32_t v, std::initializer_list<int32_t> list) { return std::ranges::find(list, v) != list.end(); }
 float ability_share(int32_t ability) { return math::ramp_up(static_cast<float>(ability), 40.0f, 99.0f); }
 
 class Start {
@@ -35,7 +34,6 @@ class Start {
   int32_t rate() const { return static_cast<int32_t>(s.rate); }
   float height(int32_t part) const { return kBodyHeights[static_cast<size_t>(part)] * s.body; }
 
-  float play_speed() const;
   bool turns_to_wanted() const;
   float wanted_turn(float to_ball) const;
   float most_turn(float wanted) const;
@@ -50,26 +48,6 @@ class Start {
   const Vec3 from_, meets_;
   const Vec3 ball_from_start_, ball_from_body_;  // at the touch, in the axes he has at the beginning: from where he began, and from where he is then
 };
-
-// So fast that the touch comes when the ball does, as far as his skill allows that.
-float Start::play_speed() const {
-  const int32_t frames = std::max(1, c.until - c.step.frames);
-  const float natural = s.rate * static_cast<float>(anim::match_frames(data_.info.touches.at(c.clip).frame, 1.0f, 60.0f)) / static_cast<float>(60 * frames);
-  const int32_t skill = std::min(90, save_skill(s, has(c.flags, SaveFlag::penalty) ? 1 : c.manner));
-  float most = ability_share(skill) * (is(SaveKind::blocks) ? 0.4f : 0.3f) + (is(SaveKind::blocks) ? 1.0f : is(SaveKind::catches) ? 0.95f : 0.9f);
-  float least = 0.85f;
-  if (is(SaveKind::catches) || is(SaveKind::snaps_under)) least = 0.8f;
-  if (is(SaveKind::deflects)) {
-    if (0.0f > c.ball_after_step.z) least = 0.95f;
-    if (c.step.frames > rate() / 10 && c.step.frames == c.step.whole && c.wanted.reach >= 4) least += 0.1f;
-  }
-  if (one_of(c.clip, {1342, 1347, 1392, 1394, 1395, 1409, 1410, 1411, 1412, 1413, 1414, 1422, 1423, 1424, 1425, 1426, 1427})) most += 0.15f;
-  if (one_of(c.clip, {1389, 1396})) most += 0.3f;
-  if (one_of(c.clip, {1354, 1369, 1370, 1371, 1381, 1383, 1385, 1387, 1514, 1515, 1522, 1523, 1615, 1626, 1651, 1669})) least += 0.2f, most += 0.2f;
-  if (one_of(c.clip, {1380, 1382, 1384, 1386}) && c.ahead_kmh > 16.0f) most += 0.2f;
-  least = std::min(least, most - 0.1f);
-  return natural > most ? most : std::max(least, natural);
-}
 
 // Whether he turns to where the search wants him to face. Otherwise he only brings his hands into line with the ball.
 bool Start::turns_to_wanted() const {
@@ -186,7 +164,8 @@ float Start::height_led() const {
 }
 
 SaveStart Start::run() {
-  SaveStart r{.clip = c.clip, .mirrored = left_, .play_speed = play_speed()};
+  const SavePace pace = save_pace(s, c);
+  SaveStart r{.clip = c.clip, .mirrored = left_, .play_speed = pace.wanted > pace.most ? pace.most : std::max(pace.least, pace.wanted)};
   const anim::Touch touched = data_.info.touches.at(c.clip);
   const anim::Jump jump = data_.info.jumps.at(c.clip);
   const auto frames = [&](int32_t clip_frames) { return anim::match_frames(clip_frames, 1.0f, s.rate); };
@@ -254,6 +233,25 @@ int32_t save_skill(const SaveSituation& s, int32_t manner) {
     if (s.stops_penalties && s.restart == 6) skill += 15;
   }
   return std::clamp(skill, 40, 99);
+}
+
+SavePace save_pace(const SaveSituation& s, const SaveChoice& c) {
+  const int32_t rate = static_cast<int32_t>(s.rate);
+  const int32_t frames = std::max(1, c.until - c.step.frames);
+  const float wanted = s.rate * static_cast<float>(anim::match_frames(s.animation.info.touches.at(c.clip).frame, 1.0f, 60.0f)) / static_cast<float>(60 * frames);
+  const int32_t skill = std::min(90, save_skill(s, has(c.flags, SaveFlag::penalty) ? 1 : c.manner));
+  float most = ability_share(skill) * ((s.kind == SaveKind::blocks) ? 0.4f : 0.3f) + ((s.kind == SaveKind::blocks) ? 1.0f : (s.kind == SaveKind::catches) ? 0.95f : 0.9f);
+  float least = 0.85f;
+  if ((s.kind == SaveKind::catches) || (s.kind == SaveKind::snaps_under)) least = 0.8f;
+  if ((s.kind == SaveKind::deflects)) {
+    if (0.0f > c.ball_after_step.z) least = 0.95f;
+    if (c.step.frames > rate / 10 && c.step.frames == c.step.whole && c.wanted.reach >= 4) least += 0.1f;
+  }
+  if (one_of(c.clip, {1342, 1347, 1392, 1394, 1395, 1409, 1410, 1411, 1412, 1413, 1414, 1422, 1423, 1424, 1425, 1426, 1427})) most += 0.15f;
+  if (one_of(c.clip, {1389, 1396})) most += 0.3f;
+  if (one_of(c.clip, {1354, 1369, 1370, 1371, 1381, 1383, 1385, 1387, 1514, 1515, 1522, 1523, 1615, 1626, 1651, 1669})) least += 0.2f, most += 0.2f;
+  if (one_of(c.clip, {1380, 1382, 1384, 1386}) && c.ahead_kmh > 16.0f) most += 0.2f;
+  return {.wanted = wanted, .least = std::min(least, most - 0.1f), .most = most};
 }
 
 SaveStart start_save(const SaveSituation& s, const SaveChoice& c) { return Start(s, c).run(); }

@@ -4,14 +4,13 @@
 #include <cmath>
 #include <cstring>
 
+#include "match/action_groups.h"
 #include "match/pitch_math.h"
 
 namespace pes::match {
 namespace {
 
-constexpr bool runs_with_ball(int32_t action) { return action >= 4 && action <= 6; }   // 0x140A6E150
 constexpr bool traps(int32_t action) { return action == 7; }                           // 0x140A6E5E0
-constexpr bool kicks(int32_t action) { return action >= 8 && action <= 10; }           // 0x140A6E340
 constexpr bool tackles(int32_t action) { return action == 13; }                        // 0x140A6E580
 constexpr bool is_bound(int32_t action) { return action == 73 || action == 75 || action == 76 || (action >= 79 && action <= 89); }  // 0x140A6E110; what they are is not established
 
@@ -119,7 +118,7 @@ bool Start::side_by_side() const {
       if (to_target() < 16.0f) return true;
     }
   }
-  if (!ahead && (traps(front.action) || kicks(front.action) || runs_with_ball(front.action)) && front.ball_use > 1 && (front.clip != 1219 || front.frame <= front.touch)) return true;
+  if (!ahead && (traps(front.action) || kicks_in_play(front.action) || runs_with_ball(front.action)) && front.ball_use > 1 && (front.clip != 1219 || front.frame <= front.touch)) return true;
   if (shields_or_waits(other) && !ahead) return true;
   return ahead && own.work == kGoesForIt;
 }
@@ -205,7 +204,7 @@ bool Start::can_get_between() const {
   int32_t frames = 2 * second() / 5;
   float turn = 0;
   const bool blocked = in_the_way(s, turn);
-  if (blocked && kicks(own.asked)) return false;
+  if (blocked && kicks_in_play(own.asked)) return false;
   if (!blocked) frames /= 2;
   bool there = false;
   Vec3 place = place_between(s, frames, there);
@@ -223,7 +222,7 @@ bool Start::can_get_between() const {
 bool Start::can_lean() const {
   if (tackles(own.action)) {
     if ((own.kind >= 1 && own.kind <= 4) || own.kind == 8) return false;
-  } else if (kicks(own.action)) {
+  } else if (kicks_in_play(own.action)) {
     if (own.ball_use <= 1) return false;
   } else if (!traps(own.action)) {
     return false;
@@ -233,7 +232,7 @@ bool Start::can_lean() const {
   if (to.z < 0.0f || (side > 0.3f && std::fabs(math::turn(0.0f, math::direction_degrees(to))) > 45.0f) || (to.z > 0.8f && !own.in_contact)) return false;
   if (kmh_from(seen(other.step, own.body_facing).z, s.rate) > 8.0f || !(s.rate * 0.5f > static_cast<float>(other.closed_frames)) || (tackles(own.action) && own.before == kDuel)) return false;
   if (!(other.action == kDuel && (other.duel_step == 6 || (other.duel_step >= 11 && other.duel_step <= 15)))) {
-    if ((!traps(other.action) && !kicks(other.action)) || angle(own.body_facing, other.body_facing) >= 90.0f || angle(own.facing, direction(own.place, other.place)) >= 70.0f || side >= 0.75f) return false;
+    if ((!traps(other.action) && !kicks_in_play(other.action)) || angle(own.body_facing, other.body_facing) >= 90.0f || angle(own.facing, direction(own.place, other.place)) >= 70.0f || side >= 0.75f) return false;
   }
   return level_squared(own.place, other.place) < 9.0f && angle(own.facing, other.facing) < 90.0f;
 }
@@ -245,7 +244,7 @@ bool Start::may_begin(bool lets_go) const {
   if (plays && level_squared(s.ball.step(0, s.rate), {}) < square(per_frame(3.0f, s.rate)) && own.ball_distance < 1.0f && (own.clip == 3509 || own.clip == 3513)) return true;
   const bool comes = traps(own.action) && angle(ball_heads(), own.ball_way + 180.0f) > 90.0f, touch_first = own.before == kDuel || comes;
   if (plays && lets_go && !(touch_first && own.touch != 0 && own.frame <= own.touch)) return true;
-  if (tackles(own.action) || kicks(own.action) || traps(own.action)) {   // he leans on the opponent out of these
+  if (tackles(own.action) || kicks_in_play(own.action) || traps(own.action)) {   // he leans on the opponent out of these
     if (!lets_go || other.player > 21) return false;
     if (can_lean()) return true;
   }

@@ -57,10 +57,21 @@ Vec3 way_to_exit(const anim::AnimationData& animation, int32_t clip, bool mirror
   return scaled(sided(metres(animation.info.cancels.at(clip).way), mirrored), clip_stride(body));
 }
 
-Vec3 way_after_touch(const anim::AnimationData& animation, int32_t clip, bool mirrored, float body) {
+namespace {
+Vec3 way_from_touch(const anim::AnimationData& animation, int32_t clip, bool mirrored, float body, const anim::Point& until) {
   const auto touches = animation.info.touches.of(clip);
   if (touches.empty()) return {};
-  return sided(scaled(metres(animation.info.ends.at(clip).way_at_blend_out) - metres(touches.back().way), clip_stride(body)), mirrored);
+  return sided(scaled(metres(until) - metres(touches.back().way), clip_stride(body)), mirrored);
+}
+}  // namespace
+
+Vec3 way_after_touch(const anim::AnimationData& animation, int32_t clip, bool mirrored, float body) {
+  return way_from_touch(animation, clip, mirrored, body, animation.info.ends.at(clip).way_at_blend_out);
+}
+
+Vec3 way_to_let_go(const anim::AnimationData& animation, int32_t clip, bool mirrored, float body) {
+  const auto cancels = animation.info.cancels.of(clip);
+  return way_from_touch(animation, clip, mirrored, body, cancels.empty() ? animation.info.ends.at(clip).way_at_blend_out : cancels.front().way);
 }
 
 Vec3 way_to_next_touch(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t touch, float body) {

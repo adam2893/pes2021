@@ -417,7 +417,7 @@ KickRecord SaveKick::turned_aside(const SaveWay& w, bool up) const {
 }  // namespace
 
 // 0x140845BF0
-SaveWay way_of_save(const SaveKickSituation& s) {
+SaveWay way_of_save(const SaveWayQuery& s) {
   constexpr int32_t kAlongSide = 10, kAround = 40;   // two rows of the sides with rules of their own
   const auto row_of = [&](bool hard) -> const SaveWayRow* {
     const auto rows = save_way_rows(hard);
@@ -434,8 +434,7 @@ SaveWay way_of_save(const SaveKickSituation& s) {
   const SaveWayRow* const for_hard = row_of(true);
   bool hard = kmh > skill * 12.0f + 80.0f;
   if (hard && for_hard) row = for_hard;
-  const float touch = static_cast<float>(s.animation.info.touches.at(s.clip, static_cast<size_t>(s.touch)).frame) / 30.0f;
-  hard = hard || touch - 1.0f / s.rate * 0.8f >= s.clip_seconds;   // or the ball has come early
+  hard = hard || s.early;
   const bool slow = (row->lift == 2 ? skill * 10.0f + 30.0f + 10.0f : skill * 10.0f + 30.0f) > kmh;
   if (slow) hard = false;
 
@@ -467,6 +466,12 @@ SaveWay way_of_save(const SaveKickSituation& s) {
   }
   if (row->power <= 2 && out.side < 130.0f) out.power = skill * 0.15f + out.power;
   return out;
+}
+
+SaveWay way_of_save(const SaveKickSituation& s) {
+  const float touch = static_cast<float>(s.animation.info.touches.at(s.clip, static_cast<size_t>(s.touch)).frame) / 30.0f;
+  return way_of_save({.ball = s.ball, .pitch = s.pitch, .kind = s.kind, .clip = s.clip, .early = touch - 1.0f / s.rate * 0.8f >= s.clip_seconds, .place = s.place, .facing = s.facing,
+                      .to_own_goal = s.to_own_goal, .to_other_goal = s.to_other_goal, .ability_35 = s.ability_35, .rate = s.rate});
 }
 
 KickRecord save_kick(const SaveKickSituation& s) {

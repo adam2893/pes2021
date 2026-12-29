@@ -57,7 +57,7 @@ struct SaveSituation : SaveOrder {
   bool stops_penalties = false;              // personal skill 30 (name probable)
   bool on_list = false, special = false;     // list 8 of personal movements; the one player that the original treats apart
   // Around him.
-  const SeenBall& seen;                      // the ball in the frame after he meets it, or now if that is too far off
+  SeenBall seen;                             // the ball in the frame after he meets it, or now if that is too far off
   float ball_flight = 0;                     // where the ball flies; for a ball that hardly moves the direction from it to him
   float from_ball = 0;                       // direction from the ball to him, at the beginning of the frame
   float from_own_goal = 0;                   // direction from the middle of his own goal to him, at the beginning of the frame

@@ -81,7 +81,7 @@ def compare(library: str, function: str, sequences: list, given: str, results: s
             if got != want: rounded.append(i)
             if got != want and not (near and all(abs(a - b) <= near for a, b in zip(struct.unpack(results, got), struct.unpack(results, want)))):
                 wrong += 1
-                if wrong < 12: print(function, 'run', run, 'frame', i, struct.unpack(given, put), 'original', struct.unpack(results, want), 'port', struct.unpack(results, got))
+                if wrong < int(os.environ.get("SHOW", 12)): print(function, 'run', run, 'frame', i, struct.unpack(given, put), 'original', struct.unpack(results, want), 'port', struct.unpack(results, got))
         if rounded and not wrong:   # each command on its own: only those equal to the last bit are kept
             keep = lambda data, part: b''.join(data[i * part:(i + 1) * part] for i in range(len(frames)) if i not in rounded)
             before, after = keep(before, struct.calcsize(given)), keep(after, size)

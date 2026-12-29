@@ -10,7 +10,9 @@
 #include "match/player_frame_stagger.h"
 #include "match/player_frame_tackle.h"
 #include "match/player_move_rules.h"
+#include "match/save_judge.h"
 #include "match/save_kick.h"
+#include "match/save_trial.h"
 #include "math/ramp.h"
 
 namespace pes::match {
@@ -42,20 +44,9 @@ bool SaveFrame::holds_ball() const { return s_.match.ball_owner == s_.player && 
 bool SaveFrame::begins() const { return (action_.kind == kMoves || action_.kind == kWatches) && !holds_ball(); }
 
 // 0x1406F9350
-SeenBall SaveFrame::seen_ball(int32_t frame, float& flight) const {
-  const Vec3& ball = s_.ball.point(frame).position;
-  SeenBall seen{.place = turned(ball - motion_.position, -motion_.facing), .part = 0};
-  while (seen.part < static_cast<int32_t>(kBodyHeights.size()) && !(kBodyHeights[static_cast<size_t>(seen.part)] * size_ + kBallRadius > ball.y)) ++seen.part;
-  // Whether he would carry it over a line of his penalty area.
-  Vec3 on = ball;
-  go(on, to(ball), 1.0f);
-  const PitchMeasures& pitch = s_.match.pitch;
-  const float side = -s_.attack_side, x = side * pitch.penalty_area_x, line = side * pitch.goal.line, z = pitch.penalty_area_half_width;
-  const std::array<Vec3, 4> corners{Vec3{x, 0.0f, z}, Vec3{x, 0.0f, -z}, Vec3{line, 0.0f, -z}, Vec3{line, 0.0f, z}};
-  for (size_t i = 0; i < corners.size(); ++i) seen.marked |= cross(ball, on, corners[i], corners[(i + 1) % corners.size()]);
+float SaveFrame::ball_flight() const {
   const Vec3 step = s_.ball.step(1, rate_);
-  flight = level({}, step) * rate_ < 0.69444442f ? direction(ball, motion_.position) : math::direction_degrees(step);
-  return seen;
+  return level({}, step) * rate_ < 0.69444442f ? direction(s_.ball.point(0).position, motion_.position) : math::direction_degrees(step);
 }
 
 // The situation as the search wants it.
@@ -88,16 +79,6 @@ void SaveFrame::look(SaveSituation& s, const MoveNeighbour*& owner) const {
     if (!s.attacker && within(him.action, 8, 10)) s.attacker = him.position;
   }
   if (const int32_t first = nearest_opponents_to_ball(s_).front(); on_pitch(first)) s.opponent_from_ball = level(s_.players[static_cast<size_t>(first)].position, ball);
-}
-
-// 0x1407550E0: he moves away from where he has to be, too fast to do it out of his stride.
-bool SaveFrame::breaks_off_run(const SaveSituation& s) const {
-  const Vec3 step = turned(s.step, -s.facing);
-  const float aside = kmh_from(std::fabs(step.x), rate_), ahead = kmh_from(std::fabs(step.z), rate_);
-  if (!(aside >= 8.0f) && !(s.penalty && ahead >= 13.5f)) return false;
-  const float way = math::direction_degrees(s.step), across = std::fabs(math::turn(s.facing, way));
-  if (!(across < 135.0f) || !(across > (s.penalty ? 40.0f : 45.0f))) return false;
-  return angle(way, direction(s.place, s.meets)) >= (ahead > 13.5f ? 90.0f : 105.0f);
 }
 
 // 0x14075C7C0: what of the movement's beginning is left out because there is no time for it, seconds; and how fast it shows.
@@ -175,13 +156,12 @@ void SaveFrame::turn_without_step() {
 void SaveFrame::begin(std::optional<int32_t>& next) {
   const SaveOrder& wanted = *order_.save;
   save_ = {.began = s_.match.frame, .touched = s_.match.touch_frame, .meets = wanted.meets, .penalty = wanted.penalty};
-  float flight = 0;
-  const SeenBall seen = seen_ball(wanted.until + 1 < BallPath::kPoints ? wanted.until + 1 : 0, flight);
-  SaveSituation s{.animation = setting_.animation, .ball = s_.ball, .constants = setting_.saving, .seen = seen};
+  const KeeperSight sight{.place = motion_.position, .facing = motion_.facing, .body = size_, .pitch = s_.match.pitch, .attack_side = s_.attack_side};
+  SaveSituation s{.animation = setting_.animation, .ball = s_.ball, .constants = setting_.saving, .seen = seen_ball(sight, s_.ball.point(wanted.until + 1 < BallPath::kPoints ? wanted.until + 1 : 0).position)};
   static_cast<SaveOrder&>(s) = wanted;
   const MoveNeighbour* owner = nullptr;
   look(s, owner);
-  s.ball_flight = flight;
+  s.ball_flight = ball_flight();
   const SaveChoice c = find_save(s, breaks_off_run(s), true);
   if (c.manner == 8) save_.meets = c.target;
   if (c.clip == anim::kNoClip) {

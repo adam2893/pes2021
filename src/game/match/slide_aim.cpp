@@ -5,6 +5,7 @@
 #include <optional>
 
 #include "anim/animation_data.h"
+#include "match/action_groups.h"
 #include "match/pitch_lines.h"
 #include "match/player_move_rules.h"
 #include "math/ramp.h"
@@ -15,8 +16,6 @@ namespace {
 using math::direction_degrees;
 
 constexpr int32_t kTakes = 7, kLongTouch = 5;
-constexpr bool has_the_ball(int32_t action) { return action >= 4 && action <= 6; }  // 0x140A6E150
-constexpr bool kicks(int32_t action) { return action >= 8 && action <= 10; }
 
 float squared(const Vec3& a, const Vec3& b) { return level_squared(a, b); }
 
@@ -40,9 +39,9 @@ Vec3 meeting_place(const SlideAimSituation& s, int32_t time) {
   Vec3 to = s.ball.point(time + 1).position;
   if (s.opponent == nullptr || !s.ball_moves) return to;
   const SlideOpponent& him = *s.opponent;
-  if (!(has_the_ball(him.action) || him.action == kTakes) || him.touch == 0) return to;
+  if (!(runs_with_ball(him.action) || him.action == kTakes) || him.touch == 0) return to;
   const int32_t until = him.touch - him.frame;
-  const float way = has_the_ball(him.action) ? him.asked_way : him.goal_way, off = angle(s.ball_way, way);
+  const float way = runs_with_ball(him.action) ? him.asked_way : him.goal_way, off = angle(s.ball_way, way);
   const bool onward = him.action == kLongTouch && off <= 35.0f;
   if (until > 0 && until <= time && off > 22.5f) {
     if (!onward && s.touch_seen >= static_cast<float>(him.frame) / static_cast<float>(him.touch)) return to;
@@ -58,13 +57,13 @@ Vec3 meeting_place(const SlideAimSituation& s, int32_t time) {
 void into_its_line(const SlideAimSituation& s, Vec3& aim) {
   const SlideOpponent& him = *s.player;
   if (him.action == kLongTouch) return;
-  if (!kicks(him.action)) {
-    if (!(has_the_ball(him.action) || him.action == kTakes) || !(angle(s.ball_way, him.goal_way) <= 140.0f)) return;
+  if (!kicks_in_play(him.action)) {
+    if (!(runs_with_ball(him.action) || him.action == kTakes) || !(angle(s.ball_way, him.goal_way) <= 140.0f)) return;
     if (!(angle(direction(s.ball.point(0).position, s.place), him.goal_way) <= 100.0f) && !(60.0f > angle(direction(s.place, aim), him.goal_way))) return;
   }
   const float way = him.asked_way;
   if (way < 0.0f || him.touch == 0) return;
-  if (kicks(him.action) && s.moves) {
+  if (kicks_in_play(him.action) && s.moves) {
     const std::optional<Vec3> there = meeting_place(s.ball.point(0).position, way, s.place, direction(s.place, s.target));
     if (const float metres = there ? level(*there, s.place) : 0.0f; there && metres >= 1.0f && 3.0f >= metres) {
       aim = *there;
@@ -75,7 +74,7 @@ void into_its_line(const SlideAimSituation& s, Vec3& aim) {
   int32_t soon = part_of_second(0.3f);
   float more = 0.5f;
   if (him.action == 9) soon = part_of_second(0.2f), more = 2.4f;
-  else if (has_the_ball(him.action)) soon = part_of_second(0.15f), more = 22.0f > kmh_from(math::length(him.step), s.rate) ? 1.2f : 2.4f;
+  else if (runs_with_ball(him.action)) soon = part_of_second(0.15f), more = 22.0f > kmh_from(math::length(him.step), s.rate) ? 1.2f : 2.4f;
   const int32_t until = him.touch - him.frame;
   if (until < 0 || until >= soon) return;
   aim = s.ball.point(until + 1).position;

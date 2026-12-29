@@ -1,0 +1,6 @@
+# addr	kind	name	confidence	reviewed	evidence (stage UI-2)
+0x14266ddd8	table	TopModeSelect_VTable	probable	no	functions of the main menu's screen object
+0x14266e030	table	TopModeSelect_VTable2	probable	no	second function table of the same object
+0x1436f57a8	global	MainMenuChoices	probable	no	vector of the 48 choices, filled by 0x1401C7FB0 at the start
+0x1427b3070	table	UIFocus_DirectionButtons	probable	no	37, 38, 39, 40, then 31 to 34: up, down, left, right
+0x1429b9c40	table	Afp_ClipParamReaders	probable	no	54 functions for parameters 0x1000 to 0x1035

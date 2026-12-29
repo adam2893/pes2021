@@ -1,0 +1,66 @@
+# pc_addr	name	confidence	reviewed	evidence (stage UI-2, session of 29 December 2026; IDA decompile unless said otherwise)
+0x140aaf4a0	TopModeSelect_CreateObject	probable	no	allocates the main menu's screen object and calls 0x140AAE010
+0x140aae010	TopModeSelect_Construct	probable	no	constructor of the main menu; tables 0x14266DDD8 and 0x14266E030; calls 0x140E3FE90 with 0 (does not go round)
+0x140e38940	UIMenuBase_Construct	probable	no	shared base of the menu screens; makes the 1256-byte focus data through 0x140E384C0
+0x140e384c0	UIFocusData_Construct	probable	no	defaults: +12 = 1 (goes round), +13 = 0, +14 = 0, +15 = 1, +16 = 1.0, +1252 = 5 (sound)
+0x140e3fe90	UIFocusData_SetGoesRound	confirmed	no	stores its argument at data+12; read by 0x140E3A7A0; the main menu passes 0 and does not go round in the running game, Choose Lineup Type goes round
+0x1401c7fb0	MainMenuChoices_Init	probable	no	builds 48 records of 72 bytes at 0x1436F57A8 (id, level, parent, text, description, kind, mode, picture, start kind)
+0x140c553a0	MainMenuChoices_Get	probable	no	returns the vector at 0x1436F57A8
+0x140c56910	MainMenuChoices_FindById	probable	no	linear search by record +0
+0x140c567b0	MainMenuChoices_ChildrenOf	probable	no	records whose parent is the argument
+0x140c56950	MainMenuChoices_IsContinue	probable	no	true for ids 6, 10, 40, 44
+0x140ab0240	TopModeSelect_IsAvailable	probable	no	asks for the Continue choices whether there is something to continue
+0x140ab03f0	TopModeSelect_OnConfirm	probable	no	by the choice's kind: submenu fills the second page, mode starts, quit
+0x140ab02e0	TopModeSelect_OnBack	probable	no	from the second page back to the first
+0x140ab08f0	TopModeSelect_FillSubTile	probable	no	text and picture of a tile of the second page
+0x140ab30b0	TopModeSelect_SetTitle	probable	no	sets the title's text and font 41
+0x140ab10c0	TopModeSelect_BuildSubPage	probable	no	takes the children of the chosen record into the second page
+0x140ab0e80	TopModeSelect_PlayTopLabel	probable	no	starts a label of the first page's clip
+0x140ab0f60	TopModeSelect_PlaySubLabel	probable	no	starts a label of the second page's clip
+0x140ab00e0	TopModeSelect_ShowNotice	probable	no	shows or hides the notice sign of a tile
+0x140ab06a0	TopModeSelect_GoBelow	confirmed	no	slot 368 of the screen, called by UIFocus_ReadButtons for a downward press that moves nothing; only with state +240 = 0 (first page) and a page below; both seen in the running game: from the lower row it goes, at the end of Kick Off it does not
+0x140e3c050	UIFocus_Update	probable	no	per picture: directions 0x140E3C280, choice 0x140E3C490, message 0x140E3C180, sound
+0x140e3c280	UIFocus_ReadDirection	probable	no	buttons of table 0x1427B3070 in the order up, down, left, right; repeats after 333 ms, then every 66 ms
+0x140e3c490	UIFocus_Move	probable	no	calls 0x140E3A7A0 with the direction and whether the press is fresh
+0x140e3a7a0	UIFocus_FindNext	confirmed	no	nearest choice in the pressed direction; port agrees with 23 steps of the main menu's two pages and 3 of Choose Lineup Type in the running game
+0x140e457d0	UIFocus_SideAndDistance	probable	no	is the rectangle on the pressed side (slack 0.99), and the place from which going round starts (4 or 5 screens away)
+0x140e45e90	UIFocus_StraightDistanceX	probable	no	-1 when the spans across do not overlap
+0x140e45f60	UIFocus_StraightDistanceY	probable	no	-1 when the spans across do not overlap
+0x140e45460	UIFocus_DiagonalDistance	probable	no	d * (1 + (1 - cos) * weight), weight at data+16
+0x140e3c180	UIFocus_SendMessage	probable	no	tells the screen that the focus moved
+0x140e3c810	UIFocus_ReadButtons	probable	no	confirm and the other buttons; sound 1 allowed, 0 not possible
+0x140e51290	UIFocus_PlaySound	probable	no	plays the sound number at data+1252
+0x140e85f60	UIPart_TakeSize	confirmed	no	stores width (0x141F8D700) and height (0x141F8CE50) of the part's clip at +140 and +144 when the part is made; with it the port moves as the running game
+0x140e489a0	UIPart_GetSize	confirmed	no	returns +140 / +144; virtual function at +0xC0
+0x140e4b5b0	UIPart_GetPlace	probable	no	place of the part's clip on the screen (player's parameter 0x1008); virtual function at +0xA0
+0x141f8d700	AfpClip_GetWidth	probable	no	player's parameter 0x1015
+0x141f8ce50	AfpClip_GetHeight	probable	no	player's parameter 0x1016
+0x1400c17b0	Afp_ClipGetParam	probable	no	parameters 0x1000 to 0x1035 through table 0x1429B9C40
+0x1400c0510	Afp_ClipParam_Width	probable	no	right minus left edge of the clip's rectangle, made anew by 0x14002E950 when old
+0x1400c0580	Afp_ClipParam_Height	probable	no	lower minus upper edge of the clip's rectangle
+0x14002e950	Afp_ClipRect	probable	no	rectangle around everything the clip holds, taken through its own matrix
+0x14003f270	Afp_CharacterRect	probable	no	joins the rectangles of a character's parts, children included (source text: afp_play_work_character_check_rect)
+0x140aaf590	TopModeSelect_OnFocus	probable	no	keeps the choice and the place per level; on the first page a new choice sets the title again and starts text_in; behind it only the long text of the tile
+0x140ab1360	TopModeSelect_BuildTopPage	probable	no	pictures, notice signs and visibility of the eight tiles of the first page
+0x140ab3000	TopModeSelect_StartTileText	probable	no	starts or stops the text of a tile of the second page (a long one moves)
+0x140e3b170	UIFocus_Apply	probable	no	takes the found choice, or moves a longer list by one row or page
+0x140e3b4c0	UIFocus_MoveInList	probable	no	only for a group with more choices than places; moves the list's place through 0x140E7E140
+0x140e7e140	UIScroll_Move	probable	no	+188 the row in focus, +192 / +196 first and last row shown, +180 rows, +184 places; the window moves when the row leaves it
+0x140e41fe0	UIFocus_SetRowCount	probable	no	rows and places of a group; scroll_on when there are more rows than places
+0x140e3f730	UIFocus_RefillRows	probable	no	fills every place from the row it now shows
+0x140ab1d00	TopModeSelect_ScrollBelow	probable	no	plays scroll_main_0 on the menu, its background and the page below, footer_fadeInOut; takes no input until the page below reports its end; state +240 = 2
+0x140ab3590	TopModeSelect_OnMessage	probable	no	messages of the background and of the page below: up from its first page plays scroll_0_main, end of the movement sets state +240 = 0 and takes input again
+0x140ab1c20	MenuBackground_PlayScroll	probable	no	plays the given scroll label on the three layouts of the background (+120, +128, +160); a capture shows them moved by 100 and 120 pixels
+0x140ab1f00	MenuBackground_Show	probable	no	labels of the background from colour theme, colours and footballer: vi_0_n, playerLayout_n, player_0_n
+0x140ea8880	MenuBackground_Next	confirmed	no	colours 0/1 turned round, next footballer modulo 4 (5 with another theme); called on a new choice of the first page; seen in the running game: 0 1 2 3 0
+0x140ea8950	MenuBackground_DrawLots	probable	no	theme given; colours Random_GlobalAlt_Below(2), footballer Below(4), or 5 with another theme than 0
+0x140c5adf0	BelowMenu_Build	probable	no	a page object per record of the list (0x141021BE0), p_belowMenu_n; hides the ten places first and shows those with a page
+0x140c5b9d0	BelowMenuPage_FillOffline	probable	no	label belowMenu_offline, description_offline; no choice
+0x140c5c7e0	BelowMenu_OnConfirm	probable	no	by the page's kind 0 to 4 (loaded pages); the page shown without a connection has kind 6 and does nothing
+0x140c5ca20	BelowMenu_OnDown	probable	no	next page if there is one: scroll_n_n+1
+0x140c5cba0	BelowMenu_OnBack	probable	no	tells the menu, which offline does nothing (seen in the running game)
+0x140c5cbf0	BelowMenu_OnUp	probable	no	page before, or from the first back to the menu: scroll_0_main
+0x140c5cec0	BelowMenu_Enter	probable	no	plays scroll_main_0, first page in focus
+0x140c5d9c0	BelowMenu_SetColours	probable	no	areafillBg gets the background's theme and colours
+0x140c5e0d0	BelowMenu_Update	probable	no	at the end of a movement takes input again, or reports to the menu that it is left
+0x141021c50	BelowMenuList_InitOffline	probable	no	the page shown without a connection: kind 6, text numbers 0x12C027C and 0xC80198; a second record of kind 5

@@ -71,15 +71,21 @@ int main() {
     CHECK(state.x == (frame < 3 ? 5 : 0) && state.y == (frame < 3 ? 10 : 0) && state.sx == (frame < 3 ? 0.5 : 1));
   }
 
-  // Labels: a 10-frame clip with "in" at 1 and "wait" at 6. A segment ends on the frame before the next label.
+  // Labels and scripts: a 10-frame clip with "in" at 1, "glow" at 4 and "wait" at 8.
   afp::Clip lc;
   lc.frames.resize(10);
-  lc.labels = {{1, 0, "in"}, {6, 0, "wait"}};
-  using pes::ui::segment_frame;
-  CHECK(segment_frame(lc, 0, "") == 0 && segment_frame(lc, 7, "") == 0);
-  CHECK(segment_frame(lc, 0, "in") == 1 && segment_frame(lc, 3, "in") == 4 && segment_frame(lc, 50, "in") == 5);
-  CHECK(segment_frame(lc, 2, "wait") == 8 && segment_frame(lc, 50, "wait") == 9);
-  CHECK(segment_frame(lc, 50, "other") == 0);
+  lc.labels = {{1, 0, "in"}, {4, 0, "glow"}, {8, 0, "wait"}};
+  using Do = afp::FrameScript::Do;
+  const auto shown = [&](const afp::FrameScripts& s, uint32_t age, const char* label) { return pes::ui::played(lc, s, age, label).frame; };
+  CHECK(shown({}, 7, "") == 7 && shown({}, 10, "") == 0 && shown({}, 25, "in") == 6);                       // no script: round and round
+  const afp::FrameScripts stops{{0, {Do::jump, "wait"}}, {3, {Do::stop, ""}}, {9, {Do::stop, ""}}};
+  CHECK(shown(stops, 0, "in") == 1 && shown(stops, 2, "in") == 3 && shown(stops, 50, "in") == 3);
+  CHECK(shown(stops, 0, "") == 8 && shown(stops, 50, "") == 9 && shown(stops, 50, "other") == 9);           // the first frame sends it to "wait"
+  const afp::FrameScripts glow{{7, {Do::repeat, ""}}};                                             // passes the label, then 4 to 6 again and again
+  CHECK(shown(glow, 3, "in") == 4 && shown(glow, 5, "in") == 6 && shown(glow, 6, "in") == 4 && shown(glow, 3000006, "in") == 4);
+  CHECK(pes::ui::played(lc, glow, 6, "in").from == 4 && pes::ui::played(lc, glow, 6, "in").first == 1);
+  CHECK(shown({{4, {Do::repeat, ""}}}, 5, "glow") == 4);                                              // sent to itself
+  CHECK(shown({{4, {Do::other, ""}}, {6, {Do::stop, ""}}}, 9, "glow") == 6);                          // an unknown script plays on
 
   // Text: "A" + U+00E9 + 'B' (missing) + an invalid byte.
   using namespace pes::ui;
@@ -109,7 +115,7 @@ int main() {
 
   // Raster: a 2 x 1 picture, half transparent on the right, over nothing and over itself; cut at the canvas' edge.
   auto picture = std::make_shared<Image>();
-  picture->width = 2; picture->height = 1; picture->rgba = {255, 0, 0, 255, 0, 255, 0, 128};
+  picture->width = 2; picture->height = 1; picture->bytes = {255, 0, 0, 255, 0, 255, 0, 128};
   const auto quad = [](std::shared_ptr<const Image> i, float x, float y, float w, float h, Mask m = Mask::none) {
     Draw d;
     d.image = std::move(i); d.mask = m;

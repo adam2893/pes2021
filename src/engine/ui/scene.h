@@ -27,7 +27,7 @@ struct Part {
   int font = 0;                         // font number, instead of the layout's (0 = the layout's)
   std::string movie;                    // a layout drawn in the part's place
   std::string picture;                  // a named plate stretched over the part
-  std::string label;                    // what the part (or the movie in it) plays, from frame `since` on
+  std::string label;                    // what the part (or the movie in it) plays, from frame `since` of its life on
   uint32_t since = 0;
   std::pair<float, float> move{0, 0};   // added to the layout's position
   float alpha = 1;
@@ -48,7 +48,7 @@ class Scene {
   // The caller's say over a part, by its path of names from the movie's root. Unknown paths have no effect.
   Part& part(const std::string& path) { return parts_[path]; }
   DrawList draw(uint32_t frame, SceneReport* report = nullptr) const;
-  // Where the named parts lie at a frame (100 x 100 units of the part), by path.
+  // Where the named parts lie at a frame, by path: the part's point on the screen and the size of what it holds in its first frame.
   std::map<std::string, Box> boxes(uint32_t frame) const;
 
  private:
@@ -57,7 +57,13 @@ class Scene {
   std::map<std::string, Part> parts_;
 };
 
-// The frame a clip shows `age` frames after it started `label` ("" or a label it does not have = the segment at frame 0).
-uint32_t segment_frame(const afp::Clip& c, uint32_t age, const std::string& label);
+// Where a clip is `age` frames after it was told to play `label` ("" or a label it does not have = its first frame): it plays on
+// until one of its scripts stops it or sends it to a label; without scripts it starts again after its last frame.
+struct Played {
+  uint32_t frame = 0;
+  uint32_t from = 0;      // the frame it was last sent to
+  uint32_t first = 0;     // the frame it began at
+};
+Played played(const afp::Clip& c, const afp::FrameScripts& scripts, uint32_t age, const std::string& label);
 
 }  // namespace pes::ui

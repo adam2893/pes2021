@@ -37,6 +37,7 @@ std::vector<uint8_t> lzss_decode(const uint8_t* src, size_t n);
 // black (as in the prototype; not verified against the game). Throws if data is short.
 std::vector<uint8_t> bc1_to_rgba(const uint8_t* data, size_t size, uint32_t w, uint32_t h);
 std::vector<uint8_t> bc3_to_rgba(const uint8_t* data, size_t size, uint32_t w, uint32_t h);
+void exchange_bytes(std::vector<uint8_t>& words);   // of every 16-bit word: from the files' order to the usual one, and back
 
 struct Texture {
   std::string name;
@@ -44,6 +45,7 @@ struct Texture {
   uint32_t format = 0;                // low byte of the TXDT format word: 0x15, 0x16, 0x18, 0x1a
   uint32_t format_word = 0;           // whole word at +0x14
   std::vector<uint8_t> rgba;          // width*height*4
+  std::vector<uint8_t> bc3;           // instead of rgba, when asked for: its blocks in the usual byte order
 };
 
 struct Plate {                        // section 1 record; field meaning is probable only
@@ -86,7 +88,8 @@ class Package {
   std::vector<Movie> movies;
   std::vector<Shape> shapes;
   uint32_t section_count[6] = {};     // descriptor counts, equal to the NAMP counts
-  Texture decode_texture(size_t i) const;   // throws Error unless the decoded length matches exactly
+  // Throws Error unless the decoded length matches exactly. `keep_bc3`: BC3 pictures stay as they are, a quarter of the size.
+  Texture decode_texture(size_t i, bool keep_bc3 = false) const;
   // Plain bytes of the movie's name blob: plain[i] = (blob[i] - i - 0x80) & 0xFF.
   std::vector<uint8_t> name_blob(const Movie& m) const;
  private:

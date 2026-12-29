@@ -57,15 +57,17 @@ class Player {
     if (++depth_ > 32) { --depth_; return; }
     const Part* p = part(path);
     const uint32_t own = p && !p->label.empty() ? age - std::min(age, p->since) : age;
-    const uint32_t frames = std::max<uint32_t>(1, uint32_t(c.frames.size()));
-    const uint32_t f = c.labels.empty() ? own % frames : segment_frame(c, own, p ? p->label : std::string());
-    auto list = afp::display_list(c, f);
+    const afp::FrameScripts& scripts = l.script.frames_of(id);
+    const Played at = played(c, scripts, own, p ? p->label : std::string());
+    if (const auto it = scripts.find(at.frame); it != scripts.end() && it->second.what == afp::FrameScript::Do::other)
+      rep_.unresolved.push_back(path + " <- script of frame " + std::to_string(at.frame));
+    auto list = afp::display_list(c, at.frame);
     if (stretch) stretch_slices(l, list, *stretch);
     uint16_t masked_until = 0;
     for (const auto& [depth, placed] : list) {
       if (masked_until && depth > masked_until) { close_mask(path); masked_until = 0; }
-      // What is there from the first frame on lives through every round of a repeating clip.
-      const uint32_t child_age = c.labels.empty() && placed.born ? f - placed.born : own - std::min<uint32_t>(own, placed.born);
+      // What was there when the clip was sent to a label lives on; the rest begins at its own frame each time.
+      const uint32_t child_age = placed.born > at.from ? at.frame - placed.born : placed.born > at.first ? own - (placed.born - at.first) : age;
       if (const uint16_t until = placed.state.mask_until(); until && mask_ == Mask::none) {
         mask_ = Mask::open;
         place(l, id, placed.state, m, t, child_age, path, stretch);
@@ -97,8 +99,10 @@ class Player {
     Mat m = pm * of(s);
     Tone t = pt.inner(s);
     if (p) { m = Mat{1, 0, 0, 1, p->move.first, p->move.second} * m; t.mul[3] *= p->alpha; }
-    if (boxes_ && !name.empty())
-      (*boxes_)[path] = {float(m.e), float(m.f), float(m.e + m.a * kPart + m.c * kPart), float(m.f + m.b * kPart + m.d * kPart)};
+    if (boxes_ && !name.empty()) {
+      const Size size = content(l, s.char_id, of(s));
+      (*boxes_)[path] = {float(m.e), float(m.f), float(m.e + size.w), float(m.f + size.h)};
+    }
 
     if (!name.empty()) {
       const auto cls = l.script.classes.find(s.char_id);
@@ -170,10 +174,10 @@ class Player {
   }
   static void shrink(double& scale, double width, double by) { if (width > 0) scale = std::max(0.0, (width + by) / width); }
 
-  // Unscaled size of a character: the extent of everything in its first frame, visible or not.
-  Size content(const Layout& l, uint16_t id) {
+  // Size of a character (unscaled, or as placed by `m`): the extent of everything in its first frame, visible or not.
+  Size content(const Layout& l, uint16_t id, const Mat& m = {}) {
     Extent e;
-    extent(l, id, Mat{}, e, 0);
+    extent(l, id, m, e, 0);
     return e.empty() ? Size{} : Size{e.x1 - e.x0, e.y1 - e.y0};
   }
   void extent(const Layout& l, uint16_t id, const Mat& m, Extent& e, int depth) {
@@ -271,14 +275,48 @@ class Player {
 
 }  // namespace
 
-uint32_t segment_frame(const afp::Clip& c, uint32_t age, const std::string& label) {
+Played played(const afp::Clip& c, const afp::FrameScripts& scripts, uint32_t age, const std::string& label) {
+  using Do = afp::FrameScript::Do;
   const uint32_t n = std::max<uint32_t>(1, uint32_t(c.frames.size()));
-  uint32_t start = 0;
-  if (!label.empty())
-    for (const auto& l : c.labels) if (l.name == label) { start = l.frame; break; }
-  uint32_t end = n - 1;   // the segment ends before the next label after its start
-  for (const auto& l : c.labels) if (l.frame > start && l.frame - 1u < end) end = l.frame - 1u;
-  return std::min(start + std::min(age, n), end);
+  const auto start_of = [&](const std::string& name) {
+    for (const auto& l : c.labels) if (l.name == name && l.frame < n) return uint32_t(l.frame);
+    return 0u;
+  };
+  uint32_t f = label.empty() ? 0 : start_of(label), from = f;
+  const uint32_t first = f;
+  std::map<uint32_t, uint32_t> been;   // frame it was sent to -> frames left then: the way repeats from there
+  const auto send = [&](uint32_t to) {
+    f = from = to;
+    const auto [it, fresh] = been.try_emplace(to, age);
+    if (fresh) return true;
+    const uint32_t round = it->second - age;
+    if (!round) return false;          // sent in circles without a frame between
+    age %= round;
+    been.clear();
+    return true;
+  };
+  for (;;) {
+    const auto next = scripts.lower_bound(f);
+    const uint32_t at = next == scripts.end() ? n : std::min(next->first, n);
+    if (age < at - f) return {f + age, from, first};
+    age -= at - f;
+    if (at == n) { if (!send(0)) return {0, from, first}; continue; }
+    f = at;
+    std::string to = next->second.label;
+    switch (next->second.what) {
+      case Do::stop: return {f, from, first};
+      case Do::other:                  // plays on
+        if (!age) return {f, from, first};
+        --age;
+        if (++f == n && !send(0)) return {0, from, first};
+        continue;
+      case Do::repeat:
+        for (const auto& l : c.labels) if (l.frame <= f) to = l.name;
+        break;
+      case Do::jump: break;
+    }
+    if (!send(start_of(to))) return {f, from, first};
+  }
 }
 
 Scene::Scene(Library& library, std::string movie) : library_(library), movie_(std::move(movie)) {

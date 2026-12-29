@@ -32,7 +32,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 149): UI-2** on branch `ui-2`: the main menu works as a live screen without a window (`src/screens/`); the comparison of bgfx and SDL3 GPU (`docs/ui-renderer-comparison.md` there) is being extended as the user asked on 2026-12-29 (`docs/user-decisions.md`): no renderer without the user's approval. **Merged on 2026-12-29, both play tests of the user outstanding:** UI-1, the layout player: three original screens from the game files, all pieces within 0.08 pixel (`docs/ui-study-2026-12-28.md` section 9; limits UI-P1, UI-P2); S1E-4, a coach's tactics and set-piece takers with save version 40 (`docs/s1e4-plan.md`, "Result"; register S1E-4, PH-5). Short tests of both: `docs/playtests.md`. Then UI-3, review of the pace, UI-4 to UI-7.
+- **NEXT (session 149): UI-3, the first playable career**, on branch `ui-3` (about ten original screens; plan and acceptance `docs/ui-study-2026-12-28.md` section 7). **UI-2 closed and merged on 2026-12-29** (section 10 there; decision in `docs/user-decisions.md`): `pes_host --menu`, SDL3 GPU behind a narrow layer. All play tests of UI-1, UI-2 and S1E-4 passed (`docs/playtests.md`); a real controller is open (UI-P8). Open points with their stage: UI-R3 to UI-R9, UI-P1 to UI-P10, PH-6. After UI-3 the review of the pace, then UI-4 to UI-7.
   Working files `private-reference/ui-study-20261228/`; on the VM the own folder `C:\games\ui_capture` with the tasks `ui_capture`, `ui_key`, `ui_export` (captures: convert, never replay). Joint points with the match engine: slice D4 (needs S1E-4) and slice E3 (removes PH-1).
 - **MD1 closed on 28 December 2026** (`docs/md1-plan.md`, "Closing"; tests `docs/playtests.md`): the interface between career and match and its integration are accepted, not the fidelity of a simulated match. A match day goes through `Career::play_match` (`ml/played_match.h`, `match/stand_in.h`) and back; `match`, `next`, `view` show it. Tracked: the stand-in (PH-1), two fidelity defects of simulated careers that **must be in the next migration of the references** (S1b-M2, S1b-M3; list at the end of register section 4), static against runtime (RV-6, RV-7), how true players feel (ME-P1). Test folders `private-reference/playtest/md1`, `md1-view`, `md1-view-fixed` stay as they are.
   After every merge: `src/tools/light_checks.sh <tree>`; the full pass again unless `src/tools/same_inputs.py compare` proves all inputs identical.
@@ -45,7 +45,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **UI-2:** extended comparison of the renderers, then the user's choice, then window and input. The user's play tests of UI-1 and S1E-4 are outstanding. Write to the match-engine session before every push to master and before a full pass; at most two heavy jobs over both sessions.
+1. **UI-3** (first playable career: about ten screens), with UI-P3 and UI-P6 (buttons), then the review of the hours. Write to the match-engine session before every push to master and one line at the start and end of a full pass (it runs no emulator meanwhile, agreed 2026-12-29); at most two heavy jobs over both sessions.
 2. **VM queue row 34** when the machine is free: an exchange deal both ways, a renewal of eight or more rounds, the purchase of a short-loaned player.
 3. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
 
@@ -84,12 +84,11 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
-- Session 149, after session 148 (2026-12-29): **UI-1 and S1E-4 merged**, play tests outstanding; takers of old saves a limit of the migration; comparison of the renderers extended, choice open.
+- Session 149, after session 148 (2026-12-29): **SDL3 GPU is the renderer**, behind a narrow layer; no graphics work beyond UI-2; every open graphics point has a stage. **UI-1 and S1E-4 merged**, play tests outstanding; takers of old saves a limit of the migration.
 - Session 149, after session 148 (2026-12-28): **MD1 merged and closed**: acceptance of the interface, not of a complete simulation; tracked items stay; no unplanned scope.
 - Session 149, after session 148 (2026-12-27): **package B accepted**; no further long test by hand without a new fault of weight.
 - Session 149, after session 148 (2026-12-26, night): **progressive playable integration and human tests** as a rule of the project (guide 18.15, `docs/playtests.md`, placeholders in the register section 10); MD1 right after S2; the match engine's roadmap brings visible play per slice. History, line editing and Tab in package B; no FTXUI, the original menus directly after S2.
 - Session 149, after session 148 (2026-12-26, evening): **S2 approved in full**, with rules for merging, the stop after package B, five hours at most for package E, a three-hour feasibility study of assets and presentation when the UI stage begins, a storage interface without platform types, and a command reference for the playable career.
-- Session 149, after session 148 (2026-12-26, evening): **platforms and renderer:** Windows, macOS, Linux, Steam Deck, Android, iOS; bgfx or SDL3 GPU chosen later by a bounded evaluation; no work on it now.
 - Session 149, after session 148 (2026-12-26, evening): **S1E-8 approved** (ag8, fd9, ia2ag8, mp2; merge; S1 closes if the full pass on master is green); a second full pass only left out on proof by hashes; shared specification between Master League and match engine; short original quotes allowed in public; preliminary positions on S2, which begins only after approval.
 
 ## 7. Repository, branch, worktrees
@@ -118,7 +117,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 8. Last clean verification (sessions 148, 149 and the match-engine session)
 
+- **UI-2, chain s158b on ffe5cd6a (branch `ui-2`, 2026-12-29, session 149, after session 148):** ctest 233/233, 0 skipped; all ten careers SAME as ag10, fd11, ia2ag10 and mp5, every reload equal, inputs unchanged. Later commits: documents only.
 - **UI-1 with S1E-4, chain s157b on 39152321 (branch `s1e4`, 2026-12-29, session 149, after session 148):** ctest 225/225, 0 skipped; all ten careers SAME as ag10, fd11, ia2ag10 and mp5, every reload equal, inputs unchanged. Merged as 3762c811: inputs identical by hashes, light checks 78 of 78.
-- **MD1 joined with master and the test view, chain s155a on 15203987 (branch `md1-view`, 2026-12-28, session 149, after session 148):** ctest 224/224, 0 skipped; all ten careers SAME as ag10, fd11, ia2ag10, mp5, every reload equal, inputs unchanged. Merged into master as 4cebcd50: inputs identical by hashes, light checks green (78 of 78). Later commits: documents only.
 - **master 56d3c9c5 (slice B merged), whole pass me8 (2026-12-28, beside session 148 and session 149):** all ten careers SAME as ag10, fd11, ia2ag10 and mp4, inputs unchanged; ctest 218/218, 0 skipped. Later commits change documents only.
 - Whole pass: `same_inputs.py record <gate125> <remediation>/<tag>.before.json`, then `full_pass.sh <tag> <ag> <fd> <ia2ag> <mp>` in `private-reference/remediation` (about 30 minutes alone; copy `db/functions.sqlite` into `gate125` first).

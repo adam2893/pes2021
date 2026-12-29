@@ -2,6 +2,7 @@
 
 #include <bit>
 #include <cstdio>
+#include <optional>
 #include <vector>
 
 namespace pes::afp {
@@ -42,11 +43,15 @@ class Block {
       const std::string name = multiname(d_.u16(q + 4));
       for (size_t t = 0; t < traits; ++t) {
         const size_t r = q + 12 + 8 * t;
-        if ((d_.u16(r) & 15) != 1 || multiname(d_.u16(r + 2)).rfind("__setProp", 0) != 0) continue;
+        if ((d_.u16(r) & 15) != 1) continue;
+        const std::string method = multiname(d_.u16(r + 2));
+        const uint32_t frame = frame_number(method);
+        if (!frame && method.rfind("__setProp", 0) != 0) continue;
         const auto it = body.find(d_.u16(r + 6));
-        if (it == body.end()) throw Error("afp script: settings method without a body");
-        const size_t code = it->second + d_.u16(it->second + 8);
-        run(code, code + d_.u16(it->second + 10), out.children[name]);
+        if (it == body.end()) throw Error("afp script: method without a body");
+        const size_t code = it->second + d_.u16(it->second + 8), end = code + d_.u16(it->second + 10);
+        if (!frame) run(code, end, out.children[name]);
+        else if (auto f = frame_script(code, end)) out.frames[name][frame - 1] = std::move(*f);
       }
     }
     return out;
@@ -79,6 +84,54 @@ class Block {
     return w >> 28 == 1 ? string(w & 0x3fff) : std::string();
   }
 
+  uint32_t u30(size_t& p) const {
+    uint32_t r = 0;
+    for (int s = 0; s < 35; s += 7) {
+      const uint8_t x = d_.u8(p++);
+      r |= uint32_t(x & 127) << s;
+      if (x < 128) return r;
+    }
+    throw Error("afp script: bad number");
+  }
+
+  // "frame12" -> 12 (the scripts count from 1), 0 for other methods.
+  static uint32_t frame_number(const std::string& method) {
+    if (method.size() < 6 || method.size() > 10 || method.rfind("frame", 0) != 0) return 0;
+    uint32_t n = 0;
+    for (const char c : method.substr(5)) { if (c < '0' || c > '9') return 0; n = n * 10 + uint32_t(c - '0'); }
+    return n;
+  }
+
+  // Nearly all frame scripts are one of: nothing; stop(); gotoAndPlay("label"); gotoAndPlay(currentLabel); each may first set
+  // "isCursorOver", which only the script itself reads. The numbers are the player's built-in words.
+  std::optional<FrameScript> frame_script(size_t p, size_t end) const {
+    using Do = FrameScript::Do;
+    FrameScript out;
+    std::string word;
+    bool known = false, current = false;
+    while (p < end) {
+      switch (d_.u8(p++)) {
+        case 0x73: case 0x28: case 0x1f: case 0x20: break;             // this, push scope, true, false
+        case 0x46: if (multiname(u30(p)) != "isCursorOver") return FrameScript{}; break;
+        case 0x3d: u30(p); break;                                      // where the function lives
+        case 0x25: word = string(u30(p)); known = true; break;
+        case 0x2c: word = string(d_.u8(p++)); known = true; break;
+        case 0x3f: if (multiname(u30(p)) != "#5ce") return FrameScript{}; current = true; break;   // currentLabel
+        case 0x35: {                                                   // call
+          const std::string f = multiname(u30(p));
+          const uint32_t arguments = u30(p);
+          if (f == "#440" && arguments == 0) out.what = Do::stop;
+          else if (f == "#442" && arguments == 1 && (known || current)) out = {known ? Do::jump : Do::repeat, word};
+          else return FrameScript{};
+          break;
+        }
+        case 0x2f: return out.what == Do::other ? std::nullopt : std::optional(out);
+        default: return FrameScript{};
+      }
+    }
+    return FrameScript{};
+  }
+
   // An operand on the stack: a constant, "this", or "this.<name>".
   struct Operand { Value v; bool self = false, path = false; };
 
@@ -90,15 +143,7 @@ class Block {
       st.pop_back();
       return o;
     };
-    auto u30 = [&] {
-      uint32_t r = 0;
-      for (int s = 0; s < 35; s += 7) {
-        const uint8_t x = d_.u8(p++);
-        r |= uint32_t(x & 127) << s;
-        if (x < 128) return r;
-      }
-      throw Error("afp script: bad number");
-    };
+    const auto u30 = [&] { return this->u30(p); };
     auto push = [&](Value v) { st.push_back({std::move(v)}); };
     while (p < end) {
       const uint8_t op = d_.u8(p++);
@@ -158,6 +203,13 @@ std::string text(const Settings& s, const char* name) {
   const auto it = s.find(name);
   const auto* v = it == s.end() ? nullptr : std::get_if<std::string>(&it->second);
   return v ? *v : std::string();
+}
+
+const FrameScripts& Script::frames_of(uint16_t char_id) const {
+  static const FrameScripts none;
+  const auto c = classes.find(char_id);
+  const auto f = frames.find(c == classes.end() ? (char_id ? std::string() : "MainTimeline") : c->second);
+  return f == frames.end() ? none : f->second;
 }
 
 const Settings* Script::of(uint16_t char_id, const std::string& name) const {

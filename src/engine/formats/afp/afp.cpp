@@ -3,6 +3,7 @@
 #include <zlib.h>
 
 #include <cstring>
+#include <utility>
 
 namespace pes::afp {
 namespace {
@@ -44,7 +45,13 @@ std::vector<std::string> read_namp(const std::vector<uint8_t>& b, size_t o, uint
 }
 
 struct Rgb { int r, g, b; };
-Rgb c565(unsigned c) { return {int((c >> 11 & 31) * 255 / 31), int((c >> 5 & 63) * 255 / 63), int((c & 31) * 255 / 31)}; }
+// Everything rounds to the nearest: cutting off made nearly every pixel 1 darker than a graphics card shows it, some 2.
+int nearest(int of, int by) { return (of + by / 2) / by; }
+Rgb between(const Rgb& a, const Rgb& b, int part, int parts) {   // `part` of `parts` on the way from a to b
+  const auto mix = [&](int x, int y) { return nearest((parts - part) * x + part * y, parts); };
+  return {mix(a.r, b.r), mix(a.g, b.g), mix(a.b, b.b)};
+}
+Rgb c565(unsigned c) { return {nearest(int(c >> 11 & 31) * 255, 31), nearest(int(c >> 5 & 63) * 255, 63), nearest(int(c & 31) * 255, 31)}; }
 
 // Colour block of the usual order: two little-endian 565 endpoints, then the index word.
 void bc1_block(const uint8_t* b, bool four_colour, Rgb out[16]) {
@@ -53,10 +60,10 @@ void bc1_block(const uint8_t* b, bool four_colour, Rgb out[16]) {
   const Rgb a = c565(c0), d = c565(c1);
   Rgb p[4] = {a, d, {}, {}};
   if (c0 > c1 || four_colour) {
-    p[2] = {(2 * a.r + d.r) / 3, (2 * a.g + d.g) / 3, (2 * a.b + d.b) / 3};
-    p[3] = {(a.r + 2 * d.r) / 3, (a.g + 2 * d.g) / 3, (a.b + 2 * d.b) / 3};
+    p[2] = between(a, d, 1, 3);
+    p[3] = between(a, d, 2, 3);
   } else {
-    p[2] = {(a.r + d.r) / 2, (a.g + d.g) / 2, (a.b + d.b) / 2};
+    p[2] = {(a.r + d.r) / 2, (a.g + d.g) / 2, (a.b + d.b) / 2};   // cut off as before: no picture of the menus has this form
     p[3] = {0, 0, 0};
   }
   for (int i = 0; i < 16; ++i) out[i] = p[bits >> (2 * i) & 3];
@@ -65,8 +72,8 @@ void bc1_block(const uint8_t* b, bool four_colour, Rgb out[16]) {
 void bc4_block(const uint8_t* b, uint8_t out[16]) {
   const int a0 = b[0], a1 = b[1];
   int pal[8] = {a0, a1};
-  if (a0 > a1) for (int i = 1; i < 7; ++i) pal[1 + i] = ((7 - i) * a0 + i * a1) / 7;
-  else { for (int i = 1; i < 5; ++i) pal[1 + i] = ((5 - i) * a0 + i * a1) / 5; pal[6] = 0; pal[7] = 255; }
+  if (a0 > a1) for (int i = 1; i < 7; ++i) pal[1 + i] = nearest((7 - i) * a0 + i * a1, 7);
+  else { for (int i = 1; i < 5; ++i) pal[1 + i] = nearest((5 - i) * a0 + i * a1, 5); pal[6] = 0; pal[7] = 255; }
   uint64_t bits = 0;
   for (int i = 5; i >= 0; --i) bits = bits << 8 | b[2 + i];
   for (int i = 0; i < 16; ++i) out[i] = uint8_t(pal[bits >> (3 * i) & 7]);
@@ -152,6 +159,10 @@ std::vector<uint8_t> lzss_decode(const uint8_t* src, size_t n) {
 std::vector<uint8_t> bc1_to_rgba(const uint8_t* d, size_t n, uint32_t w, uint32_t h) { return bc_to_rgba(d, n, w, h, false); }
 std::vector<uint8_t> bc3_to_rgba(const uint8_t* d, size_t n, uint32_t w, uint32_t h) { return bc_to_rgba(d, n, w, h, true); }
 
+void exchange_bytes(std::vector<uint8_t>& words) {
+  for (size_t i = 0; i + 1 < words.size(); i += 2) std::swap(words[i], words[i + 1]);
+}
+
 bool is_string_start(const std::vector<uint8_t>& p, size_t off) {
   return off < p.size() && (off == 0 || p[off - 1] == 0) && p[off] != 0 && p[off] < 127;
 }
@@ -223,7 +234,7 @@ std::vector<uint8_t> Package::name_blob(const Movie& m) const {
   return o;
 }
 
-Texture Package::decode_texture(size_t idx) const {
+Texture Package::decode_texture(size_t idx, bool keep_bc3) const {
   const TextureRecord& r = texture_records.at(idx);
   need(r.record_size, 0, 8, "texture blob header");
   const uint8_t* p = &bytes_[r.blob_offset];
@@ -249,7 +260,12 @@ Texture Package::decode_texture(size_t idx) const {
       break;
     case 0x16: o.rgba = bc1_to_rgba(px, n, o.width, o.height); break;
     case 0x18:
-    case 0x1a: o.rgba = bc3_to_rgba(px, n, o.width, o.height); break;
+    case 0x1a:
+      if (!keep_bc3) { o.rgba = bc3_to_rgba(px, n, o.width, o.height); break; }
+      if (const size_t blocks = (npix + 15) / 16; o.width % 4 || o.height % 4 || n < blocks * 16) fail("block data short");
+      else o.bc3.assign(px, px + blocks * 16);
+      exchange_bytes(o.bc3);
+      break;
     default: fail("unknown texture format");
   }
   return o;

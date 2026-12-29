@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <stdexcept>
 
+#include "menu_window.h"
 #include "practice_view.h"
 #include "window.h"
 
@@ -13,6 +14,7 @@ static int missing() {
 }
 
 int open_window(const WindowRequest&) { return missing(); }
+int run_menu_window(const MenuWindow&) { return missing(); }
 int run_practice(const std::string&, const PracticeOptions&) { return missing(); }
 double run_match_view(const std::string&, const ViewedMatch&) { throw std::runtime_error("this build has no window (SDL3 was missing); docs/build.md"); }
 void save_match_view(const std::string& data_dir, const ViewedMatch& match, const std::string&) { run_match_view(data_dir, match); }

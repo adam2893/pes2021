@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Three menu screens built from the game's files against captures of the original (28 December 2026).
+"""Four menu screens built from the game's files against captures of the original (28 and 29 December 2026).
 
 usage: ui_screens_golden.py <ui_screen>; needs PES_DATA and PES_PRIVATE (the captures), skipped (77) without them.
 Every visible quadrilateral of the capture has one of ours within 0.1 pixel and none is left over; the texture
@@ -19,7 +19,7 @@ if not os.environ.get('PES_DATA') or not captures.is_dir():
     print('ui_screens_golden: skipped (needs PES_DATA and the captures in PES_PRIVATE)')
     sys.exit(77)
 failed = 0
-for screen, capture, frame, quads, dyed in (('lineup', 'c17298', 15, 553, []), ('ml', 'c16173', 3, 283, []),
+for screen, capture, frame, quads, dyed in (('lineup', 'c17298', 15, 553, []), ('ml', 'c16173', 3, 283, []), ('below', 'c14092', 41, 546, []),
                                             ('main', 'c14024', 36, 258, ['main/window/dmm_main/textGroup/text_value'])):
     with tempfile.TemporaryDirectory() as tmp:
         ours = os.path.join(tmp, 'ours.jsonl')

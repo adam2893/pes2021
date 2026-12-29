@@ -50,8 +50,9 @@ const Layout* Library::layout(const std::string& movie) {
 std::shared_ptr<const Image> Library::image(Pack& p, size_t record) {
   auto& slot = p.images[record];
   if (!slot) {
-    afp::Texture t = p.package->decode_texture(record);
-    slot = std::make_shared<const Image>(Image{int(t.width), int(t.height), std::move(t.rgba), t.name});
+    afp::Texture t = p.package->decode_texture(record, true);
+    const bool packed = !t.bc3.empty();
+    slot = std::make_shared<const Image>(Image{int(t.width), int(t.height), std::move(packed ? t.bc3 : t.rgba), t.name, packed ? Image::Form::bc3 : Image::Form::rgba});
   }
   return slot;
 }
@@ -107,10 +108,10 @@ std::shared_ptr<const Image> Library::glyph(int number, const wfnt::Glyph& g, in
     img->width = letter_width(g, margin);
     img->height = g.h + 2 * margin;
     img->name = "letter";
-    img->rgba.assign(size_t(img->width) * img->height * 4, 0);
+    img->bytes.assign(size_t(img->width) * img->height * 4, 0);
     const auto px = f->rgba(g);
     for (int y = 0; y < g.h; ++y)
-      std::memcpy(&img->rgba[(size_t(y + margin) * img->width + margin) * 4], &px[size_t(y) * g.w * 4], size_t(g.w) * 4);
+      std::memcpy(&img->bytes[(size_t(y + margin) * img->width + margin) * 4], &px[size_t(y) * g.w * 4], size_t(g.w) * 4);
     slot = std::move(img);
   }
   return slot;

@@ -1,7 +1,7 @@
 // What a menu screen draws, in order, for any renderer: triangles with one picture, one colour rule and one mask rule.
 // Every draw of the original's menus follows this model (captures of 2026-12-28, FINDINGS):
 //   colour = picture x vertex colour x mul + add, blended by alpha over what is there; mul and add are n/127.
-// Nothing here knows a renderer; textures are plain straight-alpha RGBA pictures shared by identity.
+// Nothing here knows a renderer. Pictures have straight alpha and are shared by identity.
 #pragma once
 #include <cstdint>
 #include <memory>
@@ -11,10 +11,13 @@
 namespace pes::ui {
 
 struct Image {
-  int width = 0, height = 0;
-  std::vector<uint8_t> rgba;   // straight alpha, row by row
-  std::string name;            // where it comes from, for reports
+  enum class Form : uint8_t { rgba, bc3 };   // rows of pixels, or BC3 blocks as the game's files hold most pictures: a quarter of the size
+  int width = 0, height = 0;                 // of BC3: multiples of 4
+  std::vector<uint8_t> bytes;
+  std::string name;                          // where it comes from, for reports
+  Form form = Form::rgba;
 };
+std::vector<uint8_t> pixels(const Image& i);   // rows of RGBA, whatever the form
 
 struct Vertex {
   float x = 0, y = 0, u = 0, v = 0;   // stage pixels (1920 x 1080), texture 0..1

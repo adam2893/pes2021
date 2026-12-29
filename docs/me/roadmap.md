@@ -199,9 +199,9 @@ once, in the first part that needs it). They miss calls through tables of method
 | **MD1** (match engine's share, after S2) | read the hand-over of both teams, take the players' abilities from it, give a result back in the agreed form | | 3 to 5 | reach a match day of a career, walk one of the career's own players in the test view, find the result in the career |
 | **C1** | two bodies meet: jostling, shoulder to shoulder, stagger, fall, dodge | about 25,000 | 4 to 6 | one player against a second one steered by a friend or standing in the way |
 | **C2** | defending: buttons without the ball, tackle, slide, block, dive for the ball, who wins it | about 27,000 | 4 to 6 | attack and defend, one against one |
-| **C3** | goalkeeper's movements: set, step, dive, catch, parry, throw and kick out | 64,930 | 7 to 10 | shots at a goalkeeper who is told where to go |
-| **C4** | what the goalkeeper and a defender are asked (their share of the decisions) | 76,300 | 8 to 12 | **one against one and penalties against a goalkeeper of his own mind** |
-| | **Slice C** | **193,000** | **25 to 36** with tests, gates and report | |
+| **C3** | goalkeeper's movements: set, step, dive, catch, parry, throw and kick out | 61,400 (counted anew 29 December) | 19 to 25 | shots at a goalkeeper who is told where to go |
+| **C4** | what the goalkeeper and a defender are asked (their share of the decisions) | 50,400 without what D and E need (29 December) | 14 to 20 | **one against one and penalties against a goalkeeper of his own mind** |
+| | **Slice C** | **164,000 or so** | **about 30 worked, 37 to 46 to go** (29 December) | |
 | **D1** | one typical decision as a sample, then a recommendation: exact, mixed or behavioural (user, rule 39) | about 10,000 | 3 to 4 | nothing yet; a report |
 | **D2** | the player with the ball decides: pass, dribble, shoot, cross; receivers for the user's passes; change of the steered player | 67,907 | 8 to 12 | passes that find a team mate; two against two |
 | **D3** | players without the ball: positions, runs, support, marking, pressing | 258,331 with D4 | 18 to 28 | **watch two computer teams play and take over a player at any time** |
@@ -215,7 +215,7 @@ once, in the first part that needs it). They miss calls through tables of method
 What the plan rests on, and what could move it:
 
 - **C1 to C4 all use the action request of slice B** (rule 46). A goalkeeper or a defender is one more writer of the same request, not a second player engine.
-- **C3 is the largest uncertainty of slice C:** goalkeepers have their own classes for choosing a movement. If they turn out to share the search of the kick and the trap, the lower number holds.
+- **C3, answered on 29 December:** the goalkeeper's kinds of saves share one body of code of their own, not the search of the kick and the trap. The pace measured in slice C is about 2,500 instructions an hour, not 7,400; hours of C3 and C4 above are corrected with it, those of slices D and E are not and will be too low by the same measure until D1 gives its own. Breakdown: `slice-c.md`, "What is left of slice C".
 - **The opponent in C1 and C2 has no mind yet.** He is steered by a second pad or stands. This is a placeholder until D3 and gets its row in the register.
 - **D3 is where an exact port may be out of proportion.** D1 answers that with one decision before the rest is begun; the user decides then.
 - Every step closes with its own checks and, where the last column says so, a test of 15 to 30 minutes in `docs/playtests.md`.

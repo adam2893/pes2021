@@ -427,10 +427,60 @@ When a limb reaches out for the ball is read from the game's own table (`DangerD
 |---|---|---|
 | C1 | bodies: overlap of trunks, push, stagger, fall, dodge, duel | do recomputed overlaps equal the recorded ones? |
 | C2 | defending: commands without the ball, tackle, slide, block, dive; who wins the ball; style of a defender | which record of a contact makes a foul (needed in E) |
-| C3 | goalkeeper's movements | do his classes share the search of the kick and the trap? |
+| C3 | goalkeeper's movements | do his classes share the search of the kick and the trap? (Answered below: no, but they share one of their own.) |
 | C4 | what goalkeeper and defender are asked; being led onto a pass; the look | how many of the seven strategies does one against one use? |
 
 The opponent of C1 and C2 has no mind of his own: he is steered by a second pad or stands (**placeholder**, removed by C4 for one defender and by D3 for all).
+
+## Size of the goalkeeper (bounded look, 29 December)
+
+Measured by following the calls of his classes in the program, each function once, without what is already ported or shared with outfield classes. Sizes are **confirmed** as counts; what a step of a save is for is a **guess** until it is read.
+
+| Part | Instructions | What it is |
+|---|---|---|
+| his own way of moving (0x140714AD0, 0x140708750) | 14,100 | steps, side steps, setting himself |
+| which save (0x14076ECB0 with the search 0x140769FE0) | 14,600 | choice of the movement that reaches the ball |
+| the save itself: seven steps and what runs every frame (0x1407506B0) | 18,700 | flight, contact, landing, getting up, ball in the hands |
+| the rest: before the save, throw, punt, drop, pick up, clear away, feint | 14,000 | 13 classes with small parts of their own |
+| **C3, movements** | **61,400** | 294 functions; 46 of them hold 48,800 |
+| his decisions for one against one and penalties, only his | 25,900 | when to come out, where to stand, which save is asked for |
+| the same, shared with the decisions of outfield players | 24,500 | needed again in slice D; paid once |
+| **C4, decisions** | **50,400** | without the throw to a team mate (17,500, slice D) and what serves free kicks (slice E) |
+
+- **The first question of C3 is answered.** Catching, punching, turning away, snapping up, scooping out and blocking share one body of code; each further kind adds 14 to 710 instructions. They do not share the search of the kick and the trap as
+  a whole, but 104 of the 294 functions call 48 functions that are ported already (reach of the ball, parts of the body that touch it, the player's trunk, random numbers, rules of movement).
+- **Needed first:** nothing of slice D for the movements. The decisions need the times of arrival of ball and players, which the block and the ownership of the ball miss, too: one more reason to port them once and well.
+- **Material.** 35 recorded matches (380 minutes) hold about 160 saves and catches of goalkeepers with his place, movement and the ball in every frame (code 78 with clips such as 1370, 1436 and 1437: 82 times; code 67 with 1370, 1890 and 1916: 81 times; which code is
+  which kind of save is **probable**, from the clips). They serve for choice, place and requests. The seven steps need the game's full memory: shots at the original's goalkeeper are recorded in the emulator from `trap_90`.
+
+## What is left of slice C (29 December, at the pace measured so far)
+
+**The pace.** From 27 December 11:41 to 29 December 14:10: 50.5 hours, of which about 30 worked and 20 stood still (usage limits, nights). Ported in that time: 74,900 instructions, so about 2,500 an hour, tests and documents included; the
+roadmap had reckoned with 7,400, a pace of slice B that counted shared code more generously. Of the hours since the night of the 27th, 11.0 of 26.2 went into waiting for the original in the emulator while nothing else was done.
+
+| Work | Instructions | Hours at the old pace | Hours without idle waiting | Closes with |
+|---|---|---|---|---|
+| Rest of C2: ball that hits a player, spoiled kick, tackle out of pressing, three more dodges | 8,600 | 3 to 4 | 2 to 3 | checks per rule, ball path of a pass that hits a man |
+| Save: choice, seven steps, landing | 33,300 | 13 to 14 | 9 to 11 | the original's saves replayed, ball's new speed equal |
+| Goalkeeper's own way of moving | 14,100 | 5 to 6 | 4 to 5 | his recorded steps followed |
+| Before the save, throw, punt, pick up, clear away, feint | 14,000 | 5 to 6 | 4 to 5 | per kind |
+| His decisions | 50,400 | 20 | 14 to 16 | requests equal in recorded matches |
+| Joining, demonstration, planted faults, full pass, report | | 4 to 6 (guess) | 4 to 6 (guess) | criteria C-1 to C-11 |
+| **Sum** | **120,400** | **50 to 56** | **37 to 46** | |
+
+**The order that matters (critical path):** save, then his way of moving, then his decisions, then joining and the full pass. The first thing to play after the save: shots at a goalkeeper who is told where to go.
+Beside it, in any order: rest of C2, the smaller keeper actions, sorting of the unnoticed planted faults, the steady button.
+
+**Blocks the merge:** the goalkeeper; the ball that hits a player (the record of touches depends on it); the stored rows of the `match_port` test, which have an older layout; the full pass on the unchanged tree.
+
+**Stays tracked and does not block:** differences of 1 to 4 cm in followed scenes, a running-start clip left 12 frames early, a stumble one frame early, chest and head up to 6 cm off while running, the five-second target of slice B (measured again after slice D), unnoticed planted faults
+that do not touch play.
+
+**What makes it faster without less checking**
+
+- Recordings of the original run in the background, in a queue, also at night, while the next part is read and written. Two at a time; the emulator is four to ten times slower when the machine is overloaded, so more than two gain nothing.
+- Recorded matches are used before the emulator: they hold every goalkeeper's movement, place and the ball in each frame.
+- Between packages only the checks of the parts that changed; one full pass at the end of the slice (rule of the main session: it says when one runs, no emulator beside it).
 
 ## Acceptance criteria (proposal, before any code)
 

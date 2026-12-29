@@ -51,7 +51,7 @@ Vec3 goal_of(SaveHands& h, const HandsSituation& s, bool with_hand) {
     if (math::length(s.holds) > 0) goal = goal - no_longer_than(s.holds, 0.1f);
     else goal = goal + turned({0.0f, 0.0f, save.penalty && s.until <= s.since ? save.size * -0.05f : 0.0f}, s.facing);
   }
-  if (save.kind != SaveKind::reacts) return goal;
+  if (save.kind != SaveKind::blocks) return goal;
   // He has no time to choose: to the point of its way next to where he meant to have it.
   int32_t next = 0;
   float nearest = 1.0f;
@@ -75,7 +75,7 @@ Vec3 follow(const SaveHands& h, const HandsSituation& s, const Vec3& goal) {
     way = turned(way, s.facing);
   }
   float most = save.wanted.depth >= 2 ? 0.4f : 0.3f;
-  if ((save.kind == SaveKind::reacts && s.step == 3) || level(s.place, goal) > level(s.place, s.hands_then)) most = 0.6f;
+  if ((save.kind == SaveKind::blocks && s.step == 3) || level(s.place, goal) > level(s.place, s.hands_then)) most = 0.6f;
   most *= save.size * (h.share <= 0 ? 0.0f : h.share < h.most ? h.share / h.most : 1.0f);
   way = no_longer_than(way, most);
   way.y = std::clamp(way.y, -0.25f, 0.25f);
@@ -103,7 +103,7 @@ Vec3 drawn(const Vec3& hand, const Vec3& goal, float gap, const HandsSituation& 
 float misjudged_height(SaveKind kind, bool penalty, int32_t no_spin_kind, int32_t reach, int32_t over, bool found, float rate, MatchRandom& random) {
   float by = 0;
   if (no_spin_kind == 2) {
-    if (!penalty && kind != SaveKind::dives) return 0;
+    if (!penalty && kind != SaveKind::deflects) return 0;
     by = static_cast<float>(-random.below(penalty ? 10 : 5)) * 0.01f;
   } else if (penalty) {
     by = static_cast<float>(random.below(21)) * 0.01f - 0.1f;
@@ -122,17 +122,17 @@ void begin_hands(SaveHands& h, const HandsSituation& s) {
   const float planned = static_cast<float>(s.planned) / save.rate, late = planned - static_cast<float>(s.until) / save.rate;
   float left = planned - static_cast<float>(s.since) / save.rate;
   if (save.penalty && late > 0) left -= std::min(late, left * 0.2f);
-  if ((save.kind == SaveKind::parries || (save.kind == SaveKind::dives && save.manner == 5)) && left > 0.15f) return;
+  if ((save.kind == SaveKind::scoops_out || (save.kind == SaveKind::deflects && save.manner == 5)) && left > 0.15f) return;
   if ((save.kind == SaveKind::catches && left > 0.12f) || (save.clip == 1546 && left > 0.14f)) return;
   if (!(left > 0.08f && left < 0.17f)) return;
   if (save.penalty) h.most = save.wanted.reach >= 4 ? 0.7f : 0.8f;
-  else h.most = save.kind == SaveKind::reacts ? 0.5f : save.kind == SaveKind::dives ? 0.8f : 1.0f;
+  else h.most = save.kind == SaveKind::blocks ? 0.5f : save.kind == SaveKind::deflects ? 0.8f : 1.0f;
   h.begun = true, h.share = 0, h.change = h.most / (left / (1.0f / save.rate));
 }
 
 HandsOrder lead_hands(SaveHands& h, const HandsSituation& s) {
   const RecoilSituation& save = s.save;
-  const bool catches = save.kind == SaveKind::catches, reacts = save.kind == SaveKind::reacts;
+  const bool catches = save.kind == SaveKind::catches, reacts = save.kind == SaveKind::blocks;
   HandsOrder order{.targets = s.hands};
   if (catches && s.step == 3) {
     h.share = h.change = 0;
@@ -150,7 +150,7 @@ HandsOrder lead_hands(SaveHands& h, const HandsSituation& s) {
 
   // Which hands go to the ball, and how far in a frame.
   const bool with_left = within(save.part, 12, 14), with_right = within(save.part, 16, 18), with_hand = with_left || with_right;
-  const bool all = (catches && !one_of(save.clip, {1390, 1391, 1392})) || (save.kind == SaveKind::falls && !one_of(save.clip, {1689, 1678, 1606}));
+  const bool all = (catches && !one_of(save.clip, {1390, 1391, 1392})) || (save.kind == SaveKind::snaps_under && !one_of(save.clip, {1689, 1678, 1606}));
   const bool both = all || both_hands(save.clip);
   const float gap = all ? (catches ? 0.3f : 0.2f) : save.wanted.reach == 0 ? 0.2f : 0.18f;
 

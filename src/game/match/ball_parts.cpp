@@ -3,11 +3,12 @@
 #include "match/kick_motion.h"
 #include "match/pitch_math.h"
 #include "match/player_move_rules.h"
+#include "match/save_order.h"
 
 namespace pes::match {
 namespace {
 
-constexpr int32_t kDribbles = 4, kDribblesSteadily = 5, kTraps = 7, kTackles = 13, kBlocks = 14, kSkill = 18, kKeeps = 20;
+constexpr int32_t kDribbles = 4, kDribblesSteadily = 5, kTraps = 7, kTackles = 13, kBlocks = 14, kSkill = 18, kKeeps = 20, kCatches = 56, kDuel = 72;
 constexpr int32_t kHitBody = 13;            // MoveMatch::touch_kind
 constexpr int32_t kPelvis = 0, kBelly = 7, kChest = 8, kNeck = 10, kUpperArm = 11, kOtherUpperArm = 15;   // Contact::part
 constexpr int32_t kHeel = 8, kKeepsTrunk = 7;   // KickType::technique; the second one: meaning not established
@@ -23,14 +24,24 @@ int32_t touching_part(const anim::MotionInfo& info, const PlayedClip& now) {
   return now.mirrored ? anim::mirrored_part(part) : part;
 }
 
+void let_go_after_touch(BallParts& parts, int32_t action, int32_t duel_step, int32_t technique) {
+  constexpr uint32_t kLegs = BallParts::kLegs, kArms = BallParts::kArms, kAbove = BallParts::kTrunk | kArms;
+  if (dribbles(action) || (saves(action) && action != kCatches)) parts.let_through(kLegs | kArms);
+  else if (action == kCatches || action == 27 || action == 28 || action == 68 || action == 69) parts.let_through(kAbove);
+  else if (action == kTraps || slides(action) || action == kSkill || action == 65 || action == 66) parts.let_through(kLegs | kAbove);
+  else if (kicks(action)) parts.let_through(kLegs | (technique <= 1 ? kAbove : 0));
+  else if (action == kTackles || in(action, 31, 33) || in(action, 36, 39) || in(action, 41, 43) || action == 25 || action == 50 || action == 51 || action == 54 || action == 63 || action == 64) parts.let_through(kLegs);
+  else if (action != kDuel) parts = {};
+  else if (duel_step == 14 || duel_step == 15) parts.let_through(kLegs | kArms);
+}
+
 void forget_after_touch(BallParts& parts, int32_t player, int32_t action, const MoveMatch& match) {
   const int32_t since = match.frame - match.touch_frame;
   if (since < 0) return;   // a touch of this very frame: the ball takes it in the next one
   const bool of_another = match.touch_player != player;
-  if (since == 0 && !of_another) parts.let_through(parts.takes);   // the ball is on its way
   if ((match.touch_kind == kHitBody && since < frames_of(2, match.rate)) || (since < frames_of(12, match.rate) && of_another)) parts.takes = 0;
   const float soon = match.rate * 0.06f;
-  if (of_another && action != kKeeps && static_cast<float>(since) < soon + 1.0f && !(slides(match.touch_kind) && static_cast<float>(since) < soon)) parts.through = 0;
+  if (of_another && action != kKeeps && !saves(action) && static_cast<float>(since) < soon + 1.0f && !(slides(match.touch_kind) && static_cast<float>(since) < soon)) parts.through = 0;
 }
 
 void switch_at_touches(BallParts& parts, const PartsOfAction& doing, const PlayedClip& now, const TrapRelease& release, const anim::MotionInfo& info) {

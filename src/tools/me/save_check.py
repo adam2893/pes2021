@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A goalkeeper's save against the original's functions, with made-up situations inside a frame of a match. Research tool (docs/me/slice-c.md).
 
-usage: save_check.py clips|step|flags|rules|search|start|hands <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
+usage: save_check.py clips|step|flags|rules|search|start|hands|kick|touch|letgo <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
 clips: which movement of a group fits the place of the ball (save_clips.h against 0x14081FF70)
 step: what he does before the dive (save_step.h against 0x14075E300)
 flags: what the rules find out about the save, and where he turns to (save_choice.h against 0x14074D000 and 0x140751C70)
@@ -9,6 +9,9 @@ rules: how far, how high, to which side and in which manner, each rule by itself
 search: the whole choice, both looks (save_choice.h, find_save against 0x140769640)
 start: how the chosen movement begins (save_start.h, start_save against 0x1407601D0 and 0x140759DC0)
 hands: how his hands are drawn to the ball (save_hands.h against 0x140763D40 and 0x14074E290)
+kick: where the ball goes from him (save_kick.h against 0x14074CF30 and 0x140813010, 0x140815E00, 0x1408108C0, 0x140813330)
+touch: when he plays the ball, with which parts, and whether it is near enough (save_touch.h against the methods 360 and 184 of the six kinds)
+letgo: which parts let the ball through after a touch, for every action (ball_parts.h against 0x1406EE3D0)
 """
 from __future__ import annotations
 
@@ -33,6 +36,9 @@ NO_MOVEMENT, MOVEMENT, BEGINS = 0x14074A5B0, 0x1407601D0, 0x140759DC0
 HANDS_BEGIN, HANDS, HOLD_OF, INFO, TURN_OF_JOINT, TURNED, PALM = 0x140763D40, 0x14074E290, 0x1406B0950, 0x1406B0ED0, 0x141EB51F0, 0x140A93070, 0x1406EAEB0
 LEAD, LEADS, LEAD_TO, LEAD_WEIGHT = 0x1406FA930, 0x1406FAE50, 0x1406FB0A0, 0x1406FB020
 NO_LOWERING = 0x1406EB1E0, 0x1406F6C80, 0x1406F6CC0, 0x1406FB2D0
+WAY, EMPTY_RECORD, SURFACE, MEAN_STEP, LIVE, LIVE_OF = 0x14074CF30, 0x14058F0F0, 0x1406E6D10, 0x141EB50B0, 0x140A489F0, 0x14124DAD0
+WAY_ROWS, WAY_ROWS_END, GROUP_OF, TOUCH_PART, TOUCH_TIME = 0x1425EFF40, 0x1425F1050, 0x140820C80, 0x1406B0180, 0x1406B0720
+LET_GO, KNOWN_KICK, KICK_ROWS = 0x1406EE3D0, 0x140724740, 0x14344E380
 FLAGS = 3, 18, 36, 37
 HEIGHTS = 0.15, 0.335, 0.56, 0.785, 1.01, 1.235, 1.46, 1.685, 1.91, 2.135, 2.36, 2.585   # of the parts of the body
 SECTION = os.path.join(os.environ.get('PES_PRIVATE', ''), 'gameplay/constant/constant_player.raw')
@@ -456,5 +462,182 @@ def hands(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
     return compare(library, 'save_hands', [frames], KEEPER + '15i27f', '<4i12f', store, near=2e-5)
 
 
+def kick(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
+    m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
+    into_a_frame(m)
+    k, frames, seen, surface, own_step = Keeper(m, r), [], collections.Counter(), [], []
+    put, his, rate = k.bodies.put, k.his, k.bodies.rate
+    record, live = m.synthetic('record', 512), k.table(40 * 0xBF, 0)
+    m.define(record, bytes(512), 'made up', 'made up')
+    # How the hand lies and moves, and his mean step, are made up.
+    m.replace(SURFACE, lambda e: (m.write(m.reg('rdx'), struct.pack('<3f', *surface[:3])), m.write(m.reg('r8'), struct.pack('<3f', *surface[3:])), m.reg('rax', 0)) and None)
+    m.replace(MEAN_STEP, lambda e: (m.write(m.reg('rdx'), struct.pack('<3f', *own_step)), m.reg('rax', m.reg('rdx'))) and None)
+    m.mu.ctl_flush_tb()
+    rows = [struct.unpack('<i', m.read(at, 4))[0] for at in range(WAY_ROWS, WAY_ROWS_END, 16)]
+    hard = [struct.unpack('<i', m.read(at, 4))[0] for at in range(WAY_ROWS_END, 0x1425F10F0, 16)]
+    over, low = [1501, 1569, 1570, 1571, 1572, 1602, 1607, 1614, 1616, 1650, 1668, 1449, 1451, 1455, 1459, 1473, 1645, 2025, 2030, 2034, 2036], [1604, 1605, 1606, 1621, 1625, 1657, 1658, 1659, 1660, 1678, 1679, 1680, 1681, 1689, 1600, 1601]
+    no_row = [c for c in (struct.unpack('<i', m.read(TABLE + 28 * n, 4))[0] for n in range(448)) if c not in rows]   # movements without a row
+    info, registry = m.call(INFO).rax, k.bodies.registry
+    abilities = m.call(LIVE_OF, m.call(LIVE, registry, 0).rax).rax
+
+    def ask(function: int, *arguments: int) -> int:
+        done = m.call(function, *arguments)
+        if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        return done.rax
+
+    for _ in range(int(count)):
+        s = k.make()
+        pick, flip = r.choice, lambda p: r.random() < p
+        near = lambda p, w: three(*(v + r.uniform(-w, w) for v in p))
+        kind, side, place = pick((56, 57, 58, 58, 58, 58, 59, 60, 61)), s['side'], s['place']
+        clip = pick(low) if kind == 59 else pick(pick((rows, rows, over, hard, [1936, 1937, 1941, 1942, 1943] if kind == 57 else rows)))
+        if kind != 59 and flip(0.04): clip = pick(no_row)
+        mirrored, wanted = flip(0.5), (r.randrange(0, 6), pick((0, 1, 4, 8, 9, r.randrange(0, 13))), r.randrange(0, 4))
+        # The ball comes at him, mostly from the front and hard; it may go past him over the line.
+        ahead = 90 if side > 0 else 270
+        flies, kmh = f32((ahead + 180 + r.uniform(-1, 1) * pick((15, 60, 180))) % 360), pick((r.uniform(5, 60), r.uniform(30, 120), r.uniform(60, 130)))
+        ball = near((place[0], 0, place[2]), pick((0.6, 1.5)))
+        points = path(r, ball, flies, kmh, pick((0.11, r.uniform(0.11, 0.7), r.uniform(0.11, 2.6), 2.4)), rate)[:POINTS]
+        while len(points) < 250: points.append(points[-1])
+        velocity = three(*((b - a) * rate * pick((1.0, 1.0, 1.02)) for a, b in zip(points[0], points[1])))
+        for n, p in enumerate(points): put(k.ball + 136 + 40 * n, '3f', *p)
+        put(k.ball + 10568, '3f', *velocity)
+        lands = near((-side * (k.half[0] + r.uniform(-3, 6)), 0.11, place[2]), 3) if flip(0.6) else (0.0, -1.0, 0.0)
+        lands = three(lands[0], abs(lands[1]) if lands[1] > -0.9 else -1, lands[2])
+        put(k.ball + 28, '3f', *lands)
+        # His body: the hands somewhere at the ball, turned any way.
+        spread, joints = pick((0.05, 0.15, 0.5)), {}
+        for joint in (14, 18):
+            joints[joint] = near(points[1], pick((spread, 0.4)))
+            q = [r.gauss(0, 1) for _ in range(4)]
+            size = math.sqrt(sum(v * v for v in q))
+            put(his + 1336 + 12 * joint, '3f', *joints[joint]), put(his + 1792 + 16 * joint, '4f', *(v / size for v in q))
+        palms = b''
+        for left in (1, 0): ask(PALM, his, k.out + 160, 9, left); palms += m.read(k.out + 160, 12)
+        seconds, drawn = f32(r.uniform(0, 1.0)), flip(0.5)
+        own_step[:] = near((0, 0, 0), pick((0.02, 0.2)))
+        surface[:] = [*three(*(lambda v: (x / math.sqrt(sum(y * y for y in v)) for x in v))([r.gauss(0, 1) for _ in range(3)])), *near((0, 0, 0), 0.15)]
+        if flip(0.05): surface[:] = [0.0] * 6
+        ability = pick((40, 99, r.randrange(40, 100))), pick((40, 60, 99, r.randrange(40, 100)))
+        height = r.randrange(165, 206)
+        body = f32(f32(height * f32(0.01)) / f32(1.8)) if kind != 57 else f32(height / 180)
+        put(abilities + 34, '2B', *ability), put(abilities + 49, 'B', height), put(his + 15128, 'f', body), put(his + 12384, 'f', body)
+        gait, seen_facing, looks = pick((1, 3, 5, 5)), f32((s['facing'] + r.uniform(-5, 5)) % 360), near(ball, pick((0.1, 5)))
+        seen_place, seen_step = near((place[0], 0, place[2]), 0.05), near((0, 0, 0), pick((0.005, 0.1, 0.3)))
+        seen_place, seen_step = three(seen_place[0], 0, seen_place[2]), three(seen_step[0], 0, seen_step[2])
+        put(live + 1364, 'f', seen_facing), put(live + 1372, '3f', *seen_place), put(live + 1396, '3f', *seen_step), put(live + 1456, 'i', gait), put(live + 1516, '3f', *looks)
+        others = b''
+        for p in range(12, 22):
+            plays, at = kind == 57 or flip(0.8), near((points[1][0], 0, points[1][2]), pick((4, 12, 30)))
+            put(k.info + 5960 + p, 'B', plays), put(k.table(40 * 0xBF, p) + 1372, '3f', *at)
+            others += struct.pack('<4f', plays, *at)
+        squared = f32(r.uniform(0, 250))
+        put(k.lists + 149260 + 88 + 4, 'f', squared), put(k.lists + 149260 + 4, 'f', 7.0)
+        put(his + 2784, 'H', clip), put(his + 2761, 'B', kind), put(his + 9329, '2B', 0, mirrored), put(his + 9305, 'B', kind), put(his + 9312, 'I', 0)
+        put(his + 1056, 'i', 1), put(his + 852, 'i', clip), put(his + 860, 'f', seconds)
+        put(his + 14208, 'I', 0), put(his + 14280, 'i', wanted[0]), put(his + 14284, 'i', wanted[2]), put(his + 14288, 'i', wanted[1])
+        part = ask(TOUCH_PART, info, clip, mirrored, 0, 0)
+        put(k.table(6600, 0) + 5, 'B', part), put(k.table(6600, 0) + 24, 'h', clip)
+        put(k.unit, 'Q', k.methods[kind]), put(k.unit + 8, 'i', kind)
+        m.write(record, bytes(512)), ask(EMPTY_RECORD, record), put(record + 269, 'B', 2 * drawn)
+        way = (0.0, 0.0, 0.0)
+        if kind != 59:
+            ask(WAY, k.unit, his, record)
+            power, side_, lift = struct.unpack('<3f', m.read(record + 156, 12))
+            way = side_, lift, power
+        put(his + 11208, '3f', *way)
+        if kind == 56: ask(0x140813010, his, his + 11208, record)
+        elif kind == 57: ask(0x140815E00, his, his + 11208, record)
+        elif kind == 59: ask(0x140813330, his, his + 11208, record)
+        else: ask(0x1408108C0, his, his + 11208, record, kind == 60 or (kind != 60 and ask(GROUP_OF, clip) & 0xFF == 24))
+        after = m.read(record, 272)
+        whole, real = (lambda at: struct.unpack_from('<i', after, at)[0]), (lambda at, n=1: struct.unpack_from('<%df' % n, after, at))
+        method = whole(88)
+        given = real(156, 3) if method == 4 else (0.0, 0.0, 0.0)
+        frames.append((struct.pack('<12i', kind, clip, mirrored, part, *wanted, drawn, *ability, gait, 0)
+                       + struct.pack('<9f', body, seconds, *place, *own_step, s['facing']) + palms
+                       + struct.pack('<13f', *seen_place, *seen_step, seen_facing, *looks, f32((s['from_goal'] + 180) % 360), f32((s['other_goal'] + 180) % 360), squared)
+                       + struct.pack('<6f', *surface) + struct.pack('<4f', *struct.unpack('<f4x2f', m.read(m.pointer(m.pointer(WORLD) + 0x2AA8), 16)), rate) + struct.pack('<6f', *velocity, *lands) + others + b''.join(struct.pack('<3f', *p) for p in points[:POINTS]),
+                       struct.pack('<8i', whole(0), method, whole(216), whole(224), after[268], whole(116) if method == 1 else 0, struct.unpack_from('<b', after, 120)[0] if method == 1 else 0, whole(208) if method == 8 else 0)
+                       + struct.pack('<16f', *way, *(real(32, 3) if method != 4 else (0.0,) * 3), *given, *real(220), *real(228), *real(236), *real(264), *(real(196, 3) if method == 7 else (0.0,) * 3))))
+        seen[kind, method] += 1
+    print(dict(sorted(seen.items())))
+    return compare(library, 'save_kick', [frames], '<12i324f', '<8i16f', store, near=2e-5)
+
+
+def states(m: MatchFrames, his: int) -> bytes:
+    """What the ball flies through and what plays it, a bit for each part."""
+    parts = struct.unpack('<19i', m.read(his + 9988, 76))
+    return struct.pack('<2I', *(sum(1 << n for n, state in enumerate(parts) if state == wanted) for wanted in (12, 2)))
+
+
+def touch(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
+    m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
+    into_a_frame(m)
+    k, frames, seen = Keeper(m, r), [], collections.Counter()
+    put, his, rate = k.bodies.put, k.his, k.bodies.rate
+    info = m.call(INFO).rax
+    table = [struct.unpack('<i', m.read(TABLE + 28 * n, 4))[0] for n in range(448)]
+    own_rules = [1633, 3670, 1629, 1569, 1596, 1597, 1598, 1601, 1687, 1691, 1692, 1693, 1635, 1627, 1632, 1646, 1649]
+    for _ in range(int(count)):
+        pick, flip = r.choice, lambda p: r.random() < p
+        s = k.make()
+        kind, clip, mirrored, penalty = pick((56, 57, 58, 58, 59, 60, 61)), pick(own_rules) if flip(0.3) else pick(table), flip(0.5), flip(0.25)
+        put(k.unit, 'Q', k.methods[kind]), put(k.unit + 8, 'i', kind)
+        for at, form, value in ((2784, 'H', clip), (2761, 'B', kind), (9329, 'B', 0), (9330, 'B', mirrored), (1056, 'i', 1), (852, 'i', clip), (1052, 'f', 1 / rate), (14208, 'I', 8 * penalty), (9312, 'I', 0)): put(his + at, form, value)
+        put(his + 14264, '2H', clip, clip)
+        done = m.call(TOUCH_TIME, info, clip, 0, 0)
+        if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        step = f32(pick((1.0, r.uniform(0.5, 1.7))) / rate)
+        seconds = f32(max(0.0, struct.unpack('<f', struct.pack('<I', done.xmm0 & 0xFFFFFFFF))[0] + step * pick((r.uniform(-4, 4), r.uniform(-7, 7), r.randrange(-3, 4), r.uniform(-1, 1) * 0.06))))
+        put(his + 864, 'f', step), put(his + 860, 'f', seconds)
+        now = r.randrange(200, 4000)
+        began, touched = now - r.randrange(1, 60), now - r.randrange(30, 120)
+        last, until = pick((now, now - 1, now - r.randrange(0, 8), touched, began, began + 1)), pick((now - began, r.randrange(0, 60)))
+        by_him, touch_kind = flip(0.5), pick((1, 5, *range(0, 17)))
+        put(his + 14272, '2i', began, touched), put(his + 14364, 'i', until), put(k.info + 4504, 'i', now)
+        put(k.log, '4i', touch_kind, 0, 0 if by_him else 7, 0), put(k.log + 16, 'i', last)
+        for part in range(19): put(his + 9988 + 4 * part, 'i', pick((17, 17, 12, 2)))
+        before = states(m, his)
+        done = m.call(m.pointer(k.methods[kind] + 360), k.unit, his)
+        if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        after = states(m, his)
+        # The ball about the part that the clip means.
+        part = m.call(TOUCH_PART, info, clip, mirrored, 0, 0).rax
+        at, q = three(*(r.uniform(-1, 1) for _ in range(3))), [r.gauss(0, 1) for _ in range(4)]
+        size = math.sqrt(sum(v * v for v in q))
+        q = [f32(v / size) for v in q]
+        ball = three(*(v + r.gauss(0, pick((0.04, 0.08, 0.15))) for v in at))
+        if part < 19: put(his + 1336 + 12 * part, '3f', *at), put(his + 1792 + 16 * part, '4f', *q)
+        put(k.ball + 136 + 40, '3f', *ball)
+        done = m.call(m.pointer(k.methods[kind] + 184), k.unit, his, k.ball)
+        if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        near = done.rax & 0xFF
+        frames.append((struct.pack('<11i', kind, clip, mirrored, penalty, now, began, until, touched, by_him, last, touch_kind) + before + struct.pack('<13f', seconds, step, rate, *at, *q, *ball), after + struct.pack('<2i', part, near)))
+        seen[kind, 'changed' if after != before else 'as before', 'near' if near else 'far'] += 1
+    print(dict(sorted(seen.items())))
+    return compare(library, 'save_touch', [frames], '<11i2I13f', '<2I2i', store)
+
+
+def letgo(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
+    m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
+    into_a_frame(m)
+    bodies, frames, seen = Bodies(m, r), [], collections.Counter()
+    his, put = m.pointer(m.pointer(PLAYERS) + 2008), bodies.put
+    m.replace(KNOWN_KICK, lambda e: m.reg('rax', int(m.read(his + 2761, 1)[0] in (8, 9, 10)))), m.mu.ctl_flush_tb()   # every kick of a match stands in the list of movements
+    for n in range(int(count)):
+        action, step, kick = n % 94, r.choice((14, 15, r.randrange(17))), r.randrange(0, 0x98)
+        put(his + 2761, 'B', action), put(his + 9308, 'B', step), put(his + 10066, 'h', kick), put(his + 9312, 'I', 4)
+        for part in range(19): put(his + 9988 + 4 * part, 'i', r.choice((17, 17, 12, 2)))
+        was, use = states(m, his), m.read(KICK_ROWS + 16 * (kick if 1 <= kick <= 0x96 else 0x2A) + 12, 1)[0]
+        done = m.call(LET_GO, his)
+        if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        after = states(m, his)
+        frames.append((struct.pack('<4i', action, step, use - 256 * (use > 127), 0) + was, after))
+        seen['reset' if after == bytes(8) else 'as before' if after == was else 'changed'] += 1
+    print(dict(seen))
+    return compare(library, 'let_go', [frames], '<4i2I', '<2I', store)
+
+
 if __name__ == '__main__':
-    sys.exit({'clips': clips, 'step': step, 'flags': flags, 'rules': rules, 'search': search, 'start': start, 'hands': hands}[sys.argv[1]](*sys.argv[2:]))
+    sys.exit({'clips': clips, 'step': step, 'flags': flags, 'rules': rules, 'search': search, 'start': start, 'hands': hands, 'kick': kick, 'touch': touch, 'letgo': letgo}[sys.argv[1]](*sys.argv[2:]))

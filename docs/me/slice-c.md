@@ -248,6 +248,9 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 | how the chosen movement begins: play speed so that hands and ball meet, how far he turns in it, where that brings him, how far his hands are led up or down, whether he gets there and if not why; his skill for this kind of save | 0x1407601D0, 0x140759DC0, 0x140752C10, 0x140751FF0, 0x140752980 | `save_start.cpp`, `ball_reach.cpp` | 16,040 starts in seven seeds, 0 different; every line reached; about 45 in 100 reach the ball, in both |
 | the save as an action, frame by frame: begin, step before the dive, movement, after the touch, getting up with the ball or without it, end | 0x14076ECB0, 0x14074AD00, 0x140755C50, 0x140757FB0, 0x14074DD30, 0x1407706A0, 0x140763560, 0x140761890, 0x14081FC20 | `player_frame_save.h` and its three files | not module by module: ten recorded shots, below |
 | how hands are drawn to the ball in the last tenth of a second and let go of it | 0x140763D40, 0x14074E290; the bend itself 0x141B25970 | `save_hands.h`, `limb_lead.h`, `formats/anim/limb.h` | 2,800, distances equal to 0.02 mm; the misjudged height (from 0x14076ECB0) is read only |
+| when and with which parts he plays the ball: from the beginning, near the touch of his movement, after it | 0x14076ECB0, 0x14075FC60, 0x1406EC430, 0x1406EE3D0 | `save_touch.h`, `ball_parts.h` | 11,000 (timing and nearness), 2,700 (what lets the ball through after a touch) |
+| what of him the ball really meets, or how near it has to be; whether he holds it | 0x1406EDCE0, 0x1407536F0, 0x1406EF340 | `body_parts.h`, `player_frame_save.cpp` | the nearness: the same cases; the rest: ten recorded shots, below |
+| where a ball goes that he parries, punches, scoops out, snaps up or blocks | 0x140813010, 0x140815E00, 0x1408108C0, 0x140813330 | `save_kick.h`, `save_kick_table.cpp` | 1,700; 98.8 lines in 100 reached |
 | how the ball knocks an arm or the trunk back, an arm that is drawn in or stretched before the touch | 0x1407606F0, 0x140763FE0, 0x14074FE90, 0x140750020; the bend itself 0x141B17960 | `save_recoil.h`, `formats/anim/bends.h` | the bend compared with skeletons before and after the original; when it happens: the ten shots, below |
 
 - The names of the six ways to save (`SaveKind`) and of some flags (`SaveFlag`) are **probable**: read from how the rules use them.
@@ -267,6 +270,13 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
   Before hands and recoil were ported the hands were 5.2 / 28 off in flight and 1.3 / 35 after the touch. Three causes are left: the port knows only the clips he plays when the save begins, not the look and the led feet he brings along (the
   first frames, all joints); the head does not follow the ball; and the ways a goalkeeper's feet are planted are
   missing (ME-B2; the 3 cm of his place come from there too). After the save (`hard`, `high`, `slow`) he stands and walks differently: that is his own way of moving (0x140714AD0), which is not ported.
+- **The ball in the same ten shots, moved by the port itself (29 December).** The port gets one frame of the original and then moves goalkeeper and ball alone. In all ten the touch is in the original's frame, of its kind (caught or parried) and leaves the ball
+  with the original's owner; the parts of him that play the ball or let it through are the original's in every frame of every save. How far the ball is off ten frames after a parry: `far` 0.0 cm, `hard` 0.2, `near` 2, `wide` 4, `high` up to 9;
+  in the hands (`low`, `mid`) at most 2 cm. The rest comes from the hands' place at the touch: feet, look and planting, the three causes above.
+- **Two mistakes that this comparison found.** The chest, the upper arms and a goalkeeper's forearms were 1, 0.8 and 3 cm away from the original's (they had been measured, now they are taken from the original's own table, which is the same for
+  every player); and an arm that is led out of its reach stayed bent by 15 degrees, where the original stretches it straight. The legs do keep such a bend, in both. After that the parried ball of `far` went from 11.8 cm to 0.0. All parts of the coarse body are now within
+  0.3 cm and 1 degree of the original's while he saves, except the head and feet that are being led.
+- **After the save** the ball differs, because what he does next is not ported: he walks with the ball in his hands and kicks or throws it (`lob`, `low`), or goes after the ball he has parried (action 69: `hard`, `high`, `slow`, `wide`).
 - **Where the ball sits in a hand** is a table of its own, `HoldData`: for a few movements the way from the wrist to the ball, zero for most. The first version of the port took the offset of the touch (`HitData`) instead and was 10 cm off.
 - **What the comparison found that the checks of single modules could not** (they set the inputs themselves): "the way he goes" in the search is the direction of his trunk (+40), not of his next step; the "mean step" (0x141EB50B0) is the last step
   or the mean of the last ten, never of two; the last step of the glide before a dive is always half (the original tests the reach of the save *before* this one, which is empty; its own bug, kept); a speed that a rule sets holds for both clips of
@@ -274,7 +284,7 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 - **Not there yet,** marked `shortcut:` in the code: a second save out of the first (0x140753AD0, 0x140766520), an opponent who challenges him while he holds the ball (0x140764AF0), getting up faster for a loose ball (0x140764FA0), being run into while
   he lies (0x14075C320), the way around the post with movement 358, aiming anew in flight (0x1407682E0), a foot led to the ball (0x1407615E0), the body let down on the led legs (0x140759C90), the extra height of a jump, playing for time (needs the score,
   slice E), the penalty shoot-out (slice E). Who is first at the ball goes by distance until the times of arrival exist (slice D).
-- To come: which parts of his body take the ball, holding and parrying; then his own way of moving, and when he begins a save (C4).
+- To come: the ball in his hands after the save (walking, kicking, throwing), going after a parried ball, a held ball given up outside the penalty area; then his own way of moving, and when he begins a save (C4).
 
 ## What players do most, and the order of the rest of C2
 
@@ -332,10 +342,11 @@ Until now the ball went through every player and only the touches of a movement 
   In a second trap (trap_a) the ball stays within 30 cm in all frames.
 - **Random numbers** are now counted beside the original, too, for each player and frame. They are equal in every frame of trap_a, tk_a, tk_b, sl_c and sl_d. The other differences come from the
   step differences above, or from one action that is not ported (83).
+- **After his own touch** (29 December) a player lets the ball through the parts that his action means, and only those (0x1406EE3D0): a dribbler legs and arms, a trap everything, a plain kick everything, one with a turned foot only the legs. The stored scenes stay as they were.
 - **Seen in the practice scenes:** in 13 of 32 tackles and 25 of 32 slides the opponent's leg meets the ball (the count of 29 December, since every such touch is noted; before, only the touch that belongs to the movement was counted: 4 and 3 of 32). A slide's leg now sometimes knocks the ball a few frames
   before that touch. The original's leg is solid in those frames, but this has **not** been seen in a running original yet.
 - **Not there:** the finer shape for legs that meet legs; the wet ball. Open: the grazes above; leg bones 0.1 percent longer and a chest 1 to 1.8 cm nearer than in the original
-  (probable cause: proportions of a player's own from his appearance data). The second one causes the one place where a planted foot differs by more than a few millimetres: player 21, frames 13 to 26, up to 17 cm.
+  (probable cause: proportions of a player's own from his appearance data; the chest's part was also 1 cm out of place in the port's table, put right on 29 December and not measured again here). The second one causes the one place where a planted foot differs by more than a few millimetres: player 21, frames 13 to 26, up to 17 cm.
 
 **Snapshot.** The order to kick had one byte of padding, so two equal states could give two checksums once a kick had begun. Closed on 29 December, with an assertion on its layout; what the
 players did was never affected.

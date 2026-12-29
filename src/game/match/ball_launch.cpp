@@ -33,8 +33,7 @@ Arrival arrival(const BodyContact& contact, const BallPath& path, const BallWorl
 
 // The wanted velocity turned towards the one of a bounce off the body, with the mean of both speeds.
 Vec3 deflected(const Vec3& velocity, const BodyContact& contact, const BallPath& path, const BallWorld& world) {
-  const Arrival in = arrival(contact, path, world);
-  const Vec3 off = rebound(contact.body_normal, contact.body_normal, in.ball_velocity, in.body_velocity, 0.75f, 0.45f, 1.1f, 0.0f, in.spin).velocity;
+  const Vec3 off = velocity_off_body(contact, path, world);
   const float wanted_speed = length(velocity), off_speed = length(off);
   if (!(wanted_speed > 0.0f && off_speed > 0.0f)) return velocity;
   const Vec3 a{velocity.x / wanted_speed, velocity.y / wanted_speed, velocity.z / wanted_speed};
@@ -50,6 +49,11 @@ Vec3 deflected(const Vec3& velocity, const BodyContact& contact, const BallPath&
 }
 
 }  // namespace
+
+Vec3 velocity_off_body(const BodyContact& contact, const BallPath& path, const BallWorld& world) {
+  const Arrival in = arrival(contact, path, world);
+  return rebound(contact.body_normal, contact.body_normal, in.ball_velocity, in.body_velocity, 0.75f, 0.45f, 1.1f, 0.0f, in.spin).velocity;
+}
 
 Vec3 spin_off_body(const Vec3& velocity, const BodyContact& contact, const BallPath& path, const BallWorld& world, float spin_kept) {
   const Arrival in = arrival(contact, path, world);

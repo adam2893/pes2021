@@ -37,12 +37,19 @@ void leads() {
 
 // A dive in which the right hand beats a hard ball aside: that arm gives way at once and comes back.
 void arms_give_way() {
-  RecoilSituation s{.kind = SaveKind::dives, .wanted = {3, 2, 1}, .clip = 1400, .part = kRight, .since_touch = 0, .ball_kmh = 100.0f, .rate = kRate};
+  RecoilSituation s{.kind = SaveKind::deflects, .wanted = {3, 2, 1}, .clip = 1400, .part = kRight, .since_touch = 0, .touched = kRight, .ball_kmh = 100.0f, .rate = kRate};
   s.off_palm = {0, 0, 0.3f};
   MatchRandom random{1};
   SaveRecoil r{.side = Side::none};
   move_arms(r, s, random);
   CHECK(r.arms_way == Arms::give_way && r.side == Side::right && r.arms_change == 0.5f && r.arms_most == 1.0f);
+  for (const auto [touched, gives] : {std::pair{kRight - 1, true}, {kRight - 4, false}, {58, false}}) {   // the forearm, the other hand; 58: only drawn to it
+    s.touched = touched;
+    SaveRecoil of;
+    of.side = Side::none, move_arms(of, s, random);
+    CHECK((of.arms_change > 0) == gives);
+  }
+  s.touched = kRight;
   float most = 0;
   int frames = 0;
   s.since_touch = 1;
@@ -62,9 +69,12 @@ void arms_give_way() {
 }
 
 void trunk_leans() {
-  RecoilSituation s{.kind = SaveKind::reacts, .part = kChest, .since_touch = 0, .head = {50, 1.7f, 0}, .belly = {50, 1, 0}, .to_post = 3, .rate = kRate};
+  RecoilSituation s{.kind = SaveKind::blocks, .part = kChest, .since_touch = 0, .touched = kChest, .head = {50, 1.7f, 0}, .belly = {50, 1, 0}, .to_post = 3, .rate = kRate};
   const auto after = [](const RecoilSituation& of) { SaveRecoil r; move_trunk(r, of); return r.trunk_change; };
   CHECK(after(s) == 0.2f);
+  s.touched = kRight;
+  CHECK(after(s) == 0);                 // a block with the hand
+  s.touched = kChest;
   s.since_touch = 2;
   CHECK(after(s) == 0);
   s.since_touch = 0;
@@ -80,19 +90,19 @@ void trunk_leans() {
 void misjudges() {
   MatchRandom random{7};
   const uint32_t first = random.state;
-  CHECK(misjudged_height(SaveKind::dives, false, 0, 3, 0, true, kRate, random) == 0 && random.state == first);
+  CHECK(misjudged_height(SaveKind::deflects, false, 0, 3, 0, true, kRate, random) == 0 && random.state == first);
   CHECK(misjudged_height(SaveKind::catches, false, 2, 3, 0, true, kRate, random) == 0 && random.state == first);
   for (int i = 0; i < 200; ++i) {
-    const float knuckle = misjudged_height(SaveKind::dives, false, 2, 3, 0, true, kRate, random), penalty = misjudged_height(SaveKind::dives, true, 0, 3, 100, false, kRate, random);
+    const float knuckle = misjudged_height(SaveKind::deflects, false, 2, 3, 0, true, kRate, random), penalty = misjudged_height(SaveKind::deflects, true, 0, 3, 100, false, kRate, random);
     CHECK(knuckle <= 0 && knuckle >= -0.0401f && std::fabs(penalty) < 0.1001f);
-    CHECK(std::fabs(misjudged_height(SaveKind::dives, true, 0, 3, 0, false, kRate, random)) < 0.0301f && std::fabs(misjudged_height(SaveKind::dives, true, 0, 1, 100, false, kRate, random)) < 0.01001f);
+    CHECK(std::fabs(misjudged_height(SaveKind::deflects, true, 0, 3, 0, false, kRate, random)) < 0.0301f && std::fabs(misjudged_height(SaveKind::deflects, true, 0, 1, 100, false, kRate, random)) < 0.01001f);
   }
 }
 
 // A save from its last tenth of a second before the ball to the end of the lead.
 void hands_go_to_the_ball() {
   BallPath ball{};
-  for (const auto [kind, clip, part] : {std::tuple{SaveKind::catches, 1366, kLeft}, {SaveKind::dives, 1400, kRight}}) {
+  for (const auto [kind, clip, part] : {std::tuple{SaveKind::catches, 1366, kLeft}, {SaveKind::deflects, 1400, kRight}}) {
     RecoilSituation save{.kind = kind, .wanted = {3, 2, 1}, .clip = clip, .part = part, .rate = kRate};
     HandsSituation s{.save = save, .ball = ball, .step = 2, .until = 30, .planned = 30, .touch = 0.6f};
     s.place = {50, 0, 0}, s.meets = {50.1f, 1.0f, 1.0f}, s.hands_then = {50.0f, 1.0f, 1.0f}, s.hands = {Vec3{50.2f, 1.0f, 0.9f}, Vec3{49.9f, 1.0f, 0.9f}}, s.chest = {50, 1.2f, 0.2f};
@@ -109,7 +119,7 @@ void hands_go_to_the_ball() {
       const size_t at_ball = part == kLeft ? 0 : 1;
       most = std::max(most, order.weights[at_ball]);
       CHECK(pes::math::length(order.targets[at_ball] - s.meets) <= pes::math::length(s.hands[at_ball] - s.meets) + 1e-4f);
-      if (kind == SaveKind::dives) CHECK(order.weights[0] == 0);       // the other arm stays with the movement
+      if (kind == SaveKind::deflects) CHECK(order.weights[0] == 0);       // the other arm stays with the movement
       else CHECK(order.weights[0] == order.weights[1]);
     }
     CHECK(begun >= 21 && begun <= 25 && let_go > 30 && let_go < 40 && most > 0.75f);

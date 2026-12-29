@@ -1,5 +1,5 @@
 // Which parts of a player the ball flies through while he does something, and with which he plays it.
-// Source: PES2021.exe 1.01.00: 0x1406EBC10 (legs), 0x1406EBD00 (arms), 0x1406EBDF0 (trunk), 0x1406F02F0 (one part), 0x1406F8060 (a touch of somebody else); at the
+// Source: PES2021.exe 1.01.00: 0x1406EBC10 (legs), 0x1406EBD00 (arms), 0x1406EBDF0 (trunk), 0x1406F02F0 (one part), 0x1406EE3D0 (after his own touch), 0x1406F8060 (a touch of somebody else); at the
 // touches of a clip 0x1407A6F30 and 0x1407D0390 (dribble), 0x14071B350 (kick), 0x14079DD40 and 0x14079E990 (trap), 0x1407D29A0 and 0x1407D3E30 (skill move),
 // 0x140786C60 and 0x140786850 (slide), 0x14078CE90 and 0x14078C820 (tackle).
 // fidelity: behavioural; compared with the original's own switches in the recorded scenes (docs/me/slice-c.md). Not included: headers and volleys that wait for
@@ -45,8 +45,10 @@ struct PlayedClip {
 // The part that meets the ball at a touch of a clip.
 int32_t touching_part(const anim::MotionInfo& info, const PlayedClip& now);
 
-// After his action. With the touch made he lets the ball go; once it has touched somebody else he no longer plays it, and in the first frames it does not fly
-// through him either.
+// At the beginning of the frame after he has played the ball: it does not meet him again. `technique`: of a kick (KickType).
+void let_go_after_touch(BallParts& parts, int32_t action, int32_t duel_step, int32_t technique);
+
+// After his action. Once the ball has touched somebody else he no longer plays it, and in the first frames it does not fly through him either.
 void forget_after_touch(BallParts& parts, int32_t player, int32_t action, const MoveMatch& match);
 
 // What the clip's touches switch while the action goes on.

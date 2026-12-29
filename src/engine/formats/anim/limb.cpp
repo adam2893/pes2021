@@ -62,13 +62,12 @@ void bend(Pose& pose, const Skeleton& skeleton, const Limb& limb, const Point& l
   pose.turns[limb.upper] = after(inverse(limb.trunk), after(whole, limb.root.turned)), pose.turns[limb.lower] = middle;
 }
 
-// Brings the end of `lower`, from the hinge on, to `target`, or as near as the limb reaches; `share`: how much of that shows.
+// Brings the end of `lower`, from the hinge on, to `target`; `share`: how much of that shows. Beyond its reach the limb goes straight.
 void lead(Pose& pose, const Skeleton& skeleton, const Limb& limb, const Point& lower, const Point& target, float share) {
   const Point way = target - limb.root.at;
-  const float far = length(way), most = length(sum(skeleton[limb.lower].at, lower));  // with the limb straight
-  if (far <= 0) return;
+  if (dot(way, way) <= 0) return;
   Pose led = pose;
-  bend(led, skeleton, limb, lower, std::min(1.0f, most / far) * way, front_of(limb));
+  bend(led, skeleton, limb, lower, way, front_of(limb));
   led = mixed(pose, led, share);
   pose.turns[limb.upper] = led.turns[limb.upper], pose.turns[limb.lower] = led.turns[limb.lower];
 }
@@ -84,7 +83,10 @@ Point foot_point(const Pose& pose, const Skeleton& skeleton, bool left, const Po
 
 void lead_foot(Pose& pose, const Skeleton& skeleton, bool left, const Point& target, const Point& spot, float share) {
   const Limb leg = leg_of(pose, skeleton, left);
-  lead(pose, skeleton, leg, sum(skeleton[leg.end].at, turned(pose.turns[leg.end], on_bone(spot))), target, share);
+  const Point lower = sum(skeleton[leg.end].at, turned(pose.turns[leg.end], on_bone(spot))), way = target - leg.root.at;
+  // Not farther than with the knee as the bones are drawn (0x141B27F20): a leg never goes as straight as an arm does.
+  const float far = length(way), most = length(sum(skeleton[leg.lower].at, lower));
+  lead(pose, skeleton, leg, lower, far > most ? sum(leg.root.at, most / far * way) : target, share);
 }
 
 void lead_hand(Pose& pose, const Skeleton& skeleton, bool left, const Point& target, float share) {

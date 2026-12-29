@@ -56,10 +56,10 @@ float Start::play_speed() const {
   const int32_t frames = std::max(1, c.until - c.step.frames);
   const float natural = s.rate * static_cast<float>(anim::match_frames(data_.info.touches.at(c.clip).frame, 1.0f, 60.0f)) / static_cast<float>(60 * frames);
   const int32_t skill = std::min(90, save_skill(s, has(c.flags, SaveFlag::penalty) ? 1 : c.manner));
-  float most = ability_share(skill) * (is(SaveKind::reacts) ? 0.4f : 0.3f) + (is(SaveKind::reacts) ? 1.0f : is(SaveKind::catches) ? 0.95f : 0.9f);
+  float most = ability_share(skill) * (is(SaveKind::blocks) ? 0.4f : 0.3f) + (is(SaveKind::blocks) ? 1.0f : is(SaveKind::catches) ? 0.95f : 0.9f);
   float least = 0.85f;
-  if (is(SaveKind::catches) || is(SaveKind::falls)) least = 0.8f;
-  if (is(SaveKind::dives)) {
+  if (is(SaveKind::catches) || is(SaveKind::snaps_under)) least = 0.8f;
+  if (is(SaveKind::deflects)) {
     if (0.0f > c.ball_after_step.z) least = 0.95f;
     if (c.step.frames > rate() / 10 && c.step.frames == c.step.whole && c.wanted.reach >= 4) least += 0.1f;
   }
@@ -73,16 +73,16 @@ float Start::play_speed() const {
 
 // Whether he turns to where the search wants him to face. Otherwise he only brings his hands into line with the ball.
 bool Start::turns_to_wanted() const {
-  bool free = !is(SaveKind::runs_out) && (c.wanted.reach <= 1 || (c.wanted.reach == 2 && is(SaveKind::dives) && (c.manner == 4 || c.manner == 1))) && c.wanted.depth <= 1 &&
+  bool free = !is(SaveKind::punches) && (c.wanted.reach <= 1 || (c.wanted.reach == 2 && is(SaveKind::deflects) && (c.manner == 4 || c.manner == 1))) && c.wanted.depth <= 1 &&
               !has(c.flags, from_ground) && !has(c.flags, close);
   if (s.penalty) free = true;
-  bool wanted = c.third != 2 || free || is(SaveKind::falls) || is(SaveKind::reacts) || (has(c.flags, from_ground) && c.clip == 1636);
-  if (steps_ && has(c.flags, turns_first) && c.wanted.reach != 0 && c.third == 2 && !is(SaveKind::falls)) wanted = false;
+  bool wanted = c.third != 2 || free || is(SaveKind::snaps_under) || is(SaveKind::blocks) || (has(c.flags, from_ground) && c.clip == 1636);
+  if (steps_ && has(c.flags, turns_first) && c.wanted.reach != 0 && c.third == 2 && !is(SaveKind::snaps_under)) wanted = false;
   return wanted && s.clip != 2013;
 }
 
 float Start::wanted_turn(float to_ball) const {
-  if (is(SaveKind::reacts) && s.attacker) {
+  if (is(SaveKind::blocks) && s.attacker) {
     // If he comes from about there: he faces the attacker.
     const float along = direction(meets_, *s.attacker), turns = turn(facing_, along);
     if (turn(facing_, to_ball) * turns > 0.0f && 30.0f > std::fabs(turn(direction(s.place, meets_), along))) return turns;
@@ -106,12 +106,12 @@ float Start::wanted_turn(float to_ball) const {
 float Start::most_turn(float wanted) const {
   float most = 0;
   switch (s.kind) {
-    case SaveKind::reacts: most = s.constants.turn_reacts; break;
+    case SaveKind::blocks: most = s.constants.turn_reacts; break;
     case SaveKind::catches: most = s.constants.turn_catches; break;
-    case SaveKind::runs_out: most = s.constants.turn_runs_out; break;
-    case SaveKind::falls: most = s.constants.turn_falls; break;
-    case SaveKind::parries: most = c.wanted.reach > 2 || c.wanted.depth > 1 ? s.constants.turn_parries : s.constants.turn_parries_near; break;
-    case SaveKind::dives:
+    case SaveKind::punches: most = s.constants.turn_runs_out; break;
+    case SaveKind::snaps_under: most = s.constants.turn_falls; break;
+    case SaveKind::scoops_out: most = c.wanted.reach > 2 || c.wanted.depth > 1 ? s.constants.turn_parries : s.constants.turn_parries_near; break;
+    case SaveKind::deflects:
       most = s.constants.turn_dives;
       if (c.manner == 4) most = 90.0f;
       if (c.manner == 0 && c.wanted.reach == 2) most *= 0.8f;
@@ -144,19 +144,19 @@ void Start::give_speeds(BallReach& r) const {
   r.faster = 3.0f, r.backwards = 3.0f, r.slower = 8.0f, r.to_left = r.to_right = r.sideways_slower = 7.0f;
 
   float side;
-  if ((is(SaveKind::catches) || is(SaveKind::dives)) && reach >= 4) {
+  if ((is(SaveKind::catches) || is(SaveKind::deflects)) && reach >= 4) {
     side = reach >= 5 ? good * 0.7f + 0.5f : good * 0.5f + 0.7f;
   } else {
     if (is(SaveKind::catches) && steps_) r.backwards *= 1.1f;
     side = good * (reach < 4 ? 0.4f : 0.3f) + 0.8f;
   }
   if (has(c.flags, from_ground)) {
-    if (is(SaveKind::reacts)) side = good * 0.4f + 0.7f;
+    if (is(SaveKind::blocks)) side = good * 0.4f + 0.7f;
     else side = good * 0.3f + (reach >= 4 ? 0.5f : 0.8f);
   }
   float ahead = good * 0.5f + 0.7f;
   if (has(c.flags, slanting)) ahead += 0.2f;
-  if (is(SaveKind::reacts)) is_down_clip(s.clip) ? ahead *= 0.8f : side += 0.2f;
+  if (is(SaveKind::blocks)) is_down_clip(s.clip) ? ahead *= 0.8f : side += 0.2f;
 
   const bool near_ahead = s.close && c.wanted.depth >= 2, across = has(c.flags, runs_across);
   r.faster *= near_ahead ? ahead : ahead * 1.4f;
@@ -181,7 +181,7 @@ float Start::height_led() const {
   if (most + ball > height(10) && c.wanted.height >= 10 && ball > height(10)) most = reaching * kMore;
   if (has(c.flags, from_ground) && !has(c.flags, turns_away) && c.wanted.height >= 4 && ball > height(4)) most = reaching * kLess;
   if (has(c.flags, close) && c.wanted.depth >= 2 && is(SaveKind::catches) && ball > height(c.second == 1 ? 5 : 6)) most = reaching * kLess;
-  if (is(SaveKind::parries) && has(c.flags, parries_low)) most = kLess;
+  if (is(SaveKind::scoops_out) && has(c.flags, parries_low)) most = kLess;
   return most;
 }
 
@@ -244,11 +244,11 @@ int32_t save_skill(const SaveSituation& s, int32_t manner) {
     skill = near_ninety(std::max({s.ability_34, s.sure, s.quick}), 1, 73);
   } else {
     switch (s.kind) {
-      case SaveKind::runs_out: skill = s.ability_35; break;
-      case SaveKind::reacts: skill = s.quick; break;
-      case SaveKind::parries: skill = near_ninety(s.quick, 2, 57); break;
-      case SaveKind::dives: skill = manner == 1 || manner == 4 || manner == 5 ? near_ninety(s.sure, 1, 73) : near_ninety(s.quick, 2, 57); break;
-      case SaveKind::catches: case SaveKind::falls: break;
+      case SaveKind::punches: skill = s.ability_35; break;
+      case SaveKind::blocks: skill = s.quick; break;
+      case SaveKind::scoops_out: skill = near_ninety(s.quick, 2, 57); break;
+      case SaveKind::deflects: skill = manner == 1 || manner == 4 || manner == 5 ? near_ninety(s.sure, 1, 73) : near_ninety(s.quick, 2, 57); break;
+      case SaveKind::catches: case SaveKind::snaps_under: break;
     }
     if (skill < 90) skill = 98 * skill / 100;
     if (s.stops_penalties && s.restart == 6) skill += 15;

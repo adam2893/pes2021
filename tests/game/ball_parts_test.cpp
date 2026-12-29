@@ -62,7 +62,7 @@ void touches_forgotten() {
     forget_after_touch(parts, kMe, action, match);
     return parts;
   };
-  CHECK(after(kMe, 6, 0, 4).through == (BallParts::kArms | 0x0E) && after(kMe, 6, 0, 4).takes == 0);     // his own touch: the ball leaves through his leg
+  CHECK(after(kMe, 6, 0, 4).through == BallParts::kArms && after(kMe, 6, 0, 4).takes == 0x0E);           // his own touch: let_go_after_touch
   CHECK(after(kMe, 6, 1, 4).takes == 0x0E);
   CHECK(after(kOther, 6, 1, 4).through == 0 && after(kOther, 6, 1, 4).takes == 0);                       // another one's: he is solid for it at once
   CHECK(after(kOther, 6, 6, 4).through == BallParts::kArms && after(kOther, 6, 6, 4).takes == 0);        // and later plays it no longer
@@ -71,10 +71,25 @@ void touches_forgotten() {
   CHECK(after(kOther, 11, 1, 4).through == BallParts::kArms && after(kOther, 11, 4, 4).through == 0);    // a slide's touch: three frames later
   CHECK(after(kMe, 13, 1, 4).takes == 0 && after(kMe, 13, 2, 4).takes == 0x0E);                          // it only hit somebody
 }
+
+// The ball leaves through what he has played it with.
+void own_touch() {
+  const auto through = [](int32_t action, int32_t duel_step = 0, int32_t technique = 0) {
+    BallParts parts{.takes = 0x0E};
+    let_go_after_touch(parts, action, duel_step, technique);
+    CHECK((parts.takes & parts.through) == 0);
+    return parts.through;
+  };
+  constexpr uint32_t kLegs = BallParts::kLegs, kArms = BallParts::kArms, kTrunk = BallParts::kTrunk;
+  CHECK(through(4) == (kLegs | kArms) && through(7) == (kLegs | kArms | kTrunk) && through(13) == kLegs);
+  CHECK(through(8, 0, 1) == (kLegs | kArms | kTrunk) && through(8, 0, 2) == kLegs);
+  CHECK(through(56) == (kArms | kTrunk) && through(58) == (kLegs | kArms));
+  CHECK(through(72, 14) == (kLegs | kArms) && through(72, 3) == 0 && through(2) == 0);
+}
 }  // namespace
 
 int main() {
-  contacts(), starts(), touches_forgotten();
+  contacts(), starts(), touches_forgotten(), own_touch();
   std::printf("ball parts: %s\n", fails ? "FAILED" : "passed");
   return fails != 0;
 }

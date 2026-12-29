@@ -1,6 +1,6 @@
 // One frame of a goalkeeper who saves: the step before it, the movement with its steering to the ball, what follows the touch, and how he gets up with the ball.
 // Source: PES2021.exe 1.01.00, 0x14076ECB0 (begins) with 0x1407550E0, 0x14075C7C0 and 0x140747210; 0x14074AD00 (first step), 0x140755C50 (movement), 0x140757FB0 with
-// 0x14081FC20 and 0x140763560 (after the touch), 0x14074DD30 with 0x140759970 (gets up), 0x140754C20 (gives up); 0x1407556C0 (may begin).
+// 0x14081FC20 and 0x140763560 (after the touch), 0x14074DD30 with 0x140759970 (gets up), 0x140754C20 (gives up); 0x1407556C0 (may begin); 0x1406EDCE0 (meets the ball).
 // fidelity: the choice as save_choice.h says; the rest is behavioural, compared with recorded saves (docs/me/slice-c.md). What is not ported is listed there and marked below.
 #pragma once
 
@@ -8,6 +8,7 @@
 
 #include "match/player_frame.h"
 #include "match/save_choice.h"
+#include "match/save_touch.h"
 
 namespace pes::match {
 
@@ -18,6 +19,7 @@ class SaveFrame {
   bool begins() const;                         // whether his present action lets go of him for what he is asked
   void begin(std::optional<int32_t>& next);
   void play(std::optional<int32_t>& next);
+  PlayerFrame meets_ball();                    // last of all: whether he plays the ball in this frame, and what comes of it
   bool holds_ball() const;                     // in his hands
   // Match frames until the first opponent has the ball.
   // shortcut: not known before the decisions work out their times of arrival (slice D); nobody comes.
@@ -52,7 +54,11 @@ class SaveFrame {
   void gets_up(int32_t ending);
   void up_with_ball(std::optional<int32_t>& next);
   void lies(std::optional<int32_t>& next);
+  SaveInTime timing() const;
+  void times_touch() { parts_in_time(timing(), action_.parts); }
   void lets_own_touch_pass();
+  void catches_ball();
+  void plays_ball_away(bool drawn);
   void slides_on(int32_t frames);
   Vec3 slows_to(float kmh, int32_t frames) const;   // where he comes to when he goes over to that speed in so many frames
   void restart();                              // the movement he gets up with
@@ -92,5 +98,8 @@ class SaveFrame {
   SaveMemory& save_;
   BodyOrder asked_;
 };
+
+// At the end of every frame of a player: where a ball that he has caught is now.
+void carry_ball(MatchState& state, int player, const PlayerTraits& traits, const anim::AnimationData& animation, float rate);
 
 }  // namespace pes::match

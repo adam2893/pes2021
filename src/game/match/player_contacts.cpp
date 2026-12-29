@@ -257,7 +257,7 @@ std::vector<BodyPart> PlayerContacts::rods(MatchState& state, int holder) const 
   const Cast cast{traits_, setting_.animation, match_.rate};
   share_finer_bodies(state, cast);
   follow_limbs(state, match_, cast);
-  return rods_at_ball(state, state_.finer_body, cast, holder);
+  return rods_at_ball(state, state_.finer_body, cast, match_.goalkeepers, holder);
 }
 
 // `state`: he has moved, but not been pushed yet or only by others; his contact is still that of the frame before.

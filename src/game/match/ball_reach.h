@@ -69,6 +69,7 @@ Vec3 place_at_speed(const ReachStart& from, float kmh, int32_t steps);
 // The way of a clip until its touch, in the axes he has at its start; 0x1406E8690.
 Vec3 clip_way(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t touch, float body);
 Vec3 whole_way(const anim::AnimationData& animation, int32_t clip, bool mirrored, float body);  // until it is over; 0x1406E72A0
+Vec3 way_to_exit(const anim::AnimationData& animation, int32_t clip, bool mirrored, float body);  // until it may first be left for another one; 0x1406E7830
 Vec3 way_after_touch(const anim::AnimationData& animation, int32_t clip, bool mirrored, float body);  // from its last touch until it is over; 0x1406E8790
 // From where the ball is at one touch of the clip to where it is at the next, in the same axes. 0x1406EA5A0
 Vec3 way_to_next_touch(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t touch, float body);

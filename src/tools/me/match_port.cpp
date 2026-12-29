@@ -48,6 +48,8 @@
 #include "match/save_start.h"
 #include "match/save_clips.h"
 #include "match/save_hands.h"
+#include "match/save_kick.h"
+#include "match/save_touch.h"
 #include "match/save_step.h"
 #include "match/slide_choice.h"
 #include "match/slide_touch.h"
@@ -1686,6 +1688,79 @@ void run_save_hands(Blocks b) {
     Memory(b[1], true)(at, r);
   }
 }
+struct SaveKickResult {
+  int32_t kind;
+  KickMethod method;
+  int32_t has_roll, has_side_spin, real_only, bounce_frames, bounces, drop_frames;
+  SaveWay way;
+  Vec3 aim, velocity;
+  float roll, side_spin, deflection, spin_transfer;
+  std::array<float, 3> lob;
+};
+void run_save_kick(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(SaveKickResult)) {
+    BallPath ball{};
+    BallWorld world;
+    PitchMeasures pitch;
+    SaveKickSituation s{.animation = animation(), .ball = ball, .world = world, .pitch = pitch};
+    const auto number = [&] { return in.next<int32_t>(); };
+    const auto real = [&] { return in.next<float>(); };
+    s.kind = static_cast<SaveKind>(number()), s.clip = number(), s.mirrored = number() != 0, s.part = number(), s.wanted = in.next<SaveClass>(), s.drawn = number() != 0;
+    s.ability_34 = number(), s.ability_35 = number();
+    const int32_t gait = number();
+    number();
+    s.size = real(), s.clip_seconds = real(), s.place = in.next<Vec3>(), s.step = in.next<Vec3>(), s.facing = real(), s.palms = in.next<std::array<Vec3, 2>>();
+    s.seen_place = in.next<Vec3>();
+    const Vec3 step = in.next<Vec3>();
+    s.seen_facing = real(), s.looks_at = in.next<Vec3>(), s.to_own_goal = real(), s.to_other_goal = real(), s.opponent_squared = real();
+    s.body_normal = in.next<Vec3>(), s.body_velocity = in.next<Vec3>();
+    pitch.goal.line = real(), pitch.goal.half_width = real(), pitch.goal.height = real(), s.rate = world.steps_per_second = real();
+    s.expected_step = expected_step(step, s.seen_facing, gait, s.rate);
+    ball.velocity = in.next<Vec3>(), ball.drops.position[0] = in.next<Vec3>();
+    for (size_t n = 0; n < 10; ++n) s.others[n].plays = real() != 0.0f, s.others[n].place = in.next<Vec3>();
+    for (size_t n = 0; n < 80; ++n) ball.points[n].position = in.next<Vec3>();
+    std::fill(ball.points.begin() + 80, ball.points.end(), ball.points[79]);
+
+    const KickRecord k = save_kick(s);
+    SaveWay way;
+    if (s.kind != SaveKind::snaps_under) way = way_of_save(s), way.side = s.facing + (s.mirrored ? -1.0f : 1.0f) * way.side;
+    SaveKickResult r{k.kind, k.method, k.has_roll, k.has_side_spin, k.contact.real_kick_only, k.method == KickMethod::BounceInTime ? k.bounce_frames : 0,
+                                          k.method == KickMethod::BounceInTime ? k.bounces : 0, k.drop_frames, way, k.method == KickMethod::Given ? Vec3{} : k.note.aim, k.given_velocity, k.roll, k.side_spin,
+                                          k.contact.deflection, k.contact.spin_transfer, {k.lob_peak, k.lob_least_speed, k.lob_most_speed}};
+    Memory(b[1], true)(at, r);
+  }
+}
+struct SaveTouchResult { uint32_t through, takes; int32_t part, near; };
+void run_save_touch(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(SaveTouchResult)) {
+    const auto number = [&] { return in.next<int32_t>(); };
+    SaveInTime s{.info = animation().info};
+    s.kind = static_cast<SaveKind>(number()), s.clip = number(), s.mirrored = number() != 0, s.penalty = number() != 0, s.frame = number(), s.began = number(), s.until = number(), s.touched = number();
+    s.touch = {.own = number() != 0, .frame = number(), .kind = number()};
+    BallParts parts;
+    parts.through = in.next<uint32_t>(), parts.takes = in.next<uint32_t>();
+    s.seconds = in.next<float>(), s.step = in.next<float>(), s.rate = in.next<float>();
+    const auto joint = in.next<BodyJoint>();
+    const auto ball = in.next<Vec3>();
+    parts_in_time(s, parts);
+    SaveTouchResult r{parts.through, parts.takes, s.part(), has_joint(s.part()) && near_enough(s, joint, ball)};
+    Memory(b[1], true)(at, r);
+  }
+}
+void run_let_go(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += 8) {
+    const auto action = in.next<int32_t>(), step = in.next<int32_t>(), use = in.next<int32_t>();
+    in.next<int32_t>();
+    BallParts parts;
+    parts.through = in.next<uint32_t>(), parts.takes = in.next<uint32_t>();
+    let_go_after_touch(parts, action, step, use);
+    std::array<uint32_t, 2> r{parts.through, parts.takes};
+    Memory(b[1], true)(at, r);
+  }
+}
 PressBody next_press_body(Packed& in) {
   PressBody b;
   for (int32_t* v : {&b.action, &b.frame, &b.touch, &b.gait, &b.work, &b.pace}) *v = in.next<int32_t>();
@@ -2021,6 +2096,9 @@ const std::map<std::string, Entry> kFunctions{
     {"save_flags", {3, run_save_flags}},
     {"save_rules", {3, run_save_rules}},
     {"save_hands", {2, run_save_hands}},
+    {"save_kick", {2, run_save_kick}},
+    {"save_touch", {2, run_save_touch}},
+    {"let_go", {2, run_let_go}},
     {"save_search", {3, run_save_search}},
     {"save_start", {3, run_save_start}},
     {"press", {4, run_press}},

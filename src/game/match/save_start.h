@@ -58,10 +58,12 @@ struct SaveMemory {
   int32_t turn_frames = 0;            // in so many frames; 0: by its own alone
   int32_t manner = 0;                 // SaveChoice::manner
   int32_t until = 0;                  // SaveOrder::until
+  int32_t may_hold = false;           // a ball that his hands meet stays in them
+  int32_t arms_pass = false;          // he has played the ball: it does not meet his arms again
   SaveRecoil recoil;
   SaveHands hands;
 };
-static_assert(sizeof(SaveMemory) == 26 * sizeof(int32_t) + sizeof(SaveRecoil) + sizeof(SaveHands) + sizeof(Vec3) + sizeof(SaveClass) + sizeof(FirstStep) + sizeof(SaveStart));
+static_assert(sizeof(SaveMemory) == 28 * sizeof(int32_t) + sizeof(SaveRecoil) + sizeof(SaveHands) + sizeof(Vec3) + sizeof(SaveClass) + sizeof(FirstStep) + sizeof(SaveStart));
 static_assert(sizeof(FirstStep) == 7 * sizeof(int32_t) + sizeof(Vec3) && sizeof(SaveStart) == 11 * sizeof(int32_t) + 4 * sizeof(Vec3));
 
 }  // namespace pes::match

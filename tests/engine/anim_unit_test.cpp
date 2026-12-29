@@ -136,6 +136,12 @@ int main() {
     CHECK(apart(joint(led, mine), {from.x * 0.8f, from.y + 0.15f, from.z + 0.1f}) < 0.01f && apart(joint(led, his), joint(stands, his)) == 0);
     a::lead_hand(led = stands, bones, left, {0, 0, 0}, 0.0f);
     CHECK(apart(joint(led, mine), from) < 1e-6f);
+    // Bones that are drawn with a bent elbow go straight all the same when the ball is out of reach.
+    a::Skeleton bent = bones;
+    bent[mine - 1].at.z = -0.03f, bent[mine].at.z = 0.05f;
+    a::lead_hand(led = stands, bent, left, {0, 0, 3}, 1.0f);
+    const auto at = a::joints_of(led, bent);
+    CHECK(std::fabs(apart(at[mine].at, at[mine - 2].at) - apart(at[mine].at, at[mine - 1].at) - apart(at[mine - 1].at, at[mine - 2].at)) < 1e-4f);
 
     const auto arm = [&](const a::Bends::Arm& bends) {
       a::Bends all;

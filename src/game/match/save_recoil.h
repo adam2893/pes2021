@@ -32,7 +32,8 @@ struct RecoilSituation {
   int32_t part = 0;              // of the body, which the movement touches the ball with: 14 the left hand, 18 the right one
   int32_t manner = 0;            // SaveChoice::manner
   bool penalty = false;
-  int32_t since_touch = 1000;    // frames since he played the ball himself, with that part
+  int32_t since_touch = 1000;    // frames since he touched the ball himself
+  int32_t touched = 0;           // and with what (BallControl::touch_part)
   float to_touch = 0;            // seconds of the movement until its touch; below 0: afterwards
   float planned = 0;             // seconds until the touch as planned at the beginning, at the present speed
   float higher = 0;              // metres by which his hands have to be higher than the movement has them (SaveStart::place)

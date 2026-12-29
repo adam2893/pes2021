@@ -124,7 +124,8 @@ void ball_in_the_way(const std::string& data) {
   CHECK(frames > 5 && frames < 60 && p.state().ball.now.velocity.z > 0 && p.state().control.touch_player == Practice::kPlayer && p.state().control.touch_kind == 13 && p.state().control.owner == kNoPlayer);
 }
 
-// A shot at the chest of a player who stands there: from 55 km/h on it throws him off his balance in the frame after it has met him, a softer one does not. Both bounce off him.
+// A shot at the chest of a player who stands there: from 55 km/h on it throws him off his balance in the frame after it has met him, a softer one does not. Neither goes through him; one that meets
+// the chest below its middle first drops down in front of him.
 void hit_by_the_ball(Practice& p, const MatchState& fresh, float kmh) {
   p.restore(fresh);
   p.place_player({}, 0), p.place_ball({0, 1.15f, 3}, false);
@@ -138,8 +139,9 @@ void hit_by_the_ball(Practice& p, const MatchState& fresh, float kmh) {
     const MatchState& s = p.state();
     if (met == 0 && s.ball.touched_body && s.ball.body_player == Practice::kPlayer) {
       met = frame;
-      CHECK(s.ball.now.velocity.z > 0);
+      CHECK(s.ball.now.velocity.z > 0.1f * s.ball.last_velocity.z);
     }
+    CHECK(s.ball.now.position.z > s.motion[Practice::kPlayer].position.z);
     if (staggers == 0 && s.actions[Practice::kPlayer].kind == 16) staggers = frame;
   }
   std::printf("ball of %.0f km/h at his chest: meets him in frame %d, he staggers %s\n", kmh, met, staggers == 0 ? "not" : staggers == met + 1 ? "in the next" : "at another time");

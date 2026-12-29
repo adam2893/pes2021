@@ -550,7 +550,10 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
     r.feet.at_rest = !s.goalkeeper && gait_stands(gait_of(motion, s.kmh));
     move_body(body, motion, r, true, performer);
   }
+  if (action.parts.takes != 0 && match.touch_player == player && match.touch_frame == match.frame) let_go_after_touch(action.parts, action.kind, action.duel.step, ball_use(action));
   forget_after_touch(action.parts, player, action.kind, match);
+  if (saves(action.kind) && parts.save) out = parts.save->meets_ball();
+  carry_ball(state, player, traits, setting.animation, match.rate);
   reach_for_opponent(state, order, s, before, last_step);
   for (int32_t* count : {&action.frames, &action.since_stagger, &action.since_duel, &action.since_tackle, &action.since_ball_action}) *count = std::min(*count + 1, kMostFrames);
   if (action.dribble.long_touch_rest != 0) --action.dribble.long_touch_rest;

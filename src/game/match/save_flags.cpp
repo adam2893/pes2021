@@ -23,7 +23,7 @@ struct Rules {
 
   // 0x1407554D0
   bool still_down() const {
-    if (is(SaveKind::runs_out) || is(SaveKind::falls) || !is_down_clip(s.clip)) return false;
+    if (is(SaveKind::punches) || is(SaveKind::snaps_under) || !is_down_clip(s.clip)) return false;
     const int32_t ends = anim::match_frames(s.animation.info.cancels.at(s.clip, 0).frame, 1.0f, s.rate);
     if (ends == 0 && s.clip >= 1978 && s.clip <= 1980 && s.near_ground) return true;
     return s.frame < ends - static_cast<int32_t>(s.rate * 0.1f + 0.5f) && s.near_ground;
@@ -58,7 +58,7 @@ uint64_t Rules::standing_up(const SaveLook& look) const {
   const float by = turn(front, wanted), size = std::fabs(by), until = static_cast<float>(s.until);
   const bool little_time = s.rate * 0.3f > until;
   bool turns = false;
-  if (by > 22.5f || size >= 60.0f || (size >= 45.0f && angle(to, s.facing) > 135.0f)) turns = !is(SaveKind::runs_out) && (!little_time || size >= 45.0f);
+  if (by > 22.5f || size >= 60.0f || (size >= 45.0f && angle(to, s.facing) > 135.0f)) turns = !is(SaveKind::punches) && (!little_time || size >= 45.0f);
   if (s.penalty && little_time && size < 45.0f) turns = false;
   bool on_his_way = size <= 45.0f;
   if (across(look.runs_out, from_step) && std::fabs(look.aside_kmh) >= 11.0f) {
@@ -103,16 +103,16 @@ uint64_t save_flags(const SaveSituation& s, const SaveClass& wanted, const SaveL
   const bool low = s.head_at.y * s.body <= 1.0f;
   if (r.still_down()) {
     set(from_ground);
-    if (wanted.height <= 1 && s.low_parry && s.kind == SaveKind::parries) set(parries_low);
+    if (wanted.height <= 1 && s.low_parry && s.kind == SaveKind::scoops_out) set(parries_low);
     set(close, s.close);
     const bool time = s.until >= 6 * rate / 10;
-    if (time && (s.other_close || (s.kind != SaveKind::catches && s.kind != SaveKind::reacts))) set(turns_away);
+    if (time && (s.other_close || (s.kind != SaveKind::catches && s.kind != SaveKind::blocks))) set(turns_away);
   } else if (is_down_clip(s.clip) && low) {
     set(close, s.close);
   } else {
     if (look.runs_out) {
       set(out_of_run);
-      if (s.kind == SaveKind::dives && square(next.z) + square(next.x) <= s.body * 0.9f && s.quick >= 85) set(at_feet);
+      if (s.kind == SaveKind::deflects && square(next.z) + square(next.x) <= s.body * 0.9f && s.quick >= 85) set(at_feet);
     } else if (s.close && !s.saving) {
       set(close);
     }
@@ -152,7 +152,7 @@ float save_facing(const SaveSituation& s) {
   if (s.other_close || s.close) return to;
   const float kmh = ball_kmh(s, s.until + 1);
   const Vec3 goal{s.own_goal, 0.0f, 0.0f};
-  if (level(s.ball.point(0).position, goal) > level(s.place, goal) && (s.kind == SaveKind::reacts || kmh < 15.0f)) return wrapped_degrees(direction(goal, s.ball.point(s.until / 2 + 1).position));
+  if (level(s.ball.point(0).position, goal) > level(s.place, goal) && (s.kind == SaveKind::blocks || kmh < 15.0f)) return wrapped_degrees(direction(goal, s.ball.point(s.until / 2 + 1).position));
 
   const float heads = math::direction_degrees(s.ball.step(0, s.rate)), to_step = turn_between(to, math::direction_degrees(s.step));
   const bool one_of_these = one_of(static_cast<int32_t>(s.kind), {56, 58, 60});

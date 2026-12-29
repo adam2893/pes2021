@@ -22,6 +22,12 @@ int32_t kind_of_contact(int32_t part, int32_t action, int32_t limb) {
   return with_it && action == kTackles ? kTackled : with_it && action == kBlock ? kBlocked : kHit;
 }
 
+int32_t touched_part(const Ball& ball, const BallControl& control) {
+  constexpr int32_t kCaught = 8;
+  if (control.touch_kind == kCaught || !on_pitch(control.touch_player)) return BallControl::kNoPart;
+  return ball.body_player == control.touch_player ? ball.body_detail : 0;
+}
+
 namespace {
 // Who or what the ball has met in this frame touched it last. 0x140A17B30
 // Level speed, km/h, of a velocity as the record of a touch keeps it: in sixteenths of a metre per second. 0x140A6CC80, 0x140A6CBD0
@@ -79,6 +85,7 @@ void finish_ball_frame(MatchState& state, const Stadium& stadium, const AroundBa
     // The original does the next while it draws the ball (0x14086D570), and the next frame goes on from there.
     if (on_pitch(ball.body_player)) state.ball_report.next.at_hips = at_hips(contacts, ball.body_player, around.hips[static_cast<size_t>(ball.body_player)]);
     note_contact(state, around);
+    if (state.control.touch_frame == static_cast<int32_t>(state.frame) + 1) state.control.touch_part = touched_part(ball, state.control);
     if (around.play_step != kBallAtNewPlace && !around.ball_hidden) ball.now.rotation = normalised(ball.now.rotation);
   }
 }

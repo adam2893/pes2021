@@ -66,15 +66,15 @@ std::optional<float> SaveFrame::way_to_go() const {
 
 // The arms that have just played the ball do not meet it again.
 void SaveFrame::lets_own_touch_pass() {
-  const MoveMatch& match = s_.match;
-  if (match.touch_player != s_.player || match.touch_frame < save_.began) return;
-  if (match.touch_frame <= match.frame - part_of_second(one_of(motion_.clip, {1508, 1527, 1596, 1678, 1689}) ? 10 : 15)) return;
-  action_.parts.let_through(BallParts::kArms | (motion_.clip == 1568 ? part_bit(7) : 0u));
+  if (!save_.arms_pass) return;
+  action_.parts.let_through(BallParts::kArms);
+  if (motion_.clip == 1568) action_.parts.let_through(part_bit(7));
+  if (s_.match.touch_frame <= s_.match.frame - part_of_second(one_of(motion_.clip, {1508, 1527, 1596, 1678, 1689}) ? 10 : 15)) save_.arms_pass = false, action_.parts = {};
 }
 
 // Low over the ground he slides on in the way he flew.
 void SaveFrame::slides_on(int32_t frames) {
-  if (body_.glide.frame < body_.glide.frames || action_.kind == static_cast<int32_t>(SaveKind::falls) || save_.hurries || save_.slides || save_.wanted.reach == 0 || frames <= 0) return;
+  if (body_.glide.frame < body_.glide.frames || action_.kind == static_cast<int32_t>(SaveKind::snaps_under) || save_.hurries || save_.slides || save_.wanted.reach == 0 || frames <= 0) return;
   const float low = size_ * 0.25f;
   if (!(on_pitch_at(body_.stance.pelvis).y < low) || !(on_pitch_at(body_.stance.belly).y < low)) return;
   const float share = save_.wanted.height <= 6 ? 0.7f : 0.5f;
@@ -94,7 +94,7 @@ Vec3 SaveFrame::slows_to(float kmh, int32_t frames) const {
 // a second save of the rebound (0x140766520) and the hands that follow the ball are not ported.
 void SaveFrame::after_touch(std::optional<int32_t>& next) {
   const int32_t clip = motion_.clip, now = s_.clip_frames, reach = save_.wanted.reach;
-  const bool holds = holds_ball(), falls = action_.kind == static_cast<int32_t>(SaveKind::falls);
+  const bool holds = holds_ball(), falls = action_.kind == static_cast<int32_t>(SaveKind::snaps_under);
   const SaveClip* const row = save_clip(clip);
   const BallOut out = holds ? BallOut{} : ball_runs_out();
   bool late = clip != 1335 && (save_.late || (holds && clip == 1360) || out.calm);
@@ -133,7 +133,6 @@ void SaveFrame::after_touch(std::optional<int32_t>& next) {
     action_.parts.let_through(BallParts::kLegs | BallParts::kArms);
     if (clip == 1657 && left < part_of_second(4)) over = true;
   }
-  lets_own_touch_pass();
   if (!over) {
     if (left <= 0) return;
     const int32_t frames = std::min(left, part_of_second(4));
@@ -171,6 +170,7 @@ void SaveFrame::gets_up(int32_t end) {
     const anim::Choice choice = setting_.animation.choices.at(row, closest_column(setting_.animation.choices, row, by));
     save_.later = choice.clip == 1996 && save_.wanted.reach <= 2 ? 0.2f : 0.0f;
     asked_.clip = ClipStart{.clip = choice.clip, .mirrored = choice.mirrored, .fade = 12.0f / rate_, .speed = 0.1f, .from = save_.later};
+    action_.caught.mirrored = choice.mirrored;
     asked_.clip_speed = 0.1f;
     save_.waits = part_of_second(10);
   }

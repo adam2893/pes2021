@@ -128,7 +128,7 @@ bool Step::replace_code(int32_t& code) const {
     else code = (head_left() ? x <= 0.0f : x >= 0.0f) ? 47 : 46;
     return true;
   }
-  if (s.close || (s.kind == SaveKind::runs_out && z > s.body)) {
+  if (s.close || (s.kind == SaveKind::punches && z > s.body)) {
     if (!has(s.flags, SaveFlag::looks_away)) {
       if (s.ahead_kmh < 5.0f) code = aside >= 8.0f ? 20 : 19;
       else if (!(code >= 39 && code <= 42)) code = kNoStep;
@@ -184,7 +184,7 @@ int32_t Step::whole_frames(const FirstStep& r) const {
   if (r.clip == 1888 && s.ahead_kmh > 11.0f) frames >>= 2;
   if (r.clip == 1897 && !(r.mirrored ? s.from_turned.x <= 0.0f : s.from_turned.x >= 0.0f)) frames = 2 * frames / 3;
   if (r.clip == 1898) frames = 8 * frames / 10;
-  if (r.clip == 1911 && s.kind == SaveKind::parries) frames = 9 * frames / 10;
+  if (r.clip == 1911 && s.kind == SaveKind::scoops_out) frames = 9 * frames / 10;
   return frames;
 }
 
@@ -281,9 +281,9 @@ FirstStep Step::run() {
   against_way_ = from_step > 120.0f && std::fabs(s.aside_kmh) > 5.0f;
   int32_t code = choose_step(s, turn_, from_step, manner_);
   if (!replace_code(code)) return r;
-  if (s.kind == SaveKind::runs_out && among(code, {24, 25, 33})) code = kNoStep;
+  if (s.kind == SaveKind::punches && among(code, {24, 25, 33})) code = kNoStep;
   code = enough_time(code);
-  const int32_t clip = s.kind == SaveKind::reacts && code == 43 ? anim::kNoClip : step_clip(code);
+  const int32_t clip = s.kind == SaveKind::blocks && code == 43 ? anim::kNoClip : step_clip(code);
   if (clip == anim::kNoClip) return r;
 
   r.clip = clip, r.code = code;

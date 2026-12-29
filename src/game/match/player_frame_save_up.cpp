@@ -54,7 +54,7 @@ SaveFrame::BallOut SaveFrame::ball_runs_out() const {
 
 // 0x140752F50
 bool SaveFrame::slides_backwards() const {
-  return save_.wanted.reach == 0 && !save_.close && save_.wanted.depth < 2 && action_.kind != static_cast<int32_t>(SaveKind::reacts) &&
+  return save_.wanted.reach == 0 && !save_.close && save_.wanted.depth < 2 && action_.kind != static_cast<int32_t>(SaveKind::blocks) &&
          angle(math::direction_degrees(mean_step(body_, 1)), motion_.facing) > 120.0f && s_.kmh > 2.5f;
 }
 

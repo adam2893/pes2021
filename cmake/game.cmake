@@ -98,12 +98,15 @@ add_library(pes_game STATIC
   src/game/match/save_clips.cpp
   src/game/match/save_flags.cpp
   src/game/match/save_hands.cpp
+  src/game/match/save_kick.cpp
+  src/game/match/save_kick_table.cpp
   src/game/match/save_recoil.cpp
   src/game/match/save_rules.cpp
   src/game/match/save_search.cpp
   src/game/match/save_start.cpp
   src/game/match/save_step.cpp
   src/game/match/save_table.cpp
+  src/game/match/save_touch.cpp
   src/game/match/set_piece.cpp
   src/game/match/shot.cpp
   src/game/match/skill_choice.cpp

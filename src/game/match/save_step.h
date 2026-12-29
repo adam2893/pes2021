@@ -16,7 +16,7 @@ namespace pes::match {
 
 struct StepSituation {
   const anim::AnimationData& animation;
-  SaveKind kind = SaveKind::dives;
+  SaveKind kind = SaveKind::deflects;
   bool no_steps = false;          // the match waits for a penalty, or a scene runs: he stays where he is
   // The keeper, and the ball where he meets it, on the pitch.
   Vec3 place, step, ball, head;   // step: of the last frame, metres

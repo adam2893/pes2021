@@ -1089,6 +1089,7 @@ void save_order(const Memory& request, int32_t asked, SaveOrder& save) {
   save.kind = static_cast<SaveKind>(asked);
   request(0, kind), request(60, save.meets), request.as<uint8_t>(1906, save.until), request(1897, save.close), request(1898, save.other_close), request(1900, save.penalty_free);
   request(1902, save.more_ways), request(1903, save.plain), request(1904, save.low_parry);
+  request(1892, save.may_hold);
   save.penalty = kind == 72;
 }
 
@@ -1119,6 +1120,7 @@ void run_contact_follow(Blocks b) {
       // The ball keeps its last kicker while it is held: whoever caught it owns it from the same frame on.
       constexpr int32_t kCaught = 8;
       state->control.touch_player = state->control.touch_kind == kCaught && on_pitch(state->control.owner) ? state->control.owner : state->ball.last_player;
+      if (state->control.touch_frame == match.frame) state->control.touch_part = touched_part(state->ball, state->control);
       state->ball_body = state->ball.now.position;
     }
     place_others(*state, b[0].data + n * kMatch + kMatch - kPlayers * kOther, [&](size_t p) { return static_cast<int32_t>(p) == both[0] || static_cast<int32_t>(p) == both[1]; });

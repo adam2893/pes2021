@@ -13,7 +13,7 @@
 namespace pes::match {
 namespace {
 
-constexpr int32_t kMoves = 2, kWatches = 3, kDribbles = 4;
+constexpr int32_t kMoves = 2, kDribbles = 4;
 constexpr int32_t kMostFrames = 255, kPushesAside = 3309;
 constexpr float kMostBend = 20.0f;                                               // degrees
 constexpr int32_t kKickedAhead = 6;                                              // KickRecord::kind and MoveMatch::touch_kind

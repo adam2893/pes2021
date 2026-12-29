@@ -23,7 +23,7 @@ using math::ramp_up;
 using math::turn;
 using math::wrapped_degrees;
 
-constexpr int32_t kLongPass = 8, kPass = 9, kShot = 10, kFeint = 18, kWatches = 3;   // actions
+constexpr int32_t kLongPass = 8, kPass = 9, kShot = 10, kWatches = 3;   // actions
 constexpr int32_t kLongKicked = 3, kShotAt = 5;                                      // BallControl::touch_kind
 constexpr int32_t kPresses = 52;                                                     // work
 constexpr int32_t kStandsStill = 239, kAside = 249, kAsideRunning = 265, kStretches = 294;   // rows of the clip table

@@ -40,12 +40,6 @@ TextValue value(const TextTables& t, const Mail& m, int kind) {
   }
 }
 
-TextLine line_of(const TextTables& t, const Mail& m, const TextTables::Line& l) {
-  TextLine out{l.text, {}};
-  for (const int kind : l.values) if (kind != TextTables::kNoValue) out.values.push_back(value(t, m, kind));
-  return out;
-}
-
 const Player* player_of(const World& w, uint64_t ref) {
   const size_t idx = ref & 0xFFFF;
   return (ref >> 32) != 0 && idx < w.players.size() ? &w.players[idx] : nullptr;
@@ -143,6 +137,13 @@ std::optional<Mail> mail_of(const World& w, const CompetitionTables& t, const Wo
   switch (m.id) {
     case msg::kRetirement: return of_player(41);
     case msg::kInjuryUser: injury(w, t, m, out); return of_player(19, out.variant);
+    case msg::kInjuryMatch: case msg::kInjuryMatchSecond: case msg::kInjuryMatchLight: {
+      const Team* user = w.user_team();
+      const Player* p = player_of(w, m.a);
+      if (!p || !user || p->team0 != user->handle) return std::nullopt;
+      injury(w, t, m, out);
+      return of_player(m.id == msg::kInjuryMatch ? 17 : 18, out.variant);
+    }
     case msg::kInjuryHealed: return of_player(20);
     case msg::kScoutedNobody: return mail(40);
     case msg::kBestPlayer: out.reg = m.w30; return of_player(85);
@@ -194,8 +195,13 @@ std::optional<Mail> mail_of(const World& w, const CompetitionTables& t, const Wo
   }
 }
 
-TextLine mail_title(const TextTables& t, const Mail& m) { return line_of(t, m, t.mails.at(size_t(m.mail)).title); }
-TextLine mail_body(const TextTables& t, const Mail& m) { return line_of(t, m, t.mails.at(size_t(m.mail)).body.at(size_t(m.variant))); }
+TextLine mail_line(const TextTables& t, const Mail& m, const TextTables::Line& l) {
+  TextLine out{l.text, {}};
+  for (const int kind : l.values) if (kind != TextTables::kNoValue) out.values.push_back(value(t, m, kind));
+  return out;
+}
+TextLine mail_title(const TextTables& t, const Mail& m) { return mail_line(t, m, t.mails.at(size_t(m.mail)).title); }
+TextLine mail_body(const TextTables& t, const Mail& m) { return mail_line(t, m, t.mails.at(size_t(m.mail)).body.at(size_t(m.variant))); }
 
 int scene_text_draw(int scene) { return scene == 180 || scene == 181 ? 3 : scene == 184 ? 8 : 0; }
 

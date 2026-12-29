@@ -61,6 +61,7 @@ pes_command_test(audit_idle_one_season DATA LABEL audit TIMEOUT 3000 ENV "PES_AU
 # A new career with the options a running career uses (ml::career_options: the original transfer search, scouting, player events, incoming offers), through the first season switch.
 pes_command_test(audit_career_defaults_one_season DATA LABEL audit TIMEOUT 3000 ENV "PES_AUDIT_FRESH=1;PES_AUDIT_USER=integrated;PES_AUDIT_DEFAULTS=1;PES_AUDIT_SEASONS=1" COMMAND ml_audit_test)
 pes_test(career_texts tests/game/career_texts_test.cpp DATA)
+pes_test(mailbox tests/game/mailbox_test.cpp DATA)
 pes_test(coaches tests/game/coaches_test.cpp DATA)
 pes_test(manager_offers tests/game/manager_offers_test.cpp DATA)
 pes_test(manager_posts tests/game/manager_posts_test.cpp DATA)

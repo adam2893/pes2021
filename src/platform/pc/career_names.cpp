@@ -152,7 +152,7 @@ std::vector<std::pair<uint32_t, std::string>> CareerNames::find_clubs(const std:
 }
 
 std::string CareerNames::value(const pes::ml::World& w, const TextValue& v, const std::string& manager, const std::vector<uint64_t>& players) const {
-  static constexpr const char* kMonths[] = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
+  constexpr uint32_t kJanuary = 1638812, kDate = 7078092;
   switch (v.kind) {
     case TextValue::Kind::Coach: return manager;
     case TextValue::Kind::Player: {
@@ -165,8 +165,11 @@ std::string CareerNames::value(const pes::ml::World& w, const TextValue& v, cons
     case TextValue::Kind::Competition: return competition(int(v.value));
     case TextValue::Kind::Number: return std::to_string(int64_t(v.value));
     case TextValue::Kind::Money: return money_text(int64_t(v.value));
-    case TextValue::Kind::Month: return kMonths[std::clamp(pes::ml::date_month(uint32_t(v.value)), 1, 12) - 1];
-    case TextValue::Kind::Date: return date_text(uint32_t(v.value));
+    case TextValue::Kind::Month: return text(kJanuary + uint32_t(std::clamp(pes::ml::date_month(uint32_t(v.value)), 1, 12) - 1));
+    case TextValue::Kind::Date: {
+      const pes::ml::view::Day d = pes::ml::view::day_of(uint32_t(v.value));
+      return d ? text(kDate, {std::to_string(d.year), std::to_string(d.month), std::to_string(d.day)}) : date_text(d);
+    }
     case TextValue::Kind::Text: return line(w, {uint32_t(v.value), {{TextValue::Kind::Number, v.value >> 32}}}, manager);
     case TextValue::Kind::None: break;
   }
@@ -174,10 +177,11 @@ std::string CareerNames::value(const pes::ml::World& w, const TextValue& v, cons
 }
 
 std::string CareerNames::line(const pes::ml::World& w, const pes::ml::TextLine& l, const std::string& manager, const std::vector<uint64_t>& players) const {
-  const auto text = texts_.find(l.text);
-  if (!text) return "[text " + std::to_string(l.text) + "]";
   std::vector<std::string> values;
   for (const TextValue& v : l.values) values.push_back(value(w, v, manager, players));
+  if (l.text == 0 && values.size() == 1) return values.front();  // a name by itself
+  const auto text = texts_.find(l.text);
+  if (!text) return "[text " + std::to_string(l.text) + "]";
   return fill_places(*text, values);
 }
 

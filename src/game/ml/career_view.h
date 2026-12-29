@@ -129,6 +129,7 @@ struct ScheduleDayView {
   TextLine text;                  // of the event
 };
 std::vector<ScheduleDayView> season_schedule(const World& w);   // 365 days from the first of the month in which the career's year begins
+TextLine event_line(int event);  // the words of a calendar event; text 0 when it has none
 
 // How strong the original calls a team: its lines from 0 to 100 and one to five stars by halves.
 struct StrengthView { int forwards = 0, midfield = 0, defence = 0; float stars = 0; };

@@ -90,6 +90,11 @@ bool drawn(const World& w, const Match& m) {
 
 }  // namespace
 
+TextLine event_line(int event) {
+  if (const uint32_t what = announced(event)) return {kAnnouncement, {{TextValue::Kind::Text, what}}};
+  return {event_text(event), {}};
+}
+
 std::vector<ScheduleDayView> season_schedule(const World& w) {
   const Season season(w);
   std::vector<std::string> issues;
@@ -106,8 +111,7 @@ std::vector<ScheduleDayView> season_schedule(const World& w) {
         if (e.date == date && shown(w, season, e) && (!best || e.param < best->param)) best = &e;
     if (best) {
       v.event = best->type;
-      if (const uint32_t what = announced(v.event)) v.text = {kAnnouncement, {{TextValue::Kind::Text, what}}};
-      else v.text.text = v.event == 2 && !window.window_open(date) ? kNegotiationDay : event_text(v.event);
+      v.text = v.event == 2 && !window.window_open(date) ? TextLine{kNegotiationDay, {}} : event_line(v.event);
     }
     out.push_back(std::move(v));
   }

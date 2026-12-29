@@ -110,6 +110,7 @@ add_library(pes_game STATIC
   src/game/ml/career_squads.cpp
   src/game/ml/career_teams.cpp
   src/game/ml/career_texts.cpp
+  src/game/ml/mailbox.cpp
   src/game/ml/career_values.cpp
   src/game/ml/career_view.cpp
   src/game/ml/career_view_schedule.cpp

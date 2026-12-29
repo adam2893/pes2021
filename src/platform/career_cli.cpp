@@ -27,6 +27,7 @@
 #include "ml/calendar.h"
 #include "ml/career.h"
 #include "ml/career_texts.h"
+#include "ml/mailbox.h"
 #include "ml/career_view.h"
 #include "ml/date.h"
 #include "ml/deadline_day.h"
@@ -548,17 +549,10 @@ class Program {
     std::printf("Left after %d seconds. Its report is not used: %s.\n", int(seconds), pes::match::report_fault(s, pes::platform::left_match(s, seconds)).c_str());
   }
 
-  // The career keeps a message only for the stop that shows it; the mail of this session stays readable here.
-  // shortcut: not in a save, until the original's mailbox is built (S1D-10).
-  struct Letter { std::string date, title, body; };
-  void take_mail(const std::vector<World::Message>& before, bool show) {
-    for (const World::Message& m : world().messages) {
-      if (m.id == 0xFF || std::find(before.begin(), before.end(), m) != before.end()) continue;
-      const auto mail = mail_of(world(), tables_.competitions, m);
-      if (!mail) continue;
-      letters_.insert(letters_.begin(), {date_text(m.date), text(mail_title(tables_.texts, *mail), players_of(*mail)), text(mail_body(tables_.texts, *mail), players_of(*mail))});
-      if (show) std::printf("  Mail: %s\n", letters_.front().title.c_str());
-    }
+  // The titles of the mails this step has brought, the oldest first.
+  void show_new_mail(size_t brought) {
+    const auto& box = world().mailbox;
+    for (size_t i = box.size() - std::min(brought, box.size()); i < box.size(); ++i) std::printf("  Mail: %s\n", text(mail_title(tables_.texts, box[i].mail), players_of(box[i].mail)).c_str());
   }
   static std::vector<uint64_t> players_of(const Mail& m) {
     std::vector<uint64_t> out;
@@ -707,7 +701,6 @@ class Program {
   // One step; false when nothing moved.
   bool step(uint32_t until) {
     const view::Day from = view::day_of(world().date);
-    const std::vector<World::Message> before = world().messages;
     const uint32_t post = world().manager_club;
     played_.clear();
     const RunReport r = career_next(career_, tables_, until, [&](const RunEvent& e, const World&, const pes::competition::Xorshift128&) {
@@ -722,7 +715,7 @@ class Program {
         std::printf("  %s\n", match_line(m).c_str());
         for (const PlayedHere& p : played_) if (p.setup.match.record == m.match && view::day_of(p.setup.match.date) == m.day) show_report(p);
       }
-    take_mail(before, true);
+    show_new_mail(r.mails);
     if (world().manager_club != post) std::printf("  You now manage %s.\n", names_->team(world().manager_club).c_str());
     scenes();
     waits();
@@ -837,6 +830,7 @@ class Program {
     log_.event("career", {{"club", found[0].first}, {"seed", seed}, {"seed2", l.option("seed2") ? *l.option("seed2") : "chance"}, {"manager", s.coach}, {"budget", s.budget_level},
                           {"transfers", s.transfer_frequency}, {"negotiation", s.negotiation}, {"window", s.first_window}, {"stops", s.stops}, {"club_lineup", s.club_team_lineup},
                           {"league", s.user_league}, {"country", uint32_t(s.nationality)}, {"date", date_text(world().date)}});
+    career_begins(career_, tables_);
     session_.opened();
     opened();
   }
@@ -845,8 +839,6 @@ class Program {
     scene_ = -1;
     numbers_ = {};
     unported_.clear();
-    letters_.clear();
-    take_mail({}, false);
     remember_talks(all_talks());
     status({});
     scenes();
@@ -1069,16 +1061,28 @@ class Program {
   }
 
   void news(const Line& l) {
+    const std::vector<size_t> order = mailbox_order(world());
+    const auto title = [&](const MailboxItem& i) { return text(mail_title(tables_.texts, i.mail), players_of(i.mail)); };
     if (!l.words.empty()) {
       const int64_t n = number(l.words[0], "mail");
-      if (n < 1 || n > int64_t(letters_.size())) throw Refused("there is no mail " + l.words[0]);
-      const Letter& m = letters_[size_t(n - 1)];
-      std::printf("%s  %s\n%s\n", m.date.c_str(), m.title.c_str(), m.body.c_str());
+      if (n < 1 || n > int64_t(order.size())) throw Refused("there is no mail " + l.words[0]);
+      MailboxItem& i = world().mailbox[order[size_t(n - 1)]];
+      i.unread = false;
+      std::printf("%s  %s\n", date_text(i.sent).c_str(), title(i).c_str());
+      if (i.month.empty()) std::printf("%s\n", text(mail_body(tables_.texts, i.mail), players_of(i.mail)).c_str());
+      for (const MonthEntry& e : i.month) {
+        std::string words;
+        for (const TextLine& t : month_entry_text(world(), e)) words += (words.empty() ? "" : " ") + text(t);
+        std::printf("  %s  %s\n", date_text(e.date).c_str(), words.c_str());
+      }
       return;
     }
-    for (size_t i = 0; i < letters_.size() && i < 20; ++i) std::printf("  %2zu  %s  %s\n", i + 1, letters_[i].date.c_str(), letters_[i].title.c_str());
-    if (letters_.empty()) std::printf("  no mail\n");
-    if (letters_.size() > 20) std::printf("  %zu older ones: \"news 21\" to \"news %zu\"\n", letters_.size() - 20, letters_.size());
+    for (size_t k = 0; k < order.size() && k < 20; ++k) {
+      const MailboxItem& i = world().mailbox[order[k]];
+      std::printf("  %2zu%s %s  %s\n", k + 1, i.unread ? "*" : " ", date_text(i.sent).c_str(), title(i).c_str());
+    }
+    if (order.empty()) std::printf("  no mail\n");
+    if (order.size() > 20) std::printf("  %zu older ones: \"news 21\" to \"news %zu\"\n", order.size() - 20, order.size());
   }
 
   void finances(const Line&) {
@@ -1432,7 +1436,6 @@ class Program {
   bool done_ = false, scripted_ = false;
   int scene_ = -1, failed_checks_ = 0;
   std::set<uint64_t> seen_;                                      // the offers and answers shown at the last look (TalkView::Terms::mark)
-  std::vector<Letter> letters_;                               // the newest first
   std::map<std::pair<view::TalkKind, uint32_t>, TalksBefore> talks_;  // the talks open then, by kind and player
   TalkNumbers numbers_;
   std::set<std::string> unported_;                         // parts of the original met and not built

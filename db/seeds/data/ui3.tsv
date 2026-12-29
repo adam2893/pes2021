@@ -4,3 +4,6 @@
 0x1427ae3b8	table	UIText_ButtonCodes	probable	no	letters of the button codes; bytes read from the pinned exe (stage UI-3)
 0x1434c0660	table	UIText_ButtonLetters	probable	no	letters of the picture font by button; bytes read from the pinned exe (stage UI-3)
 0x1434c23a0	table	CmnDialog_TextLineLabels	probable	no	pointers to text_1..text_8, text_8_more; used at 0x140E47B60 (stage UI-3)
+0x14268bda8	table	Schedule_Vtable	probable	no	set by the constructor 0x140B05320 (stage UI-3)
+0x14297fb78	table	Rating_LineCounts	probable	no	bytes 4 5 2 0 1 1 1 0: players of a line that count, as a sum of two rows; read from the pinned exe (stage UI-3)
+0x1434bad00	table	CalendarPage_EventIconLabels	probable	no	names of the small pictures by number, used by 0x140CB0A80 (stage UI-3)

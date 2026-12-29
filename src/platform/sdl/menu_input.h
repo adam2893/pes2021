@@ -27,6 +27,7 @@ class MenuButtons {
   Source keys_, cross_, stick_;
   ui::DirectionRepeat::Buttons pressed_{};                  // since the last picture
   bool confirm_ = false, back_ = false;
+  int turn_ = 0;
   ui::DirectionRepeat repeat_;
   SDL_Gamepad* controller_ = nullptr;
 };

@@ -10360,3 +10360,36 @@ was read first because the captures are of Windows.
 
 **Not verified.** The question's answers "No" and "Yes" and their order; the page of the staff's report (a dialog stands in its place, PH-8); rows for extra time and penalties; more than eight matches; the table of a group.
 
+
+## 2026-12-29: the schedule and a round before it is played (stage UI-3, Tracks B and C)
+
+**What it is.** "My Team Info", "Schedule" shows the season day by day, the day in the focus enlarged, and beside it the opponent of that day's match with the strength of its lines. "Confirm" on a match opens its round. `src/screens/schedule_view` draws it,
+`src/platform/schedule_page` joins it to the menu, `ml/career_view.h` `season_schedule` and `strength_view` tell what is on it. Compared with the captures 29828 (1 August 2020), 37722 (22 August) and 38031 (the round) in `ui_screens_golden_test`: every part has
+its partner within 0.1 pixel (189, 375 and 167 parts).
+
+**The object (read).** 0x140B05690 creates it (constructor 0x140B05320, table of functions 0x14268BDA8); 0x140B06470 fills the rows, 0x140CB0C80 is the part it shares with other calendars (dates, small pictures), 0x140B07010 the panel of the opponent.
+
+**What a day shows (0x140CAE960, read; probable; 12 captured rows agree).** One thing at most:
+
+1. The last match of the day that has both teams (0x140CB0660: the manager's club or national team) and lies in the current season (0x140CAFF70). The rounds 46, 51 and 52 of the competitions 4 and 6 only after the calendar's events 34/35, 36/37, 38/39.
+2. Else the event with the lowest second word in the calendar's row (0x141516840, 0x1415165A0) for which 0x14151EEE0 says "shown". The second word is not a parameter only but the event's rank: 0xFFFF never shown; 0xFFF5 to 0xFFFE only on the day itself,
+   and then by the type's own condition; 0xFFEB to 0xFFF4 by the condition; below always. All only in the current season.
+3. Else, on a day to come, a date on which a competition can still have a round (list by 0x140CAEE60, text by 0x140CADE70). **Not built** (UI-P13).
+
+**Texts and pictures.** 0x14150E360 gives an event's text, 0x140CAE610 changes three of them for this page (job offers, "Negotiation Day"). The pictures come from a function whose Windows body is not on the list of readable relocated functions; the table was read on
+the PS4 instead (below). A match in the focus has the competition's name and the round's title (0x14152AF20) over it.
+
+**The strength of a team (0x140B060B0; read, probable; one captured opponent agrees in all five numbers).** Stars: the team's rating passes some of the eight limits 65, 69, 72, 74, 76, 79, 81, 86 (0x140EA1A10); half a star each, plus one, five at most. A line
+(0x141513E80, 0x141513CC0): the ratings of its players at their registered positions, best first; forwards count 3, midfield 6, defence 5 of them (table 0x14297FB78). For a missing one the last value falls by a fifth, from 40 if there is none. 0x1415089E0: the line
+is the mean of the best and of that average; the defence is the mean of four numbers, the best keeper, the average of two keepers, the average of the defenders and the best defender. Then 50 to 100 is stretched to about 39 to 100. A new career of our own with the
+same club gives for the captured opponent 73, 74, 71, 3.5 stars and rank 95, the same as the picture.
+
+**A round before it is played.** Four matches to a page, turned with the shoulder buttons, "1/2" at the right end of the head (`cmnLRSwitch`). After a match day the same layout has eight.
+
+**Drawing.** A part can stand on one frame of its movie (the stars are such a movie, one frame for each half star). Emblems on the schedule are plain pictures and rounded to whole pixels, not flat models as elsewhere. A text that is not of its font's own size and
+goes to the right ends at the box's edge; a letter that is a picture keeps its width when a text is squeezed.
+
+**Cross-platform coverage.** PS4: the table of the events' pictures at RVA 0x32B9ACC, used by the function 0xDAECB0; five captured pictures of Windows agree with it. Everything else was read on Windows, where the captures are from; no other PS4 mapping was tried.
+
+**Not verified.** The order of month and year in other languages; the schedule of a manager with a national team; the events 40, 54 and 55; a round with four matches or fewer; what the shoulder buttons do on the schedule itself; how the list moves from day to day
+(it changes at once here, the original scrolls).

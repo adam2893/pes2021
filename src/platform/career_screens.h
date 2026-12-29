@@ -11,6 +11,7 @@
 #include "ml/career_view.h"
 #include "screens/career_menu_view.h"
 #include "screens/competition_pages.h"
+#include "screens/schedule_view.h"
 
 namespace pes::platform {
 
@@ -24,6 +25,9 @@ class CareerScreens {
 
   std::vector<pes::screens::ResultsView::Match> results(const pes::ml::view::RoundView& round) const;
   std::vector<pes::screens::RankingView::Row> ranking(const pes::ml::view::TableView& table) const;
+
+  std::vector<pes::screens::ScheduleDay> schedule(const std::vector<pes::ml::view::ScheduleDayView>& season) const;
+  pes::screens::Opponent opponent(const pes::ml::view::MatchView& match) const;
 
   std::string date(pes::ml::view::Day day) const;   // in the order of the language
   std::string club(uint32_t team) const;            // as the original's lists write it

@@ -11,6 +11,7 @@
 #include "menu_app.h"
 #include "ml/career_view.h"
 #include "ml/date.h"
+#include "ml/ml_day.h"
 #include "ml/scenes.h"
 #include "ml/world_save.h"
 
@@ -62,7 +63,41 @@ struct Player {
     check();
   }
   int answers = 0;
+
+  // The schedule, from the career's page and back to it: nothing is typed for it, so it must not change the career.
+  void look_at_schedule() {
+    press({Key::right, Key::right, Key::take, Key::take});
+    if (app.depth() != kCareer + 1) throw std::runtime_error("the schedule was not opened");
+    const auto today = pes::ml::view::day_of(career().world.date);
+    for (const auto& x : pes::ml::view::season_schedule(career().world)) {
+      if (x.day <= today) continue;
+      press({Key::down});
+      if (!x.match) continue;
+      press({Key::take});   // its round
+      if (app.depth() != kCareer + 2) throw std::runtime_error("the round was not opened");
+      press({Key::back});
+      break;
+    }
+    press({Key::back, Key::back, Key::left, Key::left});
+    if (app.depth() != kCareer) throw std::runtime_error("the schedule was not left");
+    ++looks;
+  }
+  int looks = 0;
 };
+
+// The schedule's contents for this new career, against the captured pages of the original for the same club (1 and 22 August 2020).
+bool as_captured(const pes::platform::CareerSession& s) {
+  using namespace pes::ml;
+  const World& w = s.career.world;
+  const auto season = view::season_schedule(w);
+  const auto on = [&](int year, int month, int day) { for (const auto& x : season) if (x.day == view::Day{year, month, day}) return x; return view::ScheduleDayView{}; };
+  size_t matches = 0;
+  for (const auto& x : season) matches += x.match.has_value();
+  const view::StrengthView gent = view::strength_view(w, s.tables.development, view::team_with_id(w, 1196));
+  return season.size() == 365 && matches == view::manager_matches(w, false).size() && on(2020, 8, 22).match && on(2020, 8, 29).match && on(2020, 7, 26).event == 47 &&
+         on(2020, 8, 21).event == 22 && on(2020, 8, 27).event == 28 && on(2020, 8, 31).event == 5 && !on(2020, 8, 20).event && !on(2020, 8, 30).event && gent.forwards == 73 &&
+         gent.midfield == 74 && gent.defence == 71 && gent.stars == 3.5f && view::club_rank(w, view::team_with_id(w, 1196)) == 95;
+}
 
 }  // namespace
 
@@ -77,6 +112,7 @@ int main(int argc, char** argv) {
   p.typed << "chance 7\nload 1\n";
   p.press({down, right, take, down, down, take, take});   // Master League, Load, the first place
   if (p.app.depth() < kCareer) { std::printf("the career was not opened\n"); return 1; }
+  if (!as_captured(*p.app.career())) { std::printf("the schedule or the strength of a club is not the captured one\n"); return 1; }
   p.go_through();
   const int64_t first = day(p), last = pes::ml::day_number(pes::ml::make_date(y, m, d));
   int stops = 0, matches = 0;
@@ -92,6 +128,7 @@ int main(int argc, char** argv) {
       p.go_through();
       kept = true;
     }
+    if (stops % 8 == 0) p.look_at_schedule();
     if (pes::ml::view::calendar_view(p.career().world).match) {
       const int64_t today = day(p);
       p.press({take, down, down, down, take});   // Skip Match
@@ -109,6 +146,6 @@ int main(int argc, char** argv) {
     p.go_through();
     if (++stops > 400) { std::printf("the career stands still\n"); return 1; }
   }
-  std::printf("by buttons: %d days, %d stops, %d matches, %d answers, saved and loaded: %s, %d pictures\n", int(day(p) - first), stops, matches, p.answers, kept ? "yes" : "no", p.drawn);
+  std::printf("by buttons: %d days, %d stops, %d matches, %d answers, %d looks at the schedule, saved and loaded: %s, %d pictures\n", int(day(p) - first), stops, matches, p.answers, p.looks, kept ? "yes" : "no", p.drawn);
   return matches > 0 && p.answers > 0 && kept ? 0 : 1;
 }

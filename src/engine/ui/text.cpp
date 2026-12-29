@@ -132,12 +132,13 @@ TextLayout layout_text(std::string_view s, float x, float y, float width, const 
     const bool over = limit > 0 && widths[n] > limit;
     out.too_wide |= over && !st.squeeze;
     float left = x;
-    // The shift within the line is whole units (0x140E27F80). A line of another size than the font's own lies around the middle of the
-    // box, one of the font's size at its left edge (measured: 0.48 pixel apart in a box of 351.04).
+    // The shift within the line is whole units (0x140E27F80). A line of the font's own size starts from the box's left edge (measured: 0.48
+    // pixel apart in a box of 351.04); one of another size, or one made narrower, lies around the middle or ends at the right edge.
+    // A letter that is a picture keeps its width (the buttons that turn pages).
     const int room = limit + 2;
     const float narrow = over && st.squeeze ? std::min(1.0f, float(room) / float(widths[n])) : 1;
     if (st.align == 1 || st.align == 2) {
-      if (st.scale * narrow != 1) left += (width - float(room) * st.scale) / 2;
+      if (st.scale * narrow != 1) left += (width - float(room) * st.scale) / (st.align == 1 ? 2 : 1);
       left += (st.align == 1 ? std::floor(float(room - widths[n]) / 2) : float(room - widths[n])) * st.scale;
     }
     const float fixed = st.align == 1 ? x + width / 2 : st.align == 2 ? x + width : x;   // what stays in its place
@@ -146,9 +147,10 @@ TextLayout layout_text(std::string_view s, float x, float y, float width, const 
     for (const Letter& l : lines[n]) {
       const wfnt::Glyph& g = *l.g;
       if (g.w && g.h) {
+        const float own = narrow != 1 && fonts(l.font)->bpp() == 32 ? 1 : narrow;
         const int top = baseline - g.bearing_y - st.margin;
-        out.glyphs.push_back({l.g, l.font, fixed + (left + float(pen + g.bearing_x - st.margin) * st.scale - fixed) * narrow, y + round_pixel(float(top) * st.scale),
-                              y + round_pixel(float(top + g.h + 2 * st.margin) * st.scale), float(letter_width(g, st.margin)) * st.scale * narrow, l.colour});
+        out.glyphs.push_back({l.g, l.font, fixed + (left + float(pen + g.bearing_x - st.margin) * st.scale - fixed) * own, y + round_pixel(float(top) * st.scale),
+                              y + round_pixel(float(top + g.h + 2 * st.margin) * st.scale), float(letter_width(g, st.margin)) * st.scale * own, l.colour});
       }
       pen += g.advance;
     }

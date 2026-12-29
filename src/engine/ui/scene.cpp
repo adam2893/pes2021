@@ -59,7 +59,7 @@ class Player {
     const Part* p = part(path);
     const uint32_t own = p && !p->label.empty() ? age - std::min(age, p->since) : age;
     const afp::FrameScripts& scripts = l.script.frames_of(id);
-    const Played at = played(c, scripts, own, p ? p->label : std::string());
+    const Played at = p && p->frame ? Played{*p->frame, *p->frame, *p->frame} : played(c, scripts, own, p ? p->label : std::string());
     if (const auto it = scripts.find(at.frame); it != scripts.end() && it->second.what == afp::FrameScript::Do::other)
       rep_.unresolved.push_back(path + " <- script of frame " + std::to_string(at.frame));
     auto list = afp::display_list(c, at.frame);
@@ -117,8 +117,8 @@ class Player {
       const Mat at{pm.a, pm.b, pm.c, pm.d, m.e, m.f};   // what fills a part does not take the part's own scale
       if (type == "uirText") { text(set, p, at, size, t, path); return; }
       if (p && !p->file.empty()) {
-        // An emblem is a square of whole pixels (measured: a part of 40 x 39.999 gets one of 39); another picture fills its part.
-        const double side = std::floor(std::min(size.w, size.h) + 1e-4);
+        // An emblem is a square of whole pixels (measured: a part of 40 x 39.999 gets one of 39, and on a screen that draws it flat one of 40); another picture fills its part.
+        const double least = std::min(size.w, size.h), side = p->flat ? std::round(least) : std::floor(least + 1e-4);
         const bool emblem = type.rfind("uirEmblem", 0) == 0 && side > 0;
         const Mat place = emblem ? Mat{m.a, m.b, m.c, m.d, std::floor(m.e + 1e-3), std::floor(m.f + 1e-3)} : m;   // and stands on whole pixels
         if (const auto img = lib_.file(p->file)) quad({img, kPart, kPart, 0, 0, 1, 1}, place, emblem ? kPart * side / size.w : kPart, emblem ? kPart * side / size.h : kPart, t, path);
@@ -138,7 +138,7 @@ class Player {
       if (fill.empty() && set) fill = afp::text(*set, "SwfName");
       const bool plate = fill.empty() && type.rfind("uirPlate", 0) == 0;
       if (plate) fill = "cmn" + type.substr(3);
-      if (fill.empty() && type == "uirHeadline") fill = "cmnHeadline";
+      if (fill.empty() && type.rfind("uirHeadline", 0) == 0) fill = "cmn" + type.substr(3);
       if (!fill.empty()) {
         if (const Layout* f = lib_.layout(fill)) movie(*f, at, t, age, path, plate ? &size : nullptr);
         else rep_.unresolved.push_back(path + " <- " + fill);
@@ -259,7 +259,7 @@ class Player {
     st.font = p->font ? p->font : int(afp::number(s, "Font", 0));
     if (st.font == 0) st.font = kDefaultFont;
     const float outer = float(std::hypot(m.a, m.b));
-    st.scale = float(afp::number(s, "FontScale", 1)) * outer;
+    st.scale = (p->text_scale ? *p->text_scale : float(afp::number(s, "FontScale", 1))) * outer;
     st.align = p->align ? *p->align : int(afp::number(s, "AlignH", 0));
     st.wrap = afp::number(s, "WidthOver", 0) == 1;
     st.squeeze = afp::number(s, "WidthOver", 0) == 0;

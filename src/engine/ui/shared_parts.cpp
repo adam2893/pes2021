@@ -1,6 +1,7 @@
 #include "ui/shared_parts.h"
 
 #include <algorithm>
+#include <cmath>
 #include <span>
 #include <stdexcept>
 #include <string_view>
@@ -70,13 +71,26 @@ Scene moving_background(Library& lib) {
 
 Scene header(Library& lib) { return Scene(lib, "cmnHeader"); }   // shown by itself, without a club's badge
 
+constexpr float kHeadWidth = 1421.92f;
+
 void headline(Scene& s, const std::string& part, std::string title, float width, bool centred) {
-  constexpr float kWidth = 1421.92f, kTitle = 1374.21f, kBeside = 48.58f;   // beside the title: 24 on each side, and the window is 0.58 less than its plate
+  constexpr float kWidth = kHeadWidth, kTitle = 1374.21f, kBeside = 48.58f;   // beside the title: 24 on each side, and the window is 0.58 less than its plate
   s.part(part + "/plate").widen = width / kWidth;
   Part& t = s.part(part + "/title");
   t.text = std::move(title);
   t.widen = (width - kBeside) / kTitle;
   if (centred) t.align = 1;
+}
+
+void page_switch(Scene& s, const std::string& part, float width, size_t page, size_t pages) {
+  const std::string lr = part + "/lr";
+  s.part(lr).movie = "cmnLRSwitch";
+  s.part(lr).move.first = width - std::round(kHeadWidth);
+  s.part(lr + "/main/LR_left").text = "\xEE\x83\x98";    // the letters that are pictures of the two buttons (texts 0x67008F and 0x670090)
+  s.part(lr + "/main/LR_right").text = "\xEE\x83\x99";
+  s.part(lr + "/main/page_current").text = std::to_string(page);
+  s.part(lr + "/main/slash").text = "/";
+  s.part(lr + "/main/page_all").text = std::to_string(pages);
 }
 
 void choice_plates(Scene& s, const std::string& page, int count, int columns) {

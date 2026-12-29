@@ -11,6 +11,7 @@ namespace view = pes::ml::view;
 using view::kNoTeam;
 
 // Numbers in the game's text files.
+constexpr uint32_t kJanuary = 1638812, kRank = 1638552;
 constexpr uint32_t kDate = 7078092, kTime = 7078117, kHashtag = 3342528;
 
 std::string grouped(uint64_t n) {   // 385,479
@@ -117,6 +118,46 @@ std::vector<pes::screens::RankingView::Row> CareerScreens::ranking(const view::T
                    r.team == m.club || r.team == m.nation});
   }
   return out;
+}
+
+std::vector<pes::screens::ScheduleDay> CareerScreens::schedule(const std::vector<view::ScheduleDayView>& season) const {
+  using Day = pes::screens::ScheduleDay;
+  // The picture of an event, by its number from 1 on: the original's table, read from its data on the PlayStation 4 (0x32B9ACC); five pictures of it are on
+  // captured pages of the PC.
+  static constexpr std::array<uint8_t, 55> kIcons{2, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 6, 5, 2, 2, 2, 2, 2, 2, 2, 9, 9, 2, 0, 2, 5, 4, 4, 4, 4, 0, 2,
+                                                  1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 2, 4, 0, 0, 0, 0, 0, 9, 9};
+  std::vector<Day> out;
+  for (const view::ScheduleDayView& x : season) {
+    Day& d = out.emplace_back();
+    d.day = x.day.day;
+    d.month = s_.names.text(kJanuary + uint32_t(x.day.month) - 1) + " " + std::to_string(x.day.year);   // the order in other languages: UI-P13
+    if (x.match) {
+      d.kind = Day::Kind::match;
+      d.icon = Day::Icon::competition;
+      d.competition = s_.names.competition_picture(x.match->competition);
+      d.teams = {number_of(x.match->home), number_of(x.match->away)};
+      d.names = {club(x.match->home), club(x.match->away)};
+      d.text = s_.names.competition(x.match->competition);
+      if (x.round.text) d.text += " " + s_.names.line(world(), x.round, s_.manager);
+      if (const auto& g = x.match->goals) d.goals = {{std::to_string(g->home + g->et_home), std::to_string(g->away + g->et_away)}};
+    } else if (x.event) {
+      d.kind = Day::Kind::event;
+      if (size_t(x.event) <= kIcons.size()) d.icon = Day::Icon(kIcons[size_t(x.event) - 1]);
+      if (x.text.text) d.text = s_.names.line(world(), x.text, s_.manager);
+    }
+  }
+  return out;
+}
+
+pes::screens::Opponent CareerScreens::opponent(const view::MatchView& match) const {
+  const view::ManagerView m = view::manager_view(world());
+  const uint32_t team = match.home == m.club || match.home == m.nation ? match.away : match.home;
+  const view::StrengthView s = view::strength_view(world(), s_.tables.development, team);
+  pes::screens::Opponent o{number_of(team), club(team), {s.forwards, s.midfield, s.defence}, s.stars, "", ""};
+  const auto place = [&](int n) { return s_.names.text(kRank, {std::to_string(n)}); };
+  if (const int rank = view::club_rank(world(), team)) o.rank = place(rank);
+  for (const auto& r : view::table_view(world(), match.competition).rows) if (r.team == team && r.played) o.place = place(r.place);
+  return o;
 }
 
 }  // namespace pes::platform

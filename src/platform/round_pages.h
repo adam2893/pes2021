@@ -11,4 +11,7 @@ namespace pes::platform {
 // `done` is called when the last of these pages has closed.
 void open_round(Pages& pages, const CareerSession& session, const CareerScreens& contents, const pes::ml::view::RoundView& round, std::function<void(uint32_t now)> done, uint32_t now);
 
+// A round as the schedule opens it: a few matches at a time, turned with the shoulder buttons, left with the button for "return".
+void open_fixtures(Pages& pages, const CareerSession& session, const CareerScreens& contents, const pes::ml::view::RoundView& round);
+
 }  // namespace pes::platform

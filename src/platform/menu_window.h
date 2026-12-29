@@ -14,6 +14,7 @@ namespace pes::platform {
 struct MenuInput {
   std::optional<ui::Step> step;
   bool confirm = false, back = false;
+  int turn = 0;                                              // the shoulder buttons: a page back (-1) or on (1)
 };
 
 struct MenuWindow {

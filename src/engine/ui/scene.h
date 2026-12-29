@@ -26,12 +26,14 @@ struct Part {
   std::optional<std::string> text;
   std::optional<int> text_colour;       // palette id, instead of the layout's
   int font = 0;                         // font number, instead of the layout's (0 = the layout's)
+  std::optional<float> text_scale;      // of the font, instead of the layout's
   std::string movie;                    // a layout drawn in the part's place
   std::string picture;                  // a named plate stretched over the part
   std::string file;                     // a picture file stretched over the part (Library::file)
   std::optional<uint32_t> scroll_since; // a text of the running kind that is too long begins to run at this frame; without it, it stands
   std::string label;                    // what the part (or the movie in it) plays, from frame `since` of its life on
   uint32_t since = 0;
+  std::optional<uint32_t> frame;        // the frame the movie in it stands on (a gauge of single pictures), instead of playing
   std::optional<Colour> tint;           // instead of the layout's own colour factor (a club's colour)
   std::pair<float, float> move{0, 0};   // added to the layout's position
   std::optional<float> height;          // of a plate, instead of the layout's
@@ -39,6 +41,7 @@ struct Part {
   float widen = 1;                      // of a text's room or of any other part but a plate, to the right from its own point
   std::optional<int> align;             // of a text, instead of the layout's: 0 left, 1 in the middle, 2 right
   float alpha = 1;
+  bool flat = false;                    // an emblem drawn as a plain picture, not on its flat model: whole pixels by rounding
   bool visible = true;
 };
 

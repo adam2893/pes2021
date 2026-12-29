@@ -62,7 +62,7 @@ See `docs/session-handoff.md` for the current step. Counted on 29 December 2026:
 | 1 | Continue and Load | working; "Continue" takes the newest save (PH-6) | list compared with 1 capture |
 | 2 | Career menu | working; diary, news and marks empty (UI-P11) | 2 captures |
 | 3 | Mailbox | not begun | |
-| 4 | Schedule | not begun | |
+| 4 | Schedule and the round of a match | working; some coming cup days empty (UI-P13) | 3 captures |
 | 5 | Competitions | not begun | |
 | 6 | Table | working after a match; from the menu not yet; groups not built (UI-P12) | 2 captures |
 | 7 | Squad | not begun | |

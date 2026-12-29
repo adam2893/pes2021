@@ -36,9 +36,10 @@ ui::Scene competition_header(ui::Library& lib, uint32_t competition, std::string
   return s;
 }
 
-ResultsView::ResultsView(ui::Library& lib, std::string title, const std::vector<Match>& matches) : scene_(with(lib, "matchList"), "matchList") {
+ResultsView::ResultsView(ui::Library& lib, std::string title, const std::vector<Match>& matches, std::optional<Turned> turned) : scene_(with(lib, "matchList"), "matchList") {
   const size_t n = std::min(matches.size(), kMost);
   ui::headline(scene_, "main/window/headline", std::move(title), kWidth, true);
+  if (turned) ui::page_switch(scene_, "main/window/headline", kWidth, turned->page, turned->pages);
   scene_.part(kPage).label = "matches_" + std::to_string(std::max<size_t>(n, 1));
   ui::choice_plates(scene_, kPage, int(kMost), 1);
   for (size_t i = 0; i < kMost; ++i) {
@@ -55,6 +56,7 @@ ResultsView::ResultsView(ui::Library& lib, std::string title, const std::vector<
     // The layout has more forms, for the legs of a tie; which of them the career uses is not known (UI-P12).
     const std::string info = c + "/matchInfo";
     scene_.part(info).label = !m.goals ? "result_none" : m.penalties ? "result_ex_pk" : m.extra_time ? "result_ex" : "result_normal";
+    scene_.part(info + "/point_hyphen_str_fix").text = "-";
     if (!m.goals) continue;
     if (m.extra_time || m.penalties) scene_.part(info + "/point_1_center_ex_str_fix").text = std::string(lib.text(0x1A00A7).value_or(""));
     if (m.penalties) {

@@ -120,6 +120,22 @@ struct CalendarView {
 };
 CalendarView calendar_view(const World& w);
 
+// A season day by day as the original's schedule shows it: at most one thing a day, the manager's match before any event.
+struct ScheduleDayView {
+  Day day;
+  std::optional<MatchView> match;
+  TextLine round;                 // of the match (round_text)
+  int event = 0;                  // the number of the calendar's event; 0: none
+  TextLine text;                  // of the event
+};
+std::vector<ScheduleDayView> season_schedule(const World& w);   // 365 days from the first of the month in which the career's year begins
+
+// How strong the original calls a team: its lines from 0 to 100 and one to five stars by halves.
+struct StrengthView { int forwards = 0, midfield = 0, defence = 0; float stars = 0; };
+StrengthView strength_view(const World& w, const DevelopmentTables& t, uint32_t team);
+// The club's place in the ranking of clubs; 0: none.
+int club_rank(const World& w, uint32_t team);
+
 // What the manager has left unanswered and loses when the transfer deadline day ends (0x140B871B0): talks with a club, or the renewal of a contract.
 enum class Unanswered { nothing, transfers, renewals };
 Unanswered unanswered_talks(const World& w);

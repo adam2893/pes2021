@@ -28,7 +28,9 @@ class ResultsView {
     std::array<bool, 2> own{};                    // a team of the manager
   };
   static constexpr size_t kMost = 8;              // matches on one page
-  ResultsView(ui::Library& lib, std::string title, const std::vector<Match>& matches);   // at most kMost
+  static constexpr size_t kMostTurned = 4;        // and on one of several that are turned
+  struct Turned { size_t page = 1, pages = 1; };
+  ResultsView(ui::Library& lib, std::string title, const std::vector<Match>& matches, std::optional<Turned> turned = {});   // at most kMost
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const { return scene_.draw(now, report); }
 
  private:

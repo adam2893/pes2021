@@ -1,0 +1,69 @@
+// Which movement a goalkeeper saves a ball with: the rows of the game's table that fit the place, by how far, how high and how far ahead of him the ball is.
+// Source: PES2021.exe 1.01.00, 0x14081FF70 (the pick), 0x140820C80, 0x140820CF0, 0x14081FF10 (a clip's row), table 0x14348DAC0 (save_table.cpp).
+// fidelity: exact against the original function run in the emulation oracle, with made-up places.
+#pragma once
+
+#include <cstdint>
+#include <optional>
+#include <span>
+
+#include "formats/anim/motion_info.h"
+#include "match/pitch_math.h"
+
+namespace pes::match {
+
+// Where a ball is for a goalkeeper, in steps.
+struct SaveClass {
+  int32_t reach = 0;   // to his side: 0 at his body, up to 5 as far as he can dive
+  int32_t height = 0;  // part of the body (body_height.h)
+  int32_t depth = 0;   // 0 behind him, 1 beside him, 2 ahead (names probable)
+  bool operator==(const SaveClass&) const = default;
+};
+
+struct SaveClip {
+  int32_t clip;
+  uint8_t group;                       // 1 to 52: what kind of save. Only the numbers are known
+  uint8_t reach, height, depth;        // as SaveClass
+  float near_x, near_z, far_x, far_z;  // where the ball may be, metres in his axes for a player of 180 cm
+};
+std::span<const SaveClip> save_clips();
+const SaveClip* save_clip(int32_t clip);  // its first row
+
+// What the search has found out about the save (save_choice.h). The numbers are the original's bits; the names say how the rules use them.
+enum class SaveFlag : int32_t {
+  penalty = 3,        // the order of kind 72 (name probable)
+  mirrored = 10,      // the dive goes to his left
+  on_his_way = 15,    // hardly turns
+  sidesteps = 16,
+  runs_across = 17,   // fast to one side
+  turns_first = 18,   // to a new facing. Such a dive is never of the longest kind
+  slow_aside = 19,
+  close = 28,         // the ball is to be taken at once
+  ball_behind = 31,
+  turns_away = 33,    // turns his back
+  looks_away = 34,    // means to go more than 60 degrees away from his front
+  faces_goal_line = 36,  // name open: his front is within 60 degrees of one of two directions that the match keeps for his side
+  slow_ball = 37,     // below 40 km/h
+};
+constexpr bool has(uint64_t flags, SaveFlag f) { return flags >> static_cast<int32_t>(f) & 1; }
+
+struct SaveQuery {
+  const anim::MotionInfo& info;
+  int32_t group = 0;
+  SaveClass wanted;
+  Vec3 place;              // of the ball when he meets it, metres in his axes
+  float ball_ahead = 0;    // of him now, metres
+  float body = 1.0f;       // height / 180 cm
+  uint64_t flags = 0;
+  int32_t frames = 0;      // of the match until he meets it
+  bool penalty = false;    // the last kick was one (restart kind 6; name probable)
+  float rate = 54.0f;
+};
+struct SavePick {
+  std::optional<SaveClip> clip;  // whose room holds the ball
+  int32_t nearest = anim::kNoClip;     // the one whose hands come closest, also without the room; the same as `clip` if there is one
+  Vec3 off;                      // from its hands to the ball, metres for a player of 180 cm
+};
+SavePick pick_save(const SaveQuery& query);
+
+}  // namespace pes::match

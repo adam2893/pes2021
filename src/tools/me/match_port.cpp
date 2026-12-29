@@ -44,6 +44,8 @@
 #include "match/shot.h"
 #include "match/skill_order.h"
 #include "match/slide_aim.h"
+#include "match/save_clips.h"
+#include "match/save_step.h"
 #include "match/slide_choice.h"
 #include "match/slide_touch.h"
 
@@ -1494,6 +1496,38 @@ void run_block(Blocks b) {
     Memory(b[1], true)(at, r);
   }
 }
+struct SaveClipResult { int32_t clip, nearest, reach, height, depth; Vec3 off; };
+void run_save_clip(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(SaveClipResult)) {
+    SaveQuery q{.info = animation().info};
+    for (int32_t* v : {&q.group, &q.wanted.reach, &q.wanted.height, &q.wanted.depth, &q.frames}) *v = in.next<int32_t>();
+    q.penalty = in.next<int32_t>() != 0, q.flags = in.next<uint32_t>(), q.flags |= static_cast<uint64_t>(in.next<uint32_t>()) << 32;
+    q.place = in.next<Vec3>(), q.ball_ahead = in.next<float>(), q.body = in.next<float>(), q.rate = in.next<float>();
+    const SavePick p = pick_save(q);
+    if (p.clip) q.wanted = {p.clip->reach, p.clip->height, p.clip->depth};
+    SaveClipResult r{p.clip ? p.clip->clip : pes::anim::kNoClip, p.nearest, q.wanted.reach, q.wanted.height, q.wanted.depth, p.off};
+    Memory(b[1], true)(at, r);
+  }
+}
+StepSituation next_step_situation(Packed& in) {
+  StepSituation s{.animation = animation(), .kind = static_cast<SaveKind>(in.next<int32_t>())};
+  s.no_steps = in.next<int32_t>() != 0, s.clip = in.next<int32_t>(), s.skill = in.next<int32_t>(), s.frames = in.next<int32_t>(), s.close = in.next<int32_t>() != 0, s.other_close = in.next<int32_t>() != 0;
+  for (int32_t* v : {&s.wanted.reach, &s.wanted.height, &s.wanted.depth}) *v = in.next<int32_t>();
+  s.flags = in.next<uint32_t>(), s.flags |= static_cast<uint64_t>(in.next<uint32_t>()) << 32;
+  for (Vec3* v : {&s.place, &s.step, &s.ball, &s.head, &s.recent_step, &s.from_start, &s.from_turned}) *v = in.next<Vec3>();
+  for (float* v : {&s.facing, &s.way, &s.ahead_kmh, &s.aside_kmh, &s.body, &s.half_length, &s.rate, &s.turn, &s.new_facing}) *v = in.next<float>();
+  return s;
+}
+void run_save_step(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(FirstStep)) {
+    const StepSituation s = next_step_situation(in);
+    const auto available = in.next<int32_t>();
+    FirstStep r = first_step(s, available, in.next<int32_t>());
+    Memory(b[1], true)(at, r);
+  }
+}
 PressBody next_press_body(Packed& in) {
   PressBody b;
   for (int32_t* v : {&b.action, &b.frame, &b.touch, &b.gait, &b.work, &b.pace}) *v = in.next<int32_t>();
@@ -1824,6 +1858,8 @@ const std::map<std::string, Entry> kFunctions{
     {"slide_touch", {2, run_slide_touch}},
     {"dodge", {4, run_dodge}},
     {"block", {4, run_block}},
+    {"save_clip", {2, run_save_clip}},
+    {"save_step", {2, run_save_step}},
     {"press", {4, run_press}},
     {"duel_start", {2, run_duel_start}},
     {"duel_may", {2, run_duel_may}},

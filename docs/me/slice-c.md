@@ -234,6 +234,16 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 | duel `du_a` | 89 | 39 | 49 | the stumble one frame late |
 | traps `trap_a`, `trap_b` | 49, 49 | 49, 49 | 0, 16 | the second player's start (3.8 cm in the first frames); his own orders |
 
+## What is ported of C3: the goalkeeper's save (in work, nothing of it in play yet)
+
+| Part | Original | Where | Made-up cases compared, 0 different |
+|---|---|---|---|
+| which movement fits a place of the ball, and how far his hands then stay from it | 0x14081FF70, table 0x14348DAC0 (448 rows) | `save_clips.h`, `save_table.cpp` | 36,000, 428 different movements |
+| what he does before the dive: a step, a hop, a turn or nothing; how long and how far | 0x140745050, 0x14075E300, table 0x14348CB00 (48 rows) | `save_step.h` | 24,000, 41 different steps |
+
+- The names of the six ways to save (`SaveKind`) and of some flags (`SaveFlag`) are **probable**: read from how the rules use them.
+- To come: the rules that find the flags, the reach and the turn; the search over the kinds of save; the dive itself, the hands on the ball; then his own way of moving (C4).
+
 ## What players do most, and the order of the rest of C2
 
 Counted in the recorded matches, for each minute of open play: dribbles 32.7, traps 16.5, kicks 15.9, clips of holding off and shoving 20.7, staggers 4.1, headers 3.9 (headed clips 5.7), blocks 1.9, tackles 1.0, falls 0.5, dodges 0.4; of the goalkeeper steps 43 and
@@ -489,6 +499,10 @@ Beside it, in any order: rest of C2, the smaller keeper actions, sorting of the 
 
 **Stays tracked and does not block:** differences of 1 to 4 cm in followed scenes, a running-start clip left 12 frames early, a stumble one frame early, chest and head up to 6 cm off while running, the five-second target of slice B (measured again after slice D), unnoticed planted faults
 that do not touch play.
+
+**Sharp turn back with the ball (found 29 December, a gap of slice B).** Asked to go back by 150 degrees or more while he runs at 18.4 km/h or more, the original's dribbler leaves the dribble for a turn out of a table of movements (action 93, `AnimeDataDriven`; asked for by
+0x1407C44A0). The port keeps dribbling and turns in a wide bend: after 25 frames he faces 173 degrees away from the original's (recording `cf_a`, frame 39; the same cause in `cx_a`, frame 41). It was listed under slice B as "actions 5 and 93", with no word on when it happens. It is plainly visible in play, so it
+comes first after the goalkeeper's save. The whole class has up to 20,000 instructions not ported yet; how much of it this turn needs is not worked out.
 
 **What makes it faster without less checking**
 

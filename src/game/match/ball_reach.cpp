@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "anim/animation_data.h"
+#include "match/player_move_rules.h"
 
 namespace pes::match {
 namespace {
@@ -65,16 +66,18 @@ Vec3 way_to_next_touch(const anim::AnimationData& animation, int32_t clip, bool 
 // Where the clip takes him until the touch, with the crossfade from what he does now.
 Vec3 place_by_clip(const BallReach& w, const ReachStart& from, const anim::AnimationData& animation) {
   const anim::Touch touch = animation.info.touches.at(w.clip, static_cast<size_t>(w.touch));
-  const anim::ClipEnd end = animation.info.ends.at(w.clip);
-  const float stride = clip_stride(from.body);
   const Vec3 way = clip_way(animation, w.clip, w.mirrored, w.touch, from.body);
-  const Vec3 first = first_step(animation, w.clip, w.mirrored, w.play_speed, from.body, from.rate);
   const int32_t whole = anim::match_frames(touch.frame, w.play_speed, from.rate);
   int32_t skipped = whole - w.frames;
   skipped = skipped <= whole ? std::max(skipped, 0) : whole;
   Vec3 on = way;
   if (skipped) on = scaled(on, static_cast<float>(whole - skipped) / static_cast<float>(whole));
-  on = turned(on, math::wrapped_degrees(from.facing + (w.turns_at_once ? w.turn : w.turn * 0.5f)));   // or evenly on the way
+  return place_by_way(on, w, from, animation);
+}
+
+Vec3 place_by_way(const Vec3& way, const BallReach& w, const ReachStart& from, const anim::AnimationData& animation) {
+  const Vec3 first = first_step(animation, w.clip, w.mirrored, w.play_speed, from.body, from.rate);
+  const Vec3 on = turned(way, math::wrapped_degrees(from.facing + (w.turns_at_once ? w.turn : w.turn * 0.5f)));   // or evenly on the way
   Vec3 begins = turned(first, from.facing);
   if (w.turns_at_once) begins = turned(begins, math::wrapped_degrees(w.turn));
   const float half = from.rate * w.fade * 0.5f;
@@ -122,6 +125,7 @@ ReachResult reach_ball(const BallReach& w, const ReachStart& from, const anim::A
     if (w.turns_at_once) less = turned(less, math::wrapped_degrees(w.turn));
     need = {need.x - less.x, 0.0f, need.z - less.z};
   }
+  const Vec3 wanted_place = need;
   if (w.ball_before && w.ball_before->y >= 0.0f) {
     const Vec3 other = place_for_ball(animation, w.clip, w.mirrored, w.touch, from, math::wrapped_degrees(from.facing + w.turn), *w.ball_before);
     const float x = other.x - need.x, z = other.z - need.z, whole = z * z + x * x;  // 0x140A91120: the point of the line between the two that is nearest to him
@@ -134,7 +138,8 @@ ReachResult reach_ball(const BallReach& w, const ReachStart& from, const anim::A
   const float steps = static_cast<float>(w.frames + 1), kmh = kmh_from(1.0f, from.rate);
   const Vec3 change = own({(need.x - end.x) / steps, 0.0f, (need.z - end.z) / steps});
   const Vec3 now = own(from.step);
-  float side = change.x * kmh, ahead = change.z * kmh;
+  const float side_change = change.x * kmh;
+  float side = side_change, ahead = change.z * kmh;
   float most_side, most_ahead;
   if (std::fabs(now.x) >= 0.000001f) {
     if ((now.x + change.x) * now.x >= 0.0f) most_side = std::fabs(now.x + change.x) <= std::fabs(now.x) ? w.sideways_slower : now.x >= 0.0f ? w.to_right : w.to_left;
@@ -143,15 +148,16 @@ ReachResult reach_ball(const BallReach& w, const ReachStart& from, const anim::A
     most_side = change.x <= 0.0f ? w.to_left : w.to_right;
   }
   r.reaches = true;
-  const float slack = (change.x > 0.0f ? w.slack.right : w.slack.left) / steps * kmh;
-  float hidden = 0;
-  if (!(std::fabs(side) <= std::fabs(slack) + most_side + 0.001f)) {
+  Vec3 slack{(change.x > 0.0f ? w.slack.right : w.slack.left) / steps * kmh, 0.0f, 0.0f};
+  if (w.slack.to_ball != 0) slack = turned({0.0f, 0.0f, w.slack.to_ball / steps * kmh}, wrapped_sum(direction(wanted_place, w.ball), math::wrapped_degrees(from.facing * -1.0f)));
+  const auto beyond = [](float v, float most) { return v - (v < 0.0f ? -1.0f : 1.0f) * most; };
+  Vec3 hidden;
+  if (!(std::fabs(side) <= std::fabs(slack.x) + most_side + 0.001f)) {
     r.reaches = false, r.reason = 3;
     side = held(side, -most_side, most_side);
   } else if (std::fabs(side) > most_side + 0.001f) {
-    hidden = side - (side < 0.0f ? -1.0f : 1.0f) * most_side;
+    hidden.x = beyond(side, most_side);
   }
-  r.change = {change.x * kmh - hidden, 0.0f, ahead};
   bool forwards;
   int32_t kind = 0;  // 0 faster, 1 backwards, 2 slower
   if (std::fabs(now.z) < 0.000001f) {
@@ -165,18 +171,23 @@ ReachResult reach_ball(const BallReach& w, const ReachStart& from, const anim::A
   }
   if (kind != 2) kind = forwards ? 0 : 1;
   most_ahead = kind == 2 ? w.slower : kind == 0 ? w.faster : w.backwards;
-  if (!(std::fabs(ahead) <= most_ahead + 0.001f)) {
+  r.change = {side_change, 0.0f, ahead};
+  if (!(std::fabs(ahead) <= std::fabs(slack.z) + most_ahead + 0.001f)) {
     r.reason = (r.reaches ? 4 : 10) + kind;
     r.reaches = false;
     ahead = held(ahead, -most_ahead, most_ahead);
+  } else if (std::fabs(ahead) > most_ahead + 0.001f) {
+    hidden.z = beyond(ahead, most_ahead);
   }
+  r.change = r.change - hidden;
+  Vec3 off;
+  if (hidden.x != 0 || hidden.z != 0) off = scaled(turned(hidden, from.facing), steps / kmh);
   if (r.reaches) {
-    const Vec3 off = hidden != 0 ? turned({hidden, 0.0f, 0.0f}, from.facing) : Vec3{};
-    r.place = {need.x - off.x * (steps / kmh), 0.0f, need.z - off.z * (steps / kmh)};
+    r.place = {need.x - off.x, 0.0f, need.z - off.z};
   } else {
-    const Vec3 on = turned({side - hidden, 0.0f, ahead}, from.facing);
+    const Vec3 on = turned({side, 0.0f, ahead}, from.facing);
     const float length = per_frame(1.0f, from.rate) * steps;
-    r.place = {length * on.x + end.x, 0.0f, length * on.z + end.z};
+    r.place = {length * on.x + end.x - off.x, 0.0f, length * on.z + end.z - off.z};
   }
   return r;
 }

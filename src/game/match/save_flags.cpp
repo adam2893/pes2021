@@ -82,6 +82,7 @@ SaveConstants decode_save_constants(std::span<const uint8_t> gk) {
     return v;
   };
   c.given = true, c.quick_ball = number(20), c.near_angle = number(23), c.near_metres = number(24), c.slow_shot = number(21), c.reacts_after = number(22);
+  c.turn_reacts = number(16), c.turn_catches = number(18), c.turn_dives = number(26), c.turn_runs_out = number(28), c.turn_parries = number(29), c.turn_parries_near = number(30), c.turn_falls = number(31);
   return c;
 }
 

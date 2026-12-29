@@ -245,6 +245,7 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 | how far to the side, how high and how far ahead the ball is, in the steps of the table | 0x1407515C0, 0x140752A40, 0x140771700 and its five sisters, 0x140751000 | `save_rules.cpp` | 11,000 |
 | which side he dives to; whether he holds the ball, parries it or only touches it | 0x1407518C0 and four sisters; 0x140750B50, 0x140772350 | `save_rules.cpp` | the same cases |
 | the whole search: looks once where he stands and once more after the step, tries the movements of his kind of save in the original's order, sets target, side and turn | 0x140769640, 0x140769FE0 | `save_search.cpp`, `save_choice.h` | 35,000, about 280 different movements in each 5,000; 60 in 100 cases end without one, in both; 99 lines in 100 of the search reached |
+| how the chosen movement begins: play speed so that hands and ball meet, how far he turns in it, where that brings him, how far his hands are led up or down, whether he gets there and if not why; his skill for this kind of save | 0x1407601D0, 0x140759DC0, 0x140752C10, 0x140751FF0, 0x140752980 | `save_start.cpp`, `ball_reach.cpp` | 16,040 starts in seven seeds, 0 different; every line reached; about 45 in 100 reach the ball, in both |
 
 - The names of the six ways to save (`SaveKind`) and of some flags (`SaveFlag`) are **probable**: read from how the rules use them.
 - Left out, marked in the code: one switch of the constants (section 78, +48) that is 0 in the game's data and would leave out two groups of dives.

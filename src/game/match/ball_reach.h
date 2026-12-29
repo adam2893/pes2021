@@ -47,7 +47,8 @@ struct BallReach {
   struct Places { Vec3 end, need; };
   std::optional<Places> places;
   // What the ball may be off beyond that change of speed, metres to his sides; the hidden rest stays in the place that is reported.
-  struct Slack { float left = 0, right = 0; };
+  // `to_ball`: instead of them so far towards the ball, whichever way that is.
+  struct Slack { float left = 0, right = 0, to_ball = 0; };
   Slack slack;
   float play_speed = 1.0f;
   float fade = 0.2f;                 // seconds
@@ -61,6 +62,8 @@ struct ReachResult {
 };
 
 // Where his own movement carries him in the frames of `wanted`: by the clip, and at the steady speed; 0x1406E9050, 0x1406E9800.
+// `way`: of the clip in that time, in the axes he has at its start.
+Vec3 place_by_way(const Vec3& way, const BallReach& wanted, const ReachStart& from, const anim::AnimationData& animation);
 Vec3 place_by_clip(const BallReach& wanted, const ReachStart& from, const anim::AnimationData& animation);
 Vec3 place_at_speed(const ReachStart& from, float kmh, int32_t steps);
 // The way of a clip until its touch, in the axes he has at its start; 0x1406E8690.

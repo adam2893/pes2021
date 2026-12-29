@@ -45,6 +45,7 @@
 #include "match/skill_order.h"
 #include "match/slide_aim.h"
 #include "match/save_choice.h"
+#include "match/save_start.h"
 #include "match/save_clips.h"
 #include "match/save_step.h"
 #include "match/slide_choice.h"
@@ -1558,10 +1559,13 @@ void next_save_situation(Packed& in, KeeperCall& call) {
 void next_save_surroundings(Packed& in, SaveSituation& s) {
   const auto number = [&] { return in.next<int32_t>(); };
   s.now = number(), s.penalty_free = number() != 0, s.more_ways = number() != 0, s.plain = number() != 0;
-  s.ability_35 = number(), s.sure = number(), s.ability_44 = number(), s.skill = number(), s.no_steps = number() != 0, s.mirrored = number() != 0, s.leads = number() != 0;
+  s.ability_35 = number(), s.sure = number(), s.ability_44 = number(), s.ability_34 = number(), s.no_steps = number() != 0, s.mirrored = number() != 0, s.leads = number() != 0;
   s.opponent_time = number(), s.own_time = number();
   const bool owned = number() != 0, near = number() != 0;
-  for (int32_t i = 0; i < 6; ++i) number();
+  s.stops_penalties = number() != 0;
+  const bool attacked = number() != 0;
+  s.from_other_goal = in.next<float>();
+  if (const Vec3 attacker = in.next<Vec3>(); attacked) s.attacker = attacker;
   s.far_from_ball = in.next<float>(), s.opponent_from_ball = in.next<float>();
   const auto nearest = in.next<float>();
   const auto owner = in.next<SeenOwner>();
@@ -1591,6 +1595,23 @@ void run_save_search(Blocks b) {
     SaveSearchResult r{c.wanted, c.until, static_cast<uint32_t>(c.flags), static_cast<uint32_t>(c.flags >> 32), c.manner, c.second, c.third, c.step.code, c.step.clip, c.step.frames, c.step.least,
                        c.step.whole, c.step.mirrored, c.clip, c.touch_frame, c.cannot, c.nearest, c.nearest_touch, c.height_share, c.from_flight, c.target, c.ball_from_start, c.ball_turned,
                        c.ball_after_step, c.step.way, c.step.facing, c.wanted_facing, c.turn, c.off, c.dive_facing, c.ahead_kmh, c.aside_kmh};
+    Memory(b[1], true)(at, r);
+  }
+}
+struct SaveStartResult {
+  int32_t mirrored, touch, whole, jumps_from, lands, reaches, reason;
+  float play_speed, turn, facing_before;
+  Vec3 place, hands, own_place, last_step;
+};
+void run_save_start(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(SaveStartResult)) {
+    KeeperCall call;
+    call.constants = decode_save_constants({b[2].data, b[2].size});
+    next_save_situation(in, call), next_save_surroundings(in, call.s);
+    const bool runs_out = in.next<int32_t>() != 0, commits = in.next<int32_t>() != 0;
+    const SaveStart v = start_save(call.s, find_save(call.s, runs_out, commits));
+    SaveStartResult r{v.mirrored, v.touch, v.whole, v.jumps_from, v.lands, v.reaches, v.reason, v.play_speed, v.turn, v.facing_before, v.place, v.hands, v.own_place, v.last_step};
     Memory(b[1], true)(at, r);
   }
 }
@@ -1970,6 +1991,7 @@ const std::map<std::string, Entry> kFunctions{
     {"save_flags", {3, run_save_flags}},
     {"save_rules", {3, run_save_rules}},
     {"save_search", {3, run_save_search}},
+    {"save_start", {3, run_save_start}},
     {"press", {4, run_press}},
     {"duel_start", {2, run_duel_start}},
     {"duel_may", {2, run_duel_may}},

@@ -21,6 +21,8 @@ struct SaveConstants {
   float near_angle = 45.0f, near_metres = 3.0f;  // an opponent counts as near the ball within these
   float slow_shot = 0;                         // km/h; he deals with these safely
   float reacts_after = 0;                      // seconds after the last touch, and up to a tenth more for a sure keeper
+  // How far he may turn in the movement, degrees, by the kind of save; parries of balls near him have their own.
+  float turn_reacts = 0, turn_catches = 0, turn_dives = 0, turn_runs_out = 0, turn_parries = 0, turn_parries_near = 0, turn_falls = 0;
 };
 SaveConstants decode_save_constants(std::span<const uint8_t> gk);
 
@@ -62,14 +64,15 @@ struct SaveSituation {
   bool no_steps = false;                     // as StepSituation
   bool saving = false;                       // his action is a save already (56 to 61, 69)
   int32_t sure = 40, quick = 40;             // his abilities 36 and 37, 40 to 99 (names a guess)
-  int32_t skill = 40;                        // 40 to 99, for this kind of save
-  int32_t ability_35 = 40, ability_44 = 40;  // 40 to 99; which they are is not established
+  int32_t ability_34 = 40, ability_35 = 40, ability_44 = 40;  // 40 to 99; which they are is not established
+  bool stops_penalties = false;              // personal skill 30 (name probable)
   bool on_list = false, special = false;     // list 8 of personal movements; the one player that the original treats apart
   // Around him.
   const SeenBall& seen;                      // the ball in the frame after he meets it, or now if that is too far off
   float ball_flight = 0;                     // where the ball flies; for a ball that hardly moves the direction from it to him
   float from_ball = 0;                       // direction from the ball to him, at the beginning of the frame
   float from_own_goal = 0;                   // direction from the middle of his own goal to him, at the beginning of the frame
+  float from_other_goal = 0;                 // the same of the goal that he attacks
   float ball_to_goal = 0;                    // direction from the ball to the middle of his own goal, at the beginning of the frame
   float own_goal = -52.5f;                   // x of his own goal line
   Vec3 head_at;                              // his head on the pitch
@@ -80,6 +83,7 @@ struct SaveSituation {
   float opponent_from_ball = 0;              // that opponent, metres
   std::optional<float> nearest_opponent;     // metres from him
   std::optional<SeenOwner> owner;            // who has the ball
+  std::optional<Vec3> attacker;              // where the owner stands, or if nobody has it the nearest opponent who is just kicking
   bool leads = false;                        // his side has the higher count of the match statistic 5 (goals, probable)
   int32_t match_frames = 0, since_touch = 0; // frames of the match; since the last touch
   int32_t touch_kind = 0, restart = 0;       // of that touch

@@ -177,6 +177,27 @@ pes::screens::MailBody CareerScreens::mail(size_t position) const {
   return b;
 }
 
+std::vector<pes::screens::CategoryListView::Row> CareerScreens::categories(const std::vector<int>& list) const {
+  std::vector<pes::screens::CategoryListView::Row> out;
+  for (const int c : list) {
+    const view::CategoryName name = view::category_name(c);
+    out.push_back({name.country ? s_.names.country(name.country) : s_.names.text(name.text), c});
+  }
+  return out;
+}
+
+std::vector<pes::screens::CompetitionName> CareerScreens::competitions(const std::vector<view::ListedCompetition>& list) const {
+  std::vector<pes::screens::CompetitionName> out;
+  for (const auto& c : list) out.push_back({c.whole ? s_.names.whole_competition(c.competition) : s_.names.competition(c.competition), s_.names.competition_picture(c.competition)});
+  return out;
+}
+
+std::vector<pes::screens::CompetitionListView::Team> CareerScreens::teams(const std::vector<uint32_t>& list) const {
+  std::vector<pes::screens::CompetitionListView::Team> out;
+  for (const uint32_t t : list) out.push_back({club(t), number_of(t)});
+  return out;
+}
+
 pes::screens::Opponent CareerScreens::opponent(const view::MatchView& match) const {
   const view::ManagerView m = view::manager_view(world());
   const uint32_t team = match.home == m.club || match.home == m.nation ? match.away : match.home;

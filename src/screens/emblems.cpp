@@ -13,6 +13,8 @@ std::string number(const char* form, uint32_t n) {
   return s;
 }
 
+constexpr uint32_t kAsianChampions = 8;
+
 const char* shade(Ground g) { return g == Ground::light ? "_b" : "_w"; }
 
 }  // namespace
@@ -33,7 +35,10 @@ std::string team_emblem(ui::Library& lib, uint32_t team, float width, Ground gro
 std::string competition_emblem(ui::Library& lib, uint32_t competition, float width, Ground ground) {
   if (!competition) return kFolder + "blank/emblem-blankCompetition_l.png";
   const std::string size = width > 256.5f ? "_ll.png" : "_l.png", name = kFolder + "emblemLc/emb_" + number("%04u", competition);
-  for (const std::string& file : {name + shade(ground) + size, name + size}) if (lib.file(file)) return file;
+  // One competition has versions of its own, with the year; the layouts choose them by a setting beside the one for all others (that for a light ground
+  // is taken from its look and its number, no capture shows it).
+  const std::string version = competition == kAsianChampions ? (ground == Ground::dark ? "_e" : "_s1") : shade(ground);
+  for (const std::string& file : {name + version + size, name + size}) if (lib.file(file)) return file;
   return kFolder + "emblem_dummy.png";
 }
 

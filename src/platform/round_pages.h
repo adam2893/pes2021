@@ -14,4 +14,7 @@ void open_round(Pages& pages, const CareerSession& session, const CareerScreens&
 // A round as the schedule opens it: a few matches at a time, turned with the shoulder buttons, left with the button for "return".
 void open_fixtures(Pages& pages, const CareerSession& session, const CareerScreens& contents, const pes::ml::view::RoundView& round);
 
+// The table of a competition, left with the button for "return". False: it is a group's small one, whose page is not built yet (UI-P12).
+bool open_table(Pages& pages, const CareerSession& session, const CareerScreens& contents, int competition);
+
 }  // namespace pes::platform

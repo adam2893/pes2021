@@ -20,7 +20,7 @@ if(PES_WINDOW AND TARGET SDL3::SDL3)   # the menus' window by itself, for the pr
 endif()
 
 # The menus with the career behind them, without a window.
-add_library(menu_program STATIC src/platform/career_pages.cpp src/platform/career_screens.cpp src/platform/career_session.cpp src/platform/mail_page.cpp src/platform/menu_app.cpp src/platform/menu_pages.cpp src/platform/save_pages.cpp src/platform/round_pages.cpp src/platform/schedule_page.cpp)
+add_library(menu_program STATIC src/platform/career_pages.cpp src/platform/career_screens.cpp src/platform/career_session.cpp src/platform/competition_page.cpp src/platform/mail_page.cpp src/platform/menu_app.cpp src/platform/menu_pages.cpp src/platform/save_pages.cpp src/platform/round_pages.cpp src/platform/schedule_page.cpp)
 target_include_directories(menu_program PUBLIC src/platform)
 target_link_libraries(menu_program PUBLIC pes_platform pes_screens)
 

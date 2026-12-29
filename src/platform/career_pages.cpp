@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "career_screens.h"
+#include "competition_page.h"
 #include "mail_page.h"
 #include "ml/career_texts.h"
 #include "ml/career_view.h"
@@ -91,6 +92,7 @@ class CareerPage : public Page {
         pages_.ask({"", pages_.text(kSkipQuestion), {{pages_.text(kReturn)}, {pages_.text(kSkipMatch)}}}, [this](size_t answer, uint32_t then) { if (answer == 1) go_on(then); }, 0, now);
         return;
       case CareerEntry::schedule: open_schedule(pages_, s_, contents_); return;
+      case CareerEntry::competition_info: open_competitions(pages_, s_, contents_, now); return;
       case CareerEntry::save: open_save_page(pages_, s_, now); return;
       default: break;
     }

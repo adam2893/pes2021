@@ -224,11 +224,12 @@ std::vector<ui::ButtonHint> CareerMenuView::hints() const {
 }
 
 ui::DrawList CareerMenuView::draw(uint32_t now, ui::SceneReport* report, bool covered) const {
-  ui::DrawList out = info_.draw(now, report);
+  const auto shown = [&](const ui::Scene& s) { return covered ? ui::draw_covered(s, now, report) : s.draw(now, report); };
+  ui::DrawList out = shown(info_);
   const auto add = [&](ui::DrawList d) { out.insert(out.end(), std::make_move_iterator(d.begin()), std::make_move_iterator(d.end())); };
-  add(bar_.draw(now, report));
+  add(shown(bar_));
   if (menu_.entry() && !covered) out.push_back(ui::veil());
-  if (list_seen_) add(list_.draw(now, report));
+  if (list_seen_) add(shown(list_));
   return out;
 }
 

@@ -7,11 +7,13 @@
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
+#include <set>
 #include <string>
 #include <vector>
 
 #include "ml/career_formations.h"
 #include "ml/career_view.h"
+#include "ml/competition_view.h"
 #include "ml/match_exchange.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
@@ -47,6 +49,31 @@ int main() {
     const view::TeamView club = view::team_view(w, w.manager_club);
     expect(club.managed && !club.national && !club.squad.empty() && view::team_with_id(w, club.id) == w.manager_club, at + "club");
     expect(view::squad_view(w, t.development, w.manager_club).size() == club.squad.size(), at + "squad");
+
+    // Competitions: each stands once in a category, has clubs of this career, and the table of the manager's league is found through its page.
+    std::set<std::pair<int, bool>> listed;
+    size_t tables = 0;
+    for (const int category : view::competition_categories(w)) {
+      const auto name = view::category_name(category);
+      expect((name.text != 0) != (name.country != 0), at + "name of category " + std::to_string(category));
+      const auto list = view::competitions_of(w, category);
+      expect(!list.empty(), at + "an empty category " + std::to_string(category));
+      for (const auto& c : list) {
+        expect(listed.emplace(c.competition, c.whole).second, at + "listed twice: " + std::to_string(c.competition));
+        const auto teams = view::competition_teams(w, c);
+        for (const uint32_t team : teams) expect(w.team_of(team) != nullptr, at + "a team of competition " + std::to_string(c.competition));
+        const auto entries = view::competition_entries(w, t, c);
+        for (const auto& e : entries) {
+          expect(e.text != 0, at + "an entry without a text");
+          if (e.page != view::CompetitionPage::rankings || !e.available) continue;
+          const int reg = view::ranking_of(w, c);
+          expect(reg >= 0 && !view::table_view(w, reg).rows.empty(), at + "the table of " + std::to_string(c.competition));
+          ++tables;
+        }
+      }
+    }
+    const int league = *view::manager_view(w).league;
+    expect(tables > 10 && listed.contains({league, false}) != listed.contains({league, true}), at + "the manager's league");
 
     // Rounds: every match of a competition has a title, a league's round holds each club once, and the table of its evening counts what was played by then.
     size_t rounds = 0;

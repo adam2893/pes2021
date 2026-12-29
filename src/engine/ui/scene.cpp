@@ -99,7 +99,7 @@ class Player {
     if (p && !p->visible) return;
     Mat m = pm * of(s);
     Tone t = pt.inner(s);
-    if (p) { m = Mat{1, 0, 0, 1, p->move.first, p->move.second} * m * Mat{p->widen, 0, 0, p->stretch, 0, 0}; t.mul[3] *= p->alpha; }
+    if (p) { m = Mat{1, 0, 0, 1, p->move.first, p->move.second} * m * Mat{p->widen, 0, 0, p->stretch, 0, 0}; if (p->alpha) t.mul[3] = pt.mul[3] * *p->alpha; }
     if (p && p->tint) {
       const uint8_t rgb[3] = {p->tint->r, p->tint->g, p->tint->b};
       for (int i = 0; i < 3; ++i) { t.mul[i] = pt.mul[i] * rgb[i] / 255.0; t.add[i] = pt.add[i]; }
@@ -138,7 +138,7 @@ class Player {
       if (fill.empty() && set) fill = afp::text(*set, "SwfName");
       const bool plate = fill.empty() && type.rfind("uirPlate", 0) == 0;
       if (plate) fill = "cmn" + type.substr(3);
-      if (fill.empty() && type.rfind("uirHeadline", 0) == 0) fill = "cmn" + type.substr(3);
+      if (fill.empty() && (type.rfind("uirHeadline", 0) == 0 || type.rfind("uirHelpBox", 0) == 0)) fill = "cmn" + type.substr(3);
       if (!fill.empty()) {
         if (const Layout* f = lib_.layout(fill)) movie(*f, at, t, age, path, plate ? &size : nullptr);
         else rep_.unresolved.push_back(path + " <- " + fill);

@@ -2,7 +2,7 @@
 //
 // The layout names its parts (main/window/page/choice_0/item); a part whose class is a menu component is filled from
 // the shared layouts: uirText with a text, uirPlate... with a nine-slice plate stretched to the part's size,
-// uirHeadline with the headline, and a part with the setting SwfName with the movie of that name. Everything else about
+// uirHeadline with the headline, uirHelpBox with the help box, and a part with the setting SwfName with the movie of that name. Everything else about
 // a screen (which text, which picture, what has the focus) is the caller's and goes into part().
 // Rules and their evidence: FINDINGS 2026-12-28 (interface).
 //
@@ -40,7 +40,7 @@ struct Part {
   float stretch = 1;                    // of any other part, downwards from its own point
   float widen = 1;                      // of a text's room or of any other part but a plate, to the right from its own point
   std::optional<int> align;             // of a text, instead of the layout's: 0 left, 1 in the middle, 2 right
-  float alpha = 1;
+  std::optional<float> alpha;           // its strength in place of the layout's, 0 to 1
   bool flat = false;                    // an emblem drawn as a plain picture, not on its flat model: whole pixels by rounding
   bool visible = true;
 };
@@ -58,6 +58,7 @@ class Scene {
   Scene(Library& library, std::string movie);   // throws std::runtime_error if no opened package has the movie
   // The caller's say over a part, by its path of names from the movie's root. Unknown paths have no effect.
   Part& part(const std::string& path) { return parts_[path]; }
+  void restart(const std::string& label, uint32_t now) { for (auto& [_, p] : parts_) if (p.label == label) p.since = now; }   // every part that plays it
   DrawList draw(uint32_t frame, SceneReport* report = nullptr) const;
   // Where the named parts lie at a frame, by path: the part's point on the screen and the size of what it holds in its first frame.
   std::map<std::string, Box> boxes(uint32_t frame) const;

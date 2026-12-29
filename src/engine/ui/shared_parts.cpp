@@ -93,10 +93,10 @@ void page_switch(Scene& s, const std::string& part, float width, size_t page, si
   s.part(lr + "/main/page_all").text = std::to_string(pages);
 }
 
-void choice_plates(Scene& s, const std::string& page, int count, int columns) {
+void choice_plates(Scene& s, const std::string& page, int count, int columns, const std::string& choice) {
   for (int i = 0; i < count; ++i)
     for (int k = 0; k < 9; ++k)
-      s.part(page + "/choice_" + std::to_string(i) + "/plate/plate_slice_/plate_slice_" + std::to_string(k)).label =
+      s.part(page + "/" + choice + std::to_string(i) + "/plate/plate_slice_/plate_slice_" + std::to_string(k)).label =
           (i / columns + i % columns) % 2 ? "color_1" : "color_0";
 }
 
@@ -129,6 +129,11 @@ void scroll_bar(Scene& s, const std::string& part, size_t total, size_t visible,
   const float grip = std::max(kGripLeast, bar * float(visible) / float(total));
   stretch(bar_part, bar - kBarEnds, 0);
   stretch(grip_part, grip - kGripEnds, (bar - grip) * float(first) / float(total - visible));
+}
+
+DrawList draw_covered(Scene page, uint32_t now, SceneReport* report) {
+  page.restart("cursorOver", now);
+  return page.draw(now, report);
 }
 
 Draw veil() {

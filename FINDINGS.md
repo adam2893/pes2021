@@ -10438,3 +10438,34 @@ taken the room as "one more than the whole units", which is the same for every w
 **Not verified or not there.** Mails 10, 13, 14, 16, 21, 24, 27, 83, 86 to 89 and 91 are not sent (S1D-10); 22 for a manager with a national team names the friendlies' competition always (0x141516C90 is not modelled for him); that the first mail counts as read as soon as the page opens is
 a guess; the order of mails of one day beyond 32 of them; the page of another language; a mail with players' names in a list was not captured. The original's functions for the mails not sent are named, not ported: 0x1413B09F0 (not read), 0x1413AD500, 0x1413AD640, 0x1413AD0C0, 0x1413B3B20,
 0x1413B3980, 0x1413AFD50 with 0x140ED51B0, 0x1413ADF90, 0x1413ADCF0, 0x1413ADE40, 0x1413ADB60, 0x1413AF800 with 0x140ED5C90.
+
+## 2026-12-29: the competitions (stage UI-3, Tracks B and C)
+
+**What it is.** "Competition Info" of the career's menu, through the original's screens: the categories, the competitions of one with their teams, the question about what to look at, and from there the table. `ml/competition_view.h` lists and sorts,
+`src/screens/competition_lists` draws, `src/platform/competition_page` joins them. It only reads the career.
+
+**What follows what (the game's own flow files, `common/script/flow/Common/*.json`).** `CmnCompeInfoMenu` (categories) to `CmnCompeSelectMenu` (competitions) to the question; its "Return" goes back to the competitions, and so does every page opened from it
+(`CmnPostCompeMenuReturn`, event `2_compesel`). "Rankings" opens the table, "Fixtures" a drawn tournament tree (`CmnTournamentMenu`), **not** the page with the matches of a round that the schedule opens.
+
+**Categories (0x140ACCCE0, 0x140ACD3F0, 0x140ACD560; read).** 0x140EAD9F0 keeps those that have a competition, in the order of table 0x1427D5760; 0x1415787C0 and 0x1414CDBE0 give the name: a text, or the country's name from `Country.bin` (slots of 0x46 bytes, one for
+each language). 0x1415789C0 collects a category's competitions, by country with 0x1414CE270; 0x1414CF160 says which categories list a competition part by part. Left out are regulations of period 34 (0x1414CFB20)
+and the numbers 149, 150, 157 and 158 (0x141547070). The pictures' names are the original's (0x1426770C0).
+
+**Competitions (0x140C6A540, 0x140C6BB50, 0x140B08B70, 0x140C6BC30, 0x140C6C590, 0x140C6BDD0, 0x140B08CB0; read).** Sorted by 0x140EAE260: the part that stands for a competition (0x1415177E0), then category, confederation (0x1427D5810) and period (0x1427D5840) by 0x140EADAE0,
+the parts of one competition in the order of their chain (0x140EADCA0). On the right (0x140B09410, 0x140B08E20) the teams in the order of the competition's own list, 34 on a page (0x140B08D90, 0x140B08DD0); none: a help text.
+
+**The question (0x140AFF810; read).** 0x14151F5F0 makes the entries of a whole competition in the order of table 0x142980850, 0x141520040 those of one part. An entry that exists but has nothing to show yet is grey. They ask for the current part (0x14150AF30, 0x14150ADF0, 0x14150C3C0,
+0x141509190), groups (0x14151BE10), known ties (0x14151C5E0, 0x14151CB90), tables of scorers (0x14151BD40), and given awards (0x141590780, 0x141590820; none: 0x1414CFB90; the periods
+3, 33 and 36, 0x1414CFEB0, 0x1414CFDA0, 0x1414CFF20, have none either). The title of a preliminary tie comes from the kick-off table (0x1414CB830).
+
+**Emblems (0x140E73660, endings 0x1434C3870; read).** The page's layout says for which ground an emblem is meant: `_w` or `_e` on dark, `_b` or `_s1` on light. Seen in captures: `_w`, `_b`, `_e`; `_s1` was only read.
+
+**Two mistakes of ours that this screen showed.** The strength of a layer that the program sets replaces the layout's (we multiplied: a stacked question with more than three answers would have shown only three). A page under a question stands at the beginning of its glow
+(three captures: 24910, 38820, 39764).
+
+**Checked with captures.** Four pages of the original, all parts paired within 0.04 pixel: categories 37421 (373 parts), competitions 37791 (229), the question over the international cup 38820 (356) and over the Belgian league 39764 (492), in `ui_screens_golden_test`. The corners of the
+emblems have another grey than ours, which their shader does not read (known). A new career of our program with the same club gives the same 22 categories, the same competitions in the same order, and the same grey and black entries (`menu_career_test`).
+
+**Not there.** The question asks one more test before it offers tables of scorers (0x1414CFE10 with 0x1414CFE40). The second was not read, so we do not know which competitions have no such table; register UI-P15 has the other limits.
+
+**Cross-platform coverage.** Windows only: the pages, their tables and the captures are from there and were clear. `ps4ref` was not needed for a pairing; no PS4 mapping was tried.

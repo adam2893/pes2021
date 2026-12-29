@@ -29,8 +29,8 @@ void headline(Scene& s, const std::string& part, std::string title, float width,
 // At the right end of such a head: the buttons that turn the pages, and which of them this is (from 1).
 void page_switch(Scene& s, const std::string& part, float width, size_t page, size_t pages);
 
-// Neighbouring choices of a page have two slightly different plates, like a chess board.
-void choice_plates(Scene& s, const std::string& page, int count, int columns);
+// Neighbouring choices of a page have two slightly different plates, like a chess board. `choice`: how the layout calls them, before their number.
+void choice_plates(Scene& s, const std::string& page, int count, int columns, const std::string& choice = "choice_");
 
 // The focus on a choice: its plate glows and its texts turn green.
 void focus_choice(Scene& s, const std::string& choice, const std::vector<std::string>& texts, uint32_t since = 0);
@@ -38,6 +38,9 @@ void focus_choice(Scene& s, const std::string& choice, const std::vector<std::st
 // The bar beside a list (uirScroll): `total` rows, `visible` of them on the page, `first` the one on top. Without more rows than places there is none.
 // The original's rule (0x140E7E380, 0x140E7E4B0): the grip is the visible share of the bar but at least its own drawn height, and travels the rest.
 void scroll_bar(Scene& s, const std::string& part, size_t total, size_t visible, size_t first);
+
+// A page under an open question: the glow of its focus stands at its beginning (all three captures of such a page).
+DrawList draw_covered(Scene page, uint32_t now, SceneReport* report = nullptr);
 
 // The dark sheet that the original lays over a screen below an open list or question.
 Draw veil();

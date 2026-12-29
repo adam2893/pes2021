@@ -248,6 +248,10 @@ std::string regulation_name(const CompetitionRegulation& r, const std::string& l
 }
 
 std::vector<Country> parse_countries(const uint8_t* d, size_t n) {
+  // Which language a slot holds was read from the names themselves; Mexico and Spain, Portugal and Brazil, Germany and Sweden stand in the order that
+  // the regulations have (probable).
+  static constexpr std::pair<const char*, size_t> kNames[] = {{"jpn", 0x4E}, {"mex", 0x94}, {"ita", 0xDA}, {"eng", 0x120}, {"spa", 0x166}, {"fra", 0x1AC}, {"tur", 0x1F2}, {"por", 0x238},
+      {"ger", 0x27E}, {"bra", 0x2CE}, {"chi", 0x314}, {"nld", 0x35A}, {"swe", 0x3E6}, {"gre", 0x42C}, {"rus", 0x4B8}, {"use", 0x4FE}};
   const auto raw = table(d, n, kCountrySize, "Country");
   std::vector<Country> out(raw.size() / kCountrySize);
   for (size_t i = 0; i < out.size(); ++i) {
@@ -255,6 +259,7 @@ std::vector<Country> parse_countries(const uint8_t* d, size_t n) {
     out[i].id = uint16_t(bit_field(r, kCountrySize, 10, 9));
     out[i].region = r[4];
     out[i].confederation = r[5];
+    for (const auto& [language, at] : kNames) out[i].names.emplace(language, cstr(&r[at], 0x46));
   }
   return out;
 }

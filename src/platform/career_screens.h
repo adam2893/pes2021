@@ -9,7 +9,9 @@
 #include "career_session.h"
 #include "menu/career_menu.h"
 #include "ml/career_view.h"
+#include "ml/competition_view.h"
 #include "screens/career_menu_view.h"
+#include "screens/competition_lists.h"
 #include "screens/competition_pages.h"
 #include "screens/mail_view.h"
 #include "screens/schedule_view.h"
@@ -32,6 +34,10 @@ class CareerScreens {
 
   std::vector<pes::screens::MailRow> mails(const std::vector<size_t>& box) const;   // positions in the career's mailbox
   pes::screens::MailBody mail(size_t position) const;
+
+  std::vector<pes::screens::CategoryListView::Row> categories(const std::vector<int>& list) const;
+  std::vector<pes::screens::CompetitionName> competitions(const std::vector<pes::ml::view::ListedCompetition>& list) const;
+  std::vector<pes::screens::CompetitionListView::Team> teams(const std::vector<uint32_t>& list) const;
 
   std::string date(pes::ml::view::Day day) const;   // in the order of the language
   std::string club(uint32_t team) const;            // as the original's lists write it

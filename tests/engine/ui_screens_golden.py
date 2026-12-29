@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sixteen menu screens built from the game's files against captures of the original (28 and 29 December 2026).
+"""Twenty menu screens built from the game's files against captures of the original (28 and 29 December 2026).
 
 usage: ui_screens_golden.py <ui_screen>; needs PES_DATA and PES_PRIVATE (the captures), skipped (77) without them.
 Every visible quadrilateral of the capture has one of ours within 0.1 pixel and none is left over; the texture
@@ -32,7 +32,9 @@ for screen, capture, frame, quads, dyed, other in (
         ('load', career / 'c32071', 33, 164, [], []), ('save', career / 'c35458', 23, 85, [], []), ('save_again', career / 'c36845', 29, 132, [], []),
         ('results', career / 'c27142', 0, 274, 17, []), ('table', career / 'c27553', 0, 416, 17, []), ('table_before', career / 'c40562', 0, 411, 17, []),
         ('fixtures', career / 'c38031', 0, 167, 9, []), ('schedule', career / 'c29828', 40, 189, [], []), ('schedule_match', career / 'c37722', 13, 375, [], []),
-        ('mail', career / 'c41971', 1, 647, [], [])):
+        ('mail', career / 'c41971', 1, 647, [], []),
+        ('categories', career / 'c37421', 11, 373, 8, []), ('competitions', career / 'c37791', 10, 229, 6, []),
+        ('competitions_question', career / 'c38820', 23, 356, 6, []), ('competitions_league', career / 'c39764', 39, 492, 21, [])):
     with tempfile.TemporaryDirectory() as tmp:
         ours = os.path.join(tmp, 'ours.jsonl')
         built = subprocess.run([sys.argv[1], screen, '--frame', str(frame), '--jsonl', ours], capture_output=True, text=True)

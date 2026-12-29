@@ -42,7 +42,7 @@ class SavesPage : public Page {
       pages_.ask({"", pages_.text(kOverwrite), {{pages_.text(kNo)}, {pages_.text(kYes)}}}, [this, row](size_t answer, uint32_t then) { if (answer == 1) save(row, then); }, 0, now);
     }
   }
-  ui::DrawList draw(uint32_t now, bool) const override { return view_->draw(now); }
+  ui::DrawList draw(uint32_t now, bool covered) const override { return view_->draw(now, nullptr, covered); }
   std::vector<ui::ButtonHint> hints() const override { return view_->hints(); }
 
  private:

@@ -90,6 +90,13 @@ CareerNames::CareerNames(const pes::vfs::Vfs& vfs, const std::string& language) 
     }
   }
   {
+    const auto b = file("Country.bin");
+    for (auto& c : pes::pesdb::parse_countries(b.data(), b.size())) {
+      std::string& name = c.names[language];
+      countries_.emplace(c.id, std::move(name.empty() ? c.names["eng"] : name));
+    }
+  }
+  {
     const auto raw = file("Stadium.bin");
     stadiums_ = pes::ml::ground_names(pes::pesdb::unwrap(raw.data(), raw.size()));
   }
@@ -133,6 +140,11 @@ std::string CareerNames::whole_competition(int reg) const {
 std::string CareerNames::competition(int reg) const {
   const auto it = competitions_.find(uint32_t(reg));
   return it == competitions_.end() || it->second.empty() ? "competition " + std::to_string(reg) : it->second;
+}
+
+std::string CareerNames::country(int id) const {
+  const auto it = countries_.find(uint32_t(id));
+  return it == countries_.end() || it->second.empty() ? "country " + std::to_string(id) : it->second;
 }
 
 std::string CareerNames::stadium(int id) const {

@@ -26,7 +26,8 @@ class SaveListView {
   bool move(ui::Step step, uint32_t now);   // whether the focus went to another row
   size_t focus() const { return at_.focus; }
   std::vector<ui::ButtonHint> hints() const;
-  ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const { return scene_.draw(now, report); }
+  // `covered`: a question lies over it.
+  ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr, bool covered = false) const { return covered ? ui::draw_covered(scene_, now, report) : scene_.draw(now, report); }
 
  private:
   void show_rows();

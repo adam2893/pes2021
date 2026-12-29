@@ -4,3 +4,5 @@
 0x140b05320	constructor of the schedule screen, called by Schedule_CreateObject; not read
 0x140af94c0	creating function of the match page by its entry in the screen table, a leaf without unwind data: not a catalogued start
 0x140b44340	comparison by which the mailbox is sorted (day, hours left), called by the collecting function 0x140B43C10; lies between catalogued functions, not a catalogued start
+0x1414cfe10	test before tables of scorers are offered (stage UI-3); its second half 0x1414CFE40 was not read, so its meaning is open
+0x1414cfe40	not read (stage UI-3)

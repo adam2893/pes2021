@@ -7,9 +7,11 @@
 #include <fstream>
 #include <initializer_list>
 #include <stdexcept>
+#include <vector>
 
 #include "menu_app.h"
 #include "ml/career_view.h"
+#include "ml/competition_view.h"
 #include "ml/date.h"
 #include "ml/ml_day.h"
 #include "ml/scenes.h"
@@ -85,6 +87,20 @@ struct Player {
   }
   int looks = 0;
 
+  // Competition Info: the category below the first one, its first competition, the table of that and back to the career's page.
+  void look_at_competitions() {
+    press({Key::right, Key::right, Key::right, Key::right, Key::take, Key::take});
+    if (app.depth() != kCareer + 1) throw std::runtime_error("the competitions were not opened");
+    press({Key::down, Key::take, Key::take, Key::take});   // the question's first answer: Rankings
+    if (app.depth() != kCareer + 3) throw std::runtime_error("the table was not opened");
+    press({Key::back, Key::take, Key::back});   // from the table to the list, a question and out of it
+    if (app.depth() != kCareer + 2) throw std::runtime_error("the question was not left");
+    press({Key::back, Key::back, Key::back, Key::left, Key::left, Key::left, Key::left});
+    if (app.depth() != kCareer) throw std::runtime_error("the competitions were not left");
+    ++competitions;
+  }
+  int competitions = 0;
+
   // The two newest mails: the mailbox marks them as read, as the command does that shows one.
   void read_mails() {
     const size_t mails = career().world.mailbox.size();
@@ -115,6 +131,31 @@ bool as_captured(const pes::platform::CareerSession& s) {
          gent.midfield == 74 && gent.defence == 71 && gent.stars == 3.5f && view::club_rank(w, view::team_with_id(w, 1196)) == 95;
 }
 
+// "Competition Info" of this new career, against four captured pages of the original for the same club.
+bool competitions_as_captured(const pes::platform::CareerSession& s) {
+  using namespace pes::ml;
+  using view::CompetitionPage;
+  const World& w = s.career.world;
+  const auto pictures = [&](int category) {
+    std::vector<uint32_t> out;
+    for (const auto& c : view::competitions_of(w, category)) out.push_back(s.names.competition_picture(c.competition));
+    return out;
+  };
+  const auto available = [&](const view::ListedCompetition& c) {
+    std::vector<CompetitionPage> out;
+    for (const auto& e : view::competition_entries(w, s.tables, c)) if (e.available) out.push_back(e.page);
+    return out;
+  };
+  const auto categories = view::competition_categories(w);
+  const auto clubs = view::competitions_of(w, 1), belgium = view::competitions_of(w, 8);
+  return categories.size() == 22 && std::vector<int>(categories.begin(), categories.begin() + 8) == std::vector<int>{1, 8, 12, 2, 3, 5, 7, 6} &&
+         pictures(1) == std::vector<uint32_t>{1, 2, 3, 4, 5, 8, 100, 101, 102} && pictures(8) == std::vector<uint32_t>{111, 111, 111, 111, 112, 113, 111} &&
+         view::competition_teams(w, clubs[0]).size() == 1 && view::competition_teams(w, belgium[0]).size() == 16 &&
+         available(clubs[0]) == std::vector{CompetitionPage::regulations} && available(belgium[0]) == std::vector{CompetitionPage::rankings, CompetitionPage::regulations} &&
+         s.names.country(view::category_name(8).country) == "BELGIUM" && s.names.whole_competition(belgium[0].competition) == "Jupiler Pro League" &&
+         s.names.competition(belgium[1].competition) == "Regular season";
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -129,6 +170,7 @@ int main(int argc, char** argv) {
   p.press({down, right, take, down, down, take, take});   // Master League, Load, the first place
   if (p.app.depth() < kCareer) { std::printf("the career was not opened\n"); return 1; }
   if (!as_captured(*p.app.career())) { std::printf("the schedule or the strength of a club is not the captured one\n"); return 1; }
+  if (!competitions_as_captured(*p.app.career())) { std::printf("the competitions are not the captured ones\n"); return 1; }
   p.go_through();
   const int64_t first = day(p), last = pes::ml::day_number(pes::ml::make_date(y, m, d));
   int stops = 0, matches = 0;
@@ -145,6 +187,7 @@ int main(int argc, char** argv) {
       kept = true;
     }
     if (stops % 8 == 0) p.look_at_schedule();
+    if (stops % 8 == 0) p.look_at_competitions();
     if (stops % 5 == 0) p.read_mails();
     if (pes::ml::view::calendar_view(p.career().world).match) {
       const int64_t today = day(p);
@@ -163,6 +206,6 @@ int main(int argc, char** argv) {
     p.go_through();
     if (++stops > 400) { std::printf("the career stands still\n"); return 1; }
   }
-  std::printf("by buttons: %d days, %d stops, %d matches, %d answers, %d looks at the schedule, %d at the mailbox, saved and loaded: %s, %d pictures\n", int(day(p) - first), stops, matches, p.answers, p.looks, p.letters, kept ? "yes" : "no", p.drawn);
+  std::printf("by buttons: %d days, %d stops, %d matches, %d answers, %d looks at the schedule, %d at the competitions, %d at the mailbox, saved and loaded: %s, %d pictures\n", int(day(p) - first), stops, matches, p.answers, p.looks, p.competitions, p.letters, kept ? "yes" : "no", p.drawn);
   return matches > 0 && p.answers > 0 && p.letters > 0 && kept ? 0 : 1;
 }

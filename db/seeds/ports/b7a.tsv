@@ -1,0 +1,60 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x14132dc10	reimplemented	exact	src/game/ml/objectives_cycle.cpp objectives_day_step	read 2026-12-01 (decompile checked against disassembly); synthetic unit test objectives_cycle_unit; classes other than DummyJudge report unsupported; not wired into run_day
+0x14132d180	reimplemented	exact	src/game/ml/objectives_cycle.cpp objectives_day_step	read 2026-12-01; unit test; the messages 0x54 / 0x56 / 0x57 are posted (S1d)
+0x14132dfb0	reimplemented	exact	src/game/ml/objectives_cycle.cpp objectives_event19	read 2026-12-01; unit test
+0x14132d4f0	reimplemented	exact	src/game/ml/objectives_cycle.cpp objectives_event19	read 2026-12-01; unit test; the block's match test is ObjectiveMatch::present
+0x140fb5c80	reimplemented	exact	src/game/ml/objectives_cycle.cpp reset_objective	disassembly 2026-12-01; unit test
+0x140ec2530	reimplemented	exact	src/game/ml/objectives_cycle.cpp objective_tier	read 2026-12-01; unit test; the user club is manager_team
+0x140ec2f00	reimplemented	exact	src/game/ml/objectives_cycle.cpp objective_tier_list	read 2026-12-01; unit test
+0x140ec27a0	reimplemented	exact	src/game/ml/objectives_cycle.cpp can_activate	read 2026-12-01; unit test (latch)
+0x140ec26c0	reimplemented	exact	src/game/ml/objectives_cycle.cpp counter_settled	read 2026-12-01
+0x141863350	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_dummy	disassembly: xor al, al; ret
+0x140eda920	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_sc_domestic	disassembly 2026-12-01; objectives_probe74 (CA 4 on dumps 2, 4, 6, 8)
+0x140eda990	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_sc_uefa	disassembly 2026-12-01; objectives_probe74 (CA 5 on dumps 2, 4)
+0x140ed9940	reimplemented	exact	src/game/ml/objectives_cycle.cpp request_lg_sc_win	disassembly 2026-12-01; objectives_probe74 (EV 4, dump 7)
+0x140edbf50	reimplemented	exact	src/game/ml/objectives_cycle.cpp request_uefa_sc_win	disassembly 2026-12-01; objectives_probe74 (EV 5, dump 5)
+0x140ed8490	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_icc_start	disassembly 2026-12-01; objectives_probe74 (CA 14, dumps 1, 2)
+0x14151b2e0	reimplemented	behavioural	src/game/ml/competition_rules.cpp knockout_winner	read 2026-12-01; the final's +0x204 test replaced by played/recorded; probe 74 super cups
+0x141512d00	reimplemented	exact	src/game/ml/regulation_queries.cpp regulation_kind_of	disassembly 2026-12-01
+0x141547410	reimplemented	exact	src/game/ml/regulation_queries.cpp is_super_cup	disassembly 2026-12-01 (with 0x1414CD170: period 3)
+0x1414bb650	reimplemented	behavioural	src/game/ml/ml_day_internal.h club_job_team	kind 0, manager 0 only; the scan fallback is manager_team (one user)
+0x140ed8520	reimplemented	exact	src/game/ml/objectives_cycle.cpp request_icc_win	disassembly 2026-12-01; objectives_probe74 (EV 14, dumps 2, 3)
+0x14151b3e0	reimplemented	behavioural	src/game/ml/competition_rules.cpp leader_or_winner	read 2026-12-01; the computed table head stands in for the first position-1 standings entry
+0x141546c70	reimplemented	behavioural	src/game/ml/competition_rules.cpp regulation_complete	read 2026-12-01; World matches stand in for round record ids; type 6 unknown (0x1414CDA80 unread)
+0x140ed8730	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_lg_1st_fixture	disassembly 2026-12-01; objectives_probe74 (CA 6, dump 8)
+0x140ed8820	reimplemented	exact	src/game/ml/objectives_cycle.cpp request_lg_1st_fixture_win	disassembly 2026-12-01; objectives_probe74 (EV 6, dump 9)
+0x14151cab0	reimplemented	exact	src/game/ml/objectives_cycle.cpp half_season_round	read 2026-12-01
+0x141510f00	reimplemented	behavioural	src/game/ml/competition_rules.cpp team_match_outcome	read 2026-12-01; single-leg path only (types 1, 4), others unknown; World match list for the round-slot search
+0x14132d800	reimplemented	exact	src/game/ml/objectives_cycle.cpp objectives_match_tasks	disassembly 2026-12-01; objectives_probe43 (id 6 achieved 22 Aug); the messages 0x54 / 0x56 / 0x57 are posted (S1d)
+0x140ede7c0	reimplemented	exact	src/game/ml/objectives_cycle.cpp request_league_win	disassembly 2026-12-01; objectives_probe43 (probe 40 dumps 1-2, probe 43 dump 1); inputs behavioural (regulation_complete, leader_or_winner)
+0x140edec60	reimplemented	exact	src/game/ml/objectives_cycle.cpp request_ss_compe_champ	disassembly 2026-12-01; objectives_probe43 (probe 40 dumps 1-2, probe 43 dump 1); inputs behavioural (regulation_complete, knockout_winner)
+0x140ec2880	reimplemented	exact	src/game/ml/objectives_cycle.cpp counter_rewrite	read 2026-12-01; static, unit test objectives_cycle_unit (rows extracted by private-reference/b7/rewrite_tables.py)
+0x140edb270	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_ss	read 2026-12-01; diag_middle 166 dump pairs (probes 38-51), 0 mismatches (activation probe 43, 15 Sep 2021)
+0x140edbbb0	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_ss	read 2026-12-01; static (same template as SsFinal)
+0x140edb870	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_ss	read 2026-12-01; static (same template as SsFinal)
+0x140edb5c0	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_ss	read 2026-12-01; static (same template as SsFinal)
+0x140ed92d0	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_lg_cp_final	read 2026-12-01; diag_middle 166 dump pairs (probes 38-51), 0 mismatches
+0x140edb3b0	reimplemented	exact	src/game/ml/objectives_cycle.cpp request_ss	read 2026-12-01; diag_middle 166 dump pairs (probes 38-51), 0 mismatches
+0x140edbd00	reimplemented	exact	src/game/ml/objectives_cycle.cpp request_ss	read 2026-12-01; static (stages shared with SsFinalWinMiddle)
+0x140edb9d0	reimplemented	exact	src/game/ml/objectives_cycle.cpp request_ss	read 2026-12-01; static (stages shared with SsFinalWinMiddle)
+0x140edb6c0	reimplemented	behavioural	src/game/ml/objectives_cycle.cpp inner_group_next_stage	read 2026-12-01; diag_middle 166 dump pairs (probes 38-51), 0 mismatches; group children by id order and the computed table's order stand in for GetChildIds and the stored positions
+0x140ed95e0	reimplemented	exact	src/game/ml/objectives_cycle.cpp request_lg_cp_win	read 2026-12-01; diag_middle 166 dump pairs (probes 38-51), 0 mismatches; unit test objectives_cycle_unit
+0x140edb930	reimplemented	exact	src/game/ml/objectives_cycle.cpp inner_round_won	read 2026-12-01; diag_middle 166 dump pairs (probes 38-51), 0 mismatches
+0x140edbc60	reimplemented	exact	src/game/ml/objectives_cycle.cpp inner_round_won	read 2026-12-01; diag_middle 166 dump pairs (probes 38-51), 0 mismatches
+0x140ed9540	reimplemented	exact	src/game/ml/objectives_cycle.cpp inner_round_won	read 2026-12-01; diag_middle 166 dump pairs (probes 38-51), 0 mismatches
+0x140edb320	reimplemented	exact	src/game/ml/objectives_cycle.cpp inner_knockout_winner	read 2026-12-01; diag_middle 166 dump pairs (probes 38-51), 0 mismatches
+0x140ed93e0	reimplemented	exact	src/game/ml/objectives_cycle.cpp inner_knockout_winner	read 2026-12-01; diag_middle 166 dump pairs (probes 38-51), 0 mismatches
+0x140ed6f00	reimplemented	exact	src/game/ml/objectives_cycle.cpp cup_team_count	read 2026-12-01; static, unit test objectives_cycle_unit
+0x140ed77c0	reimplemented	exact	src/game/ml/objectives_cycle.cpp kind_in_set	read 2026-12-01; diag_middle 166 dump pairs (probes 38-51), 0 mismatches
+0x1415470f0	reimplemented	exact	src/game/ml/regulation_queries.cpp is_cup	read 2026-12-01 (disassembly of it and 0x1414CCC00)
+0x1415412e0	reimplemented	behavioural	src/game/ml/objectives_cycle.cpp group_of_team	read 2026-12-01; child order by id (one group per team)
+0x141514cd0	reimplemented	behavioural	src/game/ml/competition_rules.cpp two_leg_outcome	read 2026-12-01; unit test objectives_cycle_unit (6 tie-breaks); legs paired by record id and leg bits; +4 bit 31 not loaded
+0x140edb670	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_after	read 2026-12-01; static (no capture activates ids 8..10)
+0x140edbb20	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_after	read 2026-12-01; static (no capture activates ids 8..10)
+0x140edb1e0	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_after	read 2026-12-01; static (no capture activates ids 8..10)
+0x140ed9470	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_lg_cp_round	read 2026-12-01; static (no capture activates ids 11, 12)
+0x140ed9200	reimplemented	exact	src/game/ml/objectives_cycle.cpp judge_lg_cp_round	read 2026-12-01; static (no capture activates ids 11, 12)
+0x140ed9c00	reimplemented	behavioural	src/game/ml/objectives_cycle.cpp judge_owner_watch_cp_final	read 2026-12-01; diag_middle: probes 39 and 42 activations reproduced (coin unknowable: clock-seeded stream)
+0x140e83ec0	reimplemented	exact	src/game/competition/xorshift_alt.h XorshiftAlt::below	disassembly 2026-12-01; unit test (hand step)
+0x140e83f10	reimplemented	exact	src/game/competition/xorshift_alt.h XorshiftAlt::from_seed	read 2026-12-01; unit test against an independent single-precision computation; the clock seed is the host's
+0x140ea19f0	reimplemented	exact	src/game/competition/xorshift_alt.h global_alt_below	disassembly 2026-12-01

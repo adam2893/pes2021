@@ -1,0 +1,2 @@
+# addr	kind	name	confidence	reviewed	evidence   (kind: global|const|table|string|site; site name = <function>@<what>)
+0x1436fcc88	global	ContractGroups_List	probable	no	vector of shared group pointers passed to ContractGroups_FindOrAdd and ContractStationQueue_Push by PlayerEvent_DailyStep_ML (the TC-PC link of a queued offer; session 123 decompile)

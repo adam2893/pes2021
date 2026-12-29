@@ -1,0 +1,17 @@
+# addr	kind	name	confidence	reviewed	evidence (2026-12-03: B10)
+0x142982b50	table	PlayerDev_TrainingAmountRows	probable	no	364 x 12 {ability, kind, amount} summed by PlayerDev_TrainingAmount (disassembly read, private-reference/b10/dis_141534290.txt)
+0x1415a1720	site	ImportThunks@memset	probable	no	.trace import thunk jmp [0x14252FD98]; the slot hint/name entry in the file is memset (2026-12-03)
+0x14252fd98	global	ImportSlot_memset	probable	no	original import table slot in .rdata; the file holds the RVA of the memset hint/name entry (2026-12-03)
+0x1429859d0	table	PlayerDev_TrainingCapRows	confirmed	no	21 x 0x14 {style key, 4 categories} read by PlayerDev_TrainingCapPairs (private-reference/b10/tables.txt)
+0x142979080	table	PlayerDev_StyleKeys	confirmed	no	22 ints, a permutation of 0..21, by playing style (field 0x3B), read by PlayerDev_StyleKey
+0x142598578	const	PlayerDev_TrainingApplyScale	confirmed	no	float 0.2, TrainingApply's last factor (disassembly 0x14153FAF0)
+0x141328f7d	site	MLUser_DevPass@StoreKeyInvalidFlag	confirmed	no	mov [rbp+0x77], dil: the flag 'EditData +0x16ECBCC holds the invalid key' that gates CapPairs/Apply (2026-12-03)
+0x141329548	site	MLUser_DevPass@TrainingGate	confirmed	no	cmp byte [rbp+0x77], 0 before PlayerDev_TrainingCapPairs / PlayerDev_TrainingApply (2026-12-03)
+0x14297b0c0	table	PlayerDev_CategoryPairs	confirmed	no	4 x 2 ints, the category pairs of the record bytes +0x151..+0x154 (DevTables::pairs; read by PlayerDev_CategoryScore/SetCategoryScore/CategoryPartner)
+0x1413293db	site	MLUser_DevPass@FameTop4Bound	confirmed	no	cmp edx, 3; jae: the fame list check covers entries 0..3 (2026-12-03)
+0x14132942b	site	MLUser_DevPass@RatingTop4Bound	confirmed	no	cmp ecx, 3; jae: the rating list check covers entries 0..3 (2026-12-03)
+0x1412e3a02	site	ML_UserClub_WeeklyStep@RatingRiseProgress	confirmed	no	call PlayerDev_AddProgress(rec, 2) when the condition-2 rating rose over the step (5 of 5 capture cases) (2026-12-03)
+0x14153e4fa	site	ML_UserClub_ConditionBoost@NoMatchGate	confirmed	no	cmp ebx, 0xffff: no next match -> return (2026-12-04)
+0x14153e543	site	ML_UserClub_ConditionBoost@RegRowGate	confirmed	no	jne after cmp [row+0x230], 0: regulation row of ParentOrSelf(match reg) with +0x230 != 0 -> return (2026-12-04)
+0x141330966	site	MLUser_DailyUpdate@ConditionBoostCall	confirmed	no	call ML_UserClub_ConditionBoost(ML_UserClub_NextMatch()) in game kind 9 (2026-12-04)
+0x142979060	table	PlayerDev_StyleOfKey	confirmed	no	22 bytes, playing style by style key: the inverse of PlayerDev_StyleKeys (user_training_rules test 6 on the exe), read by Player_SetStyleFromKey

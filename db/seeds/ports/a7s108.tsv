@@ -1,0 +1,3 @@
+# pc_addr	port_status	fidelity	src	evidence (2026-12-10 session 108)
+0x141574970	reimplemented	exact	src/game/ml/career_contracts.cpp remap_contracts	MLSetup_FlagPlayer: draw and record +0x144 bit 30 (Player::f147 bit 6); original_lineup (probe 62, same seed) equal on 17,289 records at BuildSeason entry
+0x1415717f0	reimplemented	exact	src/game/ml/regulation_queries.cpp player_young_or_regulated	Player_YoungOrRegulatedLeague (shared by the creation flag and U1); static, asm

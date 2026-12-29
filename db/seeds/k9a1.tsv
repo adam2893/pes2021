@@ -1,0 +1,7 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-11-27: K9 Original Lineup reads; subagent reports checked against the decompiles in private-reference/oracle/k9)
+0x141268ee0	MLSetup_AssignState10Players	confirmed	no	after Edit_Tables_RecountSlots, every valid record in state 10: flag set (Original Lineup, from RebuildFromList) -> Team_SquadNumberFor, Team_Squad_AddPlayer(team, tactic, ref, number, 0), team slot 0 = the team, state 0; flag clear -> state 2, team slot 0 invalid
+0x14135d3c0	Competition_SuperCup_FillFromRanked	probable	no	from Competition_SuperCup_FixUpA/B: fills the two super cup places from club-rank-sorted entrants, skipping the user club (+0x41D != 0xFF) when EditData +0x17893F4 is 0
+0x1413281d0	MLDev_SideTable_EntryFor	probable	no	(EditData +0x1798AB0, ref): the 0x18-byte entry of the 40-entry table at +0x181C1B0 with that ref, else the first empty one
+0x1412ecab0	MLMenu_ValidateSetupTeam	probable	no	no static callers (UI step): the team picked at EditData +0x1787A48, its slots (FUN_1414CAC20); writes +0x1789400 (league regulation) and +0x1789468 (the team id when several slots match, else 0x3FFFF)
+0x140adf1d0	MLMenu_BuildStartPage	guess	no	UI: builds the 0x10D009D page entry (FUN_140C98520 with flag set, FUN_140C9A4A0 otherwise) by EditData +0x17893F4
+0x140c9a3e0	MLMenu_StartPage_Construct	guess	no	UI page constructor: child +0x16C = 1 when EditData +0x17893F4 is 0

@@ -1,0 +1,7 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-26, S1e package G: FINDINGS)
+0x140fab7b0	YouthManager_ShuffleStars	probable	no	shuffles the class 6 and 7 candidates of the youth intake with Std_ShuffleU64_FromSecond 0x140FAB800; the first one is signed (decompile; emulated change of club with a star) (2026-12-26)
+0x14156a130	MLUser_SquadMeter_Insert	probable	no	for a valid player ref MLSquadMeter_Insert on EditData +0x1674D90; YouthManager_DrawPotential gives each new youth player the value 20 (decompile; two emulated changes of club, four captured season switches) (2026-12-26)
+0x14156b920	MLUser_SquadMeter_Remove	probable	no	for a valid player ref 0x14156B7C0 on EditData +0x1674D90; called by YouthManager_OnMoveRecord for a youth player who leaves (decompile) (2026-12-26)
+0x14156b7c0	MLSquadMeter_Remove	probable	no	(container, ref): the player's row of the 40 becomes free (invalid ref, zeros) (decompile) (2026-12-26)
+0x140ea4330	YouthManager_CompareWorstFirst	probable	no	sort rule of the youth intake: lower position rating (kind 0xD, condition level 2) first, then the lower ref (decompile) (2026-12-26)
+0x141564a80	Player_CompareBestRatingFirst	probable	no	sort rule: higher position rating (kind 0xD, condition level 2) first, then the lower ref; used by the youth intake for the list and its first candidates (decompile) (2026-12-26)

@@ -1,0 +1,2 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x140f153b0	reimplemented	exact	src/game/ml/player_moves.cpp player_leaves	read 2026-11-30 (decompile); daily_club_pass_test: the freed records give the logged pools of tries 4 and 2 (105, 419); not yet on the switch path (season_switch.cpp shortcut); the manager's-club and state-3 branches report an issue

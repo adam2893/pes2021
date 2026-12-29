@@ -1,0 +1,9 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-11-28: K9 January creation build; decompiles in private-reference/oracle/k9k..k9q, prot1)
+0x141577450	Competition_Regulation_Reg106ZoneEligible	probable	no	stub of the relocated ordinary body 0x144B20F40: false when EditData +0x1787B58 == 0x56; else the regulation's country index (not 0, not 0x1D) through Competition_Country_Zone (reg 99 -> 0) is zone 1 or 2
+0x141509c00	Competition_Regulation_EntryKeyOr7	probable	no	stub of the relocated ordinary body 0x144ACACE0: Competition_Regulation_EntryKey(reg), 7 when it is 0x7B or more
+0x141354020	Competition_Season_UseResultsFor	probable	no	stub of the relocated ordinary body 0x1447E9090: 1 when the step has a finished season (+0x32), Competition_Regulation_Flag90750(reg), or the reg's +0x304 bit 8; else 0
+0x141590730	Competition_Regulation_HasRuntimeObject	probable	no	stub of the relocated ordinary body 0x144B39840: thunk 0x144B395D0(...) != 0 (the regulation's runtime competition object; none at creation)
+0x1413636c0	Competition_Afc_BuildCreationList	probable	no	key 4 with no results to use: reg 15 from the confederation-2 leagues (Helper57470), Helper54590 halves, pool kind 0x46, cut to 32, DrawByRegulation, StoreEntrants mode 1 (ported: ml/creation_continental.cpp)
+0x14135a480	Competition_Reg106_BuildCreationList	probable	no	(step, out, n): pool = Competition_Regulation_EntryKeyOr7(106) as handles; the user club first when eligible and in it; Random_ShuffleTeams; then eligible first-team-records of the pool ids up to n
+0x1415774c0	Competition_Team_Reg106Eligible	probable	no	(team): Competition_Regulation_Reg106ZoneEligible(FUN_141543510(team))
+0x141543510	Competition_Team_FirstLeagueReg	probable	no	(team): the first regulation of Competition_LeagueRegulationList with period 1, 6 or 11 whose list holds the team; 0xFFFF none

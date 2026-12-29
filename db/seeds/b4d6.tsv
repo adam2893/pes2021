@@ -1,0 +1,3 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-11-30: S1b D6, the switch regens' contract; decompiles in private-reference/b4-d6/decomp)
+0x140f302d0	Retirement_SignKeptRegens	probable	no	(agent, kept map): per kept retiree (team not invalid, not the kind-3 manager team) builds an offer FUN_140F2A020(agent, ref, team, Date_Invalid, 0), ComAgent_Offer_Check, queues accepted ones and executes them (FUN_140F94260); called from Retirement_YouthPath (decompile)
+0x140f2a020	ComAgent_BuildContractOffer	probable	no	(agent, ref, buyer, end, wage): offer object (0xF8, FUN_140F77E10); end = ComAgent_ContractLength when end is Date_Invalid, wage = MLSetup_PlayerWage when 0, value Finance_Player_OfferValue (decompile)

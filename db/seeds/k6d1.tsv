@@ -1,0 +1,1 @@
+0x140af1ed0	Competition_MatchRecord_Clear	probable	no	(match record) zeroes all 0x254 bytes, then index 0xFFFF, +4 |= 0x3037FFFF, +8 = LastBumpDate, +0xC = 3, both sides invalid, the 34 lineup entries and +0x244 to their empty value; the venue word +0x12 stays 0 (read 2026-11-22, K6d; all 13,000 free records of probes 58 and 59 at BuildSeason entry hold this template)

@@ -1,0 +1,2 @@
+# pc_addr	name	confidence	reviewed	evidence (session 137, IDA decompiles; notes private-reference/a1/s137/notes.md)
+0x140f5a2b0	ContractStation_DeferredErase	probable	no	(map, it) -> next: the deferred map's erase returning the successor node; called by ContractStation_ProcessDeferred (0x140F57460) for every released entry (decompile; std::_Tree erase shape)

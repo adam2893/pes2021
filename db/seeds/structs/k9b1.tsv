@@ -1,0 +1,4 @@
+# struct	offset	size	name	type	confidence	evidence
+TeamRecord	0x598	0x4	offer_fee_clamp	i32	probable	Transfer_OfferFee: a fee at or above it and below 1.1 times it becomes it; -1 in every vanilla record (probe 62c)
+TeamRecord	0x648	0x4	offer_fee_limit	i32	probable	FUN_140F2D1D0's fee limit (x 1.1); Team.bin dword +0x38, low 23 bits (669 of 669 teams, probe 62c); 0 for the Original Lineup user club
+TeamRecord	0x684	0xc	related_clubs	u32[3]	probable	FUN_140F1C740: three team handles; an offer between clubs naming each other is refused; Team.bin dwords +0x1C, +0x30, +0x28 as ids, resolved by FUN_141269EF0 (669 of 669)

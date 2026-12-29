@@ -1,0 +1,18 @@
+# pc_addr	name	confidence	reviewed	evidence (pes-namer 2026-11-02; reviewed = pes-skeptic instruction-level check)
+0x140a48a10	Match_World_GetPlayerData	probable	no	idx<0x1a, root+(idx+0xbf)*0x28; 2335 callers; Aoba GetPlayerData
+0x140a48a30	Match_World_GetTeamData	probable	no	idx<2, root+(idx+0xa1)*0x28; Aoba GetTeamData
+0x140a72e70	Referee_Pitch_ClassifyFoulZone	probable	yes	bit 0x800 iff |x|>p[+0x18] && |z|<p[+0x1c] && dir*x>0, else 0x400 in band; which box 0x800 means NOT settled
+0x1405b6870	Referee_Foul_GetFoulPosition	guess	no	victim pos +0x55c/+0x564, overridden by contact point +0x1480; Aoba GetAdjustedPosition
+0x1405b7390	Referee_Judge_IsDOGSO	guess	no	line test at ctx+0x18[+0x40|+0x54], |z|<pitch[7]; Aoba IsDOGSO
+0x1405b82e0	Referee_Foul_GetFoulThresholds	probable	yes	stub -> 0x143fa8760; bt eax,0xb @0x143fa87fc; clear: 0x5028 (40,80); set: word[0x1482b3dc8]^0x50fc (file 60,80); T3 byte 0x6e const @0x143fa87f8
+0x1405b6800	Referee_Foul_ScoreToSeverity	probable	yes	stub -> 0x143f71690; unsigned bytes; <T1:0; <T2: 1+(score>T1+((T2-T1)>>1)); <T3:3; else 4
+0x1405b6970	Referee_Foul_ScoreContact	guess	no	stub -> 0x143f738a0; action class, contact time, angle ramps
+0x1405b7200	Referee_Foul_ScoreImpactSpeed	guess	no	stub -> 0x143fa8420; floor (byte)dword[0x1482b3dc4]^0xd4 = 5 for victim class 0x11
+0x1405b6d40	Referee_Foul_ScoreSituation	guess	no	class-based base value, +0x1e on IsDOGSO
+0x1405b7470	Referee_Judge_DecideFoul	probable	no	sums 3 scores -> ScoreToSeverity -> overrides -> packager; Aoba CardDecisionEngine
+0x1405b8000	Referee_Judge_PackageFoulEvent	probable	no	restart 5 or 6 by zone bit 0x800; queues via 0x14050ee40; Aoba CardEventPackager
+0x14050e4a0	Referee_Judge_OnMatchEvent	probable	no	event 0xf -> DecideFoul; 0xa, 0x14 state; Aoba LiveJudge
+0x1404514f0	Match_Controller_OnMatchEvent	guess	no	~0x23-case event switch; forwards to judge and tracker; Aoba FoulEventRouter judged wrong
+0x140481bb0	Referee_FoulTracker_OnMatchEvent	guess	no	event 0 clears slots, 0xf -> UpdateForFoul; Aoba CardTrackerDispatch
+0x140481d70	Referee_FoulTracker_UpdateForFoul	guess	no	slot state 0/2/3 by timer; Aoba ParallelFoulTracker unsupported
+0x1404819a0	Referee_FoulTracker_ArmEscalation	guess	no	state 3->4; Aoba CardEscalation unsupported

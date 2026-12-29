@@ -1,0 +1,2 @@
+# pc_addr	reason (2026-12-10 session 107)
+0x144b1fc90	relocated ordinary function outside the catalogued starts (thunk target of 0x1415764B0, eligible in db/relocated_ordinary.tsv); role: Calendar_SeasonEndOf (out, date): the day before the first of month EditData +0x1789470, a year on when the month is reached; named on the thunk

@@ -1,0 +1,61 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-11-28, S1b owner-objective condition helpers: pes-namer, 10 rows checked by pes-skeptic and corrected)
+0x140a6a000	Object_GetU32At10	probable	no	MOV EAX,[RCX+0x10]; RET; 199 callers; next-match round index
+0x140b361d0	Team_GetLastUsedEntry	guess	no	TeamRecord +0x2b8 + (idx*10+i)*20, idx 0..2, last non-invalid handle
+0x140ebe370	OwnerObjective_Cond_GetMatchContext	probable	yes	RCX out (returned): +0 the team of EditData_FindTeamByKind(kind byte 0x1427d8a01), +4 its rating(6) byte, +8 1 if it is slot 0 of the object at owner+0x50+0x35960, +0xc / +0x10 the other slot's rating(6) and handle (slot from the +8 flag: probable); +8/+0xc 0 and +0x10 invalid when its u16@8 is 0xffff (pes-skeptic 2026-11-28)
+0x140ed6540	OwnerObjective_Cond_AlwaysTrueScan	confirmed	yes	disassembly 2026-12-01: word zeroed, then byte 0 = 1 on both paths (word 1 when found, byte 1 otherwise), so always {1, 0}; word zeroed, then 1 on both paths of a 200 x 0x38 scan at edit+0x1819548 for dword 0x2d (pes-skeptic: always 1)
+0x140ed6630	OwnerObjective_Cond_MonthGateIcc6Else12	probable	yes	Date_Today (EditData +0x1642A24: u16 year, month byte +2, day +3; 62b 0x010107E4 = 2020-01-01, 62 0x010807E4 = 2020-08-01), gate 0x141576950(0x20, date) else 0; month == 6 if Competition_Team_IccEligible(ctx[0]) else month == 12; the gate kind 0x20 unread
+0x140ed66a0	Competition_Country_FindRegulationByPeriod23	probable	no	CountryIndex(reg) list, first id with period 23 else 0xffff
+0x140ed67c0	OwnerObjective_NextMatch_GetDerbyRelation	probable	no	Team_FindDerby(slot1, slot0, 0, default 4)
+0x140ed6860	Object_GetU16At0	probable	no	MOVZX [RCX]
+0x140ed6870	Competition_Standings_GetTeamPosition	probable	no	standings entries stride 0x14 count +0x3c0; entry+4 for team else 0
+0x140ed6960	OwnerObjective_Cond_GetOwnerRatingRank	probable	yes	(team, rating6) pairs sorted by 0x140ed63d0 (direction unread), competition ranking 1,2,2,4 (ties share the group's first position), 0 when absent or empty (pes-skeptic)
+0x140ed6ce0	OwnerObjective_NextMatch_GetRegulationKind	probable	yes	0xffff if u16@8 of obj+0x35960 is 0xffff, else Competition_Regulation_ParentOrSelf(u16@0xa) (pes-skeptic); PENDING semantic check (2026-12-04): the result is a regulation id (parent or self), not a kind; re-read the body and rename when next working on owner-objective code
+0x140ed6d50	OwnerObjective_Cond_GetTeamRecord	probable	no	EditData_GetTeamRecord(owner+0x48, *team)
+0x140ed6d80	OwnerObjective_Cond_OwnerInCategory2Or3	guess	no	FUN_14151d440 categories 2 or 3 on ctx owner
+0x140ed6dd0	Competition_Country_HasPeriod23Regulation	probable	no	country scan, period 23, bool
+0x140ed6ec0	Competition_Regulation_IsCompleteChecked	probable	no	*reg != -1 and Competition_Regulation_IsComplete
+0x140ed6fa0	Competition_Regulation_IsPeriod7	probable	no	+0x308 & 0x1f800000 == 0x3800000
+0x140ed6ff0	Competition_Regulation_IsPeriod9	probable	no	== 0x4800000
+0x140ed7040	Competition_Regulation_Get304b8	probable	no	table scan, +0x304 bit 8; 0xff00 if id -1
+0x140ed7060	Competition_Regulation_IsPeriod32	probable	no	period == 32
+0x140ed7080	Competition_Team_CheckRegulation_147490	guess	no	reg != -1 and team valid -> FUN_141547490(team)
+0x140ed70c0	Competition_Regulation_IsLeagueTypeAt	probable	no	wrapper of Competition_Regulation_IsLeagueType(*arg2)
+0x140ed70e0	OwnerObjective_Cond_IsDerbyOrRival	probable	no	derby relation == 1 or Team_IsRival(owner, opponent)
+0x140ed7120	Competition_Regulation_IsPeriod6To10	probable	no	(period-6) < 5
+0x140ed7170	Competition_Country_HasPeriod9Regulation	probable	no	country scan, period 9
+0x140ed7260	Competition_Country_HasPeriod10Regulation	probable	no	country scan, period 10
+0x140ed7350	Competition_Regulation_IsPeriod8	probable	no	== 0x4000000
+0x140ed73a0	Competition_Regulation_IsPeriod10	probable	no	== 0x5000000
+0x140ed73f0	Competition_Regulation_IsPeriod11	probable	no	== 0x5800000
+0x140ed7440	Competition_Regulation_IsPeriod12	probable	no	== 0x6000000
+0x140ed7490	Competition_Regulation_IsPeriod14Or15	probable	no	*reg != -1 and (period-14) < 2
+0x140ed74f0	Competition_Regulation_IsPeriod13	probable	no	*reg != -1 and period == 13
+0x140ed7560	Competition_Team_CheckRegulation_14dd70	guess	no	reg != -1 and team valid -> FUN_14151dd70(reg, team)
+0x140ed75a0	OwnerObjective_Cond_TeamWonMatch	probable	no	Competition_Match_TeamOutcome(block u16 +8, *team) == 0 (read 2026-12-01; formerly guessed NextMatchNotBonusExcluded)
+0x140ed75e0	OwnerObjective_Cond_FocusRefInTeamSquad	guess	no	ref at edit+0x1824480 searched in the owner squad
+0x140ed7690	OwnerObjective_Cond_IsTeamCompetitionLeader	probable	no	FUN_14151b3e0(reg) team == *team
+0x140ed7700	OwnerObjective_Cond_GetRoundsRemaining	probable	yes	((reg+0x300 >> 19) & 0x3f) - obj[+0x10]; 0 when the id is 0xffff; when (reg+0x308 & 0x1f800000) == 0x6000000 a result of 0 or 1 becomes 2 (unsigned compare; an underflow is not clamped) (pes-skeptic)
+0x140ed77c0	OwnerObjective_NextMatch_IsKindInSet	probable	yes	0 unless u16@8 != 0xffff; kind <= 0x10 and bit set in 0x18678: kinds 3, 4, 5, 6, 9, 10, 15, 16 (pes-skeptic)
+0x140ed7810	Competition_Country_FindRegulationByPeriod9	probable	no	first country regulation with period 9 else 0xffff
+0x140ed7930	Competition_Country_FindRegulationByPeriod10	probable	no	same, period 10
+0x140ed7a50	Competition_Country_FindRegulationByPeriod13	probable	no	same, period 13
+0x140ed7bb0	OwnerObjective_Cond_NextMatchOutcome	probable	no	Competition_Match_TeamOutcome(block u16 +8, *team): 0 won, 1 lost, 2 drawn, 3 not played (decompile 2026-12-01; was NextMatchBonusExclusion, guess)
+0x140ed7ca0	OwnerObjective_Cond_OwnerInCategory2_3_5_8	guess	no	FUN_14151d440 categories 2, 3, 5, 8 on ctx owner
+0x140edb320	OwnerObjective_Cond_OwnerIsKnockoutWinner	probable	no	kind in set, complete, knockout winner == owner
+0x140edb6c0	OwnerObjective_Cond_OwnerInTopTwoOfGroup	probable	no	group regulation of owner, standings position < 3
+0x140edb930	OwnerObjective_Cond_QuarterFinalFlagged	probable	no	next-match round == 0x33 (quarter-final, round codes of competition/fixtures.h), u32@0xc non-zero, not bonus-excluded
+0x140edbc60	OwnerObjective_Cond_SemiFinalFlagged	probable	no	next-match round == 0x34 (semi-final), u32@0xc non-zero, not bonus-excluded
+0x1414c0b40	Object_GetU16At10	probable	no	MOVZX [RCX+10]; RET; 166 callers; next-match regulation id
+0x1414c1180	Match_GetTeamHandleAt	probable	no	handle at match+0x138+idx*0x690; slot 0 home; 86 callers
+0x14151b2e0	Competition_Regulation_GetKnockoutWinnerTeam	probable	yes	competition by id (table +0xc12e9c, stride 0x314); +0x84 == 3, record 0x35 via 0x141579bd0 with (+0x204 & 0xfc000000) == 0xd4000000, then 0x14151b230; else invalid ("knockout" for +0x84 == 3 inferred) (pes-skeptic)
+0x14151b3e0	Competition_Regulation_GetLeaderOrWinnerTeam	probable	yes	+0x84 == 3: as 0x14151b2e0; else the first standings entry (stride 0x14) whose position +4 is 1 (pes-skeptic)
+0x14151cab0	OwnerObjective_NextMatch_IsHalfSeasonRound	probable	no	block +8, +0xA set; type 1 without parent or under type 5; not IsLinkTypeA; (rounds+1)/2 (0 for IsLinkTypeB) == block +0x10 (read 2026-12-01)
+0x14151d840	Calendar_DayRow_HasEvent	probable	no	(event type, day row): one of the 18 event slots (+0x234) of the calendar's day row (EditData +0x16038A8, 0x2C4 bytes each) holds the type (decompile; callers pass the stored day word) (2026-12-26)
+0x14151ebb0	Competition_Round_IsTeamInFixtures	probable	no	(reg, round, team) scan of round fixtures
+0x141546f40	Competition_Standings_IsTeamInRelegationZone	probable	yes	(competition id, team): +0x7e != 0xffff (a division below), 0x141546c70 true, team among the last N standings entries; N = FUN_1414ccbd0 = kick-off config row +0x34, 3 for regs 17-19, 2 for 20, 4 for 29, 0 for 30 (Argentina 2020/21, no relegation), 120, 162 (kotable rebuild 2026-11-28): the relegation count
+0x1415470f0	Competition_Regulation_IsCup	probable	no	membership in Competition_CupRegulationList
+0x141547390	Competition_Regulation_IsInList1414cd070	guess	no	membership in FUN_1414cd070 list
+0x141547410	Competition_Regulation_IsSuperCup	probable	no	membership in Competition_SuperCupRegulationList
+0x141f8ce70	Object_GetU32AtC	probable	no	MOV EAX,[RCX+0xc]; RET; 71 callers
+0x140fd0550	Retirement_RollFlags	probable	no	read from disassembly 2026-11-29 (private-scratch/fd0550.asm): record-order walk, sets +0x13C bit 26; candidates state 0..2, age >= 26, Competition_Team_IccEligible(slot 0 or the manager club via EditData_FindTeamByKind) == arg; one Below(101) at 0x140FD0D4F per weighted candidate; draw-exact on probe 40 30 June (3,000 draws, retire_flag test); message 0x01 for a flagged player of the user club or lent by it; flags, messages and generator equal to the port in 4 emulated rolls (src/tools/oracle/spec_retirement.py, 2026-12-24)
+0x140fd0150	Retirement_IsOnUserTrackerList	guess	no	called at 0x140FD08AB by Retirement_RollFlags to skip candidates; read as a test of the user club shortlists, body not read in detail; taken as false in the port

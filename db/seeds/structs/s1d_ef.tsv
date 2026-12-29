@@ -1,0 +1,7 @@
+# struct	offset	size	name	type	confidence	evidence
+EditData	0x1642a30	0x16c0	user_day_table	struct[365]	probable	the manager's matches by day of the year, 16 bytes each: match id u16, regulation u16, round, leg, club; in 57 sampled captures equal to the day table's match of his club, never two on a day (2026-12-24)
+EditData	0x17b578c	0xc8	manager_clubs	struct[10]	probable	the manager's clubs, 20 bytes each: team, first day (+4); one entry in every capture, its day equal to the season start of the career
+EditData	0x1798b8c	4	follower_total	u32	confirmed	written by Club_Followers_ComputeTotal at the setup and by Club_Followers_Add; the constructor's value equals probe 52 (2026-12-24)
+EditData	0x1798b90	4	follower_total_at_proceed	u32	probable	the total as the user last proceeded (written at 0x1412FE77C); 398 of 508 captures equal the total, 47 below it right after a report, 0 above, 0 until the season's first day
+EditData	0x1798ba4	1	match_point_factor	u8	probable	0..100, raised by the answers in the scenes; 30 on 1 August 2020 after scene 2 (probe 56)
+EditData	0x1876c38	0x428	title_races	struct[7]	probable	0x98 bytes: competition u16, club at +4, 55, then seven outcomes of 20 bytes at +0xC {index, state, state before the last match, 0, 0}; states 0 open, 1 lost, 3 won, 4 not at stake; captures: competition 17 won in 82 dumps of June and July 2022, the state lost only in the emulator

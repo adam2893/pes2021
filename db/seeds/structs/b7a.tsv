@@ -1,0 +1,4 @@
+# struct	offset	size	name	type	confidence	evidence
+EditData	0x17B54D4	0x2C0	manager0_record	struct	probable	base of the manager record 0x14132E2A0 writes (lea r14, [r13+0x17B54D4]); creation writes the coach qword at +0 (0x140B4A97D)
+EditData	0x17B5784	0x4	manager0_win_streaks	u32	probable	bits 0-11 consecutive league-type wins, bits 12-23 consecutive wins (club matches); 0x14132E2A0, read by Lg<N>Wins Judges; 120 dump pairs equal (b7/diag_streaks_*.txt)
+EditData	0x17B5788	0x4	manager0_loss_streaks	u32	probable	bits 0-15 consecutive league-type defeats, bits 16-27 consecutive defeats (club matches); 0x14132E2A0, read by Lg3Lose*/Lg6Lose* Judges; 120 dump pairs equal

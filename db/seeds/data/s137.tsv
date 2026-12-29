@@ -1,0 +1,2 @@
+# addr	kind	name	confidence	reviewed	evidence   (kind: global|const|table|string|site; site name = <function>@<what>)
+0x140f586e2	site	ContractStation_OnSlotClosed@call_DeferredInsert	probable	no	session 137: the call of ContractStation_DeferredInsert (0x140F50780) that defers a slot-close message dated neither today nor invalid; the caller then stores the message date in the node (map[id].date = date, overwrite) (decompile)

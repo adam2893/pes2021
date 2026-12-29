@@ -1,0 +1,3 @@
+# addr	reason (2026-12-25, S1e package C)
+0x140fa4c60	comparator of 12-byte offer rows (position +8, below without sign), a leaf without unwind data: not a catalogued start
+0x140b8c8c0	comparator folded by the linker (dword +8, above without sign), shared by unrelated sorts: a leaf without unwind data

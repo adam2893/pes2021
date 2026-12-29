@@ -1,0 +1,11 @@
+# addr	kind	name	confidence	reviewed	evidence (2026-12-25, S1d package G; read by src/platform/pc/exe_tables.cpp unless said otherwise)
+0x1434ee980	global	Mail_ConditionList	probable	no	100 pointers to the process::mail::* objects; the position is the mail number (decompile of 0x14133B1B0; 55 captured mails)
+0x1427e3400	table	Mail_TextTable	confirmed	no	100 rows of 88 bytes: mail number, title and three bodies, each a text number and four value kinds (25 = none), count of bodies; every text exists in the four installed languages (test career_texts)
+0x1427e2f50	table	Mail_SenderTable	probable	no	100 rows of 12 bytes: mode (0 Master League, 1 Become a Legend, 2 both), +8 sender (decompile)
+0x1427d3770	table	Mail_InjuryNames	probable	no	7 rows: injury type, text number
+0x1427d37a8	table	Mail_PlayerStateNames	probable	no	4 rows: state, text number
+0x1427d37d0	table	Mail_PlaceNames	probable	no	30 text numbers, table place 1 to 30
+0x142984d30	table	Mail_RoleNames	probable	no	23 rows of 12 bytes: team role, text number
+0x1429183c0	table	News_Report_Table	probable	no	651 rows of 80 bytes, texts of the groups 0x113 and 0x114 (decompile of 0x1413AC4A0; not loaded, S1D-8)
+0x142924f30	table	News_Report_TopicIndex	probable	no	index of 0x1429183C0 for 342 topics (decompile; not loaded)
+0x140f396d5	site	Scenario_Scene_BuildTexts@Scene166SecondText	probable	no	call without a value for a text with one place; the competition of the call before is still on the stack (disassembly)

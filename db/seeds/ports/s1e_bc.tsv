@@ -1,0 +1,23 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x140fa1af0	reimplemented	exact	src/game/ml/coaches.cpp coach_market_clubs, draw_coach_moves	spec_coaches.py on eight captured states: 64 draws equal in moves and generator; the last finished table of a league without a match is not held (no such league on a market day)
+0x140f6ab10	reimplemented	exact	src/game/ml/coaches.cpp coach_moves_day	nine captured rings: clubs, coaches, formations, list, messages (coaches_test)
+0x140f6b170	reimplemented	exact	src/game/ml/coaches.cpp coach_moves_day	with 0x140f6ab10
+0x140f6b320	reimplemented	exact	src/game/ml/coaches.cpp coach_moves_day	with 0x140f6ab10
+0x140f6a830	reimplemented	behavioural	src/game/ml/coaches.cpp make_coach_move	the parts of a coach record that the career does not read are not carried (S1E-4)
+0x140f69be0	reimplemented	exact	src/game/ml/coaches.cpp make_coach_move	lists after nine captured rings equal
+0x140fd8630	reimplemented	exact	src/game/ml/coaches.cpp coach_of_year_day	spec_coaches.py on eight captured states: 90 days without the event, 8 with a winner noted
+0x140fd87d0	reimplemented	exact	src/game/ml/coaches.cpp coach_of_year_day	with 0x140fd8630
+0x140fd8860	reimplemented	exact	src/game/ml/coaches.cpp decide_by_ranking	spec_coaches.py on eight captured states: 80 decisions of 2020 equal in block and generator
+0x140fd91a0	reimplemented	exact	src/game/ml/coaches.cpp decide_by_titles	spec_coaches.py on eight captured states: 160 decisions of later years equal
+0x140fd8490	reimplemented	exact	src/game/ml/coaches.cpp coach_of_year_day	spec_coaches.py on eight captured states: 48 publications equal
+0x140fa21b0	reimplemented	exact	src/game/ml/manager_offers.cpp club_offers	spec_manager_offers.py: 2,112 cases on eight captured states equal
+0x140fa12d0	reimplemented	exact	src/game/ml/manager_offers.cpp pick_club	spec_manager_offers.py: 2,112 cases on eight captured states equal
+0x140fa5710	reimplemented	exact	src/game/ml/manager_offers.cpp pick_club	spec_manager_offers.py: 2,112 cases on eight captured states equal
+0x140fa1140	reimplemented	exact	src/game/ml/manager_offers.cpp may_offer	spec_manager_offers.py: 2,112 cases on eight captured states equal
+0x140fa54b0	reimplemented	exact	src/game/ml/manager_offers.cpp club_offers	spec_manager_offers.py: 2,112 cases on eight captured states equal
+0x140fa2d40	reimplemented	exact	src/game/ml/manager_offers.cpp national_offers	spec_manager_offers.py: 2,112 cases on eight captured states equal
+0x1415463d0	reimplemented	exact	src/game/ml/manager_offers.cpp world_cup_places	through 192 days of 2021 and 2025
+0x140fa4820	reimplemented	exact	src/game/ml/manager_offers.cpp answer_request	spec_manager_offers.py: 2,112 cases on eight captured states equal
+0x140fa0a10	reimplemented	exact	src/game/ml/manager_offers.cpp club_offer, nation_offer	static; the deadline shows in one drawn capture
+0x140f400c0	reimplemented	behavioural	src/game/ml/manager_offers.cpp request_club	static; which clubs the menu lists is not read
+0x1415754d0	reimplemented	exact	src/game/ml/manager_offers.cpp offer_round	the six days in the emulator

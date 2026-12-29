@@ -1,0 +1,12 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-11 session 110: A7 path U2a reads; IDA native.i64 copy + PS4 eboot twins (db/seeds/ps4), notes private-reference/t7/a7/notes.md "Session 109" / "Session 110")
+0x140f7e800	ComAgent_ClubAcceptChance	probable	no	AcceptChance for a TeamContract: t1 + t2 + buy-out/loan term + resell term, clamp 0..100; t2 >= 10000 -> 100 (decompile; asm for the dropped argument 0x140F7E935; PS4 twin 0x12E99F0)
+0x140f7e9f0	ComAgent_ClubAcceptBase_Wrap	probable	no	(offer): ComAgent_ClubAcceptBase(player, buyer, loan date valid)
+0x140f7eb40	ComAgent_ClubAcceptBase	probable	no	(player, buyer, loan): buyer != user club -> 100; else table base by the setting byte + club-plan, age, phase, calendar, scouted, league and related-club terms, clamp 0..100 (decompile)
+0x140f7d640	ComAgent_FeeTerm_Wrap	probable	no	(offer): ComAgent_FeeTerm(fee +0x10, player, buyer, seller, loan date +0x14, last +0x18 member)
+0x140f7d8a0	ComAgent_FeeTerm	probable	no	(fee, player, buyer, seller, loan date, member): 10000 when 0 < FeeCap <= fee (buyer side); else float ((fee + member score) / reference fee - 1) * sign * 100 (decompile; PS4 0x12EE430 agrees)
+0x140f7cd30	ComAgent_BuyOutOrLoanTerm	probable	no	(offer, sellerIsUser): sellerIsUser -> loan term -10 / +10 / 0; else BuyOutOption value against UserOffer_BuyOutValue: float (v / w - 1) * 100 (asm for the argument 0x140F7E990)
+0x140f7d190	ComAgent_ResellTerm	probable	no	(t1, offer): ResellOption -> trunc(t1 * sign / 10) and the resell byte term (decompile)
+0x140f7e7a0	ComAgent_ScoutedFloor	probable	no	(player, v): r = dword_1434C67D0 (160) - PositionRating(13, 2); clamp r to [min(v + 20, 100), 100]
+0x140f7e040	ComAgent_PlayerAcceptChance	probable	no	AcceptChance for a PlayerContract: base + W + contract-years + 4 option terms + option-set term (+ squad trait term for transfers), clamp 0..100 (decompile; PS4 0x12E9BE0 agrees)
+0x140f7c450	ComAgent_PlayerWageBonusTerm	probable	no	(offer): float ((bonus weights + wage) / reference wage - 1) * 100; weights by option kind 0..3 (PS4 0x12EC2E0 explicit), tables 0x1427F88F0..0x1427F8940 (asm 0x140F7C5B8..0x140F7C690)
+0x141538e10	ComAgent_PlayerSquadTrait12Term	probable	no	(player ref): over the manager's club squad, members with development-phase trait 12 other than the player: same registered position -5, else +20 (PS4 0x1B806D0 read; asm 0x1415390E0, 0x141539333)

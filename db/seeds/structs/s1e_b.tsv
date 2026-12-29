@@ -1,0 +1,7 @@
+# struct	offset	size	name	type	confidence	evidence (2026-12-25, S1e package B)
+EditData	0x1798ba8	0x100	recent_coaches	CoachRef[32]	probable	the coaches who changed clubs last, oldest first, free = 0xFFFF; written by 0x140F69BE0 (decompile); the lists after nine captured rings replayed equal
+EditData	0x182d388	0x10	coach_of_year	CoachTitle	probable	published coach of the year: coach +0, club +8, national team +12 (decompile of 0x140FD8490; captures of 2021)
+EditData	0x182d398	0x4	coach_of_year_year	i32	probable	the year of the decision (decompile; captures)
+EditData	0x182d39c	0x10	coach_of_year_decided	CoachTitle	probable	the decision of event 41, published on event 42 (decompile of 0x140FD91A0; captures of 2021)
+EditData	0x182d3ac	0x48	coach_of_year_finals	CoachFinal[3]	probable	winner's coach of the last Champions League, World Cup and Club World Cup: coach +0, user mark +0x14 (0xFF = computer) (decompile of 0x140FD8630; captures)
+FormationRecord	0x38	4	flags	u32 (bit 14)	probable	bit 14 = Team.bin bit 672, ten places better in the first year's coach of the year (decompile of 0x140FD8860); that it marks a coach with his real name is a guess

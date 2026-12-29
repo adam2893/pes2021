@@ -1,0 +1,3 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x140f05840	reimplemented	behavioural	src/game/ml/user_commands.cpp sweep_wake_date, wired in ml_day.cpp at the ML_DayDriver position	session 130 static read (decompile + asm offsets); runs while the August-start flag is clear; MLStepContext_Flag4 taken as clear; list-2 round with a dead contract reported, not taken; no capture (runtime row 26)
+0x140ee9050	reimplemented	behavioural	src/game/ml/user_commands.cpp player_not_loan_bound	session 130 static read; argument 0 only; the deal queue is UserDeals::queued (mode 0)

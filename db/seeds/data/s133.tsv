@@ -1,0 +1,7 @@
+# addr	kind	name	confidence	reviewed	evidence   (kind: global|const|table|string|site; site name = <function>@<what>)
+0x1412fdd39	site	ML_UserMatch_PostFlow@UserMatchPostAugustGate	confirmed	no	cmp byte [rsi+0x1795D25], 0; jnz 0x1412FE0CC (after kind == 9): a set August-start flag skips MLObjectives_UserMatchPost (disassembly, session 133)
+0x14130567a	site	ML_DayDriver@AugustSkipCompetitionStep	confirmed	no	movzx ebx, [rsp+0x61]; test bl; jnz 0x1413056E1: a set flag skips Competition_Season_NewTempStep, ML_DailyCompetitionStep and 0x141304450 (also +0x1795DBC == 0, kinds 8-10) (disassembly, session 133)
+0x1413056dc	site	ML_DayDriver@AugustSkipMessages	confirmed	no	movzx ebx, [rsp+0x61]; later test bl; jnz 0x141305C07: a set flag skips 0x141305723-0x141305C06 (kinds 9-10, +0x1795DBC == 0; message posts) (disassembly, session 133)
+0x141305f87	site	ML_DayDriver@AugustSkipKeepOnly	confirmed	no	cmp [rsp+0x61], 0; jne 0x14130625E: a set flag skips 0x141305F8C-0x14130625D (Manager_Messages_KeepOnly and unnamed calls) (disassembly, session 133)
+0x14130681c	site	ML_DayDriver@AugustSkipDailyUpdate	confirmed	no	cmp [rsp+0x61], 0; jnz 0x141306885 (after the flag clear, on the saved copy): a set flag (or +0x1795DBC != 0) skips 0x14132F650, MLUser_DevPass_PhaseNotice, ML_UserClub_DailyUpdate and 0x141304540 (disassembly, session 133)
+0x141306887	site	ML_DayDriver@UserMatchPrepareCall	confirmed	no	call ML_UserMatch_Prepare at the target of the D5 skip: runs whatever the August-start flag (disassembly, session 133)

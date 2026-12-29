@@ -1,0 +1,4 @@
+0x140ed65f0	Competition_Regulation_TeamCount	probable	no	(reg id ptr): regulation row +0x30A & 0x7F (read 2026-12-03, B6 F5)
+0x140fb6230	OwnerReward_TargetPosition	probable	no	for keys 4 and 5 (OwnerReward_Objectives): bits 6..11 of +0x20 of the first record OwnerReward_CollectRecords gives, else 0xFFFFFFFF (read 2026-12-03, B6 F5)
+0x140fb6070	OwnerReward_CollectRecords	probable	no	(key, out): per row of the 17 {key, id1, id2} pairs (0x1427FD7C0) with that key, the objective records of id1 then id2 (non-zero ids) (read 2026-12-03, B6 F5)
+0x140ec0400	OwnerObjective_TierList_AddIf	guess	no	(list, scratch, 0, id ptr, id): called per id by OwnerObjective_TierList_Fill; adds the id when the caller's predicate accepts it (call sites only, 2026-12-03)

@@ -1,0 +1,2 @@
+# pc_addr	kind	name	confidence	reviewed	evidence (2026-12-05: session 88)
+0x141571f05	site	Team_Squad_AddPlayer@SquadFullCheck	confirmed	no	cmp eax, 0x280000 on team +0x424 bits 16-22: a squad of 40 is not appended to (disassembly 2026-12-05)

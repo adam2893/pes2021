@@ -1,0 +1,2 @@
+# struct	offset	size	name	type	confidence	evidence
+RegulationRecord	0x234	0x4	stored_next_entrants	u32[]	confirmed	next season list stored by Competition_Season_StoreEntrants, count = +0x30C bits 22..28; read back by 0x141353C90; probe 40 dump 14 regs 2/3/5/7 (16/24/40/2), probe 45 regs 8/9/15, probe 48 dump 6 none after the switch; probe 48 build input order = stored reg 2 (B5 C8, 2026-12-02)

@@ -1,0 +1,6 @@
+# pc_addr	kind	name	confidence	reviewed	evidence (2026-11-30: T7d-6)
+0x1427ed3f8	table	ComAgentComponentBase_DayHookA_vtable	probable	no	stored by 0x140F91090 into agent +0x98; slot 1 0x140F326E0, slot 3 0x140F2B560 (BroadcastSlot8 / Slot18 targets)
+0x1427ed4c0	table	ComAgentComponent_DayHookB_vtable	probable	no	stored by 0x140F26610 into agent +0x148; slot 1 0x140F32780, slot 3 0x140F2B5C0
+0x1436fcd78	global	PlayerSearch_SaleObject_Singleton	guess	no	read by 0x140C78C90 (mov rbx, [rip+..] at 0x140C78CB3); null -> empty handle
+0x140f556ec	site	ContractStation_PostMoveMessage@ret	probable	no	return address in every January 2023 deal stack (probe 51 MSG 10c0007 lines), inside ContractStation code; the caller of the bus post
+0x140f560fa	site	ContractStation_HandleMessage@ret	probable	no	return address after 0x140F556EC in the same stacks; inside ContractStation_HandleMessage (0x140F56090)

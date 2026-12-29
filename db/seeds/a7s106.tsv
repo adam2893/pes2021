@@ -1,0 +1,10 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-10 session 106: A7 path E finance fields and probe 99 design, IDA native.i64 copy; private-reference/t7/a7/notes.md "Session 106"; FINDINGS "2026-12-10 session 106")
+0x141569d90	Finance_SetField16ECBFC	guess	no	EditData +0x16ECBFC = clamp(value, +-99999999) (a set; 0 stays 0); callers 0x140B92910 and ML_Finance_PayPendingItemsMonthly, both with 0 only (decompile); no writer of another value found
+0x141569e30	Finance_SetField16ECC00	guess	no	EditData +0x16ECC00 = clamp(value, +-99999999) (a set); callers 0x140B92910, 0x140EFDA70 (not read) and ML_Finance_PayPendingItemsMonthly (decompile)
+0x1414b8e80	Finance_ClubBlock_Construct	probable	no	constructor of the finance block (returns a1, ends in two eh vector constructors): 40 x 52-byte entries at block +0x1C60, 10 at +0x248C, the 100 ledger entries at +0x26E0 (ref invalid, +0x30 date invalid), 34 pending at +0x3B70 and 40 x 12 at +0x3D08 freed (decompile); caller 0x1414B8750
+0x141401060	EditData_Construct_Part	guess	no	whole-record initialiser: player table construct, Finance_ClearClubBlock(a1 + 0xC7DE00), a 21000-entry loop (decompile, partly read); callers 0x140AFBD80, 0x140B0ECC0
+0x1414bb970	EditData_ClearRecords_Part	guess	no	EditData-wide clear: UserPlayerTable_Construct(a1 + 0x1676A24), Finance_ClearClubBlock(a1 + 0x16ECBF4), memset of 13000 bytes at a1 + 0x18363A0 (decompile, partly read); callers 0x1414B7560, 0x1414B8750
+0x140b3e540	UI_FinanceLedger_Read	guess	no	reads the ledger entries (EditData +0x16EF2D4 + 52 x j) (decompile line 414); no simulation effect found; no callers in the database
+0x140b660c0	UI_FinanceLedger_Read2	guess	no	immediate 0x16EF2D4 (imm_s104 / imm_s106 scans); 1195-line body not read
+0x1413ff190	Finance_ClubBlock_Copy	guess	no	(dst, src) field-by-field copy of the finance block (decompile, partly read); callers 0x1414016B0, 0x141401C10
+0x140c74280	UI_UserClub_PostCommand	guess	no	caller of UserClub_DispatchCommand 0x140EE13C0 (decompile xref, session 104); not on the UI confirm path of the probe 99 purchase (dispatcher not hit); body not read

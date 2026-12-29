@@ -1,0 +1,13 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x140b390f0	reimplemented	behavioural	src/game/ml/user_training.cpp set_training_kind	static; user_training_rules_test
+0x140b38a60	reimplemented	behavioural	src/game/ml/user_training.cpp set_focused_training	static, without the menu around it; user_training_rules_test
+0x140b38c70	reimplemented	behavioural	src/game/ml/user_training.cpp set_focused_training	static; user_training_rules_test
+0x141534a60	reimplemented	behavioural	src/game/ml/user_training.cpp training_kind_allowed	static; user_training_rules_test
+0x140b685d0	reimplemented	behavioural	src/game/scout/scout_day.cpp set_scout_order	static, without the menu and the message 0x129 to it
+0x1415132b0	reimplemented	exact	src/game/ml/career_texts.cpp player_field_text	static, the whole list; career_names_test
+0x140f44000	reimplemented	exact	src/game/ml/scene_tests.cpp cup_finals	static
+0x140f446c0	reimplemented	exact	src/game/ml/scene_tests.cpp scene_competitions	static; career_texts_test (every scene has its texts)
+0x140f44b30	reimplemented	exact	src/game/ml/scene_tests.cpp scene_competitions	static: the competitions; the players and clubs of the record are read directly
+0x141546690	reimplemented	behavioural	src/game/ml/scene_tests.cpp scene_competitions	static; read from the other end of the link, row +0x7E
+0x141546710	reimplemented	exact	src/game/ml/regulation_queries.cpp country_regulation	static
+0x1414cce30	reimplemented	exact	src/game/ml/regulation_queries.cpp country_regulation	static

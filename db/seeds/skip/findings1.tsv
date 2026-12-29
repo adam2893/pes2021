@@ -1,0 +1,134 @@
+# addr	reason   (FINDINGS addresses that deliberately get no name)
+0x141315fd0	decompiled as include-list neighbour; role not determined
+0x141367290	decompiled as include-list neighbour; role not determined
+0x143fa8834	end of the GetFoulThresholds .pdata extent, not an address in use
+0x140a6c54a	Sider custom-events example address, dropped from the FL check
+0x1423c4700	lookup called with a "MainRender" key; one call site read, role not named yet
+0x14041170f	pesrecomp's historical startup crash site on the VM (no GPU then); not re-observed
+0x1402279af	stack return address in the VM startup crash (FINDINGS 2026-11-03); not a function start
+0x1403ff82a	stack return address in the VM startup crash (FINDINGS 2026-11-03); not a function start
+0x140400695	stack return address in the VM startup crash (FINDINGS 2026-11-03); not a function start
+0x141957e8b	stack return address in the VM startup crash (FINDINGS 2026-11-03); not a function start
+0x1419582cf	stack return address in the VM startup crash (FINDINGS 2026-11-03); not a function start
+0x14195849c	DEADBEEF fatal seen when Fox/Scripts/Gr/init.lua fails to load (wrong working dir); containing function not read
+0x141315df0	called at 0x141300b42; reaches EventDriver by tail jump (probable), not read
+0x1414cb73d	GetOrBlank boot caller return address; caller not read
+0x1414f80ab	GetOrBlank boot caller return address; caller not read
+0x141300b42	call site to 0x141315df0; cited via its return address 0x141300b47
+0x14149f4f0	returns table[obj+0xf0] from 0x1434fc9c0; EventDriver treats result 7 as match-any; role not read
+0x141314350	called by EventDriver with the league2 list before BuildSeason; decompiled, role not read
+0x1404febab	call site of Match_Team_SetDirection inside 0x1404fe9c0 (FINDINGS 2026-11-03 team direction)
+0x1404167b3	site: copies team+0x254 inside BallPlayer_StructureCopy
+0x1415d9831	site: copies +0x254 in a struct-array shift (0x1415d94e0)
+0x141a33d96	site: constructor writes +0x254 = 1 (0x141a33a20); class not identified
+0x14215d35e	site: loads +0x254 from a serialised record (0x14215cf10), likely replay stream
+0x143bd2f70	DATA ref to Competition_SeasonIncludeTable_CopyAll in a function list; list not identified
+0x141267040	process::ModeDataCreationThread vtable slot 2 (RTTI map); calls the regulation rebuild; body not read
+0x1414f1d38	site: count write inside Competition_RegulationLoader_BuildTable
+0x141264c22	return site of the push in the ML regulation build loop; containing function bounds not recovered by Ghidra
+0x1412670f3	return site in 0x141267040 of the call into the ML regulation build loop
+0x1436fed48	global pointer to the ML regulation rebuild source object; written at ML creation (GW probe)
+0x1414f6cb3	return site in the regulation loader caller 0x1414f6c60 (CW probe stack)
+0x1413f3a60	group-replica league builder branch of BuildLeague; not read yet
+0x1413f3c30	group-replica league builder branch of BuildLeague; not read yet
+0x1413f40f0	group-replica league builder branch of BuildLeague; not read yet
+0x1413f42c0	group-replica league builder branch of BuildLeague; not read yet
+0x1413f38c0	return site in BuildLeague after the RoundTable call (probe ba1)
+0x1415120d0	day-step helper (FootballLife: computes how far the day advances); probe hook only, not read
+0x1412627df	return address in Competition_MLSetup_SwapUserClubDivision after the SetTeamAt call (probe6 stack)
+0x1414ca065	the store instruction in Competition_Regulation_SetTeamAt (probe6 write)
+0x141519780	per-team value getter called with kind 6 by the sort; not read
+0x1412615b4	pointer store instruction (probe8 breakpoint) in the ML setup object factory 0x141261540
+0x14126441b	the +0x78 store in MLSetup_InitModeKind (probe8 write)
+0x14126266d	move-down path start in Competition_MLSetup_SwapUserClubDivision (probe9 breakpoint)
+0x14126297a	lineup-flag-set path in Competition_MLSetup_SwapUserClubDivision (probe9 breakpoint)
+0x141262660	cmp byte [edit+0x17893f4] in Competition_MLSetup_SwapUserClubDivision
+0x144758530	relocated ordinary function outside the catalogued starts (thunk target); role: collects list-0x4D clubs into setup+0x128, see FINDINGS 2026-11-04
+0x1414bcce0	read only as the index source called by 0x14126B270; body not read
+0x141366b47	return address inside Competition_Season_OrderUserLeague (the rival-position draw call), not a function
+0x14136670b	instruction after the Team_GetRelation call inside Competition_Season_OrderUserLeague (probe 17 breakpoint site), not a function
+0x14136689c	instruction after the IsRivalEligible call inside Competition_Season_OrderUserLeague (probe 17 breakpoint site), not a function
+0x144adf700	body of Competition_Season_SortRelatedByValue (thunk 0x14152D840), relocated region outside the catalogued starts
+0x1414ed350	std::sort-style introsort over the Derby record pointers in Pesdb_LoadDerbies; comparator not read (no duplicate pairs, so order does not affect lookups)
+0x1412723d0	caller of Random_Xorshift128_Discard in the ML setup area; body not read
+0x1413598c0	cup-step shuffle caller (step 2/3); not read, made no call in probe 18
+0x141358230	step 0/1 routine for season year 2020, regulations 0x69 and 0x6B; read only at the top; calls Competition_Season_DrawRegulation69Pool
+0x141559910	DrawPots sort path for regulation 0x30; not read
+0x141529620	DrawPots regulation 0x30 copy path; not read
+0x14155cd30	DrawByRegulation case 3/5 drawer; not read
+0x14155ce60	DrawByRegulation case 4/6 drawer; not read
+0x14155cf60	DrawByRegulation case 9/0x4D drawer; not read
+0x14155d040	DrawByRegulation case 10/0x4E drawer; not read
+0x14155c250	DrawByRegulation case 0xF drawer (game kinds 8-10); not read
+0x14155efd0	DrawByRegulation case 0xF drawer (other kinds); not read
+0x14159e630	knockout writer, not named yet
+0x14155ce20	group drawer join point (probe 27 breakpoint), instruction site
+0x14155cf18	knockout drawer join point (probe 27 breakpoint), instruction site
+0x140f179e7	second or [reg+0x148],0x10000 site (in 0x140F178D0), not read
+0x1415988b0	other-half permission check used by 0x141599430, not named
+0x14158e220	association bucketing helper of 0x14158E610, not named
+0x1414cdbe0	regulation country index to country code table (25 pairs), not named
+0x14475d910	inlined std::shuffle copy (outside the main text), not named
+0x14155d040	reg 10 drawer, not read
+0x141509c00	relocated stub (jmp 0x144ACACE0); returns the key for 0x141519300 from a regulation id; not read, inferred to be the competition id
+0x1413344ff	end of the probe 31 match-sim address range (an instruction inside MatchSim_PostMatch), not a function
+0x141331470	bench sort comparator passed by address to 0x14155FA30 in MatchSim_BuildSquads; not a catalogued function start, not read
+0x14132f50a	draw site inside ML_Condition_UpdateTeam (r2 Below(100)); a call-return address, not an item to name
+0x141332d6c	draw site inside MatchSim_Penalties (winner Below(1)); a call-return address
+0x141332d8a	draw site inside MatchSim_Penalties (goals Below(5)); a call-return address
+0x14153ee75	draw site inside ML_UserClub_ConditionBoost (Below(0x7FFFFFFF)); a call-return address
+0x140f28759	rollover draw site seen in probe 40 (1025 draws); function not read
+0x141508866	call-return address of the Below(99) draw inside MatchSim_PostMatchDraw (0x1415086BD); site only
+0x14475d985	draw site in relocated (.impdata) code, Next draws after the user-match weather roll and after ScoutComponent_Step; not read
+0x144aeb2f5	draw site in relocated (.impdata) code at the end of the user-match preparation; not read
+0x144b2ddc0	relocated (.impdata) helper used by ML_UserMatch_Prepare for a per-player threshold; not read
+0x140efda70	caller of Finance_AddTransferBudget, candidate for the monthly transfer-budget rise; not read (2026-11-08)
+0x1401f987d	end (ret) of Competition_KickoffConfig_StaticInit, cited as its extent
+0x141354020	thunk into relocated protected code (0x1447E9090); treated as a black box, not read or used
+0x1447e9090	relocated protected code (target of thunk 0x141354020); decompiled and read 2026-11-22, never emulated or run: true when step +0x32 is set, the regulation has a runtime object or its +0x304 bit 8 is set
+0x1447e9530	relocated code behind thunk 0x1413623F0; not read yet
+0x141269400	Competition_MLSetup_Run step after MLSetup_LoadLoans; call list only (0x1414CAFF0, 0x1414C98..), role not determined (2026-11-20)
+0x141269ef0	Competition_MLSetup_Run step before MLSetup_LoadLoans; reads +0x17893F4 (start type); role not determined (2026-11-20)
+0x14126ff30	Competition_MLSetup_Run late step on +0x1787A9C; role not determined (2026-11-20)
+0x141e50000	range bound only: start of the code range json_schema.py scans for the match-constant readers, not a function
+0x141ea0000	range bound only: end of the code range json_schema.py scans for the match-constant readers, not a function
+0x1414cb030	the entry loader's competition-to-key call, not read (K5a shortcut: the kick-off table stands in)
+0x144acace0	relocated protected code (thunk target); decompiled and read 2026-11-22, never emulated or run: Competition_Regulation_EntryKey of the regulation, 7 when 0x7B or more
+0x144b39840	relocated protected code (thunk target); decompiled and read 2026-11-22, never emulated or run: true when 0x144B395D0 returns non-zero (not read); selects ICC_SelectEntrants over DrawRegulation69Pool
+0x140222210	instruction site in a static initializer: or dword [Date_Invalid], 0xFFFF (with mov word [+2], 0 at 0x14022221A)
+0x1415139b0	match-to-competition-key call used by Lineup_PlayerAvailable and MatchSim_PlayerUnavailable, not read
+0x14156a730	picks the other side of regulation 108 in another game mode (called by ML_UserMatch_Prepare when that side is not team 5129; clears and refills its squad); not read
+0x141563f20	role-byte clear site (+0x248.. to 0xFF) found by the 2026-11-26 operand scan; function not read
+0x141550480	role-byte clear site (+0x248.. to 0xFF) found by the 2026-11-26 operand scan; function not read
+0x141386982	instruction in an unnamed slot-remap function copying role and captain bytes (2026-11-26 operand scan); not read
+0x1412e5eb0	caller of PlayerRecord_Unpack (sets +0x140 bits 27-29 from the team kind); not read further (2026-11-26)
+0x1413e3f50	caller of PlayerDev_RecomputeNoTeam (0x141328070); not read (2026-11-26)
+0x1447e3190	called at the end of Finance_ClearClubBlock; in the relocated region, not read (2026-11-27)
+0x14158a810	called by Player_Discipline_AddCompetitions after adding an entry; not read (the +0xF0 discipline state has no World field)
+0x140ec2510	per-record destructor called by OwnerObjective_Records_AtExitDestroy (0x14251C7D0); not a catalogued start, not read (S1b, 2026-11-28)
+0x140ebf830	OwnerTask Judge family slot 0 (destructor), shared; not read (S1b 2026-11-28)
+0x140ebf500	OwnerTask Request family slot 0 (destructor), shared; not read (S1b 2026-11-28)
+0x140ed6540	first of the owner-condition helper set (0x140ED6540-0x140ED7CA0); not read (S1b 2026-11-28)
+0x140ed7ca0	last of the owner-condition helper set; not read (S1b 2026-11-28)
+0x140ebe370	owner-condition helper called 107 times by the condition functions; not read (S1b 2026-11-28)
+0x140ed63d0	library introsort (std::sort shape) used by OwnerObjective_Cond_GetOwnerRatingRank; the order is its caller's comparator (unread) (S1b 2026-11-28)
+0x1414ccbd0	Competition_KickoffConfig_Get row +0x34 getter (the relegation count, see Competition_Standings_IsTeamInRelegationZone); trivial, unnamed (S1b 2026-11-28)
+0x14126bd40	MLCreation_PostSetupJob callee on the coach component's +0x2E8 records: a per-record destructor call over 0x17C strides, then the vector emptied (read 2026-11-28); no player moves
+0x141311980	MLCreation_PostSetupJob callee: builds a string and posts message 0x1030006 (read 2026-11-28); UI-side, not named
+0x141576950	calendar test (read 2026-11-28): does the day row of a date hold an event id with that date; name pending the event-id meanings
+0x14151e340	ComAgent_DailyWork gate callee FUN_14151E340(today); unread (2026-11-28)
+0x140edf8c4	return site in the message-bus dispatch frames (FINDINGS line on senders; probe 62d stacks); unread
+0x1414a0418	return site in the message-bus dispatch frames (FINDINGS line on senders; probe 62d stacks); unread
+0x1415905f0	Competition_Team_AtPosition's incomplete-cup branch (needs the runtime result record, absent at creation); read in part by the porter (2026-11-28)
+0x144adc450	relocated ordinary body (not a catalogued start); named at its stub 0x14151C240 (MatchTie_ExtraTimeAwayGoals), read and emulated 2026-11-29
+0x144af18e0	relocated ordinary body (not a catalogued start); named at its thunk 0x141559DE0 (Competition_ClubWorldCup_AppendEntrant), read 2026-11-29
+0x1414bb790	instruction where spec_transfersteps hits the instruction limit (2026-11-29 re-check); a spin-loop site, role not read
+0x14158a9b0	called by TransferManager_OnContractExpired and _OnPlayerLeaves with the move's clubs; probably a history record; not read
+0x141571c60	called by TransferManager_OnContractExpired and _OnPlayerLeaves; scans 80 entries of 0x15FC bytes at +0x1719B94; role not read
+0x140e98c40	singleton whose +0x84 player ref is reset when it names the released player (UI selection, guess); not read further
+0x141579b90	jmp thunk to 0x14158b6f0, the standings table of a regulation (count +0x3C0, stride 0x14) as used by GetLeaderOrWinnerTeam; target body unread
+0x140421f40	shared 'return 0' body used as PlayerContract's kind getter (main vtable slot 10); too generic to name
+0x140a4c0f0	shared 'return 1' body (IDA FLIRT-like name charNode::raw_length_5) used as TeamContract's kind getter (main vtable slot 10); too generic to name
+0x140f41750	TeamContract main vtable slot 11 (116 lines, the CopyFrom shape by position); not read
+0x140efab50	ML-cluster writer of contract status 7 (+0xB0 header copy) after a broadcast; only that store read (453 lines), role not read
+0x140f9e330	constructor of the Agent entity's third component (Agent_Ctor +168; session 138 row 27); unread

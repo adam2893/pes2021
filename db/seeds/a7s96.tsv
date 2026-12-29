@@ -1,0 +1,7 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-07 session 96: A7 user-club tracker reads, IDA native.i64 copy; private-reference/t7/a7/ida/win, notes.md "Session 96 reads")
+0x140f77e10	PlayerContract_Construct	confirmed	no	sub_140F20FC0(this, "PlayerContract"), vtable mode::offline::PlayerContract (RTTI), init at this+25 qwords (sub_140F77D80), ComAgentComponent_RegisterDayHook; 248-byte object allocated by the tracker's entry creators (decompile)
+0x140f41420	TeamContract_Construct	confirmed	no	sub_140F20FC0(this, "TeamContract"), vtable mode::offline::TeamContract (RTTI), init at this+25 qwords (sub_140F413B0), ComAgentComponent_RegisterDayHook (decompile)
+0x140f41b40	TeamContract_IncludesPlayer	probable	no	(contract, ref): scans the 8-byte refs between payload +0x18 and +0x20 (payload = qword +0xD8, else +0xE0, else +0xD0); true when the ref is found (decompile); HasPlayerWithStatus's kind-1 test
+0x140f0c610	UserClub_Tracker_FindSlot2	probable	no	(tracker, ref): the 40-slot scan of UserClub_Tracker_FindSlot (object +0xB0, stride 0x10), returns the slot or 0; AddSlot's guard; twin not compared byte for byte (decompile)
+0x140f0f340	UserClub_Tracker_EntryVector_PushBack	probable	no	vector {begin,end,cap} push_back of an 8-byte refcounted handle (copy sub_140EDF3C0, grow sub_140F0E380); called on the tracker object +0x68 before AddSlot (decompile)
+0x140f0f3f0	UserClub_Tracker_EntryVector_PushBack2	probable	no	body identical to 0x140F0F340 (decompile)

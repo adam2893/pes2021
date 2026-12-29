@@ -1,0 +1,2 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-20 session 140: row 26 and B8 reads, IDA s134.i64 copy; FINDINGS "Session 140")
+0x140fa6830	UserCoachAgent_TargetDate	probable	no	UserCoachAgentComponent vtable 0x1427FB8A0 slot 17 (ML counterpart of UserPlayerAgent_TargetDeadline): (this unused, out {team, date}, team handle) -> {team, max(Date_Today + 10 days, Calendar_NextWindowStart - 45 days)}; invalid team -> sub_140FA67C0(out); writes no EditData (IDA decompile, session 140)

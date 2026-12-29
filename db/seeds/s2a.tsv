@@ -1,0 +1,5 @@
+# pc_addr	name	confidence	reviewed	evidence (2026-12-26 session 149, S2 package A: what the running program keeps when a career is loaded; assembly and direct callers, private-reference/s2a/notes.md)
+0x1404040d0	App_InitStep	guess	no	state machine over a jump table: one step of the program's initialisation per call, among them Subsystem_InitSingletons (through 0x140403860) and MLDay_AdvanceObject_Create; the counterpart is App_ShutdownSubsystems (assembly; the caller was not read)
+0x140403fe0	App_ShutdownSubsystems	guess	no	straight list of calls that take down what App_InitStep set up, among them 0x140E36D50 with Random_GlobalAlt_Destroy; only caller 0x140404530, state 2 of a task (assembly)
+0x140e98bc0	MLDay_AdvanceObject_Create	probable	no	allocates 0x20248 bytes, runs MLDay_AdvanceObject_Ctor, stores the pointer that MLDay_AdvanceObject_Get returns; only direct caller App_InitStep (assembly)
+0x140e987d0	MLDay_AdvanceObject_Ctor	probable	no	constructor of that object; near its end it jumps through 0x141587170 to Random_Xorshift128_Init, the only path to it (assembly, direct callers)

@@ -1,0 +1,5 @@
+# pc_addr	kind	name	confidence	reviewed	evidence (2026-12-04: S1d N3 sites)
+0x1412697a0	site	Competition_MLSetup_BuildRankings@StoreStatusDate	probable	no	the setup writer of EditData +0x1789474 (byte scan of .trace displacements, 2026-12-04)
+0x1412f9075	site	MLScene_MatchDayPrep_StoreStatusDate@StopFlagTest	confirmed	no	cmp byte [+0x178950D], 0: the stop purge and the +0x1789474 stamp run only when set
+0x1412f90a0	site	MLScene_MatchDayPrep_StoreStatusDate@StoreStatusDate	confirmed	no	mov [+0x1789474], eax: today, after the stop purge 0x1412F8780
+0x1413060c6	site	ML_DayDriver@Event19KeepPurge	probable	no	call of Manager_Messages_KeepOnly with the event-0x19 keep list (r13d unread)

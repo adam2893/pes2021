@@ -1,0 +1,1 @@
+0x140cc34b0	UI_EndNegotiations	probable	no	"End negotiations" UI action: UserClubTracker_CloseSlot(tracker, list, index, 0) between ComAgentComponent_BroadcastSlot8 / BroadcastSlot18 of the sale object (decompile, session 133)

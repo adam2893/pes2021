@@ -1,0 +1,3 @@
+# addr	reason   (FINDINGS addresses that deliberately get no name)
+0x141331970	callee of the user quick-sim path 0x141331D60, scanned only (no Below call, no +0x148 write); role not read
+0x141331640	callee of the user quick-sim path 0x141331D60, scanned only (no Below call, no +0x148 write); role not read

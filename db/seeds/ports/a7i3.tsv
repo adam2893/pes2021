@@ -1,0 +1,5 @@
+# pc_addr	port_status	fidelity	file	note (session 124, A7 I3: the CPU agent's list 4 and the contract release; docs/a7-path-i3-criteria-2026-12-13.md)
+0x140f93210	reimplemented	behavioural	src/game/ml/user_tracker.cpp	ComAgent_OnContractUnregistered: release_contract's listener (purge, status 6, group collection, TeamContract owner guard, purge or close today); synchronous dispatch probable (probe 103 V5); the sale-object test taken as live
+0x140f960e0	reimplemented	exact	src/game/ml/user_tracker.cpp	ComAgent_PurgeContract: agent_purge over agent_lists 0..3 and agent_posted (live round holding the contract id)
+0x140f0f6d0	reimplemented	exact	src/game/ml/user_tracker.cpp	NegotiationVec_PushBack: agent_post (list 4 push of ComAgent_PostDealMessage)
+0x140f918a0	reimplemented	exact	src/game/ml/user_tracker.cpp	ComAgent_PostSlotClosedToday: on_slot_closed with an invalid (today) date

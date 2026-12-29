@@ -126,12 +126,15 @@ struct Player {
   void read_mails() {
     const size_t mails = career().world.mailbox.size();
     if (!mails) return;
-    press({Key::messages});
+    const bool by_entry = letters % 2;   // by the button, or by "Messages" under "Manager's Office"
+    if (by_entry) press({Key::right, Key::right, Key::right, Key::take, Key::take});
+    else press({Key::messages});
     if (app.depth() != kCareer + 1) throw std::runtime_error("the mailbox was not opened");
     typed << "news 1\n";
     if (mails > 1) { press({Key::down}); typed << "news 2\n"; }
     press({Key::back});
     if (app.depth() != kCareer) throw std::runtime_error("the mailbox was not left");
+    if (by_entry) press({Key::back, Key::left, Key::left, Key::left});
     check();
     ++letters;
   }

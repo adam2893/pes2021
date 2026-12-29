@@ -215,6 +215,14 @@ bool CareerMenuView::back(uint32_t now) {
   return true;
 }
 
+std::vector<ui::ButtonHint> CareerMenuView::hints() const {
+  std::vector<ui::ButtonHint> out{{ui::kConfirmButton, text(0x6C0023)}, {ui::kReturnButton, text(0x6C0029)}};
+  if (menu_.entry()) return out;
+  out.insert(out.begin(), {ui::kHelpButton, text(0x6C0030)});
+  out.push_back({ui::kYButton, text(0x330088)});
+  return out;
+}
+
 ui::DrawList CareerMenuView::draw(uint32_t now, ui::SceneReport* report, bool covered) const {
   ui::DrawList out = info_.draw(now, report);
   const auto add = [&](ui::DrawList d) { out.insert(out.end(), std::make_move_iterator(d.begin()), std::make_move_iterator(d.end())); };

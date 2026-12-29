@@ -5,6 +5,8 @@
 //     below (what lies under the main menu; --frame counts from the press of the button), career (the main menu of a career, before the
 //     first match), career_list (the same with the first tab's list open),
 //     career_question (the question that "Skip Match" asks)
+//   ui_screen walk <saves folder> <keys> [same options]: the menu program itself, operated by keys (up, down, left, right, take, back, separated by commas,
+//     one a second from the second one on); the picture is of --frame pictures after the last key
 //   ui_screen movie <package path[,path...]> <movie> [same options] [--play path=label ...]
 //     --tree: the parts of the layout with their classes, settings and labels (length: label@frame)
 // $PES_DATA = the game's Data folder. The .jsonl has one draw per line in the form of the captures' files, for
@@ -21,6 +23,7 @@
 #include <string>
 #include <vector>
 
+#include "menu_app.h"
 #include "screens/career_menu_view.h"
 #include "screens/dialog_view.h"
 #include "screens/main_menu_view.h"
@@ -51,23 +54,8 @@ constexpr uint32_t kAtRest = 1000;   // a frame at which every movement in has e
 constexpr uint32_t kAnderlecht = 174, kGent = 1196, kCharleroi = 2010, kLeague = 111, kCup = 112, kCupClub = 5193;   // clubs, and the emblem numbers of the competitions
 constexpr uint32_t kTopGlow = 6 + 12 * 84, kSubGlow = 12 * 90;
 
-// The moving background of most menus, and its picture packages.
-void background(Library& lib, Layers& out) {
-  lib.open("common/menu/system/systemBgAnime.bin");
-  lib.open("common/menu/system/systemBgAnime_0_tex.bin");
-  Scene s(lib, "systemBgAnime");
-  s.part("main").label = "bg_wait";
-  out.push_back({std::move(s), 0});
-}
-
-// The game's name at the top left (cmnHeader): shown by itself, without a club's badge.
-void header(Library& lib, Layers& out) {
-  Scene s(lib, "cmnHeader");
-  out.push_back({std::move(s), kAtRest});
-}
-
 void lineup(Library& lib, Layers& out, uint32_t frame) {
-  background(lib, out);
+  out.push_back({moving_background(lib), 0});
   lib.open("common/menu/general/modeStartType.bin");
   Scene s(lib, "modeStartType");
   s.part("main/window/headline/title").text = text_of(lib, 1704253);   // the layout's own m_mainTextID
@@ -83,7 +71,7 @@ void lineup(Library& lib, Layers& out, uint32_t frame) {
   choice_plates(s, "main/window/page", 2, 2);
   focus_choice(s, "main/window/page/choice_0", {"item", "descriptionMultiline0/description_0"});
   out.push_back({std::move(s), frame});
-  header(lib, out);
+  out.push_back({header(lib), kAtRest});
   Scene foot(lib, "cmnFooter");
   footer_hints(foot, lib, {{kConfirmButton, text_of(lib, 0x6C0023)}, {kReturnButton, text_of(lib, 0x6C0029)}});
   out.push_back({std::move(foot), kAtRest});
@@ -110,7 +98,7 @@ DrawList main_menu(Library& lib, const std::string& which, uint32_t glow, SceneR
 }
 
 // The career's main menu with what stood on it when the original was captured (22 August 2020 of a career with Anderlecht).
-void career_menu(Library& lib, Layers& out, uint32_t frame, const std::string& which, DrawList& made, SceneReport& report) {
+void career_menu(Library& lib, uint32_t frame, const std::string& which, DrawList& made, SceneReport& report) {
   using pes::menu::CareerMenu;
   const bool question = which == "career_question", list = which == "career_list" || question;
   pes::menu::CareerDay day;
@@ -132,9 +120,7 @@ void career_menu(Library& lib, Layers& out, uint32_t frame, const std::string& w
                {kLeague, kCharleroi, kAnderlecht, "18:00", "Rose Park Stadium", "8/29/2020", {}, false},
                {kCup, kCupClub, kAnderlecht, "19:00", "Village Road", "9/9/2020", {}, false},
                {kCup, kAnderlecht, kCupClub, "20:00", "Rose Park Stadium", "9/12/2020", {}, false}};
-  background(lib, out);
-  for (const Layer& l : out) { DrawList d = l.scene.draw(l.frame, &report); made.insert(made.end(), d.begin(), d.end()); }
-  out.clear();
+  made = moving_background(lib).draw(0, &report);
   pes::screens::CareerMenuView view(lib, menu, c, 0);
   if (list) { view.confirm(0); for (int i = 0; i < 3; ++i) view.move({Direction::down, true}, question ? 0 : 72); }   // when the focus moved there, from the phase of its glow in the captures
   DrawList d = view.draw(kSubGlow + frame, &report, question);
@@ -143,11 +129,23 @@ void career_menu(Library& lib, Layers& out, uint32_t frame, const std::string& w
     d = pes::screens::DialogView(lib, {"", text_of(lib, 0x11101B3), {{text_of(lib, 0x6C0029)}, {text_of(lib, 0x1900FC)}}}, 88).draw(kSubGlow + frame, &report);
     made.insert(made.end(), d.begin(), d.end());
   }
-  Scene foot(lib, "cmnFooter");
-  if (list) footer_hints(foot, lib, {{kConfirmButton, text_of(lib, 0x6C0023)}, {kReturnButton, text_of(lib, 0x6C0029)}});
-  else footer_hints(foot, lib, {{kHelpButton, text_of(lib, 0x6C0030)}, {kConfirmButton, text_of(lib, 0x6C0023)}, {kReturnButton, text_of(lib, 0x6C0029)}, {kYButton, text_of(lib, 0x330088)}});
-  d = foot.draw(kAtRest, &report);
+  d = footer(lib, view.hints(), &report);
   made.insert(made.end(), d.begin(), d.end());
+}
+
+DrawList walk(const char* data, const std::string& saves, const std::string& keys, uint32_t frame) {
+  pes::platform::MenuApp app({data, saves, "use", {}, 1});
+  uint32_t now = 60;
+  std::stringstream all(keys);
+  for (std::string k; std::getline(all, k, ','); now += 60) {
+    pes::platform::MenuInput in;
+    if (k == "take") in.confirm = true;
+    else if (k == "back") in.back = true;
+    else in.step = Step{k == "up" ? Direction::up : k == "down" ? Direction::down : k == "left" ? Direction::left : k == "right" ? Direction::right : throw std::runtime_error("no such key: " + k), true};
+    if (!app.act(in, now)) throw std::runtime_error("the program has ended at: " + k);
+  }
+  std::printf("%s\n", app.title().c_str());
+  return app.draw(now - 60 + frame);
 }
 
 void write_png(const std::string& path, const Canvas& c) {
@@ -240,7 +238,7 @@ int main(int argc, char** argv) {
     float scale = 1;   // of the picture; the captured window is 2/3 of 1920 x 1080
     bool boxes = false, tree = false;
     std::vector<std::pair<std::string, std::string>> texts, plays;
-    size_t i = 1 + (a[0] == "movie" ? 2 : 0);
+    size_t i = 1 + (a[0] == "movie" || a[0] == "walk" ? 2 : 0);
     const auto next = [&] { if (++i >= a.size()) throw std::runtime_error("missing value"); return a[i]; };
     const auto pair = [&] { const std::string v = next(); const size_t e = v.find('='); if (e == std::string::npos) throw std::runtime_error("path=value expected"); return std::pair(v.substr(0, e), v.substr(e + 1)); };
     for (; i < a.size(); ++i) {
@@ -265,7 +263,8 @@ int main(int argc, char** argv) {
       layers.push_back({Scene(lib, a.at(2)), frame}); }
     else if (a[0] == "lineup") lineup(lib, layers, frame);
     else if (a[0] == "main" || a[0] == "ml" || a[0] == "kickoff" || a[0] == "below") made = main_menu(lib, a[0], frame, report);
-    else if (a[0].rfind("career", 0) == 0) career_menu(lib, layers, frame, a[0], made.emplace(), report);
+    else if (a[0].rfind("career", 0) == 0) career_menu(lib, frame, a[0], made.emplace(), report);
+    else if (a[0] == "walk") made = walk(data, a.at(1), a.at(2), frame);
     else throw std::runtime_error("unknown screen " + a[0]);
     if (made && !(texts.empty() && plays.empty() && !boxes)) throw std::runtime_error("this screen takes no --set, --play or --boxes");
     for (const auto& [p, t] : texts) layers.back().scene.part(p).text = t;

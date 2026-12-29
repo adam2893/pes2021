@@ -21,7 +21,7 @@ constexpr float kPlateShare = 285.0f / (285 + 2 * 3);
 }  // namespace
 
 DialogView::DialogView(ui::Library& lib, Question question, uint32_t now)
-    : q_(std::move(question)), side_by_side_(q_.title.empty() && !q_.answers.empty() && q_.answers.size() <= 2), scene_(lib, "cmnDialog") {
+    : lib_(lib), q_(std::move(question)), side_by_side_(q_.title.empty() && !q_.answers.empty() && q_.answers.size() <= 2), scene_(lib, "cmnDialog") {
   const auto put = [&](const std::string& p, const std::string& t) { scene_.part(p).text = t; };
   const auto play = [&](const std::string& p, const std::string& label) { scene_.part(p).label = label; };
   const auto boxes = scene_.boxes(0);
@@ -106,6 +106,11 @@ bool DialogView::move(ui::Step step, uint32_t now) {
   q_.focus = which[*to];
   show_focus(now);
   return true;
+}
+
+std::vector<ui::ButtonHint> DialogView::hints() const {
+  const auto text = [&](uint32_t n) { return std::string(lib_.text(n).value_or("")); };
+  return {{ui::kConfirmButton, text(0x6C0023)}, {ui::kReturnButton, text(0x6C0029)}};
 }
 
 ui::DrawList DialogView::draw(uint32_t now, ui::SceneReport* report) const {

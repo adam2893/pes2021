@@ -16,6 +16,13 @@ constexpr uint32_t kHelpButton = 0x670003, kConfirmButton = 0x670012, kReturnBut
 // Throws std::runtime_error for a button text whose picture is not known.
 void footer_hints(Scene& footer, Library& lib, const std::vector<ButtonHint>& hints);
 
+// The hints as a scene of their own at the foot of the screen, at rest.
+DrawList footer(Library& lib, const std::vector<ButtonHint>& hints, SceneReport* report = nullptr);
+
+// What the original puts behind most of its menus: the moving coloured background, and the game's name at the top left.
+Scene moving_background(Library& lib);
+Scene header(Library& lib);
+
 // Neighbouring choices of a page have two slightly different plates, like a chess board.
 void choice_plates(Scene& s, const std::string& page, int count, int columns);
 

@@ -9,6 +9,7 @@
 
 #include "ui/focus.h"
 #include "ui/scene.h"
+#include "ui/shared_parts.h"
 
 namespace pes::screens {
 
@@ -26,12 +27,14 @@ class DialogView {
 
   bool move(ui::Step step, uint32_t now);   // whether the focus went to another answer
   size_t focus() const { return q_.focus; }
+  std::vector<ui::ButtonHint> hints() const;
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const;
 
  private:
   std::string answer(size_t i) const;       // the layout's name of its place
   void show_focus(uint32_t now);
 
+  ui::Library& lib_;
   Question q_;
   bool side_by_side_;
   ui::Scene scene_;

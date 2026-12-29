@@ -53,6 +53,22 @@ void footer_hints(Scene& s, Library& lib, const std::vector<ButtonHint>& hints) 
   }
 }
 
+DrawList footer(Library& lib, const std::vector<ButtonHint>& hints, SceneReport* report) {
+  constexpr uint32_t kAtRest = 1000;   // a frame at which every movement in has ended
+  Scene s(lib, "cmnFooter");
+  footer_hints(s, lib, hints);
+  return s.draw(kAtRest, report);
+}
+
+Scene moving_background(Library& lib) {
+  for (const char* p : {"", "_0_tex"}) lib.open("common/menu/system/systemBgAnime" + std::string(p) + ".bin");
+  Scene s(lib, "systemBgAnime");
+  s.part("main").label = "bg_wait";
+  return s;
+}
+
+Scene header(Library& lib) { return Scene(lib, "cmnHeader"); }   // shown by itself, without a club's badge
+
 void choice_plates(Scene& s, const std::string& page, int count, int columns) {
   for (int i = 0; i < count; ++i)
     for (int k = 0; k < 9; ++k)

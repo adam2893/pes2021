@@ -19,11 +19,14 @@ if(PES_WINDOW AND TARGET SDL3::SDL3)   # the menus' window by itself, for the pr
   target_link_libraries(menu_drawing PUBLIC pes_platform SDL3::SDL3)
 endif()
 
+# The menus with the career behind them, without a window.
+add_library(menu_program STATIC src/platform/career_pages.cpp src/platform/career_screens.cpp src/platform/career_session.cpp src/platform/menu_app.cpp src/platform/menu_pages.cpp)
+target_include_directories(menu_program PUBLIC src/platform)
+target_link_libraries(menu_program PUBLIC pes_platform pes_screens)
+
 add_executable(pes_host MACOSX_BUNDLE
   src/platform/main.cpp
   src/platform/career_cli.cpp
-  src/platform/career_screens.cpp
-  src/platform/career_session.cpp
   src/platform/construct_cli.cpp
   src/platform/group_cli.cpp
   src/platform/match_cli.cpp
@@ -33,7 +36,7 @@ add_executable(pes_host MACOSX_BUNDLE
   src/platform/practice.cpp
   src/platform/season_cli.cpp
   src/platform/session_log.cpp)
-target_link_libraries(pes_host PRIVATE pes_screens line_input)
+target_link_libraries(pes_host PRIVATE menu_program line_input)
 if(PES_WINDOW AND TARGET SDL3::SDL3)
   target_sources(pes_host PRIVATE src/platform/sdl/window.cpp src/platform/sdl/practice_view.cpp)
   target_compile_definitions(pes_host PRIVATE PES_WINDOW)

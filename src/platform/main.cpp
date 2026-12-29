@@ -52,12 +52,17 @@ int main(int argc, char** argv) {
         practice = practice || std::strcmp(argv[i], "--practice") == 0;
         menu = menu || std::strcmp(argv[i], "--menu") == 0;
     }
-    if (menu) {  // the original's main menu in a window: --data <dir> --menu [--language <folder>]; for checks --frames <n> and --snapshot <bmp>
+    if (menu) {  // the original's main menu in a window: --data <dir> --menu [--saves <dir>] [--language <folder>]; for checks --frames <n> and --snapshot <bmp>
         if (!data_dir) {
             std::fprintf(stderr, "--menu needs --data <dir>, the Data folder of the installed game\n");
             return 2;
         }
-        return pes::platform::run_menu({data_dir, language ? language : "eng", max_frames, snap_path ? snap_path : ""});
+        const std::string own = saves ? saves : pes::platform::own_folder("career");
+        if (own.empty()) {
+            std::fprintf(stderr, "no folder for the saves; name one with --saves <dir>\n");
+            return 1;
+        }
+        return pes::platform::run_menu({data_dir, own, language ? language : "eng", max_frames, snap_path ? snap_path : ""});
     }
     if (career) {  // a career in the terminal (docs/career-program.md): no window
         if (!data_dir) {

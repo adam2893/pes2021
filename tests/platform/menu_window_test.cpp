@@ -31,7 +31,7 @@ int main() {
         wait(down ? 60 : 240);
       }
   });
-  const int code = pes::platform::run_menu({data, "use", 3600, ""});
+  const int code = pes::platform::run_menu({data, "menu_window_saves", "use", 3600, ""});
   over = true;
   user.join();
   return code;

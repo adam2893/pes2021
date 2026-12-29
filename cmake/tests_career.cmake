@@ -14,7 +14,7 @@ pes_test(main_menu_view_golden tests/game/main_menu_view_golden_test.cpp LIBS pe
 if(TARGET menu_drawing)   # with SDL3
   pes_test(menu_input tests/platform/menu_input_test.cpp LIBS menu_drawing)
   add_executable(menu_window_test tests/platform/menu_window_test.cpp src/platform/menu_cli.cpp)
-  target_link_libraries(menu_window_test PRIVATE menu_drawing pes_screens)
+  target_link_libraries(menu_window_test PRIVATE menu_drawing menu_program)
   pes_command_test(menu_window DATA TIMEOUT 120 COMMAND sh -c "[ -n \"$PES_DATA\" ] || exit 77; \"$0\" > menu_window.txt || exit $?; cat menu_window.txt; grep -q 'is not available in this program yet' menu_window.txt && ! grep -q '^3600 pictures' menu_window.txt" $<TARGET_FILE:menu_window_test>)
   pes_test(menu_renderer tests/platform/menu_renderer_test.cpp LIBS menu_drawing pes_screens DATA TIMEOUT 600)
 endif()

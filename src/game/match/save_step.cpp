@@ -299,7 +299,7 @@ FirstStep Step::run() {
   r.least = rounded(0.03f);
   if (manner_ != 5) {
     r.least = least_frames(r);
-    r.frames = std::min(std::max(available_, r.least), r.whole);
+    r.frames = std::min(std::max<int32_t>(static_cast<int16_t>(available_), r.least), r.whole);  // 16 bits, as in the original
   }
   if (plain && r.frames != 0) {
     const float most = away_ ? 2.5f : 2.0f;

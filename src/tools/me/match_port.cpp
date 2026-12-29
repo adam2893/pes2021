@@ -1555,6 +1555,45 @@ void next_save_situation(Packed& in, KeeperCall& call) {
   call.ball.velocity = in.next<Vec3>(), s.touch_place = in.next<Vec3>();
   for (size_t i = 0; i < 80; ++i) call.ball.points[i].position = in.next<Vec3>();
 }
+void next_save_surroundings(Packed& in, SaveSituation& s) {
+  const auto number = [&] { return in.next<int32_t>(); };
+  s.now = number(), s.penalty_free = number() != 0, s.more_ways = number() != 0, s.plain = number() != 0;
+  s.ability_35 = number(), s.sure = number(), s.ability_44 = number(), s.skill = number(), s.no_steps = number() != 0, s.mirrored = number() != 0, s.leads = number() != 0;
+  s.opponent_time = number(), s.own_time = number();
+  const bool owned = number() != 0, near = number() != 0;
+  for (int32_t i = 0; i < 6; ++i) number();
+  s.far_from_ball = in.next<float>(), s.opponent_from_ball = in.next<float>();
+  const auto nearest = in.next<float>();
+  const auto owner = in.next<SeenOwner>();
+  if (near) s.nearest_opponent = nearest;
+  if (owned) s.owner = owner;
+  s.ball_to_goal = in.next<float>(), s.post = in.next<float>(), s.clip_seconds = in.next<float>(), s.recent_step = in.next<Vec3>(), s.touch_before = in.next<Vec3>();
+}
+struct SaveSearchResult {
+  SaveClass wanted;
+  int32_t until;
+  uint32_t low, high;
+  int32_t manner, second, third, code, step, frames, least, whole, mirrored, clip, touch_frame, cannot, nearest, nearest_touch;
+  float height_share, from_flight;
+  Vec3 target, from_start, turned, after_step, way;
+  float step_facing, wanted_facing, turn;
+  Vec3 off;
+  float dive_facing, ahead_kmh, aside_kmh;
+};
+void run_save_search(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(SaveSearchResult)) {
+    KeeperCall call;
+    call.constants = decode_save_constants({b[2].data, b[2].size});
+    next_save_situation(in, call), next_save_surroundings(in, call.s);
+    const bool runs_out = in.next<int32_t>() != 0, commits = in.next<int32_t>() != 0;
+    const SaveChoice c = find_save(call.s, runs_out, commits);
+    SaveSearchResult r{c.wanted, c.until, static_cast<uint32_t>(c.flags), static_cast<uint32_t>(c.flags >> 32), c.manner, c.second, c.third, c.step.code, c.step.clip, c.step.frames, c.step.least,
+                       c.step.whole, c.step.mirrored, c.clip, c.touch_frame, c.cannot, c.nearest, c.nearest_touch, c.height_share, c.from_flight, c.target, c.ball_from_start, c.ball_turned,
+                       c.ball_after_step, c.step.way, c.step.facing, c.wanted_facing, c.turn, c.off, c.dive_facing, c.ahead_kmh, c.aside_kmh};
+    Memory(b[1], true)(at, r);
+  }
+}
 struct SaveFlagsResult { uint32_t low, high; float facing, turn; };
 void run_save_flags(Blocks b) {
   Packed in(b[0]);
@@ -1930,6 +1969,7 @@ const std::map<std::string, Entry> kFunctions{
     {"save_step", {2, run_save_step}},
     {"save_flags", {3, run_save_flags}},
     {"save_rules", {3, run_save_rules}},
+    {"save_search", {3, run_save_search}},
     {"press", {4, run_press}},
     {"duel_start", {2, run_duel_start}},
     {"duel_may", {2, run_duel_may}},

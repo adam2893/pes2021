@@ -32,6 +32,7 @@ bool is_down_clip(int32_t clip);          // a movement on the ground or up from
 
 // What the search has found out about the save (save_choice.h). The numbers are the original's bits; the names say how the rules use them.
 enum class SaveFlag : int32_t {
+  high_ahead = 2,      // a high ball that he meets more than two body lengths ahead of him
   penalty = 3,         // the order of kind 72 (name probable)
   moves = 4,           // faster than 8 km/h
   special = 5,         // a hardly moving high ball early in the match, or one certain player. Meaning not established
@@ -50,6 +51,7 @@ enum class SaveFlag : int32_t {
   slanting = 20,       // the ball comes from ahead but is met between 30 and 60 degrees off his front
   at_feet = 21,        // breaks off a run to throw himself at the ball
   out_of_run = 22,     // breaks off a run for the save
+  goes_on = 23,        // the save grows out of the movement he is in, on the same side
   parries_low = 24,    // only from the ground, SaveSituation::low_parry
   from_ground = 25,    // he is still down after something else
   close = 28,          // the ball is to be taken at once
@@ -61,7 +63,8 @@ enum class SaveFlag : int32_t {
   faces_own_goal = 36,
   slow_ball = 37,      // below 40 km/h
 };
-constexpr bool has(uint64_t flags, SaveFlag f) { return flags >> static_cast<int32_t>(f) & 1; }
+constexpr uint64_t bit(SaveFlag f) { return uint64_t{1} << static_cast<int32_t>(f); }
+constexpr bool has(uint64_t flags, SaveFlag f) { return (flags & bit(f)) != 0; }
 
 struct SaveQuery {
   const anim::MotionInfo& info;

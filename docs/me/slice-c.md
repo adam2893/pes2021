@@ -244,9 +244,11 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 | where he turns to for the save, and by how much | 0x140752220, 0x140751C70 | `save_flags.cpp` | the same cases |
 | how far to the side, how high and how far ahead the ball is, in the steps of the table | 0x1407515C0, 0x140752A40, 0x140771700 and its five sisters, 0x140751000 | `save_rules.cpp` | 11,000 |
 | which side he dives to; whether he holds the ball, parries it or only touches it | 0x1407518C0 and four sisters; 0x140750B50, 0x140772350 | `save_rules.cpp` | the same cases |
+| the whole search: looks once where he stands and once more after the step, tries the movements of his kind of save in the original's order, sets target, side and turn | 0x140769640, 0x140769FE0 | `save_search.cpp`, `save_choice.h` | 35,000, about 280 different movements in each 5,000; 60 in 100 cases end without one, in both; 99 lines in 100 of the search reached |
 
 - The names of the six ways to save (`SaveKind`) and of some flags (`SaveFlag`) are **probable**: read from how the rules use them.
-- To come: the search over the kinds of save, which uses all of these; the list of where the ball is for him in each coming frame; the dive itself, the hands on the ball; then his own way of moving (C4).
+- Left out, marked in the code: one switch of the constants (section 78, +48) that is 0 in the game's data and would leave out two groups of dives.
+- To come: when he begins a save; the list of where the ball is for him in each coming frame; the dive itself, the hands on the ball; then his own way of moving (C4).
 
 ## What players do most, and the order of the rest of C2
 

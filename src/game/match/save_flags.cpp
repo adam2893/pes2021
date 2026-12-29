@@ -20,11 +20,6 @@ struct Rules {
   int32_t whole_rate() const { return static_cast<int32_t>(s.rate); }
   float kmh() const { return kmh_from(level({}, s.step), s.rate); }
   float to_ball() const { return direction(s.place, s.meets); }
-  // Now (frame 0) in space, height included; later over the ground only. 0x140A57650
-  float ball_kmh(int32_t frame) const {
-    if (frame > 248) frame = 248;
-    return kmh_from(frame ? level({}, s.ball.step(frame + 1, s.rate)) : math::length(s.ball.step(0, s.rate)), s.rate);
-  }
 
   // 0x1407554D0
   bool still_down() const {
@@ -53,8 +48,6 @@ struct Rules {
 
   uint64_t standing_up(const SaveLook& look) const;
 };
-
-constexpr uint64_t bit(SaveFlag f) { return uint64_t{1} << static_cast<int32_t>(f); }
 
 // How he can move into the save when he is on his feet.
 uint64_t Rules::standing_up(const SaveLook& look) const {
@@ -90,6 +83,11 @@ SaveConstants decode_save_constants(std::span<const uint8_t> gk) {
   };
   c.given = true, c.quick_ball = number(20), c.near_angle = number(23), c.near_metres = number(24), c.slow_shot = number(21), c.reacts_after = number(22);
   return c;
+}
+
+float ball_kmh(const SaveSituation& s, int32_t frame) {
+  if (frame > 248) frame = 248;
+  return kmh_from(frame ? level({}, s.ball.step(frame + 1, s.rate)) : math::length(s.ball.step(0, s.rate)), s.rate);
 }
 
 uint64_t save_flags(const SaveSituation& s, const SaveClass& wanted, const SaveLook& look) {
@@ -151,7 +149,7 @@ float save_facing(const SaveSituation& s) {
   if (s.clip == kDown) return front;
   const float to = r.to_ball();
   if (s.other_close || s.close) return to;
-  const float kmh = r.ball_kmh(s.until + 1);
+  const float kmh = ball_kmh(s, s.until + 1);
   const Vec3 goal{s.own_goal, 0.0f, 0.0f};
   if (level(s.ball.point(0).position, goal) > level(s.place, goal) && (s.kind == SaveKind::reacts || kmh < 15.0f)) return wrapped_degrees(direction(goal, s.ball.point(s.until / 2 + 1).position));
 

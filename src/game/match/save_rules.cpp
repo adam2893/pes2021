@@ -75,7 +75,7 @@ bool parries_to_left(const SaveSituation& s, const SaveChoice& c, const Vec3& ba
 bool reacts_to_left(const SaveSituation& s, const SaveChoice& c, const Vec3& ball) {
   if (has(c.flags, from_ground)) return head_left(s);
   if (c.wanted.reach > 0) return c.ball_turned.x < 0.0f;
-  if (c.wanted.depth < 2) return c.from_flight < 0.0f;
+  if (c.wanted.reach < 0 || c.wanted.depth < 2) return c.from_flight < 0.0f;
   return std::fabs(ball.x) < 0.01f ? c.ball_from_start.x < 0.0f : ball.x < 0.0f;
 }
 
@@ -136,7 +136,7 @@ void settle_class(const SaveSituation& s, const Vec3& ball, SaveClass& wanted, u
   if (is(SaveKind::reacts) && wanted.reach == 3) wanted.reach = 4;
   if (is(SaveKind::parries) && turns && wanted.reach == 0 && wanted.depth == 2) wanted.depth = 1;
   if (is(SaveKind::falls) && wanted.depth == 0 && math::turned(s.step, -s.facing).z >= 0.0f) wanted.depth = 1;
-  if (has(flags, on_his_way) && !is(SaveKind::reacts) && wanted.reach > 0) flags |= uint64_t{1} << static_cast<int32_t>(sidesteps);
+  if (has(flags, on_his_way) && !is(SaveKind::reacts) && wanted.reach > 0) flags |= bit(sidesteps);
   if (turns && wanted.depth == 0) wanted.depth = 1;
   wanted.height = std::min(wanted.height, 11);
 }

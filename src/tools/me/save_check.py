@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """A goalkeeper's save against the original's functions, with made-up situations inside a frame of a match. Research tool (docs/me/slice-c.md).
 
-usage: save_check.py clips|step|flags|rules <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
+usage: save_check.py clips|step|flags|rules|search <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
 clips: which movement of a group fits the place of the ball (save_clips.h against 0x14081FF70)
 step: what he does before the dive (save_step.h against 0x14075E300)
 flags: what the rules find out about the save, and where he turns to (save_choice.h against 0x14074D000 and 0x140751C70)
 rules: how far, how high, to which side and in which manner, each rule by itself (save_choice.h against the methods 232, 288 and 344 of the six kinds, 0x1407515C0, 0x140752A40 and 0x140751000)
+search: the whole choice, both looks (save_choice.h, find_save against 0x140769640)
 """
 from __future__ import annotations
 
@@ -31,6 +32,10 @@ HEIGHTS = 0.15, 0.335, 0.56, 0.785, 1.01, 1.235, 1.46, 1.685, 1.91, 2.135, 2.36,
 SECTION = os.path.join(os.environ.get('PES_PRIVATE', ''), 'gameplay/constant/constant_player.raw')
 DOWN = 1970, 1975, 1978, 1979, 1980, 1985, 1996, 2004, 2009, 2013, 390, 396, 3996
 KEEPER = '<20i24f8f6f240f'   # next_save_situation of match_port.cpp
+SCENES = 'calm', 'slant', 'run', 'penalty'
+MORE = '21i11f'              # next_save_surroundings of match_port.cpp
+SEARCH, GOALS, PER_TEAM = 0x140769640, 0x1408C9DF0, 366160
+NEW_CHOICE = struct.pack('<28x2i56xi4xi12x3i16xi8xi28x', 3045, 18, 2, 4389, -1, -1, -1, 4389, 4389)
 POINTS = 80
 f32 = lambda v: struct.unpack('<f', struct.pack('<f', v))[0]
 
@@ -150,9 +155,17 @@ class Keeper:
         facing = around(ahead, (10, 40, 90, 180))
         # He meets the ball there, seen from his front; before and after that it flies on.
         x, y, z = r.uniform(-1, 1) * pick((0.25, 0.6, 1.5, 4)), pick((0.11, r.uniform(0.11, 0.6), r.uniform(0.11, 2.7))), pick((r.uniform(0.2, 1.5), r.uniform(-1, 3)))
+        # Situations that chance alone hardly makes: a slow ball with nobody near, one that comes at a slant, a fast run to the side, a penalty.
+        scene = pick(SCENES) if r.random() < 0.3 else None
+        if scene == 'calm': kind, until, x, y, z = 56, r.randrange(6, 40), r.uniform(-0.4, 0.4), r.uniform(0.11, 0.7), r.uniform(1.9, 3.2)
+        elif scene == 'slant': kind, until, x, y, z = 56, r.randrange(4, 30), pick((1, -1)) * r.uniform(0.25, 0.75), 0.11, r.uniform(1.1, 1.7)
+        elif scene == 'run': kind, until, x, z = pick((56, 58, 60)), r.randrange(8, 40), r.uniform(-2, 2), r.uniform(0.2, 1.2)
+        elif scene == 'penalty': kind, until, x, y, z = 58, r.randrange(1, 30), r.uniform(-3, 3), pick((0.11, r.uniform(0.1, 2.4))), r.uniform(-0.2, 1)
         seen_from = math.radians(facing)
         meets = three(place[0] + z * math.sin(seen_from) + x * math.cos(seen_from), y, place[2] + z * math.cos(seen_from) - x * math.sin(seen_from))
         flies, kmh = around(facing + 180, (20, 60, 180)), pick((0, r.uniform(0, 12), r.uniform(8, 45), r.uniform(30, 120), r.uniform(60, 130)))
+        if scene == 'calm': kmh = r.uniform(1, 35)
+        elif scene == 'slant': flies = f32((facing + 180 + pick((1, -1)) * r.uniform(20, 70)) % 360)
         points = path(r, (0.0, y, 0.0), flies, kmh, y, rate)[:POINTS]
         while len(points) < 250: points.append(points[-1])
         shift = [meets[i] - points[until][i] for i in (0, 2)]
@@ -161,6 +174,7 @@ class Keeper:
         for n, p in enumerate(points): put(self.ball + 136 + 40 * n, '3f', *p)
         put(self.ball + 10568, '3f', *velocity)
         goes, fast = around(facing, (30, 180)), pick((0, 0, 3, 7, 10, 14, 20, 28)) * r.random() / 3.6 / rate
+        if scene == 'run': goes, fast = f32((facing + pick((1, -1)) * r.uniform(40, 110)) % 360), r.uniform(12, 28) / 3.6 / rate
         moves = three(math.sin(math.radians(goes)) * fast, 0, math.cos(math.radians(goes)) * fast)
         before = three(*(a - b for a, b in zip(place, moves)))
         moves = three(*(a - b for a, b in zip(place, before)))
@@ -173,7 +187,7 @@ class Keeper:
         entry = pick((0, 0, 0, 1, 2, 8, 9)), *seen(points[index], 0.01), r.randrange(0, 13), r.random() < 0.4
         self.log_at = self.m.pointer(his + 15144)
         put(self.log_at + 4, '3f', *seen(points[0], 0.0)), put(self.log_at + 24 * index, 'i3fiB', *entry)
-        close, other, penalty, low = r.random() < 0.12, r.random() < 0.12, r.random() < 0.15, r.random() < 0.3
+        close, other, penalty, low = r.random() < 0.12, r.random() < 0.12, r.random() < 0.15 or scene == 'penalty', r.random() < 0.3
         put(self.unit, 'Q', self.methods[kind]), put(self.unit + 8, 'i', kind)
         put(his + 8, '6f', *place, *before), put(his + 32, '3f', facing, facing, heads), put(his + 1456, '3f', *head), put(his + 1324, '3f', *head), put(his + 2784, 'H', clip), put(his + 15128, 'f', body)
         put(his + 2761, 'B', 2), put(his + 2768, 'B', self.m.read(his + 2768, 1)[0] & ~4 | near_ground << 2)
@@ -189,7 +203,7 @@ class Keeper:
         saving = r.random() < 0.1
         put(self.table(6600, 0) + 1, 'B', pick((56, 58, 61, 69)) if saving else pick((2, 3, 1)))
         # opponents, the nearest first
-        others = sorted(([f32((q[0] - place[0]) ** 2 + (q[2] - place[2]) ** 2), p, q] for p, q in zip(r.sample(range(12, 22), 3), [three(meets[0] + r.uniform(-1, 1) * w, 0, meets[2] + r.uniform(-1, 1) * w) for w in (pick((1, 3)), 8, 8)])), key=lambda o: o[0])
+        others = sorted(([f32((q[0] - place[0]) ** 2 + (q[2] - place[2]) ** 2), p, q] for p, q in zip(r.sample(range(12, 22), 3), [three(meets[0] + r.uniform(-1, 1) * w, 0, meets[2] + r.uniform(-1, 1) * w) for w in ((40, 40, 40) if scene == 'calm' else (pick((1, 3)), 8, 8))])), key=lambda o: o[0])
         rival = None
         for n in range(11): put(self.lists + 142924 + 88 + 8 * n, 'if', 255, 0)
         for n, (far, p, q) in enumerate(others):
@@ -202,11 +216,78 @@ class Keeper:
         put(self.log, '4i', touch, 0 if by_himself else 1, 0 if by_himself else others[0][1] - 11, 0), put(self.log + 16, 'i', now - since), put(self.log + 28, '2i', restart, touch)
         touched_at = tuple(int(16 * (v + r.uniform(-1, 1) * w)) / 16 for v, w in zip(place, (pick((4, 25)), 0, pick((4, 25)))))
         put(self.log + 80, '3h', *(int(16 * v) for v in touched_at))
-        s = dict(kind=kind, until=until, clip=clip, frame=frame, close=close, other=other, penalty=penalty, low=low, near_ground=near_ground, saving=saving, facing=facing, place=place, entry=entry, flight=flight, kmh=kmh, body=body)
+        s = dict(scene=scene, kind=kind, until=until, clip=clip, frame=frame, close=close, other=other, penalty=penalty, low=low, near_ground=near_ground, saving=saving, facing=facing, place=place, entry=entry, flight=flight, kmh=kmh, body=body,
+                 moves=moves, side=side, from_goal=from_goal, touched_at=touched_at, others=[p for _, p, _ in others], near=others[0][0])
         s['given'] = struct.pack(KEEPER, kind, until, close, other, penalty, low, clip, frame, near_ground, saving, self.able[37], self.listed | (self.number == 33185) << 1, entry[0], entry[4], entry[5], now, since, touch, restart, by_himself,
                                  *meets, *place, *moves, facing, heads, head[1], body, flight, from_ball, from_goal, goal[0], long, post, self.bodies.rate, head[0], *entry[1:4],
                                  float(rival is not None), head[2], *(rival or (0.0,) * 6), *velocity, *touched_at, *(v for p in points[:POINTS] for v in p))
         return s
+
+    def surround(self, s: dict) -> bytes:
+        """What only the whole search asks for: times and distances, the owner, his abilities, the touch before the last one."""
+        r, m, put, pick, his, lists, order, place = self.r, self.m, self.bodies.put, self.r.choice, self.his, self.lists, self.order, s['place']
+        now, free, more, plain = pick((0, 0, 0, 7)), r.random() < 0.15, r.random() < 0.3, r.random() < 0.06
+        put(order + 108, 'h', now), put(order + 116, 'B', free), put(order + 118, '2B', more, plain)
+        able = {34: r.randrange(40, 100), 35: pick((60, 79, 80, 95)), 36: pick((40, r.randrange(40, 100), 99)), 37: self.able[37], 44: pick((60, 84, 85, 95))}
+        self.able = able
+        skill, waits, mirrored = r.randrange(40, 100), r.random() < 0.02, r.random() < 0.5
+        self.skill = skill
+        put(self.info + 4456, 'i', 9 if waits else 0), put(his + 9330, 'B', mirrored)
+        seconds = f32(r.uniform(0, 1.5))
+        put(his + 1056, 'i', 1), put(his + 852, 'i', s['clip']), put(his + 860, 'f', seconds)
+        recent = tuple(f32(v * r.uniform(0.8, 1.1)) for v in s['moves'])
+        put(his + 764, '3f', *recent)
+        # who has the ball, how far everybody is from it, and when he can have it
+        rank, first = r.randrange(0, 11), pick(s['others'])
+        square, their = f32(pick((r.uniform(0, 4), r.uniform(0, 900)))), f32(pick((r.uniform(0, 4), r.uniform(0, 900))))
+        put(lists + 149438, 'B', rank), put(lists + 149264 + 8 * rank, 'f', square), put(lists + 149438 + first, 'B', 3), put(lists + 149264 + 8 * 14, 'f', their)
+        own_time, their_time = (f32(max(0, s['until'] + r.uniform(-30, 70))) for _ in 'ab')
+        if s['scene'] == 'calm': own_time, their_time = (f32(s['until'] + r.uniform(30, 90)) for _ in 'ab')
+        put(lists + 149568, 'if', r.randrange(0, 11), own_time), put(lists + 149568 + 88, 'if', first, their_time)
+        near = f32(s['near'] if r.random() < 0.5 else r.uniform(0, 5))
+        for n, p in enumerate(s['others']): put(lists + 142924 + 178 + p, 'B', n)
+        put(lists + 142924 + 88 + 4, 'f', near)
+        owner = pick((255, 255, 0, 7, s['others'][0], s['others'][1]))
+        put(lists + 155676, 'i', owner)
+        far, faces = f32(r.uniform(0, 500)), f32(r.uniform(0, 360))
+        if owner == 7: put(lists + 142924 + 178 + 7, 'B', 6), put(lists + 142924 + 8 * 6 + 4, 'f', far)
+        elif owner == 0: put(lists + 142924 + 178, 'B', 9), put(lists + 142924 + 8 * 9 + 4, 'f', 0), put(self.table(40 * 0xBF, 0) + 1364, 'f', faces)
+        elif owner != 255: far = near if owner == s['others'][0] else struct.unpack('<f', m.read(lists + 142924 + 88 + 8 + 4, 4))[0]
+        if owner == 0: far = 0.0
+        if owner != 255: put(self.table(40 * 0xBF, owner) + 1364, 'f', faces)
+        to_goal = f32(r.uniform(0, 360) if r.random() < 0.5 else (s['from_goal'] + 180 + r.uniform(-50, 50)) % 360)
+        put(lists + 141536, 'f', to_goal if s['side'] > 0 else 11.0), put(lists + 141544, 'f', to_goal if s['side'] < 0 else 11.0)
+        self.goals = [r.randrange(0, 3), r.randrange(0, 3)]
+        log = m.call(LAST_TOUCH, m.pointer(self.bodies.shared + 224), 1).rax
+        before = tuple(int(16 * (v + r.uniform(-1, 1) * w)) / 16 for v, w in zip(s['touched_at'], (pick((4, 25)), 0, pick((4, 25)))))
+        put(log + 80, '3h', *(int(16 * v) for v in before))
+        post = struct.unpack('<f', m.read(m.pointer(m.pointer(WORLD) + 0x2AA8) + 64, 4))[0]
+        root = lambda v: f32(math.sqrt(v))
+        return struct.pack('<' + MORE, now, free, more, plain, able[35], able[36], able[44], skill, waits, mirrored, self.goals[0] > self.goals[1], int(their_time), int(own_time), owner != 255, 1, *(0,) * 6,
+                           root(square), root(their), root(near), root(far), faces, to_goal, post, seconds, *recent) + struct.pack('<3f', *before)
+
+
+def search(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
+    m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
+    into_a_frame(m)
+    k, frames, seen = Keeper(m, r), [], collections.Counter()
+    records = m.call(0x140A3E8A0, m.pointer(k.bodies.shared + 224)).rax
+    m.replace(SKILL, lambda e: m.reg('rax', k.skill)), m.replace(GOALS, lambda e: m.reg('rax', k.goals[(m.reg('rcx') - records) // PER_TEAM])), m.mu.ctl_flush_tb()
+    for _ in range(int(count)):
+        s = k.make()
+        more = k.surround(s)
+        runs_out, commits = r.random() < 0.2, r.random() < 0.5
+        k.bodies.put(k.choice, '512x'), m.write(k.choice, NEW_CHOICE)
+        done = m.call(SEARCH, k.unit, k.choice, k.his, k.order, runs_out, 0, commits)
+        if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        got = m.read(k.choice, 188)
+        i = lambda at, kind='i': struct.unpack_from('<' + kind, got, at)[0]
+        result = struct.pack('<3i', *struct.unpack_from('<3h', got)) + got[8:12] + got[20:28] + got[84:96] + struct.pack('<i', i(96, 'h')) + got[100:104] + got[116:128] + struct.pack('<i', got[136]) + got[144:152] + struct.pack('<i', got[152]) + got[156:164]
+        result += got[12:20] + got[36:84] + got[104:116] + got[128:136] + got[140:144] + got[164:188]
+        frames.append((s['given'] + more + struct.pack('<2i', runs_out, commits), result))
+        seen[i(144)] += 1
+    print(len(seen) - 1, 'different movements,', seen[4389], 'times none')
+    return compare(library, 'save_search', [frames], KEEPER + MORE + '3f2i', '<20i26f', store, [open(SECTION, 'rb').read()[77664:77792]])
 
 
 def flags(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
@@ -274,4 +355,4 @@ def rules(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
 
 
 if __name__ == '__main__':
-    sys.exit({'clips': clips, 'step': step, 'flags': flags, 'rules': rules}[sys.argv[1]](*sys.argv[2:]))
+    sys.exit({'clips': clips, 'step': step, 'flags': flags, 'rules': rules, 'search': search}[sys.argv[1]](*sys.argv[2:]))

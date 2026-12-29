@@ -11,6 +11,48 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## UI-3: a month of a career on the original's screens (done by the user 30 December 2026; works, presentation incomplete)
+
+- **Milestone:** UI-3, the first playable career (`docs/ui3-plan.md`). About 25 minutes.
+- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-3/play.sh`. Its own folder `saves` holds a new career with Anderlecht (1 July 2020) in place 1; your other careers are not touched.
+- **What it is:** the career's menus of PES 2021, built from your own game files. Everything you do changes the same career as the typed program does.
+- **Buttons** (the original's, as its running program answers them):
+
+| On the controller | Keyboard | Does |
+|---|---|---|
+| cross, left stick | arrows | move |
+| lower button | Enter or X | confirm |
+| right button | Escape or D | return |
+| upper button | W | mailbox, from the career menu |
+| left button | A | sort, in the squad list |
+| LB / RB | Q / E | turn the pages at the right |
+| LT / RT | Z / C | turn the lists at the left |
+
+| # | Task | Expected |
+|---|---|---|
+| 1 | Master League, "Load", first place | the career menu of Anderlecht: six groups at the top, next matches below, table at the right |
+| 2 | "Advance Time", "Next", until 1 August | a dialog of the press waits with three answers; choose one |
+| 3 | Open the mailbox with W, then once more by "Manager's Office", "Messages" | the same mails, new ones marked until they were looked at, text at the right |
+| 4 | "My Team Info", "Schedule": go through a few weeks, open a match day | the days one by one, opponent and his strength; the round with all its matches |
+| 5 | "My Team Info", "Squad List": turn the lists (Z / C) and the pages (Q / E), sort with A | seven lists, nine pages about the chosen player |
+| 6 | There: confirm on a player, compare him with another, then look at his pages alone | the comparison stands below; "Offensive Tactic", "Defensive Tactic" and "Development Sheet" show a frame only and say that they are missing |
+| 7 | "Database", "Competition Info": the league, "Rankings" | the table; before the first match all have 0 points |
+| 8 | Go on to the first match (22 August), choose "Skip Match", and play two or three more | it asks the first time; then the results of the round, then the table, with your result in both |
+| 9 | Look at the days around 31 August | the last day of the transfer window goes by the hour ("Skip One Hour") |
+| 10 | "System", "Save" into the second place; leave the career with return; "Load" the second place | the same day, table and mails as before |
+| 11 | Choose some entries that are not built, for example "Budget Report" | the window's title says that it is not available yet (our own message) |
+| 12 | If you like: compare one or two screens with the original by eye | places, letters and colours alike; movements may differ (they were not compared) |
+
+- **Known limits, please ignore:** no sound (AU). Matches are decided by a stand-in, not played (PH-1). Story scenes are plain questions without film (PH-7), an hour of the last transfer day is a dialog instead of the staff's report (PH-8). Entries without a page say so in the window's title (PH-6). No news and no diary in the career menu, no 3D player, group and cup pages missing, some coming cup days empty in the schedule. The full list: register UI-P11 to UI-P16.
+- **If something is wrong:** note the day and the screen, and leave the program without saving over place 1. The folder `saves` then holds what is needed to repeat it.
+- **Verdict (user, 30 December 2026):** all tasks done; **it works as it should as far as the user can tell.** Differences from the original that the user named, with screenshots:
+  1. Story scenes are text only, without film: known (PH-7, graphics milestone).
+  2. No calendar with its movement while the days go by: **not known before to the register, our omission** (UI-P23).
+  3. No movements when pages open: confirmed for the career's pages, the register said otherwise and is corrected (UI-P10, UI-6).
+  4. No news on the career's main page: known (UI-P11).
+  5. The last hours of the transfer window are a plain dialog (PH-8), the 3D player is missing (UI-P16): known.
+  Lost key presses (UI-P21): none reported. The screenshots are not kept in the repository.
+
 ## UI-2: the original's main menu, live (passed 29 December 2026; a real controller open)
 
 - **Milestone:** UI-2, window, input and renderer (`docs/ui-study-2026-12-28.md` section 7). About 15 minutes.

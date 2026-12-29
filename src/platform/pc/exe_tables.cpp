@@ -363,6 +363,7 @@ pes::competition::KickoffTable read_kickoff_table(const std::string& exe) {
     row.awards = tab[o + 0x29] != 0;
     row.promoted = int(pe_u32(tab, o + 0x30));
     row.relegated = int(pe_u32(tab, o + 0x34));
+    row.title = pe_u32(tab, o + 0x40);
     for (int off : {0x70, 0x80, 0x90, 0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0}) row.lists[off] = ints(u64(o + off), pe_u32(tab, o + off + 8));
     row.prizes = ints(u64(o + 0x18), pe_u32(tab, o + 0x20));
     if (const uint32_t n = pe_u32(tab, o + 0x10); n && n < 400) {
@@ -582,6 +583,8 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   if (const std::string rows = pe_read(exe, 0x1427E3400, 100 * 88), from = pe_read(exe, 0x1427E2F50, 100 * 12); rows.size() == 100 * 88 && from.size() == 100 * 12)
     for (size_t i = 0; i < 100; ++i)
       t.texts.mails.push_back({line(rows, i * 88 + 4), {line(rows, i * 88 + 24), line(rows, i * 88 + 44), line(rows, i * 88 + 64)}, int(pe_u32(from, i * 12 + 8))});
+  if (const std::string rows = pe_read(exe, 0x1427E5660, 9 * 24); rows.size() == 9 * 24)
+    for (size_t i = 0; i < 9; ++i) t.texts.senders.push_back(line(rows, i * 24 + 4));
   for (auto [va, n, dst] : {std::tuple<uint64_t, size_t, std::vector<pes::ml::TextTables::Name>*>{0x1427D3770, 7, &t.texts.injuries}, {0x1427D37A8, 4, &t.texts.statuses}})
     if (const std::string raw = pe_read(exe, va, n * 8); raw.size() == n * 8)
       for (size_t i = 0; i < n; ++i) dst->push_back({int(pe_u32(raw, i * 8)), pe_u32(raw, i * 8 + 4)});

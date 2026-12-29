@@ -1,6 +1,7 @@
 // Private helpers shared by the Master League implementation files (src/game/ml/*.cpp). Not part of the public API (ml_day.h);
 // a helper used by one file only stays in that file.
 #pragma once
+#include <algorithm>
 #include <set>
 #include <cstddef>
 #include <cstdint>
@@ -60,6 +61,11 @@ int club_contract_month(const World& w, uint32_t team);
 inline const Team* manager_team(const World& w) {
   if (const Team* t = w.manager_club != 0xFFFFFFFFu ? w.team_of(w.manager_club) : nullptr) return t;
   return w.user_team();
+}
+// UserClub_SquadHoldsPlayer(ref, 0, 0): the manager's club (kind 3) squad holds the player.
+inline bool squad_holds(const World& w, uint32_t p) {
+  const Team* u = manager_team(w);
+  return u && std::find(u->roster.begin(), u->roster.end(), p) != u->roster.end();
 }
 // EditData_FindTeamByKind(kind 0, manager 0) (0x1414BB650): the manager's club job (World::club_job), else the same scan as kind 3.
 inline const Team* club_job_team(const World& w) {

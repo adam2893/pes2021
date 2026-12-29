@@ -1,0 +1,163 @@
+#include "career_pages.h"
+
+#include <optional>
+#include <utility>
+
+#include "career_screens.h"
+#include "competition_page.h"
+#include "mail_page.h"
+#include "ml/career_texts.h"
+#include "ml/career_view.h"
+#include "ml/deadline_day.h"
+#include "ml/scenes.h"
+#include "ml/season_run.h"
+#include "round_pages.h"
+#include "save_pages.h"
+#include "schedule_page.h"
+#include "squad_page.h"
+
+namespace pes::platform {
+namespace {
+
+using menu::CareerEntry;
+constexpr uint32_t kFar = 1u << 24 | 1u << 16 | 9999u;   // 1 January 9999
+// Texts of the game.
+constexpr uint32_t kReturn = 0x6C0029, kNo = 0x6C0007, kYes = 0x6C0006, kConfirm = 0x6C0023, kSkipMatch = 0x1900FC, kSkipQuestion = 0x11101B3, kLeaveQuestion = 0x12B0082;
+constexpr uint32_t kEndDay = 0x1110122, kTransfersLeft = 0x11602A1, kRenewalsLeft = 0x11602A2, kHoursLeft = 0x104003C;
+
+class CareerPage : public Page {
+ public:
+  CareerPage(Pages& pages, CareerSession& session, uint32_t now) : pages_(pages), s_(session), contents_(session) { build(now); }
+
+  void act(const MenuInput& in, uint32_t now) override {
+    if (in.step && view_->move(*in.step, now)) return;
+    if (in.y) { open_mailbox(pages_, s_, contents_, now); return; }
+    if (in.back && !view_->back(now)) { leave(now); return; }
+    if (!in.confirm) return;
+    if (const auto taken = view_->confirm(now)) take(*taken, now);
+  }
+  ui::DrawList draw(uint32_t now, bool covered) const override { return view_->draw(now, nullptr, covered); }
+  std::vector<ui::ButtonHint> hints() const override { return view_->hints(); }
+  Behind behind() const override { return Behind::moving; }
+
+  // Shows the scenes of this stop one by one. A plain question in the place of the original's film and conversation (placeholder PH-7).
+  void scenes(uint32_t now) {
+    const int id = ml::career_scene(s_.career, s_.tables);
+    if (id < 0) { build(now); return; }
+    const ml::World& w = s_.career.world;
+    const auto lines = ml::scene_lines(w, s_.tables, id, w.scenes[size_t(id)]);
+    const auto said = [&](std::initializer_list<int> which) {
+      std::string out;
+      for (const int n : which)
+        for (const auto& l : lines)
+          if (l.line == n)
+            if (const std::string t = s_.names.line(w, l.text, s_.manager); !t.empty()) out += (out.empty() ? "" : "\n") + t;
+      return out;
+    };
+    screens::Question q;
+    q.text = said({14, 15, 0});
+    const bool asks = ml::scene_asks(s_.tables.scenes, id);
+    std::vector<std::string> replies;
+    if (asks) for (int a = 0; a < 3; ++a) { q.answers.push_back({said({2 + 2 * a})}); replies.push_back(said({3 + 2 * a})); }
+    else q.answers.push_back({pages_.text(kConfirm)});
+    pages_.ask(std::move(q), [this, asks, replies](size_t answer, uint32_t then) {
+      ml::close_scene(s_.career.world, s_.tables, asks ? std::optional<int>(int(answer)) : std::nullopt, s_.career.rng);
+      s_.unsaved = true;
+      if (asks && !replies[answer].empty()) pages_.ask({"", replies[answer], {{pages_.text(kConfirm)}}}, [this](size_t, uint32_t after) { scenes(after); }, 0, then);
+      else scenes(then);
+    }, asks ? std::nullopt : std::optional<size_t>(0), now);
+  }
+
+ private:
+  void build(uint32_t now) {
+    // The marks of what is new are left out: the career does not know yet what its manager has seen (UI-P11).
+    menu_.emplace(contents_.day(), [](uint8_t) { return true; }, [](uint8_t) { return false; });
+    view_.emplace(pages_.lib(), *menu_, contents_.menu(), now);
+  }
+
+  void take(const menu::CareerMenu::Taken& t, uint32_t now) {
+    if (t.panel) { pages_.missing("this page"); return; }
+    switch (t.entry) {
+      case CareerEntry::next:
+        if (s_.career.world.deadline_hours) end_deadline_day(now);
+        else go_on(now);
+        return;
+      case CareerEntry::skip_hour:
+        if (s_.career.world.deadline_hours > 1) hour_passes(now);
+        else end_deadline_day(now);
+        return;
+      case CareerEntry::skip_match:
+        // The original asks this once in a career and keeps that in the career's file; our file has no place for it yet (UI-P12).
+        if (skip_told_) { go_on(now); return; }
+        skip_told_ = true;
+        pages_.ask({"", pages_.text(kSkipQuestion), {{pages_.text(kReturn)}, {pages_.text(kSkipMatch)}}}, [this](size_t answer, uint32_t then) { if (answer == 1) go_on(then); }, 0, now);
+        return;
+      case CareerEntry::messages: open_mailbox(pages_, s_, contents_, now); return;
+      case CareerEntry::schedule: open_schedule(pages_, s_, contents_); return;
+      case CareerEntry::squad_list: open_squad_list(pages_, s_, contents_, now); return;
+      case CareerEntry::competition_info: open_competitions(pages_, s_, contents_, now); return;
+      case CareerEntry::save: open_save_page(pages_, s_, now); return;
+      default: break;
+    }
+    for (const auto& tab : menu_->tabs())
+      for (const auto& e : tab.entries) if (e.id == t.entry) { pages_.missing(pages_.text(e.text)); return; }
+  }
+
+  void end_deadline_day(uint32_t now) {
+    const auto left = ml::view::unanswered_talks(s_.career.world);
+    const uint32_t text = left == ml::view::Unanswered::transfers ? kTransfersLeft : left == ml::view::Unanswered::renewals ? kRenewalsLeft : kEndDay;
+    pages_.ask({"", pages_.text(text), {{pages_.text(kNo)}, {pages_.text(kYes)}}}, [this](size_t answer, uint32_t then) { if (answer == 1) go_on(then); }, 0, now);
+  }
+
+  // The original shows a page of the staff's report as the hour passes; here a dialog with the game's words for the hours left (placeholder PH-8).
+  void hour_passes(uint32_t now) {
+    const auto left = ml::career_command_ran(s_.career, s_.tables, ml::kCmdHourPasses);
+    s_.unsaved = true;
+    build(now);
+    std::string text = pages_.text(kHoursLeft);
+    if (const size_t at = text.find("%d"); at != std::string::npos) text.replace(at, 2, std::to_string(left.value_or(0)));
+    pages_.ask({"", text, {{pages_.text(kConfirm)}}}, [](size_t, uint32_t) {}, 0, now);
+  }
+
+  void go_on(uint32_t now) {
+    // The round of his match is looked at as the day's step ends: the same call may go on into the next season, where its matches are gone.
+    const auto match = ml::view::calendar_view(s_.career.world).match;
+    std::optional<ml::view::RoundView> round;
+    const ml::RunReport r = ml::career_next(s_.career, s_.tables, kFar, [&](const ml::RunEvent& e, const ml::World& w, const auto&) {
+      if (match && e.stage == ml::RunStage::AfterDay) round = ml::view::round_view(w, match->match);
+    });
+    if (r.steps) s_.unsaved = true;
+    if (round && round->matches.front().over) {
+      build(now);
+      open_round(pages_, s_, contents_, *round, [this, r](uint32_t then) { arrive(r, then); }, now);
+      return;
+    }
+    arrive(r, now);
+  }
+
+  void arrive(const ml::RunReport& r, uint32_t now) {
+    if (r.must_choose_club) { pages_.notice("you have to choose a club first, and this program has no page for it yet"); return; }
+    scenes(now);
+  }
+
+  void leave(uint32_t now) {
+    pages_.ask({"", pages_.text(kLeaveQuestion), {{pages_.text(kNo)}, {pages_.text(kYes)}}}, [this](size_t answer, uint32_t then) { if (answer == 1) pages_.close(then); }, 0, now);
+  }
+
+  Pages& pages_;
+  CareerSession& s_;
+  CareerScreens contents_;
+  bool skip_told_ = false;
+  std::optional<menu::CareerMenu> menu_;
+  std::optional<screens::CareerMenuView> view_;
+};
+
+}  // namespace
+
+void open_career(Pages& pages, CareerSession& session, uint32_t now) {
+  const auto page = std::make_shared<CareerPage>(pages, session, now);
+  pages.open(page);
+  if (ml::career_scene(session.career, session.tables) >= 0) page->scenes(now);
+}
+
+}  // namespace pes::platform

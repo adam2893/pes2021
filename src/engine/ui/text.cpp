@@ -1,7 +1,10 @@
 #include "ui/text.h"
 
+#include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <string_view>
+#include <utility>
 
 namespace pes::ui {
 namespace {
@@ -64,7 +67,10 @@ char32_t next_cp(std::string_view s, size_t& i) {
   return cp;
 }
 
-float round_pixel(float v) { return std::floor(v + 0.5f); }
+// Brackets that close, signs that end a sentence, small kana (0x140E2B300).
+bool may_begin_line(char32_t c) { return std::u32string_view(U",)>]}?!、。ーァィゥェォッャュョヮヵヶぁぃぅぇぉっゃゅょゎ）」").find(c) == std::u32string_view::npos; }
+
+float round_pixel(float v) { return std::trunc(v + 0.5f); }   // what stands above the box (an accent on a capital) is rounded down with it
 
 }  // namespace
 
@@ -85,61 +91,113 @@ TextLayout layout_text(std::string_view s, float x, float y, float width, const 
   TextLayout out;
   const FontInfo* info = font_info(st.font);
   if (!info || !(st.scale > 0)) return out;
-  struct Letter { const wfnt::Glyph* g; int font; bool space; std::optional<Colour> colour; };
+  struct Letter { const wfnt::Glyph* g; int font; std::optional<Colour> colour; };
   std::optional<Colour> colour;   // from a code in the text
   std::vector<std::vector<Letter>> lines(1);
   std::vector<int> widths(1, 0);
-  const int limit = width > 0 ? int(width / st.scale) - 1 : 0;   // the original lays out in whole font units, one short
+  out.line_start.push_back(0);
+  const int room = width > 0 ? int(std::ceil(width / st.scale)) : 0;   // the original lays out in whole font units
+  const bool wraps = st.wrap && room > 0;
   std::vector<Letter> word;
   int word_width = 0;
-  const auto new_line = [&] { lines.emplace_back(); widths.push_back(0); };
-  const auto flush = [&] {
-    if (st.wrap && limit > 0 && widths.back() > 0 && widths.back() + word_width > limit) new_line();
+  size_t word_start = 0;
+  char32_t word_first = 0;
+  struct Break { size_t letters; int width; size_t start; };
+  std::optional<Break> back;      // after the last blank in the later part of the line
+  const auto new_line = [&](size_t start) { lines.emplace_back(); widths.push_back(0); out.line_start.push_back(start); back.reset(); };
+  // The last word before a line's end, or one that begins with a sign that no line may begin with, may stand out by a tenth; the text is made narrower then.
+  const auto end_word = [&](bool last) {
+    const int total = widths.back() + word_width;
+    const bool stands_out = (last || !may_begin_line(word_first)) && float(room) / float(total) >= 0.9f;
+    if (wraps && !word.empty() && !lines.back().empty() && total > room && !stands_out) new_line(word_start);
     lines.back().insert(lines.back().end(), word.begin(), word.end());
     widths.back() += word_width;
     word.clear();
     word_width = 0;
   };
+  // A blank that does not fit takes the word before it to the next line, if a blank stands in the line's later part; otherwise the line ends in its place.
+  const auto blank = [&](const Letter& l, size_t next) {
+    const auto fits = [&] { return !wraps || lines.back().empty() || widths.back() + l.g->advance <= room; };
+    if (!fits() && back) {
+      const Break at = *back;
+      auto& line = lines.back();
+      std::vector<Letter> moved(line.begin() + std::ptrdiff_t(at.letters), line.end());
+      line.resize(at.letters);
+      const int moved_width = widths.back() - at.width;
+      widths.back() = at.width;
+      new_line(at.start);
+      lines.back() = std::move(moved);
+      widths.back() = moved_width;
+    }
+    if (!fits()) { new_line(next); return; }
+    lines.back().push_back(l);
+    widths.back() += l.g->advance;
+    if (widths.back() >= int(float(room) * 0.65f)) back = Break{lines.back().size(), widths.back(), next};
+  };
   for (size_t i = 0; i < s.size();) {
+    if (word.empty()) word_start = i;
     if (s[i] == kCode) {
       if (!read_code(s, i, colour)) ++out.missing;
       continue;
     }
     const char32_t cp = next_cp(s, i);
-    if (cp == '\n') { flush(); new_line(); continue; }
-    Letter l{nullptr, st.font, cp == ' ', colour};
+    if (cp == '\n') { end_word(true); new_line(i); continue; }
+    Letter l{nullptr, st.font, colour};
     for (int hops = 0; cp != 0xFFFFFFFF && l.font >= 0 && hops < 4; ++hops) {
       if (const wfnt::Font* f = fonts(l.font); f && (l.g = f->find(cp))) break;
       l.font = font_info(l.font)->fallback;
     }
     if (!l.g) { ++out.missing; continue; }
-    word.push_back(l);   // a word is measured with the space after it
+    if (cp == ' ') { end_word(false); blank(l, i); continue; }
+    if (word.empty()) word_first = cp;
+    word.push_back(l);
     word_width += l.g->advance;
-    if (l.space) flush();
   }
-  flush();
+  end_word(true);
 
   // Whole font units, scaled once: the original's order of arithmetic decides ties (75 units at 0.78 = 58.499996).
   // Heights are rounded within the text, not on the screen.
   const int pitch = st.pitch ? st.pitch : info->pitch;
+  const int widest = *std::max_element(widths.begin(), widths.end());
+  const bool over = room > 0 && widest > room, narrower = st.squeeze || st.wrap;
+  out.too_wide = over && !narrower;
+  const float narrow = over && narrower ? float(room) / float(widest) : 1;   // all lines alike
   for (size_t n = 0; n < lines.size(); ++n) {
     const float line = float(widths[n]) * st.scale;
     out.line_width.push_back(line);
-    out.too_wide |= limit > 0 && widths[n] > limit;
     float left = x;
-    if (st.align == 1) left += (width - float(limit) * st.scale) / 2 + std::floor(float(limit - widths[n]) / 2) * st.scale;
-    if (st.align == 2) left += width - line;
+    // The shift within the line is whole units (0x140E27F80). A line of the font's own size starts from the box's left edge (measured: 0.48
+    // pixel apart in a box of 351.04); one of another size, or one made narrower, lies around the middle or ends at the right edge.
+    // A letter that is a picture keeps its width (the buttons that turn pages).
+    if (st.align == 1 || st.align == 2) {
+      if (st.scale * narrow != 1) left += (width - float(room) * st.scale) / (st.align == 1 ? 2 : 1);
+      left += (st.align == 1 ? std::floor(float(room - widths[n]) / 2) : float(room - widths[n])) * st.scale;
+    }
+    const float fixed = st.align == 1 ? x + width / 2 : st.align == 2 ? x + width : x;   // what stays in its place
     const int baseline = info->baseline + int(n) * pitch;
     int pen = 0;
     for (const Letter& l : lines[n]) {
       const wfnt::Glyph& g = *l.g;
       if (g.w && g.h) {
+        const float own = narrow != 1 && fonts(l.font)->bpp() == 32 ? 1 : narrow;
         const int top = baseline - g.bearing_y - st.margin;
-        out.glyphs.push_back({l.g, l.font, left + float(pen + g.bearing_x - st.margin) * st.scale, y + round_pixel(float(top) * st.scale),
-                              y + round_pixel(float(top + g.h + 2 * st.margin) * st.scale), float(letter_width(g, st.margin)) * st.scale, l.colour});
+        out.glyphs.push_back({l.g, l.font, fixed + (left + float(pen + g.bearing_x - st.margin) * st.scale - fixed) * own, y + round_pixel(float(top) * st.scale),
+                              y + round_pixel(float(top + g.h + 2 * st.margin) * st.scale), float(letter_width(g, st.margin)) * st.scale * own, l.colour});
       }
       pen += g.advance;
     }
+  }
+  return out;
+}
+
+std::vector<std::string> wrapped_lines(std::string_view s, float width, TextStyle st, const FontSource& fonts) {
+  st.wrap = true;
+  const auto starts = layout_text(s, 0, 0, width, st, fonts).line_start;
+  std::vector<std::string> out;
+  for (size_t i = 0; i < starts.size(); ++i) {
+    std::string_view line = s.substr(starts[i], (i + 1 < starts.size() ? starts[i + 1] : s.size()) - starts[i]);
+    if (line.ends_with('\n')) line.remove_suffix(1);
+    out.emplace_back(line);
   }
   return out;
 }

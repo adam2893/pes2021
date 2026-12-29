@@ -46,6 +46,8 @@ OWNERS = {
     "finance": "ml/ml_day.cpp ml/user_finance.cpp",  # user_finance.cpp; the month's settlement is a step of ml_day.cpp
     "training": "ml/career_growth.cpp ml/manager_posts.cpp ml/user_training.cpp",  # user_training.cpp; a new club empties it, a World from a capture gets its table in career_growth.cpp
     "training_hold_key": "",
+    "mailbox": "ml/mailbox.cpp",  # whoever shows the box marks a mail as read
+    "signing_explained": "ml/mailbox.cpp",
     "messages": "ml/ml_day.cpp",
     "treble_noted": "ml/messages.cpp ml/ml_day.cpp",  # messages.cpp; the day step forgets it when a post was taken
     "scenes": "ml/scenes.cpp",

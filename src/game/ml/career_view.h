@@ -8,6 +8,7 @@
 #include <optional>
 #include <vector>
 
+#include "ml/career_texts.h"
 #include "ml/ml_day.h"
 
 namespace pes::ml::view {
@@ -88,6 +89,27 @@ std::vector<MatchView> manager_matches(const World& w, bool over);
 // The competitions of the manager's club, the one with the most matches (his league) first.
 std::vector<int> club_competitions(const World& w);
 
+// A league's table. Before its first match every club has 0 and the order of the competition's own list, and nobody has a place.
+struct TableView {
+  struct Row {
+    uint32_t team = kNoTeam;
+    int place = 0;               // clubs the rules cannot tell apart share it; 0: none yet
+    int played = 0, wins = 0, draws = 0, losses = 0, goals_for = 0, goals_against = 0, points = 0;
+  };
+  std::vector<Row> rows;         // empty: the competition has no table
+};
+TableView table_view(const World& w, int competition);
+
+// What a match day of the manager brought: the round his match belongs to, his match first, and the table that evening. The world may have gone on
+// since; results of later days are left out.
+struct RoundView {
+  int competition = 0;
+  TextLine title;                 // round_text
+  std::vector<MatchView> matches; // the others in the order of the match table
+  TableView table;                // empty for a cup
+};
+RoundView round_view(const World& w, uint32_t match);
+
 // The day the career stands at.
 struct CalendarView {
   Day today;
@@ -97,6 +119,27 @@ struct CalendarView {
   std::optional<MatchView> match;  // the manager's match of today, still to be played
 };
 CalendarView calendar_view(const World& w);
+
+// A season day by day as the original's schedule shows it: at most one thing a day, the manager's match before any event.
+struct ScheduleDayView {
+  Day day;
+  std::optional<MatchView> match;
+  TextLine round;                 // of the match (round_text)
+  int event = 0;                  // the number of the calendar's event; 0: none
+  TextLine text;                  // of the event
+};
+std::vector<ScheduleDayView> season_schedule(const World& w);   // 365 days from the first of the month in which the career's year begins
+TextLine event_line(int event);  // the words of a calendar event; text 0 when it has none
+
+// How strong the original calls a team: its lines from 0 to 100 and one to five stars by halves.
+struct StrengthView { int forwards = 0, midfield = 0, defence = 0; float stars = 0; };
+StrengthView strength_view(const World& w, const DevelopmentTables& t, uint32_t team);
+// The club's place in the ranking of clubs; 0: none.
+int club_rank(const World& w, uint32_t team);
+
+// What the manager has left unanswered and loses when the transfer deadline day ends (0x140B871B0): talks with a club, or the renewal of a contract.
+enum class Unanswered { nothing, transfers, renewals };
+Unanswered unanswered_talks(const World& w);
 
 // Talks about one player. `Purchase`: he is to come; `Sale`: another club wants him; `Renewal`: his own contract.
 enum class TalkKind { Purchase, Sale, Renewal };

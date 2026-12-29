@@ -2,12 +2,15 @@
 
 #include <algorithm>
 #include <map>
+#include <utility>
 
 #include "ml/calendar.h"
 #include "ml/career_values.h"
 #include "ml/date.h"
 #include "ml/ml_day_internal.h"
 #include "ml/objectives_cycle.h"
+#include "ml/standings_world.h"
+#include "ml/user_commands.h"
 #include "ml/user_offer.h"
 #include "ml/user_tracker.h"
 #include "scout/day_calendar.h"
@@ -133,6 +136,46 @@ std::vector<int> club_competitions(const World& w) {
   return out;
 }
 
+TableView table_view(const World& w, int competition) {
+  TableView v;
+  const auto rows = held_standings_table(w, competition);
+  const bool begun = std::any_of(rows.begin(), rows.end(), [](const auto& r) { return r.stats.played != 0; });
+  for (const auto& r : rows) {
+    const auto& s = r.stats;
+    v.rows.push_back({r.team, begun ? std::max(r.position, 0) : 0, int(s.played), int(s.wins), int(s.draws), int(s.losses), int(s.goals_for), int(s.goals_against), int(s.points)});
+  }
+  return v;
+}
+
+RoundView round_view(const World& w, uint32_t match) {
+  const auto own = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& m) { return m.record == match; });
+  if (own == w.matches.end()) throw std::invalid_argument("round_view: no such match");
+  using pes::competition::CompetitionSlot;
+  World then = w, since = w;   // as that evening left it, and what later results have added to the clubs' sums
+  for (Team& t : since.teams)
+    if (CompetitionSlot* sum = competition_slot(t, own->reg)) *sum = {.reg = sum->reg};
+  for (Match& m : then.matches) {
+    if (m.reg != own->reg || !over(m) || day_number(m.date) <= day_number(own->date)) continue;
+    update_competition_slots(since, m, SlotUpdateSource::Record);
+    m.played = m.recorded = false;
+    m.home_goals = m.away_goals = -1;
+  }
+  for (size_t i = 0; i < w.teams.size(); ++i) {
+    CompetitionSlot* sum = competition_slot(then.teams[i], own->reg);
+    const CompetitionSlot* more = competition_slot(std::as_const(since.teams[i]), own->reg);
+    if (!sum || !more) continue;
+    for (uint8_t CompetitionSlot::* n : {&CompetitionSlot::points, &CompetitionSlot::played, &CompetitionSlot::wins, &CompetitionSlot::draws, &CompetitionSlot::losses, &CompetitionSlot::away_wins})
+      sum->*n = uint8_t(sum->*n - more->*n);
+    for (int32_t CompetitionSlot::* n : {&CompetitionSlot::goals_for, &CompetitionSlot::goals_against, &CompetitionSlot::away_goals}) sum->*n -= more->*n;
+  }
+  RoundView v{own->reg, round_text(w, *own), {match_view(*own)}, {}};
+  for (const Match& m : then.matches)
+    if (m.reg == own->reg && m.round == own->round && m.rules.leg == own->rules.leg && m.record != match) v.matches.push_back(match_view(m));
+  const auto words = w.reg_words.find(own->reg);
+  if (words != w.reg_words.end() && words->second.type != 3) v.table = table_view(then, own->reg);
+  return v;
+}
+
 CalendarView calendar_view(const World& w) {
   CalendarView v;
   v.today = day_of(w.date);
@@ -192,6 +235,17 @@ std::vector<TalkView> talks(const World& w, TalkKind kind) {
   std::vector<TalkView> out;
   for (size_t slot = 0; slot < w.deals.lists[size_t(kind)].size(); ++slot) out.push_back(talk_view(w, kind, slot));
   return out;
+}
+
+Unanswered unanswered_talks(const World& w) {
+  Unanswered left = Unanswered::nothing;
+  for (const TalkKind kind : {TalkKind::Purchase, TalkKind::Sale, TalkKind::Renewal})
+    for (const TalkView& t : talks(w, kind)) {
+      if (t.state != TalkState::Agreed && t.state != TalkState::WaitsForManager) continue;
+      if (kind != TalkKind::Renewal) return Unanswered::transfers;
+      if (t.player && !player_not_loan_bound(w, *t.player)) left = Unanswered::renewals;
+    }
+  return left;
 }
 
 ManagerView manager_view(const World& w) {

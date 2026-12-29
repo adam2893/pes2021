@@ -1,17 +1,33 @@
 #include "ui/shared_parts.h"
 
+#include <algorithm>
+#include <cmath>
+#include <span>
 #include <stdexcept>
+#include <string_view>
 
 #include "ui/text.h"
 
 namespace pes::ui {
 namespace {
 
-// The texts hold a code for the button; the program turns it into a letter of the picture font.
-std::string pad_picture(std::string_view code) {
-  if (code == "\x11ja") return "\xEE\x80\x81";   // confirm: A
-  if (code == "\x11jb") return "\xEE\x80\x80";   // return: B
-  throw std::runtime_error("no picture known for this button code");
+// The texts hold codes for buttons, which the program turns into letters of the picture font: "j" and "k" with a letter, by two tables
+// of the original (the pictures are those of an Xbox controller). Other texts hold the pictures' letters themselves.
+std::string pad_pictures(std::string_view s) {
+  static constexpr std::string_view kJ[] = {"\xEE\x80\x89", "\xEE\x80\x88", "\xEE\x80\x82", "\xEE\x80\x80", "\xEE\x80\x81", "\xEE\x80\x83",    // view, menu, Y, B, A, X
+                                            "\xEE\x80\x86", "\xEE\x80\x84", "\xEE\x80\x87", "\xEE\x80\x85"};                       // LB, RB, LT, RT
+  static constexpr std::string_view kK[] = {"\xEE\x80\x81", "\xEE\x80\x80"};                                                    // confirm = A, return = B
+  std::string out;
+  for (size_t i = 0; i < s.size(); ++i) {
+    if (s[i] != '\x11') { out += s[i]; continue; }
+    const std::span<const std::string_view> table = i + 2 >= s.size() ? std::span<const std::string_view>{} : s[i + 1] == 'j' ? std::span<const std::string_view>(kJ)
+        : s[i + 1] == 'k' ? std::span<const std::string_view>(kK) : std::span<const std::string_view>{};
+    const size_t which = table.empty() ? 0 : size_t(uint8_t(s[i + 2]) - 'a');
+    if (which >= table.size()) throw std::runtime_error("no picture known for this button code");
+    out += table[which];
+    i += 2;
+  }
+  return out;
 }
 
 }  // namespace
@@ -27,7 +43,7 @@ void footer_hints(Scene& s, Library& lib, const std::vector<ButtonHint>& hints) 
   for (size_t i = 0; i < hints.size() && i < 7; ++i) {
     const auto code = lib.text(hints[i].button_text);
     if (!code) throw std::runtime_error("no text for the button hint");
-    const std::string picture = pad_picture(*code);
+    const std::string picture = pad_pictures(*code);
     const float first = width(picture) + 6, second = width(hints[i].label) + 12;
     if (at + first + second > room) break;
     const std::string b = "footer/button_" + std::to_string(i);
@@ -39,11 +55,55 @@ void footer_hints(Scene& s, Library& lib, const std::vector<ButtonHint>& hints) 
   }
 }
 
-void choice_plates(Scene& s, const std::string& page, int count, int columns) {
+DrawList footer(Library& lib, const std::vector<ButtonHint>& hints, SceneReport* report) {
+  constexpr uint32_t kAtRest = 1000;   // a frame at which every movement in has ended
+  Scene s(lib, "cmnFooter");
+  footer_hints(s, lib, hints);
+  return s.draw(kAtRest, report);
+}
+
+Scene moving_background(Library& lib) {
+  for (const char* p : {"", "_0_tex"}) lib.open("common/menu/system/systemBgAnime" + std::string(p) + ".bin");
+  Scene s(lib, "systemBgAnime");
+  s.part("main").label = "bg_wait";
+  return s;
+}
+
+Scene header(Library& lib) { return Scene(lib, "cmnHeader"); }   // shown by itself, without a club's badge
+
+constexpr float kHeadWidth = 1421.92f, kTitle = 1374.21f;   // the layout's own headline and its title
+
+void headline(Scene& s, const std::string& part, std::string title, float width, bool centred) {
+  constexpr float kWidth = kHeadWidth, kBeside = 48.58f;   // beside the title: 24 on each side, and the window is 0.58 less than its plate
+  s.part(part + "/plate").widen = width / kWidth;
+  Part& t = s.part(part + "/title");
+  t.text = std::move(title);
+  t.widen = (width - kBeside) / kTitle;
+  if (centred) t.align = 1;
+}
+
+void page_switch(Scene& s, const std::string& part, float width, size_t page, size_t pages, bool triggers) {
+  const std::string lr = part + "/lr";
+  // With a switch the title is 186 narrower (cmnHeadline.refresh, its lrMargin and lrWidth; measured, "Skills/Playing Styles"); one in the middle keeps as much free on its other side.
+  constexpr float kRoom = 186;
+  Part& title = s.part(part + "/title");
+  const bool centred = title.align == 1;
+  title.widen -= (centred ? 2 : 1) * kRoom / kTitle;
+  if (centred) title.move.first = kRoom;
+  s.part(lr).movie = "cmnLRSwitch";
+  s.part(lr).move.first = width - std::round(kHeadWidth);
+  s.part(lr + "/main/LR_left").text = triggers ? "\xEE\x83\x9A" : "\xEE\x83\x98";    // the letters that are pictures of the buttons (texts 0x67008F to 0x670092)
+  s.part(lr + "/main/LR_right").text = triggers ? "\xEE\x83\x9B" : "\xEE\x83\x99";
+  s.part(lr + "/main/page_current").text = std::to_string(page);
+  s.part(lr + "/main/slash").text = "/";
+  s.part(lr + "/main/page_all").text = std::to_string(pages);
+}
+
+void choice_plates(Scene& s, const std::string& page, int count, int columns, const std::string& choice, size_t first) {
   for (int i = 0; i < count; ++i)
     for (int k = 0; k < 9; ++k)
-      s.part(page + "/choice_" + std::to_string(i) + "/plate/plate_slice_/plate_slice_" + std::to_string(k)).label =
-          (i / columns + i % columns) % 2 ? "color_1" : "color_0";
+      s.part(page + "/" + choice + std::to_string(i) + "/plate/plate_slice_/plate_slice_" + std::to_string(k)).label =
+          (first + size_t(i / columns + i % columns)) % 2 ? "color_1" : "color_0";
 }
 
 void focus_choice(Scene& s, const std::string& choice, const std::vector<std::string>& texts, uint32_t since) {
@@ -52,6 +112,43 @@ void focus_choice(Scene& s, const std::string& choice, const std::vector<std::st
     s.part(p).since = since;
   }
   for (const auto& t : texts) s.part(choice + "/" + t).text_colour = kFocusedText;
+}
+
+void scroll_bar(Scene& s, const std::string& part, size_t total, size_t visible, size_t first) {
+  s.part(part).visible = total > visible;
+  if (total <= visible) return;
+  s.part(part).movie = "cmnScrollV";
+  s.part(part).label = "scrollBar_show";
+  const std::string bar_part = part + "/scroll/scroll_bar/scroll_bar", grip_part = part + "/scroll/scroll_pinch/scroll_pinch";
+  for (const std::string& p : {bar_part, grip_part}) s.part(p + "_1").stretch = 1;   // measured as the layout draws them
+  const auto boxes = s.boxes(0);
+  const Box& place = boxes.at(part);
+  const float bar = place.y1 - place.y0;
+  // Both are three pieces: an end above, a middle that is stretched, an end below. Units of the layout, the middle's own height is 88.
+  constexpr float kMiddle = 88, kBarEnds = 12, kGripEnds = 18, kGripLeast = kMiddle + kGripEnds;
+  const auto stretch = [&](const std::string& what, float middle, float down) {
+    const Box& drawn = boxes.at(what + "_1");
+    s.part(what + "_1").stretch = middle / (drawn.y1 - drawn.y0);
+    for (const char* piece : {"_0", "_1"}) s.part(what + piece).move.second = down;
+    s.part(what + "_2").move.second = down + middle - kMiddle;
+  };
+  const float grip = std::max(kGripLeast, bar * float(visible) / float(total));
+  stretch(bar_part, bar - kBarEnds, 0);
+  stretch(grip_part, grip - kGripEnds, (bar - grip) * float(first) / float(total - visible));
+}
+
+DrawList draw_covered(Scene page, uint32_t now, SceneReport* report) {
+  page.restart("cursorOver", now);
+  return page.draw(now, report);
+}
+
+Draw veil() {
+  Draw d;
+  d.node = "veil";
+  const auto at = [](float x, float y) { return Vertex{x, y, 0, 0, {0, 0, 0, 102}}; };
+  const Vertex a = at(-10, -10), b = at(1930, -10), c = at(-10, 1090), e = at(1930, 1090);
+  d.vertices = {a, b, c, c, b, e};
+  return d;
 }
 
 }  // namespace pes::ui

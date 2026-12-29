@@ -2,6 +2,8 @@
 
 #include <cstring>
 
+#include "formats/ftex/ftex.h"
+#include "formats/png/png.h"
 #include "ui/text.h"
 
 namespace pes::ui {
@@ -10,6 +12,18 @@ namespace {
 std::string dashes_to_underscores(std::string s) {   // layouts write '_' where picture names have '-'
   for (char& c : s) if (c == '-') c = '_';
   return s;
+}
+
+Image decode(const std::string& path, const std::vector<uint8_t>& raw) {
+  if (path.ends_with(".png")) {
+    png::Picture p = png::parse(raw);
+    return {p.width, p.height, std::move(p.rgba), path, Image::Form::rgba};
+  }
+  if (path.ends_with(".ftex")) {
+    ftex::Texture t = ftex::parse(raw.data(), raw.size());
+    if (t.format == ftex::PixelFormat::BC3) return {int(t.width), int(t.height), std::move(t.mips.at(0)), path, Image::Form::bc3};
+  }
+  throw std::runtime_error("no reader for the picture " + path);
 }
 
 }  // namespace
@@ -124,6 +138,12 @@ std::optional<std::string_view> Library::text(uint32_t number) {
     texts_->add(raw.data(), raw.size());
   }
   return texts_->find(number);
+}
+
+std::shared_ptr<const Image> Library::file(const std::string& path) {
+  const auto [it, fresh] = files_.try_emplace(path);
+  if (fresh) try { it->second = std::make_shared<const Image>(decode(path, read_(path))); } catch (const std::exception&) {}   // the caller sees nullptr
+  return it->second;
 }
 
 }  // namespace pes::ui

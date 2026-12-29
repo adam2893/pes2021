@@ -1,5 +1,5 @@
 // A career as a person plays it, whatever shows it: a terminal, menus or a test. The order of things at a stop is here, once for every host:
-// the step, the deadline day's hours, the scenes, then the manager's commands. No screen, file or clock is known here.
+// the step, the deadline day's hours, the mails, the scenes, then the manager's commands. No screen, file or clock is known here.
 #pragma once
 #include <cstdint>
 #include <functional>
@@ -27,6 +27,9 @@ MlOptions played_options(Career& c);
 // On to the next stop, at the latest to `until`. Nothing happens while a scene waits (RunReport::waiting_scene) or a dismissed manager has to choose
 // a club (must_choose_club). A match of his that fails or whose report is refused comes out as an exception, and the career stands as before the call. At the new stop a deadline day's hours begin and its first scene is judged: waiting_scene is that of the new stop.
 RunReport career_next(Career& c, const MlTables& t, uint32_t until, const RunObserver& observe = {});
+
+// A new career stands at its first day: its first mails. Once, before anything else is done with it.
+void career_begins(Career& c, const MlTables& t);
 
 // The scene that waits at this stop, -1 for none. Scenes are judged once per date, so asking again changes nothing.
 int career_scene(Career& c, const MlTables& t);

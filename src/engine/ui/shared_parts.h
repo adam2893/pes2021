@@ -9,16 +9,41 @@ namespace pes::ui {
 
 // Which button a hint at the foot of the screen shows, and what it does.
 struct ButtonHint { uint32_t button_text; std::string label; };
+constexpr uint32_t kHelpButton = 0x670003, kConfirmButton = 0x670012, kReturnButton = 0x670013, kXButton = 0x670008, kYButton = 0x670005;   // the original shows them in this order
 
 // Fills cmnFooter (or another movie with footer/button_n/{padIcon,text}): each hint starts where the one before ends;
 // the picture takes its width + 6, the label its width + 12. At most seven, and none that would leave the part "size".
-// Throws std::runtime_error for a button text whose picture is not known (only confirm and return are: FINDINGS).
+// Throws std::runtime_error for a button text whose picture is not known.
 void footer_hints(Scene& footer, Library& lib, const std::vector<ButtonHint>& hints);
 
-// Neighbouring choices of a page have two slightly different plates, like a chess board.
-void choice_plates(Scene& s, const std::string& page, int count, int columns);
+// The hints as a scene of their own at the foot of the screen, at rest.
+DrawList footer(Library& lib, const std::vector<ButtonHint>& hints, SceneReport* report = nullptr);
+
+// What the original puts behind most of its menus: the moving coloured background, and the game's name at the top left.
+Scene moving_background(Library& lib);
+Scene header(Library& lib);
+
+// The head of a window, `width` stage pixels wide: its layout is 1422 wide and only the plate and the title's room follow the window.
+void headline(Scene& s, const std::string& part, std::string title, float width, bool centred = false);
+
+// At the right end of such a head: the buttons that turn the pages, and which of them this is (from 1). triggers: the lower pair of
+// shoulder buttons turns them.
+void page_switch(Scene& s, const std::string& part, float width, size_t page, size_t pages, bool triggers = false);
+
+// Neighbouring choices of a page have two slightly different plates, like a chess board. `choice`: how the layout calls them, before their number.
+void choice_plates(Scene& s, const std::string& page, int count, int columns, const std::string& choice = "choice_", size_t first = 0);
 
 // The focus on a choice: its plate glows and its texts turn green.
 void focus_choice(Scene& s, const std::string& choice, const std::vector<std::string>& texts, uint32_t since = 0);
+
+// The bar beside a list (uirScroll): `total` rows, `visible` of them on the page, `first` the one on top. Without more rows than places there is none.
+// The original's rule (0x140E7E380, 0x140E7E4B0): the grip is the visible share of the bar but at least its own drawn height, and travels the rest.
+void scroll_bar(Scene& s, const std::string& part, size_t total, size_t visible, size_t first);
+
+// A page under an open question: the glow of its focus stands at its beginning (all three captures of such a page).
+DrawList draw_covered(Scene page, uint32_t now, SceneReport* report = nullptr);
+
+// The dark sheet that the original lays over a screen below an open list or question.
+Draw veil();
 
 }  // namespace pes::ui

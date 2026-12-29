@@ -1,0 +1,37 @@
+// The competitions of a career as the original's pages list them: by category, in the original's order, each with its teams and with what can be
+// looked at. Read only, like ml/career_view.h.
+// Evidence: FINDINGS 2026-12-29 (the competitions). Not there: the category of national friendlies (the original takes it from the calendar), and
+// what the pages for a year with an international cup leave out.
+#pragma once
+#include <cstdint>
+#include <vector>
+
+#include "ml/ml_day.h"
+#include "ml/ml_tables.h"
+
+namespace pes::ml::view {
+
+// The categories that have a competition: 1 the clubs' international ones, else the number of a country (RegWords::area).
+std::vector<int> competition_categories(const World& w);
+// What a category is called: a text of the game, or the name of a country (its number in the game's files). Both 0: neither.
+struct CategoryName { uint32_t text = 0; int country = 0; };
+CategoryName category_name(int category);
+
+struct ListedCompetition {
+  int competition = 0;   // the regulation that stands for it
+  bool whole = false;    // the competition with all its parts, under its own name; else this one part
+  bool operator==(const ListedCompetition&) const = default;
+};
+std::vector<ListedCompetition> competitions_of(const World& w, int category);
+std::vector<uint32_t> competition_teams(const World& w, const ListedCompetition& c);
+
+enum class CompetitionPage : uint8_t { win_loss = 0, rankings = 1, group_stage = 2, fixtures = 6, goals = 7, assists = 8, regulations = 9, titles = 10, team = 11, players = 12 };
+struct CompetitionEntry {
+  CompetitionPage page;
+  uint32_t text = 0;       // of the game
+  bool available = false;  // the original shows it grey otherwise
+};
+std::vector<CompetitionEntry> competition_entries(const World& w, const MlTables& t, const ListedCompetition& c);
+int ranking_of(const World& w, const ListedCompetition& c);   // the regulation whose table "Rankings" shows; -1: none
+
+}  // namespace pes::ml::view

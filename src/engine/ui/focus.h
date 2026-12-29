@@ -31,4 +31,12 @@ class DirectionRepeat {
 // one edge of the screen to the other.
 std::optional<size_t> next_choice(std::span<const Box> choices, size_t from, Step step, bool goes_round, float screen_width = 1920, float screen_height = 1080);
 
+// The focus in a list with more rows than places: `first` is the row on top. A fresh step leads from one end to the other.
+struct ListFocus {
+  size_t focus = 0, first = 0;
+
+  void show(size_t places);                                // moves the page so that the focus is on it
+  bool move(Step step, size_t total, size_t places);       // up and down only; whether the focus went to another row
+};
+
 }  // namespace pes::ui

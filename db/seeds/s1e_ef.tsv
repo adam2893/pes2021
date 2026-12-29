@@ -1,6 +1,5 @@
 # pc_addr	name	confidence	reviewed	evidence (2026-12-25, S1e packages E and F: FINDINGS)
 0x140ef6af0	Finance_ClearForNewClub	probable	no	a change of club: ledger, items and pending signings emptied; the last settlement's snapshot, headroom and wage commitment stay; equal after two emulated changes of club (2026-12-25)
-0x140b85170	UI_CareerHome_NextDayBlocked	guess	no	menu step on a day with event 24 or 25: a dismissed manager must choose an offered club first (text 18219646) (decompile, read in part) (2026-12-25)
 0x140fa6640	UserCoachAgent_FindOfferOf	probable	no	(first, last, contract): the offer whose last round has that buyer contract; end when none (decompile) (2026-12-25)
 0x14134de10	TitleRace_OpenEntry	probable	no	(competition, team): writes the entry's outcomes; 4 for an outcome that is not at stake, as the title of a cup's group (decompile; captures hold the group of Spain that way) (2026-12-25)
 0x14134bc70	TitleRace_OnUserMatch	probable	no	after the manager's match, only for a match of his club: TitleRace_AfterUserMatch (decompile) (2026-12-25)

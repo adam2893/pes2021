@@ -29,7 +29,7 @@ static_assert(sizeof(PassDeal) == 44, "PassDeal changed: save the new field and 
 static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 12648, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 12672, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Coach) == 532, "Coach changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachMove) == 16, "CoachMove changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachOfYear) == 40, "CoachOfYear changed: save the new field and raise kWorldSaveVersion");
@@ -275,6 +275,9 @@ template <class A, class T> void f(A& a, std::optional<T>& o) {
   if constexpr (A::reading) { if (has) o.emplace(); else o.reset(); }
   if (has) f(a, *o);
 }
+template <class A> void f(A& a, Mail& m) { fields(a, m.mail, m.variant, m.team, m.players, m.number, m.money, m.code, m.reg, m.date); }
+template <class A> void f(A& a, MonthEntry& e) { fields(a, e.kind, e.date, e.match, e.reg, e.round, e.leg, e.opponent, e.event); }
+template <class A> void f(A& a, MailboxItem& i) { fields(a, i.mail, i.sent, i.unread, i.hours, i.month); }
 // Every World field in declaration order, except scene_wait (save refuses while a scene is open) and the process-lifetime state (world_save.h), which follows in a session snapshot only.
 template <class A> void f(A& a, World& w) {
   fields(a, w.teams, w.players, w.club_team_lineup, w.cpu_club_budgets, w.manager_club, w.club_job, w.national_job, w.dev, w.matches, w.calendar, w.own_fake_slots,
@@ -282,6 +285,8 @@ template <class A> void f(A& a, World& w) {
          w.league_keys, w.finance, w.training, w.training_hold_key, w.messages, w.treble_noted, w.scenes, w.scenes_day, w.title_races, w.followers, w.job, w.manager_offers, w.objectives, w.scene_active, w.streaks, w.entry_keys, w.next_entrants, w.club_rank_byte, w.date, w.duty_from,
          w.august_start, w.season_month, w.year, w.day, w.agents.difficulty, w.scout, w.contract_gate, w.season_start, w.user_wake_date, w.deals, w.deadline_hours, w.deadline_started, w.renewal_setting, w.transfer_stops, w.player_events, w.agents.deal_queue,
          w.agents.layers, w.agents.layers_built);
+  since<41>(a, w.mailbox);
+  since<41>(a, w.signing_explained);
   if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.index, w.agents.plans);
 }
 template <class A> void f(A& a, WorldSave& s) {

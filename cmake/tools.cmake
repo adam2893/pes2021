@@ -1,6 +1,6 @@
 # Research tools: they read the game's memory images and captures. Nothing of the program links them.
 add_executable(ui_screen src/tools/ui_screen.cpp)
-target_link_libraries(ui_screen PRIVATE pes_screens)
+target_link_libraries(ui_screen PRIVATE menu_program)
 
 # Our layer pass against a probe 71 capture; transfers and rating drift of the game's dumps (aggregates, printed as TSV).
 foreach(t agents_diff transfer_metrics rating_drift)

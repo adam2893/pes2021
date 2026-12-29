@@ -1,0 +1,236 @@
+// Weeks of a career played by the buttons of the original's screens, and written down as the commands a person would type. The typed career program then
+// reads that file: at every stop its career must be the same, byte for byte (UI-3, acceptance).
+//   menu_career_test <saves folder with a career in slot 1> <commands file> <last day, such as 2021-09-20>      needs PES_DATA; 77 without it
+#include <cinttypes>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <initializer_list>
+#include <stdexcept>
+#include <vector>
+
+#include "menu_app.h"
+#include "ml/career_view.h"
+#include "ml/competition_view.h"
+#include "ml/date.h"
+#include "ml/ml_day.h"
+#include "ml/scenes.h"
+#include "ml/world_save.h"
+
+using pes::platform::MenuApp;
+using pes::platform::MenuInput;
+using pes::ui::Direction;
+
+namespace {
+
+constexpr size_t kCareer = 2;   // pages: the main menu and the career's over it
+enum class Key { down, right, left, take, back, messages, sort, list, page };
+
+struct Player {
+  MenuApp app;
+  std::ofstream typed;
+  uint32_t now = 60;
+  int drawn = 0;
+
+  void press(std::initializer_list<Key> keys) {
+    for (const Key k : keys) {
+      MenuInput in;
+      if (k == Key::take) in.confirm = true;
+      else if (k == Key::back) in.back = true;
+      else if (k == Key::messages) in.y = true;
+      else if (k == Key::sort) in.x = true;
+      else if (k == Key::list) in.trigger = 1;
+      else if (k == Key::page) in.turn = 1;
+      else in.step = pes::ui::Step{k == Key::down ? Direction::down : k == Key::right ? Direction::right : Direction::left, true};
+      if (!app.act(in, now)) throw std::runtime_error("the program has ended");
+      now += 60;
+      if (app.draw(now).empty()) throw std::runtime_error("an empty picture");
+      ++drawn;
+    }
+  }
+  const pes::ml::Career& career() const { return app.career()->career; }
+  void check() {
+    char b[32];
+    std::snprintf(b, sizeof b, "check %016" PRIx64, session_fingerprint(career().world, career().rng, career().alt));
+    typed << b << '\n';
+  }
+  // Whatever lies over the career's page: scenes, which get their first answer, replies, results, tables. An answer is a command to be typed.
+  void go_through() {
+    for (int n = 0; app.depth() > kCareer; ++n) {
+      if (n > 200) throw std::runtime_error("a page cannot be left");
+      const auto& waiting = career().world.scene_wait.open;
+      const int scene = waiting.empty() ? -1 : waiting.front();
+      press({Key::take});
+      if (scene < 0 || (!waiting.empty() && waiting.front() == scene)) continue;   // a page over the scenes, or none waits
+      if (!scene_asks(app.career()->tables.scenes, scene)) continue;
+      typed << "answer 1\n";
+      ++answers;
+    }
+    check();
+  }
+  int answers = 0;
+
+  // The schedule, from the career's page and back to it: nothing is typed for it, so it must not change the career.
+  void look_at_schedule() {
+    press({Key::right, Key::right, Key::take, Key::take});
+    if (app.depth() != kCareer + 1) throw std::runtime_error("the schedule was not opened");
+    const auto today = pes::ml::view::day_of(career().world.date);
+    for (const auto& x : pes::ml::view::season_schedule(career().world)) {
+      if (x.day <= today) continue;
+      press({Key::down});
+      if (!x.match) continue;
+      press({Key::take});   // its round
+      if (app.depth() != kCareer + 2) throw std::runtime_error("the round was not opened");
+      press({Key::back});
+      break;
+    }
+    press({Key::back, Key::back, Key::left, Key::left});
+    if (app.depth() != kCareer) throw std::runtime_error("the schedule was not left");
+    ++looks;
+  }
+  int looks = 0;
+
+  // Competition Info: the category below the first one, its first competition, the table of that and back to the career's page.
+  void look_at_competitions() {
+    press({Key::right, Key::right, Key::right, Key::right, Key::take, Key::take});
+    if (app.depth() != kCareer + 1) throw std::runtime_error("the competitions were not opened");
+    press({Key::down, Key::take, Key::take, Key::take});   // the question's first answer: Rankings
+    if (app.depth() != kCareer + 3) throw std::runtime_error("the table was not opened");
+    press({Key::back, Key::take, Key::back});   // from the table to the list, a question and out of it
+    if (app.depth() != kCareer + 2) throw std::runtime_error("the question was not left");
+    press({Key::back, Key::back, Key::back, Key::left, Key::left, Key::left, Key::left});
+    if (app.depth() != kCareer) throw std::runtime_error("the competitions were not left");
+    ++competitions;
+  }
+  int competitions = 0;
+
+  // Squad List: all its lists and all pages of a player, put in another order, two players compared, and back to the career's page.
+  void look_at_squad() {
+    press({Key::right, Key::right, Key::take, Key::down, Key::take});
+    if (app.depth() != kCareer + 1) throw std::runtime_error("the squad list was not opened");
+    for (int n = 0; n < 9; ++n) press({Key::list, Key::page, Key::down});
+    press({Key::sort, Key::right, Key::down, Key::right, Key::down, Key::take});   // by rating, the lowest first
+    if (app.depth() != kCareer + 1) throw std::runtime_error("the squad was not sorted");
+    press({Key::take});
+    if (app.depth() != kCareer + 2) throw std::runtime_error("the player's menu was not opened");
+    press({Key::down, Key::down, Key::down, Key::take, Key::down});
+    for (int n = 0; n < 9; ++n) press({Key::page});
+    press({Key::back, Key::back, Key::left, Key::left});
+    if (app.depth() != kCareer) throw std::runtime_error("the squad list was not left");
+    check();
+    ++squads;
+  }
+  int squads = 0;
+
+  // The two newest mails: the mailbox marks them as read, as the command does that shows one.
+  void read_mails() {
+    const size_t mails = career().world.mailbox.size();
+    if (!mails) return;
+    const bool by_entry = letters % 2;   // by the button, or by "Messages" under "Manager's Office"
+    if (by_entry) press({Key::right, Key::right, Key::right, Key::take, Key::take});
+    else press({Key::messages});
+    if (app.depth() != kCareer + 1) throw std::runtime_error("the mailbox was not opened");
+    typed << "news 1\n";
+    if (mails > 1) { press({Key::down}); typed << "news 2\n"; }
+    press({Key::back});
+    if (app.depth() != kCareer) throw std::runtime_error("the mailbox was not left");
+    if (by_entry) press({Key::back, Key::left, Key::left, Key::left});
+    check();
+    ++letters;
+  }
+  int letters = 0;
+};
+
+// The schedule's contents for this new career, against the captured pages of the original for the same club (1 and 22 August 2020).
+bool as_captured(const pes::platform::CareerSession& s) {
+  using namespace pes::ml;
+  const World& w = s.career.world;
+  const auto season = view::season_schedule(w);
+  const auto on = [&](int year, int month, int day) { for (const auto& x : season) if (x.day == view::Day{year, month, day}) return x; return view::ScheduleDayView{}; };
+  size_t matches = 0;
+  for (const auto& x : season) matches += x.match.has_value();
+  const view::StrengthView gent = view::strength_view(w, s.tables.development, view::team_with_id(w, 1196));
+  return season.size() == 365 && matches == view::manager_matches(w, false).size() && on(2020, 8, 22).match && on(2020, 8, 29).match && on(2020, 7, 26).event == 47 &&
+         on(2020, 8, 21).event == 22 && on(2020, 8, 27).event == 28 && on(2020, 8, 31).event == 5 && !on(2020, 8, 20).event && !on(2020, 8, 30).event && gent.forwards == 73 &&
+         gent.midfield == 74 && gent.defence == 71 && gent.stars == 3.5f && view::club_rank(w, view::team_with_id(w, 1196)) == 95;
+}
+
+// "Competition Info" of this new career, against four captured pages of the original for the same club.
+bool competitions_as_captured(const pes::platform::CareerSession& s) {
+  using namespace pes::ml;
+  using view::CompetitionPage;
+  const World& w = s.career.world;
+  const auto pictures = [&](int category) {
+    std::vector<uint32_t> out;
+    for (const auto& c : view::competitions_of(w, category)) out.push_back(s.names.competition_picture(c.competition));
+    return out;
+  };
+  const auto available = [&](const view::ListedCompetition& c) {
+    std::vector<CompetitionPage> out;
+    for (const auto& e : view::competition_entries(w, s.tables, c)) if (e.available) out.push_back(e.page);
+    return out;
+  };
+  const auto categories = view::competition_categories(w);
+  const auto clubs = view::competitions_of(w, 1), belgium = view::competitions_of(w, 8);
+  return categories.size() == 22 && std::vector<int>(categories.begin(), categories.begin() + 8) == std::vector<int>{1, 8, 12, 2, 3, 5, 7, 6} &&
+         pictures(1) == std::vector<uint32_t>{1, 2, 3, 4, 5, 8, 100, 101, 102} && pictures(8) == std::vector<uint32_t>{111, 111, 111, 111, 112, 113, 111} &&
+         view::competition_teams(w, clubs[0]).size() == 1 && view::competition_teams(w, belgium[0]).size() == 16 &&
+         available(clubs[0]) == std::vector{CompetitionPage::regulations} && available(belgium[0]) == std::vector{CompetitionPage::rankings, CompetitionPage::regulations} &&
+         s.names.country(view::category_name(8).country) == "BELGIUM" && s.names.whole_competition(belgium[0].competition) == "Jupiler Pro League" &&
+         s.names.competition(belgium[1].competition) == "Regular season";
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  const char* data = std::getenv("PES_DATA");
+  if (!data || !*data) return 77;
+  int y = 0, m = 0, d = 0;
+  if (argc != 4 || std::sscanf(argv[3], "%d-%d-%d", &y, &m, &d) != 3) { std::fprintf(stderr, "usage: menu_career_test <saves folder> <commands file> <last day>\n"); return 1; }
+  using enum Key;
+  const auto day = [](const Player& p) { return pes::ml::day_number(p.career().world.date); };
+  Player p{MenuApp({data, argv[1], "use", {}, 7}), std::ofstream(argv[2])};
+  p.typed << "chance 7\nload 1\n";
+  p.press({down, right, take, down, down, take, take});   // Master League, Load, the first place
+  if (p.app.depth() < kCareer) { std::printf("the career was not opened\n"); return 1; }
+  if (!as_captured(*p.app.career())) { std::printf("the schedule or the strength of a club is not the captured one\n"); return 1; }
+  if (!competitions_as_captured(*p.app.career())) { std::printf("the competitions are not the captured ones\n"); return 1; }
+  p.go_through();
+  const int64_t first = day(p), last = pes::ml::day_number(pes::ml::make_date(y, m, d));
+  int stops = 0, matches = 0;
+  bool kept = false;
+  while (day(p) < last) {
+    if (!kept && matches > 0) {   // once, after the first match: into the second place, out of the career and in again
+      p.press({right, right, right, right, right, take, take, down, take, back, back, back, right, take});
+      p.typed << "save 2\n";
+      if (p.app.depth() != 1) { std::printf("the career was not left\n"); return 1; }
+      p.press({down, right, take, down, down, take, take});   // the list stands on the place last used
+      p.typed << "load 2\n";
+      if (p.app.career()->slot != 2) { std::printf("the second place was not loaded\n"); return 1; }
+      p.go_through();
+      kept = true;
+    }
+    if (stops % 8 == 0) p.look_at_schedule();
+    if (stops % 8 == 0) p.look_at_competitions();
+    if (stops % 8 == 4) p.look_at_squad();
+    if (stops % 5 == 0) p.read_mails();
+    if (pes::ml::view::calendar_view(p.career().world).match) {
+      const int64_t today = day(p);
+      p.press({take, down, down, down, take});   // Skip Match
+      if (day(p) == today) p.press({right, take});   // the first time it asks
+      ++matches;
+    } else if (p.career().world.deadline_hours) {
+      p.press({take, take});   // Skip One Hour
+      p.typed << "hour\n";
+      p.go_through();
+      p.press({take, down, take, right, take});   // Next, and yes
+    } else {
+      p.press({take, take});   // Next
+    }
+    p.typed << "next\n";
+    p.go_through();
+    if (++stops > 400) { std::printf("the career stands still\n"); return 1; }
+  }
+  std::printf("by buttons: %d days, %d stops, %d matches, %d answers, %d looks at the schedule, %d at the competitions, %d at the mailbox, saved and loaded: %s, %d pictures\n", int(day(p) - first), stops, matches, p.answers, p.looks, p.competitions, p.letters, kept ? "yes" : "no", p.drawn);
+  return matches > 0 && p.answers > 0 && p.letters > 0 && p.squads > 0 && kept ? 0 : 1;
+}

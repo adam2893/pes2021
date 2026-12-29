@@ -6,6 +6,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -148,6 +149,7 @@ struct TacticSlot {
 struct Country {  // Country.bin record, 1420 bytes (214 records)
   uint16_t id = 0;            // bits 10..18: the country id Team.bin bit 562 and Player.bin bit 233 use (probable: 102 of 102 nations)
   uint8_t region = 0;         // byte 4: 1 Asia, 2 Europe, 3 Africa, 4 North America, 5 South America, 6 Oceania (guess, from names)
+  std::map<std::string, std::string> names;  // by the folder of a language's texts ("eng", "use", ...); slots of 0x46 bytes from 0x4E on
   uint8_t confederation = 0;  // byte 5: 2 UEFA, 3 AFC, 4 CONMEBOL, 5 CAF, 6 CONCACAF, 7 OFC (probable: the nations' ML kinds, 102 of 102)
 };
 
@@ -189,6 +191,8 @@ std::vector<CompetitionEntry> parse_entries(const uint8_t* data, size_t size);
 std::vector<PlayerAssignment> parse_assignments(const uint8_t* data, size_t size);
 std::vector<Derby> parse_derbies(const uint8_t* data, size_t size);
 std::vector<CompetitionKind> parse_kinds(const uint8_t* data, size_t size);
+// The competition's name in a language, by its folder in the game's files ("eng", "use"); "" for a folder that is not known.
+std::string regulation_name(const CompetitionRegulation& r, const std::string& language);
 std::vector<CompetitionRegulation> parse_regulations(const uint8_t* data, size_t size);
 std::vector<Country> parse_countries(const uint8_t* data, size_t size);
 std::vector<SpecialPlayerAssignment> parse_special_assignments(const uint8_t* data, size_t size);

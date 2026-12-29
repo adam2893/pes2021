@@ -10258,3 +10258,275 @@ The user's play test found that one cannot move down to "Featured Players". Wind
 - **Every new choice on the first page changes the background (confirmed):** `MenuBackground_Next` (0x140EA8880) brings the next of four footballers and turns the colours round; the running game showed 0, 1, 2, 3, 0. At the start lots are drawn for both (`MenuBackground_DrawLots` 0x140EA8950). Ours kept one background until now, which neither the tests nor the play test had shown. The layout's fifth footballer belongs to another colour theme (probable).
 - **Still different:** the original blurs everything behind the page below (UI-P4, stage UI-6), which is far more visible there than at rest. The glow of the focus runs on in ours when one comes back up; the original's phase was not compared.
 - **Cross-platform:** the Windows program and the running game answer the question; no PS4 pass.
+
+## 2026-12-29: the career's main menu (stage UI-3, Tracks B and C)
+
+Windows executable, IDA decompiles; checked against 15 captures of the running original in the lab copy (a new career, 22 to 29 August 2020). Code: `src/game/menu/career_menu.cpp` (what stands where, moving in and out), `src/screens/career_menu_view.cpp`, `src/screens/emblems.cpp`, `src/engine/formats/png`. Files: `modeMainMenuFl.bin`, `cmnIconNew.bin`, the emblem pictures and partner pictures of the user's game.
+
+- **Result (confirmed by `ui_screens_golden`):** on the match day of 22 August 2020 our screen has 726 of the original's 727 quadrilaterals within 0.04 pixel, with the list of the first tab open 788 of 789; colours and texture places equal. The one that differs is the diary's picture (below). The words and numbers on it are typed into the test; filling them from a career is the next step.
+- **Entries (probable, read; the first tab confirmed by capture):** six tabs, filled by `MainMenuML_FillTabs` (0x140CD28A0) and `MainMenuML_FillList` (0x140CD3690). A match day has four entries in the first tab, an ordinary day one, the season's end one. Which can be taken: `MainMenuML_CanTake` (0x140F0F9C0); which carries the mark of something new: `MainMenuML_IsNew` (0x140F10980). A grey entry never gets the focus. Questions before time goes on: 0x140B85170, 0x140B871B0, 0x140B85A50, 0x140B87470 (seen as such, not read through).
+- **A club's emblem is a picture file (confirmed, 21 of 21 club emblems of a capture are the named files byte for byte):** `common/render/symbol/flag/e_<six digits>_<r|f>[_b|_w][_l|_ll].png`, 128, 256 or 512 pixels. `r` when the team's record carries the licence bit, else `f`; `_b` on a light and `_w` on a dark ground where such a file exists. Built by `Emblem_TeamFileName` (0x140E73F70), the ground's rule 0x140E77290. Competitions: `symbol/emblemLc/emb_<four digits>[_w]_l.png` (0x140E73660; 4 of 4), the number from the rule record; countries 0x140E73C00, coaches 0x140E72FC0. Loaders 0x140E5CDA0, 0x140E5CB30, 0x140E5D000. Parts up to 64 pixels take the small file and those from 75 the middle one; where between the change lies is assumed.
+- **An emblem is a square of whole pixels (confirmed):** a part of 40 x 39.999 gets one of 39, parts of 52, 64, 75 and 128 get theirs. It is drawn as a flat 3D model after the texts; its shader gives the picture unchanged (side textures white and black, vertex colour not read).
+- **Club colours:** `UIPart_SetClubColour` (0x140EA2E90) dyes the bar and the followers' ground, `ClubColour_IsLight` (0x140EA2210) decides between black and white texts and emblems. The two colours of a club stand in `common/etc/TeamColor.bin` (16 bytes a team: number, a fixed 4, first and second colour, the same two again); 82, 50, 144 is drawn as 40, 24, 71 of 127, cut like every colour factor. It replaces the layout's own colour, the added part too. The game's own record (+0x444, valid with bit 20 of +0x41C) can be edited there; our reading takes the file.
+- **Followers and partners:** `MainMenuML_ShowFollowers` (0x140CD5330); partner pictures 0x140DE2490, 0x140DE2660, 0x140ECE9B0, names in table 0x1434C5B80. **Four matches:** 0x14157B300 with the date of 0x14157A820: from the first match on that date, held back so that four are shown. **Texts of the news run** (0x140E49BB0) only while the ranking has the focus (0x140CD3260).
+- **The diary's picture is a snapshot the game took of its last 3D scene (confirmed for the capture: a press conference in the club's colours, equal to no file):** `MainMenuML_ShowDiary` (0x140CD56D0) asks the store 0x140EBA4F0 for a picture `ScenarioPictureName_<a>_<b>` (0x140EBA780, 0x140EBA610) and, if there is none, sets the layout's label for an empty place. We show that empty place until 3D scenes exist. The five picture packages beside the layout belong to the news (table 0x1434BBE80; 0x140CD6220, 0x140CD76A0 not read).
+- **Text, four corrections:**
+  (1) alignment counts whole units (`UIText_AlignLine` 0x140E27F80). Room is one more than the box's whole units; a line of the font's own size starts at the box's left edge, one of another size lies around its middle (measured: two titles were 0.48, a digit 0.95 pixel beside the original);
+  (2) `WidthOver` 0 narrows a line that is too long to (whole units + 1) / its width around the middle (`UIText_Squeeze` 0x140E28110; 30 letters within 0.005 pixel);
+  (3) a text with a scroll kind runs: twice with five spaces after each, left at `ScrollSpeed` pixels a second after `TimeUntilStartScroll` seconds;
+  (4) `WidthOver` 2 (three dots, 0x140E273B0) is not supported and is reported.
+- **Masks, the open question of 28 December is answered (confirmed):** of the 478 masks in the menu layouts, the 433 without a name keep their last layer where the name's place would stand. All 478 now name a later layer.
+- **Letters of the button pictures (0x140E2AB10, 0x140E2B050, 0x140E264B0; tables 0x1427AE3B8 and 0x1434C0660):** our reading of 28 December was wrong in the letters, not in the pictures shown. `j` with a to j: view, menu, Y, B, A, X, LB, RB, LT, RT; `k` with a and b: confirm and return. Table 0x1427B2268 begins with 0x670003 = Help; confirm is 0x670012, return 0x670013.
+- **Not yet known or not there:** marks of something new need the career's "already seen" bytes; the news film; the title strip of the music; dates of other languages; the diary, news and ranking screens behind the three pictures.
+- **Cross-platform (PS4 EBOOT, addresses as RVA):** Windows was read first because the captures are of Windows. Second readings agree in labels, part names and formats for the tabs (0xD54700), the list (0xD53080), followers (0xD596D0), the diary (0xD57BC0: picture, small picture, empty place), the club emblem's file name (0x1142DE0) and the competition's (0x1144540). No candidate for the text alignment and the button letters; the captures settle those.
+
+## 2026-12-29: the question over a screen (stage UI-3, Tracks B and C)
+
+**What it is.** The original asks most of its questions with one layout, `cmnDialog` in `cmnPartsComposite.bin`: a rounded plate, a title or none, up to eight lines of text and up to
+two answers side by side or thirteen one below the other. `src/screens/dialog_view` draws it. Compared with the question of "Skip Match" (capture 24910) all 934 parts of the picture but one are
+there within 0.04 pixel and with equal colours; the one is the diary's own snapshot, known from the menu below.
+
+**Its arrangement is in the layout, not in the program (confirmed: rule read, two captures).** The program only names the state. 0x140E47370 plays `text_on` or `text_off`,
+then `dialog_text`, `dialog_btnH` or `dialog_btnV` with `btnH_1` / `btnH_2` or `btnV_n`; 0x140E47B60 divides the text into lines and plays `text_1` to `text_8` or `text_8_more` (names in the table 0x1434C23A0);
+0x140E47870 sets one answer. Every one of those labels runs a method `setHeight` of the layout's own script. Read from the script (its operations are ActionScript's under other
+numbers, found by the order of the list and checked by what the method does), with y counted from the page's top:
+
+- answers side by side: text at 54; 45 for each line and one more, less 3, plus 18: the answers; plus 87 and 54: the height;
+- answers one below the other: title on; text at 87; with a text 45 for each line and one more, less 3 (at least two lines are kept free, one line stands between them): the answers; plus 51 for each less 9, plus 54: the height;
+- no answer: text at 54, at least three lines kept free; 45 for each and one more, less 3, plus 54;
+- the page's top stands at round(-height / 2 - 30) from the middle of the screen.
+
+Two lines and two answers give answers at 204 and a height of 345: captured 541 - 337 = 204. No text and six answers (the competitions' list, capture 38820) give 438: captured top 291 = 540 - 249.
+
+**The plate is lower than the script asks (confirmed by two captures; the explanation is probable).** 337.89 instead of 345, 428.97 instead of 438: both are 285 / 291 of it. 285 is what the script gives for a dialog with a
+text alone, its first state; the plate's border of 3 on each side makes that 291. So the first height is set on the bare rectangle, and every later one as a share of the plate with its border.
+
+**One veil.** With a question open over the open list of a tab, the original draws the dark sheet once, directly below the question, and not a second time below the list.
+
+**Tools.** `ui_screen movie <packages> <layout> --tree` lists a layout as its authors made it: every part with class, settings, labels and the size of its shapes.
+
+**Cross-platform coverage.** PS4 `sub_116F900` (RVA 0x116F900) has the same five states, labels and order as 0x140E47370; read there first because its strings are attached to the code. The layout file is the Windows one.
+
+**Not verified.** How the question comes in and goes out (UI-6), texts of more than eight lines, one answer alone (read, no capture), the information page with the club's emblem (another layout).
+
+## 2026-12-29: the lists of saved careers and the scroll bar (stage UI-3, Tracks B and C)
+
+**What it is.** The pages "Load" and "Save" with their places: a picture for each kind of place (a career, none, a new one, a damaged one), up to three lines, a number, and the scroll bar at the right.
+`src/screens/save_list_view` draws them, `src/platform/save_pages` joins them to the careers on file. Compared with three captures: "Load" (32071) 164 of 164 parts, "Save" without a
+save (35458) 85 of 85, "Save" with one (36845) 132 of 132, all within 0.08 pixel (`ui_screens_golden_test`).
+
+**The scroll bar (rule read, six captured bars agree: confirmed).** One class for all pages, `menusystem::NodeRectScroll`, with the layout `cmnScrollV`: 0x140E7E660 creates it, 0x140E7E380 takes the total and the number of visible
+rows, 0x140E7E4B0 sets the grip's height, 0x140E7E560 the first visible row, 0x140E7E430 the grip's place. Height of the grip = max(106, bar x visible / total); its
+place = (bar - height) x first / (total - visible).
+
+**The league's name.** A career of a Belgian club plays a phase ("Regular Season") with its own regulation; the name of the league stands in the first regulation of the same competition ("Jupiler Pro League"). In
+the five competitions whose phases have other names (South American, Belgian, Colombian, Scottish and Danish leagues) the first regulation has the league's name in each. The captured lists show it too: "ANDERLECHT / Jupiler Pro League" (confirmed for this league).
+
+**Cross-platform coverage.** PS4 `sub_113E4A0` (RVA 0x113E4A0) creates the same class with the same strings as 0x140E7E660. The rule itself was read on Windows alone, where the functions are short and complete.
+
+**Not verified.** The number of places (20 assumed: the grip stands at its least height, so at least that many); what the original asks before it overwrites (the text "Overwrite data. Proceed?" is the game's, the
+place of the question is ours); what the third line says in general (captured once, the league); the text on a damaged save (the game's own, its use here is ours).
+
+## 2026-12-29: a round's results, the table, and the transfer deadline day in the menu (stage UI-3, Tracks B and C)
+
+**What it is.** After a match of the manager the original shows the results of the round ("Next"), then the table ("Confirm"), then goes on. `src/screens/competition_pages` draws both, `src/platform/round_pages` puts them
+behind a match, `ml/career_view.h` `round_view` tells what is on them. Compared with the captures 27142 (results), 27553 (table after the first matchday) and 40562 (table before any match) in `ui_screens_golden_test`.
+
+**The pages (confirmed by the captures).** Results: layout `matchList`, eight matches, the manager's first. Table: layout `rankingTeam`, sixteen rows. The head is `cmnHeader` with the competition's emblem and the name of the phase ("Regular
+season"). A headline is squeezed by the layout's own width; a picture `uirIcon...` stands in its own size in the middle of its part; an emblem starts on whole pixels.
+
+**An emblem's file size (corrects the line of the same day on the career menu).** Parts up to 100 pixels take the small file; the 75-pixel parts that took the middle one were emblems of competitions, whose files exist in the large size only. Between 75 (small)
+and 128 (large) nothing has been seen; 100 is assumed.
+
+**A round's title (0x14152A590, called for a match by 0x14152AF20; read, probable).** League: "Matchday n", the last one "Final Fixture". Group: "Group stage" and the matchday. Knockout: the name by the round's code; legs joined to it. No title for
+super cups and the other single matches the function excludes. The first case is confirmed by capture.
+
+**The table on that page is the evening's.** Our step goes on to the next stop, so matches of later days may already be played; `round_view` takes them out of the table again. (Own arrangement; nothing of the original.)
+
+**What the menu does with a chosen entry (0x140B85170, read; probable).**
+
+- "Skip Match" explains itself and asks **once in a career** (EditData +0x1795D3D), later it goes on at once. The same holds for "Participant Settings" (+0x1795D3E) and "Coach Mode" (+0x1795D3F).
+- On the transfer deadline day the first entry is "Skip One Hour": it goes to the page of the staff's report with command 0, which costs one hour in the table 0x14298A7B0, and the clubs work on. With the last hour it asks as "Next" does.
+- "Next" asks before the deadline day ends (0x140B871B0): "There are transfer negotiations to which you haven't responded ...", else the same about contract extensions, else "You will proceed to the next day." Counted are talks whose state is 4 or 6 (the
+  other side agreed, or waits for the manager); renewals only of players for whom 0x140EE9050 is false.
+- Before time goes on it also asks about sale offers that pay the full release fee (0x140B85A50, read in part), on days with events 21, 24, 25 and 26 about the national squad, the choice of a club and the choice of a nation, and about shirts that look alike.
+  These are not built (UI-P12).
+
+**Found by the month test.** The season stood still on 31 August because "Skip One Hour" led nowhere. `tests/platform/menu_career_test` plays a new career of club 174 from 1 July to 20 September 2020 by the buttons of the screens: 82 days, 40 stops, 5 matches, one
+answer to each scene that asks, saved and loaded once, one hour of the deadline day. It writes down the typed commands; the typed program repeats them and its fingerprint is equal at all 43 checks. With a wrong fingerprint in the file it fails.
+
+**Cross-platform coverage.** PS4 (RVA) 0xD615E0 has the same entries, once-only marks and hour rule as 0x140B85170 (read); 0xD62ED0 is the only function with the text of the unanswered transfers; 0x1AF3480 has the three text numbers of the round's title. Windows
+was read first because the captures are of Windows.
+
+**Not verified.** The question's answers "No" and "Yes" and their order; the page of the staff's report (a dialog stands in its place, PH-8); rows for extra time and penalties; more than eight matches; the table of a group.
+
+
+## 2026-12-29: the schedule and a round before it is played (stage UI-3, Tracks B and C)
+
+**What it is.** "My Team Info", "Schedule" shows the season day by day, the day in the focus enlarged, and beside it the opponent of that day's match with the strength of its lines. "Confirm" on a match opens its round. `src/screens/schedule_view` draws it,
+`src/platform/schedule_page` joins it to the menu, `ml/career_view.h` `season_schedule` and `strength_view` tell what is on it. Compared with the captures 29828 (1 August 2020), 37722 (22 August) and 38031 (the round) in `ui_screens_golden_test`: every part has
+its partner within 0.1 pixel (189, 375 and 167 parts).
+
+**The object (read).** 0x140B05690 creates it (constructor 0x140B05320, table of functions 0x14268BDA8); 0x140B06470 fills the rows, 0x140CB0C80 is the part it shares with other calendars (dates, small pictures), 0x140B07010 the panel of the opponent.
+
+**What a day shows (0x140CAE960, read; probable; 12 captured rows agree).** One thing at most:
+
+1. The last match of the day that has both teams (0x140CB0660: the manager's club or national team) and lies in the current season (0x140CAFF70). The rounds 46, 51 and 52 of the competitions 4 and 6 only after the calendar's events 34/35, 36/37, 38/39.
+2. Else the event with the lowest second word in the calendar's row (0x141516840, 0x1415165A0) for which 0x14151EEE0 says "shown". The second word is not a parameter only but the event's rank: 0xFFFF never shown; 0xFFF5 to 0xFFFE only on the day itself,
+   and then by the type's own condition; 0xFFEB to 0xFFF4 by the condition; below always. All only in the current season.
+3. Else, on a day to come, a date on which a competition can still have a round (list by 0x140CAEE60, text by 0x140CADE70). **Not built** (UI-P13).
+
+**Texts and pictures.** 0x14150E360 gives an event's text, 0x140CAE610 changes three of them for this page (job offers, "Negotiation Day"). The pictures come from a function whose Windows body is not on the list of readable relocated functions; the table was read on
+the PS4 instead (below). A match in the focus has the competition's name and the round's title (0x14152AF20) over it.
+
+**The strength of a team (0x140B060B0; read, probable; one captured opponent agrees in all five numbers).** Stars: the team's rating passes some of the eight limits 65, 69, 72, 74, 76, 79, 81, 86 (0x140EA1A10); half a star each, plus one, five at most. A line
+(0x141513E80, 0x141513CC0): the ratings of its players at their registered positions, best first; forwards count 3, midfield 6, defence 5 of them (table 0x14297FB78). For a missing one the last value falls by a fifth, from 40 if there is none. 0x1415089E0: the line
+is the mean of the best and of that average; the defence is the mean of four numbers, the best keeper, the average of two keepers, the average of the defenders and the best defender. Then 50 to 100 is stretched to about 39 to 100. A new career of our own with the
+same club gives for the captured opponent 73, 74, 71, 3.5 stars and rank 95, the same as the picture.
+
+**A round before it is played.** Four matches to a page, turned with the shoulder buttons, "1/2" at the right end of the head (`cmnLRSwitch`). After a match day the same layout has eight.
+
+**Drawing.** A part can stand on one frame of its movie (the stars are such a movie, one frame for each half star). Emblems on the schedule are plain pictures and rounded to whole pixels, not flat models as elsewhere. A text that is not of its font's own size and
+goes to the right ends at the box's edge; a letter that is a picture keeps its width when a text is squeezed.
+
+**Cross-platform coverage.** PS4: the table of the events' pictures at RVA 0x32B9ACC, used by the function 0xDAECB0; five captured pictures of Windows agree with it. Everything else was read on Windows, where the captures are from; no other PS4 mapping was tried.
+
+**Not verified.** The order of month and year in other languages; the schedule of a manager with a national team; the events 40, 54 and 55; a round with four matches or fewer; what the shoulder buttons do on the schedule itself; how the list moves from day to day
+(it changes at once here, the original scrolls).
+
+
+## 2026-12-29: the mailbox (stage UI-3, Tracks B and C)
+
+**What it is.** The career now sends its manager the mails of each stop as the original does, keeps them (save version 41), and shows them on the original's page, opened by "Messages (Y)" in the career's menu. `ml/mailbox.h` sends and sorts,
+`src/screens/mail_view` draws, `src/platform/mail_page` joins the two.
+
+**The pass (0x14133B1B0, read; probable).** At a stop the 100 conditions `process::mail::*` run in the order of their numbers, each only in its mode (0x14133B0E0). A condition fills a record of 80 bytes; the pass writes today's date, the mark "unread" (+0x10 bit 0) and, on
+a transfer deadline day, the hours left (+0x14), and puts it into a ring of 128 (0x1414DA700). Mail 92 also has a list of the month (0x1414DA750), mail 91 one of the players' growth (0x1414DA5E0).
+
+**The conditions that are ported (read; 0 to 4, 6, 7, 11, 22, 26, 28, 29, 30, 42, 92 and 93 also agree with captures, 5, 17, 18, 23 and 44 were never on a captured day).**
+
+- 0 to 4 on the first stop of a career only (0x1413AF350, flag 0x1413AF330); 0 only for a club in a summer cup. In a career that begins in August that stop is 1 August, not 1 July.
+- 5 (0x1413AE7A0); 6 or 7, one mail for all newcomers, naming the first of class 6 and more, else the last (0x1413AFEF0); 11, one mail (0x1413AFB60); 17 and 18, injuries from a match and others (0x1413AEC90, 0x1413AE970, 0x1413B41C0).
+- 22 and 23, own players called up (0x1413B3660, 0x141521B10); 26 (0x1413B3410).
+- 28 and 29, one mail for each offer to the manager (0x1413B1850), open until the month ends, those of May and November a month longer; 30 for offers of nations (0x1413B1EF0).
+- 42 before a farewell match (0x1413B28E0, 0x141508B40); 44 at a dismissal, with the day by which a new club has to be found (0x1413B25B0); 92 (0x1413B2D90); 93 (0x1413AD800).
+
+**The month's list (0x1412E7110, 0x1412E72D0; read, 57 captured lists equal: confirmed for them).** From the day to the month's end: the first and last match of the league, cup matches except the last round, derbies and matches with a rival, the nation's
+matches, eight kinds of events; at most 16. 0x140EBD8E0 writes an entry.
+
+**Checked with captures.** Every mail of the day a capture was taken on, in all 508 of them (87 days have one): what our pass sends is equal in every field, both ways, for all mails that can be judged from the capture. Left out is one capture that was taken after the
+day's match. `mailbox_test` keeps 20 of them with 11 lists. A new career of the program with the captured club begins with the same titles in the same order as the captured page.
+
+**The page (ModeMailBox, 0x140B43290 to 0x140B44950; read).** It takes the box, sorts it (0x140B43C10, 0x140B44340: newest day first, then the fewest hours left), writes the heads (0x140B440E0) and rows (0x140B443A0, the sender by 0x140ED50D0 from table 0x1427E5660). When a mail
+gets the focus (0x140B43AD0) the right side shows it (0x140B44520, labels 0x1426A0B40, month and day 0x140EA2100) and the record loses its mark "unread" (0x140B44950); the dot in the open list stays until the page is opened again. The right side has 14 rows for
+a month; what goes beyond them is not shown. **All 647 parts of the capture 41971 have their partner within 0.02 pixel** (`ui_screens_golden_test`, screen `mail`).
+
+**Text: how lines are broken (correction; read and equal to a capture).** Our reading of 28 December was an approximation. The original (0x140E27DB0) takes the box's width in font units, rounded up (`ceilf`, by its import), cuts the text into words, blanks
+and line breaks (0x140E29130, handlers 0x1434C0A20), and then:
+
+1. a word that does not fit goes to the next line (0x140E2A920, 0x140E28770), **except the last one before a line break or the end, or one that begins with a sign that may not begin a line** (0x140E2B300, list 0x1427AF030): it may stand out by a tenth;
+2. a blank that does not fit takes the word before it along to the next line, if another blank stands in the last 35 % of the line; else the line ends there (0x140E29B30);
+3. **one line that is too long makes the whole text narrower** (0x140E295D0 keeps the smallest room / width, 0x140E28110 applies it), not that line alone. In the captured mail all five lines are 1.5 % narrower because of the word "regimes.".
+
+The letters that are pictures should be left out of that ratio (0x140E286A0); we do not do that yet. Runs from the right (0x140E2A220) and the rules for Japanese and Chinese are not ported. All 16 screens compared before still agree. The unit test had
+taken the room as "one more than the whole units", which is the same for every width that is not whole; two expectations with whole widths were made up by us and now follow the import.
+
+**Scroll bar.** The original sets the height of the two stretched pieces; the layout draws them a little smaller than 88 units, so our factor is now taken from the drawn height (0.11 pixel before, 0.01 now).
+
+**Cross-platform coverage.** Windows only: the captured mailboxes and the page are from there. `ps4ref` has no pair for the pass or the page; no other PS4 mapping was tried.
+
+**Not verified or not there.** Mails 10, 13, 14, 16, 21, 24, 27, 83, 86 to 89 and 91 are not sent (S1D-10); 22 for a manager with a national team names the friendlies' competition always (0x141516C90 is not modelled for him); that the first mail counts as read as soon as the page opens is
+a guess; the order of mails of one day beyond 32 of them; the page of another language; a mail with players' names in a list was not captured. The original's functions for the mails not sent are named, not ported: 0x1413B09F0 (not read), 0x1413AD500, 0x1413AD640, 0x1413AD0C0, 0x1413B3B20,
+0x1413B3980, 0x1413AFD50 with 0x140ED51B0, 0x1413ADF90, 0x1413ADCF0, 0x1413ADE40, 0x1413ADB60, 0x1413AF800 with 0x140ED5C90.
+
+## 2026-12-29: the competitions (stage UI-3, Tracks B and C)
+
+**What it is.** "Competition Info" of the career's menu, through the original's screens: the categories, the competitions of one with their teams, the question about what to look at, and from there the table. `ml/competition_view.h` lists and sorts,
+`src/screens/competition_lists` draws, `src/platform/competition_page` joins them. It only reads the career.
+
+**What follows what (the game's own flow files, `common/script/flow/Common/*.json`).** `CmnCompeInfoMenu` (categories) to `CmnCompeSelectMenu` (competitions) to the question; its "Return" goes back to the competitions, and so does every page opened from it
+(`CmnPostCompeMenuReturn`, event `2_compesel`). "Rankings" opens the table, "Fixtures" a drawn tournament tree (`CmnTournamentMenu`), **not** the page with the matches of a round that the schedule opens.
+
+**Categories (0x140ACCCE0, 0x140ACD3F0, 0x140ACD560; read).** 0x140EAD9F0 keeps those that have a competition, in the order of table 0x1427D5760; 0x1415787C0 and 0x1414CDBE0 give the name: a text, or the country's name from `Country.bin` (slots of 0x46 bytes, one for
+each language). 0x1415789C0 collects a category's competitions, by country with 0x1414CE270; 0x1414CF160 says which categories list a competition part by part. Left out are regulations of period 34 (0x1414CFB20)
+and the numbers 149, 150, 157 and 158 (0x141547070). The pictures' names are the original's (0x1426770C0).
+
+**Competitions (0x140C6A540, 0x140C6BB50, 0x140B08B70, 0x140C6BC30, 0x140C6C590, 0x140C6BDD0, 0x140B08CB0; read).** Sorted by 0x140EAE260: the part that stands for a competition (0x1415177E0), then category, confederation (0x1427D5810) and period (0x1427D5840) by 0x140EADAE0,
+the parts of one competition in the order of their chain (0x140EADCA0). On the right (0x140B09410, 0x140B08E20) the teams in the order of the competition's own list, 34 on a page (0x140B08D90, 0x140B08DD0); none: a help text.
+
+**The question (0x140AFF810; read).** 0x14151F5F0 makes the entries of a whole competition in the order of table 0x142980850, 0x141520040 those of one part. An entry that exists but has nothing to show yet is grey. They ask for the current part (0x14150AF30, 0x14150ADF0, 0x14150C3C0,
+0x141509190), groups (0x14151BE10), known ties (0x14151C5E0, 0x14151CB90), tables of scorers (0x14151BD40), and given awards (0x141590780, 0x141590820; none: 0x1414CFB90; the periods
+3, 33 and 36, 0x1414CFEB0, 0x1414CFDA0, 0x1414CFF20, have none either). The title of a preliminary tie comes from the kick-off table (0x1414CB830).
+
+**Emblems (0x140E73660, endings 0x1434C3870; read).** The page's layout says for which ground an emblem is meant: `_w` or `_e` on dark, `_b` or `_s1` on light. Seen in captures: `_w`, `_b`, `_e`; `_s1` was only read.
+
+**Two mistakes of ours that this screen showed.** The strength of a layer that the program sets replaces the layout's (we multiplied: a stacked question with more than three answers would have shown only three). A page under a question stands at the beginning of its glow
+(three captures: 24910, 38820, 39764).
+
+**Checked with captures.** Four pages of the original, all parts paired within 0.04 pixel: categories 37421 (373 parts), competitions 37791 (229), the question over the international cup 38820 (356) and over the Belgian league 39764 (492), in `ui_screens_golden_test`. The corners of the
+emblems have another grey than ours, which their shader does not read (known). A new career of our program with the same club gives the same 22 categories, the same competitions in the same order, and the same grey and black entries (`menu_career_test`).
+
+**Not there.** The question asks one more test before it offers tables of scorers (0x1414CFE10 with 0x1414CFE40). The second was not read, so we do not know which competitions have no such table; register UI-P15 has the other limits.
+
+**Cross-platform coverage.** Windows only: the pages, their tables and the captures are from there and were clear. `ps4ref` was not needed for a pairing; no PS4 mapping was tried.
+
+## 2026-12-29: the squad list and the player's pages (stage UI-3, Tracks B and C)
+
+**What it is.** "Squad List" of the career's menu through the original's screens: the club's players with one of seven values, beside them the player with the focus on nine pages, the sort dialog, the player's menu and the comparison of two players.
+`ml/player_card.h` holds the values and the orders, `src/screens/player_list_view`, `player_panel_view` and `sort_dialog_view` draw, `src/platform/player_screens` and `squad_page` join them. It only reads the career.
+
+**The list (0x140AC4E90, 0x140ACABF0, 0x140C7CB00; read in part).** The players stand by the places of the club's line-up, not by the squad's record: all 14 captured rows agree with that and not with the other. The shade of a row goes with the player, not with the place on the
+screen. The columns: rating (0x140AC9150), market value (0x140AC8380), salary (0x140AC9470, "-" in contract states 2 and 4), release fee (0x140AC7EB0), contract end (0x140AC7FF0: "-", a date, or "The final season" below 365 days), absence (0x140AC9280 with
+0x14150F630: days below 7, whole weeks below 31, else months of 31 days, rounded; injuries only) and affection (0x140AC8280 with 0x14156BEF0: ten blocks). `probable`; all values of the 14 captured rows are equal but those that each new career draws.
+
+**Order (0x140CCE740; read; the order by position is equal to 19 captured rows).** Eight kinds, two directions, sixteen comparators (0x140EA48B0, 0x140EA4930, 0x141564B50, 0x140EA49B0, 0x140EA4230, 0x140EA42B0, 0x140EA3FF0, 0x140EA40B0, 0x140EA3E10, 0x140EA3F00,
+0x140EA4170, 0x140EA41D0, 0x140F34570, 0x140F346A0, and for the rating 0x140EA4330, 0x141564A80). **Equal players follow each other by rating, the best first, in both directions**, then by record number; names are compared byte by byte (0x1414C0280). A contract that is agreed but
+waits for its day counts with its new end (0x140EE1E50, until now a guess). Callers: 0x140C7E7B0, 0x140CCE5D0.
+
+**The player's pages (0x140C72660, 0x140CCB180).**
+
+- Abilities (0x140CCA6A0, 0x140CCBA10): 17 and 12 in the order of the ability table, then age, height, weight, stronger leg. The four that count from 0 (use and accuracy of the weaker foot, condition, resistance to injuries) are **written one higher, and the colour is chosen by
+  the written number** (0x140E5B050, 0x140E5B060, limits 0x1434C3320). The bar is the training towards the next point.
+- Two players (0x140CCAA00, 0x140CCB8C0, 0x140CCB2F0): the player with the focus stands at the right; the arrow says whether that player is higher or lower; the leg has none.
+- Skills (0x140CC9A60, 0x1414C0260, 0x140EA67F0, 0x140EA6790): in the order of table 0x142979100, not of the record's fields; dashes up to ten, then seven styles.
+- Player Info: the graph (0x141513120, 0x141513640, 0x14297FAD0), three things a player inspires (0x141513A50), foot (0x140EA33F0), the pitch (0x140EA3320), style (0x1427D3500).
+- Team role (0x140DD8BF0, 0x14153AD60, 0x141539FF0, 0x142985C10) and mastery of the positions (0x140DD94F0, 0x141508D40, colours 0x142795DA0).
+
+**Layout scripts ported as they are.** `cmnSlider` (blocks of whole pixels, the rest carried on in single precision; the ends stand 3 pixels out of the part), `cmnHeadline.refresh` (a title ends before the page switch: "Skills/Playing Styles" is narrowed for that), the graph, the scale and the impact
+bar. A text that the program never sets is the one its layout names. A script's `ColorTransform.color` adds the colour where the layout's own factor multiplies.
+
+**Two mistakes of ours that the captures showed.** Skills stood in the order of the record; the colour of the four small abilities was chosen by the stored number.
+
+**Checked with captures.** 16 states of the original, reached in our program by its buttons in a new career (`squad_list_golden`): every part of ours has its partner within 0.05 pixel, except the invisible blank of one button's name (2 pixels wide of it) and what is drawn at random for a new career: experience of the
+abilities, the release fee of one player and the contract end of another (the rule of 2026-11-26, `contract_years`). `menu_career_test` opens the list during the weeks it plays: the career stays equal, byte for byte, to the typed one.
+
+**Not there (register UI-P16).** The pages "Offensive Tactic" and "Defensive Tactic" (0x140CC8D50, 0x140CC93A0) show how used a player is to the club's tactics, which the career does not keep. "Development Sheet" (0x140CCC5D0, 0x1415336B0) needs a forecast that is not ported. Both kinds show their frame, title and
+number, and the program says that they are missing. The dialog "Team Role Effect" (0x140DDA830, 0x14153A3E0, 0x1415377A0) and "Add to Listed Players" are missing too, and so is the 3D player at the right. The marker for the influence on the day a player joined (0x141589420) and the affection of players on loan are not kept by the career.
+
+**Cross-platform coverage.** Windows only: the captures, the layouts' scripts and the comparators are from there and were clear. No PS4 mapping was tried.
+
+## 2026-12-29: the original's keys in menus, and when the main menu changes its colours (stage UI-3, closing two open points)
+
+**Keys (confirmed by use in the running original, lab copy with its own settings; that they are the settings of a fresh installation is probable).** The walks through the original's menus for the captures of this stage were made with: Enter = confirm, Escape or D = return, W = the button Y, A = the button X, Q and E = the upper shoulder buttons, Z and C = the lower ones, arrows = directions. X as a second key for confirming is taken from the pitch, where it is the same button (`docs/me/vm-lab.md`), and is probable. Our menus take these keys now; before, M and S stood for W and A. The keys for the shoulder buttons that we had chosen (Page Up and Down, Home, End) stay beside them. The original also lets a player change its keys; ours does not (UI-6).
+
+**Colour themes of the main menu (probable, Windows, one reading).** The constructor (0x140A98A70) draws lots with theme 0. Another theme comes only through `MenuBackground_SetTheme` (0x140EA8B00), and that is called from one place, 0x141312C20, a step of the task "TaskUpdateOnlineNewsAndNotifications" (0x141312680), when a number in the profile is not 0 and a check (0x140AA6310, not read) allows it. So the other themes and the fifth footballer belong to the online news. Without a connection the first theme stays, which is what ours shows.
+
+**Cross-platform coverage.** Windows only: the captures and the running program are from there, and the question was answered by one chain of callers.
+
+## 2026-12-30: the values that three screens of UI-3 lack: which are display, which are mechanics (stage UI-3, static)
+
+Gameplay: nothing changed. The question was which of the missing values only fill a page and which decide something in the career. Two are mechanics, and one of them moves the career's random numbers.
+
+- **Use of the players for a tactic: a mechanic (probable, one reading, no capture compared).** Each player has 14 values from 0 to 99 (`Player_TacticUse_Get` 0x141531880). For the players in the manager's training table they lie in his entry, for all others in four bits each.
+  - After a match of the manager's club `MLUser_TacticUse_AfterMatch` (0x1412DE340, called by `ML_UserClub_DailyStep` 0x1412E3500) goes through his available players and draws for each of the 14 values: two draws for who played, a third for one kind of result (a win, by the name of the function asked), one for who did not play. The chance comes from
+    tables, by the present value and by how long the tactic was in use: measured in a played match, 90 minutes for each setting of the coach's tactic in a simulated one. A value falls to 20 at the lowest. A player in role 2 gains more.
+  - The values go into the match: `ML_UserMatch_Prepare` 0x1415251E0 calls `MatchSetup_WriteTeams` 0x141552190, which stores them for every player of both sides (`MatchSetup_SetTacticUse` 0x1414C1F50). What the match does with them is not read.
+  - **The port does neither.** The draws use the same function as the career's others, so porting them moves every later draw of a career with a manager. **It changes the reference careers** (probable).
+- **Day a player joined: a mechanic (probable).** The marker of the squad list reads the 40-row table that `MLUser_PlayerTable_Add` 0x141589420 fills when a player joins (`MLUser_OnPlayerJoins` 0x140EF3DC0), with his role and the date. The gates of the development phases 18 and 19 (0x14153D0A0, 0x14153D440) want that date to be at least 365 days back. The port keeps no such table;
+  it reports the case and does not enter these phases.
+- **Forecast of the ratings: display (probable).** `MLUser_Training_ForecastRating` 0x1415336B0 copies the player's record, runs the training growth on the copy for the days until then, and takes the rating. The growth is ported and draws no random numbers. Past half years come from a history of 82 rows (`UserPlayerTable_RatingHistory` 0x140B50080) that the port does not keep;
+  for a player without one they are reckoned back (0x141532D10, read in part). No reader outside menus was found. Who adds to the history while the career goes on is not read.
+- **Effect of a team role: display (probable) as far as the dialog goes.** 0x14153A3E0 and 0x1415377A0 choose texts by the row of the role, which the port has. Whether the effects named there are carried out is a separate question (section of 2026-12-26: text only for those on the pitch).
+- **Affection of players on loan: open.** The list shows the second byte of the squad meter's row (0x140AC8280, `MLSquadMeter_Find` 0x140AC6CB0). A text search for that byte in the decompiled code of 28 of the 52 functions that use the meter found no other reader and no writer; the other 24 were not searched, so the question is open. The affection of the club's own players is ported and is a mechanic.
+
+**Cross-platform coverage.** Windows only: every body was ordinary and readable, and the callers settled the question. No PS4 mapping was tried.

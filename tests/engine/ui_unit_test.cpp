@@ -1,6 +1,7 @@
 // Synthetic tests (no game data): AFP 0x7f command parsing (field order, Q10/Q15, shared word, bit 3), display list
 // place/modify/lifetime, the label segment rule, text layout (bearing, advance, UTF-8, missing letters, alignment, line
 // break, margins) and the software raster (pixel centres, blending, clipping, masks).
+#include <algorithm>
 #include <cstdio>
 #include <vector>
 
@@ -102,13 +103,35 @@ int main() {
   CHECK(t.glyphs[0].x == 9 && t.glyphs[0].width == 8);
   st = {};
   st.align = 2;
-  CHECK(layout_text("AA", 0, 0, 100, st, fonts).glyphs[0].x == 90);
-  st.align = 1;    // 99 units to lay out in, 10 used: 44 whole units on the left, and half of the unit left over
-  CHECK(layout_text("AA", 0, 0, 100, st, fonts).glyphs[0].x == 44.5f);
+  // Whole units, counted from the box's left edge (captured: a digit of 13 ends 1 beyond a box of 55.05; two titles in a box of 351.04).
+  CHECK(layout_text("AA", 0, 0, 100.05f, st, fonts).glyphs[0].x == 91);
+  st.align = 1;
+  CHECK(layout_text("AA", 0, 0, 100.05f, st, fonts).glyphs[0].x == 45);
+  st.scale = 0.5f;   // another size than the font's own: around the middle of the box, 200 units of room, 95 of them on the left
+  CHECK(layout_text("AA", 0, 0, 100, st, fonts).glyphs[0].x == 95 * 0.5f);
   st = {};
   t = layout_text("AA\nA", 0, 0, 0, st, fonts);
   CHECK(t.line_width.size() == 2 && t.glyphs[2].x == 0 && t.glyphs[2].y0 - t.glyphs[0].y0 == float(info.pitch));
   CHECK(layout_text("AAAA", 0, 0, 12, st, fonts).too_wide && !layout_text("AA", 0, 0, 12, st, fonts).too_wide);
+  st.squeeze = true;   // 20 units into 12.05: the room is rounded up (the program calls ceilf), everything narrower by 13 / 20
+  t = layout_text("AAAA", 0, 0, 12.05f, st, fonts);
+  CHECK(!t.too_wide && t.glyphs[2].x == 10 * (13.0f / 20) && t.glyphs[2].width == 5 * (13.0f / 20));
+  st = {};
+  CHECK((wrapped_lines("AA\nA", 100, st, fonts) == std::vector<std::string>{"AA", "A"}));
+  // Lines of words ('A' is 5 wide, a blank 3). A word whose blank does not fit goes on; the last one may stand out by a tenth and narrows all of them.
+  Buf spaced = font_blob();
+  std::rotate(spaced.begin() + 0x18, spaced.begin() + 0x28, spaced.begin() + 0x38);   // the letters stand in the order of their codes
+  spaced[0x18] = ' '; spaced[0x19] = 0;
+  const pes::wfnt::Font with_blank(spaced);
+  const FontSource words = [&](int) { return &with_blank; };
+  CHECK((wrapped_lines("AAA A A", 25, st, words) == std::vector<std::string>{"AAA ", "A A"}));      // 18 + 5 fit, their blank does not
+  CHECK((wrapped_lines("AA AA A", 25, st, words) == std::vector<std::string>{"AA AA ", "A"}));      // no blank in the line's last 35 %: it ends there
+  CHECK((wrapped_lines("AA AA AA", 26, st, words) == std::vector<std::string>{"AA AA ", "AA"}));
+  CHECK((wrapped_lines("AA AA", 21, st, words) == std::vector<std::string>{"AA AA"}) && (wrapped_lines("AA AA", 20, st, words) == std::vector<std::string>{"AA ", "AA"}));
+  st.wrap = true;
+  t = layout_text("AA AA", 0, 0, 21, st, words);
+  CHECK(!t.too_wide && t.glyphs[1].x == 5 * (21.0f / 23));
+  st = {};
   t = layout_text("A\x11" "cf08833ffA\x11" "sA\x11" "qA", 0, 0, 0, st, fonts);   // colour codes take no room; 'q' is no code
   CHECK(t.glyphs.size() == 4 && t.missing == 1 && t.glyphs[1].x == 5 && t.line_width[0] == 20);
   CHECK(!t.glyphs[0].colour && t.glyphs[1].colour && t.glyphs[1].colour->r == 0xf0 && t.glyphs[1].colour->b == 0x33 && !t.glyphs[2].colour);

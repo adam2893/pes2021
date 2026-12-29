@@ -43,6 +43,7 @@ drop club
 drop everything
 answer 1
 flutter
+hour
 go 2001-01-01
 go tomorrow
 save 3
@@ -62,6 +63,7 @@ has "$W/first.out" '^Refused: which scout'
 has "$W/first.out" '^Refused: there are no talks b1'
 has "$W/first.out" '^Refused: no scene waits'
 has "$W/first.out" '^Refused: no command "flutter"'
+has "$W/first.out" '^Refused: this is no transfer deadline day'
 has "$W/first.out" '^Refused: that day is over'
 has "$W/first.out" 'is no date; write it as'
 has "$W/first.out" '^Saved in slot 3'
@@ -169,17 +171,17 @@ not "$W/talks.out" '\?: |DummyJudge|no command "exit"'
 has "$W/talks.out" '^Refused: .* makes you no offer'
 not "$W/talks.out" '\[text |competition 65535|Chapter $'
 
-# Mail older than the last 20 (play test of 27 December 2026: nothing said how to open it): half a year by "go", then every older letter by its number,
-# in the order the mails came, and none beyond the last.
+# Mail older than the last 20 (play test of 27 December 2026: nothing said how to open it): half a year by "go", then every letter by its number. Each mail
+# that was announced is in the box, and there is none beyond the last. The order: tests/game/mailbox_test.cpp.
 { printf '%s\n' 'chance 1' 'new 101 seed=1 seed2=7'; i=0; while [ $i -lt 45 ]; do printf '%s\n' 'go 2021-01-15' 'answer 1'; i=$((i + 1)); done
-  echo news; i=21; while [ $i -le 80 ]; do echo "news $i"; i=$((i + 1)); done; echo 'exit sure=yes'; } > "$W/mail.txt"
+  echo news; i=1; while [ $i -le 130 ]; do echo "news $i"; i=$((i + 1)); done; echo 'exit sure=yes'; } > "$W/mail.txt"
 play "$W/mail.txt" "$W/mail.out"; [ $? = 0 ] || { echo "the session with much mail failed"; fails=$((fails + 1)); }
 N=$(sed -n 's/^  [0-9]* older ones: "news 21" to "news \([0-9]*\)"$/\1/p' "$W/mail.out")
-[ "${N:-0}" -gt 20 ] && [ "$N" -lt 80 ] || { echo "no older mail to test with: ${N:-none}"; fails=$((fails + 1)); N=20; }
-sed -n 's/^  Mail: //p' "$W/mail.out" | awk '{t[NR]=$0} END {for (i = NR - 20; i > 0; --i) print t[i]}' > "$W/mail.want"
-awk '/^> news [0-9]/ {getline; if (!/^Refused/) {sub(/^[-0-9]*  /, ""); print}}' "$W/mail.out" > "$W/mail.got"
-cmp -s "$W/mail.want" "$W/mail.got" || { echo "older mail differs from the mails as they came: $W/mail.want, $W/mail.got"; fails=$((fails + 1)); }
-[ "$(grep -c '^Refused: there is no mail' "$W/mail.out")" = $((80 - N)) ] || { echo "a letter beyond the last was not refused"; fails=$((fails + 1)); }
+[ "${N:-0}" -gt 20 ] && [ "$N" -lt 128 ] || { echo "no older mail to test with: ${N:-none}"; fails=$((fails + 1)); N=20; }
+sed -n 's/^  Mail: //p' "$W/mail.out" | sort > "$W/mail.want"
+awk '/^> news [0-9]/ {getline; if (!/^Refused/) {sub(/^[-0-9]*  /, ""); print}}' "$W/mail.out" | sort > "$W/mail.got"
+[ -s "$W/mail.want" ] && [ -z "$(comm -23 "$W/mail.want" "$W/mail.got")" ] && [ "$(wc -l < "$W/mail.got")" -eq "$N" ] || { echo "a mail that came is not in the box: $W/mail.want, $W/mail.got"; fails=$((fails + 1)); }
+[ "$(grep -c '^Refused: there is no mail' "$W/mail.out")" = $((130 - N)) ] || { echo "a letter beyond the last was not refused"; fails=$((fails + 1)); }
 
 # The test view of the next match: it shows the elevens "match" shows, gives each player his own abilities, leaves the career alone, and a script passes
 # over it when nobody is at the window.

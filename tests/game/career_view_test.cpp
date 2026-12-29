@@ -7,12 +7,16 @@
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
+#include <set>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include "ml/career_formations.h"
 #include "ml/career_view.h"
+#include "ml/competition_view.h"
 #include "ml/match_exchange.h"
+#include "ml/player_card.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 
@@ -47,6 +51,85 @@ int main() {
     const view::TeamView club = view::team_view(w, w.manager_club);
     expect(club.managed && !club.national && !club.squad.empty() && view::team_with_id(w, club.id) == w.manager_club, at + "club");
     expect(view::squad_view(w, t.development, w.manager_club).size() == club.squad.size(), at + "squad");
+
+    // The cards of the squad: every player once, the eleven first, every value in its range; every order holds, both ways, and equal players follow by rating.
+    const auto cards = view::squad_cards(w, t, w.manager_club);
+    expect(cards.size() == club.squad.size() && !cards.empty(), at + "cards");
+    for (size_t i = 0; i < std::min<size_t>(11, cards.size()); ++i)
+      expect(cards[i].player.player == w.team_of(w.manager_club)->roster[w.team_of(w.manager_club)->slots[i]], at + "the eleven come first");
+    for (const auto& c : cards) {
+      const auto within = [](const auto& values, int least, int most) { return std::all_of(values.begin(), values.end(), [&](int v) { return v >= least && v <= most; }); };
+      expect(within(c.positions, 0, 2) && within(c.mastery, 0, view::kMostProgress) && within(c.progress, 0, view::kMostProgress) && within(c.personality, -100, 100) &&
+                 within(view::ability_graph(t.development, c.player), 0, 100) && c.impact >= 0 && c.impact <= view::kMostImpact && c.role_level >= 0 && c.role_level <= 3 &&
+                 c.positions[size_t(c.player.position)] == 2 && c.playing_style && c.role,
+             at + "card of player " + std::to_string(c.player.player));
+    }
+    const auto name = [&](uint32_t p) { return std::to_string(p % 7); };
+    for (const bool up : {false, true}) {
+      auto list = cards;
+      view::sort_squad(list, view::SquadOrder::position, up, name);
+      for (size_t i = 1; i < list.size(); ++i) {
+        const auto &a = list[i - 1].player, &b = list[i].player;
+        expect(a.position != b.position ? (a.position < b.position) == up : a.rating != b.rating ? a.rating > b.rating : a.player < b.player, at + "order by position");
+      }
+      view::sort_squad(list, view::SquadOrder::name, up, name);
+      for (size_t i = 1; i < list.size(); ++i) expect(up ? name(list[i - 1].player.player) <= name(list[i].player.player) : name(list[i - 1].player.player) >= name(list[i].player.player), at + "order by name");
+      expect(list.size() == cards.size(), at + "nobody is lost");
+    }
+
+    // Competitions: each stands once in a category, has clubs of this career, and the table of the manager's league is found through its page.
+    std::set<std::pair<int, bool>> listed;
+    size_t tables = 0;
+    for (const int category : view::competition_categories(w)) {
+      const auto name = view::category_name(category);
+      expect((name.text != 0) != (name.country != 0), at + "name of category " + std::to_string(category));
+      const auto list = view::competitions_of(w, category);
+      expect(!list.empty(), at + "an empty category " + std::to_string(category));
+      for (const auto& c : list) {
+        expect(listed.emplace(c.competition, c.whole).second, at + "listed twice: " + std::to_string(c.competition));
+        const auto teams = view::competition_teams(w, c);
+        for (const uint32_t team : teams) expect(w.team_of(team) != nullptr, at + "a team of competition " + std::to_string(c.competition));
+        const auto entries = view::competition_entries(w, t, c);
+        for (const auto& e : entries) {
+          expect(e.text != 0, at + "an entry without a text");
+          if (e.page != view::CompetitionPage::rankings || !e.available) continue;
+          const int reg = view::ranking_of(w, c);
+          const auto table = view::table_view(w, reg).rows;
+          expect(reg >= 0 && !table.empty(), at + "the table of " + std::to_string(c.competition));
+          int scored = 0, won = 0;
+          bool begun = false;
+          for (size_t i = 0; i < table.size(); ++i) {
+            const auto& r = table[i];
+            scored += r.goals_for - r.goals_against, won += r.wins - r.losses, begun = begun || r.played;
+            expect(r.played == r.wins + r.draws + r.losses && (!i || !r.place || table[i - 1].place <= r.place), at + "a row of the table of " + std::to_string(c.competition));
+          }
+          for (const auto& r : table) expect(begun == (r.place > 0), at + "places in the table of " + std::to_string(c.competition));
+          if (view::manager_view(w).league == reg) expect(scored == 0 && won == 0, at + "goals and wins of the manager's league");
+          ++tables;
+        }
+      }
+    }
+    const int league = *view::manager_view(w).league;
+    expect(tables > 10 && listed.contains({league, false}) != listed.contains({league, true}), at + "the manager's league");
+
+    // Rounds: every match of a competition has a title, a league's round holds each club once, and the table of its evening counts what was played by then.
+    size_t rounds = 0;
+    for (size_t i = 0; i < w.matches.size(); i += 53) {
+      const Match& m = w.matches[i];
+      const view::RoundView r = view::round_view(w, m.record);
+      const auto words = w.reg_words.find(m.reg);
+      if (words == w.reg_words.end()) continue;
+      ++rounds;
+      const bool super_cup = words->second.period() == 3 || words->second.period() == 31;
+      expect(r.matches.front().match == m.record && (r.title.text != 0 || super_cup || words->second.type == 4 || words->second.kind == 103), at + "round of match " + std::to_string(m.record));
+      for (const view::MatchView& other : r.matches) expect(!other.over || other.day <= r.matches.front().day, at + "a later result in the round of match " + std::to_string(m.record));
+      if (words->second.type != 1) continue;
+      int played = 0, by_then = 0;
+      for (const auto& row : r.table.rows) played += row.played;
+      for (const Match& x : w.matches) by_then += x.reg == m.reg && (x.played || x.recorded) && day_number(x.date) <= day_number(m.date);
+      expect(played == 2 * by_then, at + "table of match " + std::to_string(m.record) + ": " + std::to_string(played) + " against 2 x " + std::to_string(by_then));
+    }
+    expect(rounds > 20, at + "rounds looked at: " + std::to_string(rounds));
 
     size_t reports = 0, elevens = 0;
     for (const Match& m : w.matches) {
@@ -95,6 +178,24 @@ int main() {
     }
     std::printf("%s%zu players, %zu reports (%zu with line-ups), %zu starters\n", at.c_str(), players, reports, elevens, starters);
     expect(players > 100 && reports > 100 && elevens > 10, at + "too little to compare");
+  }
+  // What the manager has left unanswered: talks with a club count before a renewal, and only what he could still say yes to.
+  for (const auto& [kind, status, round, expected] : {std::tuple{view::TalkKind::Purchase, 3, 1, view::Unanswered::transfers}, {view::TalkKind::Purchase, 1, 2, view::Unanswered::transfers},
+                                                     {view::TalkKind::Purchase, 1, 1, view::Unanswered::nothing}, {view::TalkKind::Sale, 2, 1, view::Unanswered::nothing},
+                                                     {view::TalkKind::Sale, 1, 1, view::Unanswered::transfers}, {view::TalkKind::Purchase, 4, 1, view::Unanswered::nothing},
+                                                     {view::TalkKind::Renewal, 1, 2, view::Unanswered::renewals}, {view::TalkKind::Renewal, 1, 1, view::Unanswered::nothing}}) {
+    World x;
+    x.players.resize(1);
+    x.teams.resize(1);
+    x.teams[0].handle = x.players[0].team0 = x.manager_club = 174u << 14;
+    x.teams[0].user = true;   // his own player: the renewal of another club's counts for nothing
+    Contract c;
+    c.id = 5, c.status = uint8_t(status), c.kind = kind == view::TalkKind::Renewal ? kContractPlayer : kContractTeam;
+    x.deals.station.contracts.push_back(c);
+    Round last;
+    last.contract = 5, last.kind = uint8_t(round);
+    x.deals.lists[size_t(kind)].push_back({{{{last}}}});
+    expect(view::unanswered_talks(x) == expected, "unanswered talks, kind " + std::to_string(int(kind)) + ", status " + std::to_string(status) + ", round " + std::to_string(round));
   }
   Match m;
   pes::match::Report r;

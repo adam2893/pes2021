@@ -2,6 +2,12 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 149, **UI-3 merged, UI-4 begins with the calendar** (2026-12-30, user; "yes" to the assistant's question after the play test):
+  - Merge of `ui-3` into master, push to the private GitHub repository and update of the public status page approved. The missing calendar (UI-P23) is the first item of UI-4 and did not hold up the merge.
+  - Not decided: whether S1b-M4 joins the next migration of the references; the review of the pace and the place of the audio milestone.
+- Session 149, **values missing in UI-3 are registered and classified while the play test is pending** (2026-12-30, user; "ok" to the assistant's comment on a draft text):
+  - Each missing value has a row of its own and is marked as display or mechanic by static reading. A value the career does not have is looked up in the original, never invented for display. A mechanic that changes the reference careers goes through the usual migration and approval.
+  - The lost key presses stay unresolved (UI-P21); the unread rule about tables of scorers stays closed (UI-P22). No change of the code or of the play test build meanwhile; **no merge of `ui-3` before the user's play test and word.**
 - Session 149, **UI-2 merged and closed, UI-3 started** (2026-12-29, user; a pasted text beginning "Approved. Merge ui-2 into master"):
   - Merge of `ui-2` into master, push, public status page and formal closing approved. After the merge the inputs are compared; the full pass is repeated if they differ.
   - Passed: play tests with the keyboard, with an emulated controller, "Featured Players", the background, the tactics view of S1E-4. **A real controller stays open and is kept apart from the emulated one** (UI-P8).

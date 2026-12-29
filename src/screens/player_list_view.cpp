@@ -1,0 +1,106 @@
+#include "screens/player_list_view.h"
+
+#include <array>
+#include <utility>
+
+namespace pes::screens {
+namespace {
+
+constexpr float kWidth = 666;
+const std::string kLeft = "main/window/windowLeft", kList = kLeft + "/p_list", kCompared = kLeft + "/compareGroup/p_compare/choice";
+
+ui::Library& opened(ui::Library& lib) {
+  lib.open("common/menu/general/playerListBaseCompare.bin");
+  lib.open(lib.language() + "/menu/system/cmnIcon.bin");
+  return lib;
+}
+
+std::string choice(size_t i) { return kList + "/choice_" + std::to_string(i); }
+
+}  // namespace
+
+void position_icon(ui::Scene& s, const std::string& part, std::optional<int> position) {
+  static constexpr std::array<const char*, 13> kLabels{"GK", "CB", "LSB", "RSB", "DMF", "CMF", "LMF", "RMF", "OMF", "LWG", "RWG", "ST", "CF"};
+  s.part(part).label = "position_" + std::string(position && size_t(*position) < kLabels.size() ? kLabels[size_t(*position)] : "none");
+}
+
+PlayerListView::PlayerListView(ui::Library& lib, std::vector<std::string> titles, uint32_t now) : titles_(std::move(titles)), scene_(opened(lib), "playerListBaseCompare") {
+  scene_.part("main/window/loaderTex_model").visible = false;   // the player as a model: with the graphics of the match (register UI-P16)
+  for (size_t i = 0; i <= kRows; ++i) {
+    const std::string c = i < kRows ? choice(i) : kCompared;
+    scene_.part(c + "/parts_playerName").label = "checkBox_off";
+    for (const char* unused : {"/parts_iconNew", "/parts_iconRegisterd", "/parts_lockIcon", "/parts_playerName/checkbox"}) scene_.part(c + unused).visible = false;
+  }
+  show(now);
+}
+
+ui::Box PlayerListView::panel() const { return scene_.boxes(0).at("main/window/xywh_playerListInfo"); }
+
+void PlayerListView::rows(std::vector<Row> rows, uint32_t now) {
+  rows_ = std::move(rows);
+  at_ = {};
+  show(now);
+}
+
+void PlayerListView::compare(std::optional<Row> row) {
+  other_ = std::move(row);
+  show_row(kCompared, other_ ? &*other_ : nullptr, false);
+}
+
+void PlayerListView::show_row(const std::string& part, const Row* row, bool here) {
+  using Kind = Value::Kind;
+  position_icon(scene_, part + "/parts_playerName/iconPosition", row ? std::optional(row->position) : std::nullopt);
+  const auto colour = here ? std::optional(ui::kFocusedText) : std::nullopt;
+  const auto write = [&](const char* where, const std::string& words) {
+    ui::Part& t = scene_.part(part + where);
+    t.text = words;
+    t.text_colour = colour;
+  };
+  write("/parts_playerName/playerName", row ? row->name : "-");
+  const Value value = row && page_ < row->values.size() ? row->values[page_] : Value{};
+  static constexpr std::array<const char*, 5> kLabels{"switch_allOver", "switch_value", "switch_valueRight", "switch_slider", "switch_absence"};
+  scene_.part(part).label = kLabels[size_t(value.kind)];
+  switch (value.kind) {
+    case Kind::rating: write("/parts_allOver/allOver", value.text); break;
+    case Kind::middle: write("/parts_value/value", value.text); break;
+    case Kind::right: write("/parts_valueRight/valueRight", value.text); break;
+    case Kind::blocks: scene_.part(part + "/parts_slider/slider").bar = value.lit ? std::optional(ui::Part::Bar{double(*value.lit), 10}) : std::nullopt; break;
+    case Kind::absent:
+      write("/parts_absence/absence_value", value.text);
+      scene_.part(part + "/parts_absence/iconAbsence").visible = !value.text.empty();
+      scene_.part(part + "/parts_absence/iconAbsence").label = "injury_0";
+      break;
+  }
+}
+
+void PlayerListView::show(uint32_t now) {
+  if (page_ < titles_.size()) ui::headline(scene_, kLeft + "/headline", titles_[page_], kWidth);
+  ui::page_switch(scene_, kLeft + "/headline", kWidth, page_ + 1, titles_.size(), true);
+  ui::choice_plates(scene_, kList, int(kRows), 1, "choice_", at_.first);   // the shade goes with the player, not with the place
+  for (size_t i = 0; i < kRows; ++i) {
+    const std::string c = choice(i);
+    const size_t row = at_.first + i;
+    const bool there = row < rows_.size(), here = there && row == at_.focus;
+    scene_.part(c).visible = there;
+    const std::string label = here ? "cursorOver" : "cursorOut";
+    if (auto& plate = scene_.part(c + "/plate"); plate.label != label) plate.label = label, plate.since = now;
+    if (there) show_row(c, &rows_[row], here);
+  }
+  scene_.part(kList + "/playerCount/playerCount").text = std::to_string(rows_.empty() ? 0 : at_.focus + 1) + "/" + std::to_string(rows_.size());
+  ui::scroll_bar(scene_, kList + "/scroll", rows_.size(), kRows, at_.first);
+  show_row(kCompared, other_ ? &*other_ : nullptr, false);
+}
+
+bool PlayerListView::move(ui::Step step, uint32_t now) {
+  if (!at_.move(step, rows_.size(), kRows)) return false;
+  show(now);
+  return true;
+}
+
+void PlayerListView::turn(int by) {
+  if (titles_.empty() || !by) return;
+  page_ = (page_ + (by > 0 ? 1 : titles_.size() - 1)) % titles_.size();
+  show(0);
+}
+
+}  // namespace pes::screens

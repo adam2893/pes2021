@@ -51,6 +51,29 @@ int main() {
     CHECK(!b.next(16).confirm && !b.next(32).back);
     b.take(button(SDL_GAMEPAD_BUTTON_SOUTH, true));
     CHECK(b.next(48).confirm);
+    b.take(button(SDL_GAMEPAD_BUTTON_NORTH, true));
+    CHECK(b.next(64).y && !b.next(80).y);
+    b.take(key(SDL_SCANCODE_W, true));
+    CHECK(b.next(96).y);
+  }
+  {  // the third button and the two triggers: once for each press; a trigger counts half way and has to come well back before it counts anew
+    MenuButtons b;
+    b.take(key(SDL_SCANCODE_A, true)), b.take(key(SDL_SCANCODE_HOME, true));
+    auto in = b.next(0);
+    CHECK(in.x && in.trigger == -1 && !in.y && !in.turn);
+    b.take(key(SDL_SCANCODE_A, true, true));
+    CHECK(!b.next(16).x);
+    b.take(button(SDL_GAMEPAD_BUTTON_WEST, true)), b.take(key(SDL_SCANCODE_END, true));
+    in = b.next(32);
+    CHECK(in.x && in.trigger == 1);
+    b.take(stick(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 9000));
+    CHECK(!b.next(48).trigger);
+    b.take(stick(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 20000));
+    CHECK(b.next(64).trigger == -1);
+    b.take(stick(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 15000)), b.take(stick(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 20000));
+    CHECK(!b.next(80).trigger);
+    b.take(stick(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 0)), b.take(stick(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 32767));
+    CHECK(b.next(96).trigger == 1 && !b.next(112).trigger);
   }
   {  // the cross, and the stick: half way counts, and it has to come well back before it counts anew
     MenuButtons b;

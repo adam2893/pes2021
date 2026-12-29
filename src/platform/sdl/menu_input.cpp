@@ -32,9 +32,21 @@ void MenuButtons::take(const SDL_Event& e) {
         case SDL_SCANCODE_RIGHT: press(keys_, Direction::right, down); break;
         case SDL_SCANCODE_RETURN:
         case SDL_SCANCODE_KP_ENTER:
+        case SDL_SCANCODE_X:
         case SDL_SCANCODE_SPACE: confirm_ |= down; break;
         case SDL_SCANCODE_ESCAPE:
+        case SDL_SCANCODE_D:
         case SDL_SCANCODE_BACKSPACE: back_ |= down; break;
+        case SDL_SCANCODE_W: y_ |= down; break;
+        case SDL_SCANCODE_A: x_ |= down; break;
+        case SDL_SCANCODE_Q:
+        case SDL_SCANCODE_PAGEUP: if (down) turn_ = -1; break;
+        case SDL_SCANCODE_E:
+        case SDL_SCANCODE_PAGEDOWN: if (down) turn_ = 1; break;
+        case SDL_SCANCODE_Z:
+        case SDL_SCANCODE_HOME: if (down) trigger_ = -1; break;
+        case SDL_SCANCODE_C:
+        case SDL_SCANCODE_END: if (down) trigger_ = 1; break;
         default: break;
       }
       break;
@@ -47,10 +59,22 @@ void MenuButtons::take(const SDL_Event& e) {
         case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: press(cross_, Direction::right, down); break;
         case SDL_GAMEPAD_BUTTON_SOUTH: confirm_ |= down; break;
         case SDL_GAMEPAD_BUTTON_EAST: back_ |= down; break;
+        case SDL_GAMEPAD_BUTTON_NORTH: y_ |= down; break;
+        case SDL_GAMEPAD_BUTTON_WEST: x_ |= down; break;
+        case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: if (down) turn_ = -1; break;
+        case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: if (down) turn_ = 1; break;
         default: break;
       }
       break;
     case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
+      if (e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || e.gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) {
+        const bool right = e.gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+        bool& held = pulled_[right];
+        const bool now = e.gaxis.value > (held ? kStickOff : kStickOn);
+        if (now && !held) trigger_ = right ? 1 : -1;
+        held = now;
+        break;
+      }
       if (e.gaxis.axis != SDL_GAMEPAD_AXIS_LEFTX && e.gaxis.axis != SDL_GAMEPAD_AXIS_LEFTY) break;
       const bool level = e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFTX;
       const Direction less = level ? Direction::left : Direction::up, more = level ? Direction::right : Direction::down;
@@ -65,6 +89,7 @@ void MenuButtons::take(const SDL_Event& e) {
     case SDL_EVENT_GAMEPAD_REMOVED:
       if (controller_ && SDL_GetGamepadID(controller_) == e.gdevice.which) SDL_CloseGamepad(std::exchange(controller_, nullptr));
       cross_ = stick_ = {};   // nothing stays pressed
+      pulled_ = {};
       break;
     case SDL_EVENT_WINDOW_FOCUS_LOST: keys_ = {}; break;   // the releases go to another window
     default: break;
@@ -74,7 +99,7 @@ void MenuButtons::take(const SDL_Event& e) {
 MenuInput MenuButtons::next(uint64_t now_ms) {
   ui::DirectionRepeat::Buttons held;
   for (size_t i = 0; i < held.size(); ++i) held[i] = keys_.held[i] || cross_.held[i] || stick_.held[i] || pressed_[i];   // a short tap counts too
-  MenuInput in{repeat_.step(now_ms, held, pressed_), std::exchange(confirm_, false), std::exchange(back_, false)};
+  MenuInput in{repeat_.step(now_ms, held, pressed_), std::exchange(confirm_, false), std::exchange(back_, false), std::exchange(y_, false), std::exchange(turn_, 0), std::exchange(trigger_, 0), std::exchange(x_, false)};
   pressed_ = {};
   return in;
 }

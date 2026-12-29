@@ -14,6 +14,10 @@ namespace pes::platform {
 struct MenuInput {
   std::optional<ui::Step> step;
   bool confirm = false, back = false;
+  bool y = false;                                            // the upper button; M on the keyboard
+  int turn = 0;                                              // the shoulder buttons: a page back (-1) or on (1)
+  int trigger = 0;                                           // the triggers below them, the same; Home and End on the keyboard
+  bool x = false;                                            // the left button; S on the keyboard
 };
 
 struct MenuWindow {

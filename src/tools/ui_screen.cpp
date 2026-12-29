@@ -1,22 +1,42 @@
 // Builds a menu screen of the original from the player's own game files and writes what it draws (offline tool; output
 // stays in private-reference). usage:
-//   ui_screen <screen> [--frame N (frames since the focus came)] [--png out.png] [--scale S] [--jsonl out.jsonl] [--list out.pul] [--boxes] [--set path=text ...]
+//   ui_screen <screen> [--frame N (frames since the focus came)] [--png out.png] [--scale S] [--jsonl out.jsonl] [--list out.pul] [--boxes] [--tree] [--set path=text ...]
 //     screens: lineup (Choose Lineup Type), main (main menu), ml (its Master League page), kickoff (its Kick Off page),
-//     below (what lies under the main menu; --frame counts from the press of the button)
+//     below (what lies under the main menu; --frame counts from the press of the button), career (the main menu of a career, before the
+//     first match), career_list (the same with the first tab's list open),
+//     career_question (the question that "Skip Match" asks), load, save, save_again (the lists of saves),
+//     mail (the mailbox on the first day), schedule, schedule_match (the season by day, on 1 August and on the first match day), fixtures (that round before it is played)
+//     categories, competitions (the lists of competitions), competitions_question, competitions_league (the second with its question),
+//     results (a round's matches), table, table_before (the league's table after the round and before it)
+//   ui_screen walk <saves folder> <keys> [same options]: the menu program itself, operated by keys (up, down, left, right, take, back, y, x, turn, trigger, separated by commas,
+//     one a second from the second one on); the picture is of --frame pictures after the last key; =<file> among the keys writes the draws of that moment
 //   ui_screen movie <package path[,path...]> <movie> [same options] [--play path=label ...]
+//     --tree: the parts of the layout with their classes, settings and labels (length: label@frame)
 // $PES_DATA = the game's Data folder. The .jsonl has one draw per line in the form of the captures' files, for
 // src/tools/ui_compare.py. Texts and pictures that the game's program chooses are set here and nowhere else.
 #include <zlib.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <map>
 #include <memory>
+#include <set>
 #include <sstream>
 #include <string>
+#include <tuple>
 #include <vector>
 
+#include "menu_app.h"
+#include "screens/career_menu_view.h"
+#include "screens/competition_pages.h"
+#include "screens/dialog_view.h"
+#include "screens/competition_lists.h"
+#include "screens/mail_view.h"
 #include "screens/main_menu_view.h"
+#include "screens/save_list_view.h"
+#include "screens/schedule_view.h"
 #include "ui/raster.h"
 #include "ui/scene.h"
 #include "ui/shared_parts.h"
@@ -25,6 +45,7 @@
 #include "ui_trial/list_file.h"
 
 using namespace pes::ui;
+namespace afp = pes::afp;
 
 namespace {
 
@@ -40,25 +61,11 @@ std::string text_of(Library& lib, uint32_t number) {
 constexpr uint32_t kAtRest = 1000;   // a frame at which every movement in has ended
 // The same for the main menu, at the start of a round of the glow: 6 pictures from "cursorOver" to "loopStart", then rounds of 84;
 // on a page behind it the rounds are 90 and begin at "cursorOver" itself.
+constexpr uint32_t kAnderlecht = 174, kGent = 1196, kCharleroi = 2010, kLeague = 111, kCup = 112, kCupClub = 5193;   // clubs, and the emblem numbers of the competitions
 constexpr uint32_t kTopGlow = 6 + 12 * 84, kSubGlow = 12 * 90;
 
-// The moving background of most menus, and its picture packages.
-void background(Library& lib, Layers& out) {
-  lib.open("common/menu/system/systemBgAnime.bin");
-  lib.open("common/menu/system/systemBgAnime_0_tex.bin");
-  Scene s(lib, "systemBgAnime");
-  s.part("main").label = "bg_wait";
-  out.push_back({std::move(s), 0});
-}
-
-// The game's name at the top left (cmnHeader): shown by itself, without a club's badge.
-void header(Library& lib, Layers& out) {
-  Scene s(lib, "cmnHeader");
-  out.push_back({std::move(s), kAtRest});
-}
-
 void lineup(Library& lib, Layers& out, uint32_t frame) {
-  background(lib, out);
+  out.push_back({moving_background(lib), 0});
   lib.open("common/menu/general/modeStartType.bin");
   Scene s(lib, "modeStartType");
   s.part("main/window/headline/title").text = text_of(lib, 1704253);   // the layout's own m_mainTextID
@@ -74,9 +81,9 @@ void lineup(Library& lib, Layers& out, uint32_t frame) {
   choice_plates(s, "main/window/page", 2, 2);
   focus_choice(s, "main/window/page/choice_0", {"item", "descriptionMultiline0/description_0"});
   out.push_back({std::move(s), frame});
-  header(lib, out);
+  out.push_back({header(lib), kAtRest});
   Scene foot(lib, "cmnFooter");
-  footer_hints(foot, lib, {{0x670003, text_of(lib, 0x6C0023)}, {0x670004, text_of(lib, 0x6C0029)}});   // confirm, return
+  footer_hints(foot, lib, {{kConfirmButton, text_of(lib, 0x6C0023)}, {kReturnButton, text_of(lib, 0x6C0029)}});
   out.push_back({std::move(foot), kAtRest});
 }
 
@@ -98,6 +105,204 @@ DrawList main_menu(Library& lib, const std::string& which, uint32_t glow, SceneR
     if (!view.is_below()) throw std::runtime_error("no way down");
   }
   return view.draw((sub ? kSubGlow : kTopGlow) + glow, &report);
+}
+
+// The career's main menu with what stood on it when the original was captured (22 August 2020 of a career with Anderlecht).
+void career_menu(Library& lib, uint32_t frame, const std::string& which, DrawList& made, SceneReport& report) {
+  using pes::menu::CareerMenu;
+  const bool question = which == "career_question", list = which == "career_list" || question;
+  pes::menu::CareerDay day;
+  day.kind = pes::menu::CareerDay::Kind::match_day;
+  CareerMenu menu(day, [](uint8_t) { return true; }, [](uint8_t id) { return id == 6 || id == pes::menu::CareerEntry::messages; });
+  if (!list) menu.focus_panel(CareerMenu::Panel::diary);
+  pes::screens::CareerMenuContent c;
+  c.team = kAnderlecht;
+  c.colour = {82, 50, 144};
+  c.hashtag = "#ANDERLECHT";
+  c.followers = "385,479";
+  c.diary = "Manager GUARDIOLA Certain, \"Title Is Ours\"";
+  c.news_title = "Looking Forward to the Match Against GENT";
+  c.news = "ANDERLECHT's M. KANA made a few comments ahead of the match against GENT:  \"We've been training really well. I think we're going to do well.\"";
+  for (const auto& [team, name] : std::initializer_list<std::pair<uint32_t, const char*>>{{kAnderlecht, "ANDERLECHT"}, {kGent, "GENT"}, {kCharleroi, "SPORTING CHARLEROI"},
+           {5194, "SINT-TRUIDEN"}, {5195, "WAASLAND-BEVEREN"}, {5191, "ANTWERP"}, {5192, "KV OOSTENDE"}, {1197, "STANDARD LI\u00c8GE"}, {2013, "KORTRIJK"}, {2019, "ZULTE-WAREGEM"}})
+    c.ranking.push_back({"-", team, name, "0"});
+  c.matches = {{kLeague, kAnderlecht, kGent, "17:00", "Rose Park Stadium", "8/22/2020", {}, true},
+               {kLeague, kCharleroi, kAnderlecht, "18:00", "Rose Park Stadium", "8/29/2020", {}, false},
+               {kCup, kCupClub, kAnderlecht, "19:00", "Village Road", "9/9/2020", {}, false},
+               {kCup, kAnderlecht, kCupClub, "20:00", "Rose Park Stadium", "9/12/2020", {}, false}};
+  made = moving_background(lib).draw(0, &report);
+  pes::screens::CareerMenuView view(lib, menu, c, 0);
+  if (list) { view.confirm(0); for (int i = 0; i < 3; ++i) view.move({Direction::down, true}, question ? 0 : 72); }   // when the focus moved there, from the phase of its glow in the captures
+  DrawList d = view.draw(kSubGlow + frame, &report, question);
+  made.insert(made.end(), d.begin(), d.end());
+  if (question) {
+    d = pes::screens::DialogView(lib, {"", text_of(lib, 0x11101B3), {{text_of(lib, 0x6C0029)}, {text_of(lib, 0x1900FC)}}}, 88).draw(kSubGlow + frame, &report);
+    made.insert(made.end(), d.begin(), d.end());
+  }
+  d = footer(lib, view.hints(), &report);
+  made.insert(made.end(), d.begin(), d.end());
+}
+
+// The lists of saves as captured: `load` and `save_again` with one career in the first of twenty places, `save` with none.
+DrawList saves(Library& lib, const std::string& which, uint32_t glow, SceneReport& report) {
+  using pes::screens::SaveRow;
+  std::vector<SaveRow> rows(20, which == "load" ? SaveRow{SaveRow::Picture::none, {text_of(lib, 0xF90022)}} : SaveRow{SaveRow::Picture::fresh, {text_of(lib, 0x280002)}});
+  if (which != "save") rows[0] = {SaveRow::Picture::career, {"ANDERLECHT / Jupiler Pro League", "8/1/2020", "Jupiler Pro League"}};
+  const pes::screens::SaveListView view(lib, text_of(lib, which == "load" ? 0x6D0004 : 0x6D0005), rows, 0, 0);
+  DrawList made = moving_background(lib).draw(0, &report);
+  for (DrawList d : {header(lib).draw(kAtRest, &report), view.draw(kSubGlow + glow, &report), footer(lib, view.hints(), &report)}) made.insert(made.end(), d.begin(), d.end());
+  return made;
+}
+
+// The clubs of the captured career's league in the order of its own list.
+const std::vector<std::pair<uint32_t, const char*>> kLeagueClubs{{kAnderlecht, "ANDERLECHT"}, {kGent, "GENT"}, {kCharleroi, "SPORTING CHARLEROI"}, {5194, "SINT-TRUIDEN"}, {5195, "WAASLAND-BEVEREN"},
+    {5191, "ANTWERP"}, {5192, "KV OOSTENDE"}, {1197, "STANDARD LI\u00c8GE"}, {2013, "KORTRIJK"}, {2019, "ZULTE-WAREGEM"}, {5190, "KAS EUPEN"}, {2009, "CERCLE BRUGGE"}, {5193, "ROYAL EXCEL MOUSCRON"},
+    {269, "CLUB BRUGGE"}, {1195, "GENK"}, {1200, "MECHELEN"}};
+
+// The league's first round and its table as captured, before (`table_before`) and after it.
+DrawList round_page(Library& lib, const std::string& which, uint32_t frame, SceneReport& report) {
+  using namespace pes::screens;
+  const std::map<uint32_t, const char*> clubs(kLeagueClubs.begin(), kLeagueClubs.end());
+  const bool results = which == "results", fixtures = which == "fixtures", before = which == "table_before";
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  add(competition_header(lib, kLeague, before ? "Jupiler Pro League" : "Regular season").draw(kAtRest, &report));
+  if (results) {
+    std::vector<ResultsView::Match> matches;
+    for (const auto& [home, away, h, a] : std::initializer_list<std::tuple<uint32_t, uint32_t, const char*, const char*>>{{kAnderlecht, kGent, "0", "4"}, {1195, kCharleroi, "3", "1"},
+             {269, 5194, "1", "0"}, {5193, 5195, "2", "2"}, {2009, 5191, "0", "0"}, {5190, 5192, "0", "0"}, {2019, 1197, "0", "0"}, {1200, 2013, "3", "1"}})
+      matches.push_back({home, away, clubs.at(home), clubs.at(away), {{h, a}}, false, {}, {home == kAnderlecht, false}});
+    add(ResultsView(lib, "Matchday 1", matches).draw(kSubGlow + frame, &report));
+  } else if (fixtures) {
+    std::vector<ResultsView::Match> matches;
+    for (const auto& [home, away] : {std::pair{kAnderlecht, kGent}, {1195u, kCharleroi}, {269u, 5194u}, {5193u, 5195u}}) matches.push_back({home, away, clubs.at(home), clubs.at(away), {}, false, {}, {home == kAnderlecht, false}});
+    add(ResultsView(lib, "Matchday 1", matches, ResultsView::Turned{1, 2}).draw(kSubGlow + frame, &report));
+  } else {
+    std::vector<RankingView::Row> rows;
+    if (before) {
+      for (const auto& [t, name] : kLeagueClubs)
+        rows.push_back({"-", t, name, {"0", "0", "0", "0", "0", "0", "0"}, t == kAnderlecht});
+    } else {
+      for (const auto& [place, t, goals, against] : std::initializer_list<std::tuple<int, uint32_t, int, int>>{{1, kGent, 4, 0}, {2, 1195, 3, 1}, {2, 1200, 3, 1}, {4, 269, 1, 0}, {5, 5195, 2, 2},
+               {6, 5193, 2, 2}, {7, 1197, 0, 0}, {7, 2009, 0, 0}, {7, 2019, 0, 0}, {7, 5190, 0, 0}, {7, 5191, 0, 0}, {7, 5192, 0, 0}, {13, 5194, 0, 1}, {14, kCharleroi, 1, 3}, {14, 2013, 1, 3}, {16, kAnderlecht, 0, 4}}) {
+        const auto n = [](int x) { return std::to_string(x); };
+        const int d = goals - against;
+        rows.push_back({n(place), t, clubs.at(t), {n(d > 0 ? 3 : d == 0), n(d > 0), n(d == 0), n(d < 0), n(goals), n(against), n(d)}, t == kAnderlecht});
+      }
+    }
+    add(RankingView(lib, rows).draw(kSubGlow + frame, &report));
+  }
+  const auto hint = results ? pes::ui::ButtonHint{pes::ui::kConfirmButton, text_of(lib, 0x1B0000)} : before || fixtures ? pes::ui::ButtonHint{pes::ui::kReturnButton, text_of(lib, 0x6C0029)} : pes::ui::ButtonHint{pes::ui::kConfirmButton, text_of(lib, 0x6C0023)};
+  add(footer(lib, {hint}, &report));
+  return made;
+}
+
+// The schedule of the captured career: on 1 August 2020, and on the day of the first match.
+DrawList schedule_page(Library& lib, bool match_day, uint32_t frame, SceneReport& report) {
+  using pes::screens::ScheduleDay;
+  using Kind = ScheduleDay::Kind;
+  using Icon = ScheduleDay::Icon;
+  std::vector<ScheduleDay> days;
+  const auto event = [&](size_t at, Icon icon, const char* text) { days[at].kind = Kind::event; days[at].icon = icon; days[at].text = text; };
+  const auto match = [&](size_t at, uint32_t home, const char* h, uint32_t away, const char* a) {
+    days[at].kind = Kind::match; days[at].icon = Icon::competition; days[at].competition = kLeague; days[at].teams = {home, away}; days[at].names = {h, a};
+  };
+  static const std::array<std::pair<const char*, int>, 12> months{{{"July 2020", 31}, {"August 2020", 31}, {"September 2020", 30}, {"October 2020", 31}, {"November 2020", 30}, {"December 2020", 31},
+                                                                   {"January 2021", 31}, {"February 2021", 28}, {"March 2021", 31}, {"April 2021", 30}, {"May 2021", 31}, {"June 2021", 30}}};
+  for (const auto& [month, length] : months) for (int d = 1; d <= length; ++d) days.push_back({.month = month, .day = d});
+  event(25, Icon::info, "National Team Ranking Update");
+  if (!match_day) event(31, Icon::negotiation, "Negotiation Day");
+  event(51, Icon::international, "National Team Squad Announcement");
+  event(57, Icon::record, "Europe Best Player Award Announcement");
+  event(61, Icon::negotiation, "Last Day of the Transfer Window");
+  match(52, kAnderlecht, "ANDERLECHT", kGent, "GENT");
+  match(59, kCharleroi, "SPORTING CHARLEROI", kAnderlecht, "ANDERLECHT");
+  days[52].text = "Regular season Matchday 1";
+  pes::screens::ScheduleView view(lib, days, match_day ? 52 : 31);
+  view.opponent(match_day ? std::optional<pes::screens::Opponent>({kGent, "GENT", {73, 74, 71}, 3.5f, "Rank: 95", ""}) : std::nullopt);
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  add(header(lib).draw(kAtRest, &report));
+  add(view.draw(kSubGlow + frame, &report));
+  std::vector<ButtonHint> hints;
+  if (match_day) hints.push_back({kConfirmButton, "Confirm"});
+  hints.push_back({kReturnButton, "Return"});
+  add(footer(lib, hints, &report));
+  return made;
+}
+
+// The mailbox of the captured career on its first day: five of the six mails, all of them new, and the text of the first.
+DrawList mail_page(Library& lib, uint32_t frame, SceneReport& report) {
+  std::vector<pes::screens::MailRow> rows{{"Training Regimes", "Assistant Coach"}, {"Scouting Activities", "Scout"}, {"Managing the Budget", "Executive Officer"},
+                                          {"Your Managerial Career", "Agent"}, {"The main schedule for August", "Associate"}, {"", ""}};
+  for (auto& r : rows) r.date = "8/1/2020", r.unread = true;
+  pes::screens::MailView view(lib, rows, 0);
+  view.body({.text = text_of(lib, 0xE2038C)});
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  add(header(lib).draw(kAtRest, &report));
+  add(view.draw(kSubGlow + frame, &report));
+  add(footer(lib, {{pes::ui::kReturnButton, text_of(lib, 0x6C0029)}}, &report));
+  return made;
+}
+
+// The competitions of the captured career on its first day: the categories with the clubs' international ones, those with their teams, and the question
+// over either that one or Belgium's league.
+DrawList competitions_page(Library& lib, const std::string& what, uint32_t frame, SceneReport& report) {
+  using pes::screens::CompetitionListView;
+  const std::vector<pes::screens::CompetitionName> clubs{{"Club International Cup", 1}, {"European Club Championship", 2}, {"European Masters Cup", 3}, {"European Super Cup", 4},
+      {"South American Championship", 5}, {"AFC Champions League", 8}, {"International Champions Cup NA", 100}, {"International Champions Cup SA", 101}, {"International Champions Cup Asia", 102}};
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  add(header(lib).draw(kAtRest, &report));
+  const std::vector<ButtonHint> hints{{kConfirmButton, "Confirm"}, {kReturnButton, "Return"}};
+  if (what == "categories") {
+    std::vector<pes::screens::CategoryListView::Row> rows{{"Int'l Competitions (Club)", 1}, {"BELGIUM", 8}, {"DENMARK", 12}, {"ENGLAND", 2}, {"FRANCE", 3}, {"ITALY", 5}, {"NETHERLANDS", 7}, {"PORTUGAL", 6}};
+    rows.resize(22);
+    pes::screens::CategoryListView view(lib, rows, 0);
+    view.competitions(clubs);
+    add(view.draw(kSubGlow + frame, &report));
+    add(footer(lib, hints, &report));
+    return made;
+  }
+  const bool league = what == "competitions_league";
+  CompetitionListView view(lib, league ? std::vector<pes::screens::CompetitionName>{{"Jupiler Pro League", 111}, {"Regular season", 111}, {"Playoffs Group A", 111}, {"Playoffs Group B", 111},
+                                             {"Belgian Cup", 112}, {"", 113}, {"", 111}} : clubs, 0);
+  std::vector<CompetitionListView::Team> teams{{"LIVERPOOL R", 103}};
+  if (league) { teams.clear(); for (const auto& [id, name] : kLeagueClubs) teams.push_back({name, id}); }
+  view.teams(teams);
+  add(view.draw(kSubGlow + frame, &report, what != "competitions"));
+  add(footer(lib, hints, &report));
+  if (what == "competitions") return made;
+  const auto entry = [&](uint32_t text, bool available = false) { return pes::screens::Question::Answer{text_of(lib, text), available}; };
+  pes::screens::Question q;
+  q.title = league ? "Jupiler Pro League" : "Club International Cup";
+  q.answers = {entry(league ? 0x1A0005 : 0x1A022F, league), entry(0x1A00D6), entry(0x1A00D7), entry(0x1A00E9), entry(league ? 0x2810061 : 0x2810062), entry(0x2BC01F5, true)};
+  q.focus = league ? 0 : 5;
+  add(pes::screens::DialogView(lib, q, 0).draw(kSubGlow + frame, &report));
+  return made;
+}
+
+void write_draws(std::ofstream& f, const DrawList& list, size_t layer);
+
+DrawList walk(const char* data, const std::string& saves, const std::string& keys, uint32_t frame) {
+  pes::platform::MenuApp app({data, saves, "use", {}, 1});
+  uint32_t now = 60;
+  std::stringstream all(keys);
+  for (std::string k; std::getline(all, k, ','); now += 60) {
+    if (k[0] == '=') { std::ofstream out(k.substr(1)); write_draws(out, app.draw(now - 60 + frame), 0); now -= 60; continue; }
+    pes::platform::MenuInput in;
+    if (k == "take") in.confirm = true;
+    else if (k == "back") in.back = true;
+    else if (k == "y") in.y = true;
+    else if (k == "turn") in.turn = 1;
+    else if (k == "trigger") in.trigger = 1;
+    else if (k == "x") in.x = true;
+    else in.step = Step{k == "up" ? Direction::up : k == "down" ? Direction::down : k == "left" ? Direction::left : k == "right" ? Direction::right : throw std::runtime_error("no such key: " + k), true};
+    if (!app.act(in, now)) throw std::runtime_error("the program has ended at: " + k);
+  }
+  std::printf("%s\n", app.title().c_str());
+  return app.draw(now - 60 + frame);
 }
 
 void write_png(const std::string& path, const Canvas& c) {
@@ -142,6 +347,41 @@ void write_draws(std::ofstream& f, const DrawList& list, size_t layer) {
   }
 }
 
+// The layout as its authors made it: every part by its path, its class, the settings and labels it has.
+void write_tree(const Layout& l, const afp::Clip& c, uint16_t id, const std::string& path) {
+  if (id == 0 && !c.labels.empty()) {
+    std::printf("(root) | %u:", c.frame_count);
+    for (const auto& label : c.labels) std::printf(" %s@%u", label.name.c_str(), label.frame);
+    std::printf("\n");
+  }
+  std::set<std::pair<uint16_t, uint16_t>> seen;
+  for (const auto& child : c.children) {
+    if (child.tag != 0x7f) continue;
+    const afp::Command k = afp::parse_command(child.payload);
+    const auto clip = l.timeline.clips.find(k.char_id);
+    if (const auto shape = l.shapes.find(k.char_id); k.place() && shape != l.shapes.end() && !shape->second.xy.empty()) {
+      const std::vector<float>& xy = shape->second.xy;
+      float x0 = xy[0], x1 = x0, y0 = xy[1], y1 = y0;
+      for (size_t i = 0; i + 1 < xy.size(); i += 2) { x0 = std::min(x0, xy[i]); x1 = std::max(x1, xy[i]); y0 = std::min(y0, xy[i + 1]); y1 = std::max(y1, xy[i + 1]); }
+      std::printf("%s/(shape) %g %g %g %g at %g %g scale %g %g\n", path.c_str(), x0, y0, x1, y1, k.x, k.y, k.sx, k.sy);
+    }
+    if (!k.place() || clip == l.timeline.clips.end() || !seen.insert({k.char_id, k.has(5) ? k.name_off : uint16_t(0)}).second) continue;
+    const std::string name = k.has(5) ? l.timeline.name_at(k.name_off) : "", at = (path.empty() ? "" : path + "/") + (name.empty() ? "#" + std::to_string(k.char_id) : name);
+    std::printf("%s", at.c_str());
+    if (const auto cls = l.script.classes.find(k.char_id); cls != l.script.classes.end()) std::printf(" [%s]", cls->second.c_str());
+    if (const afp::Settings* s = l.script.of(id, name))
+      for (const auto& [key, v] : *s) {
+        if (const auto* n = std::get_if<double>(&v)) std::printf(" %s=%.10g", key.c_str(), *n);
+        else if (const auto* t = std::get_if<std::string>(&v)) std::printf(" %s=%s", key.c_str(), t->c_str());
+        else if (std::get<bool>(v)) std::printf(" %s", key.c_str());
+      }
+    if (!clip->second.labels.empty()) std::printf(" | %u:", clip->second.frame_count);
+    for (const auto& label : clip->second.labels) std::printf(" %s@%u", label.name.c_str(), label.frame);
+    std::printf("\n");
+    write_tree(l, clip->second, k.char_id, at);
+  }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -158,9 +398,9 @@ int main(int argc, char** argv) {
     uint32_t frame = 0;
     std::string png, jsonl, list;
     float scale = 1;   // of the picture; the captured window is 2/3 of 1920 x 1080
-    bool boxes = false;
+    bool boxes = false, tree = false;
     std::vector<std::pair<std::string, std::string>> texts, plays;
-    size_t i = 1 + (a[0] == "movie" ? 2 : 0);
+    size_t i = 1 + (a[0] == "movie" || a[0] == "walk" ? 2 : 0);
     const auto next = [&] { if (++i >= a.size()) throw std::runtime_error("missing value"); return a[i]; };
     const auto pair = [&] { const std::string v = next(); const size_t e = v.find('='); if (e == std::string::npos) throw std::runtime_error("path=value expected"); return std::pair(v.substr(0, e), v.substr(e + 1)); };
     for (; i < a.size(); ++i) {
@@ -170,6 +410,7 @@ int main(int argc, char** argv) {
       else if (a[i] == "--jsonl") jsonl = next();
       else if (a[i] == "--list") list = next();   // for the renderer trials (src/tools/ui_trial)
       else if (a[i] == "--boxes") boxes = true;
+      else if (a[i] == "--tree") tree = true;
       else if (a[i] == "--set") texts.push_back(pair());
       else if (a[i] == "--play") plays.push_back(pair());
       else throw std::runtime_error("unknown option " + a[i]);
@@ -180,9 +421,17 @@ int main(int argc, char** argv) {
     std::optional<DrawList> made;   // by a screen of the program itself
     if (a[0] == "movie") { std::stringstream paths(a.at(1));
       for (std::string p; std::getline(paths, p, ',');) lib.open(p);
+      if (tree) { const Layout* l = lib.layout(a.at(2)); if (!l) throw std::runtime_error("no layout " + a.at(2)); write_tree(*l, l->timeline.root_clip, 0, ""); }
       layers.push_back({Scene(lib, a.at(2)), frame}); }
     else if (a[0] == "lineup") lineup(lib, layers, frame);
     else if (a[0] == "main" || a[0] == "ml" || a[0] == "kickoff" || a[0] == "below") made = main_menu(lib, a[0], frame, report);
+    else if (a[0].rfind("career", 0) == 0) career_menu(lib, frame, a[0], made.emplace(), report);
+    else if (a[0] == "load" || a[0] == "save" || a[0] == "save_again") made = saves(lib, a[0], frame, report);
+    else if (a[0] == "results" || a[0] == "fixtures" || a[0] == "table" || a[0] == "table_before") made = round_page(lib, a[0], frame, report);
+    else if (a[0].rfind("categories", 0) == 0 || a[0].rfind("competitions", 0) == 0) made = competitions_page(lib, a[0], frame, report);
+    else if (a[0] == "mail") made = mail_page(lib, frame, report);
+    else if (a[0] == "schedule" || a[0] == "schedule_match") made = schedule_page(lib, a[0] == "schedule_match", frame, report);
+    else if (a[0] == "walk") made = walk(data, a.at(1), a.at(2), frame);
     else throw std::runtime_error("unknown screen " + a[0]);
     if (made && !(texts.empty() && plays.empty() && !boxes)) throw std::runtime_error("this screen takes no --set, --play or --boxes");
     for (const auto& [p, t] : texts) layers.back().scene.part(p).text = t;

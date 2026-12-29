@@ -10,6 +10,7 @@
 namespace pes::ui {
 namespace {
 
+constexpr const char* kRunGap = "\x11s     \x11s";   // after each copy of a running text
 constexpr double kPart = 100;   // a part's own size in its units: the layouts scale a 100 x 100 square
 
 struct Mat { double a = 1, b = 0, c = 0, d = 1, e = 0, f = 0; };   // x' = a*u + c*v + e ; y' = b*u + d*v + f
@@ -38,8 +39,8 @@ struct Size { double w = 0, h = 0; };
 
 class Player {
  public:
-  Player(Library& lib, const std::map<std::string, Part>& parts, DrawList* out, std::map<std::string, Box>* boxes, SceneReport& rep)
-      : lib_(lib), parts_(parts), out_(out), boxes_(boxes), rep_(rep) {}
+  Player(Library& lib, const std::map<std::string, Part>& parts, DrawList* out, std::map<std::string, Box>* boxes, SceneReport& rep, uint32_t now)
+      : lib_(lib), parts_(parts), out_(out), boxes_(boxes), rep_(rep), now_(now) {}
 
   // `stretch`: the size a plate movie is stretched to.
   void movie(const Layout& l, const Mat& m, const Tone& t, uint32_t age, const std::string& path, const Size* stretch = nullptr) {
@@ -58,7 +59,7 @@ class Player {
     const Part* p = part(path);
     const uint32_t own = p && !p->label.empty() ? age - std::min(age, p->since) : age;
     const afp::FrameScripts& scripts = l.script.frames_of(id);
-    const Played at = played(c, scripts, own, p ? p->label : std::string());
+    const Played at = p && p->frame ? Played{*p->frame, *p->frame, *p->frame} : played(c, scripts, own, p ? p->label : std::string());
     if (const auto it = scripts.find(at.frame); it != scripts.end() && it->second.what == afp::FrameScript::Do::other)
       rep_.unresolved.push_back(path + " <- script of frame " + std::to_string(at.frame));
     auto list = afp::display_list(c, at.frame);
@@ -96,9 +97,19 @@ class Player {
     const std::string path = name.empty() ? parent_path : parent_path.empty() ? name : parent_path + "/" + name;
     const Part* p = name.empty() ? nullptr : part(path);
     if (p && !p->visible) return;
-    Mat m = pm * of(s);
+    Mat own = of(s);
+    if (p && p->spot) own = at_spot(l, s, *p->spot);
+    Mat m = pm * own;
     Tone t = pt.inner(s);
-    if (p) { m = Mat{1, 0, 0, 1, p->move.first, p->move.second} * m; t.mul[3] *= p->alpha; }
+    if (p) { m = Mat{1, 0, 0, 1, p->move.first, p->move.second} * m * Mat{p->widen, 0, 0, p->stretch, 0, 0}; if (p->alpha) t.mul[3] = pt.mul[3] * *p->alpha; }
+    if (p && p->tint) {
+      const uint8_t rgb[3] = {p->tint->r, p->tint->g, p->tint->b};
+      for (int i = 0; i < 3; ++i) { t.mul[i] = pt.mul[i] * rgb[i] / 255.0; t.add[i] = pt.add[i]; }
+    }
+    if (p && p->dye) {
+      const uint8_t rgb[3] = {p->dye->r, p->dye->g, p->dye->b};
+      for (int i = 0; i < 3; ++i) { t.mul[i] = 0; t.add[i] = pt.add[i] + pt.mul[i] * rgb[i] / 255.0; }
+    }
     if (boxes_ && !name.empty()) {
       const Size size = content(l, s.char_id, of(s));
       (*boxes_)[path] = {float(m.e), float(m.f), float(m.e + size.w), float(m.f + size.h)};
@@ -108,26 +119,117 @@ class Player {
       const auto cls = l.script.classes.find(s.char_id);
       const std::string type = cls == l.script.classes.end() ? std::string() : cls->second;
       const afp::Settings* set = l.script.of(parent, name);
-      const Size size{std::hypot(s.sx, s.rb) * kPart, std::hypot(s.rc, s.sy) * kPart};
+      const Size size{std::hypot(s.sx, s.rb) * kPart * (p ? p->widen : 1), p && p->height ? *p->height : std::hypot(s.rc, s.sy) * kPart};
       const Mat at{pm.a, pm.b, pm.c, pm.d, m.e, m.f};   // what fills a part does not take the part's own scale
       if (type == "uirText") { text(set, p, at, size, t, path); return; }
-      if (p && !p->picture.empty()) { picture(*l.package, p->picture, m, t, path); return; }
+      if (p && !p->file.empty()) {
+        // An emblem is a square of whole pixels (measured: a part of 40 x 39.999 gets one of 39, and on a screen that draws it flat one of 40); another picture fills its part.
+        const double least = std::min(size.w, size.h), side = p->flat ? std::round(least) : std::floor(least + 1e-4);
+        const bool emblem = type.rfind("uirEmblem", 0) == 0 && side > 0;
+        const Mat place = emblem ? Mat{m.a, m.b, m.c, m.d, std::floor(m.e + 1e-3), std::floor(m.f + 1e-3)} : m;   // and stands on whole pixels
+        if (const auto img = lib_.file(p->file)) quad({img, kPart, kPart, 0, 0, 1, 1}, place, emblem ? kPart * side / size.w : kPart, emblem ? kPart * side / size.h : kPart, t, path);
+        else rep_.unresolved.push_back(path + " <- file " + p->file);
+        return;
+      }
+      if (p && !p->picture.empty()) {
+        // An icon has its own size and stands in the middle of its part; another picture fills the part.
+        if (const auto icon = type.rfind("uirIcon", 0) == 0 ? lib_.plate(*l.package, p->picture) : std::nullopt) {
+          const Size room = content(l, s.char_id, of(s));
+          quad(*icon, at * Mat{1, 0, 0, 1, (room.w - icon->width) / 2, (room.h - icon->height) / 2}, icon->width, icon->height, t, path);
+        }
+        else picture(*l.package, p->picture, m, t, path);
+        return;
+      }
+      if (type == "uirSlider") { if (p && p->bar) slider(*l.package, *p, set && afp::number(*set, "Divide", 0) != 0, at, size.w, t, path); return; }
       std::string fill = p ? p->movie : std::string();
       if (fill.empty() && set) fill = afp::text(*set, "SwfName");
       const bool plate = fill.empty() && type.rfind("uirPlate", 0) == 0;
       if (plate) fill = "cmn" + type.substr(3);
-      if (fill.empty() && type == "uirHeadline") fill = "cmnHeadline";
+      if (fill.empty() && (type.rfind("uirHeadline", 0) == 0 || type.rfind("uirHelpBox", 0) == 0)) fill = "cmn" + type.substr(3);
+      static const std::map<std::string, std::string> kLayoutOf{{"uirAbilityNumber", "cmnAbilityNumber"}, {"uirSelector", "cmnSelector"}, {"uirArrow", "cmnArrowH"},
+                                                          {"uirIconPosition", "cmnIconPosition"}, {"uirIconAbsence", "cmnIconAbsence"}};
+      if (const auto of_class = kLayoutOf.find(type); fill.empty() && of_class != kLayoutOf.end()) fill = of_class->second;
       if (!fill.empty()) {
         if (const Layout* f = lib_.layout(fill)) movie(*f, at, t, age, path, plate ? &size : nullptr);
         else rep_.unresolved.push_back(path + " <- " + fill);
         return;
       }
     }
-    if (const auto it = l.timeline.clips.find(s.char_id); it != l.timeline.clips.end()) { clip(l, s.char_id, it->second, m, t, age, path, stretch); return; }
+    if (const auto it = l.timeline.clips.find(s.char_id); it != l.timeline.clips.end()) {
+      clip(l, s.char_id, it->second, m, t, age, path, stretch);
+      if (p && !p->outline.empty()) area(*p, m, t, path);
+      return;
+    }
     if (const auto n = l.timeline.char_names.find(s.char_id); n != l.timeline.char_names.end())
       if (const auto pl = lib_.plate(*l.package, n->second)) { quad(*pl, m, pl->width, pl->height, t, path); return; }
     if (const auto sh = l.shapes.find(s.char_id); sh != l.shapes.end()) { shape(sh->second, m, t, path); return; }
     rep_.unresolved.push_back(path + " <- character " + std::to_string(s.char_id));
+  }
+
+  // What a layout's script sets: x, y, width and rotation of a part.
+  Mat at_spot(const Layout& l, const afp::Command& s, const Part::Spot& spot) {
+    Mat m = of(s);
+    if (spot.x) m.e = *spot.x;
+    if (spot.y) m.f = *spot.y;
+    if (spot.width) {
+      const double w = content(l, s.char_id).w, along = w > 0 ? *spot.width / w : 0, across = std::hypot(m.c, m.d), c = std::cos(spot.turn), n = std::sin(spot.turn);
+      m = {along * c, along * n, -across * n, across * c, m.e, m.f};
+    }
+    return m;
+  }
+
+  // The bar of cmnSlider as its script builds it (Slider.create, setValueMax, setValue), at the size for 1080 lines: a track with round ends that stands 3
+  // out of the part on either side, and in it one piece as long as the value, or as many blocks as the most it can be, each lit or not.
+  void slider(const afp::Package& near, const Part& p, bool blocks, const Mat& part, double part_width, const Tone& t, const std::string& path) {
+    constexpr double kEnd = 9, kHeight = 18, kEdge = 3, kCap = 6, kInner = 12, kLeast = 2 * kCap + 6, kTop = 12;
+    const double width = std::floor(part_width);   // PesUtils.getIntegerPixcels; measured: 458.9 gives a track of 464
+    const Mat at = part * Mat{1, 0, 0, 1, 0, kTop};
+    const auto piece = [&](const char* name, double x, double y, double w, double h, bool mirrored, const Tone& tone) {
+      const auto image = lib_.plate(near, name);
+      if (!image) { rep_.unresolved.push_back(path + " <- picture " + name); return; }
+      quad(*image, at * Mat{mirrored ? -1.0 : 1.0, 0, 0, 1, mirrored ? x + w : x, y}, w, h, tone, path);
+    };
+    const auto run = [&](double x, double y, double w, double h, double cap, const char* end, const char* middle, bool left, bool right, const Tone& tone) {
+      if (left) piece(end, x, y, cap, h, false, tone);
+      piece(middle, x + (left ? cap : 0), y, w - cap * (left + right), h, false, tone);
+      if (right) piece(end, x + w - cap, y, cap, h, true, tone);
+    };
+    run(-kEdge, 0, width + 2 * kEdge, kHeight, kEnd, "cmnSlider-small-0-0", "cmnSlider-small-0-1", true, true, t);
+    const Colour lit = p.bar->colour;
+    Tone on = t, off = t;
+    const double rgb[3] = {lit.r / 255.0, lit.g / 255.0, lit.b / 255.0};
+    for (int i = 0; i < 3; ++i) { on.mul[i] *= rgb[i]; off.mul[i] *= 0.5; }
+    off.mul[3] *= 0.5;
+    const double value = std::clamp(p.bar->value, 0.0, p.bar->most);
+    constexpr const char *kFillEnd = "cmnSlider-small-2-0", *kFill = "cmnSlider-small-2-1";
+    if (!blocks) {
+      if (value > 0) run(0, kEdge, kLeast + (width - kLeast) * value / p.bar->most, kInner, kCap, kFillEnd, kFill, true, true, on);
+      return;
+    }
+    const int n = int(p.bar->most);
+    // All blocks are equally wide in whole pixels; what is left over adds up, in single precision, until it makes a pixel.
+    const float each = float((width - 2 * kEdge + kEdge) / n - kEdge), over = each - std::floor(each);
+    float left_over = 0;
+    double x = kEdge;
+    for (int i = 0; i < n; ++i) {
+      left_over += over;
+      double w = std::floor(each);
+      if (left_over >= 1) { left_over -= 1; w += 1; }
+      const double from = i == 0 ? x - kEdge : x, to = i == n - 1 ? x + w + kEdge : x + w;
+      run(from, kEdge, to - from, kInner, kCap, kFillEnd, kFill, i == 0, i == n - 1, i < value ? on : off);
+      x += w + kEdge;
+    }
+  }
+
+  void area(const Part& p, const Mat& m, const Tone& t, const std::string& path) {
+    if (!out_) return;
+    Draw d = start(t, path);
+    const auto corner = [&](size_t i) {
+      const auto& [u, v] = p.outline[i];
+      return Vertex{float(m.a * u + m.c * v + m.e), float(m.b * u + m.d * v + m.f), 0, 0, {p.area.r, p.area.g, p.area.b, p.area.a}};
+    };
+    for (size_t i = 1; i + 1 < p.outline.size(); ++i) for (const size_t k : {size_t(0), i, i + 1}) d.vertices.push_back(corner(k));
+    out_->push_back(std::move(d));
   }
 
   // A plate is nine pieces <prefix>0..8 (corners, edges, middle) around the part `size`: the right and lower pieces move
@@ -230,20 +332,46 @@ class Player {
   }
 
   void text(const afp::Settings* set, const Part* p, const Mat& m, const Size& size, const Tone& t, const std::string& path) {
-    if (!out_ || !p || !p->text || p->text->empty()) return;   // a text nobody set stays empty, as in the original
     static const afp::Settings none;
+    static const Part unset;
     const afp::Settings& s = set ? *set : none;
+    if (!out_) return;
+    if (!p) p = &unset;
+    // A text nobody sets is the one the layout names, unless that is the place for a word or a number ("%s", "%d"): then it stays empty.
+    std::string words;
+    if (p->text) words = *p->text;
+    else if (const uint32_t id = uint32_t(afp::number(s, "TextID", 0)); id && id != 0x670000 && id != 0x670001) words = lib_.text(id).value_or("");
+    if (words.empty()) return;
     TextStyle st;
     st.font = p->font ? p->font : int(afp::number(s, "Font", 0));
     if (st.font == 0) st.font = kDefaultFont;
     const float outer = float(std::hypot(m.a, m.b));
-    st.scale = float(afp::number(s, "FontScale", 1)) * outer;
-    st.align = int(afp::number(s, "AlignH", 0));
+    st.scale = (p->text_scale ? *p->text_scale : float(afp::number(s, "FontScale", 1))) * outer;
+    st.align = p->align ? *p->align : int(afp::number(s, "AlignH", 0));
     st.wrap = afp::number(s, "WidthOver", 0) == 1;
+    st.squeeze = afp::number(s, "WidthOver", 0) == 0;
     if (afp::number(s, "FontPitch", 0) == 1) st.pitch = 42;
     st.margin = afp::number(s, "Decoration", 0) == 2 ? 2 : 1;
-    const TextLayout lay = layout_text(*p->text, float(m.e), float(m.f), float(size.w) * outer, st, [&](int n) { return lib_.font(n); });
-    if (lay.too_wide) rep_.too_wide.push_back(path);
+    const float left = float(m.e), room = float(size.w) * outer;
+    const auto lay_out = [&](const std::string& what, float x, float width) { return layout_text(what, x, float(m.f), width, st, [&](int n) { return lib_.font(n); }); };
+    TextLayout lay;
+    const bool runs = afp::number(s, "ScrollType", 0) != 0;
+    if (runs) {
+      // One line; the layout has a mask around such a part. A text that does not fit is there twice, five spaces after each, and runs to the
+      // left when it is told to.
+      st.wrap = false;
+      lay = lay_out(words, left, room);
+      if (lay.line_width.at(0) >= room) {
+        const std::string twice = words + kRunGap + words + kRunGap;
+        const float half = lay_out(twice, 0, 0).line_width.at(0) / 2;
+        const double seconds = p->scroll_since && now_ > *p->scroll_since ? (now_ - *p->scroll_since) / 60.0 - afp::number(s, "TimeUntilStartScroll", 0) : 0;
+        st.align = 0;
+        lay = lay_out(twice, left - std::fmod(float(std::max(0.0, seconds) * afp::number(s, "ScrollSpeed", 0)), half), 0);
+      }
+    } else {
+      lay = lay_out(words, left, room);
+    }
+    if (lay.too_wide && !runs) rep_.too_wide.push_back(path);
     rep_.missing_letters += lay.missing;
     const Colour c = palette(p->text_colour ? *p->text_colour : font_colour_id(int(afp::number(s, "FontColor", 0))));
     Tone letters = t, pictures = t;   // letters that are little pictures keep their own colours, only the alpha counts
@@ -269,6 +397,7 @@ class Player {
   DrawList* out_;
   std::map<std::string, Box>* boxes_;
   SceneReport& rep_;
+  uint32_t now_;                        // the scene's frame
   Mask mask_ = Mask::none;
   int nesting_ = 0, depth_ = 0;
 };
@@ -326,14 +455,14 @@ Scene::Scene(Library& library, std::string movie) : library_(library), movie_(st
 DrawList Scene::draw(uint32_t frame, SceneReport* report) const {
   DrawList out;
   SceneReport local;
-  Player(library_, parts_, &out, nullptr, report ? *report : local).movie(*library_.layout(movie_), Mat{}, Tone{}, frame, "");
+  Player(library_, parts_, &out, nullptr, report ? *report : local, frame).movie(*library_.layout(movie_), Mat{}, Tone{}, frame, "");
   return out;
 }
 
 std::map<std::string, Box> Scene::boxes(uint32_t frame) const {
   std::map<std::string, Box> out;
   SceneReport local;
-  Player(library_, parts_, nullptr, &out, local).movie(*library_.layout(movie_), Mat{}, Tone{}, frame, "");
+  Player(library_, parts_, nullptr, &out, local, frame).movie(*library_.layout(movie_), Mat{}, Tone{}, frame, "");
   return out;
 }
 

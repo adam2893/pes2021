@@ -3,6 +3,7 @@
 #include <zlib.h>
 
 #include <cstring>
+#include <map>
 
 namespace pes::pesdb {
 namespace {
@@ -237,7 +238,20 @@ std::vector<CompetitionRegulation> parse_regulations(const uint8_t* d, size_t n)
   return out;
 }
 
+std::string regulation_name(const CompetitionRegulation& r, const std::string& language) {
+  // Slots of 0x73 bytes; which language each holds was found by comparing "Testimonial" with the languages' own texts.
+  static const std::map<std::string, size_t> slots{{"kor", 0x14}, {"jpn", 0x87}, {"mex", 0xFA}, {"eng", 0x1E0}, {"tur", 0x253}, {"fra", 0x2C6},
+      {"spa", 0x339}, {"por", 0x3AC}, {"ger", 0x43F}, {"bra", 0x4B2}, {"nld", 0x525}, {"chi", 0x598}, {"swe", 0x60B}, {"gre", 0x67E}, {"ita", 0x6F1}, {"zha", 0x764}, {"rus", 0x7D7},
+      {"ara", 0x84A}, {"use", 0x8BD}};
+  const auto it = slots.find(language);
+  return it == slots.end() || r.raw.size() < it->second + 0x73 ? std::string() : cstr(&r.raw[it->second], 0x73);
+}
+
 std::vector<Country> parse_countries(const uint8_t* d, size_t n) {
+  // Which language a slot holds was read from the names themselves; Mexico and Spain, Portugal and Brazil, Germany and Sweden stand in the order that
+  // the regulations have (probable).
+  static constexpr std::pair<const char*, size_t> kNames[] = {{"jpn", 0x4E}, {"mex", 0x94}, {"ita", 0xDA}, {"eng", 0x120}, {"spa", 0x166}, {"fra", 0x1AC}, {"tur", 0x1F2}, {"por", 0x238},
+      {"ger", 0x27E}, {"bra", 0x2CE}, {"chi", 0x314}, {"nld", 0x35A}, {"swe", 0x3E6}, {"gre", 0x42C}, {"rus", 0x4B8}, {"use", 0x4FE}};
   const auto raw = table(d, n, kCountrySize, "Country");
   std::vector<Country> out(raw.size() / kCountrySize);
   for (size_t i = 0; i < out.size(); ++i) {
@@ -245,6 +259,7 @@ std::vector<Country> parse_countries(const uint8_t* d, size_t n) {
     out[i].id = uint16_t(bit_field(r, kCountrySize, 10, 9));
     out[i].region = r[4];
     out[i].confederation = r[5];
+    for (const auto& [language, at] : kNames) out[i].names.emplace(language, cstr(&r[at], 0x46));
   }
   return out;
 }

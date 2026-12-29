@@ -4,7 +4,7 @@
 //     screens: lineup (Choose Lineup Type), main (main menu), ml (its Master League page), kickoff (its Kick Off page),
 //     below (what lies under the main menu; --frame counts from the press of the button), career (the main menu of a career, before the
 //     first match), career_list (the same with the first tab's list open),
-//     career_question (the question that "Skip Match" asks)
+//     career_question (the question that "Skip Match" asks), load, save, save_again (the lists of saves)
 //   ui_screen walk <saves folder> <keys> [same options]: the menu program itself, operated by keys (up, down, left, right, take, back, separated by commas,
 //     one a second from the second one on); the picture is of --frame pictures after the last key
 //   ui_screen movie <package path[,path...]> <movie> [same options] [--play path=label ...]
@@ -27,6 +27,7 @@
 #include "screens/career_menu_view.h"
 #include "screens/dialog_view.h"
 #include "screens/main_menu_view.h"
+#include "screens/save_list_view.h"
 #include "ui/raster.h"
 #include "ui/scene.h"
 #include "ui/shared_parts.h"
@@ -133,6 +134,17 @@ void career_menu(Library& lib, uint32_t frame, const std::string& which, DrawLis
   made.insert(made.end(), d.begin(), d.end());
 }
 
+// The lists of saves as captured: `load` and `save_again` with one career in the first of twenty places, `save` with none.
+DrawList saves(Library& lib, const std::string& which, uint32_t glow, SceneReport& report) {
+  using pes::screens::SaveRow;
+  std::vector<SaveRow> rows(20, which == "load" ? SaveRow{SaveRow::Picture::none, {text_of(lib, 0xF90022)}} : SaveRow{SaveRow::Picture::fresh, {text_of(lib, 0x280002)}});
+  if (which != "save") rows[0] = {SaveRow::Picture::career, {"ANDERLECHT / Jupiler Pro League", "8/1/2020", "Jupiler Pro League"}};
+  const pes::screens::SaveListView view(lib, text_of(lib, which == "load" ? 0x6D0004 : 0x6D0005), rows, 0, 0);
+  DrawList made = moving_background(lib).draw(0, &report);
+  for (DrawList d : {header(lib).draw(kAtRest, &report), view.draw(kSubGlow + glow, &report), footer(lib, view.hints(), &report)}) made.insert(made.end(), d.begin(), d.end());
+  return made;
+}
+
 DrawList walk(const char* data, const std::string& saves, const std::string& keys, uint32_t frame) {
   pes::platform::MenuApp app({data, saves, "use", {}, 1});
   uint32_t now = 60;
@@ -192,6 +204,11 @@ void write_draws(std::ofstream& f, const DrawList& list, size_t layer) {
 
 // The layout as its authors made it: every part by its path, its class, the settings and labels it has.
 void write_tree(const Layout& l, const afp::Clip& c, uint16_t id, const std::string& path) {
+  if (id == 0 && !c.labels.empty()) {
+    std::printf("(root) | %u:", c.frame_count);
+    for (const auto& label : c.labels) std::printf(" %s@%u", label.name.c_str(), label.frame);
+    std::printf("\n");
+  }
   std::set<std::pair<uint16_t, uint16_t>> seen;
   for (const auto& child : c.children) {
     if (child.tag != 0x7f) continue;
@@ -264,6 +281,7 @@ int main(int argc, char** argv) {
     else if (a[0] == "lineup") lineup(lib, layers, frame);
     else if (a[0] == "main" || a[0] == "ml" || a[0] == "kickoff" || a[0] == "below") made = main_menu(lib, a[0], frame, report);
     else if (a[0].rfind("career", 0) == 0) career_menu(lib, frame, a[0], made.emplace(), report);
+    else if (a[0] == "load" || a[0] == "save" || a[0] == "save_again") made = saves(lib, a[0], frame, report);
     else if (a[0] == "walk") made = walk(data, a.at(1), a.at(2), frame);
     else throw std::runtime_error("unknown screen " + a[0]);
     if (made && !(texts.empty() && plays.empty() && !boxes)) throw std::runtime_error("this screen takes no --set, --play or --boxes");

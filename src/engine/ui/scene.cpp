@@ -99,7 +99,7 @@ class Player {
     if (p && !p->visible) return;
     Mat m = pm * of(s);
     Tone t = pt.inner(s);
-    if (p) { m = Mat{1, 0, 0, 1, p->move.first, p->move.second} * m; t.mul[3] *= p->alpha; }
+    if (p) { m = Mat{1, 0, 0, 1, p->move.first, p->move.second} * m * Mat{1, 0, 0, p->stretch, 0, 0}; t.mul[3] *= p->alpha; }
     if (p && p->tint) {
       const uint8_t rgb[3] = {p->tint->r, p->tint->g, p->tint->b};
       for (int i = 0; i < 3; ++i) { t.mul[i] = pt.mul[i] * rgb[i] / 255.0; t.add[i] = pt.add[i]; }

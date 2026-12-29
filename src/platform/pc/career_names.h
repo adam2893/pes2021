@@ -31,6 +31,8 @@ class CareerNames {
   std::string competition(int reg) const;
   std::string stadium(int id) const;
   uint32_t competition_picture(int reg) const;  // the number its emblem has; 0 = none
+  // The name of the whole competition that a phase ("Regular Season") belongs to: that of its first regulation.
+  std::string whole_competition(int reg) const;
   // A text of the game by its number with its places filled; "" for a number it does not have.
   std::string text(uint32_t number, const std::vector<std::string>& values = {}) const;
   // The clubs whose number is `part` or whose name contains it, by name; one that is called exactly so stands alone.

@@ -1,8 +1,10 @@
 #include "menu_app.h"
 
+#include <cstdio>
 #include <exception>
 
 #include "career_pages.h"
+#include "save_pages.h"
 
 namespace pes::platform {
 
@@ -25,8 +27,16 @@ class MenuApp::MainPage : public Page {
     const MainChoice* taken = view_->confirm(now);
     if (!taken) return;
     if (taken->kind == MainChoice::Kind::quit) { app_.pages_.quit(); return; }
-    if (taken->mode == menu::kModeMasterLeague && taken->from == MainChoice::From::automatic_save)
-      if (const auto slot = app_.last_saved()) { open_career(app_.pages_, app_.session(), *slot, now); return; }
+    if (taken->mode == menu::kModeMasterLeague && taken->from != MainChoice::From::beginning) {
+      CareerSession& s = app_.session();
+      if (taken->from == MainChoice::From::save) {
+        open_load_page(app_.pages_, s, [this, &s](uint32_t then) { open_career(app_.pages_, s, then); }, now);
+      } else if (const auto slot = app_.last_saved()) {
+        for (const std::string& note : s.load(*slot)) std::printf("%s\n", note.c_str());
+        open_career(app_.pages_, s, now);
+      }
+      return;
+    }
     app_.pages_.missing(app_.pages_.text(taken->text));
   }
   ui::DrawList draw(uint32_t now, bool) const override { return view_->draw(now); }

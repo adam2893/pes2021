@@ -29,6 +29,10 @@ void choice_plates(Scene& s, const std::string& page, int count, int columns);
 // The focus on a choice: its plate glows and its texts turn green.
 void focus_choice(Scene& s, const std::string& choice, const std::vector<std::string>& texts, uint32_t since = 0);
 
+// The bar beside a list (uirScroll): `total` rows, `visible` of them on the page, `first` the one on top. Without more rows than places there is none.
+// The original's rule (0x140E7E380, 0x140E7E4B0): the grip is the visible share of the bar but at least its own drawn height, and travels the rest.
+void scroll_bar(Scene& s, const std::string& part, size_t total, size_t visible, size_t first);
+
 // The dark sheet that the original lays over a screen below an open list or question.
 Draw veil();
 

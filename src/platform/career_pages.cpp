@@ -1,6 +1,5 @@
 #include "career_pages.h"
 
-#include <cstdio>
 #include <optional>
 #include <utility>
 
@@ -8,6 +7,7 @@
 #include "ml/career_texts.h"
 #include "ml/scenes.h"
 #include "ml/season_run.h"
+#include "save_pages.h"
 
 namespace pes::platform {
 namespace {
@@ -73,6 +73,7 @@ class CareerPage : public Page {
       case CareerEntry::skip_match:
         pages_.ask({"", pages_.text(kSkipQuestion), {{pages_.text(kReturn)}, {pages_.text(kSkipMatch)}}}, [this](size_t answer, uint32_t then) { if (answer == 1) go_on(then); }, 0, now);
         return;
+      case CareerEntry::save: open_save_page(pages_, s_, now); return;
       default: break;
     }
     for (const auto& tab : menu_->tabs())
@@ -99,8 +100,7 @@ class CareerPage : public Page {
 
 }  // namespace
 
-void open_career(Pages& pages, CareerSession& session, int slot, uint32_t now) {
-  for (const std::string& note : session.load(slot)) std::printf("%s\n", note.c_str());
+void open_career(Pages& pages, CareerSession& session, uint32_t now) {
   const auto page = std::make_shared<CareerPage>(pages, session, now);
   pages.open(page);
   if (ml::career_scene(session.career, session.tables) >= 0) page->scenes(now);

@@ -10308,3 +10308,21 @@ text alone, its first state; the plate's border of 3 on each side makes that 291
 **Cross-platform coverage.** PS4 `sub_116F900` (RVA 0x116F900) has the same five states, labels and order as 0x140E47370; read there first because its strings are attached to the code. The layout file is the Windows one.
 
 **Not verified.** How the question comes in and goes out (UI-6), texts of more than eight lines, one answer alone (read, no capture), the information page with the club's emblem (another layout).
+
+## 2026-12-29: the lists of saved careers and the scroll bar (stage UI-3, Tracks B and C)
+
+**What it is.** The pages "Load" and "Save" with their places: a picture for each kind of place (a career, none, a new one, a damaged one), up to three lines, a number, and the scroll bar at the right.
+`src/screens/save_list_view` draws them, `src/platform/save_pages` joins them to the careers on file. Compared with three captures: "Load" (32071) 164 of 164 parts, "Save" without a
+save (35458) 85 of 85, "Save" with one (36845) 132 of 132, all within 0.08 pixel (`ui_screens_golden_test`).
+
+**The scroll bar (rule read, six captured bars agree: confirmed).** One class for all pages, `menusystem::NodeRectScroll`, with the layout `cmnScrollV`: 0x140E7E660 creates it, 0x140E7E380 takes the total and the number of visible
+rows, 0x140E7E4B0 sets the grip's height, 0x140E7E560 the first visible row, 0x140E7E430 the grip's place. Height of the grip = max(106, bar x visible / total); its
+place = (bar - height) x first / (total - visible).
+
+**The league's name.** A career of a Belgian club plays a phase ("Regular Season") with its own regulation; the name of the league stands in the first regulation of the same competition ("Jupiler Pro League"). In
+the five competitions whose phases have other names (South American, Belgian, Colombian, Scottish and Danish leagues) the first regulation has the league's name in each. The captured lists show it too: "ANDERLECHT / Jupiler Pro League" (confirmed for this league).
+
+**Cross-platform coverage.** PS4 `sub_113E4A0` (RVA 0x113E4A0) creates the same class with the same strings as 0x140E7E660. The rule itself was read on Windows alone, where the functions are short and complete.
+
+**Not verified.** The number of places (20 assumed: the grip stands at its least height, so at least that many); what the original asks before it overwrites (the text "Overwrite data. Proceed?" is the game's, the
+place of the question is ours); what the third line says in general (captured once, the league); the text on a damaged save (the game's own, its use here is ours).

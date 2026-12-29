@@ -35,6 +35,7 @@ struct Part {
   std::optional<Colour> tint;           // instead of the layout's own colour factor (a club's colour)
   std::pair<float, float> move{0, 0};   // added to the layout's position
   std::optional<float> height;          // of a plate, instead of the layout's
+  float stretch = 1;                    // of any other part, downwards from its own point
   float alpha = 1;
   bool visible = true;
 };

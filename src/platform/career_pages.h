@@ -7,7 +7,7 @@
 
 namespace pes::platform {
 
-// Loads a slot and opens the career's main menu over the page that is open. Throws std::runtime_error as CareerSession::load.
-void open_career(Pages& pages, CareerSession& session, int slot, uint32_t now);
+// Opens the main menu of the career that the session holds, over the page that is open.
+void open_career(Pages& pages, CareerSession& session, uint32_t now);
 
 }  // namespace pes::platform

@@ -49,3 +49,8 @@
 0x140e47370	CmnDialog_PlayStateLabels	probable	no	labels text_on/off, dialog_text/btnH/btnV, btnH_n by the dialog's kind; then title, text and 13 answers (stage UI-3)
 0x140e47b60	CmnDialog_SetText	probable	no	divides the text into lines, plays text_1..text_8 or text_8_more (stage UI-3)
 0x140e47870	CmnDialog_SetAnswer	probable	no	text and state of one answer; in the vertical kind also the label btnV_n (stage UI-3)
+0x140e7e660	NodeRectScroll_Create	probable	no	creates the scroll bar of a list from the layout cmnScrollV; PS4 twin by strings (stage UI-3)
+0x140e7e380	NodeRectScroll_SetRows	probable	no	takes the total and the number of visible rows (stage UI-3)
+0x140e7e4b0	NodeRectScroll_SetGripHeight	probable	no	height = max(106, bar x visible / total); six captures agree (stage UI-3)
+0x140e7e560	NodeRectScroll_SetFirst	probable	no	takes the first visible row (stage UI-3)
+0x140e7e430	NodeRectScroll_PlaceGrip	probable	no	place = (bar - height) x first / (total - visible); six captures agree (stage UI-3)

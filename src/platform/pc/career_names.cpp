@@ -120,6 +120,14 @@ uint32_t CareerNames::competition_picture(int reg) const {
   return it == competition_pictures_.end() ? 0 : it->second;
 }
 
+std::string CareerNames::whole_competition(int reg) const {
+  const uint32_t of = competition_picture(reg);
+  uint32_t first = uint32_t(reg);
+  for (const auto& [id, picture] : competition_pictures_)
+    if (of && picture == of) first = std::min(first, id);
+  return competition(int(first));
+}
+
 std::string CareerNames::competition(int reg) const {
   const auto it = competitions_.find(uint32_t(reg));
   return it == competitions_.end() || it->second.empty() ? "competition " + std::to_string(reg) : it->second;

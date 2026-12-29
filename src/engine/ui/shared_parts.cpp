@@ -1,5 +1,6 @@
 #include "ui/shared_parts.h"
 
+#include <algorithm>
 #include <span>
 #include <stdexcept>
 #include <string_view>
@@ -82,6 +83,26 @@ void focus_choice(Scene& s, const std::string& choice, const std::vector<std::st
     s.part(p).since = since;
   }
   for (const auto& t : texts) s.part(choice + "/" + t).text_colour = kFocusedText;
+}
+
+void scroll_bar(Scene& s, const std::string& part, size_t total, size_t visible, size_t first) {
+  s.part(part).visible = total > visible;
+  if (total <= visible) return;
+  s.part(part).movie = "cmnScrollV";
+  s.part(part).label = "scrollBar_show";
+  const auto boxes = s.boxes(0);
+  const Box& place = boxes.at(part);
+  const float bar = place.y1 - place.y0;
+  // Both are three pieces: an end above, a middle that is stretched, an end below. Units of the layout, the middle's own height is 88.
+  constexpr float kMiddle = 88, kBarEnds = 12, kGripEnds = 18, kGripLeast = kMiddle + kGripEnds;
+  const auto stretch = [&](const std::string& what, float middle, float down) {
+    s.part(what + "_1").stretch = middle / kMiddle;
+    for (const char* piece : {"_0", "_1"}) s.part(what + piece).move.second = down;
+    s.part(what + "_2").move.second = down + middle - kMiddle;
+  };
+  const float grip = std::max(kGripLeast, bar * float(visible) / float(total));
+  stretch(part + "/scroll/scroll_bar/scroll_bar", bar - kBarEnds, 0);
+  stretch(part + "/scroll/scroll_pinch/scroll_pinch", grip - kGripEnds, (bar - grip) * float(first) / float(total - visible));
 }
 
 Draw veil() {

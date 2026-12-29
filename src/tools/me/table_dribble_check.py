@@ -92,7 +92,7 @@ class TableSituations(Situations):
         row = self.rows[index]
         clip, mirrored, touch = get(row, 4, 'i'), row[8] ^ r.randrange(2), row[9]
         now = self.some(4, 4, 4, 7, 5, 3, 18) if begins else 93
-        self.put(a + 2760, 'B', now)
+        self.put(a + 2760, 'BB', now, now if begins else 4)         # the action and what the others see of it
         c.m.write(own + 8, b'\xff' + bytes(OWN - 9))
         frames = r.randrange(1, 25)
         self.put(own + 1412, '176s', bytes(176))

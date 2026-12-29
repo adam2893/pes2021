@@ -485,7 +485,7 @@ which foot plays the ball, how far ahead the ball lies and how fast it is afterw
 | its place in the player's frame | 0x1406EEBB0, 0x1407FB080, 0x140806E00 | `player_frame_table_dribble.cpp` |
 
 It is **exact** beside the original's functions (`src/tools/me/table_dribble_check.py`, made-up situations inside a match image): search 700 of 700 cases; beginning 700 of 700; leaving 500 of 500; the frame 669 equal, 0 different, 31 where the port says that something is not ported; the touch 494 equal, 0 different, 6 not ported. In 10 of these the last digit of a number differs.
-A switch of the game turns it on, the second flag of `feint.o` (on in the game's own file). With the switch on the dribble of single steps has some rules of its own; `dribble_check.py` now runs with it on: 2,100 cases: 1,937 equal, 3 different in the last digit, 160 not compared (rules for an opponent beside him and for a high ball, not ported).
+A switch of the game turns it on, the second flag of `feint.o` (on in the game's own file). With the switch on the dribble of single steps has some rules of its own; `dribble_check.py` now runs with it on (results in the next section).
 
 **In play.** The scenes in which the port swung wide now equal the original, the ball being the port's own: `cf_a` 69 of 69 frames (0.02 cm at most), `cx_a` 99 of 99 (0.03 cm; 42 before), and the opponent who shoves him in `cx_a` 99 of 99 (0.09 cm).
 
@@ -495,6 +495,27 @@ A switch of the game turns it on, the second flag of `feint.o` (on in the game's
 
 **A fault of slice B, found on the way.** Three rules of running and walking ask in which direction a player's team plays: a quick start to behind, a turn the long way round, small steps along the last line. They want a fixed direction along the pitch. The port gave them
 the direction from the player to a goal, and to the wrong one. The rules had been checked with the original's own values; what the frame handed them had not. They now work it out from the side he plays for, and the check gives them the side only.
+
+## Dribbling with an opponent near, and a ball that comes high (30 December)
+
+What slice B had left out of the dribble of single steps (action 4). Until now the port said "not ported" there and he went on dribbling as if nobody were near.
+
+| What one sees | Original | Where |
+|---|---|---|
+| He breaks a step off to go to the other side or to stop, plants the foot, and goes on from there (steps 14 to 17, then 20 and 21) | part of 0x1407AA4E0; 0x1407A7940, 0x1407A7460, 0x1407B2A10, 0x1407B26B0, 0x1407BDAA0, 0x1407C1290 | `player_dribble_opponent.cpp` |
+| He cuts past an opponent who is in the way of a step that has hardly begun | 0x1407B8420, 0x1407BE200 | same |
+| With a man at his side he keeps the ball close, or takes it over to the other foot | part of 0x1407AD150, 0x1407C0BE0, 0x1407C00F0 | same |
+| A first touch that takes the opponent on; some players have one of their own | 0x1407BF870 | same |
+| He turns on the spot to stop a ball that comes, or to face a point; how he waits with the ball before an opponent (steps 10, 12, 18) | 0x1407B73D0, 0x1407C3690, 0x1407B01E0, 0x1407ACB70, part of 0x1407ABBF0 | `player_dribble_turns.cpp` |
+| A ball that is too high for his feet: he brings it down with a trap instead | 0x1407B3470 | `player_dribble.cpp`, `player_frame.cpp` |
+
+**Beside the original** (`dribble_check.py`, all steps that a match uses, opponents placed near him, his abilities, number and time since a dodge made up): 3,200 cases, 3,101 equal, 19 different in the last digit of a number only, 80 not compared (the trap for a long pass, which makes up 3 of 100 cases; frames that another rule ends before the choice; the two oddities below).
+A trap for a high ball is only asked for there; which trap it is, is the search of `trap_check.py` (131 of 131, 136 of 136 and 145 of 145 equal).
+
+**In recorded scenes** with the port's own ball: a defender slides in (`sl_a`, `sl_b`), the attacker breaks his step off and goes past him with steps 14 and 20. He now equals the original for 23 of 23 and 74 of 74 frames (0.01 cm at most); before, he left it after 13 and 10 frames.
+
+**Not there:** the trap for a long pass onto his run (kind 1; nothing in the port orders it yet), the computer's own command to shield the ball (slice D), and the gestures. Before every frame of a dribble the original also asks whether a small scene in play begins (actions 82 and 83, class `InplayDemo`). They were read, not ported: 82 needs a state of the player's record that means he is hurt (probable), 83 is a gesture after a shot or a pass of his own or an opponent's, or a runner behind the defence who asks for the ball. In the made-up cases neither ever began. They belong to the presentation of a match (row ME-B11).
+Two oddities of the original are left out and named in the code: after a trap or the table dribble has taken over, the original can still go on in the same frame and put a running clip over it. In 3,200 made-up cases this came up twice, in a recorded scene never.
 
 ## Who has the ball
 

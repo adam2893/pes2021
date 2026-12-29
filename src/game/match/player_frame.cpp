@@ -161,7 +161,8 @@ MoveSituation situation(const MatchState& state, int player, const PlayerOrder& 
 void count_from_here(PlayerAction& left) {
   if (left.kind == kDuels || (left.kind == kDodge && left.dodge_style == 7)) left.since_duel = 0;
   else if (left.kind == kTackles) left.since_tackle = 0;
-  else if (left.kind == kStaggers || (left.kind == kDribbles && !left.by_table && static_cast<int32_t>(left.dribble.step) == 12)) left.since_stagger = 0;
+  else if (left.kind == kStaggers || (left.kind == kDribbles && !left.by_table && left.dribble.step == DribbleStep::close_step)) left.since_stagger = 0;
+  else if (left.kind == kDodge) left.since_dodge = 0;
   else if (left.kind == kTraps || is_open_play_kick(left.kind)) left.since_ball_action = 0;
 }
 
@@ -199,7 +200,8 @@ DribbleSituation dribbling_view(const MatchState& state, const PlayerTraits& tra
   DribbleSituation d{.around = s, .constants = setting.dribbling, .abilities = traits.with_ball};
   d.clip_seconds = seconds_played(body, motion.clip, performer), d.clip_speed = body.now.speed, d.touch = action.touch, d.pace = s.playing_pace;
   d.to_goal = level(motion.position, {s.attack_side * s.match.pitch.goal.line, 0, 0});
-  d.action_frames = action.frames, d.frames_since = {action.since_stagger, action.since_duel};
+  d.action_frames = action.frames, d.frames_since = {action.since_stagger, action.since_duel}, d.since_dodge = action.since_dodge;
+  d.number = traits.number, d.steps_on_ball = traits.kicking.has(Skill::StepOnSkillControl);
   d.crossfades = crossfades(body, performer);
   if (body.glide.frame < body.glide.frames) d.glide_extra = body.glide.extra;
   return d;
@@ -378,11 +380,25 @@ PlayerFrame dribble_frame(MatchState& state, const PlayerOrder& asked, const Pla
   const Performer performer = traits.performer(setting.animation, rate);
 
   const DribbleOrder order = dribble_order(asked);
-  const TableDribbleFrame table(state, asked, traits, s, setting, order, dribbling_view(state, traits, s, setting));
+  const std::function<bool(const TrapOrder&)> begins_trap = [&](const TrapOrder& trap) { return TrapFrame(state, traits, s, setting).begins(trap); };
+  DribbleSituation view = dribbling_view(state, traits, s, setting);
+  view.begins_trap = &begins_trap;
+  const TableDribbleFrame table(state, asked, traits, s, setting, order, view);
   const int32_t touch = action.touch;
   action.dribble.goal_way = motion.way;   // one value in the original (+3052 of the action), whatever he does
   DribbleResult r = dribble(order, action.dribble, motion, table.for_plain_dribble(), state.random[i]);
   motion.way = action.dribble.goal_way;
+  if (r.leaves_for == kBallTrap) {
+    motion.facing = r.facing.value_or(motion.facing);
+    action.speed_class = speed_class_after(action.dribble, setting.animation, motion.clip, s.clip_frames, s.kmh, rate);
+    begin_action(action, kTraps, motion, body, s);
+    MoveSituation now = s;
+    tell_action(now, action);
+    std::optional<int32_t> next;
+    PlayerFrame begun = TrapFrame(state, traits, now, setting).play(dribbling_view(state, traits, now, setting), order, asked.trap.value_or(TrapOrder{}), next);
+    begun.missing |= r.missing;
+    return begun;
+  }
   PlayerFrame out{.missing = r.missing};
   if (r.leaves_for) {
     action.speed_class = speed_class_after(action.dribble, setting.animation, motion.clip, s.clip_frames, s.kmh, rate);
@@ -578,7 +594,7 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
   if (saves(action.kind) && parts.save) out = parts.save->meets_ball();
   carry_ball(state, player, traits, setting.animation, match.rate);
   reach_for_opponent(state, order, s, before, last_step);
-  for (int32_t* count : {&action.frames, &action.since_stagger, &action.since_duel, &action.since_tackle, &action.since_ball_action}) *count = std::min(*count + 1, kMostFrames);
+  for (int32_t* count : {&action.frames, &action.since_stagger, &action.since_duel, &action.since_tackle, &action.since_ball_action, &action.since_dodge}) *count = std::min(*count + 1, kMostFrames);
   if (action.dribble.long_touch_rest != 0) --action.dribble.long_touch_rest;
   out.kick_taken = kick_taken;
   return out;

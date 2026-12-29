@@ -6,6 +6,7 @@
 
 #include "match/player_dribble_rules.h"
 #include "match/section_reader.h"
+#include "match/trap_choice.h"
 #include "math/ramp.h"
 
 #pragma STDC FP_CONTRACT OFF
@@ -207,6 +208,18 @@ bool DribbleRules::ball_gets_high() {
   return high;
 }
 
+bool DribbleRules::takes_high_ball() {
+  if (!ball_gets_high() || looked_for_trap) return false;
+  if (order.long_touch) return missing(), false;   // the trap for a ball he lifts on purpose is another one (TrapOrder::kind 1)
+  looked_for_trap = true;
+  TrapOrder trap{.aim = math::wrapped_degrees(w.way), .pace_after = order.speed < 0.71f ? 3 : 4, .highest = ball_comes_to_him() ? 0.0f : order.highest};
+  if (w.stops) trap = {.aim = direction(p.position, w.look_at)};
+  if (!s.begins_trap || !(*s.begins_trap)(trap)) return false;
+  result.leaves_for = kBallTrap;
+  enter(DribbleStep::entering);   // the change of the action clears its step, and rules that go on in this frame see that
+  return true;
+}
+
 bool DribbleRules::too_high(const Vec3& ball) const {
   if (ball.y > ball_height()) return true;
   const Vec3 now = ball_in(1);
@@ -316,17 +329,9 @@ int32_t DribbleRules::judge(Plan& plan, DribbleSeries series, int32_t column, in
 
 // The step begins: its clip, the way over the pitch to the place of the touch and the turn of the body.
 void DribbleRules::begin(const Plan& plan, float way, int32_t column, float turn, float from, int32_t pace, bool any_side, bool swapped) {
-  d.begun_with_manner = !any_side && order.manner == 1;
-  d.touched = 3, d.next_pace = static_cast<int8_t>(pace), d.turn_class = static_cast<int8_t>(column);
-  d.asked_way = d.goal_way = math::wrapped_degrees(way), d.meant_way = way;
-  d.way = from, d.swapped = swapped;
-  d.turn = straight(column) ? turn : rest_of_turn(plan.clip, plan.mirrored, turn, any_side);
-  const anim::Touch touch = animation.info.touches.at(plan.clip);
-  float facing = (plan.mirrored ? -touch.body_angle : touch.body_angle) + plan.way;
-  if (facing > 360.0f) facing = facing - 360.0f;
-  else if (facing < -360.0f) facing = facing + 360.0f;
-  d.step_way = plan.way;
-  const int32_t meets = touch_frame(plan.clip), n = static_cast<int32_t>(static_cast<float>(meets - plan.start) / d.play_speed + 0.5f);
+  const float facing = keep_step(plan, way, column, turn, from, pace, any_side, swapped);
+  d.asked_way = d.goal_way;
+  const int32_t n = static_cast<int32_t>(static_cast<float>(touch_frame(plan.clip) - plan.start) / d.play_speed + 0.5f);
   const bool own_way = settled(d.series);
 
   BodyOrder::Glide glide{.to = plan.place, .frames = n + 1, .first = last_step()};
@@ -348,6 +353,32 @@ void DribbleRules::begin(const Plan& plan, float way, int32_t column, float turn
   }
   result.glide = glide;
 
+  // The crossfade: shorter for a short step, longer when the body stands across.
+  float seconds = static_cast<float>(n) / rate(), fade = 0.23333333f, least = 0.1f;
+  if (n > frames(10.0f)) seconds = seconds + 2.0f / rate();
+  if (s.around.head.y <= 1.235f * body()) fade = std::min(fade, seconds), least = 0.13333334f;
+  finish_step(plan, facing, seconds, angle(p.facing, plan.way) > 45.0f, fade, least);
+  d.touch_place = any_side ? plan.ball : plan.place;
+}
+
+// What he keeps of a step that begins. Returns his front after it.
+float DribbleRules::keep_step(const Plan& plan, float way, int32_t column, float turn, float from, int32_t pace, bool any_side, bool swapped) {
+  d.begun_with_manner = !any_side && order.manner == 1;
+  d.touched = 3, d.next_pace = static_cast<int8_t>(pace), d.turn_class = static_cast<int8_t>(column);
+  d.goal_way = math::wrapped_degrees(way), d.meant_way = way;
+  d.way = from, d.swapped = swapped;
+  d.turn = straight(column) ? turn : rest_of_turn(plan.clip, plan.mirrored, turn, any_side);
+  const anim::Touch touch = animation.info.touches.at(plan.clip);
+  float facing = (plan.mirrored ? -touch.body_angle : touch.body_angle) + plan.way;
+  if (facing > 360.0f) facing = facing - 360.0f;
+  else if (facing < -360.0f) facing = facing + 360.0f;
+  d.step_way = plan.way;
+  return facing;
+}
+
+// The turn of his body in a step, its crossfade and the lead of his feet; the end of 0x1407C2AE0 and 0x1407C3690. `seconds`: until the touch.
+void DribbleRules::finish_step(const Plan& plan, float facing, float seconds, bool across_way, float fade, float least) {
+  const int32_t meets = touch_frame(plan.clip), n = static_cast<int32_t>(static_cast<float>(meets - plan.start) / d.play_speed + 0.5f);
   const int32_t turns = turn_from(plan.clip);
   d.new_facing = facing, d.spin_at = -1;
   if (plan.start + 1 >= turns || meets <= turns) {
@@ -359,19 +390,16 @@ void DribbleRules::begin(const Plan& plan, float way, int32_t column, float turn
     result.spin = BodyOrder::Spin{side / static_cast<float>(n) * static_cast<float>(part) + p.facing, part + 1};
   }
 
-  // The crossfade: shorter for a short step, longer when the body stands across.
-  float seconds = static_cast<float>(n) / rate(), fade = 0.23333333f, least = 0.1f;
-  if (n > frames(10.0f)) seconds = seconds + 2.0f / rate();
-  if (s.around.head.y <= 1.235f * body()) fade = std::min(fade, seconds), least = 0.13333334f;
   const float across = std::fabs(math::turn(p.facing, p.body_facing));
-  if (across > 45.0f || angle(p.facing, plan.way) > 45.0f) fade = std::min(0.26666668f, seconds);
+  if (across > 45.0f || across_way) fade = std::min(0.26666668f, seconds);
   else if (across > 33.75f) fade = std::min(0.2f, seconds);
   else if (across > 22.5f) least = 0.13333334f;
   if (seconds <= fade) fade = std::max(least, seconds);
   start({plan.clip, plan.mirrored, fade, d.play_speed, static_cast<float>(plan.start) / rate()});
   result.touch = 0;
+  result.kick.reset();   // a touch in the frame in which a step begins does nothing to the ball (0x14058F0F0)
   lead_feet(plan, facing);
-  d.touch_place = any_side ? plan.ball : plan.place, d.way_before_step = p.facing;
+  d.way_before_step = p.facing;
 }
 
 void DribbleRules::lead_feet(const Plan& plan, float facing) {
@@ -388,6 +416,11 @@ DribbleConstants decode_dribble_constants(std::span<const uint8_t> section) {
   DribbleConstants c;
   int32_t flags = 0;
   read.read(flags), read.read(c.most_sprinting), read.read(c.most_running), read.read(c.most_close);
+  read.skip(6);
+  read.part().read_flags(c.checks_steps);
+  read.skip(2);
+  SectionReader close = read.part();
+  close.read_flags(c.always_steps_close, c.steps_close), close.read(c.close_metres);
   return c;
 }
 
@@ -419,8 +452,8 @@ bool may_kick_out_of_dribble(DribbleStep step, const anim::AnimationData& animat
   const int32_t leave = cancels.empty() ? out : frame_of(cancels.back().frame);
   const bool over = clip_frames >= leave && leave > 0;
   switch (step) {
-    case DribbleStep::first_step: case DribbleStep::stepping: case DribbleStep::changed_step: case DribbleStep::faster_step: case DribbleStep::step_12: case DribbleStep::step_20:
-    case DribbleStep::step_21: case DribbleStep::step_24:
+    case DribbleStep::first_step: case DribbleStep::stepping: case DribbleStep::changed_step: case DribbleStep::faster_step: case DribbleStep::close_step: case DribbleStep::after_check:
+    case DribbleStep::after_slow_check: case DribbleStep::step_24:
       if (!over) return clip_frames < touch;
       return !(one_of(clip, {550, 545}) && static_cast<float>(out - leave) * 30.0f / 100.0f + static_cast<float>(leave) > static_cast<float>(clip_frames) && clip_frames >= touch);
     case DribbleStep::stopping_ball: {
@@ -448,7 +481,7 @@ int32_t speed_class_after(const DribbleMemory& d, const anim::AnimationData& ani
   const bool touched = clip_frames >= anim::match_frames(animation.info.touches.at(clip, 0).frame, 1.0f, rate);
   switch (d.step) {
     case DribbleStep::stopping_ball: return !touched && kmh > 8.0f ? 3 : 0;
-    case DribbleStep::waiting: case DribbleStep::waiting_2: case DribbleStep::step_10: case DribbleStep::received: case DribbleStep::step_18: return 0;
+    case DribbleStep::waiting: case DribbleStep::waiting_2: case DribbleStep::turning_to_point: case DribbleStep::received: case DribbleStep::stopping_turn: return 0;
     case DribbleStep::first_step:
       if (!touched) return 0;
       break;

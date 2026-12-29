@@ -2120,7 +2120,7 @@ const std::map<std::string, Entry> kFunctions{
     {"notice", {2, run_notice}},
     {"follow", {19, run_follow}},
     {"contact_follow", {19, run_contact_follow}},
-    {"dribble", {13, run_dribble}},
+    {"dribble", {14, run_dribble}},
     {"table_dribble", {13, run_table}},
     {"kick_situation", {13, run_kick_situation}},
     {"kick_fit", {23, run_kick_fit}},

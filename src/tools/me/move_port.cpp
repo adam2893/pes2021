@@ -171,7 +171,7 @@ void dribble_memory(const Memory& own, const Memory& a, DribbleMemory& d) {
 DribbleOrder dribble_order(const Memory& r, int32_t kind) {
   DribbleOrder o;
   o.kind = kind;
-  r(4, o.work), r(20, o.look_at), r(32, o.target), r(80, o.looks), r(100, o.manner), r.as<uint8_t>(1475, o.long_touch), r.as<uint8_t>(1476, o.chases), r(1488, o.wait), r(1508, o.speed), r(2116, o.next);
+  r(4, o.work), r(20, o.look_at), r(32, o.target), r(80, o.looks), r(100, o.manner), r.as<uint8_t>(1475, o.long_touch), r.as<uint8_t>(1476, o.chases), r(1484, o.highest), r(1488, o.wait), r(1508, o.speed), r(2116, o.next);
   return o;
 }
 
@@ -309,6 +309,7 @@ void more_of_dribble(Packed& f, Given& g, DribbleSituation& s) {
   for (int32_t& v : s.frames_since) v = whole();
   s.crossfades = whole() != 0;
   const bool glides = whole() != 0;
+  s.since_dodge = whole(), s.number = static_cast<uint32_t>(whole()), s.steps_on_ball = whole() != 0;
   if (const Vec3 extra = f.next<Vec3>(); glides) s.glide_extra = extra;
   g.match.pitch.goal.line = f.next<float>(), g.match.pitch.half_width = f.next<float>();
   s.clip_speed = f.next<float>();
@@ -374,7 +375,7 @@ void table_situation(Packed& f, const Memory& a, Given& g, TableSituation& t) {
 
 // One frame with the ball. Blocks: as for the movement (0 the action object, 1 the request, 2 the facts, 3 the ball's path, 4 the generator, 5 the
 // results, 6 the section "freemove.o"), 7 the action's own data, 8 the section "dribble.o", 9 more facts, 10 for the kick that the ball takes, 11 the facts of the
-// dribble by the table, 12 that action's own data.
+// dribble by the table, 12 that action's own data, 13 whether there is a trap for a high ball; behind it what it was asked for: whether, aim, pace after it, kind, height.
 void run_dribble(Blocks b) {
   Given g(b);
   g.path.velocity = g.match.ball_velocity;
@@ -394,6 +395,15 @@ void run_dribble(Blocks b) {
   table_situation(more, Memory(b[0], false), g, t);
   const TableEntry entry{table_asked, m, t};
   s.table = &entry;
+  int32_t has_trap = 0;
+  Memory(b[13], false)(0, has_trap);
+  Row traps(b[13]);
+  traps.put(has_trap);
+  const std::function<bool(const TrapOrder&)> begins_trap = [&](const TrapOrder& o) {
+    traps.put<int32_t>(true), traps.put(o.aim), traps.put(o.pace_after), traps.put(o.kind), traps.put(o.highest);
+    return has_trap != 0;
+  };
+  s.begins_trap = &begins_trap;
 
   const DribbleResult r = dribble(order, d, g.before, s, g.random);
   Row out(b[5]);
@@ -993,7 +1003,7 @@ PlayerTraits taken_over(MatchState& state, size_t i, const Memory& object, const
   motion(object, moves);
   object(13008 + 16, state.random[i].state);
   object.as<uint8_t>(2761, action.kind), object.as<uint8_t>(2763, action.before), object.as<uint8_t>(10266, action.frames), object.as<uint8_t>(9307, action.foot), object.as<int8_t>(9306, action.speed_class), object.as<uint8_t>(9329, action.touch);
-  object.as<uint8_t>(10260, action.since_stagger), object.as<uint8_t>(10262, action.since_duel), object.as<uint8_t>(10263, action.since_tackle), object.as<uint8_t>(10265, action.since_ball_action);
+  object.as<uint8_t>(10260, action.since_stagger), object.as<uint8_t>(10261, action.since_dodge), object.as<uint8_t>(10262, action.since_duel), object.as<uint8_t>(10263, action.since_tackle), object.as<uint8_t>(10265, action.since_ball_action);
   dribble_memory(own, object, action.dribble);
   action.kick.since_change = 255;   // the recordings leave it out: as after an earlier kick
   body_in_play(object, animated, moves, body, data);

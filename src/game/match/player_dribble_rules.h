@@ -32,6 +32,7 @@ class DribbleView {
   int32_t frame_of(int32_t of_30, float speed = 1.0f) const;     // 0x1406B03D0
   Vec3 ball_in(int32_t match_frames) const { return s.around.ball.point(match_frames).position; }
   float ball_kmh() const;             // 0x140A57650
+  float ball_rise_kmh() const { return kmh_from(s.around.ball.step(1, rate()).y, rate()); }
   float ball_way() const;             // 0x140A57710
   float ball_height() const { return s.around.height / 180.0f * kBallAtFeet; }
   float body() const { return s.around.height / 180.0f; }
@@ -141,6 +142,7 @@ class DribbleRules : DribbleView {
   void prepare();                     // 0x1407A4D30
   void set_turn(float turn);
   bool ball_gets_high();              // 0x1407B71D0
+  bool takes_high_ball();             // such a ball with a trap: leaves this action when there is one for it. 0x1407B3470
   bool too_high(const Vec3& ball) const;  // when he would touch it, or already now and at his body
   bool may_turn_little(float turn) const;  // 0x1407BB140
   bool turns_freely() const;          // 0x1407BB030
@@ -165,6 +167,8 @@ class DribbleRules : DribbleView {
   // 0x1407B96A0: 0 when it reaches, else the reason. Out of a trap he may speed up more.
   int32_t judge(Plan& plan, DribbleSeries series, int32_t turn_class, int32_t pace, bool changes, bool traps = false) const;
   void begin(const Plan& plan, float way, int32_t turn_class, float turn, float from, int32_t pace, bool any_side, bool swapped);  // 0x1407C2AE0
+  float keep_step(const Plan& plan, float way, int32_t turn_class, float turn, float from, int32_t pace, bool any_side, bool swapped);
+  void finish_step(const Plan& plan, float facing, float seconds, bool across_way, float fade, float least);
   bool new_step(bool stay, bool enters = false);  // 0x1407AD150
   void begin_step(const ClipSet& set, const Plan& plan);  // 0x1407BF3F0
   bool other_start(const ClipSet& set, int32_t reason, int32_t start, Plan& plan);  // 0x1407ADFD0
@@ -187,7 +191,36 @@ class DribbleRules : DribbleView {
   void exchange_clip(int32_t touch);
   bool change_step();                 // 0x1407AA4E0
   bool may_change(int32_t last, int32_t turn_class, int32_t pace) const;             // 0x1407B8BB0
+  int32_t first_exit() const {        // 0x1406AF8E0; 0 without one
+    const auto cancels = animation.info.cancels.of(p.clip);
+    return cancels.empty() ? 0 : frame_of(cancels.front().frame);
+  }
   bool find_other_start(Plan& plan, DribbleSeries series, int32_t turn_class, int32_t pace, int32_t reason) const;  // 0x1407B3F90
+
+  // Answers to an opponent or a change of mind (player_dribble_opponent.cpp).
+  bool check_step(int32_t turn_class, bool free, bool halts);
+  bool still_runs(float least) const;  // forwards, at so many km/h or, when he turns back, 11
+  void checking();
+  void slow_checking();
+  bool step_after_check(bool slow);
+  bool opponent_to_pass(int32_t turn_class) const;
+  bool cut_past_opponent();
+  bool opponent_at_side() const;
+  bool step_close();
+  bool step_across();
+  int32_t draw_own_touch();
+  bool take_on();
+
+  // Turns on the spot (player_dribble_turns.cpp).
+  bool pressed_from_behind() const;
+  int32_t stopping_row() const;
+  std::optional<int32_t> start_for_low_ball(int32_t clip) const;
+  void begin_turn(anim::Choice clip, int32_t start_at, float way, int32_t turn_class, float turn);
+  bool stop_coming_ball();
+  bool turn_to_point(bool rolls, bool whole);
+  void turning_to_point();
+  void stopping_turn();
+  bool wait_for_opponent(float distance, float ball_speed);
 
   // Without a step: he stands, runs after the ball or stops it.
   void begin_dribble();               // 0x1407B68B0
@@ -233,6 +266,8 @@ class DribbleRules : DribbleView {
   }
   float nearest_distance() const;     // to the nearest opponent, 0 without one; 0x1406E7AF0
   void missing() { result.missing = true; }
+
+  bool looked_for_trap = false;       // in this frame
 };
 
 }  // namespace pes::match

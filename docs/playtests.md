@@ -11,7 +11,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
-## UI-2: the original's main menu, live (prepared 29 December 2026)
+## UI-2: the original's main menu, live (passed 29 December 2026; a real controller open)
 
 - **Milestone:** UI-2, window, input and renderer (`docs/ui-study-2026-12-28.md` section 7). About 15 minutes.
 - **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-2-fixed/play.sh` (with finding 1 repaired; `ui-2/` is the first version). It stays as it is while the project goes on.
@@ -35,7 +35,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 - **Finding 1 (user, 29 December 2026): fault, repaired the same day** (546 of 546 pieces equal to a capture; FINDINGS "below the main menu"); the user's second look: as expected. One cannot move down to "Featured Players", as one can in the original. The gap was known (FINDINGS, "moving through a menu") but missing from the limits above. Found on the way: the background did not change with the choice; repaired too.
 - **Verdict (user, 29 December 2026):** **passed.** Keyboard as expected; finding 1 repaired and seen again; the eight controller tasks (cross, left stick, resting stick, Kick Off, "Featured Players", disconnecting with a direction held, connecting again, connecting after the start) all as expected. **The controller was an emulated DualShock 4** (PadLink, an app that turns a phone into a controller), so a real one is still untried: UI-P8.
 
-## S1E-4: tactics and set-piece takers (prepared, 28 December 2026)
+## S1E-4: tactics and set-piece takers (28 December 2026, passed on 29 December)
 
 - **Purpose:** a career shows the coach's tactics and who takes set pieces, and an older save gets them. Nothing on the pitch changes yet; there is nothing to set, so 5 to 10 minutes are enough.
 - **Build and folder:** `private-reference/playtest/s1e4/`, started with `sh play.sh`. It has a career saved by the version before this one in slot 1.

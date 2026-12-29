@@ -1,7 +1,7 @@
 {
   "schema": 3,
-  "reviewed_at": "2026-12-28",
-  "focus": "The original's main menu runs in a real window on the Mac: built from the player's own game files, drawn by the graphics card at 60 pictures a second, and operated with keyboard or controller. The drawing library was chosen after a comparison of two. The project owner's own tests are still to come. Next come the first career screens, so that a month can be played without typed commands. Beside it the match engine goes on with an opponent on the pitch.",
+  "reviewed_at": "2026-12-29",
+  "focus": "The original's main menu runs in a real window on the Mac: built from the player's own game files, drawn by the graphics card at 60 pictures a second, and operated with keyboard or controller. The drawing library was chosen after a comparison of two. The project owner's own tests with keyboard and with a phone as controller have passed. Now come the first career screens, so that a month can be played without typed commands. Beside it the match engine goes on with an opponent on the pitch.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -1059,7 +1059,7 @@
       "id": "UI",
       "name": "Original interface",
       "status": "active",
-      "summary": "Second of seven stages: the original's main menu runs in a window and can be operated with keyboard and controller. Its choices lead nowhere yet, because the screens behind them come with the next stage. Still open: long texts are cut off, the blur behind panels and all sounds are missing, and a real controller has not been tried.",
+      "summary": "Two of seven stages are finished: the original's main menu runs in a window and can be operated with keyboard and controller. Its choices lead nowhere yet, because the screens behind them come with the third stage, which has begun. Still open: long texts are cut off, the blur behind panels and all sounds are missing, and a real controller has not been tried.",
       "reviewed_at": "2026-12-29",
       "track": "reconstruction"
     },

@@ -9,6 +9,7 @@
 #include <stdexcept>
 #include <set>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include "ml/career_formations.h"
@@ -93,7 +94,17 @@ int main() {
           expect(e.text != 0, at + "an entry without a text");
           if (e.page != view::CompetitionPage::rankings || !e.available) continue;
           const int reg = view::ranking_of(w, c);
-          expect(reg >= 0 && !view::table_view(w, reg).rows.empty(), at + "the table of " + std::to_string(c.competition));
+          const auto table = view::table_view(w, reg).rows;
+          expect(reg >= 0 && !table.empty(), at + "the table of " + std::to_string(c.competition));
+          int scored = 0, won = 0;
+          bool begun = false;
+          for (size_t i = 0; i < table.size(); ++i) {
+            const auto& r = table[i];
+            scored += r.goals_for - r.goals_against, won += r.wins - r.losses, begun = begun || r.played;
+            expect(r.played == r.wins + r.draws + r.losses && (!i || !r.place || table[i - 1].place <= r.place), at + "a row of the table of " + std::to_string(c.competition));
+          }
+          for (const auto& r : table) expect(begun == (r.place > 0), at + "places in the table of " + std::to_string(c.competition));
+          if (view::manager_view(w).league == reg) expect(scored == 0 && won == 0, at + "goals and wins of the manager's league");
           ++tables;
         }
       }
@@ -167,6 +178,24 @@ int main() {
     }
     std::printf("%s%zu players, %zu reports (%zu with line-ups), %zu starters\n", at.c_str(), players, reports, elevens, starters);
     expect(players > 100 && reports > 100 && elevens > 10, at + "too little to compare");
+  }
+  // What the manager has left unanswered: talks with a club count before a renewal, and only what he could still say yes to.
+  for (const auto& [kind, status, round, expected] : {std::tuple{view::TalkKind::Purchase, 3, 1, view::Unanswered::transfers}, {view::TalkKind::Purchase, 1, 2, view::Unanswered::transfers},
+                                                     {view::TalkKind::Purchase, 1, 1, view::Unanswered::nothing}, {view::TalkKind::Sale, 2, 1, view::Unanswered::nothing},
+                                                     {view::TalkKind::Sale, 1, 1, view::Unanswered::transfers}, {view::TalkKind::Purchase, 4, 1, view::Unanswered::nothing},
+                                                     {view::TalkKind::Renewal, 1, 2, view::Unanswered::renewals}, {view::TalkKind::Renewal, 1, 1, view::Unanswered::nothing}}) {
+    World x;
+    x.players.resize(1);
+    x.teams.resize(1);
+    x.teams[0].handle = x.players[0].team0 = x.manager_club = 174u << 14;
+    x.teams[0].user = true;   // his own player: the renewal of another club's counts for nothing
+    Contract c;
+    c.id = 5, c.status = uint8_t(status), c.kind = kind == view::TalkKind::Renewal ? kContractPlayer : kContractTeam;
+    x.deals.station.contracts.push_back(c);
+    Round last;
+    last.contract = 5, last.kind = uint8_t(round);
+    x.deals.lists[size_t(kind)].push_back({{{{last}}}});
+    expect(view::unanswered_talks(x) == expected, "unanswered talks, kind " + std::to_string(int(kind)) + ", status " + std::to_string(status) + ", round " + std::to_string(round));
   }
   Match m;
   pes::match::Report r;

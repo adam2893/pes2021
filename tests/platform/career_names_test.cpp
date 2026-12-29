@@ -23,6 +23,7 @@ int main() {
   CHECK(fill_places("%2$s| is at %1$s|.", {"A", "B"}) == "B is at A.");
   CHECK(fill_places("%d of %d, 100%%", {"3", "11"}) == "3 of 11, 100%");
   CHECK(fill_places("%s and %s", {"A"}) == "A and ");
+  CHECK(fill_places("%02d:%2d %2$03d", {"7", "7"}) == "07: 7 007" && fill_places("%02d", {"123"}) == "123" && fill_places("%99d", {"1"}) == "%99d");
   CHECK(fold_name("FÁBIO Şahin ŽIŽKA Łukasz Ñ ß") == "fabio sahin zizka lukasz n s");
   CHECK(fill_places("50% off", {}) == "50% off" && fill_places("%", {}) == "%" && fill_places("%2$", {"A"}) == "%2$");
   CHECK(money_text(12345) == "1,234,500" && money_text(0) == "0" && money_text(-10) == "-1,000" && money_text(10000) == "1,000,000");

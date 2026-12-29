@@ -32,8 +32,8 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | 8 | Choose Settings, then the choice that leaves the game | the program ends at once; the original asks first (UI-P6) |
 
 - **Known limits:** no sound; no blur behind the lower panel (UI-P4); no bar beside the list of Kick Off. Below the menu the original also blurs the footballer (UI-P4).
-- **Finding 1 (user, 29 December 2026): fault, repaired the same day** (546 of 546 pieces equal to a capture; FINDINGS "below the main menu"); the user's second look is open. One cannot move down to "Featured Players", as one can in the original. The gap was known (FINDINGS, "moving through a menu") but missing from the limits above. Found on the way: the background did not change with the choice; repaired too.
-- **Verdict (user, 29 December 2026):** the menu works as expected with the keyboard; finding 1 see above; **the controller has not been tried yet** (task 5).
+- **Finding 1 (user, 29 December 2026): fault, repaired the same day** (546 of 546 pieces equal to a capture; FINDINGS "below the main menu"); the user's second look: as expected. One cannot move down to "Featured Players", as one can in the original. The gap was known (FINDINGS, "moving through a menu") but missing from the limits above. Found on the way: the background did not change with the choice; repaired too.
+- **Verdict (user, 29 December 2026):** **passed.** Keyboard as expected; finding 1 repaired and seen again; the eight controller tasks (cross, left stick, resting stick, Kick Off, "Featured Players", disconnecting with a direction held, connecting again, connecting after the start) all as expected. **The controller was an emulated DualShock 4** (PadLink, an app that turns a phone into a controller), so a real one is still untried: UI-P8.
 
 ## S1E-4: tactics and set-piece takers (prepared, 28 December 2026)
 
@@ -49,7 +49,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | 5 | `view` on a match day | the players stand in the coach's formation |
 
 - **Known limits:** settings and roles have numbers instead of names, because the original's names have not been read. A match is still decided by a stand-in (PH-1), so tactics change nothing.
-- **Verdict (user, 29 December 2026, by the output the user sent):** tasks 1 to 3 as expected; task 4: the same tactics after `load 2`, but `next` had stopped on the morning of the match, so no match lay between the two saves (that part is covered by automated tests only); task 5: the view opened with both elevens in their formations, no word yet on the picture.
+- **Verdict (user, 29 December 2026, by the output the user sent):** tasks 1 to 3 as expected; task 4: the same tactics after `load 2`, but `next` had stopped on the morning of the match, so no match lay between the two saves (that part is covered by automated tests only); task 5: **passed** with the whole pitch in view (Tab): eleven a side, a goalkeeper in each goal, nobody on top of another; each stands where the `tactics` of Arsenal and Brighton put him. The two look like mirror images because both coaches have the same places in the game's files (only the two central midfielders differ in kind, DMF and CMF).
 - **Handling:** `clubs` alone is refused, it needs a part of the name (`clubs united`); the task text was wrong.
 
 ## UI-1: three original menu screens beside ours (28 December 2026, passed on 29 December)
@@ -87,7 +87,10 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 - **Look at:** does the player do what you press, and when; do speed, turning and first touch feel like PES 2021; do passes and shots have the right pace and height.
 - **Placeholder in it:** the view (plain shapes, no animation of the body); no opponent, goalkeeper, team mates or referee; a ball that leaves the pitch rolls on until you call it back. Passes go in the direction of the stick, because nobody is there to receive them.
 - **Known limits:** `docs/me/slice-b.md`, "Not ported" under B6 to B8.
-- **Verdict:** open.
+- **Try with an emulated DualShock 4 (user, 29 December 2026; phone app PadLink, two recordings, repeated without a window):** the user reports that the buttons work. The second recording confirms it for short, through and long pass, shot, sprint and "ball back"; two skill moves started. Skill moves are hard to judge from above without animations.
+  - *Finding 1, open: slow, steady (RT / R2) changes nothing while he dribbles.* The recording repeated without that button gives the same pace and the same touches. `docs/me/slice-b.md` names a message of its own for this button with the ball, `command_from` never sends it for the button: which of the two is right is to be settled in the original (match-engine session).
+  - *Finding 2, known gap:* the line "not ported yet" appears while the right stick alone is held in a dribble (shielding the ball, **probable**; needs opponents, slice C). It also shows for a moment before a skill move that works, which misleads.
+- **Verdict:** open: feel compared with PES 2021 not judged; a real controller is untried (UI-P8).
 
 ## MD1, part 6: the match engine's window beside the career (prepared 27 December 2026, accepted 28 December 2026 after a repair)
 

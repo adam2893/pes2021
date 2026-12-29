@@ -987,7 +987,7 @@
     {
       "date": "2026-12-28",
       "title": "The original's main menu comes to life",
-      "text": "The main menu now runs in a window of its own on the Mac, with keyboard, controller and any window size, at 60 pictures a second. Two drawing libraries were compared on a Mac and a Windows machine before one was chosen, SDL3 GPU. The menu needs a little more than half the memory of the first try, because pictures stay compressed as in the game's files. The modes behind the choices are not there yet, and the project owner's own test is still to come."
+      "text": "The main menu now runs in a window of its own on the Mac, with keyboard, controller and any window size, at 60 pictures a second. Two drawing libraries were compared on a Mac and a Windows machine before one was chosen, SDL3 GPU. The menu needs a little more than half the memory of the first try, because pictures stay compressed as in the game's files. The project owner has tried it with the keyboard and with a phone acting as a controller; a real controller is still to be tried. The modes behind the choices are not there yet."
     }
   ],
   "roadmap": [
@@ -1059,8 +1059,8 @@
       "id": "UI",
       "name": "Original interface",
       "status": "active",
-      "summary": "Second of seven stages: the original's main menu runs in a window and can be operated with keyboard and controller. Its choices lead nowhere yet, because the screens behind them come with the next stage. Still open: long texts are cut off, the blur behind panels and all sounds are missing, and the project owner's own tests are still to come.",
-      "reviewed_at": "2026-12-28",
+      "summary": "Second of seven stages: the original's main menu runs in a window and can be operated with keyboard and controller. Its choices lead nowhere yet, because the screens behind them come with the next stage. Still open: long texts are cut off, the blur behind panels and all sounds are missing, and a real controller has not been tried.",
+      "reviewed_at": "2026-12-29",
       "track": "reconstruction"
     },
     {

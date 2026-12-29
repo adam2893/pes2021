@@ -5,7 +5,7 @@ Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.
 - Session 149, **UI-2 merged and closed, UI-3 started** (2026-12-29, user; a pasted text beginning "Approved. Merge ui-2 into master"):
   - Merge of `ui-2` into master, push, public status page and formal closing approved. After the merge the inputs are compared; the full pass is repeated if they differ.
   - Passed: play tests with the keyboard, with an emulated controller, "Featured Players", the background, the tactics view of S1E-4. **A real controller stays open and is kept apart from the emulated one** (UI-P8).
-  - Sound and the comparison of running transitions get an explicit milestone: UI-6 (UI-P9, UI-P10).
+  - **Presentation means timing and sound too, not only still pictures** (second pasted text of the same day, beginning "Please explicitly register original audio reproduction"): transition animations are resolved in UI-6 (UI-P10); sound becomes a milestone of its own, AU: menu sounds, music, commentary, crowd and sounds of play from the user's own files (UI-P9). Neither begins now, and neither delays UI-3.
   - The steady button (R2) in a dribble stays with the match-engine session.
   - UI-3 goes on under the approved roadmap: fidelity to the original, independence from the renderer, the same careers, all verification rules. Heavy runs are agreed with the match-engine session. A report follows at the next meaningful checkpoint: progress, remaining work, dependencies found.
 - Session 149, **SDL3 GPU is the renderer (UI-R1 decided)** (2026-12-29, user; a pasted text beginning "I approve SDL3 GPU as the primary renderer", then "Approved, with your correction and three clarifications"):

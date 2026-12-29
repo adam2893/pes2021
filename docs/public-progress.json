@@ -1072,6 +1072,14 @@
       "track": "reconstruction"
     },
     {
+      "id": "AU",
+      "name": "Original audio",
+      "status": "pending",
+      "summary": "Registered on 29 December 2026, not begun: menu sounds, music, commentary, crowd and the sounds of play, from the player's own game files and with the original's timing. The formats are only located so far.",
+      "reviewed_at": "2026-12-29",
+      "track": "reconstruction"
+    },
+    {
       "id": "PS4-ENR",
       "name": "PS4 reference enrichment",
       "status": "complete",

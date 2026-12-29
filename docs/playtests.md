@@ -11,7 +11,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
-## UI-3: a month of a career on the original's screens (ready, 29 December 2026)
+## UI-3: a month of a career on the original's screens (done by the user 30 December 2026; works, presentation incomplete)
 
 - **Milestone:** UI-3, the first playable career (`docs/ui3-plan.md`). About 25 minutes.
 - **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-3/play.sh`. Its own folder `saves` holds a new career with Anderlecht (1 July 2020) in place 1; your other careers are not touched.
@@ -45,7 +45,13 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 
 - **Known limits, please ignore:** no sound (AU). Matches are decided by a stand-in, not played (PH-1). Story scenes are plain questions without film (PH-7), an hour of the last transfer day is a dialog instead of the staff's report (PH-8). Entries without a page say so in the window's title (PH-6). No news and no diary in the career menu, no 3D player, group and cup pages missing, some coming cup days empty in the schedule. The full list: register UI-P11 to UI-P16.
 - **If something is wrong:** note the day and the screen, and leave the program without saving over place 1. The folder `saves` then holds what is needed to repeat it.
-- **Verdict:** open.
+- **Verdict (user, 30 December 2026):** all tasks done; **it works as it should as far as the user can tell.** Differences from the original that the user named, with screenshots:
+  1. Story scenes are text only, without film: known (PH-7, graphics milestone).
+  2. No calendar with its movement while the days go by: **not known before to the register, our omission** (UI-P23).
+  3. No movements when pages open: confirmed for the career's pages, the register said otherwise and is corrected (UI-P10, UI-6).
+  4. No news on the career's main page: known (UI-P11).
+  5. The last hours of the transfer window are a plain dialog (PH-8), the 3D player is missing (UI-P16): known.
+  Lost key presses (UI-P21): none reported. The screenshots are not kept in the repository.
 
 ## UI-2: the original's main menu, live (passed 29 December 2026; a real controller open)
 

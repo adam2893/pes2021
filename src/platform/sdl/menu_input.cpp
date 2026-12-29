@@ -32,14 +32,20 @@ void MenuButtons::take(const SDL_Event& e) {
         case SDL_SCANCODE_RIGHT: press(keys_, Direction::right, down); break;
         case SDL_SCANCODE_RETURN:
         case SDL_SCANCODE_KP_ENTER:
+        case SDL_SCANCODE_X:
         case SDL_SCANCODE_SPACE: confirm_ |= down; break;
         case SDL_SCANCODE_ESCAPE:
+        case SDL_SCANCODE_D:
         case SDL_SCANCODE_BACKSPACE: back_ |= down; break;
-        case SDL_SCANCODE_M: y_ |= down; break;
-        case SDL_SCANCODE_S: x_ |= down; break;
+        case SDL_SCANCODE_W: y_ |= down; break;
+        case SDL_SCANCODE_A: x_ |= down; break;
+        case SDL_SCANCODE_Q:
         case SDL_SCANCODE_PAGEUP: if (down) turn_ = -1; break;
+        case SDL_SCANCODE_E:
         case SDL_SCANCODE_PAGEDOWN: if (down) turn_ = 1; break;
+        case SDL_SCANCODE_Z:
         case SDL_SCANCODE_HOME: if (down) trigger_ = -1; break;
+        case SDL_SCANCODE_C:
         case SDL_SCANCODE_END: if (down) trigger_ = 1; break;
         default: break;
       }

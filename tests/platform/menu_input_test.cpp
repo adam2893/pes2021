@@ -53,15 +53,15 @@ int main() {
     CHECK(b.next(48).confirm);
     b.take(button(SDL_GAMEPAD_BUTTON_NORTH, true));
     CHECK(b.next(64).y && !b.next(80).y);
-    b.take(key(SDL_SCANCODE_M, true));
+    b.take(key(SDL_SCANCODE_W, true));
     CHECK(b.next(96).y);
   }
   {  // the third button and the two triggers: once for each press; a trigger counts half way and has to come well back before it counts anew
     MenuButtons b;
-    b.take(key(SDL_SCANCODE_S, true)), b.take(key(SDL_SCANCODE_HOME, true));
+    b.take(key(SDL_SCANCODE_A, true)), b.take(key(SDL_SCANCODE_HOME, true));
     auto in = b.next(0);
     CHECK(in.x && in.trigger == -1 && !in.y && !in.turn);
-    b.take(key(SDL_SCANCODE_S, true, true));
+    b.take(key(SDL_SCANCODE_A, true, true));
     CHECK(!b.next(16).x);
     b.take(button(SDL_GAMEPAD_BUTTON_WEST, true)), b.take(key(SDL_SCANCODE_END, true));
     in = b.next(32);

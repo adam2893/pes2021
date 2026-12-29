@@ -203,3 +203,8 @@
 0x140ea4b60	MenuHeader_WriteMoney	probable	no	the line with transfer budget and salary budget in the header (stage UI-3, squad list)
 0x140ccc5d0	PlayerPanel_DevelopmentSheet_Write	probable	no	page "Development Sheet": growth effect in percent and thirty ratings by age, one for each half year (stage UI-3, squad list)
 0x1415336b0	MLUser_Training_ForecastRating	guess	no	called once for each half year of the development sheet; not read (stage UI-3, squad list)
+0x140ea8b00	MenuBackground_SetTheme	probable	no	another colour theme: nothing when it is the present one, else colours and footballer by lot as at the start (IDA decompile, stage UI-3)
+0x141312c20	OnlineNews_SetBackgroundTheme	probable	no	step of the task TaskUpdateOnlineNewsAndNotifications: a theme number of the profile (0 = first theme) goes through a table of five to the theme of the menu background, with a check of a second value (IDA decompile, stage UI-3)
+0x140a98a70	TopModeSelect_Construct	probable	no	constructor of the main menu; draws lots for the background with theme 0 (IDA decompile, stage UI-3)
+0x140aa6310	OnlineNews_ThemeIsAllowed	guess	no	asked before a theme other than the first is taken; not read (stage UI-3)
+0x141312680	OnlineNews_Task_Update	probable	no	states of the task TaskUpdateOnlineNewsAndNotifications; one of them sets the theme of the menu background (IDA decompile, stage UI-3)

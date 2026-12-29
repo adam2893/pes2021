@@ -10504,3 +10504,11 @@ abilities, the release fee of one player and the contract end of another (the ru
 number, and the program says that they are missing. The dialog "Team Role Effect" (0x140DDA830, 0x14153A3E0, 0x1415377A0) and "Add to Listed Players" are missing too, and so is the 3D player at the right. The marker for the influence on the day a player joined (0x141589420) and the affection of players on loan are not kept by the career.
 
 **Cross-platform coverage.** Windows only: the captures, the layouts' scripts and the comparators are from there and were clear. No PS4 mapping was tried.
+
+## 2026-12-29: the original's keys in menus, and when the main menu changes its colours (stage UI-3, closing two open points)
+
+**Keys (confirmed by use in the running original, lab copy with its own settings; that they are the settings of a fresh installation is probable).** The walks through the original's menus for the captures of this stage were made with: Enter = confirm, Escape or D = return, W = the button Y, A = the button X, Q and E = the upper shoulder buttons, Z and C = the lower ones, arrows = directions. X as a second key for confirming is taken from the pitch, where it is the same button (`docs/me/vm-lab.md`), and is probable. Our menus take these keys now; before, M and S stood for W and A. The keys for the shoulder buttons that we had chosen (Page Up and Down, Home, End) stay beside them. The original also lets a player change its keys; ours does not (UI-6).
+
+**Colour themes of the main menu (probable, Windows, one reading).** The constructor (0x140A98A70) draws lots with theme 0. Another theme comes only through `MenuBackground_SetTheme` (0x140EA8B00), and that is called from one place, 0x141312C20, a step of the task "TaskUpdateOnlineNewsAndNotifications" (0x141312680), when a number in the profile is not 0 and a check (0x140AA6310, not read) allows it. So the other themes and the fifth footballer belong to the online news. Without a connection the first theme stays, which is what ours shows.
+
+**Cross-platform coverage.** Windows only: the captures and the running program are from there, and the question was answered by one chain of callers.

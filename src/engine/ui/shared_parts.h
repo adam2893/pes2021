@@ -23,6 +23,9 @@ DrawList footer(Library& lib, const std::vector<ButtonHint>& hints, SceneReport*
 Scene moving_background(Library& lib);
 Scene header(Library& lib);
 
+// The head of a window, `width` stage pixels wide: its layout is 1422 wide and only the plate and the title's room follow the window.
+void headline(Scene& s, const std::string& part, std::string title, float width, bool centred = false);
+
 // Neighbouring choices of a page have two slightly different plates, like a chess board.
 void choice_plates(Scene& s, const std::string& page, int count, int columns);
 

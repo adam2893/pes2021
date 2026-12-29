@@ -189,6 +189,8 @@ std::vector<CompetitionEntry> parse_entries(const uint8_t* data, size_t size);
 std::vector<PlayerAssignment> parse_assignments(const uint8_t* data, size_t size);
 std::vector<Derby> parse_derbies(const uint8_t* data, size_t size);
 std::vector<CompetitionKind> parse_kinds(const uint8_t* data, size_t size);
+// The competition's name in a language, by its folder in the game's files ("eng", "use"); "" for a folder that is not known.
+std::string regulation_name(const CompetitionRegulation& r, const std::string& language);
 std::vector<CompetitionRegulation> parse_regulations(const uint8_t* data, size_t size);
 std::vector<Country> parse_countries(const uint8_t* data, size_t size);
 std::vector<SpecialPlayerAssignment> parse_special_assignments(const uint8_t* data, size_t size);

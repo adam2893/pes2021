@@ -83,7 +83,9 @@ CareerNames::CareerNames(const pes::vfs::Vfs& vfs, const std::string& language) 
   {
     const auto b = file("CompetitionRegulation.bin");
     for (auto& r : pes::pesdb::parse_regulations(b.data(), b.size())) {
-      competitions_.emplace(r.id, r.name_en.empty() ? r.code : r.name_en);
+      std::string name = pes::pesdb::regulation_name(r, language);
+      if (name.empty()) name = r.name_en;
+      competitions_.emplace(r.id, name.empty() ? r.code : name);
       competition_pictures_.emplace(r.id, r.comp_id);
     }
   }

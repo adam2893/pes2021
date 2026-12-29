@@ -70,6 +70,15 @@ Scene moving_background(Library& lib) {
 
 Scene header(Library& lib) { return Scene(lib, "cmnHeader"); }   // shown by itself, without a club's badge
 
+void headline(Scene& s, const std::string& part, std::string title, float width, bool centred) {
+  constexpr float kWidth = 1421.92f, kTitle = 1374.21f, kBeside = 48.58f;   // beside the title: 24 on each side, and the window is 0.58 less than its plate
+  s.part(part + "/plate").widen = width / kWidth;
+  Part& t = s.part(part + "/title");
+  t.text = std::move(title);
+  t.widen = (width - kBeside) / kTitle;
+  if (centred) t.align = 1;
+}
+
 void choice_plates(Scene& s, const std::string& page, int count, int columns) {
   for (int i = 0; i < count; ++i)
     for (int k = 0; k < 9; ++k)

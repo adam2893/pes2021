@@ -36,6 +36,8 @@ struct Part {
   std::pair<float, float> move{0, 0};   // added to the layout's position
   std::optional<float> height;          // of a plate, instead of the layout's
   float stretch = 1;                    // of any other part, downwards from its own point
+  float widen = 1;                      // of a text's room or of any other part but a plate, to the right from its own point
+  std::optional<int> align;             // of a text, instead of the layout's: 0 left, 1 in the middle, 2 right
   float alpha = 1;
   bool visible = true;
 };

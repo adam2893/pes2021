@@ -39,6 +39,7 @@ class Library {
   const wfnt::Font* font(int number);                 // nullptr if the language has no such font
   std::shared_ptr<const Image> glyph(int font, const wfnt::Glyph& g, int margin);   // a letter with empty pixels around it
   std::optional<std::string_view> text(uint32_t number);
+  const std::string& language() const { return language_; }
   // A picture that is a file of its own (club emblems, logos), by its path in the game's files; nullptr if there is none or it cannot be read.
   std::shared_ptr<const Image> file(const std::string& path);
 

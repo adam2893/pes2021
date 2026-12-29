@@ -4,7 +4,8 @@
 //     screens: lineup (Choose Lineup Type), main (main menu), ml (its Master League page), kickoff (its Kick Off page),
 //     below (what lies under the main menu; --frame counts from the press of the button), career (the main menu of a career, before the
 //     first match), career_list (the same with the first tab's list open),
-//     career_question (the question that "Skip Match" asks), load, save, save_again (the lists of saves)
+//     career_question (the question that "Skip Match" asks), load, save, save_again (the lists of saves),
+//     results (a round's matches), table, table_before (the league's table after the round and before it)
 //   ui_screen walk <saves folder> <keys> [same options]: the menu program itself, operated by keys (up, down, left, right, take, back, separated by commas,
 //     one a second from the second one on); the picture is of --frame pictures after the last key
 //   ui_screen movie <package path[,path...]> <movie> [same options] [--play path=label ...]
@@ -17,14 +18,17 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <set>
 #include <sstream>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include "menu_app.h"
 #include "screens/career_menu_view.h"
+#include "screens/competition_pages.h"
 #include "screens/dialog_view.h"
 #include "screens/main_menu_view.h"
 #include "screens/save_list_view.h"
@@ -145,6 +149,41 @@ DrawList saves(Library& lib, const std::string& which, uint32_t glow, SceneRepor
   return made;
 }
 
+// The league's first round and its table as captured, before (`table_before`) and after it.
+DrawList round_page(Library& lib, const std::string& which, uint32_t frame, SceneReport& report) {
+  using namespace pes::screens;
+  static const std::map<uint32_t, const char*> clubs{{kAnderlecht, "ANDERLECHT"}, {kGent, "GENT"}, {kCharleroi, "SPORTING CHARLEROI"}, {5194, "SINT-TRUIDEN"},
+      {5195, "WAASLAND-BEVEREN"}, {5191, "ANTWERP"}, {5192, "KV OOSTENDE"}, {1197, "STANDARD LI\u00c8GE"}, {2013, "KORTRIJK"}, {2019, "ZULTE-WAREGEM"}, {5190, "KAS EUPEN"}, {2009, "CERCLE BRUGGE"}, {5193, "ROYAL EXCEL MOUSCRON"}, {269, "CLUB BRUGGE"}, {1195, "GENK"}, {1200, "MECHELEN"}};
+  const bool results = which == "results", before = which == "table_before";
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  add(competition_header(lib, kLeague, before ? "Jupiler Pro League" : "Regular season").draw(kAtRest, &report));
+  if (results) {
+    std::vector<ResultsView::Match> matches;
+    for (const auto& [home, away, h, a] : std::initializer_list<std::tuple<uint32_t, uint32_t, const char*, const char*>>{{kAnderlecht, kGent, "0", "4"}, {1195, kCharleroi, "3", "1"},
+             {269, 5194, "1", "0"}, {5193, 5195, "2", "2"}, {2009, 5191, "0", "0"}, {5190, 5192, "0", "0"}, {2019, 1197, "0", "0"}, {1200, 2013, "3", "1"}})
+      matches.push_back({home, away, clubs.at(home), clubs.at(away), {{h, a}}, {home == kAnderlecht, false}});
+    add(ResultsView(lib, "Matchday 1", matches).draw(kSubGlow + frame, &report));
+  } else {
+    std::vector<RankingView::Row> rows;
+    if (before) {
+      for (const uint32_t t : {kAnderlecht, kGent, kCharleroi, 5194u, 5195u, 5191u, 5192u, 1197u, 2013u, 2019u, 5190u, 2009u, 5193u, 269u, 1195u, 1200u})
+        rows.push_back({"-", t, clubs.at(t), {"0", "0", "0", "0", "0", "0", "0"}, t == kAnderlecht});
+    } else {
+      for (const auto& [place, t, goals, against] : std::initializer_list<std::tuple<int, uint32_t, int, int>>{{1, kGent, 4, 0}, {2, 1195, 3, 1}, {2, 1200, 3, 1}, {4, 269, 1, 0}, {5, 5195, 2, 2},
+               {6, 5193, 2, 2}, {7, 1197, 0, 0}, {7, 2009, 0, 0}, {7, 2019, 0, 0}, {7, 5190, 0, 0}, {7, 5191, 0, 0}, {7, 5192, 0, 0}, {13, 5194, 0, 1}, {14, kCharleroi, 1, 3}, {14, 2013, 1, 3}, {16, kAnderlecht, 0, 4}}) {
+        const auto n = [](int x) { return std::to_string(x); };
+        const int d = goals - against;
+        rows.push_back({n(place), t, clubs.at(t), {n(d > 0 ? 3 : d == 0), n(d > 0), n(d == 0), n(d < 0), n(goals), n(against), n(d)}, t == kAnderlecht});
+      }
+    }
+    add(RankingView(lib, rows).draw(kSubGlow + frame, &report));
+  }
+  const auto hint = results ? pes::ui::ButtonHint{pes::ui::kConfirmButton, text_of(lib, 0x1B0000)} : before ? pes::ui::ButtonHint{pes::ui::kReturnButton, text_of(lib, 0x6C0029)} : pes::ui::ButtonHint{pes::ui::kConfirmButton, text_of(lib, 0x6C0023)};
+  add(footer(lib, {hint}, &report));
+  return made;
+}
+
 DrawList walk(const char* data, const std::string& saves, const std::string& keys, uint32_t frame) {
   pes::platform::MenuApp app({data, saves, "use", {}, 1});
   uint32_t now = 60;
@@ -226,7 +265,7 @@ void write_tree(const Layout& l, const afp::Clip& c, uint16_t id, const std::str
     if (const auto cls = l.script.classes.find(k.char_id); cls != l.script.classes.end()) std::printf(" [%s]", cls->second.c_str());
     if (const afp::Settings* s = l.script.of(id, name))
       for (const auto& [key, v] : *s) {
-        if (const auto* n = std::get_if<double>(&v)) std::printf(" %s=%g", key.c_str(), *n);
+        if (const auto* n = std::get_if<double>(&v)) std::printf(" %s=%.10g", key.c_str(), *n);
         else if (const auto* t = std::get_if<std::string>(&v)) std::printf(" %s=%s", key.c_str(), t->c_str());
         else if (std::get<bool>(v)) std::printf(" %s", key.c_str());
       }
@@ -282,6 +321,7 @@ int main(int argc, char** argv) {
     else if (a[0] == "main" || a[0] == "ml" || a[0] == "kickoff" || a[0] == "below") made = main_menu(lib, a[0], frame, report);
     else if (a[0].rfind("career", 0) == 0) career_menu(lib, frame, a[0], made.emplace(), report);
     else if (a[0] == "load" || a[0] == "save" || a[0] == "save_again") made = saves(lib, a[0], frame, report);
+    else if (a[0] == "results" || a[0] == "table" || a[0] == "table_before") made = round_page(lib, a[0], frame, report);
     else if (a[0] == "walk") made = walk(data, a.at(1), a.at(2), frame);
     else throw std::runtime_error("unknown screen " + a[0]);
     if (made && !(texts.empty() && plays.empty() && !boxes)) throw std::runtime_error("this screen takes no --set, --play or --boxes");

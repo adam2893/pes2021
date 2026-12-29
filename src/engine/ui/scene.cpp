@@ -99,7 +99,7 @@ class Player {
     if (p && !p->visible) return;
     Mat m = pm * of(s);
     Tone t = pt.inner(s);
-    if (p) { m = Mat{1, 0, 0, 1, p->move.first, p->move.second} * m * Mat{1, 0, 0, p->stretch, 0, 0}; t.mul[3] *= p->alpha; }
+    if (p) { m = Mat{1, 0, 0, 1, p->move.first, p->move.second} * m * Mat{p->widen, 0, 0, p->stretch, 0, 0}; t.mul[3] *= p->alpha; }
     if (p && p->tint) {
       const uint8_t rgb[3] = {p->tint->r, p->tint->g, p->tint->b};
       for (int i = 0; i < 3; ++i) { t.mul[i] = pt.mul[i] * rgb[i] / 255.0; t.add[i] = pt.add[i]; }
@@ -113,18 +113,27 @@ class Player {
       const auto cls = l.script.classes.find(s.char_id);
       const std::string type = cls == l.script.classes.end() ? std::string() : cls->second;
       const afp::Settings* set = l.script.of(parent, name);
-      const Size size{std::hypot(s.sx, s.rb) * kPart, p && p->height ? *p->height : std::hypot(s.rc, s.sy) * kPart};
+      const Size size{std::hypot(s.sx, s.rb) * kPart * (p ? p->widen : 1), p && p->height ? *p->height : std::hypot(s.rc, s.sy) * kPart};
       const Mat at{pm.a, pm.b, pm.c, pm.d, m.e, m.f};   // what fills a part does not take the part's own scale
       if (type == "uirText") { text(set, p, at, size, t, path); return; }
       if (p && !p->file.empty()) {
         // An emblem is a square of whole pixels (measured: a part of 40 x 39.999 gets one of 39); another picture fills its part.
         const double side = std::floor(std::min(size.w, size.h) + 1e-4);
         const bool emblem = type.rfind("uirEmblem", 0) == 0 && side > 0;
-        if (const auto img = lib_.file(p->file)) quad({img, kPart, kPart, 0, 0, 1, 1}, m, emblem ? kPart * side / size.w : kPart, emblem ? kPart * side / size.h : kPart, t, path);
+        const Mat place = emblem ? Mat{m.a, m.b, m.c, m.d, std::floor(m.e + 1e-3), std::floor(m.f + 1e-3)} : m;   // and stands on whole pixels
+        if (const auto img = lib_.file(p->file)) quad({img, kPart, kPart, 0, 0, 1, 1}, place, emblem ? kPart * side / size.w : kPart, emblem ? kPart * side / size.h : kPart, t, path);
         else rep_.unresolved.push_back(path + " <- file " + p->file);
         return;
       }
-      if (p && !p->picture.empty()) { picture(*l.package, p->picture, m, t, path); return; }
+      if (p && !p->picture.empty()) {
+        // An icon has its own size and stands in the middle of its part; another picture fills the part.
+        if (const auto icon = type.rfind("uirIcon", 0) == 0 ? lib_.plate(*l.package, p->picture) : std::nullopt) {
+          const Size room = content(l, s.char_id, of(s));
+          quad(*icon, at * Mat{1, 0, 0, 1, (room.w - icon->width) / 2, (room.h - icon->height) / 2}, icon->width, icon->height, t, path);
+        }
+        else picture(*l.package, p->picture, m, t, path);
+        return;
+      }
       std::string fill = p ? p->movie : std::string();
       if (fill.empty() && set) fill = afp::text(*set, "SwfName");
       const bool plate = fill.empty() && type.rfind("uirPlate", 0) == 0;
@@ -251,7 +260,7 @@ class Player {
     if (st.font == 0) st.font = kDefaultFont;
     const float outer = float(std::hypot(m.a, m.b));
     st.scale = float(afp::number(s, "FontScale", 1)) * outer;
-    st.align = int(afp::number(s, "AlignH", 0));
+    st.align = p->align ? *p->align : int(afp::number(s, "AlignH", 0));
     st.wrap = afp::number(s, "WidthOver", 0) == 1;
     st.squeeze = afp::number(s, "WidthOver", 0) == 0;
     if (afp::number(s, "FontPitch", 0) == 1) st.pitch = 42;

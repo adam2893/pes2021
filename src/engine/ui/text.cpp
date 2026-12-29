@@ -65,7 +65,7 @@ char32_t next_cp(std::string_view s, size_t& i) {
   return cp;
 }
 
-float round_pixel(float v) { return std::floor(v + 0.5f); }
+float round_pixel(float v) { return std::trunc(v + 0.5f); }   // what stands above the box (an accent on a capital) is rounded down with it
 
 }  // namespace
 

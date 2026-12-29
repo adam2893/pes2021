@@ -10,6 +10,7 @@ namespace {
 
 constexpr int kTitleFont = 41;             // the program's choice, not the layout's
 constexpr uint32_t kBelowTitle = 0x12C027C, kBelowText = 0xC80198;   // what lies below the menu without a connection
+constexpr uint32_t kScrollPictures = 41;   // length of the layout's scroll_main_0 and scroll_0_main
 constexpr float kCannotBeTaken = 0.4f;     // strength of such a choice; measured in a capture
 const std::string kWindow = "main/window/dmm_main", kTop = kWindow + "/p_topMenu", kSub = kWindow + "/p_subMenu";
 
@@ -20,17 +21,13 @@ ui::Library& with_packages(ui::Library& lib) {
 
 }  // namespace
 
-MainMenuView::MainMenuView(ui::Library& lib, menu::MainMenu& menu, int footballer, uint32_t now, std::optional<Notice> notice)
-    : lib_(with_packages(lib)), menu_(menu), notice_(notice), menu_scene_(lib, "topModeSelectDMM"), below_(lib, "topModeSelectDMM_belowMenu") {
-  play("main/base/bg_vi/bg_vi/dmmBg_vi", "vi_0_1", now);
-  play("main/base/bg_vi/bg_vi/dmmBg_vi/vi_1", "dmmIn", now);
-  const std::string n = std::to_string(footballer), stand = "main/base/bg_player/anime_player/playerLayout_" + n;
-  play("main/base/bg_player/anime_player", ("playerLayout_" + n).c_str(), now);
-  play(stand, "dmmIn", now);
-  play(stand + "/bg_player_" + n + "/dmmBg_player_" + n, ("player_0_" + n).c_str(), now);
+MainMenuView::MainMenuView(ui::Library& lib, menu::MainMenu& menu, Background background, uint32_t now, std::optional<Notice> notice)
+    : lib_(with_packages(lib)), menu_(menu), notice_(notice), background_(background), menu_scene_(lib, "topModeSelectDMM"), below_(lib, "topModeSelectDMM_belowMenu") {
+  show_background(now);
   menu_scene_.part("main/window/dmmFooterSet").visible = false;
   for (size_t i = 0; i < 8; ++i) menu_scene_.part(kTop + "/choiceGroup_topMenu/c_topMenu_" + std::to_string(i) + "/topMenuIcon/topMenuIcon").label = "topMenuIcon_" + std::to_string(i);
   below_.part("window/pageGroup_0_4/iconNewAlert").visible = false;
+  for (int i = 1; i < 10; ++i) below_.part(std::string("window/pageGroup_") + (i < 5 ? "0_4" : "5_9") + "/p_belowMenu_" + std::to_string(i)).visible = false;
   const std::string page = "window/pageGroup_0_4/p_belowMenu_0";
   below_.part(page).label = "belowMenu_offline";
   below_.part(page + "/headLine").font = kTitleFont;
@@ -57,6 +54,15 @@ std::string MainMenuView::text(uint32_t number) const {
 void MainMenuView::play(const std::string& part, const char* label, uint32_t now) {
   menu_scene_.part(part).label = label;
   menu_scene_.part(part).since = now;
+}
+
+void MainMenuView::show_background(uint32_t now) {
+  const std::string bg = "main/base/bg_vi/bg_vi/dmmBg_vi", c = std::to_string(background_.colours), n = std::to_string(background_.footballer), all = "main/base/bg_player/anime_player", stand = all + "/playerLayout_" + n;
+  play(bg, ("vi_0_" + c).c_str(), now);
+  play(bg + "/vi_" + c, "dmmIn", now);
+  play(all, ("playerLayout_" + n).c_str(), now);
+  play(stand, "dmmIn", now);
+  play(stand + "/bg_player_" + n + "/dmmBg_player_" + n, ("player_0_" + n).c_str(), now);
 }
 
 // The words beside the menu belong to the choice of the first page, also while a page behind it is open.
@@ -104,7 +110,23 @@ void MainMenuView::show_focus(uint32_t now, bool entering) {
   }
 }
 
+// The menu, the page below it and the three layouts of the background have the same movement, each over its own distance.
+void MainMenuView::scroll(bool down, uint32_t now) {
+  const char* label = down ? "scroll_main_0" : "scroll_0_main";
+  for (const char* part : {"main/window", "main/base/bg_vi", "main/base/bg_player", "main/blurBg"}) play(part, label, now);
+  below_.part("window").label = label;
+  below_.part("window").since = now;
+  is_below_ = down;
+  moving_until_ = now + kScrollPictures;
+}
+
 bool MainMenuView::move(ui::Step step, uint32_t now) {
+  if (now < moving_until_) return false;
+  if (is_below_) {
+    if (step.direction != ui::Direction::up) return false;
+    scroll(false, now);
+    return true;
+  }
   const auto page = menu_.page();
   const auto parts = menu_scene_.boxes(now);
   std::vector<ui::Box> boxes;
@@ -120,19 +142,28 @@ bool MainMenuView::move(ui::Step step, uint32_t now) {
   if (const auto next = ui::next_choice(boxes, from, step, false)) to = which[*next];   // this menu does not go round
   else if (step.direction == ui::Direction::up && to == first_ && first_ > 0) --to;     // a longer page moves by one choice
   else if (step.direction == ui::Direction::down && to + 1 == first_ + places() && to + 1 < page.size()) ++to;
-  if (to == menu_.focus()) return false;
+  if (to == menu_.focus()) {
+    if (step.direction != ui::Direction::down || menu_.in_submenu()) return false;
+    scroll(true, now);
+    return true;
+  }
   menu_.set_focus(to);
   if (menu_.focus() != to) return false;
   if (to < first_ || to >= first_ + places()) {
     first_ = to < first_ ? to : to - places() + 1;
     show_choices(now);
   }
-  if (!menu_.in_submenu()) show_title(now);
+  if (!menu_.in_submenu()) {
+    show_title(now);
+    background_ = {(background_.footballer + 1) % kFootballers, 1 - background_.colours};
+    show_background(now);
+  }
   show_focus(now, false);
   return true;
 }
 
 const menu::MainChoice* MainMenuView::confirm(uint32_t now) {
+  if (is_below_ || now < moving_until_) return nullptr;   // the page below has nothing to take without a connection
   const bool from_first = !menu_.in_submenu();
   const menu::MainChoice* before = menu_.submenu();
   const menu::MainChoice* taken = menu_.confirm();
@@ -147,7 +178,7 @@ const menu::MainChoice* MainMenuView::confirm(uint32_t now) {
 }
 
 bool MainMenuView::back(uint32_t now) {
-  if (!menu_.back()) return false;
+  if (is_below_ || now < moving_until_ || !menu_.back()) return false;
   if (menu_.in_submenu()) {
     play(kSub, "subMenu_frameInReturn", now);
   } else {

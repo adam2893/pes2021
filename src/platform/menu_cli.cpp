@@ -18,8 +18,10 @@ int run_menu(const MenuProgram& p) try {
   for (const char* shared : {"cmnTexture", "cmnTexturePes", "cmnPlate", "cmnPartsPrimitive", "cmnPartsComposite"}) library.open("common/menu/system/" + std::string(shared) + ".bin");
   // No automatic save is looked for yet, so "Continue" cannot be taken (placeholder PH-6).
   menu::MainMenu menu([](const MainChoice& c) { return c.kind != MainChoice::Kind::mode_from || c.from != MainChoice::From::automatic_save; });
-  // The original draws lots for the footballer behind the menu; a check gets the same one every time.
-  screens::MainMenuView view(library, menu, p.frames >= 0 ? 0 : int(std::time(nullptr) % 5), 0);
+  // The original draws lots for what is behind the menu; a check gets the same every time.
+  screens::MainMenuView::Background background;
+  if (p.frames < 0) background = {int(std::time(nullptr) % screens::MainMenuView::kFootballers), int(std::time(nullptr) / 4 % 2)};
+  screens::MainMenuView view(library, menu, background, 0);
 
   constexpr const char* kTitle = "PES 2021";
   std::string title = kTitle;

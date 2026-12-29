@@ -80,13 +80,16 @@ int main() {
       ui::Library lib([&](const std::string& p) { return files.read(p); }, "use");
       for (const char* p : {"cmnTexture", "cmnTexturePes", "cmnPlate", "cmnPartsPrimitive", "cmnPartsComposite"}) lib.open("common/menu/system/" + std::string(p) + ".bin");
       menu::MainMenu menu([](const menu::MainChoice& c) { return c.kind != menu::MainChoice::Kind::mode_from || c.from != menu::MainChoice::From::automatic_save; });
-      screens::MainMenuView view(lib, menu, 0, 0);
+      screens::MainMenuView view(lib, menu, {}, 0);
       const ui::DrawList rest = view.draw(300);
       for (const auto& s : kSizes) compare(device, "main menu at rest", rest, s[0], s[1]);
       compare(device, "main menu coming in", view.draw(12), 1280, 720);
       view.confirm(300);
       compare(device, "Kick Off coming in", view.draw(307), 1280, 720);
       compare(device, "Kick Off at rest", view.draw(600), 1920, 1080);
+      view.back(600);
+      for (const uint32_t at : {700u, 710u}) view.move({ui::Direction::down, true}, at);
+      compare(device, "below the menu", view.draw(800), 1920, 1080);
     } else {
       std::printf("skipped: the original's menu (PES_DATA not set)\n");
       code = 77;

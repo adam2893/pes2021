@@ -1,7 +1,8 @@
 // Builds a menu screen of the original from the player's own game files and writes what it draws (offline tool; output
 // stays in private-reference). usage:
 //   ui_screen <screen> [--frame N (frames since the focus came)] [--png out.png] [--scale S] [--jsonl out.jsonl] [--list out.pul] [--boxes] [--set path=text ...]
-//     screens: lineup (Choose Lineup Type), main (main menu), ml (its Master League page), kickoff (its Kick Off page)
+//     screens: lineup (Choose Lineup Type), main (main menu), ml (its Master League page), kickoff (its Kick Off page),
+//     below (what lies under the main menu; --frame counts from the press of the button)
 //   ui_screen movie <package path[,path...]> <movie> [same options] [--play path=label ...]
 // $PES_DATA = the game's Data folder. The .jsonl has one draw per line in the form of the captures' files, for
 // src/tools/ui_compare.py. Texts and pictures that the game's program chooses are set here and nowhere else.
@@ -82,7 +83,7 @@ void lineup(Library& lib, Layers& out, uint32_t frame) {
 // The main menu as the captures show it: at rest, the glow of the focus running for `glow` pictures (0 = the glow's first).
 // `main`: the first visit with its news; `ml`: the page of Master League with nothing to continue; `kickoff`: the page of Kick Off (no capture).
 DrawList main_menu(Library& lib, const std::string& which, uint32_t glow, SceneReport& report) {
-  const bool sub = which != "main";
+  const bool below = which == "below", sub = which != "main" && !below;
   pes::menu::MainMenu menu([](const pes::menu::MainChoice& c) { return c.kind != pes::menu::MainChoice::Kind::mode_from || c.from != pes::menu::MainChoice::From::automatic_save; });
   if (sub) {
     const auto page = menu.page();
@@ -91,7 +92,11 @@ DrawList main_menu(Library& lib, const std::string& which, uint32_t glow, SceneR
   }
   std::optional<pes::screens::MainMenuView::Notice> news;
   if (!sub) news = {0, 0x3A20119, 0xC80189, 0xC8018C};
-  const pes::screens::MainMenuView view(lib, menu, sub ? 2 : 0, 0, news);
+  pes::screens::MainMenuView view(lib, menu, {sub ? 2 : 0}, 0, news);
+  if (below) {
+    for (int i = 0; !view.is_below() && i < 9; ++i) view.move({pes::ui::Direction::down}, kTopGlow);
+    if (!view.is_below()) throw std::runtime_error("no way down");
+  }
   return view.draw((sub ? kSubGlow : kTopGlow) + glow, &report);
 }
 
@@ -177,7 +182,7 @@ int main(int argc, char** argv) {
       for (std::string p; std::getline(paths, p, ',');) lib.open(p);
       layers.push_back({Scene(lib, a.at(2)), frame}); }
     else if (a[0] == "lineup") lineup(lib, layers, frame);
-    else if (a[0] == "main" || a[0] == "ml" || a[0] == "kickoff") made = main_menu(lib, a[0], frame, report);
+    else if (a[0] == "main" || a[0] == "ml" || a[0] == "kickoff" || a[0] == "below") made = main_menu(lib, a[0], frame, report);
     else throw std::runtime_error("unknown screen " + a[0]);
     if (made && !(texts.empty() && plays.empty() && !boxes)) throw std::runtime_error("this screen takes no --set, --play or --boxes");
     for (const auto& [p, t] : texts) layers.back().scene.part(p).text = t;

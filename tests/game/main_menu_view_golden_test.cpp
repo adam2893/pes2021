@@ -45,7 +45,7 @@ int main() {
     for (const char* p : {"cmnTexture", "cmnTexturePes", "cmnPlate", "cmnPartsPrimitive", "cmnPartsComposite"}) lib.open("common/menu/system/" + std::string(p) + ".bin");
     const auto available = [](const menu::MainChoice& c) { return c.kind != menu::MainChoice::Kind::mode_from || c.from != menu::MainChoice::From::automatic_save; };
     menu::MainMenu menu(available);
-    screens::MainMenuView view(lib, menu, 0, 0);
+    screens::MainMenuView view(lib, menu, {}, 0);
     uint32_t now = 0;
     size_t least = 100000;
     std::set<std::string> wide;
@@ -62,7 +62,7 @@ int main() {
     const auto again = [&](const char* where, bool strength = true) {   // the same state, opened at the moment of the last movement
       const uint32_t moved = now;
       run(200);
-      const screens::MainMenuView fresh(lib, menu, 0, moved);
+      const screens::MainMenuView fresh(lib, menu, {}, moved);
       const bool same = same_window(view.draw(now), fresh.draw(now), strength);
       if (!same) std::printf("%s: not the same as opened there\n", where), ++failures;
     };
@@ -94,6 +94,15 @@ int main() {
     CHECK(load && load->mode == menu::kModeMasterLeague && load->from == menu::MainChoice::From::save);
     CHECK(view.back(now) && !menu.in_submenu() && here()->text == 60948637 && !view.back(now));
     again("back on the first page");
+    // Below the menu: one page, reached from the lower row of the first page only; nothing can be done there but going up again.
+    const size_t left = menu.focus();
+    CHECK(view.move({Direction::down, true}, now) && view.is_below() && menu.focus() == left);
+    CHECK(!view.move({Direction::up, true}, now) && !view.confirm(now) && !view.back(now));   // still moving
+    run(60);
+    for (const Direction d : {Direction::down, Direction::left, Direction::right}) CHECK(!view.move({d, true}, now));
+    CHECK(!view.confirm(now) && !view.back(now) && view.is_below() && !menu.in_submenu());
+    CHECK(view.move({Direction::up, true}, now) && !view.is_below() && menu.focus() == left);
+    again("up from below", false);   // the focus never left its choice, and its glow runs on
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count() / now;
     std::printf("%u pictures, at least %zu draws each, %.2f ms each to build\n", now, least, ms);
     for (const auto& w : wide) std::printf("wider than its place: %s\n", w.c_str());

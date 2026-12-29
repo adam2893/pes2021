@@ -18,7 +18,7 @@
 0x140ab0e80	TopModeSelect_PlayTopLabel	probable	no	starts a label of the first page's clip
 0x140ab0f60	TopModeSelect_PlaySubLabel	probable	no	starts a label of the second page's clip
 0x140ab00e0	TopModeSelect_ShowNotice	probable	no	shows or hides the notice sign of a tile
-0x140ab06a0	TopModeSelect_GoBelow	probable	no	down from the lower row leads to the page below
+0x140ab06a0	TopModeSelect_GoBelow	confirmed	no	slot 368 of the screen, called by UIFocus_ReadButtons for a downward press that moves nothing; only with state +240 = 0 (first page) and a page below; both seen in the running game: from the lower row it goes, at the end of Kick Off it does not
 0x140e3c050	UIFocus_Update	probable	no	per picture: directions 0x140E3C280, choice 0x140E3C490, message 0x140E3C180, sound
 0x140e3c280	UIFocus_ReadDirection	probable	no	buttons of table 0x1427B3070 in the order up, down, left, right; repeats after 333 ms, then every 66 ms
 0x140e3c490	UIFocus_Move	probable	no	calls 0x140E3A7A0 with the direction and whether the press is fresh
@@ -48,3 +48,19 @@
 0x140e7e140	UIScroll_Move	probable	no	+188 the row in focus, +192 / +196 first and last row shown, +180 rows, +184 places; the window moves when the row leaves it
 0x140e41fe0	UIFocus_SetRowCount	probable	no	rows and places of a group; scroll_on when there are more rows than places
 0x140e3f730	UIFocus_RefillRows	probable	no	fills every place from the row it now shows
+0x140ab1d00	TopModeSelect_ScrollBelow	probable	no	plays scroll_main_0 on the menu, its background and the page below, footer_fadeInOut; takes no input until the page below reports its end; state +240 = 2
+0x140ab3590	TopModeSelect_OnMessage	probable	no	messages of the background and of the page below: up from its first page plays scroll_0_main, end of the movement sets state +240 = 0 and takes input again
+0x140ab1c20	MenuBackground_PlayScroll	probable	no	plays the given scroll label on the three layouts of the background (+120, +128, +160); a capture shows them moved by 100 and 120 pixels
+0x140ab1f00	MenuBackground_Show	probable	no	labels of the background from colour theme, colours and footballer: vi_0_n, playerLayout_n, player_0_n
+0x140ea8880	MenuBackground_Next	confirmed	no	colours 0/1 turned round, next footballer modulo 4 (5 with another theme); called on a new choice of the first page; seen in the running game: 0 1 2 3 0
+0x140ea8950	MenuBackground_DrawLots	probable	no	theme given; colours Random_GlobalAlt_Below(2), footballer Below(4), or 5 with another theme than 0
+0x140c5adf0	BelowMenu_Build	probable	no	a page object per record of the list (0x141021BE0), p_belowMenu_n; hides the ten places first and shows those with a page
+0x140c5b9d0	BelowMenuPage_FillOffline	probable	no	label belowMenu_offline, description_offline; no choice
+0x140c5c7e0	BelowMenu_OnConfirm	probable	no	by the page's kind 0 to 4 (loaded pages); the page shown without a connection has kind 6 and does nothing
+0x140c5ca20	BelowMenu_OnDown	probable	no	next page if there is one: scroll_n_n+1
+0x140c5cba0	BelowMenu_OnBack	probable	no	tells the menu, which offline does nothing (seen in the running game)
+0x140c5cbf0	BelowMenu_OnUp	probable	no	page before, or from the first back to the menu: scroll_0_main
+0x140c5cec0	BelowMenu_Enter	probable	no	plays scroll_main_0, first page in focus
+0x140c5d9c0	BelowMenu_SetColours	probable	no	areafillBg gets the background's theme and colours
+0x140c5e0d0	BelowMenu_Update	probable	no	at the end of a movement takes input again, or reports to the menu that it is left
+0x141021c50	BelowMenuList_InitOffline	probable	no	the page shown without a connection: kind 6, text numbers 0x12C027C and 0xC80198; a second record of kind 5

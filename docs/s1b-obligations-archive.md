@@ -23,6 +23,7 @@ Checked against the code and the closing reports on 2026-12-26 (S1b, T7, S1c, S1
 | Session 130: slot lookup, session 127: no rebuild procedure for the PS4 reference databases | merged; the second is a note on tools, register section 7 |
 | Session 145: which power function the game's player value calls | register row S1-A4 |
 | UI-D1 (scale of layout positions) | done in stage UI-1 on 2026-12-28: twentieths of a pixel, proved on three screens (`docs/ui-study-2026-12-28.md` section 9) |
+| UI-P7 (lower part of the main menu cannot be reached; user, play test of 2026-12-29) | done in stage UI-2 on 2026-12-29: reached and left as in the original, 546 of 546 pieces equal to a capture (FINDINGS "below the main menu") |
 | S1-A1 morale of the manager's squad, S1-A2 monthly settlement and the days a career stops at, S1-A3 the two exhibition sides (register rows until 2026-12-27) | done with S2 package E, approved 2026-12-27 (`docs/s2e-approval.md`, references ag9, fd10, ia2ag9, mp3). Two rests have rows of their own: S1-A7 and S1-A8 |
 | Section A: integrated verification, calendar correction, renewals, wage terms, row 33, `spec_transfersteps` | done |
 | Section A: management lifecycle | done with S1e; what stays is S1E-6 |

@@ -14,7 +14,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 ## UI-2: the original's main menu, live (prepared 29 December 2026)
 
 - **Milestone:** UI-2, window, input and renderer (`docs/ui-study-2026-12-28.md` section 7). About 15 minutes.
-- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-2/play.sh`. It stays as it is while the project goes on.
+- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-2-fixed/play.sh` (with finding 1 repaired; `ui-2/` is the first version). It stays as it is while the project goes on.
 - **What it is:** the main menu of PES 2021, built from your own game files and drawn by the graphics card. A controller may be connected before or during the test.
 - **Buttons:** arrow keys, or cross and left stick. Confirm: Enter, Space, or the lower controller button. Back: Escape, Backspace, or the right controller button. These are our choice (UI-P6).
 
@@ -27,10 +27,13 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | 5 | Do the same with a controller; pull it out and connect it again | the same; nothing stays pressed |
 | 6 | Make the window small, very wide, very high, full screen | the menu stays sharp and keeps its shape; black at the sides or above and below |
 | 7 | Watch the movements: do they run evenly? | 60 pictures a second; when the window closes, the terminal shows the measured times |
+| 9 | On the lower row press down, then up again (new, after finding 1) | the picture slides to "Featured Players", four empty cards and a text, as in the original without a connection; up brings the menu back with the same choice |
+| 10 | Move over the round pictures and watch the background (new) | each new choice brings another footballer and other colours, four in turn, as in the original |
 | 8 | Choose Settings, then the choice that leaves the game | the program ends at once; the original asks first (UI-P6) |
 
-- **Known limits:** no sound; no blur behind the lower panel (UI-P4); no bar beside the list of Kick Off; the footballer changes from start to start.
-- **Verdict:** open.
+- **Known limits:** no sound; no blur behind the lower panel (UI-P4); no bar beside the list of Kick Off. Below the menu the original also blurs the footballer (UI-P4).
+- **Finding 1 (user, 29 December 2026): fault, repaired the same day** (546 of 546 pieces equal to a capture; FINDINGS "below the main menu"); the user's second look is open. One cannot move down to "Featured Players", as one can in the original. The gap was known (FINDINGS, "moving through a menu") but missing from the limits above. Found on the way: the background did not change with the choice; repaired too.
+- **Verdict (user, 29 December 2026):** the menu works as expected with the keyboard; finding 1 see above; **the controller has not been tried yet** (task 5).
 
 ## S1E-4: tactics and set-piece takers (prepared, 28 December 2026)
 
@@ -41,20 +44,21 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 |---|---|---|
 | 1 | `load 1` | the career opens and says that the tactics come from the game's files and the manager's by a rule |
 | 2 | `tactics` | two sets of three formations, settings as numbers, six takers by name. Compare the positions and the takers with a new Arsenal career in the original, if you like |
-| 3 | `tactics` with the number of another club (`clubs`) | that club's coach has other settings |
+| 3 | `tactics` with the number of another club (`clubs united` lists numbers) | that club's coach has other settings |
 | 4 | `save 2`, `next` until a match is played, `save 3`, `load 2`, `tactics` | the same tactics as before |
 | 5 | `view` on a match day | the players stand in the coach's formation |
 
 - **Known limits:** settings and roles have numbers instead of names, because the original's names have not been read. A match is still decided by a stand-in (PH-1), so tactics change nothing.
-- **Verdict:** open.
+- **Verdict (user, 29 December 2026, by the output the user sent):** tasks 1 to 3 as expected; task 4: the same tactics after `load 2`, but `next` had stopped on the morning of the match, so no match lay between the two saves (that part is covered by automated tests only); task 5: the view opened with both elevens in their formations, no word yet on the picture.
+- **Handling:** `clubs` alone is refused, it needs a part of the name (`clubs united`); the task text was wrong.
 
-## UI-1: three original menu screens beside ours (prepared 28 December 2026, open)
+## UI-1: three original menu screens beside ours (28 December 2026, passed on 29 December)
 
 - **Milestone:** UI-1, the layout player (`docs/ui-study-2026-12-28.md` section 7). About 5 minutes; there is nothing to operate yet, the first test with a controller comes with UI-2.
 - **Where:** folder `~/Documents/pes2021/private-reference/playtest/ui-1/`. For each screen `a_original` (picture taken from the original), `b_ours` (drawn by our program from your game files, nothing taken from the captured picture) and `c_difference_x4` (four times enlarged difference; black = equal).
 - **Tasks:** (1) open 1a and 1b (main menu), change between them with the arrow keys and say whether anything moves or changes colour; (2) the same with 2a and 2b (Master League page); (3) the same with 3a and 3b (Choose Lineup Type).
 - **Known differences, please ignore:** the original blurs the footballer behind the lower panel of the main menu; a thin dark outline around "Confirm" and "Return"; very slightly different edges of small letters.
-- **Verdicts:** automated correctness: see `docs/ui-study-2026-12-28.md` section 9. Fidelity: measured, same place. Integration: none yet (a tool draws the pictures). Play: open.
+- **Verdicts:** automated correctness: see `docs/ui-study-2026-12-28.md` section 9. Fidelity: measured, same place. Integration: none yet (a tool draws the pictures). Play: **passed** (user, 29 December 2026: "they all look good").
 
 ## Match engine V1: one player with a ball (open)
 

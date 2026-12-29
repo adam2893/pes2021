@@ -3,3 +3,4 @@
 0x1434bbe80	table	MainMenuML_NewsPicturePackages	probable	no	names of five picture packages beside the menu's layout; used at 0x140CD77D2 and 0x140CD7B8B (stage UI-3)
 0x1427ae3b8	table	UIText_ButtonCodes	probable	no	letters of the button codes; bytes read from the pinned exe (stage UI-3)
 0x1434c0660	table	UIText_ButtonLetters	probable	no	letters of the picture font by button; bytes read from the pinned exe (stage UI-3)
+0x1434c23a0	table	CmnDialog_TextLineLabels	probable	no	pointers to text_1..text_8, text_8_more; used at 0x140E47B60 (stage UI-3)

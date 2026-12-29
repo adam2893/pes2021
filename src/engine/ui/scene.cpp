@@ -102,7 +102,7 @@ class Player {
     if (p) { m = Mat{1, 0, 0, 1, p->move.first, p->move.second} * m; t.mul[3] *= p->alpha; }
     if (p && p->tint) {
       const uint8_t rgb[3] = {p->tint->r, p->tint->g, p->tint->b};
-      for (int i = 0; i < 3; ++i) { t.mul[i] = pt.mul[i] * (rgb[i] >> 1) / 127.0; t.add[i] = pt.add[i]; }   // halved: 80 48 142 is drawn as 40 24 71 of 127
+      for (int i = 0; i < 3; ++i) { t.mul[i] = pt.mul[i] * rgb[i] / 255.0; t.add[i] = pt.add[i]; }
     }
     if (boxes_ && !name.empty()) {
       const Size size = content(l, s.char_id, of(s));
@@ -113,7 +113,7 @@ class Player {
       const auto cls = l.script.classes.find(s.char_id);
       const std::string type = cls == l.script.classes.end() ? std::string() : cls->second;
       const afp::Settings* set = l.script.of(parent, name);
-      const Size size{std::hypot(s.sx, s.rb) * kPart, std::hypot(s.rc, s.sy) * kPart};
+      const Size size{std::hypot(s.sx, s.rb) * kPart, p && p->height ? *p->height : std::hypot(s.rc, s.sy) * kPart};
       const Mat at{pm.a, pm.b, pm.c, pm.d, m.e, m.f};   // what fills a part does not take the part's own scale
       if (type == "uirText") { text(set, p, at, size, t, path); return; }
       if (p && !p->file.empty()) {

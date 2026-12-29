@@ -48,7 +48,8 @@ class CareerMenuView {
   bool move(ui::Step step, uint32_t now);   // whether the focus went elsewhere
   std::optional<menu::CareerMenu::Taken> confirm(uint32_t now);   // as menu::CareerMenu
   bool back(uint32_t now);
-  ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const;
+  // `covered`: a question lies over it. The original has one veil, below what lies on top.
+  ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr, bool covered = false) const;
 
  private:
   std::string text(uint32_t number) const;

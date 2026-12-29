@@ -8,6 +8,7 @@
 #include "ml/date.h"
 #include "ml/ml_day_internal.h"
 #include "ml/objectives_cycle.h"
+#include "ml/standings_world.h"
 #include "ml/user_offer.h"
 #include "ml/user_tracker.h"
 #include "scout/day_calendar.h"
@@ -131,6 +132,17 @@ std::vector<int> club_competitions(const World& w) {
   for (const auto& [reg, _] : n) out.push_back(reg);
   std::stable_sort(out.begin(), out.end(), [&](int a, int b) { return n[a] > n[b]; });
   return out;
+}
+
+TableView table_view(const World& w, int competition) {
+  TableView v;
+  const auto rows = held_standings_table(w, competition);
+  const bool begun = std::any_of(rows.begin(), rows.end(), [](const auto& r) { return r.stats.played != 0; });
+  for (const auto& r : rows) {
+    const auto& s = r.stats;
+    v.rows.push_back({r.team, begun ? std::max(r.position, 0) : 0, int(s.played), int(s.wins), int(s.draws), int(s.losses), int(s.goals_for), int(s.goals_against), int(s.points)});
+  }
+  return v;
 }
 
 CalendarView calendar_view(const World& w) {

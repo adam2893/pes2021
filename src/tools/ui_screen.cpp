@@ -1,23 +1,28 @@
 // Builds a menu screen of the original from the player's own game files and writes what it draws (offline tool; output
 // stays in private-reference). usage:
-//   ui_screen <screen> [--frame N (frames since the focus came)] [--png out.png] [--scale S] [--jsonl out.jsonl] [--list out.pul] [--boxes] [--set path=text ...]
+//   ui_screen <screen> [--frame N (frames since the focus came)] [--png out.png] [--scale S] [--jsonl out.jsonl] [--list out.pul] [--boxes] [--tree] [--set path=text ...]
 //     screens: lineup (Choose Lineup Type), main (main menu), ml (its Master League page), kickoff (its Kick Off page),
 //     below (what lies under the main menu; --frame counts from the press of the button), career (the main menu of a career, before the
-//     first match), career_list (the same with the first tab's list open)
+//     first match), career_list (the same with the first tab's list open),
+//     career_question (the question that "Skip Match" asks)
 //   ui_screen movie <package path[,path...]> <movie> [same options] [--play path=label ...]
+//     --tree: the parts of the layout with their classes, settings and labels (length: label@frame)
 // $PES_DATA = the game's Data folder. The .jsonl has one draw per line in the form of the captures' files, for
 // src/tools/ui_compare.py. Texts and pictures that the game's program chooses are set here and nowhere else.
 #include <zlib.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <memory>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
 
 #include "screens/career_menu_view.h"
+#include "screens/dialog_view.h"
 #include "screens/main_menu_view.h"
 #include "ui/raster.h"
 #include "ui/scene.h"
@@ -27,6 +32,7 @@
 #include "ui_trial/list_file.h"
 
 using namespace pes::ui;
+namespace afp = pes::afp;
 
 namespace {
 
@@ -106,14 +112,14 @@ DrawList main_menu(Library& lib, const std::string& which, uint32_t glow, SceneR
 // The career's main menu with what stood on it when the original was captured (22 August 2020 of a career with Anderlecht).
 void career_menu(Library& lib, Layers& out, uint32_t frame, const std::string& which, DrawList& made, SceneReport& report) {
   using pes::menu::CareerMenu;
-  const bool list = which == "career_list";
+  const bool question = which == "career_question", list = which == "career_list" || question;
   pes::menu::CareerDay day;
   day.kind = pes::menu::CareerDay::Kind::match_day;
   CareerMenu menu(day, [](uint8_t) { return true; }, [](uint8_t id) { return id == 6 || id == pes::menu::CareerEntry::messages; });
   if (!list) menu.focus_panel(CareerMenu::Panel::diary);
   pes::screens::CareerMenuContent c;
   c.team = kAnderlecht;
-  c.colour = {80, 48, 142};
+  c.colour = {82, 50, 144};
   c.hashtag = "#ANDERLECHT";
   c.followers = "385,479";
   c.diary = "Manager GUARDIOLA Certain, \"Title Is Ours\"";
@@ -130,9 +136,13 @@ void career_menu(Library& lib, Layers& out, uint32_t frame, const std::string& w
   for (const Layer& l : out) { DrawList d = l.scene.draw(l.frame, &report); made.insert(made.end(), d.begin(), d.end()); }
   out.clear();
   pes::screens::CareerMenuView view(lib, menu, c, 0);
-  if (list) { view.confirm(0); for (int i = 0; i < 3; ++i) view.move({Direction::down, true}, 72); }   // the focus moved 72 pictures after the list opened
-  DrawList d = view.draw(kSubGlow + frame, &report);
+  if (list) { view.confirm(0); for (int i = 0; i < 3; ++i) view.move({Direction::down, true}, question ? 0 : 72); }   // when the focus moved there, from the phase of its glow in the captures
+  DrawList d = view.draw(kSubGlow + frame, &report, question);
   made.insert(made.end(), d.begin(), d.end());
+  if (question) {
+    d = pes::screens::DialogView(lib, {"", text_of(lib, 0x11101B3), {{text_of(lib, 0x6C0029)}, {text_of(lib, 0x1900FC)}}}, 88).draw(kSubGlow + frame, &report);
+    made.insert(made.end(), d.begin(), d.end());
+  }
   Scene foot(lib, "cmnFooter");
   if (list) footer_hints(foot, lib, {{kConfirmButton, text_of(lib, 0x6C0023)}, {kReturnButton, text_of(lib, 0x6C0029)}});
   else footer_hints(foot, lib, {{kHelpButton, text_of(lib, 0x6C0030)}, {kConfirmButton, text_of(lib, 0x6C0023)}, {kReturnButton, text_of(lib, 0x6C0029)}, {kYButton, text_of(lib, 0x330088)}});
@@ -182,6 +192,36 @@ void write_draws(std::ofstream& f, const DrawList& list, size_t layer) {
   }
 }
 
+// The layout as its authors made it: every part by its path, its class, the settings and labels it has.
+void write_tree(const Layout& l, const afp::Clip& c, uint16_t id, const std::string& path) {
+  std::set<std::pair<uint16_t, uint16_t>> seen;
+  for (const auto& child : c.children) {
+    if (child.tag != 0x7f) continue;
+    const afp::Command k = afp::parse_command(child.payload);
+    const auto clip = l.timeline.clips.find(k.char_id);
+    if (const auto shape = l.shapes.find(k.char_id); k.place() && shape != l.shapes.end() && !shape->second.xy.empty()) {
+      const std::vector<float>& xy = shape->second.xy;
+      float x0 = xy[0], x1 = x0, y0 = xy[1], y1 = y0;
+      for (size_t i = 0; i + 1 < xy.size(); i += 2) { x0 = std::min(x0, xy[i]); x1 = std::max(x1, xy[i]); y0 = std::min(y0, xy[i + 1]); y1 = std::max(y1, xy[i + 1]); }
+      std::printf("%s/(shape) %g %g %g %g at %g %g scale %g %g\n", path.c_str(), x0, y0, x1, y1, k.x, k.y, k.sx, k.sy);
+    }
+    if (!k.place() || clip == l.timeline.clips.end() || !seen.insert({k.char_id, k.has(5) ? k.name_off : uint16_t(0)}).second) continue;
+    const std::string name = k.has(5) ? l.timeline.name_at(k.name_off) : "", at = (path.empty() ? "" : path + "/") + (name.empty() ? "#" + std::to_string(k.char_id) : name);
+    std::printf("%s", at.c_str());
+    if (const auto cls = l.script.classes.find(k.char_id); cls != l.script.classes.end()) std::printf(" [%s]", cls->second.c_str());
+    if (const afp::Settings* s = l.script.of(id, name))
+      for (const auto& [key, v] : *s) {
+        if (const auto* n = std::get_if<double>(&v)) std::printf(" %s=%g", key.c_str(), *n);
+        else if (const auto* t = std::get_if<std::string>(&v)) std::printf(" %s=%s", key.c_str(), t->c_str());
+        else if (std::get<bool>(v)) std::printf(" %s", key.c_str());
+      }
+    if (!clip->second.labels.empty()) std::printf(" | %u:", clip->second.frame_count);
+    for (const auto& label : clip->second.labels) std::printf(" %s@%u", label.name.c_str(), label.frame);
+    std::printf("\n");
+    write_tree(l, clip->second, k.char_id, at);
+  }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -198,7 +238,7 @@ int main(int argc, char** argv) {
     uint32_t frame = 0;
     std::string png, jsonl, list;
     float scale = 1;   // of the picture; the captured window is 2/3 of 1920 x 1080
-    bool boxes = false;
+    bool boxes = false, tree = false;
     std::vector<std::pair<std::string, std::string>> texts, plays;
     size_t i = 1 + (a[0] == "movie" ? 2 : 0);
     const auto next = [&] { if (++i >= a.size()) throw std::runtime_error("missing value"); return a[i]; };
@@ -210,6 +250,7 @@ int main(int argc, char** argv) {
       else if (a[i] == "--jsonl") jsonl = next();
       else if (a[i] == "--list") list = next();   // for the renderer trials (src/tools/ui_trial)
       else if (a[i] == "--boxes") boxes = true;
+      else if (a[i] == "--tree") tree = true;
       else if (a[i] == "--set") texts.push_back(pair());
       else if (a[i] == "--play") plays.push_back(pair());
       else throw std::runtime_error("unknown option " + a[i]);
@@ -220,10 +261,11 @@ int main(int argc, char** argv) {
     std::optional<DrawList> made;   // by a screen of the program itself
     if (a[0] == "movie") { std::stringstream paths(a.at(1));
       for (std::string p; std::getline(paths, p, ',');) lib.open(p);
+      if (tree) { const Layout* l = lib.layout(a.at(2)); if (!l) throw std::runtime_error("no layout " + a.at(2)); write_tree(*l, l->timeline.root_clip, 0, ""); }
       layers.push_back({Scene(lib, a.at(2)), frame}); }
     else if (a[0] == "lineup") lineup(lib, layers, frame);
     else if (a[0] == "main" || a[0] == "ml" || a[0] == "kickoff" || a[0] == "below") made = main_menu(lib, a[0], frame, report);
-    else if (a[0] == "career" || a[0] == "career_list") career_menu(lib, layers, frame, a[0], made.emplace(), report);
+    else if (a[0].rfind("career", 0) == 0) career_menu(lib, layers, frame, a[0], made.emplace(), report);
     else throw std::runtime_error("unknown screen " + a[0]);
     if (made && !(texts.empty() && plays.empty() && !boxes)) throw std::runtime_error("this screen takes no --set, --play or --boxes");
     for (const auto& [p, t] : texts) layers.back().scene.part(p).text = t;

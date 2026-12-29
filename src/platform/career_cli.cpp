@@ -16,7 +16,7 @@
 #include <stdexcept>
 #include <vector>
 
-#include "file_storage.h"
+#include "career_session.h"
 #include "build_info.h"
 #include "line_input.h"
 #include "match_log.h"
@@ -133,26 +133,8 @@ Line parse(const std::string& raw) {
 
 class Program {
  public:
-  explicit Program(const CareerProgram& p) : files_(p.saves_dir), data_(p.data_dir) {
-    vfs_.mount_game(data_);
-    tables_ = read_ml_tables(data_ + "/../PES2021.exe");
-    if (!tables_.complete()) throw std::runtime_error("PES2021.exe beside the Data folder is missing or not version 1.01.00");
-    tables_.competitions.derbies = read_derbies(data_);
-    tables_.competitions.grounds = read_grounds(data_);
-    read_scout_countries(vfs_, tables_.transfers.scout);
-    read_fixed_fields(vfs_, tables_.development);
-    names_.emplace(vfs_, p.language);
+  explicit Program(const CareerProgram& p) : session_(p.data_dir, p.saves_dir, p.language) {
     career_.play_match = [this](const pes::match::Setup& s) { return play(s); };
-    chance(std::random_device{}());
-  }
-
-  // Everything of this session that is left to chance comes from one number: the start of the program's two generators (the game's start at the clock)
-  // and the seed of a new career without seed=.
-  void chance(uint32_t number) {
-    chance_ = number;
-    clock_.seed(number);
-    for (uint32_t& s : career_.rng.s) s = uint32_t(clock_()) | 1u;
-    career_.alt = pes::competition::XorshiftAlt::from_seed(uint32_t(clock_()));
   }
 
   int run(std::istream& script) {
@@ -229,7 +211,7 @@ class Program {
     std::strftime(now, sizeof now, "%Y-%m-%dT%H:%M:%SZ", std::gmtime(&t));
     log_.event("session", {{"log", 1}, {"program", kProgramVersion}, {"commit", kProgramCommit}, {"save_version", kWorldSaveVersion}, {"time", now}});
     // What the game's files are: the program file by size and header, the archives by name, the database file by file.
-    std::ifstream exe(data_ + "/../PES2021.exe", std::ios::binary | std::ios::ate);
+    std::ifstream exe(session_.exe, std::ios::binary | std::ios::ate);
     const int64_t size = exe ? int64_t(exe.tellg()) : 0;
     std::string head(4096, '\0');
     exe.seekg(0);
@@ -244,7 +226,7 @@ class Program {
     for (const std::string& a : vfs_.archives()) archives += (archives.empty() ? "" : " ") + a;
     log_.event("content", {{"program_file", SessionLog::object({{"size", size}, {"header", hex(fnv(head.data(), head.size()))}})}, {"archives", archives},
                            {"files", int64_t(vfs_.file_count())}, {"replaced", int64_t(vfs_.duplicate_count())}, {"database", SessionLog::object(database)}});
-    log_.command("chance " + std::to_string(chance_));
+    log_.command("chance " + std::to_string(session_.chance_number));
   }
 
   // The text a log line gives for `key`; only for values without quotation marks of their own.
@@ -842,11 +824,11 @@ class Program {
     if (const std::string* v = l.option("manager")) s.coach = uint32_t(number(*v, "manager"));
     if (std::none_of(pool.records.begin(), pool.records.end(), [&](const CoachFile& c) { return c.id == s.coach; }))
       throw Refused("there is no manager " + std::to_string(s.coach) + "; \"managers\" lists them");
-    const uint32_t seed = l.option("seed") ? uint32_t(number(*l.option("seed"), "seed")) : uint32_t(clock_());
+    const uint32_t seed = l.option("seed") ? uint32_t(number(*l.option("seed"), "seed")) : uint32_t(session_.lots());
 
     std::printf("Building the career of %s ...\n", found[0].second.c_str());
     std::fflush(stdout);
-    const auto c = construct_world(vfs_, data_ + "/../PES2021.exe", found[0].first, seed, World{}, s);
+    const auto c = construct_world(vfs_, session_.exe, found[0].first, seed, World{}, s);
     if (!c.ok() || !c.s0) throw Refused("the career cannot be created: " + (c.issues.empty() ? std::string("unknown reason") : c.issues.front()));
     career_.world = c.world;
     career_.rng.s = c.rng.s;
@@ -855,18 +837,16 @@ class Program {
     log_.event("career", {{"club", found[0].first}, {"seed", seed}, {"seed2", l.option("seed2") ? *l.option("seed2") : "chance"}, {"manager", s.coach}, {"budget", s.budget_level},
                           {"transfers", s.transfer_frequency}, {"negotiation", s.negotiation}, {"window", s.first_window}, {"stops", s.stops}, {"club_lineup", s.club_team_lineup},
                           {"league", s.user_league}, {"country", uint32_t(s.nationality)}, {"date", date_text(world().date)}});
+    session_.opened();
     opened();
   }
 
   void opened() {
-    open_ = true;
-    unsaved_ = false;
     scene_ = -1;
     numbers_ = {};
     unported_.clear();
     letters_.clear();
     take_mail({}, false);
-    career_loaded(world(), tables_, played_options(career_));  // before any command can change what the clubs' agents know of the players
     remember_talks(all_talks());
     status({});
     scenes();
@@ -885,9 +865,7 @@ class Program {
   }
 
   void save(const Line& l) {
-    slot_ = slot_arg(l, slot_);
-    save_slot(files_, slot_, world(), manager_, int64_t(std::time(nullptr)));
-    unsaved_ = false;
+    session_.save(slot_arg(l, slot_));
     std::printf("Saved in slot %d.\n", slot_);
     log_.event("save", {{"slot", slot_}, {"date", date_text(world().date)}, {"version", kWorldSaveVersion}});
   }
@@ -897,16 +875,7 @@ class Program {
     const int slot = slot_arg(l, slot_);
     const bool previous = l.words.size() > 1 && lower(l.words[1]) == "previous";
     SaveInfo info;
-    WorldSave s = load_slot(files_, slot, previous ? SlotFile::Previous : SlotFile::Current, &info);
-    if (open_) keep_process_state(world(), s.world);
-    world() = std::move(s.world);
-    if (s.rng) career_.rng.s = s.rng->s;  // a session snapshot brings its own
-    if (s.alt) career_.alt = *s.alt;
-    if (info.world_version < 40)
-      for (const std::string& note : complete_tactics(world(), career_tactics(vfs_, data_ + "/../PES2021.exe"), teams_of_coaches(vfs_), tables_.development.rating))
-        std::printf("From an older save: %s.\n", note.c_str());
-    slot_ = slot;
-    manager_ = info.title;
+    for (const std::string& note : session_.load(slot, previous ? SlotFile::Previous : SlotFile::Current, &info)) std::printf("From an older save: %s.\n", note.c_str());
     log_.event("load", {{"slot", slot}, {"previous", previous}, {"date", date_text(info.date)}, {"version", info.world_version}});
     opened();
   }
@@ -1430,7 +1399,7 @@ class Program {
   void set_chance(const Line& l) {
     if (l.words.empty()) throw Refused("chance <number>, before a career is open");
     if (open_) throw Refused("a career is open already");
-    chance(uint32_t(number(l.words[0], "chance")));
+    session_.chance(uint32_t(number(l.words[0], "chance")));
   }
 
   void check(const Line& l) {
@@ -1445,22 +1414,23 @@ class Program {
     done_ = true;
   }
 
-  FileStorage files_;
-  std::string data_;
-  pes::vfs::Vfs vfs_;
-  MlTables tables_;
-  std::optional<CareerNames> names_;
-  Career career_;
-  std::string manager_;
-  bool open_ = false, unsaved_ = false, done_ = false, scripted_ = false;
-  int slot_ = 1, scene_ = -1, failed_checks_ = 0;
+  CareerSession session_;
+  FileStorage& files_ = session_.files;
+  const std::string& data_ = session_.data;
+  const pes::vfs::Vfs& vfs_ = session_.vfs;
+  const MlTables& tables_ = session_.tables;
+  const CareerNames* names_ = &session_.names;
+  Career& career_ = session_.career;
+  std::string& manager_ = session_.manager;
+  bool &open_ = session_.open, &unsaved_ = session_.unsaved;
+  const int& slot_ = session_.slot;
+  bool done_ = false, scripted_ = false;
+  int scene_ = -1, failed_checks_ = 0;
   std::set<uint64_t> seen_;                                      // the offers and answers shown at the last look (TalkView::Terms::mark)
   std::vector<Letter> letters_;                               // the newest first
   std::map<std::pair<view::TalkKind, uint32_t>, TalksBefore> talks_;  // the talks open then, by kind and player
   TalkNumbers numbers_;
   std::set<std::string> unported_;                         // parts of the original met and not built
-  std::mt19937 clock_;
-  uint32_t chance_ = 0;
   SessionLog log_;
   std::set<std::string> logged_unported_;
   std::vector<PlayedHere> played_;                         // his matches of the last step

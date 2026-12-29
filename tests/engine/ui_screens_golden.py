@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Six menu screens built from the game's files against captures of the original (28 and 29 December 2026).
+"""Seven menu screens built from the game's files against captures of the original (28 and 29 December 2026).
 
 usage: ui_screens_golden.py <ui_screen>; needs PES_DATA and PES_PRIVATE (the captures), skipped (77) without them.
 Every visible quadrilateral of the capture has one of ours within 0.1 pixel and none is left over; the texture
@@ -25,7 +25,8 @@ diary = ['only in the capture: 1 picture', 'only in ours: 1 picture main/window/
 for screen, capture, frame, quads, dyed, other in (
         ('lineup', study / 'c17298', 15, 553, [], []), ('ml', study / 'c16173', 3, 283, [], []), ('below', study / 'c14092', 41, 546, [], []),
         ('main', study / 'c14024', 36, 258, ['main/window/dmm_main/textGroup/text_value'], []),
-        ('career', career / 'c19044', 1, 727, [], diary), ('career_list', career / 'c23319', 0, 789, [], diary)):
+        ('career', career / 'c19044', 1, 727, [], diary), ('career_list', career / 'c23319', 0, 789, [], diary),
+        ('career_question', career / 'c24910', 0, 934, [], diary)):
     with tempfile.TemporaryDirectory() as tmp:
         ours = os.path.join(tmp, 'ours.jsonl')
         built = subprocess.run([sys.argv[1], screen, '--frame', str(frame), '--jsonl', ours], capture_output=True, text=True)

@@ -34,12 +34,17 @@ std::string fill_places(std::string_view text, const std::vector<std::string>& v
     if (text[i] != '%' || i + 1 == text.size()) { out += text[i]; continue; }
     if (text[i + 1] == '%') { out += '%'; ++i; continue; }
     size_t k = i + 1, n = 0;
-    while (k < text.size() && text[k] >= '0' && text[k] <= '9') n = n * 10 + size_t(text[k++] - '0');
+    const auto digits = [&] { size_t v = 0; while (k < text.size() && text[k] >= '0' && text[k] <= '9') v = v * 10 + size_t(text[k++] - '0'); return v; };
+    n = digits();
     const bool numbered = k < text.size() && text[k] == '$' && n > 0;
-    if (numbered) ++k;
-    if (k >= text.size() || (text[k] != 's' && text[k] != 'd')) { out += text[i]; continue; }
+    const size_t width_at = numbered ? ++k : i + 1;
+    const size_t width = numbered ? digits() : n;
+    if (k >= text.size() || (text[k] != 's' && text[k] != 'd') || width > 20) { out += text[i]; continue; }
     const size_t which = numbered ? n - 1 : next++;
-    if (which < values.size()) out += values[which];
+    if (which < values.size()) {
+      if (values[which].size() < width) out.append(width - values[which].size(), text[width_at] == '0' ? '0' : ' ');
+      out += values[which];
+    }
     if (numbered && k + 1 < text.size() && text[k + 1] == '|') ++k;
     i = k;
   }
@@ -77,7 +82,10 @@ CareerNames::CareerNames(const pes::vfs::Vfs& vfs, const std::string& language) 
   }
   {
     const auto b = file("CompetitionRegulation.bin");
-    for (auto& r : pes::pesdb::parse_regulations(b.data(), b.size())) competitions_.emplace(r.id, r.name_en.empty() ? r.code : r.name_en);
+    for (auto& r : pes::pesdb::parse_regulations(b.data(), b.size())) {
+      competitions_.emplace(r.id, r.name_en.empty() ? r.code : r.name_en);
+      competition_pictures_.emplace(r.id, r.comp_id);
+    }
   }
   {
     const auto raw = file("Stadium.bin");
@@ -100,6 +108,16 @@ std::string CareerNames::team(uint32_t handle) const {
   if (handle == 0xFFFFFFFFu) return "-";
   const auto it = teams_.find(pes::ml::view::team_id(handle));
   return it == teams_.end() || it->second.empty() ? "team " + std::to_string(pes::ml::view::team_id(handle)) : it->second;
+}
+
+std::string CareerNames::text(uint32_t number, const std::vector<std::string>& values) const {
+  const auto t = texts_.find(number);
+  return t ? fill_places(*t, values) : std::string();
+}
+
+uint32_t CareerNames::competition_picture(int reg) const {
+  const auto it = competition_pictures_.find(uint32_t(reg));
+  return it == competition_pictures_.end() ? 0 : it->second;
 }
 
 std::string CareerNames::competition(int reg) const {

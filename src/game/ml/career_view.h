@@ -88,6 +88,17 @@ std::vector<MatchView> manager_matches(const World& w, bool over);
 // The competitions of the manager's club, the one with the most matches (his league) first.
 std::vector<int> club_competitions(const World& w);
 
+// A league's table. Before its first match every club has 0 and the order of the competition's own list, and nobody has a place.
+struct TableView {
+  struct Row {
+    uint32_t team = kNoTeam;
+    int place = 0;               // clubs the rules cannot tell apart share it; 0: none yet
+    int played = 0, wins = 0, draws = 0, losses = 0, goals_for = 0, goals_against = 0, points = 0;
+  };
+  std::vector<Row> rows;         // empty: the competition has no table
+};
+TableView table_view(const World& w, int competition);
+
 // The day the career stands at.
 struct CalendarView {
   Day today;

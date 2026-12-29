@@ -230,3 +230,4 @@
 0xd57bc0	MainMenuML_ShowDiary	probable	0x140cd56d0	probable	probable	2026-12-29: same five lines and three labels of the picture
 0x1142de0	Emblem_TeamFileName	probable	0x140e73f70	probable	probable	2026-12-29: same format and the same two versions by ground
 0x1144540	Emblem_CompetitionFileName	probable	0x140e73660	probable	guess	2026-12-29: same number format; body not compared
+0x116f900	CmnDialog_PlayStateLabels	probable	0x140e47370	probable	probable	2026-12-29: same states, labels and order

@@ -22,6 +22,8 @@ endif()
 add_executable(pes_host MACOSX_BUNDLE
   src/platform/main.cpp
   src/platform/career_cli.cpp
+  src/platform/career_screens.cpp
+  src/platform/career_session.cpp
   src/platform/construct_cli.cpp
   src/platform/group_cli.cpp
   src/platform/match_cli.cpp

@@ -30,6 +30,9 @@ class CareerNames {
   std::string team(uint32_t handle) const;
   std::string competition(int reg) const;
   std::string stadium(int id) const;
+  uint32_t competition_picture(int reg) const;  // the number its emblem has; 0 = none
+  // A text of the game by its number with its places filled; "" for a number it does not have.
+  std::string text(uint32_t number, const std::vector<std::string>& values = {}) const;
   // The clubs whose number is `part` or whose name contains it, by name; one that is called exactly so stands alone.
   std::vector<std::pair<uint32_t, std::string>> find_clubs(const std::string& part) const;
 
@@ -39,12 +42,14 @@ class CareerNames {
  private:
   std::string value(const pes::ml::World& w, const pes::ml::TextValue& v, const std::string& manager, const std::vector<uint64_t>& players) const;
   std::unordered_map<uint32_t, std::string> players_, teams_, competitions_;
+  std::unordered_map<uint32_t, uint32_t> competition_pictures_;
   std::map<int, std::string> stadiums_;
   std::vector<std::pair<uint32_t, std::string>> clubs_;
   pes::strtab::TextTable texts_;
 };
 
-// `text` with its places filled: "%s" and "%d" take the values in order, "%2$s|" the second (the bar ends the place); "%%" is a percent sign. A place
+// `text` with its places filled: "%s" and "%d" take the values in order, "%2$s|" the second (the bar ends the place); "%02d" and "%2$02d|" fill up to
+// that width; "%%" is a percent sign. A place
 // without a value stays empty.
 std::string fill_places(std::string_view text, const std::vector<std::string>& values);
 // A name (UTF-8) as a person types it: small letters, Latin letters without their accents ("FÁBIO" and "fabio" are the same).

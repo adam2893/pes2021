@@ -10267,7 +10267,7 @@ Windows executable, IDA decompiles; checked against 15 captures of the running o
 - **Entries (probable, read; the first tab confirmed by capture):** six tabs, filled by `MainMenuML_FillTabs` (0x140CD28A0) and `MainMenuML_FillList` (0x140CD3690). A match day has four entries in the first tab, an ordinary day one, the season's end one. Which can be taken: `MainMenuML_CanTake` (0x140F0F9C0); which carries the mark of something new: `MainMenuML_IsNew` (0x140F10980). A grey entry never gets the focus. Questions before time goes on: 0x140B85170, 0x140B871B0, 0x140B85A50, 0x140B87470 (seen as such, not read through).
 - **A club's emblem is a picture file (confirmed, 21 of 21 club emblems of a capture are the named files byte for byte):** `common/render/symbol/flag/e_<six digits>_<r|f>[_b|_w][_l|_ll].png`, 128, 256 or 512 pixels. `r` when the team's record carries the licence bit, else `f`; `_b` on a light and `_w` on a dark ground where such a file exists. Built by `Emblem_TeamFileName` (0x140E73F70), the ground's rule 0x140E77290. Competitions: `symbol/emblemLc/emb_<four digits>[_w]_l.png` (0x140E73660; 4 of 4), the number from the rule record; countries 0x140E73C00, coaches 0x140E72FC0. Loaders 0x140E5CDA0, 0x140E5CB30, 0x140E5D000. Parts up to 64 pixels take the small file and those from 75 the middle one; where between the change lies is assumed.
 - **An emblem is a square of whole pixels (confirmed):** a part of 40 x 39.999 gets one of 39, parts of 52, 64, 75 and 128 get theirs. It is drawn as a flat 3D model after the texts; its shader gives the picture unchanged (side textures white and black, vertex colour not read).
-- **Club colours:** `UIPart_SetClubColour` (0x140EA2E90) dyes the bar and the followers' ground, `ClubColour_IsLight` (0x140EA2210) decides between black and white texts and emblems. On screen the value is half the byte, of 127 (80, 48, 142 is drawn as 40, 24, 71), and it replaces the layout's own colour, the added part too.
+- **Club colours:** `UIPart_SetClubColour` (0x140EA2E90) dyes the bar and the followers' ground, `ClubColour_IsLight` (0x140EA2210) decides between black and white texts and emblems. The two colours of a club stand in `common/etc/TeamColor.bin` (16 bytes a team: number, a fixed 4, first and second colour, the same two again); 82, 50, 144 is drawn as 40, 24, 71 of 127, cut like every colour factor. It replaces the layout's own colour, the added part too. The game's own record (+0x444, valid with bit 20 of +0x41C) can be edited there; our reading takes the file.
 - **Followers and partners:** `MainMenuML_ShowFollowers` (0x140CD5330); partner pictures 0x140DE2490, 0x140DE2660, 0x140ECE9B0, names in table 0x1434C5B80. **Four matches:** 0x14157B300 with the date of 0x14157A820: from the first match on that date, held back so that four are shown. **Texts of the news run** (0x140E49BB0) only while the ranking has the focus (0x140CD3260).
 - **The diary's picture is a snapshot the game took of its last 3D scene (confirmed for the capture: a press conference in the club's colours, equal to no file):** `MainMenuML_ShowDiary` (0x140CD56D0) asks the store 0x140EBA4F0 for a picture `ScenarioPictureName_<a>_<b>` (0x140EBA780, 0x140EBA610) and, if there is none, sets the layout's label for an empty place. We show that empty place until 3D scenes exist. The five picture packages beside the layout belong to the news (table 0x1434BBE80; 0x140CD6220, 0x140CD76A0 not read).
 - **Text, four corrections:**
@@ -10279,3 +10279,32 @@ Windows executable, IDA decompiles; checked against 15 captures of the running o
 - **Letters of the button pictures (0x140E2AB10, 0x140E2B050, 0x140E264B0; tables 0x1427AE3B8 and 0x1434C0660):** our reading of 28 December was wrong in the letters, not in the pictures shown. `j` with a to j: view, menu, Y, B, A, X, LB, RB, LT, RT; `k` with a and b: confirm and return. Table 0x1427B2268 begins with 0x670003 = Help; confirm is 0x670012, return 0x670013.
 - **Not yet known or not there:** marks of something new need the career's "already seen" bytes; the news film; the title strip of the music; dates of other languages; the diary, news and ranking screens behind the three pictures.
 - **Cross-platform (PS4 EBOOT, addresses as RVA):** Windows was read first because the captures are of Windows. Second readings agree in labels, part names and formats for the tabs (0xD54700), the list (0xD53080), followers (0xD596D0), the diary (0xD57BC0: picture, small picture, empty place), the club emblem's file name (0x1142DE0) and the competition's (0x1144540). No candidate for the text alignment and the button letters; the captures settle those.
+
+## 2026-12-29: the question over a screen (stage UI-3, Tracks B and C)
+
+**What it is.** The original asks most of its questions with one layout, `cmnDialog` in `cmnPartsComposite.bin`: a rounded plate, a title or none, up to eight lines of text and up to
+two answers side by side or thirteen one below the other. `src/screens/dialog_view` draws it. Compared with the question of "Skip Match" (capture 24910) all 934 parts of the picture but one are
+there within 0.04 pixel and with equal colours; the one is the diary's own snapshot, known from the menu below.
+
+**Its arrangement is in the layout, not in the program (confirmed: rule read, two captures).** The program only names the state. 0x140E47370 plays `text_on` or `text_off`,
+then `dialog_text`, `dialog_btnH` or `dialog_btnV` with `btnH_1` / `btnH_2` or `btnV_n`; 0x140E47B60 divides the text into lines and plays `text_1` to `text_8` or `text_8_more` (names in the table 0x1434C23A0);
+0x140E47870 sets one answer. Every one of those labels runs a method `setHeight` of the layout's own script. Read from the script (its operations are ActionScript's under other
+numbers, found by the order of the list and checked by what the method does), with y counted from the page's top:
+
+- answers side by side: text at 54; 45 for each line and one more, less 3, plus 18: the answers; plus 87 and 54: the height;
+- answers one below the other: title on; text at 87; with a text 45 for each line and one more, less 3 (at least two lines are kept free, one line stands between them): the answers; plus 51 for each less 9, plus 54: the height;
+- no answer: text at 54, at least three lines kept free; 45 for each and one more, less 3, plus 54;
+- the page's top stands at round(-height / 2 - 30) from the middle of the screen.
+
+Two lines and two answers give answers at 204 and a height of 345: captured 541 - 337 = 204. No text and six answers (the competitions' list, capture 38820) give 438: captured top 291 = 540 - 249.
+
+**The plate is lower than the script asks (confirmed by two captures; the explanation is probable).** 337.89 instead of 345, 428.97 instead of 438: both are 285 / 291 of it. 285 is what the script gives for a dialog with a
+text alone, its first state; the plate's border of 3 on each side makes that 291. So the first height is set on the bare rectangle, and every later one as a share of the plate with its border.
+
+**One veil.** With a question open over the open list of a tab, the original draws the dark sheet once, directly below the question, and not a second time below the list.
+
+**Tools.** `ui_screen movie <packages> <layout> --tree` lists a layout as its authors made it: every part with class, settings, labels and the size of its shapes.
+
+**Cross-platform coverage.** PS4 `sub_116F900` (RVA 0x116F900) has the same five states, labels and order as 0x140E47370; read there first because its strings are attached to the code. The layout file is the Windows one.
+
+**Not verified.** How the question comes in and goes out (UI-6), texts of more than eight lines, one answer alone (read, no capture), the information page with the club's emblem (another layout).

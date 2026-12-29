@@ -28,7 +28,7 @@
 0x140e5cb30	UIEmblem_LoadCompetition	probable	no	gives a part the picture of Emblem_CompetitionFileName
 0x140e5d000	UIEmblem_LoadCountry	probable	no	gives a part the picture of Emblem_CountryFileName
 0x140ea2210	ClubColour_IsLight	probable	no	brightness of the club colour over one half
-0x140ea2e90	UIPart_SetClubColour	probable	no	calls setColor of a part with the three bytes of the team's record (+0x444) over 255; assembly read; three channels of a capture
+0x140ea2e90	UIPart_SetClubColour	probable	no	calls setColor of a part with the three bytes of the team's record (+0x444) over 255; assembly read; three channels of a capture equal the first colour in TeamColor.bin
 0x140de2490	Partner_PictureName_1	probable	no	name of a partner's picture; three pictures of a capture
 0x140de2660	Partner_PictureName_2	guess	no	second step of the partner's picture name
 0x140ece9b0	Partner_GetNumbers	guess	no	gives the partners' numbers of a team
@@ -46,3 +46,6 @@
 0x140af1710	LoadIdle_CreateObject	guess	no	creating function by its entry in the screen table
 0x140ac6260	SquadList_CreateObject	guess	no	creating function by its entry in the screen table
 0x140b35d60	PlayerState_CreateObject	guess	no	creating function by its entry in the screen table
+0x140e47370	CmnDialog_PlayStateLabels	probable	no	labels text_on/off, dialog_text/btnH/btnV, btnH_n by the dialog's kind; then title, text and 13 answers (stage UI-3)
+0x140e47b60	CmnDialog_SetText	probable	no	divides the text into lines, plays text_1..text_8 or text_8_more (stage UI-3)
+0x140e47870	CmnDialog_SetAnswer	probable	no	text and state of one answer; in the vertical kind also the label btnV_n (stage UI-3)

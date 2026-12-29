@@ -1154,6 +1154,7 @@ void run_contact_follow(Blocks b) {
     match.phase_frames = 1000;
     if (recorded != 0) take_over(static_cast<size_t>(recorded - 1), n);
     begin_frame(*state);
+    state->frame = static_cast<uint32_t>(match.frame);
     if (own_ball) settle_possession(*state, match, setting);
     else remember_ball(*state, match);
     expect_next_play(*state, match, setting);
@@ -1203,8 +1204,10 @@ void run_contact_follow(Blocks b) {
       for (const int32_t who : both) {
         const size_t i = static_cast<size_t>(who);
         const Vec3& at = state->motion[i].position;
-        around.players[i] = {.may_touch = true, .x = at.x, .z = at.z, .height = traits[i].height / 100.0f, .action = static_cast<uint8_t>(state->actions[i].kind)};
+        around.players[i] = {.may_touch = true, .x = at.x, .z = at.z, .height = traits[i].height / 100.0f, .action = static_cast<uint8_t>(state->actions[i].kind),
+                             .limb = static_cast<int8_t>(limb_at_ball(setting.animation.info, state->motion[i], state->actions[i].touch))};
         around.limbs[i] = limbs_of(state->bodies[i]);
+        around.hips[i] = hips_of(state->bodies[i], traits[i].performer(setting.animation, match.rate));
       }
       finish_ball_frame(*state, stadium, around);
     }
@@ -1223,6 +1226,8 @@ void run_contact_follow(Blocks b) {
       out.put(a.parts.through), out.put(a.parts.takes), out.put(state->ball.now.position), out.put(state->random[i].state);
       const PlayerOrder& given = worked_out[who == both[0] ? 0 : 1];
       out.put(given.move.kind), out.put(given.action), out.put(given.move.target), out.put(given.move.speed), out.put(given.move.style), out.put(state->next_play.place);
+      const BallControl& control = state->control;
+      out.put(control.touch_frame), out.put(control.touch_kind), out.put(control.owner);
     }
   }
 }

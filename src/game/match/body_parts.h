@@ -38,5 +38,6 @@ Vec3 limb_step(const LimbMotion& limbs, int32_t part);
 
 // How the parts are turned that answer the ball by their own direction.
 Limbs limbs_of(const PlayerBody& body);
+Hips hips_of(const PlayerBody& body, const Performer& performer);
 
 }  // namespace pes::match

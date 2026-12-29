@@ -48,10 +48,10 @@ struct StaggerSituation {
   bool other_swapped = false, other_marked = false, other_near_ground = false;  // marks 36, 7 and 2
   int32_t other_touched = 0;           // joint with which he touched
   float other_speed = 0;               // km/h, as his action state keeps it
-  int32_t ball_kind = 0;               // kind of its last kick
-  float ball_way = 0;                  // direction it flies to
-  bool ball_near = false;              // closer than 0.4 m to his body
-  std::array<bool, 2> ball_at_leg{};   // it touches the left, the right leg (order: joints of the table 0x1436F2698)
+  int32_t ball_part = 0;               // part of a body it has met last (BallReport::body_detail)
+  float ball_way = 0;                  // direction it flew to before the last frame
+  bool ball_near = false;              // closer than 0.4 m to his head
+  std::array<bool, 2> ball_at_hips{};  // BallReport::at_hips
   bool last_other_duels = false;       // whoever made him stagger the last time is in a duel now. The original looks at him, not at the present one: it stores the present one later
   int32_t recovery = 40;               // ability 41, as it is now
   float slow_fade = 0.2f;              // slow_fade(…, 0.2) in seconds

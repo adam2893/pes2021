@@ -67,8 +67,16 @@ struct ColliderPose {
 
 inline int32_t leg_of(int32_t part) { return part <= 0 || part > 6 ? 2 : part <= 3 ? 1 : 0; }  // 0x140843C30; 2: not a leg
 float closing_speed(const Collider& own, const Collider& other, float rate);  // km/h
-// Whether the collision counts for him at all. A ball that hits him is another question (0x140843E60).
+// Whether the collision counts for him at all.
 bool notices_collision(const Collider& other, const Collision& met, bool same_team);
+// The ball that has met his body in the last frame.
+struct BallBlow {
+  int32_t part = 0;                    // BallReport::body_detail
+  Vec3 velocity;                       // before it met him, m/s
+  std::array<bool, 2> at_hips{};       // BallReport::at_hips
+  int32_t ball_use = 13;               // his own, as MoveNeighbour
+};
+bool staggers_from_ball(const Collider& own, const BallBlow& ball);
 // 0 nothing, 1 and 2 a stagger, 3 a fall.
 int32_t collision_result(const Collider& own, const Collider& other, const Collision& met, const ColliderPose& pose, const ContactLimits& limits, float rate);
 

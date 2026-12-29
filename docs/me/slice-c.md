@@ -49,6 +49,9 @@ of the scene all ten records of the two trunks agree within 0.1 mm (`ov.py`). **
 | when he has recovered; leaving for a kick or a trap | 0x14072DD90, 0x14072DBD0, 0x14072E450 | `stagger_end` | exact | 15,000 |
 | getting up, going on in prepared steps | 0x1406DE380, 0x1406DEED0, 0x14072C5C0 | `player_step_on`, `player_frame_stagger` | read only; the steps are shared with the kick, which was compared | not compared by itself |
 | an opponent's hand in front of the belly slows the dribble; a runner close behind makes him stumble | 0x1407A5CC0, 0x1407B05F0, 0x1406F4E60 | `player_dribble_run` (`held_back`) | read only | not compared yet |
+| does a ball that hits him throw him off balance; which part it met; does it leave from his hips | 0x140843E60, 0x1408440F0 | `contact_judge` (`staggers_from_ball`), `stagger_start`, `ball_contacts` (`at_hips`) | exact | 600 and 600 |
+| what a touch counts as when the ball only met something | 0x140A17B30, 0x140A18690 | `match_frame` (`kind_of_contact`) | exact | all 3,800 combinations of part, action and limb |
+| who keeps the ball after that | 0x140A19290 (second half), 0x140A6CE10 | `possession` (`loses_by_hit`) | exact | 1,000, more than half of them with such a touch |
 | who runs into somebody is set back (below) | 0x1406E3D80, 0x1406E3CB0 | `body_push` (`set_back`) | exact but for one case (below) | 1,500 |
 | the frame: everybody is judged by the last contact, acts, is pushed | 0x140933AD0, 0x1408C48C0 | `player_contacts` | behavioural (below) | two players followed, below |
 
@@ -56,10 +59,20 @@ of the scene all ten records of the two trunks agree within 0.1 mm (`ov.py`). **
 While the contact lasts his share of the push decides how much, and nothing of it applies to a dribble, a trap or a movement whose touch is still to come. Nobody sees him there: only his next step begins at that place, so he is slower for one frame, and a
 duel that begins in it goes on from the slower step. Before, the port ran 5.1 cm too far in the first frame of such a contact. Not known to the port: a limb that was touched in the frame before without counting as a contact makes the rule apply at a lower speed, too.
 
+**A ball that hits a player (29 December).** A shot of about 55 km/h or more that meets a trunk, a head or a thigh throws the man off his balance in the frame after it; a softer one only bounces off. Three made-up shots were given to the running original and followed
+by the port (`l_sh_a` 90 km/h at a chest, `l_sh_b` 76 km/h at a thigh from the side, `l_sh_c` 47 km/h). In the first and the third everything about the man is equal: frame, clip, side, place, random draws. The ball leaves him about 3 cm per frame differently: the physics engine's own
+bounce. In the second the port's man does **not** stagger, because the ball misses the edge of his hips by 1 mm: his hips are 9 mm too high, for want of the running form (below).
+
+Every such touch is now noted, as in the original: kind 13 for a body that was only in the way, 10 to 12 for a leg that blocks, slides or tackles, 14 for the goal. Frame, kind and owner equal the original's in every frame of the three shots and of one slide (`l_sl_a`) in which the ball was the port's own.
+The owner of the ball is judged by it at the start of the next frame. A leg that was meant to win the ball ends his ownership; a mere body does so too, unless the ball has hardly changed its speed or comes back to him.
+Seen in the running original: in `l_cg_a` a dribbler's ball (32 km/h) meets the shin of the opponent in front of him; the bounce, the touch, the loss and the frame in which the dribbler begins to run without the ball are the same in both. So two players who run at each other head on
+only push each other: the ball is nobody's before the bodies meet. In the next frame the original's dribbler shows a **reaction** (action 20, clip 2820), which is not ported.
+And a tackler whose body meets the ball in his first four frames runs on instead (0x14078CE90 asks who touched it last, not how).
+
 Behavioural or left out:
 
 - How far the joints of a player who is hit are carried off counts as the push itself. In the original the physics adds up to half of it in the frames after the first.
-- Only trunks meet. Arms and legs that touch another body (0x1408C3D10), the ball that hits a player (0x140843E60), referee and goal frame: not ported.
+- Arms and hands that touch another body (0x1408C3D10), the referee and the goal frame: not ported.
 - **Arms.** The original lays a second clip over the arms when an opponent is near (`layer_jostle_*`, chosen by 0x140809070, about 4,500 instructions): he reaches for him, holds him off. The rule that begins, chooses and ends that clip is ported (`arm_reach.h`; 0x14080D210) and equals the original in all 23,308 frames compared of 24,000 made up ones (`arm_check.py`, seeds 1 and 2): clip, side, seconds, end and random draws; after the package of 28 December another 1,940 of 2,000 did. The others are goalkeepers and cases the rule does not cover: a goalkeeper's own clips, gestures a decision asks for and the call after a long ball are not ported. 
   Since 28 December the rule runs in every player's frame and its clip moves the body: the belly by three tenths, chest, neck, head and arms entirely, as the mask `UBody` of the rig file says (`UBodyLArm`, `UBodyRArm` for one arm). In two recorded shoves
   (`du_a`, `an_a`) the arm begins in the same frame with the same clip as in the original. Mean distance from the original's joints, in 596 frames of six recordings in which the player's place is right (416 without and 180 with such a clip):
@@ -75,6 +88,7 @@ Behavioural or left out:
   0x1406F6450, 0x1406F0660 and 0x1406F4E80, which are called from 0x1406F52C0. The tables lie in the program (from 0x1425E3810) and change at 13.5 and 22 km/h. **Confirmed** as the source (writes traced in the emulator; four such layers had angles in one frame).
   For the player followed most (21, clip 2237) it tilts the belly by +4 to -3 and the chest by +2 to -6 degrees, which moves chest and hands by a few centimetres. That a form is the choice of the player's edit data is **probable**: the field was not followed.
   Not ported: 0x1406F52C0 decides by the number of the clip in dozens of cases. It is visible in play (each player's own way of running) and decides close cases of the rules that measure hands.
+  The same function spreads the feet and lowers the hips to match (`HumanModifyLowerIk`, begun by 0x1406F52C0 with values from the player's live figures): up to 9.5 cm at a foot (`l_pr_near`, from frame 29) and 2.8 cm in `l_sh_b`. About 3,000 instructions with the part above.
 - The dodge, tackling and the duel (action 72): see their own parts.
 - **A duel in a player's frame (28 December).** Compared with a recorded shove (`du_a`, two duels of player 21, started from the original's state in the frame before each): the duel begins in the same frame with the same step and ends in the same frame, both times.
   The first has another number of the same leaning clip (3841 for 3843; the draw differs). In the second his first step was 5.1 cm longer than the original's: he is set back by the contact (above; found on 29 December). What the comparison corrected:
@@ -276,9 +290,9 @@ Until now the ball went through every player and only the touches of a movement 
   In a second trap (trap_a) the ball stays within 30 cm in all frames.
 - **Random numbers** are now counted beside the original, too, for each player and frame. They are equal in every frame of trap_a, tk_a, tk_b, sl_c and sl_d. The other differences come from the
   step differences above, or from one action that is not ported (83).
-- **Seen in the practice scenes:** fewer tackles and slides win the ball: 4 of 32 and 3 of 32 (4 and 6 before). A slide's leg now sometimes knocks the ball a few frames before the touch of its movement. The original's
-  leg is solid in those frames, but this has **not** been seen in a running original yet.
-- **Not there:** a player who staggers because the ball hits him; the finer shape for legs that meet legs; the wet ball. Open: the grazes above; leg bones 0.1 percent longer and a chest 1 to 1.8 cm nearer than in the original
+- **Seen in the practice scenes:** in 13 of 32 tackles and 25 of 32 slides the opponent's leg meets the ball (the count of 29 December, since every such touch is noted; before, only the touch that belongs to the movement was counted: 4 and 3 of 32). A slide's leg now sometimes knocks the ball a few frames
+  before that touch. The original's leg is solid in those frames, but this has **not** been seen in a running original yet.
+- **Not there:** the finer shape for legs that meet legs; the wet ball. Open: the grazes above; leg bones 0.1 percent longer and a chest 1 to 1.8 cm nearer than in the original
   (probable cause: proportions of a player's own from his appearance data). The second one causes the one place where a planted foot differs by more than a few millimetres: player 21, frames 13 to 26, up to 17 cm.
 
 **Snapshot.** The order to kick had one byte of padding, so two equal states could give two checksums once a kick had begun. Closed on 29 December, with an assertion on its layout; what the
@@ -460,7 +474,7 @@ roadmap had reckoned with 7,400, a pace of slice B that counted shared code more
 
 | Work | Instructions | Hours at the old pace | Hours without idle waiting | Closes with |
 |---|---|---|---|---|
-| Rest of C2: ball that hits a player, spoiled kick, tackle out of pressing, three more dodges | 8,600 | 3 to 4 | 2 to 3 | checks per rule, ball path of a pass that hits a man |
+| Rest of C2: spoiled kick, tackle out of pressing, three more dodges (the ball that hits a player is done) | 7,400 | 3 to 4 | 2 to 3 | checks per rule, ball path of a pass that hits a man |
 | Save: choice, seven steps, landing | 33,300 | 13 to 14 | 9 to 11 | the original's saves replayed, ball's new speed equal |
 | Goalkeeper's own way of moving | 14,100 | 5 to 6 | 4 to 5 | his recorded steps followed |
 | Before the save, throw, punt, pick up, clear away, feint | 14,000 | 5 to 6 | 4 to 5 | per kind |
@@ -471,7 +485,7 @@ roadmap had reckoned with 7,400, a pace of slice B that counted shared code more
 **The order that matters (critical path):** save, then his way of moving, then his decisions, then joining and the full pass. The first thing to play after the save: shots at a goalkeeper who is told where to go.
 Beside it, in any order: rest of C2, the smaller keeper actions, sorting of the unnoticed planted faults, the steady button.
 
-**Blocks the merge:** the goalkeeper; the ball that hits a player (the record of touches depends on it); the stored rows of the `match_port` test, which have an older layout; the full pass on the unchanged tree.
+**Blocks the merge:** the goalkeeper; the stored rows of the `match_port` test, which have an older layout; the full pass on the unchanged tree.
 
 **Stays tracked and does not block:** differences of 1 to 4 cm in followed scenes, a running-start clip left 12 frames early, a stumble one frame early, chest and head up to 6 cm off while running, the five-second target of slice B (measured again after slice D), unnoticed planted faults
 that do not touch play.

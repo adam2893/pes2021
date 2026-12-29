@@ -66,8 +66,10 @@ void scene(const std::string& data, const std::string& name) {
 }
 
 // An opponent (a placeholder, steered like the player) runs into him. The bodies push each other apart. If he has the ball, one of them loses his balance and is on his
-// feet again at the end; without a ball two runners only push (a rule of the original). Two trunks press equally on both; a leg on a leg or trunk need not (docs/me/slice-c.md). The scene goes on bit for bit after it was put back in the middle of the contact.
+// feet again at the end; without a ball two runners only push (a rule of the original). Head on, the ball he dribbles meets the opponent's shin first and is nobody's before the bodies meet, as in the
+// original (recordings cf_a and cg_a). Two trunks press equally on both; a leg on a leg or trunk need not (docs/me/slice-c.md). The scene goes on bit for bit after it was put back in the middle of the contact.
 void meeting(const std::string& data, float from, bool fast, bool with_ball) {
+  const bool keeps_ball = with_ball && from != 0;
   const Controlled c;
   Practice first(data, c.traits, c.seed), second(data, c.traits, c.seed);
   const auto place = [&](Practice& p) {
@@ -79,7 +81,7 @@ void meeting(const std::string& data, float from, bool fast, bool with_ball) {
   };
   place(first), place(second);
   auto snapshot = std::make_unique<MatchState>();
-  int touching = 0, equal = 0, off_feet = 0, uneven = 0;
+  int touching = 0, equal = 0, off_feet = 0, uneven = 0, lost = -1;
   bool one_falls = false;
   const auto trunks = [](const ContactMemory& c) { return c.pushed != 0 && c.part == 7 && c.other_part == 7; };
   constexpr int kFrames = 400, kRunUntil = 120;
@@ -100,6 +102,7 @@ void meeting(const std::string& data, float from, bool fast, bool with_ball) {
     first.frame(mine, nullptr, his), second.frame(mine, nullptr, his);
     equal += checksum(first.state()) == checksum(second.state());
     const auto &a = s.contacts[Practice::kPlayer], &b = s.contacts[Practice::kOpponent];
+    if (lost < 0 && with_ball && s.control.owner != Practice::kPlayer) lost = touching;
     touching += a.pushed, uneven += trunks(a) && trunks(b) && std::fabs(a.depth - b.depth) > 1e-5f;
     const auto down = [&](int player) { const int32_t kind = s.actions[static_cast<size_t>(player)].kind; return one_falls |= kind == 17, kind == 16 || kind == 17; };
     const bool he = down(Practice::kPlayer), other = down(Practice::kOpponent);
@@ -107,10 +110,10 @@ void meeting(const std::string& data, float from, bool fast, bool with_ball) {
     if (frame == kFrames - 1) CHECK(!he && !other);
   }
   std::printf("meeting from %.0f degrees, %s, %s: %d frames equal, bodies touch in %d, somebody is off his feet in %d%s\n", from, fast ? "sprinting" : "running", with_ball ? "with the ball" : "no ball", equal, touching, off_feet, one_falls ? ", one falls" : "");
-  CHECK(equal == kFrames && touching > 3 && uneven == 0 && (off_feet > 20) == with_ball);
+  CHECK(equal == kFrames && touching > 3 && uneven == 0 && (off_feet > 20) == keeps_ball && (!with_ball || keeps_ball || lost >= 0));
 }
 
-// A ball that nobody has lies where he runs: his legs knock it away before he can play it, and it is not a touch of his.
+// A ball that nobody has lies where he runs: his legs knock it away before he can play it. That counts as his touch, of the kind of a mere body in the way (13), but does not make it his.
 void ball_in_the_way(const std::string& data) {
   const Controlled c;
   Practice p(data, c.traits, c.seed);
@@ -118,7 +121,29 @@ void ball_in_the_way(const std::string& data) {
   int frames = 0;
   while (length(p.state().ball.now.velocity) < 0.5f && ++frames < 60) p.frame(Pad{0, {Stick{0, 1.0f}, Stick{}}});
   std::printf("ball in his way: moves after %d frames at %.1f m/s\n", frames, length(p.state().ball.now.velocity));
-  CHECK(frames > 5 && frames < 60 && p.state().ball.now.velocity.z > 0 && p.state().control.touch_player == kNoPlayer);
+  CHECK(frames > 5 && frames < 60 && p.state().ball.now.velocity.z > 0 && p.state().control.touch_player == Practice::kPlayer && p.state().control.touch_kind == 13 && p.state().control.owner == kNoPlayer);
+}
+
+// A shot at the chest of a player who stands there: from 55 km/h on it throws him off his balance in the frame after it has met him, a softer one does not. Both bounce off him.
+void hit_by_the_ball(Practice& p, const MatchState& fresh, float kmh) {
+  p.restore(fresh);
+  p.place_player({}, 0), p.place_ball({0, 1.15f, 3}, false);
+  const auto shot = std::make_unique<MatchState>(p.state());
+  shot->ball.now.velocity = {0, 0.5f, -kmh / 3.6f}, shot->ball.new_path = true;
+  rebuild_path(shot->ball, shot->ball_path.next, p.ground().stadium.ball, p.ground().stadium.world, {});
+  p.restore(*shot);
+  int met = 0, staggers = 0;
+  for (int frame = 1; frame <= 30; ++frame) {
+    p.frame({});
+    const MatchState& s = p.state();
+    if (met == 0 && s.ball.touched_body && s.ball.body_player == Practice::kPlayer) {
+      met = frame;
+      CHECK(s.ball.now.velocity.z > 0);
+    }
+    if (staggers == 0 && s.actions[Practice::kPlayer].kind == 16) staggers = frame;
+  }
+  std::printf("ball of %.0f km/h at his chest: meets him in frame %d, he staggers %s\n", kmh, met, staggers == 0 ? "not" : staggers == met + 1 ? "in the next" : "at another time");
+  CHECK(met > 0 && staggers == (kmh > 55.0f ? met + 1 : 0));
 }
 
 // The shoot button while he takes a ball: the trap lets go of him for the kick, which strikes the ball. Before the ball is there it may take until then.
@@ -181,7 +206,7 @@ void pressing(const std::string& data, float from, bool sprints, bool dribbles) 
 }
 
 // The opponent runs up to the player, who has the ball, and presses twice `apart` metres before him, or once for a slide. The movement either brings his foot to the ball, which then leaves the
-// player, or he misses it, or runs into a player who comes towards him and falls; afterwards he goes on. The player may get out of his way. Put back in the middle of the tackle the scene goes on
+// player, or he misses it, or runs into a player who comes towards him and falls; afterwards he goes on. If his body meets the ball before he begins or in his first four frames he runs on (0x14078CE90). The player may get out of his way. Put back in the middle of the tackle the scene goes on
 // bit for bit.
 int dodges = 0;   // begun in all of them
 bool tackle(Practice& first, Practice& second, const MatchState& fresh, float from, float apart, bool dribbles, bool slides) {
@@ -196,6 +221,7 @@ bool tackle(Practice& first, Practice& second, const MatchState& fresh, float fr
   }
   auto snapshot = std::make_unique<MatchState>();
   int equal = 0, tackling = 0, won = 0, pressed = 0, after = 0, fell = 0, dodging = 0;
+  bool brushed = false;
   constexpr int kFrames = 360;
   for (int frame = 0; frame < kFrames; ++frame) {
     const MatchState& s = first.state();
@@ -214,21 +240,23 @@ bool tackle(Practice& first, Practice& second, const MatchState& fresh, float fr
       second.restore(*snapshot);
     }
     const bool down = kind == 16 || kind == 17;
+    brushed |= tackling < 5 && s.control.touch_player == Practice::kOpponent && s.control.touch_kind == 13;
     after += tackling > 0 && !in_it && !down, fell += down;
     const PlayerAction& own = s.actions[Practice::kPlayer];
     dodging += own.kind == kDodge, dodges += own.kind == kDodge && own.frames == 1;
     if (own.kind == kDodge && own.frames > 60) dodging = kFrames;   // he does not get out of it
     first.frame(mine, nullptr, his), second.frame(mine, nullptr, his);
     equal += checksum(first.state()) == checksum(second.state());
+    if (won != 0 && frame == won + 1) CHECK(first.state().control.owner != Practice::kPlayer);   // judged in the frame after a leg has met the ball
     if (first.state().control.touch_kind == (slides ? 11 : 12) && won == 0) {
       won = frame;
-      CHECK(first.state().control.owner != Practice::kPlayer && first.state().control.touch_player == Practice::kOpponent && length(first.state().ball.now.velocity) > 0.05f);
+      CHECK(first.state().control.touch_player == Practice::kOpponent && length(first.state().ball.now.velocity) > 0.05f);
     }
   }
   std::printf("%s from %.0f degrees, %.1f m, %s: %d frames equal, %d in the tackle, ball %s, then %d frames on his way, %d off his feet, the other one %d in a dodge\n", slides ? "slide" : "tackle", from, apart, dribbles ? "dribbled at" : "standing", equal, tackling,
               won != 0 ? "won" : "missed", after, fell, dodging);
   CHECK(dodging < kFrames);
-  CHECK(equal == kFrames && (tackling > 15 || fell > 0) && after + fell > 20);
+  CHECK(equal == kFrames && (tackling > 15 || fell > 0 || brushed) && (after + fell > 20 || (brushed && tackling == 0)));
   return won != 0;
 }
 // The player kicks from the feet towards the goal, 22 m away; the opponent, whom nobody steers, stands `apart` metres away, `from` degrees off that way. Returns the frames after the start of the kick at which he
@@ -273,13 +301,14 @@ int main() {
   if (data == nullptr) return std::puts("skipped: PES_DATA is not set"), 77;
   for (const char* name : {"control", "dribble", "trap", "shoot", "skill"}) scene(data, name);
   for (const bool with_ball : {false, true}) meeting(data, 0, false, with_ball), meeting(data, 0, true, with_ball);
-  meeting(data, 90, true, false);
+  meeting(data, 90, true, false), meeting(data, 90, true, true);
   ball_in_the_way(data);
   shot_out_of_a_trap(data, 0), shot_out_of_a_trap(data, 24);
   pressing(data, 0, false, true), pressing(data, 90, true, true), pressing(data, 180, false, true), pressing(data, 90, false, false);
   const Controlled c;   // loading the game's data takes longer than the scenes
   Practice first(data, c.traits, c.seed), second(data, c.traits, c.seed);
   const auto fresh = std::make_unique<MatchState>(first.state());
+  hit_by_the_ball(first, *fresh, 90), hit_by_the_ball(first, *fresh, 50);
   for (const bool slides : {false, true}) {
     int won = 0, tackles = 0;
     for (const float from : {0.0f, 45.0f, 90.0f, 180.0f})

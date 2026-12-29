@@ -2,7 +2,7 @@
 // Source: PES2021.exe 1.01.00, 0x140933AD0 with 0x140844CB0 (asked before the players act), 0x1406F9B70 (balance), 0x1408C48C0 (the push after they have moved).
 // A frame: everybody is judged by the contact that the last frame left and acts; then the bodies that overlap in their new poses push each other.
 // fidelity: the rules as their headers say. Behavioural here: how far the joints are carried off counts as the push itself (the original's physics adds up to
-// half of it in the frames after the first). Not ported: a ball that hits a player (0x140843E60); referee, goal frame and boards.
+// half of it in the frames after the first). Not ported: referee, goal frame and boards.
 // Legs: the original gives players near an opponent a finer body with shins and feet; it holds the pose of the frame before and meets the other's
 // finer body in the same pose, but his trunk in the new one. On its poses all 11 contacts that were compared agree within 3 mm (docs/me/slice-c.md).
 // shortcut: here everybody near enough has that body, the original gives it to three players at a time and lets the others' shins (1 cm thicker) meet;

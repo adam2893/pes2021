@@ -149,8 +149,10 @@ bool TackleFrame::leaves_now() const {
   if (cancels.empty() || s_.match.phase == 2 || s_.match.ball_dead) return false;
   int32_t from = clip == 3950 ? frames_of(40, s_.match.rate) : frame_of(cancels[0].frame);
   if (!charges(clip) && !holds(clip)) {
-    // shortcut: the original looks at the last three touches of the ball only, whoever made them.
-    const bool won = tackle_.touched != 0 && s_.match.frame - tackle_.touched <= frames_of(60, s_.match.rate);
+    const auto& touches = state_.history.touches;
+    const bool won = std::any_of(touches.begin(), touches.begin() + 3, [&](const BallHistory::Touch& t) {
+      return t.player == s_.player && (t.kind == kTackled || t.kind == kTackled + 1) && s_.match.frame - t.frame <= frames_of(60, s_.match.rate);   // 13: his body was in its way
+    });
     const int32_t second = cancels.size() > 1 ? frame_of(cancels[1].frame) : over;
     if (cancels.size() > 1 && from < touch()) from = second;
     if (long_step(clip) || (!recovers_fast(clip) && !won)) from = second;

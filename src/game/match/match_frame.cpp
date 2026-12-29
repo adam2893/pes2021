@@ -1,5 +1,9 @@
 #include "match/match_frame.h"
 
+#include "match/block_choice.h"
+#include "match/player_frame_slide.h"
+#include "match/player_frame_tackle.h"
+
 namespace pes::match {
 
 void begin_frame(MatchState& state) {
@@ -9,6 +13,39 @@ void begin_frame(MatchState& state) {
   state.kicks.fill({});
   state.ball.resting = state.held_ball.held;  // as the last frame left it (0x1408724A0), before the players say more
 }
+
+int32_t kind_of_contact(int32_t part, int32_t action, int32_t limb) {
+  constexpr int32_t kBlocked = 10, kSlid = 11, kTackled = 12, kHit = 13;
+  if (part < 1 || part > 6) return kHit;
+  if (slides(action)) return kSlid;
+  const bool with_it = limb >= 1 && limb <= 6 && (limb <= 3) == (part <= 3);
+  return with_it && action == kTackles ? kTackled : with_it && action == kBlock ? kBlocked : kHit;
+}
+
+namespace {
+// Who or what the ball has met in this frame touched it last. 0x140A17B30
+// Level speed, km/h, of a velocity as the record of a touch keeps it: in sixteenths of a metre per second. 0x140A6CC80, 0x140A6CBD0
+float recorded_speed(const Vec3& velocity) {
+  const auto kept = [](float v) { return static_cast<float>(static_cast<int32_t>(std::clamp(v * 16.0f, -32768.0f, 32767.0f))) * 0.0625f; };
+  return std::sqrt(square(kept(velocity.x)) + square(kept(velocity.z))) * 3.6f;
+}
+
+void note_contact(MatchState& state, const AroundBall& around) {
+  constexpr int32_t kSlid = 11, kObstacle = 14;
+  const BallReport& ball = state.ball_report.next;
+  if (ball.cause != FlightCause::Contact || !ball.collided) return;
+  BallControl& control = state.control;
+  const int32_t now = static_cast<int32_t>(state.frame) + 1;
+  int32_t kind = kObstacle;
+  if (on_pitch(ball.body_player)) {
+    const PlayerAtBall& him = around.players[static_cast<size_t>(ball.body_player)];
+    kind = kind_of_contact(ball.body_detail, him.action, him.limb);
+    if (control.touch_player == ball.body_player && control.touch_kind == kind && (kind == kSlid || now - control.touch_frame < 3)) return;   // still the same touch
+  }
+  control.touch_player = ball.body_player, control.touch_frame = now, control.touch_kind = kind;
+  control.touch_change = std::fabs(recorded_speed(state.ball_path.next.velocity) - recorded_speed(ball.last_velocity));
+}
+}  // namespace
 
 void finish_ball_frame(MatchState& state, const Stadium& stadium, const AroundBall& around) {
   Ball& ball = state.ball;
@@ -39,7 +76,9 @@ void finish_ball_frame(MatchState& state, const Stadium& stadium, const AroundBa
     BallFrameSetting rest{.touch = touch, .pitch = stadium.pitch, .situation = around.situation, .surface = stadium.surface, .in_scene = around.in_scene};
     if (state.held_ball.held) rest.in_hands = state.held_ball.place;
     control_ball(ball, state.ball_path.next, state.ball_report.next, rest);
-    // The original does this while it draws the ball (0x14086D570), and the next frame goes on from there.
+    // The original does the next while it draws the ball (0x14086D570), and the next frame goes on from there.
+    if (on_pitch(ball.body_player)) state.ball_report.next.at_hips = at_hips(contacts, ball.body_player, around.hips[static_cast<size_t>(ball.body_player)]);
+    note_contact(state, around);
     if (around.play_step != kBallAtNewPlace && !around.ball_hidden) ball.now.rotation = normalised(ball.now.rotation);
   }
 }

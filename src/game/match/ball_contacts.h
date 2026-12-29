@@ -43,6 +43,15 @@ struct Limbs {
   Quaternion part3, part6, part7, part8;
 };
 
+// Where the middle of a player's pelvis is and how it is turned.
+struct Hips {
+  Vec3 at;
+  Quaternion turned;
+  float size = 1;      // of his body
+};
+// Whether the ball touches his trunk or thighs right beside one of two points at his hips (0x1406E4290).
+std::array<bool, 2> at_hips(std::span<const Contact> contacts, int32_t player, const Hips& hips);
+
 struct ContactSetting {
   const BallPath& path;  // as it is after this frame's kicks
   const BallWorld& world;

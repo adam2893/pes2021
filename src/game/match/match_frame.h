@@ -26,6 +26,7 @@ struct AroundBall {
   PitchSituation situation;
   std::array<PlayerAtBall, kPlayers> players;
   std::array<Limbs, kPlayers> limbs;
+  std::array<Hips, kPlayers> hips;
   std::span<const BodyPart> rods;     // of the players near the ball (rods_at_ball), the newest last
   std::span<const Contact> bodies;    // contacts found elsewhere, with players and corner flags, the newest first
   int holder = kNoPlayer;             // the first player whose action holds the ball
@@ -49,5 +50,9 @@ void begin_frame(MatchState& state);
 
 // The second half: the ball moves on, meets obstacles, bodies and feet, and its new path is ready.
 void finish_ball_frame(MatchState& state, const Stadium& stadium, const AroundBall& around);
+
+// What the match calls the touch when the ball has met a part of a player's body: he slid, tackled or blocked with the leg it met, or was only in its way. In the numbers of
+// MoveMatch::touch_kind; `limb` is the one his movement plays the ball with (limb_at_ball). 0x140A18690
+int32_t kind_of_contact(int32_t part, int32_t action, int32_t limb);
 
 }  // namespace pes::match

@@ -1136,7 +1136,7 @@ void run_stagger(Blocks b) {
     for (Vec3* v : {&s.from, &s.shift, &s.last_step, &s.earlier_step, &s.other_step, &s.other_head, &s.centre, &s.other_centre, &s.foot_3, &s.foot_6, &s.head}) *v = in.next<Vec3>();
     s.size = in.next<float>(), s.gait = in.next<int32_t>(), s.frames_moving = in.next<int32_t>(), s.clip_touch = in.next<int32_t>();
     s.other_swapped = flag(), s.other_marked = flag(), s.other_near_ground = flag(), s.other_touched = in.next<int32_t>(), s.other_speed = in.next<float>();
-    s.ball_kind = in.next<int32_t>(), s.ball_way = in.next<float>(), s.ball_near = flag(), s.ball_at_leg = {flag(), flag()}, s.last_other_duels = flag(), s.recovery = in.next<int32_t>();
+    s.ball_part = in.next<int32_t>(), s.ball_way = in.next<float>(), s.ball_near = flag(), s.ball_at_hips = {flag(), flag()}, s.last_other_duels = flag(), s.recovery = in.next<int32_t>();
     s.slow_fade = in.next<float>(), s.low = flag(), s.marked_60 = flag(), s.blocks_with_14 = flag(), s.match_frame = in.next<int32_t>(), s.rate = in.next<float>();
     MatchRandom random{in.next<uint32_t>()};
     StaggerStart start = begin_stagger(s, animation(), random);
@@ -1177,6 +1177,38 @@ void run_recovery(Blocks b) {
     const int32_t step = in.next<int32_t>(), action = in.next<int32_t>();
     int32_t gives_way = gives_way_to({r.falls, step == 2, r.clip, r.frame}, action, animation().info, rate);
     out(at, leaves), out(at + 4, gives_way);
+  }
+}
+void run_ball_blow(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += 4) {
+    Collider own{.action = in.next<int32_t>(), .frame = in.next<int32_t>(), .jumps_from = in.next<int32_t>(), .lands = in.next<int32_t>()};
+    own.keeper = in.next<int32_t>() != 0, own.facing = in.next<float>();
+    BallBlow ball{.velocity = in.next<Vec3>()};
+    ball.part = in.next<int32_t>(), ball.at_hips[0] = in.next<int32_t>() != 0, ball.at_hips[1] = in.next<int32_t>() != 0, ball.ball_use = in.next<int32_t>();
+    int32_t result = staggers_from_ball(own, ball);
+    Memory(b[1], true)(at, result);
+  }
+}
+void run_at_hips(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += 8) {
+    const Hips hips{in.next<Vec3>(), in.next<Quaternion>(), in.next<float>()};
+    std::array<Contact, 6> contacts;
+    for (Contact& c : contacts) c.player = 5, c.part = static_cast<uint8_t>(in.next<int32_t>()), c.place = in.next<Vec3>();
+    const std::array<bool, 2> touched = at_hips(contacts, 5, hips);
+    for (size_t side = 0; side < 2; ++side) {
+      int32_t result = touched[side];
+      Memory(b[1], true)(at + 4 * side, result);
+    }
+  }
+}
+void run_contact_kind(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += 4) {
+    const int32_t part = in.next<int32_t>(), action = in.next<int32_t>();
+    int32_t kind = kind_of_contact(part, action, in.next<int32_t>());
+    Memory(b[1], true)(at, kind);
   }
 }
 void run_balance(Blocks b) {
@@ -1541,7 +1573,14 @@ void run_possession(Blocks b) {
   for (size_t at = 0; at < b[1].size; at += 4) {
     BallOwner o{.action = in.next<int32_t>(), .frame = in.next<int32_t>(), .touch = in.next<int32_t>(), .lets_go = in.next<int32_t>() != 0, .gait = in.next<int32_t>(), .facing = in.next<float>(), .way = in.next<float>()};
     for (Vec3* v : {&o.place, &o.step, &o.ball, &o.ball_next}) *v = in.next<Vec3>();
-    o.touched_last = in.next<int32_t>() != 0, o.by_tackle = in.next<int32_t>() != 0;
+    o.touched_last = in.next<int32_t>() != 0;
+    BallHit hit;
+    const bool met = in.next<int32_t>() != 0;
+    for (bool* v : {&hit.mere, &hit.by_owner, &hit.by_mate, &hit.owner_before}) *v = in.next<int32_t>() != 0;
+    hit.since = in.next<int32_t>(), hit.change = in.next<float>();
+    for (Vec3* v : {&hit.way, &hit.ball_soon, &hit.place}) *v = in.next<Vec3>();
+    hit.facing = in.next<float>();
+    if (met) o.hit = &hit;
     std::array<BallRival, 2> rivals;
     for (size_t i = 0; i < rivals.size(); ++i) {
       const bool there = in.next<int32_t>() != 0;
@@ -1795,6 +1834,9 @@ const std::map<std::string, Entry> kFunctions{
     {"duel_away", {2, run_duel_away}},
     {"reach", {2, run_reach}},
     {"balance", {2, run_balance}},
+    {"ball_blow", {2, run_ball_blow}},
+    {"at_hips", {2, run_at_hips}},
+    {"contact_kind", {2, run_contact_kind}},
     {"stagger", {2, run_stagger}},
     {"recovery", {2, run_recovery}},
     {"upset", {2, run_upset}},

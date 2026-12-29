@@ -7,7 +7,8 @@ usage: contact_follow.py record <exe> <image>[+<state>] <ucrtbase.img> <player> 
        contact_follow.py compare <match_port library> <recording.gz> [from=<frame>] [frames=<n>] [lines=<every n-th>] [ball=own] [press=own|fast] [recorded=1|2] [more]
 A case is as in request_trace.py: <type, hex>:<degrees>:<strength>*<frames>,... for the player the first controller steers, or none:0:0*<frames>. With a case
 of his own the other player gets a second controller. press:<degrees>:<strength> holds the button to press, press_fast the one to sprint with it; 50 to 58 are the kicks of match_frames.kick; <degrees> can be a player instead: at<number>, towards where he is. The part slide:0:0*1 starts a slide with
-the game's own setter of actions and the aim its own rule gives: the rule whether he may begin (0x140788070) lies in relocated code that is not run here.
+the game's own setter of actions and the aim its own rule gives, and ball:<x>:<y>:<z>:<speed x>:<y>:<z>*1 puts the ball somewhere with a speed (m, m/s): a made-up shot. watch:0:0*<frames> as the only case steers nobody.
+About the slide: the rule whether he may begin (0x140788070) lies in relocated code that is not run here.
 Reads $PES_PRIVATE/gameplay/constant for the tuning values and $PES_DATA for the animation data.
 """
 from __future__ import annotations
@@ -34,7 +35,7 @@ RECORD = sum(MATCH.values()) + 2 * sum(HIS.values())
 PLAYER = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_player.raw'), 'rb').read()
 LIMITS, TACKLE, SLIDE, BLOCK = PLAYER[77104:77184], PLAYER[81120:81296], PLAYER[81088:81120], PLAYER[76864:76944]   # contact.o, tackle.o, sliding.o, block.o
 DUEL = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_team.raw'), 'rb').read()[2384:2608]   # pairAnime.o
-OUT = struct.Struct('<3f6i35f2i2I3fI2i3f2i3f')   # as match_port's contact_follow writes it, for each of the two
+OUT = struct.Struct('<3f6i35f2i2I3fI2i3f2i3f3i')   # as match_port's contact_follow writes it, for each of the two
 
 
 def slide_begins(m, player: int, action: int) -> bytes:
@@ -75,7 +76,7 @@ def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cas
         first = m.pointer(m.pointer(REGISTRY) + 384)
         if len(cases) > 1 and m.read(first + ENTRY, 1)[0]:     # a second user, made like the first, for the other team
             m.write(first + ENTRY, b'\0\1\1' + m.read(first + 3, 13) + b'\1' + m.read(first + 17, 15) + struct.pack('<I', both[1]) + m.read(first + 36, ENTRY - 36))
-        for at, p in zip((first, first + ENTRY)[:len(cases)], both):
+        for at, p in zip((first, first + ENTRY)[:len(cases) if cases[0][:5] != 'watch' else 0], both):
             if m.read(at + 32, 4) != struct.pack('<I', p): m.write(at + 32, struct.pack('<I', p))
         if known.get('done', True): return
         known['done'] = True
@@ -99,6 +100,12 @@ def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cas
     m.on(0x140789A70, slides_to)
     m.on(0x1404294C0, begins)
     m.on(0x140871DA0, lambda e: known.update(ball=m.reg('rcx')))
+    shot: list[bytes] = []
+    def shoots(e) -> None:   # where the touches of a frame are worked out, before the ball's new way is
+        if not shot: return
+        ball = m.pointer(m.reg('rcx') + 32)
+        m.write(ball + 100, shot.pop()), m.write(ball + 660, bytes([m.read(ball + 660, 1)[0] | 1]))
+    m.on(0x140425010, shoots)
     m.mu.ctl_flush_tb()
     m.frame()   # to learn where the ball is
     for p, a in zip(both, actions): known[p] = m.call(0x1406D9010, a + 3136, 4).rax
@@ -106,6 +113,7 @@ def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cas
     with gzip.open(output, 'wb', 4) as out:
         for now in zip(*([part.split('*')[0] for part in case.split(',') for _ in range(int(part.split('*')[1]))] for case in cases)):
             for user, one in enumerate(now):
+                if one[:5] == 'ball:': shot.append(struct.pack('<6f', *map(float, one.split(':')[1:]))); continue
                 kind, degrees, strength = one.split(':')
                 if degrees[:2] == 'at':
                     here, there = (struct.unpack('<3f', m.read(m.pointer(m.pointer(PLAYERS + 8 * p) + 2008) + 8, 12)) for p in (both[user], int(degrees[2:])))
@@ -114,7 +122,7 @@ def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cas
                 if kind in ('press', 'press_fast'): m.messages[user] = struct.pack('<4BI8x', 4, 0, 0, 0, round(float(degrees)) % 360 | int(strength) << 9 | (kind == 'press_fast') << 16); continue
                 if kind in NAMED: m.messages[user] = kick(int(kind), both[user], round(float(degrees)) % 360, 0)   # he answers only when it names him
                 elif kind[:1] == '5': m.messages[user] = kick(int(kind, 16), both[user], round(float(degrees)) % 360, int(strength) / 127)
-                elif kind != 'none': m.messages[user] = struct.pack('<4BI8x', int(kind, 16), 0, 0, 0, round(float(degrees)) % 360 | int(strength) << 9)
+                elif kind not in ('none', 'watch'): m.messages[user] = struct.pack('<4BI8x', int(kind, 16), 0, 0, 0, round(float(degrees)) % 360 | int(strength) << 9)
             known['done'] = False
             requests.clear()
             if (end := m.frame()) != 'returned': sys.exit('the original stopped: ' + end)
@@ -171,8 +179,8 @@ def compare(library: str, path: str, *options: str) -> None:
     draws = {p: [(number(run[0][who]['object'], GENERATOR, 'I'),) * 2] for p, who in zip(both, (1, 2))}   # his random numbers, the original's and the port's
     for n, f in enumerate(run[1:]):
         for k, who in enumerate((1, 2)):
-            x, z, facing, action, step, clip, mirrored, pushed, other, depth, sx, sz, cx, cy, cz, seconds, speed, *hands, arm, arm_clip, through, takes, bx, by, bz, drawn = (row := OUT.unpack_from(memory[4], (2 * n + k) * OUT.size))[:-10]
-            asked = row[-10:]            # what he was to do and where the ball is played next
+            x, z, facing, action, step, clip, mirrored, pushed, other, depth, sx, sz, cx, cy, cz, seconds, speed, *hands, arm, arm_clip, through, takes, bx, by, bz, drawn = (row := OUT.unpack_from(memory[4], (2 * n + k) * OUT.size))[:-13]
+            asked = row[-13:-3]          # what he was to do and where the ball is played next
             his, record = f[who]['object'], f[who]['contact']
             stands[both[k]].append((stands_to_ball(his), [through, takes]))
             draws[both[k]].append((number(his, GENERATOR, 'I'), drawn))
@@ -181,6 +189,7 @@ def compare(library: str, path: str, *options: str) -> None:
             theirs = (his[2761], number(his, 9308, 'b'), number(his, 2784, 'h'), his[9330])
             if choice.get('press') and asked[0] == PRESS and number(sent := run[n][who]['request'], 0, 'i') == PRESS:
                 orders.append([both[k], n, *((number(sent, 32, 'f') - asked[2], number(sent, 40, 'f') - asked[4]), (number(sent, 4, 'i'), number(sent, 92, 'i'), number(sent, 88, 'i')), (asked[1], *asked[5:7]))])
+            if own and k == 0 and row[-3:] != struct.unpack_from('<3i', f[0]['facts'], 4): print(f'{n:4d} last touch (frame, kind) and owner: original', *struct.unpack_from('<3i', f[0]['facts'], 4), 'port', *row[-3:])
             if own and k == 0:
                 balls = [struct.unpack_from('<3f', g[0]['ball'], 100) for g in (f, run[n])]
                 print(f'{n:4d} ball off {100 * math.dist((bx, by, bz), balls[0]):6.1f} cm, original {balls[0][0]:.2f} {balls[0][1]:.2f} {balls[0][2]:.2f} at {54 * math.dist(*balls):.1f} m/s, port {bx:.2f} {by:.2f} {bz:.2f}')

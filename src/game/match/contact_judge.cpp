@@ -252,4 +252,26 @@ int32_t collision_result(const Collider& own, const Collider& other, const Colli
   return std::clamp(result, 0, 3);
 }
 
+// 0x140843E60.
+bool staggers_from_ball(const Collider& own, const BallBlow& ball) {
+  constexpr int32_t kBelly = 7, kHead = 10;
+  const float way = apart(own.facing, math::direction_degrees(ball.velocity));  // 180: it comes from ahead
+  if ((ball.part == 1 || ball.part == 4) && !(ball.at_hips[0] && way > 112.5f) && !(ball.at_hips[1] && way > 67.5f)) return false;  // a thigh
+  float least = 55.0f;  // km/h
+  if (ball.part == 12 || ball.part == 16) {  // an upper arm
+    least = 75.0f;
+    if (way < 45.0f || way > 135.0f) return false;
+  }
+  if (own.keeper || own.action == kBlocks) return false;
+  if (own.action == kTrap) {
+    least = 65.0f;
+    if (ball.part != 0 && ball.part != kBelly && ball.part != kHead) return false;
+  }
+  if (ball.part == kBelly && way < 45.0f) least = std::max(70.0f, least);
+  const float speed = least * 0.2777778f;
+  if (speed * speed > (ball.velocity.y * ball.velocity.y + ball.velocity.x * ball.velocity.x) + ball.velocity.z * ball.velocity.z) return false;
+  const bool in_his_jump = own.jumps_from > 0 && own.lands > 0 && own.jumps_from <= own.frame && own.frame <= own.lands;
+  return !(kicks(own.action) && ball.ball_use == 0 && in_his_jump);  // he heads it
+}
+
 }  // namespace pes::match

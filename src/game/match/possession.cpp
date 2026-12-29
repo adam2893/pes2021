@@ -35,6 +35,21 @@ bool loses_off_balance(const BallOwner& o, float rate) {
   return apart(math::direction_degrees(step), to_ball) > 78.75f || far > his + 1.5f || far > 6.0f;
 }
 
+// The ball has met something. He keeps it if it was a mere touch and it has hardly changed its way, or if whoever it met cannot use it.
+bool loses_by_hit(const BallOwner& o, const BallHit& hit, float rate) {
+  if (runs_with_ball(o.action) && o.touch > o.frame && hit.since > o.touch) return false;   // he still reaches it with this step
+  const float to_ball = direction(o.place, o.ball), speed = std::sqrt(square(hit.way.x) + square(hit.way.z)) * 3.6f;
+  if (!hit.mere || apart(to_ball, o.facing) >= 130.0f) return true;
+  if (hit.by_owner && hit.owner_before) return speed >= 25.0f;
+  if (is_open_play_kick(o.action)) return true;
+  if (hit.by_mate && hit.owner_before) return speed >= 17.0f && hit.change >= 7.0f;
+  if (speed >= 15.0f && hit.change >= 5.0f) return true;
+  const float way = math::direction_degrees(hit.way), from_front = apart(way, o.facing), from_step = apart(way, math::direction_degrees(expected_step(o.step, o.facing, o.gait, rate)));
+  const bool to_owner = level(hit.place, hit.ball_soon) + 0.5f > level(o.place, hit.ball_soon) && (from_front < 45.0f || from_step < 45.0f);
+  const bool behind_him = apart(to_ball, o.facing) < 90.0f && apart(to_ball, hit.facing) > 90.0f && (from_front < 90.0f || from_step < 45.0f) && apart(way, hit.facing) > 90.0f;
+  return !(to_owner || behind_him) || o.ball.y >= 1.0f;
+}
+
 }  // namespace
 
 bool loses_ball(const BallOwner& o, float rate) {
@@ -45,12 +60,13 @@ bool loses_ball(const BallOwner& o, float rate) {
   if (kicks && o.lets_go) return true;
   if (o.beside && far <= 1.5f && is_in_front(*o.beside, o)) return true;
   if (kicks && o.touch != 0 && static_cast<int32_t>(rate * 0.1f) + o.touch < o.frame) return true;
+  if (o.hit && (o.hit->mere || !o.hit->by_owner)) return loses_by_hit(o, *o.hit, rate) || far > kFarthest;
   if (runs_with_ball(o.action)) {
     const float behind = apart(direction(o.place, o.ball), o.facing);
     if (behind > (o.action == kDribblesSteadily ? 120.0f : 90.0f)) {
       if (o.way == o.facing && far > 1.5f) return true;
       const float share = behind <= 90.0f ? 0.0f : behind >= 168.75f ? 1.0f : (behind - 90.0f) / 78.75f;
-      if (far > (o.by_tackle ? 1.0f : 4.0f - share * 3.0f)) return true;
+      if (far > (o.hit ? 1.0f : 4.0f - share * 3.0f)) return true;
     }
   }
   return far > kFarthest;
@@ -78,7 +94,7 @@ void remember_ball(MatchState& state, const MoveMatch& match) {
   const BallControl& control = state.control;
   auto& [touches, runs, side] = state.history;
   side = side_with_ball(state, match);
-  const bool touched = on_pitch(control.touch_player) && (touches[0].player != control.touch_player || touches[0].frame != control.touch_frame);
+  const bool touched = (on_pitch(control.touch_player) || control.touch_kind != 0) && (touches[0].player != control.touch_player || touches[0].frame != control.touch_frame);
   if (touched) {
     std::copy_backward(touches.begin(), touches.end() - 1, touches.end());
     touches[0] = {control.touch_player, control.touch_frame, control.touch_kind};
@@ -95,14 +111,15 @@ void remember_ball(MatchState& state, const MoveMatch& match) {
 namespace {
 void take_from_owner(MatchState& state, const MoveMatch& match, const PlayerSetting& setting) {
   BallControl& control = state.control;
-  if (!on_pitch(control.owner) || match.phase != 1 || control.touch_frame == match.frame) return;
+  const BallReport& report = state.ball_report.published;
+  if (!on_pitch(control.owner) || match.phase != 1 || (report.cause == FlightCause::Kick && report.kicked)) return;
   const size_t i = static_cast<size_t>(control.owner);
   const PlayerMovement& motion = state.motion[i];
   const PlayerAction& action = state.actions[i];
   const BallPath& path = state.ball_path.published;
   BallOwner o{.action = action.kind, .lets_go = is_open_play_kick(action.kind) && action.kick.step == KickStep::broken_off, .gait = gait_of(state, i, setting.animation, match.rate), .facing = motion.facing, .way = motion.way, .place = motion.position,
               .step = motion.position - motion.position_before, .ball = path.point(0).position, .ball_next = path.point(1).position,
-              .touched_last = control.touch_player == control.owner, .by_tackle = control.touch_player == control.owner && control.touch_kind == 12};
+              .touched_last = control.touch_player == control.owner};
   o.frame = frames_played(state.bodies[i], motion.clip, {setting.animation, 1.0f, match.rate});
   if (const auto touches = setting.animation.info.touches.of(motion.clip); !touches.empty())
     o.touch = anim::match_frames(touches[std::min(static_cast<size_t>(action.touch), touches.size() - 1)].frame, 1.0f, match.rate);
@@ -115,6 +132,18 @@ void take_from_owner(MatchState& state, const MoveMatch& match, const PlayerSett
     const float to_him = level_squared(him.place, o.place), to_ball = level_squared(him.place, o.ball);
     if (!o.beside || to_him < nearest) beside = him, nearest = to_him, o.beside = &beside;
     if (!o.at_ball || to_ball < nearest_to_ball) at_ball = him, nearest_to_ball = to_ball, o.at_ball = &at_ball;
+  }
+  BallHit hit;
+  if (control.touch_kind >= 9 && control.touch_kind <= 14) {
+    const BallHistory::Touch& last = state.history.touches[0];   // remember_ball() has not seen this frame's yet
+    const bool seen = last.player == control.touch_player && last.frame == control.touch_frame;
+    hit = {.mere = control.touch_kind == 13, .by_owner = o.touched_last, .owner_before = state.history.touches[seen ? 1 : 0].player == control.owner, .since = match.frame - control.touch_frame,
+           .change = control.touch_change, .way = path.velocity, .ball_soon = path.point(static_cast<int>(match.rate * 0.2f + 0.5f)).position};
+    if (on_pitch(control.touch_player)) {
+      const PlayerMovement& his = state.motion[static_cast<size_t>(control.touch_player)];
+      hit.by_mate = !hit.by_owner && team_of(control.touch_player) == team_of(control.owner), hit.place = his.position, hit.facing = his.facing;
+    }
+    o.hit = &hit;
   }
   if (loses_ball(o, match.rate)) control.owner = kNoPlayer;
 }

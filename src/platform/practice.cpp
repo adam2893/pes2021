@@ -105,8 +105,10 @@ PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad& oppon
   for (const int player : {kPlayer, kOpponent}) {
     const size_t i = static_cast<size_t>(player);
     const PlayerMovement& motion = state_->motion[i];
-    ground_.around.players[i] = {.may_touch = player == kPlayer || opponent_, .x = motion.position.x, .z = motion.position.z, .height = traits_[i].height / 100.0f, .action = static_cast<uint8_t>(state_->actions[i].kind)};
+    ground_.around.players[i] = {.may_touch = player == kPlayer || opponent_, .x = motion.position.x, .z = motion.position.z, .height = traits_[i].height / 100.0f, .action = static_cast<uint8_t>(state_->actions[i].kind),
+                                 .limb = static_cast<int8_t>(limb_at_ball(setting_.animation.info, motion, state_->actions[i].touch))};
     ground_.around.limbs[i] = limbs_of(state_->bodies[i]);
+    ground_.around.hips[i] = hips_of(state_->bodies[i], traits_[i].performer(setting_.animation, match.rate));
   }
   finish_ball_frame(*state_, ground_.stadium, ground_.around);
   ground_.around.rods = {};

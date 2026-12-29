@@ -115,7 +115,7 @@ Blow describe(const StaggerSituation& s, MatchRandom& random) {
   Blow blow{.cause = s.cause, .height = s.met.place.y, .draw = random.below(10000)};
   if (leg_of(s.met.own_part) != 2 && s.has_other) blow.closing_speed = closing_speed(own, s.other, s.rate), blow.relative = apart_soon(s);
   blow.place = counts_as_body(s, blow) ? 1 : 0;
-  blow.by_ball = !s.has_other && (blow.place == 1 || s.ball_kind == 4 || s.ball_kind == 1);
+  blow.by_ball = !s.has_other && (blow.place == 1 || s.ball_part == 4 || s.ball_part == 1);
   blow.own_speed = speed_ahead(s, s.last_step);
   const float earlier = kmh(seen_from(own, s.earlier_step).z, s.rate), limit = running_from(s, blow);
   if (limit <= blow.own_speed || limit <= earlier) blow.speed_class = blow.own_speed >= 22.0f ? 2 : 1;
@@ -185,12 +185,12 @@ bool may_be_upset(const Interrupted& now, bool falls, const anim::MotionInfo& in
 
 int32_t stagger_row(const Blow& b, const StaggerSituation& s) {
   if (b.cause == 5 && b.speed_class != 0) return b.speed_class >= 2 ? 427 : 426;
-  const auto kick_was = [&](uint32_t set) { return s.ball_kind < 32 && (set >> s.ball_kind & 1) != 0; };
+  const auto kick_was = [&](uint32_t set) { return s.ball_part < 32 && (set >> s.ball_part & 1) != 0; };
   if (b.speed_class == 1 || b.speed_class == 2) {
     if (b.by_ball) {
       const float way = apart(s.own.facing, s.ball_way);
-      if ((s.ball_kind == 9 || s.ball_kind == 10 || s.ball_near) && way > 45.0f) return 417;
-      return s.ball_kind <= 8 && kick_was(0x193) && way > 90.0f && b.speed_class == 1 ? 418 : 419;
+      if ((s.ball_part == 9 || s.ball_part == 10 || s.ball_near) && way > 45.0f) return 417;
+      return s.ball_part <= 8 && kick_was(0x193) && way > 90.0f && b.speed_class == 1 ? 418 : 419;
     }
     if (b.place == 1) return b.own_speed < 19.0f ? pick({402, 403, 404}, b.draw) : b.cause > 1 ? pick({411, 412, 413}, b.draw) : pick({408, 409, 410}, b.draw);
     if (b.place == 2 || b.place == 3) return 378;
@@ -201,8 +201,8 @@ int32_t stagger_row(const Blow& b, const StaggerSituation& s) {
   }
   if (b.by_ball) {
     const float way = apart(s.own.facing, s.ball_way), own_way = apart(s.own.facing, math::direction_degrees(s.last_step));
-    if (((s.ball_kind >= 8 && s.ball_kind <= 10) || s.ball_near) && (way > 101.25f || (own_way < 67.5f && way > 45.0f))) return own_way < 67.5f && way < 135.0f ? 417 : 414;
-    return s.ball_kind <= 7 && kick_was(0x93) && way > 90.0f ? 415 : 416;
+    if (((s.ball_part >= 8 && s.ball_part <= 10) || s.ball_near) && (way > 101.25f || (own_way < 67.5f && way > 45.0f))) return own_way < 67.5f && way < 135.0f ? 417 : 414;
+    return s.ball_part <= 7 && kick_was(0x93) && way > 90.0f ? 415 : 416;
   }
   switch (b.place) {
     case 1: return s.own.action_before == kDuelling || s.last_other_duels ? 401 : b.how >= 1 ? 400 : 399;
@@ -353,9 +353,9 @@ StaggerStart begin_on_the_ground(const StaggerSituation& s, const anim::Animatio
     start.mirrored = side > 0.0f;
   } else {
     if (row == 415 || row == 418) {
-      if (s.ball_at_leg[0]) {
+      if (s.ball_at_hips[0]) {
         if (!(std::fabs(side) < 22.5f)) side = signed_like(side, 22.5f);
-      } else if (s.ball_at_leg[1]) {
+      } else if (s.ball_at_hips[1]) {
         if (!(std::fabs(side) > 45.0f)) side = signed_like(side, 45.0f);
         if (!(std::fabs(side) < 90.0f)) side = signed_like(side, 90.0f);
       }

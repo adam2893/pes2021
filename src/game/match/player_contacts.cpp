@@ -77,6 +77,7 @@ Collider PlayerContacts::collider(size_t player) const {
   c.strength = traits_[player].with_ball.physical;
   c.still_mixing = crossfades(state_.bodies[player], traits_[player].performer(setting_.animation, match_.rate));
   c.owns_ball = state_.control.owner == static_cast<int32_t>(player);
+  c.keeper = std::ranges::count(match_.goalkeepers, static_cast<int32_t>(player)) > 0;
   c.facing = motion.facing, c.place = motion.position, c.run = step(player);
   c.speed = kmh_from(level(motion.position, motion.position_before), match_.rate);
   c.head = motion.position.y + state_.bodies[player].stance.head.y;
@@ -115,12 +116,17 @@ std::optional<StaggerSituation> PlayerContacts::judge(int player) const {
   const float rate = match_.rate, size = traits_[me].size();
   const Stance& stance = state_.bodies[me].stance;
   Upset upset;
+  bool by_ball = false;
+  const BallReport& ball = state_.ball_report.published;
   if (on_pitch(met.other) && notices_collision(collider(static_cast<size_t>(met.other)), met, team_of(met.other) == team_of(player))) {
     ColliderPose pose{.foot_3 = joint(me, stance.left_foot).y, .foot_6 = joint(me, stance.right_foot).y, .head = own.head, .pelvis = joint(me, stance.pelvis).y,
                       .foot_3_ahead = stance.left_foot.z, .foot_6_ahead = stance.right_foot.z, .size = size};
     for (size_t i = 0; i < pose.standing.size(); ++i) pose.standing[i] = kBodyHeights[i] * size;
     const int32_t hard = collision_result(own, collider(static_cast<size_t>(met.other)), met, pose, setting_.contacts, rate);
     upset = {hard == 0 ? Upset::Kind::kNone : hard < 3 ? Upset::Kind::kStagger : Upset::Kind::kFall, hard, met.other};
+  } else if (ball.touched_body && ball.body_player == player && staggers_from_ball(own, {.part = ball.body_detail, .velocity = ball.last_velocity, .at_hips = ball.at_hips, .ball_use = ball_use(action)})) {
+    by_ball = true;
+    upset = {Upset::Kind::kStagger, 1, kNoPlayer};
   } else if (state_.contacts[me].balance < 0 && on_pitch(met.other)) {
     upset = {Upset::Kind::kStagger, static_cast<int32_t>(Upset::Cause::kPull), met.other};
   }
@@ -135,25 +141,34 @@ std::optional<StaggerSituation> PlayerContacts::judge(int player) const {
   }
   if (upset.kind == Upset::Kind::kNone) return {};
 
-  const size_t by = static_cast<size_t>(upset.by);
-  const PlayerMovement& his = state_.motion[by];
-  const PlayerBody &body = state_.bodies[me], &his_body = state_.bodies[by];
-  StaggerSituation s{.own = own, .other = collider(by), .has_other = true, .falls = upset.kind == Upset::Kind::kFall, .cause = upset.cause, .met = met};
-  s.met.other = upset.by, s.met.towards_other = direction(own.place, his.position);
-  if (!met.pushed) s.met.own_part = kNoPart, s.met.place = {};
-  const float soon = rate * 0.04f;
-  go(s.from, direction(soon * s.other.run + his.position, soon * own.run + own.place), 1.0f);
+  const PlayerBody& body = state_.bodies[me];
+  StaggerSituation s{.own = own, .has_other = !by_ball, .falls = upset.kind == Upset::Kind::kFall, .cause = upset.cause, .met = met};
+  s.met.other = upset.by;
   if (met.pushed) s.shift = met.shift;
-  s.last_step = step(me), s.earlier_step = mean_step(body, 10);
-  s.other_speed = kmh_from(length(step(by)), rate);
-  s.other_step = expected_step(step(by), his.facing, gait_of(state_, by, setting_.animation, rate), rate);
-  s.other_head = joint(by, his_body.stance.head);
-  s.centre = body.pelvis_before, s.other_centre = his_body.pelvis_before;
+  s.last_step = step(me), s.earlier_step = mean_step(body, 10), s.centre = body.pelvis_before;
   s.foot_3 = joint(me, stance.left_foot), s.foot_6 = joint(me, stance.right_foot), s.head = joint(me, stance.head);
   s.size = size, s.frames_moving = action.frames;
   if (const auto touches = setting_.animation.info.touches.of(own.clip); !touches.empty()) s.clip_touch = anim::match_frames(touches.front().frame, 1.0f, rate);
-  s.other_swapped = his.mirrored, s.other_marked = state_.actions[by].kind == kBlock && (his.clip == 86 || his.clip == 87), s.other_near_ground = near_ground(his, his_body, traits_[by].size());
-  s.other_touched = ball_use(state_.actions[by]);
+  if (by_ball) {
+    const BallPath& path = state_.ball_path.published;
+    s.met.own_part = ball.body_detail;
+    go(s.from, direction(path.point(0).position, own.place), 1.0f);
+    s.ball_part = ball.body_detail, s.ball_way = math::direction_degrees(ball.last_velocity), s.ball_at_hips = ball.at_hips;
+    s.ball_near = length(path.point(1).position - s.head) < 0.4f;
+  } else {
+    const size_t by = static_cast<size_t>(upset.by);
+    const PlayerMovement& his = state_.motion[by];
+    const PlayerBody& his_body = state_.bodies[by];
+    s.other = collider(by), s.met.towards_other = direction(own.place, his.position);
+    if (!met.pushed) s.met.own_part = kNoPart;
+    const float soon = rate * 0.04f;
+    go(s.from, direction(soon * s.other.run + his.position, soon * own.run + own.place), 1.0f);
+    s.other_speed = kmh_from(length(step(by)), rate);
+    s.other_step = expected_step(step(by), his.facing, gait_of(state_, by, setting_.animation, rate), rate);
+    s.other_head = joint(by, his_body.stance.head), s.other_centre = his_body.pelvis_before;
+    s.other_swapped = his.mirrored, s.other_marked = state_.actions[by].kind == kBlock && (his.clip == 86 || his.clip == 87), s.other_near_ground = near_ground(his, his_body, traits_[by].size());
+    s.other_touched = ball_use(state_.actions[by]);
+  }
   const int32_t last = action.stagger.by[s.falls];
   s.last_other_duels = on_pitch(last) && state_.actions[static_cast<size_t>(last)].kind == 72;
   s.recovery = traits_[me].balance;

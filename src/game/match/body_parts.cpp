@@ -195,4 +195,11 @@ Limbs limbs_of(const PlayerBody& body) {
   return {.part3 = chain({0, 1, 2, 3, 4}, kLeftFootAxes), .part6 = chain({0, 1, 5, 6, 7}, kRightFootAxes), .part7 = chain({0, 8}, kBellyAxes), .part8 = chain({0, 8, 9}, kBellyAxes)};
 }
 
+Hips hips_of(const PlayerBody& body, const Performer& performer) {
+  constexpr anim::Rotation kAxes{0.5417f, 0.4545f, 0.5417f, 0.4545f};  // x up the trunk, y to the front; measured on the original's poses, too
+  const anim::Joint pelvis = anim::joints_of(body.shown.pose, performer.skeleton())[anim::kPelvis];
+  const anim::Rotation r = anim::after(anim::after(yaw(body.shown.facing), pelvis.turned), kAxes);
+  return {body.shown.at + math::turned(performer.body * Vec3{pelvis.at.x, pelvis.at.y, pelvis.at.z}, body.shown.facing), {r.x, r.y, r.z, r.w}, performer.body};
+}
+
 }  // namespace pes::match

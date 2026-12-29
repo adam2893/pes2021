@@ -281,6 +281,12 @@ Vec3 step_of_clip(const PlayerBody& body, const Performer& performer) {
   return {step.side, 0, step.ahead};
 }
 
+Vec3 step_of_clip(int32_t clip, float seconds, const Performer& performer) {
+  PlayingClip playing{.clip = clip, .time = seconds * PlayingClip::kTicks};
+  const BodyStep step = play(playing, {}, performer.animation, performer.rate);
+  return {step.side, 0, step.ahead};
+}
+
 void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked, bool steers, const Performer& performer) {
   const auto turn_to = [&](float from, float to, int32_t frames, bool long_way) {
     float turn = math::turn(math::wrapped_degrees(from), math::wrapped_degrees(to));

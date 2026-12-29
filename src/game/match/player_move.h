@@ -61,6 +61,7 @@ struct MoveOrder {
   uint8_t sharp = 0;            // 1: turn sharply when at speed; 3: never at 45 degrees
   uint8_t quick_start = 0, quick_start_2 = 0, quick_start_3 = 0;  // other clips for a start or turn
   uint8_t hint_4 = 0, hint_5 = 0;
+  bool keeper_quick_start = false;  // the same for a goalkeeper's own movement (keeper_move.h)
   int32_t route_points = 0;     // of the way he is sent on
   Vec3 route_end;
 };
@@ -164,7 +165,7 @@ struct MoveMatch {
   bool staged = false;        // a staged scene runs
   int32_t relaxed_except = -1;  // outside of play everybody runs relaxed, except this player
   PitchMeasures pitch;
-  Vec3 play_place;            // where play is; behind it players far away may slow down
+  Vec3 play_place;            // NextPlay::place; behind it players far away may slow down
   float rate = 60.0f;
   int32_t ball_owner = 255;   // 255: nobody
   float ball_way = 0;           // the direction of the ball's flight

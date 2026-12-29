@@ -2067,6 +2067,7 @@ const std::map<std::string, Entry> kFunctions{
     {"push", {4, run_push}},
     {"move", {7, run_move}},
     {"move_frame", {7, run_move_frame}},
+    {"keeper_move", {9, run_keeper_move}},
     {"arm", {10, run_arm}},
     {"planting", {3, run_planting}},
     {"body_contacts", {3, run_body_contacts}},

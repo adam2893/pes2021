@@ -12,6 +12,7 @@
 #include "match/ball_frame.h"
 #include "match/ball_parts.h"
 #include "match/contact_memory.h"
+#include "match/keeper_move.h"
 #include "match/match_random.h"
 #include "match/player_body.h"
 #include "match/player_command.h"
@@ -136,6 +137,7 @@ struct PlayerAction {
   SlideMemory slide;
   BlockMemory block;
   SaveMemory save;
+  KeeperMovement keeper;         // of a goalkeeper's own way of moving
   CaughtBall caught;
   DuelMemory duel;
   ArmReach arm;
@@ -198,7 +200,7 @@ static_assert(std::is_trivially_copyable_v<MatchState>);
 static_assert(sizeof(MatchState) == sizeof(uint32_t) + sizeof(Ball) + sizeof(Vec3) + 2 * sizeof(int32_t) + sizeof(BallPlace) + 2 * (sizeof(BallPath) + sizeof(BallReport)) + kPlayers * (sizeof(KickRecord) + sizeof(MatchRandom) + sizeof(PlayerMovement) + sizeof(PlayerBody) + sizeof(CommandMemory) + sizeof(PlayerAction) + sizeof(ContactMemory) + sizeof(Gaze) + sizeof(float) + sizeof(LimbMotion)) + 2 * sizeof(UserInput) + sizeof(BallControl) + sizeof(BallHistory) + sizeof(NextPlay));
 static_assert(sizeof(LimbMotion) == 11 * 2 * sizeof(Vec3) + sizeof(float) + sizeof(int32_t));
 static_assert(sizeof(UserInput) == PadHistory::kFrames * (sizeof(uint32_t) + 4 * sizeof(float)) + 3 * sizeof(int32_t));
-static_assert(sizeof(Gaze) == 2 * (sizeof(int32_t) + sizeof(Vec3)) && sizeof(BallControl) == 5 * sizeof(int32_t) + 2 * sizeof(float) && sizeof(BallHistory) == 67 * sizeof(int32_t) && sizeof(NextPlay) == sizeof(Vec3) + sizeof(int32_t) && sizeof(PlayerAction) == sizeof(ArmReach) + sizeof(BallParts) + sizeof(SaveMemory) + sizeof(CaughtBall) + 16 * sizeof(int32_t) + sizeof(Vec3) + sizeof(DribbleMemory) + sizeof(TableDribbleMemory) + sizeof(KickMemory) + sizeof(TrapMemory) + sizeof(SkillMemory) + sizeof(StaggerMemory) + sizeof(TackleMemory) + sizeof(SlideMemory) + sizeof(BlockMemory) + sizeof(DuelMemory));
+static_assert(sizeof(Gaze) == 2 * (sizeof(int32_t) + sizeof(Vec3)) && sizeof(BallControl) == 5 * sizeof(int32_t) + 2 * sizeof(float) && sizeof(BallHistory) == 67 * sizeof(int32_t) && sizeof(NextPlay) == sizeof(Vec3) + sizeof(int32_t) && sizeof(PlayerAction) == sizeof(ArmReach) + sizeof(BallParts) + sizeof(SaveMemory) + sizeof(KeeperMovement) + sizeof(CaughtBall) + 16 * sizeof(int32_t) + sizeof(Vec3) + sizeof(DribbleMemory) + sizeof(TableDribbleMemory) + sizeof(KickMemory) + sizeof(TrapMemory) + sizeof(SkillMemory) + sizeof(StaggerMemory) + sizeof(TackleMemory) + sizeof(SlideMemory) + sizeof(BlockMemory) + sizeof(DuelMemory));
 
 // 64-bit FNV-1a over the bytes of the state. Equal states give equal numbers; -0 and 0 count as different, as they are to the original.
 uint64_t checksum(const MatchState& state);

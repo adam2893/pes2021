@@ -20,6 +20,7 @@
 #include "match/player_frame_stagger.h"
 #include "match/player_frame_block.h"
 #include "match/player_frame_dodge.h"
+#include "match/player_frame_keeper.h"
 #include "match/player_frame_save.h"
 #include "match/player_frame_duel.h"
 #include "match/player_frame_slide.h"
@@ -86,6 +87,7 @@ MoveMatch with_ball(MoveMatch match, const MatchState& state) {
   match.ball_way = direction({}, match.ball_velocity);
   match.ball_owner = state.control.owner;
   match.touch_player = state.control.touch_player, match.touch_frame = state.control.touch_frame, match.touch_kind = state.control.touch_kind;
+  match.play_place = state.next_play.place;
   return match;
 }
 
@@ -137,7 +139,7 @@ MoveSituation situation(const MatchState& state, int player, const PlayerOrder& 
   const PlayerBody& body = state.bodies[static_cast<size_t>(player)];
   const PlayerAction& action = state.actions[static_cast<size_t>(player)];
   MoveSituation s{setting.animation, setting.moving, match, state.ball_path.published};
-  s.player = player, s.runner = traits.runner, s.height = traits.height;
+  s.player = player, s.runner = traits.runner, s.height = traits.height, s.goalkeeper = match.goalkeepers[static_cast<size_t>(team_of(player))] == player;
   tell_action(s, action);
   s.runner.work = order.move.kind, s.covers = order.covers, s.physical = traits.with_ball.physical, s.balance = traits.balance;
   const Performer performer = traits.performer(setting.animation, match.rate);
@@ -584,10 +586,11 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
   } else if (action.kind == kDribbles) {
     out = dribble_frame(state, order, traits, s, setting);
   } else {
-    MoveResult r = move_player(order.move, motion, s, state.random[i]);
+    std::optional<MoveResult> own = move_as_keeper(state, order, traits, s, setting);
+    MoveResult r = own ? std::move(*own) : move_player(order.move, motion, s, state.random[i]);
     r.turns_to_see = turns_moving(gaze(state, i), motion);
     r.feet.at_rest = !s.goalkeeper && gait_stands(gait_of(motion, s.kmh));
-    move_body(body, motion, r, true, performer);
+    move_body(body, motion, r, !own, performer);
   }
   if (action.parts.takes != 0 && match.touch_player == player && match.touch_frame == match.frame) let_go_after_touch(action.parts, action.kind, action.duel.step, ball_use(action));
   forget_after_touch(action.parts, player, action.kind, match);

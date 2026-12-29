@@ -271,6 +271,7 @@ class Makers:
             place = [at[0] + r.uniform(-1.2, 1.2), 0.0, at[2] + r.uniform(-1.2, 1.2)]
             w24 = c.m.pointer(c.m.pointer(a + INFO + 0x3008) + 24)
             self.put(w24 + 142924 + 200 * i + (0 if i > 10 else 88), 'if', other, (at[0] - place[0]) ** 2 + (at[2] - place[2]) ** 2)
+            self.put(w24 + 142924 + 200 * i + 178 + other, 'B', 0)      # his rank: other rules find the distance by it
             self.put(w24 + 141524 + 5800 + 88 * i + 4 * other, 'f', math.degrees(math.atan2(at[0] - place[0], at[2] - place[2])) % 360.0)
         facing = r.uniform(0, 360)
         direction = self.some(0, 0, 0, 5) if state in (3, 9, 10) else r.randrange(10)

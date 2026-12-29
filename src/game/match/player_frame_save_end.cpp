@@ -234,7 +234,7 @@ void SaveFrame::turn_to_target(int32_t frames) {
   const int32_t first = info_.cancels.of(clip).empty() ? blend_out(clip) : cancel(clip, 0);
   if ((clip == 2003 && now < first / 3) || (clip == 1997 && now < first - first / 7)) return;
   const float by = math::turn(motion_.facing, way_to_go().value_or(out_of_goal())) / static_cast<float>(std::max(1, frames));
-  const float most = 3.0f * std::max(0.2f, std::min(1.0f, kmh_from(level({}, mean_step(body_, 10)), rate_) / 16.0f));
+  const float most = 3.0f * std::max(0.2f, std::min(1.0f, kmh_from(level({}, mean_step(body_, 20)), rate_) / 16.0f));
   motion_.facing = wrapped_sum(motion_.facing, limited(by, -most, most));   // at once; the turn of his movement comes on top (0x141EB56D0)
 }
 

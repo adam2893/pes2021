@@ -99,14 +99,14 @@ struct PlayerBody {
   } arms;
   FootLeads feet;
   std::array<LimbLead, 2> hands;   // left, right
-  std::array<Vec3, 10> steps{};    // over the pitch, the newest at `step`
+  std::array<Vec3, 20> steps{};    // over the pitch, the newest at `step`
   int32_t step = 0;
 };
 static_assert(std::is_trivially_copyable_v<PlayerBody>);
 static_assert(sizeof(PlayingClip) == 6 * sizeof(float) + sizeof(Fade) + sizeof(BodyStep));
 static_assert(sizeof(BodyStep) == 3 * sizeof(float) + sizeof(anim::Pose) && sizeof(anim::Pose) == (3 + 4 * anim::kBones) * sizeof(float));
 static_assert(sizeof(PlayerBody::Shown) == sizeof(anim::Pose) + sizeof(Vec3) + sizeof(float) + sizeof(int32_t));
-static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayerBody::Shown) + sizeof(PlayerBody::Arms) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 9 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + sizeof(FootLeads) + 2 * sizeof(LimbLead) + 11 * sizeof(Vec3));
+static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayerBody::Shown) + sizeof(PlayerBody::Arms) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 9 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + sizeof(FootLeads) + 2 * sizeof(LimbLead) + 21 * sizeof(Vec3));
 static_assert(sizeof(LimbLead) == sizeof(int32_t) + 3 * sizeof(float) + sizeof(Vec3));
 static_assert(sizeof(PlayerBody::Glide) == 5 * sizeof(Vec3) + 7 * sizeof(int32_t));
 
@@ -133,6 +133,7 @@ BodyStep play_clips(PlayerBody& body, float pace, const Performer& performer);
 // One frame: starts what the rules or his action ask for, plays, and moves and turns the player. `steers`: his action steers him (MoveMemory::steer).
 // The step the newest clip alone makes in the next frame, in the player's own axes, for a body of normal size.
 Vec3 step_of_clip(const PlayerBody& body, const Performer& performer);
+Vec3 step_of_clip(int32_t clip, float seconds, const Performer& performer);   // from there on, played alone at its own speed, not mirrored
 
 void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked, bool steers, const Performer& performer);
 
@@ -147,7 +148,7 @@ float seconds_played(const PlayerBody& body, int32_t clip, const Performer& perf
 float length_in_seconds(const PlayerBody& body, const Performer& performer);  // the present clip
 bool plays(const PlayerBody& body, int32_t clip, const Performer& performer);  // shows at all, also while it goes out; 0x1406EBEE0
 bool crossfades(const PlayerBody& body, const Performer& performer);       // the clip before still shows
-Vec3 mean_step(const PlayerBody& body, int32_t frames);                    // of his last frames, up to 10. 0x141EB50B0 (its argument 2 to 19 means ten frames)
+Vec3 mean_step(const PlayerBody& body, int32_t frames);                    // of his last frames, up to 20. 0x141EB50B0: its argument 1 means the last frame, 2 to 9 ten frames, 10 to 19 twenty
 
 // Whether the part of his body that the clip's first touch is made with is at the ball: less than 22 cm from it. For tackles and slides. 0x140787C00
 bool foot_meets_ball(const PlayerMovement& motion, const FootLeads& feet, const Vec3& ball, const Performer& performer);

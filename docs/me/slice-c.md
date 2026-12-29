@@ -269,22 +269,56 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 
   Before hands and recoil were ported the hands were 5.2 / 28 off in flight and 1.3 / 35 after the touch. Three causes are left: the port knows only the clips he plays when the save begins, not the look and the led feet he brings along (the
   first frames, all joints); the head does not follow the ball; and the ways a goalkeeper's feet are planted are
-  missing (ME-B2; the 3 cm of his place come from there too). After the save (`hard`, `high`, `slow`) he stands and walks differently: that is his own way of moving (0x140714AD0), which is not ported.
+  missing (ME-B2; the 3 cm of his place come from there too). How he goes on after the save: next section but one.
 - **The ball in the same ten shots, moved by the port itself (29 December).** The port gets one frame of the original and then moves goalkeeper and ball alone. In all ten the touch is in the original's frame, of its kind (caught or parried) and leaves the ball
   with the original's owner; the parts of him that play the ball or let it through are the original's in every frame of every save. How far the ball is off ten frames after a parry: `far` 0.0 cm, `hard` 0.2, `near` 2, `wide` 4, `high` up to 9;
   in the hands (`low`, `mid`) at most 2 cm. The rest comes from the hands' place at the touch: feet, look and planting, the three causes above.
 - **Two mistakes that this comparison found.** The chest, the upper arms and a goalkeeper's forearms were 1, 0.8 and 3 cm away from the original's (they had been measured, now they are taken from the original's own table, which is the same for
   every player); and an arm that is led out of its reach stayed bent by 15 degrees, where the original stretches it straight. The legs do keep such a bend, in both. After that the parried ball of `far` went from 11.8 cm to 0.0. All parts of the coarse body are now within
   0.3 cm and 1 degree of the original's while he saves, except the head and feet that are being led.
-- **After the save** the ball differs, because what he does next is not ported: he walks with the ball in his hands and kicks or throws it (`lob`, `low`), or goes after the ball he has parried (action 69: `hard`, `high`, `slow`, `wide`).
+- **After the save** he walks with the ball in his hands as the original does (`lob`, 77 frames; next section but one). Kicking and throwing it and going after a ball he has parried (action 69: `hard`, `high`, `slow`, `wide`) are not ported.
 - **Where the ball sits in a hand** is a table of its own, `HoldData`: for a few movements the way from the wrist to the ball, zero for most. The first version of the port took the offset of the touch (`HitData`) instead and was 10 cm off.
-- **What the comparison found that the checks of single modules could not** (they set the inputs themselves): "the way he goes" in the search is the direction of his trunk (+40), not of his next step; the "mean step" (0x141EB50B0) is the last step
-  or the mean of the last ten, never of two; the last step of the glide before a dive is always half (the original tests the reach of the save *before* this one, which is empty; its own bug, kept); a speed that a rule sets holds for both clips of
+- **What the comparison found that the checks of single modules could not** (they set the inputs themselves): "the way he goes" in the search is the direction of his trunk (+40), not of his next step; the "mean step" (0x141EB50B0) is the last step,
+  the mean of the last ten (asked for 2 to 9) or of the last twenty (asked for 10 to 19), never of two; the last step of the glide before a dive is always half (the original tests the reach of the save *before* this one, which is empty; its own bug, kept); a speed that a rule sets holds for both clips of
   a crossfade; the turn to his target comes on top of the clip's own turn in the same frame; after the glide of getting up he passes into the clip's own steps in 6 sixtieths of a second.
 - **Not there yet,** marked `shortcut:` in the code: a second save out of the first (0x140753AD0, 0x140766520), an opponent who challenges him while he holds the ball (0x140764AF0), getting up faster for a loose ball (0x140764FA0), being run into while
   he lies (0x14075C320), the way around the post with movement 358, aiming anew in flight (0x1407682E0), a foot led to the ball (0x1407615E0), the body let down on the led legs (0x140759C90), the extra height of a jump, playing for time (needs the score,
   slice E), the penalty shoot-out (slice E). Who is first at the ball goes by distance until the times of arrival exist (slice D).
-- To come: the ball in his hands after the save (walking, kicking, throwing), going after a parried ball, a held ball given up outside the penalty area; then his own way of moving, and when he begins a save (C4).
+- To come: kicking, throwing and dropping the ball he holds, going after a parried ball, a held ball given up outside the penalty area; when he begins a save (C4).
+
+## What is ported of C3: the goalkeeper's own way of moving (30 December)
+
+A goalkeeper keeps his front to the play and goes in any direction: small steps, side steps, a run aside, a run backwards. He has clips of his own for it and a table of how they lead into each other;
+the first rule below says in which frames he moves like everybody else instead. In the match he moves like this now, before a save and after it, with the ball in his hands too.
+
+| Part | Original | Where |
+|---|---|---|
+| when he moves like this at all, and when he ends an ordinary step first | 0x140708750 | `keeper_move.cpp` |
+| the way and the gait he goes in next, and the clip for them | 0x14070C6F0 | `keeper_move_next.cpp` |
+| goes on, joins another gait, sets off, turns back, turns on the spot, stops | 0x14070AB60 | `keeper_move_start.cpp` |
+| the clip that joins two ways and gaits, out of 678 links | 0x140708FA0, table 0x143484B90 | `keeper_move_link.cpp`, `keeper_move_tables.cpp` |
+| whether his feet allow the change, from which moment on, how fast it fades in, how long it is kept | 0x14070F990, tables 0x14345C550 and 0x143484110 | `keeper_move_change.cpp`, `keeper_move_feet.cpp` |
+| the frame as a whole: pace, turn, step | 0x140714AD0 | `keeper_move.cpp` |
+| what he sees of the match, and what he keeps from frame to frame | 0x1406B8340 | `player_frame_keeper.cpp` |
+
+- **Confirmed, rules alone:** 42,000 made-up frames in six states of the match, 0 different (`keeper_move_check.py`; everything he keeps, random numbers included, and what the frame asks of his body); 253 to 266 different clips in each 6,000.
+- **Confirmed, in the running match:** the port gets one frame of the original and then moves him by itself, with the original's requests and ball. Compared are all frames in which he only moves:
+
+  | Scene | Frames | Same movement and clip | Place at most |
+  |---|---|---|---|
+  | `gs_cross` before the cross | 96 | 96 | 0.4 cm |
+  | `gs_lob` before the save and after it, ball in his hands | 77 | 77 | 0.6 cm |
+  | `gs_slow` before, between and after | 59 | 59 | 0.8 cm |
+  | seven more shots | 26 | 26 | 0.4 cm |
+  | `gk_fk`, a real free kick of a recorded match, from its kick on | 15 | 15 | 0.0 cm; 2.7 cm in the dive that follows |
+  | `gk_fk` from the first frame, during the wait for the kick | 126 | 66 | another clip of standing in two stretches |
+
+- **Why the last row differs:** during a restart the port does not know yet who plays the ball next and where (slice E), and a goalkeeper chooses his way of standing by that.
+- **A mistake of the port that this comparison found.** When a player gets up with the ball, he turns by an amount that follows from his mean speed. The original asks for the mean of "10" frames and gets twenty (0x141EB50B0 rounds up to tens after adding one
+  ten), the port took ten. Seventeen of seventeen frames give twenty. The same request stands in the block of a kick at five places (where he will be soon, how far a dive carries him): there the rules had been compared with the right
+  number, but the running match handed them the wrong one. Both are corrected; `PlayerBody` keeps twenty steps.
+- **Not there yet,** marked `shortcut:` in `player_frame_keeper.cpp`: when an opponent will reach the ball (slice D), a planned way of more than one point, who takes a restart (slice E). Without a mark in the code, because it belongs to other parts: how his feet are planted while he moves
+  (0x1407132D0 and the ways 12 and 17 of 0x1406CBB40, with ME-B2), gestures of the upper body.
 
 ## What players do most, and the order of the rest of C2
 
@@ -577,7 +611,7 @@ roadmap had reckoned with 7,400, a pace of slice B that counted shared code more
 |---|---|---|---|---|
 | Rest of C2: spoiled kick, tackle out of pressing, three more dodges (the ball that hits a player is done) | 7,400 | 3 to 4 | 2 to 3 | checks per rule, ball path of a pass that hits a man |
 | Save: choice, seven steps, landing | 33,300 | 13 to 14 | 9 to 11 | the original's saves replayed, ball's new speed equal |
-| Goalkeeper's own way of moving | 14,100 | 5 to 6 | 4 to 5 | his recorded steps followed |
+| Goalkeeper's own way of moving (**done** 30 December) | 14,100 | 5 to 6 | 4 to 5 | his recorded steps followed |
 | Before the save, throw, punt, pick up, clear away, feint | 14,000 | 5 to 6 | 4 to 5 | per kind |
 | His decisions | 50,400 | 20 | 14 to 16 | requests equal in recorded matches |
 | Joining, demonstration, planted faults, full pass, report | | 4 to 6 (guess) | 4 to 6 (guess) | criteria C-1 to C-11 |

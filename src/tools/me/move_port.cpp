@@ -9,6 +9,7 @@
 
 #include "anim/animation_data.h"
 #include "match/arm_reach.h"
+#include "match/keeper_move.h"
 #include "match/kick_clips.h"
 #include "match/kick_situation.h"
 #include "match/player_contacts.h"
@@ -80,6 +81,7 @@ MoveOrder move_order(const Memory& r) {
   r(0, o.kind), r(20, o.look_at), r(32, o.target), r(84, look), r(88, o.style), r(92, o.speed), r(96, o.gesture), r(1480, o.kmh);
   o.look_elsewhere = look == 1 || look == 2, o.steers_back = look == 2;
   r.as<uint8_t>(1477, o.exact), r.as<uint8_t>(1468, o.early_turn), r(1469, o.sharp), r(1470, o.quick_start), r(1471, o.quick_start_2), r(1472, o.quick_start_3);
+  r.as<uint8_t>(1513, o.keeper_quick_start);
   r.as<uint8_t>(104 + 4, o.route_points);
   if (o.route_points) r(104 + 12 * (static_cast<size_t>(o.route_points) + 1), o.route_end);
   return o;
@@ -294,6 +296,53 @@ void run_arm(Blocks b) {
   ArmStep step = reach_with_arm(arm, a, g.random);
   m.as<int32_t>(0, arm.use), m(4, arm.clip), m(8, arm.mirrored), m(12, arm.seconds), m(16, arm.until);
   Memory(b[9], true).as<int32_t>(0, step.begins), Memory(b[9], true)(4, step.ends_in);
+  Memory(b[4], true)(0, g.random.state);
+}
+
+namespace {
+// What the action object keeps of a goalkeeper's own movement.
+void keeper_memory(const Memory& a, KeeperMovement& k) {
+  a(13220, k.phase), a(13224, k.last_frame), a(13228, k.began), a(13232, k.hold), a.as<uint8_t>(13240, k.turns), a(13244, k.turn_goal), a(13248, k.way), a(13256, k.kmh);
+  a.as<uint8_t>(13260, k.turned), a.as<uint8_t>(13261, k.linked), a(13264, k.fits_until), a(13268, k.clip), a(13270, k.clip_before), a(13272, k.seconds), a(13276, k.seconds_before);
+  a(13280, k.direction), a(13282, k.direction_before), a(13284, k.gait), a(13286, k.gait_before), a(13288, k.changed), a.as<uint8_t>(13292, k.ahead_only), a(13296, k.waited);
+  a(13300, k.drift), a.as<uint8_t>(13312, k.paced), a(13336, k.idle_clip), a.as<uint8_t>(13356, k.moves), a(13496, k.link_kind);
+}
+}  // namespace
+
+// A goalkeeper's own way of moving. Blocks 0 to 6 as for the movement, 7 what else it looks at, 8 the pitch's measures. The step of the clip is given; results
+// tell for which clip and second it was asked.
+void run_keeper_move(Blocks b) {
+  Given g(b);
+  g.path.velocity = g.match.ball_velocity;
+  g.match.pitch = pitch_measures(b[8]);
+  KeeperMovement k;
+  keeper_memory(Memory(b[0], false), k);
+  Packed f(b[7]);
+  const auto whole = [&] { return f.next<int32_t>(); };
+  KeeperView v;
+  v.is_goalkeeper = whole() != 0, v.rival_arrives = f.next<float>(), v.ball_distance = f.next<float>(), v.ball_way = f.next<float>(), v.touch_flight = whole(), v.touch_marked = whole() != 0;
+  v.in_play = whole() != 0, v.frames_of_play = whole(), v.taker = whole(), v.taker_action = whole(), v.taker_frame = whole(), v.taker_touch = whole(), v.has_way = whole() != 0;
+  v.foot_led = whole() != 0, v.gait = whole();
+  const Vec3 step = f.next<Vec3>();
+  std::vector<KeeperView::Playing> clips(static_cast<size_t>(whole()));
+  for (auto& c : clips) c.clip = whole(), c.mirrored = whole() != 0, c.seconds = f.next<float>();
+  v.clips = clips;
+  int32_t asked_clip = -1;
+  float asked_seconds = 0;
+  v.step_of = [&](int32_t clip, float seconds) { return asked_clip = clip, asked_seconds = seconds, step; };
+
+  const KeeperFrame frame = move_keeper(g.order, g.before, g.s, v, k, g.random);
+  Row out(b[5]);
+  out.put<int32_t>(k.moves), out.maybe(frame.speed_class);
+  const MoveResult r = frame.result.value_or(MoveResult{});
+  const ClipStart c = r.clip.value_or(ClipStart{});
+  out.put<int32_t>(r.clip.has_value()), out.put<int32_t>(c.clip), out.put<int32_t>(c.mirrored), out.put(c.fade), out.put(c.speed), out.put(c.from);
+  const auto spin = r.spin.value_or(BodyOrder::Spin{});
+  out.maybe(r.facing), out.put<int32_t>(r.spin.has_value()), out.put(spin.to), out.put<int32_t>(spin.frames), out.put<int32_t>(spin.with_clip), out.put<int32_t>(r.ends_spin);
+  out.maybe(r.step), out.maybe(r.clip_speed), out.put(asked_clip), out.put(asked_seconds), out.put(g.before.lean);
+  const Memory object(b[0], true);
+  keeper_memory(object, k);
+  motion(object, g.before);
   Memory(b[4], true)(0, g.random.state);
 }
 
@@ -994,7 +1043,7 @@ namespace {
 constexpr size_t kBallObject = 704, kBallPath = 10608, kOther = 56;  // sizes in the recordings
 
 // A player as the original's memory has him, for a run of his own from there on. Blocks: the action object, the own data of the dribble, his animation with the size of
-// his body behind it, his abilities. `facts`: his last ten steps; whether it is known how far his waist has turned to see something, by how much and what share of it shows.
+// his body behind it, his abilities. `facts`: his last twenty steps; whether it is known how far his waist has turned to see something, by how much and what share of it shows.
 PlayerTraits taken_over(MatchState& state, size_t i, const Memory& object, const Memory& own, const Memory& animated, const Memory& abilities, Packed& facts, float rate) {
   const pes::anim::AnimationData& data = animation();
   PlayerMovement& moves = state.motion[i];
@@ -1023,10 +1072,12 @@ PlayerTraits taken_over(MatchState& state, size_t i, const Memory& object, const
     *joint = pes::math::turned(*joint - moves.position, -moves.facing);
   }
   for (size_t n = 0; n < body.steps.size(); ++n) body.steps[(body.steps.size() - n) % body.steps.size()] = facts.next<Vec3>();
-  if (PlayerBody::Glide& g = body.glide; g.frames == 0 && g.settling > 0) {  // the game has cleared the glide: its last step is one of the last ten
+  if (PlayerBody::Glide& g = body.glide; g.frames == 0 && g.settling > 0) {  // the game has cleared the glide: its last step is one of the last
     const size_t ago = std::min(static_cast<size_t>(g.settle - g.settling), body.steps.size() - 1);
     g.last = body.steps[(body.steps.size() - ago) % body.steps.size()], g.extra = {};
   }
+
+  keeper_memory(object, state.actions[i].keeper);
 
   PlayerTraits traits;
   Runner& r = traits.runner;
@@ -1272,6 +1323,7 @@ void run_contact_follow(Blocks b) {
   const bool own_ball = facts.next<int32_t>() != 0;
   const int32_t pressing = facts.next<int32_t>();   // 1: whoever presses gets only the button and works out the rest here; 2: with the button to sprint
   const int32_t recorded = facts.next<int32_t>();   // 1 or 2: that one of the two does what he did in the recording; 0: both play
+  const int32_t restart = facts.next<int32_t>(), restart_until = facts.next<int32_t>();   // what is taken, and the first frame of play
   MoveMatch match{.rate = 54.0f};
   match.goalkeepers = {0, 11};   // of the recorded matches
   const auto take_match = [&](size_t n) {
@@ -1289,16 +1341,17 @@ void run_contact_follow(Blocks b) {
     place_others(*state, b[0].data + n * kMatch + kMatch - kPlayers * kOther, [&](size_t p) { return static_cast<int32_t>(p) == both[0] || static_cast<int32_t>(p) == both[1]; });
   };
   take_match(0);
+  if (on_pitch(state->control.touch_player)) state->history.side = team_of(state->control.touch_player);
   match.pitch = pitch_measures({b[0].data + kFacts + kBallObject + kBallPath, kPitch});
-  std::array<std::array<Vec3, 10>, 2> steps;
-  for (auto& his : steps) his = facts.next<std::array<Vec3, 10>>();
+  std::array<decltype(PlayerBody::steps), 2> steps;
+  for (auto& his : steps) his = facts.next<decltype(PlayerBody::steps)>();
   const auto take_over = [&](size_t k, size_t frame) {
     const size_t i = static_cast<size_t>(both[k]);
     const PortBlock& his = b[1 + k];
     size_t at = 0;
     const auto next = [&](size_t length) { return part(his, frame, kHis, std::exchange(at, at + length), length); };
     const Memory object = next(kObject), own = next(kOwn), animated = next(kAnimated), abilities = next(kAbilities), look = next(kLook), trunk = next(kTrunk), contact = next(kContact), acts = next(kState), legs = next(kLegs);
-    std::vector<uint8_t> earlier(10 * sizeof(Vec3) + 12);
+    std::vector<uint8_t> earlier(sizeof steps[k] + 12);
     std::memcpy(earlier.data(), steps[k].data(), sizeof steps[k]), std::memcpy(earlier.data() + sizeof steps[k], his.data + frame * kHis + (kObject + kOwn + kAnimated + kAbilities) + 64, 12);
     Packed known(PortBlock{earlier.data(), earlier.size()});
     traits[i] = taken_over(*state, i, object, own, animated, abilities, known, match.rate);
@@ -1330,7 +1383,8 @@ void run_contact_follow(Blocks b) {
   std::array<PlayerOrder, 2> worked_out;
   for (size_t n = 0; n < b[0].size / kMatch; ++n) {
     take_match(n);
-    match.phase_frames = 1000;
+    const bool waits = static_cast<int32_t>(n) < restart_until;
+    match.phase = waits ? 2 : 1, match.restart = waits ? restart : 0, match.phase_frames = 1000;
     if (recorded != 0) take_over(static_cast<size_t>(recorded - 1), n);
     begin_frame(*state);
     state->frame = static_cast<uint32_t>(match.frame);
@@ -1370,7 +1424,7 @@ void run_contact_follow(Blocks b) {
       if (saves(asked)) save_order(request, asked, order.save.emplace());
       bool gives_up = false, leaves = false;
       request(1893, gives_up), request(2148, leaves), order.leaves_save = gives_up || leaves;
-      if (asked == 3 && order.action == 2) order.action = 3;
+      if (asked == 3) order.action = 3;
       int32_t covering = 0;  // of his team
       part(b[0], n, kMatch, 16, 8)(i < kPlayers / 2 ? 0 : 4, covering), order.covers = covering == both[k];
       move_player_frame(*state, both[k], order, traits[i], match, setting, hit ? &*hit : nullptr);

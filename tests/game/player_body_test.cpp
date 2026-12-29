@@ -192,6 +192,12 @@ int main() {
   for (int i = 0; i < 20 && foot.state != Foot::settled && foot.state != Foot::rests; ++i) drawn(0);
   CHECK(foot.share < 0.2f && near(foot.place.x, 0.22f));
 
+  // His mean step is one of the last frames only, whatever came before.
+  PlayerBody strider;
+  const int32_t kept = static_cast<int32_t>(strider.steps.size());
+  for (int i = 0; i < 25; ++i) strider.step = (strider.step + 1) % kept, strider.steps[static_cast<size_t>(strider.step)] = {static_cast<float>(i), 0, 0};
+  CHECK(mean_step(strider, 1).x == 24 && near(mean_step(strider, 10).x, 19.5f) && near(mean_step(strider, 20).x, 14.5f));
+
   // The state of the match holds all of it: a copy goes on in the same way.
   MatchState state;
   state.bodies[3] = tall, state.motion[3] = motion;

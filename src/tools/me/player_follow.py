@@ -231,7 +231,7 @@ def compare(library: str, path: str, *options: str) -> None:
     memory = [0, 0]
     for start in starts:
         first, run = frames[start], frames[start:start + length + 1]
-        steps = b''.join(struct.pack('<3f', *(x - y for x, y in zip(frames[start - i].place, frames[start - i - 1].place))) if start > i else bytes(12) for i in range(10))
+        steps = b''.join(struct.pack('<3f', *(x - y for x, y in zip(frames[start - i].place, frames[start - i - 1].place))) if start > i else bytes(12) for i in range(20))
         d = first.data
         _, _, owner, player = struct.unpack('<4i', d['facts'])
         ball = {k: d[k] if owner == player or 'alone' in options else b''.join(f.data[k] for f in run[:-1]) for k in ('ball', 'path')}

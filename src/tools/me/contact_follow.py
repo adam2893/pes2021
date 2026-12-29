@@ -4,7 +4,7 @@ moves, pushes and trips them by itself; the other players are where they were re
 where he goes and how is worked out here, too. With `recorded` one of the two does what he did in the recording (who kicks: the replay hands on no orders to kick). Research tool (docs/me/slice-c.md).
 
 usage: contact_follow.py record <exe> <image>[+<state>] <ucrtbase.img> <player> <other player> <output.gz> <case> [<case of the other player>]
-       contact_follow.py compare <match_port library> <recording.gz> [from=<frame>] [frames=<n>] [lines=<every n-th>] [ball=own] [press=own|fast] [recorded=1|2] [more]
+       contact_follow.py compare <match_port library> <recording.gz> [from=<frame>] [frames=<n>] [lines=<every n-th>] [ball=own] [press=own|fast] [recorded=1|2] [restart=<kind>:<first frame in play>] [more]
 A case is as in request_trace.py: <type, hex>:<degrees>:<strength>*<frames>,... for the player the first controller steers, or none:0:0*<frames>. With a case
 of his own the other player gets a second controller. press:<degrees>:<strength> holds the button to press, press_fast the one to sprint with it; 50 to 58 are the kicks of match_frames.kick; <degrees> can be a player instead: at<number>, towards where he is. The part slide:0:0*1 starts a slide with
 the game's own setter of actions and the aim its own rule gives, and ball:<x>:<y>:<z>:<speed x>:<y>:<z>*1 puts the ball somewhere with a speed (m, m/s): a made-up shot. watch:0:0*<frames> as the only case steers nobody.
@@ -162,11 +162,12 @@ def compare(library: str, path: str, *options: str) -> None:
     start = int(choice.get('from', 10))
     run = frames[start:start + int(choice.get('frames', len(frames))) + 1]
     place = lambda f, who: struct.unpack_from('<3f', f[who]['object'], 8)
-    steps = b''.join(run[0][who]['object'][44:164] for who in (1, 2))   # his last ten, the newest first
+    steps = b''.join(run[0][who]['object'][44:284] for who in (1, 2))   # his last twenty, the newest first
     both = [next(p for p in range(22) if f[0]['players'][56 * p + 8:56 * p + 20] == struct.pack('<3f', *place(f, who))) for f in (run[0],) for who in (1, 2)]
+    kind, played = map(int, choice.get('restart', '0:0').split(':'))   # not in the recordings
     sections = PASS_SECTION, LOFT_SECTION, CROSS_SECTION, THROUGH_SECTION, SHOT_SECTION, PENALTY_SECTION, THROW_SECTION
     ball_section = bytes(first_call(os.path.join(os.environ['PES_PRIVATE'], 'me/follow/squads.bin'))[0])
-    blocks = [b''.join(b''.join(f[0].values()) for f in run[:-1]), *(b''.join(b''.join(f[who].values()) for f in run) for who in (1, 2)), struct.pack('<5i', *both, own := choice.get('ball') == 'own', ('', 'own', 'fast').index(choice.get('press', '')), int(choice.get('recorded', 0))) + steps, bytes(2 * OUT.size * (len(run) - 1)),
+    blocks = [b''.join(b''.join(f[0].values()) for f in run[:-1]), *(b''.join(b''.join(f[who].values()) for f in run) for who in (1, 2)), struct.pack('<7i', *both, own := choice.get('ball') == 'own', ('', 'own', 'fast').index(choice.get('press', '')), int(choice.get('recorded', 0)), kind, played - start) + steps, bytes(2 * OUT.size * (len(run) - 1)),
               ball_section, CONSTANTS, DRIBBLE, b''.join(struct.pack('<I', len(x)) + x for x in sections), GAUGE, TRAP, FEINT, GESTURES, LIMITS, TACKLE, DUEL, SLIDE, BLOCK, KEEPER]
     class Block(ctypes.Structure): _fields_ = [('data', ctypes.c_void_p), ('size', ctypes.c_size_t)]
     lib = ctypes.CDLL(os.path.abspath(library))

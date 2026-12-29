@@ -58,7 +58,7 @@ struct BlockSituation {
   int32_t owner = 255;                       // of the ball
   int32_t goalkeeper = 255;                  // of his team
   // The own player:
-  Vec3 step, recent_step;                    // of the last frame, and the mean of the last ten
+  Vec3 step, recent_step;                    // of the last frame, and the mean of the last twenty
   std::optional<Vec3> target;                // where he is going
   int32_t gait = 0, work = 0;
   bool steered = false;                      // by a user

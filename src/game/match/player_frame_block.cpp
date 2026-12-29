@@ -47,7 +47,7 @@ void BlockFrame::look(BlockSituation& b) const {
   const int32_t own = team_of(s_.player);
   b.player = s_.player, b.opponents = nearest_opponents_to_ball(s_);
   b.owner = on_pitch(match.ball_owner) ? match.ball_owner : 255, b.goalkeeper = match.goalkeepers[static_cast<size_t>(own)];
-  b.step = motion_.position - motion_.position_before, b.recent_step = s_.recent_step, b.target = order_.move.target;
+  b.step = motion_.position - motion_.position_before, b.recent_step = mean_step(body_, 20), b.target = order_.move.target;
   b.gait = s_.players[static_cast<size_t>(s_.player)].gait, b.work = order_.move.kind;
   b.steered = traits_.help.by_user, b.reaction = traits_.reaction, b.height = traits_.height;
   b.side = s_.attack_side, b.own_ball = s_.team_has_ball;
@@ -76,7 +76,7 @@ bool BlockFrame::begins() {
 // How much of his clip's way after the touch a dive makes.
 float BlockFrame::dive_goes_on() const {
   const float kmh = s_.kmh;
-  if (kmh < kRunning || angle(motion_.facing, direction({}, s_.recent_step)) >= kAcross) return math::ramp_up(kmh, 0.0f, kFast) * 0.5f + 1.0f;
+  if (kmh < kRunning || angle(motion_.facing, direction({}, mean_step(body_, 20))) >= kAcross) return math::ramp_up(kmh, 0.0f, kFast) * 0.5f + 1.0f;
   return math::ramp_up(kmh, kFast, kFastest) * 0.5f + 0.5f;
 }
 

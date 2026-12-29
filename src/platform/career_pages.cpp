@@ -3,6 +3,7 @@
 #include <optional>
 #include <utility>
 
+#include "calendar_page.h"
 #include "career_screens.h"
 #include "competition_page.h"
 #include "mail_page.h"
@@ -123,21 +124,27 @@ class CareerPage : public Page {
     // The round of his match is looked at as the day's step ends: the same call may go on into the next season, where its matches are gone.
     const auto match = ml::view::calendar_view(s_.career.world).match;
     std::optional<ml::view::RoundView> round;
+    const uint32_t from = s_.career.world.date;
     const ml::RunReport r = ml::career_next(s_.career, s_.tables, kFar, [&](const ml::RunEvent& e, const ml::World& w, const auto&) {
       if (match && e.stage == ml::RunStage::AfterDay) round = ml::view::round_view(w, match->match);
     });
     if (r.steps) s_.unsaved = true;
     if (round && round->matches.front().over) {
       build(now);
-      open_round(pages_, s_, contents_, *round, [this, r](uint32_t then) { arrive(r, then); }, now);
+      open_round(pages_, s_, contents_, *round, [this, r, from](uint32_t then) { arrive(r, from, then); }, now);
       return;
     }
-    arrive(r, now);
+    arrive(r, from, now);
   }
 
-  void arrive(const ml::RunReport& r, uint32_t now) {
+  // `from`: the day of the stop before. A stop on the same day comes without the calendar, and so does the season's first day (0x1412F3230).
+  void arrive(const ml::RunReport& r, uint32_t from, uint32_t now) {
     if (r.must_choose_club) { pages_.notice("you have to choose a club first, and this program has no page for it yet"); return; }
-    scenes(now);
+    const ml::World& w = s_.career.world;
+    if (w.date == from) { scenes(now); return; }
+    build(now);
+    if (w.date == w.season_start) { scenes(now); return; }
+    open_calendar(pages_, contents_.calendar(from, w.date), [this](uint32_t then) { scenes(then); }, now);
   }
 
   void leave(uint32_t now) {

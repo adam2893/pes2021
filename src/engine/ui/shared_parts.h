@@ -40,6 +40,12 @@ void focus_choice(Scene& s, const std::string& choice, const std::vector<std::st
 // The original's rule (0x140E7E380, 0x140E7E4B0): the grip is the visible share of the bar but at least its own drawn height, and travels the rest.
 void scroll_bar(Scene& s, const std::string& part, size_t total, size_t visible, size_t first);
 
+// How the original's pages come and go (the movie cmnFrameAnime): a new page comes from the right, the one before it leaves to the left; on the way back
+// the other way round. The page is moved and faded as a whole.
+enum class Movement : uint8_t { in, out, back_in, back_out };
+uint32_t movement_length(Library& lib, Movement m);                          // in pictures
+void move_page(Library& lib, Part& page, Movement m, uint32_t age);          // `age` pictures after it began; it stays as the last one leaves it
+
 // A page under an open question: the glow of its focus stands at its beginning (all three captures of such a page).
 DrawList draw_covered(Scene page, uint32_t now, SceneReport* report = nullptr);
 

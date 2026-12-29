@@ -13,6 +13,7 @@ MlOptions played_options(Career& c) {
   o.sim_user_matches = true;
   o.play_match = c.play_match;
   o.alt_random = &c.alt;
+  o.keep_shown_events = true;
   return o;
 }
 

@@ -11,6 +11,7 @@ pes_test(career_players tests/game/career_players_test.cpp DATA)
 pes_test(main_menu_unit tests/game/main_menu_unit_test.cpp)
 pes_test(career_menu_unit tests/game/career_menu_unit_test.cpp)
 pes_test(main_menu_view_golden tests/game/main_menu_view_golden_test.cpp LIBS pes_screens DATA TIMEOUT 600)
+pes_test(calendar_view tests/game/calendar_view_test.cpp LIBS pes_screens DATA)
 if(TARGET menu_drawing)   # with SDL3
   pes_test(menu_input tests/platform/menu_input_test.cpp LIBS menu_drawing)
   add_executable(menu_window_test tests/platform/menu_window_test.cpp src/platform/menu_cli.cpp)

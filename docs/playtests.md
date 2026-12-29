@@ -11,6 +11,22 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## UI-4, first part: the calendar between two stops (open)
+
+- **Milestone:** UI-4, first item (UI-P23, found by the user in the play test of UI-3). About 5 to 10 minutes.
+- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-4-calendar/play.sh`. Its own folder `saves` holds a copy of a new career with Anderlecht (1 July 2020) in place 1.
+- **What it is:** the page "Advance Time" of PES 2021 with its movement, built from your own game files. Buttons as in UI-3.
+
+| # | Task | Expected |
+|---|---|---|
+| 1 | Load place 1, "Advance Time", "Next" | 1 August comes without the calendar, as in the original on the first day of a season |
+| 2 | "Next" again, several times, to the first match (22 August) | the calendar slides in, the light goes from day to day, the picture above changes, the page goes by itself; a day of negotiations gets its icon a moment after the light has arrived |
+| 3 | "My Team Info", "Schedule", scroll up to 1 August | "Negotiation Day" stands on the days the career stopped on, and on no other day of the window |
+| 4 | "Skip Match", then "Next" | results, table, then the calendar with the next event |
+| 5 | If you like: the same steps in the original beside it | the same order, speed and pictures |
+
+- **Known limits, please ignore:** no sound; a match against a rival has the ordinary picture; the other pages still appear without movement (UI-6); news and films are missing as before.
+
 ## UI-3: a month of a career on the original's screens (done by the user 30 December 2026; works, presentation incomplete)
 
 - **Milestone:** UI-3, the first playable career (`docs/ui3-plan.md`). About 25 minutes.

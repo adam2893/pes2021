@@ -30,7 +30,27 @@ std::string pad_pictures(std::string_view s) {
   return out;
 }
 
+const afp::Clip& movement_clip(Library& lib, Movement m) {
+  static constexpr const char* kNames[] = {"frameIn", "frameOut", "returnIn", "returnOut"};
+  lib.open("common/menu/system/cmnPartsComposite.bin");
+  if (const Layout* l = lib.layout("cmnFrameAnime"))
+    for (const auto& [_, o] : afp::display_list(l->timeline.root_clip, 0))
+      if (l->timeline.name_at(o.state.name_off) == kNames[size_t(m)])
+        if (const auto c = l->timeline.clips.find(o.state.char_id); c != l->timeline.clips.end() && c->second.frame_count) return c->second;
+  throw std::runtime_error(std::string("the pages' movement is missing: ") + kNames[size_t(m)]);
+}
+
 }  // namespace
+
+uint32_t movement_length(Library& lib, Movement m) { return movement_clip(lib, m).frame_count; }
+
+void move_page(Library& lib, Part& page, Movement m, uint32_t age) {
+  const auto at = afp::display_list(movement_clip(lib, m), age);
+  if (at.empty()) return;
+  const afp::Command& c = at.begin()->second.state;
+  page.move = {float(c.x), float(c.y)};
+  page.alpha = float(c.mul[3]) / 255;
+}
 
 void footer_hints(Scene& s, Library& lib, const std::vector<ButtonHint>& hints) {
   const auto boxes = s.boxes(0);

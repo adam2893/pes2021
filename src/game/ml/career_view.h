@@ -127,6 +127,8 @@ struct ScheduleDayView {
   TextLine round;                 // of the match (round_text)
   int event = 0;                  // the number of the calendar's event; 0: none
   TextLine text;                  // of the event
+  bool window = false;            // a transfer window is open
+  bool until_reached = false;     // the page of the passing days shows this event only once the day has come (0x140B00E20)
 };
 std::vector<ScheduleDayView> season_schedule(const World& w);   // 365 days from the first of the month in which the career's year begins
 TextLine event_line(int event);  // the words of a calendar event; text 0 when it has none

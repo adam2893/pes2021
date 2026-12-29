@@ -5,10 +5,11 @@
 //     below (what lies under the main menu; --frame counts from the press of the button), career (the main menu of a career, before the
 //     first match), career_list (the same with the first tab's list open),
 //     career_question (the question that "Skip Match" asks), load, save, save_again (the lists of saves),
-//     mail (the mailbox on the first day), schedule, schedule_match (the season by day, on 1 August and on the first match day), fixtures (that round before it is played)
+//     mail (the mailbox on the first day), schedule, schedule_match (the season by day, on 1 August and on the first match day), fixtures (that round before it is played),
+//     calendar (the days from 27 to 29 August going by; --frame is the moment)
 //     categories, competitions (the lists of competitions), competitions_question, competitions_league (the second with its question),
 //     results (a round's matches), table, table_before (the league's table after the round and before it)
-//   ui_screen walk <saves folder> <keys> [same options]: the menu program itself, operated by keys (up, down, left, right, take, back, y, x, turn, trigger, separated by commas,
+//   ui_screen walk <saves folder> <keys> [same options]: the menu program itself, operated by keys (up, down, left, right, take, back, y, x, turn, trigger, wait = none, separated by commas,
 //     one a second from the second one on); the picture is of --frame pictures after the last key; =<file> among the keys writes the draws of that moment
 //   ui_screen movie <package path[,path...]> <movie> [same options] [--play path=label ...]
 //     --tree: the parts of the layout with their classes, settings and labels (length: label@frame)
@@ -36,6 +37,7 @@
 #include "screens/mail_view.h"
 #include "screens/main_menu_view.h"
 #include "screens/save_list_view.h"
+#include "screens/calendar_view.h"
 #include "screens/schedule_view.h"
 #include "ui/raster.h"
 #include "ui/scene.h"
@@ -231,6 +233,26 @@ DrawList schedule_page(Library& lib, bool match_day, uint32_t frame, SceneReport
   return made;
 }
 
+// The passing days of the captured career: from the stop on 27 August to the match of the 29th. The moment is the frame.
+DrawList calendar_page(Library& lib, uint32_t frame, SceneReport& report) {
+  using Icon = pes::screens::ScheduleDay::Icon;
+  using Kind = pes::screens::CalendarPicture::Kind;
+  pes::screens::CalendarContent c;
+  c.passed = 2;
+  for (int day = 25; day < 25 + 28; ++day) c.days.push_back({.day = day > 31 ? day - 31 : day, .title = "August 2020 / Transfer Window"});
+  c.days[2].icon = Icon::record;
+  c.days[4].icon = Icon::competition;
+  c.days[4].competition = kLeague;
+  c.days[6].icon = Icon::negotiation;
+  c.first = {.kind = Kind::event, .ground = 4, .text = "Europe Best Player Award Announcement"};
+  c.last = {.kind = Kind::match, .ground = 5, .text = "Regular season Matchday 2", .competition = kLeague, .teams = {kCharleroi, kAnderlecht}, .names = {"SPORTING CHARLEROI", "ANDERLECHT"}};
+  const pes::screens::CalendarView view(lib, c, 0);
+  DrawList made = moving_background(lib).draw(0, &report);
+  const DrawList page = view.draw(frame, &report);
+  made.insert(made.end(), page.begin(), page.end());
+  return made;
+}
+
 // The mailbox of the captured career on its first day: five of the six mails, all of them new, and the text of the first.
 DrawList mail_page(Library& lib, uint32_t frame, SceneReport& report) {
   std::vector<pes::screens::MailRow> rows{{"Training Regimes", "Assistant Coach"}, {"Scouting Activities", "Scout"}, {"Managing the Budget", "Executive Officer"},
@@ -298,7 +320,7 @@ DrawList walk(const char* data, const std::string& saves, const std::string& key
     else if (k == "turn") in.turn = 1;
     else if (k == "trigger") in.trigger = 1;
     else if (k == "x") in.x = true;
-    else in.step = Step{k == "up" ? Direction::up : k == "down" ? Direction::down : k == "left" ? Direction::left : k == "right" ? Direction::right : throw std::runtime_error("no such key: " + k), true};
+    else if (k != "wait") in.step = Step{k == "up" ? Direction::up : k == "down" ? Direction::down : k == "left" ? Direction::left : k == "right" ? Direction::right : throw std::runtime_error("no such key: " + k), true};
     if (!app.act(in, now)) throw std::runtime_error("the program has ended at: " + k);
   }
   std::printf("%s\n", app.title().c_str());
@@ -431,6 +453,7 @@ int main(int argc, char** argv) {
     else if (a[0].rfind("categories", 0) == 0 || a[0].rfind("competitions", 0) == 0) made = competitions_page(lib, a[0], frame, report);
     else if (a[0] == "mail") made = mail_page(lib, frame, report);
     else if (a[0] == "schedule" || a[0] == "schedule_match") made = schedule_page(lib, a[0] == "schedule_match", frame, report);
+    else if (a[0] == "calendar") made = calendar_page(lib, frame, report);
     else if (a[0] == "walk") made = walk(data, a.at(1), a.at(2), frame);
     else throw std::runtime_error("unknown screen " + a[0]);
     if (made && !(texts.empty() && plays.empty() && !boxes)) throw std::runtime_error("this screen takes no --set, --play or --boxes");

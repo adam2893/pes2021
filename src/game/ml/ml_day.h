@@ -718,6 +718,9 @@ struct MlOptions {
   // Set by run_until, which runs the agents' days of 1 July to 31 August after the step: the user's due deals and the contract station of those
   // days follow the agents there. Unset: run_day runs them itself on every day.
   bool summer_days_follow = false;
+  // The event a stop has shown stays visible on the schedule (calendar_keep_shown). On where a person plays (ml/career.h). Off in the reference
+  // careers: no rule reads it, but it is state the game has, so their next migration takes it in (S1b-M6).
+  bool keep_shown_events = false;
   // Who answers the story scenes when no person does (ml/scene_automation.h). Null, as in a played career: the host shows and closes them itself
   // (next_scene, close_scene), and run_day throws std::logic_error rather than pass a day with one open.
   SceneAnswer scene_answer;

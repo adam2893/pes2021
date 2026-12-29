@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <initializer_list>
+#include <set>
 #include <stdexcept>
 #include <vector>
 
@@ -198,6 +199,7 @@ int main(int argc, char** argv) {
   p.go_through();
   const int64_t first = day(p), last = pes::ml::day_number(pes::ml::make_date(y, m, d));
   int stops = 0, matches = 0;
+  std::set<int64_t> stopped_on{first};
   bool kept = false;
   while (day(p) < last) {
     if (!kept && matches > 0) {   // once, after the first match: into the second place, out of the career and in again
@@ -229,8 +231,17 @@ int main(int argc, char** argv) {
     }
     p.typed << "next\n";
     p.go_through();
+    stopped_on.insert(day(p));
     if (++stops > 400) { std::printf("the career stands still\n"); return 1; }
   }
+  // The days of negotiation he stopped on stay on the schedule, the others of the window do not (the original's schedule on 16 August still shows the 1st).
+  int kept_days = 0;
+  for (const auto& x : pes::ml::view::season_schedule(p.career().world)) {
+    if (x.event != 9) continue;
+    if (!stopped_on.count(pes::ml::day_number(pes::ml::make_date(x.day.year, x.day.month, x.day.day)))) { std::printf("the schedule shows a day of negotiation without a stop\n"); return 1; }
+    ++kept_days;
+  }
+  if (kept_days == 0) { std::printf("the schedule does not keep the days of the stops\n"); return 1; }
   std::printf("by buttons: %d days, %d stops, %d matches, %d answers, %d looks at the schedule, %d at the competitions, %d at the mailbox, saved and loaded: %s, %d pictures\n", int(day(p) - first), stops, matches, p.answers, p.looks, p.competitions, p.letters, kept ? "yes" : "no", p.drawn);
   return matches > 0 && p.answers > 0 && p.letters > 0 && p.squads > 0 && kept ? 0 : 1;
 }

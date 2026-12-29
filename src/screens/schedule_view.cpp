@@ -26,7 +26,9 @@ ui::Library& with(ui::Library& lib) {
 
 std::string row(int i) { return i == kFocusRow ? kList + "/listItem_7" : kList + (i < kFocusRow ? "/listItems_0" : "/listItems_1") + "/listItem_" + std::to_string(i); }
 
-const char* label_of(ScheduleDay::Icon i) {
+}  // namespace
+
+const char* icon_label(ScheduleDay::Icon i) {
   using enum ScheduleDay::Icon;
   switch (i) {
     case none: break;
@@ -42,8 +44,6 @@ const char* label_of(ScheduleDay::Icon i) {
   }
   return "";
 }
-
-}  // namespace
 
 ScheduleView::ScheduleView(ui::Library& lib, std::vector<ScheduleDay> days, size_t focus)
     : lib_(with(lib)), days_(std::move(days)), focus_(std::min(focus, days_.empty() ? 0 : days_.size() - 1)), scene_(lib, "schedule") {
@@ -82,7 +82,7 @@ void ScheduleView::show() {
       scene_.part(r + "/plate").label = "cursorOver";
     }
     scene_.part(r + "/icons").visible = d.icon != ScheduleDay::Icon::none;
-    scene_.part(r + "/icons").label = label_of(d.icon);
+    scene_.part(r + "/icons").label = icon_label(d.icon);
     // The emblem in the enlarged row stands on its light plate, the others on the dark edge of the list.
     scene_.part(r + "/icons/emblemCompe").file = d.competition ? competition_emblem(lib_, d.competition, emblem, i == kFocusRow ? Ground::light : Ground::dark) : "";
     const std::string words = r + (i == kFocusRow ? "/infoMatch" : "/infoMatchText");

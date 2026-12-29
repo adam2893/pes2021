@@ -14,6 +14,7 @@
 #include "screens/competition_lists.h"
 #include "screens/competition_pages.h"
 #include "screens/mail_view.h"
+#include "screens/calendar_view.h"
 #include "screens/schedule_view.h"
 
 namespace pes::platform {
@@ -30,6 +31,8 @@ class CareerScreens {
   std::vector<pes::screens::RankingView::Row> ranking(const pes::ml::view::TableView& table) const;
 
   std::vector<pes::screens::ScheduleDay> schedule(const std::vector<pes::ml::view::ScheduleDayView>& season) const;
+  // The days from one stop to the next; both by their numbers in the career.
+  pes::screens::CalendarContent calendar(uint32_t from, uint32_t to) const;
   pes::screens::Opponent opponent(const pes::ml::view::MatchView& match) const;
 
   std::vector<pes::screens::MailRow> mails(const std::vector<size_t>& box) const;   // positions in the career's mailbox

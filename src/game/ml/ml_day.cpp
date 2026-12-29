@@ -606,6 +606,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   std::vector<PlayedMatch> played;
   if (opt.play_match) played = play_matches_of_today(w, t, rng, opt, &R.unsupported);
   manager_goes_on(w);
+  if (opt.keep_shown_events) calendar_keep_shown(w);
   if (!august_step) {
     w.scene_active = true;
     followers_proceed(w);

@@ -45,7 +45,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **UI-3:** play test, findings, merge on the user's word; then **UI-4**, which begins with a count of the values each of its screens needs. Write to the match-engine session before every push to master and one line at the start and end of a full pass (it runs no emulator meanwhile); at most two heavy jobs over both sessions.
+1. **UI-3:** play test, findings, merge on the user's word; then **UI-4**, which begins with a count of the values each of its screens needs. Write to the match-engine session before every push to master and one line at the start and end of a full pass (it runs no emulator meanwhile); at most two heavy jobs over both sessions. Missing values of UI-3 are classified (30 December): **S1b-M4** (use of players for a tactic) and S1b-M5 are mechanics; M4 changes the reference careers and is proposed for the next migration, not decided. UI-P17 to UI-P22 are the rest.
 2. **VM queue row 34** when the machine is free: an exchange deal both ways, a renewal of eight or more rounds, the purchase of a short-loaned player.
 3. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
 

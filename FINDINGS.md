@@ -10512,3 +10512,21 @@ number, and the program says that they are missing. The dialog "Team Role Effect
 **Colour themes of the main menu (probable, Windows, one reading).** The constructor (0x140A98A70) draws lots with theme 0. Another theme comes only through `MenuBackground_SetTheme` (0x140EA8B00), and that is called from one place, 0x141312C20, a step of the task "TaskUpdateOnlineNewsAndNotifications" (0x141312680), when a number in the profile is not 0 and a check (0x140AA6310, not read) allows it. So the other themes and the fifth footballer belong to the online news. Without a connection the first theme stays, which is what ours shows.
 
 **Cross-platform coverage.** Windows only: the captures and the running program are from there, and the question was answered by one chain of callers.
+
+## 2026-12-30: the values that three screens of UI-3 lack: which are display, which are mechanics (stage UI-3, static)
+
+Gameplay: nothing changed. The question was which of the missing values only fill a page and which decide something in the career. Two are mechanics, and one of them moves the career's random numbers.
+
+- **Use of the players for a tactic: a mechanic (probable, one reading, no capture compared).** Each player has 14 values from 0 to 99 (`Player_TacticUse_Get` 0x141531880). For the players in the manager's training table they lie in his entry, for all others in four bits each.
+  - After a match of the manager's club `MLUser_TacticUse_AfterMatch` (0x1412DE340, called by `ML_UserClub_DailyStep` 0x1412E3500) goes through his available players and draws for each of the 14 values: two draws for who played, a third for one kind of result (a win, by the name of the function asked), one for who did not play. The chance comes from
+    tables, by the present value and by how long the tactic was in use: measured in a played match, 90 minutes for each setting of the coach's tactic in a simulated one. A value falls to 20 at the lowest. A player in role 2 gains more.
+  - The values go into the match: `ML_UserMatch_Prepare` 0x1415251E0 calls `MatchSetup_WriteTeams` 0x141552190, which stores them for every player of both sides (`MatchSetup_SetTacticUse` 0x1414C1F50). What the match does with them is not read.
+  - **The port does neither.** The draws use the same function as the career's others, so porting them moves every later draw of a career with a manager. **It changes the reference careers** (probable).
+- **Day a player joined: a mechanic (probable).** The marker of the squad list reads the 40-row table that `MLUser_PlayerTable_Add` 0x141589420 fills when a player joins (`MLUser_OnPlayerJoins` 0x140EF3DC0), with his role and the date. The gates of the development phases 18 and 19 (0x14153D0A0, 0x14153D440) want that date to be at least 365 days back. The port keeps no such table;
+  it reports the case and does not enter these phases.
+- **Forecast of the ratings: display (probable).** `MLUser_Training_ForecastRating` 0x1415336B0 copies the player's record, runs the training growth on the copy for the days until then, and takes the rating. The growth is ported and draws no random numbers. Past half years come from a history of 82 rows (`UserPlayerTable_RatingHistory` 0x140B50080) that the port does not keep;
+  for a player without one they are reckoned back (0x141532D10, read in part). No reader outside menus was found. Who adds to the history while the career goes on is not read.
+- **Effect of a team role: display (probable) as far as the dialog goes.** 0x14153A3E0 and 0x1415377A0 choose texts by the row of the role, which the port has. Whether the effects named there are carried out is a separate question (section of 2026-12-26: text only for those on the pitch).
+- **Affection of players on loan: open.** The list shows the second byte of the squad meter's row (0x140AC8280, `MLSquadMeter_Find` 0x140AC6CB0). A text search for that byte in the decompiled code of 28 of the 52 functions that use the meter found no other reader and no writer; the other 24 were not searched, so the question is open. The affection of the club's own players is ported and is a mechanic.
+
+**Cross-platform coverage.** Windows only: every body was ordinary and readable, and the callers settled the question. No PS4 mapping was tried.

@@ -62,6 +62,10 @@ uint32_t training_area_text(int area);
 // (0x1415132B0).
 uint32_t player_field_text(int field);
 
+// The title of a match's round, as the original writes it over results and fixtures ("Matchday 1", "Quarterfinals - 2nd Leg"): 0x14152A590, the form
+// that its callers take for the career's lists. Text 0: such a match has none (super cups, matches outside a competition).
+TextLine round_text(const World& w, const Match& m);
+
 // A text of a scene's conversation. line: 0 what is said first, 1 its second page, 2 / 4 / 6 and on the manager's answers, 3 / 5 / 7 and on what follows
 // each, 14 to 16 headings. style: the voice or the box (not read further). A line with several texts shows them one after the other.
 struct SceneLine { int line = 0, style = 0; TextLine text; };

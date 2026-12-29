@@ -910,6 +910,11 @@ class Program {
     }
   }
 
+  void hour(const Line&) {
+    if (!world().deadline_hours) throw Refused("this is no transfer deadline day");
+    ran(ml::kCmdHourPasses, {});
+  }
+
   void go(const Line& l) {
     if (l.words.empty()) throw Refused("until when? such as: go 2021-08-31");
     const uint32_t until = date_of(l.words[0]);
@@ -1451,6 +1456,7 @@ const std::vector<Program::Command>& Program::commands() {
       {"quit", "quit [sure=yes]", "end the program", &P::quit, false, false, Names::None, "sure=yes"},
       {"exit", "exit [sure=yes]", "the same", &P::quit, false, false, Names::None, "sure=yes"},
       {"next", "next [n]", "go on to the next stop, or n stops", &P::next},
+      {"hour", "hour", "on a transfer deadline day: let one hour pass", &P::hour},
       {"go", "go <date>", "go on to a date; stops when something needs you", &P::go},
       {"answer", "answer <1|2|3>", "answer the scene that waits", &P::answer, true, true},
       {"status", "status", "date, club, money, next match", &P::status, true, true},

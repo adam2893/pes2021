@@ -52,8 +52,16 @@ ResultsView::ResultsView(ui::Library& lib, std::string title, const std::vector<
     scene_.part(c + "/teamName_away").text = m.away_name;
     mark_own(scene_, c + "/iconUserHighlight_home", m.own[0]);
     mark_own(scene_, c + "/iconUserHighlight_away", m.own[1]);
-    scene_.part(c + "/matchInfo").label = m.goals ? "result_normal" : "result_none";
+    // The layout has more forms, for the legs of a tie; which of them the career uses is not known (UI-P12).
+    const std::string info = c + "/matchInfo";
+    scene_.part(info).label = !m.goals ? "result_none" : m.penalties ? "result_ex_pk" : m.extra_time ? "result_ex" : "result_normal";
     if (!m.goals) continue;
+    if (m.extra_time || m.penalties) scene_.part(info + "/point_1_center_ex_str_fix").text = std::string(lib.text(0x1A00A7).value_or(""));
+    if (m.penalties) {
+      scene_.part(info + "/point_2/point_2_center_pk_str_fix").text = std::string(lib.text(0x430000).value_or(""));
+      scene_.part(info + "/point_2/point_2_h_str").text = (*m.penalties)[0];
+      scene_.part(info + "/point_2/point_2_a_str").text = (*m.penalties)[1];
+    }
     scene_.part(c + "/matchInfo/point_total/point_total_center_str_fix").text = "-";
     scene_.part(c + "/matchInfo/point_total/point_total_h_str").text = (*m.goals)[0];
     scene_.part(c + "/matchInfo/point_total/point_total_a_str").text = (*m.goals)[1];

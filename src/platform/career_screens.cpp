@@ -93,4 +93,30 @@ pes::screens::CareerMenuContent CareerScreens::menu() const {
   return c;
 }
 
+std::vector<pes::screens::ResultsView::Match> CareerScreens::results(const view::RoundView& round) const {
+  const view::ManagerView m = view::manager_view(world());
+  const auto own = [&](uint32_t team) { return team != kNoTeam && (team == m.club || team == m.nation); };
+  std::vector<pes::screens::ResultsView::Match> out;
+  for (const view::MatchView& x : round.matches) {
+    auto& row = out.emplace_back(pes::screens::ResultsView::Match{number_of(x.home), number_of(x.away), club(x.home), club(x.away), {}, false, {}, {own(x.home), own(x.away)}});
+    if (!x.goals) continue;
+    const auto& g = *x.goals;
+    row.goals = {std::to_string(g.home + g.et_home), std::to_string(g.away + g.et_away)};
+    if (g.pen_home != g.pen_away) row.penalties = {std::to_string(g.pen_home), std::to_string(g.pen_away)};
+    row.extra_time = row.penalties || g.et_home || g.et_away;   // nothing else ends extra time without a goal
+  }
+  return out;
+}
+
+std::vector<pes::screens::RankingView::Row> CareerScreens::ranking(const view::TableView& table) const {
+  const view::ManagerView m = view::manager_view(world());
+  std::vector<pes::screens::RankingView::Row> out;
+  for (const auto& r : table.rows) {
+    const auto n = [](int x) { return std::to_string(x); };
+    out.push_back({r.place ? n(r.place) : "-", number_of(r.team), club(r.team), {n(r.points), n(r.wins), n(r.draws), n(r.losses), n(r.goals_for), n(r.goals_against), n(r.goals_for - r.goals_against)},
+                   r.team == m.club || r.team == m.nation});
+  }
+  return out;
+}
+
 }  // namespace pes::platform

@@ -48,6 +48,25 @@ int main() {
     expect(club.managed && !club.national && !club.squad.empty() && view::team_with_id(w, club.id) == w.manager_club, at + "club");
     expect(view::squad_view(w, t.development, w.manager_club).size() == club.squad.size(), at + "squad");
 
+    // Rounds: every match of a competition has a title, a league's round holds each club once, and the table of its evening counts what was played by then.
+    size_t rounds = 0;
+    for (size_t i = 0; i < w.matches.size(); i += 53) {
+      const Match& m = w.matches[i];
+      const view::RoundView r = view::round_view(w, m.record);
+      const auto words = w.reg_words.find(m.reg);
+      if (words == w.reg_words.end()) continue;
+      ++rounds;
+      const bool super_cup = words->second.period() == 3 || words->second.period() == 31;
+      expect(r.matches.front().match == m.record && (r.title.text != 0 || super_cup || words->second.type == 4 || words->second.kind == 103), at + "round of match " + std::to_string(m.record));
+      for (const view::MatchView& other : r.matches) expect(!other.over || other.day <= r.matches.front().day, at + "a later result in the round of match " + std::to_string(m.record));
+      if (words->second.type != 1) continue;
+      int played = 0, by_then = 0;
+      for (const auto& row : r.table.rows) played += row.played;
+      for (const Match& x : w.matches) by_then += x.reg == m.reg && (x.played || x.recorded) && day_number(x.date) <= day_number(m.date);
+      expect(played == 2 * by_then, at + "table of match " + std::to_string(m.record) + ": " + std::to_string(played) + " against 2 x " + std::to_string(by_then));
+    }
+    expect(rounds > 20, at + "rounds looked at: " + std::to_string(rounds));
+
     size_t reports = 0, elevens = 0;
     for (const Match& m : w.matches) {
       if (!m.has_result) continue;

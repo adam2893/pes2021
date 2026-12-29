@@ -43,6 +43,7 @@ drop club
 drop everything
 answer 1
 flutter
+hour
 go 2001-01-01
 go tomorrow
 save 3
@@ -62,6 +63,7 @@ has "$W/first.out" '^Refused: which scout'
 has "$W/first.out" '^Refused: there are no talks b1'
 has "$W/first.out" '^Refused: no scene waits'
 has "$W/first.out" '^Refused: no command "flutter"'
+has "$W/first.out" '^Refused: this is no transfer deadline day'
 has "$W/first.out" '^Refused: that day is over'
 has "$W/first.out" 'is no date; write it as'
 has "$W/first.out" '^Saved in slot 3'

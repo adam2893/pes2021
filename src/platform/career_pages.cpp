@@ -5,8 +5,11 @@
 
 #include "career_screens.h"
 #include "ml/career_texts.h"
+#include "ml/career_view.h"
+#include "ml/deadline_day.h"
 #include "ml/scenes.h"
 #include "ml/season_run.h"
+#include "round_pages.h"
 #include "save_pages.h"
 
 namespace pes::platform {
@@ -16,6 +19,7 @@ using menu::CareerEntry;
 constexpr uint32_t kFar = 1u << 24 | 1u << 16 | 9999u;   // 1 January 9999
 // Texts of the game.
 constexpr uint32_t kReturn = 0x6C0029, kNo = 0x6C0007, kYes = 0x6C0006, kConfirm = 0x6C0023, kSkipMatch = 0x1900FC, kSkipQuestion = 0x11101B3, kLeaveQuestion = 0x12B0082;
+constexpr uint32_t kEndDay = 0x1110122, kTransfersLeft = 0x11602A1, kRenewalsLeft = 0x11602A2, kHoursLeft = 0x104003C;
 
 class CareerPage : public Page {
  public:
@@ -69,8 +73,18 @@ class CareerPage : public Page {
   void take(const menu::CareerMenu::Taken& t, uint32_t now) {
     if (t.panel) { pages_.missing("this page"); return; }
     switch (t.entry) {
-      case CareerEntry::next: go_on(now); return;
+      case CareerEntry::next:
+        if (s_.career.world.deadline_hours) end_deadline_day(now);
+        else go_on(now);
+        return;
+      case CareerEntry::skip_hour:
+        if (s_.career.world.deadline_hours > 1) hour_passes(now);
+        else end_deadline_day(now);
+        return;
       case CareerEntry::skip_match:
+        // The original asks this once in a career and keeps that in the career's file; our file has no place for it yet (UI-P12).
+        if (skip_told_) { go_on(now); return; }
+        skip_told_ = true;
         pages_.ask({"", pages_.text(kSkipQuestion), {{pages_.text(kReturn)}, {pages_.text(kSkipMatch)}}}, [this](size_t answer, uint32_t then) { if (answer == 1) go_on(then); }, 0, now);
         return;
       case CareerEntry::save: open_save_page(pages_, s_, now); return;
@@ -80,9 +94,39 @@ class CareerPage : public Page {
       for (const auto& e : tab.entries) if (e.id == t.entry) { pages_.missing(pages_.text(e.text)); return; }
   }
 
+  void end_deadline_day(uint32_t now) {
+    const auto left = ml::view::unanswered_talks(s_.career.world);
+    const uint32_t text = left == ml::view::Unanswered::transfers ? kTransfersLeft : left == ml::view::Unanswered::renewals ? kRenewalsLeft : kEndDay;
+    pages_.ask({"", pages_.text(text), {{pages_.text(kNo)}, {pages_.text(kYes)}}}, [this](size_t answer, uint32_t then) { if (answer == 1) go_on(then); }, 0, now);
+  }
+
+  // The original shows a page of the staff's report as the hour passes; here a dialog with the game's words for the hours left (placeholder PH-8).
+  void hour_passes(uint32_t now) {
+    const auto left = ml::career_command_ran(s_.career, s_.tables, ml::kCmdHourPasses);
+    s_.unsaved = true;
+    build(now);
+    std::string text = pages_.text(kHoursLeft);
+    if (const size_t at = text.find("%d"); at != std::string::npos) text.replace(at, 2, std::to_string(left.value_or(0)));
+    pages_.ask({"", text, {{pages_.text(kConfirm)}}}, [](size_t, uint32_t) {}, 0, now);
+  }
+
   void go_on(uint32_t now) {
-    const ml::RunReport r = ml::career_next(s_.career, s_.tables, kFar);
+    // The round of his match is looked at as the day's step ends: the same call may go on into the next season, where its matches are gone.
+    const auto match = ml::view::calendar_view(s_.career.world).match;
+    std::optional<ml::view::RoundView> round;
+    const ml::RunReport r = ml::career_next(s_.career, s_.tables, kFar, [&](const ml::RunEvent& e, const ml::World& w, const auto&) {
+      if (match && e.stage == ml::RunStage::AfterDay) round = ml::view::round_view(w, match->match);
+    });
     if (r.steps) s_.unsaved = true;
+    if (round && round->matches.front().over) {
+      build(now);
+      open_round(pages_, s_, contents_, *round, [this, r](uint32_t then) { arrive(r, then); }, now);
+      return;
+    }
+    arrive(r, now);
+  }
+
+  void arrive(const ml::RunReport& r, uint32_t now) {
     if (r.must_choose_club) { pages_.notice("you have to choose a club first, and this program has no page for it yet"); return; }
     scenes(now);
   }
@@ -94,6 +138,7 @@ class CareerPage : public Page {
   Pages& pages_;
   CareerSession& s_;
   CareerScreens contents_;
+  bool skip_told_ = false;
   std::optional<menu::CareerMenu> menu_;
   std::optional<screens::CareerMenuView> view_;
 };

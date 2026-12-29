@@ -4,10 +4,13 @@
 #include <cstdint>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 #include "career_session.h"
 #include "menu/career_menu.h"
+#include "ml/career_view.h"
 #include "screens/career_menu_view.h"
+#include "screens/competition_pages.h"
 
 namespace pes::platform {
 
@@ -18,6 +21,9 @@ class CareerScreens {
 
   pes::menu::CareerDay day() const;
   pes::screens::CareerMenuContent menu() const;
+
+  std::vector<pes::screens::ResultsView::Match> results(const pes::ml::view::RoundView& round) const;
+  std::vector<pes::screens::RankingView::Row> ranking(const pes::ml::view::TableView& table) const;
 
   std::string date(pes::ml::view::Day day) const;   // in the order of the language
   std::string club(uint32_t team) const;            // as the original's lists write it

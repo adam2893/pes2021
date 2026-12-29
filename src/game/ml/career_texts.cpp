@@ -237,4 +237,70 @@ uint32_t player_field_text(int field) {
   return field >= 0 && field < int(std::size(kTexts)) ? kTexts[field] : 0x33003D;
 }
 
+namespace {
+constexpr uint32_t kMatchday = 0x3A20012, kLastMatchday = 0x190024, kGroupStage = 0x3A20011, kGroupStageLong = 0x3A2005F, kPlayoffs = 0x3A20010, kQualifying = 0x3A2005E,
+                   kFirstLeg = 0x3A20015, kSecondLeg = 0x3A20016, kTwoTexts = 0x4E0116, kFirstKnockout = 0x3A20017, kRoundOf32 = 0x3A20018, kRoundOf16 = 0x3A20019,
+                   kRoundOf16Later = 0x3A2001A, kQuarter = 0x3A2001B, kSemi = 0x3A2001C, kFinal = 0x3A2001D, kThirdPlace = 0x190021, kRound1 = 0x190000, kRound2 = 0x190001,
+                   kRound3 = 0x19026B, kRoundN = 0x19008F;
+
+TextLine numbered(uint32_t text, int n) { return {text, {{TextValue::Kind::Number, uint64_t(n)}}}; }
+
+// Rounds of a knockout by their codes. `teams` play in the competition; `follows`: another stage of it came before.
+TextLine knockout_round(int round, int competition, uint32_t teams, bool follows, bool one_match) {
+  switch (round) {
+    case 0x2E:
+      switch (competition) {
+        case 2: return {kFirstKnockout, {}};
+        case 3: return {kRoundOf32, {}};
+        case 5: case 6: case 8: case 48: case 91: return {kRoundOf16, {}};
+        case 65: return numbered(kRoundN, 3);
+        case 70: case 71: return {kSemi, {}};
+        case 72: return {teams > 4 ? kQuarter : teams > 2 ? kSemi : kFinal, {}};
+        default: break;
+      }
+      if (teams == 32) return {follows ? kRoundOf32 : kRound1, {}};
+      if (teams > 8) return {follows ? kFirstKnockout : kRound1, {}};
+      return {teams > 4 ? kQuarter : kSemi, {}};
+    case 0x2F: return competition == 65 ? numbered(kRoundN, 4) : TextLine{follows ? kRoundOf16Later : kRound2, {}};
+    case 0x30: return {kRound3, {}};
+    case 0x31: return numbered(kRoundN, 4);
+    case 0x32: return numbered(kRoundN, 5);
+    case 0x33: return {kQuarter, {}};
+    case 0x34: return {kSemi, {}};
+    case 0x35: return {one_match ? 0 : kFinal, {}};
+    case 0x36: return {kThirdPlace, {}};
+    default: return {};
+  }
+}
+}  // namespace
+
+TextLine round_text(const World& w, const Match& m) {
+  const auto own = w.reg_words.find(m.reg);
+  if (own == w.reg_words.end()) return {};
+  const int main_id = own->second.w76 != -1 ? own->second.w76 : m.reg;
+  const auto found = w.reg_words.find(main_id);
+  const World::RegWords& main = found == w.reg_words.end() ? own->second : found->second;
+  if (main.type == 4 || main.kind == 103) return {};
+  const auto joined = [](TextLine first, uint32_t second, int n) {
+    if (first.text == 0) return first;
+    const uint64_t number = first.values.empty() ? 0 : first.values[0].value;
+    return TextLine{kTwoTexts, {{TextValue::Kind::Text, number << 32 | first.text}, {TextValue::Kind::Text, uint64_t(n) << 32 | second}}};
+  };
+  if (main.type == 3) {
+    const bool follows = std::any_of(w.reg_words.begin(), w.reg_words.end(), [&](const auto& r) { return r.second.next == main_id; });
+    const int period = own->second.period();
+    const TextLine round = knockout_round(m.round, main.kind, main.live_teams() ? main.live_teams() : main.places(), follows, period == 3 || period == 31);
+    const bool two_legs = std::any_of(w.matches.begin(), w.matches.end(), [&](const Match& other) { return legs_of_one_tie(m, other); });
+    return two_legs ? joined(round, m.rules.leg == 0 ? kFirstLeg : kSecondLeg, 0) : round;
+  }
+  if (main.type == 2) {
+    static constexpr std::array<int, 12> kPlayoffRegulations{2, 8, 76, 11, 12, 100, 101, 69, 70, 71, 72, 73};
+    if (std::find(kPlayoffRegulations.begin(), kPlayoffRegulations.end(), main_id) == kPlayoffRegulations.end())
+      return joined({main.kind == 5 || main.kind == 48 ? kGroupStageLong : kGroupStage, {}}, kMatchday, m.round + 1);
+    if (main.kind == 5 || main.kind == 48 || main_id == 11 || main_id == 100) return {kQualifying, {}};
+    return {main_id == 12 || main_id == 101 ? kGroupStageLong : kPlayoffs, {}};
+  }
+  return m.round + 1 == int(own->second.w300 >> 19 & 0x3F) ? TextLine{kLastMatchday, {}} : numbered(kMatchday, m.round + 1);
+}
+
 }  // namespace pes::ml

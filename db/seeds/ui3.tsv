@@ -10,9 +10,9 @@
 0x140cd56d0	MainMenuML_ShowDiary	probable	no	five lines of the diary and its picture: a stored snapshot of a 3D scene, a small one, or the empty place
 0x140cd6220	MainMenuML_ShowNews	guess	no	news picture or film; decompiled, not read through
 0x140cd76a0	MainMenuML_ChooseNewsPicture	guess	no	uses the table of news picture packages 0x1434BBE80; not read through
-0x140b85170	MainMenuML_AskBeforeNext_1	guess	no	one of the questions before time goes on; seen as such, not read through
-0x140b871b0	MainMenuML_AskBeforeNext_2	guess	no	one of the questions before time goes on; seen as such, not read through
-0x140b85a50	MainMenuML_AskBeforeNext_3	guess	no	one of the questions before time goes on; seen as such, not read through
+0x140b85170	MainMenuML_TakeEntry	probable	no	what a chosen entry of the career menu does before its page opens: explanations asked once in a career (entries 10, 11, 13), one hour of the deadline day (16), the questions before time goes on (12, 14); with event 24 or 25 of the day a dismissed manager must choose an offered club first; PS4 twin read (stage UI-3)
+0x140b871b0	MainMenuML_AskEndDeadlineDay	probable	no	question before the deadline day ends: transfers unanswered, else renewals unanswered, else plain; PS4 twin by the text numbers (stage UI-3)
+0x140b85a50	MainMenuML_AskOffersFirst	guess	no	collects sale offers that pay the full release fee and asks about them before time goes on; read in part (stage UI-3)
 0x140b87470	MainMenuML_AskBeforeNext_4	guess	no	one of the questions before time goes on; seen as such, not read through
 0x14157b300	Calendar_GetFourMatches	probable	no	from the manager's matches, starting at the first on the given date, held back so that four are given; equal to a capture
 0x14157a820	Calendar_GetFirstMatchDate	guess	no	gives the date Calendar_GetFourMatches starts at
@@ -54,3 +54,6 @@
 0x140e7e4b0	NodeRectScroll_SetGripHeight	probable	no	height = max(106, bar x visible / total); six captures agree (stage UI-3)
 0x140e7e560	NodeRectScroll_SetFirst	probable	no	takes the first visible row (stage UI-3)
 0x140e7e430	NodeRectScroll_PlaceGrip	probable	no	place = (bar - height) x first / (total - visible); six captures agree (stage UI-3)
+0x140cd1a40	MainMenuML_OpenQuestion	probable	no	opens the common question with a text and two answers; -1 keeps the usual answers (stage UI-3)
+0x14152a590	Match_RoundTitle	probable	no	title of a round from regulation, round and leg: matchday, last matchday, group stage, knockout names, legs (stage UI-3)
+0x14152af20	Match_RoundTitleOfMatch	probable	no	calls Match_RoundTitle with the regulation, round and leg of a match (stage UI-3)

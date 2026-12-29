@@ -1,0 +1,114 @@
+// Weeks of a career played by the buttons of the original's screens, and written down as the commands a person would type. The typed career program then
+// reads that file: at every stop its career must be the same, byte for byte (UI-3, acceptance).
+//   menu_career_test <saves folder with a career in slot 1> <commands file> <last day, such as 2021-09-20>      needs PES_DATA; 77 without it
+#include <cinttypes>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <initializer_list>
+#include <stdexcept>
+
+#include "menu_app.h"
+#include "ml/career_view.h"
+#include "ml/date.h"
+#include "ml/scenes.h"
+#include "ml/world_save.h"
+
+using pes::platform::MenuApp;
+using pes::platform::MenuInput;
+using pes::ui::Direction;
+
+namespace {
+
+constexpr size_t kCareer = 2;   // pages: the main menu and the career's over it
+enum class Key { down, right, left, take, back };
+
+struct Player {
+  MenuApp app;
+  std::ofstream typed;
+  uint32_t now = 60;
+  int drawn = 0;
+
+  void press(std::initializer_list<Key> keys) {
+    for (const Key k : keys) {
+      MenuInput in;
+      if (k == Key::take) in.confirm = true;
+      else if (k == Key::back) in.back = true;
+      else in.step = pes::ui::Step{k == Key::down ? Direction::down : k == Key::right ? Direction::right : Direction::left, true};
+      if (!app.act(in, now)) throw std::runtime_error("the program has ended");
+      now += 60;
+      if (app.draw(now).empty()) throw std::runtime_error("an empty picture");
+      ++drawn;
+    }
+  }
+  const pes::ml::Career& career() const { return app.career()->career; }
+  void check() {
+    char b[32];
+    std::snprintf(b, sizeof b, "check %016" PRIx64, session_fingerprint(career().world, career().rng, career().alt));
+    typed << b << '\n';
+  }
+  // Whatever lies over the career's page: scenes, which get their first answer, replies, results, tables. An answer is a command to be typed.
+  void go_through() {
+    for (int n = 0; app.depth() > kCareer; ++n) {
+      if (n > 200) throw std::runtime_error("a page cannot be left");
+      const auto& waiting = career().world.scene_wait.open;
+      const int scene = waiting.empty() ? -1 : waiting.front();
+      press({Key::take});
+      if (scene < 0 || (!waiting.empty() && waiting.front() == scene)) continue;   // a page over the scenes, or none waits
+      if (!scene_asks(app.career()->tables.scenes, scene)) continue;
+      typed << "answer 1\n";
+      ++answers;
+    }
+    check();
+  }
+  int answers = 0;
+};
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  const char* data = std::getenv("PES_DATA");
+  if (!data || !*data) return 77;
+  int y = 0, m = 0, d = 0;
+  if (argc != 4 || std::sscanf(argv[3], "%d-%d-%d", &y, &m, &d) != 3) { std::fprintf(stderr, "usage: menu_career_test <saves folder> <commands file> <last day>\n"); return 1; }
+  using enum Key;
+  const auto day = [](const Player& p) { return pes::ml::day_number(p.career().world.date); };
+  Player p{MenuApp({data, argv[1], "use", {}, 7}), std::ofstream(argv[2])};
+  p.typed << "chance 7\nload 1\n";
+  p.press({down, right, take, down, down, take, take});   // Master League, Load, the first place
+  if (p.app.depth() < kCareer) { std::printf("the career was not opened\n"); return 1; }
+  p.go_through();
+  const int64_t first = day(p), last = pes::ml::day_number(pes::ml::make_date(y, m, d));
+  int stops = 0, matches = 0;
+  bool kept = false;
+  while (day(p) < last) {
+    if (!kept && matches > 0) {   // once, after the first match: into the second place, out of the career and in again
+      p.press({right, right, right, right, right, take, take, down, take, back, back, back, right, take});
+      p.typed << "save 2\n";
+      if (p.app.depth() != 1) { std::printf("the career was not left\n"); return 1; }
+      p.press({down, right, take, down, down, take, take});   // the list stands on the place last used
+      p.typed << "load 2\n";
+      if (p.app.career()->slot != 2) { std::printf("the second place was not loaded\n"); return 1; }
+      p.go_through();
+      kept = true;
+    }
+    if (pes::ml::view::calendar_view(p.career().world).match) {
+      const int64_t today = day(p);
+      p.press({take, down, down, down, take});   // Skip Match
+      if (day(p) == today) p.press({right, take});   // the first time it asks
+      ++matches;
+    } else if (p.career().world.deadline_hours) {
+      p.press({take, take});   // Skip One Hour
+      p.typed << "hour\n";
+      p.go_through();
+      p.press({take, down, take, right, take});   // Next, and yes
+    } else {
+      p.press({take, take});   // Next
+    }
+    p.typed << "next\n";
+    p.go_through();
+    if (++stops > 400) { std::printf("the career stands still\n"); return 1; }
+  }
+  std::printf("by buttons: %d days, %d stops, %d matches, %d answers, saved and loaded: %s, %d pictures\n", int(day(p) - first), stops, matches, p.answers, kept ? "yes" : "no", p.drawn);
+  return matches > 0 && p.answers > 0 && kept ? 0 : 1;
+}

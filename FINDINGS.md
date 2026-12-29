@@ -10326,3 +10326,37 @@ the five competitions whose phases have other names (South American, Belgian, Co
 
 **Not verified.** The number of places (20 assumed: the grip stands at its least height, so at least that many); what the original asks before it overwrites (the text "Overwrite data. Proceed?" is the game's, the
 place of the question is ours); what the third line says in general (captured once, the league); the text on a damaged save (the game's own, its use here is ours).
+
+## 2026-12-29: a round's results, the table, and the transfer deadline day in the menu (stage UI-3, Tracks B and C)
+
+**What it is.** After a match of the manager the original shows the results of the round ("Next"), then the table ("Confirm"), then goes on. `src/screens/competition_pages` draws both, `src/platform/round_pages` puts them
+behind a match, `ml/career_view.h` `round_view` tells what is on them. Compared with the captures 27142 (results), 27553 (table after the first matchday) and 40562 (table before any match) in `ui_screens_golden_test`.
+
+**The pages (confirmed by the captures).** Results: layout `matchList`, eight matches, the manager's first. Table: layout `rankingTeam`, sixteen rows. The head is `cmnHeader` with the competition's emblem and the name of the phase ("Regular
+season"). A headline is squeezed by the layout's own width; a picture `uirIcon...` stands in its own size in the middle of its part; an emblem starts on whole pixels.
+
+**An emblem's file size (corrects the line of the same day on the career menu).** Parts up to 100 pixels take the small file; the 75-pixel parts that took the middle one were emblems of competitions, whose files exist in the large size only. Between 75 (small)
+and 128 (large) nothing has been seen; 100 is assumed.
+
+**A round's title (0x14152A590, called for a match by 0x14152AF20; read, probable).** League: "Matchday n", the last one "Final Fixture". Group: "Group stage" and the matchday. Knockout: the name by the round's code; legs joined to it. No title for
+super cups and the other single matches the function excludes. The first case is confirmed by capture.
+
+**The table on that page is the evening's.** Our step goes on to the next stop, so matches of later days may already be played; `round_view` takes them out of the table again. (Own arrangement; nothing of the original.)
+
+**What the menu does with a chosen entry (0x140B85170, read; probable).**
+
+- "Skip Match" explains itself and asks **once in a career** (EditData +0x1795D3D), later it goes on at once. The same holds for "Participant Settings" (+0x1795D3E) and "Coach Mode" (+0x1795D3F).
+- On the transfer deadline day the first entry is "Skip One Hour": it goes to the page of the staff's report with command 0, which costs one hour in the table 0x14298A7B0, and the clubs work on. With the last hour it asks as "Next" does.
+- "Next" asks before the deadline day ends (0x140B871B0): "There are transfer negotiations to which you haven't responded ...", else the same about contract extensions, else "You will proceed to the next day." Counted are talks whose state is 4 or 6 (the
+  other side agreed, or waits for the manager); renewals only of players for whom 0x140EE9050 is false.
+- Before time goes on it also asks about sale offers that pay the full release fee (0x140B85A50, read in part), on days with events 21, 24, 25 and 26 about the national squad, the choice of a club and the choice of a nation, and about shirts that look alike.
+  These are not built (UI-P12).
+
+**Found by the month test.** The season stood still on 31 August because "Skip One Hour" led nowhere. `tests/platform/menu_career_test` plays a new career of club 174 from 1 July to 20 September 2020 by the buttons of the screens: 82 days, 40 stops, 5 matches, one
+answer to each scene that asks, saved and loaded once, one hour of the deadline day. It writes down the typed commands; the typed program repeats them and its fingerprint is equal at all 43 checks. With a wrong fingerprint in the file it fails.
+
+**Cross-platform coverage.** PS4 (RVA) 0xD615E0 has the same entries, once-only marks and hour rule as 0x140B85170 (read); 0xD62ED0 is the only function with the text of the unanswered transfers; 0x1AF3480 has the three text numbers of the round's title. Windows
+was read first because the captures are of Windows.
+
+**Not verified.** The question's answers "No" and "Yes" and their order; the page of the staff's report (a dialog stands in its place, PH-8); rows for extra time and penalties; more than eight matches; the table of a group.
+

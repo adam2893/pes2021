@@ -21,7 +21,10 @@ class ResultsView {
   struct Match {
     uint32_t home = 0, away = 0;                  // teams by their emblems' numbers
     std::string home_name, away_name;
-    std::optional<std::array<std::string, 2>> goals;   // of a match that is over
+    using Pair = std::array<std::string, 2>;
+    std::optional<Pair> goals;                    // of a match that is over, extra time included
+    bool extra_time = false;
+    std::optional<Pair> penalties;
     std::array<bool, 2> own{};                    // a team of the manager
   };
   static constexpr size_t kMost = 8;              // matches on one page

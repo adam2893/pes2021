@@ -162,7 +162,7 @@ DrawList round_page(Library& lib, const std::string& which, uint32_t frame, Scen
     std::vector<ResultsView::Match> matches;
     for (const auto& [home, away, h, a] : std::initializer_list<std::tuple<uint32_t, uint32_t, const char*, const char*>>{{kAnderlecht, kGent, "0", "4"}, {1195, kCharleroi, "3", "1"},
              {269, 5194, "1", "0"}, {5193, 5195, "2", "2"}, {2009, 5191, "0", "0"}, {5190, 5192, "0", "0"}, {2019, 1197, "0", "0"}, {1200, 2013, "3", "1"}})
-      matches.push_back({home, away, clubs.at(home), clubs.at(away), {{h, a}}, {home == kAnderlecht, false}});
+      matches.push_back({home, away, clubs.at(home), clubs.at(away), {{h, a}}, false, {}, {home == kAnderlecht, false}});
     add(ResultsView(lib, "Matchday 1", matches).draw(kSubGlow + frame, &report));
   } else {
     std::vector<RankingView::Row> rows;

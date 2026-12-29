@@ -232,3 +232,6 @@
 0x1144540	Emblem_CompetitionFileName	probable	0x140e73660	probable	guess	2026-12-29: same number format; body not compared
 0x116f900	CmnDialog_PlayStateLabels	probable	0x140e47370	probable	probable	2026-12-29: same states, labels and order
 0x113e4a0	NodeRectScroll_Create	probable	0x140e7e660	probable	probable	2026-12-29: same class name and layout strings
+0xd615e0	MainMenuML_TakeEntry	probable	0x140b85170	probable	probable	2026-12-29: same entry numbers, texts, once-only marks and the hour rule
+0xd62ed0	MainMenuML_AskEndDeadlineDay	probable	0x140b871b0	probable	guess	2026-12-29: only function with the text 0x11602A1; called by the twin of the entry rule
+0x1af3480	Match_RoundTitle	probable	0x14152a590	probable	guess	2026-12-29: same three text numbers, similar size; body not compared

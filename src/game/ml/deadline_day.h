@@ -16,6 +16,7 @@
 namespace pes::ml {
 
 constexpr uint32_t kDeadlineDayHours = 12;
+constexpr int kCmdHourPasses = 0;   // "Skip One Hour" of the career's main menu: the table's row without a command, one hour (0x140B85170 case 16)
 
 bool is_deadline_day(const World& w, uint32_t date);
 

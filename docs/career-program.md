@@ -149,10 +149,12 @@ Whether the career starts in July or in August follows from the club's league, a
 | Command | What it does |
 |---|---|
 | `next [n]` | on to the next stop, or `n` stops |
+| `hour` | on a transfer deadline day: one hour passes |
 | `go <date>` | on to a date; stops earlier when a scene, an answer in talks or the transfer deadline day needs you |
 | `answer <1, 2 or 3>` | answers the scene that waits; until then only looking is possible |
 
-On a transfer deadline day you have 12 hours. Offers and answers take hours, and the other clubs work on in between. `next` ends the day.
+On a transfer deadline day you have 12 hours. Offers and answers take hours, and the other clubs work on in between. `hour` lets one
+hour pass without doing anything, `next` ends the day.
 
 **Looking**
 

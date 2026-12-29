@@ -302,6 +302,23 @@ A player who is tackled, slid at or run into may hop over the leg, swerve, or sq
 - **Seen in the practice scenes:** one dodge in 64 tackles and slides against a player who stands or runs; the slides come at the ball, not at his legs. The scene list in `practice_test` counts them.
 - **Not there:** the three other occasions of the original, out of the way of the ball (0x140A070E0), at a line (0x140A07DD0) and 0x140A08340; that a player with an arm on his opponent does not dodge.
 
+## Into the way of a kick: the block
+
+A defender near a kick throws a leg, his body or, stretched out, himself into its way, by himself: nobody presses a button for it, and a player whom a user steers does it, too (action 14;
+`block_choice.h`, `player_frame_block.h`). Blocks occur 1.9 times a minute of open play in the recorded matches.
+
+- **When.** In every frame he looks at the ball, or at the three opponents nearest to it if one of them is about to kick. He goes for a kick that has been struck only after a time that his reaction decides (up to 0.3 s) and
+  only if a movement brings him to the ball. After a dodge, before a duel; only out of running, standing and watching.
+- **What it looks like.** The movement comes from the rows of the clip table for blocks, by where the ball passes him and how he moves. He turns and glides so that the limb is where the ball will be. The two dives slide on
+  after the touch by a share of their way that depends on his speed. Some movements pass into prepared steps, faster for a better ball winner. The ball flies through his arms meanwhile.
+- **Checked, choice and movement:** 4,500 made-up kicks beside the original's functions (0x140A08EA0, 0x14072C200): whether, place, clip, side, turn, frames left out, frame of the touch and random numbers equal in all.
+- **Checked, together:** a pass at a defender (bk_pass, the passer as recorded): the port begins in the same frame with the same clip; place, facing, all followed joints, random numbers and solid parts equal in the 20
+  frames recorded. A shot past a pressing defender (bk_shot), where the original does not block: neither does the port. All other recorded scenes play as before.
+- **`practice_test`:** eight kicks at a defender 2.5 to 6 m in front, four of them blocked, none from behind the kicker; put back in the middle of a block the scene goes on bit for bit.
+- **Not there:** the small extra height with which a jump reaches a ball above the clip's own (0x141EB3830; kicks and headers use it, too); a block out of a duel; for team mates of a user without full help the rule that they
+  block only from close by (the port knows the setting for the steered player only); who gets first to a ball that is nobody's comes from nearness, not from times of arrival (slice D); what the hit ball does to him
+  and the entry in the log of touches.
+
 **What may follow what.** A kick ordered during a trap, a skill move, a stagger or a dodge begins as soon as that movement lets go of him, as in the original (0x1407266B0). Until 29 December the port never let it
 begin and the button was lost. A tackle or slide may follow a dodge as well.
 

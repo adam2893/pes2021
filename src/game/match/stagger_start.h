@@ -79,15 +79,15 @@ struct Interrupted {
   const KickMemory* kick = nullptr;    // actions 8 to 10
   bool shields = false;                // ContactStance::shields
   float pushed_depth = 0;              // Recovery::pushed_depth
-  // action 14
-  bool settled = false;                // first mark of its own state object (meaning not established)
-  int32_t reaches_with = 0;            // part
-  // actions 56 to 61, a block
+  // action 14, in the way of a kick
+  bool dives = false;
+  int32_t reaches_with = 0;            // the limb that is to meet the ball
+  // actions 56 to 61, a goalkeeper blocks
   float head = 0, size = 1;            // height of joint 10, metres; of his body
   bool marked_60 = false, marked_100 = false, held = false;  // marks 0x60 and 0x100 of the animation object, 8 of its +14211 (meanings not established)
   int32_t free_from = 0;               // frame from which a block can be interrupted
 };
-// 0x14072E840, with the answers of the kicks (0x140724820), slides (0x140787EC0), jostling (0x140729750) and blocks (0x140753AD0).
+// 0x14072E840, with the answers of the kicks (0x140724820), slides (0x140787EC0), players in the way of a kick (0x140729750) and blocks of a goalkeeper (0x140753AD0).
 bool may_be_upset(const Interrupted& now, bool falls, const anim::MotionInfo& info, float rate);
 
 int32_t stagger_row(const Blow& blow, const StaggerSituation& s);

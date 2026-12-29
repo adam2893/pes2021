@@ -25,7 +25,7 @@ constexpr bool on_ball(int32_t a) {
 constexpr bool harmless(int32_t a) {
   return (a >= 2 && a <= 7) || (a >= 20 && a <= 24) || (a >= 44 && a <= 49) || (a >= 87 && a <= 89) || one_of<0, 16, 18, 26, 30, 34, 40, 52, 53, 55, 62, 67, 70, 71, 73, 74, 91>(a);
 }
-constexpr int32_t kTrap = 7, kTackle = 13, kJostle = 14, kDive = 15, kStagger = 16, kFall = 17, kWrestle = 20, kDodge = 21, kKeeperBlock = 56, kDuel = 72;
+constexpr int32_t kTrap = 7, kTackle = 13, kBlocks = 14, kDive = 15, kStagger = 16, kFall = 17, kWrestle = 20, kDodge = 21, kKeeperBlock = 56, kDuel = 72;
 
 constexpr bool leg(int32_t part) { return part >= 1 && part <= 6; }
 constexpr bool hand(int32_t part) { return one_of<12, 13, 16, 17>(part); }
@@ -103,7 +103,7 @@ bool falls_at_once(const Collider& own, const Collider& other, const Collision& 
     if (own.stagger_side == 2 || own_leg != 2 || hand(met.own_part)) return false;
     return !hand(met.other_part) || blocks(other.action);
   }
-  if (own_leg == 2 || harmless(other.action) || off_feet(other.action) || ((tackles(own) || own.action == kJostle) && !own.in_air)) return false;
+  if (own_leg == 2 || harmless(other.action) || off_feet(other.action) || ((tackles(own) || own.action == kBlocks) && !own.in_air)) return false;
   if (!(apart(other.facing, met.from_other) < 60.0f) || !met.shin_3 || !met.shin_6) return false;
   return !(speed < (slides_in(other) ? 8.0f : 13.5f)) && (tackles(other) || slides_in(other));
 }
@@ -127,7 +127,7 @@ bool not_reached_yet(const Collider& own, const Collider& other, const Collision
   if (own.touch != 0 && own.frame < own.touch && blocks(own.action)) return true;
   if (other.touch == 0 || met.pushed) return false;
   bool early = false;
-  if (!other.reaches && leg(met.own_part) && (kicks(other.action) || defends(other.action) || other.action == kJostle) && other.touch >> 1 != 0 && leg(met.other_part)) {
+  if (!other.reaches && leg(met.own_part) && (kicks(other.action) || defends(other.action) || other.action == kBlocks) && other.touch >> 1 != 0 && leg(met.other_part)) {
     const int32_t with = leg_of(other.limb);
     early = (!tackles(other) && (with == 2 || with != leg_of(met.other_part))) || other.frame < other.touch >> 1;
   }

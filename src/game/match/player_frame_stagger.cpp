@@ -24,7 +24,8 @@ StaggerFrame::StaggerFrame(MatchState& state, const PlayerTraits& traits, const 
 
 bool StaggerFrame::may_begin(bool falls) const {
   const Interrupted now{.action = action_.kind, .clip = motion_.clip, .frame = s_.clip_frames, .step = action_.stagger.step, .kick = &action_.kick,
-                        .pushed_depth = contact_.pushed != 0 ? contact_.depth : 0.0f, .head = s_.head.y, .size = traits_.size()};
+                        .pushed_depth = contact_.pushed != 0 ? contact_.depth : 0.0f, .dives = action_.block.slides_on > 0.0f,
+                        .reaches_with = limb_at_ball(setting_.animation.info, motion_, action_.touch), .head = s_.head.y, .size = traits_.size()};
   return may_be_upset(now, falls, setting_.animation.info, s_.match.rate);
 }
 

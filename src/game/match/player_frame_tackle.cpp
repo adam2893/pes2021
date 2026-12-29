@@ -33,13 +33,18 @@ TackleFrame::TackleFrame(MatchState& state, const PlayerTraits& traits, const Mo
       motion_(state.motion[static_cast<size_t>(around.player)]), body_(state.bodies[static_cast<size_t>(around.player)]), action_(state.actions[static_cast<size_t>(around.player)]),
       tackle_(action_.tackle), contact_(state.contacts[static_cast<size_t>(around.player)]) {}
 
-int32_t nearest_opponent_to_ball(const MoveSituation& around) {
+std::array<int32_t, 3> nearest_opponents_to_ball(const MoveSituation& around) {
   const Vec3& ball = around.ball.point(0).position;
-  int32_t nearest = kNoPlayer;
-  for (const MoveOpponent& him : around.opponents) {
-    if (!on_pitch(him.player)) continue;
+  std::array<int32_t, 3> nearest = {kNoPlayer, kNoPlayer, kNoPlayer};
+  const auto nearer = [&](int32_t a, int32_t b) {
     const auto squared = [&](int32_t p) { return level_squared(around.players[static_cast<size_t>(p)].position, ball); };
-    if (nearest == kNoPlayer || squared(him.player) < squared(nearest)) nearest = him.player;
+    return !on_pitch(b) || squared(a) < squared(b);
+  };
+  for (const MoveOpponent& him : around.opponents) {
+    int32_t next = him.player;
+    if (!on_pitch(next)) continue;
+    for (int32_t& kept : nearest)
+      if (on_pitch(next) && nearer(next, kept)) std::swap(next, kept);
   }
   return nearest;
 }
@@ -48,7 +53,7 @@ int32_t nearest_opponent_to_ball(const MoveSituation& around) {
 int32_t TackleFrame::opponent() const {
   const int32_t owner = s_.match.ball_owner, last = s_.match.touch_player;
   if (on_pitch(owner)) return team_of(owner) != team_of(s_.player) ? owner : kNoPlayer;
-  return !on_pitch(last) || team_of(last) == team_of(s_.player) ? kNoPlayer : nearest_opponent_to_ball(s_);
+  return !on_pitch(last) || team_of(last) == team_of(s_.player) ? kNoPlayer : nearest_opponents_to_ball(s_).front();
 }
 
 TackleBody tackle_body(const MatchState& state, const MoveSituation& around, const PlayerSetting& setting, int32_t player) {

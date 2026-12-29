@@ -4,6 +4,7 @@
 // fidelity: the parts as their headers say. Not ported: tackles out of pressing (0x1407902C0); a leg that meets the ball or the opponent by itself, before or after the touch of the clip.
 #pragma once
 
+#include <array>
 #include <optional>
 
 #include "match/player_frame.h"
@@ -16,8 +17,8 @@ constexpr int32_t kTackles = 13;   // PlayerAction::kind
 // Another player, or himself, as the rules of tackles and duels see him.
 TackleBody tackle_body(const MatchState& state, const MoveSituation& around, const PlayerSetting& setting, int32_t player);
 
-// 255 without one.
-int32_t nearest_opponent_to_ball(const MoveSituation& around);
+// Nearest to the ball first; 255 for each one missing.
+std::array<int32_t, 3> nearest_opponents_to_ball(const MoveSituation& around);
 
 class TackleFrame {
  public:

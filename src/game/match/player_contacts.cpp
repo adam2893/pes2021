@@ -152,7 +152,7 @@ std::optional<StaggerSituation> PlayerContacts::judge(int player) const {
   s.foot_3 = joint(me, stance.left_foot), s.foot_6 = joint(me, stance.right_foot), s.head = joint(me, stance.head);
   s.size = size, s.frames_moving = action.frames;
   if (const auto touches = setting_.animation.info.touches.of(own.clip); !touches.empty()) s.clip_touch = anim::match_frames(touches.front().frame, 1.0f, rate);
-  s.other_swapped = his.mirrored, s.other_near_ground = near_ground(his, his_body, traits_[by].size());
+  s.other_swapped = his.mirrored, s.other_marked = state_.actions[by].kind == kBlock && (his.clip == 86 || his.clip == 87), s.other_near_ground = near_ground(his, his_body, traits_[by].size());
   s.other_touched = ball_use(state_.actions[by]);
   const int32_t last = action.stagger.by[s.falls];
   s.last_other_duels = on_pitch(last) && state_.actions[static_cast<size_t>(last)].kind == 72;

@@ -1,0 +1,19 @@
+// Lines and lanes on the pitch, as many rules measure them.
+// Source: PES2021.exe 1.01.00, 0x140A90D30, 0x140A90FD0, 0x140A8FF10.
+// fidelity: exact against the original functions run in the emulation oracle, as parts of the rules that use them.
+#pragma once
+
+#include <optional>
+
+#include "match/pitch_math.h"
+
+namespace pes::match {
+
+// Where two ways cross, each from its first place to its second; nothing when they do not. 0x140A90D30
+std::optional<Vec3> crossing(const Vec3& a, const Vec3& a_end, const Vec3& b, const Vec3& b_end);
+// Where a way comes closest to a place; nothing when that is beyond one of its ends. 0x140A90FD0
+std::optional<Vec3> foot_on(const Vec3& a, const Vec3& b, const Vec3& place);
+// Whether a place lies in a lane that begins somewhere and goes one way. 0x140A8FF10
+bool in_lane(const Vec3& place, const Vec3& from, float way, float half_width, float length);
+
+}  // namespace pes::match

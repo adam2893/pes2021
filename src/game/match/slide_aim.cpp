@@ -5,6 +5,7 @@
 #include <optional>
 
 #include "anim/animation_data.h"
+#include "match/pitch_lines.h"
 #include "match/player_move_rules.h"
 #include "math/ramp.h"
 
@@ -19,17 +20,12 @@ constexpr bool kicks(int32_t action) { return action >= 8 && action <= 10; }
 
 float squared(const Vec3& a, const Vec3& b) { return level_squared(a, b); }
 
-// Where two lines meet, each given by a point and a direction; nothing if they do not within 100 metres. 0x140A90D30
-std::optional<Vec3> crossing(const Vec3& a, float a_way, const Vec3& b, float b_way) {
+// Where two ways cross, each given by its beginning and its direction; nothing if they do not within 100 metres.
+std::optional<Vec3> meeting_place(const Vec3& a, float a_way, const Vec3& b, float b_way) {
   constexpr float kLong = 100.0f;
   Vec3 a_end = a, b_end = b;
   go(a_end, a_way, kLong), go(b_end, b_way, kLong);
-  const Vec3 u = a_end - a, v = b_end - b, w = b - a;
-  const float across = u.x * v.z - u.z * v.x;
-  if (std::fabs(across) < 1.1920929e-07f) return std::nullopt;
-  const float s = (w.x * v.z - w.z * v.x) / across, t = (w.x * u.z - w.z * u.x) / across;
-  if (s < 0.0f || s > 1.0f || t < 0.0f || t > 1.0f) return std::nullopt;
-  return Vec3{a.x + s * u.x, 0.0f, a.z + s * u.z};
+  return crossing(a, a_end, b, b_end);
 }
 
 // Frames of the match until the touch of the usual movement straight ahead. 0x140787850
@@ -69,7 +65,7 @@ void into_its_line(const SlideAimSituation& s, Vec3& aim) {
   const float way = him.asked_way;
   if (way < 0.0f || him.touch == 0) return;
   if (kicks(him.action) && s.moves) {
-    const std::optional<Vec3> there = crossing(s.ball.point(0).position, way, s.place, direction(s.place, s.target));
+    const std::optional<Vec3> there = meeting_place(s.ball.point(0).position, way, s.place, direction(s.place, s.target));
     if (const float metres = there ? level(*there, s.place) : 0.0f; there && metres >= 1.0f && 3.0f >= metres) {
       aim = *there;
       return;

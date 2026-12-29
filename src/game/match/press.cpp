@@ -6,6 +6,7 @@
 #include <cstring>
 #include <optional>
 
+#include "match/pitch_lines.h"
 #include "match/pitch_math.h"
 #include "match/player_frame.h"
 #include "math/ramp.h"
@@ -22,16 +23,6 @@ constexpr int32_t kStands = 1, kReceives = 7;   // kinds of gait; number of a ta
 constexpr float kFar = 50.0f;                   // metres along a line
 
 float sign_of(float v) { return v < 0.0f ? -1.0f : 1.0f; }
-
-// Where a line comes closest to a place; nothing when that is beyond one of its ends. 0x140A90FD0
-std::optional<Vec3> foot_on(const Vec3& a, const Vec3& b, const Vec3& place) {
-  const Vec3 line = b - a;
-  const float squared = line.z * line.z + line.x * line.x;
-  if (0.00000011920929f > squared) return {};
-  const float share = ((line.x * place.x + place.y * 0.0f + line.z * place.z) - (line.x * a.x + 0.0f + line.z * a.z)) / squared;
-  if (0.0f > share || share > 1.0f) return {};
-  return Vec3{line.x * share + a.x, line.y * share + a.y, line.z * share + a.z};
-}
 
 // 0 up to `from`, 1 between `full` and `until`, 0 from `to` on. 0x1405C6560
 float hill(float v, float from, float full, float until, float to) {

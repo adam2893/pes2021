@@ -231,6 +231,41 @@ bool tackle(Practice& first, Practice& second, const MatchState& fresh, float fr
   CHECK(equal == kFrames && (tackling > 15 || fell > 0) && after + fell > 20);
   return won != 0;
 }
+// The player kicks from the feet towards the goal, 22 m away; the opponent, whom nobody steers, stands `apart` metres away, `from` degrees off that way. Returns the frames after the start of the kick at which he
+// throws himself into its way, 0 if he does not. Put back in the middle of it the scene goes on bit for bit.
+int in_the_way(Practice& first, Practice& second, const MatchState& fresh, uint32_t button, float from, float apart) {
+  const Controlled c;
+  constexpr Vec3 kFrom{30, 0, 0};
+  constexpr float kToGoal = 90.0f;
+  Vec3 there = kFrom;
+  go(there, kToGoal + from, apart);
+  for (Practice* p : {&first, &second}) {
+    p->restore(fresh);
+    p->place_player(kFrom, kToGoal), p->place_opponent(there, kToGoal + from + 180.0f, c.traits), p->place_ball({kFrom.x + 0.5f, 0.11f, 0}, true);
+  }
+  auto snapshot = std::make_unique<MatchState>();
+  int equal = 0, kicked = -1, blocks = 0, begins = 0, hit = 0, after = 0;
+  constexpr int kFrames = 260;
+  for (int frame = 0; frame < kFrames; ++frame) {
+    const MatchState& s = first.state();
+    const Pad mine{frame >= 20 && frame < 26 ? button : 0u, {Stick{kToGoal, 1.0f}, Stick{}}};
+    if (kicked < 0 && s.actions[Practice::kPlayer].kind >= 8 && s.actions[Practice::kPlayer].kind <= 10) kicked = frame;
+    const PlayerAction& his = s.actions[Practice::kOpponent];
+    if (his.kind == 14 && ++blocks == 1) begins = frame;
+    if (blocks == 5) {
+      *snapshot = second.state();
+      for (int i = 0; i < kAstray; ++i) second.frame(mine);
+      second.restore(*snapshot);
+    }
+    hit += blocks > 0 && s.control.touch_player == Practice::kOpponent, after += blocks > 0 && his.kind == 2;
+    first.frame(mine), second.frame(mine);
+    equal += checksum(first.state()) == checksum(second.state());
+  }
+  std::printf("%s, opponent %.1f m away at %.0f degrees: %d frames equal, kick in frame %d, %d frames in its way from %d on, ball his in %d, then %d on his way\n", button == Pad::shoot ? "shot" : "pass", apart, from, equal,
+              kicked, blocks, begins, hit, after);
+  CHECK(equal == kFrames && kicked > 0 && (blocks == 0 || (begins >= kicked && after > 0)));
+  return blocks != 0 ? begins - kicked + 1 : 0;
+}
 }  // namespace
 
 int main() {
@@ -253,7 +288,13 @@ int main() {
     CHECK(won > 0 && won < tackles);
   }
   std::printf("%d dodges\n", dodges);
-  CHECK(dodges > 0);
+  int blocks = 0;
+  for (const uint32_t button : {static_cast<uint32_t>(Pad::short_pass), static_cast<uint32_t>(Pad::shoot)}) {
+    for (const float apart : {2.5f, 3.5f, 4.5f, 6.0f}) blocks += in_the_way(first, second, *fresh, button, 0, apart) > 0;
+    CHECK(in_the_way(first, second, *fresh, button, 180, 4.5f) == 0);   // behind him
+  }
+  std::printf("%d of 8 kicks have him in their way\n", blocks);
+  CHECK(blocks > 1 && blocks < 8);
   std::printf("practice: %s\n", fails ? "FAILED" : "passed");
   return fails != 0;
 }

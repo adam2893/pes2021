@@ -896,7 +896,7 @@ PlayerTraits taken_over(MatchState& state, size_t i, const Memory& object, const
   abilities.as<uint8_t>(52, with_ball.left_footed), abilities.bit(64, 3, with_ball.lifts);
   KickAbilities& kicks = traits.kicking;
   const std::pair<size_t, uint8_t*> of_kicks[] = {{26, &kicks.finishing}, {27, &kicks.low_pass}, {28, &kicks.lofted_pass}, {29, &kicks.heading}, {33, &kicks.curl}, {38, &kicks.weak_foot},
-                                                  {40, &kicks.strength}, {42, &kicks.kicking_power}, {44, &traits.jump}, {32, &traits.place_kicking}, {41, &traits.balance}, {30, &traits.ball_winning}, {31, &traits.aggression}};
+                                                  {40, &kicks.strength}, {42, &kicks.kicking_power}, {44, &traits.jump}, {32, &traits.place_kicking}, {41, &traits.balance}, {30, &traits.ball_winning}, {31, &traits.aggression}, {21, &traits.reaction}};
   for (const auto& [at, value] : of_kicks) abilities(at, *value);
   traits.usual_dribbling = with_ball.dribbling, traits.usual_possession = with_ball.tight_possession;   // without his form: not recorded
   abilities.as<uint8_t>(52, kicks.left_footed), abilities(64, kicks.skills), abilities.as<uint8_t>(14, traits.free_kick_style);
@@ -1083,7 +1083,7 @@ void run_follow(Blocks b) {
 
 // Two players followed at once, who may run into each other: each does what the original asked of him. Blocks: the match before each frame (facts, ball, path, pitch, 22
 // players; the first frame's counts), the two of them (contact_follow.py, HIS) with one frame more, facts (who they are, their last ten steps, whether the port moves the ball, too), the results, the sections "ball.o",
-// "freemove.o", "dribble.o", those of the kicks, "pes15Test.o", "trap.o", "feint.o", "feintCommand.o", "contact.o", "tackle.o", "pairAnime.o".
+// "freemove.o", "dribble.o", those of the kicks, "pes15Test.o", "trap.o", "feint.o", "feintCommand.o", "contact.o", "tackle.o", "pairAnime.o", "sliding.o", "block.o".
 void run_contact_follow(Blocks b) {
   constexpr size_t kFacts = 24, kPitch = 72, kMatch = kFacts + kBallObject + kBallPath + kPitch + kPlayers * kOther;
   constexpr size_t kObject = 15360, kOwn = 1024, kAnimated = 1024, kAbilities = 96, kLook = 76, kTrunk = 28, kContact = 84, kState = 104, kLegs = 640, kRequest = 2400;
@@ -1096,6 +1096,7 @@ void run_contact_follow(Blocks b) {
   const std::array<int32_t, 2> both = facts.next<std::array<int32_t, 2>>();
   const bool own_ball = facts.next<int32_t>() != 0;
   const int32_t pressing = facts.next<int32_t>();   // 1: whoever presses gets only the button and works out the rest here; 2: with the button to sprint
+  const int32_t recorded = facts.next<int32_t>();   // 1 or 2: that one of the two does what he did in the recording; 0: both play
   MoveMatch match{.rate = 54.0f};
   match.goalkeepers = {0, 11};   // of the recorded matches
   const auto take_match = [&](size_t n) {
@@ -1110,15 +1111,16 @@ void run_contact_follow(Blocks b) {
   };
   take_match(0);
   match.pitch = pitch_measures({b[0].data + kFacts + kBallObject + kBallPath, kPitch});
-  for (size_t k = 0; k < both.size(); ++k) {
+  std::array<std::array<Vec3, 10>, 2> steps;
+  for (auto& his : steps) his = facts.next<std::array<Vec3, 10>>();
+  const auto take_over = [&](size_t k, size_t frame) {
     const size_t i = static_cast<size_t>(both[k]);
     const PortBlock& his = b[1 + k];
     size_t at = 0;
-    const auto next = [&](size_t length) { return part(his, 0, kHis, std::exchange(at, at + length), length); };
+    const auto next = [&](size_t length) { return part(his, frame, kHis, std::exchange(at, at + length), length); };
     const Memory object = next(kObject), own = next(kOwn), animated = next(kAnimated), abilities = next(kAbilities), look = next(kLook), trunk = next(kTrunk), contact = next(kContact), acts = next(kState), legs = next(kLegs);
     std::vector<uint8_t> earlier(10 * sizeof(Vec3) + 12);
-    const std::array<Vec3, 10> steps = facts.next<std::array<Vec3, 10>>();
-    std::memcpy(earlier.data(), steps.data(), sizeof steps), std::memcpy(earlier.data() + sizeof steps, his.data + (kObject + kOwn + kAnimated + kAbilities) + 64, 12);
+    std::memcpy(earlier.data(), steps[k].data(), sizeof steps[k]), std::memcpy(earlier.data() + sizeof steps[k], his.data + frame * kHis + (kObject + kOwn + kAnimated + kAbilities) + 64, 12);
     Packed known(PortBlock{earlier.data(), earlier.size()});
     traits[i] = taken_over(*state, i, object, own, animated, abilities, known, match.rate);
     feet_led(object, legs, state->motion[i], traits[i].runner.body, match.rate, state->bodies[i].feet);
@@ -1127,7 +1129,8 @@ void run_contact_follow(Blocks b) {
     ContactMemory& met = state->contacts[i];
     contact.as<int16_t>(0, met.other), contact.as<uint8_t>(81, met.pushed), contact(4, met.place), contact(44, met.depth), contact(48, met.away), contact(60, met.shift), acts(92, met.room), object(0x2820, met.balance);
     state->bodies[i].pelvis_before = state->motion[i].position;
-  }
+  };
+  take_over(0, 0), take_over(1, 0);
   const BallConstants constants = decode_ball_constants({b[5].data, b[5].size});
   const MoveConstants moving = decode_move_constants({b[6].data, b[6].size});
   const DribbleConstants dribbling = decode_dribble_constants({b[7].data, b[7].size});
@@ -1140,7 +1143,7 @@ void run_contact_follow(Blocks b) {
   const ContactLimits limits = decode_contact_limits({b[13].data, b[13].size});
   std::array<PlayerSetting::Build, kPlayers> builds;   // of the two; the others are not known here
   for (const int32_t who : both) builds[static_cast<size_t>(who)] = build_of(traits[static_cast<size_t>(who)]);
-  const PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[9].data, b[9].size}), gestures, limits, decode_tackle_constants({b[14].data, b[14].size}), decode_slide_constants({b[16].data, b[16].size}), decode_duel_constants({b[15].data, b[15].size}), decode_dodge_constants({b[14].data, b[14].size}, {b[9].data, b[9].size}), decode_press_constants({b[9].data, b[9].size}), builds};
+  const PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[9].data, b[9].size}), gestures, limits, decode_tackle_constants({b[14].data, b[14].size}), decode_slide_constants({b[16].data, b[16].size}), decode_duel_constants({b[15].data, b[15].size}), decode_dodge_constants({b[14].data, b[14].size}, {b[9].data, b[9].size}), decode_press_constants({b[9].data, b[9].size}), decode_block_constants({b[17].data, b[17].size}), builds};
   AroundBall around;
   around.situation = {match.pitch.goal.line, match.pitch.half_width, 1, 1, 0};
   for (PlayerAtBall& p : around.players) p.may_touch = false;
@@ -1149,6 +1152,7 @@ void run_contact_follow(Blocks b) {
   for (size_t n = 0; n < b[0].size / kMatch; ++n) {
     take_match(n);
     match.phase_frames = 1000;
+    if (recorded != 0) take_over(static_cast<size_t>(recorded - 1), n);
     begin_frame(*state);
     if (own_ball) settle_possession(*state, match, setting);
     else remember_ball(*state, match);
@@ -1159,6 +1163,7 @@ void run_contact_follow(Blocks b) {
     const PlayerContacts contacts(*published, traits, match, setting);
     PlayersInTurn turns(*state);
     for (size_t k = 0; k < both.size(); ++k) {
+      if (static_cast<int32_t>(k) == recorded - 1) continue;
       const size_t i = static_cast<size_t>(both[k]), at = kObject + kOwn + kAnimated + kAbilities;
       const Memory request = part(b[1 + k], n, kHis, kHis - kRequest, kRequest), look = part(b[1 + k], n + 1, kHis, at, kLook);  // as he looks after this frame
       int32_t steps_see = 0, nothing = 0;

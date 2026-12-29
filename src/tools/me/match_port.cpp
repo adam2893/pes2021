@@ -27,6 +27,7 @@
 #include "match/contact_reach.h"
 #include "match/stagger_end.h"
 #include "match/stagger_start.h"
+#include "match/block_choice.h"
 #include "match/dodge_choice.h"
 #include "match/duel_run.h"
 #include "match/duel_start.h"
@@ -1155,7 +1156,7 @@ void run_upset(Blocks b) {
     KickMemory kick;
     Interrupted now{.action = in.next<int32_t>(), .clip = in.next<int32_t>(), .frame = in.next<int32_t>(), .step = in.next<int32_t>(), .kick = &kick};
     kick.step = static_cast<KickStep>(now.step), kick.type = static_cast<int16_t>(in.next<int32_t>()), kick.height = static_cast<int8_t>(in.next<int32_t>());
-    now.shields = flag(), now.settled = flag(), now.reaches_with = in.next<int32_t>(), now.marked_60 = flag(), now.marked_100 = flag(), now.held = flag(), now.free_from = in.next<int32_t>();
+    now.shields = flag(), now.dives = flag(), now.reaches_with = in.next<int32_t>(), now.marked_60 = flag(), now.marked_100 = flag(), now.held = flag(), now.free_from = in.next<int32_t>();
     const bool falls = flag();
     now.pushed_depth = in.next<float>(), now.head = in.next<float>(), now.size = in.next<float>();
     const float rate = in.next<float>();
@@ -1422,6 +1423,42 @@ void run_dodge(Blocks b) {
     const Dodge d = choose_dodge(s, random);
     DodgeResult r{d.row, d.mirrored, d.style, random.state};
     if (d.row == kNoDodgeRow) r.mirrored = r.style = 0;
+    Memory(b[1], true)(at, r);
+  }
+}
+struct BlockResult { int32_t blocks; Vec3 aim; int32_t loose, row, column, clip, mirrored, touch, cut, pace; float turn; uint32_t random; };
+void run_block(Blocks b) {
+  Packed in(b[0]);
+  const BlockConstants constants = decode_block_constants({b[2].data, b[2].size});
+  const PitchMeasures pitch = pitch_measures(b[3]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(BlockResult)) {
+    BallPath ball{};
+    std::array<BlockPlayer, 22> players;
+    for (BlockPlayer& p : players) {
+      for (int32_t* v : {&p.action, &p.frame, &p.touch, &p.began, &p.ball_use}) *v = in.next<int32_t>();
+      p.feints = in.next<int32_t>() != 0, p.let_go = in.next<int32_t>() != 0;
+      p.facing = in.next<float>(), p.kick_way = in.next<float>(), p.place = in.next<Vec3>(), p.expected = in.next<Vec3>();
+    }
+    BlockSituation s{.animation = animation(), .ball = ball, .constants = constants, .pitch = pitch, .players = players};
+    s.player = in.next<int32_t>();
+    for (int32_t& p : s.opponents) p = in.next<int32_t>();
+    for (int32_t* v : {&s.owner, &s.goalkeeper, &s.touch_kind, &s.touch_team}) *v = in.next<int32_t>();
+    s.step = in.next<Vec3>(), s.recent_step = in.next<Vec3>();
+    const bool has_target = in.next<int32_t>() != 0;
+    if (const Vec3 target = in.next<Vec3>(); has_target) s.target = target;
+    s.gait = in.next<int32_t>(), s.work = in.next<int32_t>(), s.steered = in.next<int32_t>() != 0, s.reaction = static_cast<uint8_t>(in.next<int32_t>()), s.height = in.next<float>();
+    s.side = in.next<float>(), s.own_ball = in.next<int32_t>() != 0, s.close_only = in.next<int32_t>() != 0, s.awaited = in.next<int32_t>() != 0;
+    for (int32_t* v : {&s.phase, &s.frame, &s.touch_frame, &s.run_frames}) *v = in.next<int32_t>();
+    s.rate = in.next<float>();
+    MatchRandom random{in.next<uint32_t>()};
+    ball.velocity = in.next<Vec3>();
+    for (BallPoint& p : ball.points) p.position = in.next<Vec3>();
+    BlockResult r{};
+    if (const std::optional<Block> block = choose_block(s, random)) {
+      const BlockMove m = block_move(s, *block, random);
+      r = {1, block->aim, block->loose, m.row, m.column, m.clip, m.mirrored, m.touch, m.cut, m.pace, m.turn, 0};
+    }
+    r.random = random.state;
     Memory(b[1], true)(at, r);
   }
 }
@@ -1747,6 +1784,7 @@ const std::map<std::string, Entry> kFunctions{
     {"tackle_touch", {3, run_tackle_touch}},
     {"slide_touch", {2, run_slide_touch}},
     {"dodge", {4, run_dodge}},
+    {"block", {4, run_block}},
     {"press", {4, run_press}},
     {"duel_start", {2, run_duel_start}},
     {"duel_may", {2, run_duel_may}},
@@ -1762,7 +1800,7 @@ const std::map<std::string, Entry> kFunctions{
     {"upset", {2, run_upset}},
     {"notice", {2, run_notice}},
     {"follow", {19, run_follow}},
-    {"contact_follow", {17, run_contact_follow}},
+    {"contact_follow", {18, run_contact_follow}},
     {"dribble", {11, run_dribble}},
     {"kick_situation", {13, run_kick_situation}},
     {"kick_fit", {23, run_kick_fit}},

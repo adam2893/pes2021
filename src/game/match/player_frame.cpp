@@ -18,6 +18,7 @@
 #include "match/player_move_rules.h"
 #include "match/player_frame_skill.h"
 #include "match/player_frame_stagger.h"
+#include "match/player_frame_block.h"
 #include "match/player_frame_dodge.h"
 #include "match/player_frame_duel.h"
 #include "match/player_frame_slide.h"
@@ -175,7 +176,7 @@ void begin_action(PlayerAction& action, int32_t kind, PlayerMovement& motion, Pl
   else if (slides(kind)) action.slide.step = 0;
   else if (kind == kDuel) action.duel.step = 0;
   else if (kind == kTraps) action.kick.facing_before = motion.facing;
-  else if (!is_open_play_kick(kind) && kind != kSkill && kind != kDodge) motion.state = MoveState::entering;
+  else if (!is_open_play_kick(kind) && kind != kSkill && kind != kDodge && kind != kBlock) motion.state = MoveState::entering;
 }
 
 // The parts of a frame that he needs in this one.
@@ -189,6 +190,7 @@ struct Parts {
     if (order.slides || slides(s.action)) slide.emplace(state, traits, s, setting);
     if (setting.dueling.any()) duel.emplace(state, order, traits, s, setting);
     dodge.emplace(state, order, traits, s, setting);
+    if (setting.blocking.on) block.emplace(state, order, traits, s, setting);
   }
   std::optional<KickFrame> kick;
   std::optional<TrapFrame> trap;
@@ -198,6 +200,7 @@ struct Parts {
   std::optional<SlideFrame> slide;
   std::optional<DuelFrame> duel;
   std::optional<DodgeFrame> dodge;
+  std::optional<BlockFrame> block;
 };
 
 // The class of his speed when the present action ends because another one begins.
@@ -238,6 +241,12 @@ bool lets_go_for_dodge(const PlayerAction& action, const PlayerMovement& motion,
   return is_open_play_kick(action.kind) && !cancels.empty() && s.clip_frames >= std::max(frame_of(cancels.back().frame), action.kick.plan.frames);
 }
 
+// Whether the present action lets him get into the way of a kick. 0x14072A180
+// shortcut: a duel lets go too when its own rule says so (its slot for this action), which is not read; add it when a recording shows a block out of a duel.
+bool lets_go_for_block(const PlayerAction& action, const PlayerMovement& motion, const MoveSituation& s) {
+  return (action.kind == kMoves || action.kind == kWatches) && may_leave_movement(s.animation, motion.clip, s.clip_frames, s.match.rate);
+}
+
 // Whether the present action lets him go into a duel, for those that may_begin_duel asks. A tackle: 0x140790160
 bool lets_go_for_duel(const PlayerAction& action, const PlayerMovement& motion, const MoveSituation& s, const Parts& parts) {
   const auto frame_of = [&](int32_t of_30) { return anim::match_frames(of_30, 1.0f, s.match.rate); };
@@ -264,7 +273,7 @@ bool take_action(PlayerAction& action, const PlayerOrder& order, PlayerMovement&
     const int32_t kicks = order.kick->action;
     if (parts.kick->goes_on(*order.kick)) return true;
     if ((action.kind != kTraps || parts.trap->may_leave(kicks)) && (action.kind != kSkill || parts.skill->may_leave(kicks)) && (!off_feet || parts.stagger->gives_way_to(kicks)) &&
-        (action.kind != kDodge || parts.dodge->may_leave(kicks)) && parts.kick->begins(*order.kick)) {
+        (action.kind != kDodge || parts.dodge->may_leave(kicks)) && (action.kind != kBlock || parts.block->may_leave()) && parts.kick->begins(*order.kick)) {
       end_action(action, motion, s, parts);
       begin_action(action, order.kick->action, motion, body, s);
       return true;
@@ -281,8 +290,8 @@ bool take_action(PlayerAction& action, const PlayerOrder& order, PlayerMovement&
     begin_action(action, begins, motion, body, s);
     return false;
   }
-  if (action.kind == kDodge) {
-    if (order.trap && parts.dodge->may_leave(kTraps) && parts.trap->begins(*order.trap)) end_action(action, motion, s, parts), begin_action(action, kTraps, motion, body, s);
+  if (action.kind == kDodge || action.kind == kBlock) {
+    if (order.trap && (action.kind == kDodge ? parts.dodge->may_leave(kTraps) : parts.block->may_leave()) && parts.trap->begins(*order.trap)) end_action(action, motion, s, parts), begin_action(action, kTraps, motion, body, s);
     return false;
   }
   if (order.skill && lets_go_for_skill(action, motion, s, parts)) {
@@ -451,12 +460,17 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
     end_action(action, motion, s, parts);
     begin_action(action, kDodge, motion, body, s);
   }
-  const bool struggles = !begins && !dodges && parts.duel && action.kind != kDuel && parts.duel->begins(lets_go_for_duel(action, motion, s, parts));
+  const bool blocks = !begins && !dodges && parts.block && lets_go_for_block(action, motion, s) && parts.block->begins();
+  if (blocks) {
+    end_action(action, motion, s, parts);
+    begin_action(action, kBlock, motion, body, s);
+  }
+  const bool struggles = !begins && !dodges && !blocks && parts.duel && action.kind != kDuel && parts.duel->begins(lets_go_for_duel(action, motion, s, parts));
   if (struggles) {
     end_action(action, motion, s, parts);
     begin_action(action, kDuel, motion, body, s);
   }
-  const bool kick_taken = !dodges && action.kind != kDuel && take_action(action, order, motion, body, s, parts);
+  const bool kick_taken = !dodges && !blocks && action.kind != kDuel && take_action(action, order, motion, body, s, parts);
   tell_action(s, action);
   switch_at_touches(action.parts,
                     {.action = action.kind, .on_the_way = action.kind == kTackles ? action.tackle.step <= 1 : action.slide.step <= 1, .technique = ball_use(action),
@@ -475,6 +489,11 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
     if (next) action.duel.step = 0, begin_action(action, *next, motion, body, s);
   } else if (dodges) {
     parts.dodge->begin();
+  } else if (action.kind == kBlock) {
+    std::optional<int32_t> next;
+    if (blocks) parts.block->begin();
+    else parts.block->play(next);
+    if (next) begin_action(action, *next, motion, body, s);
   } else if (staggers_or_falls(action.kind) || action.kind == kDodge) {
     std::optional<int32_t> next;
     if (action.kind == kDodge) parts.dodge->play(next);
@@ -597,18 +616,14 @@ namespace {
 // (slice D); here it is the nearest one.
 int32_t whom_to_press(const MatchState& state, const MoveSituation& s, const PlayerSetting& setting) {
   if (on_pitch(s.match.ball_owner)) return s.match.ball_owner;
-  std::vector<int32_t> near;
-  for (const MoveOpponent& him : s.opponents)
-    if (on_pitch(him.player)) near.push_back(him.player);
-  const Vec3& ball = state.ball.now.position;
-  const auto far = [&](int32_t p) { return level_squared(state.motion[static_cast<size_t>(p)].position, ball); };
-  std::stable_sort(near.begin(), near.end(), [&](int32_t a, int32_t b) { return far(a) < far(b); });
-  for (size_t n = 0; n < std::min<size_t>(3, near.size()); ++n) {
-    const TackleBody him = tackle_body(state, s, setting, near[n]);
-    if (him.touch != 0 && him.frame < him.touch && him.action >= kDribbles && him.action <= 10) return near[n];   // dribbles, traps and kicks
+  const std::array<int32_t, 3> near = nearest_opponents_to_ball(s);
+  for (const int32_t p : near) {
+    if (!on_pitch(p)) break;
+    const TackleBody him = tackle_body(state, s, setting, p);
+    if (him.touch != 0 && him.frame < him.touch && him.action >= kDribbles && him.action <= 10) return p;   // dribbles, traps and kicks
   }
   if (const int32_t next = state.next_play.player; on_pitch(next) && team_of(next) != team_of(s.player)) return next;
-  return near.empty() ? kNoPlayer : near[0];
+  return near[0];
 }
 
 // While the button is held he goes for the opponent at the ball, whatever the stick says.

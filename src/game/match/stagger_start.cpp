@@ -11,7 +11,7 @@
 namespace pes::match {
 namespace {
 
-constexpr int32_t kSlide = 11, kSlideOnBall = 12, kTackling = 13, kJostling = 14, kDuelling = 72, kKeeperBlocking = 56;
+constexpr int32_t kSlide = 11, kSlideOnBall = 12, kTackling = 13, kBlocks = 14, kDuelling = 72, kKeeperBlocking = 56;
 bool slides(int32_t action) { return action == kSlide || action == kSlideOnBall; }
 bool blocks(int32_t action) { return (action >= 56 && action <= 61) || action == 69; }
 bool overhead_kick(int32_t clip) { return clip == 930 || clip == 931 || (clip >= 1217 && clip <= 1219); }
@@ -42,7 +42,7 @@ int32_t how_hit(const StaggerSituation& s, float side) {
   if (other.reaches) {
     if (slides(other.action)) how = 2;
     else if (other.action == kTackling) how = std::fabs(side) < 67.5f ? 1 : 0;
-    else if (other.action == kJostling) how = s.other_marked ? 2 : 1;
+    else if (other.action == kBlocks) how = s.other_marked ? 2 : 1;
     else how = s.other_touched == 7 ? 2 : 0;
   }
   if (other.head < 1.0f && one_of(other.action, {56, 58, 60, 61})) how = 3;
@@ -173,7 +173,7 @@ bool may_be_upset(const Interrupted& now, bool falls, const anim::MotionInfo& in
     const int32_t from = cancels.empty() ? info.ends.at(now.clip).blend_out : (now.step == 4 ? cancels.front() : cancels.back()).frame;
     return now.frame >= anim::match_frames(from, 1.0f, rate);
   }
-  if (action == kJostling) return !now.settled && !one_of(now.clip, {85, 98, 100}) && (now.pushed_depth > 0.46f || one_of(now.reaches_with, {2, 3, 5, 6}));
+  if (action == kBlocks) return !now.dives && !one_of(now.clip, {85, 98, 100}) && (now.pushed_depth > 0.46f || one_of(now.reaches_with, {2, 3, 5, 6}));
   if (action >= 56 && action <= 61 && action != 59) {
     if (now.held || now.head < (kBodyHeights[9] * now.size + kBodyHeights[8] * now.size) * 0.5f || (now.marked_100 && !now.marked_60)) return false;
     return now.frame >= now.free_from;

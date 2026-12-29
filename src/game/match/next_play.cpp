@@ -4,18 +4,13 @@
 #include <cmath>
 #include <cstdlib>
 
+#include "match/pitch_lines.h"
 #include "match/player_kick.h"
 
 namespace pes::match {
 namespace {
 
 constexpr int32_t kTraps = 7, kLast = BallPath::kPoints - 1;
-
-// Whether a place lies in a lane that begins somewhere and goes one way. 0x140A8FF10
-bool in_lane(const Vec3& place, const Vec3& from, float way, float half_width, float length) {
-  const Vec3 at = math::turned(place - from, -way);
-  return at.x > -half_width && at.x < half_width && at.z > 0.0f && at.z < length;
-}
 
 // The frame of the touch his movement is about, and how far he is; no touch: 0.
 struct Touching { int32_t frame = 0, touch = 0; };

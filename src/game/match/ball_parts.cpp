@@ -7,7 +7,7 @@
 namespace pes::match {
 namespace {
 
-constexpr int32_t kDribbles = 4, kDribblesSteadily = 5, kTraps = 7, kTackles = 13, kSkill = 18, kKeeps = 20;
+constexpr int32_t kDribbles = 4, kDribblesSteadily = 5, kTraps = 7, kTackles = 13, kBlocks = 14, kSkill = 18, kKeeps = 20;
 constexpr int32_t kHitBody = 13;            // MoveMatch::touch_kind
 constexpr int32_t kPelvis = 0, kBelly = 7, kChest = 8, kNeck = 10, kUpperArm = 11, kOtherUpperArm = 15;   // Contact::part
 constexpr int32_t kHeel = 8, kKeepsTrunk = 7;   // KickType::technique; the second one: meaning not established
@@ -35,7 +35,7 @@ void forget_after_touch(BallParts& parts, int32_t player, int32_t action, const 
 
 void switch_at_touches(BallParts& parts, const PartsOfAction& doing, const PlayedClip& now, const TrapRelease& release, const anim::MotionInfo& info) {
   const bool in_challenge = doing.action == kTackles || slides(doing.action);
-  if (in_challenge) parts.let_through(BallParts::kArms);
+  if (in_challenge || doing.action == kBlocks) parts.let_through(BallParts::kArms);
   if (dribbles(doing.action) && now.clip >= 0) parts.let_through(BallParts::kLegs | BallParts::kArms);
   const auto touches = info.touches.of(now.clip);
   if (touches.empty()) return;

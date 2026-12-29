@@ -9,6 +9,7 @@
 #include <array>
 #include <optional>
 
+#include "match/block_choice.h"
 #include "match/dodge_choice.h"
 #include "match/duel_start.h"
 #include "match/kick_buttons.h"
@@ -42,6 +43,7 @@ struct PlayerSetting {
   DuelConstants dueling{};      // nobody begins a duel with these
   DodgeConstants dodging{};     // nor a dodge
   PressConstants pressing{};
+  BlockConstants blocking{};    // nobody gets into the way of a kick with these
   struct Build { uint8_t physical = 0; float size = 1.0f; };   // ability 40; height / 180 cm
   std::array<Build, kPlayers> builds{};   // of all players, as the others see them
 };
@@ -62,6 +64,7 @@ struct PlayerTraits {
   uint8_t ball_winning = 40;    // ability 30
   uint8_t aggression = 40;      // ability 31
   uint8_t balance = 40;         // ability 41 (name from its use, probable)
+  uint8_t reaction = 40;        // ability 21 (name from its use; probably his defensive awareness)
   int32_t skill_controls = -1;  // SkillView::controls
   float size() const { return height / 180.0f; }   // in every rule about distances and heights; Runner::body only where his clips carry him and how fast they play
   Performer performer(const anim::AnimationData& animation, float rate) const { return {animation, runner.body, rate, size()}; }

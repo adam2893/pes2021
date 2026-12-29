@@ -53,21 +53,63 @@ The career menu has 59 exits. Those of the ten screens are built here; the other
 | Story scenes in 3D between the days | not part of UI-3 (graphics milestone); a scene that waits for an answer needs a plain way to give it |
 | Sound (UI-P9, milestone AU) and running transitions (UI-P10, UI-6) | not begun here; new transitions are added to the row UI-P10 |
 
-## 5. State
+## 5. Result (29 December 2026)
 
-See `docs/session-handoff.md` for the current step. Counted on 29 December 2026:
+**Counted strictly:** a screen is "fully working" only when nothing the original offers on it is missing; what is missing is in the register.
 
-| # | Screen | State | Against the original |
+| # | Screen | Count | What is missing | Against the original |
+|---|---|---|---|---|
+| 1 | Continue and Load | partly | "Continue" takes the newest save, there is no automatic one (PH-6) | list: 1 capture |
+| 2 | Career menu | partly | diary, news and marks of something new (UI-P11); 8 of its entries lead on (next, skip one hour, skip match, schedule, squad list, messages, competition info, save), the others say that they are missing | 2 captures |
+| 3 | Mailbox | fully working | details in UI-P14; 13 kinds of mail are not sent by the career yet (S1D-10) | 1 capture; mails of 87 captured days |
+| 4 | Schedule and the round of a match | partly | cup days still to come, rare events (UI-P13) | 3 captures |
+| 5 | Competitions | partly | of twelve entries only "Rankings" opens a page (UI-P15) | 4 captures |
+| 6 | Table | partly | groups (UI-P12) | 2 captures |
+| 7 | Squad | partly | "Add to Listed Players", "Team Role Effect" (UI-P16) | 5 captures |
+| 8 | Player | partly | three of nine pages are placeholders, the 3D player is missing (UI-P16) | 11 captures |
+| 9 | Going on, match day, result | partly | scenes as plain questions (PH-7), staff's report as a dialog (PH-8), match by a stand-in (PH-1), some questions before time goes on (UI-P12) | question and results page: 2 captures |
+| 10 | Save | fully working | number of places and overwriting question assumed (UI-P12) | 2 captures |
+
+Together: 2 fully working, 8 partly, 0 pure placeholders; inside them 3 placeholder pages. Of the 88 screens that the original's table gives to the career alone, three are among them (career menu, mailbox, squad); the other seven belong to the screens it shares with other modes.
+
+| Condition (section 1) | State |
+|---|---|
+| 1 a person plays a month | play test written (`docs/playtests.md`), verdict open |
+| 2 the same career as by typed commands | met: `menu_career`, 82 days, 40 stops, 5 matches, 55 of 55 fingerprints equal. Limit: one career, one way of playing |
+| 3 within 1 pixel of captures | met where a capture exists: every piece within 0.05 pixel, named exceptions listed in FINDINGS and in the golden tests |
+| 4 layers | met: tests `layers` and `check_views` |
+| 5 references unchanged, full pass | met: chain s159e, 238 of 238 tests, all ten careers equal |
+| 6 counted | above |
+| 7 time measured | section 6 |
+
+Beside the tests, about 21,000 random button presses in the real menu program ended without a fault (29 December; not a test of the suite).
+
+## 6. Pace, and the hours of UI-4 to UI-6 again
+
+Measured from the times of the commits on 29 December; elapsed time of the session, readings of the original, captures on the VM, tests and documents included, the full pass not.
+
+| Part | Minutes |
+|---|---|
+| plan and first captures to the career menu | 96 |
+| question over a screen, into a career, lists of saves | 38 |
+| results, table, going on, deadline day | 40 |
+| schedule and round | 40 |
+| mails sent by the career (career side) and mailbox | 41 + 27 |
+| competitions: three pages and a question | 47 |
+| squad list, sort dialog, comparison, nine pages of a player | 117 |
+| closing: keys, themes, play test, documents, two faults of tests | about 60 |
+| **together** | **about 8.5 hours** (estimate: 8 to 12) |
+
+**What the numbers say.** A page whose parts and career values exist takes 10 to 20 minutes. The first of a new kind takes 30 to 50. What costs most is a value the career does not have: the mails alone took 41 minutes, and the three missing pages of the player are missing for that reason.
+
+| Stage | Before | Now | Why |
 |---|---|---|---|
-| 1 | Continue and Load | working; "Continue" takes the newest save (PH-6) | list compared with 1 capture |
-| 2 | Career menu | working; diary, news and marks empty (UI-P11) | 2 captures |
-| 3 | Mailbox | working; 13 of the original's mails are not sent yet (S1D-10, UI-P14) | 1 capture; mails of 87 captured days |
-| 4 | Schedule and the round of a match | working; some coming cup days empty (UI-P13) | 3 captures |
-| 5 | Competitions | working: categories, competitions, teams, the question; of its entries only "Rankings" opens a page (UI-P15) | 4 captures |
-| 6 | Table | working after a match and from the competitions; groups not built (UI-P12) | 2 captures |
-| 7 | Squad | working: seven lists, sort dialog, player's menu, comparison; "Add to Listed Players" missing (UI-P16) | 5 captures |
-| 8 | Player | partly: six of nine pages work; both tactic pages and the development sheet are placeholders (UI-P16) | 11 captures |
-| 9 | Going on, match day, result | working, deadline day too; scenes as plain questions (PH-7), staff's report as a dialog (PH-8) | question and results page: 2 captures |
-| 10 | Save | working | 2 captures |
+| UI-4 Running the club | 10 to 15 | **13 to 18** | about 45 screens, but only about 22 kinds (13 use the player list that now exists, 9 the same money page). At 15 to 20 minutes each 11 to 15 hours, plus what UI-P11 to UI-P16 moved here |
+| UI-5 Game plan | 5 to 8 | **6 to 9** | one large screen of a kind not built yet, plus the player's two tactic pages, which need the use of players for a tactic |
+| UI-6 Career start and the rest | 6 to 9 | **8 to 12** | about 25 screens; blur (UI-P4), windows of other shapes (UI-P5), dialogs and settings (UI-P6), **transitions beside the running original (UI-P10)** |
+| UI-7 Mods | 4 to 6 | 4 to 6 | nothing measured that changes it |
+| **AU Audio** | none | **none yet** | no format was read; its study comes first and gives the number. Placed by the user at this review at the earliest |
 
-**Acceptance 2 is met for these parts:** `menu_career` plays 82 days by the buttons (5 matches, 7 looks at the mailbox, saved and loaded once, one hour of the deadline day) and the typed program repeats them; 50 of 50 fingerprints are equal.
+Uncertain in these numbers: how many of the values that UI-4 shows the career already has. That is counted at the start of UI-4, screen by screen, before anything is built.
+
+**Dependencies newly found:** use of the players for a tactic (two pages); forecast of a player's ratings (development sheet); effect of team roles; a player's influence on the day he joined and the affection of players on loan, which the career does not keep; a place in the save for "explained once" (Skip Match) and for what the manager has seen. The last three need the next save version. Which competitions have no table of scorers is open: the function that decides it (0x1414CFE40) was not read, because the automatic check of the working session refused the call; registered in UI-P15.

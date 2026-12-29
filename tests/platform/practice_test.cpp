@@ -141,6 +141,45 @@ void shot_out_of_a_trap(const std::string& data, int press) {
   CHECK(out_of == 7 && struck > 0);
 }
 
+// The opponent holds the press button and nothing else while the player runs off with the ball or stands with it: he comes by himself, and a duel for the
+// ball begins if the player moves; before a standing one he waits. Put back in the middle of it the scene goes on bit for bit.
+void pressing(const std::string& data, float from, bool sprints, bool dribbles) {
+  const Controlled c;
+  Practice first(data, c.traits, c.seed), second(data, c.traits, c.seed);
+  for (Practice* p : {&first, &second}) {
+    p->place_player({}, 0);
+    Vec3 there;
+    go(there, from, 8.0f);
+    p->place_opponent(there, from + 180.0f, c.traits);
+    p->place_ball({0, 0.11f, 0.4f}, true);
+  }
+  auto snapshot = std::make_unique<MatchState>();
+  constexpr int kFrames = 360;
+  int equal = 0, dueling = 0, begins = 0, other = 0;
+  float nearest = 8.0f;
+  for (int frame = 0; frame < kFrames; ++frame) {
+    const MatchState& s = first.state();
+    Pad mine, his;
+    if (dribbles) mine.sticks[0] = {0, 0.6f};
+    his.buttons = static_cast<uint32_t>(Pad::press) | (sprints ? static_cast<uint32_t>(Pad::sprint) : 0u);
+    nearest = std::min(nearest, level(s.motion[Practice::kPlayer].position, s.motion[Practice::kOpponent].position));
+    const bool duels = s.actions[Practice::kOpponent].kind == 72;
+    other += s.actions[Practice::kPlayer].kind == 72;
+    if (duels && begins == 0) begins = frame;
+    if (duels && ++dueling == 6) {
+      *snapshot = second.state();
+      for (int i = 0; i < kAstray; ++i) second.frame(his, nullptr, mine);
+      CHECK(checksum(second.state()) != checksum(*snapshot));
+      second.restore(*snapshot);
+    }
+    first.frame(mine, nullptr, his), second.frame(mine, nullptr, his);
+    equal += checksum(first.state()) == checksum(second.state());
+  }
+  std::printf("pressing from %.0f degrees, %s, the player %s: %d frames equal, comes to %.2f m, duel from frame %d, %d frames of it, the player %d\n", from, sprints ? "sprinting" : "running",
+              dribbles ? "dribbles" : "stands", equal, nearest, begins, dueling, other);
+  CHECK(equal == kFrames && nearest < 1.0f && (dueling > 6) == dribbles);
+}
+
 // The opponent runs up to the player, who has the ball, and presses twice `apart` metres before him, or once for a slide. The movement either brings his foot to the ball, which then leaves the
 // player, or he misses it, or runs into a player who comes towards him and falls; afterwards he goes on. The player may get out of his way. Put back in the middle of the tackle the scene goes on
 // bit for bit.
@@ -202,6 +241,7 @@ int main() {
   meeting(data, 90, true, false);
   ball_in_the_way(data);
   shot_out_of_a_trap(data, 0), shot_out_of_a_trap(data, 24);
+  pressing(data, 0, false, true), pressing(data, 90, true, true), pressing(data, 180, false, true), pressing(data, 90, false, false);
   const Controlled c;   // loading the game's data takes longer than the scenes
   Practice first(data, c.traits, c.seed), second(data, c.traits, c.seed);
   const auto fresh = std::make_unique<MatchState>(first.state());

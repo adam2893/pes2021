@@ -45,15 +45,22 @@ struct BallControl {
   int32_t touch_player = kNoPlayer;
   int32_t touch_frame = 0;
   int32_t touch_kind = 0;    // the original's numbers: MoveMatch::touch_kind
+  bool operator==(const BallControl&) const = default;
 };
 
 // Who has touched the ball and who has had it, newest first.
 struct BallHistory {
   struct Touch { int32_t player = kNoPlayer, frame = 0, kind = 0; };   // as in BallControl
-  struct Run { int32_t owner = kNoPlayer, frames = 0; };               // kNoPlayer: nobody; then only frames in which the ball is not on its way after a kick count
+  struct Run { int32_t owner = kNoPlayer, frames = 0; };               // kNoPlayer: nobody; then the count begins anew with every kick
   std::array<Touch, 8> touches;
   std::array<Run, 5> runs;
   int32_t side = 2;   // the team that counts as having the ball, also while nobody owns it; 2: not settled yet
+};
+
+// Where the ball is played next (next_play.h).
+struct NextPlay {
+  Vec3 place;
+  int32_t player = kNoPlayer;   // who gets to a ball that is nobody's
 };
 
 // Of a standing tackle.
@@ -109,6 +116,7 @@ struct PlayerAction {
   BallParts parts;   // which parts of him the ball flies through while he does this
   int32_t task = 0;  // what his decision had him do last (MoveOrder::kind), and where it sent him; the others see both
   Vec3 target;
+  int32_t pace = 0;  // and how fast, 0 to 4 (MoveOrder::speed)
 };
 
 // What a user has pressed lately, for commands that take more than one frame.
@@ -158,12 +166,13 @@ struct MatchState {
   std::array<UserInput, 2> users;            // shortcut: one user a side; more when several play together (milestone E)
   BallControl control;
   BallHistory history;
+  NextPlay next_play;
 };
 static_assert(std::is_trivially_copyable_v<MatchState>);
-static_assert(sizeof(MatchState) == sizeof(uint32_t) + sizeof(Ball) + sizeof(Vec3) + 2 * sizeof(int32_t) + sizeof(BallPlace) + 2 * (sizeof(BallPath) + sizeof(BallReport)) + kPlayers * (sizeof(KickRecord) + sizeof(MatchRandom) + sizeof(PlayerMovement) + sizeof(PlayerBody) + sizeof(CommandMemory) + sizeof(PlayerAction) + sizeof(ContactMemory) + sizeof(Gaze) + sizeof(float) + sizeof(LimbMotion)) + 2 * sizeof(UserInput) + sizeof(BallControl) + sizeof(BallHistory));
+static_assert(sizeof(MatchState) == sizeof(uint32_t) + sizeof(Ball) + sizeof(Vec3) + 2 * sizeof(int32_t) + sizeof(BallPlace) + 2 * (sizeof(BallPath) + sizeof(BallReport)) + kPlayers * (sizeof(KickRecord) + sizeof(MatchRandom) + sizeof(PlayerMovement) + sizeof(PlayerBody) + sizeof(CommandMemory) + sizeof(PlayerAction) + sizeof(ContactMemory) + sizeof(Gaze) + sizeof(float) + sizeof(LimbMotion)) + 2 * sizeof(UserInput) + sizeof(BallControl) + sizeof(BallHistory) + sizeof(NextPlay));
 static_assert(sizeof(LimbMotion) == 11 * 2 * sizeof(Vec3) + sizeof(float) + sizeof(int32_t));
 static_assert(sizeof(UserInput) == PadHistory::kFrames * (sizeof(uint32_t) + 4 * sizeof(float)) + 3 * sizeof(int32_t));
-static_assert(sizeof(Gaze) == 2 * (sizeof(int32_t) + sizeof(Vec3)) && sizeof(BallControl) == 4 * sizeof(int32_t) && sizeof(BallHistory) == 35 * sizeof(int32_t) && sizeof(PlayerAction) == sizeof(ArmReach) + sizeof(BallParts) + 12 * sizeof(int32_t) + sizeof(Vec3) + sizeof(DribbleMemory) + sizeof(KickMemory) + sizeof(TrapMemory) + sizeof(SkillMemory) + sizeof(StaggerMemory) + sizeof(TackleMemory) + sizeof(SlideMemory) + sizeof(DuelMemory));
+static_assert(sizeof(Gaze) == 2 * (sizeof(int32_t) + sizeof(Vec3)) && sizeof(BallControl) == 4 * sizeof(int32_t) && sizeof(BallHistory) == 35 * sizeof(int32_t) && sizeof(NextPlay) == sizeof(Vec3) + sizeof(int32_t) && sizeof(PlayerAction) == sizeof(ArmReach) + sizeof(BallParts) + 13 * sizeof(int32_t) + sizeof(Vec3) + sizeof(DribbleMemory) + sizeof(KickMemory) + sizeof(TrapMemory) + sizeof(SkillMemory) + sizeof(StaggerMemory) + sizeof(TackleMemory) + sizeof(SlideMemory) + sizeof(DuelMemory));
 
 // 64-bit FNV-1a over the bytes of the state. Equal states give equal numbers; -0 and 0 count as different, as they are to the original.
 uint64_t checksum(const MatchState& state);

@@ -17,6 +17,7 @@
 #include "match/player_command.h"
 #include "match/player_skill.h"
 #include "match/player_trap.h"
+#include "match/press.h"
 #include "match/stagger_start.h"
 #include "match/slide_choice.h"
 #include "match/tackle_choice.h"
@@ -40,6 +41,7 @@ struct PlayerSetting {
   SlideConstants sliding{};
   DuelConstants dueling{};      // nobody begins a duel with these
   DodgeConstants dodging{};     // nor a dodge
+  PressConstants pressing{};
   struct Build { uint8_t physical = 0; float size = 1.0f; };   // ability 40; height / 180 cm
   std::array<Build, kPlayers> builds{};   // of all players, as the others see them
 };
@@ -83,7 +85,7 @@ void keep_ball(MatchState& state, const MoveSituation& s, const PlayerTraits& tr
 bool nearest_of_team(const MatchState& state, int32_t player);   // to the ball
 bool runs_on(int32_t action);   // somebody in this action is thought to go on as he moves now
 
-// While the players act one after the other, everybody sees the others as the last frame left them: what one has done waits here until all have acted.
+// While the players act one after the other, everybody sees the others and whose the ball is as the last frame left them: what one has done waits here until all have acted.
 class PlayersInTurn {
  public:
   explicit PlayersInTurn(MatchState& state) : state_(state) {}
@@ -93,6 +95,7 @@ class PlayersInTurn {
   struct Done { PlayerMovement motion; PlayerBody body; PlayerAction action; };
   MatchState& state_;
   std::array<std::optional<Done>, kPlayers> done_;
+  std::optional<BallControl> touched_;   // by the last one of them who touched the ball
 };
 
 // The same as move_player_frame for a player who is given a command, by a user or by the computer; `order` receives what `order_from` makes of it.

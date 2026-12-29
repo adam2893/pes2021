@@ -141,12 +141,6 @@ bool MoveRules::runs_sideways() const {
   return (m.run_set >= RunSet::sideways && m.run_set <= RunSet::sideways_low_mirrored) || m.run_set == RunSet::sideways_sprint || m.run_set == RunSet::sideways_sprint_mirrored;
 }
 
-Vec3 MoveNeighbour::expected_step(float rate) const {
-  if (std::fabs(kmh - kStandingKmh) > 0.001f) return step;
-  const float length = 0.69444442f / rate;
-  return {math::table_sine(facing, length), 0.0f, math::table_sine(facing + 90.0f, length)};
-}
-
 int32_t nearest_opponent(const MoveSituation& situation, float facing, float metres, float from, float to, bool on_ground) {
   for (const MoveOpponent& o : situation.opponents) {
     if (o.player > 21) continue;

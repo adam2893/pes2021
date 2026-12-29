@@ -32,7 +32,7 @@ TackleConstants decode_tackle_constants(std::span<const uint8_t> section);
 // One of the two, as the match published him.
 struct TackleBody {
   int32_t action = 2, frame = 0, touch = 0;  // touch: frame of the touch his action is about; 0: none
-  int32_t clip = 0, gait = 0;
+  int32_t clip = 0, gait = 0;                // gait: 1 stands, 2 starts, 3 runs, 5 slows down or waits (names probable); 0 in an action that has none
   int32_t work = 0;
   float facing = 0, way = 0, kmh = 0;        // way, kmh: as MoveNeighbour
   float second_way = 0;                      // a direction the match keeps beside the facing; meaning not established

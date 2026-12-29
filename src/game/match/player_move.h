@@ -113,8 +113,8 @@ static_assert(sizeof(PlayerMovement) == 2 * sizeof(Vec3) + 8 * sizeof(float) + s
 struct MoveNeighbour {
   Vec3 position, step;          // step: of the last frame
   float facing = 0;
-  float way = 0;                // the direction he moves in; when he stands, the one he faces
-  float kmh = 0;                // never quite 0: who stands counts as moving with kStandingKmh
+  int32_t gait = 0;
+  float way = 0, kmh = 0;       // of his expected step
   int32_t work = 0;             // what his decision has him do
   int32_t action = 0;           // kind
   int32_t clip = 0;             // that his action plays (probable)
@@ -131,9 +131,7 @@ struct MoveNeighbour {
   uint8_t ball_use = 13;        // +60 of his action: 0 a touch is to come, 13 none (probable)
   float hand_to_belly = 100.0f; // metres over the ground from the nearer of his hands (joints 14 and 18) to the belly (7) of the player who looks
 
-  static constexpr float kStandingKmh = 2.5f;
-  // The step others expect of him: of somebody who stands, a small one the way he faces. 0x140A6C6D0
-  Vec3 expected_step(float rate) const;
+  Vec3 expected_step(float rate) const { return match::expected_step(step, facing, gait, rate); }
 };
 
 // An opponent as the match keeps them for each player, nearest first.

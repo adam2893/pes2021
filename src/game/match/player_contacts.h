@@ -51,6 +51,7 @@ class PlayerContacts {
   BodyInContact body(size_t player) const;
   bool nearest_to_ball(size_t player) const;
   std::array<Rod, 4> legs(size_t player) const;
+  Vec3 set_back_by_contact(const MatchState& state, size_t player) const;
   ContactRecord meet(const MatchState& state, size_t player, std::span<const TrunkContact> trunks) const;
 
   const MatchState& state_;

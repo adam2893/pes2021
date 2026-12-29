@@ -36,14 +36,6 @@ Vec3 corrected(int32_t clip) {
 
 }  // namespace
 
-// TrapView::gait of a player who moves. 0x1406D8BF0, table 0x14344E1F0
-uint8_t gait_of(const PlayerMovement& motion, float kmh) {
-  static constexpr std::array<uint8_t, 24> kGaits{1, 1, 1, 3, 4, 4, 5, 2, 5, 3, 3, 2, 3, 3, 3, 3, 4, 1, 3, 4, 1, 1, 4, 1};
-  if (motion.state == MoveState::entering) return kmh <= 5.0f ? 1 : 3;
-  if (motion.state == MoveState::standing && motion.memory.limit > motion.memory.time) return 4;
-  return kGaits.at(static_cast<size_t>(motion.state));
-}
-
 TrapFrame::TrapFrame(MatchState& state, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting)
     : state_(state), traits_(traits), s_(around), setting_(setting), performer_(traits.performer(setting.animation, around.match.rate)),
       motion_(state.motion[static_cast<size_t>(around.player)]), body_(state.bodies[static_cast<size_t>(around.player)]), action_(state.actions[static_cast<size_t>(around.player)]),
@@ -52,7 +44,7 @@ TrapFrame::TrapFrame(MatchState& state, const PlayerTraits& traits, const MoveSi
   view_.tight_possession = a.tight_possession, view_.weak_foot_use = a.weak_foot_use, view_.left_footed = a.left_footed;
   view_.usual_dribbling = traits.usual_dribbling, view_.usual_possession = traits.usual_possession, view_.trickster = traits.trickster;
   view_.skills = traits.kicking.skills, view_.number = traits.number, view_.steered = traits.help.by_user;
-  view_.facing_before = action_.kick.facing_before, view_.gait = gait_of(motion_, s_.kmh), view_.touch = action_.touch;
+  view_.facing_before = action_.kick.facing_before, view_.gait = static_cast<uint8_t>(s_.players[static_cast<size_t>(s_.player)].gait), view_.touch = action_.touch;
   view_.clip_seconds = seconds_played(body_, motion_.clip, performer_);
   if (body_.glide.frame < body_.glide.frames) view_.glide_extra = body_.glide.extra;
   const BallReport& ball = state.ball_report.published;
@@ -67,7 +59,7 @@ TrapFrame::TrapFrame(MatchState& state, const PlayerTraits& traits, const MoveSi
     const auto touches = setting.animation.info.touches.of(motion.clip);
     if (const auto next = static_cast<size_t>(state.actions[p].touch); next < touches.size()) him.touch = anim::match_frames(touches[next].frame, 1.0f, s_.match.rate);
   }
-  if (action_.kind == kDribbles) view_.dribble_class = dribble_class(action_.dribble.step, motion_, s_, view_.others[static_cast<size_t>(s_.player)].touch);
+  if (action_.kind == kDribbles) view_.dribble_class = view_.gait;
 }
 
 bool TrapFrame::begins(const TrapOrder& order) {

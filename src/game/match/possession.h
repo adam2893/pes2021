@@ -21,6 +21,7 @@ struct BallRival {
 struct BallOwner {
   int32_t action = 2, frame = 0, touch = 0;  // frame of his clip, and of the touch the action is about; 0: none
   bool lets_go = false;                      // a kick that was broken off
+  int32_t gait = 0;                          // MoveNeighbour::gait
   float facing = 0, way = 0;                 // way: that his action goes
   Vec3 place, step;                          // step: metres of the last frame
   Vec3 ball, ball_next;                      // now, and in the next frame

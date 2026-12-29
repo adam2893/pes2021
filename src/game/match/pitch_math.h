@@ -46,4 +46,14 @@ inline float between(float at_0, float at_1, float percent) { return ((at_1 - at
 inline float per_frame(float kmh, float rate) { return kmh * 1000.0f / (rate * 3600.0f); }
 inline float kmh_from(float per_frame, float rate) { return ((rate * 60.0f) * 60.0f) / 1000.0f * per_frame; }
 
+// Kinds of gait: 2 starts, 3 runs, 4 runs with the ball (names probable), 0 an action that has none.
+inline constexpr int32_t kGaitStands = 1, kGaitSlows = 5;
+constexpr bool gait_stands(int32_t gait) { return gait == kGaitStands || gait == kGaitSlows; }
+// The step the others count on, metres in a frame: of somebody who stands, or slows down and hardly moves, a small one the way he faces. 0x140A6C6D0
+inline Vec3 expected_step(const Vec3& step, float facing, int32_t gait, float rate) {
+  const float least = 0.69444442f / rate;
+  if (gait != kGaitStands && (gait != kGaitSlows || square(least) <= square(step.z) + square(step.x))) return step;
+  return {math::table_sine(facing, least), 0.0f, math::table_sine(facing + 90.0f, least)};
+}
+
 }  // namespace pes::match

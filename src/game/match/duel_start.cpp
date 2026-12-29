@@ -15,7 +15,7 @@ constexpr bool kicks(int32_t action) { return action >= 8 && action <= 10; }    
 constexpr bool tackles(int32_t action) { return action == 13; }                        // 0x140A6E580
 constexpr bool is_bound(int32_t action) { return action == 73 || action == 75 || action == 76 || (action >= 79 && action <= 89); }  // 0x140A6E110; what they are is not established
 
-constexpr int32_t kPresses = 5, kChasesOwnBall = 37, kGoesForIt = 43, kArrives = 52;   // work: what his decision has him do; the last three are guesses
+constexpr int32_t kPresses = 5, kChasesOwnBall = 37, kGoesForIt = 43, kPressing = 52;   // work: what his decision has him do; 52 is the press button (press.h), 37 and 43 are guesses
 
 bool shields_or_waits(const DuelBody& b) { return b.action == kDuel && ((b.duel_step >= 4 && b.duel_step <= 6) || (b.duel_step >= 11 && b.duel_step <= 15)); }
 bool meets(const DuelBody& b) { return b.action == kDuel && (b.duel_step == 6 || b.duel_step == 13); }
@@ -39,6 +39,7 @@ class Start {
  public:
   explicit Start(const DuelSituation& situation) : s(situation), own(situation.own), other(situation.other) {}
   DuelStep first(int32_t& way) const;
+  bool may_begin(bool lets_go) const;
 
  private:
   const DuelSituation& s;
@@ -83,7 +84,7 @@ float Start::side_of_target() const {
 
 bool Start::still_on_the_way() const {
   const float far = level_squared(own.step + own.place, s.wanted);
-  return far > 1.0f || (own.work == kArrives && far > 0.25f);
+  return far > 1.0f || (own.work == kPressing && far > 0.25f);
 }
 
 bool Start::shields() const {
@@ -230,11 +231,25 @@ bool Start::can_lean() const {
   const Vec3 to = seen((other.step + other.place) - (own.step + own.place), own.body_facing);
   const float side = std::fabs(to.x);
   if (to.z < 0.0f || (side > 0.3f && std::fabs(math::turn(0.0f, math::direction_degrees(to))) > 45.0f) || (to.z > 0.8f && !own.in_contact)) return false;
-  if (kmh_from(seen(other.step, own.body_facing).z, s.rate) > 8.0f || !(s.rate * 0.5f > static_cast<float>(other.closed_frames)) || (tackles(own.action) && own.wants == kDuel)) return false;
+  if (kmh_from(seen(other.step, own.body_facing).z, s.rate) > 8.0f || !(s.rate * 0.5f > static_cast<float>(other.closed_frames)) || (tackles(own.action) && own.before == kDuel)) return false;
   if (!(other.action == kDuel && (other.duel_step == 6 || (other.duel_step >= 11 && other.duel_step <= 15)))) {
     if ((!traps(other.action) && !kicks(other.action)) || angle(own.body_facing, other.body_facing) >= 90.0f || angle(own.facing, direction(own.place, other.place)) >= 70.0f || side >= 0.75f) return false;
   }
   return level_squared(own.place, other.place) < 9.0f && angle(own.facing, other.facing) < 90.0f;
+}
+
+bool Start::may_begin(bool lets_go) const {
+  if (own.action == 0 || own.action == 2 || own.action == 3) return true;
+  const bool plays = runs_with_ball(own.action) || traps(own.action);
+  // The ball has stopped at his feet and he waits with it.
+  if (plays && level_squared(s.ball.step(0, s.rate), {}) < square(per_frame(3.0f, s.rate)) && own.ball_distance < 1.0f && (own.clip == 3509 || own.clip == 3513)) return true;
+  const bool comes = traps(own.action) && angle(ball_heads(), own.ball_way + 180.0f) > 90.0f, touch_first = own.before == kDuel || comes;
+  if (plays && lets_go && !(touch_first && own.touch != 0 && own.frame <= own.touch)) return true;
+  if (tackles(own.action) || kicks(own.action) || traps(own.action)) {   // he leans on the opponent out of these
+    if (!lets_go || other.player > 21) return false;
+    if (can_lean()) return true;
+  }
+  return own.clip == 2957 || own.clip == 2958;
 }
 
 DuelStep Start::first(int32_t& way) const {
@@ -335,6 +350,7 @@ bool in_the_way_of_shielding(const DuelSituation& s, float& turn) {
   return blocks(s, place, ball, ball, -0.2f, turn);
 }
 
+bool may_begin_duel(const DuelSituation& s, bool lets_go) { return Start(s).may_begin(lets_go); }
 DuelStep first_duel_step(const DuelSituation& situation, int32_t& way) { return Start(situation).first(way); }
 
 }  // namespace pes::match

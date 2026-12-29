@@ -32,7 +32,7 @@ struct DuelBody : TackleBody {
   int32_t kind = 0;                  // of the tackle or kick he is in, or that he wants
   int32_t ball_use = 13;             // as MoveNeighbour
   int32_t asked = 0;                 // the action his decision asks for (probable)
-  int32_t wants = 0;                 // the action that waits to follow his present one (probable)
+  int32_t before = 0;                // the action before the present one
   int32_t closed_frames = 0;         // for how long he held an opponent off in his last duel, less the frames since it ended (probable)
   int32_t close_frames = 0;          // for how long he has held him off in this duel, or in the last one (probable)
   int32_t physical_contact = 0;      // his ability
@@ -76,6 +76,8 @@ Vec3 place_shielding(const DuelSituation& situation, int32_t frames, bool& there
 bool in_the_way(const DuelSituation& situation, float& turn);
 bool in_the_way_of_shielding(const DuelSituation& situation, float& turn);
 
+// Whether the action he is in may end in a duel at all. `lets_go`: what that action says of itself. 0x14077C310
+bool may_begin_duel(const DuelSituation& situation, bool lets_go);
 // `none`: no duel. `way`: which of the five ways of shielding, 4 when it does not matter.
 DuelStep first_duel_step(const DuelSituation& situation, int32_t& way);
 

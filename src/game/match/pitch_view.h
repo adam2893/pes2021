@@ -5,7 +5,7 @@
 #include <array>
 #include <cstdint>
 
-#include "math/vector.h"
+#include "match/pitch_math.h"
 
 namespace pes::match {
 using math::Vec3;
@@ -29,12 +29,14 @@ struct PitchPlayer {
   Vec3 position, velocity;     // metres, metres per frame
   Vec3 wants_to_go;            // metres, from the own position
   float facing = 0;            // degrees
-  int32_t gait = 0;            // 1 stands; 5 also counts as standing below a least speed. The other values are not established
+  int32_t gait = 0;            // MoveNeighbour::gait
   bool takes_part = true;      // is on the pitch
   bool in_midfield = false;    // of the formation
   bool cannot_reach = false;   // cannot go for a ball at the moment. Which actions do that is not established
   uint8_t height = 0;          // centimetres
   PlayerMotion motion;
+
+  Vec3 expected_step(float rate) const { return match::expected_step(velocity, facing, gait, rate); }
 };
 
 // Lines of a team across the pitch, as x: from its most advanced one to its last.

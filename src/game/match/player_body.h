@@ -78,6 +78,7 @@ struct PlayerBody {
   } shown, shown_before;           // after the last frame and after the one before
   Stance stance;                   // of `shown`
   Vec3 pelvis_before;              // its place on the pitch one frame earlier
+  Vec3 set_back;                   // by a contact at the end of the last frame (body_push.h); his next step begins there, nobody has seen him there
   Trunk capsule;                   // his trunk as others run into it
   float trunk = 0;                 // where the lower trunk points over the pitch; the rules see it a frame later (PlayerMovement::body_facing)
   struct Look {                    // how far he has turned to BodyOrder::turns_to_see
@@ -99,7 +100,7 @@ static_assert(std::is_trivially_copyable_v<PlayerBody>);
 static_assert(sizeof(PlayingClip) == 5 * sizeof(float) + sizeof(Fade) + sizeof(BodyStep));
 static_assert(sizeof(BodyStep) == 3 * sizeof(float) + sizeof(anim::Pose) && sizeof(anim::Pose) == (3 + 4 * anim::kBones) * sizeof(float));
 static_assert(sizeof(PlayerBody::Shown) == sizeof(anim::Pose) + sizeof(Vec3) + sizeof(float) + sizeof(int32_t));
-static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayerBody::Shown) + sizeof(PlayerBody::Arms) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 8 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + sizeof(FootLeads) + 10 * sizeof(Vec3));
+static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayerBody::Shown) + sizeof(PlayerBody::Arms) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 8 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + sizeof(FootLeads) + 11 * sizeof(Vec3));
 static_assert(sizeof(PlayerBody::Glide) == 5 * sizeof(Vec3) + 7 * sizeof(int32_t));
 
 struct Performer {

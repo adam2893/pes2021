@@ -36,6 +36,7 @@
 #include "match/kick_choice.h"
 #include "match/kick_error.h"
 #include "match/possession.h"
+#include "match/press.h"
 #include "match/restart_aim.h"
 #include "match/restart_kicks.h"
 #include "match/set_piece.h"
@@ -1073,6 +1074,22 @@ void run_shares(Blocks b) {
     Memory(b[1], true)(at, share);
   }
 }
+// Whoever runs into somebody: himself and the other as for the share, whether they met in the frame before, his action, frame, touch, footing, where his
+// pelvis was and is, his size, frame rate, against how far he is set back.
+void run_set_back(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(Vec3)) {
+    BodyInContact own, other;
+    next_body(in, own), next_body(in, other);
+    const bool met = in.next<int32_t>() != 0;
+    RunIntoSomebody him{.action = in.next<int32_t>(), .frame = in.next<int32_t>(), .touch = in.next<int32_t>(), .footing = static_cast<Footing>(in.next<int32_t>())};
+    him.pelvis_before = in.next<Vec3>(), him.pelvis = in.next<Vec3>(), him.size = in.next<float>();
+    const float rate = in.next<float>();
+    if (met) him.share = share_of_push(own, other, rate);
+    Vec3 back = set_back(him, rate);
+    Memory(b[1], true)(at, back);
+  }
+}
 // Two players who run into each other: own, other, the meeting, his pose, frame rate, against the result.
 Collider next_collider(Packed& in) {
   int32_t n[24];
@@ -1251,7 +1268,7 @@ void run_slide_aim(Blocks b) {
 }
 DuelBody next_duel_body(Packed& in) {
   DuelBody b;
-  for (int32_t* v : {&b.player, &b.action, &b.duel_step, &b.kind, &b.work, &b.clip, &b.frame, &b.touch, &b.gait, &b.ball_use, &b.asked, &b.wants, &b.closed_frames, &b.contact, &b.close_frames, &b.physical_contact}) *v = in.next<int32_t>();
+  for (int32_t* v : {&b.player, &b.action, &b.duel_step, &b.kind, &b.work, &b.clip, &b.frame, &b.touch, &b.gait, &b.ball_use, &b.asked, &b.before, &b.closed_frames, &b.contact, &b.close_frames, &b.physical_contact}) *v = in.next<int32_t>();
   for (bool* v : {&b.in_contact, &b.chest_up, &b.falls, &b.nearest, &b.first_at_ball, &b.mirrored}) *v = in.next<int32_t>() != 0;
   for (float* v : {&b.facing, &b.body_facing, &b.pushed_way, &b.ball_way, &b.ball_distance, &b.way}) *v = in.next<float>();
   for (Vec3* v : {&b.place, &b.step, &b.right_foot, &b.left_foot, &b.hand, &b.other_hand, &b.belly, &b.expected, &b.target}) *v = in.next<Vec3>();
@@ -1284,6 +1301,26 @@ void run_duel_start(Blocks b) {
     int32_t way = 0;
     auto step = static_cast<int32_t>(first_duel_step(duel.s, way));
     Memory(b[1], true)(at, step), Memory(b[1], true)(at + 4, way);
+  }
+}
+void run_duel_may(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += 4) {
+    const bool lets_go = in.next<int32_t>() != 0;
+    int32_t may = may_begin_duel(MadeUpDuel(in).s, lets_go);
+    Memory(b[1], true)(at, may);
+  }
+}
+// Whether a kick or a tackle lets go of him for a duel.
+void run_duel_lets_go(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += 4) {
+    KickMemory kick;
+    const auto clip = in.next<int32_t>();
+    kick.step = static_cast<KickStep>(in.next<int32_t>()), kick.type = static_cast<int16_t>(in.next<int32_t>()), kick.height = static_cast<int8_t>(in.next<int32_t>());
+    const auto until_touch = in.next<int32_t>(), shields = in.next<int32_t>();
+    int32_t may = may_duel_in_kick(kick, animation(), clip, until_touch, shields != 0, in.next<float>());
+    Memory(b[1], true)(at, may);
   }
 }
 struct DuelMoveResult { int32_t step, clip, mirrored; float fade; int32_t flag; uint32_t random; Vec3 place; };
@@ -1362,7 +1399,7 @@ void run_duel_begin(Blocks b) {
 DodgeBody next_dodge_body(Packed& in) {
   DodgeBody b;
   for (int32_t* v : {&b.player, &b.action, &b.work, &b.frame, &b.touch, &b.may_leave, &b.gait, &b.ball_use, &b.limb}) *v = in.next<int32_t>();
-  for (bool* v : {&b.near_ground, &b.falls, &b.reaches_out, &b.nearest, &b.first_at_ball}) *v = in.next<int32_t>() != 0;
+  for (bool* v : {&b.near_ground, &b.falls, &b.reaches_out, &b.keeper, &b.first_at_ball}) *v = in.next<int32_t>() != 0;
   for (float* v : {&b.facing, &b.kick_way, &b.way, &b.kmh, &b.ball_distance}) *v = in.next<float>();
   for (Vec3* v : {&b.place, &b.step, &b.expected, &b.target, &b.belly, &b.head, &b.right_foot, &b.left_foot, &b.aim}) *v = in.next<Vec3>();
   return b;
@@ -1385,6 +1422,31 @@ void run_dodge(Blocks b) {
     const Dodge d = choose_dodge(s, random);
     DodgeResult r{d.row, d.mirrored, d.style, random.state};
     if (d.row == kNoDodgeRow) r.mirrored = r.style = 0;
+    Memory(b[1], true)(at, r);
+  }
+}
+PressBody next_press_body(Packed& in) {
+  PressBody b;
+  for (int32_t* v : {&b.action, &b.frame, &b.touch, &b.gait, &b.work, &b.pace}) *v = in.next<int32_t>();
+  for (float* v : {&b.facing, &b.way, &b.kmh, &b.action_way}) *v = in.next<float>();
+  for (Vec3* v : {&b.place, &b.step, &b.expected}) *v = in.next<Vec3>();
+  return b;
+}
+struct PressResult { Vec3 target; int32_t action, pace, style; float side; int32_t closes; Vec3 kept; };
+void run_press(Blocks b) {
+  Packed in(b[0]);
+  const PressConstants constants = decode_press_constants({b[2].data, b[2].size});
+  const PitchMeasures pitch = pitch_measures(b[3]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(PressResult)) {
+    BallPath ball{};
+    PressSituation s{.ball = ball, .pitch = pitch, .constants = constants, .own = next_press_body(in), .other = next_press_body(in)};
+    s.owned = in.next<int32_t>() != 0, s.ball_way = in.next<float>(), s.next_play = in.next<Vec3>(), s.plays_next = in.next<int32_t>() != 0, s.meets_ball = in.next<Vec3>(), s.just_touched = in.next<int32_t>() != 0, s.looks_at = in.next<Vec3>();
+    s.side = in.next<int32_t>(), s.sprints = in.next<int32_t>() != 0, s.aggression = static_cast<uint8_t>(in.next<int32_t>()), s.rate = in.next<float>();
+    auto memory = in.next<PressMemory>();
+    ball.velocity = in.next<Vec3>();
+    for (size_t n = 0; n < 32; ++n) ball.points[n].position = in.next<Vec3>();
+    const PressRun run = press(s, memory);
+    PressResult r{run.target, run.action, run.pace, run.style, memory.side, memory.closes, memory.target};
     Memory(b[1], true)(at, r);
   }
 }
@@ -1440,7 +1502,7 @@ void run_judge(Blocks b) {
 void run_possession(Blocks b) {
   Packed in(b[0]);
   for (size_t at = 0; at < b[1].size; at += 4) {
-    BallOwner o{.action = in.next<int32_t>(), .frame = in.next<int32_t>(), .touch = in.next<int32_t>(), .lets_go = in.next<int32_t>() != 0, .facing = in.next<float>(), .way = in.next<float>()};
+    BallOwner o{.action = in.next<int32_t>(), .frame = in.next<int32_t>(), .touch = in.next<int32_t>(), .lets_go = in.next<int32_t>() != 0, .gait = in.next<int32_t>(), .facing = in.next<float>(), .way = in.next<float>()};
     for (Vec3* v : {&o.place, &o.step, &o.ball, &o.ball_next}) *v = in.next<Vec3>();
     o.touched_last = in.next<int32_t>() != 0, o.by_tackle = in.next<int32_t>() != 0;
     std::array<BallRival, 2> rivals;
@@ -1674,6 +1736,7 @@ const std::map<std::string, Entry> kFunctions{
     {"borders", {3, run_borders}},
     {"shares", {2, run_shares}},
     {"pushes", {2, run_pushes}},
+    {"set_back", {2, run_set_back}},
     {"record", {2, run_record}},
     {"stances", {2, run_stances}},
     {"possession", {2, run_possession}},
@@ -1684,7 +1747,10 @@ const std::map<std::string, Entry> kFunctions{
     {"tackle_touch", {3, run_tackle_touch}},
     {"slide_touch", {2, run_slide_touch}},
     {"dodge", {4, run_dodge}},
+    {"press", {4, run_press}},
     {"duel_start", {2, run_duel_start}},
+    {"duel_may", {2, run_duel_may}},
+    {"duel_lets_go", {2, run_duel_lets_go}},
     {"duel_move", {2, run_duel_move}},
     {"duel_begin", {2, run_duel_begin}},
     {"duel_run", {2, run_duel_run}},

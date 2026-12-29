@@ -397,15 +397,15 @@ DribbleResult dribble(const DribbleOrder& order, DribbleMemory& memory, const Pl
   return rules.result;
 }
 
-int32_t dribble_class(DribbleStep step, const PlayerMovement& motion, const MoveSituation& s, int32_t touch_frame) {
+int32_t dribble_class(DribbleStep step, const PlayerMovement& motion, const anim::AnimationData& animation, int32_t clip_frames, int32_t touch_frame, float kmh, float rate) {
   switch (static_cast<int32_t>(step)) {
     case 1: case 2: case 11: case 18: return 1;
     case 3: case 13: case 21: return 2;
     case 10: return 5;
     case 9: {
-      const bool turned = s.clip_frames > anim::match_frames(s.animation.info.turns.at(motion.clip).from, 1.0f, s.match.rate);
+      const bool turned = clip_frames > anim::match_frames(animation.info.turns.at(motion.clip).from, 1.0f, rate);
       const float off = std::fabs(math::turn(motion.facing, math::direction_degrees(motion.position - motion.position_before)));
-      return s.clip_frames >= touch_frame || (turned && (off >= 22.5f || s.kmh <= 11.0f)) ? 5 : 3;
+      return clip_frames >= touch_frame || (turned && (off >= 22.5f || kmh <= 11.0f)) ? 5 : 3;
     }
     default: return 3;
   }

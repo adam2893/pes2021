@@ -49,6 +49,19 @@ int main() {
   ContactRecord press(false);
   press.on_trunk({4, kTrunkPart, kTrunkPart, {0.5f, {}, {}}}), press.on_leg(leg(2, 2, 0.2f, false));
   CHECK(press.met().part == kTrunkPart && near(press.met().depth, 0.5f));
+
+  // He is set back by half his way when he runs into somebody, 10 km/h at most, and not at all below 0.1 m a frame. In a contact that lasts his share of the push decides.
+  RunIntoSomebody runs{.pelvis_before = {0, 1, 0}, .pelvis = {0, 1, 0.12f}};
+  CHECK(near(set_back(runs, 54).z, -10.0f / (3.6f * 54.0f)) && set_back(runs, 54).x == 0);
+  CHECK(near(set_back(runs, 30).z, -0.06f));
+  runs.pelvis.z = 0.09f;
+  CHECK(set_back(runs, 54).z == 0);
+  runs.pelvis.z = 0.15f, runs.share = 0.3f;
+  CHECK(near(set_back(runs, 54).z, -0.045f));
+  runs.action = 4;
+  CHECK(set_back(runs, 54).z == 0);
+  runs.action = 13, runs.frame = 5, runs.touch = 9;
+  CHECK(set_back(runs, 54).z == 0);
   std::printf("%s\n", fails ? "FAILED" : "ok");
   return fails != 0;
 }

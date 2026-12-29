@@ -9,10 +9,6 @@
 
 namespace pes::match {
 
-// How fast he is, 1 to 5, as others see it; for TrapView::gait. 0x1406D8BF0
-uint8_t gait_of(const PlayerMovement& motion, float kmh);
-constexpr bool gait_stands(int32_t gait) { return gait == 1 || gait == 5; }
-
 class TrapFrame {
  public:
   // The arguments must outlive the object. `around`: the player as he is before this frame; its `action` has to follow a change.

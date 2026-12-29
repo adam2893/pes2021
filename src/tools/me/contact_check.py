@@ -131,6 +131,39 @@ def pushes(library: str, exe: str, image: str, crt: str, count: str, seed: str, 
 TOUCH = '5i7f'
 
 
+def set_back(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
+    """0x1406E3D80: how far he is set back who runs into somebody."""
+    m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
+    made = {}
+    m.replace(0x1406E68C0, lambda e: m.reg('rax', made['frame'])), m.mu.ctl_flush_tb()
+    into_a_frame(m)
+    m.replace(0x141EB54F0, lambda e: m.reg('rax', 1)), m.mu.ctl_flush_tb()   # his body can be bent by others: only of players near each other
+    pesemu.STACK_SIZE //= 2
+    bodies, frames, seen = Bodies(m, r), [], collections.Counter()
+    put, f32 = bodies.put, (lambda v: struct.unpack('<f', struct.pack('<f', v))[0])
+    for _ in range(int(count)):
+        a, b = r.sample([p for p in range(22) if p % 11], 2)
+        bodies.ball([a, b])
+        facing = r.uniform(0, 360)
+        two = bodies.body(a, facing) + bodies.body(b, facing)
+        him, his = m.pointer(m.pointer(PLAYERS + 8 * a) + 2008), m.pointer(bodies.registry + 40 * 0xBF + 40 * a)
+        met, action, touch, footing = m.read(his + 1633, 1)[0], r.choice((*ACTIONS, 0, 3, 8, 11, 56, 61, 69)), r.choice((0, 0, r.randrange(1, 45))), r.choice((0, 0, 4, 4, 5, 6))
+        made['frame'] = r.randrange(1, 45)
+        size, go, root = r.choice((0.06, 0.1, 0.12, 0.15, 0.22, 0.35)) * r.uniform(0.9, 1.1), r.uniform(0, 6.3), [f32(r.uniform(-30, 30)) for _ in 'xz']
+        joint, before, body = [f32(r.uniform(-0.1, 0.1)), f32(r.uniform(0.8, 1.0)), f32(r.uniform(-0.1, 0.1))], [0.0] * 3, f32(r.uniform(0.9, 1.1))
+        now = f32(root[0] + joint[0]), joint[1], f32(root[1] + joint[2])
+        before = [f32(now[0] - size * math.sin(go)), f32(now[1] + r.uniform(-0.03, 0.03)), f32(now[2] - size * math.cos(go))]
+        put(him + 2760, '2B', action, action), put(him + 2788, 'H', touch), put(him + 2820 + 3, 'B', footing), put(him + 9332, 'H', 0), put(him + 15128, 'f', body)
+        put(him + 1156, '2f', *root), put(him + 1288, '3f', *joint), put(him + 1336, '3f', *before), put(him + 2786, 'H', made['frame'] - 1), put(his + 1552, 'i', b)
+        done = m.call(0x1406E3D80, him)
+        if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        back = m.read(him + 14188, 12)
+        frames.append((two + struct.pack('<5i', met, action, made['frame'], touch, footing) + struct.pack('<8f', *before, *now, body, bodies.rate), back))
+        seen['met before' if met else 'new', 'set back' if any(back) else 'not'] += 1
+    print(dict(seen))
+    return compare(library, 'set_back', [frames], '<' + 2 * BODY + '5i8f', '<3f', store)
+
+
 def record(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
     """What he keeps of all that touches his trunk and his legs in a frame: made-up lists of contacts, both functions after each other."""
     m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
@@ -646,7 +679,8 @@ def possession(library: str, exe: str, image: str, crt: str, count: str, seed: s
         at, far = math.radians(facing + pick((0, 0, 180)) + r.uniform(-100, 100) * r.random()), pick((r.uniform(0.1, 1.7), r.uniform(0.5, 4.5), r.uniform(1, 7), r.uniform(29, 31)))
         now = tuple(map(f32, (place[0] + math.sin(at) * far, 0.11, place[2] + math.cos(at) * far)))
         after = tuple(map(f32, (now[0] + r.uniform(-0.2, 0.2), 0.11, now[2] + r.uniform(-0.2, 0.2))))
-        go, speed = math.radians(facing + pick((0, 0, 0, 1)) * r.uniform(-180, 180) + r.uniform(-20, 20)), r.uniform(0.03, 0.16)
+        go, speed = math.radians(facing + pick((0, 0, 0, 1)) * r.uniform(-180, 180) + r.uniform(-20, 20)), pick((r.uniform(0.03, 0.16), r.uniform(0.0, 0.03)))
+        gait = pick((0, 1, 2, 3, 3, 5, 5))
         step = tuple(map(f32, (math.sin(go) * speed, 0, math.cos(go) * speed)))
         others = []
         for n in range(2):      # beside him; at the ball
@@ -663,7 +697,7 @@ def possession(library: str, exe: str, image: str, crt: str, count: str, seed: s
         if by != p and kind == 12: kind = 6                                          # that would have ended it before
         for q, (_, where, heading, act) in zip((p, *rivals), ((True, place, facing, action), *others)):
             his, state = m.pointer(bodies.registry + 40 * 0xBF + 40 * q), m.pointer(bodies.registry + 6600 + 40 * q)
-            put(his + 1364, 'f', heading), put(his + 1372, '3f', *where), put(his + 1396, '3f', *(step if q == p else (0, 0, 0))), put(his + 1456, 'i', 0)
+            put(his + 1364, 'f', heading), put(his + 1372, '3f', *where), put(his + 1396, '3f', *(step if q == p else (0, 0, 0))), put(his + 1456, 'i', gait if q == p else 0)
             put(state + 1, 'B', act), put(state + 8, 'Q', 0), put(state + 41, 'B', 0), put(state + 52, 'I', 0)
         lets_go = r.random() < 0.1
         put(state := m.pointer(bodies.registry + 6600 + 40 * p), 'B', m.read(state, 1)[0]), put(state + 8, 'Q', 0x200 * lets_go), put(state + 26, 'h', frame), put(state + 28, 'h', touches), put(state + 284, 'f', way)
@@ -674,12 +708,12 @@ def possession(library: str, exe: str, image: str, crt: str, count: str, seed: s
         done = m.call(POSSESSION, me, order, given_to)
         if not done.ok: sys.exit('the original stopped: ' + done.stop)
         lost = struct.unpack('<i', m.read(order, 4))[0] == 255
-        given = struct.pack('<4i2f', action, frame, touches, lets_go, facing, way) + b''.join(struct.pack('<3f', *v) for v in (place, step, now, after)) + struct.pack('<2i', by == p, by == p and kind == 12)
+        given = struct.pack('<5i2f', action, frame, touches, lets_go, gait, facing, way) + b''.join(struct.pack('<3f', *v) for v in (place, step, now, after)) + struct.pack('<2i', by == p, by == p and kind == 12)
         given += b''.join(struct.pack('<i3ffi', there, *where, heading, act) for there, where, heading, act in others) + struct.pack('<f', bodies.rate)
         frames.append((given, struct.pack('<i', lost)))
         seen[action, lost] += 1
     print(dict(sorted(seen.items())))
-    return compare(library, 'possession', [frames], '<4i14f2i' + 2 * 'i4fi' + 'f', '<i', store)
+    return compare(library, 'possession', [frames], '<5i14f2i' + 2 * 'i4fi' + 'f', '<i', store)
 
 
 def stances(library: str, exe: str, crt: str, store: str, count: str, *images: str) -> int:
@@ -725,4 +759,4 @@ def stances(library: str, exe: str, crt: str, store: str, count: str, *images: s
 
 if __name__ == '__main__':
     if len(sys.argv) < 8: sys.exit(__doc__)
-    sys.exit({'shares': shares, 'pushes': pushes, 'record': record, 'judge': judge, 'reach': reach, 'stagger': stagger, 'recovery': recovery, 'upset': upset, 'balance': balance, 'possession': possession, 'stances': stances}[sys.argv[1]](*sys.argv[2:]))
+    sys.exit({'shares': shares, 'pushes': pushes, 'set_back': set_back, 'record': record, 'judge': judge, 'reach': reach, 'stagger': stagger, 'recovery': recovery, 'upset': upset, 'balance': balance, 'possession': possession, 'stances': stances}[sys.argv[1]](*sys.argv[2:]))

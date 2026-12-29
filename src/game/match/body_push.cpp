@@ -164,4 +164,20 @@ std::optional<Vec3> pushed_by(const BodyInContact& own, std::span<const TrunkCon
   return Vec3{sum.x / n, sum.y / n, sum.z / n};
 }
 
+Vec3 set_back(const RunIntoSomebody& own, float rate) {
+  const Vec3 &from = own.pelvis_before, &to = own.pelvis, way = to - from;
+  const bool touch_to_come = own.frame < own.touch;
+  if ((in(own.action, 56, 61) || own.action == 69) && own.frame <= own.touch) return {};
+  // shortcut: at a lower speed the original also sets him back if a limb of his was touched in the frame before without its counting as a contact; that is not known here.
+  const float went = std::sqrt(way.y * way.y + way.x * way.x + way.z * way.z), level_way = std::sqrt(way.z * way.z + way.x * way.x);   // metres in a frame
+  if (!own.share && went < 0.1f) return {};
+  float part = 0.5f;
+  if (own.share) part = in(own.action, 4, 7) || touch_to_come || went <= 0.1f ? 0.0f : std::min((went < 0.2f ? (went - 0.1f) / 0.1f * 2.0f : 2.0f) * *own.share, 1.0f);
+  if (own.footing == Footing::plays_ball && went > 0.2f) part = std::max(part, (level_way <= 0.2f ? 0.0f : level_way < 0.5f ? (level_way - 0.2f) / 0.3f : 1.0f) * 0.25f);
+  Vec3 back{to.x * (1.0f - part) + from.x * part - to.x, 0, to.z * (1.0f - part) + from.z * part - to.z};
+  const float far = std::sqrt(back.x * back.x + back.z * back.z);
+  if (rate * 60.0f * 60.0f / 1000.0f * far >= 10.0f) back = 10000.0f / (rate * 3600.0f) / far * back;
+  return !own.share && square(own.size * 0.025f) > back.x * back.x + back.z * back.z ? Vec3{} : back;
+}
+
 }  // namespace pes::match

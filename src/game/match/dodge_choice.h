@@ -34,6 +34,7 @@ struct DodgeBody : DuelBody {
   int32_t may_leave = 0;             // the frame from which his clip may be left
   bool near_ground = false;          // lies or is bent very low
   bool reaches_out = false;          // with a leg that brings others down
+  bool keeper = false;               // the goalkeeper of his team
   Vec3 head;
   Vec3 aim;                          // of a tackle or a slide: where he wants to meet the ball
 };

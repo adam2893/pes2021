@@ -56,7 +56,7 @@ DuelBody duel_body(const MatchState& state, const PlayerOrder& order, const Move
   DuelBody b;
   static_cast<TackleBody&>(b) = tackle_body(state, around, setting, player);
   if (player == around.player) b.work = order.move.kind;
-  b.player = player, b.duel_step = action.duel.step, b.kind = action.kind == kTackles ? action.tackle.kind : 0;
+  b.player = player, b.before = action.before, b.duel_step = action.duel.step, b.kind = action.kind == kTackles ? action.tackle.kind : 0;
   b.ball_use = around.players[p].ball_use;
   b.closed_frames = action.duel.held_frames - action.since_duel, b.close_frames = action.duel.held_frames;
   b.physical_contact = setting.builds[p].physical;
@@ -78,13 +78,10 @@ DuelBody duel_body(const MatchState& state, const PlayerOrder& order, const Move
 
 bool DuelFrame::on_ground(int32_t player) const { return staggers_or_falls(state_.actions[static_cast<size_t>(player)].kind); }
 
-// He begins out of his steps, with or without the ball. shortcut: 0x14077C310 also lets a kick, a trap and a tackle end in a duel; the port keeps him in them.
-bool DuelFrame::begins(bool leaves_dodge) const {
-  if (near_ == 0 || s_.match.phase != 1) return false;
-  const bool lets_go = leaves_dodge || action_.kind == kMoves || action_.kind == kWatches ||
-                       (action_.kind == kDribbles && may_kick_out_of_dribble(action_.dribble.step, setting_.animation, motion_.clip, s_.clip_frames, s_.match.rate));
+bool DuelFrame::begins(bool lets_go) const {
+  if (near_ == 0 || s_.match.phase != 1 || within(action_.kick.type, 148, 149)) return false;   // 0x14077A150
   int32_t way = 0;
-  return lets_go && first_duel_step(situation_, way) != DuelStep::none;
+  return may_begin_duel(situation_, lets_go) && first_duel_step(situation_, way) != DuelStep::none;
 }
 
 void DuelFrame::start(const DuelMove& move) {

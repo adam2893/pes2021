@@ -107,6 +107,8 @@ int32_t end_kick(KickMemory& memory, const PlayerMovement& motion, const KickAro
 bool may_leave_kick_for_skill(const KickMemory& memory, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate);
 // Whether a stagger or a fall may interrupt it. shields: ContactStance::shields. 0x140724820
 bool may_stagger_in_kick(const KickMemory& memory, int32_t clip, bool shields);
+// Whether he may break it off for a duel: until 3/60 s before the touch, which is `until_touch` frames away. shields: as above. 0x140724820
+bool may_duel_in_kick(const KickMemory& memory, const anim::AnimationData& animation, int32_t clip, int32_t until_touch, bool shields, float rate);
 // What the movement tells the shot.
 ShotStyle shot_style(const KickMemory& memory, int32_t action);  // 0x140723990
 

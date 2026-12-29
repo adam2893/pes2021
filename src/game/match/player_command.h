@@ -11,6 +11,7 @@
 
 #include "match/kick_situation.h"
 #include "match/player_move.h"
+#include "match/press.h"
 #include "match/skill_choice.h"
 #include "match/trap_choice.h"
 
@@ -40,6 +41,7 @@ enum class CommandKind : int32_t {
   none = 0,
   slide = 1,
   tackle = 2,
+  press = 4,
   keep = 9,  // goes on as he was told before
   walk = 50, jog = 51, run = 52, sprint = 53,
   walk_watching = 54, jog_watching = 55, run_watching = 56, sprint_watching = 57,  // eyes on the ball
@@ -54,7 +56,7 @@ struct PlayerCommand {
   int32_t degrees = 0;   // whole ones
   int32_t strength = 0;  // 0 to 127
   int32_t close = false;
-  int32_t power = 0, flags = 0;  // of a kick: 0 to 127, and KickFlag
+  int32_t power = 0, flags = 0;  // of a kick: 0 to 127, and KickFlag; flags also of pressing: 1 when he sprints
   int32_t skill = 0, other_side = false;  // of a skill move: SkillCommand
   bool kicks() const { return kind >= CommandKind::long_pass && kind <= CommandKind::clear; }
   bool tricks() const { return kind == CommandKind::kick_feint || kind == CommandKind::skill; }
@@ -96,8 +98,9 @@ struct CommandMemory {
   int32_t on_way = false;                // what he was asked to do in the frame before led him somewhere,
   Vec3 way_end;                          // to here
   int32_t wants_ball = false;            // a kick button was pressed and its order has not ended yet (DribbleOrder::chases)
+  PressMemory press;                     // while he presses an opponent
 };
-static_assert(sizeof(KickPress) == 12 * sizeof(int32_t) && sizeof(CommandMemory) == 10 * sizeof(int32_t) + 2 * sizeof(Vec3) + 3 * sizeof(float) + sizeof(KickPress) + 10 * sizeof(int32_t) + sizeof(SkillOrder));
+static_assert(sizeof(KickPress) == 12 * sizeof(int32_t) && sizeof(CommandMemory) == 10 * sizeof(int32_t) + 2 * sizeof(Vec3) + 3 * sizeof(float) + sizeof(KickPress) + 10 * sizeof(int32_t) + sizeof(SkillOrder) + sizeof(PressMemory));
 
 // The command that the sticks give to the player under the cursor in this frame.
 PlayerCommand command_from(const Pad& pad, bool side_has_ball, CommandMemory& memory);

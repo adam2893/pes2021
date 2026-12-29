@@ -213,7 +213,7 @@ Kind Search::over_the_low() const {
   if (c < 0) return Kind::none;
   const std::array<Vec3, 4> limbs = {him_.belly, him_.head, him_.right_foot, him_.left_foot};
 
-  if ((own_.first_at_ball || owner) && !(him_.nearest && him_.ball_distance <= own_.ball_distance)) {
+  if ((own_.first_at_ball || owner) && !(him_.keeper && him_.ball_distance <= own_.ball_distance)) {
     if (!goes_to_ball()) return Kind::none;
     if (const int32_t in = him_.touch - him_.frame; slides(him_.action) && in >= 0 && in <= static_cast<int32_t>(s_.rate) && level_squared(s_.ball.point(in).position, him_.aim) <= 0.01f)
       return Kind::none;
@@ -225,7 +225,7 @@ Kind Search::over_the_low() const {
     if (slides(him_.action) && him_.touch != 0 && him_.touch + frames(6) >= him_.frame && him_.frame >= him_.touch - frames(8) && own_.touch != 0 && own_.frame < own_.touch) return Kind::none;
   }
 
-  float room = him_.nearest ? 15.0f : 10.0f, spare = 3.0f;
+  float room = him_.keeper ? 15.0f : 10.0f, spare = 3.0f;
   const int32_t touch = first_touch(c);
   const Vec3 comes_by = scaled(him_.expected, static_cast<float>(std::min(touch, frames(10))));
   const auto lies = [&](const Vec3& from) { return std::fabs(turn(own_.facing, direction(from, him_.head))); };

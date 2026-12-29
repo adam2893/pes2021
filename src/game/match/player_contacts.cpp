@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include "match/body_height.h"
+#include "match/gait.h"
 #include "match/player_frame_kick.h"
 #include "match/player_frame_slide.h"
 #include "match/player_frame_tackle.h"
@@ -145,7 +146,7 @@ std::optional<StaggerSituation> PlayerContacts::judge(int player) const {
   if (met.pushed) s.shift = met.shift;
   s.last_step = step(me), s.earlier_step = mean_step(body, 10);
   s.other_speed = kmh_from(length(step(by)), rate);
-  s.other_step = MoveNeighbour{.step = step(by), .facing = his.facing, .kmh = std::max(s.other_speed, MoveNeighbour::kStandingKmh)}.expected_step(rate);
+  s.other_step = expected_step(step(by), his.facing, gait_of(state_, by, setting_.animation, rate), rate);
   s.other_head = joint(by, his_body.stance.head);
   s.centre = body.pelvis_before, s.other_centre = his_body.pelvis_before;
   s.foot_3 = joint(me, stance.left_foot), s.foot_6 = joint(me, stance.right_foot), s.head = joint(me, stance.head);
@@ -183,11 +184,10 @@ BodyInContact PlayerContacts::body(size_t player) const {
   const PlayerMovement& motion = state_.motion[player];
   const ContactMemory& contact = state_.contacts[player];
   const bool owns = state_.control.owner == static_cast<int32_t>(player);
-  const float kmh = kmh_from(length(step(player)), match_.rate);
   BodyInContact b{.footing = footing_of(stance(state_, player), match_.rate), .team = team_of(static_cast<int32_t>(player)), .strength = traits_[player].with_ball.physical,
                   .frame = frame(player), .in_touch = ball_use(action) != 0, .off_balance = action.kind >= 15 && action.kind <= kFalls, .dodges = action.kind == kDodges && !owns,
                   .gives_no_way = action.kind == 52, .at_ball = owns || nearest_to_ball(player), .owns_ball = owns, .radius = contact.room, .step = step(player)};
-  b.expected = MoveNeighbour{.step = b.step, .facing = motion.facing, .kmh = std::max(kmh, MoveNeighbour::kStandingKmh)}.expected_step(match_.rate);
+  b.expected = expected_step(b.step, motion.facing, gait_of(state_, player, setting_.animation, match_.rate), match_.rate);
   if (contact.pushed) b.shifted = {contact.shift.x, 0, contact.shift.z};
   return b;
 }
@@ -245,6 +245,19 @@ std::vector<BodyPart> PlayerContacts::rods(MatchState& state, int holder) const 
   return rods_at_ball(state, state_.finer_body, cast, holder);
 }
 
+// `state`: he has moved, but not been pushed yet or only by others; his contact is still that of the frame before.
+Vec3 PlayerContacts::set_back_by_contact(const MatchState& state, size_t me) const {
+  const PlayerMovement& motion = state.motion[me];
+  const PlayerBody& now = state.bodies[me];
+  const ContactMemory& before = state.contacts[me];
+  const Collider him = PlayerContacts(state, traits_, match_, setting_).collider(me);
+  const bool plays_ball = (him.action >= 8 && him.action <= 13) || him.action == 18 || him.action == kDodges;
+  RunIntoSomebody own{.action = him.action, .frame = him.frame, .touch = plays_ball ? him.touch : 0, .footing = footing_of(stance(state, me), match_.rate), .size = traits_[me].size()};
+  own.pelvis_before = now.pelvis_before, own.pelvis = motion.position + math::turned(now.stance.pelvis, motion.facing);
+  if (before.pushed) own.share = share_of_push(body(me), body(static_cast<size_t>(before.other)), match_.rate);
+  return set_back(own, match_.rate);
+}
+
 void PlayerContacts::push(MatchState& state) const {
   const float rate = match_.rate;
   const bool early = match_.phase == 3 || static_cast<float>(match_.phase_frames) < rate * 5.0f;
@@ -275,6 +288,7 @@ void PlayerContacts::push(MatchState& state) const {
       place.x += shift.x, place.z += shift.z;
     }
     if (met.other != kNoPlayer) {
+      state.bodies[me].set_back = set_back_by_contact(state, me);
       met.pushed = 1, met.room = memory.room, met.balance = memory.balance;
       memory = met;
     } else {

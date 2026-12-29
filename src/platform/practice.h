@@ -12,6 +12,7 @@
 #include "match/match_frame.h"
 #include "match/player_contacts.h"
 #include "match/player_frame.h"
+#include "match/next_play.h"
 #include "match/possession.h"
 #include "vfs/vfs.h"
 

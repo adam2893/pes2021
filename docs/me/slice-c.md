@@ -49,7 +49,12 @@ of the scene all ten records of the two trunks agree within 0.1 mm (`ov.py`). **
 | when he has recovered; leaving for a kick or a trap | 0x14072DD90, 0x14072DBD0, 0x14072E450 | `stagger_end` | exact | 15,000 |
 | getting up, going on in prepared steps | 0x1406DE380, 0x1406DEED0, 0x14072C5C0 | `player_step_on`, `player_frame_stagger` | read only; the steps are shared with the kick, which was compared | not compared by itself |
 | an opponent's hand in front of the belly slows the dribble; a runner close behind makes him stumble | 0x1407A5CC0, 0x1407B05F0, 0x1406F4E60 | `player_dribble_run` (`held_back`) | read only | not compared yet |
+| who runs into somebody is set back (below) | 0x1406E3D80, 0x1406E3CB0 | `body_push` (`set_back`) | exact but for one case (below) | 1,500 |
 | the frame: everybody is judged by the last contact, acts, is pushed | 0x140933AD0, 0x1408C48C0 | `player_contacts` | behavioural (below) | two players followed, below |
+
+**Set back by a contact (found on 29 December).** Beside the push there is a second rule. Whoever moves 0.1 m a frame or more (19.4 km/h) and meets somebody is set back by half of the way his pelvis has come in this frame, 10 km/h at most.
+While the contact lasts his share of the push decides how much, and nothing of it applies to a dribble, a trap or a movement whose touch is still to come. Nobody sees him there: only his next step begins at that place, so he is slower for one frame, and a
+duel that begins in it goes on from the slower step. Before, the port ran 5.1 cm too far in the first frame of such a contact. Not known to the port: a limb that was touched in the frame before without counting as a contact makes the rule apply at a lower speed, too.
 
 Behavioural or left out:
 
@@ -72,7 +77,7 @@ Behavioural or left out:
   Not ported: 0x1406F52C0 decides by the number of the clip in dozens of cases. It is visible in play (each player's own way of running) and decides close cases of the rules that measure hands.
 - The dodge, tackling and the duel (action 72): see their own parts.
 - **A duel in a player's frame (28 December).** Compared with a recorded shove (`du_a`, two duels of player 21, started from the original's state in the frame before each): the duel begins in the same frame with the same step and ends in the same frame, both times.
-  The first has another number of the same leaning clip (3841 for 3843; the draw differs). In the second his first step is 5.1 cm longer than the original's; the cause is not known yet. What the comparison corrected:
+  The first has another number of the same leaning clip (3841 for 3843; the draw differs). In the second his first step was 5.1 cm longer than the original's: he is set back by the contact (above; found on 29 December). What the comparison corrected:
   - what a rule calls his *work* is the number of the task his decision gives him, not the number of his action. The original's published value equals the first number of the order for all 22 players in four frames. For a steered player both numbers lead to the same rules, so slice B is not affected;
   - the direction kept with a player at +1600 is the way his last contact pushed him, and the mark at +1633 says that he was in contact in the last frame. The rules compared by `duel_check.py` were right, their names were not;
   - the ball use (+60) of a player who dribbles is 13, as of one without the ball, in every recorded frame.
@@ -93,12 +98,18 @@ Behavioural or left out:
 | Mode | What | Compared | Different |
 |---|---|---|---|
 | `start` | may a duel begin | 1,200 | 0 |
+| `may` | out of which action a duel may begin (0x14077C310) | 600 | 0 |
+| `lets` | whether a kick lets go of him for a duel (0x140724820) | 1,500 | 0 |
 | `begin` | with which step and movement | 1,698 (seeds 81 and 82) | 0 |
 | `move` | the movement of a step | 700 | 0 |
 | `run` | a frame of a running duel | 1,500 | 0 |
 
 `begin` compares only the pairs in which somebody begins a duel: 40,000 tries gave those 1,698. The messages of the commits cf345523 and 2b4bbed3 name 3,000 and 1,200, which are tries; compared were 128 and 60.
 The larger number found one fault: a ball that falls straight down. For the present frame the original measures the ball's speed in space, for later frames over the ground (0x140A57650).
+
+**Out of which action (29 December).** Standing, running and looking at the ball: always. Out of a dribble or a trap: when the movement lets go of him, unless he comes from a duel or takes a ball that comes from behind and his touch is still to come; or with a ball that
+lies still at his feet while he shields it. Out of a tackle, a kick or a trap: when it lets go of him and an opponent leans on him. Everybody else only out of the two clips that push an opponent aside. The port let a dodge lead into a duel and a tackle or kick never;
+both were wrong. **Shortcut:** whether a kick shields the ball is not known to the port.
 
 Placeholders in this part (register, section 10): the opponent has no mind of his own; "who of his team goes for the ball" is the nearest one; nobody is the player whom the team's plan names to cover (its entry 58), who gives way less.
 
@@ -108,7 +119,7 @@ Placeholders in this part (register, section 10): the opponent has no mind of hi
 
 | Scene | Dribbler | Opponent | Why it ends |
 |---|---|---|---|
-| c60 | 0.0 cm over 28 frames | 0.0 cm | the original begins a duel (not ported) |
+| c60 | 0.0 cm over 28 frames | 0.0 cm | the original begins a duel (not ported when this was measured) |
 | b | 0.0 cm over 85 frames, 2.1 cm at 91 | 0.1 to 0.2 cm over 91 frames, through a contact of 12 frames whose depth agrees within 8 mm | end of the recording |
 | a | at most 0.9 cm for 30 frames | 0.1 cm over 72 frames | the original stops with a trick (action 93, gap of slice B) |
 
@@ -144,8 +155,7 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 - **Unverified:** a tackle that meets the ball, beside the original in running frames.
 - **Known differences, marked `shortcut:` in the code:** with a loose ball the opponent is the nearest one, the original keeps a list of its own; "won" does not look at the last
   three touches; the axis for the ball's spin goes from his place to the ball instead of from the shin.
-- **Not there:** tackles out of pressing (button held), limbs that meet the ball or the opponent by themselves, and, of the answers of the player on the ball, going
-  shoulder to shoulder (action 72). Without it he keeps running where the original's leans in.
+- **Not there:** tackles out of pressing (button held), and limbs that meet the ball or the opponent by themselves.
 
 ## What is ported of C2: the slide by button
 
@@ -176,6 +186,44 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 - In 600 random scenes with a runner 423 slides began, 90 met the ball, 290 brought the runner down and every one of them ended. All values stayed finite.
 - **Unverified:** a slide that meets the ball, beside the original in running frames; slides that nobody asked for with a button (0x1407876C0's other callers), goalkeepers, a second slide
   straight after the first, wet pitches.
+
+## What is ported of C2: pressing, the button held (29 December)
+
+| Part | Original | Where | Made-up cases compared, 0 different |
+|---|---|---|---|
+| whom he presses, where he runs to meet him, how fast, when he only keeps his eyes on the ball | request 0x142634948 with 0x140962440, 0x140962AF0, 0x1409636D0, 0x140962250 | `press.h` | 1,600 |
+| where the ball is played next | 0x1404626A0 | `next_play.h` | with the cases above, for a ball that somebody has |
+| the step others expect of a player: one who stands or slows down is counted with the small step of standing | 0x140A6C6D0 | `pitch_math.h` (`expected_step`), `gait.h` | with `move`, `possession` and the cases above |
+
+- **What the user gets:** he holds the button and the player comes at the man with the ball by himself, from the side that closes the way to the goal, faster with the sprint button, and goes into the duel when he is there. Before a man who stands with the ball he waits at
+  0.6 m. A tackle still needs the button twice.
+- **Beside the original** in three recorded scenes with the button held (`l_pr_far`, `l_pr_fast`, `l_pr_near` in `private-reference/me/port-c/`; the ball is the port's own):
+
+  | Scene | Orders alike | The one who presses, mean and largest distance | The man with the ball |
+  |---|---|---|---|
+  | from afar, 65 frames | 64 | 1.4 and 1.7 cm, all of it from the first two frames (a step that settles from before the recording) | 0.0 and 0.7 cm |
+  | sprinting, 65 frames, into a duel | 59 | 0.1 and 1.1 cm | 0.2 and 5.1 cm |
+  | near, 49 frames, into a duel | 44 | 3.1 and 27.0 cm: from frame 32 another of six equal movements is drawn, because he meets the other one a frame earlier (2 to 4 mm) | 1.3 and 15.0 cm |
+
+- **Placeholders and shortcuts** (register, section 10): who is first at the ball and where a player could get to a loose one stand for the times of arrival of slice D; the slower steps of a tired player; a distance above 5 m of the setting `near`; the computer's own ways
+  of closing in.
+- `practice_test` presses from three sides, running and sprinting; every scene goes on bit for bit after it was put back in the middle of the duel.
+
+**Players beside the original in all recorded scenes** (29 December; both start from the original's memory once and then follow the buttons for the whole scene, the ball is the port's own; within 1 cm of the original's place):
+
+| Scene | Frames | First player | Second player | What parts them |
+|---|---|---|---|---|
+| tackles `tk_a`, `tk_b` | 59, 99 | all | all | - |
+| slides `sl_c`, `sl_d` | 89, 89 | 89, 77 | 68, 60 | in `sl_d` who is first at the ball (share of the push) |
+| slides at a dribbler `sl_a`, `sl_b` | 23, 77 | 13, 13 | 23, 56 | the dribbler's step when he is slid at |
+| shoves `cx_a`, `cx_b` | 99, 114 | 42, 66 | 96, 114 | the dribbler's action begins anew; a run clip |
+| duel `du_a` | 89 | 39 | 49 | the stumble one frame late |
+| traps `trap_a`, `trap_b` | 49, 49 | 49, 49 | 0, 16 | the second player's start (3.8 cm in the first frames); his own orders |
+
+## What players do most, and the order of the rest of C2
+
+Counted in the recorded matches, for each minute of open play: dribbles 32.7, traps 16.5, kicks 15.9, clips of holding off and shoving 20.7, staggers 4.1, headers 3.9 (headed clips 5.7), blocks 1.9, tackles 1.0, falls 0.5, dodges 0.4; of the goalkeeper steps 43 and
+the hop before a shot 2.0. Therefore: blocks next, then the ball that hits a player hard enough to make him stagger (0x140843E60), then the goalkeeper (C3, C4).
 
 ## Legs that meet
 
@@ -233,6 +281,9 @@ Until now the ball went through every player and only the touches of a movement 
 - **Not there:** a player who staggers because the ball hits him; the finer shape for legs that meet legs; the wet ball. Open: the grazes above; leg bones 0.1 percent longer and a chest 1 to 1.8 cm nearer than in the original
   (probable cause: proportions of a player's own from his appearance data). The second one causes the one place where a planted foot differs by more than a few millimetres: player 21, frames 13 to 26, up to 17 cm.
 
+**Snapshot.** The order to kick had one byte of padding, so two equal states could give two checksums once a kick had begun. Closed on 29 December, with an assertion on its layout; what the
+players did was never affected.
+
 ## Getting out of the way: the dodge
 
 A player who is tackled, slid at or run into may hop over the leg, swerve, or squeeze past, by himself: nobody presses a button for it (action 21; `dodge_choice.h`, `player_frame_dodge.h`).
@@ -241,7 +292,8 @@ A player who is tackled, slid at or run into may hop over the leg, swerve, or sq
   evades a standing tackle is a draw: a player with better balance fails less often.
 - **What it looks like.** 24 movements for swerving to either side, jumping over a slide or a man on the ground, and passing an opponent who runs with the ball. At the start he turns and glides so that the clip leads him
   past. Afterwards he goes on dribbling or running as soon as the clip lets go of him.
-- **Checked, choice:** 48,000 made-up situations beside the original's function (0x140735E10): row, side, style and random numbers equal in all.
+- **Checked, choice:** 48,000 made-up situations beside the original's function (0x140735E10): row, side, style and random numbers equal in all. Those did not vary who keeps goal: a mark that the port took for "nearest to the
+  ball" says that the other one is the goalkeeper. Corrected on 29 December, 4,000 further situations with it equal.
 - **Checked, together:** tk_b beside the running original from one start, both players and the ball moved by the port: two dodges, each followed by a dribble. Place, facing, clip, ball, random numbers and the solid
   parts are equal in all 99 frames (places within 1 cm). In tk_a the same for 59 frames.
 - **Four faults that this comparison found and no comparison of a single function could see:** a tackle that misses aims at where the ball will be, not at where it was (10 cm off, and with it another movement of the

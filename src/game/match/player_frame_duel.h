@@ -1,7 +1,7 @@
 // One frame of a struggle for the ball: who may begin it, what he does, how he is led, and when it ends.
 // Source: PES2021.exe 1.01.00, the action 72: 0x14077A150 and 0x14077C310 (may begin), 0x1407763C0 (a frame), 0x140780E10 (led to a place), 0x140781440 (counters), 0x140776310 (the end).
 // fidelity: the rules as duel_start.h and duel_run.h say; the join is behavioural. Not ported: breaking away with the ball (step 15) is reported as missing and he goes on with the ball;
-// the arm on the opponent; an order to press. Not known to the port: what the others are about to do (DuelBody::asked, wants), so a duel answers another one a frame late.
+// the arm on the opponent; an order to press. Not known to the port: what the others are about to do (DuelBody::asked), so a duel answers another one a frame late.
 #pragma once
 
 #include <optional>
@@ -18,7 +18,7 @@ class DuelFrame {
  public:
   DuelFrame(MatchState& state, const PlayerOrder& order, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting);
 
-  bool begins(bool leaves_dodge) const;   // the situation calls for a duel, whatever he is asked for. `leaves_dodge`: he is in a dodge that lets go of him
+  bool begins(bool lets_go) const;   // the situation calls for a duel, whatever he is asked for. `lets_go`: the action he is in does (lets_go_for_duel)
   void begin();
   PlayerFrame play(std::optional<int32_t>& next);
   int32_t end() const;             // PlayerAction::speed_class

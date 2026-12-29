@@ -4,7 +4,6 @@
 
 #include "match/player_contacts.h"
 #include "match/player_dribble.h"
-#include "match/player_frame_trap.h"
 #include "match/player_step_on.h"
 #include "match/stagger_end.h"
 #include "math/ramp.h"
@@ -37,13 +36,7 @@ bool StaggerFrame::gives_way_to(int32_t action) const {
 void StaggerFrame::begin(const StaggerSituation& hit) {
   StaggerSituation s = hit;
   s.own.action = action_.kind, s.own.action_before = action_.before;
-  if (action_.before == kDribbles) {
-    const auto touches = setting_.animation.info.touches.of(motion_.clip);
-    const auto next = static_cast<size_t>(action_.touch);
-    s.gait = dribble_class(action_.dribble.step, motion_, s_, next < touches.size() ? anim::match_frames(touches[next].frame, 1.0f, s_.match.rate) : 0);
-  } else {
-    s.gait = gait_of(motion_, s_.kmh);
-  }
+  s.gait = s_.players[static_cast<size_t>(s_.player)].gait;
   s.slow_fade = slow_fade(motion_, s_, {action_.since_stagger, action_.since_duel}, 0.2f);
   const StaggerStart start = begin_stagger(s, setting_.animation, state_.random[static_cast<size_t>(s_.player)]);
   action_.stagger.step = 1, action_.stagger.by_player = s.has_other, action_.stagger.place = start.blow.place, action_.stagger.by[s.falls] = s.has_other ? s.met.other : kNoPlayer;

@@ -280,12 +280,13 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   const float size = std::clamp(performer.body, 0.9167f, 1.0833f);
   const Vec3 clips{size * (way.side * c + way.ahead * s), 0, size * (way.ahead * c - way.side * s)};
   const bool led = asked.step || body.glide.frame < body.glide.frames;
-  const Vec3 glides = glide(body.glide, clips, performer.rate), step = asked.step.value_or(glides);
+  const Vec3 glides = glide(body.glide, clips, performer.rate), step = asked.step.value_or(glides) + body.set_back;
   body.pelvis_before = motion.position + math::turned(body.stance.pelvis, motion.facing);
   motion.position_before = motion.position;
   motion.position = {motion.position.x + step.x, motion.position.y, motion.position.z + step.z};
   body.step = (body.step + 1) % static_cast<int32_t>(body.steps.size());
   body.steps[static_cast<size_t>(body.step)] = step;
+  body.set_back = {};
   if (body.spin_frame < body.spin_frames) {  // 0x141EB1A50
     ++body.spin_frame;
     motion.facing = math::wrapped_degrees(body.spin_from + static_cast<float>(body.spin_frame) * body.spin_turn / static_cast<float>(body.spin_frames));
@@ -295,7 +296,7 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   motion.spins = body.spin_frame < body.spin_frames;
 
   // While a glide runs out the clips move him first and the rest comes after his legs are bent and his trunk is placed (0x141EB3BD0, +92).
-  const Vec3 posed_at = led ? motion.position : motion.position - (step - clips);
+  const Vec3 posed_at = led ? motion.position : motion.position - (glides - clips);
   way.pose.turns[anim::kBelly] = anim::after(around(0, 0, 1, motion.lean[1]), way.pose.turns[anim::kBelly]);  // HumanSlantIk, 0x141B29550; the other angle leans pelvis and legs
   if (asked.turns_to_see) body.look.at = *asked.turns_to_see;
   const anim::Skeleton skeleton = performer.skeleton();

@@ -146,7 +146,7 @@ bool may_dodge_out_of_dribble(const DribbleMemory& d, const anim::AnimationData&
 int32_t speed_class_after(const DribbleMemory& memory, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float kmh, float rate);
 
 // How fast he is in his step, 1 to 5; what an action asks that takes over from it. `touch_frame`: match frame of the clip's touch. 0x1407B3D70
-int32_t dribble_class(DribbleStep step, const PlayerMovement& motion, const MoveSituation& situation, int32_t touch_frame);
+int32_t dribble_class(DribbleStep step, const PlayerMovement& motion, const anim::AnimationData& animation, int32_t clip_frames, int32_t touch_frame, float kmh, float rate);
 
 // The touch as the ball takes it: `planned` is DribbleResult::kick, to be solved like every kick (solve_kick); no error is added to it. `place` is the
 // player's at the touch, `ball_way` the direction the ball comes in. 0x1407A5650

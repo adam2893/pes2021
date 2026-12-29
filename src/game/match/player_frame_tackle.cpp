@@ -56,16 +56,11 @@ TackleBody tackle_body(const MatchState& state, const MoveSituation& around, con
   const MoveNeighbour& seen = around.players[p];
   const PlayerMovement& motion = state.motion[p];
   const PlayerAction& action = state.actions[p];
-  TackleBody out{.action = seen.action, .frame = frames_played(state.bodies[p], motion.clip, {setting.animation, 1.0f, around.match.rate}), .clip = motion.clip, .work = seen.work,
+  TackleBody out{.action = seen.action, .frame = frames_played(state.bodies[p], motion.clip, {setting.animation, 1.0f, around.match.rate}), .clip = motion.clip, .gait = seen.gait, .work = seen.work,
                  .facing = seen.facing, .way = seen.way, .kmh = seen.kmh, .second_way = motion.body_facing, .kick_way = motion.way, .place = seen.position, .step = seen.step,
                  .expected = seen.expected_step(around.match.rate)};
   const auto touches = setting.animation.info.touches.of(motion.clip);
   if (!touches.empty()) out.touch = anim::match_frames(touches[std::min(static_cast<size_t>(action.touch), touches.size() - 1)].frame, 1.0f, around.match.rate);   // the last one stays when it is over
-  if (seen.action == kDribbles) {
-    MoveSituation his = around;
-    his.clip_frames = out.frame, his.kmh = seen.kmh;
-    out.gait = dribble_class(action.dribble.step, motion, his, out.touch);
-  }
   return out;
 }
 

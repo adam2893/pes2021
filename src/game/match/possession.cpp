@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "match/gait.h"
 #include "match/player_move_rules.h"
 
 namespace pes::match {
@@ -26,7 +27,7 @@ bool loses_off_balance(const BallOwner& o, float rate) {
   if (!o.touched_last) return true;
   if (!o.at_ball) return false;
   const float far = level(o.place, o.ball_next), his = level(o.at_ball->place, o.ball_next), to_ball = direction(o.place, o.ball_next);
-  const Vec3 step = MoveNeighbour{.step = o.step, .facing = o.facing, .kmh = std::max(kmh_from(math::length(o.step), rate), MoveNeighbour::kStandingKmh)}.expected_step(rate);
+  const Vec3 step = expected_step(o.step, o.facing, o.gait, rate);
   if (kmh_from(math::turned(step, -o.facing).z, rate) < 13.5f) {
     if (apart(to_ball, o.facing) > 67.5f || far > his + 0.5f || far > 2.5f) return true;
     return far > his && (o.at_ball->action == kTraps || is_open_play_kick(o.at_ball->action));
@@ -77,17 +78,18 @@ void remember_ball(MatchState& state, const MoveMatch& match) {
   const BallControl& control = state.control;
   auto& [touches, runs, side] = state.history;
   side = side_with_ball(state, match);
-  if (on_pitch(control.touch_player) && (touches[0].player != control.touch_player || touches[0].frame != control.touch_frame)) {
+  const bool touched = on_pitch(control.touch_player) && (touches[0].player != control.touch_player || touches[0].frame != control.touch_frame);
+  if (touched) {
     std::copy_backward(touches.begin(), touches.end() - 1, touches.end());
     touches[0] = {control.touch_player, control.touch_frame, control.touch_kind};
   }
   const int32_t kind = control.touch_kind;
-  const bool counts = on_pitch(control.owner) || kind == 6 || kind == 7 || (kind >= 9 && kind <= 14);
+  const bool kicked = touched && !on_pitch(control.owner) && kind != 6 && kind != 7 && !(kind >= 9 && kind <= 14);
   if (runs[0].owner != control.owner) {
     std::copy_backward(runs.begin(), runs.end() - 1, runs.end());
     runs[0] = {control.owner, 0};
   }
-  runs[0].frames = counts ? runs[0].frames + 1 : 1;
+  runs[0].frames = kicked ? 1 : runs[0].frames + 1;   // 0x140A3EC80
 }
 
 namespace {
@@ -98,7 +100,7 @@ void take_from_owner(MatchState& state, const MoveMatch& match, const PlayerSett
   const PlayerMovement& motion = state.motion[i];
   const PlayerAction& action = state.actions[i];
   const BallPath& path = state.ball_path.published;
-  BallOwner o{.action = action.kind, .lets_go = is_open_play_kick(action.kind) && action.kick.step == KickStep::broken_off, .facing = motion.facing, .way = motion.way, .place = motion.position,
+  BallOwner o{.action = action.kind, .lets_go = is_open_play_kick(action.kind) && action.kick.step == KickStep::broken_off, .gait = gait_of(state, i, setting.animation, match.rate), .facing = motion.facing, .way = motion.way, .place = motion.position,
               .step = motion.position - motion.position_before, .ball = path.point(0).position, .ball_next = path.point(1).position,
               .touched_last = control.touch_player == control.owner, .by_tackle = control.touch_player == control.owner && control.touch_kind == 12};
   o.frame = frames_played(state.bodies[i], motion.clip, {setting.animation, 1.0f, match.rate});

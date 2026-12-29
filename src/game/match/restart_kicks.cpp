@@ -83,13 +83,13 @@ KickRecord throw_in(const PitchView& pitch, int32_t thrower, const KickCommand& 
   if (on_pitch(record.receiver)) {
     if (command.as_aimed) record.note.second = aim;
     const PitchPlayer& receiver = pitch.players[static_cast<size_t>(record.receiver)];
-    const float to_go = level(receiver.position, aim), slowest = 0.694444418f / rate;
+    const float to_go = level(receiver.position, aim);
     if (to_go >= 2.0f) {
-      const float aside = std::fabs(math::turn(math::wrapped_degrees(math::direction_degrees(moves_with(from, slowest))), direction(from.position, aim)));
+      const float aside = std::fabs(math::turn(math::wrapped_degrees(math::direction_degrees(from.expected_step(rate))), direction(from.position, aim)));
       if (aside > 60.0f) {
         frames = rate * 0.5f + to_go / (16000.0f / (rate * 3600.0f));
       } else {
-        const Vec3 run = moves_with(receiver, slowest);
+        const Vec3 run = receiver.expected_step(rate);
         const float pace = std::sqrt(run.z * run.z + run.x * run.x), jog = 20800.0f / (rate * 3600.0f);
         frames = to_go / (pace > jog ? pace : jog) + (rate * 0.3f) * ramp_up(aside, 30.0f, 50.0f);
       }

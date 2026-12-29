@@ -625,7 +625,7 @@ KickResult kick_frame(const KickOrder* order, KickMemory& memory, const PlayerMo
 bool may_leave_kick_for_skill(const KickMemory& k, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate) {
   if (k.step == KickStep::running_up || k.step == KickStep::looking_again) return true;
   const int32_t type = k.type < 0 ? 39 : k.type, height = k.type < 0 ? 0 : k.height, technique = kick_type(type).technique;
-  if (one_of(clip, {1807, 1808, 1809, 1810, 1811, 1812, 1814, 1818, 1819, 1820, 1821, 1822, 1833, 1857, 1865}) || type == 26 || (type == 18 && height <= 5)) return false;
+  if (one_of(clip, {1807, 1808, 1809, 1810, 1811, 1814, 1818, 1819, 1820, 1821, 1822, 1833, 1857, 1865}) || type == 26 || (type == 18 && height <= 5)) return false;
   if (technique == 7 ? clip != 2393 : one_of(technique, {1, 5, 6})) return false;
   if (type != 73 && type != 124 && !(type >= 135 && type <= 137)) return true;
   const auto frame_of = [&](int32_t of_30) { return anim::match_frames(of_30, 1.0f, rate); };
@@ -642,6 +642,12 @@ bool may_stagger_in_kick(const KickMemory& k, int32_t clip, bool shields) {
   if (technique == 7 ? clip != 2393 : one_of(technique, {1, 5, 6})) return false;
   if (type == 73 || type == 124 || (type >= 135 && type <= 137)) return false;
   return technique <= 1 || !shields;
+}
+
+bool may_duel_in_kick(const KickMemory& k, const anim::AnimationData& animation, int32_t clip, int32_t until_touch, bool shields, float rate) {
+  if (k.step == KickStep::running_up || k.step == KickStep::looking_again) return true;
+  if (shields || one_of(clip, {1807, 1809, 1811, 1818, 1820, 1822, 1857}) || !may_stagger_in_kick(k, clip, false)) return false;
+  return anim::match_frames(animation.info.cancels.at(clip).frame, 1.0f, rate) > 0 && until_touch >= frames_of(3.0f, rate);
 }
 
 ShotStyle shot_style(const KickMemory& k, int32_t action) {

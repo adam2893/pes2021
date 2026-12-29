@@ -20,7 +20,7 @@ from duel_check import CLIP, EXPECTED_STEP, SIZE, around, f32, heading, path, th
 from match_frames import PLAYERS
 from move_check import GENERATOR
 
-CHOOSE, LOSES_BALL, NEAREST, OWN_GOAL, EVENT, WAY, SPEED = 0x140735E10, 0x14073B490, 0x140A638C0, 0x140587E20, 0x1406E2C30, 0x140458740, 0x140477130
+CHOOSE, LOSES_BALL, KEEPER, OWN_GOAL, EVENT, WAY, SPEED = 0x140735E10, 0x14073B490, 0x140A638C0, 0x140587E20, 0x1406E2C30, 0x140458740, 0x140477130
 CONSTANTS = os.path.join(os.environ.get('PES_PRIVATE', ''), 'gameplay/constant/constant_%s.raw')
 NONE, PLAYER = 3045, '9i5i5f27f'
 GIVEN = '<' + 2 * PLAYER + '4i7f4i2f2i3fiI3f' + '750f'
@@ -55,7 +55,7 @@ def check(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
     out, order, vector, there = (m.synthetic(name, 128) for name in ('dodge', 'request', 'vector', 'place'))
     for at in (out, order, vector, there): m.define(at, bytes(128), 'made up', 'made up')
     bits = lambda v: struct.unpack('<I', struct.pack('<f', v))[0]
-    m.replace(LOSES_BALL, lambda e: m.reg('rax', made['loses'])), m.replace(NEAREST, lambda e: m.reg('rax', int(m.reg('rdx') & 0xFFFFFFFF in made['nearest']))), m.replace(EVENT, lambda e: None)
+    m.replace(LOSES_BALL, lambda e: m.reg('rax', made['loses'])), m.replace(KEEPER, lambda e: m.reg('rax', int(m.reg('rdx') & 0xFFFFFFFF in made['keepers']))), m.replace(EVENT, lambda e: None)
     m.replace(OWN_GOAL, lambda e: m.mu.reg_write(UC_X86_REG_XMM0, bits(made['own goal'])))
     m.mu.ctl_flush_tb()
 
@@ -94,7 +94,7 @@ def check(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
         for p in (a, b):
             if r.random() < 0.6: at_ball[p > 10] = p
         for team, player in zip(bodies.teams, at_ball): put(team + 120, 'i', player)
-        made['nearest'] = [p for p in (a, b) if r.random() < 0.5]
+        made['keepers'] = [p for p in (a, b) if r.random() < 0.5]
         given, now = b'', r.randrange(1, 9000)
         put(info + 4504, 'i', now)
         for p, place, front, fast in ((a, first, facing, s['fast']), (b, apart, his_facing, s['his_fast'])):
@@ -128,7 +128,7 @@ def check(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
             put(lists + 149438 + p, 'B', rank), put(lists + 149264 + 8 * (11 * (p > 10) + rank), 'f', far)
             call(EXPECTED_STEP, his, vector, xmm2=f32(0.6944444) / rate)
             expected = struct.unpack('<3f', m.read(vector, 12))
-            given += struct.pack('<9i', p, action, work, frame, touch, leave, gait, use, limb) + struct.pack('<5i', low, falls or action in (15, 16, 17), reaches, p in made['nearest'], at_ball[p > 10] == p)
+            given += struct.pack('<9i', p, action, work, frame, touch, leave, gait, use, limb) + struct.pack('<5i', low, falls or action in (15, 16, 17), reaches, p in made['keepers'], at_ball[p > 10] == p)
             given += struct.pack('<5f', faces, asks, number(call(WAY, his, xmm1=0.69444442 / rate)), number(call(SPEED, his)), far) + b''.join(struct.pack('<3f', *v) for v in (place, step, expected, wanted, belly, head, *feet, aim))
             if own: object_a, his_a, live_a, action_a, faces_a = object_, his, live, action, faces
         for p, q, one, other in ((a, b, first, apart), (b, a, apart, first)): put(lists + 141524 + 88 * p + 4 * q + 5800, 'f', way_to(one, other))

@@ -68,6 +68,7 @@ DodgeBody DodgeFrame::body_of(int32_t player) const {
   b.limb = limb_at_ball(info, motion, action.touch), b.reaches_out = reaches_out(info, motion, action, b.frame, s_.match.rate);
   if (const auto cancels = info.cancels.of(motion.clip); !cancels.empty())
     b.may_leave = anim::match_frames((action.kind == 14 ? cancels.back() : cancels.front()).frame, 1.0f, s_.match.rate);
+  b.keeper = player == s_.match.goalkeepers[p < static_cast<size_t>(kPlayers) / 2 ? 0 : 1];
   b.near_ground = near_ground(motion, state_.bodies[p], setting_.builds[p].size);
   b.head = motion.position + math::turned(state_.bodies[p].stance.head, motion.facing);
   b.aim = action.kind == kTackles ? action.tackle.aim : slides(action.kind) ? action.slide.aim : Vec3{};

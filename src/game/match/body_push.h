@@ -88,4 +88,15 @@ Vec3 way_of_push(const BodyInContact& own, const TrunkContact& contact, bool ear
 // How far all contacts of this frame together push him. `early`: in the first five seconds of play, or in phase 3 of the match (without a name yet).
 std::optional<Vec3> pushed_by(const BodyInContact& own, std::span<const TrunkContact> contacts, bool early, float rate);
 
+// Whoever runs into somebody at 19.4 km/h or more is also set back by a part of the way his pelvis has come in this frame, 10 km/h at most. It shows in his next
+// step. 0x1406E3D80
+struct RunIntoSomebody {
+  int32_t action = 2, frame = 0, touch = 0;  // frame of the touch his action is about; 0: none
+  Footing footing = Footing::usual;
+  Vec3 pelvis_before, pelvis;                // over the pitch, at the end of the last frame and now
+  std::optional<float> share;                // of the push he took in the frame before; none if he met nobody then
+  float size = 1.0f;                         // PlayerTraits::size
+};
+Vec3 set_back(const RunIntoSomebody& own, float rate);
+
 }  // namespace pes::match

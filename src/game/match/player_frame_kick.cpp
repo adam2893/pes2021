@@ -7,6 +7,7 @@
 #include "match/ball_reach.h"
 #include "match/body_parts.h"
 #include "match/duel_start.h"
+#include "match/gait.h"
 #include "match/kick_clip_rules.h"
 #include "match/kick_order.h"
 #include "match/pitch_math.h"
@@ -21,7 +22,7 @@ Vec3 goal_of(const MoveSituation& s) { return {s.attack_side * s.match.pitch.goa
 
 // The players as decisions about kicks see them. Left at their defaults: what the team's plan says (lines, midfield, where somebody wants to go), who is
 // beaten, the heights.
-PitchView see(const MatchState& state, float rate) {
+PitchView see(const MatchState& state, const anim::AnimationData& animation, float rate) {
   PitchView pitch;
   for (size_t p = 0; p < pitch.players.size(); ++p) {
     PitchPlayer& player = pitch.players[p];
@@ -29,6 +30,7 @@ PitchView see(const MatchState& state, float rate) {
     player.takes_part = state.bodies[p].now.clip >= 0;
     if (!player.takes_part) continue;
     player.position = motion.position, player.velocity = motion.position - motion.position_before, player.facing = motion.facing;
+    player.gait = gait_of(state, p, animation, rate);
     player.motion.kmh = kmh_from(level(player.velocity, {}), rate), player.motion.direction = direction({}, player.velocity);
     player.motion.sprints = player.motion.kmh > 22.0f;
   }
@@ -58,7 +60,7 @@ int32_t ball_use(const PlayerAction& action) {
 KickFrame::KickFrame(MatchState& state, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting)
     : state_(state), traits_(traits), s_(around), setting_(setting), performer_(traits.performer(setting.animation, around.match.rate)),
       motion_(state.motion[static_cast<size_t>(around.player)]), body_(state.bodies[static_cast<size_t>(around.player)]), action_(state.actions[static_cast<size_t>(around.player)]),
-      random_(state.random[static_cast<size_t>(around.player)]), pitch_(see(state, around.match.rate)),
+      random_(state.random[static_cast<size_t>(around.player)]), pitch_(see(state, setting.animation, around.match.rate)),
       view_{.around = around, .ground = setting.kicking.ground, .lofted = setting.kicking.lofted, .shot = setting.kicking.shot} {
   view_.abilities = traits.kicking, view_.weak_foot_use = traits.with_ball.weak_foot_use, view_.help = traits.help, view_.jump = traits.jump;
   view_.number = traits.number, view_.free_kick_style = traits.free_kick_style, view_.own_tap_in = traits.number == 1631;

@@ -84,6 +84,9 @@ add_library(pes_game STATIC
   src/game/match/player_step_on.cpp
   src/game/match/player_trap.cpp
   src/game/match/possession.cpp
+  src/game/match/gait.cpp
+  src/game/match/next_play.cpp
+  src/game/match/press.cpp
   src/game/match/restart_aim.cpp
   src/game/match/restart_kicks.cpp
   src/game/match/set_piece.cpp

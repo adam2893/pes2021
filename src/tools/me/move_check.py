@@ -135,7 +135,7 @@ class Case:
         data, slow = self.player_data(p), 0.6944444 / self.rate
         v = struct.unpack('<3f', self.vector(self.call(0x140A6C6D0, data, self.scratch + 4096, floats=(None, None, slow))[0]))
         length = struct.unpack('<f', struct.pack('<f', math.sqrt(math.fsum(x * x for x in v))))[0]
-        return self.vector(data + 1372) + self.vector(data + 1396) + struct.pack('<fff', self.f(data + 1364), self.call(0x140458740, data, floats=(None, slow))[1], length * self.rate * 3600 / 1000)
+        return self.vector(data + 1372) + self.vector(data + 1396) + struct.pack('<fff', self.f(data + 1364), self.call(0x140458740, data, floats=(None, slow))[1], length * self.rate * 3600 / 1000) + self.vector(data + 1456)[:4]
 
     def neighbours(self) -> bytes:
         out = b''

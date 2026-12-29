@@ -36,9 +36,9 @@ Vec3 leaning_place(const DuelSituation& s, bool& runs_on) {
   const DuelBody &own = s.own, &other = s.other;
   const auto ball = [&](int32_t frames) -> const Vec3& { return s.ball.point(frames).position; };
   runs_on = false;
-  if (other.player > 21 || !(other.action == kDuel || other.wants == kDuel || has_ball(other) || kicks(other))) return s.wanted;
+  if (other.player > 21 || !(other.action == kDuel || other.before == kDuel || has_ball(other) || kicks(other))) return s.wanted;
   if (has_ball(other) && other.touch <= other.frame && angle(own.facing, math::direction_degrees(s.ball.step(1, s.rate))) > 45.0f && kmh_from(level({}, s.ball.step(2, s.rate)), s.rate) > 10.0f &&
-      other.wants == kDuel) {
+      other.before == kDuel) {
     Vec3 place = ball(static_cast<int32_t>(s.rate) / 5 + 1);
     go(place, direction(ball(0), own.place), 1.3f);
     runs_on = true;

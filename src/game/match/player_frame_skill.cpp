@@ -24,7 +24,7 @@ SkillFrame::SkillFrame(MatchState& state, const PlayerTraits& traits, const Move
   if (const auto next = static_cast<size_t>(action_.touch); next < touches.size()) view_.touch = anim::match_frames(touches[next].frame, 1.0f, s_.match.rate);
   if (body_.now.clip >= 0) view_.frames_left = static_cast<int32_t>((length_in_seconds(body_, performer_) - seconds_played(body_, motion_.clip, performer_)) * s_.match.rate + 0.5f);
   if (body_.glide.frame < body_.glide.frames) view_.glide_extra = body_.glide.extra;
-  if (action_.kind == kDribbles) view_.step = static_cast<int32_t>(action_.dribble.step), view_.dribble_class = dribble_class(action_.dribble.step, motion_, s_, view_.touch);
+  if (action_.kind == kDribbles) view_.step = static_cast<int32_t>(action_.dribble.step), view_.dribble_class = s_.players[static_cast<size_t>(s_.player)].gait;
   if (action_.kind == kSkill) view_.step = static_cast<int32_t>(action_.skill.step), view_.last_trick = action_.skill.trick;
   if (is_open_play_kick(action_.kind)) view_.kick_technique = kick_type(action_.kick.type).technique;
 }

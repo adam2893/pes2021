@@ -61,7 +61,7 @@ struct Reach {
 };
 Reach receiver_reach(const PitchPlayer& p, const Vec3& kicker, float side, float distance, float rate) {
   const PlayerMotion& m = p.motion;
-  const Vec3 step = moves_with(p, 0.694444418f / rate);
+  const Vec3 step = p.expected_step(rate);
   Vec3 far = p.position;
   go(far, p.facing, 0.3f);
   Vec3 near = far;

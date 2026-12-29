@@ -59,7 +59,7 @@ TrapFrame::TrapFrame(MatchState& state, const PlayerTraits& traits, const MoveSi
     const auto touches = setting.animation.info.touches.of(motion.clip);
     if (const auto next = static_cast<size_t>(state.actions[p].touch); next < touches.size()) him.touch = anim::match_frames(touches[next].frame, 1.0f, s_.match.rate);
   }
-  if (action_.kind == kDribbles) view_.dribble_class = view_.gait;
+  if (action_.kind == kDribbles || action_.by_table) view_.dribble_class = view_.gait;
 }
 
 bool TrapFrame::begins(const TrapOrder& order) {

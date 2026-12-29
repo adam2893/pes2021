@@ -97,7 +97,7 @@ void remember_ball(MatchState& state, const MoveMatch& match) {
   const bool touched = (on_pitch(control.touch_player) || control.touch_kind != 0) && (touches[0].player != control.touch_player || touches[0].frame != control.touch_frame);
   if (touched) {
     std::copy_backward(touches.begin(), touches.end() - 1, touches.end());
-    touches[0] = {control.touch_player, control.touch_frame, control.touch_kind, state.ball_path.published.point(0).position};
+    touches[0] = {control.touch_player, control.touch_frame, control.touch_kind, state.ball_path.published.point(0).position, control.touch_turn};
   }
   const int32_t kind = control.touch_kind;
   const bool kicked = touched && !on_pitch(control.owner) && kind != 6 && kind != 7 && !(kind >= 9 && kind <= 14);

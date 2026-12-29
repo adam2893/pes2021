@@ -28,7 +28,7 @@ from match_frames import MatchFrames
 from port_check import EMPTY_RECORD, KICK_RECORD, write_calls
 
 CHOOSE, TAKE_KICK, ENTRY, ENTRIES = 0x1407B37D0, 0x1407A5650, 116, 24
-OBJECT, OWN, ORDER, RESULTS = 15360, 1024, 4096, 256
+OBJECT, OWN, ORDER, RESULTS, TABLE_OWN = 15360, 1024, 4096, 256, 1744
 DRIBBLE = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_player.raw'), 'rb').read()[77184:77296]  # dribble.o
 STEPS = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 22, 23)
 RECEIVING = (1203, 1204, 1205, 1206, 1207, 1208, 950)      # clips in which a ball is brought under control
@@ -40,6 +40,17 @@ OWNED = ((8, 'b', 'pace'), (9, 'b', 'next pace'), (10, 'b', 'looks'), (11, 'b', 
          (76, 'b', 'bend from'), (77, 'b', 'bend to'), (890, 'B', 'manner'))
 KEPT = ((9308, 'b', 'step'), (9309, 'b', 'step before'), (9311, 'b', 'turn class'), (3044, 'f', 'asked way'), (3052, 'f', 'goal way'), (9340, 'f', 'way before'),
         (9976, 'f', 'touch place x'), (9980, 'f', 'touch place y'), (9984, 'f', 'touch place z'), (10276, 'H', 'long touch rest'))
+# and the dribble by the table of movements (action 93), which some of his steps go over into: its own data, and the action object's
+TABLE_OWNED = ((1640, 'h', 'row'), (1500, 'h', 'clip'), (1502, 'B', 'touch'), (1503, 'B', 'mirrored'), (1508, 'f', 'play speed'), (1648, 'i', 'start frame'), (1446, 'h', 'frames'), (1652, 'h', 'frames to touch'),
+         (1440, 'f', 'turn'), (1584, 'f', 'facing'), (1616, 'f', 'ball x'), (1620, 'f', 'ball y'), (1624, 'f', 'ball z'), (1628, 'f', 'place x'), (1632, 'f', 'place y'), (1636, 'f', 'place z'),
+         (1672, 'i', 'from'), (1676, 'i', 'to'), (1664, 'i', 'asked from'), (1668, 'i', 'asked to'), (1680, 'i', 'pace'), (1644, 'f', 'ball kmh'), (1591, 'B', 'wish: begins'), (1592, 'f', 'wish: way'),
+         (1596, 'f', 'wish: facing'), (1600, 'i', 'wish: kind'), (1604, 'B', 'wish: faces'), (1605, 'B', 'wish: slides'), (1606, 'B', 'wish: more ways'), (1607, 'B', 'wish: by skill'),
+         (1608, 'B', 'wish: to place'), (1609, 'B', 'wish: feints'), (1612, 'i', 'wish: looks'), (1589, 'B', 'turns itself'), (1655, 'B', 'foot follows'), (1656, 'B', 'other foot'), (1657, 'B', 'reaches far'),
+         (1658, 'B', 'may leave early'), (1659, 'B', 'keeps facing'), (1660, 'B', 'way was cut'), (1684, 'f', 'last way'), (1688, 'f', 'way at touch'), (1692, 'f', 'facing at touch'), (1700, 'f', 'trick way'),
+         (1736, 'i', 'trick'), (1728, 'f', 'bent'), (1704, 'B', 'feints now'), (1705, 'B', 'by skill'), (1706, 'B', 'feints'), (1708, 'B', 'has stopped'), (1709, 'B', 'keeps row'), (1710, 'B', 'leaves late'),
+         (1711, 'B', 'holds on'), (1712, 'B', 'may change'), (1713, 'B', 'with ball'), (1714, 'B', 'goes along'), (1715, 'B', 'follows ball'), (1716, 'B', 'waits'), (8, 'b', 'turns at'))
+TABLE_KEPT = ((2761, 'b', 'shown as'), (9308, 'b', 'step'), (9309, 'b', 'step before'), (9311, 'b', 'turn class'), (3044, 'f', 'asked way'), (3052, 'f', 'goal way'), (9340, 'f', 'way before'), (15000, 'f', 'meant way'),
+        (9976, 'f', 'touch place x'), (9980, 'f', 'touch place y'), (9984, 'f', 'touch place z'))
 RESULT = struct.Struct('<7i3f2ifif2ii3fi6fiififiiiiiiifii')
 # the kick a touch asks for (the action object's +9672)
 KICK = ((32, 'f', 'aim x'), (36, 'f', 'aim y'), (40, 'f', 'aim z'), (88, 'i', 'method'), (92, 'f', 'rise'), (96, 'f', 'arrival speed'), (100, 'i', 'frames'), (104, 'f', 'arrival height'),
@@ -48,8 +59,8 @@ KICK = ((32, 'f', 'aim x'), (36, 'f', 'aim y'), (40, 'f', 'aim z'), (88, 'i', 'm
 
 
 # routines that are not ported: what they are for, as far as it is known (docs/me/slice-b.md)
-LEFT_OUT = {'shields': 0x1407B2D60, 'high ball': 0x1407B3470, 'opponent (c0be0)': 0x1407C0BE0, 'opponent (c00f0)': 0x1407C00F0, 'opponent (bf870)': 0x1407BF870,
-            'opponent (c44a0)': 0x1407C44A0, 'opponent (be200)': 0x1407BE200}
+LEFT_OUT = {'high ball': 0x1407B3470, 'opponent (c0be0)': 0x1407C0BE0, 'opponent (c00f0)': 0x1407C00F0, 'opponent (bf870)': 0x1407BF870,
+            'opponent (be200)': 0x1407BE200}
 
 
 def calls_of(m: MatchFrames, routine: int) -> list[int]:
@@ -68,6 +79,9 @@ class DribbleCase(Case):
         self.own, self.a, self.anim = own, action, m.pointer(action + 2568)
         self.asked: dict[str, object] = {}
         asked = self.asked
+        self.table = m.call(0x1406D9010, action + 3136, 93).rax        # where the dribble by the table has its own data
+        self.turns = 0.0        # how often his touches have turned the ball of late, as the search weighs it (0x1407F4EA0)
+        m.replace(0x1407F4EA0, lambda e: e.mu.reg_write(UC_X86_REG_XMM0, get(struct.pack('<f', self.turns), 0, 'I')))
         number = lambda bits: struct.unpack('<f', struct.pack('<I', bits & 0xffffffff))[0]
         x = lambda register: number(m.mu.reg_read(register))
         stack = lambda n, kind: get(m.read(m.reg('rsp') + 8 + 8 * n, struct.calcsize(kind)), 0, kind)
@@ -131,6 +145,20 @@ class DribbleCase(Case):
             now, whole = struct.unpack('<2H', m.read(action + 26, 4))
             lunges.append(self.b(action + 1) in (11, 12) and now + 1 > whole >> 1)
         return out + m.read(m.pointer(self.registry + 10920), 8) + struct.pack('<f22i', self.clip_speed, *lunges)      # half the length and half the width of the pitch
+
+    def command(self, i: int) -> int: return self.abilities(i) - 0x70
+
+    def table_facts(self, i: int) -> bytes:
+        m, a = self.m, self.a
+        shared = m.pointer(a + INFO + 0x3008)
+        w24, w224, shown, asked = m.pointer(shared + 24), m.pointer(shared + 224), self.action(i), self.command(i)
+        kind, number = self.i(asked + 20), self.i(asked + 36) - 14 & 0xffffffff
+        out = struct.pack('<ffii', self.f(w24 + 149460 + 4 * i), self.call(0x14044E0D0, w24, i)[1], self.i(self.call(0x140A3E190, w224, 0)[0] + 32), self.call(0x1406E6990, a)[0] & 0xffffffff)
+        share = self.turns
+        out += struct.pack('<ifffi', self.b(a + 2760) == 93, 0.0 if share == 1.0 else 6.0 - 2.0 * share, self.f(a + 15000), self.f(a + 9340), self.b(shown + 64))
+        out += self.vector(shown + 112) + self.vector(shown + 148) + self.vector(shown + 196)
+        out += struct.pack('<5if', kind == 18 and number <= 2, kind == 18 and number > 2, self.i(asked + 32) == 27, self.i(asked + 32) != 0, self.i(asked + 36), self.f(asked + 24))
+        return out + struct.pack('<iif', get(m.read(shown + 52, 2), 0, 'h') in (63, 64), self.i(self.abilities(i) + 68) >> 6 & 1, self.f(m.pointer(self.registry + 10920) + 20))
 
     def touch_part(self) -> int:
         a, info = self.a, self.call(0x1406B0ED0)[0]
@@ -257,6 +285,19 @@ class Situations(Makers):
         self.put(abilities + 52, 'B', r.randrange(2))
         self.put(abilities + 16, 'B', self.some(0, 0, 1, 2, 5))
 
+    def ball_and_him(self, i: int) -> None:
+        """How the match says that the ball lies to him."""
+        c, a = self.c, self.a
+        w24 = c.m.pointer(c.m.pointer(a + INFO + 0x3008) + 24)
+        x, z = (p - q for p, q in zip(struct.unpack('<2f', c.m.read(c.path + 136, 4) + c.m.read(c.path + 144, 4)), (self.place[0], self.place[2])))
+        self.put(w24 + 149460 + 4 * i, 'f', math.degrees(math.atan2(-x, -z)) % 360.0)
+        at, vector = c.scratch + 5120, c.scratch + 5160        # and to the goals, as it works that out itself (0x14045B090)
+        for n, line in enumerate((-52.5, 52.5)):
+            c.m.write(at, c.m.read(c.path + 136, 12) + struct.pack('<3f', line, 0.0, 0.0))
+            c.call(0x140439E50, vector, at, at + 12), self.put(w24 + 141536 + 8 * n, 'f', c.f(vector))
+        at = w24 + 0x24710 + 8 * (c.b(w24 + 0x247BE + i) + (11 if i >= 11 else 0))
+        self.put(at, 'f', x * x + z * z)
+
     def request(self, request: bytes) -> bytes:
         c, r = self.c, self.r
         out = bytearray(request.ljust(ORDER, b'\0'))
@@ -271,7 +312,8 @@ class Situations(Makers):
         put(100, 'i', self.some(0, 0, 0, 0, 0, 0, 0, 0, 1, 2))
         put(1475, 'BB', r.random() < 0.03, r.random() < 0.07)
         put(1488, 'f', self.some(-1.0, -1.0, -1.0, 0.5))
-        put(4, 'i', self.some(*[2] * 25, 5))
+        put(4, 'i', self.some(*[2] * 9, 5))
+        put(84, 'B', r.random() < 0.1)        # looks elsewhere
         put(2116, 'i', self.some(2, 2, 2, 2, 2, 26, 151))
         return bytes(out)
 
@@ -341,7 +383,7 @@ def compare(port, m: MatchFrames, c: DribbleCase, i: int, own: int, action: int,
     given = m.read(action, OBJECT)
     m.call(EMPTY_RECORD, c.scratch + 4608)
     empty = m.read(c.scratch + 4608, KICK_RECORD)
-    blocks = [given, order, facts, m.read(c.path, PATH), given[GENERATOR:GENERATOR + 4], bytes(RESULTS), CONSTANTS, m.read(own, OWN), DRIBBLE, more, empty]
+    blocks = [given, order, facts, m.read(c.path, PATH), given[GENERATOR:GENERATOR + 4], bytes(RESULTS), CONSTANTS, m.read(own, OWN), DRIBBLE, more, empty, c.table_facts(i), m.read(c.table, TABLE_OWN)]
     buffers = [ctypes.create_string_buffer(b, len(b)) for b in blocks]
     error = port(b'dribble', (CBlock * len(blocks))(*(CBlock(ctypes.cast(b, ctypes.c_char_p), len(b)) for b in buffers)), ctypes.c_size_t(len(blocks)))
     calls = [(b, x.raw) for b, x in zip(blocks, buffers)]
@@ -354,9 +396,15 @@ def compare(port, m: MatchFrames, c: DribbleCase, i: int, own: int, action: int,
     if error or not r.ok: return left((error or b'').decode() or 'original: ' + r.stop[:70])
     if not asked.pop('judged', False) and 'leaves' not in asked: return left('left before the choice')
     mine = ours(buffers[5].raw, get(given, 32, 'f'))
+    by_table = asked.get('leaves') == mine.get('leaves') == 93
+    if by_table: asked.pop('other', None)       # the rule that took the frame over is ported
     if mine.pop('missing') or 'other' in asked: return left('not ported: ' + str(asked.get('other')), mine)
-    if asked.get('leaves') == mine.get('leaves') is not None: return Verdict('equal', 'leaves', {}, asked, mine, [])
     after, kept = m.read(action, OBJECT), m.read(own, OWN)
+    if by_table:
+        differs = {name: (x, y) for table, a, b in ((TABLE_OWNED, m.read(c.table, TABLE_OWN), buffers[12].raw), (TABLE_KEPT, after, buffers[0].raw)) for at, kind, name in table if (x := get(a, at, kind)) != (y := get(b, at, kind))}
+        if (x := get(after, GENERATOR, 'I')) != (y := get(buffers[4].raw, 0, 'I')): differs['random numbers'] = x, y
+        return Verdict('different' if differs else 'equal', 'leaves for 93', differs, asked, mine, calls)
+    if asked.get('leaves') == mine.get('leaves') is not None: return Verdict('equal', 'leaves', {}, asked, mine, [])
     theirs = {'touches': False, 'meets': False, 'kicks': False, 'facing': get(after, 32, 'f'), **{k: v for k, v in asked.items() if k not in ('facing', 'straight')}}
     if 'straight' in asked: theirs['glide'], theirs['settle'] = (*asked['straight'][:4], None, None, None, None, None, None), 0
     for name, at, begun in (('spin', 1240, mine.pop('turns') or 'spin' in mine), ('glide', 1072, 'glide' in mine)):   # is one at work afterwards
@@ -413,6 +461,7 @@ def main() -> None:
         make.ball()
         make.surroundings(i)
         make.others(i)
+        make.ball_and_him(i)
         m.write(c.info + 4460, struct.pack('<i', 1))
         if make.r.random() < 0.97: m.write(c.m.pointer(c.m.pointer(action + INFO + 0x3008) + 24) + 155676, struct.pack('<i', i))   # he has the ball
         c.made['elapsed'] = int(c.rate * c.seconds + 0.5)

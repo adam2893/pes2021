@@ -177,9 +177,7 @@ class Case:
         side = struct.unpack('<b', m.read(team_data + 596, 1))[0]
         kmh = self.call(0x1406EA110, a + RUN, 1)[1]
         to_line = self.call(0x140439F90, w24, side & 0xffffffff, i)[1] if i < 22 else 0.0
-        ends = self.f(w24 + 141524), self.f(w24 + 141528)
-        own = side == 1
-        out += struct.pack('<4f2i3f', kmh, float(self.made['team_frames']), side, self.f(w24 + (64 if team else 84)), self.b(team_data + 597) != 0, self.made['gets_pass'], to_line, ends[own], ends[not own])
+        out += struct.pack('<4f2if', kmh, float(self.made['team_frames']), side, self.f(w24 + (64 if team else 84)), self.b(team_data + 597) != 0, self.made['gets_pass'], to_line)
         out += struct.pack('<iii', self.b(a + 10266), ability(40), ability(41))
         out += self.vector(self.call(0x140A76240, data)[0]) if data else bytes(12)
         out += self.vector(a + 764)

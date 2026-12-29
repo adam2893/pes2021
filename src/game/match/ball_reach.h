@@ -42,13 +42,13 @@ struct BallReach {
   std::optional<Vec3> drift;         // he goes the clip's way and so much more in every frame, metres on the pitch
   std::optional<Vec3> ball_before;   // the ball may as well be met on its way from here to `ball`
   bool turns_at_once = false;        // at the start instead of evenly on the way: the clip leads him that way, and the changes of speed count in the axes he then has
-  bool along_way = false;            // the changes of speed count along and across the way he goes, not his front; not together with margins
+  bool along_way = false;            // the changes of speed count along and across the way he goes, not his front
   // Where he comes to by himself and where he has to be, when the caller has worked them out.
   struct Places { Vec3 end, need; };
   std::optional<Places> places;
   // What the ball may be off beyond that change of speed, metres to his sides; the hidden rest stays in the place that is reported.
   // `to_ball`: instead of them so far towards the ball, whichever way that is.
-  struct Slack { float left = 0, right = 0, to_ball = 0; };
+  struct Slack { float left = 0, right = 0, to_ball = 0, ahead = 0, behind = 0; };
   Slack slack;
   float play_speed = 1.0f;
   float fade = 0.2f;                 // seconds

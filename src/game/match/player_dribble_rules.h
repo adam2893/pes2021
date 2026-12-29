@@ -16,10 +16,51 @@ float spin_share(float off, float from = 11.25f, float full = 45.0f, float until
 
 inline constexpr float kBallAtFeet = 0.4f;  // of his height / 180 cm: higher up a step does not reach the ball
 
-class DribbleRules {
+// What the rules of an action with the ball read of the player and his surroundings.
+class DribbleView {
+ protected:
+  DribbleView(const PlayerMovement& motion, const DribbleSituation& situation) : p(motion), s(situation), animation(situation.around.animation) {}
+
+  PlayerMovement p;                   // as this frame has changed him so far
+  const DribbleSituation& s;
+  const anim::AnimationData& animation;
+
+  float rate() const { return s.around.match.rate; }
+  int32_t frames(float of_60) const { return static_cast<int32_t>(rate() * of_60 / 60.0f + 0.5f); }  // 0x141E532E0
+  int32_t played() const { return s.around.clip_frames; }
+  int32_t clip_frames(int32_t of_60, float speed = 1.0f) const;  // 0x1406E8320
+  int32_t frame_of(int32_t of_30, float speed = 1.0f) const;     // 0x1406B03D0
+  Vec3 ball_in(int32_t match_frames) const { return s.around.ball.point(match_frames).position; }
+  float ball_kmh() const;             // 0x140A57650
+  float ball_way() const;             // 0x140A57710
+  float ball_height() const { return s.around.height / 180.0f * kBallAtFeet; }
+  float body() const { return s.around.height / 180.0f; }
+  Vec3 from_body(const Vec3& place) const { return math::turned(place - p.position, p.facing * -1.0f); }
+  Vec3 last_step() const { return p.position - p.position_before; }
+  float ahead_kmh() const;            // of the last frames, in his direction
+  int32_t opponent(float metres, float from, float to) const { return nearest_opponent(s.around, p.facing, metres, from, to); }
+  static float ability_share(float ability, float most = 100.0f);
+  float highest_pace() const;         // 0x1406E7C30
+  float side_of_steps() const;        // from his front to the way he moves
+  float last_kmh_ahead() const;       // of the last frame
+  bool body_low(int32_t part) const;  // his head is not higher than this entry of 0x142648668
+  int32_t touch_frame(int32_t clip, int32_t touch = 0, float speed = 1.0f) const;  // match frames
+  int32_t blend_out(int32_t clip, float speed = 1.0f) const;
+  int32_t turn_from(int32_t clip) const;
+  int32_t turn_to(int32_t clip) const;
+  float turn_angle(int32_t clip, bool mirrored) const;
+  bool passes(int32_t frame) const;   // 0x1406EC260
+  int32_t last_foot() const;          // 0 to 3, as MoveRules
+  float play_speed(uint8_t ability, int32_t pace, bool wide = false) const;  // 0x1407B4A60
+  int32_t reach_from(const anim::Touch& touch) const { return touch.reach_from != 0 ? frame_of(touch.reach_from) : frames(12); }  // from then on his foot goes to the ball
+  int32_t last_change(int32_t pace, int32_t turn_class) const;   // 0x1407F9FC0
+  bool touch_meets() const;           // a touch in this frame counts: the ball is not still on its way from another one
+};
+
+class DribbleRules : DribbleView {
  public:
   DribbleRules(const DribbleOrder& order, DribbleMemory& memory, const PlayerMovement& motion, const DribbleSituation& situation, MatchRandom& random)
-      : order(order), d(memory), p(motion), s(situation), random(random), animation(situation.around.animation) {}
+      : DribbleView(motion, situation), order(order), d(memory), random(random) {}
 
   void frame();                       // 0x1407B37D0
   DribbleResult result;
@@ -43,10 +84,7 @@ class DribbleRules {
  private:
   const DribbleOrder& order;
   DribbleMemory& d;
-  PlayerMovement p;                   // as this frame has changed him so far
-  const DribbleSituation& s;
   MatchRandom& random;
-  const anim::AnimationData& animation;
 
   // What the rules of all steps start from (0x1407A4D30).
   struct Wish {
@@ -81,40 +119,14 @@ class DribbleRules {
   };
 
   // Surroundings.
-  float rate() const { return s.around.match.rate; }
-  int32_t frames(float of_60) const { return static_cast<int32_t>(rate() * of_60 / 60.0f + 0.5f); }  // 0x141E532E0
-  int32_t played() const { return s.around.clip_frames; }
-  int32_t clip_frames(int32_t of_60, float speed = 1.0f) const;  // 0x1406E8320
-  int32_t frame_of(int32_t of_30, float speed = 1.0f) const;     // 0x1406B03D0
-  Vec3 ball_in(int32_t match_frames) const { return s.around.ball.point(match_frames).position; }
-  float ball_kmh() const;             // 0x140A57650
-  float ball_way() const;             // 0x140A57710
-  float ball_height() const { return s.around.height / 180.0f * kBallAtFeet; }
-  float body() const { return s.around.height / 180.0f; }
   std::optional<Vec3> glide_extra() const {   // also of the way of a step that was begun and is replaced in the same frame
     if (result.glide && result.glide->frames > 1) return start_glide(*result.glide, p.position).extra;
     return result.glide || result.ends_glide ? std::nullopt : s.glide_extra;
   }
   bool gliding() const { return result.glide || (s.glide_extra && !result.ends_glide); }   // 0x141EB3320; a way ordered earlier in the same frame counts
-  Vec3 from_body(const Vec3& place) const { return math::turned(place - p.position, p.facing * -1.0f); }
-  Vec3 last_step() const { return p.position - p.position_before; }
-  float ahead_kmh() const;            // of the last frames, in his direction
   float present_pace() const { return s.pace < 0.0f ? s.pace : result.pace.value_or(s.pace); }   // a rule before this one may have changed it
-  int32_t opponent(float metres, float from, float to) const { return nearest_opponent(s.around, p.facing, metres, from, to); }
-  static float ability_share(float ability, float most = 100.0f);
-  float highest_pace() const;         // 0x1406E7C30
   int32_t pace_asked() const { return order.speed >= 0.71f ? 2 : order.speed >= 0.55f ? 1 : 0; }
-  float side_of_steps() const;        // from his front to the way he moves
-  float last_kmh_ahead() const;       // of the last frame
-  bool body_low(int32_t part) const;  // his head is not higher than this entry of 0x142648668
   anim::Choice choice(int32_t row, int32_t column) const { return animation.choices.at(row, column); }
-  int32_t touch_frame(int32_t clip, int32_t touch = 0, float speed = 1.0f) const;  // match frames
-  int32_t blend_out(int32_t clip, float speed = 1.0f) const;
-  int32_t turn_from(int32_t clip) const;
-  int32_t turn_to(int32_t clip) const;
-  float turn_angle(int32_t clip, bool mirrored) const;
-  bool passes(int32_t frame) const;   // 0x1406EC260
-  int32_t last_foot() const;          // 0 to 3, as MoveRules
 
   // Angles.
   float cut_turn(float turn) const;                              // 0x1407B3CB0
@@ -123,9 +135,7 @@ class DribbleRules {
   static bool settled(DribbleSeries v) { return series_is(v, {1, 2, 7, 11, 12}); }  // out of standing: the clip's own way counts
   static bool series_is(DribbleSeries v, std::initializer_list<int32_t> list) { return one_of(static_cast<int32_t>(v), list); }
 
-  float play_speed(uint8_t ability, int32_t pace, bool wide = false) const;  // 0x1407B4A60
   int32_t frames_to_touch(float speed, int32_t start_of_60, int32_t clip) const;  // 0x1407B6080
-  int32_t last_change(int32_t pace, int32_t turn_class) const;   // 0x1407F9FC0
 
   void judge_pace();                  // 0x1407B6D80
   void prepare();                     // 0x1407A4D30
@@ -193,7 +203,6 @@ class DribbleRules {
   float running_pace(int32_t asked) const;  // 0x1407B6140
   void run_after();                   // 0x1407BEC50
   void lead_feet(const Plan& plan, float facing);                     // the end of 0x1407C2AE0 and 0x1407C3690
-  int32_t reach_from(const anim::Touch& touch) const { return touch.reach_from != 0 ? frame_of(touch.reach_from) : frames(12); }  // from then on his foot goes to the ball
   float run_fade(float fade) const { return slow_fade(p, s.around, s.frames_since, fade); }
   bool catch_up(bool any_way);        // 0x1407C1F40
   void catching_up();                 // 0x1407A5CC0
@@ -205,6 +214,9 @@ class DribbleRules {
   void steer_after_ball();            // 0x1407A3A30
   void stop(bool stay);               // 0x1407B6B50
   bool stop_step(bool only_try);      // 0x1407A7E40
+  // Whether the dribble by the table takes over now; `missing` where that is switched off. 0x1407C44A0
+  bool go_over_to_table(bool also_slow);
+  bool runs_too_fast_to_shield() const;  // 0x1407B8240: at that speed he shields the ball only while he goes about straight on or back
   void show_run();
   void judge_run();                   // 0x1407C5010
   void look_as_asked() { d.looks = static_cast<int8_t>(w.looks), d.look_at = w.look_at; }

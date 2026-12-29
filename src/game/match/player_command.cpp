@@ -149,6 +149,7 @@ PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, Co
   move.style = player.with_ball ? 7 : player.style;
   move.target = memory.has_way ? memory.target : player.place;
   if (memory.has_way) move.speed = memory.speed, move.kmh = memory.kmh;
+  if (!as_before) order.stick_way = pace.speed != 0 ? math::wrapped_degrees(static_cast<float>(command.degrees)) : -1.0f;
   return order;
 }
 
@@ -167,7 +168,7 @@ bool goes_on_waiting(const WaitingOwner& player, const BallPath& ball, float rat
 
 void ask_to_go_on(PlayerOrder& order, const Vec3& place, float way, bool hurries, const PitchMeasures& pitch) {
   const Pace pace = hurries ? Pace{4, 28.0f} : Pace{3, 16.0f};
-  order.action = 4, order.close = false;
+  order.action = 4, order.close = false, order.stick_way.reset();
   order.move.look_elsewhere = false, order.move.speed = pace.speed, order.move.kmh = pace.kmh;
   order.move.target = place;
   go(order.move.target, way, kReach);

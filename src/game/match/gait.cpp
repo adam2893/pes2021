@@ -18,11 +18,19 @@ int32_t gait_of(const PlayerMovement& motion, float kmh) {
   return kGaits.at(static_cast<size_t>(motion.state));
 }
 
+int32_t gait_of(const TableDribbleMemory& table) {
+  if (table.step == TableStep::following) return table.follows_ball ? 3 : 4;
+  static constexpr std::array<uint8_t, 8> kGaits{1, 2, 5, 0, 0, 0, 2, 5};
+  if (table.pace >= 0 && table.pace < 8 && kGaits[static_cast<size_t>(table.pace)] != 0) return kGaits[static_cast<size_t>(table.pace)];
+  return table.to != 0 ? 4 : 3;
+}
+
 int32_t gait_of(const MatchState& state, size_t player, const anim::AnimationData& animation, float rate) {
   const PlayerMovement& motion = state.motion[player];
   const PlayerBody& body = state.bodies[player];
   const PlayerAction& action = state.actions[player];
   const float kmh = kmh_from(level(mean_step(body, 1), {}), rate);
+  if (action.by_table) return gait_of(action.table);
   switch (action.kind) {
     case 2: case 3: case 6: return gait_of(motion, kmh);
     case kDribbles: {

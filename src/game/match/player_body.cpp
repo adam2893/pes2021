@@ -307,7 +307,11 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   play_arms(body.arms, way.pose, performer);
   const float facing = motion.facing / kDegrees, c = std::cos(facing), s = std::sin(facing);
   const float size = std::clamp(performer.body, 0.9167f, 1.0833f);
-  const Vec3 clips{size * (way.side * c + way.ahead * s), 0, size * (way.ahead * c - way.side * s)};
+  Vec3 clips{size * (way.side * c + way.ahead * s), 0, size * (way.ahead * c - way.side * s)};
+  if (asked.leads) {
+    const float length = std::sqrt(clips.x * clips.x + clips.z * clips.z);
+    clips = {}, go(clips, *asked.leads, length);
+  }
   const bool led = asked.step || body.glide.frame < body.glide.frames;
   const Vec3 glides = glide(body.glide, clips, performer.rate), step = asked.step.value_or(glides) + body.set_back;
   body.pelvis_before = motion.position + math::turned(body.stance.pelvis, motion.facing);

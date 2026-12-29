@@ -204,7 +204,8 @@ struct MoveSituation {
   bool goalkeeper = false;      // the first active player of the team in that position
   bool unlimited = false;       // may use all of his pace: a flag of either team (+46816), or the one player the original exempts by his number, 115894
   bool wanted = false;          // his team's data single him out (+120, 50 in his entry at +632, flag at +47300; meaning not established)
-  int32_t last_action = 0;      // kind of the action before
+  int32_t last_action = 0;      // kind of the action before,
+  bool last_by_table = false;   // and whether that was a dribble by the table (PlayerAction::by_table)
   int32_t foot = 0;             // the entering state: where in the stride the action before ended
   bool blends_slowly = false;   // the entering state: right after certain actions
   float kmh = 0;                // of his last step
@@ -214,7 +215,8 @@ struct MoveSituation {
   bool team_has_ball = false;   // BallHistory::side is his (+597 of the team's data)
   bool gets_pass = false;       // the ball's owner is about to pass to him, in a way numbered 3 (probable)
   float to_line = 0;            // direction to the goal he attacks, as the match keeps it for him
-  float own_goal = 0, other_goal = 0;  // directions of the two ends of the pitch
+  float attacks() const { return attack_side < 0.0f ? 270.0f : 90.0f; }   // the direction along the pitch in which his team plays, wherever he is,
+  float defends() const { return attack_side < 0.0f ? 90.0f : 270.0f; }   // and the one from which the others come
   int32_t action_frames = 0;    // since the present action began (PlayerAction::frames)
   uint8_t physical = 0;         // ability 40 (name probable)
   uint8_t balance = 0;          // ability 41 (a guess)
@@ -247,6 +249,7 @@ struct BodyOrder {
   std::optional<Glide> glide;
   bool ends_glide = false;
   std::optional<Vec3> step;        // of this frame, in the place of the clips' own and of a glide
+  std::optional<float> leads;      // in this frame he goes this way, with steps as long as the clips' own. 0x141EB26F0
   std::optional<Vec3> turns_to_see;  // he turns his upper body to this place, slowly
   FeetOrder feet;
   anim::Bends bends;               // of this frame

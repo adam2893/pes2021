@@ -66,13 +66,14 @@ struct DribbleMemory {
   float asked_way = 0;             // the last way asked for
   float bend = 0;
   float way_before_step = 0;       // his direction when the step began
+  float meant_way = 0;             // the way his last step with the ball was meant for, of any action
   Vec3 look_at;
   Vec3 touch_place;                // where he stands at the next touch, as planned; of clips that turn to any side, where the ball is then
   int32_t high_frame = -1;         // match frame of the last look at a high ball
   uint16_t long_touch_rest = 0;    // frames until the next long touch is a full one; counts down in every frame of the match
   uint16_t unused = 0;             // no padding: part of the match state
 };
-static_assert(std::is_trivially_copyable_v<DribbleMemory> && sizeof(DribbleMemory) == 16 + 10 * sizeof(float) + 2 * sizeof(Vec3) + 2 * sizeof(int32_t));
+static_assert(std::is_trivially_copyable_v<DribbleMemory> && sizeof(DribbleMemory) == 16 + 11 * sizeof(float) + 2 * sizeof(Vec3) + 2 * sizeof(int32_t));
 
 // What the decision or the controller asks of him.
 struct DribbleOrder {
@@ -108,6 +109,8 @@ struct DribbleConstants {
 };
 DribbleConstants decode_dribble_constants(std::span<const uint8_t> section);
 
+struct TableEntry;   // player_table_dribble.h
+
 struct DribbleSituation {
   const MoveSituation& around;
   const DribbleConstants& constants;
@@ -121,8 +124,11 @@ struct DribbleSituation {
   int32_t action_frames = 0;          // since his action began, at most 255 (+10266 of the original's action object)
   std::array<int32_t, 2> frames_since{};  // since action 16 or DribbleStep 12 began, and since he last began to trap the ball (72); at most 255 (+10260, +10262)
   bool crossfades = false;             // the clip before is still being faded out (0x141AF4120)
+  const TableEntry* table = nullptr;   // the dribble by the table, which then takes over in some of his steps (leaves_for kTableDribble); without one it is switched off
   std::optional<Vec3> glide_extra;     // while a way of BodyOrder::Glide is under way: what it adds to each step so that he arrives (0x141EB3320, 0x141EB3330)
 };
+
+inline constexpr int32_t kTableDribble = 93;   // DribbleResult::leaves_for: a row of the table was found and is played from the next frame on
 
 struct DribbleResult : BodyOrder {
   bool touches = false;                // the clip meets the ball in this frame

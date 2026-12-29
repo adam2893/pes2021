@@ -256,6 +256,12 @@ KickRecord dribbled_kick(const KickRecord& planned, DribbleSeries series, int32_
     if (planned.has_roll) kick.has_roll = true, kick.roll = planned.roll;
     return kick;
   }
+  if (planned.method == KickMethod::ArriveWithSpeed) {   // out of a dribble by the table: the spin is left to the kind
+    kick.note.aim = planned.note.aim;
+    kick.least_start_speed = planned.least_start_speed, kick.most_start_speed = planned.most_start_speed, kick.arrival_speed = planned.arrival_speed;
+    kick.least_rise = planned.least_rise, kick.most_rise = planned.most_rise;
+    return kick;
+  }
   kick.method = KickMethod::ReachInTime;
   kick.rise = planned.rise, kick.frames = planned.frames, kick.final_rise = planned.final_rise, kick.note.aim = planned.note.aim;
 

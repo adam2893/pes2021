@@ -25,6 +25,7 @@ struct ClipEnd {  // Animation
   int blend_out = 0;          // from this frame on the next movement may take over
   Point way_at_blend_out;     // of the root; no height
   Point way_at_first_frame;
+  int way_turn = -360;        // degrees that the root's way turns in the clip (probable)
   bool derived = false;       // bit 21 of the second word; meaning not established
   bool has_derivations = false;
 };

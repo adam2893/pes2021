@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "match/player_dribble_rules.h"
+#include "match/player_table_dribble.h"
 #include "math/ramp.h"
 
 #pragma STDC FP_CONTRACT OFF
@@ -18,13 +19,15 @@ bool blocked(int32_t reason) { return one_of(reason, {1, 4, 10}); }   // he woul
 bool DribbleRules::new_step(bool stay, bool enters) {
   const float played_at = d.play_speed;
   d.play_speed = one_of(w.turn_class, {7, 8, 9, 10}) && d.pace == 2 && w.pace == 2 ? play_speed(s.abilities.speed, 2) : play_speed(s.abilities.acceleration, w.pace);
-  if (ball_gets_high() || w.shields) return missing(), false;
+  if (ball_gets_high()) return missing(), false;
+  const bool too_fast = runs_too_fast_to_shield();
+  if (w.shields && !too_fast && (go_over_to_table(false) || !s.table)) return false;
   const auto runs = [&] {
     if (stay) return;
     run_after();
     if (d.step != DribbleStep::running_after) enter(DribbleStep::running_after);
   };
-  if (w.stops && order.manner != 2) {
+  if (w.stops && order.manner != 2 && !w.shields) {
     d.play_speed = played_at;
     stop(stay);
     return false;
@@ -35,6 +38,10 @@ bool DribbleRules::new_step(bool stay, bool enters) {
     runs();
     return false;
   }
+
+  // Looking elsewhere than where he goes he takes the steps of the table. Without them the original has a rule of its own here (0x1407C00F0), which is not ported.
+  const bool looks_elsewhere = s.table && s.table->order.move.look_elsewhere;
+  if (!too_fast && looks_elsewhere && w.pace != 2 && ball_in(1).y <= 0.5f && go_over_to_table(false)) return false;
 
   int32_t column = w.turn_class;
   float turn = w.turn;
@@ -85,7 +92,8 @@ bool DribbleRules::new_step(bool stay, bool enters) {
   plan.way = way_of_step(clip.clip, clip.mirrored, column, turn, w.from, false);
   w.turn = turn, w.turn_class = column;
   bool begins = false;
-  if (order.work != 5 && looks_for_start) {
+  // Who shields the ball does it by the table or not at all. shortcut: a command of the computer to shield counts as well in the original, add it with slice D.
+  if (!(s.table && !too_fast && w.shields) && looks_for_start) {
     if (const int32_t reason = judge(plan, set.series, column, w.pace, false); reason == 0) {
       plan.start = clip_frames(start);
       begin_step(set, plan);
@@ -308,7 +316,7 @@ void DribbleRules::stepping() {
   }
   if (leave > 0 && leave <= touch) leave = one_of(p.clip, {532, 600}) ? touch : touch + 1;
   steer_after_ball();
-  if (w.shields) return missing();
+  if (w.shields && !runs_too_fast_to_shield() && (now < last_change(d.pace, d.turn_class) || now >= leave) && (go_over_to_table(false) || !s.table)) return;
   if (w.stops && !w.faces && w.looks != 0 && w.looks != 3) look_as_asked();
   if (order.long_touch && !w.stops) return missing();
   if (order.manner != 2 && now <= touch && d.series != DribbleSeries::series_17 && change_step()) return;
@@ -397,11 +405,15 @@ void DribbleRules::turn_with_clip(int32_t touch, int32_t from, int32_t to, float
   result.spin = BodyOrder::Spin{way, static_cast<int32_t>(static_cast<float>(to - from) / s.clip_speed + 0.5f) + 1};
 }
 
-void DribbleRules::touch_ball() {
-  result.touches = true;
+bool DribbleView::touch_meets() const {
   const MoveMatch& match = s.around.match;
   const bool of_another = match.touch_player != s.around.player || match.touch_kind == 13;
-  result.meets = !(of_another && match.frame - match.touch_frame <= frames(10)) && !one_of(p.clip, {532, 600});
+  return !(of_another && match.frame - match.touch_frame <= frames(10)) && !one_of(p.clip, {532, 600});
+}
+
+void DribbleRules::touch_ball() {
+  result.touches = true;
+  result.meets = touch_meets();
   const int32_t touches = static_cast<int32_t>(animation.info.touches.of(p.clip).size());
   if (touches > 1 && s.touch != touches - 1) {
     kick_to_second_touch();

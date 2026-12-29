@@ -74,11 +74,11 @@ KickFrame::KickFrame(MatchState& state, const PlayerTraits& traits, const MoveSi
 
 void KickFrame::look() {
   const auto touches = s_.animation.info.touches.of(motion_.clip);
-  const size_t touch = action_.kind == 4 ? static_cast<size_t>(action_.touch) : 0;
+  const size_t touch = action_.kind == 4 || action_.by_table ? static_cast<size_t>(action_.touch) : 0;
   view_.touch_frame = touch < touches.size() ? anim::match_frames(touches[touch].frame, 1.0f, s_.match.rate) : 0;
   view_.touch_ahead.reset();
   if (const int32_t rest = view_.touch_frame - s_.clip_frames - 1; is_open_play_kick(s_.action) && !touches.empty() && rest >= 0) view_.touch_ahead = rest;
-  view_.dribble_holds = action_.kind == 4 && !may_kick_out_of_dribble(action_.dribble.step, s_.animation, motion_.clip, s_.clip_frames, s_.match.rate);
+  view_.dribble_holds = action_.kind == 4 && !action_.by_table && !may_kick_out_of_dribble(action_.dribble.step, s_.animation, motion_.clip, s_.clip_frames, s_.match.rate);
   view_.now = {.kicker = kicker(), .aim = action_.kick.command.wish.note.aim, .power = action_.kick.command.power, .asked_bend = action_.kick.command.wish.asked_bend, .limb = limb()};
 }
 
@@ -122,7 +122,8 @@ PlayerFrame KickFrame::play(const KickOrder* order, const MoveOrder& next, int32
 Kicker KickFrame::kicker() const {
   Kicker out{.action = action_.kind, .clip = static_cast<uint16_t>(motion_.clip)};
   kick_in_memory(out, action_.kick, motion_, view_, random_);
-  if (action_.kind == 4) out.clip_request = static_cast<uint8_t>(action_.dribble.step);   // the original keeps the step of every action in one place
+  if (action_.by_table) out.clip_request = static_cast<uint8_t>(action_.table.step);
+  else if (action_.kind == 4) out.clip_request = static_cast<uint8_t>(action_.dribble.step);   // the original keeps the step of every action in one place
   out.with_left = motion_.mirrored;
   out.position = motion_.position, out.last_position = motion_.position_before;
   out.facing = motion_.facing;

@@ -72,6 +72,11 @@ add_library(pes_game STATIC
   src/game/match/player_frame_block.cpp
   src/game/match/player_frame_duel.cpp
   src/game/match/player_frame_trap.cpp
+  src/game/match/player_frame_table_dribble.cpp
+  src/game/match/player_table_dribble.cpp
+  src/game/match/table_dribble_rows.cpp
+  src/game/match/table_dribble_search.cpp
+  src/game/match/table_dribble_touch.cpp
   src/game/match/player_kick.cpp
   src/game/match/player_move.cpp
   src/game/match/player_move_change.cpp

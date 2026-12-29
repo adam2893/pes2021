@@ -29,13 +29,10 @@ int32_t touched_part(const Ball& ball, const BallControl& control) {
 }
 
 namespace {
-// Who or what the ball has met in this frame touched it last. 0x140A17B30
-// Level speed, km/h, of a velocity as the record of a touch keeps it: in sixteenths of a metre per second. 0x140A6CC80, 0x140A6CBD0
-float recorded_speed(const Vec3& velocity) {
-  const auto kept = [](float v) { return static_cast<float>(static_cast<int32_t>(std::clamp(v * 16.0f, -32768.0f, 32767.0f))) * 0.0625f; };
-  return std::sqrt(square(kept(velocity.x)) + square(kept(velocity.z))) * 3.6f;
-}
+// km/h
+float recorded_speed(const Vec3& velocity) { return level(as_recorded(velocity), {}) * 3.6f; }
 
+// Who or what the ball has met in this frame touched it last. 0x140A17B30
 void note_contact(MatchState& state, const AroundBall& around) {
   constexpr int32_t kSlid = 11, kObstacle = 14;
   const BallReport& ball = state.ball_report.next;
@@ -48,7 +45,7 @@ void note_contact(MatchState& state, const AroundBall& around) {
     kind = kind_of_contact(ball.body_detail, him.action, him.limb);
     if (control.touch_player == ball.body_player && control.touch_kind == kind && (kind == kSlid || now - control.touch_frame < 3)) return;   // still the same touch
   }
-  control.touch_player = ball.body_player, control.touch_frame = now, control.touch_kind = kind;
+  control.touch_player = ball.body_player, control.touch_frame = now, control.touch_kind = kind, control.touch_turn = 0.0f;
   control.touch_change = std::fabs(recorded_speed(state.ball_path.next.velocity) - recorded_speed(ball.last_velocity));
 }
 }  // namespace

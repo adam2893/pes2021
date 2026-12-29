@@ -13,34 +13,34 @@
 namespace pes::match {
 using math::ramp_up;
 
-int32_t DribbleRules::frame_of(int32_t of_30, float speed) const { return anim::match_frames(of_30, speed, rate()); }
-int32_t DribbleRules::clip_frames(int32_t of_60, float speed) const {
+int32_t DribbleView::frame_of(int32_t of_30, float speed) const { return anim::match_frames(of_30, speed, rate()); }
+int32_t DribbleView::clip_frames(int32_t of_60, float speed) const {
   return static_cast<int32_t>(static_cast<float>(static_cast<int32_t>(static_cast<float>(of_60) / speed + 0.5f)) * rate() / 60.0f + 0.5f);
 }
-int32_t DribbleRules::touch_frame(int32_t clip, int32_t touch, float speed) const { return frame_of(animation.info.touches.at(clip, static_cast<size_t>(touch)).frame, speed); }
-int32_t DribbleRules::blend_out(int32_t clip, float speed) const { return frame_of(animation.info.ends.at(clip).blend_out, speed); }
-int32_t DribbleRules::turn_from(int32_t clip) const { return frame_of(animation.info.turns.at(clip).from); }
-int32_t DribbleRules::turn_to(int32_t clip) const { return frame_of(animation.info.turns.at(clip).to); }
-float DribbleRules::turn_angle(int32_t clip, bool mirrored) const { return static_cast<float>(animation.info.turns.at(clip).angle) * (mirrored ? -1.0f : 1.0f); }
+int32_t DribbleView::touch_frame(int32_t clip, int32_t touch, float speed) const { return frame_of(animation.info.touches.at(clip, static_cast<size_t>(touch)).frame, speed); }
+int32_t DribbleView::blend_out(int32_t clip, float speed) const { return frame_of(animation.info.ends.at(clip).blend_out, speed); }
+int32_t DribbleView::turn_from(int32_t clip) const { return frame_of(animation.info.turns.at(clip).from); }
+int32_t DribbleView::turn_to(int32_t clip) const { return frame_of(animation.info.turns.at(clip).to); }
+float DribbleView::turn_angle(int32_t clip, bool mirrored) const { return static_cast<float>(animation.info.turns.at(clip).angle) * (mirrored ? -1.0f : 1.0f); }
 
 // The clip comes past this frame of the match now.
-bool DribbleRules::passes(int32_t frame) const {
+bool DribbleView::passes(int32_t frame) const {
   return comes_past(frame, s.clip_seconds, s.clip_speed, rate());
 }
 
-int32_t DribbleRules::last_foot() const {
+int32_t DribbleView::last_foot() const {
   return foot_after(animation, p.clip, p.mirrored, played(), rate());
 }
 
-float DribbleRules::ball_kmh() const {
+float DribbleView::ball_kmh() const {
   const Vec3 step = ball_in(2) - ball_in(1);
   return kmh_from(std::sqrt(step.z * step.z + step.x * step.x), rate());
 }
-float DribbleRules::ball_way() const { return s.around.match.ball_way; }
-float DribbleRules::ahead_kmh() const { return kmh_from(math::turned(s.around.recent_step, p.facing * -1.0f).z, rate()); }
-float DribbleRules::side_of_steps() const { return turn_between(p.facing, math::direction_degrees(last_step())); }
-float DribbleRules::last_kmh_ahead() const { return kmh_from(math::turned(last_step(), p.facing * -1.0f).z, rate()); }
-float DribbleRules::ability_share(float ability, float most) { return ramp_up(ability, 40.0f, most); }
+float DribbleView::ball_way() const { return s.around.match.ball_way; }
+float DribbleView::ahead_kmh() const { return kmh_from(math::turned(s.around.recent_step, p.facing * -1.0f).z, rate()); }
+float DribbleView::side_of_steps() const { return turn_between(p.facing, math::direction_degrees(last_step())); }
+float DribbleView::last_kmh_ahead() const { return kmh_from(math::turned(last_step(), p.facing * -1.0f).z, rate()); }
+float DribbleView::ability_share(float ability, float most) { return ramp_up(ability, 40.0f, most); }
 
 float DribbleRules::cut_turn(float turn) const {
   switch (turn_class(turn)) {
@@ -60,7 +60,7 @@ float DribbleRules::way_of_step(int32_t clip, bool mirrored, int32_t column, flo
   return straight(column) ? turn + from : rest_of_turn(clip, mirrored, turn, any_side) + from;
 }
 
-float DribbleRules::play_speed(uint8_t ability, int32_t pace, bool wide) const {
+float DribbleView::play_speed(uint8_t ability, int32_t pace, bool wide) const {
   const float small = faster_when_small(s.around.runner.body);
   uint8_t own = ability, first = s.abilities.dribbling, second = s.abilities.control;
   if (const int32_t energy = s.around.runner.short_energy; energy <= 20) {
@@ -79,21 +79,21 @@ int32_t DribbleRules::frames_to_touch(float speed, int32_t start_of_60, int32_t 
   return n < 1 ? clip_frames(20) : n;
 }
 
-int32_t DribbleRules::last_change(int32_t pace, int32_t column) const {
+int32_t DribbleView::last_change(int32_t pace, int32_t column) const {
   static constexpr int32_t kFrames[3][18] = {{10, 10, 12, 14, 16, 16, 18, 18, 18, 18, 18, 18, 16, 16, 14, 12, 10, 10},
                                              {8, 9, 10, 12, 16, 16, 16, 18, 18, 18, 18, 16, 16, 16, 12, 10, 9, 8},
                                              {8, 8, 9, 9, 11, 12, 14, 16, 16, 16, 16, 14, 12, 11, 9, 9, 8, 8}};
   return clip_frames(kFrames[std::clamp(pace, 0, 2)][column]);
 }
 
-float DribbleRules::highest_pace() const {
+float DribbleView::highest_pace() const {
   const float share = ability_share(static_cast<float>(s.abilities.dribbling), 99.0f);
   return match::highest_pace(s.around.runner) * (share * share * 0.025f + 0.975f);
 }
 
 void DribbleRules::judge_pace() {
   const float ahead = last_kmh_ahead();
-  if (one_of(s.around.last_action, {5, 7, 18, 72, 93})) {   // those say how they ended
+  if (s.around.last_by_table || one_of(s.around.last_action, {5, 7, 18, 72})) {   // those say how they ended
     const int32_t ended = s.around.speed_class;
     const bool may_stand = ended == 2 && !one_of(p.clip, {3869, 3870});
     d.pace = ended == 0 || (may_stand && ahead < 5.0f) ? 0 : ended == 4 ? 2 : 1;
@@ -318,7 +318,7 @@ int32_t DribbleRules::judge(Plan& plan, DribbleSeries series, int32_t column, in
 void DribbleRules::begin(const Plan& plan, float way, int32_t column, float turn, float from, int32_t pace, bool any_side, bool swapped) {
   d.begun_with_manner = !any_side && order.manner == 1;
   d.touched = 3, d.next_pace = static_cast<int8_t>(pace), d.turn_class = static_cast<int8_t>(column);
-  d.asked_way = d.goal_way = math::wrapped_degrees(way);
+  d.asked_way = d.goal_way = math::wrapped_degrees(way), d.meant_way = way;
   d.way = from, d.swapped = swapped;
   d.turn = straight(column) ? turn : rest_of_turn(plan.clip, plan.mirrored, turn, any_side);
   const anim::Touch touch = animation.info.touches.at(plan.clip);

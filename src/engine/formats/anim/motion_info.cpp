@@ -14,7 +14,7 @@ float real(Record r, size_t at) { return std::bit_cast<float>(u32(r, at)); }
 int bits(Record r, size_t bit, int count) { return static_cast<int>(bit_field(r, bit, count)); }
 
 ClipEnd clip_end(Record r) {
-  return {bits(r, 42, 10), {real(r, 12), 0, real(r, 8)}, {real(r, 20), 0, real(r, 24)}, bits(r, 53, 1) != 0, bits(r, 31, 1) != 0};
+  return {bits(r, 42, 10), {real(r, 12), 0, real(r, 8)}, {real(r, 20), 0, real(r, 24)}, bits(r, 32, 10) - 360, bits(r, 53, 1) != 0, bits(r, 31, 1) != 0};
 }
 Touch touch(Record r) {
   Touch t{bits(r, 13, 8), static_cast<uint8_t>(bits(r, 27, 5) + 1), bits(r, 32, 5), bits(r, 21, 6), {real(r, 16), real(r, 20), real(r, 12)}, {real(r, 44), real(r, 40), real(r, 36)},

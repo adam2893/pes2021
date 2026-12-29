@@ -4,6 +4,7 @@
 
 #include "match/contact_judge.h"
 #include "match/player_dribble_rules.h"
+#include "match/player_table_dribble.h"
 #include "math/ramp.h"
 
 #pragma STDC FP_CONTRACT OFF
@@ -22,6 +23,7 @@ namespace {
 constexpr int32_t kStandRow = 1030, kIdleRow = 1031, kLookRow = 1032, kAheadColumn = 9;
 constexpr float kMovingFade = 0.16666667f;
 
+constexpr int32_t kTouchByTable = 7;   // MoveMatch::touch_kind after a touch of the dribble by the table
 int32_t pace_class(float pace) { return pace >= 0.71f ? 2 : pace >= 0.55f ? 1 : 0; }
 Vec3 normal(const Vec3& v) {
   const float l = length(v);
@@ -31,7 +33,7 @@ Vec3 normal(const Vec3& v) {
 
 void DribbleRules::start(const ClipStart& clip) { result.clip = clip, p.clip = clip.clip, p.mirrored = clip.mirrored; }
 
-bool DribbleRules::body_low(int32_t part) const { return s.around.head.y <= kBodyHeights[static_cast<size_t>(part)] * body(); }
+bool DribbleView::body_low(int32_t part) const { return s.around.head.y <= kBodyHeights[static_cast<size_t>(part)] * body(); }
 
 float DribbleRules::nearest_distance() const {
   const int32_t other = opponent(0.0f, 0.0f, 360.0f);
@@ -88,7 +90,7 @@ void DribbleRules::show_run() {
 
 void DribbleRules::begin_dribble() {
   d.play_speed = play_speed(s.abilities.acceleration, pace_asked());
-  d.goal_way = d.way = math::wrapped_degrees(p.facing);
+  d.goal_way = d.way = d.meant_way = math::wrapped_degrees(p.facing);
   d.series = DribbleSeries::normal;
   d.turn_class = 9, d.strength = 1.0f, d.looks = 3, d.touched = 3, d.begun_with_manner = false;
   if (d.pace != 3 && d.pace != 0) {
@@ -175,7 +177,7 @@ void DribbleRules::go_on_from_reception() {
   if (speed != Speed::slow) {
     new_step(w.stops && w.looks == 0 && !w.shields);
   } else if ((!w.stops || w.looks == 3) && !order.chases && !w.next_26 && order.manner != 2) {
-    if (w.shields) return missing();
+    if (w.shields) return void(go_over_to_table(false));
     start_stepping(true);
   }
 }
@@ -265,7 +267,11 @@ void DribbleRules::start_stepping(bool stay) {
   if (n < 1) n = clip_frames(20);
   Vec3 ball = ball_in(n + 1);
   const float distance = level(ball, p.position);
-  if (w.shields || ball_gets_high()) return missing();
+  if (w.shields) {
+    if (go_over_to_table(false) || !s.table) return;
+  } else if (ball_gets_high()) {
+    return missing();
+  }
   const float to_ball = std::fabs(turn_between(p.facing, direction(p.position, ball)));
   const float from = turned_towards(p.facing, direction(p.position + last_step(), ball), 90.0f);
   const float turn = turn_between(from, w.way);
@@ -289,9 +295,13 @@ void DribbleRules::start_stepping(bool stay) {
   ball = plan.ball = ball_in(plan.frames + 1);
   plan.way = way_of_step(clip.clip, clip.mirrored, column, turn, from, false);
   const int32_t reason = judge(plan, DribbleSeries::start, column, pace, false);
-  const float near = row == 805 || row == 806 ? 1.2f : 0.5f;
+  float near = row == 805 || row == 806 ? 1.2f : 0.5f;
+  bool reaches = reason == 0, far = false;
+  if (s.table && w.shields && !(s.around.match.touch_kind == kTouchByTable ? gait_stands(s.table->situation.gait) : d.next_pace == 0)) {   // no movement of the table fits, and he does not stand
+    near = 0.5f, reaches = reaches && distance <= 0.5f, far = distance >= 0.85f;
+  }
   // The second condition looks at one axis of the pitch only; so does the original.
-  if (!high && (reason == 0 || (near >= distance && std::fabs(p.position.x - plan.place.x) < 0.4f && reason != 8))) {
+  if (!high && (reaches || (near >= distance && std::fabs(p.position.x - plan.place.x) < 0.4f && reason != 8))) {
     const bool faced = d.series == DribbleSeries::halt_and_face && !(pace == 2 && beside);
     d.series = pace == 2 ? faced ? DribbleSeries::start_12 : DribbleSeries::start_fast : faced ? DribbleSeries::start_11 : DribbleSeries::start;
     begin(plan, w.way, column, turn, from, pace, false, swapped);
@@ -305,7 +315,7 @@ void DribbleRules::start_stepping(bool stay) {
     if (distance > 1.0f && ahead < 13.5f && in_the_way(static_cast<int32_t>(rate() * 12.0f / 60.0f + 0.5f), column, turn, pace)) new_step(true);
     return;
   }
-  if (d.step != DribbleStep::turning_after && !(std::fabs(side) <= most && ahead >= 0.0f) && distance > 0.9f) return turn_to_ball(side, distance, 1.0f);
+  if (!far && d.step != DribbleStep::turning_after && !(std::fabs(side) <= most && ahead >= 0.0f) && distance > 0.9f) return turn_to_ball(side, distance, 1.0f);
   if (distance > closer + 1.0f && !step_is({7, 8, 13})) {
     run_after();
     return enter(DribbleStep::running_after);
@@ -569,7 +579,8 @@ void DribbleRules::closing_in() {
   d.goal_way = math::wrapped_degrees(p.facing);
   near_ball(false);
   if (result.leaves_for || d.step == DribbleStep::waiting) return;
-  if (ball_gets_high() || w.shields) return missing();
+  if (ball_gets_high()) return missing();
+  if (w.shields && !runs_too_fast_to_shield()) return void(go_over_to_table(false));
   if ((!w.stops || w.looks == 3) && !order.chases && !w.next_26 && order.manner != 2) {
     if (w.small_turns) {
       start_stepping(false);
@@ -577,7 +588,7 @@ void DribbleRules::closing_in() {
       if (s.around.kmh <= 11.0f) d.pace = 0;
       new_step(false);
     }
-  } else if ((w.looks == 1 || w.looks == 2) && stop_step(false)) {
+  } else if ((w.looks == 1 || w.looks == 2) && (!w.shields || w.stops_at_first) && stop_step(false)) {
     return;
   }
   if (d.step == DribbleStep::closing_in) run_after();
@@ -618,8 +629,7 @@ void DribbleRules::near_ball(bool low) {
   const float kmh = s.around.kmh;
   if (ball_in(soon + 1).y <= ball_height() && ball_speed < 0.9f && (kmh > 11.0f || (kmh > 5.0f && later < 1.0f))) {
     d.look_at = math::turned({0.0f, 0.0f, 1.0f}, p.facing) + p.position;
-    stop_step(true);
-    if (d.step == DribbleStep::stopping_ball) return;
+    if (stop_step(true) || d.step == DribbleStep::stopping_ball) return;
   }
   if (ball_speed < 0.9f && limit >= distance && d.pace == 0 && (p.clip == 3077 || d.step == DribbleStep::closing_in)) {
     stand();
@@ -730,9 +740,39 @@ void DribbleRules::stop(bool stay) {
   enter(DribbleStep::closing_in);
 }
 
-// A step that ends facing the point he looks at. True: something the port does not know took its place.
+bool DribbleRules::go_over_to_table(bool also_slow) {
+  if (!s.table) return false;
+  TableSituation now = s.table->situation;
+  now.asked_way = d.meant_way, now.way_before = d.way_before_step, now.glide_extra = glide_extra();
+  const TableBegin how{.stops = w.stops, .stops_at_first = w.stops_at_first, .look_at = w.look_at, .way = w.way, .also_slow = also_slow};
+  const std::optional<DribbleResult> begun = begin_table_dribble(s.table->order, how, s.table->memory, d, p, now);
+  if (!begun) return false;
+  enter(DribbleStep::entering);   // the original keeps the step of every action in one place
+  result.missing = result.missing || begun->missing;
+  result.leaves_for = kTableDribble;
+  return true;
+}
+
+bool DribbleRules::runs_too_fast_to_shield() const {
+  const MoveNeighbour& me = s.around.players[static_cast<size_t>(s.around.player)];
+  const float turn = std::fabs(w.turn), limit = std::fabs(turn_between(me.facing, s.around.to_line)) >= 130.0f ? 23.2f : 19.0f;
+  return w.shields && me.kmh >= limit && turn >= 30.0f && turn <= 150.0f;
+}
+
+// A step that ends facing the point he looks at. True: the dribble by the table took its place, or something the port does not know.
 bool DribbleRules::stop_step(bool only_try) {
   if (ball_gets_high()) return missing(), true;
+  const auto run_up = [&] {
+    if (!step_is({7, 13, 22})) run_after();
+    enter(DribbleStep::closing_in);
+  };
+  if (w.stops && s.table) {   // who means to stop does it by the table, or runs up to the ball
+    if (go_over_to_table(true)) return true;
+    if (only_try) return false;
+    if (d.step == DribbleStep::closing_in) near_ball(true);
+    else run_up();
+    return false;
+  }
   const float to = direction(p.position, w.look_at), turn = turn_between(w.from, to), wide = std::fabs(turn);
   int32_t column = turn_class(turn);
   const auto swap = [&](std::initializer_list<std::pair<int32_t, int32_t>> list) {
@@ -751,9 +791,7 @@ bool DribbleRules::stop_step(bool only_try) {
   const anim::Choice clip = choice((pace == 2 ? 911 : 889) - swapped, column);
   const float skill = ability_share(static_cast<float>(s.abilities.dribbling));
   const int32_t first = std::min(static_cast<int32_t>(skill * skill * 5.0f), 4);
-  // Who means to stop never takes this step: the original asks whether a skill move (action 93, not ported) can take over, else he runs up to the ball.
-  const int32_t tries = w.stops ? 0 : 3;
-  for (int32_t start_at = first; start_at >= 0 && start_at > first - tries; --start_at) {
+  for (int32_t start_at = first; start_at >= 0 && start_at > first - 3; --start_at) {
     Plan plan{.clip = clip.clip, .start = clip_frames(start_at), .frames = frames_to_touch(speed, start_at, clip.clip), .play_speed = speed, .mirrored = clip.mirrored};
     plan.ball = ball_in(plan.frames + 1);
     plan.way = way_of_step(clip.clip, clip.mirrored, column, turn, w.from, true);
@@ -771,8 +809,7 @@ bool DribbleRules::stop_step(bool only_try) {
     near_ball(true);
     return false;
   }
-  if (!step_is({7, 13, 22})) run_after();
-  enter(DribbleStep::closing_in);
+  run_up();
   return false;
 }
 

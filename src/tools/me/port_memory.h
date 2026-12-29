@@ -86,6 +86,7 @@ void run_planting(std::span<const PortBlock> blocks);
 void run_follow(std::span<const PortBlock> blocks);
 void run_contact_follow(std::span<const PortBlock> blocks);
 void run_dribble(std::span<const PortBlock> blocks);
+void run_table(std::span<const PortBlock> blocks);
 void run_kick_situation(std::span<const PortBlock> blocks);
 void run_kick_fit(std::span<const PortBlock> blocks);
 void run_kick_choice(std::span<const PortBlock> blocks);

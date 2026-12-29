@@ -230,7 +230,7 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 | tackles `tk_a`, `tk_b` | 59, 99 | all | all | - |
 | slides `sl_c`, `sl_d` | 89, 89 | 89, 77 | 68, 60 | in `sl_d` who is first at the ball (share of the push) |
 | slides at a dribbler `sl_a`, `sl_b` | 23, 77 | 13, 13 | 23, 56 | the dribbler's step when he is slid at |
-| shoves `cx_a`, `cx_b` | 99, 114 | 42, 66 | 96, 114 | the dribbler's action begins anew; a run clip |
+| shoves `cx_a`, `cx_b` | 99, 114 | 99 (since 30 December), 66 | 99, 114 | a run clip |
 | duel `du_a` | 89 | 39 | 49 | the stumble one frame late |
 | traps `trap_a`, `trap_b` | 49, 49 | 49, 49 | 0, 16 | the second player's start (3.8 cm in the first frames); his own orders |
 
@@ -470,6 +470,32 @@ point ME-B6 of slice B, and part of what slice C has to deliver.
 - **Hands** (29 December) go the same way with the arm: `anim::lead_hand` bends the elbow about its one axis, `LimbLead` counts how a lead comes and goes, for legs and arms alike. Only the goalkeeper's saves ask for it so far.
 - **Not there:** hands led to the ball by outfield players; planting of jumps and of the goalkeeper's own actions (three more ways of 0x1406F19F0, with C3); set pieces.
 
+## The dribble by the table of movements (action 93, 30 December)
+
+A gap of slice B, closed. The original has two dribbles. The one of single steps (action 4) plays a choice of clips for each step. The other one (action 93, `AnimeDataDriven`) searches a table of 24,899 rows, which tells for every clip in which stance it begins and ends,
+which foot plays the ball, how far ahead the ball lies and how fast it is afterwards. It is what one sees when a player stops the ball and turns, goes sideways or backwards with it, shields it, or dribbles one way and looks another.
+
+| Part | Original | Where |
+|---|---|---|
+| when he goes over to it: stop with the ball, turn back by 150 degrees or more at 18.4 km/h or more, shield, look elsewhere | 0x1407C44A0, called from 0x1407A7E40, 0x1407B2D60, 0x1407C00F0 | `player_dribble_run.cpp` |
+| which rows fit, and how well | 0x140806F00, 0x140808790, 0x1407F7370 | `table_dribble_rows.cpp` |
+| the search: stances, how much he may be moved, which row he reaches the ball with | 0x1407FD110, 0x140802B60, 0x1406ECBB0 | `table_dribble_search.cpp`, `ball_reach.cpp` |
+| a frame of the action: begin, follow the row, go along with the ball, wait for it, leave | 0x1407F4D90, 0x1407F7030, 0x1407FD680, 0x1407FE3A0, 0x1407FD030 | `player_table_dribble.cpp` |
+| the touch: where the ball goes and how fast | 0x1407FD380, 0x1407F51D0 | `table_dribble_touch.cpp` |
+| its place in the player's frame | 0x1406EEBB0, 0x1407FB080, 0x140806E00 | `player_frame_table_dribble.cpp` |
+
+It is **exact** beside the original's functions (`src/tools/me/table_dribble_check.py`, made-up situations inside a match image): search 700 of 700 cases; beginning 700 of 700; leaving 500 of 500; the frame 669 equal, 0 different, 31 where the port says that something is not ported; the touch 494 equal, 0 different, 6 not ported. In 10 of these the last digit of a number differs.
+A switch of the game turns it on, the second flag of `feint.o` (on in the game's own file). With the switch on the dribble of single steps has some rules of its own; `dribble_check.py` now runs with it on: 2,100 cases: 1,937 equal, 3 different in the last digit, 160 not compared (rules for an opponent beside him and for a high ball, not ported).
+
+**In play.** The scenes in which the port swung wide now equal the original, the ball being the port's own: `cf_a` 69 of 69 frames (0.02 cm at most), `cx_a` 99 of 99 (0.03 cm; 42 before), and the opponent who shoves him in `cx_a` 99 of 99 (0.09 cm).
+
+**The steady button and looking elsewhere** use the same rules, so both do more now than slow down; before, the port only noted that something was missing.
+
+**Not there:** the commands of the computer's players (skill moves out of the dribble, slides, more ways; slice D); a clip that begins in the very frame in which he goes back to the other dribble is dropped.
+
+**A fault of slice B, found on the way.** Three rules of running and walking ask in which direction a player's team plays: a quick start to behind, a turn the long way round, small steps along the last line. They want a fixed direction along the pitch. The port gave them
+the direction from the player to a goal, and to the wrong one. The rules had been checked with the original's own values; what the frame handed them had not. They now work it out from the side he plays for, and the check gives them the side only.
+
 ## Who has the ball
 
 Two rules of the original, one or the other in every frame: what a touch does (0x140A18810) and how the owner loses the ball without a touch (0x140A19290, `possession.h`).
@@ -486,7 +512,7 @@ Two rules of the original, one or the other in every frame: what a touch does (0
 - **The opponents' last line** is the place of their rearmost outfield player (seen in three images); the rules that ask for it got the halfway line until 29 December.
 
 How long ago he left a stagger, a duel, a tackle or an action with the ball is counted as in the original (0x1406EB440). It makes crossfades slower for 20 frames after a stagger and keeps a
-tackler's marks for 11 frames. The counts equal the game's memory in 28,893 followed frames except 10, all of them of an action that is not ported (93).
+tackler's marks for 11 frames. The counts equal the game's memory in 28,893 followed frames except 10, all of them of an action that was not ported then (93).
 When a limb reaches out for the ball is read from the game's own table (`DangerData.bin`); for every clip it equals the original's reader.
 
 ## Steps
@@ -544,9 +570,7 @@ Beside it, in any order: rest of C2, the smaller keeper actions, sorting of the 
 **Stays tracked and does not block:** differences of 1 to 4 cm in followed scenes, a running-start clip left 12 frames early, a stumble one frame early, chest and head up to 6 cm off while running, the five-second target of slice B (measured again after slice D), unnoticed planted faults
 that do not touch play.
 
-**Sharp turn back with the ball (found 29 December, a gap of slice B).** Asked to go back by 150 degrees or more while he runs at 18.4 km/h or more, the original's dribbler leaves the dribble for a turn out of a table of movements (action 93, `AnimeDataDriven`; asked for by
-0x1407C44A0). The port keeps dribbling and turns in a wide bend: after 25 frames he faces 173 degrees away from the original's (recording `cf_a`, frame 39; the same cause in `cx_a`, frame 41). It was listed under slice B as "actions 5 and 93", with no word on when it happens. It is plainly visible in play, so it
-comes first after the goalkeeper's save. The whole class has up to 20,000 instructions not ported yet; how much of it this turn needs is not worked out.
+**Sharp turn back with the ball** (found 29 December): ported on 30 December, see "The dribble by the table of movements".
 
 **What makes it faster without less checking**
 

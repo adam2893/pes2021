@@ -112,7 +112,7 @@ void MoveRules::start_moving(bool turned) {
   if (!quick && !quick_2 && std::fabs(target_side) > 135.0f && want > 1 && (target_index == 3 || target_index == 8)) {
     const float side = math::turn(p.facing, attention(true));
     if (std::fabs(side) > 45.0f && !same_side(target_side, side)) {
-      const float goal = turn_between(facing, s.other_goal);
+      const float goal = turn_between(facing, s.defends());
       if (!same_side(goal, side) || s.match.pitch.goal_area_x > std::fabs(p.position.x)) swapped = low = true;
     }
   }
@@ -254,7 +254,7 @@ bool MoveRules::goes_the_long_way(int32_t column, float way, float least_turn, f
   if (!same_side(side, turn_between(to_target, facing)) && size > (wide ? 84.375f : 112.5f) && size < most) return true;
   if (!wide || !(std::fabs(way) > least_turn)) return false;
   const float from_facing = turn_between(facing, look), away = std::fabs(from_facing);
-  const float least = s.player > 21 || std::fabs(turn_between(facing, s.own_goal)) <= 67.5f ? 67.5f : 39.375f;
+  const float least = s.player > 21 || std::fabs(turn_between(facing, s.attacks())) <= 67.5f ? 67.5f : 39.375f;
   return !same_side(way, from_facing) && away > least && away < 163.125f;
 }
 

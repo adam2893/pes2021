@@ -52,7 +52,7 @@ bool MoveRules::must_turn(bool early) const {
 bool MoveRules::step_along_the_line() {
   if (one_of(order.kind, {1, 5, 54, 61}) || !s.team_has_ball || s.player > 21 || m.now.speed_class == 3 || want != 0 || !look_elsewhere || style > 2) return false;
   const float kmh = last_kmh(), x = s.attack_side * p.position.x, line = s.attack_side * s.last_line;
-  if (kmh >= 16.0f || (std::fabs(turn) >= 22.5f && kmh >= 2.5f) || std::fabs(look_side) >= 22.5f || std::fabs(turn_between(to_target, s.own_goal)) >= 67.5f) return false;
+  if (kmh >= 16.0f || (std::fabs(turn) >= 22.5f && kmh >= 2.5f) || std::fabs(look_side) >= 22.5f || std::fabs(turn_between(to_target, s.attacks())) >= 67.5f) return false;
   if (x <= line - 1.8f || line + 1.0f <= x) return false;
   const int32_t index = direction_index(turn_between(to_look, to_target)), column = kDirectionColumn[static_cast<size_t>(index)];
   if (straight_back(column)) return false;

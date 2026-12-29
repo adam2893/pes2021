@@ -21,6 +21,7 @@
 #include "match/player_kick.h"
 #include "match/player_move.h"
 #include "match/player_move_rules.h"
+#include "match/player_table_dribble_rules.h"
 #include "match/player_trap.h"
 #include "match/next_play.h"
 #include "match/possession.h"
@@ -119,7 +120,7 @@ Given::Given(Blocks b) {
   match.ball_owner = whole(), match.ball_way = number(), match.touch_kind = whole(), match.touch_player = whole(), match.touch_frame = whole(), match.dead_until = whole(), match.ball_velocity = f.next<Vec3>(), match.touch_velocity = f.next<Vec3>();
   s.player = whole(), s.runner = runner(f), s.runner.energy = static_cast<uint8_t>(whole()), s.height = number(), s.action = whole(), s.clip_frames = whole(), s.speed_class = whole(), s.playing_pace = number();
   s.takes_kick = flag(), s.covers = flag(), s.settled = flag(), s.active = flag(), s.runs_on = flag(), s.last_action = whole(), s.foot = whole(), s.blends_slowly = flag();
-  s.kmh = number(), s.frames_left = number(), s.attack_side = number(), s.last_line = number(), s.team_has_ball = flag(), s.gets_pass = flag(), s.to_line = number(), s.own_goal = number(), s.other_goal = number();
+  s.kmh = number(), s.frames_left = number(), s.attack_side = number(), s.last_line = number(), s.team_has_ball = flag(), s.gets_pass = flag(), s.to_line = number();
   s.action_frames = whole(), s.physical = static_cast<uint8_t>(whole()), s.balance = static_cast<uint8_t>(whole());
   s.heads_for = f.next<Vec3>(), s.recent_step = f.next<Vec3>(), s.left_foot = f.next<Vec3>(), s.right_foot = f.next<Vec3>(), s.head = f.next<Vec3>();
   for (MoveNeighbour& n : s.players) {
@@ -313,10 +314,67 @@ void more_of_dribble(Packed& f, Given& g, DribbleSituation& s) {
   s.clip_speed = f.next<float>();
   for (MoveNeighbour& n : g.s.players) n.lunges = whole() != 0;
 }
+// What a frame with the ball asks for, one value after the other.
+void dribble_results(Row& out, const DribbleResult& r) {
+  out.put<int32_t>(r.missing), out.put<int32_t>(r.touches), out.put<int32_t>(r.ends_spin), out.put<int32_t>(r.ends_glide);
+  const ClipStart c = r.clip.value_or(ClipStart{});
+  out.put<int32_t>(r.clip.has_value()), out.put<int32_t>(c.clip), out.put<int32_t>(c.mirrored), out.put(c.fade), out.put(c.speed), out.put(c.from), out.put<int32_t>(c.start);
+  out.put(static_cast<int32_t>(c.run_set)), out.put(c.run_phase);
+  const auto spin = r.spin.value_or(BodyOrder::Spin{});
+  out.put<int32_t>(r.spin.has_value()), out.put(spin.to), out.put<int32_t>(spin.frames), out.put<int32_t>(spin.long_way);
+  const auto glide = r.glide.value_or(BodyOrder::Glide{});
+  out.put<int32_t>(r.glide.has_value()), out.put(glide.to), out.put<int32_t>(glide.frames), out.put(glide.first), out.put(glide.last), out.put<int32_t>(glide.settle);
+  out.maybe(r.facing), out.maybe(r.pace), out.maybe(r.shown_clip), out.maybe(r.leaves_for), out.maybe(r.touch), out.maybe(r.clip_speed), out.put<int32_t>(r.meets), out.put<int32_t>(r.kick.has_value());
+}
+}  // namespace
+
+namespace {
+// The memory of a dribble by the table: the action's own data and what the action object keeps of it.
+void table_memory(const Memory& own, const Memory& a, TableDribbleMemory& m, DribbleMemory& d) {
+  a.as<uint8_t>(9308, m.step), a.as<uint8_t>(9309, m.step_before), a.as<uint8_t>(2761, m.shown_as);
+  a.as<int8_t>(9311, d.turn_class), a(3044, d.asked_way), a(3052, d.goal_way), a(9340, d.way_before_step), a(9976, d.touch_place), a(15000, d.meant_way);
+  own.as<int16_t>(1640, m.row), own.as<int16_t>(1500, m.clip), own.as<uint8_t>(1502, m.touch), own.as<uint8_t>(1503, m.mirrored), own(1508, m.play_speed);
+  own(1648, m.start_frame), own.as<int16_t>(1446, m.frames), own.as<int16_t>(1652, m.frames_to_touch), own(1440, m.turn), own(1584, m.facing), own(1616, m.ball), own(1628, m.place);
+  own(1672, m.from), own(1676, m.to), own(1664, m.asked_from), own(1668, m.asked_to), own(1680, m.pace), own(1644, m.ball_kmh);
+  TableWish& w = m.wish;
+  own.as<uint8_t>(1591, w.begins), own(1592, w.way), own(1596, w.facing), own(1600, w.kind), own.as<uint8_t>(1604, w.faces), own.as<uint8_t>(1605, w.slides);
+  own.as<uint8_t>(1606, w.more_ways), own.as<uint8_t>(1607, w.by_skill), own.as<uint8_t>(1608, w.to_place), own.as<uint8_t>(1609, w.feints), own(1612, w.looks);
+  own.as<uint8_t>(1589, m.turns_itself), own.as<uint8_t>(1655, m.foot_follows), own.as<uint8_t>(1656, m.other_foot), own.as<uint8_t>(1657, m.reaches_far);
+  own.as<uint8_t>(1658, m.may_leave_early), own.as<uint8_t>(1659, m.keeps_facing), own.as<uint8_t>(1660, m.way_was_cut), own(1684, m.last_way);
+  own(1688, m.way_at_touch), own(1692, m.facing_at_touch), own(1700, m.trick_way), own(1736, m.trick), own(1728, m.bent);
+  own.as<uint8_t>(1704, m.feints_now), own.as<uint8_t>(1705, m.by_skill), own.as<uint8_t>(1706, m.feints), own.as<uint8_t>(1708, m.has_stopped), own.as<uint8_t>(1709, m.keeps_row);
+  own.as<uint8_t>(1710, m.leaves_late), own.as<uint8_t>(1711, m.holds_on), own.as<uint8_t>(1712, m.may_change), own.as<uint8_t>(1713, m.with_ball);
+  own.as<uint8_t>(1714, m.goes_along), own.as<uint8_t>(1715, m.follows_ball), own.as<uint8_t>(1716, m.waits), own.as<int8_t>(8, m.turns_at);
+}
+// A wish as the search gets it.
+TableWish table_wish(const Memory& r, bool begins) {
+  TableWish w;
+  r(0, w.way), r(4, w.facing), r(8, w.kind), r(20, w.looks);
+  r.as<uint8_t>(12, w.faces), r.as<uint8_t>(13, w.slides), r.as<uint8_t>(14, w.more_ways), r.as<uint8_t>(15, w.by_skill), r.as<uint8_t>(16, w.to_place), r.as<uint8_t>(17, w.feints);
+  w.begins = begins;
+  return w;
+}
+TableOrder table_order(const Memory& request, const MoveOrder& move, const DribbleOrder& ball) {
+  TableOrder order{move, ball};
+  request.as<uint8_t>(1505, order.slides), request.as<uint8_t>(1506, order.more_ways), request(1492, order.asked_way), request(1500, order.next_way);
+  return order;
+}
+// From more facts and the action object.
+void table_situation(Packed& f, const Memory& a, Given& g, TableSituation& t) {
+  const auto flag = [&] { return f.next<int32_t>() != 0; };
+  t.ball_to_him = f.next<float>(), t.ball_distance = f.next<float>(), t.touch_part = f.next<int32_t>(), t.since_start = f.next<int32_t>(), t.in_action = flag(), t.ways_of_late = f.next<float>();
+  t.asked_way = f.next<float>(), t.way_before = f.next<float>(), t.gait = f.next<int32_t>(), t.trunk = f.next<Vec3>(), t.foot = f.next<Vec3>(), t.head = f.next<Vec3>();
+  t.skill_waits = flag(), t.other_skill_waits = flag(), t.feint_waits = flag(), t.command_waits = flag(), t.trick = f.next<int32_t>(), t.trick_way = f.next<float>();
+  t.skill_leads_on = flag(), t.crosses_over = flag();
+  g.match.pitch.goal_area_half_width = f.next<float>();
+  a.as<uint8_t>(t.in_action ? 2762 : 2760, t.other_action);   // the numbers; the other rules get the kinds
+  t.played = g.s.clip_frames, t.seconds = t.dribble.clip_seconds, t.touch = t.dribble.touch, t.glide_extra = t.dribble.glide_extra;
+}
 }  // namespace
 
 // One frame with the ball. Blocks: as for the movement (0 the action object, 1 the request, 2 the facts, 3 the ball's path, 4 the generator, 5 the
-// results, 6 the section "freemove.o"), 7 the action's own data, 8 the section "dribble.o", 9 more facts, 10 for the kick that the ball takes.
+// results, 6 the section "freemove.o"), 7 the action's own data, 8 the section "dribble.o", 9 more facts, 10 for the kick that the ball takes, 11 the facts of the
+// dribble by the table, 12 that action's own data.
 void run_dribble(Blocks b) {
   Given g(b);
   g.path.velocity = g.match.ball_velocity;
@@ -327,25 +385,108 @@ void run_dribble(Blocks b) {
   const DribbleOrder order = dribble_order(Memory(b[1], false), kind);
   const DribbleConstants constants = decode_dribble_constants({b[8].data, b[8].size});
   DribbleSituation s{.around = g.s, .constants = constants};
-  Packed f(b[9]);
+  Packed f(b[9]), more(b[11]);
   more_of_dribble(f, g, s);
+  TableDribbleMemory m;
+  table_memory(Memory(b[12], false), Memory(b[0], false), m, d);
+  const TableOrder table_asked = table_order(Memory(b[1], false), g.order, order);
+  TableSituation t{.dribble = s};
+  table_situation(more, Memory(b[0], false), g, t);
+  const TableEntry entry{table_asked, m, t};
+  s.table = &entry;
 
   const DribbleResult r = dribble(order, d, g.before, s, g.random);
   Row out(b[5]);
-  out.put<int32_t>(r.missing), out.put<int32_t>(r.touches), out.put<int32_t>(r.ends_spin), out.put<int32_t>(r.ends_glide);
-  const ClipStart c = r.clip.value_or(ClipStart{});
-  out.put<int32_t>(r.clip.has_value()), out.put<int32_t>(c.clip), out.put<int32_t>(c.mirrored), out.put(c.fade), out.put(c.speed), out.put(c.from), out.put<int32_t>(c.start);
-  out.put(static_cast<int32_t>(c.run_set)), out.put(c.run_phase);
-  const auto spin = r.spin.value_or(BodyOrder::Spin{});
-  out.put<int32_t>(r.spin.has_value()), out.put(spin.to), out.put<int32_t>(spin.frames), out.put<int32_t>(spin.long_way);
-  const auto glide = r.glide.value_or(BodyOrder::Glide{});
-  out.put<int32_t>(r.glide.has_value()), out.put(glide.to), out.put<int32_t>(glide.frames), out.put(glide.first), out.put(glide.last), out.put<int32_t>(glide.settle);
-  out.maybe(r.facing), out.maybe(r.pace), out.maybe(r.shown_clip), out.maybe(r.leaves_for), out.maybe(r.touch), out.maybe(r.clip_speed), out.put<int32_t>(r.meets), out.put<int32_t>(r.kick.has_value());
+  dribble_results(out, r);
   if (KickRecord kick = r.kick.value_or(KickRecord{}); r.kick) {
     kick_record(Memory(b[0], true).at(9672), kick);
     kick = dribbled_kick(kick, d.series, g.s.player, g.before.position, g.path, g.match.ball_way, g.match.rate), kick_record(Memory(b[10], true), kick);
   }
-  dribble_memory(Memory(b[7], true), Memory(b[0], true), d);
+  const Memory object(b[0], true);
+  table_memory(Memory(b[12], true), object, m, d), dribble_memory(Memory(b[7], true), object, d);   // the step, kept in one place for all actions, as this action left it
+  Memory(b[4], true)(0, g.random.state);
+}
+
+namespace {
+// What such a dribble asks for besides: his way in this frame, and his feet.
+void feet_and_way(Row& out, const DribbleResult& r) {
+  out.maybe(r.step), out.maybe(r.leads), out.put<int32_t>(r.feet.lets_go);
+  const auto starts = r.feet.starts.value_or(FeetOrder::Start{});
+  out.put<int32_t>(r.feet.starts.has_value()), out.put<int32_t>(starts.swings), out.put(starts.spot);
+  const auto meets = r.feet.meets.value_or(FeetOrder::Meeting{});
+  out.put<int32_t>(r.feet.meets.has_value()), out.put(meets.ball), out.put(meets.facing), out.put(meets.touch), out.put<int32_t>(meets.takes_spot);
+}
+}  // namespace
+
+// The dribble by the table of movements. Blocks 0 to 10 as for a dribble, 7 the action's own data, 11 more facts, 12 what is to run: 0 the search (a wish of 24 bytes,
+// whether he begins, whether he goes on, the frames left), 1 a frame, 2 the begin (TableBegin), 3 a row of the table, 4 whether an action may take over.
+void run_table(Blocks b) {
+  Given g(b);
+  g.path.velocity = g.match.ball_velocity;
+  TableDribbleMemory m;
+  DribbleMemory d;
+  table_memory(Memory(b[7], false), Memory(b[0], false), m, d);
+  int32_t kind = 0;
+  Memory(b[0], false).as<uint8_t>(2761, kind);
+  const DribbleOrder ball = dribble_order(Memory(b[1], false), kind);
+  const TableOrder order = table_order(Memory(b[1], false), g.order, ball);
+  const DribbleConstants constants = decode_dribble_constants({b[8].data, b[8].size});
+  DribbleSituation s{.around = g.s, .constants = constants};
+  Packed f(b[9]), more(b[11]);
+  more_of_dribble(f, g, s);
+  TableSituation t{.dribble = s};
+  table_situation(more, Memory(b[0], false), g, t);
+
+  Row out(b[5]);
+  const Memory asked(b[12], false);
+  int32_t what = 0;
+  asked(0, what);
+  if (what == 3) {   // a row of the table
+    int32_t index = 0;
+    asked(4, index);
+    const auto rows = animation().dribbles.all();
+    const pes::anim::DribbleClip r = static_cast<size_t>(index) < rows.size() ? rows[static_cast<size_t>(index)] : pes::anim::DribbleClip{.clip = -1};
+    out.put(r.number), out.put(r.clip), out.put<int32_t>(r.mirrored), out.put<int32_t>(r.touch), out.put(r.added_turn), out.put(r.word_5), out.put(r.ball_ahead), out.put(r.ball_kmh);
+    out.put<int32_t>(r.other_foot), out.put<int32_t>(r.keeps_facing), out.put<int32_t>(r.pace), out.put<int32_t>(r.use), out.put<int32_t>(r.from), out.put<int32_t>(r.to);
+    return;
+  }
+  if (what == 4) {   // whether another action may take over
+    int32_t action = 0;
+    asked(4, action), out.put<int32_t>(may_leave_table_dribble(action, order, m, d, g.before, t));
+    return;
+  }
+  if (what == 0) {
+    int32_t begins = 0, goes_on = 0, left = 0;
+    asked(28, begins), asked(32, goes_on), asked(36, left);
+    TableRules rules(table_wish(asked.at(4), begins != 0), m, g.before, t);
+    const TableDribbleMemory before = m;
+    const TableRules::Found found = rules.look(goes_on != 0, left);
+    TableWish w = table_wish(asked.at(4), begins != 0);    // as look() asks for them
+    w.from = left > 0 && starts(before.pace) ? TableWish::Look::along : TableWish::Look::judged, w.to = w.faces ? TableWish::Look::across : TableWish::Look::along;
+    if (before.feints) w.way = pes::math::wrapped_degrees(before.trick_way);
+    TableDribbleMemory kept = before;
+    const TableRules::Stances first = TableRules(w, kept, g.before, t).stances();
+    out.put<int32_t>(found.found), out.put(found.reason), out.put<int32_t>(found.shown_as());
+    out.put(first.from), out.put(first.to), out.put<int32_t>(first.aside);
+    for (const TableRules::RowList* list : {&rules.first, &rules.second}) {
+      out.put(list->count), out.put<int32_t>(list->mirrored);
+      for (int32_t n = 0; n < 20; ++n) out.put(n < list->count ? list->rows[static_cast<size_t>(n)] : -1);
+    }
+  } else if (what == 1) {
+    const DribbleResult r = table_dribble(order, m, d, g.before, t);
+    dribble_results(out, r), feet_and_way(out, r);
+    if (KickRecord kick = r.kick.value_or(KickRecord{}); r.kick) {
+      kick_record(Memory(b[0], true).at(9672), kick);
+      kick = dribbled_kick(kick, d.series, g.s.player, g.before.position, g.path, g.match.ball_way, g.match.rate), kick_record(Memory(b[10], true), kick);
+    }
+  } else {
+    TableBegin how;
+    asked.as<int32_t>(4, how.stops), asked.as<int32_t>(8, how.stops_at_first), asked(12, how.look_at), asked(24, how.way), asked.as<int32_t>(28, how.also_slow);
+    const std::optional<DribbleResult> r = begin_table_dribble(order, how, m, d, g.before, t);
+    out.put<int32_t>(r.has_value());
+    dribble_results(out, r.value_or(DribbleResult{})), feet_and_way(out, r.value_or(DribbleResult{}));
+  }
+  table_memory(Memory(b[7], true), Memory(b[0], true), m, d);
   Memory(b[4], true)(0, g.random.state);
 }
 
@@ -990,6 +1131,18 @@ void place_others(MatchState& state, const uint8_t* frame, const auto& is) {
     m.position_before = m.position - step, state.bodies[p].now.clip = m.clip;
   }
 }
+// The step he is in, as the original keeps it in one place for all actions.
+int32_t step_shown(const PlayerAction& a, const PlayerMovement& m) {
+  if (a.by_table) return static_cast<int32_t>(a.table.step);
+  if (a.kind == 16 || a.kind == 17) return a.stagger.step;
+  if (a.kind == kTackles) return a.tackle.step;
+  if (pes::match::slides(a.kind)) return a.slide.step;
+  if (a.kind == kDuel) return a.duel.step;
+  if (saves(a.kind)) return a.save.step;
+  if (a.kind == 4) return static_cast<int32_t>(a.dribble.step);
+  if (a.kind == 7) return static_cast<int32_t>(a.trap.step_now);
+  return is_open_play_kick(a.kind) ? static_cast<int32_t>(a.kick.step) : static_cast<int32_t>(m.state);
+}
 }  // namespace
 
 // One player followed from a frame of the original on: from what its memory holds when a command arrives. The port moves the ball, too, unless there is a
@@ -1071,7 +1224,7 @@ void run_follow(Blocks b) {
       finish_ball_frame(*state, stadium, around);
     }
     out.put(moves.position.x), out.put(moves.position.z), out.put(moves.facing), out.put(action.kind);
-    out.put(action.kind == 4 ? static_cast<int32_t>(action.dribble.step) : action.kind == 7 ? static_cast<int32_t>(action.trap.step_now) : is_open_play_kick(action.kind) ? static_cast<int32_t>(action.kick.step) : static_cast<int32_t>(moves.state)), out.put(moves.clip), out.put<int32_t>(moves.mirrored);
+    out.put(step_shown(action, moves)), out.put(moves.clip), out.put<int32_t>(moves.mirrored);
     out.put<int32_t>(played.touches), out.put<int32_t>(played.missing), out.put(state->ball.now.position), out.put(length(state->ball.now.velocity));
     out.put(state->ball.now.velocity), out.put(state->ball.now.angular_momentum), out.put(state->ball.note.aim), out.put(moves.memory.pace), out.put(moves.body_facing), out.put(seconds_played(body, moves.clip, {data, r.body, match.rate}));
     const KickPress& press = state->commands[i].kick;
@@ -1236,7 +1389,7 @@ void run_contact_follow(Blocks b) {
       const PlayerAction& a = state->actions[i];
       const ContactMemory& met = state->contacts[i];
       out.put(m.position.x), out.put(m.position.z), out.put(m.facing), out.put(a.kind);
-      out.put(a.kind == 16 || a.kind == 17 ? a.stagger.step : a.kind == kTackles ? a.tackle.step : pes::match::slides(a.kind) ? a.slide.step : a.kind == kDuel ? a.duel.step : saves(a.kind) ? a.save.step : a.kind == 4 ? static_cast<int32_t>(a.dribble.step) : a.kind == 7 ? static_cast<int32_t>(a.trap.step_now) : static_cast<int32_t>(m.state)), out.put(m.clip), out.put(int32_t{m.mirrored});
+      out.put(step_shown(a, m)), out.put(m.clip), out.put(int32_t{m.mirrored});
       out.put(met.pushed), out.put(met.other), out.put(met.depth), out.put(met.shift.x), out.put(met.shift.z), out.put(state->bodies[i].capsule.middle);
       out.put(seconds_played(state->bodies[i], m.clip, {data, traits[i].runner.body, match.rate})), out.put(m.play_speed);
       const Stance& stance = state->bodies[i].stance;

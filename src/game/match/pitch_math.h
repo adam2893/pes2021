@@ -1,6 +1,7 @@
 // Small sums that all kicks share. The order of the operations is the original's: results stay equal to the last bit.
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <optional>
@@ -44,6 +45,11 @@ inline bool cross(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& d) {
 
 inline float between(float at_0, float at_1, float percent) { return ((at_1 - at_0) * percent) / 100.0f + at_0; }
 inline float per_frame(float kmh, float rate) { return kmh * 1000.0f / (rate * 3600.0f); }
+// The level part of a velocity as the record of a touch keeps it: in sixteenths of a metre per second. 0x140A6CC80, 0x140A6CBD0
+inline Vec3 as_recorded(const Vec3& velocity) {
+  const auto kept = [](float v) { return static_cast<float>(static_cast<int32_t>(std::clamp(v * 16.0f, -32768.0f, 32767.0f))) * 0.0625f; };
+  return {kept(velocity.x), 0.0f, kept(velocity.z)};
+}
 inline float kmh_from(float per_frame, float rate) { return ((rate * 60.0f) * 60.0f) / 1000.0f * per_frame; }
 
 // Kinds of gait: 2 starts, 3 runs, 4 runs with the ball (names probable), 0 an action that has none.

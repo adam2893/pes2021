@@ -125,9 +125,14 @@ ReachResult reach_ball(const BallReach& w, const ReachStart& from, const anim::A
   if (w.margins) {
     const Vec3 off = own(need - end);
     const float x = held(off.x, -w.margins->left, w.margins->right), z = held(off.z, -w.margins->behind, w.margins->ahead);
-    const float c = table_sine(from.facing + 90.0f, 1.0f), s = table_sine(from.facing, 1.0f);
-    Vec3 less{s * z + c * x, 0.0f, c * z - s * x};
-    if (w.turns_at_once) less = turned(less, math::wrapped_degrees(w.turn));
+    Vec3 less{x, 0.0f, z};
+    if (w.along_way) {
+      less = turned(less, math::direction_degrees(from.step));
+    } else {
+      const float c = table_sine(from.facing + 90.0f, 1.0f), s = table_sine(from.facing, 1.0f);
+      less = {s * z + c * x, 0.0f, c * z - s * x};
+      if (w.turns_at_once) less = turned(less, math::wrapped_degrees(w.turn));
+    }
     need = {need.x - less.x, 0.0f, need.z - less.z};
   }
   const Vec3 wanted_place = need;
@@ -153,7 +158,7 @@ ReachResult reach_ball(const BallReach& w, const ReachStart& from, const anim::A
     most_side = change.x <= 0.0f ? w.to_left : w.to_right;
   }
   r.reaches = true;
-  Vec3 slack{(change.x > 0.0f ? w.slack.right : w.slack.left) / steps * kmh, 0.0f, 0.0f};
+  Vec3 slack{(change.x > 0.0f ? w.slack.right : w.slack.left) / steps * kmh, 0.0f, (change.z > 0.0f ? w.slack.ahead : w.slack.behind) / steps * kmh};
   if (w.slack.to_ball != 0) slack = turned({0.0f, 0.0f, w.slack.to_ball / steps * kmh}, wrapped_sum(direction(wanted_place, w.ball), math::wrapped_degrees(from.facing * -1.0f)));
   const auto beyond = [](float v, float most) { return v - (v < 0.0f ? -1.0f : 1.0f) * most; };
   Vec3 hidden;

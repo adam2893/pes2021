@@ -134,6 +134,7 @@ struct PlayerOrder {
   std::optional<TrapOrder> trap;  // he takes the ball as soon as he can, and this is what he wants from it; also while he does it
   std::optional<SaveOrder> save;  // a goalkeeper: he saves the ball as soon as he can; also while he does it
   bool leaves_save = false;       // he is to give up the save he is in, if it can still be done
+  std::optional<float> stick_way;  // where a user's stick points, whole degrees, below 0 while it rests; nothing: he goes to MoveOrder::target whatever the stick says
 };
 PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, CommandMemory& memory);
 

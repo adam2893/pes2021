@@ -19,7 +19,7 @@ inline constexpr int32_t kNoTrick = 151, kFirstTrick = 44, kNoTrickRow = 3045;
 
 // From the section "feint.o" of the game's constant_player.bin; the second flag of "dribble.o" beside them.
 struct SkillConstants {
-  bool strict = false;        // more is asked of him before some movements, and three commands are off (names from the use)
+  bool strict = false;        // more is asked of him before some movements, and three commands are off (names from the use); also the switch of the dribble by the table (player_table_dribble.h)
   bool everyone_special = false;  // every player has the movements that one player has for himself
   bool plain_passing = false;     // of dribble.o: passing an opponent is not looked for
 };

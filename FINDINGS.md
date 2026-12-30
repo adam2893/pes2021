@@ -10674,7 +10674,7 @@ What the pages "Club Account Balance", "Budget Report" and "Budget Settings" sho
 - **Salaries** are those of the contracts the club holds; a player on loan at the club is not in the list.
 - **The fan club's income is the fan count of the last step** (+0x16ECC28), not today's (probable; equal in the dumps of probes 42 to 44).
 - **Merchandise is kept for each player** in 40 rows (+0x16EE854): 0x1415657D0 adds a step's sales, 0x141566010 and 0x1415660B0 drop the row of a player who leaves. The season's start (0x140EF6BE0) empties it, with the ledger, the gate and prize records and the last month's report.
-- **The report (confirmed by one capture).** The month's change (0x14133C3D0) keeps the six amounts, the budgets they went to and the contract options paid; the page shows that copy. An income of nothing has no row; the options paid take the sixth place when all are taken. The entry is closed in the month of the career's first day of play (0x140F0F9C0; the mark +2017 of the latest history row, 0x140F01C10, is set on that day only and closes the same month).
+- **The report (confirmed by one capture).** The month's change (0x14133C3D0) keeps the six amounts, the budgets they went to and the contract options paid; the page shows that copy. An income of nothing has no row; the options paid take the sixth place when all are taken. The entry is closed in the month of the career's first day of play (0x140F0F9C0), and in the month in which the first season at a club began (byte +2017 of the latest history row, 0x140F01C10, counts the seasons in a row at the club; corrected in step 6).
 - **One notice at a time (probable).** 0x1415692B0 has two places and only ever fills the first: a newer notice replaces the older one. Kinds seen written: the owner's bonus, a prize, a match bonus, the first month, a gate raised by a role. In every dump the second place is empty. This closes the open question of register row S2-P3.
 - **The settings.** Five kinds of income, the options received and the options paid each name one of the two budgets; a new career begins with salaries for all but favourites and options received (capture and dumps agree).
 - **What a stage is called** (0x1414CB890): a table by the kind of the regulation, otherwise by the stage alone; a match for the third place and small competitions change the word. No capture shows a prize.
@@ -10682,3 +10682,20 @@ What the pages "Club Account Balance", "Budget Report" and "Budget Settings" sho
 - **Not equal for certain:** the order of two equal amounts (the game's sort is not stable, ours keeps the order of the squad).
 
 **Cross-platform coverage.** Windows only: ordinary code, dumps and captures of the Windows game settle every question. No PS4 pass.
+
+## 2026-12-31: the manager's own record: seasons, titles, diaries of players (stage UI-4, Track C)
+
+Gameplay: the career now remembers what the manager has done: for each season his club, how its competitions ended and what became of every player, all titles with the day they were won, and for each player of his squad a diary (signed, lent, titles, awards, roles). The pages of "Management Career" are drawn from it. Until now nothing of this was kept; a career saved before version 44 begins its record on the next day.
+
+Static source: the Windows binary, because the record can be compared with the project's own dumps field by field. Code: `src/game/ml/manager_history.{h,cpp}`; test `manager_history` (13 dumps); all 680 different dumps were compared once by hand.
+
+- **A row for each season and club (confirmed by dumps).** 200 rows of 2,020 bytes (0x140FCD130): the first on the first day of play, then one on 1 July and one when the club is another. Byte +2017 counts the seasons in a row at the club. 1,718 results of competitions agree.
+- **Which results (probable; the dumps agree).** 0x140FCE0B0 leaves out preparation matches and the phases of a split season that decide nothing; 0x140FCE5A0 writes the place and how many times running the competition was won.
+- **Titles (confirmed by dumps, one rule not ported).** 0x140FCF260: 1,316 titles agree in competition, team and day. A super cup of a league that plays by calendar year, held between January and June, is not counted by us; no dump has one.
+- **The squad of a season** stands in the order of the line-up, brought up to date each day until the last club competition of the season is over; those who left come after it. 642 of 680 dumps agree; in the others the line-up was changed after the day had begun, or the dump is of the first day, when the order is that of the club's list.
+- **The diary (confirmed by dumps).** 100 lines of 56 bytes for each player with a development entry; writers 0x1414DEC70, 0x1414DEDF0, 0x1414DEEB0, 0x1414DE9F0, 0x1414DF020, 0x1414DEB60, 0x1414DE600. About 44,000 lines agree; a dozen dumps taken in the middle of a day or made by emulation do not. Who leaves the club loses his diary (0x14156B850, 0x1414DE7B0) unless he is a registered favourite.
+- **Favourites (seen in the lab game).** Up to eleven players of the squad can be ticked; the day after, 0x140FCD5E0 registers them, and from then on the diary stays when the player has left.
+- **Not there:** the shirt number that the diary keeps (0x141528190; the career has no shirt numbers yet) and nicknames.
+- **Corrected:** the budget report is closed in the month in which the manager came to a club, not only in the career's first month (byte +2017, see above).
+
+**Cross-platform coverage.** Windows only: dumps, captures and ordinary code of the Windows game settle every question. No PS4 pass.

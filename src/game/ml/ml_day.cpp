@@ -822,6 +822,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   awards_day(w, t);  // EventCompeResultListener on event 11, which ML_DayDriver sends just before that caller (0x141304B3B)
   players_of_year_day(w, t, rng);
   coach_of_year_day(w, rng);
+  history_day_ends(w);
   const bool before_season = !is_invalid_date(w.season_start) && date_before(w.date, w.season_start);
   if (!before_season) {
     const UserDevPassReport ud = user_dev_pass(w, t);
@@ -1392,6 +1393,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
   }
   manager_day_reached(w);
+  history_day_reached(w, t.competitions);
   if (calendar_has_event(w, 1, w.date)) {  // 1 July: a new season for the manager
     scenes_reset_season(w, t.scenes);
   }

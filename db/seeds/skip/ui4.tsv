@@ -2,3 +2,4 @@
 0x140c9dee0	order of the countries on the wheel, by the place in Country.bin and then by the number; not a catalogued start (stage UI-4)
 0x140b65820	ClubAccount_SortDescending: order of merchandise, prizes and gate (stage UI-4); not a catalogued start
 0x140b64e70	ClubAccount_SortAscending: order of the salaries (stage UI-4); not a catalogued start
+0x140fcd5e0	ManagerHistory_RegisterFavourites: the day after the tick a favourite player is registered (decompile; seen in the lab game; stage UI-4); not a catalogued start

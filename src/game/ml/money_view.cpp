@@ -120,7 +120,11 @@ std::array<Budget, kBudgetChoices> budget_choices(const World& w) {
 }
 
 bool budget_report_available(const World& w) {
-  return (w.date & 0xFFFFFF) != (w.season_start & 0xFFFFFF);   // month and year
+  const auto month = [](uint32_t d) { return d & 0xFFFFFF; };   // with the year
+  if (month(w.date) == month(w.season_start)) return false;
+  if (w.history.seasons.empty()) return true;
+  const auto& latest = w.history.seasons.back();
+  return latest.in_a_row != 1 || month(latest.began) != month(w.date);
 }
 
 BudgetReport budget_report(const World& w) {

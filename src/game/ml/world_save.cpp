@@ -29,7 +29,7 @@ static_assert(sizeof(PassDeal) == 44, "PassDeal changed: save the new field and 
 static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 12816, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 12896, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Coach) == 532, "Coach changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachMove) == 16, "CoachMove changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachOfYear) == 40, "CoachOfYear changed: save the new field and raise kWorldSaveVersion");
@@ -102,7 +102,7 @@ struct In {
 };
 
 template <class A, class T> void f(A& a, T& x) {
-  static_assert(std::is_integral_v<T>, "a saved field without an io function");
+  static_assert(std::is_integral_v<T> || std::is_enum_v<T>, "a saved field without an io function");
   a.prim(x);
 }
 // A field that the format has had since version N: an older save leaves it as it is.
@@ -294,6 +294,13 @@ template <class A, class T> void f(A& a, std::optional<T>& o) {
 }
 template <class A> void f(A& a, Mail& m) { fields(a, m.mail, m.variant, m.team, m.players, m.number, m.money, m.code, m.reg, m.date); }
 template <class A> void f(A& a, MonthEntry& e) { fields(a, e.kind, e.date, e.match, e.reg, e.round, e.leg, e.opponent, e.event); }
+template <class A> void f(A& a, ManagerHistory::Result& r) { fields(a, r.competition, r.wins, r.place); }
+template <class A> void f(A& a, ManagerHistory::Member& m) { fields(a, m.player, m.fate, m.prize, m.best_player, m.top_scorer, m.top_assists, m.best_eleven); }
+template <class A> void f(A& a, ManagerHistory::Season& s) { fields(a, s.began, s.ends, s.club, s.in_a_row, s.results, s.squad); }
+template <class A> void f(A& a, ManagerHistory::Title& t) { fields(a, t.competition, t.team, t.date); }
+template <class A> void f(A& a, ManagerHistory::Note& n) { fields(a, n.what, n.date, n.competition, n.team, n.number, n.rank); }
+template <class A> void f(A& a, ManagerHistory::Diary& d) { fields(a, d.player, d.ticked, d.registered, d.notes); }
+template <class A> void f(A& a, ManagerHistory& h) { fields(a, h.seasons, h.titles, h.squad_club, h.diaries); }
 template <class A> void f(A& a, MailboxItem& i) { fields(a, i.mail, i.sent, i.unread, i.hours, i.month); }
 // Every World field in declaration order, except scene_wait (save refuses while a scene is open) and the process-lifetime state (world_save.h), which follows in a session snapshot only.
 template <class A> void f(A& a, World& w) {
@@ -304,6 +311,7 @@ template <class A> void f(A& a, World& w) {
          w.agents.layers, w.agents.layers_built);
   since<41>(a, w.mailbox);
   since<41>(a, w.signing_explained);
+  since<44>(a, w.history);
   if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.index, w.agents.plans);
 }
 template <class A> void f(A& a, WorldSave& s) {

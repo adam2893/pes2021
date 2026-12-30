@@ -5,3 +5,7 @@
 0x140f08f10	reimplemented	behavioural	src/game/ml/user_tracker.cpp withdraw_last_round	decompile
 0x140b92910	reimplemented	behavioural	src/platform/negotiation_screens.cpp deal_report, src/game/ml/user_finance.cpp take_budget_change	one capture
 0x14153a3e0	reimplemented	behavioural	src/game/ml/player_card.cpp role_effects	the window alone; one capture
+0x140fce5a0	reimplemented	behavioural	src/game/ml/manager_history.cpp decided competitions	680 dumps
+0x140fcf260	reimplemented	behavioural	src/game/ml/manager_history.cpp titles	680 dumps; a super cup of a calendar year's league in January to June is not counted
+0x1414deb60	reimplemented	behavioural	src/game/ml/manager_history.cpp notes of moves	680 dumps
+0x1414de600	reimplemented	behavioural	src/game/ml/manager_history.cpp notes of roles	decompile

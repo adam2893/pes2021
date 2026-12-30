@@ -34,6 +34,7 @@
 #include "competition/fixtures.h"
 #include "ml/coaches.h"
 #include "ml/manager_automation.h"
+#include "ml/manager_history.h"
 #include "ml/manager_offers.h"
 #include "ml/finance.h"
 #include "ml/ml_tables.h"
@@ -498,6 +499,7 @@ struct World {
   // The mails sent to him, the oldest first, at most kMailboxSize (ml/mailbox.h). Written where a person plays (ml/career.h) and by no rule read; not in the
   // reference fingerprint (world_state.h).
   std::vector<MailboxItem> mailbox;
+  ManagerHistory history;          // his seasons, titles and favourite players (ml/manager_history.h)
   bool signing_explained = false;  // EditData +0x1824470: mail 5 has been sent, once in a career
   bool treble_noted = false;      // EditData +0x181ED20 bit 29: this season's treble message is posted; cleared on calendar event 1 (1 July)
   // The story scenes of the season (ml/scenes.h), by id. The game keeps them in its runtime block, not in EditData: empty for a World loaded from a

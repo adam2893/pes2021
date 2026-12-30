@@ -135,6 +135,7 @@ add_library(pes_game STATIC
   src/game/ml/fixture_records.cpp
   src/game/ml/initial_budgets.cpp
   src/game/ml/manager_automation.cpp
+  src/game/ml/manager_history.cpp
   src/game/ml/manager_offers.cpp
   src/game/ml/manager_posts.cpp
   src/game/ml/match_exchange.cpp

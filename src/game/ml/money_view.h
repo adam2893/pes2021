@@ -39,7 +39,7 @@ struct BudgetReport {
   int year = 0, month = 0;             // the settled one
   std::array<Side, 2> budgets;         // by Budget
 };
-bool budget_report_available(const World& w);   // not in the month of the career's first day of play (0x140F0F9C0)
+bool budget_report_available(const World& w);   // not in the month of the career's first day of play, nor in the one the manager came to the club in (0x140F0F9C0)
 BudgetReport budget_report(const World& w);
 
 }  // namespace pes::ml::view

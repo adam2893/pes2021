@@ -104,6 +104,7 @@ void messages_keep_only(World& w, std::span<const uint32_t> keep) {
 
 void user_club_move(World& w, const UserMoveRecord& m, DealsReport* r) {
   if (m.from != w.manager_club && m.to != w.manager_club) return;
+  history_player_moved(w, m);
   const bool fee_reached = w.deals.entries_known && on_user_move(w.deals, w.manager_club, m, r);
   const auto post = [&](uint32_t id, uint16_t w2a) {
     World::Message n = player_message(w, id, m.player);

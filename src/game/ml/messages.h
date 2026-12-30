@@ -49,6 +49,7 @@ inline constexpr uint32_t kPlayerJoinedNote = 0x36;    // a: player; with kPlaye
 inline constexpr uint32_t kTransferListed = 0x37;      // a: player the manager has put on, or left on, the transfer list
 inline constexpr uint32_t kWindowLastDay = 0x38;       // no payload
 inline constexpr uint32_t kRoleChanged = 0x39;         // a: player, w28: his new role (development phase); from the user development pass
+inline constexpr uint32_t kFavouriteRegistered = 0x3A; // a: player the manager has ticked as a favourite the day before
 inline constexpr uint32_t kClubOffer = 0x3B;           // team: the club that offers the manager a post, w2c: today
 inline constexpr uint32_t kRequestRefused = 0x3C;      // team: the club he had asked, w2c: today
 inline constexpr uint32_t kInterestEnded = 0x3F;       // a: player, team: the club whose interest ended without an offer

@@ -31,6 +31,8 @@ way = lambda p, q: f32(math.degrees(math.atan2(q[0] - p[0], q[2] - p[2])) % 360)
 class Ways(Judge):
     """And true lists of who is how far from whom, for the questions that go through them."""
 
+    flights = 'out', 'low', 'low', 'as made'
+
     def __init__(self, m: MatchFrames, r: random.Random) -> None:
         super().__init__(m, r)
         self.made = m.synthetic('made', 256)
@@ -41,7 +43,7 @@ class Ways(Judge):
         r, m, put, pick, lists = self.r, self.m, self.bodies.put, self.r.choice, self.lists
         flip = lambda p: int(r.random() < p)
         s = self.make()
-        scene, has = pick(('out', 'low', 'low', 'as made')), None
+        scene, has = pick(self.flights), None
         if scene == 'out': self.goes_out(s)
         self.alone = r.random() < (0.85 if scene == 'low' else 0.6)
         if self.alone:

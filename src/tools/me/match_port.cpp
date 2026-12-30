@@ -1775,8 +1775,25 @@ void run_save_ways(Blocks b) {
     Memory(b[1], true)(at, r);
   }
 }
+struct SaveLateBlockResult { int32_t can, frame, late_free, close, other_close; Vec3 at; };
+void run_save_late_block(Blocks b) {   // given as save_ways
+  Packed in(b[0]);
+  const PitchMeasures pitch = pitch_measures(b[3]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(SaveLateBlockResult)) {
+    KeeperCall call;
+    call.constants = decode_save_constants({b[2].data, b[2].size});
+    next_save_situation(in, call), next_save_surroundings(in, call);
+    BoardCall of(call.ball, pitch);
+    of.next(in);
+    const SaveJudgeView view = next_judge_view(in, of.board, call.s);
+    const auto late = judge_late_block(call.s, view, in.next<std::array<int32_t, 7>>()[0] != 0);
+    SaveLateBlockResult r{};
+    if (late.can) r = {1, late.frame, late.block.late_free, late.close, late.block.other_close, late.block.at};
+    Memory(b[1], true)(at, r);
+  }
+}
 struct SaveRequestResult {
-  int32_t asks, kind, until, close, other_close, may_hold, low_parry, more_ways, leaves, stage, waits, began;
+  int32_t asks, kind, until, close, other_close, may_hold, low_parry, more_ways, late_free, plain, leaves, stage, waits, began;
   Vec3 meets;
 };
 void run_save_request(Blocks b) {   // as save_ways, then the decision and what he was at
@@ -1789,7 +1806,7 @@ void run_save_request(Blocks b) {   // as save_ways, then the decision and what 
     BoardCall of(call.ball, pitch);
     of.next(in);
     const SaveJudgeView view = next_judge_view(in, of.board, call.s);
-    in.next<std::array<int32_t, 7>>();
+    const bool may_handle = in.next<std::array<int32_t, 7>>()[0] != 0;
     const auto number = [&] { return in.next<int32_t>(); };
     const auto flag = [&] { return in.next<int32_t>() != 0; };
     KeeperDecision d{.task = static_cast<KeeperTask>(number())};
@@ -1798,9 +1815,10 @@ void run_save_request(Blocks b) {   // as save_ways, then the decision and what 
     work.waits = number(), work.began = number(), work.may_hold = flag();
     const int32_t last_touch = number();
     work.meets = in.next<Vec3>();
-    const SaveRequest got = ask_for_save(call.s, view, d, last_touch, work);
+    d.late.late_free = flag(), d.late.other_close = flag(), d.late.at = in.next<Vec3>();
+    const SaveRequest got = ask_for_save(call.s, view, d, may_handle, last_touch, work);
     const SaveOrder o = got.order.value_or(SaveOrder{});
-    SaveRequestResult r{got.order.has_value(), static_cast<int32_t>(o.kind), o.until, o.close, o.other_close, o.may_hold, o.low_parry, o.more_ways, got.leaves, work.stage, work.waits,
+    SaveRequestResult r{got.order.has_value(), static_cast<int32_t>(o.kind), o.until, o.close, o.other_close, o.may_hold, o.low_parry, o.more_ways, o.late_free, o.plain, got.leaves, work.stage, work.waits,
                         work.began, work.meets};
     Memory(b[1], true)(at, r);
   }
@@ -1818,7 +1836,7 @@ class MadeUpWays final : public SaveWays {
     plan_.punching.frame = number(), plan_.punching.settled = number() != 0, plan_.beaten = number() != 0, plan_.beaten_from = number();
     for (Snap& a : snap_) a.can = number() != 0, a.frame = number(), a.reach = number();
     for (Way* w : {&loose_, &tackle_, static_cast<Way*>(&late_)}) w->can = number() != 0, w->frame = number();
-    late_.close = number() != 0, late_.block.first = number() != 0, late_.block.third = number() != 0, late_.block.at = in.next<Vec3>();
+    late_.close = number() != 0, late_.block.late_free = number() != 0, late_.block.other_close = number() != 0, late_.block.at = in.next<Vec3>();
     blocks_ = number() != 0, picks_up_ = number() != 0;
     for (int32_t& v : numbers_) v = number();
   }
@@ -1862,7 +1880,7 @@ void run_save_decision(Blocks b) {
   for (size_t at = 0; at < b[1].size; at += sizeof(SaveDecisionResult)) {
     KeeperDecision d;
     d.task = static_cast<KeeperTask>(number()), d.frame = number(), d.close = flag(), d.other_close = flag(), d.loose = flag(), d.hurried = flag(), d.beaten = flag(), d.beaten_from = number();
-    d.late.first = flag(), d.late.third = flag(), d.slows = number(), d.caught_fast = flag(), d.weighed = flag();
+    d.late.late_free = flag(), d.late.other_close = flag(), d.slows = number(), d.caught_fast = flag(), d.weighed = flag();
     BallPath path;
     MatchBoard board{.ball = path, .pitch = pitch};
     SaveDecisionView v{.board = board};
@@ -1878,7 +1896,7 @@ void run_save_decision(Blocks b) {
     MadeUpWays ways(in, planned);
     for (int i = 0; i < BallPath::kPoints; ++i) path.points[static_cast<size_t>(i)].position = i < 80 ? in.next<Vec3>() : path.points[79].position;
     decide_save(v, ways, d);
-    SaveDecisionResult r{static_cast<int32_t>(d.task), d.frame, d.close, d.other_close, d.loose, d.hurried, d.beaten, d.beaten_from, d.late.first, d.late.third, d.slows, d.caught_fast, d.weighed, ways.last_, ways.thorough_, d.late.at};
+    SaveDecisionResult r{static_cast<int32_t>(d.task), d.frame, d.close, d.other_close, d.loose, d.hurried, d.beaten, d.beaten_from, d.late.late_free, d.late.other_close, d.slows, d.caught_fast, d.weighed, ways.last_, ways.thorough_, d.late.at};
     Memory(b[1], true)(at, r);
   }
 }
@@ -2795,7 +2813,7 @@ const std::map<std::string, Entry> kFunctions{
     {"save_touch", {2, run_save_touch}},
     {"let_go", {2, run_let_go}},
     {"save_search", {3, run_save_search}},
-    {"ball_pick_up", {2, run_ball_pick_up}}, {"save_trial", {4, run_save_trial}}, {"save_judge", {4, run_save_judge}}, {"save_later", {4, run_save_later}}, {"keeper_run", {3, run_keeper_run}}, {"save_decision", {3, run_save_decision}}, {"save_ways", {4, run_save_ways}}, {"save_request", {4, run_save_request}}, {"keeper_mind", {3, run_keeper_mind}}, {"keeper_work", {3, run_keeper_work}}, {"way_plan", {2, run_way_plan}}, {"keeper_place", {3, run_keeper_place}}, {"keeper_out", {3, run_keeper_out}}, {"keeper_press", {3, run_keeper_press}}, {"keeper_reaction", {4, run_keeper_reaction}}, {"hands_law", {3, run_hands_law}},
+    {"ball_pick_up", {2, run_ball_pick_up}}, {"save_trial", {4, run_save_trial}}, {"save_late_block", {4, run_save_late_block}}, {"save_judge", {4, run_save_judge}}, {"save_later", {4, run_save_later}}, {"keeper_run", {3, run_keeper_run}}, {"save_decision", {3, run_save_decision}}, {"save_ways", {4, run_save_ways}}, {"save_request", {4, run_save_request}}, {"keeper_mind", {3, run_keeper_mind}}, {"keeper_work", {3, run_keeper_work}}, {"way_plan", {2, run_way_plan}}, {"keeper_place", {3, run_keeper_place}}, {"keeper_out", {3, run_keeper_out}}, {"keeper_press", {3, run_keeper_press}}, {"keeper_reaction", {4, run_keeper_reaction}}, {"hands_law", {3, run_hands_law}},
     {"save_start", {3, run_save_start}},
     {"press", {4, run_press}},
     {"duel_start", {2, run_duel_start}},

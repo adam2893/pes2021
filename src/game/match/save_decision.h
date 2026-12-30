@@ -19,7 +19,7 @@ enum class KeeperTask : int32_t {
 
 struct LateBlock {
   Vec3 at;
-  int32_t first = false, third = false;      // meanings not established
+  int32_t late_free = false, other_close = false;   // as SaveOrder
 };
 
 // The ways to deal with the ball besides those of the look along its flight, each a question of its own. He asks only as far as he has to, and in one frame always gets the same answer.

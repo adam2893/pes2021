@@ -13,8 +13,8 @@ constexpr int32_t byte(int32_t n) { return n & 255; }   // the original keeps th
 
 class Request {
  public:
-  Request(const SaveSituation& situation, const SaveJudgeView& view, const KeeperDecision& decision, int32_t last_touch, SaveWork& work)
-      : s(situation), v(view), d(decision), b(view.board), he(b.players.at(static_cast<size_t>(view.player))), rate(static_cast<int32_t>(s.rate)), last_touch(last_touch), w(work) {}
+  Request(const SaveSituation& situation, const SaveJudgeView& view, const KeeperDecision& decision, bool may_handle, int32_t last_touch, SaveWork& work)
+      : s(situation), v(view), d(decision), b(view.board), he(b.players.at(static_cast<size_t>(view.player))), rate(static_cast<int32_t>(s.rate)), may_handle(may_handle), last_touch(last_touch), w(work) {}
 
   SaveRequest of_catch();
   SaveRequest of_punch();
@@ -22,6 +22,7 @@ class Request {
   SaveRequest of_tackle();
   SaveRequest of_scoop();
   SaveRequest of_snap();
+  SaveRequest of_late_block();
 
  private:
   const Vec3& ball(int32_t n) const { return s.ball.point(n).position; }
@@ -39,7 +40,9 @@ class Request {
   const KeeperDecision& d;
   const MatchBoard& b;
   const BoardPlayer& he;
-  const int32_t rate, last_touch;
+  const int32_t rate;
+  const bool may_handle;
+  const int32_t last_touch;
   SaveWork& w;
 };
 
@@ -172,11 +175,26 @@ SaveRequest Request::of_snap() {
   return ask(SaveKind::snaps_under, byte(until));
 }
 
+SaveRequest Request::of_late_block() {
+  const bool at_first = w.stage == 0;
+  int32_t until = 0;
+  if (at_first) {
+    w.meets = d.late.at, until = w.waits = byte(d.frame - 1), ++w.stage;
+    if (level(s.place, w.meets) > 4.0f && w.meets.y > 2.0f) w.meets.y -= 0.5f;
+  } else {
+    w.waits = byte(w.waits - 1);
+  }
+  SaveRequest r = ask(SaveKind::deflects, until);
+  r.order->late_block = true;
+  if (at_first) r.order->close = d.close, r.order->other_close = d.late.other_close, r.order->late_free = d.late.late_free, r.order->plain = !may_handle;
+  return r;
+}
+
 }  // namespace
 
-SaveRequest ask_for_save(const SaveSituation& s, const SaveJudgeView& v, const KeeperDecision& d, int32_t last_touch, SaveWork& work) {
+SaveRequest ask_for_save(const SaveSituation& s, const SaveJudgeView& v, const KeeperDecision& d, bool may_handle, int32_t last_touch, SaveWork& work) {
   if (work.task != d.task) work = {.task = d.task};
-  Request request(s, v, d, last_touch, work);
+  Request request(s, v, d, may_handle, last_touch, work);
   switch (d.task) {
     case KeeperTask::catches: return request.of_catch();
     case KeeperTask::punches: return request.of_punch();
@@ -184,6 +202,7 @@ SaveRequest ask_for_save(const SaveSituation& s, const SaveJudgeView& v, const K
     case KeeperTask::tackles: return request.of_tackle();
     case KeeperTask::scoops_out: return request.of_scoop();
     case KeeperTask::snaps_under: return request.of_snap();
+    case KeeperTask::blocks_late: return request.of_late_block();
     default: return {};
   }
 }

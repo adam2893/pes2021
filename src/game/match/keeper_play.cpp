@@ -241,7 +241,7 @@ class Play final : public KeeperPlans {
     if (static_cast<int32_t>(task) >= static_cast<int32_t>(KeeperTask::catches) && static_cast<int32_t>(task) <= static_cast<int32_t>(KeeperTask::makeshift)) {
       KeeperDecision goes_on = keeper_.decision;   // also with a save that he has not decided on in this frame but is in the middle of
       goes_on.task = task, goes_on.caught_fast = decided_before_.caught_fast;
-      const SaveRequest r = ask_for_save(save_, seen(), goes_on, state_.control.touch_frame, keeper_.saving);
+      const SaveRequest r = ask_for_save(save_, seen(), goes_on, asks_.may_handle, state_.control.touch_frame, keeper_.saving);
       o.move = still(kNoStyle), o.save = r.order, o.leaves_save = r.leaves, missing_ |= !r.order;
       lay({.work = static_cast<int32_t>(task), .action = r.order ? static_cast<int32_t>(r.order->kind) : kWatches, .target = he_.place, .pace = 0});
     } else if (task == KeeperTask::picks_up) {

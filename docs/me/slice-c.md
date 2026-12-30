@@ -344,7 +344,7 @@ The movements themselves are those of C3; new are the try without doing it, and 
 - **Confirmed, the choice alone** (`save_decision_check.py`): 18,000 made-up situations with made-up answers to the questions that he asks, 0 different. Every one of the 14 outcomes comes up, the rarest (picks the ball up) 22 times.
 - **Confirmed, the single questions** (`save_ways_check.py`): 14,000 made-up situations, 0 different. How often the answer was yes: holds on to it 10,000, a catch later 1,700, scoops up 250, a fast ball 200, snaps under it 90, tackles 60, lets it run out 40.
   The last three are rare although some of the made-up scenes aim at them, so rules that only matter close to a yes are covered less there.
-- **Confirmed, the requests** (`save_request_check.py`): 24,000 made-up frames, 0 different. A catch is looked at again while he waits for it, a parry only if it is more than a fifteenth of a second away, a punch only counted down.
+- **Confirmed, the requests** (`save_request_check.py`): 25,500 made-up frames, 0 different. A catch is looked at again while he waits for it, a parry only if it is more than a fifteenth of a second away, a punch only counted down.
   Not read: what the behaviours do when a user steers him, beside the common rule that a user may ask for them.
 - **Confirmed, the frame decision** (`keeper_mind_check.py`): 39,000 made-up frames, 0 different, with made-up answers for the choice of a save, the plan of the saving run, coming out and a penalty. He gets ready for a shot in 1 of 50 of them: that needs a shooter
   before the goal whose foot meets the ball between a sixth and about half a second later, and the goalkeeper on the line between ball and goal.
@@ -365,7 +365,10 @@ The movements themselves are those of C3; new are the try without doing it, and 
   lands before it, and only landings after the ball has been one metre high count (`BallPath::drops`), not all landings.
 - **Kept from the original although it looks unintended:** the mark that a movement is awkward is never taken back within one look, so an awkward catch lets a later parry count as awkward, too.
 - **Left out, because the shipped game cannot get there:** the rule for four movements that only a debugging component turns on, and a rule behind a flag that nothing sets.
-- **Not there yet:** blocking early and late, clearing, the makeshift kick and picking the ball up. `KeeperWays` answers "no" to them and says so (`asked_missing()`). Then coming out (0x142115100), and the behaviours that carry these out.
+- **Confirmed, the late block** (`save_late_block.cpp`, 0x140588CA0; `save_late_block_check.py`): a ball from so near that none of the ordinary saves comes in time. He tries one point of the flight after the other, from an eighth to six tenths of a second ahead, keeps the least bad
+  attempt and throws himself into it. 23,800 made-up shots, 0 different; in about 1,200 of them he throws himself. Six of those are his very last chance, at the post. One rule never came up: a shot straight from a free kick.
+- **Read wrong before, found with it:** three marks of a recorded request (bytes 1902 to 1904) were given to the port in the wrong order. They only steer which movements a save may use; the ten recorded saves were equal before and are now.
+- **Not there yet:** blocking early, clearing and the makeshift kick. `KeeperWays` answers "no" to them and says so (`asked_missing()`).
 - **Not there yet:** when each player gets to the ball (0x140677700); the running match uses the simple times. The second save out of a save (`shortcut:` in `save_trial.cpp`).
 
 ## The goalkeeper decides by himself (30 December)
@@ -384,10 +387,10 @@ the player, gets ready when he is about to shoot, waits out his reaction time an
 | hard, high | snaps under it for 22 and 25 frames | the same; after the high one both catch the ball for 12 frames |
 | wide | snaps under it for 28 frames | the same |
 | lob | runs, then catches for 20 frames | the same, run and catch begun in the same frames |
-| near | late block | **nothing**: the late block is not ported |
+| near | late block | the same, for the same number of frames |
 
-After the hard and the wide shot both come out and pick the loose ball up. **Four of the ten shots (`hard`, `high`, `lob`, medium high) are the same decision by decision, work and action, in every recorded frame from the first to the last.** What is left in the others:
-`near` needs the late block; in `slow` he sets out two frames early and in `cross` two frames of the end differ, because the recordings do not hold when the others get to the ball; in `far`, `low` and `cross` some frames ask for another
+After the hard and the wide shot both come out and pick the loose ball up. **Five of the ten shots (`hard`, `high`, `lob`, `near`, medium high) are the same decision by decision, work and action, in every recorded frame from the first to the last.** What is left in the others:
+in `slow` he sets out two frames early and in `cross` two frames of the end differ, because the recordings do not hold when the others get to the ball; in `far`, `low` and `cross` some frames ask for another
 way of looking (action 2 or 3) with the same work, and after the wide shot for two frames.
 
 - **Everything is in the original's frame now, from the first row on.** Until 30 December every decision came one frame early. The cause was the port's order of a frame, not a rule; the order below is measured in the running original.

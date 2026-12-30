@@ -308,6 +308,7 @@ int main(int argc, char** argv) {
     ++stops;
     if (career_next(one.c, one.t, kFar).steps == 0) { std::printf("the career stands still\n"); return 1; }
     one.look();
+    if (!stops_for_manager(one.c.world, one.c.world.date)) { std::printf("the career stops on %08x, a day that is not his\n", one.c.world.date); return 1; }
   }
   std::printf("typed career: %d stops to %02u.%02u.%u\n", stops, one.c.world.date >> 24, one.c.world.date >> 16 & 0xFF, one.c.world.date & 0xFFFF);
   for (const auto& [word, n] : one.count) std::printf("  %-10s %4d done %4d refused\n", word.c_str(), n.first, n.second);

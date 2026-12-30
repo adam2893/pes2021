@@ -126,7 +126,7 @@ class CareerPage : public Page {
     std::optional<ml::view::RoundView> round;
     const uint32_t from = s_.career.world.date;
     const ml::RunReport r = ml::career_next(s_.career, s_.tables, kFar, [&](const ml::RunEvent& e, const ml::World& w, const auto&) {
-      if (match && e.stage == ml::RunStage::AfterDay) round = ml::view::round_view(w, match->match);
+      if (match && !round && e.stage == ml::RunStage::AfterDay) round = ml::view::round_view(w, match->match);
     });
     if (r.steps) s_.unsaved = true;
     if (round && round->matches.front().over) {

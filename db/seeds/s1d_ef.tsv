@@ -6,7 +6,7 @@
 0x140f462d0	ScenarioRecord_ShownInOwnSeries	probable	no	(scene id): the shown record of the series before the scene's
 0x1412fe5d0	ML_UserMatch_RateSideAndFollowers	probable	no	called by 0x1412FD300 as the user proceeds, in a career and not while the August-start flag is set: the strength of the club's side, and at 0x1412FE77C the follower total +0x1798B8C is copied to +0x1798B90
 0x1412fd300	ML_UserMatch_PostFlowProcess	probable	no	the process around ML_UserMatch_PostFlow: starts the thread "UpdatePostMatchThread", then goes on to "proceed"
-0x1412ee300	ML_StopReports_Process	guess	no	at a stop: builds the reports of the day (among them 0x141275C80) and adds their followers (0x1421847A0); read in part 2026-12-24
+0x1412ee300	ML_StopReports_Process	probable	no	at a stop: builds the reports of the day (among them 0x141275C80) and adds their followers (0x1421847A0); read in part 2026-12-24; nothing of it unless the day has status 2, read 2026-12-30
 0x1421847a0	Club_Followers_AddReportGains	probable	no	stub of 0x15B7116E0: the followers each entry of the stop's report brings, through Club_Followers_Add with its damping
 0x140f43b00	ML_UserClub_CountAppearances	probable	no	(out, club, regulation): how often each player of the club was on the pitch in its matches of the season (regulations 58 and 103 left out)
 0x1421961d0	Scenario_Derby_BestOfRivalEleven	probable	no	scene 90: the rival's outfield players in today's eleven by rating

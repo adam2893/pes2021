@@ -144,6 +144,7 @@ next
 exercise leandro silva
 exercise 3246
 next 2
+answer 2
 player 3246
 ask 100
 take 100
@@ -247,4 +248,10 @@ sed 's/"report":"1 /"report":"2 /' "$1" > "$W/version.txt"
 has "$W/version.out" '^Failed: a match report of version 2; this program reads version 1'
 sed 's/^chance .*/chance 1/' "$1" > "$W/other.txt"
 "$HOST" --data "$DATA" --career --saves "$W/other" --script "$W/other.txt" > "$W/other.out" 2>&1; [ $? = 2 ] || { echo "a changed log was not noticed"; fails=$((fails + 1)); }
+# The stops of the transfer window: the days between them pass without one. The original, filmed with the same club and settings (30 December 2026), stops on
+# 1, 16, 21 and 22 August. After the first match a scouting report, which comes by chance, can add a stop.
+{ echo 'new 174 seed=5 seed2=6'; for i in 1 2 3 4; do printf 'next\nanswer 2\nanswer 2\nanswer 2\n'; done; echo 'quit sure=yes'; } > "$W/stops.txt"
+play "$W/stops.txt" "$W/stops.out"
+STOPS=$(grep -E '^2020-[0-9-]+$' "$W/stops.out" | tr '\n' ' ')
+[ "$STOPS" = "2020-08-01 2020-08-16 2020-08-21 2020-08-22 " ] || { echo "other stops than the original: $STOPS"; fails=$((fails + 1)); }
 [ $fails = 0 ] && echo "career program: ok"; exit $fails

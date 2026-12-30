@@ -718,9 +718,9 @@ struct MlOptions {
   // Set by run_until, which runs the agents' days of 1 July to 31 August after the step: the user's due deals and the contract station of those
   // days follow the agents there. Unset: run_day runs them itself on every day.
   bool summer_days_follow = false;
-  // The event a stop has shown stays visible on the schedule (calendar_keep_shown). On where a person plays (ml/career.h). Off in the reference
-  // careers: no rule reads it, but it is state the game has, so their next migration takes it in (S1b-M6).
-  bool keep_shown_events = false;
+  // A person plays (ml/career.h). Only a day he stops on (stands_at_stop) has scenes, clears his messages as he leaves and keeps its event on the
+  // schedule (calendar_keep_shown). Off in the reference careers, which take every day that counts for a stop until their next migration (S1b-M6).
+  bool person_plays = false;
   // Who answers the story scenes when no person does (ml/scene_automation.h). Null, as in a played career: the host shows and closes them itself
   // (next_scene, close_scene), and run_day throws std::logic_error rather than pass a day with one open.
   SceneAnswer scene_answer;
@@ -965,6 +965,9 @@ int event_day_status(const World& w, uint32_t date, uint32_t stored, bool august
 // The whole function for `date`, == 2: the game stops there for the manager. An unplayed match of his decides alone (a dismissed manager's: no stop), else the
 // events.
 bool stops_for_manager(const World& w, uint32_t date);
+// Where a person plays: he has the career in hand today. career_next judges the scenes of a stop as it reaches it, and only there; so this stays true
+// whatever he then changes, as the original decides the day's status once, before its menu opens (+0x178950D).
+bool stands_at_stop(const World& w);
 // Its last part: one of Competition_SeasonEvents_Load's 15 rows names this day of the year, in any year: a status 0 becomes 1.
 bool season_event_day(const CompetitionTables& t, uint32_t date);
 

@@ -572,6 +572,8 @@ bool stops_for_manager(const World& w, uint32_t date) {
   return event_day_status(w, date, w.duty_from, w.august_start) == 2;
 }
 
+bool stands_at_stop(const World& w) { return w.scenes_day == w.date; }
+
 void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, const MlOptions& opt) {
   DayReport local;
   DayReport& R = report ? *report : local;
@@ -593,7 +595,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   const bool august_step = w.august_start;
   manager_step_begins(w);
   // What the stop shows before the user proceeds: here, so that 1 July's scenes see the season the switch has built.
-  if (opt.objective_cycle) {
+  const bool passes_by = opt.person_plays && !stands_at_stop(w);
+  if (opt.objective_cycle && !passes_by) {
     if (opt.scene_answer) run_stop_scenes(w, t, opt.scene_answer, opt.manager.carries_out_dismissal, rng, R.scenes);
     else if (const int id = next_scene(w, t, R.scenes); id >= 0) throw std::logic_error("run_day: story scene " + std::to_string(id) + " waits for the manager");
   }
@@ -606,7 +609,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   std::vector<PlayedMatch> played;
   if (opt.play_match) played = play_matches_of_today(w, t, rng, opt, &R.unsupported);
   manager_goes_on(w);
-  if (opt.keep_shown_events) calendar_keep_shown(w);
+  if (opt.person_plays && !passes_by) calendar_keep_shown(w);
   if (!august_step) {
     w.scene_active = true;
     followers_proceed(w);
@@ -623,7 +626,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // daily update (which clears the flag). probes 38 and 40: the predicted flag equals the dump's on 24 of 24 stops.
   // The +4 bit 30 test is not repeated: at the stop no match dated today holds a result yet (the sim sets the bit), and a
   // World record that does is the stop's own result filled in by the caller (ml_consistency copies the user's results).
-  const bool stop_status_2 = stops_for_manager(w, w.date);
+  const bool stop_status_2 = opt.person_plays ? !passes_by : stops_for_manager(w, w.date);
 
   // +0x13C >> 6 & 0xFFF rises by one per step for every player who played (flag +0xC bit 22) in a match dated in the step,
   // capped at 3000: probe 44, 1,737 of 1,738 players on one step, the other at the cap (confirmed, 7 steps). Code not found.

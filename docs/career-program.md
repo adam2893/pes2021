@@ -148,7 +148,7 @@ Whether the career starts in July or in August follows from the club's league, a
 
 | Command | What it does |
 |---|---|
-| `next [n]` | on to the next stop, or `n` stops |
+| `next [n]` | on to the next stop, or `n` stops; days on which nothing waits for you pass by |
 | `hour` | on a transfer deadline day: one hour passes |
 | `go <date>` | on to a date; stops earlier when a scene, an answer in talks or the transfer deadline day needs you |
 | `answer <1, 2 or 3>` | answers the scene that waits; until then only looking is possible |

@@ -1,7 +1,24 @@
 # Local storage of the reference archive (audit of 31 December 2026)
 
-Status: measured and proposed; nothing has been changed. Each step needs the user's approval. No step rewrites history.
-Scripts and lists: `private-reference/storage-audit-20261231/` (`scan.py` measures, `share.py` shares blocks).
+Status (31 December 2026): steps 1 and 2 are done and approved by the project owner; step 3, remote-only storage and any
+pruning are **not** approved and wait for a reliable backup of the Gitea server itself. No history was rewritten.
+
+Result: free space 11.7 -> 58 GiB. 2,833 working files (41.1 GiB) became independent APFS clones of their LFS objects; about
+160 files newer than a day follow with the daily backups. `me/port-c/` and `me/tools/` are always left out.
+
+- The daily job does this after every complete backup (`src/tools/privref_backup.sh`, by hand: `... share`). The rules and the
+  safeguards are in `src/tools/privref_share.py`; its self-test runs before each real run.
+- `lfs.pruneremotetocheck` is now `gitea`. **From now on a plain `git lfs prune` in `private-reference/` really deletes** older
+  local objects. Do not run it before step 3 is approved.
+- The 66 KB object that no commit used (a screenshot of 29 December) is uploaded and also kept as a file in
+  `backup-meta/lfs-orphans/`.
+- Kept from the deleted folders: logs, result tables and `dbg.cpp` in `build-leftovers-20261231/`; the function list and import
+  report of the PS4 Ghidra import in `ps4-assess/ghidra-ps4-import/`. That import had no name set by hand (119,129 of 119,129
+  automatic) and can be made again from `pesrecomp/out/ps4/eboot.elf` in about 15 minutes.
+
+The rest of this document is the audit as it was written before the change.
+
+Scripts and lists: `private-reference/storage-audit-20261231/` (`scan.py` measures; `share.py` was the trial version).
 
 ## What was measured
 

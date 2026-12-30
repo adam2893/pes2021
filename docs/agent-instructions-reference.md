@@ -46,6 +46,7 @@ Rules:
 - Never add a remote to either backup repo, never push them to GitHub or any third-party service, never force-push, never rewrite their history.
 - Exclusions are listed with reasons in `private-reference/.gitignore`. Excluding anything that cannot be regenerated needs the user's approval. Nested repositories are not committed as gitlinks (the script refuses them). Store them as a `git bundle` plus a tar of their working files, as done for `tmp-main/pesrecomp`.
 - Restore: `git clone <gitea url> private-reference && git -C private-reference lfs pull`. For extras: clone with `--no-checkout`, copy `backup-meta/extras.attributes` to `info/attributes`, then check out and run `git lfs pull`. Test: `python3 -I src/tools/privref_restore_test.py` (plain files all, LFS sampled); server-side LFS completeness: `python3 -I src/tools/privref_lfs_progress.py`.
+- After a complete backup the script lets large files share disk blocks with their LFS objects (`src/tools/privref_share.py`, `docs/storage-plan.md`). Never run `git lfs prune` in `private-reference/` without the user's approval: since 2026-12-31 it checks the right remote and really deletes.
 - Every change to a large file stores a new full LFS copy. Watch the Gitea disk. The canonical analysis databases (`pc/ida/`, `pc/ghidra-project/`, `ps4/ida-native/`) are regenerable and excluded; the historical ones (`pc/ida-gemini-2026-12-05/`, `pc/ghidra-project-v1-original/`) are backed up.
 
 ## Fidelity policy (user decision 2026-12-01, guide 18.5)

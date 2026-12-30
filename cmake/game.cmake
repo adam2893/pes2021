@@ -110,6 +110,8 @@ add_library(pes_game STATIC
   src/game/match/save_kick.cpp
   src/game/match/save_kick_table.cpp
   src/game/match/keeper_mind.cpp
+  src/game/match/keeper_play.cpp
+  src/game/match/match_board.cpp
   src/game/match/keeper_reaction.cpp
   src/game/match/keeper_work.cpp
   src/game/match/keeper_move.cpp

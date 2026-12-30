@@ -7,6 +7,7 @@
 #include "anim/animation_data.h"
 #include "match/ball_reach.h"
 #include "match/body_height.h"
+#include "match/next_play.h"
 #include "match/player_frame_stagger.h"
 #include "match/player_frame_tackle.h"
 #include "match/player_move_rules.h"
@@ -32,6 +33,51 @@ constexpr bool was_saving(int32_t action) { return saves(action) || action == 69
 
 }  // namespace
 
+// 0x1407556C0
+// shortcut: out of another save (0x140753AD0), a fall and a slide he does not begin a new one; add it with the second save of a rebound.
+bool may_begin_save(const MatchState& state, int32_t player) {
+  const int32_t action = state.actions[static_cast<size_t>(player)].kind;
+  return (action == kMoves || action == kWatches) && !(state.control.owner == player && state.control.touch_kind == kCaught);
+}
+
+// shortcut: the state does not tell the score (he never plays for time), what a restart was (penalties, slice E), and the marks of a clip (that he is near the ground).
+SaveSituation save_situation(const MatchState& state, const MoveSituation& around, const PlayerTraits& traits, const PlayerSetting& setting) {
+  SaveSituation s{.animation = setting.animation, .ball = around.ball, .constants = setting.saving};
+  const MoveMatch& match = around.match;
+  const size_t me = static_cast<size_t>(around.player);
+  const PlayerMovement& motion = state.motion[me];
+  const PlayerBody& body = state.bodies[me];
+  const Vec3 ball = around.ball.point(0).position, own_goal{-around.attack_side * match.pitch.goal.line, 0.0f, 0.0f}, other_goal{-own_goal.x, 0.0f, 0.0f};
+  s.place = s.begins = motion.position, s.step = motion.position - motion.position_before, s.facing = motion.facing, s.body_facing = motion.body_facing, s.body = traits.size();
+  s.clip = motion.clip, s.frame = around.clip_frames, s.mirrored = motion.mirrored, s.clip_seconds = seconds_played(body, motion.clip, traits.performer(setting.animation, match.rate)), s.recent_step = mean_step(body, 10);
+  s.no_steps = match.staged, s.saving = was_saving(state.actions[me].before);
+  const KeeperAbilities& able = traits.keeping;
+  s.sure = able.sure, s.quick = able.quick, s.ability_34 = able.ability_34, s.ability_35 = able.ability_35, s.ability_44 = traits.jump, s.stops_penalties = able.stops_penalties;
+  s.special = traits.number == kSpecialKeeper;
+  s.from_ball = direction(ball, motion.position), s.from_own_goal = direction(own_goal, motion.position), s.from_other_goal = direction(other_goal, motion.position);
+  s.ball_to_goal = direction(ball, own_goal), s.own_goal = own_goal.x, s.head_at = around.head;
+  s.half_length = match.pitch.goal.line, s.goal_half = match.pitch.goal.half_width, s.post = match.pitch.goal.post_thickness;
+  s.far_from_ball = level(motion.position, ball), s.opponent_time = first_at_ball(state, 1 - team_of(around.player), match.rate), s.own_time = first_at_ball(state, team_of(around.player), match.rate);
+  s.match_frames = match.frame, s.since_touch = match.frame - match.touch_frame, s.touch_kind = match.touch_kind, s.own_touch = match.touch_player == around.player, s.rate = match.rate;
+  s.touch_place = state.history.touches[0].place, s.touch_before = state.history.touches[1].place;
+  if (on_pitch(match.ball_owner)) {
+    const MoveNeighbour& owner = around.players[static_cast<size_t>(match.ball_owner)];
+    s.owner = SeenOwner{level(owner.position, motion.position), owner.facing}, s.attacker = owner.position;
+  }
+  for (const MoveOpponent& o : around.opponents) {
+    if (!on_pitch(o.player)) break;
+    const MoveNeighbour& him = around.players[static_cast<size_t>(o.player)];
+    if (!s.nearest_opponent) s.nearest_opponent = std::sqrt(o.distance_squared);
+    if (!s.rival && !o.down && angle(motion.facing, o.way) < setting.saving.near_angle) s.rival = Rival{him.position, him.step};
+    if (!s.attacker && within(him.action, 8, 10)) s.attacker = him.position;
+  }
+  if (const int32_t first = nearest_opponents_to_ball(around).front(); on_pitch(first)) s.opponent_from_ball = level(around.players[static_cast<size_t>(first)].position, ball);
+  // 0x1406F9350
+  const Vec3 flies = around.ball.step(1, match.rate);
+  s.ball_flight = level({}, flies) * match.rate < 0.69444442f ? direction(ball, motion.position) : math::direction_degrees(flies);
+  return s;
+}
+
 SaveFrame::SaveFrame(MatchState& state, const PlayerOrder& order, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting)
     : state_(state), order_(order), traits_(traits), s_(around), setting_(setting), info_(setting.animation.info), performer_(traits.performer(setting.animation, around.match.rate)),
       rate_(around.match.rate), size_(traits.size()), motion_(state.motion[static_cast<size_t>(around.player)]), body_(state.bodies[static_cast<size_t>(around.player)]),
@@ -39,47 +85,8 @@ SaveFrame::SaveFrame(MatchState& state, const PlayerOrder& order, const PlayerTr
 
 bool SaveFrame::holds_ball() const { return s_.match.ball_owner == s_.player && s_.match.touch_kind == kCaught; }
 
-// 0x1407556C0
-// shortcut: out of another save (0x140753AD0), a fall and a slide he does not begin a new one; add it with the second save of a rebound.
-bool SaveFrame::begins() const { return (action_.kind == kMoves || action_.kind == kWatches) && !holds_ball(); }
-
-// 0x1406F9350
-float SaveFrame::ball_flight() const {
-  const Vec3 step = s_.ball.step(1, rate_);
-  return level({}, step) * rate_ < 0.69444442f ? direction(s_.ball.point(0).position, motion_.position) : math::direction_degrees(step);
-}
-
-// The situation as the search wants it.
-// shortcut: when others can have the ball is not known before the decisions work out their times of arrival (slice D); nobody comes before him. Nor does the state tell the score
-// (he never plays for time), what a restart was (penalties, slice E), and the marks of a clip (that he is near the ground).
-void SaveFrame::look(SaveSituation& s, const MoveNeighbour*& owner) const {
-  const MoveMatch& match = s_.match;
-  const Vec3 ball = s_.ball.point(0).position, own_goal{-s_.attack_side * match.pitch.goal.line, 0.0f, 0.0f}, other_goal{-own_goal.x, 0.0f, 0.0f};
-  s.place = s.begins = motion_.position, s.step = motion_.position - motion_.position_before, s.facing = motion_.facing, s.body_facing = motion_.body_facing, s.body = size_;
-  s.clip = motion_.clip, s.frame = s_.clip_frames, s.mirrored = motion_.mirrored, s.clip_seconds = seconds(), s.recent_step = mean_step(body_, 10);
-  s.no_steps = match.staged, s.saving = was_saving(action_.before);
-  const KeeperAbilities& able = traits_.keeping;
-  s.sure = able.sure, s.quick = able.quick, s.ability_34 = able.ability_34, s.ability_35 = able.ability_35, s.ability_44 = traits_.jump, s.stops_penalties = able.stops_penalties;
-  s.special = traits_.number == kSpecialKeeper;
-  s.from_ball = direction(ball, motion_.position), s.from_own_goal = direction(own_goal, motion_.position), s.from_other_goal = direction(other_goal, motion_.position);
-  s.ball_to_goal = direction(ball, own_goal), s.own_goal = own_goal.x, s.head_at = s_.head;
-  s.half_length = match.pitch.goal.line, s.goal_half = match.pitch.goal.half_width, s.post = match.pitch.goal.post_thickness;
-  s.far_from_ball = level(motion_.position, ball), s.opponent_time = s.own_time = opponent_time();
-  s.match_frames = match.frame, s.since_touch = match.frame - match.touch_frame, s.touch_kind = match.touch_kind, s.own_touch = match.touch_player == s_.player, s.rate = rate_;
-  s.touch_place = state_.history.touches[0].place, s.touch_before = state_.history.touches[1].place;
-  if (on_pitch(match.ball_owner)) {
-    owner = &s_.players[static_cast<size_t>(match.ball_owner)];
-    s.owner = SeenOwner{level(owner->position, motion_.position), owner->facing}, s.attacker = owner->position;
-  }
-  for (const MoveOpponent& o : s_.opponents) {
-    if (!on_pitch(o.player)) break;
-    const MoveNeighbour& him = s_.players[static_cast<size_t>(o.player)];
-    if (!s.nearest_opponent) s.nearest_opponent = std::sqrt(o.distance_squared);
-    if (!s.rival && !o.down && angle(motion_.facing, o.way) < setting_.saving.near_angle) s.rival = Rival{him.position, him.step};
-    if (!s.attacker && within(him.action, 8, 10)) s.attacker = him.position;
-  }
-  if (const int32_t first = nearest_opponents_to_ball(s_).front(); on_pitch(first)) s.opponent_from_ball = level(s_.players[static_cast<size_t>(first)].position, ball);
-}
+bool SaveFrame::begins() const { return may_begin_save(state_, s_.player); }
+int32_t SaveFrame::opponent_time() const { return first_at_ball(state_, 1 - team_of(s_.player), rate_); }
 
 // 0x14075C7C0: what of the movement's beginning is left out because there is no time for it, seconds; and how fast it shows.
 float SaveFrame::cut(const SaveChoice& c, bool quick_start) const {
@@ -157,11 +164,9 @@ void SaveFrame::begin(std::optional<int32_t>& next) {
   const SaveOrder& wanted = *order_.save;
   save_ = {.began = s_.match.frame, .touched = s_.match.touch_frame, .meets = wanted.meets, .late_block = wanted.late_block};
   const KeeperSight sight{.place = motion_.position, .facing = motion_.facing, .body = size_, .pitch = s_.match.pitch, .attack_side = s_.attack_side};
-  SaveSituation s{.animation = setting_.animation, .ball = s_.ball, .constants = setting_.saving, .seen = seen_ball(sight, s_.ball.point(wanted.until + 1 < BallPath::kPoints ? wanted.until + 1 : 0).position)};
+  SaveSituation s = save_situation(state_, s_, traits_, setting_);
   static_cast<SaveOrder&>(s) = wanted;
-  const MoveNeighbour* owner = nullptr;
-  look(s, owner);
-  s.ball_flight = ball_flight();
+  s.seen = seen_ball(sight, s_.ball.point(wanted.until + 1 < BallPath::kPoints ? wanted.until + 1 : 0).position);
   const SaveChoice c = find_save(s, breaks_off_run(s), true);
   if (c.manner == 8) save_.meets = c.target;
   if (c.clip == anim::kNoClip) {

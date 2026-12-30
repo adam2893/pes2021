@@ -11,7 +11,7 @@ namespace pes::match {
 
 // The plan of a run towards the point where a shot will come over his line. 0x14210AAD0 makes it.
 struct SavingRun {
-  bool begun = false;                        // he waits for the moment to go
+  int32_t begun = false;                     // he waits for the moment to go
   float waits = 0;                           // until then, in forty-eighths of a second
 };
 
@@ -19,9 +19,9 @@ struct SavingRun {
 struct KeeperMemory {
   SavingRun run;
   int32_t one_height = 0;                    // SaveJudgeView::one_height
-  bool only_low = false, only_high = false;  // the same, of this frame
-  bool holds_line = false;                   // SaveJudgeView::holds_line, of this frame
-  bool comes_out = false;                    // he has left his goal for the ball,
+  int32_t only_low = false, only_high = false;   // the same, of this frame
+  int32_t holds_line = false;                // SaveJudgeView::holds_line, of this frame
+  int32_t comes_out = false;                 // he has left his goal for the ball,
   Vec3 comes_out_to;                         // to here
 };
 
@@ -34,7 +34,7 @@ struct KeeperMindView {
     Vec3 place;
     bool his = false;                        // he made it
   } touch;                                   // the last one
-  int32_t shot = 0;                          // what the last shot is for his reaction: 4 a low one, 5 and 6 high ones (probable)
+  int32_t stands = 0;                        // MoveOrder::style that he was asked for the last time: 4 bent low, 5 and 6 upright (probable: he then looks out for low or for high balls)
   int32_t restarts = 0;                      // kind of the restart that the match is at: 5, 6 a penalty
   int32_t taker = kNoPlayer;
   bool no_steps = false;                     // as StepSituation

@@ -69,11 +69,19 @@ int32_t frames_to_pass(const BallPath& path, const Vec3& place) {
   return 0;
 }
 
-Vec3 meets_ball(const BallPath& path, const Vec3& place, float rate) {
+int32_t frames_to_ball(const BallPath& path, const Vec3& place, float rate) {
   constexpr float kSprint = 28.0f, kReach = 0.5f, kHigh = 1.0f;
   int32_t frame = 0;
   while (frame < kLast && (path.point(frame).position.y > kHigh || level(path.point(frame).position, place) > per_frame(kSprint, rate) * static_cast<float>(frame) + kReach)) ++frame;
-  return path.point(frame).position;
+  return frame;
+}
+Vec3 meets_ball(const BallPath& path, const Vec3& place, float rate) { return path.point(frames_to_ball(path, place, rate)).position; }
+
+int32_t first_at_ball(const MatchState& state, int32_t side, float rate) {
+  int32_t first = kLast;
+  for (size_t p = 0; p < static_cast<size_t>(kPlayers); ++p)
+    if (state.bodies[p].now.clip >= 0 && team_of(static_cast<int32_t>(p)) == side) first = std::min(first, frames_to_ball(state.ball_path.published, state.motion[p].position, rate));
+  return first;
 }
 
 void expect_next_play(MatchState& state, const MoveMatch& match, const PlayerSetting& setting) {

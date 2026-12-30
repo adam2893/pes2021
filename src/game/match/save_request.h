@@ -19,7 +19,7 @@ struct SaveWork {
   Vec3 meets;                      // on the pitch
   int32_t waits = 0;               // match frames until he meets it, for the tasks that count them down
   int32_t began = 0;               // frame of the match
-  bool may_hold = false;
+  int32_t may_hold = false;
 };
 
 struct SaveRequest {

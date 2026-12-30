@@ -1,4 +1,4 @@
-// What a match needs from the game's files, and the smallest match there is: one player with a ball, and an opponent if one is asked for.
+// What a match needs from the game's files, and the smallest match there is: one player with a ball, and an opponent and a goalkeeper if they are asked for.
 #pragma once
 
 #include <array>
@@ -57,12 +57,14 @@ class Ground {
   AroundBall around;
 };
 
-// One player whom a user steers, and perhaps an opponent. No referee: a ball that leaves the pitch rolls on until somebody places it again.
+// One player whom a user steers, and perhaps an opponent and the goalkeeper of the goal that he attacks. No referee: a ball that leaves the pitch rolls on until somebody places it again.
 // placeholder: the opponent decides nothing. He stands, or goes where `opponent` of frame() steers him, until the computer players come (slice D).
+// placeholder: the goalkeeper saves by himself, but keeps no place and does not come out (keeper_play.h).
 class Practice {
  public:
-  static constexpr int kPlayer = 7, kOpponent = 18;
+  static constexpr int kPlayer = 7, kOpponent = 18, kKeeper = 11;
   static constexpr float kRate = 54.0f;   // frames per second, as in every match seen so far
+  static constexpr int32_t kLevel = 500;  // of the computer: 0 to 600; as in the recorded match
 
   Practice(const std::string& data_dir, const PlayerTraits& traits, uint32_t seed);
   Practice(const Practice&) = delete;
@@ -70,15 +72,18 @@ class Practice {
 
   void place_player(const Vec3& place, float facing);   // standing
   void place_opponent(const Vec3& place, float facing, const PlayerTraits& traits);
+  void place_keeper(const Vec3& place, float facing, const PlayerTraits& traits);
   void place_ball(const Vec3& place, bool his = false);
   PlayerFrame frame(const Pad& pad, PlayerOrder* order = nullptr, const Pad& opponent = {});
   const MatchState& state() const { return *state_; }
   void restore(const MatchState& state) { *state_ = state; }
+  bool plays(int player) const { return present_[static_cast<size_t>(player)]; }
   const Ground& ground() const { return ground_; }
   const anim::AnimationData& animation() const { return animation_; }
 
  private:
-  void place(int player, const Vec3& place, float facing);
+  static constexpr std::array kAll{kPlayer, kOpponent, kKeeper};
+  void place(int player, const Vec3& place, float facing, const PlayerTraits& traits);
 
   std::array<PlayerTraits, kPlayers> traits_;
   vfs::Vfs files_;
@@ -93,10 +98,10 @@ class Practice {
   const ContactLimits contacts_;
   Ground ground_;
   PlayerSetting setting_;                 // its builds change with the players
-  const MoveMatch match_;                 // what never changes; the frame is the state's
+  MoveMatch match_;                       // what never changes; the frame is the state's
   const std::unique_ptr<MatchState> state_;
   const std::unique_ptr<MatchState> published_;  // as everybody sees it during a frame
-  bool opponent_ = false;
+  std::array<bool, kPlayers> present_{};
 };
 
 }  // namespace pes::platform

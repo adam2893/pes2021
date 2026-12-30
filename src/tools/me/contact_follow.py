@@ -167,7 +167,7 @@ def compare(library: str, path: str, *options: str) -> None:
     kind, played = map(int, choice.get('restart', '0:0').split(':'))   # not in the recordings
     sections = PASS_SECTION, LOFT_SECTION, CROSS_SECTION, THROUGH_SECTION, SHOT_SECTION, PENALTY_SECTION, THROW_SECTION
     ball_section = bytes(first_call(os.path.join(os.environ['PES_PRIVATE'], 'me/follow/squads.bin'))[0])
-    blocks = [b''.join(b''.join(f[0].values()) for f in run[:-1]), *(b''.join(b''.join(f[who].values()) for f in run) for who in (1, 2)), struct.pack('<7i', *both, own := choice.get('ball') == 'own', ('', 'own', 'fast').index(choice.get('press', '')), int(choice.get('recorded', 0)), kind, played - start) + steps, bytes(2 * OUT.size * (len(run) - 1)),
+    blocks = [b''.join(b''.join(f[0].values()) for f in run[:-1]), *(b''.join(b''.join(f[who].values()) for f in run) for who in (1, 2)), struct.pack('<7i', *both, own := choice.get('ball') == 'own', ('', 'own', 'fast', 'save').index(choice.get('press', '')), int(choice.get('recorded', 0)), kind, played - start) + steps, bytes(2 * OUT.size * (len(run) - 1)),
               ball_section, CONSTANTS, DRIBBLE, b''.join(struct.pack('<I', len(x)) + x for x in sections), GAUGE, TRAP, FEINT, GESTURES, LIMITS, TACKLE, DUEL, SLIDE, BLOCK, KEEPER]
     class Block(ctypes.Structure): _fields_ = [('data', ctypes.c_void_p), ('size', ctypes.c_size_t)]
     lib = ctypes.CDLL(os.path.abspath(library))

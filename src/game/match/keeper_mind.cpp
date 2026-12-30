@@ -28,7 +28,7 @@ class Mind {
       m.one_height = v.asks.reaction + rate / 24;
     } else if (m.one_height > 0) {
       --m.one_height;
-      m.only_low = v.shot == 4, m.only_high = v.shot == 5 || v.shot == 6;
+      m.only_low = v.stands == 4, m.only_high = v.stands == 5 || v.stands == 6;
     }
     m.holds_line = v.touch.kind == kShot && (shot_dips(v) || (v.touch.marks & 0x2A000) != 0);
 

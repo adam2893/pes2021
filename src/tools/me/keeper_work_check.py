@@ -13,9 +13,9 @@ import sys
 
 from command_check import MatchFrames, compare, into_a_frame
 from save_check import WORLD, f32
-from keeper_mind_check import GIVEN as MIND_GIVEN, MIND, Minds, direction
+from keeper_mind_check import GIVEN as MIND_GIVEN, MIND, Minds
 
-THINKS, DISPATCHES, STARTS, TACTICS, WANTED, ATTENTION, LEAVES, OF_SIDE = 0x140928710, 0x14092A340, 0x1409F5240, 0x1421019D0, 0x142101930, 0x140A54220, 0x1406B03D0, 0x140A489A0
+THINKS, DISPATCHES, STARTS, TACTICS, WANTED, ATTENTION, LEAVES, OF_SIDE, WAY = 0x140928710, 0x14092A340, 0x1409F5240, 0x1421019D0, 0x142101930, 0x140A54220, 0x1406B03D0, 0x140A489A0, 0x140474C40
 GIVEN = MIND_GIVEN + '11i4f'
 HE = struct.calcsize(MIND_GIVEN[:MIND_GIVEN.index('3f3ff5i')])   # in GIVEN: the first player
 SAVES = {67: 56, 68: 57, 70: 58, 72: 58, 71: 61, 74: 60, 75: 59}
@@ -57,8 +57,7 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
         put(squad + 597, 'B', flip(0.5)), put(squad + 120, 'i', pick((0, 7, 255))), put(unit + 41872, '2i', work, action), put(k.minds[0] + 86, 'B', 0)
         gait, step, his = r.randrange(0, 6), tuple(f32(r.uniform(-1, 1) * pick((0.002, 0.1))) if i != 1 else 0.0 for i in range(3)), f32(pick((r.uniform(0, 60), r.uniform(0, 400))))
         put(data + 1456, 'i', gait), put(data + 1396, '3f', *step), put(k.lists + 149568, 'if', 0, his), put(k.lists + 149746, 'B', 0)
-        place, ball = struct.unpack('<3f', m.read(data + 1372, 12)), struct.unpack('<3f', m.read(k.ball + 136, 12))
-        put(k.lists + 149460, 'f', f32(direction(ball, place)))
+        m.call(WAY, k.ball + 136, k.lists + 149460, data + 1372)   # the game's own rough direction, not an exact one
         thinks = m.call(THINKS, unit, k.circumstances, 0)
         if not thinks.ok: sys.exit('the original stopped: ' + thinks.stop)
         done = m.call(DISPATCHES, unit, k.circumstances, k.decided, k.minds[0])

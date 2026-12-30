@@ -19,7 +19,7 @@ enum class KeeperTask : int32_t {
 
 struct LateBlock {
   Vec3 at;
-  bool first = false, third = false;         // meanings not established
+  int32_t first = false, third = false;      // meanings not established
 };
 
 // The ways to deal with the ball besides those of the look along its flight, each a question of its own. He asks only as far as he has to, and in one frame always gets the same answer.
@@ -55,15 +55,15 @@ class SaveWays {
 struct KeeperDecision {
   KeeperTask task = KeeperTask::none;
   int32_t frame = 0;                         // SaveWays::Way::frame of the way he has chosen
-  bool close = false, other_close = false;   // as SaveOrder; `close` of a clearance: SaveWays::Clearance::ahead_of_other
-  bool loose = false;                        // he scoops up a ball that an opponent has
-  bool hurried = false;                      // he goes on with the kick or slide that he has begun although another comes to the ball
-  bool beaten = false;                       // somebody else gets there first,
+  int32_t close = false, other_close = false;   // as SaveOrder; `close` of a clearance: SaveWays::Clearance::ahead_of_other
+  int32_t loose = false;                     // he scoops up a ball that an opponent has
+  int32_t hurried = false;                   // he goes on with the kick or slide that he has begun although another comes to the ball
+  int32_t beaten = false;                    // somebody else gets there first,
   int32_t beaten_from = 0;                   // in this frame
   LateBlock late;
   int32_t slows = 0;                         // match frames; meaning not established
-  bool caught_fast = false;                  // SaveWays::catches_fast
-  bool weighed = false;                      // meaning not established: he had more than one way to choose from
+  int32_t caught_fast = false;               // SaveWays::catches_fast
+  int32_t weighed = false;                   // meaning not established: he had more than one way to choose from
 };
 
 struct SaveDecisionView {

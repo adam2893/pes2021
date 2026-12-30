@@ -168,6 +168,50 @@ void shot_out_of_a_trap(const std::string& data, int press) {
   CHECK(out_of == 7 && struck > 0);
 }
 
+// A shot at a goal that has a goalkeeper: he decides on a save by himself and makes it. The same shot at an empty goal goes in. Put back in the middle of the save the scene goes on bit for bit.
+void saved_shot(Practice& empty, Practice& first, Practice& second, const MatchState& fresh, const Vec3& from, const Vec3& speed, bool holds) {
+  Controlled c;
+  c.place = {0, 0, 20};
+  constexpr Vec3 kPlace{51.0f, 0, 0};
+  const auto begins = [&](Practice& p, bool kept) {
+    p.restore(fresh);
+    c.keeper = kept ? std::optional(kPlace) : std::nullopt;
+    set_up(p, c);
+    for (int frame = 0; frame < 10; ++frame) p.frame({});   // he stands
+    const auto shot = std::make_unique<MatchState>(p.state());
+    shot->ball.now.position = shot->ball_body = from, shot->ball.now.velocity = speed, shot->ball.new_path = true;
+    rebuild_path(shot->ball, shot->ball_path.next, p.ground().stadium.ball, p.ground().stadium.world, {});
+    p.restore(*shot);
+  };
+  begins(empty, false), begins(first, true), begins(second, true);
+  auto snapshot = std::make_unique<MatchState>();
+  constexpr int kFrames = 160;
+  constexpr float kLine = kPitch.goal.line;
+  int equal = 0, saving = 0, task = 0, held = 0;
+  bool goal = false, let_in = false;
+  const auto in_goal = [](const MatchState& s) {
+    const Vec3& at = s.ball.now.position;
+    return at.x > kLine + kBallRadius && at.x < kPitch.net_back_at_ground && std::fabs(at.z) < kPitch.goal.half_width && at.y < kPitch.goal.height;
+  };
+  for (int frame = 0; frame < kFrames; ++frame) {
+    const MatchState& s = first.state();
+    empty.frame({}), first.frame({}), second.frame({});
+    const PlayerAction& does = s.actions[Practice::kKeeper];
+    if (does.kind >= 56 && does.kind <= 61 && ++saving == 5) {
+      task = does.task, *snapshot = second.state();
+      for (int i = 0; i < kAstray; ++i) second.frame({});
+      CHECK(checksum(second.state()) != checksum(*snapshot));
+      second.restore(*snapshot);
+    }
+    equal += checksum(s) == checksum(second.state());
+    held += s.control.owner == Practice::kKeeper;
+    goal |= in_goal(empty.state()), let_in |= in_goal(s);
+  }
+  std::printf("shot from %.0f m at %.0f km/h: %d frames equal, work %d, saves for %d frames, has the ball for %d, %s without him, %s\n", kLine - from.x, 3.6f * length(speed), equal, task, saving, held, goal ? "goal" : "no goal",
+              let_in ? "goal" : "no goal");
+  CHECK(equal == kFrames && saving > 5 && goal && !let_in && (held > 0) == holds);
+}
+
 // The opponent holds the press button and nothing else while the player runs off with the ball or stands with it: he comes by himself, and a duel for the
 // ball begins if the player moves; before a standing one he waits. Put back in the middle of it the scene goes on bit for bit.
 void pressing(const std::string& data, float from, bool sprints, bool dribbles) {
@@ -326,6 +370,9 @@ int main() {
   }
   std::printf("%d of 8 kicks have him in their way\n", blocks);
   CHECK(blocks > 1 && blocks < 8);
+  Practice empty(data, c.traits, c.seed);
+  saved_shot(empty, first, second, *fresh, {36, 0.3f, -2}, {22, 3, 1.5f}, true);
+  saved_shot(empty, first, second, *fresh, {34, 0.3f, 3}, {30, 1, -8.5f}, false);
   std::printf("practice: %s\n", fails ? "FAILED" : "passed");
   return fails != 0;
 }

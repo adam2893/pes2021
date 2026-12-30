@@ -16,7 +16,7 @@ struct ReactionView {
   int32_t ability_21 = 40;                   // 40 to 99; which it is is not established
   int32_t level = 0;                         // of the computer that plays his side, a hundred for each of the seven
   int32_t gait = 0;                          // published gait of his action; 1: he had stopped the ball (probable)
-  int32_t waited = 0;                        // match frames that he has waited already (probable)
+  int32_t waited = 0;                        // match frames that his work has been the same
   bool pass_flies = false;                   // the last touch is a pass through the air and no low cross,
   bool low_cross = false;                    // or it is a low cross (kinds 3 and 4 of lofted passes; meaning probable)
   bool expects_low_cross = false, expects_through_pass = false;   // his side has the marks 11 and 12 on the common board (meanings probable, by what they speed up)

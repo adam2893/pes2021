@@ -66,4 +66,13 @@ struct MatchBoard {
   }
 };
 
+struct MatchState;
+struct MoveMatch;
+struct PlayerSetting;
+struct PlayerTraits;
+// The board at the beginning of a frame. Somebody who does not play stands far away and never comes to the ball.
+// shortcut: the times of arrival are those of next_play.h, `next` is the owner of the ball if it has one, and what a player has touched is told by the last touch alone. The original works out
+// how each player turns, starts and has to reach the ball (0x140677700, slice D).
+MatchBoard board_of(const MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting);
+
 }  // namespace pes::match

@@ -12,6 +12,10 @@
 
 namespace pes::match {
 
+bool may_begin_save(const MatchState& state, int32_t player);   // his present action lets go of him for it
+// The situation as the search for a save wants it: all but the order and SaveSituation::seen.
+SaveSituation save_situation(const MatchState& state, const MoveSituation& around, const PlayerTraits& traits, const PlayerSetting& setting);
+
 class SaveFrame {
  public:
   SaveFrame(MatchState& state, const PlayerOrder& order, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting);
@@ -21,9 +25,7 @@ class SaveFrame {
   void play(std::optional<int32_t>& next);
   PlayerFrame meets_ball();                    // last of all: whether he plays the ball in this frame, and what comes of it
   bool holds_ball() const;                     // in his hands
-  // Match frames until the first opponent has the ball.
-  // shortcut: not known before the decisions work out their times of arrival (slice D); nobody comes.
-  int32_t opponent_time() const { return BallPath::kPoints; }
+  int32_t opponent_time() const;               // first_at_ball() of the others
 
  private:
   int32_t frame_of(int32_t of_30) const { return anim::match_frames(of_30, 1.0f, rate_); }
@@ -37,8 +39,6 @@ class SaveFrame {
   bool new_touch() const { return s_.match.touch_frame > save_.touched; }
 
   // The first frame.
-  float ball_flight() const;
-  void look(SaveSituation& s, const MoveNeighbour*& owner) const;
   float cut(const SaveChoice& c, bool out_of_step_1886) const;
   void start_step();
   void turn_with_step(const SaveChoice& c);

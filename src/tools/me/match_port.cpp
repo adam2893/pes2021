@@ -1873,7 +1873,7 @@ struct MindCall {
     asks.steered = flag(), asks.bound = flag(), asks.reaction = number(), asks.may_handle = flag();
     board.phase = number(), board.frame = number(), board.owner = number(), board.next = number();
     v.touch.kind = number(), v.touch.side = number(), v.touch.frame = number(), v.touch.restart = number(), v.touch.meant_for = number(), v.touch.marks = in.next<uint32_t>(), v.touch.his = flag();
-    v.shot = number(), v.restarts = number(), v.taker = number(), v.no_steps = flag(), v.comes_at_once = flag(), v.busy = flag(), v.keeps_goal = flag(), v.ability_22 = number();
+    v.stands = number(), v.restarts = number(), v.taker = number(), v.no_steps = flag(), v.comes_at_once = flag(), v.busy = flag(), v.keeps_goal = flag(), v.ability_22 = number();
     m.run.begun = flag(), m.one_height = number(), m.comes_out = flag(), path.bounces.frames[0] = number();
     board.next_place = in.next<Vec3>(), v.touch.place = in.next<Vec3>(), v.trunk_facing = in.next<float>(), v.attack_side = in.next<float>(), asks.from_ball_squared = in.next<float>();
     board.arrivals[1][0] = {14, in.next<float>()}, m.run.waits = in.next<float>(), m.comes_out_to = in.next<Vec3>(), path.velocity = in.next<Vec3>();

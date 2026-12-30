@@ -320,7 +320,7 @@ the first rule below says in which frames he moves like everybody else instead. 
 - **Not there yet,** marked `shortcut:` in `player_frame_keeper.cpp`: when an opponent will reach the ball (slice D), a planned way of more than one point, who takes a restart (slice E). Without a mark in the code, because it belongs to other parts: how his feet are planted while he moves
   (0x1407132D0 and the ways 12 and 17 of 0x1406CBB40, with ME-B2), gestures of the upper body.
 
-## What is ported of C4: which saves are possible, and which one he chooses (30 December, in work: the parts are not joined yet)
+## What is ported of C4: which saves are possible, and which one he chooses (30 December)
 
 Before a goalkeeper decides, the original tries every kind of save against every point of the ball's flight, once per frame: would he get there, with which movement, is somebody else there first, and is it better to wait.
 The movements themselves are those of C3; new are the try without doing it, and the judge that runs the tries.
@@ -349,8 +349,8 @@ The movements themselves are those of C3; new are the try without doing it, and 
 - **Confirmed, the frame decision** (`keeper_mind_check.py`): 39,000 made-up frames, 0 different, with made-up answers for the choice of a save, the plan of the saving run, coming out and a penalty. He gets ready for a shot in 1 of 50 of them: that needs a shooter
   before the goal whose foot meets the ball between a sixth and about half a second later, and the goalkeeper on the line between ball and goal.
 - **Confirmed, when he thinks** (`keeper_work_check.py`): 20,000 made-up frames, 0 different. After a shot he thinks in every frame, in quiet play in every tenth. While his reaction time runs he only waits; what he does at once anyway (blocks, sees the ball off) he may begin.
-  Not ported: he keeps his last order in frames in which he does not think (0x14092A010). That comes with the joining.
-- **Confirmed, his reaction time** (`keeper_reaction_check.py`): 24,000 made-up frames, 0 different. A shot costs a goalkeeper 12 to 28 sixtieths of a second by one of his abilities (number 22 of the list; which it is is not established), two more when it dips before him. A pass or a
+  The check first gave the port the exact angle from the ball to him, but the game's own arctangent is up to 0.06 degrees off; one frame in 1,500 fell on the other side of a limit because of it. It now asks the game for the angle.
+- **Confirmed, his reaction time** (`keeper_reaction_check.py`): 24,000 made-up frames, 0 different. A shot costs a goalkeeper 12 to 16 sixtieths of a second by one of his abilities (number 22 of the list; which it is is not established), two more when it dips before him. A pass or a
   deflection more than 8 m away costs half of that; a pass more than 20 m away nothing as a rule. An opponent's dribbling costs him time only within 5 to 7 m, and most when the ball changes its direction. Low levels of the computer add up to a fifth of a second.
 - **Confirmed, his hands** (`hands_law_check.py`): 10,000 made-up situations, 0 different. Seen from the last eight touches: deflections off feet and legs do not count, one off another part of a team-mate gives him his hands back.
 - **A kind of touch had the wrong name:** 5 is a shot, not a deflection. It is the number of the shot's kick record too. No rule changed.
@@ -365,8 +365,34 @@ The movements themselves are those of C3; new are the try without doing it, and 
   lands before it, and only landings after the ball has been one metre high count (`BallPath::drops`), not all landings.
 - **Kept from the original although it looks unintended:** the mark that a movement is awkward is never taken back within one look, so an awkward catch lets a later parry count as awkward, too.
 - **Left out, because the shipped game cannot get there:** the rule for four movements that only a debugging component turns on, and a rule behind a flag that nothing sets.
-- **Not there yet:** blocking early and late, clearing, the makeshift kick and picking the ball up. `KeeperWays` answers "no" to them and says so (`asked_missing()`). Then the saving run (0x14210AAD0), coming out (0x142115100), where he stands (`KeeperBasePosition`), and the behaviours that carry these out.
+- **Not there yet:** blocking early and late, clearing, the makeshift kick and picking the ball up. `KeeperWays` answers "no" to them and says so (`asked_missing()`). Then the saving run (0x14210AAD0; until it is ported he never waits for the moment to begin one), coming out (0x142115100), where he stands (`KeeperBasePosition`), and the behaviours that carry these out.
 - **Not there yet:** the times of arrival of all players come with slice D; until then the running match uses the simple ones. The second save out of a save (`shortcut:` in `save_trial.cpp`).
+
+## The goalkeeper decides by himself (30 December)
+
+The parts above are joined in `keeper_play.cpp`: once a frame, whether he may use his hands, how long he still has to wait, whether he thinks, what he decides, which work that gives and what it asks of his body. What he keeps from frame to frame is part of the
+match's state (`MatchState::keepers`), so a snapshot in the middle of a save goes on bit for bit. `match_board.cpp` gives him the state of play. In the practice (`pes_host --practice`, or `docs/me/save-example.txt` without a window) a goalkeeper now stands before
+the player, gets ready when he is about to shoot, waits out his reaction time and saves.
+
+**The original's ten made-up shots, decided by the port** (`contact_follow.py compare ... press=save`; where he moves between his saves stays as recorded). Begun in the frame in which the original decides:
+
+| Shot | Original | Port |
+|---|---|---|
+| low, medium high | catch | the same, for the same number of frames |
+| slow, cross | catch after a wait | the same, begun in the same frame |
+| far | scoops it out | the same |
+| hard, high | snaps under it for 22 and 25 frames | the same; after the high one both catch the ball for 12 frames |
+| wide | snaps under it for 28 frames | the same |
+| lob | runs, then catches for 20 frames | the same catch; the run begins one frame later, and what it does is still the recorded one |
+| near | late block | **nothing**: the late block is not ported |
+
+After the hard and the wide shot the original comes out and picks the loose ball up; the port, which cannot do either, waits and catches it.
+
+- **One frame early, and why:** begun two frames before the shot, the port answers one frame before the original. The original's list of who gets to the ball when is a frame older than the ball's way: it is made at the end of a frame, from the times of the frame before.
+  Seen in the running frame: with the new way the place where the ball is played next jumps in two steps. After a kick this does not show, because his reaction time is longer; it does with a ball that is put somewhere, as in these shots. It belongs to the times of arrival (slice D).
+- **Two names were wrong** and are corrected: what was called the kind of the last shot is the way he stands (4 bent low, 5 and 6 upright), and what was called his waiting is for how many frames his work has been the same. No rule changed.
+- **Placeholders:** where he stands and goes (`KeeperBasePosition`), coming out, the saving run, what he does after a catch. Until then he stands where he is and looks at the ball. The level of the computer is 500, as in the recorded match, and his abilities in the practice are given by hand.
+- **Shortcuts,** marked in the code: whom a pass is meant for, the marks of a shot (one that dips is taken for a plain one) and the kinds of restart are not in the state; the ball's way during a skill move is not published before its touch.
 
 ## What players do most, and the order of the rest of C2
 

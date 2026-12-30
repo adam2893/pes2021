@@ -1,0 +1,21 @@
+# One player who shoots at a goal with a goalkeeper in it. The goalkeeper decides by himself which save he makes and when.
+# Run: pes_host --data <the game's Data folder> --control docs/me/save-example.txt
+# The words are explained in the other examples. New here: keeper (his place; he keeps the goal at x = 52.5) and keeping (his abilities, 40 to 99).
+# Not there yet: he keeps no place, does not come out and does not run along his line to a wide shot (docs/me/slice-c.md).
+keeper 51 0 0
+keeping 85
+player 30 0 2
+facing 90
+ball 30.5 0.11 2
+with_ball
+finishing 85
+kicking_power 85
+seed 1
+frames 240          # 54 per second
+
+at 10
+stick 95 1          # towards the goal
+at 20
+hold shoot
+at 26
+release shoot

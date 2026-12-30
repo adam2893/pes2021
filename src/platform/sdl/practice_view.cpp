@@ -19,9 +19,10 @@ constexpr float kWhole = 11.0f, kNear = 32.0f;   // pixels per metre
 constexpr float kDeadZone = 0.12f;
 constexpr float kCircle = 9.15f;                 // metres, from the laws of the game; only drawn
 constexpr int kTraces = 54;                      // frames of the ball's way that stay visible
+constexpr float kKeeperX = 51.0f;                // where he stands when no file says it
 
 struct Colour { uint8_t r, g, b, a = 255; };
-constexpr Colour kGrass{38, 110, 52}, kLine{225, 235, 225}, kShirt{40, 90, 220}, kSkin{235, 200, 170}, kBoot{20, 20, 20}, kBall{255, 255, 255}, kShadow{15, 50, 22}, kText{255, 255, 255}, kWarning{255, 210, 60};
+constexpr Colour kGrass{38, 110, 52}, kLine{225, 235, 225}, kShirt{40, 90, 220}, kKeepers{215, 90, 30}, kSkin{235, 200, 170}, kBoot{20, 20, 20}, kBall{255, 255, 255}, kShadow{15, 50, 22}, kText{255, 255, 255}, kWarning{255, 210, 60};
 
 struct Key { SDL_Scancode key; SDL_GamepadButton button; Pad::Button is; const char* word; };
 constexpr std::array<Key, 7> kKeys{{{SDL_SCANCODE_K, SDL_GAMEPAD_BUTTON_SOUTH, Pad::short_pass, "short_pass"}, {SDL_SCANCODE_L, SDL_GAMEPAD_BUTTON_EAST, Pad::long_pass, "long_pass"},
@@ -111,6 +112,7 @@ class Picture {
     SDL_SetRenderScale(r, 1, 1);
   }
   void lines() const;
+  void player(const MatchState& state, int number, const Colour& shirt) const;
 };
 
 void Picture::lines() const {
@@ -122,6 +124,23 @@ void Picture::lines() const {
     box(side * line_x, -pitch.goal_area_half_width, side * pitch.goal_area_x, pitch.goal_area_half_width);
     box(side * line_x, -pitch.goal.half_width, side * pitch.net_back_at_ground, pitch.goal.half_width);
   }
+}
+
+void Picture::player(const MatchState& state, int number, const Colour& shirt) const {
+  const PlayerMovement& motion = state.motion[static_cast<size_t>(number)];
+  const Stance& stance = state.bodies[static_cast<size_t>(number)].stance;
+  const auto placed = [&](const Vec3& joint) { return motion.position + math::turned(joint, motion.facing); };
+  const Vec3 left = placed(stance.left_foot), right = placed(stance.right_foot), head = placed(stance.head), middle = placed(stance.belly), front = plus(motion.position, 0.7f, math::turned({0, 0, 1}, motion.facing));
+  disc(left.x, left.z, 0.12f * scale, kBoot), disc(right.x, right.z, 0.12f * scale, kBoot);
+  if (number == Practice::kKeeper) {   // a dive carries his body and hands away from where he stands
+    const Vec3 hands[] = {placed(stance.left_hand), placed(stance.right_hand)};
+    for (const Vec3& hand : hands) disc(hand.x, hand.z, 0.12f * scale, kText);
+    disc(middle.x, middle.z, 0.26f * scale, shirt);
+  } else {
+    disc(motion.position.x, motion.position.z, 0.26f * scale, shirt);
+  }
+  disc(head.x, head.z, 0.13f * scale, kSkin);
+  colour(kWarning), line(motion.position.x, motion.position.z, front.x, front.z);
 }
 
 void Picture::draw(const PlayerFrame& played, bool paused) {
@@ -143,12 +162,8 @@ void Picture::draw(const PlayerFrame& played, bool paused) {
     SDL_RenderPoint(r, q.x, q.y);
   }
 
-  const Stance& stance = state.bodies[Practice::kPlayer].stance;
-  const auto placed = [&](const Vec3& joint) { return motion.position + math::turned(joint, motion.facing); };
-  const Vec3 left = placed(stance.left_foot), right = placed(stance.right_foot), head = placed(stance.head), front = plus(motion.position, 0.7f, math::turned({0, 0, 1}, motion.facing));
-  disc(left.x, left.z, 0.12f * scale, kBoot), disc(right.x, right.z, 0.12f * scale, kBoot);
-  disc(motion.position.x, motion.position.z, 0.26f * scale, kShirt), disc(head.x, head.z, 0.13f * scale, kSkin);
-  colour(kWarning), line(motion.position.x, motion.position.z, front.x, front.z);
+  if (practice.plays(Practice::kKeeper)) player(state, Practice::kKeeper, kKeepers);
+  player(state, Practice::kPlayer, kShirt);
 
   const float size = std::max(kBallRadius * scale, 3.0f);
   disc(ball.x, ball.z, size, kShadow);
@@ -164,7 +179,7 @@ void Picture::draw(const PlayerFrame& played, bool paused) {
     colour(kWarning), SDL_RenderFillRect(r, &bar);
   }
   if (paused) text(kWidth / 2.0f - 50, 14, 2, kWarning, "%s", "PAUSED");
-  text(16, kHeight - 60, 1.5f, kText, "%s", "Test view: one player, no opponents, no referee.");
+  text(16, kHeight - 60, 1.5f, kText, "%s", practice.plays(Practice::kKeeper) ? "Test view: one player and a goalkeeper, who saves but keeps no place yet; no referee." : "Test view: one player, no opponents, no referee.");
   text(16, kHeight - 40, 1.5f, kText, "%s", "Move: left stick/WASD  Sprint: RB/Shift  Slow: RT/Space  Pass A/K  Through Y/I  Long B/L  Shoot X/J");
   text(16, kHeight - 20, 1.5f, kText, "%s", "Skill moves: right stick/arrows   Ball back: Start/Backspace   View: Back/Tab   Pause: P   End: Esc");
 }
@@ -183,6 +198,7 @@ class Recording {
         if (std::string(row).rfind("frames", 0) != 0) std::fputs(row, file_.get());
       std::fclose(from);
     }
+    if (start.empty()) std::fprintf(file_.get(), "keeper %g 0 0\n", static_cast<double>(kKeeperX));
     std::fputc('\n', file_.get());
   }
   void frame(int32_t number, const Pad& pad, bool reset) {
@@ -296,7 +312,8 @@ int run_seen(Practice& practice, const Controlled& start, const PracticeOptions&
 
 int run_practice(const std::string& data_dir, const PracticeOptions& options) try {
   Controlled start;
-  if (!options.start.empty()) start = parse_control(options.start);
+  if (options.start.empty()) start.keeper = Vec3{kKeeperX, 0, 0};
+  else start = parse_control(options.start);
   Practice practice(data_dir, start.traits, start.seed);
   set_up(practice, start);
   return options.frames >= 0 ? run_unseen(practice, start, options) : run_seen(practice, start, options);

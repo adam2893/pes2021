@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "anim/animation_data.h"
+#include "match/keeper_play.h"
 #include "match/arm_reach.h"
 #include "match/keeper_move.h"
 #include "match/kick_clips.h"
@@ -1321,7 +1322,7 @@ void run_contact_follow(Blocks b) {
   Packed facts(b[3]);
   const std::array<int32_t, 2> both = facts.next<std::array<int32_t, 2>>();
   const bool own_ball = facts.next<int32_t>() != 0;
-  const int32_t pressing = facts.next<int32_t>();   // 1: whoever presses gets only the button and works out the rest here; 2: with the button to sprint
+  const int32_t pressing = facts.next<int32_t>();   // 1: whoever presses gets only the button and works out the rest here; 2: with the button to sprint. 3: the goalkeepers decide here on their saves; where they go stays recorded
   const int32_t recorded = facts.next<int32_t>();   // 1 or 2: that one of the two does what he did in the recording; 0: both play
   const int32_t restart = facts.next<int32_t>(), restart_until = facts.next<int32_t>();   // what is taken, and the first frame of play
   MoveMatch match{.rate = 54.0f};
@@ -1425,6 +1426,18 @@ void run_contact_follow(Blocks b) {
       bool gives_up = false, leaves = false;
       request(1893, gives_up), request(2148, leaves), order.leaves_save = gives_up || leaves;
       if (asked == 3) order.action = 3;
+      if (pressing == 3 && match.goalkeepers[static_cast<size_t>(team_of(both[k]))] == both[k]) {
+        constexpr int32_t kLevel = 500;   // of the computer in the recorded match
+        const KeeperOrder own = keeper_order(*state, both[k], traits, match, setting, kLevel);
+        const int32_t recorded_kind = order.move.kind;
+        order.save = own.order.save, order.leaves_save = own.order.leaves_save;
+        if (!order.save && saves(asked)) order.action = 3;
+        KeeperPlay& mind = state->keepers[static_cast<size_t>(team_of(both[k]))];
+        if (!order.save) mind.move = order.move;
+        worked_out[k] = order, worked_out[k].move.kind = own.order.move.kind, worked_out[k].action = own.order.save ? static_cast<int32_t>(own.order.save->kind) : own.order.action;
+        if (order.save) order.move = own.order.move;
+        else order.move.kind = recorded_kind;
+      }
       int32_t covering = 0;  // of his team
       part(b[0], n, kMatch, 16, 8)(i < kPlayers / 2 ? 0 : 4, covering), order.covers = covering == both[k];
       move_player_frame(*state, both[k], order, traits[i], match, setting, hit ? &*hit : nullptr);

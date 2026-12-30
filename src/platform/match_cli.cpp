@@ -145,7 +145,9 @@ int play(const std::string& data_dir, const std::string& kick_path) {
 }  // namespace
 
 void set_up(Practice& practice, const Controlled& c) {
+  constexpr float kOut = 270.0f;   // from his goal into the pitch
   practice.place_player(c.place, c.facing);
+  if (c.keeper) practice.place_keeper(*c.keeper, kOut, c.keeper_traits);
   practice.place_ball(c.ball, c.with_ball);
 }
 
@@ -174,6 +176,7 @@ Controlled parse_control(const std::string& path) {
     };
   };
   Words words{{"player", [&] { vec(c.place); }}, {"facing", [&] { line >> c.facing; }}, {"ball", [&] { vec(c.ball); }}, {"seed", [&] { line >> c.seed; }},
+                          {"keeper", [&] { vec(c.keeper.emplace()); }}, {"keeping", [&] { KeeperAbilities& k = c.keeper_traits.keeping; small(k.ability_22), k.ability_34 = k.ability_35 = k.sure = k.quick = k.ability_22; }},
                           {"height", [&] { line >> c.traits.height, r.body = c.traits.height / 180.0f; }}, {"speed", [&] { small(r.speed), a.speed = r.speed; }},
                           {"acceleration", [&] { small(r.acceleration), a.acceleration = r.acceleration; }}, {"with_ball", [&] { c.with_ball = true; }},
                           {"dribbling", [&] { small(a.dribbling); }}, {"tight_possession", [&] { small(a.tight_possession); }}, {"ball_control", [&] { small(a.control); }},
@@ -194,7 +197,7 @@ int steer(const std::string& data_dir, const std::string& path) {
   const PlayerMovement& motion = state.motion[Practice::kPlayer];
   const PlayerAction& action = state.actions[Practice::kPlayer];
 
-  std::printf("# frame, the command, place (metres), speed (km/h), facing, action with its state, clip | the ball's place and speed\n");
+  std::printf("# frame, the command, place (metres), speed (km/h), facing, action with its state, clip | the ball's place and speed%s\n", c.keeper ? " | the goalkeeper's place, action, work and clip" : "");
   Pad pad;
   int not_ported = 0;
   for (int32_t frame = 0; frame < c.frames; ++frame) {
@@ -204,11 +207,17 @@ int steer(const std::string& data_dir, const std::string& path) {
     const PlayerFrame played = practice.frame(pad, &order);
     not_ported += played.missing;
     const Vec3& ball = state.ball.now.position;
-    std::printf("%4d  %4.1f km/h %3.0f  %8.3f %8.3f  %5.2f  %6.2f  %2d %2d %4d | %8.3f %6.3f %8.3f  %5.1f%s%s\n", frame, order.move.kmh,
+    std::printf("%4d  %4.1f km/h %3.0f  %8.3f %8.3f  %5.2f  %6.2f  %2d %2d %4d | %8.3f %6.3f %8.3f  %5.1f%s%s", frame, order.move.kmh,
                 order.move.speed ? direction(motion.position_before, order.move.target) : 0.0f, motion.position.x, motion.position.z,
                 kmh_from(level(motion.position, motion.position_before), Practice::kRate), motion.facing, action.kind,
                 action.kind == 4 ? static_cast<int>(action.dribble.step) : action.kind == 7 ? static_cast<int>(action.trap.step_now) : action.kind == 18 ? static_cast<int>(action.skill.step) : is_open_play_kick(action.kind) ? static_cast<int>(action.kick.step) : static_cast<int>(motion.state), motion.clip, ball.x, ball.y, ball.z,
                 3.6f * math::length(state.ball.now.velocity), played.touches ? "  touch" : "", played.missing ? "  NOT PORTED" : "");
+    if (c.keeper) {
+      const PlayerMovement& his = state.motion[Practice::kKeeper];
+      const PlayerAction& does = state.actions[Practice::kKeeper];
+      std::printf(" | %8.3f %8.3f  %2d %2d %4d%s", his.position.x, his.position.z, does.kind, does.task, his.clip, state.control.owner == Practice::kKeeper ? "  has it" : "");
+    }
+    std::printf("\n");
   }
   if (not_ported) std::printf("# in %d frames the original does something that is not ported\n", not_ported);
   std::printf("# state %016llx\n", static_cast<unsigned long long>(checksum(state)));

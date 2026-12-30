@@ -18,13 +18,6 @@ struct HandsLaw {
   bool no_steps = false;                     // as StepSituation
 };
 
-// What the referee keeps of it from frame to frame.
-struct HandsAllowed {
-  int32_t let_go = kNoPlayer;                // he has sent the ball away out of his hands, and nobody else has touched it
-  int32_t handles = false;                   // he may use his hands,
-  int32_t picks_up = false;                  // and the ball is in his penalty area
-};
-
 // Once a frame, for each goalkeeper.
 void judge_hands(HandsAllowed& allowed, const HandsLaw& s);
 

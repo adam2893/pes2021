@@ -42,7 +42,9 @@ constexpr float kSoon = 0.22f;        // KickSide::Opponent::soon
 // 0x1434A2E10: a share of the highest pace for each class of MoveOrder::speed.
 constexpr std::array<float, 5> kSpeeds = {0.0f, 0.3f, 0.3f, 0.6f, 1.0f};
 
-float side_of(int32_t player) { return team_of(player) == 0 ? 1.0f : -1.0f; }
+float attack_sign(int32_t player) { return team_of(player) == 0 ? 1.0f : -1.0f; }
+
+}  // namespace
 
 // The match frame of his clip in which his next touch comes, 0 without one.
 int32_t touch_frame(const MatchState& state, size_t player, const anim::AnimationData& animation, float rate) {
@@ -50,6 +52,8 @@ int32_t touch_frame(const MatchState& state, size_t player, const anim::Animatio
   const size_t next = static_cast<size_t>(state.actions[player].touch);
   return next < touches.size() ? anim::match_frames(touches[next].frame, 1.0f, rate) : 0;
 }
+
+namespace {
 
 int32_t kick_task(CommandKind kind) {
   switch (kind) {
@@ -81,6 +85,8 @@ bool kick_order_ends(const MatchState& state, int player, int32_t since) {
   return control.touch_kind == 11 || control.touch_kind == 12 || level(state.motion[static_cast<size_t>(player)].position, state.ball.now.position) > kStillHis;
 }
 
+}  // namespace
+
 // The state of play with what the ball does in this frame.
 MoveMatch with_ball(MoveMatch match, const MatchState& state) {
   match.ball_velocity = state.ball_path.published.velocity;
@@ -90,6 +96,8 @@ MoveMatch with_ball(MoveMatch match, const MatchState& state) {
   match.play_place = state.next_play.place;
   return match;
 }
+
+namespace {
 
 // The players as the rules of one of them see them, his nearest opponent first. Who plays no clip is not on the pitch. Left at their defaults: what the
 // decisions and duels of the others say (holds_up).
@@ -134,6 +142,8 @@ void tell_action(MoveSituation& s, const PlayerAction& action) {
   s.blends_slowly = action.since_stagger < 20 || action.since_duel < 20;
 }
 
+}  // namespace
+
 MoveSituation situation(const MatchState& state, int player, const PlayerOrder& order, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting) {
   const PlayerMovement& motion = state.motion[static_cast<size_t>(player)];
   const PlayerBody& body = state.bodies[static_cast<size_t>(player)];
@@ -149,7 +159,7 @@ MoveSituation situation(const MatchState& state, int player, const PlayerOrder& 
     for (size_t i = 0; i < s.run_frames.size(); ++i) s.run_frames[i] = frames_played(body, kRunClips[static_cast<size_t>(motion.memory.run_set)][i], performer);
   }
   s.kmh = kmh_from(level(mean_step(body, 1), {}), match.rate);
-  s.attack_side = side_of(player), s.team_has_ball = state.history.side == team_of(player);
+  s.attack_side = attack_sign(player), s.team_has_ball = state.history.side == team_of(player);
   s.to_line = direction(motion.position, {s.attack_side * match.pitch.goal.line, 0, 0});
   s.heads_for = order.move.target;
   s.recent_step = mean_step(body, 10);
@@ -158,6 +168,8 @@ MoveSituation situation(const MatchState& state, int player, const PlayerOrder& 
   look_around(s, state);
   return s;
 }
+
+namespace {
 
 // 0x1406EB440
 void count_from_here(PlayerAction& left) {
@@ -612,7 +624,7 @@ SkillAnswer ask_for_skill(MatchState& state, int player, const PlayerCommand& co
   const int32_t owner = state.control.owner;
   const bool feint = command.kind == CommandKind::kick_feint;   // 0x14094E6F0
   if (command.tricks() && (feint || !memory.waiting.kicks())) {
-    SkillAsker who{.place = motion.position, .facing = motion.facing, .goal = {side_of(player) * match.pitch.goal.line, 0, 0}, .controls = traits.skill_controls, .frame = match.frame};
+    SkillAsker who{.place = motion.position, .facing = motion.facing, .goal = {attack_sign(player) * match.pitch.goal.line, 0, 0}, .controls = traits.skill_controls, .frame = match.frame};
     if (memory.on_way) who.on_way_to = memory.way_end;
     memory.skill = skill_order({feint ? kKickFeint : command.skill, command.other_side != 0, static_cast<float>(command.degrees), command.share()}, who);
     if (feint) memory.skill.strength = static_cast<float>(command.power) / 127.0f;
@@ -696,7 +708,7 @@ std::optional<PlayerOrder> order_to_press(MatchState& state, int player, const P
   const BallPath& path = state.ball_path.published;
   const PressRun run = press({.ball = path, .pitch = match.pitch, .constants = setting.pressing, .own = body(player), .other = body(who), .owned = who == play.ball_owner, .ball_way = play.ball_way,
                               .next_play = state.next_play.place, .plays_next = state.next_play.player == player, .meets_ball = meets_ball(path, state.motion[i].position, match.rate),
-                              .just_touched = match.frame <= state.control.touch_frame, .looks_at = in_view, .side = static_cast<int32_t>(side_of(player)), .sprints = command.flags != 0, .aggression = traits.aggression, .rate = match.rate},
+                              .just_touched = match.frame <= state.control.touch_frame, .looks_at = in_view, .side = static_cast<int32_t>(attack_sign(player)), .sprints = command.flags != 0, .aggression = traits.aggression, .rate = match.rate},
                              state.commands[i].press);
   PlayerOrder order{.action = run.action};
   order.move = {.kind = kPress, .target = kept_out_of_goals(state.motion[i].position, run.target, match.pitch), .look_at = in_view, .look_elsewhere = run.action == 3, .style = run.style,
@@ -714,7 +726,7 @@ PlayerFrame command_player_frame(MatchState& state, int player, const PlayerComm
   Commanded around{.place = motion.position, .in_view = looks.steps_kind == Gaze::place ? looks.steps_at : ball, .with_ball = state.control.owner == player, .pitch = &match.pitch};
   // A ball that a team mate has, or that is high in the air, counts as further away.
   const bool mates = on_pitch(state.control.owner) && !around.with_ball && team_of(state.control.owner) == team_of(player), high = !on_pitch(state.control.owner) && ball.y > 3.0f;
-  around.style = style_at(level_squared(motion.position, ball) + (mates ? 25.0f : high ? 64.0f : 0.0f), motion.memory.now.style, side_of(player) * motion.position.x < 3.0f - match.pitch.penalty_area_x);
+  around.style = style_at(level_squared(motion.position, ball) + (mates ? 25.0f : high ? 64.0f : 0.0f), motion.memory.now.style, attack_sign(player) * motion.position.x < 3.0f - match.pitch.penalty_area_x);
   std::optional<PlayerOrder> presses;
   if (command.kind == CommandKind::press) presses = order_to_press(state, player, command, around.in_view, traits, match, setting);
   else state.commands[i].press = {};
@@ -726,7 +738,7 @@ PlayerFrame command_player_frame(MatchState& state, int player, const PlayerComm
   if (waiting.kicks() && kick_order_ends(state, player, state.commands[i].waits_since)) waiting = {}, state.commands[i].wants_ball = false;
   if (command.kicks() && replaces(waiting, command)) waiting = command, state.commands[i].waits_since = match.frame;
   if (waiting.kicks()) {
-    const float side = side_of(player);
+    const float side = attack_sign(player);
     std::vector<KickSide::Opponent> opponents;
     for (size_t p = 0; p < state.motion.size(); ++p) {
       if (team_of(static_cast<int32_t>(p)) == team_of(player) || state.bodies[p].now.clip < 0) continue;
@@ -814,7 +826,7 @@ PlayerFrame steer_player_frame(MatchState& state, int player, const Pad& pad, co
   const BallControl& control = state.control;
   const bool owner = control.owner == player, loose = !on_pitch(control.owner), ours = on_pitch(control.touch_player) && team_of(control.touch_player) == team_of(player);
   const Vec3& ball = state.ball.now.position;
-  KickMoment moment{.owner = owner, .forward = side_of(player) * motion.position.x, .crosses = crosses_from(owner ? motion.position : ball, side_of(player), match.pitch), .facing = motion.facing};
+  KickMoment moment{.owner = owner, .forward = attack_sign(player) * motion.position.x, .crosses = crosses_from(owner ? motion.position : ball, attack_sign(player), match.pitch), .facing = motion.facing};
   moment.may_kick = owner || ((loose || team_of(control.owner) == team_of(player)) && (memory.kick.kick != CommandKind::none || std::fabs(ball.x - motion.position.x) < kNearBall));
   moment.action = state.actions[i].kind, moment.clip_frames = frames_played(state.bodies[i], state.motion[i].clip, traits.performer(setting.animation, match.rate));
   moment.touch_frame = touch_frame(state, i, setting.animation, match.rate);

@@ -121,6 +121,8 @@ Slice A (ball contacts and kicks) is accepted within its scope (`docs/me/slice-a
 | ME-B11 | Slide with the ball (action 5); the trap for a long pass onto his run (kind 1); the gestures in play (actions 80 to 83, `InplayDemo`: hurt, calling for the ball, after a shot), which are presentation. Duels came with C1; the data-driven table (action 93), the rules for an opponent near him and for a ball that comes high on 2026-12-30 | open, smaller | C2 |
 | ME-B12 | One situation of 5,000 in the search of a kick draws one random number more or less (seed 60, case 3519); one frame of random kicks with seed 1 (kick 7, frame 39: the original begins the next kick in the same frame) | open | when the search is touched again |
 | ME-B13 | The first of two touches in a trap notes as its aim the ball's present place plus the way to the next touch; the original starts from the place planned for the touch. The ball's new speed is the same, only the note differs, and nobody reads it yet | open | D, where others read the aim of a kick |
+| ME-C1 | **Placeholder:** the goalkeeper in the practice decides on his saves by himself but keeps no place: he stands where he is and looks at the ball (`keeper_play.cpp`). Coming out, the saving run, the late and early block, clearing, picking up and what he does after a catch are not ported and named in the code | placeholder | C4 |
+| ME-C2 | The original's times of arrival are one frame older than the ball's way; the port's are not. Shows with a ball that is put somewhere, not after a kick | open | D, with the times of arrival |
 
 ## 9. Save format: rules for new World fields
 

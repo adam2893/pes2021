@@ -52,10 +52,12 @@ struct MoveOrder {
   Vec3 look_at;
   bool look_elsewhere = false;  // keep the look point in view instead of turning into the run
   bool steers_back = false;     // with it: steers also towards a target behind him
-  int32_t style = 0;            // 0 to 7, of standing and stepping; 3 and 6 are a goalkeeper's (probable)
+  std::array<uint8_t, 2> unused{};    // no padding: the match state keeps a goalkeeper's
+  int32_t style = 0;            // 0 to 7, of standing and stepping; 3 to 7 are a goalkeeper's, 8 comes with a save
   int32_t speed = 0;            // 0 stand, 1 walk, 2 jog, 3 run, 4 sprint
   float kmh = 0;
   bool exact = false;           // see Gait
+  std::array<uint8_t, 3> unused_2{};
   int32_t gesture = 0;          // 34 to 41 and 47 to 50: a gesture outside of play
   bool early_turn = false;      // sharp turns also at small angles
   uint8_t sharp = 0;            // 1: turn sharply when at speed; 3: never at 45 degrees
@@ -65,6 +67,7 @@ struct MoveOrder {
   int32_t route_points = 0;     // of the way he is sent on
   Vec3 route_end;
 };
+static_assert(sizeof(MoveOrder) == 5 * sizeof(int32_t) + sizeof(float) + 3 * sizeof(Vec3) + 4 * sizeof(int32_t));
 
 // The clip that is to start in this frame. A run is a mixed set of clips; `clip` then stands for it.
 struct ClipStart {

@@ -16,6 +16,10 @@ int32_t frames_to_pass(const BallPath& path, const Vec3& place);
 // Where a player could get to a ball that is nobody's. shortcut: the first place on its path that he reaches at a sprint from the first step on; the original also counts how he
 // turns, starts and has to reach it (0x140677700, slice D).
 Vec3 meets_ball(const BallPath& path, const Vec3& place, float rate);
+int32_t frames_to_ball(const BallPath& path, const Vec3& place, float rate);   // and when; never: the last frame of the path
+
+// Match frames until the first player of a side has the ball: frames_to_ball() of the quickest.
+int32_t first_at_ball(const MatchState& state, int32_t side, float rate);
 
 // Once a frame, after the ownership is settled.
 void expect_next_play(MatchState& state, const MoveMatch& match, const PlayerSetting& setting);

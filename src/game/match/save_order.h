@@ -2,6 +2,7 @@
 // Source: PES2021.exe 1.01.00, the part of the action request that 0x14076ECB0 reads.
 #pragma once
 
+#include <array>
 #include <cstdint>
 
 #include "match/pitch_math.h"
@@ -24,6 +25,7 @@ struct SaveOrder {
   bool may_hold = false;                     // a ball that his hands meet stays in them
   bool plain = false;                        // meaning not established. Only the simplest movements at the body
   bool at_pace = false;                      // only a movement that meets the ball at nearly the pace it was recorded with; other_close asks for that, too
+  std::array<uint8_t, 3> unused{};           // no padding: a copy lies in the match state
   int32_t now = 0;                           // 0 in all that was seen
 };
 

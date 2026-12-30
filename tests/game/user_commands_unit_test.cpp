@@ -588,6 +588,73 @@ int main() {
     CHECK(refuse_renewal(l, 0).result == CommandResult::Done && l.deals.entry_state.at(3) == kEntryNoRenewal && l.players[3].f14a == 0);
     CHECK(l.deals.lists[2][0].negotiations.empty());
   }
+  {  // A player released: free today for a severance, his contract gone; the eleventh is the last who may not go.
+    World w = make_world(make_date(2023, 1, 20));
+    w.finance.wage_commit = 77;
+    w.players[3].f14a = 6;
+    w.players[3].days_out = 9;
+    Contract held;
+    held.kind = kContractPlayer; held.subject = 3; held.buyer = kUser; held.wage = kWage; held.end = kEnd;
+    w.deals.entries_known = true;
+    w.deals.entries.push_back(reference(*find_contract(w.deals.station, register_contract(w.deals.station, held, 4))));
+    UserCommand release;
+    release.id = kCmdRelease;
+    release.player = 3;
+    const auto code = [&](const World& at) { return check_command(at, t, release).precheck.code; };
+    World small = w, lent = w, foreign = w;
+    small.teams[0].roster.resize(11);
+    lent.players[3].f14a |= 1;
+    CHECK(code(w) == 1 && code(small) == 2 && code(lent) == 7);
+    release.player = kTarget;
+    CHECK(run_user_command(foreign, t, release).result == CommandResult::Invalid && snap(foreign) == snap(w));
+    release.player = 3;
+    CHECK(severance(w, 3) == 2 * (1000 / 10));   // a year and a half to go: two years, a tenth of the wage each
+    const CommandReport r = run_user_command(w, t, release);
+    CHECK(r.result == CommandResult::Done && r.executed);
+    const Player& p = w.players[3];
+    CHECK(w.teams[0].roster.size() == 19 && p.team0 == 0xFFFFFFFFu && p.loan_owner == kUser && (p.w13c & 0xF) == 2 && p.contract_year == 0 && p.f14a == 0 && p.days_out == 9);
+    CHECK(w.deals.entries.empty() && w.deals.station.contracts.empty() && !w.squad_meter.find(3));
+    const auto& f = w.finance;
+    CHECK(f.transfer == 1000000 - 200 && f.last_severance == -200 && f.severance_total == -200 && f.wage_commit == 1000 && f.severances.size() == 1 &&
+          f.severances[0].amount == -200 && f.severance_rest == 0 && f.ledger.empty());
+    const BudgetChange told = take_budget_change(w), again = take_budget_change(w);
+    CHECK(told.transfer == -200 && told.salary == 1000 && !again.transfer && !again.salary && f.severance_total == -200);
+    for (uint32_t i = 4; i < 14; ++i) book_severance(w, i);   // the eleventh has no row of his own
+    CHECK(f.severances.size() == 10 && f.severance_rest == -200 && f.severance_total == 11 * -200);
+  }
+  {  // New terms taken back: the last round goes everywhere, its contract is released, and the club's answer stands again.
+    World w = make_world(make_date(2023, 1, 20));
+    const UserCommand talks = add_talks(w, false);
+    const size_t held = w.deals.station.contracts.size();
+    TrackerSlot& slot = w.deals.lists[0][0];
+    for (Negotiation& n : slot.negotiations) {   // a new fee; the player's terms are sent again unchanged, on the same contract
+      const Contract* before = find_contract(w.deals.station, n.rounds.back().contract);
+      uint16_t id = before->id;
+      if (before->kind == kContractTeam) {
+        Contract next = *before;
+        next.id = kNoContract;
+        id = register_contract(w.deals.station, next, 1);
+      }
+      n.rounds.push_back({id, 1, w.date, make_date(2023, 1, 25)});
+      w.deals.agent_lists[find_contract(w.deals.station, id)->kind].push_back(n);
+      agent_post(w.deals, n, {}, kUser);
+    }
+    w.deals.agent_posted.back().negotiation.rounds.pop_back();   // the agent's copy without the new round keeps its two
+    const auto sent = snap(w);
+    CHECK(withdraw_new_terms(w, 0, 1).result == CommandResult::Invalid && withdraw_new_terms(w, 3, 0).result == CommandResult::Invalid && snap(w) == sent);
+    CHECK(withdraw_new_terms(w, 0, 0).result == CommandResult::Done);
+    CHECK(w.deals.station.contracts.size() == held && find_contract(w.deals.station, talks.contract_a) && find_contract(w.deals.station, talks.contract_b));
+    CHECK(w.deals.lists[0][0].negotiations.size() == 2 && w.deals.agent_posted.size() == 2);
+    for (const Negotiation& n : w.deals.lists[0][0].negotiations) CHECK(n.rounds.size() == 2 && n.rounds.back().kind == 2);
+    for (const auto& posted : w.deals.agent_posted) CHECK(posted.negotiation.rounds.size() == 2);
+    for (const auto& list : w.deals.agent_lists) CHECK(list.empty());
+    const auto answered = snap(w);
+    CHECK(withdraw_new_terms(w, 0, 0).result == CommandResult::Done && snap(w) == answered);   // the last word is not his: nothing goes
+    World f = make_world(make_date(2023, 1, 20));   // his first offer alone: the talks close today
+    add_talks(f, true);
+    f.deals.lists[0][0].negotiations[0].rounds.pop_back();
+    CHECK(withdraw_new_terms(f, 0, 0).result == CommandResult::Done && f.deals.lists[0].empty() && f.deals.station.contracts.empty());
+  }
   {  // End negotiations (UI action 0x140CC34B0 -> UserClubTracker_CloseSlot(list, index, 0)): the slot empties, the last round's live
      // contract goes to status 2 and every live contract of the negotiation is released tomorrow (deferred), not today.
     World w = make_world(make_date(2023, 1, 31));

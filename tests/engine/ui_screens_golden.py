@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""25 menu screens built from the game's files against captures of the original (28 to 30 December 2026).
+"""29 menu screens built from the game's files against captures of the original (28 to 30 December 2026).
 
 usage: ui_screens_golden.py <ui_screen>; needs PES_DATA and PES_PRIVATE (the captures), skipped (77) without them.
 Every visible quadrilateral of the capture has one of ours within 0.1 pixel and none is left over; the texture
@@ -44,6 +44,9 @@ for screen, capture, frame, quads, dyed, other in (
         ('negotiations', club / 'c362285', 1, 431, [], []),
         ('negotiation_sale', club / 'c350020', 35, 793, [], []), ('negotiation_bid', club / 'c362862', 20, 754, [], []),
         ('negotiation_menu', club / 'c352258', 58, 964, [], []),
+        ('negotiation_policy', club / 'c1273292', 29, 1076, [], []), ('negotiation_refused', club / 'c1277119', 41, 1074, [], []),
+        ('negotiation_role', club / 'c1291731', 30, 859, [], []),
+        ('staff_report', club / 'c1386320', 60, 194, [], []), ('exchange_list', club / 'c1423330', 30, 364, [], []),
         ('offer_transfer', club / 'c370206', 25, 870, [], []), ('offer_renewal', club / 'c352959', 35, 551, [], logo)):
     with tempfile.TemporaryDirectory() as tmp:
         ours = os.path.join(tmp, 'ours.jsonl')

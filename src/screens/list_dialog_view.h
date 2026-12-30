@@ -28,7 +28,7 @@ class ListDialogView {
   bool move(ui::Step step, uint32_t now);   // whether the focus went to another row
   size_t focus() const { return focus_; }   // a row's number, headings counted
   std::vector<ui::ButtonHint> hints() const { return ui::dialog_hints(lib_); }
-  ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const;
+  ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr, bool covered = false) const;   // covered: the veil is another's, over this one
 
  private:
   void show_focus(uint32_t now);

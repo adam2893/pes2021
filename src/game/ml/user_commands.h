@@ -47,12 +47,15 @@ namespace pes::scout { class DayCalendar; }
 
 namespace pes::ml {
 
+constexpr int kCmdRelease = 1;         // the menu's "Release" (0x140CC5FB0, 0x140EF8CD0): `player` of the manager's club leaves today for a severance
 constexpr int kCmdAcceptOffer = 2;     // dispatcher case 2: list 1, the user's acceptance of a CPU offer (A7 path I, stage I1)
 constexpr int kCmdAcceptPurchase = 3;  // dispatcher case 3: list 0, two contract ids and the slot
 constexpr int kCmdAcceptRenewal = 4;     // dispatcher case 4: AnswerNegotiation(contract_a, list 2) + PostDeal_B(2): the user accepts a renewal
 constexpr int kCmdSignYouth = 5;         // the youth player's menu, "Sign" (0x140CC5A10): UserClub_SignAtOnce for `player`, due tomorrow, on a window's last day at once
 constexpr int kCmdRenewalOffer = 0x14;   // dispatcher case 0x14: the renewal creator (a3 = 0) and the commit, for `player`
 constexpr int kCmdExerciseBuyOut = 0x12;  // dispatcher case 0x12: UserClub_ExerciseBuyOutOption(contract_a)
+// Whether the command settles something at once, so that the budgets' changes are told after it (take_budget_change); an offer does not.
+constexpr bool settles(int command) { return command <= kCmdSignYouth || command == kCmdExerciseBuyOut; }
 constexpr uint32_t kMsgDealList1 = 0x10C0009;  // SdComponent_PostDeal_A -> station -> TransferManager (mode 1, ExecuteDeal_B)
 constexpr uint32_t kMsgUserBuyout = 0x10C0017;  // TransferManager_PostMessage17: a kind-3 move of the user club
 
@@ -126,6 +129,11 @@ void run_due_user_deals(World& w, const MlTables& t, uint32_t today, DealsReport
 // modelled), so each closed negotiation's contracts are released tomorrow (close_slot / on_slot_closed's deferral, today_flag 0).
 // Invalid (nothing changes) when the list or index is out of range, as CloseSlot returns 0 then; an empty slot is closed with no effect.
 CommandReport end_negotiations(World& w, size_t list, size_t index, DealsReport* r = nullptr);
+
+// "Don't renegotiate" (the menu's rows 27 and 28 through 0x140CC4510; UserClubTracker 0x140F08F10): the manager takes his waiting new terms
+// back and the club's or player's last word stands again (withdraw_last_round for each negotiation of the slot whose last round is his own).
+// Talks with nothing but his first offers are closed today. Invalid as by end_negotiations. Static.
+CommandReport withdraw_new_terms(World& w, size_t list, size_t index, DealsReport* r = nullptr);
 
 // "Refuse the contract renewal" (0x140CC19D0, its dialog 0x15) on slot `index` of list 2: the player's entry state becomes kEntryNoRenewal (no offer of
 // the daily events, no better terms asked), he leaves both lists, and the talks end as by end_negotiations. Static.

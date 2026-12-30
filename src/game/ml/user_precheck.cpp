@@ -183,6 +183,13 @@ PrecheckResult offer_precheck(const World& w, const MlTables& t, int command, ui
     }
     case kCmdAcceptRenewal:
       return result(code);  // the deadline day alone
+    case kCmdRelease: {
+      if (!own) return unsupported("release: no user club");
+      if (tracker_holds_player(w, player, 0) || tracker_holds_player(w, player, 1)) code = 9;
+      if (own->roster.size() - 1 < 11 || squad_count_with_loans(w, *own, true, false) - 1 < 11) code = 2;
+      if (on_loan(p)) code = 7;
+      return result(code);
+    }
     case kCmdSignYouth: {
       if (!own) return unsupported("sign: no user club");
       if (w.deals.lists[0].size() == kMostPurchases) return result(18);   // the menu's own test, before all others (0x140CC5A10)
@@ -254,6 +261,7 @@ std::optional<std::string> not_offered(const World& w, int command, uint32_t pla
         return "end the talks about borrowing him first; he can be bought from the next day on";
       if (command == kCmdAcceptPurchase && tc && !std::all_of(tc->members.begin(), tc->members.end(), ours)) return "a player you give in exchange is not yours any more";
       return std::nullopt;
+    case kCmdRelease: return ours(player) ? std::nullopt : std::optional<std::string>("he is not your player");
     case kCmdSignYouth:
       if (!in_youth_pool(p)) return "he is not in your youth team";
       if (negotiation_agreed(w, 0, player)) return "he joins the first team already";

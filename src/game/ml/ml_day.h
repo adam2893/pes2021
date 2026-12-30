@@ -422,6 +422,12 @@ struct World {
     // modelled. An entry with player id 0 is free. Held in slot order; slots past the vector's end are free.
     struct LedgerEntry { uint64_t ref = 0xFFFF; int32_t amount = 0; int32_t kind = 0; };
     std::vector<LedgerEntry> ledger;
+    // What released players cost the club (book_severance; static, probable; read only by the pages about the budgets). Amounts below zero.
+    int32_t last_severance = 0;       // +0x16ECC00: the last one, until the month is settled
+    int32_t severance_total = 0;      // +0x16EF07C: since the season began
+    std::vector<Pending> severances;  // +0x16EF080, ten players: who and how much, since the season began
+    int32_t severance_rest = 0;       // +0x16EF288: those after the tenth, together
+    void clear_severances() { severance_total = severance_rest = 0; severances.clear(); }
   } finance;
   // The user player table (EditData +0x1676324 + 0x493EC, 82 entries of 0x170 bytes, slot order): the user club's training entries.
   // MLUser_TrainingTable_Allocate / _FillEntry (0x141530880, 0x144AE00F0) add players; UserPlayerTable_Find (0x140AC6840) looks them up
@@ -904,6 +910,14 @@ void add_wage_commitment(World& w, int32_t delta);
 // buyer. Kind: 8 when `exchange`, else 2 for a loan (kind argument 2), else 5 when the user club is the seller, else `kind`. The first free
 // entry of 100 takes it; false and no change when there is none or the user club is neither side.
 bool ledger_append(World& w, uint64_t ref, uint32_t seller, uint32_t buyer, int32_t fee, int32_t kind, bool exchange);
+// What it costs to release him today (0x14156F9D0): a tenth of his yearly wage for every year begun until his contract ends.
+int32_t severance(const World& w, uint32_t player);
+// 0x140EFDA70: pays it from the transfer budget and notes it. The wage commitment is set to his wage, not lowered by it, as in the original.
+void book_severance(World& w, uint32_t player);
+// What the last deal changed in the two budgets, as the staff's letter tells it; telling it clears the notes (0x140B92910). Every menu and the typed program
+// take it after a deal, so that both leave the same career.
+struct BudgetChange { int32_t transfer = 0, salary = 0; };
+BudgetChange take_budget_change(World& w);
 
 // Plays today's CPU matches, runs the systems above and moves the world to the next date that has matches
 // (one day when there is none). Mutates the world; report may be null.
@@ -1019,6 +1033,9 @@ void player_leaves(World& w, uint32_t player, size_t team, const pes::team::Rati
 // the reset of a UI-selected player ref (+0x84 of FUN_140E98C40). The manager's-club branch (MLTransfer_PostUserMove) drops the
 // player's squad-meter entry. `issue` is kept for unported branches.
 void contract_expires(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating, std::string* issue = nullptr);
+// TransferManager_OnMessage11 (0x140F133D0; static, probable): the manager's club `team` releases a player who is not on loan. He is free as after the end
+// of his contract; his last club is noted and he is on no list (MLTransfer_Player_RemoveFromTeam 0x140F142B0). An injury stays.
+void player_released(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating);
 // One move record of TransferManager_ExecuteDeal_Mode0 (0x140F15770): `from` / `to` are team handles (0xFFFFFFFF: none).
 struct Move {
   uint32_t player = 0;                  // player index

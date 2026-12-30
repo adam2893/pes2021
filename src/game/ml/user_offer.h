@@ -144,6 +144,10 @@ struct OfferDraft {
 std::optional<OfferDraft> offer_draft(const World& w, const MlTables& t, const scout::DayCalendar& cal, const OfferCommand& cmd, std::vector<std::string>& issues, const char*& why);
 // The next round's (0x140F006C0): the last round's contracts of the slot, a loan's option from the latest round that has one, else a new one.
 std::optional<OfferDraft> reoffer_draft(const World& w, const MlTables& t, const scout::DayCalendar& cal, size_t list, size_t slot, std::vector<std::string>& issues, const char*& why);
+// Why the offer screen's list (0x140C7AFD0, kind 11) turns down a player of the club as the one given in exchange. `why` is null when it takes him; `texts`:
+// the original's message, one text for each line; none where the port refuses and the original has no words.
+struct ExchangeRefusal { const char* why = nullptr; std::vector<uint32_t> texts; };
+ExchangeRefusal exchange_refusal(const World& w, uint32_t player);
 OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, DealsReport* r = nullptr,
                              pes::competition::Xorshift128* rng = nullptr);
 

@@ -135,11 +135,16 @@ class Player {
       }
       if (p && !p->picture.empty()) {
         // An icon has its own size and stands in the middle of its part, on whole pixels; another picture fills the part.
-        if (const auto icon = type.rfind("uirIcon", 0) == 0 || type == "uirCheckbox" ? lib_.plate(*l.package, p->picture) : std::nullopt) {
+        const auto icon = [&](const std::string& name) {
+          const auto found = lib_.plate(*l.package, name);
+          if (!found) return false;
           const Size room = content(l, s.char_id, of(s));
-          quad(*icon, at * Mat{1, 0, 0, 1, std::floor((room.w - icon->width) / 2 + 1e-3), std::floor((room.h - icon->height) / 2 + 1e-3)}, icon->width, icon->height, t, path);
-        }
-        else picture(*l.package, p->picture, m, t, path);
+          quad(*found, at * Mat{1, 0, 0, 1, std::floor((room.w - found->width) / 2 + 1e-3), std::floor((room.h - found->height) / 2 + 1e-3)}, found->width, found->height, t, path);
+          return true;
+        };
+        const bool box = type == "uirCheckbox";
+        if (box && p->picture == "cmnCheckbox-1") icon("cmnCheckbox-0");   // the tick is a picture of its own, over the empty box
+        if (!(box || type.rfind("uirIcon", 0) == 0) || !icon(p->picture)) picture(*l.package, p->picture, m, t, path);
         return;
       }
       if (type == "uirSlider") {

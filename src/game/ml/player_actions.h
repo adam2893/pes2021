@@ -31,7 +31,7 @@ std::optional<PlayerActions> player_actions(const World& w, const MlTables& t, N
 // The slot of the talks about a player in the tracker's list (0 purchases, 1 sales, 2 renewals).
 std::optional<size_t> talks_slot(const World& w, size_t list, uint32_t player);
 
-// The command behind accept, accept_renewal, exercise_option and sign_youth, and the offer that renew and start_talks begin with, without its terms.
+// The command behind accept, accept_renewal, exercise_option, sign_youth and release, and the offer that renew and start_talks begin with, without its terms.
 // Nothing for the others and when there is nothing to accept.
 std::optional<UserCommand> action_command(const World& w, PlayerAction action, NegotiationList list, uint32_t player);
 

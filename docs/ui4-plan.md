@@ -24,14 +24,14 @@ On 30 December the original was walked through in the lab copy, career Anderlech
 | 0 | Calendar between two stops | **built 30 December** | | | UI-P23 |
 | 1 | Negotiations, six tiles (`negotiationMenu`) | **built 30 December** | date, both budgets, the lists | when a tile is closed | marks of something new |
 | 2 | My Team, Other Teams, Youth Team (`negotiation`, 6 or 5 pages) | **built 30 December** (partly: UI-P24) | players, offers and terms, market value, contract, clubs in contact, transfer policy, season figures, abilities, positions, skills, role, personality | status line, the sports director's comment | marks of something new; development sheet (UI-P17) |
-| 3 | The player's menu on it (dialog) | **built 30 December** (not yet: don't renegotiate, receive the fee, transfer policy, release, role effect) | renew, sign, accept, renegotiate, end, transfer policy | which entry when | **release a player** (S2-B-3), listed players, "Team Role Effect" (UI-P18) |
+| 3 | The player's menu on it (dialog) | **built 30 December**, with the staff's letter after a deal | renew, sign, accept, renegotiate, end, transfer policy | which entry when | listed players (their page: row 8) |
 | 4 | Offer conditions (`negotiationChange`): transfer, loan, renewal, new offer | **built 30 December** (partly: UI-P24; no capture of a loan or of a later round) | every term and its command; questions before it (`user_precheck`) | **steps and ends of the bars** (UI-T1), comment, "players available to negotiate" | |
-| 5 | Choice of an exchange player | player list | players | who is offered | |
+| 5 | Choice of an exchange player (`playerListBase`) | **built 30 December** | players | who is offered | |
 | 6 | Scouting instructions (`scoutSettingList`) | new | orders and players found | | marks of something new |
 | 7 | A scout's order with the map (`scoutSetting`) | new | all six settings | which positions and areas | |
 | 8 | Players to Watch, Listed Players, search results | player list | players, menu of offers | | listed players |
 | 9 | Advanced Search: 16 conditions, ten pages of choice | new | players and their values, the scouts' search | the 16 conditions, "Special Search", presets | |
-| 10 | Report of the hours of the deadline day (`staffReport`) | new | hours (PH-8) | its texts | |
+| 10 | Report of the hours of the deadline day (`staffReport`) | layout known (the staff's letter uses it) | hours (PH-8) | its texts | |
 | 11 | Training, Youth Team Training | player list | style of each player | | |
 | 12 | Choice of a training (`trainingSelect`), focused training | new | styles, points of an area, abilities, progress | arrows and bars | |
 | 13 | Skill Training (`trainingSkillSettingsTeam`) and its members | new | skills, players able to learn | days, requirements as text, which skills are left out (S2-B-3) | |
@@ -48,7 +48,7 @@ On 30 December the original was walked through in the lab copy, career Anderlech
 | 24 | Edit Player Number | new | numbers | which numbers are free | the command (S2-B-3) |
 | 25 | Club Performance, menu | list | competitions entered, a player's figures | | statistics by month (need the match's statistics: UI-6 and the match engine) |
 
-**Together:** 25 screens of the first level, about 40 with their sub-pages, 15 kinds that do not exist yet. Of what they show, the career has the larger part. **Missing in the career are seven things:** releasing a player, changing a shirt number, the budget settings as a command, listed players, favourite players, titles and squads of past seasons, and what the manager has already seen. The last four need a place in the save: one change of the format (version 42), together with "explained once" (UI-P20).
+**Together:** 25 screens of the first level, about 40 with their sub-pages, 15 kinds that do not exist yet. Of what they show, the career has the larger part. **Missing in the career are six things** (releasing a player was the seventh, built 30 December): changing a shirt number, the budget settings as a command, listed players, favourite players, titles and squads of past seasons, and what the manager has already seen. The last four need a place in the save: one change of the format (version 42), together with "explained once" (UI-P20).
 
 The greatest part of the reading is in rows 2, 4 and 9: the director's comments, the bars, the search.
 

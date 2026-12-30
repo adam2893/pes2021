@@ -14,6 +14,7 @@
 #include "negotiation_screens.h"
 #include "player_screens.h"
 #include "screens/offer_view.h"
+#include "squad_page.h"
 
 namespace pes::platform {
 namespace {
@@ -26,7 +27,7 @@ using Mode = OfferSheet::Mode;
 using Line = screens::OfferLine;
 
 // Texts of the game.
-constexpr uint32_t kNo = 0x6C0007, kYes = 0x6C0006, kOk = 0x6C0019, kReturn = 0x6C0029, kUndo = 2621630, kHoursLeft = 0x104003C;
+constexpr uint32_t kNo = 0x6C0007, kYes = 0x6C0006, kOk = 0x6C0019, kConfirm = 0x6C0023, kReturn = 0x6C0029, kUndo = 2621630, kHoursLeft = 0x104003C;
 constexpr uint32_t kTeam = 7077976, kPlayer = 1901357, kWithClub = 1901349, kWithPlayer = 1901359, kNoClub = 1901155;
 constexpr uint32_t kFee = 1900798, kSalary = 3342504, kResale = 1901312, kTraded = 1901159, kOneYear = 1901266, kHalfYear = 1901267, kOption = 1901158, kOptionFee = 1901308,
                    kOptionSalary = 1901309, kYears = 1900719, kNumberOfYears = 1900846, kRelease = 1901294, kAppearance = 1901152, kGoal = 1901153, kWin = 1901197, kCleanSheet = 1901310;
@@ -53,7 +54,7 @@ class OfferPage : public Page {
     if (in.x && item && changed(*item)) { ml::undo_row(sheet_, *item); show(now); return; }
     if (!in.confirm) return;
     if (!item) { if (can_send()) ask(now); return; }
-    if (*item == OfferItem::exchange) { pages_.missing(name_of(*item)); return; }   // the choice of a player for it: docs/ui4-plan.md, row 5
+    if (*item == OfferItem::exchange) { open_exchange_list(pages_, s_, contents_, [this](uint32_t player, uint32_t then) { ml::set_exchange(sheet_, player); show(then); }, now); return; }
     const OfferRow& row = *sheet_.row(*item);
     if (row.kind == OfferRow::Kind::box && ml::set_row(sheet_, *item, !row.at)) show(now);
   }
@@ -63,8 +64,11 @@ class OfferPage : public Page {
     return out;
   }
   std::vector<ui::ButtonHint> hints() const override {
-    std::vector<ui::ButtonHint> out{{ui::kReturnButton, pages_.text(kReturn)}};
-    if (const auto item = focused(); item && changed(*item)) out.push_back({ui::kXButton, pages_.text(kUndo)});
+    std::vector<ui::ButtonHint> out;
+    const auto item = focused();
+    if (item ? sheet_.row(*item)->kind == OfferRow::Kind::box : can_send()) out.push_back({ui::kConfirmButton, pages_.text(kConfirm)});
+    out.push_back({ui::kReturnButton, pages_.text(kReturn)});
+    if (item && changed(*item)) out.push_back({ui::kXButton, pages_.text(kUndo)});
     return out;
   }
 

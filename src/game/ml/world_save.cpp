@@ -29,11 +29,11 @@ static_assert(sizeof(PassDeal) == 44, "PassDeal changed: save the new field and 
 static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 12672, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 12712, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Coach) == 532, "Coach changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachMove) == 16, "CoachMove changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachOfYear) == 40, "CoachOfYear changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World::Finance) == 224, "Finance changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World::Finance) == 264, "Finance changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance::Entry) == 24, "Finance::Entry changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(OwnerObjective) == 48, "OwnerObjective changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::RegWords) == 44, "RegWords changed: save the new field and raise kWorldSaveVersion");
@@ -231,6 +231,10 @@ template <class A> void f(A& a, World::Finance& x) {
   fields(a, x.loaded, x.transfer, x.wage, x.transfer_snapshot, x.headroom, x.fans, x.has_rank, x.rank_byte, x.level, x.items, x.dest, x.expense,
          x.expense_dest, x.entries, x.attendance, x.season_a, x.season_b, x.rank_pos, x.season_date, x.step_add, x.month_settled, x.month_income,
          x.month_wages, x.pending, x.last_fee, x.wage_commit, x.ledger);
+  since<42>(a, x.last_severance);
+  since<42>(a, x.severance_total);
+  since<42>(a, x.severances);
+  since<42>(a, x.severance_rest);
 }
 template <class A> void f(A& a, OwnerObjective& o) {
   fields(a, o.state, o.started, o.decided, o.reg, o.team, o.squad_ref, o.id_bits, o.news, o.flag, o.bits);

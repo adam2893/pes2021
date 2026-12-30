@@ -73,8 +73,8 @@ for _, name, capture, paired, quads in steps + talks:
     print(f'{name}: {"ok" if ok else "FAILED"} {lines[-1] if lines else "nothing compared"}')
     for line in wrong[:10]: print('  ', line)
 
-# A choice of a youth player's menu reaches the career: he is signed there, the career is kept in slot 2, and he comes the day after.
-youth = 'down,right,take,down,down,take,take,right,take,down,take,down,down,right,take,take,take,right,take,back,back,back,right,right,right,right,take,take,down,take'
+# A choice of a youth player's menu reaches the career: he is signed there, the staff's letter is read, the career is kept in slot 2, and he comes the day after.
+youth = 'down,right,take,down,down,take,take,right,take,down,take,down,down,right,take,take,take,right,take,take,back,back,back,right,right,right,right,take,take,down,take'
 subprocess.run([screen, 'walk', str(work / 'saves'), youth, '--frame', '1000'], check=True, timeout=300, stdout=subprocess.DEVNULL)
 (work / 'youth.txt').write_text('load 2\nsquad\ngo 2020-07-02\nstatus\nsquad\nquit sure=yes\n')
 said = subprocess.run([host, '--data', os.environ['PES_DATA'], '--career', '--saves', str(work / 'saves'), '--script', str(work / 'youth.txt')],

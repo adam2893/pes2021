@@ -1,1 +1,6 @@
 0x1426b3000	table	UI_OfferEditor_Rows	probable	no	17 rows of 28 bytes: row id, widget (0 choice, 1 bar, 3 box, 255 heading), text, first and last step, base factor, step width; bytes read from the pinned exe (stage UI-4)
+0x142985bc0	table	PlayerRole_StrengthTexts	probable	no	texts of the strengths of a role's basic effect: none, (S), (M), (L) (stage UI-4)
+0x142985bd0	table	PlayerRole_BasicEffectTexts	probable	no	texts of the four basic effects (stage UI-4)
+0x142985be0	table	PlayerRole_BasicEffectTextsPersonality	probable	no	the same for roles of category 6 (stage UI-4)
+0x142984e50	table	PlayerRole_TraitTexts	probable	no	ten texts (stage UI-4)
+0x142984ea0	table	PlayerRole_SpecialEffectTexts	probable	no	sixteen texts (stage UI-4)

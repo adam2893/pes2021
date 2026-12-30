@@ -355,6 +355,32 @@ void add_wage_commitment(World& w, int32_t delta) {
   w.finance.wage_commit = finance_clamp(int64_t(w.finance.wage_commit) + delta);
 }
 
+int32_t severance(const World& w, uint32_t player) {
+  const Player& p = w.players.at(player);
+  if (p.contract_year == 0) return 0;
+  const int days = days_between(contract_date(p), w.date);
+  return days ? (days / 365 + 1) * (p.wage / 10) : 0;
+}
+
+void book_severance(World& w, uint32_t player) {
+  const Player& p = w.players.at(player);
+  auto& f = w.finance;
+  const int32_t cost = -severance(w, player);
+  f.severance_total += finance_clamp(cost);
+  if (f.severances.size() < 10) f.severances.push_back({uint64_t(p.id30) << 32 | player, cost});
+  else f.severance_rest += cost;
+  add_transfer_budget(w, cost);
+  f.last_severance = finance_clamp(cost);
+  f.wage_commit = finance_clamp(p.wage);
+}
+
+BudgetChange take_budget_change(World& w) {
+  auto& f = w.finance;
+  const BudgetChange out{f.last_severance ? f.last_severance : f.last_fee, f.wage_commit};
+  f.last_fee = f.last_severance = f.wage_commit = 0;
+  return out;
+}
+
 bool ledger_append(World& w, uint64_t ref, uint32_t seller, uint32_t buyer, int32_t fee, int32_t kind, bool exchange) {
   const uint32_t user = w.manager_club;  // EditData_FindTeamByKind(3)
   if (buyer != user && seller != user) return false;

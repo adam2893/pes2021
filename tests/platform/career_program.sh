@@ -210,6 +210,14 @@ sed -n 's/^    role [1-6]: //p' "$W/tactics.own" | while read -r who; do awk '/^
 [ ! -s "$W/tactics.strangers" ] || { echo "a taker is not in the squad: $W/tactics.strangers"; fails=$((fails + 1)); }
 [ "$(grep -cE '^[0-9a-f]{16}$' "$W/tactics.out")" = 2 ] && [ "$(grep -E '^[0-9a-f]{16}$' "$W/tactics.out" | uniq | wc -l)" -eq 1 ] || { echo "looking at the tactics changed the career"; fails=$((fails + 1)); }
 
+# The end of a contract: only with the word for it, and the player is gone then.
+printf '%s\n' 'new 101 seed=5 seed2=6' 'release xhaka' 'release xhaka sure=yes' 'release xhaka sure=yes' squad 'exit sure=yes' > "$W/release.txt"
+play "$W/release.txt" "$W/release.out"; [ $? = 0 ] || { echo "the session with the release failed"; fails=$((fails + 1)); }
+awk '/^> squad$/ {f = 1; next} /^> / {f = 0} f' "$W/release.out" > "$W/release.squad"
+[ "$(grep -c '^Done' "$W/release.out")" = 1 ] || { echo "not one release: $W/release.out"; fails=$((fails + 1)); }
+has "$W/release.squad" 'LENO'
+not "$W/release.squad" 'XHAKA'
+
 # No command of the list is left out of these scripts.
 for c in $(sed -n '/^> help/,/^> status/s/^  \([a-z][a-z]*\) .*/\1/p' "$W/first.out"); do
   grep -qE "^$c( |$)" "$W"/*.txt || { echo "no script types \"$c\""; fails=$((fails + 1)); }

@@ -301,7 +301,7 @@ std::vector<ScoutView> scouts_view(const World& w) {
 std::vector<LentView> lent_view(const World& w) {
   std::vector<LentView> out;
   for (const ContractRef& r : w.deals.loaned_out)
-    if (const Contract* c = find_contract(w.deals.station, r.id); c && c->serial == r.serial) out.push_back({c->player, c->buyer, day_of(c->loan_date)});
+    if (const Contract* c = find_contract(w.deals.station, r.id); c && c->serial == r.serial) out.push_back({c->player, c->buyer, day_of(c->loan_date), c->buyout ? std::optional<int64_t>(c->buyout->value) : std::nullopt});
   return out;
 }
 

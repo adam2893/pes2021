@@ -11,6 +11,7 @@
 #include "ml/player_actions.h"
 #include "ml/player_card.h"
 #include "screens/negotiation_view.h"
+#include "screens/staff_report_view.h"
 
 namespace pes::platform {
 
@@ -28,6 +29,11 @@ NegotiationPanel negotiation_panel(ui::Library& lib, const CareerSession& sessio
 
 // What the original asks before a choice of the player's menu is carried out: accept, accept_renewal, exercise_option or sign_youth.
 std::string action_question(const CareerSession& session, const CareerScreens& screens, ml::view::PlayerAction action, NegotiationList list, uint32_t player);
+
+// The staff's letter after a deal (accept, accept_renewal, exercise_option, sign_youth, release). To be made before the choice is carried out, as the talks are
+// gone afterwards; `close_report` then fills in the budgets and clears the career's notes about them.
+screens::StaffReport deal_report(const CareerSession& session, const CareerScreens& screens, ml::view::PlayerAction action, NegotiationList list, uint32_t player);
+void close_report(CareerSession& session, const CareerScreens& screens, screens::StaffReport& report);
 
 // A question as the original ends it (0x140CC2CF0): on the transfer deadline day with the hours `command` takes, then "Proceed?".
 std::string with_proceed(const CareerSession& session, std::string question, int command);

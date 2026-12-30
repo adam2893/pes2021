@@ -351,6 +351,10 @@ int main() {
   r.goal_list->push_back({.minute = {101}, .side = 1, .own_goal = true});
   store_report(World{}, m, r);
   expect(m.has_result && m.home_goals == 1 && m.goals.et_away == 1, "a full list of goals is taken");
+  const view::RoleEffects legend = view::role_effects(14), rookie = view::role_effects(2);   // rows of the original's table
+  expect(legend.basic.size() == 4 && legend.basic[0].strength == 18154278 && legend.basic[1].text == 18154276 && legend.special.size() == 3 &&
+             rookie.basic.empty() && rookie.special.size() == 2 && view::role_effects(0).special.empty() && view::role_effects(23).basic.empty(),
+         "the effects of a role");
   std::printf(bad ? "%d failures\n" : "ok\n", bad);
   return bad != 0;
 }

@@ -27,8 +27,12 @@ class DialogView {
 
   bool move(ui::Step step, uint32_t now);   // whether the focus went to another answer
   size_t focus() const { return q_.focus; }
-  std::vector<ui::ButtonHint> hints() const { return ui::dialog_hints(lib_); }
-  ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const;
+  std::vector<ui::ButtonHint> hints() const {   // a message with one answer names no way back
+    std::vector<ui::ButtonHint> all = ui::dialog_hints(lib_);
+    if (q_.answers.size() == 1) all.pop_back();
+    return all;
+  }
+  ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr, bool covered = false) const;   // covered: the veil is another's, over this one
 
  private:
   std::string answer(size_t i) const;       // the layout's name of its place

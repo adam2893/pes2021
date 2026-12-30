@@ -36,6 +36,7 @@
 #include "ml/match_exchange.h"
 #include "ml/objectives_cycle.h"
 #include "ml/played_match.h"
+#include "ml/player_actions.h"
 #include "ml/save_slots.h"
 #include "ml/scenes.h"
 #include "ml/user_commands.h"
@@ -745,6 +746,10 @@ class Program {
     if (v.kind != ValidatedCommand::Kind::Validated) refuse(c.id, v.player, v.precheck);
     if (v.report.result != CommandResult::Done) throw Refused(reason(v.report.issues));
     std::printf("Done.\n");
+    if (settles(c.id)) {
+      const BudgetChange by = take_budget_change(world());
+      if (by.transfer || by.salary) std::printf("  transfer budget %s%s, salary budget %s%s\n", by.transfer > 0 ? "+" : "", money_text(by.transfer).c_str(), by.salary > 0 ? "+" : "", money_text(by.salary).c_str());
+    }
     ran(c.id, v.report.issues);
   }
 
@@ -1159,6 +1164,18 @@ class Program {
     command(c);
   }
 
+  void release(const Line& l) {
+    need_club();
+    UserCommand c;
+    c.id = kCmdRelease;
+    c.player = player_arg(l.text(), true);
+    const auto actions = view::player_actions(world(), tables_, view::NegotiationList::my_team, c.player);
+    if (!actions || std::find(actions->management.begin(), actions->management.end(), view::PlayerAction::release) == actions->management.end())
+      throw Refused("he cannot be released now");
+    if (!l.option("sure")) throw Refused("he goes at once and for good, for a severance of " + money_text(severance(world(), c.player)) + "; add sure=yes");
+    command(c);
+  }
+
   void accept(const Line& l) {
     const view::TalkView t = talk_arg(l);
     if (!t.can_accept) throw Refused(t.state == view::TalkState::Settled ? "that is settled already" : "the other side has not agreed; \"offers\" shows what it says");
@@ -1473,6 +1490,7 @@ const std::vector<Program::Command>& Program::commands() {
       {"counter", "counter <talks> [fee=] [salary=] [until=] ...", "a new offer in open talks", &P::counter, true, false, Names::Talks, "fee= salary= until= release= appearance= win= goal= cleansheet= exchange= option= option-salary="},
       {"end", "end <talks>", "break off talks", &P::end, true, false, Names::Talks},
       {"renew", "renew <player> [salary=] [until=] ...", "offer your player a new contract", &P::renew, true, false, Names::Own, "salary= until= release= appearance= win= goal= cleansheet="},
+      {"release", "release <player> sure=yes", "end a player's contract today, for a severance", &P::release, true, false, Names::Own, "sure=yes"},
       {"refuse", "refuse <talks>", "do not renew a contract", &P::refuse_talks, true, false, Names::Talks},
       {"list", "list <player> transfer|loan|above|refuse|off", "how you take offers for a player", &P::list, true, false, Names::Own, "transfer loan above refuse off"},
       {"train", "train <player> [<style number>, or areas=points]", "how a player trains; without a choice: what he can", &P::train, true, false, Names::Own, "shooting= passing= dribbling= defence= speed= strength= goalkeeping="},

@@ -298,19 +298,20 @@ const char* unusable_terms(const OfferTerms& o) {
 // counts his contract alone as a complete deal, which is not covered.
 // Whom the exchange list (0x140C7AFD0, kind 11) turns down: retiring, no renewal wanted, in an offer of the last two rounds as an exchange player, moving,
 // in talks with another club, or with a contract about to run out or in dispute.
-const char* exchange_refused(const World& w, const scout::DayCalendar& cal, uint32_t player, std::vector<std::string>& issues) {
-  if (!detail::squad_holds(w, player) || on_loan(w.players[player])) return "offer: the exchange player is not a player of the user club";
+ExchangeRefusal exchange_refused(const World& w, const scout::DayCalendar& cal, uint32_t player, std::vector<std::string>& issues) {
+  if (!detail::squad_holds(w, player) || on_loan(w.players[player])) return {"offer: the exchange player is not a player of the user club", {}};
   const Player& p = w.players[player];
-  if (const uint32_t state = p.w13c & 0xF; state >= 2 && state <= 4) return "offer: an exchange player with a signed contract or about to leave (states 2 to 4) is not covered";
+  if (const uint32_t state = p.w13c & 0xF; state >= 2 && state <= 4) return {"offer: an exchange player with a signed contract or about to leave (states 2 to 4) is not covered", {}};
   const auto entry = w.deals.entry_state.find(player);
   const int stance = entry == w.deals.entry_state.end() ? 0 : entry->second;
-  if (ends_career(p)) return "offer: the exchange player ends his career";
-  if (stance == kEntryNoRenewal) return "offer: the exchange player leaves when his contract ends";
-  if (tracker_holds_player(w, player, 0) || tracker_holds_player(w, player, 1)) return "offer: the exchange player is offered in other talks already";
-  if ((p.w13c & 0x30) == 0x30) return "offer: the exchange player has only just moved or is about to move";
-  if (in_open_talks(w, 1, player)) return "offer: another club is in talks about the exchange player";
-  if (stance == 2 || scout::transfer_fee_waived(w, cal, player, w.date, issues)) return "offer: the exchange player's own contract is not settled";
-  return nullptr;
+  constexpr uint32_t kRetires = 17891423, kLeavesInSummer = 18154045, kInTalks = 17891616, kMoving = 17891422, kNotAllowed = 2031698, kContractOpen = 17891615;
+  if (ends_career(p)) return {"offer: the exchange player ends his career", {kRetires}};
+  if (stance == kEntryNoRenewal) return {"offer: the exchange player leaves when his contract ends", {kLeavesInSummer}};
+  if (tracker_holds_player(w, player, 0) || tracker_holds_player(w, player, 1)) return {"offer: the exchange player is offered in other talks already", {kInTalks}};
+  if ((p.w13c & 0x30) == 0x30) return {"offer: the exchange player has only just moved or is about to move", {kMoving}};
+  if (in_open_talks(w, 1, player)) return {"offer: another club is in talks about the exchange player", {kInTalks}};
+  if (stance == 2 || scout::transfer_fee_waived(w, cal, player, w.date, issues)) return {"offer: the exchange player's own contract is not settled", {kNotAllowed, kContractOpen}};
+  return {};
 }
 
 // The option's PlayerContract, a contract of its own in the draft (registered and answered beside the TeamContract).
@@ -329,6 +330,11 @@ Contract held_contract(uint32_t buyer, uint32_t p, const Contract::BuyOut& b) {
 }
 
 }  // namespace
+
+ExchangeRefusal exchange_refusal(const World& w, uint32_t player) {
+  std::vector<std::string> issues;
+  return exchange_refused(w, scout::DayCalendar(w, false, issues), player, issues);
+}
 
 void set_player_terms(Contract& pc, const OfferTerms& o) {
   if (o.wage) pc.wage = *o.wage;
@@ -418,7 +424,7 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
   const uint32_t today = w.date;
   scout::DayCalendar cal(w, false, rep.issues);
   if (cmd.exchange && *cmd.exchange != kNoExchange)
-    if (const char* why = exchange_refused(w, cal, *cmd.exchange, rep.issues)) return refuse(R::Invalid, why);
+    if (const ExchangeRefusal no = exchange_refused(w, cal, *cmd.exchange, rep.issues); no.why) return refuse(R::Invalid, no.why);
   const Player& pl = w.players[p];
 
   // ---- 1. The draft with the user's terms (no change yet). ----
@@ -510,7 +516,7 @@ OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, De
   if (cmd.exchange && *cmd.exchange != kNoExchange) {
     if (L == 1) return refuse(R::Unsupported, "re-offer: asking the buyer for a player in exchange is not covered");
     if (L == 2) return refuse(R::Invalid, "re-offer: a renewal takes no exchange player");
-    if (const char* why = exchange_refused(w, cal, *cmd.exchange, rep.issues)) return refuse(R::Invalid, why);
+    if (const ExchangeRefusal no = exchange_refused(w, cal, *cmd.exchange, rep.issues); no.why) return refuse(R::Invalid, no.why);
   }
 
   if (const char* wrong = unusable_terms(cmd)) return refuse(R::Invalid, wrong);

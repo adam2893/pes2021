@@ -1,5 +1,5 @@
-// The original's list of players with one value each (layout playerListBaseCompare): several lists of values that the triggers turn through, and below them
-// the player the others are compared with. What stands beside it about one player is player_panel_view.h.
+// The original's list of players with one value each: several lists of values that the triggers turn through, and below them the player the others are
+// compared with (layout playerListBaseCompare) or only more rows (playerListBase). What stands beside it about one player is player_panel_view.h.
 // Evidence: FINDINGS 2026-12-29 (the squad list).
 #pragma once
 #include <cstddef>
@@ -16,16 +16,20 @@ namespace pes::screens {
 
 class PlayerListView {
  public:
-  static constexpr size_t kRows = 14;                    // on a page
   struct Value {
     enum class Kind : uint8_t { rating, middle, right, blocks, absent };
     Kind kind = Kind::middle;
     std::string text;                                    // absent: how long; "" = he is there
     std::optional<int> lit;                              // blocks: how many of the ten; none: not known, nothing is drawn
   };
-  struct Row { std::string name; int position = 0; std::vector<Value> values; };   // a value for each list
+  struct Row {
+    std::string name;
+    int position = 0;
+    std::vector<Value> values;                           // one for each list
+    bool nobody = false;                                 // the choice of no player: only the layout's own words
+  };
   // Times are pictures at 60 a second. Opens the page's package; the shared ones (cmn...) must be open.
-  PlayerListView(ui::Library& lib, std::vector<std::string> titles, uint32_t now);
+  PlayerListView(ui::Library& lib, std::vector<std::string> titles, bool comparing, uint32_t now);
 
   void rows(std::vector<Row> rows, uint32_t now);        // the focus goes to the first
   void compare(std::optional<Row> row);
@@ -38,6 +42,8 @@ class PlayerListView {
  private:
   void show(uint32_t now);
   void show_row(const std::string& part, const Row* row, bool here);
+  bool comparing_;                                       // with the row of the compared player and the count; the rows of a page go with it
+  size_t page_rows_;
   std::vector<std::string> titles_;
   std::vector<Row> rows_;
   std::optional<Row> other_;

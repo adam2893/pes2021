@@ -59,6 +59,8 @@ void reset_club_finance(World::Finance& f, const CreationJob& job, uint32_t toda
   f.last_fee = 0;
   f.wage_commit = 0;
   f.ledger.clear();
+  f.clear_severances();
+  f.last_severance = 0;
   for (auto& p : f.pending) p = World::Finance::Pending{};
 }
 

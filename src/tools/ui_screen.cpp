@@ -5,7 +5,7 @@
 //     below (what lies under the main menu; --frame counts from the press of the button), career (the main menu of a career, before the
 //     first match), career_list (the same with the first tab's list open),
 //     career_question (the question that "Skip Match" asks), load, save, save_again (the lists of saves),
-//     mail (the mailbox on the first day), negotiations (its six tiles), negotiation_sale, negotiation_bid (its lists "My Team" and "Other Teams"), negotiation_menu (a player's menu in the first), offer_transfer, offer_renewal (the conditions of an offer), schedule, schedule_match (the season by day, on 1 August and on the first match day), fixtures (that round before it is played),
+//     mail (the mailbox on the first day), negotiations (its six tiles), negotiation_sale, negotiation_bid (its lists "My Team" and "Other Teams"), negotiation_menu (a player's menu in the first), negotiation_policy, negotiation_refused, negotiation_role (its windows), offer_transfer, offer_renewal (the conditions of an offer), schedule, schedule_match (the season by day, on 1 August and on the first match day), fixtures (that round before it is played),
 //     calendar (the days from 27 to 29 August going by; --frame is the moment)
 //     categories, competitions (the lists of competitions), competitions_question, competitions_league (the second with its question),
 //     results (a round's matches), table, table_before (the league's table after the round and before it)
@@ -34,10 +34,14 @@
 #include "screens/competition_pages.h"
 #include "screens/dialog_view.h"
 #include "screens/list_dialog_view.h"
+#include "screens/policy_view.h"
+#include "screens/role_view.h"
+#include "screens/staff_report_view.h"
 #include "screens/competition_lists.h"
 #include "screens/mail_view.h"
 #include "screens/negotiation_view.h"
 #include "screens/offer_view.h"
+#include "screens/player_list_view.h"
 #include "screens/tiles_view.h"
 #include "screens/main_menu_view.h"
 #include "screens/save_list_view.h"
@@ -258,8 +262,8 @@ DrawList calendar_page(Library& lib, uint32_t frame, SceneReport& report) {
 }
 
 // The bar over the pages of the captured career on 16 August.
-void add_budgets(DrawList& page, Library& lib, SceneReport& report) {
-  const DrawList bar = information_bar(lib, "8/16/2020", {{text_of(lib, 1639046), "\xC2\xA5 2,742,500,000"}, {text_of(lib, 1639047), "\xC2\xA5 135,600,000"}}).draw(kAtRest, &report);
+void add_budgets(DrawList& page, Library& lib, SceneReport& report, const char* transfers = "\xC2\xA5 2,742,500,000", const char* salaries = "\xC2\xA5 135,600,000") {
+  const DrawList bar = information_bar(lib, "8/16/2020", {{text_of(lib, 1639046), transfers}, {text_of(lib, 1639047), salaries}}).draw(kAtRest, &report);
   page.insert(page.end(), bar.begin(), bar.end());
 }
 
@@ -298,6 +302,55 @@ DrawList offer(Library& lib, bool renewal, uint32_t frame, SceneReport& report) 
   add(v.draw(frame, &report));
   add(footer(lib, {{kReturnButton, "Return"}}, &report));
   return out;
+}
+
+// "My Team" of that career without any bid, under a window of the player's menu: his transfer policy (open, or refused with two boxes ticked) or his role's effect
+// (there the window hides the market value: a stand-in as wide as the original's).
+DrawList negotiation_window(Library& lib, const std::string& which, uint32_t frame, SceneReport& report) {
+  using pes::screens::NegotiationRow;
+  using Offer = pes::screens::NegotiationOffer;
+  const bool role = which == "negotiation_role", refused = which == "negotiation_refused";
+  const auto text = [&](uint32_t n) { return text_of(lib, n); };
+  std::vector<NegotiationRow> rows;
+  for (const auto& [name, position, rating] : {std::tuple{"VAN CROMBRUGGE", 0, "78"}, {"M. KANA", 1, "71"}, {"V. KOMPANY", 1, "79"}, {"M. MURILLO", 3, "73"}, {"E. COBBAUT", 2, "74"},
+           {"P. \xC5\xBDULJ", 5, "73"}, {"A. LOKONGA", 4, "74"}, {"J. DOKU", 10, "72"}, {"F. AMUZU", 6, "74"}, {"M. VLAP", 8, "78"}, {"D. JOVELJI\xC4\x86", 12, "71"}, {"D. ROEF", 0, "72"},
+           {"K. SARDELLA", 3, "70"}, {"E. KAYEMBE", 4, "69"}, {"S. DEWAELE", 4, "72"}, {"S. NASRI", 8, "75"}, {"Y. VERSCHAEREN", 8, "76"}}) rows.push_back({name, position, rating});
+  rows.resize(36);
+  pes::screens::NegotiationView view(lib, 0);
+  view.rows(std::move(rows), role ? 9 : 0, 0);
+  view.page(Offer{.kind = Offer::Kind::selling, .with = "", .picture = "", .status = "-", .fee = {"-", ""}, .value = "\xC2\xA5 687,500,000",
+                  .details = {{text(1901312), "-"}, {text(1901159), "-"}},
+                  .held = {{text(1901294), role ? "\xC2\xA5 770,000,000" : "None"}, {text(1704607), role ? "8/31/2024" : "8/31/2023"}, {text(1901312), "Off"}},
+                  .comment = role ? "His contract ends on 8/31/2024." : "His contract ends on 8/31/2023."}, text(1901155), 1, 6);
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  add(pes::screens::team_header(lib, 174, "ANDERLECHT").draw(kAtRest, &report));
+  add(view.draw(frame, &report, true));
+  add_budgets(made, lib, report);
+  std::vector<pes::screens::ListDialog::Row> menu{{text(1900723), true}, {text(1901250)}, {text(1901251), true}, {text(36044815)}, {text(1901252)}, {text(1900600)}};
+  if (role) menu.insert(menu.begin() + 4, {text(1704550)});
+  pes::screens::ListDialogView below(lib, {role ? "M. VLAP" : "VAN CROMBRUGGE", std::move(menu)}, 0);
+  for (int k = 0; k < 2; ++k) below.move({pes::ui::Direction::down, true}, 0);
+  add(below.draw(frame, &report, true));
+  if (role) {
+    const pes::screens::RoleView v(lib, {"Star Player", {{text(1835229), {"\xE3\x83\xBB" "Added Fan-Favorite Bonus. (S)"}}}});
+    add(v.draw(frame, &report));
+    add(footer(lib, {{kReturnButton, "Return"}}, &report));
+  } else {
+    const pes::screens::PolicyView v(lib, {refused, {refused, refused, false}}, 0);
+    add(v.draw(frame, &report));
+    add(footer(lib, v.hints(), &report));
+  }
+  return made;
+}
+
+// The letter after that career has let a player go.
+DrawList staff_report(Library& lib, uint32_t frame, SceneReport& report) {
+  const pes::screens::StaffReportView v(lib, {text_of(lib, 3342558), "You have let VAN CROMBRUGGE go.\n" + text_of(lib, 17891609),
+                                              {text_of(lib, 1639046), "\xC2\xA5 2,668,900,000", "(\xC2\xA5 -73,600,000)"}, {text_of(lib, 1639047), "\xC2\xA5 319,675,000", "(\xC2\xA5 +184,075,000)"}, 174});
+  DrawList made = moving_background(lib).draw(0, &report);
+  for (const DrawList& d : {v.draw(frame, &report), footer(lib, {{kConfirmButton, "Confirm"}}, &report)}) made.insert(made.end(), d.begin(), d.end());
+  return made;
 }
 
 // "My Team" of that career with a bid for the last player of the squad, and "Other Teams" with the club's own bid for one.
@@ -346,6 +399,27 @@ DrawList negotiation_offer(Library& lib, const std::string& which, uint32_t fram
   std::vector<ButtonHint> hints{{kConfirmButton, "Confirm"}, {kReturnButton, "Return"}, {pes::ui::kXButton, text(2621542)}};
   if (!buying) hints.insert(hints.begin(), {pes::ui::kHelpButton, "Help"});
   add(footer(lib, hints, &report));
+  return made;
+}
+
+// The choice of the player an offer gives in exchange, with the focus on the row for nobody.
+DrawList exchange_list(Library& lib, uint32_t frame, SceneReport& report) {
+  using List = pes::screens::PlayerListView;
+  List view(lib, std::vector<std::string>(7, text_of(lib, 1638909)), false, 0);
+  std::vector<List::Row> rows(36);
+  rows[0].nobody = true;
+  size_t at = 1;
+  for (const auto& [name, position, rating] : {std::tuple{"T. DIDILLON", 0, "76"}, {"M. KANA", 1, "71"}, {"V. KOMPANY", 1, "79"}, {"M. MURILLO", 3, "73"}, {"E. COBBAUT", 2, "74"}, {"P. \xC5\xBDULJ", 5, "73"},
+           {"A. LOKONGA", 4, "74"}, {"J. DOKU", 10, "72"}, {"F. AMUZU", 6, "74"}, {"M. VLAP", 8, "78"}, {"D. JOVELJI\xC4\x86", 12, "71"}, {"D. ROEF", 0, "72"}, {"K. SARDELLA", 3, "70"},
+           {"E. KAYEMBE", 4, "69"}, {"S. DEWAELE", 4, "72"}, {"S. NASRI", 8, "75"}})
+    rows[at++] = {name, position, {{List::Value::Kind::rating, rating}}};
+  view.rows(std::move(rows), 0);
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  add(pes::screens::team_header(lib, 174, "ANDERLECHT").draw(kAtRest, &report));
+  add_budgets(made, lib, report, "\xC2\xA5 2,668,900,000", "\xC2\xA5 319,675,000");
+  add(view.draw(frame, &report));
+  add(footer(lib, {{kConfirmButton, "Confirm"}, {kReturnButton, "Return"}, {pes::ui::kXButton, text_of(lib, 2621542)}}, &report));
   return made;
 }
 
@@ -550,6 +624,9 @@ int main(int argc, char** argv) {
     else if (a[0] == "mail") made = mail_page(lib, frame, report);
     else if (a[0] == "offer_transfer" || a[0] == "offer_renewal") made = offer(lib, a[0] == "offer_renewal", frame, report);
     else if (a[0] == "negotiations") made = negotiations(lib, frame, report);
+    else if (a[0] == "negotiation_policy" || a[0] == "negotiation_refused" || a[0] == "negotiation_role") made = negotiation_window(lib, a[0], frame, report);
+    else if (a[0] == "exchange_list") made = exchange_list(lib, frame, report);
+    else if (a[0] == "staff_report") made = staff_report(lib, frame, report);
     else if (a[0].rfind("negotiation_", 0) == 0) made = negotiation_offer(lib, a[0], frame, report);
     else if (a[0] == "schedule" || a[0] == "schedule_match") made = schedule_page(lib, a[0] == "schedule_match", frame, report);
     else if (a[0] == "calendar") made = calendar_page(lib, frame, report);

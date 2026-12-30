@@ -7,21 +7,22 @@
 namespace pes::platform {
 namespace {
 
-// A dialog over the page below: one answer closes it. `View` is what it looks like.
+// A dialog over the page below: one answer closes it, unless it stays. `View` is what it looks like.
 template <class View, class Content>
 class DialogPage : public Page {
  public:
-  DialogPage(Pages& pages, Content q, std::function<void(size_t, uint32_t)> taken, std::optional<size_t> on_back, uint32_t now)
-      : pages_(pages), view_(pages.lib(), std::move(q), now), taken_(std::move(taken)), on_back_(on_back) {}
+  DialogPage(Pages& pages, Content q, std::function<void(size_t, uint32_t)> taken, std::optional<size_t> on_back, uint32_t now, bool stays = false)
+      : pages_(pages), view_(pages.lib(), std::move(q), now), taken_(std::move(taken)), on_back_(on_back), stays_(stays) {}
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step && view_.move(*in.step, now)) return;
+    if (stays_ && in.back) { pages_.close(now); return; }
     if (!in.confirm && !(in.back && on_back_)) return;
     const size_t answer = in.confirm ? view_.focus() : *on_back_;
-    pages_.close(now);
+    if (!stays_) pages_.close(now);
     taken_(answer, now);
   }
-  ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
+  ui::DrawList draw(uint32_t now, bool covered) const override { return view_.draw(now, nullptr, covered); }
   std::vector<ui::ButtonHint> hints() const override { return view_.hints(); }
   Behind behind() const override { return Behind::page; }
 
@@ -30,6 +31,7 @@ class DialogPage : public Page {
   View view_;
   std::function<void(size_t, uint32_t)> taken_;
   std::optional<size_t> on_back_;
+  bool stays_;
 };
 
 }  // namespace
@@ -50,7 +52,7 @@ void Pages::ask(screens::Question q, std::function<void(size_t, uint32_t)> taken
 }
 
 void Pages::choose(screens::ListDialog d, std::function<void(size_t, uint32_t)> taken, uint32_t now) {
-  open(std::make_shared<DialogPage<screens::ListDialogView, screens::ListDialog>>(*this, std::move(d), std::move(taken), std::nullopt, now));
+  open(std::make_shared<DialogPage<screens::ListDialogView, screens::ListDialog>>(*this, std::move(d), std::move(taken), std::nullopt, now, true));
 }
 
 void Pages::notice(std::string text) {

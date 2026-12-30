@@ -585,6 +585,30 @@ CommandReport end_negotiations(World& w, size_t list, size_t index, DealsReport*
   return rep;
 }
 
+CommandReport withdraw_new_terms(World& w, size_t list, size_t index, DealsReport* r) {
+  CommandReport rep;
+  if (list >= w.deals.lists.size() || index >= w.deals.lists[list].size()) {
+    rep.issues.push_back("withdraw new terms: no such tracker slot");
+    return rep;
+  }
+  const std::vector<Negotiation> held = w.deals.lists[list][index].negotiations;
+  std::vector<Negotiation> own;
+  bool first_offers = true;
+  for (const Negotiation& n : held) {
+    if (n.rounds.empty()) continue;
+    const Contract* c = find_contract(w.deals.station, n.rounds.back().contract);
+    const bool mine = c && own_proposal(w, n.rounds.back(), *c);
+    if (mine) own.push_back(n);
+    if (!mine || n.rounds.size() > 1) first_offers = false;
+  }
+  if (first_offers) {
+    close_slot(w.deals, list, index, true, w.date, r);
+    std::erase_if(w.deals.lists[list], [](const TrackerSlot& s) { return s.negotiations.empty(); });
+  } else for (const Negotiation& n : own) withdraw_last_round(w.deals, n, r);
+  rep.result = CommandResult::Done;
+  return rep;
+}
+
 void rule_out_renewal(World& w, uint32_t player) {
   w.deals.entry_state[player] = kEntryNoRenewal;
   w.players[player].f14a &= ~6u;
@@ -651,6 +675,19 @@ CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& c
     rep.activation = day_has_event(w, w.date, kEventSummerWindowEnd) || day_has_event(w, w.date, kEventWinterWindowEnd) ? w.date : add_day(w.date);
     if (sign_at_once(w, t, cmd.player, rep.activation, *rng, rep.issues, r)) rep.result = CommandResult::Done;
     rep.executed = rep.activation == w.date;
+    return rep;
+  }
+  if (cmd.id == kCmdRelease) {
+    const Team* own = w.user_team();
+    if (!own || std::find(own->roster.begin(), own->roster.end(), cmd.player) == own->roster.end() || on_loan(w.players[cmd.player])) {
+      rep.issues.push_back("release: not a player under contract with your club");
+      return rep;
+    }
+    book_severance(w, cmd.player);
+    player_released(w, cmd.player, size_t(own - w.teams.data()), t.development.rating);
+    rep.activation = w.date;
+    rep.executed = true;
+    rep.result = CommandResult::Done;
     return rep;
   }
   if (cmd.id == kCmdOfferTransfer || cmd.id == kCmdOfferTransferB || cmd.id == kCmdOfferLoan || cmd.id == kCmdOfferShortLoan) {

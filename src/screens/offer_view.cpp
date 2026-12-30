@@ -82,7 +82,7 @@ void OfferView::show(uint32_t now) {
     look(c + "/plate", here);
     scene_.part(c + "/plate/plate_slice_/plate_slice_4").label = i % 2 ? "color_1" : "color_0";
     scene_.part(c + "/condition_item").text_colour = scene_.part(selector + "/main/text").text_colour = colour(here);
-    scene_.part(c).alpha = l.enabled ? std::nullopt : std::optional(0.5f);
+    scene_.part(c).alpha = l.enabled ? std::nullopt : std::optional(ui::kUnavailable);
     for (const std::string& of : {selector, slider})
       for (const std::string arrow : {"arrow_0", "arrow_1"}) {
         scene_.part(of + "/main/" + arrow).visible = here;
@@ -93,7 +93,7 @@ void OfferView::show(uint32_t now) {
     if (l.kind == Kind::box) scene_.part(c + "/condition_checkbox").picture = l.at ? "cmnCheckbox-1" : "cmnCheckbox-0";
   }
   look(kButton + "/plate", focus_ == c_.lines.size());
-  scene_.part(kButton).alpha = c_.can_send ? std::nullopt : std::optional(0.5f);
+  scene_.part(kButton).alpha = c_.can_send ? std::nullopt : std::optional(ui::kUnavailable);
   scene_.part(kButton + "/text").text_colour = colour(focus_ == c_.lines.size());
 
   const bool both = c_.panels.size() > 1;

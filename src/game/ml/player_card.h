@@ -54,6 +54,11 @@ int written_ability(const PlayerView& p, Field f);
 uint32_t personality_text(int scale, bool right);
 uint32_t playing_style_text(const pes::team::TrainingTables& t, int style);   // 0x1427D3500
 uint32_t team_role_text(int phase);                                      // 0x142984D30
+// What a role does, as the original's window tells it (0x14153A3E0; static, probable): texts of the game, `strength` the text of the first one's %s, 0 none.
+// The window only: whether the career carries an effect out is another matter.
+struct RoleEffect { uint32_t text = 0, strength = 0; };
+struct RoleEffects { std::vector<RoleEffect> basic, special; };
+RoleEffects role_effects(int phase);
 
 enum class SquadOrder { none, rating, value, contract, name, nationality, height, age, position };
 // 0x140CCE740 and its comparators: equal players follow each other by rating, the best first, whatever the direction, and then by their number.

@@ -11,8 +11,8 @@ namespace {
 constexpr float kWidth = 666;
 const std::string kLeft = "main/window/windowLeft", kList = kLeft + "/p_list", kCompared = kLeft + "/compareGroup/p_compare/choice";
 
-ui::Library& opened(ui::Library& lib) {
-  lib.open("common/menu/general/playerListBaseCompare.bin");
+ui::Library& opened(ui::Library& lib, bool comparing) {
+  lib.open(comparing ? "common/menu/general/playerListBaseCompare.bin" : "common/menu/general/playerListBase.bin");
   lib.open(lib.language() + "/menu/system/cmnIcon.bin");
   return lib;
 }
@@ -21,12 +21,13 @@ std::string choice(size_t i) { return kList + "/choice_" + std::to_string(i); }
 
 }  // namespace
 
-PlayerListView::PlayerListView(ui::Library& lib, std::vector<std::string> titles, uint32_t now) : titles_(std::move(titles)), scene_(opened(lib), "playerListBaseCompare") {
+PlayerListView::PlayerListView(ui::Library& lib, std::vector<std::string> titles, bool comparing, uint32_t now)
+    : comparing_(comparing), page_rows_(comparing ? 14 : 17), titles_(std::move(titles)), scene_(opened(lib, comparing), comparing ? "playerListBaseCompare" : "playerListBase") {
   scene_.part("main/window/loaderTex_model").visible = false;   // the player as a model: with the graphics of the match (register UI-P16)
-  for (size_t i = 0; i <= kRows; ++i) {
-    const std::string c = i < kRows ? choice(i) : kCompared;
+  for (size_t i = 0; i < page_rows_ + (comparing_ ? 1 : 0); ++i) {
+    const std::string c = i < page_rows_ ? choice(i) : kCompared;
     scene_.part(c + "/parts_playerName").label = "checkBox_off";
-    for (const char* unused : {"/parts_iconNew", "/parts_iconRegisterd", "/parts_lockIcon", "/parts_playerName/checkbox"}) scene_.part(c + unused).visible = false;
+    for (const char* unused : {"/parts_powerGauge", "/parts_iconNew", "/parts_iconRegisterd", "/parts_lockIcon", "/parts_playerName/checkbox"}) scene_.part(c + unused).visible = false;
   }
   show(now);
 }
@@ -46,6 +47,13 @@ void PlayerListView::compare(std::optional<Row> row) {
 
 void PlayerListView::show_row(const std::string& part, const Row* row, bool here) {
   using Kind = Value::Kind;
+  const bool nobody = row && row->nobody;
+  scene_.part(part + "/parts_playerName").visible = !nobody;
+  if (nobody) {
+    scene_.part(part).label = "switch_text";
+    scene_.part(part + "/noSetting").text_colour = here ? std::optional(ui::kFocusedText) : std::nullopt;
+    return;
+  }
   position_icon(scene_, part + "/parts_playerName/iconPosition", row ? std::optional(row->position) : std::nullopt);
   const auto colour = here ? std::optional(ui::kFocusedText) : std::nullopt;
   const auto write = [&](const char* where, const std::string& words) {
@@ -73,8 +81,8 @@ void PlayerListView::show_row(const std::string& part, const Row* row, bool here
 void PlayerListView::show(uint32_t now) {
   if (page_ < titles_.size()) ui::headline(scene_, kLeft + "/headline", titles_[page_], kWidth);
   ui::page_switch(scene_, kLeft + "/headline", kWidth, page_ + 1, titles_.size(), true);
-  ui::choice_plates(scene_, kList, int(kRows), 1, "choice_", at_.first);   // the shade goes with the player, not with the place
-  for (size_t i = 0; i < kRows; ++i) {
+  ui::choice_plates(scene_, kList, int(page_rows_), 1, "choice_", at_.first);   // the shade goes with the player, not with the place
+  for (size_t i = 0; i < page_rows_; ++i) {
     const std::string c = choice(i);
     const size_t row = at_.first + i;
     const bool there = row < rows_.size(), here = there && row == at_.focus;
@@ -83,13 +91,13 @@ void PlayerListView::show(uint32_t now) {
     if (auto& plate = scene_.part(c + "/plate"); plate.label != label) plate.label = label, plate.since = now;
     if (there) show_row(c, &rows_[row], here);
   }
-  scene_.part(kList + "/playerCount/playerCount").text = std::to_string(rows_.empty() ? 0 : at_.focus + 1) + "/" + std::to_string(rows_.size());
-  ui::scroll_bar(scene_, kList + "/scroll", rows_.size(), kRows, at_.first);
-  show_row(kCompared, other_ ? &*other_ : nullptr, false);
+  if (comparing_) scene_.part(kList + "/playerCount/playerCount").text = std::to_string(rows_.empty() ? 0 : at_.focus + 1) + "/" + std::to_string(rows_.size());
+  ui::scroll_bar(scene_, kList + "/scroll", rows_.size(), page_rows_, at_.first);
+  if (comparing_) show_row(kCompared, other_ ? &*other_ : nullptr, false);
 }
 
 bool PlayerListView::move(ui::Step step, uint32_t now) {
-  if (!at_.move(step, rows_.size(), kRows)) return false;
+  if (!at_.move(step, rows_.size(), page_rows_)) return false;
   show(now);
   return true;
 }

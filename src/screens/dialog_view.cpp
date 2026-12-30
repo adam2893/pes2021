@@ -111,7 +111,8 @@ bool DialogView::move(ui::Step step, uint32_t now) {
   return true;
 }
 
-ui::DrawList DialogView::draw(uint32_t now, ui::SceneReport* report) const {
+ui::DrawList DialogView::draw(uint32_t now, ui::SceneReport* report, bool covered) const {
+  if (covered) return ui::draw_covered(scene_, now, report);
   ui::DrawList out{ui::veil()}, own = scene_.draw(now, report);
   out.insert(out.end(), std::make_move_iterator(own.begin()), std::make_move_iterator(own.end()));
   return out;

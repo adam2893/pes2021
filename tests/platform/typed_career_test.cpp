@@ -58,6 +58,7 @@ struct Manager {
     const ValidatedCommand v = run_validated_command(c.world, t, u, nullptr, &c.rng);
     const bool done = v.kind == ValidatedCommand::Kind::Validated && v.report.result == CommandResult::Done;
     note(text, done);
+    if (done && settles(u.id)) take_budget_change(c.world);   // the program tells it
     if (done) ran(u.id);
     return done;
   }

@@ -221,7 +221,7 @@ struct ScoutView {
 std::vector<ScoutView> scouts_view(const World& w);
 
 // The players the manager's club has lent out.
-struct LentView { uint32_t player = 0, to = kNoTeam; Day until; };
+struct LentView { uint32_t player = 0, to = kNoTeam; Day until; std::optional<int64_t> option; };   // option: what the club may buy him for
 std::vector<LentView> lent_view(const World& w);
 
 // The player a stored reference names; nothing when it names none.

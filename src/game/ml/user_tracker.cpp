@@ -282,6 +282,29 @@ std::vector<uint32_t> offer_table_players(const UserDeals& d) {
   return out;
 }
 
+void withdraw_last_round(UserDeals& d, const Negotiation& n, DealsReport* r) {
+  const Contract* id = identity(d.station, n);
+  if (!id) return;
+  const uint16_t subject = id->id;
+  const auto same = [&](const Negotiation& e) { const Contract* c = identity(d.station, e); return c && c->id == subject; };
+  const auto take_back = [](std::vector<Round>& rounds) { rounds.pop_back(); return rounds.empty(); };  // true: nothing is left
+  for (auto& list : d.lists) {
+    for (TrackerSlot& slot : list) {
+      const auto e = std::find_if(slot.negotiations.begin(), slot.negotiations.end(), same);
+      if (e != slot.negotiations.end() && take_back(e->rounds)) slot.negotiations.erase(e);
+    }
+    std::erase_if(list, [](const TrackerSlot& s) { return s.negotiations.empty(); });
+  }
+  for (auto& list : d.agent_lists) std::erase_if(list, same);
+  std::erase_if(d.agent_posted, [&](UserDeals::Posted& p) {
+    return same(p.negotiation) && p.negotiation.rounds.size() >= n.rounds.size() && take_back(p.negotiation.rounds);
+  });
+  const uint16_t last = n.rounds.back().contract;
+  if (n.rounds.size() > 1 && n.rounds[n.rounds.size() - 2].contract == last) return;
+  for (Contract& c : d.station.contracts)
+    if (c.id == last) { c.status = 6; release_contract(d, last, r); return; }
+}
+
 bool close_slot(UserDeals& d, size_t list, size_t index, bool today_flag, uint32_t today, DealsReport* r) {
   if (list >= d.lists.size() || index >= d.lists[list].size()) return false;
   if (list == 0)

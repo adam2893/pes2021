@@ -997,6 +997,16 @@ int main() {
       CHECK(run_user_command(w, t, c).result == CommandResult::Invalid);
       c.id = kCmdOfferLoan; c.exchange = ex;
       CHECK(run_user_command(w, t, c).result == CommandResult::Invalid && w.deals.station.contracts.empty());
+      // what the list of the offer screen says: nothing against him, no words for a stranger, and the game's own for the rest
+      const auto texts = [&](uint32_t player) { return exchange_refusal(w, player).texts; };
+      CHECK(!exchange_refusal(w, uint32_t(ex)).why && exchange_refusal(w, kB6).why && texts(kB6).empty());
+      w.deals.entry_state[uint32_t(ex)] = 2;
+      CHECK((texts(uint32_t(ex)) == std::vector<uint32_t>{2031698, 17891615}));
+      w.deals.entry_state[uint32_t(ex)] = 3;
+      CHECK(texts(uint32_t(ex)) == std::vector<uint32_t>{18154045});
+      w.deals.entry_state.erase(uint32_t(ex));
+      w.players[ex].w13c |= 0x30;
+      CHECK(texts(uint32_t(ex)) == std::vector<uint32_t>{17891422});
     }
   }
 

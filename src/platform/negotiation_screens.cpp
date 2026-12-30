@@ -31,8 +31,10 @@ constexpr uint32_t kReleaseFee = 1901294, kContractEnds = 1704607, kAppearance =
 constexpr uint32_t kOptionToBuy = 1901158, kFeeToBuy = 1901308, kPlayerBuyout = 1901309, kPerCent = 36831271, kNone = 393259, kOn = 7077898, kOff = 7077899;
 constexpr uint32_t kHeight = 2293762, kWeight = 2294115;
 constexpr uint32_t kConfirmSigning = 17891494, kReleased = 17891495, kSignsOnLoan = 17891496, kLeavesOnLoan = 17891497, kTrade = 17891498, kSignsByOption = 17891499, kYouthOnLoan = 17891691;
-constexpr uint32_t kFeePaid = 17891500, kFeeReceived = 17891501, kNoFee = 17891515, kWage = 17891502, kLoanClubPays = 17891503, kWeKeepPaying = 17891504, kWePayWage = 17891692;
+constexpr uint32_t kFeePaid = 17891500, kFeeReceived = 17891501, kSeverance = 18284999, kNoFee = 17891515, kWage = 17891502, kLoanClubPays = 17891503, kWeKeepPaying = 17891504, kWePayWage = 17891692;
 constexpr uint32_t kPlacesLeft = 1900827, kRenewContract = 2031691, kFeeTooLow = 17891816, kProceed = 7077914;
+constexpr uint32_t kTransferBudget = 1639046, kSalaryBudget = 1639047, kInformation = 3342558;
+constexpr uint32_t kOnTheBooks = 17891605, kLetGo = 17891606, kExtended = 17891607, kExchanged = 17891608, kCheckBudget = 17891609;
 constexpr uint32_t kTakesHours = 17891590, kLastTalks = 17891591, kLastHour = 17891593, kHoursToClose = 17039420;
 const std::string kDash = "-";
 
@@ -222,7 +224,6 @@ screens::NegotiationSkills skills(const CareerSession& s, const CareerScreens& c
 }  // namespace
 
 ui::Scene budgets(ui::Library& lib, const CareerSession& s, const CareerScreens& contents) {
-  constexpr uint32_t kTransferBudget = 1639046, kSalaryBudget = 1639047;
   const auto f = view::finance_view(s.career.world);
   const auto sum = [](int64_t hundreds) { return "\xC2\xA5 " + yen(hundreds); };
   return ui::information_bar(lib, contents.date(view::day_of(s.career.world.date)), {{s.names.text(kTransferBudget), sum(f.transfer_budget)}, {s.names.text(kSalaryBudget), sum(f.salary_free)}});
@@ -275,6 +276,16 @@ std::string action_question(const CareerSession& s, const CareerScreens& c, view
     }
     return with_proceed(s, q, ml::kCmdExerciseBuyOut);
   }
+  if (action == A::release) {   // 0x140CC5FB0
+    add(kReleased, {name});
+    add(kSeverance, {t.sum(ml::severance(w, player))});
+    return with_proceed(s, q, ml::kCmdRelease);
+  }
+  if (action == A::receive_fee) {   // 0x140CC6C70
+    const auto lent = ml::view::lent_view(w);
+    const auto he = std::find_if(lent.begin(), lent.end(), [&](const ml::view::LentView& l) { return l.player == player; });
+    return t.of(kFeeReceived, {t.sum(he != lent.end() && he->option ? *he->option : 0)});
+  }
   if (action == A::sign_youth) {   // 0x140CC5A10
     add(kConfirmSigning, {name});
     add(kWage, {t.sum(ml::setup_player_wage(w, s.tables.development, player, w.manager_club))});
@@ -306,6 +317,29 @@ std::string action_question(const CareerSession& s, const CareerScreens& c, view
     }
   }
   return with_proceed(s, q, buying ? ml::kCmdAcceptPurchase : ml::kCmdAcceptOffer);   // a former club's share of the next fee is not kept by the career (UI-P24)
+}
+
+screens::StaffReport deal_report(const CareerSession& s, const CareerScreens& c, view::PlayerAction action, NegotiationList list, uint32_t player) {   // 0x140B92910, 0x140CC19D0
+  using A = view::PlayerAction;
+  const Texts t(s, c);
+  const bool buying = list == NegotiationList::other_teams;
+  uint32_t text = action == A::accept_renewal ? kExtended : action == A::release || (action == A::accept && !buying) ? kLetGo : kOnTheBooks;
+  std::vector<std::string> names{t.listed(player)};
+  if (action == A::accept)
+    if (const Talks about = talks_about(s.career.world, buying ? TalkKind::Purchase : TalkKind::Sale, player); about.club && !about.club->exchange.empty())
+      text = kExchanged, names.push_back(t.listed(about.club->exchange.front()));
+  return {t.of(kInformation), t.of(text, names) + "\n" + t.of(kCheckBudget), {}, {}, view::team_id(s.career.world.manager_club)};
+}
+
+void close_report(CareerSession& s, const CareerScreens& c, screens::StaffReport& report) {
+  const Texts t(s, c);
+  const ml::BudgetChange by = ml::take_budget_change(s.career.world);
+  const auto line = [&](uint32_t title, int64_t now, int64_t change) {
+    const std::string changed = t.change(now - change, now);
+    return screens::StaffReport::Budget{t.of(title), t.sum(now), changed.empty() ? "" : "(" + changed + ")"};
+  };
+  report.transfer = line(kTransferBudget, s.career.world.finance.transfer, by.transfer);
+  report.salary = line(kSalaryBudget, ml::wage_headroom(s.career.world), by.salary);
 }
 
 }  // namespace pes::platform

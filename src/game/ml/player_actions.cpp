@@ -129,8 +129,8 @@ std::optional<UserCommand> action_command(const World& w, PlayerAction action, N
     c.contract_a = loan->id;
     return c;
   }
-  if (action == A::sign_youth) {
-    c.id = kCmdSignYouth;
+  if (action == A::sign_youth || action == A::release) {
+    c.id = action == A::release ? kCmdRelease : kCmdSignYouth;
     c.player = player;
     return c;
   }

@@ -130,6 +130,7 @@ void switch_finance(World& w, const FinanceTables& t, const std::array<int, 2>* 
   // dumps keep theirs). The clearing code is not identified (the immediate sites are the appender, two UI readers and the block's
   // constructor and creation clear), so the timing inside the step is a behavioural placement.
   f.ledger.clear();
+  f.clear_severances();   // ML_DayDriver 0x141304810, on the season's first day
   // shortcut: every objective state cleared (bare test options only, a career sets objective_cycle); the game runs Event19 (finished records reset) and the owner meeting instead. With
   // MlOptions::objective_cycle (keep_objectives) the cycle's Event19 does it and the records are kept here (B7a step 6, moves C7).
   if (!keep_objectives)

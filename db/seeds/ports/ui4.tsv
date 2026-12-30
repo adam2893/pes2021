@@ -1,0 +1,7 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x14156f9d0	reimplemented	exact	src/game/ml/user_finance.cpp severance	one shown amount of the game
+0x140efda70	reimplemented	behavioural	src/game/ml/user_finance.cpp book_severance	decompile; the 40 accrual rows are not held
+0x140f133d0	reimplemented	behavioural	src/game/ml/player_moves.cpp player_released	decompile; one release in the lab game (budgets, squad of 35)
+0x140f08f10	reimplemented	behavioural	src/game/ml/user_tracker.cpp withdraw_last_round	decompile
+0x140b92910	reimplemented	behavioural	src/platform/negotiation_screens.cpp deal_report, src/game/ml/user_finance.cpp take_budget_change	one capture
+0x14153a3e0	reimplemented	behavioural	src/game/ml/player_card.cpp role_effects	the window alone; one capture

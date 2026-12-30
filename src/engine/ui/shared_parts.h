@@ -7,6 +7,8 @@
 
 namespace pes::ui {
 
+constexpr float kUnavailable = 0.4f;   // the strength of a choice that cannot be taken now (captured: 50/127, which is 0.4 cut to the draws' steps)
+
 // Which button a hint at the foot of the screen shows, and what it does.
 struct ButtonHint { uint32_t button_text; std::string label; };
 constexpr uint32_t kHelpButton = 0x670003, kConfirmButton = 0x670012, kReturnButton = 0x670013, kXButton = 0x670008, kYButton = 0x670005;   // the original shows them in this order

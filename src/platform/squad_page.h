@@ -22,6 +22,8 @@ void open_listed_players(Pages& pages, CareerSession& session, const CareerScree
 void open_exchange_list(Pages& pages, CareerSession& session, const CareerScreens& contents, std::function<void(uint32_t player, uint32_t now)> taken, uint32_t now);
 // How each of the club's players, or of its youth team, is trained; a player's page (training_pages.h) opens from it. Nothing opens for an empty youth team.
 void open_training_list(Pages& pages, CareerSession& session, const CareerScreens& contents, bool youth, uint32_t now);
+// "Favorite Players" of the manager's office: the club's players with a box for each; who is ticked is registered with the next day.
+void open_favourites_list(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now);
 // The choice of who learns a skill, among `players` (not empty). `taken`: as for the exchange.
 void open_skill_players(Pages& pages, CareerSession& session, const CareerScreens& contents, std::vector<uint32_t> players, std::function<void(uint32_t player, uint32_t now)> taken, uint32_t now);
 

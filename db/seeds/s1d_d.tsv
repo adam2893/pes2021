@@ -30,7 +30,7 @@
 0x140f776d0	ContractOption_RunIfDueB	probable	no	slot +0x60 true -> slot +0x68; the resale option answers false there too, so its share is never paid (disassembly)
 0x140f21560	Contract_RunMatchOptions	probable	no	ContractOption_RunIfDueB for each live option of a contract (disassembly)
 0x140f56b80	ContractStation_PayMatchBonuses	probable	no	Contract_RunMatchOptions for each contract of status 5; first part of MLDay_TrackerComponentsStep (disassembly)
-0x140ac7170	Menu_Squad_MarkPlayer	guess	no	a list screen's input: sets flag 8 of the player's entry in the 80 at EditData +0x1719B84, which 0x140FCD5D0 turns into message 0x3A (disassembly, part)
+0x140ac7170	Menu_Squad_MarkPlayer	probable	no	confirm in the list of favourite players: sets or clears flag 8 of the entry in the 80 at EditData +0x1719B84, which the next day turns into a registered favourite; asks before a registered one is given up (decompile; seen in the lab game)
 0x1414bc960	DevEntries_GetByIndex	probable	no	entry i of 80 (0x15FC bytes each) at EditData +0x1719B84 (disassembly)
 0x140fd41a0	SpecialTitleSet_DecideByRating	probable	no	slot 2 of mode::offline::SpecialTitleSet*: every player of the region's leagues by rating + class, first three decided and published (decompile; run in spec_players_of_year.py)
 0x140fd40e0	SpecialTitleSetUEFA_Record	probable	no	kind 1 of the six lists at EditData +0x1824478; vtable 0x1427FF3A8 (RTTI)

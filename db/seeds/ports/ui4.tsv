@@ -9,3 +9,8 @@
 0x140fcf260	reimplemented	behavioural	src/game/ml/manager_history.cpp titles	680 dumps; a super cup of a calendar year's league in January to June is not counted
 0x1414deb60	reimplemented	behavioural	src/game/ml/manager_history.cpp notes of moves	680 dumps
 0x1414de600	reimplemented	behavioural	src/game/ml/manager_history.cpp notes of roles	decompile
+0x140b821d0	reimplemented	behavioural	src/game/ml/manager_view.cpp past_glories	one dump against the captured page
+0x140b72e40	reimplemented	behavioural	src/game/ml/manager_view.cpp season_record	one dump against two captured pages
+0x140b72860	reimplemented	behavioural	src/game/ml/manager_view.cpp season_record	ten players of each of two captured pages
+0x140b8ff20	reimplemented	behavioural	src/game/ml/manager_view.cpp diary_lines	decompile; one captured line
+0x140ac7170	reimplemented	behavioural	src/platform/squad_page.cpp open_favourites_list	seen in the lab game

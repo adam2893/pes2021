@@ -31,6 +31,7 @@
 #include "ml/career_view.h"
 #include "ml/date.h"
 #include "ml/deadline_day.h"
+#include "ml/manager_history.h"
 #include "ml/manager_offers.h"
 #include "ml/manager_posts.h"
 #include "ml/match_exchange.h"
@@ -1402,6 +1403,23 @@ class Program {
     std::printf("Done.\n");
   }
 
+  void favourites(const Line& l) {
+    need_club();
+    if (l.words.empty()) {
+      for (const auto& d : world().history.diaries)
+        if (d.ticked) std::printf("  %-26s%s\n", names_->player(world(), d.player).c_str(), d.registered ? "" : "  from tomorrow on");
+      return;
+    }
+    const bool off = l.words.size() > 1 && lower(l.words.back()) == "off";
+    std::string who = l.text();
+    if (off) who.resize(who.size() - 4);
+    const uint32_t i = player_arg(who, true);
+    if (off && favourite_registered(world(), i)) forget_favourite(world(), i);
+    else if (off != favourite_ticked(world(), i) || !tick_favourite(world(), i)) throw Refused("a favourite plays for you, there are eleven at most, and only a favourite can be given up");
+    unsaved_ = true;
+    std::printf("Done.\n");
+  }
+
   void jobs(const Line&) {
     const view::PostsView v = view::posts_view(world());
     for (const auto& o : v.offers)
@@ -1508,6 +1526,7 @@ const std::vector<Program::Command>& Program::commands() {
       {"news", "news [number]", "your mail, or one mail", &P::news, true, true},
       {"finances", "finances", "budgets and income", &P::finances, true, true},
       {"budgets", "budgets [<line>]", "which budget takes each kind of income; with a line's number: the other one", &P::budgets, true},
+      {"favourites", "favourites [<player> [off]]", "your favourite players, eleven at most; with a player: one more, or off", &P::favourites, true, false, Names::Own, "off"},
       {"objectives", "objectives", "what the owner wants", &P::objectives, true, true},
       {"offers", "offers", "all talks about players", &P::offers, true, true},
       {"buy", "buy <player> [exchange=<player>]", "offer for a player", &P::buy, true, false, Names::Others, "exchange="},

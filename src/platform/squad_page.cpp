@@ -8,6 +8,7 @@
 #include "ml/career_view.h"
 #include "ml/player_actions.h"
 #include "ml/career_texts.h"
+#include "ml/manager_history.h"
 #include "ml/negotiation_view.h"
 #include "ml/player_card.h"
 #include "ml/training_view.h"
@@ -28,6 +29,8 @@ namespace view = ml::view;
 constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kSort = 0x280066, kRoleEffect = 0x1A0266, kOk = 0x6C0019, kNobodyLeft = 34537615;
 using view::PlayerListKind;
 
+struct Tick { bool on = false, unavailable = false; };
+
 // What a list of players is there for. `players` makes it again after something has been done about one of them.
 struct Use {
   std::function<std::vector<view::PlayerCard>()> players;
@@ -41,6 +44,7 @@ struct Use {
   std::function<uint32_t(uint32_t player)> value;
   std::function<void(uint32_t player, std::function<void(uint32_t now)> then, uint32_t now)> opens;
   bool club = false;                                          // the club's head over it
+  std::function<Tick(uint32_t player)> tick;                  // with boxes for a tick
 };
 
 class PlayersPage : public Page {
@@ -97,6 +101,10 @@ class PlayersPage : public Page {
   screens::PlayerListView::Row row(const view::PlayerCard& p) const {
     screens::PlayerListView::Row r = squad_row(s_, contents_, p);
     if (use_.title) r.values = {{screens::PlayerListView::Value::Kind::middle, use_.value ? pages_.text(use_.value(p.player.player)) : "", {}}};
+    if (use_.tick) {
+      const Tick t = use_.tick(p.player.player);
+      r.ticked = t.on, r.unavailable = t.unavailable;
+    }
     return r;
   }
   // The player with the focus; null on the row for nobody.
@@ -217,6 +225,32 @@ void open_training_list(Pages& pages, CareerSession& session, const CareerScreen
     return training ? ml::training_kind_text(training->kind) : 0;
   };
   use.opens = [&pages, &session, &contents, youth](uint32_t player, std::function<void(uint32_t)> then, uint32_t at) { open_training(pages, session, contents, player, youth, std::move(then), at); };
+  pages.open(std::make_shared<PlayersPage>(pages, session, contents, std::move(use), now));
+}
+
+void open_favourites_list(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now) {
+  const uint32_t club = view::manager_view(session.career.world).club;
+  if (club == view::kNoTeam) return;
+  constexpr uint32_t kDelete = 17694874, kProceed = 7077914, kNo = 0x6C0007, kYes = 0x6C0006;
+  Use use{.players = own_players(session, club), .club = true};
+  use.tick = [&w = session.career.world](uint32_t player) {
+    const bool on = ml::favourite_ticked(w, player);
+    return Tick{on, !on && ml::favourites_ticked(w) >= ml::kMostFavourites};
+  };
+  use.opens = [&pages, &session](uint32_t player, std::function<void(uint32_t)> then, uint32_t at) {   // 0x140AC7170
+    ml::World& w = session.career.world;
+    if (!ml::favourite_registered(w, player)) {
+      if (ml::tick_favourite(w, player)) session.unsaved = true, then(at);
+      return;
+    }
+    const std::string text = session.names.text(kDelete, {session.names.listed_player(w, player)}) + "\n" + pages.text(kProceed);
+    pages.ask({"", text, {{pages.text(kNo)}, {pages.text(kYes)}}}, [&session, player, then](size_t answer, uint32_t after) {
+      if (answer != 1) return;
+      ml::forget_favourite(session.career.world, player);
+      session.unsaved = true;
+      then(after);
+    }, 0, at);
+  };
   pages.open(std::make_shared<PlayersPage>(pages, session, contents, std::move(use), now));
 }
 

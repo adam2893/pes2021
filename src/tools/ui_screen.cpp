@@ -30,6 +30,7 @@
 #include <tuple>
 #include <vector>
 
+#include "pc/career_names.h"
 #include "menu_app.h"
 #include "ml/career_texts.h"
 #include "screens/career_menu_view.h"
@@ -39,6 +40,7 @@
 #include "screens/policy_view.h"
 #include "screens/player_search_view.h"
 #include "screens/settings_view.h"
+#include "screens/management_view.h"
 #include "screens/money_view.h"
 #include "screens/scouting_view.h"
 #include "screens/search_dialogs.h"
@@ -278,7 +280,7 @@ void add_budgets(DrawList& page, Library& lib, SceneReport& report, const char* 
 
 // "Negotiations" of that career.
 DrawList negotiations(Library& lib, uint32_t frame, SceneReport& report) {
-  const pes::screens::TilesView view(lib, {{1900713, 17891584, "icon_myTeam"}, {1704548, 17891585, "icon_otherTeam"}, {1901117, 18219685, "icon_scout"},
+  const pes::screens::TilesView view(lib, pes::screens::TilesView::negotiations, {{1900713, 17891584, "icon_myTeam"}, {1704548, 17891585, "icon_otherTeam"}, {1901117, 18219685, "icon_scout"},
                                            {3342419, 18219684, "icon_search"}, {42008743, 18219687, "icon_favoritePlayer"}, {1638887, 18219723, "icon_youthTeam"}}, 0, 0);
   DrawList made = moving_background(lib).draw(0, &report);
   const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
@@ -286,6 +288,57 @@ DrawList negotiations(Library& lib, uint32_t frame, SceneReport& report) {
   add(view.draw(frame, &report));
   add_budgets(made, lib, report);
   add(footer(lib, {{kConfirmButton, "Confirm"}, {kReturnButton, "Return"}}, &report));
+  return made;
+}
+
+// "Management Career" in the captured career of LIVERPOOL R on 29 August 2022 (manager_tiles, manager_titles, manager_titles_end, manager_season,
+// manager_season_before), and in the other captured career the titles before the first one (manager_titles_none) and a favourite player's page
+// (manager_favourite), with the question whether to forget the player (manager_question).
+DrawList manager(Library& lib, const std::string& which, uint32_t frame, SceneReport& report) {
+  using namespace pes::screens;
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  add(header(lib).draw(kAtRest, &report));
+  std::vector<pes::ui::ButtonHint> hints{{kReturnButton, "Return"}};
+  if (which == "manager_favourite" || which == "manager_question") {   // the original also shows the player himself
+    FavouritePlayerView view(lib);
+    view.player({"M. KANA", 55, {{"Sep 9 2020", "Registered to Favorite Players"}}}, 0, 1);
+    made = view.draw(frame, &report);
+    hints = {{kHelpButton, "Help"}, {kReturnButton, "Return"}, {pes::ui::kXButton, "Delete"}};
+    if (which == "manager_question") {
+      const std::string text = pes::platform::fill_places(text_of(lib, 17694874), {"M. KANA"});
+      add(DialogView(lib, {"", text, {{text_of(lib, 0x6C0007)}, {text_of(lib, 0x6C0006)}}}, 0).draw(frame, &report));
+      hints = {{kConfirmButton, "Confirm"}, {kReturnButton, "Return"}};
+    }
+  } else if (which == "manager_titles_none") {
+    add(TitlesView(lib, {}, 0).draw(frame, &report));
+  } else if (which == "manager_tiles") {
+    add(TilesView(lib, TilesView::management, {{4915263, 17694872, "icon_titleCollection"}, {4915277, 17694871, "icon_favoritePlayers"}, {4915264, 17694873, "icon_result"}, {1901190, 18219688, "icon_offer"}}, 0, 0)
+            .draw(frame, &report));
+    hints = {{kHelpButton, "Help"}, {kConfirmButton, "Confirm"}, {kReturnButton, "Return"}};
+  } else if (which.starts_with("manager_titles")) {
+    const std::vector<std::string> twice{"2020 - 2021", "2021 - 2022"}, thrice{"2020 - 2021", "2021 - 2022", "2022 - 2023"};
+    TitlesView view(lib, {{{"Club International Cup", 1}, "2", twice, ""}, {{"European Club Championship", 2}, "2", twice, ""}, {{"European Super Cup", 4}, "2", twice, ""},
+                          {{"English League", 9}, "2", twice, ""}, {{"English Cup", 15}, "2", twice, ""}, {{"English Super Cup", 73}, "3", thrice, ""}}, 0);
+    if (which == "manager_titles_end") for (int i = 0; i < 5; ++i) view.move({pes::ui::Direction::down, true}, 0);
+    add(view.draw(frame, &report));
+  } else if (which.starts_with("manager_season")) {
+    SeasonView view(lib);
+    SeasonView::Season season;
+    if (which == "manager_season")
+      season = {"2022 - 2023", "LIVERPOOL R", "Seasons: 3 ", 101, {{{"English Super Cup", 73}, "Consecutive Wins: 3"}},
+                   {{"ALISSON", 0, ""}, {"J. GOMEZ", 1, ""}, {"V. VAN DIJK", 1, ""}, {"\"The Conductor\" T. ALEXANDER-ARNOLD", 3, ""}, {"A. ROBERTSON", 2, ""}, {"FABINHO", 4, ""}, {"J. HENDERSON", 5, ""},
+                    {"LUIS ALBERTO", 5, "Joined"}, {"\"The Golden Foot\" M. SALAH", 10, ""}, {"\"Lightning Striker\" S. MAN\u00c9", 9, ""}}};
+    else
+      season = {"2021 - 2022", "LIVERPOOL R", "Seasons: 2 ", 101, {{{"English League", 9}, "Consecutive Wins: 2"}, {{"English Cup", 15}, "Consecutive Wins: 2"}, {{"English Super Cup", 73}, "Consecutive Wins: 2"}},
+                   {{"ALISSON", 0, "League's Best Eleven"}, {"J. GOMEZ", 1, ""}, {"V. VAN DIJK", 1, "Player of the Season of English League."}, {"\"The Conductor\" T. ALEXANDER-ARNOLD", 3, "Assist Leader of English League."},
+                    {"A. ROBERTSON", 2, ""}, {"FABINHO", 4, ""}, {"J. HENDERSON", 5, ""}, {"\"The King\" G. WIJNALDUM", 5, ""}, {"\"The Golden Foot\" M. SALAH", 10, ""},
+                    {"\"Lightning Striker\" S. MAN\u00c9", 9, "Top Scorer of English League."}}};
+    season.players.resize(which == "manager_season" ? 33 : 43);   // as many as the captured lists have
+    view.season(season, which == "manager_season" ? 2 : 1, 3);
+    add(view.draw(frame, &report));
+  }
+  add(footer(lib, hints, &report));
   return made;
 }
 
@@ -907,6 +960,7 @@ int main(int argc, char** argv) {
     else if (a[0].rfind("categories", 0) == 0 || a[0].rfind("competitions", 0) == 0) made = competitions_page(lib, a[0], frame, report);
     else if (a[0] == "mail") made = mail_page(lib, frame, report);
     else if (a[0] == "offer_transfer" || a[0] == "offer_renewal") made = offer(lib, a[0] == "offer_renewal", frame, report);
+    else if (a[0].starts_with("manager_")) made = manager(lib, a[0], frame, report);
     else if (a[0] == "negotiations") made = negotiations(lib, frame, report);
     else if (a[0] == "negotiation_policy" || a[0] == "negotiation_refused" || a[0] == "negotiation_role") made = negotiation_window(lib, a[0], frame, report);
     else if (a[0] == "exchange_list") made = exchange_list(lib, frame, report);

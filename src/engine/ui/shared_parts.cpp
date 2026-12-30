@@ -162,10 +162,10 @@ void page_switch(Scene& s, const std::string& part, float width, size_t page, si
   page_buttons(s, lr, page, pages, triggers);
 }
 
-void choice_plates(Scene& s, const std::string& page, int count, int columns, const std::string& choice, size_t first) {
+void choice_plates(Scene& s, const std::string& page, int count, int columns, const std::string& choice, size_t first, const std::string& plate) {
   for (int i = 0; i < count; ++i)
     for (int k = 0; k < 9; ++k)
-      s.part(page + "/" + choice + std::to_string(i) + "/plate/plate_slice_/plate_slice_" + std::to_string(k)).label =
+      s.part(page + "/" + choice + std::to_string(i) + "/" + plate + "/plate_slice_/plate_slice_" + std::to_string(k)).label =
           (first + size_t(i / columns + i % columns)) % 2 ? "color_1" : "color_0";
 }
 

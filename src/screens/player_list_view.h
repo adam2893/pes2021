@@ -26,6 +26,8 @@ class PlayerListView {
     std::string name;
     int position = 0;
     std::vector<Value> values;                           // one for each list
+    std::optional<bool> ticked;                          // with a box for a tick
+    bool unavailable = false;                            // cannot be ticked now
     bool nobody = false;                                 // the choice of no player: only the layout's own words
   };
   // Times are pictures at 60 a second. Opens the page's package; the shared ones (cmn...) must be open.

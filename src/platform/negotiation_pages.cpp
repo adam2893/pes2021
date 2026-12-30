@@ -116,7 +116,7 @@ class NegotiationListPage : public Page {
 class NegotiationsPage : public Page {
  public:
   NegotiationsPage(Pages& pages, CareerSession& session, const CareerScreens& contents, std::function<void(uint32_t)> day_over, uint32_t now)
-      : pages_(pages), s_(session), contents_(contents), day_over_(std::move(day_over)), tiles_(pages.lib(), ways(), 0, now) { again(now); }
+      : pages_(pages), s_(session), contents_(contents), day_over_(std::move(day_over)), tiles_(pages.lib(), screens::TilesView::negotiations, ways(), 0, now) { again(now); }
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step) { tiles_.move(*in.step, now); return; }

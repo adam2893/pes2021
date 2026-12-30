@@ -14,6 +14,7 @@
 #include "ml/calendar.h"
 #include "ml/date.h"
 #include "ml/manager_history.h"
+#include "ml/manager_view.h"
 #include "ml/ml_day.h"
 #include "ml/regulation_queries.h"
 #include "ml/user_tracker.h"
@@ -163,6 +164,28 @@ void rules(const std::string& path, const MlTables& t) {
   CHECK(notes(stranger).empty() && favourite_registered(w, squad[2]));
 }
 
+// The pages "Past Glories" and "Results and Squad List" of a captured career on the day (29 August 2022) and with the content the running original showed.
+void pages(const std::string& path, const MlTables& t) {
+  constexpr uint32_t kBestEleven = 39321639, kBestPlayer = 4915273, kTopAssists = 4915271, kTopScorer = 4915272, kJoined = 1704044;
+  const World w = pes::platform::load_ml_world(slurp(path));
+  const auto glories = view::past_glories(w, t.competitions);
+  std::vector<int> order;
+  for (const auto& g : glories) order.push_back(g.competition);
+  CHECK(order == (std::vector{1, 4, 7, 17, 23, 86}));   // International Cup, European Championship and Super Cup, English League, Cup and Super Cup
+  const auto won = [&](size_t i, std::vector<int> years) { return std::ranges::equal(glories.at(i).seasons, years, {}, &view::SeasonYears::first) && glories[i].seasons[0].two; };
+  CHECK(won(0, {2020, 2021}) && won(1, {2020, 2021}) && won(2, {2020, 2022}) && won(3, {2020, 2021}) && won(4, {2020, 2021}) && won(5, {2020, 2021, 2022}));
+
+  const auto now = view::season_record(w, t, 2), before = view::season_record(w, t, 1);
+  CHECK(w.history.seasons.size() == 3 && now.in_a_row == 3 && now.years.first == 2022 && before.years.first == 2021 && now.squad.size() == 33 && before.squad.size() == 43);
+  CHECK(now.results.size() == 1 && now.results[0].competition == 86 && now.results[0].wins == 3);
+  CHECK(before.results.size() == 3 && std::ranges::equal(before.results, std::vector{17, 23, 86}, {}, &view::SeasonResult::competition) &&
+        std::ranges::all_of(before.results, [](const auto& r) { return r.wins == 2; }));
+  // The first ten of each list, as captured.
+  const auto texts = [](const view::SeasonRecord& r) { std::vector<uint32_t> out; for (size_t i = 0; i < 10; ++i) out.push_back(r.squad[i].text); return out; };
+  CHECK(texts(before) == (std::vector<uint32_t>{kBestEleven, 0, kBestPlayer, kTopAssists, 0, 0, 0, 0, 0, kTopScorer}));
+  CHECK(texts(now) == (std::vector<uint32_t>{0, 0, 0, 0, 0, 0, 0, kJoined, 0, 0}));
+}
+
 // Of ten careers: the end of a season, a second and a third title in a row, places without a title, two clubs in one career.
 constexpr const char* kDumps[] = {"probe90/out/edit90_3.bin",   "probe102/out/edit102_s2.bin", "probe71/out/edit71_180.bin", "probe77/cap/edit77_4.bin",
                                   "probe43/edit43_20.bin",      "probe105/out/edit105_d6.bin", "probe44/edit44_14.bin",      "s1e/cap/r3_20220829.bin",
@@ -184,6 +207,7 @@ int main(int argc, char** argv) {
     for (const char* d : kDumps) compare(std::string(priv) + "/" + d, t, seen, false);
     CHECK(seen.results >= 30 && seen.titles >= 25 && seen.notes >= 700);
     rules(std::string(priv) + "/" + kDumps[3], t);
+    pages(std::string(priv) + "/probe102/out/edit102_s1.bin", t);
   }
   std::printf("%d dumps: %d results (%d gone), %d titles, %d players, %d notes, %d players who moved left out; %d failures\n", seen.dumps, seen.results, seen.gone, seen.titles, seen.players, seen.notes, seen.moved, fails);
   return fails ? 1 : 0;

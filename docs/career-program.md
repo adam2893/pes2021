@@ -178,6 +178,7 @@ hour pass without doing anything, `next` ends the day.
 | Command | What it does |
 |---|---|
 | `budgets [<line>]` | shows which budget takes gate receipts, sales, prizes, the owner's bonus and contract options; with the number of a line, that one goes to the other budget from now on |
+| `favourites [<player> [off]]` | your favourite players, eleven at most; one is registered from the next day on, and his page keeps his diary |
 
 **Players**
 

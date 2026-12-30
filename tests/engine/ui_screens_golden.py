@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""61 pictures of menu screens built from the game's files against captures of the original (28 to 30 December 2026).
+"""69 pictures of menu screens built from the game's files against captures of the original (28 to 30 December 2026).
 
 usage: ui_screens_golden.py <ui_screen>; needs PES_DATA and PES_PRIVATE (the captures), skipped (77) without them.
 Every visible quadrilateral of the capture has one of ours within 0.1 pixel and none is left over; the texture
@@ -13,7 +13,8 @@ sheet above, which its mask hides until the first turn: we leave them out. The g
 pixel to the right of the original's (`moved`); how the original rounds there is not known.
 The renewal's page was captured without the title's logo, the search's positions while the name of the song was shown; there the
 plate of the pitch is 0.4 pixel wider than the original's. The search's wheel has two scripts that we do not carry out, without
-an effect on the picture; for its leagues the original sends five masks that hide nothing.
+an effect on the picture; for its leagues the original sends five masks that hide nothing. On a favourite player's page the
+original shows its own picture of the player's 3D figure, which we do not have.
 """
 import os
 import pathlib
@@ -33,6 +34,7 @@ hidden = ['only in the capture: 14 letter']
 song = ['only in the capture: 4 picture', 'only in the capture: 34 letter']
 masks = ['only in the capture: 5 mask']
 diary = ['only in the capture: 1 picture', 'only in ours: 1 picture main/window/p_journal/journal_img']
+figure = ['only in the capture: 1 picture']
 for screen, capture, frame, quads, dyed, other in (
         ('lineup', study / 'c17298', 15, 553, [], []), ('ml', study / 'c16173', 3, 283, [], []), ('below', study / 'c14092', 41, 546, [], []),
         ('main', study / 'c14024', 36, 258, ['main/window/dmm_main/textGroup/text_value'], []),
@@ -69,6 +71,10 @@ for screen, capture, frame, quads, dyed, other in (
         ('search_name', club / 'c1712476', 37, 449, [], []), ('search_preset', club / 'c2110755', 39, 652, [], []),
         ('search_leagues', club / 'c1801740', 78, 191, [], masks), ('search_clubs', club / 'c1803237', 129, 457, [], []),
         ('search_countries', club / 'c1727245', 76, 460, [], []),
+        ('manager_tiles', club / 'c2547406', 31, 351, [], []), ('manager_titles_none', club / 'c2548986', 33, 80, [], []),
+        ('manager_titles', club / 'c2934131', 37, 236, [], []), ('manager_titles_end', club / 'c2936640', 13, 237, [], []),
+        ('manager_season', club / 'c2937900', 60, 327, [], []), ('manager_season_before', club / 'c2938588', 60, 515, [], []),
+        ('manager_favourite', club / 'c2853956', 0, 109, [], figure), ('manager_question', club / 'c2856554', 20, 287, [], figure),
         ('offer_transfer', club / 'c370206', 25, 870, [], []), ('offer_renewal', club / 'c352959', 35, 551, [], logo)):
     with tempfile.TemporaryDirectory() as tmp:
         ours = os.path.join(tmp, 'ours.jsonl')

@@ -38,10 +38,10 @@ On 30 December the original was walked through in the lab copy, career Anderlech
 | 14 | Club Account Balance and its details (`payment`) | **built 30 December** (five details; the other modes of the layout belong to other pages) | prizes, gate, transfers, salaries | broadcasting, sponsors, fan club, merchandise of the season | |
 | 15 | Budget Settings | **built 30 December** | the seven choices are in the career's state | | the command |
 | 16 | Budget Report (`budgetReport`) | **built 30 December** | | its lines and when it is open | |
-| 17 | Management Career, four tiles | as 1 | | | |
-| 18 | Past Glories | list | titles of the last season | | titles of all seasons |
-| 19 | Results and Squad List by season | list | this season | | seasons before |
-| 20 | Favorite Players (eleven) | player list | players | what "registered" does | the list |
+| 17 | Management Career, four tiles | **built 31 December** | | | |
+| 18 | Past Glories | **built 31 December** | titles of the last season | | titles of all seasons |
+| 19 | Results and Squad List by season | **built 31 December** | this season | | seasons before |
+| 20 | Favorite Players (eleven) | **built 31 December** | players | what "registered" does | the list |
 | 21 | Manager Offers, acceptance, transfer request with choice of a club (`offerList`, `teamSelectSingle`) | 2 new | offers, request, both commands, squads, strengths | which clubs the list holds (UI-T1) | |
 | 22 | Player Status, three pages | list | national call-ups, injuries and bans | order | who has left |
 | 23 | Team Role List (`teamRoleList`) | new | roles, their players and levels | who is in line for a role, texts | |

@@ -33,7 +33,7 @@ std::string team_emblem(ui::Library& lib, uint32_t team, float width, Ground gro
 }
 
 std::string competition_emblem(ui::Library& lib, uint32_t competition, float width, Ground ground) {
-  if (!competition) return kFolder + "blank/emblem-blankCompetition_l.png";
+  if (!competition) return kFolder + "blank/emblem-blankCompetition" + (width < 64 ? ".png" : "_l.png");   // small ones: one capture (a season's empty line)
   const std::string size = width > 256.5f ? "_ll.png" : "_l.png", name = kFolder + "emblemLc/emb_" + number("%04u", competition);
   // One competition has versions of its own, with the year; the layouts choose them by a setting beside the one for all others (that for a light ground
   // is taken from its look and its number, no capture shows it).

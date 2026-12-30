@@ -10699,3 +10699,22 @@ Static source: the Windows binary, because the record can be compared with the p
 - **Corrected:** the budget report is closed in the month in which the manager came to a club, not only in the career's first month (byte +2017, see above).
 
 **Cross-platform coverage.** Windows only: dumps, captures and ordinary code of the Windows game settle every question. No PS4 pass.
+
+---
+
+## 2026-12-31: "Management Career" and the list of favourite players (stage UI-4, Tracks B and C)
+
+Gameplay: under "Manager's Office" the manager can now look back: "Past Glories" lists every title with the seasons in which it was won, "Results and Squad List" shows each season with its competitions and what became of every player, and "Favorite Players" shows the page of each favourite with his diary. In the list "Favorite Players" up to eleven players are ticked, who are registered the day after. "Manager Offers", the fourth tile, is the next piece.
+
+Static source: the Windows binary; the pages were seen in the lab game in two careers. Code: `src/game/ml/manager_view.{h,cpp}`, `src/screens/management_view.{h,cpp}`, `src/platform/manager_pages.cpp`, `open_favourites_list` in `src/platform/squad_page.cpp`.
+
+- **Pictures (confirmed against ten captures, eight of them in `ui_screens_golden`, now 69 pictures).** The four tiles 351 of 351 quadrilaterals; the titles 236, on the last row 237, without any 80; a season 327 and the one before 515; a favourite's page 108 of 109 and the question before he is given up 286 of 287. The one missing each time is the picture the original makes of the player's figure. The page of a first season and the list with boxes were measured from a career of ours: every difference is the name or a value of another player.
+- **Contents (confirmed for one career on one day).** A dump of the captured career on the captured day gives, by our rules, the six titles, the numbers of seasons and of players (43 and 33), the runs of wins and the words for the first ten players that the original showed; the test `manager_history` keeps this. The seasons of a title were seen for two of the six rows.
+- **"Past Glories" (0x140B821D0, order probable).** Seven groups of competitions by their period (0x1426AD010); in the group of the national ones the country decides by its place in 0x1427D56F0 (0x140EAD9C0). Every play-off of a split season stands under the name of the phase it belongs to. At most thirteen seasons are named. A season is written as two years or one, as the club's country plays (0x140B828D0).
+- **"Results and Squad List" (0x140B72110, 0x140B72E40, probable).** The latest season first; the buttons go round. The first three of league, cup, super cup and promotion play-off have room. Of thirteen kinds of news about a player the first is shown (0x140B72860). Before the career's first day of play there is no season: the original leaves the page as the layout has it, and so do we (read, not seen).
+- **Favourites (0x140AC7170, seen).** A tick is set or taken back at once; a registered favourite is only given up after a question. With eleven ticked the other boxes are grey.
+- **Typed career:** `favourites [<player> [off]]`. `menu_career` opens the pages by buttons, ticks four players and gives one up; the same career by typed commands agrees.
+- **A detail of the emblems:** a blank competition emblem smaller than 64 pixels is drawn from the file of 128 pixels.
+- **Not there (UI-P24):** the player's figure, his shirt number and nickname, the staff's words at the first visit, the hint "Help".
+
+**Cross-platform coverage.** Windows only: captures, dumps and ordinary code of the Windows game settle every question. No PS4 pass.

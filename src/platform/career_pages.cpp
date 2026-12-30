@@ -13,6 +13,7 @@
 #include "ml/money_view.h"
 #include "ml/scenes.h"
 #include "ml/season_run.h"
+#include "manager_pages.h"
 #include "money_pages.h"
 #include "negotiation_pages.h"
 #include "round_pages.h"
@@ -117,6 +118,8 @@ class CareerPage : public Page {
       case CareerEntry::account: open_account(pages_, s_, now); return;
       case CareerEntry::budget_report: open_budget_report(pages_, s_); return;
       case CareerEntry::budget_settings: open_budget_settings(pages_, s_, now); return;
+      case CareerEntry::management_career: open_management(pages_, s_, contents_, now); return;
+      case CareerEntry::favourite_players: open_favourites_list(pages_, s_, contents_, now); return;
       case CareerEntry::competition_info: open_competitions(pages_, s_, contents_, now); return;
       case CareerEntry::save: open_save_page(pages_, s_, now); return;
       default: break;

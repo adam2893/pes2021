@@ -14,6 +14,7 @@
 #include "ml/career_view.h"
 #include "ml/competition_view.h"
 #include "ml/date.h"
+#include "ml/manager_view.h"
 #include "ml/ml_day.h"
 #include "ml/money_view.h"
 #include "ml/scenes.h"
@@ -26,7 +27,7 @@ using pes::ui::Direction;
 namespace {
 
 constexpr size_t kCareer = 2;   // pages: the main menu and the career's over it
-enum class Key { down, right, left, take, back, messages, sort, list, page };
+enum class Key { down, up, right, left, take, back, messages, sort, list, page };
 
 struct Player {
   MenuApp app;
@@ -43,7 +44,7 @@ struct Player {
       else if (k == Key::sort) in.x = true;
       else if (k == Key::list) in.trigger = 1;
       else if (k == Key::page) in.turn = 1;
-      else in.step = pes::ui::Step{k == Key::down ? Direction::down : k == Key::right ? Direction::right : Direction::left, true};
+      else in.step = pes::ui::Step{k == Key::down ? Direction::down : k == Key::up ? Direction::up : k == Key::right ? Direction::right : Direction::left, true};
       if (!app.act(in, now)) throw std::runtime_error("the program has ended");
       now += 60;
       if (app.draw(now).empty()) throw std::runtime_error("an empty picture");
@@ -145,6 +146,53 @@ struct Player {
   }
   int moneys = 0, reports = 0;
 
+  // "Management Career" with its empty record or its first season, and the list of favourites, where one player more is ticked. The next look finds them on
+  // their page and gives the first one up.
+  void look_at_manager() {
+    using namespace pes::ml;
+    press({Key::right, Key::right, Key::right, Key::take, Key::down, Key::take});
+    if (app.depth() != kCareer + 1) throw std::runtime_error("the manager's career was not opened");
+    press({Key::take});
+    if (app.depth() != kCareer + 2) throw std::runtime_error("the titles were not opened");
+    press({Key::back, Key::down, Key::take});
+    if (app.depth() != kCareer + 2) throw std::runtime_error("the seasons were not opened");
+    press({Key::down, Key::page, Key::back});
+    const auto mine = view::favourite_players(career().world);
+    press({Key::up, Key::right, Key::take});
+    if (mine.empty()) press({Key::take});   // told that there are none
+    else {
+      if (app.depth() != kCareer + 2) throw std::runtime_error("the favourite's page was not opened");
+      press({Key::down, Key::page, Key::sort, Key::right, Key::take});   // give up the one shown: yes
+      const uint32_t shown = mine[mine.size() > 1 ? 1 : 0];
+      if (view::favourite_players(career().world).size() != mine.size() - 1 || favourite_ticked(career().world, shown)) throw std::runtime_error("the favourite was not given up");
+      typed << "favourites #" << shown << " off\n";
+      ++given_up;
+      if (mine.size() > 1) press({Key::back});
+    }
+    if (app.depth() != kCareer + 1) throw std::runtime_error("the favourites were not left");
+    press({Key::back, Key::down, Key::down, Key::down});
+    if (view::budget_report_available(career().world)) press({Key::down});
+    press({Key::take});   // the list
+    if (app.depth() != kCareer + 1) throw std::runtime_error("the list of favourites was not opened");
+    const auto ticked = [&] {
+      std::set<uint32_t> out;
+      for (const auto& d : career().world.history.diaries) if (d.ticked) out.insert(d.player);
+      return out;
+    };
+    for (int n = 0; n < 2 * managers; ++n) press({Key::down});   // past those of the first look
+    for (int n = 0; n < 2; ++n) {
+      const auto before = ticked();
+      press({Key::down, Key::take});
+      for (const uint32_t x : ticked()) if (!before.count(x)) typed << "favourites #" << x << "\n";
+      if (ticked().size() == before.size()) throw std::runtime_error("the player was not ticked");
+    }
+    press({Key::back, Key::back, Key::left, Key::left, Key::left});
+    if (app.depth() != kCareer) throw std::runtime_error("the manager's pages were not left");
+    check();
+    ++managers;
+  }
+  int managers = 0, given_up = 0;
+
   // The two newest mails: the mailbox marks them as read, as the command does that shows one.
   void read_mails() {
     const size_t mails = career().world.mailbox.size();
@@ -238,6 +286,7 @@ int main(int argc, char** argv) {
     if (stops % 8 == 0) p.look_at_competitions();
     if (stops % 8 == 4) p.look_at_squad();
     if (stops % 4 == 2) p.look_at_money();
+    if (stops == 3 || stops == 9) p.look_at_manager();
     if (stops % 5 == 0) p.read_mails();
     if (pes::ml::view::calendar_view(p.career().world).match) {
       const int64_t today = day(p);
@@ -266,5 +315,5 @@ int main(int argc, char** argv) {
   }
   if (kept_days == 0) { std::printf("the schedule does not keep the days of the stops\n"); return 1; }
   std::printf("by buttons: %d days, %d stops, %d matches, %d answers, %d looks at the schedule, %d at the competitions, %d at the mailbox, saved and loaded: %s, %d pictures\n", int(day(p) - first), stops, matches, p.answers, p.looks, p.competitions, p.letters, kept ? "yes" : "no", p.drawn);
-  return matches > 0 && p.answers > 0 && p.letters > 0 && p.squads > 0 && p.moneys > 0 && p.reports > 0 && kept ? 0 : 1;
+  return matches > 0 && p.answers > 0 && p.letters > 0 && p.squads > 0 && p.moneys > 0 && p.reports > 0 && p.managers == 2 && p.given_up == 1 && kept ? 0 : 1;
 }

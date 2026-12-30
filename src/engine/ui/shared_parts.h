@@ -46,8 +46,9 @@ void page_switch(Scene& s, const std::string& part, float width, size_t page, si
 // The same where the layout has a place for them.
 void page_buttons(Scene& s, const std::string& place, size_t page, size_t pages, bool triggers = false);
 
-// Neighbouring choices of a page have two slightly different plates, like a chess board. `choice`: how the layout calls them, before their number.
-void choice_plates(Scene& s, const std::string& page, int count, int columns, const std::string& choice = "choice_", size_t first = 0);
+// Neighbouring choices of a page have two slightly different plates, like a chess board. `choice`: how the layout calls them, before their number; `plate`:
+// how it calls their plate.
+void choice_plates(Scene& s, const std::string& page, int count, int columns, const std::string& choice = "choice_", size_t first = 0, const std::string& plate = "plate");
 
 // The focus on a choice: its plate glows and its texts turn green.
 void focus_choice(Scene& s, const std::string& choice, const std::vector<std::string>& texts, uint32_t since = 0);

@@ -92,6 +92,11 @@ player $MAN
 skill $MAN
 skill $MAN 500
 skill $MAN off
+favourites $MAN
+favourites $MAN
+favourites
+favourites $MAN off
+favourites $MAN off
 list $MAN transfer above
 list $MAN off
 renew $MAN
@@ -114,6 +119,8 @@ has "$W/second.out" '^Failed: save file: the slot is empty'
 has "$W/second.out" 'training: .* 3, .* 2'
 has "$W/second.out" '^Refused: there are five points to give'
 has "$W/second.out" '^Refused: no such skill'
+has "$W/second.out" '^Refused: a favourite plays for you'
+has "$W/second.out" 'from tomorrow on'
 has "$W/second.out" 'abilities: Offensive Awareness [0-9]+'
 has "$W/second.out" '^Refused: he plays for you'
 has "$W/second.out" '^Refused: the open career has changed'

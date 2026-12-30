@@ -255,3 +255,6 @@
 0x140b8f620	FavouritePlayerPage_LineKind	probable	no	kind of text of a diary's note (decompile) (stage UI-4)
 0x140b8ff20	FavouritePlayerPage_LineText	probable	no	text of a diary's note (decompile; captures) (stage UI-4)
 0x140b8f9a0	FavouritePlayerPage_AskDelete	probable	no	question before a favourite is given up (decompile; seen in the lab game) (stage UI-4)
+0x140b828d0	ManagerHistory_SeasonText	probable	no	a season as two years or one, by the country of the club (decompile; captures) (stage UI-4)
+0x140ead9c0	Country_GloryRank	probable	no	place of a country among the 25 of 0x1427D56F0, -1 without one (decompile) (stage UI-4)
+0x140b72110	SeasonResultPage_Open	probable	no	opens the page on the latest season; buttons for the page with more than one (decompile; captures) (stage UI-4)

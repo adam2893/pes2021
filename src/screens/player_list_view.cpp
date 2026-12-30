@@ -73,6 +73,12 @@ void PlayerListView::show_row(const std::string& part, const Row* row, bool here
     scene_.part(part + "/noSetting").text_colour = here ? std::optional(ui::kFocusedText) : std::nullopt;
     return;
   }
+  const std::string box = part + "/parts_playerName/checkbox";
+  const bool ticks = row && row->ticked;
+  scene_.part(part + "/parts_playerName").label = ticks ? "checkBox_on" : "checkBox_off";
+  scene_.part(box).visible = ticks;
+  if (ticks) scene_.part(box).picture = *row->ticked ? "cmnCheckbox-1" : "cmnCheckbox-0";
+  scene_.part(part).alpha = row && row->unavailable ? std::optional(ui::kUnavailable) : std::nullopt;
   position_icon(scene_, part + "/parts_playerName/iconPosition", row ? std::optional(row->position) : std::nullopt);
   const auto colour = here ? std::optional(ui::kFocusedText) : std::nullopt;
   const auto write = [&](const char* where, const std::string& words) {

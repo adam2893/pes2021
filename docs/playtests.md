@@ -11,6 +11,28 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## UI-4: running the club (prepared 31 December 2026, open)
+
+- **Milestone:** UI-4 (`docs/ui4-plan.md`). About 30 minutes; the tasks can be done in any order and in parts.
+- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-4/play.sh`. Its own folder `saves` holds a new career with Anderlecht (1 July 2020) in place 1 and the same career on 31 August 2020, the last day of the transfer window, in place 2. Your other careers are not touched.
+- **What it is:** the original's pages for transfers, scouts, training, money, the manager and the club, built from your own game files. Buttons as in UI-3; "Y" (keyboard W) opens the mailbox, LB / RB and LT / RT turn pages and lists.
+
+| # | Task | Expected |
+|---|---|---|
+| 1 | Load place 1; open some pages for the first time (Player Status, Skill Training, Club Performance) | a letter of the staff explains each page, once in the career |
+| 2 | "Next" to 1 August. "Team Management", "Negotiations", "Search": look for a player, send him an offer; ask for another one on loan | the offer page with its bars; afterwards the staff's letter |
+| 3 | "Next" for a few stops; look at "Other Teams" and the mailbox | answers come after some days; accept, ask for other terms, or end the talks |
+| 4 | "My Team": renew a contract; open "Transfer Policy" of another player; release one you do not need | a question before the release, with what it costs |
+| 5 | "Scouting": give a scout an order | the six settings with the map; players found after some days |
+| 6 | "Training", then "Skill Training": change one player's training, let one learn a skill | the change stands in the list |
+| 7 | "Manager's Office": account, budget settings, "Management Career" with favourites, "Manager Offers" | figures of your club; tick a favourite player |
+| 8 | "My Team Info": Player Status, Team Role List, Club Performance. "Team Management": exchange two shirt numbers | the numbers have changed sides |
+| 9 | Load place 2: "Skip One Hour", make an offer, go on to the end of the day | the letter with the clock; offers cost hours; at the end a question |
+| 10 | If an offer pays the full release fee, or a player leaves for nothing: "Next" | a question first: "Return" or "Accept Offer". It may not happen in your test |
+
+- **Known limits, please ignore:** no sound; pages appear without movement (UI-6); no 3D figures, films, news or diary; no marks for something new; the sports director makes no comment; the development sheet and the two pages for tactics say that they are missing; the match is played by a stand-in; game plan, rankings and system settings are not there yet (UI-5, UI-6).
+- **Please note:** anything that behaves differently from PES 2021, with the page it was on; a screenshot helps.
+
 ## UI-4, first part: the calendar between two stops (done by the user 30 December 2026: fine)
 
 - **Verdict (user, build 6438165a):** "okay, done, i think its fine?" No differences named; whether the optional comparison beside the original (task 5) was done was not said.

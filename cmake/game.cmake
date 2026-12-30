@@ -132,7 +132,9 @@ add_library(pes_game STATIC
   src/game/ml/entry_table.cpp
   src/game/ml/exhibition_sides.cpp
   src/game/ml/finance.cpp
+  src/game/ml/explained.cpp
   src/game/ml/fixture_records.cpp
+  src/game/ml/going_on.cpp
   src/game/ml/initial_budgets.cpp
   src/game/ml/manager_automation.cpp
   src/game/ml/manager_history.cpp

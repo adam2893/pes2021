@@ -35,6 +35,12 @@ std::optional<bool> pays_fee_cap(const World& w, const MlTables& t, const Contra
   return *cap > 0 && tc->fee >= *cap;
 }
 
+bool leaves_for_nothing(const World& w, const Contract* tc) {
+  if (!tc || tc->fee_first > 0 || !tc->members.empty()) return false;
+  const auto entry = w.deals.entry_state.find(tc->player);
+  return entry != w.deals.entry_state.end() && (entry->second == kEntryRefused || entry->second == kEntryNoRenewal);
+}
+
 std::optional<uint32_t> short_loan_start(const World& w) {
   uint32_t d = w.date;
   if (!calendar_has_event(w, 5, d) && !calendar_has_event(w, 8, d)) d = day_after(d);

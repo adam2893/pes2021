@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "letter_page.h"
 #include "ml/career_view.h"
 #include "ml/player_card.h"
 #include "ml/player_search.h"
@@ -511,6 +512,7 @@ class SearchPage : public Page {
 
 void open_search(Pages& pages, CareerSession& session, const CareerScreens& contents, std::function<void(uint32_t)> day_over, uint32_t now) {
   pages.open(std::make_shared<SearchPage>(pages, session, contents, std::move(day_over), now));
+  explain_once(pages, session, ml::Explained::search, now);
 }
 
 }  // namespace pes::platform

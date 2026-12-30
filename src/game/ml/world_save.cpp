@@ -314,6 +314,7 @@ template <class A> void f(A& a, World& w) {
   since<41>(a, w.mailbox);
   since<41>(a, w.signing_explained);
   since<44>(a, w.history);
+  since<47>(a, w.explained);
   if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.index, w.agents.plans);
 }
 template <class A> void f(A& a, WorldSave& s) {

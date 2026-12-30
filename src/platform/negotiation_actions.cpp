@@ -7,6 +7,7 @@
 #include <utility>
 #include <vector>
 
+#include "letter_page.h"
 #include "ml/career_values.h"
 #include "ml/negotiation_view.h"
 #include "ml/player_card.h"
@@ -14,7 +15,6 @@
 #include "negotiation_screens.h"
 #include "screens/policy_view.h"
 #include "screens/role_view.h"
-#include "screens/staff_report_view.h"
 
 namespace pes::platform {
 namespace {
@@ -72,26 +72,6 @@ class RolePage : public Page {
  private:
   Pages& pages_;
   screens::RoleView view_;
-};
-
-// The staff's letter after a deal; `read` runs when it is closed.
-class ReportPage : public Page {
- public:
-  ReportPage(Pages& pages, const screens::StaffReport& content, std::function<void(uint32_t)> read) : pages_(pages), view_(pages.lib(), content), read_(std::move(read)) {}
-  void act(const MenuInput& in, uint32_t now) override {
-    if (!in.confirm) return;
-    const auto read = read_;   // the page is gone when it closes
-    pages_.close(now);
-    read(now);
-  }
-  ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
-  std::vector<ui::ButtonHint> hints() const override { return {ui::dialog_hints(pages_.lib()).front()}; }
-  Behind behind() const override { return Behind::moving; }
-
- private:
-  Pages& pages_;
-  screens::StaffReportView view_;
-  std::function<void(uint32_t)> read_;
 };
 
 class PolicyPage : public Page {
@@ -243,7 +223,7 @@ class PlayerMenu : public std::enable_shared_from_this<PlayerMenu> {
     leave(now);
     close_report(s_, contents_, letter);
     changed(now);
-    pages_.open(std::make_shared<ReportPage>(pages_, letter, [&pages = pages_, &s = s_, id = c.id, calls = calls_](uint32_t then) { command_ran(pages, s, id, calls, then); }));
+    open_letter(pages_, letter, [&pages = pages_, &s = s_, id = c.id, calls = calls_](uint32_t then) { command_ran(pages, s, id, calls, then); });
   }
 
   void renew(uint32_t now) {   // 0x140CC6660

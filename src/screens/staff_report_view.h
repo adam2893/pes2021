@@ -11,7 +11,7 @@ namespace pes::screens {
 struct StaffReport {
   struct Budget { std::string title, value, change; };   // change: empty when there is none
   std::string title, text;   // text: at most five lines
-  Budget transfer, salary;
+  Budget transfer, salary;   // without titles: a letter of text alone, at most eight lines
   uint32_t team = 0;         // whose emblem closes the letter
 };
 

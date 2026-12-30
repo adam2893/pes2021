@@ -38,7 +38,7 @@ static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new f
 // S1d E/F: World::scenes, followers and job form "scenes", Player::joined "player_joined".  S1e E: the rows of his posts join "scenes" once he has changed a post; World::manager_offers and national_job form "manager_offers".
 // T7 (session 88): World::agents (layers and the player-search index) forms the "agents" component, written only once the index is built
 // (agents on), so agents-off hashes are unchanged.
-// UI-3: World::mailbox and signing_explained are in no component: no rule reads them and an automatic career sends no mail (ml/mailbox.h).
+// UI-3, UI-4: World::mailbox, signing_explained and explained are in no component: no rule reads them and an automatic career sends no mail (ml/mailbox.h).
 // UI-4: World::history is in no component: no rule reads it. manager_history_test compares it with the game's own.
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
 // A7 path E: World::Finance last_fee, wage_commit and ledger form the "user_ledger" component (present only once set); UI-4: the severances follow in it once there is one.

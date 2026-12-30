@@ -9,6 +9,7 @@
 #include <string>
 
 #include "menu_app.h"
+#include "ml/explained.h"
 #include "ml/ml_day.h"
 #include "ml/scenes.h"
 #include "ml/world_save.h"
@@ -36,8 +37,10 @@ struct ButtonPlayer {
       else if (k == Key::list) in.trigger = 1;
       else if (k == Key::page) in.turn = 1;
       else in.step = pes::ui::Step{k == Key::down ? Direction::down : k == Key::up ? Direction::up : k == Key::right ? Direction::right : Direction::left, true};
+      const uint32_t told = explained();
       if (!app.act(in, now)) throw std::runtime_error("the program has ended");
       now += 60;
+      if (explained() != told) press({Key::take}), ++letters;   // the staff's letter of a first visit lies over the page
       if (app.draw(now).empty()) throw std::runtime_error("an empty picture");
       ++drawn;
     }
@@ -50,9 +53,13 @@ struct ButtonPlayer {
     now += 60;
   }
   const pes::ml::Career& career() const { return app.career()->career; }
+  // "Skip Match" explains itself in a question with an answer of its own.
+  uint32_t explained() const { return app.career() ? career().world.explained & ~(1u << uint32_t(pes::ml::Explained::skip_match)) : 0; }
   void check() {
     char b[32];
-    std::snprintf(b, sizeof b, "check %016" PRIx64, session_fingerprint(career().world, career().rng, career().alt));
+    pes::ml::World w = career().world;
+    w.explained = 0;   // the staff explains pages, and commands have none
+    std::snprintf(b, sizeof b, "check %016" PRIx64, session_fingerprint(w, career().rng, career().alt));
     typed << b << '\n';
   }
   // Whatever lies over the career's page: scenes, which get their first answer, replies, results, tables. An answer is a command to be typed.
@@ -69,5 +76,5 @@ struct ButtonPlayer {
     }
     check();
   }
-  int answers = 0;
+  int answers = 0, letters = 0;
 };

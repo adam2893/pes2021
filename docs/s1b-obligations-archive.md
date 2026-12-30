@@ -482,3 +482,9 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
   renewal table, agents' layers) and `save_session` (everything). Every new World field: `world_state.h` (hash, size guards), the
   loader, `world_save.cpp` (field saved, `kWorldSaveVersion` raised).
 - Not in the World yet: the Agent club plans, the national-team job (+0x1798AB4), user training entry bytes +8..+0x15, the record word at +0x1676324 + 0x186A4 and the second table at +0x72B24.
+
+## UI-4 (2026-12-31)
+
+| Row | What it was | Limit while open |
+|---|---|---|
+| **UI-P20** | **What the save has no place for** (2026-12-30; **display**): "explained once" of Skip Match, and what the manager has seen (marks of something new). Next save version, **UI-4** | the explanation comes again in each opening; no marks | **Closed 2026-12-31:** the explanations are kept since save version 47; the marks of something new are in UI-P11.

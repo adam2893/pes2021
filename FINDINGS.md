@@ -10811,3 +10811,19 @@ Gameplay: a player who has agreed to a new contract can now be offered other ter
 - **Tests:** `menu_transfers`, `menu_career`, `menu_renewal` (a third round after a yes).
 
 **Cross-platform coverage.** Windows only: the rule is the absence of a test in two Windows functions; no PS4 reading.
+
+## 2026-12-31: what is asked before time goes on, and what the staff explains once (stage UI-4, Tracks B and C)
+
+Gameplay: "Next", "Skip Match" and "Skip One Hour" first ask about offers that cannot be refused, and "Next" about the choice of a club or a national team, as the original does. Eleven pages explain themselves by a letter of the staff at their first visit, once in a career.
+
+Static source: the Windows binary, decompiled; one comparison read in the assembly. Code: `src/game/ml/going_on.{h,cpp}`, `src/game/ml/explained.{h,cpp}`, `src/platform/letter_page.{h,cpp}`, `src/platform/career_pages.cpp`.
+
+- **Order of the questions (0x140B85170, probable).** First the sales (0x140B85A50). Then, for a manager without a club, whether he has chosen one on the last day of the offers. On 30 June and 31 December (calendar event 26) the chosen club or the decision to stay is confirmed, on 4 August (event 12) the national team; "Yes" goes on at once and nothing more is asked. The end of the deadline day comes last. "Skip Match" and "Skip One Hour" ask only about the sales.
+- **Offers that cannot be refused.** A bid at the full release fee (0x140EE8A50), or one without a fee for a player whose contract the club lets run out (0x140EE8770), while the talks wait for the manager. "Accept Offer" accepts all of them (0x140B865F0) without the menus' pre-check and without hours of a deadline day, and the questions begin again.
+- **The national team is not asked about in the first year (confirmed by the assembly of 0x14151D0A0):** the program compares the 16 bits of the year with those of the season's start, not the dates. A first version compared the dates; the test `menu_transfers` stood still on 4 August 2020 and showed it.
+- **Letters of the staff (probable).** Each page asks its own byte of EditData from +0x1795D26 on: the career menu (0x140CD1EA0: welcome, first signing, post lost), the search (0x140B40A70), Team Role List (0x140B79270), Player Status (0x140B37B20), training and favourites (0x140C834C0), Skill Training (0x140BAF0C0), Club Performance (0x140B8D080). All open the letter of 0x140CB72C0. Save version 47 keeps them, "Skip Match" among them.
+- **Not built:** the call-up day of a national team (0x141516C90 chooses the competition), the walkover question (0x140CD1760), the one after it (0x140CD18B0, its body is not in the list of ordinary relocated functions and was not read), another club's option for a player on loan. The order in which several letters of the career menu lie over each other is not known; ours come one after the other.
+- **A crash repaired:** the record of the manager's seasons (31 December) read the manager's club in careers whose clubs all run by themselves. Four automatic tests and the five-season run use such careers; careers with a manager were not affected. Found by the early full pass s160a.
+- **Tests:** `user_incoming` (rules and days), `menu_questions` (by the buttons: "No" and "Return" change nothing), `menu_career` and `menu_transfers` (the letters lie over the pages, the careers stay equal to the typed ones), `world_save_versions` with a sample of version 47.
+
+**Cross-platform coverage.** Windows only: the texts and bytes were clear there. No PS4 pass.

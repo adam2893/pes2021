@@ -31,6 +31,7 @@
 #include "ml/career_view.h"
 #include "ml/date.h"
 #include "ml/deadline_day.h"
+#include "ml/going_on.h"
 #include "ml/manager_history.h"
 #include "ml/manager_offers.h"
 #include "ml/manager_posts.h"
@@ -898,16 +899,31 @@ class Program {
     done_ = true;
   }
 
+  // The original's questions before time goes on (ml/going_on.h). Those that take only a yes are answered by the command itself.
+  void ask_first(const Line& l, GoingOn how) {
+    const auto q = before_going_on(world(), tables_, how);
+    if (!q || q->kind != GoingOnQuestion::Kind::sales) return;
+    std::string who;
+    for (const uint32_t p : q->players) who += (who.empty() ? "" : ", ") + player(p);
+    const std::string* yes = l.option("accept");
+    if (!yes || *yes != "yes") throw Refused(text(q->text) + " (" + who + ") Accept them in the talks, or add accept=yes to accept them all and go on.");
+    accept_forced_sales(world(), tables_, career_.rng);
+    unsaved_ = true;
+    std::printf("Accepted: the offers for %s.\n", who.c_str());
+  }
+
   void next(const Line& l) {
     const int64_t n = l.words.empty() ? 1 : number(l.words[0], "stops");
     for (int64_t i = 0; i < n && scene_ < 0; ++i) {
+      ask_first(l, view::calendar_view(world()).match ? GoingOn::match : GoingOn::day);
       step(kFar);
       new_answers(true);
     }
   }
 
-  void hour(const Line&) {
+  void hour(const Line& l) {
     if (!world().deadline_hours) throw Refused("this is no transfer deadline day");
+    ask_first(l, GoingOn::hour);
     ran(ml::kCmdHourPasses, {});
   }
 
@@ -915,7 +931,8 @@ class Program {
     if (l.words.empty()) throw Refused("until when? such as: go 2021-08-31");
     const uint32_t until = date_of(l.words[0]);
     if (day_number(until) <= day_number(world().date)) throw Refused("that day is over");
-    while (scene_ < 0 && step(until)) {
+    const auto asked = [&] { ask_first(l, view::calendar_view(world()).match ? GoingOn::match : GoingOn::day); return true; };
+    while (scene_ < 0 && asked() && step(until)) {
       if (new_answers(true) || world().deadline_hours || must_choose_club(world())) return;
     }
   }
@@ -1529,9 +1546,9 @@ const std::vector<Program::Command>& Program::commands() {
       {"delete", "delete <slot> sure=yes", "remove a slot", &P::erase, false, false, Names::None, "sure=yes"},
       {"quit", "quit [sure=yes]", "end the program", &P::quit, false, false, Names::None, "sure=yes"},
       {"exit", "exit [sure=yes]", "the same", &P::quit, false, false, Names::None, "sure=yes"},
-      {"next", "next [n]", "go on to the next stop, or n stops", &P::next},
-      {"hour", "hour", "on a transfer deadline day: let one hour pass", &P::hour},
-      {"go", "go <date>", "go on to a date; stops when something needs you", &P::go},
+      {"next", "next [n] [accept=yes]", "go on to the next stop, or n stops", &P::next, true, false, Names::None, "accept=yes"},
+      {"hour", "hour [accept=yes]", "on a transfer deadline day: let one hour pass", &P::hour, true, false, Names::None, "accept=yes"},
+      {"go", "go <date> [accept=yes]", "go on to a date; stops when something needs you", &P::go, true, false, Names::None, "accept=yes"},
       {"answer", "answer <1|2|3>", "answer the scene that waits", &P::answer, true, true},
       {"status", "status", "date, club, money, next match", &P::status, true, true},
       {"squad", "squad [club]", "the players", &P::squad, true, true, Names::Teams},

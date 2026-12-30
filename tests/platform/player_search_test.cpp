@@ -103,11 +103,11 @@ struct Player {
 
 void check_page(Player& p) {
   using enum Key;
-  p.press({down, right, take, down, down, take, take});   // the career in the first slot
+  p.press({down, right, take, down, down, take, take, take});   // the career in the first slot, and the staff's welcome
   const CareerSession& s = *p.app.career();
-  const auto print = [&] { return session_fingerprint(s.career.world, s.career.rng, s.career.alt); };
+  const auto print = [&] { pes::ml::World w = s.career.world; w.explained = 0; return session_fingerprint(w, s.career.rng, s.career.alt); };
   const uint64_t before = print();
-  p.press({right, take, down, take, right, down, take});
+  p.press({right, take, down, take, right, down, take, take});   // and the explanation of a first visit
   const size_t page = p.app.depth();
   const SearchConditions& c = s.search.now;
   const auto on_page = [&] { return p.app.depth() == page; };

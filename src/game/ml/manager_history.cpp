@@ -174,6 +174,7 @@ void note_title(World& w, int reg) {
 }  // namespace
 
 void history_day_reached(World& w, const CompetitionTables& t) {
+  if (!w.user_team()) return;   // a World whose clubs all run by themselves
   keep_diaries(w);
   for (Diary& d : w.history.diaries) {
     if (!d.ticked) continue;
@@ -196,6 +197,7 @@ void history_day_reached(World& w, const CompetitionTables& t) {
 }
 
 void history_day_ends(World& w) {
+  if (!w.user_team()) return;
   keep_diaries(w);
   if (w.history.seasons.empty()) return;
   ClubSeason& now = w.history.seasons.back();

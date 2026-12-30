@@ -12,6 +12,7 @@
 #include "ml/career.h"
 #include "ml/career_view.h"
 #include "ml/date.h"
+#include "ml/going_on.h"
 #include "ml/manager_offers.h"
 #include "ml/manager_posts.h"
 #include "ml/scenes.h"
@@ -315,6 +316,10 @@ int main(int argc, char** argv) {
     one.posts();
     one.typed.check(one.c.world, one.c.rng, one.c.alt);
     ++stops;
+    if (before_going_on(one.c.world, one.t, GoingOn::hour)) {   // only sales that nobody can refuse; the command answers the other questions itself
+      one.note("forced", accept_forced_sales(one.c.world, one.t, one.c.rng));
+      one.typed.accepts_sales();
+    }
     if (career_next(one.c, one.t, kFar).steps == 0) { std::printf("the career stands still\n"); return 1; }
     one.look();
     if (!stops_for_manager(one.c.world, one.c.world.date)) { std::printf("the career stops on %08x, a day that is not his\n", one.c.world.date); return 1; }

@@ -36,3 +36,8 @@
 0x142182690	reimplemented	behavioural	src/platform/deadline_page.cpp open_hours_left	decompile; one capture
 0x142182d70	reimplemented	behavioural	src/screens/staff_report_view.cpp DeadlineLetterView::time	decompile; seen in the running game
 0x140b3dcd0	reimplemented	behavioural	src/screens/staff_report_view.cpp DeadlineLetterView::time	decompile; not seen
+0x140b85a50	reimplemented	behavioural	src/game/ml/going_on.cpp before_going_on	bids at the full release fee and free agreements; without the option another club used for a lent player
+0x140b85170	reimplemented	behavioural	src/game/ml/going_on.cpp before_going_on	the questions before the entries go on; without the call-up day, walkover and shirts
+0x140b865f0	reimplemented	behavioural	src/game/ml/going_on.cpp accept_forced_sales	accepts every collected bid through the ported command
+0x14151d0a0	reimplemented	exact	src/game/ml/going_on.cpp before_going_on	event and comparison of the years
+0x140cd1ea0	reimplemented	behavioural	src/game/ml/explained.cpp menu_explanation	the three letters of the career menu, one after the other

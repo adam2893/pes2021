@@ -34,7 +34,7 @@ On 30 December the original was walked through in the lab copy, career Anderlech
 | 10 | Letter of the hours on the last day (`staffReport`) | **built 31 December** (exact in one capture; tried in the running game) | hours | the letter that the window is closed was not seen | |
 | 11 | Training, Youth Team Training | **built 30 December** | style of each player | | |
 | 12 | Choice of a training (`trainingSelect`), focused training | **built 30 December** | styles, points of an area, abilities, progress, arrows | | |
-| 13 | Skill Training (`trainingSkillSettingsTeam`) and its members | **built 30 December** | all 41 skills (none is left out), days, requirements, players able to learn | | the staff's words at the first visit (UI-P24) |
+| 13 | Skill Training (`trainingSkillSettingsTeam`) and its members | **built 30 December** | all 41 skills (none is left out), days, requirements, players able to learn | | |
 | 14 | Club Account Balance and its details (`payment`) | **built 30 December** (five details; the other modes of the layout belong to other pages) | prizes, gate, transfers, salaries | broadcasting, sponsors, fan club, merchandise of the season | |
 | 15 | Budget Settings | **built 30 December** | the seven choices are in the career's state | | the command |
 | 16 | Budget Report (`budgetReport`) | **built 30 December** | | its lines and when it is open | |
@@ -74,3 +74,30 @@ Hours of the session's work, from the pace of UI-3 (known page 10 to 20 minutes,
 The estimate of 29 December (13 to 18 hours, with the calendar) stands. Uncertain: how the director chooses his comment, and "Special Search".
 
 **Not part of UI-4:** the game plan (UI-5), statistics by month, rankings, titles, transfer news, other teams, system settings (UI-6), diary and news (S1D-8), 3D players, sound, movements of the pages (UI-6).
+
+## 5. Result (31 December 2026)
+
+**Counted strictly:** "fully working" only when nothing the original offers on the screen is missing. What is missing stands in the register (UI-P24 where no other row is named).
+
+| Count | Screens (rows of section 3) |
+|---|---|
+| fully working | 3 player's menu, 5 exchange player, 7 a scout's order, 10 letter of the last day, 11 training lists, 12 choice of a training, 13 Skill Training, 14 account, 15 budget settings, 16 budget report (10) |
+| partly | 0 calendar (rivals' picture, sound), 1 tiles (marks), 2 lists and nine pages of a player (comment of the director, development sheet UI-P17, use for a tactic), 4 offer conditions (resale share, comment), 6 scouting (marks; lists of fifteen and more players are a guess), 8 listed players (state 6), 9 search (name by controller, "Compare" across lists), 17 Management Career (marks), 18 titles (a super cup of spring for some clubs), 19 past seasons (saves from before version 44 begin with their next day), 20 favourites (figure, nickname), 21 Manager Offers (game plan of the other team; the national list was never seen), 22 Player Status (bans), 23 Team Role List ("Youth Prospect" in the daily development), 24 numbers (national teams, "Player Info"), 25 Club Performance (six statistics) (16) |
+| placeholder | none as a whole; inside row 2 the pages for tactics and development show a frame and say so |
+| unsupported | none of the 26; the entries of the career menu that belong to UI-5 and UI-6 say that they are missing |
+
+| Condition (section 1) | State |
+|---|---|
+| 1 every command has a screen | met, except `tactics` (UI-5) and the settings of a new career (UI-6, roadmap); `delete`, `help`, `chance`, `check`, `unported`, `saves` are tools of the typed program. The owner's objectives have no page of their own in the original |
+| 2 the same transfer window by buttons and typed | met: `menu_transfers`, 58 of 58 fingerprints. Limits: one career; no option to buy was used and no renewal refused by the manager, because there was no occasion |
+| 3 limits of the menus read, not invented | met for the bars, entries and lists; one guess is left (fifteen and more found players) |
+| 4 within one pixel | met where a capture exists: 94 pictures in `ui_screens_golden`, exceptions named there |
+| 5 references unchanged, full pass | see `docs/verification-log.tsv` |
+| 6 the user plays a transfer window | play test written (`docs/playtests.md`), verdict open |
+| 7 strict count | above |
+
+The questions before time goes on and the staff's explanations (UI-P12, UI-P20) were built in the closing step. **Not built, although the register named UI-4:** the forecast of the development sheet (UI-P17), the affection of players on loan (UI-P19), the line breaks of Japanese and Chinese (UI-P14), the rest of UI-P12. Proposed for UI-6; the owner decides with the merge.
+
+## 6. Pace
+
+From the times of the commits, elapsed, with readings, captures, tests and documents: the calendar to about noon of 30 December; steps 1 to 8 from 13:00 to 03:00, 14 hours (estimate without closing: 11 to 15); the closing from 03:00 on 31 December. The estimate of 28 December held. The dearest parts were the negotiations with their offer page (5 hours) and the manager's record (2.5 hours): both needed values the career did not have.

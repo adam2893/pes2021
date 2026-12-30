@@ -75,9 +75,7 @@ std::optional<PlayerActions> player_actions(const World& w, const MlTables& t, N
   const Contract* offer = offer_slot ? slot_round_contract(w.deals.station, w.deals.lists[1][*offer_slot], kContractTeam, 0) : nullptr;
   const std::optional<bool> at_cap = pays_fee_cap(w, t, offer);
   if (!at_cap) return std::nullopt;
-  const auto entry = w.deals.entry_state.find(player);
-  // For nothing, once the club lets his contract run out (0x140EE8770).
-  const bool for_nothing = offer && offer->fee_first <= 0 && offer->members.empty() && entry != w.deals.entry_state.end() && (entry->second == kEntryRefused || entry->second == kEntryNoRenewal);
+  const bool for_nothing = leaves_for_nothing(w, offer);
   const bool leaves = (*at_cap && offer && offer->status != 2) || for_nothing;   // 0x140EE8C20
 
   const TalksState sale = state(w, 1, player), purchase = state(w, 0, player);

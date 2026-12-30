@@ -10,7 +10,7 @@ namespace pes::screens {
 namespace {
 
 constexpr float kEmblem = 75;
-const std::string kPage = "main/window/pageGroup_1";
+const std::string kPage = "main/window/pageGroup_1", kText = "main/window/pageGroup_0/p_scrollText";
 
 ui::Library& opened(ui::Library& lib) {
   lib.open("common/menu/general/staffReport.bin");
@@ -33,10 +33,12 @@ void write(ui::Scene& scene, ui::Library& lib, const std::string& lines, size_t 
 }  // namespace
 
 StaffReportView::StaffReportView(ui::Library& lib, const StaffReport& content) : scene_(opened(lib), "staffReport") {
-  scene_.part("main/window").label = "switch_budget";
+  const bool budgets = !content.transfer.title.empty();
+  scene_.part("main/window").label = budgets ? "switch_budget" : "switch_text";
   scene_.part("main/window/banner").label = "banner_text";
   scene_.part("main/window/banner/title").text = content.title;
   scene_.part("main/window/emblem").file = team_emblem(lib, content.team, kEmblem, Ground::light);
+  if (!budgets) { write(scene_, lib, kText, 8, content.text); return; }
   write(scene_, lib, kPage + "/p_scrollTextBudget", 5, content.text);
   for (const auto& [name, budget] : {std::pair{"/d_buget_transfer", &content.transfer}, {"/d_buget_salary", &content.salary}}) {
     scene_.part(kPage + name + "/text_headline").text = budget->title;
@@ -51,7 +53,7 @@ DeadlineLetterView::DeadlineLetterView(ui::Library& lib, const std::string& text
   scene_.part("main/window/banner/title").text = std::string(lib.text(3342558).value_or(""));   // "Information", under the banner's picture
   scene_.part("main/window/banner/lastDay/lastDay_timeLeft").font = 20;
   scene_.part("main/window/emblem").file = team_emblem(lib, team, kEmblem, Ground::light);
-  write(scene_, lib, "main/window/pageGroup_0/p_scrollText", 8, text);
+  write(scene_, lib, kText, 8, text);
 }
 
 std::string DeadlineLetterView::time(uint32_t hours, uint32_t seconds) {

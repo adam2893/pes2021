@@ -55,6 +55,8 @@ std::vector<TextLine> precheck_message(const World& w, int command, uint32_t pla
 // Contract_TeamPaysFeeCap (0x140EE8A50): a TeamContract without a loan date whose fee reaches UserOffer_FeeCap(player, seller) > 0. nullopt:
 // the cap is not decidable.
 std::optional<bool> pays_fee_cap(const World& w, const MlTables& t, const Contract* tc);
+// 0x140EE8770: a bid without a fee and without exchange players for a player whose contract the club lets run out.
+bool leaves_for_nothing(const World& w, const Contract* tc);
 
 // UserClub_TrackerHoldsPlayer (0x140EE9BB0): in list 0 when the user squad holds the player, else list 1, some slot's
 // TeamContract at round offset `back` (slot_round_contract) lists the player among its exchange players (TeamContract_IncludesPlayer).

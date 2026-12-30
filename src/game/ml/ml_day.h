@@ -503,6 +503,7 @@ struct World {
   // reference fingerprint (world_state.h).
   std::vector<MailboxItem> mailbox;
   ManagerHistory history;          // his seasons, titles and favourite players (ml/manager_history.h)
+  uint32_t explained = 0;         // what the staff has explained (ml/explained.h), a bit each; set where a person looks at the pages, read by no rule
   bool signing_explained = false;  // EditData +0x1824470: mail 5 has been sent, once in a career
   bool treble_noted = false;      // EditData +0x181ED20 bit 29: this season's treble message is posted; cleared on calendar event 1 (1 July)
   // The story scenes of the season (ml/scenes.h), by id. The game keeps them in its runtime block, not in EditData: empty for a World loaded from a

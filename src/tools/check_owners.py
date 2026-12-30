@@ -49,6 +49,7 @@ OWNERS = {
     "mailbox": "ml/mailbox.cpp",  # whoever shows the box marks a mail as read
     "history": "ml/manager_history.cpp",
     "signing_explained": "ml/mailbox.cpp",
+    "explained": "ml/explained.cpp",
     "messages": "ml/ml_day.cpp",
     "treble_noted": "ml/messages.cpp ml/ml_day.cpp",  # messages.cpp; the day step forgets it when a post was taken
     "scenes": "ml/scenes.cpp",

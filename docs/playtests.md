@@ -11,7 +11,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
-## UI-4: running the club (prepared 31 December 2026, open)
+## UI-4: running the club (done by the user 31 December 2026; tasks 1 to 9 passed, task 10 not met)
 
 - **Milestone:** UI-4 (`docs/ui4-plan.md`). About 30 minutes; the tasks can be done in any order and in parts.
 - **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-4/play.sh`. Its own folder `saves` holds a new career with Anderlecht (1 July 2020) in place 1 and the same career on 31 August 2020, the last day of the transfer window, in place 2. Your other careers are not touched.
@@ -32,6 +32,15 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 
 - **Known limits, please ignore:** no sound; pages appear without movement (UI-6); no 3D figures, films, news or diary; no marks for something new; the sports director makes no comment; the development sheet and the two pages for tactics say that they are missing; the match is played by a stand-in; game plan, rankings and system settings are not there yet (UI-5, UI-6).
 - **Please note:** anything that behaves differently from PES 2021, with the page it was on; a screenshot helps.
+
+**Verdict (user, 31 December 2026):** tasks 1 to 9 passed "as far as I could tell", with no unexpected behaviour. **Task 10 was not met and stays unverified by hand** (register UI-P25).
+
+| Dimension | Verdict |
+|---|---|
+| Automated correctness | pass s160b: 247 of 247 tests, all ten careers identical to the references |
+| Fidelity to the original | 94 pictures compared, exceptions named; 16 of 26 screens lack something (`docs/ui4-plan.md` section 5) |
+| Integration | a transfer window by buttons equals the typed one, 58 of 58 |
+| Play | passed for tasks 1 to 9; task 10 open |
 
 ## UI-4, first part: the calendar between two stops (done by the user 30 December 2026: fine)
 

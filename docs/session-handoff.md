@@ -32,7 +32,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 149): close UI-4** (branch `ui-4`, not merged). All nine steps of `docs/ui4-plan.md` are built: 26 screens for running the club, 10 complete and 16 partly (section 5 there), pace in section 6. The final full pass is green (section 8). Remaining: the user's play test (`docs/playtests.md`, "UI-4: running the club", folder `private-reference/playtest/ui-4`), the user's word for the merge, then light checks. After that UI-5, the game plan. Limits: UI-P7 to UI-P24, PH-6 to PH-8 in the register. Sound is a milestone of its own (AU, guide 18.2a), transitions are UI-P10 (UI-6); neither has begun. A real controller is open (UI-P8).
+- **NEXT (session 149): UI-5, the game plan** (formations, tactics, the choice of the eleven, set-piece takers, the tactic pages of a player; guide 18, estimate 6 to 9 hours in `docs/ui3-plan.md` section 6). Branch `ui-5`; first `docs/ui5-plan.md` with acceptance criteria and a count of the values. The user approved going on through the roadmap without another word (31 December); a merge still follows evidence, play test and the user's word. **UI-4 is merged and closed** (31 December; result `docs/ui4-plan.md` section 5): 26 screens, 10 complete, 16 partly. Limits: UI-P7 to UI-P25, PH-6 to PH-8. Sound is a milestone of its own (AU, guide 18.2a), transitions are UI-P10 (UI-6); neither has begun. A real controller is open (UI-P8).
   Working files `private-reference/ui4/` (notes.md, tools `cmp.sh`, `mgw.sh`, `names.sh`, `show.sh`), `ui3/` and `ui-study-20261228/`; on the VM the own folder `C:\games\ui_capture` (captures: convert, never replay). The VM is tidied (31 December): our lab game closed, our three career saves moved to `C:\games\ui_capture\save_lab_end`. Joint points with the match engine: slice D4 (needs S1E-4) and slice E3 (removes PH-1).
 - **MD1 closed on 28 December 2026** (`docs/md1-plan.md`, "Closing"; tests `docs/playtests.md`): the interface between career and match and its integration are accepted, not the fidelity of a simulated match. A match day goes through `Career::play_match` (`ml/played_match.h`, `match/stand_in.h`) and back; `match`, `next`, `view` show it. Tracked: the stand-in (PH-1), two fidelity defects of simulated careers that **must be in the next migration of the references** (S1b-M2, S1b-M3; list at the end of register section 4), static against runtime (RV-6, RV-7), how true players feel (ME-P1). Test folders `private-reference/playtest/md1`, `md1-view`, `md1-view-fixed` stay as they are.
   After every merge: `src/tools/light_checks.sh <tree>`; the full pass again unless `src/tools/same_inputs.py compare` proves all inputs identical.
@@ -45,7 +45,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **UI-4, closing:** play test, merge on the user's word (section 1). Write to the match-engine session before every push to master and one line at the start and end of a full pass; at most two heavy jobs over both sessions. Then **UI-5** (game plan, formations, tactics; guide 18). Mechanics that change the reference careers wait for the next migration, together with S1b-M2 and S1b-M3: S1b-M4, S1b-M6 and S1b-M7 (proposed, not decided).
+1. **UI-5** (section 1). Write to the match-engine session before every push to master and one line at the start and end of a full pass; at most two heavy jobs over both sessions. S1b-M4, S1b-M6 and S1b-M7 join S1b-M2 and S1b-M3 in the next migration of the reference careers (decided 31 December); the tactic pages of a player need S1b-M4's values.
 2. **VM queue row 34** when the machine is free: an exchange deal both ways, a renewal of eight or more rounds, the purchase of a short-loaned player.
 3. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
 
@@ -84,6 +84,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 6. Recent user decisions (full register: `docs/user-decisions.md`)
 
+- Session 149, after session 148 (2026-12-31): **UI-4 merged and closed, UI-5 begins**; four leftovers go to UI-6; three more corrections join the next migration; the question before a sale nobody can refuse stays unverified by hand (UI-P25).
 - Session 149, after session 148 (2026-12-29): **SDL3 GPU is the renderer**, behind a narrow layer; no graphics work beyond UI-2; every open graphics point has a stage. **UI-1 and S1E-4 merged**, play tests outstanding; takers of old saves a limit of the migration.
 - Session 149, after session 148 (2026-12-28): **MD1 merged and closed**: acceptance of the interface, not of a complete simulation; tracked items stay; no unplanned scope.
 - Session 149, after session 148 (2026-12-27): **package B accepted**; no further long test by hand without a new fault of weight.
@@ -93,7 +94,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Session 149 (after session 148): **`ui-4`** (active) in `.claude/worktrees/s2-morale`. `ui-3` (2026-12-30), `ui-2`, `s1e4` with `ui-1` (2026-12-29) and `ui-study` (2026-12-28) are merged.
+- Session 149 (after session 148): **`ui-5`** (active) in `.claude/worktrees/s2-morale`. `ui-4` (2026-12-31), `ui-3` (2026-12-30), `ui-2`, `s1e4` with `ui-1` (2026-12-29) and `ui-study` (2026-12-28) are merged.
 - Beside session 148 and session 149: worktree `.claude/worktrees/match-engine` belongs to the match-engine session (branch `worktree-match-engine`, slice B, merged 2026-12-28; `worktree-me-slice-c` is slice C in work). Leave it to that session.
 - Session 149 (after session 148): **`md1`** is contained in `md1-view` (7a020b9d). `s2-gate-receipts` (gate receipts and closing of S2) is merged (2026-12-27); `s2-playtest-fixes` (merged 2026-12-27) in `.claude/worktrees/s2-structure`.
 - All `s2-*` and `s1-close` branches are merged; their worktrees `winter-order` and `s2-structure` have a build folder each and can be reused.
@@ -117,7 +118,6 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 8. Last clean verification (sessions 148, 149 and the match-engine session)
 
-- **UI-4, chain s160b on 3f3dc194 (branch `ui-4`, 2026-12-30 UTC, session 149, after session 148):** ctest 247/247, 0 skipped; all ten careers SAME as ag10, fd11, ia2ag10 and mp5, every reload equal, inputs unchanged. Not merged. It replaces s160a on b82a0c89, which failed (verification log).
-- **UI-3, chain s159e on 7f53c959 (branch `ui-3`, 2026-12-29, session 149, after session 148):** ctest 238/238, 0 skipped; all ten careers SAME as ag10, fd11, ia2ag10 and mp5, every reload equal, inputs unchanged. Merged 30 December.
+- **UI-4, chain s160b on 3f3dc194 (branch `ui-4`, 2026-12-30 UTC, session 149, after session 148):** ctest 247/247, 0 skipped; all ten careers SAME as ag10, fd11, ia2ag10 and mp5, every reload equal, inputs unchanged. Merged 31 December. It replaces s160a on b82a0c89, which failed (verification log).
 - **master 56d3c9c5 (slice B merged), whole pass me8 (2026-12-28, beside session 148 and session 149):** all ten careers SAME as ag10, fd11, ia2ag10 and mp4, inputs unchanged; ctest 218/218, 0 skipped. Later commits change documents only.
 - Whole pass: `same_inputs.py record <gate125> <remediation>/<tag>.before.json`, then `full_pass.sh <tag> <ag> <fd> <ia2ag> <mp>` in `private-reference/remediation` (about 30 minutes alone; copy `db/functions.sqlite` into `gate125` first).

@@ -92,11 +92,11 @@ The estimate of 29 December (13 to 18 hours, with the calendar) stands. Uncertai
 | 2 the same transfer window by buttons and typed | met: `menu_transfers`, 58 of 58 fingerprints. Limits: one career; no option to buy was used and no renewal refused by the manager, because there was no occasion |
 | 3 limits of the menus read, not invented | met for the bars, entries and lists; one guess is left (fifteen and more found players) |
 | 4 within one pixel | met where a capture exists: 94 pictures in `ui_screens_golden`, exceptions named there |
-| 5 references unchanged, full pass | see `docs/verification-log.tsv` |
-| 6 the user plays a transfer window | play test written (`docs/playtests.md`), verdict open |
+| 5 references unchanged, full pass | met: pass s160b (`docs/verification-log.tsv`) |
+| 6 the user plays a transfer window | met: tasks 1 to 9 passed on 31 December 2026; task 10 not met, UI-P25 |
 | 7 strict count | above |
 
-The questions before time goes on and the staff's explanations (UI-P12, UI-P20) were built in the closing step. **Not built, although the register named UI-4:** the forecast of the development sheet (UI-P17), the affection of players on loan (UI-P19), the line breaks of Japanese and Chinese (UI-P14), the rest of UI-P12. Proposed for UI-6; the owner decides with the merge.
+The questions before time goes on and the staff's explanations (UI-P12, UI-P20) were built in the closing step. **Not built, although the register named UI-4:** the forecast of the development sheet (UI-P17), the affection of players on loan (UI-P19), the line breaks of Japanese and Chinese (UI-P14), the rest of UI-P12. They go to UI-6 (user, 31 December 2026).
 
 ## 6. Pace
 

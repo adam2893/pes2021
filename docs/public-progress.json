@@ -997,7 +997,7 @@
     {
       "date": "2026-12-30",
       "title": "Running the club on the original's screens",
-      "text": "Transfers, loans, contracts, scouts, training, money, the manager's record, shirt numbers and the last day of the transfer window now have their original screens, joined to the reconstructed career. Played by buttons, a transfer window came out exactly like the same steps typed as commands. Offers that cannot be refused are now asked about before time goes on, as in the original."
+      "text": "Transfers, loans, contracts, scouts, training, money, the manager's record, shirt numbers and the last day of the transfer window now have their original screens, joined to the reconstructed career. Played by buttons, a transfer window came out exactly like the same steps typed as commands. Offers that cannot be refused are now asked about before time goes on, as in the original; the project owner's test found nothing unexpected but never met such an offer."
     }
   ],
   "roadmap": [
@@ -1069,7 +1069,7 @@
       "id": "UI",
       "name": "Original interface",
       "status": "active",
-      "summary": "Four of seven stages are built: after a month of a career, the club can now be run through the original's menus with keyboard or controller. Counted strictly, 10 of the 26 new screens are complete and 16 lack something, such as marks for news or the sports director's comment. Still missing: the game plan, movements when career pages open, the news on the career's main page, filmed scenes, and all sounds. Matches are still decided by a stand-in. A real controller has not been tried.",
+      "summary": "Four of seven stages are built: after a month of a career, the club can now be run through the original's menus with keyboard or controller. Counted strictly, 10 of the 26 new screens are complete and 16 lack something, such as marks for news or the sports director's comment. Still missing: the game plan, movements when career pages open, the news on the career's main page, filmed scenes, and all sounds. Matches are still decided by a stand-in. The project owner has tried the club's screens and found nothing unexpected. A real controller has not been tried.",
       "reviewed_at": "2026-12-30",
       "track": "reconstruction"
     },

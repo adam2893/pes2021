@@ -158,6 +158,7 @@ struct TalkView {
     uint32_t other = kNoTeam;                                          // the other side; kNoTeam: the player himself
     uint16_t contract = 0;                                             // its number, for a command about it
     uint64_t mark = 0;                                                 // changes with every new offer and answer
+    bool in_force = false;                                             // the deal is done and waits for its day
     bool personal = false;                                             // terms with the player, else with a club
     int64_t fee = 0;                                                   // with a club
     Day loan_until;                                                    // a loan, else a transfer
@@ -167,6 +168,7 @@ struct TalkView {
     Day contract_until;                                                // with the player
     int64_t salary = 0, release_fee = 0;
     std::array<int64_t, 4> bonuses{};                                  // appearance, win, goal, clean sheet
+    std::optional<int64_t> before;                                     // the fee or the salary of the round before
   };
   std::vector<Terms> terms;
 };

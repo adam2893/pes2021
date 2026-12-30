@@ -3,6 +3,7 @@
 #include <cstring>
 
 #include "formats/ftex/ftex.h"
+#include "formats/dds/dds.h"
 #include "formats/png/png.h"
 #include "ui/text.h"
 
@@ -17,6 +18,10 @@ std::string dashes_to_underscores(std::string s) {   // layouts write '_' where 
 Image decode(const std::string& path, const std::vector<uint8_t>& raw) {
   if (path.ends_with(".png")) {
     png::Picture p = png::parse(raw);
+    return {p.width, p.height, std::move(p.rgba), path, Image::Form::rgba};
+  }
+  if (path.ends_with(".dds")) {
+    dds::Picture p = dds::parse(raw);
     return {p.width, p.height, std::move(p.rgba), path, Image::Form::rgba};
   }
   if (path.ends_with(".ftex")) {

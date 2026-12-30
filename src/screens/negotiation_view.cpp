@@ -115,6 +115,7 @@ void NegotiationView::fill(const NegotiationOffer& o) {
     write("negotiatingPertner_item", text(1901348));
     write("negotiatingPertner_teamName", o.with);
     scene_.part(at + "negotiatingPertner_emblem").file = o.picture;
+    scene_.part(at + "negotiatingPertner_emblem").visible = !o.picture.empty();
     sum("transferFee", text(1900798), o.fee);
     write("marketValuation_item", text(1900784));
     write("marketValuation_value", o.value);
@@ -176,6 +177,7 @@ void NegotiationView::fill(const NegotiationAbilities& a) {
     const PlayerRows::Row& r = a.rows[i];
     const bool number = r.kind == PlayerRows::Row::Kind::ability;
     scene_.part(c).label = number ? "abilityType_number" : "abilityType_value";
+    scene_.part(c + "/plate").visible = i % (kMost / 2) != 0;   // the line above it; the first of a column has the header's
     scene_.part(c + "/ability_item").text = r.name;
     if (number) ability_number(scene_, c + "/ability_number", r.value, r.good);
     else scene_.part(c + "/ability_value").text = r.value;

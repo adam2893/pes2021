@@ -16,6 +16,8 @@
 #include "ml/career_view.h"
 #include "ml/competition_view.h"
 #include "ml/match_exchange.h"
+#include "ml/messages.h"
+#include "ml/negotiation_view.h"
 #include "ml/player_card.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
@@ -110,6 +112,17 @@ int main() {
       }
     }
     const int league = *view::manager_view(w).league;
+    // The page of negotiations: what the squad did this season is no more than what the club's matches hold, and one player's grade is a mark of a match.
+    int scored = 0, by_club = 0;
+    for (const uint32_t p : w.team_of(w.manager_club)->roster) {
+      const auto f = view::season_figures(w, t, p);
+      scored += f.goals;
+      expect(f.matches >= 0 && f.grade >= 0 && f.grade <= 10 && (f.matches || (!f.goals && !f.assists && f.grade == 0)), at + "season of player " + std::to_string(p));
+    }
+    for (const Match& m : w.matches)
+      if (m.home == w.manager_club || m.away == w.manager_club) for (const auto& e : m.result[m.home == w.manager_club ? 0 : 1]) by_club += e.goals;
+    expect(scored > 0 && scored <= by_club, at + "goals of the squad: " + std::to_string(scored) + " of " + std::to_string(by_club));
+    for (const uint32_t p : view::youth_players(w)) expect(in_youth_pool(w.players[p]) && w.players[p].team0 == w.manager_club, at + "a youth player");
     expect(tables > 10 && listed.contains({league, false}) != listed.contains({league, true}), at + "the manager's league");
 
     // Rounds: every match of a competition has a title, a league's round holds each club once, and the table of its evening counts what was played by then.
@@ -197,6 +210,45 @@ int main() {
     x.deals.lists[size_t(kind)].push_back({{{{last}}}});
     expect(view::unanswered_talks(x) == expected, "unanswered talks, kind " + std::to_string(int(kind)) + ", status " + std::to_string(status) + ", round " + std::to_string(round));
   }
+  // The words the page of negotiations has for a player, and the clubs that turned to him: the first of the five leaves when the event's days are over.
+  {
+    World x;
+    x.players.resize(1);
+    x.date = make_date(2021, 1, 10);
+    expect(view::renewal_plan(x, 0) == view::RenewalPlan::open && !view::held_terms(x, 0) && view::clubs_in_contact(x, 0).empty() && !view::transfer_policy(x, 0).all_refused, "a player nobody asked about");
+    x.deals.entry_state[0] = 2, x.deals.offer_policy[0] = kOffersAboveValue;
+    expect(view::renewal_plan(x, 0) == view::RenewalPlan::on_hold && view::transfer_policy(x, 0).open_to_high_offers && !view::transfer_policy(x, 0).all_refused, "a renewal on hold");
+    x.deals.entry_state[0] = 3, x.deals.offer_policy[0] = kRefuseOffers;
+    expect(view::renewal_plan(x, 0) == view::RenewalPlan::none && view::transfer_policy(x, 0).all_refused, "no renewal");
+    PendingEvent e;
+    e.param = 5, e.date = make_date(2021, 1, 5), e.clubs[0] = 11u << 14, e.clubs[2] = 12u << 14;
+    x.player_events.pending.push_back(e);
+    expect(view::clubs_in_contact(x, 0) == std::vector<uint32_t>{11u << 14, 12u << 14}, "clubs on the last day of an event");
+    x.date = make_date(2021, 1, 11);
+    expect(view::clubs_in_contact(x, 0) == std::vector<uint32_t>{12u << 14}, "clubs after the event");
+  }
+  // How talks stand: the manager's rounds are the odd ones of a purchase and the even ones of a sale.
+  const auto state = [](size_t list, std::vector<std::pair<int, int>> rounds) {   // each the status of its contract and whose it is
+    World x;
+    x.players.resize(1);
+    TrackerSlot slot;
+    slot.negotiations.emplace_back();
+    for (size_t i = 0; i < rounds.size(); ++i) {
+      Contract c;
+      c.id = uint32_t(5 + i), c.status = uint8_t(rounds[i].first), c.kind = kContractTeam, c.player = 0;
+      x.deals.station.contracts.push_back(c);
+      Round one;
+      one.contract = c.id, one.kind = uint8_t(rounds[i].second);
+      slot.negotiations[0].rounds.push_back(one);
+    }
+    x.deals.lists[list].push_back(slot);
+    return talks_state(x, list, 0);
+  };
+  using S = TalksState;
+  for (const auto& [list, rounds, expected] : std::vector<std::tuple<size_t, std::vector<std::pair<int, int>>, S>>{
+           {0, {}, S::none}, {0, {{1, 1}}, S::sent}, {0, {{2, 1}}, S::refused}, {0, {{2, 1}, {1, 2}}, S::offered}, {0, {{2, 1}, {2, 2}, {1, 1}}, S::sent_again},
+           {0, {{1, 1}, {1, 2}}, S::offered_again}, {0, {{3, 1}}, S::agreed}, {0, {{1, 1}, {3, 2}}, S::accepted}, {0, {{4, 1}}, S::agreed}, {1, {{1, 1}}, S::offered}, {1, {{2, 1}, {1, 2}}, S::sent_again}})
+    expect(state(list, rounds) == expected, "talks in list " + std::to_string(list) + " after " + std::to_string(rounds.size()) + " rounds: " + std::to_string(int(state(list, rounds))));
   Match m;
   pes::match::Report r;
   r.players[0].push_back({.player = 7});

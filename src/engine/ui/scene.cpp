@@ -123,19 +123,21 @@ class Player {
       const Mat at{pm.a, pm.b, pm.c, pm.d, m.e, m.f};   // what fills a part does not take the part's own scale
       if (type == "uirText") { text(set, p, at, size, t, path); return; }
       if (p && !p->file.empty()) {
-        // An emblem is a square of whole pixels (measured: a part of 40 x 39.999 gets one of 39, and on a screen that draws it flat one of 40); another picture fills its part.
-        const double least = std::min(size.w, size.h), side = p->flat ? std::round(least) : std::floor(least + 1e-4);
+        // An emblem is the largest square in the middle of its part's whole pixels (measured: a part of 40 x 39.999 gets one of 39, half a pixel lower when the
+        // part is higher than wide; on a screen that draws it flat one of 40); another picture fills its part.
+        const auto whole = [&](double v) { return p->flat ? std::round(v) : std::floor(v + 1e-4); };
+        const double wide = whole(size.w), high = whole(size.h), side = std::min(wide, high);
         const bool emblem = type.rfind("uirEmblem", 0) == 0 && side > 0;
-        const Mat place = emblem ? Mat{m.a, m.b, m.c, m.d, std::floor(m.e + 1e-3), std::floor(m.f + 1e-3)} : m;   // and stands on whole pixels
+        const Mat place = emblem ? Mat{m.a, m.b, m.c, m.d, std::floor(m.e + 1e-3) + (wide - side) / 2, std::floor(m.f + 1e-3) + (high - side) / 2} : m;   // and stands on whole pixels
         if (const auto img = lib_.file(p->file)) quad({img, kPart, kPart, 0, 0, 1, 1}, place, emblem ? kPart * side / size.w : kPart, emblem ? kPart * side / size.h : kPart, t, path);
         else rep_.unresolved.push_back(path + " <- file " + p->file);
         return;
       }
       if (p && !p->picture.empty()) {
-        // An icon has its own size and stands in the middle of its part; another picture fills the part.
-        if (const auto icon = type.rfind("uirIcon", 0) == 0 ? lib_.plate(*l.package, p->picture) : std::nullopt) {
+        // An icon has its own size and stands in the middle of its part, on whole pixels; another picture fills the part.
+        if (const auto icon = type.rfind("uirIcon", 0) == 0 || type == "uirCheckbox" ? lib_.plate(*l.package, p->picture) : std::nullopt) {
           const Size room = content(l, s.char_id, of(s));
-          quad(*icon, at * Mat{1, 0, 0, 1, (room.w - icon->width) / 2, (room.h - icon->height) / 2}, icon->width, icon->height, t, path);
+          quad(*icon, at * Mat{1, 0, 0, 1, std::floor((room.w - icon->width) / 2 + 1e-3), std::floor((room.h - icon->height) / 2 + 1e-3)}, icon->width, icon->height, t, path);
         }
         else picture(*l.package, p->picture, m, t, path);
         return;

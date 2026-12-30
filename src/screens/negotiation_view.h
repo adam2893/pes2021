@@ -30,7 +30,7 @@ struct NegotiationOffer {
   struct Sum { std::string text, difference; };                 // difference: against the round before, "" = not shown
   struct Line { std::string name, value; };
   Kind kind = Kind::selling;
-  std::string with, picture;                                    // the club and its emblem, or the player and his portrait
+  std::string with, picture;                                    // the club and its emblem ("" without one), or the player and his portrait
   std::string status;
   Sum fee, salary;                                              // the fee not of a contract, the salary not of a sale
   std::string value, held_salary;                               // his market value, his salary now; as above

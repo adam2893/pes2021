@@ -4,6 +4,7 @@ pes_test(cpk_golden tests/engine/cpk_golden_test.cpp LIBS pes_engine ARGS ${CMAK
 pes_test(ftex_unit tests/engine/ftex_unit_test.cpp LIBS pes_engine)
 pes_test(ftex_golden tests/engine/ftex_golden_test.cpp LIBS pes_engine ARGS ${CMAKE_SOURCE_DIR}/tests/golden/ftex DATA)
 pes_test(png_unit tests/engine/png_unit_test.cpp LIBS pes_engine)
+pes_test(dds_unit tests/engine/dds_unit_test.cpp LIBS pes_engine)
 pes_test(afp_unit tests/engine/afp_unit_test.cpp LIBS pes_engine)
 pes_test(afp_golden tests/engine/afp_golden_test.cpp LIBS pes_engine DATA TIMEOUT 600)
 pes_test(afp_movie_golden tests/engine/afp_movie_golden_test.cpp LIBS pes_engine DATA TIMEOUT 600)

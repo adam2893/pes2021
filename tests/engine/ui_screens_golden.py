@@ -39,7 +39,8 @@ for screen, capture, frame, quads, dyed, other in (
         ('categories', career / 'c37421', 11, 373, 8, []), ('competitions', career / 'c37791', 10, 229, 6, []),
         ('calendar', career / 'c31515', 31, 191, [], hidden), ('calendar', career / 'c31558', 153, 220, [], hidden),
         ('competitions_question', career / 'c38820', 23, 356, 6, []), ('competitions_league', career / 'c39764', 39, 492, 21, []),
-        ('negotiations', club / 'c362285', 1, 431, [], [])):
+        ('negotiations', club / 'c362285', 1, 431, [], []),
+        ('negotiation_sale', club / 'c350020', 35, 793, [], []), ('negotiation_bid', club / 'c362862', 20, 754, [], [])):
     with tempfile.TemporaryDirectory() as tmp:
         ours = os.path.join(tmp, 'ours.jsonl')
         built = subprocess.run([sys.argv[1], screen, '--frame', str(frame), '--jsonl', ours], capture_output=True, text=True)

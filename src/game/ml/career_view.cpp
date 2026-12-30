@@ -22,12 +22,14 @@ Position position_of(int code) { return code >= 0 && code <= int(Position::CF) ?
 bool over(const Match& m) { return m.played || m.recorded; }
 
 // The last round of each negotiation of a talk, with its contract.
-struct Term { const Contract* contract; const Round* round; };
+struct Term { const Contract* contract; const Round* round; const Contract* before; };
 std::vector<Term> last_terms(const World& w, const TrackerSlot& s) {
   std::vector<Term> out;
-  for (const Negotiation& n : s.negotiations)
-    if (!n.rounds.empty())
-      if (const Contract* c = find_contract(w.deals.station, n.rounds.back().contract)) out.push_back({c, &n.rounds.back()});
+  for (const Negotiation& n : s.negotiations) {
+    if (n.rounds.empty()) continue;
+    const Contract* before = n.rounds.size() > 1 ? find_contract(w.deals.station, n.rounds[n.rounds.size() - 2].contract) : nullptr;
+    if (const Contract* c = find_contract(w.deals.station, n.rounds.back().contract)) out.push_back({c, &n.rounds.back(), before});
+  }
   return out;
 }
 
@@ -198,7 +200,7 @@ TalkView talk_view(const World& w, TalkKind kind, size_t slot) {
   const auto all = last_terms(w, talk);
   bool refused = false, agreed = true, settled = true, own = false, theirs = false;
   v.can_accept = !all.empty();
-  for (const auto& [c, round] : all) {
+  for (const auto& [c, round, before] : all) {
     settled = settled && c->status >= 4;
     if (!is_invalid_date(c->status_date)) v.from = day_of(c->status_date);
     refused = refused || c->status == 2;
@@ -210,6 +212,7 @@ TalkView talk_view(const World& w, TalkKind kind, size_t slot) {
     x.says = c->status == 2 ? Says::Refuses : c->status >= 3 ? Says::Agrees : round->kind == own_round ? Says::Own : Says::Offers;
     x.contract = c->id;
     x.mark = uint64_t(c->serial) << 32 | uint32_t(c->id) << 8 | c->status;
+    x.in_force = c->status == 5;
     x.personal = c->kind != kContractTeam;
     x.other = kind == TalkKind::Sale ? c->buyer : x.personal ? kNoTeam : uint32_t(c->subject);
     if (x.personal) {
@@ -224,6 +227,7 @@ TalkView talk_view(const World& w, TalkKind kind, size_t slot) {
       if (c->buyout) x.option_to_buy = c->buyout->value;
       if (c->resell) x.resale_share = c->resell->value;
     }
+    if (before) x.before = x.personal ? before->wage : before->fee;
     v.terms.push_back(std::move(x));
   }
   v.state = all.empty() ? TalkState::Over : settled ? TalkState::Settled : refused ? TalkState::Refused : agreed ? TalkState::Agreed

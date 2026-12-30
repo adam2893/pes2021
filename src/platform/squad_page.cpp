@@ -10,52 +10,16 @@
 #include "ml/player_card.h"
 #include "player_screens.h"
 #include "screens/competition_pages.h"
-#include "screens/sort_dialog_view.h"
+#include "sort_page.h"
 
 namespace pes::platform {
 namespace {
 
 namespace view = ml::view;
-using view::SquadOrder;
 
 // Texts of the game.
-constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kSort = 0x280066, kCategory = 0x33006D, kOrder = 0x33006E, kAscending = 0x33006F, kDescending = 0x330070;
+constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kSort = 0x280066;
 constexpr uint32_t kListed = 0x226000F, kNickname = 0x1D0206, kRoleEffect = 0x1A0266, kCompare = 0x1D009A, kClear = 0x1D00E3, kNoNickname = 0x10E00A1, kOk = 0x6C0019;
-constexpr std::array<std::pair<uint32_t, SquadOrder>, 9> kOrders{{   // as the dialog turns through them
-    {0x33003D, SquadOrder::none}, {0x1901FD, SquadOrder::rating}, {0x1D00F0, SquadOrder::value}, {0x1D00C7, SquadOrder::contract}, {0x210000, SquadOrder::name},
-    {0x330071, SquadOrder::nationality}, {0x230002, SquadOrder::height}, {0x1901FA, SquadOrder::age}, {0x330036, SquadOrder::position}}};
-
-struct Sorting { size_t by = 0; bool ascending = false; };
-
-class SortPage : public Page {
- public:
-  SortPage(Pages& pages, Sorting at, std::function<void(Sorting, uint32_t)> taken, uint32_t now) : pages_(pages), taken_(std::move(taken)), view_(pages.lib(), pages.text(kSort), rows(pages, at), now) {}
-
-  void act(const MenuInput& in, uint32_t now) override {
-    if (in.step) { view_.move(*in.step, now); return; }
-    if (in.back) { pages_.close(now); return; }
-    if (!in.confirm || !view_.on_button()) return;
-    const Sorting chosen{view_.at(0), view_.at(1) == 1};
-    const auto taken = taken_;   // closing ends this page
-    pages_.close(now);
-    taken(chosen, now);
-  }
-  ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
-  std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, pages_.text(kReturn)}}; }
-  Behind behind() const override { return Behind::page; }
-
- private:
-  static std::vector<screens::SortDialogView::Row> rows(const Pages& pages, Sorting at) {
-    std::vector<std::string> words;
-    for (const auto& [text, order] : kOrders) words.push_back(pages.text(text));
-    return {{pages.text(kCategory), std::move(words), at.by}, {pages.text(kOrder), {pages.text(kDescending), pages.text(kAscending)}, at.ascending ? size_t(1) : 0}};
-  }
-
-  Pages& pages_;
-  std::function<void(Sorting, uint32_t)> taken_;
-  screens::SortDialogView view_;
-};
-
 class SquadPage : public Page {
  public:
   SquadPage(Pages& pages, const CareerSession& session, const CareerScreens& contents, uint32_t team, uint32_t now)
@@ -104,12 +68,12 @@ class SquadPage : public Page {
   }
 
   void sort(uint32_t now) {
-    pages_.open(std::make_shared<SortPage>(pages_, sorting_, [this](Sorting chosen, uint32_t then) {
+    open_sorting(pages_, sorting_, [this](Sorting chosen, uint32_t then) {
       sorting_ = chosen;
       players_ = squad_;
-      view::sort_squad(players_, kOrders[chosen.by].second, chosen.ascending, [this](uint32_t p) { return s_.names.listed_player(s_.career.world, p); });
+      sort_players(s_, players_, chosen);
       rows(then);
-    }, now));
+    }, now);
   }
 
   void menu(uint32_t now) {

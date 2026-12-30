@@ -10555,3 +10555,18 @@ Gameplay: "Negotiations" in the career's menu opens the original's page with six
 - **Built-in names of the layout scripts.** Ten more names are known to the reader (among them `position`, `date`, `description`, `difference`); with them all 5,382 settings of the game's layouts are placed (5,333 before).
 
 **Cross-platform coverage.** Windows only: the bodies are ordinary code and the capture answers the question directly.
+
+## 2026-12-30: the list of negotiations and the pages about one player (stage UI-4, Tracks B and C)
+
+Gameplay: behind "My Team", "Other Teams" and "Youth Team" the career program now opens the original's list of players with the pages about the one chosen: how talks stand, what was offered and what was offered the round before, his contract, the clubs in contact, season figures, abilities, skills and team role. A press on a player does nothing yet; his menu is the next step.
+
+- **Result (confirmed by `ui_screens_golden` and `squad_list_golden`):** with typed values the page of a sale has 793 of 793 and that of a purchase 754 of 754 quadrilaterals of the captures, largest distance 0.04 pixel. Filled from a career of ours the six pages of My Team differ from the captures only where the two careers differ, in the hint "Help" and in the development sheet (UI-P16).
+- **The first page belongs to the list (probable, read; sale and purchase confirmed by capture):** My Team shows a sale (0x140B55680) and, on a page of its own, his contract with us (0x140B55AE0); Other Teams and Youth Team show the page of a purchase (`NegotiationPage_ShowPurchase` 0x140B5A650, details 0x140B55EF0). For a youth player its content comes from the list of sales. Conditions an offer does not have leave no gap. The terms with the player himself are left out when the offer to his club is a loan (0x140B537E0).
+- **The line of state (probable; 0x140B505A0, one capture agrees):** kind and state, "%s: %s", the state being the number of `UserClub_NegotiationAlive` (0x140EE7440 with 0x140EE61B0 and 0x140EE6B70). The career's own test "are there talks about him" and this line now use the same function, `talks_state`. Only the page of his contract can say that a renewal is on hold or ruled out.
+- **Clubs in contact (probable; 0x140F2B8F0):** up to five clubs of the player's event; the first is left out once the event's date plus its days have passed.
+- **Difference against the round before (probable, no capture shows one):** 0x141567C50, sign and amount as two values of a text.
+- **Pictures of players (confirmed against another decoder):** `common/render/symbol/player/<number>.dds`, 128 x 128, block compression BC7. Our decoder is written from the public description; 65,536 random blocks of all eight modes equal Pillow's, 4,096 of them are kept as a test (`dds_unit`).
+- **Two rules of the layouts, measured on captures (confirmed there):** icons and check boxes keep their own size and stand in the middle of their part on whole pixels; an emblem is the largest square in the middle of its part's whole pixels. A part of 39.9994 x 40.0024 therefore holds one of 39, half a pixel lower. All earlier comparisons stay as they were.
+- **Not there (register UI-P24):** resale share owed to a former club, season figures of players of other clubs, the comment of the sports director.
+
+**Cross-platform coverage.** Windows only: ordinary code, and the captures of the Windows game answer the open questions. No PS4 pass.

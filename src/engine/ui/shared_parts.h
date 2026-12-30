@@ -23,6 +23,10 @@ DrawList footer(Library& lib, const std::vector<ButtonHint>& hints, SceneReport*
 Scene moving_background(Library& lib);
 Scene header(Library& lib);
 
+// The bar at the top right of a career's page (movie cmnInformationParts): the date, then at most three amounts, the last one at the right edge.
+struct BarItem { std::string label, value; };
+Scene information_bar(Library& lib, const std::string& date, const std::vector<BarItem>& items);
+
 // The head of a window, `width` stage pixels wide: its layout is 1422 wide and only the plate and the title's room follow the window.
 void headline(Scene& s, const std::string& part, std::string title, float width, bool centred = false);
 

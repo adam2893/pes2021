@@ -91,6 +91,28 @@ Scene moving_background(Library& lib) {
 
 Scene header(Library& lib) { return Scene(lib, "cmnHeader"); }   // shown by itself, without a club's badge
 
+Scene information_bar(Library& lib, const std::string& date, const std::vector<BarItem>& items) {
+  constexpr size_t kPlaces = 3;
+  constexpr float kPlate = 438, kRightEdge = 1839, kDateEdge = -351;   // of the layout: a plate with its gap, its right edge, that of the date's own place
+  if (items.size() > kPlaces) throw std::invalid_argument("information bar: at most three amounts");
+  Scene s(lib, "cmnInformationParts");
+  const std::string group = "group/groupSideChange/";
+  for (const char* p : {"d_teamName", "d_playerName", "d_timer", "d_timerCompe", "d_conectionAlert"}) s.part(group + p).visible = false;
+  for (size_t i = 0; i < kPlaces; ++i) {   // the layout counts from the right
+    const std::string d = group + "d_itemValue_" + std::to_string(i);
+    s.part(d).visible = i < items.size();
+    if (i >= items.size()) continue;
+    const BarItem& item = items[items.size() - 1 - i];
+    s.part(d + "/mc_itemValue").label = "plate_half";
+    s.part(d + "/mc_itemValue/icon").visible = false;
+    s.part(d + "/mc_itemValue/item").text = item.label;
+    s.part(d + "/mc_itemValue/value").text = item.value;
+  }
+  s.part(group + "d_date/date").text = date;
+  s.part(group + "d_date").move.first = kRightEdge - kPlate * float(items.size()) - kDateEdge;
+  return s;
+}
+
 constexpr float kHeadWidth = 1421.92f, kTitle = 1374.21f;   // the layout's own headline and its title
 
 void headline(Scene& s, const std::string& part, std::string title, float width, bool centred) {

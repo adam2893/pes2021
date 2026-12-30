@@ -12,7 +12,7 @@ namespace pes::menu {
 struct CareerEntry {
   // The numbers are the original's. Named are those this program can carry out.
   enum Id : uint8_t {
-    to_next_match = 9, next = 12, skip_match = 13, next_season = 14, skip_hour = 16, squad_list = 38, schedule = 39, player_status = 40, messages = 59, competition_info = 60, save = 64
+    negotiations = 6, to_next_match = 9, next = 12, skip_match = 13, next_season = 14, skip_hour = 16, squad_list = 38, schedule = 39, player_status = 40, messages = 59, competition_info = 60, save = 64
   };
   uint8_t id;
   uint32_t text;   // number in the game's text files

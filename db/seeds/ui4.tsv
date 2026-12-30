@@ -18,3 +18,7 @@
 0x1412ed930	ML_StopScenes_Process	probable	no	at a stop, only when the day has status 2: runs the first pass of the story scenes (InfoEventML, 0x141338230) and queues them (decompile 2026-12-30)
 0x141338230	InfoEventML_Create	probable	no	creates process::InfoEventML (vtable 0x1428E9CD0); callers ML_StopScenes_Process and 0x1412F5310, which sets the mark of the second pass (+0x5C) (decompile 2026-12-30)
 0x1412f5310	MLScene_ChooseReportEvent	guess	no	before an event screen: may run the second pass of the story scenes, then chooses the screen or skip; read in part (decompile 2026-12-30)
+0x140b6c660	MLNegoMenu_SetTiles	probable	no	the six tiles of "Negotiations": six records of part, title text, explanation text and icon label (1900713 My Team ... 1638887 Youth Team), given to the layout negotiationMenu; no closed state in the record (decompile 2026-12-30)
+0x140e626c0	CmnInformationParts_SetDate	probable	no	writes the part "date" of the information bar from the shown date, empty for the invalid date (decompile 2026-12-30)
+0x140e63e60	CmnInformationParts_SetItem	probable	no	writes the part "item" (the name) of one place of the information bar; twin of 0x140E64E00 (decompile 2026-12-30)
+0x140e64e00	CmnInformationParts_SetValue	probable	no	writes the part "value" of one place of the information bar (decompile 2026-12-30)

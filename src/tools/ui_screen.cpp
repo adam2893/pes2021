@@ -5,7 +5,7 @@
 //     below (what lies under the main menu; --frame counts from the press of the button), career (the main menu of a career, before the
 //     first match), career_list (the same with the first tab's list open),
 //     career_question (the question that "Skip Match" asks), load, save, save_again (the lists of saves),
-//     mail (the mailbox on the first day), schedule, schedule_match (the season by day, on 1 August and on the first match day), fixtures (that round before it is played),
+//     mail (the mailbox on the first day), negotiations (its six tiles), schedule, schedule_match (the season by day, on 1 August and on the first match day), fixtures (that round before it is played),
 //     calendar (the days from 27 to 29 August going by; --frame is the moment)
 //     categories, competitions (the lists of competitions), competitions_question, competitions_league (the second with its question),
 //     results (a round's matches), table, table_before (the league's table after the round and before it)
@@ -35,6 +35,7 @@
 #include "screens/dialog_view.h"
 #include "screens/competition_lists.h"
 #include "screens/mail_view.h"
+#include "screens/tiles_view.h"
 #include "screens/main_menu_view.h"
 #include "screens/save_list_view.h"
 #include "screens/calendar_view.h"
@@ -253,6 +254,25 @@ DrawList calendar_page(Library& lib, uint32_t frame, SceneReport& report) {
   return made;
 }
 
+// The bar over the pages of the captured career on 16 August.
+void add_budgets(DrawList& page, Library& lib, SceneReport& report) {
+  const DrawList bar = information_bar(lib, "8/16/2020", {{text_of(lib, 1639046), "\xC2\xA5 2,742,500,000"}, {text_of(lib, 1639047), "\xC2\xA5 135,600,000"}}).draw(kAtRest, &report);
+  page.insert(page.end(), bar.begin(), bar.end());
+}
+
+// "Negotiations" of that career.
+DrawList negotiations(Library& lib, uint32_t frame, SceneReport& report) {
+  const pes::screens::TilesView view(lib, {{1900713, 17891584, "icon_myTeam"}, {1704548, 17891585, "icon_otherTeam"}, {1901117, 18219685, "icon_scout"},
+                                           {3342419, 18219684, "icon_search"}, {42008743, 18219687, "icon_favoritePlayer"}, {1638887, 18219723, "icon_youthTeam"}}, 0, 0);
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  add(header(lib).draw(kAtRest, &report));
+  add(view.draw(frame, &report));
+  add_budgets(made, lib, report);
+  add(footer(lib, {{kConfirmButton, "Confirm"}, {kReturnButton, "Return"}}, &report));
+  return made;
+}
+
 // The mailbox of the captured career on its first day: five of the six mails, all of them new, and the text of the first.
 DrawList mail_page(Library& lib, uint32_t frame, SceneReport& report) {
   std::vector<pes::screens::MailRow> rows{{"Training Regimes", "Assistant Coach"}, {"Scouting Activities", "Scout"}, {"Managing the Budget", "Executive Officer"},
@@ -452,6 +472,7 @@ int main(int argc, char** argv) {
     else if (a[0] == "results" || a[0] == "fixtures" || a[0] == "table" || a[0] == "table_before") made = round_page(lib, a[0], frame, report);
     else if (a[0].rfind("categories", 0) == 0 || a[0].rfind("competitions", 0) == 0) made = competitions_page(lib, a[0], frame, report);
     else if (a[0] == "mail") made = mail_page(lib, frame, report);
+    else if (a[0] == "negotiations") made = negotiations(lib, frame, report);
     else if (a[0] == "schedule" || a[0] == "schedule_match") made = schedule_page(lib, a[0] == "schedule_match", frame, report);
     else if (a[0] == "calendar") made = calendar_page(lib, frame, report);
     else if (a[0] == "walk") made = walk(data, a.at(1), a.at(2), frame);

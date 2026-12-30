@@ -71,8 +71,18 @@ class Block {
     if (i >= d_.u16(pool_ + 4 + 2 * 5)) return blob(v);   // the movie's own names; lower indices are built-in numbers
     switch (v) {   // from the names of the children these settings belong to, and the attribute the program asks for
       case 0x162: return "text";
+      case 0x1a6: return "url";
+      case 0x1cf: return "p";
+      case 0x1ec: return "position";
+      case 0x217: return "difference";
       case 0x37f: return "Font";
+      case 0x747: return "date";
+      case 0x754: return "time";
+      case 0x7b9: return "description";
       case 0x7c4: return "rect";
+      case 0x80b: return "ready";
+      case 0xa8d: return "timer";
+      case 0xaad: return "textInput";
     }
     char buf[8];
     std::snprintf(buf, sizeof buf, "#%x", v);

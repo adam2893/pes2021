@@ -12,6 +12,7 @@
 #include "ml/deadline_day.h"
 #include "ml/scenes.h"
 #include "ml/season_run.h"
+#include "negotiation_pages.h"
 #include "round_pages.h"
 #include "save_pages.h"
 #include "schedule_page.h"
@@ -94,6 +95,7 @@ class CareerPage : public Page {
         pages_.ask({"", pages_.text(kSkipQuestion), {{pages_.text(kReturn)}, {pages_.text(kSkipMatch)}}}, [this](size_t answer, uint32_t then) { if (answer == 1) go_on(then); }, 0, now);
         return;
       case CareerEntry::messages: open_mailbox(pages_, s_, contents_, now); return;
+      case CareerEntry::negotiations: open_negotiations(pages_, s_, contents_, now); return;
       case CareerEntry::schedule: open_schedule(pages_, s_, contents_); return;
       case CareerEntry::squad_list: open_squad_list(pages_, s_, contents_, now); return;
       case CareerEntry::competition_info: open_competitions(pages_, s_, contents_, now); return;

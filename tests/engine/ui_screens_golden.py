@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""22 menu screens built from the game's files against captures of the original (28 to 30 December 2026).
+"""23 menu screens built from the game's files against captures of the original (28 to 30 December 2026).
 
 usage: ui_screens_golden.py <ui_screen>; needs PES_DATA and PES_PRIVATE (the captures), skipped (77) without them.
 Every visible quadrilateral of the capture has one of ours within 0.1 pixel and none is left over; the texture
@@ -20,8 +20,8 @@ import tempfile
 
 root = pathlib.Path(__file__).resolve().parents[2]
 private = pathlib.Path(os.environ.get('PES_PRIVATE', '/nonexistent'))
-study, career = private / 'ui-study-20261228/renderdoc/plain', private / 'ui3/cap'
-if not os.environ.get('PES_DATA') or not study.is_dir() or not career.is_dir():
+study, career, club = private / 'ui-study-20261228/renderdoc/plain', private / 'ui3/cap', private / 'ui4/cap'
+if not os.environ.get('PES_DATA') or not study.is_dir() or not career.is_dir() or not club.is_dir():
     print('ui_screens_golden: skipped (needs PES_DATA and the captures in PES_PRIVATE)')
     sys.exit(77)
 failed = 0
@@ -38,7 +38,8 @@ for screen, capture, frame, quads, dyed, other in (
         ('mail', career / 'c41971', 1, 647, [], []),
         ('categories', career / 'c37421', 11, 373, 8, []), ('competitions', career / 'c37791', 10, 229, 6, []),
         ('calendar', career / 'c31515', 31, 191, [], hidden), ('calendar', career / 'c31558', 153, 220, [], hidden),
-        ('competitions_question', career / 'c38820', 23, 356, 6, []), ('competitions_league', career / 'c39764', 39, 492, 21, [])):
+        ('competitions_question', career / 'c38820', 23, 356, 6, []), ('competitions_league', career / 'c39764', 39, 492, 21, []),
+        ('negotiations', club / 'c362285', 1, 431, [], [])):
     with tempfile.TemporaryDirectory() as tmp:
         ours = os.path.join(tmp, 'ours.jsonl')
         built = subprocess.run([sys.argv[1], screen, '--frame', str(frame), '--jsonl', ours], capture_output=True, text=True)

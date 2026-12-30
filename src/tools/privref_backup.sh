@@ -5,7 +5,9 @@
 #                          parent repo except game installs, build output, agent worktrees and caches.
 #   Claude memory       -> copied into private-reference/backup-meta/claude-memory (it lives outside $ROOT).
 # Never touches the parent repo or its GitHub remote. Large files go to Gitea's own LFS store.
-# usage: src/tools/privref_backup.sh [init|backup|check]   (default backup; launchd runs it daily)
+# After a complete backup, large working files are made to share disk blocks with their LFS objects (privref_share.py;
+# docs/storage-plan.md). A failed or incomplete backup stops the script before that step.
+# usage: src/tools/privref_backup.sh [init|backup|share|check]   (default backup; launchd runs it daily)
 set -eu
 set -o pipefail
 export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:$PATH"
@@ -68,6 +70,7 @@ init() {
     pr remote add gitea "$PR_URL"
   fi
   (cd "$PR_DIR" && git lfs install --local --force >/dev/null)
+  pr config lfs.pruneremotetocheck gitea   # "git lfs prune" otherwise looks for a remote named origin
   write_hook "$PR_DIR/.git/hooks" "$PR_URL"
   if [ ! -d "$EX_GITDIR" ]; then
     git init -q --bare -b main "$EX_GITDIR"
@@ -133,7 +136,15 @@ backup() {
   commit_push pr private-reference
 }
 
-[ "${1:-}" = _run ] && { backup; exit; }
+share() {
+  check_all
+  [ "$(pr rev-parse HEAD)" = "$(pr ls-remote gitea refs/heads/main | cut -f1)" ] || die "share: the last backup is not on the server"
+  python3 -I "$ROOT/src/tools/privref_share.py" --self-test >/dev/null || die "share: self-test failed, no file touched"
+  python3 -I "$ROOT/src/tools/privref_share.py" --apply "$PR_DIR"
+}
+
+[ "${1:-}" = _run ] && { backup; share; exit; }
+[ "${1:-}" = _share ] && { share; exit; }
 mkdir -p "$ROOT/logs"
 lock=$ROOT/logs/privref_backup.lock
 mkdir "$lock" 2>/dev/null || die "another run holds $lock"
@@ -141,6 +152,7 @@ trap 'rmdir "$lock"' EXIT
 case "${1:-backup}" in
   init) init ;;
   check) check_all; echo "privref_backup: remotes and separation OK" ;;
+  share) { echo "== $(date) share"; timeout 2h "$0" _share; } 2>&1 | tee -a "$LOG" ;;
   backup) { echo "== $(date)"; timeout 8h "$0" _run; } 2>&1 | tee -a "$LOG" ;;
-  *) die "usage: $0 [init|backup|check]" ;;
+  *) die "usage: $0 [init|backup|share|check]" ;;
 esac

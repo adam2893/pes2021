@@ -28,12 +28,12 @@ void move_trunk(SaveRecoil& r, const RecoilSituation& s) {
   }
   const auto leans = [&](float change, bool less = false) { r.trunk_change = change, r.trunk_leans_less = less; };
   if (s.since_touch < 2) {
-    if ((s.penalty || s.kind == SaveKind::blocks) && (within(s.touched, 7, 11) || s.touched == 15)) leans(0.2f);
+    if ((s.late_block || s.kind == SaveKind::blocks) && (within(s.touched, 7, 11) || s.touched == 15)) leans(0.2f);
     if (s.kind == SaveKind::deflects && hand(s.part) && s.touched == s.part) leans(0.1f);
   }
   const bool soon = s.to_touch > 0 && s.to_touch < 1.0f / s.rate * kSoon;
   if (one_of(s.clip, {1356, 1357, 1364, 1365, 1402, 1410, 1411}) && r.trunk_change <= 0 && (s.higher > 0.05f || s.ball_height > 2 * s.size) && soon) leans(0.2f);
-  if (!s.penalty || r.trunk_change > 0 || s.clip == 1458) return;
+  if (!s.late_block || r.trunk_change > 0 || s.clip == 1458) return;
   if (s.clip != 1526 && s.clip != 1611 && !(s.wanted.reach <= 1 && s.wanted.depth <= 1 && within(s.wanted.height, 4, 8))) return;
   if (s.meets.z < (s.clip == 1526 ? 0.6f : s.clip == 1611 ? 0.3f : 0.0f) && soon) leans(std::clamp(1.0f / (s.rate * s.to_touch), 0.1f, 0.2f), s.wanted.reach != 0);
 }
@@ -46,7 +46,7 @@ void move_arms(SaveRecoil& r, const RecoilSituation& s, MatchRandom& random) {
       r.side = Side::none;
       const int32_t chance = random.below(100) % 3;
       if ((chance == 1 && s.kind == SaveKind::deflects) || s.kind == SaveKind::scoops_out || s.manner == 5 || s.wanted.reach == 0) r.arms_way = Arms::give_way;
-      else if (chance == 0 && s.clip != 1468 && s.clip != 1487 && !s.penalty) r.arms_way = Arms::draw_in, left = std::min(0.15f, left * 0.7f);
+      else if (chance == 0 && s.clip != 1468 && s.clip != 1487 && !s.late_block) r.arms_way = Arms::draw_in, left = std::min(0.15f, left * 0.7f);
     }
     if (left >= 0.1f && left <= 0.11f && r.arms_way != Arms::give_way && s.wanted.reach != 0) r.arms_way = Arms::stretch;
     const SaveClip* const row = save_clip(s.clip);

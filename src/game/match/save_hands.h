@@ -46,8 +46,8 @@ struct HandsSituation {
   float palm_above = 0;          // metres from that wrist up to the palm
 };
 
-// The misjudged height. `over`: frames that the save takes longer than the ball. Draws once for a penalty, and in a dive at a ball without spin.
-float misjudged_height(SaveKind kind, bool penalty, int32_t no_spin_kind, int32_t reach, int32_t over, bool found, float rate, MatchRandom& random);
+// The misjudged height. `over`: frames that the save takes longer than the ball. Draws once for a late block, and in a dive at a ball without spin.
+float misjudged_height(SaveKind kind, bool late_block, int32_t no_spin_kind, int32_t reach, int32_t over, bool found, float rate, MatchRandom& random);
 void begin_hands(SaveHands& hands, const HandsSituation& s);
 // Once at the end of every frame of a save.
 HandsOrder lead_hands(SaveHands& hands, const HandsSituation& s);

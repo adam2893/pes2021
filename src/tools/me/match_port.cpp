@@ -50,6 +50,7 @@
 #include "match/save_hands.h"
 #include "match/save_judge.h"
 #include "match/save_kick.h"
+#include "match/save_request.h"
 #include "match/save_ways.h"
 #include "match/save_touch.h"
 #include "match/save_trial.h"
@@ -1510,7 +1511,7 @@ void run_save_clip(Blocks b) {
   for (size_t at = 0; at < b[1].size; at += sizeof(SaveClipResult)) {
     SaveQuery q{.info = animation().info};
     for (int32_t* v : {&q.group, &q.wanted.reach, &q.wanted.height, &q.wanted.depth, &q.frames}) *v = in.next<int32_t>();
-    q.penalty = in.next<int32_t>() != 0, q.flags = in.next<uint32_t>(), q.flags |= static_cast<uint64_t>(in.next<uint32_t>()) << 32;
+    q.late_block = in.next<int32_t>() != 0, q.flags = in.next<uint32_t>(), q.flags |= static_cast<uint64_t>(in.next<uint32_t>()) << 32;
     q.place = in.next<Vec3>(), q.ball_ahead = in.next<float>(), q.body = in.next<float>(), q.rate = in.next<float>();
     const SavePick p = pick_save(q);
     if (p.clip) q.wanted = {p.clip->reach, p.clip->height, p.clip->depth};
@@ -1546,7 +1547,7 @@ struct KeeperCall {
 void next_save_situation(Packed& in, KeeperCall& call) {
   SaveSituation& s = call.s;
   const auto number = [&] { return in.next<int32_t>(); };
-  s.kind = static_cast<SaveKind>(number()), s.until = number(), s.close = number() != 0, s.other_close = number() != 0, s.penalty = number() != 0, s.low_parry = number() != 0;
+  s.kind = static_cast<SaveKind>(number()), s.until = number(), s.close = number() != 0, s.other_close = number() != 0, s.late_block = number() != 0, s.low_parry = number() != 0;
   s.clip = number(), s.frame = number(), s.near_ground = number() != 0, s.saving = number() != 0, s.quick = number();
   const int32_t marks = number();
   s.on_list = (marks & 1) != 0, s.special = (marks & 2) != 0;
@@ -1562,11 +1563,12 @@ void next_save_situation(Packed& in, KeeperCall& call) {
   call.ball.velocity = in.next<Vec3>(), s.touch_place = in.next<Vec3>();
   for (size_t i = 0; i < 80; ++i) call.ball.points[i].position = in.next<Vec3>();
   for (size_t i = 80; i < call.ball.points.size(); ++i) call.ball.points[i].position = call.ball.points[79].position;   // the check lets it lie there
+  s.begins = in.next<Vec3>();
 }
 void next_save_surroundings(Packed& in, KeeperCall& call) {
   SaveSituation& s = call.s;
   const auto number = [&] { return in.next<int32_t>(); };
-  s.now = number(), s.penalty_free = number() != 0, s.more_ways = number() != 0, s.plain = number() != 0;
+  s.now = number(), s.late_free = number() != 0, s.more_ways = number() != 0, s.plain = number() != 0;
   s.ability_35 = number(), s.sure = number(), s.ability_44 = number(), s.ability_34 = number(), s.no_steps = number() != 0, s.mirrored = number() != 0, s.leads = number() != 0;
   s.opponent_time = number(), s.own_time = number();
   const bool owned = number() != 0, near = number() != 0;
@@ -1580,7 +1582,7 @@ void next_save_surroundings(Packed& in, KeeperCall& call) {
   const auto owner = in.next<SeenOwner>();
   if (near) s.nearest_opponent = nearest;
   if (owned) s.owner = owner;
-  s.ball_to_goal = in.next<float>(), s.post = in.next<float>(), s.clip_seconds = in.next<float>(), s.recent_step = in.next<Vec3>(), s.touch_before = in.next<Vec3>(), s.begins = in.next<Vec3>();
+  s.ball_to_goal = in.next<float>(), s.post = in.next<float>(), s.clip_seconds = in.next<float>(), s.recent_step = in.next<Vec3>(), s.touch_before = in.next<Vec3>();
 }
 struct SaveSearchResult {
   SaveClass wanted;
@@ -1674,7 +1676,7 @@ SaveJudgeView next_judge_view(Packed& in, const MatchBoard& board, const SaveSit
 struct SaveJudgeResult {
   int32_t catch_frame, catch_meets, close, settled, other_close;
   SaveClass wanted;
-  int32_t parry_frame, scoops, parry_settled, under_threat, punch_frame, punch_settled, beaten, beaten_from;
+  int32_t parry_frame, scoops, parry_settled, under_threat, punch_frame, punch_settled, beaten, beaten_from, others;
 };
 void run_save_judge(Blocks b) {
   Packed in(b[0]);
@@ -1688,7 +1690,7 @@ void run_save_judge(Blocks b) {
     const SaveJudgeView view = next_judge_view(in, of.board, call.s);
     const SavePlan p = judge_saves(call.s, view);
     SaveJudgeResult r{p.catching.frame, p.catching.meets, p.catching.close, p.catching.settled, p.catching.other_close, p.catching.wanted, p.parrying.frame, p.parrying.scoops,
-                      p.parrying.settled, p.parrying.under_threat, p.punching.frame, p.punching.settled, p.beaten, p.beaten_from};
+                      p.parrying.settled, p.parrying.under_threat, p.punching.frame, p.punching.settled, p.beaten, p.beaten_from, others_first(call.s, view)};
     Memory(b[1], true)(at, r);
   }
 }
@@ -1721,6 +1723,36 @@ void run_save_ways(Blocks b) {
     const auto snap = ways.snaps(passes != 0);
     SaveWaysResult r{{later.can, later.frame, later.beaten}, {tackle.can, tackle.frame}, {loose.can, loose.can ? loose.frame : -1}, ways.catches_fast(frame), ways.keeps_hold(frame),
                      {static_cast<int32_t>(timing.suits), timing.waits}, {snap.can, snap.frame, snap.reach}, ways.sees_off(late != 0, frame)};
+    Memory(b[1], true)(at, r);
+  }
+}
+struct SaveRequestResult {
+  int32_t asks, kind, until, close, other_close, may_hold, low_parry, more_ways, leaves, stage, waits, began;
+  Vec3 meets;
+};
+void run_save_request(Blocks b) {   // as save_ways, then the decision and what he was at
+  Packed in(b[0]);
+  const PitchMeasures pitch = pitch_measures(b[3]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(SaveRequestResult)) {
+    KeeperCall call;
+    call.constants = decode_save_constants({b[2].data, b[2].size});
+    next_save_situation(in, call), next_save_surroundings(in, call);
+    BoardCall of(call.ball, pitch);
+    of.next(in);
+    const SaveJudgeView view = next_judge_view(in, of.board, call.s);
+    in.next<std::array<int32_t, 7>>();
+    const auto number = [&] { return in.next<int32_t>(); };
+    const auto flag = [&] { return in.next<int32_t>() != 0; };
+    KeeperDecision d{.task = static_cast<KeeperTask>(number())};
+    d.frame = number(), d.close = flag(), d.other_close = flag(), d.loose = flag(), d.beaten = flag(), d.beaten_from = number(), d.caught_fast = flag();
+    SaveWork work{.task = d.task, .stage = number()};
+    work.waits = number(), work.began = number(), work.may_hold = flag();
+    const int32_t last_touch = number();
+    work.meets = in.next<Vec3>();
+    const SaveRequest got = ask_for_save(call.s, view, d, last_touch, work);
+    const SaveOrder o = got.order.value_or(SaveOrder{});
+    SaveRequestResult r{got.order.has_value(), static_cast<int32_t>(o.kind), o.until, o.close, o.other_close, o.may_hold, o.low_parry, o.more_ways, got.leaves, work.stage, work.waits,
+                        work.began, work.meets};
     Memory(b[1], true)(at, r);
   }
 }
@@ -1830,12 +1862,12 @@ void run_save_rules(Blocks b) {
     c.wanted = in.next<SaveClass>(), c.manner = in.next<int32_t>(), c.clip = in.next<int32_t>();
     c.flags = in.next<uint32_t>(), c.flags |= static_cast<uint64_t>(in.next<uint32_t>()) << 32;
     const auto free_and_now = in.next<int32_t>();
-    call.s.penalty_free = (free_and_now & 1) != 0, call.s.now = free_and_now >> 1, call.s.sure = in.next<int32_t>();
+    call.s.late_free = (free_and_now & 1) != 0, call.s.now = free_and_now >> 1, call.s.sure = in.next<int32_t>();
     c.from_flight = in.next<float>(), c.turn = in.next<float>();
     for (Vec3* v : {&c.target, &c.ball_from_start, &c.ball_turned}) *v = in.next<Vec3>();
     const auto ball = in.next<Vec3>();
     const auto kmh = in.next<float>();
-    SaveRulesResult r{save_height(ball.y, call.s.body), save_reach(call.s.kind, std::fabs(ball.x), call.s.body, has(c.flags, SaveFlag::slow_aside), has(c.flags, SaveFlag::penalty)),
+    SaveRulesResult r{save_height(ball.y, call.s.body), save_reach(call.s.kind, std::fabs(ball.x), call.s.body, has(c.flags, SaveFlag::slow_aside), has(c.flags, SaveFlag::late_block)),
                       save_depth(call.s.kind, ball.z, c.wanted.height, kmh, call.s.body, c.flags), save_to_left(call.s, c, ball), save_manner(call.s, c.wanted, kmh, c.flags), c.wanted, 0, 0};
     settle_class(call.s, ball, r.settled, c.flags);
     r.low = static_cast<uint32_t>(c.flags), r.high = static_cast<uint32_t>(c.flags >> 32);
@@ -1857,7 +1889,7 @@ void run_save_hands(Blocks b) {
     SaveHands h;
     h.begun = number(), h.as_in_clip = number(), h.at_chest = number(), h.share = in.next<float>(), h.change = in.next<float>(), h.most = in.next<float>(), h.misjudged = in.next<float>();
     const pes::anim::Touch touch = animation().info.touches.at(save.clip);
-    save.part = s.mirrored ? pes::anim::mirrored_part(touch.part) : touch.part, save.penalty = of.penalty, save.size = of.body, save.rate = of.rate;
+    save.part = s.mirrored ? pes::anim::mirrored_part(touch.part) : touch.part, save.late_block = of.late_block, save.size = of.body, save.rate = of.rate;
     s.touch = static_cast<float>(touch.frame) / 30.0f, save.to_touch = s.touch - in.next<float>();
     save.ball_kmh = kmh_from(pes::math::length(of.ball.step(0, of.rate)), of.rate);
     for (Vec3* v : {&s.hands_then, &s.hands[0], &s.hands[1], &s.chest}) *v = in.next<Vec3>();
@@ -1920,7 +1952,7 @@ void run_save_touch(Blocks b) {
   for (size_t at = 0; at < b[1].size; at += sizeof(SaveTouchResult)) {
     const auto number = [&] { return in.next<int32_t>(); };
     SaveInTime s{.info = animation().info};
-    s.kind = static_cast<SaveKind>(number()), s.clip = number(), s.mirrored = number() != 0, s.penalty = number() != 0, s.frame = number(), s.began = number(), s.until = number(), s.touched = number();
+    s.kind = static_cast<SaveKind>(number()), s.clip = number(), s.mirrored = number() != 0, s.late_block = number() != 0, s.frame = number(), s.began = number(), s.until = number(), s.touched = number();
     s.touch = {.own = number() != 0, .frame = number(), .kind = number()};
     BallParts parts;
     parts.through = in.next<uint32_t>(), parts.takes = in.next<uint32_t>();
@@ -2284,7 +2316,7 @@ const std::map<std::string, Entry> kFunctions{
     {"save_touch", {2, run_save_touch}},
     {"let_go", {2, run_let_go}},
     {"save_search", {3, run_save_search}},
-    {"save_trial", {4, run_save_trial}}, {"save_judge", {4, run_save_judge}}, {"save_decision", {3, run_save_decision}}, {"save_ways", {4, run_save_ways}},
+    {"save_trial", {4, run_save_trial}}, {"save_judge", {4, run_save_judge}}, {"save_decision", {3, run_save_decision}}, {"save_ways", {4, run_save_ways}}, {"save_request", {4, run_save_request}},
     {"save_start", {3, run_save_start}},
     {"press", {4, run_press}},
     {"duel_start", {2, run_duel_start}},

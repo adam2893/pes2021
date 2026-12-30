@@ -108,7 +108,7 @@ struct SaveChoice {
   uint64_t flags = 0;
   Vec3 target;                               // on the pitch: where he meets the ball
   Vec3 ball_from_start, ball_turned, ball_after_step;  // in his axes of now; once he has turned; and after the first step
-  int32_t manner = 0;                        // 0 to 9: the original's numbers. 0 holds it, 1 not safely, 4 penalty, 7 opponent near (all but the numbers a guess)
+  int32_t manner = 0;                        // 0 to 9: the original's numbers. 0 holds it, 1 not safely, 4 late block, 7 opponent near (all but the numbers a guess)
   int32_t second = 0;                        // of a catch: 1 with SaveFlag::marked, 2 with an opponent near
   int32_t third = 2;
   FirstStep step{.frames = -1, .least = -1, .whole = -1};
@@ -123,7 +123,7 @@ struct SaveChoice {
 
 // The parts of the search, each a rule of its own (save_rules.cpp).
 int32_t save_height(float height, float body);                                             // 0x1407515C0
-int32_t save_reach(SaveKind kind, float aside, float body, bool slow_aside, bool penalty);  // 0x140752A40
+int32_t save_reach(SaveKind kind, float aside, float body, bool slow_aside, bool late_block);  // 0x140752A40
 int32_t save_depth(SaveKind kind, float ahead, int32_t height, float kmh, float body, uint64_t flags);
 // Puts the class right once the flags and the first step are known. `ball`: in his axes then. 0x140751000
 void settle_class(const SaveSituation& s, const Vec3& ball, SaveClass& wanted, uint64_t& flags);

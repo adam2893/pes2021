@@ -31,7 +31,7 @@ struct RecoilSituation {
   int32_t clip = 0;
   int32_t part = 0;              // of the body, which the movement touches the ball with: 14 the left hand, 18 the right one
   int32_t manner = 0;            // SaveChoice::manner
-  bool penalty = false;
+  bool late_block = false;
   int32_t since_touch = 1000;    // frames since he touched the ball himself
   int32_t touched = 0;           // and with what (BallControl::touch_part)
   float to_touch = 0;            // seconds of the movement until its touch; below 0: afterwards

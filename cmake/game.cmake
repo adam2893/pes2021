@@ -116,6 +116,7 @@ add_library(pes_game STATIC
   src/game/match/keeper_move_tables.cpp
   src/game/match/keeper_move_feet.cpp
   src/game/match/save_recoil.cpp
+  src/game/match/save_request.cpp
   src/game/match/save_rules.cpp
   src/game/match/save_search.cpp
   src/game/match/save_start.cpp

@@ -89,10 +89,10 @@ int32_t save_height(float height, float body) {
   return part;
 }
 
-int32_t save_reach(SaveKind kind, float aside, float body, bool slow_aside, bool penalty) {
+int32_t save_reach(SaveKind kind, float aside, float body, bool slow_aside, bool late_block) {
   static constexpr std::array<std::array<float, 6>, 2> kReach{{{0.0f, 0.35f, 0.8f, 1.55f, 2.05f, 2.6f}, {0.0f, 0.45f, 0.9f, 1.55f, 2.35f, 3.4f}}};
   const auto& limits = kReach[slow_aside];
-  const size_t most = kind == SaveKind::blocks || penalty ? 4 : 5;
+  const size_t most = kind == SaveKind::blocks || late_block ? 4 : 5;
   int32_t reach = 0;
   for (size_t i = 0; i < most; ++i) {
     const float share = i < 2 ? 0.85f : 0.5f;
@@ -117,16 +117,16 @@ int32_t save_depth(SaveKind kind, float ahead, int32_t height, float kmh, float 
 void settle_class(const SaveSituation& s, const Vec3& ball, SaveClass& wanted, uint64_t& flags) {
   const auto is = [&](SaveKind kind) { return s.kind == kind; };
   if (has(flags, close)) {
-    wanted.reach = 0, wanted.depth = is(SaveKind::deflects) && !s.penalty ? 1 : 2;
+    wanted.reach = 0, wanted.depth = is(SaveKind::deflects) && !s.late_block ? 1 : 2;
     wanted.height = std::min(wanted.height, 11);
     return;
   }
   const bool turns = has(flags, turns_first);
   float aside = std::fabs(ball.x);
   if (turns && is(SaveKind::blocks) && std::fabs(ball.z) > 1.0f) aside += std::fabs(ball.z) * 0.4f;
-  wanted.reach = is(SaveKind::punches) ? 0 : save_reach(s.kind, aside, s.body, false, has(flags, penalty));
+  wanted.reach = is(SaveKind::punches) ? 0 : save_reach(s.kind, aside, s.body, false, has(flags, late_block));
   wanted.depth = save_depth(s.kind, ball.z, wanted.height, kmh_from(level({}, s.ball.step(2, s.rate)), s.rate), s.body, flags);
-  if (s.penalty && !s.penalty_free) {
+  if (s.late_block && !s.late_free) {
     if (wanted.depth == 0 && wanted.height >= 11 && wanted.reach <= 1) wanted.reach = 0;
     if (ball.z > 2.0f) wanted.depth = 2;
   }
@@ -173,10 +173,10 @@ int32_t save_manner(const SaveSituation& s, const SaveClass& w, float ball_kmh, 
     awkward = true;
     if (w.reach == 1 && !soon_after_touch()) fails = true;
   }
-  if (has(flags, out_of_run) && !has(flags, SaveFlag::penalty)) fails = false;
+  if (has(flags, out_of_run) && !has(flags, SaveFlag::late_block)) fails = false;
   if (has(flags, from_ground) && !has(flags, turns_away)) return 3;
   if (has(flags, opponent_near)) return w.reach > 2 ? 0 : 7;
-  if (!has(flags, SaveFlag::penalty)) return w.reach <= 4 && w.depth <= 1 && !fails && (s.constants.slow_shot >= ball_kmh || soon_after_touch());
+  if (!has(flags, SaveFlag::late_block)) return w.reach <= 4 && w.depth <= 1 && !fails && (s.constants.slow_shot >= ball_kmh || soon_after_touch());
   if ((has(flags, no_time) && w.reach <= 3 && (w.height >= 2 || w.reach > 0)) || has(flags, at_his_feet)) return 4;
   if (w.reach >= 5) return awkward;  // the original has cases for a reach of 4 here, which it cannot come to
   if (w.reach == 0 && ((w.depth == 0 && w.height >= 9) || w.depth == 2)) return 0;

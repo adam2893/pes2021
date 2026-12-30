@@ -15,7 +15,7 @@ import sys
 from command_check import MatchFrames, compare, into_a_frame
 from save_check import GOALS, KEEPER, LIVE, LIVE_OF, MORE, PER_TEAM, SECTION, WORLD, Keeper, f32
 
-JUDGE, SEES, MAY_SAVE, DIRECTION = 0x140582E10, 0x1406F9350, 0x1407556C0, 0x14046F230
+JUDGE, SEES, MAY_SAVE, DIRECTION, OTHERS = 0x140582E10, 0x1406F9350, 0x1407556C0, 0x14046F230, 0x140508600
 BOARD = '4i3f' + 22 * '10f11i' + 22 * 'if'   # BoardCall of match_port.cpp
 VIEW = '18i9f'                                # next_judge_view
 
@@ -153,16 +153,19 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
         done = m.call(JUDGE, k.last, k.flag, k.circumstances, k.decided, k.minds[0])
         if not done.ok: sys.exit('the original stopped: ' + done.stop)
         got = m.read(k.minds[0] + 4868, 48)
+        first = m.call(OTHERS, k.bodies.shared, 0, 0xFFFFFFFF)
+        if not first.ok: sys.exit('the original stopped: ' + first.stop)
         i = lambda at, kind='i': struct.unpack_from('<' + kind, got, at - 4868)[0]
-        out = i(4872), i(4876), got[12], got[13], got[14], i(4884, 'h'), i(4886, 'h'), i(4888, 'h'), i(4892), got[28], got[29], got[30], i(4900), got[36], got[37], i(4908)
+        out = i(4872), i(4876), got[12], got[13], got[14], i(4884, 'h'), i(4886, 'h'), i(4888, 'h'), i(4892), got[28], got[29], got[30], i(4900), got[36], got[37], i(4908), first.rax & 0xFF
         seen['catch' if out[0] >= 0 and out[3] else 'may catch' if out[0] >= 0 else 'no catch'] += 1
         seen['parry' if out[8] >= 0 and out[10] else 'may parry' if out[8] >= 0 else 'no parry'] += 1
         seen['punch' if out[12] >= 0 and out[13] else 'may punch' if out[12] >= 0 else 'no punch'] += 1
         seen['beaten'] += out[14]
-        frames.append((bytes(given) + bytes(more) + view, struct.pack('<16i', *out)))
+        seen['others first'] += out[16]
+        frames.append((bytes(given) + bytes(more) + view, struct.pack('<17i', *out)))
     print(dict(seen))
     sections = [open(SECTION, 'rb').read()[77664:77792], m.read(m.pointer(m.pointer(WORLD) + 0x2AA8), 88)]
-    return compare(library, 'save_judge', [frames], KEEPER + MORE + '6f' + BOARD + VIEW, '<16i', store, sections)
+    return compare(library, 'save_judge', [frames], KEEPER + MORE + '3f' + BOARD + VIEW, '<17i', store, sections)
 
 
 if __name__ == '__main__':

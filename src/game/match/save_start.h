@@ -51,7 +51,7 @@ struct SaveMemory {
   int32_t left = 0;                   // frames of the movement until the touch, without what is cut
   int32_t waits = 0;                  // frames until the movement he gets up with goes on; below 0: it does
   // Of the search (SaveFlag), and what has happened since.
-  int32_t penalty = false, found = false, at_feet = false, out_of_run = false;
+  int32_t late_block = false, found = false, at_feet = false, out_of_run = false;
   int32_t may_give_up = false, shows = false, slides = false, hurries = false;
   int32_t long_dive = false;
   int32_t from_ground = false, close = false, no_time = false;

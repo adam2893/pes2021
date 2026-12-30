@@ -17,9 +17,9 @@ struct SaveOrder {
   Vec3 meets;                                // on the pitch
   int32_t until = 0;                         // frames of the match
   bool close = false, other_close = false;   // two cases of a ball that he has to take at once
-  bool penalty = false;                      // the order of kind 72 (name probable)
+  bool late_block = false;                   // the work "block late", number 72: a shot from so near that he can only throw himself at it (probable)
   bool low_parry = false;                    // an opponent can have the ball within a second. Only parries of low balls look at it
-  bool penalty_free = false;                 // meaning not established. The limits of a penalty do not hold
+  bool late_free = false;                    // meaning not established. The limits of a late block do not hold
   bool more_ways = false;                    // meaning not established. A parry that finds nothing tries the movements of a dive
   bool may_hold = false;                     // a ball that his hands meet stays in them
   bool plain = false;                        // meaning not established. Only the simplest movements at the body

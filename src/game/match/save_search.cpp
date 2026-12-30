@@ -36,7 +36,7 @@ struct Look {
 
 Look look_at(const SaveSituation& s, bool runs_out, bool commits) {
   Look look;
-  const bool exactly = commits || s.kind == SaveKind::blocks || s.penalty;
+  const bool exactly = commits || s.kind == SaveKind::blocks || s.late_block;
   look.ball = exactly ? in_his_axes(s.meets - s.begins, s.facing) : s.seen.place;
   look.height = exactly ? save_height(look.ball.y, s.body) : s.seen.part;
   look.step = in_his_axes(s.step, s.facing);
@@ -49,10 +49,10 @@ Look look_at(const SaveSituation& s, bool runs_out, bool commits) {
   const bool down = has(look.flags, from_ground);
   look.may_step = !down || has(look.flags, turns_away);
   if (!down && s.kind == SaveKind::scoops_out && !has(look.flags, turns_first)) look.at_ball = look.ball.z > s.body * 0.5f;
-  if (!down && s.kind == SaveKind::deflects && (s.penalty || s.until < static_cast<int32_t>(s.rate) / 3))
+  if (!down && s.kind == SaveKind::deflects && (s.late_block || s.until < static_cast<int32_t>(s.rate) / 3))
     look.at_ball = look.ball.z > s.body * 1.2f && s.body * 1.5f > std::fabs(look.ball.x) && std::fabs(s.meets.x) + 0.5f > std::fabs(s.begins.x);
   if (s.close || (s.kind == SaveKind::punches && look.ball.z > s.body)) look.at_ball = true;
-  if (s.other_close && !down && (s.kind == SaveKind::catches || s.penalty)) look.at_ball = true;
+  if (s.other_close && !down && (s.kind == SaveKind::catches || s.late_block)) look.at_ball = true;
   look.turn = save_turn(s, look.ball, look.flags, look.at_ball);
   return look;
 }
@@ -113,7 +113,7 @@ class Search {
 
 StepSituation Search::step_situation() const {
   return {.animation = s.animation, .kind = s.kind, .no_steps = s.no_steps, .place = s.place, .begins = s.begins, .step = s.step, .ball = s.meets, .head = s.head_at, .facing = s.facing, .body_facing = s.body_facing,
-          .recent_step = s.recent_step, .ahead_kmh = c.ahead_kmh, .aside_kmh = c.aside_kmh, .clip = s.clip, .body = s.body, .skill = save_skill(s, s.penalty ? 1 : 0), .half_length = s.half_length, .frames = s.until,
+          .recent_step = s.recent_step, .ahead_kmh = c.ahead_kmh, .aside_kmh = c.aside_kmh, .clip = s.clip, .body = s.body, .skill = save_skill(s, s.late_block ? 1 : 0), .half_length = s.half_length, .frames = s.until,
           .close = s.close, .other_close = s.other_close, .rate = s.rate, .wanted = c.wanted, .flags = c.flags, .turn = c.turn, .new_facing = c.wanted_facing,
           .from_start = c.ball_from_start, .from_turned = c.ball_turned};
 }
@@ -125,10 +125,10 @@ bool Search::take_step(int32_t available, int32_t step_manner) {
   c.turn = look_.turn.turn;
   c.wanted = {0, look_.height, 2};
   if (!look_.at_ball) {
-    c.wanted.reach = save_reach(s.kind, std::fabs(ball.x), s.body, has(flags_, slow_aside), has(flags_, SaveFlag::penalty));
+    c.wanted.reach = save_reach(s.kind, std::fabs(ball.x), s.body, has(flags_, slow_aside), has(flags_, SaveFlag::late_block));
     c.wanted.depth = save_depth(s.kind, ball.z, static_cast<int32_t>(ball.y), ball_kmh(s, 1), s.body, flags_);
   }
-  if (s.restart == 6 || has(flags_, SaveFlag::penalty)) c.wanted.reach = std::min(c.wanted.reach, 4);
+  if (s.restart == 6 || has(flags_, SaveFlag::late_block)) c.wanted.reach = std::min(c.wanted.reach, 4);
   c.ball_turned = c.ball_after_step = ball;
   c.until = s.until;
   if (save_to_left(s, c, ball)) c.flags |= bit(mirrored);
@@ -188,12 +188,12 @@ void Search::set_manner() {
   manner = save_manner(s, wanted_, look_.kmh, flags_);
   if (s.plain) wanted_ = {wanted_.reach >= 1, 0, 1}, manner = 0;
   c.third = kAll;
-  if (s.penalty) {
+  if (s.late_block) {
     if (manner == 3 && (ball_.x > 0.0f) != head_left(s)) manner = 6;
     if (wanted_.reach == 1 && wanted_.height <= 1 && look_.ball.z < -0.5f) manner = 0;
     if (manner == 4 && wanted_.reach == 0 && (wanted_.height == 4 || wanted_.height == 5) && look_.ball.z < 0.1f) manner = 1;
   }
-  if (has(flags_, SaveFlag::penalty)) {
+  if (has(flags_, SaveFlag::late_block)) {
     const float to_goal = wrapped_degrees(s.from_own_goal + 180.0f), to_ball = wrapped_degrees(s.from_ball + 180.0f), wide = std::fabs(s.meets.x);
     const int32_t left = s.until - c.step.frames;
     if (std::fabs(turn_between(to_goal, to_ball)) < 45.0f && std::fabs(turn_between(to_goal, s.ball_to_goal)) < 45.0f) manner = 5;
@@ -201,7 +201,7 @@ void Search::set_manner() {
     if (ball_.z < -0.5f && ((wanted_.reach == 3 && left > rate() / 5) || (wanted_.reach >= 4 && left >= rate() / 3))) manner = 5;
     if (manner == 5 && ball_.z < 0.3f && std::fabs(ball_.x) < 0.6f) manner = 0;
   }
-  if (s.penalty_free && wanted_.reach >= 3 && std::fabs(s.meets.x) > s.half_length - 0.5f && std::fabs(s.meets.z) > s.goal_half) manner = 8;
+  if (s.late_free && wanted_.reach >= 3 && std::fabs(s.meets.x) > s.half_length - 0.5f && std::fabs(s.meets.z) > s.goal_half) manner = 8;
   if (s.plain) manner = 0;
   if (is(SaveKind::deflects) && manner == 4 && wanted_.reach == 2) wanted_.reach = 3;
 }
@@ -325,11 +325,11 @@ int32_t Search::catch_it(int32_t group) {
 // Somebody comes for a slow ball: he throws himself at it, or gets there first.
 int32_t Search::dive_for_a_runner(float kmh) {
   int32_t clip = kNone;
-  if (kmh < 60.0f && !has(flags_, SaveFlag::penalty) && s.until <= rate() / 2 && ((s.nearest_opponent && *s.nearest_opponent < 2.0f) || s.touch_kind == 5) && !has(flags_, faces_own_goal)) clip = pick(28);
+  if (kmh < 60.0f && !has(flags_, SaveFlag::late_block) && s.until <= rate() / 2 && ((s.nearest_opponent && *s.nearest_opponent < 2.0f) || s.touch_kind == 5) && !has(flags_, faces_own_goal)) clip = pick(28);
   if (clip == kNone && wanted_.height >= 10 && kmh > 40.0f && std::fabs(s.meets.x) > s.half_length - 1.0f && s.goal_half + 1.0f > std::fabs(s.meets.z)) clip = pick(22);
   if (clip != kNone) return clip;
   // shortcut: the original also leaves these two groups out when the switch +48 of its constants section 78 is 6; it is 0 in the game's data. Read the section if a mod changes it.
-  if (!has(flags_, SaveFlag::penalty) && kmh < 40.0f && s.opponent_time <= 2 * rate() / 3 && s.until <= s.opponent_time - rate() / 4) {
+  if (!has(flags_, SaveFlag::late_block) && kmh < 40.0f && s.opponent_time <= 2 * rate() / 3 && s.until <= s.opponent_time - rate() / 4) {
     if (c.ahead_kmh > 11.0f) clip = pick(36);
     if (clip == kNone) clip = pick(34);
   }
@@ -371,7 +371,7 @@ int32_t Search::dive_plain(int32_t clip) {
   if (wanted_.depth == 0 && wanted_.reach <= 1) clip = pick(23);
   if (wanted_.depth <= 1) clip = pick(25);
   if (wanted_.depth == 2) clip = pick(24);
-  if (has(flags_, SaveFlag::penalty) && nearest_ == kNone && wanted_.depth == 1) clip = pick(32);
+  if (has(flags_, SaveFlag::late_block) && nearest_ == kNone && wanted_.depth == 1) clip = pick(32);
   return clip;
 }
 
@@ -384,9 +384,9 @@ int32_t Search::dive_unsure() {
   int32_t clip = kNone;
   if (ball_.z < 0.0f && c.ahead_kmh < 0.0f) {
     clip = pick(20);
-  } else if (!has(flags_, SaveFlag::penalty)) {
+  } else if (!has(flags_, SaveFlag::late_block)) {
     const int32_t since = s.since_touch + s.now;
-    if (far < 15.0f && wanted_.reach <= 0 && (s.penalty ? since <= rate() / 8 && s.until > rate() / 4 : since <= rate() / 6)) {
+    if (far < 15.0f && wanted_.reach <= 0 && (s.late_block ? since <= rate() / 8 && s.until > rate() / 4 : since <= rate() / 6)) {
       const SaveClass before = wanted_;
       clip = pick(30);
       if (wanted_.reach > 0 && !has(flags_, at_feet)) clip = kNone, wanted_ = before;
@@ -400,7 +400,7 @@ int32_t Search::dive_unsure() {
 }
 
 int32_t Search::dive_shortly() {
-  if (!has(flags_, SaveFlag::penalty) || wanted_.reach < 4 || s.until > rate() / 3) {
+  if (!has(flags_, SaveFlag::late_block) || wanted_.reach < 4 || s.until > rate() / 3) {
     if (const int32_t clip = pick(19); clip != kNone) return clip;
   }
   const int32_t nearest = nearest_;
@@ -414,7 +414,7 @@ int32_t Search::dive_shortly() {
 }
 
 int32_t Search::dive_at_last(int32_t clip, float kmh) {
-  if (has(flags_, SaveFlag::penalty) || s.restart == 6) {
+  if (has(flags_, SaveFlag::late_block) || s.restart == 6) {
     if (clip != kNone) {
       flags_ |= bit(found);
     } else if (wanted_.depth != 2 || (std::fabs(off_.x) <= 1.5f && ball_.z >= 0.0f)) {
@@ -481,7 +481,7 @@ void Search::set_target() {
   if (c.manner == 8) {  // at the post
     const float half = s.post * 0.5f;
     c.target.x = (s.half_length - half) * sign(s.meets.x), c.target.z = (half + s.goal_half) * sign(s.meets.z);
-  } else if (s.penalty && wanted_.reach == 4 && wanted_.height > 8) {
+  } else if (s.late_block && wanted_.reach == 4 && wanted_.height > 8) {
     c.target.y = kBodyHeights[8] * s.body * s.body;  // twice his size: as the original has it
   }
 }
@@ -512,7 +512,7 @@ void Search::finish(int32_t clip) {
   c.second = !is(SaveKind::catches) ? 0 : has(flags_, marked) ? 1 : has(flags_, opponent_near) ? 2 : 0;
   if (c.second == 2 && s.rate * (s.far_from_ball > s.opponent_from_ball ? 0.55f : 0.34f) > static_cast<float>(s.opponent_time)) c.second = 0;
   if (!has(flags_, from_ground) || has(flags_, turns_away)) set_side(clip);
-  if (look_.ball.z >= s.body + s.body && c.wanted.height >= 8 && c.wanted.reach == 0 && !s.penalty) c.flags |= bit(high_ahead);
+  if (look_.ball.z >= s.body + s.body && c.wanted.height >= 8 && c.wanted.reach == 0 && !s.late_block) c.flags |= bit(high_ahead);
   if (clip == 1631 && ball_now_.z < -1.0f && (has(c.flags, mirrored) ? ball_now_.x < 0.0f : ball_now_.x > 0.0f)) clip = kNone;
   c.clip = clip;
 }
@@ -533,7 +533,7 @@ void Search::run(int32_t available, int32_t step_manner, int32_t group) {
   int32_t clip = down ? from_the_ground() : on_his_feet(group);
   c.nearest = nearest_, c.off = off_;
   if (clip != kNone) {
-    if (!down && has(c.flags, SaveFlag::penalty) && wanted_.reach >= 5) clip = kNone, wanted_.reach = 4;
+    if (!down && has(c.flags, SaveFlag::late_block) && wanted_.reach >= 5) clip = kNone, wanted_.reach = 4;
     else c.touch_frame = touch_frame(s, clip);
   }
   if (nearest_ != kNone) c.nearest_touch = touch_frame(s, nearest_);
@@ -562,7 +562,7 @@ bool too_far(const SaveSituation& s, const SaveChoice& first) {
     far = std::fabs(first.ball_from_start.x) > 2.0f && std::fabs(first.ball_after_step.x) > 2.0f;
     if (first.nearest != kNone && !reacts && (level({}, first.off) > 1.5f || std::fabs(first.off.y) > 1.0f || std::fabs(first.off.z) > 0.8f)) far = true;
   }
-  if (!has(first.flags, SaveFlag::penalty) && !reacts && std::fabs(first.ball_after_step.z) > 3.0f) far = true;
+  if (!has(first.flags, SaveFlag::late_block) && !reacts && std::fabs(first.ball_after_step.z) > 3.0f) far = true;
   if (!down) return far;
   return s.other_close ? far || first.step.clip == kNone : far && s.close;
 }
@@ -614,7 +614,7 @@ SaveChoice find_save(const SaveSituation& s, bool runs_out, bool commits) {
       if (c.wanted.reach <= 0) c.cannot = true, as_now();
     }
   }
-  bool missed = !(s.kind == SaveKind::blocks || s.penalty || runs_out);
+  bool missed = !(s.kind == SaveKind::blocks || s.late_block || runs_out);
   if ((s.close || s.other_close) && c.nearest != kNone) missed = level({}, c.off) > (s.close ? 1.5f : 0.6f) || std::fabs(c.off.y) > 1.0f;
   if (missed && c.clip == kNone) c.cannot = true;
   return c;

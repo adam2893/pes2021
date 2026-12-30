@@ -88,10 +88,10 @@ float SaveFrame::cut(const SaveChoice& c, bool quick_start) const {
   const float late = static_cast<float>(over) / rate_, until = static_cast<float>(touch) / rate_;
   const auto whole_frames = [&](float seconds) { return static_cast<float>(static_cast<int32_t>(rate_ * (1.0f / rate_ * 0.3f + seconds))) / rate_; };
   if (over == 0 || step.clip == 1933) return 0.0f;
-  const bool penalty = save_.penalty != 0;
+  const bool late_block = save_.late_block != 0;
   if (step.frames > 0) {
     float left_out = late;
-    if (penalty) {
+    if (late_block) {
       if ((c.wanted.height >= 6 || c.wanted.reach > 3) && (c.wanted.height >= 8 || c.wanted.reach > 1)) left_out = step.clip == 1932 && over > part_of_second(10) ? late * 0.4f : 0.0f;
       else if (c.wanted.height >= 4) left_out *= 0.5f;
       if (step.clip == 1923) left_out = 0.0f;
@@ -102,7 +102,7 @@ float SaveFrame::cut(const SaveChoice& c, bool quick_start) const {
     return whole_frames(left_out <= most ? std::max(0.0f, left_out) : most);
   }
   if (c.manner != 6 && save_.at_feet == 0) return 0.0f;
-  return whole_frames(penalty ? std::min(late, std::min(until / 5.0f, 0.1f)) : 0.0f);
+  return whole_frames(late_block ? std::min(late, std::min(until / 5.0f, 0.1f)) : 0.0f);
 }
 
 void SaveFrame::start_movement(float speed) {
@@ -150,12 +150,12 @@ void SaveFrame::turn_without_step() {
   const int32_t turns_from = frame_of(info_.turns.at(start.clip).from);
   if (action_.kind == static_cast<int32_t>(SaveKind::blocks) && std::fabs(clip_turn(start.clip, start.mirrored != 0)) > 20.0f && turns_from - 1 <= frames)
     frames = std::max(turns_from - 1, 2 * start.whole / 3);
-  asked_.spin = {.to = wrapped_sum(save_.penalty ? motion_.way : motion_.facing, start.turn), .frames = frames};
+  asked_.spin = {.to = wrapped_sum(save_.late_block ? motion_.way : motion_.facing, start.turn), .frames = frames};
 }
 
 void SaveFrame::begin(std::optional<int32_t>& next) {
   const SaveOrder& wanted = *order_.save;
-  save_ = {.began = s_.match.frame, .touched = s_.match.touch_frame, .meets = wanted.meets, .penalty = wanted.penalty};
+  save_ = {.began = s_.match.frame, .touched = s_.match.touch_frame, .meets = wanted.meets, .late_block = wanted.late_block};
   const KeeperSight sight{.place = motion_.position, .facing = motion_.facing, .body = size_, .pitch = s_.match.pitch, .attack_side = s_.attack_side};
   SaveSituation s{.animation = setting_.animation, .ball = s_.ball, .constants = setting_.saving, .seen = seen_ball(sight, s_.ball.point(wanted.until + 1 < BallPath::kPoints ? wanted.until + 1 : 0).position)};
   static_cast<SaveOrder&>(s) = wanted;
@@ -179,12 +179,12 @@ void SaveFrame::begin(std::optional<int32_t>& next) {
   if (steps > 0) save_.fade = std::max(0.2f, static_cast<float>(blend_out(c.step.clip)) / rate_);
   save_.fade = std::min(motion_.clip == 3896 ? 0.3f : std::min(save_.fade, 0.3f), c.wanted.reach == 5 && wanted.kind != SaveKind::scoops_out ? 0.1f : 0.2f);
   save_.left = static_cast<int32_t>(static_cast<float>(save_.start.touch) - (rate_ * save_.cut - 0.00001f));
-  save_.hands.misjudged = misjudged_height(wanted.kind, wanted.penalty, state_.ball_report.published.kick.no_spin_kind, c.wanted.reach, save_.start.touch + steps - c.until, save_.found != 0, rate_,
+  save_.hands.misjudged = misjudged_height(wanted.kind, wanted.late_block, state_.ball_report.published.kick.no_spin_kind, c.wanted.reach, save_.start.touch + steps - c.until, save_.found != 0, rate_,
                                            state_.random[static_cast<size_t>(s_.player)]);
 
   // shortcut: a penalty's shot counts as any other ball, because the state does not tell what a restart was; add it with the restarts (slice E).
   save_.may_hold = parts_as_save_begins({.kind = wanted.kind, .clip = save_.start.clip, .mirrored = save_.start.mirrored != 0, .wanted = c.wanted, .first_step = steps > 0 ? c.step.clip : anim::kNoClip,
-                                         .may_hold = wanted.may_hold, .penalty = wanted.penalty, .ball_metres = s.far_from_ball, .ball_kmh = kmh_from(math::length(s_.ball.step(0, rate_)), rate_)},
+                                         .may_hold = wanted.may_hold, .late_block = wanted.late_block, .ball_metres = s.far_from_ball, .ball_kmh = kmh_from(math::length(s_.ball.step(0, rate_)), rate_)},
                                         action_.parts);
 
   if ((save_.out_of_run || save_.at_feet) && !has(c.flags, SaveFlag::runs_across)) {
@@ -265,7 +265,7 @@ void SaveFrame::steer() {
   if (left <= 0) return;
   const int32_t cut_frames = static_cast<int32_t>(rate_ * save_.cut), over_in = left - (left > cut_frames ? cut_frames : left - 1), now = s_.clip_frames;
   const float n = static_cast<float>(left), share = ramp_up(static_cast<float>(start.whole - start.touch), 1.0f, rate_ * 4.0f / 54.0f) * 0.1f;
-  const bool reacts = action_.kind == static_cast<int32_t>(SaveKind::blocks), penalty = save_.penalty != 0;
+  const bool reacts = action_.kind == static_cast<int32_t>(SaveKind::blocks), late_block = save_.late_block != 0;
   const int32_t reach = save_.wanted.reach;
   const auto to_ball = [&](float by) {
     const Vec3 far = save_.meets - motion_.position;
@@ -278,14 +278,14 @@ void SaveFrame::steer() {
   if (reacts) {
     if (level(save_.meets, motion_.position) > level(start.hands, motion_.position)) change = change + to_ball(share + 0.1f);
   } else {
-    if (penalty) {
+    if (late_block) {
       const float speed = kmh(change);
       if ((speed >= 2.0f || left < part_of_second(10) || on_pitch_at(body_.stance.belly).y <= size_ * 0.4f) && (!save_.found || speed >= 15.0f)) forced = true;
       if (reach > 1 && s_.match.pitch.goal.half_width > std::fabs(start.hands.z)) extra = to_ball(share);
     }
     change = scaled(extra + start.place - start.own_place, 1.0f / n);
   }
-  if (penalty) change = scaled(change, 2.0f);
+  if (late_block) change = scaled(change, 2.0f);
   const float speed = kmh(change);
   if (speed > 10.0f) change = scaled(change, 10.0f / speed);
 
@@ -294,7 +294,7 @@ void SaveFrame::steer() {
   const bool stands = planted[0].share > 0.5f || planted[1].share > 0.5f;
   const bool on_feet = stands || (!(start.jumps_from != 0 && now > start.jumps_from) && left_foot < 0.2f && right_foot < 0.2f);
   if (stands && speed < 18.0f && left > part_of_second(5)) forced = true;
-  if (on_feet && (reacts || penalty)) {   // how much of it, by how good he is; all of what brings him back
+  if (on_feet && (reacts || late_block)) {   // how much of it, by how good he is; all of what brings him back
     const float way = math::direction_degrees(mean_step(body_, 1));
     Vec3 along = turned(change, -way);
     const float back = along.z, skill = ramp_up(static_cast<float>(save_.skill), 40.0f, 100.0f) * 0.2f;
@@ -314,13 +314,13 @@ void SaveFrame::steer() {
   if (!on_feet && save_.at_feet && left_foot > 0.2f && right_foot > 0.2f) in_air = true;
   const Vec3 rest = start.place - motion_.position;
   const float needs = kmh(scaled(rest, 1.0f / static_cast<float>(over_in))), goes = level({}, scaled(mean_step(body_, 1), n));
-  if (penalty && reach >= 1 && kmh_from(turned(rest, -wrapped_sum(start.facing_before, start.turn)).z, rate_) > (reach == 1 ? 10.0f : reach == 2 ? 5.0f : 2.0f)) forced = true;
+  if (late_block && reach >= 1 && kmh_from(turned(rest, -wrapped_sum(start.facing_before, start.turn)).z, rate_) > (reach == 1 ? 10.0f : reach == 2 ? 5.0f : 2.0f)) forced = true;
   if (forced || (left > part_of_second(10) && !in_air && (left > part_of_second(4) || (needs >= 6.0f && needs <= 25.0f && needs - speed <= 15.0f && goes <= 0.4f)))) {
     change.y = 0.0f;
     start.own_place = start.own_place + change, start.hands = start.hands + change, body_.set_back = body_.set_back + change;
     return;
   }
-  const Vec3 goal = penalty && needs > 26.0f ? motion_.position + scaled(rest, 26.0f / needs) : start.place;
+  const Vec3 goal = late_block && needs > 26.0f ? motion_.position + scaled(rest, 26.0f / needs) : start.place;
   asked_.glide = BodyOrder::Glide{.to = {goal.x, 0.0f, goal.z}, .frames = over_in, .first = mean_step(body_, 10), .last = turned(start.last_step, wrapped_sum(start.facing_before, start.turn))};
   start.own_place = start.place, start.hands = save_.meets;
 }
@@ -386,11 +386,11 @@ bool SaveFrame::leaves_ball() const {
 RecoilSituation SaveFrame::recoil() const {
   const MoveMatch& match = s_.match;
   const anim::Touch touch = info_.touches.at(motion_.clip);
-  const int32_t steps = save_.penalty ? 0 : save_.before.frames;
+  const int32_t steps = save_.late_block ? 0 : save_.before.frames;
   const PitchMeasures& pitch = match.pitch;
   const Vec3 post{sign(motion_.position.x) * pitch.goal.line, 0.0f, sign(motion_.position.z) * pitch.goal.half_width}, step = mean_step(body_, 1);
   RecoilSituation r{.kind = static_cast<SaveKind>(action_.kind), .wanted = save_.wanted, .clip = motion_.clip, .part = motion_.mirrored ? anim::mirrored_part(touch.part) : touch.part,
-                    .manner = save_.manner, .penalty = save_.penalty != 0, .to_touch = static_cast<float>(touch.frame) / 30.0f - seconds(),
+                    .manner = save_.manner, .late_block = save_.late_block != 0, .to_touch = static_cast<float>(touch.frame) / 30.0f - seconds(),
                     .planned = static_cast<float>(steps + save_.start.touch - (match.frame - save_.began - 2)) / rate_ / motion_.play_speed, .higher = save_.start.place.y, .head = s_.head,
                     .belly = on_pitch_at(body_.stance.belly), .to_post = level(s_.head, post), .behind_line = std::fabs(s_.head.x) > pitch.goal.line,
                     .meets = turned(save_.meets - motion_.position, -motion_.facing), .ball_height = s_.ball.point(0).position.y,
@@ -440,7 +440,7 @@ void SaveFrame::movement(std::optional<int32_t>& next) {
     save_.step = 3;
     action_.parts = {};
     if (s_.match.touch_player == s_.player && action_.kind != static_cast<int32_t>(SaveKind::blocks)) {
-      if (!save_.penalty || one_of(part, {14, 18})) save_.arms_pass = true, action_.parts.let_through(BallParts::kArms);
+      if (!save_.late_block || one_of(part, {14, 18})) save_.arms_pass = true, action_.parts.let_through(BallParts::kArms);
       if (motion_.clip == 1568) action_.parts.let_through(part_bit(7));
     }
     if (!holds_ball()) save_.may_hold = false;
@@ -478,7 +478,7 @@ void SaveFrame::finish(std::optional<int32_t>& next) {
 
 SaveInTime SaveFrame::timing() const {
   const MoveMatch& match = s_.match;
-  return {.info = info_, .kind = static_cast<SaveKind>(action_.kind), .clip = motion_.clip, .mirrored = motion_.mirrored, .penalty = save_.penalty != 0, .seconds = seconds(),
+  return {.info = info_, .kind = static_cast<SaveKind>(action_.kind), .clip = motion_.clip, .mirrored = motion_.mirrored, .late_block = save_.late_block != 0, .seconds = seconds(),
           .step = std::fmax(0.0f, body_.now.went_on), .rate = rate_, .frame = match.frame, .began = save_.began, .until = save_.until, .touched = save_.touched,
           .touch = {.own = match.touch_player == s_.player, .frame = match.touch_frame, .kind = match.touch_kind}};
 }

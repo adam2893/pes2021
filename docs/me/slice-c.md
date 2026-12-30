@@ -330,15 +330,20 @@ The movements themselves are those of C3; new are the try without doing it, and 
 | one save tried at one point of the flight: possible or not and why, frames to spare, where the ball would go | 0x140753FC0 | `save_trial.cpp` |
 | the look along the flight: catch, parry or scoop out, punch | 0x140582E10 with 0x140581D40, 0x140583EB0, 0x140584480, 0x140587100 | `save_judge.cpp` |
 | which points are not worth a try | 0x1405912D0 | the same |
-| whether somebody else is in the way or at the ball first | 0x140508600 | the same |
+| whether somebody else is in the way or at the ball first: in a given frame, or anywhere on the ball's way to him | 0x140508600 | the same |
 | where the ball is, seen from him, and what forbids the hands there | 0x1406F9350 | the same |
 | which of the ways he takes, or whether he clears, blocks, tackles, picks up or sees off | 0x142112A50, 0x142113390 (somebody has the ball), 0x1421139A0 (nobody has it) | `save_decision.cpp` |
 | the single questions: a catch planned for a little later, tackling the ball, a fast ball, holding on to it, which kind of taking it suits, snapping under it, scooping up a loose ball, letting it run out | 0x14058BD90, 0x140587F40, 0x14058F220, 0x14058F430, 0x140586A10, 0x14058EC10, 0x140587A60, 0x140506BA0 | `save_ways.cpp`, the first two in `save_judge.cpp` |
+| what a decision asks of the body, frame by frame: he begins with it, looks again while he waits, gives up | 0x1409D58B0 (catch), 0x1409D69F0 (punch), 0x1440ECF40 (parry), 0x1409D8BD0 (tackle), 0x1440F68E0 (scoops out), 0x1409D98F0 (snaps under) | `save_request.cpp` |
 
 - **Confirmed, rules alone** (`save_check.py trial`, `save_judge_check.py`): 9,000 made-up tries, 0 different; 12,000 made-up looks along a flight (each about 60 to 200 tries), 1 different. He could catch in 1,900 of the looks, parry in 1,000, punch in 220, and somebody else was there first in 5,200.
 - **Confirmed, the choice alone** (`save_decision_check.py`): 18,000 made-up situations with made-up answers to the questions that he asks, 0 different. Every one of the 14 outcomes comes up, the rarest (picks the ball up) 22 times.
 - **Confirmed, the single questions** (`save_ways_check.py`): 14,000 made-up situations, 0 different. How often the answer was yes: holds on to it 10,000, a catch later 1,700, scoops up 250, a fast ball 200, snaps under it 90, tackles 60, lets it run out 40.
   The last three are rare although some of the made-up scenes aim at them, so rules that only matter close to a yes are covered less there.
+- **Confirmed, the requests** (`save_request_check.py`): 24,000 made-up frames, 0 different. A catch is looked at again while he waits for it, a parry only if it is more than a fifteenth of a second away, a punch only counted down.
+  Not read: what the behaviours do when a user steers him, beside the common rule that a user may ask for them.
+- **What the port called a penalty is not one.** The order's mark for the number 72 belongs to the class `KeeperBlockLate`: a ball from so near that he throws himself at it (name from the original's class, meaning probable). It is now `late_block` everywhere;
+  a real penalty is known by the restart that came before (6). No rule changed.
 - **Where a save begins is not always where he is.** A catch that he plans for later is tried from the place he will have reached by then. The original takes some things from there (the way to the ball, the distance to the post) and others from where he is now (what he sees, where his head is,
   how near the ball is to him). The port had one place for both; it was found because 2 of 1,400 made-up situations came out different. `SaveSituation::begins` is the second place, and `save_check.py` now moves it away from him in every third case (search 4,000, tries 7,000, beginnings 6,500: 0 different).
 - **A catch planned for later asks for more:** the movement has to meet the ball at nearly the pace it was recorded with (`SaveOrder::at_pace`). An earlier note called that mark unused.

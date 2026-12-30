@@ -59,7 +59,7 @@ uint64_t Rules::standing_up(const SaveLook& look) const {
   const bool little_time = s.rate * 0.3f > until;
   bool turns = false;
   if (by > 22.5f || size >= 60.0f || (size >= 45.0f && angle(to, s.facing) > 135.0f)) turns = !is(SaveKind::punches) && (!little_time || size >= 45.0f);
-  if (s.penalty && little_time && size < 45.0f) turns = false;
+  if (s.late_block && little_time && size < 45.0f) turns = false;
   bool on_his_way = size <= 45.0f;
   if (across(look.runs_out, from_step) && std::fabs(look.aside_kmh) >= 11.0f) {
     flags |= bit(SaveFlag::runs_across), on_his_way = false;
@@ -116,13 +116,13 @@ uint64_t save_flags(const SaveSituation& s, const SaveClass& wanted, const SaveL
     } else if (s.close && !s.saving) {
       set(close);
     }
-    if (!s.penalty && r.opponent_near()) set(opponent_near);
+    if (!s.late_block && r.opponent_near()) set(opponent_near);
     if (!low) flags |= r.standing_up(look);
     // Out of a run he keeps nothing of that but the run itself, unless he runs across it.
     if ((has(flags, out_of_run) || has(flags, at_feet)) && !(has(flags, out_of_run) && !has(flags, at_feet) && has(flags, runs_across)))
       for (const SaveFlag f : {on_his_way, sidesteps, runs_across, turns_first, slow_aside}) set(f, false);
   }
-  if (s.penalty) set(SaveFlag::penalty);
+  if (s.late_block) set(SaveFlag::late_block);
   if (wanted.height <= 0 && !has(flags, turns_first) && !has(flags, runs_across) && ball.z > 0.3f && std::fabs(turn(s.facing, wrapped_sum(s.ball_flight, 180.0f))) > 35.0f) {
     const float off = angle(s.facing, r.to_ball());
     if (off < 60.0f && off > 30.0f) set(slanting);
@@ -182,7 +182,7 @@ SaveTurn save_turn(const SaveSituation& s, const Vec3& ball, uint64_t flags, boo
   }
   if (has(flags, SaveFlag::from_ground) && (!has(flags, SaveFlag::turns_away) || s.kind == SaveKind::catches)) return {wrapped_degrees(s.facing), 0.0f};
   float facing = wrapped_degrees(save_facing(s));
-  if (s.penalty) {
+  if (s.late_block) {
     const float to = direction(s.begins, s.meets), off = std::fabs(turn(facing, to)) - 90.0f;
     if (off > 0.0f && std::fabs(ball.x) > 1.0f) facing = turned_towards(facing, to, off > 30.0f ? 30.0f : off);
   }

@@ -44,7 +44,7 @@ FLAGS = 3, 18, 36, 37
 HEIGHTS = 0.15, 0.335, 0.56, 0.785, 1.01, 1.235, 1.46, 1.685, 1.91, 2.135, 2.36, 2.585   # of the parts of the body
 SECTION = os.path.join(os.environ.get('PES_PRIVATE', ''), 'gameplay/constant/constant_player.raw')
 DOWN = 1970, 1975, 1978, 1979, 1980, 1985, 1996, 2004, 2009, 2013, 390, 396, 3996
-KEEPER = '<20i24f8f6f240f'   # next_save_situation of match_port.cpp
+KEEPER = '<20i24f8f6f240f3f'   # next_save_situation of match_port.cpp
 SCENES = 'calm', 'slant', 'run', 'penalty', 'cross'
 MORE = '18i4f11f'              # next_save_surroundings of match_port.cpp
 SEARCH, GOALS, PER_TEAM = 0x140769640, 0x1408C9DF0, 366160
@@ -248,7 +248,7 @@ class Keeper:
                  moves=moves, side=side, from_goal=from_goal, touched_at=touched_at, others=[p for _, p, _ in others], near=others[0][0])
         s['given'] = struct.pack(KEEPER, kind, until, close, other, penalty, low, clip, frame, near_ground, saving, self.able[37], self.listed | (self.number == 33185) << 1, entry[0], entry[4], entry[5], now, since, touch, restart, by_himself,
                                  *meets, *place, *moves, facing, heads, head[1], body, flight, from_ball, from_goal, goal[0], long, post, self.bodies.rate, head[0], *entry[1:4],
-                                 float(rival is not None), head[2], *(rival or (0.0,) * 6), *velocity, *touched_at, *(v for p in points[:POINTS] for v in p))
+                                 float(rival is not None), head[2], *(rival or (0.0,) * 6), *velocity, *touched_at, *(v for p in points[:POINTS] for v in p), *begins)
         return s
 
     def surround(self, s: dict) -> bytes:
@@ -293,7 +293,7 @@ class Keeper:
         post = struct.unpack('<f', m.read(m.pointer(m.pointer(WORLD) + 0x2AA8) + 64, 4))[0]
         root = lambda v: f32(math.sqrt(v))
         return struct.pack('<' + MORE, now, free, more, plain, able[35], able[36], able[44], able[34], waits, mirrored, self.goals[0] > self.goals[1], int(their_time), int(own_time), owner != 255, 1, self.stops, attacker is not None, self.bounce, other_goal, *(attacker or (0.0,) * 3),
-                           root(square), root(their), root(near), root(far), faces, to_goal, post, seconds, *recent) + struct.pack('<6f', *before, *s['begins'])
+                           root(square), root(their), root(near), root(far), faces, to_goal, post, seconds, *recent) + struct.pack('<3f', *before)
 
 
 def search(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
@@ -325,7 +325,7 @@ def trial(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
                        struct.pack('<13i', done.rax & 0xFF, i(0), i(4), i(32), i(24, 'h'), i(26, 'h'), i(28, 'h'), i(60), i(64), i(16), got[56], i(48), got[84]) + got[36:48] + got[68:80] + got[20:24] + got[52:56]))
     print(*(f'{n}: {seen[n]}' for n in sorted(seen, key=str)))
     sections = [open(SECTION, 'rb').read()[77664:77792], m.read(m.pointer(m.pointer(WORLD) + 0x2AA8), 88)]
-    return compare(library, 'save_trial', [frames], KEEPER + MORE + '6f' + 'f3i', '<13i8f', store, sections)
+    return compare(library, 'save_trial', [frames], KEEPER + MORE + '3f' + 'f3i', '<13i8f', store, sections)
 
 
 def start(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
@@ -366,7 +366,7 @@ def whole(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
         frames.append((s['given'] + more + struct.pack('<2i', runs_out, commits), result))
     print(len(seen) - 1, 'different movements,', seen[4389], 'times none', *(f'{n}: {reaches[n]}' for n in sorted(reaches, key=str)))
     section = [open(SECTION, 'rb').read()[77664:77792]]
-    return compare(library, 'save_start' if begins else 'save_search', [frames], KEEPER + MORE + '6f2i', '<7i15f' if begins else '<20i26f', store, section)
+    return compare(library, 'save_start' if begins else 'save_search', [frames], KEEPER + MORE + '3f2i', '<7i15f' if begins else '<20i26f', store, section)
 
 
 def flags(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:

@@ -11,17 +11,17 @@ namespace {
 
 constexpr bool among(int32_t v, std::initializer_list<int32_t> list) { return std::ranges::find(list, v) != list.end(); }
 
-// Clips that are not for a penalty.
-bool not_for_penalty(const SaveClip& row, int32_t height) {
+// Clips that are not for a late block.
+bool not_for_late_block(const SaveClip& row, int32_t height) {
   if (among(row.clip, {1608, 1609, 1627, 1628, 1645, 1647, 1664, 1666, 1487, 1497, 1503, 1568}) || row.reach >= 5) return true;
   if (among(row.clip, {1643, 1549}) && height >= 1) return true;
   return row.clip == 1552 && height <= 1;
 }
 
 bool left_out(const SaveClip& row, const SaveQuery& q) {
-  if (has(q.flags, SaveFlag::penalty) && not_for_penalty(row, q.wanted.height)) return true;
+  if (has(q.flags, SaveFlag::late_block) && not_for_late_block(row, q.wanted.height)) return true;
   if (row.clip == 1645 && q.wanted.height <= 1) return true;
-  if (q.penalty && row.reach >= 5) return true;
+  if (q.late_block && row.reach >= 5) return true;
   return has(q.flags, SaveFlag::turns_first) && (row.reach >= 5 || among(row.clip, {1568, 1428, 1429}));
 }
 
@@ -64,7 +64,7 @@ bool is_down_clip(int32_t clip) {
 SavePick pick_save(const SaveQuery& q) {
   SavePick pick;
   Vec3 at{q.place.x / q.body, q.place.y / q.body, q.place.z / q.body};
-  if (has(q.flags, SaveFlag::penalty) && at.z < 0.0f) at.z = 0.0f;
+  if (has(q.flags, SaveFlag::late_block) && at.z < 0.0f) at.z = 0.0f;
   if (!sided(q.group)) at.x = std::fabs(at.x);
   const float step = kBodyHeights[2] - kBodyHeights[1];
   const auto whole_rate = static_cast<int32_t>(q.rate);
@@ -95,7 +95,7 @@ SavePick pick_save(const SaveQuery& q) {
     const auto closer = [&] {
       if (best >= 0.0f && best <= distance) return false;
       const float aside = std::fabs(at.x);
-      return !(row.far_x <= aside && !has(q.flags, SaveFlag::penalty) && q.wanted.depth == 1 && row.reach < 4 && !any_reach);
+      return !(row.far_x <= aside && !has(q.flags, SaveFlag::late_block) && q.wanted.depth == 1 && row.reach < 4 && !any_reach);
     };
     if (closer()) {
       bool only_room = false;  // it may be taken for its room, but not as the nearest one
@@ -114,7 +114,7 @@ SavePick pick_save(const SaveQuery& q) {
       if ((q.group == 2 || q.group == 5) && q.wanted.height >= (q.wanted.depth > 1 ? 8 : 7)) only_room = true;
       if (!below_arms) any_reach = true;
       else if (!any_reach && std::fabs(off.y) > limit) only_room = true;
-      const bool short_of_it = (has(q.flags, SaveFlag::penalty) && at.x < 0.37f && nearest_reach == 0 && row.reach > 0 && off.x < 0.0f) || static_cast<double>(off.x) < -0.3;
+      const bool short_of_it = (has(q.flags, SaveFlag::late_block) && at.x < 0.37f && nearest_reach == 0 && row.reach > 0 && off.x < 0.0f) || static_cast<double>(off.x) < -0.3;
       if (!(best > 0.0f && short_of_it && distance + 0.15f > best) && !only_room) {
         pick.nearest = row.clip, pick.off = off, best = distance, nearest_reach = row.reach;
       }

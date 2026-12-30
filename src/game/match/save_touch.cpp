@@ -20,7 +20,7 @@ struct Through {
   SaveKind kind;
   int32_t first, last;
   uint32_t always, mirrored, plain;
-  bool in_penalty = true;
+  bool in_late_block = true;
 };
 constexpr Through kThroughs[] = {
     {SaveKind::scoops_out, 1568, 1568, bits({7, 1, 4}), bits({6, 5}), bits({2, 3})},
@@ -79,7 +79,7 @@ int32_t frames_before(const SaveInTime& s) {
   switch (s.clip) {
     case 1569: case 1596: case 1597: case 1598: case 1601: case 1627: case 1635: case 1687: case 1691: case 1692: case 1693: return 1;
     case 1632: return 3;
-    default: return s.kind == SaveKind::deflects && s.penalty ? 2 : 1;
+    default: return s.kind == SaveKind::deflects && s.late_block ? 2 : 1;
   }
 }
 
@@ -89,10 +89,10 @@ void take_in_time(const SaveInTime& s, bool once_more, BallParts& parts) {
   const auto touches = s.info.touches.of(s.clip);
   const float touch = touches.empty() ? 0.0f : static_cast<float>(touches.front().frame) / 30.0f;
   const int32_t part = s.part();
-  const bool alone = s.kind == SaveKind::catches || s.penalty;
+  const bool alone = s.kind == SaveKind::catches || s.late_block;
   if (comes(s, touch, 1)) parts.take_with(part_bit(part) | (alone ? 0u : neighbours(part)));
   if (once_more) {
-    const bool now = s.kind == SaveKind::deflects && s.penalty && s.until == s.frame - s.began;
+    const bool now = s.kind == SaveKind::deflects && s.late_block && s.until == s.frame - s.began;
     // The original hands over the seconds of the touch as a number of frames, too, without what is behind the point: 0 but for the longest movements.
     if (comes_within(s, touch, static_cast<int32_t>(touch), frames_before(s)) || now) parts.take_with(part_bit(part) | (alone ? 0u : forearm_of(part)));
   }
@@ -117,7 +117,7 @@ bool parts_as_save_begins(const SaveBegins& s, BallParts& parts) {
   parts = {};
   if (s.penalty_shot) return false;
   for (const Through& t : kThroughs)
-    if (t.kind == s.kind && s.clip >= t.first && s.clip <= t.last && (t.in_penalty || !s.penalty)) parts.let_through(t.always | (s.mirrored ? t.mirrored : t.plain));
+    if (t.kind == s.kind && s.clip >= t.first && s.clip <= t.last && (t.in_late_block || !s.late_block)) parts.let_through(t.always | (s.mirrored ? t.mirrored : t.plain));
   return false;
 }
 
@@ -137,7 +137,7 @@ void parts_in_time(const SaveInTime& s, BallParts& parts) {
   take_in_time(s, !played, parts);
   if (!played || s.touch.frame <= s.began) return;
   int32_t passes = frames_of(4, s.rate);
-  if (s.penalty) passes = s.clip == 1646 || s.clip == 1649 ? 0 : is_hand(s.part()) ? frames_of(5, s.rate) : passes;
+  if (s.late_block) passes = s.clip == 1646 || s.clip == 1649 ? 0 : is_hand(s.part()) ? frames_of(5, s.rate) : passes;
   const bool chest = (parts.through & part_bit(7)) != 0;
   if (s.frame - s.touch.frame >= passes || chest) parts = {};
   if (s.frame - s.touch.frame < passes) parts.let_through(BallParts::kLegs | BallParts::kArms);
@@ -148,7 +148,7 @@ bool near_enough(const SaveInTime& s, const BodyJoint& joint, const Vec3& ball) 
   if (touches.empty()) return false;
   const anim::Touch& touch = touches.front();
   const int32_t part = s.part();
-  const float reach = !s.penalty && 0.5f / s.rate + s.seconds > static_cast<float>(touch.frame) / 30.0f ? 0.14129171f : 0.10868593f;   // 1.3 and 1 times the ball's radius
+  const float reach = !s.late_block && 0.5f / s.rate + s.seconds > static_cast<float>(touch.frame) / 30.0f ? 0.14129171f : 0.10868593f;   // 1.3 and 1 times the ball's radius
   const auto within = [&](const Vec3& spot) {
     const Vec3 off = joint.with(spot) - ball;
     return reach * reach > off.x * off.x + off.y * off.y + off.z * off.z;

@@ -53,7 +53,7 @@ class Start {
 bool Start::turns_to_wanted() const {
   bool free = !is(SaveKind::punches) && (c.wanted.reach <= 1 || (c.wanted.reach == 2 && is(SaveKind::deflects) && (c.manner == 4 || c.manner == 1))) && c.wanted.depth <= 1 &&
               !has(c.flags, from_ground) && !has(c.flags, close);
-  if (s.penalty) free = true;
+  if (s.late_block) free = true;
   bool wanted = c.third != 2 || free || is(SaveKind::snaps_under) || is(SaveKind::blocks) || (has(c.flags, from_ground) && c.clip == 1636);
   if (steps_ && has(c.flags, turns_first) && c.wanted.reach != 0 && c.third == 2 && !is(SaveKind::snaps_under)) wanted = false;
   return wanted && s.clip != 2013;
@@ -101,7 +101,7 @@ float Start::most_turn(float wanted) const {
     most = c.clip == 1392 ? 30.0f : c.clip == 2025 ? 45.0f : one_of(c.clip, {1393, 2026}) ? 60.0f : 120.0f;
     if (c.step.clip >= 1928 && c.step.clip <= 1931) most = std::min(most, 60.0f);
   }
-  if (s.penalty && c.wanted.reach == 0 && c.wanted.depth == 1) most = std::max(most, 90.0f);
+  if (s.late_block && c.wanted.reach == 0 && c.wanted.depth == 1) most = std::max(most, 90.0f);
   if (!has(c.flags, from_ground)) {
     const float trunk = turn(facing_, s.body_facing);
     if (sign(wanted) == sign(trunk)) {
@@ -191,7 +191,7 @@ SaveStart Start::run() {
   r.own_place = turned(way, facing) + s.begins + c.step.way;
 
   r.place = reached.place, r.reason = reached.reason, r.reaches = reached.reaches;
-  if (s.penalty && c.wanted.height >= 3 && c.wanted.reach >= 1) {
+  if (s.late_block && c.wanted.height >= 3 && c.wanted.reach >= 1) {
     const Vec3 to = turned({ball_from_body_.x, 0.0f, ball_from_body_.z}, facing_);
     const float far = std::sqrt(to.x * to.x + 0.0f + to.z * to.z);
     if (far != 0.0f) r.place.x += to.x / far * 0.054342967f, r.place.z += to.z / far * 0.054342967f;
@@ -239,7 +239,7 @@ SavePace save_pace(const SaveSituation& s, const SaveChoice& c) {
   const int32_t rate = static_cast<int32_t>(s.rate);
   const int32_t frames = std::max(1, c.until - c.step.frames);
   const float wanted = s.rate * static_cast<float>(anim::match_frames(s.animation.info.touches.at(c.clip).frame, 1.0f, 60.0f)) / static_cast<float>(60 * frames);
-  const int32_t skill = std::min(90, save_skill(s, has(c.flags, SaveFlag::penalty) ? 1 : c.manner));
+  const int32_t skill = std::min(90, save_skill(s, has(c.flags, SaveFlag::late_block) ? 1 : c.manner));
   float most = ability_share(skill) * ((s.kind == SaveKind::blocks) ? 0.4f : 0.3f) + ((s.kind == SaveKind::blocks) ? 1.0f : (s.kind == SaveKind::catches) ? 0.95f : 0.9f);
   float least = 0.85f;
   if ((s.kind == SaveKind::catches) || (s.kind == SaveKind::snaps_under)) least = 0.8f;

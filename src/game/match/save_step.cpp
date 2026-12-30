@@ -112,7 +112,7 @@ void Step::limit_turn() {
     if (size >= 157.5f) turn_ = with_sign(turn_, 156.5f);
     else if (size >= 67.5f) turn_ = with_sign(turn_, 66.5f);
     else if (size >= 22.5f) turn_ = with_sign(turn_, 21.5f);
-    if (has(s.flags, SaveFlag::ball_behind) && has(s.flags, SaveFlag::penalty) && std::fabs(turn_) >= 22.5f) turn_ = with_sign(turn_, 21.5f);
+    if (has(s.flags, SaveFlag::ball_behind) && has(s.flags, SaveFlag::late_block) && std::fabs(turn_) >= 22.5f) turn_ = with_sign(turn_, 21.5f);
     settled_ = true;
   }
   if (s.clip == 2233) turn_ = with_sign(turn_, 22.5f);

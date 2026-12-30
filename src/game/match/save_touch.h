@@ -21,7 +21,7 @@ struct SaveBegins {
   SaveClass wanted;
   int32_t first_step = anim::kNoClip;        // the clip of the step before it
   bool may_hold = false;                     // SaveOrder::may_hold
-  bool penalty = false, penalty_shot = false;   // the order; the ball comes from the spot
+  bool late_block = false, penalty_shot = false;   // the order; the ball comes from the spot
   float ball_metres = 0, ball_kmh = 0;
 };
 // Whether he keeps a ball that his hands meet: until then it flies through him.
@@ -31,7 +31,7 @@ struct SaveInTime {
   const anim::MotionInfo& info;
   SaveKind kind = SaveKind::deflects;
   int32_t clip = 0;
-  bool mirrored = false, penalty = false;
+  bool mirrored = false, late_block = false;
   float seconds = 0, step = 0, rate = 54.0f;   // of the clip: now, in the last frame
   int32_t frame = 0, began = 0, until = 0;   // of the match; SaveOrder::until
   int32_t touched = 0;                       // frame of the last touch before the save

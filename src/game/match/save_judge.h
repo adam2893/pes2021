@@ -73,5 +73,7 @@ struct LaterCatch : SaveChance { bool beaten = false; };   // SavePlan::beaten, 
 LaterCatch judge_later_catch(const SaveSituation& s, const SaveJudgeView& view, int32_t waits, int32_t last);
 // Goes to meet somebody who comes with the ball: he would have it in his hands before the other plays it again. 0x140587F40
 SaveChance judge_tackle(const SaveSituation& s, const SaveJudgeView& view);
+// Somebody else meets the ball on its way to where he can have it. 0x140508600, asked for no frame
+bool others_first(const SaveSituation& s, const SaveJudgeView& view);
 
 }  // namespace pes::match

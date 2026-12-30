@@ -1301,10 +1301,10 @@ void run_follow(Blocks b) {
 void save_order(const Memory& request, int32_t asked, SaveOrder& save) {
   int32_t kind = 0;
   save.kind = static_cast<SaveKind>(asked);
-  request(0, kind), request(60, save.meets), request.as<uint8_t>(1906, save.until), request(1897, save.close), request(1898, save.other_close), request(1900, save.penalty_free);
+  request(0, kind), request(60, save.meets), request.as<uint8_t>(1906, save.until), request(1897, save.close), request(1898, save.other_close), request(1900, save.late_free);
   request(1902, save.more_ways), request(1903, save.plain), request(1904, save.low_parry);
   request(1892, save.may_hold);
-  save.penalty = kind == 72;
+  save.late_block = kind == 72;
 }
 
 // Two players followed at once, who may run into each other: each does what the original asked of him. Blocks: the match before each frame (facts, ball, path, pitch, 22

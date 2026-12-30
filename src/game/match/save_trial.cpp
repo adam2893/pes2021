@@ -47,7 +47,7 @@ class Suits {
     if (catches && std::fabs(c.target.y - ball_from_body(s.animation, c.clip, has(c.flags, mirrored), 0, s.body).y) > 0.4f) return false;
     const bool beside = depth_ == 1 && (catches || s.kind == SaveKind::deflects || s.kind == SaveKind::scoops_out), ahead = depth_ == 2 && catches && !s.close;
     if ((beside || ahead) && ball_.z > (reach_ > 0 ? 3.0f : ahead ? 2.8f : 2.5f)) return false;
-    if (!s.penalty && !reacts && pace.wanted > pace.most + 0.6f) return false;
+    if (!s.late_block && !reacts && pace.wanted > pace.most + 0.6f) return false;
     if (down_ || (catches && (s.other_close || s.at_pace))) {
       const float more = reacts ? 0.4f : 0.2f;
       if (pace.least - more > pace.wanted || pace.wanted > more + pace.most) return false;
@@ -74,9 +74,9 @@ class Suits {
 
   bool timing() const {
     if (s.restart == 6 && s.close) return true;
-    if (c.step.frames > s.until && !s.penalty) return true;
+    if (c.step.frames > s.until && !s.late_block) return true;
     if (c.step.frames <= 0 && reach_ >= 5) return true;
-    return c.clip != anim::kNoClip && s.kind != SaveKind::blocks && !has(c.flags, SaveFlag::penalty) && !down_ && c.step.frames + c.touch_frame > rate_ / 6 + s.until;
+    return c.clip != anim::kNoClip && s.kind != SaveKind::blocks && !has(c.flags, SaveFlag::late_block) && !down_ && c.step.frames + c.touch_frame > rate_ / 6 + s.until;
   }
 
   bool from_the_ground() const {
@@ -266,7 +266,7 @@ bool leaves_area(const SaveSituation& s, const PitchMeasures& pitch, const Vec3&
 // Whether the ball that he parries would go into his own goal.
 bool into_goal(const SaveSituation& s, const PitchMeasures& pitch, const SaveChoice& c, const SaveStart& start, const SavePace& pace, float parried_to) {
   const GoalFrame& goal = pitch.goal;
-  if (!s.penalty && c.wanted.reach >= 1) {
+  if (!s.late_block && c.wanted.reach >= 1) {
     const float far = (goal.line - std::fabs(s.meets.x)) * 1.5f;
     Vec3 at = s.meets;
     go(at, parried_to, far);
@@ -284,9 +284,9 @@ bool breaks_off_run(const SaveSituation& s) {
   if (s.saving) return false;
   const Vec3 step = turned(s.step, -s.facing);
   const float aside = kmh_from(std::fabs(step.x), s.rate), ahead = kmh_from(std::fabs(step.z), s.rate);
-  if (!(aside >= 8.0f) && !(s.penalty && ahead >= 13.5f)) return false;
+  if (!(aside >= 8.0f) && !(s.late_block && ahead >= 13.5f)) return false;
   const float way = math::direction_degrees(s.step), across = std::fabs(math::turn(s.facing, way));
-  if (!(across < 135.0f) || !(across > (s.penalty ? 40.0f : 45.0f))) return false;
+  if (!(across < 135.0f) || !(across > (s.late_block ? 40.0f : 45.0f))) return false;
   return angle(way, direction(s.begins, s.meets)) >= (ahead > 13.5f ? 90.0f : 105.0f);
 }
 
@@ -334,9 +334,9 @@ SaveTrial try_save(const SaveSituation& s, const SaveTrialView& v) {
     if (s.kind == SaveKind::catches && leaves_area(s, v.pitch, meets, start, wrapped_degrees(turned_to))) {
       t.why_not = kLeavesArea;
     } else if (!start.reaches) {
-      t.why_not = s.penalty && c.manner == 3 && start.reason == 8 ? kNoSuchSave : start.reason;
+      t.why_not = s.late_block && c.manner == 3 && start.reason == 8 ? kNoSuchSave : start.reason;
     } else if (t.spare == 0) {
-      if (pace.wanted > pace.most && !s.penalty_free) t.spare = -1;
+      if (pace.wanted > pace.most && !s.late_free) t.spare = -1;
       else if (!(pace.least <= pace.wanted)) t.spare = 1;
     }
   }

@@ -47,9 +47,9 @@ Vec3 goal_of(SaveHands& h, const HandsSituation& s, bool with_hand) {
   Vec3 goal = s.meets;
   goal.y += h.misjudged;
   if (with_hand) {
-    if (save.penalty && s.palm_above > 0.1f) goal.y -= s.palm_above * 0.2f * save.size;
+    if (save.late_block && s.palm_above > 0.1f) goal.y -= s.palm_above * 0.2f * save.size;
     if (math::length(s.holds) > 0) goal = goal - no_longer_than(s.holds, 0.1f);
-    else goal = goal + turned({0.0f, 0.0f, save.penalty && s.until <= s.since ? save.size * -0.05f : 0.0f}, s.facing);
+    else goal = goal + turned({0.0f, 0.0f, save.late_block && s.until <= s.since ? save.size * -0.05f : 0.0f}, s.facing);
   }
   if (save.kind != SaveKind::blocks) return goal;
   // He has no time to choose: to the point of its way next to where he meant to have it.
@@ -89,7 +89,7 @@ Vec3 drawn(const Vec3& hand, const Vec3& goal, float gap, const HandsSituation& 
   if (far > most) {
     way.x = way.x / far * most, way.z = way.z / far * most;
     if (std::fabs(way.y) > most + most) way.y = way.y >= 0 ? most + most : -(most + most);
-    if (s.save.penalty) {
+    if (s.save.late_block) {
       way = turned(way, -s.facing);
       way.z = std::min(way.z, 0.1f);
       way = turned(way, s.facing);
@@ -100,15 +100,15 @@ Vec3 drawn(const Vec3& hand, const Vec3& goal, float gap, const HandsSituation& 
 
 }  // namespace
 
-float misjudged_height(SaveKind kind, bool penalty, int32_t no_spin_kind, int32_t reach, int32_t over, bool found, float rate, MatchRandom& random) {
+float misjudged_height(SaveKind kind, bool late_block, int32_t no_spin_kind, int32_t reach, int32_t over, bool found, float rate, MatchRandom& random) {
   float by = 0;
   if (no_spin_kind == 2) {
-    if (!penalty && kind != SaveKind::deflects) return 0;
-    by = static_cast<float>(-random.below(penalty ? 10 : 5)) * 0.01f;
-  } else if (penalty) {
+    if (!late_block && kind != SaveKind::deflects) return 0;
+    by = static_cast<float>(-random.below(late_block ? 10 : 5)) * 0.01f;
+  } else if (late_block) {
     by = static_cast<float>(random.below(21)) * 0.01f - 0.1f;
   }
-  if (!penalty) return by;
+  if (!late_block) return by;
   const int32_t second = static_cast<int32_t>(rate);
   if (over <= second / 30) by *= 0.3f;
   else if (over <= second / 20 || found) by *= 0.6f;
@@ -121,11 +121,11 @@ void begin_hands(SaveHands& h, const HandsSituation& s) {
   if (h.begun || !(within(save.part, 12, 14) || within(save.part, 16, 18))) return;
   const float planned = static_cast<float>(s.planned) / save.rate, late = planned - static_cast<float>(s.until) / save.rate;
   float left = planned - static_cast<float>(s.since) / save.rate;
-  if (save.penalty && late > 0) left -= std::min(late, left * 0.2f);
+  if (save.late_block && late > 0) left -= std::min(late, left * 0.2f);
   if ((save.kind == SaveKind::scoops_out || (save.kind == SaveKind::deflects && save.manner == 5)) && left > 0.15f) return;
   if ((save.kind == SaveKind::catches && left > 0.12f) || (save.clip == 1546 && left > 0.14f)) return;
   if (!(left > 0.08f && left < 0.17f)) return;
-  if (save.penalty) h.most = save.wanted.reach >= 4 ? 0.7f : 0.8f;
+  if (save.late_block) h.most = save.wanted.reach >= 4 ? 0.7f : 0.8f;
   else h.most = save.kind == SaveKind::blocks ? 0.5f : save.kind == SaveKind::deflects ? 0.8f : 1.0f;
   h.begun = true, h.share = 0, h.change = h.most / (left / (1.0f / save.rate));
 }
@@ -139,10 +139,10 @@ HandsOrder lead_hands(SaveHands& h, const HandsSituation& s) {
     if (save.wanted.reach <= 1 && save.wanted.depth == 1) order.fade = 0.15f;
   }
   h.share += h.change;
-  const bool over = s.touched || (save.penalty && s.until < s.since);
+  const bool over = s.touched || (save.late_block && s.until < s.since);
   if ((h.share >= h.most || over) && (s.step > 2 || over || reacts)) {
     h.change = catches ? (save.clip == 1390 ? -0.2f : -0.51f) : reacts ? -0.3f : -0.15f;
-    if (over || save.penalty) h.change = std::min(h.change, -0.3f);
+    if (over || save.late_block) h.change = std::min(h.change, -0.3f);
     if (over) h.share += std::max(h.change, h.share * -0.5f);
     h.most = 0;
   }

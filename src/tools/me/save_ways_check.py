@@ -21,8 +21,8 @@ from save_judge_check import BOARD, VIEW, Judge
 LATER, TACKLES, LOOSE, FAST, KEEPS, TIMING, SNAPS, SEES_OFF = 0x14058BD90, 0x140587F40, 0x140587A60, 0x14058F220, 0x14058F430, 0x140586A10, 0x14058EC10, 0x140506BA0
 EXPECTED, IN_FRONT, NEAR_ANGLE = 0x140A6C8F0, 0x1406EA340, 23
 PLAYER = '10f11i'
-GIVEN, OUT = '<' + KEEPER[1:] + MORE + '6f' + BOARD + VIEW + '7i', '<15i'
-GAIT = struct.calcsize('<' + KEEPER[1:] + MORE + '6f' + BOARD) + 4 * 7   # in GIVEN: how fast he is sent
+GIVEN, OUT = '<' + KEEPER[1:] + MORE + '3f' + BOARD + VIEW + '7i', '<15i'
+GAIT = struct.calcsize('<' + KEEPER[1:] + MORE + '3f' + BOARD) + 4 * 7   # in GIVEN: how fast he is sent
 
 
 way = lambda p, q: f32(math.degrees(math.atan2(q[0] - p[0], q[2] - p[2])) % 360)
@@ -134,7 +134,7 @@ class Ways(Judge):
         put(self.ball + 10568, '3f', *velocity)
         goal = (-side * self.half[0], 0, 0)
         given = bytearray(s['given'])
-        for at, values in ((3, place), (9, (facing,)), (14, (way(points[0], place),)), (15, (way(goal, place),)), (32, velocity), (38, [v for p in points for v in p])): struct.pack_into(f'<{len(values)}f', given, 80 + 4 * at, *values)
+        for at, values in ((3, place), (9, (facing,)), (14, (way(points[0], place),)), (15, (way(goal, place),)), (32, velocity), (38, [v for p in points for v in p] + [*place])): struct.pack_into(f'<{len(values)}f', given, 80 + 4 * at, *values)
         put(self.his + 8, '3f', *place), put(self.his + 20, '3f', *(a - b for a, b in zip(place, s['moves']))), put(self.his + 32, '2f', facing, facing)
         put(self.lists + 149460, 'f', way(points[0], place)), put(self.lists + (141948 if side > 0 else 142436), 'f', way(goal, place))
         ahead = math.radians(facing)

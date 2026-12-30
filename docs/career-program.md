@@ -173,6 +173,12 @@ hour pass without doing anything, `next` ends the day.
 | `offers` | all talks about players: `b1` you buy, `s1` you sell, `r1` a renewal. Talks keep their number until they end; after `load` they are numbered afresh |
 | `scouts`, `jobs` | your scouts and what they found; who offers you a post |
 
+**Money**
+
+| Command | What it does |
+|---|---|
+| `budgets [<line>]` | shows which budget takes gate receipts, sales, prizes, the owner's bonus and contract options; with the number of a line, that one goes to the other budget from now on |
+
 **Players**
 
 | Command | What it does |

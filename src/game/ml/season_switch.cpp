@@ -99,6 +99,9 @@ void switch_finance(World& w, const FinanceTables& t, const std::array<int, 2>* 
   const Team* u = w.user_team();
   if (!f.loaded || !u) return;
   f.items[1] -= f.step_add;
+  f.merchandise.clear();   // 0x140EF6BE0 empties it with the last month's amounts, before the first step of the season is counted
+  f.settled.items = {};
+  f.settled.expense = 0;
   accrue_step_income(w);  // the new squad's factors with the count of the step before (probe 48: 169 = 179 x 216,549 / 228,736)
   recount_fans(w);
   if (f.month_settled && t.complete()) {

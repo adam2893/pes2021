@@ -39,6 +39,7 @@
 #include "ml/player_actions.h"
 #include "ml/save_slots.h"
 #include "ml/scenes.h"
+#include "ml/money_view.h"
 #include "ml/training_view.h"
 #include "ml/user_commands.h"
 #include "ml/user_offer.h"
@@ -1304,6 +1305,22 @@ class Program {
     std::printf("Done.\n");
   }
 
+  void budgets(const Line& l) {
+    need_club();
+    static constexpr std::array<uint32_t, view::kBudgetChoices> kNames{1901329, 1901330, 1901331, 3342530, 1901334, 5046283, 1901333};
+    auto choices = view::budget_choices(world());
+    if (!l.words.empty()) {
+      const auto n = number(l.words.front(), "line");
+      if (n < 1 || size_t(n) > choices.size()) throw Refused("the lines are 1 to " + std::to_string(choices.size()));
+      auto& c = choices[size_t(n - 1)];
+      c = c == view::Budget::transfers ? view::Budget::salaries : view::Budget::transfers;
+      view::set_budget_choices(world(), choices);
+      unsaved_ = true;
+    }
+    for (size_t i = 0; i < choices.size(); ++i)
+      std::printf("  %zu  %-28s %s\n", i + 1, text({kNames[i], {}}).c_str(), text({choices[i] == view::Budget::transfers ? 1639046u : 1639047u, {}}).c_str());
+  }
+
   static constexpr const char* kGroups[] = {"weakest", "any", "forwards", "midfielders", "defenders", "goalkeepers"};
   static constexpr const char* kModes[] = {"", "rating", "developing", "utility", "skills", "none"};
   static constexpr const char* kRegions[] = {"all", "england", "france", "italy", "netherlands", "spain", "portugal", "russia", "denmark", "switzerland", "scotland", "turkey", "belgium",
@@ -1490,6 +1507,7 @@ const std::vector<Program::Command>& Program::commands() {
       {"results", "results [n]", "your last matches", &P::results, true, true},
       {"news", "news [number]", "your mail, or one mail", &P::news, true, true},
       {"finances", "finances", "budgets and income", &P::finances, true, true},
+      {"budgets", "budgets [<line>]", "which budget takes each kind of income; with a line's number: the other one", &P::budgets, true},
       {"objectives", "objectives", "what the owner wants", &P::objectives, true, true},
       {"offers", "offers", "all talks about players", &P::offers, true, true},
       {"buy", "buy <player> [exchange=<player>]", "offer for a player", &P::buy, true, false, Names::Others, "exchange="},

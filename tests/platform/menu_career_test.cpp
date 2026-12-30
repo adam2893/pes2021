@@ -15,6 +15,7 @@
 #include "ml/competition_view.h"
 #include "ml/date.h"
 #include "ml/ml_day.h"
+#include "ml/money_view.h"
 #include "ml/scenes.h"
 #include "ml/world_save.h"
 
@@ -123,6 +124,27 @@ struct Player {
   }
   int squads = 0;
 
+  // The club's money: the account with one explanation and two breakdowns, the report when there is one, and one income sent to the other budget.
+  void look_at_money() {
+    press({Key::right, Key::right, Key::right, Key::take, Key::down, Key::down, Key::take});
+    if (app.depth() != kCareer + 1) throw std::runtime_error("the account was not opened");
+    press({Key::take, Key::take, Key::down, Key::down, Key::down, Key::take});
+    if (app.depth() != kCareer + 2) throw std::runtime_error("the sales were not opened");
+    press({Key::down, Key::back, Key::down, Key::down, Key::down, Key::down, Key::take});
+    for (int n = 0; n < 9; ++n) press({Key::down});
+    press({Key::back, Key::back});
+    if (pes::ml::view::budget_report_available(career().world)) { press({Key::down, Key::take, Key::back}); ++reports; }
+    const auto before = pes::ml::view::budget_choices(career().world);
+    press({Key::down, Key::take, Key::down, Key::right, Key::back});
+    if (before == pes::ml::view::budget_choices(career().world)) throw std::runtime_error("the budget's choice was not kept");
+    typed << "budgets 2\n";
+    press({Key::back, Key::left, Key::left, Key::left});
+    if (app.depth() != kCareer) throw std::runtime_error("the money was not left");
+    check();
+    ++moneys;
+  }
+  int moneys = 0, reports = 0;
+
   // The two newest mails: the mailbox marks them as read, as the command does that shows one.
   void read_mails() {
     const size_t mails = career().world.mailbox.size();
@@ -215,6 +237,7 @@ int main(int argc, char** argv) {
     if (stops % 8 == 0) p.look_at_schedule();
     if (stops % 8 == 0) p.look_at_competitions();
     if (stops % 8 == 4) p.look_at_squad();
+    if (stops % 4 == 2) p.look_at_money();
     if (stops % 5 == 0) p.read_mails();
     if (pes::ml::view::calendar_view(p.career().world).match) {
       const int64_t today = day(p);
@@ -243,5 +266,5 @@ int main(int argc, char** argv) {
   }
   if (kept_days == 0) { std::printf("the schedule does not keep the days of the stops\n"); return 1; }
   std::printf("by buttons: %d days, %d stops, %d matches, %d answers, %d looks at the schedule, %d at the competitions, %d at the mailbox, saved and loaded: %s, %d pictures\n", int(day(p) - first), stops, matches, p.answers, p.looks, p.competitions, p.letters, kept ? "yes" : "no", p.drawn);
-  return matches > 0 && p.answers > 0 && p.letters > 0 && p.squads > 0 && kept ? 0 : 1;
+  return matches > 0 && p.answers > 0 && p.letters > 0 && p.squads > 0 && p.moneys > 0 && p.reports > 0 && kept ? 0 : 1;
 }

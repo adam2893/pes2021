@@ -1,6 +1,6 @@
 #!/bin/sh
-# "Advanced Search", or the training rules, on the first day of a new career.
-# usage: player_search.sh <pes_host> <player_search_test or training_test> <empty working folder>
+# "Advanced Search", the training rules or the money pages, on the first day of a new career.
+# usage: player_search.sh <pes_host> <player_search_test, training_test or money_test> <empty working folder>
 [ -n "$PES_DATA" ] || exit 77
 HOST=$1; TEST=$2; W=$3; rm -rf "$W"; mkdir -p "$W" || exit 1
 printf 'new 174 seed=5 seed2=6\nsave 1\nquit\n' > "$W/new.txt"

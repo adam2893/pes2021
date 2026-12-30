@@ -29,11 +29,11 @@ static_assert(sizeof(PassDeal) == 44, "PassDeal changed: save the new field and 
 static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 12712, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 12816, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Coach) == 532, "Coach changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachMove) == 16, "CoachMove changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachOfYear) == 40, "CoachOfYear changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World::Finance) == 264, "Finance changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World::Finance) == 368, "Finance changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::Finance::Entry) == 24, "Finance::Entry changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(OwnerObjective) == 48, "OwnerObjective changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(World::RegWords) == 44, "RegWords changed: save the new field and raise kWorldSaveVersion");
@@ -226,6 +226,14 @@ template <class A> void f(A& a, World::Message& m) {
 }
 template <class A> void f(A& a, World::Finance::Pending& e) { fields(a, e.ref, e.amount); }
 template <class A> void f(A& a, World::Finance::LedgerEntry& e) { fields(a, e.ref, e.amount, e.kind); }
+template <class A> void f(A& a, World::Finance::Notice& n) {
+  using Kind = World::Finance::Notice::Kind;
+  uint8_t kind = uint8_t(n.kind);
+  fields(a, kind, n.value);
+  if (kind > uint8_t(Kind::gate_raised)) fail("unknown kind of notice");
+  n.kind = Kind(kind);
+}
+template <class A> void f(A& a, World::Finance::Settled& s) { fields(a, s.items, s.dest, s.expense, s.expense_dest, s.notice); }
 template <class A> void f(A& a, World::Finance::Entry& e) { fields(a, e.reg, e.stage, e.prize, e.bonus, e.gate, e.done); }
 template <class A> void f(A& a, World::Finance& x) {
   fields(a, x.loaded, x.transfer, x.wage, x.transfer_snapshot, x.headroom, x.fans, x.has_rank, x.rank_byte, x.level, x.items, x.dest, x.expense,
@@ -235,6 +243,11 @@ template <class A> void f(A& a, World::Finance& x) {
   since<42>(a, x.severance_total);
   since<42>(a, x.severances);
   since<42>(a, x.severance_rest);
+  since<43>(a, x.fan_income);
+  since<43>(a, x.merchandise);
+  since<43>(a, x.notice);
+  since<43>(a, x.settled);
+  since<43>(a, x.first_month_told);
 }
 template <class A> void f(A& a, OwnerObjective& o) {
   fields(a, o.state, o.started, o.decided, o.reg, o.team, o.squad_ref, o.id_bits, o.news, o.flag, o.bits);

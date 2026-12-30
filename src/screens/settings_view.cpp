@@ -1,0 +1,100 @@
+#include "screens/settings_view.h"
+
+#include <cmath>
+#include <utility>
+
+
+namespace pes::screens {
+namespace {
+
+constexpr float kPageWidth = 1422, kLine = 45;
+constexpr size_t kPlaces = 15;
+const std::string kRowsPart = "main/window/p_menu", kOk = "main/window/p_ok/c_ok", kHelp = "main/window/helpBox";
+
+ui::Library& opened(ui::Library& lib) {
+  lib.open("common/menu/system/settingList.bin");
+  lib.open(lib.language() + "/menu/system/cmnIcon.bin");
+  return lib;
+}
+
+}  // namespace
+
+SettingsView::SettingsView(ui::Library& lib, const Words& words, std::vector<Row> rows, uint32_t now) : button_(!words.button.empty()), scene_(opened(lib), "settingList") {
+  scene_.part("fullHDChecker").visible = false;
+  scene_.part("main/window").label = "helpBox_text";
+  scene_.part(kHelp).label = "numHelpBoxLines_" + std::to_string(words.help_lines);
+  scene_.part("main/window/p_ok").label = scene_.part(kOk).label = button_ ? "okBtn_on" : "okBtn_off";
+  scene_.part("main/window/p_ok").visible = button_;
+  scene_.part(kOk + "/text").text = words.button;
+  scene_.part(kRowsPart).label = "numChoices_" + std::to_string(rows.size());
+  ui::headline(scene_, "main/window/headline", words.title, kPageWidth);
+  const auto boxes = scene_.boxes(0);
+  if (words.help_lines) {   // the box of 1142 x 225 with a text of 1070, as large as its place; the rows begin under it
+    const float height = kLine * float(words.help_lines);
+    scene_.part(kHelp + "/helpBox/main/plate").widen = kPageWidth / 1142;
+    scene_.part(kHelp + "/helpBox/main/plate").stretch = height / 225;
+    ui::Part& help = scene_.part(kHelp + "/helpBox/main/text");
+    help.text = words.help;
+    help.widen = (kPageWidth - 72) / 1070;
+    help.move.second = 22;
+    scene_.part(kRowsPart).move.second = height;
+  }
+  for (size_t i = rows.size(); i < kPlaces; ++i) scene_.part(kRowsPart + "/c_menu_" + std::to_string(i)).visible = false;
+  for (size_t i = 0; i < rows.size(); ++i) {
+    const std::string c = kRowsPart + "/c_menu_" + std::to_string(i);
+    scene_.part(c + "/plate_0/plate_slice_/plate_slice_4").label = i % 2 ? "color_1" : "color_0";
+    if (const auto at = boxes.find(c + "/selector"); at != boxes.end()) ui::selector_room(scene_, c + "/selector", at->second.x1 - at->second.x0);
+    scene_.part(c + "/jump/jumpArrow").movie = "cmnJump";
+    const std::string typed = c + "/textInput_0";
+    scene_.part(typed).movie = "cmnTextInput";
+    if (const auto at = boxes.find(typed); at != boxes.end()) {   // cmnTextInput: the word between two margins, the sign of a keyboard at the right end
+      constexpr float kWide = 400, kWord = 328;
+      const float width = std::floor(at->second.x1 - at->second.x0);
+      for (const char* piece : {"/main/word/mask_start", "/main/word/textWord"}) scene_.part(typed + piece).widen = (width - (kWide - kWord)) / kWord;
+      scene_.part(typed + "/main/word/iconTextInput").move.first = width - kWide;
+    }
+    scene_.part(typed + "/main/sentence").visible = false;
+  }
+  this->rows(std::move(rows), now);
+}
+
+void SettingsView::rows(std::vector<Row> rows, uint32_t now) {
+  rows_ = std::move(rows);
+  show(now);
+}
+
+bool SettingsView::move(ui::Step step, uint32_t now) {
+  const size_t all = rows_.size() + (button_ ? 1 : 0);
+  ui::ListFocus at{.focus = focus_};
+  if (!at.move(step, all, all)) return false;
+  focus_ = at.focus;
+  show(now);
+  return true;
+}
+
+void SettingsView::show(uint32_t now) {
+  static constexpr const char* kKinds[] = {"c_textInput", "c_jump", "c_selector"};
+  for (size_t i = 0; i < rows_.size(); ++i) {
+    const std::string c = kRowsPart + "/c_menu_" + std::to_string(i);
+    const Row& r = rows_[i];
+    const bool here = i == focus_;
+    scene_.part(c).label = kKinds[size_t(r.kind)];
+    ui::look(scene_, c + "/plate_0", here, now);
+    ui::Part& name = scene_.part(c + "/setName");
+    name.text = r.name;
+    name.text_colour = ui::look_colour(here);
+    ui::Part& value = scene_.part(c + (r.kind == Row::Kind::typed ? "/textInput_0/main/word/textWord" : r.kind == Row::Kind::page ? "/jump/jump" : "/selector/main/text"));
+    value.text = r.value;
+    value.text_colour = ui::look_colour(here);
+    scene_.part(c + "/jump/jumpArrow").visible = here;
+    scene_.part(c + "/textInput_0/main/word/iconTextInput").visible = here;
+    ui::look(scene_, c + "/textInput_0/main/word/iconTextInput", here, now);
+    ui::look(scene_, c + "/jump", here, now);
+    ui::look(scene_, c + "/jump/jumpArrow/flip/state/arrow", here, now);
+    ui::look_arrows(scene_, c + "/selector", here, now);
+  }
+  ui::look(scene_, kOk + "/plate", focus_ == rows_.size(), now);
+  scene_.part(kOk + "/text").text_colour = ui::look_colour(focus_ == rows_.size());
+}
+
+}  // namespace pes::screens

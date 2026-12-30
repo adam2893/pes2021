@@ -1,2 +1,4 @@
 0x144ad5c40	relocated ordinary body of Calendar_ChooseShownSlot 0x141516880, outside the catalogued starts (stage UI-4)
 0x140c9dee0	order of the countries on the wheel, by the place in Country.bin and then by the number; not a catalogued start (stage UI-4)
+0x140b65820	ClubAccount_SortDescending: order of merchandise, prizes and gate (stage UI-4); not a catalogued start
+0x140b64e70	ClubAccount_SortAscending: order of the salaries (stage UI-4); not a catalogued start

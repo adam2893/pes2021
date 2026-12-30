@@ -31,7 +31,7 @@ constexpr uint32_t kNo = 0x6C0007, kYes = 0x6C0006, kOk = 0x6C0019, kConfirm = 0
 constexpr uint32_t kTeam = 7077976, kPlayer = 1901357, kWithClub = 1901349, kWithPlayer = 1901359, kNoClub = 1901155;
 constexpr uint32_t kFee = 1900798, kSalary = 3342504, kResale = 1901312, kTraded = 1901159, kOneYear = 1901266, kHalfYear = 1901267, kOption = 1901158, kOptionFee = 1901308,
                    kOptionSalary = 1901309, kYears = 1900719, kNumberOfYears = 1900846, kRelease = 1901294, kAppearance = 1901152, kGoal = 1901153, kWin = 1901197, kCleanSheet = 1901310;
-constexpr uint32_t kEnds = 1704607, kPercent = 1901162, kOn = 7077898, kOff = 7077899, kMoney = 1639057;
+constexpr uint32_t kEnds = 1704607, kPercent = 1901162, kOn = 7077898, kOff = 7077899;
 constexpr uint32_t kEnter = 17957596, kPlaces = 1900827, kNumber = 1901188, kShort = 17891518, kUnderWay = 17957718, kWaiting = 2031683, kWaitingAgain = 17629327;
 
 class OfferPage : public Page {
@@ -75,7 +75,7 @@ class OfferPage : public Page {
  private:
   const ml::World& world() const { return s_.career.world; }
   std::string text(uint32_t number, const std::vector<std::string>& values = {}) const { return s_.names.text(number, values); }
-  std::string sum(int64_t hundreds) const { return text(kMoney, {yen(hundreds), ""}); }
+  std::string sum(int64_t hundreds) const { return amount(s_, hundreds); }
   std::optional<OfferItem> focused() const { return view_.line() ? items_[*view_.line()] : std::nullopt; }
   bool changed(OfferItem item) const { return item == OfferItem::exchange ? sheet_.exchange != sheet_.opening_exchange : sheet_.row(item)->at != sheet_.row(item)->opening; }
   bool can_send() const { return !sheet_.later || sheet_.changed(); }   // 0x140BA4360

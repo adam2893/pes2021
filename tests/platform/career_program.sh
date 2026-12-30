@@ -25,6 +25,10 @@ match
 results
 news
 finances
+budgets
+budgets 1
+budgets 1
+budgets 8
 objectives
 offers
 scouts

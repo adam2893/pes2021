@@ -10,8 +10,10 @@
 #include "ml/career_texts.h"
 #include "ml/career_view.h"
 #include "ml/deadline_day.h"
+#include "ml/money_view.h"
 #include "ml/scenes.h"
 #include "ml/season_run.h"
+#include "money_pages.h"
 #include "negotiation_pages.h"
 #include "round_pages.h"
 #include "save_pages.h"
@@ -74,8 +76,18 @@ class CareerPage : public Page {
  private:
   void build(uint32_t now) {
     // The marks of what is new are left out: the career does not know yet what its manager has seen (UI-P11).
-    menu_.emplace(contents_.day(), [](uint8_t) { return true; }, [](uint8_t) { return false; });
+    menu_.emplace(contents_.day(), [this](uint8_t entry) { return available(entry); }, [](uint8_t) { return false; });
     view_.emplace(pages_.lib(), *menu_, contents_.menu(), now);
+  }
+
+  // Of the conditions the original has for its entries (0x140F0F9C0) those of the club's money; the other pages say themselves when there is nothing to do.
+  bool available(uint8_t entry) const {
+    const ml::World& w = s_.career.world;
+    switch (entry) {
+      case CareerEntry::account: case CareerEntry::budget_settings: return w.user_team() != nullptr;
+      case CareerEntry::budget_report: return w.user_team() && ml::view::budget_report_available(w);
+      default: return true;
+    }
   }
 
   void take(const menu::CareerMenu::Taken& t, uint32_t now) {
@@ -102,6 +114,9 @@ class CareerPage : public Page {
       case CareerEntry::training: open_training_list(pages_, s_, contents_, false, now); return;
       case CareerEntry::youth_training: open_training_list(pages_, s_, contents_, true, now); return;
       case CareerEntry::skill_training: open_skill_training(pages_, s_, contents_, now); return;
+      case CareerEntry::account: open_account(pages_, s_, now); return;
+      case CareerEntry::budget_report: open_budget_report(pages_, s_); return;
+      case CareerEntry::budget_settings: open_budget_settings(pages_, s_, now); return;
       case CareerEntry::competition_info: open_competitions(pages_, s_, contents_, now); return;
       case CareerEntry::save: open_save_page(pages_, s_, now); return;
       default: break;

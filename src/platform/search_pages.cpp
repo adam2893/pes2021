@@ -15,6 +15,7 @@
 #include "ml/player_search.h"
 #include "player_screens.h"
 #include "screens/player_search_view.h"
+#include "screens/settings_view.h"
 #include "screens/search_dialogs.h"
 #include "screens/team_wheel_view.h"
 #include "squad_page.h"
@@ -26,7 +27,7 @@ namespace {
 namespace view = ml::view;
 using screens::ConditionListView;
 using screens::RangeDialogView;
-using screens::SearchView;
+using screens::SettingsView;
 using screens::TeamWheelView;
 using view::Field;
 using view::SearchConditions;
@@ -45,7 +46,7 @@ const std::string kYenSign = "\xC2\xA5";
 
 // The rows of the page (0x1426A0310).
 enum Row : size_t { name, club, country, positions, height, age, value, salary, rating, abilities, style, inspires, skills, roles, special };
-constexpr std::array<uint32_t, SearchView::kRows> kRowTexts{2752515, 7078058, 2293760, 6619184, 1900880, 2293765, 1900784, 3342504, 2424925, 2162696, 23068764, 23068788, 23068763, 1835188, 1704549};
+constexpr std::array<uint32_t, 15> kRowTexts{2752515, 7078058, 2293760, 6619184, 1900880, 2293765, 1900784, 3342504, 2424925, 2162696, 23068764, 23068788, 23068763, 1835188, 1704549};
 
 // The positions in the order of the list, with their short names.
 constexpr std::array<std::pair<view::Position, uint32_t>, 13> kPositions{{
@@ -266,7 +267,7 @@ class WheelPage : public Page {
 class SearchPage : public Page {
  public:
   SearchPage(Pages& pages, CareerSession& session, const CareerScreens& contents, std::function<void(uint32_t)> day_over, uint32_t now)
-      : pages_(pages), s_(session), contents_(contents), day_over_(std::move(day_over)), view_(pages.lib(), rows(), now) { again(now); }
+      : pages_(pages), s_(session), contents_(contents), day_over_(std::move(day_over)), view_(pages.lib(), {pages.text(3342419), "", pages.text(1900712), 0}, rows(), now) { again(now); }
 
   void act(const MenuInput& in, uint32_t now) override {
     const size_t at = view_.focus();
@@ -281,7 +282,7 @@ class SearchPage : public Page {
       return;
     }
     if (in.back) { pages_.close(now); return; }
-    if (in.x && at < SearchView::kRows && is_set(at)) { clear(at); again(now); return; }
+    if (in.x && at < kRowTexts.size() && is_set(at)) { clear(at); again(now); return; }
     if (in.y) { presets(now); return; }
     if (in.confirm) take(at, now);
   }
@@ -295,7 +296,7 @@ class SearchPage : public Page {
     std::vector<ui::ButtonHint> out;
     if (at != style && at != special) out.push_back({ui::kConfirmButton, pages_.text(kConfirm)});
     out.push_back({ui::kReturnButton, pages_.text(kReturn)});
-    if (at < SearchView::kRows && is_set(at)) out.push_back({ui::kXButton, pages_.text(kClear)});
+    if (at < kRowTexts.size() && is_set(at)) out.push_back({ui::kXButton, pages_.text(kClear)});
     out.push_back({ui::kYButton, pages_.text(kPreset)});
     return out;
   }
@@ -368,10 +369,10 @@ class SearchPage : public Page {
     }
     return "";
   }
-  std::vector<SearchView::Row> rows() const {
-    std::vector<SearchView::Row> out;
-    for (size_t i = 0; i < SearchView::kRows; ++i) {
-      using Kind = SearchView::Row::Kind;
+  std::vector<SettingsView::Row> rows() const {
+    std::vector<SettingsView::Row> out;
+    for (size_t i = 0; i < kRowTexts.size(); ++i) {
+      using Kind = SettingsView::Row::Kind;
       const std::string v = value_of(i);
       out.push_back({pages_.text(kRowTexts[i]), v.empty() ? pages_.text(kNotSet) : v, i == name ? Kind::typed : i == style || i == special ? Kind::choice : Kind::page});
     }
@@ -387,8 +388,8 @@ class SearchPage : public Page {
       pages_.open(std::make_shared<RangePage>(pages_, pages_.text(kRowTexts[row]), kind, *r, bounds, 0, now));
     };
     const auto list = [&](Condition condition) { pages_.open(std::make_shared<ConditionPage>(pages_, s_, found_, std::move(condition), now)); };
-    const uint32_t title = row < SearchView::kRows ? kRowTexts[row] : 0;
-    if (row == SearchView::kRows) {
+    const uint32_t title = row < kRowTexts.size() ? kRowTexts[row] : 0;
+    if (row == kRowTexts.size()) {
       if (found_) open_found_players(pages_, s_, contents_, [&s = s_] { return found(s); }, day_over_, now);
       else pages_.ask({"", pages_.text(kNobody), {{pages_.text(kOk)}}}, [](size_t, uint32_t) {}, 0, now);
       return;
@@ -559,7 +560,7 @@ class SearchPage : public Page {
   std::function<void(uint32_t)> day_over_;
   size_t found_ = 0;                        // how many, when the page was last looked at
   size_t depth_ = 0;                        // of the pages, this one on top
-  SearchView view_;
+  SettingsView view_;
   std::optional<ui::Scene> bar_;
 };
 

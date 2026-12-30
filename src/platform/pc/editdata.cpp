@@ -397,10 +397,26 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
         if (tm.user && u32(e, 0x16705A8 + 16 * k) == tm.handle && !f.has_rank) { f.has_rank = true; f.rank_byte = e[0x16705A8 + 16 * k + 0xE]; f.rank_pos = int32_t(u32(e, 0x16705A8 + 16 * k + 4)); }
     f.season_a = int32_t(u32(e, 0x16ECC20));
     f.season_b = int32_t(u32(e, 0x16ECC24));
+    f.fan_income = int32_t(u32(e, 0x16ECC28));
+    for (size_t k = 0; k < 40; ++k)
+      if (const size_t o = 0x16EE854 + 52 * k; u32(e, o + 4)) f.merchandise.push_back({u64(e, o), int32_t(u32(e, o + 8))});
+    const auto notice = [&](size_t o) {   // kinds 1 to 5; 6: none (0, a resale share, is never paid)
+      using Kind = pes::ml::World::Finance::Notice::Kind;
+      const uint32_t kind = u32(e, o);
+      if (kind < 1 || kind > 5) return pes::ml::World::Finance::Notice{};
+      return pes::ml::World::Finance::Notice{Kind(kind), kind == 5 ? int32_t(std::bit_cast<float>(u32(e, o + 20))) : kind == 2 || kind == 3 ? int32_t(u16(e, o + 16)) : 0};
+    };
+    f.notice = notice(0x16F0ADC);
+    f.settled.notice = notice(0x16F0B0C);
+    f.first_month_told = e[0x1795D40] != 0;
+    f.settled.expense = int32_t(u32(e, 0x16EF2D0));
+    f.settled.expense_dest = int32_t(u32(e, 0x16F0760));
     f.season_date = u32(e, 0x16F0724);
     for (size_t i = 0; i < 6; ++i) {
       f.items[i] = int32_t(u32(e, 0x16EF29C + 4 * i));
       f.dest[i] = int32_t(u32(e, 0x16F072C + 4 * i));
+      f.settled.items[i] = int32_t(u32(e, 0x16EF2B8 + 4 * i));
+      f.settled.dest[i] = int32_t(u32(e, 0x16F0748 + 4 * i));
     }
     f.expense = int32_t(u32(e, 0x16EF2B4));
     f.expense_dest = int32_t(u32(e, 0x16F0744));

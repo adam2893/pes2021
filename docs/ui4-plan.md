@@ -35,9 +35,9 @@ On 30 December the original was walked through in the lab copy, career Anderlech
 | 11 | Training, Youth Team Training | **built 30 December** | style of each player | | |
 | 12 | Choice of a training (`trainingSelect`), focused training | **built 30 December** | styles, points of an area, abilities, progress, arrows | | |
 | 13 | Skill Training (`trainingSkillSettingsTeam`) and its members | **built 30 December** | all 41 skills (none is left out), days, requirements, players able to learn | | the staff's words at the first visit (UI-P24) |
-| 14 | Club Account Balance and its details (`payment`) | new, 1 kind for 9 pages | prizes, gate, transfers, salaries | broadcasting, sponsors, fan club, merchandise of the season | |
-| 15 | Budget Settings | setting list | the seven choices are in the career's state | | the command |
-| 16 | Budget Report (`budgetReport`) | new | | its lines and when it is open | |
+| 14 | Club Account Balance and its details (`payment`) | **built 30 December** (five details; the other modes of the layout belong to other pages) | prizes, gate, transfers, salaries | broadcasting, sponsors, fan club, merchandise of the season | |
+| 15 | Budget Settings | **built 30 December** | the seven choices are in the career's state | | the command |
+| 16 | Budget Report (`budgetReport`) | **built 30 December** | | its lines and when it is open | |
 | 17 | Management Career, four tiles | as 1 | | | |
 | 18 | Past Glories | list | titles of the last season | | titles of all seasons |
 | 19 | Results and Squad List by season | list | this season | | seasons before |

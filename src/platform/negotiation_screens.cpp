@@ -26,7 +26,7 @@ using view::TalkKind;
 constexpr uint32_t kTeamTalks = 1901155, kPlayerTalks = 1901157, kInfo = 1704102;
 constexpr uint32_t kInProgress = 1900578, kWaiting = 1901307, kFailed = 1901094, kSameTerms = 1901360, kAgreed = 1901110, kOfKind = 7078151, kTransfer = 42008754, kLoan = 1900565;
 constexpr uint32_t kOnLoan = 1901209, kOnHold = 1900773, kNoRenewal = 1900852;
-constexpr uint32_t kMoney = 1639057, kSalary = 3342504, kProposed = 42008746, kCurrent = 1901324, kFirstTeam = 2031725, kPlus = 1573145, kMinus = 7077986;
+constexpr uint32_t kSalary = 3342504, kProposed = 42008746, kCurrent = 1901324, kFirstTeam = 2031725;
 constexpr uint32_t kReleaseFee = 1901294, kContractEnds = 1704607, kAppearance = 1901152, kCleanSheet = 1901310, kGoal = 1901153, kWin = 1901197, kResale = 1901312, kTraded = 1901159;
 constexpr uint32_t kOptionToBuy = 1901158, kFeeToBuy = 1901308, kPlayerBuyout = 1901309, kPerCent = 36831271, kNone = 393259, kOn = 7077898, kOff = 7077899;
 constexpr uint32_t kHeight = 2293762, kWeight = 2294115;
@@ -42,12 +42,11 @@ class Texts {
  public:
   Texts(const CareerSession& s, const CareerScreens& c) : s_(s), c_(c) {}
   std::string of(uint32_t n, const std::vector<std::string>& values = {}) const { return s_.names.text(n, values); }
-  std::string sum(int64_t hundreds) const { return of(kMoney, {yen(hundreds), ""}); }
-  // Against the round before, when it is another one (0x141567C50): no capture shows one.
+  std::string sum(int64_t hundreds) const { return amount(s_, hundreds); }
+  // Against the round before, when it is another one (0x141567C50, whose sign stands before the number as on the pages about the club's money).
   std::string change(std::optional<int64_t> before, int64_t now) const {
     if (!before || *before == now) return "";
-    const int64_t by = now - *before;
-    return of(kMoney, {of(by < 0 ? kMinus : kPlus), yen(by < 0 ? -by : by)});
+    return signed_amount(s_, now - *before);
   }
   std::string date(view::Day d) const { return d ? c_.date(d) : kDash; }
   std::string club(uint32_t team) const { return c_.club(team); }

@@ -38,6 +38,8 @@
 #include "screens/list_dialog_view.h"
 #include "screens/policy_view.h"
 #include "screens/player_search_view.h"
+#include "screens/settings_view.h"
+#include "screens/money_view.h"
 #include "screens/scouting_view.h"
 #include "screens/search_dialogs.h"
 #include "screens/role_view.h"
@@ -532,10 +534,67 @@ DrawList training(Library& lib, const std::string& which, uint32_t frame, SceneR
   return made;
 }
 
+// The pages about the club's money in that career: the account, one of its explanations, two breakdowns, the settings.
+DrawList money(Library& lib, const std::string& which, uint32_t frame, SceneReport& report) {
+  using pes::screens::SettingsView;
+  using Kind = SettingsView::Row::Kind;
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  const auto text = [&](uint32_t n) { return text_of(lib, n); };
+  add(header(lib).draw(kAtRest, &report));
+  std::vector<ButtonHint> hints{{kReturnButton, "Return"}};
+  if (which == "money_report") {
+    const std::string yen = "\xC2\xA5 ";
+    add(pes::screens::BudgetReportView(lib, "At the end of each month, we have a chance to earn a bonus, depending on our merchandise sales and gate receipts.\nAugust 2020's Earnings",
+                                       {{{text(1639046), yen + "2,669,825,000", "(" + yen + "+925,000)", text(1901346), {{text(5046283), yen + "+925,000"}}},
+                                         {text(1639047), yen + "362,300,000", "(" + yen + "+42,625,000)", "Annual salary Budget Balance",
+                                          {{text(1901329), yen + "+31,825,000"}, {text(1901330), yen + "+10,800,000"}}}}})
+            .draw(frame, &report));
+  } else if (which == "money_settings") {
+    std::vector<SettingsView::Row> rows;
+    for (const uint32_t n : {1901329, 1901330, 1901331, 3342530, 1901334, 5046283, 1901333})
+      rows.push_back({text(n), rows.size() == 6 ? "Pay with Salary Budget" : rows.size() < 4 ? "Receive as Salary Budget" : "Receive as Transfer Budget", Kind::choice});
+    add(SettingsView(lib, {text(1901328), text(1901337), "", 6}, rows, 0).draw(frame, &report));
+  } else if (which == "money_account" || which == "money_sponsors") {
+    const bool asked = which == "money_sponsors";
+    std::vector<SettingsView::Row> rows;
+    const char* kAmounts[] = {"+1,962,475,000", "+2,870,750,000", "+1,022,450,000", "+105,962,500", "+0", "+0", "+0", "-3,003,787,500"};
+    for (const uint32_t n : {1901262, 1900831, 1900832, 1901265, 1900838, 1901263, 1900798}) rows.push_back({text(n), ""});
+    rows.push_back({"Annual salary", ""});
+    for (size_t i = 0; i < rows.size(); ++i) rows[i].value = std::string("\xC2\xA5 ") + kAmounts[i];
+    SettingsView view(lib, {text(1639050), text(17694886), "", 3}, rows, 0);
+    if (asked) view.move({Direction::down, true}, 0);
+    add(view.draw(frame, &report, asked));
+    if (asked) {
+      add(pes::screens::DialogView(lib, {"", text(17694888), {{text(7077913)}}}, 0).draw(frame, &report));
+      hints = {{kConfirmButton, "Confirm"}};
+    } else {
+      hints.insert(hints.begin(), {kConfirmButton, "Confirm"});
+    }
+  } else {
+    const bool gate = which == "money_gate", salary = which == "money_salary";
+    pes::screens::BreakdownView::Content c{text(gate ? 1900838 : 1901265), text(gate ? 17694891 : 17694890), gate ? "\xC2\xA5 +0" : "\xC2\xA5 +105,962,500", {}};
+    if (salary) {
+      c = {"Annual salary", "Here you can see the Annual salary of all your players. You do not pay a Annual salary to players who are at the club on loan.", "\xC2\xA5 -3,003,787,500", {}};
+      for (const auto& [name, amount] : std::initializer_list<std::pair<const char*, const char*>>{{"V. KOMPANY", "-276,950,000"}, {"S. KUMS", "-170,787,500"}, {"M. VLAP", "-168,262,500"},
+             {"L. DIMATA", "-158,162,500"}, {"A. SAELEMAEKERS", "-142,575,000"}, {"Y. VERSCHAEREN", "-141,662,500"}, {"A. TREBEL", "-127,175,000"}, {"S. NASRI", "-122,837,500"}})
+        c.rows.push_back({name, std::string("\xC2\xA5 ") + amount});
+    } else if (!gate) {
+      for (const auto& [name, amount] : std::initializer_list<std::pair<const char*, const char*>>{{"A. TREBEL", "+4,600,000"}, {"S. KUMS", "+4,600,000"}, {"V. KOMPANY", "+4,587,500"},
+             {"A. SAELEMAEKERS", "+4,000,000"}, {"M. VLAP", "+4,000,000"}, {"S. NASRI", "+3,800,000"}, {"Y. VERSCHAEREN", "+3,800,000"}, {"K. ROOFE", "+3,600,000"}})
+        c.rows.push_back({name, std::string("\xC2\xA5 ") + amount});
+    }
+    if (!gate) c.rows.resize(33);   // as many players as the squad had
+    add(pes::screens::BreakdownView(lib, c, 0).draw(frame, &report));
+  }
+  add(footer(lib, hints, &report));
+  return made;
+}
+
 // "Advanced Search" of that career: the page with nothing asked for.
 DrawList searching(Library& lib, const std::string& which, uint32_t frame, SceneReport& report) {
-  using pes::screens::SearchView;
-  using Kind = SearchView::Row::Kind;
+  using pes::screens::SettingsView;
+  using Kind = SettingsView::Row::Kind;
   const int row = which == "search_page" ? 0 : which == "search_nation" ? 2 : 14;
   DrawList made = moving_background(lib).draw(0, &report);
   const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
@@ -603,7 +662,7 @@ DrawList searching(Library& lib, const std::string& which, uint32_t frame, Scene
     add(footer(lib, {{kConfirmButton, "Confirm"}, {kReturnButton, "Return"}}, &report));
     return made;
   }
-  std::vector<SearchView::Row> rows;
+  std::vector<SettingsView::Row> rows;
   for (const uint32_t n : {2752515, 7078058, 2293760, 6619184, 1900880, 2293765, 1900784, 3342504, 2424925, 2162696, 23068764, 23068788, 23068763, 1835188, 1704549}) rows.push_back({text_of(lib, n), "-"});
   rows.front().kind = Kind::typed;
   rows[10].kind = rows.back().kind = Kind::choice;
@@ -614,7 +673,7 @@ DrawList searching(Library& lib, const std::string& which, uint32_t frame, Scene
   if (age || value) for (int i = age ? 6 : 6; i < 10; ++i) rows[size_t(i)].value = age && i < 9 ? rows[size_t(i)].value : "-";
   if (preset) rows[5].value = rows[8].value = "-";
   if (age) rows[5].value = "15 - 50";
-  SearchView view(lib, rows, 0);
+  SettingsView view(lib, {text_of(lib, 3342419), "", text_of(lib, 1900712), 0}, rows, 0);
   for (int i = 0; i < (age ? 5 : value || digits ? 6 : name ? 0 : row); ++i) view.move({pes::ui::Direction::down, true}, 0);
   add(view.draw(frame, &report, age || value || digits || name));
   if (age || value || digits || name) {
@@ -853,6 +912,7 @@ int main(int argc, char** argv) {
     else if (a[0] == "exchange_list") made = exchange_list(lib, frame, report);
     else if (a[0].rfind("scout_", 0) == 0) made = scouting(lib, a[0], frame, report);
     else if (a[0].rfind("search_", 0) == 0) made = searching(lib, a[0], frame, report);
+    else if (a[0].rfind("money_", 0) == 0) made = money(lib, a[0], frame, report);
     else if (a[0].rfind("training_", 0) == 0 || a[0].rfind("skill_", 0) == 0) made = training(lib, a[0], frame, report);
     else if (a[0] == "staff_report") made = staff_report(lib, frame, report);
     else if (a[0].rfind("negotiation_", 0) == 0) made = negotiation_offer(lib, a[0], frame, report);

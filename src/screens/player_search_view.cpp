@@ -1,7 +1,6 @@
 #include "screens/player_search_view.h"
 
 #include <algorithm>
-#include <cmath>
 #include <utility>
 
 #include "screens/player_parts.h"
@@ -9,17 +8,12 @@
 namespace pes::screens {
 namespace {
 
-constexpr uint32_t kSearch = 1900712, kTitle = 3342419;
-constexpr float kPageWidth = 1422;
-
 ui::Library& opened(ui::Library& lib, const char* layout, const char* group = "general") {
   lib.open(std::string("common/menu/") + group + "/" + layout + ".bin");
   lib.open(lib.language() + "/menu/system/cmnIcon.bin");
   return lib;
 }
 std::string text(ui::Library& lib, uint32_t n) { return std::string(lib.text(n).value_or("")); }
-
-const std::string kSettings = "main/window/p_menu", kOk = "main/window/p_ok/c_ok";
 
 // The parts of the three layouts that show such a list.
 struct ListLayout {
@@ -43,71 +37,6 @@ constexpr float kHalf = 846;
 const std::string kPitch = "main/window/windowRight/p_grand";
 
 }  // namespace
-
-SearchView::SearchView(ui::Library& lib, std::vector<Row> rows, uint32_t now) : scene_(opened(lib, "settingList", "system"), "settingList") {
-  scene_.part("fullHDChecker").visible = false;
-  scene_.part("main/window").label = "helpBox_text";
-  scene_.part("main/window/helpBox").label = "numHelpBoxLines_0";
-  scene_.part("main/window/p_ok").label = scene_.part(kOk).label = "okBtn_on";
-  scene_.part(kOk + "/text").text = text(lib, kSearch);
-  scene_.part(kSettings).label = "numChoices_" + std::to_string(kRows);
-  ui::headline(scene_, "main/window/headline", text(lib, kTitle), kPageWidth);
-  const auto boxes = scene_.boxes(0);
-  for (size_t i = 0; i < kRows; ++i) {
-    const std::string c = kSettings + "/c_menu_" + std::to_string(i);
-    scene_.part(c + "/plate_0/plate_slice_/plate_slice_4").label = i % 2 ? "color_1" : "color_0";
-    if (const auto at = boxes.find(c + "/selector"); at != boxes.end()) ui::selector_room(scene_, c + "/selector", at->second.x1 - at->second.x0);
-    scene_.part(c + "/jump/jumpArrow").movie = "cmnJump";
-    const std::string typed = c + "/textInput_0";
-    scene_.part(typed).movie = "cmnTextInput";
-    if (const auto at = boxes.find(typed); at != boxes.end()) {   // cmnTextInput: the word between two margins, the sign of a keyboard at the right end
-      constexpr float kWide = 400, kWord = 328;
-      const float width = std::floor(at->second.x1 - at->second.x0);
-      for (const char* piece : {"/main/word/mask_start", "/main/word/textWord"}) scene_.part(typed + piece).widen = (width - (kWide - kWord)) / kWord;
-      scene_.part(typed + "/main/word/iconTextInput").move.first = width - kWide;
-    }
-    scene_.part(typed + "/main/sentence").visible = false;
-  }
-  this->rows(std::move(rows), now);
-}
-
-void SearchView::rows(std::vector<Row> rows, uint32_t now) {
-  rows_ = std::move(rows);
-  show(now);
-}
-
-bool SearchView::move(ui::Step step, uint32_t now) {
-  ui::ListFocus at{.focus = focus_};
-  if (!at.move(step, kRows + 1, kRows + 1)) return false;
-  focus_ = at.focus;
-  show(now);
-  return true;
-}
-
-void SearchView::show(uint32_t now) {
-  static constexpr const char* kKinds[] = {"c_textInput", "c_jump", "c_selector"};
-  for (size_t i = 0; i < kRows && i < rows_.size(); ++i) {
-    const std::string c = kSettings + "/c_menu_" + std::to_string(i);
-    const Row& r = rows_[i];
-    const bool here = i == focus_;
-    scene_.part(c).label = kKinds[size_t(r.kind)];
-    ui::look(scene_, c + "/plate_0", here, now);
-    ui::Part& name = scene_.part(c + "/setName");
-    name.text = r.name;
-    name.text_colour = ui::look_colour(here);
-    ui::Part& value = scene_.part(c + (r.kind == Row::Kind::typed ? "/textInput_0/main/word/textWord" : r.kind == Row::Kind::page ? "/jump/jump" : "/selector/main/text"));
-    value.text = r.value;
-    value.text_colour = ui::look_colour(here);
-    scene_.part(c + "/jump/jumpArrow").visible = here;
-    scene_.part(c + "/textInput_0/main/word/iconTextInput").visible = here;
-    ui::look(scene_, c + "/textInput_0/main/word/iconTextInput", here, now);
-    ui::look(scene_, c + "/jump", here, now);
-    ui::look(scene_, c + "/jump/jumpArrow/flip/state/arrow", here, now);
-    ui::look_arrows(scene_, c + "/selector", here, now);
-  }
-  ui::look(scene_, kOk + "/plate", focus_ == kRows, now);
-  scene_.part(kOk + "/text").text_colour = ui::look_colour(focus_ == kRows);
-}
 
 ConditionListView::ConditionListView(ui::Library& lib, Kind kind, std::string title, std::vector<Row> rows, std::string method, std::optional<size_t> focus, uint32_t now)
     : kind_(kind), scene_(opened(lib, layout_of(kind).package, layout_of(kind).group), layout_of(kind).package) {

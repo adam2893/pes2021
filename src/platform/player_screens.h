@@ -17,6 +17,8 @@ namespace pes::platform {
 inline constexpr int64_t kYenPerUnit = 12500;   // the currency the game starts with
 std::string grouped(int64_t number);    // "184,075,000"
 std::string yen(int64_t hundreds);      // an amount of the game (units of 100) in the currency the game starts with, without its sign: "184,075,000"
+std::string amount(const CareerSession& s, int64_t hundreds);          // the same with the currency: "¥ 184,075,000"
+std::string signed_amount(const CareerSession& s, int64_t hundreds);   // what comes in or goes out: "¥ +925,000", "¥ -925,000", "¥ +0" (0x141567C50)
 
 std::vector<std::string> squad_list_titles(const CareerSession& s);      // the seven lists of values that the triggers turn through
 screens::PlayerListView::Row squad_row(const CareerSession& s, const CareerScreens& screens, const ml::view::PlayerCard& p);

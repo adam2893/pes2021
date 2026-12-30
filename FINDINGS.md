@@ -10665,3 +10665,20 @@ Gameplay: the manager can now look after the training of the squad and of the yo
 - **Not there:** the staff's words at the first visit of a career (0x140BAF0C0, text 14745691; UI-P24).
 
 **Cross-platform coverage.** Windows only: ordinary code and captures of the Windows game, short and unprotected. No PS4 pass.
+
+## 2026-12-30: the club's money (stage UI-4, Tracks B and C)
+
+What the pages "Club Account Balance", "Budget Report" and "Budget Settings" show, where the career keeps it, and what the career did not keep until now. Read in the Windows binary (0x140B3E540, 0x140B3F2C0, 0x140B660C0, 0x140B65E80, 0x140B800C0, 0x140B7FE20, 0x140B805A0, 0x140B80860, 0x140B80490, 0x140B7B560, 0x140B7B3A0); eight captures of the running game (22 August and 1 September of its first season).
+
+- **The account (confirmed by captures).** Eight sums since the season began: broadcasting, sponsors, fan club, merchandise, gate receipts, competition prizes, transfers and, below zero, the yearly salaries. The first three only have an explanation; the others open the page with their parts. Merchandise, prizes and gate are ordered from the largest amount down (0x140B65820), salaries from the largest payment down (0x140B64E70), transfers stay as booked.
+- **Salaries** are those of the contracts the club holds; a player on loan at the club is not in the list.
+- **The fan club's income is the fan count of the last step** (+0x16ECC28), not today's (probable; equal in the dumps of probes 42 to 44).
+- **Merchandise is kept for each player** in 40 rows (+0x16EE854): 0x1415657D0 adds a step's sales, 0x141566010 and 0x1415660B0 drop the row of a player who leaves. The season's start (0x140EF6BE0) empties it, with the ledger, the gate and prize records and the last month's report.
+- **The report (confirmed by one capture).** The month's change (0x14133C3D0) keeps the six amounts, the budgets they went to and the contract options paid; the page shows that copy. An income of nothing has no row; the options paid take the sixth place when all are taken. The entry is closed in the month of the career's first day of play (0x140F0F9C0; the mark +2017 of the latest history row, 0x140F01C10, is set on that day only and closes the same month).
+- **One notice at a time (probable).** 0x1415692B0 has two places and only ever fills the first: a newer notice replaces the older one. Kinds seen written: the owner's bonus, a prize, a match bonus, the first month, a gate raised by a role. In every dump the second place is empty. This closes the open question of register row S2-P3.
+- **The settings.** Five kinds of income, the options received and the options paid each name one of the two budgets; a new career begins with salaries for all but favourites and options received (capture and dumps agree).
+- **What a stage is called** (0x1414CB890): a table by the kind of the regulation, otherwise by the stage alone; a match for the third place and small competitions change the word. No capture shows a prize.
+- **Signed amounts** (0x141567C50) have the sign directly before the number. The round before, on the pages of the negotiations, was drawn with a space between them: repaired.
+- **Not equal for certain:** the order of two equal amounts (the game's sort is not stable, ours keeps the order of the squad).
+
+**Cross-platform coverage.** Windows only: ordinary code, dumps and captures of the Windows game settle every question. No PS4 pass.

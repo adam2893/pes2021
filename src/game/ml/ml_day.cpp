@@ -1257,10 +1257,11 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // settlement below with it (both come from the one call, so the month's turn is asked for the date the step starts from).
   // ML_FameAwards_OnEvent runs just before it, in the same region.
   if (!august_step) popularity_awards_day(w, t.competitions);
-  if (w.finance.loaded && !august_step) settle_user_finance(w, t, w.day);
+  // Calendar_IsWindowMonthTurn: then the day's items are paid with the month's, not before them.
+  const bool month_settles = !w.job.took_over && t.finance.complete() && window_month_turn(w, t.competitions);
+  if (w.finance.loaded && !august_step) settle_user_finance(w, t, w.day, -1, month_settles);
   old_boys_day(w, t);
   messages_driver_day(w);
-  const bool month_turn = window_month_turn(w, t.competitions);  // Calendar_IsWindowMonthTurn
   const uint32_t old_month = w.date >> 16 & 0xFF;
   const uint32_t old_date = w.date;
   w.date = found ? next_date : date_from_day_number_impl(today + 1);
@@ -1285,7 +1286,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // not 0: it is the payout of the players' bonus clauses (pay_bonus_clauses). Item 0 is scaled first
   // (Finance_GateScale, below). The headroom is wage_headroom (loans and pending signings, B6 F2); prize money is credit_user_result.
   w.finance.month_settled = false;
-  if (w.finance.loaded && !august_step && !w.job.took_over && month_turn && t.finance.complete())
+  if (w.finance.loaded && !august_step && month_settles)
     if (const Team* u = w.user_team()) {
       auto& f = w.finance;
       int64_t sum = 0, wages = 0;
@@ -1312,8 +1313,15 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
               for (int tr : t.development.boost.traits[size_t(ph)]) if (tr == 9) { ++n; break; }
             }
         }
-        if (n) f.items[0] = finance_clamp(int64_t(float(f.items[0]) * (1.0f + 0.1f * float(n))));
+        if (n) {
+          const int32_t before = f.items[0];
+          f.items[0] = finance_clamp(int64_t(float(before) * (1.0f + 0.1f * float(n))));
+          if (f.items[0] != before) f.notice = {World::Finance::Notice::Kind::gate_raised, 10 * n};
+        }
       }
+      if (!f.first_month_told) f.notice = {World::Finance::Notice::Kind::first_month, 0};
+      f.first_month_told = true;
+      f.settled = {f.items, f.dest, f.expense, f.expense_dest, std::exchange(f.notice, {})};
       for (size_t i = 0; i < 6; ++i) {
         if (!f.items[i]) continue;
         int32_t& b = f.dest[i] == 0 ? f.transfer : f.wage;

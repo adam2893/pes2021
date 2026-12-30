@@ -13,6 +13,7 @@
 #include "ml/date.h"
 #include "ml/messages.h"
 #include "ml/ml_day_internal.h"
+#include "ml/money_view.h"
 #include "ml/objectives_cycle.h"
 #include "ml/regulation_queries.h"
 #include "ml/season_build.h"
@@ -194,7 +195,7 @@ int32_t match_spectators(const World& w, const MlTables& t, const Match& m) {
          expected_spectators(team_rating_value(w, t.development, *away), seats, false, 0, full);
 }
 
-void settle_user_finance(World& w, const MlTables& t, int event_day, int rating) {
+void settle_user_finance(World& w, const MlTables& t, int event_day, int rating, bool month_settles) {
   const Team* u = w.user_team();
   if (!w.finance.loaded || !u) return;
   auto& f = w.finance;
@@ -252,7 +253,7 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
     if (amount > 0) {
       if (season) season->bonus += amount;
       const int32_t pay = match_bonus(amount, f.has_rank, f.rank_byte, rate(), f.level);
-      if (pay > 0) add_item(2, pay);
+      if (pay > 0) add_item(2, pay), f.notice = {World::Finance::Notice::Kind::match_bonus, m.reg};
     }
   }
 
@@ -277,6 +278,7 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
         if (row.key != key) continue;
         if (!owner_reward_row_pays(key, row, bits01, season.target, teams)) continue;
         add_item(3, row.amount);
+        f.notice = {World::Finance::Notice::Kind::owner_bonus, 0};
         post_message(w, amount_message(msg::kOwnerReward, row.amount));
         break;
       }
@@ -300,11 +302,11 @@ void settle_user_finance(World& w, const MlTables& t, int event_day, int rating)
     en.done = true;
     if (prize > 0) {
       const int32_t pay = prize_payout(prize, f.has_rank, f.rank_byte, rate(), f.level);
-      if (pay > 0) add_item(2, pay);
+      if (pay > 0) add_item(2, pay), f.notice = {World::Finance::Notice::Kind::prize, reg};
     }
   }
   // 4. Same-day payment of items 2 and 3 (a month turn pays them with the rest in the monthly settlement).
-  pay_same_day(f);
+  if (!month_settles) pay_same_day(f);
 }
 
 namespace {
@@ -333,7 +335,17 @@ void accrue_step_income(World& w) {
   const Team* u = w.user_team();
   if (!w.finance.loaded || !u) return;
   int64_t total = 0;
-  for (uint32_t idx : u->roster) total += player_step_income(w.finance.fans, w.players[idx].f13c, w.finance.level);
+  auto& sales = w.finance.merchandise;
+  std::erase_if(sales, [&](const auto& s) { return std::ranges::find(u->roster, uint32_t(s.ref & 0xFFFF)) == u->roster.end(); });   // 0x141566010, as he leaves
+  for (uint32_t idx : u->roster) {
+    const int32_t income = player_step_income(w.finance.fans, w.players[idx].f13c, w.finance.level);
+    total += income;
+    const uint64_t ref = uint64_t(w.players[idx].id30) << 32 | idx;
+    auto s = std::ranges::find(sales, ref, &World::Finance::Pending::ref);
+    if (s == sales.end()) s = sales.insert(sales.end(), {ref, 0});
+    s->amount += income;
+  }
+  w.finance.fan_income = int32_t(w.finance.fans);
   const int32_t add = step_income_to_item(int32_t(total));
   w.finance.step_add = add > 0 ? add : 0;
   if (add > 0) w.finance.items[1] = int32_t(std::clamp<int64_t>(int64_t(w.finance.items[1]) + add, INT32_MIN, INT32_MAX));
@@ -392,6 +404,11 @@ bool ledger_append(World& w, uint64_t ref, uint32_t seller, uint32_t buyer, int3
   if (l.size() >= kLedgerSlots) return false;
   l.push_back({ref, amount, k});
   return true;
+}
+
+void view::set_budget_choices(World& w, const std::array<view::Budget, kBudgetChoices>& choices) {
+  for (size_t i = 0; i < w.finance.dest.size(); ++i) w.finance.dest[i] = int32_t(choices[i]);
+  w.finance.expense_dest = int32_t(choices.back());
 }
 
 }  // namespace pes::ml

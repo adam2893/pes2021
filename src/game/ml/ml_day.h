@@ -430,6 +430,23 @@ struct World {
     std::vector<Pending> severances;  // +0x16EF080, ten players: who and how much, since the season began
     int32_t severance_rest = 0;       // +0x16EF288: those after the tenth, together
     void clear_severances() { severance_total = severance_rest = 0; severances.clear(); }
+    // What only the pages about the club's money read (ml/money_view.h; static, compared with the captures).
+    int32_t fan_income = 0;             // +0x16ECC28: the fan count the last step's income was counted with
+    std::vector<Pending> merchandise;   // +0x16EE854, 40 rows: what each player of the squad has brought since the season began
+    // The latest thing worth a line on the budget report. The game has two places (+0x16F0ADC) and only ever uses the first (0x1415692B0).
+    struct Notice {
+      enum class Kind : uint8_t { none, owner_bonus, prize, match_bonus, first_month, gate_raised } kind = Kind::none;
+      int32_t value = 0;                // prize, match_bonus: the regulation; gate_raised: by how many per cent
+      bool operator==(const Notice&) const = default;
+    } notice;
+    // The month settled last (0x14133C3D0): what went to which budget (+0x16EF2B8, +0x16EF2D0, +0x16F0748, +0x16F0760), and its notice (+0x16F0B0C).
+    struct Settled {
+      std::array<int32_t, 6> items{}, dest{};
+      int32_t expense = 0, expense_dest = 0;
+      Notice notice;
+      bool operator==(const Settled&) const = default;
+    } settled;
+    bool first_month_told = false;      // +0x1795D40: the notice first_month is given once in a career
   } finance;
   // The user player table (EditData +0x1676324 + 0x493EC, 82 entries of 0x170 bytes, slot order): the user club's training entries.
   // MLUser_TrainingTable_Allocate / _FillEntry (0x141530880, 0x144AE00F0) add players; UserPlayerTable_Find (0x140AC6840) looks them up
@@ -939,10 +956,10 @@ bool owner_reward_row_pays(int key, const FinanceTables::OwnerReward& row, bool 
 // 0x14133DFC0), then ML_Finance_DailyUpdate (0x14133DA00): the owner reward on a calendar event 0x20 day
 // (`event_day` = the day word the step starts from), the prize of every competition of the user that ended
 // (stage via Competition_Regulation_PlaceOfTeam 0x1415794C0, prize via Finance_PrizeForStage), and the same-day payment.
-// rating < 0: rate the user squad as it stands.
+// rating < 0: rate the user squad as it stands. month_settles: the monthly settlement follows in this step; it pays the day's items with the rest.
 // Followers of both sides who come to a match on the home side's ground (expected_spectators of each); 0 without the table of grounds.
 int32_t match_spectators(const World& w, const MlTables& t, const Match& m);
-void settle_user_finance(World& w, const MlTables& t, int event_day, int rating = -1);
+void settle_user_finance(World& w, const MlTables& t, int event_day, int rating = -1, bool month_settles = false);
 
 // Competition_UserClub_ListCompetitions (0x141522010): the regulations the user's club is in (a competition slot or the live list; not a
 // period-6 league) whose last match is dated from the finance season's first day (+0x16F0724) to today: the final of a cup, the last

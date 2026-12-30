@@ -320,7 +320,7 @@ the first rule below says in which frames he moves like everybody else instead. 
 - **Not there yet,** marked `shortcut:` in `player_frame_keeper.cpp`: when an opponent will reach the ball (slice D), a planned way of more than one point, who takes a restart (slice E). Without a mark in the code, because it belongs to other parts: how his feet are planted while he moves
   (0x1407132D0 and the ways 12 and 17 of 0x1406CBB40, with ME-B2), gestures of the upper body.
 
-## What is ported of C4: which saves are possible, and which one he chooses (30 December, in work: nobody asks yet)
+## What is ported of C4: which saves are possible, and which one he chooses (30 December, in work: the parts are not joined yet)
 
 Before a goalkeeper decides, the original tries every kind of save against every point of the ball's flight, once per frame: would he get there, with which movement, is somebody else there first, and is it better to wait.
 The movements themselves are those of C3; new are the try without doing it, and the judge that runs the tries.
@@ -335,6 +335,10 @@ The movements themselves are those of C3; new are the try without doing it, and 
 | which of the ways he takes, or whether he clears, blocks, tackles, picks up or sees off | 0x142112A50, 0x142113390 (somebody has the ball), 0x1421139A0 (nobody has it) | `save_decision.cpp` |
 | the single questions: a catch planned for a little later, tackling the ball, a fast ball, holding on to it, which kind of taking it suits, snapping under it, scooping up a loose ball, letting it run out | 0x14058BD90, 0x140587F40, 0x14058F220, 0x14058F430, 0x140586A10, 0x14058EC10, 0x140587A60, 0x140506BA0 | `save_ways.cpp`, the first two in `save_judge.cpp` |
 | what a decision asks of the body, frame by frame: he begins with it, looks again while he waits, gives up | 0x1409D58B0 (catch), 0x1409D69F0 (punch), 0x1440ECF40 (parry), 0x1409D8BD0 (tackle), 0x1440F68E0 (scoops out), 0x1409D98F0 (snaps under) | `save_request.cpp` |
+| the frame decision: a save, a run for a save, coming out, getting ready for a shot | 0x142104C90 with 0x140509E10, 0x140590AE0, 0x140509D30 | `keeper_mind.cpp` |
+| in which frames he thinks, and what he goes on with | 0x140928710, 0x14092A340 with 0x14092C9F0, 0x1409F5260, 0x140509E50 | `keeper_work.cpp` |
+| how long he needs to answer to a touch of the ball | 0x140502190 with 0x1404FDD20, 0x140502A3D, 0x140503430 | `keeper_reaction.cpp` |
+| whether the laws let him use his hands | 0x1404AEB60 with 0x1404C0930, 0x1404C0A40, 0x1404C8D70 | `hands_law.cpp` |
 
 - **Confirmed, rules alone** (`save_check.py trial`, `save_judge_check.py`): 9,000 made-up tries, 0 different; 12,000 made-up looks along a flight (each about 60 to 200 tries), 1 different. He could catch in 1,900 of the looks, parry in 1,000, punch in 220, and somebody else was there first in 5,200.
 - **Confirmed, the choice alone** (`save_decision_check.py`): 18,000 made-up situations with made-up answers to the questions that he asks, 0 different. Every one of the 14 outcomes comes up, the rarest (picks the ball up) 22 times.
@@ -342,6 +346,15 @@ The movements themselves are those of C3; new are the try without doing it, and 
   The last three are rare although some of the made-up scenes aim at them, so rules that only matter close to a yes are covered less there.
 - **Confirmed, the requests** (`save_request_check.py`): 24,000 made-up frames, 0 different. A catch is looked at again while he waits for it, a parry only if it is more than a fifteenth of a second away, a punch only counted down.
   Not read: what the behaviours do when a user steers him, beside the common rule that a user may ask for them.
+- **Confirmed, the frame decision** (`keeper_mind_check.py`): 39,000 made-up frames, 0 different, with made-up answers for the choice of a save, the plan of the saving run, coming out and a penalty. He gets ready for a shot in 1 of 50 of them: that needs a shooter
+  before the goal whose foot meets the ball between a sixth and about half a second later, and the goalkeeper on the line between ball and goal.
+- **Confirmed, when he thinks** (`keeper_work_check.py`): 20,000 made-up frames, 0 different. After a shot he thinks in every frame, in quiet play in every tenth. While his reaction time runs he only waits; what he does at once anyway (blocks, sees the ball off) he may begin.
+  Not ported: he keeps his last order in frames in which he does not think (0x14092A010). That comes with the joining.
+- **Confirmed, his reaction time** (`keeper_reaction_check.py`): 24,000 made-up frames, 0 different. A shot costs a goalkeeper 12 to 28 sixtieths of a second by one of his abilities (number 22 of the list; which it is is not established), two more when it dips before him. A pass or a
+  deflection more than 8 m away costs half of that; a pass more than 20 m away nothing as a rule. An opponent's dribbling costs him time only within 5 to 7 m, and most when the ball changes its direction. Low levels of the computer add up to a fifth of a second.
+- **Confirmed, his hands** (`hands_law_check.py`): 10,000 made-up situations, 0 different. Seen from the last eight touches: deflections off feet and legs do not count, one off another part of a team-mate gives him his hands back.
+- **A kind of touch had the wrong name:** 5 is a shot, not a deflection. It is the number of the shot's kick record too. No rule changed.
+- **Kept from the original although it looks unintended:** a trick with the ball sets the time anew once for every team-mate who presses, which matters only while he waits already.
 - **What the port called a penalty is not one.** The order's mark for the number 72 belongs to the class `KeeperBlockLate`: a ball from so near that he throws himself at it (name from the original's class, meaning probable). It is now `late_block` everywhere;
   a real penalty is known by the restart that came before (6). No rule changed.
 - **Where a save begins is not always where he is.** A catch that he plans for later is tried from the place he will have reached by then. The original takes some things from there (the way to the ball, the distance to the post) and others from where he is now (what he sees, where his head is,
@@ -352,8 +365,7 @@ The movements themselves are those of C3; new are the try without doing it, and 
   lands before it, and only landings after the ball has been one metre high count (`BallPath::drops`), not all landings.
 - **Kept from the original although it looks unintended:** the mark that a movement is awkward is never taken back within one look, so an awkward catch lets a later parry count as awkward, too.
 - **Left out, because the shipped game cannot get there:** the rule for four movements that only a debugging component turns on, and a rule behind a flag that nothing sets.
-- **Not there yet:** blocking early and late, clearing, the makeshift kick and picking the ball up. `KeeperWays` answers "no" to them and says so (`asked_missing()`). Which laws forbid him his hands is an input so far (0x1404AEB60).
-  Then the decision around it (0x142104C90) and the behaviours that carry it out.
+- **Not there yet:** blocking early and late, clearing, the makeshift kick and picking the ball up. `KeeperWays` answers "no" to them and says so (`asked_missing()`). Then the saving run (0x14210AAD0), coming out (0x142115100), where he stands (`KeeperBasePosition`), and the behaviours that carry these out.
 - **Not there yet:** the times of arrival of all players come with slice D; until then the running match uses the simple ones. The second save out of a save (`shortcut:` in `save_trial.cpp`).
 
 ## What players do most, and the order of the rest of C2

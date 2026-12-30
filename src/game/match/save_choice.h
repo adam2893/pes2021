@@ -20,6 +20,7 @@ struct SaveConstants {
   float quick_ball = 0;                        // km/h; from here on a low ball near the body is one he can hardly hold (probable)
   float near_angle = 45.0f, near_metres = 3.0f;  // an opponent counts as near the ball within these
   float slow_shot = 0;                         // km/h; he deals with these safely
+  float quickest_reaction = 4, slowest_reaction = 20;   // sixtieths of a second, before he can answer to a shot; eight more for everybody
   float reacts_after = 0;                      // seconds after the last touch, and up to a tenth more for a sure keeper
   // How far he may turn in the movement, degrees, by the kind of save; parries of balls near him have their own.
   float turn_reacts = 0, turn_catches = 0, turn_dives = 0, turn_runs_out = 0, turn_parries = 0, turn_parries_near = 0, turn_falls = 0;

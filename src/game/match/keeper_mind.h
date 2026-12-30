@@ -1,0 +1,68 @@
+// What a goalkeeper decides in a frame: whether the ball is worth a save, a run for a save, coming out or only getting ready. Which save it is comes from save_decision.h.
+// Source: PES2021.exe 1.01.00, 0x142104C90, with 0x140509E10 and 0x140590AE0 (a shot that dips before him) and 0x140509D30 (what he does at once).
+// fidelity: exact against the original function run in the emulation oracle, with made-up situations and made-up answers (keeper_mind_check.py).
+#pragma once
+
+#include <cstdint>
+
+#include "match/save_decision.h"
+
+namespace pes::match {
+
+// The plan of a run towards the point where a shot will come over his line. 0x14210AAD0 makes it.
+struct SavingRun {
+  bool begun = false;                        // he waits for the moment to go
+  float waits = 0;                           // until then, in forty-eighths of a second
+};
+
+// What he keeps of his decisions from frame to frame.
+struct KeeperMemory {
+  SavingRun run;
+  int32_t one_height = 0;                    // SaveJudgeView::one_height
+  bool only_low = false, only_high = false;  // the same, of this frame
+  bool holds_line = false;                   // SaveJudgeView::holds_line, of this frame
+  bool comes_out = false;                    // he has left his goal for the ball,
+  Vec3 comes_out_to;                         // to here
+};
+
+struct KeeperMindView {
+  const SaveDecisionView& asks;              // the board, he, his reaction, the user, what the laws let him do
+  struct {
+    int32_t kind = 0, side = 2, frame = 0, restart = 0;   // of the match, the original's numbers. Kinds 1 to 3 are passes, 4 a clearance, 5 a shot
+    int32_t meant_for = kNoPlayer;           // whom a pass is to reach
+    uint32_t marks = 0;                      // of a shot; meanings not established
+    Vec3 place;
+    bool his = false;                        // he made it
+  } touch;                                   // the last one
+  int32_t shot = 0;                          // what the last shot is for his reaction: 4 a low one, 5 and 6 high ones (probable)
+  int32_t restarts = 0;                      // kind of the restart that the match is at: 5, 6 a penalty
+  int32_t taker = kNoPlayer;
+  bool no_steps = false;                     // as StepSituation
+  bool comes_at_once = false;                // byte 242 of his side's data: he goes for the ball without a thought. Meaning not established
+  bool busy = false;                         // byte 325 of his action: he may not decide anew. Meaning not established
+  bool keeps_goal = true;                    // goalkeeper is one of the positions that he can play
+  int32_t ability_22 = 40;                   // 40 to 99; which it is is not established
+  float trunk_facing = 0;
+  float attack_side = 1;                     // 1 or -1, as KeeperSight's
+};
+
+// What he asks while he decides.
+class KeeperPlans {
+ public:
+  virtual ~KeeperPlans() = default;
+  virtual void choose(KeeperDecision& d) = 0;                         // decide_save
+  virtual bool others_first() = 0;                                    // save_judge.h
+  virtual void plan_run(SavingRun& run) = 0;                          // 0x14210AAD0
+  virtual void comes_out(KeeperDecision& d, KeeperMemory& m) = 0;     // 0x142115100
+  virtual void at_penalty(KeeperDecision& d) = 0;                     // 0x142114940
+};
+
+// A shot that bounces before it reaches him. 0x140509E10, 0x140590AE0
+bool shot_dips(const KeeperMindView& v);
+// Done in the frame of the decision, whether he may react or not. 0x140509D30
+bool does_at_once(const KeeperMindView& v, KeeperTask task);
+
+// He has to be without the ball. `d` is empty before; `d.task` afterwards is what he does, none: what his side's tactics say.
+void decide_keeper(const KeeperMindView& v, KeeperPlans& plans, KeeperMemory& m, KeeperDecision& d);
+
+}  // namespace pes::match

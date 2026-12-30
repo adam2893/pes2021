@@ -1,5 +1,5 @@
 // Groups of the kinds of actions, which rules of all sorts ask for.
-// Source: PES2021.exe 1.01.00, the table 0x1426484F0 with its readers 0x140A6E150, 0x140A6E340, 0x140A6E320, 0x140A6E450 and 0x140A6E050.
+// Source: PES2021.exe 1.01.00, the table 0x1426484F0 with its readers 0x140A6E150, 0x140A6E340, 0x140A6E320, 0x140A6E450 and 0x140A6E050; 0x140A6E220.
 #pragma once
 
 #include <cstdint>
@@ -16,5 +16,9 @@ constexpr bool sends_ball(int32_t action) {
 }
 // All that have to do with the ball.
 constexpr bool at_the_ball(int32_t action) { return (action >= 4 && action <= 14) || action == 35 || action == 69 || sends_ball(action); }
+// Movements of a save without a touch that he may still leave.
+constexpr bool leaves_untouched(int32_t clip) {
+  return (clip >= 1887 && clip <= 1891) || clip == 1897 || clip == 1898 || clip == 1901 || (clip >= 1905 && clip <= 1933) || clip == 4212 || clip == 4357 || clip == 4358;
+}
 
 }  // namespace pes::match

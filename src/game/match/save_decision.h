@@ -13,8 +13,8 @@ namespace pes::match {
 
 // What a goalkeeper has decided to do; the original's numbers and names of its behaviours.
 enum class KeeperTask : int32_t {
-  none = 0, clears = 21, presses = 62, keeps_place = 63, catches = 67, punches = 68, deflects = 70, blocks = 71, blocks_late = 72, tackles = 73, scoops_out = 74, snaps_under = 75,
-  makeshift = 76, saving_move = 77, sees_off = 80, ready = 85, picks_up = 87
+  none = 0, gets_pass = 5, waits = 17, clears = 21, presses_outside = 52, presses = 62, keeps_place = 63, punts = 64, catches = 67, punches = 68, deflects = 70, blocks = 71, blocks_late = 72, tackles = 73,
+  scoops_out = 74, snaps_under = 75, makeshift = 76, saving_move = 77, after_catch = 78, drops_ball = 79, sees_off = 80, saves_penalty = 83, ready = 85, picks_up = 87
 };
 
 struct LateBlock {

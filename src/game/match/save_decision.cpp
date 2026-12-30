@@ -11,10 +11,6 @@ constexpr int32_t kAirPass = 8, kSlides = 11, kDribbles = 4, kTraps = 7, kBlocks
 
 constexpr bool plays_ball(int32_t action) { return action >= kDribbles && action <= kTraps; }
 
-// Movements of a save without a touch that he may still leave. 0x140A6E220
-constexpr bool leaves_untouched(int32_t clip) {
-  return (clip >= 1887 && clip <= 1891) || clip == 1897 || clip == 1898 || clip == 1901 || (clip >= 1905 && clip <= 1933) || clip == 4212 || clip == 4357 || clip == 4358;
-}
 class Decision {
  public:
   Decision(const SaveDecisionView& view, SaveWays& ways, KeeperDecision& decision)

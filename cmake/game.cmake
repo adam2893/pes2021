@@ -30,6 +30,7 @@ add_library(pes_game STATIC
   src/game/match/contact_reach.cpp
   src/game/match/foot_contact.cpp
   src/game/match/goal_net.cpp
+  src/game/match/hands_law.cpp
   src/game/match/ground_pass.cpp
   src/game/match/kick_ability.cpp
   src/game/match/kick_buttons.cpp
@@ -108,6 +109,9 @@ add_library(pes_game STATIC
   src/game/match/save_hands.cpp
   src/game/match/save_kick.cpp
   src/game/match/save_kick_table.cpp
+  src/game/match/keeper_mind.cpp
+  src/game/match/keeper_reaction.cpp
+  src/game/match/keeper_work.cpp
   src/game/match/keeper_move.cpp
   src/game/match/keeper_move_next.cpp
   src/game/match/keeper_move_start.cpp

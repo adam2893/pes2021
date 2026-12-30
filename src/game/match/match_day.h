@@ -54,8 +54,11 @@ struct SimTeam {
 // Team_Squad_RemovePlayer asks for. The mode selects the candidate score weight (0x14297E3E0), the stamina scaling (mode 3 only) and the
 // variant weights and tie rule (0x14297E438, Lineup_VariantBetter).
 inline constexpr int kLineupRepair = 1;
-inline constexpr int kLineupRebuild = 3;
+inline constexpr int kLineupByAbility = 2;
+inline constexpr int kLineupRebuild = 3;  // the game plan calls it "No Preference"
+inline constexpr int kLineupByForm = 4;
 
+// Modes 2, 3 and 4 are also what the manager may set for his club ("Auto-Select Lineup" of the game plan).
 // Team_AutoSelectLineup, mode 3: roster index per starting slot (-1 = empty).
 std::array<int, 11> auto_lineup(const SimTeam& team, const pes::team::RatingTables& t);
 // All 40 slots of a mode 3 rebuild (roster index per slot, -1 = empty): the XI, then the bench Lineup_AssignB builds (see the .cpp).

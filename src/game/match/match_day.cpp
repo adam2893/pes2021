@@ -15,12 +15,14 @@ using pes::team::RatingTables;
 
 namespace {
 // Lineup_ScoreCandidates' criteria list by context mode (0x141503854): modes 1 and 3 use 0x14297E460 then 6, 4; mode 2 uses 0x14297E480
-// then 4. The other modes' lists (4-6) are not ported.
+// then 4; mode 4 uses 0x14297E490 then 0, 6. The lists of modes 5 and 6 are not ported.
 constexpr int kCrits13[6] = {1, 7, 5, 0, 6, 4};
 constexpr int kCrits2[5] = {1, 3, 0, 2, 4};
+constexpr int kCrits4[6] = {1, 5, 7, 4, 0, 6};
 struct CritList { const int* c; int n; };
 CritList crits_of(int mode) {
-  if (mode == 2) return {kCrits2, 5};
+  if (mode == kLineupByAbility) return {kCrits2, 5};
+  if (mode == kLineupByForm) return {kCrits4, 6};
   if (mode == kLineupRepair || mode == kLineupRebuild) return {kCrits13, 6};
   throw std::invalid_argument("Team_AutoSelectLineup: context mode " + std::to_string(mode) + " not ported");
 }
@@ -104,8 +106,15 @@ struct Cand {
 };
 
 // Lineup_CandidateLess (0x1414FFE80): available first, score descending, then the entry's criteria list with its tolerances. The
-// list is kCrits as Lineup_BuildCandidates writes it; 0x141505410 replaces it before the bench (kBenchCrits, mode 3).
-constexpr int kBenchCrits[6] = {7, 6, 5, 1, 0, 4};  // 0x14297E470 (7, 6, 5, 1), then 0 and 4 (0x141505410, mode 3)
+// list is crits_of as Lineup_BuildCandidates writes it; 0x141505410 replaces it before the bench (bench_crits_of).
+constexpr int kBenchCrits[6] = {7, 6, 5, 1, 0, 4};   // 0x14297E470 (7, 6, 5, 1), then 0 and 4 (0x141505410, modes 1 and 3)
+constexpr int kBenchCrits2[5] = {3, 2, 4, 1, 0};     // 0x1425C5640, then 0
+constexpr int kBenchCrits4[6] = {5, 7, 4, 6, 1, 0};  // 0x14297E4D0, then 1 and 0
+CritList bench_crits_of(int mode) {
+  if (mode == kLineupByAbility) return {kBenchCrits2, 5};
+  if (mode == kLineupByForm) return {kBenchCrits4, 6};
+  return {kBenchCrits, 6};
+}
 bool cand_less(const Cand& a, const Cand& b, const int* crits, int n = 6) {
   if (a.avail != b.avail) return a.avail;
   if (a.score != b.score) return a.score > b.score;
@@ -156,7 +165,7 @@ std::vector<Cand> candidates(const SimTeam& team, int pos, const RatingTables& t
 using Totals = detail::VariantTotals;
 
 // Lineup_VariantBetter (0x1415041A0): a higher flag count loses, then the mode's weighted sum, then reg; modes 2 and 3 break a remaining
-// tie on S (0x1415042B4 / 0x1415042BE), mode 1 keeps the earlier variant (returns false).
+// tie on S (0x1415042B4 / 0x1415042BE), mode 4 on the players' form, mode 1 keeps the earlier variant (returns false).
 bool better_variant(const Totals& a, const Totals& b, int mode) {
   const int* w = kVariantWeights[mode];
   const int A = a.F * w[4] + a.reg * w[0] + a.flag * w[1] + a.cond * w[3] + a.S * w[2];
@@ -164,7 +173,8 @@ bool better_variant(const Totals& a, const Totals& b, int mode) {
   if (a.flag > b.flag) return false;
   if (A != B) return A < B;
   if (a.reg != b.reg) return a.reg < b.reg;
-  return (mode == 2 || mode == kLineupRebuild) && a.S < b.S;
+  if (mode == kLineupByForm) return a.cond < b.cond;
+  return (mode == kLineupByAbility || mode == kLineupRebuild) && a.S < b.S;
 }
 
 float f32(double x) { return float(x); }
@@ -327,6 +337,7 @@ std::array<int, 40> assign_bench(const SimTeam& team, const RatingTables& t, int
   }
   std::map<int, std::vector<Cand>> C;
   for (uint8_t p : team.pos) if (!C.count(p)) C[p] = candidates(team, p, t, mode);
+  const CritList bench_list = bench_crits_of(mode);
   auto first_unused = [&](int p) -> int {  // index into C[p], -1 when none
     const auto it = C.find(p);
     if (it == C.end()) return -1;
@@ -379,7 +390,7 @@ std::array<int, 40> assign_bench(const SimTeam& team, const RatingTables& t, int
         if (alt < 13 && C.count(alt) && !C[alt].empty() && picks[size_t(p)] <= picks[size_t(alt)]) {
           const int ai = first_unused(alt);
           const int acand = ai < 0 ? -1 : C[alt][size_t(ai)].i;
-          if (acand != cand && ai >= 0 && ci >= 0 && cand_less(C[alt][size_t(ai)], C[p][size_t(ci)], kBenchCrits)) { p = alt; cand = acand; }
+          if (acand != cand && ai >= 0 && ci >= 0 && cand_less(C[alt][size_t(ai)], C[p][size_t(ci)], bench_list.c, bench_list.n)) { p = alt; cand = acand; }
         }
       }
       int g = group(p);

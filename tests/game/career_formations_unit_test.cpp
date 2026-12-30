@@ -108,6 +108,9 @@ int main() {
     const auto o1 = match::detail::candidate_order(s, 11, rt, match::kLineupRepair);
     CHECK(o3.size() == 12 && o3[0] == 10 && o3[1] == 11);
     CHECK(o1.size() == 12 && o1[0] == 11 && o1[1] == 10);
+    // Mode 4 ("By Form"): criteria 4 and 5, the form, weigh 5 each. A 10 + 5 + 5 + 2 + 64 + 64 = 150, B 5 + 10 + 10 + 2 + 67 + 67 = 161: B first.
+    const auto o4 = match::detail::candidate_order(s, 11, rt, match::kLineupByForm);
+    CHECK(o4.size() == 12 && o4[0] == 11 && o4[1] == 10);
   }
   {  // Lineup_VariantBetter (0x1415041A0, weights 0x14297E438): the mode's weighted sum, the flag rule and the ties
     using T = match::detail::VariantTotals;
@@ -121,6 +124,8 @@ int main() {
     const T more_flags{100, 11, 0, 12, 10, 1089}, fewer_flags_better_s{150, 11, 0, 10, 10, 1089};
     CHECK(!match::detail::variant_better(more_flags, fewer_flags_better_s, match::kLineupRepair));  // a.flag > b.flag: never replaced
     CHECK(!match::detail::variant_better(more_flags, fewer_flags_better_s, match::kLineupRebuild));
+    const T form{100, 11, 0, 11, 11, 1089}, strength{110, 11, 0, 11, 10, 1089};  // mode 4 weighs form 10 and strength 1: equal sums, form decides
+    CHECK(match::detail::variant_better(strength, form, match::kLineupByForm) && !match::detail::variant_better(form, strength, match::kLineupByForm));
   }
   {  // stamina scaling (0x141503A71, mode 3 only): A: flag 2, stamina 10 (criteria 6 and 7 scaled 40 -> 27); B: flag 1. Equal variants.
     const auto s = pair_team(2, 1, 1, 1, 10);

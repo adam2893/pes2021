@@ -1,0 +1,76 @@
+# UI-4: running the club
+
+Roadmap: `docs/ui-study-2026-12-28.md` section 7. Conditions: the owner's approval of 28 December 2026. Begun 30 December 2026, session 149.
+
+## 1. Accepted when
+
+1. Every command of the career program is reachable by a screen of the original. The exception is `tactics` (UI-5).
+2. The same transfer window by buttons and by typed commands gives the same career (fingerprints), as `menu_career` does for a month.
+3. The limits of the menus (steps and ends of the bars, which entry is shown when, which clubs a list holds) are read from the program, not invented (UI-T1).
+4. Every screen with a capture is within one pixel of it, or its differences are named.
+5. Reference careers unchanged; full pass.
+6. The user plays a transfer window through the screens.
+7. Screens are counted strictly: fully working, partly, placeholder, unsupported.
+
+## 2. How the count was made
+
+On 30 December the original was walked through in the lab copy, career Anderlecht, 16 August 2020, one offer open: every page behind "Team Management", "Manager's Office" and "My Team Info", with its dialogs. Pictures: `private-reference/ui4/sheets` (`w.sh`). Layouts: `private-reference/ui4/tree`. Each value seen was looked up in the career.
+"Has": the career holds or computes it. "Read": the state is there, the rule that turns it into what is shown is not read. "Missing": no state or no command.
+
+## 3. The count
+
+| # | Screen (layout) | Kind | Has | Read | Missing |
+|---|---|---|---|---|---|
+| 0 | Calendar between two stops | **built 30 December** | | | UI-P23 |
+| 1 | Negotiations, six tiles (`negotiationMenu`) | new | date, both budgets, the lists | when a tile is closed | marks of something new |
+| 2 | My Team, Other Teams, Youth Team (`negotiation`, 6 or 5 pages) | **new, the largest** | players, offers and terms, market value, contract, clubs in contact, transfer policy, season figures, abilities, positions, skills, role, personality | status line, the sports director's comment | marks of something new; development sheet (UI-P17) |
+| 3 | The player's menu on it (dialog) | known kind | renew, sign, accept, renegotiate, end, transfer policy | which entry when | **release a player** (S2-B-3), listed players, "Team Role Effect" (UI-P18) |
+| 4 | Offer conditions (`negotiationChange`): transfer, loan, renewal, new offer | new | every term and its command; questions before it (`user_precheck`) | **steps and ends of the bars** (UI-T1), comment, "players available to negotiate" | |
+| 5 | Choice of an exchange player | player list | players | who is offered | |
+| 6 | Scouting instructions (`scoutSettingList`) | new | orders and players found | | marks of something new |
+| 7 | A scout's order with the map (`scoutSetting`) | new | all six settings | which positions and areas | |
+| 8 | Players to Watch, Listed Players, search results | player list | players, menu of offers | | listed players |
+| 9 | Advanced Search: 16 conditions, ten pages of choice | new | players and their values, the scouts' search | the 16 conditions, "Special Search", presets | |
+| 10 | Report of the hours of the deadline day (`staffReport`) | new | hours (PH-8) | its texts | |
+| 11 | Training, Youth Team Training | player list | style of each player | | |
+| 12 | Choice of a training (`trainingSelect`), focused training | new | styles, points of an area, abilities, progress | arrows and bars | |
+| 13 | Skill Training (`trainingSkillSettingsTeam`) and its members | new | skills, players able to learn | days, requirements as text, which skills are left out (S2-B-3) | |
+| 14 | Club Account Balance and its details (`payment`) | new, 1 kind for 9 pages | prizes, gate, transfers, salaries | broadcasting, sponsors, fan club, merchandise of the season | |
+| 15 | Budget Settings | setting list | the seven choices are in the career's state | | the command |
+| 16 | Budget Report (`budgetReport`) | new | | its lines and when it is open | |
+| 17 | Management Career, four tiles | as 1 | | | |
+| 18 | Past Glories | list | titles of the last season | | titles of all seasons |
+| 19 | Results and Squad List by season | list | this season | | seasons before |
+| 20 | Favorite Players (eleven) | player list | players | what "registered" does | the list |
+| 21 | Manager Offers, acceptance, transfer request with choice of a club (`offerList`, `teamSelectSingle`) | 2 new | offers, request, both commands, squads, strengths | which clubs the list holds (UI-T1) | |
+| 22 | Player Status, three pages | list | national call-ups, injuries and bans | order | who has left |
+| 23 | Team Role List (`teamRoleList`) | new | roles, their players and levels | who is in line for a role, texts | |
+| 24 | Edit Player Number | new | numbers | which numbers are free | the command (S2-B-3) |
+| 25 | Club Performance, menu | list | competitions entered, a player's figures | | statistics by month (need the match's statistics: UI-6 and the match engine) |
+
+**Together:** 25 screens of the first level, about 40 with their sub-pages, 15 kinds that do not exist yet. Of what they show, the career has the larger part. **Missing in the career are seven things:** releasing a player, changing a shirt number, the budget settings as a command, listed players, favourite players, titles and squads of past seasons, and what the manager has already seen. The last four need a place in the save: one change of the format (version 42), together with "explained once" (UI-P20).
+
+The greatest part of the reading is in rows 2, 4 and 9: the director's comments, the bars, the search.
+
+Seen on the way: the first mail counts as read when the page opens, and marks stay until it is left, as built (a guess of UI-P14, now confirmed). A dialog with only "OK" is left by confirm, not by return.
+
+## 4. Order and hours
+
+Hours of the session's work, from the pace of UI-3 (known page 10 to 20 minutes, new kind 30 to 50, a missing value more).
+
+| Step | Rows | Hours |
+|---|---|---|
+| 1 Negotiations: tiles, lists, menu, offer conditions, exchange | 1 to 5 | 3 to 4 |
+| 2 Scouting, watched and listed players | 6 to 8 | 1 |
+| 3 Search | 9 | 1.5 to 2 |
+| 4 Training | 11 to 13 | 1 to 1.5 |
+| 5 Money | 14 to 16 | 1 to 1.5 |
+| 6 The manager: offers, history, favourites | 17 to 21 | 1 to 1.5 |
+| 7 The club: status, roles, numbers, performance | 22 to 25 | 1 to 1.5 |
+| 8 The missing commands and save version 42, deadline day | 3, 10, 15, 18 to 20, 24 | 1.5 to 2 |
+| 9 Closing: transfer window as a test, play test, documents, full pass | | 1 to 1.5 |
+| **Together** | | **12 to 16.5** |
+
+The estimate of 29 December (13 to 18 hours, with the calendar) stands. Uncertain: how the director chooses his comment, and "Special Search".
+
+**Not part of UI-4:** the game plan (UI-5), statistics by month, rankings, titles, transfer news, other teams, system settings (UI-6), diary and news (S1D-8), 3D players, sound, movements of the pages (UI-6).

@@ -20,7 +20,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | # | Task | Expected |
 |---|---|---|
 | 1 | Load place 1; open some pages for the first time (Player Status, Skill Training, Club Performance) | a letter of the staff explains each page, once in the career |
-| 2 | "Next" to 1 August. "Team Management", "Negotiations", "Search": look for a player, send him an offer; ask for another one on loan | the offer page with its bars; afterwards the staff's letter |
+| 2 | "Next" to 1 August. "Team Management", "Negotiations", "Advanced Search": look for a player, send him an offer; ask for another one on loan | the offer page with its bars; afterwards the staff's letter |
 | 3 | "Next" for a few stops; look at "Other Teams" and the mailbox | answers come after some days; accept, ask for other terms, or end the talks |
 | 4 | "My Team": renew a contract; open "Transfer Policy" of another player; release one you do not need | a question before the release, with what it costs |
 | 5 | "Scouting": give a scout an order | the six settings with the map; players found after some days |

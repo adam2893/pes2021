@@ -11,7 +11,9 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
-## UI-4, first part: the calendar between two stops (open)
+## UI-4, first part: the calendar between two stops (done by the user 30 December 2026: fine)
+
+- **Verdict (user, build 6438165a):** "okay, done, i think its fine?" No differences named; whether the optional comparison beside the original (task 5) was done was not said.
 
 - **Milestone:** UI-4, first item (UI-P23, found by the user in the play test of UI-3). About 5 to 10 minutes.
 - **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-4-calendar-fixed/play.sh`. Its own folder `saves` holds a copy of a new career with Anderlecht (1 July 2020) in place 1.

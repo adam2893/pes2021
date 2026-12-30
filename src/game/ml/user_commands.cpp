@@ -205,6 +205,7 @@ void after_user_move(World& w, const MlTables& t, const Move& m, uint16_t contra
     if (rng) {
       std::string issue;
       training_init(w, m.player, t.development.season_dev, t.development.training, *rng, &issue);
+      if (auto* entry = const_cast<World::TrainingEntry*>(find_training_entry(w, m.player)); entry && state_before == 3) entry->from_youth = true;
       if (!issue.empty()) issues.push_back(issue);
     } else {
       issues.push_back("user join: no generator passed; MLUser_Player_InitTraining (the training entry, Below draws) not run");

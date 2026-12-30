@@ -137,6 +137,25 @@ int main() {
     for (const auto& m : view::movements(w, t)) expect(m.kind == view::Movement::Kind::lent || m.kind == view::Movement::Kind::joined || in_squad(m.player), at + "movement");
     std::printf("%s%zu own competitions, %zu pages of results, %zu called up, %zu absent, %zu movements\n", at.c_str(), own.size(), results.size(), view::called_up(w).size(),
                 view::absent_players(w).size(), view::movements(w, t).size());
+    // "Team Role List": everyone with a role stands under it once, the best first; who is in line for one has another role of a lower kind.
+    size_t with_role = 0, in_line = 0;
+    for (const int role : view::kRoleOrder) {
+      const auto r = view::team_role(w, t, role);
+      const std::string which = at + "team role " + std::to_string(role);
+      expect(r.stars >= 1 && r.stars <= 5, which + ": stars");
+      const bool any = role == 1 || role == 2 || role == 13 || role == 18 || role == 19;   // the game's table asks nothing of these
+      expect(std::ranges::any_of(r.personality, [](const auto& scale) { return scale[0] || scale[1]; }) != any, which + ": personality");
+      const auto rating = [&](uint32_t p) { return view::player_view(w, t.development, p).rating; };
+      for (size_t i = 0; i < r.holders.size(); ++i) {
+        const auto& h = r.holders[i];
+        expect(in_squad(h.player) && w.dev[h.player].phase == role && h.level >= 0 && h.level <= 3, which + ": holder");
+        expect(!i || rating(r.holders[i - 1].player) >= rating(h.player), which + ": order of the holders");
+      }
+      for (const uint32_t p : r.candidates) expect(in_squad(p) && w.dev[p].phase != role && role != 2, which + ": candidate");
+      with_role += r.holders.size(), in_line += r.candidates.size();
+    }
+    expect(with_role == size_t(std::ranges::count_if(roster, [&](uint32_t p) { return w.dev[p].phase > 0 && w.dev[p].phase < 23; })), at + "players with a role");
+    std::printf("%s%zu of %zu players with a team role, %zu in line for one\n", at.c_str(), with_role, roster.size(), in_line);
     // The page of negotiations: what the squad did this season is no more than what the club's matches hold, and one player's grade is a mark of a match.
     int scored = 0, by_club = 0;
     for (const uint32_t p : w.team_of(w.manager_club)->roster) {

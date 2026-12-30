@@ -159,15 +159,24 @@ uint32_t playing_style_text(const pes::team::TrainingTables& t, int style) {
   return style_key_text(key < 0 ? 0 : size_t(key));
 }
 
+namespace {
+// A row: how strong the fan-favourite bonus, the players' condition, training and team spirit are (0 none, 2 (S), 3 (M), 4 (L)), then up to three traits
+// and five special effects by number.
+struct Row { std::array<uint8_t, 4> strengths; std::vector<uint8_t> traits, special; };
+const std::array<Row, 23> kRows{{   // 0x142984F60
+    {}, {{}, {}, {0, 2}}, {{}, {}, {1, 2}}, {{0, 0, 0, 2}, {}, {}}, {{3, 0, 0, 3}, {8, 6}, {}}, {{2, 0, 0, 0}, {}, {}}, {{0, 2, 0, 0}, {}, {}}, {{0, 3, 3, 0}, {1}, {}},
+    {{0, 0, 2, 0}, {}, {}}, {{3, 0, 3, 0}, {3}, {}}, {{0, 3, 0, 3}, {1}, {}}, {{0, 0, 3, 3}, {8, 6}, {}}, {{3, 3, 0, 0}, {3}, {}}, {{3, 3, 3, 3}, {8, 7}, {}},
+    {{4, 2, 3, 2}, {2}, {9, 12}}, {{3, 4, 2, 2}, {2}, {10}}, {{2, 2, 4, 3}, {5}, {8}}, {{2, 3, 2, 4}, {9}, {11}}, {{4, 4, 4, 4}, {8, 7, 1}, {3}},
+    {{4, 4, 4, 4}, {8, 7, 4}, {3}}, {{}, {}, {1, 2, 5, 13}}, {{}, {}, {1, 2, 14, 6, 15}}, {{0, 3, 3, 0}, {}, {7}}}};
+}  // namespace
+
+std::array<int, 4> role_strengths(int phase) {   // 0x14153AA30, 0x140B786A0
+  std::array<int, 4> out{};
+  if (phase > 0 && phase < int(kRows.size())) for (size_t i = 0; i < 4; ++i) out[i] = std::max(kRows[size_t(phase)].strengths[i] - 1, 0);
+  return out;
+}
+
 RoleEffects role_effects(int phase) {
-  // A row: how strong the fan-favourite bonus, the players' condition, training and team spirit are (0 none, 2 (S), 3 (M), 4 (L)), then up to three traits
-  // and five special effects by number.
-  struct Row { std::array<uint8_t, 4> strengths; std::vector<uint8_t> traits, special; };
-  static const std::array<Row, 23> kRows{{   // 0x142984F60
-      {}, {{}, {}, {0, 2}}, {{}, {}, {1, 2}}, {{0, 0, 0, 2}, {}, {}}, {{3, 0, 0, 3}, {8, 6}, {}}, {{2, 0, 0, 0}, {}, {}}, {{0, 2, 0, 0}, {}, {}}, {{0, 3, 3, 0}, {1}, {}},
-      {{0, 0, 2, 0}, {}, {}}, {{3, 0, 3, 0}, {3}, {}}, {{0, 3, 0, 3}, {1}, {}}, {{0, 0, 3, 3}, {8, 6}, {}}, {{3, 3, 0, 0}, {3}, {}}, {{3, 3, 3, 3}, {8, 7}, {}},
-      {{4, 2, 3, 2}, {2}, {9, 12}}, {{3, 4, 2, 2}, {2}, {10}}, {{2, 2, 4, 3}, {5}, {8}}, {{2, 3, 2, 4}, {9}, {11}}, {{4, 4, 4, 4}, {8, 7, 1}, {3}},
-      {{4, 4, 4, 4}, {8, 7, 4}, {3}}, {{}, {}, {1, 2, 5, 13}}, {{}, {}, {1, 2, 14, 6, 15}}, {{0, 3, 3, 0}, {}, {7}}}};
   static constexpr std::array<uint32_t, 4> kBasic{18154273, 18154272, 18154275, 18154274}, kStrength{0, 18154280, 18154279, 18154278};   // 0x142985BD0, 0x142985BC0
   static constexpr std::array<uint32_t, 10> kTraits{18154250, 18154261, 18154262, 18154242, 18154243, 18154244, 18154263, 18154264, 18154255, 18154255};   // 0x142984E50
   static constexpr std::array<uint32_t, 16> kSpecial{18154256, 18154241, 18154265, 18154266, 18154268, 18154330, 18154238, 18154289,

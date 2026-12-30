@@ -44,7 +44,7 @@ On 30 December the original was walked through in the lab copy, career Anderlech
 | 20 | Favorite Players (eleven) | **built 31 December** | players | what "registered" does | the list |
 | 21 | Manager Offers, acceptance, transfer request with choice of a club (`offerList`, `offerAccept`, `teamSelectSingle`) | **built 31 December** | offers, request, both commands, squads, strengths | | |
 | 22 | Player Status, three pages | **built 31 December** (exact in three captures) | national call-ups, injuries, movements | "Help" (UI-P24) | bans: the career has no cards (UI-P24) |
-| 23 | Team Role List (`teamRoleList`) | new | roles, their players and levels | who is in line for a role, texts | |
+| 23 | Team Role List (`teamRoleList`) | **built 31 December** (exact in four captures) | roles, their players and levels, who is in line for one; save version 46 | | |
 | 24 | Edit Player Number (`editUniformNumberSet`) | **built 31 December** (exact in three captures) | the numbers of the files and the rule for who joins, both exact; the exchange; the command `shirt`; save version 45 | "Player Info" from here | the numbers in national teams (UI-P24) |
 | 25 | Club Performance, menu | **built 31 December** (menu and Player Results exact in three captures) | competitions entered, a player's figures | | statistics by month (need the match's statistics: UI-6 and the match engine) |
 

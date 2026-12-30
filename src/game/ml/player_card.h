@@ -60,6 +60,7 @@ uint32_t team_role_text(int phase);                                      // 0x14
 struct RoleEffect { uint32_t text = 0, strength = 0; };
 struct RoleEffects { std::vector<RoleEffect> basic, special; };
 RoleEffects role_effects(int phase);
+std::array<int, 4> role_strengths(int phase);   // on the club's finances, the condition, the growth, the team spirit: 0 to 3
 
 enum class SquadOrder { none, rating, value, contract, name, nationality, height, age, position };
 // 0x140CCE740 and its comparators: equal players follow each other by rating, the best first, whatever the direction, and then by their number.

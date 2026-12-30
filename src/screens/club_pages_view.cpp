@@ -31,6 +31,8 @@ constexpr MenuRow kPerformance[] = {{4915221, true}, {1704492, false}, {33357976
 constexpr uint32_t kOutline = 7078205, kPerformanceHelp = 14745700;
 constexpr size_t kMenuPlaces = 17, kOpenEntries = 2, kFirstEntry = 1;   // the two that can be chosen follow each other
 constexpr float kHalfWidth = 846;
+constexpr uint32_t kTeamRole = 1835238, kPersonality = 1835236, kWithRole = 1835226, kInLine = 1835227, kNobodyInLine = 18154288;
+constexpr size_t kRolePlaces = 8;
 const char* const kStatusLabels[] = {"list_appearanceNum", "list_unavailable", "list_registration"};
 const char* const kStatusWords[] = {"/text_nationalTeam/nationalTeam", "/text_periodUnavailable/periodUnavailable", "/text_negotiationStatus/negotiationStatus"};
 
@@ -218,6 +220,104 @@ void ClubPerformanceView::show(uint32_t now) {
     const std::string c = kMenu + "/c_menu_" + std::to_string(kFirstEntry + i);
     ui::look(scene_, c + "/plate", i == at_.focus, now);
     scene_.part(c + "/setName").text_colour = ui::look_colour(i == at_.focus);
+  }
+}
+
+TeamRolesView::TeamRolesView(ui::Library& lib, std::vector<Row> rows, uint32_t now)
+    : lib_(with(lib, "general/teamRoleList")), rows_(std::move(rows)), scene_(lib, "teamRoleList") {
+  ui::headline(scene_, "main/window/listSelect/headline_left", text(lib, kTeamRole), 558);
+  this->rows(now);
+}
+
+bool TeamRolesView::move(ui::Step step, uint32_t now) {
+  if (!at_.move(step, rows_.size(), kRolePlaces)) return false;
+  rows(now);
+  return true;
+}
+
+void TeamRolesView::rows(uint32_t now) {
+  const std::string page = "main/window/listSelect/page";
+  ui::choice_plates(scene_, page, int(kRolePlaces), 1, "choice_", at_.first);
+  for (size_t i = 0; i < kRolePlaces; ++i) {
+    const std::string c = page + "/choice_" + std::to_string(i);
+    const Row& r = rows_[at_.first + i];
+    const bool here = at_.first + i == at_.focus;
+    scene_.part(c).label = r.stars ? "menuType_role" : "menuType_help";
+    scene_.part(c + "/roleName").text = r.name;
+    scene_.part(c + "/roleName").text_colour = ui::look_colour(here);
+    if (r.stars) scene_.part(c + "/stars").label = "numStars_" + std::to_string(r.stars);
+    ui::look(scene_, c + "/plate", here, now);
+  }
+  ui::scroll_bar(scene_, page + "/scroll", rows_.size(), kRolePlaces, at_.first);
+}
+
+void TeamRolesView::turn() {
+  page_ = 1 - page_;
+  page();
+}
+
+void TeamRolesView::page() {
+  constexpr float kWidth = 1134;
+  scene_.part("main/window/info").label = "switchInfo_" + std::to_string(page_);
+  ui::headline(scene_, "main/window/info/headline_right", title_, kWidth);
+  ui::page_switch(scene_, "main/window/info/headline_right", kWidth, page_ + 1, 2);
+}
+
+void TeamRolesView::content(const Content& c) {
+  const std::string first = "main/window/info/groupInfo_0/p_info_0", second = "main/window/info/groupInfo_1/p_info_1", role = first + "/groupRole_0";
+  title_ = c.title;
+  page();
+  const bool help = !c.explained[0].empty();
+  for (const std::string& p : {first, second}) scene_.part(p).label = help ? "infoType_help" : "infoType_role";
+  scene_.part(second + "/listHeader").text = c.second_heading;
+  if (help) {
+    scene_.part(first + "/groupHelp/help").text = c.explained[0];
+    scene_.part(second + "/groupHelp/help").text = c.explained[1];
+    return;
+  }
+  scene_.part(role + "/groupSummary/description_item").text = text(lib_, kPersonality);
+  for (size_t i = 0; i < 4; ++i) {
+    const Trait& t = c.personality[i];
+    const std::string scale = role + "/groupSummary/d_personality_" + std::to_string(i), effect = role + "/groupSummary/d_effect_" + std::to_string(i);
+    scene_.part(scale).label = t.lit_left && t.lit_right ? "personality_center" : t.lit_left ? "personality_left" : t.lit_right ? "personality_right" : "personality_init";
+    scene_.part(scale + "/personality_0").text = t.left;
+    scene_.part(scale + "/personality_1").text = t.right;
+    scene_.part(effect + "/effect_value").text = c.effects[i].first;
+    scene_.part(effect + "/slider").bar = ui::Part::Bar{double(c.effects[i].second), 3};
+  }
+  const auto players = [&](const std::string& group, const std::string& name, size_t places, const std::vector<Holder>& list, const std::string& more, const char* count) {
+    const std::string at = role + "/" + group;
+    scene_.part(at).label = name + (list.empty() ? "_none" : "_exists");
+    for (size_t i = 0; i < places; ++i) {
+      const std::string p = at + "/" + name + "/d_" + name + "_" + std::to_string(i);
+      scene_.part(p).visible = i < list.size();
+      if (i >= list.size()) continue;
+      position_icon(scene_, p + "/iconPosition", list[i].position);
+      scene_.part(p + "/playerName").text = list[i].name;
+    }
+    scene_.part(at + "/" + name + "/" + count).visible = list.size() > places;
+    scene_.part(at + "/" + name + "/" + count).text = more;
+  };
+  players("groupPlayerLearning", "playerLearning", kHolders, c.holders, c.more_holders, "numPlayersLearning");
+  players("groupPlayerCandidate", "playerCandidate", kCandidates, c.candidates, c.more_candidates, "numPlayersCandidate");
+  scene_.part(role + "/groupPlayerLearning/playerLearning_item").text = text(lib_, kWithRole);
+  scene_.part(role + "/groupPlayerLearning/playerLearning_none").text = c.nobody;
+  scene_.part(role + "/groupPlayerCandidate/playerCandidate_item").text = text(lib_, kInLine);
+  scene_.part(role + "/groupPlayerCandidate/playerCandidate_value").text = text(lib_, kNobodyInLine);
+  lines(second + "/groupRole_1/groupSummary", "detailBasic", 4, c.basic);
+  lines(second + "/groupRole_1/groupSummary", "detailSpecial", 10, c.special);
+}
+
+void TeamRolesView::lines(const std::string& group, const char* part, size_t places, const std::vector<std::string>& texts) {
+  const auto value = [&](size_t i) { return group + "/d_" + part + "_" + std::to_string(i) + "/" + part + "_value"; };
+  const ui::Box room = scene_.boxes(0).at(value(0));
+  ui::TextStyle style;
+  style.wrap = true;
+  std::vector<std::string> all;
+  for (const std::string& t : texts) for (std::string& l : ui::wrapped_lines(t, room.x1 - room.x0, style, [&](int n) { return lib_.font(n); })) all.push_back(std::move(l));
+  for (size_t i = 0; i < places; ++i) {
+    scene_.part(value(i)).visible = i < all.size();
+    if (i < all.size()) scene_.part(value(i)).text = all[i];
   }
 }
 

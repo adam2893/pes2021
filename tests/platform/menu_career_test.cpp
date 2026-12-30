@@ -154,7 +154,9 @@ struct Player {
     const auto at = [&](size_t depth, const char* page) { if (app.depth() != depth) throw std::runtime_error(std::string("not opened or not left: ") + page); };
     press({Key::right, Key::right, Key::take, Key::down, Key::down, Key::take});
     at(kCareer + 1, "Player Status");
-    press({Key::down, Key::page, Key::page, Key::down, Key::up, Key::page, Key::back, Key::back, Key::take, Key::down, Key::down, Key::down, Key::down, Key::take});
+    press({Key::down, Key::page, Key::page, Key::down, Key::up, Key::page, Key::back, Key::back, Key::take, Key::down, Key::down, Key::down, Key::take});
+    at(kCareer + 1, "Team Role List");
+    press({Key::page, Key::down, Key::down, Key::down, Key::page, Key::up, Key::up, Key::up, Key::up, Key::page, Key::back, Key::back, Key::take, Key::down, Key::down, Key::down, Key::down, Key::take});
     at(kCareer + 1, "Club Performance");
     press({Key::take, Key::down});
     at(kCareer + 2, "the club's competitions");

@@ -316,6 +316,35 @@ DrawList club_page(Library& lib, const std::string& which, uint32_t frame, Scene
     if (view.picked()) hints = {{kReturnButton, "Cancel"}};
     if (view.can_confirm()) hints.insert(hints.begin(), {kConfirmButton, "Confirm"});
     hints.push_back({pes::ui::kXButton, "Player Info"});
+  } else if (which.starts_with("club_role")) {   // club_roles: the first row; club_role: Leader; _does: its second page; _bad: "Bad Boy", second page
+    std::vector<TeamRolesView::Row> rows{{"Team Role", 0}, {"Youth Prospect", 1}, {"Protégé", 1}, {"Leader", 2}, {"Star Player", 2}, {"Team Player", 2}, {"Creator", 2}, {"Rising Star", 3}, {"Bad Boy", 3}};
+    while (rows.size() < 23) rows.push_back({"", 3});
+    TeamRolesView view(lib, rows, 0);
+    TeamRolesView::Content c;
+    const auto words = [&](uint32_t n) { return std::string(lib.text(n).value_or("")); };
+    if (which == "club_roles") {
+      c.title = "Team Role", c.explained = {words(14745688), words(17039426)};
+    } else {
+      const bool bad = which == "club_role_bad";
+      for (int i = 0; i < (bad ? 8 : 3); ++i) view.move({pes::ui::Direction::down, true}, 0);
+      if (which != "club_role") view.turn();
+      c.title = bad ? "Bad Boy" : "Leader", c.second_heading = "Details";
+      c.personality = {{{"Team Player", "Lone Wolf"}, {"Passion", "Composure", true}, {"Technique", "Strength", false, true}, {"Insight", "Instinct"}}};
+      c.effects = {{{"Finances", 0}, {"Condition", 1}, {"Growth", 0}, {"Team Spirit", 0}}};
+      c.holders = {{1, "J. GOMEZ (Lv. 3)"}, {0, "A. MERET (Lv. 1)"}, {2, "N. TAGLIAFICO (Lv. 3)"}, {1, "J. MATIP (Lv. 2)"}};
+      const auto effects = pes::ml::view::role_effects(bad ? 21 : 6);
+      for (const auto& e : effects.basic) {
+        std::string line = words(e.text);
+        if (const size_t at = line.find("%s"); at != std::string::npos) line.replace(at, 2, words(e.strength));
+        c.basic.push_back(line);
+      }
+      if (c.basic.empty()) c.basic = {words(393259)};
+      for (const auto& e : effects.special) c.special.push_back(words(e.text));
+      if (c.special.empty()) c.special = {words(393259)};
+    }
+    view.content(c);
+    add(header(lib).draw(kAtRest, &report));
+    add(view.draw(frame, &report));
   } else if (which == "club_performance") {
     ClubPerformanceView view(lib, 0);
     add(header(lib).draw(kAtRest, &report));

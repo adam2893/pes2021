@@ -117,6 +117,7 @@ class CareerPage : public Page {
       case CareerEntry::youth_training: open_training_list(pages_, s_, contents_, true, now); return;
       case CareerEntry::skill_training: open_skill_training(pages_, s_, contents_, now); return;
       case CareerEntry::player_status: open_player_status(pages_, s_, contents_); return;
+      case CareerEntry::team_roles: open_team_roles(pages_, s_, now); return;
       case CareerEntry::club_performance: open_club_performance(pages_, s_, contents_, now); return;
       case CareerEntry::shirt_numbers: open_shirt_numbers(pages_, s_, contents_, now); return;
       case CareerEntry::account: open_account(pages_, s_, now); return;

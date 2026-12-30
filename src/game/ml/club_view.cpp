@@ -2,12 +2,16 @@
 
 #include <algorithm>
 
+#include "ml/career_view.h"
 #include "ml/date.h"
+#include "ml/dev_phase.h"
 #include "ml/messages.h"
+#include "ml/player_card.h"
 #include "ml/player_search.h"
 #include "ml/regulation_queries.h"
 #include "ml/user_renewal.h"
 #include "ml/user_tracker.h"
+#include "ml/user_training.h"
 
 namespace pes::ml::view {
 namespace {
@@ -106,6 +110,50 @@ std::vector<PlayerResults> player_results(const World& w, const MlTables& t) {
   sort_competitions(w, order);
   if (by_competition.size() != 1) out.push_back(std::move(all));
   for (const auto& c : order) out.push_back(*std::ranges::find_if(by_competition, [&](const PlayerResults& r) { return r.competition == c; }));
+  return out;
+}
+
+namespace {
+
+// 0x14153AA60: a role of a higher rank and category than his own, for which he has the personality and all but ten of the points.
+bool in_line_for(const World& w, const pes::team::DevTables& t, uint32_t player, int phase) {
+  constexpr size_t kRank = 0x28;
+  constexpr int kProtege = 2, kYouthProspect = 1, kClose = 10;
+  const pes::team::DevSamplePlayer& d = w.dev[player];
+  if (d.phase == phase || d.phase < 0 || size_t(d.phase) >= t.phase_rows.size() || t.phase_rows[size_t(d.phase)][kRank] <= t.phase_rows[size_t(phase)][kRank] ||
+      phase_category(t, d.phase) >= phase_category(t, phase) || phase == kProtege) return false;
+  if (const World::TrainingEntry* e = find_training_entry(w, player); phase == kYouthProspect && !(e && e->from_youth)) return false;
+  const int age = w.players[player].age;                // 0x14153A3C0
+  if ((phase == 20 && age > 21) || (phase == 21 && age > 23)) return false;
+  if (!phase_check({d.phase, d.pairs, uint8_t(d.progress)}, t, phase)[0]) return false;
+  static constexpr std::array<int, 8> kPoints{255, 0, 64, 64, 160, 160, 255, 255};   // by category
+  return int(uint8_t(d.progress)) >= kPoints[size_t(phase_category(t, phase))] - kClose;
+}
+
+}  // namespace
+
+TeamRole team_role(const World& w, const MlTables& t, int phase) {
+  TeamRole out;
+  const Team* club = w.user_team();
+  const pes::team::DevTables& dev = t.development.dev;
+  if (phase <= 0 || size_t(phase) >= dev.phase_rows.size() || !club) return out;
+  static constexpr std::array<int, 8> kStars{3, 1, 3, 2, 3, 3, 4, 5};   // 0x140B760E0, by category
+  constexpr int kEither = 8;
+  out.stars = kStars[size_t(phase_category(dev, phase))];
+  out.strengths = role_strengths(phase);
+  for (int scale = 0; scale < 4; ++scale)               // 0x14153E0B0
+    for (size_t side = 0; side < 2; ++side)
+      for (int j = 0; j < 4; ++j) {
+        const int wanted = phase_pair_category(dev, phase, j);
+        if (wanted == dev.pairs[size_t(scale) * 2 + side] || (wanted == kEither && phase_category(dev, phase) == 2 && j == scale)) out.personality[size_t(scale)][side] = true;
+      }
+  std::vector<uint32_t> best = club->roster;            // 0x140B74840
+  std::ranges::sort(best);
+  std::ranges::stable_sort(best, std::ranges::greater{}, [&](uint32_t p) { return player_view(w, t.development, p).rating; });
+  for (const uint32_t p : best) {
+    if (w.dev[p].phase == phase) out.holders.push_back({p, phase == 18 || phase == 19 ? 0 : w.dev[p].bucket});
+    if (in_line_for(w, dev, p, phase)) out.candidates.push_back(p);
+  }
   return out;
 }
 

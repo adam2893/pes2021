@@ -15,6 +15,7 @@ ui::Scene club_head(Pages& pages, const CareerSession& session, const CareerScre
 void open_player_status(Pages& pages, CareerSession& session, const CareerScreens& contents);
 // "Club Performance": the competitions of the club and what its players did in them.
 void open_club_performance(Pages& pages, const CareerSession& session, const CareerScreens& contents, uint32_t now);
+void open_team_roles(Pages& pages, const CareerSession& session, uint32_t now);   // "Team Role List"
 void open_shirt_numbers(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now);
 
 }  // namespace pes::platform

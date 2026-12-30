@@ -46,3 +46,5 @@
 0x1426ad010	table	TitleCollection_Groups	probable	no	seven groups of competition periods, the order of Past Glories (static bytes) (stage UI-4)
 0x1427d56f0	table	Country_GloryOrder	probable	no	25 countries in the order of Past Glories (static bytes) (stage UI-4)
 0x1434ad6e0	table	ClubPerformance_Rows	probable	no	eleven rows of 112 bytes: id, text, help text, three strings; written at the first use by 0x140B0A350 (stage UI-4)
+0x1426aa010	table	TeamRoleList_Order	probable	no	23 numbers of roles in the order of the page, the first the explanation (static bytes) (stage UI-4, Team Role List)
+0x142985c00	table	PlayerDev_StrengthTexts	probable	no	four texts: Finances, Condition, Growth, Team Spirit (static bytes) (stage UI-4, Team Role List)

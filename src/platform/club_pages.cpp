@@ -14,6 +14,7 @@
 #include "ml/career_view.h"
 #include "ml/club_view.h"
 #include "ml/shirt_numbers.h"
+#include "ml/player_card.h"
 #include "player_screens.h"
 #include "screens/club_pages_view.h"
 #include "screens/competition_pages.h"
@@ -27,6 +28,9 @@ namespace view = ml::view;
 // Texts of the game.
 constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kCancel = 7077928, kPlayerInfo = 1704102;
 constexpr uint32_t kOverall = 1638970, kTwoYears = 1638891, kNoRating = 32964794;
+constexpr uint32_t kAboutRoles = 1835238, kRolesExplained = 14745688, kPersonalityExplained = 17039426, kPersonality = 1835236, kImpact = 1835250, kBoth = 7078164,
+                   kDetails = 32964795, kNone = 393259, kNobodyHas = 1704552, kInBrackets = 1639034, kLevel = 1638931, kOthers = 36765717;
+constexpr uint32_t kStrengths[4] = {1704247, 131096, 1835228, 60948606};   // 0x142985C00
 constexpr uint32_t kNationalTeam = 1704187, kReleased = 1704619, kRetires = 39976961, kBorrowed = 18154053, kJoined = 1704044, kLent = 4915270;
 
 class ShirtNumbersPage : public Page {
@@ -208,7 +212,78 @@ class ClubPerformancePage : public Page {
   screens::ClubPerformanceView view_;
 };
 
+// "Team Role": the first row explains roles and personality, each other one is a role.
+class TeamRolesPage : public Page {
+ public:
+  TeamRolesPage(Pages& pages, const CareerSession& session, uint32_t now) : pages_(pages), s_(session), view_(pages.lib(), rows(session), now) { show(); }
+
+  void act(const MenuInput& in, uint32_t now) override {
+    if (in.step) { if (view_.move(*in.step, now)) show(); return; }
+    if (in.turn) { view_.turn(); return; }
+    if (in.back) pages_.close(now);
+  }
+  ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
+  std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, pages_.text(kReturn)}}; }
+
+ private:
+  using View = screens::TeamRolesView;
+
+  static std::vector<View::Row> rows(const CareerSession& s) {
+    std::vector<View::Row> out{{s.names.text(kAboutRoles), 0}};
+    for (const int role : view::kRoleOrder) out.push_back({s.names.text(view::team_role_text(role)), view::team_role(s.career.world, s.tables, role).stars});
+    return out;
+  }
+
+  void show() {
+    const ml::World& w = s_.career.world;
+    View::Content c;
+    if (view_.focus() == 0) {
+      c.title = pages_.text(kAboutRoles);
+      c.explained = {pages_.text(kRolesExplained), pages_.text(kPersonalityExplained)};
+      c.second_heading = s_.names.text(kBoth, {pages_.text(kPersonality), pages_.text(kImpact)});
+      view_.content(c);
+      return;
+    }
+    const int phase = view::kRoleOrder[view_.focus() - 1];
+    const view::TeamRole r = view::team_role(w, s_.tables, phase);
+    c.title = pages_.text(view::team_role_text(phase));
+    c.second_heading = pages_.text(kDetails);
+    c.nobody = s_.names.text(kNobodyHas, {c.title});
+    for (size_t i = 0; i < 4; ++i) {
+      c.personality[i] = {pages_.text(view::personality_text(int(i), false)), pages_.text(view::personality_text(int(i), true)), r.personality[i][0], r.personality[i][1]};
+      c.effects[i] = {pages_.text(kStrengths[i]), r.strengths[i]};
+    }
+    const auto position = [&](uint32_t p) { return int(view::player_view(w, s_.tables.development, p).position); };
+    for (const auto& h : r.holders) {
+      const std::string name = s_.names.listed_player(w, h.player);
+      c.holders.push_back({position(h.player), h.level ? s_.names.text(kInBrackets, {name, s_.names.text(kLevel, {std::to_string(h.level)})}) : name});
+    }
+    for (const uint32_t p : r.candidates) c.candidates.push_back({position(p), s_.names.listed_player(w, p)});
+    const auto more = [&](size_t all, size_t places) { return all > places ? s_.names.text(kOthers, {std::to_string(all - places)}) : std::string(); };
+    c.more_holders = more(c.holders.size(), View::kHolders);
+    c.more_candidates = more(c.candidates.size(), View::kCandidates);
+    const view::RoleEffects does = view::role_effects(phase);
+    const auto texts = [&](const std::vector<view::RoleEffect>& from) {
+      std::vector<std::string> out;
+      for (const auto& e : from) out.push_back(s_.names.text(e.text, {e.strength ? pages_.text(e.strength) : ""}));
+      if (out.empty()) out.push_back(pages_.text(kNone));
+      return out;
+    };
+    c.basic = texts(does.basic);
+    c.special = texts(does.special);
+    view_.content(c);
+  }
+
+  Pages& pages_;
+  const CareerSession& s_;
+  View view_;
+};
+
 }  // namespace
+
+void open_team_roles(Pages& pages, const CareerSession& session, uint32_t now) {
+  if (session.career.world.user_team()) pages.open(std::make_shared<TeamRolesPage>(pages, session, now));
+}
 
 void open_club_performance(Pages& pages, const CareerSession& session, const CareerScreens& contents, uint32_t now) {
   if (session.career.world.user_team()) pages.open(std::make_shared<ClubPerformancePage>(pages, session, contents, now));

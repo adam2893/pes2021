@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""89 pictures of menu screens built from the game's files against captures of the original (28 to 30 December 2026).
+"""93 pictures of menu screens built from the game's files against captures of the original (28 to 30 December 2026).
 
 usage: ui_screens_golden.py <ui_screen>; needs PES_DATA and PES_PRIVATE (the captures), skipped (77) without them.
 Every visible quadrilateral of the capture has one of ours within 0.1 pixel and none is left over; the texture
@@ -86,6 +86,9 @@ for screen, capture, frame, quads, dyed, other in (
         ('manager_favourite', club / 'c2853956', 0, 109, [], figure), ('manager_question', club / 'c2856554', 20, 287, [], figure),
         ('club_numbers', club / 'c38439', 37, 541, [], []), ('club_numbers_picked', club / 'c39088', 5, 533, [], []), ('club_numbers_moved', club / 'c41059', 23, 541, [], []),
         ('club_status', club / 'c19735', 20, 424, [], []), ('club_status_nobody', club / 'c20373', 20, 80, [], []), ('club_status_moves', club / 'c21021', 20, 274, [], []),
+        ('club_roles', club / 'c24819', 39, 569, [], []), ('club_role', club / 'c25793', 25, 543,
+         ['lect/page/choice_3/plate/cursor/cursor_onoff/cursor_state/cursor_slice_/cursor_slice_4'], []),   # its glow began at another moment than the plates'
+        ('club_role_does', club / 'c26381', 78, 303, [], []), ('club_role_bad', club / 'c27679', 80, 516, [], []),
         ('club_performance', club / 'c32242', 37, 602, [], []), ('club_results', club / 'c33207', 20, 411, [], []), ('club_results_cup', club / 'c35995', 20, 425, [], []),
         ('offer_transfer', club / 'c370206', 25, 870, [], []), ('offer_renewal', club / 'c352959', 35, 551, [], logo)):
     with tempfile.TemporaryDirectory() as tmp:

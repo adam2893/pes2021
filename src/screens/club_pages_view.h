@@ -8,6 +8,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "ui/focus.h"
@@ -106,6 +107,46 @@ class ClubPerformanceView {
  private:
   void show(uint32_t now);
 
+  ui::ListFocus at_;
+  ui::Scene scene_;
+};
+
+// "Team Role": at the left the roles with their stars, eight seen at once, the first row telling what roles are; at the right two pages about the one
+// with the focus.
+class TeamRolesView {
+ public:
+  struct Row { std::string name; int stars = 0; };
+  struct Trait { std::string left, right; bool lit_left = false, lit_right = false; };
+  struct Holder { int position = 0; std::string name; };
+  struct Content {
+    std::string title;
+    std::array<std::string, 2> explained;        // only of the first row: a text for each page
+    std::string second_heading;                  // of the second page
+    std::array<Trait, 4> personality;
+    std::array<std::pair<std::string, int>, 4> effects;   // 0 to 3 blocks
+    std::string nobody;                          // instead of the holders
+    std::vector<Holder> holders, candidates;
+    std::string more_holders, more_candidates;   // how many have no place
+    std::vector<std::string> basic, special;     // what it does; each may take more than one line
+  };
+  static constexpr size_t kHolders = 7, kCandidates = 4;
+  TeamRolesView(ui::Library& lib, std::vector<Row> rows, uint32_t now);
+
+  bool move(ui::Step step, uint32_t now);        // then show the content of the new row
+  void turn();                                   // there are two pages
+  void content(const Content& c);
+  size_t focus() const { return at_.focus; }
+  ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const { return scene_.draw(now, report); }
+
+ private:
+  void rows(uint32_t now);
+  void page();
+  void lines(const std::string& group, const char* part, size_t places, const std::vector<std::string>& texts);
+
+  ui::Library& lib_;
+  std::vector<Row> rows_;
+  std::string title_;
+  size_t page_ = 0;
   ui::ListFocus at_;
   ui::Scene scene_;
 };

@@ -2,6 +2,7 @@
 // Results"). Read from the Windows binary (FINDINGS
 // 2026-12-31, the club's pages); nothing here changes the career. All lists are empty while the manager has no club.
 #pragma once
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -38,5 +39,17 @@ struct PlayerResults {
 };
 // First all together, unless there is one competition only. A competition whose matches are still to come has its place, with zeros.
 std::vector<PlayerResults> player_results(const World& w, const MlTables& t);
+
+// "Team Role List" (0x140B793C0): the 22 roles as the page lists them (0x1426AA010), numbers of a player's development phase.
+inline constexpr std::array<int, 22> kRoleOrder{1, 2, 6, 5, 3, 8, 20, 21, 22, 7, 10, 12, 4, 9, 11, 13, 15, 14, 17, 16, 18, 19};
+struct TeamRole {
+  struct Holder { uint32_t player; int level = 0; };    // level 1 to 3; 0: the role has none
+  int stars = 0;                                        // 1 to 5
+  std::array<std::array<bool, 2>, 4> personality{};     // which words of personality_text belong to it
+  std::array<int, 4> strengths{};                       // role_strengths
+  std::vector<Holder> holders;                          // of the squad, the best first
+  std::vector<uint32_t> candidates;                     // who is close to it, the best first
+};
+TeamRole team_role(const World& w, const MlTables& t, int phase);
 
 }  // namespace pes::ml::view

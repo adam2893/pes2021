@@ -10767,3 +10767,21 @@ Static source: the Windows binary, because the pages were captured from the Wind
 - **Tests:** `ui_unit`, `career_view`, `ui_screens_golden` (now 89 pictures), `menu_career` looks at all of these pages twice.
 
 **Cross-platform coverage.** Windows only: the captures of the Windows game settle what the pages show. No PS4 pass.
+
+## 2026-12-31: "Team Role List" (stage UI-4, Tracks B and C)
+
+Gameplay: the career's menu explains the 22 team roles. For each it shows the personality it needs, what it does for the club's money and for the condition, growth and spirit of the team, who in the squad has it, and who is close to getting it.
+
+Static source: the Windows binary, because the pages were captured from the Windows game. Code: `team_role` in `src/game/ml/club_view.{h,cpp}`, `role_strengths` in `src/game/ml/player_card.{h,cpp}`, `TeamRolesView` in `src/screens/club_pages_view.{h,cpp}`, `TeamRolesPage` in `src/platform/club_pages.cpp`.
+
+- **The rows (probable).** An explanation and then the 22 roles in the order of the table 0x1426AA010; one to five stars by the category of the role (0x140B760E0).
+- **Personality (probable; one capture).** 0x140B77240 lights a word of the four scales when 0x14153E0B0 finds it among the four traits the role asks for (0x1414DB840 names the two traits of a scale). A role of category 2 that accepts either side lights both words.
+- **Strengths (probable; one capture).** 0x140B786A0: sliders of three blocks, each the byte of the role's row (0x14153AA30) less one, for the four texts of 0x142985C00.
+- **Who has the role (probable; one capture).** 0x140B78A20 lists the players of the squad, the best first (0x140B74840, 0x140B757B0), seven at most and then how many others; the name carries the level (0x140B767A0), not for the roles 18 and 19.
+- **Who is in line for it (probable: read, and equal in the running game).** 0x14153AA60: a player whose present role has a lower rank and a lower category, whose personality fits, who is not too old (0x14153A3C0: 21 years for role 20, 23 for role 21) and who has all but ten of the points the category needs (0, 64, 160, 255). Never for "Protégé"; for "Youth Prospect" only one who came from the youth team. Checked on 31 December in the lab copy, Anderlecht at the start of the season, against a fresh career of ours with the same club: the same names in the same order for the seven roles compared (Protégé, Leader, Star Player, Team Player, Creator, Rising Star, Bad Boy), 9 players with a role and 10 entries in line for one. Not seen: someone refused only because of his age, someone in line for "Youth Prospect", and more than four in line.
+- **Bars of blocks (script read; 15 bars of three captures).** The script of the slider (its block builder) adds up in single precision what is left of a pixel and widens a block when that reaches one. In all bars measured the last pixel is not reached, so the width it reads must be a hair under the whole number; ours now needs 1.001. Before, three blocks in 266 pixels ended one pixel too far.
+- **New in the career: who came from the youth team (static, supported by captures).** The original marks the entry of a player's training when he joins the user's squad (0x140EF3F80): +0x13C becomes 3 when he came from the youth team or a reserve side. Every one of the ten marked entries in our captured careers belongs to a player who joined the squad. The career keeps it now (save version 46); it is not part of the compared state, so the references do not change. The special rule for "Youth Prospect" in the daily development, which reads the same field, stays as it was: a player with appearances is reported as an unsupported case and does not get the role (UI-P24).
+- **What the role does.** The second page (0x140B77870) breaks the effects of the player's card into lines.
+- **Tests:** `ui_unit`, `career_view` (every player with a role stands under it once), `ui_screens_golden` (now 93 pictures), `world_save_versions` with a sample of version 46, `menu_career` looks at the list twice.
+
+**Cross-platform coverage.** Windows only: the captures of the Windows game settle what the pages show. No PS4 pass.

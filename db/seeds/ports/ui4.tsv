@@ -28,3 +28,8 @@
 0x140e6c600	reimplemented	behavioural	src/screens/emblems.cpp player_picture	decompile; captures
 0x140b0be00	reimplemented	behavioural	src/game/ml/club_view.cpp player_results	decompile; equal to season_figures on three captured careers
 0x140c6a540	reimplemented	behavioural	src/game/ml/competition_view.cpp competitions_of, own_competitions	decompile; captures of the page
+0x14153aa60	reimplemented	behavioural	src/game/ml/club_view.cpp in_line_for	decompile; seven roles equal in the running game
+0x14153e0b0	reimplemented	behavioural	src/game/ml/club_view.cpp team_role	decompile; two captures
+0x140b760e0	reimplemented	behavioural	src/game/ml/club_view.cpp team_role	decompile; captures
+0x14153aa30	reimplemented	behavioural	src/game/ml/player_card.cpp role_strengths	decompile; one capture
+0x140ef3f80	reimplemented	behavioural	src/game/ml/user_commands.cpp after_user_move	decompile; the flag only, ten of ten entries of captured careers

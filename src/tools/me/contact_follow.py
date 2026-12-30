@@ -8,7 +8,7 @@ usage: contact_follow.py record <exe> <image>[+<state>] <ucrtbase.img> <player> 
 A case is as in request_trace.py: <type, hex>:<degrees>:<strength>*<frames>,... for the player the first controller steers, or none:0:0*<frames>. With a case
 of his own the other player gets a second controller. press:<degrees>:<strength> holds the button to press, press_fast the one to sprint with it; 50 to 58 are the kicks of match_frames.kick; <degrees> can be a player instead: at<number>, towards where he is. The part slide:0:0*1 starts a slide with
 the game's own setter of actions and the aim its own rule gives, and ball:<x>:<y>:<z>:<speed x>:<y>:<z>*1 puts the ball somewhere with a speed (m, m/s): a made-up shot; place:<x>:<z>*1 puts the player there. watch:0:0*<frames> as the only case steers nobody.
-told=<case>, the case of the recording again: the first player is a goalkeeper, and while he has the ball in his hands his user tells the port the same; aim and way are compared.
+told=<case>, the case of the recording again: the first player's user tells the port the same, a goalkeeper's while he has the ball in his hands; aim and way are compared.
 About the slide: the rule whether he may begin (0x140788070) lies in relocated code that is not run here.
 Reads $PES_PRIVATE/gameplay/constant for the tuning values and $PES_DATA for the animation data.
 """
@@ -196,6 +196,7 @@ def compare(library: str, path: str, *options: str) -> None:
     if wrong := lib.match_port_call(b'contact_follow', (Block * len(memory))(*(Block(ctypes.addressof(p), len(p)) for p in memory)), len(memory)): sys.exit(wrong.decode())
     print('players', *both, 'from', start)
     orders: list = []
+    keeps_goal = both[0] in (0, 11)   # in the recordings
     heard: list = []   # with told=: frame, order of the original and the port, how far the targets are apart
     stands: dict[int, list] = {p: [] for p in both}
     draws = {p: [(number(run[0][who]['object'], GENERATOR, 'I'),) * 2] for p, who in zip(both, (1, 2))}   # his random numbers, the original's and the port's
@@ -211,10 +212,10 @@ def compare(library: str, path: str, *options: str) -> None:
             theirs = (his[2761], number(his, 9308, 'b'), number(his, 2784, 'h'), his[9330])
             if choice.get('press') and asked[0] == PRESS and number(sent := run[n][who]['request'], 0, 'i') == PRESS:
                 orders.append([both[k], n, *((number(sent, 32, 'f') - asked[2], number(sent, 40, 'f') - asked[4]), (number(sent, 4, 'i'), number(sent, 92, 'i'), number(sent, 88, 'i')), (asked[1], *asked[5:7]))])
-            if choice.get('told') and k == 0 and struct.unpack_from('<2i', run[n][0]['facts'], 8) == (8, both[0]):
+            if choice.get('told') and k == 0 and (not keeps_goal or struct.unpack_from('<2i', run[n][0]['facts'], 8) == (8, both[0])):
                 sent, sends = run[n][who]['request'], number(run[n][who]['request'], 4) in (65, 66, 68)
-                theirs_asked = [number(sent, x) for x in (0, 4, 92)] + ([] if sends else [number(sent, 88)])
-                heard.append((n, theirs_asked, [asked[0], asked[1], asked[5]] + ([] if sends else [asked[6]]), 100 * math.dist(struct.unpack_from('<3f', sent, 1560 if sends else 32)[::2], asked[2:5][::2])))
+                theirs_asked = [number(sent, x) for x in (0, 4, 92)] + ([] if sends or not keeps_goal else [number(sent, 88)])
+                heard.append((n, theirs_asked, [asked[0], asked[1], asked[5]] + ([] if sends or not keeps_goal else [asked[6]]), 100 * math.dist(struct.unpack_from('<3f', sent, 1560 if sends else 32)[::2], asked[2:5][::2])))
             if own and k == 0 and row[-3:] != struct.unpack_from('<3i', f[0]['facts'], 4): print(f'{n:4d} last touch (frame, kind) and owner: original', *struct.unpack_from('<3i', f[0]['facts'], 4), 'port', *row[-3:])
             if own and k == 0:
                 balls = [struct.unpack_from('<3f', g[0]['ball'], 100) for g in (f, run[n])]

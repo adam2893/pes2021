@@ -37,6 +37,29 @@ struct Pad {
   bool holds(Button b) const { return (buttons & b) != 0; }
 };
 
+// What a user has held in the last frames, the newest first.
+class PadHistory {
+ public:
+  static constexpr int32_t kFrames = 100;
+  void add(const Pad& pad) {
+    newest_ = (newest_ + 1) % kFrames;
+    frames_[static_cast<size_t>(newest_)] = pad;
+  }
+  const Pad& ago(int32_t frames) const { return frames_[static_cast<size_t>((newest_ - frames + kFrames) % kFrames)]; }
+  bool pressed(Pad::Button b, int32_t frames) const { return ago(frames).holds(b) && !ago(frames + 1).holds(b); }   // so many frames ago
+  // In this frame and once before it, at most `longest` frames ago. 0x140A5F290
+  bool pressed_twice(Pad::Button b, int32_t longest = 13) const {
+    if (!pressed(b, 0)) return false;
+    for (int32_t ago = 1; ago <= longest; ++ago)
+      if (pressed(b, ago)) return true;
+    return false;
+  }
+
+ private:
+  std::array<Pad, kFrames> frames_{};
+  int32_t newest_ = 0;
+};
+
 // Kinds of commands, numbered as in the original. Those a user cannot give come from the computer's decisions.
 enum class CommandKind : int32_t {
   none = 0,
@@ -44,6 +67,7 @@ enum class CommandKind : int32_t {
   tackle = 2,
   press = 4,
   keep = 9,  // goes on as he was told before
+  stops = 17, stops_ahead = 18, stops_to_goal = 19,  // stands, and faces the way he does or the goal
   drops_ball = 21,  // a goalkeeper, out of his hands
   walk = 50, jog = 51, run = 52, sprint = 53,
   walk_watching = 54, jog_watching = 55, run_watching = 56, sprint_watching = 57,  // eyes on the ball
@@ -61,6 +85,7 @@ struct PlayerCommand {
   int32_t power = 0, flags = 0;  // of a kick: 0 to 127, and KickFlag; flags also of pressing: 1 when he sprints
   int32_t skill = 0, other_side = false;  // of a skill move: SkillCommand
   bool kicks() const { return kind >= CommandKind::long_pass && kind <= CommandKind::clear; }
+  bool stops() const { return kind >= CommandKind::stops && kind <= CommandKind::stops_to_goal; }
   bool tricks() const { return kind == CommandKind::kick_feint || kind == CommandKind::skill; }
   float share() const { return static_cast<float>(strength) / 127.0f; }
 };
@@ -103,8 +128,13 @@ struct CommandMemory {
   Vec3 way_end;                          // to here
   int32_t wants_ball = false;            // a kick button was pressed and its order has not ended yet (DribbleOrder::chases)
   PressMemory press;                     // while he presses an opponent
+  int32_t faces_ahead = false;           // the sprint button is down and was pressed twice (stop_command_from)
 };
-static_assert(sizeof(KickPress) == 13 * sizeof(int32_t) && sizeof(CommandMemory) == 10 * sizeof(int32_t) + 2 * sizeof(Vec3) + 3 * sizeof(float) + sizeof(KickPress) + 10 * sizeof(int32_t) + sizeof(SkillOrder) + sizeof(PressMemory));
+static_assert(sizeof(KickPress) == 13 * sizeof(int32_t) && sizeof(CommandMemory) == 10 * sizeof(int32_t) + 2 * sizeof(Vec3) + 3 * sizeof(float) + sizeof(KickPress) + 11 * sizeof(int32_t) + sizeof(SkillOrder) + sizeof(PressMemory));
+
+// The sprint button while both sticks rest: he stops, and once it has been held for a moment he turns to the goal, or stays as he faces if it was pressed
+// twice. `turns`: he may be told to. The unit MoveStopFront, 0x1408B6810
+PlayerCommand stop_command_from(const PadHistory& held, bool turns, float rate, int32_t& faces_ahead);
 
 // The command that the sticks give to the player under the cursor in this frame.
 PlayerCommand command_from(const Pad& pad, bool side_has_ball, CommandMemory& memory);
@@ -134,6 +164,7 @@ struct PlayerOrder {
   int32_t action = 2;  // the original's number: 2 moves, 3 moves with his eyes on the ball, 4 dribbles, 5 dribbles steadily
   MoveOrder move;
   bool close = false;  // keeps the ball close (probable)
+  int32_t looks = 0;   // DribbleOrder::looks
   int32_t manner = 0;  // DribbleOrder::manner
   bool chases = false; // DribbleOrder::chases
   bool covers = false; // the one his team's plan names to cover (its entry 58); the computer's own, until then nobody covers
@@ -155,6 +186,10 @@ struct PlayerDecision {
   bool missing = false;            // the original would do something here that is not ported
 };
 PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, CommandMemory& memory);
+
+// What he faces while he stops (0x1409F2990); to the goal with the ball (0x1409F2820): up the pitch, to the goal once it is aside of that, or across the pitch.
+// `side`: 1 or -1, where his team attacks.
+void face_while_stopping(PlayerOrder& asked, CommandKind kind, bool with_ball, const PlayerMovement& motion, float side, const BallPath& ball, const PitchMeasures& pitch);
 
 // The owner of the ball while an order to kick or for a skill move waits.
 struct WaitingOwner {

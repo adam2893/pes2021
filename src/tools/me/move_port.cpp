@@ -1086,7 +1086,7 @@ PlayerTraits taken_over(MatchState& state, size_t i, const Memory& object, const
   object(13008 + 16, state.random[i].state);
   object.as<uint8_t>(2761, action.kind), object.as<uint8_t>(2763, action.before), object.as<uint8_t>(10266, action.frames), object.as<uint8_t>(9307, action.foot), object.as<int8_t>(9306, action.speed_class), object.as<uint8_t>(9329, action.touch);
   object.as<uint8_t>(10260, action.since_stagger), object.as<uint8_t>(10261, action.since_dodge), object.as<uint8_t>(10262, action.since_duel), object.as<uint8_t>(10263, action.since_tackle), object.as<uint8_t>(10265, action.since_ball_action);
-  dribble_memory(own, object, action.dribble);
+  dribble_memory(own, object, action.dribble), object(15000, action.dribble.meant_way);
   action.kick.since_change = 255;   // the recordings leave it out: as after an earlier kick
   body_in_play(object, animated, moves, body, data);
   for (size_t p = 0; p < 19; ++p) {   // how the parts of his body stand to the ball
@@ -1504,12 +1504,15 @@ void run_contact_follow(Blocks b) {
       state->gazes[i].kind = static_cast<Kind>(nothing == 11 ? 2 : 1), state->gazes[i].steps_kind = static_cast<Kind>(steps_see != 0);
       PlayerOrder& order = (decisions[k] = {}).order;
       order.move = move_order(request);
+      Vec3 stood;   // sent to where he is: that is a way of no length, whatever the port's place is off by
+      part(b[1 + k], n, kHis, 0, kObject)(8, stood);
+      if (order.move.target.x == stood.x && order.move.target.z == stood.z) order.move.target = state->motion[i].position;
       if (pressing != 0 && order.move.kind == kPress) {
         decisions[k] = command_player(*state, both[k], {.kind = CommandKind::press, .flags = pressing - 1}, traits[i], match, setting);
         worked_out[k] = decisions[k].order;
         return;
       }
-      order.action = order.move.kind == 3 || state->control.owner == both[k] ? 4 : 2, request(100, order.manner), request.as<uint8_t>(1476, order.chases);
+      order.action = order.move.kind == 3 || state->control.owner == both[k] ? 4 : 2, request(80, order.looks), request(100, order.manner), request.as<uint8_t>(1476, order.chases);
       constexpr int32_t kNoTrap = 5;
       int32_t asked = 0;
       request(4, asked), order.tackles = asked == kTackles, order.slides = pes::match::slides(asked);
@@ -1531,8 +1534,9 @@ void run_contact_follow(Blocks b) {
         release.kick.action = asked, release.may_stop = leaves, kick_command(request.at(1516), release.kick.command);
         request(asked == kPunt ? 1920 : 1916, release.style);
       }
-      const bool told = k == 0 && (n + 1) * sizeof(Told) <= b[20].size && state->control.owner == both[0] && state->control.touch_kind == kInHands;
-      if (pressing == 3 && !told && match.goalkeepers[static_cast<size_t>(team_of(both[k]))] == both[k]) {
+      const bool keeps_goal = match.goalkeepers[static_cast<size_t>(team_of(both[k]))] == both[k];
+      const bool told = k == 0 && (n + 1) * sizeof(Told) <= b[20].size && (!keeps_goal || (state->control.owner == both[0] && state->control.touch_kind == kInHands));
+      if (pressing == 3 && !told && keeps_goal) {
         constexpr std::array<int32_t, 2> kLevels{500, 200};   // of the computer on the two sides of the recorded match
         const PlayerDecision own = keeper_order(*state, both[k], traits, match, setting, kLevels[static_cast<size_t>(team_of(both[k]))]);
         const int32_t recorded_kind = order.move.kind;
@@ -1551,7 +1555,7 @@ void run_contact_follow(Blocks b) {
         Told t{};
         Memory(b[20], false)(n * sizeof(Told), t);
         const PlayerCommand command{.kind = static_cast<CommandKind>(t.kind), .degrees = t.degrees, .strength = t.strength, .power = t.power, .flags = t.flags};
-        order = keeper_order(*state, both[0], traits, match, setting, 0, &command).order;
+        order = keeps_goal ? keeper_order(*state, both[0], traits, match, setting, 0, &command).order : command_player(*state, both[0], command, traits[i], match, setting).order;
         worked_out[k] = order;
         if (order.release) worked_out[k].action = order.release->kick.action, worked_out[k].move.target = order.release->kick.command.wish.note.aim;
       }

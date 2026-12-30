@@ -409,6 +409,26 @@ int in_the_way(Practice& first, Practice& second, const MatchState& fresh, uint3
   CHECK(equal == kFrames && kicked > 0 && (blocks == 0 || (begins >= kicked && after > 0)));
   return blocks != 0 ? begins - kicked + 1 : 0;
 }
+
+// The sprint button while the stick rests stops him with the ball: held, he turns to the goal he attacks; pressed twice, he goes on looking ahead.
+void stops_with_ball(Practice& first, Practice& second, const MatchState& fresh, bool twice) {
+  constexpr float kWay = 0.0f, kGoal = 90.0f;
+  constexpr int kRuns = 90, kFrames = kRuns + 120;
+  for (Practice* p : {&first, &second}) p->restore(fresh), p->place_player({}, kWay), p->place_ball({0, 0.11f, 0.4f}, true);
+  int equal = 0;
+  for (int frame = 0; frame < kFrames; ++frame) {
+    const int pressed = frame - kRuns;
+    const bool sprint = pressed >= 0 && !(twice && pressed >= 4 && pressed < 8);
+    const Pad mine{sprint ? static_cast<uint32_t>(Pad::sprint) : 0u, {Stick{kWay, pressed < 0 ? 1.0f : 0.0f}, Stick{}}};
+    first.frame(mine), second.frame(mine);
+    equal += checksum(first.state()) == checksum(second.state());
+  }
+  const MatchState& s = first.state();
+  const PlayerMovement& he = s.motion[Practice::kPlayer];
+  const float moved = length(he.position - he.position_before);
+  std::printf("sprint button %s without the stick: %d frames equal, looks at %.0f degrees, ball %.1f m from him\n", twice ? "twice" : "held", equal, he.facing, length(s.ball.now.position - he.position));
+  CHECK(equal == kFrames && moved < 0.01f && s.control.owner == Practice::kPlayer && std::fabs(pes::math::turn(he.facing, twice ? kWay : kGoal)) < 20.0f);
+}
 }  // namespace
 
 int main() {
@@ -446,6 +466,7 @@ int main() {
   from_his_hands(first, second, *fresh, Pad::long_pass, kPunt, 25, 90), from_his_hands(first, second, *fresh, Pad::short_pass, kKeeperThrow, 5, 50);
   from_his_hands(first, second, *fresh, Pad::through_pass, kKeeperThrow, 5, 50), from_his_hands(first, second, *fresh, Pad::sprint, kDropsBall, 0, 3);
   from_his_hands(first, second, *fresh, kNoButton, kPunt, 20, 90);
+  stops_with_ball(first, second, *fresh, false), stops_with_ball(first, second, *fresh, true);
   std::printf("practice: %s\n", fails ? "FAILED" : "passed");
   return fails != 0;
 }

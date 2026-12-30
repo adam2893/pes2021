@@ -209,7 +209,7 @@ void begin_action(PlayerAction& action, int32_t kind, PlayerMovement& motion, Pl
 }
 
 DribbleOrder dribble_order(const PlayerOrder& order) {
-  return {.target = order.move.target, .look_at = order.move.look_at, .speed = kSpeeds.at(static_cast<size_t>(order.move.speed)), .manner = order.manner, .work = order.action, .kind = kDribbles, .chases = order.chases};
+  return {.target = order.move.target, .look_at = order.move.look_at, .looks = order.looks, .speed = kSpeeds.at(static_cast<size_t>(order.move.speed)), .manner = order.manner, .work = order.action, .kind = kDribbles, .chases = order.chases};
 }
 
 DribbleSituation dribbling_view(const MatchState& state, const PlayerTraits& traits, const MoveSituation& s, const PlayerSetting& setting) {
@@ -768,6 +768,7 @@ PlayerDecision command_player(MatchState& state, int player, const PlayerCommand
   if (command.kind == CommandKind::press) presses = order_to_press(state, player, command, around.in_view, traits, match, setting);
   else state.commands[i].press = {};
   PlayerOrder asked = presses ? *presses : order_from(command, around, state.commands[i]);
+  if (command.stops()) face_while_stopping(asked, command.kind, around.with_ball, motion, attack_sign(player), state.ball_path.published, match.pitch);
   asked.tackles = command.kind == CommandKind::tackle, asked.slides = command.kind == CommandKind::slide;
   bool missing = false;
   // 0x140933450: an order to kick waits until he can follow it, while the ball is his; the aim is taken anew in every frame.
@@ -879,8 +880,9 @@ PlayerCommand user_command(MatchState& state, int player, const Pad& pad, const 
   if (skill && memory.kick.order == KickPress::not_sent) memory.kick = {};  // 0x1408B35A0: it takes a kick button's word away
   const PlayerCommand kick = kick_command_from(pad, moment, setting.gauge, match.rate, memory.kick, memory.buttons_before), way = command_from(pad, state.history.side == team_of(player), memory);
   memory.buttons_before = pad.buttons;
+  const PlayerCommand stop = stop_command_from(user.held, state.keepers[static_cast<size_t>(team_of(player))].hands.let_go == kNoPlayer, match.rate, memory.faces_ahead);
   const PlayerCommand defence{.kind = defends(state, player, user.held), .flags = pad.holds(Pad::sprint)};
-  return skill ? *skill : kick.kind != CommandKind::none ? kick : defence.kind != CommandKind::none ? defence : way;
+  return skill ? *skill : kick.kind != CommandKind::none ? kick : defence.kind != CommandKind::none ? defence : stop.kind != CommandKind::none ? stop : way;
 }
 
 PlayerDecision steer_player(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting) {

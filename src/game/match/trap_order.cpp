@@ -97,6 +97,7 @@ TrapOrder trap_order(const LooseBall& b) {
       if (std::fabs(there.x) >= s.match.pitch.goal.line - 1.0f || std::fabs(there.z) >= s.match.pitch.half_width - 1.0f) order.pace_after = 0;
     }
   }
+  if (b.command.kind == CommandKind::stops_to_goal && !b.asked.kick) target = {s.attack_side * s.match.pitch.goal.line, 0, 0}, order.pace_after = 0, order.settled = true, order.aimed = false;
   if (is_rebound(b)) {
     if (angle(p.facing, direction(p.position, target)) > b.constants.rebound.degrees) order.pace_after = 0;
     else if (order.pace_after == 4) order.pace_after = 3;

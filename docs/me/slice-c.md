@@ -766,6 +766,27 @@ A trap for a high ball is only asked for there; which trap it is, is the search 
 **Not there:** the trap for a long pass onto his run (kind 1; nothing in the port orders it yet), the computer's own command to shield the ball (slice D), and the gestures. Before every frame of a dribble the original also asks whether a small scene in play begins (actions 82 and 83, class `InplayDemo`). They were read, not ported: 82 needs a state of the player's record that means he is hurt (probable), 83 is a gesture after a shot or a pass of his own or an opponent's, or a runner behind the defence who asks for the ball. In the made-up cases neither ever began. They belong to the presentation of a match (row ME-B11).
 Two oddities of the original are left out and named in the code: after a trap or the table dribble has taken over, the original can still go on in the same frame and put a running clip over it. In 3,200 made-up cases this came up twice, in a recorded scene never.
 
+## The sprint button while the stick rests (31 December)
+
+He stops with the ball, or stands still without it. Three commands, by how the button is used:
+
+| Button | Command | What he looks at |
+|---|---|---|
+| pressed | 17 | nothing of its own; he looks as he otherwise would |
+| held for 8 frames, both sticks at rest for 4 | 19 | with the ball the goal he attacks; when that is up to 20 degrees off, straight up the pitch, and from 50 degrees on, sideways. Without it where the ball is in 10 frames |
+| the same, and pressed once before within 17 frames | 18 | straight ahead |
+
+- **Read:** the unit `MoveStopFront` 0x14260E268 (its message 0x1408B6810), and what he faces, 0x1409F2990 with 0x1409F2820. Its neighbour `MoveStopGoal` 0x14260E300 never acts in this version: a byte of the game's
+  data (file 43, +9) turns it off. While a goalkeeper has just let the ball go and nobody else has touched it, only command 17 comes. A ball that comes and command 19: he takes it so that he faces the goal (0x1409F8A50).
+- **Port:** `stop_command_from` and `face_while_stopping` (`player_command.h`), one more line in `trap_order.cpp`. The stop itself is the dribble by the table, which was there already.
+- **Checked:** 24,000 made-up frames of buttons, 0 different; what he faces, 400, 2 different in the last digit; ways to take a ball with the three commands among the others, 4,000, 0 different.
+  Beside the running original with the ball, six recordings: the same steps and clips in every frame and 0.0 cm off in five. Without the ball, two recordings with two players: the stop begins in the same frame with the same
+  movement. A goalkeeper with the ball in his hands stands as before; only a number of the request changes.
+- **The sixth recording** (to the goal out of a turn of 110 degrees): from the same frame on the original turns with clip 575, the port with 578. The search is the same; one input is not: the original's direction from the ball
+  to him is up to five frames old, because its board of distances is not filled in every frame (0x140457070, 0x14045B420, 0x14045B090). The port takes fresh values everywhere. Next package.
+- **The comparison itself** had two faults, both corrected: the direction of the last step was not handed over at the start, and "sent to where he stands" was read as a way of a few hundredths of a millimetre.
+- **Not there:** the steady button's own part in it (message bit 24).
+
 ## Who has the ball
 
 Two rules of the original, one or the other in every frame: what a touch does (0x140A18810) and how the owner loses the ball without a touch (0x140A19290, `possession.h`).

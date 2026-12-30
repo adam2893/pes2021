@@ -985,6 +985,36 @@ void run_commands(Blocks b) {
     Memory(b[1], true)(at, message);
   }
 }
+// The same with whether he may be told to turn; what the sprint button says while the sticks rest.
+void run_stops(Blocks b) {
+  Packed in(b[0]);
+  PadHistory held;
+  int32_t faces_ahead = false;
+  for (size_t at = 0; at < b[1].size; at += 4) {
+    held.add(in.next<Pad>());
+    const bool turns = in.next<int32_t>() != 0;
+    CommandKind said = stop_command_from(held, turns, 54.0f, faces_ahead).kind;
+    Memory(b[1], true)(at, said);
+  }
+}
+// What a player faces who is told to stop: command, whether he has the ball, facing, place, side. Results: the point, looks, look_elsewhere, action. The ball's path; pitch.
+void run_faces(Blocks b) {
+  Packed in(b[0]);
+  BallPath path;
+  ball_path(Memory(b[2], false), path);
+  const PitchMeasures pitch = pitch_measures(b[3]);
+  for (size_t at = 0; at < b[1].size; at += 24) {
+    PlayerOrder asked{.action = 4};
+    const auto kind = static_cast<CommandKind>(in.next<int32_t>());
+    const bool with_ball = in.next<int32_t>() != 0;
+    PlayerMovement motion;
+    motion.facing = in.next<float>(), motion.position = in.next<Vec3>();
+    face_while_stopping(asked, kind, with_ball, motion, in.next<float>(), path, pitch);
+    Memory(b[1], true)(at, asked.move.look_at);
+    int32_t rest[] = {asked.looks, asked.move.look_elsewhere, asked.action};
+    Memory(b[1], true)(at + 12, rest);
+  }
+}
 // One user, frame after frame: buttons, sticks, his player's facing, then as int32: left-footed, ball near, stands, the short commands only, action, frames
 // since the touch; the commands for skill moves (kind, degrees, number, side) and how far back the next search looks; feintCommand.o; feint.o; dribble.o.
 // Input: number, side, way, strength, facing, place, goal, whether he has a way, its end, the user's setting, frame. Result: number, side, undirected, aim.
@@ -2978,6 +3008,8 @@ const std::map<std::string, Entry> kFunctions{
     {"planting", {3, run_planting}},
     {"body_contacts", {3, run_body_contacts}},
     {"commands", {2, run_commands}},
+    {"stops", {2, run_stops}},
+    {"faces", {4, run_faces}},
     {"skill_gestures", {5, run_gestures}},
     {"skill_orders", {2, run_skill_orders}},
     {"kick_buttons", {4, run_kick_buttons}},

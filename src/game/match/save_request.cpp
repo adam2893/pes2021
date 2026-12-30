@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "match/action_groups.h"
+#include "match/save_block.h"
 
 namespace pes::match {
 
@@ -22,6 +23,7 @@ class Request {
   SaveRequest of_tackle();
   SaveRequest of_scoop();
   SaveRequest of_snap();
+  SaveRequest of_block();
   SaveRequest of_late_block();
 
  private:
@@ -175,6 +177,15 @@ SaveRequest Request::of_snap() {
   return ask(SaveKind::snaps_under, byte(until));
 }
 
+// Where he goes down stays as it was at first; when, and how, he settles anew in every frame.
+SaveRequest Request::of_block() {
+  const SaveBlock at = place_block(s, v);
+  if (w.stage == 0) w.meets = at.meets, w.began = b.frame, ++w.stage;
+  SaveRequest r = ask(SaveKind::blocks, byte(at.frame - 1));
+  r.order->close = at.close;
+  return r;
+}
+
 SaveRequest Request::of_late_block() {
   const bool at_first = w.stage == 0;
   int32_t until = 0;
@@ -202,6 +213,7 @@ SaveRequest ask_for_save(const SaveSituation& s, const SaveJudgeView& v, const K
     case KeeperTask::tackles: return request.of_tackle();
     case KeeperTask::scoops_out: return request.of_scoop();
     case KeeperTask::snaps_under: return request.of_snap();
+    case KeeperTask::blocks: return request.of_block();
     case KeeperTask::blocks_late: return request.of_late_block();
     default: return {};
   }

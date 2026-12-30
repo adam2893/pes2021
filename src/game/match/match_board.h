@@ -31,6 +31,7 @@ struct BoardPlayer {
   int32_t height_cm = 180, jump = 40;
   Vec3 looks_at;                   // what he watches
   float way = 0, kmh = 0;          // the way he means to go (PlayerMovement::way), and how fast he went in the last frame
+  float sent_way = 0;              // direction to where his decision sent him in the last frame
   // Of what he does with the ball, while he does something with it:
   bool gave_up = false;            // his kick was broken off
   int32_t limb = 19;               // the part of him that is to meet it, limb_at_ball(); 10 is his head

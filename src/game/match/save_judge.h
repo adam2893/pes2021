@@ -22,6 +22,11 @@ struct KeeperSight {
 };
 SeenBall seen_ball(const KeeperSight& he, const Vec3& ball);
 
+// What his last look along the flight said: whether somebody else gets there first, and in which frame. It stays until he looks again.
+struct Beaten {
+  int32_t is = false, from = 0;
+};
+
 struct SaveJudgeView {
   const MatchBoard& board;
   int32_t player = 0;              // the goalkeeper
@@ -43,6 +48,7 @@ struct SaveJudgeView {
     bool only_low = false, only_high = false;
     bool holds_line = false;       // of the movements at his body only those of a block (meaning not established)
   } marks, marks_before;           // of this frame, and as the frame before left them: a later save and the movements go by those
+  Beaten beaten_before;            // as the frame before left it
 };
 
 struct SavePlan {

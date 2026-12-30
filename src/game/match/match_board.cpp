@@ -42,6 +42,7 @@ MatchBoard board_of(const MatchState& state, std::span<const PlayerTraits, 22> t
     o.action = action.kind, o.clip = motion.clip, o.row = action.kind == kTraps ? action.trap.row : action.kind == kSkill ? action.skill.row : -1;
     o.played = frames_played(state.bodies[p], motion.clip, {setting.animation, 1.0f, match.rate});
     if (has_touch(action.kind)) o.touch = shown_touch_frame(state, p, setting.animation, match.rate), o.limb = limb_at_ball(setting.animation.info, motion, action.touch);
+    o.sent_way = level_squared(motion.position_before, action.target) == 0.0f ? motion.facing : direction(motion.position_before, action.target);
     o.way = motion.way, o.kmh = kmh_from(level(o.step, {}), match.rate), o.ball_way = ball_way(action), o.looks_at = watched(state.gazes[p], ball.point(0).position);
     if (const PlayerBody::Glide& glide = state.bodies[p].glide; glide.frames != 0) o.glides = glide.frames - glide.frame;
     o.touched = state.control.touch_player == number && match.frame - state.control.touch_frame < action.frames;

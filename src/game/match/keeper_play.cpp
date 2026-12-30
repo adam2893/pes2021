@@ -109,7 +109,7 @@ class Play final : public KeeperPlans {
     asks_.may_handle = keeper_.hands.handles != 0, asks_.may_pick_up = keeper_.hands.picks_up != 0;
     keeper_.side_frames = state_.history.side == keeper_.side_had ? keeper_.side_frames + 1 : 0, keeper_.side_had = state_.history.side;
     KeeperPlaceView place = place_view();
-    alone_ = place.alone = left_alone(place, state_.next_play, next_dribble()), place.beaten = decided_before_.beaten != 0, place.beaten_from = decided_before_.beaten_from;
+    alone_ = place.alone = left_alone(place, state_.next_play, next_dribble()), place.beaten = look_.beaten_before.is != 0, place.beaten_from = look_.beaten_before.from;
 
     // shortcut: what his side's tactics want of him is his place, or with the ball in his hands to get up with it; whom he then plays it to comes with those works.
     const KeeperWorkView work{.mind = mind_, .tactics = holds ? KeeperTask::after_catch : KeeperTask::keeps_place, .watchful = place.alone, .thought_before = keeper_.thought != 0};
@@ -129,6 +129,7 @@ class Play final : public KeeperPlans {
     keeper_.task = number;
     keeper_.action = out.order.save ? static_cast<int32_t>(out.order.save->kind) : out.order.action, keeper_.move = out.order.move;
     out.missing = missing_ || (ways_ && ways_->asked_missing());
+    if (ways_) keeper_.beaten = ways_->beaten();
     return out;
   }
 
@@ -323,7 +324,8 @@ class Play final : public KeeperPlans {
                       .looks_at = keeper_.move.look_at,
                       .met_last = keeper_.saving.meets,
                       .lets_come = keeper_.lets_come != 0,
-                      .marks_before = marks_of(before_)};
+                      .marks_before = marks_of(before_),
+                      .beaten_before = keeper_.beaten};
   std::optional<KeeperWays> ways_;
   bool missing_ = false;
   bool alone_ = false;                       // KeeperPlaceView::alone

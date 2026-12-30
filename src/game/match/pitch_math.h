@@ -36,6 +36,14 @@ inline std::optional<float> meeting(const Vec3& a, const Vec3& b, const Vec3& c,
   if (!(std::fabs(across) >= 0.00000011920929f)) return {};
   return ((d.z - c.z) * (c.x - a.x) - (d.x - c.x) * (c.z - a.z)) / across;
 }
+// The point of the way from a to b, seen from above, that is nearest to c. Nothing when c is not beside it. 0x140A90FD0
+inline std::optional<Vec3> beside(const Vec3& a, const Vec3& b, const Vec3& c) {
+  const float x = b.x - a.x, z = b.z - a.z, squared = z * z + x * x;
+  if (squared < 0.00000011920929f) return {};
+  const float share = ((x * c.x + z * c.z) - (x * a.x + z * a.z)) / squared;
+  if (share < 0.0f || share > 1.0f) return {};
+  return Vec3{x * share + a.x, std::max(0.0f, (b.y - a.y) * share + a.y), z * share + a.z};
+}
 // The two ways a-b and c-d cross, seen from above. Touching does not count.
 inline bool cross(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& d) {
   if (!(((d.z - a.z) * (a.x - b.x) + (a.x - d.x) * (a.z - b.z)) * ((c.z - a.z) * (a.x - b.x) + (a.x - c.x) * (a.z - b.z)) < 0.0f)) return false;

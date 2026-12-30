@@ -38,12 +38,13 @@ struct KeeperPlay {
   int32_t lets_past = false;                 // of his saving run (saving_run()),
   KeeperPressMemory press;                   // and of the work that goes for the ball,
   int32_t lets_come = false;                 // which last let it come to him
+  Beaten beaten;                             // SaveJudgeView::beaten_before
   WayPlan way;                               // the way that he is on,
   Vec3 stops;                                // and stop_offset() when he last thought
   int32_t side_had = 2, side_frames = 0;     // which side the ball counts for (BallHistory::side), and for how many frames
   MatchRandom decides;                       // the random numbers of his decisions
 };
 static_assert(sizeof(KeeperMemory) == sizeof(SavingRun) + 6 * sizeof(int32_t) && sizeof(KeeperDecision) == 13 * sizeof(int32_t) + sizeof(Vec3) && sizeof(SaveWork) == 5 * sizeof(int32_t) + sizeof(Vec3));
-static_assert(sizeof(KeeperPlay) == sizeof(HandsAllowed) + sizeof(KeeperMemory) + sizeof(KeeperDecision) + sizeof(SaveWork) + 11 * sizeof(int32_t) + sizeof(MoveOrder) + sizeof(PlaceMemory) + sizeof(KeeperPressMemory) + sizeof(WayPlan) + sizeof(Vec3) + sizeof(MatchRandom));
+static_assert(sizeof(KeeperPlay) == sizeof(HandsAllowed) + sizeof(KeeperMemory) + sizeof(KeeperDecision) + sizeof(SaveWork) + 13 * sizeof(int32_t) + sizeof(MoveOrder) + sizeof(PlaceMemory) + sizeof(KeeperPressMemory) + sizeof(WayPlan) + sizeof(Vec3) + sizeof(MatchRandom));
 
 }  // namespace pes::match

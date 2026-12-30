@@ -18,15 +18,6 @@ constexpr int32_t kFreeKick = 5, kShot = 5;   // SaveSituation::restart and touc
 
 float with_sign_of(float size, float v) { return v >= 0.0f ? size : -size; }
 
-// The point of the way from a to b, seen from above, that is nearest to c. Nothing when c is not beside it. 0x140A90FD0
-std::optional<Vec3> beside(const Vec3& a, const Vec3& b, const Vec3& c) {
-  const float x = b.x - a.x, z = b.z - a.z, squared = z * z + x * x;
-  if (squared < 0.00000011920929f) return {};
-  const float share = ((x * c.x + z * c.z) - (x * a.x + z * a.z)) / squared;
-  if (share < 0.0f || share > 1.0f) return {};
-  return Vec3{x * share + a.x, std::max(0.0f, (b.y - a.y) * share + a.y), z * share + a.z};
-}
-
 // How sure he is of such a save, 0.3 to 1.
 float sureness(int32_t ability) {
   if (ability >= 40 && ability <= 80) ability = (ability - 40) / 2 + 60;

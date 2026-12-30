@@ -368,7 +368,11 @@ The movements themselves are those of C3; new are the try without doing it, and 
 - **Confirmed, the late block** (`save_late_block.cpp`, 0x140588CA0; `save_late_block_check.py`): a ball from so near that none of the ordinary saves comes in time. He tries one point of the flight after the other, from an eighth to six tenths of a second ahead, keeps the least bad
   attempt and throws himself into it. 23,800 made-up shots, 0 different; in about 1,200 of them he throws himself. Six of those are his very last chance, at the post. One rule never came up: a shot straight from a free kick.
 - **Read wrong before, found with it:** three marks of a recorded request (bytes 1902 to 1904) were given to the port in the wrong order. They only steer which movements a save may use; the ten recorded saves were equal before and are now.
-- **Not there yet:** blocking early, clearing and the makeshift kick. `KeeperWays` answers "no" to them and says so (`asked_missing()`).
+- **Confirmed, the early block** (`save_block.cpp`, 0x14058F600 and 0x14058CF90; `save_block_check.py`): somebody is about to play the ball near him, and he goes down in front of it before it is struck. He does so against a shot or pass that is
+  being played, a trap or a step with the ball that comes at him, some skill moves, and a loose ball that rolls at him while somebody else would get there first. A better one is taken in less often by a kick that is broken off: the frame counter of the match serves as chance there.
+  34,000 made-up scenes, 0 different, in 949 of them he goes down; 6,000 of them also with the request to his body (0x1409D8000). **Not yet seen in a running original:** none of the ten recorded shots has an opponent with the ball before him.
+- **Corrected with it:** whether somebody else gets to the ball first is kept from frame to frame as his last *look* left it. The port had taken the note of his last *decision* instead, which only the wait for a slow ball writes. The ten recorded shots are decided as before.
+- **Not there yet:** clearing and the makeshift kick. `KeeperWays` answers "no" to them and says so (`asked_missing()`).
 - **Not there yet:** when each player gets to the ball (0x140677700); the running match uses the simple times. The second save out of a save (`shortcut:` in `save_trial.cpp`).
 
 ## The goalkeeper decides by himself (30 December)

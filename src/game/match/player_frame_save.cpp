@@ -52,7 +52,7 @@ SaveSituation save_situation(const MatchState& state, const MoveSituation& aroun
   s.clip = motion.clip, s.frame = around.clip_frames, s.mirrored = motion.mirrored, s.clip_seconds = seconds_played(body, motion.clip, traits.performer(setting.animation, match.rate)), s.recent_step = mean_step(body, 10);
   s.no_steps = match.staged, s.saving = was_saving(state.actions[me].before);
   const KeeperAbilities& able = traits.keeping;
-  s.sure = able.sure, s.quick = able.quick, s.ability_34 = able.ability_34, s.ability_35 = able.ability_35, s.ability_44 = traits.jump, s.stops_penalties = able.stops_penalties;
+  s.sure = able.sure, s.quick = able.quick, s.ability_22 = able.ability_22, s.ability_34 = able.ability_34, s.ability_35 = able.ability_35, s.ability_44 = traits.jump, s.stops_penalties = able.stops_penalties;
   s.special = traits.number == kSpecialKeeper;
   s.from_ball = direction(ball, motion.position), s.from_own_goal = direction(own_goal, motion.position), s.from_other_goal = direction(other_goal, motion.position);
   s.ball_to_goal = direction(ball, own_goal), s.own_goal = own_goal.x, s.head_at = around.head;

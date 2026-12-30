@@ -101,6 +101,7 @@ PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad& oppon
   renew_plans(*state_, traits_, match, setting_);
   if (order) *order = decisions[kPlayer].order;
   settle_side(*state_, match);
+  settle_claims(*state_, traits_, match, setting_);
   *published_ = *state_;
   const PlayerContacts contacts(*published_, traits_, match, setting_);
   PlayersInTurn turns(*state_);

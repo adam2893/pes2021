@@ -7,7 +7,7 @@ usage: contact_follow.py record <exe> <image>[+<state>] <ucrtbase.img> <player> 
        contact_follow.py compare <match_port library> <recording.gz> [from=<frame>] [frames=<n>] [lines=<every n-th>] [ball=own] [press=own|fast] [recorded=1|2] [restart=<kind>:<first frame in play>] [more]
 A case is as in request_trace.py: <type, hex>:<degrees>:<strength>*<frames>,... for the player the first controller steers, or none:0:0*<frames>. With a case
 of his own the other player gets a second controller. press:<degrees>:<strength> holds the button to press, press_fast the one to sprint with it; 50 to 58 are the kicks of match_frames.kick; <degrees> can be a player instead: at<number>, towards where he is. The part slide:0:0*1 starts a slide with
-the game's own setter of actions and the aim its own rule gives, and ball:<x>:<y>:<z>:<speed x>:<y>:<z>*1 puts the ball somewhere with a speed (m, m/s): a made-up shot. watch:0:0*<frames> as the only case steers nobody.
+the game's own setter of actions and the aim its own rule gives, and ball:<x>:<y>:<z>:<speed x>:<y>:<z>*1 puts the ball somewhere with a speed (m, m/s): a made-up shot; place:<x>:<z>*1 puts the player there. watch:0:0*<frames> as the only case steers nobody.
 About the slide: the rule whether he may begin (0x140788070) lies in relocated code that is not run here.
 Reads $PES_PRIVATE/gameplay/constant for the tuning values and $PES_DATA for the animation data.
 """
@@ -60,6 +60,7 @@ def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cas
     m, both = MatchFrames(exe, image, crt), (int(one), int(two))
     actions = [m.pointer(m.pointer(PLAYERS + 8 * p) + 2008) for p in both]
     known: dict = {}
+    alone = cases[0][:5] == 'watch' and cases[-1][:5] != 'watch'   # the first controller steers the second player, and nobody the first
     requests: dict[int, bytes] = {}
     frames: list[list[bytes]] = []
 
@@ -74,9 +75,9 @@ def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cas
 
     def begins(e) -> None:
         first = m.pointer(m.pointer(REGISTRY) + 384)
-        if len(cases) > 1 and m.read(first + ENTRY, 1)[0]:     # a second user, made like the first, for the other team
+        if len(cases) > 1 and not alone and m.read(first + ENTRY, 1)[0]:     # a second user, made like the first, for the other team
             m.write(first + ENTRY, b'\0\1\1' + m.read(first + 3, 13) + b'\1' + m.read(first + 17, 15) + struct.pack('<I', both[1]) + m.read(first + 36, ENTRY - 36))
-        for at, p in zip((first, first + ENTRY)[:len(cases) if cases[0][:5] != 'watch' else 0], both):
+        for at, p in zip((first,), both[1:]) if alone else zip((first, first + ENTRY)[:len(cases) if cases[0][:5] != 'watch' else 0], both):
             if m.read(at + 32, 4) != struct.pack('<I', p): m.write(at + 32, struct.pack('<I', p))
         if known.get('done', True): return
         known['done'] = True
@@ -100,6 +101,11 @@ def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cas
     m.on(0x140789A70, slides_to)
     m.on(0x1404294C0, begins)
     m.on(0x140871DA0, lambda e: known.update(ball=m.reg('rcx')))
+    def put_at(a: int, x: float, z: float) -> None:   # his place, with the step of the last frame; the body has its own copy
+        old = struct.unpack('<6f', m.read(a + 8, 24))
+        m.write(a + 8, struct.pack('<6f', x, 0, z, x + old[3] - old[0], 0, z + old[5] - old[2]))
+        m.write(m.pointer(m.pointer(a + 2568) + 0x188) + 0xD0, struct.pack('<3f', x, 0, z))
+
     shot: list[bytes] = []
     def shoots(e) -> None:   # where the touches of a frame are worked out, before the ball's new way is
         if not shot: return
@@ -113,16 +119,18 @@ def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cas
     with gzip.open(output, 'wb', 4) as out:
         for now in zip(*([part.split('*')[0] for part in case.split(',') for _ in range(int(part.split('*')[1]))] for case in cases)):
             for user, one in enumerate(now):
+                if one[:6] == 'place:': put_at(actions[user], *map(float, one.split(':')[1:])); continue
                 if one[:5] == 'ball:': shot.append(struct.pack('<6f', *map(float, one.split(':')[1:]))); continue
                 kind, degrees, strength = one.split(':')
+                seat = 0 if alone else user
                 if degrees[:2] == 'at':
                     here, there = (struct.unpack('<3f', m.read(m.pointer(m.pointer(PLAYERS + 8 * p) + 2008) + 8, 12)) for p in (both[user], int(degrees[2:])))
                     degrees = math.degrees(math.atan2(there[0] - here[0], there[2] - here[2])) % 360
                 if kind == 'slide': slides[actions[user]] = slide_begins(m, both[user], actions[user]); continue
-                if kind in ('press', 'press_fast'): m.messages[user] = struct.pack('<4BI8x', 4, 0, 0, 0, round(float(degrees)) % 360 | int(strength) << 9 | (kind == 'press_fast') << 16); continue
-                if kind in NAMED: m.messages[user] = kick(int(kind), both[user], round(float(degrees)) % 360, 0)   # he answers only when it names him
-                elif kind[:1] == '5': m.messages[user] = kick(int(kind, 16), both[user], round(float(degrees)) % 360, int(strength) / 127)
-                elif kind not in ('none', 'watch'): m.messages[user] = struct.pack('<4BI8x', int(kind, 16), 0, 0, 0, round(float(degrees)) % 360 | int(strength) << 9)
+                if kind in ('press', 'press_fast'): m.messages[seat] = struct.pack('<4BI8x', 4, 0, 0, 0, round(float(degrees)) % 360 | int(strength) << 9 | (kind == 'press_fast') << 16); continue
+                if kind in NAMED: m.messages[seat] = kick(int(kind), both[user], round(float(degrees)) % 360, 0)   # he answers only when it names him
+                elif kind[:1] == '5': m.messages[seat] = kick(int(kind, 16), both[user], round(float(degrees)) % 360, int(strength) / 127)
+                elif kind not in ('none', 'watch'): m.messages[seat] = struct.pack('<4BI8x', int(kind, 16), 0, 0, 0, round(float(degrees)) % 360 | int(strength) << 9)
             known['done'] = False
             requests.clear()
             if (end := m.frame()) != 'returned': sys.exit('the original stopped: ' + end)

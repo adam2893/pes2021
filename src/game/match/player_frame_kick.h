@@ -21,6 +21,8 @@ class KickFrame {
   bool goes_on(const KickOrder& order) const;
   // Looks for a movement for a new kick. False: not now, he can be asked again in the next frame.
   bool begins(const KickOrder& order);
+  // The same question of somebody who still decides: the match frames until his foot would be at the ball. It counts as the look of this frame.
+  std::optional<int32_t> tries(const KickOrder& order);
   // One frame of the kick. `order`: the command of this frame, if there is one; `next`: where he is to go afterwards, `work` the number of that task.
   // In `leaves_for`: the action that takes over.
   PlayerFrame play(const KickOrder* order, const MoveOrder& next, int32_t work, std::optional<int32_t>& leaves_for);

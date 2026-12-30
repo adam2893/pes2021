@@ -128,11 +128,13 @@ struct PlayerOrder {
   bool chases = false; // DribbleOrder::chases
   bool covers = false; // the one his team's plan names to cover (its entry 58); the computer's own, until then nobody covers
   std::optional<KickOrder> kick;  // comes first; the rest counts while he cannot kick yet
+  bool kick_found = false;        // a movement for it has been looked for in this frame already, and found
   std::optional<SkillOrder> skill;  // comes next; asked for in this frame only
   bool tackles = false;  // he goes for the ball of an opponent; in this frame only, and as soon as what he does lets him
   bool slides = false;   // the same with a slide
   std::optional<TrapOrder> trap;  // he takes the ball as soon as he can, and this is what he wants from it; also while he does it
   std::optional<SaveOrder> save;  // a goalkeeper: he saves the ball as soon as he can; also while he does it
+  int32_t shot_in = 20;           // with action 71, a goalkeeper: he gets ready for a shot that comes in so many match frames
   bool leaves_save = false;       // he is to give up the save he is in, if it can still be done
   std::optional<float> stick_way;  // where a user's stick points, whole degrees, below 0 while it rests; nothing: he goes to MoveOrder::target whatever the stick says
 };

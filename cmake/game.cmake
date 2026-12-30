@@ -27,6 +27,7 @@ add_library(pes_game STATIC
   src/game/match/ball_parts.cpp
   src/game/match/body_parts.cpp
   src/game/match/body_push.cpp
+  src/game/match/clearance_way.cpp
   src/game/match/clip_times.cpp
   src/game/match/contact_judge.cpp
   src/game/match/contact_record.cpp
@@ -71,6 +72,7 @@ add_library(pes_game STATIC
   src/game/match/player_frame.cpp
   src/game/match/player_frame_kick.cpp
   src/game/match/player_frame_pick_up.cpp
+  src/game/match/player_frame_ready.cpp
   src/game/match/player_frame_skill.cpp
   src/game/match/player_frame_stagger.cpp
   src/game/match/player_frame_tackle.cpp
@@ -114,6 +116,8 @@ add_library(pes_game STATIC
   src/game/match/save_hands.cpp
   src/game/match/save_kick.cpp
   src/game/match/save_kick_table.cpp
+  src/game/match/keeper_after_catch.cpp
+  src/game/match/keeper_claim.cpp
   src/game/match/keeper_mind.cpp
   src/game/match/keeper_play.cpp
   src/game/match/match_board.cpp
@@ -123,6 +127,7 @@ add_library(pes_game STATIC
   src/game/match/keeper_press.cpp
   src/game/match/high_ball.cpp
   src/game/match/keeper_out.cpp
+  src/game/match/keeper_ready.cpp
   src/game/match/keeper_run.cpp
   src/game/match/keeper_work.cpp
   src/game/match/way_plan.cpp
@@ -144,6 +149,7 @@ add_library(pes_game STATIC
   src/game/match/save_trial.cpp
   src/game/match/save_decision.cpp
   src/game/match/save_block.cpp
+  src/game/match/save_clear.cpp
   src/game/match/save_late_block.cpp
   src/game/match/save_ways.cpp
   src/game/match/save_judge.cpp

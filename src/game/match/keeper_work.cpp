@@ -9,7 +9,7 @@ namespace pes::match {
 namespace {
 
 constexpr int32_t kShot = 5, kHandled = 8, kPenalty = 6;     // kinds of touch; a kind of restart
-constexpr int32_t kRuns = 3, kThrows = 65, kKicksFromHand = 66, kDropsBall = 68, kGetsReady = 71;
+constexpr int32_t kRuns = 3, kThrows = 65, kKicksFromHand = 66, kDropsBall = 68;
 
 struct Work {
   explicit Work(const KeeperWorkView& view) : w(view), v(view.mind), b(v.asks.board), he(b.players.at(static_cast<size_t>(v.asks.player))) {}
@@ -87,7 +87,7 @@ struct Work {
     if (b.phase == 2) decided = KeeperTask::keeps_place;
     KeeperTask now = w.tactics;
     const bool only_moves = decided == KeeperTask::gets_pass || decided == KeeperTask::presses_outside || decided == KeeperTask::presses || decided == KeeperTask::keeps_place;
-    if (decided != KeeperTask::none && (w.side_stays || now == KeeperTask::none || now == KeeperTask::keeps_place || !only_moves)) now = decided;
+    if (decided != KeeperTask::none && (w.claims || now == KeeperTask::none || now == KeeperTask::keeps_place || !only_moves)) now = decided;
     if (goes_on()) now = static_cast<KeeperTask>(he.work);
     // With the ball in his hands he does not kick it from the ground.
     if (v.touch.kind == kHandled && he.action != kDropsBall && now == KeeperTask::clears) now = KeeperTask::punts;

@@ -2,6 +2,7 @@
 // 0x140744680 (may still change his mind).
 // fidelity: the choice as ball_pick_up.h says; the rest is behavioural, compared with recorded shots (docs/me/slice-c.md). Not included: his eyes on the ball once he holds it (0x1407558C0).
 #include "anim/animation_data.h"
+#include "match/action_groups.h"
 #include "match/ball_plans.h"
 #include "match/ball_reach.h"
 #include "match/player_frame_save.h"
@@ -10,7 +11,7 @@
 namespace pes::match {
 namespace {
 
-constexpr int32_t kMoves = 2, kWatches = 3, kRunsWithBall = 4, kGetsUp = 71;   // PlayerAction::kind
+constexpr int32_t kMoves = 2, kWatches = 3, kRunsWithBall = 4;   // PlayerAction::kind
 constexpr uint32_t kHands = part_bit(14) | part_bit(18);
 
 }  // namespace
@@ -22,7 +23,7 @@ PickUpSituation pick_up_situation(const MatchState& state, const MoveSituation& 
           .left_footed = traits.with_ball.left_footed, .others_time = first_at_ball(state, 1 - team_of(around.player)), .rate = around.match.rate};
 }
 
-bool SaveFrame::begins_pick_up() const { return ((action_.kind >= kMoves && action_.kind <= kRunsWithBall) || action_.kind == kGetsUp) && !holds_ball(); }
+bool SaveFrame::begins_pick_up() const { return ((action_.kind >= kMoves && action_.kind <= kRunsWithBall) || action_.kind == kGetsReady) && !holds_ball(); }
 
 void SaveFrame::pick_up(std::optional<int32_t>& next) {
   if (save_.step == 0) {

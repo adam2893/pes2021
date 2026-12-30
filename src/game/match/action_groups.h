@@ -6,6 +6,8 @@
 
 namespace pes::match {
 
+inline constexpr int32_t kGetsReady = 71;  // a goalkeeper, for a shot (player_frame_ready.cpp)
+
 constexpr bool runs_with_ball(int32_t action) { return action >= 4 && action <= 6; }
 constexpr bool kicks_in_play(int32_t action) { return action >= 8 && action <= 10; }
 constexpr bool saves_or_picks_up(int32_t action) { return (action >= 56 && action <= 61) || action == 69; }

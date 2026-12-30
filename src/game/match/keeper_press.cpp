@@ -13,7 +13,7 @@ namespace pes::match {
 namespace {
 
 constexpr int32_t kRuns = 2, kWatches = 3;                       // KeeperPlaceOrder::action
-constexpr int32_t kRunsWithBall = 4, kShoots = 10, kSkill = 18, kGetsUp = 71;   // BoardPlayer::action
+constexpr int32_t kRunsWithBall = 4, kShoots = 10, kSkill = 18;   // BoardPlayer::action
 constexpr int32_t kLast = BallPath::kPoints - 1;
 constexpr float kSprint = 22.5f, kRun = 32.7f;                   // seconds for 100 m, 0x140A756F0
 
@@ -172,7 +172,7 @@ class Pressing {
       at = he.place;
       go(at, way, 2.0f);
     }
-    return he.action == kGetsUp && (he.played <= v.gets_up || v.gets_up == 0) ? he.place : at;
+    return he.action == kGetsReady && (he.played <= v.first_exit || v.first_exit == 0) ? he.place : at;
   }
 
   // 0x1409D36B0
@@ -265,7 +265,7 @@ class Pressing {
     }
     // The original adds metres per second to metres per frame.
     const float reach = std::fmin(5.0f, (own_kmh() * 0.2777778f + per_frame(13.5f, rate)) * 0.5f * frames);
-    if (v.may_pick_up && (rate * 0.83f > frames || (reach * reach > squared && rate > frames)) && o.pace != 4) o.action = kWatches;
+    if (v.may_handle && (rate * 0.83f > frames || (reach * reach > squared && rate > frames)) && o.pace != 4) o.action = kWatches;
   }
   void under_it_in_time(float squared, float frames) {
     const Vec3 rests = he.place + v.place.stops;
@@ -289,7 +289,7 @@ class Pressing {
     if (is_player(b.owner)) with_owner(player(b.owner), pass);
     else if (m.waits != 0) waits_in_area();
     else if (!is_player(b.next) || is_mate(b.next) || others[0].frames > own_frames() || others[0].frames > rate * 0.6f) o.action = kRuns;
-    if (!is_player(b.owner) && v.may_pick_up && own_frames() < rate * 0.83f && !v.place.beaten && !ask.others_first()) picks_it_up();
+    if (!is_player(b.owner) && v.may_handle && own_frames() < rate * 0.83f && !v.place.beaten && !ask.others_first()) picks_it_up();
 
     const int32_t kicker = is_player(b.owner) ? b.owner : is_player(b.next) && !is_mate(b.next) ? b.next : others[0].player;
     if (is_player(kicker)) if (const BoardPlayer& o_ = player(kicker); (o_.action == kShoots || o_.action == kSkill) && o_.played != 0 && o_.before_touch()) o.action = kWatches;

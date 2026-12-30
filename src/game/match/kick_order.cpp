@@ -70,7 +70,8 @@ Vec3 aim_of_shot(const AskedKick& asked, const KickSide& s, bool chip) {
   return aim;
 }
 
-// Away with the ball: far to the side, less far straight on, and never across his own goal.
+}  // namespace
+
 Vec3 aim_of_clearance(const AskedKick& asked, const KickSide& s, bool manual) {
   const float line = s.pitch.goal.line, half = s.pitch.half_width, box = s.pitch.penalty_area_half_width;
   float way = asked.direction;
@@ -80,7 +81,7 @@ Vec3 aim_of_clearance(const AskedKick& asked, const KickSide& s, bool manual) {
   }
   const float off = angle(s.side > 0.0f ? 90.0f : 270.0f, way);
   if (!manual) {
-    const auto to_line = [&](float z) { return direction(s.ball, {-s.side * line, 0, z}); };
+    const auto to_line = [&](float z) { return direction(s.next, {-s.side * line, 0, z}); };
     const float middle = to_line(0), one = to_line(-s.side * box), two = to_line(s.side * box);
     const float low = std::min(one, two), high = std::max(one, two);
     if (low < way && way < high) way = middle <= way ? high : low;
@@ -91,6 +92,7 @@ Vec3 aim_of_clearance(const AskedKick& asked, const KickSide& s, bool manual) {
   return beyond(from, way, 1.4f * (half + share * (line - half)));
 }
 
+namespace {
 bool beside_the_area(const KickSide& s) {   // 0x140977610: the player, not the ball
   const float wide = (s.pitch.goal_area_half_width - s.pitch.penalty_area_half_width) * 0.3f + s.pitch.penalty_area_half_width;
   return s.side * s.place.x >= s.pitch.penalty_area_x - 10.0f && std::fabs(s.place.z) > wide;

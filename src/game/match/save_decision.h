@@ -70,6 +70,8 @@ struct SaveDecisionView {
   const MatchBoard& board;
   int32_t player = 0;                        // he
   int32_t asked_action = 0;                  // kind of the action that he was asked for the last time
+  int32_t kept_work = 0;                     // of an order that he has not begun to carry out yet; 0: none
+  int32_t meant_for = kNoPlayer;             // whom the last touch was to reach, if it was a pass
   float own_kmh = 0;                         // his expected step
   float from_ball_squared = 0;               // square metres
   int32_t reaction = 0;                      // match frames before he may react

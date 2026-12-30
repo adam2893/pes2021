@@ -385,10 +385,12 @@ def aims(library: str, exe: str, image: str, crt: str, player: str, count: str, 
         m.write(way_at, struct.pack('<3f', place[0] - side * LINE, 0, place[2]))
         m.call(DIRECTION, way_at, way_at + 12)
         m.write(bearing, m.read(way_at + 12, 4))
+        next_place = tuple(map(f32, (place[0] + r.uniform(-8, 8), 0.1, place[2] + r.uniform(-8, 8))))
+        m.write(m.pointer(m.pointer(think + 56) + 24) + 149548, struct.pack('<3f', *next_place))
         done = m.call(FILL, think, request, 0)
         if not done.ok: sys.exit('the original stopped: ' + done.stop)
-        frames.append((struct.pack('<i3fi3ffif', task, way, stick, power, flags, *place, facing, 1, side), m.read(request + 1560, 24)))
-    return compare(library, 'kick_orders', [frames], '<i3fi3ffif', '<6f', store, [ball, pitch, b''.join(path)], 4, 1e-4)
+        frames.append((struct.pack('<i3fi3ffif3f', task, way, stick, power, flags, *place, facing, 1, side, *next_place), m.read(request + 1560, 24)))
+    return compare(library, 'kick_orders', [frames], '<i3fi3ffif3f', '<6f', store, [ball, pitch, b''.join(path)], 4, 1e-4)
 
 
 def borders(library: str, exe: str, image: str, crt: str, player: str, count: str, seed: str, store: str | None = None) -> int:

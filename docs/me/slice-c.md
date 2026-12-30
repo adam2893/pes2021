@@ -372,8 +372,14 @@ The movements themselves are those of C3; new are the try without doing it, and 
   being played, a trap or a step with the ball that comes at him, some skill moves, and a loose ball that rolls at him while somebody else would get there first. A better one is taken in less often by a kick that is broken off: the frame counter of the match serves as chance there.
   34,000 made-up scenes, 0 different, in 949 of them he goes down; 6,000 of them also with the request to his body (0x1409D8000). **Not yet seen in a running original:** none of the ten recorded shots has an opponent with the ball before him.
 - **Corrected with it:** whether somebody else gets to the ball first is kept from frame to frame as his last *look* left it. The port had taken the note of his last *decision* instead, which only the wait for a slow ball writes. The ten recorded shots are decided as before.
-- **Not there yet:** clearing and the makeshift kick. `KeeperWays` answers "no" to them and says so (`asked_missing()`).
-- **Not there yet:** when each player gets to the ball (0x140677700); the running match uses the simple times. The second save out of a save (`shortcut:` in `save_trial.cpp`).
+- **Confirmed, whether he clears it with his foot** (`save_clear.cpp`, 0x140585020 and 0x1405863D0; `save_clear_check.py`): outside his penalty area, inside it when he may not use his hands or has no time to, and on his goal line. When an opponent is almost there he only pokes
+  the ball away. 27,000 made-up scenes, 0 different, among the last 17,000 of them 1,383 clearances and 302 makeshift kicks.
+- **Confirmed, where to he clears it** (`clearance_way.cpp`, 0x140979AC0 and 0x142108630; `clearance_way_check.py`): to a team mate at least 25 m ahead whose way is free, the furthest forward first; else to one of the two corners; else straight on or as near to it as nobody stands;
+  a ball in the air away from his own goal. 30,000 made-up scenes with goalkeepers and field players, 0 different; the last 10,000 reach every line and every branch. The team's plan can prescribe a direction or narrow the search; that comes with slice D.
+- **How an order to kick waits** (0x1409F4DB0, 0x1409323D0, 0x140933450, 0x1409F72C0; read, and seen in two running scenes of the original): when no movement fits yet, the order stays, he goes for the ball meanwhile, and every frame looks again. It ends when he decides on a save, when somebody
+  else has the ball, or when the ball is deflected more than 2 m from him. `keeper_play.cpp` does the same. **Placeholder:** where the original lets him run to meet the ball (`PassGet`, slice D) he goes for it as for a ball that an opponent has.
+- **Corrected with it, for steered players too:** a waiting order to kick ended when the ball was more than 4 m from him after a deflection. The original's limit is 2 m, and from the place of the deflection. And after somebody else's touch a kick may be looked for from the 8th frame, not from the 9th.
+- **Not there yet:** the second save out of a save (`shortcut:` in `save_trial.cpp`).
 
 ## The goalkeeper decides by himself (30 December)
 
@@ -403,7 +409,7 @@ way of looking (action 2 or 3) with the same work, and after the wide shot for t
 - **Three things come a frame later than the port had them** (found 30 December by following the recorded shots to their end, then seen in the running original): his side counts his reaction time down after everybody has decided (0x1404F6D58), draws its conclusion from a ball in his hands
   in the frame after the catch, and in the frame after a save has ended he decides nothing new (byte 325 of his action, whose meaning is thereby known).
 - **Two names were wrong** and are corrected: what was called the kind of the last shot is the way he stands (4 bent low, 5 and 6 upright), and what was called his waiting is for how many frames his work has been the same. No rule changed.
-- **Where he stands and goes** is ported now, see the next section. **Placeholders:** getting ready before a shot, what he does after a catch; meanwhile he keeps his place, or stands where he is with the ball in his hands. The level of the computer is 500, as in the recorded match, and his abilities in the practice are given by hand.
+- **Where he stands and goes, how he gets ready and what he does after a catch** is ported now, see the next sections. The level of the computer in the practice is 500, as that of the recorded match's first side, and his abilities there are given by hand.
 - **Shortcuts,** marked in the code: whom a pass is meant for, the marks of a shot (one that dips is taken for a plain one) and the kinds of restart are not in the state; the ball's way during a skill move is not published before its touch.
 
 ## The run for a save (30 December)
@@ -422,6 +428,27 @@ A ball that will come over his line, but not to where he stands: he runs to the 
   original agree in all but four frames, and those are 20 cm off. The second hangs on when others get to the ball, which the recordings do not hold.
 - **Two mistakes that the made-up cases found,** 61 of 16,000: a question for the ball's way at a frame before the first one is answered by its last point, as in the original; the other was in the check, which had left an old flight direction in place.
 
+
+## Before a shot, out of his goal and after a catch (31 December)
+
+| Part | Original | Where | Beside the original, made-up cases |
+|---|---|---|---|
+| when a shot is near enough to get ready for, and how long he has | 0x1409E6870, 0x140513BF0 | `keeper_ready.cpp` (`keeper_ready_check.py`) | 20,776 frames, 0 different |
+| the hop into his stance, the slide to his side, the first step towards the ball, how he goes over into the save | 0x140745780, 0x1407476C0, 0x1407457E0, 0x1407556C0, 0x140747210 | `player_frame_ready.cpp` | none: compared with a recorded shot, see below |
+| where he walks with the ball in his hands and how fast | 0x1409E8880, 0x1409E8DE0, 0x1409E86C0 | `keeper_after_catch.cpp` (`keeper_after_catch_check.py`) | 4,000, 0 different |
+| whether he claims the ball, so that his own side leaves it to him | 0x1404FC4D0 (team data +1767) | `keeper_claim.cpp` (`keeper_claim_check.py`) | 12,000, 0 different |
+
+- **Confirmed with a recorded shot of an opponent** (`gs_rdy`: a player set down 11 m before the goal beside a slow ball, who shoots by himself). The original's goalkeeper keeps his place, gets ready 11 frames before the ball is struck, waits out his reaction time of 18 frames and throws
+  himself down late. Begun at the frame in which he gets ready, the port does the same in the same frames, and in the 21 frames of getting ready his body is 0.0 cm and 0.1 degrees off. Begun 12 frames earlier it asks for the same work and action in all of the first 32 frames and goes down
+  one frame early: on the way he stood 2 mm elsewhere, which put the turn that he was asked for at 99.9 instead of a little over 100 degrees, the limit at which the original brakes, and he hopped 5 cm further.
+- **Corrected with it, a real fault:** the goalkeeper's look at a shot did not know his reaction time, so he answered shots sooner than the original could. The ten recorded shots had not shown it, because nobody kicks in them.
+- **Corrected with it:** whether he goes out for a ball depends on whether he may *handle* it, not on whether he may pick it up. The two differ after a team mate's pass.
+- **A clearance in a running original** (`gs_clo`, a slow ball that he meets outside his area): the port clears it in the same frame with the same clip, foot and speed (25.8 m/s). Where to he clears it comes from the rule above. **Corrected with it, for steered players too:** the ways of a kick are
+  compared from the place where the ball is played next, not from the ball.
+- **After a catch** the port asks for the original's work, action, pace and target in 188 of the 200 recorded frames; the others differ by the frame in which he looks anew.
+- **Coming out while his side leaves him the ball:** with the claim ported he presses in five more of the recorded frames in which the original does (`gs_cle`: 98 of 103 frames with the original's order, 95 before). **Shortcut:** that the side's tactics name him the first man at the ball ends no claim here;
+  in the recorded scenes they never name him. It comes with the first men (slice D).
+- **Not there yet:** getting ready for a penalty (slice E); to whom he throws or kicks the ball, or a team mate whom the plan names (slice D); throw, punt and drop themselves.
 
 ## Where a goalkeeper stands (30 December)
 

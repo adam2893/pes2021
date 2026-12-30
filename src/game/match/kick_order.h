@@ -37,6 +37,7 @@ struct KickSide {
   bool owner = false;         // of the ball
   float side = 1;             // 1 or -1: the end of the pitch he attacks
   const PitchMeasures& pitch;
+  Vec3 next;                  // where the ball is played next (NextPlay::place)
   struct Opponent { Vec3 place, soon; };  // `soon`: in 0.22 seconds
   std::span<const Opponent> opponents;
 };
@@ -46,5 +47,8 @@ struct OrderedKick {
   bool missing = false;       // the original would look for a receiver or a spot in the penalty area; the order goes the plain way
 };
 OrderedKick order_kick(const AskedKick& asked, const KickSide& from);
+
+// Away with the ball: far to the side, less far straight on, and never across his own goal. `manual`: nobody corrects his way. 0x140979F50
+Vec3 aim_of_clearance(const AskedKick& asked, const KickSide& from, bool manual);
 
 }  // namespace pes::match

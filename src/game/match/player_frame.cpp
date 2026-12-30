@@ -80,13 +80,13 @@ bool replaces(const PlayerCommand& waiting, const PlayerCommand& next) {
 // What ends a user's order to kick that waits, besides the kick itself: another player has the ball, he falls, or the ball was played away or deflected since. A ball that nobody has does not:
 // the order may come long before the ball. 0x1409F7CF0, 0x1409323D0
 bool kick_order_ends(const MatchState& state, int player, int32_t since) {
-  constexpr float kStillHis = 4.0f;   // metres
+  constexpr float kStillHis = 2.0f;   // metres
   const BallControl& control = state.control;
   const PlayerAction& action = state.actions[static_cast<size_t>(player)];
   if (on_pitch(control.owner) && control.owner != player) return true;
   if (action.kind == kFalls && action.frames <= 1) return true;
   if (control.touch_kind < 9 || control.touch_kind > 14 || control.touch_frame < since) return false;
-  return control.touch_kind == 11 || control.touch_kind == 12 || level(state.motion[static_cast<size_t>(player)].position, state.ball.now.position) > kStillHis;
+  return control.touch_kind == 11 || control.touch_kind == 12 || level_squared(state.history.touches[0].place, state.motion[static_cast<size_t>(player)].position) > kStillHis * kStillHis;
 }
 
 }  // namespace
@@ -200,7 +200,7 @@ void begin_action(PlayerAction& action, int32_t kind, PlayerMovement& motion, Pl
   else if (kind == kTackles) action.tackle.step = 0;
   else if (slides(kind)) action.slide.step = 0;
   else if (kind == kDuel) action.duel.step = 0;
-  else if (saves_or_picks_up(kind)) action.save.step = 0;
+  else if (saves_or_picks_up(kind) || kind == kGetsReady) action.save.step = 0;
   else if (kind == kTraps) action.kick.facing_before = motion.facing;
   else if (!is_open_play_kick(kind) && kind != kSkill && kind != kDodge && kind != kBlock && !saves_or_picks_up(kind)) motion.state = MoveState::entering;
 }
@@ -237,7 +237,7 @@ struct Parts {
     if (setting.dueling.any()) duel.emplace(state, order, traits, s, setting);
     dodge.emplace(state, order, traits, s, setting);
     if (setting.blocking.on) block.emplace(state, order, traits, s, setting);
-    if (saves_or_picks_up(s.action) || ((order.save || order.action == kPicksUp) && setting.saving.given)) save.emplace(state, order, traits, s, setting);
+    if (saves_or_picks_up(s.action) || s.action == kGetsReady || ((order.save || order.action == kPicksUp || order.action == kGetsReady) && setting.saving.given)) save.emplace(state, order, traits, s, setting);
     if (state.actions[static_cast<size_t>(s.player)].by_table) table.emplace(state, order, traits, s, setting, dribble_order(order), dribbling_view(state, traits, s, setting));
   }
   std::optional<KickFrame> kick;
@@ -332,11 +332,15 @@ bool take_action(PlayerAction& action, const PlayerOrder& order, PlayerMovement&
     if (parts.save && parts.save->begins_pick_up()) end_action(action, motion, s, parts), begin_action(action, kPicksUp, motion, body, s);
     return false;
   }
+  if (asked == kGetsReady && parts.save && parts.save->begins_ready()) {
+    begin_action(action, kGetsReady, motion, body, s);
+    return false;
+  }
   if (order.kick) {
     const int32_t kicks = order.kick->action;
     if (parts.kick->goes_on(*order.kick)) return true;
     if ((!action.by_table || parts.table->may_leave(kicks)) && (action.kind != kTraps || parts.trap->may_leave(kicks)) && (action.kind != kSkill || parts.skill->may_leave(kicks)) && (!off_feet || parts.stagger->gives_way_to(kicks)) &&
-        (action.kind != kDodge || parts.dodge->may_leave(kicks)) && (action.kind != kBlock || parts.block->may_leave()) && parts.kick->begins(*order.kick)) {
+        (action.kind != kDodge || parts.dodge->may_leave(kicks)) && (action.kind != kBlock || parts.block->may_leave()) && (order.kick_found || parts.kick->begins(*order.kick))) {
       end_action(action, motion, s, parts);
       begin_action(action, order.kick->action, motion, body, s);
       return true;
@@ -365,9 +369,9 @@ bool take_action(PlayerAction& action, const PlayerOrder& order, PlayerMovement&
       return false;
     }
   }
-  if (asked == kSkill) return false;
+  if (asked == kSkill || asked == kGetsReady) return false;
   // A way to go begins only out of another one (0x140782660): all other actions end by themselves.
-  if (is_open_play_kick(action.kind) || action.kind == kDribbles || action.by_table || action.kind == kTraps || action.kind == kSkill) return false;
+  if (is_open_play_kick(action.kind) || action.kind == kDribbles || action.by_table || action.kind == kTraps || action.kind == kSkill || action.kind == kGetsReady) return false;
   if (order.trap && may_leave_movement(s.animation, motion.clip, s.clip_frames, s.match.rate) && parts.trap->begins(*order.trap)) {
     begin_action(action, kTraps, motion, body, s);
     return false;
@@ -575,9 +579,10 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
     if (action.slide.step == 0) parts.slide->begin();
     else out = parts.slide->play(order, next);
     if (next) begin_action(action, *next, motion, body, s);
-  } else if (saves_or_picks_up(action.kind)) {
+  } else if (saves_or_picks_up(action.kind) || action.kind == kGetsReady) {
     std::optional<int32_t> next;
     if (action.kind == kPicksUp) parts.save->pick_up(next);
+    else if (action.kind == kGetsReady) parts.save->gets_ready(next);
     else if (action.save.step == 0) parts.save->begin(next);
     else parts.save->play(next);
     if (next) begin_action(action, *next, motion, body, s);
@@ -757,7 +762,7 @@ PlayerDecision command_player(MatchState& state, int player, const PlayerCommand
     }
     const OrderedKick kick = order_kick({.task = kick_task(waiting.kind), .direction = math::wrapped_degrees(static_cast<float>(waiting.degrees)), .stick = waiting.share(),
                                          .power = static_cast<float>(waiting.power) / 127.0f, .flags = waiting.flags},
-                                        {.place = motion.position, .ball = ball, .facing = motion.facing, .owner = around.with_ball, .side = side, .pitch = match.pitch, .opponents = opponents});
+                                        {.place = motion.position, .ball = ball, .facing = motion.facing, .owner = around.with_ball, .side = side, .pitch = match.pitch, .next = state.next_play.place, .opponents = opponents});
     const PlayerAction& action = state.actions[i];
     if (action.frames <= 1 && action.before == kick.order.action && !is_open_play_kick(action.kind)) waiting = {}, state.commands[i].wants_ball = false;   // that kick is over or was broken off
     else asked.kick = kick.order, missing = kick.missing;

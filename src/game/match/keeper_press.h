@@ -31,9 +31,9 @@ struct KeeperPressView {
   Vec3 meets;                                // as KeeperRunView's
   bool steered = false;                      // a user moves him
   bool comes_at_once = false;                // as KeeperMindView's
-  bool may_pick_up = true;                   // HandsAllowed::picks_up
+  bool may_handle = true;                    // HandsAllowed::handles
   int32_t reaction = 0;                      // frames before he may react
-  int32_t gets_up = 0;                       // the frame of his present movement from which another may follow it; 0: none
+  int32_t first_exit = 0;                    // the frame of his present movement from which another may follow it; 0: none
 };
 
 struct KeeperPressOrder : KeeperPlaceOrder {

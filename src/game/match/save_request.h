@@ -2,7 +2,7 @@
 // Source: PES2021.exe 1.01.00, what the behaviours KeeperCatching (0x1409D58B0), KeeperPunching (0x1409D69F0), KeeperDeflect (0x1440ECF40), KeeperTackle (0x1409D8BD0),
 // KeeperScoopOut (0x1440F68E0), KeeperSnapUnder (0x1409D98F0) and KeeperBlockLate (0x1409D8680) write into the action request; the kinds of action from the table 0x1426486A0.
 // fidelity: exact against the original functions run in the emulation oracle, with made-up situations (save_request_check.py). Not ported: penalties (slice E), a save that a user
-// steers, and the early block, which nobody decides on yet.
+// steers.
 #pragma once
 
 #include <cstdint>

@@ -86,9 +86,14 @@ bool KickFrame::goes_on(const KickOrder& order) const { return order.action == a
 
 bool KickFrame::begins(const KickOrder& order) {
   const BallControl& control = state_.control;
-  if (control.touch_player != s_.player && static_cast<float>(s_.match.frame - control.touch_frame) < s_.match.rate * 0.15f) return false;   // 0x1409316E0
+  if (control.touch_player != s_.player && s_.match.frame - control.touch_frame < frames_of(9.0f, s_.match.rate)) return false;   // 0x1409316E0
   view_.to_keeper = on_pitch(order.command.wish.receiver) && order.command.wish.receiver == s_.match.goalkeepers[static_cast<size_t>(team_of(s_.player))];
   return look_for_kick(order, action_.kick, motion_, view_, random_);
+}
+
+std::optional<int32_t> KickFrame::tries(const KickOrder& order) {
+  if (!look_for_kick(order, action_.kick, motion_, view_, random_)) return {};
+  return action_.kick.plan.frames;
 }
 
 KickAround KickFrame::around(const MoveOrder& next, int32_t work) const {

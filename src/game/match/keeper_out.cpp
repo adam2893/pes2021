@@ -12,7 +12,7 @@
 namespace pes::match {
 namespace {
 
-constexpr int32_t kRunsWithBall = 4, kTraps = 7, kShoots = 10, kGetsUp = 71;   // BoardPlayer::action
+constexpr int32_t kRunsWithBall = 4, kTraps = 7, kShoots = 10;   // BoardPlayer::action
 constexpr int32_t kCorner = 4;                                                  // KeeperMindView::touch.restart
 constexpr int32_t kLast = BallPath::kPoints - 1;
 constexpr float kKnown = BallPath::kPoints;                                     // frames for which the path is known
@@ -42,7 +42,7 @@ class Leaving {
   bool goes_on() const {
     const auto& touches = v.history.touches;
     return (he.work == static_cast<int32_t>(KeeperTask::gets_pass) || he.work == static_cast<int32_t>(KeeperTask::presses_outside) || he.work == static_cast<int32_t>(KeeperTask::presses)) && m.comes_out != 0 &&
-           !saves_or_picks_up(he.action) && he.action != kGetsUp && (v.mind.touch.frame + 2 != b.frame || touches[0].player == touches[1].player);
+           !saves_or_picks_up(he.action) && he.action != kGetsReady && (v.mind.touch.frame + 2 != b.frame || touches[0].player == touches[1].player);
   }
   // He stands on the line from the ball to the middle of his goal.
   bool on_the_line() const { return angle(direction(goal(), he.place), math::wrapped_degrees(direction(ball(), goal())) + 180.0f) <= 10.0f; }
@@ -151,7 +151,7 @@ bool Leaving::ball_goes_wide(float his, float mine, bool first) const {
 bool Leaving::for_high_ball(float mine, float his, float lead, bool first, bool changed) const {
   const auto down = static_cast<float>(frames_down(b, v.mind.asks.player));
   const Vec3& meets = he.meets_ball;
-  if (!v.mind.asks.may_pick_up) return false;
+  if (!v.mind.asks.may_handle) return false;
   if (!(out && rate * 3.0f > mine && !changed) && !(mine * 1.3f - lead <= down) && !(v.mind.touch.side == static_cast<int32_t>(own) && std::fabs(ball(kLast).x) > pitch.goal.line)) return false;
   if (!out && !(pitch.penalty_area_x + 1.0f < std::fabs(meets.x) && std::fabs(meets.z) <= pitch.penalty_area_half_width - 1.0f)) return false;
   if (!first && !out) {
@@ -216,10 +216,10 @@ bool Leaving::for_loose_ball(bool& weighed) {
   if (own_side && theirs < kKnown && (std::fabs(mate_at.x) > pitch.goal.line || std::fabs(mate_at.z) > pitch.half_width)) return true;
   float spare = rate * 0.5f, more = rate * (v.goes_out ? 0.8f : v.stays_near ? 1.5f : 1.2f);
   if (v.goes_out) {
-    if (v.mind.asks.may_pick_up && ahead > pitch.penalty_area_x + 2.0f) spare += spare;
+    if (v.mind.asks.may_handle && ahead > pitch.penalty_area_x + 2.0f) spare += spare;
   } else if (!(pitch.penalty_area_x + 2.0f <= ahead)) {
     more += more;
-  } else if (v.mind.asks.may_pick_up) {
+  } else if (v.mind.asks.may_handle) {
     spare *= 1.5f;
   }
   if (his >= (spare + theirs) + lead && more + mine >= theirs + lead) return false;

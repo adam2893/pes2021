@@ -13,7 +13,7 @@
 
 namespace pes::match {
 
-bool may_begin_save(const MatchState& state, int32_t player);   // his present action lets go of him for it
+bool may_begin_save(const MatchState& state, int32_t player, const Performer& performer);   // his present action lets go of him for it
 // The situation as the search for a save wants it: all but the order and SaveSituation::seen.
 SaveSituation save_situation(const MatchState& state, const MoveSituation& around, const PlayerTraits& traits, const PlayerSetting& setting);
 
@@ -29,6 +29,8 @@ class SaveFrame {
   void play(std::optional<int32_t>& next);
   bool begins_pick_up() const;                 // the same three for a ball that he bends down for: player_frame_pick_up.cpp
   void pick_up(std::optional<int32_t>& next);
+  bool begins_ready() const;                   // and to get ready for a shot: player_frame_ready.cpp
+  void gets_ready(std::optional<int32_t>& next);
   PlayerFrame meets_ball();                    // last of all: whether he plays the ball in this frame, and what comes of it
   bool holds_ball() const;                     // in his hands
   int32_t opponent_time() const;               // first_at_ball() of the others
@@ -46,10 +48,16 @@ class SaveFrame {
 
   // The first frame.
   float cut(const SaveChoice& c, bool out_of_step_1886) const;
-  void start_step();
+  void start_step(int32_t other, float speed = 1.0f, float from = 0.0f);   // `other`: what he plays, or is to play after it
   void turn_with_step(const SaveChoice& c);
   void turn_without_step();
   void start_movement(float speed);
+  // Of getting ready.
+  void hops();
+  void waits_for_shot(std::optional<int32_t>& next);
+  Vec3 shot_goes(int32_t since, int32_t reaction, float quick) const;
+  void starts_aside(int32_t since, int32_t reaction);
+  void starts_ready(int32_t code, bool mirrored, float speed = 1.0f, float from = 0.0f);   // step_clip()
   // Later ones.
   void first_step(std::optional<int32_t>& next);
   void movement(std::optional<int32_t>& next);

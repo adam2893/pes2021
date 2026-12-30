@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include "anim/animation_data.h"
+#include "match/action_groups.h"
 #include "match/ball_reach.h"
 #include "match/body_height.h"
 #include "match/ball_plans.h"
@@ -35,9 +36,18 @@ constexpr bool was_saving(int32_t action) { return saves(action) || action == 69
 
 // 0x1407556C0
 // shortcut: out of another save (0x140753AD0), a fall and a slide he does not begin a new one; add it with the second save of a rebound.
-bool may_begin_save(const MatchState& state, int32_t player) {
+bool may_begin_save(const MatchState& state, int32_t player, const Performer& performer) {
+  if (state.control.owner == player && state.control.touch_kind == kCaught) return false;
   const int32_t action = state.actions[static_cast<size_t>(player)].kind;
-  return (action == kMoves || action == kWatches) && !(state.control.owner == player && state.control.touch_kind == kCaught);
+  if (action != kGetsReady) return action == kMoves || action == kWatches;
+  const int32_t clip = state.motion[static_cast<size_t>(player)].clip;
+  const float seconds = seconds_played(state.bodies[static_cast<size_t>(player)], clip, performer);
+  switch (clip) {
+    case 1892: return seconds <= 0.1f || seconds >= static_cast<float>(performer.animation.info.ends.at(clip).blend_out) / 30.0f;
+    case 2022: return seconds >= 0.6f;
+    case 1642: case 2021: return false;
+    default: return true;
+  }
 }
 
 // shortcut: the state does not tell the score (he never plays for time), what a restart was (penalties, slice E), and the marks of a clip (that he is near the ground).
@@ -85,7 +95,7 @@ SaveFrame::SaveFrame(MatchState& state, const PlayerOrder& order, const PlayerTr
 
 bool SaveFrame::holds_ball() const { return s_.match.ball_owner == s_.player && s_.match.touch_kind == kCaught; }
 
-bool SaveFrame::begins() const { return may_begin_save(state_, s_.player); }
+bool SaveFrame::begins() const { return may_begin_save(state_, s_.player, performer_); }
 int32_t SaveFrame::opponent_time() const { return first_at_ball(state_, 1 - team_of(s_.player)); }
 
 // 0x14075C7C0: what of the movement's beginning is left out because there is no time for it, seconds; and how fast it shows.
@@ -118,16 +128,16 @@ void SaveFrame::start_movement(float speed) {
 }
 
 // 0x140747210
-void SaveFrame::start_step() {
+void SaveFrame::start_step(int32_t other, float speed, float from) {
   const FirstStep& step = save_.before;
   if (step.clip == motion_.clip) return;
   const float by = math::turn(motion_.facing, motion_.way), far = std::fabs(by), own = clip_turn(step.clip, step.mirrored != 0);
   float fade = one_of(step.clip, {1907}) ? 0.25f : one_of(step.clip, {1913, 1918, 1926}) ? 0.2f : 0.15f;
-  if (save_.wanted.reach >= 5 || save_.start.clip == 1845 || far > 20.0f) fade = std::max(0.2f, fade);
+  if (save_.wanted.reach >= 5 || other == 1845 || far > 20.0f) fade = std::max(0.2f, fade);
   if (far > 40.0f && !same_side(by, own) && std::fabs(own) > 45.0f) fade = std::max(0.3f, fade);
   if (step.clip == 1925) fade = std::max(same_side(by, own) ? 0.2f : 0.3f, fade);
   if (std::fabs(body_.stance.left_foot.z - body_.stance.right_foot.z) > 0.6f) fade *= 0.8f;
-  asked_.clip = ClipStart{.clip = step.clip, .mirrored = step.mirrored != 0, .fade = fade};
+  asked_.clip = ClipStart{.clip = step.clip, .mirrored = step.mirrored != 0, .fade = fade, .speed = speed, .from = one_of(step.clip, {1885, 1889}) ? from : 0.0f};
 }
 
 void SaveFrame::turn_with_step(const SaveChoice& c) {
@@ -198,7 +208,7 @@ void SaveFrame::begin(std::optional<int32_t>& next) {
     if (wanted.kind == SaveKind::deflects) asked_.spin = {.to = wrapped_sum(motion_.facing, save_.start.turn), .frames = save_.start.whole};
   } else if (steps > 0) {
     save_.step = 1;
-    start_step();
+    start_step(save_.start.clip);
     // The original means the half for a reach below 3 only, but looks at the state of the save before this one, which is empty.
     asked_.glide = BodyOrder::Glide{.to = motion_.position + c.step.way, .frames = steps > 1 ? steps : steps + 1, .first = mean_step(body_, 1),
                                     .last = scaled(c.step.way, (steps > 1 ? 0.5f : 1.0f) / static_cast<float>(steps))};

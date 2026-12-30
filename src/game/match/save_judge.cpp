@@ -124,7 +124,7 @@ std::optional<bool> Judge::may_have_it(const Arrival& who, size_t at, int32_t n)
     if (o.touch - o.played < n) return true;
     if (n > 0) return false;
   }
-  if ((at > 2 && !sent) || (side_of(who.player) == side_of(v.player) && v.side_stays)) return false;
+  if ((at > 2 && !sent) || (side_of(who.player) == side_of(v.player) && v.claims)) return false;
   if (!sent && (who.frames > static_cast<float>(std::min(n, kLast) + 4 * rate) || who.frames > s.rate * 3.5f)) return false;
   return {};
 }

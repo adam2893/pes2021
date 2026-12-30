@@ -1515,17 +1515,18 @@ void run_contact_follow(Blocks b) {
       request(1893, gives_up), request(2148, leaves), order.leaves_save = gives_up || leaves;
       if (asked == 3 || asked == kPicksUp) order.action = asked;
       if (pressing == 3 && match.goalkeepers[static_cast<size_t>(team_of(both[k]))] == both[k]) {
-        constexpr int32_t kLevel = 500;   // of the computer in the recorded match
-        const PlayerDecision own = keeper_order(*state, both[k], traits, match, setting, kLevel);
+        constexpr std::array<int32_t, 2> kLevels{500, 200};   // of the computer on the two sides of the recorded match
+        const PlayerDecision own = keeper_order(*state, both[k], traits, match, setting, kLevels[static_cast<size_t>(team_of(both[k]))]);
         const int32_t recorded_kind = order.move.kind;
         order.save = own.order.save, order.leaves_save = own.order.leaves_save;
         if (!order.save && saves(asked)) order.action = 3;
         KeeperPlay& mind = state->keepers[static_cast<size_t>(team_of(both[k]))];
-        const bool bends = own.order.action == kPicksUp;
-        if (bends) order.action = kPicksUp;
+        const bool bends = own.order.action == kPicksUp || own.order.action == kGetsReady;
+        if (bends) order.action = own.order.action, order.shot_in = own.order.shot_in;
         if (!order.save && !bends) mind.move = order.move;
         worked_out[k] = own.order, worked_out[k].action = own.order.save ? static_cast<int32_t>(own.order.save->kind) : own.order.action;
-        if (order.save || bends) order.move = own.order.move;
+        if (own.order.kick) order.kick = own.order.kick, order.kick_found = own.order.kick_found, worked_out[k].action = own.order.kick->action;
+        if (order.save || bends || order.kick) order.move = own.order.move;
         else order.move.kind = recorded_kind;
       }
       int32_t covering = 0;  // of his team
@@ -1534,6 +1535,7 @@ void run_contact_follow(Blocks b) {
     for (size_t k = 0; k < both.size(); ++k) if (plays(k)) decide(k);
     renew_plans(*state, traits, match, setting);
     settle_side(*state, match);
+    settle_claims(*state, traits, match, setting);
     *published = *state;
     for (size_t p = 0; p < kPlayers; ++p)   // the others have no bodies here
       if (static_cast<int32_t>(p) != both[0] && static_cast<int32_t>(p) != both[1]) published->bodies[p].now.clip = -1;

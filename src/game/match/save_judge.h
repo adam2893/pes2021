@@ -37,7 +37,7 @@ struct SaveJudgeView {
   float nearest_way = 0;           // direction from him to SaveSituation::nearest_opponent
   int32_t reaction = 0;            // match frames before he may react
   bool own_touch_last = false;     // his side has played the ball last
-  bool side_stays = false;         // his side does not go for the ball (byte 1767 of its data, meaning not established)
+  bool claims = false;             // KeeperPlay::claims
   bool steered = false;            // by a user
   int32_t asked_gait = 0;          // 0 to 4: he is sent at more than 0, 0.05, 8, 13.5 and 22 km/h
   Vec3 looks_at;

@@ -37,6 +37,8 @@
 #include "match/through_pass.h"
 #include "match/kick_choice.h"
 #include "match/kick_error.h"
+#include "match/ball_meeting.h"
+#include "match/ball_plans.h"
 #include "match/next_play.h"
 #include "match/possession.h"
 #include "match/press.h"
@@ -2251,14 +2253,75 @@ void run_next_play(Blocks b) {
     of.next(in);
     const auto number = [&] { return in.next<int32_t>(); };
     for (BoardPlayer& p : of.board.players) p.gave_up = number() != 0;
+    for (BoardPlayer& p : of.board.players) p.newest_meeting = in.next<Vec3>(), p.meets_ball = in.next<Vec3>();
     for (int i = 0; i < BallPath::kPoints; ++i) path.points[static_cast<size_t>(i)].position = i < 120 ? in.next<Vec3>() : path.points[119].position;
     path.velocity = in.next<Vec3>(), path.peak.y = in.next<float>(), path.bounced = number() != 0, path.drops.position[0] = in.next<Vec3>(), path.drops.frames[0] = number();
     of.board.last_line = in.next<std::array<float, 2>>();
-    NextPlayView v{.last = in.next<NextPlay>(), .since = number(), .touch_kind = number(), .touch_side = number(), .receiver = number(), .pass_to = in.next<Vec3>(), .owner_frames = number(), .side_has = number(),
-                   .first = in.next<std::array<int32_t, 2>>(), .goalkeepers = {0, 11}};
+    NextPlayView v{.last = in.next<NextPlay>(), .since = number(), .touch_kind = number(), .touch_side = number(), .receiver = number(), .pass_to = in.next<Vec3>(), .run_frames = number(), .side_has = number(), .goalkeepers = {0, 11}};
     NextPlay next = played_next(of.board, v);
+    note_holder(next, of.board, v.since);
     of.board.next_place = next.place, next.expected = next_at_ball(of.board, v);
     Memory(b[1], true)(at, next);
+  }
+}
+struct BallMeetingResult { int32_t found, with_opponent, sees_skill, own, how, frames; Vec3 place; };
+void run_ball_meeting(Blocks b) {
+  Packed in(b[0]);
+  const PitchMeasures pitch = pitch_measures(b[2]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(BallMeetingResult)) {
+    BallPath path;
+    BoardCall of(path, pitch);
+    of.next(in);
+    for (BoardPlayer& p : of.board.players) p.ball_way = in.next<float>();
+    for (int i = 0; i < BallPath::kPoints; ++i) path.points[static_cast<size_t>(i)].position = i < 160 ? in.next<Vec3>() : path.points[159].position;
+    path.velocity = in.next<Vec3>(), path.note.second = in.next<Vec3>();
+    const auto number = [&] { return in.next<int32_t>(); };
+    const auto flag = [&] { return in.next<int32_t>() != 0; };
+    BallMeetingView v{.board = of.board, .player = number(), .reacts_in = number(), .holder = number(), .first = in.next<std::array<int32_t, 2>>(), .goalkeepers = in.next<std::array<int32_t, 2>>()};
+    v.side_has = number(), v.plays_next = number(), v.touch_kind = number(), v.since = number(), v.touch_restart = number(), v.pass_kind = number(), v.receiver = number(), v.sent_to_ball = flag(), v.closes_down = flag();
+    v.how_before = static_cast<BallSource>(number()), v.plan = number(), v.waits_low = flag(), v.hands = flag(), v.trap_frames = number(), v.tackle_frames = number(), v.pace = number(), v.has_way = flag(), v.skill_shown = flag();
+    const bool turns = flag();
+    const int32_t pace = number(), not_before = number();
+    number();
+    v.soon = in.next<std::array<int32_t, 22>>(), v.looks_after = in.next<std::array<int32_t, 22>>(), v.attack_side = in.next<std::array<float, 2>>(), v.before = in.next<Vec3>(), v.goes_on = in.next<float>(), v.stop_offset = in.next<Vec3>();
+    if (const float turn = in.next<float>(); turns) v.skill_turn = turn;
+    struct : RunTimes {   // as the check makes them up
+      Vec3 from;
+      std::array<float, 2> slow{};
+      std::optional<float> seconds_to(const Vec3& place, int32_t pace) override {
+        const auto far = static_cast<float>(std::hypot(static_cast<double>(place.x) - from.x, static_cast<double>(place.z) - from.z));
+        return far < 60.0f ? std::optional(far * slow[0] + slow[1] * static_cast<float>(5 - pace)) : std::nullopt;
+      }
+    } runs;
+    runs.from = of.board.players[static_cast<size_t>(v.player)].place, runs.slow = in.next<std::array<float, 2>>();
+    const BallMeeting m = meets(v, runs, pace, not_before);
+    BallMeetingResult result{m.found, m.with_opponent, m.sees_skill, m.how == BallSource::to_his_action, static_cast<int32_t>(m.how), m.frames, m.place};
+    Memory(b[1], true)(at, result);
+  }
+}
+struct BallPlanResult { Vec3 at, newest, at_run; int32_t frames, run_frames, soon, how, with_opponent, fooled, not_before; Vec3 runs_to; };
+void run_ball_plans(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(BallPlanResult)) {
+    const auto number = [&] { return in.next<int32_t>(); };
+    const auto flag = [&] { return in.next<int32_t>() != 0; };
+    const BallPlanView v{.player = number(), .since = number(), .dribbles_on = flag(), .side_has = flag(), .jumped = flag(), .place = in.next<Vec3>(), .facing = in.next<float>()};
+    BallPlan plan{.at = in.next<Vec3>(), .newest = in.next<Vec3>(), .at_run = in.next<Vec3>(), .frames = number(), .run_frames = number(), .soon = number(), .how = number(), .with_opponent = number(), .fooled = number(), .known = true};
+    struct : BallLook {   // the answers that the check makes up
+      std::array<BallMeeting, 2> answers;
+      int32_t runs = 0, asked_after = -1;
+      Vec3 runs_to;
+      BallMeeting meets(int32_t pace, int32_t not_before) override {
+        if (pace == 3) asked_after = not_before;
+        return answers[pace == 4 ? 0 : 1];
+      }
+      int32_t frames_to(const Vec3& place) override { return runs_to = place, runs; }
+    } look;
+    for (BallMeeting& m : look.answers) m = {.with_opponent = flag(), .sees_skill = flag(), .how = static_cast<BallSource>(number()), .frames = number(), .place = in.next<Vec3>()};
+    look.runs = number();
+    renew_plan(plan, v, look);
+    BallPlanResult result{plan.at, plan.newest, plan.at_run, plan.frames, plan.run_frames, plan.soon, plan.how, plan.with_opponent, plan.fooled, look.asked_after, look.runs_to};
+    Memory(b[1], true)(at, result);
   }
 }
 void run_ease_off(Blocks b) {
@@ -2310,7 +2373,12 @@ void run_possession(Blocks b) {
       rivals[i] = {.place = in.next<Vec3>(), .facing = in.next<float>(), .action = in.next<int32_t>()};
       if (there) (i ? o.at_ball : o.beside) = &rivals[i];
     }
-    int32_t loses = loses_ball(o, in.next<float>());
+    const float rate = in.next<float>();
+    BallComer comer;
+    const bool comes = in.next<int32_t>() != 0;
+    comer.place = in.next<Vec3>(), comer.meets = in.next<Vec3>(), comer.facing = in.next<float>(), comer.frames = in.next<int32_t>(), o.frames = in.next<int32_t>();
+    if (comes) o.comers = {&comer, 1};
+    int32_t loses = loses_ball(o, rate);
     Memory(b[1], true)(at, loses);
   }
 }
@@ -2539,7 +2607,7 @@ const std::map<std::string, Entry> kFunctions{
     {"set_back", {2, run_set_back}},
     {"record", {2, run_record}},
     {"stances", {2, run_stances}},
-    {"possession", {2, run_possession}}, {"side_with_ball", {2, run_side_with_ball}}, {"next_play", {2, run_next_play}}, {"ease_off", {2, run_ease_off}},
+    {"possession", {2, run_possession}}, {"side_with_ball", {2, run_side_with_ball}}, {"next_play", {2, run_next_play}}, {"ease_off", {2, run_ease_off}}, {"ball_meeting", {3, run_ball_meeting}}, {"ball_plans", {2, run_ball_plans}},
     {"judge", {3, run_judge}},
     {"tackle", {3, run_tackle}},
     {"slide", {3, run_slide}},
@@ -2577,7 +2645,7 @@ const std::map<std::string, Entry> kFunctions{
     {"upset", {2, run_upset}},
     {"notice", {2, run_notice}},
     {"follow", {19, run_follow}},
-    {"contact_follow", {19, run_contact_follow}},
+    {"contact_follow", {19, run_contact_follow}}, {"look_ahead", {7, run_look_ahead}},
     {"dribble", {14, run_dribble}},
     {"table_dribble", {13, run_table}},
     {"kick_situation", {13, run_kick_situation}},

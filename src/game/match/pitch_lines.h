@@ -13,7 +13,7 @@ namespace pes::match {
 std::optional<Vec3> crossing(const Vec3& a, const Vec3& a_end, const Vec3& b, const Vec3& b_end);
 // Where a way comes closest to a place, seen from above, and not below the ground; nothing when that is beyond one of its ends. 0x140A90FD0
 std::optional<Vec3> foot_on(const Vec3& a, const Vec3& b, const Vec3& place);
-// Whether a place lies in a lane that begins somewhere and goes one way. 0x140A8FF10
-bool in_lane(const Vec3& place, const Vec3& from, float way, float half_width, float length);
+// Whether a place lies in a lane that begins somewhere, or `back` metres before it, and goes one way. 0x140A8FF10
+bool in_lane(const Vec3& place, const Vec3& from, float way, float half_width, float length, float back = 0.0f);
 
 }  // namespace pes::match

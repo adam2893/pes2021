@@ -10,7 +10,6 @@
 #include "match/kick_choice.h"
 #include "match/kick_order.h"
 #include "match/gait.h"
-#include "match/next_play.h"
 #include "match/pitch_math.h"
 #include "match/skill_order.h"
 #include "match/player_frame_kick.h"
@@ -50,6 +49,11 @@ int32_t touch_frame(const MatchState& state, size_t player, const anim::Animatio
   const auto touches = animation.info.touches.of(state.motion[player].clip);
   const size_t next = static_cast<size_t>(state.actions[player].touch);
   return next < touches.size() ? anim::match_frames(touches[next].frame, 1.0f, rate) : 0;
+}
+
+int32_t shown_touch_frame(const MatchState& state, size_t player, const anim::AnimationData& animation, float rate) {
+  const auto touches = animation.info.touches.of(state.motion[player].clip);
+  return touches.empty() ? 0 : anim::match_frames(touches[std::min(static_cast<size_t>(state.actions[player].touch), touches.size() - 1)].frame, 1.0f, rate);
 }
 
 namespace {
@@ -117,10 +121,10 @@ void look_around(MoveSituation& s, const MatchState& state) {
     n.ball_use = static_cast<uint8_t>(ball_use(state.actions[p]));
     n.head = motion.position.y + state.bodies[p].stance.head.y, n.action_counts = n.action != 11 && n.action != 12;
     n.asked_way = state.actions[p].dribble.asked_way, n.action_way = n.action == kDribbles ? state.actions[p].dribble.goal_way : motion.way;
-    if (slides(n.action)) n.lunges = frames_played(state.bodies[p], motion.clip, {s.animation, 1.0f, s.match.rate}) + 1 > touch_frame(state, p, s.animation, s.match.rate) >> 1;
+    if (slides(n.action)) n.lunges = frames_played(state.bodies[p], motion.clip, {s.animation, 1.0f, s.match.rate}) + 1 > shown_touch_frame(state, p, s.animation, s.match.rate) >> 1;
     for (const Vec3& hand : {state.bodies[p].stance.left_hand, state.bodies[p].stance.right_hand})
       n.hand_to_belly = std::min(n.hand_to_belly, level(motion.position + math::turned(hand, motion.facing), belly));
-    if (const int32_t touch = touch_frame(state, p, s.animation, s.match.rate); touch != 0) {
+    if (const int32_t touch = shown_touch_frame(state, p, s.animation, s.match.rate); touch != 0) {
       const int32_t left = touch - frames_played(state.bodies[p], state.motion[p].clip, {s.animation, 1.0f, s.match.rate});
       n.before_touch = left > 0;
       if (is_open_play_kick(n.action) && n.ball_use == 0) n.kicks_in = left - 1;
@@ -682,18 +686,18 @@ void go_on_or_not(const MatchState& state, int player, const PlayerCommand& comm
 }
 
 namespace {
-// 0x1409634B0. shortcut: with a ball that is nobody's, and nobody of the other side about to play it, the original takes their player who will be there first by its times of arrival
-// (slice D); here it is the nearest one.
+// 0x1409634B0
 int32_t whom_to_press(const MatchState& state, const MoveSituation& s, const PlayerSetting& setting) {
   if (on_pitch(s.match.ball_owner)) return s.match.ball_owner;
-  const std::array<int32_t, 3> near = nearest_opponents_to_ball(s);
-  for (const int32_t p : near) {
+  for (const int32_t p : nearest_opponents_to_ball(s)) {
     if (!on_pitch(p)) break;
     const TackleBody him = tackle_body(state, s, setting, p);
     if (him.touch != 0 && him.frame < him.touch && him.action >= kDribbles && him.action <= 10) return p;   // dribbles, traps and kicks
   }
-  if (const int32_t next = state.next_play.player; on_pitch(next) && team_of(next) != team_of(s.player)) return next;
-  return near[0];
+  const int32_t next = state.next_play.player, touch = s.match.touch_kind, receiver = state.ball_report.published.kick.receiver;
+  if (on_pitch(next) && team_of(next) != team_of(s.player)) return next;
+  if (!on_pitch(next) && ((touch >= 1 && touch <= 3) || touch == 16) && on_pitch(receiver)) return receiver;   // a pass
+  return state.next_play.first[static_cast<size_t>(1 - team_of(s.player))];
 }
 
 // While the button is held he goes for the opponent at the ball, whatever the stick says.
@@ -706,7 +710,7 @@ std::optional<PlayerOrder> order_to_press(MatchState& state, int player, const P
   const auto body = [&](int32_t p) { return PressBody{tackle_body(state, s, setting, p), s.players[static_cast<size_t>(p)].action_way, state.actions[static_cast<size_t>(p)].pace}; };
   const BallPath& path = state.ball_path.published;
   const PressRun run = press({.ball = path, .pitch = match.pitch, .constants = setting.pressing, .own = body(player), .other = body(who), .owned = who == play.ball_owner, .ball_way = play.ball_way,
-                              .next_play = state.next_play.place, .plays_next = state.next_play.player == player, .meets_ball = meets_ball(path, state.motion[i].position, match.rate),
+                              .next_play = state.next_play.place, .plays_next = state.next_play.player == player, .meets_ball = state.plans[i].at,
                               .just_touched = match.frame <= state.control.touch_frame, .looks_at = in_view, .side = static_cast<int32_t>(attack_sign(player)), .sprints = command.flags != 0, .aggression = traits.aggression, .rate = match.rate},
                              state.commands[i].press);
   PlayerOrder order{.action = run.action};

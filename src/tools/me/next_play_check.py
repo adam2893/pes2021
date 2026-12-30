@@ -3,8 +3,8 @@
 tool (docs/me/slice-c.md).
 
 usage: next_play_check.py <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
-next_play.h: played_next against 0x1404626A0, then next_at_ball against 0x140461420 with 0x140461C10. The place where a player would meet the ball (made up in the original's record) is what
-meets_ball() says. Not made up: a trap of kind 3, which lets the ball by, one given up, and what the original remembers of a player who goes for the ball (mind +5204 to +5207).
+next_play.h: played_next, note_holder and next_at_ball against 0x140457070 with 0x1404626A0, 0x140461420 and 0x140461C10; what else that function fills is left out, and the times of arrival stay as made up. Where each player means to meet the ball (his newest answer, and the one he goes by) is made up in the
+original's record. Not made up: a trap of kind 3, which lets the ball by, one given up, and what the original remembers of a player who goes for the ball (mind +5204 to +5207).
 """
 from __future__ import annotations
 
@@ -19,14 +19,16 @@ from save_check import f32
 from save_judge_check import BOARD
 from way_plan_check import Walks
 
-PLACES, SETTLES, ROSTER, DIRECTION = 0x1404626A0, 0x140461420, 0x140A489D0, 0x14046F230
+BOARD_FILLS, ROSTER, DIRECTION = 0x140457070, 0x140A489D0, 0x14046F230
+OTHER_PARTS = (0x14045B420, 0x14045B090, 0x14045E0D0, 0x140459CE0, 0x1404623D0, 0x14045A290, 0x14045AB40, 0x14045BFE0, 0x140457750, 0x14045DDB0, 0x140457F90, 0x14045C230, 0x14045D8B0, 0x14045C960, 0x14045AFA0,
+               0x14045BEF0, 0x14045D810, 0x140458B20)
 POINTS = 120
-GIVEN, OUT = '<' + BOARD + f'22i{3 * POINTS}f3ffi3fi2f3f2i4i3f2i2i', '<3f2i'
+GIVEN, OUT = '<' + BOARD + f'22i132f{3 * POINTS}f3ffi3fi2f3f9i4i3f2i', '<3f9i'
 three = lambda *v: tuple(f32(x) for x in v)
 level = lambda a, b: math.hypot(a[0] - b[0], a[2] - b[2])
 
 
-def meets(path: list, place: tuple) -> tuple:   # next_play.cpp: meets_ball
+def meets(path: list, place: tuple) -> tuple:   # about where he gets to it
     for n in range(249):
         at = path[min(n, POINTS - 1)]
         if at[1] <= 1 and level(at, place) <= 28 / 3.6 / 54 * n + 0.5: return at
@@ -36,12 +38,14 @@ def meets(path: list, place: tuple) -> tuple:   # next_play.cpp: meets_ball
 def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
     m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
     into_a_frame(m)
+    for part in OTHER_PARTS: m.replace(part, lambda e: e.reg('rax', 0))
+    m.mu.ctl_flush_tb()
     k, frames, seen, pick = Walks(m, r), [], collections.Counter(), r.choice
     put, lists, info, log, ball, registry = k.bodies.put, k.lists, k.info, k.log, k.ball, k.bodies.registry
     world, about = m.synthetic('world', 1536), m.synthetic('about', 1536)
     for at in (world, about): m.define(at, bytes(1536), 'made up', 'made up')
     vector = m.synthetic('vector', 32); m.define(vector, bytes(32), 'made up', 'made up')
-    put(world, 'Q', info), put(world + 32, 'Q', ball), put(world + 56, 'Q', m.pointer(k.bodies.shared + 224)), put(about + 8, 'Q', world), put(about + 1288, 'Q', lists)
+    put(world, 'Q', info), put(world + 32, 'Q', ball), put(world + 56, 'Q', m.pointer(k.bodies.shared + 224)), put(about + 8, 'Q', world), put(about + 16, '2B', 0, 1), put(about + 1288, 'Q', lists)
     for p in range(22): put(world + 64 + 8 * p, 'Q', k.data(p)), put(world + 240 + 8 * p, 'Q', k.minds[p]), put(world + 416 + 8 * p, 'Q', k.table(6600, p))
     for t in (0, 1): put(world + 592 + 8 * t, 'Q', m.call(ROSTER, registry, t).rax), put(world + 608 + 8 * t, 'Q', k.squad[t])
     touches = m.pointer(k.bodies.shared + 224)
@@ -84,6 +88,7 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
         meant = near(path[r.randrange(0, 60)], pick((1, 6, 20))) if flip(0.7) else three(0, -1, 0)
         aim = [pick((path[r.randrange(0, 60)], near(places[p], 5))) for p in range(22)]
         action = [21 if flip(0.03) else a for a in action]
+        meet = [meets(path, at) + pick((meets(path, at), near(at, 4))) for at in places]
         gave_up = [int(a in (8, 9, 10) and flip(0.2)) for a in action]
         size = [r.randrange(160, 205) for _ in range(22)]
         has, frame, lines = pick((0, 1, 2)), r.randrange(1000, 5000), tuple(f32(pick((next_place[0] + r.uniform(-15, 15), r.uniform(-50, 50)))) for _ in range(2))
@@ -93,24 +98,27 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
         for n in range(250): put(ball + 136 + 40 * n, '3f', *path[min(n, POINTS - 1)])
         put(log, '3i', kind, by // 11, by % 11), put(log + 16, 'i', frame - since), put(log + 56, '2i', *((receiver // 11, receiver % 11) if receiver < 22 else (2, 255)))
         put(lists + 149548, '3f3i', *next_place, spot, before, 0), put(lists + 155676, 'i', owner)
-        put(run, 'i', 55 if owner > 21 else 0), put(run + 20, 'i', held), put(run + 28, '2i', *divmod(owner, 11) if owner < 22 else (2, 255))
+        put(run, 'i', 8), put(run + 20, 'i', held), put(run + 28, '2i', *divmod(owner, 11) if owner < 22 else (2, 255))
         for t in (0, 1):
             put(k.squad[t] + 596, 'b', 1 - 2 * t), put(k.squad[t] + 597, 'B', t == has), put(k.squad[t] + 120, 'i', first[t]), put(k.squad[t] + 19412, '11i', *range(11)), put(k.squad[t] + 19456, '11i', *range(11)), put(lists + 64 + 20 * t, 'f', lines[t])
             for i, (p, n) in enumerate(order[t]): put(lists + 149568 + 88 * t + 8 * i, 'if', p, n), put(lists + 149568 + 178 + p, 'B', i)
+            for i, p in enumerate(sorted(range(11 * t, 11 * t + 11), key=lambda p: f32(f32(f32(places[p][0] - place[0]) ** 2) + f32(f32(places[p][2] - place[2]) ** 2)))):
+                put(lists + 149260 + 88 * t + 8 * i, 'if', p, 0)
         players = []
         for p in range(22):
             data, state = k.data(p), k.table(6600, p)
             put(state + 1, 'B', action[p]), put(state + 8, 'I', 0x200 * gave_up[p]), put(state + 24, '3h', 100, played[p], touch[p]), put(state + 56, '2B', 0, 0), put(state + 64, 'B', gait[p])
             put(data + 4, 'B', 0), put(data + 8, '3f', *aim[p]), put(data + 1364, 'f', face[p]), put(data + 1372, '3f', *places[p]), put(data + 1396, '3f', *step[p]), put(data + 1456, 'i', gait[p]), put(data + 1488, 'i', work[p])
-            put(k.minds[p] + 5128, '3f', *meets(path, places[p])), put(k.minds[p] + 5140, '3f', *meets(path, places[p])), put(k.minds[p] + 5204, '4B', 0, 0, 0, 0), put(k.minds[p] + 4775, 'B', size[p])
+            put(k.minds[p] + 5128, '6f', *meet[p]), put(k.minds[p] + 5204, '4B', 0, 0, 0, 0), put(k.minds[p] + 4775, 'B', size[p])
             players.append((*places[p], *step[p], *aim[p], face[p], action[p], 100, 0, played[p], touch[p], 0, 0, work[p], gait[p], size[p], 40))
-        for rule in (PLACES, SETTLES):
-            if not (done := m.call(rule, about)).ok: sys.exit('the original stopped: ' + done.stop)
+        if not (done := m.call(BOARD_FILLS, about, 0)).ok: sys.exit('the original stopped: ' + done.stop)
         *there, who, after = k.whole(lists + 149548, '3f2i')
-        frames.append((struct.pack(GIVEN, owner, 255, 1, frame, *next_place, *(v for p in players for v in p), *(v for row in order for v in (x for pair in row for x in pair)), *gave_up, *(v for p in path for v in p), *velocity, peak, bounced, *drop, lands, lines[0], lines[1],
-                                   *next_place, spot, before, since, kind, by // 11, receiver, *meant, held, has, *first), struct.pack(OUT, *there, who, after)))
+        holder = k.whole(lists + 155664, '3i')
+        frames.append((struct.pack(GIVEN, owner, 255, 1, frame, *next_place, *(v for p in players for v in p), *(v for row in order for v in (x for pair in row for x in pair)), *gave_up, *(v for row in meet for v in row), *(v for p in path for v in p), *velocity, peak, bounced, *drop, lands, lines[0], lines[1],
+                                   *next_place, spot, before, 0, 0, 255, 255, 255, *first, since, kind, by // 11, receiver, *meant, held, has), struct.pack(OUT, *there, who, after, m.read(lists + 149968, 1)[0], 0, *holder, *first)))
         seen['somebody has it' if owner < 22 else 'played by nobody' if who > 21 else 'by the same' if who == spot else 'by another'] += 1
         seen['nobody' if after > 21 else 'as before' if after == before else 'the first of a side' if after in first else 'another'] += 1
+        if owner > 21: seen['held by one at it' if holder[0] < 22 else 'awaited only' if min(holder[1:]) < 22 else 'nobody near it'] += 1
     print(dict(seen))
     return compare(library, 'next_play', [frames], GIVEN, OUT, store, [])
 

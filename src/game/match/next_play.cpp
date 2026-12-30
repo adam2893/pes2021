@@ -21,7 +21,7 @@ std::optional<Vec3> plays_at(const MatchBoard& b, const NextPlayView& v, int32_t
   constexpr float kFacesIt = 40.0f, kHalfLaneBehind = 0.4f;
   const BoardPlayer& o = b.players[static_cast<size_t>(p)];
   const Vec3& ball = b.ball.point(0).position;
-  const bool first = p == v.first[static_cast<size_t>(side_of(p))];
+  const bool first = p == v.last.first[static_cast<size_t>(side_of(p))];
   if (first && v.since > 3) {
     if ((o.action == kTraps || kicks_in_play(o.action)) && o.touch != 0 && o.touch >= o.played && !o.gave_up) return b.ball.point(std::min(o.touch - o.played, kLast)).position;
     if (on_his_feet(o.action) && o.goes_for_ball()) {
@@ -78,17 +78,46 @@ NextPlay played_next(const MatchBoard& b, const NextPlayView& v) {
       if (!there) continue;
       // A place that stays goes on to another man only if it is where he meets the ball.
       const bool stays = there->x == before.x && there->y == before.y && there->z == before.z;
-      if (stays && p != v.last.player && level_squared(meets_ball(path, b.players[static_cast<size_t>(p)].place, b.rate), *there) >= 1.0f) continue;
+      if (stays && p != v.last.player && level_squared(b.players[static_cast<size_t>(p)].newest_meeting, *there) >= 1.0f) continue;
       const float to_there = level(ball, *there);
       if (std::fabs(nearest - to_there) >= kSame ? nearest > to_there : p == v.last.player) nearest = to_there, next.place = *there, next.player = p;
     }
   }
   // It does not jump by little steps: right after somebody has got or lost the ball it follows slowly.
   if (kJumps > level(before, next.place) && (is_player(b.owner) || v.since >= 4)) {
-    const float frames = is_player(b.owner) ? static_cast<float>(v.owner_frames) : 0.0f, percent = (frames <= 0.0f ? 0.0f : frames < 10.0f ? frames / 10.0f : 1.0f) * 90.0f + 10.0f;
+    const auto frames = static_cast<float>(v.run_frames);
+    const float percent = (frames <= 0.0f ? 0.0f : frames < 10.0f ? frames / 10.0f : 1.0f) * 90.0f + 10.0f;
     next.place = {between(before.x, next.place.x, percent), between(before.y, next.place.y, percent), between(before.z, next.place.z, percent)};
   }
+  next.expected = v.last.expected, next.waited = v.last.waited, next.first = v.last.first;
+  next.jumped = next.player != v.last.player || level_squared(next.place, before) >= 16.0f;
   return next;
+}
+
+void note_holder(NextPlay& next, const MatchBoard& b, int32_t since_touch) {
+  const auto at_it = [&](int32_t p, bool also_kicks) {
+    const BoardPlayer& o = b.players[static_cast<size_t>(p)];
+    return (runs_with_ball(o.action) || o.action == kTraps || (also_kicks && is_open_play_kick(o.action))) && o.before_touch();
+  };
+  const auto holds = [&](int32_t p) { return at_it(p, true) || (p == next.player && level_squared(next.place, b.players[static_cast<size_t>(p)].place) < 1.0f); };
+  next.holder = b.owner;
+  int32_t about = b.owner;
+  if (!is_player(b.owner) && since_touch > 5) {
+    for (const auto& side : b.arrivals) {
+      const auto he = std::find_if(side.begin(), side.begin() + 3, [&](const Arrival& a) { return is_player(a.player) && holds(a.player); });
+      if (he == side.begin() + 3) continue;
+      next.holder = he->player;
+      if (at_it(he->player, true)) about = he->player;
+      break;
+    }
+  }
+  // Somebody found for the first side counts for the second as well.
+  for (int32_t side = 0; side < 2; ++side) {
+    if (!is_player(about))
+      for (const int32_t p : nearest_to_ball(b, 1 - side))
+        if (at_it(p, false)) { about = p; break; }
+    next.awaited[static_cast<size_t>(side)] = about;
+  }
 }
 
 int32_t frames_to_pass(const BallPath& path, const Vec3& place) {
@@ -109,21 +138,6 @@ int32_t frames_to_pass(const BallPath& path, const Vec3& place) {
   for (; first <= last; ++first)
     if (gone(first) >= far) return first;
   return 0;
-}
-
-int32_t frames_to_ball(const BallPath& path, const Vec3& place, float rate) {
-  constexpr float kSprint = 28.0f, kReach = 0.5f, kHigh = 1.0f;
-  int32_t frame = 0;
-  while (frame < kLast && (path.point(frame).position.y > kHigh || level(path.point(frame).position, place) > per_frame(kSprint, rate) * static_cast<float>(frame) + kReach)) ++frame;
-  return frame;
-}
-Vec3 meets_ball(const BallPath& path, const Vec3& place, float rate) { return path.point(frames_to_ball(path, place, rate)).position; }
-
-int32_t first_at_ball(const MatchState& state, int32_t side, float rate) {
-  int32_t first = kLast;
-  for (size_t p = 0; p < static_cast<size_t>(kPlayers); ++p)
-    if (state.bodies[p].now.clip >= 0 && team_of(static_cast<int32_t>(p)) == side) first = std::min(first, frames_to_ball(state.ball_path.published, state.motion[p].position, rate));
-  return first;
 }
 
 namespace {
@@ -154,7 +168,7 @@ int32_t of_two(const MatchBoard& b, const NextPlayView& v, int32_t before, const
   const int32_t sooner = first[later > 0.0f ? 0 : 1];
   const BoardPlayer& o = he(sooner);
   if (apart > clear || o.action == kTraps) return sooner;
-  const Vec3 there = meets_ball(b.ball, o.place, b.rate);
+  const Vec3& there = o.meets_ball;
   const float way = direction(o.place, there), far = level(o.place, there), goes = o.expected.x == 0.0f && o.expected.z == 0.0f ? 0.0f : math::direction_degrees(o.expected);
   const bool in_the_way = std::ranges::any_of(b.opponents_of(sooner), [&](const BoardPlayer& p) { return level_squared(o.place, p.place) < far * far && angle(way, direction(o.place, p.place)) <= 22.5f; });
   return angle(way, goes) < 35.0f && !in_the_way && ball.y < 1.0f && apart > 10.0f ? sooner : before;
@@ -181,7 +195,7 @@ int32_t next_at_ball(const MatchBoard& b, const NextPlayView& v) {
   int32_t before = v.last.expected;
   if (is_player(before))
     if (const BoardPlayer& o = b.players[static_cast<size_t>(before)]; in_play(o.action) && o.touch != 0 && o.touch > o.played) return before;
-  std::array<int32_t, 2> first = v.first;
+  std::array<int32_t, 2> first = v.last.first;
   if (is_player(before) && before != first[0] && before != first[1]) before = first[static_cast<size_t>(side_of(before))];
   for (size_t side = 0; side < 2; ++side)
     if (!is_player(first[side]) || out_of_it(b.players[static_cast<size_t>(first[side])].action)) first[side] = first_who_can(b, side, v.goalkeepers[side]);
@@ -190,17 +204,32 @@ int32_t next_at_ball(const MatchBoard& b, const NextPlayView& v) {
   return of_two(b, v, before, first);
 }
 
-void expect_next_play(MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting) {
-  if (match.phase != 1) return;
-  MatchBoard board = board_of(state, traits, match, setting);
+namespace {
+NextPlayView view_of(const MatchState& state, const MoveMatch& match) {
   const BallControl& control = state.control;
-  const NextPlayView v{.last = state.next_play, .since = std::min(match.phase_frames, match.frame - control.touch_frame), .touch_kind = control.touch_kind,
-                       .touch_side = on_pitch(control.touch_player) ? team_of(control.touch_player) : 2, .receiver = state.ball_report.published.kick.receiver,
-                       .pass_to = state.ball_path.published.note.second, .owner_frames = state.history.runs[0].frames, .side_has = state.history.side,
-                       .first = {first_who_can(board, 0, match.goalkeepers[0]), first_who_can(board, 1, match.goalkeepers[1])}, .goalkeepers = match.goalkeepers};
-  state.next_play = played_next(board, v);
-  board.next_place = state.next_play.place;
-  state.next_play.expected = next_at_ball(board, v);
+  return {.last = state.next_play, .since = std::min(match.phase_frames, match.frame - control.touch_frame), .touch_kind = control.touch_kind,
+          .touch_side = on_pitch(control.touch_player) ? team_of(control.touch_player) : 2, .receiver = state.ball_report.published.kick.receiver,
+          .pass_to = state.ball_path.published.note.second, .run_frames = state.history.runs[0].frames, .side_has = state.history.side,
+          .goalkeepers = match.goalkeepers};
+}
+}  // namespace
+
+void place_next_play(MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting) {
+  if (match.phase != 1) return;
+  const MatchBoard board = board_of(state, traits, match, setting);
+  state.next_play = played_next(board, view_of(state, match));
+  note_holder(state.next_play, board, match.frame - state.control.touch_frame);
+}
+
+void expect_next_man(MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting) {
+  if (match.phase != 1) return;
+  state.next_play.expected = next_at_ball(board_of(state, traits, match, setting), view_of(state, match));
+}
+
+void name_first_men(MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting) {
+  if (match.phase != 1) return;
+  const MatchBoard board = board_of(state, traits, match, setting);
+  for (size_t side = 0; side < 2; ++side) state.next_play.first[side] = first_who_can(board, side, match.goalkeepers[side]);
 }
 
 }  // namespace pes::match

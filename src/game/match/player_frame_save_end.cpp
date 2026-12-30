@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "anim/animation_data.h"
+#include "match/ball_plans.h"
 #include "match/ball_reach.h"
 #include "match/player_frame_save.h"
 #include "match/player_move_rules.h"
@@ -90,8 +91,7 @@ Vec3 SaveFrame::slows_to(float kmh, int32_t frames) const {
 }
 
 // 0x140757FB0
-// shortcut: whether he is the first of his side at the ball goes by distance, not by the times of arrival (slice D). An opponent who challenges him while he holds it (0x140764AF0), the way around the post with movement 358,
-// a second save of the rebound (0x140766520) and the hands that follow the ball are not ported.
+// shortcut: an opponent who challenges him while he holds it (0x140764AF0), the way around the post with movement 358, a second save of the rebound (0x140766520) and the hands that follow the ball are not ported.
 void SaveFrame::after_touch(std::optional<int32_t>& next) {
   const int32_t clip = motion_.clip, now = s_.clip_frames, reach = save_.wanted.reach;
   const bool holds = holds_ball(), falls = action_.kind == static_cast<int32_t>(SaveKind::snaps_under);
@@ -128,7 +128,7 @@ void SaveFrame::after_touch(std::optional<int32_t>& next) {
   if (end >= 5 && !falls && !late) over = true;
   trunk_comes_back(save_.recoil, gives, left, over);
   if (end == 1 && holds) over = false;
-  if (end == 0 && !holds && !one_of(clip, {1332, 1563, 1591, 1632}) && blend_out(clip) > now && !save_.long_dive && !nearest_of_team(state_, s_.player) && opponent_time() > 2 * static_cast<int32_t>(rate_)) over = false;
+  if (end == 0 && !holds && !one_of(clip, {1332, 1563, 1591, 1632}) && blend_out(clip) > now && !save_.long_dive && first_in_line(state_, team_of(s_.player)) != s_.player && opponent_time() > 2 * static_cast<int32_t>(rate_)) over = false;
   if (falls) {
     action_.parts.let_through(BallParts::kLegs | BallParts::kArms);
     if (clip == 1657 && left < part_of_second(4)) over = true;
@@ -253,8 +253,8 @@ void SaveFrame::plays_on(int32_t last, int32_t left) {
 }
 
 // 0x1407706A0
-// shortcut: he does not get up faster for a loose ball near him (0x140764FA0), nor does somebody who runs into him push him over (0x14075C320); and nobody else counts as nearer to the
-// ball than he, for want of their times of arrival (slice D).
+// shortcut: he does not get up faster for a loose ball near him (0x140764FA0), nor does somebody who runs into him push him over (0x14075C320); after a penalty (slice E)
+// he lies as after any other shot.
 void SaveFrame::lies(std::optional<int32_t>& next) {
   if (save_.waits > 0) {
     --save_.waits;
@@ -280,8 +280,10 @@ void SaveFrame::lies(std::optional<int32_t>& next) {
     const ContactMemory& met = state_.contacts[static_cast<size_t>(s_.player)];
     const bool bumped = met.pushed != 0 && met.depth > 0.05f;
     const bool at_second = one_of(clip, {402, 2023}) || bumped || (catches && !save_.hurries && !down);
-    const bool at_last = within(clip, 1988, 1991) || one_of(clip, {1350, 2011}) || match.phase == 2 || (catches && !down && holds);
-    if (cancels.size() == 1 || (!cancels.empty() && !at_second && !at_last)) last = cancel(clip, 0);
+    // Somebody else of his side is there first, and the others are far.
+    const bool not_his = first_in_line(state_, team_of(s_.player)) != s_.player && match.touch_frame + static_cast<int32_t>(rate_) / 2 <= match.frame && opponent_time() > 2 * static_cast<int32_t>(rate_);
+    if (within(clip, 1988, 1991) || one_of(clip, {1350, 2011}) || match.phase == 2 || (catches && !down && holds) || not_his) save_.in_peace = true;
+    if (cancels.size() == 1 || (!cancels.empty() && !at_second && !save_.in_peace)) last = cancel(clip, 0);
     else if (!cancels.empty()) last = cancel(clip, at_second ? 1 : cancels.size() - 1);
     if (clip == 1657) last -= part_of_second(4);
     if (clip == 2016) last -= static_cast<int32_t>(rate_ * 0.2f + 0.5f);

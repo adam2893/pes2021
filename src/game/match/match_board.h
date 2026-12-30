@@ -35,6 +35,8 @@ struct BoardPlayer {
   bool gave_up = false;            // his kick was broken off
   int32_t limb = 19;               // the part of him that is to meet it, limb_at_ball(); 10 is his head
   float ball_way = 0;              // where it goes from there
+  // Where he himself means to meet the ball (BallPlan): what he goes by, and his newest answer.
+  Vec3 meets_ball, newest_meeting;
 
   bool before_touch() const { return played < touch; }
   int32_t rest() const { return touch > played ? touch - played : 0; }   // until its touch
@@ -78,8 +80,9 @@ struct MoveMatch;
 struct PlayerSetting;
 struct PlayerTraits;
 // The board at the beginning of a frame. Somebody who does not play stands far away and never comes to the ball.
-// shortcut: the times of arrival are those of next_play.h, and what a player has touched is told by the last touch alone. The original works out
-// how each player turns, starts and has to reach the ball (0x140677700, slice D).
+// shortcut: what a player has touched is told by the last touch alone.
 MatchBoard board_of(const MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting);
+// The three of a side nearest to the ball, the nearest first.
+std::array<int32_t, 3> nearest_to_ball(const MatchBoard& board, int32_t side);
 
 }  // namespace pes::match

@@ -3,18 +3,21 @@
 #include <algorithm>
 #include <cmath>
 
+#include "match/action_groups.h"
+#include "match/ball_plans.h"
 #include "match/gait.h"
 #include "match/kick_order.h"
-#include "match/next_play.h"
+#include "match/pitch_lines.h"
 #include "match/player_move_rules.h"
+#include "match/press.h"
 
 namespace pes::match {
 namespace {
 
 constexpr int32_t kDribblesSteadily = 5, kTraps = 7, kStaggers = 16, kDodges = 21;
+constexpr int32_t kRunsFreely = 2;   // a task
 constexpr float kFarthest = 30.0f;   // metres
 
-constexpr bool runs_with_ball(int32_t action) { return action >= 4 && action <= 6; }   // 0x140A6E150
 float apart(float a, float b) { return std::fabs(turn_between(a, b)); }
 
 // He stands between the ball and the owner, who is right behind him, and takes it. 0x140A17E50
@@ -22,6 +25,13 @@ bool is_in_front(const BallRival& him, const BallOwner& o) {
   const Vec3 there = math::turned(him.place - o.place, -o.facing), ball = math::turned(o.ball_next - o.place, -o.facing), from_him = math::turned(o.ball_next - him.place, -him.facing);
   return apart(o.facing, him.facing) < 61.875f && there.z > 0.1f && ball.z > there.z && std::fabs(there.x) < 0.3f && from_him.z > 0.0f && from_him.z < 1.0f && std::fabs(from_him.x) < 0.3f &&
          him.action == kTraps;
+}
+
+// He is on the owner's way to the ball, nearer to it, and will have it 0.2 s before him. 0x140A17E50
+bool comes_first(const BallComer& him, const BallOwner& o, float rate) {
+  const float far = level(o.place, o.ball_next);
+  return in_lane(him.place, o.place, direction(o.place, o.ball_next), 0.8f, far) && apart(him.facing, direction(him.place, him.meets)) <= 10.0f && o.frames - him.frames > static_cast<int32_t>(rate * 0.2f) &&
+         far > level(him.place, o.ball_next) * 1.1f;
 }
 
 // Off balance he keeps it as long as nobody is clearly nearer.
@@ -60,7 +70,7 @@ bool loses_ball(const BallOwner& o, float rate) {
   if (o.action == 15 || o.action == 17) return true;
   const bool kicks = is_open_play_kick(o.action);
   if (kicks && o.lets_go) return true;
-  if (o.beside && far <= 1.5f && is_in_front(*o.beside, o)) return true;
+  if (far <= 1.5f ? o.beside && is_in_front(*o.beside, o) : std::ranges::any_of(o.comers, [&](const BallComer& him) { return comes_first(him, o, rate); })) return true;
   if (kicks && o.touch != 0 && static_cast<int32_t>(rate * 0.1f) + o.touch < o.frame) return true;
   if (o.hit && (o.hit->mere || !o.hit->by_owner)) return loses_by_hit(o, *o.hit, rate) || far > kFarthest;
   if (runs_with_ball(o.action)) {
@@ -109,10 +119,7 @@ int32_t side_with_ball(const MatchState& state, const MoveMatch& match) {
   const BallControl& control = state.control;
   if (on_pitch(control.owner)) return team_of(control.owner);
   const BallPath& path = state.ball_path.published;
-  const auto man = [&](int32_t p) {
-    const Vec3& place = state.motion[static_cast<size_t>(p)].position;
-    return FreeBall::Man{p, static_cast<float>(frames_to_ball(path, place, match.rate)), place};
-  };
+  const auto man = [&](int32_t p) { return FreeBall::Man{p, state.plans[static_cast<size_t>(p)].listed, state.motion[static_cast<size_t>(p)].position}; };
   FreeBall b{.side = state.history.side, .since = match.frame - control.touch_frame, .touch_kind = control.touch_kind, .touch_side = on_pitch(control.touch_player) ? team_of(control.touch_player) : 2,
               .cross = state.ball_report.published.kick.aim_kind == kTaskCross, .bounced = path.bounced, .peak = path.peak.y, .place = path.point(0).position, .velocity = path.velocity,
               .next_place = state.next_play.place};
@@ -136,7 +143,6 @@ int32_t side_with_ball(const MatchState& state, const MoveMatch& match) {
 void remember_ball(MatchState& state, const MoveMatch& match) {
   const BallControl& control = state.control;
   auto& [touches, runs, side] = state.history;
-  side = side_with_ball(state, match);
   const bool touched = (on_pitch(control.touch_player) || control.touch_kind != 0) && (touches[0].player != control.touch_player || touches[0].frame != control.touch_frame);
   if (touched) {
     std::copy_backward(touches.begin(), touches.end() - 1, touches.end());
@@ -151,6 +157,8 @@ void remember_ball(MatchState& state, const MoveMatch& match) {
   runs[0].frames = kicked ? 1 : runs[0].frames + 1;   // 0x140A3EC80
 }
 
+void settle_side(MatchState& state, const MoveMatch& match) { state.history.side = side_with_ball(state, match); }
+
 namespace {
 void take_from_owner(MatchState& state, const MoveMatch& match, const PlayerSetting& setting) {
   BallControl& control = state.control;
@@ -164,8 +172,7 @@ void take_from_owner(MatchState& state, const MoveMatch& match, const PlayerSett
               .step = motion.position - motion.position_before, .ball = path.point(0).position, .ball_next = path.point(1).position,
               .touched_last = control.touch_player == control.owner};
   o.frame = frames_played(state.bodies[i], motion.clip, {setting.animation, 1.0f, match.rate});
-  if (const auto touches = setting.animation.info.touches.of(motion.clip); !touches.empty())
-    o.touch = anim::match_frames(touches[std::min(static_cast<size_t>(action.touch), touches.size() - 1)].frame, 1.0f, match.rate);
+  o.touch = shown_touch_frame(state, i, setting.animation, match.rate);
 
   BallRival beside, at_ball;
   float nearest = 0, nearest_to_ball = 0;
@@ -176,6 +183,18 @@ void take_from_owner(MatchState& state, const MoveMatch& match, const PlayerSett
     if (!o.beside || to_him < nearest) beside = him, nearest = to_him, o.beside = &beside;
     if (!o.at_ball || to_ball < nearest_to_ball) at_ball = him, nearest_to_ball = to_ball, o.at_ball = &at_ball;
   }
+  std::array<BallComer, kPlayers> comers;
+  size_t coming = 0;
+  for (size_t p = 0; p < kPlayers; ++p) {
+    const PlayerAction& his = state.actions[p];
+    const Vec3 place = state.motion[p].position, meets = state.plans[p].at;
+    if (state.bodies[p].now.clip < 0 || team_of(static_cast<int32_t>(p)) == team_of(control.owner)) continue;
+    if (!on_his_feet(his.kind) && is_open_play_kick(his.kind) && his.kick.step == KickStep::broken_off) continue;
+    // shortcut: a player's target stands for the end of his way until the decisions give him one with corners (slice D)
+    if (his.task != kPress && (his.task != kRunsFreely || his.pace == 0 || apart(direction(place, his.target), direction(place, meets)) > 10.0f)) continue;
+    comers[coming++] = {.place = place, .meets = meets, .facing = state.motion[p].facing, .frames = state.plans[p].frames};
+  }
+  o.frames = state.plans[i].frames, o.comers = {comers.data(), coming};
   BallHit hit;
   if (control.touch_kind >= 9 && control.touch_kind <= 14) {
     const BallHistory::Touch& last = state.history.touches[0];   // remember_ball() has not seen this frame's yet

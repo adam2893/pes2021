@@ -219,7 +219,7 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
   | sprinting, 65 frames, into a duel | 59 | 0.1 and 1.1 cm | 0.2 and 5.1 cm |
   | near, 49 frames, into a duel | 44 | 3.1 and 27.0 cm: from frame 32 another of six equal movements is drawn, because he meets the other one a frame earlier (2 to 4 mm) | 1.3 and 15.0 cm |
 
-- **Placeholders and shortcuts** (register, section 10): who is first at the ball and where a player could get to a loose one stand for the times of arrival of slice D; the slower steps of a tired player; a distance above 5 m of the setting `near`; the computer's own ways
+- **Placeholders and shortcuts** (register, section 10): whom the tactics name as the first at the ball (slice D, see "Where players meet the ball"); the slower steps of a tired player; a distance above 5 m of the setting `near`; the computer's own ways
   of closing in.
 - `practice_test` presses from three sides, running and sprinting; every scene goes on bit for bit after it was put back in the middle of the duel.
 
@@ -283,7 +283,7 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
   a crossfade; the turn to his target comes on top of the clip's own turn in the same frame; after the glide of getting up he passes into the clip's own steps in 6 sixtieths of a second.
 - **Not there yet,** marked `shortcut:` in the code: a second save out of the first (0x140753AD0, 0x140766520), an opponent who challenges him while he holds the ball (0x140764AF0), getting up faster for a loose ball (0x140764FA0), being run into while
   he lies (0x14075C320), the way around the post with movement 358, aiming anew in flight (0x1407682E0), a foot led to the ball (0x1407615E0), the body let down on the led legs (0x140759C90), the extra height of a jump, playing for time (needs the score,
-  slice E), the penalty shoot-out (slice E). Who is first at the ball goes by distance until the times of arrival exist (slice D).
+  slice E), the penalty shoot-out (slice E). Who is first at the ball goes by the times of arrival since 30 December.
 - To come: kicking, throwing and dropping the ball he holds, going after a parried ball, a held ball given up outside the penalty area; when he begins a save (C4).
 
 ## What is ported of C3: the goalkeeper's own way of moving (30 December)
@@ -389,7 +389,7 @@ the player, gets ready when he is about to shoot, waits out his reaction time an
 After the hard and the wide shot the original comes out and picks the loose ball up; the port, which cannot do either, waits and catches it.
 
 - **One frame early, and why:** begun two frames before the shot, the port answers one frame before the original. The original's list of who gets to the ball when is a frame older than the ball's way: it is made at the end of a frame, from the times of the frame before.
-  Seen in the running frame: with the new way the place where the ball is played next jumps in two steps. After a kick this does not show, because his reaction time is longer; it does with a ball that is put somewhere, as in these shots. It belongs to the times of arrival (slice D).
+  Seen in the running frame: with the new way the place where the ball is played next jumps in two steps. After a kick this does not show, because his reaction time is longer; it does with a ball that is put somewhere, as in these shots. Since the players look for the ball as in the original ("Where players meet the ball"), a recorded shot that is put into play is followed in every frame.
 - **Two names were wrong** and are corrected: what was called the kind of the last shot is the way he stands (4 bent low, 5 and 6 upright), and what was called his waiting is for how many frames his work has been the same. No rule changed.
 - **Where he stands and goes** is ported now, see the next section. **Placeholders:** coming out, the saving run, what he does after a catch; meanwhile he keeps his place, or stands where he is with the ball in his hands. The level of the computer is 500, as in the recorded match, and his abilities in the practice are given by hand.
 - **Shortcuts,** marked in the code: whom a pass is meant for, the marks of a shot (one that dips is taken for a plain one) and the kinds of restart are not in the state; the ball's way during a skill move is not published before its touch.
@@ -517,7 +517,7 @@ A defender near a kick throws a leg, his body or, stretched out, himself into it
   frames recorded. A shot past a pressing defender (bk_shot), where the original does not block: neither does the port. All other recorded scenes play as before.
 - **`practice_test`:** eight kicks at a defender 2.5 to 6 m in front, four of them blocked, none from behind the kicker; put back in the middle of a block the scene goes on bit for bit.
 - **Not there:** the small extra height with which a jump reaches a ball above the clip's own (0x141EB3830; kicks and headers use it, too); a block out of a duel; for team mates of a user without full help the rule that they
-  block only from close by (the port knows the setting for the steered player only); who gets first to a ball that is nobody's comes from nearness, not from times of arrival (slice D); what the hit ball does to him
+  block only from close by (the port knows the setting for the steered player only); what the hit ball does to him
   and the entry in the log of touches.
 
 **What may follow what.** A kick ordered during a trap, a skill move, a stagger or a dodge begins as soon as that movement lets go of him, as in the original (0x1407266B0). Until 29 December the port never let it
@@ -660,11 +660,35 @@ Two rules of the original, one or the other in every frame: what a touch does (0
   is too far (4 m to the side, falling to 1 m right behind him), or when it is more than 30 m away. Off balance he loses it as soon as an opponent is clearly nearer.
 - **Checked:** 44,000 made-up cases beside the original's function, 0 different. In 11,334 recorded frames of the game in which somebody had the ball and nobody touched it the original
   took it away once, the port too, in the same frame.
-- **Not there:** an opponent who will be at the ball 0.2 s earlier (needs the forecast of the decisions, slice D); skill moves in step 26; restarts.
+- **An opponent who gets there first** (30 December, 0x140A17E50): with the ball more than 1.5 m away the owner loses it to a presser who will have it 0.2 s sooner, stands between him and the ball on its line, looks where he goes, and is clearly nearer to where it is played next.
+  1,500 and 3,000 made-up cases with such an opponent, 0 different.
+- **Not there:** skill moves in step 26; restarts.
 - **The side that has the ball** (0x1404FE9C0, `BallHistory::side`) stays known while nobody owns it. It decides whether the sticks make commands to dribble or to run (0x1408AF750), and how fast a man without the ball may
   get. Followed beside the original for 44 frames after a pass: 0.0 cm. The other side also gets it when its first player will be there
-  half a second to a second earlier (`side_with_ball`; the times are still the simple ones).
+  half a second to a second earlier (`side_with_ball`).
 - **The opponents' last line** is the place of their rearmost outfield player (seen in three images); the rules that ask for it got the halfway line until 29 December.
+
+## Where players meet the ball, and who looks when (30 December)
+
+Each of the 22 players keeps in mind where he will meet the ball and how long that takes. Pressing, duels, blocks, saves, the ownership of the ball and later all decisions of the computer's players ask for it. Until now the port put "who is nearest" in its place.
+
+| Part | Original | Port | Checked beside the original |
+|---|---|---|---|
+| where he meets a ball that rolls, flies, is led by an opponent or is about to be played, at a sprint or a run | 0x140677700 | `ball_meeting.cpp` | 10,000, 0 different |
+| how soon a trap or a tackle can touch it | 0x1406B3D60 | `trap_rules.cpp`, `tackle_choice.cpp` | with the estimate of a run, 1,500, 0 different |
+| when he looks anew: at a touch, and otherwise every tenth of a second, five groups of players in turn | 0x14092ED30, 0x140928120 | `ball_plans.cpp` | 3,000, 0 different |
+| what the others know of it, renewed the more often the faster the ball is | 0x14045E0D0 (its first list), 0x140457070 | `ball_plans.cpp` (`list_arrivals`) | in the scenes below |
+| who has the ball or is about to have it, and which opponent each side has to reckon with | 0x140457070 | `next_play.cpp` (`note_holder`) | 3,300, 0 different |
+
+- **Beside the running original, all 22 players:** 58 frames of open play with a trap and a dribble, and 48 frames of a wide shot. In every frame the next place, the next player, who is expected to have it, who is about to have it, the side and all times of arrival are equal (2,332 of
+  2,332), and so is each of the 567 answers of a player who had just looked. The port got the original's players and the original's first men in each frame; it did not run on by itself.
+- **The order in a frame** was measured, not guessed: all players look first and still see the board of the frame before, then the side is settled, then come decisions, movements and touches, and the board last. The port had settled the side before the looks.
+- **Found on the way, all corrected:** the frame of a player's touch stays readable for the others after his last touch (the port set it to 0); right after a change of owner the next place moves only a tenth of the way, and a time without any owner counts for that, too.
+- **What it replaces:** "nearest to the ball" for the opponent who is about to have it (block), whom a presser goes for, whom a tackle and a slide are aimed at, and for a goalkeeper who may stay down because somebody else gets there first (0x140757FB0, 0x1407706A0). The recorded tackles, slides, duels,
+  presses and the ten saves stay as they were.
+- **Placeholder:** whom each side counts on to be first (team data +120, 0x1404F0E50 with a weighted list of 0x14045E0D0, about 3,000 lines) belongs to the tactics of slice D. The port names the first by the times of arrival (`name_first_men`). The original often names nobody for the side
+  without the ball: 0 of the 106 frames had the same two names.
+- **Not there:** the same rules around restarts (slice E); how a player who goes for the ball is told so by his decision (slice D).
 
 How long ago he left a stagger, a duel, a tackle or an action with the ball is counted as in the original (0x1406EB440). It makes crossfades slower for 20 frames after a stagger and keeps a
 tackler's marks for 11 frames. The counts equal the game's memory in 28,893 followed frames except 10, all of them of an action that was not ported then (93).
@@ -698,7 +722,7 @@ Measured by following the calls of his classes in the program, each function onc
 
 - **The first question of C3 is answered.** Catching, punching, turning away, snapping up, scooping out and blocking share one body of code; each further kind adds 14 to 710 instructions. They do not share the search of the kick and the trap as
   a whole, but 104 of the 294 functions call 48 functions that are ported already (reach of the ball, parts of the body that touch it, the player's trunk, random numbers, rules of movement).
-- **Needed first:** nothing of slice D for the movements. The decisions need the times of arrival of ball and players, which the block and the ownership of the ball miss, too: one more reason to port them once and well.
+- **Needed first:** nothing of slice D for the movements. The decisions need the times of arrival of ball and players; they are there since 30 December.
 - **Material.** 35 recorded matches (380 minutes) hold about 160 saves and catches of goalkeepers with his place, movement and the ball in every frame (code 78 with clips such as 1370, 1436 and 1437: 82 times; code 67 with 1370, 1890 and 1916: 81 times; which code is
   which kind of save is **probable**, from the clips). They serve for choice, place and requests. The seven steps need the game's full memory: shots at the original's goalkeeper are recorded in the emulator from `trap_90`.
 

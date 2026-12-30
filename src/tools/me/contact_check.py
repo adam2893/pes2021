@@ -718,19 +718,21 @@ def ball(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
 
 
 def possession(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
-    """0x140A19290 while the match runs, with a made-up owner, two opponents and a ball. No opponent is on his way to the ball: that rule is not ported."""
+    """0x140A19290 while the match runs, with a made-up owner, three opponents (beside him, at the ball, on his way to it) and a ball."""
     m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
     into_a_frame(m, POSSESSION)
     me, world, records = m.reg('rcx'), *struct.unpack('<2Q', m.read(m.reg('r8'), 16))
     pesemu.STACK_SIZE //= 2
     bodies, frames, seen = Bodies(m, r), [], collections.Counter()
     put, pick, f32 = bodies.put, r.choice, (lambda v: struct.unpack('<f', struct.pack('<f', v))[0])
-    given_to, order, info, lists = m.synthetic('order', 64), m.synthetic('who loses it', 16), m.pointer(bodies.registry + 624), m.pointer(world + 24)
-    m.define(given_to, struct.pack('<2Q', world, records) + bytes(48), 'order', 'as in the frame'), m.define(order, bytes(16), 'answer', 'made up')
+    given_to, order, info, lists = m.synthetic('order', 64), m.synthetic('who loses it', 32), m.pointer(bodies.registry + 624), m.pointer(world + 24)
+    m.define(given_to, struct.pack('<2Q', world, records) + bytes(48), 'order', 'as in the frame'), m.define(order, bytes(32), 'answer', 'made up')
+    lists_out = order + 16
     ball, touch = m.pointer(bodies.registry + 64), m.pointer(world + 224) + 1574552
     put(info + 4460, 'i', 1), put(info + 5960, '22B', *[1] * 22), put(bodies.registry + 1024, 'Q', 0)
     for p in range(22): put(m.pointer(bodies.registry + 40 * 0xBF + 40 * p) + 1488, 'i', 0)
     ids = [struct.pack('<Q', m.call(0x140A62FE0, world, p).rax) for p in range(22)]
+    minds, comer = [m.call(0x140A489F0, bodies.registry, p).rax for p in range(22)], 0
     square = lambda v: f32(v * v)
     world_touches = m.pointer(world + 224)
     put(world_touches + 0x1900, '2i', 2, 1)
@@ -788,17 +790,37 @@ def possession(library: str, exe: str, image: str, crt: str, count: str, seed: s
         put(ball + 10568, '3f', *flight), put(ball + 136 + 40 * int(bodies.rate * 0.2 + 0.5), '3f', *soon)
         put(lists + 149438 + p, 'B', 0), put(lists + 149264 + 88 * (p > 10), 'f', away(place, now))
         for there, q, where in ((others[0][0], rivals[0], lists + 142924 + 200 * p + 88 * (p < 11)), (others[1][0], rivals[1], lists + 149260 + 88 * (p < 11))): put(where, 'i', q if there else 255)
+        # one who presses, or runs to where he means to meet the ball
+        data = lambda q: m.pointer(bodies.registry + 40 * 0xBF + 40 * q)
+        put(data(comer) + 1488, 'i', 0)
+        comer = r.choice([q for q in range(22) if (q < 11) != (p < 11) and q not in rivals])
+        straight, share, aside = math.atan2(after[0] - place[0], after[2] - place[2]), r.uniform(-0.1, 1.1), pick((0, 1)) * r.uniform(-1.2, 1.2)
+        length = math.dist((place[0], place[2]), (after[0], after[2]))
+        stands = tuple(map(f32, (place[0] + math.sin(straight) * length * share + math.cos(straight) * aside, 0, place[2] + math.cos(straight) * length * share - math.sin(straight) * aside)))
+        meets = tuple(map(f32, (after[0] + r.uniform(-1, 1), 0.11, after[2] + r.uniform(-1, 1))))
+        towards = lambda to, off: math.degrees(math.atan2(to[0] - stands[0], to[2] - stands[2])) + off
+        heading, end = f32(towards(meets, r.uniform(-14, 14)) % 360), math.radians(towards(meets, r.uniform(-14, 14)))
+        aim, work, act = tuple(map(f32, (stands[0] + math.sin(end) * 9, 0, stands[2] + math.cos(end) * 9))), pick((2, 2, 52, 52, 1)), pick((2, 2, 3, 9))
+        gave_up, points, own_frames, frames_ = act == 9 and r.random() < 0.5, r.random() < 0.9, r.randrange(0, 60), r.randrange(0, 60)
+        put(data(comer) + 1488, 'i', work), put(data(comer) + 4, 'B', points), put(data(comer) + 24, '3f', *aim), put(data(comer) + 1364, 'f', heading), put(data(comer) + 1372, '3f', *stands)
+        his_act = m.pointer(bodies.registry + 6600 + 40 * comer)
+        put(his_act + 1, 'B', act), put(his_act + 8, 'Q', 0x200 * gave_up), put(his_act + 28, 'h', 18)
+        put(minds[comer] + 5140, '3f', *meets), put(minds[comer] + 5168, 'i', frames_), put(minds[p] + 5168, 'i', own_frames)
+        to_aim, to_meets = (m.call(0x140439E50, lists_out, data(comer) + 1372, at_) and struct.unpack('<f', m.read(lists_out, 4))[0] for at_ in (data(comer) + 24, minds[comer] + 5140))
+        off = abs(f32(to_aim - to_meets))
+        comes = not gave_up and (work == 52 or (work == 2 and points and (off if off <= 180 else 360 - off) <= 10))
         done = m.call(POSSESSION, me, order, given_to)
         if not done.ok: sys.exit('the original stopped: ' + done.stop)
         lost = struct.unpack('<i', m.read(order, 4))[0] == 255
         given = struct.pack('<5i2f', action, frame, touches, lets_go, gait, facing, way) + b''.join(struct.pack('<3f', *v) for v in (place, step, now, after)) + struct.pack('<6i', by == p, met, kind == 13, by == p, by != p and by < 22 and (by < 11) == (p < 11), earlier == p)
         given += struct.pack('<if3f3f3ff', since, abs(f32(speed_of(recorded) - speed_of(recorded_before))), *flight, *soon, *his_place, his_facing)
-        given += b''.join(struct.pack('<i3ffi', there, *where, heading, act) for there, where, heading, act in others[:2]) + struct.pack('<f', bodies.rate)
+        given += b''.join(struct.pack('<i3ffi', there, *where, heading_, act_) for there, where, heading_, act_ in others[:2]) + struct.pack('<fi3f3ff2i', bodies.rate, comes, *stands, *meets, heading, frames_, own_frames)
         frames.append((given, struct.pack('<i', lost)))
         seen[action, lost] += 1
+        if comes and far > 1.5: seen['somebody comes', lost] += 1
         if met: seen['met', kind, 'his own' if by == p else 'mate' if by == mate else 'other', lost] += 1
     print(dict(sorted(seen.items(), key=str)))
-    return compare(library, 'possession', [frames], '<5i14f6iif9ff' + 2 * 'i4fi' + 'f', '<i', store)
+    return compare(library, 'possession', [frames], '<5i14f6iif9ff' + 2 * 'i4fi' + 'fi3f3ff2i', '<i', store)
 
 
 def stances(library: str, exe: str, crt: str, store: str, count: str, *images: str) -> int:

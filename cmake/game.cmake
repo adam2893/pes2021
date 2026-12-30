@@ -18,6 +18,8 @@ add_library(pes_game STATIC
   src/game/match/ball_control.cpp
   src/game/match/ball_frame.cpp
   src/game/match/ball_launch.cpp
+  src/game/match/ball_meeting.cpp
+  src/game/match/ball_plans.cpp
   src/game/match/ball_motion.cpp
   src/game/match/ball_path.cpp
   src/game/match/ball_reach.cpp

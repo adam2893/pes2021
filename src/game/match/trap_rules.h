@@ -60,7 +60,9 @@ class TrapRules {
 
   TrapChoice fill(const TrapOrder& order) const;                          // 0x14084DB00
 
-  float play_speed_extra() const;                                         // 0x1407987F0
+  static float play_speed_extra(const Runner& runner);                    // 0x1407987F0
+  float play_speed_extra() const { return play_speed_extra(s.runner); }
+  static int32_t soonest(const Runner& runner, float rate);               // 0x1407981F0: the frames that a ball must be away at least for him to trap it
 
   // One movement for the choice as it stands.
   anim::Choice clip_of(const TrapChoice& c) const;                        // 0x14084B310, 0x14084B2D0

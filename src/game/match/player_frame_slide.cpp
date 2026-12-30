@@ -41,15 +41,15 @@ SlideOpponent seen_as_opponent(const MatchState& state, const MoveSituation& s, 
 int32_t SlideFrame::opponent_at_ball() const {
   const int32_t owner = s_.match.ball_owner;
   if (on_pitch(owner)) return team_of(owner) != team_of(s_.player) ? owner : kNoPlayer;
-  const int32_t nearest = nearest_opponents_to_ball(s_).front();
-  return on_pitch(nearest) && is_at_ball(seen_as_opponent(state_, s_, setting_, nearest), motion_.position, s_.runner.work, s_.ball, s_.match.rate) ? nearest : kNoPlayer;
+  const int32_t first = state_.next_play.first[static_cast<size_t>(1 - team_of(s_.player))];
+  return on_pitch(first) && is_at_ball(seen_as_opponent(state_, s_, setting_, first), motion_.position, s_.runner.work, s_.ball, s_.match.rate) ? first : kNoPlayer;
 }
 
 int32_t SlideFrame::aim() {
   const int32_t at_ball = opponent_at_ball(), last = s_.match.touch_player;
   // Who is to play it next: also an opponent who is not at the ball yet that his team touched last.
   int32_t player = s_.match.ball_owner;
-  if (!on_pitch(player) && on_pitch(last) && team_of(last) != team_of(s_.player)) player = nearest_opponents_to_ball(s_).front();
+  if (!on_pitch(player) && on_pitch(last) && team_of(last) != team_of(s_.player)) player = state_.next_play.first[static_cast<size_t>(1 - team_of(s_.player))];
   std::optional<SlideOpponent> one, other;
   if (on_pitch(at_ball)) one = seen_as_opponent(state_, s_, setting_, at_ball);
   if (on_pitch(player)) other = seen_as_opponent(state_, s_, setting_, player);

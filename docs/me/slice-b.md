@@ -377,7 +377,7 @@ touch is drawn anew, as after every touch (0x1406E47A0).
 
 - **Behavioural:** whether the ball is reached is judged from the place where the clip has it, within the original's reach for that part of the body; the original asks the posed body.
 - **Not ported:** kinds of traps other than the usual one (`missing`), being pushed while he waits for the ball, and leaving the trap with a long touch at a sprint (`missing`).
-- **Input until the other players decide for themselves:** the original asks how soon each opponent could be at the ball (`TrapView::Other::frames_to_ball`, 0x14092ED30). It comes from the match's own estimate (slices C and D); until then nobody is near.
+- **Input until the other players decide for themselves:** the original asks how soon each opponent could be at the ball (`TrapView::Other::frames_to_ball`, 0x14092ED30). The estimate is ported (slice-c.md, "Where players meet the ball").
 
 ### B8 skill moves
 

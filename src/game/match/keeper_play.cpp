@@ -157,7 +157,7 @@ class Play final : public KeeperPlans {
     }
     const auto own = static_cast<size_t>(side_of(player_));
     ease_off(board_, {.player = player_, .target = p.target, .looks_at = p.look_at, .metres = metres, .pace_now = keeper_.way.pace_now(), .work = keeper_.task, .side_has = v.side_has,
-                      .first = first_who_can(board_, own, player_) == player_, .attack_side = attack_side_}, o.action, pace);
+                      .first = state_.next_play.first[own] == player_, .attack_side = attack_side_}, o.action, pace);
     lay({.work = static_cast<int32_t>(KeeperTask::keeps_place), .action = o.action, .target = p.target, .pace = pace, .corners = p.corners, .corner = p.corner});
     o.move.target = next_point(keeper_.way), o.move.speed = keeper_.way.pace_now(), o.move.kmh = kPaceKmh[static_cast<size_t>(o.move.speed)];
     o.move.exact = keeper_.way.corners == 0, o.move.early_turn = true, o.move.style = keeper_bearing(v, o.move.target);

@@ -49,11 +49,11 @@ std::array<int32_t, 3> nearest_opponents_to_ball(const MoveSituation& around) {
   return nearest;
 }
 
-// 0x1407916D0. shortcut: with a ball that is nobody's the original asks a list of its own (team data +120) for the other team's player at the ball; here it is the nearest one.
+// 0x1407916D0
 int32_t TackleFrame::opponent() const {
   const int32_t owner = s_.match.ball_owner, last = s_.match.touch_player;
   if (on_pitch(owner)) return team_of(owner) != team_of(s_.player) ? owner : kNoPlayer;
-  return !on_pitch(last) || team_of(last) == team_of(s_.player) ? kNoPlayer : nearest_opponents_to_ball(s_).front();
+  return !on_pitch(last) || team_of(last) == team_of(s_.player) ? kNoPlayer : state_.next_play.first[static_cast<size_t>(1 - team_of(s_.player))];
 }
 
 TackleBody tackle_body(const MatchState& state, const MoveSituation& around, const PlayerSetting& setting, int32_t player) {
@@ -64,8 +64,7 @@ TackleBody tackle_body(const MatchState& state, const MoveSituation& around, con
   TackleBody out{.action = seen.action, .frame = frames_played(state.bodies[p], motion.clip, {setting.animation, 1.0f, around.match.rate}), .clip = motion.clip, .gait = seen.gait, .work = seen.work,
                  .facing = seen.facing, .way = seen.way, .kmh = seen.kmh, .second_way = motion.body_facing, .kick_way = motion.way, .place = seen.position, .step = seen.step,
                  .expected = seen.expected_step(around.match.rate)};
-  const auto touches = setting.animation.info.touches.of(motion.clip);
-  if (!touches.empty()) out.touch = anim::match_frames(touches[std::min(static_cast<size_t>(action.touch), touches.size() - 1)].frame, 1.0f, around.match.rate);   // the last one stays when it is over
+  out.touch = shown_touch_frame(state, p, setting.animation, around.match.rate);
   return out;
 }
 

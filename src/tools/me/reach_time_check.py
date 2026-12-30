@@ -2,7 +2,7 @@
 """How long a player needs to a place, against the original's estimate, with players made up inside a frame of a match. Research tool (docs/me/slice-c.md).
 
 usage: reach_time_check.py <library> <exe> <image> <ucrtbase.img> <count of cases> <seed> [<calls to write>]
-reach_time.h: time_to_reach against 0x1406B9270. The players are those of move_check.py, in every state of movement; here they are also in the middle of an action, with every kind of clip.
+reach_time.h: time_to_reach against 0x1406B9270, and how soon he can trap or tackle at the earliest (TrapRules::soonest, soonest_tackle) against 0x1406B3D60. The players are those of move_check.py, in every state of movement; here they are also in the middle of an action, with every kind of clip.
 """
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ import sys
 from move_check import CBlock, DONE, OBJECT, PLAYERS, TOP_PACE, Case, Makers, MatchFrames, into_a_frame
 from port_check import write_calls
 
-ESTIMATE, TOUCHES, OWN_STEP = 0x1406B9270, 0x140A3E190, 0x140A6C8F0
-GIVEN, OUT = '<ifBBBBi2f2f3f3f5i3f3i3f', '<fii'
+ESTIMATE, TOUCHES, OWN_STEP, SOONEST, SECTION = 0x1406B9270, 0x140A3E190, 0x140A6C8F0, 0x1406B3D60, 0x141E5CA20
+GIVEN, OUT = '<ifBBBBi2f2f3f3f5i3f3i3ffi', '<fiiii'
 KINDS = (2, 2, 2, 2, 3, 3, 0, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 20, 56, 61, 69, 72, 74, 80, 82, 87)
 
 
@@ -33,6 +33,8 @@ def main() -> int:
     place, out = m.synthetic('place', 64), m.synthetic('answer', 64)
     for at in (place, out): m.define(at, bytes(64), 'made up', 'made up')
     pitch = struct.unpack('<2f', m.read(m.pointer(c.registry + 10920), 8))
+    tackles = m.call(SECTION, m.pointer(0x1437F4808), 60).rax   # section tackle.o: the speed from which he tackles out of a run, 60ths left out at the start
+    tackles = m.read(tackles + 36, 4) + m.read(tackles + 52, 4)
     seen, wrong, calls = collections.Counter(), collections.Counter(), []
     for n in range(int(cases)):
         i, state = r.randrange(22), pick(DONE + (11, 17, 17))
@@ -64,14 +66,17 @@ def main() -> int:
         step = [struct.unpack('<f', struct.pack('<f', x - y))[0] for x, y in zip(me, struct.unpack('<3f', m.read(a + 20, 12)))]
         given = struct.pack(GIVEN, i, size, ability(39), ability(43), ability(21), c.made['short'], c.i(data + 1488), c.rate, c.f(body + 0x1b4) if c.b(body + 0x1b2) else -1.0, *pitch, *step,
                             *struct.unpack('<3f', m.read(m.call(OWN_STEP, data, out + 16).rax, 12)), kind, c.made['elapsed'], c.b(a + 9329), by == i, since, *struct.unpack('<3f', m.read(place, 12)), pace, elsewhere, stops,
-                            *struct.unpack('<3f', m.read(next_place, 12)))
+                            *struct.unpack('<3f', m.read(next_place, 12)), *struct.unpack('<fi', tackles))
         his = m.read(a, OBJECT)
         put(out, '4i', 0, 0, 0, 0)
         done = m.call(ESTIMATE, a, out, out + 4, pace, place, stops, elsewhere, 2, 0, max_insns=2_000_000)
         if not done.ok: sys.exit('the original stopped: ' + done.stop)
         sent = done.rax & 0xff
         want = m.read(out, 4) + struct.pack('<ii', c.b(out + 4), sent) if sent else bytes(12)
-        blocks = [ctypes.create_string_buffer(x, len(x)) for x in (his, given, bytes(12))]
+        soonest = [m.call(SOONEST, a, kind, 0) for kind in (7, 13)]
+        if not all(x.ok for x in soonest): sys.exit('the original stopped: ' + ' '.join(str(x.stop) for x in soonest))
+        want += struct.pack('<ii', *(x.rax & 0xffff for x in soonest))
+        blocks = [ctypes.create_string_buffer(x, len(x)) for x in (his, given, bytes(20))]
         error = port(b'reach_time', (CBlock * 3)(*(CBlock(ctypes.cast(x, ctypes.c_char_p), len(x)) for x in blocks)), ctypes.c_size_t(3))
         if error: sys.exit(error.decode())
         got, label = blocks[2].raw, (kind if kind not in (2, 3) else 'moves', state)
@@ -81,7 +86,7 @@ def main() -> int:
             if sum(wrong.values()) <= int(os.environ.get('SHOW', 12)):
                 print(n, 'state', state, 'kind', kind, 'clip', clip, 'played', c.made['elapsed'], 'pace', pace, 'elsewhere', elsewhere, 'stops', stops, 'far %.2f' % far, 'original', struct.unpack(OUT, want), 'port',
                       struct.unpack(OUT, got))
-        else: calls.append([(his, his), (given, given), (bytes(12), want)])
+        else: calls.append([(his, his), (given, given), (bytes(20), want)])
         make.restore()
     print('of (action, state):', len(seen), 'pairs; different:', dict(wrong.most_common(12)))
     print(f'reach_time: {sum(seen.values())} cases, {sum(wrong.values())} different')

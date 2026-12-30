@@ -76,6 +76,9 @@ struct Tackle {
   float spare = 0;                           // metres
 };
 
+// The frames that a ball must be away at least for him to tackle for it, by how fast he goes forward (`step`: metres in this frame). 0x14078E470 for the nearest class
+int32_t soonest_tackle(const Vec3& step, float facing, const TackleConstants& constants, float rate);
+
 // Whether he gets there; without a movement that does, `tackle` holds the one that came closest.
 bool choose_tackle(const TackleSituation& situation, Tackle& tackle);
 

@@ -26,7 +26,6 @@ class BlockFrame {
  private:
   int32_t frame_of(int32_t of_30) const { return anim::match_frames(of_30, 1.0f, s_.match.rate); }
   int32_t touch() const { return frame_of(setting_.animation.info.touches.at(motion_.clip).frame); }
-  bool awaited(const std::array<int32_t, 3>& opponents) const;
   void look(BlockSituation& situation) const;
   float dive_goes_on() const;
   bool leaves_now();                      // may turn the rest of his way into steps

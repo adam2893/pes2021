@@ -7,7 +7,7 @@
 #include "anim/animation_data.h"
 #include "match/ball_reach.h"
 #include "match/body_height.h"
-#include "match/next_play.h"
+#include "match/ball_plans.h"
 #include "match/player_frame_stagger.h"
 #include "match/player_frame_tackle.h"
 #include "match/player_move_rules.h"
@@ -57,7 +57,7 @@ SaveSituation save_situation(const MatchState& state, const MoveSituation& aroun
   s.from_ball = direction(ball, motion.position), s.from_own_goal = direction(own_goal, motion.position), s.from_other_goal = direction(other_goal, motion.position);
   s.ball_to_goal = direction(ball, own_goal), s.own_goal = own_goal.x, s.head_at = around.head;
   s.half_length = match.pitch.goal.line, s.goal_half = match.pitch.goal.half_width, s.post = match.pitch.goal.post_thickness;
-  s.far_from_ball = level(motion.position, ball), s.opponent_time = first_at_ball(state, 1 - team_of(around.player), match.rate), s.own_time = first_at_ball(state, team_of(around.player), match.rate);
+  s.far_from_ball = level(motion.position, ball), s.opponent_time = first_at_ball(state, 1 - team_of(around.player)), s.own_time = first_at_ball(state, team_of(around.player));
   s.match_frames = match.frame, s.since_touch = match.frame - match.touch_frame, s.touch_kind = match.touch_kind, s.own_touch = match.touch_player == around.player, s.rate = match.rate;
   s.touch_place = state.history.touches[0].place, s.touch_before = state.history.touches[1].place;
   if (on_pitch(match.ball_owner)) {
@@ -86,7 +86,7 @@ SaveFrame::SaveFrame(MatchState& state, const PlayerOrder& order, const PlayerTr
 bool SaveFrame::holds_ball() const { return s_.match.ball_owner == s_.player && s_.match.touch_kind == kCaught; }
 
 bool SaveFrame::begins() const { return may_begin_save(state_, s_.player); }
-int32_t SaveFrame::opponent_time() const { return first_at_ball(state_, 1 - team_of(s_.player), rate_); }
+int32_t SaveFrame::opponent_time() const { return first_at_ball(state_, 1 - team_of(s_.player)); }
 
 // 0x14075C7C0: what of the movement's beginning is left out because there is no time for it, seconds; and how fast it shows.
 float SaveFrame::cut(const SaveChoice& c, bool quick_start) const {

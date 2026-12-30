@@ -503,6 +503,12 @@ TackleConstants decode_tackle_constants(std::span<const uint8_t> section) {
   return c;
 }
 
+int32_t soonest_tackle(const Vec3& step, float facing, const TackleConstants& constants, float rate) {
+  const float kmh = kmh_from(std::fmax(math::turned(step, wrapped_degrees(-facing)).z, 0.0f), rate);
+  const int32_t touch = kmh < constants.enter_speed ? 16 : 20;   // 60ths of a second in the clips; without what is left out at their start
+  return static_cast<int32_t>(rate * static_cast<float>(static_cast<uint16_t>(touch - constants.near_cut)) / 60.0f);
+}
+
 bool choose_tackle(const TackleSituation& situation, Tackle& tackle) { return Search(situation, tackle).run(); }
 
 }  // namespace pes::match

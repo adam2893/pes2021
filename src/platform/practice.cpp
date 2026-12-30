@@ -61,7 +61,7 @@ void Practice::place(int player, const Vec3& place, float facing, const PlayerTr
   const size_t i = static_cast<size_t>(player);
   traits_[i] = traits, setting_.builds[i] = build_of(traits), present_[i] = true;
   PlayerMovement& motion = state_->motion[i] = {};
-  state_->bodies[i] = {}, state_->actions[i] = {}, state_->commands[i] = {}, state_->contacts[i] = {};
+  state_->bodies[i] = {}, state_->actions[i] = {}, state_->commands[i] = {}, state_->contacts[i] = {}, state_->plans[i] = {};
   motion.position = motion.position_before = place, motion.facing = motion.body_facing = motion.way = facing;
   motion.state = MoveState::standing;
 }
@@ -91,7 +91,7 @@ PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad& oppon
   MoveMatch match = match_;
   match.frame = match.phase_frames = static_cast<int32_t>(state_->frame);
   settle_possession(*state_, match, setting_);
-  expect_next_play(*state_, traits_, match, setting_);
+  look_ahead(*state_, traits_, match, setting_);
   *published_ = *state_;
   const PlayerContacts contacts(*published_, traits_, match, setting_);
   PlayersInTurn turns(*state_);

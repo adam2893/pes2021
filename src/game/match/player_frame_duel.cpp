@@ -67,7 +67,7 @@ DuelBody duel_body(const MatchState& state, const PlayerOrder& order, const Move
   b.in_contact = contact.pushed != 0;
   b.body_facing = motion.body_facing, b.pushed_way = direction({}, contact.away);
   b.ball_way = direction(ball, b.place), b.ball_distance = level_squared(ball, b.place);
-  b.nearest = b.first_at_ball = nearest_of_team(state, player);   // shortcut: the original works the second one out ahead (team data +120)
+  b.nearest = nearest_of_team(state, player), b.first_at_ball = state.next_play.first[static_cast<size_t>(team_of(player))] == player;
   b.contact = on_pitch(contact.other) ? contact.other : 255;
   const auto joint = [&](const Vec3& in_body) { return motion.position + math::turned(in_body, motion.facing); };
   b.right_foot = joint(body.stance.right_foot), b.left_foot = joint(body.stance.left_foot), b.hand = joint(body.stance.right_hand), b.other_hand = joint(body.stance.left_hand);

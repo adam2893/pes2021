@@ -1,11 +1,11 @@
 // When the owner of the ball loses it without anybody playing it: it has got away from him, an opponent is nearer, his kick has not met it, or it has hit a body.
 // Source: PES2021.exe 1.01.00, 0x140A19290 (while the match runs) with 0x140A17E50 and 0x140A6CE10; asked by 0x140A179C0 once a frame, before the players act, when nobody
 // has played the ball in the frame before. What playing it does to the ownership (0x140A18810) is told where that happens.
-// fidelity: the rules equal the original's function (contact_check.py possession). Not ported: an opponent who is on his way to the ball and will be there 0.2 s earlier
-// (that comes from where everybody expects to meet the ball, which the decisions work out); skill moves in their step 26; restarts and scenes.
-// side_with_ball() equals the original's (possession_side_check.py), but for the seconds after a restart and a trap that lets the ball by (kind 4, not ported). shortcut: how soon the
-// two are there is the estimate of next_play.h, to be replaced with the times of arrival of the decisions (slice D).
+// fidelity: the rules equal the original's function (contact_check.py possession). Not ported: skill moves in their step 26; restarts and scenes.
+// side_with_ball() equals the original's (possession_side_check.py), but for the seconds after a restart and a trap that lets the ball by (kind 4, not ported).
 #pragma once
+
+#include <span>
 
 #include "match/match_state.h"
 #include "match/player_frame.h"
@@ -17,6 +17,13 @@ struct BallRival {
   Vec3 place;
   float facing = 0;
   int32_t action = 2;
+};
+
+// An opponent who goes for the ball: he presses, or he runs to where he means to meet it.
+struct BallComer {
+  Vec3 place, meets;                         // now, and where he means to meet it (BallPlan)
+  float facing = 0;
+  int32_t frames = 0;                        // until then
 };
 
 // The newest touch, if the ball only met a body, a leg that tackles or an obstacle (kinds 9 to 14 of MoveMatch::touch_kind) and was not played.
@@ -43,6 +50,8 @@ struct BallOwner {
   const BallRival* beside = nullptr;         // the opponent nearest to him
   const BallRival* at_ball = nullptr;        // the opponent nearest to the ball
   const BallHit* hit = nullptr;
+  int32_t frames = 0;                        // until he can have it himself (BallPlan)
+  std::span<const BallComer> comers;
 };
 bool loses_ball(const BallOwner& owner, float rate);
 
@@ -66,9 +75,11 @@ struct FreeBall {
 };
 int32_t side_with_ball(const FreeBall& ball, float rate);   // 0x1404FE9C0 with 0x1404F4BE0, while the match runs
 
-// The log of the touches and of who had the ball (0x140A179C0), and the side that has it, once a frame after that.
+// The log of the touches and of who had the ball (0x140A179C0), once a frame after that.
 void remember_ball(MatchState& state, const MoveMatch& match);
 // For the frame that has just begun (begin_frame); remembers it, too.
 void settle_possession(MatchState& state, const MoveMatch& match, const PlayerSetting& setting);
+// The side that the ball counts for, after it is known who is expected to have it next (look_ahead).
+void settle_side(MatchState& state, const MoveMatch& match);
 
 }  // namespace pes::match

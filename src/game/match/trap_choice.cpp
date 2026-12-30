@@ -75,11 +75,12 @@ TrapConstants decode_trap_constants(std::span<const uint8_t> section) {
   return c;
 }
 
-float TrapRules::play_speed_extra() const {
-  const int32_t tired = s.runner.short_energy <= 20 ? s.runner.short_energy - 20 : 0;
-  const float share = math::ramp_up(static_cast<float>(s.runner.acceleration + tired), 40.0f, 99.0f);
-  return share * share * 0.1f + faster_when_small(s.runner.body);
+float TrapRules::play_speed_extra(const Runner& runner) {
+  const int32_t tired = runner.short_energy <= 20 ? runner.short_energy - 20 : 0;
+  const float share = math::ramp_up(static_cast<float>(runner.acceleration + tired), 40.0f, 99.0f);
+  return share * share * 0.1f + faster_when_small(runner.body);
 }
+int32_t TrapRules::soonest(const Runner& runner, float rate) { return frames_at(20.0f, play_speed_extra(runner) + kUsualSpeed, rate); }
 
 float TrapRules::ball_kmh(int32_t match_frames) const {
   const Vec3 step = ball_at(match_frames + 1) - ball_at(match_frames);

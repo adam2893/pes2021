@@ -1,7 +1,7 @@
 // The part of a player's frame that takes a ball: the trap (player_trap.h) sees the match through this, and its touch goes to the solver of the ball's flight.
 // fidelity: behavioural where the original looks at the posed body: whether he reaches the ball is judged from the place where the clip has the ball at its
 // touch, within the reach the original allows for that part of the body; and the part itself is taken to meet the ball head-on and to move as he does.
-// Not included: opponents who are about to come to the ball (TrapView::Other::frames_to_ball), and what kinds of traps player_trap.h leaves out (`missing`).
+// Not included: what kinds of traps player_trap.h leaves out (`missing`).
 #pragma once
 
 #include "match/player_frame.h"

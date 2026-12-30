@@ -37,7 +37,7 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
         given = k.measure(s)[0]
         me, him, phase = s['me'], s['players'][s['me']], pick((1, 1, 1, 1, 2, 3))
         put(k.info + 4460, 'i', phase)
-        put(run, 'i', 55 if s['owner'] > 21 else 0), put(run + 28, '2i', *divmod(s['owner'], 11) if s['owner'] < 22 else (2, 255))
+        put(run, 'i', 8), put(run + 28, '2i', *divmod(s['owner'], 11) if s['owner'] < 22 else (2, 255))
         first, work = pick((me, me + 1, 255)), pick((1, 51, 63))
         put(k.squad[me // 11] + 120, 'i', first), put(k.data(me) + 1488, 'i', work)
         near = lambda at, wide: three(at[0] + r.uniform(-wide, wide), 0, at[2] + r.uniform(-wide, wide))

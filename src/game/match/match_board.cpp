@@ -1,11 +1,12 @@
 #include "match/match_board.h"
 
 #include <algorithm>
+#include <numeric>
 
 #include "match/action_groups.h"
+#include "match/ball_plans.h"
 #include "match/gait.h"
 #include "match/match_state.h"
-#include "match/next_play.h"
 #include "match/player_contacts.h"
 #include "match/player_frame.h"
 #include "match/player_move_rules.h"
@@ -40,13 +41,14 @@ MatchBoard board_of(const MatchState& state, std::span<const PlayerTraits, 22> t
     o.expected = expected_step(o.step, o.facing, o.gait, match.rate), o.aim = action.target;
     o.action = action.kind, o.clip = motion.clip, o.row = action.kind == kTraps ? action.trap.row : action.kind == kSkill ? action.skill.row : -1;
     o.played = frames_played(state.bodies[p], motion.clip, {setting.animation, 1.0f, match.rate});
-    if (has_touch(action.kind)) o.touch = touch_frame(state, p, setting.animation, match.rate), o.limb = limb_at_ball(setting.animation.info, motion, action.touch);
+    if (has_touch(action.kind)) o.touch = shown_touch_frame(state, p, setting.animation, match.rate), o.limb = limb_at_ball(setting.animation.info, motion, action.touch);
     o.way = motion.way, o.kmh = kmh_from(level(o.step, {}), match.rate), o.ball_way = ball_way(action), o.looks_at = watched(state.gazes[p], ball.point(0).position);
     o.touched = state.control.touch_player == number && match.frame - state.control.touch_frame < action.frames;
     o.gave_up = is_open_play_kick(action.kind) && action.kick.step == KickStep::broken_off;
     o.lies = action.kind == kStaggers && action.stagger.step == 1;
     o.work = action.task, o.height_cm = static_cast<int32_t>(traits[p].height), o.jump = traits[p].jump;
-    arrival = {number, static_cast<float>(frames_to_ball(ball, o.place, match.rate))};
+    o.meets_ball = state.plans[p].at, o.newest_meeting = state.plans[p].newest;
+    arrival = {number, state.plans[p].listed};
   }
   for (auto& side : b.arrivals) std::ranges::stable_sort(side, {}, &Arrival::frames);
   for (size_t side = 0; side < 2; ++side) {   // with nobody else on the pitch the line is the halfway line
@@ -57,6 +59,13 @@ MatchBoard board_of(const MatchState& state, std::span<const PlayerTraits, 22> t
     b.last_line[side] = last == own_goal ? 0.0f : up * last;
   }
   return b;
+}
+
+std::array<int32_t, 3> nearest_to_ball(const MatchBoard& board, int32_t side) {
+  std::array<int32_t, 11> men;
+  std::iota(men.begin(), men.end(), 11 * side);
+  std::ranges::stable_sort(men, {}, [&](int32_t p) { return level_squared(board.players[static_cast<size_t>(p)].place, board.ball.point(0).position); });
+  return {men[0], men[1], men[2]};
 }
 
 }  // namespace pes::match

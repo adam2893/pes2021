@@ -29,19 +29,6 @@ BlockFrame::BlockFrame(MatchState& state, const PlayerOrder& order, const Player
       random_(state.random[static_cast<size_t>(around.player)]),
       situation_{.animation = setting.animation, .ball = around.ball, .constants = setting.blocking, .pitch = around.match.pitch, .players = players_} {}
 
-// Whether an opponent is about to have the ball that nobody owns. 0x140457070
-// shortcut: the original goes through the first three of each team who can get to the ball, by its times of arrival (slice D); here it is the three opponents nearest to it.
-bool BlockFrame::awaited(const std::array<int32_t, 3>& opponents) const {
-  const bool settled = s_.match.frame - s_.match.touch_frame > 5;
-  for (const int32_t p : opponents) {
-    if (!on_pitch(p)) continue;
-    const BlockPlayer& him = players_[static_cast<size_t>(p)];
-    if (him.touch != 0 && him.frame < him.touch && within(him.action, kDribbles, settled ? 10 : kTraps)) return true;
-  }
-  const NextPlay& next = state_.next_play;
-  return settled && on_pitch(next.player) && level_squared(players_[static_cast<size_t>(next.player)].place, next.place) < 1.0f;
-}
-
 void BlockFrame::look(BlockSituation& b) const {
   const MoveMatch& match = s_.match;
   const int32_t own = team_of(s_.player);
@@ -55,7 +42,7 @@ void BlockFrame::look(BlockSituation& b) const {
   b.phase = match.phase, b.frame = match.frame, b.rate = match.rate;
   b.touch_kind = match.touch_kind, b.touch_team = on_pitch(match.touch_player) ? team_of(match.touch_player) : 2, b.touch_frame = match.touch_frame;
   b.run_frames = on_pitch(match.ball_owner) ? state_.history.runs.front().frames : match.frame - match.touch_frame;
-  b.awaited = !on_pitch(match.ball_owner) && awaited(b.opponents);
+  b.awaited = !on_pitch(match.ball_owner) && on_pitch(state_.next_play.awaited[static_cast<size_t>(own)]);
 }
 
 bool BlockFrame::begins() {

@@ -97,6 +97,7 @@ void keep_ball(MatchState& state, const MoveSituation& s, const PlayerTraits& tr
 
 bool nearest_of_team(const MatchState& state, int32_t player);   // to the ball
 int32_t touch_frame(const MatchState& state, size_t player, const anim::AnimationData& animation, float rate);   // of his clip, in which his next touch comes; 0 without one
+int32_t shown_touch_frame(const MatchState& state, size_t player, const anim::AnimationData& animation, float rate);   // as the others see it: that of the last touch stays
 MoveMatch with_ball(MoveMatch match, const MatchState& state);   // the state of play with what the ball does in this frame
 // How he and the players around him stand, for the rules of a movement.
 MoveSituation situation(const MatchState& state, int player, const PlayerOrder& order, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting);

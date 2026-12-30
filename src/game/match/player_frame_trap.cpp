@@ -56,6 +56,7 @@ TrapFrame::TrapFrame(MatchState& state, const PlayerTraits& traits, const MoveSi
     const Stance& stance = state.bodies[p].stance;
     him.feet = {motion.position + math::turned(stance.left_foot, motion.facing), motion.position + math::turned(stance.right_foot, motion.facing)};
     him.frame = frames_played(state.bodies[p], state.motion[p].clip, {setting.animation, 1.0f, s_.match.rate});
+    him.frames_to_ball = state.plans[p].soon;
     const auto touches = setting.animation.info.touches.of(motion.clip);
     if (const auto next = static_cast<size_t>(state.actions[p].touch); next < touches.size()) him.touch = anim::match_frames(touches[next].frame, 1.0f, s_.match.rate);
   }

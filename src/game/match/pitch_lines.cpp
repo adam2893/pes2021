@@ -23,9 +23,9 @@ std::optional<Vec3> foot_on(const Vec3& a, const Vec3& b, const Vec3& place) {
   return Vec3{line.x * share + a.x, std::max(line.y * share + a.y, 0.0f), line.z * share + a.z};
 }
 
-bool in_lane(const Vec3& place, const Vec3& from, float way, float half_width, float length) {
+bool in_lane(const Vec3& place, const Vec3& from, float way, float half_width, float length, float back) {
   const Vec3 at = math::turned(place - from, -way);
-  return at.x > -half_width && at.x < half_width && at.z > 0.0f && at.z < length;
+  return at.x > -half_width && at.x < half_width && at.z > -back && at.z < length;
 }
 
 }  // namespace pes::match

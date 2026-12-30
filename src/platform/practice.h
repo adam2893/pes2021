@@ -58,8 +58,8 @@ class Ground {
 };
 
 // One player whom a user steers, and perhaps an opponent and the goalkeeper of the goal that he attacks. No referee: a ball that leaves the pitch rolls on until somebody places it again.
-// placeholder: the opponent decides nothing. He stands, or goes where `opponent` of frame() steers him, until the computer players come (slice D).
-// placeholder: the goalkeeper saves and keeps his place by himself, but does not come out (keeper_play.h).
+// placeholder: the opponent decides nothing. He stands, or goes where the second user steers him, until the computer players come (slice D).
+// placeholder: the goalkeeper decides by himself, but with the ball in his hands he only walks up until a user tells him what to do with it (keeper_play.h).
 class Practice {
  public:
   static constexpr int kPlayer = 7, kOpponent = 18, kKeeper = 11;
@@ -74,7 +74,11 @@ class Practice {
   void place_opponent(const Vec3& place, float facing, const PlayerTraits& traits);
   void place_keeper(const Vec3& place, float facing, const PlayerTraits& traits);
   void place_ball(const Vec3& place, bool his = false);
-  PlayerFrame frame(const Pad& pad, PlayerOrder* order = nullptr, const Pad& opponent = {});
+  // `second`: the user of the other side. He steers the opponent, and the goalkeeper while that one has the ball.
+  PlayerFrame frame(const Pad& pad, PlayerOrder* order = nullptr, const Pad* second = nullptr);
+  // With one controller for both: it has the goalkeeper while the ball is his, and the player otherwise.
+  PlayerFrame frame_for_one(const Pad& pad, PlayerOrder* order = nullptr);
+  bool keeper_has_ball() const { return plays(kKeeper) && state_->control.owner == kKeeper; }
   const MatchState& state() const { return *state_; }
   void restore(const MatchState& state) { *state_ = state; }
   bool plays(int player) const { return present_[static_cast<size_t>(player)]; }

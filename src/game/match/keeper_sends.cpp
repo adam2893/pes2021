@@ -1,6 +1,7 @@
 #include "match/keeper_sends.h"
 
 #include <cmath>
+#include <cstring>
 
 #include "match/action_groups.h"
 #include "match/player_move_rules.h"
@@ -36,7 +37,9 @@ struct Sends {
     ReleaseOrder& r = out.release.emplace();
     r.style = style, r.kick.action = action, r.kick.aim_kind = asked.task;
     KickCommand& command = r.kick.command;
-    command.direction = asked.direction, command.lift = asked.stick, command.power = asked.power, command.as_aimed = (asked.flags & kKickManual) != 0, command.loft = loft;
+    command.as_aimed = v.told && (asked.flags & kKickManual) != 0, command.loft = loft;
+    if (v.told) command.lift = asked.stick;
+    if (v.told || action == kPunt) command.direction = asked.direction, command.power = asked.power;
     command.wish.note.aim = aim;
     r.kick.look_at = aim;
     return out;
@@ -79,7 +82,7 @@ HandOrder punt_order(const HandsView& view, const AskedKick& asked) {
   const float farthest = his_own && manual ? 60.0f : 50.0f;
   if (level_squared(aim, s.ball()) > farthest * farthest) aim = beyond(s.ball(), direction(s.ball(), aim), farthest);
   const int32_t style = his_own ? (high ? kHighPunt : view.low_punts ? kLowPunt : 0) : view.high_punts ? kHighPunt : 0;
-  return s.sends(kPunt, asked, within(aim, s.b.pitch, 1.0f), style, high ? 3 : 2);
+  return s.sends(kPunt, asked, within(aim, s.b.pitch, 1.0f), style, high && view.told ? 3 : 2);
 }
 
 HandOrder throw_order(const HandsView& view, const AskedKick& asked) {
@@ -124,6 +127,16 @@ HandOrder drop_order(const HandsView& view) {
 }
 
 }  // namespace
+
+HandReach decode_hand_reach(std::span<const uint8_t> gk, std::span<const uint8_t> goal_kick) {
+  if (gk.size() < 128 || goal_kick.size() < 32) return {};
+  const auto number = [](std::span<const uint8_t> section, size_t i) {
+    float v;
+    std::memcpy(&v, section.data() + 4 * i, sizeof v);
+    return v;
+  };
+  return {.punt_least = number(goal_kick, 2), .punt_more = number(goal_kick, 3), .throw_least = number(gk, 11), .throw_most = number(gk, 10), .throw_most_far = number(gk, 8)};
+}
 
 int32_t task_from_hands(int32_t task) {
   switch (task) {

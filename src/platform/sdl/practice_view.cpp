@@ -251,7 +251,7 @@ int run_unseen(Practice& practice, const Controlled& start, const PracticeOption
   for (int32_t n = 0; n < options.frames; ++n) {
     if (start.resets.contains(n)) set_up(practice, start);
     if (const auto now = start.pads.find(n); now != start.pads.end()) pad = now->second;
-    const PlayerFrame played = practice.frame(pad);
+    const PlayerFrame played = practice.frame_for_one(pad);
     picture.draw(played, false);
   }
   if (!options.snapshot.empty()) saved = save(renderer, options.snapshot);
@@ -298,7 +298,7 @@ int run_seen(Practice& practice, const Controlled& start, const PracticeOptions&
       if (reset) set_up(practice, start);
       recording.frame(frame++, pad, reset);
       reset = false;
-      played = practice.frame(pad);
+      played = practice.frame_for_one(pad);
     }
     picture.draw(played, paused);
     SDL_RenderPresent(renderer);

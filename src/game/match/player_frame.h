@@ -13,6 +13,7 @@
 #include "match/dodge_choice.h"
 #include "match/duel_start.h"
 #include "match/kick_buttons.h"
+#include "match/keeper_sends.h"
 #include "match/kick_choice.h"
 #include "match/match_state.h"
 #include "match/player_command.h"
@@ -46,6 +47,7 @@ struct PlayerSetting {
   PressConstants pressing{};
   BlockConstants blocking{};    // nobody gets into the way of a kick with these
   SaveConstants saving{};       // nor saves one
+  HandReach from_hands{};       // nor throws it further than to his feet
   struct Build { uint8_t physical = 0; float size = 1.0f; };   // ability 40; height / 180 cm
   std::array<Build, kPlayers> builds{};   // of all players, as the others see them
 };
@@ -118,6 +120,8 @@ class PlayersInTurn {
 
 // What a player does who is given a command, by a user or by the computer, and what one does whom a user steers with a controller. All decide before anybody moves.
 PlayerDecision command_player(MatchState& state, int player, const PlayerCommand& command, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting);
+AskedKick asked_kick(const PlayerCommand& command);   // of a command to kick
+PlayerCommand user_command(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting);   // once a frame for each user
 PlayerDecision steer_player(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting);
 // The same as move_player_frame for what they decided: a command waits until it has been followed.
 PlayerFrame follow_command(MatchState& state, int player, const PlayerDecision& decision, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting, const StaggerSituation* hit = nullptr);

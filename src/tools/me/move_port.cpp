@@ -1407,7 +1407,8 @@ void save_order(const Memory& request, int32_t asked, SaveOrder& save) {
 
 // Two players followed at once, who may run into each other: each does what the original asked of him. Blocks: the match before each frame (facts, ball, path, pitch, 22
 // players; the first frame's counts), the two of them (contact_follow.py, HIS) with one frame more, facts (who they are, their last ten steps, whether the port moves the ball, too), the results, the sections "ball.o",
-// "freemove.o", "dribble.o", those of the kicks, "pes15Test.o", "trap.o", "feint.o", "feintCommand.o", "contact.o", "tackle.o", "pairAnime.o", "sliding.o", "block.o", "gk.o".
+// "freemove.o", "dribble.o", those of the kicks, "pes15Test.o", "trap.o", "feint.o", "feintCommand.o", "contact.o", "tackle.o", "pairAnime.o", "sliding.o", "block.o", "gk.o", "goalKick.o";
+// what a user tells the first of the two, a goalkeeper, while the ball is in his hands: for each frame kind, degrees, strength, power and flags of a command (empty: no user).
 void run_contact_follow(Blocks b) {
   constexpr size_t kFacts = 24, kPitch = 72, kMatch = kFacts + kBallObject + kBallPath + kPitch + kPlayers * kOther;
   constexpr size_t kObject = 15360, kOwn = 1024, kAnimated = 1024, kAbilities = 96, kLook = 76, kTrunk = 28, kContact = 84, kState = 104, kLegs = 640, kRequest = 2400;
@@ -1474,12 +1475,14 @@ void run_contact_follow(Blocks b) {
   const ContactLimits limits = decode_contact_limits({b[13].data, b[13].size});
   std::array<PlayerSetting::Build, kPlayers> builds;   // of the two; the others are not known here
   for (const int32_t who : both) builds[static_cast<size_t>(who)] = build_of(traits[static_cast<size_t>(who)]);
-  const PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[9].data, b[9].size}), gestures, limits, decode_tackle_constants({b[14].data, b[14].size}), decode_slide_constants({b[16].data, b[16].size}), decode_duel_constants({b[15].data, b[15].size}), decode_dodge_constants({b[14].data, b[14].size}, {b[9].data, b[9].size}), decode_press_constants({b[9].data, b[9].size}), decode_block_constants({b[17].data, b[17].size}), decode_save_constants({b[18].data, b[18].size}), builds};
+  const PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[9].data, b[9].size}), gestures, limits, decode_tackle_constants({b[14].data, b[14].size}), decode_slide_constants({b[16].data, b[16].size}), decode_duel_constants({b[15].data, b[15].size}), decode_dodge_constants({b[14].data, b[14].size}, {b[9].data, b[9].size}), decode_press_constants({b[9].data, b[9].size}), decode_block_constants({b[17].data, b[17].size}), decode_save_constants({b[18].data, b[18].size}), decode_hand_reach({b[18].data, b[18].size}, {b[19].data, b[19].size}), builds};
   AroundBall around;
   around.situation = {match.pitch.goal.line, match.pitch.half_width, 1, 1, 0};
   for (PlayerAtBall& p : around.players) p.may_touch = false;
   Row out(b[4]);
   std::array<PlayerOrder, 2> worked_out;
+  struct Told { int32_t kind, degrees, strength, power, flags; };
+  constexpr int32_t kInHands = 8;   // BallControl::touch_kind
   for (size_t n = 0; n < b[0].size / kMatch; ++n) {
     take_match(n);
     const bool waits = static_cast<int32_t>(n) < restart_until;
@@ -1528,7 +1531,8 @@ void run_contact_follow(Blocks b) {
         release.kick.action = asked, release.may_stop = leaves, kick_command(request.at(1516), release.kick.command);
         request(asked == kPunt ? 1920 : 1916, release.style);
       }
-      if (pressing == 3 && match.goalkeepers[static_cast<size_t>(team_of(both[k]))] == both[k]) {
+      const bool told = k == 0 && (n + 1) * sizeof(Told) <= b[20].size && state->control.owner == both[0] && state->control.touch_kind == kInHands;
+      if (pressing == 3 && !told && match.goalkeepers[static_cast<size_t>(team_of(both[k]))] == both[k]) {
         constexpr std::array<int32_t, 2> kLevels{500, 200};   // of the computer on the two sides of the recorded match
         const PlayerDecision own = keeper_order(*state, both[k], traits, match, setting, kLevels[static_cast<size_t>(team_of(both[k]))]);
         const int32_t recorded_kind = order.move.kind;
@@ -1542,6 +1546,14 @@ void run_contact_follow(Blocks b) {
         if (own.order.kick) order.kick = own.order.kick, order.kick_found = own.order.kick_found, worked_out[k].action = own.order.kick->action;
         if (order.save || bends || order.kick) order.move = own.order.move;
         else order.move.kind = recorded_kind;
+      }
+      if (told) {
+        Told t{};
+        Memory(b[20], false)(n * sizeof(Told), t);
+        const PlayerCommand command{.kind = static_cast<CommandKind>(t.kind), .degrees = t.degrees, .strength = t.strength, .power = t.power, .flags = t.flags};
+        order = keeper_order(*state, both[0], traits, match, setting, 0, &command).order;
+        worked_out[k] = order;
+        if (order.release) worked_out[k].action = order.release->kick.action, worked_out[k].move.target = order.release->kick.command.wish.note.aim;
       }
       int32_t covering = 0;  // of his team
       part(b[0], n, kMatch, 16, 8)(i < kPlayers / 2 ? 0 : 4, covering), order.covers = covering == both[k];

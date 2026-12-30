@@ -53,6 +53,8 @@ struct BallControl {
   int32_t touch_part = kNoPart;   // touched_part() in the frame of the touch
   float touch_change = 0;    // of a ball that met something (kinds 10 to 14): how much slower or faster it became, km/h
   float touch_turn = 0;      // of a touch that ends a movement of the table dribble with which he plays the ball aside: how far that turned the ball's way, 0 to 180 degrees
+  bool held_by(int32_t player) const { return owner == player && touch_kind == kHeld; }   // in his hands
+  static constexpr int32_t kHeld = 8;
   bool operator==(const BallControl&) const = default;
 };
 

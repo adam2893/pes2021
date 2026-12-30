@@ -6,6 +6,8 @@ usage: command_check.py pads <library> <exe> <image> <ucrtbase.img> <runs> <seed
        command_check.py kicks <library> <exe> <image> <ucrtbase.img> <player with the ball> <runs> <seed> [<calls to write>]
            the same for the kick buttons: the original's manager of a user's units (0x1408B1CF0) with all of them, made-up places and a player who takes
            the commands after a while, kicks and goes on
+       command_check.py hands <library> <exe> <image> <ucrtbase.img> <goalkeeper who has caught the ball there> <runs> <seed> [<calls to write>]
+           the same for a goalkeeper with the ball in his hands: also the button that has him drop it, and the punt that comes by itself
        command_check.py aims <library> <exe> <image> <ucrtbase.img> <player with the ball> <count> <seed> [<calls to write>]
            where a kick is to go: the original's 0x1409F8030 on made-up commands without a receiver, the player at made-up places
        command_check.py borders <library> <exe> <image> <ucrtbase.img> <player> <count> <seed> [<calls to write>]
@@ -46,6 +48,8 @@ MANAGER, MANAGER_SIZE, MESSAGE, TO_PITCH, REGISTRY = 0x1408B1CF0, 6144, 0, 0x140
 DIRECTION = 0x14046F230
 LINE, BEARINGS, BY_GOAL, FLAGS, FILL, BALL_NOW, RECEIVERS, TASKS = 52.56, 0x140A71260, 0x140A714A0, 0x1426484F0, 0x1409F8030, 0x140A57800, (0x1421071F0, 0x1405C66D0, 0x140976050), (18, 21, 22, 24, 25)
 ACTIONS = {0x50: 8, 0x51: 8, 0x52: 9, 0x53: 9, 0x55: 10, 0x57: 8, 0x58: 8, 0x5B: 18}   # of the commands to kick, and of the feint
+OF_HANDS = {0x50: 65, 0x52: 66, 0x53: 66, 0x57: 65, 0x5B: 3, 21: 68}   # the same with the ball in his hands
+SUPER_CANCEL, LAST_TOUCHES = 0x14260E430, 0x140A3E190
 
 
 def f32(x: float) -> float: return struct.unpack('<f', struct.pack('<f', x))[0]
@@ -133,7 +137,10 @@ def pads(library: str, exe: str, image: str, crt: str, runs: str, seed: str, sto
     return compare(library, 'commands', sequences, '<I4fi', '<2I', store)
 
 
-def kicks(library: str, exe: str, image: str, crt: str, player: str, runs: str, seed: str, store: str | None = None) -> int:
+def hands(*given: str) -> int: return kicks(*given, held=True)
+
+
+def kicks(library: str, exe: str, image: str, crt: str, player: str, runs: str, seed: str, store: str | None = None, held: bool = False) -> int:
     m, who, given = MatchFrames(exe, image, crt), int(player), []
     m.on(MANAGER, lambda e: given or given.append([m.reg(x) for x in ('rcx', 'rdx', 'r8', 'r9')]))
     m.mu.ctl_flush_tb()
@@ -149,8 +156,14 @@ def kicks(library: str, exe: str, image: str, crt: str, player: str, runs: str, 
         m.reg('rax', pads_at + 32 * (age % 128))
     m.replace(HISTORY, past)
     m.on(TO_PITCH, lambda e: m.write(m.reg('rsp') + 0x28, bytes(4)))   # a camera that turns no stick
+    if held: m.replace(m.pointer(SUPER_CANCEL + 17 * 8), lambda e: m.reg('rax', 0))   # it leads to protected code: never open
     m.mu.ctl_flush_tb()
     registry, table = m.pointer(REGISTRY), given[0][2]
+    clock = m.pointer(registry + 624) + 4504
+    if held:
+        m.write(given[0][1] + 44, struct.pack('<I', who)), m.write(m.pointer(given[0][1] + 8), struct.pack('<I', 1))   # his side has the ball
+        m.write(m.pointer(given[0][1] + 16), bytes([2 * (who > 10)]))   # and the user plays for it
+        touched = struct.unpack('<i', m.read(m.call(LAST_TOUCHES, m.pointer(m.pointer(given[0][1]) + 224), 0).rax + 16, 4))[0]
     his, act, live = (m.pointer(registry + at + 40 * who) for at in (40 * 0xBF, 6600, 8 * 5 * 0xF3))
     pitch, flags = m.read(m.pointer(registry + 10920), 72), struct.unpack('<I', m.read(act + 8, 4))[0]
     fresh, empty = m.read(given[0][0], MANAGER_SIZE), m.read(table, 64)
@@ -160,36 +173,47 @@ def kicks(library: str, exe: str, image: str, crt: str, player: str, runs: str, 
         history.clear()
         frames, buttons, stick = [], 0, [0.0, 0.0]
         place, facing = (r.uniform(-52, 52), 0.0, r.uniform(-33, 33)), r.uniform(0, 359.99)
-        action, frame, touch, coming, heard, trick = 4, 0, 0, -1, 0, 12
+        action, frame, touch, coming, heard, trick, others = 4, 0, 0, -1, 0, 12, r.random() < 0.3   # the last one: actions of a goalkeeper and a few that are no kick
+        stretched = held and r.random() < 0.3
+        since = r.randrange(1, 200) if stretched or r.random() < 0.5 else r.randrange(290, 340)
+        if held: others, action = True, 56 if stretched else r.choice((2, 3))
+        sprint, often = 0, r.choice((0.0, 0.1, 0.5))
         for _ in range(40):
+            if held and action in (65, 66, 68) and frame > touch > 0: break   # the ball has left his hands
+            if stretched and action == 56 and r.random() < 0.05: stretched, action = False, 3
             if r.random() < 0.25: buttons = r.choice((0, 0, *(1 << b for b in (12, 13, 13, 14, 15)))) | sum(1 << b for b in (8, 9, 10) if r.random() < 0.2)   # no sprint: it leads to the super cancel, protected code
             if r.random() < 0.2: stick = [r.uniform(0, 359.99), r.choice((0.0, r.random(), 1.0, 1.0))]
-            history.append(struct.pack('<I4f', buttons, *stick, 0, 0))
+            if held and r.random() < often: sprint ^= 1 << 11
+            history.append(struct.pack('<I4f', buttons | sprint, *stick, 0, 0))
             m.write(his + 1364, struct.pack('<f', facing)), m.write(his + 1372, struct.pack('<3f', *place))
             m.write(act + 1, bytes([action])), m.write(act + 26, struct.pack('<2H', frame, touch)), m.write(table, empty)
-            m.write(act + 8, struct.pack('<I', flags & ~0x30 | (0x20 if action not in (4, 18) and 0 < touch <= frame else 0)))     # 0x20: the ball is gone
+            m.write(act + 8, struct.pack('<I', flags & ~0x30 | (0x20 if action in (8, 9, 10, 65, 66, 68) and 0 < touch <= frame else 0)))     # 0x20: the ball is gone
+            if held: m.write(act + 8, struct.pack('<I', flags & ~0x30 | (0x20 if action in (65, 66, 68) and 0 < touch <= frame else 0) | 0x10 * stretched)), m.write(clock, struct.pack('<i', touched + since))
             m.write(act + 54, struct.pack('<h', trick if action == 18 else 0))
             m.write(live + 5384, bytes([heard])), m.write(live + 20, struct.pack('<i', coming >= 0))
-            put = history[-1] + struct.pack('<4f4i', place[0], place[2], facing, 1.0 if who < 11 else -1.0, action, frame, touch, (coming >= 0) | 2 * (trick != 12))
+            put = history[-1] + struct.pack('<4f5i', place[0], place[2], facing, 1.0 if who < 11 else -1.0, action, frame, touch, (coming >= 0) | 2 * (trick != 12) | 4 * held | 8 * stretched, since)
+            since += 1
             done = m.call(MANAGER, *given[0])
             if not done.ok: sys.exit('the original stopped: ' + done.stop)
             message = m.read(table + MESSAGE, 16)
             heard = kind = message[0] & 0x7F if message[0] < 0xF8 else 0
-            if 0 < kind < 80 and kind != 9: kind = 0      # to move
+            if 0 < kind < 80 and kind != 9 and kind != 21: kind = 0      # to move
             seen['%x' % kind] += 1
             said = struct.unpack_from('<hBBB', message, 4) if kind >= 80 else (0, 0, 0, 0)
             frames.append((put, struct.pack('<5i', kind, *said)))
             # What he makes of it: he waits, kicks, and moves on.
-            if kind >= 80:
+            if kind >= 80 or kind == 21:
                 last = kind
-                if coming < 0 and (action == 4 or frame > touch): coming = r.choice((0, 0, r.randrange(1, 12)))
+                if coming < 0 and (action in (2, 3, 4) or frame > touch): coming = r.choice((0, 0, r.randrange(1, 12)))
             if action != 4: frame += 1
-            if coming == 0: action, frame, touch, trick = ACTIONS[last], 0, r.choice((0, r.randrange(4, 25))), r.choice((12, 12, 7))
+            if coming == 0 and held: action, frame, touch, trick = OF_HANDS[last], 0, last != 0x5B and r.choice((0, r.randrange(4, 25))), 12
+            elif coming == 0: action, frame, touch, trick = r.choice((65, 66, 66, 35, 68, 2)) if others else ACTIONS[last], 0, r.choice((0, r.randrange(4, 25))), r.choice((12, 12, 7))
             coming = max(coming - 1, -1)
-            if frame > 28: action, frame, touch = 4, 0, 0
+            if frame > 28 and held and action in (65, 66, 68): break
+            if frame > 28: action, frame, touch = 3 if held else 4, 0, 0
         sequences.append(frames)
     print('frames by command:', dict(sorted(seen.items())))
-    return compare(library, 'kick_buttons', sequences, '<I4f4f4i', '<5i', store, [pitch, GAUGE])
+    return compare(library, 'kick_buttons', sequences, '<I4f4f5i', '<5i', store, [pitch, GAUGE])
 
 
 def known_gestures() -> list[tuple[bool, list[tuple]]]:
@@ -504,4 +528,4 @@ def orders(library: str, store: str, *traces: str) -> int:
 
 if __name__ == '__main__':
     if len(sys.argv) < 4: sys.exit(__doc__)
-    sys.exit({'pads': pads, 'kicks': kicks, 'aims': aims, 'traps': traps, 'gestures': gestures, 'skills': skills, 'borders': borders, 'orders': orders}[sys.argv[1]](*sys.argv[2:]))
+    sys.exit({'pads': pads, 'kicks': kicks, 'hands': hands, 'aims': aims, 'traps': traps, 'gestures': gestures, 'skills': skills, 'borders': borders, 'orders': orders}[sys.argv[1]](*sys.argv[2:]))

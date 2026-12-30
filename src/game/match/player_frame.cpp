@@ -751,6 +751,10 @@ std::optional<PlayerOrder> order_to_press(MatchState& state, int player, const P
 }
 }  // namespace
 
+AskedKick asked_kick(const PlayerCommand& c) {
+  return {.task = kick_task(c.kind), .direction = math::wrapped_degrees(static_cast<float>(c.degrees)), .stick = c.share(), .power = static_cast<float>(c.power) / 127.0f, .flags = c.flags};
+}
+
 PlayerDecision command_player(MatchState& state, int player, const PlayerCommand& command, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting) {
   const size_t i = static_cast<size_t>(player);
   const PlayerMovement& motion = state.motion[i];
@@ -779,8 +783,7 @@ PlayerDecision command_player(MatchState& state, int player, const PlayerCommand
       const float ahead = runs_on(state.actions[p].kind) ? static_cast<float>(frames_of(kSoon, match.rate)) : 0.0f;
       opponents.push_back({him.position, plus(him.position, ahead, him.position - him.position_before)});
     }
-    const OrderedKick kick = order_kick({.task = kick_task(waiting.kind), .direction = math::wrapped_degrees(static_cast<float>(waiting.degrees)), .stick = waiting.share(),
-                                         .power = static_cast<float>(waiting.power) / 127.0f, .flags = waiting.flags},
+    const OrderedKick kick = order_kick(asked_kick(waiting),
                                         {.place = motion.position, .ball = ball, .facing = motion.facing, .owner = around.with_ball, .side = side, .pitch = match.pitch, .next = state.next_play.place, .opponents = opponents});
     const PlayerAction& action = state.actions[i];
     if (action.frames <= 1 && action.before == kick.order.action && !is_open_play_kick(action.kind)) waiting = {}, state.commands[i].wants_ball = false;   // that kick is over or was broken off
@@ -844,21 +847,16 @@ bool may_win_ball(const MatchState& state, int player) {
   return !(on_pitch(owner) && team_of(owner) == team_of(player)) && ball.y <= kHighest && level(state.motion[static_cast<size_t>(player)].position, ball) <= kFarthest;
 }
 
-// 0x1408BB220, 0x1408BB420: a tackle for its button pressed twice within a fifth of a second, a slide for one press of its own; he presses as long as the first one is held.
+// 0x1408BB220, 0x1408BB420: a tackle for its button pressed twice in short order, a slide for one press of its own; he presses as long as the first one is held.
 CommandKind defends(const MatchState& state, int player, const PadHistory& held) {
-  constexpr int32_t kBetween = 12;
-  const auto pressed = [&](Pad::Button b, int32_t ago) { return held.ago(ago).holds(b) && !held.ago(ago + 1).holds(b); };
   if (!may_win_ball(state, player)) return CommandKind::none;
-  if (pressed(Pad::slide, 0)) return CommandKind::slide;
+  if (held.pressed(Pad::slide, 0)) return CommandKind::slide;
   if (!held.ago(0).holds(Pad::press)) return CommandKind::none;
-  if (pressed(Pad::press, 0))
-    for (int32_t ago = 1; ago <= kBetween; ++ago)
-      if (pressed(Pad::press, ago)) return CommandKind::tackle;
-  return CommandKind::press;
+  return held.pressed_twice(Pad::press) ? CommandKind::tackle : CommandKind::press;
 }
 }  // namespace
 
-PlayerDecision steer_player(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting) {
+PlayerCommand user_command(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting) {
   const size_t i = static_cast<size_t>(player);
   CommandMemory& memory = state.commands[i];
   const PlayerMovement& motion = state.motion[i];
@@ -875,13 +873,18 @@ PlayerDecision steer_player(MatchState& state, int player, const Pad& pad, const
   moment.team_touch_kind = loose && ours ? control.touch_kind : 0, moment.frames_since_touch = match.frame - control.touch_frame;
   UserInput& user = state.users[static_cast<size_t>(team_of(player))];
   user.held.add(pad);
+  moment.in_hands = control.held_by(player), moment.lets_go = user.held.pressed_twice(Pad::sprint), moment.attack = attack_sign(player) > 0.0f ? 90.0f : 270.0f;
+  moment.stretched = saves(moment.action) && state.actions[i].save.wanted.stretched();
   const std::optional<PlayerCommand> skill = skill_command_from(user.held, setting.gestures, skill_moment(state, player, traits, match), setting.skills, user.search);
   if (skill && memory.kick.order == KickPress::not_sent) memory.kick = {};  // 0x1408B35A0: it takes a kick button's word away
   const PlayerCommand kick = kick_command_from(pad, moment, setting.gauge, match.rate, memory.kick, memory.buttons_before), way = command_from(pad, state.history.side == team_of(player), memory);
   memory.buttons_before = pad.buttons;
   const PlayerCommand defence{.kind = defends(state, player, user.held), .flags = pad.holds(Pad::sprint)};
-  const PlayerCommand& command = skill ? *skill : kick.kind != CommandKind::none ? kick : defence.kind != CommandKind::none ? defence : way;
-  return command_player(state, player, command, traits, match, setting);
+  return skill ? *skill : kick.kind != CommandKind::none ? kick : defence.kind != CommandKind::none ? defence : way;
+}
+
+PlayerDecision steer_player(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting) {
+  return command_player(state, player, user_command(state, player, pad, traits, match, setting), traits, match, setting);
 }
 
 void PlayersInTurn::acted(int player, const MatchState& published) {

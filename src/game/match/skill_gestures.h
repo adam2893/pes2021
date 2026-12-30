@@ -27,6 +27,15 @@ class PadHistory {
     frames_[static_cast<size_t>(newest_)] = pad;
   }
   const Pad& ago(int32_t frames) const { return frames_[static_cast<size_t>((newest_ - frames + kFrames) % kFrames)]; }
+  bool pressed(Pad::Button b, int32_t frames) const { return ago(frames).holds(b) && !ago(frames + 1).holds(b); }   // so many frames ago
+  // In this frame and once before it, at most 13 frames ago. 0x140A5F290
+  bool pressed_twice(Pad::Button b) const {
+    constexpr int32_t kLongest = 13;
+    if (!pressed(b, 0)) return false;
+    for (int32_t ago = 1; ago <= kLongest; ++ago)
+      if (pressed(b, ago)) return true;
+    return false;
+  }
 
  private:
   std::array<Pad, kFrames> frames_{};

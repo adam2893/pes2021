@@ -5,13 +5,13 @@
 #include <array>
 #include <cstdint>
 
+#include "match/action_groups.h"
 #include "match/pitch_math.h"
 
 namespace pes::match {
 
 // The ways to save, by the names of the original's classes: Catch, Punch, Deflect, SnapUnder, ScoopOut, Block. The numbers are its action numbers too.
 enum class SaveKind : int32_t { catches = 56, punches = 57, deflects = 58, snaps_under = 59, scoops_out = 60, blocks = 61 };
-constexpr bool saves(int32_t action) { return action >= 56 && action <= 61; }
 
 struct SaveOrder {
   SaveKind kind = SaveKind::deflects;

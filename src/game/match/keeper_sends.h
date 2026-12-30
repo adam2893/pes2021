@@ -5,7 +5,9 @@
 // shortcut: receivers, the mate whom the side's plan names, and the free spots for a short throw past an opponent are not here; add them with whom a player passes to (slice D).
 #pragma once
 
+#include <cstdint>
 #include <optional>
+#include <span>
 
 #include "match/kick_order.h"
 #include "match/match_board.h"
@@ -13,11 +15,12 @@
 
 namespace pes::match {
 
-// Metres, from the game's constant files.
+// Metres, from the sections gk.o and goalKick.o of the game's constant_player.bin.
 struct HandReach {
   float punt_least = 0, punt_more = 0;                              // with no power, and what full power adds
   float throw_least = 0, throw_most = 0, throw_most_far = 0;        // the last one: who has the skill of throwing far
 };
+HandReach decode_hand_reach(std::span<const uint8_t> gk, std::span<const uint8_t> goal_kick);
 
 struct HandsView {
   const MatchBoard& board;
@@ -25,6 +28,7 @@ struct HandsView {
   float attack_side = 1;
   const HandReach& reach;
   bool throws_far = false, low_punts = false, high_punts = false;   // his skills
+  bool told = true;                                                 // in this frame. Later a throw has only its aim left, a punt also its way and power
   int32_t throw_style = 0;                                          // of the throw that he is in the middle of (FromHands::style)
 };
 

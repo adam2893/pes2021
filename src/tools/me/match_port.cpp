@@ -1021,11 +1021,12 @@ void run_gestures(Blocks b) {
   }
 }
 // One user whose player has the ball, frame after frame: buttons, sticks, place (x, z), facing, side, action with its frame and touch, whether an order
-// waits; the commands to kick; pitch; the seconds of the gauge.
+// waits, frames since the last touch; the commands to kick; pitch; the seconds of the gauge.
 void run_kick_buttons(Blocks b) {
   Packed in(b[0]);
   KickPress press;
   uint32_t before = 0;
+  PadHistory held;
   const PitchMeasures pitch = pitch_measures(b[2]);
   const KickGauge gauge = decode_kick_gauge({b[3].data, b[3].size});
   for (size_t at = 0; at < b[1].size; at += 20) {
@@ -1035,8 +1036,11 @@ void run_kick_buttons(Blocks b) {
     const float side = in.next<float>();
     moment.forward = side * x, moment.crosses = crosses_from({x, 0, z}, side, pitch);
     moment.action = in.next<int32_t>(), moment.clip_frames = in.next<int32_t>(), moment.touch_frame = in.next<int32_t>();
-    const int32_t more = in.next<int32_t>();   // 1: an order waits, 2: his skill move is not the pretended kick
+    const int32_t more = in.next<int32_t>();   // 1: an order waits, 2: his skill move is not the pretended kick, 4: a goalkeeper with the ball in his hands, 8: after a stretched save
+    moment.frames_since_touch = in.next<int32_t>();
     moment.waits = (more & 1) != 0, moment.pretends = moment.action == kSkillMove && (more & 2) == 0;
+    held.add(pad);
+    moment.in_hands = (more & 4) != 0, moment.stretched = (more & 8) != 0, moment.lets_go = held.pressed_twice(Pad::sprint), moment.attack = side > 0.0f ? 90.0f : 270.0f;
     const PlayerCommand c = kick_command_from(pad, moment, gauge, 54.0f, press, before);
     before = pad.buttons;
     int32_t said[] = {static_cast<int32_t>(c.kind), c.degrees, c.strength, c.power, c.flags};
@@ -2635,12 +2639,30 @@ void run_keeper_by_stick(Blocks b) {
     Memory(b[1], true)(at, way);
   }
 }
+void run_keeper_in_area(Blocks b) {
+  Packed in(b[0]);
+  const PitchMeasures pitch = pitch_measures(b[2]);
+  struct Asked {
+    Vec3 target;
+    int32_t pace;
+  };
+  for (size_t at = 0; at < b[1].size; at += sizeof(Asked)) {
+    const Vec3 place = in.next<Vec3>();
+    const auto side = in.next<float>();
+    CaughtWay way{.target = in.next<Vec3>()};
+    way.pace = in.next<int32_t>();
+    keep_in_area(way, place, side, pitch);
+    Asked out{way.target, way.pace};
+    Memory(b[1], true)(at, out);
+  }
+}
 void run_keeper_sends(Blocks b) {
+  const HandReach reach = decode_hand_reach({b[3].data, b[3].size}, {b[4].data, b[4].size});
   struct Sent {
     int32_t sent;
     Vec3 aim;
     float direction, power;
-    int32_t style, loft;
+    int32_t style, loft, as_aimed;
     Vec3 target, look_at;
     int32_t pace;
   };
@@ -2651,21 +2673,19 @@ void run_keeper_sends(Blocks b) {
     BoardCall of(path, pitch);
     of.next(in);
     const auto number = [&] { return in.next<int32_t>(); };
-    HandReach reach;
     HandsView v{.board = of.board, .player = number(), .attack_side = in.next<float>(), .reach = reach};
-    v.throw_style = number(), v.low_punts = number() != 0, v.throws_far = number() != 0, v.high_punts = number() != 0;
+    v.throw_style = number(), v.low_punts = number() != 0, v.throws_far = number() != 0, v.high_punts = number() != 0, v.told = number() != 0;
     const int32_t task = number(), flags = number();
     HandsAsked asked{.kick = {.task = task}};
     asked.kick.flags = flags, asked.kick.direction = in.next<float>(), asked.kick.stick = in.next<float>(), asked.kick.power = in.next<float>();
     BoardPlayer& he = of.board.players[static_cast<size_t>(v.player)];
     he.kmh = in.next<float>(), he.looks_at = in.next<Vec3>(), path.points[0].position = in.next<Vec3>();
-    for (float* metres : {&reach.punt_least, &reach.punt_more, &reach.throw_least, &reach.throw_most, &reach.throw_most_far}) *metres = in.next<float>();
     asked.aimed = number(), asked.over = number(), asked.aim = in.next<Vec3>();
     const HandOrder o = send_from_hands(v, asked);
     Sent out{.sent = o.release.has_value(), .target = o.target, .look_at = o.look_at, .pace = o.pace};
     if (o.release) {
       const KickCommand& c = o.release->kick.command;
-      out.aim = c.wish.note.aim, out.direction = c.direction, out.power = c.power, out.style = o.release->style, out.loft = c.loft;
+      out.aim = c.wish.note.aim, out.direction = c.direction, out.power = c.power, out.style = o.release->style, out.loft = c.loft, out.as_aimed = c.as_aimed;
     }
     Memory(b[1], true)(at, out);
   }
@@ -2969,7 +2989,7 @@ const std::map<std::string, Entry> kFunctions{
     {"set_back", {2, run_set_back}},
     {"record", {2, run_record}},
     {"stances", {2, run_stances}},
-    {"possession", {2, run_possession}}, {"side_with_ball", {2, run_side_with_ball}}, {"next_play", {2, run_next_play}}, {"ease_off", {2, run_ease_off}}, {"clearance_way", {3, run_clearance_way}}, {"keeper_after_catch", {3, run_keeper_after_catch}}, {"keeper_by_stick", {3, run_keeper_by_stick}}, {"keeper_sends", {3, run_keeper_sends}}, {"keeper_claim", {2, run_keeper_claim}}, {"keeper_ready", {3, run_keeper_ready}}, {"ball_meeting", {3, run_ball_meeting}}, {"ball_plans", {2, run_ball_plans}},
+    {"possession", {2, run_possession}}, {"side_with_ball", {2, run_side_with_ball}}, {"next_play", {2, run_next_play}}, {"ease_off", {2, run_ease_off}}, {"clearance_way", {3, run_clearance_way}}, {"keeper_after_catch", {3, run_keeper_after_catch}}, {"keeper_by_stick", {3, run_keeper_by_stick}}, {"keeper_in_area", {3, run_keeper_in_area}}, {"keeper_sends", {5, run_keeper_sends}}, {"keeper_claim", {2, run_keeper_claim}}, {"keeper_ready", {3, run_keeper_ready}}, {"ball_meeting", {3, run_ball_meeting}}, {"ball_plans", {2, run_ball_plans}},
     {"judge", {3, run_judge}},
     {"tackle", {3, run_tackle}},
     {"slide", {3, run_slide}},
@@ -3007,7 +3027,7 @@ const std::map<std::string, Entry> kFunctions{
     {"upset", {2, run_upset}},
     {"notice", {2, run_notice}},
     {"follow", {19, run_follow}},
-    {"contact_follow", {19, run_contact_follow}}, {"look_ahead", {7, run_look_ahead}},
+    {"contact_follow", {21, run_contact_follow}}, {"look_ahead", {7, run_look_ahead}},
     {"dribble", {14, run_dribble}},
     {"table_dribble", {13, run_table}},
     {"kick_situation", {13, run_kick_situation}},

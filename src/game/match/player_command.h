@@ -44,6 +44,7 @@ enum class CommandKind : int32_t {
   tackle = 2,
   press = 4,
   keep = 9,  // goes on as he was told before
+  drops_ball = 21,  // a goalkeeper, out of his hands
   walk = 50, jog = 51, run = 52, sprint = 53,
   walk_watching = 54, jog_watching = 55, run_watching = 56, sprint_watching = 57,  // eyes on the ball
   second_stick = 68,
@@ -67,8 +68,10 @@ struct PlayerCommand {
 // The kick button a user is on, from its press until the kick is played (kick_buttons.h).
 struct KickPress {
   enum Order : int32_t { not_sent, sent, taken };
+  enum ByItself : int32_t { no, punts, unheard };   // unheard: another command went out in that frame; it tries again after the next
   CommandKind kick = CommandKind::none;   // what the button stands for; none: no button
   int32_t phase = 0;                      // 0 up, 1 pressed in this frame, 2 held, 3 let go in this frame
+  ByItself by_itself = no;                // the punt that comes without a button (KickMoment::in_hands)
   int32_t presses = 0;
   float gauge = 0;                        // the power so far, 0 to 1
   int32_t flags = 0;                      // KickFlag
@@ -101,7 +104,7 @@ struct CommandMemory {
   int32_t wants_ball = false;            // a kick button was pressed and its order has not ended yet (DribbleOrder::chases)
   PressMemory press;                     // while he presses an opponent
 };
-static_assert(sizeof(KickPress) == 12 * sizeof(int32_t) && sizeof(CommandMemory) == 10 * sizeof(int32_t) + 2 * sizeof(Vec3) + 3 * sizeof(float) + sizeof(KickPress) + 10 * sizeof(int32_t) + sizeof(SkillOrder) + sizeof(PressMemory));
+static_assert(sizeof(KickPress) == 13 * sizeof(int32_t) && sizeof(CommandMemory) == 10 * sizeof(int32_t) + 2 * sizeof(Vec3) + 3 * sizeof(float) + sizeof(KickPress) + 10 * sizeof(int32_t) + sizeof(SkillOrder) + sizeof(PressMemory));
 
 // The command that the sticks give to the player under the cursor in this frame.
 PlayerCommand command_from(const Pad& pad, bool side_has_ball, CommandMemory& memory);

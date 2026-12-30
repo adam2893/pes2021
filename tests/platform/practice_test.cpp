@@ -98,11 +98,11 @@ void meeting(const std::string& data, float from, bool fast, bool with_ball, uin
     const Pad mine = pad(Practice::kPlayer, Practice::kOpponent), his = pad(Practice::kOpponent, Practice::kPlayer);
     if (const auto& met = s.contacts[Practice::kPlayer]; met.pushed != 0 && touching == 3) {
       *snapshot = second.state();
-      for (int i = 0; i < kAstray; ++i) second.frame(his, nullptr, mine);
+      for (int i = 0; i < kAstray; ++i) second.frame(his, nullptr, &mine);
       CHECK(checksum(second.state()) != checksum(*snapshot));
       second.restore(*snapshot);
     }
-    first.frame(mine, nullptr, his), second.frame(mine, nullptr, his);
+    first.frame(mine, nullptr, &his), second.frame(mine, nullptr, &his);
     equal += checksum(first.state()) == checksum(second.state());
     const auto &a = s.contacts[Practice::kPlayer], &b = s.contacts[Practice::kOpponent];
     if (lost < 0 && with_ball && s.control.owner != Practice::kPlayer) lost = touching;
@@ -242,6 +242,45 @@ void loose_ball(Practice& first, Practice& second, const MatchState& fresh) {
   CHECK(equal == kFrames && bends > 20 && bends < 100 && held > kFrames - from - 30);
 }
 
+// He catches a shot, and with one controller for both that one then has him: he walks where the stick points and sends the ball away at the button, drops it at two presses of the sprint
+// button, or punts it by himself after six seconds. Put back in the middle of it the scene goes on bit for bit.
+constexpr auto kNoButton = static_cast<Pad::Button>(0);
+void from_his_hands(Practice& first, Practice& second, const MatchState& fresh, Pad::Button button, int32_t action, float least, float most) {
+  for (Practice* p : {&first, &second}) ball_before_goal(*p, fresh, true, {36, 0.3f, -2}, {22, 3, 1.5f});
+  auto snapshot = std::make_unique<MatchState>();
+  constexpr int kFrames = 800, kWalks = 60, kHolds = 20;
+  const float kWay = 270.0f, kUp = button == kNoButton ? 270.0f : 300.0f;   // where he walks, and where he sends it
+  int equal = 0, has = 0, sends = 0, frame = 0, held = 0;   // held: frames from the catch to the kick
+  Vec3 from, walked;
+  for (; frame < kFrames; ++frame) {
+    const MatchState& s = first.state();
+    if (s.control.owner == Practice::kKeeper && s.actions[Practice::kKeeper].kind == 3) ++has;
+    Pad pad;
+    if (has > 0 && has <= kWalks) pad.sticks[0] = {kWay, 1.0f};
+    const int32_t holds = has - kWalks;   // for so many frames; the sprint button he presses twice
+    if (button != kNoButton && holds > 0 && holds <= kHolds && !(button == Pad::sprint && holds % 8 > 4)) pad = {static_cast<uint32_t>(button), {Stick{kUp, 1.0f}, Stick{}}};
+    if (has == 1) from = s.motion[Practice::kKeeper].position;
+    if (has == kWalks) walked = s.motion[Practice::kKeeper].position;
+    first.frame_for_one(pad), second.frame_for_one(pad);
+    held += s.control.held_by(Practice::kKeeper) && sends == 0;
+    if (s.actions[Practice::kKeeper].kind == action && ++sends == 5) {
+      *snapshot = second.state();
+      for (int i = 0; i < kAstray; ++i) second.frame_for_one(pad);
+      CHECK(checksum(second.state()) != checksum(*snapshot));
+      second.restore(*snapshot);
+    }
+    equal += checksum(s) == checksum(second.state());
+    if (sends > 0 && s.control.owner != Practice::kKeeper && length(s.ball.now.velocity) < 3.0f) break;
+    if (action == kDropsBall && sends > 0 && s.actions[Practice::kKeeper].kind != action && s.ball.now.position.y < 0.2f) break;
+  }
+  const MatchState& s = first.state();
+  const float metres = level(s.ball.now.position, s.motion[Practice::kKeeper].position), way = direction(s.motion[Practice::kKeeper].position, s.ball.now.position);
+  std::printf("out of his hands with action %d, after %d frames: %d of %d frames equal, walks %.1f m, sends it for %d frames, it rolls out after %.0f m at %.0f degrees\n", action, held, equal, frame + (frame < kFrames), level(from, walked), sends,
+              metres, way);
+  CHECK(equal == frame + (frame < kFrames) && sends > 5 && level(from, walked) > 0.5f && metres > least && metres < most && (action == kDropsBall || std::fabs(way - kUp) < 15.0f));
+  CHECK(button == kNoButton ? held > 324 && held < 332 : held < 200);
+}
+
 // The opponent holds the press button and nothing else while the player runs off with the ball or stands with it: he comes by himself, and a duel for the
 // ball begins if the player moves; before a standing one he waits. Put back in the middle of it the scene goes on bit for bit.
 void pressing(const std::string& data, float from, bool sprints, bool dribbles, uint32_t seed = Controlled{}.seed) {
@@ -269,11 +308,11 @@ void pressing(const std::string& data, float from, bool sprints, bool dribbles, 
     if (duels && begins == 0) begins = frame;
     if (duels && ++dueling == 6) {
       *snapshot = second.state();
-      for (int i = 0; i < kAstray; ++i) second.frame(his, nullptr, mine);
+      for (int i = 0; i < kAstray; ++i) second.frame(his, nullptr, &mine);
       CHECK(checksum(second.state()) != checksum(*snapshot));
       second.restore(*snapshot);
     }
-    first.frame(mine, nullptr, his), second.frame(mine, nullptr, his);
+    first.frame(mine, nullptr, &his), second.frame(mine, nullptr, &his);
     equal += checksum(first.state()) == checksum(second.state());
   }
   std::printf("pressing from %.0f degrees, %s, the player %s: %d frames equal, comes to %.2f m, duel from frame %d, %d frames of it, the player %d\n", from, sprints ? "sprinting" : "running",
@@ -311,7 +350,7 @@ bool tackle(Practice& first, Practice& second, const MatchState& fresh, float fr
     const bool in_it = slides ? kind == 11 || kind == 12 : kind == 13;
     if (in_it && ++tackling == 8) {
       *snapshot = second.state();
-      for (int i = 0; i < kAstray; ++i) second.frame(his, nullptr, mine);
+      for (int i = 0; i < kAstray; ++i) second.frame(his, nullptr, &mine);
       CHECK(checksum(second.state()) != checksum(*snapshot));
       second.restore(*snapshot);
     }
@@ -321,7 +360,7 @@ bool tackle(Practice& first, Practice& second, const MatchState& fresh, float fr
     const PlayerAction& own = s.actions[Practice::kPlayer];
     dodging += own.kind == kDodge, dodges += own.kind == kDodge && own.frames == 1;
     if (own.kind == kDodge && own.frames > 60) dodging = kFrames;   // he does not get out of it
-    first.frame(mine, nullptr, his), second.frame(mine, nullptr, his);
+    first.frame(mine, nullptr, &his), second.frame(mine, nullptr, &his);
     equal += checksum(first.state()) == checksum(second.state());
     if (won != 0 && frame == won + 1) CHECK(first.state().control.owner != Practice::kPlayer);   // judged in the frame after a leg has met the ball
     if (first.state().control.touch_kind == (slides ? 11 : 12) && won == 0) {
@@ -404,6 +443,9 @@ int main() {
   saved_shot(empty, first, second, *fresh, {36, 0.3f, -2}, {22, 3, 1.5f}, true);
   saved_shot(empty, first, second, *fresh, {34, 0.3f, 3}, {30, 1, -8.5f}, false);
   loose_ball(first, second, *fresh);
+  from_his_hands(first, second, *fresh, Pad::long_pass, kPunt, 25, 90), from_his_hands(first, second, *fresh, Pad::short_pass, kKeeperThrow, 5, 50);
+  from_his_hands(first, second, *fresh, Pad::through_pass, kKeeperThrow, 5, 50), from_his_hands(first, second, *fresh, Pad::sprint, kDropsBall, 0, 3);
+  from_his_hands(first, second, *fresh, kNoButton, kPunt, 20, 90);
   std::printf("practice: %s\n", fails ? "FAILED" : "passed");
   return fails != 0;
 }

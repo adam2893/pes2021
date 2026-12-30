@@ -22,7 +22,7 @@ struct KeeperWorkView {
 // Otherwise he goes on with what he was asked the last time.
 // shortcut: for some seconds after a restart some players are slow to notice anything (0x140A54220); add it with the other players' decisions (slice D).
 bool keeper_thinks(const KeeperWorkView& v, const KeeperMemory& m);
-// shortcut: for somebody whom no user steers, and without the rules for who takes a restart or has the ball; add them with the restarts (slice E).
+// `tactics` is what the user tells him if one steers him. shortcut: without the rules for who takes a restart or has the ball; add them with the restarts (slice E).
 KeeperTask keeper_work(const KeeperWorkView& v, KeeperTask decided);
 
 }  // namespace pes::match

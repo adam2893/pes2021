@@ -452,7 +452,7 @@ A ball that will come over his line, but not to where he stands: he runs to the 
 
 ## The ball out of his hands (31 December)
 
-A goalkeeper who holds the ball punts it, throws it, throws it into space or puts it down at his feet. The movements, the choice among them, the arms that lead the ball and the ball's way are there. Joining the orders to the match, so that a user can give them, comes next.
+A goalkeeper who holds the ball punts it, throws it, throws it into space or puts it down at his feet. The movements, the choice among them, the arms that lead the ball and the ball's way are there, and a user can order all of it: "A user and his goalkeeper" below.
 
 | Part | Original | Where | Beside the original, made-up cases |
 |---|---|---|---|
@@ -467,6 +467,30 @@ A goalkeeper who holds the ball punts it, throws it, throws it into space or put
 - **How arms and body are mixed** had to be established for this (`docs/me/animation.md`, "Layers and fades").
 - **Metres** come from the game's own files: a throw goes 5 to 30 m by the power, 40 m with the skill for long throws (section `gk.o`); a punt 25 m and up to 35 m more (section `goalKick.o`), never more than 50 m, 60 m when aimed by hand.
 - **Not there yet:** the team mate who gets it, the computer's choice of when and to whom, and the free spot beside an opponent for a short throw (slice D); throws after a restart (slice E); the original's two last reasons not to begin (0x140749010).
+
+### A user and his goalkeeper (31 December)
+
+Read in the original and joined to the match:
+
+| What the user does | What the goalkeeper does | Original | Where |
+|---|---|---|---|
+| moves the stick | walks with the ball, runs with the sprint button; he goes no nearer than 2 m to the edges of his penalty area and to his goal line | 0x1409E8F50, 0x142103A20 with 0x142101BD0 | `keeper_after_catch.cpp` |
+| nothing | stands | 0x14092C9F0 | `keeper_play.cpp` |
+| button for a long pass | punts, when the button is let go or the power is full | 0x1408AC500 with 0x140A53F90 | `kick_buttons.cpp`, `keeper_sends.cpp` |
+| button for a short pass, for a through pass | throws, throws into space | the same | the same |
+| short pass once more before he has done it | pretends | 0x1408B08A0 | `kick_buttons.cpp` |
+| button for a shot | nothing: it is shut while he holds the ball | 0x1408B08A0 | the same |
+| sprint button twice, the second press 2 to 13 frames after the first | puts the ball down at his feet | table 0x14260F0A8, 0x1408B8640 | the same |
+| no kick for more than six seconds after the catch | punts by himself: straight ahead, without power | table 0x14260F1D8, 0x1408B8570 | the same |
+| any kick button during a stretched save | nothing: shut until the save is over; after a catch close to his body it counts at once | flag 0x10 of the action, 0x1407702BE | `save_clips.h`, `player_frame.cpp` |
+
+- **Confirmed, buttons:** made-up buttons, sticks, saves and times since the catch, frame by frame beside the original's own units: 96,000 frames with the last rules, 0 different (`command_check.py hands`); the kick buttons of a player with the ball at his feet once more over 20,000 frames, 0 different.
+- **Confirmed, orders:** eight recordings of the running original that got these orders in the state just after a catch; the port follows them by itself. The orders (work, action, pace, style) are equal in all frames of the walk, of the punt and the drops, and where he heard nothing (371 of 371 in six recordings);
+  in two throws they are equal until the port's throw ends, a few frames earlier: the original throws to a team mate, which the port does not know yet (slice D). His place is at most 14 cm off, in the throws 39 and 73 cm after the ball has gone.
+- **He thinks in every frame** while a user steers him (0x140928710); by himself only in some.
+- **In the practice** (`pes_host --practice`, one controller): after a catch the controller has the goalkeeper. The test `practice` plays all five ways with a snapshot put back in the middle: replays are equal bit for bit. Punt, throw, throw into space, drop, and the punt by himself 327 frames after the catch.
+- **A cross ordered with the ball in his hands** (long pass with the button for the other kind of kick held) does not come out in the original: he walks on slowly and keeps the ball. Not ported; the port says "missing".
+- **Not there yet:** picking up a ball at his feet with the sprint button (0x14260F010), calling him out, his own tackle and block buttons.
 
 ## Where a goalkeeper stands (30 December)
 
@@ -509,7 +533,7 @@ A ball that nobody has yet, or that an opponent runs with: does he leave his goa
   it (clip, state, place within 1.0 cm, facing within 0.1 degrees); he has the ball in the original's frame.
 - **An order that he is already carrying out is put aside.** While he bends down he would order the same again; the original keeps such orders apart (0x1409F4DB0) and lets him press meanwhile. `shortcut:` the port does that for this action only.
 - **In the practice** he does the same; the test `practice` has a scene for it, with a snapshot put back while he bends down.
-- **Not there:** the commands of a user who plays the goalkeeper.
+- **Not there:** the commands of a user who plays the goalkeeper without the ball in his hands.
 
 ## What players do most, and the order of the rest of C2
 

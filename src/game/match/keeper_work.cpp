@@ -25,6 +25,7 @@ struct Work {
   bool turn_of(int32_t n) const { return b.frame % n == v.asks.player % n; }
 
   bool thinks(const SavingRun& run) const {
+    if (v.asks.steered && he.work != 51 && !in(KeeperTask::presses_outside) && !in(KeeperTask::presses)) return true;
     if ((b.phase == 3 && v.taker == v.asks.player) || b.phase == 2 || w.thinks_always || !w.thought_before || v.busy) return true;
     if (in(KeeperTask::waits) && v.asks.reaction == 0) return true;
     const auto since = static_cast<uint32_t>(b.frame - v.touch.frame);

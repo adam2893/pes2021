@@ -100,4 +100,14 @@ CaughtWay way_by_stick(const MatchBoard& b, int32_t player, float side, float wa
   return out;
 }
 
+void keep_in_area(CaughtWay& way, const Vec3& place, float side, const PitchMeasures& pitch) {
+  constexpr float kInside = 2.0f;
+  const float wide = pitch.penalty_area_half_width - kInside;
+  const Vec3 to{-side * std::max(std::min(-side * way.target.x, pitch.goal.line - kInside), pitch.penalty_area_x + kInside), way.target.y, std::clamp(way.target.z, -wide, wide)};
+  if (to.x == way.target.x && to.z == way.target.z) return;
+  way.target = to;
+  const float squared = level_squared(place, to);
+  if (way.pace == 0 && squared > 0.04f) way.pace = squared <= 1.0f ? 1 : 2;
+}
+
 }  // namespace pes::match

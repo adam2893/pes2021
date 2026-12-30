@@ -4,10 +4,11 @@ moves, pushes and trips them by itself; the other players are where they were re
 where he goes and how is worked out here, too. With `recorded` one of the two does what he did in the recording (who kicks: the replay hands on no orders to kick). Research tool (docs/me/slice-c.md).
 
 usage: contact_follow.py record <exe> <image>[+<state>] <ucrtbase.img> <player> <other player> <output.gz> <case> [<case of the other player>]
-       contact_follow.py compare <match_port library> <recording.gz> [from=<frame>] [frames=<n>] [lines=<every n-th>] [ball=own] [press=own|fast] [recorded=1|2] [restart=<kind>:<first frame in play>] [more]
+       contact_follow.py compare <match_port library> <recording.gz> [from=<frame>] [frames=<n>] [lines=<every n-th>] [ball=own] [press=own|fast] [recorded=1|2] [restart=<kind>:<first frame in play>] [told=<case>] [more]
 A case is as in request_trace.py: <type, hex>:<degrees>:<strength>*<frames>,... for the player the first controller steers, or none:0:0*<frames>. With a case
 of his own the other player gets a second controller. press:<degrees>:<strength> holds the button to press, press_fast the one to sprint with it; 50 to 58 are the kicks of match_frames.kick; <degrees> can be a player instead: at<number>, towards where he is. The part slide:0:0*1 starts a slide with
 the game's own setter of actions and the aim its own rule gives, and ball:<x>:<y>:<z>:<speed x>:<y>:<z>*1 puts the ball somewhere with a speed (m, m/s): a made-up shot; place:<x>:<z>*1 puts the player there. watch:0:0*<frames> as the only case steers nobody.
+told=<case>, the case of the recording again: the first player is a goalkeeper, and while he has the ball in his hands his user tells the port the same; aim and way are compared.
 About the slide: the rule whether he may begin (0x140788070) lies in relocated code that is not run here.
 Reads $PES_PRIVATE/gameplay/constant for the tuning values and $PES_DATA for the animation data.
 """
@@ -35,6 +36,7 @@ RECORD = sum(MATCH.values()) + 2 * sum(HIS.values())
 PLAYER = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_player.raw'), 'rb').read()
 LIMITS, TACKLE, SLIDE, BLOCK, KEEPER = PLAYER[77104:77184], PLAYER[81120:81296], PLAYER[81088:81120], PLAYER[76864:76944], PLAYER[77664:77792]   # contact.o, tackle.o, sliding.o, block.o, gk.o
 DUEL = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_team.raw'), 'rb').read()[2384:2608]   # pairAnime.o
+GOAL_KICK = PLAYER[77792:77824]   # goalKick.o
 OUT = struct.Struct('<3f6i35f2i2I3fI2i3f2i3f3i')   # as match_port's contact_follow writes it, for each of the two
 
 
@@ -148,6 +150,16 @@ def drawn_between(before: int, after: int) -> int:   # match_random.cpp
     return -1
 
 
+def told(case: str, start: int) -> bytes:
+    out = []
+    for part in case.split(',') if case else []:
+        what, frames = part.split('*')
+        kind, degrees, strength = what.split(':')
+        kicks = kind[:1] == '5'
+        out += [struct.pack('<5i', 0 if kind in ('none', 'watch') else int(kind, 16), round(float(degrees)) % 360, 0 if kicks else int(strength), int(strength) if kicks else 0, 0)] * int(frames)
+    return b''.join(out[start:])
+
+
 def number(data: bytes, at: int, kind: str = 'i'): return struct.unpack_from('<' + kind, data, at)[0]
 
 
@@ -176,7 +188,7 @@ def compare(library: str, path: str, *options: str) -> None:
     sections = PASS_SECTION, LOFT_SECTION, CROSS_SECTION, THROUGH_SECTION, SHOT_SECTION, PENALTY_SECTION, THROW_SECTION
     ball_section = bytes(first_call(os.path.join(os.environ['PES_PRIVATE'], 'me/follow/squads.bin'))[0])
     blocks = [b''.join(b''.join(f[0].values()) for f in run[:-1]), *(b''.join(b''.join(f[who].values()) for f in run) for who in (1, 2)), struct.pack('<7i', *both, own := choice.get('ball') == 'own', ('', 'own', 'fast', 'save').index(choice.get('press', '')), int(choice.get('recorded', 0)), kind, played - start) + steps, bytes(2 * OUT.size * (len(run) - 1)),
-              ball_section, CONSTANTS, DRIBBLE, b''.join(struct.pack('<I', len(x)) + x for x in sections), GAUGE, TRAP, FEINT, GESTURES, LIMITS, TACKLE, DUEL, SLIDE, BLOCK, KEEPER]
+              ball_section, CONSTANTS, DRIBBLE, b''.join(struct.pack('<I', len(x)) + x for x in sections), GAUGE, TRAP, FEINT, GESTURES, LIMITS, TACKLE, DUEL, SLIDE, BLOCK, KEEPER, GOAL_KICK, told(choice.get('told', ''), start)]
     class Block(ctypes.Structure): _fields_ = [('data', ctypes.c_void_p), ('size', ctypes.c_size_t)]
     lib = ctypes.CDLL(os.path.abspath(library))
     lib.match_port_call.restype = ctypes.c_char_p
@@ -184,6 +196,7 @@ def compare(library: str, path: str, *options: str) -> None:
     if wrong := lib.match_port_call(b'contact_follow', (Block * len(memory))(*(Block(ctypes.addressof(p), len(p)) for p in memory)), len(memory)): sys.exit(wrong.decode())
     print('players', *both, 'from', start)
     orders: list = []
+    heard: list = []   # with told=: frame, order of the original and the port, how far the targets are apart
     stands: dict[int, list] = {p: [] for p in both}
     draws = {p: [(number(run[0][who]['object'], GENERATOR, 'I'),) * 2] for p, who in zip(both, (1, 2))}   # his random numbers, the original's and the port's
     for n, f in enumerate(run[1:]):
@@ -198,6 +211,10 @@ def compare(library: str, path: str, *options: str) -> None:
             theirs = (his[2761], number(his, 9308, 'b'), number(his, 2784, 'h'), his[9330])
             if choice.get('press') and asked[0] == PRESS and number(sent := run[n][who]['request'], 0, 'i') == PRESS:
                 orders.append([both[k], n, *((number(sent, 32, 'f') - asked[2], number(sent, 40, 'f') - asked[4]), (number(sent, 4, 'i'), number(sent, 92, 'i'), number(sent, 88, 'i')), (asked[1], *asked[5:7]))])
+            if choice.get('told') and k == 0 and struct.unpack_from('<2i', run[n][0]['facts'], 8) == (8, both[0]):
+                sent, sends = run[n][who]['request'], number(run[n][who]['request'], 4) in (65, 66, 68)
+                theirs_asked = [number(sent, x) for x in (0, 4, 92)] + ([] if sends else [number(sent, 88)])
+                heard.append((n, theirs_asked, [asked[0], asked[1], asked[5]] + ([] if sends else [asked[6]]), 100 * math.dist(struct.unpack_from('<3f', sent, 1560 if sends else 32)[::2], asked[2:5][::2])))
             if own and k == 0 and row[-3:] != struct.unpack_from('<3i', f[0]['facts'], 4): print(f'{n:4d} last touch (frame, kind) and owner: original', *struct.unpack_from('<3i', f[0]['facts'], 4), 'port', *row[-3:])
             if own and k == 0:
                 balls = [struct.unpack_from('<3f', g[0]['ball'], 100) for g in (f, run[n])]
@@ -206,6 +223,10 @@ def compare(library: str, path: str, *options: str) -> None:
                 print(f'{n:4d} p{both[k]:<2d} off {100 * math.dist((x, z), (at[0], at[2])):6.1f} cm {abs((facing - number(his, 32, "f") + 180) % 360 - 180):6.1f} deg trunk {100 * math.dist((cx, cy, cz), trunk):5.1f} | original {theirs[0]:2d}/{theirs[1]} {theirs[2]:4d}{"m" * theirs[3]:1s}'
                       f' contact {record[81]} {number(record, 0, "h") if record[81] else -1:3d} {number(record, 44, "f") if record[81] else 0:.3f} {100 * shift[0] * record[81]:5.1f} {100 * shift[2] * record[81]:5.1f} | port {action:2d}/{step} {clip:4d}{"m" * mirrored:1s} contact {pushed} {other if pushed else -1:3d} {depth * pushed:.3f} {100 * sx * pushed:5.1f} {100 * sz * pushed:5.1f} | arm {his[10215]:2d} {number(his, 10212, "h"):4d} port {arm:2d} {arm_clip:4d} feet off {off[7]:.1f} {off[8]:.1f} belly, chest, head {off[4]:.1f} {off[2]:.1f} {off[3]:.1f} hands off {off[0]:5.1f} {off[1]:5.1f}' + (f' | faces {number(his, 32, "f"):.2f} port {facing:.2f}, at {at[0]:.4f} {at[2]:.4f} port {x:.4f} {z:.4f}, clip {next((number(his, 860 + 20 * row, "f") for row in range(min(number(his, 1056), 10)) if number(his, 852 + 20 * row) == theirs[2]), 0):.4f} s at {number(his, 9320, "f"):.4f} port {seconds:.4f} at {speed:.4f}' if more else ''))
 
+    if choice.get('told'):
+        print(f'told: {sum(a == b for _, a, b, _ in heard)} of {len(heard)} orders with the same work, action, pace and style, the target or aim of these off by at most',
+              f'{max([off for _, a, b, off in heard if a == b], default=0):.1f} cm;', *(f'{n}: {a} port {b}' for n, a, b, _ in heard if a != b))
+        if 'more' in options or more: print(*(f'{n}: {off:.1f}' for n, a, b, off in heard if a == b and off > 1))
     if orders:
         print(f'pressing: {sum(x[3] == x[4] for x in orders)} of {len(orders)} orders with the same action, pace and style, target off by at most {100 * max(math.hypot(*x[2]) for x in orders):.1f} cm;',
               *(f'{n}: {100 * math.hypot(*off):.0f} cm {a} port {b}' for _, n, off, a, b in orders if a != b or math.hypot(*off) > 0.05))

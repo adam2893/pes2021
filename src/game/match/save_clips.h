@@ -18,6 +18,7 @@ struct SaveClass {
   int32_t reach = 0;   // to his side: 0 at his body, up to 5 as far as he can dive
   int32_t height = 0;  // part of the body (body_height.h)
   int32_t depth = 0;   // 0 behind him, 1 beside him, 2 ahead (names probable)
+  bool stretched() const { return reach >= 2; }   // the original marks his action with it (flag 0x10)
   bool operator==(const SaveClass&) const = default;
 };
 

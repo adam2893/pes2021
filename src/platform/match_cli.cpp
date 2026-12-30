@@ -204,7 +204,7 @@ int steer(const std::string& data_dir, const std::string& path) {
     if (c.resets.contains(frame)) set_up(practice, c);
     if (const auto now = c.pads.find(frame); now != c.pads.end()) pad = now->second;
     PlayerOrder order;
-    const PlayerFrame played = practice.frame(pad, &order);
+    const PlayerFrame played = practice.frame_for_one(pad, &order);
     not_ported += played.missing;
     const Vec3& ball = state.ball.now.position;
     std::printf("%4d  %4.1f km/h %3.0f  %8.3f %8.3f  %5.2f  %6.2f  %2d %2d %4d | %8.3f %6.3f %8.3f  %5.1f%s%s", frame, order.move.kmh,

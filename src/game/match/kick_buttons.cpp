@@ -10,6 +10,7 @@
 
 namespace pes::match {
 namespace {
+constexpr float kHoldsBall = 6.0f;   // seconds that a goalkeeper may keep the ball in his hands
 constexpr float kClearanceGauge = 0.1f, kStickClearsAgain = 0.8f, kStickPoints = 0.1f, kSamePower = 0.00000011920929f;
 
 struct Button {
@@ -34,8 +35,9 @@ bool open_after(CommandKind kick, const KickMoment& m, float rate) {
 
 class Pressed {
  public:
-  Pressed(const Pad& pad, const KickMoment& moment, const KickGauge& gauge, float rate, KickPress& press, uint32_t before)
-      : pad_(pad), m_(moment), gauge_(gauge), rate_(rate), press_(press), fresh_(pad.buttons & ~before) {}
+  // `muted`: another command goes out in this frame, before what a button has to say.
+  Pressed(const Pad& pad, const KickMoment& moment, const KickGauge& gauge, float rate, KickPress& press, uint32_t before, bool muted)
+      : pad_(pad), m_(moment), gauge_(gauge), rate_(rate), press_(press), fresh_(pad.buttons & ~before), muted_(muted) {}
 
   // The unit KickFeint, 0x14260DDA8: the button for a short pass while another kick is asked for. He pretends to kick, with the power
   // and the flags of the other one; a clearance has full power and none.
@@ -50,6 +52,14 @@ class Pressed {
     if (!m_.waits && !m_.meets_ball()) press_ = {};
   }
 
+  // The unit KeeperAutoPuntkick: without power, to the other goal.
+  PlayerCommand punt() {
+    press_ = {.kick = CommandKind::long_pass, .by_itself = KickPress::punts, .order = KickPress::sent, .given = CommandKind::long_pass};
+    store();
+    press_.sent_degrees = static_cast<int32_t>(m_.attack);
+    return {.kind = press_.kick, .degrees = press_.sent_degrees, .strength = press_.sent_strength};
+  }
+
   // `instead`: the button takes over from another one.
   PlayerCommand ask(const Button& b, bool instead) {
     if (press_.kick == b.kick) settle();
@@ -59,6 +69,10 @@ class Pressed {
     if (first && press_.phase == 0) return {};
     CommandKind out = says(b, first && !instead);
     flags(b);
+    if (muted_ && (out != CommandKind::none || press_.phase == 0)) {
+      if (first) press_ = {};   // the press is lost
+      return {};
+    }
     if (press_.given != CommandKind::none && press_.given != CommandKind::clear) {
       if (changed()) store(), out = out == CommandKind::none ? press_.given : out;
     } else if (out != CommandKind::none && out != CommandKind::keep) {
@@ -71,6 +85,14 @@ class Pressed {
     return {.kind = out, .degrees = press_.sent_degrees, .strength = press_.sent_strength, .power = static_cast<int32_t>(power() * 127.0f) & 0xFF, .flags = press_.sent_flags};
   }
 
+  // 0x1408B35A0: a command reaches the player within a frame, and is done with when he neither waits to follow it nor has the ball still to meet.
+  void settle() {
+    if (press_.order == KickPress::sent) press_.order = KickPress::taken;
+    const bool over = press_.order == KickPress::taken ? !m_.waits && !m_.keeps_the_word() : m_.other_touched;
+    if (over) press_ = {};
+  }
+
+  bool muted() const { return muted_; }
   bool may_start(const Button& b) const {
     if ((fresh_ & b.button) == 0) return false;
     if (b.kick == CommandKind::shoot) return m_.forward >= 0.0f;
@@ -79,14 +101,6 @@ class Pressed {
   }
 
  private:
-  // 0x1408B35A0: a command reaches the player within a frame, and is done with when he neither waits to follow it nor has the ball still to meet.
-  // The original keeps it in actions 35, 65 and 66 as well, which are not ported.
-  void settle() {
-    if (press_.order == KickPress::sent) press_.order = KickPress::taken;
-    const bool over = press_.order == KickPress::taken ? !m_.waits && !m_.keeps_the_word() : m_.other_touched;
-    if (over) press_ = {};
-  }
-
   // 0x1408AC7A0
   void advance(const Button& b) {
     switch (press_.phase) {
@@ -123,7 +137,7 @@ class Pressed {
       case 2:
         if (clears) return pad_.sticks[0].strength > kStickClearsAgain ? CommandKind::clear : CommandKind::none;
         fill(b);
-        return press_.order == KickPress::not_sent && press_.gauge > 0.0f ? released(b) : CommandKind::none;
+        return !m_.in_hands && press_.order == KickPress::not_sent && press_.gauge > 0.0f ? released(b) : CommandKind::none;   // out of the hands only with the whole power
       case 3: return clears ? CommandKind::none : released(b);
       default: return CommandKind::none;
     }
@@ -134,8 +148,8 @@ class Pressed {
     int32_t& f = press_.flags;
     if (press_.phase == 0 && press_.given == CommandKind::none) return;
     if (press_.phase == 1 && pad_.holds(Pad::manual)) f |= kKickManual;
-    const bool holds = pad_.holds(b.button), steady = (fresh_ & Pad::steady) != 0;
-    const bool still = !m_.has_kicked();
+    const bool holds = pad_.holds(b.button);
+    const bool still = !m_.has_kicked(), steady = (fresh_ & Pad::steady) != 0 && !(m_.kicks() && m_.has_kicked());
     switch (b.kick) {
       case CommandKind::short_pass:
         if (still && holds && pad_.holds(Pad::modifier)) f |= kKickLifted;
@@ -143,12 +157,12 @@ class Pressed {
         break;
       case CommandKind::through_pass:
         if (holds && pad_.holds(Pad::modifier)) f |= kKickLifted;
-        if (still && !holds && steady) f |= kKickSteady;
+        if (!holds && steady) f |= kKickSteady;
         break;
       case CommandKind::long_pass:
         if (press_.cross && press_.presses >= 2) f = (f | kKickLow) & ~kKickLifted;
         else if (holds && pad_.holds(Pad::steady)) f |= kKickLifted;
-        if (still && !holds && steady) f |= kKickSteady;
+        if (!holds && steady) f |= kKickSteady;
         break;
       case CommandKind::shoot:
         if (holds && pad_.holds(Pad::modifier)) f |= kKickLifted;
@@ -175,32 +189,18 @@ class Pressed {
   const float rate_;
   KickPress& press_;
   const uint32_t fresh_;
+  const bool muted_;
 };
-}  // namespace
 
-KickGauge decode_kick_gauge(std::span<const uint8_t> section) {
-  SectionReader r(section);
-  float other = 0;
-  KickGauge g;
-  for (int i = 0; i < 12; ++i) r.read(other);
-  r.read(g.cross);
-  for (int i = 0; i < 4; ++i) r.read(other);   // the same for restarts
-  r.read(g.long_pass), r.read(g.shot), r.read(g.short_pass), r.read(g.through_pass);
-  return g;
-}
-
-bool crosses_from(const Vec3& place, float side, const PitchMeasures& pitch) {
-  return side * place.x >= pitch.penalty_area_x || angle(side > 0.0f ? 90.0f : 270.0f, direction(place, {pitch.penalty_area_x * side, 0, 0})) >= 78.0f;
-}
-
-PlayerCommand kick_command_from(const Pad& pad, const KickMoment& moment, const KickGauge& gauge, float rate, KickPress& press, uint32_t buttons_before) {
-  if (!moment.may_kick) return press = {}, PlayerCommand{};
-  Pressed pressed(pad, moment, gauge, rate, press, buttons_before);
-  const auto open = [&](CommandKind kick) { return moment.owner || open_after(kick, moment, rate); };
+PlayerCommand said_by_buttons(const Pad& pad, const KickMoment& moment, float rate, KickPress& press, uint32_t fresh, Pressed& pressed) {
+  const auto open = [&](CommandKind kick) {
+    if (moment.in_hands && (kick == CommandKind::shoot || kick == CommandKind::clear)) return false;
+    return moment.owner || open_after(kick, moment, rate);
+  };
   const auto gives_way = [](CommandKind kick) { return kick == CommandKind::long_pass || kick == CommandKind::shoot; };   // to the through pass, 0x1408B20D0
-  const uint32_t fresh = pad.buttons & ~buttons_before;
   const bool fresh_through = (fresh & Pad::through_pass) != 0;
-  if (press.kick != CommandKind::none && press.kick != CommandKind::short_pass && press.kick != CommandKind::kick_feint && (fresh & Pad::short_pass) != 0) return pressed.pretend();
+  if (moment.stretched) return press = {}, PlayerCommand{};
+  if (press.kick != CommandKind::none && (press.kick != CommandKind::short_pass || moment.in_hands) && press.kick != CommandKind::kick_feint && (fresh & Pad::short_pass) != 0 && !pressed.muted()) return pressed.pretend();
   if (press.kick == CommandKind::kick_feint) {
     pressed.settle_feint();
     if (press.kick != CommandKind::none && (fresh & (Pad::short_pass | Pad::long_pass | Pad::shoot | Pad::through_pass)) == 0) return {};
@@ -224,6 +224,37 @@ PlayerCommand kick_command_from(const Pad& pad, const KickMoment& moment, const 
     else if (press.kick == b.kick) press = {};
   }
   return out;
+}
+}  // namespace
+
+KickGauge decode_kick_gauge(std::span<const uint8_t> section) {
+  SectionReader r(section);
+  float other = 0;
+  KickGauge g;
+  for (int i = 0; i < 12; ++i) r.read(other);
+  r.read(g.cross);
+  for (int i = 0; i < 4; ++i) r.read(other);   // the same for restarts
+  r.read(g.long_pass), r.read(g.shot), r.read(g.short_pass), r.read(g.through_pass);
+  return g;
+}
+
+bool crosses_from(const Vec3& place, float side, const PitchMeasures& pitch) {
+  return side * place.x >= pitch.penalty_area_x || angle(side > 0.0f ? 90.0f : 270.0f, direction(place, {pitch.penalty_area_x * side, 0, 0})) >= 78.0f;
+}
+
+PlayerCommand kick_command_from(const Pad& pad, const KickMoment& moment, const KickGauge& gauge, float rate, KickPress& press, uint32_t buttons_before) {
+  if (!moment.may_kick) return press = {}, PlayerCommand{};
+  const bool drops = moment.in_hands && moment.lets_go && !at_the_ball(moment.action);
+  const PlayerCommand drop{.kind = drops ? CommandKind::drops_ball : CommandKind::none};
+  Pressed pressed(pad, moment, gauge, rate, press, buttons_before, drops);
+  const bool punted = press.by_itself == KickPress::punts;
+  if (punted) pressed.settle();
+  if (press.by_itself == KickPress::punts) return drop;
+  const bool due = moment.in_hands && moment.action != kDropsBall && press.kick == CommandKind::none && static_cast<float>(moment.frames_since_touch) > kHoldsBall * rate && press.by_itself != KickPress::unheard;
+  if (due && !drops) return pressed.punt();
+  const PlayerCommand said = punted && !pad.holds(Pad::steady) ? PlayerCommand{} : said_by_buttons(pad, moment, rate, press, pad.buttons & ~buttons_before, pressed);
+  press.by_itself = due && !punted ? KickPress::unheard : KickPress::no;
+  return said.kind != CommandKind::none ? said : drop;
 }
 
 }  // namespace pes::match

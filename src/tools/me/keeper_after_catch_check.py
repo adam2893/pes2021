@@ -2,7 +2,8 @@
 """A goalkeeper with the ball in his hands walks up in his area, against the original's functions, with made-up situations inside a frame of a match. Research tool (docs/me/slice-c.md).
 
 usage: keeper_after_catch_check.py <library> <exe> <image> <ucrtbase.img> <count of situations> <seed> [<calls to write>]
-keeper_after_catch.h: way_after_catch against 0x1409E8880 (where to), 0x1409E86C0 (what he looks at) and 0x1409E8DE0 (how fast); way_by_stick against 0x1409E8F50. Everybody is on the pitch.
+       keeper_after_catch_check.py area <library> <exe> <image with a goalkeeper who holds the ball> <ucrtbase.img> <that goalkeeper> <count of situations> <seed> [<calls to write>]
+keeper_after_catch.h: way_after_catch against 0x1409E8880 (where to), 0x1409E86C0 (what he looks at) and 0x1409E8DE0 (how fast); way_by_stick against 0x1409E8F50. Everybody is on the pitch. area: keep_in_area against 0x142103A20.
 """
 from __future__ import annotations
 
@@ -20,6 +21,8 @@ RUNS, SPRINTS = 0x46, 0x47   # a user's commands
 GIVEN = '<' + BOARD + 'if2i'
 STICK = '<' + BOARD + 'ifii'
 OUT = '<6fi'
+AVOIDS, PLACE = 0x142103A20, 1372   # the second: in a player's data
+WISH, KEPT = '<7fi', '<3fi'
 
 
 class Holds(Places):
@@ -94,5 +97,24 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
     return compare(library, 'keeper_after_catch', [frames], GIVEN, OUT, store, pitch, near=2e-4) | compare(library, 'keeper_by_stick', [steered], STICK, OUT, store, pitch, near=2e-4)
 
 
+def area(library: str, exe: str, image: str, crt: str, player: str, count: str, seed: str, store: str | None = None) -> int:
+    m, r, me = MatchFrames(exe, image, crt), random.Random(int(seed)), int(player)
+    into_a_frame(m, AVOIDS, lambda: struct.unpack('<i', m.read(m.reg('r8') + 4, 4))[0] == me)
+    unit, request, think, world = m.reg('rcx'), m.reg('rdx'), m.reg('r8'), m.pointer(WORLD)
+    his, side = m.pointer(world + 40 * 0xBF + 40 * me) + PLACE, 1.0 if me < 11 else -1.0
+    pitch, frames, seen = m.read(m.pointer(world + 0x2AA8), 88), [], collections.Counter()
+    for _ in range(int(count)):
+        place = three(-side * (52.5 - r.uniform(-1, 20)), 0, r.uniform(-24, 24))
+        far = r.choice((0, 0.3, 1.5, 6))
+        target, pace = three(place[0] + r.uniform(-far, far), 0, place[2] + r.uniform(-far, far)), r.choice((0, 0, 1, 2, 4))
+        m.write(his, struct.pack('<3f', *place)), m.write(request + 32, struct.pack('<3f', *target)), m.write(request + 92, struct.pack('<i', pace))
+        if not (done := m.call(AVOIDS, unit, request, think)).ok: sys.exit('the original stopped: ' + done.stop)
+        after = m.read(request + 32, 12) + m.read(request + 92, 4)
+        frames.append((struct.pack(WISH, *place, side, *target, pace), after))
+        seen['kept in' if after[:12] != struct.pack('<3f', *target) else 'as asked', struct.unpack_from('<i', after, 12)[0] - pace] += 1
+    print(dict(seen))
+    return compare(library, 'keeper_in_area', [frames], WISH, KEPT, store, [pitch])
+
+
 if __name__ == '__main__':
-    sys.exit(main(*sys.argv[1:]))
+    sys.exit(area(*sys.argv[2:]) if sys.argv[1] == 'area' else main(*sys.argv[1:]))

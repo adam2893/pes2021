@@ -124,6 +124,15 @@ void headline(Scene& s, const std::string& part, std::string title, float width,
   if (centred) t.align = 1;
 }
 
+void page_buttons(Scene& s, const std::string& lr, size_t page, size_t pages, bool triggers) {
+  s.part(lr).movie = "cmnLRSwitch";
+  s.part(lr + "/main/LR_left").text = triggers ? "\xEE\x83\x9A" : "\xEE\x83\x98";    // the letters that are pictures of the buttons (texts 0x67008F to 0x670092)
+  s.part(lr + "/main/LR_right").text = triggers ? "\xEE\x83\x9B" : "\xEE\x83\x99";
+  s.part(lr + "/main/page_current").text = std::to_string(page);
+  s.part(lr + "/main/slash").text = "/";
+  s.part(lr + "/main/page_all").text = std::to_string(pages);
+}
+
 void page_switch(Scene& s, const std::string& part, float width, size_t page, size_t pages, bool triggers) {
   const std::string lr = part + "/lr";
   // With a switch the title is 186 narrower (cmnHeadline.refresh, its lrMargin and lrWidth; measured, "Skills/Playing Styles"); one in the middle keeps as much free on its other side.
@@ -132,13 +141,8 @@ void page_switch(Scene& s, const std::string& part, float width, size_t page, si
   const bool centred = title.align == 1;
   title.widen -= (centred ? 2 : 1) * kRoom / kTitle;
   if (centred) title.move.first = kRoom;
-  s.part(lr).movie = "cmnLRSwitch";
   s.part(lr).move.first = width - std::round(kHeadWidth);
-  s.part(lr + "/main/LR_left").text = triggers ? "\xEE\x83\x9A" : "\xEE\x83\x98";    // the letters that are pictures of the buttons (texts 0x67008F to 0x670092)
-  s.part(lr + "/main/LR_right").text = triggers ? "\xEE\x83\x9B" : "\xEE\x83\x99";
-  s.part(lr + "/main/page_current").text = std::to_string(page);
-  s.part(lr + "/main/slash").text = "/";
-  s.part(lr + "/main/page_all").text = std::to_string(pages);
+  page_buttons(s, lr, page, pages, triggers);
 }
 
 void choice_plates(Scene& s, const std::string& page, int count, int columns, const std::string& choice, size_t first) {

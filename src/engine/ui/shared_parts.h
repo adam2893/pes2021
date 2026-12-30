@@ -33,6 +33,8 @@ void headline(Scene& s, const std::string& part, std::string title, float width,
 // At the right end of such a head: the buttons that turn the pages, and which of them this is (from 1). triggers: the lower pair of
 // shoulder buttons turns them.
 void page_switch(Scene& s, const std::string& part, float width, size_t page, size_t pages, bool triggers = false);
+// The same where the layout has a place for them.
+void page_buttons(Scene& s, const std::string& place, size_t page, size_t pages, bool triggers = false);
 
 // Neighbouring choices of a page have two slightly different plates, like a chess board. `choice`: how the layout calls them, before their number.
 void choice_plates(Scene& s, const std::string& page, int count, int columns, const std::string& choice = "choice_", size_t first = 0);

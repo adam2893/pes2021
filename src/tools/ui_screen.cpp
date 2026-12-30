@@ -5,7 +5,7 @@
 //     below (what lies under the main menu; --frame counts from the press of the button), career (the main menu of a career, before the
 //     first match), career_list (the same with the first tab's list open),
 //     career_question (the question that "Skip Match" asks), load, save, save_again (the lists of saves),
-//     mail (the mailbox on the first day), negotiations (its six tiles), schedule, schedule_match (the season by day, on 1 August and on the first match day), fixtures (that round before it is played),
+//     mail (the mailbox on the first day), negotiations (its six tiles), negotiation_sale, negotiation_bid (its lists "My Team" and "Other Teams"), schedule, schedule_match (the season by day, on 1 August and on the first match day), fixtures (that round before it is played),
 //     calendar (the days from 27 to 29 August going by; --frame is the moment)
 //     categories, competitions (the lists of competitions), competitions_question, competitions_league (the second with its question),
 //     results (a round's matches), table, table_before (the league's table after the round and before it)
@@ -35,6 +35,7 @@
 #include "screens/dialog_view.h"
 #include "screens/competition_lists.h"
 #include "screens/mail_view.h"
+#include "screens/negotiation_view.h"
 #include "screens/tiles_view.h"
 #include "screens/main_menu_view.h"
 #include "screens/save_list_view.h"
@@ -273,6 +274,47 @@ DrawList negotiations(Library& lib, uint32_t frame, SceneReport& report) {
   return made;
 }
 
+// "My Team" of that career with a bid for the last player of the squad, and "Other Teams" with the club's own bid for one.
+DrawList negotiation_offer(Library& lib, bool buying, uint32_t frame, SceneReport& report) {
+  using pes::screens::NegotiationRow;
+  using Offer = pes::screens::NegotiationOffer;
+  constexpr uint32_t kOurs = 174, kBidder = 5354, kSeller = 2404;
+  std::vector<NegotiationRow> rows;
+  if (buying) rows = {{"I. NAGUIB", 1, "74", NegotiationRow::Mark::in}};
+  else {
+    rows.resize(19);
+    for (const auto& [name, position, rating] : {std::tuple{"L. DIMATA", 12, "77"}, {"F. BOECKX", 0, "70"}, {"R. VERCAUTEREN", 0, "61"}, {"L. LISSENS", 1, "64"}, {"A. NAJAR", 3, "71"},
+             {"K. LAWRENCE", 2, "70"}, {"T. LUTONDA", 2, "63"}, {"A. TREBEL", 5, "75"}, {"P. GERKENS", 8, "72"}, {"K. ROOFE", 12, "73"}, {"A. COLASSIN", 12, "67"}, {"A. SAELEMAEKERS", 7, "75"},
+             {"T. DIDILLON", 0, "76"}, {"S. KUMS", 4, "77"}, {"K. MUSONA", 9, "72"}, {"B. SANNEH", 1, "73"}, {"O. VRANJE\xC5\xA0", 1, "71"}}) rows.push_back({name, position, rating});
+    rows.back().mark = NegotiationRow::Mark::out;
+  }
+  pes::screens::NegotiationView view(lib, 0);
+  const size_t last = rows.size() - 1;
+  view.rows(std::move(rows), last, 0);
+  const auto text = [&](uint32_t n) { return text_of(lib, n); };
+  const Offer sale{.kind = Offer::Kind::selling, .with = "R\xC4\xB0ZESPOR", .picture = pes::screens::team_emblem(lib, kBidder, 80), .status = "Waiting for response: Full Transfer",
+                   .fee = {"\xC2\xA5 52,000,000", ""}, .value = "\xC2\xA5 100,000,000", .details = {{text(1901312), "Off"}, {text(1901159), "-"}},
+                   .held = {{text(1901294), "None"}, {text(1704607), "1/31/2023"}, {text(1901312), "Off"}},
+                   .comment = "A transfer offer has been received.\nI think we've got some leeway for renegotiation."};
+  const Offer bid{.kind = Offer::Kind::buying, .with = "QATOREJAN", .picture = pes::screens::team_emblem(lib, kSeller, 40), .status = "Currently Negotiating: Full Transfer",
+                  .fee = {"\xC2\xA5 1,226,250,000", ""}, .salary = {"\xC2\xA5 90,012,500", ""}, .value = "\xC2\xA5 1,751,800,000", .held_salary = "\xC2\xA5 84,825,000",
+                  .salary_name = "Proposed Annual salary", .held_salary_name = "Current Annual salary",
+                  .details = {{text(1901294), "\xC2\xA5 2,084,637,500"}, {text(1704607), "8/31/2021"}, {text(1901152), "Off"}, {text(1901310), "Off"}, {text(1901197), "Off"},
+                              {text(1901312), "Off"}, {text(1901159), "-"}},
+                  .held = {{text(1901294), "\xC2\xA5 2,347,400,000"}, {text(1704607), "1/31/2022"}},
+                  .comment = "We are currently in negotiations.\nIt will take several days before we have an answer. Keep your fingers crossed."};
+  view.page(buying ? bid : sale, text(1901155), 1, buying ? 5 : 6);
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  add(pes::screens::team_header(lib, kOurs, "ANDERLECHT").draw(kAtRest, &report));
+  add(view.draw(frame, &report));
+  add_budgets(made, lib, report);
+  std::vector<ButtonHint> hints{{kConfirmButton, "Confirm"}, {kReturnButton, "Return"}, {pes::ui::kXButton, text(2621542)}};
+  if (!buying) hints.insert(hints.begin(), {pes::ui::kHelpButton, "Help"});
+  add(footer(lib, hints, &report));
+  return made;
+}
+
 // The mailbox of the captured career on its first day: five of the six mails, all of them new, and the text of the first.
 DrawList mail_page(Library& lib, uint32_t frame, SceneReport& report) {
   std::vector<pes::screens::MailRow> rows{{"Training Regimes", "Assistant Coach"}, {"Scouting Activities", "Scout"}, {"Managing the Budget", "Executive Officer"},
@@ -473,6 +515,7 @@ int main(int argc, char** argv) {
     else if (a[0].rfind("categories", 0) == 0 || a[0].rfind("competitions", 0) == 0) made = competitions_page(lib, a[0], frame, report);
     else if (a[0] == "mail") made = mail_page(lib, frame, report);
     else if (a[0] == "negotiations") made = negotiations(lib, frame, report);
+    else if (a[0] == "negotiation_sale" || a[0] == "negotiation_bid") made = negotiation_offer(lib, a[0] == "negotiation_bid", frame, report);
     else if (a[0] == "schedule" || a[0] == "schedule_match") made = schedule_page(lib, a[0] == "schedule_match", frame, report);
     else if (a[0] == "calendar") made = calendar_page(lib, frame, report);
     else if (a[0] == "walk") made = walk(data, a.at(1), a.at(2), frame);

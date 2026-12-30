@@ -170,6 +170,7 @@ struct Player {
       if (mine.size() > 1) press({Key::back});
     }
     if (app.depth() != kCareer + 1) throw std::runtime_error("the favourites were not left");
+    ask_a_club();
     press({Key::back, Key::down, Key::down, Key::down});
     if (view::budget_report_available(career().world)) press({Key::down});
     press({Key::take});   // the list
@@ -191,7 +192,27 @@ struct Player {
     check();
     ++managers;
   }
+  // "Manager Offers": who plays for a club of the first league, then a request to that club; the second time another club, which replaces the first.
+  void ask_a_club() {
+    using namespace pes::ml;
+    const int page = kCareer + 2;
+    press({Key::down, Key::take, Key::down, Key::take});   // no nation asks for him: its line opens nothing
+    if (app.depth() != page) throw std::runtime_error("the offers were not opened");
+    press({Key::up, Key::take, Key::take, Key::take, Key::take});   // the list, his request, the message, the first league
+    if (app.depth() != page + 3) throw std::runtime_error("the clubs of a league were not opened");
+    for (int n = 0; n < 2 + managers; ++n) press({Key::down});
+    press({Key::take, Key::down, Key::down, Key::take});
+    if (app.depth() != page + 4) throw std::runtime_error("the club's players were not shown");
+    press({Key::down, Key::take, Key::back, Key::take, Key::take, Key::right, Key::take});
+    const auto& request = career().world.manager_offers.request;
+    if (app.depth() != page + 1 || !request || request->club == asked) throw std::runtime_error("the club was not asked");
+    asked = request->club;
+    typed << "ask " << view::team_id(asked) << "\n";
+    press({Key::down, Key::take, Key::back, Key::back, Key::back});   // its line has a menu, too
+    if (app.depth() != kCareer + 1) throw std::runtime_error("the offers were not left");
+  }
   int managers = 0, given_up = 0;
+  uint32_t asked = 0xFFFFFFFFu;
 
   // The two newest mails: the mailbox marks them as read, as the command does that shows one.
   void read_mails() {

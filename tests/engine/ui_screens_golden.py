@@ -13,7 +13,7 @@ sheet above, which its mask hides until the first turn: we leave them out. The g
 pixel to the right of the original's (`moved`); how the original rounds there is not known.
 The renewal's page was captured without the title's logo, the search's positions while the name of the song was shown; there the
 plate of the pitch is 0.4 pixel wider than the original's. The search's wheel has two scripts that we do not carry out, without
-an effect on the picture; for its leagues the original sends five masks that hide nothing. On a favourite player's page the
+an effect on the picture; for its leagues the original sends four or five masks that hide nothing. On a favourite player's page the
 original shows its own picture of the player's 3D figure, which we do not have.
 """
 import os
@@ -32,9 +32,11 @@ failed = 0
 logo = ['only in ours: 1 picture main/titleLogo']
 hidden = ['only in the capture: 14 letter']
 song = ['only in the capture: 4 picture', 'only in the capture: 34 letter']
-masks = ['only in the capture: 5 mask']
+masks, fewer_masks = ['only in the capture: 5 mask'], ['only in the capture: 4 mask']
 diary = ['only in the capture: 1 picture', 'only in ours: 1 picture main/window/p_journal/journal_img']
 figure = ['only in the capture: 1 picture']
+# A box over a page: the focus glows on both, each since a moment of its own; one frame can fit only one of them.
+answer, row, card = (part + '/cursor/cursor_onoff/cursor_state/cursor_slice_/cursor_slice_4' for part in ('og/p_btnV/c_btnV_0/plate', 'ndow/page/choice_1/plate', 'm_large/listItem/plate_1'))
 for screen, capture, frame, quads, dyed, other in (
         ('lineup', study / 'c17298', 15, 553, [], []), ('ml', study / 'c16173', 3, 283, [], []), ('below', study / 'c14092', 41, 546, [], []),
         ('main', study / 'c14024', 36, 258, ['main/window/dmm_main/textGroup/text_value'], []),
@@ -74,6 +76,12 @@ for screen, capture, frame, quads, dyed, other in (
         ('manager_tiles', club / 'c2547406', 31, 351, [], []), ('manager_titles_none', club / 'c2548986', 33, 80, [], []),
         ('manager_titles', club / 'c2934131', 37, 236, [], []), ('manager_titles_end', club / 'c2936640', 13, 237, [], []),
         ('manager_season', club / 'c2937900', 60, 327, [], []), ('manager_season_before', club / 'c2938588', 60, 515, [], []),
+        ('manager_offers_none', club / 'c2558075', 18, 182, [], []), ('manager_offers', club / 'c3088476', 1, 119, [], []),
+        ('manager_offer', club / 'c3088886', 1, 119, [], []), ('manager_offer_club', club / 'c3091344', 29, 119, [], []),
+        ('manager_offer_taken', club / 'c3093387', 1, 121, [], []),
+        ('manager_offer_accept', club / 'c3091801', 90, 169, [answer], []), ('manager_offer_decline', club / 'c3093856', 90, 172, [answer], []),
+        ('manager_offer_accepted', club / 'c3092337', 35, 220, [row], []), ('manager_offer_declined', club / 'c3094383', 29, 203, [row], []),
+        ('request_leagues', club / 'c2561384', 84, 176, [], fewer_masks), ('request_question', club / 'c2560647', 37, 225, [card], fewer_masks),
         ('manager_favourite', club / 'c2853956', 0, 109, [], figure), ('manager_question', club / 'c2856554', 20, 287, [], figure),
         ('offer_transfer', club / 'c370206', 25, 870, [], []), ('offer_renewal', club / 'c352959', 35, 551, [], logo)):
     with tempfile.TemporaryDirectory() as tmp:
@@ -81,10 +89,10 @@ for screen, capture, frame, quads, dyed, other in (
         built = subprocess.run([sys.argv[1], screen, '--frame', str(frame), '--jsonl', ours], capture_output=True, text=True)
         made = subprocess.run([sys.executable, '-I', str(root / 'src/tools/ui_compare.py'), ours, str(capture) + '.jsonl',
                                '--all', '--limit', '0.1'], capture_output=True, text=True)
-    left_out = {id(hidden): 14, id(logo): 0, id(song): 38, id(masks): 5}.get(id(other), len(other) > 0)
+    left_out = {id(hidden): 14, id(logo): 0, id(song): 38, id(masks): 5, id(fewer_masks): 4}.get(id(other), len(other) > 0)
     drawn = quads + 1 if other is logo else quads if other is diary else quads - left_out
     moved = {'c31558': ('/imageMatch/emblem_away', '1.05'), 'c1812462': ('windowRight/plate/plate_slice_/plate_slice_4', '0.39')}.get(capture.name)
-    scripts = 2 if screen in ('search_leagues', 'search_clubs', 'search_countries') else 0
+    scripts = 2 if screen in ('search_leagues', 'search_clubs', 'search_countries', 'request_leagues', 'request_question') else 0
     alone = [line for line in made.stdout.splitlines() if line.startswith('only in')]
     rows = [line.split() for line in made.stdout.splitlines()[1:-1] if not line.startswith('only in')]
     colour = [r[0] for r in rows if float(r[4]) > 0.5]

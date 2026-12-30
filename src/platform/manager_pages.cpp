@@ -9,6 +9,7 @@
 #include "ml/date.h"
 #include "ml/manager_view.h"
 #include "ml/player_card.h"
+#include "offers_pages.h"
 #include "player_screens.h"
 #include "screens/management_view.h"
 #include "screens/tiles_view.h"
@@ -178,7 +179,7 @@ class ManagementPage : public Page {
       case 2:
         pages_.open(std::make_shared<SeasonsPage>(pages_, s_, contents_));
         return;
-      default: pages_.missing(pages_.text(kOffers));
+      default: open_offers(pages_, s_, contents_, now);
     }
   }
   ui::DrawList draw(uint32_t now, bool) const override { return tiles_.draw(now); }

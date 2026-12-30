@@ -6,6 +6,7 @@
 #include <span>
 
 #include "ml/career_contracts.h"
+#include "ml/career_view.h"
 #include "ml/date.h"
 #include "ml/dev_phase.h"
 #include "ml/money_view.h"
@@ -47,6 +48,21 @@ constexpr size_t kByCountry = 2;
 constexpr std::array kCountries{8, 12, 2, 3, 5, 7, 14, 11, 6, 9, 15, 4, 13, 10, 27, 22, 20, 17, 16, 18, 19, 23, 21, 28, 24};
 
 size_t place_in(std::span<const int> list, int value) { return size_t(std::ranges::find(list, value) - list.begin()); }
+
+// What a finished league means for one of its clubs (0x1415141C0): it goes up, or it is among the last three, or two of one league.
+Outlook league_outlook(const World& w, const CompetitionTables& t, int league, uint32_t club) {
+  constexpr int kLastTwo = 20;
+  const auto words = w.reg_words.find(league);
+  if (words == w.reg_words.end() || !regulation_complete(w, league)) return Outlook::none;
+  const World::RegWords& r = words->second;
+  if (is_promoted(w, t, league, club)) return Outlook::promoted;
+  const auto below = w.reg_words.find(r.below);
+  const bool goes_down = r.division() == 1 ? r.below != -1 : r.division() == 2 && below != w.reg_words.end() && below->second.division() == 3;
+  if (!goes_down) return Outlook::none;
+  const auto table = reg_table(w, league);
+  const auto at = std::find_if(table.begin(), table.end(), [&](const auto& row) { return row.team == club; });
+  return at != table.end() && table.end() - at <= (league == kLastTwo ? 2 : 3) ? Outlook::relegated : Outlook::none;
+}
 
 }  // namespace
 
@@ -176,6 +192,30 @@ std::vector<DiaryLine> diary_lines(const World& w, const MlTables& t, uint32_t p
 std::vector<uint32_t> favourite_players(const World& w) {
   std::vector<uint32_t> out;
   for (const auto& d : w.history.diaries) if (d.registered) out.push_back(d.player);
+  return out;
+}
+
+std::vector<OfferLine> offer_lines(const World& w, const CompetitionTables& t, bool national) {
+  constexpr uint32_t kAsked = 1900578, kReceived = 1901202, kRenewal = 1901250, kPlanned = 1901207, kOnHold = 1900773;
+  constexpr std::array<uint32_t, 5> kAreas{6684815, 6684799, 6684925, 6684825, 6684801};
+  const ManagerOffers& o = w.manager_offers;
+  const ManagerView me = manager_view(w);
+  const uint32_t present = national ? me.nation : me.club, chosen = national ? o.chosen_nation : o.chosen_club;
+  std::vector<OfferLine> out;
+  const auto add = [&](uint32_t team, uint32_t until) {
+    OfferLine l{.team = team, .asked = !until, .chosen = until && team == chosen, .own = team == present, .until = until};
+    l.status = l.asked ? kAsked : l.chosen ? kPlanned : chosen != kNoTeam ? kOnHold : l.own && !national ? kRenewal : kReceived;
+    if (national) {
+      const Team* record = w.team_of(team);
+      if (record && record->kind >= 0 && size_t(record->kind) < kAreas.size()) l.area = kAreas[size_t(record->kind)];
+    } else {
+      l.league = first_league_regulation(w, team);
+      l.outlook = league_outlook(w, t, l.league, team);
+    }
+    out.push_back(l);
+  };
+  if (!national && o.request) add(o.request->club, 0);
+  for (const PostOffer& p : national ? o.nations : o.clubs) add(p.team, p.answer_by);
   return out;
 }
 

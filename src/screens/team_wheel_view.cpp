@@ -110,12 +110,14 @@ void TeamWheelView::show() {
     const std::string at = small(place) + "/listItem";
     scene_.part(small(place)).visible = card != nullptr;
     if (!card) continue;
+    scene_.part(small(place)).label = card->unavailable ? "selectable_off" : "selectable_on";
     scene_.part(at).label = "choice_default";
     scene_.part(at + "/plate/plate_color").label = (place - kAbove) % 2 ? "_color_1" : "_color_0";
     scene_.part(at + "/teamName_small/teamName").text = card->name;
     emblem(at, card, kSmallEmblem);
   }
   const Card* card = cards_.empty() ? nullptr : &cards_[focus_];
+  scene_.part(kChoice + "/listItems_2/listItem_large").label = card && card->unavailable ? "selectable_off" : "selectable_on";
   scene_.part(kLarge + "/teamName/teamName").text = card ? card->name : "";
   emblem(kLarge, card, kLargeEmblem);
   const Strength* s = card && card->strength ? &*card->strength : nullptr;

@@ -10718,3 +10718,21 @@ Static source: the Windows binary; the pages were seen in the lab game in two ca
 - **Not there (UI-P24):** the player's figure, his shirt number and nickname, the staff's words at the first visit, the hint "Help".
 
 **Cross-platform coverage.** Windows only: captures, dumps and ordinary code of the Windows game settle every question. No PS4 pass.
+
+## 2026-12-31: "Manager Offers" and the transfer request (stage UI-4, Tracks B and C)
+
+Gameplay: the manager now sees who wants him, clubs and national teams, accepts an offer or turns it down again, and asks a club of his choice himself. The rules behind this (who makes an offer, when a request is answered, when a move is carried out) were in the career before; until now only typed commands reached them.
+
+Static source: the Windows binary, chosen because the pages could be seen in the lab game at the same time. Code: `offer_lines` in `src/game/ml/manager_view.cpp`, `src/screens/offers_view.{h,cpp}`, `src/platform/offers_pages.cpp`, `src/platform/wheel_page.cpp` (the wheel of leagues and clubs, shared with "Advanced Search"), `open_team_list` in `src/platform/squad_page.cpp`.
+
+- **Pictures (confirmed against eleven captures, all in `ui_screens_golden`, now 80 pictures).** The page of the two kinds 119 of 119 quadrilaterals and 182 of 182 without offers; the list 119, 119 and 121; the two menus 169 and 172, the two messages 220 and 203; the leagues of the request 172 of 176 and the message over them 221 of 225 (the four others are masks that hide nothing). Where a box lies over a page, the glow of one of the two has another phase. The menu of a club that has been asked was compared from the running program: all but the title of the music.
+- **Clubs that cannot be chosen (one captured).** The original dims the own club and every club that has made an offer (0x140C96810). Plate, emblem and name of the own club agree with the capture; the figures and two players of that picture are of another day.
+- **States of an offer (0x140EE66F0, 0x141512A90, probable; three captured).** Asked, received (for the own club "Renew Contract"), planned (chosen), on hold (another one is chosen). Three more states of the original cannot occur in our career: a request disappears on the day it is answered (0x140FA4820).
+- **Words of a line (0x140B94820, probable).** A club: its league, with "Promotion" or "Relegation" once that league is complete (0x1415141C0; no capture shows either). A nation: its part of the world by the team's kind (0x141509480).
+- **Menus (0x140B93E10, captured for clubs).** A club that has been asked has only "Game Plan"; an offer has "Accept" or, once taken, "Decline", then "Game Plan" and "Squad List". After either answer a message names the last day of the choice (0x140B95310, 0x140B96010, month 0x1415112F0); the list below it changes when the message is closed.
+- **Request (0x140ADE830, captured).** The wheel holds the leagues only, without the clubs that play in none. A new request replaces the one before. This answers UI-T1.
+- **A detail of the emblems:** an emblem of 113 pixels is drawn from the file of 128 pixels; the limit to the next file lies between 113 and 128.
+- **Not there:** "Game Plan" of another team (UI-P24). The list of national offers is built from the reading; no capture shows one.
+- **Tests:** `manager_offers` (words of the lines on a captured day, both outcomes of a finished league, the five parts of the world); `menu_career` asks a club twice by buttons and looks at a club's players, and the same career by typed commands agrees.
+
+**Cross-platform coverage.** Windows only: captures and ordinary code of the Windows game settle every question met. No PS4 pass.

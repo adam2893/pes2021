@@ -43,16 +43,16 @@ struct Use {
   uint32_t title = 0;
   std::function<uint32_t(uint32_t player)> value;
   std::function<void(uint32_t player, std::function<void(uint32_t now)> then, uint32_t now)> opens;
-  bool club = false;                                          // the club's head over it
+  uint32_t head = view::kNoTeam;                              // the team whose head stands over it
   std::function<Tick(uint32_t player)> tick;                  // with boxes for a tick
+  bool closed = false;                                        // another team's: nothing can be done with a player
 };
 
 class PlayersPage : public Page {
  public:
   PlayersPage(Pages& pages, CareerSession& session, const CareerScreens& contents, Use use, uint32_t now)
       : pages_(pages), s_(session), contents_(contents), use_(std::move(use)), listed_(use_.players()), players_(listed_), list_(pages.lib(), use_.title ? std::vector{pages.text(use_.title)} : squad_list_titles(session), layout(), now) {
-    const uint32_t team = view::manager_view(session.career.world).club;
-    if (use_.club) head_.emplace(screens::team_header(pages.lib(), view::team_id(team), contents.club(team)));
+    if (use_.head != view::kNoTeam) head_.emplace(screens::team_header(pages.lib(), view::team_id(use_.head), contents.club(use_.head)));
     if (use_.exchange || use_.kind != PlayerListKind::squad) budgets_.emplace(budgets(pages.lib(), session, contents));
     rows(0, now);
   }
@@ -63,6 +63,7 @@ class PlayersPage : public Page {
     if (in.turn) { page_ = (page_ + (in.turn > 0 ? 1 : kPlayerPages - 1)) % kPlayerPages; panel(); return; }
     if (in.back) { pages_.close(now); return; }
     if (in.x) { sort(now); return; }
+    if (use_.closed && in.confirm) return;
     if (use_.taken && in.confirm) { take(now); return; }
     if (!here()) return;
     if (in.y && page_ == kRolePage) pages_.missing(pages_.text(kRoleEffect));
@@ -83,6 +84,7 @@ class PlayersPage : public Page {
   }
   std::vector<ui::ButtonHint> hints() const override {
     std::vector<ui::ButtonHint> out{{ui::kConfirmButton, pages_.text(kConfirm)}, {ui::kReturnButton, pages_.text(kReturn)}, {ui::kXButton, pages_.text(kSort)}};
+    if (use_.closed) out.erase(out.begin());
     if (here() && page_ == kRolePage) out.push_back({ui::kYButton, pages_.text(kRoleEffect)});
     return out;
   }
@@ -199,7 +201,14 @@ std::function<std::vector<view::PlayerCard>()> own_players(const CareerSession& 
 void open_squad_list(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now) {
   const uint32_t club = view::manager_view(session.career.world).club;
   if (club == view::kNoTeam) return;
-  pages.open(std::make_shared<PlayersPage>(pages, session, contents, Use{.players = own_players(session, club), .club = true}, now));
+  pages.open(std::make_shared<PlayersPage>(pages, session, contents, Use{.players = own_players(session, club), .head = club}, now));
+}
+
+bool open_team_list(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t team, uint32_t now) {
+  Use use{.players = own_players(session, team), .head = team, .closed = true};
+  if (use.players().empty()) return false;
+  pages.open(std::make_shared<PlayersPage>(pages, session, contents, std::move(use), now));
+  return true;
 }
 
 void open_exchange_list(Pages& pages, CareerSession& session, const CareerScreens& contents, std::function<void(uint32_t, uint32_t)> taken, uint32_t now) {
@@ -210,14 +219,14 @@ void open_exchange_list(Pages& pages, CareerSession& session, const CareerScreen
     std::erase_if(all, [&](const view::PlayerCard& p) { return ml::on_loan(session.career.world.players[p.player.player]); });   // 0x141520CB0, kind 11
     return all;
   };
-  pages.open(std::make_shared<PlayersPage>(pages, session, contents, Use{.players = own, .taken = std::move(taken), .exchange = true, .club = true}, now));
+  pages.open(std::make_shared<PlayersPage>(pages, session, contents, Use{.players = own, .taken = std::move(taken), .exchange = true, .head = club}, now));
 }
 
 void open_training_list(Pages& pages, CareerSession& session, const CareerScreens& contents, bool youth, uint32_t now) {
   const uint32_t club = view::manager_view(session.career.world).club;
   if (club == view::kNoTeam) return;
   constexpr uint32_t kTitle = 1441797;
-  Use use{.players = own_players(session, club), .title = kTitle, .club = !youth};
+  Use use{.players = own_players(session, club), .title = kTitle, .head = youth ? view::kNoTeam : club};
   if (youth) use.players = [&session] { return cards_of(session, view::youth_players(session.career.world)); };
   if (use.players().empty()) return;
   use.value = [&session](uint32_t player) {
@@ -232,7 +241,7 @@ void open_favourites_list(Pages& pages, CareerSession& session, const CareerScre
   const uint32_t club = view::manager_view(session.career.world).club;
   if (club == view::kNoTeam) return;
   constexpr uint32_t kDelete = 17694874, kProceed = 7077914, kNo = 0x6C0007, kYes = 0x6C0006;
-  Use use{.players = own_players(session, club), .club = true};
+  Use use{.players = own_players(session, club), .head = club};
   use.tick = [&w = session.career.world](uint32_t player) {
     const bool on = ml::favourite_ticked(w, player);
     return Tick{on, !on && ml::favourites_ticked(w) >= ml::kMostFavourites};
@@ -257,7 +266,7 @@ void open_favourites_list(Pages& pages, CareerSession& session, const CareerScre
 void open_skill_players(Pages& pages, CareerSession& session, const CareerScreens& contents, std::vector<uint32_t> players, std::function<void(uint32_t, uint32_t)> taken, uint32_t now) {
   constexpr uint32_t kTitle = 1835025;
   const auto cards = [&session, players = std::move(players)] { return cards_of(session, players); };
-  pages.open(std::make_shared<PlayersPage>(pages, session, contents, Use{.players = cards, .taken = std::move(taken), .title = kTitle, .club = true}, now));
+  pages.open(std::make_shared<PlayersPage>(pages, session, contents, Use{.players = cards, .taken = std::move(taken), .title = kTitle, .head = view::manager_view(session.career.world).club}, now));
 }
 
 void open_found_players(Pages& pages, CareerSession& session, const CareerScreens& contents, std::function<std::vector<uint32_t>()> found, std::function<void(uint32_t)> day_over, uint32_t now) {

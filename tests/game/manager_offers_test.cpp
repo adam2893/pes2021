@@ -3,6 +3,7 @@
 //  2. The other captured days of offers, without a log: the captured clubs are among those the rule can give, over many generator states.
 //  3. The rules without a capture: an offer lapses on the day after its last, a request is answered, refused or replaced, and national teams ask from
 //     the second year on. These compare the port with its own statement only; the original's side is src/tools/oracle/spec_manager_offers.py.
+//  4. The lines of the page "Manager Offers": their words, and what a finished league means for a club.
 // Skips (77) without PES_DATA / PES_PRIVATE.
 #include <algorithm>
 #include <cstdio>
@@ -17,8 +18,10 @@
 #include "ml/calendar.h"
 #include "ml/date.h"
 #include "ml/manager_offers.h"
+#include "ml/manager_view.h"
 #include "ml/messages.h"
 #include "ml/ml_day.h"
+#include "ml/regulation_queries.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 
@@ -146,6 +149,34 @@ void rules(const std::string& dir, const CompetitionTables& t) {
     check(national && (year == 2020 ? l.empty() : l.size() >= 5 && l.size() <= 6), "4 August " + std::to_string(year) + ": national offers" + s);
   }
 }
+
+// The page "Manager Offers" (0x140EE66F0, 0x140B94820, 0x1415141C0): only read, but for the states "asked", "received" and "planned", which are captured.
+void page(const std::string& dir, const CompetitionTables& t) {
+  World w = load(dir + "probe40/edit40_17.bin");
+  w.manager_offers = {};
+  check(view::offer_lines(w, t, false).empty() && view::offer_lines(w, t, true).empty(), "no offers, no lines");
+  const int league = first_league_regulation(w, w.club_job), below = w.reg_words.at(league).below;
+  const auto table = reg_table(w, league), second = reg_table(w, below);
+  if (table.size() < 10 || second.empty()) { check(false, "the tables of league " + std::to_string(league) + " and of the one below, " + std::to_string(below)); return; }
+  const uint32_t own = w.club_job, best = table.front().team, last = table.back().team, fourth_last = table[table.size() - 4].team, up = second.front().team, until = make_date(2021, 6, 30);
+  for (const uint32_t club : {own, last, fourth_last, up}) w.manager_offers.clubs.push_back({club, w.date, until});
+  w.manager_offers.request = {best, make_date(2021, 11, 17)};
+  auto lines = view::offer_lines(w, t, false);
+  const auto status = [&] { std::vector<uint32_t> out; for (const auto& l : lines) out.push_back(l.status); return out; };
+  check(lines.size() == 5 && lines[0].team == best && lines[0].asked && !lines[1].asked && lines[1].own && lines[1].until == until, "the club he has asked first, then the offers");
+  check(status() == std::vector<uint32_t>{1900578, 1901250, 1901202, 1901202, 1901202}, "asked, renewal by his own club, received");
+  using view::Outlook;
+  check(regulation_complete(w, league) && lines[0].league == league && lines[0].outlook == Outlook::none && lines[2].outlook == Outlook::relegated && lines[3].outlook == Outlook::none && lines[4].league == below &&
+            lines[4].outlook == Outlook::promoted, "the last three of a finished league go down, the first of the second goes up");
+  check(choose_offer(w, last), "he takes one");
+  lines = view::offer_lines(w, t, false);
+  check(status() == std::vector<uint32_t>{1900578, 1900773, 1901207, 1900773, 1900773} && lines[2].chosen, "one planned, the others on hold");
+  for (const Team& x : w.teams) if (x.national) w.manager_offers.nations.push_back({x.handle, w.date, w.date});
+  std::set<uint32_t> areas;
+  bool plain = true;
+  for (const auto& l : view::offer_lines(w, t, true)) areas.insert(l.area), plain &= l.status == 1901202 && l.league == -1 && l.outlook == Outlook::none;
+  check(plain && areas == std::set<uint32_t>{6684799, 6684801, 6684815, 6684825, 6684925}, "nations: each with one of the five parts of the world");
+}
 }  // namespace
 
 int main() {
@@ -164,6 +195,7 @@ int main() {
   captured_day(dir, t.competitions, {"probe45/edit45_20.bin", make_date(2021, 12, 30), {204, 1207}});
   captured_day(dir, t.competitions, {"probe47/edit47_9.bin", make_date(2022, 6, 28), {}});
   rules(dir, t.competitions);
+  page(dir, t.competitions);
   std::printf("%d bad\n", g_bad);
   return g_bad ? 1 : 0;
 }

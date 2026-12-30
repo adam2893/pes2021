@@ -17,9 +17,9 @@
 #include "screens/player_search_view.h"
 #include "screens/settings_view.h"
 #include "screens/search_dialogs.h"
-#include "screens/team_wheel_view.h"
 #include "squad_page.h"
 #include "ui/shared_parts.h"
+#include "wheel_page.h"
 
 namespace pes::platform {
 namespace {
@@ -38,7 +38,7 @@ using view::SearchRange;
 constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kOk = 0x6C0019, kClear = 3342402, kPreset = 2293922;
 constexpr uint32_t kResults = 1639086, kTransferBudget = 1639046, kSalaryBudget = 1639087;
 constexpr uint32_t kSet = 3342388, kNotSet = 7077986, kAnd = 3342436, kOr = 3342437, kNobody = 17039386;
-constexpr uint32_t kSelectTeam = 2162714, kEnterName = 2162773, kStrongerFoot = 2293790, kStrongerFootHelp = 15269940, kRightLeg = 2293793, kLeftLeg = 2293796;
+constexpr uint32_t kEnterName = 2162773, kStrongerFoot = 2293790, kStrongerFootHelp = 15269940, kRightLeg = 2293793, kLeftLeg = 2293796;
 constexpr uint32_t kLoad = 7143428, kLoadOne = 1901319, kSave = 7143429, kSaveOne = 1901320, kPresetName = 1901318, kNamed = 1901321;
 constexpr uint32_t kSaveTo = 17891751, kChangeName = 1901345, kSaveNow = 1901344, kCancel = 7077928, kLoaded = 1901327, kSaved = 1901322;
 
@@ -222,44 +222,6 @@ class ConditionPage : public Page {
   std::vector<ConditionListView::Row> rows_;
   ConditionListView view_;
   ui::Scene bar_;
-};
-
-// ---- the wheel ----
-
-struct Wheel {
-  uint32_t title;
-  std::string above;
-  std::vector<TeamWheelView::Card> cards;
-  std::function<std::vector<uint32_t>(size_t card)> players;   // may be missing
-  std::function<void(size_t card, uint32_t now)> taken;
-};
-
-class WheelPage : public Page {
- public:
-  WheelPage(Pages& pages, const CareerSession& s, Wheel w, uint32_t now) : pages_(pages), s_(s), w_(std::move(w)), view_(pages.lib(), pages.text(w_.title), w_.above, w_.cards, 0, now) { list(); }
-
-  void act(const MenuInput& in, uint32_t now) override {
-    if (in.step) { if (view_.move(*in.step, now)) list(); return; }
-    if (in.back) { pages_.close(now); return; }
-    if (in.confirm) w_.taken(view_.focus(), now);
-  }
-  ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
-  std::vector<ui::ButtonHint> hints() const override { return {{ui::kConfirmButton, pages_.text(kConfirm)}, {ui::kReturnButton, pages_.text(kReturn)}}; }
-  Behind behind() const override { return Behind::moving; }
-
- private:
-  void list() {
-    if (!w_.players) return;
-    std::vector<TeamWheelView::Player> out;
-    for (const uint32_t p : w_.players(view_.focus()))
-      out.push_back({int(view::player_view(s_.career.world, s_.tables.development, p).position), s_.names.listed_player(s_.career.world, p)});
-    view_.players(out);
-  }
-
-  Pages& pages_;
-  const CareerSession& s_;
-  Wheel w_;
-  TeamWheelView view_;
 };
 
 // ---- the page itself ----
@@ -482,27 +444,8 @@ class SearchPage : public Page {
   }
 
   void clubs(uint32_t now) {
-    const auto groups = std::make_shared<const std::vector<view::ClubGroup>>(view::club_groups(s_.career.world, s_.tables));
-    using Card = TeamWheelView::Card;
-    using Part = view::ClubGroup::Part;
-    Wheel w{.title = kSelectTeam};
-    for (const view::ClubGroup& g : *groups) {
-      if (g.regulation >= 0) w.cards.push_back({Card::Kind::competition, s_.names.competition_picture(g.regulation), s_.names.whole_competition(g.regulation), g.country, {}});
-      else w.cards.push_back({Card::Kind::clubs, g.part == Part::europe ? 0u : g.part == Part::africa ? 1u : g.part == Part::latin_america ? 3u : 4u, pages_.text(g.text), {}, {}});
-    }
-    w.taken = [this, groups, names = w.cards](size_t i, uint32_t then) {
-      const view::ClubGroup& g = groups->at(i);
-      Wheel in{.title = kSelectTeam, .above = names[i].name};
-      for (const uint32_t team : g.clubs) {
-        const view::StrengthView v = view::strength_view(s_.career.world, s_.tables.development, team);
-        in.cards.push_back({Card::Kind::team, view::team_id(team), contents_.club(team), {}, TeamWheelView::Strength{{v.forwards, v.midfield, v.defence}, v.stars}});
-      }
-      in.players = [this, groups, i](size_t card) { return view::listed_squad(s_.career.world, groups->at(i).clubs[card]); };
-      in.taken = [this, groups, i](size_t card, uint32_t at) { c().club = groups->at(i).clubs[card]; pages_.close_to(depth_, at); };
-      pages_.open(std::make_shared<WheelPage>(pages_, s_, std::move(in), then));
-    };
     depth_ = pages_.depth();
-    pages_.open(std::make_shared<WheelPage>(pages_, s_, std::move(w), now));
+    open_club_wheel(pages_, s_, contents_, {.taken = [this](uint32_t club, uint32_t at) { c().club = club; pages_.close_to(depth_, at); }}, now);
   }
 
   void countries(uint32_t now) {
@@ -516,10 +459,10 @@ class SearchPage : public Page {
         if (view::world_part(k.confederation) == part) ids.push_back(k.id), in.cards.push_back({Card::Kind::country, uint32_t(k.id), s_.names.country(k.id), {}, {}});
       in.players = [this, ids](size_t card) { return view::best_of_country(s_.career.world, s_.tables, ids[card], TeamWheelView::kPlayers); };
       in.taken = [this, ids](size_t card, uint32_t at) { c().country = ids[card]; pages_.close_to(depth_, at); };
-      pages_.open(std::make_shared<WheelPage>(pages_, s_, std::move(in), then));
+      open_wheel(pages_, s_, std::move(in), then);
     };
     depth_ = pages_.depth();
-    pages_.open(std::make_shared<WheelPage>(pages_, s_, std::move(w), now));
+    open_wheel(pages_, s_, std::move(w), now);
   }
 
   std::string preset_name(size_t i) const {

@@ -1,6 +1,6 @@
 // What the pages of "Management Career" show of the manager's record (ml/manager_history.h): titles by competition, a season with its competitions and
-// players, and the diary of a favourite player. Read only.
-// Evidence: FINDINGS 2026-12-31 (Management Career).
+// players, the diary of a favourite player, and the offers of a post (ml/manager_offers.h). Read only.
+// Evidence: FINDINGS 2026-12-31 (Management Career; Manager Offers).
 #pragma once
 #include <cstdint>
 #include <optional>
@@ -57,6 +57,21 @@ struct DiaryLine {
   int number = 0, rank = 0;             // the role; goals or assists and the rank among a league's
 };
 std::vector<DiaryLine> diary_lines(const World& w, const MlTables& t, uint32_t player);
+// "Manager Offers": who wants the manager, clubs or nations. The club he has asked himself stands first; then the offers in the order they came.
+enum class Outlook : uint8_t { none, promoted, relegated };   // what its finished league means for a club
+struct OfferLine {
+  uint32_t team = 0;
+  uint32_t status = 0;                  // a text of the game
+  bool asked = false;                   // no offer yet: he can neither accept nor decline
+  bool chosen = false;
+  bool own = false;                     // his present team
+  uint32_t until = 0;                   // the last day of the choice; 0 with `asked`
+  int league = -1;                      // of a club
+  Outlook outlook = Outlook::none;
+  uint32_t area = 0;                    // of a nation: its part of the world, a text of the game
+};
+std::vector<OfferLine> offer_lines(const World& w, const CompetitionTables& t, bool national);
+
 std::vector<uint32_t> favourite_players(const World& w);   // the registered ones, in the order of the page
 
 }  // namespace pes::ml::view

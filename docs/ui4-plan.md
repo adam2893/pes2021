@@ -42,7 +42,7 @@ On 30 December the original was walked through in the lab copy, career Anderlech
 | 18 | Past Glories | **built 31 December** | titles of the last season | | titles of all seasons |
 | 19 | Results and Squad List by season | **built 31 December** | this season | | seasons before |
 | 20 | Favorite Players (eleven) | **built 31 December** | players | what "registered" does | the list |
-| 21 | Manager Offers, acceptance, transfer request with choice of a club (`offerList`, `teamSelectSingle`) | 2 new | offers, request, both commands, squads, strengths | which clubs the list holds (UI-T1) | |
+| 21 | Manager Offers, acceptance, transfer request with choice of a club (`offerList`, `offerAccept`, `teamSelectSingle`) | **built 31 December** | offers, request, both commands, squads, strengths | | |
 | 22 | Player Status, three pages | list | national call-ups, injuries and bans | order | who has left |
 | 23 | Team Role List (`teamRoleList`) | new | roles, their players and levels | who is in line for a role, texts | |
 | 24 | Edit Player Number | new | numbers | which numbers are free | the command (S2-B-3) |

@@ -14,3 +14,7 @@
 0x140b72860	reimplemented	behavioural	src/game/ml/manager_view.cpp season_record	ten players of each of two captured pages
 0x140b8ff20	reimplemented	behavioural	src/game/ml/manager_view.cpp diary_lines	decompile; one captured line
 0x140ac7170	reimplemented	behavioural	src/platform/squad_page.cpp open_favourites_list	seen in the lab game
+0x140ee66f0	reimplemented	behavioural	src/game/ml/manager_view.cpp offer_lines	decompile; three states captured
+0x1415141c0	reimplemented	behavioural	src/game/ml/manager_view.cpp league_outlook	decompile; no capture
+0x140b93e10	reimplemented	behavioural	src/platform/offers_pages.cpp OffersPage::menu	captures of three menus
+0x140c96810	reimplemented	behavioural	src/platform/offers_pages.cpp OffersPage::request	decompile; the own club captured

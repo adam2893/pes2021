@@ -49,6 +49,7 @@
 #include "screens/competition_lists.h"
 #include "screens/mail_view.h"
 #include "screens/negotiation_view.h"
+#include "screens/offers_view.h"
 #include "screens/offer_view.h"
 #include "screens/player_list_view.h"
 #include "screens/team_wheel_view.h"
@@ -309,6 +310,25 @@ DrawList manager(Library& lib, const std::string& which, uint32_t frame, SceneRe
       const std::string text = pes::platform::fill_places(text_of(lib, 17694874), {"M. KANA"});
       add(DialogView(lib, {"", text, {{text_of(lib, 0x6C0007)}, {text_of(lib, 0x6C0006)}}}, 0).draw(frame, &report));
       hints = {{kConfirmButton, "Confirm"}, {kReturnButton, "Return"}};
+    }
+  } else if (which == "manager_offers" || which == "manager_offers_none") {
+    OfferKindsView::Kind clubs{{}, text_of(lib, 1901201) + "\n" + text_of(lib, 17891521)};
+    if (which == "manager_offers") clubs.teams = {{173, "MANCHESTER B", text_of(lib, 1901202)}};
+    add(OfferKindsView(lib, {clubs, {}}, 0, 0).draw(frame, &report));
+    hints = {{kConfirmButton, "Confirm"}, {kReturnButton, "Return"}};
+  } else if (which.starts_with("manager_offer")) {   // the offer of a club: manager_offer, with the focus on it manager_offer_club, taken manager_offer_taken; its menus _accept, _decline; the messages after them _accepted, _declined, still over the old state
+    const auto is = [&](const char* w) { return which == std::string("manager_offer_") + w; };
+    OffersView view(lib, true, {{173, "MANCHESTER B", text_of(lib, 1638907), "English League", text_of(lib, is("taken") || is("decline") || is("declined") ? 1901207 : 1901202)}}, 0);
+    if (which != "manager_offer") view.move({pes::ui::Direction::down, true}, 0);
+    add(view.draw(frame, &report));
+    if (is("accept") || is("decline"))
+      add(DialogView(lib, {"MANCHESTER B", "", {{text_of(lib, is("accept") ? 73728097 : 1704485)}, {text_of(lib, 1048613)}, {text_of(lib, 3932234)}}}, 0).draw(frame, &report));
+    hints = {{kConfirmButton, "Confirm"}, {kReturnButton, "Return"}};
+    if (is("accepted") || is("declined")) {
+      const std::string until = pes::platform::fill_places(text_of(lib, 17957808), {text_of(lib, 1638817), "30"});
+      const std::string text = is("accepted") ? pes::platform::fill_places(text_of(lib, 17957722), {"MANCHESTER B"}) : text_of(lib, 41353748);
+      add(DialogView(lib, {"", text + "\n" + until, {{text_of(lib, 0x6C0019)}}}, 0).draw(frame, &report));
+      hints = {{kConfirmButton, "Confirm"}};
     }
   } else if (which == "manager_titles_none") {
     add(TitlesView(lib, {}, 0).draw(frame, &report));
@@ -651,7 +671,7 @@ DrawList searching(Library& lib, const std::string& which, uint32_t frame, Scene
   const int row = which == "search_page" ? 0 : which == "search_nation" ? 2 : 14;
   DrawList made = moving_background(lib).draw(0, &report);
   const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
-  const bool wheel = which == "search_leagues" || which == "search_clubs" || which == "search_countries";   // without the header
+  const bool wheel = which == "search_leagues" || which == "request_leagues" || which == "request_question" || which == "search_clubs" || which == "search_countries";   // without the header
   if (!wheel) add(header(lib).draw(kAtRest, &report));
   const auto bar = [&](const char* found) {
     add(information_bar(lib, "", {{text_of(lib, 1639086), found}, {text_of(lib, 1639046), "\xC2\xA5 2,668,900,000"}, {text_of(lib, 1639087), "\xC2\xA5 319,675,000"}}).draw(kAtRest, &report));
@@ -701,7 +721,7 @@ DrawList searching(Library& lib, const std::string& which, uint32_t frame, Scene
   if (wheel) {
     using Wheel = pes::screens::TeamWheelView;
     using Kind = Wheel::Card::Kind;
-    const bool leagues = which == "search_leagues", clubs = which == "search_clubs";
+    const bool request = which.starts_with("request_"), leagues = request || which == "search_leagues", clubs = which == "search_clubs";
     std::vector<Wheel::Card> cards;
     std::vector<Wheel::Player> best;
     if (leagues) cards = {{Kind::competition, 111, "Jupiler Pro League", 197}, {Kind::competition, 128, "3F Superliga", 203}, {Kind::competition, 9, "English League", 204}, {Kind::competition, 66, "English 2nd Division", 204}, {Kind::competition, 12, "Ligue 1 Uber Eats", 208}, {Kind::competition, 68, "Ligue 2 BKT", 208}};
@@ -709,10 +729,15 @@ DrawList searching(Library& lib, const std::string& which, uint32_t frame, Scene
     else cards = {{Kind::country, 191, "ALBANIA"}, {Kind::country, 192, "ANDORRA"}, {Kind::country, 193, "ARMENIA"}, {Kind::country, 194, "AUSTRIA"}, {Kind::country, 195, "AZERBAIJAN"}};
     if (clubs) best = {{0, "J. RINNE"}, {1, "J. OKORE"}, {1, "M. ROSS"}, {1, "R. THELANDER"}, {3, "P. KRISTENSEN"}, {2, "J. AHLMANN"}, {5, "I. FOSSUM"}, {4, "P. OLSEN"}, {7, "K. KUSK"}, {8, "L. ANDERSEN"}, {12, "T. VAN WEERT"}, {0, "A. FIRTH"}, {1, "K. PEDERSEN"}, {1, "A. B\xC3\x86""RTELSEN"}, {2, "L. KLITTEN"}, {4, "R. KAKEETO"}, {5, "J. PEDERSEN"}, {12, "S. TENGSTEDT"}, {0, "A. HANSEN"}, {3, "K. PALLESEN"}, {5, "M. CHRISTENSEN"}, {5, "M. H\xC3\x96""JHOLT"}, {5, "O. ABILDGAARD"}, {7, "F. B\xC3\x98""RSTING"}, {9, "O. KLITTEN"}, {12, "A. KOUZINE"}};
     if (!clubs && !leagues) best = {{0, "T. STRAKOSHA"}, {1, "B. DJIMSITI"}, {3, "E. HYSAJ"}, {0, "E. BERISHA"}, {1, "M. KUMBULLA"}, {4, "T. XHAKA"}, {1, "K. DERMAKU"}, {5, "L. MEMUSHAJ"}, {10, "O. ROSHI"}, {5, "L. SELAHI"}, {3, "I. BALLIU"}, {5, "Q. LA\xC3\x87""I"}, {12, "B. BALAJ"}, {3, "F. VESELI"}, {4, "A. ABRASHI"}, {5, "E. NDOJ"}, {4, "M. BASHA"}, {4, "K. GJASULA"}, {12, "R. MANAJ"}, {12, "A. SADIKU"}, {5, "K. BARE"}, {6, "E. LENJANI"}, {4, "L. SADIKU"}, {1, "A. ISMAJLI"}, {0, "E. KASTRATI"}, {12, "S. GURI"}, {0, "A. HOXHA"}, {2, "L. TRASHI"}, {9, "M. UZUNI"}, {4, "Y. RAMADANI"}, {5, "A. MU\xC3\x87""OLLI"}, {1, "E. MIHAJ"}};
-    Wheel view(lib, text_of(lib, clubs || leagues ? 2162714 : 2293760), leagues ? "" : clubs ? "3F Superliga" : "Europe", cards, leagues ? 1 : 0, 0);
+    Wheel view(lib, text_of(lib, clubs || leagues ? 2162714 : 2293760), leagues ? "" : clubs ? "3F Superliga" : "Europe", cards, leagues && !request ? 1 : 0, 0);
     view.players(best);
     add(view.draw(frame, &report));
-    add(footer(lib, {{kConfirmButton, "Confirm"}, {kReturnButton, "Return"}}, &report));
+    std::vector<ButtonHint> hints{{kConfirmButton, "Confirm"}, {kReturnButton, "Return"}};
+    if (which == "request_question") {
+      add(pes::screens::DialogView(lib, {"", text_of(lib, 18219648), {{text_of(lib, 0x6C0019)}}}, 0).draw(frame, &report));
+      hints.pop_back();
+    }
+    add(footer(lib, hints, &report));
     return made;
   }
   std::vector<SettingsView::Row> rows;
@@ -965,7 +990,7 @@ int main(int argc, char** argv) {
     else if (a[0] == "negotiation_policy" || a[0] == "negotiation_refused" || a[0] == "negotiation_role") made = negotiation_window(lib, a[0], frame, report);
     else if (a[0] == "exchange_list") made = exchange_list(lib, frame, report);
     else if (a[0].rfind("scout_", 0) == 0) made = scouting(lib, a[0], frame, report);
-    else if (a[0].rfind("search_", 0) == 0) made = searching(lib, a[0], frame, report);
+    else if (a[0].starts_with("search_") || a[0].starts_with("request_")) made = searching(lib, a[0], frame, report);
     else if (a[0].rfind("money_", 0) == 0) made = money(lib, a[0], frame, report);
     else if (a[0].rfind("training_", 0) == 0 || a[0].rfind("skill_", 0) == 0) made = training(lib, a[0], frame, report);
     else if (a[0] == "staff_report") made = staff_report(lib, frame, report);

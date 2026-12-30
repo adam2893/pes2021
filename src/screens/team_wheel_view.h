@@ -21,6 +21,7 @@ class TeamWheelView {
     std::string name;
     std::optional<int> country;             // its flag at the right
     std::optional<Strength> strength;
+    bool unavailable = false;               // dimmed
   };
   struct Player { int position = 0; std::string name; };   // see position_icon
   static constexpr size_t kPlayers = 32;        // that have a place; the page says how many more there are

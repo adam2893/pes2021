@@ -61,7 +61,7 @@ bool manager_offers_leave_day(World& w, const MlTables& t, uint32_t date, pes::c
 // He asks a club for an offer ("Transfer Request", UserAgent_SetTargetClub 0x140F400C0): the answer comes on the later of today + 10 days and 45 days
 // before the next transfer window. A request to another club drops the earlier one and an offer that came of it. False, and nothing changes, for his
 // own club, for a side that is no club and for the club he has asked already.
-// shortcut: which clubs the menu lists is not read (menu::TeamSelectRequestML); any club of the World is taken. Read it with the screen.
+// The original's page lets him choose among the clubs of the leagues, without his own and those that have made an offer (platform/offers_pages.cpp).
 bool request_club(World& w, uint32_t club);
 
 // One day of the manager's agents, `date`: the answer to his request (0x140FA4820), the end of offers past their day (0x140F40860), then the offers of

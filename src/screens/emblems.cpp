@@ -21,8 +21,8 @@ const char* shade(Ground g) { return g == Ground::light ? "_b" : "_w"; }
 
 std::string team_emblem(ui::Library& lib, uint32_t team, float width, Ground ground) {
   if (!team) return kFolder + "blank/emblem-blankTeam.png";
-  // Seen: 75 pixels and less take the smallest file, 128 and more the next (the captures); the limit between, and the one to the largest, are assumed.
-  const std::string size = width <= 100 ? ".png" : width <= 256.5f ? "_l.png" : "_ll.png";
+  // Seen: 113 pixels and less take the smallest file, 128 and more the next (the captures); the limit between, and the one to the largest, are assumed.
+  const std::string size = width < 128 ? ".png" : width <= 256.5f ? "_l.png" : "_ll.png";
   // shortcut: the original asks the team's record whether its real emblem may be shown; here the real one counts if it is there. Five teams have both.
   for (const char kind : {'r', 'f'}) {
     const std::string name = kFolder + "flag/e_" + number("%06u_", team) + kind;

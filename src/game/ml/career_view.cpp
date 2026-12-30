@@ -291,8 +291,14 @@ std::vector<ScoutView> scouts_view(const World& w) {
   std::vector<ScoutView> out;
   if (w.scout)
     for (const pes::scout::ScoutRecord& r : w.scout->records) {
-      ScoutView v{uint8_t(r.w1c) != 0, (r.flags & 0x300) != 0, r.kind, r.position, r.flags & 0xFF, r.mode, {}};
-      for (const auto& e : r.slots) if (const auto p = player_of(e.ref)) v.found.push_back({*p, day_of(e.date)});
+      ScoutView v{.active = uint8_t(r.w1c) != 0, .keeps_limits = (r.flags & 0x300) != 0, .group = r.kind, .position = r.position, .region = r.flags & 0xFF, .mode = r.mode, .found = {}};
+      v.nobody = r.flags & 0x400;
+      v.news = r.flags & 0x800;
+      for (const auto& e : r.slots)
+        if (const auto p = player_of(e.ref)) {
+          v.found.push_back({*p, day_of(e.date)});
+          v.news = v.news || e.flag == 1;
+        }
       out.push_back(std::move(v));
     }
   return out;

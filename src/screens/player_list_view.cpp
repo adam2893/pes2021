@@ -1,5 +1,6 @@
 #include "screens/player_list_view.h"
 
+#include <algorithm>
 #include <array>
 #include <utility>
 
@@ -34,9 +35,10 @@ PlayerListView::PlayerListView(ui::Library& lib, std::vector<std::string> titles
 
 ui::Box PlayerListView::panel() const { return scene_.boxes(0).at("main/window/xywh_playerListInfo"); }
 
-void PlayerListView::rows(std::vector<Row> rows, uint32_t now) {
+void PlayerListView::rows(std::vector<Row> rows, uint32_t now, size_t focus) {
   rows_ = std::move(rows);
-  at_ = {};
+  at_ = {.focus = rows_.empty() ? 0 : std::min(focus, rows_.size() - 1)};
+  at_.show(page_rows_);
   show(now);
 }
 
@@ -81,6 +83,8 @@ void PlayerListView::show_row(const std::string& part, const Row* row, bool here
 void PlayerListView::show(uint32_t now) {
   if (page_ < titles_.size()) ui::headline(scene_, kLeft + "/headline", titles_[page_], kWidth);
   ui::page_switch(scene_, kLeft + "/headline", kWidth, page_ + 1, titles_.size(), true);
+  if (comparing_)   // the count and the compared player stand below the last row
+    for (const std::string& part : {kLeft, kList}) scene_.part(part).label = "setNumChoicesAuto_" + std::to_string(std::clamp<size_t>(rows_.size(), 1, page_rows_));
   ui::choice_plates(scene_, kList, int(page_rows_), 1, "choice_", at_.first);   // the shade goes with the player, not with the place
   for (size_t i = 0; i < page_rows_; ++i) {
     const std::string c = choice(i);

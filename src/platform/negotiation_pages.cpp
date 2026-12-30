@@ -15,14 +15,16 @@
 #include "player_screens.h"
 #include "screens/competition_pages.h"
 #include "screens/tiles_view.h"
+#include "scouting_pages.h"
 #include "sort_page.h"
+#include "squad_page.h"
 
 namespace pes::platform {
 namespace {
 
 namespace view = ml::view;
 
-constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kSort = 0x280066, kNoPlayers = 13500685, kNoTalks = 17694940, kOk = 0x6C0019;   // texts of the game
+constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kSort = 0x280066, kNoPlayers = 13500685, kNoTalks = 17694940, kNoneListed = 17891513, kOk = 0x6C0019;   // texts of the game
 
 // The program's own table (0x140B6C660), in its order.
 const std::vector<screens::Tile>& ways() {
@@ -122,6 +124,11 @@ class NegotiationsPage : public Page {
     switch (tiles_.focus()) {
       case 0: open_list(NegotiationList::my_team, now); return;
       case 1: open_list(NegotiationList::other_teams, now); return;
+      case 2: open_scouting(pages_, s_, contents_, day_over_, now); return;
+      case 4:
+        if (view::listed_players(s_.career.world).empty()) tell(kNoneListed, now);
+        else open_listed_players(pages_, s_, contents_, day_over_, now);
+        return;
       case 5: open_list(NegotiationList::youth, now); return;
       default: pages_.missing(pages_.text(ways()[tiles_.focus()].title));
     }
@@ -135,9 +142,10 @@ class NegotiationsPage : public Page {
   void again(uint32_t) override { budgets_.emplace(budgets(pages_.lib(), s_, contents_)); }
 
  private:
+  void tell(uint32_t text, uint32_t now) { pages_.ask({"", pages_.text(text), {{pages_.text(kOk)}}}, [](size_t, uint32_t) {}, 0, now); }
   void open_list(NegotiationList list, uint32_t now) {
     auto players = players_of(s_, list);
-    if (players.empty()) { pages_.ask({"", pages_.text(list == NegotiationList::other_teams ? kNoTalks : kNoPlayers), {{pages_.text(kOk)}}}, [](size_t, uint32_t) {}, 0, now); return; }
+    if (players.empty()) { tell(list == NegotiationList::other_teams ? kNoTalks : kNoPlayers, now); return; }
     pages_.open(std::make_shared<NegotiationListPage>(pages_, s_, contents_, list, std::move(players), day_over_, now));
   }
 

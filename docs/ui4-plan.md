@@ -27,9 +27,9 @@ On 30 December the original was walked through in the lab copy, career Anderlech
 | 3 | The player's menu on it (dialog) | **built 30 December**, with the staff's letter after a deal | renew, sign, accept, renegotiate, end, transfer policy | which entry when | listed players (their page: row 8) |
 | 4 | Offer conditions (`negotiationChange`): transfer, loan, renewal, new offer | **built 30 December** (partly: UI-P24; no capture of a loan or of a later round) | every term and its command; questions before it (`user_precheck`) | **steps and ends of the bars** (UI-T1), comment, "players available to negotiate" | |
 | 5 | Choice of an exchange player (`playerListBase`) | **built 30 December** | players | who is offered | |
-| 6 | Scouting instructions (`scoutSettingList`) | new | orders and players found | | marks of something new |
-| 7 | A scout's order with the map (`scoutSetting`) | new | all six settings | which positions and areas | |
-| 8 | Players to Watch, Listed Players, search results | player list | players, menu of offers | | listed players |
+| 6 | Scouting instructions (`scoutSettingList`) | **built 30 December** | orders and players found | | marks of something new |
+| 7 | A scout's order with the map (`scoutSetting`) | **built 30 December** | all six settings | which positions and areas | |
+| 8 | Players to Watch, Listed Players, search results | **the first two built 30 December** | players, menu of offers | | listed players |
 | 9 | Advanced Search: 16 conditions, ten pages of choice | new | players and their values, the scouts' search | the 16 conditions, "Special Search", presets | |
 | 10 | Report of the hours of the deadline day (`staffReport`) | layout known (the staff's letter uses it) | hours (PH-8) | its texts | |
 | 11 | Training, Youth Team Training | player list | style of each player | | |

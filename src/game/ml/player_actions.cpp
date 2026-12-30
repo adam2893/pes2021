@@ -120,6 +120,39 @@ std::optional<PlayerActions> player_actions(const World& w, const MlTables& t, N
   return out;
 }
 
+std::vector<uint32_t> listed_players(const World& w) {
+  std::vector<uint32_t> out;
+  for (uint32_t p = 0; p < w.players.size(); ++p) if (w.players[p].id30 && watched(w.players[p])) out.push_back(p);
+  return out;
+}
+
+std::vector<A> list_actions(const World& w, PlayerListKind kind, uint32_t player) {
+  const Player& p = w.players.at(player);
+  const bool role = w.dev.at(player).phase != 0;
+  std::vector<A> out;
+  const A mark = watched(p) ? A::unlist : A::list;
+  if (kind == PlayerListKind::squad) {
+    out = {mark, A::nickname};
+  } else {
+    // The original reads his state and bits 4 and 5 (he has just moved or is about to); a borrowed player has no entry about talks. State 6 has entries of its
+    // own that we have not read, and no player of a career had it: none here.
+    const uint32_t state = state_of(p);
+    const bool moving = moves_now(p);
+    if (!on_loan(p) && state != 4 && state != 6) {
+      const bool ours = p.team0 == w.manager_club && p.team0 != kNoTeam, youth = in_youth_pool(p);
+      if (youth && kind == PlayerListKind::scouted && !moving) out = {A::sign_youth};
+      else if ((state == 1 || state == 2) && !moving) out = {A::start_talks};
+      else if (!ours && !youth && !moving) out = {A::start_talks, A::borrow_year, A::borrow_half};
+      if (not_offered(w, kCmdOfferTransfer, player, {})) out.clear();
+    }
+    if (state != 4 && state != 6) out.push_back(mark);
+  }
+  if (role) out.push_back(A::team_role);
+  out.push_back(A::compare);
+  out.push_back(A::end_comparison);
+  return out;
+}
+
 std::optional<UserCommand> action_command(const World& w, PlayerAction action, NegotiationList list, uint32_t player) {
   UserCommand c;
   if (action == A::exercise_option) {
@@ -134,9 +167,9 @@ std::optional<UserCommand> action_command(const World& w, PlayerAction action, N
     c.player = player;
     return c;
   }
-  if (action == A::renew || action == A::start_talks) {   // 0x140CC45D0: a borrowed player is bought from the club that lent him
+  if (action == A::renew || action == A::start_talks || action == A::borrow_year || action == A::borrow_half) {   // 0x140CC45D0: a borrowed player is bought from the club that lent him
     const Player& p = w.players.at(player);
-    c.id = action == A::renew ? kCmdRenewalOffer : kCmdOfferTransfer;
+    c.id = action == A::renew ? kCmdRenewalOffer : action == A::borrow_year ? kCmdOfferLoan : action == A::borrow_half ? kCmdOfferShortLoan : kCmdOfferTransfer;
     c.player = player;
     c.player_id = p.id30;
     c.buyer = w.manager_club;

@@ -214,6 +214,7 @@ std::vector<ObjectiveView> objectives_view(const World& w);
 // The three scouts; empty when the career has none. The numbers of a scout's order are those of its command.
 struct ScoutView {
   bool active = false, keeps_limits = false;
+  bool nobody = false, news = false;      // he finds nobody for this order; something the manager has not seen
   uint32_t group = 0, position = 0, region = 0, mode = 0;
   struct Found { uint32_t player = 0; Day day; };
   std::vector<Found> found;

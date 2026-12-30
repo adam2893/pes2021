@@ -92,14 +92,14 @@ CompetitionListView::CompetitionListView(ui::Library& lib, std::vector<Competiti
   scene_.part(kLeft + "/plate").label = "numChoices_" + std::to_string(std::clamp<size_t>(rows_.size(), 1, kCompetitionPlaces));
   ui::choice_plates(scene_, kLeft + "/p_listEmblem", int(kCompetitionPlaces), 1, "emblemList_");
   // The box (1142 x 225, its text 1070 wide) as large as its place in the layout, 1134 x 766. Its own script sets the text's place, which we do not read: the
-  // margins are those of the other help box on this page (36 and 24; not compared, UI-P15).
+  // margins are those of the same box on the page of a scout's order (36 and 22; not compared here, UI-P15).
   const std::string box = kRight + "/helpBox/helpBox/main";
   scene_.part(box + "/plate").widen = 1134.0f / 1142;
   scene_.part(box + "/plate").stretch = 765.5f / 225;
   ui::Part& help = scene_.part(box + "/text");
   help.text = text(lib, kTeamsUnknown);
   help.widen = (1134.0f - 72) / 1070;
-  help.move.second = 24;
+  help.move.second = 22;
   teams({});
   show(now);
 }

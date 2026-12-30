@@ -14,8 +14,8 @@
 namespace pes::platform {
 
 // `changed` is called once something has been done and what did it is closed; `day_over` when that took the last hour of the transfer deadline day: the
-// career goes on to the next day then.
-struct ActionCalls { std::function<void(uint32_t now)> changed, day_over; };
+// career goes on to the next day then. `compare`: the list that has the menu compares the others with this player, or with nobody any more.
+struct ActionCalls { std::function<void(uint32_t now)> changed, day_over; std::function<void(bool on)> compare = {}; };
 
 // `offer`: a transfer, a loan or a renewal, without its terms. The menus have asked check_command before.
 void open_offer(Pages& pages, CareerSession& session, const CareerScreens& contents, const ml::UserCommand& offer, ActionCalls calls, uint32_t now);

@@ -47,6 +47,9 @@ for screen, capture, frame, quads, dyed, other in (
         ('negotiation_policy', club / 'c1273292', 29, 1076, [], []), ('negotiation_refused', club / 'c1277119', 41, 1074, [], []),
         ('negotiation_role', club / 'c1291731', 30, 859, [], []),
         ('staff_report', club / 'c1386320', 60, 194, [], []), ('exchange_list', club / 'c1423330', 30, 364, [], []),
+        ('scout_orders', club / 'c1549510', 19, 350, [], []), ('scout_second', club / 'c1521189', 38, 346, [], []),
+        ('scout_menu', club / 'c1549945', 22, 387, [], []),
+        ('scout_order', club / 'c1515002', 1, 439, [], []), ('scout_order_france', club / 'c1520587', 38, 433, [], []),
         ('offer_transfer', club / 'c370206', 25, 870, [], []), ('offer_renewal', club / 'c352959', 35, 551, [], logo)):
     with tempfile.TemporaryDirectory() as tmp:
         ours = os.path.join(tmp, 'ours.jsonl')

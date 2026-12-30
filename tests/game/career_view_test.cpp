@@ -304,6 +304,20 @@ int main() {
     check("nobody talks", L::my_team, {}, {A::renew}, {}, all);
     check("the last season of a listed player", L::my_team, {.w13c = 1u << 26 | 1u << 25}, {A::renew}, {}, {A::unlist, A::release});
     expect(!view::player_actions(career({.window = false}), t, L::my_team, 0), "without a calendar the menu is not known");
+
+    // The lists that only show players: one menu without groups.
+    using K = view::PlayerListKind;
+    const auto listed = [&](const std::string& what, K kind, World x, const List& entries) { expect(view::list_actions(x, kind, 0) == entries, "menu of a list: " + what); };
+    const auto elsewhere = [&](uint32_t team) { World x = career({}); x.players[0].team0 = team; x.teams[0].roster.clear(); return x; };
+    World own = career({}); own.players[0].team0 = own.manager_club;
+    const World other = elsewhere(300u << 14);
+    listed("the squad", K::squad, own, {A::list, A::nickname, A::compare, A::end_comparison});
+    listed("another club's player", K::scouted, other, {A::start_talks, A::borrow_year, A::borrow_half, A::list, A::compare, A::end_comparison});
+    listed("the club's own player", K::listed, own, {A::list, A::compare, A::end_comparison});
+    World marked = other; marked.players[0].id30 = 1; set_watched(marked.players[0], true);
+    listed("a marked player with a role", K::listed, [&] { World x = marked; x.dev[0].phase = 2; return x; }(),
+           {A::start_talks, A::borrow_year, A::borrow_half, A::unlist, A::team_role, A::compare, A::end_comparison});
+    expect(view::listed_players(marked) == std::vector<uint32_t>{0} && view::listed_players(other).empty(), "Listed Players are the marked ones");
     check("a player with a role", L::my_team, {.phase = 3}, {A::renew}, {}, {A::list, A::team_role, A::transfer_policy, A::release});
     check("a renewal on hold", L::my_team, {.entry = 2}, {A::refuse_renewal, A::renew}, {}, all);
     check("no renewal", L::my_team, {.entry = 3}, {}, {}, all);

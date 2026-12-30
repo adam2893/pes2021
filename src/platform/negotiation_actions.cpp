@@ -28,7 +28,7 @@ constexpr uint32_t kNo = 0x6C0007, kYes = 0x6C0006, kOk = 0x6C0019;
 constexpr uint32_t kRenewal = 1900723, kTransfer = 1638655, kManagement = 1901251, kConfirmed = 18154059;
 constexpr uint32_t kEndTalks = 17957599, kLeaves = 18219627, kTalksOver = 17957860, kNewTerms = 17891505;
 constexpr uint32_t kKeepOffer = 17891702, kOfferKept = 17891703, kBasicEffect = 1835229, kSpecialEffect = 1835230;
-constexpr uint32_t kWatched = 36044842, kNotWatched = 36044852, kOnLoanList = 17957594, kOffLoanList = 17957595;
+constexpr uint32_t kWatched = 36044842, kNotWatched = 36044852, kOnLoanList = 17957594, kOffLoanList = 17957595, kNoNickname = 17694881;
 
 uint32_t name_of(A a) {
   switch (a) {
@@ -48,6 +48,11 @@ uint32_t name_of(A a) {
     case A::transfer_policy: return 1901252;
     case A::release: return 1900600;
     case A::team_role: return 1704550;
+    case A::borrow_year: return 1901258;
+    case A::borrow_half: return 1901259;
+    case A::nickname: return 1901062;
+    case A::compare: return 1900699;
+    case A::end_comparison: return 1900771;
   }
   return 0;
 }
@@ -112,7 +117,7 @@ class PolicyPage : public Page {
   std::function<void(const Content&, uint32_t)> closed_;
 };
 
-// One player's menu. It stays open below its questions, refusals and windows, and closes when something has been done or a page opens.
+// One player's menu. With groups it stays open below its questions, refusals and windows, and closes when something has been done or a page opens.
 class PlayerMenu : public std::enable_shared_from_this<PlayerMenu> {
  public:
   PlayerMenu(Pages& pages, CareerSession& session, const CareerScreens& contents, NegotiationList list, uint32_t player, ActionCalls calls)
@@ -130,13 +135,20 @@ class PlayerMenu : public std::enable_shared_from_this<PlayerMenu> {
       rows.push_back(A{});   // a heading is never chosen
       for (const A a : *group) d.rows.push_back({pages_.text(name_of(a))}), rows.push_back(a);
     }
+    stays_ = true;
     pages_.choose(std::move(d), [self = shared_from_this(), rows = std::move(rows)](size_t row, uint32_t then) { self->take(rows[row], then); }, now);
+  }
+  void open(std::vector<A> entries, uint32_t now) {   // without groups: the window of a question, which a choice closes
+    screens::Question q{name(), "", {}};
+    for (const A a : entries) q.answers.push_back({pages_.text(name_of(a))});
+    const size_t nothing = entries.size();
+    pages_.ask(std::move(q), [self = shared_from_this(), entries = std::move(entries)](size_t row, uint32_t then) { if (row < entries.size()) self->take(entries[row], then); }, nothing, now);
   }
 
  private:
   ml::World& world() { return s_.career.world; }
   std::string name() { return s_.names.listed_player(world(), player_); }
-  void leave(uint32_t now) { pages_.close_to(below_, now); }
+  void leave(uint32_t now) { if (stays_) pages_.close_to(below_, now); }   // else its window has closed, and what lies above belongs to the page below
   void tell(std::string text, uint32_t now) {   // after something has been done
     pages_.ask({"", std::move(text), {{pages_.text(kOk)}}}, [self = shared_from_this()](size_t, uint32_t then) { self->leave(then); }, 0, now);
   }
@@ -160,7 +172,9 @@ class PlayerMenu : public std::enable_shared_from_this<PlayerMenu> {
       case A::list: case A::unlist: ml::set_watched(p, a == A::list); changed(now); tell(pages_.text(a == A::list ? kWatched : kNotWatched), now); return;
       case A::loan_list: case A::unloan_list: ml::set_loan_listed(p, a == A::loan_list); changed(now); tell(pages_.text(a == A::loan_list ? kOnLoanList : kOffLoanList), now); return;
       case A::renew: renew(now); return;
-      case A::start_talks: start(now); return;
+      case A::start_talks: case A::borrow_year: case A::borrow_half: start(a, now); return;
+      case A::nickname: tell(pages_.text(kNoNickname), now); return;   // the career gives no nicknames yet
+      case A::compare: case A::end_comparison: leave(now); calls_.compare(a == A::compare); return;
       case A::renegotiate: renegotiate(list_ == NegotiationList::other_teams ? 0 : 1, now); return;
       case A::renegotiate_renewal: renegotiate(2, now); return;
       case A::keep_renewal_offer: keep(2, now); return;
@@ -239,9 +253,10 @@ class PlayerMenu : public std::enable_shared_from_this<PlayerMenu> {
     leave(now);
     open_offer(pages_, s_, contents_, c, calls_, now);
   }
-  void start(uint32_t now) {   // 0x140CC7BF0
-    const ml::UserCommand c = *view::action_command(world(), A::start_talks, list_, player_);
+  void start(A a, uint32_t now) {   // 0x140CC7BF0; from a list of players 0x140C77C70, which asks nothing
+    const ml::UserCommand c = *view::action_command(world(), a, list_, player_);
     if (refused(ml::check_command(world(), s_.tables, c), c, now)) return;
+    if (calls_.compare) { leave(now); open_offer(pages_, s_, contents_, c, calls_, now); return; }
     const bool dear = world().finance.transfer < ml::record_value(world(), s_.tables.development.rating, player_);
     ask(with_proceed(s_, start_question(s_, dear), c.id), [c](PlayerMenu& m, uint32_t then) { m.leave(then); open_offer(m.pages_, m.s_, m.contents_, c, m.calls_, then); }, now);
   }
@@ -267,12 +282,18 @@ class PlayerMenu : public std::enable_shared_from_this<PlayerMenu> {
   uint32_t player_;
   ActionCalls calls_;
   size_t below_;   // how many pages lie below the menu
+  bool stays_ = false;   // the menu stays open below its questions
 };
 
 }  // namespace
 
 void open_player_menu(Pages& pages, CareerSession& session, const CareerScreens& contents, NegotiationList list, uint32_t player, ActionCalls calls, uint32_t now) {
   std::make_shared<PlayerMenu>(pages, session, contents, list, player, std::move(calls))->open(now);
+}
+
+void open_list_menu(Pages& pages, CareerSession& session, const CareerScreens& contents, view::PlayerListKind kind, uint32_t player, ActionCalls calls, uint32_t now) {
+  // The list only matters to "Sign", which there is for players of the youth team alone.
+  std::make_shared<PlayerMenu>(pages, session, contents, NegotiationList::youth, player, std::move(calls))->open(view::list_actions(session.career.world, kind, player), now);
 }
 
 }  // namespace pes::platform

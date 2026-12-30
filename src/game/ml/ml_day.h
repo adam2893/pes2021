@@ -190,7 +190,9 @@ inline bool watched(const Player& p) { return (p.w13c >> 25 & 1) != 0; }   // on
 inline void set_watched(Player& p, bool on) { p.w13c = on ? p.w13c | 1u << 25 : p.w13c & ~(1u << 25); }
 inline bool ends_career(const Player& p) { return (p.w13c >> 26 & 1) != 0; }  // set for the season after which he retires
 inline uint32_t popularity(const Player& p) { return p.f13c; }
-inline bool in_youth_pool(const Player& p) { return (p.w13c & 0xF) == 3; }
+inline uint32_t state_of(const Player& p) { return p.w13c & 0xF; }                 // 3: in the youth team
+inline bool in_youth_pool(const Player& p) { return state_of(p) == 3; }
+inline bool moves_now(const Player& p) { return (p.w13c & 0x30) != 0; }            // he has just moved, or a move of his is agreed
 // Record +0x144 bit 30 (Player::f147 bit 6), session 108 (scan private-reference/t7/a7/scan_bit30.py, asm). Writers: MLSetup_FlagPlayer at
 // creation (sets it); TransferManager_ExecuteDeal, MLTransfer_Player_AddToTeam and TransferManager_ExecuteDeal_B, each = (the move's
 // PlayerContract offer value, payload +0x10, > 0). Readers: Finance_Player_OfferValue's gate in the fee cap, the offer draft, the user

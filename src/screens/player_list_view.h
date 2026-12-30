@@ -31,7 +31,7 @@ class PlayerListView {
   // Times are pictures at 60 a second. Opens the page's package; the shared ones (cmn...) must be open.
   PlayerListView(ui::Library& lib, std::vector<std::string> titles, bool comparing, uint32_t now);
 
-  void rows(std::vector<Row> rows, uint32_t now);        // the focus goes to the first
+  void rows(std::vector<Row> rows, uint32_t now, size_t focus = 0);
   void compare(std::optional<Row> row);
   bool move(ui::Step step, uint32_t now);                // whether another row has the focus
   void turn(int by);                                     // to another list; from the last to the first

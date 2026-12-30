@@ -1,14 +1,15 @@
 #include "squad_page.h"
 
 #include <algorithm>
-#include <array>
 #include <functional>
 #include <iterator>
 #include <utility>
 
 #include "ml/career_view.h"
+#include "ml/player_actions.h"
 #include "ml/player_card.h"
 #include "ml/user_offer.h"
+#include "negotiation_actions.h"
 #include "negotiation_screens.h"
 #include "player_screens.h"
 #include "screens/competition_pages.h"
@@ -20,18 +21,25 @@ namespace {
 namespace view = ml::view;
 
 // Texts of the game.
-constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kSort = 0x280066;
-constexpr uint32_t kListed = 0x226000F, kNickname = 0x1D0206, kRoleEffect = 0x1A0266, kCompare = 0x1D009A, kClear = 0x1D00E3, kNoNickname = 0x10E00A1, kOk = 0x6C0019;
-using Taken = std::function<void(uint32_t player, uint32_t now)>;
+constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kSort = 0x280066, kRoleEffect = 0x1A0266, kOk = 0x6C0019, kNobodyLeft = 34537615;
+using view::PlayerListKind;
 
-class SquadPage : public Page {
+// What a list of players is there for. `players` makes it again after something has been done about one of them.
+struct Use {
+  std::function<std::vector<view::PlayerCard>()> players;
+  PlayerListKind kind = PlayerListKind::squad;
+  std::function<void(uint32_t player, uint32_t now)> taken;   // the choice of a player for an offer (kNoExchange: nobody, the first row) in place of the menu
+  std::function<void(uint32_t now)> day_over;                 // see ActionCalls
+};
+
+class PlayersPage : public Page {
  public:
-  // `taken`: the list is the choice of a player for an offer (kNoExchange: nobody, the first row); else the club's squad list.
-  SquadPage(Pages& pages, const CareerSession& session, const CareerScreens& contents, uint32_t team, std::vector<view::PlayerCard> squad, Taken taken, uint32_t now)
-      : pages_(pages), s_(session), contents_(contents), taken_(std::move(taken)), squad_(std::move(squad)), players_(squad_),
-        head_(screens::team_header(pages.lib(), view::team_id(team), contents.club(team))), list_(pages.lib(), squad_list_titles(session), !taken_, now) {
-    if (taken_) budgets_.emplace(budgets(pages.lib(), session, contents));
-    rows(now);
+  PlayersPage(Pages& pages, CareerSession& session, const CareerScreens& contents, Use use, uint32_t now)
+      : pages_(pages), s_(session), contents_(contents), use_(std::move(use)), listed_(use_.players()), players_(listed_), list_(pages.lib(), squad_list_titles(session), !use_.taken, now) {
+    const uint32_t team = view::manager_view(session.career.world).club;
+    if (use_.kind == PlayerListKind::squad) head_.emplace(screens::team_header(pages.lib(), view::team_id(team), contents.club(team)));
+    if (use_.taken || !head_) budgets_.emplace(budgets(pages.lib(), session, contents));
+    rows(0, now);
   }
 
   void act(const MenuInput& in, uint32_t now) override {
@@ -40,15 +48,19 @@ class SquadPage : public Page {
     if (in.turn) { page_ = (page_ + (in.turn > 0 ? 1 : kPlayerPages - 1)) % kPlayerPages; panel(); return; }
     if (in.back) { pages_.close(now); return; }
     if (in.x) { sort(now); return; }
-    if (taken_ && in.confirm) { take(now); return; }
+    if (use_.taken && in.confirm) { take(now); return; }
     if (!here()) return;
     if (in.y && page_ == kRolePage) pages_.missing(pages_.text(kRoleEffect));
-    if (in.confirm) menu(now);
+    if (in.confirm)
+      open_list_menu(pages_, s_, contents_, use_.kind, here()->player.player,
+                     {[this](uint32_t then) { fresh(then); }, use_.day_over, [this](bool on) { compare(on ? std::optional(*here()) : std::nullopt); }}, now);
   }
   ui::DrawList draw(uint32_t now, bool covered) const override {
-    ui::DrawList out = head_.draw(now);
+    ui::DrawList out;
     const auto add = [&](ui::DrawList d) { out.insert(out.end(), std::make_move_iterator(d.begin()), std::make_move_iterator(d.end())); };
+    if (head_) add(head_->draw(now));
     if (budgets_) add(budgets_->draw(now));
+    if (left_ == Left::told) return out;
     add(list_.draw(now, nullptr, covered));
     if (panel_) add(panel_->draw(now));
     return out;
@@ -58,12 +70,17 @@ class SquadPage : public Page {
     if (here() && page_ == kRolePage) out.push_back({ui::kYButton, pages_.text(kRoleEffect)});
     return out;
   }
-  Behind behind() const override { return Behind::moving; }
+  void again(uint32_t now) override {   // the last player has gone from the list: it says so and closes
+    if (left_ != Left::none) return;
+    left_ = Left::told;
+    pages_.ask({"", pages_.text(kNobodyLeft), {{pages_.text(kOk)}}}, [this](size_t, uint32_t then) { pages_.close(then); }, 0, now);
+  }
+  Behind behind() const override { return head_ ? Behind::moving : Behind::named; }
 
  private:
   // The player with the focus; null on the row for nobody.
   const view::PlayerCard* here() const {
-    const size_t row = list_.focus(), nobody = taken_ ? 1 : 0;
+    const size_t row = list_.focus(), nobody = use_.taken ? 1 : 0;
     return row < nobody || row - nobody >= players_.size() ? nullptr : &players_[row - nobody];
   }
   void take(uint32_t now) {   // 0x140C7AFD0, kind 11
@@ -76,16 +93,28 @@ class SquadPage : public Page {
         else pages_.ask({"", std::move(text), {{pages_.text(kOk)}}}, [](size_t, uint32_t) {}, 0, now);
         return;
       }
-    const Taken taken = std::move(taken_);   // the page is gone after the next line
+    const auto taken = std::move(use_.taken);   // the page is gone after the next line
     pages_.close(now);
     taken(player, now);
   }
 
-  void rows(uint32_t now) {
+  // Something was done about the focused player: the focus stays on him or, if he has left the list, on the one in his place.
+  void fresh(uint32_t now) {
+    const uint32_t player = here()->player.player;
+    const size_t place = list_.focus();
+    if (budgets_) budgets_.emplace(budgets(pages_.lib(), s_, contents_));
+    std::vector<view::PlayerCard> list = use_.players();
+    if (list.empty()) { left_ = Left::none; return; }
+    players_ = listed_ = std::move(list);
+    if (sorted_) sort_players(s_, players_, sorting_);
+    const auto at = std::find_if(players_.begin(), players_.end(), [&](const view::PlayerCard& p) { return p.player.player == player; });
+    rows(at != players_.end() ? size_t(at - players_.begin()) : place, now);
+  }
+  void rows(size_t focus, uint32_t now) {
     std::vector<screens::PlayerListView::Row> rows;
-    if (taken_) rows.emplace_back().nobody = true;
+    if (use_.taken) rows.emplace_back().nobody = true;
     for (const auto& p : players_) rows.push_back(squad_row(s_, contents_, p));
-    list_.rows(std::move(rows), now);
+    list_.rows(std::move(rows), now, focus);
     panel();
   }
   void panel() {
@@ -99,26 +128,11 @@ class SquadPage : public Page {
   void sort(uint32_t now) {
     open_sorting(pages_, sorting_, [this](Sorting chosen, uint32_t then) {
       sorting_ = chosen;
-      players_ = squad_;
+      sorted_ = true;
+      players_ = listed_;
       sort_players(s_, players_, chosen);
-      rows(then);
+      rows(0, then);
     }, now);
-  }
-
-  void menu(uint32_t now) {
-    static constexpr std::array<uint32_t, 5> kEntries{kListed, kNickname, kRoleEffect, kCompare, kClear};
-    screens::Question q;
-    q.title = s_.names.listed_player(s_.career.world, here()->player.player);
-    for (const uint32_t e : kEntries) q.answers.push_back({pages_.text(e)});
-    pages_.ask(std::move(q), [this](size_t answer, uint32_t then) {
-      if (answer >= kEntries.size()) return;
-      switch (kEntries[answer]) {
-        case kNickname: pages_.ask({"", pages_.text(kNoNickname), {{pages_.text(kOk)}}}, [](size_t, uint32_t) {}, 0, then); return;   // the career gives no nicknames yet
-        case kCompare: compare(*here()); return;
-        case kClear: compare({}); return;
-        default: pages_.missing(pages_.text(kEntries[answer])); return;
-      }
-    }, kEntries.size(), now);
   }
   void compare(std::optional<view::PlayerCard> with) {
     other_ = std::move(with);
@@ -127,32 +141,58 @@ class SquadPage : public Page {
   }
 
   Pages& pages_;
-  const CareerSession& s_;
+  CareerSession& s_;
   const CareerScreens& contents_;
-  Taken taken_;
-  std::vector<view::PlayerCard> squad_, players_;   // in the club's own order, and as it is sorted
+  Use use_;
+  std::vector<view::PlayerCard> listed_, players_;  // in the list's own order, and as it is sorted
   std::optional<view::PlayerCard> other_;           // the one the others are compared with
   Sorting sorting_;
+  bool sorted_ = false;
+  enum class Left : uint8_t { some, none, told } left_ = Left::some;
   size_t page_ = 0;                                 // of the panel
-  ui::Scene head_;
-  std::optional<ui::Scene> budgets_;                // beside the choice for an offer
+  std::optional<ui::Scene> head_, budgets_;         // the club's over its own players, the budgets where somebody can be signed
   screens::PlayerListView list_;
   std::optional<ui::Scene> panel_;
 };
 
-}  // namespace
-
-void open_squad_list(Pages& pages, const CareerSession& session, const CareerScreens& contents, uint32_t now) {
-  const uint32_t club = view::manager_view(session.career.world).club;
-  if (club != view::kNoTeam) pages.open(std::make_shared<SquadPage>(pages, session, contents, club, view::squad_cards(session.career.world, session.tables, club), nullptr, now));
+std::vector<view::PlayerCard> cards_of(const CareerSession& s, const std::vector<uint32_t>& players) {
+  std::vector<view::PlayerCard> out;
+  for (const uint32_t p : players) out.push_back(view::player_card(s.career.world, s.tables, p));
+  return out;
 }
 
-void open_exchange_list(Pages& pages, const CareerSession& session, const CareerScreens& contents, Taken taken, uint32_t now) {
+}  // namespace
+
+void open_squad_list(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now) {
   const uint32_t club = view::manager_view(session.career.world).club;
   if (club == view::kNoTeam) return;
-  std::vector<view::PlayerCard> own = view::squad_cards(session.career.world, session.tables, club);
-  std::erase_if(own, [&](const view::PlayerCard& p) { return ml::on_loan(session.career.world.players[p.player.player]); });   // 0x141520CB0, kind 11
-  pages.open(std::make_shared<SquadPage>(pages, session, contents, club, std::move(own), std::move(taken), now));
+  pages.open(std::make_shared<PlayersPage>(pages, session, contents, Use{.players = [&session, club] { return view::squad_cards(session.career.world, session.tables, club); }}, now));
+}
+
+void open_exchange_list(Pages& pages, CareerSession& session, const CareerScreens& contents, std::function<void(uint32_t, uint32_t)> taken, uint32_t now) {
+  const uint32_t club = view::manager_view(session.career.world).club;
+  if (club == view::kNoTeam) return;
+  const auto own = [&session, club] {
+    std::vector<view::PlayerCard> all = view::squad_cards(session.career.world, session.tables, club);
+    std::erase_if(all, [&](const view::PlayerCard& p) { return ml::on_loan(session.career.world.players[p.player.player]); });   // 0x141520CB0, kind 11
+    return all;
+  };
+  pages.open(std::make_shared<PlayersPage>(pages, session, contents, Use{.players = own, .taken = std::move(taken)}, now));
+}
+
+void open_scouted_players(Pages& pages, CareerSession& session, const CareerScreens& contents, size_t scout, std::function<void(uint32_t)> day_over, uint32_t now) {
+  const auto found = [&session, scout] {
+    std::vector<uint32_t> players;
+    const view::ScoutView order = view::scouts_view(session.career.world).at(scout);
+    for (const auto& f : order.found) players.push_back(f.player);
+    return cards_of(session, players);
+  };
+  pages.open(std::make_shared<PlayersPage>(pages, session, contents, Use{.players = found, .kind = PlayerListKind::scouted, .day_over = std::move(day_over)}, now));
+}
+
+void open_listed_players(Pages& pages, CareerSession& session, const CareerScreens& contents, std::function<void(uint32_t)> day_over, uint32_t now) {
+  const auto listed = [&session] { return cards_of(session, view::listed_players(session.career.world)); };
+  pages.open(std::make_shared<PlayersPage>(pages, session, contents, Use{.players = listed, .kind = PlayerListKind::listed, .day_over = std::move(day_over)}, now));
 }
 
 }  // namespace pes::platform

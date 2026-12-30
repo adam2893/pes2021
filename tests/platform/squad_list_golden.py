@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The squad list and the player's pages, and the pages of "My Team" under "Negotiations", reached by the buttons in a new career, against 21 captures of the
-original (29 and 30 December 2026).
+"""The squad list and the player's pages, the pages of "My Team" under "Negotiations", and a scout's order given there, reached by the buttons in a new career, against
+23 captures of the original (29 and 30 December 2026).
 
 usage: squad_list_golden.py <pes_host> <ui_screen> <empty working folder>; needs PES_DATA and PES_PRIVATE, skipped (77) without them.
 Every visible quadrilateral of the capture has one of ours within 0.1 pixel, with the same texture rectangle and colour, but for:
@@ -11,9 +11,10 @@ Every visible quadrilateral of the capture has one of ours within 0.1 pixel, wit
   - the 3D player at the right (one to three pictures), and the pages "Offensive Tactic", "Defensive Tactic" and
     "Development Sheet", which are placeholders here: only their frame, title and page number are compared;
   - later: the negotiations were captured six weeks into another career: the date, a bid for the player, two of his abilities, his release fee (drawn at
-    random when a career begins); and the original's button "Help", which moves the others along.
-Then one choice in a player's menu is carried through to the career.
+    random when a career begins), the budgets; and the original's button "Help", which moves the others along.
+Then three players become "Listed Players" and leave that list again, a player a scout has found is asked for on loan, and one choice in a player's menu is carried through to the career.
 """
+import json
 import os
 import pathlib
 import re
@@ -46,7 +47,10 @@ steps = [   # keys, name, capture, quadrilaterals paired, and in the capture
 talks = [   # the last player of the squad; as above
     ('down,right,take,down,down,take,take,right,take,down,take,take,up,turn', 'talks_contract', 350283, 720, 731), ('turn', 'talks_info', 350642, 762, 777),
     ('turn', 'talks_abilities', 351003, 910, 921), ('turn', 'talks_skills', 351358, 657, 668), ('turn', 'talks_role', 351707, 573, 713)]
-for walked in (steps, talks):
+scouting = [   # the second scout gets the captured order
+    ('down,right,take,down,down,take,take,right,take,down,take,down,take,down,take,right,down,right,right,down,right,down,right,right,down,right,down,right', 'scout_order', 1520587, 432, 433),
+    ('back', 'scout_orders', 1521189, 345, 346)]
+for walked in (steps, talks, scouting):
     walk = ','.join(f'{keys},={work / name}' for keys, name, *_ in walked)
     subprocess.run([screen, 'walk', str(work / 'saves'), walk, '--frame', '1000'], check=True, timeout=300)
 
@@ -54,10 +58,10 @@ glow = re.compile(r'cursor_slice_|/state/arrow$|/conceptPlate_add_|/plateAlpha$'
 rolled = re.compile(r'/valueAbilityExp$|/choice_(0|11)/parts_valueRight/|/choice_11/parts_value/')
 blank = re.compile(r'footer/button_3/text$')
 graph = re.compile(r'/loaderSwf_graph/main/pentagon_0')
-later = re.compile(r'groupSideChange/d_date/date$|footer/button_\d/|/d_ability_(2|12)/ability_number/|/currentCancellationMoney_value$|/pentagon_0/(circle|line)_')
+later = re.compile(r'groupSideChange/d_date/date$|footer/button_\d/|/d_ability_(2|12)/ability_number/|/currentCancellationMoney_value$|/pentagon_0/(circle|line)_|/mc_itemValue/value$')
 failed = 0
-for _, name, capture, paired, quads in steps + talks:
-    of_talks = name.startswith('talks')
+for _, name, capture, paired, quads in steps + talks + scouting:
+    of_talks = name.startswith(('talks', 'scout'))
     lines = subprocess.run([sys.executable, '-I', str(root / 'src/tools/ui_compare.py'), str(work / name), str((private / 'ui4/cap' if of_talks else captures) / f'c{capture}.jsonl'), '--all', '--limit', '0.1'],
                            capture_output=True, text=True).stdout.splitlines()
     wrong = []
@@ -73,6 +77,22 @@ for _, name, capture, paired, quads in steps + talks:
     print(f'{name}: {"ok" if ok else "FAILED"} {lines[-1] if lines else "nothing compared"}')
     for line in wrong[:10]: print('  ', line)
 
+# The plates of the players' list: as many as the captured one has for three players. Taking the last one away leads back to "Negotiations".
+def plates(path):
+    out = set()
+    for line in open(path):
+        v = json.loads(line)['v']
+        x, y = [p[0] for p in v], [p[1] for p in v]
+        if v and round(min(x)) == 105 and round(max(x)) == 771: out.add((round(min(y)), round(max(y))))
+    return out
+
+start = 'down,right,take,down,down,take,take,'
+listed = start + 'right,right,take,down,take' + 3 * ',take,take,take,down' + f',back,back,left,take,down,take,down,down,take,={work / "listed"}' + 9 * ',take' + f',={work / "nobody"},take,={work / "gone"}'
+subprocess.run([screen, 'walk', str(work / 'saves'), listed, '--frame', '1000'], check=True, timeout=300, stdout=subprocess.DEVNULL)
+ok = plates(work / 'listed') == plates(private / 'ui4/cap/c1550461.jsonl') and 'pageGroup' in (work / 'nobody').read_text() and 'page/choice_5' in (work / 'gone').read_text()
+failed += not ok
+print(f'Listed Players: {"ok" if ok else "FAILED"}')
+
 # A choice of a youth player's menu reaches the career: he is signed there, the staff's letter is read, the career is kept in slot 2, and he comes the day after.
 youth = 'down,right,take,down,down,take,take,right,take,down,take,down,down,right,take,take,take,right,take,take,back,back,back,right,right,right,right,take,take,down,take'
 subprocess.run([screen, 'walk', str(work / 'saves'), youth, '--frame', '1000'], check=True, timeout=300, stdout=subprocess.DEVNULL)
@@ -82,5 +102,16 @@ said = subprocess.run([host, '--data', os.environ['PES_DATA'], '--career', '--sa
 signed = 'HANNAWALD' not in said.split('> go')[0] and 'HANNAWALD' in said.split('> status')[-1]
 failed += not signed
 print(f'youth player signed in the menu: {"ok" if signed else "FAILED"}')
+# In the middle of August the first scout has found somebody: the choices of his menu, and the offer of a loan for a year opens.
+(work / 'august.txt').write_text('load 1\n' + 'go 2020-08-16\nanswer 1\n' * 2 + 'go 2020-08-16\nsave 2\nquit\n')
+subprocess.run([host, '--data', os.environ['PES_DATA'], '--career', '--saves', str(work / 'saves'), '--script', str(work / 'august.txt')],
+               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, timeout=300)
+found = f'down,right,take,down,down,take,down,take,right,take,down,take,down,take,take,take,={work / "found"},take,={work / "found_menu"},down,take,={work / "loan"}'
+subprocess.run([screen, 'walk', str(work / 'saves'), found, '--frame', '1000'], check=True, timeout=300, stdout=subprocess.DEVNULL)
+menu, loan = (work / 'found_menu').read_text(), (work / 'loan').read_text()
+ok = 'p_list/choice_0/' in (work / 'found').read_text() and 'c_btnV_5/btnV_str' in menu and 'pGroup_contractL_0' in loan
+failed += not ok
+print(f'a player found by a scout: {"ok" if ok else "FAILED"}')
+
 print('squad list golden: %s' % ('FAILED' if failed else 'ok'))
 sys.exit(1 if failed else 0)

@@ -14,4 +14,7 @@ namespace pes::platform {
 // Opens the menu over the page on top.
 void open_player_menu(Pages& pages, CareerSession& session, const CareerScreens& contents, ml::view::NegotiationList list, uint32_t player, ActionCalls calls, uint32_t now);
 
+// The same for a list that only shows players; its menu has no groups.
+void open_list_menu(Pages& pages, CareerSession& session, const CareerScreens& contents, ml::view::PlayerListKind kind, uint32_t player, ActionCalls calls, uint32_t now);
+
 }  // namespace pes::platform

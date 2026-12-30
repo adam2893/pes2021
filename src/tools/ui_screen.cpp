@@ -35,6 +35,7 @@
 #include "screens/dialog_view.h"
 #include "screens/list_dialog_view.h"
 #include "screens/policy_view.h"
+#include "screens/scouting_view.h"
 #include "screens/role_view.h"
 #include "screens/staff_report_view.h"
 #include "screens/competition_lists.h"
@@ -423,6 +424,46 @@ DrawList exchange_list(Library& lib, uint32_t frame, SceneReport& report) {
   return made;
 }
 
+// "Scouting" of that career: the list of orders with the focus on the first or the second, the first with its menu, and the page of the first and the second order.
+DrawList scouting(Library& lib, const std::string& which, uint32_t frame, SceneReport& report) {
+  using List = pes::screens::ScoutListView;
+  using Page = pes::screens::ScoutOrderView;
+  using pes::screens::ScoutedPosition;
+  using pes::screens::TeamPart;
+  const auto text = [&](uint32_t n) { return text_of(lib, n); };
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  add(header(lib).draw(kAtRest, &report));
+  const bool second = which == "scout_second", menu = which == "scout_menu";
+  if (which == "scout_orders" || second || menu) {
+    List view(lib, 0);
+    view.orders({List::Order{.active = true, .position = text(3342450), .area = text(2031709), .focus = text(2031710), .budget = text(3342465),
+                             .found = {{"I. NAGUIB", 1, "74"}, {"J. QUINTERO", 1, "74"}, {"J. CAMPO", 7, "72"}}},
+                 List::Order{.active = true, .position = 8, .area = "FRANCE", .focus = text(2424925), .budget = text(3342466), .message = text(18219718)}, List::Order{}}, 0);
+    if (second) view.move({pes::ui::Direction::down, true}, 0);
+    add(view.draw(frame, &report, menu));
+    add_budgets(made, lib, report, "\xC2\xA5 2,668,900,000", "\xC2\xA5 319,675,000");
+    if (menu) add(pes::screens::DialogView(lib, {" ", "", {{text(1901168)}, {text(1901117)}}}, 0).draw(frame, &report));
+    add(footer(lib, {{kConfirmButton, "Confirm"}, {kReturnButton, "Return"}}, &report));
+    return made;
+  }
+  const bool france = which == "scout_order_france";
+  const auto texts = [&](std::initializer_list<uint32_t> list) { std::vector<ScoutedPosition> v; for (const uint32_t n : list) v.push_back(text(n)); return v; };
+  Page::Content c;
+  c[Page::on] = {texts({1900777, 1900735}), 1};
+  c[Page::position] = {{text(3342450), text(1901118), TeamPart::attack, TeamPart::midfield, TeamPart::defence, TeamPart::goal}, france ? 3u : 0u};
+  c[Page::special] = {{text(1901118), 8}, france ? 1u : 0u, france};
+  c[Page::area] = {{text(1901118), "FRANCE"}, france ? 1u : 0u};
+  c[Page::focus] = {texts({1901118, 2424925}), france ? 1u : 0u};
+  c[Page::budget] = {texts({3342465, 3342466}), france ? 1u : 0u};
+  Page view(lib, c, france ? Page::Map{"scoutSetting-area-france", {12, 68}} : Page::Map{"scoutSetting-area-all", {}}, 0);
+  if (france) view.move({pes::ui::Direction::up, true}, 0);
+  add(view.draw(frame, &report));
+  add_budgets(made, lib, report, "\xC2\xA5 2,668,900,000", "\xC2\xA5 319,675,000");
+  add(footer(lib, {{kReturnButton, "Return"}}, &report));
+  return made;
+}
+
 // The mailbox of the captured career on its first day: five of the six mails, all of them new, and the text of the first.
 DrawList mail_page(Library& lib, uint32_t frame, SceneReport& report) {
   std::vector<pes::screens::MailRow> rows{{"Training Regimes", "Assistant Coach"}, {"Scouting Activities", "Scout"}, {"Managing the Budget", "Executive Officer"},
@@ -626,6 +667,7 @@ int main(int argc, char** argv) {
     else if (a[0] == "negotiations") made = negotiations(lib, frame, report);
     else if (a[0] == "negotiation_policy" || a[0] == "negotiation_refused" || a[0] == "negotiation_role") made = negotiation_window(lib, a[0], frame, report);
     else if (a[0] == "exchange_list") made = exchange_list(lib, frame, report);
+    else if (a[0].rfind("scout_", 0) == 0) made = scouting(lib, a[0], frame, report);
     else if (a[0] == "staff_report") made = staff_report(lib, frame, report);
     else if (a[0].rfind("negotiation_", 0) == 0) made = negotiation_offer(lib, a[0], frame, report);
     else if (a[0] == "schedule" || a[0] == "schedule_match") made = schedule_page(lib, a[0] == "schedule_match", frame, report);

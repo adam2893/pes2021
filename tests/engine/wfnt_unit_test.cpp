@@ -15,7 +15,7 @@ static Buf make(uint8_t bpp) {
   b[0xc] = 2; b[0x14] = 0x18;
   // glyph 'A' (w=3,h=2, stride 2), glyph U+00E9 (UTF-8 c3 a9; w=2,h=1); data at 0x40 and 0x50.
   put32(b, 'A'); for (uint8_t v : {4, 4, 3, 2, 1, 4, 5, 0}) b.push_back(v); put32(b, 0x40);
-  put32(b, 0xC3A9); for (uint8_t v : {2, 2, 2, 1, 0, 1, 3, 0}) b.push_back(v); put32(b, 0x50);
+  put32(b, 0xC3A9); for (uint8_t v : {2, 2, 2, 1, 0xFF, 0xFC, 3, 0}) b.push_back(v); put32(b, 0x50);
   b.resize(0x60, 0);
   const uint8_t a[] = {0x1F, 0x20, 0x00, 0xA0};  // row0: 1 15 2 (pad 0); row1: 0 0 10
   for (int i = 0; i < 4; ++i) b[0x40 + i] = a[i];
@@ -32,6 +32,7 @@ int main() {
   CHECK(g && g->w == 3 && g->h == 2 && g->bearing_x == 1 && g->bearing_y == 4 && g->advance == 5);
   CHECK((f.alpha(*g) == Buf{17, 255, 34, 0, 0, 170}));
   const w::Glyph* e = f.find(0xE9);
+  CHECK(e && e->bearing_x == -1 && e->bearing_y == -4);   // left of the pen, below the baseline
   CHECK(e && (f.alpha(*e) == Buf{136, 255}));
   CHECK(!f.find('B') && !f.find(0x110000));
   auto thrown = [](auto fn) { try { fn(); } catch (const w::Error&) { return true; } return false; };

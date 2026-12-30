@@ -4,3 +4,4 @@
 0x142985be0	table	PlayerRole_BasicEffectTextsPersonality	probable	no	the same for roles of category 6 (stage UI-4)
 0x142984e50	table	PlayerRole_TraitTexts	probable	no	ten texts (stage UI-4)
 0x142984ea0	table	PlayerRole_SpecialEffectTexts	probable	no	sixteen texts (stage UI-4)
+0x1427ea780	table	ScoutFilter_Rows	probable	no	25 rows of four numbers: area key, country key, two regions (stage UI-4)

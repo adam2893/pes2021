@@ -77,7 +77,7 @@ void Practice::place_opponent(const Vec3& where, float facing, const PlayerTrait
 
 void Practice::place_keeper(const Vec3& where, float facing, const PlayerTraits& traits) {
   place(kKeeper, where, facing, traits);
-  match_.goalkeepers[1] = kKeeper, state_->keepers[1] = {};
+  match_.goalkeepers[1] = kKeeper, state_->keepers[1] = {}, state_->keepers[1].decides = state_->random[kKeeper];
 }
 
 void Practice::place_ball(const Vec3& place, bool his) {
@@ -89,9 +89,9 @@ void Practice::place_ball(const Vec3& place, bool his) {
 PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad& opponent) {
   begin_frame(*state_);
   MoveMatch match = match_;
-  match.frame = static_cast<int32_t>(state_->frame);
+  match.frame = match.phase_frames = static_cast<int32_t>(state_->frame);
   settle_possession(*state_, match, setting_);
-  expect_next_play(*state_, match, setting_);
+  expect_next_play(*state_, traits_, match, setting_);
   *published_ = *state_;
   const PlayerContacts contacts(*published_, traits_, match, setting_);
   PlayersInTurn turns(*state_);

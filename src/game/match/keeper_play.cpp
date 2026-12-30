@@ -4,20 +4,26 @@
 #include <optional>
 
 #include "match/action_groups.h"
+#include "match/ease_off.h"
 #include "match/gait.h"
 #include "match/hands_law.h"
+#include "match/keeper_place.h"
 #include "match/keeper_reaction.h"
 #include "match/keeper_work.h"
+#include "match/next_play.h"
 #include "match/player_frame_save.h"
 #include "match/player_move_rules.h"
+#include "match/reach_time.h"
 #include "match/save_ways.h"
+#include "match/way_plan.h"
 
 namespace pes::match {
 namespace {
 
 constexpr int32_t kStands = 2, kWatches = 3;   // PlayerOrder::action
 constexpr int32_t kHeld = 8, kTraps = 7;       // MoveMatch::touch_kind; PlayerAction::kind
-constexpr int32_t kNoStyle = 8, kUpright = 5;  // MoveOrder::style
+constexpr int32_t kNoStyle = 8, kUpright = 5, kWithBall = 7;   // MoveOrder::style
+constexpr std::array<float, 5> kPaceKmh{0.0f, 5.0f, 11.0f, 16.0f, 28.0f};
 
 // 0x1406F6CE0. He counts as beside the goal, or in it again, only once he is a metre further.
 int32_t behind_line(int32_t before, const Vec3& at, const PitchMeasures& pitch) {
@@ -28,6 +34,18 @@ int32_t behind_line(int32_t before, const Vec3& at, const PitchMeasures& pitch) 
   if (before == 1) return x > back + kMargin || z > half + kMargin ? 2 : 1;
   return back - kMargin > x && half - kMargin > z ? 1 : 2;
 }
+
+class Runs final : public KeeperRuns {   // 0x14210AA30: he keeps his eyes on the ball
+ public:
+  explicit Runs(const Reacher& he) : he_(he) {}
+  float frames_to(const Vec3& place) override {
+    const auto time = time_to_reach(he_, {.place = place, .looks_elsewhere = true});
+    return time ? static_cast<float>(time->frames(he_.around.match.rate)) : 0.0f;
+  }
+
+ private:
+  const Reacher he_;
+};
 
 class Play final : public KeeperPlans {
  public:
@@ -45,19 +63,24 @@ class Play final : public KeeperPlans {
     keeper_.behind_line = behind_line(keeper_.behind_line, motion_.position, match_.pitch);
     keeper_.reaction = next_reaction(reaction_view());
     asks_.reaction = look_.reaction = keeper_.reaction, asks_.may_handle = keeper_.hands.handles != 0, asks_.may_pick_up = keeper_.hands.picks_up != 0;
+    keeper_.side_frames = state_.history.side == keeper_.side_had ? keeper_.side_frames + 1 : 0, keeper_.side_had = state_.history.side;
+    KeeperPlaceView place = place_view();
+    place.alone = left_alone(place, state_.next_play, next_dribble());
 
     // shortcut: what his side's tactics want of him is his place, or with the ball in his hands to get up with it; whom he then plays it to comes with those works.
-    const KeeperWorkView work{.mind = mind_, .tactics = holds ? KeeperTask::after_catch : KeeperTask::keeps_place, .thought_before = keeper_.thought != 0};
+    const KeeperWorkView work{.mind = mind_, .tactics = holds ? KeeperTask::after_catch : KeeperTask::keeps_place, .watchful = place.alone, .thought_before = keeper_.thought != 0};
     if (!keeper_thinks(work, keeper_.mind)) return goes_on();
     keeper_.thought = board_.frame;
     keeper_.decision.caught_fast = keeper_.decision.weighed = false;
     if (board_.owner == player_) keeper_.decision.task = KeeperTask::none;
     else decide_keeper(mind_, *this, keeper_.mind, keeper_.decision);
     const KeeperTask task = keeper_work(work, keeper_.decision.task);
+    place.beaten = keeper_.decision.beaten != 0, place.beaten_from = keeper_.decision.beaten_from;
+    KeeperOrder out{.order = does(task, place)};
     const auto number = static_cast<int32_t>(task);
     keeper_.task_frames = number == keeper_.task ? keeper_.task_frames + 1 : 0;
+    if (number != keeper_.task) keeper_.task_before = keeper_.task;
     keeper_.task = number;
-    KeeperOrder out{.order = does(task)};
     keeper_.action = out.order.save ? static_cast<int32_t>(out.order.save->kind) : out.order.action, keeper_.move = out.order.move;
     out.missing = missing_ || (ways_ && ways_->asked_missing());
     return out;
@@ -99,22 +122,76 @@ class Play final : public KeeperPlans {
     return v;
   }
 
+  // Where the owner of the ball touches it next while he runs with it.
+  Vec3 next_dribble() const {
+    if (!is_player(board_.owner)) return {};
+    return board_.ball.point(std::min(board_.players[static_cast<size_t>(board_.owner)].rest(), BallPath::kPoints - 1)).position;
+  }
+
+  KeeperPlaceView place_view() const {
+    const auto own = static_cast<size_t>(side_of(player_));
+    KeeperPlaceView v{.board = board_, .player = player_, .attack_side = attack_side_, .ability_22 = traits_.keeping.ability_22, .goes_out = traits_.keeping.goes_out, .stays_near = traits_.keeping.stays_near,
+                      .side_has = state_.history.side == side_of(player_), .side_frames = keeper_.side_frames, .phase_frames = match_.phase_frames,
+                      .touch = {mind_.touch.kind, mind_.touch.side, mind_.touch.frame, mind_.touch.place, mind_.touch.his}, .other_way = keeper_.move.look_elsewhere, .looks_at = keeper_.move.look_at,
+                      .style = keeper_.move.style, .stops = keeper_.stops, .work = keeper_.task, .work_before = keeper_.task_before, .hands = keeper_.hands.handles != 0, .held = state_.held_ball.held,
+                      .way = keeper_.way};
+    for (size_t p = 0; p < v.plays.size(); ++p) v.plays[p] = state_.bodies[p].now.clip >= 0, v.in_field[p] = static_cast<int32_t>(p) != match_.goalkeepers[p / 11];
+    // shortcut: where the tactics want the line is where it is; the two come apart with the others' decisions (slice D).
+    v.last_line = board_.last_line[own], v.defence_line = attack_side_ * v.last_line;
+    return v;
+  }
+
   static MoveOrder still(int32_t style) { return {.look_at = {0.0f, -1.0f, 0.0f}, .style = style}; }
 
-  PlayerOrder does(KeeperTask task) {
+  // The way for what he decided, and what he asks his body for on it.
+  void goes(PlayerOrder& o, const KeeperPlaceView& v, const KeeperPlaceOrder& p) {
+    int32_t pace = p.pace;
+    float metres = level(he_.place, p.target);
+    o.action = p.action, o.move.look_at = p.look_at;
+    if (p.corners != 0) {
+      const WayPoints points = way_points({.corners = p.corners, .corner = p.corner});
+      o.move.route_points = points.count, o.move.route_end = points.point[static_cast<size_t>(points.count - 1)];
+      Vec3 from = he_.place;
+      metres = 0.0f;
+      for (int32_t i = 0; i < points.count; from = points.point[static_cast<size_t>(i++)]) metres += level(from, points.point[static_cast<size_t>(i)]);
+    }
+    const auto own = static_cast<size_t>(side_of(player_));
+    ease_off(board_, {.player = player_, .target = p.target, .looks_at = p.look_at, .metres = metres, .pace_now = keeper_.way.pace_now(), .work = keeper_.task, .side_has = v.side_has,
+                      .first = first_who_can(board_, own, player_) == player_, .attack_side = attack_side_}, o.action, pace);
+    lay({.work = static_cast<int32_t>(KeeperTask::keeps_place), .action = o.action, .target = p.target, .pace = pace, .corners = p.corners, .corner = p.corner});
+    o.move.target = next_point(keeper_.way), o.move.speed = keeper_.way.pace_now(), o.move.kmh = kPaceKmh[static_cast<size_t>(o.move.speed)];
+    o.move.exact = keeper_.way.corners == 0, o.move.early_turn = true, o.move.style = keeper_bearing(v, o.move.target);
+    if (o.move.style == kWithBall || o.move.speed == 0) o.action = kWatches;
+    o.move.look_elsewhere = o.action == kWatches;
+  }
+  void lay(const WayWish& wish) {
+    keeper_.stops = stop_offset(motion_, state_.bodies[static_cast<size_t>(player_)], keeper_.way, he_.expected, action_.kind, board_.rate);
+    plan_way(keeper_.way, {.place = he_.place, .expected = he_.expected, .stops = keeper_.stops, .action = action_.kind, .before = action_.before, .work = keeper_.task, .style = keeper_.move.style,
+                           .asked = keeper_.action, .rate = board_.rate}, wish);
+  }
+
+  PlayerOrder does(KeeperTask task, const KeeperPlaceView& place) {
     PlayerOrder o{.action = kWatches};
     if (static_cast<int32_t>(task) >= static_cast<int32_t>(KeeperTask::catches) && static_cast<int32_t>(task) <= static_cast<int32_t>(KeeperTask::makeshift)) {
       KeeperDecision goes_on = keeper_.decision;   // also with a save that he has not decided on in this frame but is in the middle of
       goes_on.task = task;
       const SaveRequest r = ask_for_save(save_, seen(), goes_on, state_.control.touch_frame, keeper_.saving);
       o.move = still(kNoStyle), o.save = r.order, o.leaves_save = r.leaves, missing_ |= !r.order;
-    } else {
-      keeper_.saving = {};
+      lay({.work = static_cast<int32_t>(task), .action = r.order ? static_cast<int32_t>(r.order->kind) : kWatches, .target = he_.place, .pace = 0});
+    } else if (task == KeeperTask::waits || task == KeeperTask::after_catch) {
       const bool waits = task == KeeperTask::waits;
+      keeper_.saving = {};
       o.move = {.target = motion_.position, .look_at = {ball().x, 0.0f, ball().z}, .look_elsewhere = true, .style = kUpright};
       if (waits) o.move.style = keeper_.move.style, o.move.look_at = keeper_.move.look_at;
       if (waits && within(action_.kind, kStands, kWatches)) o.action = action_.kind;
-      missing_ |= !waits && task != KeeperTask::keeps_place;
+      missing_ |= !waits;
+      lay({.work = static_cast<int32_t>(task), .action = o.action, .target = he_.place, .pace = 0});
+    } else {
+      keeper_.saving = {};
+      if (static_cast<int32_t>(task) != keeper_.task) keeper_.place = {};
+      Runs runs(reacher(state_, around_));
+      goes(o, place, keep_place(place, runs, keeper_.place, keeper_.decides));
+      missing_ |= task != KeeperTask::keeps_place;
     }
     o.move.kind = static_cast<int32_t>(task);
     return o;

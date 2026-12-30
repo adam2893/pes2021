@@ -89,6 +89,7 @@ add_library(pes_game STATIC
   src/game/match/player_move_stand.cpp
   src/game/match/player_move_walk.cpp
   src/game/match/player_pace.cpp
+  src/game/match/reach_time.cpp
   src/game/match/player_skill.cpp
   src/game/match/player_skill_touch.cpp
   src/game/match/player_step_on.cpp
@@ -113,7 +114,10 @@ add_library(pes_game STATIC
   src/game/match/keeper_play.cpp
   src/game/match/match_board.cpp
   src/game/match/keeper_reaction.cpp
+  src/game/match/ease_off.cpp
+  src/game/match/keeper_place.cpp
   src/game/match/keeper_work.cpp
+  src/game/match/way_plan.cpp
   src/game/match/keeper_move.cpp
   src/game/match/keeper_move_next.cpp
   src/game/match/keeper_move_start.cpp

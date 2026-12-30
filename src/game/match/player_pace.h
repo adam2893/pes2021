@@ -30,6 +30,9 @@ float pace_of_speed(float kmh, float body, int32_t style);
 float pace_of_class(int32_t speed_class, int32_t style);  // the class's own pace, used when the request insists on the class
 float speed_of_pace(float pace, float body);              // metres per second
 
+// How many seconds the whole change of pace takes; 0x1406EAB00.
+float seconds_to_change(const Runner& runner, float wanted, float now, float highest, float rate);
+
 // The pace one frame later, on the way from `now` to `wanted`.
 float next_pace(const Runner& runner, float wanted, float now, float highest, float rate);
 

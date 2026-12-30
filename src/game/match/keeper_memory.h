@@ -5,8 +5,10 @@
 #include <cstdint>
 
 #include "match/keeper_mind.h"
+#include "match/keeper_place.h"
 #include "match/player_move.h"
 #include "match/save_request.h"
+#include "match/way_plan.h"
 
 namespace pes::match {
 
@@ -25,13 +27,19 @@ struct KeeperPlay {
   int32_t reaction = 0;                      // match frames before he may react
   int32_t task = static_cast<int32_t>(KeeperTask::keeps_place);   // his work, and for how many frames it has been the same
   int32_t task_frames = 0;
+  int32_t task_before = static_cast<int32_t>(KeeperTask::keeps_place);   // the other work before it
   int32_t thought = 0;                       // the frame in which he last thought; 0: never
   int32_t behind_line = 0;                   // KeeperSight::behind_line
   // The last order: he goes on with it in frames in which he does not think.
   int32_t action = 2;
   MoveOrder move;
+  PlaceMemory place;                         // of the work that keeps his place,
+  WayPlan way;                               // the way that he is on,
+  Vec3 stops;                                // and stop_offset() when he last thought
+  int32_t side_had = 2, side_frames = 0;     // which side the ball counts for (BallHistory::side), and for how many frames
+  MatchRandom decides;                       // the random numbers of his decisions
 };
 static_assert(sizeof(KeeperMemory) == 7 * sizeof(int32_t) + sizeof(Vec3) && sizeof(KeeperDecision) == 13 * sizeof(int32_t) + sizeof(Vec3) && sizeof(SaveWork) == 5 * sizeof(int32_t) + sizeof(Vec3));
-static_assert(sizeof(KeeperPlay) == sizeof(HandsAllowed) + sizeof(KeeperMemory) + sizeof(KeeperDecision) + sizeof(SaveWork) + 6 * sizeof(int32_t) + sizeof(MoveOrder));
+static_assert(sizeof(KeeperPlay) == sizeof(HandsAllowed) + sizeof(KeeperMemory) + sizeof(KeeperDecision) + sizeof(SaveWork) + 9 * sizeof(int32_t) + sizeof(MoveOrder) + sizeof(PlaceMemory) + sizeof(WayPlan) + sizeof(Vec3) + sizeof(MatchRandom));
 
 }  // namespace pes::match

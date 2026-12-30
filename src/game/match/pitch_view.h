@@ -13,6 +13,7 @@ using math::Vec3;
 inline constexpr int kPlayersOfTeam = 11, kPlayersOnPitch = 22;  // team 0 has the numbers 0 to 10, team 1 the numbers 11 to 21
 constexpr bool on_pitch(int32_t player) { return player >= 0 && player < kPlayersOnPitch; }
 constexpr int team_of(int32_t player) { return player / kPlayersOfTeam; }
+constexpr float attack_sign(int32_t player) { return team_of(player) == 0 ? 1.0f : -1.0f; }   // the way his side attacks, along x
 
 // The present movement of a player, as far as a pass to him depends on it.
 struct PlayerMotion {

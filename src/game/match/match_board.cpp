@@ -2,10 +2,13 @@
 
 #include <algorithm>
 
+#include "match/action_groups.h"
 #include "match/gait.h"
 #include "match/match_state.h"
 #include "match/next_play.h"
+#include "match/player_contacts.h"
 #include "match/player_frame.h"
+#include "match/player_move_rules.h"
 
 namespace pes::match {
 namespace {
@@ -14,12 +17,16 @@ constexpr int32_t kTraps = 7, kSkill = 18, kStaggers = 21;
 constexpr Vec3 kAway{0.0f, 0.0f, 1000.0f};   // somebody who does not play is near nothing
 constexpr bool has_touch(int32_t action) { return action != 0 && action != 2 && action != 3; }
 
+// The original keeps one way for all of them (byte 284 of the action's record).
+float ball_way(const PlayerAction& a) { return kicks_in_play(a.kind) ? a.kick.direction : a.kind == kTraps ? math::wrapped_degrees(a.trap.way_after) : a.dribble.asked_way; }
+Vec3 watched(const Gaze& gaze, const Vec3& ball) { return gaze.steps_kind == Gaze::place ? gaze.steps_at : ball; }
+
 }  // namespace
 
 MatchBoard board_of(const MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting) {
   const BallPath& ball = state.ball_path.published;
   const int32_t owner = state.control.owner;
-  MatchBoard b{.ball = ball, .pitch = match.pitch, .rate = match.rate, .owner = owner, .next = is_player(owner) ? owner : state.next_play.player, .next_place = state.next_play.place, .phase = match.phase, .frame = match.frame};
+  MatchBoard b{.ball = ball, .pitch = match.pitch, .rate = match.rate, .owner = owner, .next = state.next_play.expected, .next_place = state.next_play.place, .phase = match.phase, .frame = match.frame};
   for (size_t p = 0; p < b.players.size(); ++p) {
     BoardPlayer& o = b.players[p];
     const auto number = static_cast<int32_t>(p);
@@ -33,13 +40,22 @@ MatchBoard board_of(const MatchState& state, std::span<const PlayerTraits, 22> t
     o.expected = expected_step(o.step, o.facing, o.gait, match.rate), o.aim = action.target;
     o.action = action.kind, o.clip = motion.clip, o.row = action.kind == kTraps ? action.trap.row : action.kind == kSkill ? action.skill.row : -1;
     o.played = frames_played(state.bodies[p], motion.clip, {setting.animation, 1.0f, match.rate});
-    if (has_touch(action.kind)) o.touch = touch_frame(state, p, setting.animation, match.rate);
+    if (has_touch(action.kind)) o.touch = touch_frame(state, p, setting.animation, match.rate), o.limb = limb_at_ball(setting.animation.info, motion, action.touch);
+    o.way = motion.way, o.kmh = kmh_from(level(o.step, {}), match.rate), o.ball_way = ball_way(action), o.looks_at = watched(state.gazes[p], ball.point(0).position);
     o.touched = state.control.touch_player == number && match.frame - state.control.touch_frame < action.frames;
+    o.gave_up = is_open_play_kick(action.kind) && action.kick.step == KickStep::broken_off;
     o.lies = action.kind == kStaggers && action.stagger.step == 1;
     o.work = action.task, o.height_cm = static_cast<int32_t>(traits[p].height), o.jump = traits[p].jump;
     arrival = {number, static_cast<float>(frames_to_ball(ball, o.place, match.rate))};
   }
   for (auto& side : b.arrivals) std::ranges::stable_sort(side, {}, &Arrival::frames);
+  for (size_t side = 0; side < 2; ++side) {   // with nobody else on the pitch the line is the halfway line
+    const float up = side == 0 ? 1.0f : -1.0f, own_goal = match.pitch.goal.line;
+    float last = own_goal;
+    for (size_t p = 11 * side; p < 11 * side + 11; ++p)
+      if (state.bodies[p].now.clip >= 0 && static_cast<int32_t>(p) != match.goalkeepers[side]) last = std::min(last, up * b.players[p].place.x);
+    b.last_line[side] = last == own_goal ? 0.0f : up * last;
+  }
   return b;
 }
 

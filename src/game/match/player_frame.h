@@ -54,6 +54,7 @@ struct PlayerSetting {
 struct KeeperAbilities {
   uint8_t ability_22 = 40, ability_34 = 40, ability_35 = 40, sure = 40, quick = 40;   // 22: he gets up faster
   bool stops_penalties = false;
+  bool goes_out = false, stays_near = false;   // KeeperPlaceView
 };
 
 // A player as his data and condition have him in this frame.

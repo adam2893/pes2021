@@ -179,7 +179,7 @@ void Picture::draw(const PlayerFrame& played, bool paused) {
     colour(kWarning), SDL_RenderFillRect(r, &bar);
   }
   if (paused) text(kWidth / 2.0f - 50, 14, 2, kWarning, "%s", "PAUSED");
-  text(16, kHeight - 60, 1.5f, kText, "%s", practice.plays(Practice::kKeeper) ? "Test view: one player and a goalkeeper, who saves but keeps no place yet; no referee." : "Test view: one player, no opponents, no referee.");
+  text(16, kHeight - 60, 1.5f, kText, "%s", practice.plays(Practice::kKeeper) ? "Test view: one player and a goalkeeper, who saves and keeps his place; no referee." : "Test view: one player, no opponents, no referee.");
   text(16, kHeight - 40, 1.5f, kText, "%s", "Move: left stick/WASD  Sprint: RB/Shift  Slow: RT/Space  Pass A/K  Through Y/I  Long B/L  Shoot X/J");
   text(16, kHeight - 20, 1.5f, kText, "%s", "Skill moves: right stick/arrows   Ball back: Start/Backspace   View: Back/Tab   Pause: P   End: Esc");
 }

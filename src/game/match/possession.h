@@ -3,6 +3,8 @@
 // has played the ball in the frame before. What playing it does to the ownership (0x140A18810) is told where that happens.
 // fidelity: the rules equal the original's function (contact_check.py possession). Not ported: an opponent who is on his way to the ball and will be there 0.2 s earlier
 // (that comes from where everybody expects to meet the ball, which the decisions work out); skill moves in their step 26; restarts and scenes.
+// side_with_ball() equals the original's (possession_side_check.py), but for the seconds after a restart and a trap that lets the ball by (kind 4, not ported). shortcut: how soon the
+// two are there is the estimate of next_play.h, to be replaced with the times of arrival of the decisions (slice D).
 #pragma once
 
 #include "match/match_state.h"
@@ -44,7 +46,27 @@ struct BallOwner {
 };
 bool loses_ball(const BallOwner& owner, float rate);
 
-// The log of the touches and of who had the ball (0x140A179C0), and the side that has it (0x1404FE9C0), once a frame after that.
+// A ball that nobody has, and the two who decide which side it counts for.
+struct FreeBall {
+  struct Man {
+    int32_t player = kNoPlayer;
+    float frames = 0;                        // until he can have it
+    Vec3 place;
+  };
+  int32_t side = 2;                          // that it counted for so far, 2: not settled yet
+  int32_t since = 0, touch_kind = 0, touch_side = 2;   // the last touch: frames ago, MoveMatch::touch_kind, whose
+  bool cross = false, bounced = false;       // it was a cross; the ball has come down since
+  float peak = 0;                            // height of its flight
+  Vec3 place, velocity, next_place;          // now, and where it is played next
+  Man next;                                  // who everybody expects to play it next
+  bool plays_it = false;                     // he traps or kicks it already
+  bool keeps_goal = false;
+  float attack_side = 1;                     // of his side, 1 or -1
+  Man first;                                 // of the other side at the ball
+};
+int32_t side_with_ball(const FreeBall& ball, float rate);   // 0x1404FE9C0 with 0x1404F4BE0, while the match runs
+
+// The log of the touches and of who had the ball (0x140A179C0), and the side that has it, once a frame after that.
 void remember_ball(MatchState& state, const MoveMatch& match);
 // For the frame that has just begun (begin_frame); remembers it, too.
 void settle_possession(MatchState& state, const MoveMatch& match, const PlayerSetting& setting);

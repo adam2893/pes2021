@@ -31,11 +31,13 @@
 #include "match/dodge_choice.h"
 #include "match/duel_run.h"
 #include "match/duel_start.h"
+#include "match/ease_off.h"
 #include "match/tackle_choice.h"
 #include "match/tackle_touch.h"
 #include "match/through_pass.h"
 #include "match/kick_choice.h"
 #include "match/kick_error.h"
+#include "match/next_play.h"
 #include "match/possession.h"
 #include "match/press.h"
 #include "match/restart_aim.h"
@@ -47,7 +49,9 @@
 #include "match/keeper_mind.h"
 #include "match/hands_law.h"
 #include "match/keeper_reaction.h"
+#include "match/keeper_place.h"
 #include "match/keeper_work.h"
+#include "match/way_plan.h"
 #include "match/save_choice.h"
 #include "match/save_start.h"
 #include "match/save_clips.h"
@@ -1899,6 +1903,65 @@ void run_keeper_mind(Blocks b) {
     Memory(b[1], true)(at, r);
   }
 }
+struct WayPlanResult { Vec3 stops; WayPlan way; Vec3 next; WayPoints points; };
+void run_way_plan(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(WayPlanResult)) {
+    WayPlan way = in.next<WayPlan>();
+    PlayerMovement motion;
+    motion.position = in.next<Vec3>(), motion.facing = in.next<float>(), motion.state = static_cast<MoveState>(in.next<int32_t>());
+    motion.memory.stop_way = in.next<float>(), motion.memory.time = in.next<float>(), motion.memory.limit = in.next<float>();
+    PlayerBody body;
+    body.steps[static_cast<size_t>(body.step)] = in.next<Vec3>();
+    const Vec3 step = in.next<Vec3>();
+    const auto gait = in.next<int32_t>();
+    WayWalker he{.place = motion.position, .action = in.next<int32_t>(), .before = in.next<int32_t>(), .work = in.next<int32_t>(), .style = in.next<int32_t>(), .asked = in.next<int32_t>(), .rate = 54.0f};
+    he.expected = expected_step(step, motion.facing, gait, he.rate);
+    WayWish wish = in.next<WayWish>();
+    WayPlanResult r;
+    r.stops = he.stops = stop_offset(motion, body, way, he.expected, he.action, he.rate);
+    plan_way(way, he, wish);
+    r.way = way, r.next = next_point(way), r.points = way_points(way);
+    Memory(b[1], true)(at, r);
+  }
+}
+struct KeeperPlaceResult { PlaceMemory m; Vec3 target, look_at; int32_t pace, action, corners; std::array<Vec3, 3> corner; Vec3 asked; int32_t bearing, alone; uint32_t random; };
+void run_keeper_place(Blocks b) {
+  Packed in(b[0]);
+  const PitchMeasures pitch = pitch_measures(b[2]);
+  struct Runs : KeeperRuns {
+    float frames = 0;
+    Vec3 asked;
+    float frames_to(const Vec3& place) override { return asked = place, frames; }
+  };
+  for (size_t at = 0; at < b[1].size; at += sizeof(KeeperPlaceResult)) {
+    BallPath path;
+    BoardCall of(path, pitch);
+    of.next(in);
+    const auto number = [&] { return in.next<int32_t>(); };
+    const auto flag = [&] { return in.next<int32_t>() != 0; };
+    for (BoardPlayer& p : of.board.players) p.looks_at = in.next<Vec3>(), p.limb = number(), p.ball_way = in.next<float>(), p.kmh = in.next<float>(), p.way = in.next<float>();
+    for (int i = 0; i < BallPath::kPoints; ++i) path.points[static_cast<size_t>(i)].position = i < 120 ? in.next<Vec3>() : path.points[119].position;
+    path.velocity = in.next<Vec3>();
+    KeeperPlaceView v{.board = of.board, .touch = {}};
+    v.player = number(), v.attack_side = in.next<float>(), v.ability_22 = number(), v.goes_out = flag(), v.stays_near = flag(), v.side_has = flag(), v.side_frames = number(), v.phase_frames = number();
+    for (bool& p : v.plays) p = flag();
+    for (bool& p : v.in_field) p = flag();
+    v.last_line = in.next<float>(), v.defence_line = in.next<float>(), v.alone = flag();
+    v.touch.kind = number(), v.touch.side = number(), v.touch.frame = number(), v.touch.place = in.next<Vec3>(), v.touch.his = flag();
+    v.beaten = flag(), v.beaten_from = number(), v.other_way = flag(), v.looks_at = in.next<Vec3>(), v.style = number(), v.stops = in.next<Vec3>(), v.work = number(), v.work_before = number(), v.hands = flag(), v.held = flag();
+    v.way = in.next<WayPlan>();
+    const NextPlay next{.place = of.board.next_place, .player = number()};
+    const Vec3 dribble = in.next<Vec3>();
+    Runs runs;
+    runs.frames = in.next<float>();
+    MatchRandom random{in.next<uint32_t>()};
+    PlaceMemory m = in.next<PlaceMemory>();
+    const KeeperPlaceOrder o = keep_place(v, runs, m, random);
+    KeeperPlaceResult r{m, o.target, o.look_at, o.pace, o.action, o.corners, o.corner, runs.asked, keeper_bearing(v, o.target), left_alone(v, next, dribble), random.state};
+    Memory(b[1], true)(at, r);
+  }
+}
 struct KeeperWorkResult { int32_t thinks, work; };
 void run_keeper_work(Blocks b) {
   Packed in(b[0]);
@@ -2179,6 +2242,55 @@ void run_judge(Blocks b) {
     Memory(b[1], true)(at, result);
   }
 }
+void run_next_play(Blocks b) {
+  Packed in(b[0]);
+  const PitchMeasures pitch;
+  for (size_t at = 0; at < b[1].size; at += sizeof(NextPlay)) {
+    BallPath path;
+    BoardCall of(path, pitch);
+    of.next(in);
+    const auto number = [&] { return in.next<int32_t>(); };
+    for (BoardPlayer& p : of.board.players) p.gave_up = number() != 0;
+    for (int i = 0; i < BallPath::kPoints; ++i) path.points[static_cast<size_t>(i)].position = i < 120 ? in.next<Vec3>() : path.points[119].position;
+    path.velocity = in.next<Vec3>(), path.peak.y = in.next<float>(), path.bounced = number() != 0, path.drops.position[0] = in.next<Vec3>(), path.drops.frames[0] = number();
+    of.board.last_line = in.next<std::array<float, 2>>();
+    NextPlayView v{.last = in.next<NextPlay>(), .since = number(), .touch_kind = number(), .touch_side = number(), .receiver = number(), .pass_to = in.next<Vec3>(), .owner_frames = number(), .side_has = number(),
+                   .first = in.next<std::array<int32_t, 2>>(), .goalkeepers = {0, 11}};
+    NextPlay next = played_next(of.board, v);
+    of.board.next_place = next.place, next.expected = next_at_ball(of.board, v);
+    Memory(b[1], true)(at, next);
+  }
+}
+void run_ease_off(Blocks b) {
+  Packed in(b[0]);
+  const PitchMeasures pitch;
+  for (size_t at = 0; at < b[1].size; at += sizeof(std::array<int32_t, 2>)) {
+    BallPath path;
+    BoardCall of(path, pitch);
+    of.next(in);
+    for (int i = 0; i < BallPath::kPoints; ++i) path.points[static_cast<size_t>(i)].position = i < 120 ? in.next<Vec3>() : path.points[119].position;
+    path.velocity = in.next<Vec3>();
+    const auto number = [&] { return in.next<int32_t>(); };
+    ComesToPlace he{.player = number(), .target = in.next<Vec3>(), .looks_at = in.next<Vec3>(), .metres = in.next<float>(), .pace_now = number(), .work = number(), .side_has = number() != 0, .first = number() != 0};
+    number(), he.attack_side = in.next<float>();
+    std::array<int32_t, 2> out{number(), 0};
+    out[1] = number();
+    ease_off(of.board, he, out[0], out[1]);
+    Memory(b[1], true)(at, out);
+  }
+}
+void run_side_with_ball(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(int32_t)) {
+    const auto number = [&] { return in.next<int32_t>(); };
+    const auto man = [&](FreeBall::Man& m) { m.player = number(), m.frames = in.next<float>(), m.place = in.next<Vec3>(); };
+    FreeBall f{.side = number(), .since = number(), .touch_kind = number(), .touch_side = number(), .cross = number() != 0, .bounced = number() != 0, .peak = in.next<float>()};
+    f.place = in.next<Vec3>(), f.velocity = in.next<Vec3>(), f.next_place = in.next<Vec3>();
+    man(f.next), f.plays_it = number() != 0, f.keeps_goal = number() != 0, f.attack_side = in.next<float>(), man(f.first);
+    int32_t side = side_with_ball(f, in.next<float>());
+    Memory(b[1], true)(at, side);
+  }
+}
 void run_possession(Blocks b) {
   Packed in(b[0]);
   for (size_t at = 0; at < b[1].size; at += 4) {
@@ -2411,7 +2523,7 @@ const std::map<std::string, Entry> kFunctions{
     {"push", {4, run_push}},
     {"move", {7, run_move}},
     {"move_frame", {7, run_move_frame}},
-    {"keeper_move", {9, run_keeper_move}},
+    {"keeper_move", {9, run_keeper_move}}, {"reach_time", {3, run_reach_time}},
     {"arm", {10, run_arm}},
     {"planting", {3, run_planting}},
     {"body_contacts", {3, run_body_contacts}},
@@ -2427,7 +2539,7 @@ const std::map<std::string, Entry> kFunctions{
     {"set_back", {2, run_set_back}},
     {"record", {2, run_record}},
     {"stances", {2, run_stances}},
-    {"possession", {2, run_possession}},
+    {"possession", {2, run_possession}}, {"side_with_ball", {2, run_side_with_ball}}, {"next_play", {2, run_next_play}}, {"ease_off", {2, run_ease_off}},
     {"judge", {3, run_judge}},
     {"tackle", {3, run_tackle}},
     {"slide", {3, run_slide}},
@@ -2445,7 +2557,7 @@ const std::map<std::string, Entry> kFunctions{
     {"save_touch", {2, run_save_touch}},
     {"let_go", {2, run_let_go}},
     {"save_search", {3, run_save_search}},
-    {"save_trial", {4, run_save_trial}}, {"save_judge", {4, run_save_judge}}, {"save_decision", {3, run_save_decision}}, {"save_ways", {4, run_save_ways}}, {"save_request", {4, run_save_request}}, {"keeper_mind", {3, run_keeper_mind}}, {"keeper_work", {3, run_keeper_work}}, {"keeper_reaction", {4, run_keeper_reaction}}, {"hands_law", {3, run_hands_law}},
+    {"save_trial", {4, run_save_trial}}, {"save_judge", {4, run_save_judge}}, {"save_decision", {3, run_save_decision}}, {"save_ways", {4, run_save_ways}}, {"save_request", {4, run_save_request}}, {"keeper_mind", {3, run_keeper_mind}}, {"keeper_work", {3, run_keeper_work}}, {"way_plan", {2, run_way_plan}}, {"keeper_place", {3, run_keeper_place}}, {"keeper_reaction", {4, run_keeper_reaction}}, {"hands_law", {3, run_hands_law}},
     {"save_start", {3, run_save_start}},
     {"press", {4, run_press}},
     {"duel_start", {2, run_duel_start}},

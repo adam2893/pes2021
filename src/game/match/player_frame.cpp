@@ -42,7 +42,6 @@ constexpr float kSoon = 0.22f;        // KickSide::Opponent::soon
 // 0x1434A2E10: a share of the highest pace for each class of MoveOrder::speed.
 constexpr std::array<float, 5> kSpeeds = {0.0f, 0.3f, 0.3f, 0.6f, 1.0f};
 
-float attack_sign(int32_t player) { return team_of(player) == 0 ? 1.0f : -1.0f; }
 
 }  // namespace
 

@@ -1,5 +1,6 @@
 #include "match/pitch_lines.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace pes::match {
@@ -19,7 +20,7 @@ std::optional<Vec3> foot_on(const Vec3& a, const Vec3& b, const Vec3& place) {
   if (0.00000011920929f > squared) return {};
   const float share = ((line.x * place.x + place.y * 0.0f + line.z * place.z) - (line.x * a.x + 0.0f + line.z * a.z)) / squared;
   if (0.0f > share || share > 1.0f) return {};
-  return Vec3{line.x * share + a.x, line.y * share + a.y, line.z * share + a.z};
+  return Vec3{line.x * share + a.x, std::max(line.y * share + a.y, 0.0f), line.z * share + a.z};
 }
 
 bool in_lane(const Vec3& place, const Vec3& from, float way, float half_width, float length) {

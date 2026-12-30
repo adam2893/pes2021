@@ -59,7 +59,7 @@ class Ground {
 
 // One player whom a user steers, and perhaps an opponent and the goalkeeper of the goal that he attacks. No referee: a ball that leaves the pitch rolls on until somebody places it again.
 // placeholder: the opponent decides nothing. He stands, or goes where `opponent` of frame() steers him, until the computer players come (slice D).
-// placeholder: the goalkeeper saves by himself, but keeps no place and does not come out (keeper_play.h).
+// placeholder: the goalkeeper saves and keeps his place by himself, but does not come out (keeper_play.h).
 class Practice {
  public:
   static constexpr int kPlayer = 7, kOpponent = 18, kKeeper = 11;

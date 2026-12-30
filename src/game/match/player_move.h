@@ -110,10 +110,11 @@ struct PlayerMovement {
   float play_speed = 1.0f;
   std::array<float, 2> lean{};  // degrees he leans into a curve, of two parts of the body (which ones is not established)
   MoveMemory memory;
+  Vec3 clip_ends_at;          // where the clip takes him until another may follow, as seen when it began
 };
 
 static_assert(sizeof(MoveMemory) == 2 * sizeof(Gait) + 17 * sizeof(float) && sizeof(Gait) == 5 * sizeof(float));
-static_assert(sizeof(PlayerMovement) == 2 * sizeof(Vec3) + 8 * sizeof(float) + sizeof(MoveMemory));
+static_assert(sizeof(PlayerMovement) == 3 * sizeof(Vec3) + 8 * sizeof(float) + sizeof(MoveMemory));
 
 // Another player as the movement rules see him.
 struct MoveNeighbour {

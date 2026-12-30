@@ -27,6 +27,7 @@
 #include "match/player_trap.h"
 #include "match/next_play.h"
 #include "match/possession.h"
+#include "match/reach_time.h"
 #include "match/skill_choice.h"
 #include "match/trap_order.h"
 #include "match/trap_rules.h"
@@ -309,6 +310,30 @@ void keeper_memory(const Memory& a, KeeperMovement& k) {
   a(13300, k.drift), a.as<uint8_t>(13312, k.paced), a(13336, k.idle_clip), a.as<uint8_t>(13356, k.moves), a(13496, k.link_kind);
 }
 }  // namespace
+
+// Blocks: the action object, what the estimate looks at besides, the results.
+void run_reach_time(Blocks b) {
+  Packed f(b[1]);
+  MoveConstants constants;
+  MoveMatch match;
+  BallPath path;
+  MoveSituation s{animation(), constants, match, path};
+  PlayerMovement p;
+  const Memory a(b[0], false);
+  motion(a, p), a(13540, p.clip_ends_at);
+  s.player = f.next<int32_t>(), s.runner = runner(f), match.rate = f.next<float>(), s.playing_pace = f.next<float>();
+  match.pitch.goal.line = f.next<float>(), match.pitch.half_width = f.next<float>();
+  const Vec3 step = f.next<Vec3>(), told = f.next<Vec3>();
+  s.action = f.next<int32_t>(), s.clip_frames = f.next<int32_t>();
+  const int32_t touch = f.next<int32_t>();
+  const bool touched_last = f.next<int32_t>() != 0;
+  const Reacher he{.around = s, .motion = p, .step = step, .own_step = told, .touch = touch, .touched_last = touched_last, .since_touch = f.next<int32_t>()};
+  ReachQuestion q;
+  q.place = f.next<Vec3>(), q.pace = f.next<int32_t>(), q.looks_elsewhere = f.next<int32_t>() != 0, q.stops = f.next<int32_t>() != 0, q.then_faces = f.next<Vec3>();
+  const auto time = time_to_reach(he, q);
+  Row out(b[2]);
+  out.put(time ? time->seconds : 0.0f), out.put<int32_t>(time && time->on_the_way), out.put<int32_t>(time.has_value());
+}
 
 // A goalkeeper's own way of moving. Blocks 0 to 6 as for the movement, 7 what else it looks at, 8 the pitch's measures. The step of the clip is given; results
 // tell for which clip and second it was asked.
@@ -1102,7 +1127,7 @@ PlayerTraits taken_over(MatchState& state, size_t i, const Memory& object, const
                                                   {40, &kicks.strength}, {42, &kicks.kicking_power}, {44, &traits.jump}, {32, &traits.place_kicking}, {41, &traits.balance}, {30, &traits.ball_winning}, {31, &traits.aggression}, {21, &traits.reaction}};
   for (const auto& [at, value] : of_kicks) abilities(at, *value);
   KeeperAbilities& saves = traits.keeping;
-  abilities(22, saves.ability_22), abilities(34, saves.ability_34), abilities(35, saves.ability_35), abilities(36, saves.sure), abilities(37, saves.quick), abilities.bit(64, 30, saves.stops_penalties);
+  abilities(22, saves.ability_22), abilities(34, saves.ability_34), abilities(35, saves.ability_35), abilities(36, saves.sure), abilities(37, saves.quick), abilities.bit(64, 30, saves.stops_penalties), abilities.bit(72, 19, saves.goes_out), abilities.bit(72, 20, saves.stays_near);
   traits.usual_dribbling = with_ball.dribbling, traits.usual_possession = with_ball.tight_possession;   // without his form: not recorded
   abilities.as<uint8_t>(52, kicks.left_footed), abilities(64, kicks.skills), abilities.as<uint8_t>(14, traits.free_kick_style);
 
@@ -1276,7 +1301,7 @@ void run_follow(Blocks b) {
     place_others(*state, b[13].data + n * state->motion.size() * kOther, [&](size_t p) { return p == i; });
     begin_frame(*state);
     settle_possession(*state, match, setting);
-    expect_next_play(*state, match, setting);
+    expect_next_play(*state, *everybody, match, setting);
     if (n == 0 && steered) state->commands[i].buttons_before = pad.buttons, state->users[player < 11 ? 0 : 1].held.add(pad);
     PlayerOrder order;
     const PlayerFrame played = steered ? steer_player_frame(*state, player, pad, traits, match, setting, &order) : command_player_frame(*state, player, command, traits, match, setting, &order);
@@ -1391,7 +1416,7 @@ void run_contact_follow(Blocks b) {
     state->frame = static_cast<uint32_t>(match.frame);
     if (own_ball) settle_possession(*state, match, setting);
     else remember_ball(*state, match);
-    expect_next_play(*state, match, setting);
+    expect_next_play(*state, traits, match, setting);
     *published = *state;
     for (size_t p = 0; p < kPlayers; ++p)   // the others have no bodies here
       if (static_cast<int32_t>(p) != both[0] && static_cast<int32_t>(p) != both[1]) published->bodies[p].now.clip = -1;
@@ -1434,7 +1459,7 @@ void run_contact_follow(Blocks b) {
         if (!order.save && saves(asked)) order.action = 3;
         KeeperPlay& mind = state->keepers[static_cast<size_t>(team_of(both[k]))];
         if (!order.save) mind.move = order.move;
-        worked_out[k] = order, worked_out[k].move.kind = own.order.move.kind, worked_out[k].action = own.order.save ? static_cast<int32_t>(own.order.save->kind) : own.order.action;
+        worked_out[k] = own.order, worked_out[k].action = own.order.save ? static_cast<int32_t>(own.order.save->kind) : own.order.action;
         if (order.save) order.move = own.order.move;
         else order.move.kind = recorded_kind;
       }

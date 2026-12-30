@@ -4,6 +4,8 @@
 #include <cmath>
 
 #include "match/gait.h"
+#include "match/kick_order.h"
+#include "match/next_play.h"
 #include "match/player_move_rules.h"
 
 namespace pes::match {
@@ -73,19 +75,60 @@ bool loses_ball(const BallOwner& o, float rate) {
 }
 
 namespace {
-// 0x1404FE9C0.
-// shortcut: the other side gets it only by having the ball or kicking it. In the original it does so already when its first player will be at the ball half a second to a
-// second before all of theirs (0x1404F4BE0); port that with the times of arrival, which the decisions work out (slice D).
+constexpr int32_t kLofted = 3, kShotTouch = 5, kCarries = 16;
+constexpr bool passed(int32_t touch) { return (touch >= 1 && touch <= kLofted) || touch == kCarries; }
+
+// The next to play it belongs to the side that did not have it, and he is not so much sooner there that it would count as his. 0x1404F4BE0
+bool still_theirs(const FreeBall& b, float rate) {
+  constexpr float kHigh = 1.5f;
+  const auto second = static_cast<int32_t>(rate);
+  const float ahead = b.attack_side * b.next_place.x;
+  const bool high = b.place.y > kHigh;
+  if (ahead > -28.0f && !(ahead < 22.0f)) return false;
+  int32_t sooner = ahead > -28.0f && !high ? second / 2 : second;
+  if (b.keeps_goal) sooner += 2 * second;
+  const bool pass = passed(b.touch_kind);
+  if (pass && high && b.peak > kHigh && b.touch_side == 1 - team_of(b.next.player) && level_squared(b.first.place, b.next.place) < 64.0f) return true;
+  if (b.plays_it) sooner /= 2;
+  if (pass && b.since < second && !b.plays_it &&
+      (apart(math::direction_degrees(b.velocity), direction(b.place, b.next.place)) > 35.0f || level_squared(b.place, b.next.place) > 2.89f)) return true;
+  if (static_cast<float>(sooner) + b.next.frames > b.first.frames) return true;
+  return high && !b.plays_it && level(b.next.place, b.next_place) + 12.0f > level(b.first.place, b.next_place);
+}
+}  // namespace
+
+int32_t side_with_ball(const FreeBall& b, float rate) {
+  if (b.since < static_cast<int32_t>(rate) / 6) return passed(b.touch_kind) && b.touch_side <= 1 ? b.touch_side : b.side;
+  if ((b.since - 2) % 5 != 0 || b.touch_kind == kShotTouch || (b.touch_kind == kLofted && b.cross && !b.bounced)) return b.side;
+  if (!on_pitch(b.next.player) || !on_pitch(b.first.player)) return b.side;
+  return team_of(b.next.player) == b.side || !still_theirs(b, rate) ? team_of(b.next.player) : b.side;
+}
+
+namespace {
 int32_t side_with_ball(const MatchState& state, const MoveMatch& match) {
   const BallControl& control = state.control;
   if (on_pitch(control.owner)) return team_of(control.owner);
-  const bool kicked = (control.touch_kind >= 1 && control.touch_kind <= 3) || control.touch_kind == 16;
-  if (kicked && on_pitch(control.touch_player) && match.frame - control.touch_frame < static_cast<int32_t>(match.rate) / 6) return team_of(control.touch_player);
-  if (state.history.side <= 1) return state.history.side;
-  const Vec3& ball = state.ball_path.published.point(0).position;
-  int32_t nearest = 0;
+  const BallPath& path = state.ball_path.published;
+  const auto man = [&](int32_t p) {
+    const Vec3& place = state.motion[static_cast<size_t>(p)].position;
+    return FreeBall::Man{p, static_cast<float>(frames_to_ball(path, place, match.rate)), place};
+  };
+  FreeBall b{.side = state.history.side, .since = match.frame - control.touch_frame, .touch_kind = control.touch_kind, .touch_side = on_pitch(control.touch_player) ? team_of(control.touch_player) : 2,
+              .cross = state.ball_report.published.kick.aim_kind == kTaskCross, .bounced = path.bounced, .peak = path.peak.y, .place = path.point(0).position, .velocity = path.velocity,
+              .next_place = state.next_play.place};
+  if (const int32_t next = state.next_play.expected; on_pitch(next)) {
+    const PlayerAction& does = state.actions[static_cast<size_t>(next)];
+    b.next = man(next), b.keeps_goal = next == match.goalkeepers[static_cast<size_t>(team_of(next))], b.attack_side = attack_sign(next);
+    b.plays_it = does.kind == kTraps || (is_open_play_kick(does.kind) && does.kick.step != KickStep::broken_off);
+    for (int32_t p = 0; p < kPlayers; ++p) {
+      if (state.bodies[static_cast<size_t>(p)].now.clip < 0 || team_of(p) == team_of(next)) continue;
+      if (const FreeBall::Man him = man(p); !on_pitch(b.first.player) || him.frames < b.first.frames) b.first = him;
+    }
+  }
+  if (const int32_t side = side_with_ball(b, match.rate); side <= 1) return side;
+  int32_t nearest = 0;   // at the very beginning
   for (int32_t p = 1; p < kPlayers; ++p)
-    if (level_squared(state.motion[static_cast<size_t>(p)].position, ball) < level_squared(state.motion[static_cast<size_t>(nearest)].position, ball)) nearest = p;
+    if (level_squared(state.motion[static_cast<size_t>(p)].position, b.place) < level_squared(state.motion[static_cast<size_t>(nearest)].position, b.place)) nearest = p;
   return team_of(nearest);
 }
 }  // namespace

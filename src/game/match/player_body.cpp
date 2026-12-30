@@ -194,6 +194,15 @@ Vec3 way_on_glide(PlayerBody::Glide g, int32_t frames) {
   return way;
 }
 
+// 0x1406E72A0, 0x1406E7830
+Vec3 way_to_leave(const ClipStart& clip, const Performer& performer) {
+  if (clip.clip < 0 || clip.clip >= anim::kNoClip) return {};
+  const auto cancels = performer.animation.info.cancels.of(clip.clip);
+  const anim::Point& way = cancels.empty() ? performer.animation.info.ends.at(clip.clip).way_at_blend_out : cancels.front().way;
+  const float size = std::clamp(performer.body, 0.9166f, 1.0833f);
+  return {way.x * 0.01f * (clip.mirrored ? -1.0f : 1.0f) * size, way.y * 0.01f * size, way.z * 0.01f * size};
+}
+
 void start_clip(PlayerBody& body, const ClipStart& start, float pace, const Performer& performer) {
   const anim::AnimationData& animation = performer.animation;
   body.now.pace = pace;
@@ -306,7 +315,10 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   if (asked.glide) body.glide = start_glide(*asked.glide, motion.position);
   if (asked.clip_speed) body.now.speed = body.before.speed = *asked.clip_speed;
   lead_feet(body, motion, asked, performer);
-  if (asked.clip) start_clip(body, *asked.clip, motion.memory.pace, performer);
+  if (asked.clip) {
+    start_clip(body, *asked.clip, motion.memory.pace, performer);
+    motion.clip_ends_at = motion.position + math::turned(way_to_leave(*asked.clip, performer), motion.facing);
+  }
 
   BodyStep way = play_clips(body, motion.memory.pace, performer);
   way.pose = anim::bent(way.pose, performer.animation.skeleton, asked.bends);

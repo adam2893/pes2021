@@ -12,7 +12,7 @@ struct KeeperWorkView {
   KeeperTask tactics = KeeperTask::keeps_place;   // what his side's tactics want
   bool thinks_always = false;                // byte 108 of his memory; meaning not established
   bool wakes = false;                        // byte 16 of what his side's tactics keep for him; meaning not established
-  bool watchful = false;                     // byte 46814 of his side's data; meaning not established
+  bool watchful = false;                     // nobody but him is between an attacker with the ball and the goal: left_alone()
   bool side_stays = false;                   // SaveJudgeView::side_stays
   bool throw_over = false;                   // the movement of his throw or kick from the hand has got so far that he may leave it
   bool leaves_ready = false;                 // bits 5 and 6 of the marks of his movement; meaning not established

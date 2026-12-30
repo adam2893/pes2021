@@ -23,6 +23,7 @@ inline float limited(float v, float least, float most) { return v <= most ? std:
 inline int32_t limited(int32_t v, int32_t least, int32_t most) { return v <= most ? std::max(least, v) : most; }
 inline bool one_of(int32_t v, std::initializer_list<int32_t> list) { return std::find(list.begin(), list.end(), v) != list.end(); }
 inline int32_t class_of_pace(float pace) { return pace < 0.29000002f ? 0 : pace < 0.59000003f ? 1 : pace < 0.7f ? 2 : 3; }  // 0x1406BA030
+int32_t direction_index(float angle);   // of a way relative to the body, in kDirectionAngle; 0x1406B9B20
 inline bool straight(int32_t column) { return column == 8 || column == 9; }        // columns of the clip table
 inline bool straight_back(int32_t column) { return column == 0 || column == 17; }
 
@@ -132,7 +133,6 @@ class MoveRules {
 
   // Decisions that several states share.
   float attention(bool by_kind) const;
-  static int32_t direction_index(float angle);                    // 0x1406B9B20
   bool may_start() const;           // 0x1406B6BB0
   bool looks_away() const;          // 0x1406B6EA0
   bool at_close_ball() const;

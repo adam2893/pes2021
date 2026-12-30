@@ -1,9 +1,10 @@
 // A goalkeeper whom no user moves, from what he sees to the order for his body: what the laws let him do with his hands, how long he still has to wait before he may react, whether he thinks
 // in this frame, what he then decides, and what he asks his body for.
-// Source: PES2021.exe 1.01.00, 0x14092A340 with 0x140928FC0, 0x14092A010 (what stays of an order while he does not think) and 0x1409CBF30, 0x1409CC210, 0x1409CD0A0 (WaitTimer: he waits).
+// Source: PES2021.exe 1.01.00, 0x14092A340 with 0x140928FC0, 0x14092A010 (what stays of an order while he does not think), 0x1409F1F20
+// with 0x1409F4580 (the request for his way) and 0x1409CBF30, 0x1409CC210, 0x1409CD0A0 (WaitTimer: he waits).
 // fidelity: the questions are exact, each in its own module; that they are put together rightly is compared with recorded shots (docs/me/slice-c.md).
-// placeholder: he keeps no place. Until KeeperBasePosition, KeeperPress, KeeperSavingMove, KeeperPreSaveOperation and KeeperAfterCatchMove are ported he stands where he is and looks at the
-// ball in all of these works, and so meets only shots that he reaches from there (KeeperOrder::missing tells when the original would do something else).
+// placeholder: until KeeperPress, KeeperSavingMove and KeeperPreSaveOperation are ported he keeps his place in these works too, and with the ball in his hands he stands where he is
+// (KeeperAfterCatchMove). KeeperOrder::missing tells when the original would do something else.
 #pragma once
 
 #include <span>

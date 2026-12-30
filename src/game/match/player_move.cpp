@@ -30,7 +30,7 @@ float entry_seconds(int32_t clip) {
   }
 }
 
-int32_t MoveRules::direction_index(float angle) {
+int32_t direction_index(float angle) {
   constexpr float kLimits[] = {-180.0f, -157.5f, -112.5f, -67.5f, -22.5f, 0.0f, 22.5f, 67.5f, 112.5f, 157.5f, 180.0f};
   constexpr int32_t kIndex[] = {9, 8, 7, 6, 5, 0, 1, 2, 3, 4};
   for (size_t i = 0; i < 10; ++i) {

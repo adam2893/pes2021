@@ -365,8 +365,8 @@ The movements themselves are those of C3; new are the try without doing it, and 
   lands before it, and only landings after the ball has been one metre high count (`BallPath::drops`), not all landings.
 - **Kept from the original although it looks unintended:** the mark that a movement is awkward is never taken back within one look, so an awkward catch lets a later parry count as awkward, too.
 - **Left out, because the shipped game cannot get there:** the rule for four movements that only a debugging component turns on, and a rule behind a flag that nothing sets.
-- **Not there yet:** blocking early and late, clearing, the makeshift kick and picking the ball up. `KeeperWays` answers "no" to them and says so (`asked_missing()`). Then the saving run (0x14210AAD0; until it is ported he never waits for the moment to begin one), coming out (0x142115100), where he stands (`KeeperBasePosition`), and the behaviours that carry these out.
-- **Not there yet:** the times of arrival of all players come with slice D; until then the running match uses the simple ones. The second save out of a save (`shortcut:` in `save_trial.cpp`).
+- **Not there yet:** blocking early and late, clearing, the makeshift kick and picking the ball up. `KeeperWays` answers "no" to them and says so (`asked_missing()`). Then the saving run (0x14210AAD0; until it is ported he never waits for the moment to begin one), coming out (0x142115100), and the behaviours that carry these out.
+- **Not there yet:** when each player gets to the ball (0x140677700); the running match uses the simple times. The second save out of a save (`shortcut:` in `save_trial.cpp`).
 
 ## The goalkeeper decides by himself (30 December)
 
@@ -391,8 +391,34 @@ After the hard and the wide shot the original comes out and picks the loose ball
 - **One frame early, and why:** begun two frames before the shot, the port answers one frame before the original. The original's list of who gets to the ball when is a frame older than the ball's way: it is made at the end of a frame, from the times of the frame before.
   Seen in the running frame: with the new way the place where the ball is played next jumps in two steps. After a kick this does not show, because his reaction time is longer; it does with a ball that is put somewhere, as in these shots. It belongs to the times of arrival (slice D).
 - **Two names were wrong** and are corrected: what was called the kind of the last shot is the way he stands (4 bent low, 5 and 6 upright), and what was called his waiting is for how many frames his work has been the same. No rule changed.
-- **Placeholders:** where he stands and goes (`KeeperBasePosition`), coming out, the saving run, what he does after a catch. Until then he stands where he is and looks at the ball. The level of the computer is 500, as in the recorded match, and his abilities in the practice are given by hand.
+- **Where he stands and goes** is ported now, see the next section. **Placeholders:** coming out, the saving run, what he does after a catch; meanwhile he keeps his place, or stands where he is with the ball in his hands. The level of the computer is 500, as in the recorded match, and his abilities in the practice are given by hand.
 - **Shortcuts,** marked in the code: whom a pass is meant for, the marks of a shot (one that dips is taken for a plain one) and the kinds of restart are not in the state; the ball's way during a skill move is not published before its touch.
+
+## Where a goalkeeper stands (30 December)
+
+While nothing asks him for a save he keeps a place between the ball and his goal, and changes it with the play (`KeeperBasePosition` in the original). Joined in `keeper_play.cpp`, so the goalkeeper of the practice now moves along with the ball.
+
+| Part | Original | Where | Beside the original, made-up cases |
+|---|---|---|---|
+| the place itself, when he leaves his line for a high ball, how fast he goes and with which steps, what he looks at | 0x1409E2A80, 0x1409E4230, 0x1409E1500 with 0x1409E1760 and 0x1409E2370, 0x1409DA6C0 | `keeper_place.cpp` | 10,200 frames, 0 different; earlier ones differed only when somebody stood exactly on the ball |
+| the way there: corners, the present leg, when it is made anew, whether he watches the ball on it (all players) | 0x142106110, 0x140A76440, 0x140A75C40, 0x140A76920 | `way_plan.cpp` | 98,000 frames, 0 different |
+| he slows to a jog and a walk near his place, sooner when the play is far from him (all players) | 0x1405BE2E0 | `ease_off.cpp` | 6,400, 0 different |
+| which side counts as having the ball | 0x1404FE9C0, 0x1404F4BE0 | `possession.cpp` | 28,000, 0 different |
+| who is expected to have the ball next, and where it is played next | 0x140461420, 0x140461C10, 0x1404626A0 | `next_play.cpp` | 18,000, 0 different |
+| how long a player needs to a place: the rest of what he does now, the turn, the start, the way, the stop (all players, slice D needs it as well) | 0x1406B9270, 0x140707EE0 and what they call | `reach_time.cpp` | 30,000, 0 different, in 576 combinations of action and state of movement |
+
+- **Beside the running original.** Five recorded shots, both goalkeepers, each frame's rules given what the original knew in it (place, pace and action compared): 249 of 251 frames equal. One of the two others is the second frame after the ball was put
+  somewhere (he runs instead of keeping his eyes on the ball); in the other he has caught the ball in that very frame, and the place that he would go to is 18 cm off. Neither is explained.
+- **With everything of his own** the port needs to know where the ball is played next. After a wide, a hard and a high shot his place is the original's within a few centimetres as long as he keeps it. After the low and the medium high shot it is up to 5 m off: the original expects a
+  field player's touch there, whose decision the port does not make yet (slice D). His pace and action differ in those frames, too.
+- **He picks up what he has parried.** Since the port knows how long he needs to a place, the goalkeeper of the practice gets up after a hard shot, goes to the ball and takes it, about two seconds after the parry. The recorded originals do the same after the wide and the hard shot (with
+  the movement for picking up, which is not ported yet; here he uses a low catch).
+- **Turns of more than a full circle:** 32 of 30,000 cases of the estimate were different at first, all of them skill moves that spin more than once. The original takes only the rest of the turn.
+- **A number the decompiler had lost:** the first man at the ball counts within a lane 1.0 m wide, all others within 0.7 m. The made-up cases found it (25 of 12,000 different).
+- **Kept from the original although it looks unintended:** when he runs past the place on the way to a stop, metres are compared with a square of metres. The estimate also keeps the time to full speed of one question for the next one in the same frame, even if only one of them keeps his eyes on the
+  ball; that one is **not** ported and named in `reach_time.h`.
+- **Not there:** gestures; the restarts, among them corner, free kick and penalty (slice E); how he plays with a lead of four goals; one player with rules of his own, whom the original names by his number (33185); the tactics' defence line (slice D; now the place of the last man); a tired player's
+  slower pace (0x140512CD0, 0x1405BE1B0); going round other players and closed areas on the way (`AvoidPlayer`, `AvoidArea`); the turn before he sets off (0x140514E10).
 
 ## What players do most, and the order of the rest of C2
 
@@ -636,8 +662,8 @@ Two rules of the original, one or the other in every frame: what a touch does (0
   took it away once, the port too, in the same frame.
 - **Not there:** an opponent who will be at the ball 0.2 s earlier (needs the forecast of the decisions, slice D); skill moves in step 26; restarts.
 - **The side that has the ball** (0x1404FE9C0, `BallHistory::side`) stays known while nobody owns it. It decides whether the sticks make commands to dribble or to run (0x1408AF750), and how fast a man without the ball may
-  get. Followed beside the original for 44 frames after a pass: 0.0 cm. **Shortcut:** the other side gets it only with the ball itself; in the original also when its first player will be there half a second to a second
-  earlier, which needs the times of arrival (slice D).
+  get. Followed beside the original for 44 frames after a pass: 0.0 cm. The other side also gets it when its first player will be there
+  half a second to a second earlier (`side_with_ball`; the times are still the simple ones).
 - **The opponents' last line** is the place of their rearmost outfield player (seen in three images); the rules that ask for it got the halfway line until 29 December.
 
 How long ago he left a stagger, a duel, a tackle or an action with the ball is counted as in the original (0x1406EB440). It makes crossfades slower for 20 frames after a stagger and keeps a

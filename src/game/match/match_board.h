@@ -29,6 +29,12 @@ struct BoardPlayer {
   bool lies = false;               // state 1 of action 21 (meaning probable)
   int32_t work = 0;                // his decision of the last frame, the original's numbers (KeeperTask names a goalkeeper's)
   int32_t height_cm = 180, jump = 40;
+  Vec3 looks_at;                   // what he watches
+  float way = 0, kmh = 0;          // the way he means to go (PlayerMovement::way), and how fast he went in the last frame
+  // Of what he does with the ball, while he does something with it:
+  bool gave_up = false;            // his kick was broken off
+  int32_t limb = 19;               // the part of him that is to meet it, limb_at_ball(); 10 is his head
+  float ball_way = 0;              // where it goes from there
 
   bool before_touch() const { return played < touch; }
   int32_t rest() const { return touch > played ? touch - played : 0; }   // until its touch
@@ -52,8 +58,9 @@ struct MatchBoard {
   std::array<BoardPlayer, 22> players;
   std::array<std::array<Arrival, 11>, 2> arrivals;   // of each side, the first one first
   int32_t owner = kNoPlayer;         // who has the ball
-  int32_t next = kNoPlayer;          // who is expected to play it next
-  Vec3 next_place;                 // and where
+  int32_t next = kNoPlayer;          // who is expected to have it next while nobody has it, NextPlay::expected
+  Vec3 next_place;                 // where it is played next
+  std::array<float, 2> last_line{};  // where the last man of each side but the goalkeeper stands, as x
   int32_t phase = 1;               // of the match, the original's numbers: 1 the ball is in play
   int32_t frame = 0;               // of the match
 
@@ -71,7 +78,7 @@ struct MoveMatch;
 struct PlayerSetting;
 struct PlayerTraits;
 // The board at the beginning of a frame. Somebody who does not play stands far away and never comes to the ball.
-// shortcut: the times of arrival are those of next_play.h, `next` is the owner of the ball if it has one, and what a player has touched is told by the last touch alone. The original works out
+// shortcut: the times of arrival are those of next_play.h, and what a player has touched is told by the last touch alone. The original works out
 // how each player turns, starts and has to reach the ball (0x140677700, slice D).
 MatchBoard board_of(const MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting);
 

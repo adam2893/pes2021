@@ -1,5 +1,5 @@
 // Groups of the kinds of actions, which rules of all sorts ask for.
-// Source: PES2021.exe 1.01.00, the table 0x1426484F0 with its readers 0x140A6E150, 0x140A6E340, 0x140A6E320, 0x140A6E450 and 0x140A6E050; 0x140A6E220.
+// Source: PES2021.exe 1.01.00, the table 0x1426484F0 with its readers 0x140A6E150, 0x140A6E340, 0x140A6E320, 0x140A6E450, 0x140A6E3F0 and 0x140A6E050; 0x140A6E220.
 #pragma once
 
 #include <cstdint>
@@ -16,6 +16,13 @@ constexpr bool sends_ball(int32_t action) {
 }
 // All that have to do with the ball.
 constexpr bool at_the_ball(int32_t action) { return (action >= 4 && action <= 14) || action == 35 || action == 69 || sends_ball(action); }
+// He goes with his eyes on something else than his way. 0x140A6E540
+constexpr bool watches(int32_t action) { return action == 3 || action == 5 || action == 6; }
+// He stands on his feet, with the ball or without.
+constexpr bool on_his_feet(int32_t a) {
+  return a == 0 || (a >= 2 && a <= 7) || a == 16 || a == 18 || (a >= 20 && a <= 24) || a == 26 || a == 30 || a == 34 || a == 40 || (a >= 44 && a <= 49) || a == 52 || a == 53 || a == 55 || a == 62 || a == 67 ||
+         a == 70 || a == 71 || a == 73 || a == 74 || (a >= 87 && a <= 89) || a == 91;
+}
 // Movements of a save without a touch that he may still leave.
 constexpr bool leaves_untouched(int32_t clip) {
   return (clip >= 1887 && clip <= 1891) || clip == 1897 || clip == 1898 || clip == 1901 || (clip >= 1905 && clip <= 1933) || clip == 4212 || clip == 4357 || clip == 4358;

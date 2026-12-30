@@ -81,6 +81,7 @@ void run_move(std::span<const PortBlock> blocks);
 namespace pes::anim { struct AnimationData; }
 const pes::anim::AnimationData& animation();  // of the installed game (PES_DATA)
 void run_keeper_move(std::span<const PortBlock> b);
+void run_reach_time(std::span<const PortBlock> b);
 void run_move_frame(std::span<const PortBlock> blocks);
 void run_arm(std::span<const PortBlock> blocks);
 void run_planting(std::span<const PortBlock> blocks);

@@ -169,6 +169,7 @@ void shot_out_of_a_trap(const std::string& data, int press) {
 }
 
 // A shot at a goal that has a goalkeeper: he decides on a save by himself and makes it. The same shot at an empty goal goes in. Put back in the middle of the save the scene goes on bit for bit.
+// `holds`: his first touch is a catch. A ball that he only parries he may pick up later, as recorded goalkeepers do.
 void saved_shot(Practice& empty, Practice& first, Practice& second, const MatchState& fresh, const Vec3& from, const Vec3& speed, bool holds) {
   Controlled c;
   c.place = {0, 0, 20};
@@ -187,7 +188,8 @@ void saved_shot(Practice& empty, Practice& first, Practice& second, const MatchS
   auto snapshot = std::make_unique<MatchState>();
   constexpr int kFrames = 160;
   constexpr float kLine = kPitch.goal.line;
-  int equal = 0, saving = 0, task = 0, held = 0;
+  constexpr int32_t kCatch = 8;   // MoveMatch::touch_kind
+  int equal = 0, saving = 0, task = 0, held = 0, touch = 0;
   bool goal = false, let_in = false;
   const auto in_goal = [](const MatchState& s) {
     const Vec3& at = s.ball.now.position;
@@ -205,11 +207,12 @@ void saved_shot(Practice& empty, Practice& first, Practice& second, const MatchS
     }
     equal += checksum(s) == checksum(second.state());
     held += s.control.owner == Practice::kKeeper;
+    if (touch == 0 && s.control.touch_player == Practice::kKeeper) touch = s.control.touch_kind;
     goal |= in_goal(empty.state()), let_in |= in_goal(s);
   }
-  std::printf("shot from %.0f m at %.0f km/h: %d frames equal, work %d, saves for %d frames, has the ball for %d, %s without him, %s\n", kLine - from.x, 3.6f * length(speed), equal, task, saving, held, goal ? "goal" : "no goal",
+  std::printf("shot from %.0f m at %.0f km/h: %d frames equal, work %d, saves for %d frames, first touch of kind %d, has the ball for %d, %s without him, %s\n", kLine - from.x, 3.6f * length(speed), equal, task, saving, touch, held, goal ? "goal" : "no goal",
               let_in ? "goal" : "no goal");
-  CHECK(equal == kFrames && saving > 5 && goal && !let_in && (held > 0) == holds);
+  CHECK(equal == kFrames && saving > 5 && goal && !let_in && (touch == kCatch) == holds && touch != 0);
 }
 
 // The opponent holds the press button and nothing else while the player runs off with the ball or stands with it: he comes by himself, and a duel for the

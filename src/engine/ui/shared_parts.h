@@ -1,5 +1,6 @@
 // The parts of a screen that the original's program arranges itself, the same way on every menu.
 #pragma once
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -28,7 +29,7 @@ DrawList footer(Library& lib, const std::vector<ButtonHint>& hints, SceneReport*
 Scene moving_background(Library& lib);
 Scene header(Library& lib);
 
-// The bar at the top right of a career's page (movie cmnInformationParts): the date, then at most three amounts, the last one at the right edge.
+// The bar at the top right of a career's page (movie cmnInformationParts): the date where there is one, then at most three amounts, the last one at the right edge.
 struct BarItem { std::string label, value; };
 Scene information_bar(Library& lib, const std::string& date, const std::vector<BarItem>& items);
 
@@ -49,8 +50,19 @@ void focus_choice(Scene& s, const std::string& choice, const std::vector<std::st
 
 // cmnSelector as its script lays it out for the room it gets: an arrow at each end, the word in the middle.
 void selector_room(Scene& s, const std::string& part, float width);
-// The same of a uirSlider to adjust: its arrows; the bar itself is Part::bar.
-void slider_room(Scene& s, const std::string& part, float width);
+// The same of a uirSlider to adjust: its arrows; the bar itself is Part::bar. number: with its value written at the right (main/text), for which the bar
+// leaves kSliderNumber (Part::Bar::beside).
+constexpr float kSliderNumber = 66;
+void slider_room(Scene& s, const std::string& part, float width, bool number = false);
+
+// cmnSelectorJump, a value with the sign that it opens something, at the right end; and its room.
+void jump_room(Scene& s, const std::string& part, float width);
+
+// Whether a part shows that the focus is on it: the change begins now. The arrows of a selector or slider and the sign of a jump are seen only then.
+void look(Scene& s, const std::string& part, bool here, uint32_t now);
+void look_arrows(Scene& s, const std::string& selector, bool here, uint32_t now);
+void look_jump(Scene& s, const std::string& jump, bool here, uint32_t now);
+inline std::optional<int> look_colour(bool here) { return here ? std::optional(kFocusedText) : std::nullopt; }
 
 // The bar beside a list (uirScroll): `total` rows, `visible` of them on the page, `first` the one on top. Without more rows than places there is none.
 // The original's rule (0x140E7E380, 0x140E7E4B0): the grip is the visible share of the bar but at least its own drawn height, and travels the rest.

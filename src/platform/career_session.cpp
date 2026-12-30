@@ -63,6 +63,7 @@ void CareerSession::save(int number) {
 void CareerSession::opened() {
   open = true;
   unsaved = false;
+  search = {};
   pes::ml::career_loaded(career.world, tables, pes::ml::played_options(career));  // before any command can change what the clubs' agents know of the players
 }
 

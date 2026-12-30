@@ -312,7 +312,7 @@ int main() {
     World own = career({}); own.players[0].team0 = own.manager_club;
     const World other = elsewhere(300u << 14);
     listed("the squad", K::squad, own, {A::list, A::nickname, A::compare, A::end_comparison});
-    listed("another club's player", K::scouted, other, {A::start_talks, A::borrow_year, A::borrow_half, A::list, A::compare, A::end_comparison});
+    listed("another club's player", K::found, other, {A::start_talks, A::borrow_year, A::borrow_half, A::list, A::compare, A::end_comparison});
     listed("the club's own player", K::listed, own, {A::list, A::compare, A::end_comparison});
     World marked = other; marked.players[0].id30 = 1; set_watched(marked.players[0], true);
     listed("a marked player with a role", K::listed, [&] { World x = marked; x.dev[0].phase = 2; return x; }(),

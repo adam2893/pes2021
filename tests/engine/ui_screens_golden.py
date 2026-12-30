@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""29 menu screens built from the game's files against captures of the original (28 to 30 December 2026).
+"""56 pictures of menu screens built from the game's files against captures of the original (28 to 30 December 2026).
 
 usage: ui_screens_golden.py <ui_screen>; needs PES_DATA and PES_PRIVATE (the captures), skipped (77) without them.
 Every visible quadrilateral of the capture has one of ours within 0.1 pixel and none is left over; the texture
@@ -11,7 +11,9 @@ On the pages about competitions the corners of the emblems are grey, which the e
 the number of such emblems is given. On the page of the passing days the original has a letter in each of the 14 days of the
 sheet above, which its mask hides until the first turn: we leave them out. The guests' emblem of its match stands one
 pixel to the right of the original's (`moved`); how the original rounds there is not known.
-The renewal's page was captured without the title's logo.
+The renewal's page was captured without the title's logo, the search's positions while the name of the song was shown; there the
+plate of the pitch is 0.4 pixel wider than the original's. The search's wheel has two scripts that we do not carry out, without
+an effect on the picture; for its leagues the original sends five masks that hide nothing.
 """
 import os
 import pathlib
@@ -28,6 +30,8 @@ if not os.environ.get('PES_DATA') or not study.is_dir() or not career.is_dir() o
 failed = 0
 logo = ['only in ours: 1 picture main/titleLogo']
 hidden = ['only in the capture: 14 letter']
+song = ['only in the capture: 4 picture', 'only in the capture: 34 letter']
+masks = ['only in the capture: 5 mask']
 diary = ['only in the capture: 1 picture', 'only in ours: 1 picture main/window/p_journal/journal_img']
 for screen, capture, frame, quads, dyed, other in (
         ('lineup', study / 'c17298', 15, 553, [], []), ('ml', study / 'c16173', 3, 283, [], []), ('below', study / 'c14092', 41, 546, [], []),
@@ -50,23 +54,33 @@ for screen, capture, frame, quads, dyed, other in (
         ('scout_orders', club / 'c1549510', 19, 350, [], []), ('scout_second', club / 'c1521189', 38, 346, [], []),
         ('scout_menu', club / 'c1549945', 22, 387, [], []),
         ('scout_order', club / 'c1515002', 1, 439, [], []), ('scout_order_france', club / 'c1520587', 38, 433, [], []),
+        ('search_page', club / 'c1712864', 21, 393, [], []), ('search_nation', club / 'c1801128', 31, 418, [], []),
+        ('search_special', club / 'c1705024', 37, 386, [], []), ('search_abilities', club / 'c1700564', 38, 424, [], []),
+        ('search_foot', club / 'c2090415', 34, 502, [], []), ('search_skills', club / 'c1709349', 35, 475, [], []),
+        ('search_inspire', club / 'c1824770', 31, 334, [], []), ('search_roles', club / 'c1708603', 33, 437, [], []),
+        ('search_positions', club / 'c1812462', 18, 445, [], song), ('search_age', club / 'c1815754', 16, 418, [], []),
+        ('search_value', club / 'c1698269', 21, 395, [], []), ('search_digits', club / 'c1715249', 23, 491, [], []),
+        ('search_name', club / 'c1712476', 37, 449, [], []), ('search_preset', club / 'c2110755', 39, 652, [], []),
+        ('search_leagues', club / 'c1801740', 78, 191, [], masks), ('search_clubs', club / 'c1803237', 129, 457, [], []),
+        ('search_countries', club / 'c1727245', 76, 460, [], []),
         ('offer_transfer', club / 'c370206', 25, 870, [], []), ('offer_renewal', club / 'c352959', 35, 551, [], logo)):
     with tempfile.TemporaryDirectory() as tmp:
         ours = os.path.join(tmp, 'ours.jsonl')
         built = subprocess.run([sys.argv[1], screen, '--frame', str(frame), '--jsonl', ours], capture_output=True, text=True)
         made = subprocess.run([sys.executable, '-I', str(root / 'src/tools/ui_compare.py'), ours, str(capture) + '.jsonl',
                                '--all', '--limit', '0.1'], capture_output=True, text=True)
-    left_out = 14 if other is hidden else 0 if other is logo else bool(other)
-    drawn = quads - 14 if other is hidden else quads + 1 if other is logo else quads
-    moved = capture.name == 'c31558'
+    left_out = {id(hidden): 14, id(logo): 0, id(song): 38, id(masks): 5}.get(id(other), len(other) > 0)
+    drawn = quads + 1 if other is logo else quads if other is diary else quads - left_out
+    moved = {'c31558': ('/imageMatch/emblem_away', '1.05'), 'c1812462': ('windowRight/plate/plate_slice_/plate_slice_4', '0.39')}.get(capture.name)
+    scripts = 2 if screen in ('search_leagues', 'search_clubs', 'search_countries') else 0
     alone = [line for line in made.stdout.splitlines() if line.startswith('only in')]
     rows = [line.split() for line in made.stdout.splitlines()[1:-1] if not line.startswith('only in')]
     colour = [r[0] for r in rows if float(r[4]) > 0.5]
     texture = [r[0] for r in rows if float(r[3]) > 0.05]
     last = made.stdout.splitlines()[-1] if made.stdout else made.stderr
-    ok = (built.returncode == 0 and 'unresolved 0, too wide 0, missing letters 0' in built.stdout and made.returncode == (1 if other else 0)
-          and 'paired %d of %d in the capture (ours %d); largest distance %s' % (quads - left_out, quads, drawn, '1.05' if moved else '0.0') in last
-          and all(r[0].endswith('/imageMatch/emblem_away') for r in rows if moved and float(r[2]) > 0.1)
+    ok = (built.returncode == 0 and 'unresolved %d, too wide 0, missing letters 0' % scripts in built.stdout and made.returncode == (1 if other else 0)
+          and 'paired %d of %d in the capture (ours %d); largest distance %s' % (quads - left_out, quads, drawn, moved[1] if moved else '0.0') in last
+          and all(r[0].endswith(moved[0]) for r in rows if moved and float(r[2]) > 0.1)
           and len(alone) == len(other) and all(a.startswith(o) for a, o in zip(alone, other)) and not texture
           and (colour == dyed or len(colour) == dyed and all('emblem' in part for part in colour)))
     failed += not ok

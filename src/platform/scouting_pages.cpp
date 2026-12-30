@@ -158,7 +158,12 @@ class ScoutingPage : public Page {
     if (scouts_.at(view_.focus()).found.empty()) { give(now); return; }
     // The original sets no title, so its window shows the layout's own, a blank.
     pages_.ask({" ", "", {{pages_.text(kPlayers)}, {pages_.text(kScouting)}}}, [this](size_t answer, uint32_t then) {
-      if (answer == 0) open_scouted_players(pages_, s_, contents_, view_.focus(), day_over_, then);
+      if (answer == 0) open_found_players(pages_, s_, contents_, [&s = s_, scout = view_.focus()] {
+        std::vector<uint32_t> players;
+        const view::ScoutView order = view::scouts_view(s.career.world).at(scout);
+        for (const auto& f : order.found) players.push_back(f.player);
+        return players;
+      }, day_over_, then);
       if (answer == 1) give(then);
     }, 2, now);
   }

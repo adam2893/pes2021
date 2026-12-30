@@ -113,6 +113,7 @@ Scene information_bar(Library& lib, const std::string& date, const std::vector<B
     s.part(d + "/mc_itemValue/item").text = item.label;
     s.part(d + "/mc_itemValue/value").text = item.value;
   }
+  s.part(group + "d_date").visible = !date.empty();
   s.part(group + "d_date/date").text = date;
   s.part(group + "d_date").move.first = kRightEdge - kPlate * float(items.size()) - kDateEdge;
   return s;
@@ -176,13 +177,49 @@ void arrows_of(Scene& s, const std::string& part, float width) {
 
 void selector_room(Scene& s, const std::string& part, float width) {
   constexpr float kText = 328, kArrow = 36;
+  width = std::floor(width);   // PesUtils.getIntegerPixcels, as for the slider's bar
   arrows_of(s, part, width);
   s.part(part + "/main/text").widen = (width - 2 * kArrow) / kText;
 }
 
-void slider_room(Scene& s, const std::string& part, float width) {
+void slider_room(Scene& s, const std::string& part, float width, bool number) {
   arrows_of(s, part, width);
-  for (const char* other : {"slider_mc", "text", "abilityNumber"}) s.part(part + "/main/" + other).visible = false;
+  for (const char* other : {"slider_mc", "abilityNumber"}) s.part(part + "/main/" + other).visible = false;
+  Part& text = s.part(part + "/main/text");
+  text.visible = number;
+  if (!number) return;
+  constexpr float kArrow = 36, kNumber = 48;
+  const auto boxes = s.boxes(0);
+  const Box &whole = boxes.at(part), &room = boxes.at(part + "/main/text");
+  text.widen = kNumber / (room.x1 - room.x0);
+  text.move.first = whole.x0 + width - kArrow - kNumber - room.x0;
+}
+
+void jump_room(Scene& s, const std::string& part, float width) {
+  constexpr float kWide = 400, kWord = 328;
+  width = std::floor(width);
+  s.part(part).movie = "cmnSelectorJump";
+  s.part(part + "/main/jump/jump").movie = "cmnJump";
+  s.part(part + "/main/text").widen = (width - (kWide - kWord)) / kWord;
+  s.part(part + "/main/jump").move.first = width - kWide;
+}
+
+void look(Scene& s, const std::string& part, bool here, uint32_t now) {
+  Part& p = s.part(part);
+  const std::string label = here ? "cursorOver" : "cursorOut";
+  if (p.label != label) p.label = label, p.since = now;
+}
+
+void look_arrows(Scene& s, const std::string& selector, bool here, uint32_t now) {
+  for (const std::string arrow : {"arrow_0", "arrow_1"}) {
+    s.part(selector + "/main/" + arrow).visible = here;
+    for (const std::string& part : {selector + "/main/" + arrow, selector + "/main/" + arrow + "/" + arrow + "/flip/state/arrow"}) look(s, part, here, now);
+  }
+}
+
+void look_jump(Scene& s, const std::string& jump, bool here, uint32_t now) {
+  look(s, jump + "/main/jump", here, now);
+  look(s, jump + "/main/jump/jump/flip/state/arrow", here, now);
 }
 
 void scroll_bar(Scene& s, const std::string& part, size_t total, size_t visible, size_t first) {

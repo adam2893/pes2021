@@ -22,6 +22,7 @@ class Page {
   virtual void act(const MenuInput& in, uint32_t now) = 0;
   virtual ui::DrawList draw(uint32_t now, bool covered) const = 0;   // covered: a page that lies over it is open
   virtual std::vector<ui::ButtonHint> hints() const { return {}; }
+  virtual bool types() const { return false; }                       // letters are typed: keys of the menus that are letters are none here
   virtual void again(uint32_t) {}                                    // the page over it has been closed
   // What the original has behind it: a picture of its own, the moving background, that and the game's name, or the page below.
   enum class Behind : uint8_t { own, moving, named, page };
@@ -53,6 +54,7 @@ class Pages {
   void missing(const std::string& what) { notice("\"" + what + "\" is not available in this program yet"); }
   const std::string& notice() const { return notice_; }
 
+  bool types() const { return !stack_.empty() && stack_.back()->types(); }
   void quit() { over_ = true; }
   bool over() const { return over_; }
 

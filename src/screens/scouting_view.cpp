@@ -30,14 +30,6 @@ void icon(ui::Scene& s, const std::string& part, const ScoutedPosition& p) {
   else if (const TeamPart* of = std::get_if<TeamPart>(&p)) s.part(part).label = kParts[size_t(*of)];
 }
 
-void look(ui::Scene& s, const std::string& part, bool here, uint32_t now) {
-  ui::Part& p = s.part(part);
-  const std::string label = here ? "cursorOver" : "cursorOut";
-  if (p.label != label) p.label = label, p.since = now;
-}
-
-auto colour(bool here) { return here ? std::optional(ui::kFocusedText) : std::nullopt; }
-
 }  // namespace
 
 ScoutListView::ScoutListView(ui::Library& lib, uint32_t now) : lib_(lib), scene_(opened(lib, "scoutSettingList"), "scoutSettingList") {
@@ -67,13 +59,13 @@ void ScoutListView::show(uint32_t now) {
     const std::string c = kLists + "/p_list/c_list_" + std::to_string(i), order = c + "/scoutSet_0/";
     const Order& o = orders_[i];
     const bool here = i == focus_;
-    look(scene_, c + "/plate", here, now);
+    ui::look(scene_, c + "/plate", here, now);
     scene_.part(c).label = o.active ? "scoutSet_on" : "scoutSet_off";
     scene_.part(order + "newIcon").visible = o.news;
     const auto write = [&](const std::string& part, const std::string& words) {
       ui::Part& t = scene_.part(part);
       t.text = words;
-      t.text_colour = colour(here);
+      t.text_colour = ui::look_colour(here);
     };
     write(c + "/scoutSet_1/scoutSetOff", text(lib_, kNothing));
     const std::string* words = std::get_if<std::string>(&o.position);
@@ -156,19 +148,19 @@ void ScoutOrderView::show(uint32_t now) {
     const std::string c = kLeft + "/p_list/c_list_" + std::to_string(i), word = c + "/selector/main/";
     const Choices& row = c_[i];
     const bool here = i == focus_;
-    look(scene_, c + "/plate", here, now);
+    ui::look(scene_, c + "/plate", here, now);
     scene_.part(c).alpha = row.open ? std::nullopt : std::optional(ui::kUnavailable);
-    scene_.part(c + "/item").text_colour = colour(here);
+    scene_.part(c + "/item").text_colour = ui::look_colour(here);
     const ScoutedPosition none;
     const ScoutedPosition& at = row.at < row.of.size() ? row.of[row.at] : none;
     const std::string* words = std::get_if<std::string>(&at);
     scene_.part(c).label = words ? "positionIcon_off" : "positionIcon_on";
     icon(scene_, c + "/iconPosition", at);
     scene_.part(word + "text").text = words ? *words : "";
-    scene_.part(word + "text").text_colour = colour(here);
+    scene_.part(word + "text").text_colour = ui::look_colour(here);
     for (const std::string arrow : {"arrow_0", "arrow_1"}) {
       scene_.part(word + arrow).visible = here;
-      for (const std::string& inner : {arrow, arrow + "/" + arrow + "/flip/state/arrow"}) look(scene_, word + inner, here, now);
+      for (const std::string& inner : {arrow, arrow + "/" + arrow + "/flip/state/arrow"}) ui::look(scene_, word + inner, here, now);
     }
   }
   scene_.part(kRight + "/loaderTex").picture = map_.picture;

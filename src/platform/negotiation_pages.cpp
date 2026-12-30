@@ -16,6 +16,7 @@
 #include "screens/competition_pages.h"
 #include "screens/tiles_view.h"
 #include "scouting_pages.h"
+#include "search_pages.h"
 #include "sort_page.h"
 #include "squad_page.h"
 
@@ -125,12 +126,13 @@ class NegotiationsPage : public Page {
       case 0: open_list(NegotiationList::my_team, now); return;
       case 1: open_list(NegotiationList::other_teams, now); return;
       case 2: open_scouting(pages_, s_, contents_, day_over_, now); return;
+      case 3: open_search(pages_, s_, contents_, day_over_, now); return;
       case 4:
         if (view::listed_players(s_.career.world).empty()) tell(kNoneListed, now);
         else open_listed_players(pages_, s_, contents_, day_over_, now);
         return;
       case 5: open_list(NegotiationList::youth, now); return;
-      default: pages_.missing(pages_.text(ways()[tiles_.focus()].title));
+      default: return;
     }
   }
   ui::DrawList draw(uint32_t now, bool) const override {

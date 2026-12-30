@@ -1,1 +1,2 @@
 0x144ad5c40	relocated ordinary body of Calendar_ChooseShownSlot 0x141516880, outside the catalogued starts (stage UI-4)
+0x140c9dee0	order of the countries on the wheel, by the place in Country.bin and then by the number; not a catalogued start (stage UI-4)

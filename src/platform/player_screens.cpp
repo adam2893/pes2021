@@ -22,7 +22,7 @@ constexpr uint32_t kInfo = 1704102, kAbilities = 2162696, kSkills = 1901075, kAt
 constexpr uint32_t kPlayerSkills = 23068763, kComStyles = 23068765, kAge = 2293765, kHeight = 2293762, kWeight = 2294115, kLeg = 2293790;
 constexpr uint32_t kCm = 7078153, kKg = 7078154, kRight = 64880724, kLeft = 64880726, kRoleAndLevel = 1639034, kLevel = 36700660;
 constexpr std::array<uint32_t, 3> kRanks{33095869, 33095870, 33095871}, kInspires{3211309, 2359443, 2359442};
-constexpr int64_t kYenPerUnit = 12500, kMostYen = 999'999'900'000;
+constexpr int64_t kMostYen = 999'999'900'000;
 
 std::string amount(const CareerSession& s, int64_t hundreds) { return s.names.text(kMoney, {yen(hundreds), ""}); }
 
@@ -142,8 +142,10 @@ screens::PlayerPositions positions(const CareerSession& s, const view::PlayerCar
 
 }  // namespace
 
-std::string yen(int64_t hundreds) {
-  std::string out = std::to_string(std::clamp<int64_t>(hundreds * kYenPerUnit, 0, kMostYen));
+std::string yen(int64_t hundreds) { return grouped(std::clamp<int64_t>(hundreds * kYenPerUnit, 0, kMostYen)); }
+
+std::string grouped(int64_t number) {
+  std::string out = std::to_string(number);
   for (size_t i = out.size(); i > 3; i -= 3) out.insert(i - 3, ",");
   return out;
 }

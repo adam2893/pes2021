@@ -29,8 +29,8 @@ On 30 December the original was walked through in the lab copy, career Anderlech
 | 5 | Choice of an exchange player (`playerListBase`) | **built 30 December** | players | who is offered | |
 | 6 | Scouting instructions (`scoutSettingList`) | **built 30 December** | orders and players found | | marks of something new |
 | 7 | A scout's order with the map (`scoutSetting`) | **built 30 December** | all six settings | which positions and areas | |
-| 8 | Players to Watch, Listed Players, search results | **the first two built 30 December** | players, menu of offers | | listed players |
-| 9 | Advanced Search: 16 conditions, ten pages of choice | new | players and their values, the scouts' search | the 16 conditions, "Special Search", presets | |
+| 8 | Players to Watch, Listed Players, search results | **built 30 December** | players, menu of offers | | |
+| 9 | Advanced Search: 15 conditions, their lists and dialogs, the wheel of clubs and countries, presets | **built 30 December** | all of it | | |
 | 10 | Report of the hours of the deadline day (`staffReport`) | layout known (the staff's letter uses it) | hours (PH-8) | its texts | |
 | 11 | Training, Youth Team Training | player list | style of each player | | |
 | 12 | Choice of a training (`trainingSelect`), focused training | new | styles, points of an area, abilities, progress | arrows and bars | |

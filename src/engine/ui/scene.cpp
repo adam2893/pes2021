@@ -161,6 +161,7 @@ class Player {
       static const std::map<std::string, std::string> kLayoutOf{{"uirAbilityNumber", "cmnAbilityNumber"}, {"uirSelector", "cmnSelector"}, {"uirArrow", "cmnArrowH"},
                                                           {"uirIconPosition", "cmnIconPosition"}, {"uirIconAbsence", "cmnIconAbsence"}};
       if (const auto of_class = kLayoutOf.find(type); fill.empty() && of_class != kLayoutOf.end()) fill = of_class->second;
+      if (type == "uirArrow" && set && afp::number(*set, "Type", 0) >= 2) fill = "cmnArrowV";   // up and down
       if (!fill.empty()) {
         if (const Layout* f = lib_.layout(fill)) movie(*f, at, t, age, path, plate ? &size : nullptr);
         else rep_.unresolved.push_back(path + " <- " + fill);
@@ -195,7 +196,7 @@ class Player {
   // room for an arrow at either end.
   void slider(const afp::Package& near, const Part& p, bool blocks, bool adjustable, const Mat& part, double part_width, const Tone& t, const std::string& path) {
     constexpr double kEnd = 9, kHeight = 18, kEdge = 3, kCap = 6, kInner = 12, kLeast = 2 * kCap + 6, kTop = 12, kArrow = 36;
-    const double left = adjustable ? kArrow : 0, width = std::floor(part_width) - 2 * left;   // PesUtils.getIntegerPixcels; measured: 458.9 gives a track of 464
+    const double left = adjustable ? kArrow : 0, width = std::floor(part_width) - 2 * left - p.bar->beside;   // PesUtils.getIntegerPixcels; measured: 458.9 gives a track of 464
     const Mat at = part * Mat{1, 0, 0, 1, left, kTop};
     const auto piece = [&](const char* name, double x, double y, double w, double h, bool mirrored, const Tone& tone) {
       const auto image = lib_.plate(near, name);
@@ -216,7 +217,9 @@ class Player {
     const double value = std::clamp(p.bar->value, 0.0, p.bar->most);
     constexpr const char *kFillEnd = "cmnSlider-small-2-0", *kFill = "cmnSlider-small-2-1";
     if (!blocks) {
-      if (value > 0) run(0, kEdge, kLeast + (width - kLeast) * value / p.bar->most, kInner, kCap, kFillEnd, kFill, true, true, on);
+      const double filled = kLeast + (width - kLeast) * value / p.bar->most;
+      if (value > 0) run(0, kEdge, filled, kInner, kCap, kFillEnd, kFill, true, true, on);
+      if (p.bar->grip) piece("cmnSlider-2", filled - kLeast, 0, kLeast, kLeast, false, t);
       return;
     }
     const int n = int(p.bar->most);

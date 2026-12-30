@@ -31,6 +31,8 @@ class CareerNames {
   std::string team(uint32_t handle) const;
   std::string competition(int reg) const;
   std::string country(int id) const;
+  struct Country { int id = 0, confederation = 0; };
+  const std::vector<Country>& countries() const { return country_list_; }   // in the original's order
   std::string stadium(int id) const;
   uint32_t competition_picture(int reg) const;  // the number its emblem has; 0 = none
   // The name of the whole competition that a phase ("Regular Season") belongs to: that of its first regulation.
@@ -47,6 +49,7 @@ class CareerNames {
   std::string value(const pes::ml::World& w, const pes::ml::TextValue& v, const std::string& manager, const std::vector<uint64_t>& players) const;
   std::unordered_map<uint32_t, std::string> players_, listed_players_, teams_, competitions_, countries_;
   std::unordered_map<uint32_t, uint32_t> competition_pictures_;
+  std::vector<Country> country_list_;
   std::map<int, std::string> stadiums_;
   std::vector<std::pair<uint32_t, std::string>> clubs_;
   pes::strtab::TextTable texts_;

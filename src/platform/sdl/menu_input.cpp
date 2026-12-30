@@ -24,7 +24,13 @@ void MenuButtons::take(const SDL_Event& e) {
   switch (e.type) {
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP:
+      if (typing_ && down && e.key.scancode == SDL_SCANCODE_BACKSPACE) { erase_ = true; break; }   // held, it goes on in the system's rhythm
       if (e.key.repeat) break;   // the original's own rhythm counts, not the system's
+      if (typing_ && down)
+        switch (e.key.scancode) {
+          case SDL_SCANCODE_UP: case SDL_SCANCODE_DOWN: case SDL_SCANCODE_LEFT: case SDL_SCANCODE_RIGHT: case SDL_SCANCODE_RETURN: case SDL_SCANCODE_KP_ENTER: case SDL_SCANCODE_ESCAPE: break;
+          default: return;
+        }
       switch (e.key.scancode) {
         case SDL_SCANCODE_UP: press(keys_, Direction::up, down); break;
         case SDL_SCANCODE_DOWN: press(keys_, Direction::down, down); break;
@@ -49,6 +55,9 @@ void MenuButtons::take(const SDL_Event& e) {
         case SDL_SCANCODE_END: if (down) trigger_ = 1; break;
         default: break;
       }
+      break;
+    case SDL_EVENT_TEXT_INPUT:
+      if (typing_) typed_ += e.text.text;
       break;
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
     case SDL_EVENT_GAMEPAD_BUTTON_UP:
@@ -99,7 +108,7 @@ void MenuButtons::take(const SDL_Event& e) {
 MenuInput MenuButtons::next(uint64_t now_ms) {
   ui::DirectionRepeat::Buttons held;
   for (size_t i = 0; i < held.size(); ++i) held[i] = keys_.held[i] || cross_.held[i] || stick_.held[i] || pressed_[i];   // a short tap counts too
-  MenuInput in{repeat_.step(now_ms, held, pressed_), std::exchange(confirm_, false), std::exchange(back_, false), std::exchange(y_, false), std::exchange(turn_, 0), std::exchange(trigger_, 0), std::exchange(x_, false)};
+  MenuInput in{repeat_.step(now_ms, held, pressed_), std::exchange(confirm_, false), std::exchange(back_, false), std::exchange(y_, false), std::exchange(turn_, 0), std::exchange(trigger_, 0), std::exchange(x_, false), std::exchange(typed_, {}), std::exchange(erase_, false)};
   pressed_ = {};
   return in;
 }

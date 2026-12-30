@@ -19,6 +19,7 @@ int run_menu(const MenuProgram& p) try {
   w.snapshot = p.snapshot;
   w.draw = [&](uint32_t now) { return app.draw(now); };
   w.title = [&] { return app.title(); };
+  w.types = [&] { return app.types(); };
   w.act = [&](const MenuInput& in, uint32_t now) { return app.act(in, now); };
   return run_menu_window(w);
 } catch (const std::exception& e) {

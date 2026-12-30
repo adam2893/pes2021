@@ -35,7 +35,9 @@
 #include "screens/dialog_view.h"
 #include "screens/list_dialog_view.h"
 #include "screens/policy_view.h"
+#include "screens/player_search_view.h"
 #include "screens/scouting_view.h"
+#include "screens/search_dialogs.h"
 #include "screens/role_view.h"
 #include "screens/staff_report_view.h"
 #include "screens/competition_lists.h"
@@ -43,6 +45,7 @@
 #include "screens/negotiation_view.h"
 #include "screens/offer_view.h"
 #include "screens/player_list_view.h"
+#include "screens/team_wheel_view.h"
 #include "screens/tiles_view.h"
 #include "screens/main_menu_view.h"
 #include "screens/save_list_view.h"
@@ -464,6 +467,120 @@ DrawList scouting(Library& lib, const std::string& which, uint32_t frame, SceneR
   return made;
 }
 
+// "Advanced Search" of that career: the page with nothing asked for.
+DrawList searching(Library& lib, const std::string& which, uint32_t frame, SceneReport& report) {
+  using pes::screens::SearchView;
+  using Kind = SearchView::Row::Kind;
+  const int row = which == "search_page" ? 0 : which == "search_nation" ? 2 : 14;
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  const bool wheel = which == "search_leagues" || which == "search_clubs" || which == "search_countries";   // without the header
+  if (!wheel) add(header(lib).draw(kAtRest, &report));
+  const auto bar = [&](const char* found) {
+    add(information_bar(lib, "", {{text_of(lib, 1639086), found}, {text_of(lib, 1639046), "\xC2\xA5 2,668,900,000"}, {text_of(lib, 1639087), "\xC2\xA5 319,675,000"}}).draw(kAtRest, &report));
+  };
+  if (which == "search_abilities" || which == "search_foot" || which == "search_skills" || which == "search_inspire" || which == "search_roles" || which == "search_positions") {
+    using List = pes::screens::ConditionListView;
+    std::vector<List::Row> list;
+    const std::string_view what = std::string_view(which).substr(7);
+    const auto entries = [&](std::initializer_list<uint32_t> names, uint32_t help) { for (const uint32_t n : names) list.push_back({.name = text_of(lib, n), .value = "-", .help = text_of(lib, help)}); };
+    List::Kind kind = List::Kind::ticks_with_method;
+    uint32_t title = 0;
+    std::optional<size_t> at = 0;
+    if (what == "abilities" || what == "foot") {
+      kind = List::Kind::values, title = 2162696;
+      entries({2359409, 2359412, 2293939, 2359447, 2359443, 2359442, 2359413, 2359334, 2359404, 2359340, 2359390, 2359402, 2359403, 2359336, 2359446, 2359445, 2359302, 2359410, 2359416, 2359448, 2359411, 1835157, 1835158, 1835159, 1835160, 2359364, 2359366, 2359368, 2359419}, 15335487);
+      list.push_back({.name = text_of(lib, 2293790), .value = what == "foot" ? text_of(lib, 2293793) : "-", .choice = true, .help = text_of(lib, 15269940)});
+      list[28].choice = true;
+      if (what == "foot") at = 29;
+    } else if (what == "skills") {
+      title = 23068763;
+      entries({23068750, 23068775, 23068716, 23068751, 23068752, 23068776, 23068766, 23068767, 23068777, 23068769, 23068733, 23068778, 23068786, 23068738, 23068779, 23068780, 23068754, 23068770, 23068755, 23068756, 23068787, 23068757, 23068758, 23068759, 23068771, 23068781, 23068772, 23068760, 23068782, 2424859, 23068747, 23068783, 23068784, 23068773, 2424867, 23068735, 23068785, 23068774, 23068761, 23068720, 23068768}, 23134299);
+    } else if (what == "inspire") {
+      title = 23068788;
+      entries({3211309, 3211309, 2359443, 2359443, 2359442, 2359442}, 23134342);
+      for (size_t i = 0; i < list.size(); ++i) list[i].name += i % 2 ? "\xE2\x98\x85\xE2\x98\x85" : "\xE2\x98\x85";
+      list[2].ticked = true, list[3].open = false, at = 2;
+      list[2].help = text_of(lib, 23134345);
+    } else if (what == "roles") {
+      kind = List::Kind::ticks, title = 1835188;
+      entries({1835189, 1835190, 1835193, 1835191, 1835205, 1835195, 1835214, 1835215, 1835216, 1835194, 1835206, 1835207, 1835208, 1835196, 1835209, 1835210, 1835211, 1835192, 1835212, 1835213, 1835197, 1835198}, 18154066);
+    } else {
+      kind = List::Kind::positions, title = 6619184, at.reset();
+      static constexpr std::array<std::pair<uint32_t, int>, 13> kPositions{{{6619168, 12}, {6619185, 11}, {6619198, 9}, {6619199, 10}, {6619164, 8}, {6619200, 6}, {6619201, 7},
+                                                                                 {6619156, 5}, {6619154, 4}, {6619202, 2}, {6619203, 3}, {6619142, 1}, {6619136, 0}}};
+      for (const auto& [name, position] : kPositions) list.push_back({.name = text_of(lib, name), .position = position});
+      list[0].ticked = list[1].ticked = true;
+    }
+    List view(lib, kind, text_of(lib, title), list, kind == List::Kind::positions ? "Or" : "And", at, 0);
+    add(view.draw(frame, &report));
+    bar(what == "foot" ? "16537" : "17233");
+    std::vector<ButtonHint> hints{{kReturnButton, "Return"}};
+    if (what == "foot") hints.push_back({pes::ui::kXButton, text_of(lib, 3342402)});
+    else if (at) hints.insert(hints.begin(), {kConfirmButton, "Confirm"});
+    add(footer(lib, hints, &report));
+    return made;
+  }
+  if (wheel) {
+    using Wheel = pes::screens::TeamWheelView;
+    using Kind = Wheel::Card::Kind;
+    const bool leagues = which == "search_leagues", clubs = which == "search_clubs";
+    std::vector<Wheel::Card> cards;
+    std::vector<Wheel::Player> best;
+    if (leagues) cards = {{Kind::competition, 111, "Jupiler Pro League", 197}, {Kind::competition, 128, "3F Superliga", 203}, {Kind::competition, 9, "English League", 204}, {Kind::competition, 66, "English 2nd Division", 204}, {Kind::competition, 12, "Ligue 1 Uber Eats", 208}, {Kind::competition, 68, "Ligue 2 BKT", 208}};
+    else if (clubs) cards = {{Kind::team, 1818, "AAB", {}, Wheel::Strength{{65, 68, 66}, 2}}, {Kind::team, 2067, "AGF"}, {Kind::team, 1832, "BR\xC3\x98NDBY"}, {Kind::team, 2066, "HORSENS"}, {Kind::team, 1207, "K\xC3\x98" "BENHAVN"}};
+    else cards = {{Kind::country, 191, "ALBANIA"}, {Kind::country, 192, "ANDORRA"}, {Kind::country, 193, "ARMENIA"}, {Kind::country, 194, "AUSTRIA"}, {Kind::country, 195, "AZERBAIJAN"}};
+    if (clubs) best = {{0, "J. RINNE"}, {1, "J. OKORE"}, {1, "M. ROSS"}, {1, "R. THELANDER"}, {3, "P. KRISTENSEN"}, {2, "J. AHLMANN"}, {5, "I. FOSSUM"}, {4, "P. OLSEN"}, {7, "K. KUSK"}, {8, "L. ANDERSEN"}, {12, "T. VAN WEERT"}, {0, "A. FIRTH"}, {1, "K. PEDERSEN"}, {1, "A. B\xC3\x86""RTELSEN"}, {2, "L. KLITTEN"}, {4, "R. KAKEETO"}, {5, "J. PEDERSEN"}, {12, "S. TENGSTEDT"}, {0, "A. HANSEN"}, {3, "K. PALLESEN"}, {5, "M. CHRISTENSEN"}, {5, "M. H\xC3\x96""JHOLT"}, {5, "O. ABILDGAARD"}, {7, "F. B\xC3\x98""RSTING"}, {9, "O. KLITTEN"}, {12, "A. KOUZINE"}};
+    if (!clubs && !leagues) best = {{0, "T. STRAKOSHA"}, {1, "B. DJIMSITI"}, {3, "E. HYSAJ"}, {0, "E. BERISHA"}, {1, "M. KUMBULLA"}, {4, "T. XHAKA"}, {1, "K. DERMAKU"}, {5, "L. MEMUSHAJ"}, {10, "O. ROSHI"}, {5, "L. SELAHI"}, {3, "I. BALLIU"}, {5, "Q. LA\xC3\x87""I"}, {12, "B. BALAJ"}, {3, "F. VESELI"}, {4, "A. ABRASHI"}, {5, "E. NDOJ"}, {4, "M. BASHA"}, {4, "K. GJASULA"}, {12, "R. MANAJ"}, {12, "A. SADIKU"}, {5, "K. BARE"}, {6, "E. LENJANI"}, {4, "L. SADIKU"}, {1, "A. ISMAJLI"}, {0, "E. KASTRATI"}, {12, "S. GURI"}, {0, "A. HOXHA"}, {2, "L. TRASHI"}, {9, "M. UZUNI"}, {4, "Y. RAMADANI"}, {5, "A. MU\xC3\x87""OLLI"}, {1, "E. MIHAJ"}};
+    Wheel view(lib, text_of(lib, clubs || leagues ? 2162714 : 2293760), leagues ? "" : clubs ? "3F Superliga" : "Europe", cards, leagues ? 1 : 0, 0);
+    view.players(best);
+    add(view.draw(frame, &report));
+    add(footer(lib, {{kConfirmButton, "Confirm"}, {kReturnButton, "Return"}}, &report));
+    return made;
+  }
+  std::vector<SearchView::Row> rows;
+  for (const uint32_t n : {2752515, 7078058, 2293760, 6619184, 1900880, 2293765, 1900784, 3342504, 2424925, 2162696, 23068764, 23068788, 23068763, 1835188, 1704549}) rows.push_back({text_of(lib, n), "-"});
+  rows.front().kind = Kind::typed;
+  rows[10].kind = rows.back().kind = Kind::choice;
+  if (row == 2) rows[2].value = "ALBANIA", rows[9].value = text_of(lib, 3342388), rows[14].value = text_of(lib, 1900790);
+  rows[4].value = "100 - 250", rows[5].value = "15 - 50", rows[6].value = rows[7].value = "0 - 99,999,900,000", rows[8].value = "40 - 109";
+  using pes::screens::RangeDialogView;
+  const bool age = which == "search_age", value = which == "search_value", digits = which == "search_digits", preset = which == "search_preset", name = preset || which == "search_name";
+  if (age || value) for (int i = age ? 6 : 6; i < 10; ++i) rows[size_t(i)].value = age && i < 9 ? rows[size_t(i)].value : "-";
+  if (preset) rows[5].value = rows[8].value = "-";
+  if (age) rows[5].value = "15 - 50";
+  SearchView view(lib, rows, 0);
+  for (int i = 0; i < (age ? 5 : value || digits ? 6 : name ? 0 : row); ++i) view.move({pes::ui::Direction::down, true}, 0);
+  add(view.draw(frame, &report, age || value || digits || name));
+  if (age || value || digits || name) {
+    bar("17233");
+    std::vector<ButtonHint> hints{{kReturnButton, "Return"}};
+    if (!age && !name) hints.insert(hints.begin(), {kConfirmButton, "Confirm"});
+    if (age) add(RangeDialogView(lib, RangeDialogView::Kind::bars, text_of(lib, 2293765), {{{"25", 10, 35}, {"50", 35, 35}}}, 0).draw(frame, &report));
+    if (value || digits) add(RangeDialogView(lib, RangeDialogView::Kind::amounts, text_of(lib, 1900784), {{{"\xC2\xA5 0"}, {"\xC2\xA5 99,999,900,000"}}}, 0).draw(frame, &report, digits));
+    if (digits) add(pes::screens::AmountDialogView(lib, text_of(lib, 1900784), "\xC2\xA5", 0, 0).draw(frame, &report));
+    if (preset) {
+      const auto numbered = [&](uint32_t text, int i) { std::string t = text_of(lib, text); return t.replace(t.find("%s"), 2, "Preset " + std::to_string(i)); };
+      pes::screens::ListDialog d{text_of(lib, 2293922), {{text_of(lib, 7143428), true}}};
+      for (int i = 1; i <= 3; ++i) d.rows.push_back({numbered(1901319, i)});
+      d.rows.push_back({text_of(lib, 7143429), true});
+      for (int i = 1; i <= 3; ++i) d.rows.push_back({numbered(1901320, i)});
+      pes::screens::ListDialogView menu(lib, d, 0);
+      for (int i = 0; i < 3; ++i) menu.move({pes::ui::Direction::down, true}, 0);
+      add(menu.draw(frame, &report, true));
+      add(pes::screens::TextDialogView(lib, numbered(1901321, 1), "Preset 1", 0).draw(frame, &report));
+    } else if (name) add(pes::screens::TextDialogView(lib, text_of(lib, 2162773), "", 0).draw(frame, &report));
+    else add(footer(lib, hints, &report));
+    return made;
+  }
+  bar(row == 2 ? "5" : "17233");
+  std::vector<ButtonHint> hints{{kReturnButton, "Return"}, {pes::ui::kYButton, text_of(lib, 2293922)}};
+  if (row == 2) hints.insert(hints.begin() + 1, {pes::ui::kXButton, text_of(lib, 3342402)});
+  if (row < 14) hints.insert(hints.begin(), {kConfirmButton, "Confirm"});
+  add(footer(lib, hints, &report));
+  return made;
+}
+
 // The mailbox of the captured career on its first day: five of the six mails, all of them new, and the text of the first.
 DrawList mail_page(Library& lib, uint32_t frame, SceneReport& report) {
   std::vector<pes::screens::MailRow> rows{{"Training Regimes", "Assistant Coach"}, {"Scouting Activities", "Scout"}, {"Managing the Budget", "Executive Officer"},
@@ -531,6 +648,8 @@ DrawList walk(const char* data, const std::string& saves, const std::string& key
     else if (k == "turn") in.turn = 1;
     else if (k == "trigger") in.trigger = 1;
     else if (k == "x") in.x = true;
+    else if (k == "erase") in.erase = true;
+    else if (k.starts_with("type:")) in.typed = k.substr(5);
     else if (k != "wait") in.step = Step{k == "up" ? Direction::up : k == "down" ? Direction::down : k == "left" ? Direction::left : k == "right" ? Direction::right : throw std::runtime_error("no such key: " + k), true};
     if (!app.act(in, now)) throw std::runtime_error("the program has ended at: " + k);
   }
@@ -668,6 +787,7 @@ int main(int argc, char** argv) {
     else if (a[0] == "negotiation_policy" || a[0] == "negotiation_refused" || a[0] == "negotiation_role") made = negotiation_window(lib, a[0], frame, report);
     else if (a[0] == "exchange_list") made = exchange_list(lib, frame, report);
     else if (a[0].rfind("scout_", 0) == 0) made = scouting(lib, a[0], frame, report);
+    else if (a[0].rfind("search_", 0) == 0) made = searching(lib, a[0], frame, report);
     else if (a[0] == "staff_report") made = staff_report(lib, frame, report);
     else if (a[0].rfind("negotiation_", 0) == 0) made = negotiation_offer(lib, a[0], frame, report);
     else if (a[0] == "schedule" || a[0] == "schedule_match") made = schedule_page(lib, a[0] == "schedule_match", frame, report);

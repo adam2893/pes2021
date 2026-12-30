@@ -25,6 +25,7 @@ class MenuApp {
 
   bool act(const MenuInput& in, uint32_t now);   // false: the user has left the program
   ui::DrawList draw(uint32_t now) const { return pages_.draw(now); }
+  bool types() const { return pages_.types(); }
   std::string title() const;
   size_t depth() const { return pages_.depth(); }           // pages that lie on each other; 1: the main menu alone
   CareerSession* career() const { return career_.get(); }   // null until one has been asked for

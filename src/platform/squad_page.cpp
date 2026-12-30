@@ -180,14 +180,9 @@ void open_exchange_list(Pages& pages, CareerSession& session, const CareerScreen
   pages.open(std::make_shared<PlayersPage>(pages, session, contents, Use{.players = own, .taken = std::move(taken)}, now));
 }
 
-void open_scouted_players(Pages& pages, CareerSession& session, const CareerScreens& contents, size_t scout, std::function<void(uint32_t)> day_over, uint32_t now) {
-  const auto found = [&session, scout] {
-    std::vector<uint32_t> players;
-    const view::ScoutView order = view::scouts_view(session.career.world).at(scout);
-    for (const auto& f : order.found) players.push_back(f.player);
-    return cards_of(session, players);
-  };
-  pages.open(std::make_shared<PlayersPage>(pages, session, contents, Use{.players = found, .kind = PlayerListKind::scouted, .day_over = std::move(day_over)}, now));
+void open_found_players(Pages& pages, CareerSession& session, const CareerScreens& contents, std::function<std::vector<uint32_t>()> found, std::function<void(uint32_t)> day_over, uint32_t now) {
+  const auto cards = [&session, found = std::move(found)] { return cards_of(session, found()); };
+  pages.open(std::make_shared<PlayersPage>(pages, session, contents, Use{.players = cards, .kind = PlayerListKind::found, .day_over = std::move(day_over)}, now));
 }
 
 void open_listed_players(Pages& pages, CareerSession& session, const CareerScreens& contents, std::function<void(uint32_t)> day_over, uint32_t now) {

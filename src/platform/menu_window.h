@@ -14,16 +14,19 @@ namespace pes::platform {
 struct MenuInput {
   std::optional<ui::Step> step;
   bool confirm = false, back = false;
-  bool y = false;                                            // the upper button; M on the keyboard
+  bool y = false;                                            // the upper button; W on the keyboard
   int turn = 0;                                              // the shoulder buttons: a page back (-1) or on (1)
   int trigger = 0;                                           // the triggers below them, the same; Home and End on the keyboard
-  bool x = false;                                            // the left button; S on the keyboard
+  bool x = false;                                            // the left button; A on the keyboard
+  std::string typed;                                         // UTF-8, while MenuWindow::types says so
+  bool erase = false;                                        // the same: the last letter goes
 };
 
 struct MenuWindow {
   // Called once for every shown picture, in this order. `now`: pictures at 60 a second since the window opened, whatever the screen's own rhythm is.
   std::function<bool(const MenuInput&, uint32_t now)> act;   // false: the window closes
   std::function<ui::DrawList(uint32_t now)> draw;
+  std::function<bool()> types;                               // whether letters are typed, asked after `act`
   std::function<std::string()> title;                        // the window's title, asked after `act`
   long frames = -1;                                          // closes after so many pictures; -1: when the user closes it
   std::string snapshot;                                      // file for the last picture as a BMP

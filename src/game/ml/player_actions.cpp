@@ -140,7 +140,7 @@ std::vector<A> list_actions(const World& w, PlayerListKind kind, uint32_t player
     const bool moving = moves_now(p);
     if (!on_loan(p) && state != 4 && state != 6) {
       const bool ours = p.team0 == w.manager_club && p.team0 != kNoTeam, youth = in_youth_pool(p);
-      if (youth && kind == PlayerListKind::scouted && !moving) out = {A::sign_youth};
+      if (youth && kind == PlayerListKind::found && !moving) out = {A::sign_youth};
       else if ((state == 1 || state == 2) && !moving) out = {A::start_talks};
       else if (!ours && !youth && !moving) out = {A::start_talks, A::borrow_year, A::borrow_half};
       if (not_offered(w, kCmdOfferTransfer, player, {})) out.clear();

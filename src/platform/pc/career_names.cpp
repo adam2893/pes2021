@@ -94,7 +94,10 @@ CareerNames::CareerNames(const pes::vfs::Vfs& vfs, const std::string& language) 
   }
   {
     const auto b = file("Country.bin");
-    for (auto& c : pes::pesdb::parse_countries(b.data(), b.size())) {
+    auto countries = pes::pesdb::parse_countries(b.data(), b.size());
+    std::sort(countries.begin(), countries.end(), [](const auto& a, const auto& c) { return std::pair(a.place, a.id) < std::pair(c.place, c.id); });   // 0x140C9DEE0
+    for (auto& c : countries) {
+      country_list_.push_back({c.id, c.confederation});
       std::string& name = c.names[language];
       countries_.emplace(c.id, std::move(name.empty() ? c.names["eng"] : name));
     }

@@ -148,11 +148,15 @@ uint32_t personality_text(int scale, bool right) {
   return scale >= 0 && scale < 4 ? kWords[scale][right] : 0;
 }
 
-uint32_t playing_style_text(const pes::team::TrainingTables& t, int style) {
+uint32_t style_key_text(size_t key) {   // 0x140EA67B0
   static constexpr uint32_t kNames[22] = {kDash,   23068693, 23068694, 23068699, 2424834, 2424926, 2424927, 2424937, 2424938, 23068681, 2424928,
                                           2424929, 2424930,  2424939,  23068731, 2424932, 2424940, 2424934, 2424933, 23068734, 2424935, 2424936};
+  return key < 22 ? kNames[key] : kDash;
+}
+
+uint32_t playing_style_text(const pes::team::TrainingTables& t, int style) {
   const int key = style < 0 || size_t(style) >= t.style_keys.size() ? 0 : t.style_keys[size_t(style)];
-  return key >= 0 && key < 22 ? kNames[key] : kDash;
+  return style_key_text(key < 0 ? 0 : size_t(key));
 }
 
 RoleEffects role_effects(int phase) {

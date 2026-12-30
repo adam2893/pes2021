@@ -6,6 +6,7 @@
 #include <SDL3/SDL_gamepad.h>
 
 #include <array>
+#include <string>
 
 #include "../menu_window.h"
 
@@ -19,6 +20,7 @@ class MenuButtons {
   MenuButtons& operator=(const MenuButtons&) = delete;
 
   void take(const SDL_Event& e);          // opens and closes controllers as they come and go
+  void typing(bool on) { typing_ = on; }  // letters are letters: of the keys only the arrows, Enter, Escape and Backspace do something else
   MenuInput next(uint64_t now_ms);        // what counts for the next picture
 
  private:
@@ -29,6 +31,8 @@ class MenuButtons {
   ui::DirectionRepeat::Buttons pressed_{};                  // since the last picture
   bool confirm_ = false, back_ = false, y_ = false, x_ = false;
   int turn_ = 0, trigger_ = 0;
+  bool typing_ = false, erase_ = false;
+  std::string typed_;
   std::array<bool, 2> pulled_{};                            // the triggers
   ui::DirectionRepeat repeat_;
   SDL_Gamepad* controller_ = nullptr;

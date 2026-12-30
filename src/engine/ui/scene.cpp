@@ -376,15 +376,20 @@ class Player {
     const bool runs = afp::number(s, "ScrollType", 0) != 0;
     if (runs) {
       // One line; the layout has a mask around such a part. A text that does not fit is there twice, five spaces after each, and runs to the
-      // left when it is told to.
+      // left when it is told to; the kind 3 stops when the second one has taken the place of the first (0x140E49BB0).
       st.wrap = false;
       lay = lay_out(words, left, room);
-      if (lay.line_width.at(0) >= room) {
+      if (const float wide = lay.line_width.at(0); wide >= room && wide < room + p->squeeze_up_to) {
+        st.squeeze = true;
+        lay = lay_out(words, left, room);
+      } else if (wide >= room) {
         const std::string twice = words + kRunGap + words + kRunGap;
         const float half = lay_out(twice, 0, 0).line_width.at(0) / 2;
-        const double seconds = p->scroll_since && now_ > *p->scroll_since ? (now_ - *p->scroll_since) / 60.0 - afp::number(s, "TimeUntilStartScroll", 0) : 0;
+        uint32_t age = p->scroll_since && now_ > *p->scroll_since ? now_ - *p->scroll_since : 0;
+        if (p->scroll_every) age %= p->scroll_every;
+        const float run = float(std::max(0.0, age / 60.0 - afp::number(s, "TimeUntilStartScroll", 0)) * afp::number(s, "ScrollSpeed", 0));
         st.align = 0;
-        lay = lay_out(twice, left - std::fmod(float(std::max(0.0, seconds) * afp::number(s, "ScrollSpeed", 0)), half), 0);
+        lay = lay_out(twice, left - (afp::number(s, "ScrollType", 0) != 3 ? std::fmod(run, half) : run < half ? run : 0), 0);
       }
     } else {
       lay = lay_out(words, left, room);

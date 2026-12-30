@@ -72,9 +72,12 @@ void footer_hints(Scene& s, Library& lib, const std::vector<ButtonHint>& hints) 
   };
   float at = 0;
   for (size_t i = 0; i < hints.size() && i < 7; ++i) {
-    const auto code = lib.text(hints[i].button_text);
-    if (!code) throw std::runtime_error("no text for the button hint");
-    const std::string picture = pad_text(*code);
+    const auto picture_of = [&](uint32_t button) {
+      const auto code = lib.text(button);
+      if (!code) throw std::runtime_error("no text for the button hint");
+      return pad_text(*code);
+    };
+    const std::string picture = picture_of(hints[i].button_text) + (hints[i].second_button ? " " + picture_of(hints[i].second_button) : "");
     const float first = width(picture) + 6, second = width(hints[i].label) + 12;
     if (at + first + second > room) break;
     const std::string b = "footer/button_" + std::to_string(i);

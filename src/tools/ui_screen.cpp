@@ -57,6 +57,7 @@
 #include "screens/team_wheel_view.h"
 #include "screens/training_view.h"
 #include "screens/tiles_view.h"
+#include "screens/game_plan_view.h"
 #include "screens/main_menu_view.h"
 #include "screens/save_list_view.h"
 #include "screens/calendar_view.h"
@@ -1016,6 +1017,43 @@ void write_draws(std::ofstream& f, const DrawList& list, size_t layer) {
   }
 }
 
+// The game plan of the first day in the captures of 31 December 2026 (Anderlecht; an eleven the manager has changed).
+DrawList game_plan(Library& lib, const std::string& which, uint32_t frame, SceneReport& report) {
+  using View = pes::screens::GamePlanView;
+  const auto words = [&](uint32_t n) { return text_of(lib, n); };
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  std::vector<pes::ui::ButtonHint> hints{{pes::ui::kHelpButton, "Help"}, {kConfirmButton, words(0x6C0023)}, {kReturnButton, words(0x6C0029)},
+                                          {pes::ui::kLeftTrigger, words(4063263), pes::ui::kRightTrigger}};
+  View view(lib, {kAnderlecht, "ANDERLECHT", "GUARDIOLA"}, which == "plan_main" ? "Game Plan" : which == "plan_tactics" ? "Preset Tactics" : which == "plan_attack" ? "Attacking Instructions" : which == "plan_range" ? "Attacking Instructions"
+                                                              : which == "plan_defence" ? "Defensive Instructions" : which == "plan_advanced" ? "Advanced Instructions" : which == "plan_formation" ? "Formation Change" : "Support Settings", 0);
+  const std::string face = pes::screens::player_picture(lib, 0);
+  View::Pitch pitch{.men = {{{"VAN CROMBRUGGE", face, 0, 78}, {"V. KOMPANY", face, 1, 79}, {"M. KANA", face, 1, 71}, {"M. MURILLO", face, 3, 73}, {"E. COBBAUT", face, 2, 74}, {"A. LOKONGA", face, 4, 74},
+                             {"P. ZULJ", face, 4, 71}, {"J. DOKU", face, 7, 71}, {"F. AMUZU", face, 6, 74}, {"M. VLAP", face, 8, 78}, {"D. JOVELJI\xC4\x86", face, 12, 71}}},
+                    .places = {{{3, 52}, {11, 40}, {11, 64}, {13, 88}, {13, 16}, {19, 40}, {19, 64}, {31, 88}, {31, 16}, {31, 52}, {43, 52}}}, .formation = "4-2-3-1", .captain = 1};
+  using Kind = View::Row::Kind;
+  const bool pictured = which == "plan_attack" || which == "plan_range" || which == "plan_defence";
+  pitch.middle = which == "plan_formation";
+  if (!pictured) view.pitch(pitch);
+  if (pictured) hints.pop_back();
+  if (which == "plan_tactics" || which == "plan_advanced") view.instructions({"Possession Game", "Short Pass", "Center", "Flexible", "All-out Defense", "Wide", "Aggressive"});
+  if (which == "plan_tactics") view.rows({{"Formation Change", ""}, {"Attacking Instructions", ""}, {"Defensive Instructions", ""}, {"Advanced Instructions", ""}, {"Fluid Formation", "Off", Kind::choice}}, {}, 0);
+  if (which == "plan_advanced")
+    view.rows({{"Offense1", "Wing Rotation", Kind::opens, 0, 10, 0}, {"Offense2", "Off", Kind::opens, 0, 10, 1}, {"Defense1", "Wingback", Kind::opens, 0, 10, 2}, {"Defense2", "Off", Kind::opens, 0, 10, 3}}, {}, 0);
+  if (which == "plan_formation") view.rows({{"4-5-1 ( 4-2-3-1 ) Default", ""}, {"4-5-1 ( 4-2-3-1 )", ""}, {"4-5-1 ( 4-1-4-1 )", ""}, {"4-5-1 ( 4-3-2-1 )", ""}, {"4-4-2", ""}}, {}, 0);
+  const std::vector<View::Row> attack{{"Attacking Style", "Possession Game", Kind::choice}, {"Build Up", "Short Pass", Kind::choice}, {"Attacking Zone", "Center", Kind::choice}, {"Positioning", "Flexible", Kind::choice}, {"Support range", "", Kind::bar, 2}};
+  if (which == "plan_attack" || which == "plan_range") view.rows(attack, which == "plan_range" ? pes::ui::ListFocus{4, 1} : pes::ui::ListFocus{}, 0);
+  if (which == "plan_attack") view.moving_picture("concept02transitionPosession", "Attacking Style : Possession Game", "Players try to retain possession when there is little space. Any available teammates will then provide the necessary support.", 0);
+  if (which == "plan_range") view.moving_picture("sliders01passSupportDistance", "Support range", "The higher the level, the more players tend to spread themselves out when looking to receive passes.", 0);
+  if (which == "plan_support") view.rows({{"Go to Simple Settings", ""}, {"Auto-Select Lineup", "Unedited", Kind::choice}, {"Switch Preset Tactics", "Off", Kind::choice}, {"Auto change Attack/Defense Level", "Off", Kind::choice}, {"", ""}, {"", ""}, {"", ""}}, {}, 0);
+  if (which == "plan_main" || which == "plan_support") view.bench({{"D. ROEF", "", 0, 72}, {"K. SARDELLA", "", 3, 70}, {"E. KAYEMBE", "", 4, 69}, {"S. DEWAELE", "", 4, 72}, {"S. NASRI", "", 8, 75}, {"Y. VERSCHAEREN", "", 8, 76}, {"A. EL HADJ", "", 8, 64},
+              {"Z. BAKKALI", "", 9, 74}, {"L. DIMATA", "", 12, 77}, {"F. BOECKX", "", 0, 70}, {"R. VERCAUTEREN", "", 0, 61}, {"L. LISSENS", "", 1, 64}});
+  if (which == "plan_main") view.tiles(1, "Team Sheet/Edit Position", 0);
+  add(view.draw(frame, &report));
+  add(footer(lib, hints, &report));
+  return made;
+}
+
 // The layout as its authors made it: every part by its path, its class, the settings and labels it has.
 void write_tree(const Layout& l, const afp::Clip& c, uint16_t id, const std::string& path) {
   if (id == 0 && !c.labels.empty()) {
@@ -1100,6 +1138,7 @@ int main(int argc, char** argv) {
     else if (a[0].rfind("categories", 0) == 0 || a[0].rfind("competitions", 0) == 0) made = competitions_page(lib, a[0], frame, report);
     else if (a[0] == "mail") made = mail_page(lib, frame, report);
     else if (a[0] == "offer_transfer" || a[0] == "offer_renewal") made = offer(lib, a[0] == "offer_renewal", frame, report);
+    else if (a[0].starts_with("plan_")) made = game_plan(lib, a[0], frame, report);
     else if (a[0].starts_with("club_")) made = club_page(lib, a[0], frame, report);
     else if (a[0].starts_with("manager_")) made = manager(lib, a[0], frame, report);
     else if (a[0] == "negotiations") made = negotiations(lib, frame, report);

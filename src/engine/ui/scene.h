@@ -32,6 +32,8 @@ struct Part {
   std::string picture;                  // a named plate stretched over the part
   std::string file;                     // a picture file stretched over the part (Library::file)
   std::optional<uint32_t> scroll_since; // a text of the running kind that is too long begins to run at this frame; without it, it stands
+  uint32_t scroll_every = 0;            // and again so many frames after each beginning (the kind that runs once each time)
+  float squeeze_up_to = 0;              // up to this much too long it is made narrower instead of running
   std::string label;                    // what the part (or the movie in it) plays, from frame `since` of its life on
   uint32_t since = 0;
   std::optional<uint32_t> frame;        // the frame the movie in it stands on (a gauge of single pictures), instead of playing

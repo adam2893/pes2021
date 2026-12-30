@@ -209,7 +209,7 @@ As in the original:
 | `train <player>` | lists what he can train |
 | `train <player> <number>` | trains him towards a playing style; 0 is balanced |
 | `train <player> shooting=2 speed=3` | focused training: five points on `shooting`, `passing`, `dribbling`, `defence`, `speed`, `strength`, `goalkeeping` |
-| `skill <player>`, `skill <player> <number, or off>` | lists the skills he can learn; the one he learns now, one player at a time. The original's menu may offer fewer |
+| `skill <player>`, `skill <player> <number, or off>` | lists the skills he can learn; the one he learns now, one player at a time; who can learn what is the original's rule |
 | `scout <1, 2 or 3> [on or off] [group=] [position=] [area=] [by=] [budget=]` | a scout's orders; `scouts` shows them, and a wrong word lists the right ones |
 
 **Your posts**

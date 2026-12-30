@@ -1,5 +1,5 @@
 // The lists of players with one value each and, beside them, what is known of the one with the focus: "Squad List" of the career's main menu, and in the
-// negotiations who a scout or the search has found, "Listed Players" and the choice of a player for an offer.
+// negotiations who a scout or the search has found, "Listed Players" and the choice of a player for an offer; the lists of the trainings.
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -20,5 +20,9 @@ void open_listed_players(Pages& pages, CareerSession& session, const CareerScree
 // The same list as the choice of the player an offer gives in exchange: the club's own players, and nobody (kNoExchange) in the first row. `taken` is called
 // when the page is closed; a player the game does not let go is refused in its words.
 void open_exchange_list(Pages& pages, CareerSession& session, const CareerScreens& contents, std::function<void(uint32_t player, uint32_t now)> taken, uint32_t now);
+// How each of the club's players, or of its youth team, is trained; a player's page (training_pages.h) opens from it. Nothing opens for an empty youth team.
+void open_training_list(Pages& pages, CareerSession& session, const CareerScreens& contents, bool youth, uint32_t now);
+// The choice of who learns a skill, among `players` (not empty). `taken`: as for the exchange.
+void open_skill_players(Pages& pages, CareerSession& session, const CareerScreens& contents, std::vector<uint32_t> players, std::function<void(uint32_t player, uint32_t now)> taken, uint32_t now);
 
 }  // namespace pes::platform

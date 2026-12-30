@@ -24,12 +24,14 @@
 #include <map>
 #include <memory>
 #include <set>
+#include <span>
 #include <sstream>
 #include <string>
 #include <tuple>
 #include <vector>
 
 #include "menu_app.h"
+#include "ml/career_texts.h"
 #include "screens/career_menu_view.h"
 #include "screens/competition_pages.h"
 #include "screens/dialog_view.h"
@@ -46,6 +48,7 @@
 #include "screens/offer_view.h"
 #include "screens/player_list_view.h"
 #include "screens/team_wheel_view.h"
+#include "screens/training_view.h"
 #include "screens/tiles_view.h"
 #include "screens/main_menu_view.h"
 #include "screens/save_list_view.h"
@@ -409,7 +412,7 @@ DrawList negotiation_offer(Library& lib, const std::string& which, uint32_t fram
 // The choice of the player an offer gives in exchange, with the focus on the row for nobody.
 DrawList exchange_list(Library& lib, uint32_t frame, SceneReport& report) {
   using List = pes::screens::PlayerListView;
-  List view(lib, std::vector<std::string>(7, text_of(lib, 1638909)), false, 0);
+  List view(lib, std::vector<std::string>(7, text_of(lib, 1638909)), List::Layout::plain, 0);
   std::vector<List::Row> rows(36);
   rows[0].nobody = true;
   size_t at = 1;
@@ -467,6 +470,68 @@ DrawList scouting(Library& lib, const std::string& which, uint32_t frame, SceneR
   return made;
 }
 
+// The abilities and the skills in the order of the game's pages.
+constexpr uint32_t kAbilityNames[] = {2359409, 2359412, 2293939, 2359447, 2359443, 2359442, 2359413, 2359334, 2359404, 2359340, 2359390, 2359402, 2359403, 2359336, 2359446, 2359445, 2359302, 2359410, 2359416, 2359448, 2359411, 1835157, 1835158, 1835159, 1835160, 2359364, 2359366, 2359368, 2359419};
+constexpr uint32_t kSkillNames[] = {23068750, 23068775, 23068716, 23068751, 23068752, 23068776, 23068766, 23068767, 23068777, 23068769, 23068733, 23068778, 23068786, 23068738, 23068779, 23068780, 23068754, 23068770, 23068755, 23068756, 23068787, 23068757, 23068758, 23068759, 23068771, 23068781, 23068772, 23068760, 23068782, 2424859, 23068747, 23068783, 23068784, 23068773, 2424867, 23068735, 23068785, 23068774, 23068761, 23068720, 23068768};
+
+// The pages behind the training lists: a player's training with the way he is trained now (training_kinds) and the points of the focused one
+// (training_focus), and "Skill Training" with a player in it, with its question (skill_question), or on a skill nobody can learn (skill_nobody).
+DrawList training(Library& lib, const std::string& which, uint32_t frame, SceneReport& report) {
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  const auto text = [&](uint32_t n) { return text_of(lib, n); };
+  add(which == "training_focus" ? header(lib).draw(kAtRest, &report) : pes::screens::team_header(lib, 174, "ANDERLECHT").draw(kAtRest, &report));   // of a youth: the list of the youth team
+  std::vector<ButtonHint> hints{{pes::ui::kHelpButton, "Help"}, {kConfirmButton, "Confirm"}, {kReturnButton, "Return"}};
+  if (which.rfind("training_", 0) == 0) {
+    using View = pes::screens::TrainingView;
+    const bool focus = which == "training_focus";
+    struct Given { int value, good, arrows; double bar; };   // the width of the bar in the capture
+    static constexpr std::array<Given, 29> kField{{{60, 0, 0, 69.42}, {70, 0, 2, 24.38}, {69, 0, 1, 56.38}, {73, 0, 0, 40.62}, {75, 1, 2, 66.07}, {73, 0, 3, 23.57}, {57, 0, 0, 61.72}, {86, 2, 1, 40.34}, {62, 0, 0, 49.22},
+        {65, 0, 1, 23.59}, {68, 0, 1, 28.95}, {67, 0, 1, 38.56}, {85, 2, 0, 33.15}, {78, 1, 2, 61.39}, {89, 2, 2, 48.97}, {63, 0, 1, 48.35}, {69, 0, 1, 58.47}, {85, 2, 2, 26.92}, {83, 1, 2, 30.74},
+        {81, 1, 0, 49.88}, {40, 0, 0, 0}, {40, 0, 0, 0}, {40, 0, 0, 0}, {40, 0, 0, 0}, {40, 0, 0, 0}, {2, 1, -1, 0}, {2, 1, 0, 37.35}, {6, 2, 3, 31.72}, {1, 0, 2, 64.49}}};
+    static constexpr std::array<Given, 29> kKeeper{{{40, 0, 1, 40.89}, {42, 0, 1, 33.65}, {54, 0, 1, 30.27}, {40, 0, 1, 26.26}, {52, 0, 0, 28.12}, {66, 0, 0, 42.83}, {48, 0, 2, 29.46}, {70, 0, 0, 35.29}, {55, 0, 2, 62.58},
+        {62, 0, 0, 55.39}, {54, 0, 0, 60.26}, {59, 0, 0, 37.12}, {68, 0, 2, 49.23}, {71, 0, 0, 25.74}, {70, 0, 0, 45.02}, {61, 0, 0, 65.08}, {60, 0, 0, 34.69}, {42, 0, 0, 23.82}, {45, 0, 0, 27.03},
+        {41, 0, 0, 38.04}, {58, 0, 0, 38.67}, {71, 0, 0, 63.39}, {71, 0, 0, 60.3}, {71, 0, 0, 24.63}, {58, 0, 0, 24.7}, {3, 2, -1, 0}, {3, 2, 2, 65.74}, {5, 2, 1, 35.93}, {2, 1, 0, 30.5}}};
+    std::vector<View::Ability> abilities;
+    for (size_t i = 0; i < 29; ++i) {
+      const Given& g = (focus ? kKeeper : kField)[i];
+      View::Ability& a = abilities.emplace_back(View::Ability{text(kAbilityNames[i]), std::to_string(g.value), g.good, {}, {}});
+      if (g.arrows >= 0) a.arrows = g.arrows, a.progress = g.bar ? (g.bar - 18) / 52 : 0;
+    }
+    std::vector<View::Kind> kinds;
+    for (int k = 0; k <= 22; ++k) kinds.push_back({text(pes::ml::training_kind_text(k)), k == 0 || k == 22 || (!focus && k >= 11 && k <= 15)});
+    View view(lib, focus ? "N. HANNAWALD" : "V. KOMPANY", kinds, focus ? 0 : 14, 0);
+    view.abilities(abilities);
+    if (focus) {
+      std::array<std::string, View::kAreas> names;
+      for (size_t i = 0; i < names.size(); ++i) names[i] = text(pes::ml::training_area_text(int(i)));
+      view.areas(kinds.back().name, names, {2, 0, 1}, 5, 0);
+      for (int i = 0; i < 2; ++i) view.move({Direction::down, true}, 0);
+      add(information_bar(lib, "", {{text(42008608), "2"}}).draw(kAtRest, &report));
+      hints.erase(hints.begin() + 1);
+    }
+    add(view.draw(frame, &report));
+    add(footer(lib, hints, &report));
+    return made;
+  }
+  using View = pes::screens::SkillTrainingView;
+  const bool nobody = which == "skill_nobody", question = which == "skill_question";
+  std::vector<View::Row> rows;
+  for (const uint32_t n : kSkillNames) rows.push_back({text(n), false});
+  if (!nobody) rows[0].ticked = true;
+  View view(lib, rows, nobody ? 30 : 0, 0);
+  view.details(nobody ? View::Details{rows[30].name, "Improves the distance of throws by the goalkeeper.", text(17694876) + "\n" + text(17694877), "45 Days", {"GK Awareness 80 or higher", "Acceleration 80 or higher"}, {}, ""}
+                      : View::Details{rows[0].name, "Enables players to execute the Scissors Feint at high speed.", pes::ui::pad_text(text(17170849)), "30 Days (30 day(s) remaining)",
+                                      {"Dribbling 80 or higher", "Ball Control 75 or higher"}, {{8, "Y. VERSCHAEREN (In Training)"}, {9, "Z. BAKKALI"}}, ""});
+  add(view.draw(frame, &report, question));
+  if (question) {
+    hints.erase(hints.begin());
+    add(pes::screens::DialogView(lib, {"", text(17694880), {{text(0x6C0007)}, {text(0x6C0006)}}}, 0).draw(frame, &report));
+  }
+  add(footer(lib, hints, &report));
+  return made;
+}
+
 // "Advanced Search" of that career: the page with nothing asked for.
 DrawList searching(Library& lib, const std::string& which, uint32_t frame, SceneReport& report) {
   using pes::screens::SearchView;
@@ -483,28 +548,28 @@ DrawList searching(Library& lib, const std::string& which, uint32_t frame, Scene
     using List = pes::screens::ConditionListView;
     std::vector<List::Row> list;
     const std::string_view what = std::string_view(which).substr(7);
-    const auto entries = [&](std::initializer_list<uint32_t> names, uint32_t help) { for (const uint32_t n : names) list.push_back({.name = text_of(lib, n), .value = "-", .help = text_of(lib, help)}); };
+    const auto entries = [&](std::span<const uint32_t> names, uint32_t help) { for (const uint32_t n : names) list.push_back({.name = text_of(lib, n), .value = "-", .help = text_of(lib, help)}); };
     List::Kind kind = List::Kind::ticks_with_method;
     uint32_t title = 0;
     std::optional<size_t> at = 0;
     if (what == "abilities" || what == "foot") {
       kind = List::Kind::values, title = 2162696;
-      entries({2359409, 2359412, 2293939, 2359447, 2359443, 2359442, 2359413, 2359334, 2359404, 2359340, 2359390, 2359402, 2359403, 2359336, 2359446, 2359445, 2359302, 2359410, 2359416, 2359448, 2359411, 1835157, 1835158, 1835159, 1835160, 2359364, 2359366, 2359368, 2359419}, 15335487);
+      entries(kAbilityNames, 15335487);
       list.push_back({.name = text_of(lib, 2293790), .value = what == "foot" ? text_of(lib, 2293793) : "-", .choice = true, .help = text_of(lib, 15269940)});
       list[28].choice = true;
       if (what == "foot") at = 29;
     } else if (what == "skills") {
       title = 23068763;
-      entries({23068750, 23068775, 23068716, 23068751, 23068752, 23068776, 23068766, 23068767, 23068777, 23068769, 23068733, 23068778, 23068786, 23068738, 23068779, 23068780, 23068754, 23068770, 23068755, 23068756, 23068787, 23068757, 23068758, 23068759, 23068771, 23068781, 23068772, 23068760, 23068782, 2424859, 23068747, 23068783, 23068784, 23068773, 2424867, 23068735, 23068785, 23068774, 23068761, 23068720, 23068768}, 23134299);
+      entries(kSkillNames, 23134299);
     } else if (what == "inspire") {
       title = 23068788;
-      entries({3211309, 3211309, 2359443, 2359443, 2359442, 2359442}, 23134342);
+      entries(std::array<uint32_t, 6>{3211309, 3211309, 2359443, 2359443, 2359442, 2359442}, 23134342);
       for (size_t i = 0; i < list.size(); ++i) list[i].name += i % 2 ? "\xE2\x98\x85\xE2\x98\x85" : "\xE2\x98\x85";
       list[2].ticked = true, list[3].open = false, at = 2;
       list[2].help = text_of(lib, 23134345);
     } else if (what == "roles") {
       kind = List::Kind::ticks, title = 1835188;
-      entries({1835189, 1835190, 1835193, 1835191, 1835205, 1835195, 1835214, 1835215, 1835216, 1835194, 1835206, 1835207, 1835208, 1835196, 1835209, 1835210, 1835211, 1835192, 1835212, 1835213, 1835197, 1835198}, 18154066);
+      entries(std::array<uint32_t, 22>{1835189, 1835190, 1835193, 1835191, 1835205, 1835195, 1835214, 1835215, 1835216, 1835194, 1835206, 1835207, 1835208, 1835196, 1835209, 1835210, 1835211, 1835192, 1835212, 1835213, 1835197, 1835198}, 18154066);
     } else {
       kind = List::Kind::positions, title = 6619184, at.reset();
       static constexpr std::array<std::pair<uint32_t, int>, 13> kPositions{{{6619168, 12}, {6619185, 11}, {6619198, 9}, {6619199, 10}, {6619164, 8}, {6619200, 6}, {6619201, 7},
@@ -788,6 +853,7 @@ int main(int argc, char** argv) {
     else if (a[0] == "exchange_list") made = exchange_list(lib, frame, report);
     else if (a[0].rfind("scout_", 0) == 0) made = scouting(lib, a[0], frame, report);
     else if (a[0].rfind("search_", 0) == 0) made = searching(lib, a[0], frame, report);
+    else if (a[0].rfind("training_", 0) == 0 || a[0].rfind("skill_", 0) == 0) made = training(lib, a[0], frame, report);
     else if (a[0] == "staff_report") made = staff_report(lib, frame, report);
     else if (a[0].rfind("negotiation_", 0) == 0) made = negotiation_offer(lib, a[0], frame, report);
     else if (a[0] == "schedule" || a[0] == "schedule_match") made = schedule_page(lib, a[0] == "schedule_match", frame, report);

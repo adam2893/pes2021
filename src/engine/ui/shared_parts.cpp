@@ -9,19 +9,28 @@
 #include "ui/text.h"
 
 namespace pes::ui {
-namespace {
 
-// The texts hold codes for buttons, which the program turns into letters of the picture font: "j" and "k" with a letter, by two tables
-// of the original (the pictures are those of an Xbox controller). Other texts hold the pictures' letters themselves.
-std::string pad_pictures(std::string_view s) {
+// The texts hold codes for buttons, which the program turns into letters of the picture font: "j", "k", "l" and "o" with a letter, by tables
+// of the original (the pictures are those of an Xbox controller, for the settings a new user has). Other texts hold the pictures' letters themselves.
+std::string pad_text(std::string_view s) {
   static constexpr std::string_view kJ[] = {"\xEE\x80\x89", "\xEE\x80\x88", "\xEE\x80\x82", "\xEE\x80\x80", "\xEE\x80\x81", "\xEE\x80\x83",    // view, menu, Y, B, A, X
                                             "\xEE\x80\x86", "\xEE\x80\x84", "\xEE\x80\x87", "\xEE\x80\x85"};                       // LB, RB, LT, RT
   static constexpr std::string_view kK[] = {"\xEE\x80\x81", "\xEE\x80\x80"};                                                    // confirm = A, return = B
+  static constexpr std::string_view kL[] = {"\xEE\x80\x80", "\xEE\x80\x81", "\xEE\x80\x83", "\xEE\x80\x82", "\xEE\x80\x80", "\xEE\x80\x81", "\xEE\x80\x83", "\xEE\x80\x82",   // what a button does in a match
+                                            "\xEE\x80\x86", "\xEE\x80\x84", "\xEE\x80\x85", "\xEE\x80\x87", "\xEE\x80\x87", "\xEE\x80\x81"};
+  static constexpr std::string_view kO[] = {"\xEE\x82\x92", "\xEE\x80\x8B", "\xEE\x81\x8B", "\xEE\x81\x8F", "\xEE\x81\x91", "\xEE\x81\x8D", "\xEE\x81\x92",        // the stick that moves a player, and its directions
+                                            "\xEE\x81\x8C", "\xEE\x81\x90", "\xEE\x81\x8E", "\xEE\x82\x87", "\xEE\x82\x85", "\xEE\x82\x86", "\xEE\x82\x88"};
   std::string out;
   for (size_t i = 0; i < s.size(); ++i) {
     if (s[i] != '\x11') { out += s[i]; continue; }
-    const std::span<const std::string_view> table = i + 2 >= s.size() ? std::span<const std::string_view>{} : s[i + 1] == 'j' ? std::span<const std::string_view>(kJ)
-        : s[i + 1] == 'k' ? std::span<const std::string_view>(kK) : std::span<const std::string_view>{};
+    std::span<const std::string_view> table;
+    if (i + 2 < s.size()) switch (s[i + 1]) {
+      case 'j': table = kJ; break;
+      case 'k': table = kK; break;
+      case 'l': table = kL; break;
+      case 'o': table = kO; break;
+      default: break;
+    }
     const size_t which = table.empty() ? 0 : size_t(uint8_t(s[i + 2]) - 'a');
     if (which >= table.size()) throw std::runtime_error("no picture known for this button code");
     out += table[which];
@@ -29,6 +38,8 @@ std::string pad_pictures(std::string_view s) {
   }
   return out;
 }
+
+namespace {
 
 const afp::Clip& movement_clip(Library& lib, Movement m) {
   static constexpr const char* kNames[] = {"frameIn", "frameOut", "returnIn", "returnOut"};
@@ -63,7 +74,7 @@ void footer_hints(Scene& s, Library& lib, const std::vector<ButtonHint>& hints) 
   for (size_t i = 0; i < hints.size() && i < 7; ++i) {
     const auto code = lib.text(hints[i].button_text);
     if (!code) throw std::runtime_error("no text for the button hint");
-    const std::string picture = pad_pictures(*code);
+    const std::string picture = pad_text(*code);
     const float first = width(picture) + 6, second = width(hints[i].label) + 12;
     if (at + first + second > room) break;
     const std::string b = "footer/button_" + std::to_string(i);

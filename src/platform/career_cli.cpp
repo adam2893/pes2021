@@ -39,6 +39,7 @@
 #include "ml/player_actions.h"
 #include "ml/save_slots.h"
 #include "ml/scenes.h"
+#include "ml/training_view.h"
 #include "ml/user_commands.h"
 #include "ml/user_offer.h"
 #include "ml/user_precheck.h"
@@ -1366,12 +1367,20 @@ class Program {
     if (chosen) who.resize(who.size() - what.size() - 1);
     const uint32_t i = player_arg(who, true);
     if (!find_training_entry(world(), i) || world().players[i].team0 != club()->handle) throw Refused("he does not train with you");
+    const auto learns = [&](int wanted) {   // the original's page offers him only then; the one he learns now counts too
+      const auto& ids = tables_.development.dev.skill_ids;
+      const auto at = std::find(ids.begin(), ids.end(), wanted);
+      if (at == ids.end()) return false;
+      const auto all = view::skill_candidates(world(), tables_.development, size_t(at - ids.begin()));
+      const auto now = view::skill_in_training(world(), tables_.development);
+      return std::find(all.begin(), all.end(), i) != all.end() || (now && now->player == i && ids[now->skill] == wanted);
+    };
     if (!chosen) {
-      const auto now = view::player_view(world(), tables_.development, i).fields;
-      for (int f = int(view::Field::FirstComputerStyle); f < kNoSkill; ++f) if (!now[size_t(f)]) std::printf("  %3d  %s\n", f, field(f).c_str());
+      for (const int f : tables_.development.dev.skill_ids) if (learns(f)) std::printf("  %3d  %s\n", f, field(f).c_str());
       return;
     }
-    if (!set_skill_training(world(), i, number_of ? int(number(what, "skill")) : kNoSkill)) throw Refused("no such skill, or he has it already");
+    if (number_of && !learns(int(number(what, "skill")))) throw Refused("no such skill, or not one he can learn; \"skill <player>\" says what he can");
+    set_skill_training(world(), i, number_of ? int(number(what, "skill")) : kNoSkill);
     unsaved_ = true;
     std::printf("Done.\n");
   }

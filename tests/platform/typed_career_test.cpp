@@ -15,6 +15,7 @@
 #include "ml/manager_offers.h"
 #include "ml/manager_posts.h"
 #include "ml/scenes.h"
+#include "ml/training_view.h"
 #include "ml/user_commands.h"
 #include "ml/user_offer.h"
 #include "ml/user_precheck.h"
@@ -220,9 +221,15 @@ struct Manager {
     std::string text = "list " + std::to_string(listed) + " " + kLists[months % 4];
     typed.type(w, text);
     note(text, set_player_listing(w, listed, b).result == CommandResult::Done);
-    text = "skill " + std::to_string(listed) + " " + (months % 5 == 4 ? "off" : std::to_string(60 + months));
+    // The first skill from the month's on that somebody of the club can learn, and he who can.
+    const auto& skills = t.development.dev.skill_ids;
+    uint32_t pupil = listed;
+    int learnt = kNoSkill;
+    for (size_t i = 0; i < skills.size() && learnt == kNoSkill && months % 5 != 4; ++i)
+      if (const auto able = view::skill_candidates(w, t.development, (size_t(months) + i) % skills.size()); !able.empty()) pupil = able.front(), learnt = skills[(size_t(months) + i) % skills.size()];
+    text = "skill " + std::to_string(pupil) + " " + (learnt == kNoSkill ? "off" : std::to_string(learnt));
     typed.type(w, text);
-    note(text, set_skill_training(w, listed, months % 5 == 4 ? kNoSkill : 60 + months));
+    note(text, set_skill_training(w, pupil, learnt));
     int kind = months % 22;
     while (!training_kind_allowed(w, listed, kind, t.development.training)) kind = (kind + 1) % 22;
     text = "train " + std::to_string(listed) + " " + std::to_string(kind);

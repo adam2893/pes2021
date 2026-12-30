@@ -17,6 +17,7 @@
 #include "save_pages.h"
 #include "schedule_page.h"
 #include "squad_page.h"
+#include "training_pages.h"
 
 namespace pes::platform {
 namespace {
@@ -98,6 +99,9 @@ class CareerPage : public Page {
       case CareerEntry::negotiations: open_negotiations(pages_, s_, contents_, [this, here = pages_.depth()](uint32_t then) { pages_.close_to(here, then); go_on(then); }, now); return;
       case CareerEntry::schedule: open_schedule(pages_, s_, contents_); return;
       case CareerEntry::squad_list: open_squad_list(pages_, s_, contents_, now); return;
+      case CareerEntry::training: open_training_list(pages_, s_, contents_, false, now); return;
+      case CareerEntry::youth_training: open_training_list(pages_, s_, contents_, true, now); return;
+      case CareerEntry::skill_training: open_skill_training(pages_, s_, contents_, now); return;
       case CareerEntry::competition_info: open_competitions(pages_, s_, contents_, now); return;
       case CareerEntry::save: open_save_page(pages_, s_, now); return;
       default: break;

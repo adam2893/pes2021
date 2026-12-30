@@ -78,7 +78,7 @@ bool ListFocus::move(Step step, size_t total, size_t places) {
   const bool down = step.direction == Direction::down;
   if (total < 2 || (!down && step.direction != Direction::up)) return false;
   if (down ? focus + 1 < total : focus > 0) focus += down ? 1 : size_t(-1);
-  else if (step.fresh) focus = down ? 0 : total - 1;
+  else if (step.fresh && total <= places) focus = down ? 0 : total - 1;
   else return false;
   show(places);
   return true;

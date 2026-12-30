@@ -1,5 +1,5 @@
 // The original's list of players with one value each: several lists of values that the triggers turn through, and below them the player the others are
-// compared with (layout playerListBaseCompare) or only more rows (playerListBase). What stands beside it about one player is player_panel_view.h.
+// compared with (layout playerListBaseCompare), only more rows (playerListBase), or more rows whose value opens something (playerListBaseTraining). What stands beside it about one player is player_panel_view.h.
 // Evidence: FINDINGS 2026-12-29 (the squad list).
 #pragma once
 #include <cstddef>
@@ -29,7 +29,8 @@ class PlayerListView {
     bool nobody = false;                                 // the choice of no player: only the layout's own words
   };
   // Times are pictures at 60 a second. Opens the page's package; the shared ones (cmn...) must be open.
-  PlayerListView(ui::Library& lib, std::vector<std::string> titles, bool comparing, uint32_t now);
+  enum class Layout : uint8_t { plain, comparing, training };   // comparing: with the row of the compared player and the count; the rows of a page go with it
+  PlayerListView(ui::Library& lib, std::vector<std::string> titles, Layout layout, uint32_t now);
 
   void rows(std::vector<Row> rows, uint32_t now, size_t focus = 0);
   void compare(std::optional<Row> row);
@@ -41,8 +42,9 @@ class PlayerListView {
 
  private:
   void show(uint32_t now);
-  void show_row(const std::string& part, const Row* row, bool here);
-  bool comparing_;                                       // with the row of the compared player and the count; the rows of a page go with it
+  void show_row(const std::string& part, const Row* row, bool here, uint32_t now);
+  bool comparing() const { return layout_ == Layout::comparing; }
+  Layout layout_;
   size_t page_rows_;
   std::vector<std::string> titles_;
   std::vector<Row> rows_;

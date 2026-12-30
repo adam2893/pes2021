@@ -148,8 +148,8 @@ class Player {
         return;
       }
       if (type == "uirSlider") {
-        const bool adjustable = set && afp::number(*set, "Control", 1) == 0;
-        if (p && p->bar) slider(*l.package, *p, set && afp::number(*set, "Divide", 0) != 0, adjustable, at, size.w, t, path);
+        const bool stepped = p && p->bar && p->bar->stepped, adjustable = stepped || (set && afp::number(*set, "Control", 1) == 0);
+        if (p && p->bar) slider(*l.package, *p, stepped || (set && afp::number(*set, "Divide", 0) != 0), adjustable, at, size.w, t, path);
         if (const Layout* arrows = adjustable ? lib_.layout("cmnSlider") : nullptr) movie(*arrows, at, t, age, path);   // shared_parts.h slider_room leaves its arrows alone
         return;
       }
